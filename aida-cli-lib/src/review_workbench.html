@@ -1859,6 +1859,10 @@
       <button class="btn btn-icon" id="btnHelp" title="Keyboard shortcuts (?)">?</button>
     </div>
   </header>
+  <div id="staleProjectBanner" style="display:none;padding:10px 18px;background:rgba(249,115,22,0.16);border-bottom:1px solid var(--high);color:var(--text-primary);align-items:center;justify-content:space-between;gap:12px;font-size:13px;">
+    <span id="staleProjectBannerText">This tab's project is no longer active. Reload to sync with the current project.</span>
+    <button class="btn btn-primary" type="button" id="btnReloadStaleTab">↻ Reload</button>
+  </div>
 
   <main class="hub-view" id="hubView">
     <div class="hub-inner" id="hubMount">
@@ -1971,7 +1975,8 @@ let app = {
   editorScheme: localStorage.getItem("aida_editor_scheme") || "vscode",
   editingId: null,
   editDraft: "",
-  projectEditorBuffers: {},
+  switchingProject: false,
+  tabStaleProject: false,
   proposingId: null,
   explainingId: null,
   askingId: null,
@@ -2046,6 +2051,9 @@ function formatShortTs(iso) {
 }
 
 async function apiJson(method, url, body) {
+  if (app.tabStaleProject) {
+    throw new Error("This tab's project is no longer active; reload to sync.");
+  }
   const opts = { method, credentials: "same-origin", headers: {} };
   if (
     app.stateGeneration > 0 &&
@@ -2067,7 +2075,11 @@ async function apiJson(method, url, body) {
   let data = null;
   try { data = JSON.parse(text); } catch { data = { error: text }; }
   if (!res.ok) {
-    throw new Error((data && data.error) || `HTTP ${res.status}`);
+    const errMsg = (data && data.error) || `HTTP ${res.status}`;
+    if (res.status === 409 && /active project/i.test(errMsg)) {
+      markTabProjectStale(errMsg);
+    }
+    throw new Error(errMsg);
   }
   return data;
 }
@@ -2185,14 +2197,39 @@ function renderProjectMenu() {
   });
 }
 
+function markTabProjectStale(reason) {
+  app.tabStaleProject = true;
+  app.editingId = null;
+  app.editDraft = "";
+  toggleProjectMenu(false);
+  if (typeof document !== "undefined") {
+    const editor = document.getElementById("fixEditor");
+    if (editor) editor.disabled = true;
+    const banner = document.getElementById("staleProjectBanner");
+    const txt = document.getElementById("staleProjectBannerText");
+    if (txt && reason) {
+      txt.textContent = `This tab's project is no longer active (${reason}). Reload to sync with the active project.`;
+    }
+    if (banner) banner.style.display = "flex";
+    const btn = document.getElementById("btnReloadStaleTab");
+    if (btn && !btn.dataset.wired) {
+      btn.dataset.wired = "1";
+      btn.addEventListener("click", () => { if (typeof window !== "undefined" && window.location) window.location.reload(); });
+    }
+  }
+}
+
 async function refreshProjectPickerBranches() {
+  if (app.tabStaleProject) return;
   const gen = app.stateGeneration;
   try {
     const res = await apiJson("GET", "/api/projects");
     if (app.stateGeneration !== gen) return;
+    if (typeof res.active_project_index === "number" && res.active_project_index !== app.activeProjectIndex) {
+      markTabProjectStale("another tab switched projects");
+      return;
+    }
     if (Array.isArray(res.projects)) {
-      // Refresh picker metadata without overwriting app.activeProjectIndex so a stale tab's
-      // hydrated project and editor buffer stay bound to its own checkout.
       app.projects = res.projects;
       renderProjectMenu();
     }
@@ -2202,8 +2239,9 @@ async function refreshProjectPickerBranches() {
 }
 
 function toggleProjectMenu(open) {
-  const menu = document.getElementById("projectMenu");
+  const menu = typeof document !== "undefined" ? document.getElementById("projectMenu") : null;
   if (!menu) return;
+  if (app.tabStaleProject && open !== false) return;
   const willOpen = open !== undefined ? open : !menu.classList.contains("open");
   document.querySelectorAll(".dropdown-menu.open").forEach(m => { if (m !== menu) m.classList.remove("open"); });
   menu.classList.toggle("open", willOpen);
@@ -2216,20 +2254,28 @@ function toggleProjectMenu(open) {
   }
 }
 
+function setFixEditorDisabled(disabled) {
+  if (typeof document === "undefined") return;
+  for (const id of ["fixEditor", "actSaveDraft", "actSaveApply"]) {
+    const el = document.getElementById(id);
+    if (el) el.disabled = disabled;
+  }
+}
+
 async function selectProject(index) {
   toggleProjectMenu(false);
-  if (index === app.activeProjectIndex) return;
+  if (app.tabStaleProject || index === app.activeProjectIndex) return;
+  if (app.editingId !== null) {
+    const ok = typeof window !== "undefined" && typeof window.confirm === "function"
+      ? window.confirm("You have an unsaved fix draft. Discard it and switch projects?")
+      : false;
+    if (!ok) return;
+  }
   if (!beginRunLoad()) return;
-  const prevIndex = app.activeProjectIndex;
-  const editorEl = typeof document !== "undefined" ? document.getElementById("fixEditor") : null;
-  if (editorEl) editorEl.disabled = true;
+  app.switchingProject = true;
+  setFixEditorDisabled(true);
   try {
     const res = await apiJson("POST", "/api/select-project", { index });
-    const outgoingDraft = app.editingId !== null
-      ? { editingId: app.editingId, editDraft: app.editDraft }
-      : null;
-    if (outgoingDraft) app.projectEditorBuffers[prevIndex] = outgoingDraft;
-    else delete app.projectEditorBuffers[prevIndex];
     prCommentModalInstance += 1;
     closeModal();
     clearToasts();
@@ -2244,21 +2290,14 @@ async function selectProject(index) {
     app.commentsOpen = {};
     app.explainCollapsed = {};
     endRunLoad(res.state);
-    const savedBuf = app.projectEditorBuffers[index];
-    if (savedBuf && app.findings.some(f => f.id === savedBuf.editingId)) {
-      app.editingId = savedBuf.editingId;
-      app.editDraft = savedBuf.editDraft;
-      app.selectedId = savedBuf.editingId;
-      render();
-    } else if (savedBuf) {
-      delete app.projectEditorBuffers[index];
-    }
     if (app.page === "hub") loadHubData(true);
     showToast(`Switched project to ${res.state.repo_name}`, null);
   } catch (err) {
-    if (editorEl) editorEl.disabled = false;
+    setFixEditorDisabled(false);
     endRunLoad();
     showToast(`Switch project failed: ${err.message}`, null, true);
+  } finally {
+    app.switchingProject = false;
   }
 }
 
@@ -3308,9 +3347,9 @@ function renderDetail() {
     const ta = document.getElementById("fixEditor");
     if (ta) { ta.focus(); ta.setSelectionRange(ta.value.length, ta.value.length); }
   });
-  on("actCancelEdit", () => { app.editingId = null; delete app.projectEditorBuffers[app.activeProjectIndex]; renderDetail(); });
-  on("actSaveDraft", () => { delete app.projectEditorBuffers[app.activeProjectIndex]; doEdit(f.id, app.editDraft); });
-  on("actSaveApply", () => { delete app.projectEditorBuffers[app.activeProjectIndex]; doApply(f.id, app.editDraft); });
+  on("actCancelEdit", () => { app.editingId = null; renderDetail(); });
+  on("actSaveDraft", () => doEdit(f.id, app.editDraft));
+  on("actSaveApply", () => doApply(f.id, app.editDraft));
   on("btnToggleDiff", () => { app.diffCollapsed = !app.diffCollapsed; renderDetail(); });
   on("btnIgnoreWs", () => { app.ignoreWhitespace = !app.ignoreWhitespace; renderDetail(); });
   mount.querySelectorAll("[data-difftint]").forEach(btn => {
@@ -3369,6 +3408,10 @@ function renderDetail() {
     };
     editor.addEventListener("scroll", syncScroll);
     editor.addEventListener("input", () => {
+      if (app.switchingProject || app.tabStaleProject) {
+        editor.value = app.editDraft;
+        return;
+      }
       app.editDraft = editor.value;
       if (editorHi) {
         editorHi.innerHTML = highlightMultiline(editor.value, detectLang(f.path));

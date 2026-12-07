@@ -364,7 +364,19 @@ pub(crate) fn git_common_dir(root: &Path) -> Result<PathBuf> {
         root,
         &[OsStr::new("rev-parse"), OsStr::new("--git-common-dir")],
     )?;
-    let p = PathBuf::from(String::from_utf8_lossy(&raw).trim());
+    // Strip only Git's trailing line terminator so directory names ending in a space survive.
+    let trimmed = raw
+        .strip_suffix(b"\n")
+        .unwrap_or(&raw)
+        .strip_suffix(b"\r")
+        .unwrap_or_else(|| raw.strip_suffix(b"\n").unwrap_or(&raw));
+    #[cfg(unix)]
+    let p = {
+        use std::os::unix::ffi::OsStrExt;
+        PathBuf::from(OsStr::from_bytes(trimmed))
+    };
+    #[cfg(not(unix))]
+    let p = PathBuf::from(String::from_utf8_lossy(trimmed).into_owned());
     Ok(if p.is_absolute() { p } else { root.join(p) })
 }
 

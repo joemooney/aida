@@ -1194,22 +1194,24 @@ impl WorkbenchState {
     }
 
     /// Build the host-validated allowlist of switchable local Git repositories
-    /// (launch checkout first, then `--repo` CLI flags).
+    /// (launch checkout ALWAYS index 0, then `--repo` CLI flags).
+    /// If the launch checkout cannot be verified, returns empty so the Workbench
+    /// opens with only the launch checkout (matching `main`) and a secondary
+    /// `--repo` never takes index 0.
     // trace:STORY-b6b1278890774ef993d2ebc327862470-923 | ai:antigravity
     fn build_project_registry(launch_root: &Path, cli_repos: &[PathBuf]) -> Vec<RegisteredProject> {
-        let mut candidates = Vec::new();
-        candidates.push(launch_root.to_path_buf());
-        candidates.extend(cli_repos.iter().cloned());
-
+        let Some(launch_identity) = Self::verify_git_checkout_root(launch_root, false) else {
+            return Vec::new();
+        };
         let mut seen = BTreeSet::new();
         let mut projects = Vec::new();
-        for cand in candidates {
-            let Some(identity) = Self::verify_git_checkout_root(&cand, false) else {
-                continue;
-            };
+        let mut admit = |identity: CheckoutIdentity| -> bool {
+            if projects.len() >= 64 {
+                return false;
+            }
             let canon = identity.root_canon.clone();
             if !seen.insert(canon.clone()) {
-                continue;
+                return true;
             }
             let name = canon
                 .file_name()
@@ -1228,8 +1230,14 @@ impl WorkbenchState {
                 forge,
                 branch,
             });
-            if projects.len() >= 64 {
-                break;
+            true
+        };
+        admit(launch_identity);
+        for cand in cli_repos {
+            if let Some(identity) = Self::verify_git_checkout_root(cand, false) {
+                if !admit(identity) {
+                    break;
+                }
             }
         }
         projects
@@ -8082,5 +8090,66 @@ pub fn discount(price: u64, off: u64) -> u64 {
             assert_eq!(state.registered_projects.len(), 2);
             assert!(state.registered_projects.iter().all(|p| p.forge == "local"));
         }
+    }
+
+    // trace:STORY-b6b1278890774ef993d2ebc327862470-923 | ai:antigravity
+    #[test]
+    fn story_home923_launch_checkout_is_always_index_zero_including_trailing_space_gitdir() {
+        let tmp = tempfile::tempdir().unwrap();
+        let launch = tmp.path().join("launch-space");
+        let separate_git = tmp.path().join("meta-dir ");
+        let secondary = tmp.path().join("secondary-repo");
+        std::fs::create_dir_all(&launch).unwrap();
+        std::fs::create_dir_all(&secondary).unwrap();
+
+        let run_git = |dir: &Path, args: &[&str]| {
+            let st = Command::new("git")
+                .current_dir(dir)
+                .args(["-c", "maintenance.auto=false", "-c", "gc.auto=0"])
+                .args(args)
+                .status()
+                .unwrap();
+            assert!(st.success(), "git {args:?} failed in {}", dir.display());
+        };
+        run_git(
+            &launch,
+            &[
+                "init",
+                "-b",
+                "main",
+                "-q",
+                "--separate-git-dir",
+                separate_git.to_str().unwrap(),
+            ],
+        );
+        std::fs::write(launch.join("a.rs"), "pub fn a() {}\n").unwrap();
+        run_git(&launch, &["add", "a.rs"]);
+        crate::test_git::commit_fixture(&launch);
+
+        run_git(&secondary, &["init", "-b", "main", "-q"]);
+        std::fs::write(secondary.join("b.rs"), "pub fn b() {}\n").unwrap();
+        run_git(&secondary, &["add", "b.rs"]);
+        crate::test_git::commit_fixture(&secondary);
+
+        // 1. Launch checkout whose separate git dir ends in a space MUST be admitted at index 0.
+        let _guard = crate::test_env::AmbientGuard::hermetic_and(&launch, None, &[]);
+        let args = ReviewUiArgs {
+            repos: vec![secondary.clone()],
+            ..Default::default()
+        };
+        let state = WorkbenchState::load(&args).expect("load launch with trailing-space git dir");
+        assert_eq!(state.registered_projects.len(), 2);
+        assert_eq!(state.registered_projects[0].name, "launch-space");
+        assert_eq!(state.registered_projects[1].name, "secondary-repo");
+        assert!(state.verify_active_checkout_identity().is_ok());
+
+        // 2. If the launch checkout cannot be verified, a secondary `--repo` NEVER takes index 0.
+        let not_a_repo = tmp.path().join("not-a-repo");
+        std::fs::create_dir_all(&not_a_repo).unwrap();
+        let fallback = WorkbenchState::build_project_registry(&not_a_repo, &[secondary]);
+        assert!(
+            fallback.is_empty(),
+            "secondary --repo must never take index 0 when launch checkout is unverifiable: {fallback:?}"
+        );
     }
 }
