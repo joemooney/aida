@@ -15,12 +15,12 @@ description: |
   ACCEPTANCE:
   - AC1: the test passes whatever the width of the stored timestamp, shown with both a short and a full-width one.
   - AC2: the test still fails when the bytes read grow with unrelated changes, shown by making discovery read an unrelated change.
-status: Done
+status: Completed
 priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T21:42:45.345395258Z
-modified_at: 2026-12-07T09:16:24.001400231Z
+modified_at: 2026-12-07T10:03:27.629804465Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:355a83cf
@@ -219,6 +219,20 @@ history:
   timestamp: 2026-12-07T08:38:38.601361622Z
   session_id: 01a24f72d658
   changes: []
+- id: 01a24ff5-53ea-7270-8479-87a3c8e0665b
+  author: aida-auto-bump
+  timestamp: 2026-12-07T10:03:27.594532466Z
+  changes:
+  - field_name: status
+    old_value: Done
+    new_value: Completed
+processing_record:
+- id: 01a24ff5-540d-7891-a370-ee748cc7fc89
+  timestamp: 2026-12-07T10:03:27.629799848Z
+  agent: aida
+  commit_sha: 439476c7cdad297c858b89d54ad05b93da4b82f3
+  summary: 'Round 1 full sweep. Reviewed all four changed files in the landed tree eee0df3f1141fea0f29be64e9c9c112a9253e7b0 against protected main 503bc8cdaabf98d540708a89ae8a196736087044, also the merge base. The pinned diff matches the evidence file. Both promoted slices match the corresponding reviewed source in #5338 and #5337. The PR title and shift commit complete BUG-2872. The scanner commit uses Refs TASK-4274. BUG-b6b1278890774ef993d2ebc327862470-620.AC1 (BUG-2872) — verified by the recorded passing `cargo test -p aida-cli-lib bug_2626_tick_discovery_scales_with_relevant_changes` run and the identical promoted test source at aida-cli-lib/src/tests/story_1218_shift_tick_tests.rs:2866–2927. Six- and nine-digit RFC 3339 timestamps each have their own exact four-counter baseline and each runs at 8 and 512 ledgers. BUG-b6b1278890774ef993d2ebc327862470-620.AC2 (BUG-2872) — verified by the implementer’s recorded mutation run of `cargo test -p aida-cli-lib bug_2626_tick_discovery_scales_with_relevant_changes`. Binding the measured spec to unrelated PR-512 raised the counters from (473, 369, 1, 1) to (681, 577, 2, 2) and failed the exact equality assertion still present in the promoted test. The temporary binding was removed. This addresses the supplied criterion without a permanent mutation fixture. TASK-b6b1278890774ef993d2ebc327862470-2098.AC1 (TASK-4274) — not-applicable-because emergency landing is outside the undeclared Refs-only script-ratchet slice. Informational. TASK-b6b1278890774ef993d2ebc327862470-2098.AC2 (TASK-4274) — verified by the recorded planted raw merge in scripts/docs-gate.sh, which failed `cargo test -p aida-ci-guards --lib script_merge_scan`, and by the identical promoted scanner and CI registration. The advisor’s amendment drops the release command migration and keeps the single pinned squash release call. The actual call at scripts/release.sh:850 is unchanged. The wider scanner claim has the deferred limitations listed below. BUG-2872 bug protocol (PR touches at least one test file) — met. The PR changes story_1218_shift_tick_tests.rs and adds script_merge_tests.rs. Approved with nine deferred TASK-4274 follow-ups covering release flag tests and argument recognition, help arrays, non-UTF-8 inputs, command substitutions and command positions, here-document state, Makefile recipes, and comment line splicing. The pinned base has no script ratchet, the existing release path is unchanged, and the recorded integration review confirms all 39 current inputs passed and a plain appended plant was detected in each. These findings limit new CI coverage or affect prospective inputs. No current merge behavior or existing gate coverage regressed against the pinned base. The earlier advisor disposition deferred the previously recorded scanner findings on TASK-4274. CI pending at review time on the exact head, with nine jobs in progress and no failed checks observed. No local tests or builds ran under reviewer policy.'
+  review_verdict: approved
 execution_mode: drain
 filed_at:
   code_sha: da72ce88068c77cb138bde66df1ddbcd24ada68f
@@ -229,3 +243,7 @@ filed_at:
   vendor: claude
   session: 01a24460-049a-7661-ade9-936df43a3f90
   harness_version: 2.1.337 (Claude Code)
+implementation_info:
+  implemented: false
+  completed_at: 2026-12-07T10:03:27.594521298Z
+  completion_sha: 439476c7cdad297c858b89d54ad05b93da4b82f3
