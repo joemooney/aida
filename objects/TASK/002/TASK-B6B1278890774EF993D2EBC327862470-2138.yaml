@@ -20,7 +20,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T22:43:30.311333906Z
-modified_at: 2026-12-07T11:08:22.373636494Z
+modified_at: 2026-12-07T11:12:33.325298364Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:fad379ab
@@ -107,6 +107,16 @@ comments:
   created_at: 2026-12-07T11:08:22.373633318Z
   modified_at: 2026-12-07T11:08:22.373633318Z
   session_id: 01a250095258
+- id: 01a25034-96e6-76b0-b1b1-8a3d696ade33
+  author: joe
+  content: |
+    ADVISOR RULING (2026-12-07 04:15 MST), replaces the disposition of 2026-12-06 ("one PR to main with two commits"). Both parts of that disposition are on main (#5295, #5306). What is left is the wording slice, and it goes to INTEGRATION.
+    The lane finished the work and stopped only because of the old text. The advisor read the patch (sha1 bb3393254e5a): two wording fixes in aida-core/templates/skills/aida-review.md and the matching sentence in the test in review_blocking.rs. It makes the rules stricter and relaxes none.
+    The product seat publishes exactly this patch by hand, plus the files the template sync generates from it: fresh worktree from integration, template sync and check, the review_blocking tests, make check-ci-fast, PR against integration with the completing title. Nothing else in the PR. No new lane. An independent review of the published head follows before any promotion carries it.
+  created_at: 2026-12-07T11:12:33.325298364Z
+  modified_at: 2026-12-07T11:12:33.325298364Z
+  session_id: 01a25009-23f2-7b51-92ef-8e8435806cea
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a24d8f-b415-7d12-99e3-4a82e61252fd
   author: joe
