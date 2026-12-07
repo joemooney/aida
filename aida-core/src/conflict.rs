@@ -537,13 +537,10 @@ pub(crate) fn merge_spec_upstream_with_overrides(
     scalar!(feature, "feature");
     scalar!(weight, "weight");
     scalar!(prefix_override, "prefix_override");
+    // Keep upstream implementation_info from the clone and record any dropped local edit.
     // trace:BUG-2875 | ai:codex
     let upstream_info = &upstream.implementation_info;
-    if upstream_status == local_status {
-        scalar!(implementation_info, "implementation_info");
-    } else if std::ptr::eq(kept, local) && upstream_info == &base.implementation_info {
-        merged.implementation_info = local.implementation_info.clone();
-    } else if local.implementation_info != base.implementation_info
+    if local.implementation_info != base.implementation_info
         && &local.implementation_info != upstream_info
     {
         changes.push(crate::models::FieldChange {
@@ -1695,7 +1692,7 @@ mod tests {
         let Requirement {
             // Retained from upstream.
             id: _, spec_id: _, agreed_id: _, created_at: _, created_by: _, filed_at: _,
-            version: _, modified_at: _,
+            version: _, modified_at: _, implementation_info: _,
             // Handled by preserve_merge.
             hypothesis_lock: _,
             prefix_override: _, title: _, description: _, status: _, priority: _, owner: _,
@@ -1705,41 +1702,9 @@ mod tests {
             deferred_reason: _, risk_notes: _, test_coverage_notes: _, implementation_summary: _,
             execution_mode: _, origin: _, verify: _, custom_status: _, custom_priority: _,
             custom_fields: _, urls: _, attachments: _, trace_links: _, gitlab_issues: _,
-            external_refs: _, implementation_info: _, ai_evaluation: _, attention_reason: _,
+            external_refs: _, ai_evaluation: _, attention_reason: _,
             failure_reason: _, human_only: _, decision_request: _, interface_changes: _, intent: _,
         } = make_req("base", "Draft");
-    }
-
-    #[test]
-    fn pull_merge_selects_whole_implementation_info_when_statuses_differ() {
-        let base = make_req("base", "Approved");
-        let mut completed = base.clone();
-        completed.set_status_from_str("Completed");
-        let info = completed.implementation_info.as_mut().unwrap();
-        info.completion_sha = Some("landed-sha".into());
-        info.completion_repo = Some("code".into());
-        assert!(info.completed_at.is_some());
-        let mut reopened = completed.clone();
-        reopened.set_status_from_str("Rejected");
-        let info = reopened.implementation_info.as_mut().unwrap();
-        info.reopened_at_sha = Some("reopen".into());
-        for (base, local) in [(&base, &completed), (&completed, &reopened)] {
-            let merged = merge_spec_upstream(base, base, local);
-            assert_eq!(merged.status, local.status);
-            assert_eq!(merged.implementation_info, local.implementation_info);
-        }
-
-        let mut upstream = base.clone();
-        upstream.set_status_from_str("In Progress");
-        let (merged, fields) = merge_spec_upstream_with_overrides(&base, &upstream, &completed);
-        assert_eq!(merged.status, upstream.status);
-        assert_eq!(merged.implementation_info, None);
-        assert_eq!(fields, ["implementation_info", "status"]);
-        let audit = &merged.history.last().unwrap().changes[0];
-        assert_eq!(audit.field_name, "implementation_info");
-        let old_value = serde_json::to_string(&completed.implementation_info).unwrap();
-        assert_eq!(audit.old_value, old_value);
-        assert_eq!(audit.new_value, "null");
     }
 
     #[test]
@@ -1814,7 +1779,6 @@ mod tests {
             "trace_links": [{"id":id,"artifact_type":"SourceCode","file_path":"main.rs","created_at":time}],
             "gitlab_issues": [{"id":id,"issue_iid":1,"issue_title":"issue","created_at":time}],
             "external_refs": ["jira:PROJ-1"],
-            "implementation_info": {"implemented":true},
             "ai_evaluation": {"evaluation":{"quality_score":80,"issues":[],"strengths":[]},"evaluated_at":time,"content_hash":"hash"},
             "decision_request": {"question":"Choose?","choices":[]},
             "interface_changes": {"cli":["new flag"]},

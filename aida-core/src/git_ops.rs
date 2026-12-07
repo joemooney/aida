@@ -2917,9 +2917,7 @@ fn resolve_spec_conflict(repo: &Path, path: &str, upstream: bool) -> Result<Stri
     };
 
     for field in &mut overridden {
-        if field == "implementation_info"
-            && (ours.status != theirs.status || ours.custom_status != theirs.custom_status)
-        {
+        if field == "implementation_info" {
             let dropped = serde_json::to_string(&theirs.implementation_info)?;
             *field = format!("{field} (dropped {dropped})");
         }
@@ -11503,6 +11501,16 @@ printf '%s\n%s\n' "$cpu_nice" "$io_class" > git-gc-priority
     // trace:BUG-2613 | ai:codex
     #[test]
     fn pull_merge_scalar_conflict_note_and_history() {
+        use crate::models::RequirementStatus::{Draft, NeedsAttention};
+
+        for local_status in [Draft, NeedsAttention] {
+            check_pull_merge_scalar_conflict_note_and_history(local_status);
+        }
+    }
+
+    fn check_pull_merge_scalar_conflict_note_and_history(
+        local_status: crate::models::RequirementStatus,
+    ) {
         let dir = tempfile::tempdir().unwrap();
         let repo = dir.path();
         home_fixture_init(repo).unwrap();
@@ -11520,11 +11528,14 @@ printf '%s\n%s\n' "$cpu_nice" "$io_class" > git-gc-priority
         let mut local = base.clone();
         local.title = "recover local title".into();
         local.description = "local description".into();
-        local.status = crate::models::RequirementStatus::NeedsAttention;
+        local.status = local_status;
         local.failure_reason = serde_yaml::from_str(
             "{phase: review, phase_index: 3, kind: refused, detail: fixture, shelved_at: 2026-12-07T06:31:12Z}",
         ).unwrap();
-        local.implementation_info = Some(Default::default());
+        local.implementation_info = Some(crate::models::ImplementationInfo {
+            summary: Some("Local notes: \"quoted\"\nnext line".into()),
+            ..Default::default()
+        });
         write(&local);
         commit(repo, "local").unwrap();
         assert!(
@@ -11535,7 +11546,9 @@ printf '%s\n%s\n' "$cpu_nice" "$io_class" > git-gc-priority
         let mut upstream = base.clone();
         upstream.title = "remote title".into();
         upstream.owner = "remote owner".into();
-        upstream.implementation_info = Some(crate::models::ImplementationInfo::implemented());
+        if local.status != upstream.status {
+            upstream.implementation_info = Some(crate::models::ImplementationInfo::implemented());
+        }
         write(&upstream);
         commit(repo, "upstream").unwrap();
         assert!(!git(repo, &["merge", "local"]).unwrap().success);
@@ -11550,12 +11563,17 @@ printf '%s\n%s\n' "$cpu_nice" "$io_class" > git-gc-priority
         assert_eq!(merged.title, upstream.title);
         assert_eq!(merged.owner, upstream.owner);
         assert_eq!(merged.description, local.description);
+        assert_eq!(merged.status, local.status);
         assert_eq!(merged.failure_reason, local.failure_reason);
         assert_eq!(merged.implementation_info, upstream.implementation_info);
         let audit = &merged.history.last().unwrap().changes[1];
         assert_eq!(audit.field_name, "implementation_info");
         let expected = serde_json::to_string(&local.implementation_info).unwrap();
         assert_eq!(audit.old_value, expected);
+        assert_eq!(
+            audit.new_value,
+            serde_json::to_string(&upstream.implementation_info).unwrap()
+        );
         assert!(
             note.contains(&format!("title, implementation_info (dropped {expected})")),
             "{note}"

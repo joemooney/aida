@@ -4613,21 +4613,28 @@ fn pull_merge_discarded_reopen_allows_landing_replay() {
     run_git(&root, &["commit", "--allow-empty", "-m", "advance tip"]);
     let mut base = Requirement::new("replay".into(), String::new());
     base.status = Approved;
-    let mut upstream = base.clone();
-    aida_core::conflict::set_status_recorded(&mut upstream, InProgress, "joe");
-    let mut local = base.clone();
-    aida_core::conflict::set_status_recorded(&mut local, Done, "joe");
-    aida_core::conflict::set_status_recorded(&mut local, Rejected, "joe");
-    completion::record_reopen(&mut local, &Done, Some(&root));
-    assert!(auto_bump_evidence_is_stale(&root, &local, &landing));
+    for reopened_to in [Rejected, InProgress] {
+        let mut local = base.clone();
+        aida_core::conflict::set_status_recorded(&mut local, Done, "joe");
+        aida_core::conflict::set_status_recorded(&mut local, reopened_to.clone(), "joe");
+        completion::record_reopen(&mut local, &Done, Some(&root));
+        assert!(auto_bump_evidence_is_stale(&root, &local, &landing));
 
-    let mut merged = aida_core::conflict::merge_spec_upstream(&base, &upstream, &local);
-    assert_eq!(merged.status, InProgress);
-    let pulled_info = merged.implementation_info.clone();
-    let flip = AutoBumpFlip::new("TASK-91602".into(), landing, InProgress);
-    let applied = apply_auto_bump_flip(&mut merged, &flip, chrono::Utc::now(), &root);
-    assert!(applied, "discarded reopen fenced landing replay");
-    assert_eq!(pulled_info, None);
+        let mut upstream = base.clone();
+        aida_core::conflict::set_status_recorded(&mut upstream, InProgress, "joe");
+        upstream.history.last_mut().unwrap().timestamp =
+            local.history.last().unwrap().timestamp + chrono::Duration::seconds(1);
+        let mut merged = aida_core::conflict::merge_spec_upstream(&base, &upstream, &local);
+        assert_eq!(merged.status, InProgress);
+        let pulled_info = merged.implementation_info.clone();
+        let flip = AutoBumpFlip::new("TASK-91602".into(), landing.clone(), InProgress);
+        let applied = apply_auto_bump_flip(&mut merged, &flip, chrono::Utc::now(), &root);
+        assert!(
+            applied,
+            "discarded reopen to {reopened_to:?} fenced landing replay"
+        );
+        assert_eq!(pulled_info, None);
+    }
 }
 
 // trace:TASK-1600 | ai:codex
