@@ -8,7 +8,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T23:28:11.640918614Z
-modified_at: 2026-12-07T06:29:49.075704009Z
+modified_at: 2026-12-07T06:30:20.005338544Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:02b956b6
@@ -423,6 +423,24 @@ comments:
   modified_at: 2026-12-07T05:30:55.836904102Z
   session_id: 01a24459-c099-7012-aec1-290732dc800f
   harness_version: 2.1.337 (Claude Code)
+- id: 01a24f32-3568-7cb3-90fd-02d519cd4c58
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: 4630c36071. Reviewed the merge-base diff and the unpublished working-tree draft. The branch already contains the host's origin/main merge. The draft is 187 changed lines against the advisor's cap of 80. The spec was punted for this publication gate.
+
+    AC1: [evidence: behavioral-test] The existing bound-session report fixture retains the shared-scope assertion and the draft adds a session-addressed urgent overdue reply. The wider identity criterion remains open.
+
+    AC2: [evidence: behavioral-test] The draft covers implicit replies to valid stored session metadata and legacy routing for a registered private sender, a role and an unknown sender. The relay fixture checks a successful named-seat reply, a successful session reply and a refused session reply. Results for the draft have not been established.
+
+    Reviewed canonical session spelling, absent and malformed optional metadata, parent lookup ambiguity, sender candidate order and the reserved session namespace. Legacy sender fields use the old directory resolver. Valid session replies use the pinned parent snapshot and defer relay reconciliation until the message write succeeds. No grant, lease or registry admission logic changes.
+
+    The unpublished patch is /tmp/BUG-2839-round3-draft.patch. The interpreter-style Antigravity case, stranded mail and MCP parity remain outside this round as ruled.
+  created_at: 2026-12-07T06:30:20.005338544Z
+  modified_at: 2026-12-07T06:30:20.005338544Z
+  session_id: 01a24f2d7e54
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a24892-de7b-7c52-986e-6e3ae99b116b
   author: joe
