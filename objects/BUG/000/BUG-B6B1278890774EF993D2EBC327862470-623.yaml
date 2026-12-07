@@ -23,7 +23,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T08:32:06.914052307Z
-modified_at: 2026-12-07T17:45:02.120559089Z
+modified_at: 2026-12-07T18:04:02.304578770Z
 req_type: Bug
 tags:
 - area:sync
@@ -392,6 +392,12 @@ comments:
   modified_at: 2026-12-07T17:45:02.120559089Z
   session_id: 01a251846b1d
   harness_version: codex-cli 0.167.0
+- id: 01a251ad-4f80-7a72-94f9-2d4a33356b4a
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `bug-2875-pull-fields-2` at head `f6c0f82c21e8a8335b5ad3e7798db9bd0da4f896`.'
+  created_at: 2026-12-07T18:04:02.304560318Z
+  modified_at: 2026-12-07T18:04:02.304560318Z
+  session_id: 01a251846b1d
 history:
 - id: 01a2506e-c9cf-7932-b5e5-b02dcf325134
   author: joe
