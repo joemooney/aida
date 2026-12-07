@@ -16,7 +16,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T05:03:51.761742825Z
-modified_at: 2026-12-07T12:14:31.504566923Z
+modified_at: 2026-12-07T12:14:34.448217952Z
 req_type: Task
 tags:
 - containment
@@ -527,6 +527,24 @@ comments:
     GATE: cargo test -p aida-cli-lib --lib task_4292, cargo test -p aida-ci-guards --lib and make check-ci-fast with umask 022. rc=0, OR every failure also fails on origin/main in the same seat (paste both runs); then publish and flag. The independent review and full CI happen after publishing. If that review is not clean, the PR is closed and the branch is kept.
   created_at: 2026-12-07T12:14:24.224155705Z
   modified_at: 2026-12-07T12:14:24.224155705Z
+  session_id: 01a25049-1ab8-7c72-a7b5-81ecd3e65ce9
+  harness_version: 2.1.337 (Claude Code)
+- id: 01a2506d-5cf6-7122-89ee-59e95520531a
+  author: joe
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (PR #5322):
+    Verdict: CHANGES REQUESTED
+    Reviewed commit: 306081074fe0
+    Recorded: 2026-12-07T12:03:36.589969549+00:00
+    Findings:
+    1. TASK-4292 AC1 and the WHO ruling require AIDA runner ancestry to refuse even with its job marker absent. In the landed tree, review_authority.rs:737–741 and :757–785 still accept a parent running an AIDA runner script through the installed nodejs interpreter. The existing registry recognizes nodejs as an interpreter (agent_registry.rs:3710–3712), but the new gate treats it as a non-interpreter and returns true without checking its script. The same filter treats the Deno eval subcommand as a script filename, although the shrink ruling permits only actual first-argument scripts for interpreters. With otherwise valid foreground terminal observations these automation ancestors reach the operator prompt and can use the opt-in on confirmation. Refuse runner scripts under recognized runtime aliases and refuse runtime subcommands outside the allowed forms, with ancestry fixtures for both. Pinned main 92e562f3d54952837b0764af2d0ff41c5a9a6c1c refuses the ordinary contained-default launch at launch_defaults.rs:85–88 and has no --uncontained override. Previous reviewed head 557cbf7aa2a15372a6ad3193cc72dc5a5ba6cc84: yes, both scenarios already failed. Its interpreter_script returns None for nodejs and returns eval as a non-runner positional argument for Deno.
+    2. Deferred follow-up for TASK-4292 AC6 and the advisor requirement that the hint appear where the option can be used. With containment enabled and an Antigravity default flag configured, a plain operator terminal receives the bare --uncontained retry at launch_defaults.rs:92–102, but that retry necessarily fails at :60–63 even after confirmation. The configured-defaults refusal is already exercised by task_4292_scoped_launch_and_refusals. Give a usable retry for this configuration or omit the hint.
+    3. Deferred follow-up for the terminal reader. Input arriving after tcflush returns and before the prompt is written stays queued and can satisfy read_terminal_confirmation at seat_authority.rs:1920–1935. The PTY test establishes refusal of already-queued input before the flush, while the PR describes the stronger guarantee that confirmation accepts only input typed after the prompt. Use a terminal interaction whose documented boundary matches what the reader can enforce.
+    4. Deferred follow-up already assigned to TASK-4292 by the 02:52 MST advisor ruling. A torn multibyte UTF-8 tail can hide the newly appended audit row from normal readers. events.rs:1304–1335 verifies the appended bytes while read_all at :933 returns no rows for that file and watch.rs:218 errors at the invalid line. The reader limitation is present on pinned main 92e562f3d54952837b0764af2d0ff41c5a9a6c1c and remains on previous reviewed head 557cbf7aa2a15372a6ad3193cc72dc5a5ba6cc84. The PR body explicitly leaves this case open.
+    5. Deferred follow-up requested by TASK-4292 AC4. Add resolved containment posture to the agent registry and expose it in aida agent list. The registry has no posture field for this slice.
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-12-07T12:14:34.230634833Z
+  modified_at: 2026-12-07T12:14:34.230634833Z
   session_id: 01a25049-1ab8-7c72-a7b5-81ecd3e65ce9
   harness_version: 2.1.337 (Claude Code)
 history:
