@@ -14,7 +14,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T05:02:39.123226385Z
-modified_at: 2026-12-07T08:57:56.396005266Z
+modified_at: 2026-12-07T09:17:37.453650165Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:c5934ee7
@@ -204,6 +204,12 @@ comments:
   modified_at: 2026-12-07T08:57:56.396005266Z
   session_id: 01a24f7e6d7d
   harness_version: codex-cli 0.167.0
+- id: 01a24fcb-5d2d-7762-8cd5-88ea73eb2c9b
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `bug-2848-display` at head `cff116d3ce25170a57af55207ab73fe8dd05a602`.'
+  created_at: 2026-12-07T09:17:37.453647070Z
+  modified_at: 2026-12-07T09:17:37.453647070Z
+  session_id: 01a24f7e6d7d
 history:
 - id: 01a24eca-2de3-7ed3-a400-f0b198d6f836
   author: joe
