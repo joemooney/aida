@@ -19,7 +19,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T17:43:32.141764722Z
-modified_at: 2026-12-07T19:43:39.458161Z
+modified_at: 2026-12-07T19:57:19.057410103Z
 req_type: Bug
 tags:
 - queue
@@ -449,6 +449,12 @@ comments:
   modified_at: 2026-12-07T19:43:39.458161Z
   session_id: 01a251caeb4b
   harness_version: codex-cli 0.167.0
+- id: 01a25215-0551-73b0-8869-12e53d8e34ed
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `bug-2864-resync` at head `unavailable`.'
+  created_at: 2026-12-07T19:57:19.057406432Z
+  modified_at: 2026-12-07T19:57:19.057406432Z
+  session_id: 01a251caeb4b
 history:
 - id: 01a24c7c-4871-7f61-bf72-500a00b18f29
   author: joe
