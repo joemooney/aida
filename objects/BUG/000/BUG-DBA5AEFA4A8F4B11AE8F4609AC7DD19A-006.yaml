@@ -19,7 +19,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T18:32:23.278282312Z
-modified_at: 2026-12-07T03:24:27.704730537Z
+modified_at: 2026-12-07T03:27:42.859171127Z
 req_type: Bug
 tags:
 - ci
@@ -39,19 +39,19 @@ comments:
 
     Reviewed HEAD: c84b9a37020b93b08e1f41e1760683b1e72430fc. The merge-base diff is empty at this native-lane HEAD. Reviewed the complete pending worktree diff against HEAD and checked for untracked additions. The source diff totals 200 changed lines.
 
-    AC1: [evidence: behavioral-test] landing_health_fixture_matrix exercises six lane failures behind a red aggregate and three distinct failing tests within one lane. It classifies the shipped aggregate from the pinned base definition. bug_2866_normalize_error verifies that timestamps, duration, thread ID and temporary paths compare equal while the test name remains distinct.
+    AC1: [evidence: behavioral-test] aida-cli-lib/src/landing_health.rs:1173 (landing_health_fixture_matrix) exercises six lane failures behind a red aggregate and three distinct failing tests within one lane. It classifies the shipped aggregate from the pinned base definition. bug_2866_normalize_error (aida-cli-lib/src/landing_health.rs:1161) verifies that timestamps, duration, thread ID and temporary paths compare equal while the test name remains distinct.
 
-    AC2: [evidence: behavioral-test] landing_health_fixture_matrix verifies one finding naming Build and Ratchet set after three matching failures. The existing gap and headroom expectations still run.
+    AC2: [evidence: behavioral-test] aida-cli-lib/src/landing_health.rs:1173 (landing_health_fixture_matrix) verifies one finding naming Build and Ratchet set after three matching failures. The existing gap and headroom expectations still run.
 
-    AC3: [evidence: behavioral-test] landing_health_github_adapter_required_dependencies preserves the cancelled FAST versus replacement FULL run checks and expects no shared cause from the aggregate. Its missing-log cases assert that the scan reports unknown and emits no shared finding.
+    AC3: [evidence: behavioral-test] aida-cli-lib/src/landing_health.rs:759 (landing_health_github_adapter_required_dependencies) preserves the cancelled FAST versus replacement FULL run checks and expects no shared cause from the aggregate. Its missing-log cases assert that the scan reports unknown and emits no shared finding.
 
-    Advisor addition: [evidence: behavioral-test] landing_health_fixture_matrix rejects a cancelled job even with a retained failed step and retains the timed-out job control.
+    Advisor addition: [evidence: behavioral-test] aida-cli-lib/src/landing_health.rs:1173 (landing_health_fixture_matrix) rejects a cancelled job even with a retained failed step and retains the timed-out job control.
 
-    Deep pass covered exact log step labels, duration whitespace, string and sequence forms of workflow needs, ambiguous job names, repeated PR IDs, unavailable logs, and base-versus-PR workflow selection. The dependency recognizer uses a unique pinned job and matching step. The canonical name fallback applies when base workflow data is unavailable. No authority changes. The diagnostic extractor retains one representative line per job step.
+    Deep pass covered exact log step labels, duration whitespace, string and sequence forms of workflow needs, ambiguous job names, repeated PR IDs, unavailable logs, and base-versus-PR workflow selection. The dependency recognizer uses a unique pinned job and matching step. The canonical name fallback applies when base workflow data is unavailable. No authority changes. The diagnostic extractor retains one representative line per job step. The first launcher snapshot exposed a GitLab extraction regression. The current code preserves the existing generic diagnostic for display and leaves its cause unknown.
 
     In the isolated rustc harness, reverting the error key, aggregate exclusion, or cancelled-job filter made landing_health_fixture_matrix fail independently. Both isolated tests passed with the code restored. The formatter and git diff whitespace checks passed. The launcher runs the full targeted tests and pre-publication gates separately.
   created_at: 2026-12-07T03:24:27.704730537Z
-  modified_at: 2026-12-07T03:24:27.704730537Z
+  modified_at: 2026-12-07T03:27:42.859170769Z
   session_id: 01a24e7b97d3
   harness_version: codex-cli 0.167.0
 history:
@@ -75,6 +75,12 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a24e8b-0fa2-7a32-876c-5f479e51be89
+  author: dirtlab
+  timestamp: 2026-12-07T03:27:46.082670215Z
+  session_id: 01a24e7b97d3
+  harness_version: codex-cli 0.167.0
+  changes: []
 filed_at:
   code_sha: acbf3d6368a2fdcf5fa957475a6ca5bc575e375d
   branch: main
