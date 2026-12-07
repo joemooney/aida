@@ -2615,19 +2615,41 @@ pub(crate) fn reap_quiet_with(
         ..Default::default()
     };
     let _sweep = crate::forge_confirmation::Sweep::new();
+    let previous = state.reap_soft_expiry.take();
+    let begin = |state: &mut ShiftState, step: &str| -> Result<bool> {
+        if expired() || state.reap_skips.contains_key(step) {
+            return Ok(false);
+        }
+        state.mark_reap(project_root, Some(step.into()))?;
+        if !expired() {
+            return Ok(true);
+        }
+        state.mark_reap(project_root, None)?;
+        Ok(false)
+    };
+    let finish = |state: &mut ShiftState| -> Result<()> {
+        if let Some(step) = state.reap_in_flight.clone().filter(|_| expired()) {
+            let stalled = (state.reap_next_session.clone(), step);
+            if previous.as_ref() == Some(&stalled) {
+                eprintln!("{}", state.recover_reap(chrono::Utc::now()).unwrap());
+            } else {
+                state.reap_soft_expiry = Some(stalled);
+            }
+        }
+        state.mark_reap(project_root, None)
+    };
     let gc = "setup registry GC";
-    if !expired() && !state.reap_skips.contains_key(gc) {
-        state.mark_reap(project_root, Some(gc.into()))?;
+    if begin(state, gc)? {
         let _ = progress.time("gc", || {
             agent_registry::gc_dead_agents(project_root, false, None)
         });
-        state.mark_reap(project_root, None)?;
+        finish(state)?;
     }
     let setup = "setup lease inventory";
-    if expired() || state.reap_skips.contains_key(setup) {
+    if !begin(state, setup)? {
+        state.mark_reap(project_root, None)?;
         return Ok(progress);
     }
-    state.mark_reap(project_root, Some(setup.into()))?;
     let started = Instant::now();
     let mut leases = list_leases(project_root);
     leases.retain(|lease| !lease.id.starts_with("setup "));
@@ -2645,7 +2667,7 @@ pub(crate) fn reap_quiet_with(
     let probe = |pr| (!expired()).then(|| pr_terminal(pr)).flatten();
     let mut scan = None;
     progress.finish("list", started);
-    state.mark_reap(project_root, None)?;
+    finish(state)?;
     let mut release_gone = gone_tree_releaser(project_root);
     // Every lease on one worktree is classified together, before any of them
     // is torn down: reaping one must not make a sibling look on-branch (its
@@ -2673,9 +2695,13 @@ pub(crate) fn reap_quiet_with(
                 return Ok(None);
             }
             if scan.is_none() {
-                state.mark_reap(project_root, Some(setup.into()))?;
+                if !begin(state, setup)? {
+                    return Ok(None);
+                }
+                scan = Some(lease_scanner(project_root, &leases, &probe));
+                finish(state)?;
             }
-            let classify = scan.get_or_insert_with(|| lease_scanner(project_root, &leases, &probe));
+            let classify = scan.as_mut().unwrap();
             let tree = &listed.worktree_path;
             let mut report = ReapReport::default();
             for sibling in leases[start..].iter().filter(|l| {
@@ -2685,14 +2711,13 @@ pub(crate) fn reap_quiet_with(
                     if state.reap_skips.contains_key(&sibling.id) {
                         continue;
                     }
-                    if expired() {
+                    if !begin(state, &sibling.id)? {
                         return Ok(None);
                     }
-                    state.mark_reap(project_root, Some(sibling.id.clone()))?;
                     if let Ok(Some(current)) = leases::read_exact_lease(project_root, &sibling.id) {
                         classify(&current, &mut report);
                     }
-                    state.mark_reap(project_root, None)?;
+                    finish(state)?;
                 }
             }
             reapable.extend(
@@ -2753,11 +2778,10 @@ pub(crate) fn reap_quiet_with(
     state.reap_next_session.clone_from(&progress.next_session);
     state.mark_reap(project_root, None)?;
     let setup = "setup orphan-pin read";
-    if progress.next_session.is_none() && !expired() && !state.reap_skips.contains_key(setup) {
-        state.mark_reap(project_root, Some(setup.into()))?;
+    if progress.next_session.is_none() && begin(state, setup)? {
         let started = Instant::now();
         let pins = crate::seat_clone::orphan_pins(project_root);
-        state.mark_reap(project_root, None)?;
+        finish(state)?;
         for pin in pins.iter().take_while(|_| !expired()) {
             release_orphan_pins(project_root, std::slice::from_ref(pin));
         }
@@ -2801,7 +2825,7 @@ pub(crate) struct QuietReap {
     pub(crate) leases: Vec<(String, String)>,
 }
 
-/// [`reap_quiet`] with every outcome kept, so the drive tick can ledger
+/// [`reap_quiet_with`] with every outcome kept, so the drive tick can ledger
 /// what the reap did beyond releasing leases (TASK-1915 F4).
 // trace:TASK-1915 | ai:claude
 pub(crate) fn reap_quiet_outcomes(project_root: &std::path::Path) -> QuietReap {

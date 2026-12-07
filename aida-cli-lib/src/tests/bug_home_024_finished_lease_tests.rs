@@ -674,20 +674,21 @@ fn bug_2860_killed_sibling_resumes_from_saved_state() {
     let run = |root: &std::path::Path, hours, kill, deadline: Option<Instant>| {
         let mut state = load_state(&state_path(root)).unwrap();
         let seen = std::cell::RefCell::new(Vec::new());
+        let clock = std::cell::Cell::new(deadline);
         let probe = |pr| {
             if kill && pr == 3 {
                 // SAFETY: signal only this isolated test process.
                 unsafe { libc::raise(libc::SIGKILL) };
             }
             seen.borrow_mut().push(pr);
-            if let Some(end) = deadline.filter(|_| pr == 3) {
+            if deadline.is_some() && pr == 3 {
                 assert_eq!(crate::forge_lookup::forge_lookup_deadline(), deadline);
-                std::thread::sleep(end.saturating_duration_since(Instant::now()));
+                clock.set(Some(Instant::now()));
             }
             Some(hours == 0 && pr == 1)
         };
         let now = now + chrono::Duration::hours(hours);
-        RealExec::reap_saved_with(root, now, &mut state, deadline, probe).unwrap();
+        RealExec::reap_saved_with(root, now, &mut state, || clock.get(), probe).unwrap();
         (state, seen.into_inner())
     };
     if let Ok(root) = aida_core::exec_context::Environment::capture().var(CHILD_ROOT) {
@@ -706,11 +707,23 @@ fn bug_2860_killed_sibling_resumes_from_saved_state() {
         lease.scope = format!("PR-{pr}");
         write_lease(&root, &lease);
     }
-    let deadline = Instant::now() + Duration::from_secs(4);
+    let mut state = load_state(&state_path(&root)).unwrap();
+    let at_inventory = || {
+        let saved = load_state(&state_path(&root)).unwrap();
+        (saved.reap_in_flight.as_deref() == Some("setup lease inventory")).then(Instant::now)
+    };
+    let stopped =
+        RealExec::reap_saved_with(&root, now, &mut state, at_inventory, |_| None).unwrap();
+    assert_eq!(stopped.sub_phases.len(), 1);
+    assert_eq!(load_state(&state_path(&root)).unwrap(), Default::default());
+    let deadline = Instant::now() + Duration::from_secs(60);
     assert_eq!(run(&root, 0, false, Some(deadline)).1, [1, 3]);
     let saved = load_state(&state_path(&root)).unwrap();
-    assert!(saved.reap_next_session == Some(first) && tree.exists());
-    assert_eq!(run(&root, 24, false, None).1, [1, 3, 2]);
+    assert!(saved.reap_next_session == Some(first.clone()) && tree.exists());
+    assert_eq!(run(&root, 0, false, Some(deadline)).1, [1, 3]);
+    assert_eq!(run(&root, 0, false, None).1, [1, 2]);
+    assert!(lease_path(&root, &first).exists() && lease_path(&root, "C").exists() && tree.exists());
+    assert_eq!(run(&root, 25, false, None).1, [1, 3, 2]);
     let status = std::process::Command::new(crate::aida_bin::current_executable_path().unwrap())
         .args(["--exact", std::thread::current().name().unwrap()])
         .env(CHILD_ROOT, &root)

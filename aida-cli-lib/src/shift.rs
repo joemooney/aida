@@ -546,6 +546,8 @@ pub(crate) struct ShiftState {
     pub reap_next_session: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub(crate) reap_in_flight: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub(crate) reap_soft_expiry: Option<(Option<String>, String)>,
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     pub(crate) reap_skips: BTreeMap<String, DateTime<Utc>>,
     /// Guards that refused on the last tick (event only on change).
@@ -601,7 +603,7 @@ impl ShiftState {
         let step = self.reap_in_flight.take()?;
         self.reap_skips
             .insert(step.clone(), now + Duration::hours(24));
-        Some(format!("night shift: interrupted reap {step:?}, skip 24h"))
+        Some(format!("night shift: stalled reap {step:?}, skip 24h"))
     }
 
     pub(crate) fn mark_reap(&mut self, root: &Path, step: Option<String>) -> Result<()> {
@@ -1817,15 +1819,15 @@ impl<'a> RealExec<'a> {
         root: &Path,
         now: DateTime<Utc>,
         state: &mut ShiftState,
-        deadline: Option<Instant>,
+        deadline: impl Fn() -> Option<Instant>,
         pr_terminal: impl Fn(u32) -> Option<bool>,
     ) -> Result<crate::session_reap::ReapProgress> {
         if let Some(message) = state.recover_reap(now) {
             state.mark_reap(root, None)?;
             eprintln!("{message}");
         }
-        crate::forge_lookup::with_forge_lookup_deadline_at(deadline, || {
-            let expired = || deadline.is_some_and(|end| Instant::now() >= end);
+        crate::forge_lookup::with_forge_lookup_deadline_at(deadline(), || {
+            let expired = || deadline().is_some_and(|end| Instant::now() >= end);
             crate::session_reap::reap_quiet_with(root, state, expired, pr_terminal)
         })
     }
@@ -1837,6 +1839,7 @@ impl ShiftExec for RealExec<'_> {
         state: &mut ShiftState,
         deadline: Option<Instant>,
     ) -> Result<crate::session_reap::ReapProgress> {
+        let deadline = || deadline;
         Self::reap_saved_with(&self.project_root, self.now, state, deadline, |pr| {
             crate::session_reap::reap_pr_terminal(&self.project_root, pr)
         })
