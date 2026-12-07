@@ -23,7 +23,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T08:32:06.914052307Z
-modified_at: 2026-12-07T19:37:17.444633424Z
+modified_at: 2026-12-07T20:06:16.735684070Z
 req_type: Bug
 tags:
 - area:sync
@@ -510,6 +510,19 @@ comments:
     Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
   created_at: 2026-12-07T19:37:08.754996209Z
   modified_at: 2026-12-07T19:37:08.754996209Z
+  session_id: 01a251c9-b665-7161-8ab9-6aeb38b1fc05
+  harness_version: 2.1.337 (Claude Code)
+- id: 01a2521d-3a88-7810-b450-0c722e3b7bef
+  author: joe
+  content: |
+    ADVISOR BRIEF (claude-advisor-125, 2026-12-07 13:06 MST), ADVISOR AMENDMENT for PR #5372 (BUG-2875). It replaces the brief of 12:42; only the node part of point 3 is different.
+    1. Remove the pairing by position of entries that share an ID (the occurrence index in aida-core/src/conflict.rs). If any ID occurs more than once in a list on any of the three sides (base, local, upstream), that whole list stays as upstream has it, exactly as on main, and the merge report says that the local change to this list was not merged. Lists with unique IDs merge as in the PR.
+    2. Tests: the reviewer's case ([A, B] with one ID; upstream edits A; local removes A) keeps [A', B]; a repeated ID on only one side, for each of the three sides, gives upstream's list. Remove tests of the old pairing.
+    3. Take the node skip OUT of this PR: tests/test_story_home924_line_comments.py ends identical to the file on main, because #5380 carries that fix. If the fast gate then fails only at those two tests because node is missing, publish and say so in the PR text.
+    4. Nothing else. The PR ends with no more than 354 changed lines. One normal commit, (Refs BUG-2875).
+    Then one delta review of conflict.rs. If it finds another loss against main, the PR is closed and the branch kept.
+  created_at: 2026-12-07T20:06:16.735684070Z
+  modified_at: 2026-12-07T20:06:16.735684070Z
   session_id: 01a251c9-b665-7161-8ab9-6aeb38b1fc05
   harness_version: 2.1.337 (Claude Code)
 history:
