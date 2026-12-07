@@ -2325,12 +2325,13 @@ fn pr_forge(project_root: &Path) -> Result<Box<dyn crate::forge::Forge>> {
 /// Post the bundle on change `pr` through `forge`, capped by
 /// [`comment_markdown`]; `full_report` names where the whole report is.
 // trace:STORY-3120 | ai:claude
-fn post_review_comment(
+pub(crate) fn post_review_comment(
     forge: &dyn crate::forge::Forge,
     pr: u64,
     bundle: &ReviewPreparationBundle,
     full_report: &str,
 ) -> Result<()> {
+    crate::review_work_items::ensure_no_external_work_items_for_post(&bundle.linked_specs)?;
     let change = crate::forge::ChangeRef {
         id: pr,
         url: String::new(),
