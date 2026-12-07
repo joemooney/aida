@@ -44,13 +44,11 @@ pub(crate) fn pr_list_handler(json: bool, mapped_only: bool) -> Result<()> {
 
     let origin = forge::pr_display_origin(&project_root);
     let origin = origin.as_deref();
-    let kind = forge::read_forge_config(&project_root)
-        .filter(|kind| *kind != PureGit)
-        .or_else(|| origin.map(forge::detect_forge_kind));
-    let (entries, source) = match kind {
-        Some(GitHub) => pr_list_github(&project_root, &lease_scopes, LIST_TIMEOUT, origin)?,
-        Some(GitLab) => pr_list_gitlab(&project_root, &lease_scopes, LIST_TIMEOUT, origin)?,
-        _ => {
+    // trace:BUG-2873 | ai:codex
+    let (entries, source) = match forge::peek_forge_kind(&project_root) {
+        GitHub => pr_list_github(&project_root, &lease_scopes, LIST_TIMEOUT, origin)?,
+        GitLab => pr_list_gitlab(&project_root, &lease_scopes, LIST_TIMEOUT, origin)?,
+        PureGit => {
             anyhow::bail!("pure-git has no PR concept — `aida list pr` requires GitHub or GitLab")
         }
     };
@@ -232,10 +230,14 @@ fn pr_list_github(
 ) -> Result<(Vec<PrListEntry>, Value)> {
     let output = |cmd, limit| {
         let out = list_output(cmd, limit)?;
-        anyhow::ensure!(list_json::<GhPr>(&out)?.len() < 1000, "{UNUSABLE_LIST}");
+        anyhow::ensure!(list_json::<GhPr>(&out)?.len() <= 1000, "{UNUSABLE_LIST}");
         Ok(out)
     };
-    let (rows, source) = crate::pr_state::github_batch(project_root, limit, output, origin, true);
+    let (rows, mut source) =
+        crate::pr_state::github_batch(project_root, limit, output, origin, true);
+    if rows.len() == 1000 {
+        source["description"] = "live: there may be more PRs".into();
+    }
     let mut display = display_rows(project_root, &rows, true);
     let prs = serde_json::from_value(rows.into())?;
     let ci_cfg = crate::ci_gate::read_ci_gate_config(project_root); // trace:BUG-1935 | ai:claude
@@ -684,7 +686,9 @@ mod tests {
     #[cfg(unix)]
     #[test]
     fn bug_2873_list_waits_longer_and_labels_the_last_known_list() {
-        if crate::test_env::run_path_isolated_test() {
+        if let Some(out) = crate::test_env::run_path_isolated_test_output() {
+            let stdout = String::from_utf8_lossy(&out.stdout);
+            assert!(stdout.contains(r#""pr_number": 7"#), "{stdout}");
             return;
         }
         assert_eq!(LIST_TIMEOUT, Duration::from_secs(10));
@@ -701,7 +705,7 @@ mod tests {
         };
         std::fs::create_dir(&root).unwrap();
         git("init -q");
-        git("remote add origin https://github.com/o/r.git");
+        git("remote add origin https://github.com/O/R.git");
         let list = |script: &str, millis| {
             std::fs::write(bin.join("gh.sh"), script).unwrap();
             let origin = forge::pr_display_origin(&root);
@@ -725,12 +729,21 @@ mod tests {
             other.contains("gh auth status") && !other.contains("secret"),
             "{other}"
         );
+        let cache = root.join(".aida/cache/pr-display-github.json");
+        let fixtures: Vec<_> = (1..=1000).map(|n| gh_pr_json(n, "t", "b", "")).collect();
+        let at_limit = format!("echo '[{}]'", fixtures.join(","));
+        let check_limit = || {
+            let (rows, source) = list(&at_limit, 5000);
+            assert_eq!((rows, &source["kind"]), (1000, &"live".into()));
+            assert_eq!(source["description"], "live: there may be more PRs");
+        };
+        check_limit();
+        assert!(!cache.exists());
         // A slow answer inside the limit is the live list.
         let answer = format!("sleep 0.5; echo '[{}]'", gh_pr_json(7, "t", "b", ""));
         let (rows, source) = list(&answer, 5000);
         assert_eq!((rows, &source["kind"]), (1, &"live".into()), "{source}");
         // Once that list is old, a failed read shows it and says so.
-        let cache = root.join(".aida/cache/pr-display-github.json");
         let mut saved: Value = serde_json::from_slice(&std::fs::read(&cache).unwrap()).unwrap();
         saved["fetched_at"] = (Utc::now().timestamp_millis() - 3_600_000).into();
         std::fs::write(&cache, saved.to_string()).unwrap();
@@ -738,7 +751,11 @@ mod tests {
         assert_eq!((rows, &source["current"]), (1, &false.into()), "{source}");
         assert!(source["age_secs"].as_u64().unwrap() >= 3600);
         assert!(source["description"].to_string().contains("not current"));
+        saved["repository"][1] = "o/r".into();
+        std::fs::write(&cache, saved.to_string()).unwrap();
         let before = std::fs::read(&cache).unwrap();
+        check_limit();
+        assert_eq!(std::fs::read(&cache).unwrap(), before);
         for script in ["echo '[{}]'", r#"echo '["secret"'"#] {
             let (rows, source) = list(script, 5000);
             assert_eq!((rows, &source["kind"]), (1, &"stale_cache".into()));
@@ -761,10 +778,12 @@ echo '[{"iid":9,"web_url":"https://gitlab.com/o/other/-/merge_requests/9","sourc
         assert_eq!(std::fs::read_to_string(gl_cache).unwrap(), gl_old);
         git("remote remove origin");
         assert_eq!(list(&answer, 5000).0, 1);
-        let git = "#!/bin/sh\ncase \"$*\" in *get-url*) exec sleep 30;; esac\nexit 1\n";
+        // trace:BUG-2873 | ai:codex
+        let git = "#!/bin/sh\ncase \"$*\" in *get-url*) sleep 0.7; echo https://github.com/o/r.git;; *) exit 1;; esac\n";
         crate::test_exec::write_executable(&bin.join("git"), git);
         let start = std::time::Instant::now();
-        assert_eq!(list(&answer, 5000).1["kind"], "live");
+        std::env::set_current_dir(&root).unwrap();
+        pr_list_handler(true, false).unwrap();
         assert!(start.elapsed() < Duration::from_secs(3));
         assert_eq!(std::fs::read(&cache).unwrap(), before);
     }

@@ -7592,7 +7592,7 @@ pub(crate) fn pr_state_batch(
     timeout: std::time::Duration,
 ) -> Result<Vec<serde_json::Value>> {
     let repo = pr_state_repository(root)?;
-    read_pr_batch(root, timeout, "", pr_state_output, Some(repo))
+    read_pr_batch(root, timeout, "", pr_state_output, Some(repo), false)
 }
 
 pub(crate) type BatchOutput = fn(Command, std::time::Duration) -> Result<std::process::Output>;
@@ -7623,6 +7623,7 @@ pub(crate) fn read_pr_batch(
     extra: &str,
     output: BatchOutput,
     repo: Option<(String, String)>,
+    allow_at_limit: bool,
 ) -> Result<Vec<serde_json::Value>> {
     let mut cmd = Command::new("gh");
     cmd.current_dir(root).args(["pr", "list"]);
@@ -7643,7 +7644,10 @@ pub(crate) fn read_pr_batch(
         "PR state snapshot too large"
     );
     let rows: Vec<serde_json::Value> = serde_json::from_slice(&out.stdout)?;
-    anyhow::ensure!(rows.len() < 1000, "PR state snapshot truncated at 1000 PRs");
+    anyhow::ensure!(
+        rows.len() < 1000 || (allow_at_limit && rows.len() == 1000),
+        "PR state snapshot truncated at 1000 PRs"
+    );
     Ok(rows)
 }
 /// Pin the advisory risk comparison to origin's PR at the reviewed head.
