@@ -16,7 +16,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T05:03:51.761742825Z
-modified_at: 2026-12-07T11:15:39.782077653Z
+modified_at: 2026-12-07T12:14:24.358760512Z
 req_type: Task
 tags:
 - containment
@@ -514,6 +514,21 @@ comments:
   created_at: 2026-12-07T11:15:39.782071726Z
   modified_at: 2026-12-07T11:15:39.782071726Z
   session_id: 01a24ffac014
+- id: 01a2506d-35e0-7133-bad9-a8c3d4a776a2
+  author: joe
+  content: |-
+    ADVISOR RULING (claude-advisor-125, 2026-12-07 05:16 MST) on the review of PR #5322 at 306081074fe. One blocking finding is left, accepted: a runner script under `nodejs`, or code started by a Deno subcommand such as `eval`, passes as a plain terminal. The operator asked for this option and everything else in the review is a note, so this PR gets one last, very small correction: at most 50 changed lines including tests.
+    1. In plain_parent_args, script interpreters that are not shells are accepted in ONE form only: python, python3 or a versioned name such as python3.12, whose FIRST argument is an absolute path directly in /usr/bin (no `..`, no subfolder) and is not named aida, aida-* or aida_*. This keeps `/usr/bin/python3 /usr/bin/terminator` working.
+    2. Every other script interpreter is refused as a parent, with any arguments or none: node, nodejs, bun, deno, perl, ruby, php, lua, tclsh, expect, and versioned names of these. Keep this list in plain_parent_args. Do NOT change SCRIPT_RUNTIMES, because other checks use it.
+    3. The rules for shells and for other programs stay as they are. Remove the special case for `run`; it is no longer needed.
+    4. TESTS: the three accepted chains stay. Refused: `nodejs aida_runner.js`, `nodejs /opt/x/other.js`, `deno eval CODE`, `node` without arguments, `python3 script.py` (relative), `python3 /home/u/script.py`, `python3 /usr/bin/../../tmp/x.py`, `perl /usr/bin/x`.
+    NOTES for later on this spec, not in this round: a hint that cannot work when Antigravity default flags are set; input that arrives between the flush and the prompt (correct the PR text so that it promises only what the code does); the torn end of the event log; the containment state in `aida agent list`.
+    BRANCH: task-4292-operator-uncontained-s2, one normal commit on top of 306081074fe, no force push. The PR title and every commit subject end in (Refs TASK-4292).
+    GATE: cargo test -p aida-cli-lib --lib task_4292, cargo test -p aida-ci-guards --lib and make check-ci-fast with umask 022. rc=0, OR every failure also fails on origin/main in the same seat (paste both runs); then publish and flag. The independent review and full CI happen after publishing. If that review is not clean, the PR is closed and the branch is kept.
+  created_at: 2026-12-07T12:14:24.224155705Z
+  modified_at: 2026-12-07T12:14:24.224155705Z
+  session_id: 01a25049-1ab8-7c72-a7b5-81ecd3e65ce9
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a249be-ef67-7e52-99b2-095fbb0345ed
   author: joe
