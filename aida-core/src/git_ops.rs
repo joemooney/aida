@@ -2027,7 +2027,7 @@ pub fn push_exact_outcome(
     sha: &str,
     branch: &str,
 ) -> Result<PushOutcome> {
-    push_exact_with_route(repo, remote, sha, branch, true)
+    self::push_exact_with_route(repo, remote, sha, branch, true)
 }
 
 /// Push to the named remote, refusing a store policy redirect so success
@@ -2040,7 +2040,7 @@ pub fn push_exact_to_remote(
     sha: &str,
     branch: &str,
 ) -> Result<PushOutcome> {
-    push_exact_with_route(repo, remote, sha, branch, false)
+    self::push_exact_with_route(repo, remote, sha, branch, false)
 }
 
 #[cfg(feature = "native")]
