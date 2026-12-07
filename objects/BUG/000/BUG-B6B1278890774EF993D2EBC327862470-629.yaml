@@ -1,0 +1,26 @@
+id: 01a25290-1ef7-7e31-8ff1-55533b35a902
+spec_id: BUG-b6b1278890774ef993d2ebc327862470-629
+agreed_id: BUG-2895
+title: 'Flaky test: bounded_clone_scan gives a helper script only 100 ms to start'
+description: |-
+  aida-cli-lib/src/tests/task_2053_s4b_seat_trees_tests.rs:534 (bounded_clone_scan_counts_skipped_clones_and_caps_inflight_probe) reads a file that the fake bwrap script writes when it starts. The scan has a deadline of 100 ms. On a loaded CI runner the script can be killed before it writes, and the test fails with NotFound.
+
+  Seen once: CI (lib-1) of PR #5372, run 47926269982, 2026-12-07. That PR does not touch this code, and main at 8856f62e52d is green.
+
+  Acceptance: the test proves that exactly one probe is started and cut at the deadline, without depending on how fast a process starts.
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-07T22:11:46.551330283Z
+modified_at: 2026-12-07T22:11:46.551330283Z
+req_type: Bug
+filed_at:
+  code_sha: 8856f62e52d4532f0f504e68fc2669a683d1a1af
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: 8856f62e52d
+  vendor: claude
+  session: 01a2524c-d51e-79b1-ad0c-f2e46ff3bc77
+  harness_version: 2.1.337 (Claude Code)
