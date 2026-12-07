@@ -339,6 +339,7 @@ mod review_report;
 mod review_ui;
 // trace:STORY-b6b1278890774ef993d2ebc327862470-886 | ai:antigravity
 mod review_hub;
+mod review_line_comments;
 mod review_waiting;
 // trace:STORY-b6b1278890774ef993d2ebc327862470-910 | ai:antigravity
 mod review_work_items;

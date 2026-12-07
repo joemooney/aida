@@ -1990,6 +1990,10 @@ let app = {
   // trace:STORY-3559 | ai:claude
   fileDiffErrors: new Map(),
   fileDiffSeq: 0,
+  lineComments: [],
+  lineCommentsLoaded: false,
+  lineCommentsWarning: null,
+  lineCommentComposer: null,
   reportGen: 0,             // grows on every report switch
   hubTab: "auto",           // "auto" | "work-items" | "prs" | "local" | "synced"
   hubSelectedWorkItem: null,
@@ -2060,7 +2064,7 @@ async function apiText(url) {
 // Clear everything the explorer shows or holds. trace:STORY-3559 | ai:claude
 function resetExplorer() {
   app.reportGen++;
-  Object.assign(app, { prDiff: null, prDiffLoading: false, prDiffError: null, selectedFilePath: null, fileDiffCache: new Map(), fileDiffErrors: new Map(), fileDiffLoadingPath: null });
+  Object.assign(app, { prDiff: null, prDiffLoading: false, prDiffError: null, selectedFilePath: null, fileDiffCache: new Map(), fileDiffErrors: new Map(), fileDiffLoadingPath: null, lineComments: [], lineCommentsLoaded: false, lineCommentsWarning: null, lineCommentComposer: null });
   for (const id of ["navFilesCount", "filesDetailMount"]) document.getElementById(id).textContent = "";
   renderFilesView();
 }
@@ -2133,7 +2137,8 @@ function escapeHtml(s) {
     .replace(/&/g, "&amp;")
     .replace(/</g, "&lt;")
     .replace(/>/g, "&gt;")
-    .replace(/"/g, "&quot;");
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
 }
 
 function detectLang(path) {
@@ -3268,7 +3273,59 @@ function renderPageVisibility() {
   if (isFiles) renderFilesView();
 }
 
+async function loadLineComments(forceReload) {
+  if (app.lineCommentsLoaded && !forceReload) return;
+  try {
+    const res = await explorerApi("GET", "/api/line-comments");
+    app.lineComments = Array.isArray(res.comments) ? res.comments : [];
+    app.lineCommentsWarning = res.warning || null;
+    app.lineCommentsLoaded = true;
+    if (app.page === "files") renderFilesView();
+  } catch (err) {
+    app.lineCommentsWarning = `Could not load line comments: ${err.message}`;
+    app.lineCommentsLoaded = true;
+    if (app.page === "files") renderFilesView();
+  }
+}
+
+async function submitLineComment(path, side, line, body) {
+  const author = (app.reviewerName || app.defaultAuthor || "reviewer").trim();
+  const res = await explorerApi("POST", "/api/line-comment", { path, side, line, body, author });
+  app.lineComments = Array.isArray(res.comments) ? res.comments : [];
+  app.lineCommentsWarning = res.warning || null;
+  app.lineCommentsLoaded = true;
+  app.lineCommentComposer = null;
+  if (app.page === "files") renderFilesView();
+}
+
+function renderLineCommentCardHtml(c) {
+  const badge = c.outdated
+    ? `<span class="meta-tag" style="color:var(--high);border-color:var(--high);" title="${escapeHtml(c.outdated_reason || "Outdated")}">Outdated${c.outdated_reason ? ` · ${escapeHtml(c.outdated_reason)}` : ""}</span>`
+    : "";
+  const loc = `${escapeHtml(c.side === "old" ? "base" : "L")}${Number(c.line) || 1}`;
+  return `<div class="inline-finding-card" data-line-comment-id="${escapeHtml(c.id)}" style="border-left:3px solid ${c.outdated ? "var(--high)" : "var(--accent)"};">
+    <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:12px;">
+      <strong data-lc-author="${escapeHtml(c.author)}">${escapeHtml(c.author)}</strong>
+      <span class="mono" style="color:var(--text-muted);font-size:11px;">${loc}</span>
+      ${badge}
+    </div>
+    <div style="margin-top:4px;white-space:pre-wrap;font-size:12.5px;">${escapeHtml(c.body)}</div>
+  </div>`;
+}
+
+function renderLineCommentComposerHtml(path, side, line) {
+  return `<div class="inline-finding-card" style="border-left:3px solid var(--accent);display:flex;flex-direction:column;gap:6px;">
+    <div style="font-size:11.5px;color:var(--text-secondary);">Comment on <code class="mono">${escapeHtml(path)}</code> (${escapeHtml(side)} L${Number(line) || 1})</div>
+    <textarea id="lcComposerBody" rows="2" placeholder="Leave a review comment on this line…" style="width:100%;padding:6px 8px;border:1px solid var(--border-strong);border-radius:var(--radius-sm);background:var(--bg-surface-2);color:var(--text);font-family:inherit;font-size:12.5px;"></textarea>
+    <div style="display:flex;gap:6px;justify-content:flex-end;">
+      <button class="btn" type="button" id="lcComposerCancel" style="padding:3px 9px;font-size:11.5px;">Cancel</button>
+      <button class="btn btn-primary" type="button" id="lcComposerSave" style="padding:3px 9px;font-size:11.5px;">Save Comment</button>
+    </div>
+  </div>`;
+}
+
 async function loadPrDiff(forceReload) {
+  loadLineComments(forceReload);
   if (app.prDiff && !forceReload) {
     renderFilesView();
     return;
@@ -3517,6 +3574,38 @@ function renderFilesView() {
   const fileFindings = (app.findings || [])
     .filter(x => x.path === fdiff.path)
     .sort((a, b) => (a.start_line || 0) - (b.start_line || 0) || a.id - b.id);
+  const fileComments = (app.lineComments || []).filter(c => c.path === fdiff.path);
+  const currentCommentsByKey = new Map();
+  const outdatedComments = [];
+  for (const c of fileComments) {
+    if (c.outdated) {
+      outdatedComments.push(c);
+    } else {
+      const k = `${c.side === "old" ? "old" : "new"}:${c.line}`;
+      if (!currentCommentsByKey.has(k)) currentCommentsByKey.set(k, []);
+      currentCommentsByKey.get(k).push(c);
+    }
+  }
+  const composerMatches = (side, line) =>
+    !!app.lineCommentComposer &&
+    app.lineCommentComposer.path === fdiff.path &&
+    app.lineCommentComposer.side === side &&
+    app.lineCommentComposer.line === line;
+  const lcGutterBtn = (side, line) =>
+    line != null
+      ? `<button type="button" class="btn" data-lc-add="${side}:${line}" title="Comment on ${side} line ${line}" style="padding:0 4px;font-size:10px;line-height:1.3;margin-right:3px;opacity:0.7;">+</button>${line}`
+      : "";
+  const pushLineCommentRows = (arr, colspan, oldLine, newLine) => {
+    for (const [side, ln] of [["old", oldLine], ["new", newLine]]) {
+      if (ln == null) continue;
+      for (const c of (currentCommentsByKey.get(`${side}:${ln}`) || [])) {
+        arr.push(`<tr class="pr-inline-finding-row"><td colspan="${colspan}">${renderLineCommentCardHtml(c)}</td></tr>`);
+      }
+      if (composerMatches(side, ln)) {
+        arr.push(`<tr class="pr-inline-finding-row"><td colspan="${colspan}">${renderLineCommentComposerHtml(fdiff.path, side, ln)}</td></tr>`);
+      }
+    }
+  };
   const lang = detectLang(fdiff.path);
   const rows = fdiff.rows || [];
 
@@ -3555,12 +3644,13 @@ function renderFilesView() {
       }
       if (r.kind === "ctx") {
         const hi = highlightCode(r.text, lang);
-        splitBody.push(`<tr${r.new_line != null ? ` data-new-line="${r.new_line}"` : ""}><td class="pr-diff-ln">${r.old_line ?? ""}</td><td class="pr-diff-sig"> </td><td>${hi}</td><td class="pr-diff-ln">${r.new_line ?? ""}</td><td class="pr-diff-sig"> </td><td>${hi}</td></tr>`);
+        splitBody.push(`<tr${r.new_line != null ? ` data-new-line="${r.new_line}"` : ""}><td class="pr-diff-ln">${lcGutterBtn("old", r.old_line)}</td><td class="pr-diff-sig"> </td><td>${hi}</td><td class="pr-diff-ln">${lcGutterBtn("new", r.new_line)}</td><td class="pr-diff-sig"> </td><td>${hi}</td></tr>`);
         if (r.new_line != null && findingsByNewLine.has(r.new_line)) {
           for (const fn of findingsByNewLine.get(r.new_line)) {
             splitBody.push(`<tr class="pr-inline-finding-row"><td colspan="6">${renderInlineFindingCardHtml(fn)}</td></tr>`);
           }
         }
+        pushLineCommentRows(splitBody, 6, r.old_line, r.new_line);
         i++;
         continue;
       }
@@ -3571,10 +3661,10 @@ function renderFilesView() {
       for (let k = 0; k < n; k++) {
         const d = dels[k], a = adds[k];
         const lCell = d
-          ? `<td class="pr-diff-ln" style="background:rgba(239,68,68,0.10)">${d.old_line ?? ""}</td><td class="pr-diff-sig" style="color:var(--crit);background:rgba(239,68,68,0.10)">-</td><td style="background:rgba(239,68,68,0.10)">${highlightCode(d.text, lang)}</td>`
+          ? `<td class="pr-diff-ln" style="background:rgba(239,68,68,0.10)">${lcGutterBtn("old", d.old_line)}</td><td class="pr-diff-sig" style="color:var(--crit);background:rgba(239,68,68,0.10)">-</td><td style="background:rgba(239,68,68,0.10)">${highlightCode(d.text, lang)}</td>`
           : `<td class="pr-diff-ln"></td><td class="pr-diff-sig"></td><td></td>`;
         const rCell = a
-          ? `<td class="pr-diff-ln" style="background:rgba(34,197,94,0.09)">${a.new_line ?? ""}</td><td class="pr-diff-sig" style="color:var(--ok);background:rgba(34,197,94,0.09)">+</td><td style="background:rgba(34,197,94,0.09)">${highlightCode(a.text, lang)}</td>`
+          ? `<td class="pr-diff-ln" style="background:rgba(34,197,94,0.09)">${lcGutterBtn("new", a.new_line)}</td><td class="pr-diff-sig" style="color:var(--ok);background:rgba(34,197,94,0.09)">+</td><td style="background:rgba(34,197,94,0.09)">${highlightCode(a.text, lang)}</td>`
           : `<td class="pr-diff-ln"></td><td class="pr-diff-sig"></td><td></td>`;
         splitBody.push(`<tr${a && a.new_line != null ? ` data-new-line="${a.new_line}"` : ""}>${lCell}${rCell}</tr>`);
         if (a && a.new_line != null && findingsByNewLine.has(a.new_line)) {
@@ -3582,6 +3672,7 @@ function renderFilesView() {
             splitBody.push(`<tr class="pr-inline-finding-row"><td colspan="6">${renderInlineFindingCardHtml(fn)}</td></tr>`);
           }
         }
+        pushLineCommentRows(splitBody, 6, d ? d.old_line : null, a ? a.new_line : null);
       }
     }
     tableHtml = `<div style="overflow:auto;"><table class="pr-diff-table"><tbody>${splitBody.join("")}</tbody></table></div>`;
@@ -3594,12 +3685,13 @@ function renderFilesView() {
       }
       const cls = r.kind === "add" ? "pr-row-add" : r.kind === "del" ? "pr-row-del" : "";
       const sig = r.kind === "add" ? "+" : r.kind === "del" ? "-" : " ";
-      uBody.push(`<tr class="${cls}"${r.new_line != null ? ` data-new-line="${r.new_line}"` : ""}><td class="pr-diff-ln">${r.old_line ?? ""}</td><td class="pr-diff-ln">${r.new_line ?? ""}</td><td class="pr-diff-sig">${sig}</td><td>${highlightCode(r.text, lang)}</td></tr>`);
+      uBody.push(`<tr class="${cls}"${r.new_line != null ? ` data-new-line="${r.new_line}"` : ""}><td class="pr-diff-ln">${lcGutterBtn("old", r.old_line)}</td><td class="pr-diff-ln">${lcGutterBtn("new", r.new_line)}</td><td class="pr-diff-sig">${sig}</td><td>${highlightCode(r.text, lang)}</td></tr>`);
       if (r.new_line != null && findingsByNewLine.has(r.new_line)) {
         for (const fn of findingsByNewLine.get(r.new_line)) {
           uBody.push(`<tr class="pr-inline-finding-row"><td colspan="4">${renderInlineFindingCardHtml(fn)}</td></tr>`);
         }
       }
+      pushLineCommentRows(uBody, 4, r.old_line, r.new_line);
     }
     tableHtml = `<div style="overflow:auto;"><table class="pr-diff-table"><tbody>${uBody.join("")}</tbody></table></div>`;
   }
@@ -3626,6 +3718,12 @@ function renderFilesView() {
         </div>
       </div>
       ${fdiff.truncated ? `<div style="padding:8px 14px;background:rgba(249,115,22,0.12);color:var(--high);font-size:12px;border-bottom:1px solid var(--border);">Diff truncated at 256 KiB cap to keep the browser responsive.</div>` : ""}
+      ${app.lineCommentsWarning ? `<div style="padding:8px 14px;background:rgba(249,115,22,0.12);color:var(--high);font-size:12px;border-bottom:1px solid var(--border);">${escapeHtml(app.lineCommentsWarning)}</div>` : ""}
+      ${outdatedComments.length ? `
+        <div style="padding:10px 14px;border-bottom:1px solid var(--border);display:flex;flex-direction:column;gap:8px;background:var(--bg-surface);">
+          <div style="font-size:11.5px;font-weight:700;text-transform:uppercase;color:var(--high);">Outdated comments (${outdatedComments.length})</div>
+          ${outdatedComments.map(renderLineCommentCardHtml).join("")}
+        </div>` : ""}
       ${outsideFindings.length ? `
         <div style="padding:10px 14px;border-bottom:1px solid var(--border);display:flex;flex-direction:column;gap:8px;background:var(--bg-surface);">
           <div style="font-size:11.5px;font-weight:700;text-transform:uppercase;color:var(--text-secondary);">Findings on untouched lines in this file (${outsideFindings.length})</div>
@@ -3638,6 +3736,36 @@ function renderFilesView() {
   mount.querySelectorAll("[data-files-diffview]").forEach(btn => {
     btn.addEventListener("click", () => { app.diffView = btn.dataset.filesDiffview; renderFilesView(); });
   });
+  mount.querySelectorAll("[data-lc-add]").forEach(btn => {
+    btn.addEventListener("click", () => {
+      const [side, rawLn] = String(btn.dataset.lcAdd || "").split(":");
+      const line = Number(rawLn);
+      if (line >= 1) {
+        app.lineCommentComposer = { path: fdiff.path, side: side === "old" ? "old" : "new", line };
+        renderFilesView();
+        const ta = document.getElementById("lcComposerBody");
+        if (ta) ta.focus();
+      }
+    });
+  });
+  const lcCancel = document.getElementById("lcComposerCancel");
+  if (lcCancel) lcCancel.addEventListener("click", () => { app.lineCommentComposer = null; renderFilesView(); });
+  const lcSave = document.getElementById("lcComposerSave");
+  if (lcSave && app.lineCommentComposer) {
+    lcSave.addEventListener("click", async () => {
+      const ta = document.getElementById("lcComposerBody");
+      const body = ta ? ta.value.trim() : "";
+      if (!body) { showToast("Enter a comment first", null, true); return; }
+      lcSave.disabled = true;
+      try {
+        await submitLineComment(app.lineCommentComposer.path, app.lineCommentComposer.side, app.lineCommentComposer.line, body);
+        showToast("Line comment saved", null);
+      } catch (err) {
+        lcSave.disabled = false;
+        showToast(`Save comment failed: ${err.message}`, null, true);
+      }
+    });
+  }
   mount.querySelectorAll("[data-inline-jump]").forEach(btn => {
     btn.addEventListener("click", () => {
       const id = Number(btn.dataset.inlineJump);
