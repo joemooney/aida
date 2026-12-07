@@ -12,10 +12,12 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-02T09:33:35.230282686Z
-modified_at: 2026-12-06T21:59:36.722566538Z
+modified_at: 2026-12-07T01:33:37.870966590Z
 req_type: Task
 tags:
 - carried-from:TASK-3902
+- deferred-comment:finding-hash:1de0a4fc
+- deferred-comment:finding-hash:62a94333
 - deferred-comment:finding-hash:aa7360b0
 - finding-hash:352cb6e6
 - from-review:TASK-3902
@@ -170,6 +172,32 @@ comments:
   created_at: 2026-12-06T12:55:28.616344642Z
   modified_at: 2026-12-06T12:55:28.616344642Z
   session_id: 01a24b4fb81e
+- id: 01a24e21-b31e-7f22-b619-2b7d9bbb9f9f
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:62a94333
+
+    from-review:TASK-4195
+    Reviewed sha: 0f706856cca2399534fbb0d57ce5588526dad771
+
+    Follow-up eligible under the configured policy. Carry the scan deadline through the new branch proof at aida-cli-lib/src/seat_clone.rs:2597-2639 and :2648-2687. After the original scan budget is nearly spent, the targeted ls-remote and applied fetch each start a fresh 20-second cap, branch validation and ancestry use unbounded output calls, and the final probe starts a fresh budget. The night-shift path at aida-cli-lib/src/session_reap.rs:2686-2719 can only notice expiry after classification returns. Pinned main d59399faf948 kept the initial probe and advertisement within the existing ship-cleanup cap and started none of the added work. This is the outstanding round-one deadline follow-up. Pass and check one absolute deadline before each subprocess and recount.
+  created_at: 2026-12-07T01:32:41.118320589Z
+  modified_at: 2026-12-07T01:32:41.118320589Z
+  session_id: 01a24e1bb5b4
+  harness_version: 2.1.337 (Claude Code)
+- id: 01a24e22-90ce-7341-a48c-438c741743e6
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:1de0a4fc
+
+    from-review:TASK-4195
+    Reviewed sha: 0f706856cca2399534fbb0d57ce5588526dad771
+
+    Follow-up eligible under the configured policy. Apply the existing byte cap to the targeted origin advertisement at aida-cli-lib/src/seat_clone.rs:2653-2660. The timeout-only wrapper buffers both output streams without a byte ceiling. A verbose or malfunctioning remote transport can produce unbounded diagnostics within the timeout, including during preview. Pinned main d59399faf948 routes the scan's origin advertisement through the TASK-4193 capped capture and declines overflow at :2688-2719. The PR takes a separate uncapped path for the same evidence. Reuse capture_origin_advertisement and decline truncated evidence before parsing. Apply a bounded or discarded diagnostic stream to the new proof fetch too.
+  created_at: 2026-12-07T01:33:37.870962559Z
+  modified_at: 2026-12-07T01:33:37.870962559Z
+  session_id: 01a24e1bb5b4
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a23f30-7173-71d1-9a83-3e47ca28986e
   author: joe
