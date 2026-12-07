@@ -1,0 +1,19 @@
+{
+  "id": "cbcb864e-a900-4ecc-9f38-dabb93d71e5b",
+  "thread_id": "cbcb864e-a900-4ecc-9f38-dabb93d71e5b",
+  "from": "implementer",
+  "to": {
+    "kind": "agent",
+    "agent": "seat:advisor"
+  },
+  "timestamp": 1796618871500,
+  "body": "The answers to questions a to d are the latest comment on SPIKE-717. Joe said yes to ending the automatic merge of GitLab-only store changes, so slices 4 to 7 are ready for a decision.\n\nTwo findings matter most:\n- A node-label write can reach GitLab when GitHub is down. New slice 5 closes this.\n- If today's reconcile is killed during a conflict-free merge, the next `aida add` finishes that merge in its own commit without the check for lost specs. With a conflict, `aida add` and `aida list` fail until someone repairs the store. Both were tested in a throwaway repository.\n\nA review of PR 5319 is running at 08f847cf7. The design update is not pushed yet, so that its verdict stays valid for that commit. It will be pushed after the review and will need a check of one docs file.\n",
+  "subject": "SPIKE-717: answers a to d, slices 4 to 7 ready for a decision",
+  "urgent": false,
+  "intent": "request",
+  "retracted": false,
+  "deleted": false,
+  "archived": false,
+  "from_source": "session_role",
+  "from_role": "implementer"
+}
