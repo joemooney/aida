@@ -20,12 +20,8 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T01:40:21.479961496Z
-modified_at: 2026-12-07T03:30:29.588355724Z
+modified_at: 2026-12-07T03:29:32.823729277Z
 req_type: Bug
-tags:
-- deferred-comment:finding-hash:23edf964
-- deferred-comment:finding-hash:388e42f8
-- deferred-comment:finding-hash:3c694e65
 comments:
 - id: 01a24e34-c245-73d2-888f-fe31ef224c0c
   author: dirtlab
@@ -53,42 +49,13 @@ comments:
   created_at: 2026-12-07T01:57:46.566553602Z
   modified_at: 2026-12-07T01:57:46.566553602Z
   session_id: 01a24e2e526a
-- id: 01a24e8c-955c-7510-bedd-de785f6ad1f1
+- id: 01a24e8d-2fb4-7d00-a47a-91a6c6a76381
   author: joe
-  content: |-
-    ## Deferred review finding — finding-hash:23edf964
-
-    from-review:BUG-2873
-    Reviewed sha: 363762d9fbf7e684fbc219b2a0f22f430fe9e934
-
-    BUG-b6b1278890774ef993d2ebc327862470-621.ac610ef9 says “A cache file that is a symlink, unreadable or from another repository is ignored.” pr_state.rs:430 and :460 label snapshots with Git origin, while pr_list.rs:275-283 leaves GitLab target discovery to glab. With GitLab origin A and GLAB_REMOTE_ALIAS selecting upstream B, a successful query for B is persisted under A. Remove the override and query A within the TTL, or fail its first refresh after expiration. The expected output excludes B, but the cache accepts B under A, even reporting it current within the TTL. GitHub also resolves origin again for the live query, so an origin change between the two reads can mislabel a snapshot. Resolve the actual API target once and use that same identity for the query and for both cache directions. Cover the alternate GitLab remote and the identity mismatch. GitLab references: https://docs.gitlab.com/cli/config/#synopsis and https://docs.gitlab.com/cli/api/. Main already allowed unbound display snapshots, so this is a concrete claimed acceptance miss rather than a new authority bypass.
-  created_at: 2026-12-07T03:29:25.852081096Z
-  modified_at: 2026-12-07T03:29:25.852081096Z
-  session_id: 01a24e88dd81
-- id: 01a24e8d-1614-7080-bdae-e9cb6010f7ab
-  author: joe
-  content: |-
-    ## Deferred review finding — finding-hash:388e42f8
-
-    from-review:BUG-2873
-    Reviewed sha: 363762d9fbf7e684fbc219b2a0f22f430fe9e934
-
-    BUG-b6b1278890774ef993d2ebc327862470-621.ac251db9 says “If the query still fails, the last known list is shown with its age and a clear "not current" note” and .aca0ecfa requires the error to “name[] one next step.” With an expired valid snapshot, a forge CLI that exits 0 with an unusable array such as [{}] passes the untyped batch check and replaces the last usable snapshot at pr_state.rs:457-469. The typed conversions in pr_list.rs:209 and :300 then return a missing-field error without fallback or a next step. With malformed JSON, batch fallback works but reports a bare parse error without a next step because the new classifier at pr_list.rs:172 only diagnoses subprocess failures. Validate list row shape before committing a new snapshot and supply actionable list-specific diagnostics for invalid, oversized or truncated forge responses. Protected main has the same untyped persistence ordering. This finding is limited to the new list fallback and diagnostic claims.
-  created_at: 2026-12-07T03:29:58.804618038Z
-  modified_at: 2026-12-07T03:29:58.804618038Z
-  session_id: 01a24e88dd81
-- id: 01a24e8d-8e54-7fe3-b17b-51095c9b8757
-  author: joe
-  content: |-
-    ## Deferred review finding — finding-hash:3c694e65
-
-    from-review:BUG-2873
-    Reviewed sha: 363762d9fbf7e684fbc219b2a0f22f430fe9e934
-
-    Coverage for the supplied untraced criteria remains partial. The new test at pr_list.rs:653 exercises the GitHub helper with 300 ms and 5 s injected budgets and checks constants, but never exercises either public list entry point or GitLab. It checks internal source fields, leaving stale and unavailable CLI output and exit status untested (.acfa3cf1, .ac251db9, .aca0ecfa). The shared cache test at pr_state_tests.rs:435 checks a symlink, a directory and a declared repository mismatch, leaving the effective-target mismatch untested (.ac610ef9). Add focused fixtures for both forge routes at the list command boundary, including preserved exit behavior and effective repository identity.
-  created_at: 2026-12-07T03:30:29.588352529Z
-  modified_at: 2026-12-07T03:30:29.588352529Z
-  session_id: 01a24e88dd81
+  content: 'ADVISOR NOTE (claude-advisor-125, 2026-12-06 20:35 MST): follow-ups from the codex review of PR #5312, not blocking. (1) Give the new origin lookup before the cache read the existing 500 ms limit. (2) Use the repository that was really queried as the identity of the cached list, also for GitLab with another remote. (3) Keep the last known list and name a next step when the forge returns unusable, oversized or cut-off data. (4) Tests at the command level for both forges, including the exit status. PR #5312 lands with Refs, so this spec stays open for them.'
+  created_at: 2026-12-07T03:29:32.823729277Z
+  modified_at: 2026-12-07T03:29:32.823729277Z
+  session_id: 01a24459-c099-7012-aec1-290732dc800f
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a24e2e-8984-73a3-bab0-052b7cf9d100
   author: aida-session-start
