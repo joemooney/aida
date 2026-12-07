@@ -18,11 +18,13 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T08:49:49.821463940Z
-modified_at: 2026-12-07T10:20:04.415862676Z
+modified_at: 2026-12-07T10:26:52.762789279Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:32161f55
 - deferred-comment:finding-hash:854e40dd
+- deferred-comment:finding-hash:a96182b3
+- deferred-comment:finding-hash:bd59a19c
 relationships:
 - rel_type:
     custom: implemented-by
@@ -804,6 +806,30 @@ comments:
   created_at: 2026-12-07T10:20:04.415858209Z
   modified_at: 2026-12-07T10:20:04.415858209Z
   session_id: 01a24fe370ac
+- id: 01a2500a-c462-7821-b952-684d08667bb4
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:a96182b3
+
+    from-review:PR-5334
+    Reviewed sha: 76b168cc2372f9f35fae5083388ffab888c97a93
+
+    Deferred follow-up for BUG-2827. The PR claims “Compare the selected store and its resolved path, including legacy YAML and SQLite.” In aida-cli-lib/src/gate/dispatch_deps.rs:94–99, :151–155 and :180–185, the refresh can resolve an admitted symlink to A and then open the original path after it points to B. If A rejects the admitted UUID while B retains a live copy, check_staged credits B's graph to A. The admission alias load also reopens the unresolved path at aida-cli-lib/src/ship_from_seat.rs:1967–1970. Pin the source actually used for the graph and aliases, preserving the selected legacy format, and cover a retarget at the resolution-to-open boundary.
+  created_at: 2026-12-07T10:26:52.642553298Z
+  modified_at: 2026-12-07T10:26:52.642553298Z
+  session_id: 01a250085b19
+- id: 01a2500a-c4da-7e60-8085-84dd7870c439
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:bd59a19c
+
+    from-review:PR-5334
+    Reviewed sha: 76b168cc2372f9f35fae5083388ffab888c97a93
+
+    Deferred follow-up for BUG-2827. The PR claims “Compare the selected store and its resolved path, including legacy YAML and SQLite.” On a host using the local fallback, replacing a regular requirements.yaml with a Git object-store directory at the same absolute path can leave the selected path, resolved path and distributed flag equal, even though the backend changed. aida-cli-lib/src/gate/dispatch_deps.rs:180–185 labels the whole fallback arm false, while aida-core/src/storage.rs:499–505 opens a Git backend for a directory. A live copy of the admitted UUID can pass the refresh. Record the actual backend separately from whether the configured distributed locator supplied it, and test the same-path fallback case.
+  created_at: 2026-12-07T10:26:52.762785591Z
+  modified_at: 2026-12-07T10:26:52.762785591Z
+  session_id: 01a250085b19
 history:
 - id: 01a24567-9082-7f81-b7e6-554ea0bff6df
   author: joe
