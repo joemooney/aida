@@ -7634,6 +7634,25 @@ pub(crate) fn run_agent_generation(
     )
 }
 
+// A script with its own terminal can also be started in the foreground of a terminal.
+// trace:BUG-2848 | ai:codex
+pub(crate) fn build_generation_command(
+    ctx: crate::launch::LaunchContext,
+    binary: &std::path::Path,
+    background: bool,
+    role: Option<&str>,
+    posture: &str,
+    observe_terminal: impl FnOnce() -> (bool, bool, libc::pid_t, libc::pid_t),
+) -> Result<std::process::Command> {
+    let (stdin_tty, stdout_tty, terminal_group, process_group) = observe_terminal();
+    let foreground = ctx.program() == binary.as_os_str()
+        && stdin_tty
+        && stdout_tty
+        && terminal_group == process_group;
+    let ctx = ctx.with_display_terminal(Some(foreground), background, role, Some(posture));
+    crate::launch::spawn_agent(&ctx)
+}
+
 // trace:TASK-3219 | ai:codex
 #[allow(clippy::too_many_arguments)]
 pub(crate) fn run_agent_generation_with_io(
@@ -7683,11 +7702,26 @@ pub(crate) fn run_agent_generation_with_io(
         config,
         plan,
         aida_core::launch_policy::LaunchKind::Fresh,
-        program.clone(),
+        program,
         exec_args,
     )?
     .with_wrapper_environment(wrapper);
-    let mut command = crate::launch::spawn_agent(&ctx)?;
+    let kind = ctx.kind();
+    let mut command = build_generation_command(
+        ctx,
+        binary,
+        background,
+        plan.role.as_deref(),
+        agent_containment_posture(config),
+        || {
+            (
+                std::io::stdin().is_terminal(),
+                std::io::stdout().is_terminal(),
+                unsafe { libc::tcgetpgrp(libc::STDIN_FILENO) },
+                unsafe { libc::getpgrp() },
+            )
+        },
+    )?;
     command
         .env("AIDA_AGENT_TYPE", config.agent_type)
         .env("AIDA_AGENT_NAME", &plan.name)
@@ -7812,7 +7846,7 @@ pub(crate) fn run_agent_generation_with_io(
         )?;
         crate::launch::assign_seat(
             &mut command,
-            ctx.kind(),
+            kind,
             crate::launch::SeatDecision::Lane {
                 role: Some(role),
                 grant: Some(&grant.id),
@@ -7832,7 +7866,7 @@ pub(crate) fn run_agent_generation_with_io(
         // Make the existing implicit baseline explicit; never inherit a parent's selector.
         crate::launch::assign_seat(
             &mut command,
-            ctx.kind(),
+            kind,
             crate::launch::SeatDecision::Child {
                 role: "implementer",
                 grant: "",
@@ -7841,7 +7875,7 @@ pub(crate) fn run_agent_generation_with_io(
     } else {
         crate::launch::assign_seat(
             &mut command,
-            ctx.kind(),
+            kind,
             crate::launch::SeatDecision::Lane {
                 role: None,
                 grant: None,
