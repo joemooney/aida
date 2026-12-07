@@ -20,14 +20,19 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T14:44:33.348417873Z
-modified_at: 2026-12-07T21:50:04.131972113Z
+modified_at: 2026-12-07T21:58:21.653044150Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:243ddbb9
 - deferred-comment:finding-hash:2e9e34fc
+- deferred-comment:finding-hash:42661c4f
+- deferred-comment:finding-hash:48fc9f3e
 - deferred-comment:finding-hash:51a148ab
 - deferred-comment:finding-hash:5ec47f8b
 - deferred-comment:finding-hash:66c40784
+- deferred-comment:finding-hash:add79836
+- deferred-comment:finding-hash:c2a2dd4c
+- deferred-comment:finding-hash:e668a234
 - worktree
 relationships:
 - rel_type: Child
@@ -248,6 +253,66 @@ comments:
   created_at: 2026-12-07T21:50:04.131969322Z
   modified_at: 2026-12-07T21:50:04.131969322Z
   session_id: 01a2524e75c7
+- id: 01a25283-d18a-7822-98c0-918aa6bb3c7c
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:48fc9f3e
+
+    from-review:TASK-B6B1278890774EF993D2EBC327862470-2145
+    Reviewed sha: d355f59690f0fdfb4de502328de3866242dede54
+
+    AC1 promises ‘The check is repeated directly before the removal, on the same folder.’ worktree_dismiss.rs:132–133 and :345–360 run the final path check before retirement and, for an existing clone, before probes and salvage. The actual destructive closures in aida-core/src/mailbox_lifecycle/guard.rs:549–559 and aida-cli-lib/src/seat_clone.rs:6755–6782 perform no final protected-path or directory-identity check. A real .aida-store directory created during those intervening steps can pass both caller checks and be removed. The expected outcome is refusal at the destructive boundary. Main 8856f62e52d4 has the same gap. The replacement fixture only exercises replacement between the two caller checks.
+  created_at: 2026-12-07T21:58:20.298963397Z
+  modified_at: 2026-12-07T21:58:20.298963397Z
+  session_id: 01a25280ebaa
+- id: 01a25283-d2df-77b0-a95d-706ad5d7d18e
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:e668a234
+
+    from-review:TASK-B6B1278890774EF993D2EBC327862470-2145
+    Reviewed sha: d355f59690f0fdfb4de502328de3866242dede54
+
+    AC2 promises ‘A seat with a live lease or an unreadable lease list is kept, with its lease.’ worktree_dismiss.rs:88–94 and :112–133 route only clones through lease validation. A supported linked-worktree seat whose live lease holder is outside its checkout can pass the holder scan, then have its branch archived and checkout removed. The expected outcome is refusal before either operation. Main 8856f62e52d4 also omits the linked-seat lease check. Apply the lease judgment to supported linked seats as well.
+  created_at: 2026-12-07T21:58:20.639571007Z
+  modified_at: 2026-12-07T21:58:20.639571007Z
+  session_id: 01a25280ebaa
+- id: 01a25283-d479-7fc1-b192-ec86a3b524b2
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:c2a2dd4c
+
+    from-review:TASK-B6B1278890774EF993D2EBC327862470-2145
+    Reviewed sha: d355f59690f0fdfb4de502328de3866242dede54
+
+    AC2 allows an unknown owner only if ‘the process list could be read and no process works in the folder.’ worktree_dismiss.rs:337–347 accepts the ordinary holder scan for an existing clone with an Unknown lease. That scan exempts the caller’s ancestors and some same-session descendants and tolerates unreadable per-process links and fd lists (aida-core/src/worktree_holders.rs:500–540,624–661). For example, an ancestor actually working in the target can be skipped and the clone removed despite the Unknown lease. Expected refusal whenever a holder exists or the required observation cannot be made. Main 8856f62e52d4 has the same permissive scan.
+  created_at: 2026-12-07T21:58:21.049982339Z
+  modified_at: 2026-12-07T21:58:21.049982339Z
+  session_id: 01a25280ebaa
+- id: 01a25283-d5c5-7651-990c-68af20f4a7b0
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:add79836
+
+    from-review:TASK-B6B1278890774EF993D2EBC327862470-2145
+    Reviewed sha: d355f59690f0fdfb4de502328de3866242dede54
+
+    AC2 promises ‘A seat with a live lease ... is kept, with its lease.’ worktree_dismiss.rs:308–360 checks liveness once before probe and salvage, then enters destruction with no lease revalidation before removal. When a seat resumes during salvage and its new live worker has yet to enter the directory, the checkout can be removed while its live lease remains. Expected retention of both. The first new lease read is after removal at :385–393. Main 8856f62e52d4 also leaves lease admission outside the removal boundary.
+  created_at: 2026-12-07T21:58:21.381268175Z
+  modified_at: 2026-12-07T21:58:21.381268175Z
+  session_id: 01a25280ebaa
+- id: 01a25283-d6d5-7b31-ac1c-565dd4857b48
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:42661c4f
+
+    from-review:TASK-B6B1278890774EF993D2EBC327862470-2145
+    Reviewed sha: d355f59690f0fdfb4de502328de3866242dede54
+
+    AC4 permits release of ‘only the ones that were judged.’ worktree_dismiss.rs:385–393 compares a parsed lease and then passes only its ID to session_reap.rs:1716–1736, which aggregates activity and reopens the pathname for grant revocation and unlink. A lease renewed or replaced under the same ID during that interval can lose its current lease and grant. Expected retention of the changed lease. Main 8856f62e52d4 also uses pathname-only release. Bind the checked record to the release under shared writer exclusion or an equivalent generation check.
+  created_at: 2026-12-07T21:58:21.653039736Z
+  modified_at: 2026-12-07T21:58:21.653039736Z
+  session_id: 01a25280ebaa
 history:
 - id: 01a250f8-a8e9-7881-9cc7-0491664ab6da
   author: joe
