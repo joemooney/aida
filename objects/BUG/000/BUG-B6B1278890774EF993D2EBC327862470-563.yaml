@@ -25,7 +25,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-30T16:28:45.560447889Z
-modified_at: 2026-12-07T01:35:36.213853024Z
+modified_at: 2026-12-07T01:42:03.903389950Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:14e080fd
@@ -323,6 +323,11 @@ comments:
   created_at: 2026-12-07T01:35:36.213848177Z
   modified_at: 2026-12-07T01:35:36.213848177Z
   session_id: 01a24e1a8c06
+- id: 01a24e2a-497f-7df1-8c61-e7ea8e9b98f7
+  author: lane-recovery
+  content: 'Lane recovery: no open PR; retained branch `bug-2803-fast-gate-bind` at head `53cb9159b60a521885608b892a1ee9b6322b4bb7`.'
+  created_at: 2026-12-07T01:42:03.903386694Z
+  modified_at: 2026-12-07T01:42:03.903386694Z
 history:
 - id: 01a24a59-4ec4-73b0-a2b0-b638ac858ac2
   author: aida-session-start
