@@ -8,7 +8,7 @@ priority: Medium
 owner: dirtlab
 feature: Uncategorized
 created_at: 2026-11-26T15:59:08.989160654Z
-modified_at: 2026-11-29T12:19:41.614685751Z
+modified_at: 2026-12-07T08:21:50.638562825Z
 req_type: Task
 tags:
 - from-advisor:BUG-2738
@@ -21,6 +21,14 @@ comments:
   content: 'ACCEPTANCE added at approval [Draft purge 2026-11-29 (Joe emergency mode 05:00; advisor aida-d3 ruling 05:58; applied by product-15)]: Real store data loss: the scalar half was dropped and the append-only half kept. No open spec covers it. Needs ACs: a repro test (contained uncommitted shelve racing a host commit on the same object) asserting the committed status.'
   created_at: 2026-11-29T12:19:39.518290263Z
   modified_at: 2026-11-29T12:19:39.518290263Z
+- id: 01a24f98-4c91-78a2-8c19-5dfa373e618f
+  author: joe
+  content: |
+    Probable cause found (product, 2026-12-07): the pull merge keeps upstream's status even when only the local side changed it, because `merge_spec_upstream_with_overrides` (aida-core/src/conflict.rs) does not merge `status`, `custom_status` or `failure_reason`. Comments and history are combined, so exactly those survive. That fits this incident, but I have not reproduced it. Details, 12 more cases and the proposed rule are in the sketch on BUG-DELL1-022.
+  created_at: 2026-12-07T08:21:50.638562825Z
+  modified_at: 2026-12-07T08:21:50.638562825Z
+  session_id: 01a24f93-5025-7d12-88d2-7ecb569dc956
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a218a3-14b0-7601-a39b-0ad83bc099c3
   author: joe
