@@ -8,12 +8,12 @@ description: |-
   Seen once: CI (lib-1) of PR #5372, run 47926269982, 2026-12-07. That PR does not touch this code, and main at 8856f62e52d is green.
 
   Acceptance: the test proves that exactly one probe is started and cut at the deadline, without depending on how fast a process starts.
-status: Approved
+status: InProgress
 priority: Medium
-owner: ''
+owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T22:11:46.551330283Z
-modified_at: 2026-12-07T22:16:36.850912571Z
+modified_at: 2026-12-07T23:20:18.130031908Z
 req_type: Bug
 comments:
 - id: 01a25294-6e65-7d40-9175-cf4339387e9b
@@ -33,6 +33,13 @@ history:
   - field_name: status
     old_value: Draft
     new_value: Approved
+- id: 01a252ce-dbd2-7e13-a966-a250702e67fe
+  author: aida-session-start
+  timestamp: 2026-12-07T23:20:18.130015421Z
+  changes:
+  - field_name: status
+    old_value: Approved
+    new_value: InProgress
 filed_at:
   code_sha: 8856f62e52d4532f0f504e68fc2669a683d1a1af
   branch: main
