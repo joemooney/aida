@@ -35,22 +35,29 @@ const app = {{
   lineComments: [],
   lineCommentsLoaded: false,
   lineCommentsWarning: null,
-  lineCommentComposer: {{ path: "src/a.rs", side: "new", line: 12 }},
+  lineCommentComposer: {{ draftId: 1, path: "src/a.rs", side: "new", line: 12, baseRef: "1111111111111111111111111111111111111111", headRef: "2222222222222222222222222222222222222222", saving: false }},
   lineCommentDraft: "still typing <draft> & \\"quote\\"",
+  lineCommentDraftSeq: 1,
   lineCommentsSeq: 0,
 }};
 let redraws = 0;
 function renderFilesView() {{ redraws += 1; }}
 
-let resolveSlowGet = null;
+let getResolvers = [];
+let postResolver = null;
+let holdNextPost = false;
 let failNextPost = false;
 let capturedPostBody = null;
 async function explorerApi(method, url, body) {{
   if (method === "GET" && url === "/api/line-comments") {{
-    return new Promise(res => {{ resolveSlowGet = res; }});
+    return new Promise(res => {{ getResolvers.push(res); }});
   }}
   if (method === "POST" && url === "/api/line-comment") {{
     capturedPostBody = body;
+    if (holdNextPost) {{
+      holdNextPost = false;
+      return new Promise(res => {{ postResolver = res; }});
+    }}
     if (failNextPost) throw new Error("the reviewed head commit changed");
     return {{ comments: [{{ id: "lc-new", path: body.path, side: body.side, line: body.line, body: body.body, author: body.author, outdated: false }}], warning: null }};
   }}
@@ -93,35 +100,68 @@ async function explorerApi(method, url, body) {{
     throw new Error(`Redraw lost typed composer draft:\\n${{composerHtml}}`);
   }}
 
-  // 3. Failed save (e.g. 409 head changed) keeps composer open & typed text intact.
+  // 3. Failed save (e.g. 409 head changed) keeps composer open, re-enables editing, and sends
+  //    the baseRef/headRef captured when the composer opened even if app.prDiff refreshed!
+  app.prDiff.head_ref = "3333333333333333333333333333333333333333";
   failNextPost = true;
   let caught = false;
   try {{
-    await submitLineComment("src/a.rs", "new", 12, app.lineCommentDraft);
+    await submitLineComment(app.lineCommentComposer, app.lineCommentDraft);
   }} catch {{
     caught = true;
   }}
-  if (!caught || !app.lineCommentComposer || !app.lineCommentDraft.includes("still typing")) {{
-    throw new Error("Failed save must preserve typed text and open composer");
+  if (!caught || !app.lineCommentComposer || app.lineCommentComposer.saving || !app.lineCommentDraft.includes("still typing")) {{
+    throw new Error("Failed save must preserve typed text, open composer, and clear saving flag");
   }}
-  if (!capturedPostBody || capturedPostBody.base_sha !== app.prDiff.base_ref || capturedPostBody.head_sha !== app.prDiff.head_ref) {{
-    throw new Error("POST /api/line-comment must send displayed base_sha and head_sha");
+  if (!capturedPostBody || capturedPostBody.base_sha !== "1111111111111111111111111111111111111111" || capturedPostBody.head_sha !== "2222222222222222222222222222222222222222") {{
+    throw new Error("POST /api/line-comment must send composer's captured base_sha and head_sha");
   }}
 
   // 4. Stale older GET response arriving AFTER a newer POST save must NOT overwrite newer comments!
   failNextPost = false;
   const slowGetPromise = loadLineComments(true);
-  await submitLineComment("src/a.rs", "new", 12, app.lineCommentDraft);
+  await submitLineComment(app.lineCommentComposer, app.lineCommentDraft);
   if (app.lineCommentComposer !== null || app.lineCommentDraft !== "") {{
     throw new Error("Successful own save must clear composer and draft");
   }}
   if (app.lineComments.length !== 1 || app.lineComments[0].id !== "lc-new") {{
     throw new Error("Successful save must update app.lineComments");
   }}
-  resolveSlowGet({{ comments: [], warning: "stale" }});
+  getResolvers.shift()({{ comments: [], warning: "stale" }});
   await slowGetPromise;
   if (app.lineComments.length !== 1 || app.lineComments[0].id !== "lc-new") {{
     throw new Error("Stale GET response overwrote newer saved line comments!");
+  }}
+
+  // 5. While a save is pending: textarea & Save button render disabled across redraws; canceling
+  //    and opening a brand-new draft on the SAME coordinate must NOT be cleared by the earlier save;
+  //    and a concurrent GET started mid-save triggers a post-save reload so newer state wins.
+  app.lineCommentComposer = {{ draftId: 2, path: "src/a.rs", side: "new", line: 12, baseRef: "1111111111111111111111111111111111111111", headRef: "3333333333333333333333333333333333333333", saving: false }};
+  app.lineCommentDraft = "first draft";
+  holdNextPost = true;
+  const pendingSave = submitLineComment(app.lineCommentComposer, "first draft");
+  const savingHtml = renderLineCommentComposerHtml("src/a.rs", "new", 12);
+  if (!savingHtml.includes('id="lcComposerBody" rows="2" disabled ') || !savingHtml.includes('id="lcComposerSave" disabled ')) {{
+    throw new Error("Pending save must disable textarea and Save button across redraws");
+  }}
+  const overlappingGet = loadLineComments(true);
+  app.lineCommentComposer = {{ draftId: 3, path: "src/a.rs", side: "new", line: 12, baseRef: "1111111111111111111111111111111111111111", headRef: "3333333333333333333333333333333333333333", saving: false }};
+  app.lineCommentDraft = "second independent draft";
+  postResolver({{ comments: [{{ id: "lc-first", path: "src/a.rs", side: "new", line: 12, body: "first draft", author: "Alice", outdated: false }}], warning: null }});
+  await pendingSave;
+  if (!app.lineCommentComposer || app.lineCommentComposer.draftId !== 3 || app.lineCommentDraft !== "second independent draft") {{
+    throw new Error("Earlier save cleared a newer draft opened on the same line!");
+  }}
+  // Overlapping GET returns stale pre-save snapshot -> ignored because post-save reload took a newer seq.
+  getResolvers.shift()({{ comments: [], warning: null }});
+  await overlappingGet;
+  if (getResolvers.length !== 1) {{
+    throw new Error("Post-save reload must be triggered when an overlapping GET advanced lineCommentsSeq");
+  }}
+  getResolvers.shift()({{ comments: [{{ id: "lc-first", path: "src/a.rs", side: "new", line: 12, body: "first draft", author: "Alice", outdated: false }}], warning: null }});
+  await new Promise(r => setTimeout(r, 0));
+  if (app.lineComments.length !== 1 || app.lineComments[0].id !== "lc-first") {{
+    throw new Error("Post-save reload did not converge to committed comments");
   }}
   console.log("PASS");
 }})().catch(err => {{ console.error(err); process.exit(1); }});

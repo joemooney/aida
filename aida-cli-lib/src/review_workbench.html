@@ -1995,6 +1995,7 @@ let app = {
   lineCommentsWarning: null,
   lineCommentComposer: null,
   lineCommentDraft: "",
+  lineCommentDraftSeq: 0,
   lineCommentsSeq: 0,
   reportGen: 0,             // grows on every report switch
   hubTab: "auto",           // "auto" | "work-items" | "prs" | "local" | "synced"
@@ -3293,27 +3294,37 @@ async function loadLineComments(forceReload) {
   }
 }
 
-async function submitLineComment(path, side, line, body) {
+async function submitLineComment(composer, body) {
+  const { draftId, path, side, line, baseRef, headRef } = composer;
   const seq = ++app.lineCommentsSeq;
   const author = (app.reviewerName || app.defaultAuthor || "reviewer").trim();
-  const base_sha = app.prDiff && app.prDiff.base_ref ? app.prDiff.base_ref : undefined;
-  const head_sha = app.prDiff && app.prDiff.head_ref ? app.prDiff.head_ref : undefined;
-  const res = await explorerApi("POST", "/api/line-comment", { path, side, line, body, author, base_sha, head_sha });
-  if (seq === app.lineCommentsSeq) {
-    app.lineComments = Array.isArray(res.comments) ? res.comments : [];
-    app.lineCommentsWarning = res.warning || null;
-    app.lineCommentsLoaded = true;
+  const base_sha = baseRef || (app.prDiff && app.prDiff.base_ref) || undefined;
+  const head_sha = headRef || (app.prDiff && app.prDiff.head_ref) || undefined;
+  if (app.lineCommentComposer && app.lineCommentComposer.draftId === draftId) {
+    app.lineCommentComposer.saving = true;
+    if (app.page === "files") renderFilesView();
   }
-  if (
-    app.lineCommentComposer &&
-    app.lineCommentComposer.path === path &&
-    app.lineCommentComposer.side === side &&
-    app.lineCommentComposer.line === line
-  ) {
-    app.lineCommentComposer = null;
-    app.lineCommentDraft = "";
+  try {
+    const res = await explorerApi("POST", "/api/line-comment", { path, side, line, body, author, base_sha, head_sha });
+    if (seq === app.lineCommentsSeq) {
+      app.lineComments = Array.isArray(res.comments) ? res.comments : [];
+      app.lineCommentsWarning = res.warning || null;
+      app.lineCommentsLoaded = true;
+    } else {
+      loadLineComments(true);
+    }
+    if (app.lineCommentComposer && app.lineCommentComposer.draftId === draftId) {
+      app.lineCommentComposer = null;
+      app.lineCommentDraft = "";
+    }
+    if (app.page === "files") renderFilesView();
+  } catch (err) {
+    if (app.lineCommentComposer && app.lineCommentComposer.draftId === draftId) {
+      app.lineCommentComposer.saving = false;
+      if (app.page === "files") renderFilesView();
+    }
+    throw err;
   }
-  if (app.page === "files") renderFilesView();
 }
 
 function renderLineCommentCardHtml(c) {
@@ -3332,12 +3343,13 @@ function renderLineCommentCardHtml(c) {
 }
 
 function renderLineCommentComposerHtml(path, side, line) {
+  const saving = !!(app.lineCommentComposer && app.lineCommentComposer.saving);
   return `<div class="inline-finding-card" style="border-left:3px solid var(--accent);display:flex;flex-direction:column;gap:6px;">
     <div style="font-size:11.5px;color:var(--text-secondary);">Comment on <code class="mono">${escapeHtml(path)}</code> (${escapeHtml(side)} L${Number(line) || 1})</div>
-    <textarea id="lcComposerBody" rows="2" placeholder="Leave a review comment on this line…" style="width:100%;padding:6px 8px;border:1px solid var(--border-strong);border-radius:var(--radius-sm);background:var(--bg-surface-2);color:var(--text);font-family:inherit;font-size:12.5px;">${escapeHtml(app.lineCommentDraft || "")}</textarea>
+    <textarea id="lcComposerBody" rows="2" ${saving ? "disabled " : ""}placeholder="Leave a review comment on this line…" style="width:100%;padding:6px 8px;border:1px solid var(--border-strong);border-radius:var(--radius-sm);background:var(--bg-surface-2);color:var(--text);font-family:inherit;font-size:12.5px;">${escapeHtml(app.lineCommentDraft || "")}</textarea>
     <div style="display:flex;gap:6px;justify-content:flex-end;">
       <button class="btn" type="button" id="lcComposerCancel" style="padding:3px 9px;font-size:11.5px;">Cancel</button>
-      <button class="btn btn-primary" type="button" id="lcComposerSave" style="padding:3px 9px;font-size:11.5px;">Save Comment</button>
+      <button class="btn btn-primary" type="button" id="lcComposerSave" ${saving ? "disabled " : ""}style="padding:3px 9px;font-size:11.5px;">${saving ? "Saving…" : "Save Comment"}</button>
     </div>
   </div>`;
 }
@@ -3760,15 +3772,24 @@ function renderFilesView() {
       const line = Number(rawLn);
       if (line >= 1) {
         const nextSide = side === "old" ? "old" : "new";
-        if (
-          !app.lineCommentComposer ||
-          app.lineCommentComposer.path !== fdiff.path ||
-          app.lineCommentComposer.side !== nextSide ||
-          app.lineCommentComposer.line !== line
-        ) {
+        const sameOpen =
+          app.lineCommentComposer &&
+          !app.lineCommentComposer.saving &&
+          app.lineCommentComposer.path === fdiff.path &&
+          app.lineCommentComposer.side === nextSide &&
+          app.lineCommentComposer.line === line;
+        if (!sameOpen) {
           app.lineCommentDraft = "";
+          app.lineCommentComposer = {
+            draftId: ++app.lineCommentDraftSeq,
+            path: fdiff.path,
+            side: nextSide,
+            line,
+            baseRef: fdiff.base_ref || (app.prDiff && app.prDiff.base_ref) || null,
+            headRef: fdiff.head_ref || (app.prDiff && app.prDiff.head_ref) || null,
+            saving: false,
+          };
         }
-        app.lineCommentComposer = { path: fdiff.path, side: nextSide, line };
         renderFilesView();
         const ta = document.getElementById("lcComposerBody");
         if (ta) ta.focus();
@@ -3777,22 +3798,28 @@ function renderFilesView() {
   });
   const lcBodyEl = document.getElementById("lcComposerBody");
   if (lcBodyEl) {
-    lcBodyEl.addEventListener("input", () => { app.lineCommentDraft = lcBodyEl.value; });
+    lcBodyEl.addEventListener("input", () => {
+      if (app.lineCommentComposer && app.lineCommentComposer.saving) {
+        lcBodyEl.value = app.lineCommentDraft || "";
+        return;
+      }
+      app.lineCommentDraft = lcBodyEl.value;
+    });
   }
   const lcCancel = document.getElementById("lcComposerCancel");
   if (lcCancel) lcCancel.addEventListener("click", () => { app.lineCommentComposer = null; app.lineCommentDraft = ""; renderFilesView(); });
   const lcSave = document.getElementById("lcComposerSave");
   if (lcSave && app.lineCommentComposer) {
     lcSave.addEventListener("click", async () => {
+      const composer = app.lineCommentComposer;
+      if (!composer || composer.saving) return;
       const ta = document.getElementById("lcComposerBody");
       const body = (ta ? ta.value : app.lineCommentDraft || "").trim();
       if (!body) { showToast("Enter a comment first", null, true); return; }
-      lcSave.disabled = true;
       try {
-        await submitLineComment(app.lineCommentComposer.path, app.lineCommentComposer.side, app.lineCommentComposer.line, body);
+        await submitLineComment(composer, body);
         showToast("Line comment saved", null);
       } catch (err) {
-        lcSave.disabled = false;
         showToast(`Save comment failed: ${err.message}`, null, true);
       }
     });
