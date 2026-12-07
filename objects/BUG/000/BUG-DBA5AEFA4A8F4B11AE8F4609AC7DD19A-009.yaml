@@ -29,12 +29,12 @@ description: |
   Raising the 45 s limit is not a fix by itself: any limit can fall between two steps.
 
   This is containment and deletion code: a short design sketch and advisor signoff come before any implementation. Related: BUG-2817.
-status: NeedsAttention
+status: Approved
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T20:26:14.779276861Z
-modified_at: 2026-12-07T00:07:56.807998826Z
+modified_at: 2026-12-07T00:10:06.357110266Z
 req_type: Bug
 comments:
 - id: 01a24d13-4556-72a1-ace0-e6d26c3941bc
@@ -344,6 +344,13 @@ comments:
   modified_at: 2026-12-07T00:07:54.381259902Z
   session_id: 01a24459-c099-7012-aec1-290732dc800f
   harness_version: 2.1.337 (Claude Code)
+- id: 01a24dd6-1895-7020-a1a4-576d9970065f
+  author: joe
+  content: 'Returned from NeedsAttention to Approved via `aida queue rework`. It was punted on: design-fork: The 16:35 ruling caps the whole slice at 120 changed lines. A Rust-formatted sizing draft using the existing session-end cleanup tail, strict process scan, bounded Origin reader and TempDir fixture measures 235 changed lines: aida-core/src/worktree_holders.rs 33 additions + 7 deletions, aida-cli-lib/src/session_end.rs 25 + 4, aida-cli-lib/src/seat_clone.rs 95 + 0, and aida-cli-lib/src/tests/task_2053_seat_clone_lifecycle_tests.rs 71 + 0. The size excludes verification of the salvage-only route, which must prove the bundle does not depend on the pin it would delete. The existing patch format also does not mark whether the complete staged-state check passed. Installed CLI ccd40f136b reproduced exit 1 on a missing clone whose recorded HEAD was on origin, leaving the cargo target, pin and lease intact. Current origin/main 41a677af62d3c892fb16099a2f3949414ae35fd9 retains that refusal in source. The draft stays outside the checkout; no change or publication declared.. No triage reason was given.'
+  created_at: 2026-12-07T00:10:06.357108183Z
+  modified_at: 2026-12-07T00:10:06.357108183Z
+  session_id: 01a24459-c099-7012-aec1-290732dc800f
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a24d0e-7308-7972-b8a0-266673848376
   author: joe
@@ -483,14 +490,18 @@ history:
   - field_name: status
     old_value: InProgress
     new_value: NeedsAttention
+- id: 01a24dd6-1895-7020-a1a4-575d087c15d6
+  author: joe
+  timestamp: 2026-12-07T00:10:06.357100046Z
+  session_id: 01a24459-c099-7012-aec1-290732dc800f
+  harness_version: 2.1.337 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: NeedsAttention
+    new_value: Approved
 filed_at:
   code_sha: a0e19da1119b545a74317d8ebb11f0c220daa6c4
   branch: main
   dirty: false
   aida_version: 0.17.0
   aida_build_sha: a0e19da111
-attention_reason:
-  category: design-fork
-  detail: 'The 16:35 ruling caps the whole slice at 120 changed lines. A Rust-formatted sizing draft using the existing session-end cleanup tail, strict process scan, bounded Origin reader and TempDir fixture measures 235 changed lines: aida-core/src/worktree_holders.rs 33 additions + 7 deletions, aida-cli-lib/src/session_end.rs 25 + 4, aida-cli-lib/src/seat_clone.rs 95 + 0, and aida-cli-lib/src/tests/task_2053_seat_clone_lifecycle_tests.rs 71 + 0. The size excludes verification of the salvage-only route, which must prove the bundle does not depend on the pin it would delete. The existing patch format also does not mark whether the complete staged-state check passed. Installed CLI ccd40f136b reproduced exit 1 on a missing clone whose recorded HEAD was on origin, leaving the cargo target, pin and lease intact. Current origin/main 41a677af62d3c892fb16099a2f3949414ae35fd9 retains that refusal in source. The draft stays outside the checkout; no change or publication declared.'
-  raised_by: implementer
-  raised_at: 2026-12-06T23:52:32.058665049Z
