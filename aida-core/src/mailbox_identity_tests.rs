@@ -842,6 +842,76 @@ fn bug_2615_verified_local_session_outlives_node_claim_ttl() {
     assert!(!PeopleCatalogView::load(root).contains("local-peer"));
 }
 
+// trace:BUG-dba5aefa4a8f4b11ae8f4609ac7dd19a-019 | ai:codex
+#[test]
+fn catalog_reads_each_needed_clone_once_per_load() {
+    let temp = tempfile::tempdir().unwrap();
+    let root = temp.path();
+    let claims = root.join("coordination/leases");
+    let live_clone = root.join("live-clone");
+    let empty_clone = root.join("empty-clone");
+    let fresh_clone = root.join("fresh-clone");
+    for clone in [&live_clone, &empty_clone, &fresh_clone] {
+        std::fs::create_dir_all(crate::liveness::leases_dir(clone)).unwrap();
+    }
+    std::fs::create_dir_all(&claims).unwrap();
+    let host = sysinfo::System::host_name().unwrap();
+    let now = chrono::Utc::now();
+    let expired = now - chrono::Duration::hours(1);
+    let write_claim = |name: &str, clone: &Path, heartbeat: chrono::DateTime<chrono::Utc>| {
+        std::fs::write(claims.join(format!("{name}.toml")), format!(
+            "scope = 'TASK-peer'\nnode_id = '{name}'\nheartbeat_at = '{}'\nttl_secs = 1800\nhost = '{host}'\nclone_path = '{}'\n",
+            heartbeat.to_rfc3339(), clone.display(),
+        )).unwrap();
+    };
+    let write_session = |clone: &Path, file, scope, started: chrono::DateTime<chrono::Utc>, pid| {
+        std::fs::write(
+            crate::liveness::leases_dir(clone).join(file),
+            format!(
+                "scope = '{scope}'\nstarted_at = '{}'\nclaim_verb = true\ncreator_pid = {pid}\n",
+                started.to_rfc3339()
+            ),
+        )
+        .unwrap();
+    };
+    let pid = std::process::id();
+    write_session(&live_clone, "current.toml", "task-PEER", now, pid);
+    write_session(&live_clone, "older.toml", "TASK-peer", expired, 0);
+    write_session(
+        &live_clone,
+        "other.toml",
+        "TASK-other",
+        now + chrono::Duration::seconds(1),
+        0,
+    );
+    for i in 0..50 {
+        write_claim(&format!("peer-{i}"), &live_clone, expired);
+    }
+    write_claim("empty-peer", &empty_clone, expired);
+    write_claim("fresh-peer", &fresh_clone, now);
+
+    let load = || {
+        let mut reads = HashMap::new();
+        let catalog = PeopleCatalogView::load_with_session_reader(root, |clone| {
+            *reads.entry(clone.to_path_buf()).or_insert(0) += 1;
+            crate::liveness::read_session_leases(clone)
+        });
+        assert_eq!(
+            reads,
+            HashMap::from([(live_clone.clone(), 1), (empty_clone.clone(), 1)])
+        );
+        catalog
+    };
+    let catalog = load();
+    for i in 0..50 {
+        assert!(catalog.contains(&format!("peer-{i}")));
+    }
+    assert!(catalog.contains("fresh-peer"));
+    assert!(!catalog.contains("empty-peer"));
+    write_session(&empty_clone, "current.toml", "TASK-peer", now, pid);
+    assert!(load().contains("empty-peer"));
+}
+
 // trace:BUG-2615 | ai:codex
 #[test]
 fn bug_2615_process_backed_peers_require_live_local_holder_identity() {
