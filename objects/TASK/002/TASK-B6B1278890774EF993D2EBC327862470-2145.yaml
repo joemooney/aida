@@ -15,12 +15,12 @@ description: |
   Not part of this: a force option, and any change to `seat_clone::destroy`, the salvage or the sandbox command.
 
   About 120 changed lines, tests included. Base: integration. It deletes folders, so it needs a clean independent review before it lands.
-status: InProgress
+status: Done
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T14:44:33.348417873Z
-modified_at: 2026-12-07T20:05:53.901720108Z
+modified_at: 2026-12-07T20:28:01.517009474Z
 req_type: Task
 tags:
 - worktree
@@ -112,6 +112,12 @@ comments:
   modified_at: 2026-12-07T20:05:53.901720108Z
   session_id: 01a251fc7264
   harness_version: codex-cli 0.167.0
+- id: 01a25231-226d-74e2-8b36-71346a07bcdc
+  author: aida-publication-done
+  content: Implementer push 3cb916b7acc1 declared this spec complete for its scope; Done until it lands.
+  created_at: 2026-12-07T20:28:01.517008842Z
+  modified_at: 2026-12-07T20:28:01.517008842Z
+  session_id: 01a251fc7264
 history:
 - id: 01a250f8-a8e9-7881-9cc7-0491664ab6da
   author: joe
@@ -135,6 +141,14 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a25231-226d-74e2-8b36-7126b3220485
+  author: aida-publication-done
+  timestamp: 2026-12-07T20:28:01.517006043Z
+  session_id: 01a251fc7264
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Done
 filed_at:
   code_sha: 35cf1016def7800bd19874026078afb99eea4af5
   branch: main
