@@ -19,7 +19,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T18:32:23.278282312Z
-modified_at: 2026-12-07T08:39:18.015866315Z
+modified_at: 2026-12-07T08:56:42.689610109Z
 req_type: Bug
 tags:
 - ci
@@ -269,6 +269,25 @@ comments:
   modified_at: 2026-12-07T08:00:10.329744697Z
   session_id: 01a24f7c-724f-7ce0-80e9-0face7c03513
   harness_version: 2.1.337 (Claude Code)
+- id: 01a24fb8-38e2-7e61-8f66-7cc1ae6fa943
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: 02756af069d7dcf2f4679e2f82cd6029cfd79d88. Reviewed the merge-base diff against origin/main at 970d3dc545b9041e9f9d1433f3ab422fa6034ec1 and the pending native-seat diff. The round adds 38 lines and removes 7 across three files, including tests. No untracked additions.
+
+    AC1: [evidence: behavioral-test] Existing landing_health_fixture_matrix at aida-cli-lib/src/landing_health.rs:1220 exercises distinct lane errors behind a common red aggregate. The duplicate nextest and libtest rendering remains an advisor note. The diagnostic-selection, normalization and aggregate-recognition findings remain deferred.
+    AC2: [evidence: behavioral-test] landing_health_github_adapter_required_dependencies at aida-cli-lib/src/landing_health.rs:792 now checks the adapter's failed-step evidence for a timed-out job with a cancelled step. The fake gh returns that timeout diagnostic only with --log. Existing fixture cases cover ordinary failures, explicit failed steps in a cancelled job, replacement by a FULL run, and shared-cause grouping.
+    AC3: [evidence: behavioral-test] The existing GitHub adapter fixture covers unknown causes when a lane log is unavailable. The failed rollup with no readable job or step rows and the aggregate-only scan fixture remain deferred. This is a Refs-only slice.
+    Red-main regression: [evidence: behavioral-test] the_excerpt_keeps_a_timeout_from_raw_job_logs at aida-cli-lib/src/tests/story_2897_main_watch_tests.rs:1081 asserts the exact raw REST log line. The helper matches origin/main byte for byte.
+
+    The deep pass compared the completion timestamp and conclusion checks to github_steps, verified the raw and tab-labeled log consumers, and examined empty/multiple steps, missing timestamps, exact enum values, and a final line without a newline. Existing failed-job retrieval and cancellation/replacement cases remain covered. The change does not touch authority, gates, or seat policy.
+
+    Formatting and diff whitespace checks passed. The targeted job, both guard jobs and make check-ci-fast were submitted to the native lane runner. Their final results will be part of the publication handoff. The target snapshot differs from the final pending diff only in rustfmt line wrapping.
+  created_at: 2026-12-07T08:56:42.689610109Z
+  modified_at: 2026-12-07T08:56:42.689610109Z
+  session_id: 01a24fa7c069
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a24cb4-b5d4-7ef2-9f78-3319540402f3
   author: joe
