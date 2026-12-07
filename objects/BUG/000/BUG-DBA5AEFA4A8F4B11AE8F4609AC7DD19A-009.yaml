@@ -34,7 +34,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T20:26:14.779276861Z
-modified_at: 2026-12-07T17:54:35.802801474Z
+modified_at: 2026-12-07T17:54:38.780499811Z
 req_type: Bug
 comments:
 - id: 01a24d13-4556-72a1-ace0-e6d26c3941bc
@@ -1042,6 +1042,21 @@ comments:
     Limit: at most 300 changed lines for the whole PR. One normal commit, (Refs BUG-2868). If the next review finds another regression, the PR is closed and the branch kept.
   created_at: 2026-12-07T17:54:28.004682123Z
   modified_at: 2026-12-07T17:54:28.004682123Z
+  session_id: 01a2517c-f76f-7440-95ef-b441586f0d16
+  harness_version: 2.1.337 (Claude Code)
+- id: 01a251a4-b55d-7541-b0ad-7b1f1c8b041b
+  author: joe
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (PR #5370):
+    Verdict: CHANGES REQUESTED
+    Reviewed commit: df61858d91eb
+    Recorded: 2026-12-07T17:48:05.334669829+00:00
+    Findings:
+    1. Preserve the retained-work signal on cleanup refusal. With a vendor usage-limit stop, a clean index and worktree, a local-only HEAD after side-branch publication fails, and a retained seat, session end refuses remote coverage (session_end.rs:2764). Pinned main f2ffc5deb9e350df96b2131cfc8f57c2f313d5b7 emits `retained: dirty or unpublished work at <path>` at standalone_implementer.rs:2326–2330. The new `cleanup_failed && seat.uncommitted == Some(0)` arm at :2363 suppresses it even though the checkout remains and `head_has_unpushed` is true. `retained_tree` reports only a directory, so it does not carry the launcher-facing unpublished-work signal. This misses 'the messages report what was actually removed and what remains.' Keep the signal when the recorded seat still exists and unpublished work is known or coverage is unknown. Add a refusal case with a clean worktree and unpushed HEAD to the usage-limit fixture.
+    2. Keep the known seat path when the lease is already gone at cleanup entry. Start a lane with a readable lease and known checkout, then let an independent end release that lease while retaining the readable checkout, for example a shared worktree. The lane's explicit session-end retry fails on the missing ID (session_end.rs:1137–1150). Pinned main f2ffc5deb9e350df96b2131cfc8f57c2f313d5b7 passes the previously captured worktree to record_cleanup and correctly emits its retained path for this input. At standalone_implementer.rs:460–481 the new helper derives the folder solely from a fresh read of the missing lease. It emits `seat folder path unknown` and omits the retained path although `run` already resolved the actual seat. This misses 'the messages report what was actually removed and what remains.' Carry the validated launch-time seat path into the final disk check, excluding the main-root fallback, and test a missing pre-attempt lease with both a retained and a removed seat.
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-12-07T17:54:38.557778244Z
+  modified_at: 2026-12-07T17:54:38.557778244Z
   session_id: 01a2517c-f76f-7440-95ef-b441586f0d16
   harness_version: 2.1.337 (Claude Code)
 history:
