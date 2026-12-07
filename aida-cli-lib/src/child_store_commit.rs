@@ -457,7 +457,10 @@ mod tests {
         let error = commit_store_writes_since(&store, &baseline, "reviewer")
             .unwrap_err()
             .to_string();
-        assert!(error.contains("unmerged store paths"), "{error}");
+        assert!(
+            error.contains("An earlier store merge was interrupted"),
+            "{error}"
+        );
         let unmerged = aida_core::git_ops::host_git_command(&store)
             .args(["ls-files", "--unmerged"])
             .output()

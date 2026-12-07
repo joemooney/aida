@@ -2135,6 +2135,10 @@ pub struct ReviewTelemetryRecord {
     pub base_ref: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub head_ref: Option<String>,
+    /// The exact commit the reviewed head was compared with.
+    // trace:STORY-3559 | ai:claude
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub merge_base: Option<String>,
     pub inventory_sha256: String,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub linked_specs: Vec<String>,

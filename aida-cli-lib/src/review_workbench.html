@@ -166,17 +166,20 @@
 
   .shell {
     display: grid;
-    grid-template-rows: 54px 1fr;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto 1fr;
     height: 100vh;
     width: 100vw;
   }
 
   .topbar {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
     justify-content: space-between;
     gap: 14px;
-    padding: 0 18px;
+    min-height: 54px;
+    padding: 6px 18px;
     background: var(--bg-surface);
     border-bottom: 1px solid var(--border);
     z-index: 20;
@@ -1475,6 +1478,159 @@
   .hub-opt-check:hover { border-color: var(--border-strong); color: var(--text-primary); }
   .hub-opt-check input { accent-color: var(--accent); margin: 0; }
 
+  /* Whole-PR File Diff Explorer (STORY-HOME-913) */
+  .files-dir-group { margin-bottom: 6px; }
+  .files-dir-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+    padding: 5px 8px;
+    border-radius: 6px;
+    font-size: 11.5px;
+    font-weight: 600;
+    color: var(--text-secondary);
+    cursor: pointer;
+    user-select: none;
+  }
+  .files-dir-head:hover { background: var(--bg-elevated); color: var(--text-primary); }
+  .files-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    width: 100%;
+    text-align: left;
+    padding: 7px 10px 7px 18px;
+    border-radius: 7px;
+    border: 1px solid transparent;
+    background: transparent;
+    color: var(--text-primary);
+    cursor: pointer;
+    font-size: 12.2px;
+  }
+  .files-item:hover { background: var(--bg-elevated); border-color: var(--border); }
+  .files-item.selected {
+    background: var(--accent-soft);
+    border-color: var(--accent-border);
+    box-shadow: inset 3px 0 0 var(--accent);
+  }
+  .files-item-left {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    min-width: 0;
+    flex: 1;
+  }
+  .files-item-name {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .files-status {
+    font-size: 10px;
+    font-weight: 700;
+    width: 16px;
+    height: 16px;
+    border-radius: 4px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+  .files-st-added { background: rgba(34, 197, 94, 0.16); color: var(--ok); }
+  .files-st-modified { background: rgba(59, 130, 246, 0.16); color: var(--accent); }
+  .files-st-deleted { background: rgba(239, 68, 68, 0.16); color: var(--crit); }
+  .files-st-renamed { background: rgba(168, 85, 247, 0.16); color: #c084fc; }
+  .files-item-right {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 11px;
+    flex-shrink: 0;
+  }
+  .files-fdot {
+    font-size: 10.5px;
+    font-weight: 700;
+    padding: 1px 6px;
+    border-radius: 999px;
+    background: rgba(249, 115, 22, 0.16);
+    color: var(--high);
+  }
+  .files-fdot-med {
+    background: rgba(59, 130, 246, 0.14);
+    color: var(--accent);
+  }
+  .pr-diff-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-family: var(--font-mono);
+    font-size: 12px;
+    line-height: 1.5;
+  }
+  .pr-diff-table td {
+    padding: 1px 8px;
+    vertical-align: top;
+    white-space: pre-wrap;
+    word-break: break-word;
+  }
+  .pr-diff-ln {
+    width: 44px;
+    min-width: 44px;
+    text-align: right;
+    color: var(--text-muted);
+    user-select: none;
+    border-right: 1px solid var(--border);
+    opacity: 0.78;
+  }
+  .pr-diff-sig {
+    width: 18px;
+    min-width: 18px;
+    text-align: center;
+    user-select: none;
+    font-weight: 700;
+  }
+  .pr-row-hunk td {
+    background: var(--bg-elevated);
+    color: var(--text-muted);
+    font-weight: 600;
+    padding: 5px 10px;
+    border-top: 1px solid var(--border);
+    border-bottom: 1px solid var(--border);
+  }
+  .pr-row-add td { background: rgba(34, 197, 94, 0.09); }
+  .pr-row-add .pr-diff-sig { color: var(--ok); }
+  .pr-row-del td { background: rgba(239, 68, 68, 0.10); }
+  .pr-row-del .pr-diff-sig { color: var(--crit); }
+  .pr-inline-finding-row td {
+    padding: 8px 12px;
+    background: var(--bg-surface);
+    border-top: 1px solid var(--border);
+    border-bottom: 1px solid var(--border);
+  }
+  .pr-inline-card {
+    border: 1px solid var(--border-strong);
+    border-left: 4px solid var(--high);
+    border-radius: 8px;
+    background: var(--bg-elevated);
+    padding: 10px 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+    font-family: var(--font-sans);
+  }
+  .pr-inline-card.sev-critical { border-left-color: var(--crit); }
+  .pr-inline-card.sev-high { border-left-color: var(--high); }
+  .pr-inline-card.sev-medium { border-left-color: var(--med); }
+  .pr-inline-card.sev-low { border-left-color: var(--low); }
+  .pr-inline-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+
   /* Work Items in Flight (AIDA / Jira / GitHub / GitLab / Custom) */
   .wi-split {
     display: grid;
@@ -1643,9 +1799,10 @@
         <span>AIDA Review Workbench</span>
       </div>
       <span class="divider-v"></span>
-      <div class="segmented" title="Switch between Team Review Home Base (PR/MR inbox) and active Review Workbench">
+      <div class="segmented" title="Switch between Team Review Home Base, Findings triage, and Whole-PR Files Changed diff">
         <button class="seg-btn" id="navHomeBtn" data-page="hub">⌂ Home Base</button>
-        <button class="seg-btn active" id="navReviewBtn" data-page="workbench">Review</button>
+        <button class="seg-btn active" id="navReviewBtn" data-page="workbench">Findings</button>
+        <button class="seg-btn" id="navFilesBtn" data-page="files">Files Changed <span class="tab-count" id="navFilesCount"></span></button>
       </div>
       <span class="context-pill mono" id="repoPill">Loading…</span>
       <select class="sarif-select mono" id="sarifPicker" style="display:none" title="Switch between discovered SARIF review runs"></select>
@@ -1742,6 +1899,32 @@
       <div id="detailMount"><div class="card card-pad empty-state">Loading review findings…</div></div>
     </main>
   </div>
+
+  <div class="body-split" id="filesView" style="display:none;">
+    <aside class="rail">
+      <div class="rail-controls">
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
+          <strong style="font-size:12.5px;" id="filesRangeSummary">Changed Files</strong>
+          <button class="btn" id="btnFilesRefresh" style="padding:3px 8px;font-size:11.5px;">↻ Refresh</button>
+        </div>
+        <div class="search-row">
+          <div class="search-box">
+            <span class="search-icon">⌕</span>
+            <input class="search-input" id="filesSearchInput" type="text" placeholder="Filter changed files…" />
+          </div>
+        </div>
+        <div class="filter-chips">
+          <button class="chip active" id="chipFilesAll" data-files-filter="all">All files</button>
+          <button class="chip" id="chipFilesFindings" data-files-filter="findings">With findings</button>
+        </div>
+      </div>
+      <div class="rail-list" id="filesRailList"></div>
+    </aside>
+
+    <main class="workspace" id="filesWorkspace">
+      <div id="filesDetailMount"><div class="card card-pad empty-state">Select a changed file to inspect its full diff and inline findings.</div></div>
+    </main>
+  </div>
 </div>
 
 <div class="modal-backdrop" id="modalBackdrop">
@@ -1793,7 +1976,21 @@ let app = {
   activeScope: null,
   activeWorkItems: [],
   workItemDrawerOpen: true,
-  page: "workbench",        // "hub" | "workbench"
+  page: "workbench",        // "hub" | "workbench" | "files"
+  prDiff: null,
+  prDiffLoading: false,
+  prDiffError: null,
+  filesFilter: "all",       // "all" | "findings"
+  filesSearch: "",
+  filesCollapsedDirs: {},
+  selectedFilePath: null,
+  fileDiffCache: new Map(),
+  fileDiffLoadingPath: null,
+  // Path -> message of a failed diff; only Retry or Refresh asks again.
+  // trace:STORY-3559 | ai:claude
+  fileDiffErrors: new Map(),
+  fileDiffSeq: 0,
+  reportGen: 0,             // grows on every report switch
   hubTab: "auto",           // "auto" | "work-items" | "prs" | "local" | "synced"
   hubSelectedWorkItem: null,
   hubFetchingWorkItemKey: null,
@@ -1837,8 +2034,11 @@ async function apiJson(method, url, body) {
     opts.headers["Content-Type"] = "application/json";
     opts.body = JSON.stringify(body);
   }
+  const switches = /^\/api\/(select-sarif|hub\/(open-scope|review-pr|sync))$/.test(url);
+  if (switches) resetExplorer();
   const res = await fetch(url, opts);
   const text = await res.text();
+  if (switches) resetExplorer();
   let data = null;
   try { data = JSON.parse(text); } catch { data = { error: text }; }
   if (!res.ok) {
@@ -1854,7 +2054,22 @@ async function apiText(url) {
   return text;
 }
 
+// Clear everything the explorer shows or holds. trace:STORY-3559 | ai:claude
+function resetExplorer() {
+  app.reportGen++;
+  Object.assign(app, { prDiff: null, prDiffLoading: false, prDiffError: null, selectedFilePath: null, fileDiffCache: new Map(), fileDiffErrors: new Map(), fileDiffLoadingPath: null });
+  for (const id of ["navFilesCount", "filesDetailMount"]) document.getElementById(id).textContent = "";
+  renderFilesView();
+}
+// Ask about the loaded report; after a switch the answer never reaches the caller.
+async function explorerApi(method, url, body) {
+  const gen = app.reportGen, call = apiJson(method, `${url}?report=${encodeURIComponent(app.sarifPath)}`, body);
+  await call.catch(() => {});
+  return gen === app.reportGen ? call : new Promise(() => {});
+}
+
 function hydrateState(snap) {
+  if (snap.sarif_path !== app.sarifPath) resetExplorer();
   app.repoName = snap.repo_name;
   app.projectRoot = snap.project_root || "";
   app.gitRef = snap.git_ref;
@@ -1897,6 +2112,7 @@ function hydrateState(snap) {
   const pubBtn = document.getElementById("btnPrComment");
   if (pubBtn) pubBtn.style.display = app.hasActiveReview ? "inline-flex" : "none";
   renderAll();
+  if (app.page === "files" && !app.prDiffLoading && !app.prDiffError) loadPrDiff(false);
 }
 
 async function loadState() {
@@ -2812,6 +3028,7 @@ function renderDetail() {
             </div>
           ` : ""}
           ${app.projectRoot && h.hasFile ? `<a class="btn" id="btnOpenEditor" href="${escapeHtml(editorUriFor(f))}" style="padding:4px 9px;font-size:11.5px;text-decoration:none;" title="Open in ${escapeHtml(app.editorScheme)} (right-click to switch editor)">↗ ${escapeHtml(app.editorScheme === "cursor" ? "Cursor" : app.editorScheme === "zed" ? "Zed" : "VS Code")}</a>` : ""}
+          <button class="btn" id="btnOpenFullDiff" style="padding:4px 9px;font-size:11.5px;" title="Inspect full PR file diff with inline findings">📄 Full PR Diff</button>
           <button class="btn" id="btnToggleDiff" style="padding:4px 9px;font-size:11.5px;">${app.diffCollapsed ? "▸ Show Diff" : "▾ Hide Diff"}</button>
         </div>
       </div>
@@ -2983,6 +3200,11 @@ function renderDetail() {
     btn.addEventListener("click", () => { app.diffView = btn.dataset.diffview; renderDetail(); });
   });
 
+  const btnOpenFullDiff = document.getElementById("btnOpenFullDiff");
+  if (btnOpenFullDiff) {
+    btnOpenFullDiff.addEventListener("click", () => openFileInPrDiff(f.path));
+  }
+
   const editor = document.getElementById("fixEditor");
   const editorHi = document.getElementById("fixEditorHighlight");
   if (editor) {
@@ -3020,14 +3242,403 @@ function renderDetail() {
 function renderPageVisibility() {
   const hubEl = document.getElementById("hubView");
   const wbEl = document.getElementById("workbenchView");
+  const filesEl = document.getElementById("filesView");
   const homeBtn = document.getElementById("navHomeBtn");
   const revBtn = document.getElementById("navReviewBtn");
+  const filesBtn = document.getElementById("navFilesBtn");
   const isHub = app.page === "hub";
+  const isFiles = app.page === "files";
+  const isWb = !isHub && !isFiles;
   if (hubEl) hubEl.classList.toggle("active", isHub);
-  if (wbEl) wbEl.style.display = isHub ? "none" : "grid";
+  if (wbEl) wbEl.style.display = isWb ? "grid" : "none";
+  if (filesEl) filesEl.style.display = isFiles ? "grid" : "none";
   if (homeBtn) homeBtn.classList.toggle("active", isHub);
-  if (revBtn) revBtn.classList.toggle("active", !isHub);
+  if (revBtn) revBtn.classList.toggle("active", isWb);
+  if (filesBtn) filesBtn.classList.toggle("active", isFiles);
   if (isHub) renderHubView();
+  if (isFiles) renderFilesView();
+}
+
+async function loadPrDiff(forceReload) {
+  if (app.prDiff && !forceReload) {
+    renderFilesView();
+    return;
+  }
+  app.prDiffLoading = true;
+  app.prDiffError = null;
+  if (forceReload) { app.fileDiffCache.clear(); app.fileDiffErrors.clear(); }
+  if (app.page === "files") renderFilesView();
+  try {
+    app.prDiff = await explorerApi("GET", "/api/pr-diff");
+    app.prDiffLoading = false;
+    const cnt = document.getElementById("navFilesCount");
+    if (cnt && app.prDiff) cnt.textContent = String(app.prDiff.total_files || 0);
+    if (!app.selectedFilePath && app.prDiff && app.prDiff.files && app.prDiff.files.length) {
+      app.selectedFilePath = app.prDiff.files[0].path;
+    }
+    if (app.page === "files") {
+      if (app.selectedFilePath) loadPrFileDiff(app.selectedFilePath, forceReload);
+      else renderFilesView();
+    }
+  } catch (err) {
+    app.prDiffLoading = false;
+    // Nothing listed or loaded before stays on screen. trace:STORY-3559 | ai:claude
+    app.prDiff = null;
+    app.fileDiffCache.clear();
+    app.prDiffError = err.message;
+    const cnt = document.getElementById("navFilesCount");
+    if (cnt) cnt.textContent = "";
+    if (app.page === "files") renderFilesView();
+  }
+}
+
+async function loadPrFileDiff(path, forceReload) {
+  if (!path) return;
+  app.selectedFilePath = path;
+  // A failed or pending diff is not requested again. trace:STORY-3559 | ai:claude
+  const known = app.fileDiffCache.has(path) || app.fileDiffErrors.has(path) || app.fileDiffLoadingPath === path;
+  if (known && !forceReload) {
+    renderFilesView();
+    return;
+  }
+  const seq = ++app.fileDiffSeq;
+  app.fileDiffErrors.delete(path);
+  app.fileDiffLoadingPath = path;
+  renderFilesView();
+  try {
+    const res = await explorerApi("POST", "/api/pr-file-diff", { path });
+    app.fileDiffCache.set(path, res);
+    if (app.fileDiffLoadingPath === path) app.fileDiffLoadingPath = null;
+    if (app.page === "files") renderFilesView();
+  } catch (err) {
+    // A newer request owns the view. trace:STORY-3559 | ai:claude
+    if (seq !== app.fileDiffSeq) return;
+    app.fileDiffLoadingPath = null;
+    if (app.selectedFilePath !== path) return;
+    app.fileDiffErrors.set(path, err.message);
+    if (app.page === "files") renderFilesView();
+  }
+}
+
+function openFileInPrDiff(path) {
+  app.selectedFilePath = path;
+  app.page = "files";
+  renderPageVisibility();
+  loadPrDiff(false).then(() => loadPrFileDiff(path, false));
+}
+
+function getVisiblePrFiles() {
+  const all = (app.prDiff && app.prDiff.files) || [];
+  const q = (app.filesSearch || "").trim().toLowerCase();
+  return all.filter(f => {
+    if (app.filesFilter === "findings" && !f.confirmed_count && !(f.finding_ids && f.finding_ids.length)) return false;
+    if (q && !f.path.toLowerCase().includes(q)) return false;
+    return true;
+  });
+}
+
+function renderInlineFindingCardHtml(f) {
+  const sevCls = ["critical","high","medium","low"].includes(f.severity) ? f.severity : "medium";
+  const lineLabel = f.end_line && f.end_line > (f.start_line || 1) ? `L${f.start_line || 1}–${f.end_line}` : `L${f.start_line || 1}`;
+  const canApply = f.mode === "confirmed" && f.status === "pending" && !!f.suggestion_code;
+  const canDismiss = f.mode === "confirmed" && f.status === "pending";
+  return `
+    <div class="pr-inline-card sev-${sevCls}">
+      <div class="pr-inline-head">
+        <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+          <span class="sev-pill ${sevCls}">${escapeHtml(f.severity)}</span>
+          <span class="meta-tag">${escapeHtml(f.category || f.rule_id || "finding")}</span>
+          <span class="meta-tag mono">${lineLabel}</span>
+          ${f.status !== "pending" ? `<span class="state-pill ${escapeHtml(f.status)}">${escapeHtml(f.status)}</span>` : ""}
+          ${f.mode === "refuted" ? `<span class="meta-tag">Refuted</span>` : ""}
+        </div>
+        <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+          <button class="btn" style="padding:3px 9px;font-size:11.5px;" data-inline-jump="${f.id}">Open Finding ↗</button>
+          ${canApply ? `<button class="btn btn-primary" style="padding:3px 9px;font-size:11.5px;" data-inline-apply="${f.id}" ${app.busy ? "disabled" : ""}>✓ Apply Fix</button>` : ""}
+          <button class="btn" style="padding:3px 9px;font-size:11.5px;" data-inline-explain="${f.id}" ${app.busy ? "disabled" : ""}>✦ Explain</button>
+          <button class="btn" style="padding:3px 9px;font-size:11.5px;" data-inline-comment="${f.id}">Comment</button>
+          ${canDismiss ? `<button class="btn" style="padding:3px 9px;font-size:11.5px;" data-inline-dismiss="${f.id}" ${app.busy ? "disabled" : ""}>Dismiss</button>` : ""}
+        </div>
+      </div>
+      <div style="font-size:12.8px;line-height:1.45;color:var(--text-primary);">${escapeHtml(f.message || "")}</div>
+    </div>
+  `;
+}
+
+function renderFilesView() {
+  const rail = document.getElementById("filesRailList");
+  const mount = document.getElementById("filesDetailMount");
+  const summaryEl = document.getElementById("filesRangeSummary");
+  if (!rail || !mount) return;
+
+  if (!app.prDiff && app.prDiffLoading) {
+    rail.innerHTML = `<div class="empty-state" style="padding:18px;"><span class="spinner"></span> Scanning changed files…</div>`;
+    mount.innerHTML = `<div class="card card-pad empty-state"><span class="spinner" style="margin-right:8px;"></span> Loading PR diff…</div>`;
+    return;
+  }
+  const diff = app.prDiff;
+  if (!diff) {
+    rail.innerHTML = `<div class="empty-state" style="padding:18px;">No diff loaded.</div>`;
+    if (summaryEl) summaryEl.textContent = "Changed Files";
+    if (app.prDiffError) mount.innerHTML = `<div class="card card-pad empty-state" style="color:var(--crit)">Failed to load changed files: ${escapeHtml(app.prDiffError)}</div>`;
+    return;
+  }
+  if (summaryEl) {
+    const shortBase = (diff.base_ref || "").slice(0, 7);
+    const shortHead = (diff.head_ref || "").slice(0, 7);
+    summaryEl.innerHTML = `<span class="mono">${escapeHtml(shortBase)}..${escapeHtml(shortHead)}</span> · <span class="stat-add">+${diff.total_additions}</span> <span class="stat-del">-${diff.total_deletions}</span>`;
+  }
+
+  const visible = getVisiblePrFiles();
+  const note = diff.note ? `<div class="empty-state" id="filesNote" style="padding:18px;">${escapeHtml(diff.note)}</div>` : "";
+  if (!visible.length) {
+    rail.innerHTML = note + (diff.total_files ? `<div class="empty-state" style="padding:18px;">No matching changed files.</div>` : "");
+  } else {
+    const byDir = new Map();
+    for (const f of visible) {
+      const slash = f.path.lastIndexOf("/");
+      const dir = slash >= 0 ? f.path.slice(0, slash) : "(root)";
+      const name = slash >= 0 ? f.path.slice(slash + 1) : f.path;
+      if (!byDir.has(dir)) byDir.set(dir, []);
+      byDir.get(dir).push({ ...f, _baseName: name });
+    }
+    const statusLetter = s => s === "added" ? "A" : s === "deleted" ? "D" : s === "renamed" ? "R" : "M";
+    let railHtml = "";
+    for (const [dir, items] of byDir.entries()) {
+      const collapsed = !!app.filesCollapsedDirs[dir];
+      const dirFindings = items.reduce((acc, it) => acc + (it.confirmed_count || 0), 0);
+      railHtml += `
+        <div class="files-dir-group">
+          <div class="files-dir-head mono" data-files-dir="${escapeHtml(dir)}">
+            <span>${collapsed ? "▸" : "▾"} ${escapeHtml(dir)} (${items.length})</span>
+            ${dirFindings > 0 ? `<span class="files-fdot">${dirFindings}</span>` : ""}
+          </div>
+          ${collapsed ? "" : items.map(f => {
+            const isSel = app.selectedFilePath === f.path;
+            const liveCount = (app.findings || []).filter(x => x.path === f.path && x.mode === "confirmed").length;
+            const liveHigh = (app.findings || []).filter(x => x.path === f.path && x.mode === "confirmed" && (x.severity === "critical" || x.severity === "high")).length;
+            const badge = liveCount > 0
+              ? `<span class="files-fdot ${liveHigh ? "" : "files-fdot-med"}" title="${liveCount} confirmed finding(s)">${liveCount}</span>`
+              : `<span style="color:var(--ok);opacity:0.75;" title="No confirmed findings">✓</span>`;
+            return `
+              <button class="files-item ${isSel ? "selected" : ""}" data-file-select="${escapeHtml(f.path)}" title="${escapeHtml(f.path)}">
+                <span class="files-item-left">
+                  <span class="files-status files-st-${escapeHtml(f.status)}">${statusLetter(f.status)}</span>
+                  <span class="files-item-name mono">${escapeHtml(f._baseName)}</span>
+                </span>
+                <span class="files-item-right mono">
+                  ${f.is_binary ? `<span style="color:var(--text-muted)">bin</span>` : `<span class="stat-add">+${f.additions}</span><span class="stat-del">-${f.deletions}</span>`}
+                  ${badge}
+                </span>
+              </button>`;
+          }).join("")}
+        </div>`;
+    }
+    rail.innerHTML = note + railHtml;
+    rail.querySelectorAll("[data-files-dir]").forEach(el => {
+      el.addEventListener("click", () => {
+        const d = el.dataset.filesDir;
+        app.filesCollapsedDirs[d] = !app.filesCollapsedDirs[d];
+        renderFilesView();
+      });
+    });
+    rail.querySelectorAll("[data-file-select]").forEach(btn => {
+      btn.addEventListener("click", () => loadPrFileDiff(btn.dataset.fileSelect, false));
+    });
+  }
+
+  const selPath = app.selectedFilePath;
+  if (!selPath) {
+    mount.innerHTML = `<div class="card card-pad empty-state">Select a changed file on the left to inspect its diff and inline findings.</div>`;
+    return;
+  }
+  if (app.fileDiffLoadingPath === selPath && !app.fileDiffCache.has(selPath)) {
+    mount.innerHTML = `<div class="card card-pad empty-state"><span class="spinner" style="margin-right:8px;"></span> Loading diff for <code class="mono">${escapeHtml(selPath)}</code>…</div>`;
+    return;
+  }
+  const fdiff = app.fileDiffCache.get(selPath);
+  if (!fdiff && app.fileDiffErrors.has(selPath)) {
+    mount.innerHTML = `<div class="card card-pad empty-state"><div style="color:var(--crit)">Unable to load diff for <code class="mono">${escapeHtml(selPath)}</code>: ${escapeHtml(app.fileDiffErrors.get(selPath))}</div><button class="btn" id="btnRetryFileDiff" style="margin-top:10px;">↻ Retry</button></div>`;
+    document.getElementById("btnRetryFileDiff").addEventListener("click", () => loadPrFileDiff(selPath, true));
+    return;
+  }
+  if (!fdiff && app.prDiffLoading) {
+    mount.innerHTML = `<div class="card card-pad empty-state"><span class="spinner" style="margin-right:8px;"></span> Loading PR diff…</div>`;
+    return;
+  }
+  if (!fdiff) {
+    loadPrFileDiff(selPath, false);
+    return;
+  }
+
+  const fileFindings = (app.findings || [])
+    .filter(x => x.path === fdiff.path)
+    .sort((a, b) => (a.start_line || 0) - (b.start_line || 0) || a.id - b.id);
+  const lang = detectLang(fdiff.path);
+  const rows = fdiff.rows || [];
+
+  const findingsByNewLine = new Map();
+  const visibleNewLines = new Set(rows.filter(r => r.new_line != null).map(r => r.new_line));
+  const outsideFindings = [];
+  for (const fn of fileFindings) {
+    const anchor = fn.end_line || fn.start_line || 1;
+    let target = null;
+    if (visibleNewLines.has(anchor)) target = anchor;
+    else if (visibleNewLines.has(fn.start_line)) target = fn.start_line;
+    // A finding around a shown part belongs at its last shown line.
+    else target = [...visibleNewLines].filter(n => n > fn.start_line && n < anchor).pop() ?? null;
+    if (target != null) {
+      if (!findingsByNewLine.has(target)) findingsByNewLine.set(target, []);
+      findingsByNewLine.get(target).push(fn);
+    } else {
+      outsideFindings.push(fn);
+    }
+  }
+
+  let tableHtml = "";
+  if (fdiff.is_binary) {
+    tableHtml = `<div class="card-pad empty-state">Binary file changed — text diff preview omitted.</div>`;
+  } else if (!rows.length) {
+    tableHtml = `<div class="card-pad empty-state">No text hunks to display for this file.</div>`;
+  } else if (app.diffView === "split") {
+    const splitBody = [];
+    let i = 0;
+    while (i < rows.length) {
+      const r = rows[i];
+      if (r.kind === "hunk") {
+        splitBody.push(`<tr class="pr-row-hunk"><td colspan="6">${escapeHtml(r.text)}</td></tr>`);
+        i++;
+        continue;
+      }
+      if (r.kind === "ctx") {
+        const hi = highlightCode(r.text, lang);
+        splitBody.push(`<tr><td class="pr-diff-ln">${r.old_line ?? ""}</td><td class="pr-diff-sig"> </td><td>${hi}</td><td class="pr-diff-ln">${r.new_line ?? ""}</td><td class="pr-diff-sig"> </td><td>${hi}</td></tr>`);
+        if (r.new_line != null && findingsByNewLine.has(r.new_line)) {
+          for (const fn of findingsByNewLine.get(r.new_line)) {
+            splitBody.push(`<tr class="pr-inline-finding-row"><td colspan="6">${renderInlineFindingCardHtml(fn)}</td></tr>`);
+          }
+        }
+        i++;
+        continue;
+      }
+      const dels = [], adds = [];
+      while (i < rows.length && rows[i].kind === "del") { dels.push(rows[i]); i++; }
+      while (i < rows.length && rows[i].kind === "add") { adds.push(rows[i]); i++; }
+      const n = Math.max(dels.length, adds.length);
+      for (let k = 0; k < n; k++) {
+        const d = dels[k], a = adds[k];
+        const lCell = d
+          ? `<td class="pr-diff-ln" style="background:rgba(239,68,68,0.10)">${d.old_line ?? ""}</td><td class="pr-diff-sig" style="color:var(--crit);background:rgba(239,68,68,0.10)">-</td><td style="background:rgba(239,68,68,0.10)">${highlightCode(d.text, lang)}</td>`
+          : `<td class="pr-diff-ln"></td><td class="pr-diff-sig"></td><td></td>`;
+        const rCell = a
+          ? `<td class="pr-diff-ln" style="background:rgba(34,197,94,0.09)">${a.new_line ?? ""}</td><td class="pr-diff-sig" style="color:var(--ok);background:rgba(34,197,94,0.09)">+</td><td style="background:rgba(34,197,94,0.09)">${highlightCode(a.text, lang)}</td>`
+          : `<td class="pr-diff-ln"></td><td class="pr-diff-sig"></td><td></td>`;
+        splitBody.push(`<tr>${lCell}${rCell}</tr>`);
+        if (a && a.new_line != null && findingsByNewLine.has(a.new_line)) {
+          for (const fn of findingsByNewLine.get(a.new_line)) {
+            splitBody.push(`<tr class="pr-inline-finding-row"><td colspan="6">${renderInlineFindingCardHtml(fn)}</td></tr>`);
+          }
+        }
+      }
+    }
+    tableHtml = `<div style="overflow:auto;"><table class="pr-diff-table"><tbody>${splitBody.join("")}</tbody></table></div>`;
+  } else {
+    const uBody = [];
+    for (const r of rows) {
+      if (r.kind === "hunk") {
+        uBody.push(`<tr class="pr-row-hunk"><td colspan="4">${escapeHtml(r.text)}</td></tr>`);
+        continue;
+      }
+      const cls = r.kind === "add" ? "pr-row-add" : r.kind === "del" ? "pr-row-del" : "";
+      const sig = r.kind === "add" ? "+" : r.kind === "del" ? "-" : " ";
+      uBody.push(`<tr class="${cls}"><td class="pr-diff-ln">${r.old_line ?? ""}</td><td class="pr-diff-ln">${r.new_line ?? ""}</td><td class="pr-diff-sig">${sig}</td><td>${highlightCode(r.text, lang)}</td></tr>`);
+      if (r.new_line != null && findingsByNewLine.has(r.new_line)) {
+        for (const fn of findingsByNewLine.get(r.new_line)) {
+          uBody.push(`<tr class="pr-inline-finding-row"><td colspan="4">${renderInlineFindingCardHtml(fn)}</td></tr>`);
+        }
+      }
+    }
+    tableHtml = `<div style="overflow:auto;"><table class="pr-diff-table"><tbody>${uBody.join("")}</tbody></table></div>`;
+  }
+
+  const editorHref = app.projectRoot
+    ? `${app.editorScheme || "vscode"}://file${String(app.projectRoot).replace(/\\/g, "/").replace(/\/$/, "")}/${fdiff.path}`
+    : "";
+
+  mount.innerHTML = `
+    <section class="card">
+      <div class="diff-toolbar">
+        <div class="diff-file-info mono">
+          <span class="files-status files-st-${escapeHtml(fdiff.status)}">${escapeHtml((fdiff.status || "m")[0].toUpperCase())}</span>
+          <span>${escapeHtml(fdiff.old_path ? `${fdiff.old_path} → ${fdiff.path}` : fdiff.path)}</span>
+          <span class="diff-stats"><span class="stat-add">+${fdiff.additions}</span><span class="stat-del">-${fdiff.deletions}</span></span>
+          <span class="meta-tag">${fileFindings.length} finding${fileFindings.length === 1 ? "" : "s"}</span>
+        </div>
+        <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+          <div class="segmented">
+            <button class="seg-btn ${app.diffView === "split" ? "active" : ""}" data-files-diffview="split">Split</button>
+            <button class="seg-btn ${app.diffView === "unified" ? "active" : ""}" data-files-diffview="unified">Unified</button>
+          </div>
+          ${editorHref ? `<a class="btn" href="${escapeHtml(editorHref)}" style="padding:4px 9px;font-size:11.5px;text-decoration:none;">↗ Open in Editor</a>` : ""}
+        </div>
+      </div>
+      ${fdiff.truncated ? `<div style="padding:8px 14px;background:rgba(249,115,22,0.12);color:var(--high);font-size:12px;border-bottom:1px solid var(--border);">Diff truncated at 256 KiB cap to keep the browser responsive.</div>` : ""}
+      ${outsideFindings.length ? `
+        <div style="padding:10px 14px;border-bottom:1px solid var(--border);display:flex;flex-direction:column;gap:8px;background:var(--bg-surface);">
+          <div style="font-size:11.5px;font-weight:700;text-transform:uppercase;color:var(--text-secondary);">Findings on untouched lines in this file (${outsideFindings.length})</div>
+          ${outsideFindings.map(renderInlineFindingCardHtml).join("")}
+        </div>` : ""}
+      ${tableHtml}
+    </section>
+  `;
+
+  mount.querySelectorAll("[data-files-diffview]").forEach(btn => {
+    btn.addEventListener("click", () => { app.diffView = btn.dataset.filesDiffview; renderFilesView(); });
+  });
+  mount.querySelectorAll("[data-inline-jump]").forEach(btn => {
+    btn.addEventListener("click", () => {
+      const id = Number(btn.dataset.inlineJump);
+      const target = app.findings.find(x => x.id === id);
+      if (target) {
+        app.mode = target.mode;
+        app.selectedId = id;
+        app.page = "workbench";
+        renderAll();
+      }
+    });
+  });
+  mount.querySelectorAll("[data-inline-apply]").forEach(btn => {
+    btn.addEventListener("click", () => doApply(Number(btn.dataset.inlineApply), null));
+  });
+  mount.querySelectorAll("[data-inline-explain]").forEach(btn => {
+    btn.addEventListener("click", () => {
+      const id = Number(btn.dataset.inlineExplain);
+      const target = app.findings.find(x => x.id === id);
+      if (target) {
+        app.mode = target.mode;
+        app.selectedId = id;
+        app.page = "workbench";
+        renderAll();
+        doExplain(id, false);
+      }
+    });
+  });
+  mount.querySelectorAll("[data-inline-comment]").forEach(btn => {
+    btn.addEventListener("click", () => {
+      const id = Number(btn.dataset.inlineComment);
+      const target = app.findings.find(x => x.id === id);
+      if (target) {
+        app.mode = target.mode;
+        app.selectedId = id;
+        app.commentsOpen[id] = true;
+        app.page = "workbench";
+        renderAll();
+      }
+    });
+  });
+  mount.querySelectorAll("[data-inline-dismiss]").forEach(btn => {
+    btn.addEventListener("click", () => doDismiss(Number(btn.dataset.inlineDismiss), "Dismissed from Files Changed view"));
+  });
 }
 
 function safeHttpUrl(raw) {
@@ -4465,6 +5076,10 @@ document.addEventListener("keydown", e => {
     return;
   }
 
+  // On the Files page every other key would act on the hidden review.
+  // trace:STORY-3559 | ai:antigravity
+  if (app.page === "files" && !["[", "]", "/", "v", "t"].includes(e.key)) return;
+
   const list = getVisibleFindings();
   const idx = list.findIndex(f => f.id === app.selectedId);
   const current = list[idx];
@@ -4479,10 +5094,27 @@ document.addEventListener("keydown", e => {
     app.scrollSelectedIntoView = true;
     renderAll();
   }
+  else if (e.key === "]" && app.page === "files") {
+    const fl = getVisiblePrFiles();
+    if (fl.length) {
+      const fi = fl.findIndex(x => x.path === app.selectedFilePath);
+      loadPrFileDiff(fl[(fi + 1) % fl.length].path, false);
+    }
+  }
+  else if (e.key === "[" && app.page === "files") {
+    const fl = getVisiblePrFiles();
+    if (fl.length) {
+      const fi = fl.findIndex(x => x.path === app.selectedFilePath);
+      loadPrFileDiff(fl[(fi - 1 + fl.length) % fl.length].path, false);
+    }
+  }
   else if (e.key === "]" && list.length) { jumpFindingByFile(list, current, 1); }
   else if (e.key === "[" && list.length) { jumpFindingByFile(list, current, -1); }
-  else if (e.key === "/") { e.preventDefault(); document.getElementById("searchInput")?.focus(); }
-  else if (e.key === "v") { app.diffView = app.diffView === "split" ? "unified" : "split"; renderDetail(); }
+  else if (e.key === "/") { e.preventDefault(); document.getElementById(app.page === "files" ? "filesSearchInput" : "searchInput")?.focus(); }
+  else if (e.key === "v") {
+    app.diffView = app.diffView === "split" ? "unified" : "split";
+    if (app.page === "files") renderFilesView(); else renderDetail();
+  }
   else if (e.key === "t") { document.getElementById("btnTheme")?.click(); }
   else if (e.key === "a" && current && current.mode === "confirmed" && current.status === "pending" && current.suggestion_code) { doApply(current.id, null); }
   else if (e.key === "w" && current && current.mode === "confirmed" && (current.status === "pending" || current.status === "dismissed")) { e.preventDefault(); openAcknowledgeModal(current); }
@@ -4501,6 +5133,23 @@ document.getElementById("navHomeBtn").addEventListener("click", () => {
 document.getElementById("navReviewBtn").addEventListener("click", () => {
   app.page = "workbench";
   renderPageVisibility();
+});
+document.getElementById("navFilesBtn").addEventListener("click", () => {
+  app.page = "files";
+  renderPageVisibility();
+  loadPrDiff(false);
+});
+document.getElementById("btnFilesRefresh").addEventListener("click", () => loadPrDiff(true));
+document.getElementById("filesSearchInput").addEventListener("input", e => {
+  app.filesSearch = e.target.value || "";
+  renderFilesView();
+});
+document.querySelectorAll("[data-files-filter]").forEach(btn => {
+  btn.addEventListener("click", () => {
+    app.filesFilter = btn.dataset.filesFilter;
+    document.querySelectorAll("[data-files-filter]").forEach(b => b.classList.toggle("active", b === btn));
+    renderFilesView();
+  });
 });
 document.getElementById("btnTopSync").addEventListener("click", () => doHubSync("both"));
 
