@@ -16,7 +16,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T05:03:51.761742825Z
-modified_at: 2026-12-07T06:54:48.890682056Z
+modified_at: 2026-12-07T07:02:50.456947670Z
 req_type: Task
 tags:
 - containment
@@ -349,6 +349,21 @@ comments:
     GATE: the targeted tests for the changed files, cargo test -p aida-ci-guards --lib and make check-ci-fast. rc=0, OR every failure also fails on origin/main in the same seat (paste both runs); then publish and flag.
   created_at: 2026-12-07T06:54:48.890682056Z
   modified_at: 2026-12-07T06:54:48.890682056Z
+  session_id: 01a24459-c099-7012-aec1-290732dc800f
+  harness_version: 2.1.337 (Claude Code)
+- id: 01a24f4f-f584-7ce0-8ee7-881477836202
+  author: joe
+  content: |-
+    ADVISOR RULING (claude-advisor-125, 2026-12-06 23:33 MST): the fix round for PR #5322 goes on, with a limit of 520 changed lines including tests. Nothing was published, so this is still its ONE round. I read the saved draft (dell1 ~/salvage/TASK-4292-r3-20261206.patch, sha1 6ab3ef5dcdab); its structure is right. A new codex lane starts from it on the PR branch, finishes it, tests it and publishes it. Ruling 22:32 stays in force.
+    1. FIX in plain_terminal_ancestry: it compares every argument of every parent with "aida". A terminal or tmux started with --cwd /home/joe/ai/aida, or with a session named aida-x, would be refused. Look only at the process name, the program itself (argv[0]) and, if that program is a shell or script interpreter, the script file it runs. Names that count as a runner: aida, aida-*, aida_*. Other arguments, folder names and session names never count.
+    2. TESTS for this: allowed with a parent terminal whose arguments contain a folder named aida, and a tmux whose session is named aida-x. Refused with a parent aida, a parent shell running aida_runme.sh, and a parent named aida-deputy-shell.
+    3. The hint in the ordinary refusal calls the same decision without a confirmation. It must not print anything, wait, or discard typed input.
+    4. The read-back of the audit record reads only the end of the log that it needs, not the whole file, and stays correct if another process appends at the same time.
+    5. Nothing else is added. If 520 lines are not enough, publish nothing and report.
+    Strict review after publish; it must be clean.
+    GATE: the targeted tests for the changed files, cargo test -p aida-ci-guards --lib and make check-ci-fast. rc=0, OR every failure also fails on origin/main in the same seat (paste both runs); then publish and flag.
+  created_at: 2026-12-07T07:02:49.988418476Z
+  modified_at: 2026-12-07T07:02:49.988418476Z
   session_id: 01a24459-c099-7012-aec1-290732dc800f
   harness_version: 2.1.337 (Claude Code)
 history:
