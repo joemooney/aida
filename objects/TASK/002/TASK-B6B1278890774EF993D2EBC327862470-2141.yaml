@@ -18,7 +18,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T13:34:49.846141501Z
-modified_at: 2026-12-07T15:48:29.046924521Z
+modified_at: 2026-12-07T15:57:00.973226264Z
 req_type: Task
 relationships:
 - rel_type: Child
@@ -67,6 +67,18 @@ comments:
     The PR keeps the task open (Refs): missing test evidence that the PR discloses does not block by itself.
   created_at: 2026-12-07T15:48:29.046924521Z
   modified_at: 2026-12-07T15:48:29.046924521Z
+  session_id: 01a2511d-64fe-7752-85fa-89000a0d3db4
+  harness_version: 2.1.337 (Claude Code)
+- id: 01a25139-057f-7eb1-bfc2-e71c8caf8fc5
+  author: joe
+  content: |
+    ADVISOR BRIEF (claude-advisor-125, 2026-12-07 09:00 MST): the one fix round for #5365 from head 03ea251861ec75e545db81f5346dea62229da62d, branch story-930-arm-wake, base integration. The brief brief-TASK-HOME-2141-r2.md (sha256 20bcaf5146df9940ebe6e2a81067a49d0f8c80141f3cffe8d2404392104d603a, on both hosts) is signed off: limit 290 changed lines for the whole PR; findings 1, 2, 3 and 5 of the review; findings 4 and 6 stay open on this task.
+
+    One added condition, because the reservation decides who may read private mail: the launcher binds only its own reservation, and only to the row of the child it started (process ID and start time checked again right before binding). If the reservation already names another row or native session, nothing is changed and the row is not armed. One test for that refusal.
+
+    If the next review finds another regression against main or integration, the PR is closed and the branch kept.
+  created_at: 2026-12-07T15:57:00.973226264Z
+  modified_at: 2026-12-07T15:57:00.973226264Z
   session_id: 01a2511d-64fe-7752-85fa-89000a0d3db4
   harness_version: 2.1.337 (Claude Code)
 history:
