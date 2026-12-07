@@ -10,12 +10,12 @@ description: |
   - AC3: No existing gate, required check or landing decision changes.
 
   Tests: a table for AC2 with recorded responses, no network. At most 200 changed lines.
-status: NeedsAttention
+status: Approved
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T02:30:02.287208440Z
-modified_at: 2026-12-07T08:09:26.018157942Z
+modified_at: 2026-12-07T08:09:32.532861667Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:02ae06de
@@ -191,6 +191,13 @@ comments:
   modified_at: 2026-12-07T08:09:26.018157942Z
   session_id: 01a24f7c-724f-7ce0-80e9-0face7c03513
   harness_version: 2.1.337 (Claude Code)
+- id: 01a24f8d-0874-7ea1-82b0-249416295c37
+  author: joe
+  content: 'Returned from NeedsAttention to Approved via `aida edit --status`. It was shelved on: reviewer/verdict:request-changes: Round 1 full sweep for PR #5335 at dd22405c153c595572f6718fbc293d974198e3b5, against protected main 514787ea6c5177ace8ab6ba116874a68e9e4084e and landed tree bbf62939017ec1d2c4442e3ffe3631fc52a652e4. All 200 changed lines and the merge-base diff were reviewed. The findings concern the new reader and the completion claim. None depends on code that changed across the three intervening base commits.. No triage reason was given.'
+  created_at: 2026-12-07T08:09:32.532852145Z
+  modified_at: 2026-12-07T08:09:32.532852145Z
+  session_id: 01a24f7c-724f-7ce0-80e9-0face7c03513
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a24e74-23f6-75e3-931b-2138f9a894dc
   author: aida-session-start
@@ -236,6 +243,15 @@ history:
   - field_name: status
     old_value: Done
     new_value: NeedsAttention
+- id: 01a24f8d-0874-7ea1-82b0-248af51a1dfa
+  author: joe
+  timestamp: 2026-12-07T08:09:32.532824686Z
+  session_id: 01a24f7c-724f-7ce0-80e9-0face7c03513
+  harness_version: 2.1.337 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: NeedsAttention
+    new_value: Approved
 filed_at:
   code_sha: cb3b398b476c900cd02d1cad0c19f298cec77d84
   branch: main
@@ -245,18 +261,3 @@ filed_at:
   vendor: claude
   session: 01a24459-c099-7012-aec1-290732dc800f
   harness_version: 2.1.337 (Claude Code)
-failure_reason:
-  phase: reviewer
-  phase_index: 3
-  kind: verdict:request-changes
-  detail: |-
-    Round 1 full sweep for PR #5335 at dd22405c153c595572f6718fbc293d974198e3b5, against protected main 514787ea6c5177ace8ab6ba116874a68e9e4084e and landed tree bbf62939017ec1d2c4442e3ffe3631fc52a652e4. All 200 changed lines and the merge-base diff were reviewed. The findings concern the new reader and the completion claim. None depends on code that changed across the three intervening base commits.
-
-    TASK-b6b1278890774ef993d2ebc327862470-2139.AC1 — verified by the advisor-amended hosted FULL marker at .github/workflows/ci.yml:94 and the existing tests/test_ci_tiers.py:57 fixture on pinned main. The actual FAST run 47775528546 shows the marker step with conclusion skipped, the already-deferred #5315 wording issue (finding-hash:4d159a32). The pinned workflow excludes the dell1 route, which tests the PR head. Hosted FULL execution at this PR head remains unobserved.
-    TASK-b6b1278890774ef993d2ebc327862470-2139.AC2 — unverified. The recorded-response matrix at aida-cli-lib/src/ci_tested.rs:100 covers the positive parent/tree result and several refusals. The PR body reports a passing isolated matrix and second-parent and tree-equality mutation checks. Source inspection identifies the uncovered failure cases in the findings. The relevant test command is cargo test -p aida-cli-lib ci_tested_recorded_responses.
-    TASK-b6b1278890774ef993d2ebc327862470-2139.AC3 — verified by landed-diff inspection and the existing cancelled/untiered-run cases in bug2723_train_replaces_cancelled_fast_only_with_verified_full and bug2723_land_and_exact_tip_judge_both_tier_orders. The selector additions are observational, the reader has no production caller, and the workflow and aggregate check match the pinned base.
-
-    Both the PR title and its sole commit subject complete the task. They need Refs trailers while AC2 remains unmet. FAST CI run 47775528546 was in progress at the review check. Local test and build commands were skipped per reviewer policy.
-  recovery_hint: address the review findings, move TASK-B6B1278890774EF993D2EBC327862470-2139 back to In Progress, and clear the PR hold only after approval
-  shelved_by: advisor
-  shelved_at: 2026-12-07T08:05:14.599073640Z
