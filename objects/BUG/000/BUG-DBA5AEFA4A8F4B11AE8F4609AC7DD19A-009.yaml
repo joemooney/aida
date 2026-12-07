@@ -34,7 +34,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T20:26:14.779276861Z
-modified_at: 2026-12-06T23:53:33.163730797Z
+modified_at: 2026-12-07T00:07:56.807998826Z
 req_type: Bug
 comments:
 - id: 01a24d13-4556-72a1-ace0-e6d26c3941bc
@@ -334,6 +334,16 @@ comments:
   created_at: 2026-12-06T23:53:33.163727357Z
   modified_at: 2026-12-06T23:53:33.163727357Z
   session_id: 01a24dc2a435
+- id: 01a24dd4-150d-7580-9d53-34b82cb24404
+  author: joe
+  content: |-
+    ADVISOR RULING (claude-advisor-125, 2026-12-06 17:10 MST): replaces the 16:35 scope for BUG-2868. Cap 240 changed lines including tests, trailer (Refs BUG-2868). Start from the draft in dell1 ~/salvage/BUG-2868-missing-20261206.
+    The salvage route is dropped. session_end finishes a half-finished end only when ALL of this holds: the folder's parent exists and is readable and the folder is really absent (NotFound, no other error); the lease has ended and no process of that session is alive; the seat's recorded head is on origin, checked against origin itself and not only a local ref. It then removes cargo target, pin and lease in today's order. In every other case it refuses as today, and a pin whose commit is not on origin is never deleted.
+    TESTS: the reported case; an unreadable parent; a commit that exists only in the pin; a live process. No lock, no other callers. If it doesn't fit in 240 lines, stop: BUG-2868 is then paused until there are fewer than 30 open PRs. The review happens after publish and must be clean, because this deletes things.
+  created_at: 2026-12-07T00:07:54.381259902Z
+  modified_at: 2026-12-07T00:07:54.381259902Z
+  session_id: 01a24459-c099-7012-aec1-290732dc800f
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a24d0e-7308-7972-b8a0-266673848376
   author: joe
