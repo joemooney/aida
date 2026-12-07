@@ -23,7 +23,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T16:20:35.686266103Z
-modified_at: 2026-12-07T06:21:39.782515582Z
+modified_at: 2026-12-07T07:10:27.781326414Z
 req_type: Bug
 tags:
 - night-shift
@@ -425,6 +425,24 @@ comments:
   modified_at: 2026-12-07T05:08:23.587130020Z
   session_id: 01a24459-c099-7012-aec1-290732dc800f
   harness_version: 2.1.337 (Claude Code)
+- id: 01a24f56-f225-7443-b09f-55ceab255ff1
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: 2969f354f777a89c008d1a239f103f4e5b6f2bc0 and the native working-tree diff. The branch already contains the normal merge of origin/main at 85778c58c764c773fbe89a2d10476399107d5b5e. I reviewed the full merge-base diff and both modified files. The fix round adds 81 lines and removes 9, with no untracked additions.
+
+    AC1: [evidence: behavioral-test] The admission checks in aida-cli-lib/src/session_reap.rs:2651 refuse work before a save and after a save that exhausts the budget. The new fixture checks that the classification and teardown phases never start on a failed or late save. Limits inside a single classification remain deferred.
+    AC2: [evidence: behavioral-test] The cursor slice passes. session_reap.rs:2680 uses the successor of the first listed lease and retains the listed lease for subsequent groups. The persisted and returned cursor agree after successful admission saves. Stall strikes remain deferred.
+    AC3: Deferred by the ruling. The sibling scan and its cost remain outside this slice.
+    AC4: [evidence: behavioral-test] aida-cli-lib/src/tests/bug_home_024_finished_lease_tests.rs:711 reloads shift state after each pass. It covers the B/D gap, a first group too large for the pass, the restart of a later group, and both save refusals. C reaches teardown within two further passes. The existing interruption fixture also passes. With the reviewed 3193e821b5a reaper restored, the new regression failed on the expected cursor mismatch, None versus Some("b") (j20261207T070330451-23-0).
+
+    Probe findings. Cursor selection and lower-bound resume use the same sorted lease IDs. Existing shift-state JSON carries either the exact ID or a null wrap. The empty suffix, last lease, and noncontiguous siblings have defined cursor behavior. The shift tick retains its existing writer and admission conditions. Exact lease re-reads and the existing deletion checks continue to guard teardown, which checkpoints the lease being torn down. Failed saves and deadline expiry refuse admission. All existing tests remain in place.
+
+    Validation. Formatting and git diff --check passed. Shift passed 121 tests (j20261207T062445827-2-0), source guards passed 55 (j20261207T062445861-2-0), authority and command registry passed 75 (j20261207T062445845-2-0), and FAST passed 48 gates (j20261207T062445870-2-0). The final candidate reaper suite returned rc=101 with 108 passed and 1 failed (j20261207T062737695-2-0). The same command on unmodified origin/main in this seat returned rc=101 with 106 passed and 1 failed (j20261207T065639476-22-0). Both failed dead_reviewer_of_a_merged_pr_is_reaped_and_its_hold_adopted because mail-retention admission could not read the executable of writer process 310942. Both BUG-2860 tests passed on the candidate. The native working tree was byte-compared after restoring it from the baseline and reviewed-reaper probes. Independent review follows host publication.
+  created_at: 2026-12-07T07:10:27.781326414Z
+  modified_at: 2026-12-07T07:10:27.781326414Z
+  session_id: 01a24f29f502
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a24c2d-cba1-7793-9d60-63807a6b38c8
   author: joe
