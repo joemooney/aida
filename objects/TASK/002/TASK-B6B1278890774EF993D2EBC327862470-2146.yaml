@@ -1,0 +1,33 @@
+id: 01a25208-e98f-7cc2-bf21-77b80c5c025e
+spec_id: TASK-b6b1278890774ef993d2ebc327862470-2146
+title: 'STORY-HOME-930 slice A, PR B: the launcher arms the mail wake of an idle Codex session and reports problems'
+description: |
+  Part of STORY-HOME-930, and PR B of TASK-HOME-2141. The DESIGN SKETCH of 2026-12-07 (part PR B), the ADVISOR SIGNOFF of 11:00 and the ADVISOR BRIEF of 12:50 on TASK-HOME-2141 are binding. It has its own ID because two lanes can't run on one task at the same time, and because a lane on TASK-HOME-2141 would be given the review findings of #5378 (PR A) as its main work.
+
+  Problem: the mail wake of a launched interactive Codex session can stay `pending` without any message, because the start hook ends itself after 750 ms. If the hook is cut off while it installs the watcher service, a later attempt can also mark a session `armed` although no watcher runs.
+
+  It merges into integration before PR A (#5378). TASK-HOME-2142 waits for it.
+
+  ## Acceptance
+  - AC1: [evidence: behavioral-test] The launcher arms a pending row of its interactive child once the row has the thread, with and without `--rotate`. It stops watching when the row is no longer pending or the child has ended. An unreadable or missing row does not end the watch.
+  - AC2: [evidence: behavioral-test] If the row is still pending after 2 minutes, with or without a thread, the launcher writes one log line and sends one mail to the session's role with the manual arm commands, once per launch. A thread that arrives later still arms the row. If the watch's own attempt fails, it reports that once in the same way.
+  - AC3: [evidence: behavioral-test] The launcher writes `armed` only after it has confirmed that the watcher service is active. If the unit file exists but the service is not active, it completes the installation first.
+  - AC4: [evidence: behavioral-test] The 750 ms limit of the hook, `--no-mail-wake`, `unsupported` and background launches behave as before.
+
+  At most 320 changed lines, tests included. Base: integration. It needs a clean independent review.
+status: Draft
+priority: High
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-07T19:44:05.519431629Z
+modified_at: 2026-12-07T19:44:05.519431629Z
+req_type: Task
+filed_at:
+  code_sha: 8728867f99c3945a94d02e57b5f9b6af31ae757e
+  branch: integration
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: 032e984b2fb
+  vendor: claude
+  session: 01a251d0-4282-7342-9d5c-2ddb5ced8326
+  harness_version: 2.1.337 (Claude Code)
