@@ -1,14 +1,7 @@
 job: mail-backlog-guard-route-advisor
-last_run: 2026-12-07T17:16:22.253810730Z
+last_run: 2026-12-07T17:59:40.901457765Z
 last_by:
   seat: advisor
   session: 01a2517c-f76f-7440-95ef-b441586f0d16
   vendor: claude
 result: done
-note: 'advisor: unread [request] from aida-relay, 10h03m old: Relay seat grant renewal due'
-due_since: 2026-12-07T17:50:58.984300604Z
-due_reason: on CronJobFired:mail-backlog-guard-route-advisor
-due_failure:
-  trip_id: mail-backlog-guard-route-advisor@2026-12-07T17:50:58Z
-  job: mail-backlog
-  error: 'advisor: unread [request] from aida-relay, 10h03m old: Relay seat grant renewal due'
