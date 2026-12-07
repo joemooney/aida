@@ -34,7 +34,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T20:26:14.779276861Z
-modified_at: 2026-12-07T01:57:16.781181867Z
+modified_at: 2026-12-07T04:12:49.995821005Z
 req_type: Bug
 comments:
 - id: 01a24d13-4556-72a1-ace0-e6d26c3941bc
@@ -406,6 +406,74 @@ comments:
   modified_at: 2026-12-07T01:57:16.781181867Z
   session_id: 01a24459-c099-7012-aec1-290732dc800f
   harness_version: 2.1.337 (Claude Code)
+- id: 01a24eb4-51cb-7543-93fb-bb8c01bffa43
+  author: dirtlab
+  content: |
+    DESIGN SKETCH, BUG-2868 (for advisor signoff)
+
+    Lines are at main 61cabb4f0e3. No AIDA code was run. Claims are confirmed unless marked "inferred".
+
+    ## 1. Causes
+    **The 45 s limit strands some claims, but not those in cases 1-3.** `session end` deletes the lease (`session_end.rs:2145`), releases the claim (2224), writes a recovery comment (2231), then deletes the manifest (2253).
+
+    | Case | Cause |
+    |---|---|
+    | 1. TASK-3724 | **The launch refused its own claim.** Store reflog: 20:06:00 claim commit ebf5534ebf, 20:06:03 reset, 20:06:06 same commit pulled from origin. After a "rejected" push (`coordination.rs:1478`), the retry doesn't recognise its own claim (1331). How it reached origin is undetermined. |
+    | 2. BUG-2861, 3. BUG-2827 | **The release gave up.** The comment, written after the release returns (15:38:54, 20:05:24), precedes the kill (about 15:39:06, 20:05:35). Inferred: another lane's uncommitted store write (7ad90efeb8, baa8466378) blocked the pull (`git_ops.rs:2228`). Release only warns (1672), and the timeout discards the warning. |
+    | 4. BUG-2839, BUG-2841 | **Neither.** Both claims were released (5e42325001, b6851cc991). The unpublished commit was pickup's own merge (`seat_clone.rs:4388`). |
+    | TASK-3680 | **The limit,** after the lease was deleted and before the comment. Claim **still there**. |
+    | TASK-HOME-2139 | Killed after the release (e6984748d6). Claim gone. |
+
+    On dell1, 104 of 107 finished lanes since 12-05 evening hit the limit. 26 left a claim without a lease: 5 like cases 2-3, 14 cut off by the kill, 7 undetermined.
+
+    ## 2. Recommendation
+    - **Launch** replaces a claim without force only if `exited_holder_is_dead` holds (same host, expired, creator and worker dead), its lease is absent and its recorded seat is gone. All 7 such claims on dell1 now qualify.
+    - **Release** deletes only the ending lease's claim, so a slow end can't delete a successor's. It first commits valid pending store writes, as launch does.
+    - **Limit:** 300 s; one store-lock wait alone may take 120 s.
+    - **Resume:** under a per-seat lock, rename the folder to a lease-specific name and recheck it. Save a record (lease, inodes, HEAD, refs freshly confirmed on origin, pin), then delete. A later end continues from the record if no process uses the folder or build target. Without a record, refuse as today.
+
+    The record answers #5304's objections. `destroy_inner` and `release_lease_files_with_reason` also take the lock, held until the lease is deleted. BUG-2760 takes it before `index.lock`; its slice 3 waits for slice 3 here, not A2.
+
+    ## 3. After an interruption
+
+    | Point | Today | Design |
+    |---|---|---|
+    | Before deletion | Retry works | Same; a renamed folder is moved back |
+    | Folder partly or fully deleted; target or pin deleted | Lease blocks launches | Next end resumes |
+    | Lease deleted | Claim blocks launches | Launch replaces it once expired |
+    | Claim deletion staged | Next store commit publishes it (e3ce5b5de1) | Same |
+    | Claim released | Manifest left, harmless | Same |
+
+    ## 4. Worse than main
+    - The lane's result line may come 255 s later.
+    - Part of BUG-2501's test `dirty_store_refuses_claim_and_preserves_release` changes: release no longer refuses valid pending writes.
+    - Ending a session no longer clears another lease's claim on that spec.
+
+    I found nothing else.
+
+    ## 5. Seat with only an automatic merge
+    Count it as published only if:
+    - the tree is clean, with no stash or other unpublished commit;
+    - it has two parents, one on the PR branch and one on its base, both freshly confirmed on origin;
+    - `git merge-tree --write-tree` of them has no conflicts and gives exactly its tree.
+
+    Otherwise keep it. Both real merges pass the tree check. Salvage still runs first.
+
+    ## 6. Slices (at most 200 lines, strict review)
+    Each lists tests that must fail on main.
+    1. **Launch rule, lease-bound release:** plain launch over a dead holder; old end deleting a successor's claim. Controls: live worker, lease or seat present.
+    2. **Own claim, pending writes:** "rejected" push already on origin (must keep its rollback receipt); release with a pending lane write.
+    3. **300 s, messages read from disk:** a 60 s end (injected clock); "tree retained" for a missing folder.
+    4. **Lock, rename, record:** second end during the first; commit just before the rename.
+    5. **Resume:** kill after each deletion. Controls: no record, target in use, two resumers.
+    6. **Automatic merge:** case 4. Controls: edited merge, extra commit, stash.
+
+    ## Questions for the advisor
+    1. May a plain launch replace such a claim? BUG-2655 required force. I recommend yes: `doctor heal` accepts less proof.
+    2. May slice 3 replace A2, and slice 4's lock replace A1? I recommend yes: A1 outgrew 450 lines.
+    3. Build slices 4-5 now? I recommend only if interruptions continue after slice 3, as you ruled for resume. Until then, a missing folder still needs the operator.
+  created_at: 2026-12-07T04:12:49.995821005Z
+  modified_at: 2026-12-07T04:12:49.995821005Z
 history:
 - id: 01a24d0e-7308-7972-b8a0-266673848376
   author: joe
