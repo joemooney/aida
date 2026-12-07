@@ -22,7 +22,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-18T02:18:01.642274037Z
-modified_at: 2026-12-07T13:27:18.635888364Z
+modified_at: 2026-12-07T13:27:57.789882032Z
 req_type: Story
 tags:
 - landing
@@ -1673,6 +1673,15 @@ comments:
     3. watch_host: I suggest the iMac, where the watch already runs. dell1 has no watch state. That is a one-line change to the project config, reviewed like any other.
   created_at: 2026-12-07T13:27:18.635888364Z
   modified_at: 2026-12-07T13:27:18.635888364Z
+  session_id: 01a24460-049a-7661-ade9-936df43a3f90
+  harness_version: 2.1.337 (Claude Code)
+- id: 01a250b0-8fcf-7f70-9b78-badd4d90518a
+  author: joe
+  content: |
+    CORRECTION to the S3b sketch above (integration seat, 2026-12-07). "Priority High and the top position" is not enough for drains. `burndown::sort_ready` ignores the queue position: it sorts by priority and then by the time of queueing, or only by that time with `order = "queue"`. Older High items would run before the fix.
+    So slice 2 also needs one rule in `sort_ready`: the fix item of the currently open red episode comes first, in both orders. It is recognised by its identity (derived from the red commit's SHA), not by a tag that anyone can set. Without an open episode, or if the episode can't be read, the order is exactly today's. Blocked items stay blocked, because the sort runs after that check. `queue work` still uses the top position. Slice 2 grows to about 280 lines.
+  created_at: 2026-12-07T13:27:57.789882032Z
+  modified_at: 2026-12-07T13:27:57.789882032Z
   session_id: 01a24460-049a-7661-ade9-936df43a3f90
   harness_version: 2.1.337 (Claude Code)
 history:
