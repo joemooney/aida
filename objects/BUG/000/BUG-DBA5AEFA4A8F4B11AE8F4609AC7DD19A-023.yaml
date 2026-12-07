@@ -21,7 +21,7 @@ priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T06:52:44.704043642Z
-modified_at: 2026-12-07T18:03:10.137596643Z
+modified_at: 2026-12-07T18:04:36.571286871Z
 req_type: Bug
 tags:
 - area:hooks
@@ -63,6 +63,12 @@ comments:
   content: Implementer push cc94ee405bdb declared this spec complete for its scope; Done until it lands.
   created_at: 2026-12-07T18:01:40.682955201Z
   modified_at: 2026-12-07T18:01:40.682955201Z
+  session_id: 01a2518a8b73
+- id: 01a251ad-d55b-7002-ae07-6d3f02489a95
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `bug-2882-guardrail-text` at head `cc94ee405bdb86bfb869504213d929705046c394`.'
+  created_at: 2026-12-07T18:04:36.571281115Z
+  modified_at: 2026-12-07T18:04:36.571281115Z
   session_id: 01a2518a8b73
 history:
 - id: 01a24f8d-ca09-7732-98d8-340a1c124001
