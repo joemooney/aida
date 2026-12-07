@@ -20,7 +20,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T14:44:33.348417873Z
-modified_at: 2026-12-07T21:00:38.504854319Z
+modified_at: 2026-12-07T21:15:45.366999544Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:243ddbb9
@@ -213,6 +213,27 @@ comments:
   created_at: 2026-12-07T20:42:13.706383832Z
   modified_at: 2026-12-07T20:42:13.706383832Z
   session_id: 01a25237b651
+- id: 01a2525c-d5f1-73e2-a640-f478ce930150
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: 9e4b0574ee086cbd549d84675dd74f42ef0ece32. Reviewed the native working diff and prospective integration PR diff. The checkout includes an integration merge after forge head 3cb916b7acc. The regression baseline used identical dismissal source and the original test. No untracked additions. The prospective PR has 488 additions and 112 deletions.
+
+    AC1: [evidence: behavioral-test] The protected-path fixture (task_2053_seat_clone_lifecycle_tests.rs:3749) checks that refusals occur before archive refs are written. worktree_dismiss.rs:426 tests identity replacement and confirms that a path absent at the first check is refused when a directory with a file appears. The path-based teardown window already recorded against the full criterion remains deferred.
+    AC2: [evidence: behavioral-test] task_2053_seat_clone_lifecycle_tests.rs:3782 covers live and unreadable leases, including after manual removal. It exercises a linked parent containing a space, checks both forms of live-lease advice, and asserts that the pin, cargo target and lease survive refusal. The existing unknown-owner fixture at line 3834 covers salvage diagnostics. For an unknown owner of an absent seat, the holder check scans the parent because the shared scanner would skip the absent target. Activity elsewhere under that parent can conservatively block cleanup.
+    AC3: [evidence: behavioral-test] The explicit-path fixtures assert an error and retained files. worktree_dismiss.rs:449 checks that category dismissal continues after a refusal.
+    AC4: [evidence: behavioral-test] The restored test at task_2053_seat_clone_lifecycle_tests.rs:1717 exercises cleanup of the remaining pin, cargo target and lease after manual removal and verifies that host Git stays outside the clone. The salvage fixture at line 3834 checks retention on failure and keeps an unrelated lease with the same basename. The original comparison-to-release race remains deferred.
+
+    Probes: The target and missing lease paths use the same parent canonicalization and literal final component. Git worktree records are NUL-delimited. A trailing slash cannot turn a dangling final symlink into absence, and an unavailable parent prevents resolution. Lease iteration checks every matched clone lease and refuses records that fail strict reading. The absent-seat path reaches cleanup only for a verified project seat location, after the same lease state check and a final absence check. The existing-identity path still rechecks before calling the removal routine. The restored test and its execution-context ledger entry match the base exactly. The unrelated Python test matches the base exactly too. The CLI manual again agrees with the session-end instructions. The deferred lease and teardown races need work beyond this fix round. Independent review remains required.
+
+    Regression reproduced against the dismissal code at 3cb916b7acc, which matches the pre-fix checkout byte for byte. The restored TASK-2162 test ran and failed on “Could not resolve the path” (exit 101, one failure).
+
+    The fix-round launcher run exited 0 with `test result: ok. 8 passed; 0 failed; 0 ignored`. Formatting passed, all seven structural tests passed, and the ratchet manifest matched 369 tests. The two restored JavaScript tests passed in the seat shell.
+  created_at: 2026-12-07T21:15:45.366999544Z
+  modified_at: 2026-12-07T21:15:45.366999544Z
+  session_id: 01a2524e75c7
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a250f8-a8e9-7881-9cc7-0491664ab6da
   author: joe
