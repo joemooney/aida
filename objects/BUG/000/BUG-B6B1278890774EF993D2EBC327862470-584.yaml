@@ -13,12 +13,12 @@ description: |
 
   AC1: a lane whose spec is TASK-HOME-N publishes successfully with the short `(TASK-HOME-N)` trailer; OR the refusal prints the exact trailer form that publication, review record and merge-time completion will all accept.
   AC2: a regression test covers a TASK-HOME-N spec publishing with the short trailer.
-status: Approved
+status: InProgress
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T08:49:49.821463940Z
-modified_at: 2026-12-07T08:09:41.730383886Z
+modified_at: 2026-12-07T08:13:12.781161069Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:32161f55
@@ -984,6 +984,13 @@ history:
   - field_name: status
     old_value: InProgress
     new_value: Approved
+- id: 01a24f90-64cd-7b10-9f26-dd941cb2f2fb
+  author: aida-pr-open
+  timestamp: 2026-12-07T08:13:12.781157541Z
+  changes:
+  - field_name: status
+    old_value: Approved
+    new_value: InProgress
 execution_mode: drain
 filed_at:
   code_sha: 6b9edbada73ad2a29492dfaa470188e402f02179
