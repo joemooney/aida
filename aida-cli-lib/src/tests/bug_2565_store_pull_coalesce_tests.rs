@@ -872,6 +872,37 @@ fn a_stalled_decision_lock_holder_costs_at_most_the_wait_budget() {
     drop(stalled);
 }
 
+// trace:BUG-2861 | ai:codex
+#[test]
+fn sleeping_pull_marker_does_not_block_a_waiter_past_its_budget() {
+    let (_tmp, root, store) = project();
+    let (lock_path, _) = coalesce_paths(&store, &root, "sleeping");
+    let run_path = runner_path(&lock_path);
+    std::fs::create_dir_all(lock_path.parent().unwrap()).unwrap();
+    let runner = Runner::current();
+    let _held = RunnerGuard::new(&run_path, &runner);
+    assert!(write_runner(&run_path, &runner));
+    assert_eq!(
+        pull_wait_budget(&wait_secs("1200")),
+        Duration::from_secs(30)
+    );
+
+    let started = Instant::now();
+    let turn = coalesce_with_environment(
+        &store,
+        &root,
+        "sleeping",
+        &wait_secs("1"),
+        || panic!("an outstanding pull provides no result to reuse"),
+        || Ok(()),
+    )
+    .unwrap();
+    assert_eq!(turn, Turn::Ran);
+    assert!(started.elapsed() >= Duration::from_secs(1));
+    assert!(started.elapsed() < Duration::from_secs(5));
+    assert_eq!(read_runner(&run_path).unwrap().token, runner.token);
+}
+
 // The freshness probe of a waiter talks to the remote, so it runs with the
 // decision lock free; the result is reused only after a revalidation.
 // trace:BUG-2565 | ai:claude

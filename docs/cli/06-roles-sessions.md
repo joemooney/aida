@@ -112,7 +112,7 @@ Around that core sit the **launchers** and the **comms**. `aida agent new` and `
   <!-- trace:BUG-2469 | ai:codex -->
 - `aida session conversations` / `resume` — finding and re-entering a *past conversation* by its role+spec context instead of grepping Claude's auto-generated subjects. (`conversations` is the renamed `session list`; the old verb is a deprecated alias.) Each row also names the **process behind it** when one can be found — a PID and TTY column (`pts/3`) so a forgotten tab is findable — and the liveness glyph is three-state: `●` means a process was resolved and is alive (the AGE cell is then the process's elapsed time), `◐` means the transcript was written in the last five minutes but no process could be resolved, blank means neither. Resolution is best-effort and never invented: a session lease's recorded pid first, else a live claude/codex process whose cwd matches the transcript and whose start time falls inside the transcript's launch/resume window; two candidates render `?` and `--format json` lists both (`pids`), alongside `liveness` (`alive|file-touched|none`), `resolution` (`lease|proc-scan|none`) and the covering lease's `lease_role` when it differs from the transcript's hook role — the same role rule `aida ps` uses.
 - `aida session reap` — clearing up after sessions that already finished: a headless agent exits the moment its work lands, and because a session can't tear down its own worktree (it *is* the live cwd), every spec boundary otherwise needs a human to end the session, remove the worktree, and delete the branch. This pass does all three in one go for the sessions it can prove are done. It never reaps a lease held on the main checkout (or the store tree, or a protected branch such as `main`), but it can **release** one: it deletes only the lease file and never touches a file of the checkout. It does this when the agent process the lease recorded is provably gone, meaning no process has that pid or the pid now belongs to a different process (its start time differs). If the start time can't be read, the process does not count as gone. A lease that records no agent process, or only the short-lived shell that ran `aida session start`, has an **unknown owner**: it is neither live nor dead. Reap lists it and keeps it unless you pass `--release-unknown-owner`. A lease whose recorded process is still running is always kept, as is a lease taken on another host. Releasing follows the same `--dry-run` / `--yes` / confirmation rules as reaping, and the reap that runs after `aida pr ship` merges never releases a lease. `aida session leases` marks such leases "unknown owner" (`owner_unknown` in `--json`), and `aida session handoff --check` doesn't count them as a reason to compact. A lease with an unknown owner is never credited to the process that is looking at it. <!-- trace:BUG-2197 | ai:claude -->
-- `aida session hygiene` — the unattended cleanup pass, built to run hourly as a scheduled job (`session-hygiene` in `.aida/config.toml`). It reaps finished sessions exactly as `aida session reap --yes` does, except that it never releases a main-checkout lease. It also prunes dead agent-registry rows as `aida agent gc` does, and deletes worktree build caches idle for at least `--idle-hours` (24 by default) as `aida worktree reclaim --apply` does. Every safety rule of those three commands still applies: uncommitted work, a live lease, an open PR, the main checkout and a process in another pid namespace are never touched, and agent scratch is left alone. It exits 0 unless it had to keep something a person must act on: salvageable work untouched for `--idle-hours`, a reap refused because mail retention is not activated, or a step that failed. In that case it exits non-zero, and its last error line names each item and what to do about it. The paired `session-hygiene-route` job routes that line to the advisor. `--dry-run` reports what the pass would do and changes nothing. <!-- trace:STORY-2351 | ai:claude -->
+- `aida session hygiene` — the unattended cleanup pass, built to run hourly as a scheduled job (`session-hygiene` in `.aida/config.toml`). It reaps finished sessions exactly as `aida session reap --yes` does, except that it never releases a main-checkout lease. It also prunes dead agent-registry rows as `aida agent gc` does, and deletes worktree build caches idle for at least `--idle-hours` (24 by default) as `aida worktree reclaim --apply` does. The reap rules below govern which sessions it can remove, and agent scratch is left alone. It exits 0 unless it had to keep something a person must act on: salvageable work untouched for `--idle-hours`, a reap refused because mail retention is not activated, or a step that failed. In that case it exits non-zero, and its last error line names each item and what to do about it. The paired `session-hygiene-route` job routes that line to the advisor. `--dry-run` reports what the pass would do and changes nothing. <!-- trace:STORY-2351 | ai:claude -->
 
   Hygiene and `aida ps` inspect private seat clones through the read-only Git
   sandbox, including older MCP claims without a recorded branch or tree kind.
@@ -190,10 +190,10 @@ A reviewer launch automatically ends an exited holder's lease when its seat is c
 - `leases --verbose` / `--all` — `-v` probes live claude PIDs (and flags `(deleted)`-cwd zombies); every view has a state column. The default view includes every spec-scoped lease that can block dispatch, even when stale, and hides only stale harness leases; `--all` adds those stale harness leases back. <!-- trace:BUG-2002 | ai:codex --> <!-- trace:TASK-1367 | ai:claude -->
 - `manifest` — record which specs a session *intends* to work, so other commands can surface "planned by another session" cues. Coordination *before* the lease, for a planned cluster.
 - `prune` — bulk disk-cleanup of old session.jsonl files by age (and skips dirs with active leases, defensively). It only touches conversation metadata; worktree cleanup is a separate concern — `gc` removes stale agent isolation worktrees, `reap` tears down finished scoped sessions (see below).
-- `reap --dry-run` / `--yes` / `--json` — the reap predicate is deliberately narrow: spec Done or Completed, **and** branch merged, **and** process exited. All three are read from state (the spec's status, git ancestry or a merged PR, the process table) — never from what a terminal printed, because inferring "the agent looks finished" from scrollback is exactly the class of unreliable signal that produces confidently wrong cleanups. A session whose process is still *alive* fails the predicate and is left completely alone: its worktree is its working directory, and closing a running agent is your call, not the tool's. It gets reaped on a later pass, once it exits on its own.
+- `reap --dry-run` / `--yes` / `--json` — reap uses recorded process, spec, Git, and forge state. It keeps live sessions and checkouts with uncommitted work. Ordinary implementer worktrees need a Done or Completed spec and evidence that the branch landed without losing unique work. A private seat clone needs a Done or Completed spec, a merged PR on its branch, and commit coverage. A closed-unmerged PR at the clone's exact tip or unverified PR history keeps the clone. If existing Git objects and origin’s advertised heads cannot prove commit coverage, the scan keeps the clone. An attested reviewer worktree can qualify when the reviewed change is merged or closed and its branch is covered by the recorded review head or origin. Each result reports the reason. <!-- trace:TASK-3902 | ai:codex -->
 - **The same pass notifies a live-but-finished session.** An interactive session sits idle at its prompt after its spec merges — alive, so never reaped. Rather than leave it guessing, the pass sends it a one-time mailbox FYI (surface-only, no action): *"spec merged, you are free to exit; the worktree reaps once your process exits."* It arrives on the session's next turn via the per-turn `aida awaiting` notice, is deduped per session, and — like the reap — never scrapes the terminal and never closes the agent. `--json` reports these under a `notifiable` array; `--dry-run` previews them.
 
-**Gotchas.** The `leases` ≠ `conversations` split is the one that bites: `aida session conversations` (formerly `session list`) will *not* show the scoped leases that `aida session start` created — they're different substrates. `aida session show` defaults to the lease covering your cwd (or matched by ancestor PID), so running it from inside a worktree "just works." And `end` leaves the branch untouched by design — ending a session is *not* merging or discarding the work. Note the split between `end` and `reap` on branches too: `end` leaves the branch for you to merge or discard, while `reap` only ever runs *after* the branch has already merged, so deleting it there loses nothing.
+**Gotchas.** The `leases` ≠ `conversations` split is the one that bites: `aida session conversations` (formerly `session list`) will *not* show the scoped leases that `aida session start` created — they're different substrates. `aida session show` defaults to the lease covering your cwd (or matched by ancestor PID), so running it from inside a worktree "just works." And `end` leaves the branch untouched by design — ending a session is *not* merging or discarding the work. `reap` may delete an eligible worktree branch after checking its commits are covered.
 
 A direct `aida session start --role reviewer` keeps ordinary source-branch
 conflict handling: a live implementer lease refuses headless callers and retains
@@ -459,7 +459,8 @@ than reconstruct its workflow. Ordinary prose and Claude prompts are preserved.
 <!-- trace:BUG-2387 | ai:codex -->
 
 **Key options (rationale only).**
-- `new <claude|codex|antigravity>` — the tool is a subcommand, not a flag, because each agent has a slightly different spawn shape. `list-roles` enumerates the supported role taxonomy.
+- `new <claude|codex|antigravity>` — use `aida agent new agy` as an alias for `aida agent new antigravity`. All vendor subcommands accept the same named launch flags. Codex also accepts a positional spec with `--bg`. `list-roles` enumerates the supported role taxonomy.
+- Unsupported options produce a diagnostic naming the vendor and flag. Codex warns and ignores `--permission-mode`. Antigravity warns and ignores `--permission-mode`, `--model`, and `--rotate`. Antigravity refuses `--bg` and `--seat`. The launcher also refuses `--sandbox` outside Claude, `--bypass-sandbox` on Claude, and `--no-mail-wake`, `--branch`, and `--base` outside Codex. <!-- trace:BUG-2838 | ai:codex -->
 - `new claude --spec <ID>` — creates a scoped worktree + lease *before* launch, so the agent starts already isolated on its spec. An ownership conflict is checked before bypass/resume prompts. To re-enter an inactive same-role lease, pass `--cwd` with its exact owning worktree; the existing session identity is retained. Live or unknown owners, branch/role mismatches, reasoned holds, and an unverified tree-holder scan refuse independent re-entry. Only dispatch immediately following successful fresh setup may warn and proceed when a scan is unverified and finds no holder; visible holders always refuse. Inspect with `aida session leases --all`; do not end the session just to redispatch it. <!-- trace:BUG-2002 | ai:codex -->
 - `new <tool> --grant-inline no` — never offer the one-time grant at a terminal that has no seat grant; refuse with the recovery command instead (the default, `auto`, offers it to a person at an interactive terminal). <!-- trace:STORY-2215 | ai:claude -->
 - For non-interactive background rework, first set `[agents] confirm_bypass = false` in `~/.aida/config.toml` (trusted project config can still require confirmation). Then run: `aida agent new claude --bg --role implementer --spec <ID> --cwd <WORKTREE> --prompt-file <FILE> --no-resume --permission-mode bypassPermissions`. <!-- trace:BUG-2002 | ai:codex -->
@@ -493,7 +494,7 @@ retired reservation history automatically.
 <!-- trace:BUG-2639 | ai:codex -->
 
 
-  Once a supervised session receives its context-ceiling notice, a handoff written **after that notice by the same session** lets the launcher end the vendor at its next Stop boundary and relaunch automatically. Finish the response after writing the handoff; no manual exit is needed. The managed `aida-capture-prompt.sh` Stop relay must be refreshed in existing projects. The launcher pins the child with a Linux pidfd, sends TERM, then KILL after two seconds if needed; goal/Stop decisions cannot veto it. Without pidfd support, a known native session ID, a fresh handoff, or the Stop relay, automatic termination stays disabled (ordinary relaunch-on-exit still works). A pre-notice handoff or `--final` never triggers automatic termination.
+  Once a supervised session receives its context-ceiling notice, a handoff written **after that notice by the same session** lets the launcher end the vendor at its next Stop boundary and relaunch automatically. Finish the response after writing the handoff; no manual exit is needed. The managed `aida-capture-prompt.sh` Stop relay must be refreshed in existing projects. The launcher pins the child with a Linux pidfd, sends TERM, then KILL after two seconds if needed; goal/Stop decisions cannot veto it. Without pidfd support, a known native session ID, a fresh handoff, or the Stop relay, automatic termination stays disabled (ordinary relaunch-on-exit still works). A pre-notice handoff or a handoff written with `aida session handoff --write - --final` never triggers automatic termination.
 
   The Stop relay appends bounded recent goal-tool evidence and a best-effort local procfs list of processes sharing the outgoing grant to the matched handoff. It does not rebind processes or transfer a vendor's private goal database. Include the active goal explicitly in your handoff; missing/truncated transcript evidence is reported as unknown and the new session must recover it before continuing. The process list contains PIDs and command names, never environment values or command arguments; unreadable processes can be absent. Restart required watchers under the new grant. The authored handoff retains its 16 KB cap; automatic context adds at most roughly 8 KB. <!-- trace:STORY-2653 | ai:codex -->
 
@@ -988,6 +989,25 @@ This host step replaces the advisor's manual auto-publish workaround.
 
 For `aida review prepare --write`, an explicit file extension takes precedence over `--format`. Use `.json` for JSON or another extension for Markdown. The dedicated `--json` flag forces JSON.
 `aida review prepare --commit HEAD --format json --write out.md` writes Markdown.
+
+## Advisory review before opening a PR
+
+Commit `.aida/review-rules.toml` on the trusted target branch to configure
+the review that `aida ship` and host-side `aida ship --from-seat` can run before
+opening a PR. AIDA reads the policy at the merge base with the target branch.
+
+```toml
+[pre_pr_review]
+mode = "warn" # off by default; block currently behaves like warn
+fail_on = "high" # default; accepts critical, high, medium, low
+paths = ["**/auth/**", "**/migrations/**"] # any matching path triggers
+min_changed_lines = 20 # additions plus deletions across the diff; default 0
+```
+
+An empty path list disables the trigger. AIDA prints findings at or above
+`fail_on` and saves the full SARIF report under `.aida/reviews/`. Findings
+and review errors are advisory. Independent approval and merge gates still apply.
+If Git ignores `.aida/`, allowlist the policy file and keep the archive ignored.
 
 ## Declaring acceptance scope for a Refs-only review
 <!-- trace:BUG-2683 | ai:codex -->
@@ -1660,14 +1680,12 @@ The same pass sends two more notices, each once:
   new head or the same one, is a new mail.
 - **Round cap.** Set `[review] max_rounds` in the main worktree’s
   `.aida/config.toml` to a positive integer. The default is 2 and AIDA sets 4.
-  Restart the watcher after changing the value. When the blocking-round count
-  reaches the cap and the current head has no review, the watcher parks the
-  change and mails the advisor once while that cap is in effect. The mail
-  names the reviewed heads, the unreviewed head, and the
-  findings file. Before delivery, it appends a `manual-review-requested`
-  event to the change's gate ledger, binding the request ID, recipient and
-  unreviewed head. Retries retain one ledger request and one mailbox request;
-  this advisory event grants no review or merge authority.
+  Restart the watcher after changing the value. The watcher dispatches eligible
+  heads. The round cap still stops dispatch of an unreviewed head. At the cap,
+  an unreviewed, conflicting or otherwise blocked head can wake the advisor.
+  The mail names the available verdict sources, including
+  gate ledger and synced publication paths. A `manual-review-requested` event
+  records the advisory wake in the gate ledger.
   <!-- trace:BUG-2548 | ai:codex -->
 
 Like the ready wake, each notice has a deterministic ID and is recorded as

@@ -3,9 +3,11 @@
 //! every change ledger in the store.
 // trace:BUG-2629 | ai:claude
 
+use super::work::{resolve_rework_review, ReworkReviewError};
 use crate::gate::ledger::checked::discovery_work_tests::{LOSSY_READ_BYTES, READ_BYTES};
 use crate::gate::ledger::{event, ledger_dir, project, store, ChangeKey, GateSpec};
-use crate::gate::review_verdict::{JsonObj, RecorderAttestation, ATTESTATION_KEY};
+use crate::gate::review_verdict::{self as rv, JsonObj, RecorderAttestation, ATTESTATION_KEY};
+use crate::rework_direction::ReviewResult;
 use std::path::{Path, PathBuf};
 
 const HEAD: &str = "1111111111111111111111111111111111111111";
@@ -30,6 +32,7 @@ fn record(verdict: &str, at: &str) -> JsonObj {
     for (k, v) in [
         ("verdict", verdict),
         ("reviewed_sha", HEAD),
+        ("reviewed_branch", "work"),
         ("recorded_by", "reviewer"),
         ("recorded_at", at),
     ] {
@@ -213,4 +216,98 @@ fn task_3683_rework_finds_pr_when_candidate_discovery_refuses() {
     assert_eq!(project::spec_change_keys(&root, TARGET), None);
     let review = crate::queue_cmd::resolve_rework_review(&root, TARGET, TARGET, None).unwrap();
     assert!(review.findings().is_some_and(|s| s.contains("(PR #1)")));
+}
+
+fn append_rework_review(root: &Path, change: ChangeKey, record: &JsonObj) {
+    let spec = GateSpec::with_key(TARGET, None);
+    store::append_one(
+        root,
+        event::verdict_event(root, change, record, Some(&spec)),
+    )
+    .unwrap();
+}
+
+fn break_ownership_discovery(root: &Path) {
+    std::fs::remove_file(ledger_dir(root).join(crate::gate::ledger::bindings::MARKER_FILE))
+        .unwrap();
+    assert_eq!(project::spec_change_keys(root, TARGET), None);
+}
+
+// trace:BUG-2646 | ai:codex
+#[test]
+fn bug_2646_rework_refuses_wait_beside_unverified_approval() {
+    rework_refuses_wait_beside_unverified_approval(false);
+}
+
+// trace:BUG-2646 | ai:codex
+#[test]
+fn bug_2646_rework_refuses_bound_wait_without_index() {
+    rework_refuses_wait_beside_unverified_approval(true);
+}
+
+fn rework_refuses_wait_beside_unverified_approval(remove_hint: bool) {
+    let (_tmp, root) = root();
+    let _env = uncontained();
+    let change = ChangeKey::pr(TARGET_PR);
+    let wait = record("waiting", &ts(0));
+    append_rework_review(&root, change, &wait);
+    let mut approval = record("approved", &ts(1));
+    append_rework_review(&root, change, &approval);
+    approval.insert("mode".into(), project::PHASE3_MODE.into());
+    append_rework_review(&root, ChangeKey::pr(TARGET_PR + 1), &approval);
+    let current = project::newest_verdict_event(&root, &change.as_key()).unwrap();
+    assert_eq!(current.verdict_record(), Some(&wait));
+
+    break_ownership_discovery(&root);
+    if remove_hint {
+        std::fs::remove_file(ledger_dir(&root).join(format!("by-spec/{TARGET}.json"))).unwrap();
+    }
+    let result = resolve_rework_review(&root, TARGET, "BUG-9001", None);
+    assert!(matches!(result.unwrap_err(), ReworkReviewError::Waiting(_)));
+}
+
+// trace:BUG-2646 | ai:codex
+#[test]
+fn bug_2646_rework_does_not_revive_closed_ledger_wait() {
+    let (_tmp, root) = root();
+    let _env = uncontained();
+    let change = ChangeKey::pr(TARGET_PR);
+    let key = change.as_key();
+    append_rework_review(&root, change, &record("waiting", &ts(0)));
+    let source = rv::current_verdict(&root, &key).unwrap();
+    assert!(rv::close_terminal_wait(&root, &key, change, &source).unwrap());
+    let closed = rv::current_verdict(&root, &key).unwrap();
+    assert!(rv::parse_recorded_verdict(&closed.body)
+        .unwrap()
+        .is_closed());
+
+    break_ownership_discovery(&root);
+    let result = resolve_rework_review(&root, TARGET, "BUG-9001", None);
+    assert_eq!(result.unwrap(), ReviewResult::Unavailable);
+}
+
+// trace:BUG-2646 | ai:codex
+#[test]
+fn bug_2646_rework_does_not_revive_wait_closed_on_degraded_duplicate() {
+    let (_tmp, root) = root();
+    let _env = uncontained();
+    let change = ChangeKey::pr(TARGET_PR);
+    let key = change.as_key();
+    let mut wait = record("waiting", &ts(0));
+    wait.insert("release_grant".into(), serde_json::json!({}));
+    append_rework_review(&root, change, &wait);
+    wait.remove("release_grant");
+    wait.insert("mode".into(), project::PHASE3_MODE.into());
+    append_rework_review(&root, change, &wait);
+
+    break_ownership_discovery(&root);
+    let source = rv::current_verdict(&root, &key).unwrap();
+    assert_eq!(serde_json::from_str::<JsonObj>(&source.body).unwrap(), wait);
+    assert!(rv::close_terminal_wait(&root, &key, change, &source).unwrap());
+    let closed = rv::current_verdict(&root, &key).unwrap();
+    assert!(rv::parse_recorded_verdict(&closed.body)
+        .unwrap()
+        .is_closed());
+    let result = resolve_rework_review(&root, TARGET, "BUG-9001", None);
+    assert_eq!(result.unwrap(), ReviewResult::Unavailable);
 }

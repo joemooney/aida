@@ -1697,6 +1697,10 @@ pub(crate) enum DeferredStatus {
     Restore,
 }
 
+fn complete_explicitly(req: &mut Requirement, root: Option<&std::path::Path>) -> bool {
+    completion::mark_completed(req, root, completion::caller_authority(root)).is_ok()
+}
+
 pub(crate) fn edit_requirement_cli_with(
     storage: &Storage,
     id_str: &str,
@@ -1798,9 +1802,16 @@ pub(crate) fn edit_requirement_cli_with(
             let prior = req.status.clone();
             into_completed = !matches!(prior, RequirementStatus::Completed)
                 && matches!(new_status, RequirementStatus::Completed);
-            req.status = new_status;
-            // trace:TASK-1600 | ai:codex
-            completion::record_reopen(req, &prior, Some(&queue_cmd::requeue_project_root(storage)));
+            let root = queue_cmd::requeue_project_root(storage);
+            if into_completed {
+                if !complete_explicitly(req, Some(&root)) {
+                    return Ok(());
+                }
+            } else {
+                req.status = new_status;
+                // trace:TASK-1600 | ai:codex
+                completion::record_reopen(req, &prior, Some(&root));
+            }
         }
     }
 
@@ -1951,6 +1962,15 @@ pub(crate) fn edit_requirement_cli_with(
 
     // Save changes
     storage.save(&store)?;
+    if into_completed {
+        completion::emit_spec_completed(
+            &queue_cmd::requeue_project_root(storage),
+            &spec_id,
+            "",
+            None,
+            "edit",
+        );
+    }
     println!(
         "{} Updated {} ({} field(s) changed)",
         crate::glyph(crate::glyphs::Glyph::Check).green(),
@@ -2733,6 +2753,13 @@ pub(crate) fn add_args_for_dispatch(matches: &clap::ArgMatches) -> anyhow::Resul
 
 fn primary_display_id(req: &Requirement) -> String {
     req.friendly_id().to_ascii_uppercase()
+}
+
+// Use the same canonical operand in the TOON add confirmation and commands.
+// Friendly aliases can resolve to a different spec when a literal ID exists.
+// trace:TASK-4002 | ai:codex
+fn machine_command_id(req: &Requirement) -> String {
+    render_id(&req.display_id().to_ascii_uppercase())
 }
 
 fn run_add(
@@ -3631,19 +3658,17 @@ fn run_add(
                         // trace:TASK-3694 | ai:codex
                         let agent_output = agent_output_mode();
                         // trace:TASK-3729 | ai:codex
-                        let canonical = last.display_id();
+                        let operand = agent_output.then(|| machine_command_id(last));
                         // trace:BUG-B6B1278890774EF993D2EBC327862470-015 | ai:claude
                         // trace:STORY-B6B1278890774EF993D2EBC327862470-105 | ai:claude
                         println!(
                             "Added: {} - {}",
-                            if agent_output {
+                            if let Some(id) = &operand {
                                 match last.spec_id.as_deref() {
-                                    Some(local)
-                                        if !aida_core::id_identity::same_id(&canonical, local) =>
-                                    {
-                                        format!("{canonical} ({local})")
+                                    Some(local) if !aida_core::id_identity::same_id(id, local) => {
+                                        format!("{id} ({local})")
                                     }
-                                    _ => canonical.clone(),
+                                    _ => id.clone(),
                                 }
                             } else {
                                 aida_core::node_alias::agreed_and_local(
@@ -3961,12 +3986,10 @@ fn run_add(
                         // Agent mode keeps its TOON `next` block; the two never both fire.
                         // trace:TASK-974 trace:STORY-737 | ai:claude
                         if let Some(sid) = last.spec_id.as_deref() {
-                            if agent_output {
+                            if let Some(id) = &operand {
                                 // trace:TASK-3694 | ai:codex
-                                let next = crate::help_next::spec_next(
-                                    &last.status.to_string(),
-                                    &canonical,
-                                );
+                                let next =
+                                    crate::help_next::spec_next(&last.status.to_string(), id);
                                 if let Some(block) = crate::help_next::render(&next) {
                                     println!("{block}");
                                 }
@@ -6639,7 +6662,7 @@ fn run_show(
                             // while the stored status is non-terminal.
                             // trace:BUG-1767 | ai:claude
                             let stored_status_str = req.status.to_string();
-                            let operand = render_id(&req.display_id().to_ascii_uppercase());
+                            let operand = machine_command_id(&req);
                             let derived_annotation = status_display::derived_status_annotation(
                                 &effective_status_str,
                                 &stored_status_str,
@@ -8937,7 +8960,9 @@ fn run_edit(
                         // the ship record is emitted below once the write lands.
                         // trace:STORY-1418 | ai:claude
                         if canonical == "Completed" {
-                            crate::completion::mark_completed(&mut req);
+                            if !complete_explicitly(&mut req, store_path.parent()) {
+                                return Ok(crate::cmdkit::Flow::Return);
+                            }
                         } else {
                             req.set_status_from_str(canonical);
                             // TASK-1477: reopening a Completed spec must clear the

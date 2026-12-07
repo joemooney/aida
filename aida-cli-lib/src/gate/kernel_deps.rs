@@ -1042,19 +1042,58 @@ pub(crate) mod review_blocking {
 
     /// Whether a blocking-tier list is in force (findings may defer to
     /// linked follow-ups). `Result` is kept for callers; it never fails.
+    #[cfg(test)]
     pub(crate) fn enabled(root: &Path) -> Result<bool> {
         Ok(matches!(effective(root).policy, Policy::Tiers(_)))
     }
 
     // trace:TASK-4029 | ai:codex
-    pub(crate) fn findings_delivery(root: &Path) -> (bool, bool) {
-        let config = crate::trusted_config::read_trusted_config_toml_local(root)
-            .and_then(|text| toml::from_str::<toml::Value>(&text).ok());
-        let get = |key| config.as_ref()?.get("review")?.get(key);
-        (
-            get("blocking_tiers").is_some_and(|value| parse_value(value).is_ok()),
-            get("deferred_findings").and_then(toml::Value::as_str) == Some("comment"),
-        )
+    // trace:TASK-4201 | ai:codex
+    pub(crate) fn findings_delivery(root: &Path) -> Result<(bool, bool)> {
+        use crate::trusted_config::{
+            config_present_at_sha, findings_default_branch_sha, read_config_at_sha,
+        };
+        let Some(sha) = findings_default_branch_sha(root)
+            .context("could not pin the trusted default branch for deferred findings")?
+        else {
+            return Ok((false, false));
+        };
+        let Some(text) = read_config_at_sha(root, &sha) else {
+            if config_present_at_sha(root, &sha) == Some(false) {
+                return Ok((false, false));
+            }
+            bail!("could not read trusted .aida/config.toml for deferred findings at {sha}");
+        };
+        let config: toml::Value = toml::from_str(&text).context("invalid trusted config")?;
+        let review = config.get("review");
+        let policy = (
+            review
+                .and_then(|review| review.get("blocking_tiers"))
+                .is_some_and(|value| parse_value(value).is_ok()),
+            deferred_findings_as_comments(review),
+        );
+        #[cfg(test)]
+        AFTER_FINDINGS_POLICY.with(|hook| {
+            if let Some(run) = hook.take() {
+                run();
+            }
+        });
+        Ok(policy)
+    }
+
+    #[cfg(test)]
+    thread_local! {
+        // Move the trusted ref after the decision, before the verdict writer uses it.
+        pub(crate) static AFTER_FINDINGS_POLICY: std::cell::Cell<Option<Box<dyn FnOnce()>>> =
+            const { std::cell::Cell::new(None) };
+    }
+
+    // trace:TASK-4197 | ai:codex
+    pub(crate) fn deferred_findings_as_comments(review: Option<&toml::Value>) -> bool {
+        review
+            .and_then(|review| review.get("deferred_findings"))
+            .and_then(toml::Value::as_str)
+            == Some("comment")
     }
 
     /// Use the existing structured finding format, retaining the finding evidence.
@@ -1333,8 +1372,8 @@ pub(crate) mod review_blocking {
                         .and_then(|v| v.as_str())
                         .is_some_and(|s| !s.trim().is_empty() && !s.contains(['\n', '\r']))
                     {
-                        detail["rationale"] =
-                            "Project policy routes below-tier findings to linked follow-ups".into();
+                        // trace:TASK-4197 | ai:codex
+                        detail["rationale"] = "Project policy records below-tier findings as durable follow-ups: comments on the source spec (aida show <SPEC> --comments) or linked follow-up specs, per [review] deferred_findings".into();
                     }
                     if !detail
                         .get("severity")

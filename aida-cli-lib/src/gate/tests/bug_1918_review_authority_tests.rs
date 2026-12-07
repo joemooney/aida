@@ -1409,7 +1409,7 @@ fn release_burndown_and_drain_merges_pass_the_authority_gate() {
     }
     let gate = concat!("merge_path_approval", "_gate(");
     // Every merge goes through the one merge boundary (STORY-2903).
-    let merge = concat!("landing_merge::", "merge(");
+    let merge = concat!("landing_merge::", "land(");
 
     let release = include_str!("../../upgrade_release.rs");
     let start = release

@@ -1,6 +1,7 @@
 // trace:TASK-3781 | ai:codex
 
 use super::*;
+use crate::disk_emergency::{self as de, FsStats};
 
 /// The whole of the light path's work, pure over `project_root`: config read
 /// + disk probe → report. Split out so a fixture can pin that it never needs
@@ -23,9 +24,11 @@ pub(crate) fn disk_headroom_light_report(project_root: &std::path::Path) -> Doct
         cfg.as_ref(),
         scheduled,
         || {
-            crate::disk_emergency::run_emergency(project_root, &emergency);
+            crate::disk_emergency::run_emergency(project_root, &emergency)
+                .map_or(0, |outcome| outcome.freed_bytes)
         },
         || disk_headroom_light_report_with(project_root, free, cargo_slot_dir()),
+        || de::probe_paths(project_root, de::fs_stats),
         // trace:STORY-2351 | ai:claude
         || floor_reclaim(project_root),
         |dev, _role| {
@@ -107,17 +110,20 @@ pub(super) fn disk_headroom_light_report_finish(
     project_root: &std::path::Path,
     cfg: Option<&toml::Value>,
     scheduled: bool,
-    emergency_run: impl FnOnce(),
+    emergency_run: impl FnOnce() -> u64,
     build_report: impl Fn() -> DoctorReport,
+    probe_monitored: impl Fn() -> Vec<(&'static str, std::path::PathBuf, FsStats)>,
     floor_reclaim: impl FnOnce() -> u64,
     stuck_scan: impl FnMut(u64, &str) -> (u64, Vec<(std::path::PathBuf, u64)>),
 ) -> DoctorReport {
+    let mut reclaimed = 0u64;
     if scheduled {
-        emergency_run();
+        reclaimed = measure_reclaim(&probe_monitored, emergency_run).1;
     }
     let mut report = build_report();
     if scheduled && report.findings.iter().any(is_floor_finding) {
-        let freed = floor_reclaim();
+        let (freed, floor) = measure_reclaim(&probe_monitored, floor_reclaim);
+        reclaimed = reclaimed.saturating_add(floor);
         report = report_after_floor_reclaim(build_report(), freed);
         // The ledger keeps the reclaim even when it restored the floor and
         // the re-probed report has no finding to carry it.
@@ -147,12 +153,78 @@ pub(super) fn disk_headroom_light_report_finish(
     if scheduled {
         escalate_stuck_floor(project_root, &mut report.findings, min_free_gib, stuck_scan);
     }
-    report.disk_status = Some(crate::disk_emergency::status(
+    let growth = report_disk_growth(project_root, cfg, scheduled, reclaimed, &mut report);
+    let mut status = crate::disk_emergency::status(
         project_root,
         min_free_gib,
         crate::disk_emergency::emergency_config(cfg),
-    ));
+    );
+    status.growth_gib_per_day = growth;
+    report.disk_status = Some(status);
     report
+}
+
+// trace:TASK-HOME-2123 | ai:codex
+fn measure_reclaim<T>(
+    probe: &impl Fn() -> Vec<(&'static str, std::path::PathBuf, FsStats)>,
+    reclaim: impl FnOnce() -> T,
+) -> (T, u64) {
+    let before = probe();
+    let result = reclaim();
+    let mut reclaimed = 0u64;
+    for (_, _, fs) in probe() {
+        if let Some((_, _, prior)) = before
+            .iter()
+            .find(|(_, _, prior)| prior.dev == fs.dev && prior.total == fs.total)
+        {
+            reclaimed = reclaimed.saturating_add(fs.avail.saturating_sub(prior.avail));
+        }
+    }
+    (result, reclaimed)
+}
+
+fn report_disk_growth(
+    root: &std::path::Path,
+    cfg: Option<&toml::Value>,
+    scheduled: bool,
+    reclaimed_bytes: u64,
+    report: &mut DoctorReport,
+) -> Option<f64> {
+    let host = sysinfo::System::host_name().filter(|host| !host.is_empty())?;
+    let now = chrono::Utc::now();
+    let history = match report.disk_free_bytes.filter(|_| scheduled) {
+        Some(free_bytes) => de::append_growth_sample(
+            root,
+            de::GrowthSample {
+                at: now,
+                host: host.clone(),
+                free_bytes,
+                reclaimed_bytes,
+            },
+        ),
+        None => de::read_growth_history(root),
+    }
+    .map_err(|error| eprintln!("warning: disk guard growth history unavailable: {error:#}"))
+    .ok()?;
+    let rate = de::growth_rate(&history, &host, now)?;
+    let threshold = crate::kernel::config_lookup(cfg, "doctor", "disk_headroom")
+        .and_then(|d| d.get("growth_warn_gib_per_day"))
+        .and_then(toml::Value::as_integer)
+        .filter(|v| *v >= 0)
+        .unwrap_or(30);
+    if scheduled && report.disk_free_bytes.is_some() && threshold > 0 && rate > threshold as f64 {
+        report.findings.push(DoctorFinding {
+            category: DISK_HEADROOM_CATEGORY.into(),
+            id: "disk-headroom-growth".into(),
+            summary: format!(
+                "24h disk growth is {rate:.1} GiB/day, above the {threshold} GiB/day threshold"
+            ),
+            action: "Inspect growing files and caches on the guarded filesystems".into(),
+            safe_heal: false,
+        });
+        report.total = report.findings.len();
+    }
+    Some(rate)
 }
 
 /// The re-probed report after the guard's floor reclaim: a floor finding
@@ -262,11 +334,16 @@ pub(super) fn disk_headroom_light_report_probing(
 ) -> DoctorReport {
     let cfg = crate::read_project_config_value(project_root);
     let min_free_gib = disk_headroom_min_free_gib(cfg.as_ref());
-    let mut findings = disk_headroom_findings(free_bytes(project_root), min_free_gib);
+    let mut monitored_free = free_bytes(project_root);
+    let mut findings = disk_headroom_findings(monitored_free, min_free_gib);
     // trace:STORY-1916 | ai:claude
     if let Some(cache_fs) = cache_fs {
+        let cache_free = free_bytes(&cache_fs);
+        monitored_free = monitored_free
+            .zip(cache_free)
+            .map(|(a, b)| a.saturating_add(b));
         findings.extend(
-            disk_headroom_findings(free_bytes(&cache_fs), min_free_gib)
+            disk_headroom_findings(cache_free, min_free_gib)
                 .into_iter()
                 .map(|mut f| {
                     f.id = disk_headroom_finding_id("build-cache").to_string();
@@ -292,7 +369,9 @@ pub(super) fn disk_headroom_light_report_probing(
             CARGO_SLOT_MIN_FREE_GIB,
         ));
     }
-    DoctorReport::from_findings(findings)
+    let mut report = DoctorReport::from_findings(findings);
+    report.disk_free_bytes = monitored_free;
+    report
 }
 
 /// A Rust link step for this workspace needs comfortably more than a GiB of scratch; below this
@@ -521,15 +600,18 @@ pub(super) const DEFAULT_CI_CACHE_DIR: &str = "/var/cache/aida-ci";
 // trace:TASK-3910 | ai:claude
 pub(super) const DEFAULT_CI_CACHE_MAX_GIB: u64 = 150;
 
+// trace:TASK-HOME-2124 | ai:codex
+pub(super) const DEFAULT_CI_CACHE_STALE_WARN_GIB: u64 = 10;
+
 /// Bound on the cache walk. The guard runs on a schedule with a timeout, and
 /// a slow walk that cannot finish is inconclusive rather than an alert.
 // trace:TASK-3910 | ai:claude
 pub(super) const CI_CACHE_WALK_BUDGET: std::time::Duration = std::time::Duration::from_secs(10);
 
-/// `[doctor.disk_headroom] ci_cache_dir` / `ci_cache_max_gib`, with defaults.
-/// `ci_cache_max_gib = 0` disables the check.
+/// CI cache settings in `[doctor.disk_headroom]`. A zero `ci_cache_max_gib`
+/// disables the total-size finding.
 // trace:TASK-3910 | ai:claude
-pub(super) fn ci_cache_config(cfg: Option<&toml::Value>) -> (std::path::PathBuf, u64) {
+pub(super) fn ci_cache_config(cfg: Option<&toml::Value>) -> (std::path::PathBuf, u64, u64) {
     let section = cfg
         .and_then(|c| c.get("doctor"))
         .and_then(|d| d.get("disk_headroom"));
@@ -537,48 +619,67 @@ pub(super) fn ci_cache_config(cfg: Option<&toml::Value>) -> (std::path::PathBuf,
         .and_then(|d| d.get("ci_cache_dir"))
         .and_then(|v| v.as_str())
         .unwrap_or(DEFAULT_CI_CACHE_DIR);
-    let max_gib = section
-        .and_then(|d| d.get("ci_cache_max_gib"))
-        .and_then(|v| v.as_integer())
-        .filter(|v| *v >= 0)
-        .map_or(DEFAULT_CI_CACHE_MAX_GIB, |v| v as u64);
-    (std::path::PathBuf::from(dir), max_gib)
+    let gib = |key, default| {
+        section
+            .and_then(|d| d.get(key))
+            .and_then(|v| v.as_integer())
+            .and_then(|v| u64::try_from(v).ok())
+            .unwrap_or(default)
+    };
+    (
+        std::path::PathBuf::from(dir),
+        gib("ci_cache_max_gib", DEFAULT_CI_CACHE_MAX_GIB),
+        gib("ci_cache_stale_warn_gib", DEFAULT_CI_CACHE_STALE_WARN_GIB),
+    )
 }
 
-/// Bytes under `dir`, following no symlinks. Stops early once the total
-/// exceeds `stop_above` (already enough to alert) or at `deadline`. Returns
-/// `(bytes, exceeded)`; `None` when the directory does not exist or the
-/// deadline passed below the threshold (inconclusive).
+/// Bytes under `dir`, skipping symlink entries. With a cap, an early lower
+/// bound suffices to alert and unreadable entries are skipped. A full
+/// measurement requires every read to succeed within the deadline.
 // trace:TASK-3910 | ai:claude
+// trace:TASK-HOME-2124 | ai:codex
 pub(super) fn ci_cache_bytes(
     dir: &std::path::Path,
-    stop_above: u64,
+    stop_above: Option<u64>,
     deadline: std::time::Instant,
 ) -> Option<(u64, bool)> {
-    if !dir.is_dir() {
+    let full_measurement = stop_above.is_none();
+    if !(if full_measurement {
+        dir.symlink_metadata().ok()?.is_dir()
+    } else {
+        dir.is_dir()
+    }) {
         return None;
     }
+    let exceeded = |total| stop_above.is_some_and(|cap| total > cap);
     let mut total = 0u64;
     let mut stack = vec![dir.to_path_buf()];
     while let Some(d) = stack.pop() {
-        if total > stop_above {
-            return Some((total, true));
-        }
         if std::time::Instant::now() >= deadline {
             return None;
         }
         let Ok(entries) = std::fs::read_dir(&d) else {
+            if full_measurement {
+                return None;
+            }
             continue;
         };
-        for entry in entries.flatten() {
-            match entry.metadata() {
-                Ok(md) if md.is_dir() => stack.push(entry.path()),
-                Ok(md) if md.is_file() => total = total.saturating_add(md.len()),
+        for entry in entries {
+            if std::time::Instant::now() >= deadline {
+                return None;
+            }
+            match entry.and_then(|entry| entry.metadata().map(|md| (entry, md))) {
+                Ok((entry, md)) if md.is_dir() => stack.push(entry.path()),
+                Ok((_, md)) if md.is_file() => total = total.saturating_add(md.len()),
+                Err(_) if full_measurement => return None,
                 _ => {}
+            }
+            if exceeded(total) {
+                return Some((total, true));
             }
         }
     }
-    Some((total, total > stop_above))
+    (std::time::Instant::now() < deadline).then_some((total, false))
 }
 
 /// Pure verdict: a finding when the CI cache is above its cap, silent below.
@@ -609,16 +710,89 @@ pub(super) fn ci_cache_finding(
     })
 }
 
-/// Measure the configured CI cache within [`CI_CACHE_WALK_BUDGET`] and judge it.
+fn is_live_ci_cache_slot(name: &std::ffi::OsStr) -> bool {
+    name.as_encoded_bytes().starts_with(b"target-v2-")
+}
+
+// trace:TASK-HOME-2124 | ai:codex
+pub(super) fn ci_cache_stale_finding(
+    dir: &std::path::Path,
+    entries: &[(std::ffi::OsString, u64)],
+    warn_gib: u64,
+) -> Option<DoctorFinding> {
+    use crate::worktree_reclaim::human_bytes;
+
+    let mut stale: Vec<_> = entries
+        .iter()
+        .filter(|(name, _)| !is_live_ci_cache_slot(name))
+        .collect();
+    let total = stale
+        .iter()
+        .fold(0u64, |sum, (_, bytes)| sum.saturating_add(*bytes));
+    if total <= warn_gib.saturating_mul(1024 * 1024 * 1024) {
+        return None;
+    }
+    stale.sort_unstable_by(|(a, _), (b, _)| a.cmp(b));
+    let sizes = stale
+        .iter()
+        .map(|(name, bytes)| format!("{name:?} ({})", human_bytes(*bytes)))
+        .collect::<Vec<_>>()
+        .join(", ");
+    Some(DoctorFinding {
+        category: DISK_HEADROOM_CATEGORY.to_string(),
+        id: "disk-headroom-ci-cache-stale".to_string(),
+        summary: format!(
+            "non-v2 directories in the CI cache {} hold {}, above the {warn_gib} GiB warning threshold: {sizes}",
+            dir.display(),
+            human_bytes(total)
+        ),
+        action: "inspect the listed directories on the runner host".to_string(),
+        safe_heal: false,
+    })
+}
+
+// trace:TASK-HOME-2124 | ai:codex
+pub(super) fn scan_ci_cache_stale(
+    dir: &std::path::Path,
+    warn_gib: u64,
+    deadline: std::time::Instant,
+) -> Option<DoctorFinding> {
+    let mut measured = Vec::new();
+    for entry in std::fs::read_dir(dir).ok()? {
+        if std::time::Instant::now() >= deadline {
+            return None;
+        }
+        let entry = entry.ok()?;
+        let name = entry.file_name();
+        if !is_live_ci_cache_slot(&name) && entry.file_type().ok()?.is_dir() {
+            let (bytes, _) = ci_cache_bytes(&entry.path(), None, deadline)?;
+            measured.push((name, bytes));
+        }
+    }
+    if std::time::Instant::now() >= deadline {
+        return None;
+    }
+    ci_cache_stale_finding(dir, &measured, warn_gib)
+}
+
+/// Give the total-size and stale-directory findings their own walk budgets.
 // trace:TASK-3910 | ai:claude
 pub(super) fn ci_cache_findings(cfg: Option<&toml::Value>) -> Vec<DoctorFinding> {
-    let (dir, max_gib) = ci_cache_config(cfg);
-    if max_gib == 0 {
-        return Vec::new();
+    let (dir, max_gib, stale_warn_gib) = ci_cache_config(cfg);
+    let mut findings = Vec::new();
+    if max_gib > 0 {
+        let cap = max_gib.saturating_mul(1024 * 1024 * 1024);
+        let measured = ci_cache_bytes(
+            &dir,
+            Some(cap),
+            std::time::Instant::now() + CI_CACHE_WALK_BUDGET,
+        );
+        findings.extend(ci_cache_finding(&dir, measured, max_gib));
     }
-    let cap = max_gib.saturating_mul(1024 * 1024 * 1024);
-    let measured = ci_cache_bytes(&dir, cap, std::time::Instant::now() + CI_CACHE_WALK_BUDGET);
-    ci_cache_finding(&dir, measured, max_gib)
-        .into_iter()
-        .collect()
+    findings.extend(scan_ci_cache_stale(
+        &dir,
+        stale_warn_gib,
+        std::time::Instant::now() + CI_CACHE_WALK_BUDGET,
+    ));
+    findings
 }

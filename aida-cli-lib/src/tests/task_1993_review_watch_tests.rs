@@ -136,6 +136,161 @@ fn dispatch(action: Action) -> Attempt {
         other => panic!("expected dispatch: {other:?}"),
     }
 }
+
+// trace:TASK-HOME-2091 trace:BUG-2806 | ai:codex
+#[cfg(target_os = "linux")]
+mod reviewer_marker_admission {
+    use super::*;
+    use crate::gate::review_marker::{self, Marker};
+
+    fn assert_skip(store: &Store, change: &forge::Change) -> String {
+        let (Action::Skip(reason), _) =
+            select_with_coverage(store, change, None, 2, || None).unwrap()
+        else {
+            panic!("expected reviewer marker to block dispatch");
+        };
+        assert!(reason.contains("live reviewer"), "{reason}");
+        assert!(reason.contains(&change.key()), "{reason}");
+        assert!(reason.contains(&change.head), "{reason}");
+        assert_eq!(
+            probe_unneeded_with_coverage(store, change, || None).unwrap(),
+            Some(reason.clone())
+        );
+        reason
+    }
+
+    #[test]
+    fn foreign_live_holder_blocks_only_its_head() {
+        const FIXTURE_ROOT: &str = "AIDA_TASK_2091_MARKER_FIXTURE";
+        let c = change(2091, 1, false);
+        let environment = aida_core::exec_context::Environment::capture();
+        if let Some(root) = environment.get(FIXTURE_ROOT) {
+            let store = Store::open(Path::new(root), "github:github.com/owner/repo").unwrap();
+            let reason = assert_skip(&store, &c);
+            assert!(
+                reason.starts_with("live reviewer already holds"),
+                "{reason}"
+            );
+            let different = change(c.id, 2, false);
+            assert_eq!(
+                dispatch(select(&store, &different, None, 2).unwrap()).head,
+                different.head
+            );
+            return;
+        }
+
+        let (temp, _) = fixture();
+        let marker = Marker::for_this_process(c.id, Some(&c.head), None, "manual reviewer");
+        review_marker::write(temp.path(), &marker).unwrap();
+        let module = module_path!().split_once("::").unwrap().1;
+        let output = Command::new(crate::aida_bin::current_executable_path().unwrap())
+            .args([
+                "--exact",
+                &format!("{module}::foreign_live_holder_blocks_only_its_head"),
+            ])
+            .env(FIXTURE_ROOT, temp.path())
+            .output()
+            .unwrap();
+        let stdout = String::from_utf8_lossy(&output.stdout);
+        assert!(
+            output.status.success() && stdout.contains("1 passed"),
+            "{stdout}\n{}",
+            String::from_utf8_lossy(&output.stderr)
+        );
+    }
+
+    #[test]
+    fn drain_phase_three_marker_owned_by_caller_allows_dispatch() {
+        let (temp, store) = fixture();
+        let c = change(2091, 1, false);
+        let _guard = review_marker::hold(
+            temp.path(),
+            Marker::for_this_process(c.id, Some(&c.head), None, "the drain's reviewer phase"),
+        )
+        .unwrap();
+        assert!(probe_unneeded_with_coverage(&store, &c, || None)
+            .unwrap()
+            .is_none());
+        assert_eq!(dispatch(select(&store, &c, None, 2).unwrap()).head, c.head);
+    }
+
+    #[test]
+    fn reaped_holder_allows_dispatch() {
+        let (temp, store) = fixture();
+        let c = change(2091, 1, false);
+        let mut child = Command::new("/bin/true").spawn().unwrap();
+        let mut marker = Marker::for_this_process(c.id, Some(&c.head), None, "deputy reviewer");
+        marker.pid = child.id();
+        marker.pid_start = aida_core::liveness::process_start_identity(child.id());
+        review_marker::write(temp.path(), &marker).unwrap();
+        assert!(child.wait().unwrap().success());
+        assert_eq!(dispatch(select(&store, &c, None, 2).unwrap()).head, c.head);
+    }
+
+    // A matching live claim swapped for a FIFO right after admission's marker
+    // read must still block, promptly: a second open would hang on the FIFO.
+    // trace:BUG-2822 | ai:claude
+    #[test]
+    fn bug_2822_marker_replaced_by_fifo_mid_admission_blocks_promptly() {
+        const CHILD: &str = "AIDA_BUG_2822_ADMISSION_FIFO_CHILD";
+        if aida_core::exec_context::Environment::capture()
+            .get(CHILD)
+            .is_none()
+        {
+            let module = module_path!().split_once("::").unwrap().1;
+            let test =
+                format!("{module}::bug_2822_marker_replaced_by_fifo_mid_admission_blocks_promptly");
+            return review_marker::tests::run_test_child_with_deadline(
+                &test,
+                CHILD,
+                std::time::Duration::from_secs(30),
+            );
+        }
+        use std::os::unix::fs::FileTypeExt;
+        fn swap_in_fifo(root: &Path, pr: u64) {
+            let path = review_marker::marker_path(root, pr);
+            std::fs::remove_file(&path).unwrap();
+            let fifo = std::ffi::CString::new(path.into_os_string().into_encoded_bytes()).unwrap();
+            assert_eq!(unsafe { libc::mkfifo(fifo.as_ptr(), 0o600) }, 0);
+        }
+        let (temp, store) = fixture();
+        let c = change(2822, 1, false);
+        let mut claim = Marker::for_this_process(c.id, Some(&c.head), None, "claimed reviewer");
+        (claim.pid, claim.pid_start) = (0, None);
+        review_marker::write(temp.path(), &claim).unwrap();
+        AFTER_MARKER_SNAPSHOT.set(Some(swap_in_fifo));
+        let reason = reviewer_marker_block(&store, &c).expect("live claim must block");
+        assert!(AFTER_MARKER_SNAPSHOT.take().is_none(), "seam must have run");
+        let path = review_marker::marker_path(temp.path(), c.id);
+        assert!(std::fs::symlink_metadata(&path)
+            .unwrap()
+            .file_type()
+            .is_fifo());
+        assert!(
+            reason.starts_with("live reviewer already holds"),
+            "{reason}"
+        );
+        // The FIFO now in place is refused, not waited on, and still blocks.
+        let reason = reviewer_marker_block(&store, &c).expect("FIFO must block");
+        assert!(
+            reason.starts_with("cannot rule out a live reviewer"),
+            "{reason}"
+        );
+    }
+
+    #[test]
+    fn unreadable_marker_and_missing_holder_identity_block_dispatch() {
+        let (temp, store) = fixture();
+        let c = change(2091, 1, false);
+        let mut marker = Marker::for_this_process(c.id, Some(&c.head), None, "manual reviewer");
+        marker.pid_start = None;
+        let path = review_marker::write(temp.path(), &marker).unwrap();
+        assert!(assert_skip(&store, &c).contains("holder liveness could not be verified"));
+        std::fs::write(path, [0xff]).unwrap();
+        assert!(assert_skip(&store, &c).contains("cannot rule out"));
+    }
+}
+
 fn complete(store: &Store, c: &forge::Change, attempt: &Attempt) {
     execute_reservation(store, &c.key(), &attempt.token, |_| Ok(()), |_| Ok(())).unwrap();
 }
@@ -6524,12 +6679,18 @@ fn bug2765_long_admission_hold_warns_with_its_phase() {
 // trace:BUG-2765 | ai:claude
 #[test]
 fn bug2765_admit_change_reads_unclaimed_then_writes_under_the_claim() {
-    admit_change_fixture(false);
+    admit_change_fixture(false, false);
+}
+
+// trace:STORY-3134 | ai:codex
+#[test]
+fn story_3134_review_watch_refuses_before_claim_and_dispatches_after_reset() {
+    admit_change_fixture(false, true);
 }
 
 include!("task_3691_review_watch_admission_tests.rs");
 
-fn admit_change_fixture(reprobe_rework: bool) {
+fn admit_change_fixture(reprobe_rework: bool, outage: bool) {
     if aida_testkit::test_env::run_path_isolated_test_in_scratch() {
         return;
     }
@@ -6626,7 +6787,7 @@ fn admit_change_fixture(reprobe_rework: bool) {
     env.set_key(crate::gate::seat_authority::GRANT_ENV, &parent);
     let repo = forge::Repository::load(&root).unwrap();
     let store = Store::open(&root, &repo.identity).unwrap();
-    let args = ReviewWatchArgs {
+    let mut args = ReviewWatchArgs {
         control: None,
         once: true,
         interval: 1,
@@ -6678,6 +6839,7 @@ fn admit_change_fixture(reprobe_rework: bool) {
             fresh,
             None,
             None,
+            chrono::Utc::now(),
         );
         let events = ledger::checked::read_change_events(
             &ledger::store_root(&root).unwrap(),
@@ -6719,24 +6881,83 @@ fn admit_change_fixture(reprobe_rework: bool) {
     let mut claim = PassClaim::new(&root, &mut admission);
     let authors = update::AuthorLiveness::default();
     let mut children = Vec::new();
-    let mut admit = |c: &forge::Change, claim: &mut PassClaim<'_>| {
+    let now = chrono::Utc::now();
+    let second = chrono::Duration::seconds(1);
+    let reset = now + second;
+    let vendor = crate::session::HeadlessVendor::Codex.as_str();
+    if outage {
+        env.set_key("AIDA_HEADLESS_VENDOR", vendor);
+        crate::vendor_outage::record(
+            &root,
+            &crate::vendor_outage::Outage::new(vendor, Some(reset), "fixture usage limit".into()),
+        )
+        .unwrap();
+        for vendor_override in [None, Some(vendor.to_string())] {
+            args.vendor = vendor_override;
+            assert_eq!(
+                admit_change(
+                    &root,
+                    &repo,
+                    &store,
+                    &args,
+                    &mut children,
+                    &authors,
+                    fresh.clone(),
+                    Some(&launcher),
+                    Some(&mut claim),
+                    now,
+                )
+                .unwrap(),
+                Admission::Skipped("vendor outage")
+            );
+        }
+        let entry = &store.load().unwrap().entries[&fresh.key()];
+        let until = reset.with_timezone(&chrono::Local).format("%Y-%m-%d %H:%M");
+        assert!(entry
+            .skipped
+            .as_ref()
+            .unwrap()
+            .line
+            .contains(&format!("`{vendor}` is unavailable until {until}")));
+        assert!(entry.attempts.is_empty());
+        assert!(children.is_empty());
+        assert!(claim.claim.is_none());
+        assert!(!log.exists(), "refused before probing or launching");
+        args.vendor = Some(crate::session::HeadlessVendor::Claude.as_str().to_string());
+    }
+    let mut admit = |c: &forge::Change, claim: &mut PassClaim<'_>, args: &ReviewWatchArgs, now| {
         admit_change(
             &root,
             &repo,
             &store,
-            &args,
+            args,
             &mut children,
             &authors,
             c.clone(),
             Some(&launcher),
             Some(claim),
+            now,
         )
         .unwrap()
     };
-    assert!(matches!(admit(&stale, &mut claim), Admission::Settled));
+    assert!(matches!(
+        admit(&stale, &mut claim, &args, now),
+        Admission::Settled
+    ));
     assert!(claim.claim.is_none(), "given up before the report");
-    assert!(matches!(admit(&fresh, &mut claim), Admission::Admitted));
+    args.vendor = None;
+    assert!(matches!(
+        admit(&fresh, &mut claim, &args, reset + second),
+        Admission::Admitted
+    ));
     assert!(claim.claim.is_some(), "the launch runs under the claim");
+    if outage {
+        let state = store.load().unwrap();
+        assert_eq!(
+            state.entries[&fresh.key()].attempts[0].vendor.as_deref(),
+            Some(vendor)
+        );
+    }
     for dispatcher in &mut children {
         dispatcher.child.wait().unwrap();
     }

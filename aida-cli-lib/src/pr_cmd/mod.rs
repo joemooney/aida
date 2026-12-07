@@ -98,11 +98,11 @@ pub(crate) use slice::{
 fn acquire_merge_lease(
     main_worktree: &std::path::Path,
     pr: u64,
+    target: &str,
 ) -> Result<crate::merge_lock::MergeLease> {
-    let target = pr_ship_target_branch(pr);
     crate::merge_lock::acquire(
         main_worktree,
-        &target,
+        target,
         Some(pr),
         "aida pr ship",
         crate::merge_lock::DEFAULT_WAIT,
@@ -295,6 +295,7 @@ fn ship_preflight_gates(
         project_root,
         &change.branch,
         change.id,
+        &change.base,
         override_stale_check,
     )
     .map_err(|(kind, refusal)| kind.error(refusal))
@@ -1262,7 +1263,7 @@ pub(crate) fn pr_ship_with_method_and_dispatch_ctx(
     // PR's base branch, held on the MAIN clone (all mergers resolve here), and
     // released after pull, before cleanup. Bounded-wait-then-refuse on contention.
     // trace:STORY-1171 | ai:claude
-    let merge_lease = acquire_merge_lease(&main_worktree, pr_number)?;
+    let merge_lease = acquire_merge_lease(&main_worktree, pr_number, &retarget_base)?;
     dispatch_ship_checkpoint_ledgered(
         &main_worktree,
         dispatch_ctx,
@@ -2015,19 +2016,25 @@ pub(crate) fn pr_ship_with_method_and_dispatch_ctx(
         // merge: merger authority, and the no-train stacked proof against the
         // target as it is now. trace:STORY-2897 | ai:claude
         let mut merge_sink = crate::network_retry::StderrSink;
-        let merge_attempt = crate::gate::landing_merge::merge(
+        let entry = crate::gate::landing_merge::Entry {
+            policy: landing_entry.clone(),
+            floor: floor_authority,
+        };
+        let ids = mandate_ids();
+        let attempt = crate::gate::landing_merge::Attempt::new(
+            crate::gate::landing_merge::Caller::Ship,
+            &entry,
+            &change_ref,
+            retarget_base.clone(),
+            &ids,
+            &merge_opts,
+            &crate::pr_train::pr_head_pin_journals,
+        );
+        let merge_attempt = crate::gate::landing_merge::land(
             crate::forge::forge_for(&project_root).as_ref(),
             &project_root,
-            crate::gate::landing_merge::Caller::Ship,
-            &crate::gate::landing_merge::Entry {
-                policy: landing_entry.clone(),
-                floor: floor_authority,
-            },
-            &change_ref,
-            &mandate_ids(),
-            &merge_opts,
+            &attempt,
             &mut merge_sink,
-            &crate::pr_train::pr_head_pin_journals,
         );
         if let Err(crate::gate::landing_merge::MergeError::Refused(kind, refusal)) = &merge_attempt
         {
@@ -2735,11 +2742,25 @@ pub(crate) fn handle_pr_command(cmd: &PrCommand) -> Result<()> {
             if *sweep {
                 return crate::pr_train::sweep_journals(*dry_run);
             }
+            // trace:TASK-4027 | ai:codex
+            if let [action, pr] = prs.as_slice() {
+                if matches!(action.as_str(), "hold" | "release") {
+                    anyhow::ensure!(
+                        !(*check || *dry_run || *no_pull || *skip_full_check),
+                        "train hold/release takes a PR number without train options"
+                    );
+                    return crate::pr_train::promotion::change(pr.parse()?, action == "hold");
+                }
+            }
+            let prs = prs
+                .iter()
+                .map(|pr| pr.parse())
+                .collect::<std::result::Result<Vec<u64>, _>>()?;
             // trace:STORY-2824 | ai:claude
             // trace:STORY-2824 | ai:codex
             if *check {
                 return crate::pr_train::pr_train_check_handler(&crate::pr_train::CheckOptions {
-                    prs,
+                    prs: &prs,
                     all_open: *all_open,
                     skip_full_check: *skip_full_check,
                     json: *json,
@@ -2749,7 +2770,7 @@ pub(crate) fn handle_pr_command(cmd: &PrCommand) -> Result<()> {
             // trace:STORY-2809 | ai:claude
             crate::pr_train::with_skip_full_check(*skip_full_check, || {
                 crate::pr_train::pr_train_handler(&crate::pr_train::TrainOptions {
-                    prs,
+                    prs: &prs,
                     all_ready: *all_ready,
                     dry_run: *dry_run,
                     local_ci: local_ci.as_deref(),
@@ -3422,6 +3443,9 @@ pub(crate) static PR: crate::cmdkit::CommandReg = crate::cmdkit::CommandReg {
 /// Stop earlier with `--no-merge` (open the PR, don't merge) or `--no-pr`
 /// (just rebase + push). `--keep-worktree` leaves the worktree in place
 /// after a successful merge.
+///
+/// Before opening a PR, trusted base-branch `[pre_pr_review]` policy can run
+/// an advisory review (default off) and save SARIF under `.aida/reviews/`.
 #[derive(clap::Parser, Debug)]
 #[clap(name = "ship")]
 pub(crate) struct ShipArgs {
@@ -3429,7 +3453,7 @@ pub(crate) struct ShipArgs {
     /// name (e.g. `<spec>-ship` → `<SPEC-ID>`) or the active session
     /// lease covering this worktree.
     // trace:BUG-B6B1278890774EF993D2EBC327862470-015 | ai:claude
-    #[clap(value_name = "SPEC", value_parser = crate::spec_arg::spec_id)]
+    #[clap(value_name = "SPEC")]
     pub spec: Option<String>,
 
     /// Commit subject to use when committing uncommitted work. The
@@ -3607,6 +3631,8 @@ fn run_ship(matches: &clap::ArgMatches, _ctx: &crate::cmdkit::DispatchCtx) -> an
             );
         }
     }
+    // trace:BUG-2827 | ai:codex — both seat paths resolve raw IDs against the host.
+    let spec = spec.as_deref().map(crate::spec_arg::canonical);
     // trace:BUG-2696 | ai:claude
     anyhow::ensure!(
         !*partial_slice,
@@ -3622,7 +3648,7 @@ fn run_ship(matches: &clap::ArgMatches, _ctx: &crate::cmdkit::DispatchCtx) -> an
         &crate::find_project_root().unwrap_or(std::env::current_dir()?),
     )?;
     return run_human_finish_ceremony(HumanFinishOptions {
-        spec: spec.clone(),
+        spec,
         message: message.clone(),
         no_merge: *no_merge,
         no_pr: *no_pr,
@@ -4708,7 +4734,7 @@ mod story_1663_rebase_ship_tests {
             .find(concat!("require_rebase_head_", "pin("))
             .expect("requires rebase head pin");
         let merge_call = body
-            .find(concat!("landing_merge::", "merge("))
+            .find(concat!("landing_merge::", "land("))
             .expect("invokes merge_change");
         assert!(
             preflight < stale_head

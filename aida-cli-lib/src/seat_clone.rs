@@ -2542,9 +2542,8 @@ const ORIGIN_REFRESH_CAP: std::time::Duration = std::time::Duration::from_secs(2
 
 /// BUG-051: [`probe_until`] under the ancestor-of-origin rule: a branch head
 /// that is an ancestor of origin's copy of the branch counts as pushed. Every
-/// host reading that acts on whether a clone holds commits origin lacks
-/// (session end, reap, the lease classifiers, salvage, phase 2) goes through
-/// here, so they agree. The read-only status and awaiting surfaces call
+/// host reading that needs a tracking refresh to check for unpublished commits
+/// goes through here. The read-only status and awaiting surfaces call
 /// [`probe_until`] directly: they apply the same rule against main's
 /// last-fetched origin refs but never fetch or move them. A clone whose first reading
 /// counts no such commits costs no network. Otherwise origin's copy of
@@ -2561,6 +2560,25 @@ pub(crate) fn probe_counting_origin(
     branch: Option<&str>,
     shipped: &[String],
     deadline: Option<std::time::Instant>,
+) -> Probe {
+    probe_origin(main, clone, shipped, deadline, |facts, timeout| {
+        let branch = branch.filter(|b| !b.is_empty()).or(facts.branch.as_deref());
+        branch.is_some_and(|branch| refresh_origin_branch(main, branch, timeout))
+    })
+}
+
+/// Reap scans can consult origin's advertised heads without fetching.
+/// trace:TASK-3902 | ai:codex
+pub(crate) fn probe_observing_origin(main: &Path, clone: &Path, shipped: &[String]) -> Probe {
+    probe_origin(main, clone, shipped, None, |_, _| false)
+}
+
+fn probe_origin(
+    main: &Path,
+    clone: &Path,
+    shipped: &[String],
+    deadline: Option<std::time::Instant>,
+    refresh: impl FnOnce(&ProbeFacts, std::time::Duration) -> bool,
 ) -> Probe {
     // Inside ship cleanup, share the clone budget with an optional origin
     // refresh and second probe; other callers keep their own deadline.
@@ -2579,16 +2597,11 @@ pub(crate) fn probe_counting_origin(
         });
         (remaining / 2).min(ORIGIN_REFRESH_CAP)
     };
-    let branch = branch
-        .filter(|b| !b.is_empty())
-        .map(str::to_owned)
-        .or_else(|| facts.branch.clone());
+    let refreshed = refresh(facts, budget());
     let mut best = first;
-    if let Some(branch) = branch {
-        if refresh_origin_branch(main, &branch, budget()) {
-            if let again @ Probe::Known(_) = probe_until(main, clone, shipped, deadline) {
-                best = again;
-            }
+    if refreshed {
+        if let again @ Probe::Known(_) = probe_until(main, clone, shipped, deadline) {
+            best = again;
         }
     }
     // BUG-2415: a seat that pushed with an explicit refspec
@@ -2613,18 +2626,17 @@ pub(crate) fn probe_counting_origin(
 /// none are used, and the count stays conservative.
 const ORIGIN_HEADS_CAP: usize = 5_000;
 
+/// Byte limit per stream, sized for the larger GC advertisement as well.
+const ORIGIN_ADVERTISEMENT_CAP: u64 = 8 * 1024 * 1024;
+const ORIGIN_HEADS_ARGS: &[&str] = &["ls-remote", "--heads", "origin"];
+
 /// The commit ids origin's branches point at right now (`git ls-remote
 /// --heads origin`, host git in main only, bounded, no prompts), for
-/// [`probe_counting_origin`] to excuse. Empty on any failure, a timeout, or
-/// more than [`ORIGIN_HEADS_CAP`] branches.
+/// [`probe_counting_origin`] to excuse. Empty on failure, timeout, output
+/// overflow, or more than [`ORIGIN_HEADS_CAP`] distinct tips.
 // trace:BUG-2415 | ai:claude
 pub(crate) fn origin_head_oids(main: &Path, timeout: std::time::Duration) -> Vec<String> {
-    origin_oids(
-        main,
-        timeout,
-        &["ls-remote", "--heads", "origin"],
-        ORIGIN_HEADS_CAP,
-    )
+    origin_oids(main, timeout, ORIGIN_HEADS_ARGS, ORIGIN_HEADS_CAP)
 }
 
 /// GC may corroborate a published source head through origin's PR/MR refs
@@ -2678,11 +2690,29 @@ fn origin_oids(
     if timeout.is_zero() {
         return Vec::new();
     }
-    let cmd = origin_read_command(main, args);
-    let Some(out) = crate::command_output_with_timeout(cmd, timeout) else {
+    let crate::BoundedCommandOutput::Completed(out) =
+        capture_origin_advertisement(origin_read_command(main, args), timeout)
+    else {
         return Vec::new();
     };
-    if !out.status.success() {
+    parse_origin_oids(&out, cap)
+}
+
+// trace:TASK-4193 | ai:codex
+fn capture_origin_advertisement(
+    cmd: std::process::Command,
+    timeout: std::time::Duration,
+) -> crate::BoundedCommandOutput {
+    crate::command_output_with_timeout_capped(cmd, timeout, ORIGIN_ADVERTISEMENT_CAP)
+}
+
+// A child can exit successfully before the reader detects truncation.
+// trace:TASK-4193 | ai:codex
+fn parse_origin_oids(out: &std::process::Output, cap: usize) -> Vec<String> {
+    if !out.status.success()
+        || out.stdout.len() as u64 > ORIGIN_ADVERTISEMENT_CAP
+        || out.stderr.len() as u64 > ORIGIN_ADVERTISEMENT_CAP
+    {
         return Vec::new();
     }
     let mut oids: Vec<String> = String::from_utf8_lossy(&out.stdout)

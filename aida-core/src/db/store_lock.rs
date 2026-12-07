@@ -23,6 +23,7 @@ use anyhow::{Context, Result};
 use std::cell::RefCell;
 use std::collections::HashMap;
 use std::fs::{File, Metadata, OpenOptions};
+use std::io::Read;
 use std::os::unix::fs::MetadataExt;
 use std::path::{Path, PathBuf};
 use std::sync::mpsc::{self, Receiver};
@@ -71,7 +72,7 @@ pub fn store_write_lock_contended_for(root: &Path) -> usize {
 #[must_use = "the store write lock is released when the guard is dropped"]
 pub(crate) struct StoreWriteGuard {
     key: PathBuf,
-    file: Option<File>,
+    file: Option<(File, Instant)>,
 }
 
 impl Drop for StoreWriteGuard {
@@ -85,14 +86,16 @@ impl Drop for StoreWriteGuard {
                 }
             }
         });
-        if let Some(file) = self.file.take() {
+        if let Some((file, acquired_at)) = self.file.take() {
             use fs2::FileExt;
             let _ = std::fs::remove_file(holder_path(&self.key));
             let _ = FileExt::unlock(&file);
             drop(file);
+            let held_for = acquired_at.elapsed();
             // Canonical permits dropped inside the transaction release now,
             // outside every Store-held region. trace:STORY-1843 | ai:claude
             crate::mailbox_lifecycle::release_deferred_permits();
+            report_hold(&self.key, held_for);
         }
     }
 }
@@ -107,6 +110,38 @@ fn timeout() -> Duration {
         .and_then(|v| v.parse::<u64>().ok())
         .unwrap_or(DEFAULT_TIMEOUT_SECS);
     Duration::from_secs(secs)
+}
+
+// trace:BUG-2861 | ai:codex
+fn report_hold(root: &Path, elapsed: Duration) {
+    use std::io::Write;
+    static SETTINGS: std::sync::OnceLock<(Duration, bool)> = std::sync::OnceLock::new();
+    let &(threshold, trace) = SETTINGS.get_or_init(|| {
+        let env = crate::exec_context::Environment::capture();
+        let secs = env
+            .var("AIDA_STORE_LOCK_WARN_SECS")
+            .ok()
+            .and_then(|v| v.parse().ok())
+            .unwrap_or(10);
+        (
+            Duration::from_secs(secs),
+            env.var("AIDA_STORE_LOCK_TRACE") == Ok("1"),
+        )
+    });
+    let slow = elapsed > threshold;
+    if slow || trace {
+        let operation = WRITER_OPERATION
+            .get()
+            .map_or("unknown operation", String::as_str);
+        let prefix = if slow { "warning" } else { "trace" };
+        let _ = writeln!(
+            std::io::stderr().lock(),
+            "{prefix}: store write lock held {} ms by {operation} (pid {}, {})",
+            elapsed.as_millis(),
+            std::process::id(),
+            root.display(),
+        );
+    }
 }
 
 /// Store roots whose lock exclusion is already confirmed in this process.
@@ -138,13 +173,83 @@ fn ensure_lock_excluded(root: &Path) {
     }
 }
 
-fn proc_locks() -> Option<String> {
-    std::fs::read_to_string("/proc/locks").ok()
+// Use kernel labels. A process can put arguments in its first cmdline field,
+// and reading that field can fault in the holder's argument pages.
+// trace:TASK-3855 | ai:codex
+fn holder_command(procfs: &Path, pid: u32) -> Option<String> {
+    let process = procfs.join(pid.to_string());
+    let comm = || -> std::io::Result<String> {
+        let mut bytes = Vec::new();
+        File::open(process.join("comm"))?
+            .take(4096)
+            .read_to_end(&mut bytes)?;
+        Ok(String::from_utf8_lossy(bytes.strip_suffix(b"\n").unwrap_or(&bytes)).into_owned())
+    };
+    comm()
+        .ok()
+        .filter(|name| !name.trim().is_empty())
+        .or_else(|| {
+            let exe = std::fs::read_link(process.join("exe")).ok()?;
+            let name = exe.file_name()?.to_string_lossy();
+            (!name.trim().is_empty()).then(|| name.into_owned())
+        })
+}
+
+// The PID in procfs can use ancestor coordinates when /proc is inherited.
+// trace:TASK-3855 | ai:codex
+fn proc_self_pid(procfs: &Path) -> Option<u32> {
+    std::fs::read_link(procfs.join("self"))
+        .ok()?
+        .to_str()?
+        .parse()
+        .ok()
+}
+
+const HOLDER_UNAVAILABLE: &str = "holder unavailable; operation unknown";
+
+// A filtered /proc/locks cannot confirm the sidecar. Compare the boot and
+// namespace before treating the recorded PID as a coordinate in this view.
+// trace:TASK-3855 | ai:codex
+fn describe_recorded_holder(procfs: &Path, record: HolderRecord) -> Option<String> {
+    let reader = DiagnosticProcessIdentity::capture(procfs, proc_self_pid(procfs));
+    let namespace = record.identity.pid_namespace.filter(|&ns| ns != 0)?;
+    let pid = record.pid;
+    if pid == 0
+        || record.identity.pid_start_time.is_none()
+        || reader.boot_id.as_ref()? != record.identity.boot_id.as_ref()?
+    {
+        return None;
+    }
+    if reader.pid_namespace? != namespace {
+        return Some(format!(
+            "{HOLDER_UNAVAILABLE}; last recorded holder in another PID namespace: {namespace} (current holder unverified)"
+        ));
+    }
+    let capture = || DiagnosticProcessIdentity::capture(procfs, Some(pid));
+    if !capture().matches(&record.identity) {
+        return None;
+    }
+    let label = holder_command(procfs, pid).map_or_else(
+        || "holder unavailable".into(),
+        |name| format!("command={name:?}"),
+    );
+    let operation = operation_detail(record.operation.as_deref());
+    capture()
+        .matches(&record.identity)
+        .then(|| format!("unconfirmed holder: recorded writer pid={pid} {label}; {operation}"))
+}
+
+fn operation_detail(operation: Option<&str>) -> String {
+    operation.map_or_else(
+        || "operation unknown".into(),
+        |op| format!("operation={op}"),
+    )
 }
 
 /// Match the open file's device and inode, skipping queued waiters.
-// trace:BUG-2740 TASK-3723 | ai:codex
+// trace:BUG-2740 TASK-3723 TASK-3855 | ai:codex
 fn describe_observed_holder(
+    procfs: &Path,
     meta: Option<&Metadata>,
     mut locks: impl FnMut() -> Option<String>,
     fallback: impl FnOnce() -> Option<HolderRecord>,
@@ -160,32 +265,52 @@ fn describe_observed_holder(
         })
     };
     let pids = scan();
+    let recorded = fallback();
     if pids.is_empty() {
-        if let Some(record) = fallback()
-            .filter(|r| DiagnosticProcessIdentity::capture(Some(r.pid)).matches(&r.identity))
-        {
-            let operation = record.operation.as_deref().unwrap_or("unknown");
-            return format!(
-                "unconfirmed holder: recorded writer pid={} operation={operation}",
-                record.pid
-            );
-        }
-        return "holder unavailable; operation unknown".into();
+        return recorded
+            .and_then(|record| describe_recorded_holder(procfs, record))
+            .unwrap_or_else(|| HOLDER_UNAVAILABLE.into());
     }
     let before: Vec<_> = pids
         .into_iter()
-        .map(|pid| (pid, DiagnosticProcessIdentity::capture(Some(pid))))
+        .map(|pid| {
+            let identity = DiagnosticProcessIdentity::capture(procfs, Some(pid));
+            let command = identity
+                .pid_start_time
+                .and_then(|_| holder_command(procfs, pid));
+            (pid, identity, command)
+        })
         .collect();
     let current = scan();
+    let reader = DiagnosticProcessIdentity::capture(procfs, proc_self_pid(procfs));
     before
         .into_iter()
-        .map(|(pid, identity)| {
-            let Some(start) = identity.pid_start_time.filter(|_| {
-                current.contains(&pid) && identity == DiagnosticProcessIdentity::capture(Some(pid))
-            }) else {
+        .map(|(pid, identity, command)| {
+            if !current.contains(&pid)
+                || identity != DiagnosticProcessIdentity::capture(procfs, Some(pid))
+            {
                 return format!("holder pid={pid}: holder changed; operation unknown");
-            };
-            format!("holder pid={pid} starttime={start}; operation unknown")
+            }
+            // Only the matching process may supply the recorded operation.
+            // trace:BUG-2824 | ai:claude
+            let operation = operation_detail(
+                recorded
+                    .as_ref()
+                    .filter(|r| r.pid == pid && identity.matches(&r.identity))
+                    .and_then(|r| r.operation.as_deref()),
+            );
+            if let (Some(start), Some(name)) = (identity.pid_start_time, command) {
+                return format!("holder pid={pid} starttime={start} command={name:?}; {operation}");
+            }
+            if let Some(namespace) = identity
+                .pid_namespace
+                .filter(|&ns| reader.pid_namespace.is_some_and(|reader| reader != ns))
+            {
+                return format!(
+                    "holder pid={pid}: holder in another PID namespace: {namespace}; {operation}"
+                );
+            }
+            format!("holder pid={pid}: holder unavailable; {operation}")
         })
         .collect::<Vec<_>>()
         .join(", ")
@@ -216,15 +341,14 @@ fn holder_path(root: &Path) -> PathBuf {
 }
 
 fn record_holder(root: &Path) -> std::io::Result<()> {
-    let proc_pid = std::fs::read_link("/proc/self")
-        .ok()
-        .and_then(|path| path.to_str()?.parse::<u32>().ok());
+    let procfs = Path::new("/proc");
+    let proc_pid = proc_self_pid(procfs);
     persist_holder(
         root,
         &HolderRecord {
             pid: proc_pid.unwrap_or_else(std::process::id),
             operation: WRITER_OPERATION.get().cloned(),
-            identity: DiagnosticProcessIdentity::capture(proc_pid),
+            identity: DiagnosticProcessIdentity::capture(procfs, proc_pid),
         },
     )
 }
@@ -263,6 +387,23 @@ fn recorded_holder(root: &Path) -> Option<HolderRecord> {
     read().ok()
 }
 
+// The sidecar can share a stalled device. Probe during contention and use
+// only a result already available when the wait ends.
+// trace:TASK-3855 | ai:codex
+fn probe_recorded_holder(root: PathBuf, procfs: PathBuf) -> Receiver<Option<String>> {
+    static PROBING: std::sync::Mutex<()> = std::sync::Mutex::new(());
+    let (tx, rx) = mpsc::channel();
+    let _ = std::thread::Builder::new().spawn(move || {
+        let Ok(_probe) = PROBING.try_lock() else {
+            return;
+        };
+        let description =
+            recorded_holder(&root).and_then(|record| describe_recorded_holder(&procfs, record));
+        let _ = tx.send(description);
+    });
+    rx
+}
+
 // The cache can share the stalled device. Keep at most one cache probe in
 // flight per process and never wait for it on the store-lock thread.
 // trace:TASK-3723 | ai:codex
@@ -287,7 +428,14 @@ fn probe_blocked_cache_holder(root: PathBuf) -> Receiver<crate::io_pressure::Blo
 // trace:BUG-1612 | ai:claude
 pub(crate) fn acquire(root: &Path) -> Result<StoreWriteGuard> {
     let deadline = crate::io_pressure::fail_fast_lock_deadline();
-    acquire_until(root, deadline, None, File::metadata)
+    acquire_until(
+        root,
+        deadline,
+        timeout(),
+        false,
+        Path::new("/proc"),
+        File::metadata,
+    )
 }
 
 /// [`acquire`] with the fail-fast deadline as a parameter: past `deadline`,
@@ -297,7 +445,9 @@ pub(crate) fn acquire(root: &Path) -> Result<StoreWriteGuard> {
 fn acquire_until(
     root: &Path,
     deadline: Option<std::time::SystemTime>,
-    budget: Option<Duration>,
+    limit: Duration,
+    budgeted: bool,
+    procfs: &Path,
     lock_metadata: impl FnOnce(&File) -> std::io::Result<Metadata>,
 ) -> Result<StoreWriteGuard> {
     let key = lock_key(root);
@@ -347,13 +497,13 @@ fn acquire_until(
         .open(&path)
         .with_context(|| format!("Failed to open store write lock {}", path.display()))?;
 
-    let holder_unavailable = "holder unavailable; operation unknown";
     let start = Instant::now();
-    let limit = budget.unwrap_or_else(timeout);
     let mut recorded_contention = false;
     let mut notice = crate::io_pressure::LockWaitNotice::new();
     let mut waits = 0u32;
     let mut cache_probe: Option<Receiver<_>> = None;
+    let mut holder_probe: Option<Receiver<Option<String>>> = None;
+    let mut recorded_description = None;
     loop {
         use fs2::FileExt;
         match file.try_lock_exclusive() {
@@ -378,19 +528,35 @@ fn acquire_until(
                         let _ = std::fs::write(signal_path, "contended");
                     }
                 }
+                if let Some(probe) = &holder_probe {
+                    match probe.try_recv() {
+                        Ok(description) => {
+                            recorded_description = description;
+                            holder_probe = None;
+                        }
+                        Err(mpsc::TryRecvError::Disconnected) => holder_probe = None,
+                        Err(mpsc::TryRecvError::Empty) => {}
+                    }
+                }
                 if start.elapsed() >= limit {
                     // trace:TASK-3223 | ai:codex — bounded service admission
-                    if budget.is_some() {
-                        return Err(anyhow::anyhow!(holder_unavailable).context("Busy"));
+                    if budgeted {
+                        return Err(anyhow::anyhow!(HOLDER_UNAVAILABLE).context("Busy"));
                     }
-                    // fstat is diagnostic and can stall. trace:TASK-3723 | ai:codex
-                    let meta = deadline
-                        .is_none()
-                        .then(|| lock_metadata(&file).ok())
-                        .flatten();
-                    let description = describe_observed_holder(meta.as_ref(), proc_locks, || {
-                        deadline.is_none().then(|| recorded_holder(root)).flatten()
-                    });
+                    // fstat and the sidecar can stall. With fail-fast armed,
+                    // consume only a completed background observation.
+                    // trace:TASK-3723 TASK-3855 | ai:codex
+                    let description = if deadline.is_some() {
+                        recorded_description.unwrap_or_else(|| HOLDER_UNAVAILABLE.into())
+                    } else {
+                        let meta = lock_metadata(&file).ok();
+                        describe_observed_holder(
+                            procfs,
+                            meta.as_ref(),
+                            || std::fs::read_to_string(procfs.join("locks")).ok(),
+                            || recorded_holder(root),
+                        )
+                    };
                     // On a saturated disk the holder is waiting on the device,
                     // not stuck: say so. trace:BUG-HOME-041 | ai:claude
                     if let Some(disk) = crate::io_pressure::observe_disk_saturation(None) {
@@ -409,6 +575,9 @@ fn acquire_until(
                         path.display(),
                         description
                     );
+                }
+                if deadline.is_some() && !budgeted && holder_probe.is_none() && waits % 50 == 0 {
+                    holder_probe = Some(probe_recorded_holder(root.into(), procfs.into()));
                 }
                 // trace:BUG-HOME-041 | ai:claude
                 notice.tick("store write lock", || None);
@@ -435,7 +604,7 @@ fn acquire_until(
                             path.display(),
                             crate::io_pressure::FAIL_FAST_LOCK_BUDGET.as_secs(),
                             blocked.describe(),
-                            holder_unavailable
+                            HOLDER_UNAVAILABLE
                         );
                     }
                 }
@@ -450,11 +619,12 @@ fn acquire_until(
         }
     }
 
+    let acquired_at = Instant::now();
     let _ = record_holder(root);
     HELD.with(|held| held.borrow_mut().insert(key.clone(), 1));
     let guard = StoreWriteGuard {
         key,
-        file: Some(file),
+        file: Some((file, acquired_at)),
     };
     super::redo::recover(root)?;
     Ok(guard)
@@ -507,7 +677,14 @@ pub fn with_store_write_lock<T>(root: &Path, f: impl FnOnce() -> Result<T>) -> R
 /// Explicit mediated admission budget, without process-global environment changes.
 // trace:TASK-3223 | ai:codex
 pub fn with_store_write_lock_bounded<T>(root: &Path, f: impl FnOnce() -> Result<T>) -> Result<T> {
-    let guard = acquire_until(root, None, Some(Duration::from_secs(5)), File::metadata)?;
+    let guard = acquire_until(
+        root,
+        None,
+        Duration::from_secs(5),
+        true,
+        Path::new("/proc"),
+        File::metadata,
+    )?;
     if guard.is_outermost() {
         crate::git_ops::ensure_store_hooks_supported(root)?;
     }
@@ -589,6 +766,40 @@ mod tests {
         assert!(held_by_this_thread(dir.path()));
         drop(outer);
         assert!(!held_by_this_thread(dir.path()));
+    }
+
+    // trace:BUG-2861 | ai:codex
+    #[test]
+    fn bug2861_hold_warning_reports_one_outermost_release() {
+        let dir = tempfile::tempdir().unwrap();
+        const FIXTURE: &str = "AIDA_TEST_BUG2861_LOCK_ROOT";
+        let env = crate::exec_context::Environment::capture();
+        if let Some(root) = env.get(FIXTURE) {
+            let root = Path::new(root);
+            set_store_writer_operation("add", None);
+            let outer = acquire(root).unwrap();
+            drop(acquire(root).unwrap());
+            std::thread::sleep(Duration::from_millis(2));
+            drop(outer);
+            return;
+        }
+        let output = std::process::Command::new(std::env::current_exe().unwrap())
+            .args([
+                "--exact",
+                "db::store_lock::tests::bug2861_hold_warning_reports_one_outermost_release",
+            ])
+            .env(FIXTURE, dir.path())
+            .env("AIDA_STORE_LOCK_WARN_SECS", "0")
+            .output()
+            .unwrap();
+        assert!(output.status.success());
+        let stderr = String::from_utf8_lossy(&output.stderr);
+        assert_eq!(
+            stderr.matches("warning: store write lock held ").count(),
+            1,
+            "{stderr}"
+        );
+        assert!(stderr.contains(" ms by aida add (pid "), "{stderr}");
     }
 
     // trace:BUG-1677 | ai:claude — the store is a linked worktree of the
@@ -698,7 +909,15 @@ mod tests {
         let started = Instant::now();
         let err = std::thread::spawn(move || {
             let read_metadata = |_: &File| panic!("read lock metadata");
-            acquire_until(&r2, Some(std::time::UNIX_EPOCH), None, read_metadata).map(|_| ())
+            acquire_until(
+                &r2,
+                Some(std::time::UNIX_EPOCH),
+                Duration::from_secs(120),
+                false,
+                Path::new("/proc"),
+                read_metadata,
+            )
+            .map(|_| ())
         })
         .join()
         .unwrap()
@@ -718,7 +937,15 @@ mod tests {
         let root = dir.path().to_owned();
         let err = std::thread::spawn(move || {
             let read_metadata = |_: &File| panic!("read lock metadata");
-            acquire_until(&root, None, Some(Duration::ZERO), read_metadata).map(|_| ())
+            acquire_until(
+                &root,
+                None,
+                Duration::ZERO,
+                true,
+                Path::new("/proc"),
+                read_metadata,
+            )
+            .map(|_| ())
         })
         .join()
         .unwrap()
@@ -886,13 +1113,14 @@ mod tests {
 }
 
 #[cfg(test)]
+#[cfg(target_os = "linux")]
 #[test]
 // trace:BUG-2740.AC2 | ai:codex
 // trace:TASK-3723 | ai:codex
 fn bug_2740_reused_pid_and_holder_change() {
     let root = tempfile::tempdir().unwrap();
     let guard = acquire(root.path()).unwrap();
-    let file = guard.file.as_ref().unwrap();
+    let (file, _) = guard.file.as_ref().unwrap();
     let meta = file.metadata().unwrap();
     let mut record = recorded_holder(root.path()).unwrap();
     let pid = record.pid;
@@ -907,21 +1135,32 @@ fn bug_2740_reused_pid_and_holder_change() {
     record.operation = Some("aida add".into());
     let describe = |rows: String| {
         describe_observed_holder(
+            Path::new("/proc"),
             Some(&meta),
             || Some(rows.clone()),
-            || Some(recorded_holder(root.path()).expect("unexpected read of refused sidecar")),
+            // The sidecar read refuses a symlink, and attribution checks identity.
+            || recorded_holder(root.path()),
         )
     };
     std::fs::remove_file(holder_path(root.path())).unwrap();
     std::os::unix::fs::symlink("missing", holder_path(root.path())).unwrap();
+    let comm = std::fs::read_to_string(format!("/proc/{pid}/comm")).unwrap();
+    let name = comm.strip_suffix('\n').unwrap();
     assert_eq!(
         describe(row.clone()),
-        format!("holder pid={pid} starttime={start}; operation unknown")
+        format!("holder pid={pid} starttime={start} command={name:?}; operation unknown")
     );
     persist_holder(root.path(), &record).unwrap();
     assert_eq!(
         describe(String::new()),
-        format!("unconfirmed holder: recorded writer pid={pid} operation=aida add")
+        format!(
+            "unconfirmed holder: recorded writer pid={pid} command={name:?}; operation=aida add"
+        )
+    );
+    // A confirmed holder names its recorded operation. trace:BUG-2824 | ai:claude
+    assert_eq!(
+        describe(row.clone()),
+        format!("holder pid={pid} starttime={start} command={name:?}; operation=aida add")
     );
     record.identity.pid_start_time = Some(start + 1);
     persist_holder(root.path(), &record).unwrap();
@@ -933,11 +1172,248 @@ fn bug_2740_reused_pid_and_holder_change() {
     let replacement = format!("1: FLOCK ADVISORY WRITE {} {device} 0 EOF", pid + 1);
     let mut scans = [String::new(), row, replacement].into_iter();
     assert_eq!(
-        describe_observed_holder(Some(&meta), || scans.next(), || None),
+        describe_observed_holder(Path::new("/proc"), Some(&meta), || scans.next(), || None),
         format!("holder pid={pid}: holder changed; operation unknown"),
     );
-    let description = describe_observed_holder(Some(&meta), || Some(String::new()), || None);
+    let description = describe_observed_holder(
+        Path::new("/proc"),
+        Some(&meta),
+        || Some(String::new()),
+        || None,
+    );
     assert_eq!(description, "holder unavailable; operation unknown");
     drop(guard);
     assert!(!holder_path(root.path()).exists());
+}
+
+#[cfg(test)]
+mod holder_diagnostics_tests {
+    use super::*;
+    use crate::process_probe::{fixture::FakeProc, INITIAL_PID_NAMESPACE_INODE};
+    use std::fs;
+    use std::os::unix::fs::symlink;
+
+    fn namespace(procfs: &Path, pid: u32, inode: u64) {
+        let ns = procfs.join(pid.to_string()).join("ns");
+        fs::create_dir_all(&ns).unwrap();
+        symlink(format!("pid:[{inode}]"), ns.join("pid")).unwrap();
+    }
+
+    fn lock_row(meta: &Metadata, pid: u32) -> String {
+        format!(
+            "1: FLOCK ADVISORY WRITE {pid} {:x}:{:x}:{} 0 EOF",
+            libc::major(meta.dev()),
+            libc::minor(meta.dev()),
+            meta.ino()
+        )
+    }
+
+    #[test]
+    // trace:TASK-3855 trace:TASK-b6b1278890774ef993d2ebc327862470-1291.AC1 | ai:codex
+    fn reports_holder_across_pid_namespaces() {
+        let dir = tempfile::tempdir().unwrap();
+        let host = FakeProc::new(&dir.path().join("host"), "boot-a");
+        let lane = FakeProc::new(&dir.path().join("lane"), "boot-a");
+        let host_ns = INITIAL_PID_NAMESPACE_INODE;
+        let lane_ns = host_ns + 42;
+        host.add(10, 1, "host", 'S', 100, &["/usr/bin/host-writer"]);
+        host.add(
+            41,
+            10,
+            "lane",
+            'S',
+            200,
+            &["/usr/bin/lane-writer --token secret-fixture"],
+        );
+        lane.add(10, 1, "lane", 'S', 200, &["/usr/bin/lane-writer"]);
+        namespace(&host.root, 10, host_ns);
+        namespace(&host.root, 41, lane_ns);
+        fs::write(host.root.join("41/comm"), "lane-writer\n").unwrap();
+        namespace(&lane.root, 10, lane_ns);
+        symlink("10", host.root.join("self")).unwrap();
+        symlink("10", lane.root.join("self")).unwrap();
+
+        let meta = tempfile::tempfile().unwrap().metadata().unwrap();
+        assert_eq!(
+            describe_observed_holder(
+                &host.root,
+                Some(&meta),
+                || Some(lock_row(&meta, 41)),
+                || None
+            ),
+            "holder pid=41 starttime=200 command=\"lane-writer\"; operation unknown"
+        );
+        // The host writer's PID is hidden in the lane. The same number names
+        // a different process there and must never supply a command label.
+        let host_writer = HolderRecord {
+            pid: 10,
+            operation: Some("aida add".into()),
+            identity: DiagnosticProcessIdentity::capture(&host.root, Some(10)),
+        };
+        fs::create_dir(dir.path().join(".aida")).unwrap();
+        persist_holder(dir.path(), &host_writer).unwrap();
+        let describe = || {
+            describe_observed_holder(
+                &lane.root,
+                Some(&meta),
+                || Some(String::new()),
+                || recorded_holder(dir.path()),
+            )
+        };
+        let unverified = format!(
+            "{HOLDER_UNAVAILABLE}; last recorded holder in another PID namespace: {host_ns} (current holder unverified)"
+        );
+        assert_eq!(describe(), unverified);
+
+        // The old host writer dies. A sibling writer now holds the flock and
+        // is also invisible to the lane. The same-boot sidecar remains.
+        host.remove(10);
+        host.add(51, 1, "sibling", 'S', 300, &[]);
+        namespace(&host.root, 51, lane_ns + 1);
+        fs::write(host.root.join("51/comm"), "sibling\n").unwrap();
+        assert_eq!(
+            describe_observed_holder(
+                &host.root,
+                Some(&meta),
+                || Some(lock_row(&meta, 51)),
+                || recorded_holder(dir.path()),
+            ),
+            "holder pid=51 starttime=300 command=\"sibling\"; operation unknown"
+        );
+        assert_eq!(describe(), unverified);
+        lane.set_boot_id("boot-b");
+        assert_eq!(describe(), HOLDER_UNAVAILABLE);
+    }
+
+    #[test]
+    // trace:TASK-3855 trace:TASK-b6b1278890774ef993d2ebc327862470-1291.AC2 | ai:codex
+    fn falls_back_when_holder_cmdline_is_unreadable() {
+        let dir = tempfile::tempdir().unwrap();
+        let procfs = FakeProc::new(dir.path(), "boot-a");
+        let pid = 42;
+        procfs.add(
+            pid,
+            1,
+            "worker",
+            'S',
+            100,
+            &["/usr/bin/worker", "hidden-arg"],
+        );
+        namespace(&procfs.root, pid, INITIAL_PID_NAMESPACE_INODE);
+        symlink(pid.to_string(), procfs.root.join("self")).unwrap();
+        let process = procfs.root.join(pid.to_string());
+        fs::remove_file(process.join("cmdline")).unwrap();
+        // Reading a directory as cmdline fails even for a privileged test runner.
+        fs::create_dir(process.join("cmdline")).unwrap();
+        fs::write(process.join("comm"), "worker\nname\n").unwrap();
+        symlink("/usr/bin/worker-exe", process.join("exe")).unwrap();
+
+        let meta = tempfile::tempfile().unwrap().metadata().unwrap();
+        let describe = || {
+            describe_observed_holder(
+                &procfs.root,
+                Some(&meta),
+                || Some(lock_row(&meta, pid)),
+                || None,
+            )
+        };
+        assert_eq!(
+            describe(),
+            "holder pid=42 starttime=100 command=\"worker\\nname\"; operation unknown"
+        );
+        let describe_sidecar = || {
+            describe_observed_holder(
+                &procfs.root,
+                Some(&meta),
+                || None,
+                || {
+                    Some(HolderRecord {
+                        pid,
+                        operation: Some("aida add".into()),
+                        identity: DiagnosticProcessIdentity::capture(&procfs.root, Some(pid)),
+                    })
+                },
+            )
+        };
+        assert_eq!(
+            describe_sidecar(),
+            "unconfirmed holder: recorded writer pid=42 command=\"worker\\nname\"; operation=aida add"
+        );
+        fs::remove_file(process.join("comm")).unwrap();
+        assert_eq!(
+            describe(),
+            "holder pid=42 starttime=100 command=\"worker-exe\"; operation unknown"
+        );
+        assert_eq!(
+            describe_sidecar(),
+            "unconfirmed holder: recorded writer pid=42 command=\"worker-exe\"; operation=aida add"
+        );
+        fs::remove_file(process.join("exe")).unwrap();
+        assert_eq!(
+            describe(),
+            "holder pid=42: holder unavailable; operation unknown"
+        );
+        assert_eq!(
+            describe_sidecar(),
+            "unconfirmed holder: recorded writer pid=42 holder unavailable; operation=aida add"
+        );
+    }
+
+    #[test]
+    // trace:TASK-3855 trace:TASK-b6b1278890774ef993d2ebc327862470-1291.AC1 | ai:codex
+    fn armed_store_timeout_reports_foreign_record_without_reading_lock_metadata() {
+        let dir = tempfile::tempdir().unwrap();
+        let root = dir.path();
+        let lane = FakeProc::new(&root.join("proc"), "boot-a");
+        let host_ns = INITIAL_PID_NAMESPACE_INODE;
+        lane.add(1, 0, "lane", 'S', 100, &[]);
+        namespace(&lane.root, 1, host_ns + 1);
+        symlink("1", lane.root.join("self")).unwrap();
+
+        let _held = acquire(root).unwrap();
+        persist_holder(
+            root,
+            &HolderRecord {
+                pid: 420,
+                operation: Some("aida add".into()),
+                identity: DiagnosticProcessIdentity {
+                    pid_start_time: Some(500),
+                    pid_namespace: Some(host_ns),
+                    boot_id: Some("boot-a".into()),
+                },
+            },
+        )
+        .unwrap();
+
+        // rel add arms this deadline, but with no IO-pressure refusal the
+        // contender reaches the ordinary timeout first.
+        let err = std::thread::scope(|scope| {
+            scope
+                .spawn(|| {
+                    acquire_until(
+                        root,
+                        Some(
+                            std::time::SystemTime::now()
+                                + crate::io_pressure::FAIL_FAST_LOCK_BUDGET,
+                        ),
+                        Duration::from_millis(1250),
+                        false,
+                        &lane.root,
+                        |_| panic!("read lock metadata"),
+                    )
+                    .map(|_| ())
+                    .unwrap_err()
+                })
+                .join()
+                .unwrap()
+        });
+        let message = err.to_string();
+        assert!(message.contains("Timed out"), "{message}");
+        assert!(
+            message.contains(&format!(
+                "last recorded holder in another PID namespace: {host_ns}"
+            )),
+            "{message}"
+        );
+    }
 }

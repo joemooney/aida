@@ -33,6 +33,7 @@ fn record(verdict: &str, head: &str, at: &str, findings: &[&str]) -> JsonObj {
     let Value::Object(obj) = json!({
         "verdict": verdict,
         "reviewed_sha": head,
+        "reviewed_branch": "work",
         "recorded_by": "codex-reviewer-08",
         "recorded_at": at,
         "findings": findings,
