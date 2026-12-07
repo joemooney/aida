@@ -20,8 +20,13 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T19:44:05.519431629Z
-modified_at: 2026-12-07T22:12:01.934398544Z
+modified_at: 2026-12-07T22:19:06.249880259Z
 req_type: Task
+tags:
+- deferred-comment:finding-hash:36a02c76
+- deferred-comment:finding-hash:52e94837
+- deferred-comment:finding-hash:62ebbc55
+- deferred-comment:finding-hash:dc4d6574
 relationships:
 - rel_type: Child
   target_id: 01a250a7-d89a-76c1-9324-25662bc23112
@@ -102,6 +107,54 @@ comments:
   modified_at: 2026-12-07T20:51:53.936630915Z
   session_id: 01a251c9-b665-7161-8ab9-6aeb38b1fc05
   harness_version: 2.1.337 (Claude Code)
+- id: 01a25296-d31c-74a1-917c-6e5ea32fbc72
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:dc4d6574
+
+    from-review:TASK-B6B1278890774EF993D2EBC327862470-2146
+    Reviewed sha: a6a7603c272b1d15d08aaf36b6735fbf968f4b5f
+
+    AC2 says 'If the row is still pending after 2 minutes, with or without a thread, the launcher writes one log line and sends one mail'. Let a thread-bearing pending row enter the poll at 117 seconds, with a service check that completes successfully at 123 seconds. mail_wake_watch.rs:188–198 checks the deadline only before the blocking arm call. The row is still pending at 120, yet the call writes Armed and the reread at :219 stops the watch without either notice. Track the deadline independently of in-flight activation, and test crossing it during a successful arm.
+  created_at: 2026-12-07T22:19:05.884892160Z
+  modified_at: 2026-12-07T22:19:05.884892160Z
+  session_id: 01a252925bab
+- id: 01a25296-d397-7b21-b823-7b3848828f9e
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:52e94837
+
+    from-review:TASK-B6B1278890774EF993D2EBC327862470-2146
+    Reviewed sha: a6a7603c272b1d15d08aaf36b6735fbf968f4b5f
+
+    AC1 says the watch 'stops watching when ... the child has ended', and AC2 requires a timeout or failure report. If a late-thread pending row is encountered while the unit path is a FIFO with no writer, the new confirm_service read_to_string at mailbox_wake_run.rs:951 blocks before the systemctl budget. mail_wake_watch.rs:196–199 cannot then observe either the deadline or the child stop signal. A rotating parent can leave the blocked thread behind. The old hook has its separate 750 ms watchdog, while this new worker does not. Validate a bounded regular unit-file read through its opened handle and add coverage for a non-regular unit path.
+  created_at: 2026-12-07T22:19:06.007873946Z
+  modified_at: 2026-12-07T22:19:06.007873946Z
+  session_id: 01a252925bab
+- id: 01a25296-d411-7060-8a53-396cfe19385c
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:36a02c76
+
+    from-review:TASK-B6B1278890774EF993D2EBC327862470-2146
+    Reviewed sha: a6a7603c272b1d15d08aaf36b6735fbf968f4b5f
+
+    AC2 has no behavioral case demonstrating that a child which stays pending past the two-minute notice later writes Armed. The late-thread success test ends at 15 seconds (mail_wake_watch_tests.rs:104–123), while the test that crosses 120 seconds deliberately leaves every attempt unsaved (:135–179). Add the combined scenario with a successful late thread and assert one log line, one role message and the persisted Armed row.
+  created_at: 2026-12-07T22:19:06.129831749Z
+  modified_at: 2026-12-07T22:19:06.129831749Z
+  session_id: 01a252925bab
+- id: 01a25296-d489-7101-94f1-a5e33e1b7638
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:62ebbc55
+
+    from-review:TASK-B6B1278890774EF993D2EBC327862470-2146
+    Reviewed sha: a6a7603c272b1d15d08aaf36b6735fbf968f4b5f
+
+    AC4's mandated behavioral coverage is incomplete. story_150_codex_rotation_tests.rs:335–338 checks the deadline value but does not run a hook that exceeds that deadline, and :420–440 calls start(background=true) directly without entering a background launch. Add or point criterion-level traces to a hook deadline subprocess test and to a production background launch fixture. The supplied untraced list also still applies to AC1–AC4 at the criterion-link level: the in-diff tests have only TASK-HOME-2146-level trace comments. Link the relevant behavioral tests to the individual criteria.
+  created_at: 2026-12-07T22:19:06.249876784Z
+  modified_at: 2026-12-07T22:19:06.249876784Z
+  session_id: 01a252925bab
 history:
 - id: 01a2520a-4bc9-7cc0-80ed-769fcabd94b7
   author: joe
