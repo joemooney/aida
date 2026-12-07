@@ -7166,13 +7166,13 @@ pub(crate) fn resolved_agent_permission_summary(agent_type: &str, args: &[String
     }
 }
 
-/// Record a launch's mail-wake state on its row, arming at once when the
-/// row already carries the session's thread. Warns, never fails the launch.
+/// Stamp the wake state and arm here when a thread exists and supervision is off.
 // trace:STORY-HOME-096 | ai:claude
 fn stamp_launch_mail_wake(
     project_root: &std::path::Path,
     entry: &agent_registry::AgentRegistryEntry,
     state: agent_registry::MailWake,
+    supervised: bool,
 ) {
     let stamped = match agent_registry::set_mail_wake_on_row(project_root, entry, state) {
         Ok(row) => row,
@@ -7184,6 +7184,9 @@ fn stamp_launch_mail_wake(
             return;
         }
     };
+    if supervised {
+        return;
+    }
     let armed = crate::mail_wake::arm_pending(
         project_root,
         &stamped,
@@ -8022,6 +8025,7 @@ pub(crate) fn run_agent_generation_with_io(
             &mut deferred_warnings,
         )
     };
+    let supervised_wake = !background && mail_wake == Some(agent_registry::MailWake::Pending);
     let mut register = Some(|| {
         agent_registry::register_spawned_agent_with_row(
             &plan.project_root,
@@ -8047,7 +8051,7 @@ pub(crate) fn run_agent_generation_with_io(
             // hook arms it.
             // trace:STORY-HOME-096 | ai:claude
             if let Some(state) = mail_wake {
-                stamp_launch_mail_wake(&plan.project_root, &entry, state);
+                stamp_launch_mail_wake(&plan.project_root, &entry, state, supervised_wake);
             }
             entry.id
         })
@@ -8098,8 +8102,9 @@ pub(crate) fn run_agent_generation_with_io(
         },
         || {
             use crate::mail_wake::watch_pending;
-            let _wake_watch = (!background && mail_wake == Some(agent_registry::MailWake::Pending))
-                .then(|| watch_pending(&plan.project_root, config.agent_type, child_pid));
+            let _wake_watch = supervised_wake.then(|| {
+                watch_pending(&plan.project_root, config.agent_type, child_pid, &plan.name)
+            });
             if let Some(run) = contained.as_mut() {
                 let status = if background {
                     run.child.wait().map_err(anyhow::Error::from)

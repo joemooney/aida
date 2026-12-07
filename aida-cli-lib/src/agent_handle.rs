@@ -345,17 +345,26 @@ pub(crate) fn read_allocation_text(path: &Path, limit: u64) -> Result<Option<Str
 }
 
 pub(crate) fn checked_reservation(root: &Path, handle: &str) -> Result<Option<HandleReservation>> {
+    read_reservation(root, handle, true)
+}
+
+// trace:TASK-HOME-2141 | ai:codex
+pub(crate) fn read_reservation(
+    root: &Path,
+    handle: &str,
+    include_retired: bool,
+) -> Result<Option<HandleReservation>> {
     if handle_spelling_rejection(handle).is_some() {
         bail!("invalid reservation handle");
     }
     let body = match read_allocation_text(&reservation_path(root, handle), 65536)? {
-        Some(body) => Some(body),
-        None => read_allocation_text(
+        None if include_retired => read_allocation_text(
             &handles_dir(root)
                 .join("retired")
                 .join(format!("{handle}.toml")),
             65536,
         )?,
+        body => body,
     };
     body.map(|body| {
         let r: HandleReservation = toml::from_str(&body).context("invalid handle reservation")?;

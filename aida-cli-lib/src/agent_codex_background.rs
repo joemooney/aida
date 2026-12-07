@@ -1648,7 +1648,7 @@ pub(crate) fn supervise_attempt(
     } else {
         agent_registry::MailWake::Unsupported
     };
-    stamp_launch_mail_wake(&root, &row, wake);
+    stamp_launch_mail_wake(&root, &row, wake, false);
     let registered = step(Step::BeforeRegistered).and_then(|_| {
         let me = me.clone();
         receipt::compare_update(

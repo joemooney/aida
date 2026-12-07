@@ -14,7 +14,9 @@
 //! has decided, records the `[agents.codex] mail_wake` default, and arms it.
 // trace:STORY-HOME-096 | ai:claude
 // trace:STORY-2256 | ai:claude
+use crate::agent_registry::live_process_row;
 use crate::agent_registry::{AgentRegistryEntry, MailWake};
+use aida_core::proc_identity::{observe, ProcIdentity, Verdict};
 use anyhow::Result;
 use std::path::Path;
 use std::sync::mpsc::Sender;
@@ -234,31 +236,22 @@ pub(crate) fn arm_pending(
 }
 
 // trace:TASK-HOME-2141 | ai:codex
-pub(crate) fn watch_pending(root: &Path, kind: &str, pid: u32) -> Option<Sender<()>> {
-    use crate::agent_registry::live_process_row;
-    use crate::mailbox_wake_run::ensure_service;
-    use std::sync::mpsc::{channel, RecvTimeoutError};
+pub(crate) fn watch_pending(root: &Path, kind: &str, pid: u32, name: &str) -> Option<Sender<()>> {
+    use crate::mailbox_wake_run::ensure_service as ensure;
+    use std::sync::mpsc::{channel, RecvTimeoutError::Timeout};
     use std::time::{Duration, Instant};
-    let process = aida_core::proc_identity::ProcIdentity::capture(pid).ok()?;
+    let process = ProcIdentity::capture(pid).ok()?;
     let (stop, stopped) = channel();
-    let (root, kind) = (root.to_owned(), kind.to_owned());
+    let (root, kind, name) = (root.to_owned(), kind.to_owned(), name.to_owned());
     std::thread::Builder::new()
         .spawn(move || {
             let started = Instant::now();
             let mut warned = false;
-            while let Some(row) = live_process_row(&root, &kind, &process) {
-                if !poll_pending(
-                    &root,
-                    &row,
-                    started.elapsed().as_secs(),
-                    &mut warned,
-                    ensure_service,
-                ) || stopped.recv_timeout(Duration::from_secs(3))
-                    != Err(RecvTimeoutError::Timeout)
-                {
-                    break;
-                }
-            }
+            while live_process_row(&root, &kind, &process).is_some_and(|row| {
+                let secs = started.elapsed().as_secs();
+                poll_pending(&root, &row, &process, &name, secs, &mut warned, ensure)
+            }) && stopped.recv_timeout(Duration::from_secs(3)) == Err(Timeout)
+            {}
         })
         .ok()?;
     Some(stop)
@@ -267,6 +260,8 @@ pub(crate) fn watch_pending(root: &Path, kind: &str, pid: u32) -> Option<Sender<
 fn poll_pending(
     root: &Path,
     row: &AgentRegistryEntry,
+    process: &ProcIdentity,
+    name: &str,
     seconds: u64,
     warned: &mut bool,
     ensure_service: impl FnOnce(&Path) -> Result<()>,
@@ -275,29 +270,65 @@ fn poll_pending(
         return false;
     }
     if crate::mailbox_wake_run::row_thread(row).is_some() {
-        let _ = arm_pending(root, row, ensure_service);
+        let outcome = bind_row(root, &row.agent_type, process, name)
+            .and_then(|row| arm_pending(root, &row, ensure_service));
+        if let Some(warning) = outcome.and_then(|armed| armed.warning) {
+            deliver_warning(root, row, warning);
+        }
     } else if seconds >= 120 && !std::mem::replace(warned, true) {
-        warn_pending(root, row);
+        deliver_warning(root, row, format!("Mail wake for {name} still has no thread after two minutes. Once the thread is recorded, run: {}", manual_arm_commands(root, name)));
     }
     true
 }
 
-fn warn_pending(root: &Path, row: &AgentRegistryEntry) {
+// Compare and bind under the same namespace lock used by the hook.
+fn bind_row(root: &Path, kind: &str, id: &ProcIdentity, name: &str) -> Option<AgentRegistryEntry> {
+    use crate::agent_handle as handles;
+    let lock = handles::lock_namespace(root).ok()?;
+    let row = live_process_row(root, kind, id)?;
+    if row.mail_wake != Some(MailWake::Pending) || row.name.as_deref() != Some(name) {
+        return None;
+    }
+    let sid = row
+        .native_session_id
+        .iter()
+        .chain(&row.claude_session_id)
+        .find(|sid| uuid::Uuid::parse_str(sid.trim()).is_ok())?;
+    let r = handles::read_reservation(root, name, false).ok()??;
+    if r.registry_id.as_deref().is_some_and(|id| id != row.id)
+        || r.native_session_id.as_ref().is_some_and(|id| id != sid)
+    {
+        return None;
+    }
+    if r.registry_id.is_none() && r.native_session_id.is_none() {
+        let token = handles::launch_token_for(root, name).filter(|token| !token.is_empty())?;
+        let request = handles::HandleRequest {
+            agent_type: kind,
+            explicit: Some(name),
+            native_session_id: Some(sid),
+            registry_id: Some(&row.id),
+            launch_token: Some(&token),
+            ..Default::default()
+        };
+        if observe(id, true) != Verdict::Alive {
+            return None;
+        }
+        handles::reserve_handle_locked(root, &request, &lock).ok()?;
+    }
+    Some(row)
+}
+
+fn deliver_warning(root: &Path, row: &AgentRegistryEntry, body: String) {
     use aida_core::mailbox::{Intent, Message, Recipient, SenderSource};
-    use std::{
-        io::Write,
-        os::unix::fs::{MetadataExt, OpenOptionsExt},
-    };
-    let handle = row.name.as_deref().unwrap_or(&row.id);
-    let body = format!("Mail wake for {handle} still has no thread after two minutes. Once the thread is recorded, run: {}", manual_arm_commands(root, handle));
+    use std::io::Write;
+    use std::os::unix::fs::{MetadataExt, OpenOptionsExt};
     if let Ok(mut log) = std::fs::OpenOptions::new()
         .create(true)
         .append(true)
         .custom_flags(libc::O_NOFOLLOW | libc::O_NONBLOCK)
         .open(root.join(".aida/mail-wake-launch.log"))
     {
-        let regular = |meta: std::fs::Metadata| meta.is_file() && meta.nlink() == 1;
-        if log.metadata().is_ok_and(regular) {
+        if log.metadata().is_ok_and(|m| m.is_file() && m.nlink() == 1) {
             let _ = log.write_all(format!("{} {:?}\n", chrono::Utc::now(), body).as_bytes());
         }
     }
@@ -312,7 +343,7 @@ fn warn_pending(root: &Path, row: &AgentRegistryEntry) {
         to: Recipient::Agent(aida_core::team::canonical_role(role)),
         timestamp: chrono::Utc::now().timestamp_millis(),
         body,
-        subject: Some("Mail wake pending".into()),
+        subject: Some("Mail wake".into()),
         in_reply_to: None,
         urgent: false,
         intent: Intent::Fyi,

@@ -707,6 +707,7 @@ pub(crate) fn live_process_row(
     let body = aida_core::mailbox_identity::read_bounded_regular(&registry_path(root, &id))?;
     let row: AgentRegistryEntry = toml::from_str(&body).ok()?;
     (row.id == id
+        && row.agent_type == kind
         && row.ended_at.is_none()
         && registration_matches(&row, process)
         && proc_identity::observe(process, true) == Verdict::Alive)
@@ -1246,7 +1247,16 @@ pub(crate) fn heartbeat_session_agent_for(
         let lock = crate::agent_handle::lock_namespace(project_root)?;
         // Re-read under the lock so a concurrent launcher or hook write is
         // refreshed, not clobbered.
-        if let Some(mut row) = read(&path).filter(|row| own(row)) {
+        use crate::agent_handle::read_reservation;
+        let ready = |row: &AgentRegistryEntry| {
+            own(row)
+                && row
+                    .name
+                    .as_deref()
+                    .and_then(|name| read_reservation(project_root, name, false).ok()?)
+                    .is_none_or(|r| r.registry_id.is_some() || r.native_session_id.is_some())
+        };
+        if let Some(mut row) = read(&path).filter(ready) {
             row.last_active_at = Utc::now();
             row.pid_start = Some(current_identity.legacy().start);
             row.pid_namespace = Some(current_identity.pidns_inode);

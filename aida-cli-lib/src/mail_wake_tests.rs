@@ -1,5 +1,6 @@
 // trace:STORY-HOME-096 | ai:claude
 use super::*;
+use crate::agent_handle::{self, HandleRequest, HandleReservation, LAUNCH_TOKEN_ENV};
 use crate::agent_registry::{self, AgentRegistryEntry, MailWake};
 use std::cell::Cell;
 use std::path::PathBuf;
@@ -55,32 +56,16 @@ fn on_disk(project: &Path, id: &str) -> AgentRegistryEntry {
 }
 
 // trace:TASK-HOME-2141 | ai:codex
-#[test]
-fn task_home_2141_pending_notice_and_late_thread() {
-    use aida_core::mailbox::Recipient;
-    let dir = tempfile::tempdir().unwrap();
-    let root = &dir.path().join("wake test");
-    let process = aida_core::proc_identity::ProcIdentity::capture(std::process::id()).unwrap();
+fn interrupted(root: &Path) -> (ProcIdentity, AgentRegistryEntry, HandleReservation) {
+    let process = ProcIdentity::capture(std::process::id()).unwrap();
     let mut entry = row(root, "codex", process.pid, Some("pending"), None);
-    let mut warned = false;
-    let no_service = |_: &Path| panic!("no usable thread");
-    for state in [MailWake::Off, MailWake::Unsupported] {
-        entry.mail_wake = Some(state);
-        assert!(!poll_pending(root, &entry, 121, &mut warned, no_service));
-    }
-    entry.mail_wake = Some(MailWake::Pending);
-    assert!(poll_pending(root, &entry, 119, &mut warned, no_service));
-    assert!(!warned);
-    assert!(poll_pending(root, &entry, 120, &mut warned, no_service));
-    assert!(poll_pending(root, &entry, 121, &mut warned, no_service));
-    let mail = crate::mailbox_store::read_local_messages(root).unwrap();
-    assert_eq!(mail.len(), 1);
-    assert_eq!(mail[0].to, Recipient::Agent("implementer".into()));
-    let commands = manual_arm_commands(root, entry.name.as_deref().unwrap());
-    assert!(commands.starts_with(&format!("(cd '{}' &&", root.display())));
-    assert!(mail[0].body.contains(&commands));
-    let log = std::fs::read_to_string(root.join(".aida/mail-wake-launch.log")).unwrap();
-    assert_eq!(log.lines().count(), 1);
+    let request = HandleRequest {
+        agent_type: "codex",
+        explicit: entry.name.as_deref(),
+        launcher: true,
+        ..Default::default()
+    };
+    let reserved = agent_handle::reserve_handle(root, &request).unwrap();
     assert!(agent_registry::record_process_thread(root, "codex", &process, THREAD).is_none());
     entry.pid_start = Some(process.legacy().start);
     entry.pid_namespace = Some(process.pidns_inode);
@@ -88,13 +73,109 @@ fn task_home_2141_pending_notice_and_late_thread() {
     agent_registry::record_process_thread(root, "codex", &process, THREAD).unwrap();
     entry.claude_session_id = Some(THREAD.into());
     assert_eq!(on_disk(root, &entry.id), entry);
-    assert!(agent_registry::record_process_thread(root, "codex", &process, "other").is_none());
-    assert!(poll_pending(root, &entry, 122, &mut warned, |_| Ok(())));
-    assert_eq!(on_disk(root, &entry.id).mail_wake, Some(MailWake::Armed));
-    entry.claude_session_id = None;
-    entry.ended_at = Some(chrono::Utc::now());
-    agent_registry::write_entry(root, &entry).unwrap();
+    (process, entry, reserved)
+}
+
+fn assert_recipient(root: &Path, row: &AgentRegistryEntry, reservation: &HandleReservation) {
+    use aida_core::mailbox_identity::reservation_recipient;
+    let dir = agent_registry::agents_dir(root);
+    let name = &reservation.handle;
+    let recipient = reservation_recipient(&dir, name, &row.id, &[THREAD]).unwrap();
+    assert_eq!(recipient.as_str(), reservation.recipient_id);
+    let bound = agent_handle::load_reservation(root, name).unwrap();
+    assert_eq!(bound.native_session_id.as_deref(), Some(THREAD));
+}
+
+#[test]
+fn task_home_2141_prompt_finishes_interrupted_registration() {
+    let temp = tempfile::tempdir().unwrap();
+    let root = temp.path();
+    let (process, mut row, r) = interrupted(root);
+    let _env = agent_registry::test_support::AgentSessionIsolation::apply(&[
+        ("AIDA_AGENT_TYPE", Some("codex")),
+        (LAUNCH_TOKEN_ENV, r.launch_token.as_deref()),
+    ]);
+    use agent_registry::{heartbeat_session_agent_for as beat, AgentBinaryIdentity};
+    let binary = AgentBinaryIdentity::new("test".into(), "test".into());
+    let heartbeat = || beat(root, root, Some(THREAD), &binary, process.pid).unwrap();
+    heartbeat();
+    assert_recipient(root, &row, &r);
+    row = on_disk(root, &row.id);
+    for name in [r.handle.as_str(), "missing-name", "Legacy Name"] {
+        row.name = Some(name.into());
+        agent_registry::write_entry(root, &row).unwrap();
+        assert_eq!(heartbeat(), agent_registry::Heartbeat::Refreshed, "{name}");
+    }
+}
+
+#[test]
+fn task_home_2141_pending_notice_and_late_thread() {
+    let temp = tempfile::tempdir().unwrap();
+    let root = &temp.path().join("wake test");
+    let (process, mut row, r) = interrupted(root);
+    let poll =
+        |row: &AgentRegistryEntry, seconds, warned: &mut bool, service: fn(&Path) -> Result<()>| {
+            poll_pending(root, row, &process, &r.handle, seconds, warned, service)
+        };
+    let skip = |_: &Path| panic!("must skip arming");
+    let mut waiting = row.clone();
+    waiting.claude_session_id = None;
+    let mut warned = false;
+    for state in [MailWake::Off, MailWake::Unsupported] {
+        waiting.mail_wake = Some(state);
+        assert!(!poll(&waiting, 121, &mut warned, skip));
+    }
+    waiting.mail_wake = Some(MailWake::Pending);
+    for seconds in [119, 120, 121] {
+        assert!(poll(&waiting, seconds, &mut warned, skip));
+        assert_eq!(warned, seconds >= 120);
+    }
+    assert_warning(root, &r.handle, "after two minutes");
+    for other_row in [true, false] {
+        let mut foreign = r.clone();
+        foreign.registry_id = other_row.then(|| "other-row".into());
+        foreign.native_session_id = Some(if other_row { THREAD } else { "other-thread" }.into());
+        agent_handle::write_reservation(root, &foreign).unwrap();
+        assert!(poll(&row, 122, &mut warned, skip));
+        let actual = agent_handle::load_reservation(root, &r.handle).unwrap();
+        assert_eq!(actual, foreign);
+    }
+    agent_handle::write_reservation(root, &r).unwrap();
+    assert!(poll(&row, 123, &mut warned, |_| Ok(())));
+    assert_eq!(on_disk(root, &row.id).mail_wake, Some(MailWake::Armed));
+    assert_recipient(root, &row, &r);
+    agent_handle::assign_session_handle(root, &mut row, Some(THREAD));
+    assert_eq!(row.name.as_deref(), Some(r.handle.as_str()));
+    assert_recipient(root, &row, &r);
+    row.claude_session_id = None;
+    row.ended_at = Some(chrono::Utc::now());
+    agent_registry::write_entry(root, &row).unwrap();
     assert!(agent_registry::record_process_thread(root, "codex", &process, THREAD).is_none());
+}
+
+fn assert_warning(root: &Path, name: &str, text: &str) {
+    use aida_core::mailbox::Recipient;
+    let mail = crate::mailbox_store::read_local_messages(root).unwrap();
+    assert_eq!(mail.len(), 1);
+    assert_eq!(mail[0].to, Recipient::Agent("implementer".into()));
+    let commands = manual_arm_commands(root, name);
+    assert!(commands.starts_with(&format!("(cd '{}' &&", root.display())));
+    assert!(mail[0].body.contains(text) && mail[0].body.contains(&commands));
+    let log = std::fs::read_to_string(root.join(".aida/mail-wake-launch.log")).unwrap();
+    assert_eq!(log.lines().count(), 1);
+    assert!(log.contains(text));
+}
+
+#[test]
+fn task_home_2141_failed_arming_warns_once() {
+    let temp = tempfile::tempdir().unwrap();
+    let root = &temp.path().join("wake test");
+    let (process, row, r) = interrupted(root);
+    poll_pending(root, &row, &process, &r.handle, 1, &mut false, |_| {
+        anyhow::bail!("no systemd")
+    });
+    assert_eq!(on_disk(root, &row.id).mail_wake, Some(MailWake::Failed));
+    assert_warning(root, &r.handle, "no systemd");
 }
 
 // The flag, then the agents.toml default, then the Codex version decide a

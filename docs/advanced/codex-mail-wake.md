@@ -27,8 +27,8 @@ the launcher and the hook both try to arm one launch, a success wins: the row
 reads `armed` even if the other attempt failed first. Ending
 the agent, or `aida agent gc` finding its process gone, retires the row; the
 ledger is kept.
-The interactive launcher also watches for the exact thread. After two minutes pending,
-it logs to `.aida/mail-wake-launch.log` and mails manual arming commands to the session's role.
+If the thread is still missing after two minutes, the interactive launcher logs to
+`.aida/mail-wake-launch.log` and mails manual arming commands to the session's role.
 
 Hand-launched Codex seats are covered too. A seat started any other way, for
 example `aida session start --owns <ID>` and then `codex`, gets the same wake:
