@@ -11,12 +11,12 @@ description: |
   2. Other tests in review_prepare.rs that start a script they've just written get the same remedy.
   3. The test still proves that one transient runner failure is retried exactly once. No sleeps, no #[ignore], no weaker assertions.
   Tests only, at most 80 changed lines.
-status: InProgress
+status: Done
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T23:09:36.898041704Z
-modified_at: 2026-12-07T02:34:23.607787610Z
+modified_at: 2026-12-07T02:45:16.573688061Z
 req_type: Bug
 comments:
 - id: 01a24e5a-3269-70b0-8813-aaecf6f7da8d
@@ -36,6 +36,12 @@ comments:
   modified_at: 2026-12-07T02:34:23.607787610Z
   session_id: 01a24e340333
   harness_version: codex-cli 0.167.0
+- id: 01a24e64-289d-7a10-bab4-48b6bed53176
+  author: aida-publication-done
+  content: Implementer push e8b4f321905c declared this spec complete for its scope; Done until it lands.
+  created_at: 2026-12-07T02:45:16.573687003Z
+  modified_at: 2026-12-07T02:45:16.573687003Z
+  session_id: 01a24e340333
 history:
 - id: 01a24da1-47c8-7d82-b50b-d524db4dd7ee
   author: joe
@@ -59,6 +65,14 @@ history:
   session_id: 01a24e340333
   harness_version: codex-cli 0.167.0
   changes: []
+- id: 01a24e64-289d-7a10-bab4-48ae7ee72ea4
+  author: aida-publication-done
+  timestamp: 2026-12-07T02:45:16.573684Z
+  session_id: 01a24e340333
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Done
 execution_mode: drain
 filed_at:
   code_sha: ccd40f136b6e8f74f034f6866ad857a96a625d19
