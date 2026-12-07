@@ -19,12 +19,12 @@ description: |
   - Generate a structured review prompt with `aida review prompt --pr 5014` and verify each spec's acceptance criteria.
   - Approve and merge, or request changes by spec id.
   - Mark this story `completed` once the PR is merged.
-status: Draft
+status: Rejected
 priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-01T07:14:56.226324388Z
-modified_at: 2026-12-01T07:15:03.788582602Z
+modified_at: 2026-12-07T02:14:17.016011638Z
 req_type: Story
 relationships:
 - rel_type:
@@ -32,6 +32,12 @@ relationships:
   target_id: 01a20e45-d7f7-7aa0-81bb-272cc4c9cec6
   created_at: 2026-12-01T07:15:03.788284698Z
   created_by: dirtlab
+comments:
+- id: 01a24e47-c8b8-7113-8b08-2d1ba26ef9ce
+  author: aida-auto-bump
+  content: 'Auto-rejected: PR #5014 closed on the forge without merging.'
+  created_at: 2026-12-07T02:14:17.016271418Z
+  modified_at: 2026-12-07T02:14:17.016271418Z
 history:
 - id: 01a23075-0ffe-7440-9d44-5ed4ec9638ac
   author: dirtlab
@@ -44,6 +50,13 @@ history:
   session_id: 01a23a95-b640-7682-b6e0-1a0b91a27836
   harness_version: 2.1.335 (Claude Code)
   changes: []
+- id: 01a24e47-c8b8-7113-8b08-2d2d045d7e2f
+  author: aida-auto-bump
+  timestamp: 2026-12-07T02:14:17.016279685Z
+  changes:
+  - field_name: status
+    old_value: Draft
+    new_value: Rejected
 filed_at:
   code_sha: bd4d9763c95d9acfc906233c5311daa5aa96e2f6
   branch: main
