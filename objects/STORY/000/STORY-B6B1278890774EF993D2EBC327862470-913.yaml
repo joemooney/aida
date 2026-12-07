@@ -24,10 +24,12 @@ priority: High
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-06T16:59:23.539710933Z
-modified_at: 2026-12-06T22:34:26.009520176Z
+modified_at: 2026-12-07T00:07:53.100859122Z
 req_type: Story
 tags:
 - area:review-workbench
+- deferred-comment:finding-hash:7229bddc
+- deferred-comment:finding-hash:c2420274
 - deferred-comment:finding-hash:c2afa6e9
 - deferred-comment:finding-hash:ce85f5d0
 - deferred-comment:finding-hash:e983f157
@@ -82,6 +84,30 @@ comments:
   created_at: 2026-12-06T21:05:21.030638781Z
   modified_at: 2026-12-06T21:05:21.030638781Z
   session_id: 01a24d25d142
+- id: 01a24dd3-7638-7522-a41f-f528b7035627
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:7229bddc
+
+    from-review:STORY-B6B1278890774EF993D2EBC327862470-913
+    Reviewed sha: 9f72d37220aac530ef62e52f1f168e74d374c6e2
+
+    Deferred follow-up from the earlier review. review_ui.rs:1268 recomputes the entire changed-file inventory and all numstat batches for every per-file request, while request handling holds the shared state lock at :3107. The head now loads on demand and guards some duplicate requests, but forced refresh can still start a render-triggered request followed by a second forced file request at review_workbench.html:3050–3053. Share the pinned inventory and deduplicate refresh-triggered file requests so a costly PR scan does not hold up unrelated Workbench operations.
+  created_at: 2026-12-07T00:07:13.720839392Z
+  modified_at: 2026-12-07T00:07:13.720839392Z
+  session_id: 01a24dce3234
+- id: 01a24dd4-100c-7ff1-b274-8534b33cdd05
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:c2420274
+
+    from-review:STORY-B6B1278890774EF993D2EBC327862470-913
+    Reviewed sha: 9f72d37220aac530ef62e52f1f168e74d374c6e2
+
+    Deferred follow-up from the earlier review. review_ui.rs:56 and :1036–1040 hardcode the SHA-1 empty tree for any unresolved parent. The root-commit fallback fails in a SHA-256 repository and can mislabel a shallow non-root checkout as a root. Reuse review_prepare's object-format-aware empty tree and missing-parent handling.
+  created_at: 2026-12-07T00:07:53.100855513Z
+  modified_at: 2026-12-07T00:07:53.100855513Z
+  session_id: 01a24dce3234
 history:
 - id: 01a24c6b-239e-75b2-a8f2-b19104b695d2
   author: joe
