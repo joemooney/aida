@@ -201,11 +201,11 @@ fn owned(names: &[&str]) -> Vec<String> {
 }
 
 // trace:TASK-3903 | ai:codex
+// trace:BUG-2894 | ai:codex
 pub(crate) fn registered_watch_host(store: &Path, host: &str) -> anyhow::Result<bool> {
+    let registered = aida_core::allocation_authority::registered_node_ids(store)?;
     let nodes = aida_core::node::NodeRegistry::load(&store.join("registry/nodes.toml"))?;
-    Ok(nodes
-        .get(host)
-        .is_some_and(|entry| entry.retired_at.is_none()))
+    Ok(registered.contains(&host.to_ascii_lowercase()) && !nodes.is_retired(host))
 }
 
 impl LandingPolicy {

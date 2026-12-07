@@ -964,6 +964,7 @@ fn agreed_watch_host(root: &Path) -> Option<String> {
     (designation(&format!("refs/heads/{branch}"))? == host).then_some(host)
 }
 
+// trace:BUG-2894 | ai:codex
 fn apply_watch_host(root: &Path, tasks: &mut [Task], host: &str) {
     let store = store_root(root);
     if !crate::landing_policy::registered_watch_host(&store, host).unwrap_or(false) {
@@ -973,7 +974,10 @@ fn apply_watch_host(root: &Path, tasks: &mut [Task], host: &str) {
         Err(err) => {
             eprintln!("warning: could not identify landing watch node: {err:#}; keeping land watch running");
         }
-        Ok(Some(node)) if aida_core::node::validate_node_id(&node).is_ok() && node != host => {
+        Ok(Some(node))
+            if aida_core::node::validate_node_id(&node).is_ok()
+                && !node.eq_ignore_ascii_case(host) =>
+        {
             for task in tasks.iter_mut().filter(|t| is_land_watch(t)) {
                 task.watch_skip = Some(format!("skipped: watch_host is {host}"));
             }

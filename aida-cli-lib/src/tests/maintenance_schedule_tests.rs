@@ -1151,13 +1151,14 @@ fn watch_host_requires_agreement_and_a_known_node() {
     check(b.path(), None);
     crate::main_watch::tests::assert_scheduled_red_alert(b.path());
     let root = a.path();
-    for invalid in ["/checkout/B", "B ", "bad.token!", "", "Retired", "b"] {
+    for invalid in ["/checkout/B", "B ", "bad.token!", "", "Retired"] {
         tracking(root, Some(invalid));
         sync_local(root);
         check(root, None);
     }
-    tracking(root, Some("B"));
+    tracking(root, Some("b"));
     sync_local(root);
+    check(root, Some("b"));
     git(
         root,
         &["update-ref", "refs/heads/origin/main", "refs/heads/main"],
@@ -1232,6 +1233,79 @@ fn watch_host_requires_agreement_and_a_known_node() {
         let mut cron = Vec::new();
         emit_cron(root, &mut cron).unwrap();
         assert!(String::from_utf8(cron).unwrap().contains("renamed-watch"));
+    }
+}
+
+// trace:BUG-2894 | ai:codex
+#[test]
+fn watch_host_uses_shared_registry_and_refuses_retired_nodes() {
+    use crate::landing_policy::registered_watch_host;
+
+    let store = tempfile::tempdir().unwrap();
+    let registry = store.path().join("registry");
+    std::fs::create_dir(&registry).unwrap();
+    let label_node = "0123456789abcdef0123456789abcdef";
+    let root_node = "abcdef0123456789abcdef0123456789";
+    let aliases = registry.join("node_aliases.toml");
+    std::fs::write(
+        &aliases,
+        format!("[[binding]]\nlabel = 'HOME' # current label\nnode = '{label_node}'\n"),
+    )
+    .unwrap();
+    std::fs::write(
+        registry.join("root.yaml"),
+        format!("holder_node: '{root_node}'\nepoch: 1\n"),
+    )
+    .unwrap();
+    let watch_host = |host| registered_watch_host(store.path(), host).unwrap();
+    assert!(watch_host(label_node));
+    assert!(watch_host(root_node));
+    assert!(!watch_host("unknown"));
+
+    let mut nodes = aida_core::node::NodeRegistry::default();
+    for id in [label_node, root_node] {
+        nodes.register_specific(id.to_uppercase(), 0, String::new(), None);
+        nodes.nodes.last_mut().unwrap().retired_at = Some(Utc::now());
+    }
+    std::fs::write(
+        registry.join("nodes.toml"),
+        toml::to_string(&nodes).unwrap(),
+    )
+    .unwrap();
+    assert!(!watch_host(label_node));
+    assert!(!watch_host(root_node));
+
+    std::fs::remove_file(&aliases).unwrap();
+    std::fs::create_dir(&aliases).unwrap();
+    assert!(registered_watch_host(store.path(), root_node).is_err());
+}
+
+// trace:BUG-2894 | ai:codex
+#[test]
+fn watch_host_matches_clone_case_and_keeps_watch_on_registry_error() {
+    use crate::landing_policy::registered_watch_host;
+
+    for (node, runs_watch) in [("b", true), ("a", false)] {
+        let project = tempfile::tempdir().unwrap();
+        let root = project.path();
+        init_watch_node(root, node);
+        tracking(root, Some("B"));
+        sync_local(root);
+
+        let watch_is_scheduled = || {
+            load_registry(root)
+                .unwrap()
+                .unwrap()
+                .tasks
+                .iter()
+                .any(is_land_watch)
+        };
+        assert_eq!(watch_is_scheduled(), runs_watch);
+
+        let store = store_root(root);
+        std::fs::write(store.join("registry/node_aliases.toml"), "[").unwrap();
+        assert!(registered_watch_host(&store, "B").is_err());
+        assert!(watch_is_scheduled());
     }
 }
 
