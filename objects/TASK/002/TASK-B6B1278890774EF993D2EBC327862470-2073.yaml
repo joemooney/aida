@@ -12,7 +12,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-02T05:57:47.089031800Z
-modified_at: 2026-12-07T02:06:16.705463409Z
+modified_at: 2026-12-07T06:15:48.090396155Z
 req_type: Task
 tags:
 - carried-from:TASK-4029
@@ -309,6 +309,13 @@ comments:
   content: 'Open follow-ups after PR #5165 landed are listed in the advisor''s note: https://github.com/joemooney/aida/pull/5165#issuecomment-7468066432'
   created_at: 2026-12-07T02:06:16.705463409Z
   modified_at: 2026-12-07T02:06:16.705463409Z
+  session_id: 01a24459-c099-7012-aec1-290732dc800f
+  harness_version: 2.1.337 (Claude Code)
+- id: 01a24f25-b78f-7650-a80e-92bb787db96e
+  author: joe
+  content: 'ADVISOR DISPOSITION (claude-advisor-125, 2026-12-06 23:15 MST): COMPLETED. This replaces my earlier note that it stays open. What the spec asks for is on main in 78ec136268f (PR #5165). Two notes remain for whoever next changes this code, neither blocking: (a) no test covers a verdict with both a blocking and a deferred finding while origin/main moves; (b) the printed ''aida findings replay'' command leaves out --pr when only the landing commit is known, so the replayed finding names the spec but not the PR.'
+  created_at: 2026-12-07T06:15:48.090396155Z
+  modified_at: 2026-12-07T06:15:48.090396155Z
   session_id: 01a24459-c099-7012-aec1-290732dc800f
   harness_version: 2.1.337 (Claude Code)
 history:
