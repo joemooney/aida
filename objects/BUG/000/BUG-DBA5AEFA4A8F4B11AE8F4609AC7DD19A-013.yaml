@@ -1,0 +1,34 @@
+id: 01a24e9f-8f0b-7e20-90b3-a3edcb2eec7f
+spec_id: BUG-dba5aefa4a8f4b11ae8f4609ac7dd19a-013
+title: aida intent checks the whole message history again in every command, so pull times out on a long history
+description: |
+  Found by the loopback test SPIKE-717 (defect 3), binary c84b9a37020.
+
+  With per-writer enrollment, every `aida intent` command checks the whole message history again. The saved checkpoint is never used, because `branch_history` accepts it only for `version == 1`. Pull took 15 to 38 s at 800 messages. At 1,600 messages it hit the 30 s validation deadline in three runs and passed once, in 38 s.
+
+  ## Acceptance
+  1. With per-writer enrollment, a pull after a fully checked pull validates only the new commits.
+  2. The checkpoint counts only for the same remote, branch, writer and enrollment, and only if the checked commit is an ancestor of the new head. Otherwise the history is checked in full, or refused as today.
+  3. A changed, missing or damaged checkpoint never lets an unchecked commit through.
+  4. A first check of 1,600 messages finishes, or stops with a clear message and continues from there at the next pull.
+
+  ## Tests
+  - Count the validated commits after one new message on a long history: one, not all. No wall-clock limits.
+  - A rewritten history and a tampered checkpoint are not accepted.
+
+  Draft: no lane before the identity design on STORY-2652 is signed off.
+status: Draft
+priority: High
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-07T03:50:09.419181490Z
+modified_at: 2026-12-07T03:50:09.419181490Z
+req_type: Bug
+tags:
+- intent
+filed_at:
+  code_sha: d59399faf948dd8e95a47774b80d59eeccf56f05
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: d59399faf9
