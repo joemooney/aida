@@ -211,6 +211,9 @@ fn bug_2885_refs_only_range_respects_session_end_publications() {
         "origin",
         "https://github.com/acme/widget.git",
     ]);
+    let mut specs = RequirementsStore::default();
+    specs.requirements.push(spec("BUG-77"));
+    specs.requirements[0].status = aida_core::RequirementStatus::Approved;
     let store = repo.join(".aida-store");
     git(&["init", "-q", "-b", "aida-store", ".aida-store"]);
     std::fs::create_dir_all(repo.join(".aida")).unwrap();
@@ -221,7 +224,7 @@ fn bug_2885_refs_only_range_respects_session_end_publications() {
     .unwrap();
     crate::test_env::home_fixture_backend(&store)
         .unwrap()
-        .save(&RequirementsStore::default())
+        .save(&specs)
         .unwrap();
 
     let gh = dir.path().join("gh");
@@ -318,6 +321,38 @@ fn bug_2885_refs_only_range_respects_session_end_publications() {
             assert!(calls.contains("queue add STORY-900"), "{calls}");
         }
     }
+    // A verdict at the head: the drain still needs a real review request.
+    std::fs::write(&receipt, refusal).unwrap();
+    git(&["-C", ".aida-store", "add", "-A", "reviews"]);
+    git(&["-C", ".aida-store", "commit", "-qm", "publish verdict"]);
+    std::fs::write(&log, "").unwrap();
+    let drain = AutoQueueOrigin::Drain;
+    let outcome = try_auto_queue_pr_review_unbumped(&repo, "feat", "fixture", drain);
+    assert_eq!(outcome.review_spec.as_deref(), Some("STORY-900"));
+    let calls = std::fs::read_to_string(&log).unwrap();
+    assert!(calls.contains("queue add STORY-900"), "{calls}");
+    // Session end moves the branch's spec only if the PR covers a spec.
+    git(&["branch", "bug-77-empty", "main"]);
+    git(&["branch", "bug-77-slice", "feat"]);
+    let script = std::fs::read_to_string(&gh).unwrap();
+    for (branch, message, moved) in [
+        ("bug-77-gone", "cannot read commits", false),
+        ("bug-77-empty", "trailers", false),
+        ("bug-77-slice", fix, true),
+    ] {
+        crate::test_exec::write_executable(&gh, script.replace("feat", branch));
+        let outcome = crate::live_work::try_auto_queue_pr_review(&repo, branch, "fixture", origin);
+        let specs = crate::test_env::home_fixture_storage(&store)
+            .load()
+            .unwrap();
+        let status = &specs.get_requirement_by_spec_id("BUG-77").unwrap().status;
+        let in_progress = *status == aida_core::RequirementStatus::InProgress;
+        assert_eq!(in_progress, moved, "{branch}: {}", outcome.summary);
+        assert!(outcome.summary.contains(message), "{}", outcome.summary);
+    }
     let pending = r#"{"verdict":"approved","reviewed_sha":"1234","sweep_pending":true}"#;
     assert!(reviewed_head_summary("PR-42", "1234", pending).is_none());
+    let rejected = r#"{"verdict":"rejected","reviewed_sha":"1234"}"#;
+    let summary = reviewed_head_summary("PR-42", "1234", rejected).unwrap();
+    assert!(summary.ends_with("REJECTED. Do not merge."), "{summary}");
 }

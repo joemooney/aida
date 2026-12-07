@@ -1197,8 +1197,8 @@ aida session end <lease-id>      # cwd-back via the shell wrapper; the
 ```
 
 `aida session end` never tries to delete the local branch itself — it removes
-the worktree and prints `branch <name> retained — merge or git branch -D
-<name> when ready`. Recipe 1 lets `gh --delete-branch` do the local cleanup
+the worktree and prints that the branch is retained, with the `git branch -D`
+command that deletes it. Recipe 1 lets `gh --delete-branch` do the local cleanup
 after the worktree is gone; recipe 2 skips `--delete-branch` entirely and
 the lingering local branch is harmless. Either way, the lease + worktree get
 cleaned and `aida pull` auto-bumps the spec's status from Done → Completed
