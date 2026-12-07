@@ -1899,13 +1899,14 @@ fn open_confined_output_dir_labeled(
     root: &Path,
     path: &Path,
     create_parents: bool,
+    outside_label: &str,
     label: &str,
 ) -> Result<(PinnedDir, std::ffi::OsString)> {
     use std::path::Component;
 
     let relative = if path.is_absolute() {
         path.strip_prefix(root)
-            .map_err(|_| anyhow::anyhow!("{label} outside repository"))?
+            .map_err(|_| anyhow::anyhow!("{outside_label} outside repository"))?
     } else {
         path
     };
@@ -1950,12 +1951,12 @@ fn open_confined_output_dir_labeled(
 /// component-by-component `O_NOFOLLOW` traversal as [`write_output`].
 // trace:STORY-b6b1278890774ef993d2ebc327862470-924 | ai:antigravity
 pub(crate) fn open_confined_output_dir(root: &Path, path: &Path) -> Result<PinnedDir> {
-    Ok(open_confined_output_dir_labeled(root, path, false, "output path")?.0)
+    Ok(open_confined_output_dir_labeled(root, path, false, "output path", "output path")?.0)
 }
 
 // trace:TASK-3862 BUG-2802 | ai:codex
 pub(crate) fn write_output(root: &Path, path: &Path, text: &str) -> Result<()> {
-    let (dir, name) = open_confined_output_dir_labeled(root, path, true, "--write")?;
+    let (dir, name) = open_confined_output_dir_labeled(root, path, true, "output path", "--write")?;
     replace_output_mode(&dir, &name, text.as_bytes(), true)
 }
 
@@ -1963,7 +1964,8 @@ pub(crate) fn write_output(root: &Path, path: &Path, text: &str) -> Result<()> {
 /// any existing destination (`linkat` fails with `EEXIST` if `path` exists).
 // trace:STORY-3120 | ai:antigravity
 pub(crate) fn write_output_no_overwrite(root: &Path, path: &Path, text: &str) -> Result<()> {
-    let (dir, name) = open_confined_output_dir_labeled(root, path, true, "output path")?;
+    let (dir, name) =
+        open_confined_output_dir_labeled(root, path, true, "output path", "output path")?;
     replace_output_mode(&dir, &name, text.as_bytes(), false)
 }
 
@@ -2100,7 +2102,7 @@ pub(crate) fn set_confined_step_hook(hook: Option<Box<dyn FnMut(&str)>>) {
 /// and Git-metadata boundaries as [`write_output`].
 // trace:STORY-3120 | ai:antigravity
 fn append_output_line(root: &Path, path: &Path, line: &str) -> Result<()> {
-    let (dir, name) = open_confined_output_dir_labeled(root, path, true, "--write")?;
+    let (dir, name) = open_confined_output_dir_labeled(root, path, true, "--write", "--write")?;
     append_output_at(&dir, &name, line)
 }
 
