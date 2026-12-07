@@ -241,6 +241,7 @@ pub enum FindingsCommand {
     // trace:TASK-4201 | ai:codex
     Replay {
         /// The spec ID under which the verdict was recorded.
+        #[clap(value_parser = crate::spec_arg::spec_id)]
         spec: String,
 
         /// PR number for the finding's review provenance, if known.
