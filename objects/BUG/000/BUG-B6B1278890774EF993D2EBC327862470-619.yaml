@@ -26,7 +26,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T21:24:37.009153481Z
-modified_at: 2026-12-07T13:20:51.381551492Z
+modified_at: 2026-12-07T13:44:24.274874909Z
 req_type: Bug
 comments:
 - id: 01a24da5-daf0-7820-8be5-deb4305ca20f
@@ -216,6 +216,13 @@ comments:
   created_at: 2026-12-07T13:20:51.381548616Z
   modified_at: 2026-12-07T13:20:51.381548616Z
   session_id: 01a25097722b
+- id: 01a250bf-9d7b-7350-93ff-60a3d8173dfb
+  author: joe
+  content: 'ADVISOR (2026-12-07 06:45), from the review of PR #5349 at c7920bef73d, notes for later: (1) a guessed lookup (a word in backticks that is an installed aida-* extension) whose help hangs or is killed twice should count as ''not a command'' instead of stopping the check; (2) a failed probe is reported only after other queued retries; (3) no test covers exclusive retries of different commands. #5349 goes into integration on the operator ruling of 06:09, without an approval.'
+  created_at: 2026-12-07T13:44:24.274874909Z
+  modified_at: 2026-12-07T13:44:24.274874909Z
+  session_id: 01a250b0-c154-7951-b74d-437463dafa42
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a24d44-8452-7ed0-824f-2a2c1af987f7
   author: joe
