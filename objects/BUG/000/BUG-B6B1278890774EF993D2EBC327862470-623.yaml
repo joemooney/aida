@@ -23,7 +23,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T08:32:06.914052307Z
-modified_at: 2026-12-07T16:41:35.621172794Z
+modified_at: 2026-12-07T16:41:38.540300188Z
 req_type: Bug
 tags:
 - area:sync
@@ -339,6 +339,20 @@ comments:
   content: 'Returned from NeedsAttention to Approved via `aida queue rework`. It was shelved on: reviewer/verdict:request-changes: Round 3 of BUG-2875 at baa720f31141a3c9d74b118891673b513621771b. Read the complete landing diff from protected main and merge base aaeba1af37472671ff856013e6543dc9dc7736e0 to tree 5951bb71c34434d179295aabe1ec7086ebcb7a60. The evidence file matches the local Git diff byte for byte. The exact-head FAST gates and compile were running at review time. Review used source and existing evidence.. No triage reason was given.'
   created_at: 2026-12-07T16:41:35.621170548Z
   modified_at: 2026-12-07T16:41:35.621170548Z
+  session_id: 01a25155-03c5-7b83-8c7c-fb759cd63979
+  harness_version: 2.1.337 (Claude Code)
+- id: 01a25161-df28-73f0-84da-6aa3022bd564
+  author: joe
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (BUG-2875):
+    Verdict: CHANGES REQUESTED
+    Reviewed commit: baa720f31141
+    Recorded: 2026-12-07T16:27:10.343454074+00:00
+    Findings:
+    1. aida-core/src/conflict.rs:550-566 carries a losing status transition's reopen fence into the merged requirement. Start with Approved and no implementation_info. Upstream edits the status to In Progress. Locally, edit Approved → Done → Rejected while the code checkout is at R, where an otherwise eligible landing S for this requirement is an ancestor of R. The ordinary status edit calls record_reopen (aida-cli-lib/src/requirements_cli.rs:1813), which writes reopened_at_sha=R on Done → Rejected (aida-cli-lib/src/completion.rs:300-318). The pull keeps upstream In Progress, but without_completion strips only completed_at, completion_sha and completion_repo. The remaining local reopen fence is the sole change to the normalized implementation_info and is copied into the result. Replay of S then refuses as stale at aida-cli-lib/src/db_reconcile.rs:140-148. Protected main aaeba1af37472671ff856013e6543dc9dc7736e0 keeps upstream's absent implementation_info for this same conflict. Both versions union status history, but that fallback only recognizes a latest deliberate Done/Completed → Approved (db_reconcile.rs:219-244), so it does not fence S for this input. Preserve a reopen fence for the status transition that survives, and cover the discarded-reopen replay and a kept reopen. Previous reviewed head 6b6cad5e3daba628c83b18cb9acd5a886d7b4e11: yes, the same scenario failed. Its conflict.rs:550-563 removes only completed_at before the same scalar merge, so it also copies R. This is separate from the previous finding about a discarded completion SHA and repository, which is fixed at this head.
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-12-07T16:41:38.344042299Z
+  modified_at: 2026-12-07T16:41:38.344042299Z
   session_id: 01a25155-03c5-7b83-8c7c-fb759cd63979
   harness_version: 2.1.337 (Claude Code)
 history:
