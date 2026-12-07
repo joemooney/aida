@@ -28,9 +28,14 @@ priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T05:45:57.664419045Z
-modified_at: 2026-12-07T18:32:49.370012805Z
+modified_at: 2026-12-07T18:45:31.642509053Z
 req_type: Bug
 tags:
+- deferred-comment:finding-hash:3e95b33b
+- deferred-comment:finding-hash:509cd3d9
+- deferred-comment:finding-hash:60e45f3e
+- deferred-comment:finding-hash:c592c079
+- deferred-comment:finding-hash:eeca9114
 - review
 - session-end
 - track:integration
@@ -75,6 +80,71 @@ comments:
   created_at: 2026-12-07T18:32:49.370007199Z
   modified_at: 2026-12-07T18:32:49.370007199Z
   session_id: 01a2518f2d49
+- id: 01a251d3-48e8-78d1-aab1-74fb8a78e3f2
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:60e45f3e
+
+    from-review:BUG-2885
+    Reviewed sha: db082f409544dcec10c6a3a2873c57104d301a5c
+
+    ac3f0500 says “If the PR has a final verdict at its current head, session end files no review request and says in one line which verdict it found.” With a valid signed rejected publication at the live head, readable coverage and no existing story, reviewed_head_summary drops Rejected via the wildcard and the caller files a new request. Rejected is a supported terminal receipt decision (gate/review_publication.rs:585–588). Handle REJECTED with matching guidance and exercise a signed rejected receipt through the handoff. Main 032e984b2fb0 also filed; this misses the claimed behavior.
+  created_at: 2026-12-07T18:45:30.984835156Z
+  modified_at: 2026-12-07T18:45:30.984835156Z
+  session_id: 01a251cf38af
+  harness_version: 2.1.337 (Claude Code)
+- id: 01a251d3-4980-7072-b18d-648508f7eaec
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:c592c079
+
+    from-review:BUG-2885
+    Reviewed sha: db082f409544dcec10c6a3a2873c57104d301a5c
+
+    ac3f0500 also fails on the recording host for a readable current-head final verdict on the canonical local change ledger when the node has no review-publisher configuration. The canonical recorder explicitly allows this in gate/review_publication.rs:684–686. With an attested local request-changes verdict, readable coverage and no existing story, the new publication-only lookup returns None and session end files a request. Use the existing effective local verdict reader when shared publication evidence is conclusively absent, preserving the file-on-unreadable rule and exact-head/provisional checks. Main 032e984b2fb0 also filed; this misses the claimed behavior.
+  created_at: 2026-12-07T18:45:31.136644728Z
+  modified_at: 2026-12-07T18:45:31.136644728Z
+  session_id: 01a251cf38af
+  harness_version: 2.1.337 (Claude Code)
+- id: 01a251d3-4a18-7193-a994-b7f2943cd17f
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:509cd3d9
+
+    from-review:BUG-2885
+    Reviewed sha: db082f409544dcec10c6a3a2873c57104d301a5c
+
+    ac9cad13 says “The suggested next step fits the verdict. It never suggests merging a PR whose changes were refused.” Close an ordinary non-clone worktree with a current signed request-changes verdict. The changed handoff correctly suppresses the workflow hint and says to fix findings, but session_end.rs:2291–2296 has already printed “branch … retained — merge or git branch -D … when ready”. Make that branch-retention message neutral or verdict-aware, and assert the absence of merge guidance across both output streams. This suggestion already existed on main 032e984b2fb0 and remains on integration 5f0c7939132b. It still defeats the PR's claimed end-to-end behavior.
+  created_at: 2026-12-07T18:45:31.288216358Z
+  modified_at: 2026-12-07T18:45:31.288216358Z
+  session_id: 01a251cf38af
+  harness_version: 2.1.337 (Claude Code)
+- id: 01a251d3-4ab4-7e23-8bc0-1b3e3e6d666c
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:eeca9114
+
+    from-review:BUG-2885
+    Reviewed sha: db082f409544dcec10c6a3a2873c57104d301a5c
+
+    The supplied untraced list gives ac3f0500, ac8f45f8, ac1f3543, ac8e2c70 and ac9cad13 for BUG-dba5aefa4a8f4b11ae8f4609ac7dd19a-021. The new test provides behavioral evidence for the shared approval, request-changes, older head and malformed-receipt cases but still carries only the old TASK-1955 trace. Add criterion-level traces for the behaviors each test actually asserts, including the missing final-verdict and output cases when fixed.
+  created_at: 2026-12-07T18:45:31.444480974Z
+  modified_at: 2026-12-07T18:45:31.444480974Z
+  session_id: 01a251cf38af
+  harness_version: 2.1.337 (Claude Code)
+- id: 01a251d3-4b7a-7ef2-b493-f4dd14e4398f
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:3e95b33b
+
+    from-review:BUG-2885
+    Reviewed sha: db082f409544dcec10c6a3a2873c57104d301a5c
+
+    Each ordinary session close with an open PR now performs a second retrying metadata lookup immediately after pr_base_head already requested the same metadata fields. On a transient GitHub outage after the first reply, the new probe can consume multiple 15-second attempts and backoffs before an otherwise unchanged queue fallback. Reuse one validated observation for live SHA and refs, retaining the existing queue fallback for unreadable verdict evidence. Main 032e984b2fb0 and merge base 132c117531b5 issue only the first metadata lookup on this path.
+  created_at: 2026-12-07T18:45:31.642495746Z
+  modified_at: 2026-12-07T18:45:31.642495746Z
+  session_id: 01a251cf38af
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a24f8d-e218-7761-9087-be4ac71b0db4
   author: joe
