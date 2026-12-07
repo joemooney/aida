@@ -1916,6 +1916,54 @@ pub fn resolve_forge_kind(project_root: &Path) -> ForgeKind {
         .unwrap_or(ForgeKind::None)
 }
 
+/// Pure read-only forge resolution (never mutates `.aida/config.toml`).
+// trace:STORY-b6b1278890774ef993d2ebc327862470-910 | ai:antigravity
+pub(crate) fn resolve_forge_kind_readonly(project_root: &Path) -> ForgeKind {
+    if let Some(k) = read_forge_config(project_root) {
+        if k == ForgeKind::None {
+            if let Some(detected) = origin_url(project_root)
+                .map(|u| detect_forge_kind(&u))
+                .filter(|detected| *detected != ForgeKind::None)
+            {
+                return detected;
+            }
+        }
+        return k;
+    }
+    origin_url(project_root)
+        .map(|u| detect_forge_kind(&u))
+        .unwrap_or(ForgeKind::None)
+}
+
+/// Extract `owner/repo` from a GitHub `origin` remote URL (`https://github.com/o/r(.git)`
+/// or `git@github.com:o/r(.git)`), read-only.
+// trace:STORY-b6b1278890774ef993d2ebc327862470-910 | ai:antigravity
+pub(crate) fn origin_github_repo_slug(project_root: &Path) -> Option<String> {
+    let url = origin_url(project_root)?;
+    let trimmed = url.trim().trim_end_matches('/').trim_end_matches(".git");
+    let rest = trimmed
+        .strip_prefix("https://github.com/")
+        .or_else(|| trimmed.strip_prefix("http://github.com/"))
+        .or_else(|| trimmed.strip_prefix("ssh://git@github.com/"))
+        .or_else(|| trimmed.strip_prefix("git@github.com:"))?;
+    let mut parts = rest.split('/');
+    let owner = parts.next()?.trim();
+    let repo = parts.next()?.trim();
+    if owner.is_empty()
+        || repo.is_empty()
+        || parts.next().is_some()
+        || !owner
+            .chars()
+            .all(|c| c.is_ascii_alphanumeric() || matches!(c, '-' | '_' | '.'))
+        || !repo
+            .chars()
+            .all(|c| c.is_ascii_alphanumeric() || matches!(c, '-' | '_' | '.'))
+    {
+        return None;
+    }
+    Some(format!("{owner}/{repo}"))
+}
+
 // trace:TASK-3847 | ai:codex
 pub(crate) const CORE_BUDGET_CATEGORY: &str = "github-core-budget";
 

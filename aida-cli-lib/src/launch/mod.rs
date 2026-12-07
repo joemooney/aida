@@ -33,6 +33,8 @@ pub(crate) mod review_challenger;
 pub(crate) mod review_propose_fixes;
 pub(crate) mod review_runner;
 pub(crate) mod review_tuning;
+// trace:STORY-b6b1278890774ef993d2ebc327862470-910 | ai:antigravity
+pub(crate) mod review_work_item_cmd;
 pub(crate) mod spawn;
 
 pub(crate) use context::{LaunchContext, LaunchRefusal, LaunchRequest};
