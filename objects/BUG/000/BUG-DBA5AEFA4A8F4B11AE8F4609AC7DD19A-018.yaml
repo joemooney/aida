@@ -1,0 +1,37 @@
+id: 01a24ed6-4b15-7550-ad90-a3b54f3387ee
+spec_id: BUG-dba5aefa4a8f4b11ae8f4609ac7dd19a-018
+title: A store write completes an interrupted reconcile merge without the check for lost specs
+description: |
+  If `aida remote reconcile` is killed during its union merge, the store worktree keeps an unfinished merge. The next store write, for example `aida add`, then completes that merge inside its own commit. The check that no spec is lost and the check for colliding ID blocks run only in `reconcile`, so nobody runs them on that commit. Reproduced by the node-communication session in a throwaway repository (SPIKE-717).
+
+  Cause, read on main 29535c05060: every locked store write calls `ensure_store_write_safe` (aida-core/src/git_ops.rs), which asks `store_worktree_issue`. That function refuses a detached store, a wrong branch and an unfinished rebase. It never asks `merge_in_progress`.
+
+  There is no AIDA command that repairs this today. For an unfinished rebase, the refusal names the plain Git commands. The matching command here is `git -C <store> merge --abort`; `reconcile` can then run again.
+
+  ## Acceptance
+  - A store write that finds an unfinished merge refuses before it changes any file, index entry or ref. The message says what is unfinished and names one repair command. AIDA repairs nothing by itself.
+  - `aida remote reconcile` still finishes its own merge. Only a merge that was already there when the outermost store lock was taken is refused.
+  - The text for an unfinished rebase stays as it is, and a merge never gets the rebase advice.
+  - `aida doctor` reports the state, as it does for an unfinished rebase.
+  - After the named command, the specs are as before the interrupted merge, uncommitted store files written earlier by a contained lane are still there, and `reconcile` completes. If the command can't keep such files, the message says to save them first.
+
+  ## Tests
+  - A merge stopped before its commit, with and without conflicts, then `aida add`, a queue write and a pending-changes commit: all refuse, and HEAD, index and files are unchanged. These fail on main.
+  - `reconcile` with a conflict that it resolves itself still works.
+  - The repair command followed by `reconcile`, with a pending uncommitted spec file.
+status: Draft
+priority: High
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-07T04:49:56.501636938Z
+modified_at: 2026-12-07T04:49:56.501636938Z
+req_type: Bug
+tags:
+- bridge
+- store-sync
+filed_at:
+  code_sha: 29535c050608e6c9d7f25d43d81c06c32f976bfe
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: 29535c0506
