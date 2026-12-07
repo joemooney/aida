@@ -1,0 +1,32 @@
+id: 01a252bf-e0c3-7361-ac68-122f783583cc
+spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-106
+title: 'Review PR-5397: [AI:codex] fix(throughput-guard): route the stalls that a partial run found (TASK-b6b1278890774ef993d2ebc327862470-2149)'
+description: |
+  Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a25296`) for branch `task-2149-guard-partial`.
+
+  - PR: <https://github.com/joemooney/aida/pull/5397>
+  - Branch: `task-2149-guard-partial` → `integration`
+
+  ## Covers
+
+  - TASK-b6b1278890774ef993d2ebc327862470-2149
+
+  ## Acceptance
+
+  - Generate a structured review prompt with `aida review prompt --pr 5397` and verify each spec's acceptance criteria.
+  - Approve and merge, or request changes by spec id.
+  - Mark this story `completed` once the PR is merged.
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-07T23:03:56.355030207Z
+modified_at: 2026-12-07T23:03:56.355030207Z
+req_type: Story
+filed_at:
+  code_sha: 63978d0d7221c79d4ab7a78b0e1c8c95427e777a
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: 63978d0d72
+  session: 01a25296849f
