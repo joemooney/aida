@@ -13,12 +13,12 @@ description: |
   - AC4: [evidence: behavioral-test] One page of runs and at most 10 opened runs. Unreadable, malformed or not found within that is an error, never green.
 
   At most 200 changed lines, base main, no file under gate/.
-status: InProgress
+status: Done
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T20:34:00.270328397Z
-modified_at: 2026-12-07T22:45:03.629094251Z
+modified_at: 2026-12-07T22:54:01.795594966Z
 req_type: Task
 relationships:
 - rel_type: Child
@@ -43,6 +43,12 @@ comments:
   modified_at: 2026-12-07T22:45:03.629094251Z
   session_id: 01a2528933de
   harness_version: codex-cli 0.167.0
+- id: 01a252b6-ce43-7400-91b9-32130a96cf60
+  author: aida-publication-done
+  content: Implementer push ee0185b6cdae declared this spec complete for its scope; Done until it lands.
+  created_at: 2026-12-07T22:54:01.795594458Z
+  modified_at: 2026-12-07T22:54:01.795594458Z
+  session_id: 01a2528933de
 history:
 - id: 01a25239-25db-7fd2-a0be-c695ffeef172
   author: joe
@@ -72,6 +78,14 @@ history:
   session_id: 01a2528933de
   harness_version: codex-cli 0.167.0
   changes: []
+- id: 01a252b6-ce43-7400-91b9-320c31760a68
+  author: aida-publication-done
+  timestamp: 2026-12-07T22:54:01.795591615Z
+  session_id: 01a2528933de
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Done
 filed_at:
   code_sha: c2bc8422e402933027153515462574c3fd21aac2
   branch: integration
