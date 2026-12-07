@@ -18,7 +18,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-08T02:58:08.667753563Z
-modified_at: 2026-11-28T00:43:45.103300359Z
+modified_at: 2026-12-07T12:49:31.491128620Z
 req_type: Story
 tags:
 - area:human-wait
@@ -648,6 +648,13 @@ comments:
   content: 'ESCALATE ruling (advisor aida-d3 2026-11-27 17:58; applied by product-15): DESIGN. Keep open as NEEDS SKETCH; no lane until a sketch is signed.'
   created_at: 2026-11-28T00:43:45.103300359Z
   modified_at: 2026-11-28T00:43:45.103300359Z
+- id: 01a2508d-5e63-7510-8a35-b383f499a1f6
+  author: joe
+  content: 'ADVISOR (2026-12-07 05:52 MST): deferred. The 11-27 ruling asks for a signed sketch before any lane, and nobody plans one now. Way back: write the sketch here and ask the advisor for signoff.'
+  created_at: 2026-12-07T12:49:31.491128620Z
+  modified_at: 2026-12-07T12:49:31.491128620Z
+  session_id: 01a2507a-436c-7282-bb93-20d3f6463e99
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a1b9c5-1aa6-78e3-9355-9af12a0ce44c
   author: joe
