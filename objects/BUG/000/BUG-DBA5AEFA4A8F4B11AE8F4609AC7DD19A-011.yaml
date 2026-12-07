@@ -11,12 +11,12 @@ description: |
   2. Other tests in review_prepare.rs that start a script they've just written get the same remedy.
   3. The test still proves that one transient runner failure is retried exactly once. No sleeps, no #[ignore], no weaker assertions.
   Tests only, at most 80 changed lines.
-status: Done
+status: Completed
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T23:09:36.898041704Z
-modified_at: 2026-12-07T02:47:18.105809991Z
+modified_at: 2026-12-07T03:37:17.517286010Z
 req_type: Bug
 relationships:
 - rel_type:
@@ -90,6 +90,22 @@ history:
   timestamp: 2026-12-07T02:46:12.884535004Z
   session_id: 01a24e340333
   changes: []
+- id: 01a24e93-c7ab-7813-b4f8-6b410a97762d
+  author: aida-reconcile
+  timestamp: 2026-12-07T03:37:17.483030420Z
+  session_id: 01a24459-c099-7012-aec1-290732dc800f
+  harness_version: 2.1.337 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: Done
+    new_value: Completed
+processing_record:
+- id: 01a24e93-c7cd-72a2-996f-272d4fcb9c96
+  timestamp: 2026-12-07T03:37:17.517281234Z
+  agent: aida
+  commit_sha: 3d9f16ddd08bc188fcd235592ccf6b402055d988
+  summary: 'PASS — PR #5309 round 1. Reviewed original head e8b4f321905cbf269a27a3e0f75b26eae463dbf5 as landed on pinned main c84b9a37020b93b08e1f41e1760683b1e72430fc (landed tree 0f4abc973c2ff123e1d00f6591e3cdefd3462632). Read and reproduced the entire 9,341-byte diff and checked the merge-base attribution at d59399faf948dd8e95a47774b80d59eeccf56f05. The PR title and sole commit subject both complete BUG-dba5aefa4a8f4b11ae8f4609ac7dd19a-011. The tests-only diff changes 60 lines, within the 80-line limit. Reviewed all three criteria supplied as untraced against the diff. BUG-dba5aefa4a8f4b11ae8f4609ac7dd19a-011.acfa874f — verified by source inspection of the early isolation guard in story3120_transient_retry_classifier_and_other_files_manifest (landed review_prepare.rs:13897) and the existing test_env.rs exact single-test child, which must report one passing test. The executable is constructed inside that child, where parallel libtest siblings cannot inherit its writer. BUG-dba5aefa4a8f4b11ae8f4609ac7dd19a-011.aca36310 — verified by inventory of newly written scripts and their callers in landed review_prepare.rs. The diff adds the same pre-fixture isolation to the 16 other launching tests, covering custom runners, forge shims and the fsmonitor control. Remaining launching fixtures already isolate, including runner-patch and canary tests. The installation-only and refusal-before-spawn fixtures do not execute their scripts. BUG-dba5aefa4a8f4b11ae8f4609ac7dd19a-011.ac6ca1c5 — verified by the landed regression''s runner fixture and assertion (review_prepare.rs:13937 and :13961). The first logged invocation emits the transient 503 and exits 1. Success requires exactly two logged invocations and the original stdout and canonical executable assertions. The diff adds no sleep or ignore. No actionable findings. The head was five commits behind the pinned base. I checked main''s intervening review_prepare.rs changes, including PR context and report handling, in the landed source. CI pending at review time: fast gates passed and fast compile was still running at the exact head. The implementer reported three passing review_prepare suite runs. This review used source and existing evidence and did not run local tests.'
+  review_verdict: approved
 execution_mode: drain
 filed_at:
   code_sha: ccd40f136b6e8f74f034f6866ad857a96a625d19
@@ -97,3 +113,7 @@ filed_at:
   dirty: false
   aida_version: 0.17.0
   aida_build_sha: ccd40f136b
+implementation_info:
+  implemented: false
+  completed_at: 2026-12-07T03:37:17.483016045Z
+  completion_sha: 3d9f16ddd08bc188fcd235592ccf6b402055d988
