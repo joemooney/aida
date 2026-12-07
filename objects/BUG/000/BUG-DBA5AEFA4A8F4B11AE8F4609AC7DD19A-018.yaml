@@ -20,12 +20,12 @@ description: |
   - A merge stopped before its commit, with and without conflicts, then `aida add`, a queue write and a pending-changes commit: all refuse, and HEAD, index and files are unchanged. These fail on main.
   - `reconcile` with a conflict that it resolves itself still works.
   - The repair command followed by `reconcile`, with a pending uncommitted spec file.
-status: Approved
+status: InProgress
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T04:49:56.501636938Z
-modified_at: 2026-12-07T08:35:58.340472550Z
+modified_at: 2026-12-07T21:20:49.302562230Z
 req_type: Bug
 tags:
 - bridge
@@ -272,6 +272,13 @@ history:
   session_id: 01a2507a-436c-7282-bb93-20d3f6463e99
   harness_version: 2.1.337 (Claude Code)
   changes: []
+- id: 01a25261-7896-7391-9589-333b83059cab
+  author: aida-session-start
+  timestamp: 2026-12-07T21:20:49.302560968Z
+  changes:
+  - field_name: status
+    old_value: Approved
+    new_value: InProgress
 filed_at:
   code_sha: 29535c050608e6c9d7f25d43d81c06c32f976bfe
   branch: main
