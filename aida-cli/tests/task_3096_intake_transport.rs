@@ -1860,12 +1860,9 @@ fn inbox_checks_normal_git_push_routes_before_the_writer() {
     let global = home.home.join(".gitconfig");
     let rewrite = format!("[url \"{wrong_url}\"]\n insteadOf = {enrolled}\n");
     fs::write(&global, rewrite).unwrap();
-    refused(
-        home.cmd(&args)
-            .env("GIT_CONFIG_GLOBAL", global)
-            .output()
-            .unwrap(),
-    );
+    let mut command = home.cmd(&args);
+    command.env("GIT_CONFIG_GLOBAL", global);
+    refused(command.output().unwrap());
     let config = home.root.join(".aida/config.toml");
     let manual = fs::read_to_string(&config).unwrap();
     let with_mirror = manual.replace("auto_push =", "mirror_remotes = 'missing'\nauto_push =");

@@ -812,6 +812,9 @@ def main(argv: list[str] | None = None) -> int:
         env = gate_env(root)  # trace:TASK-2772 | ai:claude
         if args.tier == "fast":
             env["PATH"] = aida_stub_dir(root, stack) + os.pathsep + env.get("PATH", "")
+            node_bin = "/opt/aida-actions-runner/externals/node24/bin"  # trace:STORY-b6b1278890774ef993d2ebc327862470-926 | ai:codex
+            if not shutil.which("node", path=env["PATH"]) and shutil.which("node", path=node_bin):
+                env["PATH"] += os.pathsep + node_bin
         # Only the local pre-push gate fails fast on a stall; CI's
         # check-ci-source keeps its own job timeouts. trace:BUG-2782 | ai:claude
         stall_secs = stall_limit(env) if args.no_build else 0.0
