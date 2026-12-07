@@ -15,13 +15,17 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T02:30:02.287208440Z
-modified_at: 2026-12-07T10:06:54.983472354Z
+modified_at: 2026-12-07T10:13:28.921543695Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:02ae06de
+- deferred-comment:finding-hash:103ad2ce
 - deferred-comment:finding-hash:1f9b862f
+- deferred-comment:finding-hash:21ecb97b
 - deferred-comment:finding-hash:4d159a32
 - deferred-comment:finding-hash:9a27846b
+- deferred-comment:finding-hash:9e88972d
+- deferred-comment:finding-hash:ae39d991
 - deferred-comment:finding-hash:e10a06dd
 relationships:
 - rel_type:
@@ -245,6 +249,54 @@ comments:
   created_at: 2026-12-07T10:06:54.983467108Z
   modified_at: 2026-12-07T10:06:54.983467108Z
   session_id: 01a24fd4f2bb
+- id: 01a24ffe-7f70-7b83-8ba7-1a5e24121bec
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:103ad2ce
+
+    from-review:TASK-B6B1278890774EF993D2EBC327862470-2139
+    Reviewed sha: 6598bfc673bb776ed57e0279d1d467dadad16ee1
+
+    TASK-b6b1278890774ef993d2ebc327862470-2139.AC2 says “Missing, duplicate, malformed, unfinished, red or unreadable means no proof, with the reason.” The new aggregate validation at aida-cli-lib/src/ci_tested.rs:52–60 grants proof for two distinct job IDs named Build (ubuntu-latest) when both report completed/success and the remaining success fixture is unchanged. The iterator accepts every successful match and never checks multiplicity. The selector rejects repeat numeric job IDs only, and the new extra_build fixture changes the second conclusion to failure, so it cannot catch this case. Require one aggregate row in the proof reader, report duplicate Build evidence explicitly, and add a two-successful-builds response row. Protected main 24f764019f5de33f711be4dbea718164cad7a8ab also accepts this evidence. This finding concerns the completion claim for the newly written reader validation.
+  created_at: 2026-12-07T10:13:28.560224539Z
+  modified_at: 2026-12-07T10:13:28.560224539Z
+  session_id: 01a24ffab61f
+- id: 01a24ffe-7fe9-7e52-aef8-377a4786d635
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:ae39d991
+
+    from-review:TASK-B6B1278890774EF993D2EBC327862470-2139
+    Reviewed sha: 6598bfc673bb776ed57e0279d1d467dadad16ee1
+
+    TASK-b6b1278890774ef993d2ebc327862470-2139.AC2 says “malformed … means no proof, with the reason.” At aida-cli-lib/src/forge_tier_runs.rs:159–166 and aida-cli-lib/src/ci_tested.rs:38–42, the new proof identity check counts distinct u64s without checking whether the sole workflow ID is valid. Give the otherwise valid success fixture a single CI run with workflow_id: 0. ci_run_identity parses it as Some(0), the set has length one, and the reader returns proof. Require a positive workflow ID on the proof path and add a single-run zero-ID row. The existing string and null rows use a second run, so they do not cover this case. Protected main 24f764019f5de33f711be4dbea718164cad7a8ab also accepts this reader input. Preserve shared gate behavior.
+  created_at: 2026-12-07T10:13:28.681238949Z
+  modified_at: 2026-12-07T10:13:28.681238949Z
+  session_id: 01a24ffab61f
+- id: 01a24ffe-8063-7861-a7ac-82f2acde4e5f
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:21ecb97b
+
+    from-review:TASK-B6B1278890774EF993D2EBC327862470-2139
+    Reviewed sha: 6598bfc673bb776ed57e0279d1d467dadad16ee1
+
+    TASK-b6b1278890774ef993d2ebc327862470-2139.AC1 says “Every full PR run” has the amended marker and FAST runs “don’t have it.” The workflow at .github/workflows/ci.yml:94–96 on both protected main 24f764019f5de33f711be4dbea718164cad7a8ab and the landed tree skips the marker for dell1 FULL runs, and Actions job 146382515354 shows a skipped marker row on FAST. The hosted FULL path is covered by tests/test_ci_tiers.py:57 and Actions job 146390984380. Align AC1 with successful hosted FULL evidence and document that the excluded runs can expose a skipped row.
+  created_at: 2026-12-07T10:13:28.803404773Z
+  modified_at: 2026-12-07T10:13:28.803404773Z
+  session_id: 01a24ffab61f
+- id: 01a24ffe-80d9-77e1-a786-3ffe4e138041
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:9e88972d
+
+    from-review:TASK-B6B1278890774EF993D2EBC327862470-2139
+    Reviewed sha: 6598bfc673bb776ed57e0279d1d467dadad16ee1
+
+    The supplied criteria inventory lists AC1, AC2 and AC3 as untraced. The patch extends the behavioral table for AC2 without a criterion trace on the test. It adds no test for AC1 or AC3. The prior marker fixture and existing bug2723 gate fixtures are usable evidence. Link these tests at criterion level, and add a direct assertion that collecting workflow IDs leaves gate selection and results unchanged for the multiple-ID input.
+  created_at: 2026-12-07T10:13:28.921540059Z
+  modified_at: 2026-12-07T10:13:28.921540059Z
+  session_id: 01a24ffab61f
 history:
 - id: 01a24e74-23f6-75e3-931b-2138f9a894dc
   author: aida-session-start
