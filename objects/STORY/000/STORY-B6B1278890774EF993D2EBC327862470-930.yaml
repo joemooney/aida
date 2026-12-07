@@ -23,9 +23,10 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T13:18:26.970047482Z
-modified_at: 2026-12-07T16:30:54.328232901Z
+modified_at: 2026-12-07T16:44:19.392725397Z
 req_type: Story
 tags:
+- deferred-comment:finding-hash:67134b5d
 - vendor:codex
 relationships:
 - rel_type: Child
@@ -258,6 +259,18 @@ comments:
   created_at: 2026-12-07T16:30:54.328229408Z
   modified_at: 2026-12-07T16:30:54.328229408Z
   session_id: 01a2512e9556
+- id: 01a25164-5440-7062-a002-cb8c9a84255e
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:67134b5d
+
+    from-review:PR-5363
+    Reviewed sha: 93f7120fc070af60e4913831d3ad4d67d82bd4fc
+
+    Deferred follow-up for STORY-HOME-930 AC3 and the December 7 advisor ruling, “A linked worktree with a claimed feature branch is the case that prints the full command.” normal_terminal_publication (aida-cli-lib/src/codex_native_sandbox.rs:333–355) checks the worktree and branch shape without checking a matching spec claim. The linked-worktree fixture at aida-cli-lib/src/tests/bug_2169_contained_clone_bwrap_tests.rs:295–305 creates branch other without a lease, then the changed assertion at line 2117 expects the full ship command for that branch. In this case the message should direct the operator to the claimed worktree. Instead it supplies a command for other and asks the operator to fill in the spec, which the normal-terminal ship path accepts as an explicit argument ahead of the branch or lease scope. Require a matching claim before printing the command and cover claimed and unclaimed linked worktrees. Pinned main c2c9f665c1bae324f16121627f0bf84f16bd273c printed no linked-worktree ship command. This is an incomplete new guidance criterion, and there is no regression in publication enforcement.
+  created_at: 2026-12-07T16:44:19.392720963Z
+  modified_at: 2026-12-07T16:44:19.392720963Z
+  session_id: 01a251614220
 history:
 - id: 01a250a8-7d73-70f1-ab86-2457dd62dcba
   author: joe
