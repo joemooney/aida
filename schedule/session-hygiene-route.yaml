@@ -1,14 +1,7 @@
 job: session-hygiene-route
-last_run: 2026-12-07T10:31:38.385708772Z
+last_run: 2026-12-07T11:52:37.130572369Z
 last_by:
   seat: advisor
-  session: 01a25009-23f2-7b51-92ef-8e8435806cea
+  session: 01a25049-1ab8-7c72-a7b5-81ecd3e65ce9
   vendor: claude
 result: done
-note: 'Timeout at 300 s, no finding. Known: BUG-2860 slice 3 after #5317.'
-due_since: 2026-12-07T11:47:29.884230138Z
-due_reason: on CronJobFailed:session-hygiene
-due_failure:
-  trip_id: session-hygiene@2026-12-07T11:30:56.533378540Z
-  job: session-hygiene
-  error: 'exit 124: timed out: session hygiene did not complete within 300s (killed)'
