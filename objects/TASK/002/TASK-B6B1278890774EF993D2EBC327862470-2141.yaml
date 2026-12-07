@@ -18,7 +18,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T13:34:49.846141501Z
-modified_at: 2026-12-07T17:29:44.543901049Z
+modified_at: 2026-12-07T17:35:15.727485609Z
 req_type: Task
 relationships:
 - rel_type: Child
@@ -145,6 +145,13 @@ comments:
   created_at: 2026-12-07T17:29:44.543901049Z
   modified_at: 2026-12-07T17:29:44.543901049Z
   session_id: 01a2514e-5317-7aa2-9c8f-a956a062206e
+  harness_version: 2.1.337 (Claude Code)
+- id: 01a25192-f7d9-75b0-8184-ae18867e09fc
+  author: joe
+  content: 'ADVISOR RULING (claude-advisor-125, 2026-12-07 10:38 MST): my ruling of 10:28 is withdrawn. The integration seat checked again: a resumed session is not armed by the launcher on integration either, so #5365 has no regression there and needs no correction. The head stays b89eacceeaf, the limit stays 350, and that head gets the independent review.'
+  created_at: 2026-12-07T17:35:15.727485609Z
+  modified_at: 2026-12-07T17:35:15.727485609Z
+  session_id: 01a2517c-f76f-7440-95ef-b441586f0d16
   harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a250b9-1006-7352-aefb-db01cbda2db2
