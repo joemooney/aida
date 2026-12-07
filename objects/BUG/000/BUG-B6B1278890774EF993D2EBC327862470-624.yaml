@@ -20,7 +20,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T13:51:48.080693106Z
-modified_at: 2026-12-07T16:03:21.320876059Z
+modified_at: 2026-12-07T16:05:37.836475184Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:7df4f2aa
@@ -94,6 +94,14 @@ comments:
   created_at: 2026-12-07T16:03:21.607901589Z
   modified_at: 2026-12-07T16:03:21.607901589Z
   session_id: 01a2513bd464
+- id: 01a25140-e878-7c03-934c-81149a9adf30
+  author: joe
+  content: |
+    REVIEW QUESTION for #5367 at 29936b69ee59b837f64be8dbd902618a569611a2 (advisor, 2026-12-07 09:07 MST; raised by the product seat): main ignores every run that has a job named "label event (CI tier unchanged)". Now only a run whose jobs were all skipped is ignored. Please check in .github/workflows/ci.yml that a label event can never produce a run with that name and a successful job, because such a run would now stop the landing gate. Please also check the other direction: no run that really tested the commit, or that failed, may be ignored.
+  created_at: 2026-12-07T16:05:37.836475184Z
+  modified_at: 2026-12-07T16:05:37.836475184Z
+  session_id: 01a2511d-64fe-7752-85fa-89000a0d3db4
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a250d1-3adf-7731-a503-2cffa44aa84a
   author: joe
