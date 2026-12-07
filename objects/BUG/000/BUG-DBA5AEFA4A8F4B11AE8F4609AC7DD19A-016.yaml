@@ -20,11 +20,43 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T04:01:04.016196643Z
-modified_at: 2026-12-07T04:55:14.769303189Z
+modified_at: 2026-12-07T05:34:11.585748075Z
 req_type: Bug
 tags:
 - bridge
 - store
+comments:
+- id: 01a24efe-cfd5-7621-823d-1e81ab1bf53e
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: 29535c050608e6c9d7f25d43d81c06c32f976bfe. Pending diff SHA-256: bd07b4ed977ae069ee4712698eae6de735fe69fb859b04b632427e9c6232b77e. The merge-base diff was empty. I inspected the native working diff and checked for untracked additions. The patch is 178 changed lines.
+
+    - AC1: [evidence: behavioral-test] The push loop gives allowed origin first use of the pinned union SHA (aida-cli-lib/src/remote_create.rs:2931). The bounded-race and transport-failure tests check the original mirror tip and the single failed-hub diagnostic (lines 4589 and 4638). The order test at line 4702 checks the exact SHA and the case where origin already advertises it.
+    - AC2: [evidence: behavioral-test] The order test at line 4702 covers Git's original order with no remote named origin. The push-policy test at line 4787 covers read-only origin and successful mirror publication.
+    - AC3: [evidence: manual-inspection] I compared the pending diff with HEAD around discovery, the dry-run path, store locking, merge, consent and rollback (aida-cli-lib/src/remote_create.rs:2658–2929). The push loop reuses the existing race classification, two-pass retry and error return path (lines 2633 and 2974). The retry tests also check successful convergence and exhaustion at the original attempt limit.
+    - AC4: [evidence: behavioral-test] The tests use two bare repositories with Git listing mirror before origin. Against the original production push loop, the regression run exited 101 with 156 passes and exactly three expected failures. The mirror tip moved after race exhaustion and after origin connection refusal. The normal push order was mirror, then origin.
+
+    Adversarial pass
+
+    - remote_create.rs uses the exact Git remote name for promotion, the policy check and the failure stop. Stable ordering preserves other remotes' relative order. An already-equal origin tip uses the commit advertised during discovery. A failed or rejected origin attempt skips the remaining hubs and names the failure without counting those hubs. The eventual error scopes the unchanged-mirror message to that pass.
+    - git_ops.rs reuses the same pinned SHA refspec, lock check and store policy. The named-remote path at line 2037 refuses a redirect before invoking Git. I added this to cover a push-policy change between discovery and dispatch. The test at aida-cli-lib/src/remote_create.rs:4678 changes the policy at that boundary and checks both tips. The existing tests remain active, and the race tests add assertions on push order and mirror state.
+    - scripts/check-store-writers.py:33 and scripts/store-writers.toml:1922 and :3094 keep the changed entrypoint and moved sink visible to inventory review. The new literal matches an exact API name before its argument list. The reconcile caller keeps its blocked disposition, and the moved sink keeps its host-only disposition and existing lock and policy evidence. The first fast gate identified the stale identities, and I corrected the scanner and inventory together.
+    - Limitations: the transport fixtures use local repositories. Real forge behavior and a later external rewrite of origin are outside that evidence. PR-head CI awaits host publication.
+
+    Validation
+
+    - `RUST_TEST_THREADS=4 cargo test --profile agent -p aida-cli-lib --lib -- remote_create reconcile bug_2759 story_097` exited 0 with 160 tests passed (lane job j20261207T045855809-2-0).
+    - `cargo test --profile agent -p aida-cli-lib --lib -- story_1888_gate_paths_tests story_1728_command_registry_tests` exited 0 with 75 tests passed (lane job j20261207T045855811-2-0).
+    - `cargo fmt --all -- --check` and `git diff --check` passed.
+    - On the inventory repair, `python3 scripts/check-store-writers.py` reconciled 4,026 sink sites and 298 operation mappings. All 59 inventory fixtures passed.
+    - `cargo test --profile agent -p aida-ci-guards --lib` exited 0 with 55 tests passed (lane job j20261207T045900678-2-0).
+    - `umask 022; make check-ci-fast` exited 0 on the repaired inventory with 48 gates passed (lane job j20261207T052213349-2-0).
+  created_at: 2026-12-07T05:34:11.585748075Z
+  modified_at: 2026-12-07T05:34:11.585748075Z
+  session_id: 01a24eda8059
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a24ead-558a-75c2-b0e8-42d074d8fdd4
   author: joe
