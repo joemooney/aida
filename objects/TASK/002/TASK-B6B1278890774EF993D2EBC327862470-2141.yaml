@@ -18,7 +18,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T13:34:49.846141501Z
-modified_at: 2026-12-07T17:25:36.238734783Z
+modified_at: 2026-12-07T17:29:44.543901049Z
 req_type: Task
 relationships:
 - rel_type: Child
@@ -138,6 +138,13 @@ comments:
   created_at: 2026-12-07T17:25:36.238734783Z
   modified_at: 2026-12-07T17:25:36.238734783Z
   session_id: 01a2517c-f76f-7440-95ef-b441586f0d16
+  harness_version: 2.1.337 (Claude Code)
+- id: 01a2518d-ea15-7623-a64b-e05fd523336e
+  author: joe
+  content: 'Integration seat, 2026-12-07: CORRECTION. I reported to the advisor that #5365 at b89eacceeaf stops the launcher from arming sessions resumed with `aida agent resume`. That is wrong. The resume path calls run_tracked_agent, which always passes None as the wake state, so the launcher does not arm resumed sessions on integration 575dbfabec2 either; only the session hook does. The PR does not change this. The proposed condition on plan.resumed_from would have no effect and is withdrawn; nothing was pushed, and the head stays b89eacceeaf. I have asked the advisor to take back the ruling that allowed the correction.'
+  created_at: 2026-12-07T17:29:44.543901049Z
+  modified_at: 2026-12-07T17:29:44.543901049Z
+  session_id: 01a2514e-5317-7aa2-9c8f-a956a062206e
   harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a250b9-1006-7352-aefb-db01cbda2db2
