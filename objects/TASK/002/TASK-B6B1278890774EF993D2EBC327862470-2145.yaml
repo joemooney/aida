@@ -15,12 +15,12 @@ description: |
   Not part of this: a force option, and any change to `seat_clone::destroy`, the salvage or the sandbox command.
 
   About 120 changed lines, tests included. Base: integration. It deletes folders, so it needs a clean independent review before it lands.
-status: Done
+status: NeedsAttention
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T14:44:33.348417873Z
-modified_at: 2026-12-07T21:58:21.653044150Z
+modified_at: 2026-12-07T21:58:43.337160917Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:243ddbb9
@@ -313,6 +313,12 @@ comments:
   created_at: 2026-12-07T21:58:21.653039736Z
   modified_at: 2026-12-07T21:58:21.653039736Z
   session_id: 01a25280ebaa
+- id: 01a25284-2e0a-7311-8a9f-40081b95e603
+  author: aida-orchestrator
+  content: 'Shelved by leases::shelve_spec_on_failure during reviewer: verdict:request-changes'
+  created_at: 2026-12-07T21:58:43.978808315Z
+  modified_at: 2026-12-07T21:58:43.978808315Z
+  session_id: 01a25280ebaa
 history:
 - id: 01a250f8-a8e9-7881-9cc7-0491664ab6da
   author: joe
@@ -384,6 +390,14 @@ history:
   - field_name: status
     old_value: InProgress
     new_value: Done
+- id: 01a25284-2e0a-7311-8a9f-3ffe8fdbc765
+  author: aida-orchestrator
+  timestamp: 2026-12-07T21:58:43.978801753Z
+  session_id: 01a25280ebaa
+  changes:
+  - field_name: status
+    old_value: Done
+    new_value: NeedsAttention
 filed_at:
   code_sha: 35cf1016def7800bd19874026078afb99eea4af5
   branch: main
@@ -398,23 +412,9 @@ failure_reason:
   phase_index: 3
   kind: verdict:request-changes
   detail: |-
-    Request changes. Restore hand-removed-seat cleanup and close the path and lease checks at the destructive boundaries.
+    REQUEST CHANGES for d355f59690f0 (round 2), TASK-HOME-2145. The restored regression test and documentation cover ordinary manual removal, but an unrelated process in a sibling checkout now blocks cleanup for an already-removed seat with an Unknown lease. Pinned main 8856f62e52d4532f0f504e68fc2669a683d1a1af and integration 15e2643f055e3a60488ecbef9c00669345ab5d4c agree on the prior dismissal behavior. The integration merge base is c2bc8422e402. The head is four commits behind integration. Integration has since changed the line-comment test and CI workflow. The unrelated test edit was dropped from the PR, and no finding depends on either stale-base change.
 
-    Round 1 full sweep of PR #5382 at 3cb916b7acc1f42a77e94881a1207b5a6360fe97. The merge base is 8728867f99c3945a94d02e57b5f9b6af31ae757e, current integration is 04a80a5b43b6de8febcd62e69bcc6363108d45ee, and trusted default main is 29c032590ac3ce7cf3a0230d1f9635614b0f9d16. Reviewed all seven PR files against the integration merge base. Integration is one commit ahead. That base commit changes the session-end branch-retained summary and review-request handling. It leaves the submodule recovery diagnostic and all finding mechanisms unchanged. The promotion-policy commit appears in a comparison to main because it is already in the integration merge base. It is outside this PR.
-
-    TASK-b6b1278890774ef993d2ebc327862470-2145.AC1 — unverified. The protected-path fixture checks preservation and absence of archive refs, and the helper test detects a replaced inode. Neither supplies evidence of revalidation after retirement/salvage at actual removal (findings 2 and 7).
-    TASK-b6b1278890774ef993d2ebc327862470-2145.AC2 — unverified. The new fixtures cover a live clone lease, corrupt TOML, a dangling lease symlink and a salvage diagnostic with an unknown owner. The linked-seat path bypasses lease judgment, the unknown-owner scan can miss holders or unreadable process evidence, and renewal during salvage is unchecked (findings 3–5 and 7).
-    TASK-b6b1278890774ef993d2ebc327862470-2145.AC3 — verified by the explicit-path handler refusal assertions, the category continuation fixture and the unchanged Result forwarding at worktree_gc.rs:2561–2563. The already-removed-seat recovery is a separate refusal regression (finding 1).
-    TASK-b6b1278890774ef993d2ebc327862470-2145.AC4 — unverified. The live-bwrap fixture covers failed salvage keeping the seat and lease, then successful removal releasing the matching lease while keeping an unrelated same-basename lease. The post-removal comparison is not bound to the actual release (findings 6 and 7).
-
-    Inspection commands for the behavioral fixtures cited above (not run in this review)
-    cargo test -p aida-cli-lib task_home_2145_dismiss_refuses_protected_paths_before_archiving
-    cargo test -p aida-cli-lib task_home_2145_dismiss_rechecks_replaced_directory
-    cargo test -p aida-cli-lib task_home_2145_dismiss_refuses_live_and_unreadable_leases
-    cargo test -p aida-cli-lib task_home_2145_dismiss_category_continues_after_refusal
-    cargo test -p aida-cli-lib task_2053_bwrap_task_home_2145_dismiss_salvages_unknown_owner_and_keeps_leases_on_failure
-
-    Exact-head FAST source gates passed. FAST compile and merge-hold-gate were pending when inspected. The PR reports eight targeted tests with no skips on its working changes, including the live-bubblewrap salvage case. This review used source and existing CI evidence. The findings do not depend on further CI results. The advisor's 13:30 ruling applies to the hand-removed-seat recovery and Node.js change, with one rework round on this PR and a 600-line total ceiling for the revised diff.
+    AC1 PARTIAL. Initial path checks precede archive and retirement, and the fixture checks replacement between caller checks. The destructive operations follow additional preparation without a final path and identity check. AC2 PARTIAL. Stable live and unreadable clone leases refuse, including for manually removed clones. The missing-seat parent scan introduces the sibling-holder regression. Linked seats, incomplete or exempted holder observations, and lease changes during preparation leave gaps in the claimed protection. AC3 PASS. The explicit-path handler propagates refusal and the category loop logs per-target refusals and continues. AC4 PARTIAL. The salvage-failure and unrelated-lease cases have fixture coverage, but the lease comparison and release remain separate operations. The title and implementing subjects claim completion despite the partial criteria. The five previously deferred acceptance findings still apply at this head. The integration diff is 600 changed lines. FAST gates and compile were in progress at review time. Judgment is based on source and existing evidence, including the implementer’s reported fixture results. No local build or tests were run.
   recovery_hint: address the review findings, move TASK-B6B1278890774EF993D2EBC327862470-2145 back to In Progress, and clear the PR hold only after approval
   shelved_by: advisor
-  shelved_at: 2026-12-07T20:42:49.406632206Z
+  shelved_at: 2026-12-07T21:58:43.337160917Z
