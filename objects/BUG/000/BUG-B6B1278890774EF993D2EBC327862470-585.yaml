@@ -14,12 +14,12 @@ description: |
   Acceptance:
   1. `aida worktree gc` on a lane host classifies an ended-lease overlay (no session file, no live process referencing it) as eligible even when overlayfs leaves an unreadable work/work directory inside it. An unreadable subdirectory is not evidence of a live process.
   2. `aida worktree gc --apply` removes those overlays, including their work/work directories (fix permissions first), and below the floor the disk guard frees space without manual removal. A test covers an overlay that has an unreadable work/work directory and no holder.
-status: Done
+status: NeedsAttention
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T11:34:22.028748274Z
-modified_at: 2026-12-07T20:57:13.209565396Z
+modified_at: 2026-12-07T20:57:41.135025137Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:a4769ecb
@@ -127,6 +127,12 @@ comments:
   created_at: 2026-12-07T20:57:13.209560984Z
   modified_at: 2026-12-07T20:57:13.209560984Z
   session_id: 01a252476e60
+- id: 01a2524c-57f0-7cc2-80ac-7cf321c42eeb
+  author: aida-orchestrator
+  content: 'Shelved by leases::shelve_spec_on_failure during reviewer: verdict:request-changes'
+  created_at: 2026-12-07T20:57:44.688172020Z
+  modified_at: 2026-12-07T20:57:44.688172020Z
+  session_id: 01a252476e60
 history:
 - id: 01a251f3-c21d-7123-9770-3e93e569994c
   author: joe
@@ -166,6 +172,14 @@ history:
   timestamp: 2026-12-07T20:44:28.476030017Z
   session_id: 01a25206656d
   changes: []
+- id: 01a2524c-57f0-7cc2-80ac-7ce1200a5aff
+  author: aida-orchestrator
+  timestamp: 2026-12-07T20:57:44.688169Z
+  session_id: 01a252476e60
+  changes:
+  - field_name: status
+    old_value: Done
+    new_value: NeedsAttention
 filed_at:
   code_sha: d0f141ded4dfa2e216f3ba8ae035b5cf6336b0da
   branch: main
@@ -175,3 +189,19 @@ filed_at:
   vendor: claude
   session: 01a2445a-dc4d-7440-a2cf-e5ad10c18659
   harness_version: 2.1.337 (Claude Code)
+failure_reason:
+  phase: reviewer
+  phase_index: 3
+  kind: verdict:request-changes
+  detail: |-
+    Round 1 full sweep of PR #5384 at d0e6e4586c0f13d1cdd5ed449be3fbb079a311cd. Reviewed the full landed diff from protected main 29c032590ac3ce7cf3a0230d1f9635614b0f9d16 to tree 5cdaa2223fb74d161b3f0093f298f11d2c969d9f; checked attribution against merge base 796877ff0fc61233c255a07ee8b03fe6e75581f1. The original head is two commits behind the pinned protected base. None of the findings depends on a change in those two commits.
+
+    BUG-2828 (bug protocol) — the PR touches at least one test file — met. The protocol counts the inline Rust test hunks in aida-cli-lib/src/worktree_lifecycle_gc.rs and aida-core/src/worktree_holders.rs.
+
+    BUG-b6b1278890774ef993d2ebc327862470-585.ac3111ff — unverified. The mode-000 fixture exercises classification with a filtered proc view and the separate mount fixture exercises a simple deny/clear pair. The full lane-host scenario is unverified, and a valid unrelated data-only overlay mount still prevents eligibility as shown in finding 3.
+    BUG-b6b1278890774ef993d2ebc327862470-585.ac862d5f — unverified. The mode-000 scratch removal and unchanged outside symlink target are covered by `cargo test -p aida-cli-lib bug_2651_orphan_overlays_reclaim_but_seat_targets_remain_report_only`; pinned main already repairs permissions in `remove_any`. The existing floor test `cargo test -p aida-cli-lib bug_2681_scheduled_floor_breach_reclaims_lane_overlay` uses a readable scratch-free overlay and a filtered proc view. The scheduled reclaim fails for the valid mountinfo input in finding 3. Tests were inspected and were not run in this review.
+
+    Request changes. The new permission-denial fallback can enable deletion of in-use overlays, the accepted legacy lowerdir grammar leaves a no-holder case unreclaimed, and completion credit is premature. The findings also cover missing combined regression evidence and the mode-based fixture’s privileged-run failure. The Makefile Node fallback was inspected and fast gates passed. At the exact reviewed head, FAST CI gates and merge-hold-gate were green, fast compile was still running, and FULL runtime shards were skipped. No local builds or tests were run. [Exact-head CI](https://github.com/joemooney/aida/actions/runs/47914640179).
+  recovery_hint: address the review findings, move BUG-2828 back to In Progress, and clear the PR hold only after approval
+  shelved_by: advisor
+  shelved_at: 2026-12-07T20:57:41.135025137Z
