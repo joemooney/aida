@@ -20,7 +20,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T22:43:30.311333906Z
-modified_at: 2026-12-07T10:44:59.526006432Z
+modified_at: 2026-12-07T11:07:53.439722201Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:fad379ab
@@ -95,6 +95,12 @@ comments:
   modified_at: 2026-12-07T10:44:59.526006432Z
   session_id: 01a250095258
   harness_version: codex-cli 0.167.0
+- id: 01a25030-50df-7220-8680-6966371473b4
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `reviewer-rules-wording` at head `a3379c02a942950e4e15af0a7badc5958d5e4403`.'
+  created_at: 2026-12-07T11:07:53.439715581Z
+  modified_at: 2026-12-07T11:07:53.439715581Z
+  session_id: 01a250095258
 history:
 - id: 01a24d8f-b415-7d12-99e3-4a82e61252fd
   author: joe
