@@ -12,12 +12,12 @@ description: |
   ## Acceptance
   - AC1: after removing /run/user/$UID/cargo-slots-$UID, one `cargo --version` through the wrapper under umask 002 leaves the directory at mode 0700, and `aida doctor check disk-headroom` reports no cargo-slot-permissions finding.
   - AC2: an existing 0775 directory owned by the user is narrowed to 0700 on the next wrapper call.
-status: Approved
+status: Completed
 priority: High
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-05T04:23:36.216641007Z
-modified_at: 2026-12-07T04:20:44.360210007Z
+modified_at: 2026-12-07T04:22:13.433305127Z
 req_type: Bug
 comments:
 - id: 01a24495-ddea-7b83-8968-e8547fcc1e94
@@ -51,6 +51,15 @@ history:
   - field_name: status
     old_value: Draft
     new_value: Approved
+- id: 01a24ebc-eab9-78c2-a9d0-4a680ff83df3
+  author: joe
+  timestamp: 2026-12-07T04:22:13.433300953Z
+  session_id: 01a24459-c099-7012-aec1-290732dc800f
+  harness_version: 2.1.337 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: Approved
+    new_value: Completed
 execution_mode: drain
 filed_at:
   code_sha: 4bd4ad780c1a8c5bba1fa61dd63020c0da3eb653
@@ -61,3 +70,6 @@ filed_at:
   vendor: claude
   session: 01a2445a-dc4d-7440-a2cf-e5ad10c18659
   harness_version: 2.1.337 (Claude Code)
+implementation_info:
+  implemented: false
+  completed_at: 2026-12-07T04:21:33.229421020Z
