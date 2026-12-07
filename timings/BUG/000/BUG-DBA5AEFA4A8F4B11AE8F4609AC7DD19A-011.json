@@ -1,0 +1,52 @@
+{
+  "schema_version": 1,
+  "spec": "BUG-DBA5AEFA4A8F4B11AE8F4609AC7DD19A-011",
+  "publishes": [
+    {
+      "at": "2026-12-07T03:37:22.538802235Z",
+      "closed_by": "reconcile-status"
+    }
+  ],
+  "events": [
+    {
+      "ts": "2026-12-06T23:12:44.037230449Z",
+      "spec": "BUG-dba5aefa4a8f4b11ae8f4609ac7dd19a-011",
+      "seat": "advisor",
+      "kind": {
+        "event": "DispositionChanged",
+        "before": "Draft",
+        "after": "Approved"
+      }
+    },
+    {
+      "ts": "2026-12-06T23:12:44.157778402Z",
+      "spec": "BUG-dba5aefa4a8f4b11ae8f4609ac7dd19a-011",
+      "seat": "advisor",
+      "kind": {
+        "event": "ExecutionModeChanged",
+        "after": "drain"
+      }
+    },
+    {
+      "ts": "2026-12-07T03:06:18.061595999Z",
+      "spec": "BUG-DBA5AEFA4A8F4B11AE8F4609AC7DD19A-011",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 5309,
+        "verdict": "APPROVED",
+        "reviewed_sha": "e8b4f321905cbf269a27a3e0f75b26eae463dbf5"
+      }
+    },
+    {
+      "ts": "2026-12-07T03:37:22.055127158Z",
+      "spec": "BUG-dba5aefa4a8f4b11ae8f4609ac7dd19a-011",
+      "kind": {
+        "event": "SpecCompleted",
+        "commit": "3d9f16ddd08bc188fcd235592ccf6b402055d988",
+        "pr": 5309,
+        "closed_by": "reconcile-status"
+      }
+    }
+  ]
+}
