@@ -1346,6 +1346,20 @@ impl WorkbenchState {
             && (set(&telemetry["merge_base"]) || set(&telemetry["base_ref"]))
     }
 
+    /// Return the reviewed head commit recorded in the SARIF report, if any.
+    // trace:STORY-b6b1278890774ef993d2ebc327862470-924 | ai:antigravity
+    fn recorded_reviewed_head(&self) -> Option<&str> {
+        let recorded = |pointer: &str| {
+            self.sarif_doc
+                .pointer(pointer)
+                .and_then(|v| v.as_str())
+                .map(str::trim)
+                .filter(|v| !v.is_empty())
+        };
+        recorded("/runs/0/versionControlProvenance/0/revisionId")
+            .or_else(|| recorded("/runs/0/properties/aidaTelemetry/head_ref"))
+    }
+
     /// Resolve a safe, verified `(base_sha, head_sha)` pair for the Whole-PR File Diff Explorer.
     // trace:STORY-b6b1278890774ef993d2ebc327862470-913 | ai:antigravity
     fn resolve_pr_diff_range(&self) -> Result<(String, String)> {
@@ -1619,6 +1633,7 @@ impl WorkbenchState {
             };
         };
 
+        let has_recorded_head = self.recorded_reviewed_head().is_some();
         let mut diff_lines_cache: BTreeMap<String, Option<(BTreeSet<usize>, BTreeSet<usize>)>> =
             BTreeMap::new();
         let mut projected = Vec::with_capacity(loaded.comments.len());
@@ -1633,7 +1648,9 @@ impl WorkbenchState {
             {
                 continue;
             }
-            let (outdated, reason) = if c.head_sha.as_deref() != Some(comp.head_sha.as_str()) {
+            let (outdated, reason) = if !has_recorded_head {
+                (true, Some("reviewed head is unknown".into()))
+            } else if c.head_sha.as_deref() != Some(comp.head_sha.as_str()) {
                 let short = c
                     .head_sha
                     .as_deref()
@@ -1765,7 +1782,10 @@ impl WorkbenchState {
             author: clean_author,
             timestamp: chrono::Utc::now().to_rfc3339(),
             body: body_trimmed,
-            head_sha: Some(comp.head_sha),
+            head_sha: self
+                .recorded_reviewed_head()
+                .is_some()
+                .then(|| comp.head_sha.clone()),
         };
         crate::review_line_comments::append_line_comment(
             &self.project_root,
@@ -7180,7 +7200,26 @@ pub fn discount(price: u64, off: u64) -> u64 {
         run_git(&["add", "-A"]);
         crate::test_git::commit_fixture(&root);
 
-        let sarif = findings_to_sarif_json_with_suppressed(
+        let git_rev = |rev: &str| -> String {
+            let out = std::process::Command::new("git")
+                .current_dir(&root)
+                .args([
+                    "-c",
+                    "maintenance.auto=false",
+                    "-c",
+                    "gc.auto=0",
+                    "rev-parse",
+                    rev,
+                ])
+                .output()
+                .unwrap();
+            assert!(out.status.success());
+            String::from_utf8(out.stdout).unwrap().trim().to_string()
+        };
+        let base_sha = git_rev("main");
+        let head_sha_1 = git_rev("HEAD");
+
+        let mut sarif = findings_to_sarif_json_with_suppressed(
             &[RawReviewFinding {
                 path: "src/app.rs".into(),
                 severity: "medium".into(),
@@ -7199,6 +7238,13 @@ pub fn discount(price: u64, off: u64) -> u64 {
             }],
             &[],
         );
+        sarif["runs"][0]["versionControlProvenance"] = serde_json::json!([
+            { "revisionId": head_sha_1 }
+        ]);
+        sarif["runs"][0]["properties"]["aidaTelemetry"] = serde_json::json!({
+            "merge_base": base_sha,
+            "head_ref": head_sha_1
+        });
         let sarif_path = root.join(".aida/reviews/run.sarif");
         std::fs::write(&sarif_path, serde_json::to_string_pretty(&sarif).unwrap()).unwrap();
 
@@ -7294,6 +7340,12 @@ pub fn discount(price: u64, off: u64) -> u64 {
         .unwrap();
         run_git(&["add", "src/app.rs"]);
         crate::test_git::commit_fixture(&root);
+        let head_sha_2 = git_rev("HEAD");
+        state.sarif_doc["runs"][0]["versionControlProvenance"] = serde_json::json!([
+            { "revisionId": head_sha_2 }
+        ]);
+        state.sarif_doc["runs"][0]["properties"]["aidaTelemetry"]["head_ref"] =
+            serde_json::json!(head_sha_2);
         let (conflict_st, conflict_msg) = state
             .add_line_comment(
                 "src/app.rs".into(),
@@ -7320,12 +7372,49 @@ pub fn discount(price: u64, off: u64) -> u64 {
             .unwrap_or("")
             .contains("from commit"));
 
+        // 5b. A report without a recorded head shows comments as outdated, never inline.
+        let legacy_sarif = findings_to_sarif_json_with_suppressed(&[], &[]);
+        let legacy_path = root.join(".aida/reviews/legacy.sarif");
+        std::fs::write(
+            &legacy_path,
+            serde_json::to_string_pretty(&legacy_sarif).unwrap(),
+        )
+        .unwrap();
+        let legacy_state = WorkbenchState::load(&ReviewUiArgs {
+            sarif: Some(legacy_path),
+            ..Default::default()
+        })
+        .unwrap();
+        let legacy_resp = legacy_state
+            .add_line_comment(
+                "src/app.rs".into(),
+                "new".into(),
+                2,
+                "comment on legacy report".into(),
+                Some("Alice".into()),
+                None,
+                None,
+                Duration::from_secs(1),
+            )
+            .unwrap();
+        assert_eq!(legacy_resp.comments.len(), 1);
+        assert!(
+            legacy_resp.comments[0].outdated,
+            "comment on report without recorded head must be shown as outdated, not inline"
+        );
+        assert!(legacy_resp.comments[0].head_sha.is_none());
+        assert!(legacy_resp.comments[0]
+            .outdated_reason
+            .as_deref()
+            .unwrap_or("")
+            .contains("unknown"));
+
         // 6. Held lock returns HTTP 503 after bounded wait WHILE `GET /api/state` still answers!
         #[cfg(unix)]
         {
             use fs2::FileExt;
             let names = crate::review_line_comments::sidecar_names_for_sarif(&sarif_path).unwrap();
-            let lock_path = names.parent.join(&names.lock_name);
+            let lock_path = sarif_path.parent().unwrap().join(&names.lock_name);
             let held_lock = std::fs::OpenOptions::new()
                 .read(true)
                 .write(true)
@@ -7396,18 +7485,18 @@ pub fn discount(price: u64, off: u64) -> u64 {
         std::fs::write(root.join("src/app.rs"), "fn main() { /* v4 */ }\n").unwrap();
         run_git(&["add", "src/app.rs"]);
         crate::test_git::commit_fixture(&root);
-        let fc_read = state.project_line_comments();
+        let fc_read = legacy_state.project_line_comments();
         assert!(
             fc_read.comments.is_empty(),
             "unverifiable comparison policy must fail closed and return zero comments"
         );
-        assert!(fc_read.omitted >= 2);
+        assert!(fc_read.omitted >= 1);
         assert!(fc_read
             .warning
             .as_deref()
             .unwrap_or("")
             .contains("exclusion policy unavailable"));
-        let (fc_st, fc_msg) = state
+        let (fc_st, fc_msg) = legacy_state
             .add_line_comment(
                 "src/app.rs".into(),
                 "new".into(),
