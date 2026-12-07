@@ -25,7 +25,7 @@ priority: High
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-07T02:32:03.934379377Z
-modified_at: 2026-12-07T07:19:04.769614483Z
+modified_at: 2026-12-07T08:18:31.788080929Z
 req_type: Spike
 comments:
 - id: 01a24e69-68c4-7e12-bc88-504e5294650c
@@ -907,6 +907,27 @@ comments:
   modified_at: 2026-12-07T07:19:04.769614483Z
   session_id: 01a24459-c099-7012-aec1-290732dc800f
   harness_version: 2.1.337 (Claude Code)
+- id: 01a24f95-42ec-7e60-808e-43537d0d4443
+  author: joe
+  content: |
+    ## Loopback test script: ready for its own PR (2026-12-07)
+
+    The script follows the ruling of 23:49. It is committed on the local branch `intent-loopback-script` (1c4deaa1adb) and not pushed; Joe is asked first.
+
+    **Sandbox.** It shows only /usr and three files from /etc, read-only, plus a private /tmp. Each run first starts a service outside and proves two things: the sandbox reaches it when it is shown on purpose, and cannot reach it otherwise. With the old, wide sandbox put back, the script refuses to run.
+
+    **Faults.** Power cut, slow hub, orphan, busy store, two processors and rejected receipt now count only after the fault was observed. The smaller notes from the review are covered too.
+
+    **Full run:** 39 cases, 26 held, 13 gaps, 0 inconclusive, 5 minutes. `make check-ci-fast` passes.
+
+    **Differences from the earlier result (25 held, 14 gaps)**
+    - "process, power cut" held this time. In shorter runs on the same day it still sometimes needed `--reconcile`, and once a leftover Git lock file had to be removed by hand. The gap is real and depends on timing, so one held run does not close it.
+    - No other result changed.
+
+    **A false result, found and fixed.** In one short run `process` looked stuck and messages looked lost. The cause was the test: a new aida build was installed during the run, and the tested binary could then no longer start itself. I reproduced it by replacing a private copy. The script now stops with a clear message when that happens.
+  created_at: 2026-12-07T08:18:31.788080929Z
+  modified_at: 2026-12-07T08:18:31.788080929Z
+  session_id: b15e8d1d-48e3-4dba-987c-a4837554a806
 history:
 - id: 01a24e6a-7fdc-7c82-bc5e-f58cf4378590
   author: joe
