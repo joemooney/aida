@@ -133,6 +133,11 @@ pub struct ReviewUiArgs {
     #[clap(help_heading = "Team Sync")]
     pub sync_ref: Option<String>,
 
+    /// Additional local Git repository checkout(s) exposed at `/p/<id>/` in the project menu (repeatable).
+    #[clap(long = "repo", value_name = "DIR")]
+    #[clap(help_heading = "Team Sync")]
+    pub repos: Vec<PathBuf>,
+
     /// Dev-only: serve `review_workbench.html` directly from disk on every `GET /`
     /// so UI edits reload on browser refresh without recompiling.
     #[clap(long, hide = true, value_name = "PATH")]
@@ -268,6 +273,14 @@ struct UiFinding {
 }
 
 #[derive(Debug, Clone, Serialize)]
+struct ProjectSummary {
+    name: String,
+    url: String,
+    path_display: String,
+    branch: String,
+}
+
+#[derive(Debug, Clone, Serialize)]
 struct StateSnapshot {
     repo_name: String,
     project_root: String,
@@ -289,6 +302,8 @@ struct StateSnapshot {
     files: BTreeMap<String, Vec<String>>,
     #[serde(default)]
     active_work_items: Vec<crate::review_work_items::WorkItem>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    projects: Vec<ProjectSummary>,
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -442,6 +457,7 @@ pub(crate) struct WorkbenchState {
     findings: Vec<UiFinding>,
     feedback_events: Vec<FeedbackEvent>,
     active_work_items: Vec<crate::review_work_items::WorkItem>,
+    projects: Vec<ProjectSummary>,
     token: String,
 }
 
@@ -1031,7 +1047,14 @@ impl WorkbenchState {
     }
 
     pub(crate) fn load(args: &ReviewUiArgs) -> Result<Self> {
-        let project_root = find_project_root()?;
+        Self::load_in_root(find_project_root()?, args, None)
+    }
+
+    fn load_in_root(
+        project_root: PathBuf,
+        args: &ReviewUiArgs,
+        tok: Option<String>,
+    ) -> Result<Self> {
         let parent_env = Environment::capture().to_pairs();
         let discovered_sarifs = discover_sarif_files(
             &project_root,
@@ -1141,7 +1164,8 @@ impl WorkbenchState {
             findings,
             feedback_events,
             active_work_items: Vec::new(),
-            token: generate_session_token()?,
+            projects: Vec::new(),
+            token: tok.map_or_else(generate_session_token, Ok)?,
         };
         state.filter_related_locations_for_scope();
         state.refresh_feedback_summaries();
@@ -2382,6 +2406,7 @@ impl WorkbenchState {
             findings,
             files,
             active_work_items: self.active_work_items.clone(),
+            projects: self.projects.clone(),
         }
     }
 
@@ -4127,8 +4152,232 @@ pub(crate) fn handle_review_ui(args: &ReviewUiArgs) -> Result<()> {
     println!("Press Ctrl+C to terminate.");
     println!();
 
-    serve_workbench(&listener, bound.port(), &mut state, None);
+    if args.repos.is_empty() {
+        serve_workbench(&listener, bound.port(), &mut state, None);
+    } else {
+        let reg = WorkbenchRegistry::from_launch(args, state);
+        serve_workbench_registry(&listener, bound.port(), &reg, None);
+    }
     Ok(())
+}
+
+struct RegisteredProject {
+    id: Option<String>,
+    root: PathBuf,
+    ident: Option<(PathBuf, (u64, u64, u64, u64))>,
+    state: std::sync::Mutex<Option<WorkbenchState>>,
+}
+
+// trace:STORY-b6b1278890774ef993d2ebc327862470-923 | ai:antigravity
+struct WorkbenchRegistry {
+    token: String,
+    ai_args: ReviewUiArgs,
+    projects: Vec<RegisteredProject>,
+}
+
+fn git_line_eol(root: &Path, args: &[&str]) -> Option<String> {
+    let os: Vec<&std::ffi::OsStr> = args.iter().map(std::ffi::OsStr::new).collect();
+    let cmd = git_command(root, &os);
+    let BoundedCommandOutput::Completed(o) =
+        command_output_with_timeout_capped(cmd, Duration::from_secs(2), 4096)
+    else {
+        return None;
+    };
+    let s = o
+        .status
+        .success()
+        .then(|| String::from_utf8(o.stdout).ok())??;
+    let t = s.trim_end_matches(&['\r', '\n'][..]);
+    (!t.is_empty()).then(|| t.to_string())
+}
+
+fn stat_project_identity(root: &Path, git_dir: &Path) -> Option<(u64, u64, u64, u64)> {
+    use std::os::unix::fs::MetadataExt;
+    let rm = std::fs::symlink_metadata(root).ok()?;
+    let gm = std::fs::symlink_metadata(git_dir).ok()?;
+    if !rm.file_type().is_dir() || !gm.file_type().is_dir() {
+        return None;
+    }
+    Some((rm.dev(), rm.ino(), gm.dev(), gm.ino()))
+}
+
+fn split_project_route(path: &str) -> std::result::Result<(Option<&str>, String), &'static str> {
+    if path == "/p" {
+        return Err("404 Not Found");
+    }
+    let Some(rest) = path.strip_prefix("/p/") else {
+        return Ok((None, path.into()));
+    };
+    let (id, tail) = rest
+        .split_once('/')
+        .map_or((rest, "/".into()), |(i, t)| (i, format!("/{t}")));
+    let ok = id.len() == 16 && id.bytes().all(|b| matches!(b, b'0'..=b'9' | b'a'..=b'f'));
+    ok.then_some((Some(id), tail)).ok_or("404 Not Found")
+}
+
+impl WorkbenchRegistry {
+    fn from_launch(args: &ReviewUiArgs, mut launch_state: WorkbenchState) -> Self {
+        use std::fs::canonicalize;
+        let token = launch_state.token.clone();
+        let lr = canonicalize(&launch_state.project_root)
+            .unwrap_or_else(|_| launch_state.project_root.clone());
+        let (mut seen_p, mut seen_i) = (BTreeSet::from([lr.clone()]), BTreeSet::new());
+        let mut projects = vec![RegisteredProject {
+            id: None,
+            root: lr,
+            ident: None,
+            state: std::sync::Mutex::new(None),
+        }];
+        for dir in &args.repos {
+            let Some((id, root, gd, ident)) = (|| {
+                let root = canonicalize(dir).ok()?;
+                let top = git_line_eol(&root, &["rev-parse", "--show-toplevel"])?;
+                let gd_args = ["rev-parse", "--path-format=absolute", "--absolute-git-dir"];
+                let gd = git_line_eol(&root, &gd_args)?;
+                let (t, g) = (canonicalize(top).ok()?, canonicalize(gd).ok()?);
+                (t == root).then_some(())?;
+                let ident = stat_project_identity(&root, &g)?;
+                let d = Sha256::digest(root.as_os_str().as_encoded_bytes());
+                let id: String = d[..8].iter().map(|b| format!("{b:02x}")).collect();
+                Some((id, root, g, ident))
+            })() else {
+                eprintln!("review ui: skipping invalid --repo {}", dir.display());
+                continue;
+            };
+            if seen_p.insert(root.clone()) && seen_i.insert(id.clone()) {
+                let (ident, state) = (Some((gd, ident)), std::sync::Mutex::new(None));
+                projects.push(RegisteredProject {
+                    id: Some(id),
+                    root,
+                    ident,
+                    state,
+                });
+            }
+        }
+        let ai_args = ReviewUiArgs {
+            agent: args.agent.clone(),
+            effort: args.effort.clone(),
+            model: args.model.clone(),
+            ..Default::default()
+        };
+        let reg = Self {
+            token,
+            ai_args,
+            projects,
+        };
+        launch_state.projects = reg.summaries(true);
+        if let Ok(mut slot) = reg.projects[0].state.lock() {
+            *slot = Some(launch_state);
+        }
+        reg
+    }
+
+    fn summaries(&self, omit_solo: bool) -> Vec<ProjectSummary> {
+        if omit_solo && self.projects.len() <= 1 {
+            return Vec::new();
+        }
+        let mut out = Vec::with_capacity(self.projects.len());
+        for p in &self.projects {
+            let f = p.root.file_name().and_then(|s| s.to_str());
+            let br = git_line_eol(&p.root, &["rev-parse", "--abbrev-ref", "HEAD"]);
+            out.push(ProjectSummary {
+                url: p.id.as_ref().map_or("/".into(), |i| format!("/p/{i}/")),
+                name: f.unwrap_or("repo").into(),
+                path_display: p.root.display().to_string(),
+                branch: br.unwrap_or_else(|| "HEAD".into()),
+            });
+        }
+        out
+    }
+
+    fn dispatch(
+        &self,
+        s: &mut TcpStream,
+        port: u16,
+        req: ParsedHttpRequest,
+    ) -> std::result::Result<(), (&'static str, String)> {
+        const E500: &str = "500 Internal Server Error";
+        if !verify_request_auth(s, port, &req, &self.token) {
+            return Ok(());
+        }
+        let (pid, p) =
+            split_project_route(&req.path).map_err(|st| (st, "unknown project".into()))?;
+        let proj = pid
+            .map_or(Some(&self.projects[0]), |id| {
+                self.projects.iter().find(|x| x.id.as_deref() == Some(id))
+            })
+            .ok_or(("404 Not Found", "project not registered".into()))?;
+        if let Some((gd, exp)) = proj.ident.as_ref() {
+            if stat_project_identity(&proj.root, gd) != Some(*exp) {
+                return Err(("409 Conflict", "checkout identity changed".into()));
+            }
+        }
+        if self.projects.len() > 1 && req.method == "GET" && p == "/api/projects" {
+            let body = serde_json::json!({ "projects": self.summaries(false) });
+            send_json(s, "200 OK", &body);
+            return Ok(());
+        }
+        let req = ParsedHttpRequest { path: p, ..req };
+        let mut g = proj.state.lock().map_err(|_| (E500, "lock".into()))?;
+        if g.is_none() {
+            let tok = Some(self.token.clone());
+            let mut st = WorkbenchState::load_in_root(proj.root.clone(), &self.ai_args, tok)
+                .map_err(|e| (E500, format!("failed to load project: {e:#}")))?;
+            st.projects = self.summaries(true);
+            *g = Some(st);
+        }
+        let st = g.as_mut().expect("init");
+        let m = (req.method.as_str(), req.path.as_str());
+        let is_hub = matches!(m, ("GET", "/api/hub") | ("POST", "/api/hub/work-item"));
+        let is_ro = matches!(
+            m.1,
+            "/api/pr-diff" | "/api/pr-file-diff" | "/api/line-comments" | "/api/line-comment"
+        );
+        if is_hub || is_ro {
+            let mut c = WorkbenchState::clone(st);
+            drop(g);
+            if is_hub {
+                let tr = c.trusted_work_items_rules.as_ref();
+                if let Some(h) =
+                    run_unlocked_hub_request(s, &req, &c.project_root, &c.remote, &c.sync_ref, tr)
+                {
+                    if let Ok(mut g) = proj.state.lock() {
+                        if let Some(st) = g.as_mut() {
+                            st.record_hub_scope_context(&h);
+                        }
+                    }
+                }
+            } else {
+                handle_authed_req(s, &req, &mut c);
+            }
+        } else {
+            handle_authed_req(s, &req, st);
+        }
+        Ok(())
+    }
+}
+
+fn serve_workbench_registry(
+    ln: &TcpListener,
+    port: u16,
+    reg: &WorkbenchRegistry,
+    max: Option<usize>,
+) {
+    std::thread::scope(|scope| {
+        for res in ln.incoming().take(max.unwrap_or(usize::MAX)) {
+            if let Ok(mut s) = res {
+                scope.spawn(move || match read_http_request(&mut s) {
+                    Ok(req) => {
+                        if let Err((st, m)) = reg.dispatch(&mut s, port, req) {
+                            send_error_json(&mut s, st, &m);
+                        }
+                    }
+                    Err(HttpReadError::EmptyClose) => {}
+                    Err(HttpReadError::Status(st)) => send_error_json(&mut s, st, st),
+                });
+            }
+        }
+    });
 }
 
 /// Serve HTTP/1.1 requests on `listener`. `max_connections` bounds tests; `None` serves forever.
@@ -4522,16 +4771,32 @@ fn try_handle_unlocked_hub_request(
         return true;
     }
 
+    let tr = trusted_rules.as_ref();
+    if let Some(hub) = run_unlocked_hub_request(stream, req, &project_root, &remote, &sync_ref, tr)
+    {
+        if let Ok(mut guard) = shared.lock() {
+            guard.record_hub_scope_context(&hub);
+        }
+    }
+    true
+}
+
+fn run_unlocked_hub_request(
+    stream: &mut TcpStream,
+    req: &ParsedHttpRequest,
+    project_root: &Path,
+    remote: &str,
+    sync_ref: &str,
+    trusted_rules: Option<&aida_core::review_engine::ProjectReviewRulesConfig>,
+) -> Option<crate::review_hub::HomeBaseSnapshot> {
     match (req.method.as_str(), req.path.as_str()) {
-        ("GET", "/api/hub") => match build_home_base_snapshot(&project_root, &remote, &sync_ref) {
+        ("GET", "/api/hub") => match build_home_base_snapshot(project_root, remote, sync_ref) {
             Ok(hub) => {
-                if let Ok(mut guard) = shared.lock() {
-                    guard.record_hub_scope_context(&hub);
-                }
                 match serde_json::to_value(&hub) {
                     Ok(val) => send_json(stream, "200 OK", &val),
                     Err(e) => send_error_json(stream, "500 Internal Server Error", &e.to_string()),
                 }
+                return Some(hub);
             }
             Err(e) => send_error_json(stream, "500 Internal Server Error", &format!("{e:#}")),
         },
@@ -4544,7 +4809,7 @@ fn try_handle_unlocked_hub_request(
                 Ok(v) => v,
                 Err(e) => {
                     send_error_json(stream, "400 Bad Request", &format!("invalid JSON: {e}"));
-                    return true;
+                    return None;
                 }
             };
             let key = parsed.key.trim();
@@ -4554,9 +4819,9 @@ fn try_handle_unlocked_hub_request(
                     "400 Bad Request",
                     &format!("invalid work-item key `{key}`"),
                 );
-                return true;
+                return None;
             }
-            match resolve_single_work_item_unlocked(&project_root, trusted_rules.as_ref(), key) {
+            match resolve_single_work_item_unlocked(project_root, trusted_rules, key) {
                 Ok((work_item, note)) => send_json(
                     stream,
                     "200 OK",
@@ -4569,9 +4834,9 @@ fn try_handle_unlocked_hub_request(
                 Err(e) => send_error_json(stream, "422 Unprocessable Entity", &format!("{e:#}")),
             }
         }
-        _ => return false,
+        _ => {}
     }
-    true
+    None
 }
 
 fn handle_http_connection(stream: &mut TcpStream, bound_port: u16, state: &mut WorkbenchState) {
@@ -4586,19 +4851,19 @@ fn handle_http_connection(stream: &mut TcpStream, bound_port: u16, state: &mut W
     handle_parsed_request(stream, bound_port, &req, state);
 }
 
-fn handle_parsed_request(
+fn verify_request_auth(
     stream: &mut TcpStream,
     bound_port: u16,
     req: &ParsedHttpRequest,
-    state: &mut WorkbenchState,
-) {
+    token: &str,
+) -> bool {
     if !host_is_valid(&req.headers, bound_port) {
         send_error_json(
             stream,
             "403 Forbidden",
             "Host header must match loopback 127.0.0.1 or localhost",
         );
-        return;
+        return false;
     }
 
     // Token bootstrap: GET /?token=<hex> sets HttpOnly SameSite=Strict cookie & strips URL token.
@@ -4608,11 +4873,8 @@ fn handle_parsed_request(
             .as_deref()
             .and_then(|q| extract_query_param(q, "token"))
         {
-            if ct_eq(query_tok, &state.token) {
-                let cookie = format!(
-                    "{COOKIE_NAME}={}; HttpOnly; SameSite=Strict; Path=/",
-                    state.token
-                );
+            if ct_eq(query_tok, token) {
+                let cookie = format!("{COOKIE_NAME}={token}; HttpOnly; SameSite=Strict; Path=/");
                 send_response(
                     stream,
                     "302 Found",
@@ -4620,20 +4882,20 @@ fn handle_parsed_request(
                     &[("Set-Cookie", &cookie), ("Location", "/")],
                     b"Authenticated",
                 );
-                return;
+                return false;
             }
             send_error_json(stream, "401 Unauthorized", "invalid session token");
-            return;
+            return false;
         }
     }
 
-    if !request_is_authenticated(&req, &state.token) {
+    if !request_is_authenticated(req, token) {
         send_error_json(
             stream,
             "401 Unauthorized",
             "missing or invalid session token; open the URL printed by `aida review ui`",
         );
-        return;
+        return false;
     }
 
     if req.method == "POST" && !origin_is_valid_for_post(&req.headers, bound_port) {
@@ -4642,9 +4904,23 @@ fn handle_parsed_request(
             "403 Forbidden",
             "Origin header refused for cross-site POST",
         );
-        return;
+        return false;
     }
+    true
+}
 
+fn handle_parsed_request(
+    stream: &mut TcpStream,
+    bound_port: u16,
+    req: &ParsedHttpRequest,
+    state: &mut WorkbenchState,
+) {
+    if verify_request_auth(stream, bound_port, req, &state.token) {
+        handle_authed_req(stream, req, state);
+    }
+}
+
+fn handle_authed_req(stream: &mut TcpStream, req: &ParsedHttpRequest, state: &mut WorkbenchState) {
     // A page still on another report gets no answer. trace:STORY-3559 | ai:claude
     let named = (req.query.as_deref()).and_then(|q| extract_query_param(q, "report"));
     if named.is_some_and(|r| aida_core::git_ops::percent_decode(r) != state.sarif_path_display) {
@@ -7509,5 +7785,94 @@ pub fn discount(price: u64, off: u64) -> u64 {
             )
             .unwrap_err();
         assert_eq!(fc_st, "422 Unprocessable Entity", "{fc_msg}");
+    }
+
+    // trace:STORY-b6b1278890774ef993d2ebc327862470-923 | ai:antigravity
+    #[test]
+    fn story_home923_url_scoped_projects_isolate_state_auth_exports_and_identity() {
+        use std::fs;
+        let tmp = tempfile::tempdir().unwrap();
+        let (alpha, beta) = (tmp.path().join("repo-alpha"), tmp.path().join("repo-beta"));
+        let mk = |d: &Path, name: &str, ex: &str| {
+            let (src, code) = (format!("src/{name}.rs"), format!("pub fn {name}() {{}}\n"));
+            fs::create_dir_all(d.join("src")).unwrap();
+            fs::create_dir_all(d.join(".aida/reviews")).unwrap();
+            let g = |a: &[&str]| {
+                let mut c = std::process::Command::new("git");
+                c.current_dir(d)
+                    .args(["-c", "maintenance.auto=false", "-c", "gc.auto=0"]);
+                assert!(c.args(a).status().unwrap().success());
+            };
+            g(&["init", "-b", "main", "-q"]);
+            let rules = format!("exclude = [\"{ex}\"]\n");
+            fs::write(d.join(".aida/review-rules.toml"), rules).unwrap();
+            fs::write(d.join(&src), &code).unwrap();
+            fs::write(d.join("src/secret.rs"), "const S: &str = \"x\";\n").unwrap();
+            g(&["add", "-A"]);
+            crate::test_git::commit_fixture(d);
+            let s = serde_json::json!({"version":"2.1.0","runs":[{"results":[{"ruleId":"bug","level":"error","message":{"text":format!("{name} bug")},"locations":[{"physicalLocation":{"artifactLocation":{"uri":src},"region":{"startLine":1,"endLine":1,"snippet":{"text":code.trim_end()}}}}]}]}]});
+            fs::write(d.join(".aida/reviews/run.sarif"), s.to_string()).unwrap();
+        };
+        mk(&alpha, "alpha", "src/none.rs");
+        mk(&beta, "beta", "src/secret.rs");
+        let b_sarif_p = beta.join(".aida/reviews/run.sarif");
+        let beta_sarif = fs::read_to_string(&b_sarif_p).unwrap();
+        let _guard = crate::test_env::AmbientGuard::hermetic_and(&alpha, None, &[]);
+        let def = ReviewUiArgs::default();
+        let solo = WorkbenchRegistry::from_launch(&def, WorkbenchState::load(&def).unwrap());
+        assert!(solo.projects.len() == 1 && solo.summaries(true).is_empty());
+        let args = ReviewUiArgs {
+            out: Some(PathBuf::from(".aida/reviews/out.sarif")),
+            repos: vec![beta.clone(), tmp.path().join("missing")],
+            ..Default::default()
+        };
+        let reg = WorkbenchRegistry::from_launch(&args, WorkbenchState::load(&args).unwrap());
+        let bid = reg.projects[1].id.clone().unwrap();
+        let (br, bs) = (format!("/p/{bid}/"), format!("/p/{bid}/api/state"));
+        let (bm, bt) = (
+            format!("/p/{bid}/api/export/markdown"),
+            format!("/p/{bid}/?token={}", reg.token),
+        );
+        let ck = format!("{COOKIE_NAME}={}", reg.token);
+        let ln = bind_workbench_listener(0).unwrap();
+        let addr = ln.local_addr().unwrap();
+        let port = addr.port();
+        std::thread::scope(|s| {
+            let r = &reg;
+            s.spawn(move || serve_workbench_registry(&ln, port, r, Some(12)));
+            let req = |m: &str, p: &str, c: Option<&str>, b: &str| {
+                let ch = c.map(|v| format!("Cookie: {v}\r\n")).unwrap_or_default();
+                let oh = if m == "POST" {
+                    format!("Origin: http://127.0.0.1:{port}\r\n")
+                } else {
+                    "".into()
+                };
+                http_roundtrip(addr, &format!("{m} {p} HTTP/1.1\r\nHost: 127.0.0.1:{port}\r\n{ch}{oh}Content-Length: {}\r\n\r\n{b}", b.len()))
+            };
+            let get = |p: &str| req("GET", p, Some(&ck), "");
+            assert_eq!(req("GET", &br, None, "").0, 401);
+            assert!(reg.projects[1].state.lock().unwrap().is_none());
+            assert_eq!(get("/p/0/").0, 404);
+            assert_eq!(get("/p/deadbeefdeadbeef/api/state").0, 404);
+            fs::write(&b_sarif_p, "{broken").unwrap();
+            assert_eq!(get(&bs).0, 500);
+            assert!(reg.projects[1].state.lock().unwrap().is_none());
+            fs::write(&b_sarif_p, &beta_sarif).unwrap();
+            let ((sa, _, ba), (sb, _, bb)) = (get("/api/state"), get(&bs));
+            assert_eq!((sa, sb, get(&bt).0), (200, 200, 200));
+            let va: serde_json::Value = serde_json::from_str(&ba).unwrap();
+            let vb: serde_json::Value = serde_json::from_str(&bb).unwrap();
+            assert!(va["repo_name"] == "repo-alpha" && vb["repo_name"] == "repo-beta");
+            assert!(va["out_sarif"].is_string() && vb["out_sarif"].is_null());
+            assert!(vb["files"].get("src/secret.rs").is_none());
+            let edit = r#"{"id":1,"replacement_code":"pub fn alpha_draft() {}"}"#;
+            assert_eq!(req("POST", "/api/edit", Some(&ck), edit).0, 200);
+            let (ma, mb) = (get("/api/export/markdown").2, get(&bm).2);
+            assert!(ma.contains("alpha bug") && !ma.contains("beta bug"));
+            assert!(mb.contains("beta bug") && !mb.contains("alpha bug"));
+            fs::rename(&beta, tmp.path().join("beta-moved")).unwrap();
+            mk(&beta, "evil", "src/none.rs");
+            assert_eq!((get(&bs).0, get("/api/state").0), (409, 200));
+        });
     }
 }

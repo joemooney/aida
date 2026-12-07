@@ -23254,6 +23254,10 @@ Team Sync:
       --sync-ref <REF>
           Conflict-free Git ref for team review runs & feedback (default: `refs/aida/reviews`;
           shorthand like `aida/reviews` maps to orphan branch `refs/heads/aida/reviews`)
+
+      --repo <DIR>
+          Additional local Git repository checkout(s) exposed at `/p/<id>/` in the project menu
+          (repeatable)
 ===== aida review waivers
 Audit all in-code `aida-review:allow(<category>) -- <reason>` waivers across
 tracked source files in the repository.
@@ -57317,6 +57321,11 @@ Working on aida itself
         "name": "remote",
         "takes_value": true,
         "help": "Git remote used by the Team Review Home Base sync (default: `origin`)"
+      },
+      {
+        "name": "repo",
+        "takes_value": true,
+        "help": "Additional local Git repository checkout(s) exposed at `/p/<id>/` in the project menu (repeatable)"
       },
       {
         "name": "sarif",

@@ -1804,7 +1804,7 @@
         <button class="seg-btn active" id="navReviewBtn" data-page="workbench">Findings</button>
         <button class="seg-btn" id="navFilesBtn" data-page="files">Files Changed <span class="tab-count" id="navFilesCount"></span></button>
       </div>
-      <span class="context-pill mono" id="repoPill">Loading…</span>
+      <div class="dropdown" id="projectSwitcherWrap"><span class="context-pill mono" id="repoPill">Loading…</span><div class="dropdown-menu" id="projectMenu" style="min-width:290px;padding:6px;"><input id="projectSearchInput" type="search" placeholder="Filter projects…" style="width:100%;margin-bottom:6px;padding:5px 8px;border:1px solid var(--border);border-radius:var(--radius-sm);background:var(--bg-surface-2);color:var(--text);font-size:12px;" /><div id="projectMenuList"></div></div></div>
       <select class="sarif-select mono" id="sarifPicker" style="display:none" title="Switch between discovered SARIF review runs"></select>
       <span class="sandbox-pill" title="Loopback-only server with session cookie auth. Propose-fixes runs in AIDA's zero-tool sandbox; writes are confined to this repo.">
         <span class="sandbox-dot"></span>
@@ -1975,6 +1975,7 @@ let app = {
   hasActiveReview: true,
   activeScope: null,
   activeWorkItems: [],
+  projects: [],
   workItemDrawerOpen: true,
   page: "workbench",        // "hub" | "workbench" | "files"
   prDiff: null,
@@ -2039,6 +2040,14 @@ function formatShortTs(iso) {
   } catch { return iso; }
 }
 
+function projectApiBase() {
+  const m = (typeof location !== "undefined" && location.pathname || "").match(/^\/p\/([0-9a-f]{16})(?:\/|$)/);
+  return m ? `/p/${m[1]}` : "";
+}
+function hasUnsavedWorkbenchDraft() {
+  return app.editingId !== null || (!!app.lineCommentComposer && String(app.lineCommentDraft || "").trim() !== "");
+}
+
 async function apiJson(method, url, body) {
   const opts = { method, credentials: "same-origin", headers: {} };
   if (body !== undefined) {
@@ -2050,7 +2059,8 @@ async function apiJson(method, url, body) {
     throw new Error("Wait until the comment is saved");
   }
   if (switches) resetExplorer();
-  const res = await fetch(url, opts);
+  const base = typeof projectApiBase === "function" ? projectApiBase() : "";
+  const res = await fetch(url.startsWith("/") ? base + url : url, opts);
   const text = await res.text();
   if (switches) resetExplorer();
   let data = null;
@@ -2062,7 +2072,8 @@ async function apiJson(method, url, body) {
 }
 
 async function apiText(url) {
-  const res = await fetch(url, { credentials: "same-origin" });
+  const base = typeof projectApiBase === "function" ? projectApiBase() : "";
+  const res = await fetch(url.startsWith("/") ? base + url : url, { credentials: "same-origin" });
   const text = await res.text();
   if (!res.ok) throw new Error(text || `HTTP ${res.status}`);
   return text;
@@ -2103,6 +2114,7 @@ function hydrateState(snap) {
   app.files = snap.files || {};
   app.findings = snap.findings || [];
   app.discoveredSarifs = snap.discovered_sarifs || [];
+  app.projects = Array.isArray(snap.projects) ? snap.projects : [];
   if (!app.hasActiveReview) {
     app.page = "hub";
   }
@@ -2124,6 +2136,7 @@ function hydrateState(snap) {
     document.getElementById("repoPill").innerHTML =
       `<strong>${escapeHtml(app.repoName)}</strong> · ${escapeHtml(app.gitRef)} · ${escapeHtml(app.sarifPath)}`;
   }
+  if (typeof renderProjectMenu === "function") renderProjectMenu();
   const saveBtn = document.getElementById("btnSaveSarif");
   saveBtn.style.display = app.outSarif ? "inline-flex" : "none";
   if (app.outSarif) saveBtn.title = `Write updated SARIF to ${app.outSarif}`;
@@ -5180,7 +5193,7 @@ document.getElementById("btnExportHtml").addEventListener("click", async () => {
       "Export HTML Report",
       `<p style="margin:0 0 10px;color:var(--text-secondary);font-size:12.5px;">Self-contained static HTML report with syntax highlighting, triage statuses, Decision Briefs, and interactive filters (zero external assets, strict CSP).</p>
        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px;">
-         <a class="btn btn-accent" href="/api/export/html" target="_blank" rel="noopener" style="text-decoration:none;">↗ Open in New Tab</a>
+         <a class="btn btn-accent" href="${projectApiBase()}/api/export/html" target="_blank" rel="noopener" style="text-decoration:none;">↗ Open in New Tab</a>
          <button class="btn btn-primary" id="mDownloadHtmlInline">Download aida-review-report.html</button>
        </div>
        <pre class="code-export" style="max-height:240px;">${escapeHtml(html.slice(0, 6000))}${html.length > 6000 ? "\n… (" + html.length + " bytes total)" : ""}</pre>`,
@@ -5652,6 +5665,31 @@ document.querySelectorAll("[data-files-filter]").forEach(btn => {
     renderFilesView();
   });
 });
+function renderProjectMenu() {
+  const listEl = document.getElementById("projectMenuList"), menu = document.getElementById("projectMenu"), pill = document.getElementById("repoPill");
+  const hasMenu = (app.projects || []).length > 1;
+  if (pill) { pill.style.cursor = hasMenu ? "pointer" : ""; pill.title = hasMenu ? "Open another registered project" : ""; const s = pill.querySelector && pill.querySelector("strong"); if (s && hasMenu && !s.textContent.endsWith(" ▾")) s.textContent += " ▾"; }
+  if (!listEl || !menu) return;
+  if (!hasMenu) { menu.classList.remove("open"); listEl.innerHTML = ""; return; }
+  const inp = document.getElementById("projectSearchInput"), q = (inp ? inp.value : "").trim().toLowerCase(), cur = projectApiBase() ? `${projectApiBase()}/` : "/";
+  const rows = app.projects.filter(p => !q || `${p.name} ${p.branch} ${p.path_display}`.toLowerCase().includes(q));
+  listEl.innerHTML = rows.length ? rows.map(p => `<a class="dropdown-item" href="${escapeHtml(p.url)}" style="text-decoration:none;${p.url === cur ? "background:var(--bg-surface-3);" : ""}"><strong>${p.url === cur ? "✓ " : ""}${escapeHtml(p.name)}</strong><span class="mono" style="font-size:11px;">${escapeHtml(p.branch || "HEAD")} · ${escapeHtml(p.path_display)}</span></a>`).join("") : `<div style="padding:8px;font-size:12px;color:var(--text-muted);">No matching projects.</div>`;
+}
+document.getElementById("repoPill").addEventListener("click", async e => {
+  if ((app.projects || []).length <= 1) return;
+  e.stopPropagation();
+  const menu = document.getElementById("projectMenu"), open = !menu.classList.contains("open"), inp = document.getElementById("projectSearchInput");
+  document.querySelectorAll(".dropdown-menu.open").forEach(m => { if (m !== menu) m.classList.remove("open"); });
+  menu.classList.toggle("open", open);
+  if (!open) return;
+  if (inp) { inp.value = ""; setTimeout(() => inp.focus(), 0); }
+  renderProjectMenu();
+  try { const r = await apiJson("GET", "/api/projects"); if (Array.isArray(r.projects)) { app.projects = r.projects; renderProjectMenu(); } } catch {}
+});
+document.getElementById("projectSearchInput").addEventListener("click", e => e.stopPropagation());
+document.getElementById("projectSearchInput").addEventListener("input", renderProjectMenu);
+window.addEventListener("beforeunload", e => { if (hasUnsavedWorkbenchDraft()) { e.preventDefault(); e.returnValue = ""; } });
+
 document.getElementById("btnTopSync").addEventListener("click", () => doHubSync("both"));
 
 loadState().then(() => {
