@@ -11,12 +11,12 @@ description: |
   - AC3: Nothing calls it for a landing yet.
 
   Tests: a table with one row per reason. At most 200 changed lines.
-status: NeedsAttention
+status: Approved
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T02:32:11.110427479Z
-modified_at: 2026-12-07T16:31:43.467755864Z
+modified_at: 2026-12-07T16:31:55.698427109Z
 req_type: Task
 comments:
 - id: 01a24f8c-fd04-7862-b649-1976805522ed
@@ -96,6 +96,13 @@ comments:
   modified_at: 2026-12-07T16:31:43.330557900Z
   session_id: 01a25155-03c5-7b83-8c7c-fb759cd63979
   harness_version: 2.1.337 (Claude Code)
+- id: 01a25158-fb32-7e33-8d01-7247e0d31450
+  author: joe
+  content: 'Returned from NeedsAttention to Approved via `aida queue rework`. It was punted on: design-fork: Both required Rust guard runs exited 101. STORY-1888 requires registering gate/train_ci.rs as a decision kernel. Its typed inputs reference crate::ci_tested::TestedMerge and crate::landing_policy::{TrainCi, MERGE_HOLD_GATE}, which are absent from the existing gate dependency facade. Keeping those shared types and the check-name constant would require entries in gate/dispatch_deps.rs beyond the approved new file and module line. BUG-1723 also counts the pure .aida/config.toml path comparison as an uninventoried config read. The implementation is left uncommitted at 200 changed lines, and publication is vetoed pending an approved gate-boundary design.. No triage reason was given.'
+  created_at: 2026-12-07T16:31:55.698420514Z
+  modified_at: 2026-12-07T16:31:55.698420514Z
+  session_id: 01a25155-03c5-7b83-8c7c-fb759cd63979
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a2508a-3ba7-7193-a1e6-a8a8c80d6686
   author: joe
@@ -119,6 +126,15 @@ history:
   - field_name: status
     old_value: InProgress
     new_value: NeedsAttention
+- id: 01a25158-fb32-7e33-8d01-72367023a306
+  author: joe
+  timestamp: 2026-12-07T16:31:55.698400424Z
+  session_id: 01a25155-03c5-7b83-8c7c-fb759cd63979
+  harness_version: 2.1.337 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: NeedsAttention
+    new_value: Approved
 filed_at:
   code_sha: cb3b398b476c900cd02d1cad0c19f298cec77d84
   branch: main
@@ -128,8 +144,3 @@ filed_at:
   vendor: claude
   session: 01a24459-c099-7012-aec1-290732dc800f
   harness_version: 2.1.337 (Claude Code)
-attention_reason:
-  category: design-fork
-  detail: Both required Rust guard runs exited 101. STORY-1888 requires registering gate/train_ci.rs as a decision kernel. Its typed inputs reference crate::ci_tested::TestedMerge and crate::landing_policy::{TrainCi, MERGE_HOLD_GATE}, which are absent from the existing gate dependency facade. Keeping those shared types and the check-name constant would require entries in gate/dispatch_deps.rs beyond the approved new file and module line. BUG-1723 also counts the pure .aida/config.toml path comparison as an uninventoried config read. The implementation is left uncommitted at 200 changed lines, and publication is vetoed pending an approved gate-boundary design.
-  raised_by: implementer
-  raised_at: 2026-12-07T16:16:35.318035824Z
