@@ -22,12 +22,12 @@ description: |
   - A grant 90 minutes from expiry with a live relay bound to it produces a notice to the product and advisor seats and a doctor finding naming the grant, the relay and the renew command.
   - An agent session (no interactive terminal) calling the extend path is refused.
   Not in scope: changing who may mint authority; any agent-side renewal.
-status: Approved
+status: InProgress
 priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-14T20:30:53.775714194Z
-modified_at: 2026-12-07T07:18:27.381430522Z
+modified_at: 2026-12-07T10:40:30.508005796Z
 req_type: Story
 tags:
 - landing-emergency
@@ -330,6 +330,13 @@ history:
   - field_name: priority
     old_value: Medium
     new_value: Low
+- id: 01a25017-3f2c-7fe2-9c21-ef3c2c936d8f
+  author: aida-session-start
+  timestamp: 2026-12-07T10:40:30.508004774Z
+  changes:
+  - field_name: status
+    old_value: Approved
+    new_value: InProgress
 filed_at:
   code_sha: ce660d553f782fd223ca091bb3bd2dc394352eb5
   branch: main
