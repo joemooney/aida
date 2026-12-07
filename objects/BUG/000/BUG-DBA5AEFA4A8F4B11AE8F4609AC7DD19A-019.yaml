@@ -29,7 +29,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T05:10:00.764198129Z
-modified_at: 2026-12-07T06:04:51.029768636Z
+modified_at: 2026-12-07T06:10:36.390253492Z
 req_type: Bug
 tags:
 - performance
@@ -42,6 +42,23 @@ comments:
   modified_at: 2026-12-07T05:14:37.172748815Z
   session_id: 01a24459-c099-7012-aec1-290732dc800f
   harness_version: 2.1.337 (Claude Code)
+- id: 01a24f20-255c-7323-80f1-4dac123d8769
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: 85778c58c764c773fbe89a2d10476399107d5b5e, with the native lane working-tree diff. The merge-base diff is empty and the working-tree diff contains 84 changed lines across two tracked files. Checked untracked paths.
+
+    AC1: [evidence: behavioral-test] PASS. catalog_reads_each_needed_clone_once_per_load at aida-core/src/mailbox_identity_tests.rs:847 counted 50 reads against the original scan with the counting seam, then one read per needed clone with the fix. It also verified zero reads for the fresh claim clone.
+    AC2: [evidence: behavioral-test] PASS. The same test verified mixed-case scope matching, selection of the latest matching session, and distinct results for two clones sharing one scope. Existing roster, TTL, dormant-session and process-backed tests at aida-core/src/mailbox_identity_tests.rs:767, :819 and :917 passed unchanged. All 115 catalog and liveness tests passed.
+    AC3: [evidence: behavioral-test] PASS. The regression adds a session to the initially empty clone and the next load includes that peer. The map is owned by the load at aida-core/src/mailbox_identity.rs:242.
+
+    Deep-pass findings. Scope comparison and timestamp ordering use the existing code. The existing TOML reader handles session decoding and malformed files. The tests cover empty session results, one read, 50 same-clone claims and separate clones. The OsString key preserves the original path spelling, including dot components and repeated separators. The catalog still applies the existing TTL, host, PID and session-state checks. An empty session result cannot qualify an expired claim, and the process-backed test still refuses dead, recycled, unverifiable and expired local holders. No actionable defects found. The session files can change within a load, so it uses the first read for each path and refreshes on the next load.
+
+    Formatting passed. The remaining local gates are running. Hosted CI and independent review follow publication. The ten-write timing sample depends on deployment.
+  created_at: 2026-12-07T06:10:36.390253492Z
+  modified_at: 2026-12-07T06:10:36.390253492Z
+  session_id: 01a24f1a6601
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a24eee-970f-7762-a8c3-c76d068efcb2
   author: joe
