@@ -1073,7 +1073,7 @@ fn bug2892_mailbox_read_profiles() {
     assert!(explicit.deadline <= Instant::now() + Duration::from_secs(2));
     for limits in [explicit, ReadLimits::with_deadline(Instant::now())] {
         assert_eq!(limits.max_entries, 16_384);
-        assert_eq!(limits.max_retained_entries, 16_384);
+        assert_eq!(limits.max_retained_entries, None);
         assert_eq!(limits.max_roots, 512);
     }
 }
@@ -1094,7 +1094,7 @@ fn bug2892_mailbox_and_retained_entry_limits_are_independent() {
     let snapshot = |limits| logical_snapshot(&ctx, &advisor(), &Query::Inbox, &limits);
     let mut limits = ReadLimits::explicit_read();
     limits.max_entries = 4;
-    limits.max_retained_entries = 4;
+    limits.max_retained_entries = Some(4);
     limits.max_roots = 5;
     let complete = snapshot(limits);
     assert!(complete.complete() && complete.ack_eligible());
@@ -1104,18 +1104,28 @@ fn bug2892_mailbox_and_retained_entry_limits_are_independent() {
     let expected = SourceStatus::Error(SourceErrorCode::OverBudget);
     assert_eq!(partial.sources.last().unwrap().status, expected);
     limits.max_entries = 4;
-    limits.max_retained_entries = 2;
+    limits.max_retained_entries = Some(2);
     let partial = snapshot(limits);
     let over_budget = Some(SourceErrorCode::OverBudget);
     assert_eq!(partial.retained_open_error, over_budget);
     let expected = SourceStatus::Observed { messages: 2 };
     assert_eq!(partial.sources.last().unwrap().status, expected);
     assert!(!partial.ack_eligible());
-    limits.max_retained_entries = 3;
+    limits.max_retained_entries = Some(3);
     let mut budget = Budget::new(&limits);
     assert!(RetainedDeliveries::open(&common, &mut budget).is_ok());
-    assert_eq!(budget.retained_entries_left, 0);
+    assert_eq!(budget.retained_entries_left, Some(0));
     assert!(read_source(&r.store, &["mailbox"], &mut budget).is_ok());
+    // Without its own count the retained listing stops where the shared one
+    // ends, so receipts are still checked.
+    put(&r.main, &message("direct", "t", "me", 3));
+    (limits.max_entries, limits.max_retained_entries) = (5, None);
+    let me =
+        ResolvedAudience::from_identity_policy(vec!["me".into()], vec![], vec!["advisor".into()])
+            .unwrap();
+    let shared = logical_snapshot(&ctx, &me, &Query::Inbox, &limits);
+    assert_eq!(shared.retained_open_error, over_budget);
+    assert_eq!(shared.unread_ids(), ["direct"]);
     limits.max_roots = 3;
     assert!(snapshot(limits).inventory_error.is_some());
 }

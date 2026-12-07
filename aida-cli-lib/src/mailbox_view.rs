@@ -256,14 +256,14 @@ pub fn own_audience_in(project_root: &Path) -> ResolvedAudience {
 }
 
 /// The limits for an explicit read (a command the reader ran on purpose):
-/// large enough for a complete view, with time to finish on a busy machine.
+/// large enough for a complete view. An uncached large mailbox takes about 5 s.
 /// Services and repeated checks use [`ReadLimits::explicit_read`] instead.
 // trace:BUG-2892 | ai:claude
 pub fn explicit_limits() -> ReadLimits {
-    let mut limits = ReadLimits::with_deadline(Instant::now() + Duration::from_secs(5));
+    let mut limits = ReadLimits::with_deadline(Instant::now() + Duration::from_secs(15));
     limits.max_roots = 2_048;
     limits.max_entries = 65_536;
-    limits.max_retained_entries = 32_768;
+    limits.max_retained_entries = Some(32_768);
     limits
 }
 

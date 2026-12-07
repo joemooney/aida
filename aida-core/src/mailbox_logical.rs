@@ -584,8 +584,9 @@ impl Query {
 
 /// One shared budget for a whole snapshot: the inventory, every source and
 /// every receipt lookup draw from the same deadline; `max_entries` counts
-/// directory entries across all live mail sources, and `max_retained_entries`
-/// counts retained keys and generations. `max_total_bytes` bounds materialized
+/// directory entries across all sources together, unless
+/// `max_retained_entries` gives retained keys and generations a count of their
+/// own. `max_total_bytes` bounds materialized
 /// history. Snapshot discovery uses `max_discovery_bytes`
 /// for inventory output, message files and receipts together.
 /// [`MailboxContext::resolve`] runs before the budget starts; it is a fixed
@@ -597,7 +598,8 @@ pub struct ReadLimits {
     pub deadline: Instant,
     pub max_roots: usize,
     pub max_entries: usize,
-    pub max_retained_entries: usize,
+    /// `None` shares `max_entries`, which leaves a short deadline time for receipts.
+    pub max_retained_entries: Option<usize>,
     pub max_retained_probes: usize,
     pub max_message_bytes: u64,
     /// Materialized history, independent of unread discovery.
@@ -623,7 +625,7 @@ impl ReadLimits {
             // hide messages whose receipts could not be checked.
             // trace:BUG-2892 | ai:codex
             max_entries: 16_384,
-            max_retained_entries: 16_384,
+            max_retained_entries: None,
             max_retained_probes: 16_384,
             max_message_bytes: 1024 * 1024,
             max_total_bytes: 32 * 1024 * 1024,
@@ -1536,7 +1538,7 @@ struct Budget {
     deadline: Instant,
     max_roots: usize,
     entries_left: usize,
-    retained_entries_left: usize,
+    retained_entries_left: Option<usize>,
     retained_probes_left: usize,
     #[cfg(test)]
     expire_at_retained_checkpoint: Option<usize>,
@@ -1578,6 +1580,12 @@ impl Budget {
         } else {
             Ok(())
         }
+    }
+
+    /// List a retained directory from its own count, or else the shared one.
+    fn retained_names(&mut self, dir: &PinnedDir) -> Result<Vec<Vec<u8>>, SourceErrorCode> {
+        let entries = self.retained_entries_left.as_mut();
+        dir.names(self.deadline, entries.unwrap_or(&mut self.entries_left))
     }
 
     fn take(&mut self, bytes: usize) -> Result<(), SourceErrorCode> {
@@ -2493,11 +2501,11 @@ impl RetainedDeliveries {
             }
         }
         let mut dirs = Vec::new();
-        for key in dir.names(budget.deadline, &mut budget.retained_entries_left)? {
+        for key in budget.retained_names(&dir)? {
             let Some(key_dir) = dir.child_dir(&String::from_utf8_lossy(&key))? else {
                 continue;
             };
-            for generation in key_dir.names(budget.deadline, &mut budget.retained_entries_left)? {
+            for generation in budget.retained_names(&key_dir)? {
                 budget.check_retained_deadline()?;
                 let Some(gen_dir) = key_dir.child_dir(&String::from_utf8_lossy(&generation))?
                 else {

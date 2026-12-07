@@ -181,14 +181,14 @@ mod tests {
         let seconds = |limits: &ReadLimits| (limits.deadline - start).as_secs();
         assert_eq!(
             (wake.max_entries, wake.max_retained_entries),
-            (16_384, 16_384)
+            (16_384, None)
         );
         assert_eq!(
             (explicit.max_entries, explicit.max_retained_entries),
-            (65_536, 32_768)
+            (65_536, Some(32_768))
         );
         assert_eq!((wake.max_roots, explicit.max_roots), (512, 2_048));
-        assert_eq!((seconds(&wake), seconds(&explicit)), (2, 5));
+        assert_eq!((seconds(&wake), seconds(&explicit)), (2, 15));
     }
 
     fn unread(value: &serde_json::Value) -> Vec<String> {
