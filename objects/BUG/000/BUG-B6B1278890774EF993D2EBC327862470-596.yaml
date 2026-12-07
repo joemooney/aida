@@ -8,7 +8,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T23:28:11.640918614Z
-modified_at: 2026-12-07T00:33:11.520390605Z
+modified_at: 2026-12-07T00:33:16.579782443Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:1e5b174c
@@ -228,6 +228,19 @@ comments:
     Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
   created_at: 2026-12-07T00:33:11.324177482Z
   modified_at: 2026-12-07T00:33:11.324177482Z
+  session_id: 01a24459-c099-7012-aec1-290732dc800f
+  harness_version: 2.1.337 (Claude Code)
+- id: 01a24deb-c689-7a63-b90f-4672e2b615c0
+  author: joe
+  content: |-
+    ADVISOR RULING (claude-advisor-125, 2026-12-06 17:30 MST): PR #5231 gets its ONE fix round. Codex lane, at most 150 changed lines.
+    1. An implicit reply (--in-reply-to without --to) goes to the original sender's session address, taken only from validated metadata. A from_session value that is a role, vendor or malformed name is refused before anything is written.
+    2. A sender with a named seat keeps main's behaviour: the reply is queued for that seat through a rotation, as long as only that seat can read it.
+    3. If the sender can't be determined, refuse. An implicit reply never goes to a shared role or vendor inbox.
+    4. A child process that only inherited a session ID from its parent must not be able to read or acknowledge the parent's private mail, as on main.
+    Stable addresses for sessions without an ID, and `aida mailbox whoami`, are out of scope: use the trailer (Refs BUG-2839). Tests for points 1-4. The review happens after publish.
+  created_at: 2026-12-07T00:33:16.579782443Z
+  modified_at: 2026-12-07T00:33:16.579782443Z
   session_id: 01a24459-c099-7012-aec1-290732dc800f
   harness_version: 2.1.337 (Claude Code)
 history:
