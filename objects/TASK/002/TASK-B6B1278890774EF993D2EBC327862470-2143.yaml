@@ -19,10 +19,11 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T14:41:27.565197466Z
-modified_at: 2026-12-07T18:29:09.291072702Z
+modified_at: 2026-12-07T21:07:04.395244049Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:5dfc05e6
+- deferred-comment:finding-hash:ca9ccc34
 - landing
 relationships:
 - rel_type: Child
@@ -102,6 +103,18 @@ comments:
   modified_at: 2026-12-07T18:29:09.291072702Z
   session_id: 01a2517c-f76f-7440-95ef-b441586f0d16
   harness_version: 2.1.337 (Claude Code)
+- id: 01a25254-e24b-7373-a28d-b45294ab84fe
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:ca9ccc34
+
+    from-review:TASK-B6B1278890774EF993D2EBC327862470-2143
+    Reviewed sha: 47cfc85977631cdf33602bf03f2981b2b0a4319f
+
+    The launch inventory reports TASK-b6b1278890774ef993d2ebc327862470-2143.AC1, .AC2 and .AC3 untraced. The added assertions do exercise those behaviors, but landing_policy.rs:799/806 and dev_build_tests.rs:735 use TASK-HOME-2143.AC1/.AC2/.AC3. The reviewer criterion scan passes the stored display ID to the exact trace matcher (queue_cmd/work.rs:2669–2672, criteria.rs:144–150), so these markers do not link the tests to the supplied criterion IDs. Use the IDs the inventory emits.
+  created_at: 2026-12-07T21:07:04.395239924Z
+  modified_at: 2026-12-07T21:07:04.395239924Z
+  session_id: 01a2524cc199
 history:
 - id: 01a250f4-de2a-7e50-a92a-5c5408eb5b9a
   author: joe
