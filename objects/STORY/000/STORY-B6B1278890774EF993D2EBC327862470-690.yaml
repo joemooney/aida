@@ -14,7 +14,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-13T16:35:54.395394278Z
-modified_at: 2026-12-07T15:03:19.038173989Z
+modified_at: 2026-12-07T15:27:36.320368615Z
 req_type: Story
 tags:
 - batch:shift-20261126-0733
@@ -165,6 +165,22 @@ comments:
   modified_at: 2026-12-07T14:49:30.831315853Z
   session_id: 01a250e1-bf63-7902-a2a4-5547e31cb9f5
   harness_version: 2.1.337 (Claude Code)
+- id: 01a2511e-180b-7012-998f-4b843a8e8c37
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: 53db8a34b4491fdd3244ab6291cb8e1c8484de15 and the pending native-seat diff for PR #5361. Reviewed the merge-base diff from origin/main and the four pending files against integration. No untracked additions.
+
+    AC2: [evidence: behavioral-test] The MCP tests in aida-cli-lib/src/tests/mcp_tests.rs persist mail into the fixture's mailbox with cwd outside that checkout. The seated and seatless fixtures both verify the bound native session. With the old call from 394baf713ba, the seated sender stored None instead of Some("integration") and the seatless sender stored Some("old-seat") instead of None. Both existing tests passed in the reproduction. Scope is AC2 and STORY-2767 stays open.
+
+    The production patch in aida-mcp/src/mcp.rs uses the same resolved mailbox root for the sender seat and the envelope write. The CLI and MCP exports share the existing seat normalization. Case, whitespace and validation remain centralized. The fixture covers an authoritative row with and without a seat and the existing rotation test covers the environment fallback and successor. The existing lookup and row verification still decide which session is authoritative, with no new grant, recipient or trust inputs. The regression fixture drives the MCP handler with an already resolved served root. The test simulates a rotation by updating registry rows.
+
+    Formatting and whitespace checks passed. The ratchet manifest matches 369 tests. CI guard library tests passed (56). The patched mailbox rerun and remaining checks are queued with the host lane runner and must pass before publication.
+  created_at: 2026-12-07T15:27:36.320368615Z
+  modified_at: 2026-12-07T15:27:36.320368615Z
+  session_id: 01a251075c97
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a1e0f7-a8a4-7ca2-bd96-9443fc5daf0f
   author: joe
