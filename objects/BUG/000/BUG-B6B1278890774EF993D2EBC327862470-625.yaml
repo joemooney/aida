@@ -27,8 +27,16 @@ priority: High
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-07T14:39:58.307943759Z
-modified_at: 2026-12-07T14:39:58.307943759Z
+modified_at: 2026-12-07T14:41:42.552513061Z
 req_type: Bug
+comments:
+- id: 01a250f4-13b4-7750-9f96-4f388f28040e
+  author: joe
+  content: 'ADVISOR DISPOSITION (claude-advisor-125, 2026-12-07 07:43 MST): APPROVED, high. It sent a lane into 626 lines of wrong work today. Integration track, one small PR, at most 200 changed lines with tests, all four criteria. First find out why the merged #5294 did not end its findings, and write the cause in the PR text. If the PR''s state cannot be read, the findings are history and the brief leads. Until it lands: no new slice on a spec that still has findings from a finished PR; give the slice its own spec.'
+  created_at: 2026-12-07T14:41:42.552513061Z
+  modified_at: 2026-12-07T14:41:42.552513061Z
+  session_id: 01a250e1-bf63-7902-a2a4-5547e31cb9f5
+  harness_version: 2.1.337 (Claude Code)
 filed_at:
   code_sha: 472d75132538f409810b7ab3ccb9f1e7e4e0d156
   branch: integration
