@@ -16,10 +16,11 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T16:26:41.150482549Z
-modified_at: 2026-12-07T07:13:24.371645379Z
+modified_at: 2026-12-07T07:45:17.769713622Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:3a7976b7
+- deferred-comment:finding-hash:c95ba62a
 - lock
 - performance
 - store
@@ -298,6 +299,19 @@ comments:
   created_at: 2026-12-07T07:13:24.371639383Z
   modified_at: 2026-12-07T07:13:24.371639383Z
   session_id: 01a24f2afac2
+- id: 01a24f76-d5c9-79c2-94dc-4ffc77d632ef
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:c95ba62a
+
+    from-review:PR-5318
+    Reviewed sha: 75d2f084d24224a00e328c08f51083d8e7925999
+
+    Deferred follow-up: make the newer-request regression independent of AIDA_CACHE_NO_DETACH. With AIDA_CACHE_NO_DETACH=1, the test at aida-core/src/db/cached_git_backend.rs:3120–3143 routes freshen_for_read through bounded inline refresh while the fixture holds SQLite's writer lock. The branch at lines 811–813 skips filing the refresh request, so the final unwrap fails. File H2's request directly in the after-load fixture or use an isolated process with detachment settings pinned. Production no-detach behavior already exists on protected main 7f35b922f24b3cbfddcb9f17313a011110f5236d, and the new fixture is the affected path.
+  created_at: 2026-12-07T07:45:17.769709440Z
+  modified_at: 2026-12-07T07:45:17.769709440Z
+  session_id: 01a24f71178c
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a24c35-ce14-78b2-81c2-bf3521328625
   author: joe
