@@ -3,12 +3,12 @@ spec_id: TASK-b6b1278890774ef993d2ebc327862470-2108
 agreed_id: TASK-4285
 title: '#4870 extras E5: deterministic cross-file imports, sibling conventions, challenger evidence; never drop a finding on challenger error'
 description: 'Source commit c77898a0fc2 (~730 lines; split as needed). AC1: cross-file imports and sibling conventions are collected deterministically (stable order; test). AC2 (BLOCKING, finding 050bca8d): when the challenger call errors, the novel finding is KEPT (marked unchallenged), never silently discarded (test). Salvage: origin salvage/task-3972-4870-de92bfae. Port the commit onto a FRESH branch from main, adapting to current main; ≤250 changed lines (split further and note the split if the port exceeds 250). Tests with fake vendor runners only (no network). Keep changes inside the review modules. User-facing help/docs updated if behaviour is visible.'
-status: Draft
+status: Rejected
 priority: High
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-05T21:44:03.247991152Z
-modified_at: 2026-12-07T04:54:12.563245939Z
+modified_at: 2026-12-07T04:57:29.250262466Z
 req_type: Task
 tags:
 - review-adoption
@@ -35,6 +35,15 @@ history:
   author: joe
   timestamp: 2026-12-05T23:14:19.338144307Z
   changes: []
+- id: 01a24edd-33a2-7942-9cf2-5cb7874c71a2
+  author: joe
+  timestamp: 2026-12-07T04:57:29.250257321Z
+  session_id: 01a24459-c099-7012-aec1-290732dc800f
+  harness_version: 2.1.337 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: Draft
+    new_value: Rejected
 filed_at:
   code_sha: 2ce8f42c1b9103bb9162779588355fde89789514
   branch: main
