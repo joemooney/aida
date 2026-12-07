@@ -23,7 +23,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T08:32:06.914052307Z
-modified_at: 2026-12-07T18:44:18.883251567Z
+modified_at: 2026-12-07T18:58:40.048768570Z
 req_type: Bug
 tags:
 - area:sync
@@ -457,6 +457,20 @@ comments:
     Validation: 343 selected core tests, 212 selected CLI tests, 56 CI guard tests, cargo fmt, and git diff --check passed. In this seat, make check-ci-fast exited 2 for both the candidate (j20261207T182855424-2-0) and the unmodified origin/main working tree at 7a07356145df (j20261207T184205831-2-0). Both runs show FileNotFoundError: [Errno 2] No such file or directory: 'node' for test_production_escape_html_draft_redraw_survival_and_stale_response_guard and test_real_handlers_sync_and_saving_preserve_draft_until_report_changes. Applying the pickup's matching-baseline exception.
   created_at: 2026-12-07T18:44:18.883251567Z
   modified_at: 2026-12-07T18:44:18.883251567Z
+  session_id: 01a251c12af8
+  harness_version: codex-cli 0.167.0
+- id: 01a251df-53d3-78c1-9685-66e7fa68d769
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: 7bffef97dac9cd6a26c70abc30cecfa0de510b7c, the origin/main merge-base diff, and the pending single-file fast-gate repair. No untracked additions. The pending PR totals 354 changed lines (334 additions and 20 deletions).
+
+    Fast-gate repair [evidence: behavioral-test] tests/test_story_home924_line_comments.py:9 applies the adjacent review UI suite's missing-Node rule. Both fixtures explicitly skipped without node on PATH and both executed and passed with Node v24.22.1. The launcher-sandboxed make check-ci-fast job j20261207T184803656-2-0 passed (exit 0). cargo fmt and git diff --check also passed.
+
+    Deep pass: Python resolves the same executable name that both existing fixtures invoke. The decorator relies on the executable's presence on PATH; subprocess and JavaScript assertion failures still fail a test when node is available. This test-only edit carries the existing Refs scope.
+  created_at: 2026-12-07T18:58:40.048768570Z
+  modified_at: 2026-12-07T18:58:40.048768570Z
   session_id: 01a251c12af8
   harness_version: codex-cli 0.167.0
 history:
