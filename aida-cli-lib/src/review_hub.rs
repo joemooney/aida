@@ -329,7 +329,7 @@ fn git_resolve_ref_oid(root: &Path, ref_name: &str) -> Option<String> {
     (!s.is_empty()).then_some(s)
 }
 
-fn git_current_branch(root: &Path) -> String {
+pub(crate) fn git_current_branch(root: &Path) -> String {
     if let Ok(raw) = git_run(
         root,
         &[

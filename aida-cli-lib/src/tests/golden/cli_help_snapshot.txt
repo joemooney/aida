@@ -23234,6 +23234,10 @@ Options:
           Show node-local spec IDs in their canonical form instead of the node's friendly label (for
           scripts). Also settable via AIDA_CANONICAL_IDS=1
 
+      --repo <DIR>
+          Additional local Git repository roots registered for in-UI project switching (repeatable;
+          also loads operator config `~/.config/aida/review-projects.toml`)
+
   -h, --help
           Print help (see a summary with '-h')
 
@@ -57309,6 +57313,11 @@ Working on aida itself
         "name": "remote",
         "takes_value": true,
         "help": "Git remote used by the Team Review Home Base sync (default: `origin`)"
+      },
+      {
+        "name": "repo",
+        "takes_value": true,
+        "help": "Additional local Git repository roots registered for in-UI project switching (repeatable; also loads operator config `~/.config/aida/review-projects.toml`)"
       },
       {
         "name": "sarif",
