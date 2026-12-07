@@ -8,12 +8,12 @@ description: |-
   Seen once: CI (lib-1) of PR #5372, run 47926269982, 2026-12-07. That PR does not touch this code, and main at 8856f62e52d is green.
 
   Acceptance: the test proves that exactly one probe is started and cut at the deadline, without depending on how fast a process starts.
-status: Draft
+status: Approved
 priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-07T22:11:46.551330283Z
-modified_at: 2026-12-07T22:16:28.824474767Z
+modified_at: 2026-12-07T22:16:36.850912571Z
 req_type: Bug
 comments:
 - id: 01a25294-6e65-7d40-9175-cf4339387e9b
@@ -23,6 +23,16 @@ comments:
   modified_at: 2026-12-07T22:16:28.824474767Z
   session_id: 01a2524c-d51e-79b1-ad0c-f2e46ff3bc77
   harness_version: 2.1.337 (Claude Code)
+history:
+- id: 01a25294-8cf2-7d42-bfd8-86bcd98ec62a
+  author: joe
+  timestamp: 2026-12-07T22:16:36.850908660Z
+  session_id: 01a2524c-d51e-79b1-ad0c-f2e46ff3bc77
+  harness_version: 2.1.337 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: Draft
+    new_value: Approved
 filed_at:
   code_sha: 8856f62e52d4532f0f504e68fc2669a683d1a1af
   branch: main
