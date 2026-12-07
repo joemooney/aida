@@ -1176,6 +1176,156 @@ fn guard_mail(root: &Path) -> Vec<aida_core::mailbox::Message> {
         .collect()
 }
 
+#[test]
+fn task_home_2149_partial_routes_once_and_keeps_due_evidence() {
+    use std::time::Duration as Seconds;
+    let tmp = tempfile::tempdir().unwrap();
+    let root = tmp.path();
+    let store = root.join(".aida-store");
+    let policy = Policy::default();
+    let mut memory = Memory::default();
+    let mut dry = facts(vec![fact(53, &approved(45))]);
+    let first = build_report(&dry, &policy, &mut memory, now());
+    route(root, &first, &mut memory, &policy, now());
+    dry.prs = vec![fact(537, &approved(45))];
+    dry.landings = Some(Ok(vec![]));
+    let mut report = build_report(&dry, &policy, &mut memory, now());
+    report.partial = Some("PARTIAL".into());
+    report.not_read.insert(53);
+    report.not_read_count = 1;
+    assert!(!routing_time_left(&report, Seconds::from_secs(29)));
+    assert!(routing_time_left(&report, Seconds::from_secs(30)));
+    let note = "Partial run: 1 open change not read.";
+    assert!(render(&report).contains(note));
+    assert_eq!(serde_json::to_value(&report).unwrap()["not_read_count"], 1);
+    let later = now() + Duration::minutes(1);
+    for _ in 0..2 {
+        route(root, &report, &mut memory, &policy, later);
+    }
+    let due = |seat| schedule_ledger::load(&store, &route_job_name(seat));
+    let advisor = due("advisor").unwrap();
+    assert_eq!(advisor.due_since, Some(now()));
+    assert!(advisor
+        .note
+        .unwrap()
+        .starts_with(&format!("{note}\nnot read again: {}\n", first.stuck[0].key)));
+    let sent = guard_mail(root);
+    assert_eq!(sent.len(), 2);
+    assert!(sent.iter().any(|mail| mail.body.starts_with(note)));
+    assert!(due("operator").is_none());
+    assert_eq!(memory.escalated_at, None);
+    report.partial = None;
+    route(root, &report, &mut memory, &policy, later);
+    assert!(due("operator").is_some());
+    assert_eq!(memory.escalated_at, Some(later));
+}
+
+#[test]
+fn task_home_2149_unread_memory_and_complete_cleanup() {
+    let policy = Policy::default();
+    for kind in ["skipped", "unknown", "unknown time", "cut"] {
+        let tmp = tempfile::tempdir().unwrap();
+        let mut memory = Memory::default();
+        let old = fact(53, &approved(45));
+        let other = fact(537, &approved(45));
+        let build = |prs| build_report(&facts(prs), &policy, &mut Memory::default(), now());
+        let both = build(vec![old.clone(), other.clone()]);
+        let key = item_of(&old).key;
+        let rerun = rerun_key(53, &old.head);
+        let broken: Mailer = &|_, _| anyhow::bail!("mailbox is read-only");
+        let apply = |report: &Report, memory: &mut Memory, at| {
+            route_with(tmp.path(), report, memory, &policy, at, broken)
+        };
+        apply(&both, &mut memory, now());
+        memory.reruns.insert(rerun.clone(), vec![42]);
+        let detail = RedDetail {
+            at: now(),
+            checks: vec![],
+        };
+        let mut unread = old.clone();
+        unread.since = None;
+        if kind == "unknown" {
+            unread.standing = Standing::Unknown("fixture".into());
+        }
+        let mut moving = other;
+        moving.standing = Standing::Landing;
+        let mut partial = build(if kind.starts_with("unknown") {
+            vec![unread, moving]
+        } else {
+            vec![moving]
+        });
+        if matches!(kind, "skipped" | "cut") {
+            partial.partial = Some("PARTIAL".into());
+            partial.discovery_cut = kind == "cut";
+            if kind == "skipped" {
+                partial.not_read.insert(53);
+            } else {
+                assert!(partial.partial_note().contains("at least 0"));
+            }
+        }
+        let later = now() + Duration::minutes(1);
+        apply(&partial, &mut memory, later);
+        assert_eq!(memory.routed, [(key.clone(), now())].into());
+        assert_eq!(memory.mail_pending, [key.clone()].into());
+        assert_eq!(memory.reruns[&rerun], [42]);
+        let previous = [
+            (rerun.clone(), detail.clone()),
+            (rerun_key(537, &old.head), detail.clone()),
+        ];
+        partial.restore_unread_detail(&mut memory, previous.into());
+        assert_eq!(memory.red_detail, [(rerun.clone(), detail)].into());
+        let seen = build(vec![old.clone()]);
+        assert!(plan_routes(&seen, &memory, &policy, later).seats["advisor"]
+            .new
+            .is_empty());
+        apply(&seen, &mut memory, later);
+        assert_eq!(memory.routed[&key], now());
+        let mut moving = old;
+        moving.standing = Standing::Landing;
+        let cleared = (kind != "cut").then_some(moving).into_iter().collect();
+        apply(&build(cleared), &mut memory, later);
+        assert!(!memory.routed.contains_key(&key) && !memory.mail_pending.contains(&key));
+        if kind == "cut" {
+            assert!(!memory.reruns.contains_key(&rerun));
+        }
+        apply(&seen, &mut memory, later);
+        assert_eq!(memory.routed[&key], later);
+    }
+}
+
+#[test]
+fn task_home_2149_partial_inspect_does_not_replace_a_routed_red_remedy() {
+    let tmp = tempfile::tempdir().unwrap();
+    let policy = Policy::default();
+    let mut memory = Memory::default();
+    let build = |pr| build_report(&facts(vec![pr]), &policy, &mut Memory::default(), now());
+    let flake = check("Test", 42, &["tests::job_42::fails"], BaseCheck::Pass);
+    let rerun = red_pr(53, red(vec![flake], &[]));
+    let first = build(rerun.clone());
+    assert!(first.stuck[0].key.ends_with(":rerun"));
+    route(tmp.path(), &first, &mut memory, &policy, now());
+    for base_red in [false, true] {
+        let mut inspect = rerun.clone();
+        let checks = vec![
+            check("Lint", 1, &[], BaseCheck::Red),
+            check("Test", 2, &[], BaseCheck::Pass),
+        ];
+        inspect.red = base_red.then(|| red(checks, &[]));
+        let mut partial = build(inspect);
+        let suffix = if base_red {
+            ":inspect+base-red"
+        } else {
+            ":inspect"
+        };
+        assert!(partial.stuck[0].key.ends_with(suffix));
+        partial.partial = Some("PARTIAL".into());
+        route(tmp.path(), &partial, &mut memory, &policy, now());
+    }
+    route(tmp.path(), &first, &mut memory, &policy, now());
+    assert_eq!(memory.routed, [(first.stuck[0].key.clone(), now())].into());
+    assert_eq!(guard_mail(tmp.path()).len(), 1);
+}
+
 // The I/O layer: a due job per seat with the consolidated evidence, a mail
 // wake to the seat, the operator escalation, and no repeat on the next run.
 #[test]

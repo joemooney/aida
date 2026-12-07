@@ -281,6 +281,10 @@ is stuck, the operator gets `throughput-guard-route-operator` in `aida awaiting`
 (at most once per window) and a push if `[notify]` is configured. No model
 runs, and the guard never launches, merges or releases anything.
 
+A partial run reports how many changes it could not read and routes the stalls
+it found with at least 30 seconds left. Unread changes keep their routing and
+CI detail, and only complete runs can escalate to the operator.
+
 Every scheduled run, including one that finds nothing stuck, saves what it
 observed in `.aida/throughput-guard/state.json` under `runs`: the time, the
 landings in the window, each host's lane count and memory, and how many changes

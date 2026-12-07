@@ -42,6 +42,7 @@ const ADVISOR_SEAT: &str = "advisor";
 const SENDER: &str = "aida-throughput-guard";
 const NOTIFY_RULE: &str = "throughput-guard-escalation";
 const RUN_BUDGET: std::time::Duration = std::time::Duration::from_secs(220);
+const PARTIAL_ROUTE_RESERVE: std::time::Duration = std::time::Duration::from_secs(30);
 /// Bound on one forge call.
 const GH_TIMEOUT: std::time::Duration = std::time::Duration::from_secs(20);
 /// Time one run may spend reading CI detail. Every forge call is given what
@@ -907,6 +908,9 @@ pub(crate) struct Report {
     pub changes: Vec<PrLine>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub partial: Option<String>,
+    pub not_read: BTreeSet<u64>,
+    pub not_read_count: usize,
+    pub discovery_cut: bool,
     pub stuck: Vec<Item>,
     pub landings: Landings,
     pub hosts: Vec<HostLine>,
@@ -917,6 +921,36 @@ pub(crate) struct Report {
     /// The newest scheduled run's saved observation (`aida land stalls`).
     #[serde(skip_serializing_if = "Option::is_none")]
     pub last_scheduled_run: Option<RunSnapshot>,
+}
+
+// trace:TASK-HOME-2149 | ai:codex
+impl Report {
+    fn keeps_unread(&self, key: &str) -> bool {
+        key.split_once('@')
+            .and_then(|(pr, _)| pr.rsplit(':').next()?.strip_prefix("PR-"))
+            .and_then(|number| number.parse::<u64>().ok())
+            .is_some_and(|pr| {
+                self.not_read.contains(&pr)
+                    || (self.discovery_cut && !self.changes.iter().any(|line| line.pr == pr))
+            })
+    }
+
+    fn partial_note(&self) -> String {
+        if self.partial.is_none() {
+            return String::new();
+        }
+        let bound = if self.discovery_cut { "at least " } else { "" };
+        let count = self.not_read_count;
+        let noun = if count == 1 { "change" } else { "changes" };
+        format!("Partial run: {bound}{count} open {noun} not read.\n")
+    }
+
+    fn restore_unread_detail(&self, memory: &mut Memory, previous: BTreeMap<String, RedDetail>) {
+        let unread = previous
+            .into_iter()
+            .filter(|(key, _)| self.keeps_unread(key));
+        memory.red_detail.extend(unread);
+    }
 }
 
 /// The CI detail read for one red head, kept so a later run reads only what
@@ -977,17 +1011,21 @@ pub(crate) fn build_report(
     now: DateTime<Utc>,
 ) -> Report {
     let mut unknown = facts.unknown.clone();
+    let mut not_read = BTreeSet::new();
     let mut stuck = Vec::new();
     let mut changes = Vec::new();
     for fact in &facts.prs {
         let item = classify_pr(fact, policy, now);
+        let mut unread = |why: &str| {
+            unknown.push(format!("#{}: {why}", fact.number));
+            not_read.insert(fact.number);
+        };
         match &fact.standing {
-            Standing::Unknown(what) => unknown.push(format!("#{}: {what}", fact.number)),
+            Standing::Unknown(what) => unread(what),
             Standing::Landing | Standing::Reviewing(_) => {}
-            _ if fact.since.is_none() => unknown.push(format!(
-                "#{}: how long it has waited is unknown, so it is not called stuck",
-                fact.number
-            )),
+            _ if fact.since.is_none() => {
+                unread("how long it has waited is unknown, so it is not called stuck")
+            }
             _ => {}
         }
         // The failed check runs a rerun is asked for: the next run tells a
@@ -1028,6 +1066,9 @@ pub(crate) fn build_report(
     Report {
         at: now,
         partial: None,
+        not_read_count: not_read.len(),
+        not_read,
+        discovery_cut: false,
         changes,
         stuck,
         landings: Landings {
@@ -1114,6 +1155,7 @@ pub(crate) fn render(report: &Report) -> String {
     if let Some(partial) = &report.partial {
         out.push_str(partial);
         out.push('\n');
+        out.push_str(&report.partial_note());
     } else if report.changes.is_empty() {
         out.push_str("(no open changes)\n");
     }
@@ -1510,7 +1552,7 @@ fn guard_rows(
     end: std::time::Instant,
     per_pr: std::time::Duration,
     mut read: impl FnMut(&super::Pr) -> (super::Row, PrFact),
-) -> (Vec<super::Row>, (Vec<PrFact>, Option<String>)) {
+) -> (Vec<super::Row>, (Vec<PrFact>, Option<String>, Vec<u64>)) {
     use std::time::Instant;
     let mut rows = Vec::new();
     let mut facts = Vec::new();
@@ -1534,7 +1576,7 @@ fn guard_rows(
         let covered: Vec<_> = rows.iter().map(|row| row.pr).collect();
         format!("PARTIAL: covered PRs {covered:?}, skipped PRs {skipped:?} (deadline)")
     });
-    (rows, (facts, partial))
+    (rows, (facts, partial, skipped))
 }
 
 type Reruns = BTreeMap<String, Vec<u64>>;
@@ -1554,7 +1596,7 @@ fn observe(
     let started = Instant::now();
     let end = started + run_budget;
     let mut setup_time = StdDuration::ZERO;
-    let (pass, (mut prs, partial)) = crate::forge_lookup::with_forge_lookup_deadline(
+    let (pass, (mut prs, partial, skipped)) = crate::forge_lookup::with_forge_lookup_deadline(
         end.saturating_duration_since(Instant::now()),
         || {
             super::live_pass_with(start, |changes, evidence| {
@@ -1587,6 +1629,7 @@ fn observe(
     };
     let root = pass.root.clone();
     let mut memory = load_memory(&root);
+    let previous_details = memory.red_detail.clone();
     let mut unknown = pass.warnings.clone();
     let branch = crate::forge_lookup::with_forge_lookup_deadline(
         end.saturating_duration_since(Instant::now()),
@@ -1671,6 +1714,10 @@ fn observe(
     let mut proposed = Memory::default();
     let mut report = build_report(&facts, policy, &mut proposed, now);
     report.partial = partial;
+    report.discovery_cut = pass.discovery_cut;
+    report.not_read.extend(skipped);
+    report.not_read_count = report.not_read.len();
+    report.restore_unread_detail(&mut memory, previous_details);
     eprintln!(
         "throughput-guard timings: setup={setup_time:?} observations={:?} details/report={:?}",
         observed.duration_since(started).saturating_sub(setup_time),
@@ -1793,6 +1840,7 @@ fn mail_wake(
     seat: &str,
     new: &[&Item],
     total: usize,
+    partial_note: &str,
     now: DateTime<Utc>,
     mailer: Mailer,
 ) -> Result<()> {
@@ -1822,7 +1870,7 @@ fn mail_wake(
         timestamp: now.timestamp_millis(),
         in_reply_to: None,
         body: clip(format!(
-            "{lines}\n\n{total} stall(s) in all are listed in `aida schedule due --seat {seat}`; `aida land stalls` prints the current picture. When done: `aida schedule done {}`.",
+            "{partial_note}{lines}\n\n{total} stall(s) in all are listed in `aida schedule due --seat {seat}`; `aida land stalls` prints the current picture. When done: `aida schedule done {}`.",
             route_job_name(seat)
         )),
         urgent: false,
@@ -1857,6 +1905,14 @@ pub(crate) struct RoutePlan {
     pub escalate: bool,
 }
 
+fn partial_inspect_matches(report: &Report, item: &Item, key: &str) -> bool {
+    report.partial.is_some()
+        && item.key.rsplit_once(':').is_some_and(|(head, action)| {
+            matches!(action, "inspect" | "inspect+base-red")
+                && key.rsplit_once(':').is_some_and(|(prior, _)| prior == head)
+        })
+}
+
 /// Which seats to wake: a seat is woken only when it has a stall not routed
 /// before (it then gets all of its current stalls in one item) or a routed
 /// stall whose mail wake failed. The operator is escalated to at most once
@@ -1869,6 +1925,14 @@ pub(crate) fn plan_routes(
 ) -> RoutePlan {
     let mut seats: BTreeMap<String, SeatPlan> = BTreeMap::new();
     for item in &report.stuck {
+        if report.partial.is_some()
+            && memory
+                .routed
+                .keys()
+                .any(|key| key != &item.key && partial_inspect_matches(report, item, key))
+        {
+            continue;
+        }
         let plan = seats.entry(item.seat.clone()).or_default();
         plan.all.push(item.clone());
         if !memory.routed.contains_key(&item.key) {
@@ -1878,7 +1942,8 @@ pub(crate) fn plan_routes(
         }
     }
     seats.retain(|_, plan| !plan.new.is_empty() || !plan.remail.is_empty());
-    let escalate = report.escalate
+    let escalate = report.partial.is_none()
+        && report.escalate
         && memory
             .escalated_at
             .is_none_or(|at| now - at >= Duration::minutes(policy.escalate_after_mins));
@@ -1902,7 +1967,13 @@ pub(crate) fn route_with(
     let store =
         crate::detect_distributed_store_from(root).unwrap_or_else(|| root.join(".aida-store"));
     // A stall that is gone is forgotten, so its return routes again.
-    let current = |key: &String| report.stuck.iter().any(|item| &item.key == key);
+    let current = |key: &String| {
+        report.keeps_unread(key)
+            || report
+                .stuck
+                .iter()
+                .any(|item| &item.key == key || partial_inspect_matches(report, item, key))
+    };
     memory.routed.retain(|key, _| current(key));
     memory.mail_pending.retain(current);
     let plan = plan_routes(report, memory, policy, now);
@@ -1911,12 +1982,22 @@ pub(crate) fn route_with(
         .iter()
         .map(|line| format!("PR-{}@{}", line.pr, line.head))
         .collect();
-    memory.reruns.retain(|key, _| open.contains(key));
+    memory
+        .reruns
+        .retain(|key, _| open.contains(key) || report.keeps_unread(key));
+    let note = report.partial_note();
     for (seat, plan) in &plan.seats {
         // The due job is raised for a new stall only; a failed mail alone
         // never raises it a second time.
         if !plan.new.is_empty() {
-            let evidence = clip(
+            let mut prefix = note.clone();
+            if seat == ADVISOR_SEAT {
+                for key in memory.routed.keys().filter(|key| report.keeps_unread(key)) {
+                    prefix.push_str(&format!("not read again: {key}\n"));
+                }
+            }
+            let evidence = clip(format!(
+                "{prefix}{}",
                 plan.all
                     .iter()
                     .map(|item| {
@@ -1929,7 +2010,7 @@ pub(crate) fn route_with(
                     })
                     .collect::<Vec<_>>()
                     .join("; "),
-            );
+            ));
             if !raise_due(root, &store, seat, &evidence, now) {
                 continue;
             }
@@ -1938,7 +2019,7 @@ pub(crate) fn route_with(
             }
         }
         let wake: Vec<&Item> = plan.new.iter().chain(&plan.remail).collect();
-        match mail_wake(root, seat, &wake, plan.all.len(), now, mailer) {
+        match mail_wake(root, seat, &wake, plan.all.len(), &note, now, mailer) {
             Ok(()) => {
                 for item in &wake {
                     memory.mail_pending.remove(&item.key);
@@ -2018,6 +2099,7 @@ fn scan_with_budgets(
         observe(project_root, &policy, now, run_budget, per_pr)?;
     if let Some(partial) = &report.partial {
         eprintln!("throughput-guard: {partial}");
+        eprint!("{}", report.partial_note());
     }
     if route_findings {
         record_run(&mut memory, &report);
@@ -2025,13 +2107,8 @@ fn scan_with_budgets(
         if let Some(run) = memory.runs.last() {
             eprintln!("throughput-guard: {}", snapshot_line(run));
         }
-        // A partial pass only persists its snapshot: routing commits to the
-        // store (an unbounded signer) and needs the whole inventory, so new
-        // stalls stay eligible for the next complete tick.
         // trace:BUG-2730 | ai:claude
-        if report.partial.is_some()
-            || run_budget.saturating_sub(started.elapsed()) <= std::time::Duration::from_secs(5)
-        {
+        if !routing_time_left(&report, run_budget.saturating_sub(started.elapsed())) {
             eprintln!("throughput-guard: routing deferred (deadline)");
         } else {
             for (key, checks) in proposed {
@@ -2055,6 +2132,13 @@ fn scan_with_budgets(
             safe_heal: false,
         })
         .collect())
+}
+
+fn routing_time_left(report: &Report, remaining: std::time::Duration) -> bool {
+    match report.partial {
+        Some(_) => remaining >= PARTIAL_ROUTE_RESERVE,
+        None => remaining > std::time::Duration::from_secs(5),
+    }
 }
 
 #[cfg(test)]
