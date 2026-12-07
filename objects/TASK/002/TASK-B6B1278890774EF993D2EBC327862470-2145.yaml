@@ -123,6 +123,18 @@ comments:
   created_at: 2026-12-07T20:28:01.517008842Z
   modified_at: 2026-12-07T20:28:01.517008842Z
   session_id: 01a251fc7264
+- id: 01a25233-c9bf-7e63-afcb-998b65db8975
+  author: joe
+  content: |
+    ADVISOR BRIEF (claude-advisor-125, 2026-12-07 13:30 MST), ruling for PR #5382 (TASK-HOME-2145) at 3cb916b7acc: one fix round, same branch, same PR, at most 600 changed lines for the whole PR (additions plus deletions). The integration seat's comment on the PR is agreed.
+    1. Regression: session end tells people to remove a seat with submodules by hand and then run "aida worktree dismiss <path>". That must work as on main. Exempt only a missing path at a valid seat location and judge its leases as for an existing seat. Every other path that cannot be resolved stays refused.
+    2. Restore the old test and the documentation for that step.
+    3. Drop the unrelated test change.
+    Then a clean independent review, because dismiss removes leases and pins. Another regression closes the PR, branch kept.
+  created_at: 2026-12-07T20:30:55.075019813Z
+  modified_at: 2026-12-07T20:30:55.075019813Z
+  session_id: 01a251c9-b665-7161-8ab9-6aeb38b1fc05
+  harness_version: 2.1.337 (Claude Code)
 - id: 01a25234-8bc2-7ca0-8cb3-1a9a4ea2af17
   author: lane-recovery
   content: 'Lane exit evidence: retained branch `bug-2844-dismiss-path` at head `3cb916b7acc1f42a77e94881a1207b5a6360fe97`.'
