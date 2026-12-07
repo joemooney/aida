@@ -29,6 +29,96 @@ fn request(posture: ContainmentPosture, kind: LaunchKind, tail: &[&str]) -> Laun
     }
 }
 
+// trace:BUG-2848 | ai:codex
+fn bug_2848_context(
+    posture: ContainmentPosture,
+    args: &[&str],
+    pairs: &[(&str, &str)],
+) -> LaunchContext {
+    use aida_core::exec_context::{Environment, ExecContext, SystemClock};
+    let mut req = request(posture, LaunchKind::Fresh, &[]);
+    req.args = args.iter().map(|arg| (*arg).into()).collect();
+    let env = Environment::from_pairs(pairs.iter().map(|&(k, v)| (k.into(), v.into())));
+    let clock = std::sync::Arc::<SystemClock>::default();
+    let exec = ExecContext::new(env, None, "/".into(), "/".into(), Default::default(), clock);
+    LaunchContext::resolve(&exec, req).unwrap()
+}
+
+const DISPLAY_INPUTS: &[(&str, &str)] = &[
+    ("DISPLAY", ":7"),
+    ("WAYLAND_DISPLAY", "wayland-2"),
+    ("XAUTHORITY", "fixture-auth 'quoted'\\雪\n"),
+    ("DBUS_SESSION_BUS_ADDRESS", "unix:abstract=fixture-bus"),
+    ("TERM", "xterm-256color"),
+];
+
+fn bug_2848_env(ctx: &LaunchContext) -> BTreeMap<std::ffi::OsString, std::ffi::OsString> {
+    spawn_agent(ctx)
+        .unwrap()
+        .get_envs()
+        .filter_map(|(key, value)| Some((key.to_owned(), value?.to_owned())))
+        .collect()
+}
+
+#[test]
+fn bug_2848_attended_display_preserves_the_rest_of_the_environment() {
+    let sparse = [("DISPLAY", ""), ("XAUTHORITY", " ")];
+    for (inputs, forwarded) in [
+        (DISPLAY_INPUTS, &DISPLAY_INPUTS[..3]),
+        (&sparse[..], &sparse[1..]),
+    ] {
+        let ctx = bug_2848_context(ContainmentPosture::None, &[], inputs);
+        let mut expected = bug_2848_env(&ctx);
+        assert!(!expected.contains_key(OsStr::new("DBUS_SESSION_BUS_ADDRESS")));
+        for &(key, value) in forwarded {
+            assert!(expected.insert(key.into(), value.into()).is_none());
+        }
+        let candidate = ctx.with_display_terminal(Some(true), false, Some("advisor"), Some("none"));
+        assert_eq!(bug_2848_env(&candidate), expected);
+    }
+}
+
+#[test]
+fn bug_2848_unattended_or_contained_launches() {
+    use ContainmentPosture::{Aida, Native, None as Plain};
+    let parent = [DISPLAY_INPUTS, &[("AIDA_CONTAINED", "1")]].concat();
+    for (posture, terminal, bg, role, inputs) in [
+        (Plain, Some(true), false, Some("reviewer"), DISPLAY_INPUTS),
+        (Plain, Some(true), true, None, DISPLAY_INPUTS),
+        (Plain, Some(false), false, None, DISPLAY_INPUTS),
+        (Plain, None, false, None, DISPLAY_INPUTS),
+        (Aida, Some(true), false, None, DISPLAY_INPUTS),
+        (Native, Some(true), false, None, DISPLAY_INPUTS),
+        (Native, Some(true), false, None, parent.as_slice()),
+    ] {
+        let ctx = bug_2848_context(posture, &[], inputs);
+        let expected = bug_2848_env(&ctx);
+        let candidate = ctx.with_display_terminal(terminal, bg, role, Some("none"));
+        assert_eq!(bug_2848_env(&candidate), expected, "{posture:?} {role:?}");
+    }
+}
+
+#[test]
+fn bug_2848_unknown_posture_stays_stripped() {
+    for posture in [None, Some(""), Some("unrecognised")] {
+        bug_2848_assert_stripped(&[], DISPLAY_INPUTS, posture);
+    }
+}
+
+#[test]
+fn bug_2848_fresh_headless_stays_stripped() {
+    let headless = [DISPLAY_INPUTS, &[("AIDA_HEADLESS", "1")]].concat();
+    bug_2848_assert_stripped(&[], &headless, Some("none"));
+    bug_2848_assert_stripped(&["--print"], DISPLAY_INPUTS, Some("none"));
+}
+
+fn bug_2848_assert_stripped(args: &[&str], inputs: &[(&str, &str)], posture: Option<&str>) {
+    let ctx = bug_2848_context(ContainmentPosture::None, args, inputs);
+    let expected = bug_2848_env(&ctx);
+    let candidate = ctx.with_display_terminal(Some(true), false, None, posture);
+    assert_eq!(bug_2848_env(&candidate), expected);
+}
+
 /// Explicit owned values. Cleared commands discard env_remove entries, so
 /// snapshots compare effective assignments; subprocess tests check absence.
 fn owned_ops(cmd: &std::process::Command) -> BTreeMap<String, Option<String>> {

@@ -7683,7 +7683,18 @@ pub(crate) fn run_agent_generation_with_io(
         program.clone(),
         exec_args,
     )?
-    .with_wrapper_environment(wrapper);
+    .with_wrapper_environment(wrapper)
+    .with_display_terminal(
+        Some(
+            program == binary.as_os_str()
+                && std::io::stdin().is_terminal()
+                && std::io::stdout().is_terminal()
+                && unsafe { libc::tcgetpgrp(libc::STDIN_FILENO) == libc::getpgrp() },
+        ),
+        background,
+        plan.role.as_deref(),
+        Some(agent_containment_posture(config)),
+    );
     let mut command = crate::launch::spawn_agent(&ctx)?;
     command
         .env("AIDA_AGENT_TYPE", config.agent_type)

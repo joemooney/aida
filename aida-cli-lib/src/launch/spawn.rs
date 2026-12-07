@@ -52,6 +52,14 @@ pub(crate) fn spawn_agent(ctx: &LaunchContext) -> Result<Command> {
             resources.as_ref(),
         )?;
         cmd.env_clear().envs(env.pairs());
+        if ctx.attended_display && profile.supports_attended_display() {
+            let parent = ctx.exec_context().environment();
+            for key in ["DISPLAY", "WAYLAND_DISPLAY", "XAUTHORITY"] {
+                if let Some(value) = parent.get(key).filter(|v| !v.is_empty()) {
+                    cmd.env(key, value);
+                }
+            }
+        }
     }
     // Vendors that retain parent env still receive the seat-owned build values.
     // trace:STORY-2641 | ai:codex

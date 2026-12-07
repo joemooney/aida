@@ -164,6 +164,10 @@ impl VendorProfile {
         })
     }
 
+    pub(crate) fn supports_attended_display(&self) -> bool {
+        self.0.vendor == LaunchVendor::Claude
+    }
+
     /// Last step before spawn/exec. Receipt-owning AIDA Codex launches use
     /// containment::launch instead; this adapter deliberately refuses them.
     pub(crate) fn finalize(&self, child: &mut Command) -> Result<()> {
