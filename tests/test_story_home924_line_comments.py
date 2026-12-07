@@ -52,7 +52,7 @@ async function explorerApi(method, url, body) {{
   if (method === "GET" && url === "/api/line-comments") {{
     return new Promise(res => {{ getResolvers.push(res); }});
   }}
-  if (method === "POST" && url === "/api/line-comment") {{
+  if (method === "POST" && url.startsWith("/api/line-comment")) {{
     capturedPostBody = body;
     if (holdNextPost) {{
       holdNextPost = false;
@@ -63,6 +63,7 @@ async function explorerApi(method, url, body) {{
   }}
   throw new Error("unexpected call");
 }}
+const apiJson = explorerApi;
 
 {esc_src}
 {card_src}
@@ -234,6 +235,41 @@ function wire() {{\n{handlers}\n}}
             self.assertIn("PASS", proc.stdout)
         finally:
             pathlib.Path(js_path).unlink(missing_ok=True)
+
+    def test_sync_before_save_does_not_strand_saving_and_preview_outdated_opt_in(self):
+        html = HTML_PATH.read_text(encoding="utf-8")
+        self.assertIn("include_outdated_line_comments", html)
+        self.assertIn("pubIncludeOutdatedLc", html)
+        script = re.search(r"<script>([\s\S]*?)</script>", html).group(1)
+        fn = lambda n, a=False: re.search(rf"{'async ' if a else ''}function {n}\([^)]*\)\s*\{{[\s\S]*?\n\}}", script).group(0)
+        js = "\n".join([
+            'let failSync, failSave; const previewBodies = [], cbHandlers = {};',
+            'global.fetch = (u, o) => {',
+            '  if (u.includes("/api/pr-comment-preview")) { previewBodies.push(JSON.parse(o.body)); return Promise.resolve({ ok: true, status: 200, text: async () => JSON.stringify({ markdown: "ok", markdown_bytes: 2, max_bytes: 60000, truncated: false, finding_count: 0, waiver_count: 0, line_comment_count: 1, outdated_line_comment_count: 2, finding_options: [] }) }); }',
+            '  return new Promise((res) => { if (u.includes("/api/hub/sync")) failSync = () => res({ ok: false, status: 500, text: async () => \'{"error":"sync err"}\' }); else failSave = () => res({ ok: false, status: 503, text: async () => \'{"error":"busy"}\' }); });',
+            '};',
+            'const cbOutdated = { checked: false, addEventListener: (ev, h) => { cbHandlers[ev] = h; } };',
+            'global.document = { getElementById: id => id === "pubIncludeOutdatedLc" ? cbOutdated : id === "modalBackdrop" ? { classList: { contains: () => true } } : id === "modalTitle" ? { textContent: "PR comment preview" } : { textContent: "", disabled: false, addEventListener() {} }, querySelectorAll: () => [] };',
+            'const app = { page: "files", sarifPath: "r1.sarif", reportGen: 0, lineCommentsSeq: 0, lineComments: [], lineCommentsLoaded: false, lineCommentsWarning: null, lineCommentComposer: { draftId: 1, path: "a.rs", side: "new", line: 1, saving: false }, lineCommentDraft: "keep", prDiff: { base_ref: "b", head_ref: "h" }, defaultAuthor: "A" };',
+            'let prCommentModalInstance = 0; const PR_COMMENT_MODAL_TITLE = "PR comment preview";',
+            'function renderFilesView() {} function loadLineComments() {} function openModal() {} function closeModal() {} function showToast() {}',
+            fn("escapeHtml"), fn("apiJson", True), fn("resetExplorer"), fn("submitLineComment", True), fn("openPrCommentModal", True),
+            '(async () => {',
+            '  const pSync = apiJson("POST", "/api/hub/sync", { direction: "both" }).catch(() => "sync-failed");',
+            '  const pSave = submitLineComment(app.lineCommentComposer, "keep").catch(() => "save-failed");',
+            '  if (!app.lineCommentComposer.saving) throw new Error("not saving");',
+            '  failSync(); await pSync; failSave(); const r = await pSave;',
+            '  if (r !== "save-failed" || app.lineCommentComposer.saving !== false || app.lineCommentDraft !== "keep") throw new Error("stranded saving");',
+            '  await openPrCommentModal();',
+            '  if (previewBodies.length !== 1 || previewBodies[0].include_outdated_line_comments !== false) throw new Error("default must exclude outdated");',
+            '  cbOutdated.checked = true; cbHandlers.change(); await new Promise(r => setTimeout(r, 0));',
+            '  if (previewBodies.length !== 2 || previewBodies[1].include_outdated_line_comments !== true) throw new Error("checkbox did not enable outdated");',
+            '  console.log("PASS");',
+            '})().catch(e => { console.error(e); process.exit(1); });',
+        ])
+        proc = subprocess.run(["node", "-e", js], capture_output=True, text=True, check=False)
+        self.assertEqual(proc.returncode, 0, f"{proc.stdout}\n{proc.stderr}")
+        self.assertIn("PASS", proc.stdout)
 
 
 if __name__ == "__main__":

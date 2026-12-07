@@ -1028,6 +1028,103 @@ pub(crate) fn load_scope_payload(
     Ok((latest_path, sarif_text, fb_combined))
 }
 
+/// Load and union-merge synced line-comment batches from `reviews/<scope>/line-comments/*.jsonl`.
+// trace:STORY-b6b1278890774ef993d2ebc327862470-924 | ai:antigravity
+pub(crate) fn load_scope_line_comments(
+    root: &Path,
+    ref_name: &str,
+    scope: &str,
+) -> crate::review_line_comments::LineCommentsLoadResult {
+    use crate::review_line_comments::{
+        merge_line_comments, parse_line_comments_bytes, LineCommentsLoadResult,
+        MAX_LINE_COMMENTS_BYTES,
+    };
+    let Ok(norm_ref) = normalize_sync_ref(ref_name) else {
+        return LineCommentsLoadResult::default();
+    };
+    let Some(oid) = git_resolve_ref_oid(root, &norm_ref) else {
+        return LineCommentsLoadResult::default();
+    };
+    let Ok(blobs) = list_ref_blobs(root, &oid) else {
+        return LineCommentsLoadResult::default();
+    };
+    let scope_clean = sanitize_scope_segment(scope);
+    let prefix = format!("reviews/{scope_clean}/line-comments/");
+    let mut acc = LineCommentsLoadResult::default();
+    let mut used_bytes: u64 = 0;
+    let mut capped = false;
+    for (path, blob_oid) in &blobs {
+        let Some(fname) = path.strip_prefix(&prefix) else {
+            continue;
+        };
+        if fname.contains('/') || !fname.ends_with(".jsonl") {
+            continue;
+        }
+        let size = git_run(
+            root,
+            &[
+                OsStr::new("cat-file"),
+                OsStr::new("-s"),
+                OsStr::new(blob_oid),
+            ],
+        )
+        .ok()
+        .and_then(|b| String::from_utf8_lossy(&b).trim().parse::<u64>().ok());
+        let Some(sz) = size else {
+            acc.omitted += 1;
+            continue;
+        };
+        if used_bytes.saturating_add(sz) > MAX_LINE_COMMENTS_BYTES {
+            capped = true;
+            acc.omitted += 1;
+            continue;
+        }
+        if let Ok(bytes) = read_ref_blob(root, blob_oid) {
+            used_bytes = used_bytes.saturating_add(bytes.len() as u64);
+            let parsed = parse_line_comments_bytes(&bytes);
+            acc = merge_line_comments(&acc, parsed);
+        } else {
+            acc.omitted += 1;
+        }
+    }
+    if capped {
+        let msg = format!(
+            "synced line comments exceed {} MiB limit; some batches omitted",
+            MAX_LINE_COMMENTS_BYTES / (1024 * 1024)
+        );
+        acc.warning = Some(match acc.warning.take() {
+            Some(w) => format!("{w}; {msg}"),
+            None => msg,
+        });
+    } else if acc.omitted > 0 && acc.warning.is_none() {
+        acc.warning = Some(format!(
+            "{} unreadable synced line comment batch(es) omitted",
+            acc.omitted
+        ));
+    }
+    acc
+}
+
+/// Add an immutable per-author line-comments JSONL batch to a publish payload under
+/// `reviews/<scope>/line-comments/<ts>-<author_slug>-<rand>.jsonl`.
+// trace:STORY-b6b1278890774ef993d2ebc327862470-924 | ai:antigravity
+pub(crate) fn add_line_comments_publish_file(
+    files: &mut BTreeMap<String, Vec<u8>>,
+    scope: &str,
+    author: &str,
+    line_comments_jsonl: &str,
+) {
+    if line_comments_jsonl.trim().is_empty() {
+        return;
+    }
+    let scope_clean = sanitize_scope_segment(scope);
+    let author_slug = sanitize_scope_segment(author);
+    let ts = chrono::Utc::now().format("%Y%m%dT%H%M%SZ").to_string();
+    let rand = short_rand_hex();
+    let path = format!("reviews/{scope_clean}/line-comments/{ts}-{author_slug}-{rand}.jsonl");
+    files.insert(path, line_comments_jsonl.as_bytes().to_vec());
+}
+
 /// Build immutable path + bytes payload for publishing a SARIF run and optional feedback JSONL.
 // trace:STORY-b6b1278890774ef993d2ebc327862470-886 | ai:antigravity
 pub(crate) fn build_publish_payload(
@@ -2168,7 +2265,7 @@ fn fetch_pr_or_branch_head(
 /// Collect local `.aida/reviews/*.sarif` and `*.feedback.jsonl` into an immutable publish payload
 /// for `aida review sync --push`.
 // trace:STORY-b6b1278890774ef993d2ebc327862470-886 | ai:antigravity
-fn collect_local_review_files_for_publish(
+pub(crate) fn collect_local_review_files_for_publish(
     root: &Path,
     scope: &str,
     author: &str,
@@ -2206,6 +2303,21 @@ fn collect_local_review_files_for_publish(
                 format!("reviews/{scope_clean}/feedback/{safe_name}-{author_slug}.jsonl"),
                 bytes,
             );
+        } else if name.ends_with(".line-comments.jsonl")
+            && meta.len() <= crate::review_line_comments::MAX_LINE_COMMENTS_BYTES
+            && !bytes.is_empty()
+        {
+            let parsed = crate::review_line_comments::parse_line_comments_bytes(&bytes);
+            let clean =
+                crate::review_line_comments::serialize_line_comments_jsonl(&parsed.comments);
+            if !clean.is_empty() {
+                let safe_name =
+                    sanitize_scope_segment(name.trim_end_matches(".line-comments.jsonl"));
+                files.insert(
+                    format!("reviews/{scope_clean}/line-comments/{safe_name}-{author_slug}.jsonl"),
+                    clean.into_bytes(),
+                );
+            }
         }
     }
     files

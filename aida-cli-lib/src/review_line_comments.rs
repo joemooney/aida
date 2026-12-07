@@ -181,6 +181,12 @@ pub(crate) fn load_line_comments(project_root: &Path, sarif_path: &Path) -> Line
             warning: Some("failed reading line comments sidecar".into()),
         };
     }
+    parse_line_comments_bytes(&raw)
+}
+
+/// Parse bounded JSONL line comments from raw bytes (shared by local sidecar and synced blobs).
+// trace:STORY-b6b1278890774ef993d2ebc327862470-924 | ai:antigravity
+pub(crate) fn parse_line_comments_bytes(raw: &[u8]) -> LineCommentsLoadResult {
     let oversized = (raw.len() as u64) > MAX_LINE_COMMENTS_BYTES;
     let slice = if oversized {
         let cap = &raw[..MAX_LINE_COMMENTS_BYTES as usize];
@@ -189,7 +195,7 @@ pub(crate) fn load_line_comments(project_root: &Path, sarif_path: &Path) -> Line
             None => &[],
         }
     } else {
-        &raw[..]
+        raw
     };
 
     let mut comments = Vec::new();
@@ -224,6 +230,48 @@ pub(crate) fn load_line_comments(project_root: &Path, sarif_path: &Path) -> Line
     LineCommentsLoadResult {
         comments,
         omitted,
+        warning,
+    }
+}
+
+/// Serialize validated line comments into compact JSONL for immutable sync publishing.
+// trace:STORY-b6b1278890774ef993d2ebc327862470-924 | ai:antigravity
+pub(crate) fn serialize_line_comments_jsonl(comments: &[LineComment]) -> String {
+    let mut out = String::new();
+    for c in comments {
+        if is_valid_comment(c) {
+            if let Ok(line) = serde_json::to_string(c) {
+                out.push_str(&line);
+                out.push('\n');
+            }
+        }
+    }
+    out
+}
+
+/// Deduplicate and combine synced and local line comments in deterministic `(timestamp, id)` order.
+// trace:STORY-b6b1278890774ef993d2ebc327862470-924 | ai:antigravity
+pub(crate) fn merge_line_comments(
+    synced: &LineCommentsLoadResult,
+    local: LineCommentsLoadResult,
+) -> LineCommentsLoadResult {
+    let mut seen = std::collections::BTreeSet::new();
+    let mut comments = Vec::with_capacity(synced.comments.len() + local.comments.len());
+    for c in synced.comments.iter().cloned().chain(local.comments) {
+        if seen.insert(c.id.clone()) {
+            comments.push(c);
+        }
+    }
+    comments.sort_by(|a, b| a.timestamp.cmp(&b.timestamp).then_with(|| a.id.cmp(&b.id)));
+    let warning = match (synced.warning.as_deref(), local.warning.as_deref()) {
+        (Some(a), Some(b)) => Some(format!("{a}; {b}")),
+        (Some(a), None) => Some(a.to_string()),
+        (None, Some(b)) => Some(b.to_string()),
+        (None, None) => None,
+    };
+    LineCommentsLoadResult {
+        comments,
+        omitted: synced.omitted + local.omitted,
         warning,
     }
 }
