@@ -41,6 +41,8 @@ fn assemble(
         review_findings: findings
             .map(ReviewResult::Available)
             .unwrap_or(ReviewResult::Unavailable),
+        selected_change: None,
+        change_state: &|_| Some(crate::forge::ChangeState::Open),
         spec_comments: comments,
         conflict,
         ci_failures: None,
@@ -69,6 +71,8 @@ fn ci_failures_sit_below_the_leads_and_above_the_findings() {
         plan_only: false,
         guided: false,
         review_findings: ReviewResult::Available(FINDINGS),
+        selected_change: None,
+        change_state: &|_| Some(crate::forge::ChangeState::Open),
         spec_comments: &comments,
         conflict: Some(&conflict),
         ci_failures: Some("CI FAILURES AT THE PR HEAD:\n- lib-0: some_test\n"),
@@ -689,6 +693,8 @@ fn newer_local_approval_does_not_replay_durable_refusal_in_pickup() {
             plan_only: false,
             guided: false,
             review_findings: review.as_deref(),
+            selected_change: None,
+            change_state: &|_| Some(crate::forge::ChangeState::Open),
             spec_comments: &comments,
             conflict: None,
             ci_failures: None,
@@ -747,4 +753,75 @@ fn bug_2603_latest_timestamped_advisor_correction_leads_pickup() {
             < prompt.find("implement the old approach").unwrap()
     );
     assert!(!is_brief_comment("Advisory information"));
+}
+
+#[test]
+fn bug_2891_durable_findings_follow_the_named_change() {
+    use ChangeState::{Closed, Merged, Open};
+    let _env = no_gate();
+    let root = tempfile::tempdir().unwrap();
+    let path = root.path().join("brief.md");
+    std::fs::write(&path, "Implement the new slice").unwrap();
+    let brief = crate::brief::PickupBrief::read_explicit(&path, "BUG-051", "BUG-051").unwrap();
+    let plan = item_plan();
+    let render = |plan: &QueueWorkPlan,
+                  comments: &[aida_core::Comment],
+                  selected,
+                  observe: &dyn Fn(ChangeKey) -> Option<ChangeState>| {
+        assemble_pickup_prompt(&PickupInputs {
+            plan,
+            role: "implementer",
+            plan_only: false,
+            guided: false,
+            review_findings: ReviewResult::Unavailable,
+            selected_change: selected,
+            change_state: observe,
+            spec_comments: comments,
+            conflict: None,
+            ci_failures: None,
+        })
+    };
+    let pr = ChangeKey::pr(3169);
+    let signoff = comment(5, "ADVISOR SIGNOFF: proceed with the new slice");
+    for (header, state) in [
+        ("PR #3169", Some(Merged)),
+        ("PR #3169", Some(Closed)),
+        ("PR #3169", None),
+        ("MR #3169", Some(Merged)),
+    ] {
+        let comments = [
+            comment(30, &FINDINGS.replace("PR #3169", header)),
+            signoff.clone(),
+        ];
+        let mut prompt = render(&plan, &comments, None, &|_| state);
+        crate::brief::append_pickup_briefs(&mut prompt, std::slice::from_ref(&brief));
+        assert!(
+            !prompt.contains("AUTHORITATIVE TASK") && !prompt.contains("previous round's commit"),
+            "{prompt}"
+        );
+        assert!(prompt.contains(&format!("Findings from {header} are history")));
+        assert_eq!(prompt.contains("state could not be read"), state.is_none());
+        assert!(prompt.contains("ADVISOR SIGNOFF") && prompt.contains("Implement the new slice"));
+    }
+    let current = comment(30, FINDINGS);
+    let comments = std::slice::from_ref(&current);
+    let task = "AUTHORITATIVE TASK";
+    let other = ChangeKey::pr(42);
+    assert!(render(&plan, comments, Some(pr), &|_| None).contains(task));
+    assert!(render(&plan, comments, Some(other), &|_| Some(Open)).contains(task));
+    let spec = comment(30, &FINDINGS.replace("PR #3169", "BUG-051"));
+    assert!(render(&plan, &[spec], None, &|_| unreachable!()).contains(task));
+    // An older refusal that is not history still counts as a round.
+    let mut earlier = comment(40, &FINDINGS.replace("PR #3169", "BUG-051"));
+    let both = [earlier.clone(), current.clone()];
+    assert!(render(&plan, &both, None, &|_| Some(Open)).contains("ROUND 3"));
+    earlier.content = FINDINGS.replace("3169", "42");
+    let both = [earlier, current.clone()];
+    assert!(render(&plan, &both, None, &|_| Some(Open)).contains("ROUND 3"));
+    let newer = comment(10, &FINDINGS.replace("3169", "42"));
+    let prompt = render(&plan, &[current, newer.clone(), newer], None, &|key| {
+        Some(if key == pr { Open } else { Merged })
+    });
+    assert!(prompt.contains("ROUND 2") && prompt.contains(FINDINGS));
+    assert_eq!(prompt.matches("PR #42 are history").count(), 1);
 }
