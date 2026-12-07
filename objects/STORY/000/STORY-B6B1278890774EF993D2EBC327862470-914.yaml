@@ -23,7 +23,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-06T17:18:34.160762319Z
-modified_at: 2026-12-07T03:14:35.944438309Z
+modified_at: 2026-12-07T03:16:05.075030887Z
 req_type: Story
 tags:
 - area:review-workbench
@@ -188,6 +188,15 @@ comments:
   content: Reference merge `70f378b14adcddba4974a27b952147e22ba6a3ef` left unfinished work with no lease or open PR; returned to Approved.
   created_at: 2026-12-07T03:14:35.944423533Z
   modified_at: 2026-12-07T03:14:35.944423533Z
+- id: 01a24e80-5d53-7562-ae20-f66f2773c27b
+  author: aida-auto-bump
+  content: |-
+    [aida:refs-landing] 70f378b14adc
+    A reference merge (commit 70f378b14adc, `(Refs STORY-3557)`) landed while this spec was Approved, so it stays open: a reference completes only a spec the implementer marked Done. If the merged work finished it, mark it Done or Completed; otherwise the remaining slices keep it open.
+  created_at: 2026-12-07T03:16:05.075025724Z
+  modified_at: 2026-12-07T03:16:05.075025724Z
+  session_id: 01a24459-c099-7012-aec1-290732dc800f
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a24c6b-234b-7a72-9408-390fae95bd69
   author: joe
