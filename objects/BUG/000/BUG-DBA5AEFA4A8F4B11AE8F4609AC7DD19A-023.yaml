@@ -16,12 +16,12 @@ description: |
   4. A test checks the new text for one blocked command, and that the command is still refused.
 
   NOT PART OF THIS: a one-time approval that only the user can grant. It would be a new way past a safety check, so it needs its own design and the operator's decision. Correcting the text solves the confusion without it.
-status: InProgress
+status: Done
 priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T06:52:44.704043642Z
-modified_at: 2026-12-07T19:27:24.302662297Z
+modified_at: 2026-12-07T19:27:29.493365747Z
 req_type: Bug
 tags:
 - area:hooks
@@ -172,6 +172,15 @@ history:
   - field_name: status
     old_value: NeedsAttention
     new_value: InProgress
+- id: 01a251f9-b6d5-7b43-93cb-3cf52c8f639b
+  author: joe
+  timestamp: 2026-12-07T19:27:29.493356540Z
+  session_id: 01a251c9-b665-7161-8ab9-6aeb38b1fc05
+  harness_version: 2.1.337 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Done
 filed_at:
   code_sha: 85778c58c764c773fbe89a2d10476399107d5b5e
   branch: main
