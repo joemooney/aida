@@ -11,12 +11,12 @@ description: |
   - If origin accepted the commit, the mirrors are pushed exactly as today.
   - A clone without a remote named origin behaves exactly as today.
   - A test with a reachable mirror and an unreachable origin, and one with an origin that rejects the push, fail on main and pass with the fix.
-status: Done
+status: NeedsAttention
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T04:47:12.378557077Z
-modified_at: 2026-12-07T06:36:51.837176840Z
+modified_at: 2026-12-07T06:37:23.257963621Z
 req_type: Bug
 tags:
 - bridge
@@ -123,6 +123,12 @@ comments:
   created_at: 2026-12-07T06:36:51.837172826Z
   modified_at: 2026-12-07T06:36:51.837172826Z
   session_id: 01a24f2fb221
+- id: 01a24f38-bc34-7781-bf34-fa7eaa7d917b
+  author: aida-orchestrator
+  content: 'Shelved by leases::shelve_spec_on_failure during reviewer: verdict:request-changes'
+  created_at: 2026-12-07T06:37:27.988496143Z
+  modified_at: 2026-12-07T06:37:27.988496143Z
+  session_id: 01a24f2fb221
 history:
 - id: 01a24ed8-f36b-72a0-ad7e-a9430075b54f
   author: joe
@@ -153,9 +159,35 @@ history:
   timestamp: 2026-12-07T05:57:16.331614876Z
   session_id: 01a24edbec8c
   changes: []
+- id: 01a24f38-bc34-7781-bf34-fa6ba5e8c5ba
+  author: aida-orchestrator
+  timestamp: 2026-12-07T06:37:27.988493991Z
+  session_id: 01a24f2fb221
+  changes:
+  - field_name: status
+    old_value: Done
+    new_value: NeedsAttention
 filed_at:
   code_sha: 29535c050608e6c9d7f25d43d81c06c32f976bfe
   branch: main
   dirty: false
   aida_version: 0.17.0
   aida_build_sha: d59399faf9
+failure_reason:
+  phase: reviewer
+  phase_index: 3
+  kind: verdict:request-changes
+  detail: |-
+    REQUEST CHANGES. The origin-allowed guard handles Git failures represented as an Unreached outcome. The deadline error and a failed non-fast-forward recovery bypass it. The rejection fixture substitutes a result for an offline origin. The title and commit claim completion while the covered criteria remain open.
+
+    Round 1 full sweep for BUG-dba5aefa4a8f4b11ae8f4609ac7dd19a-017. Reviewed head 15a3d0b9843bcfbed0b5061a7074c452f8502788 as it would land on protected main 85778c58c764c773fbe89a2d10476399107d5b5e, using landed tree 1ef7fe72ca4785dea7c8c9804c69d2ebf167557d. The head is three commits behind main. The base updates leave the reviewed node alias, exact-push and recovery code identical. No finding depends on a change introduced by those three commits. FAST gates and compilation passed at the reviewed head. FULL CI was pending at review time (lib-0 and gates). Evidence comes from source, the forge checks and the implementer's recorded test run. No local tests were run.
+
+    - BUG-dba5aefa4a8f4b11ae8f4609ac7dd19a-017.ac4e0592 — unverified. “If origin is configured and did not accept the commit, no mirror is pushed. The message names origin's reason, says that the mirrors were left unchanged, and gives one next step that publishes the label later.” The offline fixture covers the ordinary Git failure and recovery. A push hitting the AIDA deadline and a terminal non-fast-forward sequence bypass the changed diagnostic.
+    - BUG-dba5aefa4a8f4b11ae8f4609ac7dd19a-017.acd36b25 — verified by the success branch of `cargo test -p aida-cli-lib unreachable_origin_leaves_mirror_unchanged_and_sync_can_retry` and source comparison with protected main. The mirror receives the SHA accepted by origin even after local HEAD advances. The unavailable-mirror case still succeeds and records the mirror failure.
+    - BUG-dba5aefa4a8f4b11ae8f4609ac7dd19a-017.ac56d17c — verified by the no-origin branch of `cargo test -p aida-cli-lib unreachable_origin_leaves_mirror_unchanged_and_sync_can_retry` and source comparison with protected main. Removing origin preserves publication to the configured mirror.
+    - BUG-dba5aefa4a8f4b11ae8f4609ac7dd19a-017.ace23bca — unverified. “A test with a reachable mirror and an unreachable origin, and one with an origin that rejects the push, fail on main and pass with the fix.” The offline case reaches the real transport. The rejection case overwrites the offline outcome and never observes a live origin rejecting a push. The implementer's reported main/fix comparison therefore establishes the publisher's response to an injected outcome.
+
+    Scope follows the generated worksheet and the advisor's recorded exception for clones whose push policy excludes origin. The worksheet could not resolve a local origin/main ref. The launch's pinned base and landed-tree diff supplied that comparison.
+  recovery_hint: address the review findings, move BUG-DBA5AEFA4A8F4B11AE8F4609AC7DD19A-017 back to In Progress, and clear the PR hold only after approval
+  shelved_by: advisor
+  shelved_at: 2026-12-07T06:37:23.257963621Z
