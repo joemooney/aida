@@ -20,7 +20,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T14:44:33.348417873Z
-modified_at: 2026-12-07T20:42:13.706389235Z
+modified_at: 2026-12-07T20:42:49.406632206Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:243ddbb9
@@ -258,6 +258,11 @@ history:
   - field_name: status
     old_value: Done
     new_value: Approved
+- id: 01a2523e-b2a8-7082-adb9-3d37d97888b0
+  author: joe
+  timestamp: 2026-12-07T20:42:50.408891400Z
+  session_id: 01a25237b651
+  changes: []
 filed_at:
   code_sha: 35cf1016def7800bd19874026078afb99eea4af5
   branch: main
@@ -267,3 +272,28 @@ filed_at:
   vendor: claude
   session: 01a250ee-b024-74b2-abe2-e33a98dff9fe
   harness_version: 2.1.337 (Claude Code)
+failure_reason:
+  phase: reviewer
+  phase_index: 3
+  kind: verdict:request-changes
+  detail: |-
+    Request changes. Restore hand-removed-seat cleanup and close the path and lease checks at the destructive boundaries.
+
+    Round 1 full sweep of PR #5382 at 3cb916b7acc1f42a77e94881a1207b5a6360fe97. The merge base is 8728867f99c3945a94d02e57b5f9b6af31ae757e, current integration is 04a80a5b43b6de8febcd62e69bcc6363108d45ee, and trusted default main is 29c032590ac3ce7cf3a0230d1f9635614b0f9d16. Reviewed all seven PR files against the integration merge base. Integration is one commit ahead. That base commit changes the session-end branch-retained summary and review-request handling. It leaves the submodule recovery diagnostic and all finding mechanisms unchanged. The promotion-policy commit appears in a comparison to main because it is already in the integration merge base. It is outside this PR.
+
+    TASK-b6b1278890774ef993d2ebc327862470-2145.AC1 — unverified. The protected-path fixture checks preservation and absence of archive refs, and the helper test detects a replaced inode. Neither supplies evidence of revalidation after retirement/salvage at actual removal (findings 2 and 7).
+    TASK-b6b1278890774ef993d2ebc327862470-2145.AC2 — unverified. The new fixtures cover a live clone lease, corrupt TOML, a dangling lease symlink and a salvage diagnostic with an unknown owner. The linked-seat path bypasses lease judgment, the unknown-owner scan can miss holders or unreadable process evidence, and renewal during salvage is unchecked (findings 3–5 and 7).
+    TASK-b6b1278890774ef993d2ebc327862470-2145.AC3 — verified by the explicit-path handler refusal assertions, the category continuation fixture and the unchanged Result forwarding at worktree_gc.rs:2561–2563. The already-removed-seat recovery is a separate refusal regression (finding 1).
+    TASK-b6b1278890774ef993d2ebc327862470-2145.AC4 — unverified. The live-bwrap fixture covers failed salvage keeping the seat and lease, then successful removal releasing the matching lease while keeping an unrelated same-basename lease. The post-removal comparison is not bound to the actual release (findings 6 and 7).
+
+    Inspection commands for the behavioral fixtures cited above (not run in this review)
+    cargo test -p aida-cli-lib task_home_2145_dismiss_refuses_protected_paths_before_archiving
+    cargo test -p aida-cli-lib task_home_2145_dismiss_rechecks_replaced_directory
+    cargo test -p aida-cli-lib task_home_2145_dismiss_refuses_live_and_unreadable_leases
+    cargo test -p aida-cli-lib task_home_2145_dismiss_category_continues_after_refusal
+    cargo test -p aida-cli-lib task_2053_bwrap_task_home_2145_dismiss_salvages_unknown_owner_and_keeps_leases_on_failure
+
+    Exact-head FAST source gates passed. FAST compile and merge-hold-gate were pending when inspected. The PR reports eight targeted tests with no skips on its working changes, including the live-bubblewrap salvage case. This review used source and existing CI evidence. The findings do not depend on further CI results. The advisor's 13:30 ruling applies to the hand-removed-seat recovery and Node.js change, with one rework round on this PR and a 600-line total ceiling for the revised diff.
+  recovery_hint: address the review findings, move TASK-B6B1278890774EF993D2EBC327862470-2145 back to In Progress, and clear the PR hold only after approval
+  shelved_by: advisor
+  shelved_at: 2026-12-07T20:42:49.406632206Z
