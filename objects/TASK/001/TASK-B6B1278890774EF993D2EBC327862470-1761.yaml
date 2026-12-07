@@ -12,7 +12,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-30T04:11:29.698713624Z
-modified_at: 2026-12-07T03:48:09.461016739Z
+modified_at: 2026-12-07T04:06:37.144974829Z
 req_type: Task
 tags:
 - carried-from:TASK-3653
@@ -553,6 +553,26 @@ comments:
   modified_at: 2026-12-07T00:46:52.373927177Z
   session_id: 01a24459-c099-7012-aec1-290732dc800f
   harness_version: 2.1.337 (Claude Code)
+- id: 01a24eae-a21f-7610-a81d-1bdb3168e58c
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: febf005cb1eeef625d1c03c4c1eecb2a3709fac0. Checked `git diff origin/main...HEAD`, the pending diff against HEAD, and the untracked-file inventory. The pending production and gate patches match the #5032 squash. The test-only follow-up adds 35 lines and removes 3 in `aida-cli-lib/src/pr_train_check.rs`.
+
+    - AC1: [evidence: behavioral-test] The E2 blob and scratch-index Git calls use the scoped runner in `pr_train_regen.rs:259`. The fixture covers interruption during `rev-parse`, `merge-base`, `diff-tree`, `diff`, `patch-id`, and `cat-file blob`.
+    - AC2: [evidence: behavioral-test] The timeout match in `pr_train_check.rs:747` preserves a completed prefix and marks the interrupted car and suffix `NotChecked`. The unreadable-policy regression at `pr_train_check.rs:1414` holds the follow-up clock predicate false and checks the skipped suffix and clock-read counts.
+    - Carry-over regression evidence at `gate/tests/task_1960_carryover_tests.rs:14` and `:513` checks the typed timeout and verifies that it produces no reusable ledger answer.
+
+    The Git error boundaries use the same typed I/O timeout. The existing ledger parsing and serialization still govern malformed content. The stack loop preserves row order and the completed prefix, with deterministic checks for consecutive rows after interruption. The floor probe never advances the stack, and its timeout produces an inconclusive result. The carried policy tests still cover the unreadable FIFO configuration and strict conflict, and all original assertions remain present.
+
+    The initial compile identified the registry reference lifetime in the extracted test helpers. Both signatures now carry the required static lifetime. Formatting and the 368-test ratchet manifest passed after the fix. The launcher is validating the corrected snapshot.
+
+    Post-publication CI at the new head and independent review remain pending.
+  created_at: 2026-12-07T04:06:37.144974829Z
+  modified_at: 2026-12-07T04:06:37.144974829Z
+  session_id: 01a24e9d5794
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a23029-5876-72e2-8102-661c21996145
   author: joe
