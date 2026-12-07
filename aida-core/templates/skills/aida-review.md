@@ -1449,7 +1449,8 @@ Gate/sandbox test gaps must use the blocking tier `mutation-kill` or
 (JSON or `--finding-class`) with a `file` member naming the gate, sandbox,
 authority, seat or containment code. Elsewhere `test-gap` follows the list.
 Classify an unmet acceptance criterion the change claims only as
-`unmet-claimed-ac`. Unknown classification blocks. The writer
+`unmet-claimed-ac`, unless the change also breaks something that works on the
+default branch: then use tier `p1` and class `unmet-claimed-ac`. Unknown classification blocks. The writer
 sets dispositions and files each deferred finding as a separate Draft task linked
 to the reviewed spec, with retry deduplication and a delivery barrier before
 approval. Name the source spec when recording. Do not drop any finding.
@@ -1519,6 +1520,17 @@ and adversarial pass, before grading acceptance rows or deciding the verdict.
   follow-up route when the finding is eligible. If its class would force it to
   block, file it as a separate linked Draft instead of relabeling it, or hand it
   to the advisor for filing if this seat lacks write authority.
+- **Regressions.** When a scenario works on the trusted default branch and fails
+  because of this PR, set `blocking_tier` to `p1`, however rare or contained the
+  scenario is. Use `data-loss` or `security-authority-bypass` instead when that
+  fits better. If it also misses a claimed criterion, keep that tier and add
+  `unmet-claimed-ac` as the `class`. Cite the default-branch SHA and the changed
+  code. <!-- trace:TASK-HOME-2138 | ai:claude -->
+- **Partial completion.** Do not approve a PR that leaves a claimed criterion
+  unmet while its title or a commit subject still completes the spec. Record the
+  completing trailer as its own finding with `blocking_tier` `p1` and ask for
+  `(Refs SPEC)` instead, so the spec stays open. Approve only after you have
+  checked the title and the commit subjects at the resulting head.
 - **Previous head.** From round 3 onward, for every blocking finding state
   whether the same scenario already failed at the previous reviewed head.
   Use the round and previous reviewed head from the launch prompt, which

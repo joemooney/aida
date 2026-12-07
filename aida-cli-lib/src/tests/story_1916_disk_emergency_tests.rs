@@ -750,6 +750,7 @@ fn story_1916_status_block_shows_floor_ceiling_last_run_and_reclaim() {
         emergency: cfg(),
         last_guard_run: Some(at),
         last_guard_result: Some("ok".into()),
+        growth_gib_per_day: Some(40.0),
         last_reclaim: Some(LastReclaim {
             at,
             freed_bytes: 77 * GIB,
@@ -1582,4 +1583,64 @@ fn task_2325_f3_scheduled_emergency_uses_configured_scratch_roots_without_claude
     );
     assert_eq!(out_non_claude.deleted.len(), 1);
     assert_eq!(out_non_claude.freed_bytes, 250);
+}
+
+// trace:TASK-HOME-2123 | ai:codex
+#[test]
+fn disk_growth_rate_accounts_for_reclaim_and_ignores_other_hosts() {
+    let now = Utc::now();
+    let sample = |at, host: &str, free: u64, reclaimed: u64| GrowthSample {
+        at,
+        host: host.into(),
+        free_bytes: free * GIB,
+        reclaimed_bytes: reclaimed * GIB,
+    };
+    let mut history = vec![sample(now - chrono::Duration::days(1), "local", 100, 99)];
+    assert_eq!(growth_rate(&history, "local", now), None);
+    history.push(sample(now - chrono::Duration::hours(12), "other", 0, 900));
+    let cases = [(100, 0, 0.0), (60, 0, 40.0), (100, 40, 40.0)];
+    for (free, reclaimed, expected) in cases {
+        history.push(sample(now, "local", free, reclaimed));
+        assert_eq!(growth_rate(&history, "local", now), Some(expected));
+        history.pop();
+    }
+}
+
+// trace:TASK-HOME-2123 | ai:codex
+#[test]
+fn disk_growth_history_appends_and_trims() {
+    use fs2::FileExt;
+    let tmp = tempfile::tempdir().unwrap();
+    let now = Utc::now();
+    let append = |days| {
+        append_growth_sample(
+            tmp.path(),
+            GrowthSample {
+                at: now - chrono::Duration::days(days),
+                host: "local".into(),
+                free_bytes: 100 * GIB,
+                reclaimed_bytes: 40 * GIB,
+            },
+        )
+        .unwrap()
+    };
+    append(8);
+    let lock = std::fs::File::open(tmp.path().join(".aida/disk-guard-growth.lock")).unwrap();
+    lock.lock_exclusive().unwrap();
+    std::thread::scope(|scope| {
+        let (send, recv) = std::sync::mpsc::channel();
+        for days in [1, 0] {
+            let send = send.clone();
+            scope.spawn(move || send.send(append(days).len()).unwrap());
+        }
+        assert!(recv.recv_timeout(Duration::from_millis(100)).is_err());
+        drop(lock);
+        assert!(recv.recv_timeout(Duration::from_secs(3)).is_ok());
+        assert!(recv.recv_timeout(Duration::from_secs(3)).is_ok());
+    });
+    let history = read_growth_history(tmp.path()).unwrap();
+    assert_eq!(history.len(), 2);
+    assert_eq!(history[0].at, now - chrono::Duration::days(1));
+    assert_eq!(history[1].at, now);
+    assert_eq!(history[1].reclaimed_bytes, 40 * GIB);
 }

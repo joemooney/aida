@@ -9980,13 +9980,13 @@ pub(super) fn handle_queue_command(
             let no_human = &drain_resolution.no_human;
             // trace:STORY-2642 | ai:codex
             // Check before queue/lease/worktree mutations, including drain routes.
-            let preflight_vendor = if crate::lane_host::needs_preflight(
+            let launches_headless = crate::lane_host::needs_preflight(
                 no_human.is_some(),
                 *dry_run,
                 *no_launch,
                 *list_sessions,
-            ) && resume.is_none()
-            {
+            );
+            let preflight_vendor = if launches_headless && resume.is_none() {
                 let root = main_worktree_root_from(&find_project_root()?);
                 let lane_vendor = session::resolve_enabled_headless_vendor(&root)?;
                 crate::lane_host::preflight(&root, lane_vendor.as_str(), *sandbox)?;
@@ -10485,6 +10485,11 @@ pub(super) fn handle_queue_command(
                 if *with_plan {
                     std::env::set_var("AIDA_WITH_PLAN", "1");
                 }
+                // Isolate before route selection, where flags may or may not select a preview.
+                // trace:BUG-2832 | ai:codex
+                if no_human_mode == Some(auto_complete::NoHumanMode::Both) {
+                    isolate_headless_lane_process_group()?;
+                }
                 // BUG-538: take the global drain lock before dispatching to ANY
                 // of the auto-complete routes (single / batch / batches / nextN /
                 // --drain / --from-pr / --resume-drain). This drain integrates on
@@ -10939,6 +10944,9 @@ pub(super) fn handle_queue_command(
                 // trace:TASK-1053 | ai:claude
                 effective_id.map(|s| s.to_string())
             };
+            if launches_headless {
+                isolate_headless_lane_process_group()?;
+            }
             handle_queue_work(
                 storage,
                 preflight_vendor,
@@ -11016,6 +11024,159 @@ pub(super) fn handle_queue_command(
         _ => unreachable!("dispatcher selected another queue subcommand"),
     }
     Ok(())
+}
+
+// trace:BUG-2832 | ai:codex
+/// Put a headless launcher and its children in a private process group within
+/// the caller's session. A wrapper or job-control shell may already isolate it.
+/// Leaving the terminal's foreground group means Ctrl-C targets the old group,
+/// and a controlling-terminal read can stop the lane with SIGTTIN.
+fn isolate_headless_lane_process_group() -> Result<()> {
+    // SAFETY: these calls only inspect or change this process's own group.
+    unsafe {
+        if libc::getpgrp() != libc::getpid() && libc::setpgid(0, 0) != 0 {
+            return Err(std::io::Error::last_os_error())
+                .context("failed to create a process group for the headless queue lane");
+        }
+    }
+    Ok(())
+}
+
+#[cfg(test)]
+#[cfg(target_os = "linux")]
+mod bug_2832_tests {
+    use super::{auto_complete::NoHumanMode, isolate_headless_lane_process_group};
+    use aida_core::exec_context::Environment;
+    use std::os::unix::process::ExitStatusExt;
+    use std::process::{Child, Command, Stdio};
+    use std::time::{Duration, Instant};
+
+    struct Lane(Child);
+
+    impl Drop for Lane {
+        fn drop(&mut self) {
+            let _ = self.0.kill();
+            let _ = self.0.wait();
+        }
+    }
+
+    // trace:BUG-2832 | ai:codex
+    #[test]
+    fn queue_work_wires_isolation_to_headless_launches() {
+        // Pin the full condition so preview flags cannot suppress drain isolation.
+        let (_, dispatch) = include_str!("work.rs")
+            .split_once("pub(super) fn handle_queue_command(")
+            .unwrap();
+        let (dispatch, _) = dispatch
+            .split_once("fn isolate_headless_lane_process_group(")
+            .unwrap();
+        let dispatch: String = dispatch.split_whitespace().collect();
+        let (before_kickoff, after_kickoff) = dispatch
+            .split_once("no_human_kickoff_gate(mode)?;")
+            .unwrap();
+        let (before_drain_lock, after_drain_lock) =
+            after_kickoff.split_once("let_drain_guard=").unwrap();
+        assert!(before_kickoff.contains(concat!(
+            "letlaunches_headless=crate::lane_host::needs_preflight(",
+            "no_human.is_some(),*dry_run,*no_launch,*list_sessions,);",
+        )));
+        assert!(before_drain_lock.contains(concat!(
+            "ifno_human_mode==Some(auto_complete::NoHumanMode::Both)",
+            "{isolate_headless_lane_process_group()?;}",
+        )));
+        assert!(after_drain_lock.contains(
+            "iflaunches_headless{isolate_headless_lane_process_group()?;}handle_queue_work("
+        ));
+        assert_eq!(
+            dispatch
+                .matches("isolate_headless_lane_process_group()?;")
+                .count(),
+            2
+        );
+    }
+
+    // trace:BUG-2832 | ai:codex
+    #[test]
+    fn preview_flags_resolve_to_fully_headless_auto_complete() {
+        for flags in [
+            ["--drain", "--no-launch"].as_slice(),
+            ["--drain", "--list-sessions"].as_slice(),
+            &["--auto-complete", "--no-human=both", "--resume-dry-run"],
+        ] {
+            let cli = crate::TEST_CLI
+                .try_parse_from(
+                    ["aida", "queue", "work", "BUG-2832"]
+                        .into_iter()
+                        .chain(flags.iter().copied()),
+                )
+                .unwrap();
+            let args = cli.command.registered::<crate::queue_cmd::QueueArgs>();
+            let super::QueueCommand::Work {
+                drain,
+                auto_complete,
+                no_human,
+                max,
+                ..
+            } = &args.inner
+            else {
+                panic!("expected queue work for {flags:?}");
+            };
+            let resolved = super::resolve_drain_alias(
+                *drain,
+                auto_complete.as_deref(),
+                no_human.as_deref(),
+                *max,
+                0,
+            );
+            assert!(resolved.auto_complete.is_some(), "{flags:?}");
+            let mode = NoHumanMode::parse(resolved.no_human.as_deref().unwrap()).unwrap();
+            assert_eq!(mode, NoHumanMode::Both, "{flags:?}");
+        }
+    }
+
+    // trace:BUG-2832 | ai:codex
+    #[test]
+    fn group_kill_leaves_sibling_running() {
+        const CHILD: &str = "AIDA_BUG_2832_GROUP_TEST_CHILD";
+        if Environment::capture().get(CHILD).is_some() {
+            isolate_headless_lane_process_group().unwrap();
+            std::io::copy(&mut std::io::stdin(), &mut std::io::sink()).unwrap();
+            return;
+        }
+
+        let module = module_path!().split_once("::").unwrap().1;
+        let test = format!("{module}::group_kill_leaves_sibling_running");
+        let spawn = || {
+            Lane(
+                Command::new("/proc/self/exe")
+                    .args(["--exact", &test])
+                    .env(CHILD, "1")
+                    .stdin(Stdio::piped())
+                    .spawn()
+                    .unwrap(),
+            )
+        };
+        let mut first = spawn();
+        let mut second = spawn();
+        for lane in [&mut first, &mut second] {
+            let pid = lane.0.id() as libc::pid_t;
+            let deadline = Instant::now() + Duration::from_secs(5);
+            // SAFETY: the child is retained and queried by its positive PID.
+            while unsafe { libc::getpgid(pid) } != pid {
+                assert_eq!(lane.0.try_wait().unwrap(), None);
+                assert!(Instant::now() < deadline, "lane never created its group");
+                std::thread::sleep(Duration::from_millis(10));
+            }
+        }
+        // SAFETY: the check above verified that this child leads its group.
+        assert_eq!(
+            unsafe { libc::killpg(first.0.id() as libc::pid_t, libc::SIGKILL) },
+            0
+        );
+        assert_eq!(first.0.wait().unwrap().signal(), Some(libc::SIGKILL));
+        assert!(second.0.try_wait().unwrap().is_none());
+        assert!(second.0.wait().unwrap().success());
+    }
 }
 
 // trace:BUG-2557 | ai:claude

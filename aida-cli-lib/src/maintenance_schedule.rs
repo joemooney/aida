@@ -4771,8 +4771,10 @@ pub(crate) fn disk_headroom_fail_reason(findings: &[DoctorFinding]) -> Option<St
     let stuck = findings
         .iter()
         .find_map(|f| f.summary.find("STUCK:").map(|i| &f.summary[i..]));
-    let reason = match stuck {
-        Some(stuck) => format!("{stuck} — {tail}"),
+    // trace:TASK-HOME-2123 | ai:codex
+    let growth = findings.iter().find(|f| f.id == "disk-headroom-growth");
+    let reason = match stuck.or(growth.map(|f| f.summary.as_str())) {
+        Some(detail) => format!("{detail} — {tail}"),
         None => tail,
     };
     Some(reason.replace(['\n', '\r'], " "))

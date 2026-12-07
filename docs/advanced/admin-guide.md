@@ -206,7 +206,7 @@ This enables administrators to enforce naming conventions across the team.
 ## Storage Backends
 
 For the current supported setup route, start with the [operator guide](../operator-setup.md).
-AIDA supports Linux x86_64 and arm64 only. MCP registration is opt-in with
+AIDA supports Linux only. Prebuilt binaries are available for x86_64. On arm64, build from source. MCP registration is opt-in with
 `aida init --with-mcp`; everyday conversational use does not require people to
 learn tracking commands. Adopted projects and sibling stores have separate
 setup paths described in that guide.
