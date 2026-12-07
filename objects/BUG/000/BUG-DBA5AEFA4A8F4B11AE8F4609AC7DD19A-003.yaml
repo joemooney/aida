@@ -19,7 +19,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T17:43:32.141764722Z
-modified_at: 2026-12-07T07:36:14.273029799Z
+modified_at: 2026-12-07T08:23:54.525463065Z
 req_type: Bug
 tags:
 - queue
@@ -194,6 +194,22 @@ comments:
   modified_at: 2026-12-07T07:18:13.749608578Z
   session_id: 01a24459-c099-7012-aec1-290732dc800f
   harness_version: 2.1.337 (Claude Code)
+- id: 01a24f9a-3034-7bf1-bcc4-57796ceb1044
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: bea88a0b77ca910fa3dbfadf1866a3d03aedcc74. Reviewed the merge-base diff and native pending diff 29a5d15b2a344b1ba2c2e8751d9dd2ba5b2c7662. This round changes 149 lines, including 53 outside tests.
+
+    - Ruling items 1, 2 and 4 [evidence: behavioral-test]. The launcher test `bug_2864_standalone_reviewer_retries_refs_refusal_hold` covers transient and exhausted hold-lock failures, the warning and success for an already-held PR, and a simulated sync error after a complete Hold event was written. Each case checks the launcher exit and canonical ledger counts.
+    - Ruling item 3 [evidence: manual-inspection]. `run_stranded_sweep` filters out numeric PR-keyed verdicts before classifying candidates. The missing-hold error names `aida merge-hold add` and says a person must clear the resulting hold.
+    - Deep pass. Hold key comparison uses the existing composition key for both primary and absorbed Rework holds. A matching open hold is detected under the per-PR lock before placement can withdraw release authorization. The terminal read checks the ledger before folding and requires readable legacy-marker state. The existing reviewer grant, draft validation, and release authorization paths retain their authority checks. The approval fixture still runs the real submission command and tests rejection of unresolved findings.
+    - Remaining scope. Slice 2 owns the case where refusal recording succeeds and verification keeps failing.
+    - Validation so far. Formatting passed, all 55 CI guards passed, and all 48 fast gates passed. The first targeted CLI runs exited 101 with 466 passing tests. Nineteen launcher fixtures required the matching CLI binary, and two existing tests reported lock or writer-admission errors. The lane is building the matching CLI before the next targeted run.
+  created_at: 2026-12-07T08:23:54.525463065Z
+  modified_at: 2026-12-07T08:23:54.525463065Z
+  session_id: 01a24f6e2dc7
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a24c7c-4871-7f61-bf72-500a00b18f29
   author: joe
