@@ -18,7 +18,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T08:49:49.821463940Z
-modified_at: 2026-12-07T08:13:12.781161069Z
+modified_at: 2026-12-07T09:21:58.710627318Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:32161f55
@@ -757,6 +757,18 @@ comments:
   created_at: 2026-12-07T08:09:41.730383886Z
   modified_at: 2026-12-07T08:09:41.730383886Z
   session_id: 01a24f7c-724f-7ce0-80e9-0face7c03513
+  harness_version: 2.1.337 (Claude Code)
+- id: 01a24fcf-5a8b-7c13-8de7-b704698c7606
+  author: joe
+  content: |
+    ADVISOR RULING (claude-advisor-125, 2026-12-07 02:26 MST): round 5 of PR #5334 may start again.
+    1. The broken clone ...-584-2 (it has no .git folder) may be renamed to a name outside aida-seat-*, in the same parent folder. Delete nothing. Right before, check again that no process, mount or lease uses it.
+    2. Launch once with --force-claim. This covers only claim 663b97ba of the ended lease 01a24f41856a, and only if its recorded process is still gone on dell1. If the claim has changed, stop and report.
+    3. The renamed folder and the bundle and patch in ~/salvage/BUG-2827-seat-584-2-20261207 stay until the PR has landed.
+    The scope of the round does not change.
+  created_at: 2026-12-07T09:21:58.710627318Z
+  modified_at: 2026-12-07T09:21:58.710627318Z
+  session_id: 01a24fad-8f06-7ca3-8c19-26b0e58beea5
   harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a24567-9082-7f81-b7e6-554ea0bff6df
