@@ -19,7 +19,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T11:34:22.028748274Z
-modified_at: 2026-12-07T21:45:45.852603899Z
+modified_at: 2026-12-07T22:46:47.923671430Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:a4769ecb
@@ -262,6 +262,28 @@ comments:
   modified_at: 2026-12-07T21:40:07.602743364Z
   session_id: 01a2524c-d51e-79b1-ad0c-f2e46ff3bc77
   harness_version: 2.1.337 (Claude Code)
+- id: 01a252b0-2fbc-76b1-8e5b-19f88ed10fee
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: b17386e3770a8183030d5aa9193cea2ce2c155dc (launcher merge retaining d0e6e4586c0). Reviewed the committed merge-base diff, the uncommitted native-seat changes and untracked additions. The combined diff against main is 180 additions and 20 deletions, with no untracked additions. The patch SHA-256 is 8ce0bb20dcfbce84f15c869aa918b6d11a9758c12bd15ab3e6126902932e9ff3.
+
+    AC1: [evidence: behavioral-test] The fixture at aida-cli-lib/src/tests/bug_1675_disk_headroom_light_tests.rs:401 injects a same-user cwd denial. It checks report eligibility with matching mount inventories and retention with an unrelated private mount, a shared overlay mount, a torn row and an unreadable inventory.
+
+    AC2: [evidence: behavioral-test] The same fixture runs the GC apply removal function on the reported candidate and exercises disk-floor reclamation. It covers an ended overlay with mode-000 work/work, checks that the private mount retains it, and verifies that an outside directory linked from the scratch tree keeps its permissions.
+
+    Probes: Mount comparisons use byte-preserving identities keyed by mount ID and decoded path components for the candidate boundary. Missing, empty, malformed, truncated and nonmatching inventories cannot clear the denial. The overlay-only proof is reached after the same-user permission refusal. Strict cache checks keep the refusal in aida-core/src/worktree_holders.rs:897. The open-file cap, lease and claim checks, and directory identity recheck still apply. The global mount check and its parsers match origin/main byte for byte. The Makefile matches origin/main.
+
+    The first fast gate refused executable mode 0500 on the symlink sentinel. The fixture now checks mode 0400, which still detects a permission repair through the link.
+
+    A process that cannot be inspected could have its working directory or an open file directly in the overlay, without a mount. The operator's decision, independent review at the published head, full CI and the product dry run on dell1 are outstanding.
+
+    The corrected patch passed the combined regression (1 test), the lifecycle suite (30 tests), formatting, the 369-test ratchet inventory, and the 15 structural and executable-fixture tests. Earlier runs passed 16 holder tests, 56 CI guard tests, and 75 gate-path and command-registry tests. The launcher reruns and fast gate are pending. Publication remains pending.
+  created_at: 2026-12-07T22:46:47.923671430Z
+  modified_at: 2026-12-07T22:46:47.923671430Z
+  session_id: 01a25285f93a
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a251f3-c21d-7123-9770-3e93e569994c
   author: joe
