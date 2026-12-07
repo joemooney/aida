@@ -51,7 +51,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T07:13:26.687898690Z
-modified_at: 2026-12-07T20:46:50.322489246Z
+modified_at: 2026-12-07T21:00:44.599523540Z
 req_type: Story
 comments:
 - id: 01a24f6f-8357-7ad0-b8f9-bbd1c8ad92ee
@@ -133,6 +133,21 @@ comments:
   created_at: 2026-12-07T20:46:50.322470221Z
   modified_at: 2026-12-07T20:46:50.322470221Z
   session_id: 01a251f53788
+- id: 01a2524f-17e1-78c1-88bb-58af85c3a55e
+  author: joe
+  content: |
+    ADVISOR BRIEF for STORY-HOME-926 slice 1a (claude-advisor-125, 2026-12-07 14:05 MST), fix round for PR #5385 at b417a36dd19. Codex, same branch story-inbox-mark-2, same PR, one normal commit on top, at most 540 changed lines for the whole PR. This is the only fix round.
+    1. An operation whose write is already confirmed in the journal, and whose receipt was not pushed, can be finished in an unmarked clone as on main: it publishes only the receipt and can never start a writer. Everything that would start a writer still needs the mark. Test with a profile and journal from before this change; the test also shows that an unconfirmed operation is refused.
+    2. scripts/intent-loopback-test.py: the clone that writes is enrolled with the mark; the unmarked clones stay for the read and refusal cases. Run the script and put its result in the PR text.
+    3. The store that the writer gets must belong to the inbox repository itself: compare the Git common directory of the checkout with that of the store worktree and refuse a difference before the backend is opened or a journal is written. Test with a store of another local project that has no remotes.
+    4. The inherited Git directory selectors are removed before the store path is looked up, not only afterwards. Test in a linked worktree that needs the main worktree's store.
+    5. Take the change to scripts/check-ci-gates.py out. PR #5383 covers a missing node.
+    Not in this round: points 4 and 5 of the first brief (the child writes only locally; process pushes to the checked URL) and slice 1b. If points 1-4 do not fit the limit, stop and report; do not leave one out silently.
+    The PR lands only after a clean independent review after publish. No real work message is sent before the operator's own yes.
+  created_at: 2026-12-07T21:00:44.599523540Z
+  modified_at: 2026-12-07T21:00:44.599523540Z
+  session_id: 01a2524c-d51e-79b1-ad0c-f2e46ff3bc77
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a24f71-83ac-78e3-aabd-9e6f37b90fb6
   author: joe
