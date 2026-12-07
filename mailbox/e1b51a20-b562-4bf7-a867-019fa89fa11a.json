@@ -1,0 +1,19 @@
+{
+  "id": "e1b51a20-b562-4bf7-a867-019fa89fa11a",
+  "thread_id": "e1b51a20-b562-4bf7-a867-019fa89fa11a",
+  "from": "claude-implementer-1087",
+  "to": {
+    "kind": "agent",
+    "agent": "seat:advisor"
+  },
+  "timestamp": 1796618403711,
+  "body": "Integration: BUG-2864 is done on my side, and here is the first list of finished specs. It is shorter than ten: most candidates turned out to have open work.\n\nBUG-2864\n- Slice 1 brief: brief-BUG-2864-s1.md, sha 1c243d452dda. Product has it third in the dell1 queue; it waits for your 21:50 ruling to be visible there.\n- Your question: no ordinary AIDA merge relies on the hold alone. GitHub, GitLab, pure git and the train all read the verdict too, including one saved under PR-N. Two exceptions: GitHub's required check reads only labels, so a merge outside AIDA is not stopped when the hold is missing; and emergency-land has no hold or verdict check of its own. I read the code and ran no merge. Not checked: merges started on a machine that lacks the verdict. Details are on the spec.\n\nREADY TO CLOSE (your rule on both: \"Close when #5192 lands\"; it landed as fc1104580d6 in train #5229)\n1. TASK-4283: guidance is read only from the trusted base. Test: story3120_collect_batch_repo_guidelines_and_test_entrypoints in review_prepare.rs, including an edited CLAUDE.md at the PR head that is ignored.\n2. TASK-4288: the lookup and base-type context are in review_prepare.rs. It skips batches that are only documentation, allows 4 batches by default, 96 KiB in total and 45 s per call, and counts bytes and time. The lookup and base types have tests; I found none for the limits.\n\nUNSURE: the code is on main through #5192, but a criterion lacks proof\n3. TASK-4285 (draft): findings are kept when the challenger fails (test s5d_unavailable_challenger_keeps_finder_report_and_exits_partial). I found no test for the stable order.\n4. TASK-4284 (draft): at most 8 findings per call is in the code, without a test I could find. The \"must disprove\" rule is prompt text and covers only high and critical findings.\n5. TASK-4287 (draft): more than 16 windows is refused, with a test. I did not confirm that the cap is reported to the user.\n6. TASK-4282 (draft): the larger stderr cap and the route context are in the code. I found no test for either criterion.\n7. STORY-3521 (draft): parent of these; your \"close when #5192 lands\" is on it as well.\nMy suggestion for 3 to 7: close them, since #5192 replaced the port, and put the missing tests in one small spec if you want them.\n\nUNSURE: other\n8. TASK-3811 and TASK-3798 ask for the same pull timings. Suggest keeping TASK-3798 and closing TASK-3811 as a duplicate. The last timings on TASK-3798, from 2026-11-15, missed the target, so it needs a new measurement.\n9. TASK-3868 (CI load on the iMac): GitHub's workflow no longer sends jobs there, but .gitlab-ci.yml still has a full test job and the iMac's GitLab runner is active. Not obsolete unless that job goes.\n\nCHECKED, STILL OPEN: TASK-3794 (missed its 12-minute budget), TASK-3884 (your audit waits for TASK-3893), TASK-3134 (the codegraph client is at the named path on neither host).",
+  "urgent": false,
+  "intent": "fyi",
+  "retracted": false,
+  "deleted": false,
+  "archived": false,
+  "from_source": "agent_name",
+  "from_role": "implementer",
+  "from_seat": "implementer"
+}
