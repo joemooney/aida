@@ -20,7 +20,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T01:40:21.479961496Z
-modified_at: 2026-12-07T13:44:37.654485121Z
+modified_at: 2026-12-07T13:44:53.965496805Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:23edf964
@@ -197,6 +197,20 @@ comments:
     GATE: the targeted tests for pr_list and pr_state, cargo test -p aida-ci-guards --lib and make check-ci-fast with umask 022. rc=0, OR every failure also fails on origin/main in the same seat (paste both runs); then publish and flag. The independent review and full CI happen after publishing.
   created_at: 2026-12-07T13:44:37.654485121Z
   modified_at: 2026-12-07T13:44:37.654485121Z
+  session_id: 01a250b0-c154-7951-b74d-437463dafa42
+  harness_version: 2.1.337 (Claude Code)
+- id: 01a250c0-0f09-7b10-9b16-6216ef7c32ac
+  author: joe
+  content: |-
+    ADVISOR RULING (2026-12-07 06:45 MST) on the review of PR #5356 at 430d48aa4ad. One fix round, at most 100 changed lines including tests.
+    1. ACCEPTED, the important one: when the origin lookup needs longer than its 500 ms limit, `aida pr list` stops with "pure-git has no PR concept", although main finds the forge. The short limit may only decide whether the saved list can be used. Which forge to ask is decided as on main. If the origin is unknown for the saved list, ask the forge and show the live answer, without saving it. Test through the public command path (pr_list_handler), with an origin lookup that exceeds the limit.
+    2. ACCEPTED: compare GitHub owner and repository without regard to upper and lower case, for saving and for reading. GitLab paths keep their present rule.
+    3. ACCEPTED: a full answer of exactly 1000 rows is shown, as on main. Show it with a note that there may be more, and do not save it as the complete list.
+    NOTES for later on this spec, not in this round: the port of a GitLab host; hold and train marks on rows from another repository; more tests through the public command.
+    BRANCH: bug-2873-s2, one normal commit on top of 430d48aa4ad, no force push. If the launcher has already merged main into the branch, that merge is allowed; do not punt for it. The PR title and the commit subject end in (Refs BUG-2873).
+    GATE: the targeted tests for pr_list and pr_state, cargo test -p aida-ci-guards --lib and make check-ci-fast with umask 022. rc=0, OR every failure also fails on origin/main in the same seat (paste both runs); then publish and flag. The independent review and full CI happen after publishing.
+  created_at: 2026-12-07T13:44:53.769457108Z
+  modified_at: 2026-12-07T13:44:53.769457108Z
   session_id: 01a250b0-c154-7951-b74d-437463dafa42
   harness_version: 2.1.337 (Claude Code)
 history:
