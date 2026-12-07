@@ -16,7 +16,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T05:03:51.761742825Z
-modified_at: 2026-12-07T12:51:11.163090780Z
+modified_at: 2026-12-07T13:30:52.461586036Z
 req_type: Task
 tags:
 - containment
@@ -580,6 +580,26 @@ comments:
   created_at: 2026-12-07T12:51:11.163082337Z
   modified_at: 2026-12-07T12:51:11.163082337Z
   session_id: 01a250754d52
+- id: 01a250b3-3a88-75b1-a90f-c84ee83cf921
+  author: joe
+  content: |
+    ADVISOR RULING (2026-12-07 06:33 MST) on the review of PR #5322 at f7e970a411c. Joe decided today: one more small correction, then land. At most 60 changed lines including tests.
+
+    FINDING, accepted: an interpreter that shows another command name passes as a plain parent. Reading the process name (comm) as well is NOT enough. Checked on this machine with Node 24: `process.title = "myrunner"` changes both comm and argv[0] to "myrunner", and `exec -a custom node` shows comm "MainThread" and argv[0] "custom". Only /proc/PID/exe still names node.
+
+    FIX
+    1. observe_parent (gate/kernel_deps.rs) also reads the target of /proc/PID/exe, inside the existing identity check before and after. Remove a trailing " (deleted)". If the link cannot be read, because the parent belongs to another user such as init or sshd, the value is None and the parent is judged by the other two names as today. It is not a refusal by itself.
+    2. plain_terminal_ancestry applies the parent rule (runner and plain_parent_args) to every name it has: argv[0], comm and the file name of exe. One of them that names a refused interpreter or an aida runner is enough to refuse. The arguments are the same cmd[1..] for all three.
+    3. These real chains must stay accepted: Terminator (exe /usr/bin/python3.12, comm terminator, argv /usr/bin/python3 /usr/bin/terminator), ghostty, `herdr server`, also with exe ".../herdr (deleted)", login shells (argv[0] "-bash", exe /usr/bin/bash), and `sh -c "/bin/bash --posix"`.
+    4. TESTS in task_4292_checks_plain_terminal_chains, with name, exe and argv given separately. Refused: exe node with comm and argv[0] "myrunner"; comm "nodejs" with argv[0] "custom" and no exe; exe python3.12 with argv[0] "custom" and a script outside /usr/bin. Accepted: the chains of point 3, and an init whose exe cannot be read. Keep all existing cases.
+    OUT OF SCOPE, no finding in the next review: a program that copies or renames the interpreter file, or a compiled program written to imitate a terminal. The typed confirmation is the guard there. The notes already deferred on this spec stay deferred.
+
+    BRANCH: task-4292-operator-uncontained-s2, one normal commit on top of f7e970a411c, no force push. If the launcher has already merged main into the branch, that merge is allowed; do not punt for it. The PR title and the commit subject end in (Refs TASK-4292).
+    GATE: cargo test -p aida-cli-lib --lib task_4292, cargo test -p aida-ci-guards --lib and make check-ci-fast with umask 022. rc=0, OR every failure also fails on origin/main in the same seat (paste both runs); then publish and flag. The independent review and full CI happen after publishing.
+  created_at: 2026-12-07T13:30:52.461586036Z
+  modified_at: 2026-12-07T13:30:52.461586036Z
+  session_id: 01a250b0-c154-7951-b74d-437463dafa42
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a249be-ef67-7e52-99b2-095fbb0345ed
   author: joe
