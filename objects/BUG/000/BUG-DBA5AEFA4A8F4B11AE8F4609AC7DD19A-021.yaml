@@ -28,7 +28,7 @@ priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T05:45:57.664419045Z
-modified_at: 2026-12-07T18:31:38.295411491Z
+modified_at: 2026-12-07T18:32:49.370012805Z
 req_type: Bug
 tags:
 - review
@@ -68,6 +68,12 @@ comments:
   content: Implementer push db082f409544 declared this spec complete for its scope; Done until it lands.
   created_at: 2026-12-07T18:30:16.794092592Z
   modified_at: 2026-12-07T18:30:16.794092592Z
+  session_id: 01a2518f2d49
+- id: 01a251c7-a9da-79e2-b13b-671e9df6442a
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `bug-2885-reviewed-head` at head `unavailable`.'
+  created_at: 2026-12-07T18:32:49.370007199Z
+  modified_at: 2026-12-07T18:32:49.370007199Z
   session_id: 01a2518f2d49
 history:
 - id: 01a24f8d-e218-7761-9087-be4ac71b0db4
