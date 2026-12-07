@@ -23,7 +23,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T16:20:35.686266103Z
-modified_at: 2026-12-07T00:25:47.522138520Z
+modified_at: 2026-12-07T00:37:41.197411156Z
 req_type: Bug
 tags:
 - night-shift
@@ -206,6 +206,25 @@ comments:
   content: 'Deferred finding from PR #5276, per the 2026-12-06 15:30 MST advisor ruling. If two leases refer to the same already-missing worktree, the early gone-tree release can clear the shared Git worktree registration even when the sibling lease is quarantined. The early cleanup also exists on origin/main. Track registration preservation as follow-up work on BUG-2860.'
   created_at: 2026-12-07T00:25:47.522138520Z
   modified_at: 2026-12-07T00:25:47.522138520Z
+  session_id: 01a24ddddf7a
+  harness_version: codex-cli 0.167.0
+- id: 01a24def-5a92-7221-8ad7-cc7ba56c5203
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD 881cd5cf73ca377d588fc3bb0cec0ef637ac1d20 with the Round 3 working-tree patch, against the merge base ae2b31117d90c6a8c8dd055603d0dca5f8dae850. The patch is 119 changed lines in this round and 299 against origin/main. There are no untracked additions. The native host assigns the publication SHA.
+
+    - AC1 [evidence: behavioral-test] The production reap entry restores main's forge deadline in shift.rs:1827. Session reap checks expiry between setup operations and immediately before both teardown routes in session_reap.rs:2664 and :2726. The covered slice retains main's probe limits and lets a running teardown finish.
+    - AC2 [evidence: behavioral-test] session_reap.rs:2743 checkpoints the ordered position before work, and shift.rs:599 quarantines the interrupted operation without advancing that position. The A/B/C fixture covers nonadjacent siblings.
+    - AC3 [evidence: behavioral-test] Follow-up. The linear sibling index and 600-lease runtime evidence are outside this slice.
+    - AC4 [evidence: behavioral-test] bug_home_024_finished_lease_tests.rs:668 exercises soft expiry and SIGKILL, reloads shift state, and checks resume probe order and quarantine. The slow terminal-evidence test exercises an actual timed-out command.
+
+    Deep pass covered exact lease-ID matching and the reserved setup prefix, backward-compatible serialized fields, empty inventories and all-skipped inventories, sibling multiplicity, teardown admission, and preserved proof checks. The cursor write and in-flight marker use a single shift-state save. Quarantine makes a lease ineligible and preserves shared worktree/branch resources on the ordinary reap path. The existing gone-tree registration cleanup is separately tracked on BUG-2860. The advisory scope keeps the per-tick session cap and 600-lease evidence open.
+
+    Validation recorded so far: formatting and both diff checks passed. The initial CI-guard suite passed all 55 tests. An early CLI test build reached the test runner just before the 900-second timeout and returned 124. The final-patch targeted run, longer targeted retry and fast gate are in the launcher queue. Publication is gated on completed validation.
+  created_at: 2026-12-07T00:37:41.197411156Z
+  modified_at: 2026-12-07T00:37:41.197411156Z
   session_id: 01a24ddddf7a
   harness_version: codex-cli 0.167.0
 history:
