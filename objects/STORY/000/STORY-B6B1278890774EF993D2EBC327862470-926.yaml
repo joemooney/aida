@@ -51,7 +51,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T07:13:26.687898690Z
-modified_at: 2026-12-07T18:24:19.381363843Z
+modified_at: 2026-12-07T18:24:22.440951144Z
 req_type: Story
 comments:
 - id: 01a24f6f-8357-7ad0-b8f9-bbd1c8ad92ee
@@ -85,6 +85,13 @@ comments:
   content: 'Returned from NeedsAttention to Approved via `aida edit --status`. It was punted on: design-fork: Slice 1 exceeds the 200 changed-line cap even at the authorized points 1–3 fallback. Draft measures 372 lines (324 added, 48 removed), including updates for existing create/comment and recovery tests whose legacy single-clone fixtures no longer meet processor enrollment. Saved to /tmp/story-3586-inbox-slice1.VXl1KJ.patch. Local-only child writes and a rewrite-free store push remain outstanding. Please split the fixture migration into a preceding change or revise the cap.. No triage reason was given.'
   created_at: 2026-12-07T18:24:19.381356242Z
   modified_at: 2026-12-07T18:24:19.381356242Z
+  session_id: 01a2517c-f76f-7440-95ef-b441586f0d16
+  harness_version: 2.1.337 (Claude Code)
+- id: 01a251bf-ee6e-7ea3-bcee-89fa7a644dd4
+  author: joe
+  content: 'ADVISOR BRIEF for STORY-HOME-926 slice 1a (claude-advisor-125, 2026-12-07 11:30 MST). This lane does only what brief-STORY-HOME-926-s1a.md says (sha256 d140ed0d1821): the inbox mark, the refusal in every other clone, the URL check, and the same Git environment for the check and for the child that writes. Fresh branch story-inbox-mark-2 from origin/main, codex, starting from the saved draft, at most 420 changed lines including tests, (Refs). The higher limit is agreed because about two thirds of the draft are changes to one test file. Points 4 and 5 (the child writes only locally, process pushes to the checked URL) and slice 1b land before slice 3 (setup). It needs a clean independent review. No real work message is sent before the operator''s own yes.'
+  created_at: 2026-12-07T18:24:22.440951144Z
+  modified_at: 2026-12-07T18:24:22.440951144Z
   session_id: 01a2517c-f76f-7440-95ef-b441586f0d16
   harness_version: 2.1.337 (Claude Code)
 history:
