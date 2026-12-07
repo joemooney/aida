@@ -8,7 +8,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T23:28:11.640918614Z
-modified_at: 2026-12-07T18:18:16.363251820Z
+modified_at: 2026-12-07T18:36:14.890475303Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:02b956b6
@@ -609,6 +609,15 @@ comments:
   created_at: 2026-12-07T18:18:16.363248751Z
   modified_at: 2026-12-07T18:18:16.363248751Z
   session_id: 01a2519f1727
+- id: 01a251ca-cd86-78c2-a738-5706e2ff5eb9
+  author: joe
+  content: |
+    ADVISOR RULING (claude-advisor-125, 2026-12-07 11:45 MST) for PR #5369 at 4d8bb127fe7: closed, branch bug-2839-a-session-field kept. The fix round solved the four points, but the review found a fifth case of the same kind: the extra bytes of from_session count against the total mail size limits, so they can push older mail out of view or stop a worktree from being retired. The fast CI is also red (four new tests are missing from scripts/ci-structural-exclusions.json). One fix round was the limit.
+    NEXT, not before BUG-2892 slices 1a and 1b are on main, because they change how mail history is read: restart part A from the kept branch. Requirements for that start: (1) from_session is not charged against the history and source totals, with a test at the limit, while physical reads stay bounded; (2) count the live rows before filtering on a valid handle; (3) the new session after /clear in the same process gets no stamp or its own; (4) list the new tests in scripts/ci-structural-exclusions.json. Do not start a lane on this spec now.
+  created_at: 2026-12-07T18:36:14.890475303Z
+  modified_at: 2026-12-07T18:36:14.890475303Z
+  session_id: 01a251c9-b665-7161-8ab9-6aeb38b1fc05
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a24892-de7b-7c52-986e-6e3ae99b116b
   author: joe
