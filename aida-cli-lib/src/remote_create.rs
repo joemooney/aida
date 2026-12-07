@@ -2608,7 +2608,7 @@ pub fn handle_remote_reconcile(
         json,
         yes,
         &mut |store, remote, sha| {
-            aida_core::git_ops::push_exact_outcome(store, remote, sha, STORE_BRANCH)
+            aida_core::git_ops::push_exact_to_remote(store, remote, sha, STORE_BRANCH)
         },
     )
 }
@@ -2745,7 +2745,11 @@ fn reconcile_pass(
     // A hub outside this clone's push hubs is read (its commits join the
     // union) but never pushed to. trace:STORY-B6B1278890774EF993D2EBC327862470-097 | ai:claude
     let push_hubs = crate::store_local::push_hubs(project_root);
-    let hubs_needing_push: Vec<&HubStanding> = hubs
+    let mut push_order: Vec<_> = hubs.iter().collect();
+    if push_hubs.allows("origin") {
+        push_order.sort_by_key(|h| h.remote != "origin");
+    }
+    let hubs_needing_push: Vec<_> = push_order
         .iter()
         .filter(|h| push_hubs.allows(&h.remote))
         .filter(|h| match (&h.sha, &union_candidate) {
@@ -2928,20 +2932,27 @@ fn reconcile_pass(
         return Ok(ReconcilePass::Done);
     };
 
-    // Push the union everywhere. Every hub's old tip is an ancestor of the
-    // union, so each push fast-forwards — no force needed, ever.
+    // Push the pinned union by fast-forward. When origin is a push hub, it
+    // must already have the union or accept it before mirrors receive it.
+    // trace:BUG-dba5aefa4a8f4b11ae8f4609ac7dd19a-016 | ai:codex
     let warn = crate::glyph(crate::glyphs::Glyph::Warning);
+    let mut origin_blocked = false;
+    let mut skipped_due_to_origin = Vec::new();
     let mut push_failures: Vec<String> = Vec::new();
     let mut pushed: Vec<String> = Vec::new();
     let mut not_push_hubs: Vec<String> = Vec::new();
     let mut raced: Vec<String> = Vec::new();
-    for h in &hubs {
+    for h in push_order {
         if h.sha.as_deref() == Some(union.as_str()) {
             continue;
         }
         // trace:STORY-B6B1278890774EF993D2EBC327862470-097 | ai:claude
         if !push_hubs.allows(&h.remote) {
             not_push_hubs.push(h.remote.clone());
+            continue;
+        }
+        if origin_blocked {
+            skipped_due_to_origin.push(h.remote.as_str());
             continue;
         }
         // Only a non-fast-forward is a race worth a re-union; a declined,
@@ -2960,12 +2971,24 @@ fn reconcile_pass(
             )),
             Err(e) => push_failures.push(format!("{}: {}", h.remote, one_line_cause_chain(&e))),
         }
+        if h.remote == "origin" && (!raced.is_empty() || !push_failures.is_empty()) {
+            origin_blocked = true;
+        }
     }
+    let skipped_note = (!skipped_due_to_origin.is_empty()).then(|| {
+        format!(
+            "skipped because origin failed: {}",
+            skipped_due_to_origin.join(", ")
+        )
+    });
     // Failures that are not a lost race (unreachable, declined, protected).
     // trace:BUG-2759 | ai:claude
     let unreachable = push_failures.len();
     if !raced.is_empty() {
         if !last_attempt {
+            if let Some(note) = skipped_note {
+                eprintln!("  {warn} {note}");
+            }
             return Ok(ReconcilePass::Raced(raced));
         }
         for r in raced {
@@ -2985,6 +3008,7 @@ fn reconcile_pass(
                 "merge_notes": merge_notes,
                 "pushed": pushed,
                 "not_push_hubs": not_push_hubs,
+                "skipped_due_to_origin": skipped_due_to_origin,
                 "push_failures": push_failures,
                 "executed": true,
             })
@@ -3006,6 +3030,9 @@ fn reconcile_pass(
                 "  skipped {r} (not one of this clone's push hubs; the hub bridge carries it)"
             );
         }
+        if let Some(note) = &skipped_note {
+            println!("  {note}");
+        }
         for f in &push_failures {
             eprintln!("  {warn} {f}");
         }
@@ -3015,9 +3042,10 @@ fn reconcile_pass(
         // an unreachable hub warrants "once they are reachable".
         // trace:BUG-2759 | ai:claude
         anyhow::bail!(
-            "the union is committed locally but {} hub(s) did not receive it: {} — re-run `aida remote reconcile --execute`{}",
+            "the union is committed locally but {} hub push(es) failed: {}{} — re-run `aida remote reconcile --execute`{}",
             push_failures.len(),
             push_failures.join(" | "),
+            skipped_note.map_or_else(String::new, |note| format!("; {note}")),
             if unreachable > 0 {
                 " once they are reachable"
             } else {
@@ -4522,6 +4550,7 @@ host = \"should.not.count\"
     // (a real non-fast-forward race); reconcile re-fetches, re-unions and
     // lands both writes on every hub in its one retry.
     // trace:BUG-2759 | ai:claude
+    // trace:BUG-dba5aefa4a8f4b11ae8f4609ac7dd19a-016.acced531 trace:BUG-dba5aefa4a8f4b11ae8f4609ac7dd19a-016.Tests | ai:codex
     #[test]
     fn bug_2759_reconcile_retries_once_after_a_concurrent_push() {
         let tmp = tempfile::tempdir().unwrap();
@@ -4543,16 +4572,16 @@ host = \"should.not.count\"
         );
         let theirs = commit_file(&other, "theirs.yaml", "id: Y\n", "concurrent write");
 
-        let mut raced = 0;
+        let mut attempted = Vec::new();
         let mut push = |repo: &Path, remote: &str, sha: &str| {
-            if remote == "origin" && raced == 0 {
-                raced += 1;
+            if remote == "origin" && attempted.is_empty() {
                 git(&other, &["push", "-q", "origin", STORE_BRANCH]);
             }
+            attempted.push(remote.to_owned());
             aida_core::git_ops::push_exact_outcome(repo, remote, sha, STORE_BRANCH)
         };
         reconcile_with_push(&project, true, true, false, &mut push).unwrap();
-        assert_eq!(raced, 1);
+        assert_eq!(attempted, ["origin", "origin", "mirror"]);
         let landed = tip(&origin, STORE_BRANCH).unwrap();
         assert_eq!(tip(&mirror, STORE_BRANCH).as_deref(), Some(landed.as_str()));
         for write in [&ours, &theirs] {
@@ -4567,12 +4596,15 @@ host = \"should.not.count\"
     // RECONCILE_ATTEMPTS passes and its error names origin and the race cause,
     // without the misleading "once they are reachable".
     // trace:BUG-2759 | ai:claude
+    // trace:BUG-dba5aefa4a8f4b11ae8f4609ac7dd19a-016.ac75e2b1 trace:BUG-dba5aefa4a8f4b11ae8f4609ac7dd19a-016.acced531 | ai:codex
     #[test]
     fn bug_2759_reconcile_reports_the_race_after_its_bounded_retries() {
         let tmp = tempfile::tempdir().unwrap();
         let home = tempfile::tempdir().unwrap();
         let _guard = crate::test_env::EnvVarGuard::set("AIDA_HOME", home.path());
-        let (project, origin, _mirror, store) = reconcile_store(tmp.path(), home.path());
+        let (project, origin, mirror, store) = reconcile_store(tmp.path(), home.path());
+        git(&store, &["push", "-q", "mirror", STORE_BRANCH]);
+        let mirror_before = tip(&mirror, STORE_BRANCH).unwrap();
         commit_file(&store, "spec.yaml", "id: X\n", "local store write");
         let other = tmp.path().join("other-writer");
         git(
@@ -4601,7 +4633,8 @@ host = \"should.not.count\"
             .unwrap_err()
             .to_string();
         assert_eq!(origin_pushes, RECONCILE_ATTEMPTS, "{err}");
-        assert!(err.contains("1 hub(s) did not receive it"), "{err}");
+        assert_eq!(tip(&mirror, STORE_BRANCH), Some(mirror_before));
+        assert!(err.contains("1 hub push(es) failed"), "{err}");
         assert!(
             err.contains(&format!(
                 "origin: rejected — a concurrent push moved it again after {RECONCILE_ATTEMPTS} reconcile attempts"
@@ -4609,7 +4642,179 @@ host = \"should.not.count\"
             "{err}"
         );
         assert!(!err.contains("once they are reachable"), "{err}");
-        assert!(!err.contains("mirror"), "{err}");
+        assert!(
+            err.contains("skipped because origin failed: mirror"),
+            "{err}"
+        );
+    }
+
+    // trace:BUG-dba5aefa4a8f4b11ae8f4609ac7dd19a-016.ac75e2b1 trace:BUG-dba5aefa4a8f4b11ae8f4609ac7dd19a-016.Tests | ai:codex
+    #[test]
+    fn reconcile_reports_origin_failure_and_plans_origin_first() {
+        use aida_core::exec_context::Environment;
+        const CHILD: &str = "RECONCILE_ORIGIN_PLAN_TEST_CHILD";
+        let Some(root) = Environment::capture().get(CHILD).map(PathBuf::from) else {
+            let root = tempfile::tempdir().unwrap();
+            let output = Command::new("/proc/self/exe")
+                .args([
+                    "--exact",
+                    "remote_create::tests::reconcile_reports_origin_failure_and_plans_origin_first",
+                    "--nocapture",
+                ])
+                .env(CHILD, root.path())
+                .output()
+                .unwrap();
+            let stdout = String::from_utf8(output.stdout).unwrap();
+            let stderr = String::from_utf8_lossy(&output.stderr);
+            assert_eq!(output.status.code(), Some(2), "{stdout}\n{stderr}");
+            let report: serde_json::Value = stdout
+                .lines()
+                .find_map(|line| serde_json::from_str(line).ok())
+                .unwrap();
+            assert_eq!(
+                report["skipped_due_to_origin"],
+                serde_json::json!(["mirror"])
+            );
+            assert_eq!(report["push_failures"].as_array().unwrap().len(), 1);
+            assert!(stdout.contains("skipped because origin failed: mirror"));
+            assert!(stdout.contains("push the result to: origin, mirror"));
+            return;
+        };
+
+        let home = root.join("home");
+        let _guard = crate::test_env::EnvVarGuard::set("AIDA_HOME", &home);
+        let (project, origin, mirror, store) = reconcile_store(&root, &home);
+        git(&store, &["push", "-q", "mirror", STORE_BRANCH]);
+        let before = tip(&mirror, STORE_BRANCH);
+        commit_file(&store, "spec.yaml", "id: X\n", "local store write");
+        git(
+            &origin,
+            &["config", "receive.hideRefs", "refs/heads/aida-store"],
+        );
+        for json in [true, false] {
+            let result = handle_remote_reconcile(&project, true, json, false);
+            assert_eq!(tip(&mirror, STORE_BRANCH), before);
+            let err = result.unwrap_err().to_string();
+            assert!(
+                err.contains("skipped because origin failed: mirror"),
+                "{err}"
+            );
+            assert!(err.contains("1 hub push(es) failed"), "{err}");
+            if json {
+                assert!(err.contains("deny updating a hidden ref"), "{err}");
+                std::fs::remove_dir_all(&origin).unwrap();
+            } else {
+                assert!(err.contains("appear to be a git repository"), "{err}");
+            }
+        }
+        handle_remote_reconcile(&project, false, false, false).unwrap();
+    }
+
+    // trace:BUG-dba5aefa4a8f4b11ae8f4609ac7dd19a-016.ac75e2b1 trace:BUG-dba5aefa4a8f4b11ae8f4609ac7dd19a-016.Tests | ai:codex
+    #[test]
+    fn reconcile_origin_failure_leaves_the_mirror_unchanged() {
+        use aida_core::git_ops::{self, PushFailure, PushOutcome};
+
+        let tmp = tempfile::tempdir().unwrap();
+        let home = tempfile::tempdir().unwrap();
+        let _guard = crate::test_env::EnvVarGuard::set("AIDA_HOME", home.path());
+        let (project, origin, mirror, store) = reconcile_store(tmp.path(), home.path());
+        git(&store, &["push", "-q", "mirror", STORE_BRANCH]);
+        let before = tip(&origin, STORE_BRANCH);
+        commit_file(&store, "spec.yaml", "id: X\n", "local store write");
+
+        for origin_error in [false, true] {
+            let mut attempted = Vec::new();
+            let mut push = |repo: &Path, remote: &str, sha: &str| {
+                attempted.push(remote.to_owned());
+                match (remote, origin_error) {
+                    ("origin", true) => anyhow::bail!("connection refused"),
+                    ("origin", false) => Ok(PushOutcome::Failed {
+                        kind: PushFailure::Unreachable,
+                        stderr: "connection refused".into(),
+                    }),
+                    _ => git_ops::push_exact_outcome(repo, remote, sha, STORE_BRANCH),
+                }
+            };
+            let err = reconcile_with_push(&project, true, true, false, &mut push)
+                .unwrap_err()
+                .to_string();
+            assert_eq!(tip(&mirror, STORE_BRANCH), before);
+            assert_eq!(attempted, ["origin"]);
+            assert!(
+                err.contains("origin:") && err.contains("connection refused"),
+                "{err}"
+            );
+            assert!(
+                err.contains("skipped because origin failed: mirror"),
+                "{err}"
+            );
+            assert!(err.contains("1 hub push(es) failed"), "{err}");
+        }
+    }
+
+    // trace:BUG-dba5aefa4a8f4b11ae8f4609ac7dd19a-016 | ai:codex
+    #[test]
+    fn reconcile_origin_push_refuses_a_policy_redirect() {
+        let tmp = tempfile::tempdir().unwrap();
+        let home = tempfile::tempdir().unwrap();
+        let _guard = crate::test_env::EnvVarGuard::set("AIDA_HOME", home.path());
+        let (project, origin, mirror, store) = reconcile_store(tmp.path(), home.path());
+        crate::store_local::install_store_push_gate();
+        let origin_before = tip(&origin, STORE_BRANCH);
+        commit_file(&store, "spec.yaml", "id: X\n", "local store write");
+        let mut push = |repo: &Path, remote: &str, sha: &str| {
+            assert_eq!(remote, "origin");
+            declare_push_hubs(home.path(), &project, &["mirror"]);
+            aida_core::git_ops::push_exact_to_remote(repo, remote, sha, STORE_BRANCH)
+        };
+        let err = reconcile_with_push(&project, true, true, false, &mut push)
+            .unwrap_err()
+            .to_string();
+        assert!(err.contains("push hubs exclude `origin`"), "{err}");
+        assert!(
+            err.contains("skipped because origin failed: mirror"),
+            "{err}"
+        );
+        assert_eq!(tip(&origin, STORE_BRANCH), origin_before);
+        assert_eq!(tip(&mirror, STORE_BRANCH), None);
+    }
+
+    // trace:BUG-dba5aefa4a8f4b11ae8f4609ac7dd19a-016.ac75e2b1 trace:BUG-dba5aefa4a8f4b11ae8f4609ac7dd19a-016.ac68014f trace:BUG-dba5aefa4a8f4b11ae8f4609ac7dd19a-016.Tests | ai:codex
+    #[test]
+    fn reconcile_push_order_and_exact_union() {
+        for (origin_name, already_has_union, expected_order) in [
+            ("origin", false, &["origin", "mirror"][..]),
+            ("origin", true, &["mirror"][..]),
+            ("upstream", false, &["mirror", "upstream"][..]),
+        ] {
+            let tmp = tempfile::tempdir().unwrap();
+            let home = tempfile::tempdir().unwrap();
+            let _guard = crate::test_env::EnvVarGuard::set("AIDA_HOME", home.path());
+            let (project, origin, mirror, store) = reconcile_store(tmp.path(), home.path());
+            let union = commit_file(&store, "spec.yaml", "id: X\n", "local store write");
+            if already_has_union {
+                git(&store, &["push", "-q", "origin", STORE_BRANCH]);
+            }
+            if origin_name != "origin" {
+                git(&project, &["remote", "rename", "origin", origin_name]);
+                declare_push_hubs(home.path(), &project, &[origin_name, "mirror"]);
+            }
+            assert_eq!(
+                aida_core::git_ops::list_remotes(&project),
+                ["mirror", origin_name]
+            );
+            let mut attempted = Vec::new();
+            let mut push = |repo: &Path, remote: &str, sha: &str| {
+                attempted.push(remote.to_owned());
+                assert_eq!(sha, union);
+                aida_core::git_ops::push_exact_to_remote(repo, remote, sha, STORE_BRANCH)
+            };
+            reconcile_with_push(&project, true, true, false, &mut push).unwrap();
+            assert_eq!(attempted, expected_order);
+            assert_eq!(tip(&origin, STORE_BRANCH).as_deref(), Some(union.as_str()));
+            assert_eq!(tip(&mirror, STORE_BRANCH).as_deref(), Some(union.as_str()));
+        }
     }
 
     // An unreachable hub's error names the hub and git's cause, and keeps the
@@ -4661,6 +4866,7 @@ host = \"should.not.count\"
     // reconcile on a clone whose push hubs are [mirror] reads origin but
     // pushes the union to the mirror only.
     // trace:STORY-B6B1278890774EF993D2EBC327862470-097.acb959c8 | ai:claude
+    // trace:BUG-dba5aefa4a8f4b11ae8f4609ac7dd19a-016.ac68014f trace:BUG-dba5aefa4a8f4b11ae8f4609ac7dd19a-016.Tests | ai:codex
     #[test]
     fn story_097_reconcile_pushes_only_to_the_declared_hubs() {
         let tmp = tempfile::tempdir().unwrap();
