@@ -2899,8 +2899,9 @@ fn probe_drain_locks(
     )
     .map(|c| {
         format!(
-            "another clone is draining ({} on {}, pid {})",
-            c.clone_path, c.host, c.pid
+            "another clone is draining ({}; pid {})",
+            crate::coordination::holder_checkout(&c),
+            c.pid
         )
     });
     (lock, lock_holder, foreign_claim)

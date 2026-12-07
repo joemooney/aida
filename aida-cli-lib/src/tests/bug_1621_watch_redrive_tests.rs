@@ -825,7 +825,7 @@ fn watch_redrive_real_floors_merge_hold_breaker_drain_lock_and_shift_lock() {
     std::fs::remove_file(state_path(root)).unwrap();
 
     // 3d. A live drain claim held by another clone in the shared store.
-    let claim = crate::coordination::Claim {
+    let mut claim = crate::coordination::Claim {
         pid_namespace: crate::agent_registry::current_pid_namespace(),
         // trace:BUG-2188 | ai:codex
         claim_id: None,
@@ -858,6 +858,14 @@ fn watch_redrive_real_floors_merge_hold_breaker_drain_lock_and_shift_lock() {
         r.redrive_guards
     );
     assert!(parked(&backend));
+    let detail = guard_detail(&r, "redrive-lock-free");
+    assert!(detail.contains("kind unknown; never delete it"));
+    assert!(!detail.contains(&claim.clone_path));
+    claim.checkout_is_primary = Some(true);
+    std::fs::write(&claim_path, toml::to_string(&claim).unwrap()).unwrap();
+    let r = run_redrive_pass_with(root, &backend, &cfg_redrive_on(), false).unwrap();
+    let detail = guard_detail(&r, "redrive-lock-free");
+    assert!(detail.contains("the primary checkout") && !detail.contains(&claim.clone_path));
     std::fs::remove_file(&claim_path).unwrap();
 
     // 4. A real merge hold on TASK-1: only TASK-2 is re-driven.
