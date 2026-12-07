@@ -18,16 +18,58 @@ description: |
   ## Tests
   - Kill points injected before, during and after the store write, the orphaned child included; one spec each time. No sleeps.
 
-  Draft: no lane before the identity design on STORY-2652 is signed off. Likely two slices: the double write first.
+  Order (advisor, 2026-12-06): this no longer waits for the identity design, because Joe put easy setup before strict sender checks. It starts after the bug fixes queued on 2026-12-06. Likely two slices: the double write first.
 status: Draft
 priority: High
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-07T03:50:27.341891786Z
-modified_at: 2026-12-07T03:50:27.341891786Z
+modified_at: 2026-12-07T04:51:00.826984575Z
 req_type: Bug
 tags:
 - intent
+history:
+- id: 01a24ed7-465a-75e1-b12c-6bb0d9ca805e
+  author: dirtlab
+  timestamp: 2026-12-07T04:51:00.826984045Z
+  changes:
+  - field_name: description
+    old_value: |
+      Found by the loopback test SPIKE-717 (defects 6, 7, 8 and 14), binary c84b9a37020.
+
+      - If `aida intent process` is killed while its `aida add` child waits for the store lock, the child lives on. `--reconcile` doesn't check for it and can write a second spec: two specs in 3 of 4 runs, exit 0 each time.
+      - In the last two full runs, 5 of 80 killed `process` runs needed `--reconcile`. In earlier runs, a leftover Git lock file had to be removed by hand once after `publish`, and `process` failed twice even with `--reconcile`.
+      - `process` gives up after 30 s when the store lock is busy. Nothing is lost, but waits that long are normal on the home machine.
+      - At a load of about 30, some commands failed with "Transport graph output incomplete" without a fault: the runner waits only 100 ms for a finished child's output.
+
+      ## Acceptance
+      1. One message creates at most one spec or comment, also when `process` is killed at any point and `--reconcile` runs at once. If an earlier child may still be writing, `--reconcile` refuses and says what to do.
+      2. After a killed `publish` or `process`, the next run recovers by itself, or names the one command that does. It never removes a lock whose owner may still be alive.
+      3. When the store is busy, the message says that nothing was written and that running the command again is safe.
+      4. A finished child's complete output is read on a busy machine too, within the command's own time limit.
+
+      ## Tests
+      - Kill points injected before, during and after the store write, the orphaned child included; one spec each time. No sleeps.
+
+      Draft: no lane before the identity design on STORY-2652 is signed off. Likely two slices: the double write first.
+    new_value: |
+      Found by the loopback test SPIKE-717 (defects 6, 7, 8 and 14), binary c84b9a37020.
+
+      - If `aida intent process` is killed while its `aida add` child waits for the store lock, the child lives on. `--reconcile` doesn't check for it and can write a second spec: two specs in 3 of 4 runs, exit 0 each time.
+      - In the last two full runs, 5 of 80 killed `process` runs needed `--reconcile`. In earlier runs, a leftover Git lock file had to be removed by hand once after `publish`, and `process` failed twice even with `--reconcile`.
+      - `process` gives up after 30 s when the store lock is busy. Nothing is lost, but waits that long are normal on the home machine.
+      - At a load of about 30, some commands failed with "Transport graph output incomplete" without a fault: the runner waits only 100 ms for a finished child's output.
+
+      ## Acceptance
+      1. One message creates at most one spec or comment, also when `process` is killed at any point and `--reconcile` runs at once. If an earlier child may still be writing, `--reconcile` refuses and says what to do.
+      2. After a killed `publish` or `process`, the next run recovers by itself, or names the one command that does. It never removes a lock whose owner may still be alive.
+      3. When the store is busy, the message says that nothing was written and that running the command again is safe.
+      4. A finished child's complete output is read on a busy machine too, within the command's own time limit.
+
+      ## Tests
+      - Kill points injected before, during and after the store write, the orphaned child included; one spec each time. No sleeps.
+
+      Order (advisor, 2026-12-06): this no longer waits for the identity design, because Joe put easy setup before strict sender checks. It starts after the bug fixes queued on 2026-12-06. Likely two slices: the double write first.
 filed_at:
   code_sha: d59399faf948dd8e95a47774b80d59eeccf56f05
   branch: main
