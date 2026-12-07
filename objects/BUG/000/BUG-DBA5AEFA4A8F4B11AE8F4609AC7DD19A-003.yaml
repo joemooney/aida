@@ -19,7 +19,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-06T17:43:32.141764722Z
-modified_at: 2026-12-06T18:24:03.344416162Z
+modified_at: 2026-12-07T04:23:09.816524762Z
 req_type: Bug
 tags:
 - queue
@@ -36,6 +36,18 @@ comments:
     Test: refuse a published Refs-only PR whose spec is Done: the record names the spec, and the status changes. If both cases don't fit the cap, land the first and list AC4 as the remainder.
   created_at: 2026-12-06T18:24:03.344416162Z
   modified_at: 2026-12-06T18:24:03.344416162Z
+- id: 01a24ebe-643c-7e52-a72f-20dc18f3646f
+  author: joe
+  content: |-
+    SCOPE CHECK (integration seat, 2026-12-06, at the advisor's request; read from the code at main 29535c05060, not reproduced in a test):
+    - FIRST CASE IS MOSTLY DONE. A commit subject ending in "(Refs SPEC)" already gets a review story with a non-completing "covers" link (review_coverage_from_commits, BUG-2208 tests). #5271 failed because its subject ended in "Refs BUG-2804 BUG-2811 slice 1" without parentheses. Our convention is now "(Refs SPEC)", so AC1 is only about the form without parentheses. AC2 and AC3 already hold for the form with parentheses.
+    - AC4 IS CONFIRMED and is what is still wrong. run_standalone_reviewer (queue_cmd/work.rs:8152) takes its specs from review_calibration_spec_ids, which returns the specs the PR would COMPLETE. For a "(Refs SPEC)" title that list is empty, so the draft is recorded under the label "PR-N" (work.rs:8550) and the refusal path never parks the spec.
+    - SEEN TODAY: the recorded refusals on #5311, #5313, #5314 and #5315, and round 2 of #5220, all have spec=null and "(Refs ...)" titles.
+    PROPOSED REMAINING SCOPE: AC4 only. Completion and calibration credit must keep using the completing list, so the fix needs a separate list of referenced specs for recording a refusal. An approval must still complete nothing. It touches how verdicts are recorded, so it needs a sketch and the strict review.
+  created_at: 2026-12-07T04:23:09.816524762Z
+  modified_at: 2026-12-07T04:23:09.816524762Z
+  session_id: 01a24460-049a-7661-ade9-936df43a3f90
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a24c7c-4871-7f61-bf72-500a00b18f29
   author: joe
