@@ -13,7 +13,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T22:11:46.551330283Z
-modified_at: 2026-12-07T23:41:22.477459570Z
+modified_at: 2026-12-07T23:41:44.577324425Z
 req_type: Bug
 comments:
 - id: 01a25294-6e65-7d40-9175-cf4339387e9b
@@ -28,6 +28,12 @@ comments:
   content: 'Lane exit evidence: retained branch `bug-2895-clone-scan-test` at head `4ad3c77883104d58fff67694618f7918d124f340`.'
   created_at: 2026-12-07T23:41:22.477456285Z
   modified_at: 2026-12-07T23:41:22.477456285Z
+  session_id: 01a252ce8261
+- id: 01a252e2-7d01-7463-902c-97a431cf6707
+  author: lane-recovery
+  content: 'Lane recovery: no open PR; retained branch `bug-2895-clone-scan-test` at head `4ad3c77883104d58fff67694618f7918d124f340`.'
+  created_at: 2026-12-07T23:41:44.577321217Z
+  modified_at: 2026-12-07T23:41:44.577321217Z
   session_id: 01a252ce8261
 history:
 - id: 01a25294-8cf2-7d42-bfd8-86bcd98ec62a
