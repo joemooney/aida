@@ -16,7 +16,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T05:03:51.761742825Z
-modified_at: 2026-12-07T10:09:37.698385511Z
+modified_at: 2026-12-07T10:44:43.384768814Z
 req_type: Task
 tags:
 - containment
@@ -485,6 +485,29 @@ comments:
   modified_at: 2026-12-07T09:46:26.270132730Z
   session_id: 01a24fe1-c7c7-79f1-b1a0-f380fb10b342
   harness_version: 2.1.337 (Claude Code)
+- id: 01a2501b-1b83-7913-a647-06235b1b561f
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: ed7077395013b94575fbac8bc7eeb045320defc6 plus the pending native-seat diff. I reviewed the PR diff from its merge base with origin/main at 24f764019f5de33f711be4dbea718164cad7a8ab and the 140-line shrink round. The worktree has no untracked additions.
+
+    - AC1: [evidence: behavioral-test] `task_4292_accepts_plain_terminal_chains` exercises herdr, Terminator and Ghostty ancestry. `task_4292_scoped_launch_and_refusals` covers the five newly refused argument forms through the parsed command, along with the existing fresh-launch and automation checks. `task_4292_confirmation_must_be_typed_at_terminal` calls the production reader in a controlling-terminal session with a separate pipe for stdin. It checks an answer after the prompt, a pipe-only answer and queued terminal input from before the prompt. See `gate/review_authority.rs:757`, `gate/seat_authority.rs:1901` and `gate/tests/seat_authority_tests.rs:896`.
+    - AC2: [evidence: behavioral-test] `task_4292_child_gate` observes posture `none` from the launched fake vendor and exercises lane-host containment preflight with its grant and lease. See `tests/agent_launcher_tests.rs:5998`.
+    - AC3: [evidence: behavioral-test] The parsed launch fixture checks the configuration after the launch and tests that resume, background and vendor arguments refuse the opt-in. See `tests/agent_launcher_tests.rs:5871`.
+    - AC4: [evidence: behavioral-test] Audit fixtures check the pre-spawn record, the cwd, the shell-supplied operator label, sink refusal and startup-failure records. Finding 3 remains open per the 02:52 MST ruling. A torn multibyte UTF-8 tail can still prevent normal readers from reaching an appended audit row.
+    - AC5: [evidence: manual-inspection] The warning follows audit admission and the audit row carries the containment debt in `agent_launch.rs:3462`.
+    - AC6: [evidence: behavioral-test] The parsed fixture covers the option hint and the ordinary automation guidance. The hint calls the gate without a confirmation and does not read from the terminal. See `launch_defaults.rs:94`.
+
+    The cross-reference probe checked executable normalization and the separate runner-name rule. The format and edge probes checked that forwarded shell commands cannot contain quotes, expansion or separators and that unknown options fail closed. The multiplicity probe checked empty arguments, an option-only shell and a chain of several parents. The authority probe traced the opt-in and hint callers, the foreground and session checks, and refusal on missing observations or terminal I/O errors. The existing test assertions are intact. The new PTY regression fails if it cannot allocate a pseudo-terminal.
+
+    Independent review is pending host publication.
+
+    The CI guard identified a raw executable lookup in the PTY test. The pending patch uses the repository's exact-test resolver. The first targeted run executed both new regressions successfully. Its only failures were two read-only roster fixtures, which are running against the pinned origin/main snapshot for comparison. Formatting and all 75 gate-path and command-registry tests passed. Final gate reruns are pending.
+  created_at: 2026-12-07T10:44:43.384768814Z
+  modified_at: 2026-12-07T10:44:43.384768814Z
+  session_id: 01a24ffac014
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a249be-ef67-7e52-99b2-095fbb0345ed
   author: joe
