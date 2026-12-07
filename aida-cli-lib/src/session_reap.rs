@@ -40,6 +40,7 @@ use crate::{
     attributable_live_sessions, forge, inspector_pids, lease_has_durable_owner,
     lease_owner_unknown, worktree,
 };
+use aida_core::DatabaseBackend;
 use anyhow::Result;
 use colored::Colorize;
 
@@ -380,6 +381,8 @@ pub(crate) struct ReapRow {
     /// near-miss worth naming; one whose scope isn't even a finished spec is
     /// just an ordinary in-flight session and is summarized as a count.
     pub spec_finished: bool,
+    #[serde(skip)]
+    pub(crate) spec_to_confirm: Option<uuid::Uuid>,
     /// The branch tip commit the merge and content proofs were run against.
     /// The reap deletes the branch only while it still points here.
     // trace:BUG-1657 | ai:claude
@@ -394,6 +397,25 @@ pub(crate) struct ReapRow {
     // trace:STORY-1843 | ai:claude
     #[serde(skip_serializing_if = "std::ops::Not::not")]
     pub ending_retained: bool,
+}
+
+impl ReapRow {
+    // trace:BUG-2860 | ai:codex
+    fn spec_still_finished(&self, root: &std::path::Path, lease: &SessionLease) -> bool {
+        self.spec_to_confirm.is_none_or(|id| {
+            open_spec_store(root)
+                .and_then(|store| store.get_requirement_by_spec_id(&lease.scope).ok()?)
+                .is_some_and(|req| req.id == id && is_finished(&req.status))
+        })
+    }
+
+    fn reap(&self, root: &std::path::Path, lease: &SessionLease) -> String {
+        if self.spec_still_finished(root, lease) {
+            reap_one(root, lease, self.branch_tip.as_deref())
+        } else {
+            "skipped — finished spec could not be confirmed".into()
+        }
+    }
 }
 
 /// One finished-but-live session the pass will NOTIFY (FR-284 NOTIFY slice). A
@@ -463,12 +485,23 @@ pub(crate) struct ReapReport {
     pub orphan_pins: Vec<crate::seat_clone::OrphanPin>,
 }
 
+fn is_finished(status: &RequirementStatus) -> bool {
+    use RequirementStatus::{Completed, Done};
+    matches!(status, Done | Completed)
+}
+
+fn open_spec_store(project_root: &std::path::Path) -> Option<aida_core::GitBackend> {
+    let store = detect_distributed_store_from(project_root)?;
+    load_dispenser(&store).ok()?;
+    aida_core::GitBackend::new(&store).ok()
+}
+
 /// Resolve every lease's scope to a spec status in ONE store open, so the pass
 /// stays cheap even with a dozen leases. Returns an empty map when the project
 /// has no distributed store (the legacy centralized layout is out of scope) —
 /// with no completion signal available, nothing is finished and nothing reaps.
 // trace:TASK-1177 | ai:claude
-// Reads each scope from its stored YAML object,
+// Reads each scope from its stored YAML object (`get_requirement_by_spec_id`),
 // never from the cache rows, so a reopened spec is never counted finished even
 // when the cache is stale. trace:BUG-1670 | ai:claude
 pub(crate) fn finished_scopes(
@@ -498,20 +531,18 @@ pub(crate) fn scopes_with_status(
     let Ok(dispenser) = load_dispenser(&store_path) else {
         return out;
     };
-    let Ok(inner) = aida_core::GitBackend::new(&store_path).map(|b| b.with_dispenser(dispenser))
+    let Ok(backend) = aida_core::GitBackend::new(&store_path).map(|b| b.with_dispenser(dispenser))
     else {
         return out;
     };
-    let cache_path = aida_core::CachedGitBackend::default_cache_path(&store_path);
-    // trace:BUG-2860 | ai:codex
-    let Ok(statuses) =
-        aida_core::CachedGitBackend::spec_statuses_unambiguous(&inner, &cache_path, scopes)
-    else {
-        return out;
-    };
-    for (scope, status) in statuses {
-        if keep(&status) {
-            out.insert(scope.to_ascii_uppercase());
+    for scope in scopes {
+        if scope.trim().is_empty() {
+            continue;
+        }
+        if let Ok(Some(req)) = backend.get_requirement_by_spec_id(scope) {
+            if keep(&req.status) {
+                out.insert(scope.to_ascii_uppercase());
+            }
         }
     }
     out
@@ -953,7 +984,7 @@ pub(crate) fn scan_reapable_with(
         return report;
     }
 
-    let mut scan = lease_scanner(project_root, &leases, pr_terminal);
+    let mut scan = lease_scanner(project_root, pr_terminal);
     for lease in &leases {
         scan(lease, &mut report);
     }
@@ -966,15 +997,13 @@ pub(crate) fn scan_reapable_with(
 // trace:BUG-2710 | ai:codex
 fn lease_scanner<'a>(
     project_root: &'a std::path::Path,
-    leases: &[SessionLease],
     pr_terminal: impl Fn(u32) -> Option<bool> + 'a,
 ) -> impl FnMut(&SessionLease, &mut ReapReport) + 'a {
     let default_ref = resolve_default_branch_ref(project_root);
     let live = process_probe::probe_live_claude_sessions();
     let active = active_worktree_paths(project_root);
     let now = chrono::Utc::now();
-    let scopes: Vec<String> = leases.iter().map(|l| l.scope.clone()).collect();
-    let finished = finished_scopes(project_root, &scopes);
+    let mut lookup = open_spec_store(project_root).map(aida_core::GitBackend::session_spec_lookup);
     let project_canon = project_root
         .canonicalize()
         .unwrap_or_else(|_| project_root.to_path_buf());
@@ -982,6 +1011,11 @@ fn lease_scanner<'a>(
 
     move |lease, report| {
         let lease = &reap_view(lease, project_root);
+        let (spec_finished, spec_to_confirm) = lookup
+            .as_mut()
+            .and_then(|lookup| lookup(&lease.scope))
+            .filter(|(status, _)| is_finished(status))
+            .map_or((false, None), |(_, id)| (true, id));
         let has_worktree = !lease.worktree_path.as_os_str().is_empty();
         // HARD FLOOR: the main checkout and the store worktree are never reap
         // targets, however the rest of the facts read. A lease whose worktree
@@ -1017,7 +1051,8 @@ fn lease_scanner<'a>(
                 branch: lease.branch.clone(),
                 verdict: verdict_label,
                 reason: ending_retained_note(lease, reason),
-                spec_finished: finished.contains(&lease.scope.to_ascii_uppercase()),
+                spec_finished,
+                spec_to_confirm: None,
                 branch_tip: None,
                 outcome: None,
                 ending_retained: crate::leases::is_ending_retained(lease),
@@ -1030,8 +1065,6 @@ fn lease_scanner<'a>(
             return;
         }
 
-        let spec_finished = finished.contains(&lease.scope.to_ascii_uppercase());
-
         // TASK-2053: a seat clone is judged from the sandboxed probe and the
         // forge, never from host git in the clone or main's branch refs.
         // Legacy MCP leases may default to Worktree for a physical clone.
@@ -1043,7 +1076,8 @@ fn lease_scanner<'a>(
             if let Some(name) = lease.worktree_path.file_name() {
                 report.clone_cache_names.insert(name.to_owned());
             }
-            let row = scan_clone_lease(project_root, lease, spec_finished, &live, &active, now);
+            let mut row = scan_clone_lease(project_root, lease, spec_finished, &live, &active, now);
+            row.spec_to_confirm = spec_to_confirm;
             match row.verdict {
                 "reap" => report.reapable.push(row),
                 _ => report.skipped.push(row),
@@ -1121,6 +1155,7 @@ fn lease_scanner<'a>(
             },
             reason: ending_retained_note(lease, verdict.reason().to_string()),
             spec_finished: spec_finished || review_pr_terminal,
+            spec_to_confirm: spec_to_confirm.filter(|_| !review_pr_terminal),
             branch_tip,
             outcome: None,
             ending_retained: crate::leases::is_ending_retained(lease),
@@ -1497,6 +1532,7 @@ pub(crate) fn scan_clone_lease(
         },
         reason: ending_retained_note(lease, verdict.reason().to_string()),
         spec_finished,
+        spec_to_confirm: None,
         branch_tip,
         outcome: None,
         ending_retained: crate::leases::is_ending_retained(lease),
@@ -2405,7 +2441,7 @@ pub(crate) fn run_session_reap(opts: ReapOptions) -> Result<()> {
             row.outcome = Some("skipped — lease already gone".to_string());
             continue;
         };
-        let outcome = reap_one(&project_root, lease, row.branch_tip.as_deref());
+        let outcome = row.reap(&project_root, lease);
         if !opts.json {
             let marker = if outcome.starts_with("reaped") {
                 crate::glyph(crate::glyphs::Glyph::Check)
@@ -2641,8 +2677,7 @@ fn reap_quiet_with(
     // is torn down: reaping one must not make a sibling look on-branch (its
     // checkout gone) and so reapable. A later sibling waits for the next pass.
     let mut classified: HashSet<String> = HashSet::new();
-    let mut reapable: std::collections::HashMap<String, Option<String>> =
-        std::collections::HashMap::new();
+    let mut reapable = std::collections::HashMap::new();
     let (expired, pr_terminal) = (&expired, &pr_terminal);
     let mut admit = |next: Option<&str>, progress: &mut ReapProgress| {
         if expired() || !checkpoint(next) {
@@ -2667,7 +2702,7 @@ fn reap_quiet_with(
         if !classified.contains(&lease.id) {
             let started = Instant::now();
             let classify = scan.get_or_insert_with(|| {
-                lease_scanner(project_root, &leases, move |pr| {
+                lease_scanner(project_root, move |pr| {
                     (!expired()).then(|| pr_terminal(pr)).flatten()
                 })
             });
@@ -2696,30 +2731,28 @@ fn reap_quiet_with(
                     }
                 }
             }
-            reapable.extend(
-                report
-                    .reapable
-                    .into_iter()
-                    .map(|r| (r.session, r.branch_tip)),
-            );
+            reapable.extend(report.reapable.into_iter().map(|r| (r.session.clone(), r)));
             progress.finish("classify", started);
         }
         if expired() {
             return None;
         }
-        let Some(tip) = reapable.remove(&lease.id) else {
+        let Some(row) = reapable.remove(&lease.id) else {
             return Some(false);
         };
         let Ok(Some(current)) = leases::read_exact_lease(project_root, &lease.id) else {
             return Some(false);
         };
         progress.next_session = Some(listed.id.clone());
-        admit(Some(&current.id), progress).map(|()| {
-            progress
-                .time("teardown", || {
-                    teardown(project_root, &current, tip.as_deref())
-                })
-                .starts_with("reaped")
+        admit(Some(&current.id), progress)?;
+        let confirmed = row.spec_still_finished(project_root, &current);
+        (!expired()).then(|| {
+            confirmed
+                && progress
+                    .time("teardown", || {
+                        teardown(project_root, &current, row.branch_tip.as_deref())
+                    })
+                    .starts_with("reaped")
         })
     };
     visit_sessions(&leases[start..], &mut progress, expired, visit);
@@ -2834,9 +2867,9 @@ pub(crate) fn reap_quiet_with_report(project_root: &std::path::Path) -> (QuietRe
                     leases
                         .iter()
                         .find(|l| l.id == row.session)
-                        .map(|lease| (lease, row.branch_tip.as_deref()))
+                        .map(|lease| (lease, row))
                 })
-                .map(|(lease, tip)| (lease.id.clone(), reap_one(project_root, lease, tip))),
+                .map(|(lease, row)| (lease.id.clone(), row.reap(project_root, lease))),
         )
         .collect();
     (QuietReap { agent_gc, leases }, report)

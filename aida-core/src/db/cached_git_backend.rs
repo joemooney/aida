@@ -270,102 +270,6 @@ impl CachedGitBackend {
         self.resolve_unambiguous(id, true)
     }
 
-    /// Resolve the stored status of each distinct spec scope. A stale or
-    /// unavailable projection uses one canonical object scan for the batch.
-    // trace:BUG-2860 | ai:codex
-    pub fn spec_statuses_unambiguous(
-        inner: &GitBackend,
-        cache_path: &Path,
-        scopes: &[String],
-    ) -> Result<Vec<(String, crate::RequirementStatus)>> {
-        use crate::id_collisions::{candidates_for_id, IdRow};
-        use crate::object_store::{self, read_object, valid_spec_id_format};
-        use std::collections::{HashMap, HashSet};
-
-        let scopes: HashSet<_> = scopes.iter().filter(|s| !s.trim().is_empty()).collect();
-        if scopes.is_empty() {
-            return Ok(Vec::new());
-        }
-        let root = inner.path();
-        let objects = root.join("objects");
-        let resolve = |rows_for: &dyn Fn(&str) -> Result<Vec<IdRow>>| -> Result<Vec<_>> {
-            let mut statuses = Vec::new();
-            for scope in &scopes {
-                let status = crate::node_alias::resolve_literal_first(scope, |id| {
-                    if !valid_spec_id_format(id) {
-                        return Ok::<_, anyhow::Error>(None);
-                    }
-                    let direct = inner.get_requirement_by_object_file(id);
-                    let candidates = candidates_for_id(&rows_for(id)?, id);
-                    let candidate = match candidates.as_slice() {
-                        [] if matches!(direct, Ok(None)) => return Ok(None),
-                        [candidate] => candidate,
-                        // Literal ambiguity and failed object reads both stop alias lookup.
-                        _ => return Ok(Some(None)),
-                    };
-                    let req = match direct {
-                        Ok(None) => candidate
-                            .spec_id
-                            .as_deref()
-                            .and_then(|file| read_object(&objects, file).ok()),
-                        Ok(req) => req,
-                        Err(_) => None,
-                    };
-                    Ok(Some(req.and_then(|req| {
-                        (req.id == candidate.uuid
-                            && !candidates_for_id([&IdRow::from(&req)], id).is_empty())
-                        .then_some(req.status)
-                    })))
-                })?;
-                if let Some(Some(status)) = status {
-                    statuses.push(((*scope).clone(), status));
-                }
-            }
-            Ok(statuses)
-        };
-        let indexed = || -> Result<_> {
-            let head = crate::git_ops::head_sha(root)?;
-            let cache = Cache::open(cache_path)?.read_snapshot()?;
-            anyhow::ensure!(
-                !cache.is_stale(&head)?
-                    && cache.redo_generation()? == super::redo::cache_generation(root)?,
-                "spec index is stale"
-            );
-            let statuses = resolve(&|id| cache.id_rows_for(id))?;
-            let args = ["status", "-s", "-uall", "--ignored", "--", "objects"];
-            let status = crate::git_ops::host_git_command(root)
-                .arg("--no-optional-locks")
-                .args(args)
-                .output()?;
-            anyhow::ensure!(
-                status.status.success()
-                    && status.stdout.is_empty()
-                    && crate::git_ops::head_sha(root)? == head,
-                "canonical objects changed or could not be checked"
-            );
-            Ok(statuses)
-        };
-        if let Ok(statuses) = indexed() {
-            return Ok(statuses);
-        }
-        let mut index: HashMap<_, Vec<_>> = HashMap::new();
-        let requirements = object_store::list_objects(&objects)?
-            .into_iter()
-            .filter_map(|(_, path)| object_store::read_object_from_path(&path).ok());
-        for req in requirements {
-            for id in req.spec_id.iter().chain(&req.agreed_id) {
-                let key = crate::id_identity::id_key(id);
-                index.entry(key).or_default().push(IdRow::from(&req));
-            }
-        }
-        resolve(&|id| {
-            Ok(index
-                .get(&crate::id_identity::id_key(id))
-                .cloned()
-                .unwrap_or_default())
-        })
-    }
-
     /// [`Self::get_requirement_unambiguous`] for a READ-ONLY caller (`aida
     /// show` and friends): the candidate scan may serve the last committed
     /// snapshot while another process holds the cache write lock, so the read
@@ -5112,49 +5016,50 @@ mod tests {
 
     // trace:BUG-2860 | ai:codex
     #[test]
-    fn git_backend_batch_spec_statuses() {
-        use crate::{object_store::OBJECT_LIST_COUNT, RequirementStatus};
+    fn git_backend_session_lookup_lists_once() {
+        use crate::{object_store::*, RequirementStatus::*};
         let dir = tempdir().unwrap();
-        let (backend, root, cache) = task_1515_backend(dir.path());
+        let (backend, root, _) = task_1515_backend(dir.path());
         let node = "b6b1278890774ef993d2ebc327862470";
         let origin = format!("TASK-{node}-007");
-        let ids = [
-            (origin.as_str(), "TASK-4292"),
-            ("PR-21", "TASK-999"),
-            ("TASK-999", ""),
-        ];
-        for (file, agreed) in ids {
-            let mut req = sample_req(&file.to_ascii_uppercase(), file);
-            req.agreed_id = (!agreed.is_empty()).then(|| agreed.into());
-            req.status = RequirementStatus::Completed;
-            crate::object_store::write_object(&root.join("objects"), &req).unwrap();
+        let objects = root.join("objects");
+        for (file, embedded, agreed, status) in [
+            (origin.as_str(), Some(origin.as_str()), None, Completed),
+            ("TASK-101", None, Some("TASK-HOME-007"), Approved),
+            ("TASK-102", Some("TASK-201"), Some("TASK-999"), Approved),
+            ("TASK-999", Some("TASK-999"), None, Completed),
+        ] {
+            let mut req = sample_req(file, file);
+            req.agreed_id = agreed.map(str::to_owned);
+            req.status = status;
+            let path = write_object(&objects, &req).unwrap();
+            req.spec_id = embedded.map(str::to_owned);
+            std::fs::write(path, serde_yaml::to_string(&req).unwrap()).unwrap();
         }
         crate::git_ops::add_all(&root, "objects").unwrap();
-        crate::git_ops::commit(&root, "batch scope fixture").unwrap();
-        backend.ensure_cache_fresh().unwrap();
+        crate::git_ops::commit(&root, "session lookup fixture").unwrap();
+        let path = object_path(&objects, "TASK-101").unwrap();
+        let original = std::fs::read_to_string(&path).unwrap();
+        std::fs::write(&path, original.replace("TASK-HOME-007", "TASK-HOME-008")).unwrap();
+        assert!(backend.rebuild_cache().is_ok());
+        std::fs::write(path, original).unwrap();
         let mut aliases = crate::node_alias::NodeAliasMap::default();
         aliases.set("HOME", node).unwrap();
         let _aliases = crate::node_alias::install_for_thread(aliases);
-        let known = [origin.as_str(), "task-home-0007", "task-04292", "PR-21"];
-        let mut scopes: Vec<_> = (1000..1594).map(|n| format!("PR-{n}")).collect();
-        scopes.extend(known.map(str::to_owned));
-        scopes.extend(["TASK-999".into(), "PR-21".into()]);
+        let mut lookup = GitBackend::new(&root).unwrap().session_spec_lookup();
         OBJECT_LIST_COUNT.with(|count| count.set(0));
-        for reads in 0..=1 {
-            let result: std::collections::HashMap<_, _> =
-                CachedGitBackend::spec_statuses_unambiguous(backend.inner(), &cache, &scopes)
-                    .unwrap()
-                    .into_iter()
-                    .collect();
-            assert_eq!(OBJECT_LIST_COUNT.with(|count| count.replace(0)), reads);
-            assert_eq!(result.len(), known.len() - reads);
-            for id in known {
-                let expected =
-                    (reads == 0 || id != "task-home-0007").then_some(&RequirementStatus::Completed);
-                assert_eq!(result.get(id), expected);
-            }
-            // An unreadable literal must block expansion to an otherwise finished spec.
-            std::fs::write(root.join("objects/TASK/000/TASK-HOME-0007.yaml"), "invalid").unwrap();
+        assert_eq!(lookup("TASK-999"), Some((Completed, None)));
+        assert_eq!(OBJECT_LIST_COUNT.with(|count| count.get()), 0);
+        for n in 1000..1598 {
+            assert_eq!(lookup(&format!("PR-{n}")), None);
+        }
+        assert_eq!(lookup("task-home-0007").unwrap().0, Approved);
+        assert_eq!(OBJECT_LIST_COUNT.with(|count| count.get()), 1);
+        std::fs::remove_file(object_path(&objects, "TASK-999").unwrap()).unwrap();
+        let canonical = backend.inner();
+        for id in ["TASK-999", "task-home-0007"] {
+            let expected = canonical.get_requirement_by_spec_id(id).unwrap();
+            assert_eq!(lookup(id), expected.map(|req| (req.status, Some(req.id))));
         }
     }
 

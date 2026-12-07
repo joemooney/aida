@@ -518,6 +518,48 @@ fn queue_relative_path_for_file(store_root: &Path, path: &Path, user_id: &str) -
 }
 
 impl GitBackend {
+    /// Resolve session scopes with one lazy agreed-ID inventory per pass.
+    /// The UUID marks hits that require single-lookup confirmation before reap.
+    // trace:BUG-2860 | ai:codex
+    pub fn session_spec_lookup(
+        self,
+    ) -> impl FnMut(&str) -> Option<(RequirementStatus, Option<uuid::Uuid>)> {
+        let mut inventory = None;
+        move |scope| {
+            let mut used_inventory = false;
+            let req = crate::node_alias::resolve_literal_first(scope, |id| -> Result<_> {
+                if let Some(req) = self.get_requirement_by_object_file(id)? {
+                    return Ok(Some(req));
+                }
+                let id = object_store::canonical_spec_id(id);
+                if !object_store::valid_spec_id_format(&id) {
+                    return Ok(None);
+                }
+                used_inventory = true;
+                let entries = inventory.get_or_insert_with(|| {
+                    let files = object_store::list_objects(&self.objects_root).ok()?;
+                    let entries = files.into_iter().filter_map(|(_, path)| {
+                        let req = object_store::read_object_from_path(&path).ok()?;
+                        Some((path, req.agreed_id?))
+                    });
+                    Some(entries.collect::<Vec<_>>())
+                });
+                let entries = entries.as_ref().context("object inventory unavailable")?;
+                let Some((path, agreed)) = entries
+                    .iter()
+                    .find(|(_, agreed)| crate::id_identity::same_id(agreed, &id))
+                else {
+                    return Ok(None);
+                };
+                let req = object_store::read_object_from_path(path)?;
+                anyhow::ensure!(req.agreed_id.as_ref() == Some(agreed), "agreed ID changed");
+                Ok(Some(req))
+            })
+            .ok()??;
+            Some((req.status, used_inventory.then_some(req.id)))
+        }
+    }
+
     /// [`DatabaseBackend::get_requirement_by_spec_id`] for the id exactly
     /// as given (no node-alias expansion).
     fn get_requirement_by_exact_spec_id(&self, spec_id: &str) -> Result<Option<Requirement>> {

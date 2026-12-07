@@ -263,6 +263,7 @@ fn scan_skipped_clone_guidance_survives_both_hygiene_summaries() {
                 verdict: "skip",
                 reason,
                 spec_finished: true,
+                spec_to_confirm: None,
                 branch_tip: None,
                 outcome: None,
                 ending_retained: false,

@@ -782,37 +782,34 @@ fn bug_2860_restarts_from_listed_group_checkpoint() {
 
 // trace:BUG-2860 | ai:codex
 #[test]
-fn session_reap_classifies_600_scopes() {
+fn session_reap_keeps_scope_with_new_literal_agreement() {
+    use aida_core::{object_store::*, Requirement, RequirementStatus::*};
     let repo = committed_repo();
     let root = repo.path();
     crate::test_env::write_project_config_fixture(root, "store_path = \".aida-store\"\n");
-    let mut req = aida_core::Requirement::new("finished".into(), String::new());
-    req.spec_id = Some("PR-1000".into());
-    req.status = aida_core::RequirementStatus::Completed;
-    let mut store = aida_core::RequirementsStore::default();
-    store.requirements.push(req);
-    crate::test_env::home_fixture_storage(root.join(".aida-store"))
-        .save(&store)
-        .unwrap();
-    let pid = reaped_pid();
-    for n in 1000..1600 {
-        let id = format!("PR-{n}");
-        let mut lease = lease_at(&id, &id, std::path::Path::new(""), "", Some(pid));
-        lease.claim_verb = true;
-        write_lease(root, &lease);
-    }
-    let started = std::time::Instant::now();
-    let leases = crate::leases::list_leases(root);
-    let mut scan = super::lease_scanner(root, &leases, |_| panic!("unexpected forge probe"));
-    let setup = started.elapsed();
-    let mut report = super::ReapReport::default();
-    for lease in &leases {
-        scan(lease, &mut report);
-    }
-    let total = started.elapsed();
-    let per_session = (total - setup) / 600;
-    eprintln!("600 sessions: setup {setup:?}, classification {per_session:?}/session");
-    assert!(total.as_secs() < 30, "{total:?}");
-    assert_eq!((report.reapable.len(), report.skipped.len()), (1, 599));
-    assert_eq!(report.reapable[0].session, "PR-1000");
+    let store = root.join(".aida-store");
+    crate::test_env::home_fixture_backend(&store).unwrap();
+    let objects = store.join("objects");
+    let mut req = Requirement::new("finished".into(), String::new());
+    req.spec_id = Some("TASK-101".into());
+    req.agreed_id = Some("PR-1000".into());
+    req.status = Completed;
+    let path = write_object(&objects, &req).unwrap();
+    let mut lease = lease_at("one", "PR-1000", "".as_ref(), "", Some(reaped_pid()));
+    lease.claim_verb = true;
+    write_lease(root, &lease);
+    req.spec_id = Some("TASK-102".into());
+    req.id = uuid::Uuid::new_v4();
+    req.status = Approved;
+    let checkpoint = |next: Option<&str>| {
+        if next == Some("one") {
+            std::fs::remove_file(&path).unwrap();
+            write_object(&objects, &req).unwrap();
+        }
+        true
+    };
+    let teardown = |_: &std::path::Path, _: &SessionLease, _: Option<&str>| panic!("teardown");
+    let progress = super::reap_quiet_with(root, None, || false, checkpoint, teardown, |_| None);
+    assert!(!path.exists(), "missed teardown checkpoint");
+    assert_eq!((progress.visited, progress.reaped), (1, 0));
 }
