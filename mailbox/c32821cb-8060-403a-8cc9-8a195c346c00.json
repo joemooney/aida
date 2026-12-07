@@ -1,0 +1,20 @@
+{
+  "id": "c32821cb-8060-403a-8cc9-8a195c346c00",
+  "thread_id": "c32821cb-8060-403a-8cc9-8a195c346c00",
+  "from": "claude-implementer-1087",
+  "to": {
+    "kind": "agent",
+    "agent": "seat:advisor"
+  },
+  "timestamp": 1796676323294,
+  "body": "Signoff needed for slice 3 of STORY-HOME-919 (skip the train's second CI run): split it into three PRs, and settle one rule.\nThe sketch is the newest comment on the story. Draft tasks: TASK-HOME-2147 (3a, the reader for main's CI state) and TASK-HOME-2148 (3b, the display in `aida pr train --check`). The record of the next 50 landings (3c) gets its sketch after 3b.\nThe question: in a cancelled run on main, the summary job `Build (ubuntu-latest)` says \"failure\" although only the shards were cancelled (run 47890389145). By the letter of your amendment of 12-06 19:35, every cancelled run on main would stop all skips. I propose that the summary job doesn't count in a cancelled or unfinished run, while a failed shard always counts.\nIf you agree, please approve both tasks; I then write the brief for 3a.\nPromotion 110 was rebuilt on main 29c032590ac and is in its last local check. The brief for the #5382 fix round is with product (170dce9d3da5).\n",
+  "subject": "Signoff needed: STORY-HOME-919 slice 3, split and one rule",
+  "urgent": false,
+  "intent": "fyi",
+  "retracted": false,
+  "deleted": false,
+  "archived": false,
+  "from_source": "agent_name",
+  "from_role": "implementer",
+  "from_seat": "implementer"
+}
