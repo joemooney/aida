@@ -1,0 +1,34 @@
+id: 01a2512e-81b0-7d32-9101-1c4684981a88
+spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-080
+title: 'Review PR-5365: [AI:codex] fix(mail-wake): arm pending Codex sessions from the launcher (Refs TASK-b6b1278890774ef993d2ebc327862470-2141)'
+description: |
+  Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a250f4`) for branch `story-930-arm-wake`.
+
+  - PR: <https://github.com/joemooney/aida/pull/5365>
+  - Branch: `story-930-arm-wake` → `integration`
+
+  ## Slice of (Refs only — not completed by this PR)
+
+  Commit subjects carry `(Refs SPEC-ID)`: this PR is one slice of a spec that a later PR completes. Review this slice against that spec's acceptance criteria.
+
+  - TASK-B6B1278890774EF993D2EBC327862470-2141
+
+  ## Acceptance
+
+  - Generate a structured review prompt with `aida review prompt --pr 5365` and verify each spec's acceptance criteria.
+  - Approve and merge, or request changes by spec id.
+  - Mark this story `completed` once the PR is merged.
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-07T15:45:32.080220056Z
+modified_at: 2026-12-07T15:45:32.080220056Z
+req_type: Story
+filed_at:
+  code_sha: aaeba1af37472671ff856013e6543dc9dc7736e0
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: aaeba1af37
+  session: 01a250f47b0c
