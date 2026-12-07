@@ -16,7 +16,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T05:03:51.761742825Z
-modified_at: 2026-12-07T12:38:53.213175653Z
+modified_at: 2026-12-07T12:51:11.163090780Z
 req_type: Task
 tags:
 - containment
@@ -574,6 +574,12 @@ comments:
   modified_at: 2026-12-07T12:38:53.213175653Z
   session_id: 01a250754d52
   harness_version: codex-cli 0.167.0
+- id: 01a2508e-e2bb-7541-b0e0-f4d4f18b4b90
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `task-4292-operator-uncontained-s2` at head `adca2314fdc6b5cbdc35870e258c6687d3248033`.'
+  created_at: 2026-12-07T12:51:11.163082337Z
+  modified_at: 2026-12-07T12:51:11.163082337Z
+  session_id: 01a250754d52
 history:
 - id: 01a249be-ef67-7e52-99b2-095fbb0345ed
   author: joe
