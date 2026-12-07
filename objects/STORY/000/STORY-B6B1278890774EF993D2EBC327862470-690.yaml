@@ -14,7 +14,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-13T16:35:54.395394278Z
-modified_at: 2026-12-07T14:49:26.968747636Z
+modified_at: 2026-12-07T14:49:31.210095142Z
 req_type: Story
 tags:
 - batch:shift-20261126-0733
@@ -149,6 +149,20 @@ comments:
     GATE: one targeted cargo run plus make check-ci-fast. Every failure must also fail on the base in the same seat; then publish and say so. The independent review happens after publishing.
   created_at: 2026-12-07T14:49:17.820886655Z
   modified_at: 2026-12-07T14:49:17.820886655Z
+  session_id: 01a250e1-bf63-7902-a2a4-5547e31cb9f5
+  harness_version: 2.1.337 (Claude Code)
+- id: 01a250fb-37cf-7681-aa85-cfd2958a36ab
+  author: joe
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (PR #5361):
+    Verdict: CHANGES REQUESTED
+    Reviewed commit: 394baf713ba8
+    Recorded: 2026-12-07T14:43:59.148091512+00:00
+    Findings:
+    1. aida-mcp/src/mcp.rs:3113 resolves sender seat from the process working directory while MCP writes mail to the project selected by --file. Explicit store selection from outside the served checkout is supported by aida-mcp/src/serve.rs:30 and the CLI fixture explicit_file_aida_store_dir_resolves_mcp_serve_project_root_to_its_parent. For a sender with a verified seatless row in the served project and a stale AIDA_ROTATION_SEAT, a lookup against an unrelated cwd with no matching row skips the seatless row and accepts the stale environment value (aida-cli-lib/src/mailbox_root.rs:365 and aida-core/src/mailbox_identity.rs:786). A CLI reply without --to then prefers that seat over the named sender (aida-cli-lib/src/mailbox_cmd.rs:1875 and :1908). If the seat has an unrelated live holder in the served project, the reply is delivered to that holder. At trusted main 5255733accb6eb7f97e3886ff0ab6a2f68faf357 and target base 472d75132538f409810b7ab3ccb9f1e7e4e0d156, MCP stores no seat, so a reply with no sender role and a reachable sender goes to that sender. AC2 says MCP send_message records from_seat through the shared sender-seat resolver. In the same explicit-store setup, a verified row with a seat and no AIDA_ROTATION_SEAT also loses its seat at this head, so the reply after rotation cannot reach the successor by seat. Use the shared resolver with the server's mailbox project and cover a working directory outside that project with authoritative registry rows.
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-12-07T14:49:30.831315853Z
+  modified_at: 2026-12-07T14:49:30.831315853Z
   session_id: 01a250e1-bf63-7902-a2a4-5547e31cb9f5
   harness_version: 2.1.337 (Claude Code)
 history:
