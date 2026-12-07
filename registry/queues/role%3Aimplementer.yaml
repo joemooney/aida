@@ -1,4 +1,10 @@
 - user_id: role:implementer
+  requirement_id: 01a2447b-bfce-7e80-8cdf-99af57f06703
+  position: -2072000
+  added_by: role:implementer
+  added_at: 2026-12-07T22:13:40.154867397Z
+  for_role: implementer
+- user_id: role:implementer
   requirement_id: 01a250f6-adc4-7463-bca8-3107e01d0c49
   position: -2071000
   added_by: role:implementer
@@ -435,13 +441,6 @@
   added_by: role:implementer
   note: '#5080 r7: PGID reuse can SIGKILL an unrelated group (P1)'
   added_at: 2026-12-05T11:16:31.951768973Z
-  for_role: implementer
-- user_id: role:implementer
-  requirement_id: 01a2447b-bfce-7e80-8cdf-99af57f06703
-  position: -1849000
-  added_by: role:implementer
-  note: '#5149 full CI red: story_1917 fake forge unimplemented change_metadata'
-  added_at: 2026-12-05T10:46:14.696994958Z
   for_role: implementer
 - user_id: role:implementer
   requirement_id: 01a218ed-3796-78b1-bee5-bcad3bf24b1c
