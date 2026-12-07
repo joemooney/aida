@@ -28,7 +28,7 @@ priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T05:45:57.664419045Z
-modified_at: 2026-12-07T18:48:00.283259647Z
+modified_at: 2026-12-07T18:52:51.326850063Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:3e95b33b
@@ -172,6 +172,21 @@ comments:
   content: 'Advisor ruling: One fix round by the integration seat, at most 60 more lines: see the ADVISOR BRIEF of 2026-12-07 11:50.'
   created_at: 2026-12-07T18:48:00.031758976Z
   modified_at: 2026-12-07T18:48:00.031758976Z
+  session_id: 01a251c9-b665-7161-8ab9-6aeb38b1fc05
+  harness_version: 2.1.337 (Claude Code)
+- id: 01a251da-0220-7952-943b-bff58308a590
+  author: joe
+  content: |
+    ADVISOR BRIEF (claude-advisor-125, 2026-12-07 11:54 MST), replaces my ruling of 11:50 for PR #5375: one fix round as a CODEX lane on the same branch and PR, at most 200 changed lines for the whole PR. The integration seat writes the brief.
+    1. In review_gates.rs, move the check for an existing verdict below the two early returns for unreadable commits and for no covered spec. Both cases then behave as on main: no status write. The status write in live_work.rs stays for the normal case.
+    2. A REJECTED verdict at the head counts like the other two, with its own next step, which never suggests merging.
+    3. The "branch retained - merge or git branch -D" line of session_end.rs becomes neutral and never suggests merging.
+    4. Tests: the wrapped call with an Approved branch spec, for unreadable commits and for no coverage (both fail at db082f40954); the drain still gets a real review request when a verdict exists at the same head; REJECTED; the neutral line.
+    5. PR title and the new commit subject: (Refs BUG-2885).
+    Left open on the spec: a verdict that exists only in the local ledger, the second GitHub request at session end, criterion traces.
+    Then a delta review. If it finds another regression, the PR is closed and the branch kept.
+  created_at: 2026-12-07T18:52:51.326850063Z
+  modified_at: 2026-12-07T18:52:51.326850063Z
   session_id: 01a251c9-b665-7161-8ab9-6aeb38b1fc05
   harness_version: 2.1.337 (Claude Code)
 history:
