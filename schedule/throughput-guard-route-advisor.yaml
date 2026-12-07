@@ -1,14 +1,8 @@
 job: throughput-guard-route-advisor
-last_run: 2026-12-07T05:19:17.140870368Z
+last_run: 2026-12-07T11:20:56.732702652Z
 last_by:
   seat: advisor
-  session: 01a24459-c099-7012-aec1-290732dc800f
+  session: 01a25009-23f2-7b51-92ef-8e8435806cea
   vendor: claude
 result: done
-note: '[STUCK-REWORK] #5317 has changes requested at 3b6f7e47 (round 3) and no lane or session on it for 79 min -> route rework of #5317 to a lane; [STUCK-REWORK] #5321 has changes requested at c70949dc (round 2) and no lane or session on it for 238 min -> route rework of #5321 to a lane; [STUCK-REWORK] #5326 has changes requested at 16ab8395 (round 3) and no lane or session on it for 58 min -> route rework of #5326 to a lane'
-due_since: 2026-12-07T11:19:08.412698360Z
-due_reason: on CronJobFired:throughput-guard-route-advisor
-due_failure:
-  trip_id: throughput-guard-route-advisor@2026-12-07T11:19:08Z
-  job: throughput-guard
-  error: '[STUCK-REWORK] #5317 has changes requested at 3b6f7e47 (round 3) and no lane or session on it for 79 min -> route rework of #5317 to a lane; [STUCK-REWORK] #5321 has changes requested at c70949dc (round 2) and no lane or session on it for 238 min -> route rework of #5321 to a lane; [STUCK-REWORK] #5326 has changes requested at 16ab8395 (round 3) and no lane or session on it for 58 min -> route rework of #5326 to a lane'
+note: '5317: test comparison on dell1, then ruling. 5321: waits for the operator. 5326: lane running.'
