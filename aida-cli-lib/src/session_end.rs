@@ -2235,9 +2235,6 @@ pub(crate) fn session_end_with_discard_unpushed(
         ReleaseClaimOutcome::OtherClone => {
             eprintln!("Shared claim kept because it belongs to a different clone.");
         }
-        ReleaseClaimOutcome::Unreadable => {
-            eprintln!("Shared claim kept because it could not be read.");
-        }
         ReleaseClaimOutcome::NoNotice => {}
     }
     // trace:BUG-2549 | ai:codex — a retained sibling lease or open PR keeps

@@ -1664,7 +1664,6 @@ pub(crate) enum ReleaseClaimOutcome {
     NoNotice,
     OtherLease,
     OtherClone,
-    Unreadable,
 }
 
 /// Release a cross-clone lease claim for `scope`: delete the file, commit, push.
@@ -1700,13 +1699,7 @@ pub(crate) fn release_claim(
             outcome = OtherClone;
             false
         }
-        None => {
-            if !matches!(path.symlink_metadata(), Err(e) if e.kind() == std::io::ErrorKind::NotFound)
-            {
-                outcome = Unreadable;
-            }
-            false
-        }
+        None => path.exists(),
     };
     if !may_release() {
         return outcome;
@@ -2511,12 +2504,17 @@ mod tests {
             assert!(!path.exists());
         }
         std::fs::write(&path, "invalid claim").unwrap();
+        git::add(&store, &[LEASES_SUBDIR]).unwrap();
+        git::commit(&store, "broken claim").unwrap();
+        let branch = git::current_branch(&store).unwrap();
+        assert!(git::push(&store, "origin", &branch).unwrap());
+        let broken = git::head_sha(&store).unwrap();
+        release("old-lease");
+        assert!(!path.exists());
+        assert_ne!(git::head_sha(&store).unwrap(), broken);
         assert_eq!(
-            (
-                release("old-lease"),
-                std::fs::read_to_string(&path).unwrap()
-            ),
-            (Unreadable, "invalid claim".into())
+            git::remote_branch_head_sha(&store, "origin", &branch).unwrap(),
+            git::head_sha(&store).unwrap()
         );
     }
 
@@ -2528,6 +2526,9 @@ mod tests {
         let (store, holder) = bug2655_fixture(dir.path());
         let root = Path::new(&holder.clone_path);
         let path = claim_path(&store, &holder.scope);
+        std::fs::write(&path, "invalid claim").unwrap();
+        git::add(&store, &[LEASES_SUBDIR]).unwrap();
+        git::commit(&store, "broken claim").unwrap();
         let mut successor = holder.clone();
         successor.lease_id = Some("another-lease".into());
         successor.claim_id = Some("successor".into());
@@ -2538,7 +2539,7 @@ mod tests {
         assert!(git::rollback_commit_if_head_matches(&store, &tip).unwrap());
         let branch = git::current_branch(&store).unwrap();
         assert!(git::push_exact(&store, "origin", &tip, &branch).unwrap());
-        assert_eq!(read_claim(&path).as_ref(), Some(&holder));
+        assert!(read_claim(&path).is_none());
         assert_eq!(
             release_claim(&store, &holder.scope, root, "old-lease"),
             ReleaseClaimOutcome::OtherLease
