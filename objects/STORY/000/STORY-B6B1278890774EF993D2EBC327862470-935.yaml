@@ -1,0 +1,31 @@
+id: 01a252e7-a1dd-7d72-806f-3aaa86407bea
+spec_id: STORY-b6b1278890774ef993d2ebc327862470-935
+title: 'Review Workbench: PR Files Summary Table with findings and churn counts'
+description: |-
+  ## Problem
+  When opening a PR/MR in the Review Workbench Files Changed tab, reviewers see only a narrow file list on the left and a single selected file diff on the right, making it hard to see overall blast radius, finding concentration, and line churn across every changed file at a glance.
+
+  ## Goal
+  Add a compact, sortable **PR Files Summary Table** as the default overview in the Files Changed tab (with an "All Files (N)" button at the top of the left file rail to return to it at any time).
+
+  ## Acceptance Criteria
+  - AC1: Displays every changed file returned by  with columns: File path + status badge (`A`/`M`/`D`/`R`, showing rename origin), Findings count (total confirmed + High/Medium/Low severity breakdown + human line-comments count), and Churn (`+additions`, `-deletions`, compact 5-block diffstat bar, or `Binary`).
+  - AC2: Default sort places hotspots first (Confirmed findings desc -> High findings desc -> Total churn desc -> Path asc); clicking column headers toggles sorting by File, Findings, Added, Deleted, or Churn.
+  - AC3: Includes a summary header (`N files · +X / -Y · A added · M modified · D deleted · R renamed`) and a Totals footer row, respecting the active search and "With Findings" filters.
+  - AC4: Clicking any row opens that file's diff in the right pane; all file paths and rename labels are safely HTML-escaped.
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-07T23:47:21.693520056Z
+modified_at: 2026-12-07T23:47:21.693520056Z
+req_type: Story
+tags:
+- area:review-workbench
+filed_at:
+  code_sha: 4ad3c77883104d58fff67694618f7918d124f340
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: 4ad3c778831
+  vendor: antigravity
