@@ -8,27 +8,32 @@ HTML_PATH = pathlib.Path(__file__).resolve().parent.parent / "aida-cli-lib" / "s
 
 
 class TestStoryHome923ProjectSwitcherJs(unittest.TestCase):
-    def test_select_project_preserves_unsaved_editor_buffer_per_project(self):
+    def test_select_project_preserves_unsaved_editor_buffer_and_stale_tab_isolation(self):
         html = HTML_PATH.read_text(encoding="utf-8")
         m = re.search(r"<script>([\s\S]*?)</script>", html)
         self.assertIsNotNone(m, "review_workbench.html missing <script> block")
         script = m.group(1)
 
-        # Extract the production selectProject function directly from review_workbench.html.
+        refresh_match = re.search(
+            r"async function refreshProjectPickerBranches\(\)\s*\{[\s\S]*?\n\}",
+            script,
+        )
         fn_match = re.search(
             r"async function selectProject\(index\)\s*\{[\s\S]*?\n\}",
             script,
         )
+        self.assertIsNotNone(refresh_match, "refreshProjectPickerBranches function not found")
         self.assertIsNotNone(fn_match, "selectProject function not found")
-        select_project_src = fn_match.group(0)
 
         harness = f"""
 const app = {{
+  stateGeneration: 1,
+  projects: [{{ index: 0, name: "alpha", branch: "main" }}, {{ index: 1, name: "beta", branch: "main" }}],
   activeProjectIndex: 0,
   findings: [{{ id: 1 }}, {{ id: 2 }}],
   selectedId: 1,
   editingId: 1,
-  editDraft: "unsaved custom fix draft for alpha",
+  editDraft: "alpha initial draft",
   projectEditorBuffers: {{}},
   page: "workbench",
   hubData: null,
@@ -42,6 +47,7 @@ let prCommentModalInstance = 0;
 let renderCount = 0;
 const toasts = [];
 function toggleProjectMenu() {{}}
+function renderProjectMenu() {{}}
 function beginRunLoad() {{ return true; }}
 function closeModal() {{}}
 function clearToasts() {{}}
@@ -53,45 +59,73 @@ function endRunLoad(nextState) {{
   if (nextState) {{
     app.activeProjectIndex = nextState.active_project_index;
     app.findings = nextState.findings;
+    app.stateGeneration += 1;
   }}
 }}
 
 let responses = [
-  {{ state: {{ repo_name: "beta", active_project_index: 1, findings: [{{ id: 10 }}] }} }},
+  {{ state: {{ repo_name: "beta", active_project_index: 1, findings: [{{ id: 1 }}] }} }},
   {{ state: {{ repo_name: "alpha", active_project_index: 0, findings: [{{ id: 1 }}, {{ id: 2 }}] }} }},
-  {{ state: {{ repo_name: "beta", active_project_index: 1, findings: [{{ id: 10 }}] }} }},
+  {{ state: {{ repo_name: "beta", active_project_index: 1, findings: [{{ id: 1 }}] }} }},
   {{ state: {{ repo_name: "alpha", active_project_index: 0, findings: [{{ id: 2 }}] }} }},
 ];
+let inflightEditHook = null;
 async function apiJson(method, path, payload) {{
+  if (method === "GET" && path === "/api/projects") {{
+    // Simulate a second tab having switched the server to Beta (index 1).
+    return {{
+      active_project_index: 1,
+      projects: [{{ index: 0, name: "alpha", branch: "feat/a" }}, {{ index: 1, name: "beta", branch: "feat/b" }}],
+    }};
+  }}
   if (method !== "POST" || path !== "/api/select-project") throw new Error("unexpected call");
+  if (inflightEditHook) {{
+    const hook = inflightEditHook;
+    inflightEditHook = null;
+    hook();
+  }}
   return responses.shift();
 }}
 
-{select_project_src}
+{refresh_match.group(0)}
+{fn_match.group(0)}
 
 (async () => {{
-  // 1. Switch Alpha -> Beta while editing #1: Alpha draft is saved, Beta starts clean.
+  // 1. Stale tab isolation (two tabs with overlapping finding ID #1):
+  //    Another tab switched server to Beta, then this Alpha tab refreshes the project picker.
+  //    Alpha must keep activeProjectIndex === 0 and must NOT misfile Alpha's draft under Beta!
+  await refreshProjectPickerBranches();
+  if (app.activeProjectIndex !== 0) {{
+    throw new Error(`Stale tab overwrote hydrated activeProjectIndex: ${{app.activeProjectIndex}}`);
+  }}
+
+  // 2. Typing while switch Alpha -> Beta is in flight: final draft text is captured,
+  //    and Beta's overlapping finding #1 does NOT receive Alpha's draft!
+  inflightEditHook = () => {{ app.editDraft = "alpha final draft typed mid-switch"; }};
   await selectProject(1);
   if (app.editingId !== null || app.editDraft !== "") {{
-    throw new Error("Beta should not inherit Alpha's editor state");
+    throw new Error("Beta with overlapping finding ID #1 must not inherit Alpha's editor state");
   }}
-  // Start editing Beta #10 too.
-  app.editingId = 10;
+  if (app.projectEditorBuffers[1] !== undefined) {{
+    throw new Error("Alpha draft was misfiled under Beta");
+  }}
+  // Start editing Beta's finding #1 too.
+  app.editingId = 1;
   app.editDraft = "beta unsaved edit";
 
-  // 2. Return Beta -> Alpha: Alpha's unsaved draft for #1 is restored verbatim!
+  // 3. Return Beta -> Alpha: Alpha's mid-switch final draft for #1 is restored verbatim!
   await selectProject(0);
-  if (app.editingId !== 1 || app.editDraft !== "unsaved custom fix draft for alpha") {{
+  if (app.editingId !== 1 || app.editDraft !== "alpha final draft typed mid-switch") {{
     throw new Error(`Alpha unsaved draft lost on return: editingId=${{app.editingId}} draft=${{app.editDraft}}`);
   }}
 
-  // 3. Switch back to Beta: Beta's unsaved draft for #10 is also restored!
+  // 4. Switch back to Beta: Beta's unsaved draft for #1 is restored verbatim!
   await selectProject(1);
-  if (app.editingId !== 10 || app.editDraft !== "beta unsaved edit") {{
+  if (app.editingId !== 1 || app.editDraft !== "beta unsaved edit") {{
     throw new Error(`Beta unsaved draft lost on return: editingId=${{app.editingId}} draft=${{app.editDraft}}`);
   }}
 
-  // 4. Return to Alpha when #1 was newly excluded: stale buffer is dropped cleanly.
+  // 5. Return to Alpha when #1 was newly excluded: stale buffer is dropped cleanly.
   await selectProject(0);
   if (app.editingId !== null || app.projectEditorBuffers[0] !== undefined) {{
     throw new Error("Excluded finding's editor buffer must be dropped");

@@ -23235,8 +23235,7 @@ Options:
           scripts). Also settable via AIDA_CANONICAL_IDS=1
 
       --repo <DIR>
-          Additional local Git repository roots registered for in-UI project switching (repeatable;
-          also loads operator config `~/.config/aida/review-projects.toml`)
+          Additional local Git repository roots registered for in-UI project switching (repeatable)
 
   -h, --help
           Print help (see a summary with '-h')
@@ -57317,7 +57316,7 @@ Working on aida itself
       {
         "name": "repo",
         "takes_value": true,
-        "help": "Additional local Git repository roots registered for in-UI project switching (repeatable; also loads operator config `~/.config/aida/review-projects.toml`)"
+        "help": "Additional local Git repository roots registered for in-UI project switching (repeatable)"
       },
       {
         "name": "sarif",

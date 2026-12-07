@@ -2176,7 +2176,7 @@ function renderProjectMenu() {
     </button>`;
   }).join("");
   const hint = (app.projects || []).length <= 1
-    ? `<div style="padding:6px 8px;border-top:1px solid var(--border);margin-top:4px;font-size:11px;color:var(--text-muted);">Add more repos via <code>--repo &lt;DIR&gt;</code> or <code>~/.config/aida/review-projects.toml</code>.</div>`
+    ? `<div style="padding:6px 8px;border-top:1px solid var(--border);margin-top:4px;font-size:11px;color:var(--text-muted);">Add more repos via <code>--repo &lt;DIR&gt;</code>.</div>`
     : "";
   listEl.innerHTML = rows + hint;
   listEl.querySelectorAll("[data-proj-idx]").forEach(btn => {
@@ -2190,10 +2190,9 @@ async function refreshProjectPickerBranches() {
     const res = await apiJson("GET", "/api/projects");
     if (app.stateGeneration !== gen) return;
     if (Array.isArray(res.projects)) {
+      // Refresh picker metadata without overwriting app.activeProjectIndex so a stale tab's
+      // hydrated project and editor buffer stay bound to its own checkout.
       app.projects = res.projects;
-      if (typeof res.active_project_index === "number") {
-        app.activeProjectIndex = res.active_project_index;
-      }
       renderProjectMenu();
     }
   } catch {
@@ -2221,11 +2220,13 @@ async function selectProject(index) {
   if (index === app.activeProjectIndex) return;
   if (!beginRunLoad()) return;
   const prevIndex = app.activeProjectIndex;
-  const outgoingDraft = app.editingId !== null
-    ? { editingId: app.editingId, editDraft: app.editDraft }
-    : null;
+  const editorEl = typeof document !== "undefined" ? document.getElementById("fixEditor") : null;
+  if (editorEl) editorEl.disabled = true;
   try {
     const res = await apiJson("POST", "/api/select-project", { index });
+    const outgoingDraft = app.editingId !== null
+      ? { editingId: app.editingId, editDraft: app.editDraft }
+      : null;
     if (outgoingDraft) app.projectEditorBuffers[prevIndex] = outgoingDraft;
     else delete app.projectEditorBuffers[prevIndex];
     prCommentModalInstance += 1;
@@ -2254,6 +2255,7 @@ async function selectProject(index) {
     if (app.page === "hub") loadHubData(true);
     showToast(`Switched project to ${res.state.repo_name}`, null);
   } catch (err) {
+    if (editorEl) editorEl.disabled = false;
     endRunLoad();
     showToast(`Switch project failed: ${err.message}`, null, true);
   }
