@@ -23,12 +23,12 @@ description: |
   - Branch in label form with a title in full form, and the reverse: accepted. Fails on main.
   - An excluded spec named by its label: refused, also if only its history carries the exclusion.
   - Unknown and ambiguous labels: refused, with the ID in the message.
-status: NeedsAttention
+status: Approved
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T05:17:54.499276551Z
-modified_at: 2026-12-07T13:03:02.353698575Z
+modified_at: 2026-12-07T13:03:15.408537931Z
 req_type: Bug
 tags:
 - merge-train
@@ -71,6 +71,13 @@ comments:
   modified_at: 2026-12-07T13:03:02.171212649Z
   session_id: 01a2507a-436c-7282-bb93-20d3f6463e99
   harness_version: 2.1.337 (Claude Code)
+- id: 01a25099-efd0-7151-b1df-da1665e46bf3
+  author: joe
+  content: 'Returned from NeedsAttention to Approved via `aida queue rework`. It was punted on: design-fork: The branch regression ran on origin/main 5e77dee0b6 and failed with SpecsUnresolved (one executed test, cargo rc=101). The draft retaining current-record, store-history, and canonical/agreed-ledger exclusion cases is 213 changed lines (205 additions, 8 deletions), above the binding 100-line cap. Draft saved at /tmp/BUG-dba5aefa4a8f4b11ae8f4609ac7dd19a-020.patch and apply-checked. Only the regression is in the worktree. Draft and publication gates remain untested.. No triage reason was given.'
+  created_at: 2026-12-07T13:03:15.408535486Z
+  modified_at: 2026-12-07T13:03:15.408535486Z
+  session_id: 01a2507a-436c-7282-bb93-20d3f6463e99
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a24eff-fb58-7b32-9f73-5c181ea45810
   author: joe
@@ -103,14 +110,18 @@ history:
   - field_name: status
     old_value: InProgress
     new_value: NeedsAttention
+- id: 01a25099-efd0-7151-b1df-da08269648af
+  author: joe
+  timestamp: 2026-12-07T13:03:15.408520880Z
+  session_id: 01a2507a-436c-7282-bb93-20d3f6463e99
+  harness_version: 2.1.337 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: NeedsAttention
+    new_value: Approved
 filed_at:
   code_sha: 29535c050608e6c9d7f25d43d81c06c32f976bfe
   branch: main
   dirty: false
   aida_version: 0.17.0
   aida_build_sha: 29535c0506
-attention_reason:
-  category: design-fork
-  detail: The branch regression ran on origin/main 5e77dee0b6 and failed with SpecsUnresolved (one executed test, cargo rc=101). The draft retaining current-record, store-history, and canonical/agreed-ledger exclusion cases is 213 changed lines (205 additions, 8 deletions), above the binding 100-line cap. Draft saved at /tmp/BUG-dba5aefa4a8f4b11ae8f4609ac7dd19a-020.patch and apply-checked. Only the regression is in the worktree. Draft and publication gates remain untested.
-  raised_by: implementer
-  raised_at: 2026-12-07T12:54:34.471204353Z
