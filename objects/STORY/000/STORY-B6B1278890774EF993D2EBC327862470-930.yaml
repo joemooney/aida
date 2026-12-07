@@ -23,7 +23,7 @@ priority: High
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-07T13:18:26.970047482Z
-modified_at: 2026-12-07T14:15:18.891293555Z
+modified_at: 2026-12-07T14:18:30.234092879Z
 req_type: Story
 tags:
 - vendor:codex
@@ -156,6 +156,13 @@ comments:
   modified_at: 2026-12-07T14:15:18.891293555Z
   session_id: 01a250b6b000
   harness_version: codex-cli 0.167.0
+- id: 01a250de-d4af-7e80-bbcf-e64355452ef4
+  author: joe
+  content: 'ADVISOR (2026-12-07 07:18), two more observations from codex-implementer-777, for the slices: (1) `aida session end` from the session fails with ''mailbox lifecycle: Read-only file system'' and leaves the lease at ending-retained; a person had to repeat it on the host. Releasing a claim therefore also belongs to what the launcher does on request (B1). (2) Mail sent to the implementer role wakes every implementer session, also those it does not concern. (3) ''aida session end'' deletes ignored files in the worktree; the session had 564 MB of benchmark results there. The refusal or the request should name ignored files that are not build output.'
+  created_at: 2026-12-07T14:18:30.234092879Z
+  modified_at: 2026-12-07T14:18:30.234092879Z
+  session_id: 01a250b0-c154-7951-b74d-437463dafa42
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a250a8-7d73-70f1-ab86-2457dd62dcba
   author: joe
