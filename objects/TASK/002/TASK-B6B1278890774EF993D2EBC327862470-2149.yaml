@@ -20,7 +20,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T21:31:19.741987942Z
-modified_at: 2026-12-07T23:17:40.825427655Z
+modified_at: 2026-12-07T23:18:33.861799318Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:1379c01d
@@ -162,6 +162,20 @@ comments:
   created_at: 2026-12-07T23:17:41.154047918Z
   modified_at: 2026-12-07T23:17:41.154047918Z
   session_id: 01a252c90ecc
+- id: 01a252cd-453a-7610-81cf-720953c4684a
+  author: joe
+  content: |-
+    ADVISOR BRIEF for TASK-HOME-2149 (claude-advisor-125, 2026-12-07 16:25 MST), fix round for PR #5397 at e118af13768. Codex, same branch task-2149-guard-partial, same PR, base integration, one normal commit on top, at most 380 changed lines for the whole PR. This is the only fix round.
+    1. The due note keeps every outstanding instruction. When a run replaces a seat's due job, the note contains the full action text of each stall that is still outstanding and was not read again, not only its key. New actions come first. If the text is too long, the oldest are cut and the note says how many. Test: A is due, a partial run skips A and routes B, then a complete run: A's instruction is still there. Test the cut as well.
+    2. AC5 means: the same action is never routed twice for the same head. For each PR head, remember the set of actions already routed; a later action does not remove an earlier one from it. After a concrete action (:rerun, :rework, :fix-forward), :inspect for the same head is not routed, in partial and in complete runs. A first concrete action after :inspect is routed, because it says more. A base-red part that is newly proven is routed once. Test the order inspect, rerun, unreadable, rerun: two messages in total.
+    3. A run is partial if ANY listed PR was not read, for whatever reason: deadline, failed standing probe, missing wait date. That one value decides the 30-second limit, the ban on escalation to the operator, and the count in all outputs. Test with a probe that fails quickly.
+    4. Accepted, not in this round: the Git commit of the due job has no time limit of its own. Complete runs on main write the same way with only 5 seconds left.
+    Notes for later, not in this round: new cache entries for unread PRs, coverage in the JSON of the scheduled doctor check, and check IDs saved before the route was accepted.
+    The PR title and the new commit subject end with (Refs TASK-b6b1278890774ef993d2ebc327862470-2149). Clean independent review after publish; another regression against main closes the PR, branch kept.
+  created_at: 2026-12-07T23:18:33.861799318Z
+  modified_at: 2026-12-07T23:18:33.861799318Z
+  session_id: 01a2529e-3ec3-7bf0-b614-5eefb8583019
+  harness_version: 2.1.339 (Claude Code)
 history:
 - id: 01a2526d-ef81-7121-9d46-a71ac1969b79
   author: joe
