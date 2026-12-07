@@ -18,12 +18,12 @@ description: |
   NOT PART OF THIS: the symmetric merge (`merge_spec_three_way`), version, modified_at and hypothesis_lock.
 
   RELATED: BUG-2613, BUG-DELL1-022, TASK-3505. Start after BUG-DELL1-022 has landed, because it changes the same function.
-status: NeedsAttention
+status: Approved
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T08:32:06.914052307Z
-modified_at: 2026-12-07T15:14:34.771069281Z
+modified_at: 2026-12-07T15:14:43.506769558Z
 req_type: Bug
 tags:
 - area:sync
@@ -240,6 +240,13 @@ comments:
   modified_at: 2026-12-07T15:14:34.616433704Z
   session_id: 01a250e1-bf63-7902-a2a4-5547e31cb9f5
   harness_version: 2.1.337 (Claude Code)
+- id: 01a25112-4cb2-7462-8c38-85a9318b2f7b
+  author: joe
+  content: 'Returned from NeedsAttention to Approved via `aida queue rework`. It was shelved on: reviewer/verdict:request-changes: Round 2 review of BUG-2875 at 6b6cad5e3daba628c83b18cb9acd5a886d7b4e11. Reviewed the full landing diff from protected main ee16df8054cae995b7f867daf11d94a783b28f99 to tree 50b68aa18544ee37d98ae36db2dc6516c2dc8b8b and attributed changes against merge base aa5401efe9236e1765f9a399d8ff711c0ed4fe3d. The two intervening base commits do not change the merge code or completion replay path underlying the finding.. No triage reason was given.'
+  created_at: 2026-12-07T15:14:43.506768156Z
+  modified_at: 2026-12-07T15:14:43.506768156Z
+  session_id: 01a250e1-bf63-7902-a2a4-5547e31cb9f5
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a2506e-c9cf-7932-b5e5-b02dcf325134
   author: joe
@@ -310,6 +317,15 @@ history:
   - field_name: status
     old_value: Done
     new_value: NeedsAttention
+- id: 01a25112-4cb2-7462-8c38-85929f44e30c
+  author: joe
+  timestamp: 2026-12-07T15:14:43.506750991Z
+  session_id: 01a250e1-bf63-7902-a2a4-5547e31cb9f5
+  harness_version: 2.1.337 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: NeedsAttention
+    new_value: Approved
 filed_at:
   code_sha: 9b274678a1b9e1619bfbbe2f7715cd963d8fbeeb
   branch: main
@@ -319,19 +335,3 @@ filed_at:
   vendor: claude
   session: 01a24f93-5025-7d12-88d2-7ecb569dc956
   harness_version: 2.1.337 (Claude Code)
-failure_reason:
-  phase: reviewer
-  phase_index: 3
-  kind: verdict:request-changes
-  detail: |-
-    Round 2 review of BUG-2875 at 6b6cad5e3daba628c83b18cb9acd5a886d7b4e11. Reviewed the full landing diff from protected main ee16df8054cae995b7f867daf11d94a783b28f99 to tree 50b68aa18544ee37d98ae36db2dc6516c2dc8b8b and attributed changes against merge base aa5401efe9236e1765f9a399d8ff711c0ed4fe3d. The two intervening base commits do not change the merge code or completion replay path underlying the finding.
-
-    - AC1 PASS for one-sided field edits within the narrowed scope. The field fixtures exercise both sides. Exact-slice fast paths and the reorder/prepend fixture preserve one-sided list order. The completion fixture shows that selected manual status owns completed_at and an independent implementation edit survives.
-    - AC2 PASS for unique list keys. The keyed fixtures cover additions from both sides and removal against retention. Duplicate IDs with differing payloads were excluded by the advisor and disclosed in the PR.
-    - AC3 PASS for scalar collisions and the narrowed pull note. The Git conflict fixture checks the field name and exact dropped scalar value. The selected-status test checks the timestamp override and audit. The pull fixture covers the local status returning to base while upstream ends at a different status. The case where upstream also returns to base was excluded and disclosed.
-    - AC4 PASS. The exhaustive Requirement pattern accounts for retained identity fields and forces a decision when the model gains a field.
-
-    Request changes for the separate P1 replay regression. The timestamp fix leaves the SHA and repository of a newly discarded automatic completion attached to the upstream status. That SHA prevents eligible reconciliation from replaying the completion. The PR title and both implementation commit subjects carry (BUG-2875). FAST gates passed at the reviewed SHA, FAST compilation and the merge-hold status were pending at review time. Source inspection and reported test results supplied the evidence. No local tests were run. The explicit review claim was refused because the target filesystem is read-only.
-  recovery_hint: address the review findings, move BUG-2875 back to In Progress, and clear the PR hold only after approval
-  shelved_by: advisor
-  shelved_at: 2026-12-07T15:02:04.697592591Z
