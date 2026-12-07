@@ -3,8 +3,9 @@
 //! Line comments live in `<sarif>.line-comments.jsonl`, completely isolated from
 //! `<sarif>.feedback.jsonl` so ordinary finding feedback remains untouched.
 //! Appends serialize via a bounded non-blocking `try_lock_exclusive` on a fixed
-//! 39-byte lock file (`.aida-lc-<sha256[..24]>.lock`) using pinned directory fds
-//! (`O_NOFOLLOW | O_NONBLOCK | O_CLOEXEC`) and lossless raw-byte atomic renames.
+//! 38-byte lock file (`.aida-lc-<sha256[..24]>.lock`) using repo-confined
+//! `PinnedDir` handles (`O_NOFOLLOW | O_NONBLOCK | O_CLOEXEC`) and lossless
+//! raw-byte atomic renames.
 // trace:STORY-b6b1278890774ef993d2ebc327862470-924 | ai:antigravity
 
 use serde::{Deserialize, Serialize};
@@ -59,7 +60,7 @@ pub(crate) struct SidecarNames {
     pub hash_prefix: String,
 }
 
-/// Derive the dedicated `<stem>.line-comments.jsonl` sidecar name and fixed 39-byte
+/// Derive the dedicated `<sarif>.line-comments.jsonl` sidecar name and fixed 38-byte
 /// lock filename `.aida-lc-<sha256[..24]>.lock` for a SARIF report path.
 // trace:STORY-b6b1278890774ef993d2ebc327862470-924 | ai:antigravity
 pub(crate) fn sidecar_names_for_sarif(
@@ -67,11 +68,8 @@ pub(crate) fn sidecar_names_for_sarif(
 ) -> std::result::Result<SidecarNames, LineCommentWriteError> {
     let parent = sarif_path
         .parent()
-        .filter(|p| !p.as_os_str().is_empty())
-        .ok_or_else(|| {
-            LineCommentWriteError::Refused("report path has no parent directory".into())
-        })?
-        .to_path_buf();
+        .map(Path::to_path_buf)
+        .unwrap_or_default();
     let sarif_name = sarif_path
         .file_name()
         .and_then(|n| n.to_str())
@@ -98,15 +96,17 @@ pub(crate) fn sidecar_names_for_sarif(
     })
 }
 
-pub(crate) fn generate_line_comment_id() -> String {
+pub(crate) fn generate_line_comment_id() -> std::result::Result<String, LineCommentWriteError> {
     let mut bytes = [0u8; 16];
-    let _ = getrandom::getrandom(&mut bytes);
+    getrandom::getrandom(&mut bytes).map_err(|e| {
+        LineCommentWriteError::Refused(format!("CSPRNG unavailable for comment ID: {e}"))
+    })?;
     let mut out = String::with_capacity(35);
     out.push_str("lc-");
     for b in bytes {
         out.push_str(&format!("{b:02x}"));
     }
-    out
+    Ok(out)
 }
 
 fn is_valid_comment(c: &LineComment) -> bool {
@@ -117,27 +117,28 @@ fn is_valid_comment(c: &LineComment) -> bool {
         && !c.body.trim().is_empty()
 }
 
-/// Read `<sarif>.line-comments.jsonl` fail-soft for UI display:
+/// Read `<sarif>.line-comments.jsonl` through a repo-confined `PinnedDir` handle,
+/// fail-soft for UI display:
 /// - Never fails the page on long report names, missing files, damaged lines,
 ///   unknown JSON fields, or files exceeding the size cap.
 /// - Returns readable comments plus `omitted` count and a human-readable warning.
 // trace:STORY-b6b1278890774ef993d2ebc327862470-924 | ai:antigravity
-pub(crate) fn load_line_comments(sarif_path: &Path) -> LineCommentsLoadResult {
+pub(crate) fn load_line_comments(project_root: &Path, sarif_path: &Path) -> LineCommentsLoadResult {
     let Ok(names) = sidecar_names_for_sarif(sarif_path) else {
         return LineCommentsLoadResult::default();
     };
     #[cfg(unix)]
     let open_res = {
         use rustix::fs::{Mode, OFlags};
-        let Ok(dir_fd) = rustix::fs::open(
-            &names.parent,
-            OFlags::RDONLY | OFlags::DIRECTORY | OFlags::NOFOLLOW | OFlags::CLOEXEC,
-            Mode::empty(),
-        ) else {
+        let Ok(dir) = crate::review_prepare::open_confined_output_dir(project_root, sarif_path)
+        else {
             return LineCommentsLoadResult::default();
         };
+        if dir.verify_confined().is_err() {
+            return LineCommentsLoadResult::default();
+        }
         match rustix::fs::openat(
-            &dir_fd,
+            &dir,
             &names.sidecar_name,
             OFlags::RDONLY | OFlags::NOFOLLOW | OFlags::NONBLOCK | OFlags::CLOEXEC,
             Mode::empty(),
@@ -148,12 +149,21 @@ pub(crate) fn load_line_comments(sarif_path: &Path) -> LineCommentsLoadResult {
         }
     };
     #[cfg(not(unix))]
-    let open_res = match std::fs::File::open(names.parent.join(&names.sidecar_name)) {
-        Ok(f) => Ok(f),
-        Err(e) if e.kind() == std::io::ErrorKind::NotFound => {
-            return LineCommentsLoadResult::default()
+    let open_res = {
+        let dir = if names.parent.as_os_str().is_empty() {
+            project_root.to_path_buf()
+        } else if names.parent.is_absolute() {
+            names.parent.clone()
+        } else {
+            project_root.join(&names.parent)
+        };
+        match std::fs::File::open(dir.join(&names.sidecar_name)) {
+            Ok(f) => Ok(f),
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => {
+                return LineCommentsLoadResult::default()
+            }
+            Err(e) => Err(e.to_string()),
         }
-        Err(e) => Err(e.to_string()),
     };
 
     let file = match open_res {
@@ -221,7 +231,7 @@ pub(crate) fn load_line_comments(sarif_path: &Path) -> LineCommentsLoadResult {
     }
     let warning = if oversized {
         Some(format!(
-            "line comments file exceeds {} MiB limit; showing {} readable entry(ies) ({omitted} omitted)",
+            "line comments file exceeds {} MiB limit; showing {} readable entry(ies) (additional entries truncated)",
             MAX_LINE_COMMENTS_BYTES / (1024 * 1024),
             comments.len()
         ))
@@ -240,10 +250,12 @@ pub(crate) fn load_line_comments(sarif_path: &Path) -> LineCommentsLoadResult {
 }
 
 /// Append one `LineComment` atomically and losslessly under a bounded non-blocking
-/// exclusive flock on `.aida-lc-<sha256[..24]>.lock`.
+/// exclusive flock on `.aida-lc-<sha256[..24]>.lock` inside a repo-confined
+/// `PinnedDir` handle (`review_prepare::open_confined_output_dir`).
 ///
 /// Preserves every existing byte verbatim (never drops damaged/future-version lines)
-/// and refuses to save if the existing sidecar cannot be read safely or exceeds cap.
+/// and refuses to save if the directory escapes the repository/enters Git metadata,
+/// if Git metadata cannot be verified, or if the existing sidecar cannot be read safely.
 // trace:STORY-b6b1278890774ef993d2ebc327862470-924 | ai:antigravity
 pub(crate) fn append_line_comment(
     project_root: &Path,
@@ -252,31 +264,6 @@ pub(crate) fn append_line_comment(
     lock_timeout: Duration,
 ) -> std::result::Result<(), LineCommentWriteError> {
     let names = sidecar_names_for_sarif(sarif_path)?;
-    // Confine writes inside project_root and strictly outside .git metadata.
-    let root_canon = std::fs::canonicalize(project_root)
-        .map_err(|e| LineCommentWriteError::Refused(format!("cannot resolve project root: {e}")))?;
-    let parent_canon = std::fs::canonicalize(&names.parent).map_err(|e| {
-        LineCommentWriteError::Refused(format!("report directory unavailable: {e}"))
-    })?;
-    if !parent_canon.starts_with(&root_canon)
-        || parent_canon
-            .components()
-            .any(|c| c.as_os_str() == std::ffi::OsStr::new(".git"))
-    {
-        return Err(LineCommentWriteError::Refused(
-            "refusing to write line comments outside repository review directory".into(),
-        ));
-    }
-    if let Ok(common_dir) = crate::review_hub::git_common_dir(&root_canon) {
-        if let Ok(common_canon) = std::fs::canonicalize(&common_dir) {
-            if parent_canon.starts_with(&common_canon) {
-                return Err(LineCommentWriteError::Refused(
-                    "refusing to write line comments inside Git metadata".into(),
-                ));
-            }
-        }
-    }
-
     let serialized = serde_json::to_string(comment)
         .map_err(|e| LineCommentWriteError::Refused(format!("serialize line comment: {e}")))?;
 
@@ -285,12 +272,15 @@ pub(crate) fn append_line_comment(
         use fs2::FileExt;
         use rustix::fs::{AtFlags, Mode, OFlags};
 
-        let dir_fd = rustix::fs::open(
-            &parent_canon,
-            OFlags::RDONLY | OFlags::DIRECTORY | OFlags::NOFOLLOW | OFlags::CLOEXEC,
-            Mode::empty(),
-        )
-        .map_err(|e| LineCommentWriteError::Refused(format!("pin report directory: {e}")))?;
+        let dir_fd = crate::review_prepare::open_confined_output_dir(project_root, sarif_path)
+            .map_err(|e| {
+                LineCommentWriteError::Refused(format!(
+                    "refusing to write line comments outside confined repository directory: {e:#}"
+                ))
+            })?;
+        dir_fd.verify_confined().map_err(|e| {
+            LineCommentWriteError::Refused(format!("report directory confinement failed: {e}"))
+        })?;
 
         let lock_fd = rustix::fs::openat(
             &dir_fd,
@@ -329,6 +319,9 @@ pub(crate) fn append_line_comment(
             }
         }
 
+        dir_fd.verify_confined().map_err(|e| {
+            LineCommentWriteError::Refused(format!("report directory confinement failed: {e}"))
+        })?;
         // Read existing bytes losslessly under the lock; refuse to overwrite if unreadable/oversized.
         let mut payload = match rustix::fs::openat(
             &dir_fd,
@@ -389,10 +382,15 @@ pub(crate) fn append_line_comment(
         }
 
         let mut rand_bytes = [0u8; 6];
-        let _ = getrandom::getrandom(&mut rand_bytes);
+        getrandom::getrandom(&mut rand_bytes).map_err(|e| {
+            LineCommentWriteError::Refused(format!("CSPRNG unavailable for temp file: {e}"))
+        })?;
         let rand_hex: String = rand_bytes.iter().map(|b| format!("{b:02x}")).collect();
         let tmp_name = format!(".aida-lc-{}-{rand_hex}.tmp", &names.hash_prefix[..12]);
 
+        dir_fd.verify_confined().map_err(|e| {
+            LineCommentWriteError::Refused(format!("report directory confinement failed: {e}"))
+        })?;
         let tmp_fd = rustix::fs::openat(
             &dir_fd,
             &tmp_name,
@@ -411,6 +409,12 @@ pub(crate) fn append_line_comment(
                 "write temp sidecar: {e}"
             )));
         }
+        if let Err(e) = dir_fd.verify_confined() {
+            let _ = rustix::fs::unlinkat(&dir_fd, &tmp_name, AtFlags::empty());
+            return Err(LineCommentWriteError::Refused(format!(
+                "report directory confinement failed before rename: {e}"
+            )));
+        }
         if let Err(e) = rustix::fs::renameat(&dir_fd, &tmp_name, &dir_fd, &names.sidecar_name) {
             let _ = rustix::fs::unlinkat(&dir_fd, &tmp_name, AtFlags::empty());
             return Err(LineCommentWriteError::Refused(format!(
@@ -423,7 +427,16 @@ pub(crate) fn append_line_comment(
     #[cfg(not(unix))]
     {
         let _ = lock_timeout;
-        let target = parent_canon.join(&names.sidecar_name);
+        let _dir = crate::review_prepare::open_confined_output_dir(project_root, sarif_path)
+            .map_err(|e| LineCommentWriteError::Refused(format!("{e:#}")))?;
+        let target_dir = if names.parent.as_os_str().is_empty() {
+            project_root.to_path_buf()
+        } else if names.parent.is_absolute() {
+            names.parent.clone()
+        } else {
+            project_root.join(&names.parent)
+        };
+        let target = target_dir.join(&names.sidecar_name);
         let mut payload = match std::fs::read(&target) {
             Ok(b) => b,
             Err(e) if e.kind() == std::io::ErrorKind::NotFound => Vec::new(),
@@ -448,6 +461,25 @@ pub(crate) fn append_line_comment(
 mod tests {
     use super::*;
 
+    fn init_git_repo(dir: &Path) {
+        std::fs::create_dir_all(dir).unwrap();
+        let st = std::process::Command::new("git")
+            .current_dir(dir)
+            .args([
+                "-c",
+                "maintenance.auto=false",
+                "-c",
+                "gc.auto=0",
+                "init",
+                "-b",
+                "main",
+                "-q",
+            ])
+            .status()
+            .unwrap();
+        assert!(st.success(), "git init failed in {}", dir.display());
+    }
+
     fn sample_comment(id: &str, body: &str) -> LineComment {
         LineComment {
             id: id.into(),
@@ -466,6 +498,7 @@ mod tests {
     fn story_home924_concurrent_writers_lose_no_comment_and_preserve_damaged_lines() {
         let tmp = tempfile::tempdir().unwrap();
         let repo = tmp.path().join("repo");
+        init_git_repo(&repo);
         let reviews = repo.join(".aida/reviews");
         std::fs::create_dir_all(&reviews).unwrap();
         let sarif = reviews.join("run.sarif");
@@ -509,7 +542,7 @@ mod tests {
         t1.join().unwrap();
         t2.join().unwrap();
 
-        let loaded = load_line_comments(&sarif);
+        let loaded = load_line_comments(&repo, &sarif);
         assert_eq!(loaded.comments.len(), 11, "1 seeded + 10 concurrent writes");
         assert_eq!(loaded.omitted, 1, "damaged line reported as omitted");
         assert!(loaded.warning.is_some());
@@ -529,11 +562,12 @@ mod tests {
     fn story_home924_long_report_name_refuses_only_line_comment_save_and_oversized_refuses_write() {
         let tmp = tempfile::tempdir().unwrap();
         let repo = tmp.path().join("repo");
+        init_git_repo(&repo);
         let reviews = repo.join(".aida/reviews");
         std::fs::create_dir_all(&reviews).unwrap();
 
         // 240-byte SARIF basename -> 255-byte .feedback.jsonl is valid, while .line-comments.jsonl
-        // is 254+... > 255 bytes and refuses ONLY saving a line comment cleanly.
+        // is 260 bytes (> 255) and refuses ONLY saving a line comment cleanly.
         let long_stem = "a".repeat(234);
         let long_sarif = reviews.join(format!("{long_stem}.sarif"));
         std::fs::write(&long_sarif, "{}\n").unwrap();
@@ -546,8 +580,7 @@ mod tests {
         .unwrap_err();
         assert!(matches!(err, LineCommentWriteError::Refused(_)));
         assert!(err.to_string().contains("too long"), "{err}");
-        // Reading still succeeds fail-soft with 0 comments.
-        let loaded = load_line_comments(&long_sarif);
+        let loaded = load_line_comments(&repo, &long_sarif);
         assert!(loaded.comments.is_empty());
 
         // Oversized sidecar: load still shows readable prefix + warning, save refuses to overwrite.
@@ -561,7 +594,7 @@ mod tests {
         let mut big_bytes = first_line.into_bytes();
         big_bytes.resize((MAX_LINE_COMMENTS_BYTES as usize) + 1024, b'x');
         std::fs::write(&big_sidecar, &big_bytes).unwrap();
-        let loaded_big = load_line_comments(&big_sarif);
+        let loaded_big = load_line_comments(&repo, &big_sarif);
         assert_eq!(loaded_big.comments.len(), 1);
         assert!(loaded_big.omitted >= 1);
         assert!(loaded_big
@@ -581,5 +614,59 @@ mod tests {
             std::fs::metadata(&big_sidecar).unwrap().len(),
             big_bytes.len() as u64
         );
+    }
+
+    // trace:STORY-b6b1278890774ef993d2ebc327862470-924 | ai:antigravity
+    #[test]
+    fn story_home924_confinement_refuses_symlinked_parent_git_metadata_and_unverifiable_repo() {
+        #[cfg(unix)]
+        {
+            let tmp = tempfile::tempdir().unwrap();
+            let repo = tmp.path().join("repo");
+            let outside = tmp.path().join("outside");
+            init_git_repo(&repo);
+            std::fs::create_dir_all(&outside).unwrap();
+            std::fs::create_dir_all(repo.join(".aida")).unwrap();
+
+            // 1. Symlinked intermediate directory pointing outside repo -> refused, nothing written!
+            let sym_out = repo.join(".aida/reviews");
+            std::os::unix::fs::symlink(&outside, &sym_out).unwrap();
+            let err = append_line_comment(
+                &repo,
+                &sym_out.join("run.sarif"),
+                &sample_comment("lc-esc", "escape"),
+                Duration::from_millis(200),
+            )
+            .unwrap_err();
+            assert!(matches!(err, LineCommentWriteError::Refused(_)));
+            assert!(
+                std::fs::read_dir(&outside).unwrap().next().is_none(),
+                "symlinked parent must leave zero lock/temp/sidecar files outside repo"
+            );
+
+            // 2. Symlinked intermediate directory pointing into `.git` -> refused!
+            std::fs::remove_file(&sym_out).unwrap();
+            std::os::unix::fs::symlink(repo.join(".git"), &sym_out).unwrap();
+            let git_err = append_line_comment(
+                &repo,
+                &sym_out.join("run.sarif"),
+                &sample_comment("lc-git", "into git"),
+                Duration::from_millis(200),
+            )
+            .unwrap_err();
+            assert!(matches!(git_err, LineCommentWriteError::Refused(_)));
+
+            // 3. Unverifiable Git metadata (non-git directory) -> refused fail-closed!
+            let non_git = tmp.path().join("not-a-git-repo");
+            std::fs::create_dir_all(non_git.join(".aida/reviews")).unwrap();
+            let non_git_err = append_line_comment(
+                &non_git,
+                &non_git.join(".aida/reviews/run.sarif"),
+                &sample_comment("lc-ng", "no git"),
+                Duration::from_millis(200),
+            )
+            .unwrap_err();
+            assert!(matches!(non_git_err, LineCommentWriteError::Refused(_)));
+        }
     }
 }

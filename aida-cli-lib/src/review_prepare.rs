@@ -1895,6 +1895,54 @@ fn write_json_report(path: &Path, explicit_json: bool, global_json: bool) -> boo
             .map_or(global_json, |ext| ext.eq_ignore_ascii_case("json"))
 }
 
+/// Open and pin the repository-confined parent directory of `path` using the exact
+/// same Git-metadata refusal (`--absolute-git-dir` and `--git-common-dir`) and
+/// component-by-component `O_NOFOLLOW` traversal as [`write_output`].
+// trace:STORY-b6b1278890774ef993d2ebc327862470-924 | ai:antigravity
+pub(crate) fn open_confined_output_dir(root: &Path, path: &Path) -> Result<PinnedDir> {
+    use std::path::Component;
+
+    let relative = if path.is_absolute() {
+        path.strip_prefix(root)
+            .map_err(|_| anyhow::anyhow!("output path outside repository"))?
+    } else {
+        path
+    };
+    let _name = relative
+        .file_name()
+        .context("output path requires a file name")?;
+    anyhow::ensure!(
+        relative
+            .components()
+            .all(|c| matches!(c, Component::Normal(_) | Component::CurDir)),
+        "output path escapes repository"
+    );
+    anyhow::ensure!(
+        !path.components().any(|c| c.as_os_str() == ".git"),
+        "output refuses Git metadata"
+    );
+    let destination = root.canonicalize()?.join(relative);
+    for flag in ["--absolute-git-dir", "--git-common-dir"] {
+        let output = git_text(root, &["rev-parse", "--path-format=absolute", flag])?;
+        let metadata = Path::new(output.strip_suffix('\n').context("invalid git directory")?)
+            .canonicalize()?;
+        anyhow::ensure!(
+            !destination.starts_with(metadata),
+            "output refuses Git metadata"
+        );
+    }
+    let parents = relative.parent().into_iter().flat_map(Path::components);
+    let dir = confined_dir(
+        root,
+        parents.filter_map(|c| match c {
+            Component::Normal(part) => Some(part),
+            _ => None,
+        }),
+        false,
+    )?;
+    Ok(dir)
+}
+
 // trace:TASK-3862 BUG-2802 | ai:codex
 pub(crate) fn write_output(root: &Path, path: &Path, text: &str) -> Result<()> {
     use std::path::Component;
@@ -6841,7 +6889,7 @@ const ANCESTRY_FLAGS: OFlags = OFlags::RDONLY
 /// the write. This window is accepted for the threat model (a concurrent
 /// mover in the same checkout, advisor ruling 2026-11-30).
 // trace:BUG-2802 | ai:claude
-struct PinnedDir {
+pub(crate) struct PinnedDir {
     dir: std::fs::File,
     /// `(st_dev, st_ino)` of the repository root as opened.
     root: (u64, u64),
@@ -6902,7 +6950,7 @@ impl PinnedDir {
 
     /// Refuse an operation beneath a directory no longer inside the
     /// repository. Called immediately before each read/write/create/rename.
-    fn verify_confined(&self) -> std::io::Result<()> {
+    pub(crate) fn verify_confined(&self) -> std::io::Result<()> {
         if self.is_confined() {
             return Ok(());
         }

@@ -1502,12 +1502,13 @@ impl WorkbenchState {
 
     /// Lightweight `--raw --no-renames -z` comparison metadata for line comments:
     /// computes changed file set and hidden-move exclusions without running `--numstat -M`.
+    /// Fails closed whenever comparison scope or diff policy evidence cannot be verified.
     // trace:STORY-b6b1278890774ef993d2ebc327862470-924 | ai:antigravity
-    fn line_comment_comparison_info(&self) -> Option<LineCommentComparisonInfo> {
+    fn line_comment_comparison_info(&self) -> Result<LineCommentComparisonInfo> {
         #[cfg(test)]
         LINE_COMMENT_GIT_PROBES.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
-        let scope = self.explorer_scope().ok()?;
-        let excludes = compile_exclusions(&scope.exclude_patterns).ok()?;
+        let scope = self.explorer_scope()?;
+        let excludes = compile_exclusions(&scope.exclude_patterns)?;
         let cmd = self.explorer_git(&[
             "diff",
             "--no-ext-diff",
@@ -1523,10 +1524,10 @@ impl WorkbenchState {
         let BoundedCommandOutput::Completed(out) =
             command_output_with_timeout_capped(cmd, UI_GIT_DIFF_TIMEOUT, MAX_UI_DIFF_LIST_BYTES)
         else {
-            return None;
+            bail!("git diff --raw timed out or failed to spawn");
         };
         if !out.status.success() || out.stdout.len() as u64 > MAX_UI_DIFF_LIST_BYTES {
-            return None;
+            bail!("git could not list every changed file for line-comment exclusion checks");
         }
         let mut hidden_moves = BTreeSet::new();
         let mut changed: Vec<(String, (&str, String))> = Vec::new();
@@ -1535,7 +1536,7 @@ impl WorkbenchState {
             let meta = String::from_utf8_lossy(meta);
             let fields: Vec<&str> = meta.split(' ').collect();
             let [_, _, old, new, code] = fields[..] else {
-                return None;
+                bail!("git listed a changed file in an unknown form");
             };
             let (label, object, other) = match code {
                 "A" => ("added", new, "deleted"),
@@ -1564,7 +1565,7 @@ impl WorkbenchState {
                 changed_files.insert(path);
             }
         }
-        Some(LineCommentComparisonInfo {
+        Ok(LineCommentComparisonInfo {
             head_sha: scope.head,
             changed_files,
             hidden_move_paths,
@@ -1576,12 +1577,16 @@ impl WorkbenchState {
     /// comparison without holding the shared `WorkbenchState` mutex.
     ///
     /// - Zero comments short-circuit immediately with zero Git calls.
+    /// - Fails closed when comparison exclusion policy cannot be verified.
     /// - Excluded files (including hidden moves) show no comments.
     /// - Comments from another head, unknown head, or lines not in the comparison
     ///   are marked `outdated: true` rather than dropped silently.
     // trace:STORY-b6b1278890774ef993d2ebc327862470-924 | ai:antigravity
     fn project_line_comments(&self) -> LineCommentsResponse {
-        let loaded = crate::review_line_comments::load_line_comments(&self.active_sarif_path);
+        let loaded = crate::review_line_comments::load_line_comments(
+            &self.project_root,
+            &self.active_sarif_path,
+        );
         if loaded.comments.is_empty() {
             return LineCommentsResponse {
                 comments: Vec::new(),
@@ -1590,17 +1595,25 @@ impl WorkbenchState {
                 current_head_sha: None,
             };
         }
-        let comp = self.line_comment_comparison_info();
-        let exclude_pats = comp
-            .as_ref()
-            .map(|c| c.exclude_patterns.as_slice())
-            .unwrap_or(self.exclude_patterns.as_slice());
-        let Ok(excludes) = compile_exclusions(exclude_pats) else {
+        let comp = match self.line_comment_comparison_info() {
+            Ok(ci) => ci,
+            Err(_) => {
+                return LineCommentsResponse {
+                    comments: Vec::new(),
+                    omitted: loaded.omitted + loaded.comments.len(),
+                    warning: Some(
+                        "comparison exclusion policy unavailable; line comments hidden".into(),
+                    ),
+                    current_head_sha: None,
+                };
+            }
+        };
+        let Ok(excludes) = compile_exclusions(&comp.exclude_patterns) else {
             return LineCommentsResponse {
                 comments: Vec::new(),
                 omitted: loaded.omitted + loaded.comments.len(),
                 warning: Some("failed to compile review exclusions".into()),
-                current_head_sha: comp.map(|c| c.head_sha),
+                current_head_sha: Some(comp.head_sha),
             };
         };
 
@@ -1614,45 +1627,38 @@ impl WorkbenchState {
                     &excludes,
                 )
                 .is_some()
-                || comp
-                    .as_ref()
-                    .is_some_and(|ci| ci.hidden_move_paths.contains(&c.path))
+                || comp.hidden_move_paths.contains(&c.path)
             {
                 continue;
             }
-            let (outdated, reason) = match comp.as_ref() {
-                None => (true, Some("comparison head unavailable".into())),
-                Some(ci) => {
-                    if c.head_sha.as_deref() != Some(ci.head_sha.as_str()) {
-                        let short = c
-                            .head_sha
-                            .as_deref()
-                            .map(|s| &s[..s.len().min(7)])
-                            .unwrap_or("unknown");
-                        (true, Some(format!("from commit {short}")))
-                    } else if !ci.changed_files.contains(&c.path) {
-                        (true, Some("file not in current comparison".into()))
+            let (outdated, reason) = if c.head_sha.as_deref() != Some(comp.head_sha.as_str()) {
+                let short = c
+                    .head_sha
+                    .as_deref()
+                    .map(|s| &s[..s.len().min(7)])
+                    .unwrap_or("unknown");
+                (true, Some(format!("from commit {short}")))
+            } else if !comp.changed_files.contains(&c.path) {
+                (true, Some("file not in current comparison".into()))
+            } else {
+                let entry = diff_lines_cache.entry(c.path.clone()).or_insert_with(|| {
+                    self.build_pr_file_diff(&c.path).ok().map(|d| {
+                        let new_set = d.rows.iter().filter_map(|r| r.new_line).collect();
+                        let old_set = d.rows.iter().filter_map(|r| r.old_line).collect();
+                        (new_set, old_set)
+                    })
+                });
+                let in_diff = entry.as_ref().is_some_and(|(new_s, old_s)| {
+                    if c.side == "old" {
+                        old_s.contains(&c.line)
                     } else {
-                        let entry = diff_lines_cache.entry(c.path.clone()).or_insert_with(|| {
-                            self.build_pr_file_diff(&c.path).ok().map(|d| {
-                                let new_set = d.rows.iter().filter_map(|r| r.new_line).collect();
-                                let old_set = d.rows.iter().filter_map(|r| r.old_line).collect();
-                                (new_set, old_set)
-                            })
-                        });
-                        let in_diff = entry.as_ref().is_some_and(|(new_s, old_s)| {
-                            if c.side == "old" {
-                                old_s.contains(&c.line)
-                            } else {
-                                new_s.contains(&c.line)
-                            }
-                        });
-                        if in_diff {
-                            (false, None)
-                        } else {
-                            (true, Some("line not in current diff".into()))
-                        }
+                        new_s.contains(&c.line)
                     }
+                });
+                if in_diff {
+                    (false, None)
+                } else {
+                    (true, Some("line not in current diff".into()))
                 }
             };
             projected.push(ProjectedLineComment {
@@ -1672,7 +1678,7 @@ impl WorkbenchState {
             comments: projected,
             omitted: loaded.omitted,
             warning: loaded.warning,
-            current_head_sha: comp.map(|c| c.head_sha),
+            current_head_sha: Some(comp.head_sha),
         }
     }
 
@@ -1702,18 +1708,18 @@ impl WorkbenchState {
                 "comment body must be 1..=8192 bytes".into(),
             ));
         }
-        let comp = self.line_comment_comparison_info();
-        let exclude_pats = comp
-            .as_ref()
-            .map(|c| c.exclude_patterns.as_slice())
-            .unwrap_or(self.exclude_patterns.as_slice());
-        let excludes = compile_exclusions(exclude_pats)
+        // Fail closed if comparison exclusion policy or hidden-move evidence cannot be verified.
+        let comp = self.line_comment_comparison_info().map_err(|e| {
+            (
+                "422 Unprocessable Entity",
+                format!("comparison exclusion policy unavailable; cannot save line comment: {e:#}"),
+            )
+        })?;
+        let excludes = compile_exclusions(&comp.exclude_patterns)
             .map_err(|e| ("500 Internal Server Error", format!("{e:#}")))?;
         if aida_core::review_engine::classify_raw_path_exclusion(path.as_bytes(), &excludes)
             .is_some()
-            || comp
-                .as_ref()
-                .is_some_and(|ci| ci.hidden_move_paths.contains(&path))
+            || comp.hidden_move_paths.contains(&path)
         {
             return Err((
                 "403 Forbidden",
@@ -1726,15 +1732,17 @@ impl WorkbenchState {
             .filter(|s| !s.is_empty())
             .map(|s| s.chars().take(120).collect::<String>())
             .unwrap_or_else(|| self.default_author.clone());
+        let id = crate::review_line_comments::generate_line_comment_id()
+            .map_err(|e| ("500 Internal Server Error", e.to_string()))?;
         let comment = crate::review_line_comments::LineComment {
-            id: crate::review_line_comments::generate_line_comment_id(),
+            id,
             path,
             side: side_clean,
             line,
             author: clean_author,
             timestamp: chrono::Utc::now().to_rfc3339(),
             body: body_trimmed,
-            head_sha: comp.map(|c| c.head_sha),
+            head_sha: Some(comp.head_sha),
         };
         crate::review_line_comments::append_line_comment(
             &self.project_root,
@@ -7281,8 +7289,9 @@ pub fn discount(price: u64, off: u64) -> u64 {
             let listener = bind_workbench_listener(0).unwrap();
             let addr = listener.local_addr().unwrap();
             let port = addr.port();
+            let mut srv_state = state.clone();
             let srv = std::thread::spawn(move || {
-                serve_workbench_concurrent(&listener, port, &mut state, Some(2));
+                serve_workbench_concurrent(&listener, port, &mut srv_state, Some(2));
             });
 
             // Thread A: POST /api/line-comment hits held lock and times out with 503 after ~3s.
@@ -7325,5 +7334,39 @@ pub fn discount(price: u64, off: u64) -> u64 {
             drop(held_lock);
             srv.join().unwrap();
         }
+
+        // 7. Fail-closed exclusion policy: corrupt `.aida/review-rules.toml` at the comparison
+        //    base (`main`) so effective exclusion policy cannot be verified; reads MUST hide
+        //    all comments with a warning and writes MUST refuse with 422.
+        run_git(&["checkout", "-q", "main"]);
+        std::fs::write(root.join(".aida/review-rules.toml"), "[[[not valid toml\n").unwrap();
+        run_git(&["add", ".aida/review-rules.toml"]);
+        crate::test_git::commit_fixture(&root);
+        run_git(&["checkout", "-q", "-b", "feat/lc-broken"]);
+        std::fs::write(root.join("src/app.rs"), "fn main() { /* v4 */ }\n").unwrap();
+        run_git(&["add", "src/app.rs"]);
+        crate::test_git::commit_fixture(&root);
+        let fc_read = state.project_line_comments();
+        assert!(
+            fc_read.comments.is_empty(),
+            "unverifiable comparison policy must fail closed and return zero comments"
+        );
+        assert!(fc_read.omitted >= 2);
+        assert!(fc_read
+            .warning
+            .as_deref()
+            .unwrap_or("")
+            .contains("exclusion policy unavailable"));
+        let (fc_st, fc_msg) = state
+            .add_line_comment(
+                "src/app.rs".into(),
+                "new".into(),
+                2,
+                "must refuse".into(),
+                Some("Alice".into()),
+                Duration::from_millis(200),
+            )
+            .unwrap_err();
+        assert_eq!(fc_st, "422 Unprocessable Entity", "{fc_msg}");
     }
 }
