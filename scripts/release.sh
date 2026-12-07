@@ -18,7 +18,7 @@
 # `--dry-run` prints that planned sequence and changes nothing.
 #
 # Pushing the tag triggers .github/workflows/release.yml, which builds
-# binaries for linux-{x86_64,arm64} (AIDA is Linux-only, ADR-72) and attaches
+# binaries for linux-x86_64 (AIDA is Linux-only, ADR-72) and attaches
 # them to the GitHub release.
 #
 # Conventions enforced by this script:

@@ -2211,24 +2211,31 @@ fn probe_unneeded(store: &Store, change: &forge::Change) -> Result<Option<String
     probe_unneeded_with_coverage(store, change, || dispatch_carried_approval(store, change))
 }
 
+// Test seam: runs once, right after admission's single marker read, so a test
+// can replace the marker between that read and any later (regressed) open.
+// trace:BUG-2822 | ai:claude
+#[cfg(test)]
+thread_local! {
+    static AFTER_MARKER_SNAPSHOT: std::cell::Cell<Option<fn(&Path, u64)>> =
+        const { std::cell::Cell::new(None) };
+}
+
 /// Watch admission requires evidence that a matching marker ended or belongs to the caller.
 // trace:TASK-HOME-2091 trace:BUG-2806 | ai:codex
 fn blocks_review_dispatch(root: &Path, pr: u64, head: &str) -> anyhow::Result<bool> {
-    use crate::gate::review_marker::{self, covers_head, expired_reason, marker_path};
+    use crate::gate::review_marker::{covers_head, expired_reason, read_snapshot};
     use aida_core::proc_identity::{observe_legacy_registry, Verdict};
     use anyhow::{bail, ensure};
 
-    let path = marker_path(root, pr);
-    match std::fs::symlink_metadata(&path) {
-        Err(error) if error.kind() == std::io::ErrorKind::NotFound => return Ok(false),
-        result => result?,
+    // One bounded open: the raw body and parsed marker share a snapshot.
+    // trace:BUG-2822 | ai:claude
+    let Some((body, m)) = read_snapshot(root, pr).context("cannot read review marker")? else {
+        return Ok(false);
     };
-    let body = String::from_utf8(crate::gate::dispatch_io::read_bounded_regular_file(
-        &path,
-        16 * 1024,
-        false,
-    )?)?;
-    let m = review_marker::read(root, pr).context("cannot read review marker")?;
+    #[cfg(test)]
+    if let Some(hook) = AFTER_MARKER_SNAPSHOT.take() {
+        hook(root, pr);
+    }
     let field = |name: &str| {
         let mut values = body.lines().filter_map(|line| {
             let (key, value) = line.split_once('=')?;
@@ -2916,6 +2923,11 @@ fn child_with_program(
         |attempt| {
             admission::require_pinned(root, &attempt.admission_hub)?;
             let checked = (|| {
+                // An outage may have been recorded since the watcher reserved this review.
+                // trace:STORY-3134 | ai:codex
+                if let Some(vendor) = attempt.vendor.as_deref() {
+                    crate::vendor_outage::refuse_launch(root, vendor)?;
+                }
                 let mut current = repo.change(root, id)?;
                 let base_tip = repo.probe(root, &mut current)?;
                 if current.head == attempt.head && refused_fast_conflict(root, &current)? {
@@ -2986,7 +2998,7 @@ fn child_with_program(
             // An observed queue exit alone cannot prove an unrecorded reviewer
             // stopped. Ambiguous descendants retain the distributed claim.
             // trace:STORY-2492 | ai:codex
-            finish_admission(root, &store, key, token, &attempt.head, &status.to_string())?;
+            finish_admission(root, &store, key, token, &attempt.head, status)?;
             if !status.success() {
                 // trace:TASK-1993 | ai:claude
                 let log = format!("{key}-{token}.log");
@@ -3006,7 +3018,7 @@ fn finish_admission(
     key: &str,
     token: &str,
     head: &str,
-    status: &str,
+    status: std::process::ExitStatus,
 ) -> Result<()> {
     let current = store.load()?;
     let finished = current
@@ -3020,7 +3032,12 @@ fn finish_admission(
             .flatten()
             .all(|p| p.observable() && !p.alive())
     {
-        let inconclusive = admission::Hub::load(root)?.is_some()
+        // Require pre-spawn proof before giving back the attempt. trace:STORY-3134 | ai:codex
+        let outage = status.code() == Some(crate::vendor_outage::LAUNCH_REFUSED_EXIT_CODE)
+            && finished.worker.is_some()
+            && !(finished.reviewer_spawning || finished.reviewer.is_some());
+        let inconclusive = !outage
+            && admission::Hub::load(root)?.is_some()
             && !review_publication::watcher_history(root, key)?
                 .iter()
                 .any(|(body, _)| {
@@ -3031,10 +3048,16 @@ fn finish_admission(
                 });
         admission::transition(root, key, head, token, admission::State::Terminal,
             format!("{}owner observed queue exit {status}; all recorded worker/reviewer identities stopped",
-                if inconclusive {
+                if outage { admission::PRE_REVIEWER_OUTAGE }
+                else if inconclusive {
                     if store.history(key)?.contains(head) { admission::INCONCLUSIVE }
                     else { admission::NO_VERDICT }
                 } else { admission::VERDICT }))?;
+        if outage {
+            let reason = log_tail(store, &format!("{key}-{token}.log"))
+                .unwrap_or_else(|| status.to_string());
+            return Err(crate::vendor_outage::LaunchRefused(reason).into());
+        }
     }
     Ok(())
 }
@@ -3066,6 +3089,10 @@ fn execute_reservation(
         return Err(error);
     }
     if let Err(error) = work(&attempt) {
+        if error.is::<crate::vendor_outage::LaunchRefused>() {
+            retry_busy(|| store.transition(key, token, Phase::Failed))?;
+            return Err(error);
+        }
         // The exit was observed in-process, so it is not ambiguous: record it
         // terminally with its reason. Only a lost dispatcher stays Running.
         // trace:TASK-1993 | ai:claude
@@ -3509,6 +3536,7 @@ pub(crate) fn run_with_program(
                     change,
                     program,
                     Some(claim),
+                    chrono::Utc::now(),
                 )
             },
         );
@@ -4171,7 +4199,16 @@ fn watch_change(
     program: Option<&Path>,
 ) -> Result<()> {
     admit_change(
-        root, repo, store, args, children, authors, change, program, None,
+        root,
+        repo,
+        store,
+        args,
+        children,
+        authors,
+        change,
+        program,
+        None,
+        chrono::Utc::now(),
     )
     .map(|_| ())
 }
@@ -4899,6 +4936,7 @@ fn admit_change(
     mut change: forge::Change,
     program: Option<&Path>,
     claim: Option<&mut PassClaim<'_>>,
+    now: chrono::DateTime<chrono::Utc>,
 ) -> Result<Admission> {
     service::check_controller(root)?;
     service::validate_controller_delegation(root)?;
@@ -4908,6 +4946,21 @@ fn admit_change(
     if let Some(reason) = supersede(store, &change, || Ok(repo.change(root, change.id)?.head))? {
         eprintln!("{key}: {reason}");
         return Ok(Admission::Settled);
+    }
+    // Resolve the same vendor as queue work and pin it in the reservation.
+    // This refusal takes no review reservation and consumes no retry budget.
+    // trace:STORY-3134 | ai:codex
+    let vendor = match &args.vendor {
+        Some(vendor) => vendor.clone(),
+        None => crate::session::resolve_enabled_headless_vendor(root)?
+            .as_str()
+            .to_owned(),
+    };
+    if let Err(error) = crate::vendor_outage::refuse_launch_at(root, &vendor, now) {
+        let reason = error.to_string();
+        eprintln!("{key}: {reason}");
+        record_skip(store, &change, Some(&reason))?;
+        return Ok(Admission::Skipped("vendor outage"));
     }
     // trace:STORY-2705 | ai:codex
     if let Some(reason) = crate::review_implementer_gate::deferred(root, change.id, change.gitlab)?
@@ -5047,7 +5100,7 @@ fn admit_change(
     let (action, outcome) = select_with_coverage(
         store,
         &change,
-        args.vendor.clone(),
+        Some(vendor),
         args.max_concurrent
             .context("unresolved review concurrency")?,
         || dispatch_carried_approval(store, &change),
@@ -5609,6 +5662,8 @@ pub(crate) fn fixture_admission_exit(
     unclaimed: bool,
     before_exit: impl FnOnce(),
 ) -> Result<()> {
+    use std::os::unix::process::ExitStatusExt;
+    let vendor = crate::session::HeadlessVendor::Codex.as_str();
     let store = Store::open(root, "github:github.com/fixture/review")?;
     let change = forge::Change {
         id: 7,
@@ -5637,6 +5692,7 @@ pub(crate) fn fixture_admission_exit(
         "PR-7",
         &attempt.token,
         |_| {
+            crate::vendor_outage::refuse_launch(root, vendor)?;
             admission::transition(
                 root,
                 "PR-7",
@@ -5647,6 +5703,9 @@ pub(crate) fn fixture_admission_exit(
             )
         },
         |_| {
+            before_exit();
+            let code = crate::vendor_outage::refuse_launch(root, vendor)
+                .map_or_else(|e| crate::exit_code_for_error(&e), |()| 0);
             let mut child = Command::new("sleep").arg("0.05").spawn()?;
             let identity = Identity::child(&child)?;
             store.record_worker("PR-7", &attempt.token, Some(identity))?;
@@ -5661,14 +5720,13 @@ pub(crate) fn fixture_admission_exit(
                     Ok(())
                 })?;
             }
-            before_exit();
             finish_admission(
                 root,
                 &store,
                 "PR-7",
                 &attempt.token,
                 &attempt.head,
-                "fixture observed exit",
+                std::process::ExitStatus::from_raw(code << 8), // Modeled queue worker exit.
             )
         },
     )
@@ -5677,7 +5735,7 @@ pub(crate) fn fixture_admission_exit(
 #[cfg(test)]
 // trace:BUG-2518 | ai:codex
 pub(crate) fn fixture_admission_retry(root: &Path, exhausted: bool) -> Result<()> {
-    fixture_admission_retry_cancel(root, exhausted, None)
+    fixture_admission_retry_cancel(root, exhausted, None, || {})
 }
 
 #[cfg(test)]
@@ -5686,6 +5744,7 @@ pub(crate) fn fixture_admission_retry_cancel(
     root: &Path,
     exhausted: bool,
     cancellation: Option<u8>,
+    before_exit: impl FnOnce(),
 ) -> Result<()> {
     let store = Store::open(root, "github:github.com/fixture/review")?;
     let change = forge::Change {
@@ -5775,7 +5834,7 @@ pub(crate) fn fixture_admission_retry_cancel(
                 })?;
             }
         }
-        fixture_admission_exit(root, false, false, || {})?;
+        fixture_admission_exit(root, false, false, before_exit)?;
     }
     Ok(())
 }

@@ -130,6 +130,10 @@ pub const AMBIENT_AIDA_KEYS: &[&str] = &[
     "AIDA_STORE",
     "AIDA_STORE_HISTORY_TIMEOUT_SECS",
     "AIDA_STORE_LOCK_TIMEOUT_SECS",
+    // Lock hold diagnostics can follow operator settings into vendor children.
+    // trace:BUG-2861 | ai:codex
+    "AIDA_STORE_LOCK_TRACE",
+    "AIDA_STORE_LOCK_WARN_SECS",
     "AIDA_STORE_PATH",
     "AIDA_TEE_HEADLESS",
     "AIDA_TELEMETRY",
