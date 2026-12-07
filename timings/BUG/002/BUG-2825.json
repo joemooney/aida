@@ -1,0 +1,56 @@
+{
+  "schema_version": 1,
+  "spec": "BUG-2825",
+  "publishes": [
+    {
+      "at": "2026-12-07T01:24:33.944827694Z",
+      "closed_by": "reconcile-status"
+    }
+  ],
+  "events": [
+    {
+      "ts": "2026-12-05T09:40:05.571469539Z",
+      "spec": "BUG-2825",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 5164,
+        "verdict": "CHANGES REQUESTED",
+        "reviewed_sha": "ac2557f1d09dd00937825915ee90933ec2ae88fd"
+      }
+    },
+    {
+      "ts": "2026-12-05T09:40:20.723549458Z",
+      "spec": "BUG-2825",
+      "kind": {
+        "event": "SpecShelved",
+        "phase": "reviewer",
+        "kind": "verdict:request-changes",
+        "detail": "REQUEST CHANGES for BUG-2825. Reviewed the complete pinned landed diff (651f54f98f23047691da8dac70ec635e5aa3c206 to c7545de2bd1608db9392470261bbee37551c4774) and attributed the changes against merge base 2f3b2f06058843e23af9cbf900b901434e91b1af. The PR head is one commit behind. The protected-base forge.rs change touches the unrelated PR batch reader; both findings reproduce by source inspection on the landed tree and are independent of that base change.\n\nBUG-b6b1278890774ef993d2ebc327862470-582.AC1: unverified — fails on Done-item rework. The injected bug_2825_pickup_retry test covers timeout then NoChange, one retry notice, and the two-timeout refusal suffix. It skips the production caller's shared deadline and the follow-up metadata check.\nBUG-b6b1278890774ef993d2ebc327862470-582.AC2: unverified — fails on GitLab when a definitive HTTP error contains a transient-looking token outside the HTTP status. The injected bug_2825_pickup_retry test verifies the already-classified CliFailed cases for 401 and 404 without network. It skips provider classification.\n\nExact-head GitHub FAST gates, compilation, aggregate Build (ubuntu-latest), and merge-hold-gate were green. FAST skipped the test shards. The implementer reported a passing focused cargo test -p aida-cli-lib bug_2825_pickup_retry on the working tree. No local tests were run during review. The review claim command was refused because the claim location is read-only in this worktree.",
+        "recovery_hint": "address the review findings, move BUG-2825 back to In Progress, and clear the PR hold only after approval"
+      }
+    },
+    {
+      "ts": "2026-12-06T18:55:59.712008529Z",
+      "spec": "BUG-2825",
+      "seat": "advisor",
+      "kind": {
+        "event": "SpecRequeued",
+        "via": "queue-rework",
+        "actor": "joe",
+        "from": "Needs Attention",
+        "to": "Approved"
+      }
+    },
+    {
+      "ts": "2026-12-07T01:24:33.659271997Z",
+      "spec": "BUG-2825",
+      "kind": {
+        "event": "SpecCompleted",
+        "commit": "2fe5e0bd54b48166d72f7e579bb73ccae35f030b",
+        "pr": 5301,
+        "closed_by": "reconcile-status"
+      }
+    }
+  ]
+}
