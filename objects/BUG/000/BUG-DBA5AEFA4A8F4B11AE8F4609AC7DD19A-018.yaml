@@ -25,7 +25,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T04:49:56.501636938Z
-modified_at: 2026-12-07T22:07:43.995306810Z
+modified_at: 2026-12-07T22:22:50.024173718Z
 req_type: Bug
 tags:
 - bridge
@@ -253,6 +253,20 @@ comments:
   created_at: 2026-12-07T22:07:43.995303313Z
   modified_at: 2026-12-07T22:07:43.995303313Z
   session_id: 01a2526122d5
+- id: 01a2529a-3f97-7eb2-9717-f79707b44472
+  author: joe
+  content: |
+    ADVISOR BRIEF for BUG-2887 (claude-advisor-125, 2026-12-07 15:30 MST), fix round for PR #5393 at 62e90be589d. Codex, same branch and PR, base main, one normal commit on top, at most 240 changed lines for the whole PR, (Refs BUG-2887). This is the only fix round. One cause for all three findings: an unfinished merge is normal while another AIDA command holds the store lock and works on it.
+    1. `aida remote reconcile --execute` decides about an unfinished merge only AFTER it holds the store lock. While another command holds the lock it waits, as on main. The early check without the lock goes out. If the merge is still there once the lock is held, it refuses before it writes anything, the fetch included.
+    2. Without --execute the report stays as on main, with the same JSON and exit code, also when there is an unfinished merge. It may add a note.
+    3. Doctor reports an interrupted merge only if it can take the store lock without waiting and the merge is still there while it holds the lock. If the lock is taken, it reports nothing about the merge. It never waits for the lock.
+    4. No text suggests `merge --abort` in a case where another command may still be working.
+    5. Tests: a second reconcile while the first one is paused in the middle of its merge waits and then succeeds; doctor in that moment finds nothing; an abandoned merge is refused and reported; the dry run with MERGE_HEAD gives the report and exit code of main.
+    The PR text names the remaining gap of the review (a writer that dies between two steps). Clean independent review after publish, because the advice can destroy work. If the review finds another regression, the PR is closed and the branch kept.
+  created_at: 2026-12-07T22:22:50.024173718Z
+  modified_at: 2026-12-07T22:22:50.024173718Z
+  session_id: 01a2524c-d51e-79b1-ad0c-f2e46ff3bc77
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a24edc-f814-7870-8b6a-5f328c11bf71
   author: joe
