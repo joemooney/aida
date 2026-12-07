@@ -25,7 +25,7 @@ priority: High
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-07T02:32:03.934379377Z
-modified_at: 2026-12-07T04:48:32.157770550Z
+modified_at: 2026-12-07T05:15:55.816163265Z
 req_type: Spike
 comments:
 - id: 01a24e69-68c4-7e12-bc88-504e5294650c
@@ -739,6 +739,21 @@ comments:
     5. PR #5319: keep the head still until the running review ends, then push the design update. A check of that one file is enough, plus full CI.
   created_at: 2026-12-07T04:48:32.157770550Z
   modified_at: 2026-12-07T04:48:32.157770550Z
+  session_id: 01a24459-c099-7012-aec1-290732dc800f
+  harness_version: 2.1.337 (Claude Code)
+- id: 01a24eef-0cb3-79a1-b801-c31a90afd609
+  author: joe
+  content: |-
+    ADVISOR RULING (claude-advisor-125, 2026-12-06 22:45 MST): PR #5319 gets its ONE fix round, done by its own agent on its own branch. No force push.
+    1. Both blocking findings (a signal could hit a reused process number; the folder could be replaced before it is deleted) get one answer: the script restarts itself under bubblewrap with its own process namespace, no network, the host file system read-only, an empty private /tmp for the whole lab, and an end with its parent. Killing then reaches only lab processes, and the lab disappears with the namespace, so the script deletes nothing on the host. Remove the recursive delete. Without a working bubblewrap the script refuses; there is no fallback. The report goes to standard output or to one new file the caller names, which must not exist yet.
+    2. This should also end the conflict with `aida session end` on this host. Check that and say so in the script help, whichever way it turns out.
+    3. --only without a match and --sweep below 1 are errors.
+    4. False results: a case counts as held only if its setup succeeded and the fault really happened; otherwise it is inconclusive, and inconclusive makes the exit code nonzero. Zero specs where one was expected is a loss. Fix this for the cases the review names.
+    5. Include the committed design update. The other findings stay as notes on this spike. The result document under docs/spikes comes with the PR that completes the spike, not now.
+    6. Run it once fully after the change and put the new counts into the PR text; if a result differs from the 25 held and 14 gaps reported before, say which and why. If a gap that became a bug turns out to be a false result, tell the advisor and the product seat at once.
+    Then full CI and one review of the changed parts.
+  created_at: 2026-12-07T05:15:55.816163265Z
+  modified_at: 2026-12-07T05:15:55.816163265Z
   session_id: 01a24459-c099-7012-aec1-290732dc800f
   harness_version: 2.1.337 (Claude Code)
 history:
