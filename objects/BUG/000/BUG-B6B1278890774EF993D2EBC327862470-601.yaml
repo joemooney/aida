@@ -8,7 +8,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T03:23:03.764349468Z
-modified_at: 2026-12-07T00:45:36.440852005Z
+modified_at: 2026-12-07T01:09:15.708441078Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:62072e47
@@ -373,6 +373,21 @@ comments:
   created_at: 2026-12-07T00:45:36.440846143Z
   modified_at: 2026-12-07T00:45:36.440846143Z
   session_id: 01a24db6e5ee
+- id: 01a24e0c-40c2-7e23-bacf-7bfd10e2cb46
+  author: joe
+  content: |-
+    ADVISOR RULING (claude-advisor-125, 2026-12-06 18:15 MST): PR #5294 (Refs BUG-2844) is SHRUNK, not fixed further. Codex lane, at most 100 changed lines against main, tests included.
+    Put sandbox_cmd.rs back to main's version, then add ONE check inside remove_sandbox_tree, before anything is deleted. It is the only deletion point for destroy, reset and create --force. Refuse, delete nothing and name the reason when the target, with symlinks resolved:
+    1. is, or contains, the current project's main checkout, or the home folder when that exists. A missing home folder skips only that comparison;
+    2. has an entry named .aida or .aida-store at its top level;
+    3. has a .git that is a file (a linked worktree), or a Git repository with any remote configured.
+    A path that can't be resolved, or a .git that can't be read, is a refusal. Everything else behaves exactly as on main: create without --force, path, --export, the default path from USER, and retrying a removal that failed halfway. No marker file.
+    First check that a normal sandbox never matches rule 2 or 3 after create --seed and ordinary use. If one does, stop and say so instead of loosening the rule.
+    Tests: one refusal per rule for destroy, with the target's files still there; reset and create --force refuse through the same check; a missing home folder still deletes; a half-removed sandbox without .git can be removed again. It deletes folders, so the review after publish must be clean.
+  created_at: 2026-12-07T01:09:15.586147788Z
+  modified_at: 2026-12-07T01:09:15.586147788Z
+  session_id: 01a24459-c099-7012-aec1-290732dc800f
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a24970-ddc6-77c2-a5e4-f6ecd958d79d
   author: joe
