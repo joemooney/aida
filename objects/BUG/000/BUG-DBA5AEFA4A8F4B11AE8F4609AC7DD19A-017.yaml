@@ -17,7 +17,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T04:47:12.378557077Z
-modified_at: 2026-12-07T06:57:49.638269659Z
+modified_at: 2026-12-07T18:36:36.429939398Z
 req_type: Bug
 tags:
 - bridge
@@ -138,6 +138,34 @@ comments:
   created_at: 2026-12-07T06:57:49.638262883Z
   modified_at: 2026-12-07T06:57:49.638262883Z
   session_id: 01a24459-c099-7012-aec1-290732dc800f
+  harness_version: 2.1.337 (Claude Code)
+- id: 01a251cb-2199-7da1-89b3-4e1fd60bc41a
+  author: joe
+  content: |
+    ADVISOR BRIEF (claude-advisor-125, 2026-12-07 11:50 MST), slice 2: only the four points below, at most 120 changed lines. The older review findings on this spec belong to #5325, which is on main; the open ones are points 1 to 4 here.
+
+    # BUG-dba5aefa4a8f4b11ae8f4609ac7dd19a-017, remainder after PR #5325: say what happened to a label when origin did not take it. CODEX lane, fresh branch bug-node-label-messages from origin/main. The launcher has already checked it out; do not stop because it exists. Any lane host is valid; do not check the hostname. Read the spec first (`aida show BUG-dba5aefa4a8f4b11ae8f4609ac7dd19a-017 --full --comments`), with its acceptance criteria and the newest ADVISOR comments; they are binding and win over this brief. START CONDITION: #5325 (labels go to the mirrors only after origin accepted them) is on origin/main; if not, stop and say so. CAP: at most 120 changed lines, additions plus deletions, tests included.
+    DO, in this order:
+    1. TIMEOUT: if the push to origin runs into AIDA's time limit, `mutate_cas` (aida-core/src/node_alias.rs) returns an error after the label was committed locally, and the new message in aida-cli-lib/src/node_cmd.rs is skipped. Say that the label is saved locally, that origin did not confirm it (it may or may not have it), that the mirrors were left unchanged, and name `aida db sync --push` as the next step.
+    2. REFUSED, THEN UNREACHABLE: origin rejects the push because it moved on, and the fetch for the retry then fails. The label commit has been taken back by then. Say that origin refused and could not be read again, with both reasons, that the label was NOT saved, that the mirrors were left unchanged, and that the same command must be run again. Do not suggest `aida db sync --push` here, because there is nothing left to publish.
+    3. TEST WITH A REAL REFUSAL: a reachable origin that declines the push itself (a receive hook in a local bare repository), not an injected result. Assert the actual reason in the message and an unchanged mirror. Replace the existing injected rejection case with it.
+    4. COMMENT: the documentation of `mutate_cas` still describes the old behaviour after a failed push to origin. Correct it.
+    Tests for 1 and 2 as well, with the existing fixtures and no real waiting. Each must fail without its change.
+    DON'T CHANGE: the normal retry after a collision, the number of attempts, the rollback, what is pushed and in which order, clones without origin or not allowed to push to it.
+    IF THE CAP IS NOT ENOUGH, DO NOT PUNT: publish the points that are complete and tested, in the order above, and list the rest exactly in the PR body. Never publish a point without its test.
+    TITLE: "[AI:codex] fix(node): explain a label that origin did not accept (Refs BUG-dba5aefa4a8f4b11ae8f4609ac7dd19a-017)". Use the completing form "(BUG-dba5aefa4a8f4b11ae8f4609ac7dd19a-017)" only if every criterion of the spec is met at your head; say in the PR body which test proves each one. Trace comments say trace:BUG-dba5aefa4a8f4b11ae8f4609ac7dd19a-017 | ai:codex.
+    GATES (a TIMEOUT IS A FAIL; do NOT publish on rc=124): `RUST_TEST_THREADS=4 cargo test --profile agent -p aida-cli-lib --lib -- node_cmd` and `RUST_TEST_THREADS=4 cargo test --profile agent -p aida-core --lib -- node_alias` rc=0 each, OR every failing test also fails on unmodified origin/main in this same seat (run both, paste both), then publish and FLAG it; `cargo fmt --all -- --check` rc=0; `umask 022; make check-ci-fast` rc=0, BEFORE PUSHING. The independent review happens AFTER publish, by the advisor. COMMIT and PUSH to the existing branch.
+    CI GUARDS (`make check-ci-fast` does NOT run these; 5 PRs went red on them today): before pushing, ALSO run `cargo test --profile agent -p aida-ci-guards --lib` and `cargo test --profile agent -p aida-cli-lib --lib -- story_1888_gate_paths_tests story_1728_command_registry_tests`, rc=0 each, in the foreground. Common causes: a new AIDA_* env read needs a disposition (story_2326); printed spec IDs use `friendly_id()`, not `.display_id()`; no vendor-name string literals outside vendors/; a new config.toml read is registered in scripts/config-trust.toml; new authority code belongs under gate/ with its marker. Fix the cause; never raise a baseline to pass.
+    If you add, rename or remove a CLI command or flag, ALSO run `cargo test --profile agent -p aida-cli --test bug_1502_format_json_audit` (rc=0), and regenerate the checked-in audit in the same commit if it says so.
+
+    RULES FROM JOE (2026-12-06), for every lane:
+    - Anything that works on main and breaks in this PR is a p1: fix it before publishing.
+    - If the PR leaves any part of its spec unmet, its title and commits say "(Refs SPEC-ID)", never the bare completing "(SPEC-ID)".
+
+    TITLE ID: if the publisher shortens the ID in the title or the commit subject to the spec's display ID (BUG-NNNN), that is fine. Keep (Refs ...) where this brief asks for it. It is NOT a reason to punt.
+  created_at: 2026-12-07T18:36:36.429939398Z
+  modified_at: 2026-12-07T18:36:36.429939398Z
+  session_id: 01a251c9-b665-7161-8ab9-6aeb38b1fc05
   harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a24ed8-f36b-72a0-ad7e-a9430075b54f
