@@ -15,12 +15,12 @@ description: |
   Not part of this: a force option, and any change to `seat_clone::destroy`, the salvage or the sandbox command.
 
   About 120 changed lines, tests included. Base: integration. It deletes folders, so it needs a clean independent review before it lands.
-status: NeedsAttention
+status: Approved
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T14:44:33.348417873Z
-modified_at: 2026-12-07T22:01:11.996711914Z
+modified_at: 2026-12-07T22:01:22.297643961Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:243ddbb9
@@ -345,6 +345,13 @@ comments:
   modified_at: 2026-12-07T22:01:11.509726150Z
   session_id: 01a2524c-d51e-79b1-ad0c-f2e46ff3bc77
   harness_version: 2.1.337 (Claude Code)
+- id: 01a25286-9879-77d1-a8e2-5f2aa65f9109
+  author: joe
+  content: 'Returned from NeedsAttention to Approved via `aida queue rework`. It was shelved on: reviewer/verdict:request-changes: REQUEST CHANGES for d355f59690f0 (round 2), TASK-HOME-2145. The restored regression test and documentation cover ordinary manual removal, but an unrelated process in a sibling checkout now blocks cleanup for an already-removed seat with an Unknown lease. Pinned main 8856f62e52d4532f0f504e68fc2669a683d1a1af and integration 15e2643f055e3a60488ecbef9c00669345ab5d4c agree on the prior dismissal behavior. The integration merge base is c2bc8422e402. The head is four commits behind integration. Integration has since changed the line-comment test and CI workflow. The unrelated test edit was dropped from the PR, and no finding depends on either stale-base change.. No triage reason was given.'
+  created_at: 2026-12-07T22:01:22.297642412Z
+  modified_at: 2026-12-07T22:01:22.297642412Z
+  session_id: 01a2524c-d51e-79b1-ad0c-f2e46ff3bc77
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a250f8-a8e9-7881-9cc7-0491664ab6da
   author: joe
@@ -424,6 +431,15 @@ history:
   - field_name: status
     old_value: Done
     new_value: NeedsAttention
+- id: 01a25286-9879-77d1-a8e2-5f1441868e67
+  author: joe
+  timestamp: 2026-12-07T22:01:22.297620364Z
+  session_id: 01a2524c-d51e-79b1-ad0c-f2e46ff3bc77
+  harness_version: 2.1.337 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: NeedsAttention
+    new_value: Approved
 filed_at:
   code_sha: 35cf1016def7800bd19874026078afb99eea4af5
   branch: main
@@ -433,14 +449,3 @@ filed_at:
   vendor: claude
   session: 01a250ee-b024-74b2-abe2-e33a98dff9fe
   harness_version: 2.1.337 (Claude Code)
-failure_reason:
-  phase: reviewer
-  phase_index: 3
-  kind: verdict:request-changes
-  detail: |-
-    REQUEST CHANGES for d355f59690f0 (round 2), TASK-HOME-2145. The restored regression test and documentation cover ordinary manual removal, but an unrelated process in a sibling checkout now blocks cleanup for an already-removed seat with an Unknown lease. Pinned main 8856f62e52d4532f0f504e68fc2669a683d1a1af and integration 15e2643f055e3a60488ecbef9c00669345ab5d4c agree on the prior dismissal behavior. The integration merge base is c2bc8422e402. The head is four commits behind integration. Integration has since changed the line-comment test and CI workflow. The unrelated test edit was dropped from the PR, and no finding depends on either stale-base change.
-
-    AC1 PARTIAL. Initial path checks precede archive and retirement, and the fixture checks replacement between caller checks. The destructive operations follow additional preparation without a final path and identity check. AC2 PARTIAL. Stable live and unreadable clone leases refuse, including for manually removed clones. The missing-seat parent scan introduces the sibling-holder regression. Linked seats, incomplete or exempted holder observations, and lease changes during preparation leave gaps in the claimed protection. AC3 PASS. The explicit-path handler propagates refusal and the category loop logs per-target refusals and continues. AC4 PARTIAL. The salvage-failure and unrelated-lease cases have fixture coverage, but the lease comparison and release remain separate operations. The title and implementing subjects claim completion despite the partial criteria. The five previously deferred acceptance findings still apply at this head. The integration diff is 600 changed lines. FAST gates and compile were in progress at review time. Judgment is based on source and existing evidence, including the implementer’s reported fixture results. No local build or tests were run.
-  recovery_hint: address the review findings, move TASK-B6B1278890774EF993D2EBC327862470-2145 back to In Progress, and clear the PR hold only after approval
-  shelved_by: advisor
-  shelved_at: 2026-12-07T21:58:43.337160917Z
