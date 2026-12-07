@@ -23,7 +23,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T16:20:35.686266103Z
-modified_at: 2026-12-07T19:36:34.375854538Z
+modified_at: 2026-12-07T19:54:54.024844871Z
 req_type: Bug
 tags:
 - night-shift
@@ -741,6 +741,24 @@ comments:
   modified_at: 2026-12-07T19:02:48.356924413Z
   session_id: 01a251d8-db7a-7f83-b939-e2707e7f05a1
   harness_version: 2.1.337 (Claude Code)
+- id: 01a25212-cf9c-79f1-b189-e7dcf7df6448
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: 796877ff0fc61233c255a07ee8b03fe6e75581f1. The merge-base diff is empty in this native seat. I reviewed the 200-line working diff (189 additions, 11 deletions) and verified there are no untracked additions. Working diff SHA-256 is 0715098deb1d303e63d285edcf42f24ec31302d8835db3e3b4cf76fa999970b9.
+
+    AC3: [evidence: behavioral-test] This Refs slice batches the spec-status lookup in session_reap.rs:489 and cached_git_backend.rs:276. The first core run executed 186 passing tests. Its 600-scope fixture observed 596 full inventories through the legacy resolver, zero with a current projection, and one when the index was unavailable. The final fixture at cached_git_backend.rs:5115 extends coverage to an unreadable literal that must block alias expansion. The 600-session fixture at bug_home_024_finished_lease_tests.rs:785 exercises the actual lease scanner in a temporary repository, with one finished PR-prefixed spec and 599 missing scopes. The budgeted sibling traversal at session_reap.rs:2683 remains outside this slice.
+
+    AC1, AC2, AC4, and AC5 are outside this slice. The advisor's independent review belongs to the published head.
+
+    The batch uses the existing literal-first alias resolver and numeric identity rules, keeps the canonical YAML status, and refuses status credit on ambiguity, a failed literal read, or a locator that disagrees with the object. A stale index or dirty object tree falls back to one shared inventory. No permission, review handoff, teardown, ordering, cursor, checkpoint, or deadline code changed. The status predicate in lane liveness still uses the shared lookup. The fixtures cover unknown scopes, duplicate scopes, a real PR-prefixed spec, case, padding, agreed IDs, the full node ID and the installed node label.
+
+    Formatting, whitespace, and the Python structural guard passed. The launcher is still running or queuing the final Rust and FAST gates. No live project reap or hygiene command was invoked.
+  created_at: 2026-12-07T19:54:54.024844871Z
+  modified_at: 2026-12-07T19:54:54.024844871Z
+  session_id: 01a25201b8ce
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a24c2d-cba1-7793-9d60-63807a6b38c8
   author: joe
