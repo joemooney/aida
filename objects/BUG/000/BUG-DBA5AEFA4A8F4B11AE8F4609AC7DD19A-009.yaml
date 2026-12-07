@@ -34,7 +34,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T20:26:14.779276861Z
-modified_at: 2026-12-07T06:52:36.205517392Z
+modified_at: 2026-12-07T06:56:35.851831255Z
 req_type: Bug
 comments:
 - id: 01a24d13-4556-72a1-ace0-e6d26c3941bc
@@ -595,6 +595,23 @@ comments:
     GATE: the targeted tests for the changed files, cargo test -p aida-ci-guards --lib and make check-ci-fast. rc=0, OR every failure also fails on origin/main in the same seat (paste both runs); then publish and flag.
   created_at: 2026-12-07T06:52:12.024253918Z
   modified_at: 2026-12-07T06:52:12.024253918Z
+  session_id: 01a24459-c099-7012-aec1-290732dc800f
+  harness_version: 2.1.337 (Claude Code)
+- id: 01a24f49-7ce7-7e73-815d-3b3baa6be5b7
+  author: joe
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (PR #5326):
+    Verdict: CHANGES REQUESTED
+    Reviewed commit: ca05ad5e8502
+    Recorded: 2026-12-07T06:29:00.401427629+00:00
+    Findings:
+    1. Slice 1 point 2 requires that “If the claim changed in the store or on origin in between, it starts over or refuses.” In coordination.rs:1368–1378 the new path qualifies an expired, exited holder without an exact lease. Suppose origin publishes a live successor after this clone's refresh, then push_exact times out before the stale replacement is acknowledged. The error branch at coordination.rs:1533–1548 returns Unavailable even when rollback succeeds, and session_start.rs:2736–2750 warns and proceeds locally, admitting a second holder while the live successor owns the origin claim. A clean non-fast-forward response retries, but the timeout follows a different branch. Pinned main 85778c58 refuses this initial absent-lease claim at the holder check before attempting a push. Require verified publication or refuse/retry ambiguous publication for this newly admitted replacement path. Cover the timeout after another clone publishes a successor.
+    2. Slice 1 point 1 requires that “its lease [be] absent, and its recorded seat folder gone” and that unknown evidence refuse. At coordination.rs:1000–1010, exact lease ENOENT and seat symlink_metadata ENOENT also cover failed lookup through a dangling ancestor. For example, keep the exact claim and exited worker record readable in the holder clone, but make the symlinked parent of its recorded seat temporarily unavailable while the seat remains on that backing volume. With the other evidence positive and the exact lease actually absent, this path accepts and replaces the claim even though it has not shown that the seat was removed. The lease reader likewise returns Ok(None) when a dangling ancestor prevents reaching its directory (leases.rs:344–350). Pinned main 85778c58 refuses the absent-lease case in plain admission. Establish absence through readable, validated parent paths and test unresolved ancestors separately from a genuinely absent leaf.
+    3. The same-clone successor protection after store refresh is untested. The new test at coordination.rs:2565 starts with the other lease already on local disk and returns before refresh. The existing post-refresh test at coordination.rs:4824 only switches the clone and uses an unbound successor. Both pass if the new lease-ID check at coordination.rs:1729 is removed while retaining the previous clone check, yet in production that mutation would let an old session delete a same-clone successor first seen on origin. Add a fixture with the ending lease in the local snapshot and a different lease for the same clone and scope on origin. Assert survival, no release commit, and the retained-lease signal.
+    4. Slice 1 point 2 says “It says in one line which claim it replaced and why.” At coordination.rs:1426–1434 an absent-lease reclaim and an existing dead-lease reclaim both print “confirmed dead by its exact lease or expired local holder evidence.” With a single expired holder and no lease, the output lists both possible reasons although only the expired-holder proof applies. Preserve the successful proof type for each checked claim and render the reason actually used. Pinned main 85778c58 cannot reclaim this absent-lease holder without force.
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-12-07T06:55:45.895808642Z
+  modified_at: 2026-12-07T06:55:45.895808642Z
   session_id: 01a24459-c099-7012-aec1-290732dc800f
   harness_version: 2.1.337 (Claude Code)
 history:
