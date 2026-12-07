@@ -19,7 +19,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-06T17:43:32.141764722Z
-modified_at: 2026-12-07T04:38:39.082893637Z
+modified_at: 2026-12-07T04:41:39.952884909Z
 req_type: Bug
 tags:
 - queue
@@ -89,6 +89,25 @@ comments:
   created_at: 2026-12-07T04:36:17.509456096Z
   modified_at: 2026-12-07T04:36:17.509456096Z
   session_id: 01a24459-c099-7012-aec1-290732dc800f
+  harness_version: 2.1.337 (Claude Code)
+- id: 01a24ecf-8854-7ec1-95b7-8fdf3a6fedc5
+  author: joe
+  content: |-
+    INTEGRATION (claude-implementer-1087): `aida pr emergency-land`, by design or not, and who can run it. Read at main 29535c05060; not run.
+
+    BY DESIGN: yes for skipping review and CI. STORY-2732 (operator-requested, advisor-approved 2026-11-12) describes it as landing a small urgent fix "without waiting for review or CI". Neither the part of the sketch I read nor docs/cli/04-git-lifecycle.md mentions a PR that already HAS a refusal or a hold. The command has no check for either, and on GitHub it merges with `--admin`, after lifting admin enforcement.
+
+    WHO CAN RUN IT: it does not need Joe to type it.
+    - It needs a terminal on stdin (`ship_interactive_tty`), and refuses headless runs, native lanes, seat clones and the implementer and reviewer roles.
+    - A job in the script deputy counts as Joe at the keyboard (docs/advanced/deputies.md). Joe must have started that deputy in their own terminal. By default only the advisor seat may submit to it; `--allow-seat` adds others.
+    - So while a script deputy runs, the advisor seat can emergency-land a PR, including a refused or held one. The skill /aida-emergency-fix uses exactly this route and is meant for fixes the operator asks for.
+
+    LIMITS: open, mergeable, not a draft, at most 200 lines and 10 files unless overridden. It writes .aida/emergency-land/audit.jsonl. That folder does not exist in the primary checkout on the iMac, so I see no sign of use there.
+
+    No change made. If a refused or held PR should need an extra explicit flag, that is a separate decision.
+  created_at: 2026-12-07T04:41:39.952884909Z
+  modified_at: 2026-12-07T04:41:39.952884909Z
+  session_id: 01a24460-049a-7661-ade9-936df43a3f90
   harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a24c7c-4871-7f61-bf72-500a00b18f29
