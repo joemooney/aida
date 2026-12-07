@@ -8,7 +8,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T23:28:11.640918614Z
-modified_at: 2026-12-07T02:57:00.852777040Z
+modified_at: 2026-12-07T02:58:28.261977233Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:1e5b174c
@@ -243,6 +243,12 @@ comments:
   modified_at: 2026-12-07T00:33:16.579782443Z
   session_id: 01a24459-c099-7012-aec1-290732dc800f
   harness_version: 2.1.337 (Claude Code)
+- id: 01a24e70-3d25-7321-ac41-6424465e2110
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `bug-2839-mailbox-identity` at head `e1b65b8f1df1e1bf09b15ad5eb0d9e84d7949273`.'
+  created_at: 2026-12-07T02:58:28.261970791Z
+  modified_at: 2026-12-07T02:58:28.261970791Z
+  session_id: 01a24e6a4a0d
 history:
 - id: 01a24892-de7b-7c52-986e-6e3ae99b116b
   author: joe
