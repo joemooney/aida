@@ -27,7 +27,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T14:39:58.307943759Z
-modified_at: 2026-12-07T14:54:39.611885436Z
+modified_at: 2026-12-07T15:38:32.471751634Z
 req_type: Bug
 comments:
 - id: 01a250f4-13b4-7750-9f96-4f388f28040e
@@ -37,6 +37,25 @@ comments:
   modified_at: 2026-12-07T14:41:42.552513061Z
   session_id: 01a250e1-bf63-7902-a2a4-5547e31cb9f5
   harness_version: 2.1.337 (Claude Code)
+- id: 01a25128-1b23-7ed0-9977-f93ef4b1f3e7
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+
+    Reviewed HEAD: 575dbfabec2339e38b1b1dddd7387df74b3da81b and the 200-line pending native-seat diff. Checked origin/main...HEAD, HEAD against the worktree, and untracked status.
+
+    AC1: [evidence: behavioral-test] The BUG-2891 prompt regression injects absence from open changes (merged or closed), a different open change, and a refusal bound to a finished PR in the ledger.
+    AC2: [evidence: behavioral-test] The same regression checks that a fresh pickup with retired change findings omits the previous-round commit sentence and includes the explicit pickup brief.
+    AC3: [evidence: behavioral-test] The regression checks the matching open PR with both the comment fallback and a ledger verdict, and retains spec-only findings.
+    AC4: [evidence: behavioral-test] The unreadable lookup case reports the failure and drops the authoritative-task marker. The negative control reproduced the marker and previous-round claim with the check disabled.
+
+    Probes checked first-line syntax, ASCII positive IDs, PR/MR discrimination at the same number, CRLF handling, no-change results, and missing read evidence. The ledger path uses the record's change key when scope rendering gives it a spec header. The diff changes prompt evidence and retains the waiting-review checks.
+
+    The fixed regression passed. Formatting and the ratchet manifest passed, as did the 56 shared guards, 75 CLI guards and 48 FAST gates. The frozen negative control failed with the expected authoritative-task marker. The mixed-history remainder is an untimed active verdict whose brief ordering still consults older comment timestamps, plus ambiguity when several bound refusals answer before prompt classification.
+  created_at: 2026-12-07T15:38:32.471751634Z
+  modified_at: 2026-12-07T15:38:32.471751634Z
+  session_id: 01a250fedcb0
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a250f5-25c4-7ad3-8ae1-2f058f9cc4ae
   author: joe
