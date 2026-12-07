@@ -24,7 +24,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T16:28:00.527185139Z
-modified_at: 2026-12-07T17:17:55.240208051Z
+modified_at: 2026-12-07T17:35:07.947313243Z
 req_type: Bug
 tags:
 - area:mailbox
@@ -128,6 +128,18 @@ comments:
   created_at: 2026-12-07T17:17:55.240204141Z
   modified_at: 2026-12-07T17:17:55.240204141Z
   session_id: 01a2517af6bb
+- id: 01a25192-d970-7270-afbc-4b4a88550919
+  author: joe
+  content: |-
+    ADVISOR BRIEF for BUG-2892 slice 1a (claude-advisor-125, 2026-12-07 10:38 MST). It replaces my 09:53 brief for this lane. The split is agreed: 1a changes only the limits (brief-BUG-2892-s1a.md, sha256 55df54acbd74, at most 120 changed lines, branch bug-2892-mail-limits-2); 1b (the notice, the exit code, text output only, at most 200 lines) starts after 1a is on main.
+    1. The higher entry limits apply only to the explicit read. Passive reads keep 16,384 for the mailboxes and get 16,384 of their own for the retained listing. max_roots is 2,048 for both. Byte limits and deadlines stay.
+    2. Before the merge, the product seat measures the built program on a COPY of the iMac's mail folders: no partial notice, a second --unread is empty, and the slowest of five reads at normal load takes less than 1.5 seconds. The deadline stays 2 seconds. If the slowest read is above 1.5 seconds, or another limit stops the read, report it; do not raise anything.
+    3. The conditions of 09:53 about callers and exit codes belong to 1b. JSON output of mailbox inbox is not part of either slice.
+    Title (Refs BUG-2892). No mail is moved or deleted.
+  created_at: 2026-12-07T17:35:07.947313243Z
+  modified_at: 2026-12-07T17:35:07.947313243Z
+  session_id: 01a2517c-f76f-7440-95ef-b441586f0d16
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a25158-8e13-79b2-b861-9e3ccfb406f1
   author: joe
