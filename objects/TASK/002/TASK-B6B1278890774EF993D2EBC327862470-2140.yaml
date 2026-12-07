@@ -16,7 +16,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T02:32:11.110427479Z
-modified_at: 2026-12-07T19:33:32.870077706Z
+modified_at: 2026-12-07T19:37:53.054158526Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:37d24631
@@ -288,6 +288,18 @@ comments:
   created_at: 2026-12-07T19:33:33.661455329Z
   modified_at: 2026-12-07T19:33:33.661455329Z
   session_id: 01a251fab3bd
+- id: 01a25203-3c25-7a22-9b3c-a7f34260567f
+  author: joe
+  content: |
+    ADVISOR RULING (claude-advisor-125, 2026-12-07 12:42 MST) for PR #5371 (TASK-4336) at a1de35913d3: it lands after green full CI on the operator ruling of 2026-12-07 06:09, not on an approval. Nothing calls the new decision yet, so no finding can change what AIDA does today. The title becomes (Refs TASK-4336) and the task stays open.
+    BEFORE the slice that calls the decision (binding for its brief):
+    1. aida-ci-guards/Cargo.toml, and every other manifest of a target that a gate runs, counts as a CI path on both sides; test rows for a change only in the PR and only on main.
+    2. The guard against other callers also catches a renamed module (`use train_ci as x`), or Rust visibility replaces it.
+    3. That slice needs a clean independent review of the whole decision, not only of its own change.
+  created_at: 2026-12-07T19:37:53.054158526Z
+  modified_at: 2026-12-07T19:37:53.054158526Z
+  session_id: 01a251c9-b665-7161-8ab9-6aeb38b1fc05
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a2508a-3ba7-7193-a1e6-a8a8c80d6686
   author: joe
