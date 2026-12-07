@@ -1290,11 +1290,7 @@ fn apply_train_selection(
     for row in rows.iter() {
         selection.verify_marker(&row.name, row.run_id.as_deref())?;
     }
-    rows.retain(|row| {
-        !row.run_id
-            .as_ref()
-            .is_some_and(|id| selection.owned.contains(id))
-    });
+    rows.retain(|row| !selection.replaces_raw(row.run_id.as_deref()));
     for run in &selection.selected {
         rows.extend(run.rows()?);
     }
