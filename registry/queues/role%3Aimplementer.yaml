@@ -1,4 +1,10 @@
 - user_id: role:implementer
+  requirement_id: 01a1dbc1-7f4f-7341-8da2-6bbd12e9ee4f
+  position: -2035000
+  added_by: role:implementer
+  added_at: 2026-12-07T11:30:10.846141862Z
+  for_role: implementer
+- user_id: role:implementer
   requirement_id: 01a24c74-2e2d-7561-acc1-628955180369
   position: -2034000
   added_by: role:implementer
@@ -1753,13 +1759,6 @@
   position: 617000
   added_by: role:implementer
   added_at: 2026-11-08T19:04:22.243091203Z
-  for_role: implementer
-  added_by_machine: imac
-- user_id: role:implementer
-  requirement_id: 01a1dbc1-7f4f-7341-8da2-6bbd12e9ee4f
-  position: 625000
-  added_by: role:implementer
-  added_at: 2026-11-14T20:39:44.990127764Z
   for_role: implementer
   added_by_machine: imac
 - user_id: role:implementer
