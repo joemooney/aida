@@ -15,7 +15,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T13:08:11.538018156Z
-modified_at: 2026-12-06T23:38:17.694189530Z
+modified_at: 2026-12-07T00:03:00.607099988Z
 req_type: Task
 tags:
 - floor
@@ -127,6 +127,25 @@ comments:
   modified_at: 2026-12-06T21:55:35.994949244Z
   session_id: 01a24459-c099-7012-aec1-290732dc800f
   harness_version: 2.1.337 (Claude Code)
+- id: 01a24dcf-99dd-7bc0-8302-ddd5be491c0a
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: 8057450185 (PR #5259, merging origin/main eded6402dc into reviewed head 2f9f1bc4100e), plus the pending native-seat diff. Reviewed pending credential_posture.rs blob 8466d5a405b2e6881f60e9916b3d290090888da2. The seat has no untracked additions.
+
+    - AC1: [evidence: behavioral-test] credential_posture.rs:199 and :215 cover the three configuration values, defaulting, and typed rejection of malformed or unsupported values.
+    - AC2: [evidence: behavioral-test] credential_posture.rs:234 compares the literal full policy for all 54 role, vehicle, and mode combinations. The scoped rows include GITLAB_TOKEN, empty launch-owned GH_CONFIG_DIR, and the additive core.askPass reset.
+    - AC3: [evidence: manual-inspection] Inspected git diff origin/main...HEAD and the pending git diff. The resulting branch consists of the policy and its unit tests plus the existing module registration. Launcher and template changes belong to later slices.
+    - AC4: [evidence: manual-inspection] git diff --numstat reports 56 insertions and 40 deletions beyond the merge, for 96 changed lines under the ruling's 110-line cap. The full branch adds 298 lines against origin/main.
+
+    Deep pass. The GitLab token spelling matches the mutation resolver. The parser tests cover legal TOML inline comments, absent input, whitespace, case variants, and wrong value types. Exact whole-policy equality covers empty and populated lists, including a single missing entry. An isolated Git credential-fill probe with a disposable HOME invoked the configured askpass twice in the control and zero times with the empty override appended alongside the forced hooks and fsmonitor entries. The scoped probe refused the prompt. The policy reads no environment or files and grants no authority. Actual private directory creation, mask application, and appending to the seat's Git config are deferred to the wiring slices.
+
+    Validation. Exit 0 for all required checks. The credential posture module ran 3 tests on the final file (lane job j20261206T234120363-2-0). aida-ci-guards --lib ran 55 tests (j20261206T233942500-2-0). The gate-path and command-registry filters ran 75 tests in total (j20261206T233942518-2-0). make check-ci-fast passed (j20261206T233942504-2-0), as did cargo fmt --all -- --check and git diff --check.
+  created_at: 2026-12-07T00:03:00.607099988Z
+  modified_at: 2026-12-07T00:03:00.607099988Z
+  session_id: 01a24db87b9b
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a24b79-e742-7d22-9534-6d0d9a8a6915
   author: joe
