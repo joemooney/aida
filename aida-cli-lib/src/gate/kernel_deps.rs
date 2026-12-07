@@ -122,7 +122,13 @@ pub(crate) fn aida_home_dir() -> Option<std::path::PathBuf> {
 use crate::agent_registry::parent_pid_of;
 
 // trace:TASK-4292 | ai:codex
-pub(super) type ProcessObservation = (u32, String, Vec<String>);
+pub(super) type ProcessObservation = (u32, String, Vec<String>, Option<String>);
+
+// trace:TASK-4292 | ai:codex
+pub(super) fn process_exe_name(exe: &std::path::Path) -> Option<String> {
+    let name = exe.file_name()?.to_str()?;
+    Some(name.strip_suffix(" (deleted)").unwrap_or(name).to_owned())
+}
 
 pub(super) fn observe_parent(pid: u32) -> Option<ProcessObservation> {
     let start = aida_core::proc_identity::ProcIdentity::capture(pid).ok()?;
@@ -130,9 +136,12 @@ pub(super) fn observe_parent(pid: u32) -> Option<ProcessObservation> {
     let name = std::fs::read_to_string(format!("/proc/{pid}/comm")).ok()?;
     let raw = std::fs::read_to_string(format!("/proc/{pid}/cmdline")).ok()?;
     let cmd = raw.split_terminator('\0').map(str::to_owned).collect();
+    let exe = std::fs::read_link(format!("/proc/{pid}/exe"))
+        .ok()
+        .and_then(|path| process_exe_name(&path));
     (parent_pid_of(pid) == Some(parent)
         && aida_core::proc_identity::ProcIdentity::capture(pid).ok()? == start)
-        .then_some((parent, name, cmd))
+        .then_some((parent, name, cmd, exe))
 }
 
 // ── Contained launch evidence ───────────────────────────────────────────────

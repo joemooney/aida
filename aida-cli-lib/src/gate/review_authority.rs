@@ -718,6 +718,7 @@ pub(crate) fn live_ancestry() -> Vec<ProcEntry> {
     out
 }
 
+// trace:TASK-4292 | ai:codex
 pub(super) fn plain_terminal_ancestry(
     mut pid: u32,
     leader: u32,
@@ -725,7 +726,7 @@ pub(super) fn plain_terminal_ancestry(
 ) -> bool {
     let mut found = false;
     let mut seen = std::collections::HashSet::from([pid]);
-    while let Some((parent, name, cmd)) = observe(pid) {
+    while let Some((parent, name, cmd, exe)) = observe(pid) {
         let runner = |arg: &str| {
             let bare = arg.rsplit('/').next().unwrap_or_default();
             bare == "aida" || bare.starts_with("aida-") || bare.starts_with("aida_")
@@ -733,12 +734,14 @@ pub(super) fn plain_terminal_ancestry(
         let Some(program) = cmd.first().filter(|arg| !arg.is_empty()) else {
             return false;
         };
+        let parents = [program.as_str(), name.trim_end()];
         if name.trim_end().is_empty()
             || is_agent_harness(name.trim_end(), &cmd)
             || (seen.len() > 1
-                && (runner(name.trim_end())
-                    || runner(program)
-                    || !plain_parent_args(program, &cmd[1..], runner)))
+                && parents
+                    .into_iter()
+                    .chain(exe.as_deref())
+                    .any(|name| runner(name) || !plain_parent_args(name, &cmd[1..], runner)))
         {
             return false;
         }
@@ -800,7 +803,7 @@ fn plain_parent_args(program: &str, args: &[String], runner: impl Fn(&str) -> bo
 // trace:TASK-4292 | ai:codex
 #[test]
 fn task_4292_checks_plain_terminal_chains() {
-    for (terminal, accepted) in [
+    let legacy = [
         ("herdr|server;bash", true),
         ("/usr/bin/python3|/usr/bin/terminator;bash", true),
         (
@@ -815,13 +818,37 @@ fn task_4292_checks_plain_terminal_chains() {
         ("python3|/home/u/script.py;bash", false),
         ("python3|/usr/bin/../../tmp/x.py;bash", false),
         ("perl|/usr/bin/x;bash", false),
-    ] {
+    ];
+    let observed = [
+        ("myrunner", "/usr/bin/node", "myrunner", false),
+        ("nodejs", "", "custom", false),
+        ("worker", "/usr/bin/python3.12", "custom|/opt/app.py", false),
+        (
+            "terminator",
+            "/usr/bin/python3.12",
+            "/usr/bin/python3|/usr/bin/terminator",
+            true,
+        ),
+        ("ghostty", "/usr/bin/ghostty", "ghostty", true),
+        ("herdr", "/usr/bin/herdr", "herdr|server", true),
+        ("herdr", "/usr/bin/herdr (deleted)", "herdr|server", true),
+        ("bash", "/usr/bin/bash", "-bash", true),
+        ("sh", "/usr/bin/dash", "sh|-c|/bin/bash --posix", true),
+    ];
+    let legacy = legacy.map(|(argv, ok)| ("", "", argv, ok));
+    for (comm, exe, terminal, accepted) in legacy.into_iter().chain(observed) {
         let chain = format!("init;{terminal};aida");
         let chain: Vec<_> = chain.split(';').collect();
         let pid = chain.len() as u32;
         let actual = plain_terminal_ancestry(pid, pid - 1, |pid| {
-            let args = chain[pid as usize - 1].split('|').map(str::to_owned);
-            Some((pid - 1, args.clone().next().unwrap(), args.collect()))
+            let args = chain[pid as usize - 1].split('|');
+            let (name, exe) = if pid == 2 && !comm.is_empty() {
+                (comm, exe)
+            } else {
+                (args.clone().next().unwrap(), "")
+            };
+            let exe = super::kernel_deps::process_exe_name(Path::new(exe));
+            Some((pid - 1, name.into(), args.map(str::to_owned).collect(), exe))
         });
         assert_eq!(actual, accepted, "{terminal}");
     }

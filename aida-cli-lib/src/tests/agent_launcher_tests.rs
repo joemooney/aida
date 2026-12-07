@@ -5840,10 +5840,10 @@ fn task_4292_launch_fixture(failure: Option<&str>) {
         let cli = crate::TEST_CLI.try_parse_from(argv)?;
         handle_agent_command(&cli.command.registered::<AgentArgs>().inner)
     };
-    type ObservedProcess = (u32, String, Vec<String>);
+    type ObservedProcess = (u32, String, Vec<String>, Option<String>);
     fn process(parent: u32, name: &str, cmd: &str) -> ObservedProcess {
         let argv = cmd.split_whitespace().map(str::to_owned).collect();
-        (parent, name.into(), argv)
+        (parent, name.into(), argv, None)
     }
     fn plain(pid: u32) -> Option<ObservedProcess> {
         Some(match pid {
