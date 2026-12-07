@@ -21,11 +21,12 @@ priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T06:52:44.704043642Z
-modified_at: 2026-12-07T18:46:51.781409654Z
+modified_at: 2026-12-07T19:16:38.703936823Z
 req_type: Bug
 tags:
 - area:hooks
 - area:ux
+- deferred-comment:finding-hash:366bc297
 - track:integration
 relationships:
 - rel_type:
@@ -75,6 +76,19 @@ comments:
   created_at: 2026-12-07T18:04:36.571281115Z
   modified_at: 2026-12-07T18:04:36.571281115Z
   session_id: 01a2518a8b73
+- id: 01a251ef-c8af-76e0-876f-ded64c145d83
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:366bc297
+
+    from-review:BUG-2882
+    Reviewed sha: fc73358f0068ab0b8421481970bbe71bc120f205
+
+    BUG-2891 AC3 says “Findings of the spec's open PR lead the prompt as today.” In a ledgerless pickup with no selected change key, give the spec five newer durable blocks for distinct merged or closed changes and one older durable block for a still-open promotion PR. The observer can answer for all six, but durable_findings at rework_direction.rs:477 skips the sixth lookup, labels that open refusal history, and emits no actionable review findings. Preserve a bounded way to reach the relevant open candidate, or surface budget exhaustion as unresolved evidence instead of classifying the unchecked refusal as history. Add a fixture whose open candidate is beyond the observation cap. On protected main 032e984b2fb0b02f24574acbfb2458d1ed73876c this mixed history already picked the newest stale refusal, so this is an unmet claimed criterion rather than a regression against main.
+  created_at: 2026-12-07T19:16:38.703932525Z
+  modified_at: 2026-12-07T19:16:38.703932525Z
+  session_id: 01a251eafc62
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a24f8d-ca09-7732-98d8-340a1c124001
   author: joe
