@@ -1,0 +1,18 @@
+{
+  "id": "main-red-7a07356145df283737ac4bccf4fe427dfea129a2-advisor",
+  "thread_id": "main-red-7a07356145df283737ac4bccf4fe427dfea129a2",
+  "from": "red-main-watch",
+  "to": {
+    "kind": "agent",
+    "agent": "advisor"
+  },
+  "timestamp": 1796670593725,
+  "body": "Main is red at 7a07356145df283737ac4bccf4fe427dfea129a2 (feat(review): local line comments with inline and outdated display (Refs STORY-HOME-924) (#5359)).\nPR: #5359\nSpecs: STORY-B6B1278890774EF993D2EBC327862470-924\nFailing:\n- Build (ubuntu-latest) (https://github.com/joemooney/aida/actions/runs/47890389145/job/146886311719)\n  failed steps: Require every CI lane\n  | (the job log could not be read yet: `/usr/bin/gh api repos/{owner}/{repo}/actions/jobs/146886311719/logs` failed (exit status: 1))\nThe live binary stays on the last green commit, 8988f985125d.\n\nIf the red survives an independent re-run or 30 minutes it is confirmed. Merging continues meanwhile.",
+  "subject": "main is red at 7a07356145df: Build (ubuntu-latest)",
+  "urgent": true,
+  "intent": "request",
+  "retracted": false,
+  "deleted": false,
+  "archived": false,
+  "from_source": "explicit"
+}
