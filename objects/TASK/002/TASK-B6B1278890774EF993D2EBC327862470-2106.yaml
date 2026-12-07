@@ -3,12 +3,12 @@ spec_id: TASK-b6b1278890774ef993d2ebc327862470-2106
 agreed_id: TASK-4288
 title: '#4870 extras E4: host-brokered Pass-0 cross-file lookup and CodeGraph base-type edges, with bounded cost'
 description: 'Source commit 278e99b62e6 (~610 lines; split into E4a lookup and E4b edges). AC1: Pass-0 cross-file lookup is brokered by the host and gives the reviewer the referenced definitions. AC2 (finding fe3f4f82): the extra vendor call is skipped when no lookup is needed, bounded in time, and its cost accounted in the report. Salvage: origin salvage/task-3972-4870-de92bfae. Port the commit onto a FRESH branch from main, adapting to current main; ≤250 changed lines (split further and note the split if the port exceeds 250). Tests with fake vendor runners only (no network). Keep changes inside the review modules (review_prepare, launch/review_*, vendors/review_runner, aida-core review_engine). User-facing help/docs updated if behaviour is visible.'
-status: Approved
+status: Completed
 priority: High
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-05T21:14:27.487511003Z
-modified_at: 2026-12-07T04:42:51.689403884Z
+modified_at: 2026-12-07T04:46:05.590339057Z
 req_type: Task
 tags:
 - review-adoption
@@ -51,6 +51,15 @@ history:
   author: joe
   timestamp: 2026-12-05T23:14:19.377740243Z
   changes: []
+- id: 01a24ed2-c516-7ae3-994d-648438a36cc1
+  author: joe
+  timestamp: 2026-12-07T04:46:05.590335782Z
+  session_id: 01a24459-c099-7012-aec1-290732dc800f
+  harness_version: 2.1.337 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: Approved
+    new_value: Completed
 filed_at:
   code_sha: 61556433ad199ba0eeaafcc64118e01ae8622ff7
   branch: main
@@ -60,3 +69,6 @@ filed_at:
   vendor: claude
   session: 01a2445a-dc4d-7440-a2cf-e5ad10c18659
   harness_version: 2.1.337 (Claude Code)
+implementation_info:
+  implemented: false
+  completed_at: 2026-12-07T04:45:03.543270341Z
