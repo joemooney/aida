@@ -179,6 +179,29 @@ impl Private {
         Ok(())
     }
 
+    // trace:BUG-dba5aefa4a8f4b11ae8f4609ac7dd19a-014 | ai:codex
+    pub fn try_message_lock(&self, name: &str) -> Result<File> {
+        self.lock_message_file(name, self.file(name, true)?.unwrap())
+    }
+
+    fn lock_message_file(&self, name: &str, file: File) -> Result<File> {
+        match file.try_lock_exclusive() {
+            Ok(()) => {}
+            Err(e) if e.kind() == std::io::ErrorKind::WouldBlock => bail!(
+                "An earlier run for this message may still be writing. Nothing was changed; wait until it has ended, then run the same command again."
+            ),
+            Err(e) => return Err(e.into()),
+        }
+        self.revalidate()?;
+        let opened = file.metadata()?;
+        let named = self.file(name, false)?.map(|f| f.metadata()).transpose()?;
+        anyhow::ensure!(
+            named.is_some_and(|m| (m.dev(), m.ino()) == (opened.dev(), opened.ino())),
+            "Message lock identity changed; nothing was changed"
+        );
+        Ok(file)
+    }
+
     pub fn write(&self, name: &str, bytes: &[u8]) -> Result<()> {
         if bytes.len() > 65536 {
             bail!("Transport private file exceeds size limit");
@@ -224,4 +247,15 @@ impl Private {
         }
         result.map_err(|_| anyhow::anyhow!("Transport private persistence failed"))
     }
+}
+
+#[cfg(test)]
+#[test]
+fn intake_refuses_replaced_message_lock() {
+    let dir = tempfile::tempdir().unwrap();
+    let private = Private::open(dir.path()).unwrap();
+    let opened = private.file("message.lock", true).unwrap().unwrap();
+    std::fs::rename(dir.path().join("message.lock"), dir.path().join("old")).unwrap();
+    drop(private.file("message.lock", true).unwrap());
+    assert!(private.lock_message_file("message.lock", opened).is_err());
 }

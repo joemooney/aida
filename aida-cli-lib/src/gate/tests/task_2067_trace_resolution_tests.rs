@@ -248,4 +248,15 @@ fn bug_056_an_agreed_id_named_spec_scopes_its_canonical_object() {
         store_snapshot_stable(root, &before, &after, &EvidenceScope::of_ids(["BUG-26"])),
         "without the alias the write would have counted as stable"
     );
+    let mut map = aida_core::node_alias::NodeAliasMap::default();
+    assert!(map.set("HOME", "fedcba9876543210fedcba9876543210").is_ok());
+    write(root, &map.expand("TASK-HOME-2139").unwrap(), None);
+    let _aliases = aida_core::node_alias::install_for_thread(map);
+    store.requirements = aida_core::object_store::load_all_objects(&root.join("objects")).unwrap();
+    let ids = crate::pr_service::ship_gate_known_ids(root, "task-home-2139", None, None);
+    let specs = resolve_exclusion_specs(Some(&store), root, &ids, Default::default(), false);
+    let refusal = judge_exclusion_spec(&specs[0], &Default::default(), false).unwrap_err();
+    assert!(matches!(&refusal, MandateRefusal::SpecsUnresolved(Some(_))));
+    let message = refusal.message(42);
+    assert!(message.contains("TASK-HOME-2139. Use full ID in branch name or PR title"));
 }

@@ -1569,7 +1569,7 @@ pub(crate) enum MandateRefusal {
     NotAdvisor { seat: Option<String> },
     PrincipalMismatch { mandate: String, grant: String },
     OverrideStale,
-    SpecsUnresolved,
+    SpecsUnresolved(Option<String>), // trace:BUG-dba5aefa4a8f4b11ae8f4609ac7dd19a-020 | ai:codex
     // trace:TASK-1790 | ai:codex
     TraceEvidenceUnreadable(String),
     AlwaysHuman { spec: String, class: String },
@@ -1612,7 +1612,10 @@ impl MandateRefusal {
             Self::OverrideStale => {
                 "`--override-stale-approval` is never honoured under a mandate".to_string()
             }
-            Self::SpecsUnresolved => {
+            Self::SpecsUnresolved(Some(id)) => {
+                format!("Unresolved spec ID {id}. Use full ID in branch name or PR title")
+            }
+            Self::SpecsUnresolved(None) => {
                 "what the PR ships could not be resolved to specs in the store".to_string()
             }
             Self::TraceEvidenceUnreadable(why) => format!(
@@ -1957,7 +1960,7 @@ fn hold_cover<'a>(c: &ShipCheck<'a>) -> std::result::Result<&'a Mandate, Mandate
         }
     }
     if !c.specs_resolved || !c.specs.iter().any(|s| s.named) {
-        return Err(MandateRefusal::SpecsUnresolved);
+        return Err(MandateRefusal::SpecsUnresolved(None));
     }
     let ledger = c
         .ledger
@@ -1992,7 +1995,7 @@ pub(crate) fn judge_exclusion_spec(
 ) -> std::result::Result<(), MandateRefusal> {
     let id = &spec.id;
     if spec.named && spec.current.is_none() {
-        return Err(MandateRefusal::SpecsUnresolved);
+        return Err(MandateRefusal::SpecsUnresolved(Some(id.clone())));
     }
     let history = match &spec.history {
         Ok(history) => history,

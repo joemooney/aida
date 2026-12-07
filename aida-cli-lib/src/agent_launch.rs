@@ -429,7 +429,7 @@ pub(crate) fn handle_agent_command(cmd: &AgentCommand) -> Result<()> {
                 };
                 let (AgentNewCommand::Claude { common }
                 | AgentNewCommand::Codex { common, .. }
-                | AgentNewCommand::Antigravity { common }) = &mut resolved;
+                | AgentNewCommand::Antigravity { common, .. }) = &mut resolved;
                 common.role = role.clone();
                 common.spec = spec.clone();
                 common.delegate_seats = delegate_seats.clone();
@@ -1094,7 +1094,10 @@ pub(crate) fn agent_new_command_for_type(token: &str) -> Option<AgentNewCommand>
             common,
             spec_positional: None,
         }),
-        "antigravity" => Some(AgentNewCommand::Antigravity { common }),
+        "antigravity" => Some(AgentNewCommand::Antigravity {
+            common,
+            uncontained: false,
+        }),
         _ => None,
     }
 }
@@ -1302,7 +1305,7 @@ pub(crate) fn dispatch_agent_new(cmd: &AgentNewCommand, git_read_only: bool) -> 
             description.clone(),
             *no_mail_wake,
         ),
-        AgentNewCommand::Antigravity { .. } => agent_new_antigravity(
+        AgentNewCommand::Antigravity { uncontained, .. } => agent_new_antigravity(
             role.clone(),
             spec.clone(),
             *force,
@@ -1323,9 +1326,12 @@ pub(crate) fn dispatch_agent_new(cmd: &AgentNewCommand, git_read_only: bool) -> 
                 *allow_duplicate,
                 !*no_duplicate_check,
             ),
-            AgentDefaultFlagOptions::new(!*no_default_flags, extra_flags.clone(), None)
-                .delegating(delegate_seats.clone())
-                .declaring_git_policy(git_read_only),
+            AgentDefaultFlagOptions {
+                uncontained: Some(*uncontained),
+                ..AgentDefaultFlagOptions::new(!*no_default_flags, extra_flags.clone(), None)
+                    .delegating(delegate_seats.clone())
+                    .declaring_git_policy(git_read_only)
+            },
             name.clone(),
             description.clone(),
         ),
@@ -1822,6 +1828,7 @@ pub(crate) struct AgentDefaultFlagOptions {
     // Only agent-new CLI declarations; other callers retain their existing output.
     // trace:STORY-1486 | ai:codex
     pub(crate) declared_git_read_only: Option<bool>,
+    pub(crate) uncontained: Option<bool>,
 }
 
 impl AgentDefaultFlagOptions {
@@ -1838,6 +1845,7 @@ impl AgentDefaultFlagOptions {
             delegate_seats: Vec::new(),
             seat: None,
             declared_git_read_only: None,
+            uncontained: None,
         }
     }
 
@@ -2914,6 +2922,7 @@ pub(crate) fn agent_new_codex_wake(
         description,
         bypass_sandbox,
         no_mail_wake,
+        None,
     )
 }
 
@@ -2932,11 +2941,20 @@ pub(crate) fn agent_new_antigravity(
     show_prompt: bool,
     verbose: bool,
     prompt: AgentPromptOptions,
-    resume: AgentResumeOptions,
+    mut resume: AgentResumeOptions,
     flag_options: AgentDefaultFlagOptions,
     name: Option<String>,
     description: Option<String>,
 ) -> Result<()> {
+    // trace:TASK-4292 | ai:codex
+    let uncontained = flag_options.uncontained == Some(true);
+    let operator = uncontained
+        .then(|| crate::gate::seat_authority::terminal_operator(Some("uncontained")))
+        .transpose()?;
+    if uncontained && resume.direct_target.is_some() {
+        anyhow::bail!("--uncontained conflicts with --resume");
+    }
+    resume.prompt_enabled &= !uncontained;
     // TASK-1781: a contained parent refuses agy before the role picker.
     // trace:TASK-1952 | trace:TASK-1781 | ai:claude
     refuse_uncontained_child_of_contained_parent(&AgentLaunchConfig {
@@ -2978,12 +2996,13 @@ pub(crate) fn agent_new_antigravity(
     if bypass_sandbox {
         default_args.push("--dangerously-skip-permissions".to_string());
     }
+    let vendor = session::HeadlessVendor::Agy.profile();
     let config = AgentLaunchConfig {
         delegate_seats: Vec::new(),
-        agent_type: "antigravity",
+        agent_type: vendor.launch_name,
         binary: "agy",
         default_args,
-        prompt_style: session::HeadlessVendor::Agy.profile().interactive_prompt,
+        prompt_style: vendor.interactive_prompt,
         contained: false,
     };
     // STORY-495: `--bypass-sandbox` is an explicit posture; without it the
@@ -3004,8 +3023,9 @@ pub(crate) fn agent_new_antigravity(
         flag_options,
         name,
         description,
-        bypass_sandbox,
+        bypass_sandbox || uncontained,
         false,
+        operator,
     )
 }
 
@@ -3047,6 +3067,7 @@ pub(crate) fn agent_new_with_config(
         description,
         explicit_permission,
         false,
+        None,
     )
 }
 
@@ -3072,6 +3093,7 @@ pub(crate) fn agent_new_with_config_wake(
     description: Option<String>,
     explicit_permission: bool,
     no_mail_wake: bool,
+    operator: Option<String>,
 ) -> Result<()> {
     let base = cwd
         .map(std::path::PathBuf::from)
@@ -3130,12 +3152,17 @@ pub(crate) fn agent_new_with_config_wake(
         .as_deref()
         .map(crate::seat_rotation::sanitize_seat)
         .transpose()?;
+    let explicit_args = config.default_args.len();
     apply_agent_default_flags(
         &mut config,
         &project_root,
         flag_options,
         explicit_permission,
     )?;
+    anyhow::ensure!(
+        operator.is_none() || config.default_args.len() == explicit_args,
+        "--uncontained requires a fresh launch without vendor passthrough flags; drop --extra-flag or use --no-default-flags"
+    );
     drop(composition);
     // BUG-2151: a contained parent contains every child, whatever the flags.
     // Checked before any preview or side effect. trace:BUG-2151 | ai:claude
@@ -3149,7 +3176,7 @@ pub(crate) fn agent_new_with_config_wake(
     // to InProgress before printing — the opposite of a dry preview.
     // trace:BUG-408 | ai:claude
     if context.show {
-        return print_dry_launch_context_at(&project_root, role, spec, &config, name, cwd);
+        return preview_context(&project_root, role, spec, &config, name, cwd, true).map(drop);
     }
     // TASK-1467: `--show-prompt` is a narrower dry preview than `--no-exec` —
     // just the initial prompt that would be sent, explicit or generated.
@@ -3360,7 +3387,7 @@ pub(crate) fn agent_new_with_config_wake(
         plan.name.cyan(),
         plan.name
     );
-    let launch_context = prepare_agent_launch_context(&config, &plan, context)?;
+    let launch_context = prepare_agent_launch_context(&config, &plan, context, true)?;
     if let Some(ctx) = &launch_context {
         eprintln!(
             "  {}: {}",
@@ -3421,7 +3448,34 @@ pub(crate) fn agent_new_with_config_wake(
     }
     // Retain routing intent through rotations; policy changes cannot downgrade it.
     let _wrapper_owner = wrapper.then(session::ClaudeWrapperComposition::enter);
-    run_tracked_agent_after_spawn(
+    let audit = if let Some(operator) = operator {
+        let cwd = plan.launch_cwd.canonicalize()?;
+        Some((operator, cwd, uuid::Uuid::new_v4().to_string()))
+    } else {
+        None
+    };
+    let record = |failure| -> Result<()> {
+        let Some((operator, cwd, attempt)) = &audit else {
+            return Ok(());
+        };
+        let kind = crate::events::EventKind::UncontainedLaunch {
+            vendor: config.agent_type.into(),
+            operator_shell_name: operator.clone(),
+            containment_debt: "TASK-3048".into(),
+            cwd: cwd.clone(),
+            failure,
+        };
+        let event = crate::events::Event::new(plan.current_spec.clone(), attempt, kind);
+        crate::events::emit_recorded(&plan.project_root, &event)
+            .map_err(anyhow::Error::msg)
+            .context("could not write the uncontained launch audit")
+    };
+    record(None)?;
+    if audit.is_some() {
+        eprintln!("warning: running without AIDA containment at the operator's request");
+    }
+    let started = std::cell::Cell::new(false);
+    let result = run_tracked_agent_after_spawn(
         &binary,
         &config,
         &plan,
@@ -3433,12 +3487,19 @@ pub(crate) fn agent_new_with_config_wake(
         launch_wake.state,
         rotate,
         || {
+            started.set(true);
             handle_guard.disarm();
             if let Some(receipt) = setup_receipt.as_mut() {
                 receipt.disarm();
             }
         },
-    )
+    );
+    if let Err(error) = &result {
+        if audit.is_some() && !started.get() {
+            record(Some(format!("{error:#}"))).with_context(|| format!("{error:#}"))?;
+        }
+    }
+    result
 }
 
 /// SPIKE-34: shape-mirror of `agent_new_with_config` for the `claude --bg`
@@ -3538,7 +3599,7 @@ pub(crate) fn agent_new_bg_dispatch(
     // to InProgress before printing — the opposite of a dry preview.
     // trace:BUG-408 | ai:claude
     if context.show {
-        return print_dry_launch_context_at(&project_root, role, spec, &config, name, cwd);
+        return preview_context(&project_root, role, spec, &config, name, cwd, false).map(drop);
     }
     // TASK-1467: see the foreground path's comment — same narrower-preview-first
     // ordering and no-side-effects contract for the `--bg` dispatch.
@@ -3705,7 +3766,7 @@ pub(crate) fn agent_new_bg_dispatch(
         eprintln!("  {}: {}", "role".bold(), role.cyan());
     }
 
-    let launch_context = prepare_agent_launch_context(&config, &plan, context)?;
+    let launch_context = prepare_agent_launch_context(&config, &plan, context, false)?;
     if let Some(ctx) = &launch_context {
         eprintln!(
             "  {}: {}",
@@ -5463,6 +5524,7 @@ pub(crate) fn prepare_agent_launch_context(
     config: &AgentLaunchConfig,
     plan: &AgentLaunchPlan,
     options: AgentContextOptions,
+    interactive: bool,
 ) -> Result<Option<AgentLaunchContext>> {
     if !options.enabled {
         return Ok(None);
@@ -5482,7 +5544,7 @@ pub(crate) fn prepare_agent_launch_context(
     if let Some(warning) = refresh_adoption_projection(&plan.launch_cwd) {
         eprintln!("{warning}");
     }
-    let body = render_agent_launch_context(config, plan, &token)?;
+    let body = render_agent_launch_context_for(config, plan, &token, interactive)?;
     std::fs::write(&path, &body).with_context(|| format!("writing {}", path.display()))?;
     if options.show {
         println!("{body}");
@@ -5790,23 +5852,24 @@ pub(crate) fn print_dry_launch_context(
     config: &AgentLaunchConfig,
     name: Option<String>,
 ) -> Result<()> {
-    print_dry_launch_context_at(project_root, role, spec, config, name, None)
+    preview_context(project_root, role, spec, config, name, None, true).map(drop)
 }
 // trace:BUG-2168 | ai:codex
-fn print_dry_launch_context_at(
+fn preview_context(
     project_root: &std::path::Path,
     role: Option<String>,
     spec: Option<String>,
     config: &AgentLaunchConfig,
     name: Option<String>,
     cwd: Option<&std::path::Path>,
-) -> Result<()> {
+    interactive: bool,
+) -> Result<String> {
     let plan = prepare_agent_launch_dry_at(project_root, role, spec, config.agent_type, name, cwd)?;
     let token = std::env::var("AIDA_AGENT_REGISTRY_TOKEN")
         .ok()
         .filter(|s| !s.trim().is_empty())
         .unwrap_or_else(|| Uuid::now_v7().to_string());
-    let body = render_agent_launch_context(config, &plan, &token)?;
+    let body = render_agent_launch_context_for(config, &plan, &token, interactive)?;
     println!(
         "# DRY PREVIEW — no session was started.\n\
          A dedicated worktree + lease are created (and the spec flips to InProgress) \
@@ -5828,7 +5891,7 @@ fn print_dry_launch_context_at(
         decision
     );
     println!("{body}");
-    Ok(())
+    Ok(body)
 }
 
 // trace:STORY-436 | ai:codex
@@ -5836,6 +5899,15 @@ pub(crate) fn render_agent_launch_context(
     config: &AgentLaunchConfig,
     plan: &AgentLaunchPlan,
     token: &str,
+) -> Result<String> {
+    render_agent_launch_context_for(config, plan, token, true)
+}
+
+fn render_agent_launch_context_for(
+    config: &AgentLaunchConfig,
+    plan: &AgentLaunchPlan,
+    token: &str,
+    interactive: bool,
 ) -> Result<String> {
     let role = plan.role.as_deref().unwrap_or("unspecified");
     let mut out = String::new();
@@ -5877,10 +5949,14 @@ pub(crate) fn render_agent_launch_context(
     }
     out.push_str(&format!("- Context token: {token}\n\n"));
 
+    // trace:STORY-b6b1278890774ef993d2ebc327862470-930 | ai:codex
+    let native_implementer = interactive
+        && canonical_role_name(role) == "implementer"
+        && agent_containment_posture(config) == "native"
+        && !crate::autopilot::current_headless();
     out.push_str("## Role Guidance\n\n");
-    out.push_str(&role_guidance_for(&plan.project_root, role));
+    out += &role_guidance_for(&plan.project_root, role, native_implementer);
     out.push_str("\n\n");
-
     out.push_str(&render_adoption_guidance_section(&plan.launch_cwd));
 
     // A cold product/advisor session must see the independence boundary and
@@ -5895,9 +5971,12 @@ pub(crate) fn render_agent_launch_context(
 
     out.push_str("## Active Session\n\n");
     if let Some(spec) = &plan.current_spec {
-        let ship_instruction = orchestrated_implementer_ship_instruction(
-            std::env::var(orchestrator::VARIANT_ENV).ok().as_deref(),
-        );
+        let ship_instruction = match native_implementer {
+            true => "then follow the interactive native sandbox guidance below.",
+            false => orchestrated_implementer_ship_instruction(
+                std::env::var(orchestrator::VARIANT_ENV).ok().as_deref(),
+            ),
+        };
         out.push_str(&format!(
             "- **Spec: {spec} (your scope for this session)**\n"
         ));
@@ -5926,6 +6005,12 @@ fresh `aida agent new ... --spec NEXT-ID` session.\n"
         out.push_str("- No spec was provided at launch; start from the relevant queue head or pending brief.\n");
     }
     out.push('\n');
+
+    if native_implementer {
+        use crate::codex_native_sandbox::normal_terminal_publication;
+        let publication = normal_terminal_publication(&plan.launch_cwd, false);
+        out.push_str(&format!("## Interactive Native Sandbox\n\nGit metadata is read-only here, so do not commit, push or open a PR.\n\n{publication}\n\nRun one build at a time per build folder and wait for the result before ending the turn because build completion does not wake this session.\n\n"));
+    }
 
     out.push_str("## Pending Briefs\n\n");
     // BUG-569: bare agent-type snapshot scan — stay silent on type-class ambiguity.
@@ -6024,6 +6109,9 @@ fresh `aida agent new ... --spec NEXT-ID` session.\n"
         out.push_str(&format!(
             "- Inspect the assigned spec with `aida show {spec}`.\n"
         ));
+    }
+    if native_implementer {
+        return Ok(out);
     }
     out.push_str("- Ship with a trailing-parens spec trailer in the commit subject, ");
     out.push_str(orchestrated_implementer_ship_instruction(
@@ -8434,6 +8522,41 @@ mod task_1806_launch_mandate_tests {
             lease_id: None,
             native_session_id: None,
             resumed_from: None,
+        }
+    }
+
+    #[test]
+    fn launch_context_limits_interactive_native_guidance_to_implementers() {
+        let project = tempfile::tempdir().unwrap();
+        let mut plan = plan_at(project.path());
+        let mut config = agent_resume_launch_config("codex", project.path(), "test", "").unwrap();
+        let native = crate::codex_native_sandbox::CODEX_NATIVE_POSTURE.map(String::from);
+        config.default_args = native.to_vec();
+        plan.current_spec = None;
+        let (role, name) = (plan.role.clone(), Some(plan.name.clone()));
+        let opts = AgentContextOptions::new(true, false);
+        let ctx = prepare_agent_launch_context(&config, &plan, opts, false).unwrap();
+        let real = std::fs::read_to_string(ctx.unwrap().path).unwrap();
+        let preview =
+            preview_context(project.path(), role, None, &config, name, None, false).unwrap();
+        assert_eq!(
+            preview.split("## Role Guidance").nth(1),
+            real.split("## Role Guidance").nth(1)
+        );
+        assert!(!preview.contains("## Interactive Native Sandbox"));
+        for (vendor, role, scoped, sandboxed, expected) in [
+            ("codex", "implementer", true, true, true),
+            ("codex", "implementer", false, true, true),
+            ("claude", "implementer", false, true, false),
+            ("codex", "reviewer", false, true, false),
+            ("codex", "implementer", false, false, false),
+        ] {
+            config.agent_type = vendor;
+            config.default_args = if sandboxed { native.to_vec() } else { vec![] };
+            plan.role = Some(role.into());
+            plan.current_spec = scoped.then(|| "TASK-2000".into());
+            let context = render_agent_launch_context(&config, &plan, "t").unwrap();
+            assert_eq!(context.contains("## Interactive Native Sandbox"), expected);
         }
     }
 

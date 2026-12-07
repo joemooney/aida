@@ -2114,11 +2114,30 @@ true"#;
                 .unwrap_err()
                 .to_string();
         assert!(err.contains("native Codex sandbox"), "{err}");
-        assert!(err.contains("relaunch"), "{err}");
+        assert!(err.contains("aida ship <SPEC> -m '<type(scope): summary>' --no-merge"));
         let err = crate::codex_native_sandbox::refuse_native_publication(Some("native"), &clone)
             .unwrap_err()
             .to_string();
         assert!(err.contains("--commit-pending"), "{err}");
+    }
+
+    #[test]
+    fn native_publication_running_clone_guidance() {
+        let fx = fixture();
+        let clone = launch_clone_seat(&fx);
+        let text = crate::codex_native_sandbox::normal_terminal_publication(&clone, false);
+        assert!(text.contains("untracked files after the session ends") && !text.contains('`'));
+    }
+
+    #[test]
+    fn native_publication_unleased_clone_guidance() {
+        let tmp = tempfile::tempdir().unwrap();
+        let clone = tmp.path().join("aida-seat-unleased");
+        std::fs::create_dir(&clone).unwrap();
+        let result = crate::native_publication::declare(&clone, None, "fix: example", false, false);
+        let err = result.unwrap_err().to_string();
+        assert!(err.contains("recover the seat clone’s lease") && !err.contains('`'));
+        assert!(!err.contains(crate::seat_clone::UNVERIFIED_MAIN_SENTINEL));
     }
 
     /// TASK-2712: a Codex launch resolved from the main checkout is rescoped

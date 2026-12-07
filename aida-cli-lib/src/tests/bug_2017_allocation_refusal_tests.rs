@@ -93,7 +93,7 @@ fn bug_2017_best_effort_callers_stop_on_allocation_refusal() {
         "no claim may be written after a refusal"
     );
     let lease = claim_path(&b, "FR-1");
-    release_claim(&b, "FR-1", dir.path());
+    release_claim(&b, "FR-1", dir.path(), "ending-lease");
     assert!(
         lease.exists(),
         "release_claim must not delete after a refusal"
