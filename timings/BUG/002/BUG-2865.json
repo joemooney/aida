@@ -1,0 +1,66 @@
+{
+  "schema_version": 1,
+  "spec": "BUG-2865",
+  "publishes": [
+    {
+      "at": "2026-12-07T12:48:17.060725757Z",
+      "closed_by": "auto-bump"
+    }
+  ],
+  "events": [
+    {
+      "ts": "2026-12-07T11:34:03.778768041Z",
+      "spec": "BUG-2865",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 5345,
+        "verdict": "APPROVED",
+        "reviewed_sha": "5e8ec286be57de4b9495052fef76101c169a5e2d"
+      }
+    },
+    {
+      "ts": "2026-12-07T12:22:40.217392779Z",
+      "spec": "BUG-2865",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 5348,
+        "verdict": "CHANGES REQUESTED",
+        "reviewed_sha": "482608b44f2585f8349b1f8424c0383ef068a44a"
+      }
+    },
+    {
+      "ts": "2026-12-07T12:22:53.576807797Z",
+      "spec": "BUG-2865",
+      "kind": {
+        "event": "SpecShelved",
+        "phase": "reviewer",
+        "kind": "verdict:request-changes",
+        "detail": "Round 1 full sweep of PR 5348 at 482608b44f2585f8349b1f8424c0383ef068a44a as landed on protected main b9c670cfb744ba55503f94f0ccb9e67d21625a51 (tree 36c4a4fa48c219c1e9c06c7f5c18941931506a71). Reviewed all four changed files and compared the merge-base diff. The one intervening base commit changes store conflict handling and does not affect these findings.\n\nTASK-HOME-2138 (completing)\n- AC1, regressions against trusted main use p1 with the two named exceptions — verified by the reviewer-calibration source at aida-core/templates/skills/aida-review.md:1525 and the trusted config enabling that section. The general installed-skill wording now agrees with the renderer for regressions that miss acceptance.\n- AC2, an approvable partial PR uses Refs and leaves its spec open — unverified. The prompt handles the trailerless branch fallback, but its resulting title and commit checks miss a spec already marked Done. The pinned base's auto-bump can complete that spec on a Refs landing.\n- AC3, removal of either rule fails a prompt test — verified by both whole-rule assertions in cargo test -p aida-cli-lib task_4014_trusted_opt_in_changes_rendered_review_prompt and the implementer's reported mutation of the new sentence. Inspected the assertions without running the test locally.\n- The advisor superseded the original combined publication requirement. The pinned base already contains the stamped tier list and regression wording from #5306 and #5295. This review checks the approved residual wording in the calibrated prompt.\n\nBUG-2865 (completing)\n- AC1, the nine original seat_publish failures pass from a private clone — verified by the reported private-seat run j20261207T102829785-2-0 and source inspection of the metadata and fetch callers, which pass the trusted main checkout into the validator. The same run passed cargo test -p aida-cli-lib host_git_builders_refuse_a_seat_clone. The production host-Git refusal is unchanged.\n- AC2, a seat_publish fixture passes from a simulated seat-clone cwd — verified by cargo test -p aida-cli-lib bug_2865_rework_base_is_checked_from_a_seat_clone_cwd in the same private-seat run and its reported failure with the old validator in j20261207T102712973-2-0. The reviewed test checks both fetched tips and rejects invalid, empty and option-like base names.\n- The reported private-lane bwrap failure also occurred on clean integration. No local build or tests were run.\n\nRequest changes for TASK-HOME-2138. The PR title and commit 482608b44f25 still complete it. CI was pending at review time with no observed failures.",
+        "recovery_hint": "address the review findings, move BUG-2865 back to In Progress, and clear the PR hold only after approval"
+      }
+    },
+    {
+      "ts": "2026-12-07T12:37:35.108372940Z",
+      "spec": "BUG-2865",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 5350,
+        "verdict": "APPROVED",
+        "reviewed_sha": "2c96adbf023097e31f2013a4bc1cb5d8b7fec32e"
+      }
+    },
+    {
+      "ts": "2026-12-07T12:48:16.770080112Z",
+      "spec": "BUG-2865",
+      "kind": {
+        "event": "SpecCompleted",
+        "commit": "5e77dee0b614a9eb7972477ec23d6221f8b83134",
+        "pr": 5350,
+        "closed_by": "auto-bump"
+      }
+    }
+  ]
+}
