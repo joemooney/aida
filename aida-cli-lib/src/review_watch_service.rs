@@ -289,6 +289,7 @@ mod tests {
     // trace:STORY-2571 | ai:codex
     #[test]
     fn story2571_retired_controller_key_survives_until_reviews_finish() {
+        crate::grant_keyring::skip_without_keyctl!(); // trace:BUG-2858 | ai:claude
         let (temp, _guard, parent) = fixture();
         let root = temp.path();
         rebind(root, "default", &parent).unwrap();
@@ -499,11 +500,104 @@ mod tests {
         }
     }
 
+    /// BUG-2830 AC1: the deputy's tick reaps an exited worker it holds no
+    /// handle for (as after a re-exec), so no defunct child accumulates.
+    // trace:BUG-2830 | ai:claude
+    #[test]
+    #[cfg(target_os = "linux")]
+    fn bug2830_tick_reaps_exited_worker_without_a_handle() {
+        let (temp, _guard, parent) = fixture();
+        let root = temp.path();
+        rebind(root, "default", &parent).unwrap();
+        let dir = directory(root, false).unwrap().unwrap();
+        for _ in 0..3 {
+            let grant = seat_authority::issue_review_watch_child(root, &parent.id, &parent.subject)
+                .unwrap();
+            let process = Command::new("sh").args(["-c", "exit 0"]).spawn().unwrap();
+            let pid = process.id() as libc::pid_t;
+            let mut state = read(&dir).unwrap().unwrap();
+            state.worker = Some(Identity::child(&process).unwrap());
+            state.child_grant = Some(grant.id.clone());
+            state.last_exit = None;
+            write(&dir, &state).unwrap();
+            drop(process); // the handle is gone; the child is never waited on
+            let deadline = std::time::Instant::now() + std::time::Duration::from_secs(5);
+            while read(&dir).unwrap().unwrap().child_grant.is_some() {
+                tick(root, "default", false, &mut None).unwrap();
+                assert!(std::time::Instant::now() < deadline);
+                std::thread::sleep(std::time::Duration::from_millis(10));
+            }
+            assert_eq!(read(&dir).unwrap().unwrap().last_exit, Some(0));
+            // Reaped: no longer a child of this process, defunct or otherwise.
+            let mut status = 0;
+            assert_eq!(
+                unsafe { libc::waitpid(pid, &mut status, libc::WNOHANG) },
+                -1
+            );
+        }
+    }
+
+    /// BUG-2830 AC1 (review round 1): a defunct worker that one tick fails to
+    /// collect keeps its recorded identity and grant, and a later tick reaps it.
+    // trace:BUG-2830 | ai:claude
+    #[test]
+    #[cfg(target_os = "linux")]
+    fn bug2830_uncollected_worker_keeps_identity_until_a_retry_reaps_it() {
+        use crate::deputy_shell::runner::{reap_inherited_with, Reap};
+        let (temp, _guard, parent) = fixture();
+        let root = temp.path();
+        rebind(root, "default", &parent).unwrap();
+        let dir = directory(root, false).unwrap().unwrap();
+        let grant =
+            seat_authority::issue_review_watch_child(root, &parent.id, &parent.subject).unwrap();
+        let process = Command::new("sh").args(["-c", "exit 7"]).spawn().unwrap();
+        let pid = process.id();
+        let worker = Identity::child(&process).unwrap();
+        let mut state = read(&dir).unwrap().unwrap();
+        state.worker = Some(worker.clone());
+        state.child_grant = Some(grant.id.clone());
+        state.last_exit = Some(0);
+        write(&dir, &state).unwrap();
+        drop(process); // the handle is gone; the child is never waited on
+        let deadline = std::time::Instant::now() + std::time::Duration::from_secs(10);
+        while !matches!(worker.verdict(), aida_core::proc_identity::Verdict::Dead(_)) {
+            assert!(std::time::Instant::now() < deadline, "child never exited");
+            std::thread::sleep(std::time::Duration::from_millis(10));
+        }
+        let never = |_: &Path, _: &SeatGrant, _: Option<&SeatGrant>| -> Result<_> {
+            anyhow::bail!("no launch while the old worker is unreaped")
+        };
+        // Attempt 1: the stat read behind the reap fails transiently.
+        let mut attempts = 0;
+        tick_with(root, "default", false, &mut None, never, |pid, ticks| {
+            attempts += 1;
+            let reap = reap_inherited_with(pid, ticks, |_| Err(std::io::ErrorKind::Other.into()));
+            assert_eq!(reap, Reap::Pending);
+            reap
+        })
+        .unwrap();
+        assert_eq!(attempts, 1);
+        let held = read(&dir).unwrap().unwrap();
+        assert_eq!(held.worker.as_ref().map(|w| w.pid), Some(pid));
+        assert_eq!(held.child_grant.as_ref(), Some(&grant.id));
+        assert_eq!(held.last_exit, Some(0));
+        assert!(held.retired_grants.is_empty());
+        // Attempt 2: the retry collects it and only then retires the worker.
+        tick(root, "default", false, &mut None).unwrap();
+        let done = read(&dir).unwrap().unwrap();
+        assert!(done.worker.is_none() && done.child_grant.is_none());
+        assert_eq!(done.last_exit, Some(7));
+        let mut status = 0;
+        let gone = unsafe { libc::waitpid(pid as libc::pid_t, &mut status, libc::WNOHANG) };
+        assert_eq!(gone, -1, "no defunct child remains");
+    }
+
     // Repeated startup exits behind an unclaimed reservation retain keys
     // and stop growing retained ancestry, without revoking a live reviewer.
     // trace:STORY-2571 | ai:codex
     #[test]
     fn bug2640_ac230781_retired_cap_reuses_authority_and_admits_unrelated_change() {
+        crate::grant_keyring::skip_without_keyctl!(); // trace:BUG-2858 | ai:claude
         let (temp, _guard, parent) = fixture();
         let root = temp.path();
         rebind(root, "default", &parent).unwrap();

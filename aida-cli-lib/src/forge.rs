@@ -458,6 +458,29 @@ pub enum ChangeLookup {
     Unreachable(String),
 }
 
+// trace:BUG-2825 | ai:codex
+#[derive(Debug)]
+pub(crate) struct OpenChangesUnreachable {
+    message: String,
+    pub(crate) reason: String,
+}
+
+impl std::fmt::Display for OpenChangesUnreachable {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str(&self.message)
+    }
+}
+
+fn open_changes_lookup_error(spec: &str, lookup: ChangeLookup) -> anyhow::Error {
+    let message = format!("cannot establish open changes for {spec}: {lookup:?}");
+    match lookup {
+        ChangeLookup::Unreachable(reason) => {
+            anyhow::Error::msg(OpenChangesUnreachable { message, reason })
+        }
+        _ => anyhow::Error::msg(message),
+    }
+}
+
 /// STORY-516: adapt the orchestrator's `PrLookup` (main.rs) to the forge-neutral
 /// `ChangeLookup`. 1:1 state mapping — preserves the BUG-257 transient
 /// (`GhUnreachable` → `Unreachable`) vs definitive (`NoOpenPr` → `NoChange`)
@@ -903,6 +926,16 @@ pub trait Forge {
         Ok(None)
     }
 
+    // trace:BUG-2836 | ai:codex
+    /// Reuse the guard's check snapshot for step evidence.
+    fn landing_steps_with_checks(
+        &self,
+        change: &ChangeRef,
+        _rows: &[crate::ci_gate::CheckRow],
+    ) -> Result<Option<crate::landing_health::StepEvidence>> {
+        self.landing_steps(change)
+    }
+
     // trace:STORY-2849 | ai:codex
     fn landing_tip(&self, _branch: &str) -> Result<(String, chrono::DateTime<chrono::Utc>)> {
         anyhow::bail!("base tip health observation unavailable")
@@ -963,7 +996,7 @@ pub trait Forge {
         match self.change_for_spec(spec)? {
             ChangeLookup::NoChange => Ok(Vec::new()),
             ChangeLookup::Found(change) => Ok(vec![change]),
-            unknown => anyhow::bail!("cannot establish open changes for {spec}: {unknown:?}"),
+            unknown => Err(open_changes_lookup_error(spec, unknown)),
         }
     }
 
@@ -1883,6 +1916,54 @@ pub fn resolve_forge_kind(project_root: &Path) -> ForgeKind {
         .unwrap_or(ForgeKind::None)
 }
 
+/// Pure read-only forge resolution (never mutates `.aida/config.toml`).
+// trace:STORY-b6b1278890774ef993d2ebc327862470-910 | ai:antigravity
+pub(crate) fn resolve_forge_kind_readonly(project_root: &Path) -> ForgeKind {
+    if let Some(k) = read_forge_config(project_root) {
+        if k == ForgeKind::None {
+            if let Some(detected) = origin_url(project_root)
+                .map(|u| detect_forge_kind(&u))
+                .filter(|detected| *detected != ForgeKind::None)
+            {
+                return detected;
+            }
+        }
+        return k;
+    }
+    origin_url(project_root)
+        .map(|u| detect_forge_kind(&u))
+        .unwrap_or(ForgeKind::None)
+}
+
+/// Extract `owner/repo` from a GitHub `origin` remote URL (`https://github.com/o/r(.git)`
+/// or `git@github.com:o/r(.git)`), read-only.
+// trace:STORY-b6b1278890774ef993d2ebc327862470-910 | ai:antigravity
+pub(crate) fn origin_github_repo_slug(project_root: &Path) -> Option<String> {
+    let url = origin_url(project_root)?;
+    let trimmed = url.trim().trim_end_matches('/').trim_end_matches(".git");
+    let rest = trimmed
+        .strip_prefix("https://github.com/")
+        .or_else(|| trimmed.strip_prefix("http://github.com/"))
+        .or_else(|| trimmed.strip_prefix("ssh://git@github.com/"))
+        .or_else(|| trimmed.strip_prefix("git@github.com:"))?;
+    let mut parts = rest.split('/');
+    let owner = parts.next()?.trim();
+    let repo = parts.next()?.trim();
+    if owner.is_empty()
+        || repo.is_empty()
+        || parts.next().is_some()
+        || !owner
+            .chars()
+            .all(|c| c.is_ascii_alphanumeric() || matches!(c, '-' | '_' | '.'))
+        || !repo
+            .chars()
+            .all(|c| c.is_ascii_alphanumeric() || matches!(c, '-' | '_' | '.'))
+    {
+        return None;
+    }
+    Some(format!("{owner}/{repo}"))
+}
+
 // trace:TASK-3847 | ai:codex
 pub(crate) const CORE_BUDGET_CATEGORY: &str = "github-core-budget";
 
@@ -2131,6 +2212,17 @@ pub fn forge_for_open_change(project_root: &Path) -> Box<dyn Forge> {
     forge_for_kind(project_root, resolve_open_change_forge_kind(project_root))
 }
 
+pub(crate) fn forge_for_landing_health(root: &Path) -> Box<dyn Forge + Sync> {
+    match resolve_open_change_forge_kind(root) {
+        ForgeKind::GitHub => Box::new(GitHubForge {
+            landing_cache: Some(LandingReadCache::default()),
+            ..GitHubForge::new(root)
+        }),
+        ForgeKind::GitLab => Box::new(GitLabForge::new(root)),
+        ForgeKind::None => Box::new(PureGitForge::new(root)),
+    }
+}
+
 // ─────────────────────────── GitHub provider ───────────────────────────
 
 /// GitHub provider — shells out to `gh`, preserving the exact behavior of the
@@ -2220,7 +2312,15 @@ const GH_POST_TIMEOUT: std::time::Duration = std::time::Duration::from_secs(60);
 
 pub struct GitHubForge {
     metadata_repo: Option<String>,
+    landing_cache: Option<LandingReadCache>,
     project_root: PathBuf,
+}
+
+// trace:BUG-2836 | ai:codex
+#[derive(Default)]
+struct LandingReadCache {
+    cli: std::sync::OnceLock<Option<PathBuf>>,
+    responses: std::sync::Mutex<std::collections::BTreeMap<String, std::process::Output>>,
 }
 
 impl GitHubForge {
@@ -2351,17 +2451,44 @@ impl GitHubForge {
         Self {
             project_root: project_root.to_path_buf(),
             metadata_repo: None,
+            landing_cache: None,
+        }
+    }
+
+    fn gh_binary(&self) -> Option<PathBuf> {
+        let resolve = || crate::resolve_forge_cli(ForgeKind::GitHub);
+        match &self.landing_cache {
+            Some(cache) => cache.cli.get_or_init(resolve).clone(),
+            None => resolve(),
         }
     }
 
     // trace:STORY-2849 | ai:codex
     fn landing_gh(&self, args: &[&str]) -> Result<std::process::Output> {
         crate::pr_train::before_train_forge_call("read landing health")?;
-        let gh = crate::resolve_forge_cli(ForgeKind::GitHub).context("GitHub CLI unavailable")?;
+        let key = args[args.len() - 1];
+        let cache = self.landing_cache.as_ref().filter(|_| {
+            args[0] == "api" && (key.contains("/commits/") || key.contains("/contents/"))
+        });
+        if let Some(out) = cache.and_then(|cache| cache.responses.lock().unwrap().get(key).cloned())
+        {
+            return Ok(out);
+        }
+        let gh = self.gh_binary().context("GitHub CLI unavailable")?;
         let mut command = Command::new(gh);
         command.current_dir(&self.project_root).args(args);
-        crate::command_output_with_timeout(command, std::time::Duration::from_secs(10))
-            .context("landing health forge read failed or timed out")
+        let timeout =
+            crate::forge_lookup::remaining_call_budget(std::time::Duration::from_secs(10))?;
+        let out = crate::command_output_with_timeout(command, timeout)
+            .context("landing health forge read failed or timed out")?;
+        if let Some(cache) = cache.filter(|_| out.status.success()) {
+            cache
+                .responses
+                .lock()
+                .unwrap()
+                .insert(key.into(), out.clone());
+        }
+        Ok(out)
     }
 
     fn landing_required_checks(&self, change: &ChangeRef) -> Result<Vec<String>> {
@@ -2418,7 +2545,7 @@ impl GitHubForge {
     fn gh(&self, args: &[&str]) -> Result<std::process::Output> {
         // trace:STORY-2401 | ai:codex
         crate::pr_train::before_train_forge_call("GitHub command")?;
-        let gh = crate::resolve_forge_cli(ForgeKind::GitHub).ok_or_else(|| {
+        let gh = self.gh_binary().ok_or_else(|| {
             anyhow::anyhow!("could not invoke `gh` — is the GitHub CLI installed?")
         })?;
         let mut cmd = Command::new(&gh);
@@ -2880,7 +3007,14 @@ impl Forge for GitHubForge {
         &self,
         change: &ChangeRef,
     ) -> Result<Option<crate::landing_health::StepEvidence>> {
-        let rows = self.check_rows(change)?;
+        self.landing_steps_with_checks(change, &self.check_rows(change)?)
+    }
+
+    fn landing_steps_with_checks(
+        &self,
+        change: &ChangeRef,
+        rows: &[crate::ci_gate::CheckRow],
+    ) -> Result<Option<crate::landing_health::StepEvidence>> {
         let mut evidence = crate::landing_health::StepEvidence::default();
         // trace:STORY-2849 | ai:codex — coverage and logs enrich raw step evidence.
         let required = match self.landing_required_checks(change) {
@@ -2915,21 +3049,23 @@ impl Forge for GitHubForge {
         );
         let mut seen = std::collections::BTreeSet::new();
         for row in rows {
-            let Some(run) = row.run_id else { continue };
-            if is_replaced_run(&evidence.replaced_runs, Some(&run))
+            let Some(run) = row.run_id.as_deref() else {
+                continue;
+            };
+            if is_replaced_run(&evidence.replaced_runs, Some(run))
                 || !run.bytes().all(|b| b.is_ascii_digit())
-                || !seen.insert(run.clone())
+                || !seen.insert(run)
             {
                 continue;
             }
-            let pages = match self.landing_run_jobs(&run) {
+            let pages = match self.landing_run_jobs(run) {
                 Ok(pages) => pages,
                 Err(error) => {
                     evidence.unknown.push(format!("run {run} jobs: {error:#}"));
                     continue;
                 }
             };
-            let path = match self.landing_run_path(&run) {
+            let path = match self.landing_run_path(run) {
                 Ok(path) => path,
                 Err(error) => {
                     evidence
@@ -3175,10 +3311,7 @@ impl Forge for GitHubForge {
                     .collect()
             })
             .map_err(|unknown| {
-                anyhow::anyhow!(
-                    "cannot establish open changes for {spec}: {:?}",
-                    change_lookup_from_pr_lookup(unknown, "")
-                )
+                open_changes_lookup_error(spec, change_lookup_from_pr_lookup(unknown, ""))
             })
     }
 
@@ -3811,13 +3944,26 @@ impl Forge for GitHubForge {
 /// trace:STORY-509 trace:STORY-510 | ai:claude
 pub struct GitLabForge {
     project_root: PathBuf,
+    metadata_repo: Option<crate::merge_hold::PinnedRepo>,
 }
 
 impl GitLabForge {
     pub fn new(project_root: &Path) -> Self {
         Self {
             project_root: project_root.to_path_buf(),
+            metadata_repo: None,
         }
+    }
+
+    /// Reads change metadata only from `origin`'s project, like `GitHubForge::for_review`.
+    // trace:BUG-2829 | ai:claude
+    pub(crate) fn for_review(root: &Path) -> Result<Self> {
+        let pin = crate::merge_hold::resolve_pinned_repo(root, ForgeKind::GitLab)
+            .map_err(anyhow::Error::msg)?;
+        Ok(Self {
+            metadata_repo: Some(pin.context("missing origin")?),
+            ..Self::new(root)
+        })
     }
 
     fn glab(&self, args: &[&str]) -> Result<std::process::Output> {
@@ -3843,6 +3989,9 @@ impl GitLabForge {
     // trace:BUG-639 | ai:claude
     fn glab_api_get(&self, path: &str, fields: &[(&str, &str)]) -> Result<std::process::Output> {
         let mut args: Vec<String> = vec!["api".into(), "-X".into(), "GET".into(), path.into()];
+        if let Some(pin) = self.metadata_repo.as_ref().filter(|p| !p.host_is_alias()) {
+            args.extend(["--hostname".into(), pin.host.clone()]);
+        }
         for (k, v) in fields {
             args.push("-f".into());
             args.push(format!("{k}={v}"));
@@ -3911,7 +4060,14 @@ impl Forge for GitLabForge {
         &self,
         change: &ChangeRef,
     ) -> Result<Option<crate::landing_health::StepEvidence>> {
-        let rows = self.check_rows(change)?;
+        self.landing_steps_with_checks(change, &self.check_rows(change)?)
+    }
+
+    fn landing_steps_with_checks(
+        &self,
+        _change: &ChangeRef,
+        rows: &[crate::ci_gate::CheckRow],
+    ) -> Result<Option<crate::landing_health::StepEvidence>> {
         let runs: std::collections::BTreeSet<_> = rows
             .iter()
             .filter_map(|row| row.run_id.as_deref())
@@ -4235,9 +4391,7 @@ impl Forge for GitLabForge {
                             || crate::pr_lookup::branch_name_references_spec(branch, id)
                     })
                 })
-                .map_err(|unknown| {
-                    anyhow::anyhow!("cannot establish open changes for {spec}: {unknown:?}")
-                })?;
+                .map_err(|unknown| open_changes_lookup_error(spec, unknown))?;
                 for change in matches {
                     if seen.insert(change.id) {
                         changes.push(change);
@@ -4336,7 +4490,11 @@ impl Forge for GitLabForge {
         // `mr view`, so the single-MR REST object is the read surface. The
         // sink is ignored: GitLab reads don't retry today (merge_change
         // precedent).
-        let path = format!("projects/:id/merge_requests/{id}");
+        let project = match &self.metadata_repo {
+            Some(pin) => pin.path.replace('/', "%2F"),
+            None => ":id".to_string(),
+        };
+        let path = format!("projects/{project}/merge_requests/{id}");
         let out = self.glab_api_get(&path, &[])?;
         anyhow::ensure!(
             out.status.success(),
@@ -5232,10 +5390,32 @@ fn glab_spec_matches_page(
 /// trace:STORY-509 trace:BUG-257 | ai:claude
 fn glab_stderr_is_transient(stderr: &str) -> bool {
     // external-prose-classifier: forge::glab_stderr_is_transient
-    aida_core::external_tool_output::contains_any_case_insensitive(
-        stderr,
-        aida_core::external_tool_output::GLAB_NETWORK_TRANSIENT,
-    )
+    let stderr = stderr.trim().to_ascii_lowercase();
+    let detail = if stderr.starts_with("get ") {
+        stderr.split_once(": ").map_or("", |(_, detail)| detail)
+    } else {
+        stderr.as_str()
+    };
+    let status = detail
+        .strip_prefix("received ")
+        .or_else(|| detail.strip_prefix("http "))
+        .unwrap_or(detail)
+        .split_ascii_whitespace()
+        .next()
+        .filter(|code| code.len() == 3)
+        .and_then(|code| code.parse::<u16>().ok());
+    if let Some(status) = status {
+        return matches!(status, 502..=504);
+    }
+    let failure = if detail.starts_with("dial tcp ") || detail.starts_with("dial tcp: ") {
+        detail.rsplit(": ").next().unwrap_or(detail)
+    } else {
+        detail.strip_prefix("net/http: ").unwrap_or(detail)
+    };
+    aida_core::external_tool_output::GLAB_NETWORK_TRANSIENT.contains(&failure)
+        || detail
+            .strip_prefix("could not resolve host: ")
+            .is_some_and(|host| !host.is_empty() && host.split_ascii_whitespace().count() == 1)
 }
 
 #[derive(Debug, PartialEq, Eq)]
@@ -5865,7 +6045,7 @@ pub(crate) fn gh_pr_checks_json(project_root: &Path, pr: u64, extra: &[&str]) ->
         .args(["pr", "checks", &pr.to_string()])
         .args(extra)
         .args(["--json", "name,bucket,workflow,link"]);
-    let out = crate::process_retry::command_output_retrying_etxtbsy(&mut cmd)?;
+    let out = crate::forge_lookup::deadline_output(cmd, Command::output_retrying_etxtbsy)?;
     let stdout = String::from_utf8_lossy(&out.stdout).trim().to_string();
     if stdout.starts_with('[') {
         return Ok(stdout);
@@ -6483,7 +6663,8 @@ fn probe_github_default_branch(project_root: &Path) -> Option<String> {
         "-q",
         ".defaultBranchRef.name",
     ]);
-    let out = crate::command_output_with_timeout(cmd, crate::FORGE_CLI_CALL_TIMEOUT)?;
+    let timeout = crate::forge_lookup::remaining_call_budget(crate::FORGE_CLI_CALL_TIMEOUT).ok()?;
+    let out = crate::command_output_with_timeout(cmd, timeout)?;
     if !out.status.success() {
         return None;
     }
@@ -6681,7 +6862,8 @@ fn probe_origin_head_symref(project_root: &Path) -> Option<String> {
         .env("GIT_SSH_COMMAND", batch_mode_ssh_command(project_root))
         .args(["ls-remote", "--symref", "origin", "HEAD"]);
     aida_core::git_ops::configure_remote_credentials(&mut cmd, project_root, "origin"); // trace:BUG-2181 | ai:claude
-    let out = crate::command_output_with_timeout(cmd, crate::FORGE_CLI_CALL_TIMEOUT)?;
+    let timeout = crate::forge_lookup::remaining_call_budget(crate::FORGE_CLI_CALL_TIMEOUT).ok()?;
+    let out = crate::command_output_with_timeout(cmd, timeout)?;
     if !out.status.success() {
         return None;
     }
@@ -6725,6 +6907,7 @@ pub(crate) mod fake {
         pub(crate) open_for_branch: ChangeLookup,
         pub(crate) open_for_spec: ChangeLookup,
         pub(crate) all_for_spec: Option<Vec<ChangeRef>>,
+        pub(crate) spec_lookups: Arc<Mutex<std::collections::VecDeque<ChangeLookup>>>,
         pub(crate) merged_for_branch: ChangeLookup,
         pub(crate) author: Option<String>,
         /// What `change_metadata` reports for `is_draft` — scripts the
@@ -6784,6 +6967,7 @@ pub(crate) mod fake {
                 open_for_branch: ChangeLookup::NoChange,
                 open_for_spec: ChangeLookup::NoChange,
                 all_for_spec: None,
+                spec_lookups: Arc::default(),
                 merged_for_branch: ChangeLookup::NoChange,
                 author: Some("codex-bot".into()),
                 is_draft: false,
@@ -6869,7 +7053,10 @@ pub(crate) mod fake {
             Ok(self.open_for_branch.clone())
         }
         fn change_for_spec(&self, _: &str) -> Result<ChangeLookup> {
-            Ok(self.open_for_spec.clone())
+            let mut lookups = self.spec_lookups.lock().unwrap();
+            Ok(lookups
+                .pop_front()
+                .unwrap_or_else(|| self.open_for_spec.clone()))
         }
         fn open_changes_for_spec(&self, spec: &str) -> Result<Vec<ChangeRef>> {
             if let Some(rows) = &self.all_for_spec {
@@ -6878,7 +7065,7 @@ pub(crate) mod fake {
             match self.change_for_spec(spec)? {
                 ChangeLookup::NoChange => Ok(vec![]),
                 ChangeLookup::Found(change) => Ok(vec![change]),
-                unknown => anyhow::bail!("cannot establish open changes for {spec}: {unknown:?}"),
+                unknown => Err(open_changes_lookup_error(spec, unknown)),
             }
         }
         fn merged_change_for_branch(&self, _: &str) -> Result<ChangeLookup> {

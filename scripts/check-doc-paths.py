@@ -86,7 +86,7 @@ def references(text):
 def violations(source, text, moved, exceptions, root=ROOT):
     # Generated release history can quote paths that were valid at the time.
     # trace:BUG-2809 | ai:codex
-    # trace:BUG-2832 | ai:codex
+    # trace:BUG-2809 | ai:codex
     if source == 'CHANGELOG.md':
         return []
     if source.endswith('.rs'):

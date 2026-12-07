@@ -19,8 +19,26 @@ use std::collections::BTreeSet;
 const CHALLENGE_HEAD: &str = "You are the challenger in a two-pass code review. \
 For each numbered finding below, try to reproduce the defect from the change shown. \
 Confirm (`reproduced`) ONLY if ALL THREE conditions hold: (1) Technically True in the actual code, \
-(2) Introduced or Materially Exacerbated by This Change (not an untouched pre-existing issue), \
-and (3) Non-Trivial & Actionable (not subjective style or compiler/linter redundancy). \
+(2) Introduced or Materially Exacerbated by This Change (not an untouched pre-existing issue; \
+however, when this change introduces a new security/auth mode, configuration switch, or \
+production code path that silently fails open or bypasses authentication/authorization when \
+a setting is omitted or at its default, adds new filesystem or security operations on an \
+unvalidated user-supplied path parameter, makes unchanged code newly reachable/wrong, fixes a \
+bug in one copy of a helper while leaving an identical buggy helper/callee in the same package \
+unfixed, or rewrites a codec/handler that actively calls a buggy helper producing concrete data \
+corruption or security failure, treat that as change-relevant rather than dismissing it as pre-existing), \
+and (3) Non-Trivial & Actionable (not subjective style or compiler/linter redundancy; \
+refute speculative local-filesystem TOCTOU/symlink-swap races when the directory is already \
+restricted to the current user (`0700`) or no attacker-controlled concurrent local writer exists; \
+for documentation, README, or prompt/skill Markdown files (`*.md`), confirm ONLY concrete broken paths/links, \
+syntax errors in embedded code or YAML/shell blocks, or direct factual contradictions—refute speculative \
+'what-if' edge-case requests for additional prose rules). \
+For `high` or `critical` findings, refute ONLY when you can cite concrete counter-evidence from \
+the code shown (a guard, unreachable path, or type/contract invariant); do NOT refute a `high` \
+or `critical` finding merely because a referenced caller, callee, or layer lives in another \
+file/batch not shown here, based on unverified external runtime/spec assumptions, or by citing \
+CodeGraph `0 external callers` for build tasks, XML/YAML/config targets, DI/HTTP handlers, or \
+reflection-invoked symbols (CodeGraph indexes source-code AST edges only). \
 Refute (`refuted`) it when any condition fails. Reply with JSON only, one verdict per \
 finding: {\"verdicts\":[{\"index\":<n>,\"verdict\":\"reproduced|refuted\",\
 \"reason\":\"...\"}]}\n\n";
@@ -36,6 +54,10 @@ pub(crate) struct RefutedFinding {
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
 pub(crate) struct AdversarialSummary {
     pub challenger_agent: Option<String>,
+    /// Canonical resolved binary path executed for the challenger pass.
+    // trace:TASK-3972 | ai:antigravity
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub challenger_program: Option<String>,
     pub challenger_effort: Option<String>,
     pub ai_authors: Vec<String>,
     pub refuted: Vec<RefutedFinding>,
@@ -123,9 +145,10 @@ pub(crate) fn challenger_call<'a>(
 ) -> Result<(RunnerCall<'a>, AdversarialSummary)> {
     let (agent, note) = match forced {
         Some(v) if finder.vendor().is_some() => {
-            // Refused before batch 1, in the same plain words as a missing
-            // finder CLI. trace:TASK-3592 | ai:claude
-            let found = finder.on_path(v).is_some();
+            // Refused before batch 1, preserving typed resolution errors (such as
+            // a Codex npm wrapper with a missing native executable) and using the
+            // same plain words for a missing CLI. trace:TASK-3592 TASK-3972 | ai:claude
+            let found = finder.resolve_vendor_on_path(v)?.is_some();
             ensure!(found, "{}", v.missing_message("--challenger-agent"));
             // The finder's own vendor is weaker evidence: say so. trace:STORY-3120 | ai:claude
             let same = finder.vendor().is_some_and(|own| own.program == v.program);
@@ -153,20 +176,28 @@ pub(crate) fn challenger_call<'a>(
         tuning: Default::default(),
     };
     call.tuning = resolve_challenger(call.vendor(), finder.parent_env, effort_flag, base)?;
-    // Single-vendor opposition fallback: when Finder and Challenger share the same vendor
-    // and no explicit challenger effort was configured, automatically step up Challenger
-    // reasoning effort by one tier (`low` -> `medium` -> `high` -> `xhigh`, capped at `xhigh`).
+    // Challenger effort fallback when no explicit flag/env/config/seat effort was set:
+    // - Same-vendor opposition steps up one tier (`low` -> `medium` -> `high` -> `xhigh`).
+    // - Cross-vendor opposition defaults to `high` (when supported by the challenger vendor)
+    //   so adversarial verification always runs with deep reachability reasoning.
     // trace:STORY-3120 | ai:antigravity
     let same_vendor = match (finder.vendor(), call.vendor()) {
         (Some(f), Some(c)) => f.program == c.program,
         _ => false,
     };
-    if same_vendor && call.tuning.effort().is_none() {
-        let stepped = step_up_challenger_effort(call.vendor(), finder.tuning.effort());
-        call.tuning.set_effort_if_none(stepped);
+    if call.tuning.effort().is_none() {
+        let default_effort = if same_vendor {
+            step_up_challenger_effort(call.vendor(), finder.tuning.effort())
+        } else {
+            call.vendor()
+                .and_then(|v| v.efforts.iter().copied().find(|&e| e == "high"))
+        };
+        call.tuning.set_effort_if_none(default_effort);
     }
     let summary = AdversarialSummary {
         challenger_agent: agent.map(|v| v.program.to_owned()),
+        // Recorded only from the executable path that actually ran (TASK-3972 AC2).
+        challenger_program: None,
         challenger_effort: call.tuning.effort().map(str::to_owned),
         ai_authors: authors.iter().map(|a| (*a).to_owned()).collect(),
         note,
@@ -606,6 +637,7 @@ mod tests {
             "arg=--sandbox",
             "arg=--mode=plan",
             "arg=--settings={\"permissions\":{\"deny\":[\"read_file(*)\"",
+            "arg=--disable-slash-commands",
             "arg=max",
             "arg=--print-timeout=15s",
         ];
@@ -778,5 +810,23 @@ mod tests {
             );
             assert_eq!(challenger.tuning.effort(), Some(expected_challenger_effort));
         }
+
+        // Cross-vendor challenger defaults to `high` when unset, while honoring explicit overrides.
+        let claude_vendor = review_vendor("claude").ok();
+        let f_codex = finder("codex", checkout.path(), &env);
+        let (cross_default, cross_summary) =
+            challenger_call(&f_codex, &BTreeSet::new(), claude_vendor, None, &base).unwrap();
+        assert_eq!(cross_default.tuning.effort(), Some("high"));
+        assert_eq!(cross_summary.challenger_effort.as_deref(), Some("high"));
+
+        let (cross_explicit, _) = challenger_call(
+            &f_codex,
+            &BTreeSet::new(),
+            claude_vendor,
+            Some("low"),
+            &base,
+        )
+        .unwrap();
+        assert_eq!(cross_explicit.tuning.effort(), Some("low"));
     }
 }

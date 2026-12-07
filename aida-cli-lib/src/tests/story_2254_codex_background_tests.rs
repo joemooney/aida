@@ -19,13 +19,11 @@ fn codex_bg(args: &[&str]) -> Option<(Option<String>, Option<String>, bool)> {
         AgentCommand::New {
             command:
                 Some(AgentNewCommand::Codex {
-                    spec,
+                    common,
                     spec_positional,
-                    bg,
-                    ..
                 }),
             ..
-        } => Some((spec, spec_positional, bg)),
+        } => Some((common.spec, spec_positional, common.bg)),
         _ => None,
     }
 }
@@ -62,12 +60,9 @@ fn bug_2390_bg_accepts_branch_and_base() {
         argv.extend(args);
         match parse(&argv).ok()? {
             AgentCommand::New {
-                command:
-                    Some(AgentNewCommand::Codex {
-                        branch, base, bg, ..
-                    }),
+                command: Some(AgentNewCommand::Codex { common, .. }),
                 ..
-            } => Some((branch, base, bg)),
+            } => Some((common.branch, common.base, common.bg)),
             _ => None,
         }
     };

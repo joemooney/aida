@@ -12,9 +12,9 @@
 
 use crate::process_retry::RetryEtxtbsy;
 use crate::{
-    build_banner, confirm, current_version, detect_install_method, find_aida_repo_above,
-    git_commits_since_tag, git_describe_latest_tag, normalize_upgrade_mode, release_target,
-    strip_v, InstallMethod,
+    arm64_linux_release_message, build_banner, confirm, current_version, detect_install_method,
+    find_aida_repo_above, git_commits_since_tag, git_describe_latest_tag, normalize_upgrade_mode,
+    release_target, strip_v, InstallMethod,
 };
 use anyhow::{Context, Result};
 use colored::Colorize;
@@ -83,6 +83,7 @@ fn upgrade_running_binary(
     version: Option<&str>,
     yes: bool,
 ) -> Result<()> {
+    check_binary_upgrade_platform(&install)?;
     let current = current_version();
     let install_label = match &install {
         InstallMethod::Cargo(p) => format!("cargo install ({})", p.display()),
@@ -136,6 +137,7 @@ fn upgrade_specific_binary(
     yes: bool,
 ) -> Result<()> {
     let install = classify_install_path(target_path);
+    check_binary_upgrade_platform(&install)?;
 
     let probed = query_binary_version(target_path);
     let current_version = probed.as_ref().map(|(v, _)| v.clone());
@@ -702,12 +704,22 @@ printf 'historical core' > "$8/bin/aida"
     }
 }
 
+fn check_binary_upgrade_platform(install: &InstallMethod) -> Result<()> {
+    if let (InstallMethod::Binary(_), Some(message)) = (install, arm64_linux_release_message()) {
+        anyhow::bail!(message);
+    }
+    Ok(())
+}
+
 /// Download the release tarball matching this platform, extract, and install
 /// over the existing binary. Uses sudo if the destination is not writable by
 /// the current user.
 fn upgrade_via_release_tarball(current_exe: &std::path::Path, tag: &str) -> Result<()> {
-    let target = release_target()
-        .ok_or_else(|| anyhow::anyhow!("Unsupported platform — no release artifact available. Use `cargo install --git` instead."))?;
+    let target = release_target().ok_or_else(|| {
+        anyhow::anyhow!(arm64_linux_release_message().unwrap_or(
+            "Unsupported platform — no release artifact available. Use `cargo install --git` instead.",
+        ))
+    })?;
     let url = format!(
         "https://github.com/joemooney/aida/releases/download/{}/aida-{}.tar.gz",
         tag, target

@@ -508,6 +508,7 @@ fn sandboxed_child_without_a_keyring_key_is_refused_before_launch() {
 // trace:BUG-b6b1278890774ef993d2ebc327862470-045.ace2889c | ai:claude
 #[test]
 fn bug_045_contained_launch_child_without_a_keyring_key_is_refused() {
+    crate::grant_keyring::skip_without_keyctl!(); // trace:BUG-2858 | ai:claude
     if !crate::grant_keyring::available() {
         eprintln!("SKIP: the session keyring is unavailable here");
         return;

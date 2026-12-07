@@ -1,10 +1,7 @@
 # GitLab mirror CI runner — host setup
 
-The self-hosted GitLab mirror (`gitlab.joemooney.com`, project `ai/aida`) runs
-its pipeline on a single docker-executor runner. Since STORY-1216 the pipeline
-is **incremental**: nothing is downloaded per job, the checkout persists
-between jobs, and cargo's target dir lives on the host. This page is the
-host-side recipe that `.gitlab-ci.yml` assumes.
+GitHub builds and gates releases. GitLab mirrors them to the public registry of
+the private `ai/aida` project. The builder below supports existing validation jobs.
 
 ## 1. Builder image (`ci/Dockerfile`)
 
@@ -75,6 +72,12 @@ set `[doctor.disk_headroom] ci_cache_dir` and `ci_cache_max_gib` (0 disables)
 to change that.
 <!-- trace:TASK-3910 | ai:claude -->
 
+The guard also lists top-level directories outside `target-v2-*` and their
+sizes when their combined size exceeds `ci_cache_stale_warn_gib` (default 10,
+in `[doctor.disk_headroom]`). This report requires a complete scan within the
+walk budget and leaves the cache untouched.
+<!-- trace:TASK-HOME-2124 | ai:codex -->
+
 The pipeline sets `GIT_CLEAN_FLAGS: none`. The checkout and Cargo target are
 deliberately persistent, and cleaning the checkout caused Cargo to recompile
 unchanged workspace crates after GitLab refreshed their mtimes. Build outputs
@@ -112,7 +115,7 @@ Gotchas learned the hard way:
   merge mirrors to `main` after GitHub CI already passed on that commit, so
   re-running verify / test / bwrap-confinement there only duplicated it and
   competed with MR pipelines and implementer lanes for this host's disk. The
-  `main` pipeline is **nightly** instead (see section 4). The gate jobs are
+  nightly schedule has been deactivated. The gate jobs are
   `interruptible: true` and the workflow sets
   `auto_cancel: on_new_commit: interruptible`, so a new push to an MR cancels
   the previous run of that MR.
@@ -120,21 +123,13 @@ Gotchas learned the hard way:
   `aida-core/templates/gitlab-ci-merge-hold-gate.yml`) is alpine-based with
   `needs: []` and no cache, so it runs in seconds regardless of the above.
 
-## 4. Nightly `main` pipeline (one-time setup)
+## 4. Download the latest Linux x86-64 release
 
-The merge gates (verify, test, bwrap-confinement) run for:
+The tag pipeline verifies the x86-64 and ARM64 archives against the GitHub release's SHA-256 digests before mirroring them to GitLab.
 
-- merge-request pipelines (unchanged);
-- scheduled pipelines on the default branch (`$CI_PIPELINE_SOURCE == "schedule"`);
-- manual runs from the UI (`$CI_PIPELINE_SOURCE == "web"`, CI/CD > Pipelines >
-  Run pipeline).
-
-A plain push to `main` runs none of them. Release jobs still run on `vN` tags.
-
-Create the schedule once in the GitLab UI: **CI/CD > Schedules > New schedule**,
-interval pattern daily (for example `0 3 * * *`, pick an hour when no
-implementer lanes run), target branch `main`, active. Nothing in the
-repository creates it.
+```sh
+curl --fail --location --remote-name https://gitlab.joemooney.com/api/v4/projects/2/packages/generic/aida/latest/aida-linux-x86_64.tar.gz
+```
 
 <!-- trace:TASK-B6B1278890774EF993D2EBC327862470-141 | ai:claude -->
 

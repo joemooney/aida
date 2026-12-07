@@ -86,6 +86,7 @@ pub(crate) fn gate_token(gate: Gate) -> &'static str {
         Gate::Message => "commit-message",
         Gate::SpecPolicy => "spec-policy",
         Gate::Mandate => "mandate",
+        Gate::PromotionHold => "promotion-hold",
         Gate::CulpritHold => "culprit-hold",
     }
 }
@@ -119,6 +120,9 @@ pub(crate) fn remedy(gate: Gate, pr: u64) -> String {
         Gate::Message => "check again; the PR's title and body could not be read".into(),
         Gate::SpecPolicy => {
             format!("a human lands it from a terminal: `aida pr train {pr}` or `aida pr ship {pr}`")
+        }
+        Gate::PromotionHold => {
+            format!("ask an advisor or integrator to run `aida pr train release {pr}`")
         }
         Gate::Mandate => {
             format!("address the reported mandate refusal, then rerun `aida pr train --check {pr}`")
@@ -535,9 +539,38 @@ fn collect_before_deadline(
         let ids = candidates
             .as_deref()
             .context("open PR discovery is incomplete")?;
+        // trace:TASK-4027 | ai:codex
+        let holds = if observe_actors {
+            None
+        } else {
+            enter("promotion hold policy")?;
+            let holds = promotion::enabled_store(main_worktree)?;
+            anyhow::ensure!(!expired(), "promotion hold policy timed out");
+            holds
+        };
         advance_discovery(&phase, &started, None, Instant::now(), log)?;
         let mut rows = check_all(ids, expired, |pr| {
             last_pr = Some(pr);
+            if let Some(store) = holds.as_deref() {
+                phase.set(gate_token(Gate::PromotionHold));
+                let start = Instant::now();
+                let hold = promotion::reason(Some(store), pr);
+                let finished = Instant::now();
+                if timings {
+                    log(&format!("#{pr} {}", phase.get()), finished - start);
+                }
+                if expired_at(finished) {
+                    return (not_checked(pr), true);
+                }
+                let (why, evidence) = match hold {
+                    Ok(None) => (None, Evidence::Read),
+                    Ok(Some(why)) => (Some(why), Evidence::Read),
+                    Err(error) => (Some(format!("{error:#}")), Evidence::Unavailable),
+                };
+                if let Some(why) = why {
+                    return (refused(pr, Gate::PromotionHold, why, evidence), false);
+                }
+            }
             phase.set("train ownership");
             let start = Instant::now();
             reset_gate_steps();

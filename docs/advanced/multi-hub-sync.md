@@ -167,9 +167,9 @@ native multi-pushurl (leg 3) so the *code* leg fans out automatically too.
 `scripts/release.sh` lands the version bump on `origin` through a `release/vN` PR
 (squash-merged once its checks pass; main is never pushed directly), tags the merged
 commit and pushes the tag to `origin`, then mirrors the `vN` tag to each remote in `[store.sync] mirror_remotes`. Mirror failures warn and do
-not fail the GitHub release. GitLab receives the mirrored tag and runs its release stage:
-Linux x86_64 and arm64 tarballs are built by the GitLab release job, and the
-GitLab Release links those two package-registry assets. Windows and macOS are
+not fail the GitHub release, which publishes a Linux x86_64 tarball. GitLab
+receives the mirrored tag and links its release job's package-registry assets
+from the GitLab Release. Windows and macOS are
 unsupported; no Darwin tarballs are copied or published by the current release
 workflows. See the [operator setup guide](../operator-setup.md) for installation.
 

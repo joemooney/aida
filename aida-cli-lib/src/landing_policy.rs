@@ -144,6 +144,7 @@ pub(crate) struct LandingPolicy {
     /// default), the automatic pass refuses every supervised PR.
     // trace:STORY-3181 | ai:claude
     pub(crate) auto_train_supervised_under_mandate: bool,
+    pub(crate) promotion_holds: bool, // trace:TASK-4027 | ai:codex
     /// Values that fell back to their default, each with its reason.
     pub(crate) warnings: Vec<String>,
     /// Keys the config sets validly (`required_checks.<mode>` for lists).
@@ -175,6 +176,7 @@ impl Default for LandingPolicy {
             red_main_fix_window: DEFAULT_RED_MAIN_FIX_WINDOW,
             max_prs_per_train: None,
             auto_train_supervised_under_mandate: false,
+            promotion_holds: false,
             warnings: Vec::new(),
             explicit: Vec::new(),
             invalid: Vec::new(),
@@ -277,6 +279,15 @@ impl LandingPolicy {
                 policy
                     .warnings
                     .push(format!("[landing] watch_host {value} is not a node id; every clone runs the red-main watch"));
+            }
+        }
+        if let Some(value) = section.get("promotion_holds") {
+            match value.as_bool() {
+                Some(on) => {
+                    policy.promotion_holds = on;
+                    policy.explicit.push("promotion_holds");
+                }
+                None => policy.invalid.push("promotion_holds"),
             }
         }
         if let Some(secs) = section
@@ -545,11 +556,9 @@ pub(crate) fn load_checked(root: &Path) -> Result<LandingPolicy, String> {
     let sha = crate::trusted_config::local_trusted_default_branch_sha(root)
         .ok_or("the default branch cannot be resolved, so its landing policy is unknown")?;
     let git = |args: &[&str]| {
-        std::process::Command::new("git")
-            .arg("-C")
-            .arg(root)
-            .args(args)
-            .output()
+        let mut cmd = std::process::Command::new("git");
+        cmd.arg("-C").arg(root).args(args);
+        crate::forge_lookup::deadline_output(cmd, std::process::Command::output)
             .map_err(|e| format!("git could not run: {e}"))
     };
     let listed = git(&["ls-tree", "--name-only", &sha, "--", ".aida/config.toml"])?;

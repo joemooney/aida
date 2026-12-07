@@ -41,7 +41,7 @@ the repository rather than in chat transcripts or a separate tracker.
 
 ## Install
 
-AIDA supports Linux only (x86_64 and arm64).
+AIDA supports Linux only. Prebuilt binaries are available for x86_64. On arm64, build from source.
 
 ### Prebuilt binary
 

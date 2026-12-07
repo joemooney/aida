@@ -32,6 +32,7 @@ fn record(verdict: &str, at: &str) -> JsonObj {
     for (k, v) in [
         ("verdict", verdict),
         ("reviewed_sha", HEAD),
+        ("reviewed_branch", "work"),
         ("recorded_by", "reviewer"),
         ("recorded_at", at),
     ] {

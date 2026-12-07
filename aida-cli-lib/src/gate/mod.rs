@@ -29,6 +29,8 @@ pub(crate) mod kernel_deps;
 // The one merge boundary and its per-PR merge claim: landing decisions sit
 // on the gate floor (promotion 23 review F3). trace:STORY-2903 STORY-2905 | ai:claude
 pub(crate) mod landing_merge;
+// trace:TASK-4303 | ai:claude — STORY-HOME-903 D4 F1: the fast/slow landing-lane classifier.
+pub(crate) mod landing_lane;
 pub(crate) mod ledger;
 pub(crate) mod mandate;
 pub(crate) mod mandate_drive;

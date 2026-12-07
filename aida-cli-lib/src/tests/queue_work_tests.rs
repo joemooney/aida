@@ -1087,7 +1087,7 @@ fn story_2690_explicit_done_pickup_reuses_the_open_pr_branch() {
         crate::test_exec::write_executable(
             &gh,
             format!(
-                "#!/bin/sh\ncase \"$2\" in\nview) printf '%s\\n' '{metadata}' ;;\nlist) printf '%s\\n' '{rows}' '{second}' ;;\n*) exit 1 ;;\nesac\n"
+                "#!/bin/sh\ncase \"$2\" in\nview) printf '%s\\n' '{metadata}' ;;\nlist) if [ -f stall-first-list ]; then rm stall-first-list; sleep 30; fi; printf '%s\\n' '{rows}' '{second}' ;;\n*) exit 1 ;;\nesac\n"
             ),
         );
     };
@@ -1108,7 +1108,12 @@ fn story_2690_explicit_done_pickup_reuses_the_open_pr_branch() {
         crate::gate::ledger::ChangeKey::pr(4052),
         "story-2821".to_string(),
     ));
+    // Exhaust the real first lookup deadline, then require the retry and open-head proof.
+    // trace:BUG-2825 | ai:codex
+    let stall = dir.path().join("stall-first-list");
+    std::fs::write(&stall, "").unwrap();
     assert_eq!(resolve(true).unwrap().done_rework_change, expected);
+    assert!(!stall.exists(), "the first forge read must hit the stall");
 
     let req = storage.load().unwrap().requirements.remove(0);
     storage.queue_remove("u", &req.id).unwrap();
@@ -1486,7 +1491,7 @@ fn rework_findings_lookup_reads_pr_keyed_verdict_for_spec() {
             .join("review-verdicts")
             .join("PR-1637.json"),
         r#"{
-            "verdict":"RequestChanges",
+            "verdict":"RequestChanges", "reviewed_branch":"work",
             "summary":"BUG-814 still hides review findings",
             "comment_url":"https://github.com/o/r/pull/1637#issuecomment-1",
             "findings":["BUG-814 prompt omits the RequestChanges text"]
@@ -3128,6 +3133,44 @@ fn queue_review_story(storage: &Storage, root: &std::path::Path) {
             added_by_machine: None,
         })
         .unwrap();
+}
+
+// trace:STORY-3134 | ai:codex
+#[test]
+fn story_3134_queue_work_refuses_interactive_review_before_setup() {
+    use clap::Parser;
+    if crate::test_env::run_path_isolated_test() {
+        return;
+    }
+    let project = tempfile::tempdir().unwrap();
+    let root = project.path();
+    let _ambient = crate::test_env::AmbientGuard::hermetic_and(root, None, &[]);
+    let store_root = root.join(".aida-store");
+    let storage = Storage::new(&store_root);
+    queue_review_story(&storage, &store_root);
+    let vendor = crate::session::HeadlessVendor::Codex.as_str();
+    let reset = chrono::Utc::now() + chrono::Duration::hours(1);
+    crate::vendor_outage::record(
+        root,
+        &crate::vendor_outage::Outage::new(vendor, Some(reset), "fixture usage limit".into()),
+    )
+    .unwrap();
+    let cli = crate::TEST_CLI
+        .try_parse_from([
+            "aida", "queue", "work", "PR-457", "--role", "reviewer", "--vendor", vendor,
+        ])
+        .unwrap();
+    let args = cli.command.registered::<crate::queue_cmd::QueueArgs>();
+    let refusal = crate::queue_cmd::handle_queue_command(&args.inner, &storage, &store_root)
+        .unwrap_err()
+        .to_string();
+    let until = reset.with_timezone(&chrono::Local).format("%Y-%m-%d %H:%M");
+    assert!(
+        refusal.contains(&format!("`{vendor}` is unavailable until {until}")),
+        "{refusal}"
+    );
+    assert!(crate::leases::list_leases(root).is_empty());
+    assert!(!root.join(".aida/admission-owner").exists());
 }
 
 /// STORY-501: the dispatch gate's signal — `queued_review_story_for_pr`

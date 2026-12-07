@@ -120,6 +120,8 @@ pub(crate) struct Claim {
     /// Absolute path of the holding clone (the project root). Informational +
     /// recovery breadcrumb in the refusal message.
     pub clone_path: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub checkout_is_primary: Option<bool>,
     /// Host the holder runs on. Drives the same-host pid fast path.
     pub host: String,
     /// PID of the process that took the claim (the `session start` shell).
@@ -1011,6 +1013,15 @@ pub(crate) fn shared_heal_id(claim: &Claim, now: DateTime<Utc>) -> Option<String
 // no lease binding at all; bound claims name the lease they were minted for.
 // trace:BUG-2586 | ai:codex
 fn implementer_refusal(scope: &str, holder: &Claim, path: &Path) -> String {
+    let (checkout_kind, checkout_hint) = match holder.checkout_is_primary {
+        Some(true) => (
+            "primary",
+            ". primary checkout: never delete it; clear a stale lease with \
+             `aida session leases --prune-stale --yes`",
+        ),
+        Some(false) => ("seat", ""),
+        None => ("unknown checkout", ". unknown checkout: never delete it"),
+    };
     // Prescribe the heal only when the heal path would accept it.
     // trace:BUG-2773 | ai:claude
     let now = Utc::now();
@@ -1034,10 +1045,10 @@ fn implementer_refusal(scope: &str, holder: &Claim, path: &Path) -> String {
     };
     format!(
         "implementer admission refused for `{scope}`: holder state Unknown; \
-         host={}, worker PID=unknown, lease={}, launcher=unbound, agent={}, clone={}, \
+         host={}, worker PID=unknown, lease={}, launcher=unbound, agent={}, {checkout_kind}={}, \
          invocation={}, creator PID={} (not worker evidence). Shared claim: {}. \
          --force-claim requires positive death evidence for the exact holder. \
-         Inspect `aida doctor check leases`; {next}",
+         Inspect `aida doctor check leases`; {next}{checkout_hint}",
         holder.host,
         holder.lease_id.as_deref().unwrap_or("unbound"),
         holder.agent,
@@ -1046,6 +1057,18 @@ fn implementer_refusal(scope: &str, holder: &Claim, path: &Path) -> String {
         holder.pid,
         path.display(),
     )
+}
+
+// trace:BUG-2845 | ai:codex
+fn local_checkout_is_primary(root: &Path) -> Option<bool> {
+    if aida_core::seat_clone_detect::seat_clone_root(root).is_some() {
+        return Some(false);
+    }
+    let git = root.join(".git");
+    if git.is_dir() {
+        return Some(true);
+    }
+    (git.is_file() && !crate::store_local::is_primary_checkout(root)).then_some(false)
 }
 
 /// Read + parse a claim file, if present and well-formed. A missing file or a
@@ -1140,12 +1163,14 @@ fn build_claim(
     review_verb: bool,
 ) -> Claim {
     let now = Utc::now().to_rfc3339();
+    let root = clone_path.canonicalize().ok();
     Claim {
         pid_namespace: crate::agent_registry::current_pid_namespace(),
         claim_id: Some(uuid::Uuid::new_v4().to_string()),
         scope: scope.to_string(),
         node_id: node_id_for_clone(store_root, clone_path),
-        clone_path: canonical_clone_path(clone_path),
+        clone_path: root.as_deref().unwrap_or(clone_path).display().to_string(),
+        checkout_is_primary: root.as_deref().and_then(local_checkout_is_primary),
         host: hostname(),
         pid: std::process::id(),
         pid_start_time: aida_core::liveness::process_start_identity(std::process::id()),
@@ -1881,6 +1906,7 @@ fn build_lock_claim(
         scope: kind.label().to_string(),
         node_id: node_id_for_clone(store_root, clone_path),
         clone_path: canonical_clone_path(clone_path),
+        checkout_is_primary: None,
         host: hostname(),
         pid: std::process::id(),
         pid_start_time: aida_core::liveness::process_start_identity(std::process::id()),
@@ -2124,6 +2150,7 @@ pub(crate) fn live_foreign_lock_claim(
         scope: kind.label().to_string(),
         node_id: String::new(),
         clone_path: canonical_clone_path(clone_path),
+        checkout_is_primary: None,
         host: hostname(),
         pid: std::process::id(),
         pid_start_time: None,
@@ -3103,6 +3130,75 @@ mod tests {
     }
 
     #[test]
+    // trace:BUG-2845 | ai:codex
+    fn bug2845_refusal_labels_primary_and_advises_against_deletion() {
+        let temp = tempfile::tempdir().unwrap();
+        let primary = temp.path().join("project checkout");
+        std::fs::create_dir_all(primary.join(".git")).unwrap();
+        let holder = build_claim(temp.path(), "BUG-2845", &primary, "implementer", false);
+        let claim = temp.path().join("claim.toml");
+        let refusal = implementer_refusal("BUG-2845", &holder, &claim);
+        assert!(
+            refusal.contains(&format!("primary={},", primary.display())),
+            "{refusal}"
+        );
+        assert!(refusal.ends_with("primary checkout: never delete it; clear a stale lease with `aida session leases --prune-stale --yes`"), "{refusal}");
+        assert!(!refusal.contains("seat="), "{refusal}");
+    }
+
+    #[test]
+    // trace:BUG-2845 | ai:codex
+    fn bug2845_refusal_labels_worktree_and_private_clone_as_seats() {
+        let temp = tempfile::tempdir().unwrap();
+        let primary = temp.path().join("project checkout");
+        std::fs::create_dir(&primary).unwrap();
+        crate::test_git::commit_fixture(&primary);
+        let worktree = temp.path().join("linked worktree");
+        let out = crate::test_git::git_command()
+            .current_dir(&primary)
+            .args(["worktree", "add", "--detach"])
+            .arg(&worktree)
+            .output()
+            .unwrap();
+        assert!(out.status.success(), "{out:?}");
+        let private = temp.path().join("aida-seat-private");
+        std::fs::create_dir_all(private.join(".git")).unwrap();
+        let claim = temp.path().join("claim.toml");
+        for seat in [worktree, private] {
+            let holder = build_claim(temp.path(), "BUG-2845", &seat, "implementer", false);
+            let refusal = implementer_refusal("BUG-2845", &holder, &claim);
+            assert!(
+                refusal.contains(&format!("seat={},", seat.display())),
+                "{refusal}"
+            );
+            assert!(
+                !refusal.contains("primary=") && !refusal.contains("never delete"),
+                "{refusal}"
+            );
+        }
+    }
+
+    #[test]
+    // trace:BUG-2845 | ai:codex
+    fn bug2845_foreign_holder_uses_only_recorded_checkout_kind() {
+        let temp = tempfile::tempdir().unwrap();
+        std::fs::create_dir_all(temp.path().join(".git")).unwrap();
+        let mut holder = session_claim("node", &format!("{}-foreign", hostname()), 1, "");
+        for (path, kind, expected) in [
+            (temp.path().join("absent"), Some(true), "primary="),
+            (temp.path().to_path_buf(), Some(false), "seat="),
+            (temp.path().to_path_buf(), None, "unknown checkout="),
+        ] {
+            holder.clone_path = path.display().to_string();
+            holder.checkout_is_primary = kind;
+            let recorded = toml::from_str(&toml::to_string(&holder).unwrap()).unwrap();
+            let refusal = implementer_refusal("BUG-2845", &recorded, temp.path());
+            assert!(refusal.contains(&format!("{expected}{}", path.display())));
+            assert_eq!(refusal.contains("never delete"), kind != Some(false));
+        }
+    }
+
+    #[test]
     // trace:BUG-2697 | ai:claude
     fn bug2697_failed_start_without_rollback_releases_only_its_own_claim() {
         let dir = tempfile::tempdir().unwrap();
@@ -3585,6 +3681,7 @@ mod tests {
             scope: "FR-1".to_string(),
             node_id: node_id.to_string(),
             clone_path: "/home/joe/ai/aida-b".to_string(),
+            checkout_is_primary: None,
             host: host.to_string(),
             pid,
             pid_start_time: Some("2026-06-16T11:59:00+00:00".to_string()),
@@ -3616,6 +3713,7 @@ mod tests {
             scope: "FR-1".to_string(),
             node_id: node_id.to_string(),
             clone_path: "/home/joe/ai/aida-a".to_string(),
+            checkout_is_primary: None,
             host: host.to_string(),
             pid: 1234,
             pid_start_time: Some("2026-06-16T11:59:00+00:00".to_string()),
@@ -3975,6 +4073,7 @@ ttl_secs = 1800
             scope: "drain".to_string(),
             node_id: "2".to_string(),
             clone_path: "/home/joe/ai/aida-b".to_string(),
+            checkout_is_primary: None,
             host: host.to_string(),
             pid,
             pid_start_time: Some("2026-06-16T11:59:00+00:00".to_string()),
@@ -4153,6 +4252,7 @@ ttl_secs = 1800
             scope: "BUG-1817".to_string(),
             node_id: "4".to_string(),
             clone_path: "/home/joe.mooney/ai/aida".to_string(),
+            checkout_is_primary: None,
             host: host.to_string(),
             pid,
             pid_start_time: Some("2026-10-01T22:05:10+00:00".to_string()),

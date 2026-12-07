@@ -3015,6 +3015,7 @@ fn task_3219_live_claude_interactive_private_pty() {
 #[cfg(target_os = "linux")]
 #[test]
 fn task_3219_live_claude_interactive_grant() {
+    crate::grant_keyring::skip_without_keyctl!(); // trace:BUG-2858 | ai:claude
     claude_interactive_private_pty(true);
 }
 
@@ -4409,6 +4410,7 @@ fn task_3048_diagnostic_prepare_uses_common_wrapper_and_keeps_production_closed(
 #[test]
 #[cfg(target_os = "linux")]
 fn task_3219_live_claude_background_supervisor() {
+    crate::grant_keyring::skip_without_keyctl!(); // trace:BUG-2858 | ai:claude
     if crate::test_env::run_path_isolated_test() {
         return;
     }

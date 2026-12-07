@@ -2537,6 +2537,20 @@ fn task1801_record_through_linked_verdict_dir_writes_nothing() {
     assert_eq!(std::fs::read_dir(&target).unwrap().count(), 0);
 }
 
+// trace:TASK-4230 | ai:codex
+#[test]
+fn task_4230_calibration_archive_refuses_aggregate_overflow() {
+    let padded = format!("{{}}{}", " ".repeat((1 << 20) - 2));
+    for (limit, extension, body) in [(8, ".json", padded.as_str()), (1000, "", "")] {
+        let root = tempfile::tempdir().unwrap();
+        let path = root.path().with_extension("json");
+        for index in 0..=limit {
+            std::fs::write(root.path().join(format!("{index}{extension}")), body).unwrap();
+            assert_eq!(bounded_archived_recordings(&path).is_ok(), index < limit);
+        }
+    }
+}
+
 // TASK-1801 (PR-2712 review F2): archive enumeration reads the held directory
 // descriptor without /proc, and lists every entry exactly once.
 // trace:TASK-1801 | ai:claude

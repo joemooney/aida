@@ -3476,6 +3476,24 @@ fn resolve_rework_review_inner(
             selected_only,
         )?
     };
+    // A change-keyed review of a promotion or multi-spec change gives the
+    // lane only its own spec's findings, and never that change as a target.
+    // trace:BUG-2633 | ai:claude
+    // A spec label can answer with an event from a change's ledger; that
+    // change, not the label, decides the scope. A spec-only record has none.
+    let origin = |source: &VerdictSource| match source {
+        VerdictSource::Ledger { file, .. } => {
+            let stem = file.file_stem().and_then(|s| s.to_str());
+            stem.and_then(ChangeKey::parse).map(|k| k.as_key())
+        }
+        VerdictSource::File(_) => None,
+    };
+    let mut origins = std::collections::HashMap::<String, String>::new();
+    let scoped_block = |spec: &str, key: &str, review_ref: &str, v: &RecordedVerdict| {
+        use crate::review_verdict_display::{lane_scope, rework_findings_comment_scoped};
+        let scope = lane_scope(project_root, key, &labels, v);
+        rework_findings_comment_scoped(spec, review_ref, v, scope.as_ref())
+    };
     // A spec label can project the same event without the PR-scoped closure.
     let closed_duplicate = |source: &VerdictSource, body: &str| {
         closed_duplicates
@@ -3486,6 +3504,7 @@ fn resolve_rework_review_inner(
         match selection {
             AliasSelection::Selected(s) if closed_duplicate(&s.source, &s.body) => None,
             AliasSelection::Selected(s) => {
+                origins.extend(origin(&s.source).map(|from| (shown.clone(), from)));
                 let at = verdict_recorded_time(
                     &s.verdict,
                     s.order_time.map(|t| t.with_timezone(&chrono::Utc)),
@@ -3506,6 +3525,7 @@ fn resolve_rework_review_inner(
                         if let Some(v) =
                             crate::gate::review_verdict::parse_recorded_verdict(&current.body)
                         {
+                            origins.extend(origin(&current.source).map(|o| (label.clone(), o)));
                             candidates.push((label.clone(), v));
                         }
                     }
@@ -3521,7 +3541,7 @@ fn resolve_rework_review_inner(
                         .iter()
                         .filter(|(_, v)| !v.is_closed() && v.kind.requires_changes())
                         .filter_map(|(key, v)| {
-                            crate::review_verdict_display::rework_findings_comment(&shown, key, v)
+                            scoped_block(&shown, origins.get(key).unwrap_or(key), key, v)
                         })
                         .collect::<Vec<_>>();
                     if !findings.is_empty() {
@@ -3601,15 +3621,12 @@ fn resolve_rework_review_inner(
                 let mut findings = bound
                     .iter()
                     .filter(|(_, v)| !v.is_closed() && v.kind.requires_changes())
-                    .filter_map(|(key, v)| {
-                        crate::review_verdict_display::rework_findings_comment(&shown, key, v)
-                    })
+                    .filter_map(|(key, v)| scoped_block(&shown, key, key, v))
                     .collect::<Vec<_>>();
                 if let Some((v, _)) = &spec_keyed {
                     if !v.is_closed() && v.kind.requires_changes() {
-                        if let Some(block) = crate::review_verdict_display::rework_findings_comment(
-                            &shown, &shown, v,
-                        ) {
+                        let from = origins.get(&shown).unwrap_or(&shown);
+                        if let Some(block) = scoped_block(&shown, from, &shown, v) {
                             findings.push(block);
                         }
                     }
@@ -3657,19 +3674,14 @@ fn resolve_rework_review_inner(
         let review_ref = review_ref_from_verdict_filename(
             &crate::gate::review_verdict::verdict_path(project_root, key),
         );
-        classify(
-            v,
-            crate::review_verdict_display::rework_findings_comment(display_id, &review_ref, v),
-        )
+        classify(v, scoped_block(display_id, key, &review_ref, v))
     };
     // Named by the caller's first label, not the answering partition's: the
     // recurrence guard compares whole blocks, so the same findings must
     // render the same whichever label recorded them.
     let render_spec = |v: &RecordedVerdict| {
-        classify(
-            v,
-            crate::review_verdict_display::rework_findings_comment(&shown, &shown, v),
-        )
+        let from = origins.get(&shown).unwrap_or(&shown);
+        classify(v, scoped_block(&shown, from, &shown, v))
     };
     // trace:BUG-2500 | ai:codex
     let refuse_wait = |v: &RecordedVerdict| waiting_rework_error(&shown, v);
@@ -5312,6 +5324,19 @@ pub(crate) fn handle_queue_work(
         let launch_vendor = resolved_launch_vendor.unwrap_or_else(|| {
             session::HeadlessVendor::parse(vendor).unwrap_or(session::HeadlessVendor::Claude)
         });
+        // Interactive and headless reviews share the pre-setup outage check.
+        // trace:STORY-3134 | ai:codex
+        if !dry_run
+            && !no_launch
+            && !list_sessions
+            && role.eq_ignore_ascii_case("reviewer")
+            && plan.review_target.is_some()
+        {
+            let root = project_root_for_config
+                .as_deref()
+                .context("cannot resolve reviewer launch root")?;
+            crate::vendor_outage::refuse_launch(root, launch_vendor.as_str())?;
+        }
         // BUG-2146: a malformed agents.toml is a refusal naming the file, not a
         // silent "uncontained". trace:BUG-2146 | ai:claude
         let contained_knob = project_root_for_config
@@ -7201,7 +7226,6 @@ pub(crate) fn handle_queue_work(
                 // here, before the reset, so the refusal keeps the prior verdict.
                 // trace:BUG-b6b1278890774ef993d2ebc327862470-045 | ai:claude
                 refuse_unpresentable_contained_reviewer(contained)?;
-                clear_standalone_reviewer_verdict(verdict_path);
                 // The `/aida-review` skill writes the verdict here — it keys off
                 // this env var. Setting it for standalone runs too is what makes
                 // the skill "always write the verdict file" (BUG-226 acceptance).
@@ -8192,6 +8216,10 @@ pub(crate) fn run_standalone_reviewer(
     let reviewer_session = match &launch {
         QueueWorkLaunch::Fresh(id) | QueueWorkLaunch::Resume(id) => id.clone(),
     };
+    // Recheck before clearing the verdict and handing off to the vendor.
+    // trace:STORY-3134 | ai:codex
+    crate::vendor_outage::refuse_launch(project_root, launch_vendor.as_str())?;
+    clear_standalone_reviewer_verdict(verdict_path);
     let (status, log_path, child_grant): (
         std::process::ExitStatus,
         Option<std::path::PathBuf>,
@@ -8711,7 +8739,10 @@ pub(crate) fn run_standalone_reviewer(
     // it; a clean exit returns `Ok(())` so `main` records telemetry.
     // A fresh trusted verdict can settle incomplete AGY execution evidence;
     // actual process/terminal failure still propagates. trace:TASK-2838 | ai:codex
-    if let Some(code) = reviewer_vendor_exit_code(launch_vendor, status, outcome.is_ok()) {
+    if let Some(mut code) = reviewer_vendor_exit_code(launch_vendor, status, outcome.is_ok()) {
+        if watch_prompt.is_some() && code == crate::vendor_outage::LAUNCH_REFUSED_EXIT_CODE {
+            code = 1; // The watcher reserves this code for pre-spawn refusals.
+        }
         // No verdict: return the vendor's code with the recovery text, so
         // the draft reaches the caller like any other error.
         // trace:BUG-2187 | ai:claude
@@ -9980,13 +10011,13 @@ pub(super) fn handle_queue_command(
             let no_human = &drain_resolution.no_human;
             // trace:STORY-2642 | ai:codex
             // Check before queue/lease/worktree mutations, including drain routes.
-            let preflight_vendor = if crate::lane_host::needs_preflight(
+            let launches_headless = crate::lane_host::needs_preflight(
                 no_human.is_some(),
                 *dry_run,
                 *no_launch,
                 *list_sessions,
-            ) && resume.is_none()
-            {
+            );
+            let preflight_vendor = if launches_headless && resume.is_none() {
                 let root = main_worktree_root_from(&find_project_root()?);
                 let lane_vendor = session::resolve_enabled_headless_vendor(&root)?;
                 crate::lane_host::preflight(&root, lane_vendor.as_str(), *sandbox)?;
@@ -10485,6 +10516,11 @@ pub(super) fn handle_queue_command(
                 if *with_plan {
                     std::env::set_var("AIDA_WITH_PLAN", "1");
                 }
+                // Isolate before route selection, where flags may or may not select a preview.
+                // trace:BUG-2832 | ai:codex
+                if no_human_mode == Some(auto_complete::NoHumanMode::Both) {
+                    isolate_headless_lane_process_group()?;
+                }
                 // BUG-538: take the global drain lock before dispatching to ANY
                 // of the auto-complete routes (single / batch / batches / nextN /
                 // --drain / --from-pr / --resume-drain). This drain integrates on
@@ -10939,6 +10975,9 @@ pub(super) fn handle_queue_command(
                 // trace:TASK-1053 | ai:claude
                 effective_id.map(|s| s.to_string())
             };
+            if launches_headless {
+                isolate_headless_lane_process_group()?;
+            }
             handle_queue_work(
                 storage,
                 preflight_vendor,
@@ -11016,6 +11055,159 @@ pub(super) fn handle_queue_command(
         _ => unreachable!("dispatcher selected another queue subcommand"),
     }
     Ok(())
+}
+
+// trace:BUG-2832 | ai:codex
+/// Put a headless launcher and its children in a private process group within
+/// the caller's session. A wrapper or job-control shell may already isolate it.
+/// Leaving the terminal's foreground group means Ctrl-C targets the old group,
+/// and a controlling-terminal read can stop the lane with SIGTTIN.
+fn isolate_headless_lane_process_group() -> Result<()> {
+    // SAFETY: these calls only inspect or change this process's own group.
+    unsafe {
+        if libc::getpgrp() != libc::getpid() && libc::setpgid(0, 0) != 0 {
+            return Err(std::io::Error::last_os_error())
+                .context("failed to create a process group for the headless queue lane");
+        }
+    }
+    Ok(())
+}
+
+#[cfg(test)]
+#[cfg(target_os = "linux")]
+mod bug_2832_tests {
+    use super::{auto_complete::NoHumanMode, isolate_headless_lane_process_group};
+    use aida_core::exec_context::Environment;
+    use std::os::unix::process::ExitStatusExt;
+    use std::process::{Child, Command, Stdio};
+    use std::time::{Duration, Instant};
+
+    struct Lane(Child);
+
+    impl Drop for Lane {
+        fn drop(&mut self) {
+            let _ = self.0.kill();
+            let _ = self.0.wait();
+        }
+    }
+
+    // trace:BUG-2832 | ai:codex
+    #[test]
+    fn queue_work_wires_isolation_to_headless_launches() {
+        // Pin the full condition so preview flags cannot suppress drain isolation.
+        let (_, dispatch) = include_str!("work.rs")
+            .split_once("pub(super) fn handle_queue_command(")
+            .unwrap();
+        let (dispatch, _) = dispatch
+            .split_once("fn isolate_headless_lane_process_group(")
+            .unwrap();
+        let dispatch: String = dispatch.split_whitespace().collect();
+        let (before_kickoff, after_kickoff) = dispatch
+            .split_once("no_human_kickoff_gate(mode)?;")
+            .unwrap();
+        let (before_drain_lock, after_drain_lock) =
+            after_kickoff.split_once("let_drain_guard=").unwrap();
+        assert!(before_kickoff.contains(concat!(
+            "letlaunches_headless=crate::lane_host::needs_preflight(",
+            "no_human.is_some(),*dry_run,*no_launch,*list_sessions,);",
+        )));
+        assert!(before_drain_lock.contains(concat!(
+            "ifno_human_mode==Some(auto_complete::NoHumanMode::Both)",
+            "{isolate_headless_lane_process_group()?;}",
+        )));
+        assert!(after_drain_lock.contains(
+            "iflaunches_headless{isolate_headless_lane_process_group()?;}handle_queue_work("
+        ));
+        assert_eq!(
+            dispatch
+                .matches("isolate_headless_lane_process_group()?;")
+                .count(),
+            2
+        );
+    }
+
+    // trace:BUG-2832 | ai:codex
+    #[test]
+    fn preview_flags_resolve_to_fully_headless_auto_complete() {
+        for flags in [
+            ["--drain", "--no-launch"].as_slice(),
+            ["--drain", "--list-sessions"].as_slice(),
+            &["--auto-complete", "--no-human=both", "--resume-dry-run"],
+        ] {
+            let cli = crate::TEST_CLI
+                .try_parse_from(
+                    ["aida", "queue", "work", "BUG-2832"]
+                        .into_iter()
+                        .chain(flags.iter().copied()),
+                )
+                .unwrap();
+            let args = cli.command.registered::<crate::queue_cmd::QueueArgs>();
+            let super::QueueCommand::Work {
+                drain,
+                auto_complete,
+                no_human,
+                max,
+                ..
+            } = &args.inner
+            else {
+                panic!("expected queue work for {flags:?}");
+            };
+            let resolved = super::resolve_drain_alias(
+                *drain,
+                auto_complete.as_deref(),
+                no_human.as_deref(),
+                *max,
+                0,
+            );
+            assert!(resolved.auto_complete.is_some(), "{flags:?}");
+            let mode = NoHumanMode::parse(resolved.no_human.as_deref().unwrap()).unwrap();
+            assert_eq!(mode, NoHumanMode::Both, "{flags:?}");
+        }
+    }
+
+    // trace:BUG-2832 | ai:codex
+    #[test]
+    fn group_kill_leaves_sibling_running() {
+        const CHILD: &str = "AIDA_BUG_2832_GROUP_TEST_CHILD";
+        if Environment::capture().get(CHILD).is_some() {
+            isolate_headless_lane_process_group().unwrap();
+            std::io::copy(&mut std::io::stdin(), &mut std::io::sink()).unwrap();
+            return;
+        }
+
+        let module = module_path!().split_once("::").unwrap().1;
+        let test = format!("{module}::group_kill_leaves_sibling_running");
+        let spawn = || {
+            Lane(
+                Command::new("/proc/self/exe")
+                    .args(["--exact", &test])
+                    .env(CHILD, "1")
+                    .stdin(Stdio::piped())
+                    .spawn()
+                    .unwrap(),
+            )
+        };
+        let mut first = spawn();
+        let mut second = spawn();
+        for lane in [&mut first, &mut second] {
+            let pid = lane.0.id() as libc::pid_t;
+            let deadline = Instant::now() + Duration::from_secs(5);
+            // SAFETY: the child is retained and queried by its positive PID.
+            while unsafe { libc::getpgid(pid) } != pid {
+                assert_eq!(lane.0.try_wait().unwrap(), None);
+                assert!(Instant::now() < deadline, "lane never created its group");
+                std::thread::sleep(Duration::from_millis(10));
+            }
+        }
+        // SAFETY: the check above verified that this child leads its group.
+        assert_eq!(
+            unsafe { libc::killpg(first.0.id() as libc::pid_t, libc::SIGKILL) },
+            0
+        );
+        assert_eq!(first.0.wait().unwrap().signal(), Some(libc::SIGKILL));
+        assert!(second.0.try_wait().unwrap().is_none());
+        assert!(second.0.wait().unwrap().success());
+    }
 }
 
 // trace:BUG-2557 | ai:claude
@@ -11137,7 +11329,7 @@ mod bug2656_tests {
                 key,
                 Some(verdict),
                 Some("aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"),
-                None,
+                Some("work"),
                 Some(summary),
                 &findings,
                 "reviewer",

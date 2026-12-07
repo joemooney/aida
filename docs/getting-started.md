@@ -9,17 +9,17 @@ The result is the system you developed and a record of its intent: why it behave
 
 ## 1. Install AIDA
 
-AIDA is alpha software and supports **Linux (`x86_64` and `arm64`)**. Choose whichever installation path fits your workflow: hand a prompt to your coding agent, install a prebuilt binary from a release host, or build from source code.
+AIDA is alpha software and supports **Linux**. Prebuilt binaries are available for `x86_64`. On `arm64`, build from source. You can also hand the installation prompt below to your coding agent.
 
 ### Option A: Give your coding agent an install prompt
 
 If you are already inside Claude Code, Codex CLI, or Antigravity, paste this prompt so your agent follows the [installation instructions](../README.md#install) and [operator setup guide](operator-setup.md) for you:
 
-> Install AIDA on this Linux machine by following https://github.com/joemooney/aida#install (`README.md#install` and `docs/operator-setup.md`). Inspect `scripts/install.sh` first, install the latest release binary into `~/.local/bin` (or build from source if we have a local checkout), verify `aida --version` is on `PATH`, and then run `aida init --help` and `aida init` in this repository. `aida init` leaves the files it writes uncommitted: show me the list it prints, then commit them after I agree (or rerun with `aida init --commit` if I ask you to). Ask me before changing shell profile files or enabling optional `--with-mcp` registration.
+> Install AIDA on this Linux machine by following https://github.com/joemooney/aida#install (`README.md#install` and `docs/operator-setup.md`). Check the architecture with `uname -m` first. On `x86_64`, inspect `scripts/install.sh`, then install the latest release binary into `~/.local/bin` (or build from source if we have a local checkout). On `aarch64` or `arm64` there is no prebuilt binary: follow https://github.com/joemooney/aida#build-from-source, cloning the repository first if we have no checkout. Then verify `aida --version` is on `PATH`, and then run `aida init --help` and `aida init` in this repository. `aida init` leaves the files it writes uncommitted: show me the list it prints, then commit them after I agree (or rerun with `aida init --commit` if I ask you to). Ask me before changing shell profile files or enabling optional `--with-mcp` registration.
 
 ### Option B: Install the prebuilt binary from a release location
 
-For end users and CI runners (no Rust toolchain required), the [release installer](../scripts/install.sh) detects your Linux architecture (`x86_64` or `arm64`), downloads the release tarball (`aida-linux-x86_64.tar.gz` or `aida-linux-arm64.tar.gz`), and installs `aida`, `aida-server`, `aida-porcelain`, and the `aida-flow` symlink into `~/.local/bin/`:
+For end users and CI runners on Linux x86_64 (no Rust toolchain required), the [release installer](../scripts/install.sh) downloads `aida-linux-x86_64.tar.gz` and installs `aida`, `aida-server`, `aida-porcelain`, and the `aida-flow` symlink into `~/.local/bin/`:
 
 ```bash
 # Download the installer, then install the latest release into ~/.local/bin

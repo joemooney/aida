@@ -1853,10 +1853,10 @@ pub(crate) fn handle_dev_release(bump: &str) -> Result<()> {
         .bold()
     );
     let target = release_target().ok_or_else(|| {
-        anyhow::anyhow!(
+        anyhow::anyhow!(arm64_linux_release_message().unwrap_or(
             "Unsupported platform — can't auto-poll for tarballs. Wait for the \
-             release.yml workflow to finish and run `aida upgrade` manually."
-        )
+             release.yml workflow to finish and run `aida upgrade` manually.",
+        ))
     })?;
     let asset_url = format!(
         "https://github.com/joemooney/aida/releases/download/{}/aida-{}.tar.gz",
@@ -2161,16 +2161,44 @@ pub(crate) fn build_banner() -> String {
     )
 }
 
-/// Compile-time-resolved release-artifact target name (matches the matrix in
-/// `.github/workflows/release.yml`). Returns None on unsupported platforms.
+/// Compile-time-resolved release-artifact target name.
+// trace:TASK-DBA5AEFA4A8F4B11AE8F4609AC7DD19A-011 | ai:codex
 pub(crate) fn release_target() -> Option<&'static str> {
     use std::env::consts::{ARCH, OS};
-    match (OS, ARCH) {
+    release_target_for(OS, ARCH)
+}
+
+fn release_target_for(os: &str, arch: &str) -> Option<&'static str> {
+    match (os, arch) {
         ("linux", "x86_64") => Some("linux-x86_64"),
-        ("linux", "aarch64") => Some("linux-arm64"),
         ("macos", "x86_64") => Some("darwin-x86_64"),
         ("macos", "aarch64") => Some("darwin-arm64"),
         _ => None,
+    }
+}
+
+pub(crate) fn arm64_linux_release_message() -> Option<&'static str> {
+    cfg!(all(target_os = "linux", target_arch = "aarch64")).then_some(
+        "No arm64 Linux binary is published. Build AIDA from source: https://github.com/joemooney/aida#build-from-source",
+    )
+}
+
+#[cfg(test)]
+mod release_target_tests {
+    use super::release_target_for;
+
+    #[test]
+    fn release_target_mapping() {
+        for (os, arch, expected) in [
+            ("linux", "x86_64", Some("linux-x86_64")),
+            ("linux", "aarch64", None),
+            ("macos", "x86_64", Some("darwin-x86_64")),
+            ("macos", "aarch64", Some("darwin-arm64")),
+            ("windows", "x86_64", None),
+            ("linux", "riscv64", None),
+        ] {
+            assert_eq!(release_target_for(os, arch), expected, "{os}/{arch}");
+        }
     }
 }
 

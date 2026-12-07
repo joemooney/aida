@@ -130,6 +130,10 @@ pub const AMBIENT_AIDA_KEYS: &[&str] = &[
     "AIDA_STORE",
     "AIDA_STORE_HISTORY_TIMEOUT_SECS",
     "AIDA_STORE_LOCK_TIMEOUT_SECS",
+    // Lock hold diagnostics can follow operator settings into vendor children.
+    // trace:BUG-2861 | ai:codex
+    "AIDA_STORE_LOCK_TRACE",
+    "AIDA_STORE_LOCK_WARN_SECS",
     "AIDA_STORE_PATH",
     "AIDA_TEE_HEADLESS",
     "AIDA_TELEMETRY",
@@ -178,6 +182,10 @@ pub const DROPPED_AIDA_KEYS: &[&str] = &[
     "AIDA_REVIEW_RESOLVED_MODEL",
     "AIDA_REVIEW_RESOLVED_EFFORT",
     "AIDA_REVIEW_CHALLENGER_EFFORT",
+    // Operator SARIF archive location and auto-save toggle for review prepare/ui;
+    // never inherited by launched vendor children. trace:STORY-3120 | ai:antigravity
+    "AIDA_REVIEW_SARIF_DIR",
+    "AIDA_REVIEW_SAVE_SARIF",
     "AIDA_AGENT_CMD",
     "AIDA_ADD_NO_REMOTE_SYNC",
     "AIDA_ADVISOR_HANDSHAKE",

@@ -2,16 +2,56 @@
   "version": 1,
   "groups": [
     {
-      "package": "aida-cli",
+      "package": "aida-cli-lib",
       "target": [
-        "--test",
-        "task_1717_store_writer_lock"
+        "--lib"
       ],
-      "filter": "bug_2686_gc_low_memory_sync_records_debug_event",
       "scope": "filter",
-      "source": "aida-cli/tests/support/task_3701_store_gc.rs",
+      "filter": "task_4027_",
+      "source": "aida-cli-lib/src/pr_train_promotion.rs",
       "tests": [
-        "bug_2686_gc_low_memory_sync_records_debug_event"
+        "task_4027_admission_uses_committed_holds"
+      ]
+    },
+    {
+      "package": "aida-cli-lib",
+      "target": [
+        "--lib"
+      ],
+      "scope": "module",
+      "filter": "bug_2698_lease_refusal_tests",
+      "source": "aida-cli-lib/src/tests/bug_2698_lease_refusal_tests.rs",
+      "tests": [
+        "bug_2698_strict_scan_keeps_each_lease_file_path_for_both_kinds",
+        "bug_2698_refusal_names_every_blocking_lease_with_path_holder_and_next_command",
+        "bug_2698_refusal_uses_singular_for_one_lease",
+        "task_3678_claim_refusal_suggests_only_mcp_release"
+      ]
+    },
+    {
+      "package": "aida-testkit",
+      "target": [
+        "--lib"
+      ],
+      "scope": "filter",
+      "filter": "task_3838_",
+      "source": "aida-testkit/src/test_env/bwrap_scratch_tests.rs",
+      "tests": [
+        "task_3838_bwrap_scratch_refuses_cargo_target_and_checks_for_leftovers",
+        "task_3838_scratch_skips_shared_tmpfs",
+        "task_3838_scratch_anchors_relative_target_at_workspace"
+      ]
+    },
+    {
+      "package": "aida-cli-lib",
+      "target": [
+        "--lib"
+      ],
+      "filter": "schedule_done_preserves_host_skipped_watch_identity",
+      "source": "aida-cli-lib/src/tests/maintenance_schedule_done_tests.rs",
+      "scope": "filter",
+      "tests": [
+        "schedule_done_preserves_host_skipped_watch_identity"
       ]
     },
     {
@@ -36,6 +76,23 @@
       "source": "aida-cli-lib/src/ci_probe.rs",
       "tests": [
         "task3888_throttle_preserves_prior_idle_time"
+      ]
+    },
+    {
+      "package": "aida-cli",
+      "target": [
+        "--test",
+        "task_3956_init_first_id"
+      ],
+      "filter": "init_",
+      "scope": "module",
+      "source": "aida-cli/tests/task_3956_init_first_id.rs",
+      "tests": [
+        "local_only_init_names_the_long_id_add_really_issues",
+        "block_allocating_init_promises_no_id_it_cannot_predict",
+        "non_tty_init_scaffold_reminder_clears_after_commit",
+        "init_scaffold_check_explains_escaped_display_paths",
+        "init_scaffold_check_ignores_git_overrides_from_a_linked_worktree"
       ]
     },
     {
@@ -97,7 +154,12 @@
         "snippetless_doc_finding_limits_fence_indentation",
         "first_markdown_heading_requires_zero_to_three_leading_spaces",
         "bug2793_unreviewable_files_fail_coverage_and_policy_exclusions_do_not",
-        "consolidate_keeps_higher_severity_primary_regardless_of_order"
+        "consolidate_keeps_higher_severity_primary_regardless_of_order",
+        "story3120_nested_generated_and_lockfile_exclusions",
+        "story3120_sarif_fixes_roundtrip_and_fallback_extraction",
+        "story3120_propose_fixes_parse_apply_merge_and_unified_patch",
+        "story3120_sarif_workbench_extract_and_apply_triage_roundtrip",
+        "story3120_in_code_waivers_parse_match_base_trust_and_format"
       ]
     },
     {
@@ -177,7 +239,19 @@
         "bug_2802_ac1_read_boundary_and_cleanup_unlink_are_rechecked",
         "bug_2802_ac1_write_error_after_partial_write_reports_confinement",
         "bug_2802_ac2_directory_moved_outside_repo_refuses_every_operation",
-        "bug_2802_ac2_move_between_helper_steps_refuses_the_next_step"
+        "bug_2802_ac2_move_between_helper_steps_refuses_the_next_step",
+        "story3120_extract_guideline_invariants_prioritizes_security_and_caps_size",
+        "story3120_collect_batch_repo_guidelines_and_test_entrypoints",
+        "story3120_transient_retry_classifier_and_other_files_manifest",
+        "story3120_pass0_lookup_parses_screens_credentials_and_fetches_tracked_context",
+        "story3120_deterministic_base_types_sibling_calls_and_challenger_evidence",
+        "high_recall_cross_window_same_dir_and_dual_finder_merge",
+        "story3120_inline_propose_fixes_runs_post_challenger_and_writes_valid_patch",
+        "story3120_post_hoc_propose_fixes_from_sarif_enforces_filters_and_exclusions",
+        "story3120_auto_saves_sarif_git_ignored_and_honors_opt_out",
+        "story3120_uncommitted_tracked_files_warning_reports_dirty_files",
+        "story3120_waivers_honor_trusted_base_flag_new_pr_and_audit_report",
+        "bug2856_bounded_lookup_past_64k_prefix_never_panics"
       ],
       "scope": "module"
     },
@@ -221,7 +295,8 @@
         "story3202_agy_auth_failure_is_a_typed_cause",
         "story3202_agy_effort_mapping_and_print_timeout",
         "task3955_signed_out_codex_fails_fast_with_the_sign_in_hint",
-        "task3670_sandbox_check_probes_a_fixed_true_through_bwrap"
+        "task3670_sandbox_check_probes_a_fixed_true_through_bwrap",
+        "task3972_codex_npm_wrapper_resolves_shared_native_binary_and_maps_api_keys_and_quota"
       ],
       "scope": "module"
     },
@@ -513,18 +588,6 @@
       "target": [
         "--lib"
       ],
-      "filter": "task_3899_core_budget_reports_without_a_loadable_store",
-      "source": "aida-cli-lib/src/tests/doctor_cmd_task_3899_core_budget_tests.rs",
-      "scope": "filter",
-      "tests": [
-        "task_3899_core_budget_reports_without_a_loadable_store"
-      ]
-    },
-    {
-      "package": "aida-cli-lib",
-      "target": [
-        "--lib"
-      ],
       "filter": "review_report::tests::",
       "source": "aida-cli-lib/src/review_report.rs",
       "tests": [
@@ -534,64 +597,21 @@
         "story3283_ansi_osc_csi_injection_stripped_from_terminal_cards",
         "story3283_html_escapes_script_and_quote_breaking_payloads_in_all_fields",
         "story3283_html_report_has_strict_csp_and_no_remote_assets",
-        "story3283_golden_render_human_cards_and_html_for_small_bundle"
+        "story3283_golden_render_human_cards_and_html_for_small_bundle",
+        "story3120_syntax_highlighting_preserves_text_and_escapes_html"
       ],
       "scope": "module"
     },
     {
-      "package": "aida-cli",
-      "target": [
-        "--test",
-        "task_3956_init_first_id"
-      ],
-      "filter": "init_",
-      "scope": "module",
-      "source": "aida-cli/tests/task_3956_init_first_id.rs",
-      "tests": [
-        "local_only_init_names_the_long_id_add_really_issues",
-        "block_allocating_init_promises_no_id_it_cannot_predict",
-        "non_tty_init_scaffold_reminder_clears_after_commit",
-        "init_scaffold_check_explains_escaped_display_paths",
-        "init_scaffold_check_ignores_git_overrides_from_a_linked_worktree"
-      ]
-    },
-    {
       "package": "aida-cli-lib",
       "target": [
         "--lib"
       ],
-      "scope": "module",
-      "filter": "review_launch::tests::task_40",
-      "source": "aida-cli-lib/src/tests/task_4014_review_launch_tests.rs",
-      "tests": [
-        "task_4014_default_off_matches_pre_pr_launch",
-        "task_4021_direct_reviewer_uses_ledger_timestamp_and_round"
-      ]
-    },
-    {
-      "package": "aida-testkit",
-      "target": [
-        "--lib"
-      ],
-      "scope": "filter",
-      "filter": "task_3838_",
-      "source": "aida-testkit/src/test_env/bwrap_scratch_tests.rs",
-      "tests": [
-        "task_3838_bwrap_scratch_refuses_cargo_target_and_checks_for_leftovers",
-        "task_3838_scratch_skips_shared_tmpfs",
-        "task_3838_scratch_anchors_relative_target_at_workspace"
-      ]
-    },
-    {
-      "package": "aida-cli-lib",
-      "target": [
-        "--lib"
-      ],
-      "filter": "schedule_done_preserves_host_skipped_watch_identity",
-      "source": "aida-cli-lib/src/tests/maintenance_schedule_done_tests.rs",
+      "filter": "task_3899_core_budget_reports_without_a_loadable_store",
+      "source": "aida-cli-lib/src/tests/doctor_cmd_task_3899_core_budget_tests.rs",
       "scope": "filter",
       "tests": [
-        "schedule_done_preserves_host_skipped_watch_identity"
+        "task_3899_core_budget_reports_without_a_loadable_store"
       ]
     },
     {
@@ -607,21 +627,6 @@
         "task3684_main_watch_labels_forge_calls",
         "task3684_seat_watcher_labels_forge_calls",
         "task3682_forge_call_tracks_launch_and_live_thread_scopes"
-      ]
-    },
-    {
-      "package": "aida-cli-lib",
-      "target": [
-        "--lib"
-      ],
-      "scope": "module",
-      "filter": "bug_2698_lease_refusal_tests",
-      "source": "aida-cli-lib/src/tests/bug_2698_lease_refusal_tests.rs",
-      "tests": [
-        "bug_2698_strict_scan_keeps_each_lease_file_path_for_both_kinds",
-        "bug_2698_refusal_names_every_blocking_lease_with_path_holder_and_next_command",
-        "bug_2698_refusal_uses_singular_for_one_lease",
-        "task_3678_claim_refusal_suggests_only_mcp_release"
       ]
     },
     {
@@ -769,9 +774,39 @@
         "story_2690_resolved_head_and_inferred_rework_survive_admission_refusal",
         "story_2690_existing_pr_is_not_a_push_and_explicit_signals_survive_error_finalization"
       ]
+    },
+    {
+      "package": "aida-cli",
+      "target": [
+        "--test",
+        "task_1717_store_writer_lock"
+      ],
+      "filter": "bug_2686_gc_low_memory_sync_records_debug_event",
+      "scope": "filter",
+      "source": "aida-cli/tests/support/task_3701_store_gc.rs",
+      "tests": [
+        "bug_2686_gc_low_memory_sync_records_debug_event"
+      ]
+    },
+    {
+      "package": "aida-cli-lib",
+      "target": [
+        "--lib"
+      ],
+      "scope": "module",
+      "filter": "review_launch::tests::task_40",
+      "source": "aida-cli-lib/src/tests/task_4014_review_launch_tests.rs",
+      "tests": [
+        "task_4014_default_off_matches_pre_pr_launch",
+        "task_4021_direct_reviewer_uses_ledger_timestamp_and_round"
+      ]
     }
   ],
   "shared_modules": {
+    "aida-ci-guards/gitlab_release_mirror_tests.rs": [
+      "gitlab_release_mirror_checks_embedded_build_identity",
+      "gitlab_release_mirror_refuses_missing_assets"
+    ],
     "aida-cli-lib/src/tests/bug_1723_config_trust_tests.rs": [
       "detector_sees_through_test_regions_and_comments",
       "every_config_toml_site_is_inventoried_and_every_worktree_key_is_policy",

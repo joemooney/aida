@@ -659,7 +659,15 @@ fn a_malformed_publication_refuses_only_its_own_change() {
         kind_of(current(&f.a, &["PR-7"])),
         Some(rv::VerdictKind::Approved)
     );
-    assert!(kind_of(current(&f.a, &["PR-99"])).is_some_and(|k| k.blocks_done()));
+    // Unreadable evidence is unknown: never an approval, and never a
+    // reviewer's request for changes (no rework is routed on it).
+    // trace:BUG-2846 | ai:claude
+    let unread = current(&f.a, &["PR-99"])
+        .and_then(|v| rv::parse_recorded_verdict(&v.body))
+        .unwrap();
+    assert_eq!(unread.kind, rv::VerdictKind::Unknown);
+    assert!(!unread.kind.approves() && !unread.kind.requires_changes());
+    assert!(unreadable_reason(&unread).is_some_and(|why| why.ends_with(", retry")));
     assert!(current(&f.a, &["PR-5"]).is_none());
     assert!(current(&f.a, &["TASK-42"]).is_none());
 }
@@ -941,21 +949,19 @@ fn signed_receipts_refuse_resumed_author_tampering_and_invalid_local_authority()
         &store_b,
         &["commit", "-qm", "malformed publication fixture"],
     );
+    // It answers as unreadable (BUG-2846): never an approval, and the local
+    // cache is not consulted behind it.
     let current = current(&f.b, &["PR-7"]).unwrap();
-    assert!(rv::parse_recorded_verdict(&current.body)
-        .unwrap()
-        .kind
-        .blocks_done());
+    let forged = rv::parse_recorded_verdict(&current.body).unwrap();
+    assert!(!forged.kind.approves() && unreadable_reason(&forged).is_some());
     // A committed symlink is never read as a receipt blob.
     std::fs::remove_file(&path).unwrap();
     std::os::unix::fs::symlink("/dev/null", &path).unwrap();
     git_ok(&store_b, &["add", "-A"]);
     git_ok(&store_b, &["commit", "-qm", "unsafe publication fixture"]);
     let refused = super::current(&f.b, &["PR-7"]).unwrap();
-    assert!(rv::parse_recorded_verdict(&refused.body)
-        .unwrap()
-        .kind
-        .blocks_done());
+    let refused = rv::parse_recorded_verdict(&refused.body).unwrap();
+    assert!(!refused.kind.approves() && unreadable_reason(&refused).is_some());
 }
 
 #[test]
@@ -1449,4 +1455,101 @@ fn bug_2718_signed_projection_matches_only_its_local_approval() {
     let candidates = ship::merge_gate_verdict_candidates(&[&f.b], mr, &[], Some(&f.sha));
     let policy = approval::ship_approval_policy(&f.b, &[], Some("main"), &candidates);
     approval::drain_merge_approval_gate(&candidates, &policy, Some(&f.sha), 7).unwrap();
+}
+
+/// Publications that name two heads, on a node whose branch probes time out,
+/// are unreadable: never an unfetched branch behind which a cached local
+/// verdict could answer.
+// trace:BUG-2846 | ai:claude
+#[test]
+fn bug_2846_two_heads_with_timed_out_branch_probes_are_unreadable_not_unfetched() {
+    if !available() {
+        return;
+    }
+    let f = Fixture::new();
+    {
+        let _env = env(&f.temp.path().join("home-b"));
+        f.collect(&f.record("request-changes", "reviewer-session"))
+            .unwrap();
+    }
+    let h2 = {
+        let _env = env(&f.temp.path().join("home-a"));
+        f.sync(&f.a);
+        let h2 = f.rework();
+        publish_change_authorship(&f.a, ChangeKey::pr(7), "main", &["STORY-1".into()]);
+        h2
+    };
+    let _env = env(&f.temp.path().join("home-b"));
+    write(&f.b, CONFIG, serde_json::to_vec(&f.third).unwrap());
+    git_ok(&f.b, &["fetch", "-q", "origin"]);
+    f.sync(&f.b);
+    f.collect(&f.record_at("approved", "reviewer-c", &h2))
+        .unwrap();
+    git_ok(&f.b, &["checkout", "-q", "--detach"]);
+    git_ok(&f.b, &["update-ref", "-d", "refs/heads/main"]);
+    git_ok(&f.b, &["update-ref", "-d", "refs/remotes/origin/main"]);
+    // trace:BUG-2846 | ai:codex — exercise the verdict reader with a cached refusal.
+    let path = rv::verdict_path(&f.b, "PR-7");
+    std::fs::create_dir_all(path.parent().unwrap()).unwrap();
+    std::fs::write(&path, r#"{"verdict":"request-changes"}"#).unwrap();
+    let read_current = || {
+        rv::current_verdict_at(&path)
+            .and_then(|v| rv::parse_recorded_verdict(&v.body))
+            .unwrap()
+    };
+    // A clean ref miss still permits the cached verdict to answer.
+    assert!(current(&f.b, &["PR-7"]).is_none());
+    assert_eq!(read_current().kind, rv::VerdictKind::RequestChanges);
+    // The same reads, with every branch-tip probe started and never answering.
+    fn stalled_probe(root: &Path, args: &[&str]) -> Command {
+        let mut cmd = Command::new("sleep");
+        cmd.arg("30");
+        if !args.contains(&"-q") {
+            cmd = Command::new("git");
+            cmd.current_dir(root).args(args);
+        }
+        cmd
+    }
+    READER.set(Some((stalled_probe, Duration::from_secs(3))));
+    let verdict = read_current();
+    READER.set(None);
+    assert_eq!(verdict.kind, rv::VerdictKind::Unknown);
+    let why = unreadable_reason(&verdict).unwrap();
+    assert!(
+        why.contains("the tip of branch main could not be read"),
+        "{why}"
+    );
+    // The same reads again, with every probe completing on Git's fatal exit:
+    // a read failure, not the exit-1 answer of an absent ref.
+    fn fatal_probe(root: &Path, args: &[&str]) -> Command {
+        let mut cmd = Command::new("git");
+        cmd.current_dir(root);
+        if args.contains(&"-q") {
+            // Git itself fails the read: no repository at this git dir.
+            cmd.arg("--git-dir").arg(root.join("no-such-git-dir"));
+        }
+        cmd.args(args);
+        cmd
+    }
+    READER.set(Some((fatal_probe, Duration::from_secs(10))));
+    let verdict = read_current();
+    READER.set(None);
+    assert_eq!(verdict.kind, rv::VerdictKind::Unknown);
+    let why = unreadable_reason(&verdict).unwrap();
+    assert!(
+        why.contains("the tip of branch main could not be read")
+            && why.contains("fatal: not a git repository")
+            && why.ends_with(", retry"),
+        "{why}"
+    );
+
+    // Git exits 1 with a diagnostic for a broken loose ref.
+    write(&f.b, ".git/refs/heads/main", "invalid object name\n");
+    let verdict = read_current();
+    assert_eq!(verdict.kind, rv::VerdictKind::Unknown);
+    let why = unreadable_reason(&verdict).unwrap();
+    assert!(
+        why.contains("broken ref") && why.ends_with(", retry"),
+        "{why}"
+    );
 }

@@ -3029,7 +3029,7 @@ enabled = true
 # name = "disk-headroom-guard-route"
 # seats = ["advisor"]
 # on = ["CronJobFailed:disk-headroom-guard"]
-# prompt = "Free disk space is still below the configured floor after the guard ran `aida worktree reclaim --apply` itself (the routed evidence says how much it freed). Do not just repeat that reclaim: remove finished worktrees with `aida session reap`, or raise [doctor.disk_headroom] min_free_gib deliberately. Note `cargo clean` is NOT the reclaim for this: inside a worktree it clears the shared CARGO_TARGET_DIR, which points at the main checkout, so it deletes the live cache and leaves the stale ones."
+# prompt = "For a disk growth warning, inspect which files or caches are growing. If free space is still below the configured floor after the guard ran `aida worktree reclaim --apply` itself (the routed evidence says how much it freed), remove finished worktrees with `aida session reap`, or raise [doctor.disk_headroom] min_free_gib deliberately. Note `cargo clean` is NOT the reclaim for this: inside a worktree it clears the shared CARGO_TARGET_DIR, which points at the main checkout, so it deletes the live cache and leaves the stale ones."
 # enabled = false
 #
 # Hourly hygiene pass: reaps finished + merged + exited sessions, gcs dead

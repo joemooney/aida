@@ -13,12 +13,14 @@ const SUBJECT: &str = "relay-grant-fixture-user";
 fn pinned_env(home: &Path) -> EnvVarsGuard {
     let mut env = EnvVarsGuard::snapshot(&[
         "AIDA_USER",
+        "USER",
         "AIDA_HOME",
         GRANT_ENV,
         GENERATION_ENV,
         BIND_PID_ENV,
     ]);
     env.set_key("AIDA_USER", SUBJECT);
+    env.set_key("USER", SUBJECT);
     env.set_key("AIDA_HOME", home.join("home"));
     env.unset_key(GRANT_ENV);
     env.unset_key(GENERATION_ENV);
@@ -524,4 +526,196 @@ fn the_relaunch_wait_retries_a_failed_hold_mail() {
     );
     let printed = String::from_utf8(out).unwrap();
     assert_eq!(printed.matches("expired at").count(), 1, "{printed}");
+}
+
+/// Start a mandate that may renew relay parents for `root`.
+// trace:BUG-2661 | ai:claude
+fn allow_mandate_renewal(root: &Path) {
+    use crate::gate::mandate;
+    let dir = mandate::mandate_dir().unwrap();
+    let ttl = Duration::hours(6);
+    let mut m = mandate::start(&dir, &|| Ok(()), SUBJECT, ttl, None, false, Utc::now()).unwrap();
+    m.scopes.insert(mandate::Scope::RelayParentRenewal);
+    let seats = ["advisor".to_string(), "implementer".to_string()];
+    m.relay_parent = Some(relay_parent::authorization(root, &seats).unwrap());
+    let record = dir.join(format!("{}.json", m.id));
+    mandate::write_private(&record, &serde_json::to_vec(&m).unwrap()).unwrap();
+    std::fs::write(
+        dir.with_file_name("config.toml"),
+        "[seat]\nmandate_relay_parent_renewal=true\n",
+    )
+    .unwrap();
+}
+
+/// Replace the exported grant through the real mandate-backed renewal, and
+/// prove the replacement passes the full verdict for this process, so a hold
+/// that remains is due to the successor filter alone.
+// trace:BUG-2661 | ai:claude
+fn mandate_replacement(root: &Path) -> String {
+    let run = tempfile::tempdir().unwrap();
+    let handoff =
+        relay_parent::renew(root, run.path(), Duration::hours(4), Duration::hours(2)).unwrap();
+    assert!(usable(root, &handoff.grant));
+    handoff.grant
+}
+
+fn usable(root: &Path, id: &str) -> bool {
+    matches!(authority::grant_check_id(root, id), GrantCheck::Valid(_))
+}
+
+/// A relay that missed the mandate-backed handoff finds the replacement of
+/// its own expired grant: the hold ends, and only `adopt` switches to it.
+/// Stopping the mandate takes the replacement away again.
+// trace:BUG-2661 | ai:claude
+#[test]
+fn bug_2661_a_mandate_replacement_of_the_relays_grant_ends_the_hold() {
+    let tmp = tempfile::tempdir().unwrap();
+    let root = tmp.path();
+    let mut env = pinned_env(root);
+    let old = mint_grant_for(root, SUBJECT, "advisor", &["implementer"]);
+    env.set_key(GRANT_ENV, &old);
+    expire(&old);
+    allow_mandate_renewal(root);
+    assert!(hold(root, "implementer", true).is_some());
+
+    let next = mandate_replacement(root);
+    assert_eq!(hold(root, "implementer", false), None);
+    assert_eq!(authority::current_grant_id().unwrap(), old, "no adoption");
+    assert!(
+        hold(root, "reviewer", true).is_some(),
+        "a seat the replacement does not delegate"
+    );
+    assert_eq!(hold(root, "implementer", true), None);
+    assert_eq!(authority::current_grant_id().unwrap(), next);
+    let parent = authority::validate_child_delegation(root, "implementer").unwrap();
+    assert_eq!(parent.id, next);
+
+    env.set_key(GRANT_ENV, &old);
+    let dir = crate::gate::mandate::mandate_dir().unwrap();
+    crate::gate::mandate::stop(&dir, &|| Ok(()), SUBJECT, Utc::now()).unwrap();
+    assert!(hold(root, "implementer", true).is_some(), "mandate stopped");
+    assert_eq!(authority::current_grant_id().unwrap(), old);
+}
+
+/// Unrelated grants with valid origins keep the relay held. Copying this
+/// relay's receipt origin onto a different grant also leaves it held.
+// trace:BUG-2661 | ai:claude
+#[test]
+fn bug_2661_other_origin_bearing_grants_still_hold() {
+    let tmp = tempfile::tempdir().unwrap();
+    let root = tmp.path();
+    let mut env = pinned_env(root);
+    let old = mint_grant_for(root, SUBJECT, "advisor", &["implementer"]);
+    env.set_key(GRANT_ENV, &old);
+    expire(&old);
+    let still_held = |why: &str| {
+        assert!(hold(root, "implementer", true).is_some(), "{why}");
+        assert_eq!(authority::current_grant_id().unwrap(), old, "{why}");
+    };
+
+    let inline = mint_grant_for(root, SUBJECT, "advisor", &["implementer"]);
+    rewrite_grant(&inline, |g| {
+        g.origin = Some(authority::INLINE_ORIGIN.into())
+    });
+    assert!(usable(root, &inline));
+    still_held("an unrelated origin");
+
+    // The receipt names another relay's grant as the one it supersedes.
+    allow_mandate_renewal(root);
+    let other = mint_grant_for(root, SUBJECT, "advisor", &["implementer"]);
+    expire(&other);
+    env.set_key(GRANT_ENV, &other);
+    let others = mandate_replacement(root);
+    env.set_key(GRANT_ENV, &old);
+    still_held("a replacement of a different chain root");
+
+    let own = mandate_replacement(root);
+    authority::revoke_by_id(&own).unwrap();
+    assert_eq!(
+        relay_parent::superseded_by(&old).unwrap().as_deref(),
+        Some(own.as_str())
+    );
+    assert!(usable(root, &others));
+    still_held("a usable replacement whose ID differs from this relay's receipt");
+
+    let origin = authority::read_grant(&own).unwrap().origin;
+    rewrite_grant(&others, |g| g.origin = origin);
+    assert!(!usable(root, &others));
+    still_held("a copied origin");
+}
+
+/// A malformed receipt blocks successor discovery even when the candidate's
+/// own receipt still authorizes it for this process.
+// trace:BUG-2661 | ai:codex
+#[test]
+fn bug_2661_an_unreadable_receipt_store_keeps_the_relay_held() {
+    let tmp = tempfile::tempdir().unwrap();
+    let root = tmp.path();
+    let mut env = pinned_env(root);
+    let old = mint_grant_for(root, SUBJECT, "advisor", &["implementer"]);
+    env.set_key(GRANT_ENV, &old);
+    expire(&old);
+    allow_mandate_renewal(root);
+    let next = mandate_replacement(root);
+    assert_eq!(hold(root, "implementer", false), None);
+
+    let dir = authority::grant_dir()
+        .unwrap()
+        .with_file_name("relay-parent-renewals");
+    let origin = authority::read_grant(&next).unwrap().origin.unwrap();
+    let (prefix, id) = origin.rsplit_once(':').unwrap();
+    let original = dir.join(format!("{id}.json"));
+    let spare_id = uuid::Uuid::new_v4();
+    let spare = dir.join(format!("{spare_id}.json"));
+    crate::gate::mandate::write_private(&spare, b"{}").unwrap();
+
+    // The scan stops on the first match. Use the first directory entry for
+    // the malformed receipt so the test does not depend on filename order.
+    let first = std::fs::read_dir(&dir)
+        .unwrap()
+        .next()
+        .unwrap()
+        .unwrap()
+        .path();
+    if first == original {
+        let mut receipt: relay_parent::Receipt =
+            serde_json::from_slice(&std::fs::read(&original).unwrap()).unwrap();
+        receipt.id = spare_id.to_string();
+        let origin = format!("{prefix}:{spare_id}");
+        receipt.effective.as_mut().unwrap().origin = Some(origin.clone());
+        std::fs::write(&spare, serde_json::to_vec(&receipt).unwrap()).unwrap();
+        rewrite_grant(&next, |g| g.origin = Some(origin));
+    } else {
+        assert_eq!(first, spare);
+    }
+    std::fs::write(first, b"{").unwrap();
+
+    let err = relay_parent::superseded_by(&old).unwrap_err();
+    assert!(err.downcast_ref::<serde_json::Error>().is_some(), "{err:#}");
+    assert!(usable(root, &next));
+    let held = hold(root, "implementer", true).expect("unreadable receipts keep the relay held");
+    assert_eq!(held.id, old);
+    assert_eq!(authority::current_grant_id().unwrap(), old);
+}
+
+/// A replacement for another seat does not renew this relay's seat, even
+/// when its receipt supersedes this relay's grant.
+// trace:BUG-2661 | ai:claude
+#[test]
+fn bug_2661_a_replacement_for_another_seat_still_holds() {
+    let tmp = tempfile::tempdir().unwrap();
+    let root = tmp.path();
+    let mut env = pinned_env(root);
+    let old = mint_grant_for(root, SUBJECT, "advisor", &["implementer"]);
+    env.set_key(GRANT_ENV, &old);
+    expire(&old);
+    allow_mandate_renewal(root);
+    let next = mandate_replacement(root);
+    rewrite_grant(&old, |g| g.seat = "reviewer".into());
+    assert_eq!(
+        relay_parent::superseded_by(&old).unwrap().as_deref(),
+        Some(next.as_str())
+    );
+    assert!(hold(root, "implementer", true).is_some());
+    assert_eq!(authority::current_grant_id().unwrap(), old);
 }

@@ -1486,6 +1486,300 @@ fn bug_home_038_from_seat_trailer_check_runs_before_push() {
     .unwrap();
 }
 
+// trace:BUG-2827 | ai:codex
+#[test]
+fn bug_2827_from_seat_publishes_short_home_trailers() {
+    use aida_core::node_alias::NodeAliasMap;
+    use clap::Parser;
+
+    if crate::test_env::run_path_isolated_test() {
+        return;
+    }
+    let fx = fixture();
+    let node = "b6b1278890774ef993d2ebc327862470";
+    let other_node = "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa";
+    let host = fx.main.join("host-store");
+    std::fs::create_dir_all(fx.main.join(".aida")).unwrap();
+    std::fs::write(
+        fx.main.join(".aida/config.toml"),
+        "store_path = 'host-store'\n",
+    )
+    .unwrap();
+    let mut aliases = NodeAliasMap::default();
+    aliases.set("HOME", node).unwrap();
+    aliases.save(&host).unwrap();
+    let mut task = title_spec("Seat change");
+    task.spec_id = Some(format!("TASK-{node}-2094"));
+    task.agreed_id = Some("TASK-77".into());
+    task.req_type = aida_core::RequirementType::Task;
+    let mut bug = title_spec("Integration change");
+    bug.spec_id = Some(format!("BUG-{node}-036"));
+    bug.agreed_id = Some("BUG-78".into());
+    let mut rejected = title_spec("Rejected change");
+    rejected.spec_id = Some(format!("BUG-{node}-037"));
+    rejected.status = aida_core::RequirementStatus::Rejected;
+    let mut other = title_spec("Different host task");
+    other.spec_id = Some(format!("TASK-{other_node}-2094"));
+    other.req_type = aida_core::RequirementType::Task;
+    // HOME-2095 expands to an ID claimed by two distinct host objects.
+    let mut first = title_spec("First collision candidate");
+    first.spec_id = Some("BUG-2100".into());
+    first.agreed_id = Some(format!("BUG-{node}-2095"));
+    let mut second = title_spec("Second collision candidate");
+    second.spec_id = Some("BUG-2101".into());
+    second.agreed_id = first.agreed_id.clone();
+    for req in [&task, &bug, &rejected, &other, &first, &second] {
+        // Seed stored evidence directly, including a historical ID collision.
+        let path = aida_core::object_store::object_path(
+            &host.join("objects"),
+            req.spec_id.as_deref().unwrap(),
+        )
+        .unwrap();
+        std::fs::create_dir_all(path.parent().unwrap()).unwrap();
+        std::fs::write(path, serde_yaml::to_string(req).unwrap()).unwrap();
+    }
+    let ambient = fx.root.join("ambient-store");
+    aida_core::object_store::write_object(&ambient.join("objects"), &other).unwrap();
+    let _env = crate::test_env::EnvVarsGuard::apply(&[
+        ("AIDA_STORE", ambient.to_str()),
+        ("AIDA_CONTAINMENT_POSTURE", Some("native")),
+    ]);
+    assert_eq!(
+        aida_core::store_locate::detect_distributed_store(),
+        Some(ambient.clone())
+    );
+    assert!(aida_core::node_alias::expand_spec_id("TASK-HOME-2094").is_none());
+
+    let branch = "seat-short-trailers";
+    let subject = "fix: seat change (TASK-HOME-2094)";
+    let (clone, _) = seat_with_commit(&fx, "short", "c0ffee002827", branch, subject);
+    let lease = crate::lease_path(&fx.main, "c0ffee002827");
+    let lease_text = std::fs::read_to_string(&lease).unwrap();
+    std::fs::write(&lease, lease_text.replace("TASK-2053", "TASK-77")).unwrap();
+    crate::ship_from_seat::pending_message_check(&fx.main, subject, Some("TASK-77")).unwrap();
+
+    let mut ambient_aliases = NodeAliasMap::default();
+    ambient_aliases.set("HOME", other_node).unwrap();
+    ambient_aliases.save(&ambient).unwrap();
+    // The ambient store now conflicts but its alias map is still uninstalled.
+    crate::ship_from_seat::pending_message_check(&fx.main, subject, Some("TASK-77")).unwrap();
+    crate::ship_from_seat::pending_message_check(
+        &fx.main,
+        "fix: seat change (TASK-77)",
+        Some("task-home-02094"),
+    )
+    .unwrap();
+    assert!(crate::ship_from_seat::pending_message_check(
+        &fx.main,
+        subject,
+        other.spec_id.as_deref(),
+    )
+    .is_err());
+
+    // trace:BUG-2827 | ai:codex — native positional dispatch with a conflicting ambient map.
+    crate::native_publication::prepare(&fx.main, &clone).unwrap();
+    let aliases = aida_core::node_alias::install_for_thread(ambient_aliases);
+    let args = (crate::pr_cmd::SHIP.command)()
+        .try_get_matches_from(["ship", "TASK-HOME-2094", "-m", subject])
+        .unwrap();
+    let crate::cmdkit::Handler::Early(run) = crate::pr_cmd::SHIP.run else {
+        panic!("ship is an early command");
+    };
+    std::env::set_current_dir(&clone).unwrap();
+    let ctx = crate::cmdkit::DispatchCtx {
+        globals: None,
+        store: None,
+    };
+    run(&args, &ctx).unwrap();
+    std::env::set_current_dir(&fx.main).unwrap();
+    drop(aliases);
+    std::fs::write(clone.join("wrapper.txt"), "pending\n").unwrap();
+    let wrapped = crate::ship_from_seat::post_exit_commit(
+        &fx.main,
+        &clone,
+        "TASK-77",
+        "test",
+        true,
+        &test_commit,
+    );
+    assert!(
+        matches!(wrapped, crate::ship_from_seat::PostExitCommit::Committed(_)),
+        "{wrapped:?}"
+    );
+    let wrapped = git_ok(&clone, &["log", "-1", "--format=%s"]);
+    crate::ship_from_seat::pending_message_check(&fx.main, &wrapped, Some("TASK-77")).unwrap();
+
+    git_ok(&clone, &["checkout", "-qb", "integration", "HEAD^"]);
+    git_ok(
+        &clone,
+        &[
+            "commit",
+            "--allow-empty",
+            "-qm",
+            "fix: integration (BUG-HOME-36)",
+        ],
+    );
+    git_ok(&clone, &["checkout", "-q", branch]);
+    git_ok(
+        &clone,
+        &["merge", "-q", "--no-ff", "--no-edit", "integration"],
+    );
+
+    let deps = crate::ship_from_seat::Deps {
+        bundle: &test_bundle,
+        commit: &no_commit,
+        forge: &|_| panic!("forge reached with --no-pr"),
+        after_open: &|_, _| {},
+    };
+    let published = git_ok(&clone, &["rev-parse", "HEAD"]);
+    let remote_ref = format!("refs/heads/{branch}");
+    let mut options = opts(&clone, false, true);
+    options.spec = None;
+    crate::ship_from_seat::run_from(&fx.main, options, &deps).unwrap();
+    assert_eq!(git_ok(&fx.origin, &["rev-parse", &remote_ref]), published);
+
+    // Also cover parsing and publication after a different command loaded the
+    // ambient map, including restoration of that map when the host check ends.
+    aida_core::node_alias::install_from_store(&ambient);
+    let ship = crate::pr_cmd::ShipArgs::try_parse_from([
+        "ship",
+        "TASK-HOME-2094",
+        "--from-seat",
+        clone.to_str().unwrap(),
+    ])
+    .unwrap();
+    assert_eq!(ship.spec.as_deref(), Some("TASK-HOME-2094"));
+    let mut options = opts(&clone, false, true);
+    options.spec = ship.spec;
+    crate::ship_from_seat::run_from(&fx.main, options, &deps).unwrap();
+    assert_eq!(
+        aida_core::node_alias::expand_spec_id("TASK-HOME-2094").as_deref(),
+        Some(
+            format!("TASK-{other_node}-2094")
+                .to_ascii_uppercase()
+                .as_str()
+        ),
+    );
+
+    git_ok(
+        &clone,
+        &["commit", "--allow-empty", "-qm", "fix: held (BUG-HOME-36)"],
+    );
+
+    // trace:BUG-2827 | ai:codex — only the resolved requirement's agreed ID
+    // carries this hold. The lease uses TASK-77 and BUG-HOME-36 expands to spec_id.
+    let agreed_id = bug.agreed_id.as_deref().unwrap();
+    let agreed_hold = crate::punt::hold_signal_path(&fx.main, agreed_id);
+    crate::punt::write_hold_signal(
+        &agreed_hold,
+        &crate::punt::HoldSignal {
+            spec: agreed_id.into(),
+            spec_key: None,
+            branch: branch.into(),
+            reason: Some("persisted agreed ID hold".into()),
+        },
+    )
+    .unwrap();
+    let mut options = opts(&clone, false, true);
+    options.spec = Some("BUG-HOME-36".into());
+    let held_deps = crate::ship_from_seat::Deps {
+        bundle: &|_, _, _| panic!("bundle callback reached despite the agreed ID hold"),
+        ..deps
+    };
+    let err = crate::ship_from_seat::run_from(&fx.main, options, &held_deps).unwrap_err();
+    assert_eq!(
+        err.to_string(),
+        "PUBLISH SKIPPED: implementer held (persisted agreed ID hold)"
+    );
+    assert_eq!(git_ok(&fx.origin, &["rev-parse", &remote_ref]), published);
+    std::fs::remove_file(agreed_hold).unwrap();
+
+    // trace:BUG-2827 | ai:codex — a legacy fallback cannot stand in for the
+    // configured graph when the short target's full ID has a hold.
+    let held = bug.spec_id.clone().unwrap();
+    let hold = crate::punt::hold_signal_path(&fx.main, &held);
+    let signal = crate::punt::HoldSignal {
+        spec: held,
+        spec_key: None,
+        branch: branch.into(),
+        reason: Some("manual gate".into()),
+    };
+    crate::punt::write_hold_signal(&hold, &signal).unwrap();
+    aida_core::Storage::new(fx.main.join("requirements.yaml"))
+        .save(&aida_core::RequirementsStore::new())
+        .unwrap();
+    let metadata = host.join("metadata.yaml");
+    std::fs::write(&metadata, "[").unwrap();
+    let blocked = crate::ship_from_seat::Deps {
+        bundle: &|main, clone, branch| {
+            std::fs::remove_file(&metadata)?;
+            test_bundle(main, clone, branch)
+        },
+        ..deps
+    };
+    for (id, reason) in [
+        (bug.id.to_string().as_str(), "UUID targets are unsupported"),
+        ("BUG-HOME-36", "configured host store did not supply"),
+    ] {
+        let mut options = opts(&clone, false, true);
+        options.spec = Some(id.into());
+        let err = crate::ship_from_seat::run_from(&fx.main, options, &blocked).unwrap_err();
+        assert!(err.to_string().contains(reason), "{err}");
+    }
+    assert!(metadata.is_file(), "must refuse before bundling");
+    assert_eq!(git_ok(&fx.origin, &["rev-parse", &remote_ref]), published);
+    std::fs::remove_file(metadata).unwrap();
+    std::fs::remove_file(&hold).unwrap();
+    git_ok(&clone, &["reset", "--hard", &published]);
+
+    for (id, reason) in [
+        ("BUG-HOME-37", "resolves to a rejected spec"),
+        ("BUG-HOME-404", "does not exist"),
+    ] {
+        let subject = format!("fix: invalid trailer ({id})");
+        git_ok(&clone, &["commit", "--allow-empty", "-qm", &subject]);
+        let mut options = opts(&clone, false, true);
+        options.spec = Some("TASK-77".into());
+        let err = crate::ship_from_seat::run_from(&fx.main, options, &deps)
+            .unwrap_err()
+            .to_string();
+        assert!(err.contains(&format!("({id}) {reason}")), "{err}");
+        assert_eq!(git_ok(&fx.origin, &["rev-parse", &remote_ref]), published);
+        git_ok(&clone, &["reset", "--hard", &published]);
+    }
+    for trailer in ["BUG-HOME-2095", "Refs BUG-HOME-2095"] {
+        let subject = format!("fix: ambiguous trailer ({trailer})");
+        let pending =
+            crate::ship_from_seat::pending_message_check(&fx.main, &subject, Some("TASK-77"))
+                .unwrap_err()
+                .to_string();
+        assert!(pending.contains("Nothing was committed"), "{pending}");
+        git_ok(&clone, &["commit", "--allow-empty", "-qm", &subject]);
+        let mut options = opts(&clone, false, true);
+        options.spec = Some("TASK-77".into());
+        let staged = crate::ship_from_seat::run_from(&fx.main, options, &deps)
+            .unwrap_err()
+            .to_string();
+        for err in [&pending, &staged] {
+            let (summary, _) = crate::agent_errors::agent_error_summary_help(err);
+            assert!(summary.contains("is ambiguous"), "{err}");
+            assert!(
+                summary.contains("BUG-2100") && summary.contains("BUG-2101"),
+                "{err}"
+            );
+            assert!(err.contains("BUG-HOME-2095"), "{err}");
+            assert!(!err.contains("--force"), "{err}");
+        }
+        assert_eq!(git_ok(&fx.origin, &["rev-parse", &remote_ref]), published);
+        assert_eq!(import_refs(&fx.main), "");
+        git_ok(&clone, &["reset", "--hard", &published]);
+    }
+    for handle in ["BUG-2100", "BUG-2101"] {
+        let subject = format!("fix: corrected trailer ({handle})");
+        crate::ship_from_seat::pending_message_check(&fx.main, &subject, Some(handle)).unwrap();
+    }
+}
+
 /// BUG-2431: a seat commit whose only spec reference is `(Refs SPEC-ID)` —
 /// a partial slice of a multi-PR spec — is published under the named spec,
 /// its PR titled with the `Refs` subject (which merge-time completion skips),

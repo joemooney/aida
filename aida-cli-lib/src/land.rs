@@ -957,6 +957,36 @@ struct Live {
     review_after_merge: crate::integration_cmd::review::Reader,
 }
 
+/// What `pr`'s approval is decided from: its verdicts, the approval policy,
+/// its gate ids and whether the forge answered. A publication that could not
+/// be read is no decision: neither an approval nor a request for changes,
+/// and nothing is dispatched on it.
+// trace:BUG-2846 | ai:claude
+#[allow(clippy::type_complexity)]
+pub(crate) fn approval_subject(
+    root: &Path,
+    pr: &Pr,
+) -> std::result::Result<
+    (
+        Vec<crate::gate::review_verdict::RecordedVerdict>,
+        crate::gate::ship::ShipApprovalPolicy,
+        Vec<String>,
+        bool,
+    ),
+    String,
+> {
+    let subject = crate::gate::approval::merge_approval_subject_observed(
+        &[root],
+        root,
+        pr.id,
+        &[],
+        pr.branch.as_deref(),
+        Some(pr.head.as_str()),
+    );
+    let unread = crate::gate::review_publication::unreadable_reason;
+    subject.0.iter().find_map(unread).map_or(Ok(subject), Err)
+}
+
 impl Live {
     /// The pinned head and base of `pr`, as commit ids. The head must be
     /// the one discovery reported: a result is never attached to a change
@@ -1202,15 +1232,7 @@ impl Evidence for Live {
         use crate::gate::merge_hold_core::CorpusMergeGate;
         let root = self.root.as_path();
         let head = pr.head.as_str();
-        let (candidates, policy, ids, forge_answered) =
-            crate::gate::approval::merge_approval_subject_observed(
-                &[root],
-                root,
-                pr.id,
-                &[],
-                pr.branch.as_deref(),
-                Some(head),
-            );
+        let (candidates, policy, ids, forge_answered) = approval_subject(root, pr)?;
         // Without the forge's answer the verdicts were looked up under only
         // the specs the title and branch claim: "none found" proves nothing.
         if !forge_answered {

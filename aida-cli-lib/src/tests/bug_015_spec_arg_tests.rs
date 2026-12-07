@@ -346,16 +346,13 @@ fn every_routed_spec_argument_parses_to_the_canonical_id() {
         &["new", "antigravity", "--spec", a][..],
     ] {
         match parse_sub(args) {
-            AgentCommand::Register { spec, .. }
-            | AgentCommand::New {
-                command:
-                    Some(
-                        AgentNewCommand::Claude { spec, .. }
-                        | AgentNewCommand::Codex { spec, .. }
-                        | AgentNewCommand::Antigravity { spec, .. },
-                    ),
+            AgentCommand::Register { spec, .. } => {
+                assert_eq!(spec.as_deref(), want_opt, "{args:?}");
+            }
+            AgentCommand::New {
+                command: Some(command),
                 ..
-            } => assert_eq!(spec.as_deref(), want_opt, "{args:?}"),
+            } => assert_eq!(command.options().spec.as_deref(), want_opt, "{args:?}"),
             other => panic!("{other:?}"),
         }
     }
@@ -401,6 +398,11 @@ const NOT_A_SPEC_ID: &[(&str, &str)] = &[
     ),
     ("triage --scope", "a subsystem name"),
     ("burndown readiness --specs", "a count of expected specs"),
+    // trace:BUG-2827 | ai:claude
+    (
+        "ship <spec>",
+        "IS a spec ID: the handler resolves the raw value under the host's alias map",
+    ),
 ];
 
 /// Ratchet: every argument in the real command tree whose id or value name
