@@ -1,14 +1,7 @@
 job: throughput-guard-route-advisor
-last_run: 2026-12-07T17:09:46.875989324Z
+last_run: 2026-12-07T17:41:12.396325091Z
 last_by:
   seat: advisor
-  session: 01a25155-03c5-7b83-8c7c-fb759cd63979
+  session: 01a2517c-f76f-7440-95ef-b441586f0d16
   vendor: claude
 result: done
-note: '[STUCK-MERGE] #5368 is approved at 7a194d23 and has not landed for 21 min (approved at 7a194d230ab7) -> land #5368 (the reconciler shows STALE-CI-BASE: update branch from base); [STUCK-REWORK] #5317 has changes requested at 71f4d875 (round 5) and no lane or session on it for 176 min -> route rework of #5317 to a lane; [STUCK-REWORK] #5322 has changes requested at 2bddcb57 (round 5) and no lane or session on it for 140 min -> route rework of #5322 to a lane; [STUCK-REWORK] #5327 has changes requested at 16195a48 (round 4) and no lane or session on it for 99 min -> route rework of #5327 to a lane; [STUCK-REWORK] #5355 has changes requested at a5918df0 (round 2) and no lane or session on it for 37 min -> route rework of #5355 to a lane; [STUCK-REWORK] #5357 has changes requested at 093cb70f (round 2) and no lane or session on it for 181 min -> route rework of #5357 to a lane'
-due_since: 2026-12-07T17:37:30.667016886Z
-due_reason: on CronJobFired:throughput-guard-route-advisor
-due_failure:
-  trip_id: throughput-guard-route-advisor@2026-12-07T17:37:30Z
-  job: throughput-guard
-  error: '[STUCK-MERGE] #5368 is approved at 7a194d23 and has not landed for 21 min (approved at 7a194d230ab7) -> land #5368 (the reconciler shows STALE-CI-BASE: update branch from base); [STUCK-REWORK] #5317 has changes requested at 71f4d875 (round 5) and no lane or session on it for 176 min -> route rework of #5317 to a lane; [STUCK-REWORK] #5322 has changes requested at 2bddcb57 (round 5) and no lane or session on it for 140 min -> route rework of #5322 to a lane; [STUCK-REWORK] #5327 has changes requested at 16195a48 (round 4) and no lane or session on it for 99 min -> route rework of #5327 to a lane; [STUCK-REWORK] #5355 has changes requested at a5918df0 (round 2) and no lane or session on it for 37 min -> route rework of #5355 to a lane; [STUCK-REWORK] #5357 has changes requested at 093cb70f (round 2) and no lane or session on it for 181 min -> route rework of #5357 to a lane'
