@@ -23,12 +23,12 @@ description: |
   5. The suggested next step fits the verdict. It never suggests merging a PR whose changes were refused.
 
   Related, completed: BUG-2530, BUG-1817, BUG-2785.
-status: NeedsAttention
+status: Approved
 priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T05:45:57.664419045Z
-modified_at: 2026-12-07T18:53:06.090145989Z
+modified_at: 2026-12-07T18:53:15.770719571Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:3e95b33b
@@ -196,6 +196,13 @@ comments:
   modified_at: 2026-12-07T18:53:05.869469751Z
   session_id: 01a251c9-b665-7161-8ab9-6aeb38b1fc05
   harness_version: 2.1.337 (Claude Code)
+- id: 01a251da-607a-7402-a4e2-122cf1198b49
+  author: joe
+  content: 'Returned from NeedsAttention to Approved via `aida queue rework`. It was shelved on: reviewer/verdict:request-changes: Round 1 full sweep of db082f409544dcec10c6a3a2873c57104d301a5c. Reviewed all six files against the PR merge base 132c117531b5310bd14a89e225058e6b4d20771f. Trusted main is 032e984b2fb0b02f24574acbfb2458d1ed73876c and integration is 5f0c7939132b6640c0d011d260ad497be7f57215. The verdict depends on no changes in the newer base. Integration updated session_end''s earlier claim release, and the branch-retention message and handoff call are unaffected.. No triage reason was given.'
+  created_at: 2026-12-07T18:53:15.770717975Z
+  modified_at: 2026-12-07T18:53:15.770717975Z
+  session_id: 01a251c9-b665-7161-8ab9-6aeb38b1fc05
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a24f8d-e218-7761-9087-be4ac71b0db4
   author: joe
@@ -250,27 +257,18 @@ history:
   - field_name: status
     old_value: Done
     new_value: NeedsAttention
+- id: 01a251da-607a-7402-a4e2-1210d6d0e7b4
+  author: joe
+  timestamp: 2026-12-07T18:53:15.770689690Z
+  session_id: 01a251c9-b665-7161-8ab9-6aeb38b1fc05
+  harness_version: 2.1.337 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: NeedsAttention
+    new_value: Approved
 filed_at:
   code_sha: eff190571d59c7ebc3dd5ca5181b7f7577efb017
   branch: main
   dirty: false
   aida_version: 0.17.0
   aida_build_sha: 29535c0506
-failure_reason:
-  phase: reviewer
-  phase_index: 3
-  kind: verdict:request-changes
-  detail: |-
-    Round 1 full sweep of db082f409544dcec10c6a3a2873c57104d301a5c. Reviewed all six files against the PR merge base 132c117531b5310bd14a89e225058e6b4d20771f. Trusted main is 032e984b2fb0b02f24574acbfb2458d1ed73876c and integration is 5f0c7939132b6640c0d011d260ad497be7f57215. The verdict depends on no changes in the newer base. Integration updated session_end's earlier claim release, and the branch-retention message and handoff call are unaffected.
-
-    Completing BUG-2885 acceptance worksheet
-    BUG-dba5aefa4a8f4b11ae8f4609ac7dd19a-021.ac3f0500 unverified
-    BUG-dba5aefa4a8f4b11ae8f4609ac7dd19a-021.ac8f45f8 verified by the signed second-node approval and request-changes cases in `cargo test -p aida-cli-lib bug_2885_refs_only_range_respects_session_end_publications`, with no local verdict
-    BUG-dba5aefa4a8f4b11ae8f4609ac7dd19a-021.ac1f3543 verified by the older-head and absent-publication cases in `cargo test -p aida-cli-lib bug_2885_refs_only_range_respects_session_end_publications`, which assert reviewer queue insertion
-    BUG-dba5aefa4a8f4b11ae8f4609ac7dd19a-021.ac8e2c70 verified by the malformed-publication case in `cargo test -p aida-cli-lib bug_2885_refs_only_range_respects_session_end_publications`, which asserts reviewer queue insertion
-    BUG-dba5aefa4a8f4b11ae8f4609ac7dd19a-021.ac9cad13 unverified
-
-    The signed fixture supports the covered cases by source inspection and implementer-reported execution. CI fast gates and the merge-hold gate passed. Fast compile was pending. No local tests were run. Request changes for the newly reachable unintended status write and the completing trailer on a partial implementation. The other findings describe the remaining verdict, output and regression coverage gaps.
-  recovery_hint: address the review findings, move BUG-2885 back to In Progress, and clear the PR hold only after approval
-  shelved_by: advisor
-  shelved_at: 2026-12-07T18:45:50.290430171Z
