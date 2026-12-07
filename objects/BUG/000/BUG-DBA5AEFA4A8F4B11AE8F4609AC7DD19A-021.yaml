@@ -28,7 +28,7 @@ priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T05:45:57.664419045Z
-modified_at: 2026-12-07T17:31:30.352708451Z
+modified_at: 2026-12-07T18:12:23.454527529Z
 req_type: Bug
 tags:
 - review
@@ -42,6 +42,21 @@ comments:
   modified_at: 2026-12-07T08:10:24.996762683Z
   session_id: 01a24f7c-724f-7ce0-80e9-0face7c03513
   harness_version: 2.1.337 (Claude Code)
+- id: 01a251b4-f5d0-7821-a044-05c55ce34f00
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+    Reviewed HEAD: 132c117531b5310bd14a89e225058e6b4d20771f; reviewed the merge-base diff from origin/main and the pending native-seat changes, including the signed fixture.
+
+    - AC1 and AC2: aida-cli-lib/src/review_gates.rs:1370 reads the open change's forge head and the checked store publication. The signed fixture in aida-cli-lib/src/tests/bug_2208_refs_only_review_tests.rs:285 supplies a separate publishing node with an empty local verdict history. Both decisions suppress story and queue writes. Before the fix the refusal case reported “filed STORY-900 (covers slice of TASK-77) → reviewer queue (PR-42)”.
+    - AC3 and AC4: the same test checks a stale receipt, an absent receipt, and a malformed publication. Each queues a reviewer. The provisional delivery assertion at the end of the test exercises the explicit sweep-pending check.
+    - AC5: the test asserts the exact refusal and approval guidance. The workflow-hint dispatch at aida-cli-lib/src/session_end.rs:2395 is confined to Filed and AlreadyExists.
+
+    Deep pass covered forge label consistency, exact SHA comparison, malformed or missing evidence, and status routing. Drain callers use a distinct origin because their phase requires a queued handoff. I corrected the fixture's Git setup so the signed receipts commit to a separate store repository. The targeted regression passed with all cases executed. Formatting, the 369-test ratchet manifest, 56 CI guards, and 75 CLI guard tests passed. A fresh fast-gate run is in progress following the fixture correction. Forge responses are simulated in the regression.
+  created_at: 2026-12-07T18:12:23.454527529Z
+  modified_at: 2026-12-07T18:12:23.454527529Z
+  session_id: 01a2518f2d49
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a24f8d-e218-7761-9087-be4ac71b0db4
   author: joe
