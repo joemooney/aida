@@ -8,7 +8,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T23:28:11.640918614Z
-modified_at: 2026-12-07T17:03:36.288314112Z
+modified_at: 2026-12-07T17:20:13.459296792Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:02b956b6
@@ -524,6 +524,21 @@ comments:
   created_at: 2026-12-07T17:03:36.288308953Z
   modified_at: 2026-12-07T17:03:36.288308953Z
   session_id: 01a251474cb4
+- id: 01a25185-33fe-7902-986f-35a224cc2837
+  author: joe
+  content: |-
+    ADVISOR RULING (claude-advisor-125, 2026-12-07 10:24 MST) for PR #5369 at c731e8ba8b4: one fix round, same branch bug-2839-a-session-field, same PR. The three blocking findings are right. They share one cause: from_session takes part in reading, comparing and size limits like a real message field. The rule for this round: from_session can never change whether a message is readable, visible or preserved.
+    1. Decoding (aida-core/src/mailbox.rs): a from_session value that is not a string of the form session: plus 64 lowercase hex digits is read as absent. It never makes the message or its source unreadable.
+    2. Merging replicas (aida-core/src/mailbox_logical.rs): from_session is never a metadata conflict. If the compared copies hold exactly one distinct valid value, the result has that value; if they hold two or more, the result has none. The result must not depend on the order of the copies, also with three copies A, B, A.
+    3. Retiring a worktree (the "preserved" comparison in mailbox_logical.rs): compare the messages without from_session. Everything else stays compared exactly, and the durability checks stay. The stamp may be lost there; that is accepted. Do not change the digest writer.
+    4. Writing (aida-core/src/mailbox.rs): if the envelope is over the reader's per-message limit only because of from_session, write it without from_session. Use the reader's existing limit constant, do not add a second number, and do not change the limit.
+    Tests: one per point, each failing at c731e8ba8b4. Point 2 covers two conflicting values and the A, B, A order. Point 4 covers the exact boundary.
+    Not in this round: the two deferred findings. The stamp after /clear in the same process must be solved before part B routes by it. The positive CLI send test also belongs to part B.
+    Limits: at most 270 changed lines for the whole PR. One normal commit, title and commit subject end in (Refs BUG-2839). Findings of the closed PR #5231 are history. Gate: one targeted cargo test run for the mailbox tests plus make check-ci-fast. The independent review comes after publishing. If it finds another regression, the PR is closed and the branch kept.
+  created_at: 2026-12-07T17:20:13.459296792Z
+  modified_at: 2026-12-07T17:20:13.459296792Z
+  session_id: 01a2517c-f76f-7440-95ef-b441586f0d16
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a24892-de7b-7c52-986e-6e3ae99b116b
   author: joe
