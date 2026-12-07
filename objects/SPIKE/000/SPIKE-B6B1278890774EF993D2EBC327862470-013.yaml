@@ -25,7 +25,7 @@ priority: High
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-07T02:32:03.934379377Z
-modified_at: 2026-12-07T05:15:55.816163265Z
+modified_at: 2026-12-07T05:54:13.220676151Z
 req_type: Spike
 comments:
 - id: 01a24e69-68c4-7e12-bc88-504e5294650c
@@ -756,6 +756,22 @@ comments:
   modified_at: 2026-12-07T05:15:55.816163265Z
   session_id: 01a24459-c099-7012-aec1-290732dc800f
   harness_version: 2.1.337 (Claude Code)
+- id: 01a24f11-2464-75b0-8ff0-507a3fe7aaf6
+  author: joe
+  content: |
+    FIX ROUND DONE for PR 5319, head ddef6865713. Points 1 to 6 of the ruling:
+
+    - Both blocking findings (a signal could hit a reused process number; the lab folder could be replaced before deletion) are solved by the sandbox. The recursive delete is gone.
+    - The cases the review named now check their setup, the fault and the result. All 39 results are the same as in the earlier run, so no reported gap was a false result. One case changed its name: the store lock is now released after 45 s, so a writer that waits could succeed.
+    - `--only` without a match and `--sweep` below 1 are errors. `--report` needs a new file. `--keep` is gone.
+    - `aida session end` was refused in 2 of 3 tries with the old script running and in 0 of 3 with the new one. The help says when it can still happen.
+    - The design includes the answers to the signoff questions.
+    - Left as notes on the spike, as ruled: fuller command lists in the report, remote checks before each first transfer, and a separate HOME per clone.
+
+    Full run: 39 cases, 25 held, 14 gaps, 0 inconclusive, 10 minutes, binary 29535c05060, load about 20. Details that differ from the earlier run: pull failed at 800 messages too (30 s limit; before, 800 took 15 s), and 2 of 20 power cuts needed --reconcile (before, 1 of 20). No gap that became a bug was a false result.
+  created_at: 2026-12-07T05:54:13.220676151Z
+  modified_at: 2026-12-07T05:54:13.220676151Z
+  session_id: b15e8d1d-48e3-4dba-987c-a4837554a806
 history:
 - id: 01a24e6a-7fdc-7c82-bc5e-f58cf4378590
   author: joe
