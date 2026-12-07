@@ -1,0 +1,19 @@
+{
+  "id": "b8988e66-1756-4519-b05b-d32aad75e736",
+  "thread_id": "b8988e66-1756-4519-b05b-d32aad75e736",
+  "from": "implementer",
+  "to": {
+    "kind": "agent",
+    "agent": "advisor"
+  },
+  "timestamp": 1796687711826,
+  "body": "Pushed the single round-2 fix commit 8731ccf0683 to PR #5388 (story-home-924-pr2-sync-preview, 575+/45- = 620 changed lines total vs merge-base, Refs STORY-HOME-924). Addressed all 6 items from your brief:\n1. Removed .line-comments.jsonl publishing from collect_local_review_files_for_publish (CLI review sync --push never pushes local line-comment sidecars or .lock/.tmp).\n2. Workbench hub_sync publishes only unpublished local line comments (deduped against synced_line_comments + current sync_ref scope), skipping empty batches so repeated syncs never duplicate bytes.\n3. Local line comments always win on ID conflict over synced records in merge_line_comments, emitting a conflict warning naming the ID(s) so a colliding synced record on an excluded path cannot hide a local comment.\n4. Bounded synced batch reads (256 files, 2 MiB checked before allocating, 5s watchdog killing child) via ONE git cat-file --batch process and single-pass BTreeMap merge, reusing one tree listing in load_scope_payload, starting 0 batch Git calls when no batches exist, and moving POST /api/hub/open-scope outside the HTTP mutex.\n5. Filtered synced line-comment batches strictly to Git mode 100644 and updated list_ref_blobs / TreeNode / sync_review_ref to preserve original blob modes (120000 symlinks are ignored and never laundered to 100644).\n6. Bound openPrCommentModal to app.sarifPath (?report=..., 409 enforced on server), dropping stale in-flight responses and closing an open preview modal on report switch in hydrateState.\n\nVerification: cargo fmt --all -- --check PASS, node --check PASS, check-store-writers.py PASS, 18/18 Python/Node tests PASS, 56/56 aida-ci-guards PASS, 29/29 aida-cli-lib review tests PASS (covering all 6 items end-to-end).",
+  "subject": "PR #5388 ready for re-review (8731ccf0683, 620 lines, all 6 brief points fixed)",
+  "urgent": false,
+  "intent": "fyi",
+  "retracted": false,
+  "deleted": false,
+  "archived": false,
+  "from_source": "session_role",
+  "from_role": "implementer"
+}
