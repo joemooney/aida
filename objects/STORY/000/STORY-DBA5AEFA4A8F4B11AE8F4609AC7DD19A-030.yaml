@@ -3,12 +3,12 @@ spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-030
 agreed_id: STORY-3571
 title: 'Review PR-5286: BUG-2833 slice 1 (Refs, FLOOR)'
 description: 'Independent FLOOR review of PR-5286 at d3396dcea043dd71ce30bc1b979713018a76a369. Scope: slice 1 of the signed BUG-2833 sketch with amendments A1-A5 (comments on BUG-2833); Refs only, not completing. Check in particular: a corrupt epoch file must refuse with a message that says how to recover, must never be reseeded silently, and must not leave every train, ship and land blocked without that message.'
-status: Approved
+status: Rejected
 priority: High
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-06T20:17:01.818770786Z
-modified_at: 2026-12-06T22:22:37.687132237Z
+modified_at: 2026-12-07T01:02:10.735677248Z
 req_type: Story
 relationships:
 - rel_type:
@@ -16,6 +16,14 @@ relationships:
   target_id: 01a2477c-dad3-7471-a54e-24d1b0c41df5
   created_at: 2026-12-06T22:22:37.687095059Z
   created_by: dirtlab
+comments:
+- id: 01a24e05-c52f-7de2-a549-853d911f8580
+  author: aida-auto-bump
+  content: 'Auto-rejected: PR #5286 closed on the forge without merging.'
+  created_at: 2026-12-07T01:02:10.735836865Z
+  modified_at: 2026-12-07T01:02:10.735836865Z
+  session_id: 01a24459-c099-7012-aec1-290732dc800f
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a24d04-973b-7570-b3b0-b276cf4b9480
   author: joe
@@ -35,6 +43,15 @@ history:
   timestamp: 2026-12-06T22:22:45.297419329Z
   session_id: 01a24d4b993c
   changes: []
+- id: 01a24e05-c52f-7de2-a549-8546a25f5e6f
+  author: aida-auto-bump
+  timestamp: 2026-12-07T01:02:10.735843162Z
+  session_id: 01a24459-c099-7012-aec1-290732dc800f
+  harness_version: 2.1.337 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: Approved
+    new_value: Rejected
 filed_at:
   code_sha: a0e19da1119b545a74317d8ebb11f0c220daa6c4
   branch: main
