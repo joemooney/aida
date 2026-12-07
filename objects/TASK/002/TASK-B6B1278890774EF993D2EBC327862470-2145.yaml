@@ -20,9 +20,14 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T14:44:33.348417873Z
-modified_at: 2026-12-07T20:31:45.090659235Z
+modified_at: 2026-12-07T20:42:13.706389235Z
 req_type: Task
 tags:
+- deferred-comment:finding-hash:243ddbb9
+- deferred-comment:finding-hash:2e9e34fc
+- deferred-comment:finding-hash:51a148ab
+- deferred-comment:finding-hash:5ec47f8b
+- deferred-comment:finding-hash:66c40784
 - worktree
 relationships:
 - rel_type: Child
@@ -148,6 +153,66 @@ comments:
   created_at: 2026-12-07T20:31:45.090652263Z
   modified_at: 2026-12-07T20:31:45.090652263Z
   session_id: 01a251fc7264
+- id: 01a2523e-1d82-74b0-bc82-2306468f849f
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:243ddbb9
+
+    from-review:TASK-B6B1278890774EF993D2EBC327862470-2145
+    Reviewed sha: 3cb916b7acc1f42a77e94881a1207b5a6360fe97
+
+    TASK-b6b1278890774ef993d2ebc327862470-2145.AC1 says 'The check is repeated directly before the removal, on the same folder.' aida-cli-lib/src/worktree_dismiss.rs:129–130 and :334–340 check before calling wrappers that still retire mail and, for clones, probe and salvage. The linked removal closure in aida-core/src/mailbox_lifecycle/guard.rs:541–559 and the clone removal closure in aida-cli-lib/src/seat_clone.rs:6755–6782 never recheck the verified folder or its protected-path conditions. For example, a real .aida-store created in the same folder during retirement passes both caller checks and can then be deleted. Main 29c032590ac3ce7cf3a0230d1f9635614b0f9d16 also lacks this final check. Meet the claimed criterion at the guarded destructive step after preparation, or leave it open as Refs if that requires work outside the approved slice.
+  created_at: 2026-12-07T20:42:12.226720198Z
+  modified_at: 2026-12-07T20:42:12.226720198Z
+  session_id: 01a25237b651
+- id: 01a2523e-1ef6-7e20-91dd-a0e19d908d88
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:66c40784
+
+    from-review:TASK-B6B1278890774EF993D2EBC327862470-2145
+    Reviewed sha: 3cb916b7acc1f42a77e94881a1207b5a6360fe97
+
+    TASK-b6b1278890774ef993d2ebc327862470-2145.AC2 says 'A seat with a live lease or an unreadable lease list is kept, with its lease.' aida-cli-lib/src/worktree_dismiss.rs:82–88 sends only clones through lease checks, and :108–130 can archive and remove a linked seat without reading any lease. A supported seat launched as a linked worktree can have a live lease while its recorded worker is outside the checkout or is the calling shell's ancestor. The directory holder scan then allows dismissal. The same scenario fails on main 29c032590ac3ce7cf3a0230d1f9635614b0f9d16. Check matching leases for linked seats before writing or removing.
+  created_at: 2026-12-07T20:42:12.598586874Z
+  modified_at: 2026-12-07T20:42:12.598586874Z
+  session_id: 01a25237b651
+- id: 01a2523e-2060-7591-bca4-ffbfee6e1285
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:5ec47f8b
+
+    from-review:TASK-B6B1278890774EF993D2EBC327862470-2145
+    Reviewed sha: 3cb916b7acc1f42a77e94881a1207b5a6360fe97
+
+    TASK-b6b1278890774ef993d2ebc327862470-2145.AC2 says an unknown owner is allowed 'only if the process list could be read and no process works in the folder'. The new unknown-owner branch at aida-cli-lib/src/worktree_dismiss.rs:312–334 uses check_worktree_removal, whose caller-chain exemption can ignore an ancestor agent or a same-session background worker using the target. It also tolerates unreadable per-process links and fd lists (aida-core/src/worktree_holders.rs:443–542 and :624–661). An unknown-owner invocation from its seat can therefore remove a folder while a worker in the exempt family is using it, and an incomplete per-process scan can look empty. Main 29c032590ac3ce7cf3a0230d1f9635614b0f9d16 has the same permissive holder scan. Require a complete observation for the unknown-owner exception, including actual holders in the invoking family.
+  created_at: 2026-12-07T20:42:12.960092700Z
+  modified_at: 2026-12-07T20:42:12.960092700Z
+  session_id: 01a25237b651
+- id: 01a2523e-21e9-7a50-afdb-17680bc7c6cf
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:2e9e34fc
+
+    from-review:TASK-B6B1278890774EF993D2EBC327862470-2145
+    Reviewed sha: 3cb916b7acc1f42a77e94881a1207b5a6360fe97
+
+    TASK-b6b1278890774ef993d2ebc327862470-2145.AC2 says 'A seat with a live lease ... is kept, with its lease.' aida-cli-lib/src/worktree_dismiss.rs:299–340 judges a one-time snapshot before clone probing and salvage. A seat resumed while salvage runs can acquire a new live lease or change the old one while its worker is still outside the clone. The first new read of any lease is after destruction at :358–367, so the lease can survive with its live checkout deleted. Main 29c032590ac3ce7cf3a0230d1f9635614b0f9d16 likewise does not synchronize dismissal with lease acquisition. Coordinate the current lease judgment with the guarded removal so a new or resumed owner keeps both the seat and its lease.
+  created_at: 2026-12-07T20:42:13.353262270Z
+  modified_at: 2026-12-07T20:42:13.353262270Z
+  session_id: 01a25237b651
+- id: 01a2523e-234a-77e2-a845-d3922ebea01c
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:51a148ab
+
+    from-review:TASK-B6B1278890774EF993D2EBC327862470-2145
+    Reviewed sha: 3cb916b7acc1f42a77e94881a1207b5a6360fe97
+
+    TASK-b6b1278890774ef993d2ebc327862470-2145.AC4 says leases are released 'only [if they] were judged'. aida-cli-lib/src/worktree_dismiss.rs:358–368 compares the parsed lease and then passes its ID to release_lease_files. The release function aggregates activity, then resolves the pathname again for child-grant revocation and unlink (aida-cli-lib/src/session_reap.rs:1716–1736). If a lease is renewed or replaced under that ID after the comparison, that changed lease and its grant can be removed on the authority of the earlier judgment. Main 29c032590ac3ce7cf3a0230d1f9635614b0f9d16 also has a pathname-only release. Hold the relevant writer exclusion across the judgment and release, or use a generation-bound release operation.
+  created_at: 2026-12-07T20:42:13.706383832Z
+  modified_at: 2026-12-07T20:42:13.706383832Z
+  session_id: 01a25237b651
 history:
 - id: 01a250f8-a8e9-7881-9cc7-0491664ab6da
   author: joe
