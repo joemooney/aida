@@ -220,6 +220,13 @@ pub struct ReviewPrepareArgs {
     #[clap(value_parser = crate::spec_arg::spec_id_csv)]
     pub specs: Option<String>,
 
+    /// Comma-separated external or AIDA work-item keys (for example `PROJ-123,#42`)
+    /// resolved read-only via Jira, GitHub/GitLab Issues, AIDA, or user config.
+    // trace:STORY-b6b1278890774ef993d2ebc327862470-910 | ai:antigravity
+    #[clap(long, value_name = "KEYS")]
+    #[clap(help_heading = "Advanced")]
+    pub work_item: Option<String>,
+
     /// Check a reviewer coverage ledger (JSON) against the file list. Exits
     /// non-zero if any reviewable file is missing or skipped without a reason.
     #[clap(long, value_name = "LEDGER_JSON")]
@@ -291,13 +298,19 @@ pub struct ReviewPrepareArgs {
     pub write: Option<PathBuf>,
 }
 
-/// Linked AIDA spec summary + extracted acceptance criteria included in the bundle.
+/// Linked AIDA spec or external work-item summary + acceptance criteria included in the bundle.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct LinkedSpecAcceptance {
     pub spec_id: String,
     pub title: String,
     pub status: String,
     pub acceptance_markdown: String,
+    /// When `Some("jira" | "github" | "gitlab" | "custom" | ...)`, marks this entry as
+    /// external untrusted work-item data so prompts wrap it in a fixed untrusted boundary
+    /// BEFORE any remote field and `--post-comment` redacts private tracker prose by default.
+    // trace:STORY-b6b1278890774ef993d2ebc327862470-910 | ai:antigravity
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub external_provider: Option<String>,
 }
 
 /// Finding automatically suppressed because an equivalent `aida-review:allow(...)`
@@ -434,8 +447,9 @@ fn review_prepare(
     if args.telemetry_report {
         return handle_telemetry_report(&project_root, args);
     }
-    // 1. Resolve comparison mode and git endpoints.
-    let (mode, base_ref, head_ref, merge_base) = resolve_comparison_endpoints(&project_root, args)?;
+    // 1. Resolve comparison mode and git endpoints (plus PR title/head branch when `--pr`).
+    let (mode, base_ref, head_ref, merge_base, pr_context) =
+        resolve_comparison_endpoints_with_pr_context(&project_root, args)?;
     // trace:STORY-3120 | ai:claude
     let trusted = if args.run_review {
         let base = run_review_base(&mode, merge_base.as_deref())?;
@@ -641,13 +655,27 @@ fn review_prepare(
         .map(|(pb, samples)| registry.enrich_with_content_facets(pb, &samples))
         .collect();
 
-    // 6. Resolve linked AIDA requirements and extract their `## Acceptance` criteria.
-    let linked_specs = resolve_linked_specs(
+    // 6. Resolve linked AIDA requirements and optional external work items
+    //    (Jira, GitHub/GitLab Issues, custom user provider) for AC-aware review.
+    let mut linked_specs = resolve_linked_specs(
         &project_root,
         storage,
         args,
         merge_base.as_deref(),
         head_ref.as_deref(),
+    )?;
+    // `rules_cfg` can come from the reviewed HEAD, which must not configure providers.
+    // trace:STORY-b6b1278890774ef993d2ebc327862470-910 | ai:claude
+    let wi_rules = crate::review_work_items::trusted_work_item_rules(&project_root);
+    let wi_cfg = crate::review_work_items::EffectiveWorkItemConfig::load(wi_rules.as_ref());
+    enrich_linked_specs_with_work_items(
+        &project_root,
+        args,
+        &wi_cfg,
+        merge_base.as_deref(),
+        head_ref.as_deref(),
+        pr_context.as_ref(),
+        &mut linked_specs,
     )?;
 
     let parent_env = Environment::capture().to_pairs();
@@ -2189,12 +2217,27 @@ fn resolve_comparison_endpoints(
     project_root: &Path,
     args: &ReviewPrepareArgs,
 ) -> Result<(String, Option<String>, Option<String>, Option<String>)> {
+    let (mode, base, head, mb, _) =
+        resolve_comparison_endpoints_with_pr_context(project_root, args)?;
+    Ok((mode, base, head, mb))
+}
+
+fn resolve_comparison_endpoints_with_pr_context(
+    project_root: &Path,
+    args: &ReviewPrepareArgs,
+) -> Result<(
+    String,
+    Option<String>,
+    Option<String>,
+    Option<String>,
+    Option<(String, String)>,
+)> {
     if args.scan {
         for p in &args.path {
             crate::git_arg_guard::reject_option_like("--path", p)?;
         }
         let head_sha = git_rev_parse(project_root, "HEAD").ok();
-        return Ok(("scan".to_string(), head_sha, None, None));
+        return Ok(("scan".to_string(), head_sha, None, None, None));
     }
 
     if let Some(commit) = &args.commit {
@@ -2221,6 +2264,7 @@ fn resolve_comparison_endpoints(
             Some(parent_sha.clone()),
             Some(head_sha),
             Some(parent_sha),
+            None,
         ));
     }
 
@@ -2235,6 +2279,7 @@ fn resolve_comparison_endpoints(
             Some(from.clone()),
             Some(head_sha),
             Some(mb),
+            None,
         ));
     }
 
@@ -2242,11 +2287,17 @@ fn resolve_comparison_endpoints(
         let reader = pr_forge(project_root)?;
         let meta = reader.change_metadata(pr_n, &mut crate::network_retry::NoopSink)?;
         let (head, mb) = pr_comparison(project_root, &meta.base_ref, &meta.head_sha)?;
-        return Ok(("range".into(), Some(meta.base_ref), Some(head), Some(mb)));
+        return Ok((
+            "range".into(),
+            Some(meta.base_ref),
+            Some(head),
+            Some(mb),
+            Some((meta.title, meta.head_ref)),
+        ));
     }
 
     let head_sha = git_rev_parse(project_root, "HEAD").ok();
-    Ok(("workspace".to_string(), head_sha, None, None))
+    Ok(("workspace".to_string(), head_sha, None, None, None))
 }
 
 /// The origin's forge client, pinned to the origin repository on GitHub. It
@@ -3181,9 +3232,9 @@ fn batch_prompt(
 ) -> Result<String> {
     let mut prompt = String::new();
     for spec in specs {
-        let id = aida_core::node_alias::display_spec_id(&spec.spec_id);
-        let (title, acceptance) = (&spec.title, &spec.acceptance_markdown);
-        prompt.push_str(&format!("## {id} — {title}\n{acceptance}\n\n"));
+        prompt.push_str(&crate::review_work_items::format_linked_spec_for_prompt(
+            spec,
+        ));
     }
     for pb in playbooks
         .iter()
@@ -7131,12 +7182,159 @@ fn resolve_linked_specs(
                 title: req.title.clone(),
                 status: req.status.to_string(),
                 acceptance_markdown: acceptance,
+                external_provider: None,
             });
         } else if explicit {
             anyhow::bail!("--specs names `{id}`, which is not in the AIDA store");
         }
     }
     Ok(out)
+}
+
+/// Resolve explicit `--work-item` keys (failing closed on invalid/unresolvable keys) or
+/// best-effort auto-detected keys from PR metadata / commits when `[work_items].enabled` is true.
+/// Enforces per-item (8 KiB) and aggregate (32 KiB) prompt budgets plus an overall deadline.
+// trace:STORY-b6b1278890774ef993d2ebc327862470-910 | ai:antigravity
+fn enrich_linked_specs_with_work_items(
+    project_root: &Path,
+    args: &ReviewPrepareArgs,
+    wi_cfg: &crate::review_work_items::EffectiveWorkItemConfig,
+    merge_base: Option<&str>,
+    head_ref: Option<&str>,
+    pr_context: Option<&(String, String)>,
+    linked_specs: &mut Vec<LinkedSpecAcceptance>,
+) -> Result<()> {
+    let explicit = args.work_item.is_some();
+    let mut keys: Vec<String> = Vec::new();
+    if let Some(ref csv) = args.work_item {
+        for raw in csv.split(',') {
+            let k = raw.trim();
+            if !k.is_empty() {
+                keys.push(k.to_string());
+            }
+        }
+        anyhow::ensure!(
+            !keys.is_empty(),
+            "--work-item requires at least one key (for example `PROJ-123` or `#42`)"
+        );
+        anyhow::ensure!(
+            keys.len() <= crate::review_work_items::MAX_EXPLICIT_WORK_ITEMS,
+            "--work-item accepts at most {} keys per review (got {})",
+            crate::review_work_items::MAX_EXPLICIT_WORK_ITEMS,
+            keys.len()
+        );
+    } else if wi_cfg.enabled {
+        let mut corpus = String::new();
+        if let Some((pr_title, pr_branch)) = pr_context {
+            corpus.push_str(pr_title);
+            corpus.push(' ');
+            corpus.push_str(pr_branch);
+            corpus.push('\n');
+        }
+        if let (Some(mb), Some(head)) = (merge_base, head_ref) {
+            let text = if args.commit.is_some() {
+                git_text(project_root, &["show", "-s", "--format=%B", head, "--"])
+                    .unwrap_or_default()
+            } else {
+                let range = format!("{mb}..{head}");
+                git_text(
+                    project_root,
+                    &[
+                        "log",
+                        "-n",
+                        "32",
+                        "--format=%s",
+                        "--end-of-options",
+                        &range,
+                        "--",
+                    ],
+                )
+                .unwrap_or_default()
+            };
+            corpus.push_str(&text);
+            corpus.push('\n');
+        }
+        // Only scan the local checkout's HEAD branch when NOT reviewing an explicit PR/range/commit.
+        if pr_context.is_none() && args.pr.is_none() && args.to.is_none() && args.commit.is_none() {
+            if let Ok(branch) = git_text(project_root, &["rev-parse", "--abbrev-ref", "HEAD"]) {
+                let b = branch.trim();
+                if b != "HEAD" {
+                    corpus.push_str(b);
+                }
+            }
+        }
+        keys = crate::review_work_items::extract_work_item_keys(&corpus, &wi_cfg.jira_projects)
+            .into_iter()
+            .take(5)
+            .collect();
+    } else {
+        return Ok(());
+    }
+
+    if keys.is_empty() {
+        return Ok(());
+    }
+
+    let mut seen: BTreeSet<String> = linked_specs
+        .iter()
+        .map(|s| s.spec_id.to_ascii_uppercase())
+        .collect();
+    let aida_snapshot = crate::review_work_items::AidaStoreSnapshot::load_once(project_root);
+    let started = std::time::Instant::now();
+    let mut total_external_bytes = 0usize;
+    let mut omitted_count = 0usize;
+
+    for key in keys {
+        if !seen.insert(key.to_ascii_uppercase()) {
+            continue;
+        }
+        if !explicit && started.elapsed() >= crate::review_work_items::PREPARE_WORK_ITEM_DEADLINE {
+            omitted_count += 1;
+            continue;
+        }
+        match crate::review_work_items::resolve_work_item(
+            project_root,
+            &key,
+            wi_cfg,
+            &aida_snapshot,
+            true,
+        ) {
+            Ok(Some(item)) => {
+                if seen.insert(item.id.to_ascii_uppercase()) || item.id.eq_ignore_ascii_case(&key) {
+                    let spec = crate::review_work_items::work_item_to_linked_spec(&item);
+                    let est_bytes = spec.spec_id.len()
+                        + spec.title.len()
+                        + spec.status.len()
+                        + spec.acceptance_markdown.len()
+                        + 256;
+                    if total_external_bytes + est_bytes
+                        > crate::review_work_items::MAX_TOTAL_WORK_ITEM_PROMPT_BYTES
+                    {
+                        omitted_count += 1;
+                        continue;
+                    }
+                    total_external_bytes += est_bytes;
+                    linked_specs.push(spec);
+                }
+            }
+            Ok(None) if explicit => {
+                anyhow::bail!(
+                    "--work-item `{key}` could not be resolved via AIDA, custom provider, GitHub/GitLab Issues, or Jira"
+                );
+            }
+            Err(e) if explicit => {
+                return Err(e.context(format!("resolve --work-item `{key}`")));
+            }
+            _ => {}
+        }
+    }
+    if omitted_count > 0 {
+        eprintln!(
+            "notice: omitted {omitted_count} work item(s) after hitting the 32 KiB / {}s work-item context budget",
+            crate::review_work_items::PREPARE_WORK_ITEM_DEADLINE.as_secs()
+        );
+    }
+    Ok(())
 }
 
 fn render_bundle_markdown(bundle: &ReviewPreparationBundle) -> String {
@@ -7354,6 +7552,20 @@ fn report_pieces(bundle: &ReviewPreparationBundle) -> Vec<ReportPiece> {
             0,
         );
         for spec in &bundle.linked_specs {
+            // Redact external private tracker prose from forge-publishable report comments
+            // by default so `--post-comment` never leaks private Jira/Linear text onto a PR.
+            // trace:STORY-b6b1278890774ef993d2ebc327862470-910 | ai:antigravity
+            if let Some(ref provider) = spec.external_provider {
+                push(
+                    format!(
+                        "- {} (external {} work item — private details omitted from PR report)\n\n",
+                        code_span(&spec.spec_id),
+                        code_span(provider),
+                    ),
+                    0,
+                );
+                continue;
+            }
             push(
                 format!(
                     "### {} — {} ({})\n\n{}\n",
@@ -7503,14 +7715,14 @@ fn report_pieces(bundle: &ReviewPreparationBundle) -> Vec<ReportPiece> {
 /// GitHub rejects a comment over 65,536 characters; this many bytes (so at
 /// most this many characters) leaves room for the truncation note.
 // trace:STORY-3120 | ai:claude
-const COMMENT_CAP: usize = 60_000;
+pub(crate) const COMMENT_CAP: usize = 60_000;
 
 /// The report as a comment of at most [`COMMENT_CAP`] bytes. Pieces are kept
 /// whole in priority order; the first that does not fit is cut on a line
 /// boundary with any open fence closed, and everything after it is dropped
 /// behind a note naming the omitted findings and where the full report is.
 // trace:STORY-3120 | ai:claude
-fn comment_markdown(bundle: &ReviewPreparationBundle, full_report: &str) -> String {
+pub(crate) fn comment_markdown(bundle: &ReviewPreparationBundle, full_report: &str) -> String {
     let pieces = report_pieces(bundle);
     if pieces.iter().map(|p| p.text.len()).sum::<usize>() <= COMMENT_CAP {
         return pieces.into_iter().map(|p| p.text).collect();
@@ -7540,7 +7752,7 @@ fn comment_markdown(bundle: &ReviewPreparationBundle, full_report: &str) -> Stri
 /// The longest whole-line prefix of `text` that, with any fence it leaves
 /// open closed, fits in `room` bytes. Line cuts keep code spans whole.
 // trace:STORY-3120 | ai:claude
-fn cut_balanced(text: &str, room: usize) -> String {
+pub(crate) fn cut_balanced(text: &str, room: usize) -> String {
     let (mut out, mut open) = (String::new(), None::<String>);
     for line in text.split_inclusive('\n') {
         let after = match &open {
@@ -7616,7 +7828,7 @@ fn longest_run(text: &str, tick: char) -> usize {
 /// render literally: the delimiter outruns any backtick run inside and line
 /// breaks become spaces, so the text cannot end the span.
 // trace:STORY-3120 | ai:claude
-fn code_span(text: &str) -> String {
+pub(crate) fn code_span(text: &str) -> String {
     let flat: String = (text.chars())
         .map(|c| if c.is_control() { ' ' } else { c })
         .collect();
@@ -7644,18 +7856,24 @@ fn acceptance_block(acceptance: &str) -> String {
 /// `text` as an indented fenced code block whose fence outruns any backtick
 /// run inside, so the text cannot close it and renders inert.
 // trace:STORY-3120 | ai:claude
-fn fenced(text: &str) -> String {
-    let fence = "`".repeat(longest_run(text, '`').max(2) + 1);
-    let body = text.replace('\r', "").replace('\n', "\n  ");
+pub(crate) fn fenced(text: &str) -> String {
+    // Measure what is printed: a dropped `\r` can join two backtick runs.
+    // trace:STORY-3557 | ai:claude
+    let text = text.replace('\r', "");
+    let fence = "`".repeat(longest_run(&text, '`').max(2) + 1);
+    let body = text.replace('\n', "\n  ");
     format!("  {fence}text\n  {body}\n  {fence}\n")
 }
 
 /// `text` as an indented fenced `suggestion` block whose fence outruns any
 /// backtick run inside, so hostile agent output cannot close the fence.
 // trace:STORY-3120 | ai:antigravity
-fn fenced_suggestion(text: &str) -> String {
-    let fence = "`".repeat(longest_run(text, '`').max(2) + 1);
-    let body = text.replace('\r', "").replace('\n', "\n  ");
+pub(crate) fn fenced_suggestion(text: &str) -> String {
+    // Measure what is printed: a dropped `\r` can join two backtick runs.
+    // trace:STORY-3557 | ai:claude
+    let text = text.replace('\r', "");
+    let fence = "`".repeat(longest_run(&text, '`').max(2) + 1);
+    let body = text.replace('\n', "\n  ");
     format!("  {fence}suggestion\n  {body}\n  {fence}\n")
 }
 
@@ -11029,6 +11247,20 @@ printf '{"findings":[{"path":"%s","severity":"%s","category":"bug","message":"`a
         assert_eq!(confirmed[0]["severity"], "high");
     }
 
+    /// Dropping a carriage return joins the backticks around it, so the fence
+    /// must outrun the joined run.
+    // trace:STORY-3557 | ai:claude
+    #[test]
+    fn story3557_carriage_return_in_a_backtick_run_cannot_close_the_fence() {
+        let text = "before\n``\r``\r\n@everyone";
+        let body = "  before\n  ````\n  @everyone\n";
+        assert_eq!(fenced(text), format!("  `````text\n{body}  `````\n"));
+        assert_eq!(
+            fenced_suggestion(text),
+            format!("  `````suggestion\n{body}  `````\n")
+        );
+    }
+
     /// Repo-controlled names that are pathspec magic match only themselves:
     /// each glob's decoy, and the rename's, stays out of the prompt.
     // trace:STORY-3120 | ai:claude
@@ -12175,6 +12407,7 @@ echo '{"findings":[],"files":[{"path":"leaf","status":"reviewed"}]}'
                 title: hostile.into(),
                 status: "@status".into(),
                 acceptance_markdown: format!("- @accept {hostile}"),
+                external_provider: None,
             }],
             codegraph_context: None,
             coverage_verification: None,

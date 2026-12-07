@@ -578,6 +578,11 @@ pub(crate) const FACADE_EXTERNAL_LEAVES: &[(&str, &str)] = &[
         "crate::trusted_config::config_present_at_sha",
         "distinguishes an absent default-branch config (unset) from an unreadable one (fails closed)",
     ),
+    // trace:TASK-4201 | ai:codex
+    (
+        "crate::trusted_config::findings_default_branch_sha",
+        "pins the local default-branch commit, returns None when absent and errors on broken refs or failed probes; the gate decides delivery policy",
+    ),
     (
         "crate::worktree_gc::find_main_worktree_root",
         "main worktree lookup for the orchestrator probe",

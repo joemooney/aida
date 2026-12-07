@@ -1284,6 +1284,63 @@
     white-space: pre;
     max-height: 55vh;
   }
+  .pr-comment-controls {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 10px;
+    font-size: 12.5px;
+  }
+  .pr-comment-check {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    color: var(--text-secondary);
+    cursor: pointer;
+    user-select: none;
+  }
+  .pr-comment-findings-box {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-bottom: 10px;
+    max-height: 86px;
+    overflow-y: auto;
+    padding: 6px 8px;
+    border-radius: var(--radius-sm);
+    border: 1px solid var(--border);
+    background: var(--bg-surface-2);
+  }
+  .pr-comment-finding-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 2px 7px;
+    border-radius: 999px;
+    border: 1px solid var(--border);
+    background: var(--bg-surface);
+    font-size: 11.5px;
+    color: var(--text-secondary);
+    cursor: pointer;
+  }
+  .pr-comment-meta {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 11.5px;
+    color: var(--text-muted);
+    margin-bottom: 6px;
+  }
+  .pr-comment-err {
+    margin-top: 8px;
+    padding: 8px 10px;
+    border-radius: var(--radius-sm);
+    background: color-mix(in srgb, var(--crit, #ef4444) 14%, var(--bg-surface-2));
+    border: 1px solid color-mix(in srgb, var(--crit, #ef4444) 45%, var(--border));
+    color: var(--text-primary);
+    font-size: 12px;
+  }
   .shortcut-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px 20px; }
   .shortcut-row {
     display: flex;
@@ -1418,8 +1475,161 @@
   .hub-opt-check:hover { border-color: var(--border-strong); color: var(--text-primary); }
   .hub-opt-check input { accent-color: var(--accent); margin: 0; }
 
+  /* Work Items in Flight (AIDA / Jira / GitHub / GitLab / Custom) */
+  .wi-split {
+    display: grid;
+    grid-template-columns: 330px minmax(0, 1fr);
+    gap: 14px;
+    align-items: start;
+  }
+  .wi-list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .wi-item {
+    border: 1px solid var(--border);
+    background: var(--bg-surface);
+    border-radius: 10px;
+    padding: 11px 13px;
+    cursor: pointer;
+    text-align: left;
+    transition: border-color 120ms ease, background 120ms ease;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    color: var(--text-primary);
+    width: 100%;
+  }
+  .wi-item:hover { border-color: var(--border-strong); background: var(--bg-elevated); }
+  .wi-item.selected {
+    border-color: var(--accent-border);
+    background: var(--accent-soft);
+    box-shadow: inset 3px 0 0 var(--accent);
+  }
+  .wi-item-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .wi-key {
+    font-weight: 700;
+    font-size: 12.8px;
+    letter-spacing: 0.01em;
+  }
+  .wi-title {
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--text-primary);
+    line-height: 1.35;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+  .wi-title-muted { color: var(--text-muted); font-style: italic; font-weight: 400; }
+  .wi-meta-row {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+    font-size: 11.5px;
+    color: var(--text-muted);
+  }
+  .wi-badge {
+    font-size: 10.5px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    padding: 2px 7px;
+    border-radius: 999px;
+    border: 1px solid var(--border);
+    background: var(--bg-elevated);
+    color: var(--text-secondary);
+  }
+  .wi-prov-aida { border-color: var(--accent-border); color: var(--accent); background: var(--accent-soft); }
+  .wi-prov-jira { border-color: rgba(38, 132, 255, 0.4); color: #60a5fa; background: rgba(38, 132, 255, 0.12); }
+  .wi-prov-github { border-color: rgba(168, 85, 247, 0.4); color: #c084fc; background: rgba(168, 85, 247, 0.12); }
+  .wi-prov-gitlab { border-color: rgba(251, 146, 60, 0.45); color: #fb923c; background: rgba(251, 146, 60, 0.12); }
+  .wi-detail {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    padding: 16px 18px;
+  }
+  .wi-detail-head {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+  .wi-detail-title {
+    margin: 4px 0 0;
+    font-size: 16.5px;
+    line-height: 1.35;
+    color: var(--text-primary);
+  }
+  .wi-ac-box {
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    background: var(--bg-elevated);
+    padding: 10px 13px;
+  }
+  .wi-ac-title {
+    font-size: 11.5px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--text-secondary);
+    margin-bottom: 6px;
+  }
+  .wi-ac-list {
+    margin: 0;
+    padding-left: 18px;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    font-size: 12.8px;
+    line-height: 1.45;
+    color: var(--text-primary);
+  }
+  .wi-summary-pre {
+    margin: 0;
+    white-space: pre-wrap;
+    word-break: break-word;
+    font-size: 12.4px;
+    line-height: 1.5;
+    color: var(--text-secondary);
+    max-height: 180px;
+    overflow: auto;
+  }
+  .wi-drawer {
+    margin-bottom: 12px;
+    padding: 10px 14px;
+  }
+  .wi-drawer-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    flex-wrap: wrap;
+    cursor: pointer;
+    user-select: none;
+  }
+  .wi-drawer-body {
+    margin-top: 10px;
+    padding-top: 10px;
+    border-top: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
   @media (max-width: 960px) {
     .body-split { grid-template-columns: 280px 1fr; }
+    .wi-split { grid-template-columns: 1fr; }
     .sandbox-pill { display: none; }
   }
 </style>
@@ -1452,6 +1662,7 @@
       </div>
       <button class="btn" id="btnTopSync" title="Conflict-free pull & push of team reviews & feedback via refs/aida/reviews">⇅ Sync</button>
       <button class="btn" id="btnSaveSarif" style="display:none" title="Write updated SARIF to --out">Save SARIF</button>
+      <button class="btn" id="btnPrComment" style="display:none" title="Preview a review summary comment to copy and paste into the PR/MR">PR comment preview…</button>
       <div class="dropdown-wrap">
         <button class="btn" id="btnExportMenu" title="Export HTML report, Markdown, patch, SARIF, or waivers">Export ▾</button>
         <div class="dropdown-menu" id="exportMenu" style="min-width:255px;">
@@ -1527,6 +1738,7 @@
     </aside>
 
     <main class="workspace" id="workspace">
+      <div id="workItemDrawerMount"></div>
       <div id="detailMount"><div class="card card-pad empty-state">Loading review findings…</div></div>
     </main>
   </div>
@@ -1579,8 +1791,12 @@ let app = {
   syncRef: "refs/aida/reviews",
   hasActiveReview: true,
   activeScope: null,
+  activeWorkItems: [],
+  workItemDrawerOpen: true,
   page: "workbench",        // "hub" | "workbench"
-  hubTab: "auto",           // "auto" | "prs" | "local" | "synced"
+  hubTab: "auto",           // "auto" | "work-items" | "prs" | "local" | "synced"
+  hubSelectedWorkItem: null,
+  hubFetchingWorkItemKey: null,
   hubProposeFixes: true,
   hubAdversarial: false,
   hubData: null,
@@ -1643,6 +1859,7 @@ function hydrateState(snap) {
   app.syncRef = snap.sync_ref || "refs/aida/reviews";
   app.hasActiveReview = snap.has_active_review !== false;
   app.activeScope = snap.active_scope || null;
+  app.activeWorkItems = snap.active_work_items || [];
   app.sarifPath = snap.sarif_path;
   app.outSarif = snap.out_sarif || null;
   app.files = snap.files || {};
@@ -1672,6 +1889,8 @@ function hydrateState(snap) {
   const saveBtn = document.getElementById("btnSaveSarif");
   saveBtn.style.display = app.outSarif ? "inline-flex" : "none";
   if (app.outSarif) saveBtn.title = `Write updated SARIF to ${app.outSarif}`;
+  const pubBtn = document.getElementById("btnPrComment");
+  if (pubBtn) pubBtn.style.display = app.hasActiveReview ? "inline-flex" : "none";
   renderAll();
 }
 
@@ -2806,6 +3025,110 @@ function renderPageVisibility() {
   if (isHub) renderHubView();
 }
 
+function safeHttpUrl(raw) {
+  if (!raw || typeof raw !== "string") return "";
+  const t = raw.trim();
+  return (t.startsWith("https://") || t.startsWith("http://")) ? t : "";
+}
+
+function providerBadgeHtml(provider) {
+  const p = String(provider || "").toLowerCase();
+  const cls = p === "aida" ? "wi-prov-aida"
+    : p === "jira" ? "wi-prov-jira"
+    : p === "github" ? "wi-prov-github"
+    : p === "gitlab" ? "wi-prov-gitlab"
+    : "";
+  const label = p === "aida" ? "AIDA"
+    : p === "jira" ? "Jira"
+    : p === "github" ? "GitHub"
+    : p === "gitlab" ? "GitLab"
+    : (p ? p.toUpperCase() : "Ticket");
+  return `<span class="wi-badge ${cls}">${escapeHtml(label)}</span>`;
+}
+
+function renderAcItemHtml(ac) {
+  const s = String(ac || "");
+  if (s.startsWith("[x] ") || s.startsWith("[X] ")) {
+    return `<li style="list-style:none;margin-left:-14px;"><span style="color:var(--ok);font-weight:700;margin-right:5px;">☑</span><span style="text-decoration:line-through;opacity:0.82;">${escapeHtml(s.slice(4))}</span></li>`;
+  }
+  if (s.startsWith("[ ] ")) {
+    return `<li style="list-style:none;margin-left:-14px;"><span style="color:var(--text-muted);margin-right:5px;">☐</span><span>${escapeHtml(s.slice(4))}</span></li>`;
+  }
+  return `<li>${escapeHtml(s)}</li>`;
+}
+
+function renderAidaDeliveryTags(delivery) {
+  if (!delivery) return "";
+  const bits = [`<span class="meta-tag">${escapeHtml(delivery.spec_type)} · ${escapeHtml(delivery.priority)}</span>`];
+  if (delivery.rework_rounds > 0) {
+    bits.push(`<span class="meta-tag" style="color:var(--med);">Rework ×${delivery.rework_rounds}</span>`);
+  }
+  if (delivery.has_merge_hold) {
+    bits.push(`<span class="meta-tag" style="color:var(--high);">Merge Hold</span>`);
+  }
+  if (delivery.traced_files && delivery.traced_files.length) {
+    bits.push(`<span class="meta-tag" title="${escapeHtml(delivery.traced_files.join(", "))}">${delivery.traced_files.length} traced file${delivery.traced_files.length === 1 ? "" : "s"}</span>`);
+  }
+  return bits.join("");
+}
+
+function renderWorkItemDrawer() {
+  const mount = document.getElementById("workItemDrawerMount");
+  if (!mount) return;
+  const items = app.activeWorkItems || [];
+  if (!items.length) {
+    mount.innerHTML = "";
+    return;
+  }
+  const totalAcs = items.reduce((n, it) => n + ((it.acceptance_criteria && it.acceptance_criteria.length) || 0), 0);
+  const pills = items.map(it => `${providerBadgeHtml(it.provider)} <span class="mono" style="font-weight:700;font-size:12px;">${escapeHtml(it.id)}</span>`).join(" · ");
+  mount.innerHTML = `
+    <section class="card wi-drawer">
+      <div class="wi-drawer-head" id="wiDrawerToggle">
+        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+          <span style="font-size:12px;color:var(--text-secondary);font-weight:600;">${app.workItemDrawerOpen ? "▾" : "▸"} Linked Work Item${items.length > 1 ? "s" : ""}</span>
+          ${pills}
+          ${totalAcs > 0 ? `<span class="meta-tag">${totalAcs} AC</span>` : ""}
+        </div>
+        <span style="font-size:11.5px;color:var(--text-muted);">${app.workItemDrawerOpen ? "Hide criteria" : "Show acceptance criteria"}</span>
+      </div>
+      ${app.workItemDrawerOpen ? `
+        <div class="wi-drawer-body">
+          ${items.map(it => {
+            const url = safeHttpUrl(it.url);
+            const acs = it.acceptance_criteria || [];
+            const delivery = it.aida_delivery || null;
+            return `
+              <div style="display:flex;flex-direction:column;gap:6px;">
+                <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
+                  <div style="display:flex;align-items:center;gap:7px;flex-wrap:wrap;">
+                    ${providerBadgeHtml(it.provider)}
+                    <strong class="mono" style="font-size:12.5px;">${escapeHtml(it.id)}</strong>
+                    <span style="font-size:13px;font-weight:600;">${escapeHtml(it.title || "")}</span>
+                    ${it.status ? `<span class="meta-tag">${escapeHtml(it.status)}</span>` : ""}
+                    ${renderAidaDeliveryTags(delivery)}
+                  </div>
+                  ${url ? `<a class="btn" href="${escapeHtml(url)}" target="_blank" rel="noopener" style="padding:3px 9px;font-size:11.5px;text-decoration:none;">Open in ${escapeHtml(it.provider === "jira" ? "Jira" : it.provider === "github" ? "GitHub" : it.provider === "gitlab" ? "GitLab" : "Tracker")} ↗</a>` : ""}
+                </div>
+                ${acs.length ? `
+                  <div class="wi-ac-box">
+                    <div class="wi-ac-title">Acceptance Criteria (${acs.length})</div>
+                    <ul class="wi-ac-list">${acs.map(renderAcItemHtml).join("")}</ul>
+                  </div>` : (it.summary ? `<pre class="wi-summary-pre">${escapeHtml(it.summary.slice(0, 500))}</pre>` : "")}
+              </div>`;
+          }).join("")}
+        </div>` : ""}
+    </section>
+  `;
+  const tog = document.getElementById("wiDrawerToggle");
+  if (tog) {
+    tog.addEventListener("click", () => {
+      app.workItemDrawerOpen = !app.workItemDrawerOpen;
+      renderWorkItemDrawer();
+    });
+  }
+}
+
 function renderHubView() {
   const mount = document.getElementById("hubMount");
   if (!mount) return;
@@ -2822,8 +3145,11 @@ function renderHubView() {
   const branches = (hub && hub.local_branches) || [];
   const worktrees = (hub && hub.local_worktrees) || [];
   const scopes = (hub && hub.synced_scopes) || [];
+  const workItems = (hub && hub.work_items) || [];
   const localRuns = app.discoveredSarifs || [];
-  const activeHubTab = app.hubTab === "auto" ? (prs.length > 0 ? "prs" : "local") : app.hubTab;
+  const activeHubTab = app.hubTab === "auto"
+    ? (workItems.length > 0 ? "work-items" : (prs.length > 0 ? "prs" : "local"))
+    : app.hubTab;
   const runActionWord = hasReview => {
     if (app.hubProposeFixes) return hasReview ? "Re-review + Propose Fixes" : "Review + Propose Fixes";
     return hasReview ? "Re-review Only" : "Review Only";
@@ -2964,7 +3290,156 @@ function renderHubView() {
         </div>`).join("")}</div>`
     : "";
 
-  const tabBody = activeHubTab === "prs"
+  const selectedGroup = workItems.find(g => g.key === app.hubSelectedWorkItem) || workItems[0] || null;
+  const workItemsPanel = workItems.length
+    ? (() => {
+        const g = selectedGroup;
+        const wi = g ? g.work_item : null;
+        const wiUrl = wi ? safeHttpUrl(wi.url) : "";
+        const fetching = g && app.hubFetchingWorkItemKey === g.key;
+        const acs = (wi && wi.acceptance_criteria) || [];
+        const delivery = (wi && wi.aida_delivery) || null;
+        const groupPrHtml = g && g.prs.length
+          ? `<div class="hub-pr-list">${g.prs.map(pr => {
+              const prIdx = prs.findIndex(p => p.scope === pr.scope);
+              const reviewing = app.hubReviewingScope === pr.scope;
+              const hasReview = pr.review_status !== "unreviewed";
+              const prUrl = safeHttpUrl(pr.url);
+              return `
+                <div class="hub-pr-card">
+                  <div class="hub-pr-main">
+                    <div class="hub-pr-title-row">
+                      <span class="hub-pr-num">${escapeHtml(pr.kind)} #${pr.number}</span>
+                      ${prUrl ? `<a class="hub-pr-title" href="${escapeHtml(prUrl)}" target="_blank" rel="noopener">${escapeHtml(pr.title)}</a>` : `<span class="hub-pr-title">${escapeHtml(pr.title)}</span>`}
+                      ${pr.is_draft ? `<span class="meta-tag">Draft</span>` : ""}
+                      ${freshPill(pr)}
+                    </div>
+                    <div class="hub-pr-meta">
+                      <span>by <strong>${escapeHtml(pr.author)}</strong></span>
+                      <span class="mono">${escapeHtml(pr.head_branch)} → ${escapeHtml(pr.base_branch)}</span>
+                      <span class="${ciCls(pr.ci_status)}">CI: ${escapeHtml(pr.ci_status)}</span>
+                      ${hasReview ? `<span>${pr.confirmed_count} finding(s)${pr.high_count ? ` (${pr.high_count} high/crit)` : ""}</span>` : ""}
+                    </div>
+                  </div>
+                  <div class="hub-pr-right">
+                    ${hasReview ? `<button class="btn btn-primary" data-hub-open="${escapeHtml(pr.scope)}" ${app.busy ? "disabled" : ""}>Open Review</button>` : ""}
+                    ${prIdx >= 0 ? `<button class="btn ${hasReview ? "" : "btn-accent"}" data-hub-review-idx="${prIdx}" ${app.busy || reviewing ? "disabled" : ""}>${reviewing ? `<span class="spinner"></span> Reviewing…` : `⚡ ${runActionWord(hasReview)}`}</button>` : ""}
+                  </div>
+                </div>`;
+            }).join("")}</div>`
+          : "";
+        const groupBrHtml = g && g.local_branches.length
+          ? `<div class="hub-pr-list">${g.local_branches.map(br => {
+              const brIdx = branches.findIndex(b => b.scope === br.scope);
+              const reviewing = app.hubReviewingScope === br.scope;
+              const hasReview = br.review_status !== "unreviewed";
+              return `
+                <div class="hub-pr-card">
+                  <div class="hub-pr-main">
+                    <div class="hub-pr-title-row">
+                      <span class="hub-pr-num mono">${escapeHtml(br.branch)}</span>
+                      ${br.is_current ? `<span class="meta-tag" style="color:var(--accent);border-color:var(--accent-border)">Current Branch</span>` : ""}
+                      ${freshPill(br)}
+                    </div>
+                    <div class="hub-pr-meta">
+                      <span>${br.commits_ahead} commit(s) ahead of <code class="mono">${escapeHtml(br.base_branch)}</code></span>
+                      ${hasReview ? `<span>${br.confirmed_count} finding(s)${br.high_count ? ` (${br.high_count} high/crit)` : ""}</span>` : ""}
+                    </div>
+                  </div>
+                  <div class="hub-pr-right">
+                    ${hasReview ? `<button class="btn btn-primary" data-hub-open="${escapeHtml(br.scope)}" ${app.busy ? "disabled" : ""}>Open Review</button>` : ""}
+                    ${brIdx >= 0 ? `<button class="btn ${hasReview ? "" : "btn-accent"}" data-hub-branch-idx="${brIdx}" ${app.busy || reviewing || br.commits_ahead === 0 ? "disabled" : ""}>${reviewing ? `<span class="spinner"></span> Reviewing…` : (br.commits_ahead === 0 ? "No commits ahead" : `⚡ ${runActionWord(hasReview)}`)}</button>` : ""}
+                  </div>
+                </div>`;
+            }).join("")}</div>`
+          : "";
+
+        return `
+          <div class="wi-split">
+            <div class="wi-list">
+              ${workItems.map(item => {
+                const isSel = g && item.key === g.key;
+                const info = item.work_item;
+                const isUnlinked = !!item.is_unlinked;
+                return `
+                  <button class="wi-item ${isSel ? "selected" : ""}" data-wi-select="${escapeHtml(item.key)}">
+                    <div class="wi-item-top">
+                      <span class="wi-key mono">${escapeHtml(info ? info.id : item.key)}</span>
+                      ${info ? providerBadgeHtml(info.provider) : (isUnlinked ? `<span class="wi-badge">Unlinked</span>` : `<span class="wi-badge">Detected</span>`)}
+                    </div>
+                    <div class="wi-title ${info ? "" : "wi-title-muted"}">${escapeHtml(info ? info.title : (isUnlinked ? "PRs & branches without a detected ticket key" : "External ticket key (details not fetched)"))}</div>
+                    <div class="wi-meta-row">
+                      ${info && info.status ? `<span>${escapeHtml(info.status)}</span>` : ""}
+                      <span>${item.prs.length} PR${item.prs.length === 1 ? "" : "s"}</span>
+                      ${item.local_branches.length ? `<span>${item.local_branches.length} branch${item.local_branches.length === 1 ? "" : "es"}</span>` : ""}
+                      ${item.total_findings ? `<span style="color:${item.high_findings ? "var(--high)" : "var(--text-secondary)"};font-weight:600;">${item.total_findings} finding${item.total_findings === 1 ? "" : "s"}</span>` : ""}
+                    </div>
+                  </button>`;
+              }).join("")}
+            </div>
+            <div class="card wi-detail">
+              <div class="wi-detail-head">
+                <div>
+                  <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+                    <span class="mono" style="font-weight:700;font-size:13px;">${escapeHtml(wi ? wi.id : g.key)}</span>
+                    ${wi ? providerBadgeHtml(wi.provider) : (g.is_unlinked ? `<span class="wi-badge">Unlinked</span>` : `<span class="wi-badge">Detected</span>`)}
+                    ${wi && wi.status ? `<span class="meta-tag">${escapeHtml(wi.status)}</span>` : ""}
+                    ${renderAidaDeliveryTags(delivery)}
+                    ${wi && wi.labels && wi.labels.length ? wi.labels.slice(0, 5).map(l => `<span class="meta-tag">${escapeHtml(l)}</span>`).join("") : ""}
+                  </div>
+                  <h2 class="wi-detail-title">${escapeHtml(wi ? wi.title : (g.is_unlinked ? "Unlinked PRs & Local Branches" : `Work item ${g.key}`))}</h2>
+                </div>
+                <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+                  ${wiUrl ? `<a class="btn" href="${escapeHtml(wiUrl)}" target="_blank" rel="noopener" style="text-decoration:none;">Open in ${escapeHtml(wi.provider === "jira" ? "Jira" : wi.provider === "github" ? "GitHub" : wi.provider === "gitlab" ? "GitLab" : "Tracker")} ↗</a>` : ""}
+                  ${g.is_unlinked ? "" : `<button class="btn" id="btnFetchWorkItem" data-wi-fetch="${escapeHtml(g.key)}" ${fetching ? "disabled" : ""}>
+                    ${fetching ? `<span class="spinner"></span> Fetching…` : (wi ? "↻ Refresh Details" : "↻ Fetch Details")}
+                  </button>`}
+                </div>
+              </div>
+              ${!wi && g.resolution_note ? `<div style="font-size:12.3px;color:var(--text-muted);">${escapeHtml(g.resolution_note)}</div>` : ""}
+              ${acs.length ? `
+                <div class="wi-ac-box">
+                  <div class="wi-ac-title">Acceptance Criteria (${acs.length})</div>
+                  <ul class="wi-ac-list">${acs.map(renderAcItemHtml).join("")}</ul>
+                </div>` : ""}
+              ${wi && wi.summary ? `
+                <details ${acs.length ? "" : "open"}>
+                  <summary style="cursor:pointer;font-size:12px;font-weight:600;color:var(--text-secondary);">Description / Summary</summary>
+                  <pre class="wi-summary-pre" style="margin-top:6px;">${escapeHtml(wi.summary)}</pre>
+                </details>` : ""}
+              ${groupPrHtml ? `
+                <div>
+                  <div class="hub-section-head" style="margin-bottom:8px;">
+                    <span class="hub-section-title">Associated Pull Requests / Merge Requests (${g.prs.length})</span>
+                  </div>
+                  ${groupPrHtml}
+                </div>` : ""}
+              ${groupBrHtml ? `
+                <div>
+                  <div class="hub-section-head" style="margin-bottom:8px;">
+                    <span class="hub-section-title">Associated Local Branches (${g.local_branches.length})</span>
+                  </div>
+                  ${groupBrHtml}
+                </div>` : ""}
+            </div>
+          </div>`;
+      })()
+    : `<div class="card card-pad empty-state">
+        No ticket or spec keys detected in open PRs/MRs or local branch names yet.
+        <div style="margin-top:8px;font-size:12.2px;color:var(--text-muted);">
+          Include an AIDA spec ID (<code>STORY-123</code>), Jira key (<code>PROJ-42</code>), or GitHub/GitLab issue (<code>#42</code>) in a PR title or branch name — or configure <code>[work_items]</code> in <code>.aida/review-rules.toml</code> or <code>~/.config/aida/review-work-items.toml</code>.
+        </div>
+      </div>`;
+
+  const tabBody = activeHubTab === "work-items"
+    ? `<section>
+        <div class="hub-section-head">
+          <span class="hub-section-title">Work Items in Flight (${workItems.length})</span>
+          <span style="font-size:12px;color:var(--text-muted);">Discovered bottom-up from open PRs/MRs and local branches · AIDA, Jira, GitHub/GitLab Issues &amp; custom CLI</span>
+        </div>
+        ${workItemsPanel}
+      </section>`
+    : (activeHubTab === "prs"
     ? `<section>
         <div class="hub-section-head">
           <span class="hub-section-title">Open Pull Requests / Merge Requests (${prs.length})</span>
@@ -2997,7 +3472,7 @@ function renderHubView() {
             <span class="hub-section-title">Synced Team Scopes (${escapeHtml(syncRef)} · ${scopes.length})</span>
           </div>
           ${scopeCards}
-        </section>`);
+        </section>`));
 
   mount.innerHTML = `
     <section class="card hub-hero">
@@ -3021,6 +3496,7 @@ function renderHubView() {
 
     <div class="hub-subbar">
       <div class="segmented">
+        <button class="seg-btn ${activeHubTab === "work-items" ? "active" : ""}" data-hub-tab="work-items">Work Items (${workItems.length})</button>
         <button class="seg-btn ${activeHubTab === "prs" ? "active" : ""}" data-hub-tab="prs">Pull Requests (${prs.length})</button>
         <button class="seg-btn ${activeHubTab === "local" ? "active" : ""}" data-hub-tab="local">Local (${branches.length + localRuns.length})</button>
         <button class="seg-btn ${activeHubTab === "synced" ? "active" : ""}" data-hub-tab="synced">Team Synced (${scopes.length})</button>
@@ -3046,6 +3522,12 @@ function renderHubView() {
   on("hubRefreshBtn", () => loadHubData(true));
   mount.querySelectorAll("[data-hub-tab]").forEach(btn => {
     btn.addEventListener("click", () => { app.hubTab = btn.dataset.hubTab; renderHubView(); });
+  });
+  mount.querySelectorAll("[data-wi-select]").forEach(btn => {
+    btn.addEventListener("click", () => { app.hubSelectedWorkItem = btn.dataset.wiSelect; renderHubView(); });
+  });
+  mount.querySelectorAll("[data-wi-fetch]").forEach(btn => {
+    btn.addEventListener("click", () => doFetchWorkItem(btn.dataset.wiFetch));
   });
   const chkProp = document.getElementById("chkHubPropose");
   if (chkProp) chkProp.addEventListener("change", () => { app.hubProposeFixes = chkProp.checked; renderHubView(); });
@@ -3078,12 +3560,15 @@ function renderHubView() {
   mount.querySelectorAll("[data-hub-local-idx]").forEach(btn => {
     btn.addEventListener("click", async () => {
       const idx = Number(btn.dataset.hubLocalIdx);
+      app.busy = true;
       try {
         const res = await apiJson("POST", "/api/select-sarif", { index: idx });
+        app.busy = false;
         app.editingId = null;
         app.page = "workbench";
         hydrateState(res.state);
       } catch (err) {
+        app.busy = false;
         showToast(`Failed to open run: ${err.message}`, null, true);
       }
     });
@@ -3175,9 +3660,41 @@ async function doHubReviewPr(pr) {
   }
 }
 
+async function doFetchWorkItem(key) {
+  if (!key) return;
+  app.hubFetchingWorkItemKey = key;
+  renderHubView();
+  try {
+    const res = await apiJson("POST", "/api/hub/work-item", { key });
+    app.hubFetchingWorkItemKey = null;
+    if (app.hubData && Array.isArray(app.hubData.work_items)) {
+      const grp = app.hubData.work_items.find(g => g.key === key);
+      if (grp) {
+        if (res.work_item) {
+          grp.work_item = res.work_item;
+          grp.resolution_note = null;
+        } else if (res.note) {
+          grp.resolution_note = res.note;
+        }
+      }
+    }
+    renderHubView();
+    if (res.work_item) {
+      showToast(`Loaded ${res.work_item.id} (${res.work_item.provider})`, null);
+    } else {
+      showToast(res.note || `No external details returned for ${key}`, null);
+    }
+  } catch (err) {
+    app.hubFetchingWorkItemKey = null;
+    renderHubView();
+    showToast(`Failed to fetch ${key}: ${err.message}`, null, true);
+  }
+}
+
 function renderAll() {
   renderTopProgress();
   renderRail();
+  renderWorkItemDrawer();
   renderDetail();
   renderPageVisibility();
 }
@@ -3338,6 +3855,7 @@ function commentPrefixForPath(path) {
 
 function openAcknowledgeModal(f) {
   const prefix = commentPrefixForPath(f.path);
+  const shownRun = app.sarifPath;
   const cat = (f.category || "bug").toLowerCase().replace(/^aida\/(review\/)?/, "");
   const ackLang = detectLang(f.path);
   const previewLine = r => `${prefix} aida-review:allow(${cat}) -- ${(r || "").trim() || "<explain why this is safe>"}`;
@@ -3367,6 +3885,13 @@ function openAcknowledgeModal(f) {
     const reason = inp.value.trim();
     if (!reason) return;
     closeModal();
+    // The server looks up the bare ID in its current run, so refuse unless this
+    // is still the finding the dialog names. trace:STORY-HOME-916 | ai:claude
+    const now = app.findings.find(x => x.id === f.id);
+    if (app.busy || app.sarifPath !== shownRun || !now || now.fingerprint !== f.fingerprint) {
+      showToast("Nothing was waived: the review changed or is busy. Open the finding again.", null, true);
+      return;
+    }
     app.busy = true;
     try {
       const res = await apiJson("POST", "/api/acknowledge", { id: f.id, reason });
@@ -3429,6 +3954,7 @@ function openModal(title, bodyHtml, footHtml) {
   document.getElementById("modalBackdrop").classList.add("open");
 }
 
+function modalIsOpen() { return document.getElementById("modalBackdrop").classList.contains("open"); }
 function closeModal() { document.getElementById("modalBackdrop").classList.remove("open"); }
 
 function downloadFile(filename, content, mime) {
@@ -3609,6 +4135,170 @@ document.getElementById("btnExportFeedback").addEventListener("click", async () 
   }
 });
 
+// The newest preview modal; responses for an older or closed one are dropped.
+// trace:STORY-3557 | ai:claude
+let prCommentModalInstance = 0;
+const PR_COMMENT_MODAL_TITLE = "PR comment preview";
+
+async function openPrCommentModal() {
+  const instance = ++prCommentModalInstance;
+  const pubState = {
+    includeWaivers: true,
+    includeDismissed: false,
+    findingIds: null,
+    preview: null,
+    // Copy is enabled only while `fresh`: the preview shown is the newest
+    // one requested and nothing changed since. trace:STORY-3557 | ai:claude
+    fresh: false,
+    seq: 0,
+    error: null
+  };
+
+  function isLive() {
+    return instance === prCommentModalInstance && (!pubState.preview || (
+      document.getElementById("modalBackdrop").classList.contains("open") &&
+      document.getElementById("modalTitle").textContent === PR_COMMENT_MODAL_TITLE));
+  }
+
+  // Invalidate the shown preview and every request still in flight.
+  function markPreviewStale() {
+    pubState.seq += 1;
+    pubState.fresh = false;
+    const btn = document.getElementById("mCopyPrComment");
+    if (btn) btn.disabled = true;
+  }
+
+  async function updatePreview() {
+    markPreviewStale();
+    pubState.error = null;
+    const seq = pubState.seq;
+    try {
+      await refreshPreview(seq);
+    } catch (err) {
+      if (seq !== pubState.seq || !isLive()) return;
+      if (!pubState.preview) throw err;
+      pubState.error = err.message;
+      renderPrCommentModal();
+    }
+  }
+
+  async function refreshPreview(seq) {
+    const payload = {
+      include_waivers: pubState.includeWaivers,
+      include_dismissed: pubState.includeDismissed,
+      finding_ids: pubState.findingIds
+    };
+    const data = await apiJson("POST", "/api/pr-comment-preview", payload);
+    if (seq !== pubState.seq || !isLive()) return;
+    pubState.preview = data;
+    pubState.fresh = true;
+    renderPrCommentModal();
+  }
+
+  function renderPrCommentModal() {
+    const p = pubState.preview;
+    if (!p) return;
+    const findingChipsHtml = (p.finding_options && p.finding_options.length > 0)
+      ? `<div class="pr-comment-findings-box" id="pubFindingBox">${p.finding_options.map(f => {
+          const base = String(f.path || "").split("/").pop();
+          return `<label class="pr-comment-finding-chip" title="${escapeHtml(f.path)}:${f.start_line} (${escapeHtml(f.status)})">
+            <input type="checkbox" class="pub-finding-cb" data-fid="${f.id}" ${f.included ? "checked" : ""} />
+            <span>#${f.id} ${escapeHtml(String(f.severity || "").toUpperCase())} ${escapeHtml(base)}:${f.start_line}</span>
+          </label>`;
+        }).join("")}</div>`
+      : "";
+
+    const bodyHtml = `
+      <p style="margin:0 0 12px;">Copy this comment and paste it into the PR. AIDA does not post it.</p>
+      <div class="pr-comment-controls">
+        <label class="pr-comment-check">
+          <input type="checkbox" id="pubIncludeWaivers" ${pubState.includeWaivers ? "checked" : ""} />
+          <span>Include in-code waivers (${p.waiver_count})</span>
+        </label>
+        <label class="pr-comment-check">
+          <input type="checkbox" id="pubIncludeDismissed" ${pubState.includeDismissed ? "checked" : ""} />
+          <span>Include dismissed</span>
+        </label>
+      </div>
+      ${findingChipsHtml}
+      <div class="pr-comment-meta">
+        <span>Markdown comment (${p.finding_count} finding${p.finding_count === 1 ? "" : "s"}${p.waiver_count ? ` · ${p.waiver_count} waiver${p.waiver_count === 1 ? "" : "s"}` : ""})</span>
+        <span>${p.markdown_bytes.toLocaleString()} / ${p.max_bytes.toLocaleString()} bytes${p.truncated ? " · truncated" : ""}</span>
+      </div>
+      <pre class="code-export" style="max-height:42vh;">${escapeHtml(p.markdown)}</pre>
+      ${pubState.error ? `<div class="pr-comment-err">${escapeHtml(pubState.error)}</div>` : ""}
+    `;
+
+    const footHtml = `
+      <button class="btn" id="mClosePrComment">Close</button>
+      <button class="btn btn-primary" id="mCopyPrComment" ${pubState.fresh ? "" : "disabled"}>Copy Markdown</button>
+    `;
+
+    openModal(PR_COMMENT_MODAL_TITLE, bodyHtml, footHtml);
+
+    const cbWaivers = document.getElementById("pubIncludeWaivers");
+    if (cbWaivers) {
+      cbWaivers.addEventListener("change", () => {
+        pubState.includeWaivers = cbWaivers.checked;
+        updatePreview();
+      });
+    }
+
+    const cbDismissed = document.getElementById("pubIncludeDismissed");
+    if (cbDismissed) {
+      cbDismissed.addEventListener("change", () => {
+        pubState.includeDismissed = cbDismissed.checked;
+        // Keep the choices already made; only the dismissed findings change.
+        // trace:STORY-3557 | ai:antigravity
+        if (pubState.findingIds) {
+          const dismissed = p.finding_options.filter(f => f.status === "dismissed").map(f => f.id);
+          const kept = pubState.findingIds.filter(id => !dismissed.includes(id));
+          pubState.findingIds = pubState.includeDismissed ? kept.concat(dismissed) : kept;
+        }
+        updatePreview();
+      });
+    }
+
+    document.querySelectorAll(".pub-finding-cb").forEach(cb => {
+      cb.addEventListener("change", () => {
+        const selected = [];
+        document.querySelectorAll(".pub-finding-cb").forEach(el => {
+          if (el.checked) selected.push(parseInt(el.getAttribute("data-fid"), 10));
+        });
+        pubState.findingIds = selected;
+        updatePreview();
+      });
+    });
+
+    const copyBtn = document.getElementById("mCopyPrComment");
+    if (copyBtn) {
+      // trace:STORY-3557 | ai:claude
+      copyBtn.addEventListener("click", async () => {
+        try {
+          if (!navigator.clipboard) throw new Error("this browser gives the page no clipboard access");
+          await navigator.clipboard.writeText(p.markdown);
+          showToast("Copied the comment. Paste it into the PR.", null);
+        } catch (err) {
+          showToast(`Could not copy: ${err.message}. Select the text and copy it by hand.`, null, true);
+        }
+      });
+    }
+    const cancelBtn = document.getElementById("mClosePrComment");
+    if (cancelBtn) cancelBtn.addEventListener("click", closeModal);
+  }
+
+  try {
+    await updatePreview();
+  } catch (err) {
+    showToast(`Failed to prepare the PR comment preview: ${err.message}`, null, true);
+  }
+}
+
+const btnPrComment = document.getElementById("btnPrComment");
+if (btnPrComment) {
+  btnPrComment.addEventListener("click", openPrCommentModal);
+}
+
 let pendingChordKey = null;
 let pendingChordTimer = null;
 
@@ -3677,13 +4367,12 @@ function jumpFindingByFile(list, current, delta) {
   for (const item of list) {
     if (!distinctFiles.includes(item.path)) distinctFiles.push(item.path);
   }
-  if (!distinctFiles.length) return;
+  if (distinctFiles.length < 2) return;
   const curIdx = current ? distinctFiles.indexOf(current.path) : 0;
   const nextFile = distinctFiles[(curIdx + delta + distinctFiles.length) % distinctFiles.length];
   const firstInFile = list.find(item => item.path === nextFile);
   if (firstInFile) {
     app.selectedId = firstInFile.id;
-    app.editingId = null;
     app.scrollSelectedIntoView = true;
     renderAll();
   }
@@ -3697,9 +4386,12 @@ document.getElementById("modalBackdrop").addEventListener("click", e => { if (e.
 document.addEventListener("keydown", e => {
   if (e.key === "Escape") {
     pendingChordKey = null;
-    closeModal();
-    document.querySelectorAll(".dropdown-menu.open").forEach(m => m.classList.remove("open"));
-    if (app.editingId !== null) { app.editingId = null; renderDetail(); }
+    // Close only the top layer, and cancel an edit only while it is on screen.
+    // trace:STORY-HOME-916 | ai:claude
+    const menus = document.querySelectorAll(".dropdown-menu.open");
+    if (modalIsOpen()) closeModal();
+    else if (menus.length) menus.forEach(m => m.classList.remove("open"));
+    else if (app.page === "workbench" && app.editingId !== null && app.editingId === app.selectedId) { app.editingId = null; renderDetail(); }
     return;
   }
   if (isTypingElement(document.activeElement)) return;
@@ -3731,6 +4423,16 @@ document.addEventListener("keydown", e => {
   if (e.key === "?") {
     e.preventDefault();
     toggleShortcutHelpModal();
+    return;
+  }
+
+  if (modalIsOpen()) return;
+  // Finding IDs repeat across runs: never act on a hidden finding or while the
+  // run may be changing. These keys would also drop or overwrite an open draft.
+  // trace:STORY-HOME-916 | ai:claude
+  if (["a", "w", "u", "p"].includes(e.key) && (app.busy || app.page !== "workbench")) return;
+  if (["a", "w", "e", "d"].includes(e.key) && app.findings.some(f => f.id === app.editingId)) {
+    showToast(`Save or cancel the edit of #${app.editingId} first`, null, true);
     return;
   }
 

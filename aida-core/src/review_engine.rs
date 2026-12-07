@@ -305,6 +305,11 @@ pub struct ProjectReviewRulesConfig {
     // trace:TASK-HOME-2100 | ai:codex
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub pre_pr_review: Option<toml::Value>,
+    /// Optional read-only work-item tracker configuration (`[work_items]`: Jira,
+    /// GitHub/GitLab Issues, key extraction), read strictly from the trusted base.
+    // trace:STORY-b6b1278890774ef993d2ebc327862470-910 | ai:antigravity
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub work_items: Option<toml::Value>,
 }
 
 /// A single path-scoped rule entry in `.aida/review-rules.toml`.

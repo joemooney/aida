@@ -1747,6 +1747,7 @@ Commands:
                side-by-side. Default view shows disagreements (the rows that name a substrate gap);
                `--all` widens to agreements too, and `--stats` swaps the table for the rolling
                metric. Annotate one row with the `annotate` sub-action
+  replay       Retry carry-forward from a completed spec's recorded approval
   help         Print this message or the help of the given subcommand(s)
 
 Options:
@@ -2090,6 +2091,35 @@ Arguments:
           The annotation text. Trimmed; stored verbatim
 
 Options:
+      --format <FORMAT>
+          Pin the output format regardless of whether stdout is a terminal: human = tables, toon =
+          compact agent output, json = machine JSON. Default (unset) is human at a TTY, toon when
+          piped/captured. Also settable via AIDA_OUTPUT_FORMAT (the flag wins)
+
+          Possible values:
+          - human: Human-readable tables / emoji (the interactive default at a TTY)
+          - toon:  Token-efficient TOON — the compact agent default when piped/captured
+          - json:  Machine JSON, for commands that support a JSON projection
+
+      --canonical-ids
+          Show node-local spec IDs in their canonical form instead of the node's friendly label (for
+          scripts). Also settable via AIDA_CANONICAL_IDS=1
+
+  -h, --help
+          Print help (see a summary with '-h')
+===== aida findings replay
+Retry carry-forward from a completed spec's recorded approval
+
+Usage: aida findings replay [OPTIONS] <SPEC>
+
+Arguments:
+  <SPEC>
+          The spec ID under which the verdict was recorded
+
+Options:
+      --pr <N>
+          PR number for the finding's review provenance, if known
+
       --format <FORMAT>
           Pin the output format regardless of whether stdout is a terminal: human = tables, toon =
           compact agent output, json = machine JSON. Default (unset) is human at a TTY, toon when
@@ -23023,6 +23053,10 @@ Advanced:
       --specs <SPEC-IDS>
           Comma-separated spec IDs whose acceptance criteria are added to the review bundle
 
+      --work-item <KEYS>
+          Comma-separated external or AIDA work-item keys (for example `PROJ-123,#42`) resolved
+          read-only via Jira, GitHub/GitLab Issues, AIDA, or user config
+
       --verify-coverage <LEDGER_JSON>
           Check a reviewer coverage ledger (JSON) against the file list. Exits non-zero if any
           reviewable file is missing or skipped without a reason
@@ -35638,6 +35672,37 @@ Working on aida itself
         "name": "help",
         "takes_value": false,
         "help": "Print help (see more with '--help')"
+      }
+    ],
+    "hidden": false
+  },
+  {
+    "path": [
+      "aida",
+      "findings",
+      "replay"
+    ],
+    "about": "Retry carry-forward from a completed spec's recorded approval",
+    "flags": [
+      {
+        "name": "canonical-ids",
+        "takes_value": false,
+        "help": "Show node-local spec IDs in their canonical form instead of the node's friendly label (for scripts). Also settable via AIDA_CANONICAL_IDS=1"
+      },
+      {
+        "name": "format",
+        "takes_value": true,
+        "help": "Pin the output format regardless of whether stdout is a terminal: human = tables, toon = compact agent output, json = machine JSON. Default (unset) is human at a TTY, toon when piped/captured. Also settable via AIDA_OUTPUT_FORMAT (the flag wins)"
+      },
+      {
+        "name": "help",
+        "takes_value": false,
+        "help": "Print help (see more with '--help')"
+      },
+      {
+        "name": "pr",
+        "takes_value": true,
+        "help": "PR number for the finding's review provenance, if known"
       }
     ],
     "hidden": false
@@ -57083,6 +57148,11 @@ Working on aida itself
         "name": "verify-coverage",
         "takes_value": true,
         "help": "Check a reviewer coverage ledger (JSON) against the file list. Exits non-zero if any reviewable file is missing or skipped without a reason"
+      },
+      {
+        "name": "work-item",
+        "takes_value": true,
+        "help": "Comma-separated external or AIDA work-item keys (for example `PROJ-123,#42`) resolved read-only via Jira, GitHub/GitLab Issues, AIDA, or user config"
       },
       {
         "name": "write",

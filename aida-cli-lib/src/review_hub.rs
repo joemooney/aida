@@ -183,6 +183,8 @@ pub(crate) struct HomeBaseSnapshot {
     pub local_worktrees: Vec<HomeBaseWorktreeItem>,
     pub forge_note: Option<String>,
     pub synced_scopes: Vec<SyncedScopeSummary>,
+    #[serde(default)]
+    pub work_items: Vec<crate::review_work_items::WorkItemGroup>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -355,7 +357,7 @@ fn git_has_remote(root: &Path, remote: &str) -> bool {
     .is_ok_and(|o| o.status.success())
 }
 
-fn git_common_dir(root: &Path) -> Result<PathBuf> {
+pub(crate) fn git_common_dir(root: &Path) -> Result<PathBuf> {
     let raw = git_run(
         root,
         &[OsStr::new("rev-parse"), OsStr::new("--git-common-dir")],
@@ -1527,6 +1529,18 @@ pub(crate) fn build_home_base_snapshot(
     let local_branches = list_local_branches(root, remote, &current_branch, &scope_map);
     let local_worktrees = list_repo_worktrees(root);
 
+    let trusted_base_sha = crate::trusted_config::local_trusted_default_branch_sha(root);
+    let rules_cfg = trusted_base_sha
+        .as_deref()
+        .and_then(|sha| crate::launch::review_tuning::committed_review_rules(root, Some(sha)).ok());
+    let wi_cfg = crate::review_work_items::EffectiveWorkItemConfig::load(rules_cfg.as_ref());
+    let work_items = crate::review_work_items::build_home_base_work_item_groups(
+        root,
+        &prs,
+        &local_branches,
+        &wi_cfg,
+    );
+
     let repo_name = root
         .file_name()
         .and_then(|s| s.to_str())
@@ -1545,6 +1559,7 @@ pub(crate) fn build_home_base_snapshot(
         local_worktrees,
         forge_note,
         synced_scopes,
+        work_items,
     })
 }
 
