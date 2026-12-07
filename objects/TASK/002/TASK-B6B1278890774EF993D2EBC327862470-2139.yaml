@@ -10,12 +10,12 @@ description: |
   - AC3: No existing gate, required check or landing decision changes.
 
   Tests: a table for AC2 with recorded responses, no network. At most 200 changed lines.
-status: Done
+status: NeedsAttention
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T02:30:02.287208440Z
-modified_at: 2026-12-07T10:13:28.921543695Z
+modified_at: 2026-12-07T10:13:49.335991997Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:02ae06de
@@ -297,6 +297,12 @@ comments:
   created_at: 2026-12-07T10:13:28.921540059Z
   modified_at: 2026-12-07T10:13:28.921540059Z
   session_id: 01a24ffab61f
+- id: 01a24ffe-d393-73b2-8116-efb9deb435ab
+  author: aida-orchestrator
+  content: 'Shelved by leases::shelve_spec_on_failure during reviewer: verdict:request-changes'
+  created_at: 2026-12-07T10:13:50.099617664Z
+  modified_at: 2026-12-07T10:13:50.099617664Z
+  session_id: 01a24ffab61f
 history:
 - id: 01a24e74-23f6-75e3-931b-2138f9a894dc
   author: aida-session-start
@@ -371,6 +377,14 @@ history:
   timestamp: 2026-12-07T10:05:49.800440705Z
   session_id: 01a24fd4f2bb
   changes: []
+- id: 01a24ffe-d393-73b2-8116-efade915ada6
+  author: aida-orchestrator
+  timestamp: 2026-12-07T10:13:50.099610488Z
+  session_id: 01a24ffab61f
+  changes:
+  - field_name: status
+    old_value: Done
+    new_value: NeedsAttention
 filed_at:
   code_sha: cb3b398b476c900cd02d1cad0c19f298cec77d84
   branch: main
@@ -380,3 +394,23 @@ filed_at:
   vendor: claude
   session: 01a24459-c099-7012-aec1-290732dc800f
   harness_version: 2.1.337 (Claude Code)
+failure_reason:
+  phase: reviewer
+  phase_index: 3
+  kind: verdict:request-changes
+  detail: |-
+    Round 1 full sweep for PR #5342 at 6598bfc673bb776ed57e0279d1d467dadad16ee1. Reviewed the complete 115-line landed diff against protected main 24f764019f5de33f711be4dbea718164cad7a8ab, landed tree b1f9efe88e8a6794e98b99419088c2e67ceb9114, and the merge-base diff. The two intervening base commits do not change the code or behavior on which the findings depend. Checked the PR title and sole PR commit subject. Both carry a completing trailer. Used the generated worksheet, the supplied untraced-criteria list, and the task's advisor amendments.
+
+    TASK-b6b1278890774ef993d2ebc327862470-2139.AC1 — unverified
+    The amended STEP is verified for hosted FULL by tests/test_ci_tiers.py:57 on pinned main, Actions job 146390984380, and the forge commit record for ab3d35ffc27fe9ffe1f16a97e0eabb98c27b541d (PR head as second parent and first parent on protected main). FAST job 146382515354 exposes a skipped step. The workflow also skips the step for dell1 FULL train routing, which tests the PR head. The literal all-FULL/absent-on-FAST wording remains broader than the previously landed scope.
+
+    TASK-b6b1278890774ef993d2ebc327862470-2139.AC2 — unverified
+    Source inspection of the network-free response table named by cargo test -p aida-cli-lib --lib ci_tested_recorded_responses confirms cases for all four advisor corrections, positive commit/base/tree proof, and newer failed, cancelled and unfinished attempts. Successful duplicate Build jobs and a sole zero workflow ID still produce proof. The table does not cover either input.
+
+    TASK-b6b1278890774ef993d2ebc327862470-2139.AC3 — verified by the pinned two-file diff, caller search, and existing bug2723 train and exact-tip selection tests cited in the PR
+    The workflow and required check composition match protected main. The only selector change records workflow IDs in returned metadata. The proof reader is still uncalled in production and the selection, check and decision branches are identical. The diff adds no direct AC3 regression assertion.
+
+    CI pending at the reviewed head. FAST compile and FAST gates were running, with no failing checks reported. The PR reports passing focused tests and a separate earlier host attempt that exited 137. No local tests or builds were run during this review. Neither pending CI nor the earlier process exit is the basis of this verdict.
+  recovery_hint: address the review findings, move TASK-B6B1278890774EF993D2EBC327862470-2139 back to In Progress, and clear the PR hold only after approval
+  shelved_by: advisor
+  shelved_at: 2026-12-07T10:13:49.335991997Z
