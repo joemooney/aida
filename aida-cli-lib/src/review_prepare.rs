@@ -2331,7 +2331,17 @@ pub(crate) fn post_review_comment(
     bundle: &ReviewPreparationBundle,
     full_report: &str,
 ) -> Result<()> {
-    crate::review_work_items::ensure_no_external_work_items_for_post(&bundle.linked_specs)?;
+    // Only refuse when external tracker context reached a review producer or
+    // imported findings are present; report-only runs already redact external
+    // tracker prose in `report_pieces` and never send it to a model prompt.
+    let has_review_producer_or_findings = bundle.anchored_findings.is_some()
+        || bundle.adversarial.is_some()
+        || bundle.resolved_runner_program.is_some()
+        || bundle.second_finder_program.is_some()
+        || bundle.propose_fixes.is_some();
+    if has_review_producer_or_findings {
+        crate::review_work_items::ensure_no_external_work_items_for_post(&bundle.linked_specs)?;
+    }
     let change = crate::forge::ChangeRef {
         id: pr,
         url: String::new(),

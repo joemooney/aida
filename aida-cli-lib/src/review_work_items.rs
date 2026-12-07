@@ -2974,9 +2974,10 @@ esac
             }))
             .expect("build external review bundle");
 
+        // 1. Imported/anchored findings with external work-item context -> refused.
         let forge = crate::forge::fake::RecordingForge::new();
         let err = crate::review_prepare::post_review_comment(&forge, 77, &bundle, "report.md")
-            .expect_err("posting with external work-item context must be refused");
+            .expect_err("posting with external work-item findings must be refused");
         assert!(
             err.to_string().contains("--post-comment refused")
                 && err.to_string().contains("PAY-900"),
@@ -2984,10 +2985,45 @@ esac
         );
         assert!(
             forge.commented().is_empty(),
-            "forge.comment must not be called when external work items are present"
+            "forge.comment must not be called when external work items reached findings"
         );
 
-        // Positive control: native AIDA spec (external_provider: None) posts normally.
+        // 2. Runner-context negative control: even with zero confirmed findings, if a
+        //    review runner ran with external work-item context, posting is still refused.
+        let mut runner_bundle = bundle.clone();
+        runner_bundle.anchored_findings = None;
+        runner_bundle.resolved_runner_program = Some("/usr/local/bin/claude".into());
+        let runner_err =
+            crate::review_prepare::post_review_comment(&forge, 77, &runner_bundle, "report.md")
+                .expect_err("posting with external work-item runner context must be refused");
+        assert!(
+            runner_err.to_string().contains("--post-comment refused")
+                && runner_err.to_string().contains("PAY-900"),
+            "unexpected runner refusal: {runner_err}"
+        );
+        assert!(
+            forge.commented().is_empty(),
+            "forge.comment must not be called when external work items reached a runner"
+        );
+
+        // 3. Report-only positive control: neither --run-review nor --anchor-findings ran,
+        //    so external tracker prose never entered a prompt and `report_pieces` redacts it.
+        let mut report_only = bundle.clone();
+        report_only.anchored_findings = None;
+        crate::review_prepare::post_review_comment(&forge, 77, &report_only, "report.md")
+            .expect("report-only external work-item comment posts with redacted reference");
+        assert_eq!(forge.commented().len(), 1);
+        let posted = &forge.commented()[0].1;
+        assert!(
+            posted.contains("PAY-900") && posted.contains("private details omitted"),
+            "report-only comment should keep redacted external reference: {posted}"
+        );
+        assert!(
+            !posted.contains("Keep billing key secret") && !posted.contains("Private Jira Ticket"),
+            "report-only comment must not leak private tracker prose: {posted}"
+        );
+
+        // 4. Native AIDA-only positive control: native spec with findings posts normally.
         bundle.linked_specs = vec![LinkedSpecAcceptance {
             spec_id: "STORY-100".into(),
             title: "Native AIDA Spec".into(),
@@ -2997,6 +3033,6 @@ esac
         }];
         crate::review_prepare::post_review_comment(&forge, 77, &bundle, "report.md")
             .expect("native AIDA-only review posts normally");
-        assert_eq!(forge.commented().len(), 1);
+        assert_eq!(forge.commented().len(), 2);
     }
 }
