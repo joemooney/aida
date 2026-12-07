@@ -15,7 +15,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T02:30:02.287208440Z
-modified_at: 2026-12-07T09:28:30.011239587Z
+modified_at: 2026-12-07T09:33:29.909381633Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:02ae06de
@@ -205,6 +205,29 @@ comments:
     A reference merge (commit 970d3dc545b9, `(Refs TASK-b6b1278890774ef993d2ebc327862470-2139)`) landed while this spec was Approved, so it stays open: a reference completes only a spec the implementer marked Done. If the merged work finished it, mark it Done or Completed; otherwise the remaining slices keep it open.
   created_at: 2026-12-07T09:12:34.409311521Z
   modified_at: 2026-12-07T09:12:34.409311521Z
+- id: 01a24fd9-e601-7233-80a6-4e691e434018
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+
+    Reviewed HEAD: 503bc8cdaabf98d540708a89ae8a196736087044. Reviewed `git diff origin/main...HEAD`, `git diff HEAD`, and the untracked-file listing. The committed merge-base diff is empty in this read-only Git seat. The pending diff has 115 changed lines including tests, with no untracked source additions.
+
+    - AC1: [evidence: configuration-validation] PASS. PR #5315 is an ancestor of origin/main and .github/workflows/ci.yml:94 defines the successful marker for FULL pull-request runs as amended. No workflow files are in the pending diff.
+    - AC2: [evidence: behavioral-test] PASS. The `ci_tested_recorded_responses` table checks successful proof and all four ruling points. aida-cli-lib/src/forge_tier_runs.rs:165 collects pre-filter workflow IDs. aida-cli-lib/src/ci_tested.rs:39 refuses ambiguity before ordering, :52 checks both job types, :69 counts candidate steps before exact validation, and :99 reports each Git probe failure. Removing each corresponding check in isolation failed its response rows. Restoring all checks passed the full response table.
+    - AC3: [evidence: manual-inspection] PASS. The selector only records metadata after pinned-identity validation. Its grouping, selection, and verdict branches are untouched. The proof reader has no production caller and grants no authority or completion. The workflow, required checks, train, and landing logic are outside the diff.
+
+    Deep pass, in rubric order:
+    1. Cross-reference consistency. The selector and reader use the exact workflow path, Build uses the shared name constant, and marker recognition uses ASCII case folding before exact lowercase verification.
+    2. Format edges. Numeric IDs go through the existing pinned identity parser. Job status and conclusion use `outcome`. Shell arguments are quoted and the alternates path is newline-delimited. An injected `git rev-parse` failure wrote the operation-specific reason to descriptor 3.
+    3. Multiplicity. The set deduplicates same-ID runs and records IDs on tierless label events. The reader checks all Build jobs and refuses duplicate marker candidates. Existing selector logic requires a unique tier job.
+    4. Adversarial inputs. Tested a lower-numbered distinct workflow and a skipped label event, in-progress Build carrying success, an exact marker plus a mixed-case lookalike, and an alternates destination that is a directory. No permission-bit assumptions in the alternates test.
+    5. Strict gate pass. The patch supplies refusal evidence only to the uncalled reader. It leaves shared selector decisions intact. `ci_tested_recorded_responses` exercises the new fail-closed cases and retains all prior rows. No tests were weakened, removed, or ignored.
+
+    Independent strict review is due after publication. Mutation runs used isolated copies with direct process output. The required Cargo run exercises the normal process helper.
+  created_at: 2026-12-07T09:33:29.909381633Z
+  modified_at: 2026-12-07T09:33:29.909381633Z
+  session_id: 01a24fd4f2bb
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a24e74-23f6-75e3-931b-2138f9a894dc
   author: aida-session-start
