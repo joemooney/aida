@@ -10,12 +10,12 @@ description: |-
   2. A pure `classify(paths, config) -> Lane`: satellite-only is Fast; one machinery hit is Slow; an empty diff is Slow; a built-in floor hit with an empty machinery list is Slow; each malformed-config arm is Slow; review-all mode is Slow.
   3. Unit tests for every arm above. NO callers, NO behaviour change, NO git reads (those are F2).
   4. ≤300 changed lines. Add // trace:STORY-HOME-903 | ai:<tool>.
-status: InProgress
+status: Completed
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T13:05:28.864746334Z
-modified_at: 2026-12-06T22:48:53.417912317Z
+modified_at: 2026-12-07T01:24:30.383269667Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:0430ba91
@@ -411,6 +411,24 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a24e1a-35fb-7b81-bc7b-3079293adfee
+  author: aida-reconcile
+  timestamp: 2026-12-07T01:24:30.331462712Z
+  session_id: 01a24459-c099-7012-aec1-290732dc800f
+  harness_version: 2.1.337 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Completed
+processing_record:
+- id: 01a24e1a-362f-7ea1-a726-f2343169a263
+  timestamp: 2026-12-07T01:24:30.383263906Z
+  agent: aida
+  commit_sha: 2fe5e0bd54b48166d72f7e579bb73ccae35f030b
+  summary: 'Round 2 full-sweep review of PR 5260 at 3badf96d6c5a177b659ce4479593b3b7655b5c44 against protected main b0403408691dcd5515cb391d76f39333efc9891f, using landed tree fb43c56b814d57fe8a0c780e70270886aa1d69d5. The supplied four-commit staleness does not affect the findings. Both round 1 blockers are resolved by the exact mandate-gate marker and sole GATE_KERNELS membership. Reviewed all three files in the pinned diff. GitHub run 47678624417 reports successful FAST source gates, compilation and aggregate at the exact head. The implementer reports 60 targeted passes in lane job j20261206T165208210-2-0 on the pre-publication working tree. The review relied on source and existing evidence. TASK-b6b1278890774ef993d2ebc327862470-2117.ac8c7e40 — verified by typed parse and fixed floor inspection at landing_lane.rs:17–24 and :81–115, a_floor_hit_is_slow_with_an_empty_machinery_list covering every floor family, and the F2 note at lines 9–10. TASK-b6b1278890774ef993d2ebc327862470-2117.ace7ae35 — unverified. Source inspection shows the claimed satellite-only Fast case fails for a valid brace-bearing filename. The other named outcomes have direct assertions in the classifier suite. TASK-b6b1278890774ef993d2ebc327862470-2117.ac291116 — unverified. The eight tests exercise the named branches with ordinary fixtures, but satellite_only_is_fast misses the valid path spelling that fails the criterion. Pinned-tree search and source inspection verify that only tests call the classifier, it performs no Git or file reads, and F1 leaves production decisions unchanged. TASK-b6b1278890774ef993d2ebc327862470-2117.ac69623c — verified by pinned Git numstat (296 + 2 + 1 = 299 additions, zero deletions) and the exact STORY-HOME-903 trace at landing_lane.rs:12. TASK-b6b1278890774ef993d2ebc327862470-2117.ace7ae35 and .ac291116 — “satellite-only is Fast.” With the valid BY_PATH fixture and only docs/{locale}.md changed, expect Fast because the repository-relative path matches neither the floor nor configured machinery. Source inspection shows Slow with “is not a normal repository path”: landing_lane.rs:109, :120–123 and :148–149 reuse the configured brace-glob rejection on literal Git filenames. The same validator rejects literal backslashes, which are also legal filenames on this Linux-only project. Keep glob syntax validation on config entries and let valid literal pathnames reach matching. Cover the brace case in satellite_only_is_fast and align the backslash fixture with the path contract. The merge-base diff introduces this classifier; pinned main b0403408691dcd5515cb391d76f39333efc9891f has no classifier and F1 has no runtime caller, so this blocks on claimed F1 acceptance. The finding is independent of stale-base changes. Deferred follow-up from round 1: document or support literal directory entries before enabling by-path. machinery = ["aida-core"] matches the exact path only, so aida-core/src/lib.rs classifies Fast. The sibling protected_paths parser treats directory entries as covering descendants. Continue the advisor''s existing deferral to activation work.'
+  punted:
+  - 'punted: Round 2 full-sweep review of PR 5260 at 3badf96d6c5a177b659ce4479593b3b7655b5c44 against protected main b0403408691dcd5515cb391d76f39333efc9891f, using landed tree fb43c56b814d57fe8a0c780e70270886aa1d69d5. The supplied four-commit staleness does not affect the findings. Both round 1 blockers are resolved by the exact mandate-gate marker and sole GATE_KERNELS membership. Reviewed all three files in the pinned diff. GitHub run 47678624417 reports successful FAST source gates, compilation and aggregate at the exact head. The implementer reports 60 targeted passes in lane job j20261206T165208210-2-0 on the pre-publication working tree. The review relied on source and existing evidence. TASK-b6b1278890774ef993d2ebc327862470-2117.ac8c7e40 — verified by typed parse and fixed floor inspection at landing_lane.rs:17–24 and :81–115, a_floor_hit_is_slow_with_an_empty_machinery_list covering every floor family, and the F2 note at lines 9–10. TASK-b6b1278890774ef993d2ebc327862470-2117.ace7ae35 — unverified. Source inspection shows the claimed satellite-only Fast case fails for a valid brace-bearing filename. The other named outcomes have direct assertions in the classifier suite. TASK-b6b1278890774ef993d2ebc327862470-2117.ac291116 — unverified. The eight tests exercise the named branches with ordinary fixtures, but satellite_only_is_fast misses the valid path spelling that fails the criterion. Pinned-tree search and source inspection verify that only tests call the classifier, it performs no Git or file reads, and F1 leaves production decisions unchanged. TASK-b6b1278890774ef993d2ebc327862470-2117.ac69623c — verified by pinned Git numstat (296 + 2 + 1 = 299 additions, zero deletions) and the exact STORY-HOME-903 trace at landing_lane.rs:12. TASK-b6b1278890774ef993d2ebc327862470-2117.ace7ae35 and .ac291116 — “satellite-only is Fast.” With the valid BY_PATH fixture and only docs/{locale}.md changed, expect Fast because the repository-relative path matches neither the floor nor configured machinery. Source inspection shows Slow with “is not a normal repository path”: landing_lane.rs:109, :120–123 and :148–149 reuse the configured brace-glob rejection on literal Git filenames. The same validator rejects literal backslashes, which are also legal filenames on this Linux-only project. Keep glob syntax validation on config entries and let valid literal pathnames reach matching. Cover the brace case in satellite_only_is_fast and align the backslash fixture with the path contract. The merge-base diff introduces this classifier; pinned main b0403408691dcd5515cb391d76f39333efc9891f has no classifier and F1 has no runtime caller, so this blocks on claimed F1 acceptance. The finding is independent of stale-base changes. Deferred follow-up from round 1: document or support literal directory entries before enabling by-path. machinery = ["aida-core"] matches the exact path only, so aida-core/src/lib.rs classifies Fast. The sibling protected_paths parser treats directory entries as covering descendants. Continue the advisor''s existing deferral to activation work.'
+  review_verdict: request-changes
 filed_at:
   code_sha: b483ff650ef00cfc7d1669abb448f8493f447188
   branch: main
@@ -422,4 +440,6 @@ filed_at:
   harness_version: 2.1.337 (Claude Code)
 implementation_info:
   implemented: false
+  completed_at: 2026-12-07T01:24:30.331459034Z
+  completion_sha: 2fe5e0bd54b48166d72f7e579bb73ccae35f030b
   reopened_at_sha: eacf5def68fc13cd3795457cd72b1e01a5d20838
