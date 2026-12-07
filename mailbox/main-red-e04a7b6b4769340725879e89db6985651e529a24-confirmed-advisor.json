@@ -1,0 +1,18 @@
+{
+  "id": "main-red-e04a7b6b4769340725879e89db6985651e529a24-confirmed-advisor",
+  "thread_id": "main-red-e04a7b6b4769340725879e89db6985651e529a24-confirmed",
+  "from": "red-main-watch",
+  "to": {
+    "kind": "agent",
+    "agent": "advisor"
+  },
+  "timestamp": 1796605976184,
+  "body": "The red at e04a7b6b4769340725879e89db6985651e529a24 ([AI:claude] fix(ci): build the fast-compile job with line tables only (Refs BUG-2871) (#5291)) survived its re-run or 30 minutes.\nFailing:\n- Build (ubuntu-latest) (https://github.com/joemooney/aida/actions/runs/47710993775/job/146290548757)\n  failed steps: Require every CI lane\n  | (the job log could not be read yet: `/usr/bin/gh api repos/{owner}/{repo}/actions/jobs/146290548757/logs` failed (exit status: 1))\nThe live binary stays on the last green commit, ccd40f136b6e.",
+  "subject": "main red at e04a7b6b4769 is confirmed",
+  "urgent": true,
+  "intent": "request",
+  "retracted": false,
+  "deleted": false,
+  "archived": false,
+  "from_source": "explicit"
+}
