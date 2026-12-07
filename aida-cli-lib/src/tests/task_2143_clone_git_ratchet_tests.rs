@@ -50,7 +50,7 @@ const RAW_GIT_ALLOWLIST: &[(&str, usize)] = &[
     ("aida-cli-lib/src/status_prs.rs", 12),
     ("aida-cli-lib/src/status_sections.rs", 5),
     ("aida-cli-lib/src/trace.rs", 13),
-    ("aida-cli-lib/src/worktree_dismiss.rs", 3),
+    ("aida-cli-lib/src/worktree_dismiss.rs", 1),
     ("aida-cli-lib/src/worktree_gc.rs", 12),
     ("aida-cli-lib/src/worktree_scope_gate.rs", 1),
     ("aida-core/src/git_ops.rs", 5),

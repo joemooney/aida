@@ -52,15 +52,7 @@ pub fn handle_dismiss(path: Option<&str>, category: Option<&str>) -> Result<()> 
     let actor = std::env::var("USER").unwrap_or_else(|_| "operator".to_string());
     let now = chrono::Utc::now().to_rfc3339();
     dismiss_targets(targets, path.is_some(), |requested| {
-        let target = requested
-            .canonicalize()
-            .context("Could not resolve the path")?;
-        let identity = crate::seat_clone::dir_identity(&target)?;
-        let mut git = Command::new("git");
-        crate::worktree_gc::scrub_inherited_git_env(&mut git);
-        let wt_list = git
-            .arg("-C")
-            .arg(&project_root)
+        let wt_list = dismiss_git(&project_root)
             .args(["worktree", "list", "--porcelain", "-z"])
             .output()
             .context("Could not list Git worktrees")?;
@@ -77,14 +69,29 @@ pub fn handle_dismiss(path: Option<&str>, category: Option<&str>) -> Result<()> 
             .map(|path| Path::new(OsStr::from_bytes(path)))
             .filter(|path| path.is_absolute())
             .context("Could not identify the main checkout in Git's worktree list")?;
+        let target = match requested.canonicalize() {
+            Ok(path) => path,
+            Err(error) if error.kind() == ErrorKind::NotFound => {
+                let target = resolve_parent(requested).context("Could not resolve the path")?;
+                ensure!(
+                    crate::seat_clone::is_seat_clone_location(main, &target),
+                    "Could not resolve the path to a seat of this project"
+                );
+                check_missing(&target).context("Could not resolve the path")?;
+                return dismiss_seat_clone(main, &target, None, &actor, &now);
+            }
+            Err(error) => return Err(error).context("Could not resolve the path"),
+        };
+        let identity = crate::seat_clone::dir_identity(&target)?;
         check_target(&target, main)?;
 
-        // A seat clone has its own teardown and never runs host Git.
+        // TASK-2053: a seat clone is not in `git worktree list` and host git
+        // never runs in it; it has its own teardown.
         // trace:TASK-2053 | ai:claude
         if crate::seat_clone::seat_clone_root(&target).as_deref() == Some(target.as_path())
             || crate::seat_clone::is_seat_clone_location(main, &target)
         {
-            return dismiss_seat_clone(main, &target, identity, &actor, &now);
+            return dismiss_seat_clone(main, &target, Some(identity), &actor, &now);
         }
 
         eprintln!("Dismissing worktree: {}", target.display());
@@ -108,11 +115,7 @@ pub fn handle_dismiss(path: Option<&str>, category: Option<&str>) -> Result<()> 
         check_holders(&target)?;
 
         let archive_ref = format!("refs/archive/{branch_name}");
-        let mut git = Command::new("git");
-        crate::worktree_gc::scrub_inherited_git_env(&mut git);
-        let archive = git
-            .arg("-C")
-            .arg(main)
+        let archive = dismiss_git(main)
             .args(["update-ref", &archive_ref, sha])
             .output()
             .context("Failed to archive branch tip")?;
@@ -137,12 +140,7 @@ pub fn handle_dismiss(path: Option<&str>, category: Option<&str>) -> Result<()> 
         // trace:BUG-2211 | ai:claude
         let deleted = aida_core::git_ops::output_healing_config_lock(
             main,
-            || {
-                let mut cmd = Command::new("git");
-                crate::worktree_gc::scrub_inherited_git_env(&mut cmd);
-                cmd.arg("-C").arg(main);
-                cmd
-            },
+            || dismiss_git(main),
             &["branch", "-D", "--", branch_name],
         )
         .context("Failed to delete branch")?;
@@ -174,6 +172,13 @@ pub fn handle_dismiss(path: Option<&str>, category: Option<&str>) -> Result<()> 
     })
 }
 
+fn dismiss_git(root: &Path) -> Command {
+    let mut cmd = Command::new("git");
+    crate::worktree_gc::scrub_inherited_git_env(&mut cmd);
+    cmd.arg("-C").arg(root);
+    cmd
+}
+
 fn dismiss_targets(
     targets: Vec<PathBuf>,
     explicit: bool,
@@ -191,6 +196,26 @@ fn dismiss_targets(
 }
 
 // trace:TASK-HOME-2145 | ai:codex
+fn resolve_parent(path: &Path) -> Result<PathBuf> {
+    let (parent, name) = path
+        .parent()
+        .zip(path.file_name())
+        .context("Expected a seat path")?;
+    Ok(parent.canonicalize()?.join(name))
+}
+
+fn check_missing(path: &Path) -> Result<()> {
+    // The reconstructed path drops trailing slashes so a dangling symlink counts as present.
+    ensure!(resolve_parent(path)? == path, "Seat parent changed");
+    fs::read_dir(path.parent().context("Seat path has no parent")?)
+        .context("Could not read the seat parent")?;
+    match fs::symlink_metadata(path) {
+        Err(error) if error.kind() == ErrorKind::NotFound => Ok(()),
+        Err(error) => Err(error).context("Could not inspect the seat path"),
+        Ok(_) => bail!("Seat path is present: {}", path.display()),
+    }
+}
+
 fn check_target(target: &Path, main: &Path) -> Result<()> {
     let main = main
         .canonicalize()
@@ -214,41 +239,25 @@ fn check_target(target: &Path, main: &Path) -> Result<()> {
     fs::read_dir(target)
         .and_then(|mut entries| entries.next().transpose())
         .with_context(|| format!("Could not read {}", target.display()))?;
-    match fs::symlink_metadata(target.join(".aida-store")) {
-        Ok(meta) => ensure!(
-            !meta.is_dir(),
-            "{} contains a real .aida-store folder",
-            target.display()
-        ),
-        Err(error) if error.kind() == ErrorKind::NotFound => {}
-        Err(error) => {
-            return Err(error).with_context(|| {
-                format!(
-                    "Could not read the type of {}/.aida-store",
-                    target.display()
-                )
-            })
+    let store = target.join(".aida-store");
+    match fs::symlink_metadata(&store) {
+        Ok(meta) if meta.is_dir() => {
+            bail!("{} contains a real .aida-store folder", target.display())
         }
+        Ok(_) => Ok(()),
+        Err(error) if error.kind() == ErrorKind::NotFound => Ok(()),
+        Err(error) => Err(error).with_context(|| format!("Could not inspect {}", store.display())),
     }
-    Ok(())
 }
 
 fn recheck_target(target: &Path, main: &Path, identity: (u64, u64)) -> Result<()> {
     let resolved = target
         .canonicalize()
         .context("Could not resolve the path again")?;
-    ensure!(
-        resolved == target,
-        "Path changed before removal: {}",
-        target.display()
-    );
+    ensure!(resolved == target, "Path changed before removal");
     check_target(target, main)?;
-    crate::seat_clone::ensure_dir_identity(target, identity).with_context(|| {
-        format!(
-            "Refusing to remove {} after its directory changed",
-            target.display()
-        )
-    })
+    crate::seat_clone::ensure_dir_identity(target, identity)
+        .context("Refusing removal after the directory changed")
 }
 
 fn check_holders(target: &Path) -> Result<()> {
@@ -265,7 +274,7 @@ fn check_holders(target: &Path) -> Result<()> {
 fn dismiss_seat_clone(
     project_root: &Path,
     target: &Path,
-    identity: (u64, u64),
+    identity: Option<(u64, u64)>,
     actor: &str,
     now: &str,
 ) -> Result<()> {
@@ -300,12 +309,12 @@ fn dismiss_seat_clone(
         .map_err(|why| anyhow::anyhow!("Could not read seat leases: {why}"))?
         .into_iter()
         .filter(|lease| {
+            let path = &lease.worktree_path;
             lease.tree_kind == crate::seat_clone::TreeKind::Clone
-                && (lease.worktree_path == target
-                    || lease
-                        .worktree_path
-                        .canonicalize()
-                        .is_ok_and(|path| path == target))
+                && (path == target
+                    || path.canonicalize().is_ok_and(|path| path == target)
+                    || (identity.is_none()
+                        && resolve_parent(path).is_ok_and(|path| path == target)))
         })
         .collect();
 
@@ -317,11 +326,14 @@ fn dismiss_seat_clone(
             lease.id
         );
         match crate::ownership::reader::current_lease_state(lease) {
-            LeaseState::Live => bail!(
-                "Lease {} is live; run `aida session end {}`",
-                lease.id,
-                lease.id
-            ),
+            LeaseState::Live => {
+                let advice = if identity.is_some() {
+                    format!("run `aida session end {}`", lease.id)
+                } else {
+                    "stop that session, then run the same dismiss again".into()
+                };
+                bail!("Lease {} is live; {advice}", lease.id);
+            }
             LeaseState::Unknown => unknown_owner = true,
             _ => {}
         }
@@ -330,8 +342,16 @@ fn dismiss_seat_clone(
         !unknown_owner || cfg!(target_os = "linux"),
         "Seat owner is unknown and the process list cannot be verified"
     );
-    check_holders(target)?;
-    recheck_target(target, project_root, identity)?;
+    if let Some(identity) = identity {
+        check_holders(target)?;
+        recheck_target(target, project_root, identity)?;
+    } else {
+        if unknown_owner {
+            // Scan the parent because the holder scan skips a missing root.
+            check_holders(target.parent().context("Seat path has no parent")?)?;
+        }
+        check_missing(target)?;
+    }
     let salvage = match crate::seat_clone::destroy(
         project_root,
         target,
@@ -347,10 +367,17 @@ fn dismiss_seat_clone(
             path.display()
         ),
         (Some(path), false) => eprintln!("  Salvaged unshipped work to {}", path.display()),
-        (None, true) => eprintln!("  Seat owner was unknown; nothing needed salvaging"),
-        (None, false) => {}
+        (None, true) if identity.is_some() => {
+            eprintln!("  Seat owner was unknown; nothing needed salvaging")
+        }
+        (None, _) => {}
     }
-    eprintln!("  Removed the clone and released its base pin");
+    let status = if identity.is_some() {
+        "Removed the clone"
+    } else {
+        "Seat folder was already gone"
+    };
+    eprintln!("  {status}; released its base pin");
     let branch = leases
         .first()
         .map(|lease| lease.branch.clone())
@@ -398,7 +425,8 @@ mod tests {
     fn task_home_2145_dismiss_rechecks_replaced_directory() {
         let fixture = tempfile::tempdir().unwrap();
         let main = fixture.path().join("main");
-        let target = fixture.path().join("target");
+        let target = fixture.path().canonicalize().unwrap().join("target");
+        check_missing(&target).unwrap();
         fs::create_dir(&main).unwrap();
         fs::create_dir(&target).unwrap();
         let identity = crate::seat_clone::dir_identity(&target).unwrap();
@@ -410,6 +438,7 @@ mod tests {
 
         let error = recheck_target(&target, &main, identity).unwrap_err();
         assert!(format!("{error:#}").contains("was replaced"));
+        assert!(check_missing(&target).is_err());
         assert!(target.join("replacement").is_file());
         assert!(original.is_dir());
     }

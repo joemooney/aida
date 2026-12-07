@@ -1708,9 +1708,16 @@ fn task_2053_bwrap_session_end_and_dismiss_run_no_host_git_and_never_follow_a_cl
     }
 }
 
-// trace:TASK-2162 TASK-HOME-2145 | ai:codex
+/// TASK-2162: session end tells the operator to remove a clone with
+/// submodules by hand, then `aida worktree dismiss` it. Dismiss on the
+/// removed clone, whose lease, pin and cargo target remain, releases all
+/// three and runs no host git there.
+// trace:TASK-2162 | ai:claude
 #[test]
-fn task_home_2145_dismiss_refuses_a_hand_removed_seat_clone() {
+fn task_2162_dismiss_releases_a_hand_removed_seat_clone() {
+    if crate::test_env::run_path_isolated_test() {
+        return;
+    }
     let fx = fixture();
     let id = "c0ffee000041";
     let clone = seat(&fx, "removed", id);
@@ -1718,18 +1725,39 @@ fn task_home_2145_dismiss_refuses_a_hand_removed_seat_clone() {
     let target = target_dir(&fx, &clone);
     std::fs::create_dir_all(target.join("debug")).unwrap();
     std::fs::remove_dir_all(&clone).unwrap();
-
-    let _ambient = crate::test_env::AmbientGuard::hermetic(&fx.main, None);
-    let err =
-        crate::worktree_dismiss::handle_dismiss(Some(clone.to_str().unwrap()), None).unwrap_err();
-    assert!(format!("{err:#}").contains("Could not resolve the path"));
     assert!(ref_exists(&fx.main, &pin));
-    assert!(target.is_dir());
-    assert!(crate::lease_path(&fx.main, id).is_file());
-    assert!(!fx
-        .main
-        .join(".aida/discipline/worktree_dismiss_ledger.jsonl")
-        .exists());
+    assert!(crate::lease_path(&fx.main, id).exists());
+
+    let (shim_dir, log) = logging_git_shim(&fx);
+    let path = format!(
+        "{}:{}",
+        shim_dir.display(),
+        std::env::var("PATH").unwrap_or_default()
+    );
+    let _ambient =
+        crate::test_env::AmbientGuard::hermetic_and(&fx.main, None, &[("PATH", Some(&path))]);
+    crate::worktree_dismiss::handle_dismiss(Some(clone.to_str().unwrap()), None).unwrap();
+
+    assert!(!ref_exists(&fx.main, &pin), "the base pin outlived dismiss");
+    assert!(
+        !target.exists(),
+        "the clone's cargo target outlived dismiss"
+    );
+    assert!(
+        !crate::lease_path(&fx.main, id).exists(),
+        "the clone lease outlived dismiss"
+    );
+    let ledger = std::fs::read_to_string(
+        fx.main
+            .join(".aida/discipline/worktree_dismiss_ledger.jsonl"),
+    )
+    .unwrap();
+    assert!(ledger.contains("seat_clone_dismiss"), "{ledger}");
+    let untagged = untagged_git_in(&log, &clone);
+    assert!(
+        untagged.is_empty(),
+        "host git ran in the clone: {untagged:#?}"
+    );
 }
 
 /// Review round 3: a clone using the reftable ref backend stays readable by
@@ -3756,35 +3784,49 @@ fn task_home_2145_dismiss_refuses_live_and_unreadable_leases() {
     let id = "c0ffee000051";
     let clone = seat(&fx, "held", id);
     let lease_path = crate::lease_path(&fx.main, id);
+    let pin = pin_ref(&clone).unwrap();
+    let target = target_dir(&fx, &clone);
+    std::fs::create_dir_all(&target).unwrap();
+    let alias = fx.main.join("seat parent");
+    std::os::unix::fs::symlink(&fx.root, &alias).unwrap();
     let _ambient = crate::test_env::AmbientGuard::hermetic(&fx.main, None);
     let mut lease = crate::list_leases(&fx.main).remove(0);
+    lease.worktree_path = alias.join(clone.file_name().unwrap());
     lease.pid_namespace = crate::agent_registry::current_pid_namespace();
     lease.active_pid = Some(std::process::id());
-    std::fs::write(&lease_path, toml::to_string(&lease).unwrap()).unwrap();
-    let dismiss = || crate::worktree_dismiss::handle_dismiss(Some(clone.to_str().unwrap()), None);
-    let refused = dismiss().unwrap_err();
-    assert!(
-        format!("{refused:#}").contains(&format!("aida session end {id}")),
-        "{refused:#}"
+    let live = toml::to_string(&lease).unwrap();
+    let dismiss = |path: &str, reason: &str| {
+        let refused = crate::worktree_dismiss::handle_dismiss(Some(path), None).unwrap_err();
+        assert!(format!("{refused:#}").contains(reason), "{refused:#}");
+        assert!(ref_exists(&fx.main, &pin) && target.is_dir());
+        assert!(std::fs::symlink_metadata(&lease_path).is_ok());
+    };
+    let path = clone.to_str().unwrap();
+    for missing in [false, true] {
+        let advice = if missing {
+            std::fs::remove_dir_all(&clone).unwrap();
+            "stop that session"
+        } else {
+            "aida session end c0ffee000051"
+        };
+        std::fs::write(&lease_path, &live).unwrap();
+        dismiss(lease.worktree_path.to_str().unwrap(), advice);
+        std::fs::write(&lease_path, "not valid TOML").unwrap();
+        dismiss(path, "Could not read seat leases");
+        assert_eq!(clone.is_dir(), !missing);
+    }
+    dismiss(
+        fx.root.join("non-seat").to_str().unwrap(),
+        "Could not resolve the path",
     );
-    assert!(clone.is_dir() && lease_path.is_file());
-
-    std::fs::write(&lease_path, "not valid TOML").unwrap();
-    let refused = dismiss().unwrap_err();
-    assert!(
-        format!("{refused:#}").contains("Could not read seat leases"),
-        "{refused:#}"
-    );
-    assert!(clone.is_dir() && lease_path.is_file());
-
+    std::os::unix::fs::symlink("absent", &clone).unwrap();
+    dismiss(path, "Seat path is present");
+    dismiss(&format!("{path}/"), "Seat path is present");
+    assert!(std::fs::symlink_metadata(&clone).unwrap().is_symlink());
+    std::fs::remove_file(&clone).unwrap();
     std::fs::remove_file(&lease_path).unwrap();
     std::os::unix::fs::symlink("absent-lease", &lease_path).unwrap();
-    let refused = dismiss().unwrap_err();
-    assert!(
-        format!("{refused:#}").contains("as a regular file"),
-        "{refused:#}"
-    );
-    assert!(clone.is_dir() && std::fs::symlink_metadata(&lease_path).is_ok());
+    dismiss(path, "as a regular file");
 }
 
 #[cfg(target_os = "linux")]
@@ -3796,14 +3838,9 @@ fn task_2053_bwrap_task_home_2145_dismiss_salvages_unknown_owner_and_keeps_lease
     if let Some(out) = crate::test_env::run_path_isolated_test_output() {
         let stderr = String::from_utf8_lossy(&out.stderr);
         assert!(
-            stderr.contains("Seat owner was unknown; salvaged unshipped work to"),
-            "{stderr}"
-        );
-        assert!(
-            stderr
-                .lines()
-                .any(|line| line.contains("salvaged unshipped work to")
-                    && line.contains("/.aida/salvage/")),
+            stderr.lines().any(|line| line
+                .contains("Seat owner was unknown; salvaged unshipped work to")
+                && line.contains("/.aida/salvage/")),
             "{stderr}"
         );
         return;
