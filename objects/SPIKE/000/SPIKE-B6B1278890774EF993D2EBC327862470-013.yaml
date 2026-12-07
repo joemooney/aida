@@ -996,6 +996,15 @@ comments:
     A reference merge (commit c7563cf6e98f, `(Refs SPIKE-717)`) landed while this spec was Approved, so it stays open: a reference completes only a spec the implementer marked Done. If the merged work finished it, mark it Done or Completed; otherwise the remaining slices keep it open.
   created_at: 2026-12-07T18:59:39.770883333Z
   modified_at: 2026-12-07T18:59:39.770883333Z
+- id: 01a251e3-2da2-7b92-81b0-326a30d8b86d
+  author: aida-auto-bump
+  content: |-
+    [aida:refs-landing] c7563cf6e98f
+    A reference merge (commit c7563cf6e98f, `(Refs SPIKE-717)`) landed while this spec was Approved, so it stays open: a reference completes only a spec the implementer marked Done. If the merged work finished it, mark it Done or Completed; otherwise the remaining slices keep it open.
+  created_at: 2026-12-07T19:02:52.578095245Z
+  modified_at: 2026-12-07T19:02:52.578095245Z
+  session_id: 01a251d8-db7a-7f83-b939-e2707e7f05a1
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a24e6a-7fdc-7c82-bc5e-f58cf4378590
   author: joe
