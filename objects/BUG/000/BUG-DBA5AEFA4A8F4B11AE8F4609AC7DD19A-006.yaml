@@ -19,7 +19,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T18:32:23.278282312Z
-modified_at: 2026-12-07T06:46:02.064765102Z
+modified_at: 2026-12-07T07:16:02.882021032Z
 req_type: Bug
 tags:
 - ci
@@ -218,6 +218,12 @@ comments:
   modified_at: 2026-12-07T06:46:02.064765102Z
   session_id: 01a24f358fba
   harness_version: codex-cli 0.167.0
+- id: 01a24f5c-0ec2-7551-8a62-f51b25fbf23d
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `bug-2866-landing-health-cause` at head `unavailable`.'
+  created_at: 2026-12-07T07:16:02.882015536Z
+  modified_at: 2026-12-07T07:16:02.882015536Z
+  session_id: 01a24f358fba
 history:
 - id: 01a24cb4-b5d4-7ef2-9f78-3319540402f3
   author: joe
