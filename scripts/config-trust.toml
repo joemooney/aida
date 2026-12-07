@@ -813,6 +813,7 @@ store_lag_minutes = "policy"
 
 [keys.worktree."doctor.disk_headroom"]
 min_free_gib = "policy"
+growth_warn_gib_per_day = "policy" # trace:TASK-HOME-2123 | ai:codex
 # Legacy key retained for existing configurations. GC no longer reads it.
 # trace:BUG-2684 | ai:codex
 overlay_grace_minutes = "policy"

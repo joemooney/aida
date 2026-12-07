@@ -28,8 +28,9 @@ use fs2::FileExt;
 use std::path::{Path, PathBuf};
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
-/// How long a caller waits for an in-flight pull before running its own.
-const WAIT_BUDGET: Duration = Duration::from_secs(20 * 60);
+/// Maximum wait for an in-flight pull before running independently.
+// trace:BUG-2861 | ai:codex
+const WAIT_BUDGET: Duration = Duration::from_secs(30);
 /// Poll interval while another pull holds the lock.
 const POLL: Duration = Duration::from_millis(200);
 /// Default lifetime of a reconcile watermark.
@@ -332,7 +333,7 @@ fn coalesce_with_environment(
     let run_path = runner_path(&lock_path);
     let me = Runner::current();
     let seen = read_generation(&state_path);
-    let budget = duration_setting(environment, "AIDA_PULL_COALESCE_WAIT_SECS", WAIT_BUDGET);
+    let budget = pull_wait_budget(environment);
     let start = Instant::now();
     let deadline = start + budget;
     let mut waited = false;
@@ -372,11 +373,12 @@ fn coalesce_with_environment(
                         "  waiting for a store pull already running in this checkout (will check freshness before reuse)…"
                     );
                 }
-                if start.elapsed() >= budget {
+                let remaining = deadline.saturating_duration_since(Instant::now());
+                if remaining.is_zero() {
                     gave_up(budget);
                     return run().map(|()| Turn::Ran);
                 }
-                std::thread::sleep(POLL);
+                std::thread::sleep(POLL.min(remaining));
                 continue;
             }
             None => {}
@@ -446,6 +448,10 @@ pub(crate) fn store_already_has_remote_head(store_path: &Path, branch: &str) -> 
         return false;
     };
     remote == local || git_ops::is_ancestor(store_path, &remote, &local).unwrap_or(false)
+}
+
+fn pull_wait_budget(environment: &Environment) -> Duration {
+    duration_setting(environment, "AIDA_PULL_COALESCE_WAIT_SECS", WAIT_BUDGET).min(WAIT_BUDGET)
 }
 
 fn duration_setting(environment: &Environment, name: &str, default: Duration) -> Duration {

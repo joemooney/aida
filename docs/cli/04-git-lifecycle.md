@@ -1013,7 +1013,7 @@ inherited while the store window, its hooks or `git gc` run. A marker whose
 process is gone is ignored. A pull started by a hook of the running pull does
 not wait for it: it runs at once and meets the ordinary store lock.
 
-`AIDA_PULL_COALESCE_WAIT_SECS` sets the wait budget in seconds (default 1200).
+`AIDA_PULL_COALESCE_WAIT_SECS` sets the wait budget in seconds (default and maximum 30).
 On expiry the caller runs its own pull through the ordinary store lock.
 `AIDA_RECONCILE_WATERMARK_TTL_SECS` bounds reuse of a completed code-derived
 reconcile for unchanged code and store HEADs (default 900); set it to `0` to

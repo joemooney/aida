@@ -3896,13 +3896,26 @@ impl Forge for GitHubForge {
 /// trace:STORY-509 trace:STORY-510 | ai:claude
 pub struct GitLabForge {
     project_root: PathBuf,
+    metadata_repo: Option<crate::merge_hold::PinnedRepo>,
 }
 
 impl GitLabForge {
     pub fn new(project_root: &Path) -> Self {
         Self {
             project_root: project_root.to_path_buf(),
+            metadata_repo: None,
         }
+    }
+
+    /// Reads change metadata only from `origin`'s project, like `GitHubForge::for_review`.
+    // trace:BUG-2829 | ai:claude
+    pub(crate) fn for_review(root: &Path) -> Result<Self> {
+        let pin = crate::merge_hold::resolve_pinned_repo(root, ForgeKind::GitLab)
+            .map_err(anyhow::Error::msg)?;
+        Ok(Self {
+            metadata_repo: Some(pin.context("missing origin")?),
+            ..Self::new(root)
+        })
     }
 
     fn glab(&self, args: &[&str]) -> Result<std::process::Output> {
@@ -3928,6 +3941,9 @@ impl GitLabForge {
     // trace:BUG-639 | ai:claude
     fn glab_api_get(&self, path: &str, fields: &[(&str, &str)]) -> Result<std::process::Output> {
         let mut args: Vec<String> = vec!["api".into(), "-X".into(), "GET".into(), path.into()];
+        if let Some(pin) = self.metadata_repo.as_ref().filter(|p| !p.host_is_alias()) {
+            args.extend(["--hostname".into(), pin.host.clone()]);
+        }
         for (k, v) in fields {
             args.push("-f".into());
             args.push(format!("{k}={v}"));
@@ -4426,7 +4442,11 @@ impl Forge for GitLabForge {
         // `mr view`, so the single-MR REST object is the read surface. The
         // sink is ignored: GitLab reads don't retry today (merge_change
         // precedent).
-        let path = format!("projects/:id/merge_requests/{id}");
+        let project = match &self.metadata_repo {
+            Some(pin) => pin.path.replace('/', "%2F"),
+            None => ":id".to_string(),
+        };
+        let path = format!("projects/{project}/merge_requests/{id}");
         let out = self.glab_api_get(&path, &[])?;
         anyhow::ensure!(
             out.status.success(),
