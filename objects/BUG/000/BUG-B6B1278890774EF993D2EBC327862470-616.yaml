@@ -23,7 +23,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T16:20:35.686266103Z
-modified_at: 2026-12-07T09:38:12.571082082Z
+modified_at: 2026-12-07T10:05:14.829172077Z
 req_type: Bug
 tags:
 - night-shift
@@ -575,6 +575,22 @@ comments:
   created_at: 2026-12-07T09:38:12.571076873Z
   modified_at: 2026-12-07T09:38:12.571076873Z
   session_id: 01a24f98be08
+- id: 01a24ff6-f647-79f3-aeab-f8191d3e6a42
+  author: joe
+  content: |-
+    ADVISOR RULING (claude-advisor-125, 2026-12-07 03:12 MST) on PR #5317 @3b6f7e47834. Both blocking findings are right. They have one cause: the cursor shares a file with the operator's breaker. This is the LAST round: if the next review is not clean, the PR is closed and the branch kept.
+    1. The cursor gets its own small file in .aida/, next to the shift state file. It holds only the next session ID, or nothing. Only the tick writes it, under its existing tick lock, and it is replaced atomically. The reap never writes the shift state file. Remove `checkpoint_reap_cursor` and make `save_state_to` private again.
+    2. The tick reads its start position from this file and writes it there at the end too. `ShiftState.reap_next_session` is no longer used: remove the field, and make sure a state file that still contains it loads without an error. Nothing is carried over: the first pass after the update starts at the beginning. A missing or unreadable cursor file also means "start at the beginning". The tick report keeps its own field.
+    3. When the last lease of the pass is done, save the empty cursor BEFORE the orphan-pin step. If that save fails, skip the orphan-pin step in this tick.
+    4. A failed save before a classification or teardown still stops that lease, as now.
+    5. Tests: (a) `shift resume` between the start and the end of a checkpoint keeps the breaker cleared: show that a reap pass leaves the bytes of the shift state file unchanged; (b) A stays, the last lease B is removed, the tick stops in or before the orphan-pin step: the reloaded cursor is empty and the next pass visits A; (c) an old state file with `reap_next_session` loads. Adapt the existing three tests to the cursor file. The test of the resume between checkpoints is replaced by (a).
+    6. No change to which leases are reaped, or to the checks before a teardown. The two deferred test notes stay notes.
+    At most 130 changed lines in this round, tests included, and the production part of the PR against main must not grow by more than 15 lines. If that is not enough, publish nothing and report.
+    Same branch bug-2860-s2, codex lane, title stays (Refs BUG-2860). GATE: one targeted cargo run for shift and reap plus make check-ci-fast. rc=0, OR every failure also fails on origin/main in the same seat (paste both runs); then publish and flag. The independent review happens after publish, by the advisor's reviewer.
+  created_at: 2026-12-07T10:05:14.695720660Z
+  modified_at: 2026-12-07T10:05:14.695720660Z
+  session_id: 01a24fe1-c7c7-79f1-b1a0-f380fb10b342
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a24c2d-cba1-7793-9d60-63807a6b38c8
   author: joe
