@@ -90,7 +90,6 @@ pub struct IdentityEnv {
     client_sessions: Vec<(&'static str, String)>,
     /// `CLAUDE_PID`, when it parses.
     claude_pid: Option<u32>,
-    session_mail: Option<String>,
 }
 
 impl IdentityEnv {
@@ -108,7 +107,7 @@ impl IdentityEnv {
         .into_iter()
         .filter_map(|(vendor, key)| nonempty_env(key).map(|v| (vendor, v)))
         .collect();
-        let mut env = Self {
+        Self {
             user,
             aliases: ALIAS_ENVS.into_iter().filter_map(nonempty_env).collect(),
             role: nonempty_env("AIDA_SESSION_ROLE"),
@@ -117,22 +116,11 @@ impl IdentityEnv {
             payload_session: std::env::var("AIDA_HOOK_PAYLOAD")
                 .ok()
                 .and_then(|raw| session_id_from_payload(&raw)),
-            session_mail: None,
             client_sessions,
             claude_pid: std::env::var("CLAUDE_PID")
                 .ok()
                 .and_then(|p| p.trim().parse().ok()),
-        };
-        let fallback =
-            nonempty_env("ANTIGRAVITY_SESSION_ID").or_else(|| nonempty_env("AIDA_SESSION_ID"));
-        env.session_mail = env
-            .payload_session
-            .as_ref()
-            .or(env.client_sessions.first().map(|(_, id)| id))
-            .or(fallback.as_ref())
-            .map(|id| session_mail_address("session", id))
-            .or_else(process_mail_address);
-        env
+        }
     }
 
     pub fn user(&self) -> &str {
@@ -479,7 +467,9 @@ impl SessionBindingFacts {
             .and_then(|agents| reservation_recipient(agents, &handle, &parsed.id, &sessions));
         Ok(Self {
             handle,
-            session: Some(session_mail_address("registry", &parsed.id)),
+            session: (by_ancestry && current_harness_owns(parsed.pid))
+                .then(|| session_mail_address(&parsed))
+                .flatten(),
             vendor,
             recipient,
             seat: parsed.seat.filter(|s| !s.trim().is_empty()),
@@ -794,7 +784,7 @@ impl MailIdentityFacts {
         // trace:STORY-2745 | ai:claude
         let session_mail = match &binding {
             SessionBinding::Bound(b) => b.session.clone(),
-            _ => env.session_mail,
+            _ => None,
         };
         let (own_handle, own_vendor, own_recipient, unverified, seat) = match binding {
             SessionBinding::Bound(b) => {
@@ -873,7 +863,7 @@ impl MailIdentityFacts {
             .parent()
             .and_then(|agents| reservation_recipient(agents, &handle, &parsed.id, &sessions));
         Ok(Self {
-            session_mail: Some(session_mail_address("registry", &parsed.id)),
+            session_mail: session_mail_address(&parsed),
             own_handle: Some(handle.clone()),
             own_recipient,
             own_vendor: None,
@@ -1035,20 +1025,21 @@ pub fn classified_identities(facts: &MailIdentityFacts) -> Vec<(String, Identity
 }
 
 // trace:BUG-2839 | ai:codex
-fn session_mail_address(source: &str, id: &str) -> String {
+fn session_mail_address(row: &RegistryRow) -> Option<String> {
     use sha2::{Digest, Sha256};
-    let digest = Sha256::digest(format!("{source}:{}", id.trim()));
-    format!("session:{digest:x}")
+    let start = row.pid_start.as_deref()?;
+    let (id, namespace) = (&row.id, row.pid_namespace);
+    let digest = Sha256::digest(format!("registry:{id}:{namespace:?}:{start}"));
+    Some(format!("session:{digest:x}"))
 }
-fn process_mail_address() -> Option<String> {
+fn current_harness_owns(pid: u32) -> bool {
     let probe = crate::process_probe::ProbeSource::system();
     let chain = probe.ancestry(std::process::id()).unwrap_or_default();
-    let pid = chain
-        .iter()
-        .find(|p| p.harness().is_some() || p.name == crate::vendors::AGY_EXECUTABLE)
-        .map_or_else(|| unsafe { libc::getsid(0) } as u32, |p| p.identity.pid);
-    let identity = crate::proc_identity::ProcIdentity::capture(pid).ok()?;
-    Some(session_mail_address("process", &format!("{identity:?}")))
+    pid == std::process::id()
+        || chain
+            .iter()
+            .find(|p| p.harness().is_some() || p.name == crate::vendors::AGY_EXECUTABLE)
+            .is_some_and(|p| p.identity.pid == pid)
 }
 /// The mail address of a named seat, `seat:<name>` (lowercase, trimmed);
 /// `None` for a blank or malformed name.

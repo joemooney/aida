@@ -513,7 +513,7 @@ impl Message {
         }
         match &self.to {
             Recipient::Agent(a) => a == agent,
-            Recipient::Broadcast => !agent.starts_with("person:"),
+            Recipient::Broadcast => !agent.starts_with("person:") && !agent.starts_with("session:"),
         }
     }
 }
@@ -1538,6 +1538,7 @@ mod tests {
             msg("4", "t", "claude", Recipient::Broadcast, 40),             // claude's own broadcast
             msg("5", "t", "codex", Recipient::Agent("agy".into()), 50),    // to someone else
         ];
+        assert!(inbox_for("session:private", &msgs).is_empty());
         let ids: Vec<&str> = inbox_for("claude", &msgs)
             .iter()
             .map(|m| m.id.as_str())

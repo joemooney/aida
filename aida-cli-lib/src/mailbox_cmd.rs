@@ -414,6 +414,7 @@ pub(crate) fn handle_mailbox_command<'a>(
             allow_second_person,
             queue_for_role,
         } => {
+            let to = to.as_deref();
             let reply_book = in_reply_to
                 .as_ref()
                 .map(|_| crate::mailbox_view::addressable(project_root, store_root));
@@ -423,17 +424,17 @@ pub(crate) fn handle_mailbox_command<'a>(
                 .map(|(id, book)| resolve_mailbox_message(book.messages(), id))
                 .transpose()
                 .context("reply refused")?;
-            let session_reply = parent.and_then(|m| m.from_session.as_deref());
-            let to = session_reply.or(to.as_deref());
             // Resolve before any message write; historical registry rows are not readers.
             // trace:STORY-1843 | ai:codex
-            let resolution = if *broadcast && session_reply.is_none() {
+            let resolution = if *broadcast {
                 None
             } else {
-                let directory = crate::mailbox_resolver::RecipientDirectory::load_for_send(
-                    project_root,
-                    store_root,
-                )?;
+                use crate::mailbox_resolver::RecipientDirectory;
+                let directory = if to.is_none() {
+                    RecipientDirectory::load(project_root, store_root)?
+                } else {
+                    RecipientDirectory::load_for_send(project_root, store_root)?
+                };
                 for warning in directory.warnings() {
                     eprintln!("{warning}");
                 }
@@ -1875,40 +1876,37 @@ fn inspect_inbox(
 /// seat is answered to that seat and nowhere else: its live holder, else
 /// queued for the seat's next holder. It never falls through to the
 /// sender's role, which would fan the reply out to the whole role cohort.
-/// A historical parent with no seat requires a direct address, the
-/// first that resolves. Returns the address used and its resolution.
+/// Without a seat, require a validated session return address.
 // trace:STORY-2745 | ai:claude
 pub(crate) fn resolve_reply_recipient(
     directory: &crate::mailbox_resolver::RecipientDirectory,
     parent: &aida_core::mailbox::Message,
     queue_for_role: bool,
 ) -> Result<(String, crate::mailbox_resolver::ResolvedRecipient)> {
-    let candidates = reply_candidates(parent);
-    if let Some(seat) = candidates.first().filter(|t| t.starts_with("seat:")) {
-        let resolved = match directory.resolve_send(seat, queue_for_role) {
+    let session = parent.from_session.as_deref();
+    let session = session
+        .map(crate::mailbox_resolver::session_recipient)
+        .transpose()
+        .context("reply refused; pass --to")?;
+    if let Some(seat) = parent
+        .from_seat
+        .as_deref()
+        .and_then(aida_core::mailbox_identity::seat_address)
+    {
+        let resolved = match directory.resolve_send(&seat, queue_for_role) {
             Ok(resolved) => resolved,
             Err(_) => {
                 eprintln!("{seat} has no live holder; the reply is queued for its next holder");
-                crate::mailbox_resolver::RecipientDirectory::queued_for_seat(seat)
+                crate::mailbox_resolver::RecipientDirectory::queued_for_seat(&seat)
             }
         };
-        return Ok((seat.clone(), resolved));
+        return Ok((seat, resolved));
     }
-    let mut refusals = Vec::new();
-    for target in candidates {
-        match directory.resolve_send(&target, queue_for_role) {
-            Ok(resolved) if resolved.cohort.is_none() => return Ok((target, resolved)),
-            Ok(_) => refusals.push(format!("{target}: shared inbox")),
-            Err(e) => refusals.push(format!("{target}: {e:#}")),
-        }
-    }
-    anyhow::bail!(
-        "reply refused: the sender of {} is not reachable ({}); pass --to",
-        parent.id,
-        refusals.join("; ")
-    )
+    let resolved = session.context("reply refused: sender has no session address; pass --to")?;
+    Ok((resolved.address.clone(), resolved))
 }
 
+#[cfg(test)]
 /// PURE: the reply addresses for `parent`, in order: its sender's seat, its
 /// sender's role, its sender id.
 // trace:STORY-2745 | ai:claude
@@ -2836,16 +2834,44 @@ mod tests {
     // trace:BUG-2839 | ai:codex
     #[test]
     fn mailbox_bug_2839_hand_started_sessions_send_and_reply_privately() {
+        use aida_core::mailbox::Recipient;
         let project = tempfile::tempdir().unwrap();
-        let root = project.path();
+        let env = aida_core::exec_context::Environment::capture();
+        let child_root = env.get("BUG_2839_CHILD_ROOT");
+        let root = child_root.map_or(project.path(), AsRef::as_ref);
         let store = root.join(".aida-store");
         let session = |payload| {
             crate::test_env::AgentSessionIsolation::apply(&[
                 ("AIDA_HOOK_PAYLOAD", Some(payload)),
                 ("AIDA_SESSION_ROLE", Some("implementer")),
+                ("AIDA_AGENT_TYPE", Some("codex")),
             ])
         };
         let read = || mailbox_store::read_local_messages(root).unwrap();
+        let inbox = |id: &str| {
+            use crate::mailbox_view::*;
+            let view = read_own_mail(root, &store, &own_audience_in(root), &explicit_limits());
+            let rows = view.records().iter().collect::<Vec<_>>();
+            ack_displayed(root, &view, &rows).unwrap();
+            rows.iter().any(|r| r.message.id == id)
+        };
+        if child_root.is_some() {
+            assert!(!inbox(env.var("BUG_2839_CHILD_REPLY").unwrap()));
+            return;
+        }
+        let mut entry = crate::agent_registry::register_existing_agent(
+            root,
+            "codex",
+            std::process::id(),
+            "implementer".into(),
+            None,
+            root.to_path_buf(),
+            Some("original".into()),
+            None,
+        )
+        .unwrap();
+        entry.native_session_id = Some("original".into());
+        crate::agent_registry::write_entry(root, &entry).unwrap();
         let address = {
             let _sender = session(r#"{"conversationId":"original"}"#);
             let facts = crate::collect_mail_identity_facts_in(Some(root));
@@ -2858,17 +2884,55 @@ mod tests {
             address.to_owned()
         };
         let parent = read().remove(0);
-        let _other = session(r#"{"conversationId":"another"}"#);
-        let audience = crate::mailbox_view::own_audience_in(root);
-        assert!(!audience.keys().any(|key| key == address));
-        for (flag, value) in [("--to", &address), ("--in-reply-to", &parent.id)] {
-            let args =
-                MailboxArgs::try_parse_from(["mailbox", "send", flag, value, "message"]).unwrap();
-            handle_mailbox_command(&args.inner, &store).unwrap();
+        {
+            let _other = session(r#"{"conversationId":"another"}"#);
+            let reply = |id: &str, extra: &[&str]| {
+                let args = MailboxArgs::try_parse_from(
+                    ["mailbox", "send", "--in-reply-to", id, "message"]
+                        .into_iter()
+                        .chain(extra.iter().copied()),
+                )
+                .unwrap();
+                handle_mailbox_command(&args.inner, &store)
+            };
+            reply(&parent.id, &[]).unwrap();
+            reply(&parent.id, &["--to", "original"]).unwrap();
+            reply(&parent.id, &["--broadcast"]).unwrap();
+            assert!(reply(&parent.id, &["--to", &address, "--queue-for-role"]).is_err());
+            for (id, from_session) in [("bad-role", Some("implementer")), ("vendor", None)] {
+                let mut invalid = parent.clone();
+                invalid.id = id.into();
+                invalid.from = "codex".into();
+                invalid.from_role = None;
+                invalid.from_session = from_session.map(str::to_owned);
+                mailbox_store::write_message(root, &invalid).unwrap();
+                assert!(reply(id, &[])
+                    .unwrap_err()
+                    .to_string()
+                    .contains("pass --to"));
+            }
         }
-        for m in read().into_iter().filter(|m| m.id != parent.id) {
-            assert_eq!(m.to, aida_core::mailbox::Recipient::Agent(address.clone()));
-        }
+        let sent = read();
+        assert_eq!(sent.len(), 6);
+        assert!(sent
+            .iter()
+            .any(|m| m.to == Recipient::Agent("original".into())));
+        assert!(sent
+            .iter()
+            .any(|m| m.to == Recipient::Broadcast && m.in_reply_to.is_some()));
+        let recipient = Recipient::Agent(address.clone());
+        let reply = sent.into_iter().find(|m| m.to == recipient).unwrap();
+        let _sender = session(r#"{"conversationId":"original"}"#);
+        let child = std::process::Command::new(crate::aida_bin::current_executable_path().unwrap())
+            .args(["--exact", std::thread::current().name().unwrap()])
+            .env("BUG_2839_CHILD_ROOT", root)
+            .env("BUG_2839_CHILD_REPLY", &reply.id)
+            .status()
+            .unwrap();
+        assert!(child.success());
+        assert!(!mailbox_store::read_receipts(root, &address).contains_key(&reply.id));
+        assert!(inbox(&reply.id));
+        assert!(mailbox_store::read_receipts(root, &address).contains_key(&reply.id));
     }
     // trace:BUG-1533 | ai:claude
     #[test]

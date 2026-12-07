@@ -187,10 +187,9 @@ fn binding_verifies_only_rows_this_process_owns() {
     let env = IdentityEnv::fixture("u", &[], None);
     // This process's own pid: bound by ancestry (depth 0).
     let own = row(dir.path(), "own", &row_body("own", std::process::id(), ""));
-    assert_eq!(
-        SessionBindingFacts::verify(&own, &env),
-        Ok(SessionBindingFacts::fixture("seat-a", "claude"))
-    );
+    let mut own = SessionBindingFacts::verify(&own, &env).unwrap();
+    assert!(own.session.take().is_some());
+    assert_eq!(own, SessionBindingFacts::fixture("seat-a", "claude"));
     // A pid that is not this process or an ancestor binds nothing.
     let other = row(dir.path(), "other", &row_body("other", u32::MAX - 7, ""));
     assert_eq!(
@@ -392,10 +391,12 @@ fn lookup_binds_the_nearest_registered_ancestor_and_fails_closed() {
         &row_body("near", me, "").replace("seat-a", "near-seat"),
     );
     row(dir.path(), "far", &row_body("far", u32::MAX - 3, ""));
-    assert_eq!(
-        SessionBinding::lookup_in_chain(dir.path(), &env, &[me, u32::MAX - 3]),
-        SessionBinding::Bound(SessionBindingFacts::fixture("near-seat", "claude"))
-    );
+    let binding = SessionBinding::lookup_in_chain(dir.path(), &env, &[me, u32::MAX - 3]);
+    let SessionBinding::Bound(mut binding) = binding else {
+        panic!("{binding:?}")
+    };
+    assert!(binding.session.take().is_some());
+    assert_eq!(binding, SessionBindingFacts::fixture("near-seat", "claude"));
     // Ended rows are not candidates; a candidate that fails verification
     // (the far pid is not really an ancestor) binds nothing.
     let only_far = tempfile::tempdir().unwrap();

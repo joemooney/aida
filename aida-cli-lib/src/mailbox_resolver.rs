@@ -178,6 +178,18 @@ fn select_operator(
     }
 }
 
+pub(crate) fn session_recipient(address: &str) -> Result<ResolvedRecipient> {
+    let id = address.strip_prefix("session:").unwrap_or_default();
+    anyhow::ensure!(
+        id.len() == 64 && id.bytes().all(|b| matches!(b, b'0'..=b'9' | b'a'..=b'f')),
+        "send refused: malformed session address"
+    );
+    Ok(ResolvedRecipient {
+        address: address.to_owned(),
+        ..Default::default()
+    })
+}
+
 impl RecipientDirectory {
     /// [`Self::load`] for a send. Send is a relay reconciliation point: a
     /// run whose controller died is ended (and its end notices queued)
@@ -397,15 +409,12 @@ impl RecipientDirectory {
         cli_hint: bool,
     ) -> Result<ResolvedRecipient> {
         let key = target.trim().to_ascii_lowercase();
-        if let Some(id) = key.strip_prefix("session:") {
+        if key.starts_with("session:") {
             anyhow::ensure!(
-                id.len() == 64 && id.bytes().all(|b| b.is_ascii_hexdigit()),
-                "send refused: malformed session address"
+                !queue_for_role,
+                "send refused: --queue-for-role applies only to a role address"
             );
-            return Ok(ResolvedRecipient {
-                address: key,
-                ..Default::default()
-            });
+            return session_recipient(&key);
         }
         let mut resolved = self.resolve_address(target, mention, queue_for_role, cli_hint)?;
         // A relay label resolves to the run that owns it, whether a session
@@ -2016,7 +2025,7 @@ mod tests {
             from_source: aida_core::mailbox::SenderSource::Explicit,
             from_role: Some("implementer".into()),
             from_seat: Some("integration".into()),
-            from_session: None,
+            from_session: Some(format!("session:{}", "a".repeat(64))),
             relayed_from: None,
         };
         let tmp = tempfile::tempdir().unwrap();
