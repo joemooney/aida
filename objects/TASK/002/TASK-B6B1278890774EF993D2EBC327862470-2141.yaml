@@ -18,7 +18,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T13:34:49.846141501Z
-modified_at: 2026-12-07T20:28:33.296731957Z
+modified_at: 2026-12-07T20:52:05.685532825Z
 req_type: Task
 relationships:
 - rel_type: Child
@@ -350,6 +350,25 @@ comments:
   modified_at: 2026-12-07T19:48:21.232611269Z
   session_id: 01a251c9-b665-7161-8ab9-6aeb38b1fc05
   harness_version: 2.1.337 (Claude Code)
+- id: 01a25247-2bff-74e3-8f43-5d779c95faa8
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: d0914e114b95fc252b385276b9c670812f57e5a4. I reviewed the origin/main merge-base diff, the pending native worktree diff, and the untracked-file inventory. The PR diff against the current `origin/integration` merge base 04a80a5b43b is 320 changed lines (315 additions and 5 deletions). This seat's history includes the integration merge above #5378's published head 529b0e4341b. The pending diff SHA-256 is `955cc7ae4a8d0a6172f21ceaf397cb476b3e99761ac0eba0575ee5e825f3016d`.
+
+    - AC1: [evidence: behavioral-test] PR A re-reads the exact live launcher row and the reservation under the namespace lock before binding the thread. The locked checks are at `aida-cli-lib/src/agent_handle.rs:447` and the write order is at `aida-cli-lib/src/agent_registry.rs:1154`. The tests at `aida-cli-lib/src/mail_wake_tests.rs:624`, `:662`, `:696`, and `:732` cover a live competitor and ordinary reassignment, competing reservations with a missing index, interrupted-write recovery with identity preserved, and refusal without registry or reservation writes.
+    - AC2 and AC3: Deferred to TASK-HOME-2146, which must land in integration first. An ordinary prompt refresh keeps the thread and Pending state (`mail_wake_tests.rs:696`). `status_awaiting.rs` matches the original integration baseline byte for byte.
+    - AC4: The fix round touches neither the hook time budget nor the launch policy. The live interactive timeout remained outside the automated tests.
+
+    The allocator's existing normalized handle comparison and exact session/token matching are reused. Only an unbound reservation with the launch token or an interrupted binding to the same row and session reaches the write. The session-index check still applies. The active reservation scan checks all candidates for another binding and the bounded readers propagate input errors and budget exhaustion to ordinary registration. The advisor accepted leaving intervening people and role catalog changes to the launch-time check. As in the allocator, the bounded scan skips TOML that does not deserialize as a row, including other registry metadata. No authority logic outside handle allocation was changed.
+
+    Targeted job `j20261207T203220348-2-0` executed four tests and exited 0 on the verified pending tree. Both ownership regressions failed at their byte-snapshot assertions against the old hook sources in `j20261207T203008877-2-0` (expected exit 101). Formatting, the whitespace check, the 369-test ratchet-set count, and all seven structural guard tests passed.
+    The gate-path and command-registry job `j20261207T203226302-2-0` passed 75 tests (exit 0), and the CI-guard job `j20261207T203226317-2-0` passed 56 (exit 0). Fast job `j20261207T203505951-3-0` stopped at two missing-`node` errors in `tests/test_story_home924_line_comments.py` (make exit 2). This is the advisor's fast-gate exception. The edits and the update to #5378's body are ready for host handoff. The native declaration dry run expanded the required friendly trailer to a canonical ID, so the exact commit subject needs the host's explicit pending-commit path. The PR body draft is `/tmp/aida-pr-5378.Xy323k/body.md`.
+  created_at: 2026-12-07T20:52:05.685532825Z
+  modified_at: 2026-12-07T20:52:05.685532825Z
+  session_id: 01a252311882
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a250b9-1006-7352-aefb-db01cbda2db2
   author: joe
