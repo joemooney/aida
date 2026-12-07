@@ -1103,6 +1103,56 @@ fn writer_refusal_is_diagnostic_and_successful_retry_does_not_duplicate() {
 }
 
 // trace:BUG-dba5aefa4a8f4b11ae8f4609ac7dd19a-014 | ai:codex
+fn writer_recovery(script: &str, spawn_failure: bool) {
+    use std::os::unix::fs::PermissionsExt;
+    let f = Fixture::new();
+    f.enroll(&remote(&f._temp));
+    f.git(&["branch", "-D", "aida-store"]);
+    let init = "init --no-skills --no-hooks --no-agent-config --no-roles";
+    good(&f.run(&init.split_whitespace().collect::<Vec<_>>()));
+    let checksum = f.note("Writer recovery");
+    good(&f.publish());
+    let writer = f._temp.path().join("writer");
+    fs::write(&writer, script).unwrap();
+    fs::set_permissions(&writer, fs::Permissions::from_mode(0o700)).unwrap();
+    let args = ["intent", "process", &checksum, "--action", "create"];
+    let output = f
+        .cmd(&args)
+        .env("AIDA_BIN", writer)
+        .env("REAL_AIDA", env!("CARGO_BIN_EXE_aida"))
+        .output()
+        .unwrap();
+    if spawn_failure {
+        let diagnostic = "retry is available: Transport Git process unavailable";
+        bad(&output, diagnostic);
+        good(&f.run(&args));
+    } else {
+        good(&output);
+    }
+    let receipt = format!("receipts/{checksum}.json");
+    assert!(f.intake().join(receipt).is_file());
+    let path = aida_core::store_locate::detect_distributed_store_from(&f.root).unwrap();
+    let backend = aida_core::GitBackend::new(&path).unwrap();
+    let store = aida_core::DatabaseBackend::load(&backend).unwrap();
+    let created = store
+        .requirements
+        .iter()
+        .filter(|r| r.title == "Writer recovery");
+    assert_eq!(created.count(), 1);
+}
+
+#[test]
+fn writer_spawn_failure_allows_normal_retry() {
+    writer_recovery("#!/nonexistent-intake-fixture-interpreter\n", true);
+}
+
+#[test]
+fn signalled_writer_with_evidence_publishes_receipt() {
+    let script = "#!/bin/sh\nunset AIDA_BIN\n\"$REAL_AIDA\" \"$@\" && kill -KILL $$\n";
+    writer_recovery(script, false);
+}
+
+// trace:BUG-dba5aefa4a8f4b11ae8f4609ac7dd19a-014 | ai:codex
 #[test]
 fn intake_reconcile_refuses_orphaned_create_and_comment_writers() {
     use std::os::unix::fs::{symlink, PermissionsExt};
@@ -1862,6 +1912,15 @@ fn per_writer_enrollment_pins_identity_and_defaults_without_store() {
 
 #[test]
 fn per_writer_receipt_retry_after_store_write_does_not_duplicate() {
+    per_writer_receipt_retry(false);
+}
+
+#[test]
+fn receipt_recovery_with_store_lock_held() {
+    per_writer_receipt_retry(true);
+}
+
+fn per_writer_receipt_retry(hold_store_lock: bool) {
     use std::os::unix::fs::PermissionsExt;
     let temp = tempfile::tempdir().unwrap();
     let remote = remote(&temp);
@@ -1907,7 +1966,9 @@ fn per_writer_receipt_retry_after_store_write_does_not_duplicate() {
     };
     assert_eq!(count(), 1);
     fs::remove_file(hook).unwrap();
+    let hold = hold_store_lock.then(|| aida_core::db::hold_store_write(&store_path).unwrap());
     good(&home.run(&["intent", "process", &checksum, "--action", "create"]));
+    drop(hold);
     assert_eq!(count(), 1);
     assert!(!journal.exists());
     good(&work.run(&["intent", "pull"]));

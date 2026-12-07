@@ -1200,15 +1200,14 @@ fn canonical_store() -> Result<(PathBuf, aida_core::RequirementsStore)> {
     Ok((path, store))
 }
 
+// trace:BUG-dba5aefa4a8f4b11ae8f4609ac7dd19a-014 | ai:codex
 fn evidence(journal: &Journal) -> Result<Option<String>> {
     let path = canonical_store_path()?;
     if path != journal.store {
         bail!("Processing journal belongs to a different store");
     }
-    let marker = format!("intake-op:{}", journal.operation);
-    let mut matches = Vec::new();
     use aida_core::object_store::{list_objects_strict, read_object_from_path};
-    let requirements = aida_core::db::with_store_write_lock_bounded(&path, || {
+    let scan = || {
         list_objects_strict(&path.join("objects"))?
             .into_iter()
             .map(|(_, path)| {
@@ -1219,9 +1218,25 @@ fn evidence(journal: &Journal) -> Result<Option<String>> {
                 read_object_from_path(&path)
             })
             .collect::<Result<Vec<_>>>()
-    })
-    .context("Cannot verify the prior write; journal retained for manual reconciliation")?;
-    for req in &requirements {
+            .map(|requirements| matching_evidence(journal, &requirements))
+    };
+    // Only a complete scan under the store lock can establish absence.
+    let matches = match scan() {
+        Ok(matches) if !matches.is_empty() => matches,
+        _ => aida_core::db::with_store_write_lock_bounded(&path, scan)
+            .context("Cannot verify the prior write; journal retained for manual reconciliation")?,
+    };
+    match matches.as_slice() {
+        [] => Ok(None),
+        [id] => Ok(Some(id.clone())),
+        _ => bail!("Ambiguous intake operation evidence; manual reconciliation required"),
+    }
+}
+
+fn matching_evidence(journal: &Journal, requirements: &[aida_core::Requirement]) -> Vec<String> {
+    let marker = format!("intake-op:{}", journal.operation);
+    let mut matches = Vec::new();
+    for req in requirements {
         let count = match journal.action {
             Action::Create => usize::from(req.tags.contains(&marker)),
             Action::Comment if journal.target.as_deref() == Some(req.id.to_string().as_str()) => {
@@ -1232,13 +1247,9 @@ fn evidence(journal: &Journal) -> Result<Option<String>> {
             }
             _ => 0,
         };
-        matches.extend(std::iter::repeat(req).take(count));
+        matches.extend((0..count).map(|_| req.id.to_string()));
     }
-    match matches.as_slice() {
-        [] => Ok(None),
-        [req] => Ok(Some(req.id.to_string())),
-        _ => bail!("Ambiguous intake operation evidence; manual reconciliation required"),
-    }
+    matches
 }
 
 // trace:BUG-dba5aefa4a8f4b11ae8f4609ac7dd19a-014 | ai:codex
@@ -1489,18 +1500,30 @@ fn process(
             use std::os::unix::process::ExitStatusExt;
             const UNCERTAIN: &str =
                 "Spec writer may have written; journal retained for manual reconciliation";
-            let (status, _, stderr) = result.context(UNCERTAIN)?;
-            anyhow::ensure!(status.signal().is_none(), "{UNCERTAIN}");
-            destination = evidence(&journal)?;
+            if matches!(&result, Err(err) if err.is::<transport_process::SpawnFailed>()) {
+                intake.private.remove(&journal_name)?;
+                bail!(
+                    "Spec writer did not start; retry is available: {}",
+                    transport_process::SpawnFailed
+                );
+            }
+            let stopped = !matches!(&result, Ok((status, ..)) if status.signal().is_none());
+            let found = evidence(&journal);
+            destination = if stopped {
+                found.context(UNCERTAIN)
+            } else {
+                found
+            }?;
             if destination.is_none() {
-                anyhow::ensure!(!status.success(), "{UNCERTAIN}");
+                let (status, _, stderr) = result.context(UNCERTAIN)?;
+                anyhow::ensure!(!stopped && !status.success(), "{UNCERTAIN}");
                 intake.private.remove(&journal_name)?;
                 bail!(
                     "Spec writer made no confirmed write; retry is available: {}",
                     String::from_utf8_lossy(&stderr)
                 );
             }
-            if !stderr.is_empty() {
+            if let Ok((_, _, stderr)) = result {
                 eprint!("{}", String::from_utf8_lossy(&stderr));
             }
         }
