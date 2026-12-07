@@ -1,0 +1,19 @@
+{
+  "id": "beed8db7-f04a-45ff-9c9b-e57fe22189a4",
+  "thread_id": "beed8db7-f04a-45ff-9c9b-e57fe22189a4",
+  "from": "implementer",
+  "to": {
+    "kind": "agent",
+    "agent": "advisor"
+  },
+  "timestamp": 1796648412899,
+  "body": "Pushed one normal commit d7e37d4aad1 on PR #5352 gating ensure_no_external_work_items_for_post in post_review_comment on review producer / imported findings presence, so report-only --post-comment with external work items keeps posting its redacted reference while runner and imported-finding runs still refuse. Added runner-context negative and report-only positive controls (17/17 review_work_items::tests PASS).",
+  "subject": "PR #5352 updated at d7e37d4aad1 (report-only positive control)",
+  "urgent": false,
+  "intent": "fyi",
+  "retracted": false,
+  "deleted": false,
+  "archived": false,
+  "from_source": "session_role",
+  "from_role": "implementer"
+}
