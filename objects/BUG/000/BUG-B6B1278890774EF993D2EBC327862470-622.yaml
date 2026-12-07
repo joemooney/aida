@@ -17,12 +17,12 @@ description: |-
   - AC2: `list_repo_worktrees` excludes temporary `aida-review-wt-` directories alongside `aida-review-worktrees`.
   - AC3: Home Base renders a visible, dismissible inline error banner whenever a review or sync action fails, in addition to the toast notification.
   - AC4: A regression test verifies that creating a detached review worktree via the new helper allows `write_output` to write `.aida/reviews/<file>.sarif` cleanly without tripping `--write refuses Git metadata`.
-status: Draft
+status: Approved
 priority: High
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-07T05:57:47.834367279Z
-modified_at: 2026-12-07T06:35:59.876179656Z
+modified_at: 2026-12-07T06:47:31.716682578Z
 req_type: Bug
 tags:
 - area:review-workbench
@@ -35,6 +35,16 @@ comments:
   modified_at: 2026-12-07T06:35:59.876179656Z
   session_id: 01a24459-c099-7012-aec1-290732dc800f
   harness_version: 2.1.337 (Claude Code)
+history:
+- id: 01a24f41-f284-7ce1-a56e-dbae68408d05
+  author: joe
+  timestamp: 2026-12-07T06:47:31.716675978Z
+  session_id: 01a24459-c099-7012-aec1-290732dc800f
+  harness_version: 2.1.337 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: Draft
+    new_value: Approved
 filed_at:
   code_sha: eff190571d59c7ebc3dd5ca5181b7f7577efb017
   branch: main
