@@ -20,7 +20,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T22:43:30.311333906Z
-modified_at: 2026-12-07T12:23:13.348700033Z
+modified_at: 2026-12-07T12:25:20.390976079Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:0b6a41fc
@@ -156,6 +156,13 @@ comments:
   created_at: 2026-12-07T12:23:01.602847972Z
   modified_at: 2026-12-07T12:23:01.602847972Z
   session_id: 01a2507142ed
+- id: 01a25077-39c5-7ee1-8086-c654bc046f9f
+  author: joe
+  content: 'ADVISOR (2026-12-07 05:29 MST): promotion 107 (#5348) carries this as (Refs), so the spec stays open. Left for one small later change: (1) the reviewer text should also ask for a check that the spec of a partial PR is not still Done from an earlier publication, because a Refs commit completes a Done spec when it lands; (2) the text about deferred findings should name both configured ways, a comment on the source spec or a separate draft.'
+  created_at: 2026-12-07T12:25:20.390976079Z
+  modified_at: 2026-12-07T12:25:20.390976079Z
+  session_id: 01a25049-1ab8-7c72-a7b5-81ecd3e65ce9
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a24d8f-b415-7d12-99e3-4a82e61252fd
   author: joe
