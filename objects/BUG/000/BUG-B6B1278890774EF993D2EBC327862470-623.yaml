@@ -23,7 +23,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T08:32:06.914052307Z
-modified_at: 2026-12-07T14:19:39.565162313Z
+modified_at: 2026-12-07T14:26:43.615155762Z
 req_type: Bug
 tags:
 - area:sync
@@ -171,6 +171,23 @@ comments:
   modified_at: 2026-12-07T13:54:14.604690442Z
   session_id: 01a250b0-c154-7951-b74d-437463dafa42
   harness_version: 2.1.337 (Claude Code)
+- id: 01a250e6-5bae-76f0-8ba7-bdb456ed9ebf
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: c2c534f791 (launcher merge above 0465cb0a323), the origin/main merge-base diff, and the pending native-lane diff. The untracked source inventory was empty. Round 2 changes 97 lines in conflict.rs.
+
+    - AC1: [evidence: behavioral-test] aida-core/src/conflict.rs:1739 exercises the normal status setter with upstream Rejected / local Completed, the mirrored case, a local-only completion, and an independent implemented flag alongside a discarded local stamp. Line 1771 exercises a reorder and a prepend on either side. The first completion case and the reorder failed with the reviewed production blob and both passed with the fix. Existing one-sided field coverage at line 1830 also passed.
+    - AC2: [evidence: behavioral-test] aida-core/src/conflict.rs:1790 covers two-sided additions, deletions against unchanged entries, edited entries, and keyed collisions. The advisor excluded legacy lists with a duplicate ID and differing payloads.
+    - AC3: [evidence: behavioral-test] aida-core/src/conflict.rs:1739 checks the pull override name and the audit values for a lost completion stamp. aida-core/src/git_ops.rs:11546 covers rendering the existing override names and preserving overridden scalar data. The advisor excluded the extra status note when upstream also moved away from base and returned.
+    - AC4: [evidence: behavioral-test] aida-core/src/conflict.rs:1719 still compiles the exhaustive Requirement pattern.
+
+    Deep pass: status ownership compares the same typed status and custom-status pair used by winner selection. The setter writes only completed_at in implementation info. Timestamp audit values use the existing JSON serialization convention, and the pull note renders the same override names. Checked absent, empty and populated implementation info, including the empty record created by completion and left by reopening. For zero, one or multiple unique list entries, exact slice equality preserves one-sided changes; the two-sided path still compares typed keys and exact strings. Equality derives in the prior diff change no serialized names or layout. The full diff changes no authority paths. The targeted core run passed 124 tests, formatting passed, and the 369-test ratchet selection matched.
+  created_at: 2026-12-07T14:26:43.615155762Z
+  modified_at: 2026-12-07T14:26:43.615155762Z
+  session_id: 01a250df7ec6
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a2506e-c9cf-7932-b5e5-b02dcf325134
   author: joe
