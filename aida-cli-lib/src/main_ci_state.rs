@@ -1,0 +1,199 @@
+// trace:TASK-HOME-2147 | ai:codex
+#![allow(dead_code)] // The display in slice 3b will call this reader.
+use crate::forge::{tier_runs, CI_AGGREGATOR_CHECK};
+use anyhow::{bail, ensure, Context, Result};
+use serde_json::Value;
+use std::{cmp::Reverse, collections::BTreeSet, path::Path, process::Command, time::Duration};
+
+pub(crate) struct MainCiState {
+    pub green: bool,
+    // The first red run ends the search, so this and green cannot both be true.
+    pub newer_red_job: bool,
+    pub commits_since_green: Option<usize>,
+}
+
+pub(crate) fn read<F>(root: &Path, branch: &str, tip: &str, mut api: F) -> Result<MainCiState>
+where
+    F: FnMut(&str) -> Result<Vec<u8>>,
+{
+    let sha = |s: &str| s.len() == 40 && s.bytes().all(|b| b.is_ascii_hexdigit());
+    ensure!(sha(tip) && !branch.is_empty(), "invalid branch or SHA");
+    let mut git = Command::new("git");
+    git.current_dir(root).env("GIT_NO_REPLACE_OBJECTS", "1");
+    git.args(["rev-list", "--first-parent", "-n200", tip]);
+    let output = crate::kernel::command_output_with_timeout(git, Duration::from_secs(15))
+        .context("cannot read CI history")?;
+    let history = std::str::from_utf8(&output.stdout)?;
+    let first = history.lines().next().unwrap_or_default();
+    ensure!(output.status.success(), "unreadable tip");
+    ensure!(first.eq_ignore_ascii_case(tip), "wrong tip");
+    let query = crate::landing_health::path_segment(branch);
+    let path = format!("actions/workflows/ci.yml/runs?branch={query}&event=push&per_page=50");
+    let page: Value = serde_json::from_slice(&api(&path)?)?;
+    let rows = page["workflow_runs"].as_array().context("no CI runs")?;
+    let expected = page["total_count"].as_u64().map(|n| n.min(50));
+    ensure!(Some(rows.len() as u64) == expected, "invalid CI run page");
+    let mut runs = Vec::new();
+    let (mut ids, mut numbers) = (BTreeSet::new(), BTreeSet::new());
+    for row in rows {
+        let positive = |key: &str| row[key].as_u64().filter(|&n| n > 0);
+        let coords = ["id", "run_attempt", "run_number"].map(positive);
+        let [Some(id), Some(attempt), Some(number)] = coords else {
+            bail!("invalid CI run coordinates");
+        };
+        let head = row["head_sha"].as_str().unwrap_or_default();
+        ensure!(sha(head), "invalid CI SHA");
+        ensure!(row["event"] == "push", "wrong CI event");
+        ensure!(row["head_branch"] == branch, "wrong CI branch");
+        ensure!(row["path"] == ".github/workflows/ci.yml", "wrong CI path");
+        ensure!(ids.insert(id) && numbers.insert(number), "duplicate CI run");
+        let state = tier_runs::outcome(row)?;
+        let distance = history.lines().position(|s| s.eq_ignore_ascii_case(head));
+        if let Some(distance) = distance {
+            let finished = row["status"] == "completed" && state != "cancelled";
+            let order = (distance, Reverse(number));
+            runs.push((order, id, attempt, head, state, finished));
+        }
+    }
+    runs.sort_unstable_by_key(|run| run.0);
+    let failed = |state: &str| matches!(state, "failure" | "timed_out" | "startup_failure");
+    for ((distance, _), id, attempt, head, state, finished) in runs.into_iter().take(10) {
+        let path = format!("actions/runs/{id}/attempts/{attempt}/jobs");
+        let (mut summary, mut tier, mut shards) = (None, None, Vec::new());
+        let mut red = finished && failed(state);
+        for job in tier_runs::list(&path, "jobs", &mut api)? {
+            let job_head = job["head_sha"].as_str().unwrap_or_default();
+            ensure!(job["run_id"] == id, "wrong CI job run");
+            ensure!(job_head.eq_ignore_ascii_case(head), "wrong CI job SHA");
+            let name = job["name"].as_str().context("missing CI job name")?;
+            let status = tier_runs::outcome(&job)?;
+            let success = status == "success";
+            red |= failed(status) && (finished || name != CI_AGGREGATOR_CHECK);
+            match name {
+                CI_AGGREGATOR_CHECK => {
+                    ensure!(summary.replace(success).is_none(), "duplicate CI summary");
+                }
+                "ci-tier: full" | "ci-tier: fast" => {
+                    let full = name == "ci-tier: full" && success;
+                    ensure!(tier.replace(full).is_none(), "duplicate CI tier");
+                }
+                "CI (fast gates)" | "CI (fast compile)" => (),
+                _ if name.starts_with("CI (") && name.ends_with(')') => {
+                    let steps = job["steps"].as_array().into_iter().flatten();
+                    let mut docs = steps.filter(|s| s["name"] == "CI docs-only short-circuit");
+                    let skipped = docs.next().is_some_and(|s| s["conclusion"] == "skipped");
+                    shards.push((skipped && docs.next().is_none(), success));
+                }
+                _ => (),
+            }
+        }
+        let full = finished && tier == Some(true) && summary.is_some();
+        let built = full && !shards.is_empty() && shards.iter().all(|shard| shard.0);
+        let passed = summary == Some(true) && shards.iter().all(|shard| shard.1);
+        let green = !red && built && state == "success" && passed;
+        if green || red {
+            return Ok(MainCiState {
+                green,
+                newer_red_job: red && !built,
+                commits_since_green: green.then_some(distance),
+            });
+        }
+    }
+    bail!("no deciding main CI run within search limits")
+}
+
+#[test]
+// trace:TASK-b6b1278890774ef993d2ebc327862470-2147.AC1 | ai:codex
+// trace:TASK-b6b1278890774ef993d2ebc327862470-2147.AC2 | ai:codex
+// trace:TASK-b6b1278890774ef993d2ebc327862470-2147.AC3 | ai:codex
+// trace:TASK-b6b1278890774ef993d2ebc327862470-2147.AC4 | ai:codex
+fn task_home_2147_recorded_runs() {
+    use serde_json::json;
+    let repo = tempfile::tempdir().unwrap();
+    let setup = r#"git init -q --template= --object-format=sha1
+        git config user.name CI && git config user.email ci@example.test
+        tree=$(git mktree </dev/null)
+        base=$(git -c maintenance.auto=false -c gc.auto=0 commit-tree "$tree" -m base)
+        side=$(git -c maintenance.auto=false -c gc.auto=0 commit-tree "$tree" -p "$base" -m side)
+        second=$(git -c maintenance.auto=false -c gc.auto=0 commit-tree "$tree" -p "$base" -m second)
+        third=$(git -c maintenance.auto=false -c gc.auto=0 commit-tree "$tree" -p "$second" -m third)
+        git -c maintenance.auto=false -c gc.auto=0 commit-tree "$tree" -p "$third" -p "$side" -m tip
+        printf '%s\n' "$third" "$second" "$base" "$side"
+    "#;
+    let mut git = Command::new("sh");
+    git.current_dir(repo.path()).args(["-ec", setup]);
+    let seed = git.output().unwrap();
+    assert!(seed.status.success());
+    let heads: Vec<_> = std::str::from_utf8(&seed.stdout).unwrap().lines().collect();
+    let green = |distance| Some((true, false, Some(distance)));
+    let newer_red = Some((false, true, None));
+    let pending = "in_progress/success";
+    let cases: &[(&[&str], _, _)] = &[
+        (&["green"], green(0), 2),
+        (&[pending, pending, pending, "green"], green(3), 5),
+        (&["cancelled/cancelled", "green"], green(1), 3),
+        (&["cancelled/failure", "green"], newer_red, 2),
+        (&["in_progress/failure", "green"], newer_red, 2),
+        (
+            &["success/timed_out", "green"],
+            Some((false, false, None)),
+            2,
+        ),
+        (&["startup_failure/success", "green"], newer_red, 2),
+        (&["docs", "missing step", "green"], green(2), 4),
+        (&["docs"], None, 2),
+        (&["rerun"], green(0), 2),
+        (&["green", "success/failure"], green(0), 2),
+        (&["side"], None, 1),
+        (&["green", "failure/success"], Some((false, false, None)), 2),
+        (&[pending; 50], None, 11),
+        (&["green", "bad row"], None, 1),
+        (&["duplicate summary"], None, 2),
+        (&["duplicate tier"], None, 2),
+        (&["success/unknown"], None, 2),
+        (&["API error"], None, 2),
+    ];
+    let query = "actions/workflows/ci.yml/runs?branch=main%2Fci&event=push&per_page=50";
+    for &(kinds, expected, calls) in cases {
+        let mut pages = std::collections::BTreeMap::new();
+        let runs: Vec<_> = kinds.iter().enumerate().rev().map(|(i, &kind)| {
+            let id = 47892126610u64 + i as u64;
+            let attempt = if kind == "rerun" { 2 } else { 1 };
+            let head = heads[match kind { "side" => 4, "failure/success" => 0, _ => i.min(3) }];
+            let (state, shard) = kind.split_once('/').unwrap_or(("success", "success"));
+            let unfinished = matches!(state, "in_progress" | "cancelled");
+            let job = |name, conclusion| json!({"run_id":id,"head_sha":head,"name":name,"status":"completed","conclusion":conclusion});
+            let build = if unfinished { "failure" } else { "success" };
+            let mut jobs = vec![job(CI_AGGREGATOR_CHECK, build), job("ci-tier: full", "success"), job("CI (unit)", shard)];
+            if !unfinished && kind != "missing step" {
+                jobs[2]["steps"] = json!([{"name":"CI docs-only short-circuit","status":"completed",
+                    "conclusion":if kind == "docs" { "success" } else { "skipped" }}]);
+            }
+            match kind {
+                "startup_failure/success" => jobs.clear(),
+                "duplicate summary" => jobs.push(jobs[0].clone()),
+                "duplicate tier" => jobs.push(jobs[1].clone()),
+                "cancelled/cancelled" => jobs.push(job("((github.event.action", "skipped")),
+                _ => (),
+            }
+            let path = format!("actions/runs/{id}/attempts/{attempt}/jobs?per_page=100&page=1");
+            pages.insert(path, json!({"total_count":jobs.len(),"jobs":jobs}));
+            let status = if state == "in_progress" { state } else { "completed" };
+            json!({"id":id,"run_attempt":attempt,"run_number":i+1,"head_sha":head,"head_branch":"main/ci",
+                "event":if kind == "bad row" { "pull_request" } else { "push" },
+                "path":".github/workflows/ci.yml","status":status,"conclusion":(status == "completed").then_some(state)})
+        }).collect();
+        let run_page = json!({"total_count":if kinds.len() == 50 { 2500 } else { kinds.len() },"workflow_runs":runs});
+        pages.insert(query.into(), run_page);
+        let mut requested = 0;
+        let result = read(repo.path(), "main/ci", heads[0], |path| {
+            requested += 1;
+            ensure!(path == query || kinds != ["API error"], "fixture API error");
+            let page = pages.remove(path).context("unexpected API request")?;
+            Ok(page.to_string().into_bytes())
+        });
+        let flags = |s: MainCiState| (s.green, s.newer_red_job, s.commits_since_green);
+        assert_eq!(result.map(flags).ok(), expected, "{kinds:?}");
+        assert_eq!(requested, calls, "{kinds:?}");
+    }
+}
