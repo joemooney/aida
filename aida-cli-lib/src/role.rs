@@ -1152,9 +1152,9 @@ pub(crate) fn resolve_role_instance_for_launch(
 }
 
 // trace:STORY-436 | ai:codex
-pub(crate) fn role_guidance_for(project_root: &std::path::Path, role: &str) -> String {
+pub(crate) fn role_guidance_for(root: &std::path::Path, role: &str, native_only: bool) -> String {
     if role != "unspecified" {
-        if let Ok((state, path)) = load_role(project_root, role) {
+        if let Ok((state, path)) = load_role(root, role) {
             let mut out = String::new();
             out.push_str(&format!("Loaded role file: {}\n\n", path.display()));
             if let Some(purpose) = state.purpose.as_deref().filter(|s| !s.trim().is_empty()) {
@@ -1177,6 +1177,9 @@ pub(crate) fn role_guidance_for(project_root: &std::path::Path, role: &str) -> S
         }
     }
 
+    if native_only {
+        return "You are implementing. Read the assigned spec/brief, work in the supervised worktree, keep changes bounded to acceptance, and run relevant tests.".into();
+    }
     default_role_guidance(role)
 }
 

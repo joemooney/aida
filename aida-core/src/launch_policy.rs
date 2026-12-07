@@ -299,6 +299,44 @@ pub fn refuse_posture_flags(args: &[String]) -> Result<(), PostureFlag> {
     Ok(())
 }
 
+// trace:BUG-dba5aefa4a8f4b11ae8f4609ac7dd19a-014 | ai:codex
+/// Keep the lock open through spawn; the writer and synchronous Git inherit it.
+#[cfg(unix)]
+pub fn inherit_intake_lock(command: &mut std::process::Command, lock: &std::fs::File) {
+    use std::os::{fd::AsRawFd, unix::process::CommandExt};
+
+    let fd = lock.as_raw_fd();
+    command.env("AIDA_INTENT_WRITER_FD", fd.to_string());
+    // SAFETY: only async-signal-safe fcntl runs in the child.
+    unsafe {
+        command.pre_exec(move || {
+            if libc::fcntl(fd, libc::F_SETFD, 0) == -1 {
+                return Err(std::io::Error::last_os_error());
+            }
+            Ok(())
+        });
+    }
+}
+
+#[cfg(unix)]
+pub(crate) fn discard_intake_lock(command: &mut std::process::Command) {
+    use std::os::unix::process::CommandExt;
+    let fd = crate::exec_context::Environment::capture()
+        .var("AIDA_INTENT_WRITER_FD")
+        .ok()
+        .and_then(|s| s.parse::<i32>().ok());
+    command.env_remove("AIDA_INTENT_WRITER_FD");
+    if let Some(fd) = fd.filter(|fd| *fd >= 3) {
+        // SAFETY: only fcntl runs in the child before exec.
+        unsafe {
+            command.pre_exec(move || {
+                libc::fcntl(fd, libc::F_SETFD, libc::FD_CLOEXEC);
+                Ok(())
+            });
+        }
+    }
+}
+
 /// Set Linux store GC priority and retain the repack lock through detached GC.
 // trace:BUG-2686 | ai:codex
 #[cfg(target_os = "linux")]
@@ -309,6 +347,7 @@ pub(crate) fn configure_store_gc_child(
     use std::os::fd::AsRawFd;
     use std::os::unix::process::CommandExt;
 
+    discard_intake_lock(command);
     let lock_fd = auto_lock.map(AsRawFd::as_raw_fd);
     // SAFETY: the child setup calls only Linux syscalls before exec.
     // The caller keeps the lock open until after Command::output returns.
@@ -337,6 +376,44 @@ pub(crate) fn configure_store_gc_child(
 mod tests {
     use super::*;
 
+    // trace:BUG-dba5aefa4a8f4b11ae8f4609ac7dd19a-014 | ai:codex
+    #[cfg(feature = "native")]
+    #[cfg(target_os = "linux")]
+    #[test]
+    fn intake_background_does_not_keep_writer_lock() {
+        use crate::transport_policy::Private;
+        use std::process::{Command, Stdio};
+        let env = crate::exec_context::Environment::capture();
+        if env.get("AIDA_INTENT_WRITER_FD").is_some() {
+            let mut background = Command::new("sh");
+            background
+                .args(["-c", "kill -STOP $$"])
+                .stdout(Stdio::null())
+                .stderr(Stdio::null());
+            discard_intake_lock(&mut background);
+            println!("background pid={}", background.spawn().unwrap().id());
+            return;
+        }
+        let dir = tempfile::tempdir().unwrap();
+        let private = Private::open(dir.path()).unwrap();
+        let lock = private.try_message_lock("operation.lock").unwrap();
+        let mut writer = Command::new(std::env::current_exe().unwrap());
+        writer.args([
+            "--exact",
+            "launch_policy::tests::intake_background_does_not_keep_writer_lock",
+            "--nocapture",
+        ]);
+        inherit_intake_lock(&mut writer, &lock);
+        let writer = writer.output().unwrap();
+        assert!(writer.status.success());
+        let stdout = String::from_utf8(writer.stdout).unwrap();
+        let marker = stdout.split_once("background pid=").unwrap().1;
+        let pid = marker.lines().next().unwrap().parse().unwrap();
+        drop(lock);
+        let acquired = private.try_message_lock("operation.lock");
+        assert_eq!(unsafe { libc::kill(pid, libc::SIGKILL) }, 0);
+        acquired.unwrap();
+    }
     #[test]
     fn exec_context_projection_excludes_secrets_and_fixture_inputs() {
         use crate::exec_context::Environment;
