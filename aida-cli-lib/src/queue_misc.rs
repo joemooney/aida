@@ -13,6 +13,7 @@ use anyhow::Result;
 use colored::Colorize;
 use std::collections::HashSet;
 use std::io::IsTerminal;
+use std::path::Path;
 use uuid::Uuid;
 
 // trace:STORY-1728 | ai:claude
@@ -353,9 +354,17 @@ pub fn resolve_mail_sender_role() -> Option<String> {
 /// `--bg` session whose env does not carry the seat.
 // trace:STORY-2745 | ai:claude
 pub fn resolve_mail_sender_seat() -> Option<String> {
-    crate::collect_mail_identity_facts()
-        .seat()
-        .and_then(aida_core::mailbox_identity::seat_address)
+    format_mail_sender_seat(crate::collect_mail_identity_facts().seat())
+}
+
+/// Resolve the sending session's seat in the project receiving the envelope.
+// trace:STORY-2767 | ai:codex
+pub fn resolve_mail_sender_seat_in(project_root: &Path) -> Option<String> {
+    format_mail_sender_seat(crate::collect_mail_identity_facts_in(Some(project_root)).seat())
+}
+
+fn format_mail_sender_seat(seat: Option<&str>) -> Option<String> {
+    seat.and_then(aida_core::mailbox_identity::seat_address)
         .map(|address| address["seat:".len()..].to_string())
 }
 

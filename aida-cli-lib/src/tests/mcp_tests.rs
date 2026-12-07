@@ -2122,6 +2122,54 @@ fn story2767_mcp_sender_seat_absent_for_unseated_session() {
     assert_eq!(messages[0].from_seat, None);
 }
 
+// trace:STORY-2767 | ai:codex
+fn assert_sender_seat_from_served_project(seat: Option<&str>, env_seat: Option<&str>) {
+    use crate::agent_registry::{register_existing_agent, write_entry};
+    use crate::mailbox_view::tests::{mail_repo, D1_SESSION};
+    use crate::test_env::AgentSessionIsolation;
+
+    let repo = mail_repo();
+    let server = mk_server(&repo.main);
+    assert!(!std::env::current_dir().unwrap().starts_with(&repo.main));
+    let mut sender = register_existing_agent(
+        &repo.main,
+        "codex",
+        std::process::id(),
+        "reviewer".into(),
+        None,
+        repo.main.clone(),
+        Some("sender".into()),
+        None,
+    )
+    .unwrap();
+    sender.native_session_id = Some(D1_SESSION.into());
+    sender.seat = seat.map(str::to_owned);
+    write_entry(&repo.main, &sender).unwrap();
+    let _env = AgentSessionIsolation::apply(&[
+        ("AIDA_USER", Some("sender")),
+        ("CODEX_THREAD_ID", Some(D1_SESSION)),
+        ("AIDA_AGENT_TYPE", Some("codex")),
+        ("AIDA_ROTATION_SEAT", env_seat),
+    ]);
+    let facts = crate::collect_mail_identity_facts_in(Some(&repo.main));
+    assert_eq!(facts.own_handle(), Some("sender"));
+    server
+        .tool_send_message(&json!({ "broadcast": true, "body": "ready" }))
+        .unwrap();
+    let messages = crate::mailbox_store::read_local_messages(&repo.main).unwrap();
+    assert_eq!(messages[0].from_seat.as_deref(), seat);
+}
+
+#[test]
+fn story2767_mcp_sender_seat_uses_served_projects_registry() {
+    assert_sender_seat_from_served_project(Some("integration"), None);
+}
+
+#[test]
+fn story2767_mcp_sender_seat_ignores_stale_env_for_registered_seatless_sender() {
+    assert_sender_seat_from_served_project(None, Some("old-seat"));
+}
+
 /// TASK-1928 / TASK-1918: MCP `send_message` trims `to` and stores a
 /// known identity under its stored spelling, exactly as the CLI does.
 // trace:TASK-1955 | ai:claude (TASK-1928, TASK-1918)
