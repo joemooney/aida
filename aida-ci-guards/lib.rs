@@ -33,3 +33,5 @@ pub mod task_2143_clone_git_ratchet_tests;
 
 #[path = "../aida-cli-lib/src/tests/resolve_aida_exe_ratchet_tests.rs"]
 pub mod resolve_aida_exe_ratchet_tests;
+#[path = "../aida-ci-guards/script_merge_tests.rs"]
+mod script_merge_tests;
