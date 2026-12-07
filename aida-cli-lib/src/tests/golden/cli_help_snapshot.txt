@@ -19172,6 +19172,9 @@ Options:
           Ref a new `--branch` forks from (only with `--bg`; default: the project's default branch).
           Ignored when BRANCH already exists
 
+      --uncontained
+          Start one fresh session without AIDA containment (operator terminal only)
+
   -h, --help
           Print help (see a summary with '-h')
 ===== aida agent register
@@ -52973,6 +52976,11 @@ Working on aida itself
         "name": "spec",
         "takes_value": true,
         "help": "SPEC-ID to work. Creates a scoped worktree + lease before launch"
+      },
+      {
+        "name": "uncontained",
+        "takes_value": false,
+        "help": "Start one fresh session without AIDA containment (operator terminal only)"
       },
       {
         "name": "verbose",

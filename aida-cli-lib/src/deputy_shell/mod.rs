@@ -61,7 +61,7 @@ use crate::deputy::{check_private_dir, create_private_dir, validate_id, write_pr
 
 /// Set on every script job: its id. A process that carries it cannot submit
 /// another script job or start a deputy.
-pub(crate) const JOB_ENV: &str = "AIDA_DEPUTY_SHELL_JOB";
+pub(crate) const JOB_ENV: &str = crate::gate::kernel_deps::DEPUTY_SHELL_JOB_ENV;
 /// Set on every script job: the deputy name it runs under.
 pub(crate) const NAME_ENV: &str = "AIDA_DEPUTY_SHELL_NAME";
 /// The record schema this deputy reads and writes.

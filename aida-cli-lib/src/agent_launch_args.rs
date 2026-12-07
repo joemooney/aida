@@ -1412,6 +1412,11 @@ pub enum AgentNewCommand {
     Antigravity {
         #[command(flatten)]
         common: AgentNewOptions,
+
+        /// Start one fresh session without AIDA containment (operator terminal only).
+        // trace:TASK-4292 | ai:codex
+        #[clap(long, conflicts_with_all = ["resume", "bg"])]
+        uncontained: bool,
     },
 }
 
