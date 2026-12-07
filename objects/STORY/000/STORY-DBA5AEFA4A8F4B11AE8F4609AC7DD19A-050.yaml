@@ -1,0 +1,60 @@
+id: 01a24efb-edcd-79f3-9b0d-8dc2a505e1c0
+spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-050
+title: Copy seat handoffs and standing orders privately between the home machines
+description: |
+  As the operator, I want seat handoffs and standing orders copied privately between my home machines, so that a seat can continue on the other machine after a reboot, an outage or a change of agent.
+
+  Today `.aida/handoff/` and `.aida/standing-orders/` are ignored by Git and exist on only one machine.
+
+  ## Design (for advisor signoff, before any code)
+
+  **Transport.** rsync over the SSH access that already works in both directions. No new service, nothing through GitHub or GitLab, and nothing in the requirements store.
+
+  **What is copied, and nothing else.**
+  - Handoffs: only `.aida/handoff/<seat>/<UTC time>.md`. AIDA writes a new file each time, so the copy only adds files that are missing and never replaces one.
+  - Standing orders: only `.aida/standing-orders/<seat>.md`. These are rewritten, so they need an owner.
+  - Everything else in those folders stays where it is: logs, drafts, compaction snapshots, links, and any grant or credential file. A file is also skipped, with a warning, if the existing secret check finds something in it.
+
+  **One owner per seat.** A small file per seat names the owning machine and a counter. Only the owner sends that seat's standing orders. The receiver accepts them only if the counter is higher than its own; clocks play no part. Moving a seat is an explicit command that raises the counter. If both machines claim a seat with the same counter, nothing is replaced and both files stay, with a warning.
+
+  **When it runs.** After a handoff or standing order is written, and every 15 minutes through the existing schedule. It runs in the background with a short time limit.
+
+  **If the other machine is missing.** One warning with the time of the last successful copy. Writing a handoff never waits for it and never fails because of it.
+
+  **Setting.** Off by default. The other machine is named in the user's own configuration, never in a tracked project file, so a repository can't choose where the files go.
+
+  **Deleting.** The copy never deletes anything on either side.
+
+  ## Acceptance criteria
+
+  1. A handoff written on one machine can be read on the other with `aida session handoff --seat <seat> --show`.
+  2. An older copy of a standing order never replaces a newer one, even if the clocks differ.
+  3. Files outside the two name patterns, links, and files with detected secrets are not copied.
+  4. With the other machine off, writing a handoff succeeds just as quickly and shows one warning.
+  5. Nothing is sent unless the user's own configuration names the other machine.
+
+  ## Open questions
+
+  - Should old handoffs be copied too, or only those from the last 14 days? Suggestion: 14 days.
+  - Is the 15-minute run needed, or is copying after each write enough? Suggestion: keep it, because it catches up after an outage.
+
+  ## Order
+
+  After the bug fixes of 2026-12-06. No code before the advisor has signed off the design.
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-07T05:31:02.989351114Z
+modified_at: 2026-12-07T05:31:02.989351114Z
+req_type: Story
+tags:
+- design-first
+- handoff
+- seats
+filed_at:
+  code_sha: 29535c050608e6c9d7f25d43d81c06c32f976bfe
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: 29535c0506
