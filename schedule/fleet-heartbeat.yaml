@@ -6,3 +6,5 @@ last_by:
   vendor: claude
 result: done
 note: '14 PRs open: 5334 approved, full CI 6/7; 5340 approved, full CI starting. Reviews: 5330 running, 5341 retrying. dell1: 6 lanes. Queue: BUG-2864, BUG-2848, BUG-2868, TASK-HOME-2139. Waiting on the operator: 5321, hold clears without approval, integration grant.'
+due_since: 2026-12-07T12:03:19.337775417Z
+due_reason: every 1h
