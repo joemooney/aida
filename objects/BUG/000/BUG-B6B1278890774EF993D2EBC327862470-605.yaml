@@ -14,7 +14,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T05:02:39.123226385Z
-modified_at: 2026-12-07T11:49:03.169078220Z
+modified_at: 2026-12-07T11:56:12.331323563Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:c5934ee7
@@ -341,6 +341,19 @@ comments:
   created_at: 2026-12-07T11:49:03.169072774Z
   modified_at: 2026-12-07T11:49:03.169072774Z
   session_id: 01a250347d08
+- id: 01a2505c-8bf8-7482-aac3-497e9c3f159f
+  author: joe
+  content: |-
+    ADVISOR RULING (2026-12-07 04:58 MST) for PR #5347 at 068ef7eae99. The review found no case in which a seat gets the display variables by mistake, except one harmless one (point 2). It blocks because tests are missing. This is the one fix round for this PR.
+    1. TESTS ONLY. Add command-builder cases, each with every other condition allowed, and assert that DISPLAY, WAYLAND_DISPLAY and XAUTHORITY are all absent: (a) the program that starts is a wrapper and not the requested Claude binary; (b) AIDA_HEADLESS_LANE alone is set; (c) AIDA_CONTAINMENT_POSTURE is inherited with a value other than none while the resolved posture is plain; (d) --bg. Removing any one of these checks must make a test fail: try each once by hand, undo it, and list the four results in the PR body.
+    2. ONE CODE CHANGE: --version and -v count as not interactive, also in short option groups. Cover both spellings.
+    3. Nothing else changes. At most 120 changed lines.
+    BRANCH: bug-2848-display-refs, one normal commit on top of 068ef7eae99, no rebase, no force push. The PR title and every commit subject end in (Refs BUG-2848); the bug stays open until the operator has tested pasting an image.
+    GATE: cargo test -p aida-cli-lib --lib bug_2848 (or the names the five existing tests share), cargo test -p aida-cli-lib --lib task_2708, and make check-ci-fast with umask 022. Then publish. The independent review and full CI happen after publishing, not in the lane.
+  created_at: 2026-12-07T11:56:12.152626841Z
+  modified_at: 2026-12-07T11:56:12.152626841Z
+  session_id: 01a25049-1ab8-7c72-a7b5-81ecd3e65ce9
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a24eca-2de3-7ed3-a400-f0b198d6f836
   author: joe
