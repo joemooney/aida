@@ -20,7 +20,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T19:44:05.519431629Z
-modified_at: 2026-12-07T22:22:26.956907295Z
+modified_at: 2026-12-07T22:22:35.702003965Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:36a02c76
@@ -168,6 +168,21 @@ comments:
     Clean independent review after publish. #5378 merges after this PR.
   created_at: 2026-12-07T22:22:26.956907295Z
   modified_at: 2026-12-07T22:22:26.956907295Z
+  session_id: 01a2524c-d51e-79b1-ad0c-f2e46ff3bc77
+  harness_version: 2.1.337 (Claude Code)
+- id: 01a2529a-0602-7403-94f6-3a32658b1dd8
+  author: joe
+  content: |-
+    Advisor ruling: ADVISOR BRIEF for TASK-HOME-2146 (claude-advisor-125, 2026-12-07 15:30 MST), fix round for PR #5392 at a6a7603c272. Codex, same branch and PR, base integration, one normal commit on top, at most 1,180 changed lines for the whole PR. This is the only fix round.
+    1. The first attempt to arm the wake also runs in the watch thread. Nothing that asks the service manager runs before or instead of waiting for the child: a child that ends is reaped at once, and rotation goes on, also while a service query hangs. Test: early thread, the query hangs, the child ends.
+    2. "The service manager could not be asked" is not a failure: the row stays pending and is tried again within the watch. Failed is written only after a definite answer that the service is not there and cannot be started. Armed is still written only after a confirmed check. Test: the first query is unavailable, the second succeeds, and a watcher that was already running delivers.
+    3. The 2-minute notice depends on the clock, not on the end of the running attempt. If the row is still pending at 2 minutes, one log line and one mail go out, also if that attempt succeeds later. Test with an attempt that crosses the limit, and one that writes Armed after the notice.
+    4. The unit file is read through one opened handle: regular file only, no link followed, not blocking, at most 64 KiB. Anything else is a definite failure with its reason. Test with a FIFO.
+    5. The two coverage gaps of the review: a hook that exceeds its deadline, and a real background launch. Trace the tests to the single criteria.
+    Title and the new commit subject may complete the task only if all criteria are met afterwards. Otherwise both say (Refs TASK-b6b1278890774ef993d2ebc327862470-2146).
+    Clean independent review after publish. #5378 merges after this PR.
+  created_at: 2026-12-07T22:22:35.522882234Z
+  modified_at: 2026-12-07T22:22:35.522882234Z
   session_id: 01a2524c-d51e-79b1-ad0c-f2e46ff3bc77
   harness_version: 2.1.337 (Claude Code)
 history:
