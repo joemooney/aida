@@ -1021,6 +1021,10 @@ pub enum AgentCommand {
         /// Show only ended launcher sessions that carry a native resume id.
         #[clap(long)]
         ended: bool,
+
+        /// Show mail addresses for live agents on this host.
+        #[clap(long, conflicts_with_all = ["stale", "ended"])]
+        mail: bool,
     },
 
     /// Show active agent processes (alias of `list`).
