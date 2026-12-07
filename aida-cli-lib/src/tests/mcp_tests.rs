@@ -2061,9 +2061,13 @@ fn story2767_mcp_sender_seat_routes_cli_reply_to_successor() {
         entry
     };
     let mut original = register("claude", "original-holder");
+    original.native_session_id = Some(D1_SESSION.into());
     write_entry(&repo.main, &original).unwrap();
     {
-        let _env = AgentSessionIsolation::apply(&[("AIDA_ROTATION_SEAT", Some("Integration"))]);
+        let _env = AgentSessionIsolation::apply(&[
+            ("CLAUDE_CODE_SESSION_ID", Some(D1_SESSION)),
+            ("AIDA_AGENT_TYPE", Some("claude")),
+        ]);
         server
             .tool_send_message(
                 &json!({ "broadcast": true, "from": "original-holder", "body": "ready" }),
@@ -2168,6 +2172,31 @@ fn story2767_mcp_sender_seat_uses_served_projects_registry() {
 #[test]
 fn story2767_mcp_sender_seat_ignores_stale_env_for_registered_seatless_sender() {
     assert_sender_seat_from_served_project(None, Some("old-seat"));
+}
+
+// trace:STORY-2767 | ai:claude
+#[test]
+fn story2767_mcp_sender_seat_absent_without_a_row_in_the_served_project() {
+    let repo = crate::mailbox_view::tests::mail_repo();
+    let server = mk_server(&repo.main);
+    let (pid, root) = (std::process::id(), repo.main.clone());
+    let (role, name) = ("reviewer".into(), Some("holder".into()));
+    let mut holder = crate::agent_registry::register_existing_agent(
+        &repo.main, "codex", pid, role, None, root, name, None,
+    )
+    .unwrap();
+    holder.seat = Some("integration".into());
+    crate::agent_registry::write_entry(&repo.main, &holder).unwrap();
+    let _env = crate::test_env::AgentSessionIsolation::apply(&[(
+        "AIDA_ROTATION_SEAT",
+        Some("integration"),
+    )]);
+    server
+        .tool_send_message(&json!({ "broadcast": true, "from": "visitor", "body": "ready" }))
+        .unwrap();
+    let sent = crate::mailbox_store::read_local_messages(&repo.main).unwrap();
+    assert_eq!(sent[0].from_seat, None);
+    assert_eq!(crate::mailbox_cmd::reply_candidates(&sent[0]), ["visitor"]);
 }
 
 /// TASK-1928 / TASK-1918: MCP `send_message` trims `to` and stores a

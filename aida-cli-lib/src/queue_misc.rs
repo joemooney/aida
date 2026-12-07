@@ -357,10 +357,14 @@ pub fn resolve_mail_sender_seat() -> Option<String> {
     format_mail_sender_seat(crate::collect_mail_identity_facts().seat())
 }
 
-/// Resolve the sending session's seat in the project receiving the envelope.
-// trace:STORY-2767 | ai:codex
+/// The seat this session's own verified row records in the project receiving
+/// the envelope. Without such a row there is none: `AIDA_ROTATION_SEAT` may
+/// name a seat of another project, and a reply would reach its holder here.
+// trace:STORY-2767 | ai:codex ai:claude
 pub fn resolve_mail_sender_seat_in(project_root: &Path) -> Option<String> {
-    format_mail_sender_seat(crate::collect_mail_identity_facts_in(Some(project_root)).seat())
+    let facts = crate::collect_mail_identity_facts_in(Some(project_root));
+    facts.own_handle()?;
+    format_mail_sender_seat(facts.seat())
 }
 
 fn format_mail_sender_seat(seat: Option<&str>) -> Option<String> {
