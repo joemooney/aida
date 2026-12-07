@@ -809,6 +809,7 @@
       "gitlab_release_mirror_checks_embedded_build_identity",
       "gitlab_release_mirror_refuses_missing_assets"
     ],
+    "aida-ci-guards/script_merge_tests.rs": ["script_merge_scan"],
     "aida-cli-lib/src/tests/bug_1723_config_trust_tests.rs": [
       "detector_sees_through_test_regions_and_comments",
       "every_config_toml_site_is_inventoried_and_every_worktree_key_is_policy",
