@@ -16,7 +16,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T16:26:41.150482549Z
-modified_at: 2026-12-07T04:59:30.474738772Z
+modified_at: 2026-12-07T05:01:27.036361369Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:3a7976b7
@@ -256,6 +256,22 @@ comments:
     Nothing else. The title stays (Refs BUG-2861). The review happens after publish. If a point does not fit into the limit, stop and say which.
   created_at: 2026-12-07T04:59:12.372421929Z
   modified_at: 2026-12-07T04:59:12.372421929Z
+  session_id: 01a24459-c099-7012-aec1-290732dc800f
+  harness_version: 2.1.337 (Claude Code)
+- id: 01a24ee0-d2c4-78c1-b09a-93cc9dad9b9a
+  author: joe
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (PR #5318):
+    Verdict: CHANGES REQUESTED
+    Reviewed commit: 2827189ce5b6
+    Recorded: 2026-12-07T04:54:52.238413195+00:00
+    Findings:
+    1. Make the prescribed rebuild recover an unusable dirty marker, or refuse with the actual repair needed. The PR's contention test creates a directory at cache.db.dirty and verifies a warning telling the user to run `aida cache rebuild`. With that directory still there and SQLite unlocked, rebuild_loaded discards the marker read error and commits rows with an empty acknowledgement. Cache::dirty_projection treats the same directory as stale on every subsequent check. The CLI reports a successful repair, yet later strict loads can repeatedly rebuild the whole store and read-only list/search can refuse a current snapshot. Pinned main 29535c050608e6c9d7f25d43d81c06c32f976bfe ignores that path and reports a current cache after rebuild. Extend the test through the recovery command and its next freshness check. Any repair must preserve a marker published concurrently.
+    2. Preserve an acknowledged marker across direct authoritative refills. After a contention marker D is successfully acknowledged by `aida cache rebuild`, a subsequent whole-store save or metadata atomic update calls rebuild_with_redo with fence=None (cached_git_backend.rs:2023,2069). The new unconditional metadata write replaces the acknowledgement with an empty string while the filesystem still contains D. The just-rebuilt rows immediately appear stale, causing a second O(store) refill or stale advisory results. Pinned main 29535c050608e6c9d7f25d43d81c06c32f976bfe leaves the projection current after those same full-save operations. Preserve the prior acknowledgement for callers without a newly captured token, or capture the token at the appropriate pre-load boundary for those paths. Add coverage for an acknowledged marker followed by a normal full save.
+    3. Do not let the marker-aware source stamp erase a newer refresh request. Pause plain `aida cache refresh` after it loads H1. Let a canonical write commit H2 while a separate SQLite writer denies both projection and invalidation, publish the dirty token, and allow a reader to file the H2 refresh request. The first refresh can commit its H1 rows and return success while the new token is still unacknowledged. The new recorded_source_head returns None in that state, so cache_cmd.rs:204-216 unconditionally clears the H2 request and prints `cache fresh at (no head)`. The same command at pinned main 29535c050608e6c9d7f25d43d81c06c32f976bfe reads its H1 stamp and clears by target, preserving the H2 request. Keep the request and report pending or retry when the marker says the cache is stale. Exercise the newer-head request with the existing after-load pause seam.
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-12-07T05:01:26.596349976Z
+  modified_at: 2026-12-07T05:01:26.596349976Z
   session_id: 01a24459-c099-7012-aec1-290732dc800f
   harness_version: 2.1.337 (Claude Code)
 history:
