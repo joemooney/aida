@@ -6,3 +6,9 @@ last_by:
   vendor: claude
 result: done
 note: GC blocked by unreadable /proc cwd of systemd --user (BUG-2837 filed); dell1 freed by hand (315G).
+due_since: 2026-12-07T15:23:57.690966046Z
+due_reason: on CronJobFailed:worktree-lifecycle-gc
+due_failure:
+  trip_id: worktree-lifecycle-gc@2026-12-07T15:16:34.405292047Z
+  job: worktree-lifecycle-gc
+  error: 'exit 1: '
