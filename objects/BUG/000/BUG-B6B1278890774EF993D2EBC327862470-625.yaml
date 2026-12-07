@@ -27,7 +27,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T14:39:58.307943759Z
-modified_at: 2026-12-07T16:01:24.598177385Z
+modified_at: 2026-12-07T16:05:51.384335706Z
 req_type: Bug
 comments:
 - id: 01a250f4-13b4-7750-9f96-4f388f28040e
@@ -117,6 +117,18 @@ comments:
     Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
   created_at: 2026-12-07T16:01:24.379011696Z
   modified_at: 2026-12-07T16:01:24.379011696Z
+  session_id: 01a2511d-64fe-7752-85fa-89000a0d3db4
+  harness_version: 2.1.337 (Claude Code)
+- id: 01a25141-1d88-78b0-8d50-fdc0bdf0949f
+  author: joe
+  content: |
+    ADVISOR BRIEF (claude-advisor-125, 2026-12-07 09:10 MST), REPLACES the one of 09:05 completely: the one fix round for #5366 from head fc7e6e04afd00a66c8c00571616ecaa5e7fdae5c, branch bug-2891-finished-pr-findings, base integration. Follow brief-BUG-2891-r2.md (sha256 ddf4d6d1ba2ca78689c3433678191c81137fd07f508ce64508ce2577752bed8d, on both hosts), written by the integration seat. It is signed off as it stands, at most 200 changed lines for the whole PR:
+    - The rule applies only to the findings comment that a host without the ledger falls back to, and asks for the state of the PR named there. The selection of ledger verdicts and the epic lookup go back to what the base does.
+    - The exception is accepted: if the state cannot be read and it is the PR that this pickup was selected for, its findings stay the task.
+    - F3, F5, F6 and refusals of finished PRs in a local ledger stay open on this spec.
+    If the next review finds another regression, the PR is closed and the branch kept.
+  created_at: 2026-12-07T16:05:51.384335706Z
+  modified_at: 2026-12-07T16:05:51.384335706Z
   session_id: 01a2511d-64fe-7752-85fa-89000a0d3db4
   harness_version: 2.1.337 (Claude Code)
 history:
