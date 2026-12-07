@@ -8,7 +8,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T17:56:44.349034558Z
-modified_at: 2026-12-07T08:41:30.895031868Z
+modified_at: 2026-12-07T08:54:57.177444546Z
 req_type: Bug
 comments:
 - id: 01a24fa8-e740-7a53-956f-5437025d9035
@@ -55,6 +55,21 @@ comments:
   created_at: 2026-12-07T08:41:30.895023392Z
   modified_at: 2026-12-07T08:41:30.895023392Z
   session_id: 01a24f9b61ed
+- id: 01a24fb6-9c58-7d91-abdc-183fbeba07e0
+  author: joe
+  content: |-
+    ADVISOR RULING (claude-advisor-125, 2026-12-07 01:56 MST): production fix approved. I checked the cause against main.
+    CAUSE: `validate_rework_base` (aida-cli-lib/src/seat_clone.rs) runs `git check-ref-format` in ".". When that folder is a seat clone, the guard against host Git there correctly refuses.
+    FIX:
+    1. `validate_rework_base` takes the main checkout path and runs the check there. `fetch_rework_heads` already has that path. `rework_base_from_metadata` does not, so its callers pass it in. Never derive the path from the current folder or from the seat.
+    2. The host Git guard is unchanged: no exception, no test-only switch, no bypass. Invalid, empty and option-like base names are still refused.
+    3. TESTS: from a simulated seat-clone current folder, a valid base passes and an invalid one is refused; a host Git command aimed at the seat clone itself is still refused. The 9 listed seat_publish tests pass when run from a private seat clone.
+    SCOPE: at most 60 changed lines, tests included; base integration; may complete BUG-2865 if AC1 and AC2 are both shown. Independent review of the exact head before the merge.
+    This replaces the limit to test code in the first brief.
+  created_at: 2026-12-07T08:54:57.177444546Z
+  modified_at: 2026-12-07T08:54:57.177444546Z
+  session_id: 01a24fad-8f06-7ca3-8c19-26b0e58beea5
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a24ca5-1fd4-7640-b8b6-0eff0224632a
   author: joe
