@@ -884,27 +884,39 @@ pub enum OriginPublish {
 /// Commit-and-push a mutation of the node-alias map with the registry CAS
 /// push-wins loop (mirrors [`crate::alias::link_cas`]): pull, strict-load,
 /// mutate, save, commit, push; a rejected push resets and retries. Solo (no
-/// `origin`) commits locally. An `origin` that cannot be reached keeps the
-/// local commit and reports [`OriginPublish::Unreached`] so the caller can
-/// publish to the other hubs and warn, instead of failing a write that landed.
+/// `origin`) commits locally. Only a non-fast-forward triggers a CAS retry.
+/// Other push failures keep the commit. The CLI stops mirror publication
+/// when an allowed origin push fails or cannot be confirmed.
 // trace:BUG-B6B1278890774EF993D2EBC327862470-025 | ai:claude
+// trace:BUG-dba5aefa4a8f4b11ae8f4609ac7dd19a-017 | ai:codex
 #[cfg(feature = "native")]
 pub fn mutate_cas(
     store_root: &Path,
     describe: &str,
     mutate: impl Fn(&mut NodeAliasMap) -> Result<bool, String>,
 ) -> anyhow::Result<MutateCasOutcome> {
-    use crate::git_ops::{self, PushFailure, PushOutcome};
+    use crate::git_ops::{self, PushFailure, PushOutcome, StorePushRoute};
 
     const MAX_RETRIES: u32 = 10;
     let branch = git_ops::current_branch(store_root).unwrap_or_else(|_| "aida-store".to_string());
     let local_only = !git_ops::has_remote(store_root, "origin");
 
+    let origin_allowed =
+        || git_ops::store_push_route(store_root, "origin", &branch) == StorePushRoute::Allow;
+    let mut rejection = None;
     for attempt in 0..MAX_RETRIES {
         let committed = crate::db::with_store_write_lock(store_root, || {
             if attempt > 0 && !local_only {
                 // trace:BUG-2490 | ai:codex
-                git_ops::pull_rebase_store_retry(store_root, "origin", &branch)?;
+                git_ops::pull_rebase_store_retry(store_root, "origin", &branch).map_err(|err| {
+                    match &rejection {
+                        Some((push, rolled_back)) if origin_allowed() => {
+                            let saved = if *rolled_back { "The node label was not saved." } else { "Check whether the node label is still saved locally." };
+                            anyhow::anyhow!("Origin refused the push:\n{push}\nCould not refresh origin for the retry:\n{err:#}\n{saved} The mirrors were left unchanged. Run the same command again.")
+                        }
+                        _ => err,
+                    }
+                })?;
             }
             let mut map = NodeAliasMap::load_strict(store_root)?;
             let before = map.clone();
@@ -923,13 +935,22 @@ pub fn mutate_cas(
         let origin = if local_only {
             OriginPublish::NoOrigin
         } else {
-            match git_ops::push_exact_outcome(store_root, "origin", &sha, &branch)? {
+            let pushed = git_ops::push_exact_outcome(store_root, "origin", &sha, &branch)
+                .map_err(|err| {
+                    if origin_allowed() {
+                        anyhow::anyhow!("The node label was saved locally, but origin did not confirm the push:\n{err:#}\nOrigin may already have the label. The mirrors were left unchanged. Retry with `aida db sync --push`.")
+                    } else {
+                        err
+                    }
+                })?;
+            match pushed {
                 PushOutcome::Pushed => OriginPublish::Pushed,
                 PushOutcome::Failed {
                     kind: PushFailure::NonFastForward,
-                    ..
+                    stderr,
                 } => {
-                    let _ = git_ops::rollback_commit_if_head_matches(store_root, &sha);
+                    let rolled_back = git_ops::rollback_commit_if_head_matches(store_root, &sha);
+                    rejection = Some((stderr, matches!(rolled_back, Ok(true))));
                     continue;
                 }
                 PushOutcome::Failed { stderr, .. } => OriginPublish::Unreached(stderr),
