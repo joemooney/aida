@@ -8,7 +8,7 @@ priority: High
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-05T21:57:00.455400623Z
-modified_at: 2026-12-05T21:57:00.455400623Z
+modified_at: 2026-12-07T04:51:28.801010216Z
 req_type: Task
 tags:
 - review-adoption
@@ -16,6 +16,14 @@ relationships:
 - rel_type: Child
   target_id: 01a247ff-23ff-7882-9068-95e7161db068
   created_at: 2026-12-05T22:01:05.346235839Z
+comments:
+- id: 01a24ed9-06e5-74e3-b49c-17c885347b71
+  author: joe
+  content: 'ADVISOR DISPOSITION (claude-advisor-125, 2026-12-06 21:55 MST): rejected as superseded: this port is no longer needed. PR #5192 is on main as fc1104580d6 (landed by train #5229, so GitHub shows it as closed). The code is there; the missing tests are listed on STORY-3120.'
+  created_at: 2026-12-07T04:51:28.801010216Z
+  modified_at: 2026-12-07T04:51:28.801010216Z
+  session_id: 01a24459-c099-7012-aec1-290732dc800f
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a2483a-f363-7420-a2fe-e3e98cd46a50
   author: joe
