@@ -14,7 +14,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T05:02:39.123226385Z
-modified_at: 2026-12-07T07:54:10.769397770Z
+modified_at: 2026-12-07T08:57:56.396005266Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:c5934ee7
@@ -177,6 +177,33 @@ comments:
   modified_at: 2026-12-07T07:29:27.747053501Z
   session_id: 01a24459-c099-7012-aec1-290732dc800f
   harness_version: 2.1.337 (Claude Code)
+- id: 01a24fb9-589f-7791-bf43-150848ab3730
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: e661e0d489ff88ef08b9bcadd5330134daada161. Reviewed the branch diff from the origin/main merge base, the full pending patch against HEAD and the untracked inventory. Pending stable patch ID 422ca3325fef46b43c3a95688f6bd226bc8990cd. The round changes 134 lines including 86 outside tests. The existing merge accounts for the workflow delta.
+
+    - AC1: [evidence: behavioral-test] The production generation command builder forwards the three fake display values when started in the foreground of a terminal. The test compares the complete projected environment (aida-cli-lib/src/agent_launch.rs:7636 and aida-cli-lib/src/tests/story_2326_launch_tests.rs:83). Joe will perform manual image-paste verification in a new seat before closing the bug.
+    - AC2: [evidence: behavioral-test] The same builder strips all three values with either terminal missing, a different or unavailable foreground process group, or either of the two Claude modes with and without equals syntax. Existing tests cover headless, reviewer, background dispatch, and containment postures (aida-cli-lib/src/tests/story_2326_launch_tests.rs).
+    - AC3: [evidence: behavioral-test] The existing projection test covers unset and empty inputs, preserves nonempty values exactly, and checks the other environment entries. The Claude profile adds the three eligible keys through EnvPolicy (aida-cli-lib/src/vendors/profile.rs:127).
+
+    Deep pass covered exact, case-sensitive CLI matching, the equals form, the option terminator and short-option clusters, and zero or multiple option tokens and display values. Values remain OS strings. The display selection is reached through the regular generation command and applies only to the cleared Claude projection. The existing role, kind and containment checks still apply, and the terminal observation requires both streams and process-group equality. A script with its own terminal can satisfy the same foreground check. A dash-prefixed option value such as `--name -preview` can conservatively suppress display forwarding. The three existing callers now explicitly select the default projection and their assertions are intact.
+
+    Validation on the reviewed patch passed formatting and whitespace checks, 55 CI guard tests, 75 gate-path and command-registry tests, and all 48 fast checks. All five BUG-2848 tests passed in the broad run. I inverted the production process-group comparison in the frozen mutation job j20261207T082550854-2-0. The generation regression ran and failed on the foreground DISPLAY assertion (rc 101). The pending patch was restored byte for byte.
+
+    The broad launch suite exited 101 on both trees in the same seat. Every one of the patch's 52 failing tests also failed on unmodified `origin/main` at `9b274678a1b9`. All five BUG-2848 tests passed on the patch. The baseline had four additional failures.
+
+    ```text
+    Round 2      rc=101   340 passed   52 failed   2 ignored   39.67s
+    origin/main  rc=101   331 passed   56 failed   2 ignored   68.50s
+    ```
+
+    The corresponding lane jobs are `j20261207T080438699-2-0` and `j20261207T084705852-2-0`. The baseline snapshot matched all 3,781 tracked paths in `origin/main`.
+  created_at: 2026-12-07T08:57:56.396005266Z
+  modified_at: 2026-12-07T08:57:56.396005266Z
+  session_id: 01a24f7e6d7d
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a24eca-2de3-7ed3-a400-f0b198d6f836
   author: joe
