@@ -16,7 +16,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T05:03:51.761742825Z
-modified_at: 2026-12-07T14:06:33.044037413Z
+modified_at: 2026-12-07T14:18:21.906901004Z
 req_type: Task
 tags:
 - containment
@@ -645,6 +645,25 @@ comments:
   modified_at: 2026-12-07T13:31:54.826049150Z
   session_id: 01a250b0-c154-7951-b74d-437463dafa42
   harness_version: 2.1.337 (Claude Code)
+- id: 01a250de-b39a-7c83-a420-f5ebbc2d322a
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: 5e11271a0785f72506893b1069e53f73845385a1 plus its pending 60-line patch (48 additions, 12 deletions). Reviewed the merge-base diff against `origin/main` at aa5401efe9, the pending diff against HEAD, and the untracked-file list. The launcher merge retains f7e970a411c as its first parent.
+
+    - AC1: [evidence: behavioral-test] `task_4292_checks_plain_terminal_chains` in `aida-cli-lib/src/gate/review_authority.rs:805` rejects the three independently observed interpreter cases and accepts the requested terminal parents and init without an exe observation. `task_4292_scoped_launch_and_refusals` drives the parsed entry point, and `task_4292_confirmation_must_be_typed_at_terminal` exercises the controlling-terminal reader.
+    - AC2: [evidence: behavioral-test] `task_4292_child_gate` in `aida-cli-lib/src/tests/agent_launcher_tests.rs:5998` exercises lane-host preflight using the launched child's lease and grant with posture `none`.
+    - AC3: [evidence: behavioral-test] The parsed launch fixture checks unchanged configuration and refuses resume, background, and vendor passthrough.
+    - AC4: [evidence: behavioral-test] The audit fixtures cover the resolved cwd, the checked write before launch, sink refusals and failed startup. Registry posture and the multibyte torn-tail reader limitation stay deferred.
+    - AC5: [evidence: manual-inspection] `aida-cli-lib/src/agent_launch.rs:3475` emits the warning after the checked audit write. The audit row carries TASK-3048.
+    - AC6: [evidence: behavioral-test] The parsed fixture checks the plain-terminal hint and headless guidance. Hint usability with configured vendor flags stays deferred.
+
+    Authority and probe findings. Both terminal-operator callers require direct human evidence, the initial PID namespace, and a controlling foreground terminal with acceptable ancestry. The refusal-hint caller only checks eligibility. The launch caller additionally requires typed confirmation before it can permit a fresh opt-in. The procfs read sits within the existing PID identity and parent checks. A missing executable observation leaves both prior name checks in force. All observed names use the same arguments and the same interpreter rules, with the existing shell login prefix handling. Checked edge cases include an unreadable init executable, a deleted executable target, a Python script outside /usr/bin, and conflicting comm/argv/exe observations. The first Node refusal assertion failed against the unmodified ancestry function from f7e970a411c (standalone rustc regression, exit 101) and the updated ancestry fixture passed in the same harness (exit 0). Existing tests were retained. Copied or renamed interpreters and compiled terminal lookalikes are outside the ruling. The timing boundary for typed confirmation remains as documented in the PR.
+  created_at: 2026-12-07T14:18:21.906901004Z
+  modified_at: 2026-12-07T14:18:21.906901004Z
+  session_id: 01a250d974f7
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a249be-ef67-7e52-99b2-095fbb0345ed
   author: joe
