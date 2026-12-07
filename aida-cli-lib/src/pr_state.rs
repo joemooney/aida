@@ -2,6 +2,7 @@
 // trace:STORY-2688 | ai:codex
 use crate::forge_observed::Observed;
 use crate::gate::review_verdict::VerdictKind;
+use crate::{forge, pr_list::GhPr};
 use anyhow::{Context, Result};
 use chrono::Utc;
 use serde::{Deserialize, Serialize};
@@ -290,9 +291,16 @@ pub(crate) fn github_batch(
     root: &Path,
     timeout: Duration,
     output: crate::forge::BatchOutput,
+    origin: Option<&str>,
+    discover: bool,
 ) -> (Vec<Value>, Value) {
-    cached_batch(root, "github", || {
-        crate::forge::read_pr_batch(root, timeout, ",body,reviewDecision,updatedAt", output)
+    let extra = ",body,reviewDecision,updatedAt";
+    cached_batch::<GhPr>(root, "github", origin, || {
+        let repo = origin.and_then(|url| forge::pr_state_remote(url).ok());
+        if repo.is_none() && !discover {
+            anyhow::bail!("cannot resolve PR state repository");
+        }
+        forge::read_pr_batch(root, timeout, extra, output, repo)
     })
 }
 
@@ -420,19 +428,39 @@ pub(crate) fn display_rows(root: &Path, rows: &[Value], github: bool) -> BTreeMa
     displays
 }
 
-pub(crate) fn cached_batch(
+// trace:BUG-2873 | ai:codex
+pub(crate) fn cached_batch<T: serde::de::DeserializeOwned>(
     root: &Path,
     forge: &str,
+    origin: Option<&str>,
     batch: impl FnOnce() -> Result<Vec<Value>>,
 ) -> (Vec<Value>, Value) {
     let path = root.join(format!(".aida/cache/pr-display-{forge}.json"));
     let ttl = crate::landing_policy::load(root).pr_display_ttl;
-    let repository = crate::forge::origin_repository(root);
+    let repository = origin.and_then(forge::origin_repository);
+    let (url, route, id) = match forge {
+        "github" => ("url", "pull", "number"),
+        _ => ("web_url", "-/merge_requests", "iid"),
+    };
+    let cacheable = |(host, project): &(String, String), rows: &[Value]| {
+        rows.iter().all(|row| {
+            let Ok(link) = reqwest::Url::parse(row[url].as_str().unwrap_or_default()) else {
+                return false;
+            };
+            let path = format!("/{project}/{route}/{}", row[id]);
+            let same_host = link
+                .host_str()
+                .is_some_and(|h| h.eq_ignore_ascii_case(host));
+            let web = matches!(link.scheme(), "http" | "https");
+            web && same_host && link.path() == path && T::deserialize(row).is_ok()
+        })
+    };
     cached_batch_with(
         &path,
         repository,
         ttl,
         || Utc::now().timestamp_millis(),
+        cacheable,
         batch,
     )
 }
@@ -442,26 +470,34 @@ fn cached_batch_with(
     repository: Option<(String, String)>,
     ttl: Duration,
     now: impl Fn() -> i64,
+    cacheable: impl Fn(&(String, String), &[Value]) -> bool,
     batch: impl FnOnce() -> Result<Vec<Value>>,
 ) -> (Vec<Value>, Value) {
-    let cached =
+    let cached = repository.as_ref().and_then(|repo| {
         aida_core::seat_clone_detect::read_regular_file_result_with_limit(path, 9 * 1024 * 1024)
             .ok()
             .and_then(|body| serde_json::from_str::<BatchSnapshot>(&body).ok())
-            .filter(|s| repository.is_some() && s.repository == repository)
-            .filter(|s| s.fetched_at <= now());
+            .filter(|s| s.repository == repository && s.fetched_at <= now())
+            .filter(|s| cacheable(repo, &s.rows))
+    });
     let age = |at| Duration::from_millis(now().saturating_sub(at).max(0) as u64);
     let (kind, snapshot, reason) = if cached.as_ref().is_some_and(|s| age(s.fetched_at) < ttl) {
         ("cache", cached, None)
     } else {
         match batch() {
             Ok(rows) => {
+                let save = repository
+                    .as_ref()
+                    .is_some_and(|repo| cacheable(repo, &rows));
                 let snapshot = BatchSnapshot {
                     repository,
                     fetched_at: now(),
                     rows,
                 };
                 let _ = (|| -> Result<()> {
+                    if !save {
+                        return Ok(());
+                    }
                     let dir = path.parent().context("missing PR cache directory")?;
                     std::fs::create_dir_all(dir)?;
                     let mut tmp = tempfile::NamedTempFile::new_in(dir)?;
@@ -476,6 +512,10 @@ fn cached_batch_with(
                     "stale_cache"
                 } else {
                     "unavailable"
+                };
+                let error = match repository {
+                    Some(_) => error,
+                    None => anyhow::anyhow!("no origin for the cache; {error}"),
                 };
                 (
                     kind,
@@ -508,7 +548,9 @@ pub(crate) struct StateArgs {
 }
 pub(crate) fn run(args: &StateArgs) -> Result<()> {
     let root = crate::find_main_worktree_root()?;
-    let (rows, source) = github_batch(&root, STATE_TIMEOUT, crate::forge::pr_state_output);
+    let origin = crate::forge::pr_display_origin(&root);
+    let output = forge::pr_state_output;
+    let (rows, source) = github_batch(&root, STATE_TIMEOUT, output, origin.as_deref(), false);
     let display = display_rows(&root, &rows, true);
     let live = source["kind"] == "live";
     let facts = if rows.is_empty() {

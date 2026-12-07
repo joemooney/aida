@@ -416,11 +416,13 @@ fn pr_state_display_cache_refreshes_and_labels_failed_reads() {
     ] {
         let clock = || now + secs * 1000;
         let repo = Some(("github.com".into(), "o/r".into()));
-        let (rows, source) = cached_batch_with(&path, repo, Duration::from_secs(10), clock, || {
+        let batch = || {
             assert_ne!(secs, 4, "cache hit must skip the forge");
             anyhow::ensure!(!fail, "timeout");
             Ok(vec![row(secs as u64)])
-        });
+        };
+        let ttl = Duration::from_secs(10);
+        let (rows, source) = cached_batch_with(&path, repo, ttl, clock, |_, _| true, batch);
         assert_eq!(source["kind"], kind);
         assert_eq!(source["age_secs"].as_u64(), age);
         assert_eq!(source["reason"].as_str(), fail.then_some("timeout"));
@@ -441,7 +443,7 @@ fn bug_2873_untrusted_cache_files_are_ignored() {
     };
     let shown = |repo: &Option<(String, String)>| {
         let fail = || anyhow::bail!("offline");
-        cached_batch_with(&path, repo.clone(), Duration::ZERO, || 1, fail)
+        cached_batch_with(&path, repo.clone(), Duration::ZERO, || 1, |_, _| true, fail)
             .0
             .len()
     };
