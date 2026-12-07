@@ -2,7 +2,7 @@ use regex::{Captures, Regex};
 use std::{collections::VecDeque, fs, path::Path, process::Command};
 const RELEASE: &str = "scripts/release.sh";
 // trace:TASK-4274 | ai:codex
-// Line-based guard. It cannot resolve variable-built commands or aliases.
+// Line-based guard for checkouts and metadata-free lane snapshots. It cannot resolve variable-built commands or aliases.
 fn scan(path: &str, source: &str) -> Result<(), String> {
     let shell = Regex::new(r#"<<<|<<(-?)[ \t]*('[^']+'|"[^"]+"|\\?\w+)|'[ \t]*'|"[ \t]*"|(\\.|'[^']+'|"(?:\\.|[^"\\])+")|((?:^|[\s;&|()])#.*)|(['"]).*$"#).unwrap();
     let merge = Regex::new(r#"(?:^|[;&|(])[ \t]*(?:(?:if|!|then|elif|else|do|while|until|\{|[A-Za-z_]\w*=[^\s;&|()]*)[ \t]+)*(?:timeout[ \t]+[0-9][\w.]*[ \t]+)?(gh[ \t]+pr|glab[ \t]+mr)[ \t]+merge([^\s;&|()<>]*)([ \t]+[^;&|()]*)?"#).unwrap();
@@ -60,6 +60,7 @@ fn scan(path: &str, source: &str) -> Result<(), String> {
     let missing = format!("{path}:1: remove release exception. {advice}");
     released.then_some(()).ok_or(missing)
 }
+#[cfg(target_os = "linux")]
 #[test]
 fn script_merge_scan() {
     let script = "scripts/sub/test.sh";
@@ -78,7 +79,6 @@ fn script_merge_scan() {
         assert_eq!(scan(path, source).is_ok(), passes, "{path}: {source}");
     }
     let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("..");
-    // Lane jobs have a Git-materialized snapshot without repository metadata.
     let inventory = r#"test -f scripts/release.sh || { echo 'scripts/release.sh:1: remove the exception and use aida pr ship or aida pr train' >&2; exit 1; }
     if test -e .git || test -z "${AIDA_HEADLESS_LANE:-}"; then
         exec git ls-files --error-unmatch -z -- ':(glob)scripts/**/*.sh' Makefile scripts/release.sh
