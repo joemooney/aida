@@ -30,6 +30,7 @@ fn record(verdict: &str, at: &str, findings: &[&str]) -> JsonObj {
     let Value::Object(obj) = json!({
         "verdict": verdict,
         "reviewed_sha": HEAD,
+        "reviewed_branch": "work",
         "recorded_by": "claude-reviewer",
         "recorded_at": at,
         "findings": findings,
@@ -174,4 +175,29 @@ fn bug_2430_two_bound_refusals_refuse() {
     let err = resolve_rework_findings(&root, SPEC, SPEC, None)
         .expect_err("two current refusals are ambiguous");
     assert!(err.contains("PR-3288") && err.contains("PR-3291"), "{err}");
+}
+
+// BUG-2633 finding 1: a promotion review recorded for the lane's spec also
+// answers through the spec label; that path scopes it like the change key.
+// trace:BUG-2633 | ai:claude
+#[test]
+fn bug_2633_spec_projected_promotion_review_is_scoped_to_the_lane() {
+    let (_tmp, root) = root();
+    let _env = uncontained();
+    let findings = [
+        "BUG-2530: completion claim lacks a test",
+        "STORY-2325: stale index",
+    ];
+    let mut rec = record("request_changes", &ts(-60), &findings);
+    rec.insert("reviewed_branch".into(), json!("promote/integration-15"));
+    let url = "https://github.com/o/r/pull/4128#issuecomment-9";
+    rec.insert("comment_url".into(), json!(url));
+    append(&root, ChangeKey::pr(4128), Some(SPEC), rec);
+    let block = resolve_rework_findings(&root, SPEC, SPEC, None)
+        .unwrap()
+        .expect("the lane's own finding");
+    assert!(block.contains("\n1. STORY-2325: stale index"), "{block}");
+    for leak in ["BUG-2530", "4128", "\n2. "] {
+        assert!(!block.contains(leak), "{leak:?} leaked: {block}");
+    }
 }

@@ -6,7 +6,7 @@
 #[path = "support/test_git.rs"]
 mod test_git;
 
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use std::process::{Command, Output};
 
 fn aida(repo: &Path, home: &Path, path: &str, args: &[&str]) -> Output {
@@ -147,10 +147,7 @@ fn picked_role_policy(repo: &Path, home: &Path, path: &str, role: &str) {
     assert!(!output.contains("git_policy: write"), "{output}");
 }
 
-// trace:STORY-1486.ac325a99 | ai:codex
-// trace:STORY-1486.ac91839b | ai:codex
-#[test]
-fn noexec_verbose_prints_stakeholder_and_explicit_git_downgrades() {
+fn launch_preview_fixture() -> (tempfile::TempDir, PathBuf, PathBuf, String) {
     let tmp = tempfile::tempdir().expect("tempdir");
     let base = tmp.path().canonicalize().expect("canonical tempdir");
     let (repo, home, bin) = (base.join("repo"), base.join("home"), base.join("bin"));
@@ -229,6 +226,103 @@ fn noexec_verbose_prints_stakeholder_and_explicit_git_downgrades() {
         aida_core::scaffolding::launch_profile::RECIPE,
     )
     .unwrap();
+    (tmp, repo, home, path)
+}
+
+// trace:BUG-2838 | ai:codex
+#[test]
+fn agent_new_reports_unsupported_options_on_stderr() {
+    let (_tmp, repo, home, path) = launch_preview_fixture();
+    for (vendor, extra, messages) in [
+        (
+            "codex",
+            &["--permission-mode", "unused-permission-mode"][..],
+            &["warning: codex ignores --permission-mode"][..],
+        ),
+        (
+            "agy",
+            &[
+                "--permission-mode",
+                "unused-permission-mode",
+                "--model",
+                "unused-model",
+                "--rotate",
+            ],
+            &[
+                "warning: antigravity ignores --permission-mode",
+                "warning: antigravity ignores --model",
+                "warning: antigravity ignores --rotate",
+            ],
+        ),
+    ] {
+        let mut args = vec!["agent", "new", vendor, "--role", "advisor", "--no-exec"];
+        args.extend_from_slice(extra);
+        let out = aida(&repo, &home, &path, &args);
+        let stderr = String::from_utf8_lossy(&out.stderr);
+        let stdout = String::from_utf8_lossy(&out.stdout);
+        assert!(out.status.success(), "{args:?}: {stderr}\n{stdout}");
+        assert!(!stderr.contains("unexpected-agent-execution"), "{stderr}");
+        for message in messages {
+            assert!(stderr.lines().any(|line| line == *message), "{stderr}");
+        }
+        for unused_value in ["unused-permission-mode", "unused-model"] {
+            assert!(!stdout.contains(unused_value), "{stdout}");
+            assert!(!stderr.contains(unused_value), "{stderr}");
+        }
+    }
+
+    for (vendor, flag, reason) in [
+        (
+            "agy",
+            "--bg",
+            "antigravity does not support --bg (background launch is unsupported)",
+        ),
+        (
+            "agy",
+            "--sandbox",
+            "antigravity does not support --sandbox (Claude containment option)",
+        ),
+        (
+            "codex",
+            "--sandbox",
+            "codex does not support --sandbox (Claude containment option)",
+        ),
+        (
+            "claude",
+            "--bypass-sandbox",
+            "claude does not support --bypass-sandbox",
+        ),
+    ] {
+        let out = aida(
+            &repo,
+            &home,
+            &path,
+            &[
+                "agent",
+                "new",
+                vendor,
+                flag,
+                "--role",
+                "advisor",
+                "--no-exec",
+                "--format",
+                "human",
+            ],
+        );
+        let stderr = String::from_utf8_lossy(&out.stderr);
+        let stdout = String::from_utf8_lossy(&out.stdout);
+        assert_eq!(out.status.code(), Some(1), "{stderr}");
+        assert!(stderr.contains(reason), "{stderr}");
+        assert!(!stdout.contains("AIDA agent launch preview"), "{stdout}");
+        assert!(!stderr.contains("unexpected-agent-execution"), "{stderr}");
+    }
+}
+
+// trace:STORY-1486.ac325a99 | ai:codex
+// trace:STORY-1486.ac91839b | ai:codex
+#[test]
+fn noexec_verbose_prints_stakeholder_and_explicit_git_downgrades() {
+    let (_tmp, repo, home, path) = launch_preview_fixture();
     // trace:STORY-1486 | ai:codex
     for (extra, header) in [
         (
@@ -360,7 +454,7 @@ fn noexec_verbose_prints_stakeholder_and_explicit_git_downgrades() {
         String::from_utf8_lossy(&out.stderr)
     );
     assert!(stdout.contains("build root unavailable"), "{stdout}");
-    let linked = base.join("linked");
+    let linked = repo.with_file_name("linked");
     git(
         &repo,
         &["worktree", "add", "--detach", linked.to_str().unwrap()],

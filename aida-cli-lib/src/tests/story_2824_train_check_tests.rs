@@ -484,7 +484,7 @@ fn check_dispatch_carries_full_ci_override_without_writes() {
             status: false,
             abandon: None,
             sweep: false,
-            prs: vec![41],
+            prs: vec!["41".into()],
             all_ready: false,
             dry_run: false,
             local_ci: None,

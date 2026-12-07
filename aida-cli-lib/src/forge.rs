@@ -458,6 +458,29 @@ pub enum ChangeLookup {
     Unreachable(String),
 }
 
+// trace:BUG-2825 | ai:codex
+#[derive(Debug)]
+pub(crate) struct OpenChangesUnreachable {
+    message: String,
+    pub(crate) reason: String,
+}
+
+impl std::fmt::Display for OpenChangesUnreachable {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str(&self.message)
+    }
+}
+
+fn open_changes_lookup_error(spec: &str, lookup: ChangeLookup) -> anyhow::Error {
+    let message = format!("cannot establish open changes for {spec}: {lookup:?}");
+    match lookup {
+        ChangeLookup::Unreachable(reason) => {
+            anyhow::Error::msg(OpenChangesUnreachable { message, reason })
+        }
+        _ => anyhow::Error::msg(message),
+    }
+}
+
 /// STORY-516: adapt the orchestrator's `PrLookup` (main.rs) to the forge-neutral
 /// `ChangeLookup`. 1:1 state mapping — preserves the BUG-257 transient
 /// (`GhUnreachable` → `Unreachable`) vs definitive (`NoOpenPr` → `NoChange`)
@@ -973,7 +996,7 @@ pub trait Forge {
         match self.change_for_spec(spec)? {
             ChangeLookup::NoChange => Ok(Vec::new()),
             ChangeLookup::Found(change) => Ok(vec![change]),
-            unknown => anyhow::bail!("cannot establish open changes for {spec}: {unknown:?}"),
+            unknown => Err(open_changes_lookup_error(spec, unknown)),
         }
     }
 
@@ -1863,6 +1886,9 @@ pub fn origin_url(project_root: &Path) -> Option<String> {
 /// trace:EPIC-35 | ai:claude
 // trace:BUG-1109 | ai:codex
 pub fn resolve_forge_kind(project_root: &Path) -> ForgeKind {
+    if crate::forge_calls::read_only() {
+        return peek_forge_kind(project_root);
+    }
     if let Some(k) = read_forge_config(project_root) {
         if k == ForgeKind::None {
             if let Some(detected) = origin_url(project_root)
@@ -3240,10 +3266,7 @@ impl Forge for GitHubForge {
                     .collect()
             })
             .map_err(|unknown| {
-                anyhow::anyhow!(
-                    "cannot establish open changes for {spec}: {:?}",
-                    change_lookup_from_pr_lookup(unknown, "")
-                )
+                open_changes_lookup_error(spec, change_lookup_from_pr_lookup(unknown, ""))
             })
     }
 
@@ -4307,9 +4330,7 @@ impl Forge for GitLabForge {
                             || crate::pr_lookup::branch_name_references_spec(branch, id)
                     })
                 })
-                .map_err(|unknown| {
-                    anyhow::anyhow!("cannot establish open changes for {spec}: {unknown:?}")
-                })?;
+                .map_err(|unknown| open_changes_lookup_error(spec, unknown))?;
                 for change in matches {
                     if seen.insert(change.id) {
                         changes.push(change);
@@ -5304,10 +5325,32 @@ fn glab_spec_matches_page(
 /// trace:STORY-509 trace:BUG-257 | ai:claude
 fn glab_stderr_is_transient(stderr: &str) -> bool {
     // external-prose-classifier: forge::glab_stderr_is_transient
-    aida_core::external_tool_output::contains_any_case_insensitive(
-        stderr,
-        aida_core::external_tool_output::GLAB_NETWORK_TRANSIENT,
-    )
+    let stderr = stderr.trim().to_ascii_lowercase();
+    let detail = if stderr.starts_with("get ") {
+        stderr.split_once(": ").map_or("", |(_, detail)| detail)
+    } else {
+        stderr.as_str()
+    };
+    let status = detail
+        .strip_prefix("received ")
+        .or_else(|| detail.strip_prefix("http "))
+        .unwrap_or(detail)
+        .split_ascii_whitespace()
+        .next()
+        .filter(|code| code.len() == 3)
+        .and_then(|code| code.parse::<u16>().ok());
+    if let Some(status) = status {
+        return matches!(status, 502..=504);
+    }
+    let failure = if detail.starts_with("dial tcp ") || detail.starts_with("dial tcp: ") {
+        detail.rsplit(": ").next().unwrap_or(detail)
+    } else {
+        detail.strip_prefix("net/http: ").unwrap_or(detail)
+    };
+    aida_core::external_tool_output::GLAB_NETWORK_TRANSIENT.contains(&failure)
+        || detail
+            .strip_prefix("could not resolve host: ")
+            .is_some_and(|host| !host.is_empty() && host.split_ascii_whitespace().count() == 1)
 }
 
 #[derive(Debug, PartialEq, Eq)]
@@ -6799,6 +6842,7 @@ pub(crate) mod fake {
         pub(crate) open_for_branch: ChangeLookup,
         pub(crate) open_for_spec: ChangeLookup,
         pub(crate) all_for_spec: Option<Vec<ChangeRef>>,
+        pub(crate) spec_lookups: Arc<Mutex<std::collections::VecDeque<ChangeLookup>>>,
         pub(crate) merged_for_branch: ChangeLookup,
         pub(crate) author: Option<String>,
         /// What `change_metadata` reports for `is_draft` — scripts the
@@ -6858,6 +6902,7 @@ pub(crate) mod fake {
                 open_for_branch: ChangeLookup::NoChange,
                 open_for_spec: ChangeLookup::NoChange,
                 all_for_spec: None,
+                spec_lookups: Arc::default(),
                 merged_for_branch: ChangeLookup::NoChange,
                 author: Some("codex-bot".into()),
                 is_draft: false,
@@ -6943,7 +6988,10 @@ pub(crate) mod fake {
             Ok(self.open_for_branch.clone())
         }
         fn change_for_spec(&self, _: &str) -> Result<ChangeLookup> {
-            Ok(self.open_for_spec.clone())
+            let mut lookups = self.spec_lookups.lock().unwrap();
+            Ok(lookups
+                .pop_front()
+                .unwrap_or_else(|| self.open_for_spec.clone()))
         }
         fn open_changes_for_spec(&self, spec: &str) -> Result<Vec<ChangeRef>> {
             if let Some(rows) = &self.all_for_spec {
@@ -6952,7 +7000,7 @@ pub(crate) mod fake {
             match self.change_for_spec(spec)? {
                 ChangeLookup::NoChange => Ok(vec![]),
                 ChangeLookup::Found(change) => Ok(vec![change]),
-                unknown => anyhow::bail!("cannot establish open changes for {spec}: {unknown:?}"),
+                unknown => Err(open_changes_lookup_error(spec, unknown)),
             }
         }
         fn merged_change_for_branch(&self, _: &str) -> Result<ChangeLookup> {

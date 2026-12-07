@@ -1,4 +1,5 @@
 use super::*;
+use crate::session_start::pickup_pr_branch_with_retry;
 use tempfile::TempDir;
 
 fn init_repo() -> TempDir {
@@ -117,10 +118,80 @@ fn bug_2451_unknown_or_missing_head_never_allocates() {
         }),
     ] {
         forge.open_for_spec = lookup;
-        assert!(pickup_pr_branch(&forge, "BUG-2451", None).is_err());
+        assert!(pickup_pr_branch_with_retry(&forge, "BUG-2451", None, |_| true).is_err());
     }
     forge.open_for_spec = crate::forge::ChangeLookup::NoChange;
     assert_eq!(pickup_pr_branch(&forge, "BUG-2451", None).unwrap(), None);
+}
+
+// trace:BUG-2825 | ai:codex
+#[test]
+fn bug_2825_pickup_retry() {
+    use crate::forge::{fake::RecordingForge, ChangeLookup::*};
+    let forge = RecordingForge::new();
+    let timeout = Unreachable(crate::FORGE_LOOKUP_TIMED_OUT.into());
+    for (first, second) in [
+        (timeout.clone(), NoChange),
+        (Unreachable("connection refused".into()), NoChange),
+        (timeout.clone(), timeout),
+    ] {
+        *forge.spec_lookups.lock().unwrap() = [first, second.clone()].into();
+        let mut noticed = false;
+        let result = pickup_pr_branch_with_retry(&forge, "BUG-2825", None, |note| {
+            assert!(note.ends_with("retrying once"));
+            noticed = true;
+            true
+        });
+        assert!(noticed);
+        assert!(forge.spec_lookups.lock().unwrap().is_empty());
+        if second == NoChange {
+            assert_eq!(result.unwrap(), None);
+        } else {
+            let error = result.unwrap_err().to_string();
+            assert!(
+                error.ends_with("forge lookup timed out (retried once)"),
+                "{error}"
+            );
+        }
+    }
+    for message in ["HTTP 401 Unauthorized", "HTTP 404 Not Found"] {
+        *forge.spec_lookups.lock().unwrap() = [CliFailed(message.into()), NoChange].into();
+        let error =
+            pickup_pr_branch_with_retry(&forge, "BUG-2825", None, |_| panic!("unexpected retry"))
+                .unwrap_err();
+        assert!(error.to_string().contains(message));
+        assert_eq!(forge.spec_lookups.lock().unwrap().len(), 1);
+    }
+}
+
+// trace:BUG-2825 | ai:codex
+#[test]
+fn bug_2825_gitlab_http_error_is_not_retried() {
+    if crate::test_env::run_path_isolated_test() {
+        return;
+    }
+    let dir = TempDir::new().unwrap();
+    let glab = dir.path().join("glab");
+    let _binary =
+        crate::test_env::EnvVarGuard::set("AIDA_TEST_GLAB_BINARY", glab.to_str().unwrap());
+    crate::test_exec::write_executable(
+        &glab,
+        "#!/bin/sh\n[ \"$1\" = api ] || exit 0\necho lookup >> calls\n\
+         echo 'GET https://gitlab503.example/api/v4/projects/team%2Frepo/merge_requests: 404 Not Found' >&2\nexit 1\n",
+    );
+    let forge = crate::forge::GitLabForge::new(dir.path());
+    let mut retried = false;
+    let error = pickup_pr_branch_with_retry(&forge, "BUG-2825", None, |_| {
+        retried = true;
+        true
+    })
+    .unwrap_err();
+    assert!(error.to_string().contains("404 Not Found"), "{error}");
+    assert_eq!(
+        std::fs::read_to_string(dir.path().join("calls")).unwrap(),
+        "lookup\n"
+    );
+    assert!(!retried);
 }
 
 /// `--branch-style date` skips the slug attempt and goes straight to

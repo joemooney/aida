@@ -77,6 +77,14 @@ pub(crate) fn canonical_role_name(raw: &str) -> String {
 pub(crate) fn load_store_for_lookup(
     project_root: &std::path::Path,
 ) -> Option<aida_core::RequirementsStore> {
+    load_store_for_lookup_with_path(project_root).map(|(store, _)| store)
+}
+
+/// Return the distributed store path only when it supplied the requirements.
+// trace:BUG-2827 | ai:codex
+pub(crate) fn load_store_for_lookup_with_path(
+    project_root: &std::path::Path,
+) -> Option<(aida_core::RequirementsStore, Option<std::path::PathBuf>)> {
     let started = std::time::Instant::now();
     let _timing = STORE_LOOKUP_TIMER.get().map(|start| start());
     let store = load_store_uncounted(project_root);
@@ -112,12 +120,14 @@ pub(crate) fn store_load_totals() -> (u64, std::time::Duration) {
     )
 }
 
-fn load_store_uncounted(project_root: &std::path::Path) -> Option<aida_core::RequirementsStore> {
+fn load_store_uncounted(
+    project_root: &std::path::Path,
+) -> Option<(aida_core::RequirementsStore, Option<std::path::PathBuf>)> {
     // Git-canonical: walk up from project_root looking for an .aida/config.toml.
     if let Some(store_path) = aida_core::store_locate::detect_distributed_store_from(project_root) {
         if let Ok(backend) = aida_core::GitBackend::new(&store_path) {
             if let Ok(s) = aida_core::DatabaseBackend::load(&backend) {
-                return Some(s);
+                return Some((s, Some(store_path)));
             }
         }
     }
@@ -146,6 +156,7 @@ fn load_store_uncounted(project_root: &std::path::Path) -> Option<aida_core::Req
         .ok()
         .map(aida_core::Storage::new)
         .and_then(|s| s.load().ok())
+        .map(|store| (store, None))
 }
 
 // ── /proc namespace probe ───────────────────────────────────────────────────
@@ -275,6 +286,7 @@ pub(crate) const FACADE_EXTERNAL_LEAVES: &[(&str, &str)] = &[
     // trace:STORY-2492 | ai:codex — bounded execution transport, no decision authority.
     ("crate::command_output_with_timeout_capped", "existing bounded process transport for OpenSSH receipt signing/verification and Git blob reads"),
     ("crate::BoundedCommandOutput::Completed", "bounded process transport result; receipt trust decisions remain in gate/"),
+    ("crate::BoundedCommandOutput::TimedOut", "preserve the bounded process deadline as a typed I/O timeout for gate callers"),
     // trace:TASK-3115 | ai:codex
     ("crate::forge_lookup::forge_lookup_deadline", "shared caller deadline on mandate store snapshot subprocesses"),
     ("crate::bounded_process::kill_process_group", "terminate the mandate dirt query and its descendants on timeout or overflow"),

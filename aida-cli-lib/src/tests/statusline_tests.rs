@@ -3654,7 +3654,7 @@ fn client_trailer_guard_refusal_names_each_dead_reference() {
     let violations = validate_trailer_references(&commits, resolve);
     assert_eq!(violations.len(), 2, "got: {violations:?}");
 
-    let lines = format_trailer_guard_refusal("pr ship", &violations);
+    let lines = format_trailer_guard_refusal("pr ship", &violations, true);
     let joined = lines.join("\n");
     assert!(joined.contains("pr ship"), "names the surface: {joined}");
     assert!(joined.contains("STORY-99999"), "names missing id: {joined}");
