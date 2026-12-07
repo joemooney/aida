@@ -18,7 +18,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T13:34:49.846141501Z
-modified_at: 2026-12-07T18:31:59.091417730Z
+modified_at: 2026-12-07T18:40:22.002558634Z
 req_type: Task
 relationships:
 - rel_type: Child
@@ -233,6 +233,13 @@ comments:
   modified_at: 2026-12-07T18:13:27.973394542Z
   session_id: 01a2517c-f76f-7440-95ef-b441586f0d16
   harness_version: 2.1.337 (Claude Code)
+- id: 01a251ce-92a0-71a3-b9c7-5caee8d94d40
+  author: dirtlab
+  content: 'PR A size gate: the uncommitted diff on task-2141-hook-thread is 309 changed lines (299 additions, 10 deletions), including the three regression tests and the exec-context inventory move. The advisor''s 220-line cap blocks publication. Validation is in progress in the native lane.'
+  created_at: 2026-12-07T18:40:22.002558634Z
+  modified_at: 2026-12-07T18:40:22.002558634Z
+  session_id: 01a251c6a201
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a250b9-1006-7352-aefb-db01cbda2db2
   author: joe
