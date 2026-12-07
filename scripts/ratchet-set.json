@@ -250,7 +250,8 @@
         "story3120_post_hoc_propose_fixes_from_sarif_enforces_filters_and_exclusions",
         "story3120_auto_saves_sarif_git_ignored_and_honors_opt_out",
         "story3120_uncommitted_tracked_files_warning_reports_dirty_files",
-        "story3120_waivers_honor_trusted_base_flag_new_pr_and_audit_report"
+        "story3120_waivers_honor_trusted_base_flag_new_pr_and_audit_report",
+        "bug2856_bounded_lookup_past_64k_prefix_never_panics"
       ],
       "scope": "module"
     },
