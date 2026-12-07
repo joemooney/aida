@@ -567,6 +567,8 @@ ensure-agent-skill-hooks:
 # --no-build also skips the fast-tier gates that run cargo (the aida-ci-guards
 # lib tests); check-ratchets runs them, and CI's fast-gates job runs
 # check-ci-source in full.
+# trace:BUG-2828 | ai:codex — use the self-hosted runner's Node when PATH has none.
+check-ci-fast: export PATH := $(PATH):/opt/aida-actions-runner/externals/node24/bin
 check-ci-fast: ## Pre-push gate: every CI gate needing no build
 	@python3 scripts/check-ci-gates.py --tier fast --no-build
 

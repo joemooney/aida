@@ -861,10 +861,8 @@ fn parse_mountinfo(mounts: &[u8]) -> Result<Vec<MountEntry>> {
         }
         let dev = fields.next().context("missing device in mountinfo")?;
         let mut parts = dev.split(|&b| b == b':');
-        for _ in 0..2 {
-            anyhow::ensure!(parts.next().is_some_and(decimal), "invalid mount device");
-        }
-        anyhow::ensure!(parts.next().is_none(), "invalid mount device");
+        let valid = parts.by_ref().take(2).filter(|part| decimal(part)).count() == 2;
+        anyhow::ensure!(valid && parts.next().is_none(), "invalid mount device");
         let root = fields.next().context("missing mount root in mountinfo")?;
         let mountpoint = fields.next().context("missing mount point in mountinfo")?;
         let flags = fields.next().unwrap_or_default();
