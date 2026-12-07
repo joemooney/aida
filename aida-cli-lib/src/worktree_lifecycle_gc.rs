@@ -825,7 +825,7 @@ struct MountEntry {
 }
 
 // mountinfo encodes path whitespace and backslashes as octal escapes.
-fn decode_mount_path(field: &[u8]) -> PathBuf {
+fn decode_mount_path(field: &[u8]) -> Result<PathBuf> {
     use std::os::unix::ffi::OsStrExt;
 
     let mut decoded = Vec::with_capacity(field.len());
@@ -836,25 +836,39 @@ fn decode_mount_path(field: &[u8]) -> PathBuf {
                 decoded.push((a - b'0') * 64 + (b - b'0') * 8 + (c - b'0'));
                 rest = tail;
             }
+            _ if byte == b'\\' => anyhow::bail!("invalid mountinfo escape"),
             _ => {
                 decoded.push(byte);
                 rest = tail;
             }
         }
     }
-    PathBuf::from(std::ffi::OsStr::from_bytes(&decoded))
+    anyhow::ensure!(!decoded.contains(&0), "invalid mountinfo path");
+    Ok(PathBuf::from(std::ffi::OsStr::from_bytes(&decoded)))
 }
 
 fn parse_mountinfo(mounts: &[u8]) -> Result<Vec<MountEntry>> {
+    anyhow::ensure!(mounts.is_empty() || mounts.ends_with(b"\n"), "truncated");
     let mut entries = Vec::new();
     for line in mounts
         .split(|&b| b == b'\n')
         .filter(|line| !line.is_empty())
     {
         let mut fields = line.split(|&b| b == b' ');
-        let dev = fields.nth(2).context("missing device in mountinfo")?;
+        let decimal = |f: &[u8]| !f.is_empty() && f.iter().all(u8::is_ascii_digit);
+        for _ in 0..2 {
+            anyhow::ensure!(fields.next().is_some_and(decimal), "invalid mount ID");
+        }
+        let dev = fields.next().context("missing device in mountinfo")?;
+        let mut parts = dev.split(|&b| b == b':');
+        for _ in 0..2 {
+            anyhow::ensure!(parts.next().is_some_and(decimal), "invalid mount device");
+        }
+        anyhow::ensure!(parts.next().is_none(), "invalid mount device");
         let root = fields.next().context("missing mount root in mountinfo")?;
         let mountpoint = fields.next().context("missing mount point in mountinfo")?;
+        let flags = fields.next().unwrap_or_default();
+        anyhow::ensure!(!flags.is_empty() && flags != b"-", "missing mount flags");
         let separator = fields.find(|field| *field == b"-");
         anyhow::ensure!(separator.is_some(), "missing separator in mountinfo");
         let fs = fields
@@ -863,10 +877,14 @@ fn parse_mountinfo(mounts: &[u8]) -> Result<Vec<MountEntry>> {
         let options = fields
             .nth(1)
             .context("missing super options in mountinfo")?;
+        anyhow::ensure!(
+            !fs.is_empty() && !options.is_empty() && fields.next().is_none(),
+            "invalid mountinfo tail"
+        );
         entries.push(MountEntry {
             dev: dev.to_vec(),
-            root: decode_mount_path(root),
-            mountpoint: decode_mount_path(mountpoint),
+            root: decode_mount_path(root)?,
+            mountpoint: decode_mount_path(mountpoint)?,
             fs: fs.to_vec(),
             options: options.to_vec(),
         });
@@ -908,9 +926,57 @@ fn overlay_in_mountinfo(mounts: &[MountEntry], path: &Path, source: &(Vec<u8>, P
                     option
                         .strip_prefix(b"upperdir=")
                         .or_else(|| option.strip_prefix(b"workdir="))
-                        .is_some_and(|dir| decode_mount_path(dir).starts_with(path))
+                        .is_some_and(|dir| decode_mount_path(dir).map_or(true, |dir| dir.starts_with(path)))
                 }))
     })
+}
+
+// trace:BUG-2828 | ai:codex
+fn process_mounts_clear(process: &Path, path: &Path) -> bool {
+    let mounts = || parse_mountinfo(&std::fs::read(process.join("mountinfo"))?);
+    let Ok(mounts) = mounts() else {
+        return false;
+    };
+    !mounts.is_empty()
+        && mounts.iter().all(|mount| {
+            mount.mountpoint.is_absolute()
+                && mount.root.is_absolute()
+                && !mount.mountpoint.starts_with(path)
+                && !mount.root.starts_with(path)
+                && (mount.fs != b"overlay" || overlay_options_clear(&mount.options, path))
+        })
+}
+
+fn overlay_options_clear(options: &[u8], path: &Path) -> bool {
+    for option in options.split(|&b| b == b',') {
+        let mut fields = option.splitn(2, |&b| b == b'=');
+        let key = fields.next().unwrap_or_default();
+        if !matches!(
+            key,
+            b"lowerdir" | b"lowerdir+" | b"datadir+" | b"upperdir" | b"workdir"
+        ) {
+            continue;
+        }
+        let raw = fields.next().unwrap_or_default();
+        // Legacy overlayfs can apply a second escaping layer to these paths.
+        if raw.windows(4).any(|b| b == b"\\134") {
+            return false;
+        }
+        for layer in raw.split(|&b| key == b"lowerdir" && b == b':') {
+            let Ok(dir) = decode_mount_path(layer) else {
+                return false;
+            };
+            if !dir.is_absolute()
+                || dir.starts_with(path)
+                || dir
+                    .components()
+                    .any(|c| c == std::path::Component::ParentDir)
+            {
+                return false;
+            }
+        }
+    }
+    true
 }
 
 struct TargetOwners {
@@ -985,7 +1051,12 @@ fn target_verdict(
             }
         };
         let proc_root = test_proc::root();
-        aida_core::worktree_holders::check_cache_removal_in(&proc_root, path, std::process::id())?;
+        aida_core::worktree_holders::check_overlay_removal_in(
+            &proc_root,
+            path,
+            std::process::id(),
+            &process_mounts_clear,
+        )?;
         check_overlay_mounts(&proc_root, path)?;
         return match lease_path {
             Some(lease_path) if !absent(&lease_path)? => Ok(None),
@@ -2644,6 +2715,34 @@ mod tests {
             .unwrap_err()
             .to_string()
             .contains("cannot attribute"));
+        // trace:BUG-2828 | ai:codex
+        use aida_core::worktree_holders::{check_cache_removal_in, check_overlay_removal_in};
+        use std::os::unix::fs::PermissionsExt;
+        let fd = proc_root.join("234/fd");
+        std::fs::create_dir(&fd).unwrap();
+        std::fs::write(proc_root.join("234/stat"), "234 (service) S 1 1 1").unwrap();
+        std::fs::set_permissions(&fd, std::fs::Permissions::from_mode(0)).unwrap();
+        let check = || check_overlay_removal_in(&proc_root, &path, 234, &process_mounts_clear);
+        assert!(check_cache_removal_in(&proc_root, &path, 234).is_err());
+        std::fs::set_permissions(&private, std::fs::Permissions::from_mode(0)).unwrap();
+        assert!(check().unwrap_err().unverified.is_some());
+        std::fs::set_permissions(&private, std::fs::Permissions::from_mode(0o600)).unwrap();
+        let prefixed = format!("234 1 0:1 / {encoded}-other rw - tmpfs tmpfs rw\n");
+        std::fs::write(&private, prefixed).unwrap();
+        check().unwrap();
+        let overlay = |key| format!("/ /target rw - overlay overlay rw,{key}={encoded}/child\n");
+        for fields in [
+            format!("/ {encoded}/child rw - tmpfs tmpfs rw\n"),
+            format!("{encoded} /bind rw - tmpfs tmpfs rw\n"),
+            "/ / rw - tmpfs tmpfs rw".into(),
+            overlay("upperdir"),
+            overlay("workdir"),
+            overlay("lowerdir"),
+        ] {
+            std::fs::write(&private, format!("234 1 0:1 {fields}")).unwrap();
+            assert!(check().unwrap_err().unverified.is_some(), "{fields}");
+        }
+        std::fs::set_permissions(&fd, std::fs::Permissions::from_mode(0o700)).unwrap();
     }
 
     #[test]
@@ -2673,6 +2772,10 @@ mod tests {
         std::fs::write(targets.join("vanished/agent/lib"), [0u8; 500]).unwrap();
         // The kernel leaves an overlay's scratch directory unreadable.
         let scratch = overlays.join("gone/work/work");
+        // trace:BUG-2828 | ai:codex
+        let outside = targets.join("feature");
+        std::fs::set_permissions(&outside, std::fs::Permissions::from_mode(0o500)).unwrap();
+        std::os::unix::fs::symlink(&outside, scratch.join("outside")).unwrap();
         std::fs::set_permissions(&scratch, std::fs::Permissions::from_mode(0)).unwrap();
 
         // A young seat target retains the report's age guard. An ended
@@ -2726,6 +2829,9 @@ mod tests {
         std::fs::remove_file(reborn).unwrap();
         assert!(remove_target(&main, &rows[0]).unwrap());
         assert!(!rows[0].path.exists());
+        let outside_mode = std::fs::metadata(&outside).unwrap().permissions().mode();
+        assert_eq!(outside_mode & 0o777, 0o500);
+        std::fs::set_permissions(outside, std::fs::Permissions::from_mode(0o700)).unwrap();
         assert!(remove(&main, &rows[1], "origin/main").is_err());
         assert!(rows[1].path.exists());
         assert!(overlays.join("live").exists());

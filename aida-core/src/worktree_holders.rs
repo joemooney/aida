@@ -315,7 +315,18 @@ pub fn check_cache_removal_in(
     path: &Path,
     self_pid: u32,
 ) -> Result<(), WorktreeInUse> {
-    check_removal_in_impl(proc_root, path, self_pid, false)
+    check_removal_in_impl(proc_root, path, self_pid, false, None)
+}
+
+/// Overlay GC may supply mount evidence for a same-user permission denial.
+// trace:BUG-2828 | ai:codex
+pub fn check_overlay_removal_in(
+    proc_root: &Path,
+    path: &Path,
+    self_pid: u32,
+    mounts_clear: &dyn Fn(&Path, &Path) -> bool,
+) -> Result<(), WorktreeInUse> {
+    check_removal_in_impl(proc_root, path, self_pid, false, Some(mounts_clear))
 }
 
 /// [`check_worktree_removal`] over an explicit proc root and caller pid, so
@@ -326,7 +337,7 @@ pub fn check_removal_in(
     worktree: &Path,
     self_pid: u32,
 ) -> Result<(), WorktreeInUse> {
-    check_removal_in_impl(proc_root, worktree, self_pid, true)
+    check_removal_in_impl(proc_root, worktree, self_pid, true, None)
 }
 
 fn check_removal_in_impl(
@@ -334,8 +345,9 @@ fn check_removal_in_impl(
     worktree: &Path,
     self_pid: u32,
     exempt_caller: bool,
+    mounts_clear: Option<&dyn Fn(&Path, &Path) -> bool>,
 ) -> Result<(), WorktreeInUse> {
-    match scan_holders(proc_root, worktree, self_pid, exempt_caller) {
+    match scan_holders(proc_root, worktree, self_pid, exempt_caller, mounts_clear) {
         Ok(holders) if holders.is_empty() => Ok(()),
         Ok(holders) => Err(WorktreeInUse {
             worktree: worktree.to_path_buf(),
@@ -437,7 +449,7 @@ pub fn scan_holders_in(
     worktree: &Path,
     self_pid: u32,
 ) -> Result<Vec<WorktreeHolder>, ScanUnverified> {
-    scan_holders(proc_root, worktree, self_pid, true)
+    scan_holders(proc_root, worktree, self_pid, true, None)
 }
 
 fn scan_holders(
@@ -445,6 +457,7 @@ fn scan_holders(
     worktree: &Path,
     self_pid: u32,
     exempt_caller: bool,
+    mounts_clear: Option<&dyn Fn(&Path, &Path) -> bool>,
 ) -> Result<Vec<WorktreeHolder>, ScanUnverified> {
     // An empty base would match every path under `starts_with`.
     if worktree.as_os_str().is_empty() {
@@ -537,7 +550,9 @@ fn scan_holders(
         // Cache removal does not exempt the caller, and a process whose open
         // files could not all be checked is a possible holder.
         // trace:BUG-2684 | ai:claude
-        match holds(proc_root, pid, &inside, !exempt_caller) {
+        match holds(proc_root, pid, &inside, !exempt_caller, &|dir| {
+            mounts_clear.is_some_and(|check| check(dir, &canon))
+        }) {
             Ok(Some(hold)) => holders.push(WorktreeHolder {
                 pid,
                 command: command_of(proc_root, pid),
@@ -626,13 +641,20 @@ fn holds(
     pid: u32,
     inside: &dyn Fn(&Path) -> bool,
     strict: bool,
+    mounts_clear: &dyn Fn(&Path) -> bool,
 ) -> Result<Option<HoldKind>, String> {
     let dir = proc_root.join(pid.to_string());
+    let clear = std::cell::OnceCell::new();
+    let read_error = |what: &str, e: &std::io::Error| {
+        unreadable(&dir, pid, what, e, || {
+            *clear.get_or_init(|| mounts_clear(&dir))
+        })
+    };
     let link = |name: &str| -> Result<Option<PathBuf>, String> {
         match std::fs::read_link(dir.join(name)) {
             Ok(target) => Ok(Some(target)),
             Err(_) if !strict => Ok(None),
-            Err(e) => unreadable(&dir, pid, name, &e).map(|()| None),
+            Err(e) => read_error(name, &e).map(|()| None),
         }
     };
     if link("cwd")?.is_some_and(|p| inside(&p)) {
@@ -645,7 +667,7 @@ fn holds(
         return Ok(Some(HoldKind::Executable));
     }
     if strict {
-        if let Some(hold) = strict_fd_hold(&dir, pid, inside)? {
+        if let Some(hold) = strict_fd_hold(&dir, pid, inside, read_error)? {
             return Ok(Some(hold));
         }
     } else if let Ok(fds) = std::fs::read_dir(dir.join("fd")) {
@@ -667,7 +689,13 @@ fn holds(
 /// otherwise the holder is unknown.
 // trace:BUG-2684 | ai:claude
 #[cfg(unix)]
-fn unreadable(dir: &Path, pid: u32, what: &str, e: &std::io::Error) -> Result<(), String> {
+fn unreadable(
+    dir: &Path,
+    pid: u32,
+    what: &str,
+    e: &std::io::Error,
+    mounts_clear: impl FnOnce() -> bool,
+) -> Result<(), String> {
     use std::os::unix::fs::MetadataExt;
     if e.kind() == std::io::ErrorKind::NotFound || e.raw_os_error() == Some(libc::ESRCH) {
         return Ok(());
@@ -675,7 +703,7 @@ fn unreadable(dir: &Path, pid: u32, what: &str, e: &std::io::Error) -> Result<()
     // SAFETY: geteuid has no preconditions.
     let uid = unsafe { libc::geteuid() };
     if e.kind() == std::io::ErrorKind::PermissionDenied
-        && (std::fs::metadata(dir).is_ok_and(|m| m.uid() != uid) || exited(dir))
+        && (std::fs::metadata(dir).is_ok_and(|m| m.uid() != uid || mounts_clear()) || exited(dir))
     {
         return Ok(());
     }
@@ -704,7 +732,13 @@ fn exited(dir: &Path) -> bool {
 }
 
 #[cfg(not(unix))]
-fn unreadable(_dir: &Path, pid: u32, what: &str, e: &std::io::Error) -> Result<(), String> {
+fn unreadable(
+    _dir: &Path,
+    pid: u32,
+    what: &str,
+    e: &std::io::Error,
+    _mounts_clear: impl FnOnce() -> bool,
+) -> Result<(), String> {
     Err(format!("could not read {what} of pid {pid} ({e})"))
 }
 
@@ -717,10 +751,11 @@ fn strict_fd_hold(
     dir: &Path,
     pid: u32,
     inside: &dyn Fn(&Path) -> bool,
+    read_error: impl Fn(&str, &std::io::Error) -> Result<(), String>,
 ) -> Result<Option<HoldKind>, String> {
     let fds = match std::fs::read_dir(dir.join("fd")) {
         Ok(fds) => fds,
-        Err(e) => return unreadable(dir, pid, "the open files", &e).map(|()| None),
+        Err(e) => return read_error("the open files", &e).map(|()| None),
     };
     for (seen, fd) in fds.enumerate() {
         if seen == MAX_FDS_PER_PROCESS {
@@ -732,7 +767,7 @@ fn strict_fd_hold(
         match std::fs::read_link(fd.path()) {
             Ok(target) if inside(&target) => return Ok(Some(HoldKind::OpenFile(target))),
             Ok(_) => {}
-            Err(e) => unreadable(dir, pid, "an open file", &e)?,
+            Err(e) => read_error("an open file", &e)?,
         }
     }
     Ok(None)
@@ -891,6 +926,7 @@ mod tests {
         let err = check_cache_removal_in(&fake.root, &wt, 200).unwrap_err();
         assert!(err.holders.is_empty());
         assert!(err.unverified.unwrap().contains("pid 300 has more than"));
+        assert!(check_overlay_removal_in(&fake.root, &wt, 200, &|_, _| true).is_err());
         // Legacy worktree policy is unchanged.
         check_removal_in(&fake.root, &wt, 200).unwrap();
 
