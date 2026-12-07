@@ -8,9 +8,10 @@ use std::collections::{BTreeMap, BTreeSet};
 pub(crate) struct TierRun {
     pub id: u64,
     pub attempt: u64,
-    number: u64,
+    pub number: u64,
     pub tier: &'static str,
     pub workflow: String,
+    pub path: String,
     pub conclusion: String,
     pub jobs: Vec<Value>,
 }
@@ -74,6 +75,7 @@ pub(crate) struct TierSelection {
     conclusions: BTreeMap<String, String>,
     pub owned: BTreeSet<String>,
     pub selected: Vec<TierRun>,
+    pub newest_unavailable_ci: Option<(u64, u64, u64)>,
 }
 
 pub(crate) fn list(
@@ -201,6 +203,8 @@ pub(crate) fn latest_runs_at(
             marker
         } else if path == ".github/workflows/ci.yml" && jobs.is_empty() && conclusion == "cancelled"
         {
+            let order = Some((number, attempt, id));
+            result.newest_unavailable_ci = result.newest_unavailable_ci.max(order);
             "unavailable"
         } else {
             if path == ".github/workflows/ci.yml"
@@ -216,6 +220,7 @@ pub(crate) fn latest_runs_at(
         let candidate = TierRun {
             id,
             number,
+            path: path.clone(),
             attempt,
             tier,
             conclusion,
