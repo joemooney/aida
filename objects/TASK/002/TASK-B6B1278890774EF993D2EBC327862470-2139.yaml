@@ -15,10 +15,14 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T02:30:02.287208440Z
-modified_at: 2026-12-07T07:56:10.085011371Z
+modified_at: 2026-12-07T08:05:02.315723869Z
 req_type: Task
 tags:
+- deferred-comment:finding-hash:02ae06de
+- deferred-comment:finding-hash:1f9b862f
 - deferred-comment:finding-hash:4d159a32
+- deferred-comment:finding-hash:9a27846b
+- deferred-comment:finding-hash:e10a06dd
 relationships:
 - rel_type:
     custom: implemented-by
@@ -119,6 +123,54 @@ comments:
   created_at: 2026-12-07T07:56:10.085007856Z
   modified_at: 2026-12-07T07:56:10.085007856Z
   session_id: 01a24f4ca4cf
+- id: 01a24f88-e746-72a1-9125-9f20357d3e21
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:e10a06dd
+
+    from-review:TASK-B6B1278890774EF993D2EBC327862470-2139
+    Reviewed sha: dd22405c153c595572f6718fbc293d974198e3b5
+
+    AC2 requires proof from the newest full run and excludes a newer red, cancelled or unfinished FULL run. aida-cli-lib/src/ci_tested.rs:26–35 compares run_number across all rows with the CI path, and aida-cli-lib/src/forge_tier_runs.rs:204–207 applies the same ordering to jobless cancelled runs. latest_runs_at groups by workflow identity, so two workflow IDs at the same path on the same head can reach this code. With an older green workflow ID 1 at run number 100 and a newer red workflow ID 2 at run number 1, the reader returns the older green proof. A newer jobless cancelled run can lose the same comparison. Use comparable chronology or refuse ambiguous identities. Extend the response table with both cases. GitHub documents run_number as scoped to an individual workflow. https://docs.github.com/en/actions/reference/workflows-and-actions/contexts
+  created_at: 2026-12-07T08:05:01.894058274Z
+  modified_at: 2026-12-07T08:05:01.894058274Z
+  session_id: 01a24f8559a4
+- id: 01a24f88-e7da-75a1-acf0-1a244738c40b
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:1f9b862f
+
+    from-review:TASK-B6B1278890774EF993D2EBC327862470-2139
+    Reviewed sha: dd22405c153c595572f6718fbc293d974198e3b5
+
+    AC2 says that unfinished, red or malformed evidence means no proof. At aida-cli-lib/src/ci_tested.rs:34–47, a completed/success run can supply proof with an in-progress or failed ci-tier: full job if its marker step is completed/success and Build reports success. Likewise, the existing selector at aida-cli-lib/src/forge_tier_runs.rs:263 checks the aggregate conclusion field directly, so an in-progress Build row carrying a stale success conclusion also passes the new reader. These inconsistent snapshots must return no proof with a reason. Require successful completed tier and aggregate jobs in the reader and add response-table rows without changing the existing gate.
+  created_at: 2026-12-07T08:05:02.042795324Z
+  modified_at: 2026-12-07T08:05:02.042795324Z
+  session_id: 01a24f8559a4
+- id: 01a24f88-e866-7e60-8420-8d4d22611d92
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:02ae06de
+
+    from-review:TASK-B6B1278890774EF993D2EBC327862470-2139
+    Reviewed sha: dd22405c153c595572f6718fbc293d974198e3b5
+
+    AC2 and the advisor amendment require exactly one valid marker and refuse malformed or duplicate evidence. At aida-cli-lib/src/ci_tested.rs:38–47, a successful valid marker accompanied by a second CI-TESTED: <sha> row still yields proof. The candidate filter drops the second row before enforcing uniqueness, although the existing workflow fixture treats marker prefixes case-insensitively. Count marker-like rows before requiring the exact prefix, and add a mixed-case duplicate response case.
+  created_at: 2026-12-07T08:05:02.182036963Z
+  modified_at: 2026-12-07T08:05:02.182036963Z
+  session_id: 01a24f8559a4
+- id: 01a24f88-e8eb-74d0-8f41-e3a26e90b01b
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:9a27846b
+
+    from-review:TASK-B6B1278890774EF993D2EBC327862470-2139
+    Reviewed sha: dd22405c153c595572f6718fbc293d974198e3b5
+
+    AC2 requires an explanation when proof is unreadable. At aida-cli-lib/src/ci_tested.rs:63–69 and :93–94, a repository object path containing a newline explicitly exits without writing to fd 3 after stderr was redirected. The caller receives only 'Git probe failed:' with an empty detail. A failed write of the alternates file is also silent for the same reason. Report the failed operation on the captured descriptor.
+  created_at: 2026-12-07T08:05:02.315719794Z
+  modified_at: 2026-12-07T08:05:02.315719794Z
+  session_id: 01a24f8559a4
 history:
 - id: 01a24e74-23f6-75e3-931b-2138f9a894dc
   author: aida-session-start
