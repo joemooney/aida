@@ -1305,9 +1305,11 @@ effective seat lifetime cap and configuration origin. Each holder PID names its
 pid namespace (`<pid>@host`, or `<pid>@pidns:<inode>` for a sandboxed process,
 where the same number names an unrelated process). The cap is the one
 `aida role enter` enforces where you run the command, so a worktree's own
-`[seat] max_grant_hours` applies there. Text counts grants omitted when a record in
-their chain is revoked or has been expired for more than 24 hours. The
-inline agent-new roots are outside this inventory. This read-only report does
+`[seat] max_grant_hours` applies there. Text omits and counts a grant only if its
+chain is complete and a record in the chain is revoked or has been expired for
+more than 24 hours. Grants with incomplete chains stay listed even when a
+readable record meets either condition. Inline agent-new roots are outside this
+inventory. This read-only report does
 not renew grants or establish that the reader may present them. JSON carries
 these rows under `grant_inventory`, plus `mandate_diagnostics` with the effective
 mandate cap, its origin and rejected-record warnings. Lowering a mandate cap

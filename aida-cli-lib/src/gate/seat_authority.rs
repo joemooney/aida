@@ -4045,7 +4045,7 @@ fn grant_inventory(
             config_origin: cap.origin(MAX_GRANT_KEY),
             valid: rejection.is_none(),
             rejection,
-            omit_from_text: own_retired || chain.iter().any(retired),
+            omit_from_text: complete && (own_retired || chain.iter().any(retired)),
         });
     }
     report
