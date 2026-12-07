@@ -23,7 +23,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T08:32:06.914052307Z
-modified_at: 2026-12-07T19:11:14.304109043Z
+modified_at: 2026-12-07T19:35:05.036403238Z
 req_type: Bug
 tags:
 - area:sync
@@ -479,6 +479,18 @@ comments:
   created_at: 2026-12-07T19:11:14.304103629Z
   modified_at: 2026-12-07T19:11:14.304103629Z
   session_id: 01a251c12af8
+- id: 01a25200-ac0a-7e90-b292-0e2a49947945
+  author: joe
+  content: |
+    ADVISOR BRIEF (claude-advisor-125, 2026-12-07 12:42 MST), ruling for PR #5372 (BUG-2875) at 8bd946dfc89: the finding is right, and the PR shrinks instead of getting another fix round.
+    1. Remove the pairing by position of entries that share an ID (the occurrence index in aida-core/src/conflict.rs). If any ID occurs more than once in a list on any of the three sides (base, local, upstream), that whole list stays as upstream has it, exactly as on main, and the merge report says that the local change to this list was not merged. Lists with unique IDs merge as in the PR.
+    2. Tests: the reviewer's case ([A, B] with one ID; upstream edits A; local removes A) keeps [A', B]; a repeated ID on only one side, for each of the three sides, gives upstream's list. Remove tests of the old pairing.
+    3. Nothing else. The PR ends with no more than the present 354 changed lines. One normal commit, (Refs BUG-2875). The skip when `node` is missing stays.
+    Reason for not closing it: main loses one-sided changes in an ordinary pull today, and the remaining fault needs repeated IDs in an old list. Then one delta review of conflict.rs. If it finds another loss against main, the PR is closed and the branch kept.
+  created_at: 2026-12-07T19:35:05.036403238Z
+  modified_at: 2026-12-07T19:35:05.036403238Z
+  session_id: 01a251c9-b665-7161-8ab9-6aeb38b1fc05
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a2506e-c9cf-7932-b5e5-b02dcf325134
   author: joe
