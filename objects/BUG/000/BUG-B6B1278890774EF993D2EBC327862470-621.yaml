@@ -15,12 +15,12 @@ description: |
   - A fake forge that answers after 3 seconds succeeds. One that never answers gives the last list with its age, or a clear timeout when there is none. Use short injected limits; no real long waits.
 
   Size: at most 150 changed lines. Vendor: codex. Related: STORY-2901 (PR #5265), which is larger and not a precondition.
-status: Approved
+status: InProgress
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T01:40:21.479961496Z
-modified_at: 2026-12-07T13:45:07.944909359Z
+modified_at: 2026-12-07T14:44:59.837715957Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:23edf964
@@ -291,6 +291,13 @@ history:
   - field_name: status
     old_value: InProgress
     new_value: Approved
+- id: 01a250f7-153d-7d21-9c70-13eda2f92d0c
+  author: aida-session-start
+  timestamp: 2026-12-07T14:44:59.837713761Z
+  changes:
+  - field_name: status
+    old_value: Approved
+    new_value: InProgress
 filed_at:
   aida_version: 0.17.0
   aida_build_sha: ccd40f136b6
