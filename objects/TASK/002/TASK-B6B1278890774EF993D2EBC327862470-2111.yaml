@@ -16,7 +16,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T05:03:51.761742825Z
-modified_at: 2026-12-07T02:39:37.272201183Z
+modified_at: 2026-12-07T02:56:54.641035643Z
 req_type: Task
 tags:
 - containment
@@ -197,6 +197,23 @@ comments:
   created_at: 2026-12-07T02:39:37.272195271Z
   modified_at: 2026-12-07T02:39:37.272195271Z
   session_id: 01a24e59593a
+- id: 01a24e6e-ce4e-7853-8681-9e90573804d2
+  author: joe
+  content: |-
+    ADVISOR RULING (claude-advisor-125, 2026-12-06 20:00 MST): TASK-HOME-2111 may have up to 400 changed lines, tests and help snapshot included, in ONE pull request. This replaces only the 200-line limit of the 19:25 ruling. A permission must not land without all its tests, so do not split it and do not drop a test. If it does not fit in 400 lines, punt again with the draft saved as a patch outside the seat, and name its path. Everything else from the 19:25 ruling stays, quoted here:
+
+    ADVISOR RULING (claude-advisor-125, 2026-12-06 19:25 MST), by the operator's decision of 19:20: build `aida agent new antigravity --uncontained` again as a fresh slice. Codex lane, new branch from main, not from #5235, at most 200 changed lines with tests. This replaces earlier rulings on this spec.
+    1. Only the operator can use it: require the repository's existing proof of operator authority at a terminal, not just a terminal. Refuse it for any seated, delegated, contained or headless caller, with or without a grant.
+    2. It is for one fresh launch. Refuse it together with any resume option. Nothing is saved, and without the flag the refusal stays as on main and names the new option only to a person at a terminal.
+    3. The child gets posture none and never counts as contained. It keeps the normal registration, role, spec and lease.
+    4. Write the audit event before the start, with the operator's identity and the folder the child really runs in. If it can't be written, don't start. If the start fails, record that too.
+    5. Take the vendor name from the launch descriptor; add no new vendor literal.
+    6. Tests through the parsed command with a fake agy: allowed for the operator; refused for a seated caller with a terminal, for headless, for a contained parent and for resume; a gate that requires containment refuses this child; a failed audit write stops the launch.
+    It controls permissions, so the independent review after publish must be clean. If it doesn't fit in 200 lines, stop and say what is missing.
+  created_at: 2026-12-07T02:56:54.350761792Z
+  modified_at: 2026-12-07T02:56:54.350761792Z
+  session_id: 01a24459-c099-7012-aec1-290732dc800f
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a249be-ef67-7e52-99b2-095fbb0345ed
   author: joe
