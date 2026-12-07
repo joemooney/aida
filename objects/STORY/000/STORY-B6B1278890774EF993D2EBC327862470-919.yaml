@@ -44,6 +44,10 @@ feature: Uncategorized
 created_at: 2026-12-07T02:21:44.231440657Z
 modified_at: 2026-12-07T20:33:41.366067913Z
 req_type: Story
+relationships:
+- rel_type: Parent
+  target_id: 01a25236-9bce-7ab0-ae69-810c82d2aa5d
+  created_at: 2026-12-07T20:36:10.784573548Z
 comments:
 - id: 01a24e53-54a6-7a70-b2e5-b9a6c43e73b6
   author: joe
@@ -157,6 +161,12 @@ history:
   author: joe
   timestamp: 2026-12-07T12:46:02.414913800Z
   session_id: 01a2507a-436c-7282-bb93-20d3f6463e99
+  harness_version: 2.1.337 (Claude Code)
+  changes: []
+- id: 01a25239-4012-7032-96ea-2a8953f77bfa
+  author: joe
+  timestamp: 2026-12-07T20:36:53.394369736Z
+  session_id: 01a25210-9aac-79e0-91de-9c50964bfec6
   harness_version: 2.1.337 (Claude Code)
   changes: []
 filed_at:
