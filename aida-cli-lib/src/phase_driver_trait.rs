@@ -1832,7 +1832,7 @@ impl auto_complete::PhaseDriver for RealPhaseDriver {
             &self.project_root,
             branch,
             self.implementer_lease.as_deref().unwrap_or("(no-sess)"),
-            AutoQueueOrigin::SessionEnd,
+            AutoQueueOrigin::Drain,
         );
         require_review_handoff(&outcome)
     }
@@ -1959,7 +1959,7 @@ impl auto_complete::PhaseDriver for RealPhaseDriver {
                 &self.project_root,
                 &branch,
                 &uuid::Uuid::now_v7().to_string(),
-                AutoQueueOrigin::SessionEnd,
+                AutoQueueOrigin::Drain,
             );
             if let Some(review_spec) = outcome.review_spec.as_deref() {
                 drain_state::set_review_spec(&self.project_root, review_spec);
@@ -1971,7 +1971,7 @@ impl auto_complete::PhaseDriver for RealPhaseDriver {
                 AutoQueueStatus::Filed | AutoQueueStatus::SkippedNeedsAttention => {
                     render_auto_queue_outcome(&outcome);
                 }
-                AutoQueueStatus::AlreadyExists | AutoQueueStatus::SkippedByDesign => {}
+                _ => {}
             }
         }
 
