@@ -1,0 +1,32 @@
+id: 01a25042-4b84-7b22-b49c-bc2cebce9031
+spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-071
+title: 'Review PR-5345: [AI:codex] fix(seat): check the rework base in the main checkout (BUG-2865)'
+description: |
+  Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a25009`) for branch `bug-2865-base-check`.
+
+  - PR: <https://github.com/joemooney/aida/pull/5345>
+  - Branch: `bug-2865-base-check` → `integration`
+
+  ## Covers
+
+  - BUG-2865
+
+  ## Acceptance
+
+  - Generate a structured review prompt with `aida review prompt --pr 5345` and verify each spec's acceptance criteria.
+  - Approve and merge, or request changes by spec id.
+  - Mark this story `completed` once the PR is merged.
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-07T11:27:31.716965542Z
+modified_at: 2026-12-07T11:27:31.716965542Z
+req_type: Story
+filed_at:
+  code_sha: 0955a6227d905b036e467a1e97d30541f0a94b61
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: 0955a6227d
+  session: 01a250099803
