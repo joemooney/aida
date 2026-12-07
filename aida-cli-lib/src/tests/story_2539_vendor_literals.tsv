@@ -60,7 +60,7 @@ aida-cli-lib/src/agent_launch.rs|agent_initial_prompt_args|literal:codex	1
 aida-cli-lib/src/agent_launch.rs|agent_launch_context|typed:LaunchVendor	1
 aida-cli-lib/src/agent_launch.rs|agent_native_session_id_for_new|literal:claude	1
 aida-cli-lib/src/agent_launch.rs|agent_new_antigravity|literal:agy	2
-aida-cli-lib/src/agent_launch.rs|agent_new_antigravity|literal:antigravity	4
+aida-cli-lib/src/agent_launch.rs|agent_new_antigravity|literal:antigravity	3
 aida-cli-lib/src/agent_launch.rs|agent_new_antigravity|typed:Agy	2
 aida-cli-lib/src/agent_launch.rs|agent_new_antigravity|typed:HeadlessVendor	2
 aida-cli-lib/src/agent_launch.rs|agent_new_bg_dispatch|literal:claude	2

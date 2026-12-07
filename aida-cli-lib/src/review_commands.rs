@@ -3514,10 +3514,16 @@ fn handle_review_record_context_with_policy_at(
         path.display().to_string().dimmed()
     );
 
+    // A standalone draft's canonical change record is already its handoff.
+    // trace:BUG-2864 | ai:codex
+    let change_label_refusal = kind.requires_changes()
+        && change.is_some_and(|c| crate::gate::ledger::ChangeKey::parse(spec) == Some(c));
+    let standalone_refusal =
+        change_label_refusal && launch_context.is_some_and(|c| c.own_handoff().is_some());
     // BUG-802: with --pr, also write the orchestrator's phase-3 handshake at
     // the orchestrator-visible anchor. The verdict string is the tolerant-parse
     // canonical label so `auto_complete::Verdict::parse` accepts it byte-for-byte.
-    if let Some(n) = pr {
+    if let Some(n) = pr.filter(|_| !standalone_refusal) {
         // BUG-2403 (review finding 4c): a test may replace the spec record
         // here, as a concurrent reviewer could, to prove the handshake is
         // built from this handler's own object. trace:BUG-2403 | ai:claude
@@ -3701,7 +3707,7 @@ fn handle_review_record_context_with_policy_at(
             resolved_sha.clone(),
             Some(recorded_by.clone()),
         );
-        if launcher_collects_review {
+        if launcher_collects_review || standalone_refusal {
             eprintln!(
                 "  {} PR-{n}'s merge hold is armed by the launcher when it collects this verdict",
                 crate::glyph(crate::glyphs::Glyph::Info).cyan(),
@@ -3718,6 +3724,10 @@ fn handle_review_record_context_with_policy_at(
         }
     }
     if kind.requires_changes() {
+        if change_label_refusal {
+            println!("  {key}: refusal recorded with no spec to park.");
+            return Ok(());
+        }
         let detail = summary
             .filter(|s| !s.trim().is_empty())
             .unwrap_or_else(|| kind.label());

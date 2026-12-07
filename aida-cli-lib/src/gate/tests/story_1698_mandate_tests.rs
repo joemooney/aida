@@ -9,6 +9,7 @@ use crate::mandate::{
     emit_changed, statusline_segment, store_history_alias_ids, store_history_alias_map,
     store_history_versions, store_history_versions_optional, StoreHistoryBatch,
 };
+use MandateRefusal::SpecsUnresolved;
 
 const HEAD: &str = "1aca4e3e9251aaaaaaaaaaaaaaaaaaaaaaaaaaaa";
 const OLD: &str = "08834c6045a9bbbbbbbbbbbbbbbbbbbbbbbbbbbb";
@@ -416,10 +417,10 @@ fn a_non_advisor_seat_is_never_covered() {
 fn unresolved_specs_fail_closed() {
     let mut c = Case::ok();
     c.specs_resolved = false;
-    assert_eq!(c.decide(), Err(MandateRefusal::SpecsUnresolved));
+    assert_eq!(c.decide(), Err(MandateRefusal::SpecsUnresolved(None)));
     let mut c = Case::ok();
     c.specs = Vec::new();
-    assert_eq!(c.decide(), Err(MandateRefusal::SpecsUnresolved));
+    assert_eq!(c.decide(), Err(MandateRefusal::SpecsUnresolved(None)));
     let mut c = Case::ok();
     c.specs = vec![ShipSpec {
         id: "TASK-404".into(),
@@ -429,7 +430,7 @@ fn unresolved_specs_fail_closed() {
         current: None,
         history: Ok(Vec::new()),
     }];
-    assert_eq!(c.decide(), Err(MandateRefusal::SpecsUnresolved));
+    assert_eq!(c.decide(), Err(SpecsUnresolved(Some("TASK-404".into()))));
 }
 
 // ── Acceptance: stop takes effect immediately; ledger entries exist ────────
@@ -1440,7 +1441,7 @@ fn additional_trace_spec_can_restrict_but_cannot_supply_ship_authority() {
     let mut c = Case::ok();
     c.specs.push(spec("TASK-2"));
     c.specs_resolved = false; // No resolved named subject, even with trace IDs.
-    assert_eq!(c.decide(), Err(MandateRefusal::SpecsUnresolved));
+    assert_eq!(c.decide(), Err(MandateRefusal::SpecsUnresolved(None)));
 
     let mut c = Case::ok();
     c.candidates.clear();
@@ -1651,7 +1652,7 @@ fn mandate_ship_cover_passes_committed_trace_ids_to_the_decision() {
                         ]
                     );
                     // No approval/clearance is fabricated: the fixture decision refuses.
-                    Err(MandateRefusal::SpecsUnresolved)
+                    Err(MandateRefusal::SpecsUnresolved(None))
                 },
                 false,
                 None,
@@ -1659,7 +1660,7 @@ fn mandate_ship_cover_passes_committed_trace_ids_to_the_decision() {
         },
     );
     assert!(
-        matches!(result, Err(MandateRefusal::SpecsUnresolved)),
+        matches!(result, Err(MandateRefusal::SpecsUnresolved(None))),
         "{result:?}"
     );
 }
@@ -1744,7 +1745,7 @@ fn task_1800_dangling_trace_id_is_allowed_while_named_unknown_still_refuses() {
         current: None,
         history: Ok(Vec::new()),
     });
-    assert_eq!(c.decide(), Err(MandateRefusal::SpecsUnresolved));
+    assert_eq!(c.decide(), Err(SpecsUnresolved(Some("TASK-404".into()))));
 
     // Unreadable history on a trace-derived ID still fails closed.
     let mut c = Case::ok();
@@ -1771,7 +1772,7 @@ fn task_1800_dangling_trace_id_is_allowed_while_named_unknown_still_refuses() {
         current: Some(plain()),
         history: Ok(vec![plain()]),
     }];
-    assert_eq!(c.decide(), Err(MandateRefusal::SpecsUnresolved));
+    assert_eq!(c.decide(), Err(MandateRefusal::SpecsUnresolved(None)));
 }
 
 // trace:TASK-1800 | ai:antigravity

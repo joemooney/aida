@@ -522,9 +522,8 @@ fn bug_2710_deadline_finishes_one_session_before_yield_and_resume() {
     }
     // Model a first session consuming the entire allowance. Advance the
     // clock only once its lease file has actually been released.
-    let first = super::reap_quiet(repo.path(), None, || {
-        !lease_path(repo.path(), &ids[0]).exists()
-    });
+    let expired = || !lease_path(repo.path(), &ids[0]).exists();
+    let first = super::reap_quiet(repo.path(), None, expired, |_| true);
     assert_eq!((first.visited, first.reaped), (1, 1));
     assert_eq!(first.next_session.as_ref(), Some(&ids[1]));
     assert!(lease_path(repo.path(), &ids[1]).exists());
@@ -532,7 +531,8 @@ fn bug_2710_deadline_finishes_one_session_before_yield_and_resume() {
     let listing = String::from_utf8(listing.stdout).unwrap();
     assert!(!listing.contains("refs/heads/deadline-1"));
     assert!(listing.contains("refs/heads/deadline-2"));
-    let rest = super::reap_quiet(repo.path(), first.next_session.as_deref(), || false);
+    let resume = first.next_session.as_deref();
+    let rest = super::reap_quiet(repo.path(), resume, || false, |_| true);
     assert_eq!((rest.visited, rest.reaped, rest.next_session), (1, 1, None));
 }
 
@@ -601,7 +601,7 @@ fn bug_2710_ample_budget_matches_unbounded_reap_decisions() {
         let notes = holder.path().join("dirty2/notes");
         std::fs::write(&notes, "unsaved").unwrap();
         if budgeted {
-            let progress = super::reap_quiet(repo.path(), None, || false);
+            let progress = super::reap_quiet(repo.path(), None, || false, |_| true);
             assert_eq!(
                 (progress.visited, progress.reaped, progress.next_session),
                 (4, 1, None)
@@ -629,7 +629,7 @@ fn session_reap_defers_slow_terminal_evidence() {
     use std::time::{Duration, Instant};
     let (_tmp, root, tree, lease) = finished_review(2667);
     let id = Some(lease.id.as_str());
-    let skipped = super::reap_quiet(&root, id, || true);
+    let skipped = super::reap_quiet(&root, id, || true, |_| true);
     assert!(skipped.reaped == 0 && skipped.sub_phases.is_empty());
     assert_eq!(skipped.next_session.as_deref(), id);
     let deadline = Instant::now() + Duration::from_secs(4);
@@ -646,14 +646,136 @@ fn session_reap_defers_slow_terminal_evidence() {
     };
     let expired = || Instant::now() >= deadline;
     let deferred = crate::forge_lookup::with_forge_lookup_deadline_at(Some(deadline), || {
-        super::reap_quiet_with(&root, None, expired, slow)
+        super::reap_quiet_with(&root, id, expired, |_| true, super::reap_one, slow)
     });
     assert!(called.get() && Instant::now() < deadline + Duration::from_secs(3));
-    assert_eq!(deferred.next_session.as_deref(), id);
+    assert_eq!(deferred.next_session, None);
     assert_eq!(deferred.reaped, 0);
     assert!(tree.exists() && lease_path(&root, &lease.id).exists());
-    let resumed = super::reap_quiet_with(&root, id, || false, |_| Some(true));
+    let terminal = |_| Some(true);
+    let resumed = super::reap_quiet_with(&root, id, || false, |_| true, super::reap_one, terminal);
     let names: Vec<_> = resumed.sub_phases.iter().map(|(name, _)| *name).collect();
     assert_eq!(names, ["gc", "list", "classify", "teardown", "orphan-pins"]);
     assert_eq!((resumed.reaped, resumed.next_session), (1, None));
+}
+
+// trace:BUG-2860 | ai:codex
+#[test]
+fn bug_2860_reloads_cursor_after_interruption() {
+    use crate::shift::{load_reap_cursor, save_reap_cursor, state_path, REAP_CURSOR_FILE};
+    use std::panic::{catch_unwind, panic_any, AssertUnwindSafe};
+    let (_tmp, root, _, a) = finished_review(2860);
+    let mut b = a.clone();
+    b.id = "b2860".into();
+    b.scope = "PR-2861".into();
+    write_lease(&root, &b);
+    let path = state_path(&root);
+    let state = br#"{"reap_next_session":"legacy"}"#;
+    std::fs::write(&path, state).unwrap();
+    assert!(crate::shift::load_state(&path).unwrap().breaker.is_none());
+    let path = path.with_file_name(REAP_CURSOR_FILE);
+    let save = |next: Option<&str>| save_reap_cursor(&path, next);
+    for (stop, cursor) in [
+        (0, None),
+        (2860, Some(&b.id)),
+        (2861, None),
+        (1, Some(&a.id)),
+        (2860, Some(&b.id)),
+    ] {
+        let loaded = load_reap_cursor(&path);
+        let first = std::cell::Cell::new(true);
+        let expired = || {
+            if stop == 0 && !first.replace(false) {
+                panic_any(0_u32);
+            }
+            false
+        };
+        let classify = |pr| if stop != 1 { panic_any(pr) } else { Some(true) };
+        let teardown = |_: &std::path::Path, l: &SessionLease, _: Option<&str>| {
+            panic_any(if l.id == a.id { 1_u32 } else { 2 })
+        };
+        let resume = loaded.as_deref();
+        let run = || super::reap_quiet_with(&root, resume, expired, save, teardown, classify);
+        let result = catch_unwind(AssertUnwindSafe(run));
+        assert_eq!(result.unwrap_err().downcast_ref::<u32>(), Some(&stop));
+        assert_eq!(load_reap_cursor(&path), cursor.cloned());
+    }
+
+    let mut a = a;
+    a.worktree_path = root.clone();
+    write_lease(&root, &a);
+    let classify = |pr| Some(pr == 2861);
+    let teardown = super::reap_one;
+    let expired = || !lease_path(&root, &b.id).exists();
+    let result = super::reap_quiet_with(&root, None, expired, save, teardown, classify);
+    assert_eq!(result.reaped, 1);
+    assert_eq!(std::fs::read(state_path(&root)).unwrap(), state);
+    let loaded = load_reap_cursor(&path);
+    let cursor = loaded.as_deref();
+    let result = super::reap_quiet_with(&root, cursor, || false, save, teardown, classify);
+    assert_eq!((loaded, result.visited), (None, 1));
+}
+
+// trace:BUG-2860 | ai:codex
+#[test]
+fn bug_2860_restarts_from_listed_group_checkpoint() {
+    use crate::shift::{load_reap_cursor, save_reap_cursor, state_path, REAP_CURSOR_FILE};
+    use std::cell::{Cell, RefCell};
+    let (_tmp, root, _, a) = finished_review(2860);
+    for (id, pr, branch) in [("b", 2861, "bd"), ("c", 2862, "c"), ("d", 2863, "bd")] {
+        let tree = root.join(branch);
+        if !tree.exists() {
+            let args = ["worktree", "add", "-qb", branch, branch];
+            assert!(git(&root, &args).status.success());
+        }
+        let mut lease = a.clone();
+        lease.id = id.into();
+        lease.scope = format!("PR-{pr}");
+        lease.branch = branch.into();
+        lease.worktree_path = tree;
+        write_lease(&root, &lease);
+    }
+    let path = state_path(&root);
+    let path = path.with_file_name(REAP_CURSOR_FILE);
+    assert!(save_reap_cursor(&path, Some(&a.id)));
+    for (budget, calls, cursor, phases) in [
+        (-1_i32, &[][..], Some(a.id.as_str()), 2),
+        (5, &[2860, 2861, 2863][..], Some("b"), 3),
+        (2, &[2861, 2863][..], Some("c"), 3),
+        (2, &[2862, 2863][..], Some("d"), 4),
+        (1, &[][..], None, 2),
+    ] {
+        let loaded = load_reap_cursor(&path);
+        let remaining = Cell::new(budget.abs());
+        let seen = RefCell::new(Vec::new());
+        let save = |next: Option<&str>| {
+            if budget < 0 {
+                return save_reap_cursor(&path.join("blocked"), next);
+            }
+            assert!(save_reap_cursor(&path, next));
+            remaining.set(if budget == 1 { 0 } else { remaining.get() });
+            true
+        };
+        let teardown = |_: &std::path::Path, lease: &SessionLease, _: Option<&str>| {
+            assert_eq!(lease.id, "c");
+            "reaped".into()
+        };
+        let classify = |pr| {
+            seen.borrow_mut().push(pr);
+            remaining.set(remaining.get() - if pr == 2860 { 3 } else { 1 });
+            Some(pr == 2862)
+        };
+        let deadline = || remaining.get() <= 0;
+        let resume = loaded.as_deref();
+        let result = super::reap_quiet_with(&root, resume, deadline, save, teardown, classify);
+        assert_eq!(result.sub_phases.len(), phases);
+        assert_eq!(seen.into_inner(), calls);
+        assert_eq!(result.reaped, usize::from(calls.contains(&2862)));
+        assert_eq!(result.next_session.as_deref(), cursor);
+        assert_eq!(
+            load_reap_cursor(&path),
+            result.next_session,
+            "cursor persisted with budget {budget}"
+        );
+    }
 }
