@@ -44,6 +44,9 @@ import shlex
 import shutil
 import subprocess
 import sys
+from concurrent.futures import ThreadPoolExecutor
+from contextlib import ExitStack
+from threading import BoundedSemaphore, Lock
 
 CLI_DIR = os.path.dirname(os.path.abspath(__file__))
 ENTRY_RE = re.compile(r"^### `aida ([a-z][a-z0-9-]*)")  # ### `aida <cmd> ...`
@@ -86,14 +89,52 @@ def aida_binary():
     return os.path.abspath(resolved)
 
 
-def help_text(cmd):
-    args = cmd.split() if isinstance(cmd, str) else list(cmd)
+# trace:BUG-2871 | ai:codex
+WORKERS = min(8, os.cpu_count() or 1)
+_slots = BoundedSemaphore(WORKERS)
+_retry_lock = Lock()
+_cache_lock = Lock()
+_probe_pool = ThreadPoolExecutor(max_workers=WORKERS)
+_probes = {}
+
+
+def ordered_map(function, items):
+    with ThreadPoolExecutor(max_workers=WORKERS) as pool:
+        return list(pool.map(function, items))
+
+
+def help_probe(cmd):
+    path = tuple(cmd.split() if isinstance(cmd, str) else cmd)
+    with _cache_lock:
+        if path not in _probes:
+            _probes[path] = _probe_pool.submit(run_help, path)
+    return _probes[path].result()
+
+
+def run_help(path):
+    args = [aida_binary(), *path, "--help"]
     try:
-        return subprocess.run(
-            [aida_binary(), *args, "--help"], capture_output=True, text=True, timeout=20
-        ).stdout
-    except Exception:
-        return ""
+        with _slots:
+            result = subprocess.run(args, capture_output=True, encoding="utf-8", errors="replace", timeout=20)
+            if result.returncode < 0:
+                raise OSError(f"killed by signal {-result.returncode}")
+            return result
+    except (OSError, subprocess.TimeoutExpired):
+        # Drain all active probes before allowing one retry to run alone.
+        with _retry_lock, ExitStack() as stack:
+            for _ in range(WORKERS):
+                stack.enter_context(_slots)
+            try:
+                result = subprocess.run(args, capture_output=True, encoding="utf-8", errors="replace", timeout=60)
+                if result.returncode < 0:
+                    raise OSError(f"killed by signal {-result.returncode}")
+                return result
+            except (OSError, subprocess.TimeoutExpired) as error:
+                raise SystemExit(f"FAIL help probe — aida {' '.join(args[1:])}: {error}") from error
+
+
+def help_text(cmd):
+    return help_probe(cmd).stdout
 
 
 @functools.lru_cache(maxsize=None)
@@ -151,6 +192,7 @@ def help_command_paths():
     paths.update((cmd,) for cmd in help_all_commands())
 
     queue = list(paths)
+    ordered_map(help_text, queue)
     seen = set()
     while queue:
         path = queue.pop(0)
@@ -252,9 +294,10 @@ def parse_chapters(files):
     Each citation records the flag and, when the prose includes a concrete
     `aida a b c --flag` command, the full command path it names.
     """
-    documented = {}
     command_paths = help_command_paths()
-    for f in files:
+
+    def parse_chapter(f):
+        documented = {}
         with open(f) as fh:
             cur = None
             for line_no, line in enumerate(fh, 1):
@@ -317,6 +360,12 @@ def parse_chapters(files):
                             "line": line_no,
                         }
                     )
+        return documented
+
+    documented = {}
+    for chapter in ordered_map(parse_chapter, files):
+        for command, citations in chapter.items():
+            documented.setdefault(command, []).extend(citations)
     return documented
 
 
@@ -520,16 +569,7 @@ def subcommand_citations(files):
 def subcommand_unrecognized(cmd_path):
     """True when clap rejects the last word of cmd_path as an unknown subcommand."""
     # trace:BUG-1949 | ai:claude
-    try:
-        res = subprocess.run(
-            [aida_binary(), *cmd_path.split(), "--help"],
-            capture_output=True,
-            text=True,
-            timeout=20,
-        )
-    except Exception:
-        return False
-    return "unrecognized subcommand" in (res.stderr or "")
+    return "unrecognized subcommand" in (help_probe(cmd_path).stderr or "")
 
 
 def subcommand_misses(cites, unrecognized, known):

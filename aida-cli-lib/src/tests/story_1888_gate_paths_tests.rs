@@ -933,8 +933,7 @@ fn drive_tick_authority_inputs_are_private_to_the_gate() {
         "read_exclusions(",
         "spec_always_human_from(",
         "spec_signoff_from(",
-        "load_human_gates(",
-        "collect_held_prs(",
+        "collect_evidence(",
         "operator_principal(",
     ] {
         assert!(
@@ -942,7 +941,10 @@ fn drive_tick_authority_inputs_are_private_to_the_gate() {
             "with_live_tick_inputs must call {input}"
         );
     }
-    assert!(fn_body(&src, "collect_held_prs").contains("&changed_paths)"));
+    let evidence = fn_body(&src, "collect_evidence");
+    assert_eq!(evidence.matches("committed_tip(").count(), 1);
+    assert!(evidence.contains("collect_held_prs_with(") && evidence.contains("changed_paths("));
+    assert!(evidence.contains("human_gates_from_commit("));
     assert!(
         src.contains("\nfn changed_paths("),
         "changed_paths stays gate-private"

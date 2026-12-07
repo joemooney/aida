@@ -2666,6 +2666,72 @@ mod tests {
     }
 
     #[test]
+    // trace:TASK-dba5aefa4a8f4b11ae8f4609ac7dd19a-019 | ai:codex
+    fn task_019_malformed_bound_lease_stderr_hides_nonseat_checkout() {
+        use std::process::{Command, Stdio};
+        use std::time::{Duration, Instant};
+
+        if crate::test_env::is_path_isolated_process() {
+            let root = std::env::current_dir().unwrap();
+            let (_, mut holder) = bug2655_fixture(&root);
+            let lease = crate::leases::lease_path(Path::new(&holder.clone_path), "old-lease");
+            std::fs::create_dir_all(lease.parent().unwrap()).unwrap();
+            // An unterminated string makes the parser quote the path in its error.
+            std::fs::write(lease, format!("worktree_path = \"{}\n", holder.clone_path)).unwrap();
+            for kind in [Some(true), None, Some(false)] {
+                holder.checkout_is_primary = kind;
+                eprintln!("holder kind: {kind:?}");
+                assert!(!exited_holder_is_dead(&holder, Utc::now()), "{kind:?}");
+            }
+            return;
+        }
+
+        let dir = tempfile::tempdir().unwrap();
+        let stderr_file = tempfile::NamedTempFile::new_in(dir.path()).unwrap();
+        let thread = std::thread::current();
+        let name = thread.name().unwrap();
+        let mut child = Command::new(crate::aida_bin::current_executable_path().unwrap())
+            .current_dir(dir.path())
+            .env("TMPDIR", dir.path())
+            .env("AIDA_TEST_PATH_CHILD", name)
+            .args(["--exact", "--nocapture", "--test-threads=1", name])
+            .stdout(Stdio::null())
+            .stderr(stderr_file.reopen().unwrap())
+            .spawn()
+            .unwrap();
+        let deadline = Instant::now() + Duration::from_secs(15);
+        let status = loop {
+            if let Some(status) = child.try_wait().unwrap() {
+                break status;
+            }
+            if Instant::now() >= deadline {
+                child.kill().unwrap();
+                child.wait().unwrap();
+                panic!("malformed bound lease test child timed out");
+            }
+            std::thread::sleep(Duration::from_millis(10));
+        };
+        let stderr = std::fs::read_to_string(stderr_file.path()).unwrap();
+        assert!(status.success(), "{stderr}");
+        let checkout = canonical_clone_path(&dir.path().join("code"));
+        let message = "shared claim retained: cannot read exact lease old-lease";
+        let diagnostics: Vec<_> = stderr.split("holder kind: ").skip(1).collect();
+        assert_eq!(diagnostics.len(), 3, "{stderr}");
+        for (kind, detail) in [("primary", diagnostics[0]), ("unknown", diagnostics[1])] {
+            assert!(
+                !detail.contains(&checkout),
+                "{kind} holder exposed its checkout: {detail}"
+            );
+            assert!(
+                detail.lines().any(|line| line == message),
+                "{kind} holder did not emit the redacted lease warning: {detail}"
+            );
+        }
+        assert!(diagnostics[2].contains(&format!("{message}: ")), "{stderr}");
+        assert!(diagnostics[2].contains(&checkout), "{stderr}");
+    }
+
+    #[test]
     // trace:BUG-2655 | ai:codex
     fn bug2655_missing_seat_evidence_retains_claim() {
         let dir = tempfile::tempdir().unwrap();
