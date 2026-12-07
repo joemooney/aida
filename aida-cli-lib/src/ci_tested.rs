@@ -36,6 +36,11 @@ fn read_with_scratch(
     make_scratch: impl FnOnce() -> std::io::Result<tempfile::TempDir>,
 ) -> Result<TestedMerge> {
     let selection = latest_runs_at(head, pr, default_branch, &mut api)?;
+    // trace:TASK-HOME-2139 | ai:codex
+    ensure!(
+        !selection.ci_workflow_ids.contains(&0),
+        "invalid CI workflow ID 0"
+    );
     ensure!(
         selection.ci_workflow_ids.len() <= 1,
         "ambiguous CI workflow IDs"
@@ -53,11 +58,13 @@ fn read_with_scratch(
         .jobs
         .iter()
         .filter(|job| job["name"] == CI_AGGREGATOR_CHECK);
-    let first_build = build.next().context("missing Build job")?;
-    for job in std::iter::once(first_build).chain(build) {
-        let state = outcome(job)?;
-        ensure!(state == "success", "Build job is {state}");
-    }
+    let job = build.next().context("missing Build job")?;
+    ensure!(
+        build.next().is_none(),
+        "duplicate Build job {CI_AGGREGATOR_CHECK}"
+    );
+    let state = outcome(job)?;
+    ensure!(state == "success", "Build job is {state}");
     let job = run
         .jobs
         .iter()
@@ -130,6 +137,7 @@ fn shell(root: &Path, args: &[&str]) -> Result<String> {
 }
 
 #[cfg(test)]
+// trace:TASK-b6b1278890774ef993d2ebc327862470-2139.AC2 | ai:codex
 #[test]
 fn ci_tested_recorded_responses() {
     use crate::forge::tier_runs::fixture::HEAD as MERGE;
@@ -157,6 +165,7 @@ fn ci_tested_recorded_responses() {
     let skipped = step(format!("ci-tested: {MERGE}"), "skipped");
     let cases = json!([
         {"why":""},
+        {"why":"invalid CI workflow ID 0","workflow_id":0},
         {"why":"no FULL","tier":"fast","steps":[skipped]},
         {"why":"no FULL","workflow":".github/workflows/other.yml"},
         {"why":"FULL CI is failure","newer":"failure"},
@@ -170,7 +179,8 @@ fn ci_tested_recorded_responses() {
         {"why":"ci-tier: full job is in_progress","tier_status":"in_progress"},
         {"why":"ci-tier: full job is failure","tier_conclusion":"failure"},
         {"why":"Build job is in_progress","build_status":"in_progress"},
-        {"why":"Build job is failure","extra_build":true},
+        {"why":"duplicate Build job Build (ubuntu-latest)","extra_build":"success"},
+        {"why":"duplicate Build job Build (ubuntu-latest)","extra_build":"failure"},
         {"why":"missing ci-tested step","steps":[]},
         {"why":"step is skipped","steps":[skipped]},
         {"why":"step is failure","steps":[step(format!("ci-tested: {MERGE}"), "failure")]},
@@ -197,7 +207,7 @@ fn ci_tested_recorded_responses() {
             json!({
                 "id":id,"name":"CI","path":workflow,"event":"pull_request","head_sha":head,
                 "pull_requests":[{"number":1,"base":{"ref":"main"}}],"head_repository":{"id":1},
-                "head_branch":"feature","workflow_id":1,"run_attempt":1,"run_number":id,
+                "head_branch":"feature","workflow_id":case["workflow_id"].as_u64().unwrap_or(1),"run_attempt":1,"run_number":id,
                 "status":if state=="in_progress" {state} else {"completed"},"conclusion":state
             })
         };
@@ -233,8 +243,8 @@ fn ci_tested_recorded_responses() {
                         json!({"id":2,"run_id":id,"head_sha":head,"name":CI_AGGREGATOR_CHECK,"steps":[marker],
                             "status":case["build_status"].as_str().unwrap_or("completed"),"conclusion":"success"}),
                     ];
-                    if case["extra_build"] == true {
-                        jobs.push(json!({"id":3,"run_id":id,"head_sha":head,"name":CI_AGGREGATOR_CHECK,"status":"completed","conclusion":"failure"}));
+                    if let Some(conclusion) = case["extra_build"].as_str() {
+                        jobs.push(json!({"id":3,"run_id":id,"head_sha":head,"name":CI_AGGREGATOR_CHECK,"status":"completed","conclusion":conclusion}));
                     }
                     json!({"total_count":jobs.len(),"jobs":jobs})
                 }
@@ -246,6 +256,15 @@ fn ci_tested_recorded_responses() {
             };
             Ok(serde_json::to_vec(&payload)?)
         };
+        // trace:TASK-b6b1278890774ef993d2ebc327862470-2139.AC3 | ai:codex
+        if case["other_id"] == 2 && case["label"].is_null() {
+            let selection = latest_runs_at(head, 1, "main", api).unwrap();
+            assert_eq!(selection.ci_workflow_ids, [1, 2].into());
+            assert_eq!(selection.selected.len(), 2);
+            for (run, id) in selection.selected.iter().zip([10, 11]) {
+                assert_eq!((run.id, run.tier, run.bucket()), (id, "FULL", "pass"));
+            }
+        }
         let result = if case["newline"] == true {
             let newline = dir.path().join("repo\n");
             std::fs::rename(&root, &newline).unwrap();
