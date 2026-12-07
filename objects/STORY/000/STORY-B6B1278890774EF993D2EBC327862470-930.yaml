@@ -23,7 +23,7 @@ priority: High
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-07T13:18:26.970047482Z
-modified_at: 2026-12-07T14:43:03.655247393Z
+modified_at: 2026-12-07T14:43:32.034933717Z
 req_type: Story
 tags:
 - vendor:codex
@@ -172,6 +172,12 @@ comments:
   content: 'Lane exit evidence: retained branch `story-codex-session-guidance` at head `bf3b7cfad53dfeb3b322f2ee83511901537a9420`.'
   created_at: 2026-12-07T14:43:03.655244355Z
   modified_at: 2026-12-07T14:43:03.655244355Z
+  session_id: 01a250b6b000
+- id: 01a250f5-be42-7913-b538-bfec2834c4c6
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `story-codex-session-guidance` at head `unavailable`.'
+  created_at: 2026-12-07T14:43:32.034930424Z
+  modified_at: 2026-12-07T14:43:32.034930424Z
   session_id: 01a250b6b000
 history:
 - id: 01a250a8-7d73-70f1-ab86-2457dd62dcba
