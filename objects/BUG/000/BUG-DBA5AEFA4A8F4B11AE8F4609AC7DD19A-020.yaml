@@ -28,7 +28,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T05:17:54.499276551Z
-modified_at: 2026-12-07T16:09:27.429200279Z
+modified_at: 2026-12-07T16:32:17.946661912Z
 req_type: Bug
 tags:
 - merge-train
@@ -78,6 +78,22 @@ comments:
   modified_at: 2026-12-07T13:03:15.408535486Z
   session_id: 01a2507a-436c-7282-bb93-20d3f6463e99
   harness_version: 2.1.337 (Claude Code)
+- id: 01a25159-5396-73b1-9fe4-ac5f26562582
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: aaeba1af37472671ff856013e6543dc9dc7736e0 (matches origin/main). Reviewed the native seat's 45-line pending diff (Git object hash 5ee7fcfe488f58b3ba2da6e1f59f15b127d80b6d). No untracked additions were present.
+
+    AC4: [evidence: behavioral-test] The short-branch regression in aida-cli-lib/src/gate/tests/task_2067_trace_resolution_tests.rs:251 exercises the refusal and checks for the ID and full-ID guidance. The initial mandate and trace-resolution suite passed 432 tests with one ignored. After the fast gate flagged the test's direct dependency on the PR command layer, I switched it to the existing ship-service entry point. The revised dependency scan passed with zero additions. The affected suites are rerunning.
+
+    AC1–AC3 are deferred for this Refs-only slice. Short-ID resolution and its exclusion-equivalence cases remain open.
+
+    The parser still supplies the existing normalized IDs. An aggregate refusal retains its generic message, and a refusal for a particular missing record names that record. For multiple IDs, the existing evaluation order determines which refusal is displayed. Both refusal paths still return SpecsUnresolved, and the train preview still maps that refusal to Unavailable (aida-cli-lib/src/pr_train.rs:2921). The change introduces no authority or evidence path. The regression covers branch ID collection, mandate resolution, and the exclusion judge with a local store fixture.
+  created_at: 2026-12-07T16:32:17.946661912Z
+  modified_at: 2026-12-07T16:32:17.946661912Z
+  session_id: 01a251441e92
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a24eff-fb58-7b32-9f73-5c181ea45810
   author: joe
