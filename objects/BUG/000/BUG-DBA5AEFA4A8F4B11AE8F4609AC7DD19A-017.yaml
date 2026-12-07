@@ -11,12 +11,12 @@ description: |
   - If origin accepted the commit, the mirrors are pushed exactly as today.
   - A clone without a remote named origin behaves exactly as today.
   - A test with a reachable mirror and an unreachable origin, and one with an origin that rejects the push, fail on main and pass with the fix.
-status: Draft
+status: Approved
 priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-07T04:47:12.378557077Z
-modified_at: 2026-12-07T04:48:59.074834391Z
+modified_at: 2026-12-07T04:52:50.667960072Z
 req_type: Bug
 tags:
 - bridge
@@ -29,6 +29,16 @@ comments:
   modified_at: 2026-12-07T04:48:59.074834391Z
   session_id: 01a24459-c099-7012-aec1-290732dc800f
   harness_version: 2.1.337 (Claude Code)
+history:
+- id: 01a24ed8-f36b-72a0-ad7e-a9430075b54f
+  author: joe
+  timestamp: 2026-12-07T04:52:50.667956552Z
+  session_id: 01a24459-c099-7012-aec1-290732dc800f
+  harness_version: 2.1.337 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: Draft
+    new_value: Approved
 filed_at:
   code_sha: 29535c050608e6c9d7f25d43d81c06c32f976bfe
   branch: main
