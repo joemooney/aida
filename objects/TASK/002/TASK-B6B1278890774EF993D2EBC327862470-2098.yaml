@@ -15,7 +15,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T04:44:45.530542905Z
-modified_at: 2026-12-07T08:29:45.839586301Z
+modified_at: 2026-12-07T09:17:37.427475165Z
 req_type: Task
 relationships:
 - rel_type: Child
@@ -118,6 +118,18 @@ comments:
   created_at: 2026-12-07T08:29:45.839586301Z
   modified_at: 2026-12-07T08:29:45.839586301Z
   session_id: 01a24460-049a-7661-ade9-936df43a3f90
+  harness_version: 2.1.337 (Claude Code)
+- id: 01a24fcb-5dca-7553-9398-d1915718a158
+  author: joe
+  content: |
+    FOLLOW-UP NOTES from the review of promotion 106 (#5339, approved at 1b7eb853bdc). None blocks. All concern aida-ci-guards/script_merge_tests.rs, the scan of scripts for direct merges.
+    MISSED MERGES: a merge inside `$(...)` in double quotes or in backticks; after a case arm, after `f() {` on the same line, or after `command`; after a here-document name such as `END-HELP` or an arithmetic `<<`, which can hide everything that follows; in a Makefile recipe after `;` or with another recipe prefix; on the line after a comment that ends in a backslash. The exception for the release script matches flags as plain text, so a redirect target can pass as the pin.
+    FALSE ALARMS: a Bash array that only stores the text; files or paths that are not UTF-8 make the test panic.
+    TEST GAP: no pair of cases shows that the exception needs `--squash`.
+    ADVISOR: the scan is a safety net against accidents, not a security barrier. Take these up only together with other work on this file; no separate spec.
+  created_at: 2026-12-07T09:17:37.427475165Z
+  modified_at: 2026-12-07T09:17:37.427475165Z
+  session_id: 01a24fad-8f06-7ca3-8c19-26b0e58beea5
   harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a24486-766f-7f80-b70d-105d4dc5da05
