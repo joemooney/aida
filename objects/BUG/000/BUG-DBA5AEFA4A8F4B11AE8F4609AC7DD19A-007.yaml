@@ -21,12 +21,12 @@ description: |-
   - A generator that always times out: the staged merge is intact and the error names its location. A second launch resumes that merge.
 
   Size: ≤300 lines, split if larger. Vendor: codex.
-status: Approved
+status: InProgress
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T18:55:36.508823882Z
-modified_at: 2026-12-06T22:21:32.717723470Z
+modified_at: 2026-12-07T01:14:05.562209720Z
 req_type: Bug
 tags:
 - conflict-repair
@@ -95,6 +95,13 @@ history:
   author: joe
   timestamp: 2026-12-06T20:32:02.323249216Z
   changes: []
+- id: 01a24e10-ad7a-7cf2-8ff4-d858b758ba30
+  author: aida-session-start
+  timestamp: 2026-12-07T01:14:05.562206200Z
+  changes:
+  - field_name: status
+    old_value: Approved
+    new_value: InProgress
 filed_at:
   code_sha: a0e19da1119b545a74317d8ebb11f0c220daa6c4
   branch: main
