@@ -19,7 +19,9 @@ pub const NAME: &str = "aida-monitor";
 // 1.11.0: additive `LandModeChanged` event kind (STORY-2897).
 // 1.12.0: additive `CompletionWithheld` event kind.
 // trace:TASK-HOME-2092 | ai:codex
-pub const VERSION: &str = "1.12.0";
+// 1.13.0: additive `UncontainedLaunch` event kind.
+// trace:TASK-4292 | ai:codex
+pub const VERSION: &str = "1.13.0";
 
 /// Return the deliberately small set of fields promised to monitor consumers.
 /// Fields not named here remain implementation details even when they happen to

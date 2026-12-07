@@ -121,8 +121,11 @@ pub(crate) fn state(start: &Path, pr: u64) -> HoldState {
 
 /// [`state`] at a resolved store root.
 pub(crate) fn state_at(root: &Path, pr: u64) -> HoldState {
-    let events = store::read_file(root, ChangeKey::pr(pr));
-    let mut st = fold(&events);
+    state_from_events(root, pr, &store::read_file(root, ChangeKey::pr(pr)), false)
+}
+
+fn state_from_events(root: &Path, pr: u64, events: &[GateEvent], checked: bool) -> HoldState {
+    let mut st = fold(events);
     let marker = legacy::hold_marker_path(root, pr);
     if let Ok(meta) = std::fs::symlink_metadata(&marker) {
         let last = events
@@ -138,7 +141,11 @@ pub(crate) fn state_at(root: &Path, pr: u64) -> HoldState {
             (Some(_), None) => true,
         };
         if newer {
-            st.open = parse_hold_marker(std::fs::read_to_string(&marker), pr);
+            st.open = if checked {
+                store::read_regular(&marker).and_then(|body| parse_hold_marker(Ok(body), pr))
+            } else {
+                parse_hold_marker(std::fs::read_to_string(&marker), pr)
+            };
             st.open_source = st.open.as_ref().map(|_| OpenSource::LegacyMarker);
             st.placed_at = mtime;
             st.written_at = mtime;
@@ -146,12 +153,20 @@ pub(crate) fn state_at(root: &Path, pr: u64) -> HoldState {
             st.released = None;
             st.authorized = None;
         }
-    } else if !st.on_ledger {
+    } else if !checked && !st.on_ledger {
         st.release = std::fs::read(legacy::clearance_file_path(root, pr))
             .ok()
             .and_then(|b| serde_json::from_slice::<JsonObj>(&b).ok());
     }
     st
+}
+
+// trace:BUG-2864 | ai:codex
+pub(crate) fn confirmed_open(start: &Path, pr: u64) -> bool {
+    store_root(start).is_ok_and(|root| {
+        super::checked::read_change_events(&root, ChangeKey::pr(pr), &mut Default::default())
+            .is_ok_and(|events| state_from_events(&root, pr, &events, true).open.is_some())
+    })
 }
 
 /// The PRs whose ledger or legacy marker directory may hold a hold, read

@@ -1283,6 +1283,7 @@ pub(crate) fn ctx() -> TickCtx {
         optional_allowed: true,
         launch_allowed: true,
         state_error: None,
+        reap_cursor: None,
         log_path: PathBuf::from(LOG),
         clock: None,
         phase_trace: false,

@@ -130,7 +130,7 @@ pub(crate) fn tokens_match_with(
 
 /// Inode of the initial (host) pid namespace: the kernel reserves it
 /// (`PROC_PID_INIT_INO`); every other pid namespace gets another inode.
-const INITIAL_PID_NAMESPACE_INODE: &str = "4026531836";
+pub(super) const INITIAL_PID_NAMESPACE_INODE: &str = "4026531836";
 
 /// Prefix of a namespaced start identity: `pidns-<inode>/<start>`.
 const PID_NS_PREFIX: &str = "pidns-";
@@ -716,6 +716,142 @@ pub(crate) fn live_ancestry() -> Vec<ProcEntry> {
         cur = parent;
     }
     out
+}
+
+// trace:TASK-4292 | ai:codex
+pub(super) fn plain_terminal_ancestry(
+    mut pid: u32,
+    leader: u32,
+    observe: impl Fn(u32) -> Option<super::kernel_deps::ProcessObservation>,
+) -> bool {
+    let mut found = false;
+    let mut seen = std::collections::HashSet::from([pid]);
+    while let Some((parent, name, cmd, exe)) = observe(pid) {
+        let runner = |arg: &str| {
+            let bare = arg.rsplit('/').next().unwrap_or_default();
+            bare == "aida" || bare.starts_with("aida-") || bare.starts_with("aida_")
+        };
+        let Some(program) = cmd.first().filter(|arg| !arg.is_empty()) else {
+            return false;
+        };
+        let parents = [program.as_str(), name.trim_end()];
+        if name.trim_end().is_empty()
+            || is_agent_harness(name.trim_end(), &cmd)
+            || (seen.len() > 1
+                && parents
+                    .into_iter()
+                    .chain(exe.as_deref())
+                    .any(|name| runner(name) || !plain_parent_args(name, &cmd[1..], runner)))
+        {
+            return false;
+        }
+        if pid == 1 {
+            return found && parent == 0;
+        }
+        if parent == 0 || seen.len() >= 256 || !seen.insert(parent) {
+            return false;
+        }
+        found |= parent == leader;
+        pid = parent;
+    }
+    false
+}
+
+fn plain_parent_args(program: &str, args: &[String], runner: impl Fn(&str) -> bool) -> bool {
+    let shells = ["sh", "bash", "dash", "ash", "zsh", "ksh", "fish"];
+    let program = bare_command(program);
+    let shell = shells.contains(&program.strip_prefix('-').unwrap_or(&program));
+    let runtime = program.trim_end_matches(|c: char| c.is_ascii_digit() || c == '.');
+    if !shell {
+        // trace:TASK-4292 | ai:codex
+        if runtime == "python" {
+            return args.first().is_some_and(|script| {
+                script.strip_prefix("/usr/bin/").is_some_and(|name| {
+                    !matches!(name, "" | "." | "..") && !name.contains('/') && !runner(name)
+                })
+            });
+        }
+        let interpreters = [
+            "node", "nodejs", "bun", "deno", "perl", "ruby", "php", "lua", "tclsh", "expect",
+        ];
+        let name = runtime.strip_suffix('-').unwrap_or(runtime);
+        return !interpreters.contains(&name) || (name != runtime && runtime == program);
+    }
+    let short_flags = b"abefhiklmnptuvxBCHPT";
+    let option = |arg: &str| match arg {
+        "--noprofile" | "--norc" | "--posix" | "--login" => true,
+        _ => arg.strip_prefix(['-', '+']).is_some_and(|flags| {
+            !flags.is_empty() && flags.bytes().all(|flag| short_flags.contains(&flag))
+        }),
+    };
+    match args {
+        [flag, command] if flag == "-c" => {
+            let mut words = command.split([' ', '\t']).filter(|word| !word.is_empty());
+            let path = words.next().unwrap_or_default();
+            let literal = path
+                .bytes()
+                .all(|b| b.is_ascii_alphanumeric() || b"/._-".contains(&b));
+            literal
+                && shells.contains(&path.rsplit('/').next().unwrap_or_default())
+                && words.all(option)
+        }
+        [script, ..] if !script.is_empty() && !script.starts_with(['-', '+']) => !runner(script),
+        _ => args.iter().all(|arg| option(arg)),
+    }
+}
+
+// trace:TASK-4292 | ai:codex
+#[test]
+fn task_4292_checks_plain_terminal_chains() {
+    let legacy = [
+        ("herdr|server;bash", true),
+        ("/usr/bin/python3|/usr/bin/terminator;bash", true),
+        (
+            "ghostty;/bin/sh|-c|/bin/bash --posix;/bin/bash|--posix",
+            true,
+        ),
+        ("nodejs|aida_runner.js;bash", false),
+        ("nodejs|/opt/x/other.js;bash", false),
+        ("deno|eval|CODE;bash", false),
+        ("node;bash", false),
+        ("python3|script.py;bash", false),
+        ("python3|/home/u/script.py;bash", false),
+        ("python3|/usr/bin/../../tmp/x.py;bash", false),
+        ("perl|/usr/bin/x;bash", false),
+    ];
+    let observed = [
+        ("myrunner", "/usr/bin/node", "myrunner", false),
+        ("nodejs", "", "custom", false),
+        ("worker", "/usr/bin/python3.12", "custom|/opt/app.py", false),
+        (
+            "terminator",
+            "/usr/bin/python3.12",
+            "/usr/bin/python3|/usr/bin/terminator",
+            true,
+        ),
+        ("ghostty", "/usr/bin/ghostty", "ghostty", true),
+        ("herdr", "/usr/bin/herdr", "herdr|server", true),
+        ("herdr", "/usr/bin/herdr (deleted)", "herdr|server", true),
+        ("bash", "/usr/bin/bash", "-bash", true),
+        ("sh", "/usr/bin/dash", "sh|-c|/bin/bash --posix", true),
+    ];
+    let legacy = legacy.map(|(argv, ok)| ("", "", argv, ok));
+    for (comm, exe, terminal, accepted) in legacy.into_iter().chain(observed) {
+        let chain = format!("init;{terminal};aida");
+        let chain: Vec<_> = chain.split(';').collect();
+        let pid = chain.len() as u32;
+        let actual = plain_terminal_ancestry(pid, pid - 1, |pid| {
+            let args = chain[pid as usize - 1].split('|');
+            let (name, exe) = if pid == 2 && !comm.is_empty() {
+                (comm, exe)
+            } else {
+                (args.clone().next().unwrap(), "")
+            };
+            let exe = super::kernel_deps::process_exe_name(Path::new(exe));
+            Some((pid - 1, name.into(), args.map(str::to_owned).collect(), exe))
+        });
+        assert_eq!(actual, accepted, "{terminal}");
+    }
 }
 
 /// The leader of this process's POSIX session (`getsid(0)`).

@@ -429,7 +429,7 @@ pub(crate) fn handle_agent_command(cmd: &AgentCommand) -> Result<()> {
                 };
                 let (AgentNewCommand::Claude { common }
                 | AgentNewCommand::Codex { common, .. }
-                | AgentNewCommand::Antigravity { common }) = &mut resolved;
+                | AgentNewCommand::Antigravity { common, .. }) = &mut resolved;
                 common.role = role.clone();
                 common.spec = spec.clone();
                 common.delegate_seats = delegate_seats.clone();
@@ -1094,7 +1094,10 @@ pub(crate) fn agent_new_command_for_type(token: &str) -> Option<AgentNewCommand>
             common,
             spec_positional: None,
         }),
-        "antigravity" => Some(AgentNewCommand::Antigravity { common }),
+        "antigravity" => Some(AgentNewCommand::Antigravity {
+            common,
+            uncontained: false,
+        }),
         _ => None,
     }
 }
@@ -1302,7 +1305,7 @@ pub(crate) fn dispatch_agent_new(cmd: &AgentNewCommand, git_read_only: bool) -> 
             description.clone(),
             *no_mail_wake,
         ),
-        AgentNewCommand::Antigravity { .. } => agent_new_antigravity(
+        AgentNewCommand::Antigravity { uncontained, .. } => agent_new_antigravity(
             role.clone(),
             spec.clone(),
             *force,
@@ -1323,9 +1326,12 @@ pub(crate) fn dispatch_agent_new(cmd: &AgentNewCommand, git_read_only: bool) -> 
                 *allow_duplicate,
                 !*no_duplicate_check,
             ),
-            AgentDefaultFlagOptions::new(!*no_default_flags, extra_flags.clone(), None)
-                .delegating(delegate_seats.clone())
-                .declaring_git_policy(git_read_only),
+            AgentDefaultFlagOptions {
+                uncontained: Some(*uncontained),
+                ..AgentDefaultFlagOptions::new(!*no_default_flags, extra_flags.clone(), None)
+                    .delegating(delegate_seats.clone())
+                    .declaring_git_policy(git_read_only)
+            },
             name.clone(),
             description.clone(),
         ),
@@ -1822,6 +1828,7 @@ pub(crate) struct AgentDefaultFlagOptions {
     // Only agent-new CLI declarations; other callers retain their existing output.
     // trace:STORY-1486 | ai:codex
     pub(crate) declared_git_read_only: Option<bool>,
+    pub(crate) uncontained: Option<bool>,
 }
 
 impl AgentDefaultFlagOptions {
@@ -1838,6 +1845,7 @@ impl AgentDefaultFlagOptions {
             delegate_seats: Vec::new(),
             seat: None,
             declared_git_read_only: None,
+            uncontained: None,
         }
     }
 
@@ -2914,6 +2922,7 @@ pub(crate) fn agent_new_codex_wake(
         description,
         bypass_sandbox,
         no_mail_wake,
+        None,
     )
 }
 
@@ -2932,11 +2941,20 @@ pub(crate) fn agent_new_antigravity(
     show_prompt: bool,
     verbose: bool,
     prompt: AgentPromptOptions,
-    resume: AgentResumeOptions,
+    mut resume: AgentResumeOptions,
     flag_options: AgentDefaultFlagOptions,
     name: Option<String>,
     description: Option<String>,
 ) -> Result<()> {
+    // trace:TASK-4292 | ai:codex
+    let uncontained = flag_options.uncontained == Some(true);
+    let operator = uncontained
+        .then(|| crate::gate::seat_authority::terminal_operator(Some("uncontained")))
+        .transpose()?;
+    if uncontained && resume.direct_target.is_some() {
+        anyhow::bail!("--uncontained conflicts with --resume");
+    }
+    resume.prompt_enabled &= !uncontained;
     // TASK-1781: a contained parent refuses agy before the role picker.
     // trace:TASK-1952 | trace:TASK-1781 | ai:claude
     refuse_uncontained_child_of_contained_parent(&AgentLaunchConfig {
@@ -2978,12 +2996,13 @@ pub(crate) fn agent_new_antigravity(
     if bypass_sandbox {
         default_args.push("--dangerously-skip-permissions".to_string());
     }
+    let vendor = session::HeadlessVendor::Agy.profile();
     let config = AgentLaunchConfig {
         delegate_seats: Vec::new(),
-        agent_type: "antigravity",
+        agent_type: vendor.launch_name,
         binary: "agy",
         default_args,
-        prompt_style: session::HeadlessVendor::Agy.profile().interactive_prompt,
+        prompt_style: vendor.interactive_prompt,
         contained: false,
     };
     // STORY-495: `--bypass-sandbox` is an explicit posture; without it the
@@ -3004,8 +3023,9 @@ pub(crate) fn agent_new_antigravity(
         flag_options,
         name,
         description,
-        bypass_sandbox,
+        bypass_sandbox || uncontained,
         false,
+        operator,
     )
 }
 
@@ -3047,6 +3067,7 @@ pub(crate) fn agent_new_with_config(
         description,
         explicit_permission,
         false,
+        None,
     )
 }
 
@@ -3072,6 +3093,7 @@ pub(crate) fn agent_new_with_config_wake(
     description: Option<String>,
     explicit_permission: bool,
     no_mail_wake: bool,
+    operator: Option<String>,
 ) -> Result<()> {
     let base = cwd
         .map(std::path::PathBuf::from)
@@ -3130,12 +3152,17 @@ pub(crate) fn agent_new_with_config_wake(
         .as_deref()
         .map(crate::seat_rotation::sanitize_seat)
         .transpose()?;
+    let explicit_args = config.default_args.len();
     apply_agent_default_flags(
         &mut config,
         &project_root,
         flag_options,
         explicit_permission,
     )?;
+    anyhow::ensure!(
+        operator.is_none() || config.default_args.len() == explicit_args,
+        "--uncontained requires a fresh launch without vendor passthrough flags; drop --extra-flag or use --no-default-flags"
+    );
     drop(composition);
     // BUG-2151: a contained parent contains every child, whatever the flags.
     // Checked before any preview or side effect. trace:BUG-2151 | ai:claude
@@ -3421,7 +3448,34 @@ pub(crate) fn agent_new_with_config_wake(
     }
     // Retain routing intent through rotations; policy changes cannot downgrade it.
     let _wrapper_owner = wrapper.then(session::ClaudeWrapperComposition::enter);
-    run_tracked_agent_after_spawn(
+    let audit = if let Some(operator) = operator {
+        let cwd = plan.launch_cwd.canonicalize()?;
+        Some((operator, cwd, uuid::Uuid::new_v4().to_string()))
+    } else {
+        None
+    };
+    let record = |failure| -> Result<()> {
+        let Some((operator, cwd, attempt)) = &audit else {
+            return Ok(());
+        };
+        let kind = crate::events::EventKind::UncontainedLaunch {
+            vendor: config.agent_type.into(),
+            operator_shell_name: operator.clone(),
+            containment_debt: "TASK-3048".into(),
+            cwd: cwd.clone(),
+            failure,
+        };
+        let event = crate::events::Event::new(plan.current_spec.clone(), attempt, kind);
+        crate::events::emit_recorded(&plan.project_root, &event)
+            .map_err(anyhow::Error::msg)
+            .context("could not write the uncontained launch audit")
+    };
+    record(None)?;
+    if audit.is_some() {
+        eprintln!("warning: running without AIDA containment at the operator's request");
+    }
+    let started = std::cell::Cell::new(false);
+    let result = run_tracked_agent_after_spawn(
         &binary,
         &config,
         &plan,
@@ -3433,12 +3487,19 @@ pub(crate) fn agent_new_with_config_wake(
         launch_wake.state,
         rotate,
         || {
+            started.set(true);
             handle_guard.disarm();
             if let Some(receipt) = setup_receipt.as_mut() {
                 receipt.disarm();
             }
         },
-    )
+    );
+    if let Err(error) = &result {
+        if audit.is_some() && !started.get() {
+            record(Some(format!("{error:#}"))).with_context(|| format!("{error:#}"))?;
+        }
+    }
+    result
 }
 
 /// SPIKE-34: shape-mirror of `agent_new_with_config` for the `claude --bg`
