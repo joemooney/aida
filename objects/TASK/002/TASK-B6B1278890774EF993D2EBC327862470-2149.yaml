@@ -20,7 +20,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T21:31:19.741987942Z
-modified_at: 2026-12-07T23:04:21.641165952Z
+modified_at: 2026-12-07T23:06:37.544398735Z
 req_type: Task
 tags:
 - landing
@@ -65,6 +65,12 @@ comments:
   content: Implementer push e118af137681 declared this spec complete for its scope; Done until it lands.
   created_at: 2026-12-07T23:03:36.949446457Z
   modified_at: 2026-12-07T23:03:36.949446457Z
+  session_id: 01a25296849f
+- id: 01a252c2-5668-7161-b35e-3aeb47cc83da
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `task-2149-guard-partial` at head `e118af137681cb013c64e4c816ccf0e939209f9d`.'
+  created_at: 2026-12-07T23:06:37.544393543Z
+  modified_at: 2026-12-07T23:06:37.544393543Z
   session_id: 01a25296849f
 history:
 - id: 01a2526d-ef81-7121-9d46-a71ac1969b79
