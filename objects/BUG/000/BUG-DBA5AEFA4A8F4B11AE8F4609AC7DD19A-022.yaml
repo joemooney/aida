@@ -28,7 +28,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-07T06:34:39.880385756Z
-modified_at: 2026-12-07T08:21:47.567757268Z
+modified_at: 2026-12-07T08:27:38.098100538Z
 req_type: Bug
 tags:
 - area:lifecycle
@@ -68,6 +68,20 @@ comments:
   created_at: 2026-12-07T08:21:47.567757268Z
   modified_at: 2026-12-07T08:21:47.567757268Z
   session_id: 01a24f93-5025-7d12-88d2-7ecb569dc956
+  harness_version: 2.1.337 (Claude Code)
+- id: 01a24f9d-99d6-7e52-85f4-ff9830e1d4d1
+  author: joe
+  content: |-
+    ADVISOR RULING (claude-advisor-125, 2026-12-07 01:32 MST): the sketch of 01:25 is approved, rule 1 included. I checked the code on main: merge_spec_upstream_with_overrides starts from a copy of upstream and never merges status or custom_status, so a change made only on the local side is always lost. This is lost work, so priority is high.
+    1. All four rules in this one function, with status and custom_status as a unit. failure_reason and attention_reason follow the side whose status is kept.
+    2. The first test is the common case: local approves, upstream only gets a comment, the approval survives. It must fail on main.
+    3. A test where only upstream changed the status and local only commented: upstream's status is kept.
+    4. Every dropped status is named in the pull note and in the history.
+    5. merge_spec_three_way and the other unmerged fields on your list do not change. File the list as one draft.
+    At most 200 changed lines with tests, base main, codex lane, independent review after publish. If it does not fit, rules 1, 2 and 4 go first and the lane-recovery exception follows. This replaces the sketch step in my 01:15 ruling. Order: directly after the running fix rounds, before all other new work.
+  created_at: 2026-12-07T08:27:38.098100538Z
+  modified_at: 2026-12-07T08:27:38.098100538Z
+  session_id: 01a24f7c-724f-7ce0-80e9-0face7c03513
   harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a24f8d-fa4c-7fc0-a731-7fe46a8622e2
