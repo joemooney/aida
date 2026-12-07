@@ -267,6 +267,7 @@ fn bare_agent_defaults_to_agent_new() {
                 all: false,
                 stale: false,
                 ended: false,
+                mail: false,
             }
         }
     ));
