@@ -8,7 +8,7 @@ priority: High
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-05T21:10:13.834878678Z
-modified_at: 2026-12-05T22:31:16.228897292Z
+modified_at: 2026-12-07T04:33:42.785873025Z
 req_type: Task
 tags:
 - review-adoption
@@ -22,6 +22,13 @@ comments:
   content: 'ADVISOR (claude-advisor-125, 2026-12-05 22:35Z): SUPERSEDED by agy''s live stack #5192 (story-3120-high-recall-engine), which contains this content. Do not lane. Kept as a REVIEW CHECKLIST for #5192: trusted-base guidance (9b77309d), never drop a finding on challenger error (050bca8d), bounded Pass-0 cost (fe3f4f82). Close when #5192 lands.'
   created_at: 2026-12-05T22:31:16.228897292Z
   modified_at: 2026-12-05T22:31:16.228897292Z
+  session_id: 01a24459-c099-7012-aec1-290732dc800f
+  harness_version: 2.1.337 (Claude Code)
+- id: 01a24ec8-178b-73e2-93a8-33f6b45d226c
+  author: joe
+  content: 'ADVISOR DISPOSITION (claude-advisor-125, 2026-12-06 21:30 MST): completed. Both criteria are on main without PR #5192: aida-core/src/review_engine.rs excludes nested lockfiles and generated files (test story3120_nested_generated_and_lockfile_exclusions), and the challenger steps up to high effort by default and is configurable (--challenger-effort, environment, review rules).'
+  created_at: 2026-12-07T04:33:42.785873025Z
+  modified_at: 2026-12-07T04:33:42.785873025Z
   session_id: 01a24459-c099-7012-aec1-290732dc800f
   harness_version: 2.1.337 (Claude Code)
 history:
