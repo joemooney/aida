@@ -811,15 +811,6 @@ fn bug_2891_durable_findings_follow_the_named_change() {
     assert!(render(&plan, comments, Some(other), &|_| Some(Open)).contains(task));
     let spec = comment(30, &FINDINGS.replace("PR #3169", "BUG-051"));
     assert!(render(&plan, &[spec], None, &|_| unreachable!()).contains(task));
-    let mut cluster = item_plan();
-    cluster.mode = QueueWorkMode::Cluster;
-    cluster.anchor_display = "EPIC-1".into();
-    cluster.entries = ["BUG-052", "BUG-053"].into_iter().map(|spec| crate::queue_cmd::QueueWorkEntry {
-        queue: serde_json::from_str(r#"{"user_id":"u","requirement_id":"00000000-0000-0000-0000-000000000000","position":0,"added_by":"u","added_at":"2026-01-01T00:00:00Z"}"#).unwrap(),
-        spec_id: spec.into(),
-        status_at_plan: "Approved".into(),
-    }).collect();
-    assert!(render(&cluster, comments, None, &|_| Some(Open)).contains(task));
     let newer = comment(10, &FINDINGS.replace("3169", "42"));
     let prompt = render(&plan, &[current, newer.clone(), newer], None, &|key| {
         Some(if key == pr { Open } else { Merged })

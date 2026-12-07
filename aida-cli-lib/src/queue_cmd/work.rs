@@ -6050,23 +6050,16 @@ pub(crate) fn handle_queue_work(
         // change. trace:BUG-B6B1278890774EF993D2EBC327862470-021 | ai:claude
         // BUG-057: a brief newer than the last verdict is the task; the verdict's
         // findings become superseded context instead of the authoritative round.
+        // The assembly is a pure function so the whole path is testable.
         // trace:BUG-B6B1278890774EF993D2EBC327862470-057 | ai:claude
         let implementer_item = !role.eq_ignore_ascii_case("reviewer")
             && !plan_only
             && !guided
             && plan.mode == QueueWorkMode::Item;
-        let cluster_fallback = plan.mode == QueueWorkMode::Cluster
-            && !role.eq_ignore_ascii_case("reviewer")
-            && !plan_only
-            && !guided
-            && review_findings == ReviewResult::Unavailable;
-        let load_comments =
-            review_findings.findings().is_some() || implementer_item || cluster_fallback;
-        let spec_comments = if load_comments {
+        let spec_comments = if review_findings.findings().is_some() || implementer_item {
             let spec_id = plan
                 .entries
                 .first()
-                .filter(|_| !cluster_fallback)
                 .map(|entry| entry.spec_id.as_str())
                 .unwrap_or(plan.anchor_display.as_str());
             storage
