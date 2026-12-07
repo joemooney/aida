@@ -1455,8 +1455,10 @@ pub(crate) fn notice_hook_session(
                 session_id.as_deref(),
                 &binary,
             );
-            if let Ok(beat) = beat {
-                arm_prompt_mail_wake(&project_root, beat, crate::mailbox_wake_run::ensure_service);
+            // A row registered here stands in for the SessionStart write that
+            // was lost, so it gets that write's mail wake too.
+            if let Ok(agent_registry::Heartbeat::Reregistered(entry)) = beat {
+                arm_launch_mail_wake(&project_root, &entry);
             }
         }
     }
@@ -1487,26 +1489,6 @@ fn arm_launch_mail_wake(
         },
         crate::mailbox_wake_run::ensure_service,
     );
-    warn_mail_wake(armed);
-}
-
-// trace:TASK-HOME-2141 | ai:codex
-pub(crate) fn arm_prompt_mail_wake(
-    root: &std::path::Path,
-    beat: agent_registry::Heartbeat,
-    service: impl FnOnce(&std::path::Path) -> Result<()>,
-) {
-    use agent_registry::Heartbeat;
-    match beat {
-        Heartbeat::Reregistered(entry) => arm_launch_mail_wake(root, &entry),
-        Heartbeat::RefreshedPending(entry) => {
-            warn_mail_wake(mail_wake::arm_pending(root, &entry, service))
-        }
-        _ => {}
-    }
-}
-
-fn warn_mail_wake(armed: Option<crate::mail_wake::Armed>) {
     if let Some(warning) = armed.and_then(|a| a.warning) {
         eprintln!("warning: {warning}");
     }

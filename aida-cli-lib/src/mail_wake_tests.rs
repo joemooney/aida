@@ -606,89 +606,125 @@ fn prompt(root: &Path, pid: u32) -> agent_registry::Heartbeat {
     agent_registry::heartbeat_session_agent_for(root, root, Some(THREAD), &binary, pid).unwrap()
 }
 
+fn bind(root: &Path, pid: u32, token: Option<&str>, finish: Option<()>) -> Option<()> {
+    agent_registry::bind_hook_thread(root, pid, Some(THREAD), token, || finish)
+}
+
+fn hook_snapshot(root: &Path, entry: &AgentRegistryEntry) -> [Option<Vec<u8>>; 3] {
+    use crate::agent_handle::{handles_dir, session_index_path};
+    [
+        session_index_path(root, THREAD),
+        handles_dir(root).join(format!("{}.toml", entry.name.as_deref().unwrap())),
+        agent_registry::registry_path(root, &entry.id),
+    ]
+    .map(|path| std::fs::read(path).ok())
+}
+
+#[test]
+fn task_home_2141_rejects_competing_live_session() {
+    let dir = tempfile::tempdir().unwrap();
+    let root = dir.path();
+    let (entry, r) = launched(root);
+    let mut env = crate::test_env::EnvVarsGuard::set(&[("AIDA_AGENT_TYPE", "codex")]);
+    env.set_key(
+        crate::agent_handle::LAUNCH_TOKEN_ENV,
+        r.launch_token.as_ref().unwrap(),
+    );
+    let mut child = std::process::Command::new("sleep")
+        .arg("30")
+        .spawn()
+        .unwrap();
+    let mut other = row(root, "codex", child.id(), None, Some("other-thread"));
+    let identity = aida_core::proc_identity::ProcIdentity::capture(other.pid).unwrap();
+    other.pid_start = Some(identity.legacy().start);
+    other.pid_namespace = Some(identity.pidns_inode);
+    other.source = "session-start-hook".into();
+    agent_registry::write_entry(root, &other).unwrap();
+
+    let before = hook_snapshot(root, &entry);
+    let other_path = agent_registry::registry_path(root, &other.id);
+    let other_bytes = std::fs::read(&other_path).unwrap();
+    let early = bind(root, entry.pid, r.launch_token.as_deref(), Some(()));
+    let after_step = hook_snapshot(root, &entry);
+    let beat = prompt(root, entry.pid);
+    child.kill().unwrap();
+    child.wait().unwrap();
+
+    assert_eq!(after_step, before, "early bind changed allocator files");
+    assert!(early.is_none());
+    assert!(matches!(beat, agent_registry::Heartbeat::Reregistered(_)));
+    let registered = on_disk(root, &entry.id);
+    assert_ne!(registered.name.unwrap(), r.handle);
+    assert_eq!(std::fs::read(other_path).unwrap(), other_bytes);
+}
+
+#[test]
+fn task_home_2141_rejects_other_reservation_without_index() {
+    use crate::agent_handle::{handles_dir, session_index_path, write_reservation};
+    let _env = crate::test_env::EnvVarsGuard::set(&[("AIDA_AGENT_TYPE", "codex")]);
+    for interrupted in [false, true] {
+        let dir = tempfile::tempdir().unwrap();
+        let root = dir.path();
+        let (entry, mut r) = launched(root);
+        let mut other = r.clone();
+        other.handle = "another-handle".into();
+        other.native_session_id = Some(THREAD.into());
+        if interrupted {
+            r.native_session_id = Some(THREAD.into());
+            r.registry_id = Some(entry.id.clone());
+            r.launch_token = None;
+            write_reservation(root, &r).unwrap();
+        }
+        write_reservation(root, &other).unwrap();
+        std::fs::remove_file(session_index_path(root, THREAD)).unwrap();
+
+        let before = hook_snapshot(root, &entry);
+        let other_path = handles_dir(root).join("another-handle.toml");
+        let other_bytes = std::fs::read(&other_path).unwrap();
+        let early = bind(root, entry.pid, r.launch_token.as_deref(), Some(()));
+        assert_eq!(
+            hook_snapshot(root, &entry),
+            before,
+            "interrupted={interrupted}"
+        );
+        assert_eq!(std::fs::read(other_path).unwrap(), other_bytes);
+        assert!(early.is_none());
+    }
+}
+
 #[test]
 fn task_home_2141_prompt_recovers_after_reservation_write() {
-    use crate::agent_handle::{handles_dir, load_reservation, session_index_path};
+    use crate::agent_handle::{load_reservation, session_index_path};
+    use agent_registry::Heartbeat;
     let _env = crate::test_env::EnvVarsGuard::set(&[("AIDA_AGENT_TYPE", "codex")]);
     for remove_index in [false, true] {
         let dir = tempfile::tempdir().unwrap();
         let root = dir.path();
         let (entry, original) = launched(root);
-        agent_registry::bind_hook_thread(
-            root,
-            entry.pid,
-            Some(THREAD),
-            original.launch_token.as_deref(),
-            || None,
-        );
+        let recover = |finish| bind(root, entry.pid, original.launch_token.as_deref(), finish);
+        recover(None);
         assert!(on_disk(root, &entry.id).claude_session_id.is_none());
         let index = session_index_path(root, THREAD);
         if remove_index {
             std::fs::remove_file(&index).unwrap();
-            // Prevent the ordinary allocator from recovering via either scan.
-            std::fs::create_dir(agent_registry::agents_dir(root).join("unreadable.toml")).unwrap();
-            std::fs::create_dir(handles_dir(root).join("unreadable.toml")).unwrap();
+            recover(Some(())).unwrap();
+        } else {
+            assert!(matches!(
+                prompt(root, entry.pid),
+                Heartbeat::Reregistered(_)
+            ));
         }
-        assert!(matches!(
-            prompt(root, entry.pid),
-            agent_registry::Heartbeat::Reregistered(_)
-        ));
-        assert_eq!(
-            on_disk(root, &entry.id).claude_session_id.as_deref(),
-            Some(THREAD)
-        );
-        assert_eq!(on_disk(root, &entry.id).name, entry.name);
+        assert_eq!(prompt(root, entry.pid), Heartbeat::Refreshed);
+        let refreshed = on_disk(root, &entry.id);
+        assert_eq!(refreshed.claude_session_id.as_deref(), Some(THREAD));
+        assert_eq!(refreshed.mail_wake, Some(MailWake::Pending));
+        assert_eq!(refreshed.name, entry.name);
         assert_eq!(std::fs::read_to_string(index).unwrap(), original.handle);
         let bound = load_reservation(root, &original.handle).unwrap();
         assert_eq!(bound.recipient_id, original.recipient_id);
         assert_eq!(bound.reserved_at, original.reserved_at);
         assert!(bound.previous_recipients.is_empty());
         assert!(bound.launch_token.is_none() && bound.launcher_pid.is_none());
-    }
-}
-
-#[test]
-fn task_home_2141_prompt_arms_only_pending_after_row_write() {
-    let _env = crate::test_env::EnvVarsGuard::set(&[("AIDA_AGENT_TYPE", "codex")]);
-    let dir = tempfile::tempdir().unwrap();
-    let root = dir.path();
-    let (mut entry, reservation) = launched(root);
-    agent_registry::bind_hook_thread(
-        root,
-        entry.pid,
-        Some(THREAD),
-        reservation.launch_token.as_deref(),
-        || Some(()),
-    )
-    .unwrap();
-    entry = on_disk(root, &entry.id);
-    use MailWake::*;
-    for state in [
-        Some(Pending),
-        None,
-        Some(Off),
-        Some(Unsupported),
-        Some(Failed),
-        Some(Armed),
-        Some(Retired),
-    ] {
-        entry.mail_wake = state;
-        agent_registry::write_entry(root, &entry).unwrap();
-        use agent_registry::Heartbeat;
-        let beat = prompt(root, entry.pid);
-        assert!(matches!(
-            beat,
-            Heartbeat::Refreshed | Heartbeat::RefreshedPending(_)
-        ));
-        let called = Cell::new(false);
-        crate::status_awaiting::arm_prompt_mail_wake(root, beat, |_| {
-            called.set(true);
-            Ok(())
-        });
-        let pending = state == Some(Pending);
-        assert_eq!(called.get(), pending);
-        let expected = if pending { Some(Armed) } else { state };
-        assert_eq!(on_disk(root, &entry.id).mail_wake, expected);
     }
 }
 
@@ -707,6 +743,8 @@ fn task_home_2141_refusals_leave_files_unchanged() {
         "thread",
         "native thread",
         "hook row",
+        "unreadable registry",
+        "unreadable reservations",
     ] {
         let dir = tempfile::tempdir().unwrap();
         let root = dir.path();
@@ -727,28 +765,22 @@ fn task_home_2141_refusals_leave_files_unchanged() {
             "thread" => entry.claude_session_id = Some(THREAD.into()),
             "native thread" => entry.native_session_id = Some(THREAD.into()),
             "hook row" => entry.source = "session-start-hook".into(),
+            "unreadable registry" => {
+                std::fs::create_dir(agent_registry::agents_dir(root).join("unreadable.toml"))
+                    .unwrap();
+            }
+            "unreadable reservations" => {
+                std::fs::create_dir(handles_dir(root).join("unreadable.toml")).unwrap();
+            }
             _ => unreachable!(),
         }
         write_reservation(root, &r).unwrap();
         agent_registry::write_entry(root, &entry).unwrap();
-        let paths = [
-            index,
-            handles_dir(root).join(format!("{}.toml", r.handle)),
-            agent_registry::registry_path(root, &entry.id),
-        ];
-        let snapshot = || paths.each_ref().map(|path| std::fs::read(path).ok());
-        let before = snapshot();
+        let before = hook_snapshot(root, &entry);
         assert!(
-            agent_registry::bind_hook_thread(
-                root,
-                entry.pid,
-                Some(THREAD),
-                token.as_deref(),
-                || Some(())
-            )
-            .is_none(),
+            bind(root, entry.pid, token.as_deref(), Some(())).is_none(),
             "{case}"
         );
-        assert!(snapshot() == before, "{case}");
+        assert_eq!(hook_snapshot(root, &entry), before, "{case}");
     }
 }

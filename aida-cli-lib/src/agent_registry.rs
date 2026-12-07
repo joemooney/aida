@@ -1132,7 +1132,7 @@ pub(crate) fn bind_hook_thread(
     let sid = sid.filter(|s| !s.trim().is_empty())?;
     let id = agent_id(&detect_agent_type(), pid);
     let path = registry_path(root, &id);
-    let read = || {
+    let read = |lock| {
         let body = read_allocation_text(&path, 65536).ok()??;
         let row: AgentRegistryEntry = toml::from_str(&body).ok()?;
         if row.id != id
@@ -1147,12 +1147,12 @@ pub(crate) fn bind_hook_thread(
         if !registration_matches(&row, &captured) {
             return None;
         }
-        let reservation = hook_reservation(root, &row, sid, token)?;
+        let reservation = hook_reservation(root, &row, sid, token, lock)?;
         Some((row, reservation))
     };
-    read()?;
-    let _lock = lock_namespace(root).ok()?;
-    let (mut row, reservation) = read()?;
+    read(None)?;
+    let lock = lock_namespace(root).ok()?;
+    let (mut row, reservation) = read(Some(&lock))?;
     write_reservation(root, &reservation).ok()?;
     after_reservation()?;
     row.claude_session_id = Some(sid.into());
@@ -1165,8 +1165,6 @@ pub(crate) fn bind_hook_thread(
 pub(crate) enum Heartbeat {
     /// The session's own row was there; its `last_active_at` is now.
     Refreshed,
-    /// A refreshed row still needs the mail wake that launch requested.
-    RefreshedPending(Box<AgentRegistryEntry>),
     /// The session had no row of its own (a missed SessionStart write, a
     /// row removed or replaced since): it is registered again, as this row.
     Reregistered(Box<AgentRegistryEntry>),
@@ -1260,11 +1258,7 @@ pub(crate) fn heartbeat_session_agent_for(
             row.pid_start = Some(current_identity.legacy().start);
             row.pid_namespace = Some(current_identity.pidns_inode);
             write_entry_locked(project_root, &row)?;
-            return Ok(if row.mail_wake == Some(MailWake::Pending) {
-                Heartbeat::RefreshedPending(Box::new(row))
-            } else {
-                Heartbeat::Refreshed
-            });
+            return Ok(Heartbeat::Refreshed);
         }
         drop(lock);
     }

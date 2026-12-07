@@ -434,6 +434,7 @@ pub(crate) fn hook_reservation(
     row: &AgentRegistryEntry,
     sid: &str,
     token: Option<&str>,
+    lock: Option<&NamespaceLock>,
 ) -> Option<HandleReservation> {
     let handle = row.name.as_deref()?;
     if handle_spelling_rejection(handle).is_some() {
@@ -442,15 +443,16 @@ pub(crate) fn hook_reservation(
     let body = read_allocation_text(&reservation_path(root, handle), 65536).ok()??;
     let mut reservation: HandleReservation = toml::from_str(&body).ok()?;
     let owner = reservation.registry_id.as_deref();
+    let req = HandleRequest {
+        native_session_id: Some(sid),
+        registry_id: Some(&row.id),
+        launch_token: token,
+        ..Default::default()
+    };
     if reservation.handle != handle
         || owner.is_some_and(|id| id != row.id)
-        || !(proves_launch(
-            &reservation,
-            &HandleRequest {
-                launch_token: token,
-                ..Default::default()
-            },
-        ) || (owner == Some(row.id.as_str()) && session_matches(&reservation, Some(sid))))
+        || !(proves_launch(&reservation, &req)
+            || (owner == req.registry_id && session_matches(&reservation, Some(sid))))
     {
         return None;
     }
@@ -459,6 +461,17 @@ pub(crate) fn hook_reservation(
         .is_some_and(|indexed| indexed.trim() != handle)
     {
         return None;
+    }
+    if lock.is_some() {
+        let entries = bounded_records(&agent_registry::agents_dir(root)).ok()?;
+        if other_live_holder(root, &entries, Some(&reservation), handle, &req, Utc::now()).is_some()
+            || bounded_records::<HandleReservation>(&handles_dir(root))
+                .ok()?
+                .iter()
+                .any(|r| r.handle != handle && session_matches(r, Some(sid)))
+        {
+            return None;
+        }
     }
     reservation.native_session_id = Some(sid.into());
     reservation.registry_id = Some(row.id.clone());
