@@ -1,0 +1,32 @@
+id: 01a24fa6-92fc-7d00-be56-3d1d5cabfe33
+spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-065
+title: 'Review PR-5338: [AI:codex] test(shift): stabilize tick discovery timestamp fixture (BUG-2872)'
+description: |
+  Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a24f72`) for branch `bug-2872`.
+
+  - PR: <https://github.com/joemooney/aida/pull/5338>
+  - Branch: `bug-2872` → `integration`
+
+  ## Covers
+
+  - BUG-2872
+
+  ## Acceptance
+
+  - Generate a structured review prompt with `aida review prompt --pr 5338` and verify each spec's acceptance criteria.
+  - Approve and merge, or request changes by spec id.
+  - Mark this story `completed` once the PR is merged.
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-07T08:37:26.396892100Z
+modified_at: 2026-12-07T08:37:26.396892100Z
+req_type: Story
+filed_at:
+  code_sha: 21548caa4bbd3b47cf5633e8edbad53ce812eefa
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: 7f35b922f2
+  session: 01a24f72d658
