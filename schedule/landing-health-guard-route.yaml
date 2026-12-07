@@ -1,13 +1,7 @@
 job: landing-health-guard-route
-last_run: 2026-12-07T06:29:48.151148323Z
+last_run: 2026-12-07T07:03:38.306902963Z
 last_by:
   seat: product
   session: 01a2445a-dc4d-7440-a2cf-e5ad10c18659
   vendor: claude
 result: done
-due_since: 2026-12-07T06:54:54.994791350Z
-due_reason: on CronJobFailed:landing-health-guard
-due_failure:
-  trip_id: landing-health-guard@2026-12-07T06:38:05.106277241Z
-  job: landing-health-guard
-  error: "exit 1: landing-health: probable infrastructure or base cause: 5 open PRs fail check Build (ubuntu-latest), step Require every CI lane; error: Build (ubuntu-latest)\tRequire every CI lane\t2026-12-07T06:32:22.6717608Z ##[error]Process completed with exit code 1.; PRs {5211, 5317, 5318, 5321, 5326}"
