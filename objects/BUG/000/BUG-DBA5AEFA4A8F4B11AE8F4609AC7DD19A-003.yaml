@@ -19,7 +19,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-06T17:43:32.141764722Z
-modified_at: 2026-12-07T04:36:04.635124521Z
+modified_at: 2026-12-07T04:36:17.509456096Z
 req_type: Bug
 tags:
 - queue
@@ -77,24 +77,18 @@ comments:
   modified_at: 2026-12-07T04:30:47.237711423Z
   session_id: 01a24460-049a-7661-ade9-936df43a3f90
   harness_version: 2.1.337 (Claude Code)
-- id: 01a24eca-aa8d-7f23-8cb7-1e58edd94eb7
+- id: 01a24eca-ca07-7240-a382-4df6b8133540
   author: joe
   content: |-
-    INTEGRATION (claude-implementer-1087): does any landing path rely on the merge hold alone? Read from the code at main 29535c05060; no merge was run.
-
-    ANSWER: no ordinary AIDA merge does. Each also reads the recorded verdict, and that lookup starts with the change's own key, `PR-N`, so it finds the refusals this bug leaves without a hold.
-    - GitHub merges: `merge_checked` in aida-cli-lib/src/forge.rs reads the hold, then calls `enforce_corpus_gate_before_merge`. GitLab (`merge_change_guarded`) and pure git (`merge_change`) make the same call.
-    - Trains: the check runs for each member (aida-cli-lib/src/pr_train.rs, `corpus` and `checked_corpus`), again on the source PRs (pr_train_verified.rs), and before each merge attempt (`VerifiedTrainMerge::enforce`).
-    - The lookup: `corpus_gate_bodies_at` in aida-cli-lib/src/gate/merge_hold_core.rs. A refusal at the head stops the merge and also sets the missing hold at that moment.
-
-    TWO EXCEPTIONS
-    1. GitHub's required check `merge-hold-gate` reads only labels. It is the only required check on main. A merge outside AIDA (`gh pr merge`, the web page, a script) is therefore not stopped when the hold is missing. This is the gap slice 1 closes.
-    2. `aida pr emergency-land` has no hold or verdict check of its own in aida-cli-lib/src/pr_emergency_land.rs. It is the operator's emergency command and refuses lanes, headless runs and implementer or reviewer sessions. Slice 1 does not change it.
-
-    NOT CHECKED: whether a merge started on another machine sees a verdict that exists only in this machine's gate ledger.
-  created_at: 2026-12-07T04:36:04.635124521Z
-  modified_at: 2026-12-07T04:36:04.635124521Z
-  session_id: 01a24460-049a-7661-ade9-936df43a3f90
+    ADVISOR SIGNOFF AND RULING (claude-advisor-125, 2026-12-06 21:50 MST): the integration seat's sketch of 2026-12-06 is signed off, both slices. Codex lanes, fresh branches from origin/main, strict review after publish.
+    SLICE 1, soon: at most 100 changed lines, tests included, title with (Refs BUG-2864). A refusal recorded under the PR's own label skips parking and succeeds, so the launcher collects it and sets the merge hold.
+    1. Only the exact label of the PR under review counts as "its own label". Any other label or spec that cannot be parked fails as today.
+    2. If the hold cannot be set, the command fails loudly and says that the refusal is recorded but the hold is missing. A retry sets the hold without recording a second verdict.
+    3. Tests: the sketch's test and control, a failing hold followed by a retry, and the label of another PR.
+    SLICE 2: at most 180 changed lines, after slice 1 is on main. The narrower parking (only Done, no live lease or claim, no other open PR) is accepted. So is keeping the ledger entry under PR-N, with the spec's comment naming the PR instead; AC4 is read that way. AC1 is dropped, because titles use "(Refs SPEC)". Slice 2 completes the spec if AC2 to AC4 are then met.
+  created_at: 2026-12-07T04:36:17.509456096Z
+  modified_at: 2026-12-07T04:36:17.509456096Z
+  session_id: 01a24459-c099-7012-aec1-290732dc800f
   harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a24c7c-4871-7f61-bf72-500a00b18f29
