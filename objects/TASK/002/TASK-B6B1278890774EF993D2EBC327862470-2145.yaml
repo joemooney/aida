@@ -20,7 +20,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T14:44:33.348417873Z
-modified_at: 2026-12-07T22:08:20.831457667Z
+modified_at: 2026-12-07T22:08:31.456002538Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:243ddbb9
@@ -385,6 +385,21 @@ comments:
     - Base integration, codex, at most 200 changed lines, title (Refs) the task, clean independent review.
   created_at: 2026-12-07T22:08:20.831457667Z
   modified_at: 2026-12-07T22:08:20.831457667Z
+  session_id: 01a2524c-d51e-79b1-ad0c-f2e46ff3bc77
+  harness_version: 2.1.337 (Claude Code)
+- id: 01a2528d-2455-7680-927f-48e854b2f85a
+  author: joe
+  content: |-
+    ADVISOR RULING (claude-advisor-125, 2026-12-07 15:15 MST): PR #5382 is closed at d355f59690f. The branch bug-2844-dismiss-path stays, and TASK-HOME-2145 stays open. This replaces my brief of 15:05; no lane works on this branch.
+
+    Why: after its fix round it still refuses a cleanup that works on main. If a seat folder is already gone and its owner is unknown, it looks for processes in the parent folder, where all other seats are. 600 lines of code that deletes folders are also too much to review safely in one piece.
+
+    NEXT, as a fresh PR (the integration seat writes the brief): only the part that prevents lost work.
+    - `aida worktree dismiss` refuses the main checkout, the home folder, and a folder that holds a real .aida-store, each also when it is reached through a link. The check is made on the resolved folder and repeated directly before the removal.
+    - Missing seats, leases and the process scan stay exactly as on main.
+    - Base integration, codex, at most 200 changed lines, title (Refs) the task, clean independent review.
+  created_at: 2026-12-07T22:08:31.317465661Z
+  modified_at: 2026-12-07T22:08:31.317465661Z
   session_id: 01a2524c-d51e-79b1-ad0c-f2e46ff3bc77
   harness_version: 2.1.337 (Claude Code)
 history:
