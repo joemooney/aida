@@ -550,8 +550,11 @@ pub(crate) fn merge_spec_upstream_with_overrides(
         let without_completion = |req: &Requirement| {
             let mut info = req.implementation_info.clone()?;
             let had_stamp = info.completed_at.take().is_some();
+            let had_sha = info.completion_sha.take().is_some();
+            let had_repo = info.completion_repo.take().is_some();
             // Stamping can create a default record, and clearing leaves it behind.
-            let stamp_only = (had_stamp || base_stamp.is_some()) && info == Default::default();
+            let stamp_only = (had_stamp || had_sha || had_repo || base_stamp.is_some())
+                && info == Default::default();
             (!stamp_only).then_some(info)
         };
         merged.implementation_info = pull_scalar(
@@ -576,6 +579,30 @@ pub(crate) fn merge_spec_upstream_with_overrides(
                 new_value: serde_json::to_string(&stamp).expect("timestamp serializes"),
             });
         }
+        macro_rules! keep_completion_field {
+            ($field:ident) => {{
+                let value = |req: &Requirement| {
+                    req.implementation_info
+                        .as_ref()
+                        .and_then(|info| info.$field.clone())
+                };
+                let selected = value(kept);
+                let local_value = value(local);
+                if local_value != selected && (local_value.is_some() || local_value != value(base))
+                {
+                    changes.push(crate::models::FieldChange {
+                        field_name: concat!("implementation_info.", stringify!($field)).into(),
+                        old_value: serde_json::to_string(&local_value).expect("field serializes"),
+                        new_value: serde_json::to_string(&selected).expect("field serializes"),
+                    });
+                }
+                if selected.is_some() {
+                    merged.implementation_info.get_or_insert_default().$field = selected;
+                }
+            }};
+        }
+        keep_completion_field!(completion_sha);
+        keep_completion_field!(completion_repo);
     }
     scalar!(ai_evaluation, "ai_evaluation");
     scalar!(decision_request, "decision_request");
@@ -1738,14 +1765,17 @@ mod tests {
     #[test]
     fn pull_merge_keeps_completion_data_with_status() {
         let base = make_req("base", "Approved");
-        let mut rejected = base.clone();
-        rejected.set_status_from_str("Rejected");
+        let mut in_progress = base.clone();
+        in_progress.set_status_from_str("In Progress");
         let mut completed = base.clone();
         completed.set_status_from_str("Completed");
-        let stamp = completed.implementation_info.as_ref().unwrap().completed_at;
+        let info = completed.implementation_info.as_mut().unwrap();
+        info.completion_sha = Some("landed-sha".into());
+        info.completion_repo = Some("code".into());
+        let stamp = info.completed_at;
         assert!(stamp.is_some());
-        let (merged, fields) = merge_spec_upstream_with_overrides(&base, &rejected, &completed);
-        assert_eq!(merged.status, rejected.status);
+        let (merged, fields) = merge_spec_upstream_with_overrides(&base, &in_progress, &completed);
+        assert_eq!(merged.status, in_progress.status);
         assert_eq!(merged.implementation_info, None);
         assert!(fields
             .iter()
@@ -1753,15 +1783,29 @@ mod tests {
         let audit = &merged.history.last().unwrap().changes[0];
         assert_eq!(audit.old_value, serde_json::to_string(&stamp).unwrap());
         assert_eq!(audit.new_value, "null");
+        let audit = &merged.history.last().unwrap().changes;
+        assert_eq!(audit[1].field_name, "implementation_info.completion_sha");
+        assert_eq!(audit[1].old_value, r#""landed-sha""#);
+        assert_eq!(audit[2].field_name, "implementation_info.completion_repo");
+        assert_eq!(audit[2].old_value, r#""code""#);
 
-        for (upstream, local) in [(&completed, &rejected), (&base, &completed)] {
+        for (upstream, local) in [(&completed, &in_progress), (&base, &completed)] {
             let merged = merge_spec_upstream(&base, upstream, local);
             assert_eq!(merged.status, completed.status);
             assert_eq!(merged.implementation_info, completed.implementation_info);
         }
 
         completed.implementation_info.as_mut().unwrap().implemented = true;
-        let merged = merge_spec_upstream(&base, &rejected, &completed);
+        let mut reopened = completed.clone();
+        reopened.set_status_from_str("In Progress");
+        let info = reopened.implementation_info.as_mut().unwrap();
+        info.completion_sha = Some("older-sha".into());
+        info.reopened_at_sha = Some("reopen-sha".into());
+        let merged = merge_spec_upstream(&base, &reopened, &completed);
+        assert_eq!(merged.status, reopened.status);
+        assert_eq!(merged.implementation_info, reopened.implementation_info);
+
+        let merged = merge_spec_upstream(&base, &in_progress, &completed);
         let info = merged.implementation_info.unwrap();
         assert!(info.implemented);
         assert_eq!(info.completed_at, None);
