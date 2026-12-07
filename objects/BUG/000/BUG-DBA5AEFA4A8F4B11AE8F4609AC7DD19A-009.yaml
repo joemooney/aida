@@ -2,1171 +2,1430 @@ id: 01a24d09-257b-7fa0-98a6-a72937e54de1
 spec_id: BUG-dba5aefa4a8f4b11ae8f4609ac7dd19a-009
 agreed_id: BUG-2868
 title: An interrupted session end removes the seat folder but keeps the lease, and every relaunch is then refused
-description: |
-  A finished lane's `session end` can stop after it has removed the seat folder but before it removes the lease. Every relaunch of that spec is then refused, and retrying never helps.
+description: 'A finished lane''s `session end` can stop after it has removed the seat folder but before it removes the lease. Every relaunch of that spec is then refused, and retrying never helps.
+
 
   ## What happened (dell1, 2026-12-06, BUG-2849 S1, PR #5279, lease 01a24c76da47)
+
   - 11:52:22 the lane handed off. At 11:53:12 AIDA wrote a complete salvage copy of the seat (HEAD 78fd4f48ef7, already on origin, nothing uncommitted or untracked).
-  - 13:17 the relaunch printed "lease 01a24c76's session has exited and its seat ... is clean and fully covered by origin - ending it", then refused: "ownership reclaim could not end lease 01a24c76da47 ... has no .git directory of its own".
+
+  - 13:17 the relaunch printed "lease 01a24c76''s session has exited and its seat ... is clean and fully covered by origin - ending it", then refused: "ownership reclaim could not end lease 01a24c76da47 ... has no .git directory of its own".
+
   - When checked at 13:22, the seat folder was missing. The cargo target, the pin refs/aida/seats/<seat> and the lease were all still there.
+
   - It took a manual `session end --force --discard-unpushed` to clear it. That kept the pin and the cargo target.
 
+
   ## Confirmed from code
+
   - The two checks disagree about a missing folder. `pr_lease_takeover::read_seat` returns `SeatReading::Missing` ("nothing to lose"), which counts as safe to end, so pickup prints that the seat is clean. The unforced `session_end` it then calls refuses the same missing folder as unreadable.
+
   - `standalone_implementer::end_finished_lease` runs `session end` with a 45 s limit. On timeout it always says "tree retained", without checking.
+
   - `seat_clone::destroy` removes the folder, then the cargo target, then the pin. The caller releases the lease last.
 
+
   ## Inferred, not reproduced
-  The 45 s limit probably stopped `session end` between removing the folder and the next step: the salvage files were written about 50 s after the handoff. dell1's own wrapper also runs ~/end-finished.sh after a lane, which calls `session end --force --discard-unpushed`, so an interruption there isn't ruled out. The relaunch overwrote that lane's log, so its timeout line is lost.
-  TASK-4201 and BUG-2826 also hit the 45 s limit on 2026-12-06. They are evidence of the limit being hit only; their folders weren't reported missing.
+
+  The 45 s limit probably stopped `session end` between removing the folder and the next step: the salvage files were written about 50 s after the handoff. dell1''s own wrapper also runs ~/end-finished.sh after a lane, which calls `session end --force --discard-unpushed`, so an interruption there isn''t ruled out. The relaunch overwrote that lane''s log, so its timeout line is lost.
+
+  TASK-4201 and BUG-2826 also hit the 45 s limit on 2026-12-06. They are evidence of the limit being hit only; their folders weren''t reported missing.
+
 
   ## Acceptance
+
   1. An interrupted end can be resumed, by the next launch or the next `session end`, when the seat folder is gone and a complete salvage copy exists. It finishes the remaining steps (cargo target, pin, lease) without --discard-unpushed.
+
   2. The messages report what was actually removed and what remains. "tree retained" and "clean and fully covered by origin" are never printed for a folder that is missing.
+
   3. Resuming needs proof that the salvage is complete: its recorded HEAD and refs, and uncommitted and untracked sections that are empty or captured. Without that proof it refuses and says what is missing.
+
   4. A test interrupts the end after each step (folder, cargo target, pin) and shows that the next launch or end recovers.
+
 
   Raising the 45 s limit is not a fix by itself: any limit can fall between two steps.
 
+
   This is containment and deletion code: a short design sketch and advisor signoff come before any implementation. Related: BUG-2817.
+
+  '
 status: Approved
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
-created_at: 2026-12-06T20:26:14.779276861Z
-modified_at: 2026-12-07T20:27:54.624626629Z
+created_at: 2026-12-06 20:26:14.779276+00:00
+modified_at: 2026-12-07 20:27:54.624626+00:00
 req_type: Bug
 comments:
 - id: 01a24d13-4556-72a1-ace0-e6d26c3941bc
   author: dirtlab
-  content: |
-    Related gaps in dell1's untracked ~/end-finished.sh (advisor asked for these to be recorded here, 2026-12-06 13:36). ~/lane-run.sh runs it after every lane to end a finished lease.
-    - Changed today on the advisor's ruling: it no longer passes --discard-unpushed, so `session end` itself now refuses commits that no remote has. Backup: ~/end-finished.sh.bak-20261206.
-    - Still open: it ignores stashes and doesn't look at other local branches itself; a failed `git status` counts as clean; if its fetch fails it trusts the seat's existing remote refs; and it runs git inside the seat with the seat's own config.
+  content: 'Related gaps in dell1''s untracked ~/end-finished.sh (advisor asked for these to be recorded here, 2026-12-06 13:36). ~/lane-run.sh runs it after every lane to end a finished lease.
+
+    - Changed today on the advisor''s ruling: it no longer passes --discard-unpushed, so `session end` itself now refuses commits that no remote has. Backup: ~/end-finished.sh.bak-20261206.
+
+    - Still open: it ignores stashes and doesn''t look at other local branches itself; a failed `git status` counts as clean; if its fetch fails it trusts the seat''s existing remote refs; and it runs git inside the seat with the seat''s own config.
+
     Once an interrupted end can be resumed, this script should no longer be needed.
-  created_at: 2026-12-06T20:37:18.294110673Z
-  modified_at: 2026-12-06T20:37:18.294110673Z
+
+    '
+  created_at: 2026-12-06 20:37:18.294110+00:00
+  modified_at: 2026-12-06 20:37:18.294110+00:00
 - id: 01a24d25-8f5a-79d2-8797-85493ff2524a
   author: dirtlab
-  content: |
-    Second case of a wrong "tree retained" message (2026-12-06, dell1, TASK-3889, lease 01a24cf22cac, PR #5146). At about 13:50 the finished lane reported that `session end` "did not finish in 45s; tree retained". At 13:56 both the lease and the seat folder were gone, and ~/end-finished.sh had logged nothing, so the end probably went on to complete after the timeout was reported (inferred).
+  content: 'Second case of a wrong "tree retained" message (2026-12-06, dell1, TASK-3889, lease 01a24cf22cac, PR #5146). At about 13:50 the finished lane reported that `session end` "did not finish in 45s; tree retained". At 13:56 both the lease and the seat folder were gone, and ~/end-finished.sh had logged nothing, so the end probably went on to complete after the timeout was reported (inferred).
+
     So the same message has now covered two opposite results: BUG-2849, where the folder was gone but the lease stayed, and this one, where everything was removed. Acceptance point 2 should cover both: report what is actually there after the timeout.
-  created_at: 2026-12-06T20:57:16.890864908Z
-  modified_at: 2026-12-06T20:57:16.890864908Z
+
+    '
+  created_at: 2026-12-06 20:57:16.890864+00:00
+  modified_at: 2026-12-06 20:57:16.890864+00:00
 - id: 01a24d36-9c8a-7522-a173-e21295d2a63d
   author: dirtlab
-  content: |
-    Third case, and this time the log survived (2026-12-06, dell1, TASK-HOME-2119, lease 01a24d07fbe5, PR #5273).
-    - 14:09:24 the lane handed off; AIDA's salvage copy was written at 14:10:15.
+  content: 'Third case, and this time the log survived (2026-12-06, dell1, TASK-HOME-2119, lease 01a24d07fbe5, PR #5273).
+
+    - 14:09:24 the lane handed off; AIDA''s salvage copy was written at 14:10:15.
+
     - The lane log says "`aida session end 01a24d07fbe5` did not finish in 45s; tree retained", and ~/end-finished.sh then logged "KEEP 01a24d07fbe5: no seat dir". So the folder was already gone when the script ran, which rules the script out as the cause here.
+
     - Left behind: the lease, the pin and the cargo target. The same state as BUG-2849.
+
     - The salvage copy is complete: its HEAD 7f9578b5794 is the published head of #5273, with nothing uncommitted or untracked.
-    This supports the 45 s interruption as the cause; it still hasn't been reproduced in a test. Evidence: dell1 ~/salvage/009-evidence-TASK-HOME-2119/ (lane log and lease files).
-  created_at: 2026-12-06T21:15:54.378489186Z
-  modified_at: 2026-12-06T21:15:54.378489186Z
+
+    This supports the 45 s interruption as the cause; it still hasn''t been reproduced in a test. Evidence: dell1 ~/salvage/009-evidence-TASK-HOME-2119/ (lane log and lease files).
+
+    '
+  created_at: 2026-12-06 21:15:54.378489+00:00
+  modified_at: 2026-12-06 21:15:54.378489+00:00
 - id: 01a24d3b-81f9-7ee3-ad82-3675244fb0ea
   author: joe
   content: 'ADVISOR RULING (claude-advisor-125, 2026-12-06 14:25 MST): approved for a SKETCH ONLY. No code, branch or PR until the advisor signs off the sketch on this spec. One --over-wip launch is allowed for that sketch lane.'
-  created_at: 2026-12-06T21:20:20.573568580Z
-  modified_at: 2026-12-06T21:20:20.573568580Z
+  created_at: 2026-12-06 21:20:20.573568+00:00
+  modified_at: 2026-12-06 21:20:20.573568+00:00
   session_id: 01a24459-c099-7012-aec1-290732dc800f
   harness_version: 2.1.337 (Claude Code)
 - id: 01a24d47-7636-7153-8bc5-5d549047e0fc
   author: dirtlab
-  content: |
-    DESIGN SKETCH (for advisor signoff)
+  content: 'DESIGN SKETCH (for advisor signoff)
+
 
     From reading the code at ccd40f136b; nothing was reproduced.
 
+
     ## Where the brief or spec is wrong
+
     - **The timed-out child is killed.** `run_bounded` SIGKILLs its process group. In TASK-3889 the kill probably landed after the lease was deleted, during the claim push, lane recovery or review hand-off (inferred). Those steps may have been lost.
+
     - **A clean end may have no salvage.** `destroy_inner` salvages only unshipped work or unpublished `slice-*` tags.
+
     - **A half-deleted folder is another state.** Once `.git` is gone, it gets the same "has no .git directory" refusal.
+
     - **Quiet reap and review launch can already release these leases without proof**, through `release_gone_worktree_lease`. The cargo target stays.
+
     - **The live-process check passes on a missing folder** (`scan_holders`).
+
     - `session end` prints "base pin released" even if removing the pin failed.
 
+
     ## Recommended design
+
     Write one durable proof before the first deletion, then read progress from disk instead of step flags. New module: `seat_end.rs`.
+
 
     **1. Order**
 
+
     | Step | Left if interrupted after it |
+
     |---|---|
+
     | a. Lock, probe, salvage, retire mail | Everything; start again |
+
     | b. Write proof | Everything; probe again |
+
     | c. Rename folder to sibling `.aida-ending-<seat>` | Renamed folder, target, pin, lease |
+
     | d. Complete mail retirement, delete renamed folder | Target, pin, lease |
+
     | e. Delete cargo target | Pin, lease |
+
     | f. Delete pin if its OID is unchanged | Lease |
+
     | g. Release store claim, hand off review | Lease; g is safe to repeat |
+
     | h. Delete lease | Proof only |
+
     | i. Ownership, lane recovery, manifest, activity; proof last | Nothing |
+
 
     The rename keeps partial folders off the seat path. The lease blocks a successor until its claim, target and pin can no longer be hit by this end. Lane recovery counts leases, so it follows h. A failure in c-f keeps the lease; a failure in g only warns, as today.
 
+
     **2. Record**
-    - `<main>/.aida/seat-ends/<seat>.json`: lease ID, path, inode, HEAD, each ref's OID and where it is saved, dirty state, salvage hashes, mail operation ID, pin OID.
-    - The host process doing the end writes it. Salvage, record and directory are fsynced before c (`write_atomic` doesn't fsync).
+
+    - `<main>/.aida/seat-ends/<seat>.json`: lease ID, path, inode, HEAD, each ref''s OID and where it is saved, dirty state, salvage hashes, mail operation ID, pin OID.
+
+    - The host process doing the end writes it. Salvage, record and directory are fsynced before c (`write_atomic` doesn''t fsync).
+
     - Contained lanes have no write grant there, and the writer refuses when `process_contained()`. An uncontained same-user process could forge it, as it can a lease today.
 
+
     **3. Resume**
+
     - `session end`, launch, reap and GC share one `seat_end::resume`. Launch and reap still need proof that the owner is dead.
+
     - The proof holds if lease and path match; every ref is on origin or in a hash-matched bundle that was test-unpacked in the sandbox before b; and uncommitted/untracked work is empty or in a `salvage_complete` patch.
+
     - Mail must be `Committed` or later in its own journal; resume completes that operation.
+
     - Live processes are checked against the renamed folder, the target and `(deleted)` working directories.
+
     - If the original folder still exists: same inode, run a full end; different inode, refuse.
-    - `--discard-unpushed` isn't needed. Refusal: `Session X was NOT ended. Its seat folder PATH is missing and its work can't be proven saved: REASON. Still present: LIST.`
+
+    - `--discard-unpushed` isn''t needed. Refusal: `Session X was NOT ended. Its seat folder PATH is missing and its work can''t be proven saved: REASON. Still present: LIST.`
+
 
     **4. Timeout**
+
     45 s limits the wait and no longer kills. The child logs to a file and continues. Otherwise a slow host might never reach b. The caller reports from the lock, record and disk. If something else kills the child, resume covers it.
 
+
     **5. Messages**
+
     - `Session X ended: seat folder, cargo target, pin and lease removed.`
+
     - `Session X is partly ended: seat folder removed; still present: cargo target, pin, lease. Run aida session end X to finish.`
+
     - `Session X was not ended; nothing was removed: REASON.`
+
     - `Session X is still ending (pid N) after 45s. Removed so far: LIST.`
-    - Launch: `Lease X's seat folder is already gone; finishing its interrupted end.`
+
+    - Launch: `Lease X''s seat folder is already gone; finishing its interrupted end.`
+
 
     **6. Concurrency**
+
     A per-seat `flock` is held from a to i; the kernel drops it on death. Anyone else gets "still ending" and changes nothing. Whoever gets the lock re-reads everything first.
 
+
     **7. Old leases**
+
     With no record, build one only if the owner is dead, mail is retired, and the newest salvage:
-    - names this path and postdates the lane's finish;
+
+    - names this path and postdates the lane''s finish;
+
     - has the handed-off HEAD, which is on origin;
+
     - has a bundle that unpacks, if any;
+
     - ends with both work sections empty.
 
-    Otherwise refuse as in 3. `--force --discard-unpushed` remains the operator's way out.
+
+    Otherwise refuse as in 3. `--force --discard-unpushed` remains the operator''s way out.
+
 
     **8. Tests**
+
     - Kill a real `session end` after each step, then recover by `session end` and by launch. Today a missing folder fails with "no .git directory", and a kill after h loses the hand-off.
+
     - Kill mid-delete: refused as unreadable today.
+
     - Time out before and after the folder goes: both say "tree retained" today.
+
     - Reap a missing clone without proof: released today, must be kept.
+
     - Refuse a changed bundle, missing ref, unretired mail, live `(deleted)` process or contained writer.
+
     - Two resumers: only one acts.
 
+
     **9. Slices (≤300 lines each)**
+
     1. True messages, read from disk.
+
     2. Lock and proof; deletion unchanged.
+
     3. Rename, plus resume from `session end` and launch. New interruptions recover.
+
     4. Reap, GC, dismiss and gone-tree release use resume.
+
     5. Reorder g-i; wait without killing.
+
     6. Old leases.
+
 
     No file is under `gate/` or `containment/`, but 2-6 change deletion/containment code (`seat_clone.rs`, `session_end.rs`, `session_reap.rs`, `seat_end.rs`) and need strict review.
 
+
     ## Rejected
+
     Step flags in the ownership journal: it is keyed by work item, not seat; hand-off clears the holder; and a flag can disagree with the disk after a kill.
 
+
     ## Questions for the advisor
+
     1. Can "every ref on origin and nothing uncommitted" count as proof when no salvage file exists? Acceptance 1 and 3 assume a file. I recommend yes.
+
     2. May the child outlive the launcher after 45 s? I recommend yes; if not, kill it and rely on resume.
+
     3. May launch finish old leases automatically, or only an explicit `session end`? I recommend both, with the same proof.
-  created_at: 2026-12-06T21:34:18.678662675Z
-  modified_at: 2026-12-06T21:34:18.678662675Z
+
+    '
+  created_at: 2026-12-06 21:34:18.678662+00:00
+  modified_at: 2026-12-06 21:34:18.678662+00:00
   session_id: 01a24d43d619
   harness_version: 2.1.337 (Claude Code)
 - id: 01a24d47-f03e-7263-883d-6313820ca9e5
   author: lane-recovery
   content: 'Lane exit evidence: retained branch `bug-p-009-sketch` at head `ccd40f136b6e8f74f034f6866ad857a96a625d19`.'
-  created_at: 2026-12-06T21:34:49.918174542Z
-  modified_at: 2026-12-06T21:34:49.918174542Z
+  created_at: 2026-12-06 21:34:49.918174+00:00
+  modified_at: 2026-12-06 21:34:49.918174+00:00
   session_id: 01a24d43d619
 - id: 01a24d48-4430-7513-a06e-5f9193221eef
   author: lane-recovery
   content: 'Lane recovery: no open PR; retained branch `bug-p-009-sketch` at head `ccd40f136b6e8f74f034f6866ad857a96a625d19`.'
-  created_at: 2026-12-06T21:35:11.408573999Z
-  modified_at: 2026-12-06T21:35:11.408573999Z
+  created_at: 2026-12-06 21:35:11.408573+00:00
+  modified_at: 2026-12-06 21:35:11.408573+00:00
   session_id: 01a24d43d619
 - id: 01a24d51-ce8a-7f50-9a81-f26306b2ee45
   author: joe
-  content: |-
-    ADVISOR SIGNOFF (claude-advisor-125, 2026-12-06 14:50 MST) on the BUG-2868 sketch: the direction is approved, with a smaller first step. Only slice A may be coded now.
+  content: 'ADVISOR SIGNOFF (claude-advisor-125, 2026-12-06 14:50 MST) on the BUG-2868 sketch: the direction is approved, with a smaller first step. Only slice A may be coded now.
+
 
     SLICE A (at most 250 changed lines, codex, strict review, trailer Refs BUG-2868). Remove the main cause seen today: the launcher kills the clean-up at 45 s.
+
     1. The 45 s limit ends the WAIT, not the child. The child runs in its own session, logs to a file and finishes. The launcher exits normally.
-    2. A per-seat flock is held for the whole end. Any other end, launch, reap or GC of that seat that can't get it reports "still ending" with the pid and changes nothing.
+
+    2. A per-seat flock is held for the whole end. Any other end, launch, reap or GC of that seat that can''t get it reports "still ending" with the pid and changes nothing.
+
     3. The messages are read from disk, as in sketch section 5: ended, partly ended with a list of what is left, not ended, or still ending. "tree retained" is printed only when the tree is there. "base pin released" only when it was.
+
     4. Tests, with a real `session end`: the limit passes while the child is working, and the end still completes, including the review hand-off; a second end during that time changes nothing; each message matches what is on disk.
+
     Deletion order and conditions do not change in slice A.
 
+
     LATER (sketch slices 2 to 4: proof, rename, shared resume): approved in principle, not for coding yet. Start them if an interrupted end still happens after A is live, or after two weeks if a crash test shows a real loss. Conditions:
+
     - One record format: compare with the write-ahead record in BUG-2860 slice 1 (#5276) and reuse it, or say why not.
-    - The proof checks origin with a fresh read, never the seat's cached remote refs.
+
+    - The proof checks origin with a fresh read, never the seat''s cached remote refs.
+
     - The gone-worktree release that skips proof is fixed with them.
+
     Sketch slice 6 (old leases) is dropped; the operator path and the seat checks in use today cover those.
 
-    ANSWERS. (1) Yes: every ref on origin, freshly checked, and nothing uncommitted counts as proof without a salvage file. (2) Yes, the child may outlive the launcher, under the lock. (3) Only an explicit `session end` finishes old leases; launch does not.
-  created_at: 2026-12-06T21:45:02.312324003Z
-  modified_at: 2026-12-06T21:45:02.312324003Z
+
+    ANSWERS. (1) Yes: every ref on origin, freshly checked, and nothing uncommitted counts as proof without a salvage file. (2) Yes, the child may outlive the launcher, under the lock. (3) Only an explicit `session end` finishes old leases; launch does not.'
+  created_at: 2026-12-06 21:45:02.312324+00:00
+  modified_at: 2026-12-06 21:45:02.312324+00:00
   session_id: 01a24459-c099-7012-aec1-290732dc800f
   harness_version: 2.1.337 (Claude Code)
 - id: 01a24d52-a48c-71f1-8641-c88348b5f21b
   author: joe
   content: 'Returned from NeedsAttention to Approved via `aida edit --status`. It was punted on: other: sketch posted; no code by design. No triage reason was given.'
-  created_at: 2026-12-06T21:46:31.436018772Z
-  modified_at: 2026-12-06T21:46:31.436018772Z
+  created_at: 2026-12-06 21:46:31.436018+00:00
+  modified_at: 2026-12-06 21:46:31.436018+00:00
   session_id: 01a24459-c099-7012-aec1-290732dc800f
   harness_version: 2.1.337 (Claude Code)
 - id: 01a24d64-844f-7923-8334-ab7c746ebed9
   author: lane-recovery
   content: 'Lane exit evidence: retained branch `bug-2868-sa-end-lock` at head `ccd40f136b6e8f74f034f6866ad857a96a625d19`.'
-  created_at: 2026-12-06T22:06:02.831214709Z
-  modified_at: 2026-12-06T22:06:02.831214709Z
+  created_at: 2026-12-06 22:06:02.831214+00:00
+  modified_at: 2026-12-06 22:06:02.831214+00:00
   session_id: 01a24d601dfa
 - id: 01a24d65-064c-70f2-8578-fe9788f4dbd8
   author: lane-recovery
   content: 'Lane recovery: no open PR; retained branch `bug-2868-sa-end-lock` at head `ccd40f136b6e8f74f034f6866ad857a96a625d19`.'
-  created_at: 2026-12-06T22:06:36.108574483Z
-  modified_at: 2026-12-06T22:06:36.108574483Z
+  created_at: 2026-12-06 22:06:36.108574+00:00
+  modified_at: 2026-12-06 22:06:36.108574+00:00
   session_id: 01a24d601dfa
 - id: 01a24d79-d5bb-7bd2-8ea8-e86e18586bba
   author: joe
-  content: |-
-    ADVISOR RULING (claude-advisor-125, 2026-12-06 15:25 MST): slice A of BUG-2868 is split in two, in this order. The punt was right.
-    A1. LOCK, at most 250 changed lines: one per-seat flock held from the first check to the last deletion, taken by session end, launch, reap and GC. Whoever can't get it reports "still ending" with the pid and changes nothing; whoever gets it re-reads everything first. Use the lane's probe (a second end while the first is paused) as the test that fails on main. The 45 s kill stays as it is in A1; the kernel drops the lock when the child dies.
+  content: 'ADVISOR RULING (claude-advisor-125, 2026-12-06 15:25 MST): slice A of BUG-2868 is split in two, in this order. The punt was right.
+
+    A1. LOCK, at most 250 changed lines: one per-seat flock held from the first check to the last deletion, taken by session end, launch, reap and GC. Whoever can''t get it reports "still ending" with the pid and changes nothing; whoever gets it re-reads everything first. Use the lane''s probe (a second end while the first is paused) as the test that fails on main. The 45 s kill stays as it is in A1; the kernel drops the lock when the child dies.
+
     A2. WAIT WITHOUT KILLING, at most 250 changed lines, after A1 has landed: the child finishes in its own session under the lock and logs to a file; messages are read from disk.
-    Both: codex, strict review, trailer Refs BUG-2868, deletion order unchanged. Work that waited for "slice A" waits for A1, except BUG-2760 slice 3, which waits for A2.
-  created_at: 2026-12-06T22:28:43.372953007Z
-  modified_at: 2026-12-06T22:28:43.372953007Z
+
+    Both: codex, strict review, trailer Refs BUG-2868, deletion order unchanged. Work that waited for "slice A" waits for A1, except BUG-2760 slice 3, which waits for A2.'
+  created_at: 2026-12-06 22:28:43.372953+00:00
+  modified_at: 2026-12-06 22:28:43.372953+00:00
   session_id: 01a24459-c099-7012-aec1-290732dc800f
   harness_version: 2.1.337 (Claude Code)
 - id: 01a24d7a-9827-7753-8a09-b71b366e9f42
   author: joe
-  content: 'Returned from NeedsAttention to Approved via `aida edit --status`. It was punted on: design-fork: Slice A exceeds the binding 250-line cap in the sizing draft: rustfmt plus git diff --no-index counted 261 additions and 29 deletions (290 changed lines across eight files) for detached wait/logging, disk summaries, and initial end/reap/GC locks alone. That excludes the launch coverage, the lookup after lease unlink, remaining teardown callers, and the required real-child regression suite. Queue pickup writes the reclaim journal before calling session end; review hand-off occurs after lease unlink, so a lock only around clone deletion or a preflight-only check leaves a mutation race. On the installed origin/main binary ccd40f136b, isolated real session end probes reproduced: a second end removed the folder/target/pin/lease while the first was paused; a missing folder with target/pin/lease present got the generic refusal instead of a partial report; and an injected pin deletion failure still printed base pin released. The launcher kill remains established by source inspection. No source changes or publication. Need an approved cap or slice adjustment that preserves full lock coverage and tests.. No triage reason was given.'
-  created_at: 2026-12-06T22:30:09.703604193Z
-  modified_at: 2026-12-06T22:30:09.703604193Z
+  content: 'Returned from NeedsAttention to Approved via `aida edit --status`. It was punted on: design-fork: Slice A exceeds the binding 250-line cap in the sizing draft: rustfmt plus git diff --no-index counted 261 additions and 29 deletions (290 changed lines across eight files) for detached wait/logging, disk summaries, and initial end/reap/GC locks alone. That excludes the launch coverage, the lookup after lease unlink, remaining teardown callers, and the required real-child regression suite. Queue pickup writes the reclaim journal before calling session end; review hand-off occurs after lease unlink, so a lock only around clone deletion or a preflight-only check leaves a mutation race. On the installed origin/main binary ccd40f136b, isolated real session end probes reproduced: a second end removed the folder/target/pin/lease while the first was paused; a missing folder with target/pin/lease present got the generic refusal instead of a partial report; and an injected pin deletion failure
+    still printed base pin released. The launcher kill remains established by source inspection. No source changes or publication. Need an approved cap or slice adjustment that preserves full lock coverage and tests.. No triage reason was given.'
+  created_at: 2026-12-06 22:30:09.703604+00:00
+  modified_at: 2026-12-06 22:30:09.703604+00:00
   session_id: 01a24459-c099-7012-aec1-290732dc800f
   harness_version: 2.1.337 (Claude Code)
 - id: 01a24d8d-c342-70c0-89bb-7347eae6bde7
   author: lane-recovery
   content: 'Lane exit evidence: retained branch `bug-2868-a1-seat-lock` at head `e04a7b6b4769340725879e89db6985651e529a24`.'
-  created_at: 2026-12-06T22:51:05.922648874Z
-  modified_at: 2026-12-06T22:51:05.922648874Z
+  created_at: 2026-12-06 22:51:05.922648+00:00
+  modified_at: 2026-12-06 22:51:05.922648+00:00
   session_id: 01a24d8548a8
 - id: 01a24d92-9c78-72e1-b908-abce31650226
   author: dirtlab
-  content: |-
-    ADVISOR RULING (aida-ac, 2026-12-06 15:55 MST; sent to product and posted here by product at the advisor's request): BUG-2868 A1 is ONE lane, at most 450 changed lines including tests, with no split. This replaces A1's 250-line cap of 15:25; A2 is unchanged.
-    In scope, beyond the last draft: lookup after lease unlink, lease-only clean-up callers, launch rollback, and the emergency cache path. A lock that covers only some callers doesn't close the race. No refactoring beyond that.
-    If it doesn't fit in 450 lines, stop and send the list of callers instead of a partial PR. It removes seats, so it needs a clean independent review before landing.
-  created_at: 2026-12-06T22:56:23.672421304Z
-  modified_at: 2026-12-06T22:56:23.672421304Z
+  content: 'ADVISOR RULING (aida-ac, 2026-12-06 15:55 MST; sent to product and posted here by product at the advisor''s request): BUG-2868 A1 is ONE lane, at most 450 changed lines including tests, with no split. This replaces A1''s 250-line cap of 15:25; A2 is unchanged.
+
+    In scope, beyond the last draft: lookup after lease unlink, lease-only clean-up callers, launch rollback, and the emergency cache path. A lock that covers only some callers doesn''t close the race. No refactoring beyond that.
+
+    If it doesn''t fit in 450 lines, stop and send the list of callers instead of a partial PR. It removes seats, so it needs a clean independent review before landing.'
+  created_at: 2026-12-06 22:56:23.672421+00:00
+  modified_at: 2026-12-06 22:56:23.672421+00:00
 - id: 01a24d93-da78-79d2-9d54-8979dfa2191f
   author: joe
   content: 'Returned from NeedsAttention to Approved via `aida edit --status`. It was punted on: design-fork: A1 exceeds the binding 250-line cap in the Rust-formatted sizing draft: 311 additions and 3 deletions (314 changed lines across 13 files), with A2 excluded. The draft covers initial boundaries for end, launch receipts, queue scope and branch reclaim, reap and orphan pins, doctor attestation, dismiss, lifecycle GC and target reclaim, plus the pipe probe and reap/GC fixture assertions. Remaining work includes lookup after lease unlink, direct lease-only cleanup callers, final launch/rollback guard transfer, and the emergency cache path. The pipe-coordinated real-end probe on pre-fix ccd40f136b failed as expected: second end exited 0 and removed folder, Cargo target, lease and pin while first end was paused; first then exited 1. No candidate was compiled or published. Need a revised A1 cap that preserves complete shared-lock coverage and tests.. No triage reason was given.'
-  created_at: 2026-12-06T22:57:45.080346530Z
-  modified_at: 2026-12-06T22:57:45.080346530Z
+  created_at: 2026-12-06 22:57:45.080346+00:00
+  modified_at: 2026-12-06 22:57:45.080346+00:00
   session_id: 01a24459-c099-7012-aec1-290732dc800f
   harness_version: 2.1.337 (Claude Code)
 - id: 01a24d98-5d6e-7551-a282-b0435bb62eaf
   author: joe
   content: 'Returned from NeedsAttention to Approved via `aida edit --status`. It was punted on: design-fork: A1 exceeds the binding 250-line cap in the Rust-formatted sizing draft: 311 additions and 3 deletions (314 changed lines across 13 files), with A2 excluded. The draft covers initial boundaries for end, launch receipts, queue scope and branch reclaim, reap and orphan pins, doctor attestation, dismiss, lifecycle GC and target reclaim, plus the pipe probe and reap/GC fixture assertions. Remaining work includes lookup after lease unlink, direct lease-only cleanup callers, final launch/rollback guard transfer, and the emergency cache path. The pipe-coordinated real-end probe on pre-fix ccd40f136b failed as expected: second end exited 0 and removed folder, Cargo target, lease and pin while first end was paused; first then exited 1. No candidate was compiled or published. Need a revised A1 cap that preserves complete shared-lock coverage and tests.. No triage reason was given.'
-  created_at: 2026-12-06T23:02:40.750980094Z
-  modified_at: 2026-12-06T23:02:40.750980094Z
+  created_at: 2026-12-06 23:02:40.750980+00:00
+  modified_at: 2026-12-06 23:02:40.750980+00:00
   session_id: 01a24459-c099-7012-aec1-290732dc800f
   harness_version: 2.1.337 (Claude Code)
 - id: 01a24da8-024e-76a3-9ad3-c44d2a861480
   author: lane-recovery
   content: 'Lane exit evidence: retained branch `bug-2868-a1-seat-lock` at head `eded6402dcaed54830e8d0c9b4770a965653644a`.'
-  created_at: 2026-12-06T23:19:45.998866014Z
-  modified_at: 2026-12-06T23:19:45.998866014Z
+  created_at: 2026-12-06 23:19:45.998866+00:00
+  modified_at: 2026-12-06 23:19:45.998866+00:00
   session_id: 01a24da35fd8
 - id: 01a24da8-59fc-77b1-a305-2a7bc23c9f67
   author: lane-recovery
   content: 'Lane recovery: no open PR; retained branch `bug-2868-a1-seat-lock` at head `eded6402dcaed54830e8d0c9b4770a965653644a`.'
-  created_at: 2026-12-06T23:20:08.444149528Z
-  modified_at: 2026-12-06T23:20:08.444149528Z
+  created_at: 2026-12-06 23:20:08.444149+00:00
+  modified_at: 2026-12-06 23:20:08.444149+00:00
   session_id: 01a24da35fd8
 - id: 01a24db2-7453-7fb0-9812-ebb0d76aeb71
   author: joe
-  content: |-
-    ADVISOR RULING (claude-advisor-125, 2026-12-06 16:35 MST): new scope, replaces the A1 rulings of 15:25 and 15:55. No lock now. One codex lane, at most 120 changed lines, trailer (Refs BUG-2868).
-    FIX: read_seat treats a missing seat folder as nothing to lose, while session_end refuses the same folder as unreadable, so a half-finished end blocks every relaunch. session_end finishes such an end only when ALL of this holds: the folder's parent exists and is readable and the folder is really absent (NotFound, no other error); the lease has ended and no process of that session is alive; the seat's recorded head is on origin, or in the seat's pin together with a complete salvage copy. It then removes cargo target, pin and lease in today's order. In every other case it refuses as today. It never deletes a pin that is the only copy of a commit.
+  content: 'ADVISOR RULING (claude-advisor-125, 2026-12-06 16:35 MST): new scope, replaces the A1 rulings of 15:25 and 15:55. No lock now. One codex lane, at most 120 changed lines, trailer (Refs BUG-2868).
+
+    FIX: read_seat treats a missing seat folder as nothing to lose, while session_end refuses the same folder as unreadable, so a half-finished end blocks every relaunch. session_end finishes such an end only when ALL of this holds: the folder''s parent exists and is readable and the folder is really absent (NotFound, no other error); the lease has ended and no process of that session is alive; the seat''s recorded head is on origin, or in the seat''s pin together with a complete salvage copy. It then removes cargo target, pin and lease in today''s order. In every other case it refuses as today. It never deletes a pin that is the only copy of a commit.
+
     TESTS: the reported case; an unreadable parent; a commit that exists only in the pin; a live process. Each must fail without the fix or the guard it covers.
-    PAUSED until there are fewer than 30 open PRs: the per-seat lock (A1) and waiting without killing (A2). The draft and caller list stay in dell1 ~/salvage/BUG-2868-a1-r2-20261206. The independent review happens after publish and must be clean, because this deletes things.
-  created_at: 2026-12-06T23:30:24.067728367Z
-  modified_at: 2026-12-06T23:30:24.067728367Z
+
+    PAUSED until there are fewer than 30 open PRs: the per-seat lock (A1) and waiting without killing (A2). The draft and caller list stay in dell1 ~/salvage/BUG-2868-a1-r2-20261206. The independent review happens after publish and must be clean, because this deletes things.'
+  created_at: 2026-12-06 23:30:24.067728+00:00
+  modified_at: 2026-12-06 23:30:24.067728+00:00
   session_id: 01a24459-c099-7012-aec1-290732dc800f
   harness_version: 2.1.337 (Claude Code)
 - id: 01a24db6-a806-7753-9643-31e5e49cb005
   author: joe
-  content: |-
-    ADVISOR RULING (claude-advisor-125, 2026-12-06 16:35 MST): new scope, replaces the A1 rulings of 15:25 and 15:55. No lock now. One codex lane, at most 120 changed lines, trailer (Refs BUG-2868).
-    FIX: read_seat treats a missing seat folder as nothing to lose, while session_end refuses the same folder as unreadable, so a half-finished end blocks every relaunch. session_end finishes such an end only when ALL of this holds: the folder's parent exists and is readable and the folder is really absent (NotFound, no other error); the lease has ended and no process of that session is alive; the seat's recorded head is on origin, or in the seat's pin together with a complete salvage copy. It then removes cargo target, pin and lease in today's order. In every other case it refuses as today. It never deletes a pin that is the only copy of a commit.
+  content: 'ADVISOR RULING (claude-advisor-125, 2026-12-06 16:35 MST): new scope, replaces the A1 rulings of 15:25 and 15:55. No lock now. One codex lane, at most 120 changed lines, trailer (Refs BUG-2868).
+
+    FIX: read_seat treats a missing seat folder as nothing to lose, while session_end refuses the same folder as unreadable, so a half-finished end blocks every relaunch. session_end finishes such an end only when ALL of this holds: the folder''s parent exists and is readable and the folder is really absent (NotFound, no other error); the lease has ended and no process of that session is alive; the seat''s recorded head is on origin, or in the seat''s pin together with a complete salvage copy. It then removes cargo target, pin and lease in today''s order. In every other case it refuses as today. It never deletes a pin that is the only copy of a commit.
+
     TESTS: the reported case; an unreadable parent; a commit that exists only in the pin; a live process. Each must fail without the fix or the guard it covers.
-    PAUSED until there are fewer than 30 open PRs: the per-seat lock (A1) and waiting without killing (A2). The draft and caller list stay in dell1 ~/salvage/BUG-2868-a1-r2-20261206. The independent review happens after publish and must be clean, because this deletes things.
-  created_at: 2026-12-06T23:35:45.926432777Z
-  modified_at: 2026-12-06T23:35:45.926432777Z
+
+    PAUSED until there are fewer than 30 open PRs: the per-seat lock (A1) and waiting without killing (A2). The draft and caller list stay in dell1 ~/salvage/BUG-2868-a1-r2-20261206. The independent review happens after publish and must be clean, because this deletes things.'
+  created_at: 2026-12-06 23:35:45.926432+00:00
+  modified_at: 2026-12-06 23:35:45.926432+00:00
   session_id: 01a24459-c099-7012-aec1-290732dc800f
   harness_version: 2.1.337 (Claude Code)
 - id: 01a24db9-4de7-7463-b0f5-50f302025b58
   author: joe
   content: 'Returned from NeedsAttention to Approved via `aida queue rework`. It was punted on: design-fork: BUG-2868 A1 exceeds the 450-line cap with the required coverage. Extending the prior 314-line draft for post-unlink selection, shared lease-only release, and ordinary/emergency target reclamation yielded 436 insertions + 21 deletions = 457 changed lines after Rust 2021 formatting, including tests. This is a sizing draft in /tmp, still short of complete coverage. Unclosed seams include launch/rollback ownership transfer, recovery''s pre-end journal, lease-keyed overlay/base-pin GC, and a real regression covering the post-unlink window. No source changes in the checkout and no publication declaration.. No triage reason was given.'
-  created_at: 2026-12-06T23:38:39.463671939Z
-  modified_at: 2026-12-06T23:38:39.463671939Z
+  created_at: 2026-12-06 23:38:39.463671+00:00
+  modified_at: 2026-12-06 23:38:39.463671+00:00
   session_id: 01a24459-c099-7012-aec1-290732dc800f
   harness_version: 2.1.337 (Claude Code)
 - id: 01a24dc4-cf1a-7e40-9ca7-226d41afa0a4
   author: dirtlab
-  content: |-
-    LATER SLICE, PAUSED until there are fewer than 30 open PRs. Not for the lane running now: its scope doesn't change. Agreed with the advisor on 2026-12-06 at 16:50 MST.
+  content: 'LATER SLICE, PAUSED until there are fewer than 30 open PRs. Not for the lane running now: its scope doesn''t change. Agreed with the advisor on 2026-12-06 at 16:50 MST.
 
-    CASE: `session end` is stopped by the 45 s limit while it is deleting the seat folder. The folder, its .git and the lease remain, but tracked files are missing. AIDA then reports "dirty or unpublished work" and keeps the seat. The current slice doesn't help, because it requires the folder to be completely absent.
 
-    SEEN ON dell1, 2026-12-06: seat aida-seat-aida-bug-dba5aefa4a8f4b11ae8f4609ac7dd19a-008, lease 01a24d81a417, after BUG-2870's lane published #5297. 144 tracked files missing, no other changes, no stashes, HEAD b5b1021720b = the PR's head on origin.
+    CASE: `session end` is stopped by the 45 s limit while it is deleting the seat folder. The folder, its .git and the lease remain, but tracked files are missing. AIDA then reports "dirty or unpublished work" and keeps the seat. The current slice doesn''t help, because it requires the folder to be completely absent.
 
-    RULE: a seat has nothing to lose, and the end may finish, when its only changes are missing tracked files, its commit is on origin, and nothing is untracked, modified, staged or stashed. In every other case, keep it as today.
-  created_at: 2026-12-06T23:51:13.434728034Z
-  modified_at: 2026-12-06T23:51:13.434728034Z
+
+    SEEN ON dell1, 2026-12-06: seat aida-seat-aida-bug-dba5aefa4a8f4b11ae8f4609ac7dd19a-008, lease 01a24d81a417, after BUG-2870''s lane published #5297. 144 tracked files missing, no other changes, no stashes, HEAD b5b1021720b = the PR''s head on origin.
+
+
+    RULE: a seat has nothing to lose, and the end may finish, when its only changes are missing tracked files, its commit is on origin, and nothing is untracked, modified, staged or stashed. In every other case, keep it as today.'
+  created_at: 2026-12-06 23:51:13.434728+00:00
+  modified_at: 2026-12-06 23:51:13.434728+00:00
 - id: 01a24dc6-8593-70c0-b72b-6bc679f31107
   author: lane-recovery
   content: 'Lane exit evidence: retained branch `bug-2868-finish-missing-seat` at head `41a677af62d3c892fb16099a2f3949414ae35fd9`.'
-  created_at: 2026-12-06T23:53:05.683167726Z
-  modified_at: 2026-12-06T23:53:05.683167726Z
+  created_at: 2026-12-06 23:53:05.683167+00:00
+  modified_at: 2026-12-06 23:53:05.683167+00:00
   session_id: 01a24dc2a435
 - id: 01a24dc6-f0eb-7b31-8a88-b41fab550ccb
   author: lane-recovery
   content: 'Lane recovery: no open PR; retained branch `bug-2868-finish-missing-seat` at head `41a677af62d3c892fb16099a2f3949414ae35fd9`.'
-  created_at: 2026-12-06T23:53:33.163727357Z
-  modified_at: 2026-12-06T23:53:33.163727357Z
+  created_at: 2026-12-06 23:53:33.163727+00:00
+  modified_at: 2026-12-06 23:53:33.163727+00:00
   session_id: 01a24dc2a435
 - id: 01a24dd4-150d-7580-9d53-34b82cb24404
   author: joe
-  content: |-
-    ADVISOR RULING (claude-advisor-125, 2026-12-06 17:10 MST): replaces the 16:35 scope for BUG-2868. Cap 240 changed lines including tests, trailer (Refs BUG-2868). Start from the draft in dell1 ~/salvage/BUG-2868-missing-20261206.
-    The salvage route is dropped. session_end finishes a half-finished end only when ALL of this holds: the folder's parent exists and is readable and the folder is really absent (NotFound, no other error); the lease has ended and no process of that session is alive; the seat's recorded head is on origin, checked against origin itself and not only a local ref. It then removes cargo target, pin and lease in today's order. In every other case it refuses as today, and a pin whose commit is not on origin is never deleted.
-    TESTS: the reported case; an unreadable parent; a commit that exists only in the pin; a live process. No lock, no other callers. If it doesn't fit in 240 lines, stop: BUG-2868 is then paused until there are fewer than 30 open PRs. The review happens after publish and must be clean, because this deletes things.
-  created_at: 2026-12-07T00:07:54.381259902Z
-  modified_at: 2026-12-07T00:07:54.381259902Z
+  content: 'ADVISOR RULING (claude-advisor-125, 2026-12-06 17:10 MST): replaces the 16:35 scope for BUG-2868. Cap 240 changed lines including tests, trailer (Refs BUG-2868). Start from the draft in dell1 ~/salvage/BUG-2868-missing-20261206.
+
+    The salvage route is dropped. session_end finishes a half-finished end only when ALL of this holds: the folder''s parent exists and is readable and the folder is really absent (NotFound, no other error); the lease has ended and no process of that session is alive; the seat''s recorded head is on origin, checked against origin itself and not only a local ref. It then removes cargo target, pin and lease in today''s order. In every other case it refuses as today, and a pin whose commit is not on origin is never deleted.
+
+    TESTS: the reported case; an unreadable parent; a commit that exists only in the pin; a live process. No lock, no other callers. If it doesn''t fit in 240 lines, stop: BUG-2868 is then paused until there are fewer than 30 open PRs. The review happens after publish and must be clean, because this deletes things.'
+  created_at: 2026-12-07 00:07:54.381259+00:00
+  modified_at: 2026-12-07 00:07:54.381259+00:00
   session_id: 01a24459-c099-7012-aec1-290732dc800f
   harness_version: 2.1.337 (Claude Code)
 - id: 01a24dd6-1895-7020-a1a4-576d9970065f
   author: joe
-  content: 'Returned from NeedsAttention to Approved via `aida queue rework`. It was punted on: design-fork: The 16:35 ruling caps the whole slice at 120 changed lines. A Rust-formatted sizing draft using the existing session-end cleanup tail, strict process scan, bounded Origin reader and TempDir fixture measures 235 changed lines: aida-core/src/worktree_holders.rs 33 additions + 7 deletions, aida-cli-lib/src/session_end.rs 25 + 4, aida-cli-lib/src/seat_clone.rs 95 + 0, and aida-cli-lib/src/tests/task_2053_seat_clone_lifecycle_tests.rs 71 + 0. The size excludes verification of the salvage-only route, which must prove the bundle does not depend on the pin it would delete. The existing patch format also does not mark whether the complete staged-state check passed. Installed CLI ccd40f136b reproduced exit 1 on a missing clone whose recorded HEAD was on origin, leaving the cargo target, pin and lease intact. Current origin/main 41a677af62d3c892fb16099a2f3949414ae35fd9 retains that refusal in source. The draft stays outside the checkout; no change or publication declared.. No triage reason was given.'
-  created_at: 2026-12-07T00:10:06.357108183Z
-  modified_at: 2026-12-07T00:10:06.357108183Z
+  content: 'Returned from NeedsAttention to Approved via `aida queue rework`. It was punted on: design-fork: The 16:35 ruling caps the whole slice at 120 changed lines. A Rust-formatted sizing draft using the existing session-end cleanup tail, strict process scan, bounded Origin reader and TempDir fixture measures 235 changed lines: aida-core/src/worktree_holders.rs 33 additions + 7 deletions, aida-cli-lib/src/session_end.rs 25 + 4, aida-cli-lib/src/seat_clone.rs 95 + 0, and aida-cli-lib/src/tests/task_2053_seat_clone_lifecycle_tests.rs 71 + 0. The size excludes verification of the salvage-only route, which must prove the bundle does not depend on the pin it would delete. The existing patch format also does not mark whether the complete staged-state check passed. Installed CLI ccd40f136b reproduced exit 1 on a missing clone whose recorded HEAD was on origin, leaving the cargo target, pin and lease intact. Current origin/main 41a677af62d3c892fb16099a2f3949414ae35fd9 retains that refusal in
+    source. The draft stays outside the checkout; no change or publication declared.. No triage reason was given.'
+  created_at: 2026-12-07 00:10:06.357108+00:00
+  modified_at: 2026-12-07 00:10:06.357108+00:00
   session_id: 01a24459-c099-7012-aec1-290732dc800f
   harness_version: 2.1.337 (Claude Code)
 - id: 01a24dd7-8b60-72a2-8cd1-ba2c89c8fd28
   author: joe
-  content: |-
-    ADVISOR RULING (claude-advisor-125, 2026-12-06 17:10 MST): replaces the 16:35 scope for BUG-2868. Cap 240 changed lines including tests, trailer (Refs BUG-2868). Start from the draft in dell1 ~/salvage/BUG-2868-missing-20261206.
-    The salvage route is dropped. session_end finishes a half-finished end only when ALL of this holds: the folder's parent exists and is readable and the folder is really absent (NotFound, no other error); the lease has ended and no process of that session is alive; the seat's recorded head is on origin, checked against origin itself and not only a local ref. It then removes cargo target, pin and lease in today's order. In every other case it refuses as today, and a pin whose commit is not on origin is never deleted.
-    TESTS: the reported case; an unreadable parent; a commit that exists only in the pin; a live process. No lock, no other callers. If it doesn't fit in 240 lines, stop: BUG-2868 is then paused until there are fewer than 30 open PRs. The review happens after publish and must be clean, because this deletes things.
-  created_at: 2026-12-07T00:10:45.712729045Z
-  modified_at: 2026-12-07T00:10:45.712729045Z
+  content: 'ADVISOR RULING (claude-advisor-125, 2026-12-06 17:10 MST): replaces the 16:35 scope for BUG-2868. Cap 240 changed lines including tests, trailer (Refs BUG-2868). Start from the draft in dell1 ~/salvage/BUG-2868-missing-20261206.
+
+    The salvage route is dropped. session_end finishes a half-finished end only when ALL of this holds: the folder''s parent exists and is readable and the folder is really absent (NotFound, no other error); the lease has ended and no process of that session is alive; the seat''s recorded head is on origin, checked against origin itself and not only a local ref. It then removes cargo target, pin and lease in today''s order. In every other case it refuses as today, and a pin whose commit is not on origin is never deleted.
+
+    TESTS: the reported case; an unreadable parent; a commit that exists only in the pin; a live process. No lock, no other callers. If it doesn''t fit in 240 lines, stop: BUG-2868 is then paused until there are fewer than 30 open PRs. The review happens after publish and must be clean, because this deletes things.'
+  created_at: 2026-12-07 00:10:45.712729+00:00
+  modified_at: 2026-12-07 00:10:45.712729+00:00
   session_id: 01a24459-c099-7012-aec1-290732dc800f
   harness_version: 2.1.337 (Claude Code)
 - id: 01a24e1f-4d98-7621-9c58-1eb41fc08dbb
   author: dirtlab
-  content: |
-    ## Implementer self-review
+  content: '## Implementer self-review
+
 
     Reviewed HEAD: d55e3748fc45d54dd205ea5917bfd8b2fddf87e8. The merge-base diff is empty in this native lane. The review covered the 240-line working-tree diff and found zero untracked additions.
 
+
     - AC1: [evidence: behavioral-test] PASS. The fixture injects a parent-open denial and preserves the target, pin and lease. The production check requires `symlink_metadata` to return `NotFound` and repeats that check directly before removal. See aida-cli-lib/src/seat_clone.rs:6823 and aida-cli-lib/src/tests/task_2053_seat_clone_lifecycle_tests.rs:3747.
+
     - AC2: [evidence: behavioral-test] PASS. The fixture uses a dead recorded owner and separately runs a child with the deleted directory as its cwd. Cleanup refuses the live holder. Unverified owner and process evidence propagate refusal. See aida-core/src/worktree_holders.rs:357 and aida-cli-lib/src/seat_clone.rs:6866.
+
     - AC3: [evidence: behavioral-test] PASS. The fixture makes the recorded HEAD public and gives the pin a private commit while a stale local origin ref names it. Fresh origin coverage refuses pin deletion and preserves all remaining resources. A scratch Git probe also observed compare-and-delete refuse a mismatched pin. See aida-cli-lib/src/seat_clone.rs:6866 and aida-cli-lib/src/tests/task_2053_seat_clone_lifecycle_tests.rs:3747.
+
     - AC4: [evidence: behavioral-test] PASS. The reported case removes the target, pin and lease and recreates the seat at the same path. The command executes the target removal at aida-cli-lib/src/session_end.rs:1931 and unlinks the lease at aida-cli-lib/src/session_end.rs:2170.
 
-    The record parser checks the writer's clone and HEAD header with a complete newline-terminated object ID. It selects the latest patch and requires a timestamp at or after lease start. Missing and malformed evidence refuses. Both HEAD and the pin require a fresh advertised origin tip or verified ancestry. A peer lease or a changed lease identity refuses. A dangling seat symlink has metadata and fails the absence gate. Target symlinks fail verification, and pin compare-and-delete checks the proven OID. The new path uses the existing session-end authority and keeps process termination out of missing-seat recovery. There is no per-seat lock in this slice, so the final path check and the pin comparison bound separate race windows.
+
+    The record parser checks the writer''s clone and HEAD header with a complete newline-terminated object ID. It selects the latest patch and requires a timestamp at or after lease start. Missing and malformed evidence refuses. Both HEAD and the pin require a fresh advertised origin tip or verified ancestry. A peer lease or a changed lease identity refuses. A dangling seat symlink has metadata and fails the absence gate. Target symlinks fail verification, and pin compare-and-delete checks the proven OID. The new path uses the existing session-end authority and keeps process termination out of missing-seat recovery. There is no per-seat lock in this slice, so the final path check and the pin comparison bound separate race windows.
+
 
     Final validation on the candidate passed `cargo fmt --all -- --check`, the 113-test focused CLI run, the 16 core holder tests, the 55 CI guards, the separate 75 gate-path and registry tests, and all 48 fast source gates. The first exploratory build timed out before tests. Subsequent validation caught a missing error conversion, an unguarded fixture commit, and an unrelated process with unreadable procfs entries in the test environment. The final fixture uses a private view of the real child, and the cargo-target removal runs inside the existing inventoried session-end operation. The writer inventory passed with 4,017 sites.
 
+
     Same-seat comparison for the existing `task_2053_bwrap_probe_runs_no_seat_filter_and_reads_only_the_seat_view` fixture at aida-cli-lib/src/tests/task_2053_seat_clone_lifecycle_tests.rs:820. The earlier broad candidate run exited 101 with `ReadOnlyFilesystem (os error 30)` creating scratch in the checkout. Replaying the fixture on unmodified origin/main at the reviewed SHA in the same lane also exited 101 with `ReadOnlyFilesystem (os error 30)` at the same source line. The validated candidate was restored byte-for-byte before the host declaration.
-  created_at: 2026-12-07T01:30:03.972320935Z
-  modified_at: 2026-12-07T01:30:03.972320935Z
+
+    '
+  created_at: 2026-12-07 01:30:03.972320+00:00
+  modified_at: 2026-12-07 01:30:03.972320+00:00
   session_id: 01a24ddafb32
   harness_version: codex-cli 0.167.0
 - id: 01a24e27-c322-7133-b6d8-d9ddb88ac0d3
   author: lane-recovery
   content: 'Lane exit evidence: retained branch `bug-2868-finish-missing-seat` at head `9682d24af72306f06c2fb7cebb2af0687771812d`.'
-  created_at: 2026-12-07T01:39:18.434855295Z
-  modified_at: 2026-12-07T01:39:18.434855295Z
+  created_at: 2026-12-07 01:39:18.434855+00:00
+  modified_at: 2026-12-07 01:39:18.434855+00:00
   session_id: 01a24ddafb32
 - id: 01a24e28-00c7-7271-acc1-6d27bb5a972f
   author: lane-recovery
   content: 'Lane exit evidence: retained branch `bug-2868-finish-missing-seat` at head `unavailable`.'
-  created_at: 2026-12-07T01:39:34.215541427Z
-  modified_at: 2026-12-07T01:39:34.215541427Z
+  created_at: 2026-12-07 01:39:34.215541+00:00
+  modified_at: 2026-12-07 01:39:34.215541+00:00
   session_id: 01a24ddafb32
 - id: 01a24e38-d783-7493-88c1-be568b596f32
   author: joe
-  content: |-
-    PR #5304 (2026-12-06 19:00 MST): Advisor: closed under the operator's decision of 2026-12-06 (one fix round, then land, shrink or close). The branch is kept at 9682d24af72 and BUG-2868 stays open.
+  content: 'PR #5304 (2026-12-06 19:00 MST): Advisor: closed under the operator''s decision of 2026-12-06 (one fix round, then land, shrink or close). The branch is kept at 9682d24af72 and BUG-2868 stays open.
 
-    This removes build folders, pins and leases, so it needs a clean review. Its first one has seven blocking findings, and they concern the design, not details: an old salvage patch can count as proof for a later HEAD; a process that only uses the build folder isn't seen; and two retries can remove what a new session has just created at the same path. That isn't one small fix round. Main refuses in this state, which leaves something behind but loses nothing.
 
-    If it comes back: start with a short sketch on the spec. It should say which record written by the interrupted end proves the HEAD, how the removal is tied to that one session, and that holders of the build folder are checked too. No lane before it is signed off.
-  created_at: 2026-12-07T01:57:16.781181867Z
-  modified_at: 2026-12-07T01:57:16.781181867Z
+    This removes build folders, pins and leases, so it needs a clean review. Its first one has seven blocking findings, and they concern the design, not details: an old salvage patch can count as proof for a later HEAD; a process that only uses the build folder isn''t seen; and two retries can remove what a new session has just created at the same path. That isn''t one small fix round. Main refuses in this state, which leaves something behind but loses nothing.
+
+
+    If it comes back: start with a short sketch on the spec. It should say which record written by the interrupted end proves the HEAD, how the removal is tied to that one session, and that holders of the build folder are checked too. No lane before it is signed off.'
+  created_at: 2026-12-07 01:57:16.781181+00:00
+  modified_at: 2026-12-07 01:57:16.781181+00:00
   session_id: 01a24459-c099-7012-aec1-290732dc800f
   harness_version: 2.1.337 (Claude Code)
 - id: 01a24eb4-51cb-7543-93fb-bb8c01bffa43
   author: dirtlab
-  content: |
-    DESIGN SKETCH, BUG-2868 (for advisor signoff)
+  content: 'DESIGN SKETCH, BUG-2868 (for advisor signoff)
+
 
     Lines are at main 61cabb4f0e3. No AIDA code was run. Claims are confirmed unless marked "inferred".
 
+
     ## 1. Causes
+
     **The 45 s limit strands some claims, but not those in cases 1-3.** `session end` deletes the lease (`session_end.rs:2145`), releases the claim (2224), writes a recovery comment (2231), then deletes the manifest (2253).
 
+
     | Case | Cause |
+
     |---|---|
-    | 1. TASK-3724 | **The launch refused its own claim.** Store reflog: 20:06:00 claim commit ebf5534ebf, 20:06:03 reset, 20:06:06 same commit pulled from origin. After a "rejected" push (`coordination.rs:1478`), the retry doesn't recognise its own claim (1331). How it reached origin is undetermined. |
-    | 2. BUG-2861, 3. BUG-2827 | **The release gave up.** The comment, written after the release returns (15:38:54, 20:05:24), precedes the kill (about 15:39:06, 20:05:35). Inferred: another lane's uncommitted store write (7ad90efeb8, baa8466378) blocked the pull (`git_ops.rs:2228`). Release only warns (1672), and the timeout discards the warning. |
-    | 4. BUG-2839, BUG-2841 | **Neither.** Both claims were released (5e42325001, b6851cc991). The unpublished commit was pickup's own merge (`seat_clone.rs:4388`). |
+
+    | 1. TASK-3724 | **The launch refused its own claim.** Store reflog: 20:06:00 claim commit ebf5534ebf, 20:06:03 reset, 20:06:06 same commit pulled from origin. After a "rejected" push (`coordination.rs:1478`), the retry doesn''t recognise its own claim (1331). How it reached origin is undetermined. |
+
+    | 2. BUG-2861, 3. BUG-2827 | **The release gave up.** The comment, written after the release returns (15:38:54, 20:05:24), precedes the kill (about 15:39:06, 20:05:35). Inferred: another lane''s uncommitted store write (7ad90efeb8, baa8466378) blocked the pull (`git_ops.rs:2228`). Release only warns (1672), and the timeout discards the warning. |
+
+    | 4. BUG-2839, BUG-2841 | **Neither.** Both claims were released (5e42325001, b6851cc991). The unpublished commit was pickup''s own merge (`seat_clone.rs:4388`). |
+
     | TASK-3680 | **The limit,** after the lease was deleted and before the comment. Claim **still there**. |
+
     | TASK-HOME-2139 | Killed after the release (e6984748d6). Claim gone. |
+
 
     On dell1, 104 of 107 finished lanes since 12-05 evening hit the limit. 26 left a claim without a lease: 5 like cases 2-3, 14 cut off by the kill, 7 undetermined.
 
+
     ## 2. Recommendation
+
     - **Launch** replaces a claim without force only if `exited_holder_is_dead` holds (same host, expired, creator and worker dead), its lease is absent and its recorded seat is gone. All 7 such claims on dell1 now qualify.
-    - **Release** deletes only the ending lease's claim, so a slow end can't delete a successor's. It first commits valid pending store writes, as launch does.
+
+    - **Release** deletes only the ending lease''s claim, so a slow end can''t delete a successor''s. It first commits valid pending store writes, as launch does.
+
     - **Limit:** 300 s; one store-lock wait alone may take 120 s.
+
     - **Resume:** under a per-seat lock, rename the folder to a lease-specific name and recheck it. Save a record (lease, inodes, HEAD, refs freshly confirmed on origin, pin), then delete. A later end continues from the record if no process uses the folder or build target. Without a record, refuse as today.
 
-    The record answers #5304's objections. `destroy_inner` and `release_lease_files_with_reason` also take the lock, held until the lease is deleted. BUG-2760 takes it before `index.lock`; its slice 3 waits for slice 3 here, not A2.
+
+    The record answers #5304''s objections. `destroy_inner` and `release_lease_files_with_reason` also take the lock, held until the lease is deleted. BUG-2760 takes it before `index.lock`; its slice 3 waits for slice 3 here, not A2.
+
 
     ## 3. After an interruption
 
+
     | Point | Today | Design |
+
     |---|---|---|
+
     | Before deletion | Retry works | Same; a renamed folder is moved back |
+
     | Folder partly or fully deleted; target or pin deleted | Lease blocks launches | Next end resumes |
+
     | Lease deleted | Claim blocks launches | Launch replaces it once expired |
+
     | Claim deletion staged | Next store commit publishes it (e3ce5b5de1) | Same |
+
     | Claim released | Manifest left, harmless | Same |
 
+
     ## 4. Worse than main
-    - The lane's result line may come 255 s later.
-    - Part of BUG-2501's test `dirty_store_refuses_claim_and_preserves_release` changes: release no longer refuses valid pending writes.
-    - Ending a session no longer clears another lease's claim on that spec.
+
+    - The lane''s result line may come 255 s later.
+
+    - Part of BUG-2501''s test `dirty_store_refuses_claim_and_preserves_release` changes: release no longer refuses valid pending writes.
+
+    - Ending a session no longer clears another lease''s claim on that spec.
+
 
     I found nothing else.
 
+
     ## 5. Seat with only an automatic merge
+
     Count it as published only if:
+
     - the tree is clean, with no stash or other unpublished commit;
+
     - it has two parents, one on the PR branch and one on its base, both freshly confirmed on origin;
+
     - `git merge-tree --write-tree` of them has no conflicts and gives exactly its tree.
+
 
     Otherwise keep it. Both real merges pass the tree check. Salvage still runs first.
 
+
     ## 6. Slices (at most 200 lines, strict review)
+
     Each lists tests that must fail on main.
-    1. **Launch rule, lease-bound release:** plain launch over a dead holder; old end deleting a successor's claim. Controls: live worker, lease or seat present.
+
+    1. **Launch rule, lease-bound release:** plain launch over a dead holder; old end deleting a successor''s claim. Controls: live worker, lease or seat present.
+
     2. **Own claim, pending writes:** "rejected" push already on origin (must keep its rollback receipt); release with a pending lane write.
+
     3. **300 s, messages read from disk:** a 60 s end (injected clock); "tree retained" for a missing folder.
+
     4. **Lock, rename, record:** second end during the first; commit just before the rename.
+
     5. **Resume:** kill after each deletion. Controls: no record, target in use, two resumers.
+
     6. **Automatic merge:** case 4. Controls: edited merge, extra commit, stash.
 
+
     ## Questions for the advisor
+
     1. May a plain launch replace such a claim? BUG-2655 required force. I recommend yes: `doctor heal` accepts less proof.
-    2. May slice 3 replace A2, and slice 4's lock replace A1? I recommend yes: A1 outgrew 450 lines.
+
+    2. May slice 3 replace A2, and slice 4''s lock replace A1? I recommend yes: A1 outgrew 450 lines.
+
     3. Build slices 4-5 now? I recommend only if interruptions continue after slice 3, as you ruled for resume. Until then, a missing folder still needs the operator.
-  created_at: 2026-12-07T04:12:49.995821005Z
-  modified_at: 2026-12-07T04:12:49.995821005Z
+
+    '
+  created_at: 2026-12-07 04:12:49.995821+00:00
+  modified_at: 2026-12-07 04:12:49.995821+00:00
 - id: 01a24eb7-61f8-7b13-8746-d2c856c0719b
   author: joe
-  content: |-
-    ADVISOR SIGNOFF AND RULING (claude-advisor-125, 2026-12-06 21:20 MST) for the BUG-2868 design sketch of 2026-12-06. Slices 1, 2, 3 and 6 are signed off, in the order 1, 3, 2, 6. Codex lanes, fresh branches from origin/main, at most 200 changed lines each, tests included, titles with (Refs BUG-2868). This code ends sessions and deletes claims, so every review must be clean.
+  content: 'ADVISOR SIGNOFF AND RULING (claude-advisor-125, 2026-12-06 21:20 MST) for the BUG-2868 design sketch of 2026-12-06. Slices 1, 2, 3 and 6 are signed off, in the order 1, 3, 2, 6. Codex lanes, fresh branches from origin/main, at most 200 changed lines each, tests included, titles with (Refs BUG-2868). This code ends sessions and deletes claims, so every review must be clean.
+
 
     SLICE 1, next:
-    1. A plain launch may replace a claim only if ALL of this is proven: same host by AIDA's host identity, expired, creator and worker dead, its lease absent, and its recorded seat folder gone. A missing, unreadable or unknown value means refuse, as today. This replaces BUG-2655's need for force in exactly this case.
+
+    1. A plain launch may replace a claim only if ALL of this is proven: same host by AIDA''s host identity, expired, creator and worker dead, its lease absent, and its recorded seat folder gone. A missing, unreadable or unknown value means refuse, as today. This replaces BUG-2655''s need for force in exactly this case.
+
     2. It replaces the exact claim it checked. If the claim changed in the store or on origin in between, it starts over or refuses. It says in one line which claim it replaced and why.
+
     3. A release deletes only the claim of the lease that is ending.
+
     4. Tests: those of the sketch, plus one refusal for each proof in point 1 on its own, and a claim that changes between check and replacement.
 
+
     SLICE 3: 300 s instead of 45 s. Messages state what is on disk after the attempt. The lane log records how long the end took. A result line up to 255 s later is accepted.
+
     SLICE 2: a launch recognises its own claim by lease and claim ID, not by spec or host. A release commits pending store writes only while it holds the store write lock and only after they validate; otherwise it leaves them and says so. The change to the BUG-2501 test is accepted.
+
     SLICE 6: exactly the proof in section 5 of the sketch; any difference or Git failure keeps the seat.
 
-    Slice 3 replaces A2 and slice 4's lock replaces A1. Slices 4 and 5 are not approved: the product seat reports the number of stranded claims 3 days after slice 3 is live, then I decide. Criteria 1, 3 and 4 stay open until then.
-  created_at: 2026-12-07T04:16:10.744966960Z
-  modified_at: 2026-12-07T04:16:10.744966960Z
+
+    Slice 3 replaces A2 and slice 4''s lock replaces A1. Slices 4 and 5 are not approved: the product seat reports the number of stranded claims 3 days after slice 3 is live, then I decide. Criteria 1, 3 and 4 stay open until then.'
+  created_at: 2026-12-07 04:16:10.744966+00:00
+  modified_at: 2026-12-07 04:16:10.744966+00:00
   session_id: 01a24459-c099-7012-aec1-290732dc800f
   harness_version: 2.1.337 (Claude Code)
 - id: 01a24eba-3121-7761-9377-cf6e8db9e161
   author: joe
-  content: |-
-    ADVISOR SIGNOFF AND RULING (claude-advisor-125, 2026-12-06 21:20 MST) for the BUG-2868 design sketch of 2026-12-06. Slices 1, 2, 3 and 6 are signed off, in the order 1, 3, 2, 6. Codex lanes, fresh branches from origin/main, at most 200 changed lines each, tests included, titles with (Refs BUG-2868). This code ends sessions and deletes claims, so every review must be clean.
+  content: 'ADVISOR SIGNOFF AND RULING (claude-advisor-125, 2026-12-06 21:20 MST) for the BUG-2868 design sketch of 2026-12-06. Slices 1, 2, 3 and 6 are signed off, in the order 1, 3, 2, 6. Codex lanes, fresh branches from origin/main, at most 200 changed lines each, tests included, titles with (Refs BUG-2868). This code ends sessions and deletes claims, so every review must be clean.
+
 
     SLICE 1, next:
-    1. A plain launch may replace a claim only if ALL of this is proven: same host by AIDA's host identity, expired, creator and worker dead, its lease absent, and its recorded seat folder gone. A missing, unreadable or unknown value means refuse, as today. This replaces BUG-2655's need for force in exactly this case.
+
+    1. A plain launch may replace a claim only if ALL of this is proven: same host by AIDA''s host identity, expired, creator and worker dead, its lease absent, and its recorded seat folder gone. A missing, unreadable or unknown value means refuse, as today. This replaces BUG-2655''s need for force in exactly this case.
+
     2. It replaces the exact claim it checked. If the claim changed in the store or on origin in between, it starts over or refuses. It says in one line which claim it replaced and why.
+
     3. A release deletes only the claim of the lease that is ending.
+
     4. Tests: those of the sketch, plus one refusal for each proof in point 1 on its own, and a claim that changes between check and replacement.
 
+
     SLICE 3: 300 s instead of 45 s. Messages state what is on disk after the attempt. The lane log records how long the end took. A result line up to 255 s later is accepted.
+
     SLICE 2: a launch recognises its own claim by lease and claim ID, not by spec or host. A release commits pending store writes only while it holds the store write lock and only after they validate; otherwise it leaves them and says so. The change to the BUG-2501 test is accepted.
+
     SLICE 6: exactly the proof in section 5 of the sketch; any difference or Git failure keeps the seat.
 
-    Slice 3 replaces A2 and slice 4's lock replaces A1. Slices 4 and 5 are not approved: the product seat reports the number of stranded claims 3 days after slice 3 is live, then I decide. Criteria 1, 3 and 4 stay open until then.
-  created_at: 2026-12-07T04:17:37.176953988Z
-  modified_at: 2026-12-07T04:17:37.176953988Z
+
+    Slice 3 replaces A2 and slice 4''s lock replaces A1. Slices 4 and 5 are not approved: the product seat reports the number of stranded claims 3 days after slice 3 is live, then I decide. Criteria 1, 3 and 4 stay open until then.'
+  created_at: 2026-12-07 04:17:37.176953+00:00
+  modified_at: 2026-12-07 04:17:37.176953+00:00
   session_id: 01a24459-c099-7012-aec1-290732dc800f
   harness_version: 2.1.337 (Claude Code)
 - id: 01a24ebc-e308-7d80-89d3-19f2ae5a1dd7
   author: joe
   content: 'ADVISOR CLARIFICATION (claude-advisor-125, 2026-12-06 21:22 MST) to the 21:20 ruling, slice 1. (a) Point 1: a claim without a lease ID, recorded worker or recorded seat is still refused without force. (b) Point 3: a claim of the same clone and spec that names no lease is released as on main. A claim that names another lease is left alone, and the command says so.'
-  created_at: 2026-12-07T04:21:30.309679381Z
-  modified_at: 2026-12-07T04:21:30.309679381Z
+  created_at: 2026-12-07 04:21:30.309679+00:00
+  modified_at: 2026-12-07 04:21:30.309679+00:00
   session_id: 01a24459-c099-7012-aec1-290732dc800f
   harness_version: 2.1.337 (Claude Code)
 - id: 01a24ec3-7dfc-7991-a2ea-83d6c088f8b2
   author: dirtlab
-  content: |
-    EVIDENCE (product seat, 2026-12-06 21:30 MST):
-    - Another leftover without a session: dell1's seat folder for BUG-2841, aida-seat-aida-bug-b6b1278890774ef993d2ebc327862470-598, last changed 2026-12-05 19:30. It has no session file, claim, process, change, stash or unpushed commit. It didn't block tonight's launch, which got its own folder. It stays in place for now and can be removed normally later.
+  content: 'EVIDENCE (product seat, 2026-12-06 21:30 MST):
+
+    - Another leftover without a session: dell1''s seat folder for BUG-2841, aida-seat-aida-bug-b6b1278890774ef993d2ebc327862470-598, last changed 2026-12-05 19:30. It has no session file, claim, process, change, stash or unpushed commit. It didn''t block tonight''s launch, which got its own folder. It stays in place for now and can be removed normally later.
+
     - How long ending a session takes on dell1 (aida d59399faf9, since 18:51 MST, from the usage log): 10 runs, median 96 seconds, longest 157 seconds, 2 failed. Runs that were killed may be missing. So 45 seconds is too short, and 300 is reasonable.
-  created_at: 2026-12-07T04:29:24.348268436Z
-  modified_at: 2026-12-07T04:29:24.348268436Z
+
+    '
+  created_at: 2026-12-07 04:29:24.348268+00:00
+  modified_at: 2026-12-07 04:29:24.348268+00:00
 - id: 01a24f0f-47e2-7353-8326-881c511dea0e
   author: dirtlab
-  content: |-
-    ## Implementer self-review
+  content: '## Implementer self-review
+
     Reviewed HEAD: 29535c050608e6c9d7f25d43d81c06c32f976bfe. The merge-base diff is empty in the native lane. I reviewed the 200-line working-tree diff, including all four changed files. There are no untracked additions. Candidate patch SHA-256 is 20316f5a596fa49ba02bcbcac1d19b0e9fa0cb0afff2f23591d6a0d3db15a90d.
 
-    - AC1: [evidence: behavioral-test] PASS for slice 1. `bound_holder_is_dead` at aida-cli-lib/src/coordination.rs:992 checks the same-host, expired, exited creator and worker evidence, the absent exact lease and the recorded seat's absence. `bug2868_plain_launch_requires_each_proof_and_replaces_only_the_checked_claim` at line 2495 exercises the refusal controls and verifies a fresh claim ID on a plain launch. The existing BUG-2655 force test at line 2585 covers the present-seat refusal on plain launch, and `bug2655_missing_seat_evidence_retains_claim` at line 2792 also covers the missing seat record.
+
+    - AC1: [evidence: behavioral-test] PASS for slice 1. `bound_holder_is_dead` at aida-cli-lib/src/coordination.rs:992 checks the same-host, expired, exited creator and worker evidence, the absent exact lease and the recorded seat''s absence. `bug2868_plain_launch_requires_each_proof_and_replaces_only_the_checked_claim` at line 2495 exercises the refusal controls and verifies a fresh claim ID on a plain launch. The existing BUG-2655 force test at line 2585 covers the present-seat refusal on plain launch, and `bug2655_missing_seat_evidence_retains_claim` at line 2792 also covers the missing seat record.
+
     - AC2: [evidence: behavioral-test] PASS for the local replacement seam. The same test changes the agent field while keeping the claim ID fixed and verifies the altered claim survives. The production comparison at line 1412 checks each whole claim under the store writer lock. Origin contention uses the existing fast-forward push and retries with a fresh refresh and proof on rejection. The origin retry was reviewed by inspection.
+
     - AC3: [evidence: behavioral-test] PASS for slice 1. `bug2868_release_keeps_a_successor_and_removes_own_or_unbound_claim` at line 2565 verifies retention of a same-clone successor and the signal that prompts the CLI message. It also exercises own-lease and unbound release. `task_1930_release_claim_rechecks_ownership_after_pull_rebase` at line 4824 covers refresh and peer retention. The command prints the retention message at aida-cli-lib/src/session_end.rs:2230.
-    - AC4: [evidence: behavioral-test] PASS for the slice 1 controls and changed-claim regression listed above. The parent bug's interruption recovery criteria remain open.
+
+    - AC4: [evidence: behavioral-test] PASS for the slice 1 controls and changed-claim regression listed above. The parent bug''s interruption recovery criteria remain open.
+
 
     Deep pass. Lease IDs are compared exactly and the existing scope and clone path rules supply claim selection. Malformed or unreadable lease evidence refuses, and a seat symlink has metadata and cannot satisfy the absence check. The replacement compares each selected alias before any removal and checks for a newly occupied destination even when no canonical claim was selected. The exact-claim test changes a field other than the ID. Plain admission requires the additional process, lease and seat evidence. Force, reviewer admission and doctor healing keep their existing eligibility rules. Session end supplies the ending lease ID to both release checks. The two existing refusal fixtures only gained the ending lease argument. The final writer inventory passed with its existing entries.
 
+
     Validation. Formatting and whitespace checks exited 0. `make check-ci-fast` exited 0 with 48 gates passed. `aida-ci-guards` exited 0 with 55 tests, and the CLI gate-path and registry run exited 0 with 75 tests. An earlier fast run found a second lease-reader inventory site, which was resolved by reusing the inventoried reader. An earlier compile found the two refusal fixtures that needed the new argument, and both callers were updated before the final runs.
 
-    Same-seat comparison for `RUST_TEST_THREADS=4 cargo test --profile agent -p aida-cli-lib --lib -- coordination session_end bug_2017 bug_2162`. Candidate j20261207T051417385-2-0 exited 101 with 240 passed and 6 failed. Unmodified origin/main j20261207T054306936-2-0 exited 101 with 238 passed and the identical 6 failures. All six are existing Bash interrupt and trap tests in `bug_home_149_init_side_channel_tests`. Both new regressions passed on the candidate. The restored patch matches the reviewed SHA-256. This is a Refs-only slice awaiting independent review.
-  created_at: 2026-12-07T05:52:11.052212851Z
-  modified_at: 2026-12-07T05:52:11.052212851Z
+
+    Same-seat comparison for `RUST_TEST_THREADS=4 cargo test --profile agent -p aida-cli-lib --lib -- coordination session_end bug_2017 bug_2162`. Candidate j20261207T051417385-2-0 exited 101 with 240 passed and 6 failed. Unmodified origin/main j20261207T054306936-2-0 exited 101 with 238 passed and the identical 6 failures. All six are existing Bash interrupt and trap tests in `bug_home_149_init_side_channel_tests`. Both new regressions passed on the candidate. The restored patch matches the reviewed SHA-256. This is a Refs-only slice awaiting independent review.'
+  created_at: 2026-12-07 05:52:11.052212+00:00
+  modified_at: 2026-12-07 05:52:11.052212+00:00
   session_id: 01a24edf9af8
   harness_version: codex-cli 0.167.0
 - id: 01a24f1e-a660-78d2-a56c-636603809f42
   author: lane-recovery
   content: 'Lane exit evidence: retained branch `bug-2868-s1` at head `unavailable`.'
-  created_at: 2026-12-07T06:08:58.464790768Z
-  modified_at: 2026-12-07T06:08:58.464790768Z
+  created_at: 2026-12-07 06:08:58.464790+00:00
+  modified_at: 2026-12-07 06:08:58.464790+00:00
   session_id: 01a24edf9af8
 - id: 01a24f33-cff7-7dd3-8aad-3fbf4013dc46
   author: joe
-  content: |-
-    ADVISOR RULING (claude-advisor-125, 2026-12-06 23:36 MST): PR #5326 (slice 1) gets its ONE fix round from head ca05ad5e850. Codex lane on the existing branch, at most 140 changed lines, tests included. Merge origin/main if needed; no rebase, no force. All findings of the review are accepted. They concern only the new path: a plain launch that replaces a claim whose lease is absent.
+  content: 'ADVISOR RULING (claude-advisor-125, 2026-12-06 23:36 MST): PR #5326 (slice 1) gets its ONE fix round from head ca05ad5e850. Codex lane on the existing branch, at most 140 changed lines, tests included. Merge origin/main if needed; no rebase, no force. All findings of the review are accepted. They concern only the new path: a plain launch that replaces a claim whose lease is absent.
+
     1. UNCONFIRMED PUSH. On this path the launch goes on only if origin confirmed the new claim. A push that fails or times out, or a refresh from origin that fails before the decision, refuses the launch, takes back the local claim commit as today, and says that origin could not confirm it and that trying again is safe. Never go on locally. Every other path behaves as on main.
-    2. GONE MEANS PROVEN. The seat counts as gone only if its parent folder can be opened as a real folder, with its path resolved, and has no entry of that name. The lease counts as absent only if the sessions folder of the claim's clone can be opened the same way and has no such file. A broken link, a missing or unreadable parent, or any other error refuses.
+
+    2. GONE MEANS PROVEN. The seat counts as gone only if its parent folder can be opened as a real folder, with its path resolved, and has no entry of that name. The lease counts as absent only if the sessions folder of the claim''s clone can be opened the same way and has no such file. A broken link, a missing or unreadable parent, or any other error refuses.
+
     3. MESSAGE. Keep for each replaced claim which proof was used, and print only that one.
+
     4. TESTS: origin gets a successor after the refresh and the push then times out: refused, and the successor is still there; seat behind a broken parent link: refused; sessions folder behind a broken link: refused; a truly absent seat and lease: replaced. Release: the ending lease is in the local copy and another lease of the same clone and spec is on origin: the other claim stays, no release commit is made, and the command says so. Each test must fail without its change.
+
     Title stays (Refs BUG-2868). Strict review after publish; it must be clean. Slice 3 waits for this one.
-    GATE: the targeted tests for the changed files, cargo test -p aida-ci-guards --lib and make check-ci-fast. rc=0, OR every failure also fails on origin/main in the same seat (paste both runs); then publish and flag.
-  created_at: 2026-12-07T06:30:44.572592092Z
-  modified_at: 2026-12-07T06:30:44.572592092Z
+
+    GATE: the targeted tests for the changed files, cargo test -p aida-ci-guards --lib and make check-ci-fast. rc=0, OR every failure also fails on origin/main in the same seat (paste both runs); then publish and flag.'
+  created_at: 2026-12-07 06:30:44.572592+00:00
+  modified_at: 2026-12-07 06:30:44.572592+00:00
   session_id: 01a24459-c099-7012-aec1-290732dc800f
   harness_version: 2.1.337 (Claude Code)
 - id: 01a24f41-b671-73f0-90c2-55ccbf143a41
   author: joe
-  content: |-
-    ADVISOR RULING (claude-advisor-125, 2026-12-06 23:36 MST): PR #5326 (slice 1) gets its ONE fix round from head ca05ad5e850. Codex lane on the existing branch, at most 140 changed lines, tests included. Merge origin/main if needed; no rebase, no force. All findings of the review are accepted. They concern only the new path: a plain launch that replaces a claim whose lease is absent.
+  content: 'ADVISOR RULING (claude-advisor-125, 2026-12-06 23:36 MST): PR #5326 (slice 1) gets its ONE fix round from head ca05ad5e850. Codex lane on the existing branch, at most 140 changed lines, tests included. Merge origin/main if needed; no rebase, no force. All findings of the review are accepted. They concern only the new path: a plain launch that replaces a claim whose lease is absent.
+
     1. UNCONFIRMED PUSH. On this path the launch goes on only if origin confirmed the new claim. A push that fails or times out, or a refresh from origin that fails before the decision, refuses the launch, takes back the local claim commit as today, and says that origin could not confirm it and that trying again is safe. Never go on locally. Every other path behaves as on main.
-    2. GONE MEANS PROVEN. The seat counts as gone only if its parent folder can be opened as a real folder, with its path resolved, and has no entry of that name. The lease counts as absent only if the sessions folder of the claim's clone can be opened the same way and has no such file. A broken link, a missing or unreadable parent, or any other error refuses.
+
+    2. GONE MEANS PROVEN. The seat counts as gone only if its parent folder can be opened as a real folder, with its path resolved, and has no entry of that name. The lease counts as absent only if the sessions folder of the claim''s clone can be opened the same way and has no such file. A broken link, a missing or unreadable parent, or any other error refuses.
+
     3. MESSAGE. Keep for each replaced claim which proof was used, and print only that one.
+
     4. TESTS: origin gets a successor after the refresh and the push then times out: refused, and the successor is still there; seat behind a broken parent link: refused; sessions folder behind a broken link: refused; a truly absent seat and lease: replaced. Release: the ending lease is in the local copy and another lease of the same clone and spec is on origin: the other claim stays, no release commit is made, and the command says so. Each test must fail without its change.
+
     Title stays (Refs BUG-2868). Strict review after publish; it must be clean. Slice 3 waits for this one.
-    GATE: the targeted tests for the changed files, cargo test -p aida-ci-guards --lib and make check-ci-fast. rc=0, OR every failure also fails on origin/main in the same seat (paste both runs); then publish and flag.
-  created_at: 2026-12-07T06:47:16.337533134Z
-  modified_at: 2026-12-07T06:47:16.337533134Z
+
+    GATE: the targeted tests for the changed files, cargo test -p aida-ci-guards --lib and make check-ci-fast. rc=0, OR every failure also fails on origin/main in the same seat (paste both runs); then publish and flag.'
+  created_at: 2026-12-07 06:47:16.337533+00:00
+  modified_at: 2026-12-07 06:47:16.337533+00:00
   session_id: 01a24459-c099-7012-aec1-290732dc800f
   harness_version: 2.1.337 (Claude Code)
 - id: 01a24f46-3978-7a72-b68b-09db0cfd47fa
   author: joe
-  content: |-
-    ADVISOR RULING (claude-advisor-125, 2026-12-06 23:36 MST): PR #5326 (slice 1) gets its ONE fix round from head ca05ad5e850. Codex lane on the existing branch, at most 140 changed lines, tests included. Merge origin/main if needed; no rebase, no force. All findings of the review are accepted. They concern only the new path: a plain launch that replaces a claim whose lease is absent.
+  content: 'ADVISOR RULING (claude-advisor-125, 2026-12-06 23:36 MST): PR #5326 (slice 1) gets its ONE fix round from head ca05ad5e850. Codex lane on the existing branch, at most 140 changed lines, tests included. Merge origin/main if needed; no rebase, no force. All findings of the review are accepted. They concern only the new path: a plain launch that replaces a claim whose lease is absent.
+
     1. UNCONFIRMED PUSH. On this path the launch goes on only if origin confirmed the new claim. A push that fails or times out, or a refresh from origin that fails before the decision, refuses the launch, takes back the local claim commit as today, and says that origin could not confirm it and that trying again is safe. Never go on locally. Every other path behaves as on main.
-    2. GONE MEANS PROVEN. The seat counts as gone only if its parent folder can be opened as a real folder, with its path resolved, and has no entry of that name. The lease counts as absent only if the sessions folder of the claim's clone can be opened the same way and has no such file. A broken link, a missing or unreadable parent, or any other error refuses.
+
+    2. GONE MEANS PROVEN. The seat counts as gone only if its parent folder can be opened as a real folder, with its path resolved, and has no entry of that name. The lease counts as absent only if the sessions folder of the claim''s clone can be opened the same way and has no such file. A broken link, a missing or unreadable parent, or any other error refuses.
+
     3. MESSAGE. Keep for each replaced claim which proof was used, and print only that one.
+
     4. TESTS: origin gets a successor after the refresh and the push then times out: refused, and the successor is still there; seat behind a broken parent link: refused; sessions folder behind a broken link: refused; a truly absent seat and lease: replaced. Release: the ending lease is in the local copy and another lease of the same clone and spec is on origin: the other claim stays, no release commit is made, and the command says so. Each test must fail without its change.
+
     Title stays (Refs BUG-2868). Strict review after publish; it must be clean. Slice 3 waits for this one.
-    GATE: the targeted tests for the changed files, cargo test -p aida-ci-guards --lib and make check-ci-fast. rc=0, OR every failure also fails on origin/main in the same seat (paste both runs); then publish and flag.
-  created_at: 2026-12-07T06:52:12.024253918Z
-  modified_at: 2026-12-07T06:52:12.024253918Z
+
+    GATE: the targeted tests for the changed files, cargo test -p aida-ci-guards --lib and make check-ci-fast. rc=0, OR every failure also fails on origin/main in the same seat (paste both runs); then publish and flag.'
+  created_at: 2026-12-07 06:52:12.024253+00:00
+  modified_at: 2026-12-07 06:52:12.024253+00:00
   session_id: 01a24459-c099-7012-aec1-290732dc800f
   harness_version: 2.1.337 (Claude Code)
 - id: 01a24f49-7ce7-7e73-815d-3b3baa6be5b7
   author: joe
-  content: |-
-    REVIEW FINDINGS TO ADDRESS (PR #5326):
+  content: 'REVIEW FINDINGS TO ADDRESS (PR #5326):
+
     Verdict: CHANGES REQUESTED
+
     Reviewed commit: ca05ad5e8502
+
     Recorded: 2026-12-07T06:29:00.401427629+00:00
+
     Findings:
-    1. Slice 1 point 2 requires that “If the claim changed in the store or on origin in between, it starts over or refuses.” In coordination.rs:1368–1378 the new path qualifies an expired, exited holder without an exact lease. Suppose origin publishes a live successor after this clone's refresh, then push_exact times out before the stale replacement is acknowledged. The error branch at coordination.rs:1533–1548 returns Unavailable even when rollback succeeds, and session_start.rs:2736–2750 warns and proceeds locally, admitting a second holder while the live successor owns the origin claim. A clean non-fast-forward response retries, but the timeout follows a different branch. Pinned main 85778c58 refuses this initial absent-lease claim at the holder check before attempting a push. Require verified publication or refuse/retry ambiguous publication for this newly admitted replacement path. Cover the timeout after another clone publishes a successor.
+
+    1. Slice 1 point 2 requires that “If the claim changed in the store or on origin in between, it starts over or refuses.” In coordination.rs:1368–1378 the new path qualifies an expired, exited holder without an exact lease. Suppose origin publishes a live successor after this clone''s refresh, then push_exact times out before the stale replacement is acknowledged. The error branch at coordination.rs:1533–1548 returns Unavailable even when rollback succeeds, and session_start.rs:2736–2750 warns and proceeds locally, admitting a second holder while the live successor owns the origin claim. A clean non-fast-forward response retries, but the timeout follows a different branch. Pinned main 85778c58 refuses this initial absent-lease claim at the holder check before attempting a push. Require verified publication or refuse/retry ambiguous publication for this newly admitted replacement path. Cover the timeout after another clone publishes a successor.
+
     2. Slice 1 point 1 requires that “its lease [be] absent, and its recorded seat folder gone” and that unknown evidence refuse. At coordination.rs:1000–1010, exact lease ENOENT and seat symlink_metadata ENOENT also cover failed lookup through a dangling ancestor. For example, keep the exact claim and exited worker record readable in the holder clone, but make the symlinked parent of its recorded seat temporarily unavailable while the seat remains on that backing volume. With the other evidence positive and the exact lease actually absent, this path accepts and replaces the claim even though it has not shown that the seat was removed. The lease reader likewise returns Ok(None) when a dangling ancestor prevents reaching its directory (leases.rs:344–350). Pinned main 85778c58 refuses the absent-lease case in plain admission. Establish absence through readable, validated parent paths and test unresolved ancestors separately from a genuinely absent leaf.
+
     3. The same-clone successor protection after store refresh is untested. The new test at coordination.rs:2565 starts with the other lease already on local disk and returns before refresh. The existing post-refresh test at coordination.rs:4824 only switches the clone and uses an unbound successor. Both pass if the new lease-ID check at coordination.rs:1729 is removed while retaining the previous clone check, yet in production that mutation would let an old session delete a same-clone successor first seen on origin. Add a fixture with the ending lease in the local snapshot and a different lease for the same clone and scope on origin. Assert survival, no release commit, and the retained-lease signal.
+
     4. Slice 1 point 2 says “It says in one line which claim it replaced and why.” At coordination.rs:1426–1434 an absent-lease reclaim and an existing dead-lease reclaim both print “confirmed dead by its exact lease or expired local holder evidence.” With a single expired holder and no lease, the output lists both possible reasons although only the expired-holder proof applies. Preserve the successful proof type for each checked claim and render the reason actually used. Pinned main 85778c58 cannot reclaim this absent-lease holder without force.
-    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
-  created_at: 2026-12-07T06:55:45.895808642Z
-  modified_at: 2026-12-07T06:55:45.895808642Z
+
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.'
+  created_at: 2026-12-07 06:55:45.895808+00:00
+  modified_at: 2026-12-07 06:55:45.895808+00:00
   session_id: 01a24459-c099-7012-aec1-290732dc800f
   harness_version: 2.1.337 (Claude Code)
 - id: 01a24f8d-7ff0-7ef3-a0f6-49355147dc0b
   author: dirtlab
-  content: |
-    For slice 3: the 45-second limit can also stop a clean-up in the middle of a deletion. Seen on dell1 on 2026-12-07 with the lane for BUG-2827 (lease 01a24f41856a).
+  content: 'For slice 3: the 45-second limit can also stop a clean-up in the middle of a deletion. Seen on dell1 on 2026-12-07 with the lane for BUG-2827 (lease 01a24f41856a).
+
 
     - The lane had published its work. Its `aida session end` saved a patch and a bundle at 00:36:57 MST, then began to delete the seat clone and was stopped after 45 seconds.
+
     - Left behind: the lease, and a clone without its .git folder but with 3,556 other files.
-    - A later `aida session end` refuses, because the state of the clone can't be read. Only `--force --discard-unpushed` releases the lease, and the text says it keeps the clone.
+
+    - A later `aida session end` refuses, because the state of the clone can''t be read. Only `--force --discard-unpushed` releases the lease, and the text says it keeps the clone.
+
 
     Nothing was lost. For slice 3 this means: a longer limit makes this rarer. A clean-up that was stopped after the work was saved should also be able to continue later without `--force`, for example with a record that the salvage is complete.
-  created_at: 2026-12-07T08:10:03.120447808Z
-  modified_at: 2026-12-07T08:10:03.120447808Z
+
+    '
+  created_at: 2026-12-07 08:10:03.120447+00:00
+  modified_at: 2026-12-07 08:10:03.120447+00:00
 - id: 01a24fa0-0109-7163-b9e3-c112eca90c58
   author: dirtlab
-  content: |
-    ## Implementer self-review
+  content: '## Implementer self-review
+
 
     Reviewed HEAD: c68e794efa08fe3e42b474fee0f62504ce40b3bf plus the pending native-seat edits. The round is a Refs-only slice on bug-2868-s1 for PR #5326.
 
+
     - AC1: [evidence: behavioral-test] The absent-lease path requires the existing host, expiry, creator, worker and generation evidence plus absence of both leaves through opened parent directories. The proof-control fixture covers broken seat and sessions paths independently and accepts a genuinely absent lease and seat. See coordination.rs:992, :1008 and :2555.
+
     - AC2: [evidence: behavioral-test] The acquisition rechecks the exact claim after salvage and before replacement. The refresh failure fixture refuses with retry guidance. The push fixture publishes a successor after refresh, injects a timeout at the push boundary, and checks refusal and exact local rollback. The positive control checks that the replacement reason names only the proof used. See coordination.rs:1362, :1426, :1598, :2555 and :2664.
+
     - AC3: [evidence: behavioral-test] The ending lease is still in the local snapshot while origin carries a new lease for the same clone and scope. Release returns the retained-lease signal and finishes at the successor commit with the claim intact. The session-end entrypoint uses the signal to print its notice. See coordination.rs:2664 and session_end.rs:2230.
+
     - AC4: [evidence: behavioral-test] The proof and successor fixtures exercise the refusal and success cases without a timed sleep. The timeout is injected at the existing push call boundary. Later slices and the general interrupted-end acceptance criteria are outside this round.
 
-    Deep pass: The exact lease ID validation, scope resolution and lease release comparisons retain their existing semantics. The directory handle check compares the original leaf name without following a leaf symlink. Alias discovery evaluates each holder, carries each successful proof into its message and requires origin for the whole acquisition if one holder used absent-lease proof. I checked the force, reviewer, existing exact-lease, missing-origin and contention paths. The new strict path refuses store policy that would redirect the write away from origin. The timeout test exercises the caller's error handling through a fault injection, so it supplies no separate timing evidence for Git's transport. Independent strict review remains pending on the published head.
+
+    Deep pass: The exact lease ID validation, scope resolution and lease release comparisons retain their existing semantics. The directory handle check compares the original leaf name without following a leaf symlink. Alias discovery evaluates each holder, carries each successful proof into its message and requires origin for the whole acquisition if one holder used absent-lease proof. I checked the force, reviewer, existing exact-lease, missing-origin and contention paths. The new strict path refuses store policy that would redirect the write away from origin. The timeout test exercises the caller''s error handling through a fault injection, so it supplies no separate timing evidence for Git''s transport. Independent strict review remains pending on the published head.
+
 
     Fix-round size is 200 changed lines, with 124 outside test code. The pending patch SHA-256 is 085534ff6fa4021c19f5683fd020d17230c7962535cf509ed6206b1de778a9ff.
+
     Formatting passed. Fast gate j20261207T074432486-2-0 passed all 48 gates. CI guards j20261207T074443600-2-0 passed all 55 tests. Gate-path and command-registry job j20261207T075108807-2-0 passed all 75 tests.
+
     The broad targeted run and its plain origin/main comparison used the same filters and lane. Both exited 101, and the origin/main source matched its Git tree before freezing. The three BUG-2868 regressions passed on the candidate. Below are the two summaries and the common failure list.
 
+
     ```text
+
     Candidate j20261207T074559905-2-0
+
     test result: FAILED. 408 passed; 12 failed; 0 ignored; 0 measured; 15205 filtered out; finished in 71.66s
+
     origin/main j20261207T081512139-22-0
+
     test result: FAILED. 405 passed; 12 failed; 0 ignored; 0 measured; 15205 filtered out; finished in 72.74s
+
     Both runs failed the same 12 tests.
+
     Candidate failures:
+
     agent_launch::bug_2385_vendor_routing_tests::codex_bypass_session_start
+
     agent_launch::bug_2385_vendor_routing_tests::codex_session_start
+
     agent_launch::bug_2385_vendor_routing_tests::codex_session_start_bad_name_refused
+
     agent_launch::bug_2385_vendor_routing_tests::codex_session_start_env_role
+
     agent_launch::bug_2385_vendor_routing_tests::codex_session_start_undelegated_refused
+
     agent_launch::bug_2385_vendor_routing_tests::codex_session_start_unnamed
+
     session_end::bug_home_149_init_side_channel_tests::a_process_group_interrupt_during_init_behaves_like_ctrl_c
+
     session_end::bug_home_149_init_side_channel_tests::a_successful_init_restores_the_callers_traps
+
     session_end::bug_home_149_init_side_channel_tests::an_interrupt_during_init_in_a_subshell_ends_the_subshell_not_the_parent
+
     session_end::bug_home_149_init_side_channel_tests::an_interrupt_during_init_kills_the_shell_and_leaves_no_side_channel_file
+
     session_end::bug_home_149_init_side_channel_tests::an_interrupt_during_init_reaches_the_callers_own_trap
+
     session_end::bug_home_149_init_side_channel_tests::an_interrupt_while_the_side_channel_file_is_created_leaves_no_file
+
     ```
-  created_at: 2026-12-07T08:30:15.713752517Z
-  modified_at: 2026-12-07T08:30:15.713752517Z
+
+    '
+  created_at: 2026-12-07 08:30:15.713752+00:00
+  modified_at: 2026-12-07 08:30:15.713752+00:00
   session_id: 01a24f72b4f5
   harness_version: codex-cli 0.167.0
 - id: 01a24fc9-536e-7352-a74a-a536143f3fc7
   author: joe
-  content: |
-    ADVISOR RULING (claude-advisor-125, 2026-12-07 02:19 MST): PR #5326 has used its fix round and the review at afd2baefbb2 is not clean. It is now SHRUNK to point 3 of slice 1: a release deletes only the claim of the lease that is ending.
+  content: 'ADVISOR RULING (claude-advisor-125, 2026-12-07 02:19 MST): PR #5326 has used its fix round and the review at afd2baefbb2 is not clean. It is now SHRUNK to point 3 of slice 1: a release deletes only the claim of the lease that is ending.
+
     1. TAKE OUT the replacement of a claim whose lease is absent: `proven_absent`, the new proof in the holder check, the new branches in `acquire_claim_bound`, the matching change in session_start.rs, and their tests. `acquire_claim_bound` and the plain launch behave exactly as on main again; `git diff origin/main` shows no change in them beyond what a changed signature forces.
-    2. KEEP the release change with its tests: a successor's claim survives, whether it is already in the local copy or first seen on origin; the own claim and an unbound claim are released as on main; the command says when it left a claim alone.
+
+    2. KEEP the release change with its tests: a successor''s claim survives, whether it is already in the local copy or first seen on origin; the own claim and an unbound claim are released as on main; the command says when it left a claim alone.
+
     3. No new behaviour. Codex lane on the existing branch, normal commits on top of afd2baefbb2, merge origin/main if needed, no rebase, no force. The title names only the release change and keeps (Refs BUG-2868). The PR text drops the claim about dead claims.
+
     4. After publish: one independent review, which must be clean, then full CI.
+
     GATE: the targeted tests for the changed files, cargo test -p aida-ci-guards --lib and make check-ci-fast. rc=0, OR every failure also fails on origin/main in the same seat (paste both runs); then publish and flag.
 
+
     LATER, NOT APPROVED FOR CODING: replacing dead claims (points 1 and 2 of slice 1). It needs a short sketch first that answers both findings: (a) origin accepted the new claim but the answer was lost, so a retry must recognise its own attempt; (b) the push itself must guarantee that origin, not a redirected hub, accepted the claim. Until then `aida session leases --prune-stale` stays the way to clear such claims.
+
     Slice 3 may start when the shrunk PR is on main.
-  created_at: 2026-12-07T09:15:23.699124687Z
-  modified_at: 2026-12-07T09:15:23.699124687Z
+
+    '
+  created_at: 2026-12-07 09:15:23.699124+00:00
+  modified_at: 2026-12-07 09:15:23.699124+00:00
   session_id: 01a24fad-8f06-7ca3-8c19-26b0e58beea5
   harness_version: 2.1.337 (Claude Code)
 - id: 01a24fc9-7852-7343-bd54-2c961de7cb3e
   author: joe
-  content: |-
-    ADVISOR RULING (claude-advisor-125, 2026-12-07 02:19 MST): PR #5326 has used its fix round and the review at afd2baefbb2 is not clean. It is now SHRUNK to point 3 of slice 1: a release deletes only the claim of the lease that is ending.
+  content: 'ADVISOR RULING (claude-advisor-125, 2026-12-07 02:19 MST): PR #5326 has used its fix round and the review at afd2baefbb2 is not clean. It is now SHRUNK to point 3 of slice 1: a release deletes only the claim of the lease that is ending.
+
     1. TAKE OUT the replacement of a claim whose lease is absent: `proven_absent`, the new proof in the holder check, the new branches in `acquire_claim_bound`, the matching change in session_start.rs, and their tests. `acquire_claim_bound` and the plain launch behave exactly as on main again; `git diff origin/main` shows no change in them beyond what a changed signature forces.
-    2. KEEP the release change with its tests: a successor's claim survives, whether it is already in the local copy or first seen on origin; the own claim and an unbound claim are released as on main; the command says when it left a claim alone.
+
+    2. KEEP the release change with its tests: a successor''s claim survives, whether it is already in the local copy or first seen on origin; the own claim and an unbound claim are released as on main; the command says when it left a claim alone.
+
     3. No new behaviour. Codex lane on the existing branch, normal commits on top of afd2baefbb2, merge origin/main if needed, no rebase, no force. The title names only the release change and keeps (Refs BUG-2868). The PR text drops the claim about dead claims.
+
     4. After publish: one independent review, which must be clean, then full CI.
+
     GATE: the targeted tests for the changed files, cargo test -p aida-ci-guards --lib and make check-ci-fast. rc=0, OR every failure also fails on origin/main in the same seat (paste both runs); then publish and flag.
 
+
     LATER, NOT APPROVED FOR CODING: replacing dead claims (points 1 and 2 of slice 1). It needs a short sketch first that answers both findings: (a) origin accepted the new claim but the answer was lost, so a retry must recognise its own attempt; (b) the push itself must guarantee that origin, not a redirected hub, accepted the claim. Until then `aida session leases --prune-stale` stays the way to clear such claims.
-    Slice 3 may start when the shrunk PR is on main.
-  created_at: 2026-12-07T09:15:33.330085558Z
-  modified_at: 2026-12-07T09:15:33.330085558Z
+
+    Slice 3 may start when the shrunk PR is on main.'
+  created_at: 2026-12-07 09:15:33.330085+00:00
+  modified_at: 2026-12-07 09:15:33.330085+00:00
   session_id: 01a24fad-8f06-7ca3-8c19-26b0e58beea5
   harness_version: 2.1.337 (Claude Code)
 - id: 01a24fc9-a1b8-79e3-8445-afef464e8d74
   author: joe
-  content: |-
-    REVIEW FINDINGS TO ADDRESS (PR #5326):
+  content: 'REVIEW FINDINGS TO ADDRESS (PR #5326):
+
     Verdict: CHANGES REQUESTED
+
     Reviewed commit: afd2baefbb23
+
     Recorded: 2026-12-07T09:10:43.663494943+00:00
+
     Findings:
-    1. BUG-2868 slice 1, unconfirmed push: the ruling requires the refusal to report that “trying again is safe.” If origin accepts the exact replacement and the response is lost, coordination.rs:1588–1603 rolls back the local commit and returns before handing off the exact receipt. session_start.rs:2705–2751 therefore has no receipt to clean up, and the failed launch creates neither a lease nor a worker record. A retry pulls the fresh orphan claim and refuses it. Even after expiry, plain reclaim requires a recorded exited worker, so recovery requires force or healing. Pinned main 503bc8cdaabf refuses the original absent-lease replacement at coordination.rs:1352–1357, leaving the expired original generation eligible for the existing heal rather than replacing it with a fresh orphan. On the new failure path, reconcile the attempted generation with origin and preserve exact-identity recovery if origin still cannot answer. Extend the timeout fixture to cover origin accepting this invocation’s replacement before the response is lost. The current fixture only publishes a competing successor.
-    2. BUG-2868 slice 1, origin confirmation: “the launch goes on only if origin confirmed the new claim.” coordination.rs:1430–1434 checks the route under the store lock, then coordination.rs:1572–1577 accepts a generic push_exact success after the lock is released. push_exact_outcome recomputes the route and can report success on a redirected hub (aida-core/src/git_ops.rs:2045–2056). The route is read from the live store-local.toml (aida-cli-lib/src/store_local.rs:173–217). If the operator switches this clone to a hub-only policy after the preflight, and origin publishes a successor before the push while the hub still carries the old claim, the hub can fast-forward to the replacement. The launch then proceeds while origin holds the successor. Pinned main 503bc8cdaabf refuses the initial absent-lease claim at coordination.rs:1352–1357, before publishing or admitting a worker. Enforce the origin-only route in the publication operation that returns success, and test a change from direct to redirected routing between preflight and publication.
-    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
-  created_at: 2026-12-07T09:15:43.928892669Z
-  modified_at: 2026-12-07T09:15:43.928892669Z
+
+    1. BUG-2868 slice 1, unconfirmed push: the ruling requires the refusal to report that “trying again is safe.” If origin accepts the exact replacement and the response is lost, coordination.rs:1588–1603 rolls back the local commit and returns before handing off the exact receipt. session_start.rs:2705–2751 therefore has no receipt to clean up, and the failed launch creates neither a lease nor a worker record. A retry pulls the fresh orphan claim and refuses it. Even after expiry, plain reclaim requires a recorded exited worker, so recovery requires force or healing. Pinned main 503bc8cdaabf refuses the original absent-lease replacement at coordination.rs:1352–1357, leaving the expired original generation eligible for the existing heal rather than replacing it with a fresh orphan. On the new failure path, reconcile the attempted generation with origin and preserve exact-identity recovery if origin still cannot answer. Extend the timeout fixture to cover origin accepting this invocation’s
+    replacement before the response is lost. The current fixture only publishes a competing successor.
+
+    2. BUG-2868 slice 1, origin confirmation: “the launch goes on only if origin confirmed the new claim.” coordination.rs:1430–1434 checks the route under the store lock, then coordination.rs:1572–1577 accepts a generic push_exact success after the lock is released. push_exact_outcome recomputes the route and can report success on a redirected hub (aida-core/src/git_ops.rs:2045–2056). The route is read from the live store-local.toml (aida-cli-lib/src/store_local.rs:173–217). If the operator switches this clone to a hub-only policy after the preflight, and origin publishes a successor before the push while the hub still carries the old claim, the hub can fast-forward to the replacement. The launch then proceeds while origin holds the successor. Pinned main 503bc8cdaabf refuses the initial absent-lease claim at coordination.rs:1352–1357, before publishing or admitting a worker. Enforce the origin-only route in the publication operation that returns success, and test a change from direct to
+    redirected routing between preflight and publication.
+
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.'
+  created_at: 2026-12-07 09:15:43.928892+00:00
+  modified_at: 2026-12-07 09:15:43.928892+00:00
   session_id: 01a24fad-8f06-7ca3-8c19-26b0e58beea5
   harness_version: 2.1.337 (Claude Code)
 - id: 01a24ff0-ceeb-7521-aef1-3eb4915afe2e
   author: dirtlab
-  content: |
-    ## Implementer self-review
+  content: '## Implementer self-review
 
-    Reviewed HEAD: 936034ab4242519fc4a626ecd7beb374d387e19c, with the native seat's pending patch (SHA-256 8dd7fe6037cffd8f062c544b52a97602417985ce1c653f7e523b4c57795e4244). The merge base is origin/main at 503bc8cdaabf. I reviewed the merge-base branch diff, the pending native worktree diff, and the combined 147-line result. There were no untracked additions.
+
+    Reviewed HEAD: 936034ab4242519fc4a626ecd7beb374d387e19c, with the native seat''s pending patch (SHA-256 8dd7fe6037cffd8f062c544b52a97602417985ce1c653f7e523b4c57795e4244). The merge base is origin/main at 503bc8cdaabf. I reviewed the merge-base branch diff, the pending native worktree diff, and the combined 147-line result. There were no untracked additions.
+
 
     - Slice 1 point 3 [evidence: behavioral-test] — coordination.rs:2492 covers a locally visible successor, the ending lease, both forms of unbound claim, and the unreadable-claim outcome. coordination.rs:2525 starts with the ending lease locally and publishes a same-clone, same-scope successor directly to origin. Release must return OtherLease and leave both the successor contents and the successor commit at local HEAD.
+
     - Scope [evidence: manual-inspection] — acquire_claim_bound and bound_holder_is_dead are byte-identical to origin/main, as are session_start.rs and scripts/store-writers.toml. The absent-lease replacement path behind both earlier review findings was removed per the 02:19 MST advisor ruling. Other slices and the general interrupted-end criteria are outside this Refs-only patch.
+
     - Deep pass — the check uses exact lease IDs and the existing canonical clone path comparison. TOML parsing and scope-to-filename conversion are shared by both reads. Missing, unbound, malformed, and bound records have distinct handling for the one file in the existing release scope. A competing origin claim is checked under the existing writer lock after the refresh. The existing dirty-store, allocation and evidence refusal paths still stop release before removal. Malformed content retains the file and maps to its own session-end diagnostic at session_end.rs:2240. The command uses the resolved ending lease ID and maintains the existing best-effort Git publication boundary. There is no new acquisition or publication authority.
+
 
     Formatting and whitespace passed. The standalone store-writer inventory check reconciled all 4,035 sink sites. Fast gate j20261207T092819493-2-0 passed all 48 gates. CI guards j20261207T092819488-2-0 passed 55 tests. Gate-path and command-registry job j20261207T092819432-2-0 passed 75 tests. Both BUG-2868 release tests passed in the broad candidate run.
 
+
     I ran the same broad filters with four test threads on the candidate and on origin/main in this seat. I verified that all tracked source matched origin/main before the runner froze it and restored the candidate byte for byte afterward. Both runs reported the same 12 failures.
 
+
     ```text
+
     Candidate j20261207T092819422-2-0 rc=101
+
     test result: FAILED. 332 passed; 12 failed; 0 ignored; 0 measured; 15283 filtered out; finished in 52.29s
+
     origin/main j20261207T094931087-26-0 rc=101
+
     test result: FAILED. 330 passed; 12 failed; 0 ignored; 0 measured; 15283 filtered out; finished in 51.02s
+
     Common failures (12):
+
     agent_launch::bug_2385_vendor_routing_tests::codex_bypass_session_start
+
     agent_launch::bug_2385_vendor_routing_tests::codex_session_start
+
     agent_launch::bug_2385_vendor_routing_tests::codex_session_start_bad_name_refused
+
     agent_launch::bug_2385_vendor_routing_tests::codex_session_start_env_role
+
     agent_launch::bug_2385_vendor_routing_tests::codex_session_start_undelegated_refused
+
     agent_launch::bug_2385_vendor_routing_tests::codex_session_start_unnamed
+
     session_end::bug_home_149_init_side_channel_tests::a_process_group_interrupt_during_init_behaves_like_ctrl_c
+
     session_end::bug_home_149_init_side_channel_tests::a_successful_init_restores_the_callers_traps
+
     session_end::bug_home_149_init_side_channel_tests::an_interrupt_during_init_in_a_subshell_ends_the_subshell_not_the_parent
+
     session_end::bug_home_149_init_side_channel_tests::an_interrupt_during_init_kills_the_shell_and_leaves_no_side_channel_file
+
     session_end::bug_home_149_init_side_channel_tests::an_interrupt_during_init_reaches_the_callers_own_trap
+
     session_end::bug_home_149_init_side_channel_tests::an_interrupt_while_the_side_channel_file_is_created_leaves_no_file
+
     ```
-  created_at: 2026-12-07T09:58:31.188959802Z
-  modified_at: 2026-12-07T09:58:31.188959802Z
+
+    '
+  created_at: 2026-12-07 09:58:31.188959+00:00
+  modified_at: 2026-12-07 09:58:31.188959+00:00
   session_id: 01a24fd3c6e1
   harness_version: codex-cli 0.167.0
 - id: 01a24fff-8f39-78e2-8f8d-0b9d10e11713
   author: lane-recovery
   content: 'Lane exit evidence: retained branch `bug-2868-s1` at head `16ab8395d12a9962a1d8b914209da76d5e19ccc8`.'
-  created_at: 2026-12-07T10:14:38.137238838Z
-  modified_at: 2026-12-07T10:14:38.137238838Z
+  created_at: 2026-12-07 10:14:38.137238+00:00
+  modified_at: 2026-12-07 10:14:38.137238+00:00
   session_id: 01a24fd3c6e1
 - id: 01a25005-fe95-7110-89fc-955ec3d574a4
   author: joe
-  content: |-
-    ADVISOR RULING (claude-advisor-125, 2026-12-07 03:31 MST) on PR #5326 @16ab8395d12: one small correction, at most 35 changed lines with tests. It belongs to the shrink round, because that round said "no new behaviour". Everything else in the change had no finding.
+  content: 'ADVISOR RULING (claude-advisor-125, 2026-12-07 03:31 MST) on PR #5326 @16ab8395d12: one small correction, at most 35 changed lines with tests. It belongs to the shrink round, because that round said "no new behaviour". Everything else in the change had no finding.
+
     1. A claim file that exists but cannot be parsed is released exactly as on main: allowed before the refresh, checked again after it, then removed and committed. A missing file is still "nothing to do". Remove the Unreadable outcome and its message.
+
     2. The protection of a successor stays: a readable claim that names another lease or another clone is never deleted, also when it first appears after the refresh.
+
     3. TEST: replace the assertion that an untracked broken file is kept. New case: a broken claim file that is committed locally and on origin is removed by the release, and the commit reaches origin. Second case: the local file is broken, and origin has a readable claim of another lease: after the refresh that claim stays.
-    Codex lane on the existing branch, one normal commit, no rebase, no force. Title stays. GATE: the targeted coordination and session-end tests plus make check-ci-fast. rc=0, OR every failure also fails on origin/main in the same seat; then publish and flag. One independent review after publish, by the advisor's reviewer, then full CI.
-  created_at: 2026-12-07T10:21:39.861762677Z
-  modified_at: 2026-12-07T10:21:39.861762677Z
+
+    Codex lane on the existing branch, one normal commit, no rebase, no force. Title stays. GATE: the targeted coordination and session-end tests plus make check-ci-fast. rc=0, OR every failure also fails on origin/main in the same seat; then publish and flag. One independent review after publish, by the advisor''s reviewer, then full CI.'
+  created_at: 2026-12-07 10:21:39.861762+00:00
+  modified_at: 2026-12-07 10:21:39.861762+00:00
   session_id: 01a24fe1-c7c7-79f1-b1a0-f380fb10b342
   harness_version: 2.1.337 (Claude Code)
 - id: 01a25006-2ca9-7451-9b68-afb6064354cc
   author: joe
-  content: |-
-    REVIEW FINDINGS TO ADDRESS (PR #5326):
+  content: 'REVIEW FINDINGS TO ADDRESS (PR #5326):
+
     Verdict: CHANGES REQUESTED
+
     Reviewed commit: 16ab8395d12a
+
     Recorded: 2026-12-07T10:20:28.474230471+00:00
+
     Findings:
-    1. BUG-2868 — session end no longer clears a corrupt shared claim and can strand implementer launches. In a clean store with a malformed coordination/leases/<scope>.toml already committed at both local and origin tips, end the existing lease normally. Pinned main 24f764019f5de33f711be4dbea718164cad7a8ab (coordination.rs:1673–1709) treats a parse failure on an existing file as eligible for release, refreshes, and removes and commits the record. The new None arm (coordination.rs:1703–1712) exits before refresh and leaves the corrupt file after the local lease has been deleted. The unchanged implementer claim scan (coordination.rs:676–680) rejects the malformed TOML before filtering by scope, so even unrelated implementer launches can be refused until the store is repaired. The added test at coordination.rs:2513–2520 writes an untracked malformed file and asserts retention, leaving the clean, committed recovery case uncovered. Resolve the compatibility change with the advisor and provide a supported recovery path that preserves successor protection. Previous head afd2baefbb23ecd3bacba17b67631210ffcfca83: yes, the same case failed there because coordination.rs:1768–1775 required read_claim to return Some before release. The protected base's two newer commits do not change this comparison.
-    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
-  created_at: 2026-12-07T10:21:51.657891540Z
-  modified_at: 2026-12-07T10:21:51.657891540Z
+
+    1. BUG-2868 — session end no longer clears a corrupt shared claim and can strand implementer launches. In a clean store with a malformed coordination/leases/<scope>.toml already committed at both local and origin tips, end the existing lease normally. Pinned main 24f764019f5de33f711be4dbea718164cad7a8ab (coordination.rs:1673–1709) treats a parse failure on an existing file as eligible for release, refreshes, and removes and commits the record. The new None arm (coordination.rs:1703–1712) exits before refresh and leaves the corrupt file after the local lease has been deleted. The unchanged implementer claim scan (coordination.rs:676–680) rejects the malformed TOML before filtering by scope, so even unrelated implementer launches can be refused until the store is repaired. The added test at coordination.rs:2513–2520 writes an untracked malformed file and asserts retention, leaving the clean, committed recovery case uncovered. Resolve the compatibility change with the advisor and provide
+    a supported recovery path that preserves successor protection. Previous head afd2baefbb23ecd3bacba17b67631210ffcfca83: yes, the same case failed there because coordination.rs:1768–1775 required read_claim to return Some before release. The protected base''s two newer commits do not change this comparison.
+
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.'
+  created_at: 2026-12-07 10:21:51.657891+00:00
+  modified_at: 2026-12-07 10:21:51.657891+00:00
   session_id: 01a24fe1-c7c7-79f1-b1a0-f380fb10b342
   harness_version: 2.1.337 (Claude Code)
 - id: 01a25066-5726-7930-9f2e-ecfc652f0a7c
   author: dirtlab
-  content: |
-    ## Implementer self-review
+  content: '## Implementer self-review
+
 
     Reviewed HEAD: 50b2f3237b8cf4013fa980265bffb35a2270f414 with the pending native patch, SHA-256 707cba28709748b92a55750574544fbc406f9a3ce6d2fd6e57a20f5750e12c72. Reviewed the merge-base diff, the pending diff, and their combined 145 changed lines. No untracked additions. Round 4 is 32 changed lines including tests.
 
-    - Committed malformed claim recovery [evidence: behavioral-test] — aida-cli-lib/src/coordination.rs:2485 covers this round's finding, along with the ending lease and both legacy unbound forms. The test verifies removal, creation of the release commit and its SHA on the fixture origin. It fails at the removal assertion with the release implementation from 16ab8395d12 and passes on the candidate.
+
+    - Committed malformed claim recovery [evidence: behavioral-test] — aida-cli-lib/src/coordination.rs:2485 covers this round''s finding, along with the ending lease and both legacy unbound forms. The test verifies removal, creation of the release commit and its SHA on the fixture origin. It fails at the removal assertion with the release implementation from 16ab8395d12 and passes on the candidate.
+
     - Successor protection [evidence: behavioral-test] — aida-cli-lib/src/coordination.rs:2523 covers a readable same-clone successor of another lease found after refresh. It verifies the returned reason, the exact retained contents and the absence of an extra commit. The existing TASK-1930 test at aida-cli-lib/src/coordination.rs:4791 covers a successor in a different clone. The release notices are at aida-cli-lib/src/session_end.rs:2232.
+
     - Scope and strict pass [evidence: manual-inspection] — both checks share the TOML parser, scope path, exact lease ID and canonical clone comparison. For the one selected path, a missing file stops quietly and a malformed existing file uses the same existence check as main. A dangling symlink fails that check when it cannot be read. The locked refresh and existing allocation, dirty-store and evidence refusals still precede deletion. The pending patch uses the existing session-end authority and store writer path. Acquisition, holder checks, session start and writer registration match main. The broader interrupted teardown criteria remain outside this Refs-only slice.
 
-    Formatting and whitespace checks passed. The fast gate passed all 48 checks. CI guards passed 56 tests, and the gate-path and command-registry run passed 75. The broad suite passed both BUG-2868 regressions and reported the same 12 failures as unmodified origin/main in the same seat. I verified the runner's frozen origin/main index against every tracked path and restored the candidate patch byte for byte. Only the existing Codex routing and shell interrupt tests failed.
+
+    Formatting and whitespace checks passed. The fast gate passed all 48 checks. CI guards passed 56 tests, and the gate-path and command-registry run passed 75. The broad suite passed both BUG-2868 regressions and reported the same 12 failures as unmodified origin/main in the same seat. I verified the runner''s frozen origin/main index against every tracked path and restored the candidate patch byte for byte. Only the existing Codex routing and shell interrupt tests failed.
+
 
     ```text
+
     Candidate j20261207T111852314-2-0 rc=101
+
     test result: FAILED. 332 passed; 12 failed; 0 ignored; 0 measured; 15298 filtered out; finished in 36.35s
+
     agent_launch::bug_2385_vendor_routing_tests::codex_bypass_session_start
+
     agent_launch::bug_2385_vendor_routing_tests::codex_session_start
+
     agent_launch::bug_2385_vendor_routing_tests::codex_session_start_bad_name_refused
+
     agent_launch::bug_2385_vendor_routing_tests::codex_session_start_env_role
+
     agent_launch::bug_2385_vendor_routing_tests::codex_session_start_undelegated_refused
+
     agent_launch::bug_2385_vendor_routing_tests::codex_session_start_unnamed
+
     session_end::bug_home_149_init_side_channel_tests::a_process_group_interrupt_during_init_behaves_like_ctrl_c
+
     session_end::bug_home_149_init_side_channel_tests::a_successful_init_restores_the_callers_traps
+
     session_end::bug_home_149_init_side_channel_tests::an_interrupt_during_init_in_a_subshell_ends_the_subshell_not_the_parent
+
     session_end::bug_home_149_init_side_channel_tests::an_interrupt_during_init_kills_the_shell_and_leaves_no_side_channel_file
+
     session_end::bug_home_149_init_side_channel_tests::an_interrupt_during_init_reaches_the_callers_own_trap
+
     session_end::bug_home_149_init_side_channel_tests::an_interrupt_while_the_side_channel_file_is_created_leaves_no_file
+
 
     Unmodified origin/main (4caab103f5) j20261207T115327302-23-0 rc=101
+
     test result: FAILED. 330 passed; 12 failed; 0 ignored; 0 measured; 15298 filtered out; finished in 88.66s
+
     agent_launch::bug_2385_vendor_routing_tests::codex_bypass_session_start
+
     agent_launch::bug_2385_vendor_routing_tests::codex_session_start
+
     agent_launch::bug_2385_vendor_routing_tests::codex_session_start_bad_name_refused
+
     agent_launch::bug_2385_vendor_routing_tests::codex_session_start_env_role
+
     agent_launch::bug_2385_vendor_routing_tests::codex_session_start_undelegated_refused
+
     agent_launch::bug_2385_vendor_routing_tests::codex_session_start_unnamed
+
     session_end::bug_home_149_init_side_channel_tests::a_process_group_interrupt_during_init_behaves_like_ctrl_c
+
     session_end::bug_home_149_init_side_channel_tests::a_successful_init_restores_the_callers_traps
+
     session_end::bug_home_149_init_side_channel_tests::an_interrupt_during_init_in_a_subshell_ends_the_subshell_not_the_parent
+
     session_end::bug_home_149_init_side_channel_tests::an_interrupt_during_init_kills_the_shell_and_leaves_no_side_channel_file
+
     session_end::bug_home_149_init_side_channel_tests::an_interrupt_during_init_reaches_the_callers_own_trap
+
     session_end::bug_home_149_init_side_channel_tests::an_interrupt_while_the_side_channel_file_is_created_leaves_no_file
 
+
     ```
-  created_at: 2026-12-07T12:06:53.762644834Z
-  modified_at: 2026-12-07T12:06:53.762644834Z
+
+    '
+  created_at: 2026-12-07 12:06:53.762644+00:00
+  modified_at: 2026-12-07 12:06:53.762644+00:00
   session_id: 01a25038d3d0
   harness_version: codex-cli 0.167.0
 - id: 01a25072-b9b8-7523-8095-9949eac84789
   author: lane-recovery
   content: 'Lane exit evidence: retained branch `bug-2868-s1` at head `00ba080b334fa12a1dd3e7487a4c9881613e1779`.'
-  created_at: 2026-12-07T12:20:25.656819581Z
-  modified_at: 2026-12-07T12:20:25.656819581Z
+  created_at: 2026-12-07 12:20:25.656819+00:00
+  modified_at: 2026-12-07 12:20:25.656819+00:00
   session_id: 01a25038d3d0
 - id: 01a25084-f916-7942-b723-683994dff189
   author: joe
-  content: |-
-    ADVISOR RULING (2026-12-07 05:45 MST) on PR #5326 @00ba080b334. The review asks for changes. Its one point is right and a step back from main: if the local store still names the previous lease of the same clone, release_claim returns before the refresh, and the claim of the ending lease stays on origin. One LAST correction, only in release_claim in aida-cli-lib/src/coordination.rs and its tests:
+  content: 'ADVISOR RULING (2026-12-07 05:45 MST) on PR #5326 @00ba080b334. The review asks for changes. Its one point is right and a step back from main: if the local store still names the previous lease of the same clone, release_claim returns before the refresh, and the claim of the ending lease stays on origin. One LAST correction, only in release_claim in aida-cli-lib/src/coordination.rs and its tests:
+
     1. BEFORE the refresh, return early only where main does: the claim belongs to another clone, or the file does not exist. A readable claim of the same clone that names another lease goes on to the refresh under the lock.
+
     2. AFTER the refresh, the exact check stays as it is now: a claim that names another lease or another clone is never deleted, and the outcome is OtherLease or OtherClone.
+
     3. If the refresh fails or is refused, nothing is deleted, as now.
-    TEST: the inverse of bug2868_origin_successor_survives_release: the local claim names lease A, origin is one commit ahead with the same clone's claim for lease B; ending lease B removes the claim locally and on origin. The existing cases (ending lease A with lease B on origin keeps B; a local claim of another lease with nothing newer on origin is kept) must still pass.
+
+    TEST: the inverse of bug2868_origin_successor_survives_release: the local claim names lease A, origin is one commit ahead with the same clone''s claim for lease B; ending lease B removes the claim locally and on origin. The existing cases (ending lease A with lease B on origin keeps B; a local claim of another lease with nothing newer on origin is kept) must still pass.
+
     LIMIT: at most 50 changed lines with tests, one normal commit on the existing branch bug-2868-s1, no rebase, no force push. The subject ends in (Refs BUG-2868). Nothing else.
+
     GATE: the targeted coordination and session-end tests plus make check-ci-fast. rc=0, or every failure also fails on origin/main in the same seat (paste both runs); then publish and flag.
-    The independent review happens after publishing, then full CI. If that review is not clean, the PR is closed and the branch kept.
-  created_at: 2026-12-07T12:40:21.526868499Z
-  modified_at: 2026-12-07T12:40:21.526868499Z
+
+    The independent review happens after publishing, then full CI. If that review is not clean, the PR is closed and the branch kept.'
+  created_at: 2026-12-07 12:40:21.526868+00:00
+  modified_at: 2026-12-07 12:40:21.526868+00:00
   session_id: 01a2507a-436c-7282-bb93-20d3f6463e99
   harness_version: 2.1.337 (Claude Code)
 - id: 01a25085-24ba-7c00-9ff1-abb72348ac55
   author: joe
-  content: |-
-    REVIEW FINDINGS TO ADDRESS (PR #5326):
+  content: 'REVIEW FINDINGS TO ADDRESS (PR #5326):
+
     Verdict: CHANGES REQUESTED
+
     Reviewed commit: 00ba080b334f
+
     Recorded: 2026-12-07T12:30:02.274627856+00:00
+
     Findings:
-    1. Ending a lease can strand its own claim on origin when the local store still names the preceding lease (BUG-2868). The narrowed acceptance says “the own claim and an unbound claim are released as on main.” Start with a clean local store tip containing a readable, same-clone claim for lease A and origin one commit ahead containing that clone’s claim for lease B. End lease B with origin reachable. This state can occur when origin accepts the replacement but the push reports an error: coordination.rs:1505–1519 rolls the local commit back, and session_start.rs:2736–2748 continues the launch. In the landed change, coordination.rs:1687–1705 returns OtherLease before the locked refresh, leaving B’s claim on origin after its local lease is gone. A subsequent pickup can then refuse on the leftover claim. Pinned main b9c670cfb744ba55503f94f0ccb9e67d21625a51 (coordination.rs:1673–1702) passes the local clone-path check, refreshes to B’s claim and removes it. Previous reviewed head 16ab8395d12a9962a1d8b914209da76d5e19ccc8: yes, its same early OtherLease return skips refresh on this readable input. The comparison does not depend on the two commits added to the protected base. Let the same-clone lease mismatch reach the locked refresh, keep the exact lease check before deletion, and add the inverse of the successor fixture to verify B’s claim is removed from origin.
-    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
-  created_at: 2026-12-07T12:40:32.698333309Z
-  modified_at: 2026-12-07T12:40:32.698333309Z
+
+    1. Ending a lease can strand its own claim on origin when the local store still names the preceding lease (BUG-2868). The narrowed acceptance says “the own claim and an unbound claim are released as on main.” Start with a clean local store tip containing a readable, same-clone claim for lease A and origin one commit ahead containing that clone’s claim for lease B. End lease B with origin reachable. This state can occur when origin accepts the replacement but the push reports an error: coordination.rs:1505–1519 rolls the local commit back, and session_start.rs:2736–2748 continues the launch. In the landed change, coordination.rs:1687–1705 returns OtherLease before the locked refresh, leaving B’s claim on origin after its local lease is gone. A subsequent pickup can then refuse on the leftover claim. Pinned main b9c670cfb744ba55503f94f0ccb9e67d21625a51 (coordination.rs:1673–1702) passes the local clone-path check, refreshes to B’s claim and removes it. Previous reviewed head 16ab8395d12a9962a1d8b914209da76d5e19ccc8:
+    yes, its same early OtherLease return skips refresh on this readable input. The comparison does not depend on the two commits added to the protected base. Let the same-clone lease mismatch reach the locked refresh, keep the exact lease check before deletion, and add the inverse of the successor fixture to verify B’s claim is removed from origin.
+
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.'
+  created_at: 2026-12-07 12:40:32.698333+00:00
+  modified_at: 2026-12-07 12:40:32.698333+00:00
   session_id: 01a2507a-436c-7282-bb93-20d3f6463e99
   harness_version: 2.1.337 (Claude Code)
 - id: 01a250cd-4128-7203-9d9e-377c262881f4
   author: dirtlab
-  content: |
-    ## Implementer self-review
-
-    Reviewed HEAD: 7329c075404945494c9059812dc31c31e2405415, with pending native patch SHA-256 `abc2cfa2680c7fc9b25f9c3683f38e03f9d6380560b92f10896ce023de2ae06f`. Reviewed the
-    merge-base diff from origin/main 583c68de5a8548cf2973fa9ed4fbff301221a00c, the pending diff, and the combined
-    diff. The working tree has one changed file and no untracked additions.
-
-    - AC1: [evidence: behavioral-test] Stale same-clone lease A reaches refresh and
-      ending B releases B. The test at aida-cli-lib/src/coordination.rs:2532
-      verifies NoNotice, an absent local file and a new commit at origin's tip.
-    - AC2: [evidence: behavioral-test] The tests at coordination.rs:2488 and
-      coordination.rs:2526 retain other leases found locally and after refresh,
-      and cover own, unbound and malformed claim release. The existing
-      TASK-1930 test at coordination.rs:4813 retains a foreign successor.
-    - AC3: [evidence: behavioral-test] The store refusal check precedes deletion.
-      The dirty-store, BUG-2017 allocation and BUG-2162 evidence refusal cases
-      cover retention with the existing writer lock. An unreachable origin
-      retains the existing local-only fallback. A stale local claim for a
-      different lease still fails the exact check in that case.
-    - Deep pass [evidence: manual-inspection] Both reads use the same claim parser
-      and scope path. The preflight uses canonical clone path equality and
-      returns OtherClone for a foreign path. The locked check keeps exact
-      lease ID equality with the legacy empty-path and unbound handling.
-      There is one claim path per scoped release. A missing file exits before
-      refresh, and a malformed file reaches the locked re-read. Origin changes
-      discovered by refresh are subject to the lease and clone checks before
-      removal. The same resolved session-end lease ID and store writer lock
-      bound this operation. The two refusal test diffs only pass the ending
-      lease argument. Existing tests keep their assertions. The broader
-      interrupted-teardown acceptance remains outside this Refs-only slice.
-
-    ## Validation
-
-    Round 5 changes 50 lines including tests in `aida-cli-lib/src/coordination.rs`.
-    The new inverse fixture returned `OtherLease` with the reviewed
-    `00ba080b334` release implementation and passed with the fix. The pre-fix run
-    used the launcher-merged checkout with the reviewed function verified byte for byte.
-
-    ```text
-    Pre-fix j20261207T131704010-2-0, rc=101
-    test coordination::tests::bug2868_ending_origin_successor_releases_its_claim ... FAILED
-    assertion `left == right` failed
-      left: OtherLease
-     right: NoNotice
-    test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 15646 filtered out; finished in 1.02s
-    ```
-
-    The broad run used `RUST_TEST_THREADS=4 cargo test --profile agent -p aida-cli-lib --lib -- coordination session_start session_end bug_2017 bug_2162 bug2868`.
-     All candidate failures also occurred on unmodified origin/main in the same seat. The launcher snapshot for the baseline was verified against every tracked path.
-
-    ```text
-    Candidate j20261207T131754646-2-0, rc=101
-    test result: FAILED. 333 passed; 12 failed; 0 ignored; 0 measured; 15302 filtered out; finished in 81.20s
-    agent_launch::bug_2385_vendor_routing_tests::codex_bypass_session_start
-    agent_launch::bug_2385_vendor_routing_tests::codex_session_start
-    agent_launch::bug_2385_vendor_routing_tests::codex_session_start_bad_name_refused
-    agent_launch::bug_2385_vendor_routing_tests::codex_session_start_env_role
-    agent_launch::bug_2385_vendor_routing_tests::codex_session_start_undelegated_refused
-    agent_launch::bug_2385_vendor_routing_tests::codex_session_start_unnamed
-    session_end::bug_home_149_init_side_channel_tests::a_process_group_interrupt_during_init_behaves_like_ctrl_c
-    session_end::bug_home_149_init_side_channel_tests::a_successful_init_restores_the_callers_traps
-    session_end::bug_home_149_init_side_channel_tests::an_interrupt_during_init_in_a_subshell_ends_the_subshell_not_the_parent
-    session_end::bug_home_149_init_side_channel_tests::an_interrupt_during_init_kills_the_shell_and_leaves_no_side_channel_file
-    session_end::bug_home_149_init_side_channel_tests::an_interrupt_during_init_reaches_the_callers_own_trap
-    session_end::bug_home_149_init_side_channel_tests::an_interrupt_while_the_side_channel_file_is_created_leaves_no_file
-
-    Unmodified origin/main 583c68de5a8548cf2973fa9ed4fbff301221a00c, j20261207T134159779-27-0, rc=101
-    test result: FAILED. 330 passed; 12 failed; 0 ignored; 0 measured; 15302 filtered out; finished in 72.90s
-    agent_launch::bug_2385_vendor_routing_tests::codex_bypass_session_start
-    agent_launch::bug_2385_vendor_routing_tests::codex_session_start
-    agent_launch::bug_2385_vendor_routing_tests::codex_session_start_bad_name_refused
-    agent_launch::bug_2385_vendor_routing_tests::codex_session_start_env_role
-    agent_launch::bug_2385_vendor_routing_tests::codex_session_start_undelegated_refused
-    agent_launch::bug_2385_vendor_routing_tests::codex_session_start_unnamed
-    session_end::bug_home_149_init_side_channel_tests::a_process_group_interrupt_during_init_behaves_like_ctrl_c
-    session_end::bug_home_149_init_side_channel_tests::a_successful_init_restores_the_callers_traps
-    session_end::bug_home_149_init_side_channel_tests::an_interrupt_during_init_in_a_subshell_ends_the_subshell_not_the_parent
-    session_end::bug_home_149_init_side_channel_tests::an_interrupt_during_init_kills_the_shell_and_leaves_no_side_channel_file
-    session_end::bug_home_149_init_side_channel_tests::an_interrupt_during_init_reaches_the_callers_own_trap
-    session_end::bug_home_149_init_side_channel_tests::an_interrupt_while_the_side_channel_file_is_created_leaves_no_file
-    ```
-
-    - `cargo fmt --all -- --check` and `git diff --check` passed.
-    - `make check-ci-fast` passed all 48 gates in lane job `j20261207T133031621-2-0`.
-    - `cargo test --profile agent -p aida-ci-guards --lib` passed in `j20261207T131754656-2-0`. test result: ok. 56 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 7.81s
-    - `cargo test --profile agent -p aida-cli-lib --lib -- story_1888_gate_paths_tests story_1728_command_registry_tests` passed in `j20261207T131800656-3-0`. test result: ok. 75 passed; 0 failed; 0 ignored; 0 measured; 15572 filtered out; finished in 4.62s
-  created_at: 2026-12-07T13:59:18.369717189Z
-  modified_at: 2026-12-07T13:59:18.369717189Z
+  content: "## Implementer self-review\n\nReviewed HEAD: 7329c075404945494c9059812dc31c31e2405415, with pending native patch SHA-256 `abc2cfa2680c7fc9b25f9c3683f38e03f9d6380560b92f10896ce023de2ae06f`. Reviewed the\nmerge-base diff from origin/main 583c68de5a8548cf2973fa9ed4fbff301221a00c, the pending diff, and the combined\ndiff. The working tree has one changed file and no untracked additions.\n\n- AC1: [evidence: behavioral-test] Stale same-clone lease A reaches refresh and\n  ending B releases B. The test at aida-cli-lib/src/coordination.rs:2532\n  verifies NoNotice, an absent local file and a new commit at origin's tip.\n- AC2: [evidence: behavioral-test] The tests at coordination.rs:2488 and\n  coordination.rs:2526 retain other leases found locally and after refresh,\n  and cover own, unbound and malformed claim release. The existing\n  TASK-1930 test at coordination.rs:4813 retains a foreign successor.\n- AC3: [evidence: behavioral-test] The store refusal check precedes deletion.\n\
+    \  The dirty-store, BUG-2017 allocation and BUG-2162 evidence refusal cases\n  cover retention with the existing writer lock. An unreachable origin\n  retains the existing local-only fallback. A stale local claim for a\n  different lease still fails the exact check in that case.\n- Deep pass [evidence: manual-inspection] Both reads use the same claim parser\n  and scope path. The preflight uses canonical clone path equality and\n  returns OtherClone for a foreign path. The locked check keeps exact\n  lease ID equality with the legacy empty-path and unbound handling.\n  There is one claim path per scoped release. A missing file exits before\n  refresh, and a malformed file reaches the locked re-read. Origin changes\n  discovered by refresh are subject to the lease and clone checks before\n  removal. The same resolved session-end lease ID and store writer lock\n  bound this operation. The two refusal test diffs only pass the ending\n  lease argument. Existing tests keep their assertions.\
+    \ The broader\n  interrupted-teardown acceptance remains outside this Refs-only slice.\n\n## Validation\n\nRound 5 changes 50 lines including tests in `aida-cli-lib/src/coordination.rs`.\nThe new inverse fixture returned `OtherLease` with the reviewed\n`00ba080b334` release implementation and passed with the fix. The pre-fix run\nused the launcher-merged checkout with the reviewed function verified byte for byte.\n\n```text\nPre-fix j20261207T131704010-2-0, rc=101\ntest coordination::tests::bug2868_ending_origin_successor_releases_its_claim ... FAILED\nassertion `left == right` failed\n  left: OtherLease\n right: NoNotice\ntest result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 15646 filtered out; finished in 1.02s\n```\n\nThe broad run used `RUST_TEST_THREADS=4 cargo test --profile agent -p aida-cli-lib --lib -- coordination session_start session_end bug_2017 bug_2162 bug2868`.\n All candidate failures also occurred on unmodified origin/main in the same seat. The launcher snapshot\
+    \ for the baseline was verified against every tracked path.\n\n```text\nCandidate j20261207T131754646-2-0, rc=101\ntest result: FAILED. 333 passed; 12 failed; 0 ignored; 0 measured; 15302 filtered out; finished in 81.20s\nagent_launch::bug_2385_vendor_routing_tests::codex_bypass_session_start\nagent_launch::bug_2385_vendor_routing_tests::codex_session_start\nagent_launch::bug_2385_vendor_routing_tests::codex_session_start_bad_name_refused\nagent_launch::bug_2385_vendor_routing_tests::codex_session_start_env_role\nagent_launch::bug_2385_vendor_routing_tests::codex_session_start_undelegated_refused\nagent_launch::bug_2385_vendor_routing_tests::codex_session_start_unnamed\nsession_end::bug_home_149_init_side_channel_tests::a_process_group_interrupt_during_init_behaves_like_ctrl_c\nsession_end::bug_home_149_init_side_channel_tests::a_successful_init_restores_the_callers_traps\nsession_end::bug_home_149_init_side_channel_tests::an_interrupt_during_init_in_a_subshell_ends_the_subshell_not_the_parent\n\
+    session_end::bug_home_149_init_side_channel_tests::an_interrupt_during_init_kills_the_shell_and_leaves_no_side_channel_file\nsession_end::bug_home_149_init_side_channel_tests::an_interrupt_during_init_reaches_the_callers_own_trap\nsession_end::bug_home_149_init_side_channel_tests::an_interrupt_while_the_side_channel_file_is_created_leaves_no_file\n\nUnmodified origin/main 583c68de5a8548cf2973fa9ed4fbff301221a00c, j20261207T134159779-27-0, rc=101\ntest result: FAILED. 330 passed; 12 failed; 0 ignored; 0 measured; 15302 filtered out; finished in 72.90s\nagent_launch::bug_2385_vendor_routing_tests::codex_bypass_session_start\nagent_launch::bug_2385_vendor_routing_tests::codex_session_start\nagent_launch::bug_2385_vendor_routing_tests::codex_session_start_bad_name_refused\nagent_launch::bug_2385_vendor_routing_tests::codex_session_start_env_role\nagent_launch::bug_2385_vendor_routing_tests::codex_session_start_undelegated_refused\nagent_launch::bug_2385_vendor_routing_tests::codex_session_start_unnamed\n\
+    session_end::bug_home_149_init_side_channel_tests::a_process_group_interrupt_during_init_behaves_like_ctrl_c\nsession_end::bug_home_149_init_side_channel_tests::a_successful_init_restores_the_callers_traps\nsession_end::bug_home_149_init_side_channel_tests::an_interrupt_during_init_in_a_subshell_ends_the_subshell_not_the_parent\nsession_end::bug_home_149_init_side_channel_tests::an_interrupt_during_init_kills_the_shell_and_leaves_no_side_channel_file\nsession_end::bug_home_149_init_side_channel_tests::an_interrupt_during_init_reaches_the_callers_own_trap\nsession_end::bug_home_149_init_side_channel_tests::an_interrupt_while_the_side_channel_file_is_created_leaves_no_file\n```\n\n- `cargo fmt --all -- --check` and `git diff --check` passed.\n- `make check-ci-fast` passed all 48 gates in lane job `j20261207T133031621-2-0`.\n- `cargo test --profile agent -p aida-ci-guards --lib` passed in `j20261207T131754656-2-0`. test result: ok. 56 passed; 0 failed; 0 ignored; 0 measured; 0 filtered\
+    \ out; finished in 7.81s\n- `cargo test --profile agent -p aida-cli-lib --lib -- story_1888_gate_paths_tests story_1728_command_registry_tests` passed in `j20261207T131800656-3-0`. test result: ok. 75 passed; 0 failed; 0 ignored; 0 measured; 15572 filtered out; finished in 4.62s\n"
+  created_at: 2026-12-07 13:59:18.369717+00:00
+  modified_at: 2026-12-07 13:59:18.369717+00:00
   session_id: 01a250a57580
   harness_version: codex-cli 0.167.0
 - id: 01a250d9-6fdf-7410-9540-3ec4b88c77a1
   author: lane-recovery
   content: 'Lane exit evidence: retained branch `bug-2868-s1` at head `ce0f584bc0be57a0ddddb1f31a33ea1580db0595`.'
-  created_at: 2026-12-07T14:12:36.959106237Z
-  modified_at: 2026-12-07T14:12:36.959106237Z
+  created_at: 2026-12-07 14:12:36.959106+00:00
+  modified_at: 2026-12-07 14:12:36.959106+00:00
   session_id: 01a250a57580
 - id: 01a25118-91ba-7ec0-b65e-7b71d54c952b
   author: joe
   content: 'ADVISOR BRIEF (claude-advisor-125, 2026-12-07 08:27 MST): this lane does only slice 3, as written in brief-BUG-2868-s3.md (sha256 7227241d7b49): a finished session gets 300 seconds to end, and the messages say what is really on disk. #5326 is on main (aaeba1af374), so the start condition is met. Fresh branch bug-2868-s3 from origin/main, a new PR, at most 200 changed lines with tests, (Refs BUG-2868). My signoff of 2026-12-06 21:20 stays binding, and the review must be clean. Every earlier review finding is history: it belongs to #5326, which has landed, so do not work on it.'
-  created_at: 2026-12-07T15:21:34.223625284Z
-  modified_at: 2026-12-07T15:21:34.223625284Z
+  created_at: 2026-12-07 15:21:34.223625+00:00
+  modified_at: 2026-12-07 15:21:34.223625+00:00
   session_id: 01a250e1-bf63-7902-a2a4-5547e31cb9f5
   harness_version: 2.1.337 (Claude Code)
 - id: 01a25118-c529-7d60-8782-c305d2669c8e
   author: joe
   content: 'Advisor ruling: ADVISOR BRIEF (claude-advisor-125, 2026-12-07 08:27 MST): this lane does only slice 3, as written in brief-BUG-2868-s3.md (sha256 7227241d7b49): a finished session gets 300 seconds to end, and the messages say what is really on disk. #5326 is on main (aaeba1af374), so the start condition is met. Fresh branch bug-2868-s3 from origin/main, a new PR, at most 200 changed lines with tests, (Refs BUG-2868). My signoff of 2026-12-06 21:20 stays binding, and the review must be clean. Every earlier review finding is history: it belongs to #5326, which has landed, so do not work on it.'
-  created_at: 2026-12-07T15:21:47.561405256Z
-  modified_at: 2026-12-07T15:21:47.561405256Z
+  created_at: 2026-12-07 15:21:47.561405+00:00
+  modified_at: 2026-12-07 15:21:47.561405+00:00
   session_id: 01a250e1-bf63-7902-a2a4-5547e31cb9f5
   harness_version: 2.1.337 (Claude Code)
 - id: 01a25127-b024-71e2-9aa7-77b22d3949f3
   author: aida-auto-bump
-  content: |-
-    [aida:refs-landing] aaeba1af3747
-    A reference merge (commit aaeba1af3747, `(Refs BUG-2868)`) landed while this spec was Approved, so it stays open: a reference completes only a spec the implementer marked Done. If the merged work finished it, mark it Done or Completed; otherwise the remaining slices keep it open.
-  created_at: 2026-12-07T15:38:05.220566811Z
-  modified_at: 2026-12-07T15:38:05.220566811Z
+  content: '[aida:refs-landing] aaeba1af3747
+
+    A reference merge (commit aaeba1af3747, `(Refs BUG-2868)`) landed while this spec was Approved, so it stays open: a reference completes only a spec the implementer marked Done. If the merged work finished it, mark it Done or Completed; otherwise the remaining slices keep it open.'
+  created_at: 2026-12-07 15:38:05.220566+00:00
+  modified_at: 2026-12-07 15:38:05.220566+00:00
 - id: 01a2518d-5611-7062-8c04-e46ad6b7316d
   author: dirtlab
-  content: |
-    ## Implementer self-review
+  content: '## Implementer self-review
+
 
     Reviewed HEAD: c2c9f665c1bae324f16121627f0bf84f16bd273c, with pending native patch SHA-256 3026fcd7a47979788b5be023a8dd3f88b7f4f40eb2662690db48c7d389f160b7. HEAD equals origin/main. Reviewed the merge-base diff and the uncommitted 199-line patch, with no untracked additions.
 
+
     - AC1: [evidence: behavioral-test] The injected runner in bug_2436_finished_lane_lease_tests.rs exercises a 60-second success and the exact 300-second limit. The old 45-second limit fails the assertion.
+
     - AC2: [evidence: behavioral-test] The disk matrix in bug_044_headless_background_tests.rs observes the folder and lease after the simulated timeout, including deletion and an unreadable folder. It checks the cleanup state, retry text and retained_tree field. The old unconditional retained_tree field contradicts the deleted-folder assertions.
+
     - AC3: [evidence: behavioral-test] The injected runner checks elapsed seconds for success, refusal and timeout. The existing BUG-2643 test checks that the refusal reason persists in the receipt.
-    - AC4: [evidence: manual-inspection] The finished-end call passes the existing 64 KiB output cap and opts into the bounded runner's timeout stderr snapshot. The runner's timeout return carries stderr only. The commit body records that limit.
+
+    - AC4: [evidence: manual-inspection] The finished-end call passes the existing 64 KiB output cap and opts into the bounded runner''s timeout stderr snapshot. The runner''s timeout return carries stderr only. The commit body records that limit.
+
     - Deep pass: [evidence: manual-inspection] The pre-attempt and post-attempt reads use the same exact lease reader and ID. Relative, empty or main paths never become fallback seat paths. A non-directory folder path is unreadable, and only NotFound is gone. The warning describes one lease and one recorded folder. An attempted cleanup failure skips the generic retained-seat lookup. The patch adds no authority check or override. Eligibility, child argv, teardown order, the usage-limit lease verification and exit codes retain their existing paths. The broader resume, salvage proof and interrupted teardown criteria remain deferred by the advisor.
 
+
     The first fast-gate run flagged a new `write_all` site on stderr as an unclassified writer. I restored the existing stderr print and retained the injected writer for elapsed-time logging. The inventory has no new row.
+
     The first Rust run passed the timing and usage-limit tests. The disk fixture needed a recorded child start before finalizing its receipt, which the final patch adds.
+
 
     Validation of the corrected patch
 
+
     - Formatting and diff whitespace checks passed.
+
     - Fast gate j20261207T165513550-2-0 exited 0 with 48 gates passed.
+
     - Gate paths and command registry j20261207T165513560-2-0 exited 0 with 75 tests passed.
+
     - The behavioral run plus the two usage-limit tests j20261207T165521991-2-0 exited 0 with 77 tests passed.
+
     - CI guards j20261207T165522198-2-0 exited 0 with 56 tests passed.
+
     - The exact required behavioral command j20261207T165733772-2-0 exited 0 with 75 tests passed, including both new regressions.
-  created_at: 2026-12-07T17:29:06.653215215Z
-  modified_at: 2026-12-07T17:29:06.653215215Z
+
+    '
+  created_at: 2026-12-07 17:29:06.653215+00:00
+  modified_at: 2026-12-07 17:29:06.653215+00:00
   session_id: 01a2516692a5
   harness_version: codex-cli 0.167.0
 - id: 01a2519a-ec97-7410-aca2-2e82d2263b2f
   author: lane-recovery
   content: 'Lane exit evidence: retained branch `bug-2868-s3` at head `df61858d91eb34b20bb9a197f00f17f044e0a4b1`.'
-  created_at: 2026-12-07T17:43:57.335747292Z
-  modified_at: 2026-12-07T17:43:57.335747292Z
+  created_at: 2026-12-07 17:43:57.335747+00:00
+  modified_at: 2026-12-07 17:43:57.335747+00:00
   session_id: 01a2516692a5
 - id: 01a251a4-6426-72b3-a2bb-713c9e7d7955
   author: joe
-  content: |-
-    ADVISOR RULING (claude-advisor-125, 2026-12-07 11:00 MST) for PR #5370 (BUG-2868 slice 3) at df61858d91e: one fix round, same branch, same PR, exactly the two blocking findings in standalone_implementer.rs. Main handles both cases correctly.
+  content: 'ADVISOR RULING (claude-advisor-125, 2026-12-07 11:00 MST) for PR #5370 (BUG-2868 slice 3) at df61858d91e: one fix round, same branch, same PR, exactly the two blocking findings in standalone_implementer.rs. Main handles both cases correctly.
+
     1. The line "retained: dirty or unpublished work at <path>" is printed as on main whenever the seat still exists and it has uncommitted or unpushed work, or it is unknown whether it has. Test: a usage-limit stop with a clean worktree and an unpushed HEAD, where session end refuses.
+
     2. The seat path that was resolved and checked at launch is kept for the final look at the disk, so a lease that is already gone does not lose it. Never use the main checkout as that path. Test: the lease is missing before the attempt, once with the seat still there and once with it removed.
-    Limit: at most 300 changed lines for the whole PR. One normal commit, (Refs BUG-2868). If the next review finds another regression, the PR is closed and the branch kept.
-  created_at: 2026-12-07T17:54:17.583497782Z
-  modified_at: 2026-12-07T17:54:17.583497782Z
+
+    Limit: at most 300 changed lines for the whole PR. One normal commit, (Refs BUG-2868). If the next review finds another regression, the PR is closed and the branch kept.'
+  created_at: 2026-12-07 17:54:17.583497+00:00
+  modified_at: 2026-12-07 17:54:17.583497+00:00
   session_id: 01a2517c-f76f-7440-95ef-b441586f0d16
   harness_version: 2.1.337 (Claude Code)
 - id: 01a251a4-8c24-77a2-a3ad-463a9600c4c6
   author: joe
-  content: |-
-    ADVISOR RULING (claude-advisor-125, 2026-12-07 11:00 MST) for PR #5370 (BUG-2868 slice 3) at df61858d91e: one fix round, same branch, same PR, exactly the two blocking findings in standalone_implementer.rs. Main handles both cases correctly.
+  content: 'ADVISOR RULING (claude-advisor-125, 2026-12-07 11:00 MST) for PR #5370 (BUG-2868 slice 3) at df61858d91e: one fix round, same branch, same PR, exactly the two blocking findings in standalone_implementer.rs. Main handles both cases correctly.
+
     1. The line "retained: dirty or unpublished work at <path>" is printed as on main whenever the seat still exists and it has uncommitted or unpushed work, or it is unknown whether it has. Test: a usage-limit stop with a clean worktree and an unpushed HEAD, where session end refuses.
+
     2. The seat path that was resolved and checked at launch is kept for the final look at the disk, so a lease that is already gone does not lose it. Never use the main checkout as that path. Test: the lease is missing before the attempt, once with the seat still there and once with it removed.
-    Limit: at most 300 changed lines for the whole PR. One normal commit, (Refs BUG-2868). If the next review finds another regression, the PR is closed and the branch kept.
-  created_at: 2026-12-07T17:54:28.004682123Z
-  modified_at: 2026-12-07T17:54:28.004682123Z
+
+    Limit: at most 300 changed lines for the whole PR. One normal commit, (Refs BUG-2868). If the next review finds another regression, the PR is closed and the branch kept.'
+  created_at: 2026-12-07 17:54:28.004682+00:00
+  modified_at: 2026-12-07 17:54:28.004682+00:00
   session_id: 01a2517c-f76f-7440-95ef-b441586f0d16
   harness_version: 2.1.337 (Claude Code)
 - id: 01a251a4-b55d-7541-b0ad-7b1f1c8b041b
   author: joe
-  content: |-
-    REVIEW FINDINGS TO ADDRESS (PR #5370):
+  content: 'REVIEW FINDINGS TO ADDRESS (PR #5370):
+
     Verdict: CHANGES REQUESTED
+
     Reviewed commit: df61858d91eb
+
     Recorded: 2026-12-07T17:48:05.334669829+00:00
+
     Findings:
-    1. Preserve the retained-work signal on cleanup refusal. With a vendor usage-limit stop, a clean index and worktree, a local-only HEAD after side-branch publication fails, and a retained seat, session end refuses remote coverage (session_end.rs:2764). Pinned main f2ffc5deb9e350df96b2131cfc8f57c2f313d5b7 emits `retained: dirty or unpublished work at <path>` at standalone_implementer.rs:2326–2330. The new `cleanup_failed && seat.uncommitted == Some(0)` arm at :2363 suppresses it even though the checkout remains and `head_has_unpushed` is true. `retained_tree` reports only a directory, so it does not carry the launcher-facing unpublished-work signal. This misses 'the messages report what was actually removed and what remains.' Keep the signal when the recorded seat still exists and unpublished work is known or coverage is unknown. Add a refusal case with a clean worktree and unpushed HEAD to the usage-limit fixture.
-    2. Keep the known seat path when the lease is already gone at cleanup entry. Start a lane with a readable lease and known checkout, then let an independent end release that lease while retaining the readable checkout, for example a shared worktree. The lane's explicit session-end retry fails on the missing ID (session_end.rs:1137–1150). Pinned main f2ffc5deb9e350df96b2131cfc8f57c2f313d5b7 passes the previously captured worktree to record_cleanup and correctly emits its retained path for this input. At standalone_implementer.rs:460–481 the new helper derives the folder solely from a fresh read of the missing lease. It emits `seat folder path unknown` and omits the retained path although `run` already resolved the actual seat. This misses 'the messages report what was actually removed and what remains.' Carry the validated launch-time seat path into the final disk check, excluding the main-root fallback, and test a missing pre-attempt lease with both a retained and a removed seat.
-    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
-  created_at: 2026-12-07T17:54:38.557778244Z
-  modified_at: 2026-12-07T17:54:38.557778244Z
+
+    1. Preserve the retained-work signal on cleanup refusal. With a vendor usage-limit stop, a clean index and worktree, a local-only HEAD after side-branch publication fails, and a retained seat, session end refuses remote coverage (session_end.rs:2764). Pinned main f2ffc5deb9e350df96b2131cfc8f57c2f313d5b7 emits `retained: dirty or unpublished work at <path>` at standalone_implementer.rs:2326–2330. The new `cleanup_failed && seat.uncommitted == Some(0)` arm at :2363 suppresses it even though the checkout remains and `head_has_unpushed` is true. `retained_tree` reports only a directory, so it does not carry the launcher-facing unpublished-work signal. This misses ''the messages report what was actually removed and what remains.'' Keep the signal when the recorded seat still exists and unpublished work is known or coverage is unknown. Add a refusal case with a clean worktree and unpushed HEAD to the usage-limit fixture.
+
+    2. Keep the known seat path when the lease is already gone at cleanup entry. Start a lane with a readable lease and known checkout, then let an independent end release that lease while retaining the readable checkout, for example a shared worktree. The lane''s explicit session-end retry fails on the missing ID (session_end.rs:1137–1150). Pinned main f2ffc5deb9e350df96b2131cfc8f57c2f313d5b7 passes the previously captured worktree to record_cleanup and correctly emits its retained path for this input. At standalone_implementer.rs:460–481 the new helper derives the folder solely from a fresh read of the missing lease. It emits `seat folder path unknown` and omits the retained path although `run` already resolved the actual seat. This misses ''the messages report what was actually removed and what remains.'' Carry the validated launch-time seat path into the final disk check, excluding the main-root fallback, and test a missing pre-attempt lease with both a retained and a removed seat.
+
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.'
+  created_at: 2026-12-07 17:54:38.557778+00:00
+  modified_at: 2026-12-07 17:54:38.557778+00:00
   session_id: 01a2517c-f76f-7440-95ef-b441586f0d16
   harness_version: 2.1.337 (Claude Code)
 - id: 01a251da-15fa-7673-875e-6e96eb60e3e5
   author: dirtlab
-  content: |
-    ## Implementer self-review
-
-    Reviewed HEAD: 2ba314033e68411f43c67483f715bed7ed5bb8da, with pending native
-    patch SHA-256 6cd5014a7106e173172ac05048a758e25fd71d0736b60ba32ff7864b63c9c63c.
-    Reviewed the merge-base PR diff and the pending changes. The PR totals
-    298 changed lines including tests. The pending changes are confined to
-    two tracked Rust files.
-
-    - AC2: [evidence: behavioral-test] The usage-limit fixture at
-      `aida-cli-lib/src/tests/bug_044_headless_background_tests.rs:1607`
-      checks for the retained-work line when cleanup refuses a clean seat with
-      an unpushed HEAD. It also checks a clean, pushed refusal, a removed folder,
-      and successful lease release with stale tracking refs.
-    - AC2: [evidence: behavioral-test] The missing-lease fixture at
-      `aida-cli-lib/src/tests/bug_044_headless_background_tests.rs:2189`
-      checks that the launch-time path is retained only while the directory
-      remains and that a main-checkout fallback supplies no seat path.
-    - AC2: [evidence: behavioral-test] The timeout disk matrix at
-      `aida-cli-lib/src/tests/bug_044_headless_background_tests.rs:2147`
-      still checks the present, gone, and unreadable states and the retry advice.
-    - [evidence: behavioral-test] The existing timing fixture at
-      `aida-cli-lib/src/tests/bug_2436_finished_lane_lease_tests.rs:190`
-      verifies the 300-second budget and elapsed-time logging. The timeout
-      diagnostic continues to use bounded stderr from `run_session_end`.
-    - Refs-only scope. The interrupted teardown recovery and salvage-proof
-      criteria are outside this slice.
-
-    The adversarial pass checked exact lease-ID reuse, the existing result-field
-    format, and zero or one selected cleanup path. The post-attempt disk check
-    rejects relative paths and the main checkout, including an alias that
-    resolves to it. A missing lease only affects reporting and supplies no
-    teardown authority. The existing session-end command still performs
-    eligibility checks and deletion. The native outage fixture now asserts the cleanup
-    warning with the observed lease and folder state where its stub leaves
-    both behind. The refusal tests exercise the reporting boundary without
-    waiting on a real timeout.
-
-    Both new regressions failed against the reviewed implementation in job
-    `j20261207T181512797-2-0` (rc 101, 0 passed, 2 failed). The usage-limit
-    test lacked the retained-work line, and the missing-lease test got
-    `seat folder path unknown` for an existing folder. Both pass with the fix.
-    The prior hosted FAST workflow succeeded at `df61858d91e`. Independent
-    review and hosted checks for this round follow host publication.
-
-    ## Final validation
-
-    Formatting and diff whitespace passed. CI guards passed 56 tests
-    (`j20261207T183013080-4-0`). The FAST gate passed all 48 checks (`j20261207T182455079-2-0`).
-
-    The same CLI command ran in this seat on the candidate and on verified
-    unmodified `origin/main` at `3b38874196d2`. Both runs returned 101 and
-    reported the same four disk-floor failures. The two cleanup regressions
-    and the native usage-limit fixture passed on the candidate.
-
-    Candidate `j20261207T183012027-3-0`
-    ```text
-    test result: FAILED. 192 passed; 4 failed; 0 ignored; 0 measured; 15472 filtered out; finished in 13.83s
-    ```
-
-    Origin/main `j20261207T184413214-18-0`
-    ```text
-    test result: FAILED. 189 passed; 4 failed; 0 ignored; 0 measured; 15472 filtered out; finished in 18.35s
-    ```
-
-    The four failing fixtures were the same.
-
-    - `a_run_parked_on_its_own_build_is_waited_for_and_resumed`
-    - `a_run_that_did_not_park_is_not_resumed`
-    - `a_run_that_keeps_parking_is_resumed_a_bounded_number_of_times`
-    - `story_2475_all_codex_lane_exits_publish_after_child_exit`
-
-    The fixture sandbox had less than the 60 GiB free-space floor.
-    The full PR is 298 changed lines against the checked-out `origin/main`.
-  created_at: 2026-12-07T18:52:56.536774729Z
-  modified_at: 2026-12-07T18:52:56.536774729Z
+  content: "## Implementer self-review\n\nReviewed HEAD: 2ba314033e68411f43c67483f715bed7ed5bb8da, with pending native\npatch SHA-256 6cd5014a7106e173172ac05048a758e25fd71d0736b60ba32ff7864b63c9c63c.\nReviewed the merge-base PR diff and the pending changes. The PR totals\n298 changed lines including tests. The pending changes are confined to\ntwo tracked Rust files.\n\n- AC2: [evidence: behavioral-test] The usage-limit fixture at\n  `aida-cli-lib/src/tests/bug_044_headless_background_tests.rs:1607`\n  checks for the retained-work line when cleanup refuses a clean seat with\n  an unpushed HEAD. It also checks a clean, pushed refusal, a removed folder,\n  and successful lease release with stale tracking refs.\n- AC2: [evidence: behavioral-test] The missing-lease fixture at\n  `aida-cli-lib/src/tests/bug_044_headless_background_tests.rs:2189`\n  checks that the launch-time path is retained only while the directory\n  remains and that a main-checkout fallback supplies no seat path.\n- AC2: [evidence:\
+    \ behavioral-test] The timeout disk matrix at\n  `aida-cli-lib/src/tests/bug_044_headless_background_tests.rs:2147`\n  still checks the present, gone, and unreadable states and the retry advice.\n- [evidence: behavioral-test] The existing timing fixture at\n  `aida-cli-lib/src/tests/bug_2436_finished_lane_lease_tests.rs:190`\n  verifies the 300-second budget and elapsed-time logging. The timeout\n  diagnostic continues to use bounded stderr from `run_session_end`.\n- Refs-only scope. The interrupted teardown recovery and salvage-proof\n  criteria are outside this slice.\n\nThe adversarial pass checked exact lease-ID reuse, the existing result-field\nformat, and zero or one selected cleanup path. The post-attempt disk check\nrejects relative paths and the main checkout, including an alias that\nresolves to it. A missing lease only affects reporting and supplies no\nteardown authority. The existing session-end command still performs\neligibility checks and deletion. The native outage fixture\
+    \ now asserts the cleanup\nwarning with the observed lease and folder state where its stub leaves\nboth behind. The refusal tests exercise the reporting boundary without\nwaiting on a real timeout.\n\nBoth new regressions failed against the reviewed implementation in job\n`j20261207T181512797-2-0` (rc 101, 0 passed, 2 failed). The usage-limit\ntest lacked the retained-work line, and the missing-lease test got\n`seat folder path unknown` for an existing folder. Both pass with the fix.\nThe prior hosted FAST workflow succeeded at `df61858d91e`. Independent\nreview and hosted checks for this round follow host publication.\n\n## Final validation\n\nFormatting and diff whitespace passed. CI guards passed 56 tests\n(`j20261207T183013080-4-0`). The FAST gate passed all 48 checks (`j20261207T182455079-2-0`).\n\nThe same CLI command ran in this seat on the candidate and on verified\nunmodified `origin/main` at `3b38874196d2`. Both runs returned 101 and\nreported the same four disk-floor failures.\
+    \ The two cleanup regressions\nand the native usage-limit fixture passed on the candidate.\n\nCandidate `j20261207T183012027-3-0`\n```text\ntest result: FAILED. 192 passed; 4 failed; 0 ignored; 0 measured; 15472 filtered out; finished in 13.83s\n```\n\nOrigin/main `j20261207T184413214-18-0`\n```text\ntest result: FAILED. 189 passed; 4 failed; 0 ignored; 0 measured; 15472 filtered out; finished in 18.35s\n```\n\nThe four failing fixtures were the same.\n\n- `a_run_parked_on_its_own_build_is_waited_for_and_resumed`\n- `a_run_that_did_not_park_is_not_resumed`\n- `a_run_that_keeps_parking_is_resumed_a_bounded_number_of_times`\n- `story_2475_all_codex_lane_exits_publish_after_child_exit`\n\nThe fixture sandbox had less than the 60 GiB free-space floor.\nThe full PR is 298 changed lines against the checked-out `origin/main`.\n"
+  created_at: 2026-12-07 18:52:56.536774+00:00
+  modified_at: 2026-12-07 18:52:56.536774+00:00
   session_id: 01a251b65720
   harness_version: codex-cli 0.167.0
 - id: 01a251e6-4a32-7150-90bb-c27f7663e212
   author: lane-recovery
   content: 'Lane exit evidence: retained branch `bug-2868-s3` at head `unavailable`.'
-  created_at: 2026-12-07T19:06:16.498121461Z
-  modified_at: 2026-12-07T19:06:16.498121461Z
+  created_at: 2026-12-07 19:06:16.498121+00:00
+  modified_at: 2026-12-07 19:06:16.498121+00:00
   session_id: 01a251b65720
 - id: 01a251fb-70ee-7561-b2f0-13c327ed7b5a
   author: joe
   content: 'ADVISOR RULING (claude-advisor-125, 2026-12-07 12:35 MST) for PR #5370 at 28464bc63e3: it lands after green full CI on the operator ruling of 06:09, not on an approval. The one finding is a missing notice line; no work is lost and the kept folder is still reported. FOLLOW-UP NOTE for the next change in standalone_implementer.rs: after a failed cleanup, look at the seat again even if the first look said clean. Test: a tracked file is written after the first look, and session end refuses. No new lane.'
-  created_at: 2026-12-07T19:29:22.370997850Z
-  modified_at: 2026-12-07T19:29:22.370997850Z
+  created_at: 2026-12-07 19:29:22.370997+00:00
+  modified_at: 2026-12-07 19:29:22.370997+00:00
   session_id: 01a251c9-b665-7161-8ab9-6aeb38b1fc05
   harness_version: 2.1.337 (Claude Code)
 - id: 01a25231-0780-7d90-a773-7c60234fbe36
   author: lane-recovery
   content: Reference merge `aaeba1af37472671ff856013e6543dc9dc7736e0` left unfinished work with no lease or open PR; returned to Approved.
-  created_at: 2026-12-07T20:27:54.624594294Z
-  modified_at: 2026-12-07T20:27:54.624594294Z
+  created_at: 2026-12-07 20:27:54.624594+00:00
+  modified_at: 2026-12-07 20:27:54.624594+00:00
   session_id: 01a251c9-b665-7161-8ab9-6aeb38b1fc05
   harness_version: 2.1.337 (Claude Code)
+- id: 01a25233-e98f-74a1-aeeb-aa8824f4df4e
+  author: lane-recovery
+  content: Reference merge `aaeba1af37472671ff856013e6543dc9dc7736e0` left unfinished work with no lease or open PR; returned to Approved.
+  created_at: 2026-12-07 20:31:03.567375+00:00
+  modified_at: 2026-12-07 20:31:03.567375+00:00
 history:
 - id: 01a24d0e-7308-7972-b8a0-266673848376
   author: joe
-  timestamp: 2026-12-06T20:32:02.312607146Z
+  timestamp: 2026-12-06 20:32:02.312607+00:00
   changes: []
 - id: 01a24d3c-4cb3-7862-8ee3-b804722c36fb
   author: joe
-  timestamp: 2026-12-06T21:22:07.155475332Z
+  timestamp: 2026-12-06 21:22:07.155475+00:00
   session_id: 01a24459-c099-7012-aec1-290732dc800f
   harness_version: 2.1.337 (Claude Code)
   changes:
@@ -1175,14 +1434,14 @@ history:
     new_value: Approved
 - id: 01a24d44-2d8a-7982-a194-927010fc88ae
   author: aida-session-start
-  timestamp: 2026-12-06T21:30:43.466291035Z
+  timestamp: 2026-12-06 21:30:43.466291+00:00
   changes:
   - field_name: status
     old_value: Approved
     new_value: InProgress
 - id: 01a24d47-8bf2-78e1-a3f6-991ae174cc7f
   author: dirtlab
-  timestamp: 2026-12-06T21:34:24.242316836Z
+  timestamp: 2026-12-06 21:34:24.242316+00:00
   session_id: 01a24d43d619
   harness_version: 2.1.337 (Claude Code)
   changes:
@@ -1191,7 +1450,7 @@ history:
     new_value: NeedsAttention
 - id: 01a24d52-a48b-7dc2-b8b2-41e81cbf46ea
   author: joe
-  timestamp: 2026-12-06T21:46:31.435995418Z
+  timestamp: 2026-12-06 21:46:31.435995+00:00
   session_id: 01a24459-c099-7012-aec1-290732dc800f
   harness_version: 2.1.337 (Claude Code)
   changes:
@@ -1200,14 +1459,14 @@ history:
     new_value: Approved
 - id: 01a24d60-67e2-77b0-8682-3e68992919f6
   author: aida-session-start
-  timestamp: 2026-12-06T22:01:33.410336013Z
+  timestamp: 2026-12-06 22:01:33.410336+00:00
   changes:
   - field_name: status
     old_value: Approved
     new_value: InProgress
 - id: 01a24d64-0710-77f0-a5ca-1f42b158f572
   author: dirtlab
-  timestamp: 2026-12-06T22:05:30.768538642Z
+  timestamp: 2026-12-06 22:05:30.768538+00:00
   session_id: 01a24d601dfa
   harness_version: codex-cli 0.167.0
   changes:
@@ -1216,7 +1475,7 @@ history:
     new_value: NeedsAttention
 - id: 01a24d7a-9827-7753-8a09-b70d14b3364b
   author: joe
-  timestamp: 2026-12-06T22:30:09.703579135Z
+  timestamp: 2026-12-06 22:30:09.703579+00:00
   session_id: 01a24459-c099-7012-aec1-290732dc800f
   harness_version: 2.1.337 (Claude Code)
   changes:
@@ -1225,14 +1484,14 @@ history:
     new_value: Approved
 - id: 01a24d85-9578-7133-aedd-2a905a22e517
   author: aida-session-start
-  timestamp: 2026-12-06T22:42:09.912921442Z
+  timestamp: 2026-12-06 22:42:09.912921+00:00
   changes:
   - field_name: status
     old_value: Approved
     new_value: InProgress
 - id: 01a24d8c-00c9-75f0-a8b9-6ac7c1b00fe5
   author: dirtlab
-  timestamp: 2026-12-06T22:49:10.601773148Z
+  timestamp: 2026-12-06 22:49:10.601773+00:00
   session_id: 01a24d8548a8
   harness_version: codex-cli 0.167.0
   changes:
@@ -1241,7 +1500,7 @@ history:
     new_value: NeedsAttention
 - id: 01a24d93-da78-79d2-9d54-896222753d58
   author: joe
-  timestamp: 2026-12-06T22:57:45.080319159Z
+  timestamp: 2026-12-06 22:57:45.080319+00:00
   session_id: 01a24459-c099-7012-aec1-290732dc800f
   harness_version: 2.1.337 (Claude Code)
   changes:
@@ -1250,7 +1509,7 @@ history:
     new_value: Approved
 - id: 01a24d98-5d6e-7551-a282-b032247dc914
   author: joe
-  timestamp: 2026-12-06T23:02:40.750963022Z
+  timestamp: 2026-12-06 23:02:40.750963+00:00
   session_id: 01a24459-c099-7012-aec1-290732dc800f
   harness_version: 2.1.337 (Claude Code)
   changes:
@@ -1259,14 +1518,14 @@ history:
     new_value: Approved
 - id: 01a24da3-d543-7702-bfd6-fc46b3de22b2
   author: aida-session-start
-  timestamp: 2026-12-06T23:15:12.323742144Z
+  timestamp: 2026-12-06 23:15:12.323742+00:00
   changes:
   - field_name: status
     old_value: Approved
     new_value: InProgress
 - id: 01a24da7-8a55-7640-979e-b133b5dd5b2f
   author: dirtlab
-  timestamp: 2026-12-06T23:19:15.285719592Z
+  timestamp: 2026-12-06 23:19:15.285719+00:00
   session_id: 01a24da35fd8
   harness_version: codex-cli 0.167.0
   changes:
@@ -1275,7 +1534,7 @@ history:
     new_value: NeedsAttention
 - id: 01a24db9-4de7-7463-b0f5-50e75156a148
   author: joe
-  timestamp: 2026-12-06T23:38:39.463659679Z
+  timestamp: 2026-12-06 23:38:39.463659+00:00
   session_id: 01a24459-c099-7012-aec1-290732dc800f
   harness_version: 2.1.337 (Claude Code)
   changes:
@@ -1284,14 +1543,14 @@ history:
     new_value: Approved
 - id: 01a24dc3-08ce-7771-aa78-ad0e242214e6
   author: aida-session-start
-  timestamp: 2026-12-06T23:49:17.134408851Z
+  timestamp: 2026-12-06 23:49:17.134408+00:00
   changes:
   - field_name: status
     old_value: Approved
     new_value: InProgress
 - id: 01a24dc6-02db-7101-97b4-0c29a72df5ad
   author: dirtlab
-  timestamp: 2026-12-06T23:52:32.219856199Z
+  timestamp: 2026-12-06 23:52:32.219856+00:00
   session_id: 01a24dc2a435
   harness_version: codex-cli 0.167.0
   changes:
@@ -1300,7 +1559,7 @@ history:
     new_value: NeedsAttention
 - id: 01a24dd6-1895-7020-a1a4-575d087c15d6
   author: joe
-  timestamp: 2026-12-07T00:10:06.357100046Z
+  timestamp: 2026-12-07 00:10:06.357100+00:00
   session_id: 01a24459-c099-7012-aec1-290732dc800f
   harness_version: 2.1.337 (Claude Code)
   changes:
@@ -1309,14 +1568,14 @@ history:
     new_value: Approved
 - id: 01a24ddb-5327-7f31-9390-1dc0e030f64f
   author: aida-session-start
-  timestamp: 2026-12-07T00:15:49.031586050Z
+  timestamp: 2026-12-07 00:15:49.031586+00:00
   changes:
   - field_name: status
     old_value: Approved
     new_value: InProgress
 - id: 01a24eb8-6a95-7641-a6f7-3ec68f6e0c9f
   author: joe
-  timestamp: 2026-12-07T04:17:18.485216221Z
+  timestamp: 2026-12-07 04:17:18.485216+00:00
   session_id: 01a24459-c099-7012-aec1-290732dc800f
   harness_version: 2.1.337 (Claude Code)
   changes:
@@ -1325,20 +1584,20 @@ history:
     new_value: Approved
 - id: 01a24ebb-8ebe-7251-af9d-ff505c462345
   author: joe
-  timestamp: 2026-12-07T04:20:44.350336387Z
+  timestamp: 2026-12-07 04:20:44.350336+00:00
   session_id: 01a24459-c099-7012-aec1-290732dc800f
   harness_version: 2.1.337 (Claude Code)
   changes: []
 - id: 01a24edf-cd2f-76a0-804a-16f8b24825c8
   author: aida-session-start
-  timestamp: 2026-12-07T05:00:19.631517740Z
+  timestamp: 2026-12-07 05:00:19.631517+00:00
   changes:
   - field_name: status
     old_value: Approved
     new_value: InProgress
 - id: 01a24f47-c6f3-7451-9512-3a2370855d3e
   author: joe
-  timestamp: 2026-12-07T06:53:53.779804037Z
+  timestamp: 2026-12-07 06:53:53.779804+00:00
   session_id: 01a24459-c099-7012-aec1-290732dc800f
   harness_version: 2.1.337 (Claude Code)
   changes:
@@ -1347,14 +1606,14 @@ history:
     new_value: Approved
 - id: 01a24f73-1dab-75e1-a5f9-dea90ced7c5c
   author: aida-session-start
-  timestamp: 2026-12-07T07:41:14.027163344Z
+  timestamp: 2026-12-07 07:41:14.027163+00:00
   changes:
   - field_name: status
     old_value: Approved
     new_value: InProgress
 - id: 01a24fc9-9720-70b2-8733-70c0631b574e
   author: joe
-  timestamp: 2026-12-07T09:15:41.216129413Z
+  timestamp: 2026-12-07 09:15:41.216129+00:00
   session_id: 01a24fad-8f06-7ca3-8c19-26b0e58beea5
   harness_version: 2.1.337 (Claude Code)
   changes:
@@ -1363,14 +1622,14 @@ history:
     new_value: Approved
 - id: 01a24fd4-0385-71f0-884d-d97dfcd4873f
   author: aida-session-start
-  timestamp: 2026-12-07T09:27:04.325587015Z
+  timestamp: 2026-12-07 09:27:04.325587+00:00
   changes:
   - field_name: status
     old_value: Approved
     new_value: InProgress
 - id: 01a25006-205f-7242-9399-9c1cc46620cc
   author: joe
-  timestamp: 2026-12-07T10:21:48.511135306Z
+  timestamp: 2026-12-07 10:21:48.511135+00:00
   session_id: 01a24fe1-c7c7-79f1-b1a0-f380fb10b342
   harness_version: 2.1.337 (Claude Code)
   changes:
@@ -1379,14 +1638,14 @@ history:
     new_value: Approved
 - id: 01a25039-1295-78f3-b7a8-1bb4e64c6963
   author: aida-session-start
-  timestamp: 2026-12-07T11:17:27.317268831Z
+  timestamp: 2026-12-07 11:17:27.317268+00:00
   changes:
   - field_name: status
     old_value: Approved
     new_value: InProgress
 - id: 01a25085-19f6-7693-9ad9-57e4113d21ed
   author: joe
-  timestamp: 2026-12-07T12:40:29.942587529Z
+  timestamp: 2026-12-07 12:40:29.942587+00:00
   session_id: 01a2507a-436c-7282-bb93-20d3f6463e99
   harness_version: 2.1.337 (Claude Code)
   changes:
@@ -1395,14 +1654,14 @@ history:
     new_value: Approved
 - id: 01a250a5-b311-7a63-a291-df411982068a
   author: aida-session-start
-  timestamp: 2026-12-07T13:16:06.289714205Z
+  timestamp: 2026-12-07 13:16:06.289714+00:00
   changes:
   - field_name: status
     old_value: Approved
     new_value: InProgress
 - id: 01a25118-f36f-7df1-afc0-e48fafc56e7f
   author: joe
-  timestamp: 2026-12-07T15:21:59.407240108Z
+  timestamp: 2026-12-07 15:21:59.407240+00:00
   session_id: 01a250e1-bf63-7902-a2a4-5547e31cb9f5
   harness_version: 2.1.337 (Claude Code)
   changes:
@@ -1411,14 +1670,14 @@ history:
     new_value: Approved
 - id: 01a25166-f6f2-7b71-86d1-90de6fa76e7c
   author: aida-session-start
-  timestamp: 2026-12-07T16:47:12.114316578Z
+  timestamp: 2026-12-07 16:47:12.114316+00:00
   changes:
   - field_name: status
     old_value: Approved
     new_value: InProgress
 - id: 01a251a4-aba8-7873-9eb5-78addda23136
   author: joe
-  timestamp: 2026-12-07T17:54:36.072269474Z
+  timestamp: 2026-12-07 17:54:36.072269+00:00
   session_id: 01a2517c-f76f-7440-95ef-b441586f0d16
   harness_version: 2.1.337 (Claude Code)
   changes:
@@ -1427,16 +1686,23 @@ history:
     new_value: Approved
 - id: 01a251b6-8b2d-7ee3-8536-a94da41d11e0
   author: aida-session-start
-  timestamp: 2026-12-07T18:14:07.405660205Z
+  timestamp: 2026-12-07 18:14:07.405660+00:00
   changes:
   - field_name: status
     old_value: Approved
     new_value: InProgress
 - id: 01a25231-0780-7d90-a773-7c7abd41e051
   author: lane-recovery
-  timestamp: 2026-12-07T20:27:54.624626504Z
+  timestamp: 2026-12-07 20:27:54.624626+00:00
   session_id: 01a251c9-b665-7161-8ab9-6aeb38b1fc05
   harness_version: 2.1.337 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Approved
+- id: 01a25233-e98f-74a1-aeeb-aa90291798d5
+  author: lane-recovery
+  timestamp: 2026-12-07 20:31:03.567391+00:00
   changes:
   - field_name: status
     old_value: InProgress
