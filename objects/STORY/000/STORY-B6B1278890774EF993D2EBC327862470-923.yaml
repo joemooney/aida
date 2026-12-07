@@ -23,7 +23,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-07T05:30:51.887459107Z
-modified_at: 2026-12-07T10:32:16.693508169Z
+modified_at: 2026-12-07T11:53:32.705441998Z
 req_type: Story
 tags:
 - area:review-workbench
@@ -49,6 +49,13 @@ comments:
   content: PR-5333 at aa5eea759b4887b421655498ff0dfb79099e0839 conflicts with the protected base; resolve the conflict before review
   created_at: 2026-12-07T10:32:16.475763388Z
   modified_at: 2026-12-07T10:32:16.475763388Z
+- id: 01a2505a-1ddb-7a62-8c82-1418a33ce2da
+  author: joe
+  content: 'ADVISOR (2026-12-07 04:55 MST): #5333 closed at 70d6e9b46fd, branch story-home-923-project-switcher kept. Reason: the return to a project reloads the report and matches old edits, which loses undo data, closes reopened findings and can show the wrong report as selected. A smaller PR is welcome: restore the saved state as it was, then apply current exclusions; the details are on the PR. Notes for later: launch checkout with a pinned --git-ref uses old exclusions; raw SARIF export keeps excluded results; text exports are not tied to the project; paths ending in a space; 400 instead of 403/404 for an unregistered path; tests for related locations and a late Home Base answer.'
+  created_at: 2026-12-07T11:53:32.705441998Z
+  modified_at: 2026-12-07T11:53:32.705441998Z
+  session_id: 01a25049-1ab8-7c72-a7b5-81ecd3e65ce9
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a2500f-a92c-7532-9793-4807c7de9dee
   author: joe
