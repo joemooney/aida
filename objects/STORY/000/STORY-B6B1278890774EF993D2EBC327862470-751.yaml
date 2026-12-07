@@ -27,7 +27,7 @@ priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-14T20:30:53.775714194Z
-modified_at: 2026-12-07T11:30:06.430779638Z
+modified_at: 2026-12-07T11:30:09.975847207Z
 req_type: Story
 tags:
 - landing-emergency
@@ -237,6 +237,21 @@ comments:
     GATE: cargo test -p aida-cli-lib grant_inventory and make check-ci-fast. Then an independent review of the final head.
   created_at: 2026-12-07T11:29:58.389577710Z
   modified_at: 2026-12-07T11:29:58.389577710Z
+  session_id: 01a25009-23f2-7b51-92ef-8e8435806cea
+  harness_version: 2.1.337 (Claude Code)
+- id: 01a25044-b4e5-7713-b29d-310b6b0f6c39
+  author: joe
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (PR #5344):
+    Verdict: CHANGES REQUESTED
+    Reviewed commit: 9defdfb70dbb
+    Recorded: 2026-12-07T11:28:52.255058100+00:00
+    Findings:
+    1. aida-cli-lib/src/gate/seat_authority.rs:4029–4048 — Keep incomplete chains visible in the text inventory. STORY-2828 ruling item 2 says “Unreadable or incomplete records stay listed.” For a current child with a readable revoked parent whose own parent is missing, ancestors returns the readable parent with complete=false. The new omission flag ignores complete and hides the child's rejected row. A revoked or long-expired row with its own missing parent is also hidden. Both main 4caab103f514694a0ab0118411cec24828c63f0e and the integration merge base a3379c02a942950e4e15af0a7badc5958d5e4403 print those rows. Require complete ancestry before omitting a row, cover an incomplete chain with readable retirement evidence in the regression fixture, and document that exception.
+    2. aida-cli-lib/src/gate/tests/task_3816_grant_inventory_tests.rs:5–34 — Cover the exact 24-hour cutoff and inheritance of long expiry in the behavioral fixture. The only expiration samples are one and 25 hours, and the only retired ancestor in the fixture is revoked. The assertions would still pass if aida-cli-lib/src/gate/seat_authority.rs:4025 used >=, or if the ancestor predicate at line 4048 only checked revocation. Add a complete chain with an ancestor exactly 24 hours expired (retained), then one just beyond 24 hours (omitted), checking the descendant row, omission count and JSON retention. The two untested decisions are introduced by this PR relative to main 4caab103f514694a0ab0118411cec24828c63f0e. This is ADR-76 coverage for changed code under gate/.
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-12-07T11:30:09.765890291Z
+  modified_at: 2026-12-07T11:30:09.765890291Z
   session_id: 01a25009-23f2-7b51-92ef-8e8435806cea
   harness_version: 2.1.337 (Claude Code)
 history:
