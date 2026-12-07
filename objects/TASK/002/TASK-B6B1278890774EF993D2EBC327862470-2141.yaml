@@ -18,7 +18,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T13:34:49.846141501Z
-modified_at: 2026-12-07T17:47:33.135305651Z
+modified_at: 2026-12-07T17:51:17.048304490Z
 req_type: Task
 relationships:
 - rel_type: Child
@@ -159,6 +159,48 @@ comments:
   created_at: 2026-12-07T17:47:33.135305651Z
   modified_at: 2026-12-07T17:47:33.135305651Z
   session_id: 01a2517c-f76f-7440-95ef-b441586f0d16
+  harness_version: 2.1.337 (Claude Code)
+- id: 01a251a1-a306-78e1-9d2c-e6472266017a
+  author: joe
+  content: |-
+    DESIGN SKETCH (integration seat, 2026-12-07), replaces the approach of #5365. Read against integration 575dbfabec2 and the branch story-930-arm-wake; nothing is implemented or run. Two PRs, A then B, base integration.
+
+    MAIN CHANGE: the launcher no longer binds the handle reservation. The child's own hook does it, in the same short step that records the thread. The hook already has the launch token in its environment, and the name was checked against the people catalog when the launcher reserved it. So this step needs no catalog, no name search and no new right for the launcher.
+
+    PR A: the hook records thread and reservation together (estimate 180 lines, tests included)
+    1. New first step in the SessionStart hook, and in the prompt hook before it registers a session again. Under the handle lock (existing 250 ms limit) it continues only if all of this is true:
+       - the row belongs to exactly this live process (PID and start time), has not ended and has no session ID;
+       - the reservation of the row's handle is unbound and carries this process's launch token, or is already bound to this row and this session (an earlier attempt that was cut off).
+       Then it writes the reservation (session, row; token cleared), and after that the thread on the row. Otherwise it changes nothing, and the registration runs as today.
+       Cut off between the two writes: the row has no thread yet, so the next prompt repeats the step. A row that got its thread from this step therefore always has its reservation. The heartbeat check that #5365 needed goes away.
+    2. Prompt hook: if the heartbeat only refreshed the row and the row is a pending Codex row with a thread, arm it. On integration such a row is never armed later, for example when the hook is cut off after registering and before arming. Without this, step 1 would make that case more frequent.
+    Useful alone: a cut-off session is armed at its next prompt, even if the catalog is slow every time.
+    Tests: cut off after each of the two writes, then a prompt; same recipient ID before and after the normal registration; wrong token, foreign row, foreign session, recycled PID, ended row, row with a thread: files unchanged; a pending row is armed on refresh, off/unsupported/failed are not.
+
+    PR B: the launcher arms an idle session and reports problems (estimate 280 lines, tests included)
+    The launch step keeps its one immediate attempt and its warning, as on integration. If the row is still pending, a thread watches it every 3 seconds. All decisions are in one pure function, tested as a table: what was observed, seconds since launch, notices already sent -> next state and actions.
+    Your six points:
+    (1) Lock: the watch never calls the allocator and reads no catalog. Its only locked step is the existing change of the wake state on the row (wait limited to 2 s).
+    (2) States: waiting, armed, failed, child ended. The row on disk decides: armed, off or failed there is final. If the watch tried and the row is still pending, the result could not be saved; that is "waiting", and the next attempts come at 3, 6, 12 ... up to 60 seconds.
+    (3) Notices: two kinds, "failed" (only if this watch made the attempt) and "still pending". Each has one log line and one mail per launch. The mail gets its ID once, so a repeated write after an error is the same message, not a second one; it is repeated only until the write succeeds or the child ends. An attempt that could not be saved sends nothing by itself; its reason goes into the "still pending" notice.
+    (4) Unreadable or missing row: try again. It never ends the watch.
+    (5) "Still pending" after 120 seconds applies with and without a thread, and is checked before any arming.
+    (6) End: the launcher's stop signal after its wait for the child, or a process that is confirmed dead. The signal is checked before every action, also between arming and notice. A running `systemctl` call can't be interrupted; its result is then dropped without a notice, and the launcher does not wait for it. At worst, the ended child's own row says "armed", which can happen today too. With --rotate, a late watch can't touch the next child, because every write checks the process.
+    Tests: the decision table; an unreadable row, then a readable one; state not saved five times -> no extra notices; mail write fails once, then works -> one message; stop during the service call -> no notice; real short-lived child with and without --rotate -> the watch ends.
+
+    UNCHANGED (AC4): the 750 ms limit, --no-mail-wake, unsupported, background launches, `agent resume`.
+    TAKEN OVER from the branch: the quoting in the manual commands, the log file handling, the docs paragraph.
+
+    DIFFERENT FROM YOUR RULING, please confirm:
+    - Point 1 says the catalog is read before the lock. Here it isn't read at all in this step.
+    - Your condition of 09:05 ("the launcher binds only its own reservation") has no case left, because the launcher binds nothing. The same checks apply in the hook.
+
+    RISK to check first in A: an interactive Codex hook must see the launch token. The normal registration relies on it today (assign_session_handle), but I have not checked it in a running session. If it is missing, A changes nothing and B's notice still appears.
+
+    TASK-HOME-2142 can start once B is merged. If the claim does not need the wake of idle sessions, it could start after A; please decide.
+  created_at: 2026-12-07T17:51:17.048304490Z
+  modified_at: 2026-12-07T17:51:17.048304490Z
+  session_id: 01a2514e-5317-7aa2-9c8f-a956a062206e
   harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a250b9-1006-7352-aefb-db01cbda2db2
