@@ -23,7 +23,7 @@ priority: High
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-07T13:18:26.970047482Z
-modified_at: 2026-12-07T13:19:07.122479772Z
+modified_at: 2026-12-07T13:24:35.037993921Z
 req_type: Story
 tags:
 - vendor:codex
@@ -33,6 +33,51 @@ relationships:
   target_id: 01a19499-932e-79f0-a3e1-1299dfe355ad
   created_at: 2026-12-07T13:19:06.928689662Z
   created_by: joe
+comments:
+- id: 01a250ad-779e-7f81-90d3-41d69e7f3e7a
+  author: joe
+  content: |
+    SKETCH (integration seat, 2026-12-07), STORY-HOME-930 criteria 1 and 2. For the advisor's signoff; no code before that. Based on main's code and the log of codex-implementer-777; nothing was run.
+
+    WHAT I FOUND
+    1. The session starts in the main checkout with `workspace-write`. So its writable area includes `.aida/sessions`, `.aida/native-publications`, `.aida/lane-jobs` and `.aida/config.toml`. For a headless lane these are host records. Here the session could rewrite its own claim, so they can't serve as proof.
+    2. Joe's personal Codex rules allow `["aida"]`, `["git","add"]` and `["git","commit"]`. Plain commands that match seem to run outside the sandbox: `aida worktree add` worked, and one `git commit` worked at 23:07. The same `git add` inside a longer command failed on `index.lock` at 23:59. A work machine without these rules gets neither, so the solution must not depend on them.
+    3. The wake service is installed and running, but this session was never armed: its row has said `pending-thread` for 21 hours. I don't know why yet.
+
+    PROPOSAL: give the session a seat clone instead of teaching the host to trust the main checkout
+    `aida agent new codex --spec ID` already asks for a seat clone. A native Codex implementer started WITHOUT a spec gets one too, outside the main checkout. Then the session can't write the host records, and native_publication, ship_from_seat and lane job apply with the checks they have. The launcher already stays alive outside the sandbox; it gets one small service thread.
+    - CLAIM: `aida worktree add <SPEC>` in such a session becomes a request to the launcher. It checks that the seat is clean and its last work is published, that the spec is claimable and nobody else holds it. Then it puts the seat on a new branch from origin, inside the existing commit sandbox, and writes lease and publication binding. One claim at a time.
+    - PUBLISH: `aida ship <SPEC> -m "..."` writes today's declaration plus a request. The launcher runs the same steps as after a headless lane: veto check, sandboxed commit with hooks off, fast gate, bundle, quarantine, trailer check, push, PR. The answer is the PR number and commit, or the exact refusal. It never merges.
+    - BUILDS: the launcher starts the existing lane job runner for the seat. It runs one job at a time.
+    - WAKE: when a job or a publication ends, the launcher mails the session's own handle, and the existing service wakes that exact thread. Finding and fixing the cause of point 3 comes first.
+
+    WHAT THE SESSION CAN INFLUENCE, AND THE CHECK
+    - Request file: read without following links, size limit, known fields only (as the job inbox and `read_json` do). It carries an ID, the kind and, for a claim, the spec. No path, branch, remote or command.
+    - Spec: for publishing it must equal the lease's spec. For a claim the session may pick any claimable spec, as today. It can write the store, so a status there is no proof against the session. What limits the damage: the result is only a PR, and review and landing stay separate.
+    - Repository, branch, remote, PR base: from the launcher's lease and the host's Git config, never from the request or the seat. A main, integration or other protected branch is refused.
+    - Commit message and completion: today's declaration checks. The host decides between `(ID)` and `(Refs ID)`.
+    - Files, Git config and hooks in the seat: Git runs on the seat only inside the sandbox. Links are stored as links. Commits the session made itself go through the same bundle and trailer checks.
+    - Edits during publication: today's preflight refuses while another live process holds the lease. The launcher may pass only for its own child. It publishes the commit it made, and the answer names that commit; later edits stay pending.
+    - Build command: today's allow list, always in bubblewrap. Without bubblewrap the job is refused, and the answer gives the command for a normal terminal.
+    - Results: the session can read them, not write them.
+    - Repeated requests: one at a time, and the same ID never runs twice. If the launcher is gone, the heartbeat is stale and the command refuses at once.
+
+    SLICES, each one PR with a clean review, at most 300 lines
+    A. Find out why the wake stayed pending, and fix it.
+    B. Seat clone for a native implementer without a spec, and the claim request.
+    C. Lane job runner for that seat, and the wake after a job.
+    D. Publication request.
+    Criterion 3 (text) stays first and independent.
+
+    TESTS: criterion 5, plus a forged lease path, a request during a running publication, a dead launcher, an edit during publication, GitHub and GitLab (fake forge), and a run without Claude installed.
+
+    QUESTIONS
+    1. Is it right that an interactive native Codex implementer no longer starts in the main checkout? I recommend it, only for the implementer role. The alternative, supporting linked worktrees inside the main checkout, needs a second set of host records outside the workspace and a second commit path.
+    2. `["aida"]` in the personal rules lets such a session run every plain aida command outside the sandbox, on this machine. I changed nothing. Should AIDA warn about it at launch? Changing the file is Joe's decision.
+  created_at: 2026-12-07T13:24:35.037993921Z
+  modified_at: 2026-12-07T13:24:35.037993921Z
+  session_id: 01a24460-049a-7661-ade9-936df43a3f90
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a250a8-7d73-70f1-ab86-2457dd62dcba
   author: joe
