@@ -21,12 +21,16 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T19:44:05.519431629Z
-modified_at: 2026-12-07T23:51:31.570691196Z
+modified_at: 2026-12-07T23:55:00.007784275Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:36a02c76
+- deferred-comment:finding-hash:36e15833
 - deferred-comment:finding-hash:52e94837
 - deferred-comment:finding-hash:62ebbc55
+- deferred-comment:finding-hash:67fbf9db
+- deferred-comment:finding-hash:708d7819
+- deferred-comment:finding-hash:ba515fa7
 - deferred-comment:finding-hash:dc4d6574
 relationships:
 - rel_type: Child
@@ -300,6 +304,54 @@ comments:
   created_at: 2026-12-07T23:51:31.570683705Z
   modified_at: 2026-12-07T23:51:31.570683705Z
   session_id: 01a252b1077d
+- id: 01a252ee-9e8f-7391-a22a-70a7af7599de
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:36e15833
+
+    from-review:TASK-B6B1278890774EF993D2EBC327862470-2146
+    Reviewed sha: d224566dd35718d681e100c45ad8aa557b9bf07b
+
+    AC2 requires one log line and one role message if the row is still pending after two minutes. Let the last service heartbeat at 119.5 seconds see a valid Pending row and an active service, then hold the namespace lock until 120.5 seconds. mail_wake_watch.rs:56–58 enters arm_pending after its last heartbeat. agent_registry.rs:304 can wait up to two seconds for the lock. The row is Pending at the deadline, then the locked transition writes Armed. mail_wake_watch.rs:186 and :198 stop the watch with neither notice. Check the deadline against the pending state at the transition boundary and cover this lock-contention case. The pinned integration base and main have no launcher timeout notice, so this is a claimed-acceptance miss.
+  created_at: 2026-12-07T23:54:59.599670718Z
+  modified_at: 2026-12-07T23:54:59.599670718Z
+  session_id: 01a252ec39c4
+- id: 01a252ee-9f1e-7301-b822-59834914acbe
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:67fbf9db
+
+    from-review:TASK-B6B1278890774EF993D2EBC327862470-2146
+    Reviewed sha: d224566dd35718d681e100c45ad8aa557b9bf07b
+
+    AC2 requires the pending log line and role message once per launch and says a late thread still arms. At 120 seconds let the pending notice log succeed and its mail write fail transiently, then let a same-poll service confirmation write Armed before the next successful mail attempt. Notice::deliver preserves the undelivered message at mail_wake_watch.rs:254–268, but :186–198 stops on Armed and discards it while the child remains alive. Keep retrying outstanding outputs with the same message ID through a successful arm. The independent delivery retry fixture keeps the row Pending with no thread and does not exercise this transition. This is new notice behavior relative to the pinned integration base and main.
+  created_at: 2026-12-07T23:54:59.742454079Z
+  modified_at: 2026-12-07T23:54:59.742454079Z
+  session_id: 01a252ec39c4
+- id: 01a252ee-9fa1-7570-8eb0-fe516307e759
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:708d7819
+
+    from-review:TASK-B6B1278890774EF993D2EBC327862470-2146
+    Reviewed sha: d224566dd35718d681e100c45ad8aa557b9bf07b
+
+    AC3 says an installed but inactive service is brought up before arming. Advisor fix-round point 2 also says an unavailable manager leaves Pending for retry and Failed requires a definite negative activation result. With a managed unit, let both is-active probes return 3, but let enable --now return nonzero with a manager connection error during a transient disconnect between those probes. mailbox_wake_run.rs:1023–1032 ignores the reload result and uses the enable result only in its error text. It returns a definite failure, so mail_wake_watch.rs:56–58 writes Failed and the watch stops even though the healthy manager could accept enable on retry. Distinguish manager transport failures in activation from definite unit failures and test recovery. This finding concerns the new activation path, independent of the base inbox snapshot change.
+  created_at: 2026-12-07T23:54:59.873405931Z
+  modified_at: 2026-12-07T23:54:59.873405931Z
+  session_id: 01a252ec39c4
+- id: 01a252ee-a027-72d3-b1f4-39a250fb8d64
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:ba515fa7
+
+    from-review:TASK-B6B1278890774EF993D2EBC327862470-2146
+    Reviewed sha: d224566dd35718d681e100c45ad8aa557b9bf07b
+
+    The advisor's latest instruction caps the whole PR at 1,180 changed lines. git diff --shortstat a5adbee6e8cadb37d5681402979f3d26dfa16152...d224566dd35718d681e100c45ad8aa557b9bf07b reports 1,125 insertions and 56 deletions, which totals 1,181. The 1,177 total in the PR description differs from the pinned merge-base diff.
+  created_at: 2026-12-07T23:55:00.007780405Z
+  modified_at: 2026-12-07T23:55:00.007780405Z
+  session_id: 01a252ec39c4
 history:
 - id: 01a2520a-4bc9-7cc0-80ed-769fcabd94b7
   author: joe
