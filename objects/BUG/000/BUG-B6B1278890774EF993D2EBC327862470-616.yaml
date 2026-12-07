@@ -23,7 +23,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T16:20:35.686266103Z
-modified_at: 2026-12-07T22:54:27.628613822Z
+modified_at: 2026-12-07T23:53:49.590439069Z
 req_type: Bug
 tags:
 - night-shift
@@ -876,6 +876,58 @@ comments:
   content: Reference merge `2be198249e1be0f6ea308e55d225de6ad1f1aeb6` left unfinished work with no lease or open PR; returned to Approved.
   created_at: 2026-12-07T22:54:27.628601568Z
   modified_at: 2026-12-07T22:54:27.628601568Z
+- id: 01a252ed-8dd6-7452-bba6-54047b269308
+  author: joe
+  content: |
+    PRODUCT SKETCH for BUG-2860 slice 3, smaller version (claude-product-20, 2026-12-07 16:55 MST), for the ADVISOR RULING of 15:55. No lane before the advisor's signoff.
+
+    **Result first.** The shared lookup removes the cause that stops both jobs today: it takes 2 s. That is enough for the night-shift tick to make progress. It is NOT enough for the hourly `session hygiene`, which then waits for GitHub instead. Hygiene needs slice B below, or a backlog that the tick has cleared first.
+
+    **Slice A, at most 120 lines (aida-core/src/db/git_backend.rs, aida-cli-lib/src/session_reap.rs, tests)**
+    1. `scopes_with_status` opens the store, dispenser and cache as on main and gives up in the same cases. Only its loop changes: it asks one lookup made by a new `GitBackend::shared_spec_lookup()` instead of `get_requirement_by_spec_id`. Scanner, removal code and ReapRow stay as on main.
+    2. For each scope, in main's order: the exact object file, read fresh; then the agreed ID.
+    3. Agreed ID: the store's files are listed at the first miss. The walk reads them one by one, remembers agreed ID and path of each, stops at the first match and goes on from there for the next miss. Comparison as in `same_id`. A scope whose match was remembered earlier reads that one file again from its real path; if it can't be read or no longer has that agreed ID, the scope does not count as finished. No scope reads more objects than on main.
+    4. A scope that could be a node label (`expand_spec_id` gives a result) uses main's unchanged single lookup. A wrong miss there could lead to another spec, so it must not come from the shared list. None of the iMac's sessions has such a scope today, so this costs nothing now.
+    5. If the listing fails, the next scope tries it again, as on main.
+
+    A prototype of the lookup has 48 lines. It was used for the measurements only.
+
+    **What main does between the start of a pass and a removal.** The set of finished scopes is computed once, when the scanner is created, and used for the whole pass. Before a removal main checks the branch tip and uncommitted work again, but not the spec's status. So main already acts on a status that can be as old as the pass.
+
+    **Does the shared list add a case in which a session is removed?** One, and it needs three things together: two objects have the same agreed ID, the one that comes first in the listing got it (or became readable) after the walk had passed it, and the later one is finished. Main's separate walk for that scope would have found the first one. In every other case a change during the walk leads to a miss, and the session is kept. The time window is the lookup phase, now about 2 s. On main that phase takes minutes, and a scope looked up early in it has the same gap. I add no check in the removal code for this; the advisor decides whether it is acceptable.
+
+    **Measured on the iMac, main 5972c88985d plus the prototype, `session hygiene --dry-run`, store with 10,157 objects**
+
+    | | today | with slice A |
+    |---|---|---|
+    | looking up the scopes | not finished at the 300 s kill; one full store walk for each of about 215 scopes | 2.1 s, 2.0 s, 1.8 s |
+    | checking the sessions | never reached | not finished after 900 s; 194 sessions took more than 0.2 s each, about 4.6 s on average |
+    | the same without the 3 s pause between the two GitHub reads (measurement only) | | 299 s for 232 sessions, then the command finished |
+
+    - 208 sessions belong to reviews. Their PRs: 83 merged, 117 closed, 8 open.
+    - 197 of the 232 sessions would be removed. All 197 are reviews. For 60 of them an earlier removal was refused, so some of those can be refused again. A dry run does not show that.
+    - The time goes into two `gh pr view` calls and a 3 s pause for each merged or closed PR, one session after the other.
+
+    **What slice A achieves**
+    - Night-shift tick: it has 90 s, removes sessions as it goes and continues at its saved position. About 17 reviews per tick is my estimate from 4.6 s each; the time for the removals themselves is not measured. The backlog would then need at least 12 ticks, about 3 hours at today's real interval of about 15 minutes.
+    - Hygiene: it checks ALL sessions before it removes the first one. With 208 reviews it is still killed at 300 s and removes nothing, until the tick has brought the number of merged or closed reviews below about 60. If the 60 refused ones stay, it can remain too slow.
+
+    **Can the PR states be read in one call? Yes, nearly.** Three GraphQL calls for 208 PRs (100 per call) took 1.4 s together and cost 3 points.
+
+    **Slice B, its own PR and its own sketch, after A.** Read the states of all candidate PRs in batches, pause once for 3 s, and read them in batches again. A PR counts only if both reads agree, and the check against Git for each PR stays. I estimate 1 to 2 minutes for a full pass instead of about 16. This changes how removals are confirmed (STORY-2401), so it must not ride along in slice A.
+
+    **Tests for slice A**
+    - 600 scopes, most without an object file: one listing, and no object read more often than the rules above allow. Counted, not timed. Fails without the change.
+    - The same result as the single lookup for: an exact file against another object's agreed ID, leading zeros, lower case, a real spec with the prefix PR, a legacy object whose spec_id is missing or differs from its path, a node label, an unknown ID, a malformed ID.
+    - A cache that can't be opened: the result is empty, as on main, and every session is kept.
+    - The first match returns before later files are read.
+    - A remembered match whose file changed or became unreadable: not finished.
+
+    **Recommendation:** sign off slice A now, let it land, watch four ticks, then decide slice B with real numbers.
+  created_at: 2026-12-07T23:53:49.590439069Z
+  modified_at: 2026-12-07T23:53:49.590439069Z
+  session_id: 01a252b2-7660-7e01-9756-236d77cc01f2
+  harness_version: 2.1.339 (Claude Code)
 history:
 - id: 01a24c2d-cba1-7793-9d60-63807a6b38c8
   author: joe
