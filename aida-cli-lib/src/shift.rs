@@ -618,6 +618,13 @@ pub(crate) fn save_state_to(path: &Path, state: &ShiftState) -> Result<()> {
         .map_err(|e| anyhow::anyhow!("could not write {}: {e}", path.display()))
 }
 
+// trace:BUG-2860 | ai:codex
+pub(crate) fn checkpoint_reap_cursor(path: &Path, next: Option<&str>) -> Result<()> {
+    let mut state = load_state(path)?;
+    state.reap_next_session = next.map(str::to_owned);
+    save_state_to(path, &state)
+}
+
 // ---------------------------------------------------------------------------
 // Selection (A11 floors, A8(c) cap, Q5 auto-tag)
 // ---------------------------------------------------------------------------
@@ -1768,7 +1775,6 @@ pub(crate) struct RealExec<'a> {
     // trace:TASK-1517 | ai:claude
     pub wave_limits: Option<crate::schedule_driver::WaveLimits>,
     pub now: DateTime<Utc>,
-    reap_state: ShiftState,
 }
 
 impl<'a> RealExec<'a> {
@@ -1789,7 +1795,6 @@ impl<'a> RealExec<'a> {
             // trace:TASK-1517 | ai:claude
             wave_limits: cfg.wave_limits_for_launch().cloned(),
             now,
-            reap_state: ShiftState::default(),
         }
     }
 }
@@ -1800,12 +1805,12 @@ impl ShiftExec for RealExec<'_> {
         resume: Option<&str>,
         deadline: Option<Instant>,
     ) -> crate::session_reap::ReapProgress {
-        let root = self.project_root.clone();
-        let mut state = std::mem::take(&mut self.reap_state);
-        state.reap_next_session = resume.map(str::to_owned);
+        let path = state_path(&self.project_root);
         let expired = || deadline.is_some_and(|end| Instant::now() >= end);
         crate::forge_lookup::with_forge_lookup_deadline_at(deadline, || {
-            crate::session_reap::reap_quiet(&root, &state, expired, |s| self.save_state(s).is_ok())
+            crate::session_reap::reap_quiet(&self.project_root, resume, expired, |next| {
+                checkpoint_reap_cursor(&path, next).is_ok()
+            })
         })
     }
     fn tag_batch(&mut self, batch: &str, specs: &[String]) -> Result<()> {
@@ -3378,7 +3383,6 @@ pub(crate) fn run_tick(
     ctx.optional_allowed = fresh.optional_allowed;
     ctx.launch_allowed = fresh.launch_allowed;
     let mut exec = RealExec::new(project_root, backend, &cfg, now);
-    exec.reap_state.clone_from(&state);
     let report = if dry_run {
         let mut scratch = state.clone();
         tick_core(&cfg, &probes, &mut scratch, &ctx, &mut exec)?

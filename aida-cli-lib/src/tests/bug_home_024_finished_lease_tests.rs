@@ -523,7 +523,7 @@ fn bug_2710_deadline_finishes_one_session_before_yield_and_resume() {
     // Model a first session consuming the entire allowance. Advance the
     // clock only once its lease file has actually been released.
     let expired = || !lease_path(repo.path(), &ids[0]).exists();
-    let first = super::reap_quiet(repo.path(), &Default::default(), expired, |_| true);
+    let first = super::reap_quiet(repo.path(), None, expired, |_| true);
     assert_eq!((first.visited, first.reaped), (1, 1));
     assert_eq!(first.next_session.as_ref(), Some(&ids[1]));
     assert!(lease_path(repo.path(), &ids[1]).exists());
@@ -531,9 +531,8 @@ fn bug_2710_deadline_finishes_one_session_before_yield_and_resume() {
     let listing = String::from_utf8(listing.stdout).unwrap();
     assert!(!listing.contains("refs/heads/deadline-1"));
     assert!(listing.contains("refs/heads/deadline-2"));
-    let mut state = crate::shift::ShiftState::default();
-    state.reap_next_session = first.next_session;
-    let rest = super::reap_quiet(repo.path(), &state, || false, |_| true);
+    let resume = first.next_session.as_deref();
+    let rest = super::reap_quiet(repo.path(), resume, || false, |_| true);
     assert_eq!((rest.visited, rest.reaped, rest.next_session), (1, 1, None));
 }
 
@@ -602,7 +601,7 @@ fn bug_2710_ample_budget_matches_unbounded_reap_decisions() {
         let notes = holder.path().join("dirty2/notes");
         std::fs::write(&notes, "unsaved").unwrap();
         if budgeted {
-            let progress = super::reap_quiet(repo.path(), &Default::default(), || false, |_| true);
+            let progress = super::reap_quiet(repo.path(), None, || false, |_| true);
             assert_eq!(
                 (progress.visited, progress.reaped, progress.next_session),
                 (4, 1, None)
@@ -630,9 +629,7 @@ fn session_reap_defers_slow_terminal_evidence() {
     use std::time::{Duration, Instant};
     let (_tmp, root, tree, lease) = finished_review(2667);
     let id = Some(lease.id.as_str());
-    let mut state = crate::shift::ShiftState::default();
-    state.reap_next_session = Some(lease.id.clone());
-    let skipped = super::reap_quiet(&root, &state, || true, |_| true);
+    let skipped = super::reap_quiet(&root, id, || true, |_| true);
     assert!(skipped.reaped == 0 && skipped.sub_phases.is_empty());
     assert_eq!(skipped.next_session.as_deref(), id);
     let deadline = Instant::now() + Duration::from_secs(4);
@@ -649,15 +646,14 @@ fn session_reap_defers_slow_terminal_evidence() {
     };
     let expired = || Instant::now() >= deadline;
     let deferred = crate::forge_lookup::with_forge_lookup_deadline_at(Some(deadline), || {
-        super::reap_quiet_with(&root, &state, expired, |_| true, super::reap_one, slow)
+        super::reap_quiet_with(&root, id, expired, |_| true, super::reap_one, slow)
     });
     assert!(called.get() && Instant::now() < deadline + Duration::from_secs(3));
     assert_eq!(deferred.next_session, None);
     assert_eq!(deferred.reaped, 0);
     assert!(tree.exists() && lease_path(&root, &lease.id).exists());
     let terminal = |_| Some(true);
-    let resumed =
-        super::reap_quiet_with(&root, &state, || false, |_| true, super::reap_one, terminal);
+    let resumed = super::reap_quiet_with(&root, id, || false, |_| true, super::reap_one, terminal);
     let names: Vec<_> = resumed.sub_phases.iter().map(|(name, _)| *name).collect();
     assert_eq!(names, ["gc", "list", "classify", "teardown", "orphan-pins"]);
     assert_eq!((resumed.reaped, resumed.next_session), (1, None));
@@ -666,7 +662,7 @@ fn session_reap_defers_slow_terminal_evidence() {
 // trace:BUG-2860 | ai:codex
 #[test]
 fn bug_2860_reloads_cursor_after_interruption() {
-    use crate::shift::{load_state, save_state_to, state_path, ShiftState};
+    use crate::shift::{checkpoint_reap_cursor, load_state, save_state_to, state_path, ShiftState};
     use std::panic::{catch_unwind, panic_any, AssertUnwindSafe};
     let (_tmp, root, _, a) = finished_review(2860);
     let mut b = a.clone();
@@ -696,9 +692,9 @@ fn bug_2860_reloads_cursor_after_interruption() {
         let teardown = |_: &std::path::Path, l: &SessionLease, _: Option<&str>| {
             panic_any(if l.id == a.id { 1_u32 } else { 2 })
         };
-        let checkpoint = |s: &ShiftState| save_state_to(&path, s).is_ok();
-        let run =
-            || super::reap_quiet_with(&root, &loaded, expired, checkpoint, teardown, classify);
+        let resume = loaded.reap_next_session.as_deref();
+        let save = |next: Option<&str>| checkpoint_reap_cursor(&path, next).is_ok();
+        let run = || super::reap_quiet_with(&root, resume, expired, save, teardown, classify);
         let result = catch_unwind(AssertUnwindSafe(run));
         assert_eq!(result.unwrap_err().downcast_ref::<u32>(), Some(&stop));
         expected.reap_next_session = cursor.cloned();
@@ -708,8 +704,47 @@ fn bug_2860_reloads_cursor_after_interruption() {
 
 // trace:BUG-2860 | ai:codex
 #[test]
+fn shift_reap_checkpoint_preserves_operator_resume() {
+    use crate::shift::{self, load_state, save_state_to, state_path, Breaker, ShiftState};
+    let (_tmp, root, _, lease) = finished_review(2860);
+    let path = state_path(&root);
+    let state = ShiftState {
+        breaker: Some(Breaker {
+            tripped_at: chrono::Utc::now(),
+            reason: "no progress".into(),
+            queue_fingerprint: Vec::new(),
+        }),
+        consecutive_zero_progress: 3,
+        reap_next_session: Some(lease.id.clone()),
+        ..Default::default()
+    };
+    save_state_to(&path, &state).unwrap();
+    let save = |next: Option<&str>| shift::checkpoint_reap_cursor(&path, next).is_ok();
+    let classify = |pr| {
+        assert_eq!(pr, 2860);
+        let mut resumed = load_state(&path).unwrap();
+        assert_eq!(resumed.breaker, state.breaker);
+        assert_eq!(resumed.reap_next_session, None);
+        // Persist the same state changes as shift resume, between checkpoints.
+        resumed.breaker = None;
+        resumed.consecutive_zero_progress = 0;
+        save_state_to(&path, &resumed).unwrap();
+        Some(true)
+    };
+    let teardown = |_: &std::path::Path, _: &SessionLease, _: Option<&str>| "reaped".into();
+    let cursor = state.reap_next_session.as_deref();
+    let result = super::reap_quiet_with(&root, cursor, || false, save, teardown, classify);
+    assert_eq!(result.reaped, 1);
+    let saved = load_state(&path).unwrap();
+    assert_eq!(saved.reap_next_session, Some(lease.id));
+    assert_eq!(saved.breaker, None);
+    assert_eq!(saved.consecutive_zero_progress, 0);
+}
+
+// trace:BUG-2860 | ai:codex
+#[test]
 fn bug_2860_restarts_from_listed_group_checkpoint() {
-    use crate::shift::{load_state, save_state_to, state_path, ShiftState};
+    use crate::shift::{checkpoint_reap_cursor, load_state, save_state_to, state_path, ShiftState};
     use std::cell::{Cell, RefCell};
     let (_tmp, root, _, a) = finished_review(2860);
     for (id, pr, branch) in [("b", 2861, "bd"), ("c", 2862, "c"), ("d", 2863, "bd")] {
@@ -739,11 +774,11 @@ fn bug_2860_restarts_from_listed_group_checkpoint() {
         let state = load_state(&path).unwrap();
         let remaining = Cell::new(budget.abs());
         let seen = RefCell::new(Vec::new());
-        let save = |s: &ShiftState| {
+        let save = |next: Option<&str>| {
             if budget < 0 {
-                return save_state_to(&path.join("blocked"), s).is_ok();
+                return save_state_to(&path.join("blocked"), &state).is_ok();
             }
-            save_state_to(&path, s).unwrap();
+            checkpoint_reap_cursor(&path, next).unwrap();
             remaining.set(if budget == 1 { 0 } else { remaining.get() });
             true
         };
@@ -757,7 +792,8 @@ fn bug_2860_restarts_from_listed_group_checkpoint() {
             Some(pr == 2862)
         };
         let deadline = || remaining.get() <= 0;
-        let result = super::reap_quiet_with(&root, &state, deadline, save, teardown, classify);
+        let resume = state.reap_next_session.as_deref();
+        let result = super::reap_quiet_with(&root, resume, deadline, save, teardown, classify);
         assert_eq!(result.sub_phases.len(), phases);
         assert_eq!(seen.into_inner(), calls);
         assert_eq!(result.reaped, usize::from(calls.contains(&2862)));

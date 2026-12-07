@@ -2593,24 +2593,23 @@ fn short_id(id: &str) -> &str {
 // trace:BUG-2710 | ai:codex
 // trace:BUG-2667 | ai:codex
 pub(crate) fn reap_quiet(
-    project_root: &std::path::Path,
-    state: &crate::shift::ShiftState,
+    root: &std::path::Path,
+    resume: Option<&str>,
     expired: impl Fn() -> bool,
-    checkpoint: impl FnMut(&crate::shift::ShiftState) -> bool,
+    checkpoint: impl FnMut(Option<&str>) -> bool,
 ) -> ReapProgress {
-    let terminal = |pr| reap_pr_terminal(project_root, pr);
-    reap_quiet_with(project_root, state, expired, checkpoint, reap_one, terminal)
+    let terminal = |pr| reap_pr_terminal(root, pr);
+    reap_quiet_with(root, resume, expired, checkpoint, reap_one, terminal)
 }
 
 fn reap_quiet_with(
     project_root: &std::path::Path,
-    state: &crate::shift::ShiftState,
+    resume: Option<&str>,
     expired: impl Fn() -> bool,
-    mut checkpoint: impl FnMut(&crate::shift::ShiftState) -> bool,
+    mut checkpoint: impl FnMut(Option<&str>) -> bool,
     teardown: impl Fn(&std::path::Path, &SessionLease, Option<&str>) -> String,
     pr_terminal: impl Fn(u32) -> Option<bool>,
 ) -> ReapProgress {
-    let resume = state.reap_next_session.as_deref();
     let mut progress = ReapProgress {
         next_session: resume.map(str::to_owned),
         ..Default::default()
@@ -2647,13 +2646,11 @@ fn reap_quiet_with(
     let mut reapable: std::collections::HashMap<String, Option<String>> =
         std::collections::HashMap::new();
     let (expired, pr_terminal) = (&expired, &pr_terminal);
-    let mut saved = state.clone();
     let mut admit = |next: Option<&str>, progress: &mut ReapProgress| {
-        saved.reap_next_session = next.map(str::to_owned);
-        if expired() || !checkpoint(&saved) {
+        if expired() || !checkpoint(next) {
             return None;
         }
-        progress.next_session.clone_from(&saved.reap_next_session);
+        progress.next_session = next.map(str::to_owned);
         (!expired()).then_some(())
     };
     let visit = |listed: &SessionLease, progress: &mut ReapProgress| {
