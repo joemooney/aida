@@ -10,12 +10,12 @@ description: |
   ## Acceptance
   - AC1: a change retargeted between admission and an attempt (live base != admitted base) is refused before any forge merge call, for each of the five routed callers (a recording-forge test per caller).
   - AC2: a transient metadata or fetch failure inside the guard refuses that attempt with no hold file written, and a later attempt merges once the read recovers. A persistent Unavailable (N attempts or more than 30 min) surfaces in doctor/awaiting (D2).
-status: NeedsAttention
+status: Approved
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T04:34:50.446214143Z
-modified_at: 2026-12-07T05:47:26.923287523Z
+modified_at: 2026-12-07T05:49:26.033112917Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:5b6ee406
@@ -343,6 +343,13 @@ comments:
   modified_at: 2026-12-07T05:47:26.923287523Z
   session_id: 01a24459-c099-7012-aec1-290732dc800f
   harness_version: 2.1.337 (Claude Code)
+- id: 01a24f0c-c291-77f2-bfc1-a1e78723d709
+  author: joe
+  content: 'Returned from NeedsAttention to Approved via `aida edit --status`. It was punted on: blocked-dependency: PR #5149 round 4 fixture is fixed and the reported regression passes. The mandatory targeted Rust retry exited 101 (473 passed, 3 failed). The lane writer-admission scan could not read an AIDA process executable in two reviewer-worktree cleanup fixtures, and the release PR-flow fixture could not locate its matching CLI at the expected path. Host-side validation with readable writer evidence and AIDA_TEST_BIN set to the matching CLI is needed before publication. Formatting, ratchet set, and make check-ci-fast passed. Test-only patch remains uncommitted in the native seat.. No triage reason was given.'
+  created_at: 2026-12-07T05:49:26.033108682Z
+  modified_at: 2026-12-07T05:49:26.033108682Z
+  session_id: 01a24459-c099-7012-aec1-290732dc800f
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a2447e-9865-7090-b390-04a207be7c6f
   author: joe
@@ -417,6 +424,15 @@ history:
   author: joe
   timestamp: 2026-12-05T12:31:36.449350353Z
   changes: []
+- id: 01a24f0c-c291-77f2-bfc1-a1df1b990d4e
+  author: joe
+  timestamp: 2026-12-07T05:49:26.033081675Z
+  session_id: 01a24459-c099-7012-aec1-290732dc800f
+  harness_version: 2.1.337 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: NeedsAttention
+    new_value: Approved
 execution_mode: drive
 filed_at:
   code_sha: 3b293c09d2d78b13cc307f01b8a103b202887561
@@ -427,8 +443,3 @@ filed_at:
   vendor: claude
   session: 01a24460-049a-7661-ade9-936df43a3f90
   harness_version: 2.1.337 (Claude Code)
-attention_reason:
-  category: blocked-dependency
-  detail: 'PR #5149 round 4 fixture is fixed and the reported regression passes. The mandatory targeted Rust retry exited 101 (473 passed, 3 failed). The lane writer-admission scan could not read an AIDA process executable in two reviewer-worktree cleanup fixtures, and the release PR-flow fixture could not locate its matching CLI at the expected path. Host-side validation with readable writer evidence and AIDA_TEST_BIN set to the matching CLI is needed before publication. Formatting, ratchet set, and make check-ci-fast passed. Test-only patch remains uncommitted in the native seat.'
-  raised_by: implementer
-  raised_at: 2026-12-05T11:12:05.202153008Z
