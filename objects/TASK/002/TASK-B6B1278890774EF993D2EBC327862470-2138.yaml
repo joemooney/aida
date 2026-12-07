@@ -20,8 +20,10 @@ priority: High
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-06T22:43:30.311333906Z
-modified_at: 2026-12-06T23:16:00.213616255Z
+modified_at: 2026-12-07T00:01:58.903337893Z
 req_type: Task
+tags:
+- deferred-comment:finding-hash:fad379ab
 comments:
 - id: 01a24d8e-e026-7cf1-ba7f-d13ee3b991f5
   author: joe
@@ -30,6 +32,18 @@ comments:
   modified_at: 2026-12-06T22:51:24.500746280Z
   session_id: 01a24459-c099-7012-aec1-290732dc800f
   harness_version: 2.1.337 (Claude Code)
+- id: 01a24dce-a877-77a3-b209-a43fe2e5fd52
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:fad379ab
+
+    from-review:TASK-B6B1278890774EF993D2EBC327862470-2138
+    Reviewed sha: 62a52af0ce5b43a1514fdf89f669f0e139be3ddb
+
+    Align the installed skill's general classification rule at aida-core/templates/skills/aida-review.md:1451-1453 with the launch policy: a data-loss or security-authority-bypass regression that also misses acceptance keeps that blocking tier and adds unmet-claimed-ac as its class. The general skill rule currently says to use p1 for that case, while the new calibrated paragraph and the rendered policy explicitly preserve the exceptions.
+  created_at: 2026-12-07T00:01:58.903333876Z
+  modified_at: 2026-12-07T00:01:58.903333876Z
+  session_id: 01a24dcb9426
 history:
 - id: 01a24d8f-b415-7d12-99e3-4a82e61252fd
   author: joe
