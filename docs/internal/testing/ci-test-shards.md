@@ -23,6 +23,11 @@ starts a run with its own concurrency group and skipped jobs named
 manual dispatches always select FULL. The `tier` job selects once and emits
 a `ci-tier: fast` or `ci-tier: full` check name.
 
+<!-- trace:TASK-HOME-2139 | ai:codex -->
+Hosted FULL pull request runs record the merge SHA in the `ci-tested: <SHA>`
+step of `ci-tier: full`. The step is skipped for dell1 routing, which tests
+the PR head.
+
 <!-- trace:STORY-2809 | ai:claude -->
 <!-- trace:TASK-3282 | ai:codex -->
 A push to an ordinary PR selects FAST under the default configuration, even
