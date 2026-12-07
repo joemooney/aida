@@ -3,12 +3,12 @@ spec_id: TASK-b6b1278890774ef993d2ebc327862470-2131
 agreed_id: TASK-4314
 title: 'STORY-2748 S3: publish a bounded per-host activity snapshot on store push'
 description: ''
-status: Draft
+status: Rejected
 priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-06T16:45:59.583954789Z
-modified_at: 2026-12-06T16:45:59.583954789Z
+modified_at: 2026-12-07T07:06:44.203321406Z
 req_type: Task
 tags:
 - decomposed
@@ -27,6 +27,15 @@ history:
   author: joe
   timestamp: 2026-12-06T17:33:40.327440205Z
   changes: []
+- id: 01a24f53-886b-7c32-9cb9-99fafab49cfd
+  author: joe
+  timestamp: 2026-12-07T07:06:44.203313551Z
+  session_id: 01a24459-c099-7012-aec1-290732dc800f
+  harness_version: 2.1.337 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: Draft
+    new_value: Rejected
 filed_at:
   code_sha: eacf5def68fc13cd3795457cd72b1e01a5d20838
   branch: main
