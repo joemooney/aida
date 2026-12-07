@@ -23,7 +23,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-06T17:44:02.597389813Z
-modified_at: 2026-12-07T09:54:30.452659820Z
+modified_at: 2026-12-07T10:08:44.429590242Z
 req_type: Story
 tags:
 - area:review-workbench
@@ -31,15 +31,19 @@ tags:
 - deferred-comment:finding-hash:220454f8
 - deferred-comment:finding-hash:2936c99e
 - deferred-comment:finding-hash:372c1413
+- deferred-comment:finding-hash:3ad79959
 - deferred-comment:finding-hash:6ed1f2dd
 - deferred-comment:finding-hash:9839b154
 - deferred-comment:finding-hash:9c36fe9a
 - deferred-comment:finding-hash:a31e3eb0
 - deferred-comment:finding-hash:a80ebfc1
 - deferred-comment:finding-hash:af19ba47
+- deferred-comment:finding-hash:b268df4a
 - deferred-comment:finding-hash:ba54c1fd
+- deferred-comment:finding-hash:bceebfcc
 - deferred-comment:finding-hash:bd2ee435
 - deferred-comment:finding-hash:c212de76
+- deferred-comment:finding-hash:ca7ff0f6
 - deferred-comment:finding-hash:d7701fe1
 - review-adoption
 comments:
@@ -219,6 +223,54 @@ comments:
   modified_at: 2026-12-07T09:54:30.452659820Z
   session_id: 01a24fe1-c7c7-79f1-b1a0-f380fb10b342
   harness_version: 2.1.337 (Claude Code)
+- id: 01a24ffa-2829-7971-b6d6-d333db1d0e0e
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:b268df4a
+
+    from-review:PR-5307
+    Reviewed sha: f87cfd9ce6955ae493272a0b1dcb61e8a254dbb6
+
+    Deferred follow-up for STORY-3567 AC1, “provider pills AIDA / Jira / GitHub / GitLab / Custom.” With automatic lookup disabled and a configured Linear helper, LIN-77 starts with provider_category=jira. Fetch Details resolves provider=linear and updates grp.work_item at aida-cli-lib/src/review_workbench.html:4528, but workItemProviderKey at :3758 reads the old category first. The detail badge says Linear while the item remains under Jira and disappears under Custom. Prefer resolved provider identity or replace the category on fetch. Pinned main 24f764019f5de displays the fetched provider and has no provider chips. This is limited to the new filtering feature. The previous head db0b9af20c3 has the same stale-category path.
+  created_at: 2026-12-07T10:08:44.073739146Z
+  modified_at: 2026-12-07T10:08:44.073739146Z
+  session_id: 01a24ff6f9d0
+- id: 01a24ffa-289f-7dd1-8cc8-e7ef23b59814
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:ca7ff0f6
+
+    from-review:PR-5307
+    Reviewed sha: f87cfd9ce6955ae493272a0b1dcb61e8a254dbb6
+
+    Deferred follow-up for STORY-3567 AC2, “derived strictly from EffectiveWorkItemConfig and host availability.” On a GitLab repo with automatic lookup enabled and working glab installed at /usr/bin but omitted from the workbench PATH, aida-cli-lib/src/review_work_items.rs:249 and :297 mark GitLab as setup and ask the operator to install glab. The existing issue resolver at :1389 uses resolve_glab_binary, whose shared candidate list in aida-cli-lib/src/kernel.rs includes /usr/bin even with that PATH. The lookup works on pinned main 24f764019f5de and remains available after the change. The incorrect diagnostic is new at f87cfd9ce695; db0b9af20c3 used resolve_glab_binary for the strip and would find this installation. Share candidate discovery without running the CLI from the strip.
+  created_at: 2026-12-07T10:08:44.191792640Z
+  modified_at: 2026-12-07T10:08:44.191792640Z
+  session_id: 01a24ff6f9d0
+- id: 01a24ffa-2916-70d1-be7c-a6602a812965
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:3ad79959
+
+    from-review:PR-5307
+    Reviewed sha: f87cfd9ce6955ae493272a0b1dcb61e8a254dbb6
+
+    Deferred follow-up for STORY-3567 AC2, “derived strictly from EffectiveWorkItemConfig and host availability.” For the documented Atlassian Cloud setup with an unscoped Cloud API token and no JIRA_EMAIL, aida-cli-lib/src/review_work_items.rs:380 marks Jira ready. The lookup at :1446 and :1499 selects bearer auth in that case, while the documented Cloud API token setup uses email-based Basic auth (docs/cli/09-integrations.md:104). The diagnostic should report the missing email for that Cloud setup while preserving bearer-token support for Data Center and qualifying ambiguous configurations. The lookup behavior already exists on pinned main 24f764019f5de and the misleading status also exists at db0b9af20c3.
+  created_at: 2026-12-07T10:08:44.310097968Z
+  modified_at: 2026-12-07T10:08:44.310097968Z
+  session_id: 01a24ff6f9d0
+- id: 01a24ffa-298d-7f20-8f38-703341f6d9bb
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:bceebfcc
+
+    from-review:PR-5307
+    Reviewed sha: f87cfd9ce6955ae493272a0b1dcb61e8a254dbb6
+
+    Deferred follow-up for STORY-3567. Each Home Base snapshot opens and deserializes the entire AIDA requirement store via aida-cli-lib/src/review_work_items.rs:295 solely to compute a Boolean, then reads it again at :1728 for grouping. GitBackend::load reads and fingerprints all objects. Pinned main 24f764019f5de performs one load per snapshot. The extra whole-store pass scales with total repository requirements, even when there are few work items, and can make the diagnostics and item lookup reflect different reads. Reuse one snapshot. This duplicate load also exists at db0b9af20c3.
+  created_at: 2026-12-07T10:08:44.429586290Z
+  modified_at: 2026-12-07T10:08:44.429586290Z
+  session_id: 01a24ff6f9d0
 history:
 - id: 01a24cb4-af67-7f61-9c03-ab2ee5dd2094
   author: joe
