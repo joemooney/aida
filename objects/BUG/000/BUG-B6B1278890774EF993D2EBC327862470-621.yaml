@@ -1,0 +1,30 @@
+id: 01a24e28-b967-7f71-8f9d-e1c99983289f
+spec_id: BUG-b6b1278890774ef993d2ebc327862470-621
+agreed_id: BUG-2873
+title: aida list pr gives up after 2 seconds, so it shows nothing on a repository with many open PRs
+description: |
+  `aida list pr` answers "forge data: unavailable: PR state probe failed or timed out" on a repository with about 20 open PRs. Seen by the operator on 2026-12-06 at 18:34; two repeats failed the same way after 2.7-2.8 s. The probe gets 2 seconds (pr_state.rs), while a comparable `gh pr list` took 2.8-3.8 s. GitHub's quota was fine (graphql 4419 of 5000 left).
+
+  ## Acceptance
+  1. When a person asks for the list, the forge query gets up to 10 seconds. Paths that landings, hooks or gates use keep today's limits.
+  2. If the query still fails, the last known list is shown with its age and a clear "not current" note, and the command exits as it does today when data is unavailable. Old rows are never presented as current, and no gate may use them.
+  3. The message says whether it was a timeout (with the limit), a sign-in problem, the rate limit or another error, and names one next step.
+  4. A cache file that is a symlink, unreadable or from another repository is ignored.
+
+  ## Tests
+  - A fake forge that answers after 3 seconds succeeds. One that never answers gives the last list with its age, or a clear timeout when there is none. Use short injected limits; no real long waits.
+
+  Size: at most 150 changed lines. Vendor: codex. Related: STORY-2901 (PR #5265), which is larger and not a precondition.
+status: Approved
+priority: High
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-07T01:40:21.479961496Z
+modified_at: 2026-12-07T01:40:21.479961496Z
+req_type: Bug
+filed_at:
+  aida_version: 0.17.0
+  aida_build_sha: ccd40f136b6
+  vendor: claude
+  session: 01a24459-c099-7012-aec1-290732dc800f
+  harness_version: 2.1.337 (Claude Code)
