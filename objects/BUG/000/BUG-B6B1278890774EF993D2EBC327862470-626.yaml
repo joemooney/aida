@@ -24,7 +24,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T16:28:00.527185139Z
-modified_at: 2026-12-07T18:01:11.707923419Z
+modified_at: 2026-12-07T18:38:13.631198723Z
 req_type: Bug
 tags:
 - area:mailbox
@@ -147,6 +147,23 @@ comments:
   modified_at: 2026-12-07T17:35:12.451734553Z
   session_id: 01a2517c-f76f-7440-95ef-b441586f0d16
   harness_version: 2.1.337 (Claude Code)
+- id: 01a251cc-9cca-7401-8112-d64492540216
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: f2ffc5deb9e350df96b2131cfc8f57c2f313d5b7 with the uncommitted 120-line diff. The merge-base range is empty in this native lane. I reviewed the full working-tree diff and checked for untracked additions.
+
+    - Slice 1a budget behavior [evidence: behavioral-test]. The two regressions at `aida-core/src/mailbox_logical_tests.rs:1072` and `:1084` exercise both default profiles, the three bounds, independent exhaustions, and a complete ACK-eligible snapshot with three live entries plus three retained entries under separate four-entry limits.
+    - AC1, AC2, and AC3 are N/A for this Refs slice. The product seat owns the pre-merge measurement on copied iMac mail. It must see no partial notice, an empty second unread read, and a slowest read under 1.5 seconds across five normal-load reads.
+    - Cross-reference and format probes covered the five listing callers, raw filenames, and error codes. The multiplicity and adversarial probes covered both retained levels, exhaustion in either order, and the existing deadline and partial-discovery tests. Exhaustion still vetoes acknowledgement. The retirement scan keeps its previous entry allowance and deadline.
+    - The first core run exposed a test assertion using a helper that excludes the canonical store. The test now checks that source's status directly in both partial cases.
+
+    Final validation passed on the reviewed diff: 331 core mailbox tests, 191 CLI mailbox/advisor-handshake tests, 56 source-guard tests, 75 CLI gate-path and command-registry tests, formatting, the ratchet set check, and `make check-ci-fast`.
+  created_at: 2026-12-07T18:38:13.631198723Z
+  modified_at: 2026-12-07T18:38:13.631198723Z
+  session_id: 01a251aa528d
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a25158-8e13-79b2-b861-9e3ccfb406f1
   author: joe
