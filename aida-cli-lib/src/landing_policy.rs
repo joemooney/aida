@@ -762,9 +762,14 @@ mod story2897_landing_policy_tests {
         assert_eq!(p.origin("required_checks.ci_gated"), Origin::Default);
         let review = "[landing]\nmode = \"review-gated\"\n";
         let key = "promote_live_binary_from";
-        let invalid = parse(&format!("{review}{key} = 42"));
-        assert_eq!(invalid.promote_from, PromoteFrom::GreenMain);
-        assert!(invalid.warnings[0].ends_with("using `green-main`"));
+        // trace:TASK-HOME-2143.AC1 | ai:claude
+        for bad in ["42", "\"typo\""] {
+            let invalid = parse(&format!("{review}{key} = {bad}"));
+            assert_eq!(invalid.promote_from, PromoteFrom::GreenMain, "{bad}");
+            let warning = &invalid.warnings[0];
+            assert!(warning.ends_with("using `green-main`"), "{warning}");
+        }
+        // trace:TASK-HOME-2143.AC2 | ai:claude
         for explicit in [PromoteFrom::CleanMain, PromoteFrom::NoNewFailures] {
             let p = parse(&format!("{review}{key} = \"{}\"", explicit.as_str()));
             assert_eq!(p.promote_from, explicit);

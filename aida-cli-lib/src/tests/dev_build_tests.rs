@@ -732,6 +732,7 @@ fn story2897_green_main_refuses_an_integration_promotion_up_front() {
     }
 }
 
+// trace:TASK-HOME-2143.AC3 | ai:claude
 #[test]
 fn story2897_task_home_2143_review_gated_refuses_red_main() {
     if crate::test_env::run_path_isolated_test() {
