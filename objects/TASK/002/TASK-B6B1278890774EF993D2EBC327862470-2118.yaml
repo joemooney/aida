@@ -10,12 +10,12 @@ description: |-
   2. One pure function `lane_credential_posture(role, vehicle, mode)` returning env removals (GH_TOKEN, GITHUB_TOKEN, GIT_ASKPASS, credential helper vars…), env overrides and mask paths (~/.config/gh, ~/.ssh, ~/.git-credentials, ~/.netrc) for an implementer lane in warn or host-only; ambient returns empty.
   3. Unit tests only. NO launch wiring (S2c and S2d wire it), NO brief template change (S2f).
   4. ≤300 changed lines.
-status: InProgress
+status: NeedsAttention
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T13:08:11.538018156Z
-modified_at: 2026-12-07T00:39:02.926945861Z
+modified_at: 2026-12-07T00:39:22.096857833Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:ffd9f9fd
@@ -171,6 +171,13 @@ comments:
   modified_at: 2026-12-07T00:39:02.926941905Z
   session_id: 01a24ded3e95
   harness_version: 2.1.337 (Claude Code)
+- id: 01a24df0-e3ef-7921-a643-ee014301a68b
+  author: aida-orchestrator
+  content: 'Shelved by leases::shelve_spec_on_failure during reviewer: verdict:request-changes'
+  created_at: 2026-12-07T00:39:22.351176204Z
+  modified_at: 2026-12-07T00:39:22.351176204Z
+  session_id: 01a24ded3e95
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a24b79-e742-7d22-9534-6d0d9a8a6915
   author: joe
@@ -240,6 +247,15 @@ history:
   session_id: 01a24459-c099-7012-aec1-290732dc800f
   harness_version: 2.1.337 (Claude Code)
   changes: []
+- id: 01a24df0-e3ef-7921-a643-edf9ef39896a
+  author: aida-orchestrator
+  timestamp: 2026-12-07T00:39:22.351169669Z
+  session_id: 01a24ded3e95
+  harness_version: 2.1.337 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: NeedsAttention
 filed_at:
   code_sha: 377410625f00673b0e6fb4da2f3ce006cd947fc0
   branch: main
@@ -249,3 +265,20 @@ filed_at:
   vendor: claude
   session: 01a2445a-dc4d-7440-a2cf-e5ad10c18659
   harness_version: 2.1.337 (Claude Code)
+failure_reason:
+  phase: reviewer
+  phase_index: 3
+  kind: verdict:request-changes
+  detail: |-
+    Round 2 requests changes for PR #5259 at original head ab68cf71377d56879987fab38652b9eee268e94f. Reviewed the complete pinned landed diff on main ae2b31117d90c6a8c8dd055603d0dca5f8dae850, landed tree fdc4e340bd8a81e6abdc2e8dc07bfbabb8661c03, and attributed both files to the PR using the merge-base diff. The head is seven commits behind. Neither finding depends on changes that landed on main after the fork.
+    TASK-4306 is the completing S2a task. The commits reference BUG-2633 without claiming parent completion.
+    TASK-b6b1278890774ef993d2ebc327862470-2118.acc3c0d4 — verified by the parser unit tests for all three accepted values, absent table/key defaulting and typed errors. The host-only rollout condition is deferred by the criterion.
+    TASK-b6b1278890774ef993d2ebc327862470-2118.acf5d874 — unverified. The literal 54-case policy matrix verifies role and mode scoping, the four masks, the gh config directive and additive Git overrides, but omits two documented GitLab token aliases from both the policy and the expected removals. See finding 1.
+    TASK-b6b1278890774ef993d2ebc327862470-2118.ac9dfcbf — verified by inspection of both files in the pinned diff. The only change outside the policy and its inline unit tests is module registration. Launch wiring and brief changes are deferred to their named slices.
+    TASK-b6b1278890774ef993d2ebc327862470-2118.ac26743c — verified by the pinned landed and merge-base numstats, each 294 + 4 additions and zero deletions. The rework itself changes 96 lines in the policy file against the prior head reported in the spec comments, under the advisor’s 110-line cap.
+    Round 1 rework adds GITLAB_TOKEN, the empty launch-owned GH_CONFIG_DIR directive, an additive core.askPass reset, and independent literal assertions. The exact reviewed and landed policy blob matches the implementer-reported blob with three passing targeted unit tests. The reviewer used source and existing evidence. Exact-head GitHub FAST source gates passed and FAST compile was pending at review time.
+    Parent-scope follow-up for the advisor and wiring slices: verify that GitLab CLI stored credentials are inaccessible, including its per-user config and custom config directory (https://docs.gitlab.com/cli/configuration/). The S2a criterion names four masks and this patch adds no runtime exposure relative to pinned main.
+    The reviewer claim command was refused by the read-only filesystem. Verdict handoff uses the launch-bound draft.
+  recovery_hint: address the review findings, move TASK-B6B1278890774EF993D2EBC327862470-2118 back to In Progress, and clear the PR hold only after approval
+  shelved_by: advisor
+  shelved_at: 2026-12-07T00:39:22.096857833Z
