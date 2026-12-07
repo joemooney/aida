@@ -42,7 +42,7 @@ priority: High
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-07T02:21:44.231440657Z
-modified_at: 2026-12-07T03:04:09.863371736Z
+modified_at: 2026-12-07T20:33:41.366067913Z
 req_type: Story
 comments:
 - id: 01a24e53-54a6-7a70-b2e5-b9a6c43e73b6
@@ -111,6 +111,37 @@ comments:
   created_at: 2026-12-07T03:04:09.863371736Z
   modified_at: 2026-12-07T03:04:09.863371736Z
   session_id: 01a24459-c099-7012-aec1-290732dc800f
+  harness_version: 2.1.337 (Claude Code)
+- id: 01a25236-545a-74e0-8cad-8c059e458fa1
+  author: joe
+  content: |
+    SKETCH for slice 3 of STORY-HOME-919 (integration seat, 2026-12-07), for the advisor's signoff. Read at main 29c032590ac; slice 2 (#5371) is on main. No code before the signoff.
+
+    PROPOSAL: three PRs instead of one, because the reader for main's state, the display and the record do not fit into 200 lines together.
+
+    3a. READER FOR MAIN'S CI STATE (own task, base main, at most 200 lines, nothing calls it, no file under gate/)
+    Input: the tip of origin's default branch and an API function. Output: the values of `MainCi`, or an error that means unknown.
+    - Reads ONE page of the newest 50 push runs of ci.yml on main. The existing `tier_runs::list` can't be used: it wants all pages, and main has 2500 push runs, above its limit of 1000.
+    - Only runs whose commit is on the first-parent line of the tip count. Newest first, at most 10 runs are opened.
+    - A run "really built" if it is finished and not cancelled, has the job `ci-tier: full`, exactly one `Build (ubuntu-latest)`, at least one shard, and in every shard the step "CI docs-only short-circuit" is there and skipped. The first such run decides green or red. Green needs success for the run, the Build job and every shard.
+    - Any failed job in a newer run counts as red, also in a running or cancelled one, WITH ONE EXCEPTION, see the question.
+    - Commits since green: first-parent commits from that run's commit to the tip.
+    - Not found within these limits, or unreadable: unknown, so the train runs.
+
+    3b. SHOW IT in `aida pr train --check N` (own task, base main, at most 200 lines)
+    - Only for exactly one PR that is eligible, and only in the command itself, not in the auto-train or other callers of the check. It gives one line and one JSON object with the setting and the answer for skip-identical and for skip-disjoint, so that both can be compared while the setting is `always`.
+    - It never changes eligibility or the exit code. If a read fails or the time is up, it says unknown.
+    - Removes the guard that forbids callers of the decision, and adds `aida-ci-guards/` to the protected paths (the open finding a60da54c on TASK-4336).
+    - The tree is compared before a possible regeneration commit of the train, and the text says so.
+
+    3c. RECORD AND REPORT for the next 50 landings, as in the amendment of 20:00. Sketch after 3b is on main.
+
+    QUESTION, measured today: in a cancelled run on main (47890389145) all shards are cancelled, but the summary job `Build (ubuntu-latest)` has the conclusion "failure". Point c of the amendment of 19:35 says that a failed job inside a cancelled run counts as red. Read literally, every cancelled run on main would stop all skips until a newer run is green, and older runs on main are cancelled often. I propose that the summary job does not count in a cancelled run, or while the run is still going. A failed shard always counts.
+
+    Also measured: four finished push runs from today (47892126610, 47889381258, 47888237860, 47887402852) have the docs-only step in all 7 shards, skipped, so rule a works on real data.
+  created_at: 2026-12-07T20:33:41.366067913Z
+  modified_at: 2026-12-07T20:33:41.366067913Z
+  session_id: 01a25210-9aac-79e0-91de-9c50964bfec6
   harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a24e56-2925-7bd0-bf37-e04b4af13443
