@@ -186,6 +186,13 @@ comments:
     A reference merge (commit 61cabb4f0e33, `(Refs STORY-3547)`) landed while this spec was Approved, so it stays open: a reference completes only a spec the implementer marked Done. If the merged work finished it, mark it Done or Completed; otherwise the remaining slices keep it open.
   created_at: 2026-12-07T04:19:19.246085294Z
   modified_at: 2026-12-07T04:19:19.246085294Z
+- id: 01a24eba-68cd-7ec1-8d92-1fc61b72eb6f
+  author: aida-auto-bump
+  content: |-
+    [aida:refs-landing] 61cabb4f0e33
+    A reference merge (commit 61cabb4f0e33, `(Refs STORY-3547)`) landed while this spec was Approved, so it stays open: a reference completes only a spec the implementer marked Done. If the merged work finished it, mark it Done or Completed; otherwise the remaining slices keep it open.
+  created_at: 2026-12-07T04:19:29.101034669Z
+  modified_at: 2026-12-07T04:19:29.101034669Z
 history:
 - id: 01a24b3d-55e3-7753-9e3a-3de08d814c07
   author: joe
