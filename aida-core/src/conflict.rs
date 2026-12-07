@@ -476,6 +476,77 @@ pub(crate) fn merge_spec_upstream_with_overrides(
             }
         }};
     }
+    // trace:BUG-dba5aefa4a8f4b11ae8f4609ac7dd19a-022 | ai:codex
+    use crate::models::{HistoryEntry, RequirementStatus};
+    fn new_status_entries<'a>(
+        base: &Requirement,
+        side: &'a Requirement,
+        other: &Requirement,
+    ) -> impl Iterator<Item = &'a HistoryEntry> {
+        let known: std::collections::HashSet<_> = base
+            .history
+            .iter()
+            .chain(&other.history)
+            .map(|entry| entry.id)
+            .collect();
+        side.history.iter().filter(move |e| {
+            !known.contains(&e.id) && e.changes.iter().any(|c| c.field_name == "status")
+        })
+    }
+    let completion_beats_reset = || {
+        let entry = new_status_entries(base, local, upstream).max_by_key(|e| e.timestamp)?;
+        let explicit = !entry.author.trim().is_empty()
+            && !is_automated_status_author(&entry.author)
+            && entry.author != LANE_RECOVERY_AUTHOR;
+        let closes = |c: &crate::models::FieldChange| {
+            c.field_name == "status" && c.new_value.eq_ignore_ascii_case("Completed")
+        };
+        let mut resets = new_status_entries(base, upstream, local).peekable();
+        let earlier_reset =
+            |e: &HistoryEntry| e.author == LANE_RECOVERY_AUTHOR && e.timestamp < entry.timestamp;
+        (explicit
+            && entry.changes.iter().any(closes)
+            && resets.peek().is_some()
+            && resets.all(earlier_reset))
+        .then_some(())
+    };
+    let base_status = (&base.status, &base.custom_status);
+    let upstream_status = (&upstream.status, &upstream.custom_status);
+    let local_status = (&local.status, &local.custom_status);
+    let collision = local_status != upstream_status
+        && local_status != base_status
+        && upstream_status != base_status;
+    let (kept, dropped) = if upstream_status == base_status
+        || (collision
+            && local_status == (&RequirementStatus::Completed, &None)
+            && completion_beats_reset().is_some())
+    {
+        (local, upstream)
+    } else {
+        (upstream, local)
+    };
+    merged.status = kept.status.clone();
+    merged.custom_status = kept.custom_status.clone();
+    if collision {
+        macro_rules! record {
+            ($field:ident) => {
+                if dropped.$field != kept.$field {
+                    let old = serde_json::json!(dropped.$field).to_string();
+                    let new = serde_json::json!(kept.$field).to_string();
+                    changes.push(Requirement::field_change(stringify!($field), old, new));
+                }
+            };
+        }
+        record!(status);
+        record!(custom_status);
+    }
+    if upstream_status == base_status && local_status == base_status {
+        scalar!(failure_reason, "failure_reason");
+        scalar!(attention_reason, "attention_reason");
+    } else {
+        merged.failure_reason = kept.failure_reason.clone();
+        merged.attention_reason = kept.attention_reason.clone();
+    }
     coupled!(priority, custom_priority);
     coupled!(archived, archived_at);
     coupled!(deferred, deferred_at, deferred_until, deferred_reason);
@@ -633,6 +704,8 @@ pub const ORCHESTRATOR_PHASE1_AUTHOR: &str = "aida-orchestrator-phase1";
 /// (declared completeness, not the PR title trailer).
 // trace:BUG-2696 | ai:claude
 pub const PUBLICATION_DONE_AUTHOR: &str = "aida-publication-done";
+/// History author for recovery of an unfinished lane.
+pub const LANE_RECOVERY_AUTHOR: &str = "lane-recovery";
 
 /// True when `status` is terminal (Completed, Rejected, Superseded — the
 /// `lifecycle::State::is_terminal` set). Automated writers use it to refuse
@@ -1378,6 +1451,21 @@ mod tests {
                 old_value: "draft".to_string(),
                 new_value: "approved".to_string(),
             }],
+        }
+    }
+
+    // trace:BUG-dba5aefa4a8f4b11ae8f4609ac7dd19a-022 | ai:codex
+    #[test]
+    fn pull_merge_keeps_one_sided_approval_and_comment() {
+        let base = make_req("base", "Needs Attention");
+        let mut approval = base.clone();
+        approval.set_status_from_str("Approved");
+        let mut comment = base.clone();
+        comment.add_comment(Comment::new("reviewer".into(), "Seen".into()));
+        for (upstream, local) in [(&comment, &approval), (&approval, &comment)] {
+            let merged = merge_spec_upstream(&base, upstream, local);
+            assert_eq!(merged.status, approval.status);
+            assert_eq!(merged.comments, comment.comments);
         }
     }
 
