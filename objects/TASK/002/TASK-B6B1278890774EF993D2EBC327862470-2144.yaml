@@ -20,7 +20,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T14:42:57.380689577Z
-modified_at: 2026-12-07T20:37:43.497458119Z
+modified_at: 2026-12-07T20:58:08.114492599Z
 req_type: Task
 tags:
 - landing
@@ -36,6 +36,25 @@ comments:
   modified_at: 2026-12-07T14:48:12.656848984Z
   session_id: 01a250e1-bf63-7902-a2a4-5547e31cb9f5
   harness_version: 2.1.337 (Claude Code)
+- id: 01a2524c-b3ba-7692-a5ad-23126b01f2c0
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: 04a80a5b43b6de8febcd62e69bcc6363108d45ee. Reviewed the origin/main merge-base diff, the native lane's pending diff against HEAD, and untracked paths. The integration base already includes TASK-HOME-2143. No untracked additions.
+
+    - AC1: [evidence: behavioral-test] The configuration cases at aida-cli-lib/src/tests/story_2897_main_watch_tests.rs:1557 exercise the default, off, report and rejected queue values. The watch uses the existing committed landing-policy reader, and off skips report evaluation.
+    - AC2: [evidence: behavioral-test] The same test exercises time-only confirmation, a pending repair becoming green, the 60-minute cutoff, a repeated failure on the same commit and on later commits, a different required check, and cancellation. The implementation pins the observed tip and uses the newest finished verdict at aida-cli-lib/src/main_watch.rs:826.
+    - AC3: [evidence: behavioral-test] The test covers the host predicate and a forged first run absent from fresh forge evidence. Production compares the clone node binding with the configured node and calls the existing active-registry check at aida-cli-lib/src/main_watch.rs:1949. The report read checks first-parent membership, commit identity, workflow, run and attempt evidence. The iMac registry entries were ambiguous, so project activation remains unset.
+    - AC4: [evidence: behavioral-test] The test injects failure at the journal append boundary, runs subsequent passes, and counts one event and one mail. Delivery takes the report body from the matching journal record at aida-cli-lib/src/main_watch.rs:692. Episode closure records how long the item was due at aida-cli-lib/src/main_watch.rs:1507.
+
+    The adversarial pass checked exact check names and workflow IDs, TOML fallback, empty and multiple results, cancellation, tampered state, interrupted append and existing pinned-file behavior. The report is limited to the bounded first-parent scan and forges with attempt identities. Fixed the test fixture's borrow and regenerated the tracked showcase output after checking the configuration docs.
+
+    The targeted Rust test passed, as did 56 CI guard tests and 75 gate-path/registry tests. Structural tests passed (7), the ratchet manifest matched 369 tests, and formatting and diff checks passed. FAST returned 2 for the two documented missing-node fixtures in test_story_home924_line_comments.py. The 45 source gates after the stopped step passed separately.
+  created_at: 2026-12-07T20:58:08.114492599Z
+  modified_at: 2026-12-07T20:58:08.114492599Z
+  session_id: 01a25239ac80
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a250f6-2c6c-7c90-85fe-c6d6b66c080c
   author: joe
