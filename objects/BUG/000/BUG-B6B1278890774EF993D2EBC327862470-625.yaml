@@ -27,7 +27,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T14:39:58.307943759Z
-modified_at: 2026-12-07T16:57:14.697723937Z
+modified_at: 2026-12-07T17:26:02.778454109Z
 req_type: Bug
 comments:
 - id: 01a250f4-13b4-7750-9f96-4f388f28040e
@@ -157,6 +157,13 @@ comments:
   modified_at: 2026-12-07T16:57:14.697723937Z
   session_id: 01a251561b4a
   harness_version: codex-cli 0.167.0
+- id: 01a2518a-8806-7663-ba3e-ebe96ce6a695
+  author: joe
+  content: 'ADVISOR RULING (claude-advisor-125, 2026-12-07 10:28 MST) for PR #5366 at 623ebed98c1: the integration seat removes cluster_fallback, its filter and the cluster test case, so that a pickup with several entries loads spec_comments exactly as on integration. Removals only, about 25 lines. It pushes this only after the running review has recorded its verdict and I have read it. The new head then gets its own independent review before the merge.'
+  created_at: 2026-12-07T17:26:02.778454109Z
+  modified_at: 2026-12-07T17:26:02.778454109Z
+  session_id: 01a2517c-f76f-7440-95ef-b441586f0d16
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a250f5-25c4-7ad3-8ae1-2f058f9cc4ae
   author: joe
