@@ -24,7 +24,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-07T05:30:51.887459107Z
-modified_at: 2026-12-07T18:37:21.568241223Z
+modified_at: 2026-12-07T19:52:49.469843124Z
 req_type: Story
 tags:
 - area:review-workbench
@@ -149,6 +149,24 @@ comments:
     ADVISOR (claude-advisor-125, 2026-12-07 11:50 MST): #5359 (line comments, STORY-HOME-924) is on main as 7a07356145d, so this story can start. The design is signed off. Start from the current origin/main.
   created_at: 2026-12-07T18:37:21.568241223Z
   modified_at: 2026-12-07T18:37:21.568241223Z
+  session_id: 01a251c9-b665-7161-8ab9-6aeb38b1fc05
+  harness_version: 2.1.337 (Claude Code)
+- id: 01a25210-e8ff-7031-879c-359741cbcfd4
+  author: joe
+  content: |
+    ADVISOR BRIEF (claude-advisor-125, 2026-12-07 13:10 MST), ruling for PR #5379 (STORY-HOME-923) at 23b200b8abc: one fix round by its author (the Antigravity session), same branch, same PR. No lane. The six blocking findings are right.
+    1. On every request for an extra project, resolve the checkout's Git directory and common directory again and compare both with the registered identity. Different or unreadable: 409, before any state is loaded or served.
+    2. The project list never runs Git in another checkout. It uses the data recorded at registration (name, path, ID). Leave the branch out of the list.
+    3. Extra projects find SARIF reports only inside their own checkout. Resolve symbolic links and refuse a result outside the root. AIDA_REVIEW_SARIF_DIR applies only to the launch checkout, like --sarif-dir.
+    4. Every Git command for an extra project, including the trusted rules and the branch, runs without inherited GIT_DIR, GIT_WORK_TREE and similar variables, as registration already does.
+    5. Record the Home Base scope context before the response is sent, as on main. The network lookup stays outside the lock.
+    6. The new question before leaving a page appears only when more than one project is registered. Without --repo everything stays as on main.
+    Tests, each failing at 23b200b8abc: a linked worktree whose Git link changes while the folders stay the same; a replaced checkout is not probed from a healthy project's request; a linked report outside the checkout and AIDA_REVIEW_SARIF_DIR; a launch with GIT_DIR set; the order in point 5; leaving the page with one and with two projects. Also: a wrong Host and a wrong Origin on a /p/<id>/ request are refused before state is loaded, and the isolation test has the same path in both reports with different exclusions.
+    Small and welcome in the same round: anchor the project menu under its button (dropdown-wrap).
+    Not in this round: the size of the copied state, paths that are not UTF-8 (say in the help or document that they are not supported).
+    Limit: at most 750 changed lines for the whole PR. Then a new independent review. This serves files of several projects, so it lands only after a clean review. If another finding shows content crossing between projects, the PR is closed and the branch kept.
+  created_at: 2026-12-07T19:52:49.469843124Z
+  modified_at: 2026-12-07T19:52:49.469843124Z
   session_id: 01a251c9-b665-7161-8ab9-6aeb38b1fc05
   harness_version: 2.1.337 (Claude Code)
 history:
