@@ -20,8 +20,18 @@ priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T21:42:45.345395258Z
-modified_at: 2026-12-07T08:40:20.192284280Z
+modified_at: 2026-12-07T09:16:24.001400231Z
 req_type: Bug
+tags:
+- deferred-comment:finding-hash:355a83cf
+- deferred-comment:finding-hash:56041ca5
+- deferred-comment:finding-hash:6024bf44
+- deferred-comment:finding-hash:68f2ba90
+- deferred-comment:finding-hash:73c4cf5e
+- deferred-comment:finding-hash:76ffa6c6
+- deferred-comment:finding-hash:a4de01ea
+- deferred-comment:finding-hash:cfb231f9
+- deferred-comment:finding-hash:da69873e
 relationships:
 - rel_type:
     custom: implemented-by
@@ -59,6 +69,114 @@ comments:
   created_at: 2026-12-07T08:40:20.192277888Z
   modified_at: 2026-12-07T08:40:20.192277888Z
   session_id: 01a24f72d658
+- id: 01a24fca-3a37-7803-9684-15f2c4749719
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:a4de01ea
+
+    from-review:BUG-2872
+    Reviewed sha: 1b7eb853bdca8e07c827797788d11ecd74d78a23
+
+    Deferred TASK-4274 follow-up. aida-ci-guards/script_merge_tests.rs lines 65–80 lack an isolated accepted release fixture paired with the same call minus `--squash`. Removing the squash predicate leaves the existing suite able to pass. Add the positive/negative pair so that mutation is caught.
+  created_at: 2026-12-07T09:16:22.967221696Z
+  modified_at: 2026-12-07T09:16:22.967221696Z
+  session_id: 01a24fc6c77f
+- id: 01a24fca-3ab5-78b3-9d87-86b1fb796c23
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:56041ca5
+
+    from-review:BUG-2872
+    Reviewed sha: 1b7eb853bdca8e07c827797788d11ecd74d78a23
+
+    Deferred TASK-4274 follow-up. aida-ci-guards/script_merge_tests.rs lines 8 and 34–52 read literal Bash array elements as a command. A help array such as `h=(gh pr merge PR)` is rejected even though it only stores text. Distinguish array literals from subshells or document the limitation and add a fixture.
+  created_at: 2026-12-07T09:16:23.093504955Z
+  modified_at: 2026-12-07T09:16:23.093504955Z
+  session_id: 01a24fc6c77f
+- id: 01a24fca-3b32-7470-b3d1-34e7f247a860
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:da69873e
+
+    from-review:BUG-2872
+    Reviewed sha: 1b7eb853bdca8e07c827797788d11ecd74d78a23
+
+    Deferred TASK-4274 follow-up. aida-ci-guards/script_merge_tests.rs lines 92–95 panic on a tracked path or shell source containing non-UTF-8 bytes. Preserve Unix path bytes and scan the ASCII command tokens without requiring the whole source file to decode as UTF-8, or produce a deliberate diagnostic for unsupported input.
+  created_at: 2026-12-07T09:16:23.218986334Z
+  modified_at: 2026-12-07T09:16:23.218986334Z
+  session_id: 01a24fc6c77f
+- id: 01a24fca-3bb9-7101-896a-73549034bb9a
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:355a83cf
+
+    from-review:BUG-2872
+    Reviewed sha: 1b7eb853bdca8e07c827797788d11ecd74d78a23
+
+    Deferred TASK-4274 follow-up. aida-ci-guards/script_merge_tests.rs lines 7 and 40–49 mask double-quoted command substitutions wholesale. A literal merge inside `$(...)` in a double-quoted assignment runs but is accepted by the guard. Scan executable substitutions while continuing to ignore the equivalent single-quoted help text.
+  created_at: 2026-12-07T09:16:23.353003767Z
+  modified_at: 2026-12-07T09:16:23.353003767Z
+  session_id: 01a24fc6c77f
+- id: 01a24fca-3c3b-7612-817e-b0edebb2673b
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:76ffa6c6
+
+    from-review:BUG-2872
+    Reviewed sha: 1b7eb853bdca8e07c827797788d11ecd74d78a23
+
+    Deferred TASK-4274 follow-up. aida-ci-guards/script_merge_tests.rs lines 8, 11 and 30–33 miss literal commands in common shell positions, including after a case arm’s `)`, after a same-line `f() {`, after `command`, and inside backticks, including expanding here-documents. Add representative fixtures and handle or document these forms.
+  created_at: 2026-12-07T09:16:23.483740925Z
+  modified_at: 2026-12-07T09:16:23.483740925Z
+  session_id: 01a24fc6c77f
+- id: 01a24fca-3cbb-7dd3-92f4-79faece7524d
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:73c4cf5e
+
+    from-review:BUG-2872
+    Reviewed sha: 1b7eb853bdca8e07c827797788d11ecd74d78a23
+
+    Deferred TASK-4274 follow-up. aida-ci-guards/script_merge_tests.rs lines 7 and 22–33 can skip later real commands indefinitely. `<<END-HELP` queues `END` instead of the delimiter, and `$((1<<2))` queues a document where there is none. Track complete delimiters and distinguish arithmetic shifts from redirects.
+  created_at: 2026-12-07T09:16:23.611119337Z
+  modified_at: 2026-12-07T09:16:23.611119337Z
+  session_id: 01a24fc6c77f
+- id: 01a24fca-3d36-7861-bab8-5b4829f3f393
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:68f2ba90
+
+    from-review:BUG-2872
+    Reviewed sha: 1b7eb853bdca8e07c827797788d11ecd74d78a23
+
+    Deferred TASK-4274 follow-up. aida-ci-guards/script_merge_tests.rs lines 34–37 skip valid Makefile recipes on a rule’s line after `;` and recipes using a custom `.RECIPEPREFIX`. Cover both recipe forms or state the scanner’s tab-prefixed recipe boundary.
+  created_at: 2026-12-07T09:16:23.734455386Z
+  modified_at: 2026-12-07T09:16:23.734455386Z
+  session_id: 01a24fc6c77f
+- id: 01a24fca-3dbc-7f62-96ef-c52f88e330dd
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:6024bf44
+
+    from-review:BUG-2872
+    Reviewed sha: 1b7eb853bdca8e07c827797788d11ecd74d78a23
+
+    Deferred TASK-4274 follow-up. aida-ci-guards/script_merge_tests.rs lines 9–10 and 50–56 accept release flags by substring and can treat a redirect destination named `--match-head-commit=...` as the pin argument. Check the exception against command arguments after excluding redirections, and add a rejecting fixture.
+  created_at: 2026-12-07T09:16:23.868877154Z
+  modified_at: 2026-12-07T09:16:23.868877154Z
+  session_id: 01a24fc6c77f
+- id: 01a24fca-3e41-7231-bd01-93b2004be86c
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:cfb231f9
+
+    from-review:BUG-2872
+    Reviewed sha: 1b7eb853bdca8e07c827797788d11ecd74d78a23
+
+    Deferred TASK-4274 follow-up. aida-ci-guards/script_merge_tests.rs lines 17–21 splice a terminal backslash even inside a shell comment. A comment ending in a backslash can swallow a literal command on the next physical line, which Bash executes. Make line splicing respect lexical context or document and test the limitation.
+  created_at: 2026-12-07T09:16:24.001396448Z
+  modified_at: 2026-12-07T09:16:24.001396448Z
+  session_id: 01a24fc6c77f
 history:
 - id: 01a24d85-6778-77f0-919a-2a18711f0033
   author: joe
