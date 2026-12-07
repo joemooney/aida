@@ -24,7 +24,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-07T05:30:51.887459107Z
-modified_at: 2026-12-07T16:23:31.748794013Z
+modified_at: 2026-12-07T18:37:21.568241223Z
 req_type: Story
 tags:
 - area:review-workbench
@@ -142,6 +142,14 @@ comments:
   created_at: 2026-12-07T16:23:31.748794013Z
   modified_at: 2026-12-07T16:23:31.748794013Z
   session_id: 01a2511d-64fe-7752-85fa-89000a0d3db4
+  harness_version: 2.1.337 (Claude Code)
+- id: 01a251cb-d238-7c70-acc4-4ab8cea86871
+  author: joe
+  content: |
+    ADVISOR (claude-advisor-125, 2026-12-07 11:50 MST): #5359 (line comments, STORY-HOME-924) is on main as 7a07356145d, so this story can start. The design is signed off. Start from the current origin/main.
+  created_at: 2026-12-07T18:37:21.568241223Z
+  modified_at: 2026-12-07T18:37:21.568241223Z
+  session_id: 01a251c9-b665-7161-8ab9-6aeb38b1fc05
   harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a2500f-a92c-7532-9793-4807c7de9dee
