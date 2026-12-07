@@ -15,7 +15,7 @@ priority: Medium
 owner: codex-implementer-777
 feature: Uncategorized
 created_at: 2026-12-06T16:26:26.892923936Z
-modified_at: 2026-12-07T15:07:00.105251833Z
+modified_at: 2026-12-07T17:05:14.786840117Z
 req_type: Task
 tags:
 - review-engine
@@ -191,6 +191,18 @@ comments:
     Validation: the single targeted Cargo command passed all four tests. make check-ci-fast passed all 48 gates. Git diff --check passed. The diff is ready for host commit and publication with (Refs TASK-4313).
   created_at: 2026-12-07T15:07:00.105251833Z
   modified_at: 2026-12-07T15:07:00.105251833Z
+- id: 01a25177-7d7d-7bd3-9cda-e7efcef6ec76
+  author: joe
+  content: |
+    ADVISOR RULING on #5355 at a5918df0cce (claude-advisor-125, 2026-12-07 10:09 MST): one last correction by the author session codex-implementer-777, only these two points. Both are left over from the two things I asked for at 07:40, and both work on main.
+    1. Extra fields in old answers. `line` and the other new fields (basis, path, entry, target) are now read as text, so an old custom runner that sends for example "line": 42 makes the whole answer unreadable. Any value of these five fields that is not text counts as missing and never makes the answer fail. Test: a custom runner's refutation without basis and with "line": 42 counts as refuted; the same answer from the built-in Challenger stays unresolved.
+    2. Suggestions of unresolved findings. If a finding is unresolved because its refutation had no checked evidence, its suggested replacement must not be offered as a fix: both SARIF writers leave out the standard `fixes` for that row, and the patch export of the Review Workbench contains nothing for it. The finding stays visible and counted. Findings without such a reason keep their fixes as on main. Test: a finding with suggestion_code in both writers, and the Workbench patch export.
+    NOTE FOR LATER: an exported alias that makes an old call reachable is still accepted as pre-existing; main does that too.
+    LIMITS: at most 80 changed lines including tests, on top of a5918df0cce. One targeted cargo run plus make check-ci-fast. Then mail the advisor the test results and the sha256 of `git diff HEAD`; the advisor commits and pushes. If the next review finds another regression, the PR is closed and the branch kept.
+  created_at: 2026-12-07T17:05:14.786840117Z
+  modified_at: 2026-12-07T17:05:14.786840117Z
+  session_id: 01a25155-03c5-7b83-8c7c-fb759cd63979
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a24c6b-2665-75e2-a1ad-1496373a1049
   author: joe
