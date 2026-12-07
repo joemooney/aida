@@ -34,7 +34,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T20:26:14.779276861Z
-modified_at: 2026-12-07T09:27:04.325587769Z
+modified_at: 2026-12-07T09:58:31.188959802Z
 req_type: Bug
 comments:
 - id: 01a24d13-4556-72a1-ace0-e6d26c3941bc
@@ -715,6 +715,44 @@ comments:
   modified_at: 2026-12-07T09:15:43.928892669Z
   session_id: 01a24fad-8f06-7ca3-8c19-26b0e58beea5
   harness_version: 2.1.337 (Claude Code)
+- id: 01a24ff0-ceeb-7521-aef1-3eb4915afe2e
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: 936034ab4242519fc4a626ecd7beb374d387e19c, with the native seat's pending patch (SHA-256 8dd7fe6037cffd8f062c544b52a97602417985ce1c653f7e523b4c57795e4244). The merge base is origin/main at 503bc8cdaabf. I reviewed the merge-base branch diff, the pending native worktree diff, and the combined 147-line result. There were no untracked additions.
+
+    - Slice 1 point 3 [evidence: behavioral-test] — coordination.rs:2492 covers a locally visible successor, the ending lease, both forms of unbound claim, and the unreadable-claim outcome. coordination.rs:2525 starts with the ending lease locally and publishes a same-clone, same-scope successor directly to origin. Release must return OtherLease and leave both the successor contents and the successor commit at local HEAD.
+    - Scope [evidence: manual-inspection] — acquire_claim_bound and bound_holder_is_dead are byte-identical to origin/main, as are session_start.rs and scripts/store-writers.toml. The absent-lease replacement path behind both earlier review findings was removed per the 02:19 MST advisor ruling. Other slices and the general interrupted-end criteria are outside this Refs-only patch.
+    - Deep pass — the check uses exact lease IDs and the existing canonical clone path comparison. TOML parsing and scope-to-filename conversion are shared by both reads. Missing, unbound, malformed, and bound records have distinct handling for the one file in the existing release scope. A competing origin claim is checked under the existing writer lock after the refresh. The existing dirty-store, allocation and evidence refusal paths still stop release before removal. Malformed content retains the file and maps to its own session-end diagnostic at session_end.rs:2240. The command uses the resolved ending lease ID and maintains the existing best-effort Git publication boundary. There is no new acquisition or publication authority.
+
+    Formatting and whitespace passed. The standalone store-writer inventory check reconciled all 4,035 sink sites. Fast gate j20261207T092819493-2-0 passed all 48 gates. CI guards j20261207T092819488-2-0 passed 55 tests. Gate-path and command-registry job j20261207T092819432-2-0 passed 75 tests. Both BUG-2868 release tests passed in the broad candidate run.
+
+    I ran the same broad filters with four test threads on the candidate and on origin/main in this seat. I verified that all tracked source matched origin/main before the runner froze it and restored the candidate byte for byte afterward. Both runs reported the same 12 failures.
+
+    ```text
+    Candidate j20261207T092819422-2-0 rc=101
+    test result: FAILED. 332 passed; 12 failed; 0 ignored; 0 measured; 15283 filtered out; finished in 52.29s
+    origin/main j20261207T094931087-26-0 rc=101
+    test result: FAILED. 330 passed; 12 failed; 0 ignored; 0 measured; 15283 filtered out; finished in 51.02s
+    Common failures (12):
+    agent_launch::bug_2385_vendor_routing_tests::codex_bypass_session_start
+    agent_launch::bug_2385_vendor_routing_tests::codex_session_start
+    agent_launch::bug_2385_vendor_routing_tests::codex_session_start_bad_name_refused
+    agent_launch::bug_2385_vendor_routing_tests::codex_session_start_env_role
+    agent_launch::bug_2385_vendor_routing_tests::codex_session_start_undelegated_refused
+    agent_launch::bug_2385_vendor_routing_tests::codex_session_start_unnamed
+    session_end::bug_home_149_init_side_channel_tests::a_process_group_interrupt_during_init_behaves_like_ctrl_c
+    session_end::bug_home_149_init_side_channel_tests::a_successful_init_restores_the_callers_traps
+    session_end::bug_home_149_init_side_channel_tests::an_interrupt_during_init_in_a_subshell_ends_the_subshell_not_the_parent
+    session_end::bug_home_149_init_side_channel_tests::an_interrupt_during_init_kills_the_shell_and_leaves_no_side_channel_file
+    session_end::bug_home_149_init_side_channel_tests::an_interrupt_during_init_reaches_the_callers_own_trap
+    session_end::bug_home_149_init_side_channel_tests::an_interrupt_while_the_side_channel_file_is_created_leaves_no_file
+    ```
+  created_at: 2026-12-07T09:58:31.188959802Z
+  modified_at: 2026-12-07T09:58:31.188959802Z
+  session_id: 01a24fd3c6e1
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a24d0e-7308-7972-b8a0-266673848376
   author: joe
