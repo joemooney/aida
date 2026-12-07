@@ -1,0 +1,42 @@
+id: 01a24ee8-ab3c-72f2-a8b1-8c6fa4468fbe
+spec_id: BUG-dba5aefa4a8f4b11ae8f4609ac7dd19a-019
+title: Comments and edits re-read every session file once per expired claim
+description: |
+  On a machine with many expired claims, most comments and edits spend about a minute re-reading the same files to find the author's name.
+
+  `PeopleCatalogView::load` (aida-core/src/mailbox_identity.rs) goes through every claim in the store. For each expired claim of this machine it calls `read_session_leases`, which reads every session file of that clone again.
+
+  Measured on the home machine, 2026-12-06, 21:40 to 22:05, version c84b9a37020, observation only:
+  - 34 comments and edits took 112 s in the median. 78% of their combined time was outside the store lock and not spent waiting for it.
+  - 33 of the 34 used 36 to 46 CPU seconds there.
+  - 1,813 expired claims and 627 session files make about 1.14 million file reads for one name lookup.
+  - Three edits repeated the lookup while holding the store lock, and held it for 55 to 73 s.
+  - The lookup runs when `AIDA_USER` is set without a `person:` prefix and `AIDA_AUTHOR` is not set.
+
+  The code is the same on main 29535c05060.
+
+  ## Acceptance
+  1. One load reads the session files of a clone at most once, however many claims name that clone.
+  2. The catalog contains the same names as before, for live, dormant, expired, remote and process-backed claims, and for several claims with the same scope.
+  3. The snapshot lives only within one load. A later load sees new sessions.
+
+  ## Tests
+  - Many expired claims for one clone: the session files are read once. Counted, not timed. Fails on main.
+  - Two clones: each is read once, and their sessions are not mixed.
+  - The existing catalog tests pass unchanged.
+status: Draft
+priority: High
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-07T05:10:00.764198129Z
+modified_at: 2026-12-07T05:10:00.764198129Z
+req_type: Bug
+tags:
+- performance
+- store
+filed_at:
+  code_sha: 29535c050608e6c9d7f25d43d81c06c32f976bfe
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: 29535c0506
