@@ -732,6 +732,42 @@ fn story2897_green_main_refuses_an_integration_promotion_up_front() {
     }
 }
 
+// trace:TASK-HOME-2143.AC3 | ai:claude
+#[test]
+fn story2897_task_home_2143_review_gated_refuses_red_main() {
+    if crate::test_env::run_path_isolated_test() {
+        return;
+    }
+    let f = fixture();
+    let repo = &f.layout.repo;
+    git(repo, &["init", "-qb", "main"]);
+    git(repo, &["commit", "--allow-empty", "-qm", "green"]);
+    let green = git_out(repo, &["rev-parse", "HEAD"]).unwrap();
+    let config = "[landing]\nmode = \"review-gated\"\n[forge]\nprovider = \"github\"\n";
+    write(&repo.join(".aida/config.toml"), config);
+    git(repo, &["add", "."]);
+    git(repo, &["commit", "-qm", "red"]);
+    git(repo, &["update-ref", "refs/remotes/origin/main", "HEAD"]);
+    let gh = f._tmp.path().join("gh");
+    let gh_script = r#"#!/bin/sh
+sha=${4#*/commits/}; sha=${sha%%/*}
+case "$4" in */check-runs\?*) echo '{"total_count":0,"check_runs":[]}'; exit;; esac
+state=success; [ "$sha" != "$(git rev-parse HEAD)" ] || state=failure
+printf '{"sha":"%s","total_count":1,"statuses":[{"context":"Build (ubuntu-latest)","state":"%s"}]}\n' "$sha" "$state"
+"#;
+    crate::test_exec::write_executable(&gh, gh_script);
+    let _gh = crate::test_env::EnvVarGuard::set("AIDA_TEST_GH_BINARY", &gh);
+    put_live(&f.layout, "OLD");
+    let opts = &Default::default();
+    let result = run_dev_build(&f.layout, opts, &mut RealSteps, &mut Vec::new());
+    let err = result.unwrap_err().to_string();
+    assert!(err.contains("failed: Build"), "{err}");
+    assert!(err.contains(&format!("is {}", &green[..12])), "{err}");
+    for n in LIVE_BINARIES {
+        assert_eq!(read(&f.layout.live(n)), format!("OLD-{n}"));
+    }
+}
+
 /// BUG-2411 ruling C: a promote whose fresh scan finds every mail writer on
 /// the new build re-records the retention activation, after the MCP restart.
 // trace:BUG-2411 | ai:claude
