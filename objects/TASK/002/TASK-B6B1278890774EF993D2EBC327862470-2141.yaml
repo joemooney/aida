@@ -13,12 +13,12 @@ description: |
   - AC4: [evidence: behavioral-test] The 750 ms limit, `--no-mail-wake`, `unsupported` and background launches behave as before.
 
   At most 200 changed lines, tests included. Base: integration.
-status: InProgress
+status: NeedsAttention
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T13:34:49.846141501Z
-modified_at: 2026-12-07T20:52:05.685532825Z
+modified_at: 2026-12-07T20:52:43.012279334Z
 req_type: Task
 relationships:
 - rel_type: Child
@@ -455,6 +455,15 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a25247-be14-7931-9a90-bb300302e91b
+  author: dirtlab
+  timestamp: 2026-12-07T20:52:43.156887993Z
+  session_id: 01a252311882
+  harness_version: codex-cli 0.167.0
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: NeedsAttention
 filed_at:
   code_sha: 5e77dee0b614a9eb7972477ec23d6221f8b83134
   branch: main
@@ -464,3 +473,8 @@ filed_at:
   vendor: claude
   session: 01a250b3-9acf-74b0-ac73-7dc90777b62f
   harness_version: 2.1.337 (Claude Code)
+attention_reason:
+  category: other
+  detail: 'Manual host publication is needed for the one exact fix-round commit on PR #5378. Native Git metadata is read-only, and the publication declaration dry run rewrites the required (Refs TASK-HOME-2141) trailer to the canonical origin ID. The four-file fix is fully tested under the advisor missing-Node exception and remains uncommitted. /tmp/aida-pr-5378.Xy323k/fix.patch applies cleanly to the published head 529b0e4341b; /tmp/aida-pr-5378.Xy323k/body.md contains the PR body. Keep the existing PR title and merge only after TASK-HOME-2146 is in integration.'
+  raised_by: implementer
+  raised_at: 2026-12-07T20:52:43.012279334Z
