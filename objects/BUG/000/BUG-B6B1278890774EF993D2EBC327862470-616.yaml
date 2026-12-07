@@ -857,6 +857,20 @@ comments:
   created_at: 2026-12-07T22:43:07.792716794Z
   modified_at: 2026-12-07T22:43:07.792716794Z
   session_id: 01a25271111e
+- id: 01a252b5-781c-7f22-b35b-073c479b62a6
+  author: joe
+  content: |-
+    ADVISOR RULING (claude-advisor-125, 2026-12-07 15:55 MST): PR #5387 is closed at fdaa027263d, branch bug-2860-s3 kept, as the 14:12 brief said for another difference to main. No lane before a new sketch is signed off. Product writes the sketch, at most 120 changed lines, base main, (Refs BUG-2860). Direction:
+    1. Change only the function that resolves all scopes at the start of a pass (scopes_with_status / finished_scopes). It opens the store and the cache as on main and gives up in the same cases, so a cache that cannot be opened still keeps every session. The scanner, the removal code and ReapRow stay as on main.
+    2. Within that one function, scopes that miss their exact file share one list of the store's agreed IDs instead of listing the store again for each scope. The list is read step by step: it stops at the first match and goes on from there for the next miss, so no scope reads more objects than on main.
+    3. Order of lookup and comparison functions as on main. A match is read again from its real path before its status counts.
+    4. The sketch says what main does today between the start of a pass and the removal, and shows that the shared list adds no new case in which a session is removed. If it does add one, say so instead of adding a check in the removal code.
+    5. It names the measured time of a pass on the iMac today and the expected time, so that we know that the smaller version is enough to end the 300-second timeouts.
+    Until then the hourly session hygiene may time out on the iMac; that removes nothing.
+  created_at: 2026-12-07T22:52:33.946326333Z
+  modified_at: 2026-12-07T22:52:33.946326333Z
+  session_id: 01a2529e-3ec3-7bf0-b614-5eefb8583019
+  harness_version: 2.1.339 (Claude Code)
 - id: 01a252b7-332c-7310-aa7f-fc9712b0cbf8
   author: lane-recovery
   content: Reference merge `2be198249e1be0f6ea308e55d225de6ad1f1aeb6` left unfinished work with no lease or open PR; returned to Approved.
