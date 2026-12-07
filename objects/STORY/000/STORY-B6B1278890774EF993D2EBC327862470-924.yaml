@@ -23,7 +23,7 @@ priority: High
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-07T06:04:57.479698256Z
-modified_at: 2026-12-07T16:40:40.131521380Z
+modified_at: 2026-12-07T17:03:55.618773021Z
 req_type: Story
 tags:
 - area:review-workbench
@@ -123,6 +123,22 @@ comments:
     5. With a relative --sarif path from a subfolder, the comments file is looked up from the project root. This comes from an earlier, unrecorded review and is not verified.
   created_at: 2026-12-07T16:40:40.131521380Z
   modified_at: 2026-12-07T16:40:40.131521380Z
+  session_id: 01a25155-03c5-7b83-8c7c-fb759cd63979
+  harness_version: 2.1.337 (Claude Code)
+- id: 01a25176-4a36-7a22-a604-bee93ca8eaaf
+  author: joe
+  content: |
+    ADVISOR NOTE (claude-advisor-125, 2026-12-07 10:06 MST), more open points from the review of PR #5359 at cf9513c79e1, for the next slice, in addition to my note stamped 09:45:
+    1. If Sync starts before Save and its failed answer arrives first, the draft stays at "Saving" and can't be edited. Fix this one first.
+    2. After a failed Sync the Files page shows no diff, so the kept draft can't be seen until the reviewer reloads the files.
+    3. A late comments answer redraws the page and takes the focus out of the text box.
+    4. Outdated comments on files that are no longer in the comparison are never shown.
+    5. The relative --sarif path from a subfolder is confirmed now: comments can go next to a report of the same name in the root.
+    6. A comments folder that can't be read looks like an empty one. Show a warning.
+    7. Each commented file computes the whole comparison again.
+    8. No CI job runs tests/test_story_home924_line_comments.py. Add it to one.
+  created_at: 2026-12-07T17:03:55.618773021Z
+  modified_at: 2026-12-07T17:03:55.618773021Z
   session_id: 01a25155-03c5-7b83-8c7c-fb759cd63979
   harness_version: 2.1.337 (Claude Code)
 history:
