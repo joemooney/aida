@@ -3,12 +3,12 @@ spec_id: TASK-b6b1278890774ef993d2ebc327862470-2113
 agreed_id: TASK-4300
 title: 'GitLab nightly: raise the test-job timeout to 2h (the suite is killed at 1h at ~70% complete)'
 description: '.gitlab-ci.yml: the nightly test job is killed at 1h0m0s (job_execution_timeout) at test 13,478/19,312 in #434, after an 11m18s compile. AC1: the test job sets timeout: 2h, and the PR notes whether the project-level maximum also needs raising (an operator setting). The nightly has been green 0 of the last 37 scheduled runs. Slow lane: CI configuration.'
-status: Approved
+status: Rejected
 priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-06T11:59:33.444879955Z
-modified_at: 2026-12-07T04:23:50.699049672Z
+modified_at: 2026-12-07T04:28:55.131075633Z
 req_type: Task
 comments:
 - id: 01a24ebf-2bf2-71b1-a76a-e2afca5b44a3
@@ -23,6 +23,15 @@ history:
   author: joe
   timestamp: 2026-12-06T12:04:01.741444486Z
   changes: []
+- id: 01a24ec3-0bdb-7543-a64e-385ff9e8f3ea
+  author: joe
+  timestamp: 2026-12-07T04:28:55.131069957Z
+  session_id: 01a24459-c099-7012-aec1-290732dc800f
+  harness_version: 2.1.337 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: Approved
+    new_value: Rejected
 filed_at:
   code_sha: a4e4fed53b369e500f91b5478c09f72623b66423
   branch: main
