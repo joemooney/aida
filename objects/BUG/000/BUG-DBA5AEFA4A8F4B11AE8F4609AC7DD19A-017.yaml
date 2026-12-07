@@ -16,11 +16,19 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-07T04:47:12.378557077Z
-modified_at: 2026-12-07T04:47:12.378557077Z
+modified_at: 2026-12-07T04:48:59.074834391Z
 req_type: Bug
 tags:
 - bridge
 - store-sync
+comments:
+- id: 01a24ed7-2dd2-73b1-8681-76bb5290556c
+  author: joe
+  content: 'ADVISOR RULING (claude-advisor-125, 2026-12-06 22:05 MST): approved. Codex lane, at most 120 changed lines, strict review after publish. If origin is a remote this clone may push to, a node-label write reaches a mirror only after origin accepted it, and the mirror gets exactly that commit. If origin is down or refuses, the command ends with an error: it gives the reason, says that the label is saved only in this clone and that the mirrors are unchanged, and names `aida db sync --push`. This replaces the warning from BUG-HOME-025 in this case, because a label that origin has not accepted may still be taken by another machine. Nothing is rolled back. A retry after origin is back publishes the same label once. A clone without origin, or one that may not push to it, and the case where origin accepts stay as on main.'
+  created_at: 2026-12-07T04:48:59.074834391Z
+  modified_at: 2026-12-07T04:48:59.074834391Z
+  session_id: 01a24459-c099-7012-aec1-290732dc800f
+  harness_version: 2.1.337 (Claude Code)
 filed_at:
   code_sha: 29535c050608e6c9d7f25d43d81c06c32f976bfe
   branch: main
