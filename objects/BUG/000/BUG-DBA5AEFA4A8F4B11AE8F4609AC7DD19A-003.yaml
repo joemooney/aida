@@ -19,7 +19,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T17:43:32.141764722Z
-modified_at: 2026-12-07T12:30:43.476068693Z
+modified_at: 2026-12-07T12:40:43.603448553Z
 req_type: Bug
 tags:
 - queue
@@ -325,6 +325,19 @@ comments:
   created_at: 2026-12-07T12:30:43.476063363Z
   modified_at: 2026-12-07T12:30:43.476063363Z
   session_id: 01a2503e6387
+- id: 01a25085-4ebb-7433-bc72-722602880fd6
+  author: joe
+  content: |-
+    ADVISOR RULING (2026-12-07 05:45 MST) on PR #5327 @729ab0e5a03. The review asks for changes: two test gaps, no wrong behaviour. The reviewer read the code and says it handles the stated cases. My 04:05 ruling said "not clean: close". I change that for this one case, because closing would throw away correct code for missing tests; the hold code still needs a clean review. One LAST round, tests only:
+    1. aida-cli-lib/src/gate/tests/merge_hold_core_tests.rs: (a) only reviewed_sha differs: the hold is refreshed; (b) only recorded_by differs: the hold is refreshed; (c) the identical refusal again when the matching hold is an absorbed one: no further Hold event.
+    2. aida-cli-lib/src/tests/bug_2149_2150_standalone_reviewer_tests.rs: a valid refusal is recorded, the hold lock cannot be taken, a directory sits at the legacy marker path and there is no Hold event in the ledger: the launcher exits nonzero with the missing-hold message.
+    LIMIT: at most 90 changed lines, test code only. If a test shows a real defect, stop and report it instead of changing the code. One normal commit on the existing branch bug-2864-s1, no rebase, no force push. The subject ends in (Refs BUG-2864).
+    GATE: the targeted tests for the two files, cargo test -p aida-ci-guards --lib and make check-ci-fast. rc=0, or every failure also fails on origin/main in the same seat (paste both runs). The TASK-4333 exemption of 02:26 still applies.
+    The independent review happens after publishing, then full CI. If that review is not clean, the PR is closed and the branch kept.
+  created_at: 2026-12-07T12:40:43.451453041Z
+  modified_at: 2026-12-07T12:40:43.451453041Z
+  session_id: 01a2507a-436c-7282-bb93-20d3f6463e99
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a24c7c-4871-7f61-bf72-500a00b18f29
   author: joe
