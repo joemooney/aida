@@ -3155,6 +3155,23 @@ fn forge_change_key(forge: crate::forge::ForgeKind, number: u64) -> ChangeKey {
     ChangeKey { forge, number }
 }
 
+// trace:BUG-2891 | ai:codex
+fn pickup_findings_state(root: &Path, key: ChangeKey) -> Option<crate::forge::ChangeState> {
+    let forge = crate::forge::forge_for_open_change(root);
+    let kind = forge.kind();
+    if kind == crate::forge::ForgeKind::None || forge_change_key(kind, key.number) != key {
+        return None;
+    }
+    crate::forge_lookup::with_forge_lookup_deadline(std::time::Duration::from_secs(15), || {
+        let sink = &mut crate::network_retry::NoopSink;
+        let meta = forge
+            .observe_change_metadata(key.number, sink)
+            .known()?
+            .ok()?;
+        Some(meta.state)
+    })
+}
+
 /// BUG-2430: the change key of a spec's open pull request or merge request.
 /// If the lookup cannot supply a key, ledger bindings may still answer.
 // trace:BUG-2430 | ai:claude
@@ -6080,6 +6097,8 @@ pub(crate) fn handle_queue_work(
                 plan_only,
                 guided,
                 review_findings: review_findings.as_deref(),
+                selected_change: selected_change.as_deref().and_then(ChangeKey::parse),
+                change_state: &|key| pickup_findings_state(&project_root, key),
                 spec_comments: &spec_comments,
                 conflict: None, // Host prepares the merge before launch (STORY-2475).
                 ci_failures: ci_failures.as_deref(),

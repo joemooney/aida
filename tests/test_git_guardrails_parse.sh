@@ -43,6 +43,18 @@ assert_exit "arithmetic shift is not a heredoc" 0 "$(run '{"tool_input":{"comman
 assert_exit "bare force-push to main is blocked" 2 "$(run '{"tool_input":{"command":"git push --force origin main"}}')"
 assert_stderr "bare force-push to main states its reason on stderr" "BLOCKED: force-push to a protected branch" "$(run_stderr '{"tool_input":{"command":"git push --force origin main"}}')"
 assert_stderr "reset --hard states its reason on stderr" "BLOCKED: 'git reset --hard'" "$(run_stderr '{"tool_input":{"command":"git reset --hard"}}')"
+
+STASH_DROP='{"tool_input":{"command":"git stash drop"}}'
+assert_exit "stash drop is blocked" 2 "$(run "$STASH_DROP")"
+STASH_DROP_STDERR="$(run_stderr "$STASH_DROP")"
+assert_stderr "stash drop explains that confirmation does not unlock it" "User confirmation does not unlock it." "$STASH_DROP_STDERR"
+assert_stderr "stash drop asks the agent to explain the impact" "show the user the exact command and what it would delete or overwrite" "$STASH_DROP_STDERR"
+assert_stderr "stash drop names the Claude Code prefix" "In Claude Code, type '! ' followed by the command" "$STASH_DROP_STDERR"
+assert_stderr "stash drop names the user's terminal" "Otherwise, run it in your own terminal" "$STASH_DROP_STDERR"
+if printf '%s' "$STASH_DROP_STDERR" | grep -qF 'To proceed anyway, ask the user to confirm the destructive operation.'; then
+    echo "FAIL - stash drop still asks for confirmation"; fail=1
+else echo "ok   - stash drop no longer asks for confirmation"; fi
+
 assert_exit "real force-push after a heredoc is still blocked" 2 "$(run '{"tool_input":{"command":"cat > /tmp/x.md <<EOF\nnotes\nEOF\ngit push --force origin main"}}')"
 assert_exit "force-push split by a line continuation is blocked" 2 "$(run '{"tool_input":{"command":"git push \\\n  --force origin main"}}')"
 assert_exit "unterminated quote fails closed" 2 "$(run '{"tool_input":{"command":"git push origin main \"oops"}}')"
