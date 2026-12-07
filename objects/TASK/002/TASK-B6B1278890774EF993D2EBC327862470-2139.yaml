@@ -15,7 +15,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T02:30:02.287208440Z
-modified_at: 2026-12-07T03:02:43.958317459Z
+modified_at: 2026-12-07T03:05:15.235068879Z
 req_type: Task
 comments:
 - id: 01a24e68-b7f0-7ca1-8891-562c89d5b905
@@ -25,6 +25,23 @@ comments:
   modified_at: 2026-12-07T02:49:17.417981209Z
   session_id: 01a24459-c099-7012-aec1-290732dc800f
   harness_version: 2.1.337 (Claude Code)
+- id: 01a24e76-7337-7c83-8b4d-b4019988013e
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+    Reviewed HEAD: c84b9a37020b93b08e1f41e1760683b1e72430fc. The merge-base diff is empty at this HEAD. Reviewed the native seat's pending diff and untracked-file listing before host publication.
+
+    - AC1 [evidence: configuration-validation] PASS for the advisor-amended marker. .github/workflows/ci.yml:94 adds a single step immediately after routing. tests/test_ci_tiers.py:57 checks placement, uniqueness, the literal name and no-op command, the absence of uses in tier, and all 45 event/tier/route combinations. The 10-test Python suite passed.
+    - AC2 N/A for this Refs-only slice. The reader and its parent/tree mutation tests move to slice 2 under the advisor's 200-line fallback.
+    - AC3 [evidence: configuration-validation] PASS. The parsed workflow at HEAD and the pending workflow were identical after removing the appended step. No gate or landing code changed. The unchanged label-event checks passed. docs/internal/testing/ci-test-shards.md:27 matches the new condition.
+
+    Deep pass: the condition reads the actual select and route outputs and compares the exact lowercase true and empty route values. The quoted YAML strings preserve the colon in the name and the shell command true. The uniqueness assertion covers zero or multiple marker steps. Corrected the placement assertion to use the route step's positive index so a marker at index zero cannot pass by Python negative indexing. Empty selection, non-PR events, and both nonempty routes were exercised. Removing the event, tier, or route predicate in memory independently failed the marker test. The step grants no authority, uses no checkout or repository code, and leaves the required aggregate and all existing job conditions intact.
+
+    Residual verification: confirm the expanded step name and success conclusion in GitHub Actions under the ci-tier: full job of the first hosted FULL pull_request run.
+  created_at: 2026-12-07T03:05:15.235068879Z
+  modified_at: 2026-12-07T03:05:15.235068879Z
+  session_id: 01a24e73ef8a
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a24e74-23f6-75e3-931b-2138f9a894dc
   author: aida-session-start
