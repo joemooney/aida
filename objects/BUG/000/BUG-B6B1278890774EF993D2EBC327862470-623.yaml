@@ -23,7 +23,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T08:32:06.914052307Z
-modified_at: 2026-12-07T13:53:52.300341528Z
+modified_at: 2026-12-07T13:54:03.078426451Z
 req_type: Bug
 tags:
 - area:sync
@@ -130,6 +130,20 @@ comments:
     GATE: cargo test -p aida-core --lib pull_merge, cargo test -p aida-ci-guards --lib and make check-ci-fast with umask 022. rc=0, OR every failure also fails on origin/main in the same seat (paste both runs); then publish and flag. The independent review and full CI happen after publishing.
   created_at: 2026-12-07T13:53:52.300341528Z
   modified_at: 2026-12-07T13:53:52.300341528Z
+  session_id: 01a250b0-c154-7951-b74d-437463dafa42
+  harness_version: 2.1.337 (Claude Code)
+- id: 01a250c8-7027-7db1-bd01-d5fa86b1d0e1
+  author: joe
+  content: |-
+    ADVISOR RULING (2026-12-07 07:00 MST) on the review of PR #5358 at 0465cb0a323. One fix round, at most 100 changed lines including tests.
+    1. ACCEPTED, the important one: completion data must belong to the status that was kept. Base Approved, upstream Rejected, local Completed: the merge keeps Rejected but takes the local completion time, and the digest then counts the spec as completed and as closed. Rule: the fields of implementation_info that set_status writes (look at models.rs around line 4900: completed_at and what is stamped or cleared next to it) come from the side whose status the merge kept. If both sides have the kept status, they merge like every other field. The other fields of implementation_info keep the one-sided merge. If a local completion is dropped this way, the pull note and history name it as they do for other dropped values. Tests: upstream Rejected against local Completed; the mirrored case; local Completed wins and brings its time; an implementation edit that does not belong to the status survives next to a lost completion.
+    2. ACCEPTED: in pull_list, if one side's list equals the base list, take the other side's list exactly, order included. Tests: reordered, and an entry added at the front.
+    3. OUT OF SCOPE, I narrow the criteria: old lists that contain the same ID twice with different contents (criterion 2 applies to lists with unique IDs), and the extra pull note when upstream went away and came back as well. Write both in the PR body as not covered.
+    With 1 and 2 done the title may stay "(BUG-2875)".
+    BRANCH: bug-2875-pull-fields, one normal commit on top of 0465cb0a323, no force push. If the launcher has already merged main into the branch, that merge is allowed; do not punt for it.
+    GATE: cargo test -p aida-core --lib pull_merge, cargo test -p aida-ci-guards --lib and make check-ci-fast with umask 022. rc=0, OR every failure also fails on origin/main in the same seat (paste both runs); then publish and flag. The independent review and full CI happen after publishing.
+  created_at: 2026-12-07T13:54:02.919782340Z
+  modified_at: 2026-12-07T13:54:02.919782340Z
   session_id: 01a250b0-c154-7951-b74d-437463dafa42
   harness_version: 2.1.337 (Claude Code)
 history:
