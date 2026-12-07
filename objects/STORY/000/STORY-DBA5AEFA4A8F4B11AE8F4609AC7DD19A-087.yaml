@@ -1,0 +1,34 @@
+id: 01a251ab-2cdf-76f2-8550-1a7a6eaebc59
+spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-087
+title: 'Review PR-5372: [AI:codex] fix(sync): keep one-sided changes to every spec field in a pull merge (Refs BUG-2875)'
+description: |
+  Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a25184`) for branch `bug-2875-pull-fields-2`.
+
+  - PR: <https://github.com/joemooney/aida/pull/5372>
+  - Branch: `bug-2875-pull-fields-2` → `main`
+
+  ## Slice of (Refs only — not completed by this PR)
+
+  Commit subjects carry `(Refs SPEC-ID)`: this PR is one slice of a spec that a later PR completes. Review this slice against that spec's acceptance criteria.
+
+  - BUG-2875
+
+  ## Acceptance
+
+  - Generate a structured review prompt with `aida review prompt --pr 5372` and verify each spec's acceptance criteria.
+  - Approve and merge, or request changes by spec id.
+  - Mark this story `completed` once the PR is merged.
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-07T18:01:42.367451158Z
+modified_at: 2026-12-07T18:01:42.367451158Z
+req_type: Story
+filed_at:
+  code_sha: f2ffc5deb9e350df96b2131cfc8f57c2f313d5b7
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: f2ffc5deb9
+  session: 01a251846b1d
