@@ -8,7 +8,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T23:58:44.224207788Z
-modified_at: 2026-12-07T05:23:01.277544361Z
+modified_at: 2026-12-07T05:24:24.144196647Z
 req_type: Bug
 tags:
 - adoption
@@ -251,6 +251,22 @@ comments:
     Nothing else. Title stays (Refs BUG-2841). Strict review after publish; it must be clean.
   created_at: 2026-12-07T05:22:51.502803912Z
   modified_at: 2026-12-07T05:22:51.502803912Z
+  session_id: 01a24459-c099-7012-aec1-290732dc800f
+  harness_version: 2.1.337 (Claude Code)
+- id: 01a24ef5-d713-7513-b211-5e167ec9e7f3
+  author: joe
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (PR #5321):
+    Verdict: CHANGES REQUESTED
+    Reviewed commit: 4190a1978853
+    Recorded: 2026-12-07T05:19:23.142780836+00:00
+    Findings:
+    1. PR #5321 regresses the warm-cache mandate notice. aida-cli-lib/src/mandate_gates.rs:38 invokes committed_tip before checking the cache, and aida-cli-lib/src/gate/mandate_gates.rs:209-221 starts two synchronous Git commands. With an unchanged valid loose or packed origin/main ref and a matching cache, pinned main 29535c050608e6c9d7f25d43d81c06c32f976bfe serves the description without Git. The new path reports unreadable if Git cannot start, and a stall can consume the per-turn notice's 750 ms deadline before it emits the mandate line. Preserve the warm-cache behavior for advisory display with evidence tied to the exact ref and commit, while retaining fail-closed authority reads.
+    2. The new shared-snapshot invariant in aida-cli-lib/src/gate/mandate_drive.rs:1064-1092 has no behavioral regression at the point the tick assembles both inputs. The test calls changed_paths before moving the ref, then checks only the old gate layer after the move. The source guard checks helper names and one textual committed_tip call. An implementation that re-reads the exact live ref inside changed_paths still passes both checks and restores the mismatch present on pinned main 29535c050608e6c9d7f25d43d81c06c32f976bfe during a ref update. Add a deterministic production-path regression with different config and held-PR path evidence before and after the ref moves, and assert both inputs use the same original commit.
+    3. The new commit-type refusal in aida-cli-lib/src/gate/mandate_gates.rs:217-221 lacks a committed regression. The added test only deletes the remote-tracking ref, which fails earlier in show-ref. The pinned base 29535c050608e6c9d7f25d43d81c06c32f976bfe required a commit with rev-parse ^{commit}; removing the replacement type check can let a tracking ref naming a tree reach ls-tree and return a permissive empty layer when the tree lacks .aida/config.toml. Add a fixture that exercises the type check and asserts an existing non-commit object is refused.
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-12-07T05:24:23.955273407Z
+  modified_at: 2026-12-07T05:24:23.955273407Z
   session_id: 01a24459-c099-7012-aec1-290732dc800f
   harness_version: 2.1.337 (Claude Code)
 history:
