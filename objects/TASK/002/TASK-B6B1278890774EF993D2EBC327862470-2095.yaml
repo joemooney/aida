@@ -15,7 +15,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T04:34:50.446214143Z
-modified_at: 2026-12-07T21:05:13.147429140Z
+modified_at: 2026-12-07T21:33:46.223186529Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:5b6ee406
@@ -357,6 +357,26 @@ comments:
   modified_at: 2026-12-07T14:53:23.490890943Z
   session_id: 01a250e1-bf63-7902-a2a4-5547e31cb9f5
   harness_version: 2.1.337 (Claude Code)
+- id: 01a2526d-542a-7a40-81e8-86b6c009c057
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD 29c032590ac3ce7cf3a0230d1f9635614b0f9d16, the empty origin/main merge-base diff and all 180 changed lines of the native worktree diff. The worktree has no untracked additions.
+
+    AC2 slice A: [evidence: behavioral-test] aida-cli-lib/src/gate/tests/story_2903_merge_boundary_tests.rs:289 exercises all five callers with an unavailable live base and a successful repeat. It checks zero recorded merges and no hold before the repeat. It also checks failed admission to integration, empty hosted reads, Review refusal for a real retarget, and a pure-Git landing into trunk. aida-cli/tests/bug_1953_pr_ship_step5_head_branch.rs:432 drives Ship through a real retry, then verifies one merge command and post-error landing confirmation.
+
+    Deep pass. Admission and live metadata share the same empty and whitespace-only check. Nonblank branch refs are compared exactly and no provider output is parsed a second time. The guard runs for each existing retry, so a failed read blocks the current transport attempt even after an earlier call. Ship still requires confirmed landed evidence to recover. Drain and Burndown fail before lease acquisition on unavailable admission. Release stops without a manual merge hint, and Train reports the error through its existing conversion. The hold and authority checks precede transport. Unavailable creates no review refusal or new hold. Ship retains the existing restoration of a previously released mandate hold if it cannot confirm the change landed. Existing retarget assertions and Git head pins remain in force.
+
+    The shared recheck still uses its existing fetch error categories, including for the verified train. Persistent reporting is deferred to slice B. This is a Refs-only publication. Independent review is required before merge.
+
+    FAST caught a moved PATH read in the test helper because the environment ratchet keys each read by enclosing function. The fixture keeps the read under its original function name and routes the normal calls through a wrapper. The ratchet ledger was untouched.
+
+    Validation to date. The landing-boundary, gate-path and command-registry run passed 83 tests. The CI guard suite passed 56 tests. The Ship CLI regression passed before the fixture-only function-name correction. On the final diff, formatting and whitespace checks passed, the environment and structural suites passed 26 tests, and the ratchet manifest matched 369 tests. The launcher is rerunning the Ship test and FAST gate after the correction.
+  created_at: 2026-12-07T21:33:46.223186529Z
+  modified_at: 2026-12-07T21:33:46.223186529Z
+  session_id: 01a25252e403
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a2447e-9865-7090-b390-04a207be7c6f
   author: joe

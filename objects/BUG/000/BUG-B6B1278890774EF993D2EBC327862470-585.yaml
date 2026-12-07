@@ -14,12 +14,12 @@ description: |
   Acceptance:
   1. `aida worktree gc` on a lane host classifies an ended-lease overlay (no session file, no live process referencing it) as eligible even when overlayfs leaves an unreadable work/work directory inside it. An unreadable subdirectory is not evidence of a live process.
   2. `aida worktree gc --apply` removes those overlays, including their work/work directories (fix permissions first), and below the floor the disk guard frees space without manual removal. A test covers an overlay that has an unreadable work/work directory and no holder.
-status: InProgress
+status: NeedsAttention
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T11:34:22.028748274Z
-modified_at: 2026-12-07T21:25:29.136004618Z
+modified_at: 2026-12-07T21:32:54.061537744Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:a4769ecb
@@ -193,6 +193,22 @@ comments:
   modified_at: 2026-12-07T21:01:40.548019045Z
   session_id: 01a2524c-d51e-79b1-ad0c-f2e46ff3bc77
   harness_version: 2.1.337 (Claude Code)
+- id: 01a2526c-5db0-7701-a9d8-91998c6e5760
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+    Reviewed HEAD: 12d3b43b906aab8e42887f3ff2ec841c30de57b7, its merge-base diff against origin/main, and the uncommitted native-seat changes. No untracked additions. Combined patch: 319 changed lines, with the Makefile matching origin/main. Draft patch: /tmp/bug-2828.ujrIqV/fix-round.patch (SHA-256 f5013c8df26251917d51628b0bff6b823caffd1bb26a71151fdf8d9ae1911f95).
+
+    AC1: [evidence: behavioral-test] Partial. The fixture in aida-cli-lib/src/tests/bug_1675_disk_headroom_light_tests.rs:401 covers eligibility with a mode-000 work/work and an injected same-UID cwd denial, with and without a mount holding the candidate. Execution is unverified as of this handoff.
+    AC2: [evidence: behavioral-test] Partial. The same fixture exercises the shared apply removal path and scheduled below-floor reclaim. Execution is unverified as of this handoff.
+
+    Adversarial finding, advisor point 1: the launcher recorded an actual overlay-backed job (j20261207T212938004-2-0, seed: overlay). The launcher creates a private mount namespace for it (aida-cli-lib/src/seat_target_overlay.rs:753). Under the required refusal for backing paths in a foreign mount namespace, the global check at aida-cli-lib/src/worktree_lifecycle_gc.rs:645 retains all unrelated candidates while any such mount is visible. The sandbox cannot see the dell1 systemd --user, (sd-pam) and sshd processes; direct host verification is outstanding. Stopped without weakening the refusal. The direct hidden cwd/open-file finding stays with the operator.
+
+    Formatting, diff check, the 369-test ratchet set and 7 structural tests passed. Targeted core, CLI, guard and fast-gate jobs remained running or queued at the stop. No host cleanup, commit, publication declaration or PR change.
+  created_at: 2026-12-07T21:32:43.171278604Z
+  modified_at: 2026-12-07T21:32:43.171278604Z
+  session_id: 01a252652c9b
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a251f3-c21d-7123-9770-3e93e569994c
   author: joe
@@ -256,6 +272,15 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a2526c-8850-7881-bda8-10c35664735a
+  author: dirtlab
+  timestamp: 2026-12-07T21:32:54.224520573Z
+  session_id: 01a252652c9b
+  harness_version: codex-cli 0.167.0
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: NeedsAttention
 filed_at:
   code_sha: d0f141ded4dfa2e216f3ba8ae035b5cf6336b0da
   branch: main
@@ -265,3 +290,8 @@ filed_at:
   vendor: claude
   session: 01a2445a-dc4d-7440-a2cf-e5ad10c18659
   harness_version: 2.1.337 (Claude Code)
+attention_reason:
+  category: design-fork
+  detail: Advisor stop condition on point 1 and review finding 2. The launcher confirmed an overlay-backed job; these jobs use private mount namespaces. The required unknown verdict for a visible foreign overlay backing path retains every unrelated candidate while such a job is mounted. This sandbox cannot inspect dell1 systemd --user, (sd-pam), or sshd. The 319-line draft is at /tmp/bug-2828.ujrIqV/fix-round.patch. No publication declaration.
+  raised_by: implementer
+  raised_at: 2026-12-07T21:32:54.061537744Z
