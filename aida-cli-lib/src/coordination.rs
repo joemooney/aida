@@ -981,6 +981,22 @@ pub(crate) fn heal_exited_claim(store_root: &Path, expected: &Claim) -> Result<b
     }
 }
 
+// trace:BUG-2868 | ai:codex
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum HolderDeath {
+    ExactLease,
+    ExpiredAbsent,
+    ForcedExpired,
+}
+
+fn proven_absent(path: &Path) -> Option<()> {
+    use rustix::fs::{self, AtFlags, Mode, OFlags};
+    let flags = OFlags::RDONLY | OFlags::DIRECTORY | OFlags::NOFOLLOW | OFlags::CLOEXEC;
+    let parent = fs::open(path.parent()?.canonicalize().ok()?, flags, Mode::empty()).ok()?;
+    let entry = fs::statat(parent, path.file_name()?, AtFlags::SYMLINK_NOFOLLOW);
+    matches!(entry, Err(rustix::io::Errno::NOENT)).then_some(())
+}
+
 // Exact-holder death evidence for a bound implementer claim: the claim was
 // minted on this host, for this clone, for lease `lease_id`; that exact lease is
 // still in this clone's table; and the TASK-1784 probe proves it dead (tree
@@ -989,28 +1005,29 @@ pub(crate) fn heal_exited_claim(store_root: &Path, expected: &Claim) -> Result<b
 // longer recorded stay Unknown through this predicate. The separate expired,
 // exited-worker predicate permits explicit force reclaim without a local lease. trace:BUG-2586 | ai:claude
 // Plain launch also checks expired local claims whose lease and seat are gone. trace:BUG-2868 | ai:codex
-fn bound_holder_is_dead(holder: &Claim, clone_path: &Path, allow_absent: bool) -> bool {
-    let Some(lease_id) = holder.lease_id.as_deref() else {
-        return false;
-    };
+fn bound_holder_death(
+    holder: &Claim,
+    clone_path: &Path,
+    allow_absent: bool,
+) -> Option<HolderDeath> {
+    let lease_id = holder.lease_id.as_deref()?;
     let same_clone = holder.clone_path == canonical_clone_path(clone_path);
     if holder.host != hostname() || (!allow_absent && !same_clone) {
-        return false;
+        return None;
     }
-    let read_lease = || crate::leases::read_exact_lease(Path::new(&holder.clone_path), lease_id);
-    let lease = read_lease();
+    let root = Path::new(&holder.clone_path);
+    let lease = crate::leases::read_exact_lease(root, lease_id);
     if allow_absent && matches!(&lease, Ok(None)) {
         let now = Utc::now();
-        return !holder.host.trim().is_empty()
+        return (!holder.host.trim().is_empty()
             && exited_holder_is_dead(holder, now)
-            && matches!(read_lease(), Ok(None))
             && crate::lane_liveness::claim_worker_has_exited(holder, now)
-            && crate::lane_liveness::exited_claim_seat(holder).is_some_and(|seat| {
-                matches!(std::fs::symlink_metadata(seat), Err(e) if e.kind() == std::io::ErrorKind::NotFound)
-            });
+            && proven_absent(&crate::leases::lease_path(root, lease_id)).is_some()
+            && proven_absent(&crate::lane_liveness::exited_claim_seat(holder)?).is_some())
+        .then_some(HolderDeath::ExpiredAbsent);
     }
     let (true, Ok(Some(lease))) = (same_clone, lease) else {
-        return false;
+        return None;
     };
     let this_host = crate::rel_cards::hostname();
     let caller_pid = crate::session_start::creator_shell_pid();
@@ -1018,11 +1035,13 @@ fn bound_holder_is_dead(holder: &Claim, clone_path: &Path, allow_absent: bool) -
     let caller = caller_pid.map(|pid| (pid, caller_start.as_deref()));
     let active = crate::worktree_gc::active_worktree_paths(clone_path);
     let facts = crate::worktree_gc::probe_lease_death_facts(&lease, &this_host, caller, &active);
-    crate::worktree_gc::lease_is_dead(&lease, facts)
+    crate::worktree_gc::lease_is_dead(&lease, facts).then_some(HolderDeath::ExactLease)
 }
 
 #[cfg(test)]
 thread_local! {
+    static CLAIM_PUSH: std::cell::RefCell<Option<Box<dyn FnOnce(&Path) -> Result<bool>>>> =
+        const { std::cell::RefCell::new(None) };
     static BEFORE_CLAIM_REPLACEMENT: std::cell::Cell<Option<fn(&Path)>> = const { std::cell::Cell::new(None) };
 }
 
@@ -1253,7 +1272,8 @@ pub(crate) enum AcquireOutcome {
 ///
 /// **Best-effort:** with no `origin` remote, or if the store can't be reached,
 /// returns `Ok(AcquireOutcome::Unavailable(..))` rather than erroring — the
-/// caller WARNs and proceeds local-only. trace:STORY-637 | ai:claude
+/// caller WARNs and proceeds local-only, except for a proven absent-lease
+/// replacement, which requires origin confirmation. trace:STORY-637 | ai:claude
 // Legacy test entrypoint; production retains the acquisition receipt.
 // trace:BUG-2188 | ai:codex
 #[cfg(test)]
@@ -1338,6 +1358,9 @@ pub(crate) fn acquire_claim_bound(
     let our_host = ours.host.clone();
     let path = claim_path(store_root, scope);
 
+    // trace:BUG-2868 | ai:codex
+    const UNCONFIRMED: &str = "origin could not confirm the replacement claim; retrying is safe";
+    let mut requires_origin = false;
     for attempt in 0..MAX_CAS_RETRIES {
         let (outcome, committed, written, adopted, commit_sha) =
             aida_core::db::with_store_write_lock(store_root, || {
@@ -1348,7 +1371,20 @@ pub(crate) fn acquire_claim_bound(
                 // another lane cannot dirty the tree between commit and pull.
                 // trace:BUG-2658 | ai:codex
                 commit_pending_admission_writes(store_root)?;
-                if let Err(e) = refresh_store(store_root, &branch)? {
+                let refresh = refresh_store(store_root, &branch);
+                if !matches!(&refresh, Ok(Ok(()))) && !review_verb && !force {
+                    anyhow::ensure!(
+                        !requires_origin
+                            && !implementer_claims(store_root, scope).is_ok_and(|claims| claims
+                                .iter()
+                                .any(|(_, holder)| {
+                                    bound_holder_death(holder, clone_path, true)
+                                        == Some(HolderDeath::ExpiredAbsent)
+                                })),
+                        "{UNCONFIRMED}"
+                    );
+                }
+                if let Err(e) = refresh? {
                     return Ok((
                         AcquireOutcome::Unavailable(format!("store unreachable ({e})")),
                         false,
@@ -1364,19 +1400,37 @@ pub(crate) fn acquire_claim_bound(
                 // Reviewer admission keeps its existing policy.
                 // trace:BUG-2586 | ai:codex ai:claude
                 let mut replaced: Vec<(PathBuf, Claim)> = Vec::new();
+                let mut replacement_notes = Vec::new();
                 if !review_verb {
-                    let replaceable = |holder: &Claim| {
-                        bound_holder_is_dead(holder, clone_path, !force)
-                            || (force && exited_holder_is_dead(holder, Utc::now()))
+                    let proof = |holder: &Claim| {
+                        bound_holder_death(holder, clone_path, !force).or_else(|| {
+                            (force && exited_holder_is_dead(holder, Utc::now()))
+                                .then_some(HolderDeath::ForcedExpired)
+                        })
                     };
                     for (held_path, holder) in implementer_claims(store_root, scope)? {
-                        if !replaceable(&holder) {
+                        if proof(&holder).is_none() {
                             anyhow::bail!("{}", implementer_refusal(scope, &holder, &held_path));
                         }
                         salvage_exited_claim(&holder)?;
-                        anyhow::ensure!(replaceable(&holder), "holder changed during salvage");
+                        let death = proof(&holder).context("holder changed during salvage")?;
+                        requires_origin |= death == HolderDeath::ExpiredAbsent;
+                        let id = holder.claim_id.as_deref().unwrap_or(&holder.scope);
+                        let reason = match death {
+                            HolderDeath::ExactLease => "its exact lease was confirmed dead",
+                            HolderDeath::ExpiredAbsent => {
+                                "expired local holder whose lease and seat are absent"
+                            }
+                            HolderDeath::ForcedExpired => "expired local holder was confirmed dead",
+                        };
+                        replacement_notes.push(format!("claim {id:?} replaced because {reason}"));
                         replaced.push((held_path, holder));
                     }
+                }
+                if requires_origin {
+                    use aida_core::git_ops::{store_push_route, StorePushRoute};
+                    let route = store_push_route(store_root, "origin", &branch);
+                    anyhow::ensure!(matches!(route, StorePushRoute::Allow), "{UNCONFIRMED}");
                 }
                 // Step 2: decide against the freshly-pulled claim.
                 let existing = read_claim(&path);
@@ -1424,14 +1478,7 @@ pub(crate) fn acquire_claim_bound(
                     }
                 }
                 let outcome_note = if !replaced.is_empty() {
-                    let leases: Vec<&str> = replaced
-                        .iter()
-                        .map(|(_, h)| h.claim_id.as_deref().unwrap_or(&h.scope))
-                        .collect();
-                    Some(format!(
-                        "claim {:?} confirmed dead by its exact lease or expired local holder evidence",
-                        leases.join(", ")
-                    ))
+                    Some(replacement_notes.join("\n"))
                 } else if force {
                     // --force: skip the decision, but still report what we overrode.
                     existing
@@ -1510,6 +1557,7 @@ pub(crate) fn acquire_claim_bound(
             })?;
         let receipt = written.clone().filter(|_| !adopted);
         if !committed {
+            anyhow::ensure!(!requires_origin, "{UNCONFIRMED}");
             return Ok((outcome, receipt));
         }
         let written = written.context("missing written claim identity")?;
@@ -1517,7 +1565,14 @@ pub(crate) fn acquire_claim_bound(
         let committed_sha = commit_sha
             .as_deref()
             .context("missing claim commit identity")?;
-        match aida_core::git_ops::push_exact(store_root, "origin", committed_sha, &branch) {
+        let push = || aida_core::git_ops::push_exact(store_root, "origin", committed_sha, &branch);
+        #[cfg(test)]
+        let push = || {
+            CLAIM_PUSH
+                .with(|hook| hook.take())
+                .map_or_else(push, |run| run(store_root))
+        };
+        match push() {
             Ok(true) => {
                 return Ok((outcome, receipt));
             }
@@ -1540,6 +1595,7 @@ pub(crate) fn acquire_claim_bound(
                 {
                     eprintln!("warning: the unpushed lease claim commit was kept: {rollback:#}");
                 }
+                anyhow::ensure!(!requires_origin, "{UNCONFIRMED}: {e}");
                 return Ok((
                     AcquireOutcome::Unavailable(format!("could not push lease claim ({e})")),
                     // The remote may have accepted before the connection failed.
@@ -1550,6 +1606,10 @@ pub(crate) fn acquire_claim_bound(
         }
     }
 
+    anyhow::ensure!(
+        !requires_origin,
+        "{UNCONFIRMED}: too much contention on the shared lease registry"
+    );
     anyhow::bail!(
         "could not claim lease for `{scope}` after {MAX_CAS_RETRIES} attempts — \
          too much contention on the shared lease registry"
@@ -2505,8 +2565,22 @@ mod tests {
         let refuse = |claim: &Claim, mut lane: serde_json::Value, control| {
             lane["claim"] = serde_json::json!(claim);
             std::fs::write(&record_path, lane.to_string()).unwrap();
-            assert!(!bound_holder_is_dead(claim, dir.path(), true), "{control}");
+            assert!(
+                bound_holder_death(claim, dir.path(), true).is_none(),
+                "{control}"
+            );
         };
+        let broken = dir.path().join("broken");
+        std::os::unix::fs::symlink(dir.path().join("missing"), &broken).unwrap();
+        let mut lane = record.clone();
+        lane["seat_path"] = serde_json::json!(broken.join("gone-seat"));
+        refuse(&holder, lane, "broken seat parent");
+        let sessions = lease_path.parent().unwrap();
+        std::fs::remove_dir(sessions).unwrap();
+        std::os::unix::fs::symlink(&broken, sessions).unwrap();
+        refuse(&holder, record.clone(), "broken sessions directory");
+        std::fs::remove_file(sessions).unwrap();
+        std::fs::create_dir(sessions).unwrap();
         let pid = std::process::id();
         let start = crate::process_probe::process_start_identity(pid);
         for control in ["creator", "expiry", "host", "unbound"] {
@@ -2539,6 +2613,11 @@ mod tests {
         std::fs::write(record_path, record.to_string()).unwrap();
         let acquire =
             || acquire_claim_receipted(&store, &holder.scope, dir.path(), "test", false, false);
+        let remote = dir.path().join("origin.git");
+        let offline = remote.with_extension("offline");
+        std::fs::rename(&remote, &offline).unwrap();
+        assert!(format!("{:#}", acquire().unwrap_err()).contains("origin could not confirm"));
+        std::fs::rename(offline, remote).unwrap();
         BEFORE_CLAIM_REPLACEMENT.with(|hook| {
             hook.set(Some(|path| {
                 let mut successor = read_claim(path).unwrap();
@@ -2555,7 +2634,7 @@ mod tests {
         std::fs::write(&path, toml::to_string(&holder).unwrap()).unwrap();
         let (outcome, receipt) = acquire().unwrap();
         assert!(matches!(outcome, AcquireOutcome::Reclaimed(reason)
-            if reason.contains("dead-generation") && reason.contains("expired local holder")));
+            if reason.contains("dead-generation") && reason.contains("expired local holder") && !reason.contains("exact lease")));
         assert_ne!(receipt.as_ref().unwrap().claim_id, holder.claim_id);
         assert_eq!(read_claim(&path), receipt);
     }
@@ -2578,6 +2657,49 @@ mod tests {
         git::commit(&store, "legacy holder").unwrap();
         assert!(!release("old-lease"));
         assert!(!path.exists());
+    }
+
+    // trace:BUG-2868 | ai:codex
+    #[test]
+    fn bug2868_origin_successor_survives_timeout_and_release() {
+        use aida_core::git_ops as git;
+        let dir = tempfile::tempdir().unwrap();
+        let (store, holder) = bug2655_fixture(dir.path());
+        let root = Path::new(&holder.clone_path);
+        let record_path = root.join(".aida/lanes/headless-old-lease.json");
+        let mut record: serde_json::Value =
+            serde_json::from_slice(&std::fs::read(&record_path).unwrap()).unwrap();
+        record["seat_path"] = serde_json::json!(dir.path().join("gone-seat"));
+        std::fs::write(record_path, record.to_string()).unwrap();
+        std::fs::create_dir(crate::leases::leases_dir(root)).unwrap();
+        let path = claim_path(&store, &holder.scope);
+        let mut successor = holder.clone();
+        successor.lease_id = Some("another-lease".into());
+        successor.claim_id = Some("successor".into());
+        successor.heartbeat_at = Utc::now().to_rfc3339();
+        std::fs::write(&path, toml::to_string(&successor).unwrap()).unwrap();
+        git::add(&store, &[LEASES_SUBDIR]).unwrap();
+        git::commit(&store, "successor").unwrap();
+        let tip = git::head_sha(&store).unwrap();
+        assert!(git::rollback_commit_if_head_matches(&store, &tip).unwrap());
+        let original = git::head_sha(&store).unwrap();
+        let branch = git::current_branch(&store).unwrap();
+        let successor_tip = tip.clone();
+        CLAIM_PUSH.with(|hook| {
+            hook.replace(Some(Box::new(move |store| {
+                assert!(git::push_exact(store, "origin", &successor_tip, &branch).unwrap());
+                anyhow::bail!("git push timed out")
+            })));
+        });
+        let error = acquire_claim(&store, &holder.scope, dir.path(), "test", false, false)
+            .unwrap_err()
+            .to_string();
+        assert!(error.contains("origin could not confirm") && error.contains("retrying is safe"));
+        assert_eq!(git::head_sha(&store).unwrap(), original);
+        assert_eq!(read_claim(&path).as_ref(), Some(&holder));
+        assert!(release_claim(&store, &holder.scope, root, "old-lease"));
+        assert_eq!(git::head_sha(&store).unwrap(), tip);
+        assert_eq!(read_claim(&path), Some(successor));
     }
 
     #[test]
@@ -2797,7 +2919,7 @@ mod tests {
             serde_json::from_str(&std::fs::read_to_string(&path).unwrap()).unwrap();
         record.as_object_mut().unwrap().remove("seat_path");
         std::fs::write(path, record.to_string()).unwrap();
-        assert!(!bound_holder_is_dead(&holder, dir.path(), true));
+        assert!(bound_holder_death(&holder, dir.path(), true).is_none());
         assert!(heal_exited_claim(&store, &holder).is_err());
         assert!(acquire_claim_bound(
             &store,
