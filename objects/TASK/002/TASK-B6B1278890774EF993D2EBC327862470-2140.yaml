@@ -16,7 +16,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T02:32:11.110427479Z
-modified_at: 2026-12-07T17:13:03.107647244Z
+modified_at: 2026-12-07T17:34:14.683680603Z
 req_type: Task
 comments:
 - id: 01a24f8c-fd04-7862-b649-1976805522ed
@@ -103,6 +103,24 @@ comments:
   modified_at: 2026-12-07T16:31:55.698420514Z
   session_id: 01a25155-03c5-7b83-8c7c-fb759cd63979
   harness_version: 2.1.337 (Claude Code)
+- id: 01a25192-095b-7a81-ac8f-7dd3bd21231d
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+
+    Reviewed HEAD: 1c1c99358874a8962dbe34ccf278dd12d37d69da. The merge-base diff against origin/main is empty in this native seat. Reviewed the complete pending diff against HEAD, including the new untracked kernel. It totals 215 changed lines.
+
+    - AC1: [evidence: behavioral-test] PASS. landing_policy.rs:671 tests the default, the three supported values, an unknown value, and a non-string with warnings and origin tracking. landing_policy.rs:542 and config_cmd.rs:3539,3574 route the effective display through the trusted default-branch read.
+    - AC2: [evidence: behavioral-test] PASS. gate/train_ci.rs:45,106 retain all 20 decision rows and saved rule precedence. The table exercises the single-PR limit, missing proof, unreadable paths and checks, changed proof paths on both sides, red and unknown main state, and the five-commit limit. Isolated removal of rules 5, 6 and 8 failed rows 9, 11 and 15 respectively. landing_policy.rs:687 verifies the check-name match.
+    - AC3: [evidence: manual-inspection] PASS. Searched for decision and module references and inspected gate/mod.rs:64 and gate/train_ci.rs:45,155. The decision has only a test caller. docs/configuration-guide.md:64 describes the inactive setting.
+
+    Deep pass: verified exact check-name parity and case-sensitive repository path matching, TOML type and fallback behavior, and zero, one and multiple PR inputs. The table covers unknown required checks and missing proof, paths and main state. The path literal is inventoried as one probe site at scripts/config-trust.toml:347. The kernel has no production authority path, and the existing guard assertions remain intact. Slice 3 owns matching the successful reader result to the same PR and head, exhaustively mapping the setting, and supplying the Git path and main CI evidence. No actionable defects found.
+
+    Validation at the reviewed worktree: targeted train_ci and landing_policy run 22 passed, gate-path and command-registry run 75 passed, CI guards 56 passed, including all three previously failing regressions. Formatting, the 369-test ratchet inventory, and all 48 make check-ci-fast gates passed. Independent review and full CI follow publication.
+  created_at: 2026-12-07T17:34:14.683680603Z
+  modified_at: 2026-12-07T17:34:14.683680603Z
+  session_id: 01a2517e0f60
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a2508a-3ba7-7193-a1e6-a8a8c80d6686
   author: joe
