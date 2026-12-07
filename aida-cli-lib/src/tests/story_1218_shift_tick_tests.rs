@@ -2816,7 +2816,7 @@ fn shift_notify_timeout_fits_inside_the_tick_deadline() {
 }
 
 /// AC2/AC3: the actual tick probes, including quiet cleanup and held_specs,
-/// must cost the same with 8 or 512 unrelated change ledgers. Reopen discovery
+/// must cost the same with 8 or 512 change ledgers. Reopen discovery
 /// on every pass so a process-local cache cannot make this guard pass.
 // trace:BUG-2626 | ai:codex
 #[test]
@@ -2861,7 +2861,13 @@ fn bug_2626_tick_discovery_scales_with_relevant_changes() {
     .unwrap();
     let mut cfg = cfg_on();
     cfg.redrive = true;
-    let mut baseline = None;
+    // Compare exact counters for each marker timestamp width across history sizes.
+    // trace:BUG-2872 | ai:codex
+    let timestamps = [
+        "2026-12-07T00:00:00.123456+00:00",
+        "2026-12-07T00:00:00.123456789+00:00",
+    ];
+    let mut baselines = [None; 2];
     for count in [8, 512] {
         for n in 2..=count {
             let mut event = GateEvent::new(
@@ -2880,7 +2886,12 @@ fn bug_2626_tick_discovery_scales_with_relevant_changes() {
             .unwrap();
         }
         bindings::bootstrap(root).unwrap();
-        for _ in 0..2 {
+        let marker_path = bindings::marker_file(root);
+        let mut marker: bindings::Marker =
+            serde_json::from_slice(&std::fs::read(&marker_path).unwrap()).unwrap();
+        for (completed_at, baseline) in timestamps.into_iter().zip(&mut baselines) {
+            marker.completed_at = completed_at.into();
+            std::fs::write(&marker_path, serde_json::to_vec_pretty(&marker).unwrap()).unwrap();
             work::READ_BYTES.with(|n| n.set(0));
             work::LOSSY_READ_BYTES.with(|n| n.set(0));
             work::DIRECTORY_ENTRIES.with(|n| n.set(0));
@@ -2908,10 +2919,11 @@ fn bug_2626_tick_discovery_scales_with_relevant_changes() {
                 "must actually read relevant evidence"
             );
             match baseline {
-                Some(expected) => {
-                    assert_eq!(measured, expected, "discovery grew with unrelated history")
-                }
-                None => baseline = Some(measured),
+                Some(expected) => assert_eq!(
+                    measured, *expected,
+                    "discovery grew with unrelated history ({count} ledgers, marker {completed_at})"
+                ),
+                None => *baseline = Some(measured),
             }
         }
     }
