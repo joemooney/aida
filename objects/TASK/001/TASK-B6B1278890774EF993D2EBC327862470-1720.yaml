@@ -12,11 +12,13 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-29T16:12:57.273132665Z
-modified_at: 2026-12-06T23:34:37.929195201Z
+modified_at: 2026-12-07T01:53:56.273659233Z
 req_type: Task
 tags:
 - carried-from:BUG-2698
 - deferred-comment:finding-hash:4a40520c
+- deferred-comment:finding-hash:55757d34
+- deferred-comment:finding-hash:bbc6dabf
 - finding-hash:d438242c
 - from-review:BUG-2698
 - strict
@@ -633,6 +635,30 @@ comments:
   created_at: 2026-12-06T23:34:37.929189703Z
   modified_at: 2026-12-06T23:34:37.929189703Z
   session_id: 01a24d950e19
+- id: 01a24e34-9384-70c3-8273-825474a1e609
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:bbc6dabf
+
+    from-review:TASK-3680
+    Reviewed sha: 98a3265832199dbd46fdc1a493521a62b15343b5
+
+    Deferred follow-up for TASK-DBA5AEFA4A8F4B11AE8F4609AC7DD19A-019. build_lock_claim at coordination.rs:1911–1935 continues to stamp all new drain and solo claims with checkout_is_primary = None. As disclosed in PR #5303, a primary-origin lock therefore uses the unknown wording, and a seat-origin lock cannot show the seat recovery path. Have the issuer record proven kind and keep legacy records unknown. Pinned main also left the field unset.
+  created_at: 2026-12-07T01:53:18.212494357Z
+  modified_at: 2026-12-07T01:53:18.212494357Z
+  session_id: 01a24e2ea5ea
+- id: 01a24e35-2831-7c61-92b1-0f2e2da32a30
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:55757d34
+
+    from-review:TASK-3680
+    Reviewed sha: 98a3265832199dbd46fdc1a493521a62b15343b5
+
+    Deferred follow-up for TASK-DBA5AEFA4A8F4B11AE8F4609AC7DD19A-019. lock_refusal_message at coordination.rs:2202–2213 still emits raw holder command text even when the structured checkout path is withheld. A stored command label containing the holder path can therefore expose it in the refusal. Use a path-free command description for primary and unknown holders. Pinned main prints the same raw field.
+  created_at: 2026-12-07T01:53:56.273650915Z
+  modified_at: 2026-12-07T01:53:56.273650915Z
+  session_id: 01a24e2ea5ea
 history:
 - id: 01a22875-7113-71a2-af04-b7b0d380f50e
   author: joe
