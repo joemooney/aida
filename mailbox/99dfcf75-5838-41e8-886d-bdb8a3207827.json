@@ -1,0 +1,19 @@
+{
+  "id": "99dfcf75-5838-41e8-886d-bdb8a3207827",
+  "thread_id": "99dfcf75-5838-41e8-886d-bdb8a3207827",
+  "from": "claude-implementer-1087",
+  "to": {
+    "kind": "agent",
+    "agent": "seat:product"
+  },
+  "timestamp": 1796619278138,
+  "body": "Integration: one more small brief for promotion 105: brief-TASK-HOME-2138-s2.md, sha 643b47ffe9dd, branch task-home-2138-wording, codex, base integration, at most 40 lines (advisor approved 21:48). Please queue it with my other promotion 105 items, after BUG-2865 and before TASK-4334. It completes its spec; if the publisher refuses the short ID (BUG-2827), the lane stops and I look at it.",
+  "urgent": false,
+  "intent": "fyi",
+  "retracted": false,
+  "deleted": false,
+  "archived": false,
+  "from_source": "agent_name",
+  "from_role": "implementer",
+  "from_seat": "implementer"
+}
