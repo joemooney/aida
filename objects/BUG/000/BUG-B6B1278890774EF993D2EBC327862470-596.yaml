@@ -8,7 +8,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T23:28:11.640918614Z
-modified_at: 2026-12-07T04:13:08.017488870Z
+modified_at: 2026-12-07T04:27:46.814057221Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:02b956b6
@@ -350,6 +350,26 @@ comments:
   created_at: 2026-12-07T04:13:08.303153359Z
   modified_at: 2026-12-07T04:13:08.303153359Z
   session_id: 01a24eae0d49
+- id: 01a24ec2-01a6-7383-b574-b2f00b38706a
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+
+    Reviewed HEAD: 77f46f6c104ae18771c6944367d1eded50b7ddc1. Reviewed the merge-base diff against origin/main and the native working-tree patch of 230 changed lines. The worktree has no untracked additions.
+
+    AC1: [evidence: behavioral-test] Partial under the advisor ruling. The bound-registry checks in aida-core/src/mailbox_identity_tests.rs:185 and :375 require a private session address alongside the original binding facts. The CLI regression checks the existing whoami display and real inbox and ACK behavior in aida-cli-lib/src/mailbox_cmd.rs:2836. Stable addresses without verified session evidence and the mailbox whoami subcommand are deferred.
+
+    AC2: [evidence: behavioral-test] The scoped CLI behavior is covered by the send and inbox regression in aida-cli-lib/src/mailbox_cmd.rs:2836 and the named-seat rotation test in aida-cli-lib/src/mailbox_resolver.rs:2010. The tests exercise the private reply, refusal of a role return address and of a vendor-only sender, explicit destination selection, and rejection of --queue-for-role for a direct session address. A subprocess with the same role and inherited session ID cannot read or acknowledge the private reply. The original session reads it and records a receipt. The seat resolver queues for the next holder, and the existing queued-seat inbox test covers binding by that holder. Explicit destinations follow the binding brief. MCP replies and stranded-mail reporting are deferred.
+
+    The review checked exact stored session-address syntax, explicit input normalization, legacy JSON without from_session, conflicting replica metadata, and the existing unique reply-target resolution. Named-seat queueing retains the existing seat audience. Invalid or missing return metadata refuses implicit replies before any message write. Session addresses are limited to direct mail, with broadcast coverage in aida-core/src/mailbox.rs:1533. Address ownership requires the verified process binding and nearest-harness check in aida-core/src/mailbox_identity.rs:470. The inherited-session subprocess and the core binding refusals exercise the boundary.
+
+    Validation passed for aida-cli-lib mailbox (177 tests, j20261207T034143803-3-0), aida-core mailbox (328 tests, j20261207T034117693-2-0), aida-ci-guards (55 tests, j20261207T035018135-2-0), the gate-path and command-registry filters (75 tests, j20261207T033425123-2-0), cargo fmt --all -- --check, and git diff --check. The fixture uses the existing executable resolver and ExecContext environment snapshot after the ratchets flagged direct lookups.
+
+    The final make check-ci-fast run passed all 48 gates (j20261207T040238919-2-0). The native worktree is ready for the host to publish a Refs-only commit. The proposed PR body includes the remaining scope and aida: no-complete.
+  created_at: 2026-12-07T04:27:46.814057221Z
+  modified_at: 2026-12-07T04:27:46.814057221Z
+  session_id: 01a24e8ccb36
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a24892-de7b-7c52-986e-6e3ae99b116b
   author: joe
