@@ -83,6 +83,8 @@ AIDA fixes forward by default. After confirmation it recommends a revert of the 
 
 A revert is an ordinary pull request with a normal review. The first green commit ends the episode, and AIDA mails that main is green again. A mail that cannot be delivered is retried on every pass until it is. Filing a fix-forward bug and an `aida human` item for a confirmed red is a later slice.
 
+Set `[landing.red_main] fix_item = "report"` on the default branch to log `fix_item_due` and mail the advisor once per red commit. Only the registered `[landing] watch_host` reports. A second finished run must fail the same required check, and the newest finished commit must still be red. The watch gives the tip it saw at the second failure up to 60 minutes to finish and checks fresh branch and forge evidence before reporting. The green journal entry records how long a fix item was due. The default is `"off"`. Setting `"queue"` warns and falls back to `"off"`. The forge must supply run and attempt identities, and the red SHA must still be in the bounded first-parent scan.
+
 Each watch call to git or the forge has a time limit, and so does the whole pass and the scheduled job. `aida land watch` prints the tip's CI separately from the last green commit, and the open episode if there is one.
 
 `aida land metrics` reports, from `.aida/land/main-watch.jsonl`:

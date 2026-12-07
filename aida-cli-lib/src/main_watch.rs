@@ -203,6 +203,8 @@ pub(crate) struct Episode {
     /// Required check run id -> its attempt when the episode opened.
     pub attempts: BTreeMap<String, u64>,
     pub confirmed_at: Option<DateTime<Utc>>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    fix_report: Option<(Vec<FailedCheck>, Option<(String, DateTime<Utc>)>)>,
     pub evidence: Vec<Evidence>,
     /// Keys (workflow:run:attempt:job) whose evidence, log included, is read.
     pub evidence_keys: BTreeSet<String>,
@@ -634,7 +636,7 @@ fn flush(land: &Path, state: &mut State) -> Result<()> {
     }
     let journaled: BTreeSet<String> = journal_in(land)?.into_iter().map(|e| e.id).collect();
     for event in &state.pending {
-        if !journaled.contains(&event.id) {
+        if event.event != "fix_item_due" && !journaled.contains(&event.id) {
             append(land, event)?;
         }
     }
@@ -691,16 +693,28 @@ fn deliver(
     land: &Path,
     state: &mut State,
     ports: &mut dyn Ports,
+    report: bool,
     notes: &mut Vec<String>,
 ) -> Result<()> {
     if state.outbox.is_empty() {
         return Ok(());
     }
     let mut kept = Vec::new();
-    for notice in std::mem::take(&mut state.outbox) {
+    for mut notice in std::mem::take(&mut state.outbox) {
         if pass_budget_spent() {
             kept.push(notice);
             continue;
+        }
+        if notice.key.starts_with("fix-item-due-") {
+            if !report {
+                kept.push(notice);
+                continue;
+            }
+            let Some(e) = due_event(land, &notice.key)? else {
+                continue;
+            };
+            notice.title = format!("Main red at {}: fix item would be due", short(&e.red_sha));
+            notice.body = e.reason.unwrap_or_default();
         }
         if let Err(e) = ports.mail(&notice.key, &notice.title, &notice.body) {
             notes.push(format!(
@@ -762,6 +776,7 @@ pub(crate) fn pass(
     required: &[String],
     window: std::time::Duration,
     ports: &mut dyn Ports,
+    report: bool,
 ) -> Result<Vec<String>> {
     let land = land_dir(root)?;
     let Some(_lock) = try_lock(&land)? else {
@@ -776,12 +791,14 @@ pub(crate) fn pass(
         sync_state_dir(&land)?;
         flush(&land, &mut state)?;
     }
-    deliver(&land, &mut state, ports, &mut notes)?;
+    deliver(&land, &mut state, ports, report, &mut notes)?;
     if let Some(reason) = ports.watcher_backoff() {
         notes.push(format!("red-main watch: {reason}"));
         return Ok(notes);
     }
-    let scan = scan_history(&land, &mut state, required, window, ports, &mut notes);
+    let scan = scan_history(
+        &land, &mut state, required, window, ports, &mut notes, report,
+    );
     let deadline = scan.as_ref().is_err_and(|error| error.is::<PassDeadline>());
     if deadline {
         write_state(&land, &state)?;
@@ -790,9 +807,134 @@ pub(crate) fn pass(
     }
     if deadline || pass_budget_spent() {
         notes.push("red-main watch: pass deadline reached; resuming next pass".into());
+    } else if report {
+        if let Err(e) = report_fix_item(&land, &mut state, required, ports) {
+            notes.push(format!("red-main watch: fix item not reported: {e:#}"));
+        }
     }
-    deliver(&land, &mut state, ports, &mut notes)?;
+    deliver(&land, &mut state, ports, report, &mut notes)?;
     Ok(notes)
+}
+
+fn due_event(land: &Path, key: &str) -> Result<Option<Event>> {
+    Ok(journal_in(land)?
+        .into_iter()
+        .find(|e| e.event == "fix_item_due" && e.id == key))
+}
+
+// trace:TASK-HOME-2144 | ai:codex
+fn report_fix_item(
+    land: &Path,
+    state: &mut State,
+    required: &[String],
+    ports: &mut dyn Ports,
+) -> Result<()> {
+    let Some(episode) = state.episode.as_mut() else {
+        return Ok(());
+    };
+    let red = &episode.red_sha;
+    let key = format!("fix-item-due-{red}");
+    if due_event(land, &key)?.is_some() {
+        return Ok(());
+    }
+    let recent = ports.recent(BATCH + 1)?;
+    let end = recent
+        .iter()
+        .position(|c| &c.sha == red)
+        .context("red commit is absent from the bounded default-branch history")?;
+    let commits = &recent[..=end];
+    let now = ports.now();
+    let mut reads = Vec::new();
+    let mut origin = Vec::new();
+    for Commit { sha, .. } in commits {
+        let checks = ports
+            .checks(sha)
+            .with_context(|| format!("reading CI on {sha}"))?;
+        anyhow::ensure!(checks.sha == *sha, "CI response names a different commit");
+        if sha == red {
+            origin.clone_from(&checks.checks);
+        }
+        reads.push(judge(Ok(checks), required, now, now));
+    }
+    let (first, wait) = episode
+        .fix_report
+        .get_or_insert_with(|| (episode.failed.clone(), None));
+    let repeat = reads.iter().enumerate().rev().find_map(|(index, verdict)| {
+        let Verdict::Red {
+            required: failed, ..
+        } = verdict
+        else {
+            return None;
+        };
+        failed.iter().find_map(|check| {
+            let run = check.run_id.as_ref()?;
+            let attempt = check.attempt.filter(|n| *n > 0)?;
+            let original = first
+                .iter()
+                .find(|f| f.name == check.name && f.workflow == check.workflow)?;
+            let first_run = original.run_id.as_ref()?;
+            let before = original.attempt.filter(|n| *n > 0)?;
+            let current = origin.iter().find(|f| {
+                f.name == original.name
+                    && f.workflow_id == original.workflow
+                    && f.run_id == original.run_id
+            })?;
+            (check.workflow.is_some()
+                && (run == first_run && attempt > before || index < end && run != first_run))
+                .then_some((
+                    index, check, run, attempt, first_run, original, before, current,
+                ))
+        })
+    });
+    let Some((index, check, run, attempt, first_run, original, before, current)) = repeat else {
+        return write_state(land, state);
+    };
+    if current.run_attempt != original.attempt
+        || current.job_id != original.job_id
+        || current.outcome != CheckOutcome::Failed
+        || current.cancelled
+        || current.run_in_progress
+    {
+        let job = original
+            .job_id
+            .context("first failure has no job identity")?;
+        ports
+            .job(first_run, &original.name, job, before)
+            .context("verifying the first failed attempt")?;
+    }
+    let (waiting_for, since) = wait.get_or_insert_with(|| (commits[0].sha.clone(), now));
+    let pin = commits
+        .iter()
+        .position(|c| c.sha == *waiting_for)
+        .context("the tip pinned for the fix-item wait left the branch")?;
+    let newest = reads
+        .iter()
+        .find(|v| matches!(v, Verdict::Green | Verdict::Red { .. }));
+    if !matches!(newest, Some(Verdict::Red { .. }))
+        || (matches!(reads[pin], Verdict::Pending(_)) && now - *since < Duration::minutes(60))
+    {
+        return write_state(land, state);
+    }
+    anyhow::ensure!(
+        !pass_budget_spent(),
+        "pass deadline reached before reporting"
+    );
+    let mut e = event(now, "fix_item_due", red);
+    e.id = key.clone();
+    e.sha = Some(commits[index].sha.clone());
+    e.reason = Some(format!(
+        "Main at {red} has been red for {} min. `{}` failed again in run {run}, attempt {attempt}.",
+        (now - episode.opened_at).num_minutes(),
+        check.name
+    ));
+    // Delivery requires the journal entry, so recovery before append rechecks the forge.
+    notify(state, key, String::new(), String::new());
+    write_state(land, state)?;
+    append(land, &e)
+}
+
+fn fix_report_host(expected: Option<&str>, actual: Option<&str>, registered: bool) -> bool {
+    registered && expected.is_some() && expected == actual
 }
 
 fn scan_history(
@@ -802,6 +944,7 @@ fn scan_history(
     window: std::time::Duration,
     ports: &mut dyn Ports,
     notes: &mut Vec<String>,
+    report: bool,
 ) -> Result<()> {
     let now = ports.now();
     let recent = ports.recent(BATCH)?;
@@ -969,6 +1112,7 @@ fn scan_history(
                         now,
                         ports,
                         notes,
+                        report,
                     )?;
                 } else {
                     joined(land, state, &commit)?;
@@ -1161,6 +1305,7 @@ fn open(
     now: DateTime<Utc>,
     ports: &mut dyn Ports,
     notes: &mut Vec<String>,
+    report: bool,
 ) -> Result<()> {
     let mut episode = Episode {
         red_sha: commit.sha.clone(),
@@ -1178,6 +1323,7 @@ fn open(
             .filter_map(|f| Some((f.run_id.clone()?, f.attempt?)))
             .collect(),
         confirmed_at: None,
+        fix_report: report.then(|| (failed.clone(), None)),
         evidence: Vec::new(),
         evidence_keys: BTreeSet::new(),
         alerted: false,
@@ -1426,6 +1572,17 @@ fn close(
     );
     e.sha = Some(green.sha.clone());
     e.outcome = Some(outcome.into());
+    if episode.fix_report.is_some() {
+        let due = due_event(land, &format!("fix-item-due-{}", episode.red_sha))?
+            .filter(|e| e.at >= episode.opened_at);
+        e.reason = Some(match due {
+            Some(e) => {
+                let seconds = (now - e.at).num_seconds().max(0);
+                format!("fix item was due for {seconds} seconds")
+            }
+            None => "fix item was not due".into(),
+        });
+    }
     record(land, state, e)?;
     notes.push(format!("red-main watch: {body}"));
     Ok(())
@@ -1799,12 +1956,36 @@ pub(crate) fn live_pass(root: &Path) -> Result<Vec<String>> {
             pinned_tip: None,
             call_timeout: CALL_TIMEOUT,
         };
-        pass(
+        let mut notes: Vec<_> = policy
+            .warnings
+            .into_iter()
+            .filter(|w| w.contains("red_main.fix_item"))
+            .collect();
+        let report = policy.report_fix_item && {
+            let store = root.join(".aida-store");
+            let host = policy.watch_host.as_deref();
+            let node = aida_core::allocation_authority::clone_node_id(&store)
+                .ok()
+                .flatten();
+            fix_report_host(
+                host,
+                node.as_deref(),
+                host.is_some_and(|id| {
+                    crate::landing_policy::registered_watch_host(&store, id).unwrap_or(false)
+                }),
+            )
+        };
+        if policy.report_fix_item && !report {
+            notes.push("red-main watch: fix item reporting requires this clone to be the registered watch_host".into());
+        }
+        notes.extend(pass(
             root,
             &policy.ci_gated_checks,
             policy.red_main_fix_window,
             &mut ports,
-        )
+            report,
+        )?);
+        Ok(notes)
     })
 }
 
