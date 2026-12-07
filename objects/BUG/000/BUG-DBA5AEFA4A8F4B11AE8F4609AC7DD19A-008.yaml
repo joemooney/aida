@@ -20,11 +20,12 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T20:12:37.912936414Z
-modified_at: 2026-12-07T01:32:57.086955879Z
+modified_at: 2026-12-07T01:55:23.571638842Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:2f4e9fb5
 - deferred-comment:finding-hash:5b0bbcb7
+- deferred-comment:finding-hash:60e9a6ab
 - deferred-comment:finding-hash:62737b22
 - deferred-comment:finding-hash:64d36328
 - deferred-comment:finding-hash:ba7cdaf6
@@ -240,6 +241,18 @@ comments:
   created_at: 2026-12-07T01:32:57.086947280Z
   modified_at: 2026-12-07T01:32:57.086947280Z
   session_id: 01a24df64f25
+- id: 01a24e36-7d33-7da3-b341-19e98ff3720e
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:60e9a6ab
+
+    from-review:BUG-2870
+    Reviewed sha: 31eb4da12a352f57c009a28009833118116d83f3
+
+    Deferred follow-up — aida-cli/tests/task_1717_store_writer_lock.rs:2980–2999. The fake GC holds for up to 45 seconds, while store_pull_coalesce.rs:33 and :374–379 let a waiting pull fall back after 30 seconds. If maintenance regresses into the pull slot while retaining the new attempt record and repack lock, the second pull can spend 30 seconds waiting, then run independently and pass all current assertions while the first process is still alive. Assert that the first pull's runner marker has been retired when the hook signals, or assert that the second pull never took the timeout fallback.
+  created_at: 2026-12-07T01:55:23.571634698Z
+  modified_at: 2026-12-07T01:55:23.571634698Z
+  session_id: 01a24e2fcf9c
 history:
 - id: 01a24d0e-73c4-78f2-a56a-509b071e7bd9
   author: joe
