@@ -1,0 +1,33 @@
+id: 01a250c6-6170-73b3-b458-c45658667778
+spec_id: BUG-b6b1278890774ef993d2ebc327862470-624
+agreed_id: BUG-2890
+title: A CI run started only by a label change reads as 'tier unavailable' although full CI passed
+description: |
+  When a label other than `ci:full` changes on a pull request, for example when a merge hold is cleared, GitHub starts a ci.yml run in which every job is skipped. GitHub does not evaluate the names of skipped jobs: run 47828405000 (#5321) has the raw `((github.event.action == 'labeled' ...` expression as its job name. `latest_runs_at` (aida-cli-lib/src/forge_tier_runs.rs) recognises such a run only by the evaluated name "label event (CI tier unchanged)", so by the code it stops with "tier unavailable for run ...", although a full run succeeded on the same commit.
+
+  Who uses it: the train (pr_train.rs), the landing view (land_ci_base.rs) and the reader of the tested merge (ci_tested.rs, TASK-HOME-2139). #5321, #5324, #5334 and #5340 each got such a run 22 to 86 seconds before they landed on 2026-12-07. No refusal caused by it has been observed; the cause was found by reading the code and the real job names.
+
+  The ADVISOR SIGNOFF of 2026-12-07 06:45 MST on TASK-HOME-2140 is binding.
+
+  ## Acceptance
+  - AC1: [evidence: behavioral-test] `latest_runs_at` ignores a ci.yml run only if all of these hold: the event is pull_request, the run is completed with the conclusion "skipped", it has at least one job, and every job is completed and skipped.
+  - AC2: [evidence: behavioral-test] Every other run without a tier still stops with an error: one job that is not skipped, no jobs, a run that is still running. Runs of another event are handled as today.
+  - AC3: [evidence: behavioral-test] An ignored run is never proof and never replaces an older or newer run: a successful FULL run on the same commit stays selected, whether the skipped run is older or newer.
+
+  Tests use the real job names of run 47828405000. About 40 changed lines, base main. It changes how landing gates select runs, so it needs an independent review. Slice 3 of STORY-HOME-919 waits for it.
+status: Draft
+priority: High
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-07T13:51:48.080693106Z
+modified_at: 2026-12-07T13:51:48.080693106Z
+req_type: Bug
+filed_at:
+  code_sha: 5e77dee0b614a9eb7972477ec23d6221f8b83134
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: 5e77dee0b61
+  vendor: claude
+  session: 01a250b3-9acf-74b0-ac73-7dc90777b62f
+  harness_version: 2.1.337 (Claude Code)

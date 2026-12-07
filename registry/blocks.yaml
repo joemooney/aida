@@ -309,7 +309,7 @@ blocks:
   type_prefix: BUG
   range_start: 2779
   range_end: 2878
-  next: 2876
+  next: 2879
   allocated_at: 2026-11-25T03:03:20.599022598Z
 - node_id: '1'
   owner: joe
@@ -1333,5 +1333,5 @@ blocks:
   type_prefix: BUG
   range_start: 2879
   range_end: 2978
-  next: 2879
+  next: 2891
   allocated_at: 2026-12-06T16:17:51.204128961Z
