@@ -15,12 +15,12 @@ description: |
   At most 200 changed lines, codex, strict review after publish. The cron line stays.
 
   Approval and ruling: ADVISOR SIGNOFF (claude-advisor-125, 2026-12-06 21:05 MST) on SPIKE-717, section "SLICE 1, approved now, ahead of the rest"; the four points above are its content. Related: SPIKE-717, STORY-2137, BUG-2759.
-status: NeedsAttention
+status: Approved
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T04:01:04.016196643Z
-modified_at: 2026-12-07T06:47:11.589475590Z
+modified_at: 2026-12-07T06:51:38.582390656Z
 req_type: Bug
 tags:
 - bridge
@@ -183,6 +183,13 @@ comments:
   modified_at: 2026-12-07T06:47:10.923564324Z
   session_id: 01a24459-c099-7012-aec1-290732dc800f
   harness_version: 2.1.337 (Claude Code)
+- id: 01a24f45-b6d6-7163-aaff-1a89883b612c
+  author: joe
+  content: 'Returned from NeedsAttention to Approved via `aida queue rework`. It was shelved on: reviewer/verdict:request-changes: Round 1 full sweep, request changes. Original head cc542b82ac417bc00268d2eeeef94671ff676631. Reviewed all four files in the landed diff from protected main 85778c58c764c773fbe89a2d10476399107d5b5e to d0bb4ed6ad7a184c7f84c593ce7287599a369250. The head is three commits behind. None of these findings depends on changes made to the reviewed code by those three commits. The main origin-first loop and bounded retry are present, but the origin endpoint proof has two holes and the store writer inventory loses an existing route. CI was pending at review time with no failed jobs observed. Verification used source and available CI status. No local tests or builds ran.. No triage reason was given.'
+  created_at: 2026-12-07T06:51:38.582389114Z
+  modified_at: 2026-12-07T06:51:38.582389114Z
+  session_id: 01a24459-c099-7012-aec1-290732dc800f
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a24ead-558a-75c2-b0e8-42d074d8fdd4
   author: joe
@@ -228,23 +235,18 @@ history:
   - field_name: status
     old_value: Done
     new_value: NeedsAttention
+- id: 01a24f45-b6d6-7163-aaff-1a74a508b985
+  author: joe
+  timestamp: 2026-12-07T06:51:38.582360541Z
+  session_id: 01a24459-c099-7012-aec1-290732dc800f
+  harness_version: 2.1.337 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: NeedsAttention
+    new_value: Approved
 filed_at:
   code_sha: d59399faf948dd8e95a47774b80d59eeccf56f05
   branch: main
   dirty: false
   aida_version: 0.17.0
   aida_build_sha: d59399faf9
-failure_reason:
-  phase: reviewer
-  phase_index: 3
-  kind: verdict:request-changes
-  detail: |-
-    Round 1 full sweep, request changes. Original head cc542b82ac417bc00268d2eeeef94671ff676631. Reviewed all four files in the landed diff from protected main 85778c58c764c773fbe89a2d10476399107d5b5e to d0bb4ed6ad7a184c7f84c593ce7287599a369250. The head is three commits behind. None of these findings depends on changes made to the reviewed code by those three commits. The main origin-first loop and bounded retry are present, but the origin endpoint proof has two holes and the store writer inventory loses an existing route. CI was pending at review time with no failed jobs observed. Verification used source and available CI status. No local tests or builds ran.
-
-    BUG-dba5aefa4a8f4b11ae8f4609ac7dd19a-016.ac75e2b1 — unverified. The diff puts an allowed origin first and stops on the ordinary origin rejection/error paths. The fetch-side equality shortcut and Git's named-remote fan-out leave the push endpoint guarantee unmet.
-    BUG-dba5aefa4a8f4b11ae8f4609ac7dd19a-016.ac68014f — verified by the pinned-base comparison, the no-origin case in `cargo test -p aida-cli-lib reconcile_push_order_and_exact_union`, and the existing origin-excluded case in `cargo test -p aida-cli-lib story_097_reconcile_pushes_only_to_the_declared_hubs`. An absent or statically excluded origin leaves the remaining hub order and push behavior as on main.
-    BUG-dba5aefa4a8f4b11ae8f4609ac7dd19a-016.acced531 — verified by the landed source comparison and the existing consent/retry test assertions. The union merge, preimage rollback, lock and consent check are outside the changed path. The cap remains two passes, dry-run action remains exit 2, and execution retains success and failure exit paths. The diff leaves the cron line untouched and changes 178 lines.
-    BUG-dba5aefa4a8f4b11ae8f4609ac7dd19a-016.Tests — unverified. The named cases have source coverage in `cargo test -p aida-cli-lib bug_2759_reconcile_`, `cargo test -p aida-cli-lib reconcile_origin_failure_leaves_the_mirror_unchanged`, and both commands under ac68014f. The outage test injects outcomes at the push seam and never exercises a failed actual origin transport. The supplied criterion trace gaps remain at this head.
-  recovery_hint: address the review findings, move BUG-DBA5AEFA4A8F4B11AE8F4609AC7DD19A-016 back to In Progress, and clear the PR hold only after approval
-  shelved_by: advisor
-  shelved_at: 2026-12-07T06:15:03.194639113Z
