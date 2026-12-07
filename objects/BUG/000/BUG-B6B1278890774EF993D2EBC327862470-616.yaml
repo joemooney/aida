@@ -23,7 +23,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T16:20:35.686266103Z
-modified_at: 2026-12-07T09:27:01.527240855Z
+modified_at: 2026-12-07T09:38:12.571082082Z
 req_type: Bug
 tags:
 - night-shift
@@ -569,6 +569,12 @@ comments:
   modified_at: 2026-12-07T09:27:01.527240855Z
   session_id: 01a24f98be08
   harness_version: codex-cli 0.167.0
+- id: 01a24fde-35db-7b43-b5db-87f18a7d6a4f
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `bug-2860-s2` at head `3b6f7e478344ac398ae3b2eca6921ef0ae5f8726`.'
+  created_at: 2026-12-07T09:38:12.571076873Z
+  modified_at: 2026-12-07T09:38:12.571076873Z
+  session_id: 01a24f98be08
 history:
 - id: 01a24c2d-cba1-7793-9d60-63807a6b38c8
   author: joe
