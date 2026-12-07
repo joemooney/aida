@@ -14,7 +14,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T05:02:39.123226385Z
-modified_at: 2026-12-07T12:26:46.047973105Z
+modified_at: 2026-12-07T13:13:50.779161588Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:c5934ee7
@@ -369,6 +369,53 @@ comments:
   modified_at: 2026-12-07T11:56:22.863728840Z
   session_id: 01a25049-1ab8-7c72-a7b5-81ecd3e65ce9
   harness_version: 2.1.337 (Claude Code)
+- id: 01a250a3-a282-7c60-82c5-26653f3668ce
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD dd36d7767293695e1b766767cd9449a3779626ec and the pending two-file patch against HEAD. I reviewed the eight-file PR diff from the origin/main merge base and checked the full pending patch and untracked inventory. The host checkout already merged origin/main b9c670cfb744ba55503f94f0ccb9e67d21625a51 over reviewed PR head 068ef7eae99f55170679512a7112f9aa09d20c67. The pending fix touches 51 lines, and no file touched by the fix differs between those two baseline commits.
+
+    - AC1: [evidence: behavioral-test] The command builder test verifies that a plain, foreground Claude launch forwards all three nonempty values, and the projection test preserves literal values and excludes the D-Bus address (aida-cli-lib/src/tests/story_2326_launch_tests.rs:68 and :87). [evidence: manual-inspection] Live X11 and Wayland image paste remains for Joe to verify in a new seat before closing BUG-2848.
+    - AC2: [evidence: behavioral-test] The foreground tests isolate the wrapped executable, each inherited marker, --bg, and both version spellings including -v in a short group. Each row asserts absence of DISPLAY, WAYLAND_DISPLAY and XAUTHORITY (aida-cli-lib/src/tests/story_2326_launch_tests.rs:87 and :137). Other denial cases remain covered by the existing tests.
+    - AC3: [evidence: behavioral-test] Both forwarding and withholding are exercised through the production command builder (aida-cli-lib/src/agent_launch.rs:7639 and aida-cli-lib/src/tests/story_2326_launch_tests.rs:87).
+
+    Cross-reference and format probes checked exact environment names, case-sensitive option names, equals syntax and the option terminator. The existing projection passes values as OS strings, including spaces, quotes, Unicode and a newline. The option scan handles empty or multiple arguments and only scans single-dash groups for p or v. A dash-prefixed value can still suppress forwarding, as the advisor ruled. A script with its own foreground terminal can satisfy the terminal check.
+
+    Authority probe checked the requested executable, terminal observation, role, background, both resolved and inherited containment posture, launch kind and headless checks before the cleared per-vendor environment selects the three display keys. Missing terminal evidence and unknown posture withhold forwarding. The version change adds a denial. Existing assertions remain in place.
+
+    ### Round 5
+
+    The command-builder tests independently cover a wrapped executable, inherited AIDA_HEADLESS_LANE alone, an inherited non-plain AIDA_CONTAINMENT_POSTURE with plain resolved posture, and Claude's --bg. Each case starts from a foreground Claude launch eligible for display forwarding and asserts that DISPLAY, WAYLAND_DISPLAY, and XAUTHORITY are absent. The classifier now withholds the three variables for --version and -v, including -v in a short option group. The tests exercise --version, -v, and -cv.
+
+    The fix touches 51 lines (49 additions, 2 deletions) across two files relative to the reviewed head, excluding the host's existing merge of main. Joe will verify image paste in a new Claude seat before closing BUG-2848.
+
+    #### Single-check removals
+
+    Each job removed only the named check. Each ran six BUG-2848 tests, with five passing and the named case failing at the DISPLAY assertion with exit 101. The working tree was restored after each snapshot and the final diff confirms all four checks are present.
+
+    | Check removed | Observed failure | Lane job |
+    | --- | --- | --- |
+    | Requested executable comparison | The wrapper case forwarded DISPLAY to bwrap. | `j20261207T125139332-5-0` |
+    | Inherited AIDA_HEADLESS_LANE | The lane marker case forwarded DISPLAY. | `j20261207T125602797-4-0` |
+    | Inherited AIDA_CONTAINMENT_POSTURE | The inherited aida posture case forwarded DISPLAY with resolved posture none. | `j20261207T130002134-4-0` |
+    | --bg classifier entry | The foreground --bg case forwarded DISPLAY. | `j20261207T130330977-4-0` |
+
+    #### Validation
+
+    - `cargo test --profile agent -p aida-cli-lib --lib -- bug_2848` passed all six tests, exit 0. Lane job `j20261207T122748703-2-0`.
+    - `RUST_TEST_THREADS=4 cargo test --profile agent -p aida-cli-lib --lib -- bug_2848 task_2708 story_2326_launch_tests` passed all 68 tests, including six BUG-2848 and 35 TASK-2708 tests, exit 0. Lane job `j20261207T122823217-2-0`.
+    - `cargo test --profile agent -p aida-ci-guards --lib` passed all 56 tests, exit 0. Lane job `j20261207T122823235-2-0`.
+    - `cargo test --profile agent -p aida-cli-lib --lib -- story_1888_gate_paths_tests story_1728_command_registry_tests` passed all 75 tests, exit 0. Lane job `j20261207T122823243-2-0`.
+    - `umask 022; make check-ci-fast` passed all 48 gates, exit 0. Lane job `j20261207T122823277-2-0`.
+    - `cargo fmt --all -- --check` and `git diff --check` passed.
+    - After restoring all four checks, the combined launch command passed all 68 tests again, exit 0. Lane job `j20261207T130415435-2-0`.
+
+    Independent review and full CI follow publication.
+  created_at: 2026-12-07T13:13:50.779161588Z
+  modified_at: 2026-12-07T13:13:50.779161588Z
+  session_id: 01a250780d5e
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a24eca-2de3-7ed3-a400-f0b198d6f836
   author: joe

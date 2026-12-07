@@ -20,7 +20,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T01:40:21.479961496Z
-modified_at: 2026-12-07T12:36:12.814213535Z
+modified_at: 2026-12-07T13:14:03.273317275Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:23edf964
@@ -156,6 +156,29 @@ comments:
   modified_at: 2026-12-07T03:56:58.238588458Z
   session_id: 01a24459-c099-7012-aec1-290732dc800f
   harness_version: 2.1.337 (Claude Code)
+- id: 01a250a3-d346-79a1-9e6a-8759aaff33b1
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: b9c670cfb744ba55503f94f0ccb9e67d21625a51 (origin/main). The native lane has an empty committed merge-base diff and four uncommitted source files. Reviewed git diff HEAD and checked for untracked additions. The working diff totals 180 changed lines.
+
+    - AC1: [evidence: behavioral-test] The list fixture in aida-cli-lib/src/pr_list.rs checks the injected forge limits, the 10 s list and 2 s state constants, and a stalled origin lookup followed by a live answer. The pinned gate-facing reader keeps its original arguments and timeout path in aida-cli-lib/src/forge.rs.
+    - AC2: [evidence: behavioral-test] The fixture checks age and non-current status after a forge timeout, then checks stale fallback and cache preservation after missing fields and truncated JSON. Empty lists remain eligible for caching.
+    - AC3: [evidence: behavioral-test] The fixture exercises timeout, authentication, rate limit and generic failure diagnostics, with actionable malformed-response fallbacks. The handler preserves the existing nonzero exit for schema errors when no saved list is available. Full command-level output and exit-status fixtures are deferred to fit the cap.
+    - AC4: [evidence: behavioral-test] The cache tests cover missing origin, a fork, a repository mismatch, symlinks and a non-regular file. The GitLab fixture shows the alternate project's row and checks that the saved origin snapshot is byte-for-byte unchanged.
+
+    Probe findings
+    - The landed GitHub reader already pins its GitHub origin with --repo. The display path preserves that routing when the bounded lookup supplies a GitHub remote and enables gh discovery when it cannot. GitLab retains projects/:id and its CLI's project discovery.
+    - URL checks compare the parsed web hostname and the entire project and change path. The cache check requires every row, and a zero-row response remains eligible. Typed validation and the output cap reject incomplete or cut-off data before a save.
+    - Legacy snapshots undergo the same row and URL checks on read. Cache entry is conditional on origin identity. Gate and hook evidence readers retain their separate pinned collection path.
+    - The command-level test deferral leaves this a Refs slice.
+
+    Validation passed on the final diff. The launcher executed 65 targeted PR-list, PR-state and forge tests (j20261207T125100509-2-0), 75 gate-path and registry tests (j20261207T124515123-2-0), and 56 CI guards (j20261207T124627609-2-0). The fast gate (j20261207T124616907-2-0), cargo fmt --all -- --check and git diff --check each exited zero. Working diff SHA-256 a01eb778bb51009a06e4832b1964be576964678427d6d6257007909b3fd7c9e8.
+  created_at: 2026-12-07T13:14:03.273317275Z
+  modified_at: 2026-12-07T13:14:03.273317275Z
+  session_id: 01a250807f49
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a24e2e-8984-73a3-bab0-052b7cf9d100
   author: aida-session-start
