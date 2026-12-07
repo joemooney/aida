@@ -1,5 +1,5 @@
 job: worktree-lifecycle-gc
-last_run: 2026-11-30T15:04:34.117728398Z
+last_run: 2026-12-07T15:16:34.405292047Z
 last_by:
   seat: substrate
   vendor: tick
@@ -16,4 +16,7 @@ failure_trips:
   status: 1
 - trip_id: worktree-lifecycle-gc@2026-11-30T15:04:34.117728398Z
   at: 2026-11-30T15:04:34.117728398Z
+  status: 1
+- trip_id: worktree-lifecycle-gc@2026-12-07T15:16:34.405292047Z
+  at: 2026-12-07T15:16:34.405292047Z
   status: 1
