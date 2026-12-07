@@ -23,10 +23,13 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T08:32:06.914052307Z
-modified_at: 2026-12-07T13:34:12.990901724Z
+modified_at: 2026-12-07T13:45:54.787124554Z
 req_type: Bug
 tags:
 - area:sync
+- deferred-comment:finding-hash:38c8882b
+- deferred-comment:finding-hash:7145ee54
+- deferred-comment:finding-hash:f26798b5
 relationships:
 - rel_type:
     custom: implemented-by
@@ -73,6 +76,42 @@ comments:
   created_at: 2026-12-07T13:34:12.990897772Z
   modified_at: 2026-12-07T13:34:12.990897772Z
   session_id: 01a2508b2228
+- id: 01a250c0-fc2f-77e3-911c-2f1dc0eeb21c
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:f26798b5
+
+    from-review:BUG-2875
+    Reviewed sha: 0465cb0a32378522a7a8da74b2c1190c40c3ea3a
+
+    aida-core/src/conflict.rs:681-701 misses AC1, 'If only one side changed one of these fields, the merge keeps that change, whichever side is upstream.' For base and upstream external_refs [jira:A, jira:B], an unrelated upstream title edit and local refs [jira:B, jira:A], the merge must retain the one-sided list change. Each value matches base by key, and output iteration still follows upstream, yielding [jira:A, jira:B]. Likewise a local prepend lands at the end. An unchanged-side fast path that takes the changed list verbatim would preserve these edits. Pinned main also discards the local list change, so this is unmet claimed acceptance.
+  created_at: 2026-12-07T13:45:54.479757593Z
+  modified_at: 2026-12-07T13:45:54.479757593Z
+  session_id: 01a250bc5ed5
+- id: 01a250c0-fcc2-75f1-89a9-0636bfc8e7a5
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:38c8882b
+
+    from-review:BUG-2875
+    Reviewed sha: 0465cb0a32378522a7a8da74b2c1190c40c3ea3a
+
+    aida-core/src/conflict.rs:667-698 misses AC2, 'A removal on one side stays removed if the other side left that entry alone.' For a legacy base urls [A, B] with the same UUID but distinct payloads, upstream keeps [A] and local keeps [B]. Each deletion opposes an unchanged entry, so the merged list should be empty. Pairing by occurrence shifts B to slot zero, where upstream matches base A, so B survives. The unchanged-duplicate test never exercises this shift. Match unchanged duplicate payloads before pairing residual edits, or explicitly refuse an ambiguous conflict rather than silently restoring a deleted entry. Pinned main retains A, so this is unmet claimed acceptance.
+  created_at: 2026-12-07T13:45:54.626040317Z
+  modified_at: 2026-12-07T13:45:54.626040317Z
+  session_id: 01a250bc5ed5
+- id: 01a250c0-fd63-7192-8f6d-56eef6eeb59c
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:7145ee54
+
+    from-review:BUG-2875
+    Reviewed sha: 0465cb0a32378522a7a8da74b2c1190c40c3ea3a
+
+    aida-core/src/conflict.rs:640-644 misses the advisor addition, 'if the local status moved away from the base value and back to it while upstream changed it, the pull note also names the dropped local status.' From Approved, let upstream record Approved → In Progress → Approved and local record Approved → Done → Approved. The status merge treats upstream's new history as a change at lines 501-502, but the new note helper exits on equal upstream/base tips before inspecting history. The note should name Done under the same upstream-change rule. Pinned main also omits the note, so this is unmet claimed acceptance.
+  created_at: 2026-12-07T13:45:54.787054539Z
+  modified_at: 2026-12-07T13:45:54.787054539Z
+  session_id: 01a250bc5ed5
 history:
 - id: 01a2506e-c9cf-7932-b5e5-b02dcf325134
   author: joe
