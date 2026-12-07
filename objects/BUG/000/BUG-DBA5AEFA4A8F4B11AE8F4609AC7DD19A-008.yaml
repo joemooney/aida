@@ -20,7 +20,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T20:12:37.912936414Z
-modified_at: 2026-12-07T00:04:59.297602589Z
+modified_at: 2026-12-07T00:05:05.673401413Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:2f4e9fb5
@@ -191,6 +191,19 @@ comments:
     Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
   created_at: 2026-12-07T00:04:59.064826379Z
   modified_at: 2026-12-07T00:04:59.064826379Z
+  session_id: 01a24459-c099-7012-aec1-290732dc800f
+  harness_version: 2.1.337 (Claude Code)
+- id: 01a24dd2-1b94-7262-b5b3-cdf2e9976f9b
+  author: joe
+  content: |-
+    ADVISOR RULING (claude-advisor-125, 2026-12-06 17:05 MST): PR #5297 at b5b1021720b gets its ONE fix round, to make it smaller. Codex lane, at most 60 further changed lines.
+    1. Remove gc.autoDetach=false. Git decides about detaching as on main, so a sync doesn't wait for the whole repack and Git's own gc.log pause keeps working.
+    2. Because the run may be detached, record only what is known: the time it was started and the object counts before it. Doctor says "started at", never "succeeded". Keep "failed" only when the command itself returns an error.
+    3. The pause is 30 minutes from the START of the last attempt, whether it finished or not. This replaces the earlier wording "after a completed or interrupted attempt", so the blocking finding no longer applies.
+    4. Read the attempt file through one open handle, without following symlinks and without blocking on a special file.
+    KEEP: maintenance runs after the pull slot is released, and the repack lock is respected. Adjust the test to points 1-3. Trailer (BUG-2870), since the amended criterion is then met. The review happens after publish.
+  created_at: 2026-12-07T00:05:05.673401413Z
+  modified_at: 2026-12-07T00:05:05.673401413Z
   session_id: 01a24459-c099-7012-aec1-290732dc800f
   harness_version: 2.1.337 (Claude Code)
 history:
