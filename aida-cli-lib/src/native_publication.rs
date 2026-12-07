@@ -237,8 +237,12 @@ pub(crate) fn declare(
     dry_run: bool,
 ) -> Result<()> {
     let main = crate::main_worktree_root_from(tree);
-    let lease =
-        lease_for_tree(&main, tree)?.context("no native publication lease for this seat")?;
+    let lease = lease_for_tree(&main, tree)?.with_context(|| {
+        format!(
+            "no native publication lease for this seat. Nothing was recorded and your edits are untouched. {}",
+            crate::codex_native_sandbox::normal_terminal_publication(tree, Some(&main))
+        )
+    })?;
     // trace:BUG-2827 | ai:codex
     let (store, _, _aliases) = crate::ship_from_seat::host_trailer_store(&main);
     let scope = &lease.scope;

@@ -316,7 +316,7 @@ pub(crate) fn refuse_foreign_add_dir(args: &[String]) -> Result<()> {
 /// reason and the way out, instead of failing later on `index.lock`. In a
 /// seat clone the way out is the host commit and publication
 /// (`aida ship --from-seat <clone> --commit-pending <MSG>` from the main
-/// checkout); anywhere else it is a relaunch in a seat clone. A launch that
+/// checkout); in a linked worktree the operator runs ordinary ship. A launch that
 /// is not native Codex (the posture unset or another posture) is never
 /// refused here.
 // trace:TASK-2712 | ai:claude
@@ -335,13 +335,20 @@ pub(crate) fn refuse_native_publication(posture: Option<&str>, tree: &Path) -> R
         );
     }
     anyhow::bail!(
-        "native Codex sandbox: cannot publish from {}. Codex keeps this tree's git directory \
-         read-only, and only a seat clone's pending work can be committed by the host. Your \
-         edits are untouched. Recovery: relaunch the work in a seat clone \
-         (`aida agent new codex --spec <ID>`), or have the operator publish this tree from the \
-         main checkout",
-        tree.display()
+        "native Codex sandbox: cannot publish from {} because Git metadata is read-only. Your edits are untouched. {}",
+        tree.display(),
+        normal_terminal_publication(tree, None)
     )
+}
+
+// trace:STORY-b6b1278890774ef993d2ebc327862470-930 | ai:codex
+pub(crate) fn normal_terminal_publication(tree: &Path, main: Option<&Path>) -> String {
+    use crate::session_end::shell_single_quote;
+    if let Some((main, clone)) = main.zip(aida_core::seat_clone_detect::seat_clone_root(tree)) {
+        return format!("Leave tested edits uncommitted and ask the operator to review the diff and run `cd {} && aida ship <SPEC> --from-seat {} --commit-pending '<type(scope): summary> (<SPEC>)'` in a normal terminal.", shell_single_quote(&main.to_string_lossy()), shell_single_quote(&clone.to_string_lossy()));
+    }
+    let path = shell_single_quote(&tree.to_string_lossy());
+    format!("Leave tested edits uncommitted and ask the operator to review `git diff HEAD` and untracked files, stage intended new files, then run `cd {path} && aida ship <SPEC> -m '<type(scope): summary>' --no-merge` in a normal terminal, where the worktree’s Git hooks run.")
 }
 
 #[cfg(test)]

@@ -824,7 +824,7 @@ pub(crate) fn agent_new_codex_bg(mut req: CodexBgRequest) -> Result<()> {
     );
     let description = resolve_agent_description(plan.role.as_deref(), req.description.take())?;
     let prompt_args = agent_initial_prompt_args(&config, &plan, &req.prompt);
-    let launch_context = prepare_agent_launch_context(&config, &plan, req.context)?;
+    let launch_context = prepare_agent_launch_context(&config, &plan, req.context, false)?;
 
     eprintln!(
         "{} launching detached codex (stable name: {}) in {}",
