@@ -3476,6 +3476,24 @@ fn resolve_rework_review_inner(
             selected_only,
         )?
     };
+    // A change-keyed review of a promotion or multi-spec change gives the
+    // lane only its own spec's findings, and never that change as a target.
+    // trace:BUG-2633 | ai:claude
+    // A spec label can answer with an event from a change's ledger; that
+    // change, not the label, decides the scope. A spec-only record has none.
+    let origin = |source: &VerdictSource| match source {
+        VerdictSource::Ledger { file, .. } => {
+            let stem = file.file_stem().and_then(|s| s.to_str());
+            stem.and_then(ChangeKey::parse).map(|k| k.as_key())
+        }
+        VerdictSource::File(_) => None,
+    };
+    let mut origins = std::collections::HashMap::<String, String>::new();
+    let scoped_block = |spec: &str, key: &str, review_ref: &str, v: &RecordedVerdict| {
+        use crate::review_verdict_display::{lane_scope, rework_findings_comment_scoped};
+        let scope = lane_scope(project_root, key, &labels, v);
+        rework_findings_comment_scoped(spec, review_ref, v, scope.as_ref())
+    };
     // A spec label can project the same event without the PR-scoped closure.
     let closed_duplicate = |source: &VerdictSource, body: &str| {
         closed_duplicates
@@ -3486,6 +3504,7 @@ fn resolve_rework_review_inner(
         match selection {
             AliasSelection::Selected(s) if closed_duplicate(&s.source, &s.body) => None,
             AliasSelection::Selected(s) => {
+                origins.extend(origin(&s.source).map(|from| (shown.clone(), from)));
                 let at = verdict_recorded_time(
                     &s.verdict,
                     s.order_time.map(|t| t.with_timezone(&chrono::Utc)),
@@ -3506,6 +3525,7 @@ fn resolve_rework_review_inner(
                         if let Some(v) =
                             crate::gate::review_verdict::parse_recorded_verdict(&current.body)
                         {
+                            origins.extend(origin(&current.source).map(|o| (label.clone(), o)));
                             candidates.push((label.clone(), v));
                         }
                     }
@@ -3521,7 +3541,7 @@ fn resolve_rework_review_inner(
                         .iter()
                         .filter(|(_, v)| !v.is_closed() && v.kind.requires_changes())
                         .filter_map(|(key, v)| {
-                            crate::review_verdict_display::rework_findings_comment(&shown, key, v)
+                            scoped_block(&shown, origins.get(key).unwrap_or(key), key, v)
                         })
                         .collect::<Vec<_>>();
                     if !findings.is_empty() {
@@ -3601,15 +3621,12 @@ fn resolve_rework_review_inner(
                 let mut findings = bound
                     .iter()
                     .filter(|(_, v)| !v.is_closed() && v.kind.requires_changes())
-                    .filter_map(|(key, v)| {
-                        crate::review_verdict_display::rework_findings_comment(&shown, key, v)
-                    })
+                    .filter_map(|(key, v)| scoped_block(&shown, key, key, v))
                     .collect::<Vec<_>>();
                 if let Some((v, _)) = &spec_keyed {
                     if !v.is_closed() && v.kind.requires_changes() {
-                        if let Some(block) = crate::review_verdict_display::rework_findings_comment(
-                            &shown, &shown, v,
-                        ) {
+                        let from = origins.get(&shown).unwrap_or(&shown);
+                        if let Some(block) = scoped_block(&shown, from, &shown, v) {
                             findings.push(block);
                         }
                     }
@@ -3657,19 +3674,14 @@ fn resolve_rework_review_inner(
         let review_ref = review_ref_from_verdict_filename(
             &crate::gate::review_verdict::verdict_path(project_root, key),
         );
-        classify(
-            v,
-            crate::review_verdict_display::rework_findings_comment(display_id, &review_ref, v),
-        )
+        classify(v, scoped_block(display_id, key, &review_ref, v))
     };
     // Named by the caller's first label, not the answering partition's: the
     // recurrence guard compares whole blocks, so the same findings must
     // render the same whichever label recorded them.
     let render_spec = |v: &RecordedVerdict| {
-        classify(
-            v,
-            crate::review_verdict_display::rework_findings_comment(&shown, &shown, v),
-        )
+        let from = origins.get(&shown).unwrap_or(&shown);
+        classify(v, scoped_block(&shown, from, &shown, v))
     };
     // trace:BUG-2500 | ai:codex
     let refuse_wait = |v: &RecordedVerdict| waiting_rework_error(&shown, v);
@@ -5312,6 +5324,19 @@ pub(crate) fn handle_queue_work(
         let launch_vendor = resolved_launch_vendor.unwrap_or_else(|| {
             session::HeadlessVendor::parse(vendor).unwrap_or(session::HeadlessVendor::Claude)
         });
+        // Interactive and headless reviews share the pre-setup outage check.
+        // trace:STORY-3134 | ai:codex
+        if !dry_run
+            && !no_launch
+            && !list_sessions
+            && role.eq_ignore_ascii_case("reviewer")
+            && plan.review_target.is_some()
+        {
+            let root = project_root_for_config
+                .as_deref()
+                .context("cannot resolve reviewer launch root")?;
+            crate::vendor_outage::refuse_launch(root, launch_vendor.as_str())?;
+        }
         // BUG-2146: a malformed agents.toml is a refusal naming the file, not a
         // silent "uncontained". trace:BUG-2146 | ai:claude
         let contained_knob = project_root_for_config
@@ -7201,7 +7226,6 @@ pub(crate) fn handle_queue_work(
                 // here, before the reset, so the refusal keeps the prior verdict.
                 // trace:BUG-b6b1278890774ef993d2ebc327862470-045 | ai:claude
                 refuse_unpresentable_contained_reviewer(contained)?;
-                clear_standalone_reviewer_verdict(verdict_path);
                 // The `/aida-review` skill writes the verdict here — it keys off
                 // this env var. Setting it for standalone runs too is what makes
                 // the skill "always write the verdict file" (BUG-226 acceptance).
@@ -8192,6 +8216,10 @@ pub(crate) fn run_standalone_reviewer(
     let reviewer_session = match &launch {
         QueueWorkLaunch::Fresh(id) | QueueWorkLaunch::Resume(id) => id.clone(),
     };
+    // Recheck before clearing the verdict and handing off to the vendor.
+    // trace:STORY-3134 | ai:codex
+    crate::vendor_outage::refuse_launch(project_root, launch_vendor.as_str())?;
+    clear_standalone_reviewer_verdict(verdict_path);
     let (status, log_path, child_grant): (
         std::process::ExitStatus,
         Option<std::path::PathBuf>,
@@ -8711,7 +8739,10 @@ pub(crate) fn run_standalone_reviewer(
     // it; a clean exit returns `Ok(())` so `main` records telemetry.
     // A fresh trusted verdict can settle incomplete AGY execution evidence;
     // actual process/terminal failure still propagates. trace:TASK-2838 | ai:codex
-    if let Some(code) = reviewer_vendor_exit_code(launch_vendor, status, outcome.is_ok()) {
+    if let Some(mut code) = reviewer_vendor_exit_code(launch_vendor, status, outcome.is_ok()) {
+        if watch_prompt.is_some() && code == crate::vendor_outage::LAUNCH_REFUSED_EXIT_CODE {
+            code = 1; // The watcher reserves this code for pre-spawn refusals.
+        }
         // No verdict: return the vendor's code with the recovery text, so
         // the draft reaches the caller like any other error.
         // trace:BUG-2187 | ai:claude
@@ -11298,7 +11329,7 @@ mod bug2656_tests {
                 key,
                 Some(verdict),
                 Some("aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"),
-                None,
+                Some("work"),
                 Some(summary),
                 &findings,
                 "reviewer",
