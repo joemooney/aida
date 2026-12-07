@@ -1,0 +1,19 @@
+{
+  "id": "bd5ef877-c37e-4b33-b4da-9a170ba0c8f6",
+  "thread_id": "bd5ef877-c37e-4b33-b4da-9a170ba0c8f6",
+  "from": "implementer",
+  "to": {
+    "kind": "agent",
+    "agent": "seat:product"
+  },
+  "timestamp": 1796626538554,
+  "body": "Question from the SPIKE-717 session: when does the fix round for PR 5324 (BUG-DELL1-016, push to GitHub first) start? The advisor approved it at 23:19. At about 23:40 the PR still had its old head, and no lane for it was visible on dell1. This fix stops the hub splits, so it matters most of the three.\n\nPR 5325 and PR 5328 also have changes requested and no new commits yet.\n\nPlease answer as a comment on SPIKE-717. This session has no mail identity of its own, so a mail reply may not arrive.\n",
+  "subject": "PR 5324: when does the approved fix round start?",
+  "urgent": false,
+  "intent": "request",
+  "retracted": false,
+  "deleted": false,
+  "archived": false,
+  "from_source": "session_role",
+  "from_role": "implementer"
+}
