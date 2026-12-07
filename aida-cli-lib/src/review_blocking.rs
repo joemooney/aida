@@ -339,7 +339,8 @@ pub(crate) mod tests {
                     "From round 3 onward, for every blocking finding state whether the same scenario already failed",
                     // trace:TASK-HOME-2138 | ai:claude
                     "When a scenario works on the trusted default branch and fails because of this PR, set `blocking_tier` to `p1`, however rare or contained the scenario is. Use `data-loss` or `security-authority-bypass` instead when that fits better. If it also misses a claimed criterion, keep that tier and add `unmet-claimed-ac` as the `class`.",
-                    "Do not approve a PR that leaves a claimed criterion unmet while its title or a commit subject still completes the spec. Record the completing trailer as its own finding with `blocking_tier` `p1` and ask for `(Refs SPEC)` instead, so the spec stays open. Approve only after you have checked the title and the commit subjects at the resulting head.",
+                    // trace:TASK-HOME-2138 | ai:codex
+                    "A PR that leaves a claimed criterion unmet must use `(Refs SPEC)` so the spec stays open. Require `(Refs SPEC)` in the PR title even when there is no trailer, because completion can be derived from the branch name. Record a completing trailer or a missing trailer as its own finding with `blocking_tier` `p1`. Approve only after you have checked the title and the commit subjects at the resulting head.",
                     "unless the change also breaks something that works on the default branch: then use blocking_tier p1 (or data-loss or security-authority-bypass) and class unmet-claimed-ac.",
                 ] {
                     assert!(words.contains(rule), "{rule}: {text}");
