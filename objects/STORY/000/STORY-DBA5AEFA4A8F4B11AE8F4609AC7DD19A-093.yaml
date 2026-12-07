@@ -1,0 +1,34 @@
+id: 01a25212-e619-7500-aba0-2c2adf06231d
+spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-093
+title: 'Review PR-5380: [AI:codex] fix(review): sync a merge hold again when its first sync failed (Refs BUG-2864)'
+description: |
+  Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a251ca`) for branch `bug-2864-resync`.
+
+  - PR: <https://github.com/joemooney/aida/pull/5380>
+  - Branch: `bug-2864-resync` → `main`
+
+  ## Slice of (Refs only — not completed by this PR)
+
+  Commit subjects carry `(Refs SPEC-ID)`: this PR is one slice of a spec that a later PR completes. Review this slice against that spec's acceptance criteria.
+
+  - BUG-2864
+
+  ## Acceptance
+
+  - Generate a structured review prompt with `aida review prompt --pr 5380` and verify each spec's acceptance criteria.
+  - Approve and merge, or request changes by spec id.
+  - Mark this story `completed` once the PR is merged.
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-07T19:54:59.993849997Z
+modified_at: 2026-12-07T19:54:59.993849997Z
+req_type: Story
+filed_at:
+  code_sha: 032e984b2fb0b02f24574acbfb2458d1ed73876c
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: 032e984b2f
+  session: 01a251caeb4b
