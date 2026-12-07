@@ -1,0 +1,28 @@
+id: 01a24e56-352f-78f2-b17d-1589ad692101
+spec_id: TASK-b6b1278890774ef993d2ebc327862470-2139
+title: 'STORY-HOME-919 slice 1: full CI records the merge commit it tested'
+description: |
+  Part of STORY-HOME-919; the signoff comment of 2026-12-06 19:32 MST there is binding (points 2 and 3).
+
+  ## Acceptance
+  - AC1: Every full PR run has a job named `ci-tested: <40-character merge commit>`, written from the commit the run checked out, next to the existing ci-tier marker. Fast runs and pushes to main don't have it.
+  - AC2: A read-only function returns the tested commit, base and tree for a PR head from the newest full run, using latest_runs_at. It checks that the commit's parents are the PR head and a commit on main. Missing, duplicate, malformed, unfinished, red or unreadable means no proof, with the reason.
+  - AC3: No existing gate, required check or landing decision changes.
+
+  Tests: a table for AC2 with recorded responses, no network. At most 200 changed lines.
+status: Approved
+priority: High
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-07T02:30:02.287208440Z
+modified_at: 2026-12-07T02:30:02.287208440Z
+req_type: Task
+filed_at:
+  code_sha: cb3b398b476c900cd02d1cad0c19f298cec77d84
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: d59399faf94
+  vendor: claude
+  session: 01a24459-c099-7012-aec1-290732dc800f
+  harness_version: 2.1.337 (Claude Code)
