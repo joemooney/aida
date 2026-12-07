@@ -24,7 +24,7 @@ priority: High
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-06T16:59:23.539710933Z
-modified_at: 2026-12-07T06:22:00.392867816Z
+modified_at: 2026-12-07T07:41:56.068641792Z
 req_type: Story
 tags:
 - area:review-workbench
@@ -173,6 +173,15 @@ comments:
     Tests still missing: folder collapse and the complete list, placement and all actions of inline cards in a browser, and escaping and binary files in Files Changed.
   created_at: 2026-12-07T06:22:00.392867816Z
   modified_at: 2026-12-07T06:22:00.392867816Z
+- id: 01a24f73-c1e4-7370-8cb7-d60d06e2e6b8
+  author: aida-auto-bump
+  content: |-
+    [aida:refs-landing] 9b274678a1b9
+    A reference merge (commit 9b274678a1b9, `(Refs STORY-3559)`) landed while this spec was Approved, so it stays open: a reference completes only a spec the implementer marked Done. If the merged work finished it, mark it Done or Completed; otherwise the remaining slices keep it open.
+  created_at: 2026-12-07T07:41:56.068634005Z
+  modified_at: 2026-12-07T07:41:56.068634005Z
+  session_id: 01a24459-c099-7012-aec1-290732dc800f
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a24c6b-239e-75b2-a8f2-b19104b695d2
   author: joe
