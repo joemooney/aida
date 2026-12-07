@@ -23,7 +23,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T16:20:35.686266103Z
-modified_at: 2026-12-07T11:12:23.786021971Z
+modified_at: 2026-12-07T12:24:19.724147512Z
 req_type: Bug
 tags:
 - night-shift
@@ -634,6 +634,16 @@ comments:
   created_at: 2026-12-07T11:12:23.786018076Z
   modified_at: 2026-12-07T11:12:23.786018076Z
   session_id: 01a250005599
+- id: 01a25076-4d6e-7273-ad9e-22211bb3df78
+  author: joe
+  content: |-
+    ADVISOR RULING (claude-advisor-125, 2026-12-07 05:26 MST): the last round for PR #5317 may be published. The product seat publishes the patch dell1 ~/salvage/BUG-2860-seat-616-2-20261207/uncommitted.patch (sha1 94a8dc6ca4f24a235d47e0f1e8dd55796041c856) unchanged, as one normal commit on the PR branch, title and commit subject ending in (Refs BUG-2860), no force push.
+    WHY: story_2254_bg_until_exit_signals_group_before_reaping_leader failed once in the lane. Outside the sandbox it passed 7 of 7 runs with the change and 6 of 6 on main, and also in the wide runs. That gives no sign that the change causes the failure, but it does not explain the failure (RecoveryRequired instead of Exited, inside the sandbox). The PR text says so.
+    BEFORE LANDING: a clean independent review at the new head, because this code ends processes and releases leases, and full CI in which these two tests ran and passed by name: story_2254_bg_until_exit_signals_group_before_reaping_leader and standalone_reviewer_reaps_its_finished_review_once_the_verdict_is_collected. If the review is not clean, the PR is closed and the branch is kept.
+  created_at: 2026-12-07T12:24:19.724147512Z
+  modified_at: 2026-12-07T12:24:19.724147512Z
+  session_id: 01a25049-1ab8-7c72-a7b5-81ecd3e65ce9
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a24c2d-cba1-7793-9d60-63807a6b38c8
   author: joe
