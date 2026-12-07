@@ -11,12 +11,12 @@ description: |
   - AC3: Nothing calls it for a landing yet.
 
   Tests: a table with one row per reason. At most 200 changed lines.
-status: Done
+status: NeedsAttention
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T02:32:11.110427479Z
-modified_at: 2026-12-07T17:53:10.721957932Z
+modified_at: 2026-12-07T17:53:26.411174134Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:37d24631
@@ -179,6 +179,12 @@ comments:
   created_at: 2026-12-07T17:53:10.721954207Z
   modified_at: 2026-12-07T17:53:10.721954207Z
   session_id: 01a251a00680
+- id: 01a251a3-9ca8-7343-a19e-b62ecd95e84e
+  author: aida-orchestrator
+  content: 'Shelved by leases::shelve_spec_on_failure during reviewer: verdict:request-changes'
+  created_at: 2026-12-07T17:53:26.696250610Z
+  modified_at: 2026-12-07T17:53:26.696250610Z
+  session_id: 01a251a00680
 history:
 - id: 01a2508a-3ba7-7193-a1e6-a8a8c80d6686
   author: joe
@@ -231,6 +237,14 @@ history:
   timestamp: 2026-12-07T17:47:18.123935587Z
   session_id: 01a2517e0f60
   changes: []
+- id: 01a251a3-9ca8-7343-a19e-b615af8a444f
+  author: aida-orchestrator
+  timestamp: 2026-12-07T17:53:26.696245114Z
+  session_id: 01a251a00680
+  changes:
+  - field_name: status
+    old_value: Done
+    new_value: NeedsAttention
 filed_at:
   code_sha: cb3b398b476c900cd02d1cad0c19f298cec77d84
   branch: main
@@ -240,3 +254,18 @@ filed_at:
   vendor: claude
   session: 01a24459-c099-7012-aec1-290732dc800f
   harness_version: 2.1.337 (Claude Code)
+failure_reason:
+  phase: reviewer
+  phase_index: 3
+  kind: verdict:request-changes
+  detail: |-
+    Round 1 full sweep for TASK-4336 (origin TASK-b6b1278890774ef993d2ebc327862470-2140).
+    AC1: verified by the source assertions in cargo test -p aida-cli-lib train_ci_config for defaults, allowed values and invalid warnings, and the trusted loader and config show row at landing_policy.rs:542–544 and config_cmd.rs:3539–3574. The command-level coverage gap is listed below.
+    AC2: unverified. The source table in cargo test -p aida-cli-lib train_ci_decisions covers all return reasons and the multi-PR refusal, but static evaluation shows a wrong skip for the tracked nextest gate config. The check-name parity assertion is in cargo test -p aida-cli-lib train_ci_merge_hold_check_matches_landing_policy.
+    AC3: verified by a call-site sweep of the pinned landed tree and inspection of gate/train_ci.rs:104–158. The only caller is the test; the missing regression guard is listed below.
+    The advisor’s 09:33 MST brief supersedes the worksheet’s 200-line limit with 230. The complete landed diff changes 215 lines across nine files. Gate kernel registration and the one-site probe inventory match that brief. The proof reader dependency #5351 is already on pinned main.
+    Reviewed original head a5e10a7cc75aa7b6515a772bbf798b46cd03ec86 as landed in tree da9eb4f6a62412a5e227cc89c160267cc0cca49f on protected main f2ffc5deb9e350df96b2131cfc8f57c2f313d5b7. The head is one commit behind; the intervening intent-transport change does not affect these findings. Exact-head FAST gates and compilation were pending and merge-hold-gate passed. No local tests or builds ran; the named commands identify source evidence.
+    Findings cover the omitted nextest gate config, the completing title and commit subject, gate test gaps for the path list and no-landing-call boundary, the config display test gap, and the documentation fallback.
+  recovery_hint: address the review findings, move TASK-4336 back to In Progress, and clear the PR hold only after approval
+  shelved_by: advisor
+  shelved_at: 2026-12-07T17:53:26.411174134Z
