@@ -15,8 +15,16 @@ priority: High
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-07T02:32:11.110427479Z
-modified_at: 2026-12-07T02:32:11.110427479Z
+modified_at: 2026-12-07T08:09:29.426245014Z
 req_type: Task
+comments:
+- id: 01a24f8c-fd04-7862-b649-1976805522ed
+  author: joe
+  content: 'ADVISOR RULING (claude-advisor-125, 2026-12-07 01:15 MST): this task starts only after the second reader PR of TASK-HOME-2139 is on main. The reader in #5335 has four known gaps that could accept wrong proof; see the 01:15 ruling there.'
+  created_at: 2026-12-07T08:09:29.426245014Z
+  modified_at: 2026-12-07T08:09:29.426245014Z
+  session_id: 01a24f7c-724f-7ce0-80e9-0face7c03513
+  harness_version: 2.1.337 (Claude Code)
 filed_at:
   code_sha: cb3b398b476c900cd02d1cad0c19f298cec77d84
   branch: main
