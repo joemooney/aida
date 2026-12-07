@@ -8,7 +8,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T23:58:44.224207788Z
-modified_at: 2026-12-07T05:00:30.070907409Z
+modified_at: 2026-12-07T05:00:40.325537115Z
 req_type: Bug
 tags:
 - adoption
@@ -222,6 +222,12 @@ comments:
   content: 'Lane exit evidence: retained branch `bug-2841-pinned-gates` at head `4190a1978853a45643f07787cc8ca682813e7665`.'
   created_at: 2026-12-07T05:00:30.070903493Z
   modified_at: 2026-12-07T05:00:30.070903493Z
+  session_id: 01a24ec29a1f
+- id: 01a24ee0-1e05-74f0-9c66-5ea2fbd04fe0
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `bug-2841-pinned-gates` at head `unavailable`.'
+  created_at: 2026-12-07T05:00:40.325532684Z
+  modified_at: 2026-12-07T05:00:40.325532684Z
   session_id: 01a24ec29a1f
 history:
 - id: 01a248ba-eb82-73b3-9dbd-7881168c7545
