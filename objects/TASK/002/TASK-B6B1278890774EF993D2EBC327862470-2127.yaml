@@ -15,7 +15,7 @@ priority: Medium
 owner: codex-implementer-777
 feature: Uncategorized
 created_at: 2026-12-06T16:26:26.892923936Z
-modified_at: 2026-12-07T06:51:09.027375310Z
+modified_at: 2026-12-07T07:01:02.714046534Z
 req_type: Task
 tags:
 - review-engine
@@ -126,6 +126,24 @@ comments:
   content: 'Returned from NeedsAttention to In Progress via `aida edit --status`. It was punted on: design-fork: The 250-line AC1 draft checks citation presence but can still suppress an unchanged helper made reachable by a new caller, and raw prompt text can impersonate a source section. Decide whether the first slice should abstain for uncertain entry paths or expand the slice to ship structured source provenance and comparative caller evidence.. No triage reason was given.'
   created_at: 2026-12-07T06:51:09.027368824Z
   modified_at: 2026-12-07T06:51:09.027368824Z
+- id: 01a24f50-599c-7811-991d-bd1ebf9462f8
+  author: joe
+  content: |-
+    ## Implementer self-review
+
+    Reviewed HEAD: 99cc20a0cb26ade46760b260686b5cb8a15376bf. Inspected the merge-base diff, the subsequent working-tree changes (binary diff SHA-256 f02d5990d5039fec97d6c045869cbc188d816d11a61765215dbb96b320547e57), and the untracked inventory. The combined AC1 slice is 331 changed lines, with more than 31 lines of fixtures and test assertions.
+
+    AC1: [evidence: behavioral-test] The two requested cases live in aida-cli-lib/src/review_prepare.rs:10917. Both passed in an isolated Rust harness that compiles the production verdict parser, application logic, and host citation verifier against Git-generated patches. A new public caller of an unchanged helper keeps the finding and explains why. The existing public entry that calls the same target on both sides allows the refutation. The repository fixture also asserts caller and type handling, JSON and SARIF dispositions, and the severity gate. The full test-touched run is still waiting for the Cargo build-directory lock.
+
+    AC2 is outside this Refs-only slice. The pinned baseline results and sealed holdout roster remain available for the separate comparison.
+
+    Probe findings and fixes: (1) Host file keys match exactly and the parser trims surrounding whitespace on both quote operands. Both batch routes use the same verifier. (2) Raw hunk rows, rather than rendered section headings, establish provenance. The verifier ignores clipped lines, refuses deletions as head evidence, and requires a context row for a comparative claim. (3) A missing file or incomplete patch set leaves comparative claims unresolved. Verdict indexes retain the existing one-per-finding checks. (4) A changed caller of an unchanged helper and an unseen file both fail verification. Unresolved reasons remain adjacent to findings and use the existing terminal/Markdown escaping or structured output. (5) Runner authority and containment paths have no changes.
+
+    Residual risks: The host checks supplied text, direct call evidence and changed references to the named symbols. The Challenger still judges whether a guard applies and whether an entry path depends on indirect dispatch, aliases, or language-specific semantics. The cross-language verifier has no general reachability analysis. The Challenger can misclassify a scoped objection as other.
+
+    Publication: TASK-4313 is in progress. This native linked worktree refuses the commit at index.lock and aida ship refuses direct publication. The revised diff remains in the designated worktree for host publication with (Refs TASK-4313).
+  created_at: 2026-12-07T07:01:02.714046534Z
+  modified_at: 2026-12-07T07:01:02.714046534Z
 history:
 - id: 01a24c6b-2665-75e2-a1ad-1496373a1049
   author: joe
