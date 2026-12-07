@@ -27,7 +27,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T14:39:58.307943759Z
-modified_at: 2026-12-07T16:01:21.643633641Z
+modified_at: 2026-12-07T16:01:24.598177385Z
 req_type: Bug
 comments:
 - id: 01a250f4-13b4-7750-9f96-4f388f28040e
@@ -98,6 +98,25 @@ comments:
   content: 'Advisor ruling: One fix round for #5366 (branch bug-2891-finished-pr-findings, base integration) from fc7e6e04afd: follow the ADVISOR BRIEF comment of 2026-12-07 09:05. At most 280 changed lines for the whole PR.'
   created_at: 2026-12-07T16:01:12.901540912Z
   modified_at: 2026-12-07T16:01:12.901540912Z
+  session_id: 01a2511d-64fe-7752-85fa-89000a0d3db4
+  harness_version: 2.1.337 (Claude Code)
+- id: 01a2513d-099b-7252-a104-02e52bac90aa
+  author: joe
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (PR #5366):
+    Verdict: CHANGES REQUESTED
+    Reviewed commit: fc7e6e04afd0
+    Recorded: 2026-12-07T15:56:39.252845867+00:00
+    Findings:
+    1. F1. Preserve attributable findings from an open combined review. At work.rs:3521–3529, a still-open promotion PR with a single bound refusal and a finding that names this spec is rendered by lane_scope, then discarded when PickupChange.open is None. For a promotion with no spec title/body/branch credit, the branch resolver intentionally excludes it (pr_lookup.rs:1078) and the fallback spec search cannot match it; this supplies no evidence that the bound PR is closed. Main aaeba1af37472671ff856013e6543dc9dc7736e0 retains the scoped actionable finding through the same resolver (BUG-2633). At this head the implementer sees only a history notice. Check the originating change's state where a bound verdict can supply relevant lane-scoped findings, preserving BUG-2633 scoping.
+    2. F2. Preserve the cluster anchor's open-review lookup. For a multi-entry epic pickup with a PR that credits only the epic anchor, no child resolves a rework change in branch selection and none resolves the parent PR in the per-entry waiting loop. At work.rs:3276–3295 the returned observation is the first child's; work.rs:6040 then reuses it for the epic anchor. Main aaeba1af37472671ff856013e6543dc9dc7736e0 separately queries the anchor and first child during final lookup, so an unbound PR-keyed refusal on the epic PR supplies the cluster prompt's findings (and a WAITING verdict refuses launch). This head can start without either. Keep an observation for the actual anchor+first-member scope while preserving per-member waiting checks.
+    3. F3. Durable comments can lose the origin before the new filter sees them. AC1 says finished PR findings are 'never presented as the authoritative task of a new pickup', AC2 forbids the previous-commit claim on a fresh branch, and AC4 requires reporting an unreadable state without overriding an explicit brief. queue rework persists resolver output (queue_cmd/rework.rs:785); render_spec passes the spec as review_ref even for a ledger-projected PR verdict (work.rs:3718). Scoped combined-review rendering also deliberately uses the spec in the header (review_verdict_display.rs:187). On a lane with only that durable comment, findings_change at rework_direction.rs:476 returns None and keep treats it as spec-only. With the origin PR merged, or its state unreadable, the full authoritative block and previous-round sentence can survive; the unreadable-state diagnostic is absent. Persist and read source change provenance independently of the heading, and address legacy projections without conflating them with genuine spec-only findings.
+    4. F4. AC3 says 'Findings of the spec’s open PR lead the prompt as today.' With no local verdict, an older durable comment for the selected open PR and a newer durable comment for a different finished PR, rework_direction.rs:519–528 chooses the newest comment first and then drops it. The resulting prompt has no actionable findings even though the open PR has a valid durable block. Filter historical comments before choosing the latest eligible block and test that both the active findings and the history notice can appear.
+    5. F5. AC3 says 'Findings of the spec’s open PR lead the prompt as today.' Given an older current refusal keyed by the selected open PR and a newer spec-label verdict projected from a different, now-closed PR, work.rs:3760–3774 picks the newer historical refusal before scoped_block at work.rs:3524–3526 changes it into an empty Available result. The prompt loses the actual open PR's refusal and suppresses durable fallback. In the mixed-wait paths an empty block also still satisfies the candidate count (work.rs:3579–3590 and 3654–3670), so a historical refusal can silence a live wait without supplying any work. Discard historical candidates before ordering or deciding whether actionable findings outweigh a wait.
+    6. F6. AC1 says findings for a merged or closed PR are 'never presented as the authoritative task of a new pickup.' For a PR just merged whose GitHub search row still appears in the open results (the documented BUG-2163 lag), branch selection can return that PR from pr_lookup.rs:134–150, which does not ask for the row's live state. At work.rs:3283–3286 any selected key is accepted as open, bypassing the new checked state path. A still-present refusal for that key can therefore lead the prompt after the PR is terminal. Require state-bearing evidence for the selected key as well, retaining explicit branch disambiguation.
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-12-07T16:01:24.379011696Z
+  modified_at: 2026-12-07T16:01:24.379011696Z
   session_id: 01a2511d-64fe-7752-85fa-89000a0d3db4
   harness_version: 2.1.337 (Claude Code)
 history:
