@@ -1,10 +1,7 @@
 job: fleet-heartbeat
-last_run: 2026-12-07T21:18:07.192986283Z
+last_run: 2026-12-07T22:28:58.104032443Z
 last_by:
   seat: advisor
-  session: 01a2524c-d51e-79b1-ad0c-f2e46ff3bc77
+  session: 01a2529e-3ec3-7bf0-b614-5eefb8583019
   vendor: claude
 result: done
-note: '12 open PRs; promotion 110 landed; #5383 landing on green CI; reviews of #5379 and #5388 running; fix rounds queued for #5384 #5385 #5387; nothing stalled; aida ps timed out at 90 s'
-due_since: 2026-12-07T22:20:38.454495223Z
-due_reason: every 1h
