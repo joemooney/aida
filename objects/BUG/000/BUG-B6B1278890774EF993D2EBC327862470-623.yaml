@@ -23,7 +23,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T08:32:06.914052307Z
-modified_at: 2026-12-07T19:35:05.036403238Z
+modified_at: 2026-12-07T19:35:26.768855052Z
 req_type: Bug
 tags:
 - area:sync
@@ -489,6 +489,13 @@ comments:
     Reason for not closing it: main loses one-sided changes in an ordinary pull today, and the remaining fault needs repeated IDs in an old list. Then one delta review of conflict.rs. If it finds another loss against main, the PR is closed and the branch kept.
   created_at: 2026-12-07T19:35:05.036403238Z
   modified_at: 2026-12-07T19:35:05.036403238Z
+  session_id: 01a251c9-b665-7161-8ab9-6aeb38b1fc05
+  harness_version: 2.1.337 (Claude Code)
+- id: 01a25200-fdd8-7282-9ed3-d52c8030e938
+  author: joe
+  content: 'Advisor ruling: Shrink round: lists with a repeated ID stay as upstream has them. See the ADVISOR BRIEF of 2026-12-07 12:42.'
+  created_at: 2026-12-07T19:35:26.424032157Z
+  modified_at: 2026-12-07T19:35:26.424032157Z
   session_id: 01a251c9-b665-7161-8ab9-6aeb38b1fc05
   harness_version: 2.1.337 (Claude Code)
 history:
