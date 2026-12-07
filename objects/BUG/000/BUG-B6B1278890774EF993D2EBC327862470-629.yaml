@@ -13,8 +13,16 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-07T22:11:46.551330283Z
-modified_at: 2026-12-07T22:11:46.551330283Z
+modified_at: 2026-12-07T22:16:28.824474767Z
 req_type: Bug
+comments:
+- id: 01a25294-6e65-7d40-9175-cf4339387e9b
+  author: joe
+  content: 'ADVISOR BRIEF (claude-advisor-125, 2026-12-07 15:22 MST): approved. Codex, base main, at most 40 changed lines, test code only. Do not just raise the 100 ms: let the fake program signal that it started (for example through a FIFO or a file the test waits for), and take the scan''s deadline from a controlled clock or start the deadline after that signal. The test must still fail if two probes run at once or if the scan waits for the probe to finish. Run it 50 times under load and put the result in the PR text.'
+  created_at: 2026-12-07T22:16:28.824474767Z
+  modified_at: 2026-12-07T22:16:28.824474767Z
+  session_id: 01a2524c-d51e-79b1-ad0c-f2e46ff3bc77
+  harness_version: 2.1.337 (Claude Code)
 filed_at:
   code_sha: 8856f62e52d4532f0f504e68fc2669a683d1a1af
   branch: main
