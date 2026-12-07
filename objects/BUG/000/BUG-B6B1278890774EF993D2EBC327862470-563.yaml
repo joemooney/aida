@@ -20,12 +20,12 @@ description: |-
   - AC1: when the host commits a lane's pending work, publication binds the fast gate to the resulting seat head: re-run the fast gate on it, or bind the existing pass when the committed tree equals the gated tree (tree-hash equality). It must not fail closed on a tree-identical commit.
   - AC2: if binding is genuinely impossible, the lane exits with an actionable message naming , and the watch/lane-end reports it as 'publish pending' (not a generic failure).
   - AC3: tests: pending work committed by the host after a passing gate on the same tree publishes successfully; a tree that differs from the gated one still refuses.
-status: Approved
+status: InProgress
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-30T16:28:45.560447889Z
-modified_at: 2026-12-06T22:29:01.700325850Z
+modified_at: 2026-12-07T01:25:15.176638450Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:14e080fd
@@ -418,6 +418,13 @@ history:
   - field_name: status
     old_value: NeedsAttention
     new_value: Approved
+- id: 01a24e1a-e528-7c73-8898-aecb86fdd607
+  author: aida-session-start
+  timestamp: 2026-12-07T01:25:15.176637211Z
+  changes:
+  - field_name: status
+    old_value: Approved
+    new_value: InProgress
 execution_mode: drive
 filed_at:
   code_sha: c4dc7d0134843fdda7f1a754ce5b0831ac091276
