@@ -26,7 +26,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T21:24:37.009153481Z
-modified_at: 2026-12-07T11:48:01.168183101Z
+modified_at: 2026-12-07T11:57:25.415371600Z
 req_type: Bug
 comments:
 - id: 01a24da5-daf0-7820-8be5-deb4305ca20f
@@ -133,6 +133,22 @@ comments:
     A reference merge (commit 514787ea6c51, `(Refs BUG-2871)`) landed while this spec was Approved, so it stays open: a reference completes only a spec the implementer marked Done. If the merged work finished it, mark it Done or Completed; otherwise the remaining slices keep it open.
   created_at: 2026-12-07T08:35:54.447588526Z
   modified_at: 2026-12-07T08:35:54.447588526Z
+- id: 01a2505d-abdd-73c2-b594-a4038213a0b7
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: a3379c02a942950e4e15af0a7badc5958d5e4403. The merge-base diff against origin/main and the diff against origin/integration were empty at HEAD. Reviewed the two-file worktree diff and checked for untracked files. This is the manual-verifier slice of BUG-2871. The parent CI exhaustion criteria remain open.
+
+    - AC1: [evidence: behavioral-test] PASS. docs/cli/verify-manual.py:107 shares a future keyed by the exact argv words, including the stderr used at line 563. tests/test_verify_manual.py:79 calls the flag, existence, and rejection readers for the same path. A separate overlapping-caller probe confirmed one initial invocation per path.
+    - AC2: [evidence: behavioral-test] PASS. docs/cli/verify-manual.py:171 prefetches inventory help and line 285 merges chapter citations in file order. tests/test_verify_manual.py:95 compares serial and parallel output across chapters with missing flags, forces out-of-order answers, and checks the two-worker limit.
+    - AC3: [evidence: behavioral-test] PASS. docs/cli/verify-manual.py:116 releases the first-attempt slot before draining active probes for a 60-second retry. tests/test_verify_manual.py:79 exercises a recovered timeout and reports the command path after two failed starts. A separate overlapping-probe check confirmed the retry started alone.
+
+    Deep pass. The shared cache uses the subprocess argv words for string and tuple callers. The existing parsers still consume their respective streams with the same match rules. I checked single and overlapping callers, zero-input static execution, multiple chapters, and a repeated failing command. The only intentional output divergence is a failed probe after its retry. The changes introduce no authority path and preserve the existing tests.
+  created_at: 2026-12-07T11:57:25.415371600Z
+  modified_at: 2026-12-07T11:57:25.415371600Z
+  session_id: 01a250543048
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a24d44-8452-7ed0-824f-2a2c1af987f7
   author: joe
