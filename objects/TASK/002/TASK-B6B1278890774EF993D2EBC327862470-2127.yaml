@@ -15,7 +15,7 @@ priority: Medium
 owner: codex-implementer-777
 feature: Uncategorized
 created_at: 2026-12-06T16:26:26.892923936Z
-modified_at: 2026-12-07T17:50:56.352650329Z
+modified_at: 2026-12-07T17:52:21.263185790Z
 req_type: Task
 tags:
 - review-engine
@@ -228,6 +228,22 @@ comments:
   modified_at: 2026-12-07T17:50:56.352650329Z
   session_id: 01a2517c-f76f-7440-95ef-b441586f0d16
   harness_version: 2.1.337 (Claude Code)
+- id: 01a251a2-9da4-7e81-85d0-49586baef7e8
+  author: joe
+  content: |
+    ## Restart sketch for TASK-4313
+
+    Start a fresh branch from origin/main after sign-off. Keep AC1 to one Refs PR with at most 250 changed lines including tests. Preserve the closed PR's branch, working folder and AC2 benchmark data.
+
+    - Dispatch on the resolved Challenger runner before constructing the prompt or parsing a verdict. A custom runner receives main's legacy prompt and uses main's existing schema, parser and verdict rules. Evidence metadata in a custom reply is ignored, including an unknown basis and an out-of-range number in a line field. Only the built-in path requests and decodes evidence. For its optional fields, capture raw JSON tokens and decode each as a string independently so a valid non-string token cannot invalidate a reply. Verify required fields and verdict indexes as on main.
+    - For a built-in scoped refutation, use host-supplied patch rows for citation provenance. Accept unchanged reachability only when the supplied direct entry path is supported on both sides. Keep uncertain findings visible and counted, with a short evidence reason. Reuse the unchanged-helper/new-caller and unchanged-valid-entry fixtures. State the limit on indirect or aliased reachability explicitly.
+    - Use the recorded unresolved evidence reason as the sole new exclusion from fix generation, SARIF fixes and Workbench patch export. Both SARIF writers carry the reason. Import and enrichment use the same reason predicate so they agree on eligible rows and fix indexes. Main's legacy unchallenged marker alone keeps the existing treatment, including findings from a Challenger timeout.
+
+    Regression fixtures cover legacy custom replies with absent and unknown basis plus line:1e400, malformed optional metadata in a built-in reply, and a report containing both a timeout-only finding and a finding with a recorded evidence reason. Assert that only the reason-bearing row is excluded from fix selection and patch export, that both SARIF writers retain the reason without a proposed fix, and that both findings still count toward the severity gate. Run one targeted Cargo command and make check-ci-fast before host publication. AC2 stays separate.
+
+    Implementation awaits advisor sign-off.
+  created_at: 2026-12-07T17:52:21.263185790Z
+  modified_at: 2026-12-07T17:52:21.263185790Z
 history:
 - id: 01a24c6b-2665-75e2-a1ad-1496373a1049
   author: joe
