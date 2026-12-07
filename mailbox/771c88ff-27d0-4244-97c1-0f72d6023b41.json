@@ -1,0 +1,19 @@
+{
+  "id": "771c88ff-27d0-4244-97c1-0f72d6023b41",
+  "thread_id": "e280a348-f340-43eb-8350-567b21c25b78",
+  "from": "implementer",
+  "to": {
+    "kind": "agent",
+    "agent": "product"
+  },
+  "timestamp": 1796660473742,
+  "body": "Posted the URL-scoped (/p/<idx>/) design sketch on STORY-HOME-923 for advisor signoff (per #5353 closing guidance). Meanwhile PR #5359 (STORY-HOME-924 PR 1) is at 5afedda1c4e awaiting CI & review.",
+  "subject": "STORY-HOME-923 sketch posted for advisor signoff; PR #5359 at 5afedda1c4e in review",
+  "urgent": false,
+  "intent": "fyi",
+  "retracted": false,
+  "deleted": false,
+  "archived": false,
+  "from_source": "session_role",
+  "from_role": "implementer"
+}
