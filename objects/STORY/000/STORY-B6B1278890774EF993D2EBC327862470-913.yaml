@@ -24,7 +24,7 @@ priority: High
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-06T16:59:23.539710933Z
-modified_at: 2026-12-07T06:08:37.507568737Z
+modified_at: 2026-12-07T06:22:00.392867816Z
 req_type: Story
 tags:
 - area:review-workbench
@@ -145,6 +145,34 @@ comments:
     One more cosmetic note from the browser check of PR #5284 at fbe841d5b73: in the split view of Files Changed, there is a blank gap above and below each inline finding card. Not changed in #5284.
   created_at: 2026-12-07T06:08:37.507568737Z
   modified_at: 2026-12-07T06:08:37.507568737Z
+- id: 01a24f2a-94c8-7a12-a835-8645cd12b5e8
+  author: dirtlab
+  content: |
+    Follow-up notes from the review of PR #5284 at fbe841d5b73. The advisor ruled on 2026-12-06 that these don't block the PR. They are open points of this story, all about Files Changed in the review workbench.
+
+    What the list and the diff show:
+    - A file replaced by a folder (or the reverse) is listed with 0 added and 0 deleted lines, and its diff can't be opened.
+    - Valid file names that start with "-" or contain a backslash are missing from the list, without a notice.
+    - A change of file mode only (for example 100644 to 100755) shows "No text hunks to display" instead of the mode change.
+    - Inline findings use line numbers of the current checkout. If the checkout has changed since the review, a card can appear at the wrong line of the reviewed diff.
+    - The first-commit case uses a fixed SHA-1 empty tree. It fails in SHA-256 repositories, and a shallow clone can be mistaken for a first commit.
+
+    Actions:
+    - The inline card has no Waive button.
+    - If a filter on the Findings tab hides the finding, Comment, Open Finding and Explain from Files Changed open a different one.
+    - Actions send only the finding number. If another tab has switched to a different report, the action can hit a finding there. The Findings tab has the same problem.
+    - After a refresh, a selected file stays selected even if it is no longer in the list.
+    - Open in Editor doesn't encode "#" and "?" in file names.
+    - Folders named "constructor" or "__proto__" start collapsed, and "__proto__" can't be opened.
+
+    Speed and limits:
+    - A diff with very many short lines (about 130,000 rows fit under the size limit) can stall the browser. It needs a row limit.
+    - The exclusion rules of the compared commits are read without a size or time limit.
+    - Every file request builds the whole list again, and quick clicks start duplicate requests.
+
+    Tests still missing: folder collapse and the complete list, placement and all actions of inline cards in a browser, and escaping and binary files in Files Changed.
+  created_at: 2026-12-07T06:22:00.392867816Z
+  modified_at: 2026-12-07T06:22:00.392867816Z
 history:
 - id: 01a24c6b-239e-75b2-a8f2-b19104b695d2
   author: joe
