@@ -23,7 +23,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T16:20:35.686266103Z
-modified_at: 2026-12-07T10:15:49.189240839Z
+modified_at: 2026-12-07T10:34:23.921462736Z
 req_type: Bug
 tags:
 - night-shift
@@ -608,6 +608,26 @@ comments:
   modified_at: 2026-12-07T10:05:25.719477556Z
   session_id: 01a24fe1-c7c7-79f1-b1a0-f380fb10b342
   harness_version: 2.1.337 (Claude Code)
+- id: 01a25011-a8ba-7ac2-a55c-e497471c349a
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: d5d64a9ce3e76c6321b03297ee057159769ae7ca on bug-2860-s2, the merge-base diff from origin/main at 24f764019f5de33f711be4dbea718164cad7a8ab, and the pending diff against HEAD. No untracked additions.
+
+    - AC1: [evidence: behavioral-test] The slice preserves classification and teardown admission checks around each checkpoint (session_reap.rs:2650). The failed and late classification saves in bug_2860_restarts_from_listed_group_checkpoint exercise refusal. A whole-tick deadline guarantee remains outside the slice.
+    - AC2: [evidence: behavioral-test] The atomic write in shift.rs:625 replaces only the separate cursor file. The reap saves the empty cursor before orphan-pin discovery and skips discovery when that save fails (session_reap.rs:2729). The fixture at bug_home_024_finished_lease_tests.rs:664 accepts legacy state, verifies its exact bytes across reap, removes the last lease, and reloads the empty cursor to revisit the surviving lease.
+    - AC3: N/A for this Refs slice. Linear classification and measured backlog throughput remain deferred.
+    - AC4: [evidence: behavioral-test] The interruption and listed-group fixtures reload disk checkpoints after injected interruptions and soft exits. Production callback wiring and the failed/late saves at teardown admission remain the two deferred review notes.
+    - AC5: N/A for this Refs slice. The session cap remains deferred.
+
+    Probe findings. The writer and reader use identical session ID bytes, and a zero-byte file or read error starts at the beginning. The legacy field is ignored by ordinary JSON deserialization. Empty inventories wrap, single-lease interruptions retain the existing admission behavior, and the two-lease case exercises wrap after the last teardown. All cursor writes are reached through the live tick under the existing tick lock. The resume writer uses its own state file. The existing end-of-tick shift-state write can still race resume, as on main. The existing lease predicates and teardown authorization remain in place. A failed checkpoint admits no lease work. The writer inventory records the new local write site.
+
+    The working patch changes 130 lines. The production Rust diff changes 71 lines, up 13 from 58. Including the writer inventory entry gives 72 lines, up 14. Formatting, whitespace and the store-writer inventory passed. The first shift/reap run executed both BUG-2860 fixtures successfully and returned 101 for two existing reviewer fixtures. The final-source candidate, same-seat baseline comparison, FAST and final guard receipts are tracked in the lane.
+  created_at: 2026-12-07T10:34:23.921462736Z
+  modified_at: 2026-12-07T10:34:23.921462736Z
+  session_id: 01a250005599
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a24c2d-cba1-7793-9d60-63807a6b38c8
   author: joe
