@@ -934,7 +934,7 @@ fn scan_reapable_leases(project_root: &std::path::Path) -> ReapReport {
     scan_reapable_with(project_root, |pr| reap_pr_terminal(project_root, pr))
 }
 
-fn reap_pr_terminal(project_root: &std::path::Path, pr: u32) -> Option<bool> {
+pub(crate) fn reap_pr_terminal(project_root: &std::path::Path, pr: u32) -> Option<bool> {
     crate::queue_cmd::review_pr_is_merged_or_closed(
         project_root,
         pr,
@@ -2593,6 +2593,7 @@ fn short_id(id: &str) -> &str {
 // trace:STORY-1218 | ai:claude
 // trace:BUG-2710 | ai:codex
 // trace:BUG-2667 | ai:codex
+#[cfg(test)]
 pub(crate) fn reap_quiet(
     project_root: &std::path::Path,
     state: &mut ShiftState,
@@ -2603,7 +2604,7 @@ pub(crate) fn reap_quiet(
     })
 }
 
-fn reap_quiet_with(
+pub(crate) fn reap_quiet_with(
     project_root: &std::path::Path,
     state: &mut ShiftState,
     expired: impl Fn() -> bool,
@@ -2613,15 +2614,20 @@ fn reap_quiet_with(
         next_session: state.reap_next_session.clone(),
         ..Default::default()
     };
+    let _sweep = crate::forge_confirmation::Sweep::new();
+    let gc = "setup registry GC";
+    if !expired() && !state.reap_skips.contains_key(gc) {
+        state.mark_reap(project_root, Some(gc.into()))?;
+        let _ = progress.time("gc", || {
+            agent_registry::gc_dead_agents(project_root, false, None)
+        });
+        state.mark_reap(project_root, None)?;
+    }
     let setup = "setup lease inventory";
     if expired() || state.reap_skips.contains_key(setup) {
         return Ok(progress);
     }
     state.mark_reap(project_root, Some(setup.into()))?;
-    let _sweep = crate::forge_confirmation::Sweep::new();
-    let started = Instant::now();
-    let _ = agent_registry::gc_dead_agents(project_root, false, None);
-    progress.finish("gc", started);
     let started = Instant::now();
     let mut leases = list_leases(project_root);
     leases.retain(|lease| !lease.id.starts_with("setup "));
@@ -2636,7 +2642,8 @@ fn reap_quiet_with(
         .map(|lease| &lease.worktree_path)
         .filter(|path| !path.as_os_str().is_empty() && matches!(path.try_exists(), Ok(false)))
         .collect();
-    let mut classify = lease_scanner(project_root, &leases, pr_terminal);
+    let probe = |pr| (!expired()).then(|| pr_terminal(pr)).flatten();
+    let mut scan = None;
     progress.finish("list", started);
     state.mark_reap(project_root, None)?;
     let mut release_gone = gone_tree_releaser(project_root);
@@ -2654,12 +2661,21 @@ fn reap_quiet_with(
             return Ok(Some(false));
         };
         if initially_missing.contains(&lease.worktree_path)
+            && !expired()
             && progress.time("teardown", || release_gone(&lease))
         {
             return Ok(Some(true));
         }
         if !classified.contains(&lease.id) {
             let started = Instant::now();
+            let setup = "setup lease scanner";
+            if expired() || state.reap_skips.contains_key(setup) {
+                return Ok(None);
+            }
+            if scan.is_none() {
+                state.mark_reap(project_root, Some(setup.into()))?;
+            }
+            let classify = scan.get_or_insert_with(|| lease_scanner(project_root, &leases, &probe));
             let tree = &listed.worktree_path;
             let mut report = ReapReport::default();
             for sibling in leases[start..].iter().filter(|l| {
@@ -2669,8 +2685,7 @@ fn reap_quiet_with(
                     if state.reap_skips.contains_key(&sibling.id) {
                         continue;
                     }
-                    if sibling.id != listed.id && expired() {
-                        progress.next_session = Some(sibling.id.clone());
+                    if expired() {
                         return Ok(None);
                     }
                     state.mark_reap(project_root, Some(sibling.id.clone()))?;
@@ -2687,6 +2702,9 @@ fn reap_quiet_with(
                     .map(|r| (r.session, r.branch_tip)),
             );
             progress.finish("classify", started);
+        }
+        if expired() {
+            return Ok(None);
         }
         let Some(tip) = reapable.remove(&lease.id) else {
             return Ok(Some(false));
@@ -2705,13 +2723,13 @@ fn reap_quiet_with(
         }) {
             return Ok(Some(false));
         }
-        Ok(Some(
+        Ok((!expired()).then(|| {
             progress
                 .time("teardown", || {
                     reap_one(project_root, &current, tip.as_deref())
                 })
-                .starts_with("reaped"),
-        ))
+                .starts_with("reaped")
+        }))
     };
     progress.next_session = None;
     for (index, lease) in leases.iter().enumerate().skip(start) {
@@ -2722,6 +2740,7 @@ fn reap_quiet_with(
         if expired() {
             break;
         }
+        state.reap_next_session.clone_from(&progress.next_session);
         state.mark_reap(project_root, Some(lease.id.clone()))?;
         let reaped = visit(lease, &mut progress, state)?;
         let Some(reaped) = reaped else { break };

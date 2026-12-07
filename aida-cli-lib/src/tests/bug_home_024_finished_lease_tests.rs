@@ -654,7 +654,7 @@ fn session_reap_defers_slow_terminal_evidence() {
         super::reap_quiet_with(&root, &mut state, expired, slow).unwrap()
     });
     assert!(called.get() && Instant::now() < deadline + Duration::from_secs(3));
-    assert_eq!(deferred.next_session, None);
+    assert_eq!(deferred.next_session.as_deref(), id);
     assert_eq!(deferred.reaped, 0);
     assert!(tree.exists() && lease_path(&root, &lease.id).exists());
     let resumed = super::reap_quiet_with(&root, &mut state, || false, |_| Some(true)).unwrap();
@@ -666,44 +666,60 @@ fn session_reap_defers_slow_terminal_evidence() {
 // trace:BUG-2860 | ai:codex
 #[test]
 fn bug_2860_killed_sibling_resumes_from_saved_state() {
-    use crate::shift::{load_state, state_path};
+    use crate::shift::{load_state, state_path, RealExec};
     use std::os::unix::process::ExitStatusExt;
     const CHILD_ROOT: &str = "BUG_2860_CHILD_ROOT";
+    use std::time::{Duration, Instant};
     let now = chrono::Utc::now();
-    let run = |root: &std::path::Path, hours, kill| {
+    let run = |root: &std::path::Path, hours, kill, deadline: Option<Instant>| {
         let mut state = load_state(&state_path(root)).unwrap();
-        let log = state.recover_reap(now + chrono::Duration::hours(hours));
         let seen = std::cell::RefCell::new(Vec::new());
         let probe = |pr| {
-            if kill && pr == 2 {
+            if kill && pr == 3 {
                 // SAFETY: signal only this isolated test process.
                 unsafe { libc::raise(libc::SIGKILL) };
             }
             seen.borrow_mut().push(pr);
-            Some(!kill && hours == 0)
+            if let Some(end) = deadline.filter(|_| pr == 3) {
+                assert_eq!(crate::forge_lookup::forge_lookup_deadline(), deadline);
+                std::thread::sleep(end.saturating_duration_since(Instant::now()));
+            }
+            Some(hours == 0 && pr == 1)
         };
-        super::reap_quiet_with(root, &mut state, || false, probe).unwrap();
-        (log, seen.into_inner())
+        let now = now + chrono::Duration::hours(hours);
+        RealExec::reap_saved_with(root, now, &mut state, deadline, probe).unwrap();
+        (state, seen.into_inner())
     };
     if let Ok(root) = aida_core::exec_context::Environment::capture().var(CHILD_ROOT) {
-        run(std::path::Path::new(root), 0, true);
-        panic!("never reached lease B");
+        run(std::path::Path::new(root), 0, true, None);
+        panic!("never reached lease C");
     }
     let (_tmp, root, tree, mut lease) = finished_review(1);
-    for (id, pr) in [("B", 2), ("C", 3)] {
+    let first = lease.id.clone();
+    assert!(git(&root, &["branch", "review/pr-2"]).status.success());
+    for (id, pr) in [("C", 3), ("B", 2)] {
+        if pr == 2 {
+            lease.branch = "review/pr-2".into();
+            lease.worktree_path.clear();
+        }
         lease.id = id.into();
         lease.scope = format!("PR-{pr}");
         write_lease(&root, &lease);
     }
+    let deadline = Instant::now() + Duration::from_secs(4);
+    assert_eq!(run(&root, 0, false, Some(deadline)).1, [1, 3]);
+    let saved = load_state(&state_path(&root)).unwrap();
+    assert!(saved.reap_next_session == Some(first) && tree.exists());
+    assert_eq!(run(&root, 24, false, None).1, [1, 3, 2]);
     let status = std::process::Command::new(crate::aida_bin::current_executable_path().unwrap())
         .args(["--exact", std::thread::current().name().unwrap()])
         .env(CHILD_ROOT, &root)
         .status()
         .unwrap();
     assert_eq!(status.signal(), Some(libc::SIGKILL));
-    let (log, seen) = run(&root, 0, false);
-    assert!(log.unwrap().contains("reap \"B\""));
-    assert_eq!(seen, [3]);
-    assert!(tree.exists() && lease_path(&root, "B").exists());
-    assert_eq!(run(&root, 24, false), (None, vec![1, 2, 3]));
+    let (saved, seen) = run(&root, 0, false, None);
+    assert_eq!(seen, [1, 2]);
+    assert!(saved.reap_skips.len() == 1 && saved.reap_skips.contains_key("C"));
+    assert!(tree.exists() && lease_path(&root, "C").exists());
+    assert_eq!(run(&root, 24, false, None).1, [1, 3, 2]);
 }

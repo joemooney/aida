@@ -599,9 +599,6 @@ impl ShiftState {
     pub(crate) fn recover_reap(&mut self, now: DateTime<Utc>) -> Option<String> {
         self.reap_skips.retain(|_, until| *until > now);
         let step = self.reap_in_flight.take()?;
-        if !step.starts_with("setup ") {
-            self.reap_next_session = Some(step.clone());
-        }
         self.reap_skips
             .insert(step.clone(), now + Duration::hours(24));
         Some(format!("night shift: interrupted reap {step:?}, skip 24h"))
@@ -1815,6 +1812,23 @@ impl<'a> RealExec<'a> {
             now,
         }
     }
+
+    pub(crate) fn reap_saved_with(
+        root: &Path,
+        now: DateTime<Utc>,
+        state: &mut ShiftState,
+        deadline: Option<Instant>,
+        pr_terminal: impl Fn(u32) -> Option<bool>,
+    ) -> Result<crate::session_reap::ReapProgress> {
+        if let Some(message) = state.recover_reap(now) {
+            state.mark_reap(root, None)?;
+            eprintln!("{message}");
+        }
+        crate::forge_lookup::with_forge_lookup_deadline_at(deadline, || {
+            let expired = || deadline.is_some_and(|end| Instant::now() >= end);
+            crate::session_reap::reap_quiet_with(root, state, expired, pr_terminal)
+        })
+    }
 }
 
 impl ShiftExec for RealExec<'_> {
@@ -1823,12 +1837,8 @@ impl ShiftExec for RealExec<'_> {
         state: &mut ShiftState,
         deadline: Option<Instant>,
     ) -> Result<crate::session_reap::ReapProgress> {
-        if let Some(message) = state.recover_reap(self.now) {
-            state.mark_reap(&self.project_root, None)?;
-            eprintln!("{message}");
-        }
-        crate::session_reap::reap_quiet(&self.project_root, state, || {
-            deadline.is_some_and(|end| Instant::now() >= end)
+        Self::reap_saved_with(&self.project_root, self.now, state, deadline, |pr| {
+            crate::session_reap::reap_pr_terminal(&self.project_root, pr)
         })
     }
     fn tag_batch(&mut self, batch: &str, specs: &[String]) -> Result<()> {
