@@ -107,13 +107,7 @@ pub(crate) fn handle_statusline_command(
             rusqlite::OpenFlags::SQLITE_OPEN_READ_ONLY,
         ) {
             Ok(conn) => {
-                let recorded_sha: Option<String> = conn
-                    .query_row(
-                        "SELECT value FROM cache_meta WHERE key = 'source_head_sha'",
-                        [],
-                        |r| r.get(0),
-                    )
-                    .ok();
+                let recorded_sha = aida_core::db::Cache::recorded_source_head(&cache_path, &conn);
                 let local_sha = aida_core::git_ops::head_sha(&project_root.join(".aida-store"))
                     .ok()
                     .or_else(|| aida_core::git_ops::head_sha(&project_root.join("aida-store")).ok())

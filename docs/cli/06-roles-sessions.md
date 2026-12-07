@@ -335,6 +335,9 @@ option that binds the mail seat. `aida agent list` shows the registry seat
 binding separately from the role label.
 <!-- trace:BUG-2625 | ai:codex -->
 
+Use `aida agent list --mail` for local live agents' `aida mailbox send --to`
+addresses. Add `--format json` for the same rows as JSON.
+
 **Scaffolded launch policy.** `aida scaffold` generates
 `.aida/launch-profile.toml`, a portable recipe containing symbolic roots rather
 than local absolute paths. This is per-clone configuration: the default

@@ -1333,13 +1333,7 @@ fn edge_targets_from_cache(
         OpenFlags::SQLITE_OPEN_READ_ONLY | OpenFlags::SQLITE_OPEN_NO_MUTEX,
     )
     .ok()?;
-    let recorded: String = conn
-        .query_row(
-            "SELECT value FROM cache_meta WHERE key = 'source_head_sha'",
-            [],
-            |row| row.get(0),
-        )
-        .ok()?;
+    let recorded = aida_core::db::Cache::recorded_source_head(&path, &conn)?;
     let head = aida_core::git_ops::head_sha(store_path).ok()?;
     if recorded.trim().is_empty() || recorded.trim() != head.trim() {
         return None;
