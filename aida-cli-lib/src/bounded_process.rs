@@ -203,7 +203,8 @@ pub(crate) mod test_hooks {
     pub(crate) const SCOPED_DEADLINE_SPAWN_ENV: &str = "AIDA_TEST_SCOPED_DEADLINE_SPAWN";
 }
 
-fn run_bounded(
+// trace:BUG-2868 | ai:codex
+pub(super) fn run_bounded(
     mut cmd: std::process::Command,
     timeout: std::time::Duration,
     cap: u64,

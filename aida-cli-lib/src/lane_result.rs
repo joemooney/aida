@@ -367,11 +367,11 @@ impl Attempt {
 
     // Cleanup is housekeeping after the publication result, never a punt.
     // trace:BUG-2643 | ai:codex
-    pub(crate) fn record_cleanup(&self, tree: &Path, result: Result<()>) -> Result<()> {
+    pub(crate) fn record_cleanup(&self, tree: Option<&Path>, result: Result<()>) -> Result<()> {
         if let Err(error) = result {
             let mut r = self.receipt.borrow_mut();
             r.cleanup_warning = Some(format!("{error:#}"));
-            r.retained_tree = Some(tree.to_path_buf());
+            r.retained_tree = tree.map(Path::to_path_buf);
             drop(r);
             self.persist()?;
         }
@@ -525,6 +525,10 @@ impl Attempt {
             (Some(reason), Some(tree)) => format!(
                 "{line} cleanup=warning retained_tree={} cleanup_reason={}",
                 tree.display(),
+                reason.split_whitespace().collect::<Vec<_>>().join(" ")
+            ),
+            (Some(reason), None) => format!(
+                "{line} cleanup=warning cleanup_reason={}",
                 reason.split_whitespace().collect::<Vec<_>>().join(" ")
             ),
             _ => line,

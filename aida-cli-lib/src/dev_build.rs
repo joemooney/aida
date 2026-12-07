@@ -213,7 +213,7 @@ pub(crate) fn landing_ref(branch: Option<&str>) -> &'static str {
 /// promoted from `main` only when every check of the CI-gated set is green
 /// on the exact HEAD commit. `merge-hold-gate` runs on pull requests only,
 /// so it is not required of a `main` commit. The refusal names the newest
-/// green first-parent commit, when one is near. `clean-main` (the default)
+/// green first-parent commit, when one is near. `clean-main`
 /// never refuses here. `no-new-failures` is decided by
 /// [`BuildSteps::no_new_failures`], which compares against the promoted
 /// commit; called here, without that commit, it fails closed, never
@@ -226,8 +226,7 @@ pub(crate) fn green_main_refusal(repo: &Path, sha: Option<&str>) -> Option<Strin
         crate::landing_policy::PromoteFrom::NoNewFailures => return Some(no_new_failures_refusal()),
         crate::landing_policy::PromoteFrom::GreenMain => {}
     }
-    let lead = "the live binary is promoted only from a commit whose CI is green \
-                (`[landing] promote_live_binary_from = \"green-main\"`)";
+    let lead = "the green-main promotion policy requires green CI for the live binary";
     // Fail closed: no commit to check is never "green".
     let Some(sha) = sha.map(str::trim).filter(|s| !s.is_empty()) else {
         return Some(format!(
@@ -1095,7 +1094,7 @@ pub(crate) fn run_dev_build_with(
                     let rule = match provisional {
                         Some(_) => "a provisional promote needs the clean build of its head".into(),
                         None => format!(
-                            "`--allow-dirty` does not override `[landing] \
+                            "`--allow-dirty` does not override effective `[landing] \
                              promote_live_binary_from = {}`",
                             aida_core::toml_quote::toml_string(policy.as_str())
                         ),
