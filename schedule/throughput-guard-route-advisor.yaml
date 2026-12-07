@@ -5,4 +5,10 @@ last_by:
   session: 01a25009-23f2-7b51-92ef-8e8435806cea
   vendor: claude
 result: done
-note: '5317: test comparison on dell1, then ruling. 5321: waits for the operator. 5326: lane running.'
+note: '[STUCK-REVIEW] #5322 at 30608107 has had no verdict and no reviewer for 50 min -> launch a reviewer for #5322 at 30608107; [STUCK-REWORK] #5317 has changes requested at 3b6f7e47 (round 3) and no lane or session on it for 115 min -> route rework of #5317 to a lane; [STUCK-REWORK] #5321 has changes requested at c70949dc (round 2) and no lane or session on it for 273 min -> route rework of #5321 to a lane; [STUCK-REWORK] #5326 has changes requested at 16ab8395 (round 3) and no lane or session on it for 94 min -> route rework of #5326 to a lane; [STUCK-REWORK] #5327 has changes requested at 75c54cdd (round 2) and no lane or session on it for 55 min -> route rework of #5327 to a lane'
+due_since: 2026-12-07T11:54:43.527200620Z
+due_reason: on CronJobFired:throughput-guard-route-advisor
+due_failure:
+  trip_id: throughput-guard-route-advisor@2026-12-07T11:54:43Z
+  job: throughput-guard
+  error: '[STUCK-REVIEW] #5322 at 30608107 has had no verdict and no reviewer for 50 min -> launch a reviewer for #5322 at 30608107; [STUCK-REWORK] #5317 has changes requested at 3b6f7e47 (round 3) and no lane or session on it for 115 min -> route rework of #5317 to a lane; [STUCK-REWORK] #5321 has changes requested at c70949dc (round 2) and no lane or session on it for 273 min -> route rework of #5321 to a lane; [STUCK-REWORK] #5326 has changes requested at 16ab8395 (round 3) and no lane or session on it for 94 min -> route rework of #5326 to a lane; [STUCK-REWORK] #5327 has changes requested at 75c54cdd (round 2) and no lane or session on it for 55 min -> route rework of #5327 to a lane'
