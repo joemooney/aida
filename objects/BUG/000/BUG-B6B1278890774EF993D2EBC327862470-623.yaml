@@ -23,7 +23,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T08:32:06.914052307Z
-modified_at: 2026-12-07T16:41:38.540300188Z
+modified_at: 2026-12-07T16:47:58.483820750Z
 req_type: Bug
 tags:
 - area:sync
@@ -353,6 +353,21 @@ comments:
     Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
   created_at: 2026-12-07T16:41:38.344042299Z
   modified_at: 2026-12-07T16:41:38.344042299Z
+  session_id: 01a25155-03c5-7b83-8c7c-fb759cd63979
+  harness_version: 2.1.337 (Claude Code)
+- id: 01a25167-acca-7033-bbff-a61f4d8b2e51
+  author: joe
+  content: |
+    ADVISOR BRIEF for BUG-2875, repeated unchanged because queueing added the findings of the closed PR #5358 after it. Those findings are background, not the task. The text of the brief stamped 09:48 follows.
+    implementation_info in a pull merge:
+    1. Both sides have the same status: it merges like the other fields, as on the branch of #5358.
+    2. The statuses differ: take the whole local value only if the local status was kept AND upstream's value equals the base. In every other case take the whole upstream value, as main does. Never combine single fields from both sides.
+    WHY: main always keeps upstream's value, so this can't drop an upstream edit that main keeps. It still saves the ordinary case, a local completion or reopen while upstream changed only the status.
+    3. If a local edit is dropped, the history and the pull note name it with its complete value. The PR text says that this case remains. Title (Refs BUG-2875).
+    TESTS: a discarded reopen followed by a replay of the landing; a kept local completion and a kept local reopen with an unchanged upstream value; the local status kept while upstream edited the value (upstream's stays, the dropped local value is named); a discarded local completion; equal statuses with edits on one side.
+    LIMIT: at most 360 changed lines for the whole PR, branch bug-2875-pull-fields-2 from main, starting from the complete change of #5358. The independent review and full CI happen after publishing.
+  created_at: 2026-12-07T16:47:58.483820750Z
+  modified_at: 2026-12-07T16:47:58.483820750Z
   session_id: 01a25155-03c5-7b83-8c7c-fb759cd63979
   harness_version: 2.1.337 (Claude Code)
 history:
