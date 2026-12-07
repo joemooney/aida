@@ -21,7 +21,7 @@ priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T06:52:44.704043642Z
-modified_at: 2026-12-07T18:04:36.571286871Z
+modified_at: 2026-12-07T18:46:51.781409654Z
 req_type: Bug
 tags:
 - area:hooks
@@ -33,6 +33,11 @@ relationships:
   target_id: 01a251ab-9f4b-7f92-b0fa-4475cadf5f99
   created_at: 2026-12-07T18:03:10.137561837Z
   created_by: dirtlab
+- rel_type:
+    custom: implemented-by
+  target_id: 01a251d3-9e61-73d0-bd38-14f83dc0105d
+  created_at: 2026-12-07T18:46:51.345276959Z
+  created_by: joe
 comments:
 - id: 01a24f8d-be50-74e2-9ebb-e0a423a0cba8
   author: joe
@@ -114,6 +119,12 @@ history:
   author: dirtlab
   timestamp: 2026-12-07T18:03:15.105489360Z
   session_id: 01a2518a8b73
+  changes: []
+- id: 01a251d4-95e2-7e51-ae13-04f4cef15a99
+  author: joe
+  timestamp: 2026-12-07T18:46:56.226669715Z
+  session_id: 01a251c9-b665-7161-8ab9-6aeb38b1fc05
+  harness_version: 2.1.337 (Claude Code)
   changes: []
 filed_at:
   code_sha: 85778c58c764c773fbe89a2d10476399107d5b5e
