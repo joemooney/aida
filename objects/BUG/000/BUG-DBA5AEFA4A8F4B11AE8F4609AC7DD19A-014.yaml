@@ -25,7 +25,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T03:50:27.341891786Z
-modified_at: 2026-12-07T13:03:57.986945411Z
+modified_at: 2026-12-07T13:09:29.046996738Z
 req_type: Bug
 tags:
 - intent
@@ -54,6 +54,21 @@ comments:
   created_at: 2026-12-07T13:03:57.986939593Z
   modified_at: 2026-12-07T13:03:57.986939593Z
   session_id: 01a250920e1e
+- id: 01a2509f-8eaf-7d63-a383-4f48771d740d
+  author: joe
+  content: |-
+    ADVISOR RULING (2026-12-07 06:12 MST), slice 1 (one message never creates two specs): one more lane, starting from the saved draft in dell1 ~/salvage/BUG-DELL1-014-20261207. The easy setup for work messages (STORY-HOME-926) waits for it, so it is not parked.
+    1. LIMIT: at most 380 changed lines. At most 170 of them in production code; the rest are tests. No new behaviour beyond the brief.
+    2. FIRST find out why the last targeted run failed (rc=101). If the cause is the design and not a slip in the draft, stop and report it.
+    3. The missing tests are required: killed after the write; a dead child that wrote nothing; bad lock files (symlink, FIFO, unreadable); two runs at once. In every case there is at most one spec, and no message is lost: it is either processed or still waiting.
+    4. If it is uncertain whether the child wrote, do not write again. Say so and leave the message for a person.
+    5. Title and commit subject end in (Refs BUG-dba5aefa4a8f4b11ae8f4609ac7dd19a-014). Fresh branch from current main.
+    GATE: the targeted tests, cargo test -p aida-ci-guards --lib and make check-ci-fast. rc=0, or every failure also fails on origin/main in the same seat (paste both runs). The independent review happens after publishing.
+    If this lane does not finish either, park the slice and bring a new design.
+  created_at: 2026-12-07T13:09:23.759924943Z
+  modified_at: 2026-12-07T13:09:23.759924943Z
+  session_id: 01a2507a-436c-7282-bb93-20d3f6463e99
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a24ed7-465a-75e1-b12c-6bb0d9ca805e
   author: dirtlab
