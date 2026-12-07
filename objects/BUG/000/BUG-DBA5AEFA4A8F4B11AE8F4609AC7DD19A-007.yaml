@@ -26,7 +26,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T18:55:36.508823882Z
-modified_at: 2026-12-07T01:14:05.562209720Z
+modified_at: 2026-12-07T01:48:33.837934589Z
 req_type: Bug
 tags:
 - conflict-repair
@@ -74,6 +74,26 @@ comments:
   modified_at: 2026-12-06T22:21:32.430332935Z
   session_id: 01a24459-c099-7012-aec1-290732dc800f
   harness_version: 2.1.337 (Claude Code)
+- id: 01a24e30-3d00-7da3-a3df-190edecc319c
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+
+    Reviewed HEAD: bef5075dcad20b1f305b389fb09d3891ada60f91 plus the uncommitted native-seat changes on bug-host-commit-timeout-s1. Reviewed the merge-base diff and the working diff, with no untracked additions. The effective diff against the seat's origin/main (ae2b31117d90) is 150 changed lines.
+
+    - AC1: [evidence: behavioral-test] scripts/repair-generated.py:493 preserves the shared first-attempt budget and uses the actual host time remaining for one retry. The seat regression forces a final-check timeout before successful publication. Separate short probes covered an expired deadline, a normal nonzero exit, and checks that wrote into the working tree.
+    - AC2: Deferred to slice 2 by the advisor. This remains a Refs-only publication.
+    - AC3: [evidence: behavioral-test] aida-cli-lib/src/tests/bug_home_038_seat_publish_tests.rs:5804 exercises an index lock, repeated timeout, unchanged staged tree and MERGE_HEAD, a new distributed-store comment, and the location on the subsequent preparation refusal. Inspected aida-cli-lib/src/seat_clone.rs:5945 for the distributed-store condition and the uncertain-commit diagnostic when MERGE_HEAD is absent, unreadable or different.
+
+    Deep pass: Both attempts use the same pinned check argv. The existing SHA parsing and lease/journal admission still apply. A check that changes the tree refuses and restores the pre-run snapshot. The driver keeps one full copy of working-tree bytes. The host checks the pinned seat identity and rereads MERGE_HEAD before reporting retention. Comment delivery failure preserves the final error. The regression fixture now uses its own enrolled synthetic store repository so test store writes cannot advance the code fixture branch.
+
+    Validation: The final focused Rust run passed 3 tests in 6.05 seconds (j20261207T013723176-2-0). Gate-path and command-registry tests passed 75 (j20261207T011841408-2-0). CI guards passed 55 (j20261207T012536632-2-0). FAST passed all 48 gates (j20261207T012525262-2-0). The 26 Python regeneration tests, 59 writer-inventory tests, writer-inventory reconciliation, cargo fmt check and git diff --check passed.
+
+    The gates ran on the launcher-pinned base. GitHub main advanced beyond that pin during this round. Host publication preserves the existing title and leaves independent review to the advisor.
+  created_at: 2026-12-07T01:48:33.837934589Z
+  modified_at: 2026-12-07T01:48:33.837934589Z
+  session_id: 01a24e104e1e
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a24ceb-a407-7432-b4c2-c7b6f08f7686
   author: joe
