@@ -23,7 +23,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T08:32:06.914052307Z
-modified_at: 2026-12-07T19:35:43.593962914Z
+modified_at: 2026-12-07T19:37:17.444633424Z
 req_type: Bug
 tags:
 - area:sync
@@ -496,6 +496,20 @@ comments:
   content: 'Advisor ruling: Shrink round: lists with a repeated ID stay as upstream has them. See the ADVISOR BRIEF of 2026-12-07 12:42.'
   created_at: 2026-12-07T19:35:26.424032157Z
   modified_at: 2026-12-07T19:35:26.424032157Z
+  session_id: 01a251c9-b665-7161-8ab9-6aeb38b1fc05
+  harness_version: 2.1.337 (Claude Code)
+- id: 01a25202-8d92-7973-a65d-5e568840bcae
+  author: joe
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (PR #5372):
+    Verdict: CHANGES REQUESTED
+    Reviewed commit: 8bd946dfc89e
+    Recorded: 2026-12-07T19:27:30.303885134+00:00
+    Findings:
+    1. aida-core/src/conflict.rs:683–715 drops a retained URL from a legacy list when two distinct URL entries share a UUID. Start with [A, B] under one UUID. Upstream edits A's description and keeps B, yielding [A′, B]. Local removes only A and keeps B, yielding [B]. In a conflicted spec pull, the occurrence index pairs local B with base A and upstream A′. The scalar conflict keeps A′. The next slot treats local B's absence as a deletion of upstream B, so the result is [A′]. Both sides kept B. The audit only records the first slot as an override of a supposed local edit, and the merge removes B from the live list. Protected main 796877ff0fc61233c255a07ee8b03fe6e75581f1 retains upstream's [A′, B] for the same input because the upstream clone's URLs are never reassigned. This is a data-loss regression outside the narrowed AC2 claim for unique IDs. Preserve upstream for ambiguous repeated keys or refuse the ambiguous merge, and cover this deletion-and-edit combination.
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-12-07T19:37:08.754996209Z
+  modified_at: 2026-12-07T19:37:08.754996209Z
   session_id: 01a251c9-b665-7161-8ab9-6aeb38b1fc05
   harness_version: 2.1.337 (Claude Code)
 history:
