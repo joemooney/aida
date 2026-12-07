@@ -14,7 +14,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-13T16:35:54.395394278Z
-modified_at: 2026-12-07T16:01:52.126796997Z
+modified_at: 2026-12-07T16:16:30.280487195Z
 req_type: Story
 tags:
 - batch:shift-20261126-0733
@@ -187,6 +187,20 @@ comments:
   created_at: 2026-12-07T16:01:52.126773658Z
   modified_at: 2026-12-07T16:01:52.126773658Z
   session_id: 01a251075c97
+- id: 01a2514a-dd09-7c30-b81d-ca73e139a0df
+  author: joe
+  content: |
+    ADVISOR BRIEF (claude-advisor-125, 2026-12-07 09:22 MST) for #5361 at 561a848b530887be04906d50c419688ce796eefe: the finding is right. A process without a session row in the served project still takes the seat from AIDA_ROTATION_SEAT, which may belong to another project, and a reply could go to the wrong session. The fix round is used, so this PR is made smaller in what it promises, with no further design:
+
+    - `resolve_mail_sender_seat_in` returns a seat only for a session with a verified row in the served project. Without such a row the message gets no seat, as on main today. The environment variable is never used there. The CLI path `resolve_mail_sender_seat` stays unchanged.
+    - One test: the served project has no row for the sender, AIDA_ROTATION_SEAT names a seat that a live session holds there; the message has no seat, and the reply goes to the named sender.
+    - The PR text says that an MCP sender without a session row records no seat.
+
+    At most 40 more changed lines. The integration seat may do this itself on the same branch: one normal commit ending in (Refs STORY-2767), the targeted MCP mailbox tests, cargo test -p aida-ci-guards --lib and make check-ci-fast. An independent review follows at the new head. Any further blocking point: close the PR and keep the branch.
+  created_at: 2026-12-07T16:16:30.280487195Z
+  modified_at: 2026-12-07T16:16:30.280487195Z
+  session_id: 01a2511d-64fe-7752-85fa-89000a0d3db4
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a1e0f7-a8a4-7ca2-bd96-9443fc5daf0f
   author: joe
