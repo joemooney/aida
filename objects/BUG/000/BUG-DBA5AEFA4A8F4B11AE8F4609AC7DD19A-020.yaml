@@ -28,9 +28,11 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T05:17:54.499276551Z
-modified_at: 2026-12-07T17:00:21.867962655Z
+modified_at: 2026-12-07T17:15:54.364353933Z
 req_type: Bug
 tags:
+- deferred-comment:finding-hash:75f84278
+- deferred-comment:finding-hash:b4bc487f
 - merge-train
 - node-label
 comments:
@@ -100,6 +102,30 @@ comments:
   created_at: 2026-12-07T17:00:21.867958065Z
   modified_at: 2026-12-07T17:00:21.867958065Z
   session_id: 01a251441e92
+- id: 01a25181-3dc7-7100-9cba-511f1416af9b
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:b4bc487f
+
+    from-review:PR-5368
+    Reviewed sha: 7a194d230ab7d45302d3f97156a79bac37f26ae5
+
+    aida-cli-lib/src/gate/mandate.rs:1616 gives ambiguous recovery advice. For the reported #5315 shape, with branch task-home-2139 and title (Refs TASK-b6b1278890774ef993d2ebc327862470-2139), the title already uses the full ID. Adding or keeping that full ID in the title leaves TASK-HOME-2139 in the subject set: pr_service.rs pr_gate_subject adds the branch ID independently, and mandate_ship.rs resolve_exclusion_specs still compares literal spec_id/agreed_id. Also, a full but absent ID receives the same advice even though it is already full. Tell users to verify the named ID and replace its short spelling wherever it is supplied. Pinned main 1c1c99358874 refused the same input with generic prose. This PR adds the ambiguous guidance while still meeting AC4's ID-naming requirement.
+  created_at: 2026-12-07T17:15:54.183709387Z
+  modified_at: 2026-12-07T17:15:54.183709387Z
+  session_id: 01a2517d5de7
+- id: 01a25181-3e7c-7b80-8e35-450657b43dae
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:75f84278
+
+    from-review:PR-5368
+    Reviewed sha: 7a194d230ab7d45302d3f97156a79bac37f26ae5
+
+    BUG-2888 advisor ruling of 2026-12-07 requests the literal (Refs BUG-dba5aefa4a8f4b11ae8f4609ac7dd19a-020) suffix in the PR title and commit subject. Both use (Refs BUG-2888) at 7a194d230ab7. Use the requested origin-ID spelling in follow-on publication for this spec. The generated worksheet resolves the current references to the same origin ID and recognizes the slice as Refs-only.
+  created_at: 2026-12-07T17:15:54.364348803Z
+  modified_at: 2026-12-07T17:15:54.364348803Z
+  session_id: 01a2517d5de7
 history:
 - id: 01a24eff-fb58-7b32-9f73-5c181ea45810
   author: joe
