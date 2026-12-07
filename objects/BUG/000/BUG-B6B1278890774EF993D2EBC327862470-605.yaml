@@ -14,8 +14,11 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T05:02:39.123226385Z
-modified_at: 2026-12-07T06:29:51.305260232Z
+modified_at: 2026-12-07T07:11:00.250372861Z
 req_type: Bug
+tags:
+- deferred-comment:finding-hash:c5934ee7
+- deferred-comment:finding-hash:e335aca6
 relationships:
 - rel_type:
     custom: implemented-by
@@ -85,6 +88,32 @@ comments:
   created_at: 2026-12-07T06:29:51.305251346Z
   modified_at: 2026-12-07T06:29:51.305251346Z
   session_id: 01a24ef05ae3
+- id: 01a24f56-9d00-7910-b6d6-009f846e2cd5
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:c5934ee7
+
+    from-review:BUG-2848
+    Reviewed sha: b2488ab65a46af07625d5feca2a669db915353f5
+
+    BUG-b6b1278890774ef993d2ebc327862470-605.acd6e83e says “Interactive (operator-attached) seats forward DISPLAY, WAYLAND_DISPLAY and XAUTHORITY when present in the launcher env.” A foreground Claude launch with the vendor option/value pair --name and -preview stays interactive because -preview is the required value for --name. The raw scan at launch/context.rs:258–264 treats that value as a short option containing p and suppresses all three variables. Base c627559f124c5b38e6377fa061c78d5630fd1096 also stripped them, so this is a claimed acceptance miss. Distinguish consumed option values from actual mode flags and add an attended regression case. Claude CLI reference: https://code.claude.com/docs/en/cli-reference
+  created_at: 2026-12-07T07:10:06.080276033Z
+  modified_at: 2026-12-07T07:10:06.080276033Z
+  session_id: 01a24f4d9e25
+  harness_version: 2.1.337 (Claude Code)
+- id: 01a24f57-709a-7a01-a800-b0238b1efd55
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:e335aca6
+
+    from-review:BUG-2848
+    Reviewed sha: b2488ab65a46af07625d5feca2a669db915353f5
+
+    AGENTS.md “Execution inputs” requires launch_policy::EnvPolicy for child projection and prohibits adding another child allowlist. Base c627559f124c5b38e6377fa061c78d5630fd1096 projects Claude through VendorProfile::child_env; launch/spawn.rs:55–62 introduces a second key list applied after that projection. Include the three conditional keys in the existing per-vendor EnvPolicy projection after the attended decision, while keeping the COMMON list unchanged and preserving the nonempty-value rule.
+  created_at: 2026-12-07T07:11:00.250368733Z
+  modified_at: 2026-12-07T07:11:00.250368733Z
+  session_id: 01a24f4d9e25
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a24eca-2de3-7ed3-a400-f0b198d6f836
   author: joe
