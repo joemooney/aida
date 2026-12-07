@@ -24,7 +24,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-16T15:56:38.844395276Z
-modified_at: 2026-12-07T01:12:13.680061581Z
+modified_at: 2026-12-07T01:42:09.765343052Z
 req_type: Bug
 comments:
 - id: 01a1e515-0c70-7ba3-aded-c75d7b0dbffc
@@ -202,6 +202,11 @@ comments:
   modified_at: 2026-12-07T01:12:13.680061581Z
   session_id: 01a24459-c099-7012-aec1-290732dc800f
   harness_version: 2.1.337 (Claude Code)
+- id: 01a24e2a-6065-7441-9bce-1c03ab36cdf7
+  author: dirtlab
+  content: 'CONTRADICTING HINTS, seen 2026-12-06 on dell1 (lease 01a24e156503, one unpublished merge commit, nothing uncommitted). ''aida session end ID --discard-unpushed --yes'' refused and said: pass --force to end the session while retaining the clone, or --force --discard-unpushed to salvage and remove it. ''aida session end ID --force'' then refused as well, because of the same commit, and named only --discard-unpushed. So the offered way to end the lease but keep the clone does not exist. Either make --force do that, or stop offering it, and name the one working command in every refusal.'
+  created_at: 2026-12-07T01:42:09.765343052Z
+  modified_at: 2026-12-07T01:42:09.765343052Z
 history:
 - id: 01a1e515-4235-7d53-afb4-824bca318dc2
   author: joe
