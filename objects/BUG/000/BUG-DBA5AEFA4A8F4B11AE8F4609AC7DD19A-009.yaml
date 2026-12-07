@@ -34,7 +34,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T20:26:14.779276861Z
-modified_at: 2026-12-07T11:17:27.317270167Z
+modified_at: 2026-12-07T12:06:53.762644834Z
 req_type: Bug
 comments:
 - id: 01a24d13-4556-72a1-ace0-e6d26c3941bc
@@ -785,6 +785,55 @@ comments:
   modified_at: 2026-12-07T10:21:51.657891540Z
   session_id: 01a24fe1-c7c7-79f1-b1a0-f380fb10b342
   harness_version: 2.1.337 (Claude Code)
+- id: 01a25066-5726-7930-9f2e-ecfc652f0a7c
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: 50b2f3237b8cf4013fa980265bffb35a2270f414 with the pending native patch, SHA-256 707cba28709748b92a55750574544fbc406f9a3ce6d2fd6e57a20f5750e12c72. Reviewed the merge-base diff, the pending diff, and their combined 145 changed lines. No untracked additions. Round 4 is 32 changed lines including tests.
+
+    - Committed malformed claim recovery [evidence: behavioral-test] — aida-cli-lib/src/coordination.rs:2485 covers this round's finding, along with the ending lease and both legacy unbound forms. The test verifies removal, creation of the release commit and its SHA on the fixture origin. It fails at the removal assertion with the release implementation from 16ab8395d12 and passes on the candidate.
+    - Successor protection [evidence: behavioral-test] — aida-cli-lib/src/coordination.rs:2523 covers a readable same-clone successor of another lease found after refresh. It verifies the returned reason, the exact retained contents and the absence of an extra commit. The existing TASK-1930 test at aida-cli-lib/src/coordination.rs:4791 covers a successor in a different clone. The release notices are at aida-cli-lib/src/session_end.rs:2232.
+    - Scope and strict pass [evidence: manual-inspection] — both checks share the TOML parser, scope path, exact lease ID and canonical clone comparison. For the one selected path, a missing file stops quietly and a malformed existing file uses the same existence check as main. A dangling symlink fails that check when it cannot be read. The locked refresh and existing allocation, dirty-store and evidence refusals still precede deletion. The pending patch uses the existing session-end authority and store writer path. Acquisition, holder checks, session start and writer registration match main. The broader interrupted teardown criteria remain outside this Refs-only slice.
+
+    Formatting and whitespace checks passed. The fast gate passed all 48 checks. CI guards passed 56 tests, and the gate-path and command-registry run passed 75. The broad suite passed both BUG-2868 regressions and reported the same 12 failures as unmodified origin/main in the same seat. I verified the runner's frozen origin/main index against every tracked path and restored the candidate patch byte for byte. Only the existing Codex routing and shell interrupt tests failed.
+
+    ```text
+    Candidate j20261207T111852314-2-0 rc=101
+    test result: FAILED. 332 passed; 12 failed; 0 ignored; 0 measured; 15298 filtered out; finished in 36.35s
+    agent_launch::bug_2385_vendor_routing_tests::codex_bypass_session_start
+    agent_launch::bug_2385_vendor_routing_tests::codex_session_start
+    agent_launch::bug_2385_vendor_routing_tests::codex_session_start_bad_name_refused
+    agent_launch::bug_2385_vendor_routing_tests::codex_session_start_env_role
+    agent_launch::bug_2385_vendor_routing_tests::codex_session_start_undelegated_refused
+    agent_launch::bug_2385_vendor_routing_tests::codex_session_start_unnamed
+    session_end::bug_home_149_init_side_channel_tests::a_process_group_interrupt_during_init_behaves_like_ctrl_c
+    session_end::bug_home_149_init_side_channel_tests::a_successful_init_restores_the_callers_traps
+    session_end::bug_home_149_init_side_channel_tests::an_interrupt_during_init_in_a_subshell_ends_the_subshell_not_the_parent
+    session_end::bug_home_149_init_side_channel_tests::an_interrupt_during_init_kills_the_shell_and_leaves_no_side_channel_file
+    session_end::bug_home_149_init_side_channel_tests::an_interrupt_during_init_reaches_the_callers_own_trap
+    session_end::bug_home_149_init_side_channel_tests::an_interrupt_while_the_side_channel_file_is_created_leaves_no_file
+
+    Unmodified origin/main (4caab103f5) j20261207T115327302-23-0 rc=101
+    test result: FAILED. 330 passed; 12 failed; 0 ignored; 0 measured; 15298 filtered out; finished in 88.66s
+    agent_launch::bug_2385_vendor_routing_tests::codex_bypass_session_start
+    agent_launch::bug_2385_vendor_routing_tests::codex_session_start
+    agent_launch::bug_2385_vendor_routing_tests::codex_session_start_bad_name_refused
+    agent_launch::bug_2385_vendor_routing_tests::codex_session_start_env_role
+    agent_launch::bug_2385_vendor_routing_tests::codex_session_start_undelegated_refused
+    agent_launch::bug_2385_vendor_routing_tests::codex_session_start_unnamed
+    session_end::bug_home_149_init_side_channel_tests::a_process_group_interrupt_during_init_behaves_like_ctrl_c
+    session_end::bug_home_149_init_side_channel_tests::a_successful_init_restores_the_callers_traps
+    session_end::bug_home_149_init_side_channel_tests::an_interrupt_during_init_in_a_subshell_ends_the_subshell_not_the_parent
+    session_end::bug_home_149_init_side_channel_tests::an_interrupt_during_init_kills_the_shell_and_leaves_no_side_channel_file
+    session_end::bug_home_149_init_side_channel_tests::an_interrupt_during_init_reaches_the_callers_own_trap
+    session_end::bug_home_149_init_side_channel_tests::an_interrupt_while_the_side_channel_file_is_created_leaves_no_file
+
+    ```
+  created_at: 2026-12-07T12:06:53.762644834Z
+  modified_at: 2026-12-07T12:06:53.762644834Z
+  session_id: 01a25038d3d0
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a24d0e-7308-7972-b8a0-266673848376
   author: joe
