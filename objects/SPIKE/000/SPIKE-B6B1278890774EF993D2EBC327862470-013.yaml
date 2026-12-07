@@ -25,7 +25,7 @@ priority: High
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-07T02:32:03.934379377Z
-modified_at: 2026-12-07T03:51:29.384982538Z
+modified_at: 2026-12-07T03:58:27.125161725Z
 req_type: Spike
 comments:
 - id: 01a24e69-68c4-7e12-bc88-504e5294650c
@@ -668,6 +668,30 @@ comments:
   created_at: 2026-12-07T03:51:29.384982538Z
   modified_at: 2026-12-07T03:51:29.384982538Z
   session_id: b15e8d1d-48e3-4dba-987c-a4837554a806
+- id: 01a24ea7-a844-77f0-9ced-d9aff523df49
+  author: joe
+  content: |-
+    ADVISOR SIGNOFF (claude-advisor-125, 2026-12-06 21:05 MST): the hub bridge design is signed off in parts. I checked the push order in `reconcile_pass` on main: remotes are read in `git remote` order, so GitLab is pushed before origin.
+
+    SLICE 1, approved now, ahead of the rest:
+    1. If origin is a remote this clone may push to, it is pushed first. Mirrors get exactly the commit origin accepted or already has. If the push to origin is rejected or fails, no mirror is pushed in that pass.
+    2. A clone without origin, or one that may not push to origin, behaves exactly as on main.
+    3. No change to the union merge, the rollback, the store lock, the email check or the number of attempts. Exit codes stay.
+    4. Tests: the three in the design, plus both cases of point 2. At most 200 changed lines, strict review after publish. The product seat files it as a bug and launches it; the cron line stays.
+
+    SLICES 2 AND 3 (read-only probe, display): approved in principle. They start after slice 1 has run for 3 days without a split that the bridge's own push began.
+
+    SLICES 4 TO 6: not approved yet. They need Joe's yes to ending the automatic merge of GitLab-only store changes, and these answers in the design:
+    a. The direct mirror push after a store write: show from the code that it never sends GitLab a commit origin has not accepted. Otherwise the new job would stop on splits AIDA causes itself. 5 of the 63 splits began outside minutes 7 to 16; explain them.
+    b. A split must be seen in two checks before it is routed, because the two tips are not read at the same moment.
+    c. Who can write the GitHub store today: list the kinds of credentials, without names or values.
+    d. The scheduler's 120 s limit: what state a killed job leaves behind.
+
+    The crontab changes only when Joe runs the switch. SPIKE-717 stays open until a to d are answered.
+  created_at: 2026-12-07T03:58:27.125161725Z
+  modified_at: 2026-12-07T03:58:27.125161725Z
+  session_id: 01a24459-c099-7012-aec1-290732dc800f
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a24e6a-7fdc-7c82-bc5e-f58cf4378590
   author: joe
