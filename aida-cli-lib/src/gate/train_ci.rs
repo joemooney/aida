@@ -92,7 +92,7 @@ pub(crate) fn decide(evidence: Evidence<'_>) -> Decision<'_> {
 }
 
 fn changes_proof(path: &str) -> bool {
-    [".github/", "scripts/", "tests/", ".cargo/"]
+    [".github/", "scripts/", "tests/", ".cargo/", ".config/"]
         .iter()
         .any(|prefix| path.starts_with(prefix))
         || matches!(path, "Makefile" | ".aida/config.toml")
@@ -154,5 +154,36 @@ mod tests {
         for (index, (expected, evidence)) in rows.into_iter().enumerate() {
             assert_eq!(decide(evidence), expected, "row {}", index + 1);
         }
+
+        let mut failures = Vec::new();
+        for path in [
+            ".github/workflows/ci.yml",
+            "scripts/check-ci-gates.py",
+            "tests/test_showcase_build.py",
+            ".cargo/config.toml",
+            ".config/nextest.toml",
+            "Makefile",
+            ".aida/config.toml",
+        ] {
+            let changed = [path.to_string()];
+            for (side, (expected, evidence)) in [
+                (
+                    "PR",
+                    case!(Run("CI proof path changed"), pr_paths: Some(&changed), setting: SkipIdentical, identical_tree: true),
+                ),
+                (
+                    "main",
+                    case!(Run("CI proof path changed"), main_paths: Some(&changed)),
+                ),
+            ] {
+                let actual = decide(evidence);
+                if actual != expected {
+                    failures.push(format!(
+                        "{side}: {path}: expected {expected:?}, got {actual:?}"
+                    ));
+                }
+            }
+        }
+        assert!(failures.is_empty(), "{}", failures.join("\n"));
     }
 }

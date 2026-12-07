@@ -3641,6 +3641,28 @@ fn every_gate_module_is_a_dispatch_module_a_kernel_or_an_orchestrator() {
          (GATE_KERNELS) or an orchestrator (gate::orchestrator_leaves):\n{}",
         bad.join("\n")
     );
+
+    // Slice 3 removes this guard when it wires the read-only train check.
+    // Refuse module paths and imports, including aliases, before they can call decide.
+    // trace:TASK-HOME-2140 | ai:codex
+    let gap = r"(?:\s|(?s:/\*.*?\*/)|//[^\n]*)*";
+    let train_ci_path = regex::Regex::new(&format!(
+        r"\btrain_ci{gap}::|::{gap}(?:r#)?train_ci\b|[,{{]{gap}(?:r#)?train_ci{gap}(?:[,}}]|\bas\b)",
+    ))
+    .unwrap();
+    let users: Vec<_> = sources()
+        .into_iter()
+        .filter(|(path, text)| {
+            path != "aida-cli-lib/src/gate/train_ci.rs"
+                && text.contains("train_ci")
+                && train_ci_path.is_match(&non_test_lines(text).join("\n"))
+        })
+        .map(|(path, _)| path)
+        .collect();
+    assert!(
+        users.is_empty(),
+        "premature train CI decision users: {users:?}"
+    );
 }
 
 // trace:TASK-b6b1278890774ef993d2ebc327862470-024 | ai:claude
