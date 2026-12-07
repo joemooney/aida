@@ -51,7 +51,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T07:13:26.687898690Z
-modified_at: 2026-12-07T19:22:48.691091185Z
+modified_at: 2026-12-07T20:16:27.221666620Z
 req_type: Story
 comments:
 - id: 01a24f6f-8357-7ad0-b8f9-bbd1c8ad92ee
@@ -94,6 +94,30 @@ comments:
   modified_at: 2026-12-07T18:24:22.440951144Z
   session_id: 01a2517c-f76f-7440-95ef-b441586f0d16
   harness_version: 2.1.337 (Claude Code)
+- id: 01a25226-8af1-77f1-af09-20f78ce4274a
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+
+    Reviewed HEAD: 796877ff0fc61233c255a07ee8b03fe6e75581f1; checked `origin/main...HEAD`, the native lane's pending diff and untracked files. Pending tree 3beea013090d658fe20a2396090649792a5516b1 changes 420 lines across six files.
+
+    AC1: [evidence: behavioral-test] PASS. Processor-only enrollment stores the default-false mark under the private Git directory. `aida-cli-lib/src/intent_intake.rs:491` and `aida-cli/tests/task_3096_intake_transport.rs:1782` cover fresh enrollment, refusal to upgrade and a tracked imitation.
+
+    AC2: [evidence: behavioral-test] PASS. The unmarked create/comment gate runs before synchronization or a write journal. The tracked-imitation test preserves refs/index and exercises pending and dismiss. Finding and manual create/comment coverage ran in the same suite. See `intent_intake.rs:1361` and `task_3096_intake_transport.rs:576`.
+
+    AC3: [evidence: behavioral-test] PASS. `intent_intake.rs:1216` uses Git's complete push URL list for each route at enrollment, before a store write and before the receipt. `task_3096_intake_transport.rs:1820` covers extra URLs, a missing mirror remote, worktree-local and global rewrites, and receipt recovery without a repeat write.
+
+    AC4: [evidence: behavioral-test] PASS. Both processes use the same selector-removal list and preserve normal Git configuration inputs. The writer is pinned to the checked store. The wrong-Git-directory fixture exercises that environment boundary. See `intent_intake.rs:1227` and `intent_intake.rs:1556`.
+
+    Probe pass covered route-name and URL consistency, newline-delimited Git output, zero and multiple routes, absent mirrors, the tracked imitation and inherited Git selectors. Refusals retain no write journal before the writer. Wrong routes after a confirmed write retain the journal for retry and hold the receipt. Adversarial fixes covered Git's legacy named remotes, credential-free diagnostics, store override pinning and the per-writer test's use of the producer ref.
+
+    Integration 35 passed; gate and registry 75 passed; CI guard library 56 passed; CLI JSON audit 14 passed. Formatting and seven structural checks passed. The fast gate passed all 48 checks with the host CI runner's Node on PATH, and the exact-tree replay is in progress. The focused unit suite returned 101 with 48 passed and one failure at bug_2381_hermetic_test_store_tests.rs:63. The same test, run on clean origin/main in this lane, returned 101 at the same line.
+
+    The child can push before the receipt check and can miss a route change after the first check. Local-only child writes, an explicit process push to the checked URL, the store-push guard and the later intake slices are deferred. Only synthetic messages and local bare repositories were used. An independent review follows host publication.
+  created_at: 2026-12-07T20:16:27.221666620Z
+  modified_at: 2026-12-07T20:16:27.221666620Z
+  session_id: 01a251f53788
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a24f71-83ac-78e3-aabd-9e6f37b90fb6
   author: joe
