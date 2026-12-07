@@ -19,7 +19,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T04:04:33.798546705Z
-modified_at: 2026-12-07T02:44:54.122096Z
+modified_at: 2026-12-07T03:05:06.782017855Z
 req_type: Task
 relationships:
 - rel_type: Child
@@ -121,6 +121,23 @@ comments:
   modified_at: 2026-12-07T00:28:12.887682159Z
   session_id: 01a24459-c099-7012-aec1-290732dc800f
   harness_version: 2.1.337 (Claude Code)
+- id: 01a24e76-5232-7e51-92bb-09edff86ed36
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: 3a3b21521f625629d12ad5ce828c310561e99e3b with the pending native-seat patch. I reviewed the merge-base diff, the combined diff with the pending changes, and the untracked inventory. This round changes 60 lines.
+
+    - AC1: [evidence: behavioral-test] PASS. The shared rework transition at aida-cli-lib/src/land.rs:483 uses the same resolved cap for the comparison and diagnostic. The table at aida-cli-lib/src/tests/story_2768_land_tests.rs:335 checks the action and literal diagnostic at 2 of 2, 4 of 4, and above cap for conflicts, current requests for changes, and red CI.
+    - AC2: [evidence: behavioral-test] PASS. The same table checks Conflict/DispatchRework and CiFailed/DispatchRework at 3 of 4. It also checks ChangesRequested/DispatchRework at 3 of 4 under the resolved cap. The existing review-dispatch decision for older verdicts stays separate.
+
+    Cross-reference: Land passes the shared review-watch resolver's result through the live and memoized evidence. Format: the resolver still parses a TOML table, defaults absent settings, and rejects invalid present values. Multiplicity: one resolved cap applies throughout the pass and the existing distinct-content count supplies the other operand. Adversarial inputs: invalid or unreadable config on the prospective dispatch path yields Unknown/Wait, as does unreadable history. An existing live lane waits, and a promotion keeps its own ruling. Authority: only the known-vacant, below-cap, no-stop path can select dispatch. The land runner still requires admission and child delegation, and the queue launcher makes its existing checks. The boundary test proves refusal, and the existing lane, promotion, and unreadable-history assertions still run.
+
+    An interim compile identified a borrowed temporary in a fixture. The final patch carries an owned result and passed the final targeted run (462 tests), CI guards (55), gate-path and registry guards (75), and formatting. The delegated fast gate is still running. The host owns publication, and independent review follows the push.
+  created_at: 2026-12-07T03:05:06.782017855Z
+  modified_at: 2026-12-07T03:05:06.782017855Z
+  session_id: 01a24e637c66
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a24461-5ee2-78f0-9563-4b6ce06729e9
   author: joe
