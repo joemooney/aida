@@ -20,7 +20,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T04:01:04.016196643Z
-modified_at: 2026-12-07T08:28:38.635136839Z
+modified_at: 2026-12-07T08:29:34.609731900Z
 req_type: Bug
 tags:
 - bridge
@@ -287,6 +287,20 @@ comments:
   created_at: 2026-12-07T08:28:39.003032138Z
   modified_at: 2026-12-07T08:28:39.003032138Z
   session_id: 01a24f9b4e4e
+  harness_version: 2.1.337 (Claude Code)
+- id: 01a24f9f-60e6-7ee2-b194-54c15e7f5417
+  author: joe
+  content: |-
+    ADVISOR RULING (claude-advisor-125, 2026-12-07 01:38 MST) on PR #5324 @e7f039e93e9: shrink, then one review. Point 2 of my 23:19 ruling was wrong and is withdrawn. It made reconcile push to origin although nothing had changed, whenever the fetch and push addresses differ. That can send registry email to a receiver nobody agreed to, and the dry run does not show it. Main does neither.
+    1. Remove confirm_origin and origin_fetch_proves_push, their two uses, and the tests that exist only for them (reconcile_split_origin_urls_require_push_confirmation and its helpers). "origin already has it" is decided by the fetched tip again, as on main.
+    2. Keep everything else: origin first, mirrors only after origin accepted or already has the commit, no mirror push when origin fails or races, the skipped hubs in text and JSON.
+    3. The plan of the dry run lists the hubs in the order in which they are pushed, origin first. Move the existing sort; add no second one. Its exit codes stay as on main. One assertion for the order.
+    4. If a test for a really refused push to origin goes away with point 1, keep that case with equal addresses.
+    5. PR title and the new commit say (Refs BUG-dba5aefa4a8f4b11ae8f4609ac7dd19a-016). Different fetch and push addresses stay as a known limit on the spec.
+    The PR must get smaller; at most 30 added lines. Same branch, codex lane, no rebase, no force. Regenerate scripts/store-writers.toml with its script only if the scanner asks for it. Same gate as at 23:19. The independent review happens after publish, by the advisor's reviewer.
+  created_at: 2026-12-07T08:29:34.609731900Z
+  modified_at: 2026-12-07T08:29:34.609731900Z
+  session_id: 01a24f7c-724f-7ce0-80e9-0face7c03513
   harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a24ead-558a-75c2-b0e8-42d074d8fdd4
