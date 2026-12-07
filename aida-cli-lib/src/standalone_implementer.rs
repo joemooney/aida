@@ -454,21 +454,25 @@ fn run_session_end(
 pub(crate) fn record_finished_end(
     main: &Path,
     lease_id: &str,
+    launch_tree: &Path,
     attempt: &crate::lane_result::Attempt,
     end: impl FnOnce() -> Result<()>,
 ) -> Result<()> {
     let tree = leases::read_exact_lease(main, lease_id)
         .ok()
         .flatten()
-        .map(|lease| lease.worktree_path)
-        .filter(|path| path.is_absolute() && path != main);
+        .map(|lease| lease.worktree_path);
     let Err(cause) = end() else { return Ok(()) };
+    let tree = tree
+        .as_deref()
+        .filter(|path| is_seat_path(main, path))
+        .or_else(|| Some(launch_tree).filter(|path| is_seat_path(main, path)));
     let lease = match leases::read_exact_lease(main, lease_id) {
         Ok(Some(_)) => "present",
         Ok(None) => "gone",
         Err(_) => "unreadable",
     };
-    let folder = match tree.as_deref().map(std::fs::read_dir) {
+    let folder = match tree.map(std::fs::read_dir) {
         Some(Ok(_)) => "present",
         Some(Err(e)) if e.kind() == std::io::ErrorKind::NotFound => "gone",
         Some(Err(_)) => "unreadable",
@@ -478,12 +482,19 @@ pub(crate) fn record_finished_end(
     if lease == "present" {
         state += &format!(". Retry with `aida session end {lease_id} --yes --skip-ci`");
     }
-    let retained = tree.as_deref().filter(|_| folder == "present");
+    let retained = tree.filter(|_| folder == "present");
     let error = cause.context(state);
     if let Err(e) = attempt.record_cleanup(retained, Err(anyhow::anyhow!("{error:#}"))) {
         eprintln!("Warning: could not record the lane's cleanup: {e:#}");
     }
     Err(error)
+}
+
+// trace:BUG-2868 | ai:codex
+fn is_seat_path(main: &Path, path: &Path) -> bool {
+    path.is_absolute()
+        && path != main
+        && !path.canonicalize().is_ok_and(|resolved| resolved == main)
 }
 
 /// The lease's worktree, or `project_root` when the lease cannot be read.
@@ -2314,7 +2325,9 @@ fn run(
         crate::lane_result::Kind::Pushed | crate::lane_result::Kind::NoChangeWithReason
     ) && finished_lease_ends(&outcome, &seat)
     {
-        if let Err(e) = record_finished_end(&main_root, launch.lease_id, attempt, end_lease) {
+        if let Err(e) =
+            record_finished_end(&main_root, launch.lease_id, &worktree, attempt, end_lease)
+        {
             cleanup_failed = true;
             eprintln!("Warning: finished lane cleanup: {e:#}");
         }
@@ -2325,7 +2338,7 @@ fn run(
         crate::vendor_outage::end_lane(seat.uncommitted, &|| {
             // Pin the canonical lease path while it still exists.
             // trace:STORY-3134 | ai:codex
-            record_finished_end(&main_root, launch.lease_id, attempt, || {
+            record_finished_end(&main_root, launch.lease_id, &worktree, attempt, || {
                 let path = crate::leases_dir(&main_root)
                     .canonicalize()
                     .context("could not resolve the canonical lease directory")?
@@ -2360,14 +2373,13 @@ fn run(
     // Unknown evidence also forbids treating an exit as a disposable seat.
     // trace:BUG-2606 | ai:codex
     let released = outage_end.as_ref().is_some_and(|(ended, _)| *ended);
-    let line = if cleanup_failed && seat.uncommitted == Some(0) {
-        line
-    } else if (seat.uncommitted != Some(0) || seat.head_has_unpushed != Some(false))
-        && worktree.is_dir()
+    let line = if (seat.uncommitted != Some(0) || seat.head_has_unpushed != Some(false))
         && !released
+        && is_seat_path(&main_root, &worktree)
+        && worktree.is_dir()
     {
         crate::lane_result::retained_work_line(line, &worktree)
-    } else if cleanup_failed {
+    } else if cleanup_failed && seat.uncommitted != Some(0) {
         attempt.with_retained_seats(line)
     } else {
         line

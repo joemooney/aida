@@ -1608,19 +1608,33 @@ fn story_3134_usage_limit_run_reports_release_and_cleanup_refusal() {
     if crate::test_env::run_path_isolated_test() {
         return;
     }
-    for refuse in [false, true] {
+    for (refuse, unpushed, removed) in [
+        (true, true, false),
+        (true, false, false),
+        (true, true, true),
+        (false, true, false),
+    ] {
         let fx = Fixture::rework("s3134outage1");
         fx.with_origin();
         let lease = crate::lease_path(&fx.project, &fx.lease);
         let end = fx.path("end-session");
         let calls = fx.path("session-end-calls");
-        let cleanup = if refuse {
-            "echo 'retention scan refused' >&2; exit 1".to_owned()
-        } else {
+        if unpushed {
             fx.git(
                 &fx.worktree,
                 &["commit", "-q", "--allow-empty", "-m", "partial"],
             );
+        }
+        assert!(fx.git(&fx.worktree, &["status", "--porcelain"]).is_empty());
+        assert_eq!(head_has_unpushed_commits(&fx.worktree), Some(unpushed));
+        let cleanup = if refuse {
+            let remove = if removed {
+                format!("rm -rf '{}'; ", fx.worktree.display())
+            } else {
+                String::new()
+            };
+            format!("{remove}echo 'retention scan refused' >&2; exit 1")
+        } else {
             // Seed the salvage ref from the bare repo so the seat's tracking refs stay stale.
             fx.git(
                 &fx.path("origin.git"),
@@ -1666,9 +1680,18 @@ fn story_3134_usage_limit_run_reports_release_and_cleanup_refusal() {
                     && error.contains("retention scan refused"),
                 "{error}"
             );
-            assert!(
-                line.contains("cleanup=warning")
-                    && line.contains(&format!("retained_tree={}", fx.worktree.display())),
+            assert!(line.contains("cleanup=warning"), "{line}");
+            assert_eq!(
+                line.contains(&format!("retained_tree={}", fx.worktree.display())),
+                !removed,
+                "{line}"
+            );
+            assert_eq!(
+                line.contains(&format!(
+                    "retained: dirty or unpublished work at {}",
+                    fx.worktree.display()
+                )),
+                unpushed && !removed,
                 "{line}"
             );
         } else {
@@ -1801,7 +1824,12 @@ fn story_3134_bwrap_native_outage_settles_a_host_recorded_clone() {
             .to_string();
         si::TEST_PR_AT_ORIGIN.with(|p| *p.borrow_mut() = None);
         assert!(error.starts_with("agent usage limit: codex"), "{error}");
-        assert!(error.contains(mode), "{error}");
+        let expected = if mode == "lease kept" {
+            "cleanup warning: lease c0ffee313402 present; seat folder present"
+        } else {
+            mode
+        };
+        assert!(error.contains(expected), "{error}");
         assert_eq!(lease.exists(), mode != "released", "{error}");
         assert_eq!(fx.git(&origin, &["rev-parse", &pr_ref]), before);
         let advertised = fx.git(
@@ -2139,7 +2167,8 @@ fn bug_2868_timeout_reports_disk_after_teardown() {
                 }
                 anyhow::bail!("timed out")
             };
-            let err = record_finished_end(main, &fx.lease, &attempt, teardown).unwrap_err();
+            let err =
+                record_finished_end(main, &fx.lease, &fx.worktree, &attempt, teardown).unwrap_err();
             let lease = if lease_gone { "gone" } else { "present" };
             let expected = format!("lease {} {lease}; seat folder {folder}", fx.lease);
             let line = attempt.line().unwrap();
@@ -2151,5 +2180,45 @@ fn bug_2868_timeout_reports_disk_after_teardown() {
             assert_eq!(line.contains("retained_tree="), folder == "present");
             assert_eq!(line.contains("Retry with"), !lease_gone);
         }
+    }
+}
+
+// trace:BUG-2868 | ai:codex
+#[cfg(target_os = "linux")]
+#[test]
+fn bug_2868_missing_lease_reports_launch_seat() {
+    for folder in ["present", "gone", "path unknown"] {
+        let fx = Fixture::new("0123456789ab");
+        let main = &fx.project;
+        std::fs::remove_file(crate::lease_path(main, &fx.lease)).unwrap();
+        if folder == "gone" {
+            std::fs::remove_dir_all(&fx.worktree).unwrap();
+        }
+        let attempt = crate::lane_result::Attempt::begin(main, "BUG-2868", None).unwrap();
+        attempt.started(123);
+        attempt
+            .finish_outcome(&si::Outcome::NoChange, true, false, false)
+            .unwrap();
+        let launch_tree = if folder == "path unknown" {
+            main
+        } else {
+            &fx.worktree
+        };
+        let err = si::record_finished_end(main, &fx.lease, launch_tree, &attempt, || {
+            anyhow::bail!("lease not found")
+        })
+        .unwrap_err();
+        let line = attempt.line().unwrap();
+        assert!(
+            format!("{err:#}").contains(&format!("seat folder {folder}")),
+            "{err:#}"
+        );
+        assert_eq!(
+            line.contains(&format!("retained_tree={} ", fx.worktree.display())),
+            folder == "present",
+            "{line}"
+        );
+        assert!(!line.contains(&format!("retained_tree={} ", main.display())));
+        assert!(!line.contains("Retry with"), "{line}");
     }
 }
