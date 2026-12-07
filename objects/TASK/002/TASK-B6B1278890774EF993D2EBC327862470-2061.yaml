@@ -13,7 +13,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-01T23:07:11.896537899Z
-modified_at: 2026-12-06T23:57:55.735043368Z
+modified_at: 2026-12-07T01:32:19.639754802Z
 req_type: Task
 relationships:
 - rel_type: Parent
@@ -365,6 +365,18 @@ comments:
   created_at: 2026-12-06T23:57:55.735033766Z
   modified_at: 2026-12-06T23:57:55.735033766Z
   session_id: 01a24d93b9e7
+- id: 01a24e22-5b80-7250-aa7b-20d65583f940
+  author: joe
+  content: |-
+    PR #5072: Advisor: closed under the operator's decision of 2026-12-06 (one fix round, then land, shrink or close). The branch is kept at ae30011c51d and TASK-4023 stays open.
+
+    Why: it still needs a rewritten test (task_2053_bwrap_task_4023_seat_probe_retries takes about 4 minutes against a 30 s limit), a resolved conflict with main, full CI and another strict review. bug2641_multi_hello_inbox_flush also failed twice with this change and passed on main ae2b31117d9. That comparison is not like for like: main ran it alone on a quiet host. So it is not proved that this PR causes the failure.
+
+    If it comes back: run bug2641 on both versions under the same load first. Then use short, separate tests with injected limits for four things: a slow first probe succeeds on the retry; when every try times out the answer is unknown; on unknown, GC and session end keep the folder and the lease; the whole retry stays inside its caller's deadline. Keep main's 5 s and 10 s limits. An unpublished fix for those limits (91bdd4269b6, 39 lines) is in the product seat's worktree fix-5072.
+  created_at: 2026-12-07T01:32:19.639754802Z
+  modified_at: 2026-12-07T01:32:19.639754802Z
+  session_id: 01a24459-c099-7012-aec1-290732dc800f
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a233de-1b09-75c1-9526-cee8aa9ca787
   author: joe
