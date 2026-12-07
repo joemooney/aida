@@ -5,3 +5,7 @@ node = "b6b1278890774ef993d2ebc327862470"
 [[binding]]
 label = "ASTER"
 node = "a65b4bf5902d469995f816efd3a27661"
+
+[[binding]]
+label = "DELL1"
+node = "dba5aefa4a8f4b11ae8f4609ac7dd19a"
