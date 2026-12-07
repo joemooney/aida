@@ -268,12 +268,7 @@ pub(crate) fn handle_mailbox_command<'a>(
                 recipient,
                 None,
             )?;
-            let snapshot = crate::mailbox_wake::snapshot(
-                root,
-                store_root,
-                &audience,
-                &crate::mailbox_view::explicit_limits(),
-            )?;
+            let snapshot = crate::mailbox_wake::snapshot(root, store_root, &audience)?;
             println!("{}", serde_json::to_string(&snapshot)?);
             Ok(())
         }
