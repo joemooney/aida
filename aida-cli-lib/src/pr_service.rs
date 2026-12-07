@@ -1457,7 +1457,6 @@ pub(crate) fn queue_review_for_open_pr(
     // Filed and AlreadyExists are the only "no action needed" cases.
     // trace:BUG-86 | ai:claude
     match outcome.status {
-        AutoQueueStatus::Filed | AutoQueueStatus::AlreadyExists => {}
         AutoQueueStatus::SkippedByDesign => {
             eprintln!(
                 "  {} `aida pr auto-queue-review --branch {}`",
@@ -1472,6 +1471,7 @@ pub(crate) fn queue_review_for_open_pr(
                 branch
             );
         }
+        _ => {}
     }
 
     outcome
