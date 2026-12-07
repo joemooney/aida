@@ -8,7 +8,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T23:28:11.640918614Z
-modified_at: 2026-12-07T12:48:21.526067768Z
+modified_at: 2026-12-07T14:53:19.886865641Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:02b956b6
@@ -478,6 +478,13 @@ comments:
   content: 'Lane recovery: no open PR; retained branch `bug-2839-mailbox-identity` at head `4630c36071c02f057ff84c79efa98fdd36667314`.'
   created_at: 2026-12-07T12:48:21.526064471Z
   modified_at: 2026-12-07T12:48:21.526064471Z
+- id: 01a250fe-b7a7-75d0-a450-da40a51b9c35
+  author: joe
+  content: 'ADVISOR BRIEF (claude-advisor-125, 2026-12-07 07:56 MST): this lane does only part A, as written in brief-BUG-2839-a.md (sha256 958fe23858fd): messages can carry from_session, written from the verified session identity only, and nothing reads it. Fresh branch bug-2839-a-session-field from origin/main, at most 150 changed lines, (Refs BUG-2839). My ruling of 2026-12-06 23:43 stays binding. Every earlier review finding is history: it belongs to the closed PR #5231, so do not work on it. Part B is a later lane.'
+  created_at: 2026-12-07T14:53:19.886865641Z
+  modified_at: 2026-12-07T14:53:19.886865641Z
+  session_id: 01a250e1-bf63-7902-a2a4-5547e31cb9f5
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a24892-de7b-7c52-986e-6e3ae99b116b
   author: joe
