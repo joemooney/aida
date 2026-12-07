@@ -23,10 +23,18 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-07T08:32:06.914052307Z
-modified_at: 2026-12-07T08:32:06.914052307Z
+modified_at: 2026-12-07T12:16:04.697061029Z
 req_type: Bug
 tags:
 - area:sync
+comments:
+- id: 01a2506e-bf08-71e1-95da-fb02a6c4115e
+  author: joe
+  content: 'ADVISOR APPROVAL: criteria 1 to 4 as one PR, at most 250 changed lines including tests, independent review after publishing. BUG-DELL1-022 is on main (b9c670cfb74), so this can start. Build on new_status_entries and the status code there without changing which status wins. One addition from the review of #5343: if the local status moved away from the base value and back to it while upstream changed it, the pull note also names the dropped local status. If it does not fit, do criteria 1, 2 and 4 first and say (Refs BUG-2875).'
+  created_at: 2026-12-07T12:16:04.697061029Z
+  modified_at: 2026-12-07T12:16:04.697061029Z
+  session_id: 01a25049-1ab8-7c72-a7b5-81ecd3e65ce9
+  harness_version: 2.1.337 (Claude Code)
 filed_at:
   code_sha: 9b274678a1b9e1619bfbbe2f7715cd963d8fbeeb
   branch: main
