@@ -1,0 +1,41 @@
+id: 01a251d3-9e61-73d0-bd38-14f83dc0105d
+spec_id: STORY-b6b1278890774ef993d2ebc327862470-932
+title: 'Review PR-5376: [AI:claude] chore(integration): sender seat on MCP mail, honest git hook text, no old findings in fresh pickups [promotion 109] (BUG-2882)'
+description: |
+  Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `(no-sess`) for branch `promote/integration-109`.
+
+  - PR: <https://github.com/joemooney/aida/pull/5376>
+  - Branch: `promote/integration-109` → `main`
+
+  ## Covers
+
+  - BUG-2882
+
+  ## Slice of (Refs only — not completed by this PR)
+
+  Commit subjects carry `(Refs SPEC-ID)`: this PR is one slice of a spec that a later PR completes. Review this slice against that spec's acceptance criteria.
+
+  - BUG-2891
+  - STORY-2767
+
+  ## Acceptance
+
+  - Generate a structured review prompt with `aida review prompt --pr 5376` and verify each spec's acceptance criteria.
+  - Approve and merge, or request changes by spec id.
+  - Mark this story `completed` once the PR is merged.
+status: Approved
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-07T18:45:52.865106540Z
+modified_at: 2026-12-07T18:45:52.865106540Z
+req_type: Story
+filed_at:
+  code_sha: f2ffc5deb9e350df96b2131cfc8f57c2f313d5b7
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: f2ffc5deb9e
+  vendor: claude
+  session: 01a251c9-b665-7161-8ab9-6aeb38b1fc05
+  harness_version: 2.1.337 (Claude Code)
