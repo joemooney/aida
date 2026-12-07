@@ -1,6 +1,6 @@
 # Hub bridge as a monitored part of AIDA
 
-Owner: SPIKE-717. Status: for advisor signoff. Design only; the hourly bridge is unchanged.
+Owner: SPIKE-717. Status: for advisor signoff; Joe agreed on 2026-12-06 that GitLab-only store changes wait for approval. Design only; the hourly bridge is unchanged.
 
 ## What happens today
 
@@ -25,7 +25,7 @@ GitHub leads and GitLab follows. The automatic job only copies GitHub's store to
 | Trigger | Each schedule tick (15 minutes; about 20 observed) reads both tips with `git ls-remote`. Home changes still reach GitLab at once through the existing mirror push. | Each hub, only for its own current tip. |
 | Equal | Record the time. | Nobody. |
 | GitLab behind | Push GitHub's exact commit to GitLab, fast-forward only. The email check runs first. | GitHub: only home credentials should be able to write its store. Verify this before the switch. |
-| GitLab ahead or split | Push nothing. Record both tips and route to the advisor once. A person decides whether to run `aida remote reconcile --execute`. | Not GitLab: anyone who can push there could change specs at home. Author names and writer IDs prove nothing and are not used. |
+| GitLab ahead or split | Push nothing. Record both tips and route to the advisor once. Joe decides whether to run `aida remote reconcile --execute`. | Not GitLab: anyone who can push there could change specs at home. Author names and writer IDs prove nothing and are not used. |
 | Hub down | Push nothing, retry on the next tick, route after one hour. | Nobody. Unreachable must never be read as "branch missing", as `remote_branch_head` does today. |
 
 - **One at a time.** The job and `remote reconcile --execute` share one lock file in the clone, so cron, tick and manual runs exclude each other. Only a clone with `bridge = true` runs the job. If two machines enable it, they repeat the same fast-forward, which is harmless.
@@ -67,4 +67,4 @@ At most 200 changed lines each, tests included. Tests use two local bare reposit
 ## Decisions needed
 
 - Advisor: sign off the design, and slice 1 ahead of the rest.
-- Joe: may the automatic job stop merging GitLab-only store changes (recommended)? And the switch in step 3, because it changes the crontab.
+- Joe: the switch in step 3, because it changes the crontab. Decided on 2026-12-06: store changes that exist only on GitLab stop and wait for his OK.
