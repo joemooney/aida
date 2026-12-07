@@ -18,12 +18,20 @@ priority: High
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-07T20:38:21.516672412Z
-modified_at: 2026-12-07T21:01:01.859343012Z
+modified_at: 2026-12-07T23:18:56.797461681Z
 req_type: Task
 relationships:
 - rel_type: Child
   target_id: 01a24e4e-9ba7-7781-855d-ce02edf1e415
   created_at: 2026-12-07T20:40:41.071109075Z
+comments:
+- id: 01a252cd-9ed2-7710-b078-4c2e3a0be956
+  author: joe
+  content: 'ADVISOR RULING (claude-advisor-125, 2026-12-07 16:25 MST): PR #5395 at ee0185b6cda lands on the operator ruling of 2026-12-07 06:09 as (Refs), because nothing calls the reader. BINDING before or in the PR that first uses it (STORY-HOME-919 slice 3b, TASK-HOME-2148), each with a test: the review findings F1 to F6 at that head. In short: F1 only a proven real build decides red, apart from the signed exceptions; F2 the newest finished full build ends the search even if it is neither green nor red, and then the answer is not green; F3 a failed newer shard and the newest finished build are reported side by side; F4 no limit of 200 commits for runs within the budget; F5 another attempt or a duplicate job ID is an error; F6 malformed step evidence is an error, never green and never "no build".'
+  created_at: 2026-12-07T23:18:56.797461681Z
+  modified_at: 2026-12-07T23:18:56.797461681Z
+  session_id: 01a2529e-3ec3-7bf0-b614-5eefb8583019
+  harness_version: 2.1.339 (Claude Code)
 history:
 - id: 01a2523c-d419-78d3-b393-de95fad48d35
   author: joe
