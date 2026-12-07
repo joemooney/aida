@@ -1312,7 +1312,7 @@ pub(crate) fn current_session_handle_for_cwd() -> Option<String> {
 // trace:STORY-1843 | ai:claude
 pub(crate) fn current_session_row_in(project_root: &Path) -> Option<PathBuf> {
     let root = crate::main_worktree_root_from(project_root);
-    let entry = current_session_entry_in(&root)?;
+    let entry = current_session_entry_in(&root, false)?;
     Some(agent_registry::registry_path(&root, &entry.id))
 }
 
@@ -1321,13 +1321,13 @@ pub(crate) fn current_session_row_in(project_root: &Path) -> Option<PathBuf> {
 pub(crate) fn current_session_entry_for_cwd() -> Option<AgentRegistryEntry> {
     let cwd = std::env::current_dir().ok()?;
     let root = crate::main_worktree_root_from(&crate::find_aida_project_root_from(&cwd).ok()?);
-    current_session_entry_in(&root)
+    current_session_entry_in(&root, false)
 }
 
 /// [`current_session_entry_for_cwd`] for the registry of the main checkout
 /// `root`, using this process's own session evidence.
 // trace:STORY-1843 | ai:claude
-fn current_session_entry_in(root: &Path) -> Option<AgentRegistryEntry> {
+fn current_session_entry_in(root: &Path, for_sender: bool) -> Option<AgentRegistryEntry> {
     // A raw client may inherit its parent's vendor/session environment.
     // Prefer the nearest actual vendor process (even an unregistered one)
     // before considering those variables. A new child cannot borrow a more
@@ -1343,9 +1343,14 @@ fn current_session_entry_in(root: &Path) -> Option<AgentRegistryEntry> {
         })
         .min_by_key(|(depth, _, _)| *depth);
     if let Some((_, pid, vendor)) = nearest {
-        return live_session_entries(root, |e| e.pid == pid && e.agent_type == vendor)
-            .into_iter()
-            .max_by_key(|e| e.last_active_at);
+        let entries = live_session_entries(root, |e| e.pid == pid && e.agent_type == vendor);
+        if for_sender && entries.len() != 1 {
+            return None;
+        }
+        return entries.into_iter().max_by_key(|e| e.last_active_at);
+    }
+    if for_sender {
+        return None;
     }
     // Inside a PID namespace the host client may be invisible; its native
     // session evidence remains the supported lookup in that case.
@@ -1354,6 +1359,14 @@ fn current_session_entry_in(root: &Path) -> Option<AgentRegistryEntry> {
         current_native_session_id().as_deref(),
         &agent_registry::detect_agent_type(),
     )
+}
+
+// trace:BUG-2839 | ai:codex
+pub(crate) fn mail_sender_session(project_root: &Path) -> Option<String> {
+    let root = crate::main_worktree_root_from(project_root);
+    let row = current_session_entry_in(&root, true)?;
+    let path = agent_registry::registry_path(&root, &row.id);
+    aida_core::mailbox_identity::verified_sender_session(&path, row.pid, &row.agent_type)
 }
 
 #[cfg(test)]
@@ -1774,6 +1787,7 @@ mod tests {
             from_source: SenderSource::Explicit,
             from_role: None,
             from_seat: None,
+            from_session: None,
             relayed_from: None,
         };
         let notice = build_notice(
@@ -2193,6 +2207,7 @@ mod tests {
             from_source: SenderSource::Explicit,
             from_role: None,
             from_seat: None,
+            from_session: None,
             relayed_from: None,
         }
     }

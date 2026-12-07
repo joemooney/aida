@@ -438,6 +438,7 @@ exit 0
             from_source: aida_core::mailbox::SenderSource::Explicit,
             from_role: None,
             from_seat: None,
+            from_session: None,
             relayed_from: None,
         };
         crate::mailbox_store::write_message_with_deliveries(&project, &msg, deliveries.as_ref())

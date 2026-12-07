@@ -2801,7 +2801,7 @@ fn payload(m: &Message) -> Payload<'_> {
 }
 
 /// The optional, writer-enriched metadata keys, in [`Recorded`] order.
-const METADATA_KEYS: [&str; 7] = [
+const METADATA_KEYS: [&str; 8] = [
     "subject",
     "urgent",
     "intent",
@@ -2810,6 +2810,7 @@ const METADATA_KEYS: [&str; 7] = [
     "relayed_from",
     // trace:STORY-2745 | ai:claude
     "from_seat",
+    "from_session",
 ];
 
 /// Which [`METADATA_KEYS`] a replica's file actually carried (non-null).
@@ -2854,7 +2855,7 @@ fn merge_metadata(
     other: &Message,
     other_recorded: Recorded,
 ) -> bool {
-    let [subject, urgent, intent, from_source, from_role, relayed_from, from_seat] =
+    let [subject, urgent, intent, from_source, from_role, relayed_from, from_seat, session] =
         &mut into_recorded.0;
     let o = other_recorded.0;
     fill(&mut into.subject, subject, &other.subject, o[0])
@@ -2869,6 +2870,7 @@ fn merge_metadata(
             o[5],
         )
         & fill(&mut into.from_seat, from_seat, &other.from_seat, o[6])
+        & fill(&mut into.from_session, session, &other.from_session, o[7])
 }
 
 /// Give every replica of a message whose file carried no time one shared

@@ -1376,6 +1376,7 @@ pub(crate) fn emit_due_with(
         from_source: aida_core::mailbox::SenderSource::Explicit,
         from_role: None,
         from_seat: None,
+        from_session: None,
         relayed_from: None,
     };
     write_mail(root, &msg)

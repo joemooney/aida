@@ -485,6 +485,10 @@ pub struct Message {
     // trace:STORY-2745 | ai:claude
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub from_seat: Option<String>,
+    /// The sender's verified session address, when available.
+    // trace:BUG-2839 | ai:codex
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub from_session: Option<String>,
     /// The seat whose claim this message RELAYS, when the sender is
     /// reproducing another seat's measurement, finding or argument rather
     /// than reporting its own. `None` means the sender asserts the body as
@@ -1480,6 +1484,7 @@ mod tests {
             from_source: SenderSource::Explicit,
             from_role: None,
             from_seat: None,
+            from_session: None,
             relayed_from: None,
         }
     }

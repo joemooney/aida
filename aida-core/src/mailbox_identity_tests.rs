@@ -187,12 +187,21 @@ fn binding_verifies_only_rows_this_process_owns() {
     let env = IdentityEnv::fixture("u", &[], None);
     // This process's own pid: bound by ancestry (depth 0).
     let own = row(dir.path(), "own", &row_body("own", std::process::id(), ""));
+    // trace:BUG-2839 | ai:codex
+    let pid = std::process::id();
+    let address = verified_sender_session(&own, pid, "claude").unwrap();
+    assert_eq!(address.strip_prefix("session:").unwrap().len(), 64);
+    assert_eq!(verified_sender_session(&own, pid + 1, "claude"), None);
     assert_eq!(
         SessionBindingFacts::verify(&own, &env),
         Ok(SessionBindingFacts::fixture("seat-a", "claude"))
     );
     // A pid that is not this process or an ancestor binds nothing.
     let other = row(dir.path(), "other", &row_body("other", u32::MAX - 7, ""));
+    assert_eq!(
+        verified_sender_session(&other, u32::MAX - 7, "claude"),
+        None
+    );
     assert_eq!(
         SessionBindingFacts::verify(&other, &env),
         Err(BindingRefusal::NotThisProcess)

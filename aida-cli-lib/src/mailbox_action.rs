@@ -108,6 +108,8 @@ pub(crate) fn read_json(
     message: &Message,
     action: &Result<Option<ActionReceipt>>,
 ) -> serde_json::Value {
+    let mut message = message.clone();
+    message.from_session = None;
     match action {
         Ok(receipt) => serde_json::json!({"schema": 1, "message": message, "action": receipt}),
         Err(error) => serde_json::json!({"schema": 1, "message": message, "action": null,

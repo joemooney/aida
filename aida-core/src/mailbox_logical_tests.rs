@@ -564,11 +564,17 @@ fn story1843_older_writer_replica_merges_optional_metadata() {
     // The canonical copy came from an older writer that dropped the
     // optional, writer-enriched fields; the local copy carries them.
     let lean = message("enriched", "t", "advisor", 1);
+    put(&r.main, &lean);
+    put_canonical(&r.store, &lean);
+    let legacy = snap(&r.main, Some(&r.store), Query::Inbox);
+    let legacy_json = serde_json::to_value(&legacy.records[0].message).unwrap();
+    assert!(legacy_json.get("from_session").is_none());
     let mut rich = lean.clone();
     rich["subject"] = "Subject line".into();
     rich["from_source"] = "agent_name".into();
     rich["from_role"] = "implementer".into();
     rich["urgent"] = true.into();
+    rich["from_session"] = "session:verified".into(); // trace:BUG-2839 | ai:codex
     put(&r.main, &rich);
     put_canonical(&r.store, &lean);
     // Two writers that recorded DIFFERENT values contradict each other.
@@ -581,10 +587,12 @@ fn story1843_older_writer_replica_merges_optional_metadata() {
 
     let s = snap(&r.main, Some(&r.store), Query::Inbox);
     assert_eq!(ids(&s), vec!["enriched"]);
+    assert_eq!(s.unread_ids(), legacy.unread_ids());
     let m = &s.records[0].message;
     assert_eq!(s.records[0].provenance.len(), 2);
     assert_eq!(m.subject.as_deref(), Some("Subject line"));
     assert_eq!(m.from_role.as_deref(), Some("implementer"));
+    assert_eq!(m.from_session.as_deref(), Some("session:verified"));
     assert_eq!(m.from_source, crate::mailbox::SenderSource::AgentName);
     assert!(m.urgent);
     assert_eq!(s.conflicts, vec!["two-subjects"]);
