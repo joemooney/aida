@@ -205,6 +205,7 @@ pub(crate) fn record_verdict_at(
     record: &crate::gate::review_verdict::JsonObj,
     spec: Option<&GateSpec>,
 ) -> std::io::Result<Delivered> {
+    use crate::findings_gate::FindingsDelivery;
     // trace:STORY-2698 | ai:codex
     // Persist the complete retry payload before touching the sweep. A crash or
     // failed store transaction leaves a delivery-pending barrier (not a review
@@ -223,10 +224,13 @@ pub(crate) fn record_verdict_at(
     // first; a failed delivery must never expose an approval or lose its retry input.
     let (root, key) = crate::gate::review_verdict::canonical_verdict_key(path)
         .ok_or_else(|| std::io::Error::other("review has no canonical verdict key"))?;
-    if crate::gate::kernel_deps::review_blocking::enabled(&root)
-        .map_err(|e| std::io::Error::other(format!("{e:#}")))?
-        || crate::gate::kernel_deps::review_blocking::findings_delivery(&root).1
-    {
+    let policy = crate::gate::kernel_deps::review_blocking::findings_delivery(&root);
+    let pending_error = |e| {
+        std::io::Error::other(format!(
+            "deferred findings pending: {e:#}; retry review record"
+        ))
+    };
+    if !matches!(policy, Ok((false, false))) {
         if let Some(verdict) = parsed.as_ref().filter(|v| !v.kind.approves()) {
             let metadata = record
                 .get("finding_dispositions")
@@ -244,6 +248,7 @@ pub(crate) fn record_verdict_at(
                 .collect();
             if !deferred.is_empty() {
                 let delivered = record_verdict_at_inner(path, record, spec, None)?;
+                let policy = policy.map_err(pending_error)?;
                 let store_path = crate::detect_distributed_store_from(&root).ok_or_else(|| {
                     std::io::Error::other("deferred findings pending: no canonical store")
                 })?;
@@ -255,15 +260,11 @@ pub(crate) fn record_verdict_at(
                     &root,
                     &store_path,
                     spec.map(|s| s.label.as_str()).unwrap_or(&key),
-                    "",
+                    FindingsDelivery::Resolved(policy),
                     None,
                     &followups,
                 )
-                .map_err(|e| {
-                    std::io::Error::other(format!(
-                        "deferred findings pending: {e:#}; retry review record"
-                    ))
-                })?;
+                .map_err(pending_error)?;
                 return Ok(delivered);
             }
         }
@@ -288,17 +289,14 @@ pub(crate) fn record_verdict_at(
                 "deferred findings pending: injected test failure; retry review record after recovery",
             ));
         }
-        let store_path = crate::detect_distributed_store_from(&root).ok_or_else(|| {
+        let store = crate::detect_distributed_store_from(&root).ok_or_else(|| {
             std::io::Error::other(
                 "deferred findings pending: no canonical store; retry review record after recovery",
             )
         })?;
-        crate::findings_gate::emit_verdict_findings(&root, &store_path, source, "", None, &verdict)
-            .map_err(|e| {
-                std::io::Error::other(format!(
-                    "deferred findings pending: {e:#}; retry review record after recovery"
-                ))
-            })?;
+        let route = FindingsDelivery::Resolved(policy.map_err(pending_error)?);
+        crate::findings_gate::emit_verdict_findings(&root, &store, source, route, None, &verdict)
+            .map_err(pending_error)?;
         let mut delivered = record.clone();
         delivered.insert("sweep_pending".into(), false.into());
         delivered.insert("verdict".into(), "approved".into());
@@ -438,14 +436,14 @@ pub(crate) fn record_collected_verdict(
         .iter()
         .map(|(spec, body)| (spec.clone(), normalize(body)))
         .collect();
-    let (tier_policy, comment) =
-        crate::gate::kernel_deps::review_blocking::findings_delivery(launcher_root);
+    let policy = crate::gate::kernel_deps::review_blocking::findings_delivery(launcher_root);
+    let consider_deferred = !matches!(policy, Ok((false, false)));
     let needs_delivery = |body: &crate::gate::review_verdict::JsonObj| {
         super::review_verdict::parse_recorded_verdict(
             &serde_json::Value::Object(body.clone()).to_string(),
         )
         .and_then(|mut v| {
-            if (tier_policy || comment) && !v.kind.approves() {
+            if consider_deferred && !v.kind.approves() {
                 let metadata = body.get("finding_dispositions").and_then(|v| v.as_array());
                 v.findings = v
                     .findings
@@ -488,6 +486,11 @@ pub(crate) fn record_collected_verdict(
         }
         store::append(&root, change, events.clone())?;
         pending_events = Some(events);
+        let policy = policy.map_err(|e| {
+            std::io::Error::other(format!(
+                "deferred findings pending: {e:#}; retry collection"
+            ))
+        })?;
         let store_path = crate::detect_distributed_store_from(launcher_root).ok_or_else(|| {
             std::io::Error::other(
                 "deferred findings pending: canonical store unavailable; retry collection",
@@ -495,7 +498,7 @@ pub(crate) fn record_collected_verdict(
         })?;
         // Change-keyed evidence is retained too: source-specific findings can
         // differ from the overall PR record.
-        let overall_source = if tier_policy || comment {
+        let overall_source = if consider_deferred {
             spec_records
                 .first()
                 .map(|(s, _)| s.label.clone())
@@ -514,7 +517,7 @@ pub(crate) fn record_collected_verdict(
                     launcher_root,
                     &store_path,
                     &source,
-                    crate::findings_gate::FindingsDelivery::Collected((tier_policy, comment)),
+                    crate::findings_gate::FindingsDelivery::Resolved(policy),
                     None,
                     &verdict,
                 )

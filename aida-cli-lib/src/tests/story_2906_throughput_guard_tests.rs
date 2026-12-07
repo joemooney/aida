@@ -1788,3 +1788,92 @@ fn bug_2730_discovery_deadline_keeps_listed_pages() {
         });
     assert!(refused.is_err());
 }
+
+// A verdict that could not be read is no decision: the reconciler waits (no
+// reviewer, no rework lane, no train) and the guard says it is unreadable.
+// trace:BUG-2846 | ai:claude
+#[test]
+fn bug_2846_an_unreadable_verdict_is_shown_unreadable_and_routes_nothing() {
+    let why = "verdict unreadable: review publication command failed or timed out, retry";
+    let fake = Fake {
+        approval: Err(why.into()),
+        // A change request recorded earlier at this content must not be
+        // re-read as the standing decision either.
+        ..changes_requested(45)
+    };
+    let (row, fact) = observed(21, &fake);
+    assert_eq!(
+        (row.state.clone(), row.action.clone()),
+        (State::Unknown, Action::Wait)
+    );
+    assert_eq!(fact.standing, Standing::Unknown(why.into()));
+    assert_eq!(class_of(&fact, &Policy::default()), None);
+    let report = build_report(
+        &facts(vec![fact]),
+        &Policy::default(),
+        &mut Memory::default(),
+        now(),
+    );
+    assert!(
+        report.unknown.contains(&format!("#21: {why}")),
+        "{:?}",
+        report.unknown
+    );
+    let shown = render(&report);
+    assert!(shown.contains(&format!("Not read: #21: {why}")), "{shown}");
+    assert!(
+        !shown.to_lowercase().contains("changes requested"),
+        "{shown}"
+    );
+}
+
+// A publication reader that starts and outlives its bound, read through the
+// production selection: unknown, refused by the train's own reading, and no
+// rework even over a change request recorded earlier at this content.
+// trace:BUG-2846 | ai:claude
+#[test]
+fn bug_2846_a_timed_out_publication_read_blocks_the_train_and_dispatches_no_rework() {
+    use crate::gate::{review_publication as publication, review_verdict as rv};
+    use crate::pr_train::read_bodies;
+    let temp = tempfile::TempDir::new().unwrap();
+    let root = temp.path().join("code");
+    std::fs::create_dir_all(root.join(".aida-store/reviews")).unwrap();
+    std::fs::create_dir_all(root.join(".aida")).unwrap();
+    let config = "[deployment]\nstore_path = '.aida-store'\n";
+    std::fs::write(root.join(".aida/config.toml"), config).unwrap();
+    fn stalled(_: &Path, _: &[&str]) -> std::process::Command {
+        let mut cmd = std::process::Command::new("sleep");
+        cmd.arg("30");
+        cmd
+    }
+    let bound = std::time::Duration::from_millis(400);
+    publication::READER.set(Some((stalled, bound)));
+    let pr = change(21, "main", "feature");
+    let started = std::time::Instant::now();
+    let read = publication::current_at_head(&root, &["PR-21"], &pr.head);
+    // The reader ran to its bound: a launch failure would answer at once.
+    assert!(started.elapsed() >= bound, "{:?}", started.elapsed());
+    let verdict = rv::parse_recorded_verdict(&read.unwrap().body).unwrap();
+    assert_eq!(verdict.kind, rv::VerdictKind::Unknown);
+    // The train reads the same publication and refuses the tip.
+    let bodies = read_bodies(&root, 21, &[], &pr.head).unwrap();
+    let bodies: Vec<String> = bodies.iter().map(|(_, body)| body.to_string()).collect();
+    assert!(rv::reconcile_artifacts_for_sha(bodies.iter().map(String::as_str), &pr.head).is_err());
+    // The reconciler's own approval reading says unreadable, and routes nothing.
+    let why = crate::land::approval_subject(&root, &pr)
+        .map(drop)
+        .unwrap_err();
+    publication::READER.set(None);
+    assert!(
+        why.starts_with("verdict unreadable: ") && why.contains("timed out"),
+        "{why}"
+    );
+    let fake = Fake {
+        approval: Err(why.clone()),
+        ..changes_requested(45)
+    };
+    let (row, fact) = observed(21, &fake);
+    assert_eq!((row.state, row.action), (State::Unknown, Action::Wait));
+    assert_eq!(fact.standing, Standing::Unknown(why));
+    assert_eq!(class_of(&fact, &Policy::default()), None);
+}

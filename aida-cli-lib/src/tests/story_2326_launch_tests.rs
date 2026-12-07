@@ -1469,6 +1469,7 @@ fn story_2326_queue_exec_assigns_child_seat_without_parent_role_export() {
 // trace:STORY-2326 | ai:codex
 #[test]
 fn story_2326_intake_clarify_keyring_refusal_and_grant_cleanup() {
+    crate::grant_keyring::skip_without_keyctl!(); // trace:BUG-2858 | ai:claude
     if crate::test_env::run_path_isolated_test() {
         return;
     }

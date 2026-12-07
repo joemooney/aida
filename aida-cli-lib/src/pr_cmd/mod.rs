@@ -2742,11 +2742,25 @@ pub(crate) fn handle_pr_command(cmd: &PrCommand) -> Result<()> {
             if *sweep {
                 return crate::pr_train::sweep_journals(*dry_run);
             }
+            // trace:TASK-4027 | ai:codex
+            if let [action, pr] = prs.as_slice() {
+                if matches!(action.as_str(), "hold" | "release") {
+                    anyhow::ensure!(
+                        !(*check || *dry_run || *no_pull || *skip_full_check),
+                        "train hold/release takes a PR number without train options"
+                    );
+                    return crate::pr_train::promotion::change(pr.parse()?, action == "hold");
+                }
+            }
+            let prs = prs
+                .iter()
+                .map(|pr| pr.parse())
+                .collect::<std::result::Result<Vec<u64>, _>>()?;
             // trace:STORY-2824 | ai:claude
             // trace:STORY-2824 | ai:codex
             if *check {
                 return crate::pr_train::pr_train_check_handler(&crate::pr_train::CheckOptions {
-                    prs,
+                    prs: &prs,
                     all_open: *all_open,
                     skip_full_check: *skip_full_check,
                     json: *json,
@@ -2756,7 +2770,7 @@ pub(crate) fn handle_pr_command(cmd: &PrCommand) -> Result<()> {
             // trace:STORY-2809 | ai:claude
             crate::pr_train::with_skip_full_check(*skip_full_check, || {
                 crate::pr_train::pr_train_handler(&crate::pr_train::TrainOptions {
-                    prs,
+                    prs: &prs,
                     all_ready: *all_ready,
                     dry_run: *dry_run,
                     local_ci: local_ci.as_deref(),
@@ -3439,7 +3453,7 @@ pub(crate) struct ShipArgs {
     /// name (e.g. `<spec>-ship` → `<SPEC-ID>`) or the active session
     /// lease covering this worktree.
     // trace:BUG-B6B1278890774EF993D2EBC327862470-015 | ai:claude
-    #[clap(value_name = "SPEC", value_parser = crate::spec_arg::spec_id)]
+    #[clap(value_name = "SPEC")]
     pub spec: Option<String>,
 
     /// Commit subject to use when committing uncommitted work. The
@@ -3617,6 +3631,8 @@ fn run_ship(matches: &clap::ArgMatches, _ctx: &crate::cmdkit::DispatchCtx) -> an
             );
         }
     }
+    // trace:BUG-2827 | ai:codex — both seat paths resolve raw IDs against the host.
+    let spec = spec.as_deref().map(crate::spec_arg::canonical);
     // trace:BUG-2696 | ai:claude
     anyhow::ensure!(
         !*partial_slice,
@@ -3632,7 +3648,7 @@ fn run_ship(matches: &clap::ArgMatches, _ctx: &crate::cmdkit::DispatchCtx) -> an
         &crate::find_project_root().unwrap_or(std::env::current_dir()?),
     )?;
     return run_human_finish_ceremony(HumanFinishOptions {
-        spec: spec.clone(),
+        spec,
         message: message.clone(),
         no_merge: *no_merge,
         no_pr: *no_pr,

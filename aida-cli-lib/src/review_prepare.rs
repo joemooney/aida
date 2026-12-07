@@ -664,7 +664,7 @@ fn review_prepare(
         merge_base.as_deref(),
         head_ref.as_deref(),
     )?;
-    // `rules_cfg` can come from the reviewed HEAD, so it must not choose the Jira host.
+    // `rules_cfg` can come from the reviewed HEAD, which must not configure providers.
     // trace:STORY-b6b1278890774ef993d2ebc327862470-910 | ai:claude
     let wi_rules = crate::review_work_items::trusted_work_item_rules(&project_root);
     let wi_cfg = crate::review_work_items::EffectiveWorkItemConfig::load(wi_rules.as_ref());
@@ -2304,7 +2304,7 @@ fn resolve_comparison_endpoints_with_pr_context(
 /// reads `--pr` metadata and posts `--post-comment`, so no raw forge CLI or
 /// HTTP call with ambient tokens is made here.
 // trace:TASK-3862 STORY-3120 | ai:claude
-pub(crate) fn pr_forge(project_root: &Path) -> Result<Box<dyn crate::forge::Forge>> {
+fn pr_forge(project_root: &Path) -> Result<Box<dyn crate::forge::Forge>> {
     let forge = detect_forge_from_origin(project_root).context("cannot resolve PR forge")?;
     Ok(match forge.forge_kind() {
         crate::forge::ForgeKind::GitHub => {
@@ -2834,6 +2834,41 @@ fn truncate_lookup_line(raw: &str, max_bytes: usize) -> String {
     truncate_lookup_line_around(raw, max_bytes, None)
 }
 
+/// Parse `git grep -n -z <rev>` records (`<rev>:<path>\0<line>\0<text>\n`) whose path may be
+/// shown. A path can contain `:` or a newline, so its NUL is read before any other separator,
+/// and the exact path git printed is screened. Parsing stops at a malformed or cut-off record.
+// trace:BUG-2856 | ai:claude
+fn parse_screened_grep<'a>(
+    mut bytes: &'a [u8],
+    target_rev: &str,
+    excludes: &[(&str, CompiledGlob)],
+) -> Vec<(&'a str, usize, String)> {
+    let prefix = format!("{target_rev}:");
+    let mut hits = Vec::new();
+    while let Some(record) = bytes.strip_prefix(prefix.as_bytes()) {
+        let mut fields = record.splitn(3, |&b| b == 0);
+        let (Some(path), Some(line_no), Some(rest)) = (fields.next(), fields.next(), fields.next())
+        else {
+            break;
+        };
+        let line_no = std::str::from_utf8(line_no)
+            .ok()
+            .and_then(|n| n.parse().ok());
+        let (Some(line_no), Some(end)) = (line_no, rest.iter().position(|&b| b == b'\n')) else {
+            break;
+        };
+        bytes = &rest[end + 1..];
+        if raw_review_path_excluded(path, excludes) {
+            continue;
+        }
+        if let Ok(path) = std::str::from_utf8(path) {
+            let text = String::from_utf8_lossy(&rest[..end]).into_owned();
+            hits.push((path, line_no, text));
+        }
+    }
+    hits
+}
+
 /// Deterministic same-directory lookup for unmodified helper/extension definitions
 /// called by added lines in this batch (for example C# extension methods like
 /// `HexToBytes` in `StringExtensions.cs`, Go package helpers, or Kotlin/Java package
@@ -2905,6 +2940,7 @@ fn collect_same_dir_callee_definitions(
     let mut args: Vec<&OsStr> = vec![
         OsStr::new("grep"),
         OsStr::new("-n"),
+        OsStr::new("-z"),
         OsStr::new("-I"),
         OsStr::new("-F"),
         OsStr::new("-m"),
@@ -2923,46 +2959,31 @@ fn collect_same_dir_callee_definitions(
     else {
         return String::new();
     };
-    let stdout = String::from_utf8_lossy(&bytes);
-
     let mut matched_defs: Vec<(String, usize, String, String)> = Vec::new();
     let mut matched_file_set: BTreeSet<String> = BTreeSet::new();
-    for line in stdout.lines() {
+    for (path, line_no, text) in parse_screened_grep(&bytes, target_rev, excludes) {
         if matched_defs.len() >= MAX_MATCHED_FILES {
             break;
         }
-        let Some((_, rest)) = line.split_once(':') else {
-            continue;
-        };
-        let Some((path_raw, rest2)) = rest.split_once(':') else {
-            continue;
-        };
-        let Some((line_no_str, text)) = rest2.split_once(':') else {
-            continue;
-        };
-        let Ok(line_no) = line_no_str.parse::<usize>() else {
-            continue;
-        };
-        let Some(path) = is_safe_lookup_path(path_raw) else {
+        // Skip a path that normalizing would turn into a different one.
+        let Some(path) = is_safe_lookup_path(path).filter(|safe| safe == path) else {
             continue;
         };
         if batch_set.contains(path.as_str())
             || is_test_like_path(&path)
             || seen_paths.contains(&path)
             || matched_file_set.contains(&path)
-            || aida_core::review_engine::classify_raw_path_exclusion(path.as_bytes(), excludes)
-                .is_some()
         {
             continue;
         }
         let Some(matched_name) = candidates
             .iter()
-            .find(|name| is_function_definition_line(text, name))
+            .find(|name| is_function_definition_line(&text, name))
         else {
             continue;
         };
         matched_file_set.insert(path.clone());
-        matched_defs.push((path, line_no, matched_name.clone(), text.to_owned()));
+        matched_defs.push((path, line_no, matched_name.clone(), text));
     }
 
     if matched_defs.is_empty() {
@@ -3919,36 +3940,12 @@ fn fulfill_pass0_lookup_request(
         if bytes.is_empty() {
             continue;
         }
-        let rev_prefix = format!("{target_rev}:");
         let mut candidates: Vec<(bool, bool, String, usize, String)> = Vec::new();
         let mut seen_hit_files: BTreeSet<String> = BTreeSet::new();
-        // With `git grep -n -z`, each line is `<rev>:<path>\0<line_no>\0<text>\n`,
-        // so filenames containing `:` parse losslessly.
-        for record in bytes.split(|&b| b == b'\n').filter(|r| !r.is_empty()) {
-            let mut parts = record.splitn(3, |&b| b == 0);
-            let Some(rev_and_path) = parts.next() else {
-                continue;
-            };
-            let Some(line_bytes) = parts.next() else {
-                continue;
-            };
-            let matched_line = parts
-                .next()
-                .map(|b| String::from_utf8_lossy(b).into_owned())
-                .unwrap_or_default();
-            let path_str = String::from_utf8_lossy(rev_and_path);
-            let path = path_str.strip_prefix(&rev_prefix).unwrap_or(&path_str);
-            let Ok(line_no) = String::from_utf8_lossy(line_bytes).trim().parse::<usize>() else {
-                continue;
-            };
+        for (path, line_no, matched_line) in parse_screened_grep(&bytes, target_rev, excludes) {
             if batch_set.contains(path)
                 || seen_files.contains(path)
                 || !seen_hit_files.insert(path.to_owned())
-            {
-                continue;
-            }
-            if aida_core::review_engine::classify_raw_path_exclusion(path.as_bytes(), excludes)
-                .is_some()
             {
                 continue;
             }
@@ -7860,8 +7857,11 @@ fn acceptance_block(acceptance: &str) -> String {
 /// run inside, so the text cannot close it and renders inert.
 // trace:STORY-3120 | ai:claude
 pub(crate) fn fenced(text: &str) -> String {
-    let fence = "`".repeat(longest_run(text, '`').max(2) + 1);
-    let body = text.replace('\r', "").replace('\n', "\n  ");
+    // Measure what is printed: a dropped `\r` can join two backtick runs.
+    // trace:STORY-3557 | ai:claude
+    let text = text.replace('\r', "");
+    let fence = "`".repeat(longest_run(&text, '`').max(2) + 1);
+    let body = text.replace('\n', "\n  ");
     format!("  {fence}text\n  {body}\n  {fence}\n")
 }
 
@@ -7869,8 +7869,11 @@ pub(crate) fn fenced(text: &str) -> String {
 /// backtick run inside, so hostile agent output cannot close the fence.
 // trace:STORY-3120 | ai:antigravity
 pub(crate) fn fenced_suggestion(text: &str) -> String {
-    let fence = "`".repeat(longest_run(text, '`').max(2) + 1);
-    let body = text.replace('\r', "").replace('\n', "\n  ");
+    // Measure what is printed: a dropped `\r` can join two backtick runs.
+    // trace:STORY-3557 | ai:claude
+    let text = text.replace('\r', "");
+    let fence = "`".repeat(longest_run(&text, '`').max(2) + 1);
+    let body = text.replace('\n', "\n  ");
     format!("  {fence}suggestion\n  {body}\n  {fence}\n")
 }
 
@@ -11242,6 +11245,20 @@ printf '{"findings":[{"path":"%s","severity":"%s","category":"bug","message":"`a
         assert_eq!(confirmed.len(), 1);
         assert_eq!(confirmed[0]["path"], "a.rs");
         assert_eq!(confirmed[0]["severity"], "high");
+    }
+
+    /// Dropping a carriage return joins the backticks around it, so the fence
+    /// must outrun the joined run.
+    // trace:STORY-3557 | ai:claude
+    #[test]
+    fn story3557_carriage_return_in_a_backtick_run_cannot_close_the_fence() {
+        let text = "before\n``\r``\r\n@everyone";
+        let body = "  before\n  ````\n  @everyone\n";
+        assert_eq!(fenced(text), format!("  `````text\n{body}  `````\n"));
+        assert_eq!(
+            fenced_suggestion(text),
+            format!("  `````suggestion\n{body}  `````\n")
+        );
     }
 
     /// Repo-controlled names that are pathspec magic match only themselves:
@@ -15179,5 +15196,49 @@ pub fn label() -> &'static str {
             callee_out.contains(&format!("L1701: {target_decl}")),
             "expected numbered fallback callee declaration in body, got:\n{callee_out}"
         );
+
+        // 3. Excluded files whose paths read as `src/ok.rs` when split on `:` or a newline.
+        // trace:BUG-2856 | ai:claude
+        let secret = format!(
+            "{}pub fn leaked_helper() {{ TOPSECRET }}\n",
+            "\n".repeat(98)
+        );
+        let secret = secret.as_str();
+        for (path, body) in [
+            ("src/ok.rs", "ok\n"),
+            ("src/co:2:lon.rs", "\npub fn leaked_helper() { PUBLIC }\n"),
+            ("src/ok.rs:99:pub x/.env", secret),
+            (".ssh/x\nsrc/ok.rs", secret),
+            ("src/n\nl/.env", secret),
+        ] {
+            std::fs::create_dir_all(root.join(path).parent().unwrap()).unwrap();
+            std::fs::write(root.join(path), body).unwrap();
+        }
+        run_git(&["add", "-f", "."]);
+        run_git(&["commit", "-q", "-m", "ambiguous paths"]);
+        let batch = ["src/caller.rs".to_string()];
+        let req = Pass0LookupRequest {
+            lookup_files: Vec::new(),
+            lookup_grep: vec!["leaked_helper".into()],
+        };
+        let pass0 = fulfill_pass0_lookup_request(root, "HEAD", &batch, &[], &req);
+        let patches = BTreeMap::from([(batch[0].clone(), "+    leaked_helper();\n".into())]);
+        let mut seen = BTreeSet::new();
+        let callee = collect_same_dir_callee_definitions(
+            root,
+            "HEAD",
+            &batch,
+            &patches,
+            &cache,
+            &[],
+            &mut seen,
+        );
+        for out in [pass0, callee] {
+            assert!(
+                out.contains("src/co:2:lon.rs") && out.contains("PUBLIC"),
+                "{out}"
+            );
+            assert!(!out.contains("TOPSECRET"), "{out}");
+        }
     }
 }

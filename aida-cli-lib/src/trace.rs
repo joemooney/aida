@@ -2011,13 +2011,16 @@ pub(crate) enum TrailerVerdict {
     Nonexistent,
     /// The id resolves but the spec is rejected — a dead provenance link.
     Rejected,
+    /// Multiple store objects claim this ID. Keep their correction handles.
+    Ambiguous(String),
 }
 
 impl TrailerVerdict {
-    pub(crate) fn reason(&self) -> &'static str {
+    pub(crate) fn reason(&self) -> &str {
         match self {
             TrailerVerdict::Nonexistent => "does not exist in the requirement graph",
             TrailerVerdict::Rejected => "resolves to a rejected spec",
+            TrailerVerdict::Ambiguous(reason) => reason,
         }
     }
 }
@@ -2037,7 +2040,7 @@ pub(crate) struct TrailerViolation {
 /// How a SPEC-ID resolves against the live requirement graph — the result the
 /// pure validation core consumes so it stays independent of the store/git.
 /// trace:STORY-498 | ai:claude
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) enum SpecResolution {
     /// Resolves to a live (non-rejected) spec — passes.
     Live,
@@ -2045,6 +2048,24 @@ pub(crate) enum SpecResolution {
     Rejected,
     /// Resolves to nothing.
     Missing,
+    /// Resolves to more than one requirement.
+    Ambiguous(aida_core::id_collisions::AmbiguousIdError),
+}
+
+impl SpecResolution {
+    pub(crate) fn violation(self) -> Option<TrailerVerdict> {
+        match self {
+            Self::Live => None,
+            Self::Rejected => Some(TrailerVerdict::Rejected),
+            Self::Missing => Some(TrailerVerdict::Nonexistent),
+            Self::Ambiguous(error) => {
+                let diagnostic = error.to_string();
+                Some(TrailerVerdict::Ambiguous(
+                    diagnostic.lines().next().unwrap_or(&diagnostic).to_owned(),
+                ))
+            }
+        }
+    }
 }
 
 /// Pure, testable core of the validity gate: given commits as
@@ -2071,10 +2092,8 @@ where
             continue;
         }
         for id in extract_spec_ids_from_commit(subject) {
-            let verdict = match resolve(&id) {
-                SpecResolution::Live => continue,
-                SpecResolution::Rejected => TrailerVerdict::Rejected,
-                SpecResolution::Missing => TrailerVerdict::Nonexistent,
+            let Some(verdict) = resolve(&id).violation() else {
+                continue;
             };
             violations.push(TrailerViolation {
                 sha: sha.clone(),
@@ -2477,13 +2496,27 @@ pub(crate) fn read_commits_in_range_unadjusted(
 pub(crate) fn format_trailer_guard_refusal(
     surface: &str,
     violations: &[TrailerViolation],
+    allow_force: bool,
 ) -> Vec<String> {
-    let mut lines = Vec::new();
-    lines.push(format!(
-        "{} {surface}: {} commit trailer reference(s) name a spec that does not resolve:",
+    let mut summary = format!(
+        "{} {surface}: {} commit trailer reference(s) must name a unique live spec.",
         crate::glyph(crate::glyphs::Glyph::Cross),
         violations.len()
-    ));
+    );
+    // The agent output keeps only the first line of this refusal.
+    // trace:BUG-2827 | ai:codex
+    let ambiguities: std::collections::BTreeSet<_> = violations
+        .iter()
+        .filter_map(|v| match &v.verdict {
+            TrailerVerdict::Ambiguous(reason) => Some(reason.as_str()),
+            _ => None,
+        })
+        .collect();
+    for reason in ambiguities {
+        summary.push(' ');
+        summary.push_str(reason);
+    }
+    let mut lines = vec![summary];
     for v in violations {
         lines.push(format!(
             "  {} ({}) {} — {}",
@@ -2494,12 +2527,14 @@ pub(crate) fn format_trailer_guard_refusal(
         ));
     }
     lines.push(String::new());
-    lines.push(
-        "A commit's `(SPEC-ID)` trailer must name a live requirement — typo? hallucination? \
-         since-rejected? Check `aida show <SPEC-ID>` and fix the trailer (`git commit --amend` / \
-         interactive rebase) before retrying, or re-run with --force to bypass."
-            .to_string(),
-    );
+    let mut hint = "Check `aida show <SPEC-ID>` and fix the trailer (`git commit --amend` / \
+                    interactive rebase) before retrying"
+        .to_string();
+    if allow_force {
+        hint.push_str(", or re-run with --force to bypass");
+    }
+    hint.push('.');
+    lines.push(hint);
     lines
 }
 
@@ -2546,7 +2581,7 @@ pub(crate) fn run_client_trailer_guard(project_root: &std::path::Path, surface: 
     if violations.is_empty() {
         return;
     }
-    for line in format_trailer_guard_refusal(surface, &violations) {
+    for line in format_trailer_guard_refusal(surface, &violations, true) {
         eprintln!("{line}");
     }
     std::process::exit(1);

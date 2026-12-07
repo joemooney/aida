@@ -258,7 +258,7 @@ fn rework_writes_blocking_review_findings_comment() {
             .join("review-verdicts")
             .join("PR-1637.json"),
         r#"{
-            "verdict":"RequestChanges",
+            "verdict":"RequestChanges", "reviewed_branch":"work",
             "summary":"BUG-814 hides the review findings",
             "findings":["BUG-814 pickup prompt omits the RequestChanges detail"]
         }"#,

@@ -104,10 +104,7 @@ pub(crate) fn run_user_work_item_cmd(
     validate_operator_executable(exe)?;
 
     let env = aida_core::exec_context::Environment::capture();
-    let isolated_cwd = env
-        .var("HOME")
-        .ok()
-        .map(PathBuf::from)
+    let isolated_cwd = aida_core::home::home_dir()
         .filter(|p| p.is_absolute() && p.is_dir())
         .unwrap_or_else(|| PathBuf::from("/"));
 

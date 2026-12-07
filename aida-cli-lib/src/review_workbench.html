@@ -1284,23 +1284,7 @@
     white-space: pre;
     max-height: 55vh;
   }
-  .publish-banner {
-    padding: 10px 12px;
-    border-radius: var(--radius-sm);
-    border: 1px solid var(--border);
-    font-size: 12.5px;
-    line-height: 1.45;
-    margin-bottom: 12px;
-  }
-  .publish-banner.ok {
-    background: color-mix(in srgb, var(--ok, #22c55e) 12%, var(--bg-surface-2));
-    border-color: color-mix(in srgb, var(--ok, #22c55e) 42%, var(--border));
-  }
-  .publish-banner.blocked {
-    background: color-mix(in srgb, var(--warn, #f59e0b) 14%, var(--bg-surface-2));
-    border-color: color-mix(in srgb, var(--warn, #f59e0b) 48%, var(--border));
-  }
-  .publish-controls {
+  .pr-comment-controls {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
@@ -1308,17 +1292,7 @@
     margin-bottom: 10px;
     font-size: 12.5px;
   }
-  .publish-pr-input {
-    width: 110px;
-    padding: 5px 8px;
-    border-radius: var(--radius-sm);
-    border: 1px solid var(--border-strong);
-    background: var(--bg-surface-2);
-    color: var(--text-primary);
-    font-family: var(--font-mono);
-    font-size: 12.5px;
-  }
-  .publish-check {
+  .pr-comment-check {
     display: inline-flex;
     align-items: center;
     gap: 6px;
@@ -1326,7 +1300,7 @@
     cursor: pointer;
     user-select: none;
   }
-  .publish-findings-box {
+  .pr-comment-findings-box {
     display: flex;
     flex-wrap: wrap;
     gap: 6px;
@@ -1338,7 +1312,7 @@
     border: 1px solid var(--border);
     background: var(--bg-surface-2);
   }
-  .publish-finding-chip {
+  .pr-comment-finding-chip {
     display: inline-flex;
     align-items: center;
     gap: 5px;
@@ -1350,7 +1324,7 @@
     color: var(--text-secondary);
     cursor: pointer;
   }
-  .publish-meta {
+  .pr-comment-meta {
     display: flex;
     justify-content: space-between;
     align-items: center;
@@ -1358,7 +1332,7 @@
     color: var(--text-muted);
     margin-bottom: 6px;
   }
-  .publish-err {
+  .pr-comment-err {
     margin-top: 8px;
     padding: 8px 10px;
     border-radius: var(--radius-sm);
@@ -1842,7 +1816,7 @@
       </div>
       <button class="btn" id="btnTopSync" title="Conflict-free pull & push of team reviews & feedback via refs/aida/reviews">⇅ Sync</button>
       <button class="btn" id="btnSaveSarif" style="display:none" title="Write updated SARIF to --out">Save SARIF</button>
-      <button class="btn" id="btnPublishPr" style="display:none" title="Preview and publish sanitized review summary comment to PR/MR">Publish to PR…</button>
+      <button class="btn" id="btnPrComment" style="display:none" title="Preview a review summary comment to copy and paste into the PR/MR">PR comment preview…</button>
       <div class="dropdown-wrap">
         <button class="btn" id="btnExportMenu" title="Export HTML report, Markdown, patch, SARIF, or waivers">Export ▾</button>
         <div class="dropdown-menu" id="exportMenu" style="min-width:255px;">
@@ -2127,7 +2101,7 @@ function hydrateState(snap) {
   const saveBtn = document.getElementById("btnSaveSarif");
   saveBtn.style.display = app.outSarif ? "inline-flex" : "none";
   if (app.outSarif) saveBtn.title = `Write updated SARIF to ${app.outSarif}`;
-  const pubBtn = document.getElementById("btnPublishPr");
+  const pubBtn = document.getElementById("btnPrComment");
   if (pubBtn) pubBtn.style.display = app.hasActiveReview ? "inline-flex" : "none";
   renderAll();
   if (app.page === "files" && !app.prDiffLoading && !app.prDiffError) loadPrDiff(false);
@@ -4177,12 +4151,15 @@ function renderHubView() {
   mount.querySelectorAll("[data-hub-local-idx]").forEach(btn => {
     btn.addEventListener("click", async () => {
       const idx = Number(btn.dataset.hubLocalIdx);
+      app.busy = true;
       try {
         const res = await apiJson("POST", "/api/select-sarif", { index: idx });
+        app.busy = false;
         app.editingId = null;
         app.page = "workbench";
         hydrateState(res.state);
       } catch (err) {
+        app.busy = false;
         showToast(`Failed to open run: ${err.message}`, null, true);
       }
     });
@@ -4469,6 +4446,7 @@ function commentPrefixForPath(path) {
 
 function openAcknowledgeModal(f) {
   const prefix = commentPrefixForPath(f.path);
+  const shownRun = app.sarifPath;
   const cat = (f.category || "bug").toLowerCase().replace(/^aida\/(review\/)?/, "");
   const ackLang = detectLang(f.path);
   const previewLine = r => `${prefix} aida-review:allow(${cat}) -- ${(r || "").trim() || "<explain why this is safe>"}`;
@@ -4498,6 +4476,13 @@ function openAcknowledgeModal(f) {
     const reason = inp.value.trim();
     if (!reason) return;
     closeModal();
+    // The server looks up the bare ID in its current run, so refuse unless this
+    // is still the finding the dialog names. trace:STORY-HOME-916 | ai:claude
+    const now = app.findings.find(x => x.id === f.id);
+    if (app.busy || app.sarifPath !== shownRun || !now || now.fingerprint !== f.fingerprint) {
+      showToast("Nothing was waived: the review changed or is busy. Open the finding again.", null, true);
+      return;
+    }
     app.busy = true;
     try {
       const res = await apiJson("POST", "/api/acknowledge", { id: f.id, reason });
@@ -4560,6 +4545,7 @@ function openModal(title, bodyHtml, footHtml) {
   document.getElementById("modalBackdrop").classList.add("open");
 }
 
+function modalIsOpen() { return document.getElementById("modalBackdrop").classList.contains("open"); }
 function closeModal() { document.getElementById("modalBackdrop").classList.remove("open"); }
 
 function downloadFile(filename, content, mime) {
@@ -4740,46 +4726,42 @@ document.getElementById("btnExportFeedback").addEventListener("click", async () 
   }
 });
 
-// The newest publish modal; responses for an older or closed one are dropped.
+// The newest preview modal; responses for an older or closed one are dropped.
 // trace:STORY-3557 | ai:claude
-let publishModalInstance = 0;
-const PUBLISH_MODAL_TITLE = "Publish Review Summary to PR";
+let prCommentModalInstance = 0;
+const PR_COMMENT_MODAL_TITLE = "PR comment preview";
 
-async function openPublishPrModal() {
-  const instance = ++publishModalInstance;
+async function openPrCommentModal() {
+  const instance = ++prCommentModalInstance;
   const pubState = {
-    prNumber: null,
     includeWaivers: true,
     includeDismissed: false,
     findingIds: null,
     preview: null,
-    // Confirm is enabled only while `fresh`: the preview shown is the newest
+    // Copy is enabled only while `fresh`: the preview shown is the newest
     // one requested and nothing changed since. trace:STORY-3557 | ai:claude
     fresh: false,
     seq: 0,
-    prTyping: false,
-    posting: false,
     error: null
   };
 
   function isLive() {
-    return instance === publishModalInstance && (!pubState.preview || (
+    return instance === prCommentModalInstance && (!pubState.preview || (
       document.getElementById("modalBackdrop").classList.contains("open") &&
-      document.getElementById("modalTitle").textContent === PUBLISH_MODAL_TITLE));
+      document.getElementById("modalTitle").textContent === PR_COMMENT_MODAL_TITLE));
   }
 
   // Invalidate the shown preview and every request still in flight.
   function markPreviewStale() {
     pubState.seq += 1;
     pubState.fresh = false;
-    const btn = document.getElementById("mConfirmPublishPr");
+    const btn = document.getElementById("mCopyPrComment");
     if (btn) btn.disabled = true;
   }
 
-  async function updatePreview(error) {
+  async function updatePreview() {
     markPreviewStale();
-    pubState.prTyping = false;
-    pubState.error = error || null;
+    pubState.error = null;
     const seq = pubState.seq;
     try {
       await refreshPreview(seq);
@@ -4787,44 +4769,30 @@ async function openPublishPrModal() {
       if (seq !== pubState.seq || !isLive()) return;
       if (!pubState.preview) throw err;
       pubState.error = err.message;
-      renderPublishModal();
+      renderPrCommentModal();
     }
   }
 
   async function refreshPreview(seq) {
     const payload = {
-      pr_number: pubState.prNumber,
       include_waivers: pubState.includeWaivers,
       include_dismissed: pubState.includeDismissed,
       finding_ids: pubState.findingIds
     };
-    const data = await apiJson("POST", "/api/pr-publish-preview", payload);
+    const data = await apiJson("POST", "/api/pr-comment-preview", payload);
     if (seq !== pubState.seq || !isLive()) return;
     pubState.preview = data;
     pubState.fresh = true;
-    if (pubState.prNumber === null && data.default_pr_number) {
-      pubState.prNumber = data.default_pr_number;
-    }
-    renderPublishModal();
+    renderPrCommentModal();
   }
 
-  function renderPublishModal() {
+  function renderPrCommentModal() {
     const p = pubState.preview;
     if (!p) return;
-    const prVal = pubState.prNumber != null ? String(pubState.prNumber) : "";
-    const validPr = Number.isInteger(pubState.prNumber) && pubState.prNumber > 0;
-    const canConfirm = Boolean(pubState.fresh && p.can_post && validPr && p.target_pr === pubState.prNumber && !pubState.posting);
-    const targetNote = p.default_pr_number
-      ? `This review is for PR #${p.default_pr_number}.`
-      : `This review does not record a PR, so AIDA cannot check the number. ${validPr ? `The comment goes to PR #${pubState.prNumber}, as entered.` : "Enter the PR to post to."}`;
-    const bannerHtml = p.can_post
-      ? `<div class="publish-banner ok"><strong>Ready to publish:</strong> ${escapeHtml(p.provenance_summary || "Verified confined review")}. Posting uses AIDA's audited forge adapter and code-fenced Markdown sanitizer.</div>`
-      : `<div class="publish-banner blocked"><strong>PR publishing disabled:</strong> ${escapeHtml(p.disable_reason || "This review does not satisfy confinement requirements.")}<div style="margin-top:4px;color:var(--text-secondary);">You can still inspect or copy the sanitized Markdown preview below.</div></div>`;
-
     const findingChipsHtml = (p.finding_options && p.finding_options.length > 0)
-      ? `<div class="publish-findings-box" id="pubFindingBox">${p.finding_options.map(f => {
+      ? `<div class="pr-comment-findings-box" id="pubFindingBox">${p.finding_options.map(f => {
           const base = String(f.path || "").split("/").pop();
-          return `<label class="publish-finding-chip" title="${escapeHtml(f.path)}:${f.start_line} (${escapeHtml(f.status)})">
+          return `<label class="pr-comment-finding-chip" title="${escapeHtml(f.path)}:${f.start_line} (${escapeHtml(f.status)})">
             <input type="checkbox" class="pub-finding-cb" data-fid="${f.id}" ${f.included ? "checked" : ""} />
             <span>#${f.id} ${escapeHtml(String(f.severity || "").toUpperCase())} ${escapeHtml(base)}:${f.start_line}</span>
           </label>`;
@@ -4832,52 +4800,32 @@ async function openPublishPrModal() {
       : "";
 
     const bodyHtml = `
-      ${bannerHtml}
-      <div class="publish-controls">
-        <label style="display:inline-flex;align-items:center;gap:6px;color:var(--text-secondary);">
-          <span>PR / MR #</span>
-          <input class="publish-pr-input" id="pubPrNumber" type="number" min="1" step="1" placeholder="e.g. 5255" value="${escapeHtml(prVal)}" />
-        </label>
-        <label class="publish-check">
+      <p style="margin:0 0 12px;">Copy this comment and paste it into the PR. AIDA does not post it.</p>
+      <div class="pr-comment-controls">
+        <label class="pr-comment-check">
           <input type="checkbox" id="pubIncludeWaivers" ${pubState.includeWaivers ? "checked" : ""} />
           <span>Include in-code waivers (${p.waiver_count})</span>
         </label>
-        <label class="publish-check">
+        <label class="pr-comment-check">
           <input type="checkbox" id="pubIncludeDismissed" ${pubState.includeDismissed ? "checked" : ""} />
           <span>Include dismissed</span>
         </label>
       </div>
-      <div class="publish-meta"><span id="pubTargetNote">${escapeHtml(targetNote)}</span></div>
       ${findingChipsHtml}
-      <div class="publish-meta">
-        <span>Exact sanitized Markdown summary (${p.finding_count} finding${p.finding_count === 1 ? "" : "s"}${p.waiver_count ? ` · ${p.waiver_count} waiver${p.waiver_count === 1 ? "" : "s"}` : ""})</span>
+      <div class="pr-comment-meta">
+        <span>Markdown comment (${p.finding_count} finding${p.finding_count === 1 ? "" : "s"}${p.waiver_count ? ` · ${p.waiver_count} waiver${p.waiver_count === 1 ? "" : "s"}` : ""})</span>
         <span>${p.markdown_bytes.toLocaleString()} / ${p.max_bytes.toLocaleString()} bytes${p.truncated ? " · truncated" : ""}</span>
       </div>
       <pre class="code-export" style="max-height:42vh;">${escapeHtml(p.markdown)}</pre>
-      ${pubState.error ? `<div class="publish-err">${escapeHtml(pubState.error)}</div>` : ""}
+      ${pubState.error ? `<div class="pr-comment-err">${escapeHtml(pubState.error)}</div>` : ""}
     `;
 
     const footHtml = `
-      <button class="btn" id="mCopyPublishMd">Copy Markdown</button>
-      <button class="btn" id="mCancelPublishPr">Cancel</button>
-      <button class="btn btn-primary" id="mConfirmPublishPr" ${canConfirm ? "" : "disabled"} title="${!p.can_post ? escapeHtml(p.disable_reason || "Disabled") : (!validPr ? "Enter a positive PR/MR number" : "Post sanitized review summary comment to PR/MR")}">${pubState.posting ? "Posting…" : `Confirm &amp; Post Comment to PR${validPr ? ` #${pubState.prNumber}` : ""}`}</button>
+      <button class="btn" id="mClosePrComment">Close</button>
+      <button class="btn btn-primary" id="mCopyPrComment" ${pubState.fresh ? "" : "disabled"}>Copy Markdown</button>
     `;
 
-    openModal(PUBLISH_MODAL_TITLE, bodyHtml, footHtml);
-
-    const prInput = document.getElementById("pubPrNumber");
-    const confirmBtn = document.getElementById("mConfirmPublishPr");
-    if (prInput) {
-      prInput.addEventListener("input", () => {
-        const parsed = parseInt(prInput.value, 10);
-        pubState.prNumber = Number.isInteger(parsed) && parsed > 0 ? parsed : null;
-        markPreviewStale();
-        pubState.prTyping = true;
-      });
-      prInput.addEventListener("change", () => updatePreview());
-      // Typing the old number back fires no "change" event.
-      prInput.addEventListener("blur", () => { if (pubState.prTyping) updatePreview(); });
-    }
+    openModal(PR_COMMENT_MODAL_TITLE, bodyHtml, footHtml);
 
     const cbWaivers = document.getElementById("pubIncludeWaivers");
     if (cbWaivers) {
@@ -4891,7 +4839,13 @@ async function openPublishPrModal() {
     if (cbDismissed) {
       cbDismissed.addEventListener("change", () => {
         pubState.includeDismissed = cbDismissed.checked;
-        pubState.findingIds = null;
+        // Keep the choices already made; only the dismissed findings change.
+        // trace:STORY-3557 | ai:antigravity
+        if (pubState.findingIds) {
+          const dismissed = p.finding_options.filter(f => f.status === "dismissed").map(f => f.id);
+          const kept = pubState.findingIds.filter(id => !dismissed.includes(id));
+          pubState.findingIds = pubState.includeDismissed ? kept.concat(dismissed) : kept;
+        }
         updatePreview();
       });
     }
@@ -4907,52 +4861,33 @@ async function openPublishPrModal() {
       });
     });
 
-    const copyBtn = document.getElementById("mCopyPublishMd");
+    const copyBtn = document.getElementById("mCopyPrComment");
     if (copyBtn) {
-      copyBtn.addEventListener("click", () => {
-        navigator.clipboard?.writeText(p.markdown);
-        showToast("Copied sanitized PR summary Markdown", null);
-      });
-    }
-    const cancelBtn = document.getElementById("mCancelPublishPr");
-    if (cancelBtn) cancelBtn.addEventListener("click", closeModal);
-
-    if (confirmBtn) {
-      confirmBtn.addEventListener("click", async () => {
-        if (!pubState.fresh || !p.can_post || p.target_pr !== pubState.prNumber || pubState.posting) return;
-        pubState.posting = true;
-        pubState.error = null;
-        renderPublishModal();
+      // trace:STORY-3557 | ai:claude
+      copyBtn.addEventListener("click", async () => {
         try {
-          const res = await apiJson("POST", "/api/pr-publish", {
-            pr_number: pubState.prNumber,
-            confirm: true,
-            include_waivers: pubState.includeWaivers,
-            include_dismissed: pubState.includeDismissed,
-            finding_ids: pubState.findingIds,
-            content_digest: p.content_digest
-          });
-          closeModal();
-          showToast(`Published review summary to PR #${res.pr_number} (${res.finding_count} findings)`, null);
+          if (!navigator.clipboard) throw new Error("this browser gives the page no clipboard access");
+          await navigator.clipboard.writeText(p.markdown);
+          showToast("Copied the comment. Paste it into the PR.", null);
         } catch (err) {
-          pubState.posting = false;
-          if (isLive()) updatePreview(err.message);
-          else showToast(`Publishing to PR failed: ${err.message}`, null, true);
+          showToast(`Could not copy: ${err.message}. Select the text and copy it by hand.`, null, true);
         }
       });
     }
+    const cancelBtn = document.getElementById("mClosePrComment");
+    if (cancelBtn) cancelBtn.addEventListener("click", closeModal);
   }
 
   try {
     await updatePreview();
   } catch (err) {
-    showToast(`Failed to prepare PR publish preview: ${err.message}`, null, true);
+    showToast(`Failed to prepare the PR comment preview: ${err.message}`, null, true);
   }
 }
 
-const btnPublishPr = document.getElementById("btnPublishPr");
-if (btnPublishPr) {
-  btnPublishPr.addEventListener("click", openPublishPrModal);
+const btnPrComment = document.getElementById("btnPrComment");
+if (btnPrComment) {
+  btnPrComment.addEventListener("click", openPrCommentModal);
 }
 
 let pendingChordKey = null;
@@ -5023,13 +4958,12 @@ function jumpFindingByFile(list, current, delta) {
   for (const item of list) {
     if (!distinctFiles.includes(item.path)) distinctFiles.push(item.path);
   }
-  if (!distinctFiles.length) return;
+  if (distinctFiles.length < 2) return;
   const curIdx = current ? distinctFiles.indexOf(current.path) : 0;
   const nextFile = distinctFiles[(curIdx + delta + distinctFiles.length) % distinctFiles.length];
   const firstInFile = list.find(item => item.path === nextFile);
   if (firstInFile) {
     app.selectedId = firstInFile.id;
-    app.editingId = null;
     app.scrollSelectedIntoView = true;
     renderAll();
   }
@@ -5043,9 +4977,12 @@ document.getElementById("modalBackdrop").addEventListener("click", e => { if (e.
 document.addEventListener("keydown", e => {
   if (e.key === "Escape") {
     pendingChordKey = null;
-    closeModal();
-    document.querySelectorAll(".dropdown-menu.open").forEach(m => m.classList.remove("open"));
-    if (app.editingId !== null) { app.editingId = null; renderDetail(); }
+    // Close only the top layer, and cancel an edit only while it is on screen.
+    // trace:STORY-HOME-916 | ai:claude
+    const menus = document.querySelectorAll(".dropdown-menu.open");
+    if (modalIsOpen()) closeModal();
+    else if (menus.length) menus.forEach(m => m.classList.remove("open"));
+    else if (app.page === "workbench" && app.editingId !== null && app.editingId === app.selectedId) { app.editingId = null; renderDetail(); }
     return;
   }
   if (isTypingElement(document.activeElement)) return;
@@ -5077,6 +5014,16 @@ document.addEventListener("keydown", e => {
   if (e.key === "?") {
     e.preventDefault();
     toggleShortcutHelpModal();
+    return;
+  }
+
+  if (modalIsOpen()) return;
+  // Finding IDs repeat across runs: never act on a hidden finding or while the
+  // run may be changing. These keys would also drop or overwrite an open draft.
+  // trace:STORY-HOME-916 | ai:claude
+  if (["a", "w", "u", "p"].includes(e.key) && (app.busy || app.page !== "workbench")) return;
+  if (["a", "w", "e", "d"].includes(e.key) && app.findings.some(f => f.id === app.editingId)) {
+    showToast(`Save or cancel the edit of #${app.editingId} first`, null, true);
     return;
   }
 
