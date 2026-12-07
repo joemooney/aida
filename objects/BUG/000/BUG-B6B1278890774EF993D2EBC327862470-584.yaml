@@ -18,7 +18,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T08:49:49.821463940Z
-modified_at: 2026-12-07T09:21:58.710627318Z
+modified_at: 2026-12-07T10:09:28.063656394Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:32161f55
@@ -770,6 +770,34 @@ comments:
   modified_at: 2026-12-07T09:21:58.710627318Z
   session_id: 01a24fad-8f06-7ca3-8c19-26b0e58beea5
   harness_version: 2.1.337 (Claude Code)
+- id: 01a24ffa-d449-7760-a225-4842dd22115f
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: 19d6ab0bd6729ea6856a366bdbcce9aafa2f5adf. Reviewed the merge-base diff against origin/main, the native working diff and the untracked file list. There were no untracked additions. The working patch SHA-256 is 6d500718004e00a45ced28c4ac6950e23f3dea91f5bcb4130c3fb5539683492e.
+
+    AC1: [evidence: behavioral-test] The short-HOME publication contract is outside this Refs slice.
+    AC2: [evidence: behavioral-test] The existing bug_2827_from_seat_publishes_short_home_trailers regression passed in the publication suite.
+
+    - Store kind [evidence: behavioral-test]. Admission and staged publication compare the selected pathname, real pathname and distributed flag (ship_from_seat.rs:2295 and :2776). bug_2827_staged_status_refuses_legacy_fallback replaces the distributed store with legacy YAML carrying the same requirement UUID at the same pathname and checks that the origin branch is absent. It also retains the different-path case.
+    - Real path [evidence: behavioral-test]. bug_2827_unreadable_store_real_path_refuses_publication injects a lookup error at admission and during staged refresh, with an otherwise loadable graph. Both cases assert refusal and an unchanged origin (bug_home_038_seat_publish_tests.rs:1586).
+    - Cleanup [evidence: behavioral-test]. The PATH-isolated quarantine test injects an exact compare-delete failure. Origin and the quarantine ref both resolve to the pushed SHA, the injected error is returned and the forge factory remains uncalled. The moved-ref branch still checks the pinned commit, warning and successful PR bookkeeping (bug_home_038_seat_publish_tests.rs:1653).
+
+    Cross-reference and format probes checked typed PathBuf equality and the same distributed flag used by admission's configured-store and alias checks. The fallback uses the same live UUID and canonical pathname, so only the source kind changes. Multiplicity review covered absent store evidence, one admitted source and the existing missing and reassigned UUID refusals. The adversarial probes exercised same-name replacement, unreadable real paths and a compare-delete failure against a still-current ref. Existing recorded-seat ownership, veto and staged gates continue to govern host publication. The store-kind comparison adds a refusal and grants no authority. No existing assertion was removed or ignored. Resolution before open is deferred under the advisor ruling.
+
+    Round 5 changes seven production lines added and three removed, plus sixty test lines added and six removed. The test total includes seven lines of test-only fault injection. No CLI surface changed.
+
+    Validation on this patch
+    - Publication filter passed 27 tests with exit 0 (j20261207T094755425-2-0).
+    - cargo fmt --all -- --check and git diff --check exited 0.
+    - make check-ci-fast passed all 48 gates with exit 0 (j20261207T094801868-2-0).
+    - aida-ci-guards passed 56 tests with exit 0 (j20261207T094813383-2-0).
+    - Gate-path and command-registry filters passed 75 tests with exit 0 (j20261207T094813427-2-0).
+  created_at: 2026-12-07T10:09:28.063656394Z
+  modified_at: 2026-12-07T10:09:28.063656394Z
+  session_id: 01a24fe370ac
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a24567-9082-7f81-b7e6-554ea0bff6df
   author: joe
