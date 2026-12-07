@@ -20,7 +20,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T21:31:19.741987942Z
-modified_at: 2026-12-07T23:18:48.726965477Z
+modified_at: 2026-12-07T23:24:11.943926628Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:1379c01d
@@ -218,6 +218,20 @@ comments:
     Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
   created_at: 2026-12-07T23:18:48.535555041Z
   modified_at: 2026-12-07T23:18:48.535555041Z
+  session_id: 01a2529e-3ec3-7bf0-b614-5eefb8583019
+  harness_version: 2.1.339 (Claude Code)
+- id: 01a252d2-6dde-73d1-82a8-6c4e7047e86b
+  author: joe
+  content: |-
+    ADVISOR BRIEF for TASK-HOME-2149 (claude-advisor-125, 2026-12-07 16:30 MST), replaces the one of 16:25; points 2 and 3 and the titles changed. Fix round for PR #5397 at e118af13768. Codex, same branch task-2149-guard-partial, same PR, base integration, one normal commit on top, at most 380 changed lines for the whole PR. This is the only fix round.
+    1. The due note keeps every outstanding instruction. When a run replaces a seat's due job, the note contains the full action text of each stall that is still outstanding and was not read again, not only its key. New actions come first. If the text is too long, the oldest are cut and the note says how many. Test: A is due, a partial run skips A and routes B, then a complete run: A's instruction is still there. Test the cut as well.
+    2. AC5 means: the same action is never routed twice for the same head while the PR stays stuck. For each PR head, remember the set of actions already routed; a later action does not remove an earlier one. Actions are compared by their parts, so :rework after :rework+base-red is not routed. After a concrete action (:rerun, :rework, :fix-forward), :inspect for the same head is not routed, in partial and in complete runs; the due note then shows the saved concrete instruction. A first concrete action after :inspect is routed. A base-red part that is newly proven is routed once. A PR that was read and is no longer stuck is forgotten, as on main. Test the order inspect, rerun, unreadable, rerun: two messages in total.
+    3. Two separate facts. CUT SHORT: a PR was skipped at the deadline or the listing was cut. NOT READ: the number of listed PRs without a usable reading, for whatever reason. Only a run that was cut short needs 30 seconds left to route and never escalates to the operator; this is what AC1 and AC3 mean by a partial run. A run that visited every PR but could not read one routes and escalates as on main, so that one PR that stays unreadable cannot silence the guard. Every output gives the NOT READ number in both cases. Test both with a probe that fails quickly, with 10 seconds left and with a landing drought.
+    4. Accepted, not in this round: the Git commit of the due job has no time limit of its own. Complete runs on main write the same way with only 5 seconds left.
+    Notes for later, not in this round: new cache entries for unread PRs, coverage in the JSON of the scheduled doctor check, and check IDs saved before the route was accepted.
+    Titles: the PR title and the new commit subject end with (Refs TASK-b6b1278890774ef993d2ebc327862470-2149). The first commit keeps its completing subject; that is accepted, because integration squashes under the PR title. Clean independent review after publish; another regression against main closes the PR, branch kept.
+  created_at: 2026-12-07T23:24:11.943926628Z
+  modified_at: 2026-12-07T23:24:11.943926628Z
   session_id: 01a2529e-3ec3-7bf0-b614-5eefb8583019
   harness_version: 2.1.339 (Claude Code)
 history:
