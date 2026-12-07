@@ -14,12 +14,12 @@ description: |-
   - Six PRs with different lane failures under one red aggregate: no shared-cause finding. Three PRs with the same lane error: one finding naming that lane. Aggregate only: unknown.
 
   Size: ≤200 lines. Vendor: codex. New work: waits behind the WIP limit (advisor, 2026-12-06).
-status: InProgress
+status: Done
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T18:32:23.278282312Z
-modified_at: 2026-12-07T03:27:42.859171127Z
+modified_at: 2026-12-07T04:11:13.375223406Z
 req_type: Bug
 tags:
 - ci
@@ -54,6 +54,12 @@ comments:
   modified_at: 2026-12-07T03:27:42.859170769Z
   session_id: 01a24e7b97d3
   harness_version: codex-cli 0.167.0
+- id: 01a24eb2-d85f-7b90-bd04-d91f92cd94b0
+  author: aida-publication-done
+  content: Implementer push 070f0a0b3967 declared this spec complete for its scope; Done until it lands.
+  created_at: 2026-12-07T04:11:13.375222822Z
+  modified_at: 2026-12-07T04:11:13.375222822Z
+  session_id: 01a24e7b97d3
 history:
 - id: 01a24cb4-b5d4-7ef2-9f78-3319540402f3
   author: joe
@@ -81,6 +87,14 @@ history:
   session_id: 01a24e7b97d3
   harness_version: codex-cli 0.167.0
   changes: []
+- id: 01a24eb2-d85f-7b90-bd04-d9009e8d0bf8
+  author: aida-publication-done
+  timestamp: 2026-12-07T04:11:13.375218269Z
+  session_id: 01a24e7b97d3
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Done
 filed_at:
   code_sha: acbf3d6368a2fdcf5fa957475a6ca5bc575e375d
   branch: main
