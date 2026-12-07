@@ -37,7 +37,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-11-14T18:18:20.399960794Z
-modified_at: 2026-12-05T04:59:15.953949110Z
+modified_at: 2026-12-07T12:49:02.855967410Z
 req_type: Story
 tags:
 - agent-ergonomics
@@ -522,6 +522,13 @@ comments:
   created_at: 2026-12-05T04:59:15.953949110Z
   modified_at: 2026-12-05T04:59:15.953949110Z
   session_id: 01a24460-049a-7661-ade9-936df43a3f90
+  harness_version: 2.1.337 (Claude Code)
+- id: 01a2508c-ee77-7711-baa0-737ca6b7c617
+  author: joe
+  content: '2026-12-07 05:50: aida pull on the iMac primary did not finish in 170 s after the #5350 merge (terminated by timeout); main had moved and BUG-2865 was completed.'
+  created_at: 2026-12-07T12:49:02.855967410Z
+  modified_at: 2026-12-07T12:49:02.855967410Z
+  session_id: 01a2507a-436c-7282-bb93-20d3f6463e99
   harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a1db4a-abd7-74b1-97e3-ad48fe26683e
