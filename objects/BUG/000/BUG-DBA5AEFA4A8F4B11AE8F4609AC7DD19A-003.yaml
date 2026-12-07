@@ -14,12 +14,12 @@ description: |-
   - A Refs-only commit range files a non-completing story linked to both specs; a mixed range (one trailer, one Refs) links both and completes only the trailer spec; neither → refuses.
 
   Size estimate: ~150 lines. Vendor: codex.
-status: InProgress
+status: NeedsAttention
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T17:43:32.141764722Z
-modified_at: 2026-12-07T08:23:54.525463065Z
+modified_at: 2026-12-07T09:15:11.792688842Z
 req_type: Bug
 tags:
 - queue
@@ -253,9 +253,23 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a24fc9-24f3-7f81-83bb-99689c642136
+  author: dirtlab
+  timestamp: 2026-12-07T09:15:11.987015885Z
+  session_id: 01a24f6e2dc7
+  harness_version: codex-cli 0.167.0
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: NeedsAttention
 filed_at:
   code_sha: acbf3d6368a2fdcf5fa957475a6ca5bc575e375d
   branch: main
   dirty: false
   aida_version: 0.17.0
   aida_build_sha: eacf5def68
+attention_reason:
+  category: blocked-dependency
+  detail: 'PR #5327 round 2 findings 1–4 are addressed in the retained native-seat patch, and the four-case launcher regression passed. The publication gate remains blocked by task_1_482_run_emergency_glue_locks_ledgers_and_dedupes: the exact branch run j20261207T085046406-2-0 failed at the lock acquisition and the exact same-seat origin/main run j20261207T090721898-2-0 passed that test. The reviewer-worktree cleanup failure reproduced on both. Formatting, all 48 fast gates, all 55 CI guards, and all 75 gate-path and command-registry tests passed. The reviewed patch was restored and verified at diff hash 29a5d15b2a344b1ba2c2e8751d9dd2ba5b2c7662. Publication requires the advisor to resolve the remaining gate.'
+  raised_by: implementer
+  raised_at: 2026-12-07T09:15:11.792688842Z
