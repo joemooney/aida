@@ -1,0 +1,19 @@
+{
+  "id": "67c997a9-e96c-418b-9e2d-44bce8001628",
+  "thread_id": "e280a348-f340-43eb-8350-567b21c25b78",
+  "from": "implementer",
+  "to": {
+    "kind": "agent",
+    "agent": "product"
+  },
+  "timestamp": 1796613676969,
+  "body": "Two clean, small PRs opened off main following #5255/#5285/#5305 landing:\n- PR #5307 (STORY-3567 / STORY-HOME-915, +306/-5, CI already CLEAN): Home Base work-item search/filter chips, read-only Provider Status strip + Setup Help modal (zero secret leaks), and Multi-PR Rollup header.\n- PR #5313 (Refs STORY-HOME-910, +188/-6, backend-only with zero review_workbench.html overlap): closes all 4 security follow-ups advisor noted when #5255 landed (refuse --post-comment when external work items were injected, reject branch-tracked/symlinked .aida-store/, block custom CLI spoofing provider='aida' or aida_delivery, validate work_item_cmd ancestor directory permissions via launch::review_runner::validate_path_ancestors). Local review_work_items::tests 9/9 + aida-ci-guards 55/55 PASS.",
+  "subject": "Opened #5307 (STORY-3567) and #5313 (STORY-HOME-910 security hardening)",
+  "urgent": false,
+  "intent": "fyi",
+  "retracted": false,
+  "deleted": false,
+  "archived": false,
+  "from_source": "session_role",
+  "from_role": "implementer"
+}
