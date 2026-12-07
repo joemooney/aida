@@ -19,7 +19,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T22:09:09.624451419Z
-modified_at: 2026-12-07T04:39:44.257388151Z
+modified_at: 2026-12-07T04:40:47.625245951Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:4ea152a8
@@ -118,6 +118,23 @@ comments:
   content: 'Returned from NeedsAttention to Approved via `aida queue rework`. It was shelved on: reviewer/verdict:request-changes: Round 1 — FAIL. TASK-dba5aefa4a8f4b11ae8f4609ac7dd19a-019 is a completing spec. Reviewed the full landed diff against protected main d55e3748fc45d54dd205ea5917bfd8b2fddf87e8 and confirmed it matches the original head''s merge-base diff byte for byte. The head is six commits behind. The findings reproduce against the landed tree by source inspection and do not depend on an intervening base change.. No triage reason was given.'
   created_at: 2026-12-07T04:39:44.257386618Z
   modified_at: 2026-12-07T04:39:44.257386618Z
+  session_id: 01a24459-c099-7012-aec1-290732dc800f
+  harness_version: 2.1.337 (Claude Code)
+- id: 01a24ecd-e61f-7033-a5f3-3deb6d230f83
+  author: joe
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (TASK-DBA5AEFA4A8F4B11AE8F4609AC7DD19A-019):
+    Verdict: CHANGES REQUESTED
+    Reviewed commit: a9186267a1f4
+    Recorded: 2026-12-07T00:17:52.979521543+00:00
+    Findings:
+    1. AC acb0ac16: “When the holder's checkout is a primary, the refusal says ‘claimed from the primary checkout on HOST (not a seat; never delete it)’ and prints no path.” For a fresh drain from an ordinary primary checkout with a real .git directory, build_lock_claim at coordination.rs:1919–1925 always persists checkout_is_primary=None. A second checkout that hits the live shared lock gets the unknown wording from the changed lock_refusal_message at :2208–2215. The changed shift guard at shift.rs:2902–2904 also reports unknown. Pinned main printed the raw checkout path and had no primary/unknown distinction here. The PR removes that path but misses its claimed primary wording on real writer-produced claims. Persist proven kinds at lock creation using the existing local classification, leave old field-absent claims unknown, and cover the producer-to-refusal path.
+    2. AC ac88f918: “When the kind is unknown: ‘claimed from a checkout on HOST (kind unknown; never delete it)’, and no path.” In the changed shared process-lock refusal, coordination.rs:2202–2215 still interpolates holder.agent as a verbatim command descriptor. A normal live burndown whose selected requirement has a tag equal to the checkout path, e.g. /srv/aida/project, stores that tag in the command via burndown_run.rs:472–487 and burndown.rs:1549–1569. An untyped lock claim with that descriptor emits the expected warning but also prints /srv/aida/project in cmd. The same rendering issue applies to a primary-typed record. Pinned main printed both checkout and command; this is an incomplete fix of the claimed safety behavior. Omit or safely redact the raw command for primary and unknown holders and add a regression with a path in that field.
+    3. AC ac6e15de coverage gap in changed seat diagnostics. The foreign-claim matrix at coordination.rs:3195–3218 injects the kind and guarantees the implementer takes the foreign-host branch. Re-adding an absolute path to the new same-host lease/lane/worktree error strings or exact-lease stderr could pass it. The existing watch_redrive_real_floors_merge_hold_breaker_drain_lock_and_shift_lock test at tests/bug_1621_watch_redrive_tests.rs:827–859 only asserts 'another clone is draining'; restoring the old path-printing shift.rs:2902 format would also pass it. Pinned main intentionally printed paths on these branches. The PR adds safety filtering on both surfaces without assertions that fail when the filtering is removed. Exercise same-host old claims with a path-bearing probe error, including the bound stderr path, and assert the warning and absence of the checkout path through the live re-drive guard. Keep proven-seat path coverage and link the tests to the current criterion.
+    4. Deferred follow-up: holder_checkout at coordination.rs:1023 directly substitutes an empty holder.host. A shared review or process-lock refusal then prints 'on  (...)'. Pinned main rendered '?' in both refusal renderers for empty host data. Preserve an explicit unknown-host marker without exposing the checkout path.
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-12-07T04:40:46.367841985Z
+  modified_at: 2026-12-07T04:40:46.367841985Z
   session_id: 01a24459-c099-7012-aec1-290732dc800f
   harness_version: 2.1.337 (Claude Code)
 history:
