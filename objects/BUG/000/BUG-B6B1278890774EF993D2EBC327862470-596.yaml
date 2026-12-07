@@ -8,7 +8,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T23:28:11.640918614Z
-modified_at: 2026-12-07T17:49:14.390817289Z
+modified_at: 2026-12-07T18:04:44.944754355Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:02b956b6
@@ -572,6 +572,37 @@ comments:
   modified_at: 2026-12-07T17:22:10.000142018Z
   session_id: 01a2517c-f76f-7440-95ef-b441586f0d16
   harness_version: 2.1.337 (Claude Code)
+- id: 01a251ad-f698-7be0-a674-852129374d06
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: fca7948d6647a533011404eeba644a3bb5bcb30e with native working-tree edits. Reviewed the merge-base diff and all pending edits. There are no untracked additions. The full PR measures 245 additions and 25 deletions, with no edits under gate/.
+
+    This is part A of BUG-2839. The completion criteria for session addressing and original-sender reply routing remain deferred.
+
+    1. Decoding: [evidence: behavioral-test] `aida-core/src/mailbox_logical_tests.rs:562` verifies a numeric value, an object and a malformed string, with both messages still visible from the same source.
+    2. Reconciliation: [evidence: behavioral-test] `aida-core/src/mailbox_logical_tests.rs:576` verifies two distinct valid stamps and two three-copy orderings. The existing test at line 631 retains coverage of one valid stamp and contradictory ordinary metadata.
+    3. Preservation: [evidence: behavioral-test] `aida-core/src/mailbox_logical_tests.rs:598` allows an otherwise identical canonical envelope with no stamp and refuses a different body. The path still synchronizes the fingerprint-verified canonical bytes.
+    4. Encoding: [evidence: behavioral-test] `aida-core/src/mailbox_logical_tests.rs:613` verifies the exact reader cap and the next byte. The encoding uses the same limit as logical reads and ACK fingerprint reads.
+
+    Deep-pass probes
+
+    - Cross-reference consistency: The sender emits a lowercase hexadecimal SHA-256 stamp. The decoder requires the exact prefix, alphabet and length. The writer and both bounded reader paths share the same per-message limit.
+    - Format edges: Missing and null stamps resolve to absence, as do JSON types other than strings and malformed strings. The fallback measures the final pretty-printed bytes after timestamp normalization.
+    - Multiplicity: Reconciliation looks across all replicas for one distinct stamp. Once the scan finds any differing value, subsequent equal copies cannot restore it.
+    - Adversarial inputs: Retirement still checks all other fields and verifies on-disk fingerprints before synchronization. The boundary regression checks payload equality. The logical snapshot's separate aggregate I/O budget continues to charge raw bytes, including serialized stamps.
+    - Authority: The fix round changes no sender verification or recipient policy. The cumulative diff stamps only after nearest-harness and unique-live-row selection plus the existing process identity checks. The preexisting implicit-reply regression covers unchanged destination selection with a valid parent stamp. Distinguishing a conversation after /clear and the positive CLI stamping regression are part B.
+
+    Validation
+
+    - Baseline job `j20261207T175017938-2-0` reproduced four failures with the mailbox sources from `c731e8ba8b4e`, exit 101.
+    - The final core mailbox suite passed 333 tests, including all four regressions, in lane job `j20261207T175353268-2-0`, exit 0.
+    - The FAST gate passed 48 checks in lane job `j20261207T175353218-2-0`, exit 0. The formatting and diff checks exited 0.
+  created_at: 2026-12-07T18:04:44.944754355Z
+  modified_at: 2026-12-07T18:04:44.944754355Z
+  session_id: 01a2519f1727
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a24892-de7b-7c52-986e-6e3ae99b116b
   author: joe
