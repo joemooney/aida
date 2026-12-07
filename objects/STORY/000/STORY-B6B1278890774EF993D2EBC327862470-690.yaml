@@ -14,7 +14,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-13T16:35:54.395394278Z
-modified_at: 2026-12-07T13:37:21.221455205Z
+modified_at: 2026-12-07T14:02:20.182282512Z
 req_type: Story
 tags:
 - batch:shift-20261126-0733
@@ -96,6 +96,19 @@ comments:
   content: Reference merge `e5e3711c9f9fdd4617a00cefb897e8b493269c47` left unfinished work with no lease or open PR; returned to Approved.
   created_at: 2026-11-24T03:27:27.774637247Z
   modified_at: 2026-11-24T03:27:27.774637247Z
+- id: 01a250d0-0782-72e0-a5fc-06aa3a4c052e
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+    Reviewed HEAD: f1b6211a2290d218bdc1c38de522a4c88bb9f416 plus native working-tree changes. I reviewed the origin/main merge-base diff and the working-tree diff. There are no untracked additions. HEAD matches origin/integration.
+
+    AC2: [evidence: behavioral-test] aida-mcp/src/mcp.rs:3113 uses the CLI sender-seat resolver on every send, including explicit from. aida-cli-lib/src/tests/mcp_tests.rs:2039 sends from the original holder, retires its registry row, registers a distinct successor, and parses and runs a CLI reply without --to. The reply targets seat:integration and appears in the successor's own MCP inbox. The unseated regression verifies absent from_seat. Baseline job j20261207T134106973-2-0 reproduced "reply refused ... original-holder has no live agent" with 1 passed and 1 failed. Fixed-tree job j20261207T134536888-2-0 returned "test result: ok. 2 passed; 0 failed". Formatting, the 369-test ratchet manifest, and the store-writer inventory checks passed.
+
+    Probes covered resolver parity with the CLI, mixed-case seat normalization, explicit attribution, missing seat metadata, and two distinct holder rows across retirement. The inbox assertion requires an own-audience read and matches the exact reply ID. The patch adds one metadata field source in the existing send handler. It keeps authorization, sidecar validation and reply routing at their existing call sites. No existing test was weakened. The test drives registry rotation with temporary fixture rows, so it does not exercise launcher rotation itself. AC1 already landed; thread and history provenance (AC3) remains open. No reviewer verdict.
+  created_at: 2026-12-07T14:02:20.182282512Z
+  modified_at: 2026-12-07T14:02:20.182282512Z
+  session_id: 01a250b8cb40
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a1e0f7-a8a4-7ca2-bd96-9443fc5daf0f
   author: joe
