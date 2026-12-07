@@ -187,6 +187,7 @@ mod tests {
             (explicit.max_entries, explicit.max_retained_entries),
             (65_536, 32_768)
         );
+        assert_eq!((wake.max_roots, explicit.max_roots), (512, 2_048));
         assert_eq!((seconds(&wake), seconds(&explicit)), (2, 5));
     }
 

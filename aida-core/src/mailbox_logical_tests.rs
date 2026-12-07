@@ -1074,7 +1074,7 @@ fn bug2892_mailbox_read_profiles() {
     for limits in [explicit, ReadLimits::with_deadline(Instant::now())] {
         assert_eq!(limits.max_entries, 16_384);
         assert_eq!(limits.max_retained_entries, 16_384);
-        assert_eq!(limits.max_roots, 2_048);
+        assert_eq!(limits.max_roots, 512);
     }
 }
 

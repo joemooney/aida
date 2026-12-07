@@ -618,7 +618,7 @@ impl ReadLimits {
             #[cfg(test)]
             expire_at_retained_checkpoint: None,
             deadline,
-            max_roots: 2_048,
+            max_roots: 512,
             // A larger listing could exhaust a short deadline in the store and
             // hide messages whose receipts could not be checked.
             // trace:BUG-2892 | ai:codex

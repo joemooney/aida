@@ -261,6 +261,7 @@ pub fn own_audience_in(project_root: &Path) -> ResolvedAudience {
 // trace:BUG-2892 | ai:claude
 pub fn explicit_limits() -> ReadLimits {
     let mut limits = ReadLimits::with_deadline(Instant::now() + Duration::from_secs(5));
+    limits.max_roots = 2_048;
     limits.max_entries = 65_536;
     limits.max_retained_entries = 32_768;
     limits
