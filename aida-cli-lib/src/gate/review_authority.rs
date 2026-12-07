@@ -759,8 +759,20 @@ fn plain_parent_args(program: &str, args: &[String], runner: impl Fn(&str) -> bo
     let program = bare_command(program);
     let shell = shells.contains(&program.strip_prefix('-').unwrap_or(&program));
     let runtime = program.trim_end_matches(|c: char| c.is_ascii_digit() || c == '.');
-    if !shell && !SCRIPT_RUNTIMES.contains(&runtime) {
-        return true;
+    if !shell {
+        // trace:TASK-4292 | ai:codex
+        if runtime == "python" {
+            return args.first().is_some_and(|script| {
+                script.strip_prefix("/usr/bin/").is_some_and(|name| {
+                    !matches!(name, "" | "." | "..") && !name.contains('/') && !runner(name)
+                })
+            });
+        }
+        let interpreters = [
+            "node", "nodejs", "bun", "deno", "perl", "ruby", "php", "lua", "tclsh", "expect",
+        ];
+        let name = runtime.strip_suffix('-').unwrap_or(runtime);
+        return !interpreters.contains(&name) || (name != runtime && runtime == program);
     }
     let short_flags = b"abefhiklmnptuvxBCHPT";
     let option = |arg: &str| match arg {
@@ -770,7 +782,7 @@ fn plain_parent_args(program: &str, args: &[String], runner: impl Fn(&str) -> bo
         }),
     };
     match args {
-        [flag, command] if shell && flag == "-c" => {
+        [flag, command] if flag == "-c" => {
             let mut words = command.split([' ', '\t']).filter(|word| !word.is_empty());
             let path = words.next().unwrap_or_default();
             let literal = path
@@ -780,28 +792,38 @@ fn plain_parent_args(program: &str, args: &[String], runner: impl Fn(&str) -> bo
                 && shells.contains(&path.rsplit('/').next().unwrap_or_default())
                 && words.all(option)
         }
-        [script, ..] if !script.is_empty() && !script.starts_with(['-', '+']) => {
-            !(runner(script) || script == "run" && matches!(runtime, "bun" | "deno"))
-        }
-        _ => shell && args.iter().all(|arg| option(arg)),
+        [script, ..] if !script.is_empty() && !script.starts_with(['-', '+']) => !runner(script),
+        _ => args.iter().all(|arg| option(arg)),
     }
 }
 
 // trace:TASK-4292 | ai:codex
 #[test]
-fn task_4292_accepts_plain_terminal_chains() {
-    for terminal in [
-        "herdr|server;bash",
-        "/usr/bin/python3|/usr/bin/terminator;bash",
-        "ghostty;/bin/sh|-c|/bin/bash --posix;/bin/bash|--posix",
+fn task_4292_checks_plain_terminal_chains() {
+    for (terminal, accepted) in [
+        ("herdr|server;bash", true),
+        ("/usr/bin/python3|/usr/bin/terminator;bash", true),
+        (
+            "ghostty;/bin/sh|-c|/bin/bash --posix;/bin/bash|--posix",
+            true,
+        ),
+        ("nodejs|aida_runner.js;bash", false),
+        ("nodejs|/opt/x/other.js;bash", false),
+        ("deno|eval|CODE;bash", false),
+        ("node;bash", false),
+        ("python3|script.py;bash", false),
+        ("python3|/home/u/script.py;bash", false),
+        ("python3|/usr/bin/../../tmp/x.py;bash", false),
+        ("perl|/usr/bin/x;bash", false),
     ] {
         let chain = format!("init;{terminal};aida");
         let chain: Vec<_> = chain.split(';').collect();
         let pid = chain.len() as u32;
-        assert!(plain_terminal_ancestry(pid, pid - 1, |pid| {
+        let actual = plain_terminal_ancestry(pid, pid - 1, |pid| {
             let args = chain[pid as usize - 1].split('|').map(str::to_owned);
             Some((pid - 1, args.clone().next().unwrap(), args.collect()))
-        }));
+        });
+        assert_eq!(actual, accepted, "{terminal}");
     }
 }
 
