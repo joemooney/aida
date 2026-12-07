@@ -19,7 +19,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T17:43:32.141764722Z
-modified_at: 2026-12-07T07:15:51.803603479Z
+modified_at: 2026-12-07T07:18:47.920575624Z
 req_type: Bug
 tags:
 - queue
@@ -175,6 +175,23 @@ comments:
     GATE: the targeted tests for the changed files, cargo test -p aida-ci-guards --lib and make check-ci-fast. rc=0, OR every failure also fails on origin/main in the same seat (paste both runs); then publish and flag.
   created_at: 2026-12-07T07:15:39.231183802Z
   modified_at: 2026-12-07T07:15:39.231183802Z
+  session_id: 01a24459-c099-7012-aec1-290732dc800f
+  harness_version: 2.1.337 (Claude Code)
+- id: 01a24f5e-0df5-7ba0-9083-4105260d472b
+  author: joe
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (PR #5327):
+    Verdict: CHANGES REQUESTED
+    Reviewed commit: a5fe9b124db7
+    Recorded: 2026-12-07T06:37:30.262800373+00:00
+    Findings:
+    1. aida-cli-lib/src/queue_cmd/work.rs:8639-8651,8741 and aida-cli-lib/src/review_draft.rs:748-755. The new fatal retry applies to every collected refusal, including ordinary spec and legacy reviews whose PR is already protected. With a live hold and an unavailable per-PR hold lock through all three attempts, a successful reviewer with a collected verdict now exits with 'the merge hold is missing'. The existing hold remains active. Pinned main 85778c58c764 warned that it could not arm the refusal hold and returned the successful collection outcome. Restrict the new fatal handling to the missing-hold case or check existing protection and distinguish a failed refresh from a missing hold. Cover an already-held PR with a failed placement in the launcher regression.
+    2. aida-cli-lib/src/review_draft.rs:748-755 retries the full hold mutation on every I/O error. aida-cli-lib/src/gate/ledger/store.rs:557-558 writes the complete event before sync_data, which can fail after the row becomes visible. With a valid legacy-collected refusal and one transient sync_data error after a complete hold append, pinned main 85778c58c764 invokes arm_collected_refusal once and leaves one hold row. This PR invokes it again, and the hold append has no matching-event deduplication, so the retry can leave two Hold events and supersede release authorization created between attempts. Make the same-refusal retry idempotent under the hold lock and test a post-append error as well as the existing pre-write lock error.
+    3. aida-cli-lib/src/review_draft.rs:755 directs the operator to the bare aida merge-hold add command when the launcher has exhausted retries and consumed the draft. That command defaults to a Supervision hold with no verdict reference (aida-cli-lib/src/merge_hold_cmd_args.rs:64 and merge_hold_cmd.rs:935-1032). Following it after a genuine missing-hold error leaves the PR needing human clearance under a different policy from the intended verdict-bound Rework hold. Give a recovery path that uses the persisted refusal to restore the Rework hold without a new verdict. The bare suggestion also existed in main's legacy collector warning. This finding concerns the new standalone draft failure path and its prescribed recovery.
+    4. The new authority-sensitive launcher path at aida-cli-lib/src/queue_cmd/work.rs:8639-8651,8741 has no regression that exercises wiring through run_standalone_reviewer. The new test in aida-cli-lib/src/review_draft.rs:1816-1859 directly calls the recorder, verifier and retry helper. It still passes if the launcher reverts to one placement attempt or stops returning the terminal placement error. Existing launcher coverage does not force a collected standalone draft through either branch. Exercise actual launcher wiring with a valid Refs-only refusal, a transient placement failure, and an exhausted placement failure, and assert both the exit and canonical state.
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-12-07T07:18:13.749608578Z
+  modified_at: 2026-12-07T07:18:13.749608578Z
   session_id: 01a24459-c099-7012-aec1-290732dc800f
   harness_version: 2.1.337 (Claude Code)
 history:
