@@ -34,7 +34,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T20:26:14.779276861Z
-modified_at: 2026-12-07T08:10:03.120447808Z
+modified_at: 2026-12-07T08:30:15.713752517Z
 req_type: Bug
 comments:
 - id: 01a24d13-4556-72a1-ace0-e6d26c3941bc
@@ -626,6 +626,48 @@ comments:
     Nothing was lost. For slice 3 this means: a longer limit makes this rarer. A clean-up that was stopped after the work was saved should also be able to continue later without `--force`, for example with a record that the salvage is complete.
   created_at: 2026-12-07T08:10:03.120447808Z
   modified_at: 2026-12-07T08:10:03.120447808Z
+- id: 01a24fa0-0109-7163-b9e3-c112eca90c58
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: c68e794efa08fe3e42b474fee0f62504ce40b3bf plus the pending native-seat edits. The round is a Refs-only slice on bug-2868-s1 for PR #5326.
+
+    - AC1: [evidence: behavioral-test] The absent-lease path requires the existing host, expiry, creator, worker and generation evidence plus absence of both leaves through opened parent directories. The proof-control fixture covers broken seat and sessions paths independently and accepts a genuinely absent lease and seat. See coordination.rs:992, :1008 and :2555.
+    - AC2: [evidence: behavioral-test] The acquisition rechecks the exact claim after salvage and before replacement. The refresh failure fixture refuses with retry guidance. The push fixture publishes a successor after refresh, injects a timeout at the push boundary, and checks refusal and exact local rollback. The positive control checks that the replacement reason names only the proof used. See coordination.rs:1362, :1426, :1598, :2555 and :2664.
+    - AC3: [evidence: behavioral-test] The ending lease is still in the local snapshot while origin carries a new lease for the same clone and scope. Release returns the retained-lease signal and finishes at the successor commit with the claim intact. The session-end entrypoint uses the signal to print its notice. See coordination.rs:2664 and session_end.rs:2230.
+    - AC4: [evidence: behavioral-test] The proof and successor fixtures exercise the refusal and success cases without a timed sleep. The timeout is injected at the existing push call boundary. Later slices and the general interrupted-end acceptance criteria are outside this round.
+
+    Deep pass: The exact lease ID validation, scope resolution and lease release comparisons retain their existing semantics. The directory handle check compares the original leaf name without following a leaf symlink. Alias discovery evaluates each holder, carries each successful proof into its message and requires origin for the whole acquisition if one holder used absent-lease proof. I checked the force, reviewer, existing exact-lease, missing-origin and contention paths. The new strict path refuses store policy that would redirect the write away from origin. The timeout test exercises the caller's error handling through a fault injection, so it supplies no separate timing evidence for Git's transport. Independent strict review remains pending on the published head.
+
+    Fix-round size is 200 changed lines, with 124 outside test code. The pending patch SHA-256 is 085534ff6fa4021c19f5683fd020d17230c7962535cf509ed6206b1de778a9ff.
+    Formatting passed. Fast gate j20261207T074432486-2-0 passed all 48 gates. CI guards j20261207T074443600-2-0 passed all 55 tests. Gate-path and command-registry job j20261207T075108807-2-0 passed all 75 tests.
+    The broad targeted run and its plain origin/main comparison used the same filters and lane. Both exited 101, and the origin/main source matched its Git tree before freezing. The three BUG-2868 regressions passed on the candidate. Below are the two summaries and the common failure list.
+
+    ```text
+    Candidate j20261207T074559905-2-0
+    test result: FAILED. 408 passed; 12 failed; 0 ignored; 0 measured; 15205 filtered out; finished in 71.66s
+    origin/main j20261207T081512139-22-0
+    test result: FAILED. 405 passed; 12 failed; 0 ignored; 0 measured; 15205 filtered out; finished in 72.74s
+    Both runs failed the same 12 tests.
+    Candidate failures:
+    agent_launch::bug_2385_vendor_routing_tests::codex_bypass_session_start
+    agent_launch::bug_2385_vendor_routing_tests::codex_session_start
+    agent_launch::bug_2385_vendor_routing_tests::codex_session_start_bad_name_refused
+    agent_launch::bug_2385_vendor_routing_tests::codex_session_start_env_role
+    agent_launch::bug_2385_vendor_routing_tests::codex_session_start_undelegated_refused
+    agent_launch::bug_2385_vendor_routing_tests::codex_session_start_unnamed
+    session_end::bug_home_149_init_side_channel_tests::a_process_group_interrupt_during_init_behaves_like_ctrl_c
+    session_end::bug_home_149_init_side_channel_tests::a_successful_init_restores_the_callers_traps
+    session_end::bug_home_149_init_side_channel_tests::an_interrupt_during_init_in_a_subshell_ends_the_subshell_not_the_parent
+    session_end::bug_home_149_init_side_channel_tests::an_interrupt_during_init_kills_the_shell_and_leaves_no_side_channel_file
+    session_end::bug_home_149_init_side_channel_tests::an_interrupt_during_init_reaches_the_callers_own_trap
+    session_end::bug_home_149_init_side_channel_tests::an_interrupt_while_the_side_channel_file_is_created_leaves_no_file
+    ```
+  created_at: 2026-12-07T08:30:15.713752517Z
+  modified_at: 2026-12-07T08:30:15.713752517Z
+  session_id: 01a24f72b4f5
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a24d0e-7308-7972-b8a0-266673848376
   author: joe
