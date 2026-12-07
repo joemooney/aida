@@ -23,12 +23,12 @@ description: |
   - Branch in label form with a title in full form, and the reverse: accepted. Fails on main.
   - An excluded spec named by its label: refused, also if only its history carries the exclusion.
   - Unknown and ambiguous labels: refused, with the ID in the message.
-status: InProgress
+status: NeedsAttention
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T05:17:54.499276551Z
-modified_at: 2026-12-07T12:43:38.508542519Z
+modified_at: 2026-12-07T12:54:34.471204353Z
 req_type: Bug
 tags:
 - merge-train
@@ -70,9 +70,23 @@ history:
   session_id: 01a2507a-436c-7282-bb93-20d3f6463e99
   harness_version: 2.1.337 (Claude Code)
   changes: []
+- id: 01a25091-fdbc-7ed2-a7e6-e0bfae751e1d
+  author: dirtlab
+  timestamp: 2026-12-07T12:54:34.684179396Z
+  session_id: 01a25087b6ce
+  harness_version: codex-cli 0.167.0
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: NeedsAttention
 filed_at:
   code_sha: 29535c050608e6c9d7f25d43d81c06c32f976bfe
   branch: main
   dirty: false
   aida_version: 0.17.0
   aida_build_sha: 29535c0506
+attention_reason:
+  category: design-fork
+  detail: The branch regression ran on origin/main 5e77dee0b6 and failed with SpecsUnresolved (one executed test, cargo rc=101). The draft retaining current-record, store-history, and canonical/agreed-ledger exclusion cases is 213 changed lines (205 additions, 8 deletions), above the binding 100-line cap. Draft saved at /tmp/BUG-dba5aefa4a8f4b11ae8f4609ac7dd19a-020.patch and apply-checked. Only the regression is in the worktree. Draft and publication gates remain untested.
+  raised_by: implementer
+  raised_at: 2026-12-07T12:54:34.471204353Z
