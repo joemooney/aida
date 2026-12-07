@@ -2596,8 +2596,9 @@ pub(crate) fn reap_quiet(
     project_root: &std::path::Path,
     resume: Option<&str>,
     expired: impl Fn() -> bool,
+    checkpoint: impl FnMut(Option<&str>) -> bool,
 ) -> ReapProgress {
-    reap_quiet_with(project_root, resume, expired, |pr| {
+    reap_quiet_with(project_root, resume, expired, checkpoint, reap_one, |pr| {
         reap_pr_terminal(project_root, pr)
     })
 }
@@ -2606,6 +2607,8 @@ fn reap_quiet_with(
     project_root: &std::path::Path,
     resume: Option<&str>,
     expired: impl Fn() -> bool,
+    mut checkpoint: impl FnMut(Option<&str>) -> bool,
+    teardown: impl Fn(&std::path::Path, &SessionLease, Option<&str>) -> String,
     pr_terminal: impl Fn(u32) -> Option<bool>,
 ) -> ReapProgress {
     let mut progress = ReapProgress {
@@ -2644,14 +2647,21 @@ fn reap_quiet_with(
     let mut reapable: std::collections::HashMap<String, Option<String>> =
         std::collections::HashMap::new();
     let (expired, pr_terminal) = (&expired, &pr_terminal);
+    let mut admit = |next: Option<&str>, progress: &mut ReapProgress| {
+        if expired() || !checkpoint(next) {
+            return None;
+        }
+        progress.next_session = next.map(str::to_owned);
+        (!expired()).then_some(())
+    };
     let visit = |listed: &SessionLease, progress: &mut ReapProgress| {
         let Ok(Some(lease)) = leases::read_exact_lease(project_root, &listed.id) else {
             return Some(false);
         };
-        if !expired()
-            && initially_missing.contains(&lease.worktree_path)
-            && progress.time("teardown", || release_gone(&lease))
-        {
+        if !expired() && initially_missing.contains(&lease.worktree_path) && {
+            admit(Some(&lease.id), progress)?;
+            progress.time("teardown", || release_gone(&lease))
+        } {
             return Some(true);
         }
         if expired() {
@@ -2664,6 +2674,13 @@ fn reap_quiet_with(
                     (!expired()).then(|| pr_terminal(pr)).flatten()
                 })
             });
+            // Only the first listed group gets the full pass budget.
+            // trace:BUG-2860 | ai:codex
+            let next = if listed.id == leases[start].id {
+                leases.get(start + 1).map(|l| l.id.as_str())
+            } else {
+                Some(listed.id.as_str())
+            };
             let tree = &listed.worktree_path;
             let mut report = ReapReport::default();
             for sibling in leases[start..].iter().filter(|l| {
@@ -2674,7 +2691,11 @@ fn reap_quiet_with(
                 }
                 if classified.insert(sibling.id.clone()) {
                     if let Ok(Some(current)) = leases::read_exact_lease(project_root, &sibling.id) {
+                        admit(next, progress)?;
                         classify(&current, &mut report);
+                        if expired() {
+                            break;
+                        }
                     }
                 }
             }
@@ -2695,16 +2716,17 @@ fn reap_quiet_with(
         let Ok(Some(current)) = leases::read_exact_lease(project_root, &lease.id) else {
             return Some(false);
         };
-        (!expired()).then(|| {
+        progress.next_session = Some(listed.id.clone());
+        admit(Some(&current.id), progress).map(|()| {
             progress
                 .time("teardown", || {
-                    reap_one(project_root, &current, tip.as_deref())
+                    teardown(project_root, &current, tip.as_deref())
                 })
                 .starts_with("reaped")
         })
     };
     visit_sessions(&leases[start..], &mut progress, expired, visit);
-    if progress.next_session.is_none() && !expired() {
+    if progress.next_session.is_none() && checkpoint(None) && !expired() {
         let started = Instant::now();
         for pin in crate::seat_clone::orphan_pins(project_root)
             .iter()
@@ -2749,8 +2771,8 @@ fn visit_sessions(
     mut visit: impl FnMut(&SessionLease, &mut ReapProgress) -> Option<bool>,
 ) {
     for lease in leases {
+        progress.next_session = Some(lease.id.clone());
         let Some(reaped) = (!expired()).then(|| visit(lease, progress)).flatten() else {
-            progress.next_session = Some(lease.id.clone());
             return;
         };
         progress.reaped += usize::from(reaped);
