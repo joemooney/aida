@@ -6,3 +6,5 @@ last_by:
   vendor: claude
 result: done
 note: '12 open PRs; promotion 110 landed; #5383 landing on green CI; reviews of #5379 and #5388 running; fix rounds queued for #5384 #5385 #5387; nothing stalled; aida ps timed out at 90 s'
+due_since: 2026-12-07T22:20:38.454495223Z
+due_reason: every 1h
