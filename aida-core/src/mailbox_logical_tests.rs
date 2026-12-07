@@ -1067,6 +1067,69 @@ fn bug2449_inventory_gap_preserves_independently_readable_mail() {
     assert_eq!(snapshot.caught_up(), None);
 }
 
+#[test]
+fn bug2892_mailbox_read_profiles() {
+    let explicit = ReadLimits::explicit_read();
+    assert!(explicit.deadline <= Instant::now() + Duration::from_secs(2));
+    for limits in [explicit, ReadLimits::with_deadline(Instant::now())] {
+        assert_eq!(limits.max_entries, 16_384);
+        assert_eq!(limits.max_retained_entries, None);
+        assert_eq!(limits.max_roots, 512);
+    }
+}
+
+#[test]
+fn bug2892_mailbox_and_retained_entry_limits_are_independent() {
+    let r = repo();
+    put(&r.main, &message("role", "t", "advisor", 1));
+    for id in ["store-one", "store-two"] {
+        put_canonical(&r.store, &message(id, "t", "advisor", 2));
+    }
+    let common = r.main.join(".git");
+    let key = common.join("aida/mail-lifecycle/retained/key");
+    for generation in ["first", "second"] {
+        std::fs::create_dir_all(key.join(generation)).unwrap();
+    }
+    let ctx = MailboxContext::resolve(&r.main, Some(&r.store)).unwrap();
+    let snapshot = |limits| logical_snapshot(&ctx, &advisor(), &Query::Inbox, &limits);
+    let mut limits = ReadLimits::explicit_read();
+    limits.max_entries = 4;
+    limits.max_retained_entries = Some(4);
+    limits.max_roots = 5;
+    let complete = snapshot(limits);
+    assert!(complete.complete() && complete.ack_eligible());
+    limits.max_entries = 2;
+    let partial = snapshot(limits);
+    assert_eq!(partial.retained_open_error, None);
+    let expected = SourceStatus::Error(SourceErrorCode::OverBudget);
+    assert_eq!(partial.sources.last().unwrap().status, expected);
+    limits.max_entries = 4;
+    limits.max_retained_entries = Some(2);
+    let partial = snapshot(limits);
+    let over_budget = Some(SourceErrorCode::OverBudget);
+    assert_eq!(partial.retained_open_error, over_budget);
+    let expected = SourceStatus::Observed { messages: 2 };
+    assert_eq!(partial.sources.last().unwrap().status, expected);
+    assert!(!partial.ack_eligible());
+    limits.max_retained_entries = Some(3);
+    let mut budget = Budget::new(&limits);
+    assert!(RetainedDeliveries::open(&common, &mut budget).is_ok());
+    assert_eq!(budget.retained_entries_left, Some(0));
+    assert!(read_source(&r.store, &["mailbox"], &mut budget).is_ok());
+    // Without its own count the retained listing stops where the shared one
+    // ends, so receipts are still checked.
+    put(&r.main, &message("direct", "t", "me", 3));
+    (limits.max_entries, limits.max_retained_entries) = (5, None);
+    let me =
+        ResolvedAudience::from_identity_policy(vec!["me".into()], vec![], vec!["advisor".into()])
+            .unwrap();
+    let shared = logical_snapshot(&ctx, &me, &Query::Inbox, &limits);
+    assert_eq!(shared.retained_open_error, over_budget);
+    assert_eq!(shared.unread_ids(), ["direct"]);
+    limits.max_roots = 3;
+    assert!(snapshot(limits).inventory_error.is_some());
+}
+
 // trace:TASK-3851 | ai:codex
 #[test]
 fn task3851_retained_deadline_rejects_late_generation_and_final_probe() {
