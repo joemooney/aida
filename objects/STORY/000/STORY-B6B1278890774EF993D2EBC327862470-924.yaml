@@ -1,0 +1,36 @@
+id: 01a24f1a-f907-7612-bac3-eac0a2de9093
+spec_id: STORY-b6b1278890774ef993d2ebc327862470-924
+title: 'Review Workbench: Click-a-line human review comments with reply threading and PR summary inclusion'
+description: |-
+  ## Problem
+  When reviewing a teammate's PR/MR in `aida review ui`, reviewers often spot issues that the AI did not flag. Today comments can only be attached to existing AI findings, and comments lack reply threading or an accepted/resolved status.
+
+  ## Goal
+  Let human reviewers click any code line in the diff view to leave their own review comments (with lightweight reply threading and open/resolved status) that sync over `refs/aida/reviews` and flow cleanly into the PR Comment Preview summary.
+
+  ## Acceptance Criteria
+  - AC1: Clicking a diff line gutter in the Workbench opens an inline composer to post a human line comment (`path`, `line`, `author`, `body`, optional `parent_id` reply, `status: open | resolved | accepted | rejected`), stored append-only in `refs/aida/reviews` alongside existing feedback.
+  - AC2: Human line comments render inline at their target line alongside AI findings, supporting lightweight replies and status toggling (strictly HTML-escaped).
+  - AC3: PR Comment Preview includes selected/open human line comments formatted through the audited code-fenced Markdown sanitizer (`code_span` / `fenced`).
+  - AC4: Unit/HTTP tests verify append-only persistence, reload, HTML escaping, and code-fenced PR preview inclusion for human line comments.
+
+  ## Subsystem & Sequencing
+  - Subsystem tag: `area:review-workbench`.
+  - Builds cleanly on Files Changed diff view (`STORY-HOME-913` / #5284) and PR Comment Preview (`STORY-3557` / #5287).
+status: Draft
+priority: High
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-07T06:04:57.479698256Z
+modified_at: 2026-12-07T06:04:57.479698256Z
+req_type: Story
+tags:
+- area:review-workbench
+- review-adoption
+filed_at:
+  code_sha: 85778c58c764c773fbe89a2d10476399107d5b5e
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: 29535c05060
+  vendor: antigravity
