@@ -312,11 +312,47 @@ fn task_home_2095_landing_bases() {
         assert!(merges.lock().unwrap().is_empty(), "{caller:?}");
     }
 
+    // trace:TASK-4264 | ai:codex
+    forge.metadata_base = "integration".into();
+    attempt.admitted_base = super::admit_base(root, &forge, 7).unwrap();
+    assert_eq!(attempt.admitted_base, "integration");
+    forge.metadata_error = Some("metadata unavailable".into());
+    let Err(MergeError::Unavailable(why)) = super::admit_base(root, &forge, 7) else {
+        panic!("unreadable hosted admission must fail");
+    };
+    assert_eq!(
+        why,
+        "PR-7: could not read the admission base for this attempt. Try again."
+    );
+    for caller in [Ship, Drain, Burndown, Release, Train] {
+        attempt.caller = caller;
+        forge.metadata_error = Some("metadata unavailable".into());
+        let result = land(&forge, root, &attempt, &mut crate::network_retry::NoopSink);
+        let Err(MergeError::Unavailable(why)) = result else {
+            panic!("{caller:?}: {result:?}");
+        };
+        assert_eq!(
+            why,
+            "PR-7: could not read the live base for this attempt. Try again."
+        );
+        assert!(merges.lock().unwrap().is_empty(), "{caller:?}");
+        assert!(!crate::gate::merge_hold_core::hold_path(root, 7).exists());
+        forge.metadata_error = None;
+        assert!(
+            land(&forge, root, &attempt, &mut crate::network_retry::NoopSink)
+                .unwrap()
+                .merged
+        );
+        assert_eq!(std::mem::take(&mut *merges.lock().unwrap()), [7]);
+    }
+
     forge.metadata_base.clear();
+    assert!(matches!(
+        super::admit_base(root, &forge, 7),
+        Err(MergeError::Unavailable(_))
+    ));
     let error = land(&forge, root, &attempt, &mut crate::network_retry::NoopSink).unwrap_err();
-    assert!(error
-        .to_string()
-        .contains("live base is unreadable/empty; refusing"));
+    assert!(matches!(error, MergeError::Unavailable(why) if why.contains("live base")));
     assert!(merges.lock().unwrap().is_empty());
 
     let (_temp, repo, _) = repo_and_policy_pusher();
@@ -331,7 +367,7 @@ fn task_home_2095_landing_bases() {
     local_change.base.clear();
     attempt.caller = Drain;
     attempt.change = &local_change;
-    attempt.admitted_base = super::admit_base(&repo, &local, local_change.id);
+    attempt.admitted_base = super::admit_base(&repo, &local, local_change.id).unwrap();
     assert_eq!(attempt.admitted_base, "trunk");
     let landed = land(&local, &repo, &attempt, &mut crate::network_retry::NoopSink).unwrap();
     assert!(landed.merged);

@@ -2059,7 +2059,12 @@ pub(crate) fn pr_ship_with_method_and_dispatch_ctx(
             );
             return Err(kind.error(refusal));
         }
-        if let Err(crate::gate::landing_merge::MergeError::Forge(e)) = merge_attempt {
+        if let Err(error) = merge_attempt {
+            let unavailable = matches!(
+                error,
+                crate::gate::landing_merge::MergeError::Unavailable(_)
+            );
+            let e = error.into_anyhow();
             let stderr_text = format!("{e:#}");
             let mut probe_sink = crate::network_retry::StderrSink;
             if pr_ship::merge_error_landed_despite_failure(pr_is_merged_with_sink(
@@ -2097,7 +2102,14 @@ pub(crate) fn pr_ship_with_method_and_dispatch_ctx(
                     crate::glyph(crate::glyphs::Glyph::Cross).red().bold(),
                     stderr_text
                 );
-                eprintln!("  {}", hint);
+                if !unavailable {
+                    eprintln!("  {}", hint);
+                }
+                let context = if unavailable {
+                    "landing evidence unavailable"
+                } else {
+                    "`gh pr merge` failed"
+                };
                 // STORY-1698: re-arm a mandate-released hold on a failed merge.
                 // trace:STORY-1698 | ai:claude
                 if mandate_release.is_some() && marker_reason.is_some() {
@@ -2108,9 +2120,9 @@ pub(crate) fn pr_ship_with_method_and_dispatch_ctx(
                         &main_worktree,
                         mandate_release.as_ref(),
                         pr_number,
-                        &format!("`gh pr merge` failed: {stderr_text}.{rearm}"),
+                        &format!("{context}: {stderr_text}.{rearm}"),
                     );
-                    return Err(e.context(format!("`gh pr merge` failed.{rearm}")));
+                    return Err(e.context(format!("{context}.{rearm}")));
                 }
                 // A mandate ship with no hold to re-arm is still a failed
                 // mandate-driven action. trace:TASK-1915 | ai:claude
@@ -2118,9 +2130,9 @@ pub(crate) fn pr_ship_with_method_and_dispatch_ctx(
                     &main_worktree,
                     mandate_release.as_ref(),
                     pr_number,
-                    &format!("`gh pr merge` failed: {stderr_text}"),
+                    &format!("{context}: {stderr_text}"),
                 );
-                return Err(e.context("`gh pr merge` failed"));
+                return Err(e.context(context));
             }
         } else {
             eprintln!(

@@ -80,7 +80,10 @@ elif [ "$1 $2" = "pr list" ] && printf '%s' "$*" | grep -q -- '--base'; then
 elif [ "$1 $2" = "pr list" ]; then
   printf '42\thttps://github.test/pull/42\ttask-123-work\tmain\n'
 elif [ "$1 $2" = "pr view" ] && printf '%s' "$*" | grep -q 'state,title.*mergedAt'; then
-  if [ -f "$state/merged" ]; then
+  if [ -f "$state/ambiguous" ] && [ -f "$state/merged" ] && [ ! -f "$state/read-failed" ]; then
+    touch "$state/read-failed"
+    exit 1
+  elif [ -f "$state/merged" ]; then
     printf '{"state":"MERGED","title":"fixture","mergedAt":"2026-10-13T00:00:00Z",%s}\n' "$head"
   else
     printf '{"state":"OPEN","title":"fixture","mergedAt":null,%s}\n' "$head"
@@ -99,6 +102,10 @@ elif [ "$1 $2" = "pr checks" ]; then
   printf 'Build\tpass\t1m\thttps://github.test/check/1\n'
 elif [ "$1 $2" = "pr merge" ]; then
   touch "$state/merged"
+  if [ -f "$state/ambiguous" ]; then
+    echo "Connection reset by peer" >&2
+    exit 1
+  fi
 else
   printf 'unexpected fake gh call: %s\n' "$*" >&2
   exit 2
@@ -138,7 +145,7 @@ fn ship_from_inside_the_lease_worktree(
     std::path::PathBuf,
     String,
 ) {
-    let shipped = ship_pr_42(landing, "main", None);
+    let shipped = ship_pr_42_no_fault(landing, "main", None);
     (shipped.temp, shipped.repo, shipped.state, shipped.text)
 }
 
@@ -155,7 +162,11 @@ struct Shipped {
 /// branch at the same commit as `main`) and, when `remote_main_landing` is
 /// set, a later commit on the origin's `main` only (never fetched before the
 /// ship) whose config carries that `[landing]` section.
-fn ship_pr_42(landing: &str, base: &str, remote_main_landing: Option<&str>) -> Shipped {
+fn ship_pr_42_no_fault(landing: &str, base: &str, remote_main_landing: Option<&str>) -> Shipped {
+    ship_pr_42(landing, base, remote_main_landing, false)
+}
+
+fn ship_pr_42(landing: &str, base: &str, remote_policy: Option<&str>, ambiguous: bool) -> Shipped {
     let temp = tempfile::tempdir().unwrap();
     let root = temp.path().canonicalize().unwrap();
     let repo = root.join("repo");
@@ -169,6 +180,9 @@ fn ship_pr_42(landing: &str, base: &str, remote_main_landing: Option<&str>) -> S
         state.clone(),
     ] {
         std::fs::create_dir_all(dir).unwrap();
+    }
+    if ambiguous {
+        std::fs::write(state.join("ambiguous"), "").unwrap();
     }
     std::fs::write(repo.join(".github/workflows/ci.yml"), "name: CI\n").unwrap();
     if !landing.is_empty() {
@@ -217,7 +231,7 @@ fn ship_pr_42(landing: &str, base: &str, remote_main_landing: Option<&str>) -> S
         ],
     );
     serve_origin_locally(&root, &repo);
-    if let Some(remote_landing) = remote_main_landing {
+    if let Some(remote_landing) = remote_policy {
         // Another machine lands a policy change on the default branch.
         let other = root.join("other");
         git(
@@ -376,7 +390,7 @@ fn ship_by_number_from_main_matches_the_lease_on_the_pr_head_branch() {
 // trace:STORY-2897 trace:STORY-2903 | ai:claude
 #[test]
 fn review_gated_landing_refuses_a_ship_by_a_non_advisor() {
-    let shipped = ship_pr_42("[landing]\nmode = \"review-gated\"\n", "main", None);
+    let shipped = ship_pr_42_no_fault("[landing]\nmode = \"review-gated\"\n", "main", None);
     let (state, text) = (&shipped.state, &shipped.text);
     assert!(
         text.contains("has the advisor perform its merges"),
@@ -398,7 +412,7 @@ fn review_gated_landing_refuses_a_ship_by_a_non_advisor() {
 // trace:STORY-2897 | ai:claude
 #[test]
 fn a_remote_default_branch_policy_change_refuses_a_ship_into_another_base() {
-    let shipped = ship_pr_42("", "integration", Some("[landing]\nmerger = \"advisor\"\n"));
+    let shipped = ship_pr_42_no_fault("", "integration", Some("[landing]\nmerger = \"advisor\"\n"));
     let (state, text) = (&shipped.state, &shipped.text);
     assert!(
         text.contains("the landing policy changed while it waited")
@@ -411,4 +425,17 @@ fn a_remote_default_branch_policy_change_refuses_a_ship_into_another_base() {
         Some(23),
         "review refusal exit category: {text}"
     );
+}
+
+// trace:TASK-4264 | ai:codex
+#[test]
+fn task_4264_ship_confirms_landing_after_an_unavailable_retry_read() {
+    let shipped = ship_pr_42("", "main", None, true);
+    let text = &shipped.text;
+    assert_eq!(shipped.code, Some(0), "{text}");
+    assert!(text.contains("could not read the live base"), "{text}");
+    assert!(text.contains("after PR-42 landed"), "{text}");
+    let calls = std::fs::read_to_string(shipped.state.join("calls")).unwrap();
+    let merge_calls = calls.lines().filter(|line| line.starts_with("pr merge "));
+    assert_eq!(merge_calls.count(), 1);
 }

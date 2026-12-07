@@ -68,6 +68,8 @@ impl Entry {
 pub(crate) enum MergeError {
     /// The landing checks refused; nothing was sent to the forge.
     Refused(ShipRefusal, String),
+    /// Required evidence could not be read before this attempt's merge call.
+    Unavailable(String),
     /// The forge merge itself failed.
     Forge(anyhow::Error),
 }
@@ -75,7 +77,7 @@ pub(crate) enum MergeError {
 impl std::fmt::Display for MergeError {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {
-            Self::Refused(_, why) => write!(f, "{why}"),
+            Self::Refused(_, why) | Self::Unavailable(why) => write!(f, "{why}"),
             Self::Forge(e) => write!(f, "{e:#}"),
         }
     }
@@ -86,6 +88,7 @@ impl MergeError {
     pub(crate) fn into_anyhow(self) -> anyhow::Error {
         match self {
             Self::Refused(kind, why) => kind.error(why),
+            Self::Unavailable(why) => anyhow::anyhow!("{why}"),
             Self::Forge(e) => e,
         }
     }
@@ -161,12 +164,27 @@ impl<'a> Attempt<'a> {
     }
 }
 
-// trace:TASK-HOME-2095 | ai:codex
-pub(crate) fn admit_base(root: &std::path::Path, forge: &dyn Forge, id: u64) -> String {
-    let metadata = forge
+// trace:TASK-4264 | ai:codex
+fn read_base(forge: &dyn Forge, id: u64, stage: &str) -> Result<String, String> {
+    forge
         .change_metadata(id, &mut crate::network_retry::NoopSink)
-        .ok();
-    super::ci_freshness::target_branch(root, metadata.as_ref().map_or("", |m| m.base_ref.as_str()))
+        .ok()
+        .map(|m| m.base_ref)
+        .filter(|base| !base.trim().is_empty())
+        .ok_or_else(|| {
+            format!("PR-{id}: could not read the {stage} base for this attempt. Try again.")
+        })
+}
+
+pub(crate) fn admit_base(
+    root: &std::path::Path,
+    forge: &dyn Forge,
+    id: u64,
+) -> Result<String, MergeError> {
+    if forge.kind() == crate::forge::ForgeKind::None {
+        return Ok(super::ci_freshness::target_branch(root, ""));
+    }
+    read_base(forge, id, "admission").map_err(MergeError::Unavailable)
 }
 
 pub(crate) fn land(
@@ -216,6 +234,7 @@ pub(crate) fn land(
         _ => change.clone(),
     };
     let mut refusal: Option<(ShipRefusal, String)> = None;
+    let mut unavailable = None;
     let merged = {
         let mut guard = || -> anyhow::Result<()> {
             if let Some(reason) = crate::gate::merge_hold_core::read_hold(root, change.id) {
@@ -224,16 +243,14 @@ pub(crate) fn land(
             let live_base = if local {
                 change.base.clone()
             } else {
-                forge
-                    .change_metadata(change.id, &mut crate::network_retry::NoopSink)?
-                    .base_ref
+                read_base(forge, change.id, "live").map_err(|why| {
+                    let error = anyhow::anyhow!("{why}");
+                    unavailable = Some(why);
+                    error
+                })?
             };
-            if live_base.is_empty() || live_base != *admitted_base {
-                let why = if live_base.is_empty() {
-                    format!("PR-{} live base is unreadable/empty; refusing", change.id)
-                } else {
-                    format!("PR-{} was retargeted from {admitted_base} to {live_base} since admission; refusing", change.id)
-                };
+            if live_base != *admitted_base {
+                let why = format!("PR-{} was retargeted from {admitted_base} to {live_base} since admission; refusing", change.id);
                 refusal = Some((ShipRefusal::Review, why.clone()));
                 anyhow::bail!("{why}");
             }
@@ -254,10 +271,11 @@ pub(crate) fn land(
         };
         forge.merge_change_guarded(change, opts, sink, &mut guard)
     };
-    match (merged, refusal) {
-        (Ok(result), _) => Ok(result),
-        (Err(_), Some((kind, why))) => Err(MergeError::Refused(kind, why)),
-        (Err(e), None) => Err(MergeError::Forge(e)),
+    match (merged, refusal, unavailable) {
+        (Ok(result), _, _) => Ok(result),
+        (Err(_), _, Some(why)) => Err(MergeError::Unavailable(why)),
+        (Err(_), Some((kind, why)), None) => Err(MergeError::Refused(kind, why)),
+        (Err(e), None, None) => Err(MergeError::Forge(e)),
     }
 }
 

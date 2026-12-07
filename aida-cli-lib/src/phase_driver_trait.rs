@@ -2803,7 +2803,8 @@ impl auto_complete::PhaseDriver for RealPhaseDriver {
             &self.project_root,
             self.lifecycle_forge().as_ref(),
             pr as u64,
-        );
+        )
+        .map_err(|error| auto_complete::PhaseFailure::new(error.to_string()))?;
         // STORY-1690: the drain's merge honours the same behind-base refusal
         // as `aida pr ship` (BUG-1468 only warned here): a head missing any
         // commit on its base was never tested with them, so it lands through
@@ -2986,6 +2987,9 @@ impl auto_complete::PhaseDriver for RealPhaseDriver {
             }
             Err(crate::gate::landing_merge::MergeError::Forge(e)) => {
                 return Err(classify_drain_merge_failure(self.lifecycle_forge, pr, &e))
+            }
+            Err(crate::gate::landing_merge::MergeError::Unavailable(why)) => {
+                return Err(auto_complete::PhaseFailure::new(why))
             }
         }
         println!(

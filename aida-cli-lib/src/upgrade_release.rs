@@ -1660,6 +1660,9 @@ pub(crate) fn handle_release(
             Err(crate::gate::landing_merge::MergeError::Refused(kind, why)) => {
                 return Err(kind.error(format!("{why} Not merging or releasing.")))
             }
+            Err(crate::gate::landing_merge::MergeError::Unavailable(why)) => {
+                anyhow::bail!("{why}");
+            }
             Err(crate::gate::landing_merge::MergeError::Forge(e)) => {
                 let hint = crate::forge::resolve_forge_kind(&merge_root)
                     .merge_cmd(&n.to_string())

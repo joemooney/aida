@@ -1406,7 +1406,13 @@ pub(crate) fn merge_wave_pr(
     let lease_root = main_worktree_root_from(project_root);
     let forge = forge::forge_for(project_root);
     let lease_target =
-        crate::gate::landing_merge::admit_base(project_root, forge.as_ref(), pr.number);
+        match crate::gate::landing_merge::admit_base(project_root, forge.as_ref(), pr.number) {
+            Ok(base) => base,
+            Err(error) => {
+                eprintln!("  skipped this wave — {error}");
+                return false;
+            }
+        };
     let _merge_lease = match crate::merge_lock::acquire(
         &lease_root,
         &lease_target,
