@@ -16,10 +16,14 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T04:47:12.378557077Z
-modified_at: 2026-12-07T05:58:39.391192398Z
+modified_at: 2026-12-07T06:36:51.837176840Z
 req_type: Bug
 tags:
 - bridge
+- deferred-comment:finding-hash:345aefe7
+- deferred-comment:finding-hash:85261d8e
+- deferred-comment:finding-hash:c8e8d4bb
+- deferred-comment:finding-hash:fffd44c5
 - store-sync
 relationships:
 - rel_type:
@@ -71,6 +75,54 @@ comments:
   created_at: 2026-12-07T05:58:39.391186478Z
   modified_at: 2026-12-07T05:58:39.391186478Z
   session_id: 01a24edbec8c
+- id: 01a24f35-b04c-7a60-a981-866deea738b3
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:fffd44c5
+
+    from-review:BUG-DBA5AEFA4A8F4B11AE8F4609AC7DD19A-017
+    Reviewed sha: 15a3d0b9843bcfbed0b5061a7074c452f8502788
+
+    BUG-dba5aefa4a8f4b11ae8f4609ac7dd19a-017.ac4e0592 requires “The message names origin's reason, says that the mirrors were left unchanged, and gives one next step that publishes the label later.” If origin stalls before accepting the ref update, the push deadline returns an Err (aida-core/src/git_ops/locked_remote.rs:82–90). mutate_cas propagates it after the commit (aida-core/src/node_alias.rs:917–926), so the new guard at aida-cli-lib/src/node_cmd.rs:696–702 is bypassed. The label remains local and no mirror is pushed, but the operator sees only a timeout and generic retry advice. Protected main has the same timeout path. Extend the post-commit failure handling to report the retained label, unchanged mirrors and the sync command for this outcome. Treat acceptance at the remote as unconfirmed on timeout.
+  created_at: 2026-12-07T06:34:08.332359907Z
+  modified_at: 2026-12-07T06:34:08.332359907Z
+  session_id: 01a24f2fb221
+- id: 01a24f36-73d7-79e2-9e13-7b777eb1fdcd
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:85261d8e
+
+    from-review:BUG-DBA5AEFA4A8F4B11AE8F4609AC7DD19A-017
+    Reviewed sha: 15a3d0b9843bcfbed0b5061a7074c452f8502788
+
+    BUG-dba5aefa4a8f4b11ae8f4609ac7dd19a-017.ac4e0592 requires that an origin refusal identify the reason, state that the mirrors were left unchanged and provide a publication step. The advisor's recorded scope also says the declined write is retained. With a real non-fast-forward response followed by origin becoming unreachable before the retry fetch, mutate_cas rolls back the label commit, then exits from pull_rebase_store_retry before the guard at aida-cli-lib/src/node_cmd.rs:696 (aida-core/src/node_alias.rs:905–907, 926–935). The fetch error omits the push refusal and unchanged-mirror status, and db sync --push cannot publish the discarded label. Protected main behaves the same. Preserve normal collision-safe CAS retries and handle terminal refusal explicitly, or leave this criterion open with the intended CAS exception documented.
+  created_at: 2026-12-07T06:34:58.391602346Z
+  modified_at: 2026-12-07T06:34:58.391602346Z
+  session_id: 01a24f2fb221
+- id: 01a24f37-3338-76a1-807b-20f5d0ef2caf
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:c8e8d4bb
+
+    from-review:BUG-DBA5AEFA4A8F4B11AE8F4609AC7DD19A-017
+    Reviewed sha: 15a3d0b9843bcfbed0b5061a7074c452f8502788
+
+    BUG-dba5aefa4a8f4b11ae8f4609ac7dd19a-017.ace23bca requires “one with an origin that rejects the push.” At aida-cli-lib/src/node_cmd.rs:1314–1321 and 1370–1372, the rejection case moves origin offline before mutate_cas, then overwrites the outcome with invented non-fast-forward text. Real non-fast-forward takes the CAS retry path (aida-core/src/node_alias.rs:926–935). The fixture can pass on the fixed tree without any origin rejection reaching the publication path, and its baseline failure only demonstrates publisher behavior for the injected enum. Use a reachable origin with a deterministic real refusal such as a receive-side policy decline, assert the actual reason and unchanged mirror, and show the failure against protected main and success with the fix.
+  created_at: 2026-12-07T06:35:47.384044073Z
+  modified_at: 2026-12-07T06:35:47.384044073Z
+  session_id: 01a24f2fb221
+- id: 01a24f38-2efd-7963-a088-e02cfcf6f368
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:345aefe7
+
+    from-review:BUG-DBA5AEFA4A8F4B11AE8F4609AC7DD19A-017
+    Reviewed sha: 15a3d0b9843bcfbed0b5061a7074c452f8502788
+
+    Update the mutate_cas documentation at aida-core/src/node_alias.rs:884–889. It still describes mirror fan-out and a warning as the caller's response to a failed origin push. That description matches protected main, but the new origin-allowed branch returns an error and skips mirrors.
+  created_at: 2026-12-07T06:36:51.837172826Z
+  modified_at: 2026-12-07T06:36:51.837172826Z
+  session_id: 01a24f2fb221
 history:
 - id: 01a24ed8-f36b-72a0-ad7e-a9430075b54f
   author: joe
