@@ -35,9 +35,13 @@ fn bug_2848_context(
     args: &[&str],
     pairs: &[(&str, &str)],
 ) -> LaunchContext {
-    use aida_core::exec_context::{Environment, ExecContext, SystemClock};
     let mut req = request(posture, LaunchKind::Fresh, &[]);
     req.args = args.iter().map(|arg| (*arg).into()).collect();
+    bug_2848_resolve(req, pairs)
+}
+
+fn bug_2848_resolve(req: LaunchRequest, pairs: &[(&str, &str)]) -> LaunchContext {
+    use aida_core::exec_context::{Environment, ExecContext, SystemClock};
     let env = Environment::from_pairs(pairs.iter().map(|&(k, v)| (k.into(), v.into())));
     let clock = std::sync::Arc::<SystemClock>::default();
     let exec = ExecContext::new(env, None, "/".into(), "/".into(), Default::default(), clock);
@@ -91,6 +95,7 @@ fn bug_2848_generation_projects_display_only_in_terminal_foreground() {
         ((true, false, 42, 42), &[][..], false),
         ((true, true, 41, 42), &[][..], false),
         ((true, true, -1, 42), &[][..], false),
+        (foreground, &["--bg"][..], false),
         (foreground, &["--background"][..], false),
         (foreground, &["--background=true"][..], false),
         (foreground, &["--init-only"][..], false),
@@ -99,6 +104,9 @@ fn bug_2848_generation_projects_display_only_in_terminal_foreground() {
         (foreground, &["--cloud=task"][..], false),
         (foreground, &["--remote"][..], false),
         (foreground, &["--remote=task"][..], false),
+        (foreground, &["--version"][..], false),
+        (foreground, &["-v"][..], false),
+        (foreground, &["-cv"][..], false),
     ] {
         let ctx = bug_2848_context(ContainmentPosture::None, args, DISPLAY_INPUTS);
         let mut expected = bug_2848_env(&ctx);
@@ -121,6 +129,43 @@ fn bug_2848_generation_projects_display_only_in_terminal_foreground() {
             }
         }
         assert_eq!(actual, expected);
+    }
+}
+
+// trace:BUG-2848 | ai:codex
+#[test]
+fn bug_2848_generation_strips_display_for_wrapper_or_inherited_markers() {
+    use crate::agent_launch::build_generation_command;
+    use std::path::Path;
+
+    for (program, marker) in [
+        ("bwrap", None),
+        ("claude", Some(("AIDA_HEADLESS_LANE", "1"))),
+        ("claude", Some(("AIDA_CONTAINMENT_POSTURE", "aida"))),
+    ] {
+        let mut req = request(ContainmentPosture::None, LaunchKind::Fresh, &[]);
+        req.program = program.into();
+        req.args.clear();
+        let mut inputs = DISPLAY_INPUTS.to_vec();
+        inputs.extend(marker);
+        let ctx = bug_2848_resolve(req, &inputs);
+        let cmd = build_generation_command(
+            ctx,
+            Path::new("claude"),
+            false,
+            Some("advisor"),
+            "none",
+            || (true, true, 42, 42),
+        )
+        .unwrap();
+        assert_eq!(cmd.get_program(), OsStr::new(program));
+        for &(key, _) in &DISPLAY_INPUTS[..3] {
+            assert!(
+                !cmd.get_envs()
+                    .any(|(name, value)| name == key && value.is_some()),
+                "{key} was forwarded for {program}, {marker:?}"
+            );
+        }
     }
 }
 

@@ -252,6 +252,8 @@ impl LaunchContext {
             "--init-only",
             "--cloud",
             "--remote",
+            "--version",
+            "-v",
         ];
         let env = self.exec.environment();
         self.attended_display = terminal == Some(true)
@@ -271,7 +273,7 @@ impl LaunchContext {
                 NON_INTERACTIVE_OPTIONS.contains(&option)
                     || option
                         .strip_prefix('-')
-                        .is_some_and(|short| !short.starts_with('-') && short.contains('p'))
+                        .is_some_and(|short| !short.starts_with('-') && short.contains(['p', 'v']))
             });
         self
     }
