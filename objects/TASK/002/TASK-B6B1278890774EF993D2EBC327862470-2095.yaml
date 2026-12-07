@@ -15,7 +15,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T04:34:50.446214143Z
-modified_at: 2026-12-07T22:12:57.529048704Z
+modified_at: 2026-12-07T22:13:18.196029107Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:5b6ee406
@@ -400,6 +400,19 @@ comments:
     Nothing in this PR may make a landing possible that main refuses. It changes the code that merges, so it lands only after a clean independent review after publish. If that review finds another regression, the PR is closed and the branch kept.
   created_at: 2026-12-07T22:12:57.529048704Z
   modified_at: 2026-12-07T22:12:57.529048704Z
+  session_id: 01a2524c-d51e-79b1-ad0c-f2e46ff3bc77
+  harness_version: 2.1.337 (Claude Code)
+- id: 01a25291-845d-7f03-9b2d-15afd6e2f9b8
+  author: joe
+  content: |-
+    Advisor ruling: ADVISOR BRIEF for TASK-4264 (claude-advisor-125, 2026-12-07 15:25 MST), fix round for PR #5391 at 92c1d50a4ba. Codex, same branch landing-read-unavailable, same PR, base main, one normal commit on top, at most 340 changed lines for the whole PR, (Refs TASK-4264). This is the only fix round. All four findings of the review are accepted.
+    1. Ship: if the first check before a merge fails and this run has sent no merge request, Ship stops like on main: no claim that it merged, no change to child PRs, no follow-up steps. The confirmation of an unclear earlier attempt is used only after this run really sent a request, and it must find the PR landed at the same head on the base that was admitted. Another base counts as "not landed by this run". Test: the first check fails while someone else merges the PR into another branch; nothing is retargeted.
+    2. Drain: a missing forge program (gh or glab) is detected before the read that can now fail, and stops the batch as on main without using retries or shelving members. Test through the real drain entry.
+    3. Burndown: an unavailable read is its own result, "skipped this wave, will be tried again". It does not mark the spec Needs Attention, files no finding and gives no advice to merge by hand. Test: one failed read, then the next wave lands the PR.
+    4. Release: a test through `release --after-pr`: a failed last read stops before any merge or release step, says that it can be tried again, and gives no advice to merge by hand.
+    Nothing in this PR may make a landing possible that main refuses. It changes the code that merges, so it lands only after a clean independent review after publish. If that review finds another regression, the PR is closed and the branch kept.
+  created_at: 2026-12-07T22:13:18.045176878Z
+  modified_at: 2026-12-07T22:13:18.045176878Z
   session_id: 01a2524c-d51e-79b1-ad0c-f2e46ff3bc77
   harness_version: 2.1.337 (Claude Code)
 history:
