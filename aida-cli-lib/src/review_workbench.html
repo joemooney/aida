@@ -166,17 +166,20 @@
 
   .shell {
     display: grid;
-    grid-template-rows: 54px 1fr;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto 1fr;
     height: 100vh;
     width: 100vw;
   }
 
   .topbar {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
     justify-content: space-between;
     gap: 14px;
-    padding: 0 18px;
+    min-height: 54px;
+    padding: 6px 18px;
     background: var(--bg-surface);
     border-bottom: 1px solid var(--border);
     z-index: 20;
