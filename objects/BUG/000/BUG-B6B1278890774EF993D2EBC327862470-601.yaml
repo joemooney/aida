@@ -8,7 +8,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T03:23:03.764349468Z
-modified_at: 2026-12-07T01:20:52.916011858Z
+modified_at: 2026-12-07T01:21:35.349277399Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:62072e47
@@ -421,6 +421,12 @@ comments:
   modified_at: 2026-12-07T01:10:29.601883480Z
   session_id: 01a24459-c099-7012-aec1-290732dc800f
   harness_version: 2.1.337 (Claude Code)
+- id: 01a24e17-8a75-7213-92bc-4a78c281519d
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `bug-2844-sandbox-marker` at head `1d72690a1645af9a07bbafb03861fcc9d5eb85b3`.'
+  created_at: 2026-12-07T01:21:35.349273253Z
+  modified_at: 2026-12-07T01:21:35.349273253Z
+  session_id: 01a24e156503
 history:
 - id: 01a24970-ddc6-77c2-a5e4-f6ecd958d79d
   author: joe
