@@ -28,7 +28,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T06:34:39.880385756Z
-modified_at: 2026-12-07T10:42:16.175960639Z
+modified_at: 2026-12-07T10:53:02.111735333Z
 req_type: Bug
 tags:
 - area:lifecycle
@@ -121,6 +121,23 @@ comments:
   modified_at: 2026-12-07T10:20:15.340831187Z
   session_id: 01a24fe1-c7c7-79f1-b1a0-f380fb10b342
   harness_version: 2.1.337 (Claude Code)
+- id: 01a25022-b7b2-7b42-9412-8b7df52da0b1
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: 7b8bfd4c7f4757cd6a0c31e19331b32cb2f1bad9. Reviewed the merge-base diff against origin/main and the pending native-seat patch. The fix round is 87 lines (49 additions, 38 deletions), excluding the launcher's existing main merge. Pending patch SHA-256: 767b2f6293b9c658cce19db411e647b366f76b93b12a5203d909f9d4915aeaa3. The seat has no untracked additions.
+
+    AC1: [evidence: behavioral-test] The two-clone test in aida-core/src/git_ops.rs:11402 passes in both lane-recovery push orders. The one-sided approval test in aida-core/src/conflict.rs:1450 still passes.
+    AC2: [evidence: behavioral-test] The two-clone test preserves the upstream return to Approved and reports the dropped local Completed. An older upstream Completed still wins against a newer local reopening under the binding ruling. The latest history entry remains that person's reopening.
+    AC3: [evidence: behavioral-test] The two-clone test checks both status names in the note and the exact ordered history from both sides. The scalar-conflict test retains the local failure reason and the existing title recovery entry.
+    AC4: [evidence: manual-inspection] N/A for this Refs slice. The advisor's ruling excludes the direct transition change.
+
+    Cross-reference checks matched the canonical status field and lane-recovery author to their writers. Format checks covered the existing quoted custom status label and the status report's separation from FieldChange records. Multiplicity checks covered zero, one and multiple new history entries and exclusion by base ID. The hold/lane policy, symmetric merge and authority paths were outside the new diff. A fixture variable initially shadowed the local Requirement with its repo path. The corrected core run executed 119 tests plus one isolated child test, all passing. Formatting and whitespace checks passed. The remaining launcher gates and prior-head regression run are tracked separately.
+  created_at: 2026-12-07T10:53:02.111735333Z
+  modified_at: 2026-12-07T10:53:02.111735333Z
+  session_id: 01a250187939
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a24f8d-fa4c-7fc0-a731-7fe46a8622e2
   author: joe
