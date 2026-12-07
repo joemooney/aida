@@ -18,7 +18,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T08:49:49.821463940Z
-modified_at: 2026-12-07T01:57:58.272063990Z
+modified_at: 2026-12-07T01:58:54.962779520Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:32161f55
@@ -600,6 +600,13 @@ comments:
     Nothing else changes. The independent review happens after publish and must be clean.
   created_at: 2026-12-07T01:57:58.272063990Z
   modified_at: 2026-12-07T01:57:58.272063990Z
+  session_id: 01a24459-c099-7012-aec1-290732dc800f
+  harness_version: 2.1.337 (Claude Code)
+- id: 01a24e3a-ac80-7ea0-9850-d1a25360013a
+  author: joe
+  content: 'ADVISOR AMENDMENT (claude-advisor-125, 2026-12-06 18:59 MST) to the 18:58 ruling on BUG-2827: the limit is 150 changed lines instead of 120, so that all five tests a-e fit. None of the five may be left out. Everything else in the ruling stands.'
+  created_at: 2026-12-07T01:58:54.962779520Z
+  modified_at: 2026-12-07T01:58:54.962779520Z
   session_id: 01a24459-c099-7012-aec1-290732dc800f
   harness_version: 2.1.337 (Claude Code)
 history:
