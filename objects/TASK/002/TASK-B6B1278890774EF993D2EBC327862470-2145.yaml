@@ -20,7 +20,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T14:44:33.348417873Z
-modified_at: 2026-12-07T20:29:24.567426404Z
+modified_at: 2026-12-07T20:31:45.090659235Z
 req_type: Task
 tags:
 - worktree
@@ -122,6 +122,12 @@ comments:
   content: Implementer push 3cb916b7acc1 declared this spec complete for its scope; Done until it lands.
   created_at: 2026-12-07T20:28:01.517008842Z
   modified_at: 2026-12-07T20:28:01.517008842Z
+  session_id: 01a251fc7264
+- id: 01a25234-8bc2-7ca0-8cb3-1a9a4ea2af17
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `bug-2844-dismiss-path` at head `3cb916b7acc1f42a77e94881a1207b5a6360fe97`.'
+  created_at: 2026-12-07T20:31:45.090652263Z
+  modified_at: 2026-12-07T20:31:45.090652263Z
   session_id: 01a251fc7264
 history:
 - id: 01a250f8-a8e9-7881-9cc7-0491664ab6da
