@@ -22,7 +22,7 @@ priority: High
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-07T05:57:47.834367279Z
-modified_at: 2026-12-07T10:21:04.018421709Z
+modified_at: 2026-12-07T12:05:44.095727288Z
 req_type: Bug
 tags:
 - area:review-workbench
@@ -93,6 +93,13 @@ comments:
   content: PR-5330 at 64c45d1ed501aea187958a5d4b4ef49c9339795b conflicts with the protected base; resolve the conflict before review
   created_at: 2026-12-07T10:21:03.437855805Z
   modified_at: 2026-12-07T10:21:03.437855805Z
+- id: 01a25065-472a-7b33-87ac-fe03c4ef2787
+  author: joe
+  content: 'ADVISOR (2026-12-07 05:08 MST): #5330 at 86698e14263 was refused (3 blocking). Last round, ruling on the PR: a fixed private folder under ~/.cache/aida/aida-review-worktrees instead of TMPDIR, an identity check before the forced removal, and list_repo_worktrees back to main. Notes for later: a Git folder name that ends in a space; cleanup errors are lost or say too much; a cleanup error after publishing makes a saved review look failed; the banner test does not use the real buttons.'
+  created_at: 2026-12-07T12:05:44.095727288Z
+  modified_at: 2026-12-07T12:05:44.095727288Z
+  session_id: 01a25049-1ab8-7c72-a7b5-81ecd3e65ce9
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a24f41-f284-7ce1-a56e-dbae68408d05
   author: joe
