@@ -26,7 +26,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T21:24:37.009153481Z
-modified_at: 2026-12-07T13:03:15.501527169Z
+modified_at: 2026-12-07T13:20:51.381551492Z
 req_type: Bug
 comments:
 - id: 01a24da5-daf0-7820-8be5-deb4305ca20f
@@ -210,6 +210,12 @@ comments:
   modified_at: 2026-12-07T13:03:15.501527169Z
   session_id: 01a25097722b
   harness_version: codex-cli 0.167.0
+- id: 01a250aa-0cb5-7cf2-894f-61e0235ac3eb
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `bug-2871-manual-check-parallel` at head `c7920bef73de1b88699dcb404b7277541d3eee8c`.'
+  created_at: 2026-12-07T13:20:51.381548616Z
+  modified_at: 2026-12-07T13:20:51.381548616Z
+  session_id: 01a25097722b
 history:
 - id: 01a24d44-8452-7ed0-824f-2a2c1af987f7
   author: joe
