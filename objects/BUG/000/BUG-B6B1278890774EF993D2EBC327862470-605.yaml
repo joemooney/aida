@@ -14,7 +14,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T05:02:39.123226385Z
-modified_at: 2026-12-07T15:09:39.418500587Z
+modified_at: 2026-12-07T18:58:27.429800274Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:c5934ee7
@@ -441,6 +441,20 @@ comments:
     A reference merge (commit 5255733accb6, `(Refs BUG-2848)`) landed while this spec was Approved, so it stays open: a reference completes only a spec the implementer marked Done. If the merged work finished it, mark it Done or Completed; otherwise the remaining slices keep it open.
   created_at: 2026-12-07T15:09:39.418496422Z
   modified_at: 2026-12-07T15:09:39.418496422Z
+- id: 01a251df-231c-77b1-bc95-bf0e52ba6373
+  author: joe
+  content: |
+    OPERATOR TEST FAILED (reported by Joe, 2026-12-07 11:57 MST; recorded by the product seat). Pasting an image in a new Claude seat gives "no image in clipboard". The bug stays open.
+
+    Checked on the iMac:
+    - The test seat was a plain `aida agent new claude`, started 11:56 with f2ffc5deb9e, which includes #5347. The launcher has DISPLAY and XAUTHORITY, its Claude process has neither. The desktop clipboard did hold image/png.
+    - Cause for that seat: the user's ~/.aida/agents.toml has `contained = true`, so the seat runs with containment posture "aida". #5347 gives the display variables only to seats with posture "none". This is as ruled, but it means the default launch is not covered. That part is STORY-3597.
+    - Second gap: seats with --rotate that were started before the fix stay without the variables. Their `aida agent new` process is from 12-04 or 12-05 and still runs the old program, so a rotation starts a new Claude with the old rules. They need a full restart of the launcher.
+    - Still untested: an attended seat with posture "none" started by a current launcher. That is the case #5347 fixes.
+  created_at: 2026-12-07T18:58:27.429800274Z
+  modified_at: 2026-12-07T18:58:27.429800274Z
+  session_id: 01a251d8-db7a-7f83-b939-e2707e7f05a1
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a24eca-2de3-7ed3-a400-f0b198d6f836
   author: joe
