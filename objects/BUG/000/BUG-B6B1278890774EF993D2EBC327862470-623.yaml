@@ -23,7 +23,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T08:32:06.914052307Z
-modified_at: 2026-12-07T15:14:43.506769558Z
+modified_at: 2026-12-07T15:14:46.506629156Z
 req_type: Bug
 tags:
 - area:sync
@@ -245,6 +245,20 @@ comments:
   content: 'Returned from NeedsAttention to Approved via `aida queue rework`. It was shelved on: reviewer/verdict:request-changes: Round 2 review of BUG-2875 at 6b6cad5e3daba628c83b18cb9acd5a886d7b4e11. Reviewed the full landing diff from protected main ee16df8054cae995b7f867daf11d94a783b28f99 to tree 50b68aa18544ee37d98ae36db2dc6516c2dc8b8b and attributed changes against merge base aa5401efe9236e1765f9a399d8ff711c0ed4fe3d. The two intervening base commits do not change the merge code or completion replay path underlying the finding.. No triage reason was given.'
   created_at: 2026-12-07T15:14:43.506768156Z
   modified_at: 2026-12-07T15:14:43.506768156Z
+  session_id: 01a250e1-bf63-7902-a2a4-5547e31cb9f5
+  harness_version: 2.1.337 (Claude Code)
+- id: 01a25112-579e-79e2-89b3-b9fc720010df
+  author: joe
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (BUG-2875):
+    Verdict: CHANGES REQUESTED
+    Reviewed commit: 6b6cad5e3dab
+    Recorded: 2026-12-07T15:01:41.163377660+00:00
+    Findings:
+    1. aida-core/src/conflict.rs:550-564 imports completion_sha and completion_repo from a discarded automatic completion. Start with an Approved spec with no implementation_info or prior reopen. Upstream moves it to In Progress while local automatically moves it to Completed for a valid landed commit S. The normal auto-bump stamps completed_at and completion_sha (plus completion_repo when applicable) at aida-cli-lib/src/db_reconcile.rs:1443-1454. The pull correctly keeps In Progress and drops the timestamp, but the remaining local metadata differs from the absent base and upstream values, so pull_scalar copies S and its qualifier into the merged object. Replaying eligible evidence for S now refuses as stale at aida-cli-lib/src/db_reconcile.rs:140-146 and :1405-1412, even though S never completed the merged spec and there was no deliberate reopen. Pinned main ee16df8054cae995b7f867daf11d94a783b28f99 keeps upstream's absent metadata for the same conflict, so the replay can complete the In Progress spec. Keep newly stamped SHA/repository evidence coupled to its completion outcome, while preserving historical completion evidence on deliberate reopens and independent implementation edits.
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-12-07T15:14:46.302274482Z
+  modified_at: 2026-12-07T15:14:46.302274482Z
   session_id: 01a250e1-bf63-7902-a2a4-5547e31cb9f5
   harness_version: 2.1.337 (Claude Code)
 history:
