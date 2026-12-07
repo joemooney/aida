@@ -728,6 +728,8 @@ mod tests {
                     plan_only: false,
                     guided: false,
                     review_findings: crate::rework_direction::ReviewResult::Unavailable,
+                    selected_change: None,
+                    change_state: &|_| Some(crate::forge::ChangeState::Open),
                     spec_comments: &[],
                     conflict: None,
                     ci_failures: None,
