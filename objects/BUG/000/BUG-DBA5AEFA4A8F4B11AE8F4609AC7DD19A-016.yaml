@@ -20,13 +20,15 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T04:01:04.016196643Z
-modified_at: 2026-12-07T08:19:59.260838599Z
+modified_at: 2026-12-07T08:28:19.173243414Z
 req_type: Bug
 tags:
 - bridge
 - deferred-comment:finding-hash:0cc84d20
 - deferred-comment:finding-hash:1fdec571
+- deferred-comment:finding-hash:2eb9254f
 - deferred-comment:finding-hash:30d1b665
+- deferred-comment:finding-hash:d11bbdd0
 - deferred-comment:finding-hash:e7064f3e
 - store
 relationships:
@@ -253,6 +255,32 @@ comments:
   created_at: 2026-12-07T08:19:59.260834217Z
   modified_at: 2026-12-07T08:19:59.260834217Z
   session_id: 01a24f557fd3
+- id: 01a24f9e-38cf-7f23-984b-7829fd3c1b44
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:d11bbdd0
+
+    from-review:BUG-DBA5AEFA4A8F4B11AE8F4609AC7DD19A-016
+    Reviewed sha: e7f039e93e9e568eda39e39bb20bfb84c73cedad
+
+    The launch-listed Tests criterion calls for “origin down, so no mirror push.” The newly traced reconcile_origin_failure_leaves_the_mirror_unchanged at remote_create.rs:4764 synthesizes both error forms and substitutes push_exact_outcome for any mirror callback. The split-URL test at :4675 reaches a live receiver that rejects a ref through policy. Add a production-handler fixture with an unavailable origin push endpoint and a writable mirror, and assert that the mirror tip stays put. That covers the real transport-failure path as well as the existing refusal path.
+  created_at: 2026-12-07T08:28:19.023685624Z
+  modified_at: 2026-12-07T08:28:19.023685624Z
+  session_id: 01a24f9b4e4e
+  harness_version: 2.1.337 (Claude Code)
+- id: 01a24f9e-3965-7d43-8d8f-e1289c5bb1f2
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:2eb9254f
+
+    from-review:BUG-DBA5AEFA4A8F4B11AE8F4609AC7DD19A-016
+    Reviewed sha: e7f039e93e9e568eda39e39bb20bfb84c73cedad
+
+    The completing worksheet sets an explicit 200-changed-line limit. The pinned landed and merge-base diffs each contain 304 insertions and 18 deletions relative to their bases, for 322 changed lines across four files. The round-two commit alone adds 158 and removes 22 lines, above the advisor's 120-line rework limit including tests. Reduce the patch to the authorized scope or obtain an explicit updated scope.
+  created_at: 2026-12-07T08:28:19.173239613Z
+  modified_at: 2026-12-07T08:28:19.173239613Z
+  session_id: 01a24f9b4e4e
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a24ead-558a-75c2-b0e8-42d074d8fdd4
   author: joe
