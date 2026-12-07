@@ -8,7 +8,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T23:28:11.640918614Z
-modified_at: 2026-12-07T03:14:25.313156940Z
+modified_at: 2026-12-07T03:22:52.732543634Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:1e5b174c
@@ -21,6 +21,12 @@ tags:
 - fast-lane
 - usability
 - user-facing
+relationships:
+- rel_type:
+    custom: implemented-by
+  target_id: 01a24e86-3f5b-7b41-ab56-a5487de9b4d7
+  created_at: 2026-12-07T03:22:52.732515380Z
+  created_by: dirtlab
 comments:
 - id: 01a2494b-2a21-79a2-9396-4513b6250e3f
   author: dirtlab
@@ -379,6 +385,10 @@ history:
   timestamp: 2026-12-07T03:15:29.535517830Z
   session_id: 01a24459-c099-7012-aec1-290732dc800f
   harness_version: 2.1.337 (Claude Code)
+  changes: []
+- id: 01a24e86-a966-7f41-bceb-37055b42fc18
+  author: dirtlab
+  timestamp: 2026-12-07T03:22:57.766854232Z
   changes: []
 filed_at:
   code_sha: 002b885e5bde9c4328743a89f3406a0cd12be255
