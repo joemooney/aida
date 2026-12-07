@@ -581,10 +581,7 @@ block_primary_commits = true
 # of a stale but mergeable head is still worth having: refuse only a head the
 # base no longer merges into cleanly. "warn" never refuses.
 [review]
-# trace:TASK-3814 | ai:codex
-# trace:STORY-2913 | ai:claude — operator ruling 2026-11-18: only these block;
-# change with `aida review blocking-tiers set` (operator or mandate authority).
-blocking_tiers = ["p1", "data-loss", "security-authority-bypass", "unmet-claimed-ac"]
+blocking_tiers = ["data-loss", "p1", "security-authority-bypass"]
 # trace:TASK-4014 | ai:codex
 calibrate_findings = true
 # trace:TASK-4029 | ai:codex
@@ -604,6 +601,9 @@ mass_change_mode = "on"
 mass_change_started_at = "2026-11-22T19:10:29Z"
 mass_change_started_by = "joe"
 mass_change_expires_at = "2026-11-25T19:10:29Z"
+blocking_tiers_set_by = "joe"
+blocking_tiers_set_at = "2026-12-06T22:43:03Z"
+blocking_tiers_authority = "operator"
 
 [review_watch]
 # trace:TASK-3472 BUG-2644 | ai:codex
