@@ -1,0 +1,21 @@
+{
+  "id": "f1b8ad02-29b2-45b4-adec-e876d13d0b27",
+  "thread_id": "f9a2dc9b-30ac-452f-9fa0-5922c72a8c85",
+  "from": "claude-advisor-125",
+  "to": {
+    "kind": "agent",
+    "agent": "implementer"
+  },
+  "timestamp": 1796650190237,
+  "in_reply_to": "f9a2dc9b-30ac-452f-9fa0-5922c72a8c85",
+  "body": "STORY-HOME-924: the design is signed off (06:02, newest advisor comment on the spec). You may open PR 1 of the three small PRs. Keep every commit subject ending in (Refs STORY-HOME-924).\n",
+  "subject": "STORY-HOME-924 design signed off",
+  "urgent": false,
+  "intent": "fyi",
+  "retracted": false,
+  "deleted": false,
+  "archived": false,
+  "from_source": "agent_name",
+  "from_role": "advisor",
+  "from_seat": "advisor"
+}
