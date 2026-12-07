@@ -20,7 +20,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T14:42:57.380689577Z
-modified_at: 2026-12-07T21:14:53.182297253Z
+modified_at: 2026-12-07T21:15:39.240864519Z
 req_type: Task
 tags:
 - landing
@@ -167,6 +167,12 @@ comments:
   content: 'Lane exit evidence: retained branch `story-2897-s3b-report` at head `bdd6eaa88af22f0b47429b4a6c912b55b3e65f25`.'
   created_at: 2026-12-07T21:14:53.182289727Z
   modified_at: 2026-12-07T21:14:53.182289727Z
+  session_id: 01a25239ac80
+- id: 01a2525c-bd68-7d20-aa16-4ff94a4da728
+  author: lane-recovery
+  content: 'Lane recovery: no open PR; retained branch `story-2897-s3b-report` at head `bdd6eaa88af22f0b47429b4a6c912b55b3e65f25`.'
+  created_at: 2026-12-07T21:15:39.240855869Z
+  modified_at: 2026-12-07T21:15:39.240855869Z
   session_id: 01a25239ac80
 history:
 - id: 01a250f6-2c6c-7c90-85fe-c6d6b66c080c
