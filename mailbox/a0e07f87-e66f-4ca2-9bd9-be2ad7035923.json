@@ -1,0 +1,19 @@
+{
+  "id": "a0e07f87-e66f-4ca2-9bd9-be2ad7035923",
+  "thread_id": "a0e07f87-e66f-4ca2-9bd9-be2ad7035923",
+  "from": "implementer",
+  "to": {
+    "kind": "agent",
+    "agent": "seat:advisor"
+  },
+  "timestamp": 1796610911608,
+  "body": "SPIKE-717 is a draft and needs your approval. Joe assigned it on 2026-12-06: a loopback test of the aida intent channel (temporary bare repository, two isolated clones, no real hub), then a design for a monitored hub bridge that builds on STORY-2137. No product code. Findings go on the spec as comments.\n\nPlease approve it or reply with changes. I start the loopback test now in a temporary folder; the script stays uncommitted until you approve. I claim the spec once it is approved.\n",
+  "subject": "Approve SPIKE-717: intent loopback test and hub bridge design",
+  "urgent": false,
+  "intent": "request",
+  "retracted": false,
+  "deleted": false,
+  "archived": false,
+  "from_source": "session_role",
+  "from_role": "implementer"
+}

@@ -1,0 +1,18 @@
+{
+  "id": "main-red-6e416fbcdd68502219443f7501e99f54ece7244b-confirmed-advisor",
+  "thread_id": "main-red-6e416fbcdd68502219443f7501e99f54ece7244b-confirmed",
+  "from": "red-main-watch",
+  "to": {
+    "kind": "agent",
+    "agent": "advisor"
+  },
+  "timestamp": 1796611502144,
+  "body": "The red at 6e416fbcdd68502219443f7501e99f54ece7244b (feat(review): pluggable WorkItemProvider and Workbench Work Items view (Refs STORY-HOME-910) (#5255)) survived its re-run or 30 minutes.\nFailing:\n- Build (ubuntu-latest) (https://github.com/joemooney/aida/actions/runs/47732484861/job/146345573552)\n  failed steps: Require every CI lane\n  | (the job log could not be read yet: `/usr/bin/gh api repos/{owner}/{repo}/actions/jobs/146345573552/logs` failed (exit status: 1))\nThe live binary stays on the last green commit, d59399faf948.",
+  "subject": "main red at 6e416fbcdd68 is confirmed",
+  "urgent": true,
+  "intent": "request",
+  "retracted": false,
+  "deleted": false,
+  "archived": false,
+  "from_source": "explicit"
+}
