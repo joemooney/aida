@@ -1,0 +1,40 @@
+id: 01a2507c-27a6-7553-a368-779d825843af
+spec_id: STORY-b6b1278890774ef993d2ebc327862470-928
+title: 'Review PR-5350: [AI:claude] fix(seat): check rework bases in the main checkout and tighten reviewer rules [promotion 107] (Refs TASK-b6b1278890774ef993d2ebc327862470-2138) (BUG-2865)'
+description: |
+  Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `(no-sess`) for branch `promote/integration-107b`.
+
+  - PR: <https://github.com/joemooney/aida/pull/5350>
+  - Branch: `promote/integration-107b` → `main`
+
+  ## Covers
+
+  - BUG-2865
+
+  ## Slice of (Refs only — not completed by this PR)
+
+  Commit subjects carry `(Refs SPEC-ID)`: this PR is one slice of a spec that a later PR completes. Review this slice against that spec's acceptance criteria.
+
+  - TASK-B6B1278890774EF993D2EBC327862470-2138
+
+  ## Acceptance
+
+  - Generate a structured review prompt with `aida review prompt --pr 5350` and verify each spec's acceptance criteria.
+  - Approve and merge, or request changes by spec id.
+  - Mark this story `completed` once the PR is merged.
+status: Approved
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-07T12:30:43.622196846Z
+modified_at: 2026-12-07T12:30:43.622196846Z
+req_type: Story
+filed_at:
+  code_sha: 92e562f3d54952837b0764af2d0ff41c5a9a6c1c
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: 92e562f3d54
+  vendor: claude
+  session: 01a2507a-436c-7282-bb93-20d3f6463e99
+  harness_version: 2.1.337 (Claude Code)
