@@ -12,7 +12,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T07:57:17.683447257Z
-modified_at: 2026-12-07T01:07:48.111937288Z
+modified_at: 2026-12-07T01:11:02.242691703Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:07208898
@@ -401,6 +401,18 @@ comments:
   created_at: 2026-12-07T01:07:48.354736740Z
   modified_at: 2026-12-07T01:07:48.354736740Z
   session_id: 01a24e066fe5
+  harness_version: 2.1.337 (Claude Code)
+- id: 01a24e0e-5303-72a1-976b-cc71533f20a2
+  author: joe
+  content: |-
+    PR #5209: Advisor: closed under the operator's decision of 2026-12-06 (one fix round, then land, shrink or close). The branch is kept at d1840ff982e and BUG-2826 stays open.
+
+    This is the fifth reviewed version, and it decides which spec an approval counts for, so it would need a clean review. Three cases still let an approval through that main refuses: the title can come from another repository than the reviewed commit, only the requested spec's author is checked when the title names several, and an author's older scope can be missed when its ID is written with extra zeros.
+
+    BUG-2826 goes back to draft. It needs a short design first: which evidence, read once from origin at the reviewed commit, decides the claimed spec. No lane before that is signed off. Until then main's rule stays: the branch name decides.
+  created_at: 2026-12-07T01:11:02.242691703Z
+  modified_at: 2026-12-07T01:11:02.242691703Z
+  session_id: 01a24459-c099-7012-aec1-290732dc800f
   harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a2482a-d37f-7522-b0eb-882ac40a9367
