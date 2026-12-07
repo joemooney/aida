@@ -27,7 +27,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T14:39:58.307943759Z
-modified_at: 2026-12-07T18:20:16.008162291Z
+modified_at: 2026-12-07T19:21:03.633954236Z
 req_type: Bug
 comments:
 - id: 01a250f4-13b4-7750-9f96-4f388f28040e
@@ -177,6 +177,17 @@ comments:
   created_at: 2026-12-07T18:20:16.008162291Z
   modified_at: 2026-12-07T18:20:16.008162291Z
   session_id: 01a2517c-f76f-7440-95ef-b441586f0d16
+  harness_version: 2.1.337 (Claude Code)
+- id: 01a251f3-d4a6-7891-b00c-7a5de074343e
+  author: joe
+  content: |
+    ADVISOR FOLLOW-UP NOTES from the review of promotion 109 (#5376, on main as 796877ff0fc, 2026-12-07). For the next change in rework_direction.rs or work.rs, no lane now:
+    1. Keep "already looked up" and "leave out of the round count" in separate sets. Test: a newer PR with an unreadable state and an older open PR gives ROUND 3.
+    2. Ask for the PR state in the repository of `origin`, not in gh's default repository. Test: the same PR number in two repositories.
+    3. If the limit of five lookups is reached, say that the older findings were not checked. Do not call them history.
+  created_at: 2026-12-07T19:21:03.633954236Z
+  modified_at: 2026-12-07T19:21:03.633954236Z
+  session_id: 01a251c9-b665-7161-8ab9-6aeb38b1fc05
   harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a250f5-25c4-7ad3-8ae1-2f058f9cc4ae
