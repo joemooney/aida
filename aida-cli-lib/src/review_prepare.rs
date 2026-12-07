@@ -1319,6 +1319,11 @@ fn review_prepare(
                     serde_json::json!({ "filesNotReviewed": unreviewed.len() });
             }
         }
+        // What was reviewed, for the workbench's file list. trace:STORY-3559 | ai:claude
+        if let (Some(head), Some(base)) = (&bundle.head_ref, &bundle.merge_base) {
+            report["runs"][0]["properties"]["aidaTelemetry"] =
+                serde_json::json!({ "head_ref": head, "merge_base": base });
+        }
         let sarif_pretty = serde_json::to_string_pretty(&report)?;
         if let Some(path) = &args.sarif {
             write_output(&project_root, path, &sarif_pretty)

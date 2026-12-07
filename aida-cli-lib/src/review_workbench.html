@@ -3390,8 +3390,9 @@ function renderFilesView() {
   }
 
   const visible = getVisiblePrFiles();
+  const note = diff.note ? `<div class="empty-state" id="filesNote" style="padding:18px;">${escapeHtml(diff.note)}</div>` : "";
   if (!visible.length) {
-    rail.innerHTML = `<div class="empty-state" style="padding:18px;">${escapeHtml(diff.note || "No matching changed files.")}</div>`;
+    rail.innerHTML = note + (diff.total_files ? `<div class="empty-state" style="padding:18px;">No matching changed files.</div>` : "");
   } else {
     const byDir = new Map();
     for (const f of visible) {
@@ -3433,7 +3434,7 @@ function renderFilesView() {
           }).join("")}
         </div>`;
     }
-    rail.innerHTML = railHtml;
+    rail.innerHTML = note + railHtml;
     rail.querySelectorAll("[data-files-dir]").forEach(el => {
       el.addEventListener("click", () => {
         const d = el.dataset.filesDir;

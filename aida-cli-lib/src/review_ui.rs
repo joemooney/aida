@@ -1080,6 +1080,16 @@ impl WorkbenchState {
         git_command(&self.project_root, &args)
     }
 
+    /// Whether [`Self::resolve_pr_diff_range`] finds both ends in the report.
+    // trace:STORY-3559 | ai:claude
+    fn records_reviewed_range(&self) -> bool {
+        let run = &self.sarif_doc["runs"][0];
+        let telemetry = &run["properties"]["aidaTelemetry"];
+        let set = |v: &serde_json::Value| v.as_str().is_some_and(|s| !s.trim().is_empty());
+        (set(&run["versionControlProvenance"][0]["revisionId"]) || set(&telemetry["head_ref"]))
+            && (set(&telemetry["merge_base"]) || set(&telemetry["base_ref"]))
+    }
+
     /// Resolve a safe, verified `(base_sha, head_sha)` pair for the Whole-PR File Diff Explorer.
     // trace:STORY-b6b1278890774ef993d2ebc327862470-913 | ai:antigravity
     fn resolve_pr_diff_range(&self) -> Result<(String, String)> {
@@ -1250,7 +1260,7 @@ impl WorkbenchState {
         // file, so excluded contents are never read. trace:STORY-3559 | ai:claude
         let mut status_map: BTreeMap<String, &str> = BTreeMap::new();
         let mut changed = Vec::new();
-        let mut hidden_moves = BTreeSet::new();
+        let (mut hidden_moves, mut unnamed) = (BTreeSet::new(), 0usize);
         {
             let cmd = self.explorer_git(&[
                 "diff",
@@ -1295,6 +1305,9 @@ impl WorkbenchState {
                         .is_some()
                 {
                     hidden_moves.insert((other, object.to_owned()));
+                } else if std::str::from_utf8(raw_path).is_err() {
+                    // Its readable spelling could name another, excluded file.
+                    unnamed += 1;
                 } else {
                     status_map.insert(path.clone(), label);
                     changed.push((path.clone(), (label, object.to_owned())));
@@ -1439,11 +1452,17 @@ impl WorkbenchState {
 
         files.sort_by(|a, b| a.path.cmp(&b.path));
         let total_files = files.len();
-        let note = if total_files == 0 {
-            Some("No non-excluded changed files in this comparison range.".to_string())
-        } else {
-            None
-        };
+        let mut notes = Vec::new();
+        if !self.records_reviewed_range() {
+            notes.push("This report does not record what was reviewed: these are the current checkout's changes, which may differ.".to_string());
+        }
+        if unnamed > 0 {
+            notes.push(format!("Files left out, name not valid UTF-8: {unnamed}."));
+        }
+        if total_files == 0 {
+            notes.push("No non-excluded changed files in this comparison range.".into());
+        }
+        let note = (!notes.is_empty()).then(|| notes.join(" "));
 
         Ok(PrDiffSummary {
             base_ref,
@@ -6059,20 +6078,52 @@ pub fn discount(price: u64, off: u64) -> u64 {
 
     const HIDE_PRIVATE: &str = "exclude = [\"private/**\"]\n";
 
+    /// An ordinary report opens the same from any branch, or says it may not.
+    // trace:STORY-3559 | ai:claude
+    #[test]
+    fn story3559_explorer_opens_an_ordinary_report_from_another_branch() {
+        let tmp = tempfile::tempdir().unwrap();
+        let root = tmp.path();
+        let _guard = crate::test_env::AmbientGuard::hermetic_and(root, None, &[]);
+        let at = explorer_history(root, "", "plain");
+        std::fs::write(root.join("in.json"), "[]").unwrap();
+        let store = crate::Storage::new(root.join("requirements.yaml"));
+        for ranged in [true, false] {
+            let mut args = crate::review_prepare::ReviewPrepareArgs::default();
+            args.from = ranged.then(|| at["ruled"].clone());
+            args.to = ranged.then(|| at["change"].clone());
+            args.anchor_findings = Some(root.join("in.json"));
+            args.sarif = Some(root.join("out.sarif"));
+            crate::review_prepare::handle_review_prepare_in_root(root, &args, &store).unwrap();
+            let mut ui = ReviewUiArgs::default();
+            ui.sarif = args.sarif;
+            let state = WorkbenchState::load(&ui).unwrap();
+            let sent = serde_json::to_string(&state.build_pr_diff_summary().unwrap()).unwrap();
+            assert_eq!(sent.contains("\"moved.rs\""), ranged, "{sent}");
+            assert_eq!(sent.contains("current checkout's"), !ranged, "{sent}");
+        }
+    }
+
     /// The excluded files are unreadable here, and nothing needs them: not the
     /// list, and not a file moved out of there and edited.
     // trace:STORY-3559 | ai:claude
+    #[cfg(target_os = "linux")]
     #[test]
     fn story3559_explorer_never_opens_an_excluded_file() {
         let tmp = tempfile::tempdir().unwrap();
         let root = tmp.path();
         let _guard = crate::test_env::AmbientGuard::hermetic_and(root, None, &[]);
-        let at = explorer_history(root, HIDE_PRIVATE, "ruled");
+        let rules = "exclude = [\"private/**\", \"\u{fffd}.rs\"]\n";
+        let at = explorer_history(root, rules, "ruled");
         let git = |args: &[&str]| {
             let out = Command::new("git").current_dir(root).args(args).output();
             String::from_utf8(out.unwrap().stdout).unwrap()
         };
         git(&["checkout", "-q", &at["ruled"]]);
+        // Excluded, with the content removed below, and a name that looks the same.
+        std::fs::write(root.join("\u{fffd}.rs"), "fn plan() {}\n").unwrap();
+        let bytes: &std::ffi::OsStr = std::os::unix::ffi::OsStrExt::from_bytes(b"\xff.rs");
+        std::fs::write(root.join(bytes), "fn odd() {}\n").unwrap();
         std::fs::remove_file(root.join("private/moved.rs")).unwrap();
         for path in ["now.rs", "shown.rs", "private/plan.rs"] {
             std::fs::write(root.join(path), "fn a() {}\nfn b() {}\nfn new() {}\n").unwrap();
@@ -6087,6 +6138,8 @@ pub fn discount(price: u64, off: u64) -> u64 {
         }
         let state = explorer_state(root, &at["ruled"], &head);
         assert_private_stays_hidden(&state);
+        let note = state.build_pr_diff_summary().unwrap().note;
+        assert_eq!(note.unwrap(), "Files left out, name not valid UTF-8: 1.");
         let shown = state.build_pr_file_diff("now.rs").unwrap();
         assert_eq!((shown.status.as_str(), shown.additions), ("added", 3));
         assert!(!serde_json::to_string(&shown).unwrap().contains("private"));
