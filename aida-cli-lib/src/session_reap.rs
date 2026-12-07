@@ -40,7 +40,6 @@ use crate::{
     attributable_live_sessions, forge, inspector_pids, lease_has_durable_owner,
     lease_owner_unknown, worktree,
 };
-use aida_core::DatabaseBackend;
 use anyhow::Result;
 use colored::Colorize;
 
@@ -469,7 +468,7 @@ pub(crate) struct ReapReport {
 /// has no distributed store (the legacy centralized layout is out of scope) —
 /// with no completion signal available, nothing is finished and nothing reaps.
 // trace:TASK-1177 | ai:claude
-// Reads each scope from its stored YAML object (`get_requirement_by_spec_id`),
+// Reads each scope from its stored YAML object,
 // never from the cache rows, so a reopened spec is never counted finished even
 // when the cache is stale. trace:BUG-1670 | ai:claude
 pub(crate) fn finished_scopes(
@@ -504,17 +503,15 @@ pub(crate) fn scopes_with_status(
         return out;
     };
     let cache_path = aida_core::CachedGitBackend::default_cache_path(&store_path);
-    let Ok(backend) = aida_core::CachedGitBackend::with_inner(inner, &cache_path) else {
+    // trace:BUG-2860 | ai:codex
+    let Ok(statuses) =
+        aida_core::CachedGitBackend::spec_statuses_unambiguous(&inner, &cache_path, scopes)
+    else {
         return out;
     };
-    for scope in scopes {
-        if scope.trim().is_empty() {
-            continue;
-        }
-        if let Ok(Some(req)) = backend.get_requirement_by_spec_id(scope) {
-            if keep(&req.status) {
-                out.insert(scope.to_ascii_uppercase());
-            }
+    for (scope, status) in statuses {
+        if keep(&status) {
+            out.insert(scope.to_ascii_uppercase());
         }
     }
     out
