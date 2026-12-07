@@ -1514,16 +1514,20 @@ impl WorkbenchState {
                 "git diff timed out or failed to spawn".to_string(),
             ));
         };
-        if !out.status.success() {
+        // Git is killed at the size limit, so a cut diff also reports failure.
+        // trace:STORY-3559 | ai:antigravity
+        let truncated = out.stdout.len() > MAX_UI_FILE_DIFF_BYTES;
+        if !truncated && !out.status.success() {
             return Err((
                 "422 Unprocessable Entity",
                 format!("git could not show the diff of `{path}`"),
             ));
         }
 
-        let truncated = out.stdout.len() > MAX_UI_FILE_DIFF_BYTES;
         let bounded_bytes = if truncated {
-            &out.stdout[..MAX_UI_FILE_DIFF_BYTES]
+            let kept = &out.stdout[..MAX_UI_FILE_DIFF_BYTES];
+            let end = kept.iter().rposition(|&b| b == b'\n').map_or(0, |i| i + 1);
+            &kept[..end]
         } else {
             &out.stdout[..]
         };
@@ -5934,6 +5938,30 @@ pub fn discount(price: u64, off: u64) -> u64 {
         let (status, _) = state.build_pr_file_diff("private/plan.rs").unwrap_err();
         assert_eq!(status, "403 Forbidden");
         assert!(state.build_pr_file_diff("shown.rs").is_ok());
+    }
+
+    /// A diff over the size limit is shown up to its last whole line.
+    // trace:STORY-3559 | ai:claude
+    #[test]
+    fn story3559_explorer_cuts_a_large_diff_at_a_line_end() {
+        let tmp = tempfile::tempdir().unwrap();
+        let root = tmp.path();
+        let _guard = crate::test_env::AmbientGuard::hermetic_and(root, None, &[]);
+        let commits = explorer_history(root, "", "ruled");
+        let line = "é".repeat(50);
+        std::fs::write(root.join("big.txt"), format!("{line}\n").repeat(20_000)).unwrap();
+        let git = |args: &[&str]| {
+            let out = Command::new("git").current_dir(root).args(args).output();
+            String::from_utf8(out.unwrap().stdout).unwrap()
+        };
+        git(&["add", "big.txt"]);
+        crate::test_git::commit_fixture(root);
+        let head = git(&["rev-parse", "HEAD"]);
+
+        let state = explorer_state(root, &commits["plain"], head.trim());
+        let diff = state.build_pr_file_diff("big.txt").unwrap();
+        assert!(diff.truncated && diff.rows.len() > 2_000);
+        assert!(diff.rows[1..].iter().all(|row| row.text == line));
     }
 
     const HIDE_PRIVATE: &str = "exclude = [\"private/**\"]\n";

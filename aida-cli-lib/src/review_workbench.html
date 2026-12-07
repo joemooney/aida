@@ -5027,6 +5027,10 @@ document.addEventListener("keydown", e => {
     return;
   }
 
+  // On the Files page every other key would act on the hidden review.
+  // trace:STORY-3559 | ai:antigravity
+  if (app.page === "files" && !["[", "]", "/", "v", "t"].includes(e.key)) return;
+
   const list = getVisibleFindings();
   const idx = list.findIndex(f => f.id === app.selectedId);
   const current = list[idx];
@@ -5057,7 +5061,7 @@ document.addEventListener("keydown", e => {
   }
   else if (e.key === "]" && list.length) { jumpFindingByFile(list, current, 1); }
   else if (e.key === "[" && list.length) { jumpFindingByFile(list, current, -1); }
-  else if (e.key === "/") { e.preventDefault(); document.getElementById("searchInput")?.focus(); }
+  else if (e.key === "/") { e.preventDefault(); document.getElementById(app.page === "files" ? "filesSearchInput" : "searchInput")?.focus(); }
   else if (e.key === "v") {
     app.diffView = app.diffView === "split" ? "unified" : "split";
     if (app.page === "files") renderFilesView(); else renderDetail();
