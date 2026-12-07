@@ -95,6 +95,10 @@ fn bug_2848_generation_projects_display_only_in_terminal_foreground() {
         (foreground, &["--background=true"][..], false),
         (foreground, &["--init-only"][..], false),
         (foreground, &["--init-only=true"][..], false),
+        (foreground, &["--cloud"][..], false),
+        (foreground, &["--cloud=task"][..], false),
+        (foreground, &["--remote"][..], false),
+        (foreground, &["--remote=task"][..], false),
     ] {
         let ctx = bug_2848_context(ContainmentPosture::None, args, DISPLAY_INPUTS);
         let mut expected = bug_2848_env(&ctx);

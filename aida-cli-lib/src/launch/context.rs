@@ -244,8 +244,15 @@ impl LaunchContext {
         posture: Option<&str>,
     ) -> Self {
         // Claude Code CLI reference. The short-option scan also covers clusters.
-        const NON_INTERACTIVE_OPTIONS: &[&str] =
-            &["--print", "-p", "--bg", "--background", "--init-only"];
+        const NON_INTERACTIVE_OPTIONS: &[&str] = &[
+            "--print",
+            "-p",
+            "--bg",
+            "--background",
+            "--init-only",
+            "--cloud",
+            "--remote",
+        ];
         let env = self.exec.environment();
         self.attended_display = terminal == Some(true)
             && !background
