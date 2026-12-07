@@ -23,7 +23,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T16:20:35.686266103Z
-modified_at: 2026-12-07T21:38:32.399896715Z
+modified_at: 2026-12-07T22:25:54.738736466Z
 req_type: Bug
 tags:
 - night-shift
@@ -825,6 +825,26 @@ comments:
   modified_at: 2026-12-07T21:11:48.243676326Z
   session_id: 01a2524c-d51e-79b1-ad0c-f2e46ff3bc77
   harness_version: 2.1.337 (Claude Code)
+- id: 01a2529d-10f4-7830-bde6-545ecad05087
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: b17197d013e3067f6c4da41542f7935c44a7ab5c. The 220-line prospective PR diff is measured at the origin/main merge base (188 additions, 32 deletions). The native working diff against HEAD has SHA-256 9e12c7af857bc976b792d657b87177d8a1ea97ceeb303fd88dac270762063fc9. No untracked source additions.
+
+    AC3: [evidence: behavioral-test] The reap scanner builds one lazy inventory from canonical YAML at aida-core/src/db/git_backend.rs:524. The 600-scope fixture at aida-core/src/db/cached_git_backend.rs:5019 checks zero inventories for the initial exact hit and one for the pass. It exercises a restored working-tree agreement after rebuilding the cache, an exact file competing with another object's agreement, legacy YAML with absent and different embedded IDs, and parity with the existing single lookup. The scheduled teardown fixture at aida-cli-lib/src/tests/bug_home_024_finished_lease_tests.rs:785 changes the agreement after classification and checks that teardown is never called.
+
+    The comparison and probe pass found the batch uses the same canonicalization, numeric identity, literal-first expansion, and list traversal order as the single resolver. Exact files win immediately. A failed direct read aborts expansion. Inventory hits use the enumerated path and are rejected on a failed reread or changed agreement. An empty, singleton, or multi-object inventory follows the same ordered first-match rule. Each otherwise eligible teardown relying on inventory evidence is subject to a fresh single lookup with the same UUID and finished status, including interactive, quiet, clone, and scheduled reap paths. A scheduled recheck runs after the checkpoint and the pass checks the deadline before invoking teardown.
+
+    The remaining acceptance criteria are outside this Refs slice. The advisor owns independent review at the published head.
+
+    The native lane ran the core Git backend suite (186 passed, 1 ignored), CI guards (56 passed), and gate paths and command registry (75 passed). Formatting, ratchet-set validation, Python structural guards, and FAST (48 gates) passed.
+
+    The candidate CLI job j20261207T214551955-2-0 returned 101 with 276 passed and one failure. Baseline job j20261207T221348524-2-0 used unmodified origin/main at 8856f62e52d4 in the same seat and returned 101 with 275 passed and one failure. Both failed only dead_reviewer_of_a_merged_pr_is_reaped_and_its_hold_adopted with “looks like an AIDA writer but its executable is unreadable.” The candidate scheduled reap regression passed.
+  created_at: 2026-12-07T22:25:54.738736466Z
+  modified_at: 2026-12-07T22:25:54.738736466Z
+  session_id: 01a25271111e
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a24c2d-cba1-7793-9d60-63807a6b38c8
   author: joe
