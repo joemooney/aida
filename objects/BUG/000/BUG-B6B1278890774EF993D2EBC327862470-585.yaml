@@ -19,7 +19,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T11:34:22.028748274Z
-modified_at: 2026-12-07T23:07:59.736920189Z
+modified_at: 2026-12-07T23:11:42.290598638Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:a4769ecb
@@ -303,6 +303,12 @@ comments:
   modified_at: 2026-12-07T23:07:59.736920189Z
   session_id: 01a2529e-3ec3-7bf0-b614-5eefb8583019
   harness_version: 2.1.339 (Claude Code)
+- id: 01a252c6-fcd2-7eb3-9c24-7d6fd90ba151
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `bug-2828-overlay-holders` at head `9daa18853dc7aeaba871bf58a5b1ff2f3647a861`.'
+  created_at: 2026-12-07T23:11:42.290591444Z
+  modified_at: 2026-12-07T23:11:42.290591444Z
+  session_id: 01a25285f93a
 history:
 - id: 01a251f3-c21d-7123-9770-3e93e569994c
   author: joe
