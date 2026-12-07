@@ -2002,6 +2002,7 @@ let app = {
   page: "workbench",        // "hub" | "workbench" | "files"
   prDiff: null,
   prDiffLoading: false,
+  prDiffError: null,
   filesFilter: "all",       // "all" | "findings"
   filesSearch: "",
   filesCollapsedDirs: {},
@@ -3262,6 +3263,7 @@ async function loadPrDiff(forceReload) {
     return;
   }
   app.prDiffLoading = true;
+  app.prDiffError = null;
   if (forceReload) { app.fileDiffCache = {}; app.fileDiffErrors.clear(); }
   if (app.page === "files") renderFilesView();
   try {
@@ -3278,10 +3280,13 @@ async function loadPrDiff(forceReload) {
     }
   } catch (err) {
     app.prDiffLoading = false;
-    if (app.page === "files") {
-      const mount = document.getElementById("filesDetailMount");
-      if (mount) mount.innerHTML = `<div class="card card-pad empty-state" style="color:var(--crit)">Failed to load changed files: ${escapeHtml(err.message)}</div>`;
-    }
+    // Nothing listed or loaded before stays on screen. trace:STORY-3559 | ai:claude
+    app.prDiff = null;
+    app.fileDiffCache = {};
+    app.prDiffError = err.message;
+    const cnt = document.getElementById("navFilesCount");
+    if (cnt) cnt.textContent = "";
+    if (app.page === "files") renderFilesView();
   }
 }
 
@@ -3371,6 +3376,8 @@ function renderFilesView() {
   const diff = app.prDiff;
   if (!diff) {
     rail.innerHTML = `<div class="empty-state" style="padding:18px;">No diff loaded.</div>`;
+    if (summaryEl) summaryEl.textContent = "Changed Files";
+    if (app.prDiffError) mount.innerHTML = `<div class="card card-pad empty-state" style="color:var(--crit)">Failed to load changed files: ${escapeHtml(app.prDiffError)}</div>`;
     return;
   }
   if (summaryEl) {
