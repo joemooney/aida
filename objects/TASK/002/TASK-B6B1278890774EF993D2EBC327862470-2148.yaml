@@ -1,0 +1,30 @@
+id: 01a2523a-984c-7fc2-8db1-942704f78809
+spec_id: TASK-b6b1278890774ef993d2ebc327862470-2148
+title: 'STORY-HOME-919 slice 3b: show in aida pr train --check whether the second CI run could be skipped'
+description: |
+  Part of STORY-HOME-919, slice 3b, after slice 3a is on main. The sketch of 2026-12-07 for slice 3 on that story, with the advisor's signoff, is binding. Read only: no landing uses the decision.
+
+  ## Acceptance
+  - AC1: [evidence: behavioral-test] `aida pr train --check N` for one eligible PR shows the train_ci setting and, for skip-identical and skip-disjoint, whether the second CI run could be skipped and why, in text and in JSON.
+  - AC2: [evidence: behavioral-test] Eligibility and exit code are the same as without it. A failed or late read shows unknown.
+  - AC3: [evidence: behavioral-test] Several PRs, `--all-open` and the other callers of the check make no additional API calls.
+  - AC4: [evidence: behavioral-test] The proof comes only from ci_tested::read for the same PR and head.
+  - AC5: [evidence: behavioral-test] A change under aida-ci-guards/ on either side needs the train run.
+
+  At most 200 changed lines, base main.
+status: Draft
+priority: High
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-07T20:38:21.516672412Z
+modified_at: 2026-12-07T20:38:21.516672412Z
+req_type: Task
+filed_at:
+  code_sha: c2bc8422e402933027153515462574c3fd21aac2
+  branch: integration
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: 032e984b2fb
+  vendor: claude
+  session: 01a25210-9aac-79e0-91de-9c50964bfec6
+  harness_version: 2.1.337 (Claude Code)
