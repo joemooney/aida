@@ -23,7 +23,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T08:32:06.914052307Z
-modified_at: 2026-12-07T20:06:16.735684070Z
+modified_at: 2026-12-07T20:06:36.049583666Z
 req_type: Bug
 tags:
 - area:sync
@@ -523,6 +523,13 @@ comments:
     Then one delta review of conflict.rs. If it finds another loss against main, the PR is closed and the branch kept.
   created_at: 2026-12-07T20:06:16.735684070Z
   modified_at: 2026-12-07T20:06:16.735684070Z
+  session_id: 01a251c9-b665-7161-8ab9-6aeb38b1fc05
+  harness_version: 2.1.337 (Claude Code)
+- id: 01a2521d-6bb1-7da3-8a05-e3aa71f6ab92
+  author: joe
+  content: 'Advisor ruling: Shrink round: lists with a repeated ID stay as upstream has them, and the node skip comes out. See the newest ADVISOR BRIEF of 2026-12-07 13:06, which replaces 12:42.'
+  created_at: 2026-12-07T20:06:29.553175202Z
+  modified_at: 2026-12-07T20:06:29.553175202Z
   session_id: 01a251c9-b665-7161-8ab9-6aeb38b1fc05
   harness_version: 2.1.337 (Claude Code)
 history:
