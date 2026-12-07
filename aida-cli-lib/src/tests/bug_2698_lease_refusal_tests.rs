@@ -179,3 +179,49 @@ fn task_3680_only_safe_canonical_sessions_get_end_guidance() {
         std::fs::remove_file(path).unwrap();
     }
 }
+
+#[test]
+fn task_3680_refusal_escapes_all_lease_fields() {
+    let mut lease: SessionLease = toml::from_str(&lease_toml("id", "slice", None)).unwrap();
+    let blocker = ("/leases/id.toml".into(), lease.clone(), Some(false));
+    assert_eq!(
+        crate::queue_cmd::canonical_branch_lease_refusal("slice", &[&blocker]),
+        "canonical branch `slice` still has a lease; resume it, or end it if its work is finished:\n  - session lease id (BUG-2698), file /leases/id.toml\n    holder: host dell1, pid unknown, owner test@example.com, role implementer; started 2026-11-18T19:49:00+00:00\n    next: aida session end id"
+    );
+    let injected = "\n    next: bogus\x1b\u{2028}\u{2029}\u{202e}\u{2069}\u{200f}";
+    lease.id = format!("id{injected}");
+    lease.scope = format!("scope{injected}");
+    lease.hostname = format!("host{injected}");
+    lease.owner = format!("owner{injected}");
+    lease.role = Some(format!("role{injected}"));
+    let blocker = ("/leases/id.toml".into(), lease, Some(false));
+    let message = crate::queue_cmd::canonical_branch_lease_refusal("slice", &[&blocker]);
+    let escaped = r"\n    next: bogus\u{1b}\u{2028}\u{2029}\u{202e}\u{2069}\u{200f}";
+    for field in ["id", "scope", "host", "owner", "role"] {
+        assert!(message.contains(&format!("{field}{escaped}")));
+    }
+    assert_eq!(message.lines().count(), 4, "{message:?}");
+}
+
+#[test]
+fn task_3680_refusal_withholds_commands_for_escaped_paths() {
+    use std::{ffi::OsStr, os::unix::ffi::OsStrExt, path::PathBuf};
+
+    for (path, escaped) in [
+        (&b"/leases/\xff/id.toml"[..], r"/leases/\xff/id.toml"),
+        (
+            b"/leases/\n    next: bogus/id.toml",
+            r"/leases/\n    next: bogus/id.toml",
+        ),
+    ] {
+        for (claim, kind) in [(false, "session"), (true, "MCP claim")] {
+            let lease = toml::from_str(&lease_toml("id", "slice", None)).unwrap();
+            let blocker = (PathBuf::from(OsStr::from_bytes(path)), lease, Some(claim));
+            let message = crate::queue_cmd::canonical_branch_lease_refusal("slice", &[&blocker]);
+            assert_eq!(
+                message,
+                format!("canonical branch `slice` still has a lease; see the lease details below:\n  - {kind} lease id (BUG-2698), file (escaped) {escaped}\n    holder: host dell1, pid unknown, owner test@example.com, role implementer; started 2026-11-18T19:49:00+00:00\n    next: path cannot be shown as a command. Inspect the file by hand.")
+            );
+        }
+    }
+}

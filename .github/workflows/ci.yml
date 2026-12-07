@@ -651,6 +651,8 @@ jobs:
           # trace:TASK-3286 | ai:codex
           # trace:TASK-3293 | ai:codex
           python3 -m unittest tests/test_build_git_stamp.py tests/test_duration_cap_inventory.py tests/test_closeout_audit_wording.py
+          # Local runs skip the line-comment tests without node; hosted CI must run them. trace:STORY-3620 | ai:codex
+          if [ -n "${CI:-}" ]; then command -v node; fi
           # trace:BUG-2734 | ai:codex
           python3 scripts/discover-python-tests.py
 

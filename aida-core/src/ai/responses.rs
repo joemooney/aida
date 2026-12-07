@@ -8,7 +8,7 @@ use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
 /// Issue found in a requirement
-#[derive(Debug, Clone, Serialize, Deserialize, TS)]
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, TS)]
 pub struct IssueReport {
     #[serde(rename = "type")]
     pub issue_type: String,
@@ -18,14 +18,14 @@ pub struct IssueReport {
 }
 
 /// Suggested improvement to a requirement
-#[derive(Debug, Clone, Serialize, Deserialize, TS)]
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, TS)]
 pub struct SuggestedImprovement {
     pub description: Option<String>,
     pub rationale: String,
 }
 
 /// Response from evaluation action
-#[derive(Debug, Clone, Serialize, Deserialize, TS)]
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, TS)]
 pub struct EvaluationResponse {
     pub quality_score: u8,
     pub issues: Vec<IssueReport>,
@@ -36,7 +36,7 @@ pub struct EvaluationResponse {
 /// Stored AI evaluation with metadata
 /// This struct wraps evaluation results with timestamps to track when
 /// evaluations need to be refreshed (when requirement changes).
-#[derive(Debug, Clone, Serialize, Deserialize, TS)]
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, TS)]
 pub struct StoredAiEvaluation {
     /// The evaluation results from AI
     pub evaluation: EvaluationResponse,
