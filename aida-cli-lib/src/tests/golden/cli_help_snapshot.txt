@@ -1747,6 +1747,7 @@ Commands:
                side-by-side. Default view shows disagreements (the rows that name a substrate gap);
                `--all` widens to agreements too, and `--stats` swaps the table for the rolling
                metric. Annotate one row with the `annotate` sub-action
+  replay       Retry carry-forward from a completed spec's recorded approval
   help         Print this message or the help of the given subcommand(s)
 
 Options:
@@ -2090,6 +2091,35 @@ Arguments:
           The annotation text. Trimmed; stored verbatim
 
 Options:
+      --format <FORMAT>
+          Pin the output format regardless of whether stdout is a terminal: human = tables, toon =
+          compact agent output, json = machine JSON. Default (unset) is human at a TTY, toon when
+          piped/captured. Also settable via AIDA_OUTPUT_FORMAT (the flag wins)
+
+          Possible values:
+          - human: Human-readable tables / emoji (the interactive default at a TTY)
+          - toon:  Token-efficient TOON — the compact agent default when piped/captured
+          - json:  Machine JSON, for commands that support a JSON projection
+
+      --canonical-ids
+          Show node-local spec IDs in their canonical form instead of the node's friendly label (for
+          scripts). Also settable via AIDA_CANONICAL_IDS=1
+
+  -h, --help
+          Print help (see a summary with '-h')
+===== aida findings replay
+Retry carry-forward from a completed spec's recorded approval
+
+Usage: aida findings replay [OPTIONS] <SPEC>
+
+Arguments:
+  <SPEC>
+          The spec ID under which the verdict was recorded
+
+Options:
+      --pr <N>
+          PR number for the finding's review provenance, if known
+
       --format <FORMAT>
           Pin the output format regardless of whether stdout is a terminal: human = tables, toon =
           compact agent output, json = machine JSON. Default (unset) is human at a TTY, toon when
@@ -17237,7 +17267,7 @@ Usage: aida pr train [OPTIONS] <N|--all-ready|--abandon <JOURNAL>|--status|--all
 
 Arguments:
   [N]...
-          PR numbers to train, in landing order
+          PR numbers in landing order, or hold N / release N for auto-train admission
 
 Options:
       --status
@@ -18624,7 +18654,8 @@ Usage: aida agent new [OPTIONS] [COMMAND]
 Commands:
   claude       Spawn Claude Code with project-correct cwd/env and registry tracking
   codex        Spawn Codex CLI with project-correct cwd/env and registry tracking
-  antigravity  Spawn Antigravity CLI with project-correct cwd/env and registry tracking
+  antigravity  Spawn Antigravity CLI with project-correct cwd/env and registry tracking [aliases:
+               agy]
   help         Print this message or the help of the given subcommand(s)
 
 Options:
@@ -18665,8 +18696,14 @@ Options:
       --git-read-only
           Declare Git read-only policy for this launch (not enforced by current adapters)
 
+      --permission-mode <PERMISSION_MODE>
+          Claude permission mode. Other vendors warn and ignore it
+
+      --rotate
+          Relaunch Claude or Codex after a fresh seat handoff
+
       --role <ROLE>
-          Role propagated to the spawned Claude process as AIDA_SESSION_ROLE
+          Role propagated to the spawned agent as AIDA_SESSION_ROLE
 
       --delegate-seat <DELEGATE_SEATS>
           Narrow the seats an advisor/integrator child may delegate (repeatable). Defaults to the
@@ -18683,15 +18720,6 @@ Options:
       --cwd <PATH>
           AIDA project root or descendant used as the launch base
 
-      --permission-mode <PERMISSION_MODE>
-          Claude Code permission mode passed through to `claude`. When omitted, no
-          `--permission-mode` is injected — Claude uses its native posture (the faithful default;
-          turn on bypass fleet-wide with `[agents] bypass = true` in agents.toml)
-
-      --model <MODEL>
-          Opaque Claude model name passed through as `claude --model`. Overrides `[agents.claude]
-          model`; AIDA does not validate it
-
       --format <FORMAT>
           Pin the output format regardless of whether stdout is a terminal: human = tables, toon =
           compact agent output, json = machine JSON. Default (unset) is human at a TTY, toon when
@@ -18702,13 +18730,16 @@ Options:
           - toon:  Token-efficient TOON — the compact agent default when piped/captured
           - json:  Machine JSON, for commands that support a JSON projection
 
-      --sandbox
-          Launch Claude in contained mode: strict Bash sandboxing, no unsandboxed fallback,
-          destructive-command deny rules, and project-relative edit auto-allow only
+      --model <MODEL>
+          Opaque model name overriding the vendor's configured default. Antigravity warns and
+          ignores this option
 
       --canonical-ids
           Show node-local spec IDs in their canonical form instead of the node's friendly label (for
           scripts). Also settable via AIDA_CANONICAL_IDS=1
+
+      --sandbox
+          Launch Claude in contained mode. Other vendors refuse this option
 
       --no-context
           Do not write/inject the AIDA launch-context snapshot
@@ -18743,7 +18774,7 @@ Options:
           values. Normal (non-verbose) output is unchanged
 
       --prompt <PROMPT>
-          Initial message to pass to the spawned Claude session
+          Initial message to pass to the spawned session
 
       --prompt-file <PATH>
           Read the initial message from a file instead of the command line. Prefer this from
@@ -18769,7 +18800,7 @@ Options:
           Do not read per-agent default flags from ~/.aida/agents.toml or .aida/agents.toml
 
       --extra-flag <FLAG>
-          Append one additional raw flag to the spawned Claude argv
+          Append one additional raw flag to the spawned vendor argv
 
       --name <NAME>
           Optional human-readable instance name
@@ -18789,30 +18820,32 @@ Options:
           [default: auto]
 
       --bg
-          Dispatch to Claude Code's background supervisor via `claude --bg`. The session detaches
-          from this terminal and shows up in `claude agents` (and `aida status`). When `--spec` is
-          also passed, AIDA records the captured sessionId on the lease so the cross-substrate view
-          links them automatically. With trusted `[contained.vendors] claude = "aida"`, AIDA instead
-          supervises a foreground contained worker; use `aida agent logs` or read-only `aida agent
-          attach` with its returned attempt UUID. Resume and rotation remain unavailable for that
-          background path. Without `--bg`, the foreground launch path is unchanged. For
-          non-interactive dispatch, first set `[agents] confirm_bypass = false` in
-          `~/.aida/config.toml`; trusted project config can still require consent. Then use: `aida
-          agent new claude --bg --role implementer --spec <ID> --cwd <WORKTREE> --prompt-file <FILE>
-          --no-resume --permission-mode bypassPermissions`. An explicit owning cwd reuses its
-          inactive same-role lease; it never takes over a live agent
-
-      --rotate
-          Supervise the session across context rotations: when it exits after writing a fresh seat
-          handoff, relaunch it in the same worktree under the same handle and lease with the handoff
-          loaded (a 5s countdown; Ctrl-C stops it). `aida session handoff --write --final`, or an
-          exit without a fresh handoff, ends it for real. Default: `[agents.claude] rotate` in
-          agents.toml, else off
+          Launch Claude in the background using its background supervisor or an AIDA-supervised
+          contained worker, depending on trusted policy. For non-interactive dispatch, first set
+          `[agents] confirm_bypass = false` in `~/.aida/config.toml` (trusted project config can
+          still require consent). Then run `aida agent new claude --bg --role implementer --spec
+          <ID> --cwd <WORKTREE> --prompt-file <FILE> --no-resume --permission-mode
+          bypassPermissions`. An explicit owning cwd reuses its inactive same-role lease.
 
       --seat <NAME>
           Name the seat this session holds, e.g. `integration` for a session whose role is
           `implementer`. Exported as `AIDA_ROTATION_SEAT`, it keys rotation handoffs and lets mail
-          reach the session as `seat:<name>` whatever its vendor. Default: the role
+          reach the session as `seat:<name>` in Claude and Codex. Default: the role
+
+      --bypass-sandbox
+          Opt into Codex or Antigravity's unsafe autonomous-mode flag. Claude refuses this option
+
+      --no-mail-wake
+          Do not wake this session's thread when its inbox has mail (default: `[agents.codex]
+          mail_wake` in agents.toml, else on)
+
+      --branch <BRANCH>
+          Put the detached Codex lane's worktree on BRANCH (only with `--bg`). An existing branch,
+          local or on origin, is checked out; a new one forks from `--base`
+
+      --base <REF>
+          Ref a new `--branch` forks from (only with `--bg`; default: the project's default branch).
+          Ignored when BRANCH already exists
 
   -h, --help
           Print help (see a summary with '-h')
@@ -18830,8 +18863,14 @@ Options:
       --git-read-only
           Declare Git read-only policy for this launch (not enforced by current adapters)
 
+      --permission-mode <PERMISSION_MODE>
+          Claude permission mode. Other vendors warn and ignore it
+
+      --rotate
+          Relaunch Claude or Codex after a fresh seat handoff
+
       --role <ROLE>
-          Role propagated to the spawned Codex process as AIDA_SESSION_ROLE
+          Role propagated to the spawned agent as AIDA_SESSION_ROLE
 
       --delegate-seat <DELEGATE_SEATS>
           Narrow the seats an advisor/integrator child may delegate (repeatable). Defaults to the
@@ -18848,17 +18887,6 @@ Options:
       --cwd <PATH>
           AIDA project root or descendant used as the launch base
 
-      --bypass-sandbox
-          Pass Codex's unsafe autonomous-mode flag.
-          
-          This is opt-in by design. Interactive launches keep Codex's normal approval/sandbox
-          behavior unless the operator explicitly asks for the empirical autonomous-drain posture
-          used in prior dogfood runs.
-
-      --model <MODEL>
-          Opaque Codex model name passed through as `codex --model`. Overrides `[agents.codex]
-          model`; AIDA does not validate it
-
       --format <FORMAT>
           Pin the output format regardless of whether stdout is a terminal: human = tables, toon =
           compact agent output, json = machine JSON. Default (unset) is human at a TTY, toon when
@@ -18869,12 +18897,19 @@ Options:
           - toon:  Token-efficient TOON — the compact agent default when piped/captured
           - json:  Machine JSON, for commands that support a JSON projection
 
-      --no-context
-          Do not write/inject the AIDA launch-context snapshot
+      --model <MODEL>
+          Opaque model name overriding the vendor's configured default. Antigravity warns and
+          ignores this option
 
       --canonical-ids
           Show node-local spec IDs in their canonical form instead of the node's friendly label (for
           scripts). Also settable via AIDA_CANONICAL_IDS=1
+
+      --sandbox
+          Launch Claude in contained mode. Other vendors refuse this option
+
+      --no-context
+          Do not write/inject the AIDA launch-context snapshot
 
       --no-title
           Do not set the terminal/tab title for this launch
@@ -18906,7 +18941,7 @@ Options:
           values. Normal (non-verbose) output is unchanged
 
       --prompt <PROMPT>
-          Initial message to pass to the spawned Codex session
+          Initial message to pass to the spawned session
 
       --prompt-file <PATH>
           Read the initial message from a file instead of the command line. Prefer this from
@@ -18932,7 +18967,7 @@ Options:
           Do not read per-agent default flags from ~/.aida/agents.toml or .aida/agents.toml
 
       --extra-flag <FLAG>
-          Append one additional raw flag to the spawned Codex argv
+          Append one additional raw flag to the spawned vendor argv
 
       --name <NAME>
           Optional human-readable instance name
@@ -18951,34 +18986,27 @@ Options:
           
           [default: auto]
 
-      --no-mail-wake
-          Do not wake this session's thread when its inbox has mail (default: `[agents.codex]
-          mail_wake` in agents.toml, else on)
-
-      --rotate
-          Supervise the session across context rotations: when it exits after writing a fresh seat
-          handoff, relaunch it in the same worktree under the same handle and lease with the handoff
-          loaded (a 5s countdown; Ctrl-C stops it). A handoff counts once it carries this session's
-          thread id, or, before the thread is known, was written after the launch under this handle.
-          `aida session handoff --write --final`, or an exit without a fresh handoff, ends it for
-          real. Default: `[agents.codex] rotate` in agents.toml, else off
+      --bg
+          Launch in the background with Claude or Codex. Antigravity refuses. Claude uses its
+          background supervisor or an AIDA-supervised contained worker, depending on trusted policy.
+          Codex requires a spec, a delegated implementer or reviewer grant, and trusted native
+          sandbox policy
 
       --seat <NAME>
           Name the seat this session holds, e.g. `integration` for a session whose role is
           `implementer`. Exported as `AIDA_ROTATION_SEAT`, it keys rotation handoffs and lets mail
-          reach the session as `seat:<name>` whatever its vendor. Default: the role
+          reach the session as `seat:<name>` in Claude and Codex. Default: the role
 
-      --bg
-          Launch a detached Codex implementer or reviewer for SPEC: a fresh `codex exec` worker
-          under its own lease and child grant, in the trusted native sandbox (`[agents] contained`
-          plus `[contained.vendors] codex = "native"`), supervised by AIDA after this command
-          returns. Prints the attempt id; it reports "accepted" when the worker started, not when
-          the work completed. Inspect with `aida agent launch-status <ATTEMPT>`. Needs a seat grant
-          that delegates the role; never offers an inline grant
+      --bypass-sandbox
+          Opt into Codex or Antigravity's unsafe autonomous-mode flag. Claude refuses this option
+
+      --no-mail-wake
+          Do not wake this session's thread when its inbox has mail (default: `[agents.codex]
+          mail_wake` in agents.toml, else on)
 
       --branch <BRANCH>
-          Put the detached lane's worktree on BRANCH (only with `--bg`). An existing branch, local
-          or on origin, is checked out; a new one forks from `--base`
+          Put the detached Codex lane's worktree on BRANCH (only with `--bg`). An existing branch,
+          local or on origin, is checked out; a new one forks from `--base`
 
       --base <REF>
           Ref a new `--branch` forks from (only with `--bg`; default: the project's default branch).
@@ -18995,8 +19023,14 @@ Options:
       --git-read-only
           Declare Git read-only policy for this launch (not enforced by current adapters)
 
+      --permission-mode <PERMISSION_MODE>
+          Claude permission mode. Other vendors warn and ignore it
+
+      --rotate
+          Relaunch Claude or Codex after a fresh seat handoff
+
       --role <ROLE>
-          Role propagated to the spawned Antigravity process as AIDA_SESSION_ROLE
+          Role propagated to the spawned agent as AIDA_SESSION_ROLE
 
       --delegate-seat <DELEGATE_SEATS>
           Narrow the seats an advisor/integrator child may delegate (repeatable). Defaults to the
@@ -19013,15 +19047,6 @@ Options:
       --cwd <PATH>
           AIDA project root or descendant used as the launch base
 
-      --bypass-sandbox
-          Pass Antigravity CLI's unsafe permission-skipping flag.
-          
-          This is opt-in by design. Interactive launches keep Antigravity's normal approval/sandbox
-          behavior unless the operator explicitly asks for autonomous-drain posture.
-
-      --no-context
-          Do not write/inject the AIDA launch-context snapshot
-
       --format <FORMAT>
           Pin the output format regardless of whether stdout is a terminal: human = tables, toon =
           compact agent output, json = machine JSON. Default (unset) is human at a TTY, toon when
@@ -19032,12 +19057,22 @@ Options:
           - toon:  Token-efficient TOON — the compact agent default when piped/captured
           - json:  Machine JSON, for commands that support a JSON projection
 
-      --no-title
-          Do not set the terminal/tab title for this launch
+      --model <MODEL>
+          Opaque model name overriding the vendor's configured default. Antigravity warns and
+          ignores this option
 
       --canonical-ids
           Show node-local spec IDs in their canonical form instead of the node's friendly label (for
           scripts). Also settable via AIDA_CANONICAL_IDS=1
+
+      --sandbox
+          Launch Claude in contained mode. Other vendors refuse this option
+
+      --no-context
+          Do not write/inject the AIDA launch-context snapshot
+
+      --no-title
+          Do not set the terminal/tab title for this launch
 
       --show-context
           Print the generated launch-context snapshot before spawning
@@ -19066,7 +19101,7 @@ Options:
           values. Normal (non-verbose) output is unchanged
 
       --prompt <PROMPT>
-          Initial message to pass to the spawned Antigravity session
+          Initial message to pass to the spawned session
 
       --prompt-file <PATH>
           Read the initial message from a file instead of the command line. Prefer this from
@@ -19092,7 +19127,7 @@ Options:
           Do not read per-agent default flags from ~/.aida/agents.toml or .aida/agents.toml
 
       --extra-flag <FLAG>
-          Append one additional raw flag to the spawned Antigravity argv
+          Append one additional raw flag to the spawned vendor argv
 
       --name <NAME>
           Optional human-readable instance name
@@ -19110,6 +19145,32 @@ Options:
           - no:   Never offer it; refuse with the recovery command
           
           [default: auto]
+
+      --bg
+          Launch in the background with Claude or Codex. Antigravity refuses. Claude uses its
+          background supervisor or an AIDA-supervised contained worker, depending on trusted policy.
+          Codex requires a spec, a delegated implementer or reviewer grant, and trusted native
+          sandbox policy
+
+      --seat <NAME>
+          Name the seat this session holds, e.g. `integration` for a session whose role is
+          `implementer`. Exported as `AIDA_ROTATION_SEAT`, it keys rotation handoffs and lets mail
+          reach the session as `seat:<name>` in Claude and Codex. Default: the role
+
+      --bypass-sandbox
+          Opt into Codex or Antigravity's unsafe autonomous-mode flag. Claude refuses this option
+
+      --no-mail-wake
+          Do not wake this session's thread when its inbox has mail (default: `[agents.codex]
+          mail_wake` in agents.toml, else on)
+
+      --branch <BRANCH>
+          Put the detached Codex lane's worktree on BRANCH (only with `--bg`). An existing branch,
+          local or on origin, is checked out; a new one forks from `--base`
+
+      --base <REF>
+          Ref a new `--branch` forks from (only with `--bg`; default: the project's default branch).
+          Ignored when BRANCH already exists
 
   -h, --help
           Print help (see a summary with '-h')
@@ -22401,6 +22462,14 @@ Commands:
                   commit-range of a PR/MR (parsed `(REQ-ID)` trailers in commit messages)
   assemble        Assemble active review fragments into a root REVIEW.md file
   prepare         Review a change with an AI agent and get line-anchored findings
+  propose-fixes   Propose minimal, validated code fixes for confirmed findings in an existing SARIF
+                  2.1.0 review file
+  ui              Launch a local interactive review workbench in your browser to triage SARIF
+                  findings and apply proposed fixes case by case
+  waivers         Audit all in-code `aida-review:allow(<category>) -- <reason>` waivers across
+                  tracked source files and flag malformed or newly added waivers
+  sync            Sync team review runs and feedback logs over a conflict-free Git ref
+                  (`refs/aida/reviews` or orphan branch) without touching `main` or PR branches
   record          Record a review verdict for a spec as first-class state
   claim           Mark a pull request as under review, so nothing merges it before your verdict
                   lands
@@ -22931,6 +23000,11 @@ Options:
           separately and marked suppressed in SARIF, but still count for --fail-on. It prefers an
           agent that did not write the change
 
+      --propose-fixes
+          Run a confined post-review pass to propose minimal drop-in code fixes for confirmed
+          findings. Populates SARIF 2.1.0 `fixes`, report suggestion blocks, and optional `--patch`
+          output. Never modifies the working tree
+
       --sarif <PATH>
           Save the findings as a SARIF 2.1.0 file inside the repository
 
@@ -22948,6 +23022,18 @@ Options:
           Print help (see a summary with '-h')
 
 Advanced:
+      --fix-min-severity <SEVERITY>
+          Minimum severity for `--propose-fixes`: `low`, `medium`, `high`, or `critical` (default:
+          `high`)
+
+      --patch <PATH>
+          Save validated proposed fixes as a unified `.patch` file inside the repository (`git apply
+          --check` compatible; never auto-applied)
+
+      --no-save-sarif
+          Do not automatically archive a timestamped SARIF 2.1.0 file under `.aida/reviews/` (or
+          `AIDA_REVIEW_SARIF_DIR`) after `--run-review`
+
       --effort <LEVEL>
           Reasoning effort for --run-review: low, medium, high, xhigh (claude: max)
 
@@ -22955,8 +23041,9 @@ Advanced:
           Model for --run-review
 
       --challenger-effort <LEVEL>
-          Reasoning effort for the --adversarial challenger. When omitted in single-vendor mode,
-          AIDA automatically steps up Challenger effort by one tier (low -> medium -> high -> xhigh)
+          Reasoning effort for the --adversarial challenger. When omitted, cross-vendor mode
+          defaults to `high` and same-vendor mode automatically steps up Challenger effort by one
+          tier (low -> medium -> high -> xhigh)
 
       --challenger-agent <AGENT>
           Challenger agent for --adversarial: `claude`, `codex`, `agy`, `opencode` or `pi`.
@@ -22965,6 +23052,10 @@ Advanced:
 
       --specs <SPEC-IDS>
           Comma-separated spec IDs whose acceptance criteria are added to the review bundle
+
+      --work-item <KEYS>
+          Comma-separated external or AIDA work-item keys (for example `PROJ-123,#42`) resolved
+          read-only via Jira, GitHub/GitLab Issues, AIDA, or user config
 
       --verify-coverage <LEDGER_JSON>
           Check a reviewer coverage ledger (JSON) against the file list. Exits non-zero if any
@@ -22988,11 +23079,284 @@ Advanced:
       --no-codegraph
           Disable automatic CodeGraph AST blast-radius and cross-file caller/callee enrichment
 
+      --follow-up
+          Run an additional confined sibling-defect propagation pass after Pass-1/Pass-2 to check
+          whether confirmed bugs also appear in sibling modified files
+
+      --second-finder <AGENT>
+          Optional secondary Finder agent (`claude`, `codex`, `agy`, `opencode`, `pi`, or `auto` to
+          pick a verified vendor other than `--agent`) for multi-vendor dual-finder discovery. Novel
+          findings are merged and deduplicated before the `--adversarial` challenger pass
+
+      --second-finder-effort <LEVEL>
+          Reasoning effort for `--second-finder` (defaults to the primary Finder's effort)
+
       --json
           Emit machine-readable JSON output
 
       --write <PATH>
           Write output inside the repository (relative paths start at the project root)
+===== aida review propose-fixes
+Propose minimal, validated code fixes for confirmed findings in an existing
+SARIF 2.1.0 review file.
+
+Common uses:
+  aida review propose-fixes --sarif review.sarif --patch fixes.patch
+      Propose fixes for confirmed high/critical findings and save a unified patch.
+  aida review propose-fixes --sarif review.sarif --finding 1,3 --out review-fixed.sarif
+      Propose fixes for specific confirmed findings (1-based) and emit enriched SARIF.
+  aida review propose-fixes --sarif review.sarif --min-severity medium --ref main
+      Include medium findings against files pinned at `main`.
+
+This command runs inside the same zero-tool sandbox as `aida review prepare`,
+reads only git-tracked blobs screened against secret/exclusion rules, validates
+every replacement snippet deterministically, and never modifies your working tree.
+
+Usage: aida review propose-fixes [OPTIONS]
+
+Options:
+      --sarif <PATH>
+          Input SARIF 2.1.0 file produced by a previous review. When omitted, selects the newest
+          SARIF found in `AIDA_REVIEW_SARIF_DIR`, `.aida/reviews/`, `.aida/review-telemetry/sarif/`,
+          or the repo root
+
+      --ref <REV>
+          Git revision to read target files from (default: `HEAD`)
+
+      --min-severity <SEVERITY>
+          Minimum severity to propose fixes for: `low`, `medium`, `high`, or `critical` (default:
+          `high`). Ignored when `--finding` selects specific finding indices
+
+      --finding <INDICES>
+          1-based index(es) of confirmed findings from the SARIF file to target (comma-separated or
+          repeatable, e.g. `--finding 1,3`)
+
+      --agent <AGENT>
+          Which agent proposes fixes: `claude`, `codex`, `agy`, `opencode`, or `pi` (or set
+          AIDA_REVIEW_RUNNER_CMD to run your own command)
+
+      --format <FORMAT>
+          Pin the output format regardless of whether stdout is a terminal: human = tables, toon =
+          compact agent output, json = machine JSON. Default (unset) is human at a TTY, toon when
+          piped/captured. Also settable via AIDA_OUTPUT_FORMAT (the flag wins)
+
+          Possible values:
+          - human: Human-readable tables / emoji (the interactive default at a TTY)
+          - toon:  Token-efficient TOON — the compact agent default when piped/captured
+          - json:  Machine JSON, for commands that support a JSON projection
+
+      --out <PATH>
+          Write an enriched SARIF 2.1.0 file (with standard `fixes` entries) inside the repository
+
+      --canonical-ids
+          Show node-local spec IDs in their canonical form instead of the node's friendly label (for
+          scripts). Also settable via AIDA_CANONICAL_IDS=1
+
+      --patch <PATH>
+          Write validated fixes as a unified `.patch` file inside the repository (`git apply
+          --check` compatible; never auto-applied)
+
+  -h, --help
+          Print help (see a summary with '-h')
+
+Advanced:
+      --effort <LEVEL>
+          Reasoning effort for the fix-proposal pass: low, medium, high, xhigh (claude: max)
+
+      --model <MODEL>
+          Model for the fix-proposal pass
+
+      --json
+          Emit machine-readable JSON output
+===== aida review ui
+Launch a local interactive review workbench in your browser to triage findings
+from a SARIF 2.1.0 file and apply fixes case by case.
+
+Common uses:
+  aida review ui
+      Auto-discover SARIF files from AIDA_REVIEW_SARIF_DIR, .aida/reviews/,
+      .aida/review-telemetry/sarif/, and repo root, opening the newest run.
+  aida review ui --sarif review.sarif --out review-triaged.sarif
+      Open a specific SARIF file and persist triage updates back to disk.
+  aida review ui --sarif-dir ./archives --port 8765 --agent codex
+      Scan an extra archive folder, bind to 127.0.0.1:8765, and use codex for
+      on-demand Propose Fix requests.
+
+Security: binds strictly to 127.0.0.1, requires a per-launch random session
+token (exchanged for an HttpOnly SameSite=Strict cookie), validates Host and
+Origin headers, runs on-demand Propose Fix inside AIDA's zero-tool sandbox,
+and confines all file writes to the repository.
+
+Usage: aida review ui [OPTIONS]
+
+Options:
+      --sarif <PATH>
+          Input SARIF 2.1.0 file produced by a previous review. When omitted, discovers SARIF files
+          from `AIDA_REVIEW_SARIF_DIR`, `.aida/reviews/`, `.aida/review-telemetry/sarif/`, and the
+          repository root, opening the newest run automatically
+
+      --sarif-dir <DIR>
+          Additional directory to scan for SARIF 2.1.0 files (also honors the
+          `AIDA_REVIEW_SARIF_DIR` environment variable)
+
+      --ref <REV>
+          Git revision used for trusted exclusion policy and pinned-blob on-demand Propose Fix
+          context (default: `HEAD`)
+
+      --port <PORT>
+          Loopback TCP port on 127.0.0.1 (0 picks a free ephemeral port)
+          
+          [default: 0]
+
+      --out <PATH>
+          Optional repo-relative path to persist updated SARIF 2.1.0 (`fixes` and `suppressions`) as
+          you triage
+
+      --agent <AGENT>
+          Agent used for on-demand Propose Fix requests inside the UI (or set AIDA_REVIEW_RUNNER_CMD
+          to run your own command)
+
+      --format <FORMAT>
+          Pin the output format regardless of whether stdout is a terminal: human = tables, toon =
+          compact agent output, json = machine JSON. Default (unset) is human at a TTY, toon when
+          piped/captured. Also settable via AIDA_OUTPUT_FORMAT (the flag wins)
+
+          Possible values:
+          - human: Human-readable tables / emoji (the interactive default at a TTY)
+          - toon:  Token-efficient TOON — the compact agent default when piped/captured
+          - json:  Machine JSON, for commands that support a JSON projection
+
+      --canonical-ids
+          Show node-local spec IDs in their canonical form instead of the node's friendly label (for
+          scripts). Also settable via AIDA_CANONICAL_IDS=1
+
+  -h, --help
+          Print help (see a summary with '-h')
+
+Advanced:
+      --effort <LEVEL>
+          Reasoning effort for on-demand Propose Fix requests
+
+      --model <MODEL>
+          Model override for on-demand Propose Fix requests
+
+Team Sync:
+      --remote <REMOTE>
+          Git remote used by the Team Review Home Base sync (default: `origin`)
+
+      --sync-ref <REF>
+          Conflict-free Git ref for team review runs & feedback (default: `refs/aida/reviews`;
+          shorthand like `aida/reviews` maps to orphan branch `refs/heads/aida/reviews`)
+===== aida review waivers
+Audit all in-code `aida-review:allow(<category>) -- <reason>` waivers across
+tracked source files in the repository.
+
+Common uses:
+  aida review waivers
+      List every accepted risk waiver at HEAD and flag any malformed markers.
+  aida review waivers --from main
+      Highlight waivers newly introduced since `main` (audit required).
+  aida review waivers --category security --write waivers-security.md
+      Export a Markdown security-waiver register inside the repository.
+
+This command is 100% deterministic (zero LLM calls), reads pinned git blobs
+screened against credential/exclusion rules, and works in standalone Git repos.
+
+Usage: aida review waivers [OPTIONS]
+
+Options:
+      --ref <REV>
+          Git revision to scan (default: `HEAD`)
+
+      --from <REF>
+          Optional base ref (e.g. `main`) to distinguish newly added waivers from established
+          base-branch waivers
+
+      --category <CATEGORY>
+          Filter report to a specific category (e.g. `security`, `bug`, `race`, `perf`)
+
+      --json
+          Emit machine-readable JSON output
+
+      --write <PATH>
+          Write report inside the repository (relative paths start at the project root)
+
+      --format <FORMAT>
+          Pin the output format regardless of whether stdout is a terminal: human = tables, toon =
+          compact agent output, json = machine JSON. Default (unset) is human at a TTY, toon when
+          piped/captured. Also settable via AIDA_OUTPUT_FORMAT (the flag wins)
+
+          Possible values:
+          - human: Human-readable tables / emoji (the interactive default at a TTY)
+          - toon:  Token-efficient TOON — the compact agent default when piped/captured
+          - json:  Machine JSON, for commands that support a JSON projection
+
+      --canonical-ids
+          Show node-local spec IDs in their canonical form instead of the node's friendly label (for
+          scripts). Also settable via AIDA_CANONICAL_IDS=1
+
+  -h, --help
+          Print help (see a summary with '-h')
+===== aida review sync
+Sync team code-review runs and feedback logs over Git without touching `main`
+or feature PR branches.
+
+Artifacts are stored as immutable, uniquely named files under a dedicated Git
+ref (`refs/aida/reviews` by default; pass `--ref aida/reviews` to use an orphan
+branch `refs/heads/aida/reviews`):
+
+  reviews/<scope>/runs/<head12>-<run_id>.sarif
+  reviews/<scope>/feedback/<ts>-<author>-<rand>.jsonl
+
+Because every run and feedback batch writes to a unique path, concurrent pushes
+union-merge automatically with zero merge conflicts.
+
+Usage: aida review sync [OPTIONS]
+
+Options:
+      --pull
+          Fetch and union-merge team reviews and feedback from the remote ref
+
+      --push
+          Publish local review runs and feedback logs to the remote ref with automatic conflict-free
+          union-merge retries
+
+      --status
+          Inspect local synced scopes, runs, and feedback counts without network I/O
+
+      --remote <REMOTE>
+          Git remote to sync with (default: `origin`)
+          
+          [default: origin]
+
+      --ref <REF>
+          Target Git ref for review metadata (default: `refs/aida/reviews`). Shorthand names without
+          `refs/` expand to orphan branch `refs/heads/<name>`
+          
+          [default: refs/aida/reviews]
+
+      --scope <SCOPE>
+          Scope label when publishing local `.aida/reviews/` files (defaults to current branch)
+
+      --json
+          Emit machine-readable JSON output
+
+      --format <FORMAT>
+          Pin the output format regardless of whether stdout is a terminal: human = tables, toon =
+          compact agent output, json = machine JSON. Default (unset) is human at a TTY, toon when
+          piped/captured. Also settable via AIDA_OUTPUT_FORMAT (the flag wins)
+
+          Possible values:
+          - human: Human-readable tables / emoji (the interactive default at a TTY)
+          - toon:  Token-efficient TOON — the compact agent default when piped/captured
+          - json:  Machine JSON, for commands that support a JSON projection
+
+      --canonical-ids
+          Show node-local spec IDs in their canonical form instead of the node's friendly label (for
+          scripts). Also settable via AIDA_CANONICAL_IDS=1
+
+  -h, --help
+          Print help (see a summary with '-h')
 ===== aida review record
 Record a review verdict for a spec as first-class state.
 
@@ -35308,6 +35672,37 @@ Working on aida itself
         "name": "help",
         "takes_value": false,
         "help": "Print help (see more with '--help')"
+      }
+    ],
+    "hidden": false
+  },
+  {
+    "path": [
+      "aida",
+      "findings",
+      "replay"
+    ],
+    "about": "Retry carry-forward from a completed spec's recorded approval",
+    "flags": [
+      {
+        "name": "canonical-ids",
+        "takes_value": false,
+        "help": "Show node-local spec IDs in their canonical form instead of the node's friendly label (for scripts). Also settable via AIDA_CANONICAL_IDS=1"
+      },
+      {
+        "name": "format",
+        "takes_value": true,
+        "help": "Pin the output format regardless of whether stdout is a terminal: human = tables, toon = compact agent output, json = machine JSON. Default (unset) is human at a TTY, toon when piped/captured. Also settable via AIDA_OUTPUT_FORMAT (the flag wins)"
+      },
+      {
+        "name": "help",
+        "takes_value": false,
+        "help": "Print help (see more with '--help')"
+      },
+      {
+        "name": "pr",
+        "takes_value": true,
+        "help": "PR number for the finding's review provenance, if known"
       }
     ],
     "hidden": false
@@ -52007,183 +52402,6 @@ Working on aida itself
         "help": "Skip the live-duplicate confirmation prompt while still checking for duplicates"
       },
       {
-        "name": "bg",
-        "takes_value": false,
-        "help": "Dispatch to Claude Code's background supervisor via `claude --bg`. The session detaches from this terminal and shows up in `claude agents` (and `aida status`). When `--spec` is also passed, AIDA records the captured sessionId on the lease so the cross-substrate view links them automatically. With trusted `[contained.vendors] claude = \"aida\"`, AIDA instead supervises a foreground contained worker; use `aida agent logs` or read-only `aida agent attach` with its returned attempt UUID. Resume and rotation remain unavailable for that background path. Without `--bg`, the foreground launch path is unchanged. For non-interactive dispatch, first set `[agents] confirm_bypass = false` in `~/.aida/config.toml`; trusted project config can still require consent. Then use: `aida agent new claude --bg --role implementer --spec <ID> --cwd <WORKTREE> --prompt-file <FILE> --no-resume --permission-mode bypassPermissions`. An explicit owning cwd reuses its inactive same-role lease; it never takes over a live agent"
-      },
-      {
-        "name": "canonical-ids",
-        "takes_value": false,
-        "help": "Show node-local spec IDs in their canonical form instead of the node's friendly label (for scripts). Also settable via AIDA_CANONICAL_IDS=1"
-      },
-      {
-        "name": "cwd",
-        "takes_value": true,
-        "help": "AIDA project root or descendant used as the launch base"
-      },
-      {
-        "name": "delegate-seat",
-        "takes_value": true,
-        "help": "Narrow the seats an advisor/integrator child may delegate (repeatable). Defaults to the parent's delegable seats; never widens its authority"
-      },
-      {
-        "name": "description",
-        "takes_value": true,
-        "help": "Optional human-readable description of this agent session"
-      },
-      {
-        "name": "extra-flag",
-        "takes_value": true,
-        "help": "Append one additional raw flag to the spawned Claude argv"
-      },
-      {
-        "name": "force",
-        "takes_value": false,
-        "help": "Override the focus-scope drift guard: launch on a spec outside the active `aida focus` subtree even when `[focus] out_of_scope = \"block\"` would refuse, and silence the `warn` nudge"
-      },
-      {
-        "name": "format",
-        "takes_value": true,
-        "help": "Pin the output format regardless of whether stdout is a terminal: human = tables, toon = compact agent output, json = machine JSON. Default (unset) is human at a TTY, toon when piped/captured. Also settable via AIDA_OUTPUT_FORMAT (the flag wins)"
-      },
-      {
-        "name": "git-read-only",
-        "takes_value": false,
-        "help": "Declare Git read-only policy for this launch (not enforced by current adapters)"
-      },
-      {
-        "name": "grant-inline",
-        "takes_value": true,
-        "help": "At a human terminal with no seat grant, `auto` offers to launch the seat under a one-time grant from you (your keystroke is the proof; nothing is exported to your shell). `no` refuses instead, as scripts expect"
-      },
-      {
-        "name": "help",
-        "takes_value": false,
-        "help": "Print help (see more with '--help')"
-      },
-      {
-        "name": "model",
-        "takes_value": true,
-        "help": "Opaque Claude model name passed through as `claude --model`. Overrides `[agents.claude] model`; AIDA does not validate it"
-      },
-      {
-        "name": "name",
-        "takes_value": true,
-        "help": "Optional human-readable instance name"
-      },
-      {
-        "name": "no-context",
-        "takes_value": false,
-        "help": "Do not write/inject the AIDA launch-context snapshot"
-      },
-      {
-        "name": "no-default-flags",
-        "takes_value": false,
-        "help": "Do not read per-agent default flags from ~/.aida/agents.toml or .aida/agents.toml"
-      },
-      {
-        "name": "no-duplicate-check",
-        "takes_value": false,
-        "help": "Skip the live same-vendor/same-role duplicate check entirely"
-      },
-      {
-        "name": "no-exec",
-        "takes_value": false,
-        "help": "Print the complete resolved launch contract — argv, active role, prompt source, launch-context snapshot path, AIDA environment inputs, and repository guidance files (AGENTS.md/CLAUDE.md) the child would consume — then exit without spawning a process, creating a worktree/lease, flipping spec status, or any network sync. See also `--show-prompt` (just the initial prompt) and `--show-context` (the full launch-context markdown body)"
-      },
-      {
-        "name": "no-prompt",
-        "takes_value": false,
-        "help": "Do not send the automatic role-aware initial message"
-      },
-      {
-        "name": "no-resume",
-        "takes_value": false,
-        "help": "Skip the ended-session resume offer"
-      },
-      {
-        "name": "no-title",
-        "takes_value": false,
-        "help": "Do not set the terminal/tab title for this launch"
-      },
-      {
-        "name": "permission-mode",
-        "takes_value": true,
-        "help": "Claude Code permission mode passed through to `claude`. When omitted, no `--permission-mode` is injected — Claude uses its native posture (the faithful default; turn on bypass fleet-wide with `[agents] bypass = true` in agents.toml)"
-      },
-      {
-        "name": "prompt",
-        "takes_value": true,
-        "help": "Initial message to pass to the spawned Claude session"
-      },
-      {
-        "name": "prompt-file",
-        "takes_value": true,
-        "help": "Read the initial message from a file instead of the command line. Prefer this from orchestrators: a brief passed as `--prompt \"$(cat file)\"` through a nested shell can lose its quoting and silently launch an agent that sits idle at an empty prompt"
-      },
-      {
-        "name": "resume",
-        "takes_value": true,
-        "help": "Resume the latest ended matching session, or a named ended session, without prompting"
-      },
-      {
-        "name": "role",
-        "takes_value": true,
-        "help": "Role propagated to the spawned Claude process as AIDA_SESSION_ROLE"
-      },
-      {
-        "name": "rotate",
-        "takes_value": false,
-        "help": "Supervise the session across context rotations: when it exits after writing a fresh seat handoff, relaunch it in the same worktree under the same handle and lease with the handoff loaded (a 5s countdown; Ctrl-C stops it). `aida session handoff --write --final`, or an exit without a fresh handoff, ends it for real. Default: `[agents.claude] rotate` in agents.toml, else off"
-      },
-      {
-        "name": "sandbox",
-        "takes_value": false,
-        "help": "Launch Claude in contained mode: strict Bash sandboxing, no unsandboxed fallback, destructive-command deny rules, and project-relative edit auto-allow only"
-      },
-      {
-        "name": "seat",
-        "takes_value": true,
-        "help": "Name the seat this session holds, e.g. `integration` for a session whose role is `implementer`. Exported as `AIDA_ROTATION_SEAT`, it keys rotation handoffs and lets mail reach the session as `seat:<name>` whatever its vendor. Default: the role"
-      },
-      {
-        "name": "show-context",
-        "takes_value": false,
-        "help": "Print the generated launch-context snapshot before spawning"
-      },
-      {
-        "name": "show-prompt",
-        "takes_value": false,
-        "help": "Print the exact initial prompt (explicit `--prompt` or the auto-generated one) that would be sent, then exit without spawning or any other side effect"
-      },
-      {
-        "name": "spec",
-        "takes_value": true,
-        "help": "SPEC-ID to work. Creates a scoped worktree + lease before launch"
-      },
-      {
-        "name": "verbose",
-        "takes_value": false,
-        "help": "For a launch that actually executes: print launch-time diagnostics (resolved vendor/client, role, spec/session/name, working directory, prompt source and whether context was injected, guidance files discovered, generated child argv with sensitive values redacted, process registration, and child exit/result information) before/around spawn. Distinct from `--no-exec`, which previews and exits without launching; `--verbose` launches. Never prints secrets, tokens, full prompt contents, or sensitive environment values. Normal (non-verbose) output is unchanged"
-      }
-    ],
-    "hidden": false
-  },
-  {
-    "path": [
-      "aida",
-      "agent",
-      "new",
-      "codex"
-    ],
-    "about": "Spawn Codex CLI with project-correct cwd/env and registry tracking",
-    "flags": [
-      {
-        "name": "allow-duplicate",
-        "takes_value": false,
-        "help": "Skip the live-duplicate confirmation prompt while still checking for duplicates"
-      },
-      {
         "name": "base",
         "takes_value": true,
         "help": "Ref a new `--branch` forks from (only with `--bg`; default: the project's default branch). Ignored when BRANCH already exists"
@@ -52191,17 +52409,17 @@ Working on aida itself
       {
         "name": "bg",
         "takes_value": false,
-        "help": "Launch a detached Codex implementer or reviewer for SPEC: a fresh `codex exec` worker under its own lease and child grant, in the trusted native sandbox (`[agents] contained` plus `[contained.vendors] codex = \"native\"`), supervised by AIDA after this command returns. Prints the attempt id; it reports \"accepted\" when the worker started, not when the work completed. Inspect with `aida agent launch-status <ATTEMPT>`. Needs a seat grant that delegates the role; never offers an inline grant"
+        "help": "Launch in the background with Claude or Codex. Antigravity refuses. Claude uses its background supervisor or an AIDA-supervised contained worker, depending on trusted policy. Codex requires a spec, a delegated implementer or reviewer grant, and trusted native sandbox policy"
       },
       {
         "name": "branch",
         "takes_value": true,
-        "help": "Put the detached lane's worktree on BRANCH (only with `--bg`). An existing branch, local or on origin, is checked out; a new one forks from `--base`"
+        "help": "Put the detached Codex lane's worktree on BRANCH (only with `--bg`). An existing branch, local or on origin, is checked out; a new one forks from `--base`"
       },
       {
         "name": "bypass-sandbox",
         "takes_value": false,
-        "help": "Pass Codex's unsafe autonomous-mode flag"
+        "help": "Opt into Codex or Antigravity's unsafe autonomous-mode flag. Claude refuses this option"
       },
       {
         "name": "canonical-ids",
@@ -52226,7 +52444,7 @@ Working on aida itself
       {
         "name": "extra-flag",
         "takes_value": true,
-        "help": "Append one additional raw flag to the spawned Codex argv"
+        "help": "Append one additional raw flag to the spawned vendor argv"
       },
       {
         "name": "force",
@@ -52256,7 +52474,7 @@ Working on aida itself
       {
         "name": "model",
         "takes_value": true,
-        "help": "Opaque Codex model name passed through as `codex --model`. Overrides `[agents.codex] model`; AIDA does not validate it"
+        "help": "Opaque model name overriding the vendor's configured default. Antigravity warns and ignores this option"
       },
       {
         "name": "name",
@@ -52304,9 +52522,14 @@ Working on aida itself
         "help": "Do not set the terminal/tab title for this launch"
       },
       {
+        "name": "permission-mode",
+        "takes_value": true,
+        "help": "Claude permission mode. Other vendors warn and ignore it"
+      },
+      {
         "name": "prompt",
         "takes_value": true,
-        "help": "Initial message to pass to the spawned Codex session"
+        "help": "Initial message to pass to the spawned session"
       },
       {
         "name": "prompt-file",
@@ -52321,17 +52544,219 @@ Working on aida itself
       {
         "name": "role",
         "takes_value": true,
-        "help": "Role propagated to the spawned Codex process as AIDA_SESSION_ROLE"
+        "help": "Role propagated to the spawned agent as AIDA_SESSION_ROLE"
       },
       {
         "name": "rotate",
         "takes_value": false,
-        "help": "Supervise the session across context rotations: when it exits after writing a fresh seat handoff, relaunch it in the same worktree under the same handle and lease with the handoff loaded (a 5s countdown; Ctrl-C stops it). A handoff counts once it carries this session's thread id, or, before the thread is known, was written after the launch under this handle. `aida session handoff --write --final`, or an exit without a fresh handoff, ends it for real. Default: `[agents.codex] rotate` in agents.toml, else off"
+        "help": "Relaunch Claude or Codex after a fresh seat handoff"
+      },
+      {
+        "name": "sandbox",
+        "takes_value": false,
+        "help": "Launch Claude in contained mode. Other vendors refuse this option"
       },
       {
         "name": "seat",
         "takes_value": true,
-        "help": "Name the seat this session holds, e.g. `integration` for a session whose role is `implementer`. Exported as `AIDA_ROTATION_SEAT`, it keys rotation handoffs and lets mail reach the session as `seat:<name>` whatever its vendor. Default: the role"
+        "help": "Name the seat this session holds, e.g. `integration` for a session whose role is `implementer`. Exported as `AIDA_ROTATION_SEAT`, it keys rotation handoffs and lets mail reach the session as `seat:<name>` in Claude and Codex. Default: the role"
+      },
+      {
+        "name": "show-context",
+        "takes_value": false,
+        "help": "Print the generated launch-context snapshot before spawning"
+      },
+      {
+        "name": "show-prompt",
+        "takes_value": false,
+        "help": "Print the exact initial prompt (explicit `--prompt` or the auto-generated one) that would be sent, then exit without spawning or any other side effect"
+      },
+      {
+        "name": "spec",
+        "takes_value": true,
+        "help": "SPEC-ID to work. Creates a scoped worktree + lease before launch"
+      },
+      {
+        "name": "verbose",
+        "takes_value": false,
+        "help": "For a launch that actually executes: print launch-time diagnostics (resolved vendor/client, role, spec/session/name, working directory, prompt source and whether context was injected, guidance files discovered, generated child argv with sensitive values redacted, process registration, and child exit/result information) before/around spawn. Distinct from `--no-exec`, which previews and exits without launching; `--verbose` launches. Never prints secrets, tokens, full prompt contents, or sensitive environment values. Normal (non-verbose) output is unchanged"
+      }
+    ],
+    "hidden": false
+  },
+  {
+    "path": [
+      "aida",
+      "agent",
+      "new",
+      "codex"
+    ],
+    "about": "Spawn Codex CLI with project-correct cwd/env and registry tracking",
+    "flags": [
+      {
+        "name": "allow-duplicate",
+        "takes_value": false,
+        "help": "Skip the live-duplicate confirmation prompt while still checking for duplicates"
+      },
+      {
+        "name": "base",
+        "takes_value": true,
+        "help": "Ref a new `--branch` forks from (only with `--bg`; default: the project's default branch). Ignored when BRANCH already exists"
+      },
+      {
+        "name": "bg",
+        "takes_value": false,
+        "help": "Launch in the background with Claude or Codex. Antigravity refuses. Claude uses its background supervisor or an AIDA-supervised contained worker, depending on trusted policy. Codex requires a spec, a delegated implementer or reviewer grant, and trusted native sandbox policy"
+      },
+      {
+        "name": "branch",
+        "takes_value": true,
+        "help": "Put the detached Codex lane's worktree on BRANCH (only with `--bg`). An existing branch, local or on origin, is checked out; a new one forks from `--base`"
+      },
+      {
+        "name": "bypass-sandbox",
+        "takes_value": false,
+        "help": "Opt into Codex or Antigravity's unsafe autonomous-mode flag. Claude refuses this option"
+      },
+      {
+        "name": "canonical-ids",
+        "takes_value": false,
+        "help": "Show node-local spec IDs in their canonical form instead of the node's friendly label (for scripts). Also settable via AIDA_CANONICAL_IDS=1"
+      },
+      {
+        "name": "cwd",
+        "takes_value": true,
+        "help": "AIDA project root or descendant used as the launch base"
+      },
+      {
+        "name": "delegate-seat",
+        "takes_value": true,
+        "help": "Narrow the seats an advisor/integrator child may delegate (repeatable). Defaults to the parent's delegable seats; never widens its authority"
+      },
+      {
+        "name": "description",
+        "takes_value": true,
+        "help": "Optional human-readable description of this agent session"
+      },
+      {
+        "name": "extra-flag",
+        "takes_value": true,
+        "help": "Append one additional raw flag to the spawned vendor argv"
+      },
+      {
+        "name": "force",
+        "takes_value": false,
+        "help": "Override the focus-scope drift guard: launch on a spec outside the active `aida focus` subtree even when `[focus] out_of_scope = \"block\"` would refuse, and silence the `warn` nudge"
+      },
+      {
+        "name": "format",
+        "takes_value": true,
+        "help": "Pin the output format regardless of whether stdout is a terminal: human = tables, toon = compact agent output, json = machine JSON. Default (unset) is human at a TTY, toon when piped/captured. Also settable via AIDA_OUTPUT_FORMAT (the flag wins)"
+      },
+      {
+        "name": "git-read-only",
+        "takes_value": false,
+        "help": "Declare Git read-only policy for this launch (not enforced by current adapters)"
+      },
+      {
+        "name": "grant-inline",
+        "takes_value": true,
+        "help": "At a human terminal with no seat grant, `auto` offers to launch the seat under a one-time grant from you (your keystroke is the proof; nothing is exported to your shell). `no` refuses instead, as scripts expect"
+      },
+      {
+        "name": "help",
+        "takes_value": false,
+        "help": "Print help (see more with '--help')"
+      },
+      {
+        "name": "model",
+        "takes_value": true,
+        "help": "Opaque model name overriding the vendor's configured default. Antigravity warns and ignores this option"
+      },
+      {
+        "name": "name",
+        "takes_value": true,
+        "help": "Optional human-readable instance name"
+      },
+      {
+        "name": "no-context",
+        "takes_value": false,
+        "help": "Do not write/inject the AIDA launch-context snapshot"
+      },
+      {
+        "name": "no-default-flags",
+        "takes_value": false,
+        "help": "Do not read per-agent default flags from ~/.aida/agents.toml or .aida/agents.toml"
+      },
+      {
+        "name": "no-duplicate-check",
+        "takes_value": false,
+        "help": "Skip the live same-vendor/same-role duplicate check entirely"
+      },
+      {
+        "name": "no-exec",
+        "takes_value": false,
+        "help": "Print the complete resolved launch contract — argv, active role, prompt source, launch-context snapshot path, AIDA environment inputs, and repository guidance files (AGENTS.md/CLAUDE.md) the child would consume — then exit without spawning a process, creating a worktree/lease, flipping spec status, or any network sync. See also `--show-prompt` (just the initial prompt) and `--show-context` (the full launch-context markdown body)"
+      },
+      {
+        "name": "no-mail-wake",
+        "takes_value": false,
+        "help": "Do not wake this session's thread when its inbox has mail (default: `[agents.codex] mail_wake` in agents.toml, else on)"
+      },
+      {
+        "name": "no-prompt",
+        "takes_value": false,
+        "help": "Do not send the automatic role-aware initial message"
+      },
+      {
+        "name": "no-resume",
+        "takes_value": false,
+        "help": "Skip the ended-session resume offer"
+      },
+      {
+        "name": "no-title",
+        "takes_value": false,
+        "help": "Do not set the terminal/tab title for this launch"
+      },
+      {
+        "name": "permission-mode",
+        "takes_value": true,
+        "help": "Claude permission mode. Other vendors warn and ignore it"
+      },
+      {
+        "name": "prompt",
+        "takes_value": true,
+        "help": "Initial message to pass to the spawned session"
+      },
+      {
+        "name": "prompt-file",
+        "takes_value": true,
+        "help": "Read the initial message from a file instead of the command line. Prefer this from orchestrators: a brief passed as `--prompt \"$(cat file)\"` through a nested shell can lose its quoting and silently launch an agent that sits idle at an empty prompt"
+      },
+      {
+        "name": "resume",
+        "takes_value": true,
+        "help": "Resume the latest ended matching session, or a named ended session, without prompting"
+      },
+      {
+        "name": "role",
+        "takes_value": true,
+        "help": "Role propagated to the spawned agent as AIDA_SESSION_ROLE"
+      },
+      {
+        "name": "rotate",
+        "takes_value": false,
+        "help": "Relaunch Claude or Codex after a fresh seat handoff"
+      },
+      {
+        "name": "sandbox",
+        "takes_value": false,
+        "help": "Launch Claude in contained mode. Other vendors refuse this option"
+      },
+      {
+        "name": "seat",
+        "takes_value": true,
+        "help": "Name the seat this session holds, e.g. `integration` for a session whose role is `implementer`. Exported as `AIDA_ROTATION_SEAT`, it keys rotation handoffs and lets mail reach the session as `seat:<name>` in Claude and Codex. Default: the role"
       },
       {
         "name": "show-context",
@@ -52371,9 +52796,24 @@ Working on aida itself
         "help": "Skip the live-duplicate confirmation prompt while still checking for duplicates"
       },
       {
+        "name": "base",
+        "takes_value": true,
+        "help": "Ref a new `--branch` forks from (only with `--bg`; default: the project's default branch). Ignored when BRANCH already exists"
+      },
+      {
+        "name": "bg",
+        "takes_value": false,
+        "help": "Launch in the background with Claude or Codex. Antigravity refuses. Claude uses its background supervisor or an AIDA-supervised contained worker, depending on trusted policy. Codex requires a spec, a delegated implementer or reviewer grant, and trusted native sandbox policy"
+      },
+      {
+        "name": "branch",
+        "takes_value": true,
+        "help": "Put the detached Codex lane's worktree on BRANCH (only with `--bg`). An existing branch, local or on origin, is checked out; a new one forks from `--base`"
+      },
+      {
         "name": "bypass-sandbox",
         "takes_value": false,
-        "help": "Pass Antigravity CLI's unsafe permission-skipping flag"
+        "help": "Opt into Codex or Antigravity's unsafe autonomous-mode flag. Claude refuses this option"
       },
       {
         "name": "canonical-ids",
@@ -52398,7 +52838,7 @@ Working on aida itself
       {
         "name": "extra-flag",
         "takes_value": true,
-        "help": "Append one additional raw flag to the spawned Antigravity argv"
+        "help": "Append one additional raw flag to the spawned vendor argv"
       },
       {
         "name": "force",
@@ -52426,6 +52866,11 @@ Working on aida itself
         "help": "Print help (see more with '--help')"
       },
       {
+        "name": "model",
+        "takes_value": true,
+        "help": "Opaque model name overriding the vendor's configured default. Antigravity warns and ignores this option"
+      },
+      {
         "name": "name",
         "takes_value": true,
         "help": "Optional human-readable instance name"
@@ -52451,6 +52896,11 @@ Working on aida itself
         "help": "Print the complete resolved launch contract — argv, active role, prompt source, launch-context snapshot path, AIDA environment inputs, and repository guidance files (AGENTS.md/CLAUDE.md) the child would consume — then exit without spawning a process, creating a worktree/lease, flipping spec status, or any network sync. See also `--show-prompt` (just the initial prompt) and `--show-context` (the full launch-context markdown body)"
       },
       {
+        "name": "no-mail-wake",
+        "takes_value": false,
+        "help": "Do not wake this session's thread when its inbox has mail (default: `[agents.codex] mail_wake` in agents.toml, else on)"
+      },
+      {
         "name": "no-prompt",
         "takes_value": false,
         "help": "Do not send the automatic role-aware initial message"
@@ -52466,9 +52916,14 @@ Working on aida itself
         "help": "Do not set the terminal/tab title for this launch"
       },
       {
+        "name": "permission-mode",
+        "takes_value": true,
+        "help": "Claude permission mode. Other vendors warn and ignore it"
+      },
+      {
         "name": "prompt",
         "takes_value": true,
-        "help": "Initial message to pass to the spawned Antigravity session"
+        "help": "Initial message to pass to the spawned session"
       },
       {
         "name": "prompt-file",
@@ -52483,7 +52938,22 @@ Working on aida itself
       {
         "name": "role",
         "takes_value": true,
-        "help": "Role propagated to the spawned Antigravity process as AIDA_SESSION_ROLE"
+        "help": "Role propagated to the spawned agent as AIDA_SESSION_ROLE"
+      },
+      {
+        "name": "rotate",
+        "takes_value": false,
+        "help": "Relaunch Claude or Codex after a fresh seat handoff"
+      },
+      {
+        "name": "sandbox",
+        "takes_value": false,
+        "help": "Launch Claude in contained mode. Other vendors refuse this option"
+      },
+      {
+        "name": "seat",
+        "takes_value": true,
+        "help": "Name the seat this session holds, e.g. `integration` for a session whose role is `implementer`. Exported as `AIDA_ROTATION_SEAT`, it keys rotation handoffs and lets mail reach the session as `seat:<name>` in Claude and Codex. Default: the role"
       },
       {
         "name": "show-context",
@@ -56532,7 +57002,7 @@ Working on aida itself
       {
         "name": "challenger-effort",
         "takes_value": true,
-        "help": "Reasoning effort for the --adversarial challenger. When omitted in single-vendor mode, AIDA automatically steps up Challenger effort by one tier (low -> medium -> high -> xhigh)"
+        "help": "Reasoning effort for the --adversarial challenger. When omitted, cross-vendor mode defaults to `high` and same-vendor mode automatically steps up Challenger effort by one tier (low -> medium -> high -> xhigh)"
       },
       {
         "name": "commit",
@@ -56553,6 +57023,16 @@ Working on aida itself
         "name": "fail-on",
         "takes_value": true,
         "help": "Exit with an error when any finding is at or above this severity"
+      },
+      {
+        "name": "fix-min-severity",
+        "takes_value": true,
+        "help": "Minimum severity for `--propose-fixes`: `low`, `medium`, `high`, or `critical` (default: `high`)"
+      },
+      {
+        "name": "follow-up",
+        "takes_value": false,
+        "help": "Run an additional confined sibling-defect propagation pass after Pass-1/Pass-2 to check whether confirmed bugs also appear in sibling modified files"
       },
       {
         "name": "format",
@@ -56590,6 +57070,16 @@ Working on aida itself
         "help": "Disable automatic CodeGraph AST blast-radius and cross-file caller/callee enrichment"
       },
       {
+        "name": "no-save-sarif",
+        "takes_value": false,
+        "help": "Do not automatically archive a timestamped SARIF 2.1.0 file under `.aida/reviews/` (or `AIDA_REVIEW_SARIF_DIR`) after `--run-review`"
+      },
+      {
+        "name": "patch",
+        "takes_value": true,
+        "help": "Save validated proposed fixes as a unified `.patch` file inside the repository (`git apply --check` compatible; never auto-applied)"
+      },
+      {
         "name": "path",
         "takes_value": true,
         "help": "Only review files under this path. Repeatable (`--path src --path docs`)"
@@ -56603,6 +57093,11 @@ Working on aida itself
         "name": "pr",
         "takes_value": true,
         "help": "Review pull request N (its base and head, and any specs it names)"
+      },
+      {
+        "name": "propose-fixes",
+        "takes_value": false,
+        "help": "Run a confined post-review pass to propose minimal drop-in code fixes for confirmed findings. Populates SARIF 2.1.0 `fixes`, report suggestion blocks, and optional `--patch` output. Never modifies the working tree"
       },
       {
         "name": "record-telemetry",
@@ -56625,6 +57120,16 @@ Working on aida itself
         "help": "Review whole files instead of a change: every tracked file under --path, or the whole repository when --path is omitted"
       },
       {
+        "name": "second-finder",
+        "takes_value": true,
+        "help": "Optional secondary Finder agent (`claude`, `codex`, `agy`, `opencode`, `pi`, or `auto` to pick a verified vendor other than `--agent`) for multi-vendor dual-finder discovery. Novel findings are merged and deduplicated before the `--adversarial` challenger pass"
+      },
+      {
+        "name": "second-finder-effort",
+        "takes_value": true,
+        "help": "Reasoning effort for `--second-finder` (defaults to the primary Finder's effort)"
+      },
+      {
         "name": "specs",
         "takes_value": true,
         "help": "Comma-separated spec IDs whose acceptance criteria are added to the review bundle"
@@ -56645,9 +57150,283 @@ Working on aida itself
         "help": "Check a reviewer coverage ledger (JSON) against the file list. Exits non-zero if any reviewable file is missing or skipped without a reason"
       },
       {
+        "name": "work-item",
+        "takes_value": true,
+        "help": "Comma-separated external or AIDA work-item keys (for example `PROJ-123,#42`) resolved read-only via Jira, GitHub/GitLab Issues, AIDA, or user config"
+      },
+      {
         "name": "write",
         "takes_value": true,
         "help": "Write output inside the repository (relative paths start at the project root)"
+      }
+    ],
+    "hidden": false
+  },
+  {
+    "path": [
+      "aida",
+      "review",
+      "propose-fixes"
+    ],
+    "about": "Propose minimal, validated code fixes for confirmed findings in an existing SARIF 2.1.0 review file",
+    "flags": [
+      {
+        "name": "agent",
+        "takes_value": true,
+        "help": "Which agent proposes fixes: `claude`, `codex`, `agy`, `opencode`, or `pi` (or set AIDA_REVIEW_RUNNER_CMD to run your own command)"
+      },
+      {
+        "name": "canonical-ids",
+        "takes_value": false,
+        "help": "Show node-local spec IDs in their canonical form instead of the node's friendly label (for scripts). Also settable via AIDA_CANONICAL_IDS=1"
+      },
+      {
+        "name": "effort",
+        "takes_value": true,
+        "help": "Reasoning effort for the fix-proposal pass: low, medium, high, xhigh (claude: max)"
+      },
+      {
+        "name": "finding",
+        "takes_value": true,
+        "help": "1-based index(es) of confirmed findings from the SARIF file to target (comma-separated or repeatable, e.g. `--finding 1,3`)"
+      },
+      {
+        "name": "format",
+        "takes_value": true,
+        "help": "Pin the output format regardless of whether stdout is a terminal: human = tables, toon = compact agent output, json = machine JSON. Default (unset) is human at a TTY, toon when piped/captured. Also settable via AIDA_OUTPUT_FORMAT (the flag wins)"
+      },
+      {
+        "name": "help",
+        "takes_value": false,
+        "help": "Print help (see more with '--help')"
+      },
+      {
+        "name": "json",
+        "takes_value": false,
+        "help": "Emit machine-readable JSON output"
+      },
+      {
+        "name": "min-severity",
+        "takes_value": true,
+        "help": "Minimum severity to propose fixes for: `low`, `medium`, `high`, or `critical` (default: `high`). Ignored when `--finding` selects specific finding indices"
+      },
+      {
+        "name": "model",
+        "takes_value": true,
+        "help": "Model for the fix-proposal pass"
+      },
+      {
+        "name": "out",
+        "takes_value": true,
+        "help": "Write an enriched SARIF 2.1.0 file (with standard `fixes` entries) inside the repository"
+      },
+      {
+        "name": "patch",
+        "takes_value": true,
+        "help": "Write validated fixes as a unified `.patch` file inside the repository (`git apply --check` compatible; never auto-applied)"
+      },
+      {
+        "name": "ref",
+        "takes_value": true,
+        "help": "Git revision to read target files from (default: `HEAD`)"
+      },
+      {
+        "name": "sarif",
+        "takes_value": true,
+        "help": "Input SARIF 2.1.0 file produced by a previous review. When omitted, selects the newest SARIF found in `AIDA_REVIEW_SARIF_DIR`, `.aida/reviews/`, `.aida/review-telemetry/sarif/`, or the repo root"
+      }
+    ],
+    "hidden": false
+  },
+  {
+    "path": [
+      "aida",
+      "review",
+      "ui"
+    ],
+    "about": "Launch a local interactive review workbench in your browser to triage SARIF findings and apply proposed fixes case by case",
+    "flags": [
+      {
+        "name": "agent",
+        "takes_value": true,
+        "help": "Agent used for on-demand Propose Fix requests inside the UI (or set AIDA_REVIEW_RUNNER_CMD to run your own command)"
+      },
+      {
+        "name": "canonical-ids",
+        "takes_value": false,
+        "help": "Show node-local spec IDs in their canonical form instead of the node's friendly label (for scripts). Also settable via AIDA_CANONICAL_IDS=1"
+      },
+      {
+        "name": "dev-html",
+        "takes_value": true,
+        "help": "Dev-only: serve `review_workbench.html` directly from disk on every `GET /` so UI edits reload on browser refresh without recompiling"
+      },
+      {
+        "name": "effort",
+        "takes_value": true,
+        "help": "Reasoning effort for on-demand Propose Fix requests"
+      },
+      {
+        "name": "format",
+        "takes_value": true,
+        "help": "Pin the output format regardless of whether stdout is a terminal: human = tables, toon = compact agent output, json = machine JSON. Default (unset) is human at a TTY, toon when piped/captured. Also settable via AIDA_OUTPUT_FORMAT (the flag wins)"
+      },
+      {
+        "name": "help",
+        "takes_value": false,
+        "help": "Print help (see more with '--help')"
+      },
+      {
+        "name": "model",
+        "takes_value": true,
+        "help": "Model override for on-demand Propose Fix requests"
+      },
+      {
+        "name": "out",
+        "takes_value": true,
+        "help": "Optional repo-relative path to persist updated SARIF 2.1.0 (`fixes` and `suppressions`) as you triage"
+      },
+      {
+        "name": "port",
+        "takes_value": true,
+        "help": "Loopback TCP port on 127.0.0.1 (0 picks a free ephemeral port)"
+      },
+      {
+        "name": "ref",
+        "takes_value": true,
+        "help": "Git revision used for trusted exclusion policy and pinned-blob on-demand Propose Fix context (default: `HEAD`)"
+      },
+      {
+        "name": "remote",
+        "takes_value": true,
+        "help": "Git remote used by the Team Review Home Base sync (default: `origin`)"
+      },
+      {
+        "name": "sarif",
+        "takes_value": true,
+        "help": "Input SARIF 2.1.0 file produced by a previous review. When omitted, discovers SARIF files from `AIDA_REVIEW_SARIF_DIR`, `.aida/reviews/`, `.aida/review-telemetry/sarif/`, and the repository root, opening the newest run automatically"
+      },
+      {
+        "name": "sarif-dir",
+        "takes_value": true,
+        "help": "Additional directory to scan for SARIF 2.1.0 files (also honors the `AIDA_REVIEW_SARIF_DIR` environment variable)"
+      },
+      {
+        "name": "sync-ref",
+        "takes_value": true,
+        "help": "Conflict-free Git ref for team review runs & feedback (default: `refs/aida/reviews`; shorthand like `aida/reviews` maps to orphan branch `refs/heads/aida/reviews`)"
+      }
+    ],
+    "hidden": false
+  },
+  {
+    "path": [
+      "aida",
+      "review",
+      "waivers"
+    ],
+    "about": "Audit all in-code `aida-review:allow(<category>) -- <reason>` waivers across tracked source files and flag malformed or newly added waivers",
+    "flags": [
+      {
+        "name": "canonical-ids",
+        "takes_value": false,
+        "help": "Show node-local spec IDs in their canonical form instead of the node's friendly label (for scripts). Also settable via AIDA_CANONICAL_IDS=1"
+      },
+      {
+        "name": "category",
+        "takes_value": true,
+        "help": "Filter report to a specific category (e.g. `security`, `bug`, `race`, `perf`)"
+      },
+      {
+        "name": "format",
+        "takes_value": true,
+        "help": "Pin the output format regardless of whether stdout is a terminal: human = tables, toon = compact agent output, json = machine JSON. Default (unset) is human at a TTY, toon when piped/captured. Also settable via AIDA_OUTPUT_FORMAT (the flag wins)"
+      },
+      {
+        "name": "from",
+        "takes_value": true,
+        "help": "Optional base ref (e.g. `main`) to distinguish newly added waivers from established base-branch waivers"
+      },
+      {
+        "name": "help",
+        "takes_value": false,
+        "help": "Print help (see more with '--help')"
+      },
+      {
+        "name": "json",
+        "takes_value": false,
+        "help": "Emit machine-readable JSON output"
+      },
+      {
+        "name": "ref",
+        "takes_value": true,
+        "help": "Git revision to scan (default: `HEAD`)"
+      },
+      {
+        "name": "write",
+        "takes_value": true,
+        "help": "Write report inside the repository (relative paths start at the project root)"
+      }
+    ],
+    "hidden": false
+  },
+  {
+    "path": [
+      "aida",
+      "review",
+      "sync"
+    ],
+    "about": "Sync team review runs and feedback logs over a conflict-free Git ref (`refs/aida/reviews` or orphan branch) without touching `main` or PR branches",
+    "flags": [
+      {
+        "name": "canonical-ids",
+        "takes_value": false,
+        "help": "Show node-local spec IDs in their canonical form instead of the node's friendly label (for scripts). Also settable via AIDA_CANONICAL_IDS=1"
+      },
+      {
+        "name": "format",
+        "takes_value": true,
+        "help": "Pin the output format regardless of whether stdout is a terminal: human = tables, toon = compact agent output, json = machine JSON. Default (unset) is human at a TTY, toon when piped/captured. Also settable via AIDA_OUTPUT_FORMAT (the flag wins)"
+      },
+      {
+        "name": "help",
+        "takes_value": false,
+        "help": "Print help (see more with '--help')"
+      },
+      {
+        "name": "json",
+        "takes_value": false,
+        "help": "Emit machine-readable JSON output"
+      },
+      {
+        "name": "pull",
+        "takes_value": false,
+        "help": "Fetch and union-merge team reviews and feedback from the remote ref"
+      },
+      {
+        "name": "push",
+        "takes_value": false,
+        "help": "Publish local review runs and feedback logs to the remote ref with automatic conflict-free union-merge retries"
+      },
+      {
+        "name": "ref",
+        "takes_value": true,
+        "help": "Target Git ref for review metadata (default: `refs/aida/reviews`). Shorthand names without `refs/` expand to orphan branch `refs/heads/<name>`"
+      },
+      {
+        "name": "remote",
+        "takes_value": true,
+        "help": "Git remote to sync with (default: `origin`)"
+      },
+      {
+        "name": "scope",
+        "takes_value": true,
+        "help": "Scope label when publishing local `.aida/reviews/` files (defaults to current branch)"
+      },
+      {
+        "name": "status",
+        "takes_value": false,
+        "help": "Inspect local synced scopes, runs, and feedback counts without network I/O"
       }
     ],
     "hidden": false

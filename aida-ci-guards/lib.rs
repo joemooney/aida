@@ -10,6 +10,8 @@ pub mod seat_clone {
 }
 #[path = "../aida-cli-lib/src/tests/bug_1723_config_trust_tests.rs"]
 pub mod bug_1723_config_trust_tests;
+#[path = "../aida-ci-guards/gitlab_release_mirror_tests.rs"]
+mod gitlab_release_mirror_tests;
 #[path = "../aida-cli-lib/src/tests/node_alias_display_ratchet_tests.rs"]
 pub mod node_alias_display_ratchet_tests;
 #[path = "../aida-cli-lib/src/tests/story_2326_launch_ratchet_tests.rs"]

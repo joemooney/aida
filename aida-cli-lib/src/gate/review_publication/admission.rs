@@ -204,6 +204,8 @@ pub(crate) const INCONCLUSIVE: &str = "Inconclusive: ";
 // terminals may be recovered, and only while the head's publication is WAITING.
 // trace:BUG-2521 | ai:claude
 pub(crate) const VERDICT: &str = "Verdict: ";
+// A signed worker refusal before reviewer spawn gives back only its own slot.
+pub(crate) const PRE_REVIEWER_OUTAGE: &str = "NoVerdict: pre-reviewer vendor outage: ";
 const LEGACY_EXIT: &str = "owner observed queue exit ";
 fn retry_allowed(history: &[Transition], head: &str, legacy_waiting: bool) -> bool {
     // A cancelled pre-spawn Retry did not consume a started attempt. Peel only
@@ -221,6 +223,7 @@ fn retry_allowed(history: &[Transition], head: &str, legacy_waiting: bool) -> bo
         }
         authority = rest;
     }
+    // Every Running on a retryable head has a signed Terminal.
     authority.last().is_some_and(|p| {
         p.head == head
             && p.state == State::Terminal
@@ -229,9 +232,12 @@ fn retry_allowed(history: &[Transition], head: &str, legacy_waiting: bool) -> bo
                     || e.starts_with(INCONCLUSIVE)
                     || (legacy_waiting && e.starts_with(LEGACY_EXIT))
             })
-    }) && history
+    }) && same_head
         .iter()
-        .filter(|p| p.head == head && p.state == State::Running)
+        .filter(|p| {
+            let evidence = p.evidence.as_deref().unwrap_or_default();
+            p.state == State::Terminal && !evidence.starts_with(PRE_REVIEWER_OUTAGE)
+        })
         .count()
         < 3
 }

@@ -4000,6 +4000,130 @@ fn landing_health_tick_routes_to_live_codex_advisor_or_product() {
     }
 }
 
+// trace:BUG-2836 | ai:codex
+#[test]
+fn landing_health_tick_routes_timeout_streak_only_to_operator() {
+    if crate::test_env::run_path_isolated_test() {
+        return;
+    }
+    let tmp = tempfile::tempdir().unwrap();
+    let root = tmp.path();
+    let home = tempfile::tempdir().unwrap();
+    let mut env = crate::test_env::EnvVarsGuard::set(&[
+        ("AIDA_HOME", home.path().to_str().unwrap()),
+        (events::EVENTS_DISABLE_ENV, "0"),
+    ]);
+    std::fs::create_dir(root.join(".aida")).unwrap();
+    let source = include_str!("../../../.aida/config.toml");
+    let guard = source
+        .split_once("# trace:STORY-2849 | ai:codex")
+        .unwrap()
+        .1
+        .split("\n# trace:")
+        .next()
+        .unwrap();
+    std::fs::write(
+        root.join(".aida/config.toml"),
+        guard.replace("consecutive_timeouts = 3\n", ""),
+    )
+    .unwrap();
+
+    let mut sleeper = ProcessCommand::new("/bin/sleep");
+    sleeper.arg("60");
+    let hard_timeout = run_with_kill_timeout(
+        sleeper,
+        "doctor check landing-health --fail-on-findings",
+        root,
+        std::time::Duration::from_millis(50),
+    );
+    assert_eq!(hard_timeout.status, TIMEOUT_EXIT_STATUS);
+    let scan_timeout = TaskOutcome {
+        status: 1,
+        stdout: String::new(),
+        stderr: format!(
+            "\x1b[31mError:\x1b[0m \x1b[31m{}\x1b[0m",
+            crate::landing_health::DEADLINE_ERROR
+        ),
+    };
+    let success = TaskOutcome {
+        status: 0,
+        stdout: String::new(),
+        stderr: String::new(),
+    };
+    let mut now = at(12);
+    for (outcome, escalations) in [
+        (&hard_timeout, 0),
+        (&hard_timeout, 0),
+        (&success, 0),
+        (&hard_timeout, 0),
+        (&scan_timeout, 0),
+        (&hard_timeout, 1),
+        (&hard_timeout, 1),
+    ] {
+        let config = load_registry(root).unwrap().unwrap();
+        let mut state = load_state(root).unwrap();
+        tick_core(
+            root,
+            config,
+            &mut state,
+            now,
+            false,
+            |_, _| Ok(outcome.clone()),
+            |_| Snapshot::default(),
+            &events::read_all(root),
+        )
+        .unwrap();
+        let failures: Vec<_> = events::read_all(root)
+            .into_iter()
+            .filter_map(|ev| match ev.kind {
+                EventKind::CronJobFailed { job, error, .. } if job == "landing-health-guard" => {
+                    Some(error)
+                }
+                _ => None,
+            })
+            .collect();
+        assert_eq!(failures.len(), escalations, "{failures:?}");
+        assert!(failures
+            .iter()
+            .all(|error| error.starts_with("landing guard unhealthy: 3 consecutive timeouts")));
+        now += Duration::minutes(15);
+    }
+    let operator_job = "landing-health-guard-operator";
+    let due = awaiting_seat_jobs(root, Some("operator"), false);
+    let job = due.iter().find(|j| j.name == operator_job).unwrap();
+    assert!(job
+        .failure
+        .as_ref()
+        .unwrap()
+        .error
+        .as_deref()
+        .unwrap()
+        .starts_with(LANDING_UNHEALTHY_PREFIX));
+    assert!(!awaiting_seat_jobs(root, Some("advisor"), true)
+        .iter()
+        .any(|j| j.name == operator_job));
+    assert!(!due_seat_jobs(root, None)
+        .iter()
+        .any(|j| j.name == "landing-health-guard-route"));
+
+    // A failed event append leaves the next timeout eligible for escalation.
+    let registry = load_registry(root).unwrap().unwrap();
+    let guard = registry
+        .tasks
+        .iter()
+        .find(|t| t.name == "landing-health-guard")
+        .unwrap();
+    let mut state = ScheduleState::default();
+    env.set_key(events::EVENTS_DISABLE_ENV, "1");
+    for _ in 0..3 {
+        record_outcome_local(root, &mut state, guard, now, &hard_timeout, None);
+    }
+    assert!(!state.tasks[&guard.name].landing_health_timeout_alerted);
+    env.set_key(events::EVENTS_DISABLE_ENV, "0");
+    record_outcome_local(root, &mut state, guard, now, &hard_timeout, None);
+    assert!(state.tasks[&guard.name].landing_health_timeout_alerted);
+}
+
 // trace:BUG-2762 | ai:codex
 #[test]
 fn bug_2762_repository_job_commands_are_allowlisted() {

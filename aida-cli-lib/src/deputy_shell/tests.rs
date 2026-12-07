@@ -3567,3 +3567,53 @@ fn task3919_a_submit_waits_out_the_exec_window_only_with_the_marker() {
     assert!(socket::connect_through_reexec(&f.q, &path).is_ok());
     drop(server.join().unwrap());
 }
+
+/// BUG-2830 AC1: only this process's own exited child at the recorded start
+/// time is reaped; afterwards it is no longer a (defunct) child.
+// trace:BUG-2830 | ai:claude
+#[test]
+#[cfg(target_os = "linux")]
+fn bug2830_reap_inherited_reaps_only_our_zombie() {
+    let ticks = |pid: u32| -> (String, u64) {
+        let stat = std::fs::read_to_string(format!("/proc/{pid}/stat")).unwrap();
+        let fields: Vec<&str> = stat[stat.rfind(')').unwrap() + 1..]
+            .split_whitespace()
+            .collect();
+        (fields[0].to_string(), fields[19].parse().unwrap())
+    };
+    let mut live = std::process::Command::new("sleep")
+        .arg("60")
+        .spawn()
+        .unwrap();
+    assert_eq!(
+        runner::reap_inherited(live.id(), ticks(live.id()).1),
+        runner::Reap::NotOurs
+    );
+    assert!(
+        live.try_wait().unwrap().is_none(),
+        "a live child is untouched"
+    );
+    for _ in 0..3 {
+        let child = std::process::Command::new("sh")
+            .args(["-c", "exit 7"])
+            .spawn()
+            .unwrap();
+        let pid = child.id();
+        drop(child); // never waited on
+        let deadline = std::time::Instant::now() + Duration::from_secs(10);
+        while ticks(pid).0 != "Z" {
+            assert!(std::time::Instant::now() < deadline, "child never exited");
+            std::thread::sleep(Duration::from_millis(10));
+        }
+        let start = ticks(pid).1;
+        use runner::Reap;
+        assert_eq!(runner::reap_inherited(pid, start + 1), Reap::NotOurs);
+        assert_eq!(runner::reap_inherited(pid, start), Reap::Reaped(Some(7)));
+        assert_eq!(runner::reap_inherited(pid, start), Reap::NotOurs);
+        let mut status = 0;
+        let gone = unsafe { libc::waitpid(pid as libc::pid_t, &mut status, libc::WNOHANG) };
+        assert_eq!(gone, -1, "no defunct child remains");
+    }
+    live.kill().unwrap();
+    live.wait().unwrap();
+}

@@ -1,0 +1,4259 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>AIDA Review Workbench</title>
+<link rel="icon" type="image/png" href="data:image/png;base64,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" />
+<style>
+  :root {
+    --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    --font-mono: "JetBrains Mono", "Fira Code", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    --radius-sm: 6px;
+    --radius-md: 10px;
+    --radius-lg: 14px;
+    --transition: 140ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+
+  [data-theme="dark"] {
+    --bg-app: #0c0e12;
+    --bg-surface: #12151c;
+    --bg-surface-2: #171b24;
+    --bg-surface-3: #1e2430;
+    --bg-hover: #1b202b;
+    --bg-selected: #1c2436;
+    --border: #232938;
+    --border-strong: #323b50;
+    --text-primary: #eef1f7;
+    --text-secondary: #9aa4b8;
+    --text-muted: #68738a;
+    --accent: #6e9eff;
+    --accent-soft: rgba(110, 158, 255, 0.14);
+    --accent-border: rgba(110, 158, 255, 0.35);
+
+    --crit: #ff6b72;
+    --crit-bg: rgba(255, 107, 114, 0.13);
+    --crit-border: rgba(255, 107, 114, 0.36);
+    --high: #f97560;
+    --high-bg: rgba(249, 117, 96, 0.13);
+    --high-border: rgba(249, 117, 96, 0.36);
+    --med: #ebb34c;
+    --med-bg: rgba(235, 179, 76, 0.13);
+    --med-border: rgba(235, 179, 76, 0.36);
+    --low: #7aa7e8;
+    --low-bg: rgba(122, 167, 232, 0.13);
+    --low-border: rgba(122, 167, 232, 0.32);
+
+    --ok: #3dd68c;
+    --ok-bg: rgba(61, 214, 140, 0.13);
+    --ok-border: rgba(61, 214, 140, 0.35);
+    --ok-solid: #1e9e63;
+    --ok-solid-hover: #24b672;
+
+    --refuted: #a796e8;
+    --refuted-bg: rgba(167, 150, 232, 0.13);
+    --refuted-border: rgba(167, 150, 232, 0.35);
+
+    --diff-bg: #0e1117;
+    --diff-gutter: #131720;
+    --diff-del-bg: rgba(248, 81, 73, 0.085);
+    --diff-del-word: rgba(248, 81, 73, 0.22);
+    --diff-del-gutter: rgba(248, 81, 73, 0.13);
+    --diff-add-bg: rgba(46, 160, 67, 0.085);
+    --diff-add-word: rgba(46, 160, 67, 0.22);
+    --diff-add-gutter: rgba(46, 160, 67, 0.13);
+    --diff-hunk-bg: rgba(110, 158, 255, 0.06);
+
+    --syn-kw: #d2a8ff;
+    --syn-str: #a5d6ff;
+    --syn-num: #79c0ff;
+    --syn-cm: #7d8590;
+    --syn-ty: #ffa657;
+    --syn-fn: #d2a8ff;
+    --syn-mac: #79c0ff;
+    --syn-attr: #e3b341;
+
+    --shadow-lg: 0 18px 48px rgba(0, 0, 0, 0.55);
+    --shadow-sm: 0 2px 8px rgba(0, 0, 0, 0.3);
+  }
+
+  [data-theme="light"] {
+    --bg-app: #f6f4ef;
+    --bg-surface: #ffffff;
+    --bg-surface-2: #faf9f5;
+    --bg-surface-3: #f0ede5;
+    --bg-hover: #f4f2ec;
+    --bg-selected: #eef4ff;
+    --border: #e3dfd4;
+    --border-strong: #cbc5b7;
+    --text-primary: #1a1d24;
+    --text-secondary: #4e5668;
+    --text-muted: #7c8496;
+    --accent: #2563eb;
+    --accent-soft: rgba(37, 99, 235, 0.1);
+    --accent-border: rgba(37, 99, 235, 0.3);
+
+    --crit: #c81e32;
+    --crit-bg: #fef1f2;
+    --crit-border: #f8c7cc;
+    --high: #c8431e;
+    --high-bg: #fff4ef;
+    --high-border: #f7cdbc;
+    --med: #9a6700;
+    --med-bg: #fef8e7;
+    --med-border: #f0d797;
+    --low: #275eb8;
+    --low-bg: #eff5ff;
+    --low-border: #c5dafc;
+
+    --ok: #157f4b;
+    --ok-bg: #edfbf3;
+    --ok-border: #b6e7cc;
+    --ok-solid: #15804c;
+    --ok-solid-hover: #126b40;
+
+    --refuted: #6548c7;
+    --refuted-bg: #f4f1fe;
+    --refuted-border: #d7ccfa;
+
+    --diff-bg: #ffffff;
+    --diff-gutter: #f8f7f3;
+    --diff-del-bg: #fff5f5;
+    --diff-del-word: #ffd8d6;
+    --diff-del-gutter: #ffebe9;
+    --diff-add-bg: #f1fbf4;
+    --diff-add-word: #c6f0d2;
+    --diff-add-gutter: #e1f8e8;
+    --diff-hunk-bg: #f3f6fb;
+
+    --syn-kw: #cf222e;
+    --syn-str: #0a3069;
+    --syn-num: #0550ae;
+    --syn-cm: #6e7781;
+    --syn-ty: #953800;
+    --syn-fn: #8250df;
+    --syn-mac: #0550ae;
+    --syn-attr: #953800;
+
+    --shadow-lg: 0 18px 48px rgba(20, 24, 34, 0.16);
+    --shadow-sm: 0 1px 4px rgba(20, 24, 34, 0.06);
+  }
+
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0;
+    padding: 0;
+    height: 100%;
+    background: var(--bg-app);
+    color: var(--text-primary);
+    font-family: var(--font-sans);
+    font-size: 13.5px;
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+    overflow: hidden;
+  }
+
+  button, input, textarea, select {
+    font-family: inherit;
+    font-size: inherit;
+    color: inherit;
+  }
+
+  .mono {
+    font-family: var(--font-mono);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .shell {
+    display: grid;
+    grid-template-rows: 54px 1fr;
+    height: 100vh;
+    width: 100vw;
+  }
+
+  .topbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+    padding: 0 18px;
+    background: var(--bg-surface);
+    border-bottom: 1px solid var(--border);
+    z-index: 20;
+  }
+
+  .brand-group {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-width: 0;
+  }
+
+  .brand-mark {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-weight: 700;
+    font-size: 13.5px;
+    letter-spacing: -0.01em;
+    white-space: nowrap;
+  }
+
+  .brand-logo {
+    width: 28px;
+    height: 28px;
+    border-radius: 6px;
+    display: block;
+    object-fit: contain;
+    flex-shrink: 0;
+  }
+
+  .divider-v {
+    width: 1px;
+    height: 18px;
+    background: var(--border);
+    flex-shrink: 0;
+  }
+
+  .context-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 3px 9px;
+    border-radius: 999px;
+    background: var(--bg-surface-2);
+    border: 1px solid var(--border);
+    font-size: 12px;
+    color: var(--text-secondary);
+    white-space: nowrap;
+    max-width: 340px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .context-pill strong {
+    color: var(--text-primary);
+    font-weight: 600;
+  }
+
+  .sarif-select {
+    padding: 4px 10px;
+    border-radius: 999px;
+    background: var(--bg-surface-2);
+    border: 1px solid var(--border);
+    color: var(--text-primary);
+    font-size: 12px;
+    max-width: 310px;
+    cursor: pointer;
+    outline: none;
+  }
+  .sarif-select:hover, .sarif-select:focus {
+    border-color: var(--accent-border);
+  }
+
+  .sandbox-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 3px 9px;
+    border-radius: 999px;
+    background: var(--ok-bg);
+    border: 1px solid var(--ok-border);
+    color: var(--ok);
+    font-size: 11.5px;
+    font-weight: 600;
+    white-space: nowrap;
+  }
+
+  .sandbox-dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--ok);
+  }
+
+  .topbar-right {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-shrink: 0;
+  }
+
+  .progress-wrap {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    padding: 4px 10px;
+    border-radius: 999px;
+    background: var(--bg-surface-2);
+    border: 1px solid var(--border);
+    font-size: 12px;
+    color: var(--text-secondary);
+  }
+
+  .progress-bar-track {
+    width: 64px;
+    height: 5px;
+    border-radius: 999px;
+    background: var(--bg-surface-3);
+    overflow: hidden;
+  }
+
+  .progress-bar-fill {
+    height: 100%;
+    background: var(--ok);
+    border-radius: 999px;
+    transition: width 260ms ease;
+  }
+
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    padding: 6px 11px;
+    border-radius: var(--radius-sm);
+    border: 1px solid var(--border);
+    background: var(--bg-surface-2);
+    color: var(--text-primary);
+    font-size: 12.5px;
+    font-weight: 550;
+    cursor: pointer;
+    transition: background var(--transition), border-color var(--transition), color var(--transition), transform 80ms ease;
+    white-space: nowrap;
+  }
+
+  .btn:hover:not(:disabled) {
+    background: var(--bg-hover);
+    border-color: var(--border-strong);
+  }
+
+  .btn:active:not(:disabled) { transform: translateY(0.5px); }
+  .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+
+  .btn-primary {
+    background: var(--ok-solid);
+    border-color: transparent;
+    color: #fff;
+  }
+  .btn-primary:hover:not(:disabled) {
+    background: var(--ok-solid-hover);
+    border-color: transparent;
+  }
+
+  .btn-accent {
+    background: var(--accent-soft);
+    border-color: var(--accent-border);
+    color: var(--accent);
+  }
+  .btn-accent:hover:not(:disabled) {
+    background: rgba(110, 158, 255, 0.22);
+    border-color: var(--accent);
+  }
+
+  .btn-danger-ghost {
+    background: transparent;
+    border-color: var(--border);
+    color: var(--text-secondary);
+  }
+  .btn-danger-ghost:hover:not(:disabled) {
+    background: var(--crit-bg);
+    border-color: var(--crit-border);
+    color: var(--crit);
+  }
+
+  .btn-icon { padding: 6px 8px; }
+
+  .kbd {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 18px;
+    height: 18px;
+    padding: 0 4px;
+    border-radius: 4px;
+    background: var(--bg-surface-3);
+    border: 1px solid var(--border-strong);
+    font-family: var(--font-mono);
+    font-size: 10.5px;
+    color: var(--text-muted);
+    line-height: 1;
+  }
+
+  .btn-primary .kbd {
+    background: rgba(255,255,255,0.18);
+    border-color: rgba(255,255,255,0.28);
+    color: #fff;
+  }
+
+  .body-split {
+    display: grid;
+    grid-template-columns: 344px 1fr;
+    min-height: 0;
+    overflow: hidden;
+  }
+
+  .rail {
+    display: flex;
+    flex-direction: column;
+    background: var(--bg-surface);
+    border-right: 1px solid var(--border);
+    min-height: 0;
+    overflow: hidden;
+  }
+
+  .rail-controls {
+    padding: 12px 12px 10px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    gap: 9px;
+  }
+
+  .mode-tabs {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    padding: 3px;
+    border-radius: 8px;
+    background: var(--bg-surface-2);
+    border: 1px solid var(--border);
+    gap: 3px;
+  }
+
+  .mode-tab {
+    padding: 5px 8px;
+    border: none;
+    border-radius: 6px;
+    background: transparent;
+    color: var(--text-secondary);
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    transition: all var(--transition);
+  }
+
+  .mode-tab.active {
+    background: var(--bg-surface);
+    color: var(--text-primary);
+    box-shadow: var(--shadow-sm);
+  }
+
+  .tab-count {
+    padding: 0 6px;
+    border-radius: 999px;
+    background: var(--bg-surface-3);
+    font-size: 11px;
+    font-family: var(--font-mono);
+    color: var(--text-secondary);
+  }
+
+  .search-row { display: flex; gap: 6px; }
+  .search-box { position: relative; flex: 1; }
+  .search-input {
+    width: 100%;
+    padding: 6px 28px 6px 28px;
+    border-radius: var(--radius-sm);
+    border: 1px solid var(--border);
+    background: var(--bg-surface-2);
+    font-size: 12.5px;
+    outline: none;
+    transition: border-color var(--transition);
+  }
+  .search-input:focus { border-color: var(--accent); }
+  .search-icon {
+    position: absolute;
+    left: 9px;
+    top: 50%;
+    transform: translateY(-50%);
+    color: var(--text-muted);
+    font-size: 12px;
+    pointer-events: none;
+  }
+  .search-kbd {
+    position: absolute;
+    right: 7px;
+    top: 50%;
+    transform: translateY(-50%);
+    pointer-events: none;
+  }
+
+  .filter-chips { display: flex; flex-wrap: wrap; gap: 5px; }
+  .chip {
+    padding: 3px 8px;
+    border-radius: 999px;
+    border: 1px solid var(--border);
+    background: transparent;
+    color: var(--text-secondary);
+    font-size: 11.5px;
+    font-weight: 550;
+    cursor: pointer;
+    transition: all var(--transition);
+  }
+  .chip:hover { border-color: var(--border-strong); color: var(--text-primary); }
+  .chip.active {
+    background: var(--accent-soft);
+    border-color: var(--accent-border);
+    color: var(--accent);
+  }
+
+  .rail-list {
+    flex: 1;
+    overflow-y: auto;
+    padding: 8px;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+
+  .group-header {
+    padding: 8px 8px 4px;
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--text-muted);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+
+  .finding-row {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    padding: 10px 11px 10px 14px;
+    border-radius: 8px;
+    border: 1px solid transparent;
+    background: transparent;
+    cursor: pointer;
+    text-align: left;
+    transition: background var(--transition), border-color var(--transition);
+  }
+
+  .finding-row::before {
+    content: "";
+    position: absolute;
+    left: 4px;
+    top: 10px;
+    bottom: 10px;
+    width: 3px;
+    border-radius: 3px;
+    background: var(--row-sev-color, var(--border));
+    opacity: 0.85;
+  }
+
+  .finding-row:hover { background: var(--bg-hover); }
+  .finding-row.selected { background: var(--bg-selected); border-color: var(--accent-border); }
+  .finding-row.dimmed { opacity: 0.62; }
+
+  .row-top { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+  .row-id-sev { display: flex; align-items: center; gap: 6px; font-size: 11px; font-weight: 700; }
+
+  .sev-badge {
+    display: inline-flex;
+    align-items: center;
+    padding: 1px 6px;
+    border-radius: 4px;
+    font-size: 10.5px;
+    font-weight: 700;
+    letter-spacing: 0.03em;
+    text-transform: uppercase;
+    border: 1px solid transparent;
+  }
+  .sev-critical { color: var(--crit); background: var(--crit-bg); border-color: var(--crit-border); }
+  .sev-high { color: var(--high); background: var(--high-bg); border-color: var(--high-border); }
+  .sev-medium { color: var(--med); background: var(--med-bg); border-color: var(--med-border); }
+  .sev-low { color: var(--low); background: var(--low-bg); border-color: var(--low-border); }
+
+  .state-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 1px 6px;
+    border-radius: 999px;
+    font-size: 10.5px;
+    font-weight: 600;
+    border: 1px solid var(--border);
+    background: var(--bg-surface-2);
+    color: var(--text-secondary);
+  }
+  .state-pill.applied { color: var(--ok); background: var(--ok-bg); border-color: var(--ok-border); }
+  .state-pill.ready { color: var(--accent); background: var(--accent-soft); border-color: var(--accent-border); }
+  .state-pill.dismissed { color: var(--text-muted); background: var(--bg-surface-3); }
+  .state-pill.refuted { color: var(--refuted); background: var(--refuted-bg); border-color: var(--refuted-border); }
+
+  .row-title {
+    font-size: 12.8px;
+    font-weight: 600;
+    color: var(--text-primary);
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+
+  .row-loc {
+    font-size: 11.5px;
+    color: var(--text-muted);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .row-loc-path { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+  .workspace {
+    overflow-y: auto;
+    padding: 20px 26px 40px;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    min-height: 0;
+  }
+
+  .card {
+    background: var(--bg-surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    box-shadow: var(--shadow-sm);
+    overflow: hidden;
+  }
+  .card-pad { padding: 18px 20px; }
+
+  .detail-header { display: flex; flex-direction: column; gap: 14px; }
+  .detail-meta-row { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px; }
+  .detail-badges { display: flex; align-items: center; flex-wrap: wrap; gap: 7px; }
+
+  .meta-tag {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 2px 8px;
+    border-radius: 5px;
+    background: var(--bg-surface-2);
+    border: 1px solid var(--border);
+    font-size: 11.5px;
+    color: var(--text-secondary);
+  }
+  .anchor-tag { color: var(--ok); background: var(--ok-bg); border-color: var(--ok-border); font-weight: 600; }
+  .reanchored-tag { color: var(--med); background: var(--med-bg); border-color: var(--med-border); font-weight: 600; }
+  .stale-tag { color: var(--crit); background: var(--crit-bg); border-color: var(--crit-border); font-weight: 600; }
+
+  .detail-title {
+    margin: 0;
+    font-size: 17px;
+    font-weight: 700;
+    letter-spacing: -0.015em;
+    line-height: 1.35;
+  }
+
+  .detail-desc {
+    margin: 0;
+    color: var(--text-secondary);
+    font-size: 13.5px;
+    line-height: 1.6;
+    white-space: pre-wrap;
+  }
+
+  .detail-desc code {
+    font-family: var(--font-mono);
+    font-size: 12px;
+    padding: 1px 5px;
+    border-radius: 4px;
+    background: var(--bg-surface-3);
+    color: var(--text-primary);
+  }
+
+  .msg-code-block {
+    margin: 10px 0 2px;
+    border-radius: var(--radius-sm);
+    border: 1px solid var(--border);
+    background: var(--diff-bg);
+    overflow: hidden;
+    white-space: normal;
+  }
+  .msg-code-kicker {
+    padding: 5px 11px;
+    font-size: 10.5px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--ok);
+    background: var(--bg-surface-2);
+    border-bottom: 1px solid var(--border);
+  }
+  details.msg-code-block > summary.msg-code-kicker {
+    cursor: pointer;
+    list-style: none;
+    user-select: none;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    border-bottom: 0;
+  }
+  details.msg-code-block > summary.msg-code-kicker::-webkit-details-marker { display: none; }
+  details.msg-code-block > summary.msg-code-kicker::before {
+    content: "▸";
+    font-size: 11px;
+    color: var(--text-muted);
+    transition: transform 0.12s ease;
+  }
+  details.msg-code-block[open] > summary.msg-code-kicker {
+    border-bottom: 1px solid var(--border);
+  }
+  details.msg-code-block[open] > summary.msg-code-kicker::before {
+    content: "▾";
+  }
+  details.msg-code-block > summary.msg-code-kicker:hover {
+    background: var(--bg-hover);
+  }
+  .msg-code-pre {
+    margin: 0;
+    padding: 10px 12px;
+    font-family: var(--font-mono);
+    font-size: 12.2px;
+    line-height: 1.58;
+    tab-size: 4;
+    white-space: pre;
+    overflow-x: auto;
+    color: var(--text-primary);
+    background: var(--diff-bg);
+  }
+
+  .action-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 10px;
+    padding-top: 12px;
+    border-top: 1px solid var(--border);
+  }
+  .action-left, .action-right { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
+
+  .feedback-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 8px;
+    padding-top: 10px;
+    border-top: 1px dashed var(--border);
+  }
+  .fb-group { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; }
+  .fb-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 4px 10px;
+    border-radius: 999px;
+    border: 1px solid var(--border);
+    background: var(--bg-surface-2);
+    color: var(--text-secondary);
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background 0.12s, border-color 0.12s, color 0.12s;
+  }
+  .fb-btn:hover { background: var(--bg-hover); color: var(--text-primary); border-color: var(--border-strong); }
+  .fb-btn.active-up { background: var(--accent-soft); border-color: var(--accent-border); color: var(--accent); }
+  .fb-btn.active-down { background: var(--crit-bg); border-color: var(--crit-border); color: var(--crit); }
+  .fb-btn.active-approve { background: var(--ok-bg); border-color: var(--ok-border); color: var(--ok); }
+  .fb-author-btn {
+    padding: 3px 9px;
+    border-radius: 999px;
+    border: 1px solid var(--border);
+    background: transparent;
+    color: var(--text-muted);
+    font-size: 11.5px;
+    cursor: pointer;
+  }
+  .fb-author-btn:hover { color: var(--text-primary); border-color: var(--border-strong); }
+  .fb-comments-box {
+    margin-top: 10px;
+    padding: 12px 14px;
+    border-radius: var(--radius-sm);
+    border: 1px solid var(--border);
+    background: var(--bg-surface-2);
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .fb-comment-item {
+    display: flex;
+    gap: 9px;
+    align-items: flex-start;
+  }
+  .fb-avatar {
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    background: var(--accent-soft);
+    border: 1px solid var(--accent-border);
+    color: var(--accent);
+    font-size: 10.5px;
+    font-weight: 700;
+    display: grid;
+    place-items: center;
+    flex-shrink: 0;
+  }
+  .fb-comment-body { flex: 1; min-width: 0; }
+  .fb-comment-meta { display: flex; align-items: center; gap: 7px; font-size: 11.5px; color: var(--text-muted); margin-bottom: 2px; }
+  .fb-comment-meta strong { color: var(--text-primary); }
+  .fb-comment-text { font-size: 12.8px; color: var(--text-primary); white-space: pre-wrap; }
+  .fb-mini { font-size: 10.5px; color: var(--text-muted); display: inline-flex; gap: 5px; margin-left: 6px; }
+  .fb-mini .fb-ok { color: var(--ok); font-weight: 600; }
+
+  .dropdown-wrap { position: relative; }
+  .dropdown-menu {
+    position: absolute;
+    right: 0;
+    top: calc(100% + 6px);
+    min-width: 220px;
+    background: var(--bg-surface);
+    border: 1px solid var(--border-strong);
+    border-radius: var(--radius-md);
+    box-shadow: var(--shadow-lg);
+    padding: 5px;
+    z-index: 40;
+    display: none;
+  }
+  .dropdown-menu.open { display: block; }
+  .dropdown-item {
+    width: 100%;
+    text-align: left;
+    padding: 7px 10px;
+    border: none;
+    border-radius: 6px;
+    background: transparent;
+    cursor: pointer;
+    display: flex;
+    flex-direction: column;
+    gap: 1px;
+  }
+  .dropdown-item:hover { background: var(--bg-hover); }
+  .dropdown-item strong { font-size: 12.5px; font-weight: 600; }
+  .dropdown-item span { font-size: 11px; color: var(--text-muted); }
+
+  .refuted-box {
+    padding: 14px 16px;
+    border-radius: var(--radius-md);
+    background: var(--refuted-bg);
+    border: 1px solid var(--refuted-border);
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .refuted-box-title {
+    font-size: 12px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--refuted);
+  }
+
+  .diff-toolbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 10px;
+    padding: 10px 16px;
+    background: var(--bg-surface-2);
+    border-bottom: 1px solid var(--border);
+  }
+  .diff-file-info { display: flex; align-items: center; gap: 10px; font-size: 12.5px; font-weight: 600; }
+  .diff-stats { display: inline-flex; gap: 6px; font-size: 11.5px; font-family: var(--font-mono); }
+  .stat-add { color: var(--ok); }
+  .stat-del { color: var(--crit); }
+
+  .segmented {
+    display: inline-flex;
+    padding: 2px;
+    border-radius: 7px;
+    background: var(--bg-surface-3);
+    border: 1px solid var(--border);
+  }
+  .seg-btn {
+    padding: 4px 9px;
+    border: none;
+    border-radius: 5px;
+    background: transparent;
+    color: var(--text-secondary);
+    font-size: 11.5px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .seg-btn.active {
+    background: var(--bg-surface);
+    color: var(--text-primary);
+    box-shadow: var(--shadow-sm);
+  }
+
+  .check-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 2px 8px;
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 600;
+    font-family: var(--font-mono);
+  }
+  .check-pill.pass { color: var(--ok); background: var(--ok-bg); border: 1px solid var(--ok-border); }
+  .check-pill.warn { color: var(--med); background: var(--med-bg); border: 1px solid var(--med-border); }
+  .check-pill.fail { color: var(--crit); background: var(--crit-bg); border: 1px solid var(--crit-border); }
+
+  .diff-scroll { overflow-x: auto; background: var(--diff-bg); }
+  .diff-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-family: var(--font-mono);
+    font-size: 12.3px;
+    line-height: 1.62;
+    tab-size: 4;
+  }
+  .diff-table td { padding: 0; vertical-align: top; }
+  .diff-hunk td {
+    background: var(--diff-hunk-bg);
+    color: var(--text-muted);
+    padding: 5px 12px;
+    font-size: 11.5px;
+    border-top: 1px solid var(--border);
+    border-bottom: 1px solid var(--border);
+  }
+  .diff-ln {
+    width: 46px;
+    min-width: 46px;
+    padding: 0 9px !important;
+    text-align: right;
+    color: var(--text-muted);
+    background: var(--diff-gutter);
+    user-select: none;
+    border-right: 1px solid var(--border);
+    font-size: 11.5px;
+  }
+  .diff-sign { width: 22px; min-width: 22px; text-align: center; user-select: none; font-weight: 700; }
+  .diff-code { padding: 0 14px 0 4px !important; white-space: pre; }
+  .diff-row-del .diff-ln { background: var(--diff-del-gutter); color: var(--crit); }
+  .diff-row-del .diff-sign, .diff-row-del .diff-code { background: var(--diff-del-bg); }
+  .diff-row-del .diff-sign { color: var(--crit); }
+  .diff-row-add .diff-ln { background: var(--diff-add-gutter); color: var(--ok); }
+  .diff-row-add .diff-sign, .diff-row-add .diff-code { background: var(--diff-add-bg); }
+  .diff-row-add .diff-sign { color: var(--ok); }
+  .diff-gutter-only .diff-row-del .diff-code,
+  .diff-gutter-only .diff-row-add .diff-code,
+  .diff-gutter-only .diff-code-del,
+  .diff-gutter-only .diff-code-add { background: transparent !important; }
+  .diff-gutter-only .word-del,
+  .diff-gutter-only .word-add { background: transparent !important; }
+  .diff-code-del { background: var(--diff-del-bg); }
+  .diff-code-add { background: var(--diff-add-bg); }
+  .diff-ln-del { background: var(--diff-del-gutter); color: var(--crit); }
+  .diff-ln-add { background: var(--diff-add-gutter); color: var(--ok); }
+  .diff-sign-del { background: var(--diff-del-bg); color: var(--crit); }
+  .diff-sign-add { background: var(--diff-add-bg); color: var(--ok); }
+  .diff-gutter-only .diff-sign-del,
+  .diff-gutter-only .diff-sign-add { background: transparent !important; }
+  .diff-split-sep { border-left: 1px solid var(--border); }
+  .diff-empty-cell { background: var(--bg-surface-2); opacity: 0.45; }
+  .word-del { background: var(--diff-del-word); border-radius: 3px; padding: 1px 0; }
+  .word-add { background: var(--diff-add-word); border-radius: 3px; padding: 1px 0; }
+
+  .syn-kw { color: var(--syn-kw); font-weight: 500; }
+  .syn-str { color: var(--syn-str); }
+  .syn-num { color: var(--syn-num); }
+  .syn-cm { color: var(--syn-cm); font-style: italic; }
+  .syn-ty { color: var(--syn-ty); }
+  .syn-fn { color: var(--syn-fn); }
+  .syn-mac { color: var(--syn-mac); font-weight: 600; }
+  .syn-attr { color: var(--syn-attr); }
+
+  .nofix-panel {
+    padding: 20px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    flex-wrap: wrap;
+    background: var(--bg-surface-2);
+    border-top: 1px solid var(--border);
+  }
+  .nofix-copy { display: flex; flex-direction: column; gap: 4px; max-width: 580px; }
+  .nofix-copy strong { font-size: 13.5px; }
+  .nofix-copy span { font-size: 12.3px; color: var(--text-secondary); }
+
+  .propose-runner {
+    padding: 18px 20px;
+    background: var(--bg-surface-2);
+    border-top: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 12.8px;
+    font-weight: 600;
+  }
+
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .spinner {
+    width: 14px;
+    height: 14px;
+    border: 2px solid var(--accent-border);
+    border-top-color: var(--accent);
+    border-radius: 50%;
+    display: inline-block;
+    animation: spin 0.7s linear infinite;
+  }
+
+  .editor-wrap {
+    padding: 16px;
+    background: var(--bg-surface-2);
+    border-top: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .editor-header { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+  .editor-stage {
+    position: relative;
+    min-height: 126px;
+    border-radius: var(--radius-sm);
+    border: 1px solid var(--accent-border);
+    background: var(--diff-bg);
+    overflow: hidden;
+  }
+  .editor-stage:focus-within { border-color: var(--accent); }
+  .editor-highlight, .editor-textarea {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 12px;
+    width: 100%;
+    min-height: 126px;
+    max-height: 360px;
+    font-family: var(--font-mono);
+    font-size: 12.5px;
+    line-height: 1.6;
+    tab-size: 4;
+    white-space: pre;
+    overflow: auto;
+    border: 0;
+  }
+  .editor-highlight {
+    pointer-events: none;
+    color: var(--text-primary);
+  }
+  .editor-textarea {
+    position: absolute;
+    inset: 0;
+    height: 100%;
+    background: transparent;
+    color: transparent;
+    -webkit-text-fill-color: transparent;
+    caret-color: var(--text-primary);
+    resize: none;
+    outline: none;
+  }
+  .editor-textarea::selection {
+    background: rgba(99, 102, 241, 0.28);
+  }
+
+  /* Decision Brief & Explain Panel */
+  .explain-card {
+    border-color: var(--accent-border);
+  }
+  .explain-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 12px 18px;
+    background: var(--bg-surface-2);
+    border-bottom: 1px solid var(--border);
+  }
+  .explain-title {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 13px;
+    font-weight: 700;
+  }
+  .explain-body {
+    padding: 16px 18px;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+  .explain-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+    gap: 12px;
+  }
+  .explain-box {
+    padding: 13px 15px;
+    border-radius: var(--radius-md);
+    background: var(--bg-surface-2);
+    border: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .explain-box.tradeoff {
+    background: var(--med-bg);
+    border-color: var(--med-border);
+  }
+  .explain-kicker {
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--text-muted);
+  }
+  .explain-box.tradeoff .explain-kicker { color: var(--med); }
+  .explain-text {
+    font-size: 13px;
+    line-height: 1.6;
+    color: var(--text-primary);
+    white-space: pre-wrap;
+  }
+  .explain-text code, .qa-bubble code, .alt-card code {
+    font-family: var(--font-mono);
+    font-size: 11.8px;
+    padding: 1px 5px;
+    border-radius: 4px;
+    background: var(--bg-surface-3);
+  }
+  .explain-list {
+    margin: 0;
+    padding-left: 18px;
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    font-size: 12.8px;
+    color: var(--text-primary);
+  }
+  .alt-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+    gap: 12px;
+  }
+  .alt-card {
+    padding: 13px 14px;
+    border-radius: var(--radius-md);
+    background: var(--bg-surface-2);
+    border: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .alt-card-head {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .alt-card-title {
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--text-primary);
+  }
+  .alt-pros-cons {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    font-size: 12px;
+    color: var(--text-secondary);
+  }
+  .alt-pro { color: var(--ok); font-weight: 700; margin-right: 4px; }
+  .alt-con { color: var(--high); font-weight: 700; margin-right: 4px; }
+  .verify-list {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .verify-item {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+    font-size: 12.6px;
+    color: var(--text-secondary);
+    cursor: pointer;
+  }
+  .verify-item input { margin-top: 3px; accent-color: var(--ok); }
+  .qa-section {
+    border-top: 1px solid var(--border);
+    padding-top: 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .qa-thread {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .qa-turn {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .qa-q {
+    font-size: 12.5px;
+    font-weight: 600;
+    color: var(--accent);
+  }
+  .qa-bubble {
+    padding: 10px 13px;
+    border-radius: var(--radius-sm);
+    background: var(--bg-surface-2);
+    border: 1px solid var(--border);
+    font-size: 12.8px;
+    line-height: 1.6;
+    white-space: pre-wrap;
+    color: var(--text-primary);
+  }
+  .qa-form {
+    display: flex;
+    gap: 8px;
+  }
+  .qa-input {
+    flex: 1;
+    padding: 7px 11px;
+    border-radius: var(--radius-sm);
+    border: 1px solid var(--border);
+    background: var(--bg-surface-2);
+    font-size: 12.8px;
+    outline: none;
+  }
+  .qa-input:focus { border-color: var(--accent); }
+
+  .modal-backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.62);
+    backdrop-filter: blur(3px);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    z-index: 60;
+    padding: 20px;
+  }
+  .modal-backdrop.open { display: flex; }
+  .modal {
+    width: min(780px, 100%);
+    max-height: 85vh;
+    background: var(--bg-surface);
+    border: 1px solid var(--border-strong);
+    border-radius: var(--radius-lg);
+    box-shadow: var(--shadow-lg);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+  .modal-head {
+    padding: 14px 18px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .modal-head h3 { margin: 0; font-size: 14.5px; font-weight: 700; }
+  .modal-body { padding: 16px 18px; overflow-y: auto; flex: 1; }
+  .modal-foot {
+    padding: 12px 18px;
+    border-top: 1px solid var(--border);
+    display: flex;
+    justify-content: flex-end;
+    gap: 8px;
+    background: var(--bg-surface-2);
+  }
+  .code-export {
+    margin: 0;
+    padding: 14px;
+    border-radius: var(--radius-sm);
+    background: var(--diff-bg);
+    border: 1px solid var(--border);
+    font-family: var(--font-mono);
+    font-size: 12px;
+    line-height: 1.55;
+    overflow-x: auto;
+    white-space: pre;
+    max-height: 55vh;
+  }
+  .shortcut-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px 20px; }
+  .shortcut-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 6px 0;
+    border-bottom: 1px solid var(--border);
+    font-size: 12.5px;
+  }
+
+  .toast-stack {
+    position: fixed;
+    right: 20px;
+    bottom: 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    z-index: 80;
+  }
+  .toast {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 10px 14px;
+    border-radius: var(--radius-md);
+    background: var(--bg-surface);
+    border: 1px solid var(--border-strong);
+    box-shadow: var(--shadow-lg);
+    font-size: 12.5px;
+    animation: slideUp 160ms ease;
+  }
+  .toast.error { border-color: var(--crit-border); color: var(--crit); }
+  @keyframes slideUp {
+    from { opacity: 0; transform: translateY(10px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  .empty-state { padding: 40px 20px; text-align: center; color: var(--text-muted); font-size: 13px; }
+
+  /* Team Review Home Base */
+  .hub-view {
+    display: none;
+    overflow-y: auto;
+    padding: 22px 28px 44px;
+    background: var(--bg-app);
+  }
+  .hub-view.active { display: block; }
+  .hub-inner { max-width: 1120px; margin: 0 auto; display: flex; flex-direction: column; gap: 18px; }
+  .hub-hero {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 14px;
+    padding: 18px 22px;
+  }
+  .hub-hero h1 { margin: 0 0 4px; font-size: 18px; font-weight: 700; }
+  .hub-hero-sub { font-size: 12.6px; color: var(--text-secondary); display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
+  .hub-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
+  .hub-section-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin-bottom: 10px;
+  }
+  .hub-section-title { font-size: 13px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; color: var(--text-muted); }
+  .hub-pr-list { display: flex; flex-direction: column; gap: 10px; }
+  .hub-pr-card {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 14px;
+    padding: 14px 18px;
+    border-radius: var(--radius-md);
+    background: var(--bg-surface);
+    border: 1px solid var(--border);
+    transition: border-color 0.12s;
+  }
+  .hub-pr-card:hover { border-color: var(--border-strong); }
+  .hub-pr-main { display: flex; flex-direction: column; gap: 5px; min-width: 280px; flex: 1; }
+  .hub-pr-title-row { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
+  .hub-pr-num { font-family: var(--font-mono); font-weight: 700; font-size: 12.5px; color: var(--accent); }
+  .hub-pr-title { font-size: 14px; font-weight: 600; color: var(--text-primary); text-decoration: none; }
+  .hub-pr-title:hover { text-decoration: underline; }
+  .hub-pr-meta { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; font-size: 12px; color: var(--text-muted); }
+  .hub-pr-right { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
+  .fresh-pill { padding: 2px 9px; border-radius: 999px; font-size: 11px; font-weight: 700; }
+  .fresh-current { background: var(--ok-bg); color: var(--ok); border: 1px solid var(--ok-border); }
+  .fresh-stale { background: var(--med-bg); color: var(--med); border: 1px solid var(--med-border); }
+  .fresh-none { background: var(--bg-surface-3); color: var(--text-muted); border: 1px solid var(--border); }
+  .ci-pass { color: var(--ok); }
+  .ci-fail { color: var(--crit); }
+  .ci-pend { color: var(--med); }
+  .hub-scope-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 10px; }
+  .hub-scope-card {
+    padding: 13px 16px;
+    border-radius: var(--radius-md);
+    background: var(--bg-surface);
+    border: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .hub-scope-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .hub-subbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+  .hub-opts {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 12px;
+    font-size: 12.2px;
+    color: var(--text-secondary);
+  }
+  .hub-opt-check {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    cursor: pointer;
+    user-select: none;
+    padding: 4px 10px;
+    border-radius: 999px;
+    border: 1px solid var(--border);
+    background: var(--bg-surface);
+  }
+  .hub-opt-check:hover { border-color: var(--border-strong); color: var(--text-primary); }
+  .hub-opt-check input { accent-color: var(--accent); margin: 0; }
+
+  /* Work Items in Flight (AIDA / Jira / GitHub / GitLab / Custom) */
+  .wi-split {
+    display: grid;
+    grid-template-columns: 330px minmax(0, 1fr);
+    gap: 14px;
+    align-items: start;
+  }
+  .wi-list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .wi-item {
+    border: 1px solid var(--border);
+    background: var(--bg-surface);
+    border-radius: 10px;
+    padding: 11px 13px;
+    cursor: pointer;
+    text-align: left;
+    transition: border-color 120ms ease, background 120ms ease;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    color: var(--text-primary);
+    width: 100%;
+  }
+  .wi-item:hover { border-color: var(--border-strong); background: var(--bg-elevated); }
+  .wi-item.selected {
+    border-color: var(--accent-border);
+    background: var(--accent-soft);
+    box-shadow: inset 3px 0 0 var(--accent);
+  }
+  .wi-item-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .wi-key {
+    font-weight: 700;
+    font-size: 12.8px;
+    letter-spacing: 0.01em;
+  }
+  .wi-title {
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--text-primary);
+    line-height: 1.35;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+  .wi-title-muted { color: var(--text-muted); font-style: italic; font-weight: 400; }
+  .wi-meta-row {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+    font-size: 11.5px;
+    color: var(--text-muted);
+  }
+  .wi-badge {
+    font-size: 10.5px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    padding: 2px 7px;
+    border-radius: 999px;
+    border: 1px solid var(--border);
+    background: var(--bg-elevated);
+    color: var(--text-secondary);
+  }
+  .wi-prov-aida { border-color: var(--accent-border); color: var(--accent); background: var(--accent-soft); }
+  .wi-prov-jira { border-color: rgba(38, 132, 255, 0.4); color: #60a5fa; background: rgba(38, 132, 255, 0.12); }
+  .wi-prov-github { border-color: rgba(168, 85, 247, 0.4); color: #c084fc; background: rgba(168, 85, 247, 0.12); }
+  .wi-prov-gitlab { border-color: rgba(251, 146, 60, 0.45); color: #fb923c; background: rgba(251, 146, 60, 0.12); }
+  .wi-detail {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    padding: 16px 18px;
+  }
+  .wi-detail-head {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+  .wi-detail-title {
+    margin: 4px 0 0;
+    font-size: 16.5px;
+    line-height: 1.35;
+    color: var(--text-primary);
+  }
+  .wi-ac-box {
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    background: var(--bg-elevated);
+    padding: 10px 13px;
+  }
+  .wi-ac-title {
+    font-size: 11.5px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--text-secondary);
+    margin-bottom: 6px;
+  }
+  .wi-ac-list {
+    margin: 0;
+    padding-left: 18px;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    font-size: 12.8px;
+    line-height: 1.45;
+    color: var(--text-primary);
+  }
+  .wi-summary-pre {
+    margin: 0;
+    white-space: pre-wrap;
+    word-break: break-word;
+    font-size: 12.4px;
+    line-height: 1.5;
+    color: var(--text-secondary);
+    max-height: 180px;
+    overflow: auto;
+  }
+  .wi-drawer {
+    margin-bottom: 12px;
+    padding: 10px 14px;
+  }
+  .wi-drawer-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    flex-wrap: wrap;
+    cursor: pointer;
+    user-select: none;
+  }
+  .wi-drawer-body {
+    margin-top: 10px;
+    padding-top: 10px;
+    border-top: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  @media (max-width: 960px) {
+    .body-split { grid-template-columns: 280px 1fr; }
+    .wi-split { grid-template-columns: 1fr; }
+    .sandbox-pill { display: none; }
+  }
+</style>
+</head>
+<body>
+<div class="shell">
+  <header class="topbar">
+    <div class="brand-group">
+      <div class="brand-mark">
+        <img class="brand-logo" src="data:image/png;base64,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" width="28" height="28" alt="AIDA" />
+        <span>AIDA Review Workbench</span>
+      </div>
+      <span class="divider-v"></span>
+      <div class="segmented" title="Switch between Team Review Home Base (PR/MR inbox) and active Review Workbench">
+        <button class="seg-btn" id="navHomeBtn" data-page="hub">⌂ Home Base</button>
+        <button class="seg-btn active" id="navReviewBtn" data-page="workbench">Review</button>
+      </div>
+      <span class="context-pill mono" id="repoPill">Loading…</span>
+      <select class="sarif-select mono" id="sarifPicker" style="display:none" title="Switch between discovered SARIF review runs"></select>
+      <span class="sandbox-pill" title="Loopback-only server with session cookie auth. Propose-fixes runs in AIDA's zero-tool sandbox; writes are confined to this repo.">
+        <span class="sandbox-dot"></span>
+        Loopback · Confined Writes
+      </span>
+    </div>
+
+    <div class="topbar-right">
+      <div class="progress-wrap">
+        <div class="progress-bar-track"><div class="progress-bar-fill" id="progressFill" style="width:0%"></div></div>
+        <span id="progressLabel">0 / 0 triaged</span>
+      </div>
+      <button class="btn" id="btnTopSync" title="Conflict-free pull & push of team reviews & feedback via refs/aida/reviews">⇅ Sync</button>
+      <button class="btn" id="btnSaveSarif" style="display:none" title="Write updated SARIF to --out">Save SARIF</button>
+      <div class="dropdown-wrap">
+        <button class="btn" id="btnExportMenu" title="Export HTML report, Markdown, patch, SARIF, or waivers">Export ▾</button>
+        <div class="dropdown-menu" id="exportMenu" style="min-width:255px;">
+          <button class="dropdown-item" id="btnExportHtml">
+            <strong>HTML Report (.html)</strong>
+            <span>Self-contained shareable report with syntax highlighting</span>
+          </button>
+          <button class="dropdown-item" id="btnExportMd">
+            <strong>Markdown Report (.md)</strong>
+            <span>PR / issue summary with triage statuses &amp; fixes</span>
+          </button>
+          <button class="dropdown-item" id="btnExportPatch" style="border-top:1px solid var(--border);margin-top:4px;padding-top:8px;">
+            <strong>Unified Patch (.patch)</strong>
+            <span>Validated <code>git apply</code> diff for proposed fixes</span>
+          </button>
+          <button class="dropdown-item" id="btnExportSarif">
+            <strong>SARIF 2.1.0 (.sarif)</strong>
+            <span>Triaged findings, fixes &amp; suppressions JSON</span>
+          </button>
+          <button class="dropdown-item" id="btnExportWaivers" style="border-top:1px solid var(--border);margin-top:4px;padding-top:8px;">
+            <strong>Waivers Audit (.md)</strong>
+            <span>Repo-wide <code>aida-review:allow</code> register</span>
+          </button>
+          <button class="dropdown-item" id="btnExportFeedback">
+            <strong>Feedback Log (.jsonl)</strong>
+            <span>Append-only team votes, approvals &amp; comments</span>
+          </button>
+        </div>
+      </div>
+      <button class="btn btn-icon" id="btnTheme" title="Toggle light / dark theme (t)">☀</button>
+      <button class="btn btn-icon" id="btnHelp" title="Keyboard shortcuts (?)">?</button>
+    </div>
+  </header>
+
+  <main class="hub-view" id="hubView">
+    <div class="hub-inner" id="hubMount">
+      <div class="card card-pad empty-state">Loading Team Review Home Base…</div>
+    </div>
+  </main>
+
+  <div class="body-split" id="workbenchView">
+    <aside class="rail">
+      <div class="rail-controls">
+        <div class="mode-tabs">
+          <button class="mode-tab active" data-mode="confirmed">
+            Confirmed <span class="tab-count" id="countConfirmed">0</span>
+          </button>
+          <button class="mode-tab" data-mode="refuted">
+            Refuted <span class="tab-count" id="countRefuted">0</span>
+          </button>
+        </div>
+
+        <div class="search-row">
+          <div class="search-box">
+            <span class="search-icon">⌕</span>
+            <input class="search-input" id="searchInput" type="text" placeholder="Filter file, rule, message…" />
+            <span class="kbd search-kbd">/</span>
+          </div>
+          <button class="btn btn-icon" id="btnGroupToggle" title="Toggle grouping: Severity vs File">≡</button>
+        </div>
+
+        <div class="filter-chips" id="filterChips">
+          <button class="chip active" data-filter="all">All</button>
+          <button class="chip" data-filter="high">High+</button>
+          <button class="chip" data-filter="ready">Fix Ready</button>
+          <button class="chip" data-filter="pending">Pending</button>
+          <button class="chip" data-filter="applied">Applied</button>
+          <button class="chip" data-filter="dismissed">Dismissed</button>
+        </div>
+      </div>
+
+      <div class="rail-list" id="railList"></div>
+    </aside>
+
+    <main class="workspace" id="workspace">
+      <div id="workItemDrawerMount"></div>
+      <div id="detailMount"><div class="card card-pad empty-state">Loading review findings…</div></div>
+    </main>
+  </div>
+</div>
+
+<div class="modal-backdrop" id="modalBackdrop">
+  <div class="modal" role="dialog" aria-modal="true">
+    <div class="modal-head">
+      <h3 id="modalTitle">Export</h3>
+      <button class="btn btn-icon" id="modalClose">✕</button>
+    </div>
+    <div class="modal-body" id="modalBody"></div>
+    <div class="modal-foot" id="modalFoot"></div>
+  </div>
+</div>
+
+<div class="toast-stack" id="toastStack"></div>
+
+<script>
+let app = {
+  repoName: "",
+  projectRoot: "",
+  gitRef: "HEAD",
+  sarifPath: "",
+  outSarif: null,
+  files: {},
+  findings: [],
+  mode: "confirmed",
+  filter: "all",
+  groupBy: "severity",
+  search: "",
+  selectedId: null,
+  diffView: "split",
+  contextMode: "3",         // "3" | "15" | "full"
+  diffTint: "subtle",       // "subtle" | "gutter"
+  ignoreWhitespace: false,
+  diffCollapsed: false,
+  editorScheme: localStorage.getItem("aida_editor_scheme") || "vscode",
+  editingId: null,
+  editDraft: "",
+  proposingId: null,
+  explainingId: null,
+  askingId: null,
+  explainCollapsed: {},
+  commentsOpen: {},
+  defaultAuthor: "reviewer",
+  reviewerName: localStorage.getItem("aida_reviewer_name") || "",
+  feedbackPath: null,
+  remote: "origin",
+  syncRef: "refs/aida/reviews",
+  hasActiveReview: true,
+  activeScope: null,
+  activeWorkItems: [],
+  workItemDrawerOpen: true,
+  page: "workbench",        // "hub" | "workbench"
+  hubTab: "auto",           // "auto" | "work-items" | "prs" | "local" | "synced"
+  hubSelectedWorkItem: null,
+  hubFetchingWorkItemKey: null,
+  hubProposeFixes: true,
+  hubAdversarial: false,
+  hubData: null,
+  hubLoading: false,
+  hubReviewingScope: null,
+  syncing: false,
+  busy: false,
+  theme: "dark"
+};
+
+function activeReviewerName() {
+  return (app.reviewerName || "").trim() || app.defaultAuthor || "reviewer";
+}
+
+function authorInitials(name) {
+  const parts = String(name || "?").trim().split(/\s+/).filter(Boolean);
+  if (parts.length >= 2) return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
+  return String(parts[0] || "?").slice(0, 2).toUpperCase();
+}
+
+function formatShortTs(iso) {
+  if (!iso) return "";
+  try {
+    const d = new Date(iso);
+    if (isNaN(d.getTime())) return iso;
+    return d.toLocaleString(undefined, { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" });
+  } catch { return iso; }
+}
+
+async function apiJson(method, url, body) {
+  const opts = { method, credentials: "same-origin", headers: {} };
+  if (body !== undefined) {
+    opts.headers["Content-Type"] = "application/json";
+    opts.body = JSON.stringify(body);
+  }
+  const res = await fetch(url, opts);
+  const text = await res.text();
+  let data = null;
+  try { data = JSON.parse(text); } catch { data = { error: text }; }
+  if (!res.ok) {
+    throw new Error((data && data.error) || `HTTP ${res.status}`);
+  }
+  return data;
+}
+
+async function apiText(url) {
+  const res = await fetch(url, { credentials: "same-origin" });
+  const text = await res.text();
+  if (!res.ok) throw new Error(text || `HTTP ${res.status}`);
+  return text;
+}
+
+function hydrateState(snap) {
+  app.repoName = snap.repo_name;
+  app.projectRoot = snap.project_root || "";
+  app.gitRef = snap.git_ref;
+  app.defaultAuthor = snap.default_author || "reviewer";
+  app.feedbackPath = snap.feedback_path || null;
+  app.remote = snap.remote || "origin";
+  app.syncRef = snap.sync_ref || "refs/aida/reviews";
+  app.hasActiveReview = snap.has_active_review !== false;
+  app.activeScope = snap.active_scope || null;
+  app.activeWorkItems = snap.active_work_items || [];
+  app.sarifPath = snap.sarif_path;
+  app.outSarif = snap.out_sarif || null;
+  app.files = snap.files || {};
+  app.findings = snap.findings || [];
+  app.discoveredSarifs = snap.discovered_sarifs || [];
+  if (!app.hasActiveReview) {
+    app.page = "hub";
+  }
+  const syncBtn = document.getElementById("btnTopSync");
+  if (syncBtn) syncBtn.title = `Conflict-free pull & push via ${app.syncRef} (${app.remote})`;
+  const discovered = snap.discovered_sarifs || [];
+  const picker = document.getElementById("sarifPicker");
+  if (discovered.length > 1) {
+    document.getElementById("repoPill").innerHTML =
+      `<strong>${escapeHtml(app.repoName)}</strong> · ${escapeHtml(app.gitRef)}`;
+    picker.style.display = "inline-block";
+    picker.innerHTML = discovered.map((d, idx) => {
+      const cnt = d.findings_count != null ? ` (${d.findings_count})` : "";
+      const sel = idx === (snap.active_sarif_index || 0) ? " selected" : "";
+      return `<option value="${idx}"${sel}>${escapeHtml(d.display_path)}${cnt} [${escapeHtml(d.source)}]</option>`;
+    }).join("");
+  } else {
+    picker.style.display = "none";
+    document.getElementById("repoPill").innerHTML =
+      `<strong>${escapeHtml(app.repoName)}</strong> · ${escapeHtml(app.gitRef)} · ${escapeHtml(app.sarifPath)}`;
+  }
+  const saveBtn = document.getElementById("btnSaveSarif");
+  saveBtn.style.display = app.outSarif ? "inline-flex" : "none";
+  if (app.outSarif) saveBtn.title = `Write updated SARIF to ${app.outSarif}`;
+  renderAll();
+}
+
+async function loadState() {
+  try {
+    const snap = await apiJson("GET", "/api/state");
+    hydrateState(snap);
+  } catch (err) {
+    document.getElementById("detailMount").innerHTML =
+      `<div class="card card-pad empty-state" style="color:var(--crit)">Failed to load workbench state: ${escapeHtml(err.message)}</div>`;
+  }
+}
+
+function escapeHtml(s) {
+  return String(s ?? "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;");
+}
+
+function detectLang(path) {
+  const p = (path || "").toLowerCase();
+  if (p.endsWith(".rs")) return "rust";
+  if (p.endsWith(".go")) return "go";
+  if (p.endsWith(".py") || p.endsWith(".pyi")) return "py";
+  if (p.endsWith(".ts") || p.endsWith(".tsx") || p.endsWith(".js") || p.endsWith(".jsx") || p.endsWith(".mjs") || p.endsWith(".cjs")) return "ts";
+  if (p.endsWith(".cs")) return "cs";
+  if (p.endsWith(".java") || p.endsWith(".kt") || p.endsWith(".kts")) return "java";
+  if (p.endsWith(".c") || p.endsWith(".h") || p.endsWith(".cc") || p.endsWith(".cpp") || p.endsWith(".hpp")) return "cpp";
+  if (p.endsWith(".sh") || p.endsWith(".bash") || p.endsWith(".zsh")) return "sh";
+  if (p.endsWith(".sql")) return "sql";
+  if (p.endsWith(".toml") || p.endsWith(".yaml") || p.endsWith(".yml") || p.endsWith(".json")) return "config";
+  return "generic";
+}
+
+function highlightCode(text, lang) {
+  const kwSets = {
+    go: /\b(package|import|type|struct|interface|func|return|if|else|switch|case|default|defer|go|select|chan|map|for|range|var|const|nil|true|false|make|len|copy)\b/g,
+    rust: /\b(as|async|await|break|const|continue|crate|dyn|else|enum|extern|false|fn|for|if|impl|in|let|loop|match|mod|move|mut|pub|ref|return|self|Self|static|struct|super|trait|true|type|unsafe|use|where|while)\b/g,
+    ts: /\b(async|await|break|case|catch|class|const|continue|default|else|enum|export|extends|false|finally|for|from|function|if|implements|import|in|interface|let|new|null|of|private|protected|public|readonly|return|static|switch|this|throw|true|try|type|typeof|undefined|var|void|while)\b/g,
+    py: /\b(and|as|assert|async|await|break|class|continue|def|del|elif|else|except|False|finally|for|from|global|if|import|in|is|lambda|None|nonlocal|not|or|pass|raise|return|True|try|while|with|yield)\b/g,
+    cs: /\b(abstract|async|await|break|case|catch|class|const|continue|default|else|enum|false|finally|for|foreach|if|in|interface|namespace|new|null|override|private|protected|public|readonly|record|return|sealed|static|struct|switch|this|throw|true|try|using|var|virtual|void|while)\b/g,
+    java: /\b(abstract|break|case|catch|class|const|continue|default|else|enum|extends|false|final|finally|for|if|implements|import|interface|new|null|package|private|protected|public|record|return|static|super|switch|this|throw|throws|true|try|var|void|while)\b/g,
+    cpp: /\b(auto|break|case|catch|class|const|constexpr|continue|default|delete|else|enum|false|for|if|inline|namespace|new|noexcept|nullptr|override|private|protected|public|return|static|struct|switch|template|this|throw|true|try|typename|using|virtual|void|while)\b/g,
+    sh: /\b(case|do|done|elif|else|esac|export|fi|for|function|if|in|local|return|then|until|while)\b/g,
+    sql: /\b(SELECT|FROM|WHERE|INSERT|INTO|VALUES|UPDATE|SET|DELETE|CREATE|TABLE|DROP|JOIN|INNER|LEFT|RIGHT|ON|AND|OR|NOT|NULL|IS|IN|ORDER|GROUP|BY|HAVING|LIMIT|AS|DISTINCT)\b/gi,
+    config: /\b(true|false|null)\b/g,
+    generic: /\b(if|else|for|while|return|const|let|var|class|function|fn|pub|struct|public|private|static|void|null|true|false)\b/g
+  };
+  const builtinTySets = {
+    rust: /\b(bool|char|str|u8|u16|u32|u64|u128|usize|i8|i16|i32|i64|i128|isize|f32|f64|Option|Result|Some|None|Ok|Err|String|Vec|Box)\b/g,
+    go: /\b(any|bool|byte|error|float32|float64|int|int8|int16|int32|int64|rune|string|uint|uint8|uint16|uint32|uint64)\b/g
+  };
+
+  const usesHash = lang === "py" || lang === "sh" || lang === "config";
+  const parts = [];
+  const tokenRe = usesHash
+    ? /(#.*$|`[^`]*`|"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|@[A-Za-z_][A-Za-z0-9_.]*)/gm
+    : (lang === "sql"
+      ? /(--.*$|\/\*.*?\*\/|"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*')/gm
+      : /(\/\/.*$|\/\*.*?\*\/|#!\[[^\]]*\]|#\[[^\]]*\]|b?"(?:\\.|[^"\\])*"|`[^`]*`|b?'(?:\\.|[^'\\])'|'[A-Za-z_][A-Za-z0-9_]*|@[A-Za-z_][A-Za-z0-9_.]*)/gm);
+  let last = 0, m;
+  while ((m = tokenRe.exec(text)) !== null) {
+    if (m.index > last) parts.push({ type: "code", v: text.slice(last, m.index) });
+    const tok = m[0];
+    if (tok.startsWith("//") || tok.startsWith("/*") || (usesHash && tok.startsWith("#")) || (lang === "sql" && tok.startsWith("--"))) {
+      parts.push({ type: "cm", v: tok });
+    } else if (tok.startsWith("#[") || tok.startsWith("#![") || tok.startsWith("@") || (lang === "rust" && tok.startsWith("'") && !tok.endsWith("'"))) {
+      parts.push({ type: "attr", v: tok });
+    } else {
+      parts.push({ type: "str", v: tok });
+    }
+    last = tokenRe.lastIndex;
+  }
+  if (last < text.length) parts.push({ type: "code", v: text.slice(last) });
+
+  const kwRe = kwSets[lang] || kwSets.generic;
+  const biTyRe = builtinTySets[lang] || null;
+  return parts.map(p => {
+    if (p.type === "cm") return `<span class="syn-cm">${escapeHtml(p.v)}</span>`;
+    if (p.type === "attr") return `<span class="syn-attr">${escapeHtml(p.v)}</span>`;
+    if (p.type === "str") return `<span class="syn-str">${escapeHtml(p.v)}</span>`;
+    // Tokenize code slice safely without corrupting generated span attributes
+    const chunks = p.v.match(/[A-Za-z_][A-Za-z0-9_]*!?|\d+(?:_\d+)*(?:\.\d+)?|\s+|[^A-Za-z0-9_\s]+/g) || [];
+    let out = "";
+    for (let idx = 0; idx < chunks.length; idx++) {
+      const ch = chunks[idx];
+      const next = chunks[idx + 1] || "";
+      if (lang === "rust" && /^[A-Za-z_][A-Za-z0-9_]*!$/.test(ch)) {
+        out += `<span class="syn-mac">${escapeHtml(ch)}</span>`;
+      } else if (/^\d/.test(ch)) {
+        out += `<span class="syn-num">${escapeHtml(ch)}</span>`;
+      } else if (/^[A-Za-z_]/.test(ch)) {
+        kwRe.lastIndex = 0;
+        const isKw = kwRe.test(ch);
+        if (isKw) {
+          out += `<span class="syn-kw">${escapeHtml(ch)}</span>`;
+        } else if (biTyRe && ((biTyRe.lastIndex = 0), biTyRe.test(ch))) {
+          out += `<span class="syn-ty">${escapeHtml(ch)}</span>`;
+        } else if (next.startsWith("(")) {
+          out += `<span class="syn-fn">${escapeHtml(ch)}</span>`;
+        } else if (/^[A-Z][A-Za-z0-9_]*$/.test(ch) && /[a-z]/.test(ch)) {
+          out += `<span class="syn-ty">${escapeHtml(ch)}</span>`;
+        } else {
+          out += escapeHtml(ch);
+        }
+      } else {
+        out += escapeHtml(ch);
+      }
+    }
+    return out;
+  }).join("");
+}
+
+function highlightMultiline(text, lang) {
+  const lines = String(text ?? "").replace(/\r\n/g, "\n").split("\n");
+  return lines.map(l => highlightCode(l, lang)).join("\n") + "\n";
+}
+
+function normalizeFenceLang(tag, fallbackLang) {
+  const t = String(tag || "").trim().toLowerCase();
+  if (!t) return fallbackLang || "generic";
+  if (t === "rs" || t === "rust") return "rust";
+  if (t === "go" || t === "golang") return "go";
+  if (["ts", "tsx", "js", "jsx", "mjs", "cjs", "typescript", "javascript"].includes(t)) return "ts";
+  if (t === "py" || t === "python") return "py";
+  if (t === "cs" || t === "csharp" || t === "c#") return "cs";
+  if (t === "java" || t === "kt" || t === "kotlin") return "java";
+  if (["c", "h", "cc", "cpp", "cxx", "hpp", "c++"].includes(t)) return "cpp";
+  if (["sh", "bash", "zsh", "shell"].includes(t)) return "sh";
+  if (t === "sql") return "sql";
+  if (["toml", "yaml", "yml", "json"].includes(t)) return "config";
+  return fallbackLang || "generic";
+}
+
+function renderCodeBlockHtml(code, lang, kicker, collapsible, startOpen) {
+  const trimmed = String(code ?? "").replace(/^\n+|\n+$/g, "");
+  if (!trimmed) return "";
+  if (collapsible) {
+    const label = kicker || "Suggested Fix";
+    const lineCount = trimmed.split("\n").length;
+    const openAttr = startOpen ? " open" : "";
+    return `<details class="msg-code-block"${openAttr}><summary class="msg-code-kicker"><span>${escapeHtml(label)}</span><span style="color:var(--text-muted);font-weight:500;text-transform:none;letter-spacing:0">(${lineCount} ${lineCount === 1 ? "line" : "lines"})</span></summary><pre class="msg-code-pre">${highlightMultiline(trimmed, lang)}</pre></details>`;
+  }
+  const head = kicker ? `<div class="msg-code-kicker">${escapeHtml(kicker)}</div>` : "";
+  return `<div class="msg-code-block">${head}<pre class="msg-code-pre">${highlightMultiline(trimmed, lang)}</pre></div>`;
+}
+
+function formatRichText(txt, defaultLang, opts) {
+  const o = opts || {};
+  const raw = String(txt ?? "").replace(/\r\n/g, "\n");
+  const fenceRe = /```([A-Za-z0-9_+#.-]*)\n([\s\S]*?)```/g;
+  const formatProse = segment => {
+    const suggMatch = segment.match(/(?:^|\n)(Suggested (?:fix|edit)):\s*\n([\s\S]+)$/i);
+    if (suggMatch) {
+      const idx = suggMatch.index;
+      const before = segment.slice(0, idx).replace(/\n+$/, "");
+      const label = suggMatch[1];
+      const code = suggMatch[2];
+      const beforeHtml = before ? escapeHtml(before).replace(/`([^`]+)`/g, "<code>$1</code>") : "";
+      return beforeHtml + renderCodeBlockHtml(code, defaultLang, label, true, !o.collapseSuggested);
+    }
+    return escapeHtml(segment).replace(/`([^`]+)`/g, "<code>$1</code>");
+  };
+
+  let out = "";
+  let last = 0;
+  let m;
+  while ((m = fenceRe.exec(raw)) !== null) {
+    if (m.index > last) out += formatProse(raw.slice(last, m.index));
+    const fenceLang = normalizeFenceLang(m[1], defaultLang);
+    const kicker = m[1] ? m[1] : "";
+    out += renderCodeBlockHtml(m[2], fenceLang, kicker, false, true);
+    last = fenceRe.lastIndex;
+  }
+  if (last < raw.length) out += formatProse(raw.slice(last));
+  return out;
+}
+
+function tokenizeWords(line) {
+  return line.match(/[A-Za-z0-9_]+|\s+|[^\sA-Za-z0-9_]/g) || [];
+}
+
+function diffWords(oldLine, newLine, lang) {
+  const a = tokenizeWords(oldLine);
+  const b = tokenizeWords(newLine);
+  const n = a.length, m = b.length;
+  if (n * m > 40000) {
+    return {
+      oldHtml: highlightCode(oldLine, lang),
+      newHtml: highlightCode(newLine, lang)
+    };
+  }
+  const dp = Array.from({ length: n + 1 }, () => new Uint16Array(m + 1));
+  for (let i = n - 1; i >= 0; i--) {
+    for (let j = m - 1; j >= 0; j--) {
+      dp[i][j] = a[i] === b[j] ? dp[i + 1][j + 1] + 1 : Math.max(dp[i + 1][j], dp[i][j + 1]);
+    }
+  }
+  // Gate word-level pills on >= 40% non-whitespace similarity so completely different lines
+  // don't paint solid noisy highlight bars across the entire line.
+  let commonNonWs = 0;
+  let i = 0, j = 0;
+  const ops = [];
+  while (i < n || j < m) {
+    if (i < n && j < m && a[i] === b[j]) {
+      if (a[i].trim().length > 0) commonNonWs += a[i].length;
+      ops.push({ t: "eq", v: a[i] });
+      i++; j++;
+    } else if (j < m && (i === n || dp[i][j + 1] >= dp[i + 1][j])) {
+      ops.push({ t: "add", v: b[j] });
+      j++;
+    } else {
+      ops.push({ t: "del", v: a[i] });
+      i++;
+    }
+  }
+  const totalNonWs = Math.max(
+    oldLine.replace(/\s+/g, "").length,
+    newLine.replace(/\s+/g, "").length,
+    1
+  );
+  if (commonNonWs / totalNonWs < 0.40) {
+    return {
+      oldHtml: highlightCode(oldLine, lang),
+      newHtml: highlightCode(newLine, lang)
+    };
+  }
+  let oldHtml = "", newHtml = "";
+  let seenOldCode = false, seenNewCode = false;
+  for (const op of ops) {
+    const isWs = /^\s+$/.test(op.v);
+    if (op.t === "eq") {
+      if (!isWs) { seenOldCode = true; seenNewCode = true; }
+      const h = highlightCode(op.v, lang);
+      oldHtml += h; newHtml += h;
+    } else if (op.t === "del") {
+      const h = highlightCode(op.v, lang);
+      if (isWs && !seenOldCode) {
+        oldHtml += h;
+      } else {
+        if (!isWs) seenOldCode = true;
+        oldHtml += isWs ? h : `<span class="word-del">${h}</span>`;
+      }
+    } else {
+      const h = highlightCode(op.v, lang);
+      if (isWs && !seenNewCode) {
+        newHtml += h;
+      } else {
+        if (!isWs) seenNewCode = true;
+        newHtml += isWs ? h : `<span class="word-add">${h}</span>`;
+      }
+    }
+  }
+  return { oldHtml, newHtml };
+}
+
+// Compute a real line-level LCS diff between oldLines and newLines so unchanged lines inside
+// a multi-line replacement stay clean neutral context instead of flashing red/green!
+function diffLinesLcs(oldLines, newLines) {
+  const norm = s => app.ignoreWhitespace ? s.trim().replace(/\s+/g, " ") : s;
+  const n = oldLines.length, m = newLines.length;
+  if (n * m > 200000) {
+    return [{ kind: "change", dels: oldLines, adds: newLines }];
+  }
+  const dp = Array.from({ length: n + 1 }, () => new Uint16Array(m + 1));
+  for (let i = n - 1; i >= 0; i--) {
+    for (let j = m - 1; j >= 0; j--) {
+      dp[i][j] = norm(oldLines[i].text) === norm(newLines[j].text)
+        ? dp[i + 1][j + 1] + 1
+        : Math.max(dp[i + 1][j], dp[i][j + 1]);
+    }
+  }
+  const ops = [];
+  let i = 0, j = 0;
+  while (i < n || j < m) {
+    if (i < n && j < m && norm(oldLines[i].text) === norm(newLines[j].text)) {
+      ops.push({ kind: "eq", old: oldLines[i], nw: newLines[j] });
+      i++; j++;
+    } else if (j < m && (i === n || dp[i][j + 1] >= dp[i + 1][j])) {
+      ops.push({ kind: "add", nw: newLines[j] });
+      j++;
+    } else {
+      ops.push({ kind: "del", old: oldLines[i] });
+      i++;
+    }
+  }
+  // Group contiguous del/add runs into aligned change blocks
+  const blocks = [];
+  let k = 0;
+  while (k < ops.length) {
+    if (ops[k].kind === "eq") {
+      blocks.push({ kind: "eq", old: ops[k].old, nw: ops[k].nw });
+      k++;
+    } else {
+      const dels = [], adds = [];
+      while (k < ops.length && ops[k].kind !== "eq") {
+        if (ops[k].kind === "del") dels.push(ops[k].old);
+        else adds.push(ops[k].nw);
+        k++;
+      }
+      blocks.push({ kind: "change", dels, adds });
+    }
+  }
+  return blocks;
+}
+
+function buildHunkData(f) {
+  const liveLines = app.files[f.path] || null;
+  const ctxRadius = app.contextMode === "full" ? 100000 : (app.contextMode === "15" ? 15 : 3);
+  let start = Math.max(1, f.start_line || 1);
+  let end = Math.max(start, f.end_line || start);
+
+  let baseLines = liveLines;
+  if (liveLines && f.status === "applied" && f.applied_snapshot) {
+    baseLines = liveLines.slice();
+    baseLines.splice(
+      f.applied_snapshot.start_line - 1,
+      f.applied_snapshot.new_line_count,
+      ...f.applied_snapshot.old_lines
+    );
+    start = f.applied_snapshot.start_line;
+    end = start + f.applied_snapshot.old_lines.length - 1;
+  }
+
+  let before = [], oldLines = [], after = [];
+  if (baseLines && baseLines.length > 0) {
+    start = Math.min(start, baseLines.length);
+    end = Math.min(Math.max(start, end), baseLines.length);
+    const ctxBeforeStart = Math.max(1, start - ctxRadius);
+    const ctxAfterEnd = Math.min(baseLines.length, end + ctxRadius);
+    for (let ln = ctxBeforeStart; ln < start; ln++) before.push({ ln, text: baseLines[ln - 1] });
+    for (let ln = start; ln <= end; ln++) oldLines.push({ ln, text: baseLines[ln - 1] });
+    const effectiveNew = (app.editingId === f.id ? app.editDraft : f.suggestion_code);
+    const newLines = effectiveNew != null
+      ? effectiveNew.replace(/\r\n/g, "\n").split("\n").map((text, idx) => ({ ln: start + idx, text }))
+      : null;
+    const offset = newLines ? newLines.length - oldLines.length : 0;
+    for (let ln = end + 1; ln <= ctxAfterEnd; ln++) {
+      after.push({ oldLn: ln, newLn: ln + offset, text: baseLines[ln - 1] });
+    }
+    return {
+      hasFile: true,
+      ctxBeforeStart,
+      oldCount: before.length + oldLines.length + after.length,
+      newCount: before.length + (newLines ? newLines.length : oldLines.length) + after.length,
+      before, oldLines, newLines, after
+    };
+  }
+
+  // Fallback when file is excluded/unavailable in working tree
+  const rawOld = (f.existing_code || "").replace(/\r\n/g, "\n");
+  oldLines = rawOld ? rawOld.split("\n").map((text, idx) => ({ ln: start + idx, text })) : [];
+  const effectiveNew = (app.editingId === f.id ? app.editDraft : f.suggestion_code);
+  const newLines = effectiveNew != null
+    ? effectiveNew.replace(/\r\n/g, "\n").split("\n").map((text, idx) => ({ ln: start + idx, text }))
+    : null;
+  return {
+    hasFile: false,
+    ctxBeforeStart: start,
+    oldCount: oldLines.length,
+    newCount: newLines ? newLines.length : oldLines.length,
+    before: [], oldLines, newLines, after: []
+  };
+}
+
+function renderDiffTable(f) {
+  const h = buildHunkData(f);
+  const lang = detectLang(f.path);
+  const hunkHeader = `@@ -${h.ctxBeforeStart},${h.oldCount} +${h.ctxBeforeStart},${h.newCount} @@ ${f.path}`;
+
+  if (!h.newLines) {
+    if (h.oldLines.length === 0) {
+      return `<div class="empty-state">File content unavailable (excluded or absent at target ref).</div>`;
+    }
+    let rows = `<tr class="diff-hunk"><td colspan="3">${escapeHtml(hunkHeader)}</td></tr>`;
+    for (const r of h.before) rows += `<tr><td class="diff-ln">${r.ln}</td><td class="diff-sign"></td><td class="diff-code">${highlightCode(r.text, lang)}</td></tr>`;
+    for (const r of h.oldLines) rows += `<tr class="diff-row-del"><td class="diff-ln">${r.ln}</td><td class="diff-sign">!</td><td class="diff-code">${highlightCode(r.text, lang)}</td></tr>`;
+    for (const r of h.after) rows += `<tr><td class="diff-ln">${r.oldLn}</td><td class="diff-sign"></td><td class="diff-code">${highlightCode(r.text, lang)}</td></tr>`;
+    return `<table class="diff-table"><tbody>${rows}</tbody></table>`;
+  }
+
+  const blocks = diffLinesLcs(h.oldLines, h.newLines);
+  const tableCls = app.diffTint === "gutter" ? "diff-table diff-gutter-only" : "diff-table";
+
+  // Auto-disable intra-line word pills on large rewrite blocks (> 6 lines on either side),
+  // matching GitHub / VS Code so full-function rewrites stay clean and readable.
+  const pairBlock = blk => {
+    const pairCount = Math.min(blk.dels.length, blk.adds.length);
+    const largeRewrite = Math.max(blk.dels.length, blk.adds.length) > 6 || app.diffTint === "gutter";
+    const paired = [];
+    if (!largeRewrite) {
+      for (let i = 0; i < pairCount; i++) paired.push(diffWords(blk.dels[i].text, blk.adds[i].text, lang));
+    }
+    return { pairCount: largeRewrite ? 0 : pairCount, paired };
+  };
+
+  if (app.diffView === "unified") {
+    let rows = `<tr class="diff-hunk"><td colspan="4">${escapeHtml(hunkHeader)}</td></tr>`;
+    for (const r of h.before) rows += `<tr><td class="diff-ln">${r.ln}</td><td class="diff-ln">${r.ln}</td><td class="diff-sign"></td><td class="diff-code">${highlightCode(r.text, lang)}</td></tr>`;
+    for (const blk of blocks) {
+      if (blk.kind === "eq") {
+        const c = highlightCode(blk.old.text, lang);
+        rows += `<tr><td class="diff-ln">${blk.old.ln}</td><td class="diff-ln">${blk.nw.ln}</td><td class="diff-sign"></td><td class="diff-code">${c}</td></tr>`;
+        continue;
+      }
+      const { pairCount, paired } = pairBlock(blk);
+      blk.dels.forEach((r, idx) => {
+        const c = idx < pairCount ? paired[idx].oldHtml : highlightCode(r.text, lang);
+        rows += `<tr class="diff-row-del"><td class="diff-ln">${r.ln}</td><td class="diff-ln"></td><td class="diff-sign">−</td><td class="diff-code">${c}</td></tr>`;
+      });
+      blk.adds.forEach((r, idx) => {
+        const c = idx < pairCount ? paired[idx].newHtml : highlightCode(r.text, lang);
+        rows += `<tr class="diff-row-add"><td class="diff-ln"></td><td class="diff-ln">${r.ln}</td><td class="diff-sign">+</td><td class="diff-code">${c}</td></tr>`;
+      });
+    }
+    for (const r of h.after) rows += `<tr><td class="diff-ln">${r.oldLn}</td><td class="diff-ln">${r.newLn}</td><td class="diff-sign"></td><td class="diff-code">${highlightCode(r.text, lang)}</td></tr>`;
+    return `<table class="${tableCls}"><tbody>${rows}</tbody></table>`;
+  }
+
+  let rows = `<tr class="diff-hunk"><td colspan="6">${escapeHtml(hunkHeader)}</td></tr>`;
+  for (const r of h.before) {
+    const c = highlightCode(r.text, lang);
+    rows += `<tr><td class="diff-ln">${r.ln}</td><td class="diff-sign"></td><td class="diff-code">${c}</td><td class="diff-ln diff-split-sep">${r.ln}</td><td class="diff-sign"></td><td class="diff-code">${c}</td></tr>`;
+  }
+  for (const blk of blocks) {
+    if (blk.kind === "eq") {
+      const c = highlightCode(blk.old.text, lang);
+      rows += `<tr><td class="diff-ln">${blk.old.ln}</td><td class="diff-sign"></td><td class="diff-code">${c}</td><td class="diff-ln diff-split-sep">${blk.nw.ln}</td><td class="diff-sign"></td><td class="diff-code">${c}</td></tr>`;
+      continue;
+    }
+    const { pairCount, paired } = pairBlock(blk);
+    const maxChanged = Math.max(blk.dels.length, blk.adds.length);
+    for (let i = 0; i < maxChanged; i++) {
+      const o = blk.dels[i], n = blk.adds[i];
+      const leftCells = o
+        ? `<td class="diff-ln diff-ln-del">${o.ln}</td><td class="diff-sign diff-sign-del">−</td><td class="diff-code diff-code-del">${i < pairCount ? paired[i].oldHtml : highlightCode(o.text, lang)}</td>`
+        : `<td class="diff-ln diff-empty-cell"></td><td class="diff-sign diff-empty-cell"></td><td class="diff-code diff-empty-cell"></td>`;
+      const rightCells = n
+        ? `<td class="diff-ln diff-split-sep diff-ln-add">${n.ln}</td><td class="diff-sign diff-sign-add">+</td><td class="diff-code diff-code-add">${i < pairCount ? paired[i].newHtml : highlightCode(n.text, lang)}</td>`
+        : `<td class="diff-ln diff-split-sep diff-empty-cell"></td><td class="diff-sign diff-empty-cell"></td><td class="diff-code diff-empty-cell"></td>`;
+      rows += `<tr>${leftCells}${rightCells}</tr>`;
+    }
+  }
+  for (const r of h.after) {
+    const c = highlightCode(r.text, lang);
+    rows += `<tr><td class="diff-ln">${r.oldLn}</td><td class="diff-sign"></td><td class="diff-code">${c}</td><td class="diff-ln diff-split-sep">${r.newLn}</td><td class="diff-sign"></td><td class="diff-code">${c}</td></tr>`;
+  }
+  return `<table class="${tableCls}"><tbody>${rows}</tbody></table>`;
+}
+
+const SEV_ORDER = { critical: 4, high: 3, medium: 2, low: 1 };
+const SEV_COLORS = { critical: "var(--crit)", high: "var(--high)", medium: "var(--med)", low: "var(--low)" };
+
+function shortTitle(f) {
+  const firstLine = (f.message || "").split("\n")[0].trim();
+  return firstLine.length > 110 ? firstLine.slice(0, 107) + "…" : (firstLine || f.rule_id);
+}
+
+function getVisibleFindings() {
+  const q = app.search.trim().toLowerCase();
+  return app.findings
+    .filter(f => f.mode === app.mode)
+    .filter(f => {
+      if (app.mode === "refuted") return true;
+      if (app.filter === "high") return f.severity === "critical" || f.severity === "high";
+      if (app.filter === "ready") return !!f.suggestion_code && f.status === "pending";
+      if (app.filter === "pending") return f.status === "pending";
+      if (app.filter === "applied") return f.status === "applied";
+      if (app.filter === "dismissed") return f.status === "dismissed" || f.status === "acknowledged";
+      return true;
+    })
+    .filter(f => !q || (f.message || "").toLowerCase().includes(q) || (f.path || "").toLowerCase().includes(q) || (f.category || "").toLowerCase().includes(q) || (f.rule_id || "").toLowerCase().includes(q))
+    .sort((a, b) => ((SEV_ORDER[b.severity] || 0) - (SEV_ORDER[a.severity] || 0)) || (a.id - b.id));
+}
+
+function stateBadgeHtml(f) {
+  if (f.mode === "refuted") return `<span class="state-pill refuted">Refuted</span>`;
+  if (f.status === "applied") return `<span class="state-pill applied">✓ Applied</span>`;
+  if (f.status === "acknowledged") return `<span class="state-pill applied">✓ Waived in Code</span>`;
+  if (f.status === "dismissed") return `<span class="state-pill dismissed">⊘ Dismissed</span>`;
+  if (f.suggestion_code) return `<span class="state-pill ready">⚡ Fix Ready</span>`;
+  return `<span class="state-pill">No Fix</span>`;
+}
+
+function renderTopProgress() {
+  const confirmed = app.findings.filter(f => f.mode === "confirmed");
+  const refuted = app.findings.filter(f => f.mode === "refuted");
+  const applied = confirmed.filter(f => f.status === "applied").length;
+  const dismissed = confirmed.filter(f => f.status === "dismissed" || f.status === "acknowledged").length;
+  const triaged = applied + dismissed;
+  const pct = confirmed.length ? Math.round((triaged / confirmed.length) * 100) : 0;
+
+  document.getElementById("countConfirmed").textContent = confirmed.length;
+  document.getElementById("countRefuted").textContent = refuted.length;
+  document.getElementById("progressFill").style.width = pct + "%";
+  document.getElementById("progressLabel").textContent = `${triaged} / ${confirmed.length} triaged · ${applied} applied`;
+}
+
+function renderRail() {
+  const list = getVisibleFindings();
+  const mount = document.getElementById("railList");
+  document.getElementById("filterChips").style.display = app.mode === "confirmed" ? "flex" : "none";
+
+  if (list.length === 0) {
+    mount.innerHTML = `<div class="empty-state">No findings match the current filter.</div>`;
+    return;
+  }
+  if (!list.some(f => f.id === app.selectedId)) app.selectedId = list[0].id;
+
+  const renderItem = f => {
+    const selected = f.id === app.selectedId ? "selected" : "";
+    const dimmed = (f.status === "dismissed" || f.status === "applied") ? "dimmed" : "";
+    const reanch = f.anchor_status === "reanchored" ? ` <span style="color:var(--med)">↻</span>` : "";
+    const sevCls = ["critical","high","medium","low"].includes(f.severity) ? f.severity : "medium";
+    const fb = f.feedback || {};
+    const fbMiniParts = [];
+    if ((fb.approved_by || []).length) fbMiniParts.push(`<span class="fb-ok">✓${fb.approved_by.length}</span>`);
+    if ((fb.thumbs_up_by || []).length) fbMiniParts.push(`<span>👍${fb.thumbs_up_by.length}</span>`);
+    if ((fb.thumbs_down_by || []).length) fbMiniParts.push(`<span>👎${fb.thumbs_down_by.length}</span>`);
+    if ((fb.comments || []).length) fbMiniParts.push(`<span>💬${fb.comments.length}</span>`);
+    const fbMini = fbMiniParts.length ? `<span class="fb-mini">${fbMiniParts.join("")}</span>` : "";
+    return `
+      <button class="finding-row ${selected} ${dimmed}" data-id="${f.id}" style="--row-sev-color:${SEV_COLORS[sevCls]}">
+        <div class="row-top">
+          <div class="row-id-sev">
+            <span class="mono" style="color:var(--text-muted)">#${f.id}</span>
+            <span class="sev-badge sev-${sevCls}">${escapeHtml(f.severity)}</span>
+            <span style="color:var(--text-muted);font-weight:500">${escapeHtml(f.category)}</span>
+          </div>
+          ${stateBadgeHtml(f)}
+        </div>
+        <div class="row-title">${escapeHtml(shortTitle(f))}</div>
+        <div class="row-loc mono">
+          <span class="row-loc-path">${escapeHtml(f.path)}</span>
+          <span>L${f.start_line || 1}${reanch}${fbMini}</span>
+        </div>
+      </button>`;
+  };
+
+  if (app.groupBy === "file") {
+    const groups = new Map();
+    for (const f of list) {
+      if (!groups.has(f.path)) groups.set(f.path, []);
+      groups.get(f.path).push(f);
+    }
+    let html = "";
+    for (const [path, items] of groups.entries()) {
+      html += `<div class="group-header mono"><span>${escapeHtml(path)}</span><span>${items.length}</span></div>`;
+      html += items.map(renderItem).join("");
+    }
+    mount.innerHTML = html;
+  } else {
+    mount.innerHTML = list.map(renderItem).join("");
+  }
+
+  mount.querySelectorAll(".finding-row").forEach(btn => {
+    btn.addEventListener("click", () => {
+      app.selectedId = Number(btn.dataset.id);
+      app.editingId = null;
+      renderAll();
+    });
+  });
+  if (app.scrollSelectedIntoView) {
+    app.scrollSelectedIntoView = false;
+    const activeRow = mount.querySelector(".finding-row.selected");
+    if (activeRow && typeof activeRow.scrollIntoView === "function") {
+      activeRow.scrollIntoView({ block: "nearest", behavior: "smooth" });
+    }
+  }
+}
+
+function renderDetail() {
+  const mount = document.getElementById("detailMount");
+  const f = app.findings.find(x => x.id === app.selectedId);
+  if (!f) {
+    mount.innerHTML = `<div class="card card-pad empty-state">No findings to display in this view.</div>`;
+    return;
+  }
+
+  const isEditing = app.editingId === f.id;
+  const isProposing = app.proposingId === f.id;
+  const isExplaining = app.explainingId === f.id;
+  const isAsking = app.askingId === f.id;
+  const hasExplain = !!f.explanation;
+  const explainHidden = !!app.explainCollapsed[f.id];
+  const sevCls = ["critical","high","medium","low"].includes(f.severity) ? f.severity : "medium";
+  const lineLabel = f.end_line && f.end_line > (f.start_line || 1) ? `L${f.start_line || 1}–${f.end_line}` : `L${f.start_line || 1}`;
+  let anchorTag = `<span class="meta-tag anchor-tag mono">✓ Anchor · ${lineLabel}</span>`;
+  if (f.anchor_status === "reanchored") {
+    anchorTag = `<span class="meta-tag reanchored-tag mono">↻ Auto-reanchored (L${f.original_start_line || 1} → L${f.start_line || 1})</span>`;
+  } else if (f.anchor_status === "stale") {
+    anchorTag = `<span class="meta-tag stale-tag mono">! Stale anchor (${lineLabel})</span>`;
+  }
+
+  const h = buildHunkData(f);
+  const existingBlock = h.oldLines.map(r => r.text).join("\n");
+  let editValidation = { ok: true, cls: "pass", text: "Anchor verified" };
+  if (!h.hasFile) {
+    editValidation = { ok: false, cls: "fail", text: "File excluded or unreadable" };
+  } else if (f.anchor_status === "stale") {
+    editValidation = { ok: false, cls: "fail", text: "Snippet mismatch in working tree" };
+  } else if (isEditing) {
+    if (!app.editDraft.trim()) editValidation = { ok: false, cls: "fail", text: "Empty replacement rejected" };
+    else if (app.editDraft.replace(/\r\n/g, "\n") === existingBlock) editValidation = { ok: false, cls: "warn", text: "No-op: identical to existing code" };
+  } else if (f.status === "applied") {
+    editValidation = { ok: true, cls: "pass", text: "Applied to working tree" };
+  }
+
+  const explainBtnHtml = h.hasFile
+    ? `<button class="btn" id="actExplain" ${app.busy || isExplaining ? "disabled" : ""}>
+         ${isExplaining ? '<span class="spinner"></span> Explaining…' : (hasExplain ? (explainHidden ? '▸ Show Decision Brief <span class="kbd">x</span>' : '▾ Hide Decision Brief <span class="kbd">x</span>') : '✦ Explain &amp; Alternatives <span class="kbd">x</span>')}
+       </button>`
+    : "";
+
+  let actionLeft = "", actionRight = "";
+  if (f.mode === "refuted") {
+    actionLeft = `<button class="btn btn-accent" id="actReopen" ${app.busy ? "disabled" : ""}>Promote to Confirmed</button>${explainBtnHtml}`;
+  } else if (f.status === "applied") {
+    actionLeft = `
+      <span class="state-pill applied" style="padding:5px 10px;font-size:12px;">✓ Applied to ${escapeHtml(f.path)}</span>
+      <button class="btn" id="actUndo" ${app.busy ? "disabled" : ""}>↩ Undo Apply <span class="kbd">u</span></button>
+      ${explainBtnHtml}
+    `;
+  } else if (f.status === "acknowledged") {
+    actionLeft = `
+      <span class="state-pill applied" style="padding:5px 10px;font-size:12px;">✓ Waived in code (${escapeHtml(f.path)})</span>
+      <button class="btn" id="actUndo" ${app.busy ? "disabled" : ""}>↩ Undo Waiver Comment <span class="kbd">u</span></button>
+      ${explainBtnHtml}
+    `;
+  } else if (f.status === "dismissed") {
+    actionLeft = `
+      <span class="state-pill dismissed" style="padding:5px 10px;font-size:12px;">⊘ Dismissed: ${escapeHtml(f.dismiss_reason || "")}</span>
+      <button class="btn" id="actReopen" ${app.busy ? "disabled" : ""}>Reopen Finding</button>
+      ${explainBtnHtml}
+    `;
+  } else if (isEditing) {
+    actionLeft = `
+      <button class="btn btn-primary" id="actSaveApply" ${editValidation.ok && !app.busy ? "" : "disabled"}>Save & Apply Fix</button>
+      <button class="btn" id="actSaveDraft" ${editValidation.ok && !app.busy ? "" : "disabled"}>Save Draft Only</button>
+      <button class="btn" id="actCancelEdit">Cancel</button>
+    `;
+  } else {
+    if (f.suggestion_code) {
+      actionLeft = `
+        <button class="btn btn-primary" id="actApply" ${editValidation.ok && !app.busy ? "" : "disabled"}>✓ Apply Fix <span class="kbd">a</span></button>
+        <button class="btn" id="actEdit" ${!h.hasFile || app.busy ? "disabled" : ""}>✎ Edit Fix <span class="kbd">e</span></button>
+        ${explainBtnHtml}
+      `;
+    } else {
+      actionLeft = `
+        <button class="btn btn-accent" id="actPropose" ${!h.hasFile || app.busy || isProposing ? "disabled" : ""}>
+          ${isProposing ? '<span class="spinner"></span> Running confined propose-fixes…' : '⚡ Propose Fix <span class="kbd">p</span>'}
+        </button>
+        <button class="btn" id="actEdit" ${!h.hasFile || app.busy ? "disabled" : ""}>✎ Write Custom Fix <span class="kbd">e</span></button>
+        ${explainBtnHtml}
+      `;
+    }
+    actionRight = `
+      <div class="dropdown-wrap">
+        <button class="btn btn-danger-ghost" id="actDismissToggle" ${app.busy ? "disabled" : ""}>✕ Dismiss <span class="kbd">d</span></button>
+        <div class="dropdown-menu" id="dismissMenu">
+          ${h.hasFile ? `
+            <button class="dropdown-item" id="actAckInCode" style="border-bottom:1px solid var(--border);margin-bottom:4px;padding-bottom:8px;">
+              <strong style="color:var(--accent)">✎ Acknowledge in Code</strong>
+              <span>Insert audited <code>aida-review:allow</code> comment above line</span>
+            </button>` : ""}
+          <button class="dropdown-item" data-reason="Won't fix — accepted trade-off">
+            <strong>Won't fix (SARIF only)</strong><span>Record SARIF suppression without editing code</span>
+          </button>
+          <button class="dropdown-item" data-reason="False positive — invariant holds">
+            <strong>False positive (SARIF only)</strong><span>Mark finding invalid in SARIF</span>
+          </button>
+          <button class="dropdown-item" data-reason="Deferred to follow-up PR">
+            <strong>Defer to follow-up</strong><span>Track outside this change</span>
+          </button>
+        </div>
+      </div>
+    `;
+  }
+
+  const findingLang = detectLang(f.path);
+  const fmtInline = txt => formatRichText(txt, findingLang);
+  const formattedMsg = formatRichText(f.message, findingLang, { collapseSuggested: !!f.suggestion_code });
+
+  // Build Decision Brief & Alternatives card when loaded or generating
+  let explainSectionHtml = "";
+  if (isExplaining) {
+    explainSectionHtml = `
+      <section class="card explain-card">
+        <div class="propose-runner" style="border-top:0">
+          <span class="spinner"></span>
+          <span>Building structured Decision Brief (code walkthrough, failure trace, trade-offs &amp; alternatives) in zero-tool sandbox…</span>
+        </div>
+      </section>
+    `;
+  } else if (f.explanation && !explainHidden) {
+    const exp = f.explanation;
+    const tradeoffs = (exp.tradeoffs_and_risks || []).filter(Boolean);
+    const alts = (exp.alternatives || []).filter(a => a && a.title);
+    const checks = (exp.verification_checks || []).filter(Boolean);
+    const qaTurns = f.qa_history || [];
+
+    explainSectionHtml = `
+      <section class="card explain-card">
+        <div class="explain-head">
+          <div class="explain-title">
+            <span style="color:var(--accent)">✦</span>
+            <span>Decision Brief &amp; Alternatives</span>
+            <span class="meta-tag mono">Zero-tool sandbox</span>
+          </div>
+          <div style="display:flex;gap:6px;">
+            <button class="btn" id="actExplainRefresh" style="padding:4px 9px;font-size:11.5px;" ${app.busy ? "disabled" : ""}>↻ Regenerate</button>
+            <button class="btn" id="actExplainCollapse" style="padding:4px 9px;font-size:11.5px;">Hide</button>
+          </div>
+        </div>
+        <div class="explain-body">
+          <div class="explain-grid">
+            ${exp.code_walkthrough ? `
+              <div class="explain-box">
+                <div class="explain-kicker">1. What This Code Currently Does</div>
+                <div class="explain-text">${fmtInline(exp.code_walkthrough)}</div>
+              </div>` : ""}
+            ${exp.failure_scenario ? `
+              <div class="explain-box">
+                <div class="explain-kicker">2. Concrete Failure Scenario</div>
+                <div class="explain-text">${fmtInline(exp.failure_scenario)}</div>
+              </div>` : ""}
+          </div>
+
+          ${exp.why_fix_works ? `
+            <div class="explain-box">
+              <div class="explain-kicker">3. Why the Proposed Fix Resolves It</div>
+              <div class="explain-text">${fmtInline(exp.why_fix_works)}</div>
+            </div>` : ""}
+
+          ${tradeoffs.length ? `
+            <div class="explain-box tradeoff">
+              <div class="explain-kicker">4. Trade-Offs, Assumptions &amp; Blind Spots</div>
+              <ul class="explain-list">${tradeoffs.map(t => `<li>${fmtInline(t)}</li>`).join("")}</ul>
+            </div>` : ""}
+
+          ${alts.length ? `
+            <div>
+              <div class="explain-kicker" style="margin-bottom:8px;">5. Alternative Approaches</div>
+              <div class="alt-grid">
+                ${alts.map((a, idx) => `
+                  <div class="alt-card">
+                    <div class="alt-card-head">
+                      <span class="alt-card-title">${escapeHtml(a.title)}</span>
+                      ${a.replacement_code && f.mode === "confirmed" && f.status === "pending" && h.hasFile
+                        ? `<button class="btn btn-accent" data-alt-idx="${idx}" style="padding:3px 8px;font-size:11px;">Load in Editor</button>`
+                        : ""}
+                    </div>
+                    <div class="explain-text" style="font-size:12.4px;color:var(--text-secondary)">${fmtInline(a.summary)}</div>
+                    ${a.replacement_code ? `<div class="msg-code-block" style="margin-top:6px;"><pre class="msg-code-pre" style="max-height:160px;overflow-y:auto;">${highlightMultiline(a.replacement_code, findingLang)}</pre></div>` : ""}
+                    <div class="alt-pros-cons">
+                      ${(a.pros || []).map(p => `<div><span class="alt-pro">+</span>${fmtInline(p)}</div>`).join("")}
+                      ${(a.cons || []).map(c => `<div><span class="alt-con">−</span>${fmtInline(c)}</div>`).join("")}
+                    </div>
+                  </div>
+                `).join("")}
+              </div>
+            </div>` : ""}
+
+          ${checks.length ? `
+            <div class="explain-box">
+              <div class="explain-kicker">6. What to Verify Before Committing</div>
+              <div class="verify-list">
+                ${checks.map(c => `<label class="verify-item"><input type="checkbox" /><span>${fmtInline(c)}</span></label>`).join("")}
+              </div>
+            </div>` : ""}
+
+          <div class="qa-section">
+            <div class="explain-kicker">Ask a Follow-Up Question</div>
+            ${qaTurns.length ? `
+              <div class="qa-thread">
+                ${qaTurns.map(t => `
+                  <div class="qa-turn">
+                    <div class="qa-q">Q: ${escapeHtml(t.question)}</div>
+                    <div class="qa-bubble">${fmtInline(t.answer)}</div>
+                  </div>
+                `).join("")}
+              </div>` : ""}
+            <form class="qa-form" id="qaForm">
+              <input class="qa-input" id="qaInput" type="text" placeholder="Ask about specific lines, edge cases, caller impact, or an alternative…" ${isAsking || app.busy ? "disabled" : ""} />
+              <button class="btn btn-accent" type="submit" ${isAsking || app.busy ? "disabled" : ""}>
+                ${isAsking ? '<span class="spinner"></span> Thinking…' : 'Ask'}
+              </button>
+            </form>
+          </div>
+        </div>
+      </section>
+    `;
+  }
+
+  mount.innerHTML = `
+    <section class="card card-pad detail-header">
+      <div class="detail-meta-row">
+        <div class="detail-badges">
+          <span class="sev-badge sev-${sevCls}">${escapeHtml(f.severity)}</span>
+          <span class="meta-tag mono">${escapeHtml(f.rule_id)}</span>
+          <span class="meta-tag mono">${escapeHtml(f.path)}</span>
+          ${anchorTag}
+        </div>
+        ${stateBadgeHtml(f)}
+      </div>
+
+      <h1 class="detail-title">#${f.id} · ${escapeHtml(shortTitle(f))}</h1>
+      <div class="detail-desc">${formattedMsg}</div>
+
+      ${f.mode === "refuted" ? `
+        <div class="refuted-box">
+          <div class="refuted-box-title">Suppressed / Challenger Refutation</div>
+          <div style="font-size:13px;color:var(--text-primary)">${escapeHtml(f.dismiss_reason || "Suppressed in SARIF")}</div>
+        </div>
+      ` : ""}
+
+      <div class="action-bar">
+        <div class="action-left">${actionLeft}</div>
+        <div class="action-right">${actionRight}</div>
+      </div>
+
+      ${(() => {
+        const fb = f.feedback || { thumbs_up_by: [], thumbs_down_by: [], approved_by: [], comments: [] };
+        const me = activeReviewerName();
+        const upBy = fb.thumbs_up_by || [];
+        const downBy = fb.thumbs_down_by || [];
+        const appBy = fb.approved_by || [];
+        const comments = fb.comments || [];
+        const myUp = upBy.includes(me);
+        const myDown = downBy.includes(me);
+        const myApp = appBy.includes(me);
+        const showComments = app.commentsOpen[f.id] !== undefined ? !!app.commentsOpen[f.id] : comments.length > 0;
+        const tip = (label, arr) => arr.length ? `${label}: ${arr.join(", ")}` : label;
+        return `
+          <div class="feedback-bar">
+            <div class="fb-group">
+              <button class="fb-btn ${myUp ? "active-up" : ""}" id="fbUp" title="${escapeHtml(tip("Helpful finding", upBy))}" ${app.busy ? "disabled" : ""}>
+                👍 Helpful${upBy.length ? ` <span>${upBy.length}</span>` : ""}
+              </button>
+              <div class="dropdown-wrap">
+                <button class="fb-btn ${myDown ? "active-down" : ""}" id="fbDown" title="${escapeHtml(tip("Noisy / false positive", downBy))}" ${app.busy ? "disabled" : ""}>
+                  👎 Noisy${downBy.length ? ` <span>${downBy.length}</span>` : ""}
+                </button>
+                <div class="dropdown-menu" id="fbDownMenu" style="left:0;right:auto;min-width:210px;">
+                  <button class="dropdown-item" data-down-tag=""><strong>👎 Noisy / Unhelpful</strong><span>General quality signal</span></button>
+                  <button class="dropdown-item" data-down-tag="false_positive"><strong>False positive</strong><span>Issue does not occur here</span></button>
+                  <button class="dropdown-item" data-down-tag="wrong_fix"><strong>Wrong suggested fix</strong><span>Finding valid, fix is wrong</span></button>
+                  <button class="dropdown-item" data-down-tag="low_value"><strong>Low value / nit</strong><span>Not worth changing</span></button>
+                  <button class="dropdown-item" data-down-tag="duplicate"><strong>Duplicate finding</strong><span>Already covered elsewhere</span></button>
+                </div>
+              </div>
+              <button class="fb-btn ${myApp ? "active-approve" : ""}" id="fbApprove" title="${escapeHtml(tip("Approved by team member", appBy))}" ${app.busy ? "disabled" : ""}>
+                ✓ Approve${appBy.length ? ` <span>${appBy.length}</span>` : ""}
+              </button>
+              <button class="fb-btn" id="fbCommentsToggle">
+                💬 Comments${comments.length ? ` <span>${comments.length}</span>` : ""}
+              </button>
+            </div>
+            <button class="fb-author-btn mono" id="fbChangeAuthor" title="Click to change reviewer display name (saved in browser)">as ${escapeHtml(me)}</button>
+          </div>
+          ${showComments ? `
+            <div class="fb-comments-box">
+              ${comments.length ? comments.map(c => `
+                <div class="fb-comment-item">
+                  <div class="fb-avatar">${escapeHtml(authorInitials(c.author))}</div>
+                  <div class="fb-comment-body">
+                    <div class="fb-comment-meta">
+                      <strong>${escapeHtml(c.author)}</strong>
+                      <span>${escapeHtml(formatShortTs(c.timestamp))}</span>
+                    </div>
+                    <div class="fb-comment-text">${fmtInline(c.body || "")}</div>
+                  </div>
+                </div>
+              `).join("") : `<div style="font-size:12px;color:var(--text-muted)">No team comments yet — leave a review note, sign-off context, or discussion point.</div>`}
+              <form class="qa-form" id="fbCommentForm">
+                <input class="qa-input" id="fbCommentInput" type="text" maxlength="2000" placeholder="Add a team review comment as ${escapeHtml(me)}…" ${app.busy ? "disabled" : ""} />
+                <button class="btn" type="submit" ${app.busy ? "disabled" : ""}>Comment</button>
+              </form>
+            </div>
+          ` : ""}
+        `;
+      })()}
+    </section>
+
+    ${explainSectionHtml}
+
+    <section class="card">
+      <div class="diff-toolbar">
+        <div class="diff-file-info mono">
+          <span>${escapeHtml(f.path)}</span>
+          ${h.newLines ? `<span class="diff-stats"><span class="stat-del">-${h.oldLines.length}</span><span class="stat-add">+${h.newLines.length}</span></span>` : ""}
+          ${h.newLines ? `<span class="check-pill ${editValidation.cls}">${escapeHtml(editValidation.text)}</span>` : `<span class="meta-tag">Working-tree context</span>`}
+        </div>
+        <div style="display:flex;align-items:center;flex-wrap:wrap;gap:6px;">
+          ${h.newLines ? `
+            <div class="segmented">
+              <button class="seg-btn ${app.diffView === "split" ? "active" : ""}" data-diffview="split">Split</button>
+              <button class="seg-btn ${app.diffView === "unified" ? "active" : ""}" data-diffview="unified">Unified</button>
+            </div>
+            <div class="segmented" title="Switch between subtle row wash and gutter-only diff bars">
+              <button class="seg-btn ${app.diffTint === "subtle" ? "active" : ""}" data-difftint="subtle">Subtle</button>
+              <button class="seg-btn ${app.diffTint === "gutter" ? "active" : ""}" data-difftint="gutter">Gutter Only</button>
+            </div>
+            <button class="btn ${app.ignoreWhitespace ? "btn-accent" : ""}" id="btnIgnoreWs" style="padding:4px 8px;font-size:11.5px;" title="Ignore indentation and whitespace differences (-w)">-w</button>
+          ` : ""}
+          ${h.hasFile ? `
+            <div class="segmented" title="Surrounding file context lines">
+              <button class="seg-btn ${app.contextMode === "3" ? "active" : ""}" data-ctx="3">±3L</button>
+              <button class="seg-btn ${app.contextMode === "15" ? "active" : ""}" data-ctx="15">±15L</button>
+              <button class="seg-btn ${app.contextMode === "full" ? "active" : ""}" data-ctx="full">Full File</button>
+            </div>
+          ` : ""}
+          ${app.projectRoot && h.hasFile ? `<a class="btn" id="btnOpenEditor" href="${escapeHtml(editorUriFor(f))}" style="padding:4px 9px;font-size:11.5px;text-decoration:none;" title="Open in ${escapeHtml(app.editorScheme)} (right-click to switch editor)">↗ ${escapeHtml(app.editorScheme === "cursor" ? "Cursor" : app.editorScheme === "zed" ? "Zed" : "VS Code")}</a>` : ""}
+          <button class="btn" id="btnToggleDiff" style="padding:4px 9px;font-size:11.5px;">${app.diffCollapsed ? "▸ Show Diff" : "▾ Hide Diff"}</button>
+        </div>
+      </div>
+
+      ${isEditing ? `
+        <div class="editor-wrap" style="border-top:0;border-bottom:1px solid var(--border);">
+          <div class="editor-header">
+            <span style="font-size:12px;font-weight:600;color:var(--text-secondary)">Edit replacement lines (syntax-highlighted; live diff preview below)</span>
+            <span class="check-pill ${editValidation.cls}" id="editValidPill">${escapeHtml(editValidation.text)}</span>
+          </div>
+          <div class="editor-stage">
+            <pre class="editor-highlight" id="fixEditorHighlight" aria-hidden="true">${highlightMultiline(app.editDraft, detectLang(f.path))}</pre>
+            <textarea class="editor-textarea" id="fixEditor" spellcheck="false">${escapeHtml(app.editDraft)}</textarea>
+          </div>
+        </div>
+      ` : ""}
+
+      <div class="diff-scroll" style="${app.diffCollapsed ? "display:none" : ""}">${renderDiffTable(f)}</div>
+
+      ${isProposing ? `
+        <div class="propose-runner">
+          <span class="spinner"></span>
+          <span>Running confined zero-tool <code>propose-fixes</code> pass for finding #${f.id} against pinned ref <code>${escapeHtml(app.gitRef)}</code>…</span>
+        </div>
+      ` : (!f.suggestion_code && f.mode === "confirmed" && !isEditing && h.hasFile ? `
+        <div class="nofix-panel">
+          <div class="nofix-copy">
+            <strong>No fix proposed yet</strong>
+            <span>Run AIDA's zero-tool confined <code>propose-fixes</code> pass on demand for just this finding. Nothing is written to disk until you click Apply.</span>
+          </div>
+          <button class="btn btn-accent" id="actProposePanel" ${app.busy ? "disabled" : ""}>⚡ Propose Fix for #${f.id}</button>
+        </div>
+      ` : "")}
+    </section>
+  `;
+
+  const on = (id, fn) => { const el = document.getElementById(id); if (el) el.addEventListener("click", fn); };
+  on("actApply", () => doApply(f.id, null));
+  on("actUndo", () => doUndo(f.id));
+  on("actReopen", () => doReopen(f.id));
+  on("actPropose", () => doPropose(f.id));
+  on("actProposePanel", () => doPropose(f.id));
+  on("actExplain", () => {
+    if (f.explanation) {
+      app.explainCollapsed[f.id] = !app.explainCollapsed[f.id];
+      renderDetail();
+    } else {
+      doExplain(f.id, false);
+    }
+  });
+  on("actExplainRefresh", () => doExplain(f.id, true));
+  on("actExplainCollapse", () => { app.explainCollapsed[f.id] = true; renderDetail(); });
+
+  on("fbUp", () => doFeedback(f.id, "thumbs_up", null, null));
+  on("fbApprove", () => doFeedback(f.id, "approve", null, null));
+  const fbDownBtn = document.getElementById("fbDown");
+  const fbDownMenu = document.getElementById("fbDownMenu");
+  if (fbDownBtn && fbDownMenu) {
+    const me = activeReviewerName();
+    const myDown = ((f.feedback && f.feedback.thumbs_down_by) || []).includes(me);
+    fbDownBtn.addEventListener("click", e => {
+      e.stopPropagation();
+      if (myDown) {
+        doFeedback(f.id, "thumbs_down", null, null);
+      } else {
+        fbDownMenu.classList.toggle("open");
+      }
+    });
+    fbDownMenu.querySelectorAll("[data-down-tag]").forEach(btn => {
+      btn.addEventListener("click", () => doFeedback(f.id, "thumbs_down", btn.dataset.downTag || null, null));
+    });
+  }
+  on("fbCommentsToggle", () => {
+    const comments = (f.feedback && f.feedback.comments) || [];
+    const cur = app.commentsOpen[f.id] !== undefined ? !!app.commentsOpen[f.id] : comments.length > 0;
+    app.commentsOpen[f.id] = !cur;
+    renderDetail();
+    if (!cur) {
+      const inp = document.getElementById("fbCommentInput");
+      if (inp) inp.focus();
+    }
+  });
+  on("fbChangeAuthor", () => {
+    const next = window.prompt("Reviewer display name for votes, approvals, and comments:", activeReviewerName());
+    if (next != null && next.trim()) {
+      app.reviewerName = next.trim();
+      try { localStorage.setItem("aida_reviewer_name", app.reviewerName); } catch {}
+      showToast(`Reviewing as ${app.reviewerName}`, null);
+      renderDetail();
+    }
+  });
+  const fbCommentForm = document.getElementById("fbCommentForm");
+  if (fbCommentForm) {
+    fbCommentForm.addEventListener("submit", e => {
+      e.preventDefault();
+      const inp = document.getElementById("fbCommentInput");
+      const text = inp ? inp.value.trim() : "";
+      if (text) doFeedback(f.id, "comment", null, text);
+    });
+  }
+
+  mount.querySelectorAll("[data-alt-idx]").forEach(btn => {
+    btn.addEventListener("click", () => {
+      const idx = Number(btn.dataset.altIdx);
+      const alt = f.explanation && f.explanation.alternatives && f.explanation.alternatives[idx];
+      if (!alt || !alt.replacement_code) return;
+      app.editingId = f.id;
+      app.editDraft = alt.replacement_code;
+      renderDetail();
+      const ta = document.getElementById("fixEditor");
+      if (ta) { ta.focus(); ta.scrollIntoView({ behavior: "smooth", block: "center" }); }
+      showToast(`Loaded "${alt.title}" into editor — review diff before applying`, null);
+    });
+  });
+
+  const qaForm = document.getElementById("qaForm");
+  if (qaForm) {
+    qaForm.addEventListener("submit", e => {
+      e.preventDefault();
+      const inp = document.getElementById("qaInput");
+      const q = inp ? inp.value.trim() : "";
+      if (q) doAsk(f.id, q);
+    });
+  }
+  on("actEdit", () => {
+    app.editingId = f.id;
+    app.editDraft = f.suggestion_code != null ? f.suggestion_code : existingBlock;
+    renderDetail();
+    const ta = document.getElementById("fixEditor");
+    if (ta) { ta.focus(); ta.setSelectionRange(ta.value.length, ta.value.length); }
+  });
+  on("actCancelEdit", () => { app.editingId = null; renderDetail(); });
+  on("actSaveDraft", () => doEdit(f.id, app.editDraft));
+  on("actSaveApply", () => doApply(f.id, app.editDraft));
+  on("btnToggleDiff", () => { app.diffCollapsed = !app.diffCollapsed; renderDetail(); });
+  on("btnIgnoreWs", () => { app.ignoreWhitespace = !app.ignoreWhitespace; renderDetail(); });
+  mount.querySelectorAll("[data-difftint]").forEach(btn => {
+    btn.addEventListener("click", () => { app.diffTint = btn.dataset.difftint; renderDetail(); });
+  });
+  mount.querySelectorAll("[data-ctx]").forEach(btn => {
+    btn.addEventListener("click", () => { app.contextMode = btn.dataset.ctx; renderDetail(); });
+  });
+  const openEd = document.getElementById("btnOpenEditor");
+  if (openEd) {
+    openEd.addEventListener("contextmenu", e => {
+      e.preventDefault();
+      const order = ["vscode", "cursor", "zed"];
+      app.editorScheme = order[(order.indexOf(app.editorScheme) + 1) % order.length];
+      try { localStorage.setItem("aida_editor_scheme", app.editorScheme); } catch {}
+      showToast(`Editor link switched to ${app.editorScheme}`, null);
+      renderDetail();
+    });
+  }
+
+  const dismissToggle = document.getElementById("actDismissToggle");
+  const dismissMenu = document.getElementById("dismissMenu");
+  if (dismissToggle && dismissMenu) {
+    dismissToggle.addEventListener("click", e => { e.stopPropagation(); dismissMenu.classList.toggle("open"); });
+    dismissMenu.querySelectorAll(".dropdown-item[data-reason]").forEach(item => {
+      item.addEventListener("click", () => doDismiss(f.id, item.dataset.reason));
+    });
+    const ackBtn = document.getElementById("actAckInCode");
+    if (ackBtn) {
+      ackBtn.addEventListener("click", () => openAcknowledgeModal(f));
+    }
+  }
+
+  mount.querySelectorAll("[data-diffview]").forEach(btn => {
+    btn.addEventListener("click", () => { app.diffView = btn.dataset.diffview; renderDetail(); });
+  });
+
+  const editor = document.getElementById("fixEditor");
+  const editorHi = document.getElementById("fixEditorHighlight");
+  if (editor) {
+    const syncScroll = () => {
+      if (editorHi) {
+        editorHi.scrollTop = editor.scrollTop;
+        editorHi.scrollLeft = editor.scrollLeft;
+      }
+    };
+    editor.addEventListener("scroll", syncScroll);
+    editor.addEventListener("input", () => {
+      app.editDraft = editor.value;
+      if (editorHi) {
+        editorHi.innerHTML = highlightMultiline(editor.value, detectLang(f.path));
+        syncScroll();
+      }
+      const scroll = mount.querySelector(".diff-scroll");
+      if (scroll) scroll.innerHTML = renderDiffTable(f);
+      const nonEmpty = editor.value.trim().length > 0;
+      const diff = editor.value.replace(/\r\n/g, "\n") !== existingBlock;
+      const ok = nonEmpty && diff;
+      const b1 = document.getElementById("actSaveApply");
+      const b2 = document.getElementById("actSaveDraft");
+      if (b1) b1.disabled = !ok || app.busy;
+      if (b2) b2.disabled = !ok || app.busy;
+      const pill = document.getElementById("editValidPill");
+      if (pill) {
+        pill.className = "check-pill " + (ok ? "pass" : (nonEmpty ? "warn" : "fail"));
+        pill.textContent = ok ? "Anchor verified" : (nonEmpty ? "No-op: identical to existing code" : "Empty replacement rejected");
+      }
+    });
+  }
+}
+
+function renderPageVisibility() {
+  const hubEl = document.getElementById("hubView");
+  const wbEl = document.getElementById("workbenchView");
+  const homeBtn = document.getElementById("navHomeBtn");
+  const revBtn = document.getElementById("navReviewBtn");
+  const isHub = app.page === "hub";
+  if (hubEl) hubEl.classList.toggle("active", isHub);
+  if (wbEl) wbEl.style.display = isHub ? "none" : "grid";
+  if (homeBtn) homeBtn.classList.toggle("active", isHub);
+  if (revBtn) revBtn.classList.toggle("active", !isHub);
+  if (isHub) renderHubView();
+}
+
+function safeHttpUrl(raw) {
+  if (!raw || typeof raw !== "string") return "";
+  const t = raw.trim();
+  return (t.startsWith("https://") || t.startsWith("http://")) ? t : "";
+}
+
+function providerBadgeHtml(provider) {
+  const p = String(provider || "").toLowerCase();
+  const cls = p === "aida" ? "wi-prov-aida"
+    : p === "jira" ? "wi-prov-jira"
+    : p === "github" ? "wi-prov-github"
+    : p === "gitlab" ? "wi-prov-gitlab"
+    : "";
+  const label = p === "aida" ? "AIDA"
+    : p === "jira" ? "Jira"
+    : p === "github" ? "GitHub"
+    : p === "gitlab" ? "GitLab"
+    : (p ? p.toUpperCase() : "Ticket");
+  return `<span class="wi-badge ${cls}">${escapeHtml(label)}</span>`;
+}
+
+function renderAcItemHtml(ac) {
+  const s = String(ac || "");
+  if (s.startsWith("[x] ") || s.startsWith("[X] ")) {
+    return `<li style="list-style:none;margin-left:-14px;"><span style="color:var(--ok);font-weight:700;margin-right:5px;">☑</span><span style="text-decoration:line-through;opacity:0.82;">${escapeHtml(s.slice(4))}</span></li>`;
+  }
+  if (s.startsWith("[ ] ")) {
+    return `<li style="list-style:none;margin-left:-14px;"><span style="color:var(--text-muted);margin-right:5px;">☐</span><span>${escapeHtml(s.slice(4))}</span></li>`;
+  }
+  return `<li>${escapeHtml(s)}</li>`;
+}
+
+function renderAidaDeliveryTags(delivery) {
+  if (!delivery) return "";
+  const bits = [`<span class="meta-tag">${escapeHtml(delivery.spec_type)} · ${escapeHtml(delivery.priority)}</span>`];
+  if (delivery.rework_rounds > 0) {
+    bits.push(`<span class="meta-tag" style="color:var(--med);">Rework ×${delivery.rework_rounds}</span>`);
+  }
+  if (delivery.has_merge_hold) {
+    bits.push(`<span class="meta-tag" style="color:var(--high);">Merge Hold</span>`);
+  }
+  if (delivery.traced_files && delivery.traced_files.length) {
+    bits.push(`<span class="meta-tag" title="${escapeHtml(delivery.traced_files.join(", "))}">${delivery.traced_files.length} traced file${delivery.traced_files.length === 1 ? "" : "s"}</span>`);
+  }
+  return bits.join("");
+}
+
+function renderWorkItemDrawer() {
+  const mount = document.getElementById("workItemDrawerMount");
+  if (!mount) return;
+  const items = app.activeWorkItems || [];
+  if (!items.length) {
+    mount.innerHTML = "";
+    return;
+  }
+  const totalAcs = items.reduce((n, it) => n + ((it.acceptance_criteria && it.acceptance_criteria.length) || 0), 0);
+  const pills = items.map(it => `${providerBadgeHtml(it.provider)} <span class="mono" style="font-weight:700;font-size:12px;">${escapeHtml(it.id)}</span>`).join(" · ");
+  mount.innerHTML = `
+    <section class="card wi-drawer">
+      <div class="wi-drawer-head" id="wiDrawerToggle">
+        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+          <span style="font-size:12px;color:var(--text-secondary);font-weight:600;">${app.workItemDrawerOpen ? "▾" : "▸"} Linked Work Item${items.length > 1 ? "s" : ""}</span>
+          ${pills}
+          ${totalAcs > 0 ? `<span class="meta-tag">${totalAcs} AC</span>` : ""}
+        </div>
+        <span style="font-size:11.5px;color:var(--text-muted);">${app.workItemDrawerOpen ? "Hide criteria" : "Show acceptance criteria"}</span>
+      </div>
+      ${app.workItemDrawerOpen ? `
+        <div class="wi-drawer-body">
+          ${items.map(it => {
+            const url = safeHttpUrl(it.url);
+            const acs = it.acceptance_criteria || [];
+            const delivery = it.aida_delivery || null;
+            return `
+              <div style="display:flex;flex-direction:column;gap:6px;">
+                <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
+                  <div style="display:flex;align-items:center;gap:7px;flex-wrap:wrap;">
+                    ${providerBadgeHtml(it.provider)}
+                    <strong class="mono" style="font-size:12.5px;">${escapeHtml(it.id)}</strong>
+                    <span style="font-size:13px;font-weight:600;">${escapeHtml(it.title || "")}</span>
+                    ${it.status ? `<span class="meta-tag">${escapeHtml(it.status)}</span>` : ""}
+                    ${renderAidaDeliveryTags(delivery)}
+                  </div>
+                  ${url ? `<a class="btn" href="${escapeHtml(url)}" target="_blank" rel="noopener" style="padding:3px 9px;font-size:11.5px;text-decoration:none;">Open in ${escapeHtml(it.provider === "jira" ? "Jira" : it.provider === "github" ? "GitHub" : it.provider === "gitlab" ? "GitLab" : "Tracker")} ↗</a>` : ""}
+                </div>
+                ${acs.length ? `
+                  <div class="wi-ac-box">
+                    <div class="wi-ac-title">Acceptance Criteria (${acs.length})</div>
+                    <ul class="wi-ac-list">${acs.map(renderAcItemHtml).join("")}</ul>
+                  </div>` : (it.summary ? `<pre class="wi-summary-pre">${escapeHtml(it.summary.slice(0, 500))}</pre>` : "")}
+              </div>`;
+          }).join("")}
+        </div>` : ""}
+    </section>
+  `;
+  const tog = document.getElementById("wiDrawerToggle");
+  if (tog) {
+    tog.addEventListener("click", () => {
+      app.workItemDrawerOpen = !app.workItemDrawerOpen;
+      renderWorkItemDrawer();
+    });
+  }
+}
+
+function renderHubView() {
+  const mount = document.getElementById("hubMount");
+  if (!mount) return;
+  const hub = app.hubData;
+  if (!hub && app.hubLoading) {
+    mount.innerHTML = `<div class="card card-pad empty-state"><span class="spinner" style="margin-right:8px"></span> Loading PRs/MRs and synced team reviews…</div>`;
+    return;
+  }
+  const forgeLabel = hub ? (hub.forge === "github" ? "GitHub" : hub.forge === "gitlab" ? "GitLab" : "Local Git") : "Git";
+  const syncRef = (hub && hub.sync_ref) || app.syncRef || "refs/aida/reviews";
+  const remote = (hub && hub.remote) || app.remote || "origin";
+  const hasRemote = hub ? !!hub.has_remote : false;
+  const prs = (hub && hub.prs) || [];
+  const branches = (hub && hub.local_branches) || [];
+  const worktrees = (hub && hub.local_worktrees) || [];
+  const scopes = (hub && hub.synced_scopes) || [];
+  const workItems = (hub && hub.work_items) || [];
+  const localRuns = app.discoveredSarifs || [];
+  const activeHubTab = app.hubTab === "auto"
+    ? (workItems.length > 0 ? "work-items" : (prs.length > 0 ? "prs" : "local"))
+    : app.hubTab;
+  const runActionWord = hasReview => {
+    if (app.hubProposeFixes) return hasReview ? "Re-review + Propose Fixes" : "Review + Propose Fixes";
+    return hasReview ? "Re-review Only" : "Review Only";
+  };
+  const editorDirUri = dirPath => {
+    const clean = String(dirPath || "").replace(/\\/g, "/");
+    return `${app.editorScheme || "vscode"}://file${clean.startsWith("/") ? clean : "/" + clean}`;
+  };
+
+  const freshPill = pr => {
+    if (pr.review_status === "current") return `<span class="fresh-pill fresh-current">✓ Reviewed (current SHA)</span>`;
+    if (pr.review_status === "stale") return `<span class="fresh-pill fresh-stale">⚠ Stale review (new commits)</span>`;
+    return `<span class="fresh-pill fresh-none">Not reviewed yet</span>`;
+  };
+  const ciCls = st => st === "Passing" ? "ci-pass" : (st === "Failing" ? "ci-fail" : (st === "Pending" ? "ci-pend" : ""));
+
+  const prCards = prs.length
+    ? `<div class="hub-pr-list">${prs.map((pr, idx) => {
+        const reviewing = app.hubReviewingScope === pr.scope;
+        const hasReview = pr.review_status !== "unreviewed";
+        const fbBits = [];
+        if (pr.approvals) fbBits.push(`<span style="color:var(--ok);font-weight:600">✓${pr.approvals}</span>`);
+        if (pr.thumbs_up) fbBits.push(`👍${pr.thumbs_up}`);
+        if (pr.thumbs_down) fbBits.push(`👎${pr.thumbs_down}`);
+        if (pr.comments) fbBits.push(`💬${pr.comments}`);
+        return `
+          <div class="hub-pr-card">
+            <div class="hub-pr-main">
+              <div class="hub-pr-title-row">
+                <span class="hub-pr-num">${escapeHtml(pr.kind)} #${pr.number}</span>
+                <a class="hub-pr-title" href="${escapeHtml(pr.url)}" target="_blank" rel="noopener">${escapeHtml(pr.title)}</a>
+                ${pr.is_draft ? `<span class="meta-tag">Draft</span>` : ""}
+                ${freshPill(pr)}
+              </div>
+              <div class="hub-pr-meta">
+                <span>by <strong>${escapeHtml(pr.author)}</strong></span>
+                <span class="mono">${escapeHtml(pr.head_branch)} → ${escapeHtml(pr.base_branch)}</span>
+                <span class="${ciCls(pr.ci_status)}">CI: ${escapeHtml(pr.ci_status)}</span>
+                ${hasReview ? `<span>${pr.confirmed_count} finding(s)${pr.high_count ? ` (${pr.high_count} high/crit)` : ""}</span>` : ""}
+                ${fbBits.length ? `<span>${fbBits.join(" · ")}</span>` : ""}
+              </div>
+            </div>
+            <div class="hub-pr-right">
+              ${hasReview ? `<button class="btn btn-primary" data-hub-open="${escapeHtml(pr.scope)}" ${app.busy ? "disabled" : ""}>Open Review</button>` : ""}
+              <button class="btn ${hasReview ? "" : "btn-accent"}" data-hub-review-idx="${idx}" ${app.busy || reviewing ? "disabled" : ""}>
+                ${reviewing ? `<span class="spinner"></span> Reviewing in worktree…` : `⚡ ${runActionWord(hasReview)}`}
+              </button>
+            </div>
+          </div>`;
+      }).join("")}</div>`
+    : `<div class="card card-pad empty-state">${escapeHtml((hub && hub.forge_note) || "No open PRs/MRs found.")}</div>`;
+
+  const scopeCards = scopes.length
+    ? `<div class="hub-scope-grid">${scopes.map(s => {
+        const run = s.latest_run;
+        return `
+          <div class="hub-scope-card">
+            <div class="hub-scope-top">
+              <strong class="mono">${escapeHtml(s.scope)}</strong>
+              <span class="meta-tag">${s.run_count} run(s)</span>
+            </div>
+            <div style="font-size:12px;color:var(--text-secondary)">
+              ${run ? `${run.confirmed_count} confirmed (${run.high_count} high/crit · ${run.fix_ready_count} fixes ready)` : "Feedback only"}
+            </div>
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:12px;color:var(--text-muted)">
+              <span>✓${s.approvals} · 👍${s.thumbs_up} · 👎${s.thumbs_down} · 💬${s.comments}</span>
+              ${run ? `<button class="btn" style="padding:4px 10px;font-size:11.5px;" data-hub-open="${escapeHtml(s.scope)}" ${app.busy ? "disabled" : ""}>Open</button>` : ""}
+            </div>
+          </div>`;
+      }).join("")}</div>`
+    : `<div class="card card-pad empty-state">No team reviews synced on <code>${escapeHtml(syncRef)}</code> yet. Click <strong>↓ Pull Team Reviews</strong> or run a worktree review above.</div>`;
+
+  const localCards = localRuns.length
+    ? `<div class="hub-scope-grid">${localRuns.map((d, idx) => `
+        <div class="hub-scope-card">
+          <div class="hub-scope-top">
+            <strong class="mono" style="font-size:12.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${escapeHtml(d.display_path)}</strong>
+            <span class="meta-tag">${escapeHtml(d.source)}</span>
+          </div>
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:12px;color:var(--text-muted)">
+            <span>${d.findings_count != null ? `${d.findings_count} finding(s)` : "SARIF run"}</span>
+            <button class="btn" style="padding:4px 10px;font-size:11.5px;" data-hub-local-idx="${idx}" ${app.busy ? "disabled" : ""}>Open</button>
+          </div>
+        </div>`).join("")}</div>`
+    : "";
+
+  const branchCards = branches.length
+    ? `<div class="hub-pr-list">${branches.map((br, idx) => {
+        const reviewing = app.hubReviewingScope === br.scope;
+        const hasReview = br.review_status !== "unreviewed";
+        const fbBits = [];
+        if (br.approvals) fbBits.push(`<span style="color:var(--ok);font-weight:600">✓${br.approvals}</span>`);
+        if (br.thumbs_up) fbBits.push(`👍${br.thumbs_up}`);
+        if (br.thumbs_down) fbBits.push(`👎${br.thumbs_down}`);
+        if (br.comments) fbBits.push(`💬${br.comments}`);
+        const dirtyPill = br.dirty_tracked_files > 0
+          ? `<span class="fresh-pill fresh-stale" title="Uncommitted tracked edits are not included in base..HEAD; commit them first to review them">⚠ ${br.dirty_tracked_files} uncommitted tracked file(s)</span>`
+          : "";
+        return `
+          <div class="hub-pr-card">
+            <div class="hub-pr-main">
+              <div class="hub-pr-title-row">
+                <span class="hub-pr-num mono">${escapeHtml(br.branch)}</span>
+                ${br.is_current ? `<span class="meta-tag" style="color:var(--accent);border-color:var(--accent-border)">Current Branch</span>` : ""}
+                ${freshPill(br)}
+                ${dirtyPill}
+              </div>
+              <div class="hub-pr-meta">
+                <span class="mono">${escapeHtml(br.branch)} → ${escapeHtml(br.base_branch)}</span>
+                <span>${br.commits_ahead} commit(s) ahead</span>
+                <span class="mono">${escapeHtml((br.head_sha || "").slice(0, 8))}</span>
+                ${hasReview ? `<span>${br.confirmed_count} finding(s)${br.high_count ? ` (${br.high_count} high/crit)` : ""}</span>` : ""}
+                ${fbBits.length ? `<span>${fbBits.join(" · ")}</span>` : ""}
+              </div>
+            </div>
+            <div class="hub-pr-right">
+              ${hasReview ? `<button class="btn btn-primary" data-hub-open="${escapeHtml(br.scope)}" ${app.busy ? "disabled" : ""}>Open Review</button>` : ""}
+              <button class="btn ${hasReview ? "" : "btn-accent"}" data-hub-branch-idx="${idx}" ${app.busy || reviewing || br.commits_ahead === 0 ? "disabled" : ""}>
+                ${reviewing ? `<span class="spinner"></span> Reviewing in worktree…` : (br.commits_ahead === 0 ? "No commits ahead" : `⚡ ${runActionWord(hasReview)}`)}
+              </button>
+            </div>
+          </div>`;
+      }).join("")}</div>`
+    : `<div class="card card-pad empty-state">No local feature branches ahead of base branch found.</div>`;
+
+  const worktreeCards = worktrees.length
+    ? `<div class="hub-scope-grid">${worktrees.map(wt => `
+        <div class="hub-scope-card">
+          <div class="hub-scope-top">
+            <strong class="mono" style="font-size:12.5px;">${escapeHtml(wt.branch)}</strong>
+            ${wt.is_current ? `<span class="meta-tag" style="color:var(--accent);border-color:var(--accent-border)">Active</span>` : `<span class="meta-tag mono">${escapeHtml((wt.head_sha || "").slice(0, 8))}</span>`}
+          </div>
+          <div class="mono" style="font-size:11.5px;color:var(--text-muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;" title="${escapeHtml(wt.path)}">${escapeHtml(wt.path)}</div>
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:12px;color:var(--text-muted)">
+            <span>${wt.dirty_tracked_files > 0 ? `<span style="color:var(--med)">⚠ ${wt.dirty_tracked_files} modified</span>` : "Clean"}</span>
+            <a class="btn" href="${escapeHtml(editorDirUri(wt.path))}" style="padding:3px 9px;font-size:11.5px;text-decoration:none;">↗ Open in ${escapeHtml(app.editorScheme === "cursor" ? "Cursor" : app.editorScheme === "zed" ? "Zed" : "VS Code")}</a>
+          </div>
+        </div>`).join("")}</div>`
+    : "";
+
+  const selectedGroup = workItems.find(g => g.key === app.hubSelectedWorkItem) || workItems[0] || null;
+  const workItemsPanel = workItems.length
+    ? (() => {
+        const g = selectedGroup;
+        const wi = g ? g.work_item : null;
+        const wiUrl = wi ? safeHttpUrl(wi.url) : "";
+        const fetching = g && app.hubFetchingWorkItemKey === g.key;
+        const acs = (wi && wi.acceptance_criteria) || [];
+        const delivery = (wi && wi.aida_delivery) || null;
+        const groupPrHtml = g && g.prs.length
+          ? `<div class="hub-pr-list">${g.prs.map(pr => {
+              const prIdx = prs.findIndex(p => p.scope === pr.scope);
+              const reviewing = app.hubReviewingScope === pr.scope;
+              const hasReview = pr.review_status !== "unreviewed";
+              const prUrl = safeHttpUrl(pr.url);
+              return `
+                <div class="hub-pr-card">
+                  <div class="hub-pr-main">
+                    <div class="hub-pr-title-row">
+                      <span class="hub-pr-num">${escapeHtml(pr.kind)} #${pr.number}</span>
+                      ${prUrl ? `<a class="hub-pr-title" href="${escapeHtml(prUrl)}" target="_blank" rel="noopener">${escapeHtml(pr.title)}</a>` : `<span class="hub-pr-title">${escapeHtml(pr.title)}</span>`}
+                      ${pr.is_draft ? `<span class="meta-tag">Draft</span>` : ""}
+                      ${freshPill(pr)}
+                    </div>
+                    <div class="hub-pr-meta">
+                      <span>by <strong>${escapeHtml(pr.author)}</strong></span>
+                      <span class="mono">${escapeHtml(pr.head_branch)} → ${escapeHtml(pr.base_branch)}</span>
+                      <span class="${ciCls(pr.ci_status)}">CI: ${escapeHtml(pr.ci_status)}</span>
+                      ${hasReview ? `<span>${pr.confirmed_count} finding(s)${pr.high_count ? ` (${pr.high_count} high/crit)` : ""}</span>` : ""}
+                    </div>
+                  </div>
+                  <div class="hub-pr-right">
+                    ${hasReview ? `<button class="btn btn-primary" data-hub-open="${escapeHtml(pr.scope)}" ${app.busy ? "disabled" : ""}>Open Review</button>` : ""}
+                    ${prIdx >= 0 ? `<button class="btn ${hasReview ? "" : "btn-accent"}" data-hub-review-idx="${prIdx}" ${app.busy || reviewing ? "disabled" : ""}>${reviewing ? `<span class="spinner"></span> Reviewing…` : `⚡ ${runActionWord(hasReview)}`}</button>` : ""}
+                  </div>
+                </div>`;
+            }).join("")}</div>`
+          : "";
+        const groupBrHtml = g && g.local_branches.length
+          ? `<div class="hub-pr-list">${g.local_branches.map(br => {
+              const brIdx = branches.findIndex(b => b.scope === br.scope);
+              const reviewing = app.hubReviewingScope === br.scope;
+              const hasReview = br.review_status !== "unreviewed";
+              return `
+                <div class="hub-pr-card">
+                  <div class="hub-pr-main">
+                    <div class="hub-pr-title-row">
+                      <span class="hub-pr-num mono">${escapeHtml(br.branch)}</span>
+                      ${br.is_current ? `<span class="meta-tag" style="color:var(--accent);border-color:var(--accent-border)">Current Branch</span>` : ""}
+                      ${freshPill(br)}
+                    </div>
+                    <div class="hub-pr-meta">
+                      <span>${br.commits_ahead} commit(s) ahead of <code class="mono">${escapeHtml(br.base_branch)}</code></span>
+                      ${hasReview ? `<span>${br.confirmed_count} finding(s)${br.high_count ? ` (${br.high_count} high/crit)` : ""}</span>` : ""}
+                    </div>
+                  </div>
+                  <div class="hub-pr-right">
+                    ${hasReview ? `<button class="btn btn-primary" data-hub-open="${escapeHtml(br.scope)}" ${app.busy ? "disabled" : ""}>Open Review</button>` : ""}
+                    ${brIdx >= 0 ? `<button class="btn ${hasReview ? "" : "btn-accent"}" data-hub-branch-idx="${brIdx}" ${app.busy || reviewing || br.commits_ahead === 0 ? "disabled" : ""}>${reviewing ? `<span class="spinner"></span> Reviewing…` : (br.commits_ahead === 0 ? "No commits ahead" : `⚡ ${runActionWord(hasReview)}`)}</button>` : ""}
+                  </div>
+                </div>`;
+            }).join("")}</div>`
+          : "";
+
+        return `
+          <div class="wi-split">
+            <div class="wi-list">
+              ${workItems.map(item => {
+                const isSel = g && item.key === g.key;
+                const info = item.work_item;
+                const isUnlinked = !!item.is_unlinked;
+                return `
+                  <button class="wi-item ${isSel ? "selected" : ""}" data-wi-select="${escapeHtml(item.key)}">
+                    <div class="wi-item-top">
+                      <span class="wi-key mono">${escapeHtml(info ? info.id : item.key)}</span>
+                      ${info ? providerBadgeHtml(info.provider) : (isUnlinked ? `<span class="wi-badge">Unlinked</span>` : `<span class="wi-badge">Detected</span>`)}
+                    </div>
+                    <div class="wi-title ${info ? "" : "wi-title-muted"}">${escapeHtml(info ? info.title : (isUnlinked ? "PRs & branches without a detected ticket key" : "External ticket key (details not fetched)"))}</div>
+                    <div class="wi-meta-row">
+                      ${info && info.status ? `<span>${escapeHtml(info.status)}</span>` : ""}
+                      <span>${item.prs.length} PR${item.prs.length === 1 ? "" : "s"}</span>
+                      ${item.local_branches.length ? `<span>${item.local_branches.length} branch${item.local_branches.length === 1 ? "" : "es"}</span>` : ""}
+                      ${item.total_findings ? `<span style="color:${item.high_findings ? "var(--high)" : "var(--text-secondary)"};font-weight:600;">${item.total_findings} finding${item.total_findings === 1 ? "" : "s"}</span>` : ""}
+                    </div>
+                  </button>`;
+              }).join("")}
+            </div>
+            <div class="card wi-detail">
+              <div class="wi-detail-head">
+                <div>
+                  <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+                    <span class="mono" style="font-weight:700;font-size:13px;">${escapeHtml(wi ? wi.id : g.key)}</span>
+                    ${wi ? providerBadgeHtml(wi.provider) : (g.is_unlinked ? `<span class="wi-badge">Unlinked</span>` : `<span class="wi-badge">Detected</span>`)}
+                    ${wi && wi.status ? `<span class="meta-tag">${escapeHtml(wi.status)}</span>` : ""}
+                    ${renderAidaDeliveryTags(delivery)}
+                    ${wi && wi.labels && wi.labels.length ? wi.labels.slice(0, 5).map(l => `<span class="meta-tag">${escapeHtml(l)}</span>`).join("") : ""}
+                  </div>
+                  <h2 class="wi-detail-title">${escapeHtml(wi ? wi.title : (g.is_unlinked ? "Unlinked PRs & Local Branches" : `Work item ${g.key}`))}</h2>
+                </div>
+                <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+                  ${wiUrl ? `<a class="btn" href="${escapeHtml(wiUrl)}" target="_blank" rel="noopener" style="text-decoration:none;">Open in ${escapeHtml(wi.provider === "jira" ? "Jira" : wi.provider === "github" ? "GitHub" : wi.provider === "gitlab" ? "GitLab" : "Tracker")} ↗</a>` : ""}
+                  ${g.is_unlinked ? "" : `<button class="btn" id="btnFetchWorkItem" data-wi-fetch="${escapeHtml(g.key)}" ${fetching ? "disabled" : ""}>
+                    ${fetching ? `<span class="spinner"></span> Fetching…` : (wi ? "↻ Refresh Details" : "↻ Fetch Details")}
+                  </button>`}
+                </div>
+              </div>
+              ${!wi && g.resolution_note ? `<div style="font-size:12.3px;color:var(--text-muted);">${escapeHtml(g.resolution_note)}</div>` : ""}
+              ${acs.length ? `
+                <div class="wi-ac-box">
+                  <div class="wi-ac-title">Acceptance Criteria (${acs.length})</div>
+                  <ul class="wi-ac-list">${acs.map(renderAcItemHtml).join("")}</ul>
+                </div>` : ""}
+              ${wi && wi.summary ? `
+                <details ${acs.length ? "" : "open"}>
+                  <summary style="cursor:pointer;font-size:12px;font-weight:600;color:var(--text-secondary);">Description / Summary</summary>
+                  <pre class="wi-summary-pre" style="margin-top:6px;">${escapeHtml(wi.summary)}</pre>
+                </details>` : ""}
+              ${groupPrHtml ? `
+                <div>
+                  <div class="hub-section-head" style="margin-bottom:8px;">
+                    <span class="hub-section-title">Associated Pull Requests / Merge Requests (${g.prs.length})</span>
+                  </div>
+                  ${groupPrHtml}
+                </div>` : ""}
+              ${groupBrHtml ? `
+                <div>
+                  <div class="hub-section-head" style="margin-bottom:8px;">
+                    <span class="hub-section-title">Associated Local Branches (${g.local_branches.length})</span>
+                  </div>
+                  ${groupBrHtml}
+                </div>` : ""}
+            </div>
+          </div>`;
+      })()
+    : `<div class="card card-pad empty-state">
+        No ticket or spec keys detected in open PRs/MRs or local branch names yet.
+        <div style="margin-top:8px;font-size:12.2px;color:var(--text-muted);">
+          Include an AIDA spec ID (<code>STORY-123</code>), Jira key (<code>PROJ-42</code>), or GitHub/GitLab issue (<code>#42</code>) in a PR title or branch name — or configure <code>[work_items]</code> in <code>.aida/review-rules.toml</code> or <code>~/.config/aida/review-work-items.toml</code>.
+        </div>
+      </div>`;
+
+  const tabBody = activeHubTab === "work-items"
+    ? `<section>
+        <div class="hub-section-head">
+          <span class="hub-section-title">Work Items in Flight (${workItems.length})</span>
+          <span style="font-size:12px;color:var(--text-muted);">Discovered bottom-up from open PRs/MRs and local branches · AIDA, Jira, GitHub/GitLab Issues &amp; custom CLI</span>
+        </div>
+        ${workItemsPanel}
+      </section>`
+    : (activeHubTab === "prs"
+    ? `<section>
+        <div class="hub-section-head">
+          <span class="hub-section-title">Open Pull Requests / Merge Requests (${prs.length})</span>
+        </div>
+        ${prCards}
+      </section>`
+    : (activeHubTab === "local"
+      ? `<section>
+          <div class="hub-section-head">
+            <span class="hub-section-title">Local Branches (${branches.length})</span>
+          </div>
+          ${branchCards}
+        </section>
+        ${worktreeCards ? `
+          <section>
+            <div class="hub-section-head">
+              <span class="hub-section-title">Git Worktrees on This Machine (${worktrees.length})</span>
+            </div>
+            ${worktreeCards}
+          </section>` : ""}
+        ${localCards ? `
+          <section>
+            <div class="hub-section-head">
+              <span class="hub-section-title">Local SARIF Runs (${localRuns.length})</span>
+            </div>
+            ${localCards}
+          </section>` : ""}`
+      : `<section>
+          <div class="hub-section-head">
+            <span class="hub-section-title">Synced Team Scopes (${escapeHtml(syncRef)} · ${scopes.length})</span>
+          </div>
+          ${scopeCards}
+        </section>`));
+
+  mount.innerHTML = `
+    <section class="card hub-hero">
+      <div>
+        <h1>Team Review Home Base · <span class="mono">${escapeHtml(app.repoName)}</span></h1>
+        <div class="hub-hero-sub">
+          <span class="meta-tag">${escapeHtml(forgeLabel)}</span>
+          <span class="meta-tag mono" title="Conflict-free Git metadata ref — never modifies main or feature PR branches">${escapeHtml(syncRef)}</span>
+          <span>Remote: <code class="mono">${escapeHtml(remote)}</code>${hasRemote ? "" : " (not configured)"}</span>
+          <span>· Zero-conflict immutable files · Isolated detached worktree reviews</span>
+        </div>
+      </div>
+      <div class="hub-actions">
+        <button class="btn" id="hubPullBtn" ${!hasRemote || app.syncing || app.busy ? "disabled" : ""}>
+          ${app.syncing ? `<span class="spinner"></span> Syncing…` : "↓ Pull Team Reviews"}
+        </button>
+        <button class="btn btn-primary" id="hubPushBtn" ${!hasRemote || app.syncing || app.busy ? "disabled" : ""}>↑ Push Reviews &amp; Feedback</button>
+        <button class="btn" id="hubRefreshBtn" ${app.hubLoading ? "disabled" : ""}>↻ Refresh</button>
+      </div>
+    </section>
+
+    <div class="hub-subbar">
+      <div class="segmented">
+        <button class="seg-btn ${activeHubTab === "work-items" ? "active" : ""}" data-hub-tab="work-items">Work Items (${workItems.length})</button>
+        <button class="seg-btn ${activeHubTab === "prs" ? "active" : ""}" data-hub-tab="prs">Pull Requests (${prs.length})</button>
+        <button class="seg-btn ${activeHubTab === "local" ? "active" : ""}" data-hub-tab="local">Local (${branches.length + localRuns.length})</button>
+        <button class="seg-btn ${activeHubTab === "synced" ? "active" : ""}" data-hub-tab="synced">Team Synced (${scopes.length})</button>
+      </div>
+      <div class="hub-opts">
+        <label class="hub-opt-check" title="Run confined propose-fixes pass after review so findings open with ready-to-apply patches">
+          <input type="checkbox" id="chkHubPropose" ${app.hubProposeFixes ? "checked" : ""} />
+          <span>Propose fixes</span>
+        </label>
+        <label class="hub-opt-check" title="Run a second adversarial challenger agent to filter false positives">
+          <input type="checkbox" id="chkHubAdversarial" ${app.hubAdversarial ? "checked" : ""} />
+          <span>Adversarial challenger</span>
+        </label>
+      </div>
+    </div>
+
+    ${tabBody}
+  `;
+
+  const on = (id, fn) => { const el = document.getElementById(id); if (el) el.addEventListener("click", fn); };
+  on("hubPullBtn", () => doHubSync("pull"));
+  on("hubPushBtn", () => doHubSync("push"));
+  on("hubRefreshBtn", () => loadHubData(true));
+  mount.querySelectorAll("[data-hub-tab]").forEach(btn => {
+    btn.addEventListener("click", () => { app.hubTab = btn.dataset.hubTab; renderHubView(); });
+  });
+  mount.querySelectorAll("[data-wi-select]").forEach(btn => {
+    btn.addEventListener("click", () => { app.hubSelectedWorkItem = btn.dataset.wiSelect; renderHubView(); });
+  });
+  mount.querySelectorAll("[data-wi-fetch]").forEach(btn => {
+    btn.addEventListener("click", () => doFetchWorkItem(btn.dataset.wiFetch));
+  });
+  const chkProp = document.getElementById("chkHubPropose");
+  if (chkProp) chkProp.addEventListener("change", () => { app.hubProposeFixes = chkProp.checked; renderHubView(); });
+  const chkAdv = document.getElementById("chkHubAdversarial");
+  if (chkAdv) chkAdv.addEventListener("change", () => { app.hubAdversarial = chkAdv.checked; renderHubView(); });
+  mount.querySelectorAll("[data-hub-open]").forEach(btn => {
+    btn.addEventListener("click", () => doHubOpenScope(btn.dataset.hubOpen));
+  });
+  mount.querySelectorAll("[data-hub-review-idx]").forEach(btn => {
+    btn.addEventListener("click", () => {
+      const pr = prs[Number(btn.dataset.hubReviewIdx)];
+      if (pr) doHubReviewPr(pr);
+    });
+  });
+  mount.querySelectorAll("[data-hub-branch-idx]").forEach(btn => {
+    btn.addEventListener("click", () => {
+      const br = branches[Number(btn.dataset.hubBranchIdx)];
+      if (br) {
+        doHubReviewPr({
+          scope: br.scope,
+          number: null,
+          kind: "Branch",
+          base_branch: br.base_branch,
+          head_branch: br.branch,
+          head_sha: br.head_sha
+        });
+      }
+    });
+  });
+  mount.querySelectorAll("[data-hub-local-idx]").forEach(btn => {
+    btn.addEventListener("click", async () => {
+      const idx = Number(btn.dataset.hubLocalIdx);
+      app.busy = true;
+      try {
+        const res = await apiJson("POST", "/api/select-sarif", { index: idx });
+        app.busy = false;
+        app.editingId = null;
+        app.page = "workbench";
+        hydrateState(res.state);
+      } catch (err) {
+        app.busy = false;
+        showToast(`Failed to open run: ${err.message}`, null, true);
+      }
+    });
+  });
+}
+
+async function loadHubData(forceToast) {
+  app.hubLoading = true;
+  if (app.page === "hub") renderHubView();
+  try {
+    app.hubData = await apiJson("GET", "/api/hub");
+    app.hubLoading = false;
+    if (app.page === "hub") renderHubView();
+    if (forceToast) showToast("Refreshed PR/MR inbox and synced scopes", null);
+  } catch (err) {
+    app.hubLoading = false;
+    if (app.page === "hub") renderHubView();
+    showToast(`Home Base refresh failed: ${err.message}`, null, true);
+  }
+}
+
+async function doHubSync(direction) {
+  app.syncing = true;
+  app.busy = true;
+  if (app.page === "hub") renderHubView();
+  try {
+    const res = await apiJson("POST", "/api/hub/sync", { direction });
+    app.syncing = false;
+    app.busy = false;
+    if (res.hub) app.hubData = res.hub;
+    if (res.state) hydrateState(res.state);
+    const rep = res.report || {};
+    const parts = [];
+    if (rep.pulled) parts.push("pulled");
+    if (rep.pushed) parts.push("pushed");
+    showToast(`Synced ${rep.sync_ref || app.syncRef} (${parts.join(" & ") || "up to date"} · ${(rep.scopes || []).length} scope(s))`, null);
+  } catch (err) {
+    app.syncing = false;
+    app.busy = false;
+    if (app.page === "hub") renderHubView();
+    showToast(`Sync failed: ${err.message}`, null, true);
+  }
+}
+
+async function doHubOpenScope(scope) {
+  app.busy = true;
+  try {
+    const res = await apiJson("POST", "/api/hub/open-scope", { scope });
+    app.busy = false;
+    app.editingId = null;
+    app.page = "workbench";
+    hydrateState(res.state);
+    showToast(`Opened synced team review for ${scope}`, null);
+  } catch (err) {
+    app.busy = false;
+    renderPageVisibility();
+    showToast(`Open scope failed: ${err.message}`, null, true);
+  }
+}
+
+async function doHubReviewPr(pr) {
+  app.hubReviewingScope = pr.scope;
+  app.busy = true;
+  renderHubView();
+  try {
+    const res = await apiJson("POST", "/api/hub/review-pr", {
+      scope: pr.scope,
+      pr_number: pr.number,
+      base_branch: pr.base_branch,
+      head_branch: pr.head_branch,
+      head_sha: pr.head_sha || undefined,
+      propose_fixes: !!app.hubProposeFixes,
+      adversarial: !!app.hubAdversarial,
+      push: false
+    });
+    app.hubReviewingScope = null;
+    app.busy = false;
+    if (res.hub) app.hubData = res.hub;
+    app.editingId = null;
+    app.page = "workbench";
+    hydrateState(res.state);
+    const label = pr.number != null ? `${pr.kind} #${pr.number}` : pr.head_branch;
+    showToast(`Completed isolated worktree review for ${label} (saved to ${app.syncRef})`, null);
+  } catch (err) {
+    app.hubReviewingScope = null;
+    app.busy = false;
+    renderHubView();
+    showToast(`Worktree review failed: ${err.message}`, null, true);
+  }
+}
+
+async function doFetchWorkItem(key) {
+  if (!key) return;
+  app.hubFetchingWorkItemKey = key;
+  renderHubView();
+  try {
+    const res = await apiJson("POST", "/api/hub/work-item", { key });
+    app.hubFetchingWorkItemKey = null;
+    if (app.hubData && Array.isArray(app.hubData.work_items)) {
+      const grp = app.hubData.work_items.find(g => g.key === key);
+      if (grp) {
+        if (res.work_item) {
+          grp.work_item = res.work_item;
+          grp.resolution_note = null;
+        } else if (res.note) {
+          grp.resolution_note = res.note;
+        }
+      }
+    }
+    renderHubView();
+    if (res.work_item) {
+      showToast(`Loaded ${res.work_item.id} (${res.work_item.provider})`, null);
+    } else {
+      showToast(res.note || `No external details returned for ${key}`, null);
+    }
+  } catch (err) {
+    app.hubFetchingWorkItemKey = null;
+    renderHubView();
+    showToast(`Failed to fetch ${key}: ${err.message}`, null, true);
+  }
+}
+
+function renderAll() {
+  renderTopProgress();
+  renderRail();
+  renderWorkItemDrawer();
+  renderDetail();
+  renderPageVisibility();
+}
+
+async function doPropose(id) {
+  app.proposingId = id;
+  app.busy = true;
+  renderDetail();
+  try {
+    const res = await apiJson("POST", "/api/propose", { id });
+    app.proposingId = null;
+    app.busy = false;
+    hydrateState(res.state);
+    if (res.applied > 0) showToast(`Proposed & anchored fix for #${id}`, null);
+    else showToast(res.note || `No safe automatic fix proposed for #${id}`, null);
+  } catch (err) {
+    app.proposingId = null;
+    app.busy = false;
+    renderAll();
+    showToast(`Propose failed: ${err.message}`, null, true);
+  }
+}
+
+async function doExplain(id, refresh) {
+  app.explainingId = id;
+  app.explainCollapsed[id] = false;
+  app.busy = true;
+  renderDetail();
+  try {
+    const res = await apiJson("POST", "/api/explain", { id, refresh: !!refresh });
+    app.explainingId = null;
+    app.busy = false;
+    hydrateState(res.state);
+    if (!res.cached) showToast(`Decision Brief ready for #${id}`, null);
+  } catch (err) {
+    app.explainingId = null;
+    app.busy = false;
+    renderAll();
+    showToast(`Explain failed: ${err.message}`, null, true);
+  }
+}
+
+async function doAsk(id, question) {
+  app.askingId = id;
+  app.busy = true;
+  renderDetail();
+  try {
+    const res = await apiJson("POST", "/api/ask", { id, question });
+    app.askingId = null;
+    app.busy = false;
+    hydrateState(res.state);
+  } catch (err) {
+    app.askingId = null;
+    app.busy = false;
+    renderAll();
+    showToast(`Question failed: ${err.message}`, null, true);
+  }
+}
+
+async function doFeedback(id, kind, tag, body) {
+  app.busy = true;
+  try {
+    const res = await apiJson("POST", "/api/feedback", {
+      id,
+      kind,
+      author: activeReviewerName(),
+      tag: tag || undefined,
+      body: body || undefined
+    });
+    app.busy = false;
+    if (kind === "comment") app.commentsOpen[id] = true;
+    hydrateState(res.state);
+    if (kind === "comment") showToast(`Comment saved to ${app.feedbackPath || "feedback log"}`, null);
+  } catch (err) {
+    app.busy = false;
+    renderAll();
+    showToast(`Feedback failed: ${err.message}`, null, true);
+  }
+}
+
+async function doEdit(id, replacement) {
+  app.busy = true;
+  try {
+    const res = await apiJson("POST", "/api/edit", { id, replacement_code: replacement });
+    app.editingId = null;
+    app.busy = false;
+    hydrateState(res.state);
+    showToast(`Saved fix draft for #${id}`, null);
+  } catch (err) {
+    app.busy = false;
+    renderAll();
+    showToast(`Edit rejected: ${err.message}`, null, true);
+  }
+}
+
+async function doApply(id, replacement) {
+  app.busy = true;
+  try {
+    const res = await apiJson("POST", "/api/apply", { id, replacement_code: replacement });
+    app.editingId = null;
+    app.busy = false;
+    hydrateState(res.state);
+    let msg = `Applied fix #${id}`;
+    if (res.shifted && res.shifted.length > 0) {
+      const s = res.shifted[0];
+      msg += ` · Auto-reanchored #${s.id} (${s.delta > 0 ? "+" : ""}${s.delta}L → L${s.start_line})`;
+    }
+    showToast(msg, { label: "Undo", fn: () => doUndo(id) });
+  } catch (err) {
+    app.busy = false;
+    renderAll();
+    showToast(`Apply failed: ${err.message}`, null, true);
+  }
+}
+
+async function doUndo(id) {
+  app.busy = true;
+  try {
+    const res = await apiJson("POST", "/api/undo", { id });
+    app.busy = false;
+    hydrateState(res.state);
+    showToast(`Reverted fix #${id}`, null);
+  } catch (err) {
+    app.busy = false;
+    renderAll();
+    showToast(`Undo failed: ${err.message}`, null, true);
+  }
+}
+
+async function doDismiss(id, reason) {
+  app.busy = true;
+  try {
+    const res = await apiJson("POST", "/api/dismiss", { id, reason });
+    app.editingId = null;
+    app.busy = false;
+    hydrateState(res.state);
+    showToast(`Dismissed #${id} (${reason})`, { label: "Undo", fn: () => doReopen(id) });
+  } catch (err) {
+    app.busy = false;
+    renderAll();
+    showToast(`Dismiss failed: ${err.message}`, null, true);
+  }
+}
+
+function editorUriFor(f) {
+  const root = (app.projectRoot || "").replace(/\/+$/, "");
+  const full = `${root}/${f.path}`.replace(/\/+/g, "/");
+  const line = f.start_line || 1;
+  return `${app.editorScheme}://file${encodeURI(full)}:${line}:1`;
+}
+
+function commentPrefixForPath(path) {
+  const ext = (path || "").split(".").pop().toLowerCase();
+  if (["py","pyi","sh","bash","zsh","rb","yml","yaml","toml","pl","r"].includes(ext)) return "#";
+  if (["sql","lua","hs"].includes(ext)) return "--";
+  return "//";
+}
+
+function openAcknowledgeModal(f) {
+  const prefix = commentPrefixForPath(f.path);
+  const shownRun = app.sarifPath;
+  const cat = (f.category || "bug").toLowerCase().replace(/^aida\/(review\/)?/, "");
+  const ackLang = detectLang(f.path);
+  const previewLine = r => `${prefix} aida-review:allow(${cat}) -- ${(r || "").trim() || "<explain why this is safe>"}`;
+  openModal(
+    `Acknowledge #${f.id} in Code (${f.path}:${f.start_line || 1})`,
+    `<p style="margin:0 0 10px;color:var(--text-secondary);font-size:12.6px;">
+       Inserts a deliberate, auditable waiver comment directly above line <code>${f.start_line || 1}</code>
+       (analogous to Rust's <code>// SAFETY:</code>). Future reviews honor this once merged to base,
+       and <code>aida review waivers</code> includes it in the repo waiver register.
+     </p>
+     <label style="display:block;font-size:12px;font-weight:600;margin-bottom:6px;">Why is this safe to ignore? (required)</label>
+     <input class="qa-input" id="ackReasonInput" style="width:100%;margin-bottom:12px;" maxlength="400" placeholder="e.g. seats is validated >= 1 at CreateInvoiceRequest::validate()" />
+     <div style="font-size:11.5px;font-weight:600;color:var(--text-muted);margin-bottom:6px;">Comment preview:</div>
+     <pre class="code-export" id="ackPreview" style="padding:10px 12px;">${highlightCode(previewLine(""), ackLang)}</pre>`,
+    `<button class="btn" id="mCancelAck">Cancel</button>
+     <button class="btn btn-primary" id="mSubmitAck" disabled>Insert Waiver Comment</button>`
+  );
+  const inp = document.getElementById("ackReasonInput");
+  const prev = document.getElementById("ackPreview");
+  const submit = document.getElementById("mSubmitAck");
+  document.getElementById("mCancelAck").addEventListener("click", closeModal);
+  inp.addEventListener("input", () => {
+    prev.innerHTML = highlightCode(previewLine(inp.value), ackLang);
+    submit.disabled = !inp.value.trim();
+  });
+  submit.addEventListener("click", async () => {
+    const reason = inp.value.trim();
+    if (!reason) return;
+    closeModal();
+    // The server looks up the bare ID in its current run, so refuse unless this
+    // is still the finding the dialog names. trace:STORY-HOME-916 | ai:claude
+    const now = app.findings.find(x => x.id === f.id);
+    if (app.busy || app.sarifPath !== shownRun || !now || now.fingerprint !== f.fingerprint) {
+      showToast("Nothing was waived: the review changed or is busy. Open the finding again.", null, true);
+      return;
+    }
+    app.busy = true;
+    try {
+      const res = await apiJson("POST", "/api/acknowledge", { id: f.id, reason });
+      app.editingId = null;
+      app.busy = false;
+      hydrateState(res.state);
+      let msg = `Inserted aida-review:allow(${cat}) in ${f.path}`;
+      if (res.shifted && res.shifted.length > 0) {
+        const s = res.shifted[0];
+        msg += ` · Auto-reanchored #${s.id} (+${s.delta}L → L${s.start_line})`;
+      }
+      showToast(msg, { label: "Undo", fn: () => doUndo(f.id) });
+    } catch (err) {
+      app.busy = false;
+      renderAll();
+      showToast(`Acknowledge failed: ${err.message}`, null, true);
+    }
+  });
+  setTimeout(() => inp.focus(), 30);
+}
+
+async function doReopen(id) {
+  app.busy = true;
+  try {
+    const res = await apiJson("POST", "/api/reopen", { id });
+    app.busy = false;
+    app.mode = "confirmed";
+    document.querySelectorAll(".mode-tab").forEach(t => t.classList.toggle("active", t.dataset.mode === "confirmed"));
+    hydrateState(res.state);
+    showToast(`Finding #${id} is active in Confirmed`, null);
+  } catch (err) {
+    app.busy = false;
+    renderAll();
+    showToast(`Reopen failed: ${err.message}`, null, true);
+  }
+}
+
+function showToast(message, action, isError) {
+  const stack = document.getElementById("toastStack");
+  const el = document.createElement("div");
+  el.className = "toast" + (isError ? " error" : "");
+  el.innerHTML = `<span>${escapeHtml(message)}</span>`;
+  if (action) {
+    const btn = document.createElement("button");
+    btn.className = "btn btn-accent";
+    btn.style.padding = "3px 8px";
+    btn.style.fontSize = "11.5px";
+    btn.textContent = action.label;
+    btn.addEventListener("click", () => { action.fn(); el.remove(); });
+    el.appendChild(btn);
+  }
+  stack.appendChild(el);
+  setTimeout(() => el.remove(), 5500);
+}
+
+function openModal(title, bodyHtml, footHtml) {
+  document.getElementById("modalTitle").textContent = title;
+  document.getElementById("modalBody").innerHTML = bodyHtml;
+  document.getElementById("modalFoot").innerHTML = footHtml;
+  document.getElementById("modalBackdrop").classList.add("open");
+}
+
+function modalIsOpen() { return document.getElementById("modalBackdrop").classList.contains("open"); }
+function closeModal() { document.getElementById("modalBackdrop").classList.remove("open"); }
+
+function downloadFile(filename, content, mime) {
+  const blob = new Blob([content], { type: mime });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = filename;
+  a.click();
+  URL.revokeObjectURL(a.href);
+}
+
+document.addEventListener("click", () => {
+  document.querySelectorAll(".dropdown-menu.open").forEach(m => m.classList.remove("open"));
+});
+
+document.querySelectorAll(".mode-tab").forEach(tab => {
+  tab.addEventListener("click", () => {
+    document.querySelectorAll(".mode-tab").forEach(t => t.classList.remove("active"));
+    tab.classList.add("active");
+    app.mode = tab.dataset.mode;
+    app.editingId = null;
+    renderAll();
+  });
+});
+
+document.querySelectorAll("#filterChips .chip").forEach(chip => {
+  chip.addEventListener("click", () => {
+    document.querySelectorAll("#filterChips .chip").forEach(c => c.classList.remove("active"));
+    chip.classList.add("active");
+    app.filter = chip.dataset.filter;
+    renderAll();
+  });
+});
+
+document.getElementById("searchInput").addEventListener("input", e => { app.search = e.target.value; renderAll(); });
+
+document.getElementById("sarifPicker").addEventListener("change", async e => {
+  const index = Number(e.target.value);
+  app.busy = true;
+  try {
+    const res = await apiJson("POST", "/api/select-sarif", { index });
+    app.editingId = null;
+    app.selectedId = null;
+    app.busy = false;
+    hydrateState(res.state);
+    showToast(`Switched to ${res.state.sarif_path}`, null);
+  } catch (err) {
+    app.busy = false;
+    renderAll();
+    showToast(`Failed to switch SARIF: ${err.message}`, null, true);
+  }
+});
+
+document.getElementById("btnGroupToggle").addEventListener("click", () => {
+  app.groupBy = app.groupBy === "severity" ? "file" : "severity";
+  showToast(`Grouped rail by ${app.groupBy}`, null);
+  renderRail();
+});
+
+document.getElementById("btnTheme").addEventListener("click", () => {
+  app.theme = app.theme === "dark" ? "light" : "dark";
+  document.documentElement.setAttribute("data-theme", app.theme);
+  document.getElementById("btnTheme").textContent = app.theme === "dark" ? "☀" : "☾";
+});
+
+document.getElementById("btnSaveSarif").addEventListener("click", async () => {
+  try {
+    const res = await apiJson("POST", "/api/save-sarif", {});
+    showToast(`Saved enriched SARIF to ${res.path}`, null);
+  } catch (err) {
+    showToast(`Save failed: ${err.message}`, null, true);
+  }
+});
+
+const btnExportMenu = document.getElementById("btnExportMenu");
+const exportMenu = document.getElementById("exportMenu");
+if (btnExportMenu && exportMenu) {
+  btnExportMenu.addEventListener("click", e => {
+    e.stopPropagation();
+    exportMenu.classList.toggle("open");
+  });
+}
+
+document.getElementById("btnExportHtml").addEventListener("click", async () => {
+  try {
+    const html = await apiText("/api/export/html");
+    openModal(
+      "Export HTML Report",
+      `<p style="margin:0 0 10px;color:var(--text-secondary);font-size:12.5px;">Self-contained static HTML report with syntax highlighting, triage statuses, Decision Briefs, and interactive filters (zero external assets, strict CSP).</p>
+       <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px;">
+         <a class="btn btn-accent" href="/api/export/html" target="_blank" rel="noopener" style="text-decoration:none;">↗ Open in New Tab</a>
+         <button class="btn btn-primary" id="mDownloadHtmlInline">Download aida-review-report.html</button>
+       </div>
+       <pre class="code-export" style="max-height:240px;">${escapeHtml(html.slice(0, 6000))}${html.length > 6000 ? "\n… (" + html.length + " bytes total)" : ""}</pre>`,
+      `<button class="btn" id="mCopyHtml">Copy HTML</button><button class="btn btn-primary" id="mDownloadHtml">Download aida-review-report.html</button>`
+    );
+    document.getElementById("mCopyHtml").addEventListener("click", () => { navigator.clipboard?.writeText(html); showToast("Copied HTML report", null); });
+    const dl = () => downloadFile("aida-review-report.html", html, "text/html;charset=utf-8");
+    document.getElementById("mDownloadHtml").addEventListener("click", dl);
+    document.getElementById("mDownloadHtmlInline").addEventListener("click", dl);
+  } catch (err) {
+    showToast(`HTML export failed: ${err.message}`, null, true);
+  }
+});
+
+document.getElementById("btnExportMd").addEventListener("click", async () => {
+  try {
+    const md = await apiText("/api/export/markdown");
+    openModal(
+      "Export Markdown Report",
+      `<p style="margin:0 0 10px;color:var(--text-secondary);font-size:12.5px;">PR- and issue-ready Markdown summary reflecting your current triage statuses, proposed fixes, and Decision Briefs.</p><pre class="code-export">${escapeHtml(md)}</pre>`,
+      `<button class="btn" id="mCopyMd">Copy</button><button class="btn btn-primary" id="mDownloadMd">Download aida-review-report.md</button>`
+    );
+    document.getElementById("mCopyMd").addEventListener("click", () => { navigator.clipboard?.writeText(md); showToast("Copied Markdown report", null); });
+    document.getElementById("mDownloadMd").addEventListener("click", () => downloadFile("aida-review-report.md", md, "text/markdown;charset=utf-8"));
+  } catch (err) {
+    showToast(`Markdown export failed: ${err.message}`, null, true);
+  }
+});
+
+document.getElementById("btnExportPatch").addEventListener("click", async () => {
+  try {
+    const patch = await apiText("/api/export/patch");
+    openModal(
+      "Export Unified Patch",
+      `<p style="margin:0 0 10px;color:var(--text-secondary);font-size:12.5px;">Validated unified diff for confirmed findings with proposed fixes. Apply with <code>git apply aida-fixes.patch</code>.</p><pre class="code-export">${escapeHtml(patch || "# No unapplied proposed fixes currently available.\n")}</pre>`,
+      `<button class="btn" id="mCopyPatch">Copy</button><button class="btn btn-primary" id="mDownloadPatch">Download aida-fixes.patch</button>`
+    );
+    document.getElementById("mCopyPatch").addEventListener("click", () => { navigator.clipboard?.writeText(patch); showToast("Copied unified patch", null); });
+    document.getElementById("mDownloadPatch").addEventListener("click", () => downloadFile("aida-fixes.patch", patch, "text/x-diff"));
+  } catch (err) {
+    showToast(`Patch export failed: ${err.message}`, null, true);
+  }
+});
+
+document.getElementById("btnExportSarif").addEventListener("click", async () => {
+  try {
+    const sarif = await apiText("/api/export/sarif");
+    openModal(
+      "Export Updated SARIF 2.1.0",
+      `<p style="margin:0 0 10px;color:var(--text-secondary);font-size:12.5px;">Includes all proposed/edited fixes and triage suppressions in standard SARIF 2.1.0 §3.55 format.</p><pre class="code-export">${escapeHtml(sarif)}</pre>`,
+      `<button class="btn" id="mCopySarif">Copy</button><button class="btn btn-primary" id="mDownloadSarif">Download review-triaged.sarif</button>`
+    );
+    document.getElementById("mCopySarif").addEventListener("click", () => { navigator.clipboard?.writeText(sarif); showToast("Copied SARIF 2.1.0 JSON", null); });
+    document.getElementById("mDownloadSarif").addEventListener("click", () => downloadFile("review-triaged.sarif", sarif, "application/sarif+json"));
+  } catch (err) {
+    showToast(`SARIF export failed: ${err.message}`, null, true);
+  }
+});
+
+document.getElementById("btnExportWaivers").addEventListener("click", async () => {
+  try {
+    const waivers = await apiText("/api/export/waivers");
+    openModal(
+      "Export Waivers Audit Report",
+      `<p style="margin:0 0 10px;color:var(--text-secondary);font-size:12.5px;">Deterministic register of all <code>aida-review:allow(...)</code> comments across tracked working-tree files (same engine as <code>aida review waivers</code>).</p><pre class="code-export">${escapeHtml(waivers)}</pre>`,
+      `<button class="btn" id="mCopyWaivers">Copy</button><button class="btn btn-primary" id="mDownloadWaivers">Download aida-waivers.md</button>`
+    );
+    document.getElementById("mCopyWaivers").addEventListener("click", () => { navigator.clipboard?.writeText(waivers); showToast("Copied waivers audit", null); });
+    document.getElementById("mDownloadWaivers").addEventListener("click", () => downloadFile("aida-waivers.md", waivers, "text/markdown;charset=utf-8"));
+  } catch (err) {
+    showToast(`Waivers export failed: ${err.message}`, null, true);
+  }
+});
+
+document.getElementById("btnExportFeedback").addEventListener("click", async () => {
+  try {
+    const jsonl = await apiText("/api/export/feedback");
+    openModal(
+      "Export Team Feedback Log (.jsonl)",
+      `<p style="margin:0 0 10px;color:var(--text-secondary);font-size:12.5px;">Append-only JSONL ledger of team votes, approvals, and comments keyed by stable finding fingerprint${app.feedbackPath ? ` (auto-saved to <code>${escapeHtml(app.feedbackPath)}</code>)` : ""}.</p><pre class="code-export">${escapeHtml(jsonl || "# No team feedback recorded yet.\n")}</pre>`,
+      `<button class="btn" id="mCopyFb">Copy</button><button class="btn btn-primary" id="mDownloadFb">Download aida-feedback.jsonl</button>`
+    );
+    document.getElementById("mCopyFb").addEventListener("click", () => { navigator.clipboard?.writeText(jsonl); showToast("Copied feedback JSONL", null); });
+    document.getElementById("mDownloadFb").addEventListener("click", () => downloadFile("aida-feedback.jsonl", jsonl, "application/x-ndjson;charset=utf-8"));
+  } catch (err) {
+    showToast(`Feedback export failed: ${err.message}`, null, true);
+  }
+});
+
+let pendingChordKey = null;
+let pendingChordTimer = null;
+
+function isTypingElement(el) {
+  if (!el) return false;
+  const tag = el.tagName;
+  if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return true;
+  if (el.isContentEditable) return true;
+  return !!(el.closest && el.closest("[contenteditable='true']"));
+}
+
+function isHelpModalOpen() {
+  const backdrop = document.getElementById("modalBackdrop");
+  const title = document.getElementById("modalTitle");
+  return !!(backdrop && backdrop.classList.contains("open") && title && title.textContent === "Keyboard Shortcuts");
+}
+
+function toggleShortcutHelpModal() {
+  if (isHelpModalOpen()) {
+    closeModal();
+    return;
+  }
+  openModal(
+    "Keyboard Shortcuts",
+    `<div style="display:flex;flex-direction:column;gap:12px;">
+      <div>
+        <div style="font-size:11px;font-weight:700;text-transform:uppercase;color:var(--text-muted);margin-bottom:6px;">Navigation</div>
+        <div class="shortcut-grid">
+          <div class="shortcut-row"><span>Next / Previous finding</span><span><span class="kbd">j</span> / <span class="kbd">k</span></span></div>
+          <div class="shortcut-row"><span>Previous / Next file</span><span><span class="kbd">[</span> / <span class="kbd">]</span></span></div>
+          <div class="shortcut-row"><span>Go to Home Base</span><span><span class="kbd">g</span> <span class="kbd">h</span></span></div>
+          <div class="shortcut-row"><span>Go to Review</span><span><span class="kbd">g</span> <span class="kbd">r</span></span></div>
+          <div class="shortcut-row"><span>Focus search filter</span><span class="kbd">/</span></div>
+        </div>
+      </div>
+      <div>
+        <div style="font-size:11px;font-weight:700;text-transform:uppercase;color:var(--text-muted);margin-bottom:6px;">Triage &amp; Actions</div>
+        <div class="shortcut-grid">
+          <div class="shortcut-row"><span>Apply current fix</span><span class="kbd">a</span></div>
+          <div class="shortcut-row"><span>Waive in code (aida-review:allow)</span><span class="kbd">w</span></div>
+          <div class="shortcut-row"><span>Dismiss finding</span><span class="kbd">d</span></div>
+          <div class="shortcut-row"><span>Undo applied fix / waiver</span><span class="kbd">u</span></div>
+          <div class="shortcut-row"><span>Propose fix (on-demand)</span><span class="kbd">p</span></div>
+          <div class="shortcut-row"><span>Edit fix inline</span><span class="kbd">e</span></div>
+          <div class="shortcut-row"><span>Explain &amp; Alternatives</span><span class="kbd">x</span></div>
+        </div>
+      </div>
+      <div>
+        <div style="font-size:11px;font-weight:700;text-transform:uppercase;color:var(--text-muted);margin-bottom:6px;">Diff &amp; Interface</div>
+        <div class="shortcut-grid">
+          <div class="shortcut-row"><span>Toggle Split / Unified diff</span><span class="kbd">v</span></div>
+          <div class="shortcut-row"><span>Toggle Dark / Light theme</span><span class="kbd">t</span></div>
+          <div class="shortcut-row"><span>Toggle this cheat-sheet</span><span class="kbd">?</span></div>
+          <div class="shortcut-row"><span>Close modal, menu, or editor</span><span class="kbd">Esc</span></div>
+        </div>
+      </div>
+    </div>`,
+    `<button class="btn btn-primary" id="mCloseHelp">Got it</button>`
+  );
+  document.getElementById("mCloseHelp").addEventListener("click", closeModal);
+}
+
+function jumpFindingByFile(list, current, delta) {
+  if (!list.length) return;
+  const distinctFiles = [];
+  for (const item of list) {
+    if (!distinctFiles.includes(item.path)) distinctFiles.push(item.path);
+  }
+  if (distinctFiles.length < 2) return;
+  const curIdx = current ? distinctFiles.indexOf(current.path) : 0;
+  const nextFile = distinctFiles[(curIdx + delta + distinctFiles.length) % distinctFiles.length];
+  const firstInFile = list.find(item => item.path === nextFile);
+  if (firstInFile) {
+    app.selectedId = firstInFile.id;
+    app.scrollSelectedIntoView = true;
+    renderAll();
+  }
+}
+
+document.getElementById("btnHelp").addEventListener("click", toggleShortcutHelpModal);
+
+document.getElementById("modalClose").addEventListener("click", closeModal);
+document.getElementById("modalBackdrop").addEventListener("click", e => { if (e.target.id === "modalBackdrop") closeModal(); });
+
+document.addEventListener("keydown", e => {
+  if (e.key === "Escape") {
+    pendingChordKey = null;
+    // Close only the top layer, and cancel an edit only while it is on screen.
+    // trace:STORY-HOME-916 | ai:claude
+    const menus = document.querySelectorAll(".dropdown-menu.open");
+    if (modalIsOpen()) closeModal();
+    else if (menus.length) menus.forEach(m => m.classList.remove("open"));
+    else if (app.page === "workbench" && app.editingId !== null && app.editingId === app.selectedId) { app.editingId = null; renderDetail(); }
+    return;
+  }
+  if (isTypingElement(document.activeElement)) return;
+  if (e.ctrlKey || e.metaKey || e.altKey) return;
+
+  if (pendingChordKey === "g") {
+    pendingChordKey = null;
+    if (pendingChordTimer) { clearTimeout(pendingChordTimer); pendingChordTimer = null; }
+    if (e.key === "h") {
+      app.page = "hub";
+      renderPageVisibility();
+      loadHubData(false);
+      return;
+    }
+    if (e.key === "r") {
+      app.page = "workbench";
+      renderPageVisibility();
+      return;
+    }
+  }
+
+  if (e.key === "g") {
+    pendingChordKey = "g";
+    if (pendingChordTimer) clearTimeout(pendingChordTimer);
+    pendingChordTimer = setTimeout(() => { pendingChordKey = null; pendingChordTimer = null; }, 900);
+    return;
+  }
+
+  if (e.key === "?") {
+    e.preventDefault();
+    toggleShortcutHelpModal();
+    return;
+  }
+
+  if (modalIsOpen()) return;
+  // Finding IDs repeat across runs: never act on a hidden finding or while the
+  // run may be changing. These keys would also drop or overwrite an open draft.
+  // trace:STORY-HOME-916 | ai:claude
+  if (["a", "w", "u", "p"].includes(e.key) && (app.busy || app.page !== "workbench")) return;
+  if (["a", "w", "e", "d"].includes(e.key) && app.findings.some(f => f.id === app.editingId)) {
+    showToast(`Save or cancel the edit of #${app.editingId} first`, null, true);
+    return;
+  }
+
+  const list = getVisibleFindings();
+  const idx = list.findIndex(f => f.id === app.selectedId);
+  const current = list[idx];
+
+  if (e.key === "j" && list.length) {
+    app.selectedId = list[(idx + 1) % list.length].id;
+    app.scrollSelectedIntoView = true;
+    renderAll();
+  }
+  else if (e.key === "k" && list.length) {
+    app.selectedId = list[(idx - 1 + list.length) % list.length].id;
+    app.scrollSelectedIntoView = true;
+    renderAll();
+  }
+  else if (e.key === "]" && list.length) { jumpFindingByFile(list, current, 1); }
+  else if (e.key === "[" && list.length) { jumpFindingByFile(list, current, -1); }
+  else if (e.key === "/") { e.preventDefault(); document.getElementById("searchInput")?.focus(); }
+  else if (e.key === "v") { app.diffView = app.diffView === "split" ? "unified" : "split"; renderDetail(); }
+  else if (e.key === "t") { document.getElementById("btnTheme")?.click(); }
+  else if (e.key === "a" && current && current.mode === "confirmed" && current.status === "pending" && current.suggestion_code) { doApply(current.id, null); }
+  else if (e.key === "w" && current && current.mode === "confirmed" && (current.status === "pending" || current.status === "dismissed")) { e.preventDefault(); openAcknowledgeModal(current); }
+  else if (e.key === "u" && current && (current.status === "applied" || current.status === "acknowledged")) { doUndo(current.id); }
+  else if (e.key === "p" && current && current.mode === "confirmed" && current.status === "pending" && !current.suggestion_code) { doPropose(current.id); }
+  else if (e.key === "x" && current) { document.getElementById("actExplain")?.click(); }
+  else if (e.key === "e" && current && current.mode === "confirmed" && current.status === "pending") { e.preventDefault(); document.getElementById("actEdit")?.click(); }
+  else if (e.key === "d" && current && current.mode === "confirmed" && current.status === "pending") { e.preventDefault(); document.getElementById("actDismissToggle")?.click(); }
+});
+
+document.getElementById("navHomeBtn").addEventListener("click", () => {
+  app.page = "hub";
+  renderPageVisibility();
+  loadHubData(false);
+});
+document.getElementById("navReviewBtn").addEventListener("click", () => {
+  app.page = "workbench";
+  renderPageVisibility();
+});
+document.getElementById("btnTopSync").addEventListener("click", () => doHubSync("both"));
+
+loadState().then(() => {
+  if (app.page === "hub") loadHubData(false);
+});
+</script>
+</body>
+</html>

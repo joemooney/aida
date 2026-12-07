@@ -769,7 +769,7 @@ thread_local! {
     pub(super) static UNSUPPORTED: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
 }
 #[cfg(test)]
-pub(super) fn test_count(name: &'static str) {
+pub(crate) fn test_count(name: &'static str) {
     COUNTS.with(|c| *c.borrow_mut().entry(name).or_default() += 1);
 }
 #[cfg(test)]

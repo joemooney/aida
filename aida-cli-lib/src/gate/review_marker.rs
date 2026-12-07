@@ -384,6 +384,30 @@ pub(crate) fn read(root: &Path, pr: u64) -> Option<Marker> {
         .map(|b| parse(pr, &b))
 }
 
+/// Upper bound for a [`read_snapshot`] marker body; a real marker is ~300 B.
+pub(crate) const SNAPSHOT_MAX_BYTES: usize = 16 * 1024;
+
+/// Checked single-snapshot marker read for review-watch dispatch admission.
+/// The marker is opened ONCE (no symlink follow, non-blocking, regular file
+/// owned by this uid, at most [`SNAPSHOT_MAX_BYTES`]) and the returned raw
+/// body and parsed [`Marker`] come from that same bytes snapshot, so a
+/// concurrent replacement cannot make field validation and parsing disagree,
+/// and a FIFO swapped in cannot block the caller. `Ok(None)` only when no
+/// marker exists; every other failure is an error so callers fail closed.
+// trace:BUG-2822 | ai:claude
+pub(crate) fn read_snapshot(root: &Path, pr: u64) -> anyhow::Result<Option<(String, Marker)>> {
+    let path = marker_path(root, pr);
+    // lstat never opens the path, so it cannot block; only NotFound is benign.
+    match std::fs::symlink_metadata(&path) {
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(None),
+        result => result?,
+    };
+    let bytes = super::dispatch_io::read_bounded_regular_file(&path, SNAPSHOT_MAX_BYTES, false)?;
+    let body = String::from_utf8(bytes)?;
+    let marker = parse(pr, &body);
+    Ok(Some((body, marker)))
+}
+
 /// Remove the marker for `pr`. Returns whether one was there.
 pub(crate) fn clear(root: &Path, pr: u64) -> bool {
     std::fs::remove_file(marker_path(root, pr)).is_ok()
@@ -616,7 +640,7 @@ pub(crate) fn hold(root: &Path, m: Marker) -> std::io::Result<MarkerGuard> {
 
 #[cfg(test)]
 #[path = "tests/review_marker_tests.rs"]
-mod tests;
+pub(crate) mod tests;
 
 // trace:TASK-2335 | ai:agy
 #[cfg(test)]

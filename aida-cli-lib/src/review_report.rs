@@ -291,11 +291,17 @@ fn format_finding_card_ansi(
     ));
     card.push_str(&format!("  {}\n", rule.dimmed()));
 
-    let msg_clean = sanitize_terminal_text(&f.message, true);
+    let has_suggestion = f
+        .suggestion_code
+        .as_deref()
+        .is_some_and(|s| !s.trim().is_empty());
+    let msg_body = strip_appended_suggested_fix(&f.message, has_suggestion);
+    let msg_clean = sanitize_terminal_text(msg_body, true);
     for line in word_wrap_sanitized_paragraph(&msg_clean, wrap_width.saturating_sub(6)) {
         card.push_str(&format!("  {} {}\n", art.vertical.dimmed(), line));
     }
 
+    let lang = CodeLang::from_path(&f.path);
     if let Some(snippet) = f.existing_code.as_deref().filter(|s| !s.trim().is_empty()) {
         let snip_clean = sanitize_terminal_text(snippet, true);
         let base_line = start_line.unwrap_or(1).max(1);
@@ -306,12 +312,13 @@ fn format_finding_card_ansi(
         ));
         for (offset, code_line) in snip_clean.lines().enumerate() {
             let line_no = base_line + offset;
+            let styled = highlight_terminal_code_line(code_line, lang);
             card.push_str(&format!(
                 "  {}   {} {} {}\n",
                 art.vertical.dimmed(),
                 format!("{line_no:>4}").dimmed(),
                 art.vertical.dimmed(),
-                code_line.cyan()
+                styled
             ));
         }
     }
@@ -328,16 +335,665 @@ fn format_finding_card_ansi(
             "Suggested fix:".green().bold()
         ));
         for code_line in sug_clean.lines() {
+            let styled = highlight_terminal_code_line(code_line, lang);
             card.push_str(&format!(
                 "  {}     {} {}\n",
                 art.vertical.dimmed(),
                 "+".green().bold(),
-                code_line.green()
+                styled
             ));
         }
     }
     card.push('\n');
     card
+}
+
+/// When a finding already carries structured `suggestion_code` (rendered in its own
+/// syntax-highlighted Suggested Fix block), strip the plain-text `\n\nSuggested fix:\n...`
+/// fallback tail that SARIF serialization appends to `message.text`.
+// trace:STORY-3120 | ai:antigravity
+pub(crate) fn strip_appended_suggested_fix(msg: &str, has_suggestion_code: bool) -> &str {
+    if !has_suggestion_code {
+        return msg;
+    }
+    for marker in ["\n\nSuggested fix:\n", "\nSuggested fix:\n"] {
+        if let Some(idx) = msg.find(marker) {
+            return msg[..idx].trim_end();
+        }
+    }
+    msg
+}
+
+/// Render one line of source code as HTML with syntax-highlighting spans for `path`.
+// trace:STORY-3120 | ai:antigravity
+pub(crate) fn highlight_code_line_for_path_html(line: &str, path: &str) -> String {
+    highlight_html_code_line(line, CodeLang::from_path(path))
+}
+
+/// Lightweight language classification from repo-relative file path for syntax highlighting.
+// trace:STORY-3120 | ai:antigravity
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum CodeLang {
+    Rust,
+    Go,
+    JsTs,
+    Python,
+    CSharp,
+    Java,
+    CCpp,
+    Shell,
+    Sql,
+    Config,
+    Generic,
+}
+
+impl CodeLang {
+    fn from_path(path: &str) -> Self {
+        let ext = path.rsplit('.').next().unwrap_or("").to_ascii_lowercase();
+        match ext.as_str() {
+            "rs" => Self::Rust,
+            "go" => Self::Go,
+            "ts" | "tsx" | "js" | "jsx" | "mjs" | "cjs" => Self::JsTs,
+            "py" | "pyi" => Self::Python,
+            "cs" => Self::CSharp,
+            "java" | "kt" | "kts" => Self::Java,
+            "c" | "h" | "cc" | "cpp" | "cxx" | "hpp" | "hh" => Self::CCpp,
+            "sh" | "bash" | "zsh" => Self::Shell,
+            "sql" => Self::Sql,
+            "toml" | "yaml" | "yml" | "json" => Self::Config,
+            _ => Self::Generic,
+        }
+    }
+
+    fn uses_hash_comments(self) -> bool {
+        matches!(self, Self::Python | Self::Shell | Self::Config)
+    }
+
+    fn is_keyword(self, word: &str) -> bool {
+        match self {
+            Self::Rust => matches!(
+                word,
+                "as" | "async"
+                    | "await"
+                    | "break"
+                    | "const"
+                    | "continue"
+                    | "crate"
+                    | "dyn"
+                    | "else"
+                    | "enum"
+                    | "extern"
+                    | "false"
+                    | "fn"
+                    | "for"
+                    | "if"
+                    | "impl"
+                    | "in"
+                    | "let"
+                    | "loop"
+                    | "match"
+                    | "mod"
+                    | "move"
+                    | "mut"
+                    | "pub"
+                    | "ref"
+                    | "return"
+                    | "self"
+                    | "Self"
+                    | "static"
+                    | "struct"
+                    | "super"
+                    | "trait"
+                    | "true"
+                    | "type"
+                    | "unsafe"
+                    | "use"
+                    | "where"
+                    | "while"
+            ),
+            Self::Go => matches!(
+                word,
+                "break"
+                    | "case"
+                    | "chan"
+                    | "const"
+                    | "continue"
+                    | "default"
+                    | "defer"
+                    | "else"
+                    | "fallthrough"
+                    | "false"
+                    | "for"
+                    | "func"
+                    | "go"
+                    | "goto"
+                    | "if"
+                    | "import"
+                    | "interface"
+                    | "map"
+                    | "nil"
+                    | "package"
+                    | "range"
+                    | "return"
+                    | "select"
+                    | "struct"
+                    | "switch"
+                    | "true"
+                    | "type"
+                    | "var"
+            ),
+            Self::JsTs => matches!(
+                word,
+                "async"
+                    | "await"
+                    | "break"
+                    | "case"
+                    | "catch"
+                    | "class"
+                    | "const"
+                    | "continue"
+                    | "default"
+                    | "else"
+                    | "enum"
+                    | "export"
+                    | "extends"
+                    | "false"
+                    | "finally"
+                    | "for"
+                    | "from"
+                    | "function"
+                    | "if"
+                    | "implements"
+                    | "import"
+                    | "in"
+                    | "interface"
+                    | "let"
+                    | "new"
+                    | "null"
+                    | "of"
+                    | "private"
+                    | "protected"
+                    | "public"
+                    | "readonly"
+                    | "return"
+                    | "static"
+                    | "switch"
+                    | "this"
+                    | "throw"
+                    | "true"
+                    | "try"
+                    | "type"
+                    | "typeof"
+                    | "undefined"
+                    | "var"
+                    | "void"
+                    | "while"
+            ),
+            Self::Python => matches!(
+                word,
+                "and"
+                    | "as"
+                    | "assert"
+                    | "async"
+                    | "await"
+                    | "break"
+                    | "class"
+                    | "continue"
+                    | "def"
+                    | "del"
+                    | "elif"
+                    | "else"
+                    | "except"
+                    | "False"
+                    | "finally"
+                    | "for"
+                    | "from"
+                    | "global"
+                    | "if"
+                    | "import"
+                    | "in"
+                    | "is"
+                    | "lambda"
+                    | "None"
+                    | "nonlocal"
+                    | "not"
+                    | "or"
+                    | "pass"
+                    | "raise"
+                    | "return"
+                    | "True"
+                    | "try"
+                    | "while"
+                    | "with"
+                    | "yield"
+            ),
+            Self::CSharp | Self::Java | Self::CCpp => matches!(
+                word,
+                "abstract"
+                    | "async"
+                    | "auto"
+                    | "await"
+                    | "break"
+                    | "case"
+                    | "catch"
+                    | "class"
+                    | "const"
+                    | "continue"
+                    | "default"
+                    | "do"
+                    | "else"
+                    | "enum"
+                    | "false"
+                    | "final"
+                    | "finally"
+                    | "for"
+                    | "foreach"
+                    | "if"
+                    | "import"
+                    | "in"
+                    | "inline"
+                    | "interface"
+                    | "namespace"
+                    | "new"
+                    | "null"
+                    | "nullptr"
+                    | "override"
+                    | "package"
+                    | "private"
+                    | "protected"
+                    | "public"
+                    | "readonly"
+                    | "record"
+                    | "return"
+                    | "sealed"
+                    | "static"
+                    | "struct"
+                    | "switch"
+                    | "template"
+                    | "this"
+                    | "throw"
+                    | "true"
+                    | "try"
+                    | "using"
+                    | "var"
+                    | "virtual"
+                    | "void"
+                    | "while"
+            ),
+            Self::Shell => matches!(
+                word,
+                "case"
+                    | "do"
+                    | "done"
+                    | "elif"
+                    | "else"
+                    | "esac"
+                    | "export"
+                    | "fi"
+                    | "for"
+                    | "function"
+                    | "if"
+                    | "in"
+                    | "local"
+                    | "return"
+                    | "then"
+                    | "until"
+                    | "while"
+            ),
+            Self::Sql => matches!(
+                word.to_ascii_uppercase().as_str(),
+                "AND"
+                    | "AS"
+                    | "BY"
+                    | "CREATE"
+                    | "DELETE"
+                    | "DISTINCT"
+                    | "DROP"
+                    | "FROM"
+                    | "GROUP"
+                    | "HAVING"
+                    | "IN"
+                    | "INNER"
+                    | "INSERT"
+                    | "INTO"
+                    | "IS"
+                    | "JOIN"
+                    | "LEFT"
+                    | "LIMIT"
+                    | "NOT"
+                    | "NULL"
+                    | "ON"
+                    | "OR"
+                    | "ORDER"
+                    | "SELECT"
+                    | "SET"
+                    | "TABLE"
+                    | "UPDATE"
+                    | "VALUES"
+                    | "WHERE"
+            ),
+            Self::Config => matches!(word, "true" | "false" | "null"),
+            Self::Generic => matches!(
+                word,
+                "class"
+                    | "const"
+                    | "else"
+                    | "false"
+                    | "fn"
+                    | "for"
+                    | "func"
+                    | "function"
+                    | "if"
+                    | "import"
+                    | "let"
+                    | "null"
+                    | "pub"
+                    | "return"
+                    | "struct"
+                    | "true"
+                    | "var"
+                    | "while"
+            ),
+        }
+    }
+
+    fn is_builtin_type(self, word: &str) -> bool {
+        match self {
+            Self::Rust => matches!(
+                word,
+                "bool"
+                    | "char"
+                    | "str"
+                    | "u8"
+                    | "u16"
+                    | "u32"
+                    | "u64"
+                    | "u128"
+                    | "usize"
+                    | "i8"
+                    | "i16"
+                    | "i32"
+                    | "i64"
+                    | "i128"
+                    | "isize"
+                    | "f32"
+                    | "f64"
+                    | "Option"
+                    | "Result"
+                    | "Some"
+                    | "None"
+                    | "Ok"
+                    | "Err"
+                    | "String"
+                    | "Vec"
+                    | "Box"
+            ),
+            Self::Go => matches!(
+                word,
+                "any"
+                    | "bool"
+                    | "byte"
+                    | "error"
+                    | "float32"
+                    | "float64"
+                    | "int"
+                    | "int8"
+                    | "int16"
+                    | "int32"
+                    | "int64"
+                    | "rune"
+                    | "string"
+                    | "uint"
+                    | "uint8"
+                    | "uint16"
+                    | "uint32"
+                    | "uint64"
+                    | "uintptr"
+            ),
+            _ => matches!(
+                word,
+                "bool"
+                    | "boolean"
+                    | "byte"
+                    | "char"
+                    | "double"
+                    | "float"
+                    | "int"
+                    | "long"
+                    | "number"
+                    | "short"
+                    | "size_t"
+                    | "string"
+                    | "str"
+                    | "uint32_t"
+                    | "uint64_t"
+            ),
+        }
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum SyntaxTokenKind {
+    Plain,
+    Keyword,
+    TypeName,
+    Function,
+    Macro,
+    Attribute,
+    StringLit,
+    Number,
+    Comment,
+}
+
+/// Deterministic, loss-free single-line tokenizer for terminal and static HTML syntax highlighting.
+// trace:STORY-3120 | ai:antigravity
+fn tokenize_code_line(line: &str, lang: CodeLang) -> Vec<(SyntaxTokenKind, &str)> {
+    let bytes = line.as_bytes();
+    let len = bytes.len();
+    let mut out = Vec::new();
+    let mut i = 0usize;
+
+    while i < len {
+        if (bytes[i] == b'/' && i + 1 < len && bytes[i + 1] == b'/')
+            || (lang.uses_hash_comments() && bytes[i] == b'#')
+            || (lang == CodeLang::Sql && bytes[i] == b'-' && i + 1 < len && bytes[i + 1] == b'-')
+        {
+            out.push((SyntaxTokenKind::Comment, &line[i..]));
+            break;
+        }
+        if bytes[i] == b'/' && i + 1 < len && bytes[i + 1] == b'*' {
+            let start = i;
+            i += 2;
+            while i + 1 < len && !(bytes[i] == b'*' && bytes[i + 1] == b'/') {
+                i += 1;
+            }
+            if i + 1 < len {
+                i += 2;
+            } else {
+                i = len;
+            }
+            out.push((SyntaxTokenKind::Comment, &line[start..i]));
+            continue;
+        }
+        if lang == CodeLang::Rust
+            && bytes[i] == b'#'
+            && ((i + 1 < len && bytes[i + 1] == b'[')
+                || (i + 2 < len && bytes[i + 1] == b'!' && bytes[i + 2] == b'['))
+        {
+            let start = i;
+            while i < len && bytes[i] != b']' {
+                i += 1;
+            }
+            if i < len {
+                i += 1;
+            }
+            out.push((SyntaxTokenKind::Attribute, &line[start..i]));
+            continue;
+        }
+        if matches!(lang, CodeLang::Python | CodeLang::JsTs | CodeLang::Java)
+            && bytes[i] == b'@'
+            && i + 1 < len
+            && (bytes[i + 1].is_ascii_alphabetic() || bytes[i + 1] == b'_')
+        {
+            let start = i;
+            i += 1;
+            while i < len
+                && (bytes[i].is_ascii_alphanumeric() || bytes[i] == b'_' || bytes[i] == b'.')
+            {
+                i += 1;
+            }
+            out.push((SyntaxTokenKind::Attribute, &line[start..i]));
+            continue;
+        }
+        if lang == CodeLang::Rust
+            && bytes[i] == b'b'
+            && i + 1 < len
+            && (bytes[i + 1] == b'"' || bytes[i + 1] == b'\'')
+        {
+            let start = i;
+            let quote = bytes[i + 1];
+            i += 2;
+            while i < len {
+                if bytes[i] == b'\\' && i + 1 < len {
+                    i += 2;
+                    continue;
+                }
+                if bytes[i] == quote {
+                    i += 1;
+                    break;
+                }
+                i += 1;
+            }
+            out.push((SyntaxTokenKind::StringLit, &line[start..i]));
+            continue;
+        }
+        if bytes[i] == b'"' || bytes[i] == b'`' || bytes[i] == b'\'' {
+            if bytes[i] == b'\'' && lang == CodeLang::Rust {
+                let is_char_lit = (i + 2 < len && bytes[i + 1] != b'\\' && bytes[i + 2] == b'\'')
+                    || (i + 3 < len && bytes[i + 1] == b'\\' && bytes[i + 3] == b'\'');
+                if !is_char_lit {
+                    let start = i;
+                    i += 1;
+                    while i < len && (bytes[i].is_ascii_alphanumeric() || bytes[i] == b'_') {
+                        i += 1;
+                    }
+                    out.push((SyntaxTokenKind::Attribute, &line[start..i]));
+                    continue;
+                }
+            }
+            let start = i;
+            let quote = bytes[i];
+            i += 1;
+            while i < len {
+                if bytes[i] == b'\\' && quote != b'`' && i + 1 < len {
+                    i += 2;
+                    continue;
+                }
+                if bytes[i] == quote {
+                    i += 1;
+                    break;
+                }
+                i += 1;
+            }
+            out.push((SyntaxTokenKind::StringLit, &line[start..i]));
+            continue;
+        }
+        if bytes[i].is_ascii_digit() {
+            let start = i;
+            i += 1;
+            while i < len
+                && (bytes[i].is_ascii_alphanumeric()
+                    || bytes[i] == b'_'
+                    || (bytes[i] == b'.' && i + 1 < len && bytes[i + 1].is_ascii_digit()))
+            {
+                i += 1;
+            }
+            out.push((SyntaxTokenKind::Number, &line[start..i]));
+            continue;
+        }
+        if bytes[i].is_ascii_alphabetic() || bytes[i] == b'_' {
+            let start = i;
+            i += 1;
+            while i < len && (bytes[i].is_ascii_alphanumeric() || bytes[i] == b'_') {
+                i += 1;
+            }
+            let word = &line[start..i];
+            if lang == CodeLang::Rust && i < len && bytes[i] == b'!' {
+                i += 1;
+                out.push((SyntaxTokenKind::Macro, &line[start..i]));
+            } else if lang.is_keyword(word) {
+                out.push((SyntaxTokenKind::Keyword, word));
+            } else if lang.is_builtin_type(word) {
+                out.push((SyntaxTokenKind::TypeName, word));
+            } else if i < len && bytes[i] == b'(' {
+                out.push((SyntaxTokenKind::Function, word));
+            } else if word.chars().next().is_some_and(|c| c.is_ascii_uppercase())
+                && word.chars().any(|c| c.is_ascii_lowercase())
+            {
+                out.push((SyntaxTokenKind::TypeName, word));
+            } else {
+                out.push((SyntaxTokenKind::Plain, word));
+            }
+            continue;
+        }
+        let start = i;
+        let ch_len = line[i..].chars().next().map_or(1, char::len_utf8);
+        i += ch_len;
+        if let Some((SyntaxTokenKind::Plain, prev)) = out.last_mut() {
+            let prev_start = prev.as_ptr() as usize - line.as_ptr() as usize;
+            *prev = &line[prev_start..i];
+        } else {
+            out.push((SyntaxTokenKind::Plain, &line[start..i]));
+        }
+    }
+    out
+}
+
+/// Apply ANSI syntax highlighting to one already-sanitized line of code for terminal cards.
+/// Respects `colored::control` so plain-text / no-color output emits zero ANSI escape bytes.
+// trace:STORY-3120 | ai:antigravity
+fn highlight_terminal_code_line(sanitized_line: &str, lang: CodeLang) -> String {
+    use colored::Colorize;
+    let mut out = String::with_capacity(sanitized_line.len() + 32);
+    for (kind, tok) in tokenize_code_line(sanitized_line, lang) {
+        match kind {
+            SyntaxTokenKind::Plain => out.push_str(tok),
+            SyntaxTokenKind::Keyword => out.push_str(&tok.magenta().bold().to_string()),
+            SyntaxTokenKind::TypeName => out.push_str(&tok.cyan().to_string()),
+            SyntaxTokenKind::Function => out.push_str(&tok.bright_blue().to_string()),
+            SyntaxTokenKind::Macro => out.push_str(&tok.bright_cyan().bold().to_string()),
+            SyntaxTokenKind::Attribute => out.push_str(&tok.bright_magenta().to_string()),
+            SyntaxTokenKind::StringLit => out.push_str(&tok.green().to_string()),
+            SyntaxTokenKind::Number => out.push_str(&tok.yellow().to_string()),
+            SyntaxTokenKind::Comment => out.push_str(&tok.dimmed().to_string()),
+        }
+    }
+    out
+}
+
+/// Apply HTML syntax highlighting to one code line, HTML-escaping every token slice first.
+// trace:STORY-3120 | ai:antigravity
+fn highlight_html_code_line(line: &str, lang: CodeLang) -> String {
+    let mut out = String::with_capacity(line.len() + 48);
+    for (kind, tok) in tokenize_code_line(line, lang) {
+        let esc = escape_html_text(tok);
+        let cls = match kind {
+            SyntaxTokenKind::Plain => {
+                out.push_str(&esc);
+                continue;
+            }
+            SyntaxTokenKind::Keyword => "tok-kw",
+            SyntaxTokenKind::TypeName => "tok-ty",
+            SyntaxTokenKind::Function => "tok-fn",
+            SyntaxTokenKind::Macro => "tok-mac",
+            SyntaxTokenKind::Attribute => "tok-attr",
+            SyntaxTokenKind::StringLit => "tok-str",
+            SyntaxTokenKind::Number => "tok-num",
+            SyntaxTokenKind::Comment => "tok-cm",
+        };
+        out.push_str(&format!(r#"<span class="{cls}">{esc}</span>"#));
+    }
+    out
 }
 
 /// Render [`ReviewPreparationBundle`] as rich ANSI terminal cards (`--format human`
@@ -923,17 +1579,23 @@ pub(crate) fn render_bundle_html(
             } else {
                 ""
             };
-            let msg_esc = escape_html_text(&f.message);
+            let has_suggestion = f
+                .suggestion_code
+                .as_deref()
+                .is_some_and(|s| !s.trim().is_empty());
+            let msg_esc =
+                escape_html_text(strip_appended_suggested_fix(&f.message, has_suggestion));
 
+            let code_lang = CodeLang::from_path(&f.path);
             let mut snippet_html = String::new();
             if let Some(snippet) = f.existing_code.as_deref().filter(|s| !s.trim().is_empty()) {
                 let base_line = start_line.unwrap_or(1).max(1);
                 let mut rows = String::new();
                 for (offset, line) in snippet.lines().enumerate() {
                     let ln = base_line + offset;
-                    let line_esc = escape_html_text(line);
+                    let line_hi = highlight_html_code_line(line, code_lang);
                     rows.push_str(&format!(
-                        r#"<div class="code-line"><span class="ln">{ln:>4}</span><span class="lc">{line_esc}</span></div>"#
+                        r#"<div class="code-line"><span class="ln">{ln:>4}</span><span class="lc">{line_hi}</span></div>"#
                     ));
                 }
                 snippet_html.push_str(&format!(
@@ -945,9 +1607,15 @@ pub(crate) fn render_bundle_html(
                 .as_deref()
                 .filter(|s| !s.trim().is_empty())
             {
-                let suggest_esc = escape_html_text(suggest);
+                let mut rows = String::new();
+                for line in suggest.lines() {
+                    let line_hi = highlight_html_code_line(line, code_lang);
+                    rows.push_str(&format!(
+                        r#"<div class="code-line"><span class="ln" style="color:var(--emerald)">   +</span><span class="lc">{line_hi}</span></div>"#
+                    ));
+                }
                 snippet_html.push_str(&format!(
-                    r#"<div class="code-block suggest-block"><div class="code-kicker">Suggested Fix</div><pre><code>{suggest_esc}</code></pre></div>"#
+                    r#"<div class="code-block suggest-block"><div class="code-kicker">Suggested Fix</div><pre class="numbered-pre">{rows}</pre></div>"#
                 ));
             }
 
@@ -1124,6 +1792,11 @@ pub(crate) fn render_bundle_html(
     } else {
         String::new()
     };
+    // An inspected link shows its path and both targets. trace:BUG-2832 | ai:codex
+    let links = crate::review_prepare::inspected_link_lines(&bundle.inventory.excluded_files);
+    let links = links.iter().map(|(_, line)| escape_html_text(line));
+    let links: String = links.map(|line| format!("<pre>{line}</pre>")).collect();
+    let nothing_banner_html = nothing_banner_html + &links;
 
     format!(
         r#"<!DOCTYPE html>
@@ -1145,6 +1818,8 @@ pub(crate) fn render_bundle_html(
       --mono: "SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace;
       --sans: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
       --serif: Georgia, "Times New Roman", Times, serif;
+      --tok-kw: #8250df; --tok-ty: #0550ae; --tok-fn: #1b659e; --tok-mac: #0969da;
+      --tok-attr: #953800; --tok-str: #0a6e38; --tok-num: #bc4c00; --tok-cm: #7a828e;
     }}
     [data-theme="terminal"] {{
       --bg: #111513; --bg-elevated: #181d1a; --bg-panel: #1f2622; --bg-dark-card: #0c0f0d;
@@ -1154,7 +1829,17 @@ pub(crate) fn render_bundle_html(
       --crimson: #ff5c5c; --crimson-soft: rgba(255, 92, 92, 0.16);
       --blue: #58a6ff; --blue-soft: rgba(88, 166, 255, 0.16);
       --shadow: 0 10px 32px rgba(0, 0, 0, 0.4);
+      --tok-kw: #c792ea; --tok-ty: #82aaff; --tok-fn: #89ddff; --tok-mac: #7fdbca;
+      --tok-attr: #ffcb6b; --tok-str: #a5d6a7; --tok-num: #f78c6c; --tok-cm: #7c8799;
     }}
+    .tok-kw {{ color: var(--tok-kw); font-weight: 600; }}
+    .tok-ty {{ color: var(--tok-ty); }}
+    .tok-fn {{ color: var(--tok-fn); }}
+    .tok-mac {{ color: var(--tok-mac); font-weight: 600; }}
+    .tok-attr {{ color: var(--tok-attr); }}
+    .tok-str {{ color: var(--tok-str); }}
+    .tok-num {{ color: var(--tok-num); }}
+    .tok-cm {{ color: var(--tok-cm); font-style: italic; }}
     * {{ box-sizing: border-box; }}
     body {{ margin: 0; background: var(--bg); color: var(--ink); font-family: var(--sans); font-size: 15px; line-height: 1.6; }}
     code {{ font-family: var(--mono); font-size: 0.9em; background: var(--bg-panel); padding: 1px 5px; border-radius: 2px; }}
@@ -1332,6 +2017,8 @@ mod tests {
         FileChangeKind, ResolvedPlaybook, ReviewBatch, ReviewableFile,
     };
 
+    static COLOR_OVERRIDE_LOCK: std::sync::Mutex<()> = std::sync::Mutex::new(());
+
     fn sample_bundle() -> ReviewPreparationBundle {
         let finding = RawReviewFinding {
             path: "src/auth.rs".into(),
@@ -1405,6 +2092,7 @@ mod tests {
                 title: "Auth hardening".into(),
                 status: "Approved".into(),
                 acceptance_markdown: "- Validate header tokens".into(),
+                external_provider: None,
             }],
             codegraph_context: None,
             coverage_verification: Some(CoverageVerificationReport {
@@ -1429,7 +2117,12 @@ mod tests {
                 ..Default::default()
             }),
             nothing_to_review: None,
+            resolved_runner_program: None,
+            second_finder_program: None,
             telemetry: None,
+            propose_fixes: None,
+            saved_sarif_path: None,
+            waivers: None,
         }
     }
 
@@ -1547,9 +2240,11 @@ mod tests {
             findings[0].path = "src/\x1b[2Jauth.rs".into();
             findings[0].category = "sec\x1b[1murity".into();
         }
+        let _color_guard = COLOR_OVERRIDE_LOCK.lock().unwrap();
         colored::control::set_override(false);
         let cards = render_bundle_human_cards(&bundle, None);
         colored::control::unset_override();
+        drop(_color_guard);
 
         assert!(!cards.contains('\x1b'), "raw escape leaked: {cards}");
         assert!(!cards.contains('\u{9b}'), "8-bit CSI leaked: {cards}");
@@ -1630,9 +2325,11 @@ mod tests {
     #[test]
     fn story3283_golden_render_human_cards_and_html_for_small_bundle() {
         let bundle = sample_bundle();
+        let _color_guard = COLOR_OVERRIDE_LOCK.lock().unwrap();
         colored::control::set_override(false);
         let cards = render_bundle_human_cards(&bundle, None);
         colored::control::unset_override();
+        drop(_color_guard);
 
         // Non-ASCII ref (`feature/cafée-branch`, 12 chars = `feature/café`) truncates on char boundary without panicking.
         assert!(
@@ -1670,5 +2367,32 @@ mod tests {
             "{html}"
         );
         assert!(html.contains("<code>src/auth.rs:84-85</code>"), "{html}");
+        assert!(
+            html.contains(r#"<span class="tok-kw">let</span>"#)
+                && html.contains(r#"<span class="tok-fn">verify</span>"#),
+            "HTML snippets and suggested fixes should include syntax token spans: {html}"
+        );
+    }
+
+    // trace:STORY-3120 | ai:antigravity
+    #[test]
+    fn story3120_syntax_highlighting_preserves_text_and_escapes_html() {
+        let line =
+            "pub fn f(x: u64) -> Option<u64> { println!(\"<script>\"); x.checked_div(2) } // note";
+        let tokens = tokenize_code_line(line, CodeLang::Rust);
+        let rejoined: String = tokens.iter().map(|(_, t)| *t).collect();
+        assert_eq!(rejoined, line);
+
+        let html = highlight_html_code_line(line, CodeLang::Rust);
+        assert!(!html.contains("<script>"));
+        assert!(html.contains("&lt;script&gt;"));
+        assert!(html.contains(r#"<span class="tok-kw">pub</span>"#));
+        assert!(html.contains(r#"<span class="tok-ty">u64</span>"#));
+        assert!(html.contains(r#"<span class="tok-mac">println!</span>"#));
+        assert!(html.contains(r#"<span class="tok-cm">// note</span>"#));
+
+        let rendered = highlight_terminal_code_line(line, CodeLang::Rust);
+        assert!(rendered.contains("checked_div"));
+        assert!(rendered.contains("println!"));
     }
 }

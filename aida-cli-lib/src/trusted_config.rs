@@ -130,6 +130,85 @@ fn local_default_branch_ref(project_root: &Path) -> Option<String> {
     origin_head_ref(project_root).or_else(|| conventional_default_ref(project_root))
 }
 
+const CONVENTIONAL_DEFAULT_REFS: [&str; 4] = [
+    "refs/remotes/origin/main",
+    "refs/remotes/origin/master",
+    "refs/heads/main",
+    "refs/heads/master",
+];
+
+/// Pin local default-branch evidence for delivery. An absent default selects
+/// the built-in sweep route. Broken refs and failed probes leave delivery pending.
+// trace:TASK-4201 | ai:codex
+pub(crate) fn findings_default_branch_sha(project_root: &Path) -> anyhow::Result<Option<String>> {
+    use anyhow::Context;
+
+    let origin_head = "refs/remotes/origin/HEAD";
+    if let Some(target) = findings_symref(project_root, origin_head)? {
+        anyhow::ensure!(
+            target.starts_with("refs/remotes/origin/"),
+            "invalid origin/HEAD target"
+        );
+        return exact_commit(project_root, &target)
+            .map(Some)
+            .context("could not resolve origin/HEAD to a commit");
+    }
+
+    let mut refs = Command::new("git");
+    refs.arg("-C")
+        .arg(project_root)
+        .args(["for-each-ref", "--format=%(refname)", origin_head])
+        .args(CONVENTIONAL_DEFAULT_REFS);
+    let out = scoped_output(refs).context("could not list local default branch refs")?;
+    anyhow::ensure!(
+        out.status.success() && out.stderr.is_empty(),
+        "could not list local default branch refs: {}",
+        String::from_utf8_lossy(&out.stderr).trim()
+    );
+    let names = std::str::from_utf8(&out.stdout)?;
+    anyhow::ensure!(
+        !names.lines().any(|name| name == origin_head),
+        "origin/HEAD is not a symbolic ref"
+    );
+    for candidate in CONVENTIONAL_DEFAULT_REFS {
+        // for-each-ref omits dangling symbolic refs without a warning.
+        if names.lines().any(|name| name == candidate)
+            || findings_symref(project_root, candidate)?.is_some()
+        {
+            return exact_commit(project_root, candidate)
+                .map(Some)
+                .with_context(|| format!("could not resolve {candidate} to a commit"));
+        }
+    }
+    Ok(None)
+}
+
+// Unlike the display probe, an unexpected Git exit cannot mean "absent".
+fn findings_symref(project_root: &Path, reference: &str) -> anyhow::Result<Option<String>> {
+    use anyhow::Context;
+
+    let mut cmd = Command::new("git");
+    cmd.arg("-C")
+        .arg(project_root)
+        .args(["symbolic-ref", "--quiet", reference]);
+    let out = scoped_output(cmd).with_context(|| format!("could not read {reference}"))?;
+    anyhow::ensure!(
+        out.stderr.is_empty(),
+        "could not read {reference}: {}",
+        String::from_utf8_lossy(&out.stderr).trim()
+    );
+    match out.status.code() {
+        Some(0) => Ok(Some(
+            std::str::from_utf8(&out.stdout)?
+                .strip_suffix('\n')
+                .context("invalid symbolic-ref output")?
+                .to_owned(),
+        )),
+        Some(1) => Ok(None),
+        _ => anyhow::bail!("could not read {reference}: {}", out.status),
+    }
+}
+
 fn origin_head_ref(project_root: &Path) -> Option<String> {
     let mut cmd = Command::new("git");
     cmd.arg("-C")
@@ -143,15 +222,10 @@ fn origin_head_ref(project_root: &Path) -> Option<String> {
 }
 
 fn conventional_default_ref(project_root: &Path) -> Option<String> {
-    [
-        "refs/remotes/origin/main",
-        "refs/remotes/origin/master",
-        "refs/heads/main",
-        "refs/heads/master",
-    ]
-    .into_iter()
-    .find(|branch| exact_commit(project_root, branch).is_some())
-    .map(str::to_string)
+    CONVENTIONAL_DEFAULT_REFS
+        .into_iter()
+        .find(|branch| exact_commit(project_root, branch).is_some())
+        .map(str::to_string)
 }
 
 // Use exact lookup before peeling. Revision lookup alone can also expand a

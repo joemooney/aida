@@ -335,7 +335,13 @@ mod review_gates;
 mod review_prepare;
 // trace:STORY-3283 | ai:antigravity
 mod review_report;
+// trace:STORY-3120 | ai:antigravity
+mod review_ui;
+// trace:STORY-b6b1278890774ef993d2ebc327862470-886 | ai:antigravity
+mod review_hub;
 mod review_waiting;
+// trace:STORY-b6b1278890774ef993d2ebc327862470-910 | ai:antigravity
+mod review_work_items;
 // trace:STORY-1742 | ai:claude
 #[cfg(unix)]
 mod sanitized_intake;

@@ -157,7 +157,9 @@ fn train_wanted(root: &Path, refused: &mut Refusals) -> Result<bool> {
         return Ok(true);
     }
     let repo = forge::Repository::load(&main)?;
-    let changes: Vec<forge::Change> = repo
+    use crate::pr_train::promotion;
+    let holds = promotion::enabled_store(&main)?;
+    let changes = repo
         .discover(&main)?
         .into_iter()
         .filter(|c| {
@@ -165,7 +167,14 @@ fn train_wanted(root: &Path, refused: &mut Refusals) -> Result<bool> {
                 .as_deref()
                 .is_some_and(|b| b.starts_with(crate::pr_train::BRANCH_PREFIX))
         })
-        .collect();
+        .filter_map(|c| {
+            match promotion::deferred(holds.as_deref(), c.id, std::io::stderr().lock()) {
+                Ok(true) => None,
+                Ok(false) => Some(Ok(c)),
+                Err(error) => Some(Err(error)),
+            }
+        })
+        .collect::<Result<Vec<_>>>()?;
     // Loaded only when a change must be judged: it lists the live trains.
     let mut prescan: Option<Option<AutomaticPrescan>> = None;
     wanted_among(&changes, refused, REJUDGE, |change| {

@@ -7,9 +7,11 @@ import io
 import json
 import pathlib
 import subprocess
+import sys
 import tempfile
 import unittest
 import tomllib
+from contextlib import redirect_stderr, redirect_stdout
 from unittest.mock import patch
 
 import yaml
@@ -154,6 +156,21 @@ class ShardsTest(unittest.TestCase):
         self.assertEqual(command[command.index('--') - 2:command.index('--')], ['--cargo-profile', 'agent'])
         self.assertEqual(keep.call_args.args[1:], ('lib-1', 0))
 
+    # trace:BUG-2859 | ai:codex
+    def assert_union_refusal(self, shard, problems, diagnostic):
+        stdout = io.StringIO()
+        stderr = io.StringIO()
+        with patch.object(shards, 'union_problems', return_value=problems), \
+                patch.object(shards, 'run_watched', return_value=WATCHED_OK) as call, \
+                redirect_stdout(stdout), redirect_stderr(stderr):
+            status = shards.main(['--shard', shard])
+        self.assertEqual(status, 1)
+        call.assert_not_called()
+        # Do not include captured workflow commands in assertion failures.
+        self.assertEqual(len(stdout.getvalue()), 0, 'union refusal wrote to stdout')
+        self.assertTrue(f'::error::{diagnostic}' in stderr.getvalue().splitlines(),
+                        f'union refusal did not report: {diagnostic}')
+
     def test_union_guard_accepts_the_workspace_and_names_gaps(self):
         metadata = json.loads(subprocess.check_output(
             ['cargo', 'metadata', '--no-deps', '--format-version', '1'], cwd=ROOT))
@@ -169,10 +186,9 @@ class ShardsTest(unittest.TestCase):
             ('aida-cli', 'doc', 'cli'), ('aida-cli', 'lib', 'cli'), ('aida-cli', 'lib', 'macros'),
             ('aida-cli-lib', 'bin', 'tool'), ('aida-cli-lib', 'example', 'ex')])
         self.assertEqual(repeats, [])
-        with patch.object(shards, 'union_problems', return_value=([('aida-cli', 'lib', 'cli')], [])), \
-                patch.object(shards, 'run_watched', return_value=WATCHED_OK) as call:
-            self.assertEqual(shards.main(['--shard', 'rest']), 1)
-        call.assert_not_called()
+        self.assert_union_refusal(
+            'rest', ([('aida-cli', 'lib', 'cli')], []),
+            'no test shard runs these cargo test --workspace targets: aida-cli:lib:cli')
 
     def test_union_guard_refuses_a_target_two_shards_run(self):
         packages = [dict(name='aida-cli', targets=[target('aida', 'bin'), target('one'), target('two')]),
@@ -187,10 +203,20 @@ class ShardsTest(unittest.TestCase):
             gaps, repeats = shards.union_problems(packages, {})
         self.assertEqual(gaps, [])
         self.assertEqual(repeats, [('aida-cli', 'test', 'one')])
-        with patch.object(shards, 'union_problems', return_value=([], [('aida-cli', 'test', 'one')])), \
-                patch.object(shards, 'run_watched', return_value=WATCHED_OK) as call:
-            self.assertEqual(shards.main(['--shard', 'cli-0']), 1)
-        call.assert_not_called()
+        self.assert_union_refusal(
+            'cli-0', ([], [('aida-cli', 'test', 'one')]),
+            'more than one test shard runs these targets: aida-cli:test:one')
+
+    def test_shard_union_fixtures_do_not_emit_annotations(self):
+        fixtures = 'tests.test_ci_test_shards.ShardsTest'
+        result = subprocess.run(
+            [sys.executable, '-m', 'unittest',
+             f'{fixtures}.test_union_guard_accepts_the_workspace_and_names_gaps',
+             f'{fixtures}.test_union_guard_refuses_a_target_two_shards_run'],
+            cwd=ROOT, capture_output=True, timeout=30)
+        self.assertFalse(b'::error::' in result.stdout or b'::error::' in result.stderr,
+                         'a shard-union fixture leaked a GitHub error annotation')
+        self.assertEqual(result.returncode, 0, 'the shard-union fixture subprocess failed')
 
     def test_check_ci_list_labels_run_tests_with_its_real_local_command(self):
         listing = subprocess.run(['python3', 'scripts/check-ci-gates.py', '--list', '--tier', 'all'],

@@ -206,6 +206,82 @@ pub(crate) struct Outcome {
     pub state: JobState,
 }
 
+/// What one attempt to reap an inherited child came to.
+// trace:BUG-2830 | ai:claude
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum Reap {
+    /// Collected: the exit code (`None` when a signal ended it).
+    Reaped(Option<i32>),
+    /// Nothing here for this process to reap: the PID is absent, live,
+    /// another parent's child, or a different process (start time).
+    NotOurs,
+    /// It may still be our defunct child and was not collected (its stat
+    /// could not be read, or it is not waitable yet). Keep its identity and
+    /// try again.
+    Pending,
+}
+
+/// Reap an exited child this process parents without a `Child` handle. A
+/// re-exec keeps the PID and its children and drops every handle, so a loop
+/// worker started before it would stay defunct for the deputy's lifetime.
+/// Only a zombie whose parent is this process and whose start time is
+/// `start_ticks` is waited on (a zombie's PID is not reused before its parent
+/// reaps it); a live process, another parent's child or an absent PID is left
+/// alone.
+// trace:BUG-2830 | ai:claude
+pub(crate) fn reap_inherited(pid: u32, start_ticks: u64) -> Reap {
+    reap_inherited_with(pid, start_ticks, |pid| {
+        std::fs::read_to_string(format!("/proc/{pid}/stat"))
+    })
+}
+
+/// [`reap_inherited`] over an injected `/proc/<pid>/stat` reader.
+// trace:BUG-2830 | ai:claude
+pub(crate) fn reap_inherited_with(
+    pid: u32,
+    start_ticks: u64,
+    read_stat: impl FnOnce(u32) -> std::io::Result<String>,
+) -> Reap {
+    let stat = match read_stat(pid) {
+        Ok(stat) => stat,
+        // Gone: already reaped, or never ours.
+        Err(e)
+            if e.kind() == std::io::ErrorKind::NotFound
+                || e.raw_os_error() == Some(libc::ESRCH) =>
+        {
+            return Reap::NotOurs
+        }
+        // A transient read failure says nothing about the child.
+        Err(_) => return Reap::Pending,
+    };
+    // After the comm: [0]=state, [1]=ppid, [19]=starttime.
+    let fields: Vec<&str> = stat
+        .rfind(')')
+        .and_then(|at| stat.get(at + 1..))
+        .unwrap_or_default()
+        .split_whitespace()
+        .collect();
+    let field = |at: usize| fields.get(at).and_then(|v| v.parse::<u64>().ok());
+    let ours = fields.first() == Some(&"Z")
+        && field(1) == Some(u64::from(std::process::id()))
+        && field(19) == Some(start_ticks);
+    let Some(pid) = libc::pid_t::try_from(pid).ok().filter(|_| ours) else {
+        return Reap::NotOurs;
+    };
+    let mut status = 0;
+    // SAFETY: waitpid on one verified child PID with a valid status pointer.
+    let reaped = unsafe { libc::waitpid(pid, &mut status, libc::WNOHANG) };
+    if reaped == pid {
+        Reap::Reaped(libc::WIFEXITED(status).then(|| libc::WEXITSTATUS(status)))
+    } else if reaped == -1 && std::io::Error::last_os_error().raw_os_error() == Some(libc::ECHILD) {
+        Reap::NotOurs
+    } else {
+        // 0: a defunct thread-group leader whose last thread has not finished
+        // is not waitable yet; an interrupted wait is retried the same way.
+        Reap::Pending
+    }
+}
+
 /// Run the loop until `stop` is set, the grant or mandate ends, or a test
 /// limit is reached. Returns how many jobs it handled.
 pub(crate) fn run(q: &Queue, cfg: &RunnerConfig, stop: &AtomicBool) -> Result<usize> {

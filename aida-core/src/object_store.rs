@@ -219,6 +219,13 @@ pub fn write_object(objects_root: &Path, req: &Requirement) -> Result<PathBuf> {
     crate::write_atomic(&path, yaml.as_bytes())
         .with_context(|| format!("Failed to write {}", path.display()))?;
 
+    #[cfg(all(test, feature = "native"))]
+    if objects_root
+        .parent()
+        .is_some_and(crate::db::store_write_lock_held)
+    {
+        crate::db::cache_refresh::test_count("locked_object_write");
+    }
     Ok(path)
 }
 
@@ -267,6 +274,13 @@ pub fn write_object_if_changed(objects_root: &Path, req: &Requirement) -> Result
     // Atomic for the same reason as `write_object`. trace:BUG-1673 | ai:claude
     crate::write_atomic(&path, yaml.as_bytes())
         .with_context(|| format!("Failed to write {}", path.display()))?;
+    #[cfg(all(test, feature = "native"))]
+    if objects_root
+        .parent()
+        .is_some_and(crate::db::store_write_lock_held)
+    {
+        crate::db::cache_refresh::test_count("locked_object_write");
+    }
     Ok(true)
 }
 

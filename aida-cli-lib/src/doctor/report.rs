@@ -16,6 +16,8 @@ pub(crate) struct DoctorReport {
     // trace:TASK-3847 | ai:codex
     #[serde(skip_serializing_if = "Option::is_none")]
     pub(super) github_core_budget: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub(super) store_gc: Option<String>,
     pub(super) total: usize,
     pub(super) findings: Vec<DoctorFinding>,
     #[serde(skip_serializing_if = "is_zero_usize")]
@@ -44,6 +46,8 @@ pub(crate) struct DoctorReport {
     // trace:STORY-1916 | ai:claude
     #[serde(skip_serializing_if = "Option::is_none")]
     pub(super) disk_status: Option<crate::disk_emergency::DiskStatus>,
+    #[serde(skip)]
+    pub(super) disk_free_bytes: Option<u64>,
     /// What the disk guard's floor reclaim freed this run, kept whether or
     /// not the re-probe still finds the floor breached.
     // trace:BUG-2684 | ai:claude
@@ -212,6 +216,9 @@ pub(crate) fn render_doctor_report_toon(report: &DoctorReport) -> String {
     }
     if let Some(info) = &report.github_core_budget {
         blocks.push(scalar("github_core_budget", info));
+    }
+    if let Some(info) = &report.store_gc {
+        blocks.push(scalar("store_gc", info));
     }
     if !report.remote_drift_info.is_empty() {
         let rows = report
@@ -395,6 +402,8 @@ pub(crate) fn render_doctor_report_toon(report: &DoctorReport) -> String {
             &rows,
         ));
         blocks.push(scalar("disk_floor_gib", &d.floor_gib.to_string()));
+        let growth = crate::disk_emergency::render_growth(d.growth_gib_per_day);
+        blocks.push(scalar("disk_24h_growth", &growth));
         blocks.push(scalar(
             "disk_ceiling_pct",
             &d.emergency.used_pct.to_string(),
@@ -476,6 +485,9 @@ pub(super) fn render_doctor_report(report: &DoctorReport, healed: bool) -> Resul
         println!("  {lifetime}");
     }
     if let Some(info) = &report.github_core_budget {
+        println!("  {info}");
+    }
+    if let Some(info) = &report.store_gc {
         println!("  {info}");
     }
     for info in &report.remote_drift_info {
@@ -676,6 +688,7 @@ impl DoctorReport {
     pub(super) fn from_findings(findings: Vec<DoctorFinding>) -> Self {
         Self {
             github_core_budget: None,
+            store_gc: None,
             total: findings.len(),
             findings,
             hidden_completed_without_commit: 0,
@@ -685,6 +698,7 @@ impl DoctorReport {
             error: None,
             runaway_seats: None,
             disk_status: None,
+            disk_free_bytes: None,
             floor_reclaim_freed_bytes: None,
             permission_postures: Vec::new(),
             codex_token_lifetime: None,

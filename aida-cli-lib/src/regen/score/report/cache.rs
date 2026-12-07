@@ -12,6 +12,7 @@ struct Header {
     latest: Option<RegenerationSummary>,
 }
 fn build() -> &'static str {
+    // The GitLab release mirror reads this string from the published binary. trace:TASK-4301 | ai:codex
     concat!(
         env!("CARGO_PKG_VERSION"),
         ":",
@@ -231,6 +232,19 @@ pub(super) fn path(store: &Path) -> Option<PathBuf> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn build_identity_format_for_gitlab_release_mirror() {
+        let stamp = build();
+        let expected = concat!(env!("CARGO_PKG_VERSION"), ":");
+        assert!(stamp.starts_with(expected), "{stamp}");
+        let (sha, time) = stamp[expected.len()..].split_once(':').unwrap();
+        assert_eq!(sha, env!("AIDA_BUILD_GIT_SHA"));
+        // The build script emits "unknown" when Git is unavailable.
+        assert!(sha == "unknown" || (sha.len() >= 7 && sha.bytes().all(|b| b.is_ascii_hexdigit())));
+        assert!(!time.is_empty() && time.bytes().all(|b| b.is_ascii_digit()));
+    }
+
     fn trial(id: u128, time: i64) -> TrialRecord {
         super::super::tests::trial(id, time)
     }

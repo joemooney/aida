@@ -2755,6 +2755,13 @@ fn primary_display_id(req: &Requirement) -> String {
     req.friendly_id().to_ascii_uppercase()
 }
 
+// Use the same canonical operand in the TOON add confirmation and commands.
+// Friendly aliases can resolve to a different spec when a literal ID exists.
+// trace:TASK-4002 | ai:codex
+fn machine_command_id(req: &Requirement) -> String {
+    render_id(&req.display_id().to_ascii_uppercase())
+}
+
 fn run_add(
     matches: &clap::ArgMatches,
     ctx: &crate::cmdkit::DispatchCtx,
@@ -3651,19 +3658,17 @@ fn run_add(
                         // trace:TASK-3694 | ai:codex
                         let agent_output = agent_output_mode();
                         // trace:TASK-3729 | ai:codex
-                        let canonical = last.display_id();
+                        let operand = agent_output.then(|| machine_command_id(last));
                         // trace:BUG-B6B1278890774EF993D2EBC327862470-015 | ai:claude
                         // trace:STORY-B6B1278890774EF993D2EBC327862470-105 | ai:claude
                         println!(
                             "Added: {} - {}",
-                            if agent_output {
+                            if let Some(id) = &operand {
                                 match last.spec_id.as_deref() {
-                                    Some(local)
-                                        if !aida_core::id_identity::same_id(&canonical, local) =>
-                                    {
-                                        format!("{canonical} ({local})")
+                                    Some(local) if !aida_core::id_identity::same_id(id, local) => {
+                                        format!("{id} ({local})")
                                     }
-                                    _ => canonical.clone(),
+                                    _ => id.clone(),
                                 }
                             } else {
                                 aida_core::node_alias::agreed_and_local(
@@ -3981,12 +3986,10 @@ fn run_add(
                         // Agent mode keeps its TOON `next` block; the two never both fire.
                         // trace:TASK-974 trace:STORY-737 | ai:claude
                         if let Some(sid) = last.spec_id.as_deref() {
-                            if agent_output {
+                            if let Some(id) = &operand {
                                 // trace:TASK-3694 | ai:codex
-                                let next = crate::help_next::spec_next(
-                                    &last.status.to_string(),
-                                    &canonical,
-                                );
+                                let next =
+                                    crate::help_next::spec_next(&last.status.to_string(), id);
                                 if let Some(block) = crate::help_next::render(&next) {
                                     println!("{block}");
                                 }
@@ -6659,7 +6662,7 @@ fn run_show(
                             // while the stored status is non-terminal.
                             // trace:BUG-1767 | ai:claude
                             let stored_status_str = req.status.to_string();
-                            let operand = render_id(&req.display_id().to_ascii_uppercase());
+                            let operand = machine_command_id(&req);
                             let derived_annotation = status_display::derived_status_annotation(
                                 &effective_status_str,
                                 &stored_status_str,

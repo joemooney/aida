@@ -2626,18 +2626,17 @@ fn probe_origin(
 /// none are used, and the count stays conservative.
 const ORIGIN_HEADS_CAP: usize = 5_000;
 
+/// Byte limit per stream, sized for the larger GC advertisement as well.
+const ORIGIN_ADVERTISEMENT_CAP: u64 = 8 * 1024 * 1024;
+const ORIGIN_HEADS_ARGS: &[&str] = &["ls-remote", "--heads", "origin"];
+
 /// The commit ids origin's branches point at right now (`git ls-remote
 /// --heads origin`, host git in main only, bounded, no prompts), for
-/// [`probe_counting_origin`] to excuse. Empty on any failure, a timeout, or
-/// more than [`ORIGIN_HEADS_CAP`] branches.
+/// [`probe_counting_origin`] to excuse. Empty on failure, timeout, output
+/// overflow, or more than [`ORIGIN_HEADS_CAP`] distinct tips.
 // trace:BUG-2415 | ai:claude
 pub(crate) fn origin_head_oids(main: &Path, timeout: std::time::Duration) -> Vec<String> {
-    origin_oids(
-        main,
-        timeout,
-        &["ls-remote", "--heads", "origin"],
-        ORIGIN_HEADS_CAP,
-    )
+    origin_oids(main, timeout, ORIGIN_HEADS_ARGS, ORIGIN_HEADS_CAP)
 }
 
 /// GC may corroborate a published source head through origin's PR/MR refs
@@ -2691,11 +2690,29 @@ fn origin_oids(
     if timeout.is_zero() {
         return Vec::new();
     }
-    let cmd = origin_read_command(main, args);
-    let Some(out) = crate::command_output_with_timeout(cmd, timeout) else {
+    let crate::BoundedCommandOutput::Completed(out) =
+        capture_origin_advertisement(origin_read_command(main, args), timeout)
+    else {
         return Vec::new();
     };
-    if !out.status.success() {
+    parse_origin_oids(&out, cap)
+}
+
+// trace:TASK-4193 | ai:codex
+fn capture_origin_advertisement(
+    cmd: std::process::Command,
+    timeout: std::time::Duration,
+) -> crate::BoundedCommandOutput {
+    crate::command_output_with_timeout_capped(cmd, timeout, ORIGIN_ADVERTISEMENT_CAP)
+}
+
+// A child can exit successfully before the reader detects truncation.
+// trace:TASK-4193 | ai:codex
+fn parse_origin_oids(out: &std::process::Output, cap: usize) -> Vec<String> {
+    if !out.status.success()
+        || out.stdout.len() as u64 > ORIGIN_ADVERTISEMENT_CAP
+        || out.stderr.len() as u64 > ORIGIN_ADVERTISEMENT_CAP
+    {
         return Vec::new();
     }
     let mut oids: Vec<String> = String::from_utf8_lossy(&out.stdout)

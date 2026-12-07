@@ -3506,6 +3506,7 @@ const GATE_KERNELS: &[&str] = &[
     "fleet_lanes.rs",
     "hold_collect.rs",
     "kernel_deps.rs",
+    "landing_lane.rs", // Pure lane decision. trace:TASK-4303 | ai:codex
     "mandate.rs",
     "mandate_drive.rs",
     "mandate_gates.rs",

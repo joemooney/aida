@@ -318,9 +318,12 @@ pub(crate) const ORCHESTRATOR_OUTSIDE_PATHS: &[(&str, &str, &[&str])] = &[
             "aida_core::git_ops::commit",
             "aida_core::git_ops::current_branch",
             "aida_core::git_ops::ensure_store_write_safe",
+            // BUG-2824 F1: the retry fetches and pins the tip before the writer lock.
+            "aida_core::git_ops::fetch_store_tip",
             "aida_core::git_ops::has_remote",
             "aida_core::git_ops::head_sha",
-            "aida_core::git_ops::pull_rebase",
+            // BUG-2824 F1: the pinned tip is revalidated and applied under the lock.
+            "aida_core::git_ops::pull_rebase_fetched",
             "aida_core::git_ops::push_exact",
             "aida_core::store_locate::detect_distributed_store_from",
             "aida_core::transport_policy::refuse_unsupported",

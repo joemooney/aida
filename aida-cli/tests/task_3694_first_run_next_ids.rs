@@ -58,6 +58,12 @@ fn human_next_commands(output: &str) -> Vec<&str> {
 
 #[test]
 fn first_run_next_commands_use_the_added_id_verbatim() {
+    // trace:TASK-4002 | ai:codex
+    assert_next_commands(false);
+    assert_next_commands(true);
+}
+
+fn assert_next_commands(authoritative: bool) {
     let fixture = tempfile::tempdir().expect("fixture directory");
     let root = fixture.path().canonicalize().expect("fixture path");
     let repo = root.join("repo");
@@ -67,6 +73,9 @@ fn first_run_next_commands_use_the_added_id_verbatim() {
 
     let git = |args: &[&str]| run(test_git::git_command(), &repo, &home, args);
     git(&["init", "-q", "-b", "main"]);
+    if authoritative {
+        test_git::enroll_synthetic_home(&repo);
+    }
     git(&["commit", "-q", "--allow-empty", "-m", "fixture"]);
     let aida = |args: &[&str]| run(Command::new(env!("CARGO_BIN_EXE_aida")), &repo, &home, args);
     aida(&[
@@ -90,24 +99,34 @@ fn first_run_next_commands_use_the_added_id_verbatim() {
         .and_then(|line| line.split_once(" - "))
         .unwrap_or_else(|| panic!("missing Added line:\n{added}"));
     assert_eq!(added_title, title);
-    assert!(aida_core::id_identity::IdKey::parse(id).is_some_and(|key| key.is_node_local()));
-    // trace:TASK-3729 | ai:codex
-    let display_id = id.to_ascii_uppercase();
+    let key = aida_core::id_identity::IdKey::parse(id).expect("valid spec ID");
+    let stored_id = if authoritative {
+        assert_eq!(key.prefix, "TASK");
+        id.to_string()
+    } else {
+        assert!(key.is_node_local(), "expected a node-local ID, got {id}");
+        let (prefix, rest) = id.split_once('-').unwrap();
+        format!("{prefix}-{}", rest.to_ascii_lowercase())
+    };
+    assert_eq!(id, id.to_ascii_uppercase(), "expected an uppercase ID");
 
     let toon_show = aida(&["--format", "toon", "show", id, "--no-git"]);
     assert!(toon_show
         .lines()
-        .any(|line| line.strip_prefix("id: ") == Some(display_id.as_str())));
+        .any(|line| line.strip_prefix("id: ") == Some(id)));
     let human_show = aida(&["--format", "human", "show", id, "--no-git"]);
+    assert!(human_show
+        .lines()
+        .filter_map(|line| line.strip_prefix("ID: "))
+        .any(|value| value.split_whitespace().next() == Some(id)));
     let approve = format!("aida edit {id} --status approved");
     let reject = format!("aida edit {id} --status rejected");
     let expected = [approve.as_str(), reject.as_str()];
     assert_eq!(toon_next_commands(&added), expected);
-    let expected = expected.map(|command| command.replace(id, &display_id));
     let json_show = aida(&["--format", "json", "show", id, "--no-git"]);
     let shown: serde_json::Value = serde_json::from_str(&json_show).expect("JSON show output");
-    assert_eq!(shown["spec_id"], id);
-    assert_eq!(shown["display_id"], display_id);
+    assert_eq!(shown["spec_id"], stored_id);
+    assert_eq!(shown["display_id"], id);
     let json_commands: Vec<_> = shown["next"]
         .as_array()
         .expect("JSON next steps")

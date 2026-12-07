@@ -6,13 +6,15 @@
 //! This module gives the relay and its seat one view of that grant's life:
 //! the banner/statusline/doctor text, the mail sent ahead of expiry, the
 //! hold that keeps the working session while the grant is expired, and the
-//! adoption of a grant a human renewed for this relay.
+//! adoption of a grant a human, or the operator's mandate, renewed for this
+//! relay.
 //!
 //! Authority never comes from here. A renewed grant is used only after the
 //! ordinary grant verdict (lifetime, subject, roster, process binding)
 //! accepts it for this process; the scan only finds its selector.
 // trace:BUG-2585 | ai:claude
 
+use crate::gate::relay_parent;
 use crate::gate::seat_authority::{self as authority, GrantCheck, SeatGrant};
 use aida_core::exec_context::Environment;
 use chrono::{DateTime, Duration, Utc};
@@ -49,10 +51,25 @@ pub(crate) fn renewal_command(
     format!("eval \"$({command})\"")
 }
 
-/// PURE: direct grants in `dir` that renew `old` for a relay launching
-/// `requested_seat`: same principal and seat, issued by `aida role enter`
-/// after `old`, live at `now`, delegating the seat. Newest expiry first.
-/// Metadata only; the caller still runs the grant verdict on each.
+/// Whether `next` was issued in a way that can renew `old`: by `aida role
+/// enter` (no origin), or as the mandate-backed relay parent replacement
+/// whose successful receipt records that it supersedes `old` itself. Every
+/// other origin is refused, and so is a receipt store that cannot be read.
+// trace:BUG-2661 | ai:claude
+fn issued_to_renew(next: &SeatGrant, old: &SeatGrant) -> bool {
+    next.origin.is_none()
+        || (relay_parent::is_replacement(next)
+            && matches!(
+                relay_parent::superseded_by(&old.id),
+                Ok(Some(id)) if id == next.id
+            ))
+}
+
+/// Direct grants in `dir` that renew `old` for a relay launching
+/// `requested_seat`: same principal and seat, issued after `old` by `aida
+/// role enter` or as its mandate-backed replacement, live at `now`,
+/// delegating the seat. Newest expiry first. Metadata only; the caller still
+/// runs the grant verdict on each, which rechecks a replacement's mandate.
 pub(crate) fn successors_in(
     dir: &Path,
     old: &SeatGrant,
@@ -78,13 +95,14 @@ pub(crate) fn successors_in(
         .filter(|g| {
             g.id != old.id
                 && g.parent_grant_id.is_none()
-                && g.origin.is_none()
                 && g.principal == old.principal
                 && canonical(&g.seat) == canonical(&old.seat)
                 && g.revoked_at.is_none()
                 && g.expires_at > now
                 && g.issued_at >= old.issued_at
                 && g.delegable_seats.iter().any(|s| s == requested_seat)
+                // Last: it may read the receipt store. trace:BUG-2661 | ai:claude
+                && issued_to_renew(g, old)
         })
         .collect();
     out.sort_by(|a, b| b.expires_at.cmp(&a.expires_at));

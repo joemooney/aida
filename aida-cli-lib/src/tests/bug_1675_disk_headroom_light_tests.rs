@@ -239,6 +239,7 @@ fn story_1916_manual_light_check_makes_no_gh_call_and_no_cache_walk() {
         false,
         || panic!("a manual check must not run the emergency tier"),
         || disk_headroom_light_report_with(tmp.path(), |_| Some(0), None),
+        Vec::new,
         || panic!("a manual check must not reclaim"),
         |_, _| panic!("a manual check must not run the reclaim scan (gh, cache walk)"),
     );
@@ -262,8 +263,12 @@ fn story_1916_substrate_run_scans_and_marks_a_stuck_floor() {
         tmp.path(),
         cfg.as_ref(),
         true,
-        || ran.set(true),
+        || {
+            ran.set(true);
+            0
+        },
         || disk_headroom_light_report_with(tmp.path(), |_| Some(0), None),
+        Vec::new,
         || 0,
         |_, _| {
             scans.set(scans.get() + 1);
@@ -323,8 +328,9 @@ fn story_1916_toon_report_carries_the_disk_status() {
         tmp.path(),
         cfg.as_ref(),
         false,
-        || {},
+        || 0,
         || disk_headroom_light_report_with(tmp.path(), |_| Some(100 * GIB), None),
+        Vec::new,
         || panic!("no floor breach, nothing to reclaim"),
         |_, _| (0, Vec::new()),
     );
@@ -333,6 +339,8 @@ fn story_1916_toon_report_carries_the_disk_status() {
         "disk_floor_gib",
         "disk_ceiling_pct",
         "disk_last_guard_run",
+        "disk_24h_growth",
+        "insufficient history",
         "disk_last_reclaim",
     ] {
         assert!(toon.contains(want), "missing {want}: {toon}");
@@ -353,8 +361,9 @@ fn story_2351_guard_reclaims_before_routing_a_floor_breach() {
         tmp.path(),
         cfg.as_ref(),
         true,
-        || {},
+        || 0,
         || disk_headroom_light_report_with(tmp.path(), |_| Some(free.get()), None),
+        Vec::new,
         || {
             reclaims.set(reclaims.get() + 1);
             free.set(100 * GIB);
@@ -371,8 +380,9 @@ fn story_2351_guard_reclaims_before_routing_a_floor_breach() {
         tmp.path(),
         cfg.as_ref(),
         true,
-        || {},
+        || 0,
         || disk_headroom_light_report_with(tmp.path(), |_| Some(GIB), None),
+        Vec::new,
         || 3 * GIB,
         |_, _| (0, Vec::new()),
     );
@@ -406,7 +416,7 @@ fn bug_2681_scheduled_floor_breach_reclaims_lane_overlay() {
         root,
         crate::read_project_config_value(root).as_ref(),
         true,
-        || {},
+        || 0,
         || {
             disk_headroom_light_report_probing(
                 root,
@@ -415,6 +425,7 @@ fn bug_2681_scheduled_floor_breach_reclaims_lane_overlay() {
                 None,
             )
         },
+        Vec::new,
         || floor_reclaim(root),
         |_, _| (0, Vec::new()),
     );
@@ -438,10 +449,105 @@ fn story_2351_manual_check_never_reclaims() {
         tmp.path(),
         cfg.as_ref(),
         false,
-        || {},
+        || 0,
         || disk_headroom_light_report_with(tmp.path(), |_| Some(GIB), None),
+        Vec::new,
         || panic!("a manual check must not reclaim"),
         |_, _| panic!("a manual check must not scan"),
     );
     assert_eq!(report.findings.len(), 1);
+}
+
+// trace:TASK-HOME-2123 | ai:codex
+#[test]
+fn disk_growth_guard_warns_above_floor_and_honors_threshold() {
+    use crate::disk_emergency as de;
+    for (config, consumed, artifact) in [
+        ("", 40, None),
+        ("growth_warn_gib_per_day = 50", 40, None),
+        ("growth_warn_gib_per_day = 0", 40, None),
+        ("", 2, Some("third-device")),
+        ("", 2, Some("sparse")),
+    ] {
+        let warns = config.is_empty() && consumed == 40;
+        let tmp = project_with_unloadable_store(60);
+        let root = tmp.path();
+        let cache = root.join("target");
+        std::fs::create_dir(&cache).unwrap();
+        let artifact = artifact.map(|name| {
+            let path = root.join(name);
+            std::fs::File::create(&path)
+                .unwrap()
+                .set_len(40 * GIB)
+                .unwrap();
+            path
+        });
+        let cfg: toml::Value = format!("[doctor.disk_headroom]\n{config}").parse().unwrap();
+        de::append_growth_sample(
+            root,
+            de::GrowthSample {
+                at: chrono::Utc::now() - chrono::Duration::days(1),
+                host: sysinfo::System::host_name().unwrap(),
+                free_bytes: 160 * GIB,
+                reclaimed_bytes: 0,
+            },
+        )
+        .unwrap();
+        let free = std::cell::Cell::new((60 - consumed) * GIB);
+        let stats = |path: &std::path::Path| {
+            let (dev, avail) = if path == cache {
+                (2, free.get())
+            } else if path.ends_with("third-device") {
+                (3, if path.exists() { 0 } else { 40 * GIB })
+            } else {
+                (1, 100 * GIB)
+            };
+            Some(de::FsStats {
+                dev,
+                avail,
+                total: 200 * GIB,
+            })
+        };
+        let report = disk_headroom_light_report_finish(
+            root,
+            Some(&cfg),
+            true,
+            || {
+                free.set(free.get() + if consumed == 40 { 15 * GIB } else { 0 });
+                15 * GIB
+            },
+            || {
+                disk_headroom_light_report_probing(
+                    root,
+                    |p| stats(p).map(|s| s.avail),
+                    None,
+                    Some(cache.clone()),
+                )
+            },
+            || de::probe_paths(root, stats),
+            || {
+                if let Some(path) = &artifact {
+                    std::fs::remove_file(path).unwrap();
+                }
+                free.set(60 * GIB);
+                40 * GIB
+            },
+            |_, _| panic!("the re-probe restored the floor"),
+        );
+        assert_eq!(report.total, usize::from(warns));
+        if warns {
+            assert_eq!(report.findings[0].id, "disk-headroom-growth");
+            assert!(disk_headroom_fail_reason(&report.findings)
+                .unwrap()
+                .starts_with("24h disk growth"));
+        }
+        assert_eq!(
+            de::render_growth(report.disk_status.unwrap().growth_gib_per_day),
+            format!("{consumed}.0 GiB/day")
+        );
+        let history = de::read_growth_history(root).unwrap();
+        assert_eq!(history.len(), 2);
+        assert_eq!(history[1].free_bytes, 160 * GIB);
+        assert_eq!(history[1].reclaimed_bytes, consumed * GIB);
+    }
 }

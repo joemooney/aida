@@ -482,6 +482,94 @@ pub(crate) fn invalidate(id: &str) -> bool {
     }
 }
 
+/// BUG-2858: test-only probe for hosts whose kernel has no keyring syscalls
+/// (a Docker runner's default seccomp profile answers `add_key`/`keyctl`
+/// with `ENOSYS`). Production keeps failing closed there; only tests that
+/// need a grant key skip, and only on `ENOSYS`: any other keyring error
+/// still reaches the test and fails it.
+// trace:BUG-2858 | ai:claude
+#[cfg(test)]
+pub(crate) mod test_probe {
+    use super::InstallError;
+
+    #[cfg(unix)]
+    const ENOSYS: i32 = libc::ENOSYS;
+    /// Off Unix no install errno is ever ENOSYS: nothing skips.
+    #[cfg(not(unix))]
+    const ENOSYS: i32 = i32::MIN;
+
+    /// The skip reason for a probe install's outcome: `Some` only for ENOSYS.
+    pub(crate) fn skip_reason(probe: &Result<(), InstallError>) -> Option<String> {
+        match probe {
+            Err(e) if e.errno == ENOSYS => Some(format!(
+                "this kernel has no session keyring syscalls ({e}); a grant-key test cannot run here"
+            )),
+            _ => None,
+        }
+    }
+
+    /// One probe per test process: install and invalidate a throwaway key on
+    /// a short-lived thread, so neither the caller's session keyring nor its
+    /// test seams (`FORCE_*`) are touched.
+    pub(crate) fn enosys_skip_reason() -> Option<&'static str> {
+        static REASON: std::sync::OnceLock<Option<String>> = std::sync::OnceLock::new();
+        REASON
+            .get_or_init(|| {
+                std::thread::spawn(|| {
+                    let id = format!("bug-2858-probe-{}", uuid::Uuid::new_v4());
+                    let probe = super::install(&id, b"-", 1);
+                    super::invalidate(&id);
+                    skip_reason(&probe)
+                })
+                .join()
+                .unwrap_or(None)
+            })
+            .as_deref()
+    }
+}
+
+/// BUG-2858: skip the calling test, with a printed reason, when the kernel
+/// answers the session keyring with `ENOSYS`.
+// trace:BUG-2858 | ai:claude
+#[cfg(test)]
+macro_rules! skip_without_keyctl {
+    () => {
+        if let Some(reason) = $crate::grant_keyring::test_probe::enosys_skip_reason() {
+            eprintln!("SKIP: {reason}");
+            return;
+        }
+    };
+}
+#[cfg(test)]
+pub(crate) use skip_without_keyctl;
+
+#[cfg(all(test, unix))]
+mod probe_tests {
+    //! BUG-2858: only ENOSYS skips; every other outcome runs the test.
+    // trace:BUG-2858 | ai:claude
+    use super::test_probe::skip_reason;
+    use super::InstallError;
+
+    #[test]
+    fn enosys_skips_with_a_reason() {
+        let why = skip_reason(&Err(InstallError::new(
+            "cannot add the grant key",
+            libc::ENOSYS,
+        )));
+        let errno = format!("errno {}", libc::ENOSYS);
+        assert!(why.is_some_and(|w| w.contains(&errno)));
+    }
+
+    #[test]
+    fn other_outcomes_never_skip() {
+        assert_eq!(skip_reason(&Ok(())), None);
+        for errno in [libc::EPERM, libc::EACCES, libc::EDQUOT, libc::ELOOP, 0] {
+            let e = InstallError::new("cannot add the grant key", errno);
+            assert_eq!(skip_reason(&Err(e)), None, "errno {errno}");
+        }
+    }
+}
+
 #[cfg(all(test, target_os = "linux"))]
 mod tests {
     //! BUG-2429: a launcher whose session keyring is already deeply nested
@@ -502,6 +590,7 @@ mod tests {
 
     #[test]
     fn nested_launch_chain_never_fails_with_eloop() {
+        crate::grant_keyring::skip_without_keyctl!(); // trace:BUG-2858 | ai:claude
         if !available() {
             eprintln!("SKIP: the session keyring is unavailable here");
             return;
@@ -520,6 +609,7 @@ mod tests {
 
     #[test]
     fn eloop_flattens_the_previous_keyring_and_keeps_its_keys() {
+        crate::grant_keyring::skip_without_keyctl!(); // trace:BUG-2858 | ai:claude
         if !available() {
             eprintln!("SKIP: the session keyring is unavailable here");
             return;

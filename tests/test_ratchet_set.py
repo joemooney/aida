@@ -243,6 +243,10 @@ class RatchetSet(unittest.TestCase):
         import yaml
         workflow = yaml.safe_load((ROOT / '.github/workflows/ci.yml').read_text())
         steps = workflow['jobs']['fast-compile']['steps']
+        # Full debuginfo can exhaust the hosted VM here, and a step override would
+        # bring it back or rebuild what cargo check built. trace:BUG-2871 | ai:claude
+        self.assertEqual(workflow['jobs']['fast-compile']['env'], {'CARGO_PROFILE_DEV_DEBUG': 'line-tables-only'})
+        self.assertFalse([step for step in steps if 'CARGO_PROFILE_DEV_DEBUG' in step.get('env', {})])
         compile_index = next(i for i, step in enumerate(steps)
                              if 'cargo check --profile dev --workspace --tests' in step.get('run', ''))
         ratchet_index = next(i for i, step in enumerate(steps) if step.get('name') == 'Ratchet set')

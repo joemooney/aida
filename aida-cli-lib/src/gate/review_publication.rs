@@ -225,10 +225,34 @@ fn node_valid(node: &str) -> bool {
             .bytes()
             .all(|b| b.is_ascii_alphanumeric() || b == b'-' || b == b'_')
 }
-fn run(mut cmd: Command) -> Result<Vec<u8>> {
+// Tests swap the publication reader and its bound, to hold a started read
+// past its deadline. trace:BUG-2846 | ai:claude
+#[cfg(test)]
+thread_local! {
+    pub(crate) static READER: std::cell::Cell<Option<(fn(&Path, &[&str]) -> Command, Duration)>> =
+        const { std::cell::Cell::new(None) };
+}
+fn reader(root: &Path, args: &[&str]) -> Command {
+    #[cfg(test)]
+    if let Some((reader, _)) = READER.get() {
+        return reader(root, args);
+    }
+    let mut cmd = Command::new("git");
+    cmd.current_dir(root).args(args);
+    cmd
+}
+/// A command that ran to its exit, whatever its status; `Err` is one that
+/// could not start or outlived its bound.
+fn output(mut cmd: Command) -> Result<std::process::Output> {
     cmd.env("GIT_TERMINAL_PROMPT", "0");
-    let out = super::kernel_deps::bounded_review_output(cmd, Duration::from_secs(10), CAP as u64)
-        .context("review publication command failed or timed out")?;
+    let bound = Duration::from_secs(10);
+    #[cfg(test)]
+    let bound = READER.get().map_or(bound, |(_, bound)| bound);
+    super::kernel_deps::bounded_review_output(cmd, bound, CAP as u64)
+        .context("review publication command failed or timed out")
+}
+fn run(cmd: Command) -> Result<Vec<u8>> {
+    let out = output(cmd)?;
     ensure!(
         out.status.success(),
         "review publication command refused: {}",
@@ -241,9 +265,7 @@ fn run(mut cmd: Command) -> Result<Vec<u8>> {
     Ok(out.stdout)
 }
 fn git(root: &Path, args: &[&str]) -> Result<Vec<u8>> {
-    let mut cmd = Command::new("git");
-    cmd.current_dir(root).args(args);
-    run(cmd)
+    run(reader(root, args))
 }
 fn text(bytes: Vec<u8>) -> Result<String> {
     Ok(String::from_utf8(bytes)?.trim().to_string())
@@ -332,8 +354,9 @@ fn publisher(root: &Path) -> Result<Option<Publisher>> {
 }
 
 /// Preserve concurrent publications. A rejected exact push of immutable
-/// evidence rebases it on the winner, inside the store writer lock (the
-/// lock is reentrant, and the pull takes the sync lock beneath it), so no
+/// evidence fetches the winner outside the store writer lock, then rebases
+/// onto that pinned tip inside it (the lock is reentrant, and the rebase
+/// takes the sync lock beneath it), so no network call holds the lock and no
 /// other local store writer interleaves between the rebase and the check.
 /// No snapshot rollback/reset is ever performed.
 fn persist(store: &Path, files: &[(String, Vec<u8>)], immutable: bool) -> Result<()> {
@@ -405,9 +428,18 @@ fn persist_checked(
         );
         // Distinct immutable paths rebase cleanly. Never structurally auto-merge
         // a conflicting pending operator roster edit: that could undo revocation.
+        // The fetch is the network half: it runs with a deadline BEFORE the
+        // writer lock, so a stalled hub never excludes other store writers.
+        // Under the lock the pinned tip is applied and the result re-validated.
+        // trace:BUG-2824 | ai:claude
+        let fetched = git_ops::fetch_store_tip(store, "origin", &branch)?;
         tip = with_store_write_lock(store, || -> Result<String> {
             git_ops::ensure_store_write_safe(store)?;
-            git_ops::pull_rebase(store, "origin", &branch)?;
+            ensure!(
+                git_ops::current_branch(store)? == branch,
+                "store branch changed during review publication; retry on {branch}"
+            );
+            git_ops::pull_rebase_fetched(store, &fetched)?;
             let tip = head(store)?;
             for (rel, bytes) in files {
                 ensure!(
@@ -945,48 +977,55 @@ fn body(r: &Receipt) -> Result<String> {
 /// The change's current head as this node's code checkout knows it: the tip
 /// of the reviewed branch (`origin/<branch>`, else the local branch). When no
 /// branch resolves, publications that all name one head answer; several
-/// heads with no resolvable branch cannot be ordered (`None`).
-fn current_head(root: &Path, receipts: &[&(Receipt, Signed, String)]) -> Option<String> {
+/// heads with no resolvable branch cannot be ordered (`None`). A branch probe
+/// that could not run or timed out is an error, never an unfetched branch.
+fn current_head(root: &Path, receipts: &[&(Receipt, Signed, String)]) -> Result<Option<String>> {
     let mut tips = std::collections::BTreeSet::new();
     for branch in receipts.iter().filter_map(|(r, ..)| r.branch.as_deref()) {
-        if let Some(tip) = branch_tip(root, branch) {
+        if let Some(tip) = branch_tip(root, branch)? {
             tips.insert(tip);
         }
     }
     if tips.len() == 1 {
-        return tips.into_iter().next();
+        return Ok(tips.into_iter().next());
     }
     let heads: std::collections::BTreeSet<String> = receipts
         .iter()
         .map(|(r, ..)| r.head.to_ascii_lowercase())
         .collect();
-    if heads.len() == 1 {
+    Ok(if heads.len() == 1 {
         heads.into_iter().next()
     } else {
         None
-    }
+    })
 }
-fn branch_tip(root: &Path, branch: &str) -> Option<String> {
+/// `Ok(None)` is a branch this checkout does not have: the probe ran and
+/// answered that the ref names no commit (`rev-parse --verify -q` exits 1
+/// without diagnostics). A failed probe, including exit 1 with a broken-ref
+/// warning, is an error.
+// trace:BUG-2846 | ai:codex
+fn branch_tip(root: &Path, branch: &str) -> Result<Option<String>> {
     if branch.is_empty() || branch.starts_with('-') || branch.contains("..") {
-        return None;
+        return Ok(None);
     }
-    ["refs/remotes/origin/", "refs/heads/"]
-        .iter()
-        .find_map(|prefix| {
-            git(
-                root,
-                &[
-                    "rev-parse",
-                    "--verify",
-                    "-q",
-                    &format!("{prefix}{branch}^{{commit}}"),
-                ],
-            )
-            .ok()
-            .and_then(|out| text(out).ok())
-            .filter(|sha| sha.len() == 40)
-            .map(|sha| sha.to_ascii_lowercase())
-        })
+    for prefix in ["refs/remotes/origin/", "refs/heads/"] {
+        let rev = format!("{prefix}{branch}^{{commit}}");
+        let out = output(reader(root, &["rev-parse", "--verify", "-q", &rev]))
+            .with_context(|| format!("the tip of branch {branch} could not be read"))?;
+        let sha = String::from_utf8_lossy(&out.stdout)
+            .trim()
+            .to_ascii_lowercase();
+        if out.status.success() && sha.len() == 40 {
+            return Ok(Some(sha));
+        }
+        ensure!(
+            out.status.success() || (out.status.code() == Some(1) && out.stderr.is_empty()),
+            "the tip of branch {branch} could not be read: git {}: {}",
+            out.status,
+            String::from_utf8_lossy(&out.stderr).trim()
+        );
+    }
+    Ok(None)
 }
 
 /// The current publication of ONE change: verified, unrevoked, causal
@@ -1086,7 +1125,7 @@ fn select_effective(
     );
     let change_head = match expected_head {
         Some(h) => h.trim().to_ascii_lowercase(),
-        None => match current_head(root, &relevant) {
+        None => match current_head(root, &relevant)? {
             Some(h) => h,
             None => {
                 // No head to order by: absent here, never a standing refusal.
@@ -1273,9 +1312,10 @@ pub(crate) fn disagreement(
     ))
 }
 
-/// Synced evidence wins. Invalid evidence becomes an explicit non-approval
-/// for the affected change only; Option-shaped legacy readers must never fall
-/// back to a local approval over a refused publication.
+/// Synced evidence wins. Evidence that cannot be read or verified becomes an
+/// explicit [`UNREADABLE`] non-approval for the affected change only;
+/// Option-shaped legacy readers must never fall back to a local approval over
+/// a publication that could not be read.
 pub(crate) fn current(root: &Path, ids: &[&str]) -> Option<rv::CurrentVerdict> {
     resolve_current(root, ids, None)
 }
@@ -1316,13 +1356,45 @@ fn resolve_current(root: &Path, ids: &[&str], head: Option<&str>) -> Option<rv::
             value
         }
         Err(e) => {
-            eprintln!("review publication refused: {e:#}");
-            Some(rv::CurrentVerdict {
-                body: serde_json::json!({"verdict":"request-changes", "summary":format!("review publication refused: {e:#}")}).to_string(),
-                source: rv::VerdictSource::File(root.join(".aida-store").join(CHANGES)), written_at: None,
-            })
+            let why = format!("{e:#}");
+            eprintln!("{}", unreadable_summary(&why));
+            Some(unreadable(root, &why))
         }
     }
+}
+
+/// The verdict word of a publication read that timed out, failed or did not
+/// verify. It parses to [`rv::VerdictKind::Unknown`]: never an approval, so
+/// landing stays refused, and never a reviewer's request for changes, so no
+/// rework is dispatched and no surface reports one.
+// trace:BUG-2846 | ai:claude
+pub(crate) const UNREADABLE: &str = "unreadable";
+
+fn unreadable_summary(why: &str) -> String {
+    let why: Vec<&str> = why.split_whitespace().collect();
+    format!("verdict unreadable: {}, retry", why.join(" "))
+}
+
+// trace:BUG-2846 | ai:claude
+fn unreadable(root: &Path, why: &str) -> rv::CurrentVerdict {
+    rv::CurrentVerdict {
+        body: serde_json::json!({"verdict": UNREADABLE, "summary": unreadable_summary(why)})
+            .to_string(),
+        source: rv::VerdictSource::File(root.join(".aida-store").join(CHANGES)),
+        written_at: None,
+    }
+}
+
+/// `verdict unreadable: <reason>, retry` when `verdict` stands for a
+/// publication read that failed, not for a reviewer's decision.
+// trace:BUG-2846 | ai:claude
+pub(crate) fn unreadable_reason(verdict: &rv::RecordedVerdict) -> Option<String> {
+    (verdict.kind == rv::VerdictKind::Unknown && verdict.raw == UNREADABLE).then(|| {
+        verdict
+            .summary
+            .clone()
+            .unwrap_or_else(|| unreadable_summary("no reason recorded"))
+    })
 }
 
 /// Re-read signature and current roster at every authority boundary. This is
@@ -1527,7 +1599,7 @@ pub(crate) fn publish_change_authorship(
         return;
     }
     let result = branch_tip(start, branch)
-        .with_context(|| format!("cannot resolve the pushed tip of {branch}"))
+        .and_then(|tip| tip.with_context(|| format!("cannot resolve the pushed tip of {branch}")))
         .and_then(|tip| publish_authorship(start, change, specs, &tip, Some(branch)));
     if let Err(e) = result {
         eprintln!(
@@ -1823,3 +1895,62 @@ mod story_2696_tests {
         assert!(verify(&receipt, &signed, &roster).is_err());
     }
 }
+
+// trace:BUG-2846 | ai:claude
+#[cfg(test)]
+mod bug_2846_tests {
+    use super::*;
+
+    /// A read that times out (or cannot run) is no decision: unknown, not a
+    /// request for changes, and still nothing a merge or a train accepts.
+    #[test]
+    fn bug_2846_review_publication_read_timeout_is_unknown_not_request_changes() {
+        let temp = tempfile::TempDir::new().unwrap();
+        // The bounded runner answers a timeout and a failed launch alike.
+        let error = run(Command::new(temp.path().join("no-such-reader"))).unwrap_err();
+        let why = format!("{error:#}");
+        assert!(why.contains("failed or timed out"), "{why}");
+        let current = unreadable(temp.path(), &why);
+        let verdict = rv::parse_recorded_verdict(&current.body).unwrap();
+        assert_eq!(verdict.kind, rv::VerdictKind::Unknown);
+        assert_eq!(
+            unreadable_reason(&verdict).as_deref(),
+            Some("verdict unreadable: review publication command failed or timed out, retry")
+        );
+        // Not a change request: the rework and CR readers pass over it.
+        assert!(!verdict.kind.requires_changes() && !verdict.kind.blocks_done());
+        assert!(!rv::is_outstanding_refusal(&verdict, false));
+        // Landing stays refused: no approval for the merge gate, and the
+        // train's at-tip reading of the same body is an error, never clear.
+        assert!(!verdict.kind.approves());
+        let candidates = [verdict];
+        assert_eq!(
+            super::super::ship::approval_authority_refusal(&candidates, &Default::default()),
+            Some(super::super::ship::ApprovalAuthorityRefusal::NoApproval)
+        );
+        let head = "1".repeat(40);
+        assert!(super::super::ship::approved_match_head(&candidates, Some(&head)).is_none());
+        assert!(rv::reconcile_artifacts_for_sha([current.body.as_str()], &head).is_err());
+    }
+
+    #[test]
+    fn bug_2846_a_reviewers_own_verdict_is_never_read_as_unreadable() {
+        for word in [
+            "request-changes",
+            "approved",
+            "rejected",
+            "waiting",
+            "maybe",
+        ] {
+            let body = serde_json::json!({"verdict": word, "summary": "s"}).to_string();
+            let verdict = rv::parse_recorded_verdict(&body).unwrap();
+            assert_eq!(unreadable_reason(&verdict), None, "{word}");
+        }
+    }
+}
+
+// Mounted from the protected test floor so its env guard stays test-only.
+// trace:BUG-2824 | ai:claude
+#[cfg(test)]
+#[path = "tests/bug_2824_publication_tests.rs"]
+mod bug_2824_tests;

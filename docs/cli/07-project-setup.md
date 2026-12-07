@@ -487,6 +487,15 @@ prompt starts with diagnosing the shared CI cause and includes the doctor
 command to rerun. The schedule tick supplies this routing under every vendor.
 GitLab reports shared failures at job-script granularity; individual script
 step timing remains unknown.
+
+The check shares a 100-second forge-read budget across its workers. The
+scheduler gives the command 120 seconds. A scan that exhausts its read budget
+returns an error. Both that error and a scheduler timeout count toward
+`[landing_health].consecutive_timeouts` (default 3). The scheduler logs each
+timeout and delivers one `landing guard unhealthy` job to the operator when
+the streak reaches the threshold. A completed check or a different failure
+resets the streak.
+<!-- trace:BUG-2836 | ai:codex -->
 <!-- trace:STORY-2849 | ai:codex -->
 
 ### Throughput guard

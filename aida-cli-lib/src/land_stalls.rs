@@ -343,6 +343,9 @@ pub(crate) fn standing(
         Err(why) => return unknown("lane liveness", why),
     };
     match evidence.approval(pr) {
+        // An unreadable verdict is said as that, with its retry.
+        // trace:BUG-2846 | ai:claude
+        Err(why) if why.starts_with("verdict unreadable: ") => Standing::Unknown(why),
         Err(why) => unknown("approval", why),
         Ok(Approval::Approved(approval)) => match evidence.hold(pr) {
             Err(why) => unknown("merge hold", why),

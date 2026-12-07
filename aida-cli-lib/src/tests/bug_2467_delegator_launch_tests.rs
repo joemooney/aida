@@ -28,10 +28,7 @@ fn bug_2467_parses_delegation_for_every_vendor() {
         else {
             panic!("expected launch")
         };
-        let (AgentNewCommand::Claude { delegate_seats, .. }
-        | AgentNewCommand::Codex { delegate_seats, .. }
-        | AgentNewCommand::Antigravity { delegate_seats, .. }) = cmd;
-        assert_eq!(delegate_seats, &["reviewer", "implementer"]);
+        assert_eq!(cmd.options().delegate_seats, &["reviewer", "implementer"]);
     }
     let cli = crate::TEST_CLI
         .try_parse_from([

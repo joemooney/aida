@@ -12,7 +12,7 @@ writes and unpushed local commits retain canonical validation.
 Operator controls (read on each invocation):
 
 - `AIDA_PULL_COALESCE=0`: disable coalescing and run the ordinary pull.
-- `AIDA_PULL_COALESCE_WAIT_SECS`: wait budget in seconds (default 1200).
+- `AIDA_PULL_COALESCE_WAIT_SECS`: wait budget in seconds (default and maximum 30).
 - `AIDA_RECONCILE_WATERMARK_TTL_SECS`: watermark lifetime (default 900);
   zero disables watermark reuse.
 
