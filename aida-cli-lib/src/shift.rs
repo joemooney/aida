@@ -619,11 +619,37 @@ fn save_state_to(path: &Path, state: &ShiftState) -> Result<()> {
 
 // trace:BUG-2860 | ai:codex
 pub(crate) fn load_reap_cursor(path: &Path) -> Option<String> {
-    let id = std::fs::read_to_string(path).ok()?;
+    let id = aida_core::seat_clone_detect::read_regular_file(path)?;
     (!id.is_empty()).then_some(id)
 }
 pub(crate) fn save_reap_cursor(path: &Path, next: Option<&str>) -> bool {
     aida_core::write_atomic(path, next.unwrap_or_default()).is_ok()
+}
+
+#[cfg(all(test, unix))]
+#[test]
+// trace:BUG-2860 | ai:codex
+fn bug_2860_shift_reap_cursor_requires_regular_file() {
+    use std::ffi::CString;
+    use std::os::unix::{ffi::OsStrExt, fs::symlink};
+    use std::sync::mpsc;
+
+    let dir = tempfile::tempdir().unwrap();
+    let cursor = dir.path().join("shift-reap-cursor");
+    let fifo = CString::new(cursor.as_os_str().as_bytes()).unwrap();
+    assert_eq!(unsafe { libc::mkfifo(fifo.as_ptr(), 0o600) }, 0);
+    let (send, receive) = mpsc::channel();
+    let fifo_path = cursor.clone();
+    std::thread::spawn(move || send.send(load_reap_cursor(&fifo_path)).unwrap());
+    let result = receive.recv_timeout(StdDuration::from_secs(2));
+    assert_eq!(result.expect("FIFO cursor read blocked"), None);
+
+    let regular = dir.path().join("regular");
+    assert!(save_reap_cursor(&regular, Some("012345abcdef")));
+    let link = dir.path().join("link");
+    symlink(&regular, &link).unwrap();
+    assert_eq!(load_reap_cursor(&link), None);
+    assert_eq!(load_reap_cursor(&regular).as_deref(), Some("012345abcdef"));
 }
 
 // ---------------------------------------------------------------------------
