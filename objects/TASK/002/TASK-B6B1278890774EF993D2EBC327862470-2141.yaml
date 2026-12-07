@@ -18,7 +18,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T13:34:49.846141501Z
-modified_at: 2026-12-07T16:30:36.589876784Z
+modified_at: 2026-12-07T17:05:14.102953005Z
 req_type: Task
 relationships:
 - rel_type: Child
@@ -107,6 +107,25 @@ comments:
   modified_at: 2026-12-07T16:00:52.961691348Z
   session_id: 01a2511d-64fe-7752-85fa-89000a0d3db4
   harness_version: 2.1.337 (Claude Code)
+- id: 01a25177-7a2f-7232-919b-edb928ed0970
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: e8c6dd6ee004b2337e561a90244c7cb360beebdc. Reviewed the origin/main merge-base diff, the origin/integration merge-base diff, the native worktree diff, and the untracked-file inventory. The PR is 350 changed lines (340 additions and 10 deletions) against integration. The update to #5365 retains Refs.
+
+    - AC1: [evidence: behavioral-test] Partial. The injected early write in aida-cli-lib/src/mail_wake_tests.rs:61 covers stale PID evidence, the persisted row, and recovery on a later prompt. The late-thread test covers ended rows. The real 750 ms interruption and a separate external child remain unexercised.
+    - AC2: [evidence: behavioral-test] Partial. The injected launcher poll at aida-cli-lib/src/mail_wake_tests.rs:112 verifies that an idle child gets the original recipient and arms. Additional assignment by the hook keeps that recipient. Reservations naming another row or another session remain unchanged, and the service is never invoked for them. The live launcher re-reads the matching row under the namespace lock at aida-cli-lib/src/mail_wake.rs:285. Ordinary and rotating launches share the wait callback at aida-cli-lib/src/agent_launch.rs:8106. Real child shutdown and both live launch routes remain unexercised.
+    - AC3: [evidence: behavioral-test] Partial. The injected 119/120/121-second sequence in aida-cli-lib/src/mail_wake_tests.rs:112 checks one log line, one role message with the manual commands, and later arming. The injected service failure at aida-cli-lib/src/mail_wake_tests.rs:170 checks persisted failure and the same out-of-terminal delivery. Findings 3 and 5 remain open under the cap. Findings 4 and 6 remain open by ruling.
+    - AC4: [evidence: behavioral-test] Partial. The pending-poll test covers Off and Unsupported, and the existing launch-decision tests cover opt-out and old Codex versions. Routing inspection shows the new check runs only for foreground pending launches. End-to-end detached and hook-budget coverage remains open.
+
+    Deep pass: The bounded reservation reader keeps the active and retired lookups distinct. Heartbeats use a single bounded active-file read, with missing and legacy names retaining the fast refresh. The launcher requires the spawned child row's identity and planned handle. Binding holds the namespace lock, verifies the live process and launch token, and refuses either a foreign row or a foreign native session. The hook and launcher use the same reservation allocator. Reservation TOML and UUID parsing reuse existing code. Repeated polls leave resolved rows alone, and the time-based message is latched once. The runtime log still uses a nonblocking no-follow open and rejects non-regular files and multiply linked files. The PR retains the unrelated prior merge. No reviewer verdict was recorded.
+
+    The worktree diff SHA-256 is `a30b2d3cc964d6ad4d2e5564302e84aeec75cfb16af6de3bde8a31850a938de5`. The reviewed code reproduced the missing recipient (job `j20261207T163221800-2-0`, exit 101). The final snapshot passed 78 CLI tests in `j20261207T165145470-2-0`, including the three mail-wake tests, 52 gate-path tests, and 23 command-registry tests. CI guards passed all 56 tests in `j20261207T165145474-2-0`. The detached caller needed the new helper argument to retain its original path. The post-fix jobs both exited 0. The formatter, whitespace check, and 369-test manifest check passed. The final fast-gate evidence is tracked in `j20261207T165148406-2-0`. Existing fast-tier build evidence on #5365 applies to `03ea251861e`.
+  created_at: 2026-12-07T17:05:14.102953005Z
+  modified_at: 2026-12-07T17:05:14.102953005Z
+  session_id: 01a2515763f0
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a250b9-1006-7352-aefb-db01cbda2db2
   author: joe
