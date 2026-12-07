@@ -12,7 +12,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-29T16:12:57.273132665Z
-modified_at: 2026-12-07T03:48:53.989956066Z
+modified_at: 2026-12-07T03:50:15.212974008Z
 req_type: Task
 tags:
 - carried-from:BUG-2698
@@ -769,6 +769,13 @@ comments:
   content: 'Follow-up from the review of promotion 104 (#5314, head 0c0fde57948), per the advisor''s 20:48 ruling: add a test for a malformed lease file behind a bound claim. exited_holder_is_dead (coordination.rs:865-875) hides the error detail unless checkout_is_primary is Some(false), but no test asserts it: bug2655_unknown_rebound_lease_refuses_force_and_heal checks only the refusal and the kept state. Capture the diagnostic for primary and unknown holders and assert that a recognizable checkout path is absent and the lease ID is present. The test must fail if main''s unconditional error detail is restored.'
   created_at: 2026-12-07T03:48:53.989956066Z
   modified_at: 2026-12-07T03:48:53.989956066Z
+  session_id: 01a24460-049a-7661-ade9-936df43a3f90
+  harness_version: 2.1.337 (Claude Code)
+- id: 01a24ea0-1abf-7ce2-9f40-34807cc2f7a9
+  author: joe
+  content: 'Correction: the missing test for a malformed lease file (my previous comment) is tracked on TASK-dba5aefa4a8f4b11ae8f4609ac7dd19a-019, not here, per the advisor''s corrected ruling. Nothing to do for it on this spec.'
+  created_at: 2026-12-07T03:50:15.212974008Z
+  modified_at: 2026-12-07T03:50:15.212974008Z
   session_id: 01a24460-049a-7661-ade9-936df43a3f90
   harness_version: 2.1.337 (Claude Code)
 history:
