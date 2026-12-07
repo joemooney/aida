@@ -15,12 +15,12 @@ description: |
   - A fake forge that answers after 3 seconds succeeds. One that never answers gives the last list with its age, or a clear timeout when there is none. Use short injected limits; no real long waits.
 
   Size: at most 150 changed lines. Vendor: codex. Related: STORY-2901 (PR #5265), which is larger and not a precondition.
-status: NeedsAttention
+status: Approved
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T01:40:21.479961496Z
-modified_at: 2026-12-07T03:55:06.684516896Z
+modified_at: 2026-12-07T03:56:20.511273627Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:23edf964
@@ -117,6 +117,13 @@ comments:
   modified_at: 2026-12-07T03:55:06.568658718Z
   session_id: 01a24459-c099-7012-aec1-290732dc800f
   harness_version: 2.1.337 (Claude Code)
+- id: 01a24ea5-389f-7e21-bcc3-b9a6fadd123a
+  author: joe
+  content: 'Returned from NeedsAttention to Approved via `aida queue rework`. It was shelved on: reviewer/verdict:request-changes: Round 1, request changes. Reviewed the complete five-file landed diff at tree 495adc13050ab55b58e01f7c3a23aa6503578868 against protected main 70f378b14adcddba4974a27b952147e22ba6a3ef, and attributed changes against merge base cb3b398b476c900cd02d1cad0c19f298cec77d84. PR head 363762d9fbf7e684fbc219b2a0f22f430fe9e934 is two commits behind. Neither intervening base commit changed a file in this diff. No finding depends on code changed by those base commits.. It was punted on: other: The formatted draft is 220 changed lines (174 additions and 46 deletions), above the 150-line cap including tests. The draft binds live and cached display rows to the same host and project, separates list and state budgets, and adds failure diagnostics. Full command-path and mutation evidence is outstanding. Publication is vetoed under the pickup brief.. No triage reason was given.'
+  created_at: 2026-12-07T03:56:20.511269837Z
+  modified_at: 2026-12-07T03:56:20.511269837Z
+  session_id: 01a24459-c099-7012-aec1-290732dc800f
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a24e2e-8984-73a3-bab0-052b7cf9d100
   author: aida-session-start
@@ -145,33 +152,18 @@ history:
   timestamp: 2026-12-07T03:33:06.248001084Z
   session_id: 01a24e88dd81
   changes: []
+- id: 01a24ea5-389f-7e21-bcc3-b99adb4674e7
+  author: joe
+  timestamp: 2026-12-07T03:56:20.511250125Z
+  session_id: 01a24459-c099-7012-aec1-290732dc800f
+  harness_version: 2.1.337 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: NeedsAttention
+    new_value: Approved
 filed_at:
   aida_version: 0.17.0
   aida_build_sha: ccd40f136b6
   vendor: claude
   session: 01a24459-c099-7012-aec1-290732dc800f
   harness_version: 2.1.337 (Claude Code)
-attention_reason:
-  category: other
-  detail: The formatted draft is 220 changed lines (174 additions and 46 deletions), above the 150-line cap including tests. The draft binds live and cached display rows to the same host and project, separates list and state budgets, and adds failure diagnostics. Full command-path and mutation evidence is outstanding. Publication is vetoed under the pickup brief.
-  raised_by: implementer
-  raised_at: 2026-12-07T01:53:08.436505192Z
-failure_reason:
-  phase: reviewer
-  phase_index: 3
-  kind: verdict:request-changes
-  detail: |-
-    Round 1, request changes. Reviewed the complete five-file landed diff at tree 495adc13050ab55b58e01f7c3a23aa6503578868 against protected main 70f378b14adcddba4974a27b952147e22ba6a3ef, and attributed changes against merge base cb3b398b476c900cd02d1cad0c19f298cec77d84. PR head 363762d9fbf7e684fbc219b2a0f22f430fe9e934 is two commits behind. Neither intervening base commit changed a file in this diff. No finding depends on code changed by those base commits.
-
-    BUG-2873 bug protocol, PR touches at least one test file — met (aida-cli-lib/src/pr_state_tests.rs, plus an inline test in pr_list.rs).
-
-    Generated worksheet for completing BUG-b6b1278890774ef993d2ebc327862470-621:
-    - BUG-b6b1278890774ef993d2ebc327862470-621.acfa3cf1 — unverified. Both dispatchers use LIST_TIMEOUT for the forge subprocess, STATE_TIMEOUT remains 2 s, and the landing train's direct pr_state_batch still forwards its original ceiling. The helper fixture tests an injected deadline while the new origin lookup makes the state display path unbounded before the existing forge limit applies.
-    - BUG-b6b1278890774ef993d2ebc327862470-621.ac251db9 — unverified. The GitHub timeout fixture covers stale age, current=false and the human source description. print_batch and the unchanged Ok return preserve the ordinary unavailable exit path. The landing does a separate fresh read; pr state suppresses live workflow and head rechecks for cached rows. A structurally invalid response overwrites the last good snapshot before validation and leaves no usable fallback.
-    - BUG-b6b1278890774ef993d2ebc327862470-621.aca0ecfa — unverified. The GitHub fixture covers timeout with its limit, authentication, rate limit and generic nonzero exit. Invalid forge responses bypass the actionable diagnostics.
-    - BUG-b6b1278890774ef993d2ebc327862470-621.ac610ef9 — unverified. The cache fixture covers a final symlink, a directory read refusal and mismatched declared repositories. GitLab can cache an alternate project's rows under origin and accept them later.
-
-    CI pending at review time on the exact head. The fast gates and merge-hold gate passed, with fast compile and FULL jobs pending. Source inspection and existing CI only. The PR describes targeted tests passing, with no reviewer-run local build or tests.
-  recovery_hint: address the review findings, move BUG-2873 back to In Progress, and clear the PR hold only after approval
-  shelved_by: advisor
-  shelved_at: 2026-12-07T03:32:31.323349979Z
