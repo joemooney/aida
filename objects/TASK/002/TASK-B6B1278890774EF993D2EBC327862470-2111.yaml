@@ -11,12 +11,12 @@ description: |-
   AC5: a launch warning: 'agy is running UNCONTAINED by operator opt-in; AIDA containment for agy is tracked as debt in TASK-3048'.
   AC6: without --uncontained, the refusal names `--uncontained` for interactive agy instead of steering to --vendor claude; headless guidance unchanged.
   Tests through the real `aida agent new` entry point with a fake agy executable. Claude, slow lane, ≤200 lines.
-status: InProgress
+status: NeedsAttention
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T05:03:51.761742825Z
-modified_at: 2026-12-07T12:23:30.176383486Z
+modified_at: 2026-12-07T12:28:47.475731256Z
 req_type: Task
 tags:
 - containment
@@ -720,6 +720,15 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a2507a-623a-78c0-bf4b-ca4954be3efc
+  author: dirtlab
+  timestamp: 2026-12-07T12:28:47.546996022Z
+  session_id: 01a250754d52
+  harness_version: codex-cli 0.167.0
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: NeedsAttention
 filed_at:
   code_sha: 4f34af082874f156e57f26630887466dfc04c819
   branch: main
@@ -729,3 +738,8 @@ filed_at:
   vendor: claude
   session: 01a2445a-dc4d-7440-a2cf-e5ad10c18659
   harness_version: 2.1.337 (Claude Code)
+attention_reason:
+  category: other
+  detail: 'PR #5322 finding 1 is accepted and fixed in the 50-line round-5 patch. Publication is blocked on the required parent commit. The native launcher pre-merged origin/main into adca2314fd without a conflict. The ruling permits a merge only if needed to resolve a conflict. The patch at /tmp/task-4292-round5.MPpgOU/round5.patch applies to 306081074fe. Publish only one normal commit from that reviewed head.'
+  raised_by: implementer
+  raised_at: 2026-12-07T12:28:47.475731256Z
