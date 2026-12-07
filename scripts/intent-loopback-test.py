@@ -849,7 +849,7 @@ def orphan(lab):
         power_cut(p2)
         raise HarnessError("--reconcile did not end within 120 s") from None
     refused = ended and p2.returncode and re.search(
-        r"still (running|alive|active|writing)|\bbusy\b|holds? .*lock", err)
+        r"still (be )?(running|alive|active|writing)|\bbusy\b|holds? .*lock", err)
     quiet()
     # After a refusal a person repeats the command once the old writer has ended.
     again = home.recover("process", c, "--action", "create") if p2.returncode else None
@@ -870,7 +870,8 @@ def orphan(lab):
                      second or refused)])
 
 
-BUSY = re.compile(r"\bbusy\b|held its lock")
+EARLIER = re.compile(r"earlier run for this message may still be writing")
+BUSY = re.compile(rf"\bbusy\b|held its lock|{EARLIER.pattern}")
 DUPLICATE = re.compile(r"Orphaned duplicate spec write")
 
 
@@ -891,7 +892,12 @@ def processors(lab):
             return having_open(a.store_lock) and having_open(b.store_lock)
         with ThreadPoolExecutor(2) as pool, store_locked(*{a, b}) as release:
             calls = [pool.submit(x.intent, "process", c, "--action", "create") for x in (a, b)]
-            met = bool(until(both_inside, 20)) and not any(f.done() for f in calls)
+            def refused():  # one waits to write, and the other was turned away meanwhile
+                done = [f for f in calls if f.done()]
+                return (a is b and having_open(a.store_lock) and len(done) == 1
+                        and EARLIER.search(done[0].result().text()))
+            met = bool(until(lambda: refused() or both_inside(), 20))
+            met = met and (bool(refused()) or not any(f.done() for f in calls))
             release()
             first = [f.result() for f in calls]
         quiet()
@@ -986,13 +992,13 @@ def local_limits(lab):
         release()
         r = call.result()
     quiet()
-    again = None if r.ok else home.intent("process", c, "--action", "create")
+    how, errors = ("not needed", []) if r.ok else home.recover("process", c, "--action", "create")
     quiet()
     work.setup("pull")
     n = home.specs(title)
     lab.case(f"home store lock busy for {hold} s", "process waits for its turn, then writes once",
              f"{r.brief(170)} after {r.secs:.0f} s; {early} spec(s) while locked; "
-             f"retry {f'exit {again.code}' if again else 'not needed'}; {n} spec(s) at the end, "
+             f"recovery: {how}{f' after: {errors[-1]}' if errors else ''}; {n} spec(s) at the end, "
              f"work sees {work.state(c)}",
              r.ok and early == 0 and n == 1 and work.state(c) == "processed",
              lost=yes(n == 0), twice=yes(n > 1), needs=[("a writer reached the held lock", met)])
