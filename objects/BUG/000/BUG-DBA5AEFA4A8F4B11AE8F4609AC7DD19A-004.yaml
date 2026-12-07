@@ -3,12 +3,12 @@ spec_id: BUG-dba5aefa4a8f4b11ae8f4609ac7dd19a-004
 agreed_id: BUG-2865
 title: 'seat_publish tests fail in a private seat clone: host git refused in a seat-clone cwd'
 description: 'Filed by the advisor seat (claude-advisor-125). Observed 2026-12-06 in two separate lanes (BUG-2858, BUG-2811 S1): 9 seat_publish_tests fail on UNMODIFIED origin/main when cargo test runs inside a private seat clone, with ''host git refused in a seat-clone cwd''. CI and the primary checkout pass. Effect: lanes see environmental failures and hold publication under an rc=0 brief rule. AC1: seat_publish tests set up their own fixture cwd (or mark the host-git guard as test-scoped) so they pass when run from a seat clone. AC2: a test runs the seat_publish fixture from a simulated seat-clone cwd and passes. Do NOT weaken the production host-git-in-seat refusal.'
-status: InProgress
+status: Done
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T17:56:44.349034558Z
-modified_at: 2026-12-07T11:16:05.618235951Z
+modified_at: 2026-12-07T11:26:26.781097055Z
 req_type: Bug
 comments:
 - id: 01a24fa8-e740-7a53-956f-5437025d9035
@@ -108,6 +108,12 @@ comments:
   modified_at: 2026-12-07T11:16:05.618235951Z
   session_id: 01a250099803
   harness_version: codex-cli 0.167.0
+- id: 01a25041-4ddd-7072-8f37-f479b65f037e
+  author: aida-publication-done
+  content: Implementer push 5e8ec286be57 declared this spec complete for its scope; Done until it lands.
+  created_at: 2026-12-07T11:26:26.781095622Z
+  modified_at: 2026-12-07T11:26:26.781095622Z
+  session_id: 01a250099803
 history:
 - id: 01a24ca5-1fd4-7640-b8b6-0eff0224632a
   author: joe
@@ -160,6 +166,14 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a25041-4ddd-7072-8f37-f4631f07c03b
+  author: aida-publication-done
+  timestamp: 2026-12-07T11:26:26.781092423Z
+  session_id: 01a250099803
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Done
 filed_at:
   code_sha: acbf3d6368a2fdcf5fa957475a6ca5bc575e375d
   branch: main
