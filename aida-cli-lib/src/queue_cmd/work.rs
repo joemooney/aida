@@ -1022,14 +1022,28 @@ pub(crate) fn canonical_branch_lease_refusal(
         1 => "a lease".to_string(),
         n => format!("{n} leases"),
     };
-    let guidance = if blockers.iter().any(|(_, _, is_claim)| *is_claim) {
+    let inspect = |(path, lease, is_claim): &crate::leases::LeaseRefusalEvidence| {
+        let id = &lease.id;
+        *is_claim != Some(false)
+            || !crate::lane_job::valid_id(id)
+            || id.starts_with('-')
+            || (crate::looks_like_spec_id(id)
+                && crate::session_end::positional_has_uppercase_spec_prefix(id))
+            || path.file_name() != Some(std::ffi::OsStr::new(&format!("{id}.toml")))
+    };
+    let guidance = if blockers.iter().any(|lease| inspect(lease)) {
         "see the lease details below:"
     } else {
         "resume it, or end it if its work is finished:"
     };
     let mut out = format!("canonical branch `{branch}` still has {count}; {guidance}");
-    for (path, lease, is_claim) in blockers {
-        let kind = if *is_claim { "MCP claim" } else { "session" };
+    for &evidence in blockers {
+        let (path, lease, is_claim) = evidence;
+        let kind = match is_claim {
+            Some(true) => "MCP claim",
+            Some(false) => "session",
+            None => "unknown kind",
+        };
         let pid = lease
             .active_pid
             .or(lease.creator_pid)
@@ -1046,7 +1060,7 @@ pub(crate) fn canonical_branch_lease_refusal(
         };
         let role = lease.role.as_deref().unwrap_or("none");
         // trace:TASK-3678 TASK-3680 | ai:codex
-        let next = if *is_claim {
+        let next = if inspect(evidence) {
             format!("cat -- {}", shell_quote(&path.to_string_lossy()))
         } else {
             format!("aida session end {}", lease.id)
