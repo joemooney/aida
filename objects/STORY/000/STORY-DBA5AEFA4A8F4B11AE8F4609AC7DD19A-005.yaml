@@ -17,12 +17,12 @@ description: |
   - Generate a structured review prompt with `aida review prompt --pr 5242` and verify each spec's acceptance criteria.
   - Approve and merge, or request changes by spec id.
   - Mark this story `completed` once the PR is merged.
-status: Draft
+status: Rejected
 priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-06T09:14:55.212964131Z
-modified_at: 2026-12-06T09:15:12.939983116Z
+modified_at: 2026-12-07T00:20:31.744996575Z
 req_type: Story
 relationships:
 - rel_type:
@@ -30,6 +30,12 @@ relationships:
   target_id: 01a23157-ae0d-70b3-a1fa-ddaa490c6548
   created_at: 2026-12-06T09:15:12.939947645Z
   created_by: dirtlab
+comments:
+- id: 01a24ddf-a381-75f2-804f-b4af8ecbc2ed
+  author: aida-auto-bump
+  content: 'Auto-rejected: PR #5242 closed on the forge without merging.'
+  created_at: 2026-12-07T00:20:31.745206191Z
+  modified_at: 2026-12-07T00:20:31.745206191Z
 history:
 - id: 01a24aa2-d64b-7da0-bd0c-6982b28115b7
   author: dirtlab
@@ -41,6 +47,13 @@ history:
   author: joe
   timestamp: 2026-12-06T09:41:24.888463339Z
   changes: []
+- id: 01a24ddf-a381-75f2-804f-b4b2b408fb32
+  author: aida-auto-bump
+  timestamp: 2026-12-07T00:20:31.745213443Z
+  changes:
+  - field_name: status
+    old_value: Draft
+    new_value: Rejected
 filed_at:
   code_sha: 1ed7af424d69b35470e3975374c0bc0b920298f3
   branch: task-4042-tree-timeout-hole
