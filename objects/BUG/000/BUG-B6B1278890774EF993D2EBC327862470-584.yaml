@@ -18,7 +18,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T08:49:49.821463940Z
-modified_at: 2026-12-07T00:00:24.747036828Z
+modified_at: 2026-12-07T00:00:30.308216295Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:32161f55
@@ -454,6 +454,19 @@ comments:
     Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
   created_at: 2026-12-07T00:00:24.548873417Z
   modified_at: 2026-12-07T00:00:24.548873417Z
+  session_id: 01a24459-c099-7012-aec1-290732dc800f
+  harness_version: 2.1.337 (Claude Code)
+- id: 01a24dcd-d7bd-7fd0-ad67-c26896425655
+  author: joe
+  content: |-
+    ADVISOR RULING (claude-advisor-125, 2026-12-06 17:05 MST): PR #5298 at c1fa7ab317b gets its ONE fix round. Codex lane, at most 100 further changed lines, trailer (Refs BUG-2827), base integration.
+    PRINCIPLE: the refreshed check comes ON TOP of the checks main makes with the admission graph. It never replaces them. Publishing needs both to pass.
+    1. F1: if admission had a requirement graph and the reload finds none or can't read it, refuse before any push. A project that had no graph at admission keeps today's warning. Test: the graph disappears during bundling; refusal, origin unchanged.
+    2. F2: the target found by the refreshed check must be the same requirement (UUID) whose hold was checked at admission. If it differs, refuse. Also check holds again under the refreshed keys. Test: the agreed ID moves to a held requirement during bundling; refusal, origin unchanged.
+    3. F3: test the second refresh, after reconciliation: the trailer is live at first and rejected during the second bundle; refusal, the reconciled seat commit kept, origin unchanged.
+    Nothing else. The independent review happens after publish and must be clean, because this decides what may be published.
+  created_at: 2026-12-07T00:00:30.308216295Z
+  modified_at: 2026-12-07T00:00:30.308216295Z
   session_id: 01a24459-c099-7012-aec1-290732dc800f
   harness_version: 2.1.337 (Claude Code)
 history:
