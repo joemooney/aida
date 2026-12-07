@@ -657,6 +657,101 @@ mod tests {
         }
     }
 
+    // trace:BUG-dba5aefa4a8f4b11ae8f4609ac7dd19a-018 | ai:codex
+    #[test]
+    fn store_sync_refuses_interrupted_merge_before_writing() {
+        use aida_core::allocation_authority::{write_mode, AllocationRole};
+        use aida_core::db::{with_store_write_lock, DatabaseBackend, GitBackend};
+        use aida_core::{git_ops, Requirement, RequirementStatus};
+        let req = || Requirement::new("keep this spec".into(), String::new());
+        for conflict in [false, true] {
+            let root = tempdir().unwrap();
+            let store = root.path().join(".aida-store");
+            let git = |repo: &Path, args: &[&str]| {
+                let out = crate::test_git::git_command()
+                    .current_dir(repo)
+                    .args(args)
+                    .output()
+                    .unwrap();
+                let expected = i32::from(args.contains(&"--no-commit") && conflict);
+                assert_eq!(out.status.code(), Some(expected), "{out:?}");
+                String::from_utf8(out.stdout).unwrap().trim_end().to_owned()
+            };
+            crate::test_git::commit_fixture(root.path());
+            git_ops::configure_user(root.path(), "Test", "test@example.com").unwrap();
+            git_ops::create_store_worktree(root.path(), ".aida-store", "aida-store").unwrap();
+            write_mode(root.path(), AllocationRole::Root, None).unwrap();
+            let backend = GitBackend::new(&store).unwrap();
+            let original = backend.add_requirement(req()).unwrap();
+            let ledger = "schedule/job.yaml";
+            std::fs::create_dir(store.join("schedule")).unwrap();
+            let write = |path, value| std::fs::write(store.join(path), value).unwrap();
+            let read = |path: &str| std::fs::read(store.join(path)).unwrap();
+            write("schedule/modified", "base");
+            git(&store, &["add", "schedule/modified"]);
+            git(&store, &["commit", "-qm", "base"]);
+            git(&store, &["checkout", "-qb", "incoming"]);
+            write(ledger, "last_run: 2026-12-06T12:00:00Z\n");
+            git(&store, &["add", ledger]);
+            git(&store, &["commit", "-qm", "incoming"]);
+            git(&store, &["checkout", "-q", "aida-store"]);
+            let local = if conflict { ledger } else { "local" };
+            write(local, "last_run: 2026-12-06T11:00:00Z\n");
+            git(&store, &["add", local]);
+            git(&store, &["commit", "-qm", "local"]);
+            git(&store, &["tag", "MERGE_HEAD"]);
+            let gitdir = git_ops::worktree_gitdir_path(&store).unwrap();
+            let marker = gitdir.join("MERGE_HEAD");
+            std::fs::create_dir(&marker).unwrap();
+            assert!(with_store_write_lock(&store, || Ok(())).is_err());
+            std::fs::remove_dir(&marker).unwrap();
+            with_store_write_lock(&store, || {
+                git(&store, &["merge", "--no-commit", "incoming"]);
+                with_store_write_lock(&store, || Ok(()))
+            })
+            .unwrap();
+            write("schedule/modified", "unstaged");
+            write("staged", "staged change");
+            write("untracked", "untracked change");
+            git(&store, &["add", "staged"]);
+            write_message(root.path(), &msg("m", "s", Recipient::Broadcast, 10)).unwrap();
+            let snapshot = || {
+                let files = git(&store, &["ls-files", "-co", "--exclude-standard"]);
+                (
+                    git(&store, &["rev-parse", "HEAD"]),
+                    std::fs::read(gitdir.join("index")).unwrap(),
+                    std::fs::read(&marker).unwrap(),
+                    files.lines().map(read).collect::<Vec<_>>(),
+                    files,
+                )
+            };
+            let before = snapshot();
+            let mut edited = original.clone();
+            edited.status = RequirementStatus::Completed;
+            for error in [
+                backend.add_requirement(req()).unwrap_err(),
+                backend.update_requirement(&edited).unwrap_err(),
+                backend.queue_clear("sender", false).unwrap_err(),
+                digest_local_to_canonical(&store, root.path()).unwrap_err(),
+                git_ops::commit_pending_store_changes_on_host(&store).unwrap_err(),
+            ] {
+                let expected = format!("Refusing AIDA store write. Nothing was written. An earlier store merge was interrupted. Save uncommitted store files first (aborting can discard staged changes), then run `git -C {} merge --abort`. With a clean store worktree, run `aida remote reconcile --execute`.", store.display());
+                assert_eq!(error.to_string(), expected);
+            }
+            assert_eq!(snapshot(), before);
+            assert_eq!(backend.list_requirements(false).unwrap().len(), 1);
+            git(&store, &["merge", "--abort"]);
+            assert_eq!(read("schedule/modified"), b"unstaged");
+            assert_eq!(read("untracked"), b"untracked change");
+            assert!(!store.join("staged").exists());
+            git(&store, &["restore", "schedule/modified"]);
+            std::fs::remove_file(store.join("untracked")).unwrap();
+            git_ops::merge_union_auto(&store, "incoming", "reconcile").unwrap();
+            backend.add_requirement(req()).unwrap();
+            assert!(backend.get_requirement(&original.id).unwrap().is_some());
+        }
+    }
+
     #[test]
     fn write_then_read_roundtrips_all_messages() {
         let dir = tempdir().unwrap();

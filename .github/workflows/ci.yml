@@ -147,11 +147,11 @@ jobs:
     needs: tier
     if: needs.tier.outputs.full != 'true'
     runs-on: ubuntu-latest
-    # Six minutes is the warm-cache target; retain cold-build headroom.
+    # Each PR could read only its own cache, and warm runs were no faster because the time goes into workspace crates. trace:BUG-2871 | ai:codex
     timeout-minutes: 40
     # The ratchet set links aida-cli-lib's unit tests, which can exhaust the
     # hosted VM with full debuginfo (BUG-2768). Job-level, so cargo check and
-    # the tests agree; rust-cache hashes CARGO_* into its key.
+    # the tests agree.
     # trace:BUG-2871 | ai:claude
     env:
       CARGO_PROFILE_DEV_DEBUG: line-tables-only
@@ -167,9 +167,6 @@ jobs:
           sudo apt-get -o Acquire::Retries=1 -o Acquire::http::Timeout=15 -o Acquire::https::Timeout=15 update
           sudo apt-get -o Acquire::Retries=1 -o Acquire::http::Timeout=15 -o Acquire::https::Timeout=15 \
             install -y protobuf-compiler libxcb-render0-dev libxcb-shape0-dev libxcb-xfixes0-dev libxkbcommon-dev libssl-dev libgtk-3-dev
-      - uses: Swatinem/rust-cache@v2
-        with:
-          shared-key: ci-dev-profile-fast-check
       - run: cargo check --profile dev --workspace --tests
       # Application audit/golden guards need linked test binaries, not only check.
       # trace:STORY-2833 | ai:codex

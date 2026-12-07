@@ -1209,6 +1209,7 @@ fn review_prepare(
         bundle.coverage_verification.as_ref(),
         gate_failed,
     );
+    telemetry_rec.merge_base = bundle.merge_base.clone();
     if is_review_telemetry_recording_enabled(args, &rules_cfg) {
         let dismissed_rows: Vec<DismissedReviewFinding> = suppressed
             .iter()
@@ -1317,6 +1318,11 @@ fn review_prepare(
                 report["runs"][0]["properties"] =
                     serde_json::json!({ "filesNotReviewed": unreviewed.len() });
             }
+        }
+        // What was reviewed, for the workbench's file list. trace:STORY-3559 | ai:claude
+        if let (Some(head), Some(base)) = (&bundle.head_ref, &bundle.merge_base) {
+            report["runs"][0]["properties"]["aidaTelemetry"] =
+                serde_json::json!({ "head_ref": head, "merge_base": base });
         }
         let sarif_pretty = serde_json::to_string_pretty(&report)?;
         if let Some(path) = &args.sarif {
@@ -6365,7 +6371,7 @@ fn change_authors(root: &Path, log: &[&str]) -> Result<std::collections::BTreeSe
 /// The confined git command behind [`git_text`], for callers that read the
 /// exit status themselves.
 // trace:STORY-3120 trace:TASK-3969 | ai:claude
-fn git_command(root: &Path, args: &[&OsStr]) -> Command {
+pub(crate) fn git_command(root: &Path, args: &[&OsStr]) -> Command {
     let mut cmd = aida_core::git_ops::host_git_command(root);
     cmd.args(["-c", "core.quotePath=true"]);
     // The builder's own pins survive the clear; inherited variables do not.
@@ -7999,6 +8005,7 @@ fn build_review_telemetry_record(
         pr_number,
         base_ref: base_ref.map(str::to_string),
         head_ref: head_ref.map(str::to_string),
+        merge_base: None,
         inventory_sha256: inventory.inventory_sha256.clone(),
         linked_specs: spec_ids,
         detected_author_agents,
