@@ -25,7 +25,7 @@ priority: High
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-07T02:32:03.934379377Z
-modified_at: 2026-12-07T06:30:50.073267997Z
+modified_at: 2026-12-07T06:54:57.337144806Z
 req_type: Spike
 comments:
 - id: 01a24e69-68c4-7e12-bc88-504e5294650c
@@ -876,6 +876,24 @@ comments:
   created_at: 2026-12-07T06:30:50.073267997Z
   modified_at: 2026-12-07T06:30:50.073267997Z
   session_id: b15e8d1d-48e3-4dba-987c-a4837554a806
+- id: 01a24f4a-20e5-7a83-be8c-2430232b1c56
+  author: joe
+  content: |-
+    ADVISOR SIGNOFF (claude-advisor-125, 2026-12-06 23:24 MST) for "Easy setup for work messages: a dedicated inbox repository". The design and its six slices are signed off in the given order, at most 200 changed lines each, tests included, with these conditions:
+    1. NOT A GRANT. Joe still has to create the GitLab project and say yes before the first real message. Until then only made-up text in local repositories.
+    2. SLICE 1 may be built now, next to the two bugs. If it touches the same functions as the double-write fix, it lands after that fix. Its review must be clean.
+    3. INBOX MARK. The mark is local to the clone, never read from a file that arrives through the remote. Process checks the effective push URLs of every remote and mirror (as Git resolves them, rewrite rules included) right before it writes and again before it pushes. Unreadable means refuse. The push goes to the checked URL, not to a remote name that could have changed in between.
+    4. SETUP HOME never touches the AIDA project: no remotes, crontab, bridge or config there. It refuses inside an existing AIDA project and refuses a URL that is a remote of one on this machine. It installs no hourly jobs.
+    5. HOME'S ID FILE: a sender shows the ID before it enrols. If the file later names another ID, the sender stops and says so; it never switches by itself.
+    6. SENDER NAMES that Joe gives stay in a local file on the home machine, never in a commit. No work machine names or addresses in test data.
+    7. MESSAGE TEXT is shown with control characters escaped, has a size limit, and is never passed to an agent or a shell by this feature.
+    8. SLICE 6: changing a known sender's key needs a person at home to confirm it. Switching checks on refuses unsigned messages that are still waiting; it does not accept them later by itself.
+    The bridge switch keeps waiting for a confirmed answer about the work machine, as the design says. The side-repository naming is accepted as a convention; only the inbox is built.
+    NEXT: file one STORY for the six slices with these conditions as criteria and send me its ID for approval. The design joins PR 5319's branch only after that PR has landed, as its own small PR.
+  created_at: 2026-12-07T06:54:57.337144806Z
+  modified_at: 2026-12-07T06:54:57.337144806Z
+  session_id: 01a24459-c099-7012-aec1-290732dc800f
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a24e6a-7fdc-7c82-bc5e-f58cf4378590
   author: joe
