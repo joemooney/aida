@@ -1,0 +1,34 @@
+id: 01a25282-62cd-7fb2-b863-cadae889ed29
+spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-101
+title: 'Review PR-5391: [AI:codex] fix(landing): distinguish unavailable base reads (Refs TASK-4264)'
+description: |
+  Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a25252`) for branch `landing-read-unavailable`.
+
+  - PR: <https://github.com/joemooney/aida/pull/5391>
+  - Branch: `landing-read-unavailable` → `main`
+
+  ## Slice of (Refs only — not completed by this PR)
+
+  Commit subjects carry `(Refs SPEC-ID)`: this PR is one slice of a spec that a later PR completes. Review this slice against that spec's acceptance criteria.
+
+  - TASK-4264
+
+  ## Acceptance
+
+  - Generate a structured review prompt with `aida review prompt --pr 5391` and verify each spec's acceptance criteria.
+  - Approve and merge, or request changes by spec id.
+  - Mark this story `completed` once the PR is merged.
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-07T21:56:46.413494467Z
+modified_at: 2026-12-07T21:56:46.413494467Z
+req_type: Story
+filed_at:
+  code_sha: 8856f62e52d4532f0f504e68fc2669a683d1a1af
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: 8856f62e52
+  session: 01a25252e403
