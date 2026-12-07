@@ -2926,6 +2926,7 @@ function renderDetail() {
 
       <h1 class="detail-title">#${f.id} · ${escapeHtml(shortTitle(f))}</h1>
       <div class="detail-desc">${formattedMsg}</div>
+      ${renderRelatedLocationsHtml(f)}
 
       ${f.mode === "refuted" ? `
         <div class="refuted-box">
@@ -3205,8 +3206,13 @@ function renderDetail() {
 
   const btnOpenFullDiff = document.getElementById("btnOpenFullDiff");
   if (btnOpenFullDiff) {
-    btnOpenFullDiff.addEventListener("click", () => openFileInPrDiff(f.path));
+    btnOpenFullDiff.addEventListener("click", () => openFileInPrDiff(f.path, f.start_line));
   }
+  mount.querySelectorAll("[data-rel-path]").forEach(btn => {
+    btn.addEventListener("click", () => {
+      openFileInPrDiff(btn.dataset.relPath, Number(btn.dataset.relLine) || null);
+    });
+  });
 
   const editor = document.getElementById("fixEditor");
   const editorHi = document.getElementById("fixEditorHighlight");
@@ -3323,11 +3329,45 @@ async function loadPrFileDiff(path, forceReload) {
   }
 }
 
-function openFileInPrDiff(path) {
+function renderRelatedLocationsHtml(f) {
+  const locs = (f && Array.isArray(f.related_locations)) ? f.related_locations : [];
+  if (!locs.length) return "";
+  return `<div class="related-locs" style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin:10px 0 4px;">
+    <span style="font-size:11.5px;font-weight:600;color:var(--text-muted);">Related locations:</span>
+    ${locs.map(loc => {
+      const span = loc.end_line && loc.end_line > (loc.start_line || 1)
+        ? `L${loc.start_line || 1}–${loc.end_line}`
+        : `L${loc.start_line || 1}`;
+      const label = `${loc.path}:${span}`;
+      const tip = loc.message ? `${label} — ${loc.message}` : `Jump to ${label} in Files Changed`;
+      const edLink = app.projectRoot
+        ? `<a class="meta-tag" href="${escapeHtml(editorUriFor(loc))}" style="text-decoration:none;padding:2px 6px;" title="Open ${escapeHtml(label)} in ${escapeHtml(app.editorScheme || "vscode")}">↗</a>`
+        : "";
+      return `<span style="display:inline-flex;align-items:center;gap:3px;">
+        <button class="chip mono" style="font-size:11.5px;padding:3px 8px;" data-rel-path="${escapeHtml(loc.path)}" data-rel-line="${loc.start_line || 1}" title="${escapeHtml(tip)}">
+          ${escapeHtml(label)}${loc.message ? ` · <span style="font-family:var(--font-sans);color:var(--text-secondary);">${escapeHtml(loc.message.slice(0, 64))}${loc.message.length > 64 ? "…" : ""}</span>` : ""}
+        </button>${edLink}
+      </span>`;
+    }).join("")}
+  </div>`;
+}
+
+function openFileInPrDiff(path, targetLine) {
   app.selectedFilePath = path;
+  app.pendingDiffLine = targetLine || null;
   app.page = "files";
   renderPageVisibility();
-  loadPrDiff(false).then(() => loadPrFileDiff(path, false));
+  loadPrDiff(false).then(() => loadPrFileDiff(path, false)).then(() => {
+    if (app.pendingDiffLine && app.selectedFilePath === path) {
+      const row = document.querySelector(`#filesDetailMount tr[data-new-line="${app.pendingDiffLine}"]`);
+      if (row && typeof row.scrollIntoView === "function") {
+        row.scrollIntoView({ behavior: "smooth", block: "center" });
+        row.style.outline = "2px solid var(--accent)";
+        setTimeout(() => { row.style.outline = ""; }, 2200);
+      }
+      app.pendingDiffLine = null;
+    }
+  });
 }
 
 function getVisiblePrFiles() {
@@ -3515,7 +3555,7 @@ function renderFilesView() {
       }
       if (r.kind === "ctx") {
         const hi = highlightCode(r.text, lang);
-        splitBody.push(`<tr><td class="pr-diff-ln">${r.old_line ?? ""}</td><td class="pr-diff-sig"> </td><td>${hi}</td><td class="pr-diff-ln">${r.new_line ?? ""}</td><td class="pr-diff-sig"> </td><td>${hi}</td></tr>`);
+        splitBody.push(`<tr${r.new_line != null ? ` data-new-line="${r.new_line}"` : ""}><td class="pr-diff-ln">${r.old_line ?? ""}</td><td class="pr-diff-sig"> </td><td>${hi}</td><td class="pr-diff-ln">${r.new_line ?? ""}</td><td class="pr-diff-sig"> </td><td>${hi}</td></tr>`);
         if (r.new_line != null && findingsByNewLine.has(r.new_line)) {
           for (const fn of findingsByNewLine.get(r.new_line)) {
             splitBody.push(`<tr class="pr-inline-finding-row"><td colspan="6">${renderInlineFindingCardHtml(fn)}</td></tr>`);
@@ -3536,7 +3576,7 @@ function renderFilesView() {
         const rCell = a
           ? `<td class="pr-diff-ln" style="background:rgba(34,197,94,0.09)">${a.new_line ?? ""}</td><td class="pr-diff-sig" style="color:var(--ok);background:rgba(34,197,94,0.09)">+</td><td style="background:rgba(34,197,94,0.09)">${highlightCode(a.text, lang)}</td>`
           : `<td class="pr-diff-ln"></td><td class="pr-diff-sig"></td><td></td>`;
-        splitBody.push(`<tr>${lCell}${rCell}</tr>`);
+        splitBody.push(`<tr${a && a.new_line != null ? ` data-new-line="${a.new_line}"` : ""}>${lCell}${rCell}</tr>`);
         if (a && a.new_line != null && findingsByNewLine.has(a.new_line)) {
           for (const fn of findingsByNewLine.get(a.new_line)) {
             splitBody.push(`<tr class="pr-inline-finding-row"><td colspan="6">${renderInlineFindingCardHtml(fn)}</td></tr>`);
@@ -3554,7 +3594,7 @@ function renderFilesView() {
       }
       const cls = r.kind === "add" ? "pr-row-add" : r.kind === "del" ? "pr-row-del" : "";
       const sig = r.kind === "add" ? "+" : r.kind === "del" ? "-" : " ";
-      uBody.push(`<tr class="${cls}"><td class="pr-diff-ln">${r.old_line ?? ""}</td><td class="pr-diff-ln">${r.new_line ?? ""}</td><td class="pr-diff-sig">${sig}</td><td>${highlightCode(r.text, lang)}</td></tr>`);
+      uBody.push(`<tr class="${cls}"${r.new_line != null ? ` data-new-line="${r.new_line}"` : ""}><td class="pr-diff-ln">${r.old_line ?? ""}</td><td class="pr-diff-ln">${r.new_line ?? ""}</td><td class="pr-diff-sig">${sig}</td><td>${highlightCode(r.text, lang)}</td></tr>`);
       if (r.new_line != null && findingsByNewLine.has(r.new_line)) {
         for (const fn of findingsByNewLine.get(r.new_line)) {
           uBody.push(`<tr class="pr-inline-finding-row"><td colspan="4">${renderInlineFindingCardHtml(fn)}</td></tr>`);
@@ -4695,9 +4735,17 @@ async function doDismiss(id, reason) {
 
 function editorUriFor(f) {
   const root = (app.projectRoot || "").replace(/\/+$/, "");
-  const full = `${root}/${f.path}`.replace(/\/+/g, "/");
+  const encodedPath = String(f.path || "")
+    .split("/")
+    .map(seg => encodeURIComponent(seg))
+    .join("/");
+  const encodedRoot = root
+    .split("/")
+    .map(seg => encodeURIComponent(seg))
+    .join("/");
+  const full = `${encodedRoot}/${encodedPath}`.replace(/\/+/g, "/");
   const line = f.start_line || 1;
-  return `${app.editorScheme}://file${encodeURI(full)}:${line}:1`;
+  return `${app.editorScheme}://file${full}:${line}:1`;
 }
 
 function commentPrefixForPath(path) {
