@@ -15,9 +15,10 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T13:08:11.538018156Z
-modified_at: 2026-12-07T00:30:59.006417677Z
+modified_at: 2026-12-07T00:39:02.926945861Z
 req_type: Task
 tags:
+- deferred-comment:finding-hash:ffd9f9fd
 - floor
 - lanes
 - security
@@ -157,6 +158,19 @@ comments:
   created_at: 2026-12-07T00:13:05.039506026Z
   modified_at: 2026-12-07T00:13:05.039506026Z
   session_id: 01a24db87b9b
+- id: 01a24df0-980e-71c0-a861-78f24acb3415
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:ffd9f9fd
+
+    from-review:TASK-B6B1278890774EF993D2EBC327862470-2118
+    Reviewed sha: ab68cf71377d56879987fab38652b9eee268e94f
+
+    The three tests at aida-cli-lib/src/launch/credential_posture.rs:199–234 still use spec-level markers only. The supplied untraced list is consistent with the diff. Add criterion-qualified traces for TASK-b6b1278890774ef993d2ebc327862470-2118.acc3c0d4 to the parser tests and TASK-b6b1278890774ef993d2ebc327862470-2118.acf5d874 to the policy matrix, as requested in round 1. The scope and line-limit criteria (TASK-b6b1278890774ef993d2ebc327862470-2118.ac9dfcbf and TASK-b6b1278890774ef993d2ebc327862470-2118.ac26743c) have direct inspection evidence and should be declared as inspection evidence so the tracer does not expect artificial unit tests. The missing anchors are a traceability gap in the new tests, independent of the behavior they already assert.
+  created_at: 2026-12-07T00:39:02.926941905Z
+  modified_at: 2026-12-07T00:39:02.926941905Z
+  session_id: 01a24ded3e95
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a24b79-e742-7d22-9534-6d0d9a8a6915
   author: joe
