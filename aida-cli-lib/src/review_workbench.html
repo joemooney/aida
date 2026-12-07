@@ -2054,14 +2054,10 @@ async function apiJson(method, url, body) {
   if (app.tabStaleProject) {
     throw new Error("This tab's project is no longer active; reload to sync.");
   }
+  const reqGen = app.stateGeneration;
   const opts = { method, credentials: "same-origin", headers: {} };
-  if (
-    app.stateGeneration > 0 &&
-    url !== "/api/state" &&
-    url !== "/api/projects" &&
-    url !== "/api/select-project"
-  ) {
-    opts.headers["X-Aida-Generation"] = String(app.stateGeneration);
+  if (reqGen > 0 && url !== "/api/state" && url !== "/api/projects") {
+    opts.headers["X-Aida-Generation"] = String(reqGen);
   }
   if (body !== undefined) {
     opts.headers["Content-Type"] = "application/json";
@@ -2076,8 +2072,10 @@ async function apiJson(method, url, body) {
   try { data = JSON.parse(text); } catch { data = { error: text }; }
   if (!res.ok) {
     const errMsg = (data && data.error) || `HTTP ${res.status}`;
-    if (res.status === 409 && /active project/i.test(errMsg)) {
-      markTabProjectStale(errMsg);
+    if (res.status === 409 && /active project|missing X-Aida-Generation/i.test(errMsg)) {
+      if (reqGen === app.stateGeneration) {
+        markTabProjectStale(errMsg);
+      }
     }
     throw new Error(errMsg);
   }
@@ -2199,12 +2197,14 @@ function renderProjectMenu() {
 
 function markTabProjectStale(reason) {
   app.tabStaleProject = true;
-  app.editingId = null;
-  app.editDraft = "";
   toggleProjectMenu(false);
   if (typeof document !== "undefined") {
     const editor = document.getElementById("fixEditor");
-    if (editor) editor.disabled = true;
+    if (editor) { editor.readOnly = true; editor.disabled = false; }
+    for (const id of ["actSaveDraft", "actSaveApply"]) {
+      const el = document.getElementById(id);
+      if (el) el.disabled = true;
+    }
     const banner = document.getElementById("staleProjectBanner");
     const txt = document.getElementById("staleProjectBannerText");
     if (txt && reason) {
@@ -2293,7 +2293,7 @@ async function selectProject(index) {
     if (app.page === "hub") loadHubData(true);
     showToast(`Switched project to ${res.state.repo_name}`, null);
   } catch (err) {
-    setFixEditorDisabled(false);
+    if (!app.tabStaleProject) setFixEditorDisabled(false);
     endRunLoad();
     showToast(`Switch project failed: ${err.message}`, null, true);
   } finally {
@@ -2937,8 +2937,8 @@ function renderDetail() {
     `;
   } else if (isEditing) {
     actionLeft = `
-      <button class="btn btn-primary" id="actSaveApply" ${editValidation.ok && !app.busy ? "" : "disabled"}>Save & Apply Fix</button>
-      <button class="btn" id="actSaveDraft" ${editValidation.ok && !app.busy ? "" : "disabled"}>Save Draft Only</button>
+      <button class="btn btn-primary" id="actSaveApply" ${editValidation.ok && !app.busy && !app.tabStaleProject && !app.switchingProject ? "" : "disabled"}>Save & Apply Fix</button>
+      <button class="btn" id="actSaveDraft" ${editValidation.ok && !app.busy && !app.tabStaleProject && !app.switchingProject ? "" : "disabled"}>Save Draft Only</button>
       <button class="btn" id="actCancelEdit">Cancel</button>
     `;
   } else {
@@ -3228,7 +3228,7 @@ function renderDetail() {
           </div>
           <div class="editor-stage">
             <pre class="editor-highlight" id="fixEditorHighlight" aria-hidden="true">${highlightMultiline(app.editDraft, detectLang(f.path))}</pre>
-            <textarea class="editor-textarea" id="fixEditor" spellcheck="false">${escapeHtml(app.editDraft)}</textarea>
+            <textarea class="editor-textarea" id="fixEditor" spellcheck="false"${app.tabStaleProject ? " readonly" : ""}>${escapeHtml(app.editDraft)}</textarea>
           </div>
         </div>
       ` : ""}

@@ -4861,10 +4861,7 @@ fn handle_parsed_request(
 
     let gen_exempt = matches!(
         (req.method.as_str(), req.path.as_str()),
-        ("GET", "/")
-            | ("GET", "/api/state")
-            | ("GET", "/api/projects")
-            | ("POST", "/api/select-project")
+        ("GET", "/") | ("GET", "/api/state") | ("GET", "/api/projects")
     );
     if !gen_exempt {
         if let Some(hdr) = req.headers.get("x-aida-generation") {
@@ -7480,14 +7477,25 @@ pub fn discount(price: u64, off: u64) -> u64 {
             "src/shared_secret.rs",
         );
 
+        let gamma = tmp.path().join("repo-gamma");
+        std::fs::create_dir_all(gamma.join("src")).unwrap();
+        init_repo(
+            &gamma,
+            "src/gamma.rs",
+            "pub fn g() {}\n",
+            "pub fn g_fixed() {}",
+            "Gamma finding",
+            "src/none.rs",
+        );
+
         let args = ReviewUiArgs {
-            repos: vec![fake_git.clone(), beta.clone()],
+            repos: vec![fake_git.clone(), beta.clone(), gamma.clone()],
             ..Default::default()
         };
         let mut state = WorkbenchState::load(&args).unwrap();
         assert_eq!(state.repo_name, "repo-alpha");
-        // Fake empty .git dir is skipped; only alpha and beta are registered.
-        assert_eq!(state.registered_projects.len(), 2);
+        // Fake empty .git dir is skipped; alpha, beta, and gamma are registered.
+        assert_eq!(state.registered_projects.len(), 3);
         assert_eq!(state.state_generation, 1);
 
         // Save an unpublished draft edit in repo-alpha before switching to repo-beta.
@@ -7504,7 +7512,7 @@ pub fn discount(price: u64, off: u64) -> u64 {
         let addr = listener.local_addr().unwrap();
         let port = addr.port();
         let handle = std::thread::spawn(move || {
-            serve_workbench(&listener, port, &mut state, Some(11));
+            serve_workbench(&listener, port, &mut state, Some(12));
         });
 
         let post = |path: &str, payload: &str, gen_hdr: Option<u64>| {
@@ -7530,14 +7538,14 @@ pub fn discount(price: u64, off: u64) -> u64 {
         assert_eq!(v["repo_name"], "repo-alpha");
         assert_eq!(v["active_project_index"], 0);
         assert_eq!(v["state_generation"], 1);
-        assert_eq!(v["projects"].as_array().unwrap().len(), 2);
+        assert_eq!(v["projects"].as_array().unwrap().len(), 3);
         assert!(
             v["files"].get("src/shared_secret.rs").is_some(),
             "alpha does not exclude src/shared_secret.rs"
         );
 
-        // 2. Switch to repo-beta reloads beta's findings, excludes `src/shared_secret.rs`, and bumps generation.
-        let (st, _, body) = post("/api/select-project", r#"{"index":1}"#, None);
+        // 2. Tab B switches to repo-beta (index 1), reloading beta's findings and bumping generation to 2.
+        let (st, _, body) = post("/api/select-project", r#"{"index":1}"#, Some(1));
         assert_eq!(st, 200, "{body}");
         let v: serde_json::Value = serde_json::from_str(&body).unwrap();
         assert_eq!(v["state"]["repo_name"], "repo-beta");
@@ -7557,10 +7565,15 @@ pub fn discount(price: u64, off: u64) -> u64 {
             "beta's trusted default-branch exclude must withhold src/shared_secret.rs"
         );
 
-        // 3. Stale generation from repo-alpha (gen=1) attempting POST /api/apply MUST be rejected
-        //    with 409 Conflict and NEVER touch repo-beta's file!
+        // 3. Stale Tab A (gen=1) attempting POST /api/apply OR selecting a 3rd project (gamma)
+        //    MUST be rejected with 409 Conflict, leaving Tab B's repo-beta active and untouched!
         let (st, _, body) = post("/api/apply", r#"{"id":1}"#, Some(1));
         assert_eq!(st, 409, "stale generation apply must fail with 409: {body}");
+        let (st, _, body) = post("/api/select-project", r#"{"index":2}"#, Some(1));
+        assert_eq!(
+            st, 409,
+            "stale tab selecting a third project must fail with 409: {body}"
+        );
         assert_eq!(
             std::fs::read_to_string(beta.join("src/beta.rs")).unwrap(),
             "pub fn b() {}\n",
@@ -7568,15 +7581,15 @@ pub fn discount(price: u64, off: u64) -> u64 {
         );
 
         // 4. Out-of-range index fails closed with 404; active repo-beta state survives.
-        let (st, _, body) = post("/api/select-project", r#"{"index":99}"#, None);
+        let (st, _, body) = post("/api/select-project", r#"{"index":99}"#, Some(2));
         assert_eq!(st, 404, "{body}");
 
         // 5. Arbitrary browser path payload is rejected with 400.
-        let (st, _, body) = post("/api/select-project", r#"{"path":"/etc"}"#, None);
+        let (st, _, body) = post("/api/select-project", r#"{"path":"/etc"}"#, Some(2));
         assert_eq!(st, 400, "{body}");
 
         // 6. Switching back to repo-alpha (index 0) preserves the unpublished in-session draft edit!
-        let (st, _, body) = post("/api/select-project", r#"{"index":0}"#, None);
+        let (st, _, body) = post("/api/select-project", r#"{"index":0}"#, Some(2));
         assert_eq!(st, 200, "{body}");
         let v: serde_json::Value = serde_json::from_str(&body).unwrap();
         assert_eq!(v["state"]["repo_name"], "repo-alpha");
@@ -7596,7 +7609,7 @@ pub fn discount(price: u64, off: u64) -> u64 {
         .unwrap();
         run_git(&beta, &["add", ".aida/review-rules.toml"]);
         crate::test_git::commit_fixture(&beta);
-        let (st, _, body) = post("/api/select-project", r#"{"index":1}"#, None);
+        let (st, _, body) = post("/api/select-project", r#"{"index":1}"#, Some(3));
         assert_eq!(st, 200, "{body}");
         let v: serde_json::Value = serde_json::from_str(&body).unwrap();
         assert_eq!(v["state"]["repo_name"], "repo-beta");
@@ -7613,7 +7626,7 @@ pub fn discount(price: u64, off: u64) -> u64 {
             "returning to repo-beta must withhold newly excluded src/beta.rs source: {body}"
         );
         // Switch back to repo-alpha so the remaining checks run from index 0.
-        let (st, _, body) = post("/api/select-project", r#"{"index":0}"#, None);
+        let (st, _, body) = post("/api/select-project", r#"{"index":0}"#, Some(4));
         assert_eq!(st, 200, "{body}");
 
         // 7. Switching repo-beta to a new branch is reflected live by GET /api/projects.
@@ -7643,7 +7656,7 @@ pub fn discount(price: u64, off: u64) -> u64 {
             let moved_beta = tmp.path().join("repo-beta-moved");
             std::fs::rename(&beta, &moved_beta).unwrap();
             std::os::unix::fs::symlink(&decoy, &beta).unwrap();
-            let (st, _, body) = post("/api/select-project", r#"{"index":1}"#, None);
+            let (st, _, body) = post("/api/select-project", r#"{"index":1}"#, Some(5));
             assert_eq!(
                 st, 409,
                 "replaced checkout symlink must be refused with 409: {body}"
@@ -7651,7 +7664,7 @@ pub fn discount(price: u64, off: u64) -> u64 {
         }
         #[cfg(not(unix))]
         {
-            let _ = post("/api/select-project", r#"{"index":99}"#, None);
+            let _ = post("/api/select-project", r#"{"index":99}"#, Some(5));
         }
 
         // 9. Post-refusal state check confirms repo-alpha survived untouched.
@@ -7844,7 +7857,7 @@ pub fn discount(price: u64, off: u64) -> u64 {
 
         // 2. Switch away to repo-beta; while away, a newer report arrives in alpha, report A is
         //    removed, AND `src/now_secret.rs` becomes excluded on alpha's trusted default branch.
-        let (st, _, body) = post("/api/select-project", r#"{"index":1}"#, None);
+        let (st, _, body) = post("/api/select-project", r#"{"index":1}"#, Some(1));
         assert_eq!(st, 200, "{body}");
         let newer_sarif = alpha.join(".aida/reviews/20261207-099999-newer.sarif");
         std::fs::write(
@@ -7868,7 +7881,7 @@ pub fn discount(price: u64, off: u64) -> u64 {
         //    - newly excluded `src/now_secret.rs` finding AND relatedLocation are both removed
         //    - finding #1 retains its applied status + undo snapshot + allowed relatedLocation
         //    - finding #4 retains confirmed/pending mode (not reverted to refuted)
-        let (st, _, body) = post("/api/select-project", r#"{"index":0}"#, None);
+        let (st, _, body) = post("/api/select-project", r#"{"index":0}"#, Some(2));
         assert_eq!(st, 200, "{body}");
         let v: serde_json::Value = serde_json::from_str(&body).unwrap();
         let ret_gen = v["state"]["state_generation"].as_u64().unwrap();
@@ -8020,7 +8033,12 @@ pub fn discount(price: u64, off: u64) -> u64 {
         );
 
         // Switching back to intact launch project (index 0) still recovers cleanly.
-        let (st, _, body) = req("POST", "/api/select-project", r#"{"index":0}"#);
+        let (st, _, body) = http_roundtrip(
+            addr,
+            &format!(
+                "POST /api/select-project HTTP/1.1\r\nHost: 127.0.0.1:{port}\r\nX-Aida-Token: {token}\r\nX-Aida-Generation: 2\r\nContent-Length: 11\r\n\r\n{{\"index\":0}}"
+            ),
+        );
         assert_eq!(
             st, 200,
             "switching back to intact project must succeed: {body}"

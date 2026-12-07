@@ -23,6 +23,8 @@ class TestStoryHome923ProjectSwitcherJs(unittest.TestCase):
             self.assertIsNotNone(fm, f"{name} function not found")
             return fm.group(0)
 
+        api_json_src = extract_fn("apiJson", is_async=True)
+        load_hub_src = extract_fn("loadHubData", is_async=True)
         mark_stale_src = extract_fn("markTabProjectStale")
         refresh_src = extract_fn("refreshProjectPickerBranches", is_async=True)
         disable_src = extract_fn("setFixEditorDisabled")
@@ -30,7 +32,7 @@ class TestStoryHome923ProjectSwitcherJs(unittest.TestCase):
 
         harness = f"""
 const elements = {{
-  fixEditor: {{ disabled: false, value: "alpha draft" }},
+  fixEditor: {{ disabled: false, readOnly: false, value: "alpha draft" }},
   actSaveDraft: {{ disabled: false }},
   actSaveApply: {{ disabled: false }},
   staleProjectBanner: {{ style: {{ display: "none" }} }},
@@ -50,7 +52,7 @@ global.window = {{
 
 const app = {{
   stateGeneration: 1,
-  projects: [{{ index: 0, name: "alpha", branch: "main" }}, {{ index: 1, name: "beta", branch: "main" }}],
+  projects: [{{ index: 0, name: "alpha", branch: "main" }}, {{ index: 1, name: "beta", branch: "main" }}, {{ index: 2, name: "gamma", branch: "main" }}],
   activeProjectIndex: 0,
   findings: [{{ id: 1 }}],
   selectedId: 1,
@@ -61,6 +63,7 @@ const app = {{
   page: "workbench",
   hubData: null,
   hubLoading: false,
+  hubLoadSeq: 0,
   hubSelectedWorkItem: null,
   hubFetchingWorkItemKey: null,
   commentsOpen: {{}},
@@ -69,13 +72,16 @@ const app = {{
 let prCommentModalInstance = 0;
 let postCalls = 0;
 let sawDisabledDuringSwitch = false;
+let resolveSlowHub = null;
+let lastSelectGenHeader = null;
+let rejectSelectWith409 = false;
 function toggleProjectMenu() {{}}
 function renderProjectMenu() {{}}
+function renderHubView() {{}}
 function beginRunLoad() {{ return true; }}
 function closeModal() {{}}
 function clearToasts() {{}}
 function resetExplorer() {{}}
-function loadHubData() {{}}
 function showToast() {{}}
 function endRunLoad(nextState) {{
   if (nextState) {{
@@ -87,20 +93,29 @@ function endRunLoad(nextState) {{
 
 let projectsResponse = {{
   active_project_index: 0,
-  projects: [{{ index: 0, name: "alpha", branch: "main" }}, {{ index: 1, name: "beta", branch: "main" }}],
+  projects: app.projects,
 }};
-async function apiJson(method, url, payload) {{
-  if (app.tabStaleProject) throw new Error("stale tab blocked");
-  if (method === "GET" && url === "/api/projects") return projectsResponse;
-  if (method === "POST" && url === "/api/select-project") {{
-    postCalls += 1;
-    // Verify editor is disabled and switchingProject is true while request is in flight!
-    sawDisabledDuringSwitch = elements.fixEditor.disabled === true && app.switchingProject === true;
-    return {{ state: {{ repo_name: "beta", active_project_index: 1, findings: [{{ id: 1 }}] }} }};
+global.fetch = async (url, opts) => {{
+  if (url === "/api/hub") {{
+    return await new Promise(resolve => {{ resolveSlowHub = resolve; }});
   }}
-  throw new Error("unexpected request");
-}}
+  if (url === "/api/projects") {{
+    return {{ ok: true, status: 200, text: async () => JSON.stringify(projectsResponse) }};
+  }}
+  if (url === "/api/select-project") {{
+    postCalls += 1;
+    lastSelectGenHeader = opts.headers["X-Aida-Generation"] || null;
+    sawDisabledDuringSwitch = elements.fixEditor.disabled === true && app.switchingProject === true;
+    if (rejectSelectWith409) {{
+      return {{ ok: false, status: 409, text: async () => JSON.stringify({{ error: "active project or review run changed; reload state before retrying" }}) }};
+    }}
+    return {{ ok: true, status: 200, text: async () => JSON.stringify({{ state: {{ repo_name: "beta", active_project_index: 1, findings: [{{ id: 1 }}] }} }}) }};
+  }}
+  throw new Error("unexpected fetch: " + url);
+}};
 
+{api_json_src}
+{load_hub_src}
 {mark_stale_src}
 {refresh_src}
 {disable_src}
@@ -114,31 +129,47 @@ async function apiJson(method, url, payload) {{
     throw new Error("Cancel must stay on Alpha with draft intact");
   }}
 
-  // 2. Unsaved text + Confirm: editor disabled during switch, draft discarded (never carried to Beta's #1).
+  // 2. Unsaved text + Confirm: editor disabled during switch, sends X-Aida-Generation, discards draft.
   confirmAnswer = true;
   await selectProject(1);
-  if (!sawDisabledDuringSwitch) {{
-    throw new Error("Editor must be disabled while project switch is loading");
+  if (!sawDisabledDuringSwitch || lastSelectGenHeader !== "1") {{
+    throw new Error("Switch must disable editor and send X-Aida-Generation");
   }}
   if (app.activeProjectIndex !== 1 || app.editingId !== null || app.editDraft !== "" || app.switchingProject) {{
     throw new Error("Confirmed switch must discard draft and switch cleanly");
   }}
 
-  // 3. Two tabs with overlapping finding ID #1: another tab switches server back to Alpha (0)
-  //    while this tab is on Beta (1). refreshProjectPickerBranches keeps activeProjectIndex === 1,
-  //    marks tab stale with Reload banner, and blocks further switches!
-  projectsResponse = {{
-    active_project_index: 0,
-    projects: [{{ index: 0, name: "alpha", branch: "main" }}, {{ index: 1, name: "beta", branch: "main" }}],
-  }};
-  await refreshProjectPickerBranches();
-  if (app.activeProjectIndex !== 1 || !app.tabStaleProject || elements.staleProjectBanner.style.display !== "flex") {{
-    throw new Error("Stale tab must keep its index, set tabStaleProject, and show reload banner");
+  // 3. Slow Home Base refresh at gen=2 -> user switches SARIF report (gen=3) and types a fix
+  //    -> late 409 conflict arrives for gen=2: MUST ignore it; typed text stays intact & editable!
+  const slowHub = loadHubData(false);
+  app.stateGeneration = 3;
+  app.hubLoadSeq += 1;
+  app.editingId = 1;
+  app.editDraft = "typed in new report";
+  elements.fixEditor.value = "typed in new report";
+  elements.fixEditor.disabled = false;
+  elements.fixEditor.readOnly = false;
+  resolveSlowHub({{ ok: false, status: 409, text: async () => JSON.stringify({{ error: "active project or review run changed; reload state before retrying" }}) }});
+  await slowHub;
+  if (app.tabStaleProject || elements.fixEditor.readOnly || elements.fixEditor.disabled || app.editDraft !== "typed in new report") {{
+    throw new Error("Late 409 from old generation must not discard draft or lock current tab");
+  }}
+
+  // 4. Two tabs: another tab switched projects, so Tab A (gen=3) selecting a 3rd project gets 409.
+  //    Tab A becomes stale, disables saves, and keeps typed text visible + readOnly for copying!
+  rejectSelectWith409 = true;
+  confirmAnswer = true;
+  await selectProject(2);
+  if (!app.tabStaleProject || app.activeProjectIndex !== 1 || lastSelectGenHeader !== "3") {{
+    throw new Error("Stale 409 on select-project must lock tab without changing activeProjectIndex");
+  }}
+  if (!elements.fixEditor.readOnly || elements.fixEditor.disabled || app.editDraft !== "typed in new report" || !elements.actSaveDraft.disabled || !elements.actSaveApply.disabled) {{
+    throw new Error("Stale tab must keep typed text visible/readOnly and disable saves");
   }}
   const postsBefore = postCalls;
   await selectProject(0);
   if (postCalls !== postsBefore) {{
-    throw new Error("Stale tab must not send project switch requests");
+    throw new Error("Stale tab must not send further project switch requests");
   }}
   console.log("PASS");
 }})().catch(err => {{ console.error(err); process.exit(1); }});
