@@ -20,7 +20,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T14:42:57.380689577Z
-modified_at: 2026-12-07T22:48:14.252037791Z
+modified_at: 2026-12-07T22:48:25.081336860Z
 req_type: Task
 tags:
 - landing
@@ -189,6 +189,16 @@ comments:
     The other findings of the review at a6e9ab7f3bf stay open on this task and are binding before "queue" may be switched on. Clean independent review after publish.
   created_at: 2026-12-07T22:48:14.252037791Z
   modified_at: 2026-12-07T22:48:14.252037791Z
+  session_id: 01a2529e-3ec3-7bf0-b614-5eefb8583019
+  harness_version: 2.1.339 (Claude Code)
+- id: 01a252b1-aa6b-7c51-bad2-5be749981690
+  author: joe
+  content: |-
+    Advisor ruling: ADVISOR BRIEF for TASK-HOME-2144 (claude-advisor-125, 2026-12-07 15:50 MST), fix round for PR #5390 at a6e9ab7f3bf. Codex, same branch story-2897-s3b-report, same PR, base integration, one normal commit on top, (Refs TASK-b6b1278890774ef993d2ebc327862470-2144). This is the only fix round. The detailed text is brief-TASK-HOME-2144-r3.md (sha256 6e15e0c380fe), which I have read and accept, with its limit of 400 changed lines for the whole PR. It narrows my ruling of 15:05 to the three blocking findings and two others.
+    Binding in every case: (1) the report runs after the ordinary watch has finished and saved; no error or setting of it changes what the watch reads, saves, mails or closes; with "off" its files are neither read nor written. (2) Branch tip, policy at that tip and deciding CI evidence are read fresh before an event or a mail; anything that moved or cannot be read means no report now. (3) A commit is red only when every required check has finished, and a cancelled workflow is never the second failure. (4) Report only: no write to the store or the queue, no CI re-run.
+    The other findings of the review at a6e9ab7f3bf stay open on this task and are binding before "queue" may be switched on. Clean independent review after publish.
+  created_at: 2026-12-07T22:48:24.939229527Z
+  modified_at: 2026-12-07T22:48:24.939229527Z
   session_id: 01a2529e-3ec3-7bf0-b614-5eefb8583019
   harness_version: 2.1.339 (Claude Code)
 history:
