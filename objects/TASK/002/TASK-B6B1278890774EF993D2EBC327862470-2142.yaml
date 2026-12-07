@@ -16,12 +16,12 @@ description: |
   Not part of this: where a session starts (B2), publishing (D), and any change for other agents, reviewers, background or headless lanes.
 
   At most 300 changed lines, tests included. If it does not fit, the lane punts instead of publishing half a claim. It changes lease handling, so it needs a clean independent review before it lands. Base: integration.
-status: Draft
+status: Approved
 priority: High
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-07T13:39:16.585199772Z
-modified_at: 2026-12-07T13:41:26.546466498Z
+modified_at: 2026-12-07T13:54:24.229115450Z
 req_type: Task
 relationships:
 - rel_type: BlockedBy
@@ -44,6 +44,15 @@ history:
   session_id: 01a250b3-9acf-74b0-ac73-7dc90777b62f
   harness_version: 2.1.337 (Claude Code)
   changes: []
+- id: 01a250c8-c365-7c72-8c8e-641abf0beb65
+  author: joe
+  timestamp: 2026-12-07T13:54:24.229109982Z
+  session_id: 01a250b0-c154-7951-b74d-437463dafa42
+  harness_version: 2.1.337 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: Draft
+    new_value: Approved
 filed_at:
   code_sha: 5e77dee0b614a9eb7972477ec23d6221f8b83134
   branch: main
