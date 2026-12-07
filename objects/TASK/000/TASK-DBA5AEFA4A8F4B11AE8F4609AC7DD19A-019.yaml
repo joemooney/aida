@@ -19,9 +19,10 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T22:09:09.624451419Z
-modified_at: 2026-12-07T00:01:38.835175331Z
+modified_at: 2026-12-07T00:18:30.453681974Z
 req_type: Task
 tags:
+- deferred-comment:finding-hash:4ea152a8
 - machinery
 - safety
 relationships:
@@ -73,6 +74,18 @@ comments:
   created_at: 2026-12-07T00:01:38.835170466Z
   modified_at: 2026-12-07T00:01:38.835170466Z
   session_id: 01a24da35297
+- id: 01a24ddd-c9b5-7860-9a70-5c97e5dc5e1e
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:4ea152a8
+
+    from-review:TASK-DBA5AEFA4A8F4B11AE8F4609AC7DD19A-019
+    Reviewed sha: a9186267a1f4434027bc8bde937290029916291f
+
+    Deferred follow-up: holder_checkout at coordination.rs:1023 directly substitutes an empty holder.host. A shared review or process-lock refusal then prints 'on  (...)'. Pinned main rendered '?' in both refusal renderers for empty host data. Preserve an explicit unknown-host marker without exposing the checkout path.
+  created_at: 2026-12-07T00:18:30.453674066Z
+  modified_at: 2026-12-07T00:18:30.453674066Z
+  session_id: 01a24dd9ec75
 history:
 - id: 01a24d68-4bd2-7ee1-9adb-070bce443a02
   author: dirtlab
