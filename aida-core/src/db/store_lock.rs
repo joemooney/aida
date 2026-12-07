@@ -486,8 +486,11 @@ fn acquire_until(
     }
 
     let dir = root.join(".aida");
-    std::fs::create_dir_all(&dir).with_context(|| format!("Failed to create {}", dir.display()))?;
     let path = dir.join(STORE_WRITE_LOCK_FILE);
+    if !path.exists() {
+        crate::git_ops::refuse_interrupted_store_merge(root)?;
+    }
+    std::fs::create_dir_all(&dir).with_context(|| format!("Failed to create {}", dir.display()))?;
     let file = OpenOptions::new()
         .create(true)
         .read(true)
@@ -622,9 +625,7 @@ fn acquire_until(
     // Check before redo recovery can change canonical files. Re-entry above
     // keeps transactions free to finish a merge they started under this lock.
     // trace:BUG-dba5aefa4a8f4b11ae8f4609ac7dd19a-018 | ai:codex
-    if let Some(issue) = crate::git_ops::store_merge_issue(root)? {
-        anyhow::bail!("Refusing AIDA store write. Nothing was written. {issue}");
-    }
+    crate::git_ops::refuse_interrupted_store_merge(root)?;
     ensure_lock_excluded(root);
     let _ = record_holder(root);
     HELD.with(|held| held.borrow_mut().insert(key.clone(), 1));

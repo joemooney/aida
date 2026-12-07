@@ -2672,6 +2672,8 @@ fn reconcile_pass(
             store_dir.display()
         );
     }
+    // trace:BUG-dba5aefa4a8f4b11ae8f4609ac7dd19a-018 | ai:codex
+    git_ops::refuse_interrupted_store_merge(&store_dir)?;
 
     let remotes: Vec<String> = git_ops::list_remotes(project_root)
         .into_iter()
@@ -2850,8 +2852,8 @@ fn reconcile_pass(
 
     // ── execute ──
     // trace:TASK-1717 | ai:claude — discovery above ran without the store
-    // write lock (network reads only). Everything that touches the local store
-    // runs under it, against the CURRENT head: the dirty check, the preimage,
+    // write lock (including fetch). The locked merge-state recheck and the
+    // following run against the CURRENT head: the dirty check, the preimage,
     // the frontier and the decision whether anything needs doing (a local
     // commit made after discovery counts), every fast-forward or union merge,
     // the validation, and the rollback of any failure after the first merge.
@@ -4497,6 +4499,67 @@ host = \"should.not.count\"
         declare_push_hubs(home, &project, &["origin", "mirror"]);
         let store = project.join(".aida-store");
         (project, origin, mirror, store)
+    }
+
+    #[test]
+    fn reconcile_refuses_before_fetch_and_recovers_a_supported_conflict() {
+        use aida_core::git_ops;
+        let tmp = tempfile::tempdir().unwrap();
+        let home = tempfile::tempdir().unwrap();
+        let _guard = crate::test_env::EnvVarGuard::set("AIDA_HOME", home.path());
+        let (project, origin, mirror, store) = reconcile_store(tmp.path(), home.path());
+        let ledger = "schedule/job.yaml";
+        let newer = "last_run: 2026-12-07T12:00:00Z\n";
+        std::fs::create_dir(store.join("schedule")).unwrap();
+        commit_file(&store, ledger, "last_run: 2026-12-07T10:00:00Z\n", "base");
+        git(&store, &["checkout", "-qb", "incoming"]);
+        commit_file(&store, ledger, newer, "incoming");
+        git(&store, &["push", "-q", "origin", "incoming:aida-store"]);
+        git(&store, &["checkout", "-q", STORE_BRANCH]);
+        let ours = commit_file(&store, ledger, "last_run: 2026-12-07T11:00:00Z\n", "local");
+        git(
+            &store,
+            &["update-ref", "refs/remotes/origin/aida-store", &ours],
+        );
+        git(&store, &["fetch", "-q", "origin", "main"]);
+        git_ops::configure_user(&store, "Test", "test@example.invalid").unwrap();
+        git(&store, &["checkout", "-q", "--detach"]);
+        let failed = |args: &[&str]| assert!(git_out(&store, args).is_none(), "{args:?}");
+        failed(&["merge", "--no-commit", "incoming"]);
+        let gitdir = git_ops::worktree_gitdir_path(&store).unwrap();
+        let read = |path: PathBuf| std::fs::read(path).unwrap();
+        let snapshot = || {
+            (
+                ["HEAD", "index", "FETCH_HEAD", "MERGE_HEAD"].map(|name| read(gitdir.join(name))),
+                git_out(&store, &["show-ref"]).unwrap(),
+                git_out(&store, &["ls-files", "-co", "--exclude-standard"]).unwrap(),
+                [ledger, "objects.yaml"].map(|name| read(store.join(name))),
+            )
+        };
+        let before = snapshot();
+        let err = handle_remote_reconcile(&project, true, false, false).unwrap_err();
+        assert!(err.to_string().contains("Nothing was written"));
+        assert_eq!(snapshot(), before);
+        let err = git_ops::ensure_store_write_safe(&store)
+            .unwrap_err()
+            .to_string();
+        assert!(
+            err.contains("merge --abort") && !err.contains("rebase --abort"),
+            "{err}"
+        );
+        git(&store, &["merge", "--abort"]);
+        git(&store, &["checkout", "-q", STORE_BRANCH]);
+        failed(&["rebase", "incoming"]);
+        let err = git_ops::ensure_store_write_safe(&store)
+            .unwrap_err()
+            .to_string();
+        assert_eq!(err, format!("refusing AIDA store write: store worktree detached / rebase in progress. Run `git -C {} rebase --continue` to finish recovery or `git -C {} rebase --abort`, then retry the AIDA command", store.display(), store.display()));
+        git(&store, &["rebase", "--abort"]);
+        handle_remote_reconcile(&project, true, false, false).unwrap();
+        let landed = git_ops::head_sha(&store).unwrap();
+        assert_eq!(tip(&origin, STORE_BRANCH).unwrap(), landed);
+        assert_eq!(tip(&mirror, STORE_BRANCH).unwrap(), landed);
+        assert_eq!(read(store.join(ledger)), newer.trim_end().as_bytes());
     }
 
     // The consent gate flags only emails a receiving hub lacks: one already on

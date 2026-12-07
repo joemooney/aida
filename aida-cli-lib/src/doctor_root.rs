@@ -971,7 +971,16 @@ pub(crate) fn collect_doctor_findings_at(
     // `rebase --abort`; surface this before any further maintenance writes.
     // trace:BUG-1229 | ai:codex
     let store_worktree = project_root.join(".aida-store");
-    if let Some(state) = aida_core::git_ops::store_worktree_issue(&store_worktree) {
+    // trace:BUG-dba5aefa4a8f4b11ae8f4609ac7dd19a-018 | ai:codex
+    if let Ok(Some(action)) = aida_core::git_ops::store_merge_issue(&store_worktree) {
+        push(DoctorFinding {
+            category: "store-worktree".to_string(),
+            id: "store-worktree-interrupted-merge".to_string(),
+            summary: "An earlier store merge was interrupted".to_string(),
+            action,
+            safe_heal: false,
+        });
+    } else if let Some(state) = aida_core::git_ops::store_worktree_issue(&store_worktree) {
         push(DoctorFinding {
             category: "store-worktree".to_string(),
             id: "store-worktree-unsafe-head".to_string(),
