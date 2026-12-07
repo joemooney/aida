@@ -1,13 +1,8 @@
 job: hub-drift-guard-route
-last_run: 2026-12-07T15:35:47.877360702Z
+last_run: 2026-12-07T21:43:50.571692301Z
 last_by:
   seat: advisor
-  session: 01a2511d-64fe-7752-85fa-89000a0d3db4
+  session: 01a2524c-d51e-79b1-ad0c-f2e46ff3bc77
   vendor: claude
 result: done
-due_since: 2026-12-07T21:33:59.915386239Z
-due_reason: on CronJobFailed:hub-drift-guard
-due_failure:
-  trip_id: hub-drift-guard@2026-12-07T21:23:30.357925951Z
-  job: hub-drift-guard
-  error: 'exit 1: '
+note: main in sync; store mirror was seconds behind, pushed since
