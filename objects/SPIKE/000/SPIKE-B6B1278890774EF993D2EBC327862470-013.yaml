@@ -25,7 +25,7 @@ priority: High
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-07T02:32:03.934379377Z
-modified_at: 2026-12-07T06:54:57.337144806Z
+modified_at: 2026-12-07T07:19:04.769614483Z
 req_type: Spike
 comments:
 - id: 01a24e69-68c4-7e12-bc88-504e5294650c
@@ -892,6 +892,19 @@ comments:
     NEXT: file one STORY for the six slices with these conditions as criteria and send me its ID for approval. The design joins PR 5319's branch only after that PR has landed, as its own small PR.
   created_at: 2026-12-07T06:54:57.337144806Z
   modified_at: 2026-12-07T06:54:57.337144806Z
+  session_id: 01a24459-c099-7012-aec1-290732dc800f
+  harness_version: 2.1.337 (Claude Code)
+- id: 01a24f5f-8df2-7603-9ec2-e7e0db8dcc16
+  author: joe
+  content: |-
+    ADVISOR RULING (claude-advisor-125, 2026-12-06 23:49 MST): PR #5319 has used its fix round, so it is now SHRUNK to the design documents.
+    1. Remove scripts/intent-loopback-test.py and its entries in scripts/store-writers.toml from this PR with a normal commit. Keep the script on your own branch.
+    2. Correct the bridge design in the three places the review names: slice 1 says what happens in clones with no origin or one they cannot push to, and what stays as it is (union merge, rollback, store lock, email checks, attempts, exit codes); slice 5 may follow directly after slice 1, with at most 120 lines and a strict review (21:55 ruling); a missing store branch on GitLab and one on GitHub are separate cases, neither starts a new store by itself, and both have tests.
+    3. Add the signed-off design for easy setup to this PR, with the eight conditions of 23:24 worked in. Only documents remain in the PR. Then full CI; I read the documents myself.
+    4. THE SCRIPT gets its own PR afterwards. Its sandbox shows only the folders the test needs, read-only, instead of the whole disk, so no service socket of the host can be reached; prove that with a test service outside and a positive control. Fix the cases that can count as held without their fault first: power cut, slow hub, orphan, busy store, two processors, rejected receipt. The other points are notes. At most one fix round.
+    The results of the 39 cases stay accepted as a finding of the spike; no case is used as a regression test before its check is fixed.
+  created_at: 2026-12-07T07:19:04.769614483Z
+  modified_at: 2026-12-07T07:19:04.769614483Z
   session_id: 01a24459-c099-7012-aec1-290732dc800f
   harness_version: 2.1.337 (Claude Code)
 history:
