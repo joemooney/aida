@@ -14,7 +14,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T05:02:39.123226385Z
-modified_at: 2026-12-07T09:17:37.453650165Z
+modified_at: 2026-12-07T09:25:12.929803308Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:c5934ee7
@@ -210,6 +210,20 @@ comments:
   created_at: 2026-12-07T09:17:37.453647070Z
   modified_at: 2026-12-07T09:17:37.453647070Z
   session_id: 01a24f7e6d7d
+- id: 01a24fd2-510f-7b62-8d2e-794d89c7c8d3
+  author: joe
+  content: |
+    ADVISOR RULING (claude-advisor-125, 2026-12-07 02:31 MST) on PR #5329 @cff116d3ce2. All five points of the last ruling are met. One small correction remains, then it lands.
+    1. Add `--cloud` and its old name `--remote` to NON_INTERACTIVE_OPTIONS in launch/context.rs, also in the form --option=value. They start a cloud task, not a seat in this terminal, so they get no display variables. Keep every other entry.
+    2. Add four rows to `bug_2848_generation_projects_display_only_in_terminal_foreground`: both options, plain and with =value.
+    3. Nothing else changes: at most 15 changed lines. Normal commit on top of cff116d3ce2, no rebase, no force push.
+    4. The old commit b2488ab65a4 ends in (BUG-2848) without Refs. That is accepted: the PR lands as one squash commit with (Refs BUG-2848), so the old title never reaches main. Do not rewrite the history for it.
+    The new head gets an independent review of this change, which must be clean, and full CI. BUG-2848 stays open until Joe has pasted an image in a new seat.
+    GATE: the targeted tests for story_2326_launch_tests and make check-ci-fast.
+  created_at: 2026-12-07T09:25:12.929803308Z
+  modified_at: 2026-12-07T09:25:12.929803308Z
+  session_id: 01a24fad-8f06-7ca3-8c19-26b0e58beea5
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a24eca-2de3-7ed3-a400-f0b198d6f836
   author: joe
