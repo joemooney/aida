@@ -7717,7 +7717,7 @@ fn report_pieces(bundle: &ReviewPreparationBundle) -> Vec<ReportPiece> {
 /// GitHub rejects a comment over 65,536 characters; this many bytes (so at
 /// most this many characters) leaves room for the truncation note.
 // trace:STORY-3120 | ai:claude
-const COMMENT_CAP: usize = 60_000;
+pub(crate) const COMMENT_CAP: usize = 60_000;
 
 /// The report as a comment of at most [`COMMENT_CAP`] bytes. Pieces are kept
 /// whole in priority order; the first that does not fit is cut on a line
@@ -7754,7 +7754,7 @@ pub(crate) fn comment_markdown(bundle: &ReviewPreparationBundle, full_report: &s
 /// The longest whole-line prefix of `text` that, with any fence it leaves
 /// open closed, fits in `room` bytes. Line cuts keep code spans whole.
 // trace:STORY-3120 | ai:claude
-fn cut_balanced(text: &str, room: usize) -> String {
+pub(crate) fn cut_balanced(text: &str, room: usize) -> String {
     let (mut out, mut open) = (String::new(), None::<String>);
     for line in text.split_inclusive('\n') {
         let after = match &open {
@@ -7830,7 +7830,7 @@ fn longest_run(text: &str, tick: char) -> usize {
 /// render literally: the delimiter outruns any backtick run inside and line
 /// breaks become spaces, so the text cannot end the span.
 // trace:STORY-3120 | ai:claude
-fn code_span(text: &str) -> String {
+pub(crate) fn code_span(text: &str) -> String {
     let flat: String = (text.chars())
         .map(|c| if c.is_control() { ' ' } else { c })
         .collect();
@@ -7858,18 +7858,24 @@ fn acceptance_block(acceptance: &str) -> String {
 /// `text` as an indented fenced code block whose fence outruns any backtick
 /// run inside, so the text cannot close it and renders inert.
 // trace:STORY-3120 | ai:claude
-fn fenced(text: &str) -> String {
-    let fence = "`".repeat(longest_run(text, '`').max(2) + 1);
-    let body = text.replace('\r', "").replace('\n', "\n  ");
+pub(crate) fn fenced(text: &str) -> String {
+    // Measure what is printed: a dropped `\r` can join two backtick runs.
+    // trace:STORY-3557 | ai:claude
+    let text = text.replace('\r', "");
+    let fence = "`".repeat(longest_run(&text, '`').max(2) + 1);
+    let body = text.replace('\n', "\n  ");
     format!("  {fence}text\n  {body}\n  {fence}\n")
 }
 
 /// `text` as an indented fenced `suggestion` block whose fence outruns any
 /// backtick run inside, so hostile agent output cannot close the fence.
 // trace:STORY-3120 | ai:antigravity
-fn fenced_suggestion(text: &str) -> String {
-    let fence = "`".repeat(longest_run(text, '`').max(2) + 1);
-    let body = text.replace('\r', "").replace('\n', "\n  ");
+pub(crate) fn fenced_suggestion(text: &str) -> String {
+    // Measure what is printed: a dropped `\r` can join two backtick runs.
+    // trace:STORY-3557 | ai:claude
+    let text = text.replace('\r', "");
+    let fence = "`".repeat(longest_run(&text, '`').max(2) + 1);
+    let body = text.replace('\n', "\n  ");
     format!("  {fence}suggestion\n  {body}\n  {fence}\n")
 }
 
@@ -11241,6 +11247,20 @@ printf '{"findings":[{"path":"%s","severity":"%s","category":"bug","message":"`a
         assert_eq!(confirmed.len(), 1);
         assert_eq!(confirmed[0]["path"], "a.rs");
         assert_eq!(confirmed[0]["severity"], "high");
+    }
+
+    /// Dropping a carriage return joins the backticks around it, so the fence
+    /// must outrun the joined run.
+    // trace:STORY-3557 | ai:claude
+    #[test]
+    fn story3557_carriage_return_in_a_backtick_run_cannot_close_the_fence() {
+        let text = "before\n``\r``\r\n@everyone";
+        let body = "  before\n  ````\n  @everyone\n";
+        assert_eq!(fenced(text), format!("  `````text\n{body}  `````\n"));
+        assert_eq!(
+            fenced_suggestion(text),
+            format!("  `````suggestion\n{body}  `````\n")
+        );
     }
 
     /// Repo-controlled names that are pathspec magic match only themselves:
