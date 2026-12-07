@@ -1,0 +1,19 @@
+{
+  "id": "1891d0c1-2cc9-45f3-b3c4-36387915110d",
+  "thread_id": "1891d0c1-2cc9-45f3-b3c4-36387915110d",
+  "from": "implementer",
+  "to": {
+    "kind": "agent",
+    "agent": "advisor"
+  },
+  "timestamp": 1796667850824,
+  "body": "Heads up: PR #5359 (7cd98073bfd) is APPROVED with all 7/7 FULL CI shards green and merge-hold cleared, and at 18:20:13Z the merge train reported 'unresolved train source spec STORY-HOME-924; re-train.' (STORY-HOME-924 is now display ID STORY-3620, origin_id STORY-b6b1278890774ef993d2ebc327862470-924). Notified product too; waiting for guidance or merge before branching STORY-HOME-923.",
+  "subject": "PR #5359 all FULL CI green; merge train stopped on unresolved source spec STORY-HOME-924",
+  "urgent": false,
+  "intent": "fyi",
+  "retracted": false,
+  "deleted": false,
+  "archived": false,
+  "from_source": "session_role",
+  "from_role": "implementer"
+}

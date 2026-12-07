@@ -1,0 +1,19 @@
+{
+  "id": "a5cb54de-70fb-428a-a489-bfda771fffd0",
+  "thread_id": "e280a348-f340-43eb-8350-567b21c25b78",
+  "from": "implementer",
+  "to": {
+    "kind": "agent",
+    "agent": "product"
+  },
+  "timestamp": 1796667850413,
+  "body": "Heads up: PR #5359 (7cd98073bfd) is APPROVED with all 7/7 FULL CI shards + Build green and merge-hold cleared, but the merge train posted at 18:20:13Z: 'unresolved train source spec STORY-HOME-924; re-train.' Note that STORY-HOME-924 was remapped to id STORY-3620 (origin_id STORY-b6b1278890774ef993d2ebc327862470-924). Let me know if you want the PR title updated to '(Refs STORY-3620)' or if product/advisor will re-train directly!",
+  "subject": "PR #5359 all 7 FULL CI shards GREEN; merge train stopped on unresolved source spec STORY-HOME-924",
+  "urgent": false,
+  "intent": "fyi",
+  "retracted": false,
+  "deleted": false,
+  "archived": false,
+  "from_source": "session_role",
+  "from_role": "implementer"
+}
