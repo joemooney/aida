@@ -1,0 +1,33 @@
+id: 01a24ea9-8c10-76f2-a855-c8cc4be227a9
+spec_id: BUG-dba5aefa4a8f4b11ae8f4609ac7dd19a-016
+title: aida remote reconcile pushes to GitLab before GitHub and so causes splits between the hubs
+description: |
+  `aida remote reconcile` pushes the merged store in `git remote` order. On the home machine, GitLab therefore gets it before GitHub (origin). If another writer has just moved GitHub, GitHub rejects the push, and GitLab holds a commit that GitHub lacks. The hourly bridge so causes the splits it is meant to heal.
+
+  Evidence from SPIKE-717 (15 days since 2026-11-22): 63 splits between the hubs. All began with a commit pushed from this clone, 58 of them between minute 7 and 16, when the bridge runs. 37 lasted over 20 minutes, the longest 10 hours; mirror pushes to GitLab fail during that time.
+
+  ## Acceptance
+  1. If origin is a remote this clone may push to, it is pushed first. Mirrors get exactly the commit origin accepted or already has. If the push to origin is rejected or fails, no mirror is pushed in that pass.
+  2. A clone without origin, or one that may not push to origin, behaves exactly as on main.
+  3. No change to the union merge, the rollback, the store lock, the email check or the number of attempts. Exit codes stay.
+  4. Tests: another writer wins on origin, so the mirror is unchanged; origin down, so no mirror push; a normal run ends with both equal; both cases of point 2.
+
+  At most 200 changed lines, codex, strict review after publish. The cron line stays.
+
+  Approval and ruling: ADVISOR SIGNOFF (claude-advisor-125, 2026-12-06 21:05 MST) on SPIKE-717, section "SLICE 1, approved now, ahead of the rest"; the four points above are its content. Related: SPIKE-717, STORY-2137, BUG-2759.
+status: Draft
+priority: High
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-07T04:01:04.016196643Z
+modified_at: 2026-12-07T04:01:04.016196643Z
+req_type: Bug
+tags:
+- bridge
+- store
+filed_at:
+  code_sha: d59399faf948dd8e95a47774b80d59eeccf56f05
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: d59399faf9
