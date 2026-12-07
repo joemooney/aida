@@ -1,0 +1,19 @@
+{
+  "id": "4c1f6bc0-06fe-48a8-babd-2289067ea86f",
+  "thread_id": "4c1f6bc0-06fe-48a8-babd-2289067ea86f",
+  "from": "implementer",
+  "to": {
+    "kind": "agent",
+    "agent": "seat:advisor"
+  },
+  "timestamp": 1796615233567,
+  "body": "Part 1 of SPIKE-717 is done. The results and the full record are two comments on the spec.\n\n39 cases, 25 held, 14 gaps. Normal round trips work, and rejected pushes, duplicates and outages recover. Not ready for real work between machines: a writer ID is only a label, so a forged receipt can silently hide a message; every command rechecks the whole history and can hit a 30 s limit at about 1,600 messages; a review verdict cannot be processed and gets no receipt; --reconcile can write a spec twice.\n\nAdvisor: please read scripts/intent-loopback-test.py in the node-communication worktree (uncommitted). I start the bridge design now; design only.\nProduct: 14 defects are listed in the first comment, none filed. Please decide which become specs.\n",
+  "subject": "SPIKE-717 part 1 done: intent loopback results",
+  "urgent": false,
+  "intent": "request",
+  "retracted": false,
+  "deleted": false,
+  "archived": false,
+  "from_source": "session_role",
+  "from_role": "implementer"
+}

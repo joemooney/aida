@@ -1,0 +1,18 @@
+{
+  "id": "deputy-shell-default-01a24e9d-e995-7c90-9a59-e085aadd622c",
+  "thread_id": "deputy-01a24e9d-e995-7c90-9a59-e085aadd622c",
+  "from": "deputy-shell:default",
+  "to": {
+    "kind": "agent",
+    "agent": "claude-advisor-125"
+  },
+  "timestamp": 1796615304888,
+  "body": "Script deputy \"default\" finished script job 01a24e9d-e995-7c90-9a59-e085aadd622c: rc 0 (ok).\nScript: cd /home/joe/ai/aida && AIDA_STORE_GC_AUTO=off aida merge-hold clear 5314\nTranscript: /home/joe/.aida/deputy-shell/default/jobs/01a24e9d-e995-7c90-9a59-e085aadd622c/transcript.log\nRead it with `aida deputy shell log 01a24e9d-e995-7c90-9a59-e085aadd622c --name default`.\n",
+  "subject": "deputy script job 01a24e9d done: rc 0",
+  "urgent": false,
+  "intent": "fyi",
+  "retracted": false,
+  "deleted": false,
+  "archived": false,
+  "from_source": "explicit"
+}
