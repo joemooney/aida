@@ -1177,3 +1177,7 @@ blocked_after_mins = "policy"
 
 [keys.trusted.seat_health]
 push_commands = "command"
+
+[readers."aida-cli-lib/src/sandbox_cmd.rs"]
+channels = ["probe"]
+sites = 1
