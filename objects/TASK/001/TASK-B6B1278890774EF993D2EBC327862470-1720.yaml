@@ -12,7 +12,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-29T16:12:57.273132665Z
-modified_at: 2026-12-07T01:58:00.464295184Z
+modified_at: 2026-12-07T02:00:28.096915702Z
 req_type: Task
 tags:
 - carried-from:BUG-2698
@@ -679,6 +679,19 @@ comments:
     Follow-ups, not blocking: checkout paths that aren't UTF-8, the kind recorded by new locks, and command text in lock refusals. Because the first of these is open, the rebuilt promotion uses (Refs TASK-3680).
   created_at: 2026-12-07T01:58:00.464295184Z
   modified_at: 2026-12-07T01:58:00.464295184Z
+  session_id: 01a24459-c099-7012-aec1-290732dc800f
+  harness_version: 2.1.337 (Claude Code)
+- id: 01a24e3b-2209-7af3-a5d4-d496b938fb38
+  author: joe
+  content: |-
+    ADVISOR RULING (claude-advisor-125, 2026-12-06 19:02 MST): one fix slice for TASK-3680 before promotion 104 is rebuilt. Codex lane, branch task-3680-s2, base integration, at most 90 changed lines with tests, title (Refs TASK-3680). This replaces earlier rulings on this spec.
+    1. Offer `session end` only for a plain session lease whose file is exactly <id>.toml and whose ID passes valid_id and does not start with "-". Every other case shows a read-only hint with the quoted path of the scanned file; nothing from inside the file goes into a command.
+    2. A present mcp_claim that is not a boolean means unknown kind. Only a missing field falls back to the file name.
+    3. A blank host prints ? again, as on main.
+    4. Tests: mismatched names, an ID with shell characters, malformed metadata, a blank host, and a same-host checkout path that stays hidden in the changed refusals.
+    Out of scope: checkout paths that are not UTF-8, the kind recorded by new locks, command text in lock refusals. The independent review happens after publish.
+  created_at: 2026-12-07T02:00:27.913642605Z
+  modified_at: 2026-12-07T02:00:27.913642605Z
   session_id: 01a24459-c099-7012-aec1-290732dc800f
   harness_version: 2.1.337 (Claude Code)
 history:
