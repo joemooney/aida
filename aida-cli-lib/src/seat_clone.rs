@@ -3959,7 +3959,7 @@ fn regenerate_repair_outputs(
                 String::from_utf8_lossy(&out.stderr)
             ),
             _ => {
-                anyhow::bail!("repair regeneration failed or timed out; merge and journal retained")
+                anyhow::bail!("repair regeneration failed or timed out")
             }
         }
     };
@@ -4061,10 +4061,20 @@ fn regenerate_repair_outputs(
     // build and run, final ledger validation) inside one budget below the
     // host's kill bound, so a slow or refused run rolls its own writes back.
     // trace:STORY-2710 | ai:claude
-    let budget = REPAIR_GENERATION_TIMEOUT
-        .saturating_sub(std::time::Duration::from_secs(20))
-        .as_secs()
-        .to_string();
+    let timeout = REPAIR_GENERATION_TIMEOUT;
+    #[cfg(test)]
+    let timeout =
+        TEST_REPAIR_TIMEOUT.with(|value| value.get().unwrap_or(REPAIR_GENERATION_TIMEOUT));
+    let budget = timeout.as_secs_f64();
+    let budget = (budget - 20_f64.min(budget / 2.0)).to_string();
+    // SAFETY: a zero timespec is valid, and clock_gettime writes only that struct.
+    let mut now: libc::timespec = unsafe { std::mem::zeroed() };
+    anyhow::ensure!(
+        unsafe { libc::clock_gettime(libc::CLOCK_MONOTONIC, &mut now) } == 0,
+        "could not read host regeneration clock"
+    );
+    let deadline =
+        (now.tv_sec as f64 + now.tv_nsec as f64 / 1e9 + timeout.as_secs_f64()).to_string();
     execute_driver(
         &sandbox,
         &[
@@ -4078,8 +4088,9 @@ fn regenerate_repair_outputs(
             }),
             OsStr::new(&pack_outputs),
             OsStr::new(&budget),
+            OsStr::new(&deadline),
         ],
-        REPAIR_GENERATION_TIMEOUT,
+        timeout,
     )
 }
 
@@ -4096,29 +4107,37 @@ fn record_snapshot_warning(main: &Path, lane: &str, stderr: &[u8]) -> Result<Str
         "invalid snapshot diagnostic"
     );
     eprintln!("{warning}");
-    if let Err(error) = append_repair_comment(main, lane, warning) {
-        eprintln!("could not append snapshot warning for lane {lane}: {error:#}");
-    }
+    append_repair_comment(main, lane, warning, crate::lane_recovery::storage_for(main));
     Ok(warning.into())
 }
 
-fn append_repair_comment(main: &Path, lane: &str, comment: &str) -> Result<()> {
-    let lease = crate::list_leases(main)
-        .into_iter()
-        .find(|lease| lease.id == lane)
-        .context("missing publication lease for repair comment")?;
-    let store = crate::lane_recovery::storage_for(main)?.update_atomically(|store| {
-        if let Some(req) = store.get_requirement_by_spec_id_mut(&lease.scope) {
-            req.comments.push(aida_core::Comment::new(
-                "host repair".into(),
-                comment.into(),
-            ));
-        }
-    })?;
-    store
-        .get_requirement_by_spec_id(&lease.scope)
-        .context("missing leased spec for repair comment")?;
-    Ok(())
+fn append_repair_comment(
+    main: &Path,
+    lane: &str,
+    comment: &str,
+    storage: Result<aida_core::Storage>,
+) {
+    let deliver = || -> Result<()> {
+        let lease = crate::list_leases(main)
+            .into_iter()
+            .find(|lease| lease.id == lane)
+            .context("missing publication lease for repair comment")?;
+        let mut appended = false;
+        storage?.update_atomically(|store| {
+            if let Some(req) = store.get_requirement_by_spec_id_mut(&lease.scope) {
+                req.comments.push(aida_core::Comment::new(
+                    "host repair".into(),
+                    comment.into(),
+                ));
+                appended = true;
+            }
+        })?;
+        anyhow::ensure!(appended, "missing leased spec {}", lease.scope);
+        Ok(())
+    };
+    if let Err(error) = deliver() {
+        eprintln!("could not append repair comment for lane {lane}: {error:#}");
+    }
 }
 
 /// The host kill bound for publication-time regeneration. Unlike a Git probe,
@@ -4128,6 +4147,11 @@ fn append_repair_comment(main: &Path, lane: &str, comment: &str) -> Result<()> {
 // trace:STORY-2710 | ai:claude
 pub(crate) const REPAIR_GENERATION_TIMEOUT: std::time::Duration =
     std::time::Duration::from_secs(900);
+
+#[cfg(test)]
+thread_local! {
+    static TEST_REPAIR_TIMEOUT: std::cell::Cell<Option<std::time::Duration>> = const { std::cell::Cell::new(None) };
+}
 
 /// The seat's own cargo target for repair regeneration: the host-recorded
 /// clone's validated target, else the linked worktree lease's target. Either
@@ -5917,13 +5941,37 @@ fn commit_pending_with(
     if status.is_empty() && merge_base.is_none() {
         return Ok(None);
     }
+    // trace:BUG-DBA5AEFA4A8F4B11AE8F4609AC7DD19A-007 | ai:codex
+    let at_merge = |error: anyhow::Error, lane: Option<&str>| {
+        let Some(parent) = &merge_base else {
+            return error;
+        };
+        let state = if ensure_dir_identity(clone, pinned).is_ok()
+            && inspect_merge().ok().flatten().as_ref() == Some(parent)
+        {
+            "pending repair merge retained"
+        } else {
+            "commit may have succeeded for the repair merge"
+        };
+        let path = clone.display();
+        let location = format!("{state} at {path} on branch `{branch}` with merge parent {parent}");
+        if let Some((lane, path)) = lane.zip(crate::detect_distributed_store_from(main)) {
+            append_repair_comment(main, lane, &location, Ok(aida_core::Storage::new(path)));
+        }
+        error.context(location)
+    };
     let repair = if let Some(base) = merge_base.as_deref() {
-        let original_head = probe_text(&[os("rev-parse"), os("HEAD")])?;
-        let journal = crate::repair_journal::RepairGuard::lock(main)?;
-        let entry = journal.for_tree(clone, branch, &original_head, base)?;
+        let locate = |error| at_merge(error, None);
+        let original_head = probe_text(&[os("rev-parse"), os("HEAD")]).map_err(locate)?;
+        let journal = crate::repair_journal::RepairGuard::lock(main).map_err(locate)?;
+        let entry = journal
+            .for_tree(clone, branch, &original_head, base)
+            .map_err(locate)?;
         if let Err(error) = entry.require_prepared() {
             let key = entry.key.clone();
+            let lane = entry.lane_id.clone();
             drop(journal);
+            let error = at_merge(error, Some(&lane));
             report_repair_refusal(main, &key, &error);
             return Err(error);
         }
@@ -5952,19 +6000,10 @@ fn commit_pending_with(
         )
     };
     let report_refusal = |error: anyhow::Error| {
-        // trace:BUG-DBA5AEFA4A8F4B11AE8F4609AC7DD19A-007 | ai:codex
-        let (Some((key, lane, _)), Some(parent)) = (&repair, &merge_base) else {
-            return error;
-        };
-        let retained = format!(
-            "pending repair merge retained at {} on branch `{branch}` with merge parent {parent}",
-            clone.display()
-        );
-        if let Err(comment_error) = append_repair_comment(main, lane, &retained) {
-            eprintln!("could not append retained merge comment: {comment_error:#}");
+        let error = at_merge(error, repair.as_ref().map(|(_, lane, _)| lane.as_str()));
+        if let Some((key, _, _)) = &repair {
+            report_repair_refusal(main, key, &error);
         }
-        let error = error.context(retained);
-        report_repair_refusal(main, key, &error);
         error
     };
     check_repair_markers().map_err(report_refusal)?;
@@ -5988,7 +6027,7 @@ fn commit_pending_with(
     // trace:TASK-2712 | ai:claude
     let head_before = probe_text(&[os("rev-parse"), os("--verify"), os("HEAD")]).ok();
     // The index as it is now, so a failure after staging can put it back.
-    ensure_dir_identity(clone, pinned)?;
+    ensure_dir_identity(clone, pinned).map_err(report_refusal)?;
     let index_tree = if merge_base.is_some() {
         None
     } else {

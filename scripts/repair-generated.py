@@ -395,7 +395,7 @@ def roll_back(before, after, contents):
     return kept
 
 
-def main(base, phase, pack_outputs=(), budget=100.0):
+def main(base, phase, pack_outputs=(), budget=100.0, host_deadline=None):
     pinned = {}
     for row in git("ls-tree", "-rz", base).split(b"\0"):
         if not row:
@@ -436,10 +436,7 @@ def main(base, phase, pack_outputs=(), budget=100.0):
     pack_outputs = expected_pack_outputs(set(staged), pack_outputs)
     contents = {}
     before = snapshot(contents)
-    # Reserve both attempts for the final publishing check inside the host's budget.
-    # trace:BUG-DBA5AEFA4A8F4B11AE8F4609AC7DD19A-007 | ai:codex
-    check_budget = min(30.0, budget / 4) if phase == "publish" and EXEC_CONTEXT_LEDGER in outputs else 0
-    deadline = time.monotonic() + budget - 3 * check_budget
+    deadline = time.monotonic() + budget
     warning = None
     try:
         for name, products, _, argv in REGISTRY:
@@ -460,7 +457,9 @@ def main(base, phase, pack_outputs=(), budget=100.0):
                 previous = snapshot()
                 original = golden.read_bytes()
                 try:
-                    run_snapshot(argv, max(0.01, deadline - time.monotonic()))
+                    # Leave time for the final exec-context ledger check.
+                    reserve = min(30.0, budget / 4) if EXEC_CONTEXT_LEDGER in outputs else 0
+                    run_snapshot(argv, max(0.01, deadline - time.monotonic() - reserve))
                 except (subprocess.CalledProcessError, subprocess.TimeoutExpired, GeneratorLaunchError) as error:
                     current = snapshot()
                     changed = {p for p in current.keys() | previous.keys()
@@ -477,8 +476,7 @@ def main(base, phase, pack_outputs=(), budget=100.0):
                 with tempfile.TemporaryDirectory() as scratch:
                     run_generator(with_baseline(name, argv, base, scratch),
                                   max(0.01, deadline - time.monotonic()))
-        check_contents = {} if check_budget else None
-        after = snapshot(check_contents)
+        after = snapshot()
         unexpected = sorted(
             p for p in before.keys() | after.keys()
             if before.get(p) != after.get(p) and p not in allowed_outputs
@@ -494,14 +492,16 @@ def main(base, phase, pack_outputs=(), budget=100.0):
         if EXEC_CONTEXT_LEDGER in outputs:
             check = ("python3", "scripts/check-exec-context.py", "--base", base)
             try:
-                run_generator(check, check_budget or max(0.01, deadline - time.monotonic()))
+                run_generator(check, max(0.01, deadline - time.monotonic()))
             except subprocess.TimeoutExpired:
-                if not check_budget:
+                # trace:BUG-DBA5AEFA4A8F4B11AE8F4609AC7DD19A-007 | ai:codex
+                if phase != "publish" or host_deadline is None or after != snapshot():
                     raise
-                if roll_back(after, snapshot(), check_contents):
-                    raise RuntimeError("could not restore pre-check files for timeout retry")
-                run_generator(check, 2 * check_budget)
-            if check_budget and after != snapshot():
+                remaining = host_deadline - time.monotonic()
+                if remaining <= 0:
+                    raise
+                run_generator(check, remaining)
+            if phase == "publish" and after != snapshot():
                 raise RuntimeError("exec-context validation wrote to the working tree")
     except BaseException as error:
         # A refused or failed run never leaves partial products for a later
@@ -519,7 +519,7 @@ if __name__ == "__main__" and sys.argv[2] == "train":
                            float(sys.argv[4]) if len(sys.argv) > 4 else 300.0)))
 elif __name__ == "__main__":
     warning = main(sys.argv[1], sys.argv[2], json.loads(sys.argv[3]) if len(sys.argv) > 3 else (),
-         float(sys.argv[4]) if len(sys.argv) > 4 else 100.0)
+         *(float(value) for value in sys.argv[4:6]))
     if warning:
         print("\n" + warning, file=sys.stderr)
         sys.exit(75)

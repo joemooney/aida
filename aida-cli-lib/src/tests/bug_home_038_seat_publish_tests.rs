@@ -5821,16 +5821,14 @@ fn bug_2657_retained_repair_failure_keeps_lease_and_retry_publishes() {
     // trace:BUG-DBA5AEFA4A8F4B11AE8F4609AC7DD19A-007 | ai:codex
     std::fs::create_dir(fx.main.join("scripts")).unwrap();
     std::fs::write(fx.main.join("scripts/exec-context-legacy.json"), "ledger\n").unwrap();
-    std::fs::write(
-        fx.main.join("scripts/check-exec-context.py"),
+    std::fs::write(fx.main.join("scripts/check-exec-context.py"),
         r#"import sys, time
 from pathlib import Path
-if '--base' in sys.argv:
-    delays = {'always timeout': 120, 'resolved': 31}
-    time.sleep(delays.get(Path('README.md').read_text().strip(), 0))
-"#,
-    )
-    .unwrap();
+attempt = Path('/tmp/repair-check-attempt')
+if '--base' in sys.argv and (Path('README.md').read_text().strip() == 'timeout' or not attempt.exists()):
+    attempt.touch()
+    time.sleep(10)
+"#).unwrap();
     git_ok(&fx.main, &["add", golden, "scripts"]);
     git_ok(&fx.main, &["commit", "-qam", "main change"]);
     git_ok(&fx.main, &["push", "-q", "origin", "main"]);
@@ -5869,7 +5867,15 @@ if '--base' in sys.argv:
     crate::ship_from_seat::recorded_seat(&fx.main, &clone).unwrap();
     let parent = git_ok(&clone, &["rev-parse", "MERGE_HEAD"]);
     std::fs::remove_file(clone.join(".git/index.lock")).unwrap();
-    std::fs::write(clone.join("README.md"), "always timeout\n").unwrap();
+    git_ok(&fx.main, &["init", "-qb", "aida-store", ".aida-store"]);
+    crate::test_env::enroll_synthetic_home(&fx.main.join(".aida-store")).unwrap();
+    let config = fx.main.join(".aida/config.toml");
+    std::fs::write(config, "store_path = \".aida-store\"\n").unwrap();
+    seed_lane_spec(&fx, aida_core::RequirementStatus::InProgress);
+    let storage = crate::lane_recovery::storage_for(&fx.main).unwrap();
+    let baseline = storage.load().unwrap().requirements[0].comments.len();
+    TEST_REPAIR_TIMEOUT.set(Some(std::time::Duration::from_secs(3)));
+    std::fs::write(clone.join("README.md"), "timeout\n").unwrap();
     git_ok(&clone, &["add", "README.md"]);
     let staged = git_ok(&clone, &["write-tree"]);
     let error = format!("{:#}", run().unwrap_err());
@@ -5879,8 +5885,12 @@ if '--base' in sys.argv:
     );
     assert!(error.contains(&location), "{error}");
     assert!(error.contains("timed out"), "{error}");
+    assert!(storage.load().unwrap().requirements[0].comments[baseline]
+        .content
+        .contains(&location));
     assert_eq!(git_ok(&clone, &["write-tree"]), staged);
     assert_eq!(git_ok(&clone, &["rev-parse", "MERGE_HEAD"]), parent);
+    assert!(format!("{:#}", run().unwrap_err()).starts_with(&location));
     let mut journal = crate::repair_journal::RepairGuard::lock(&fx.main).unwrap();
     let entry = journal.for_tree(&clone, "feat", &before, &parent).unwrap();
     let key = entry.key.clone();
@@ -5909,12 +5919,6 @@ if '--base' in sys.argv:
         .unwrap()
         .load()
         .unwrap();
-    assert!(store
-        .get_requirement_by_spec_id("BUG-1")
-        .unwrap()
-        .comments
-        .iter()
-        .any(|c| c.content.starts_with(&location)));
     assert!(store
         .get_requirement_by_spec_id("BUG-1")
         .unwrap()
