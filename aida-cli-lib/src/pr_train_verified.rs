@@ -961,8 +961,7 @@ pub(crate) fn verify_structure(
                 ],
             )?
         } else {
-            super::regen::ledger_car_tree(repo, &fork, &parent, &car.member.head)
-                .map_err(anyhow::Error::msg)?
+            super::regen::ledger_car_tree(repo, &fork, &parent, &car.member.head)?
         };
         anyhow::ensure!(
             tree.trim() == git(repo, &["rev-parse", &format!("{}^{{tree}}", car.commit)])?,
