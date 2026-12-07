@@ -1,0 +1,37 @@
+id: 01a24e6c-dc6d-77e1-bddf-039ca22930d8
+spec_id: STORY-b6b1278890774ef993d2ebc327862470-921
+title: 'Review PR-5308: [AI:claude] fix(review): limit work-item lookups and make run switching safe (Refs STORY-HOME-910 STORY-HOME-916)'
+description: |
+  Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `(no-sess`) for branch `story-home-910-lookup-limits`.
+
+  - PR: <https://github.com/joemooney/aida/pull/5308>
+  - Branch: `story-home-910-lookup-limits` → `main`
+
+  ## Slice of (Refs only — not completed by this PR)
+
+  Commit subjects carry `(Refs SPEC-ID)`: this PR is one slice of a spec that a later PR completes. Review this slice against that spec's acceptance criteria.
+
+  - STORY-B6B1278890774EF993D2EBC327862470-916
+  - STORY-B6B1278890774EF993D2EBC327862470-910
+
+  ## Acceptance
+
+  - Generate a structured review prompt with `aida review prompt --pr 5308` and verify each spec's acceptance criteria.
+  - Approve and merge, or request changes by spec id.
+  - Mark this story `completed` once the PR is merged.
+status: Approved
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-07T02:54:46.893689719Z
+modified_at: 2026-12-07T02:54:46.893689719Z
+req_type: Story
+filed_at:
+  code_sha: c84b9a37020b93b08e1f41e1760683b1e72430fc
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: d59399faf94
+  vendor: claude
+  session: 01a24459-c099-7012-aec1-290732dc800f
+  harness_version: 2.1.337 (Claude Code)
