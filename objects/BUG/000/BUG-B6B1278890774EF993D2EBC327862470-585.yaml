@@ -19,7 +19,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T11:34:22.028748274Z
-modified_at: 2026-12-07T20:05:19.398263807Z
+modified_at: 2026-12-07T20:31:15.698131866Z
 req_type: Bug
 tags:
 - disk
@@ -81,6 +81,19 @@ comments:
     Executed so far: targeted CLI fixtures and guard filters 77 passed, CI guard crate 56 passed, structural Python 7 passed, ratchet manifest 369 accounted for, fmt and diff checks passed. Native make check-ci-fast passed all 48 gates with the installed Node directory on PATH. The launcher fast gate returned 2 because node was absent from its sandbox PATH. The fd-cap test and final fixture rerun are in the launcher queue. Independent review and the product dry run on dell1 remain outstanding.
   created_at: 2026-12-07T20:05:19.398263807Z
   modified_at: 2026-12-07T20:05:19.398263807Z
+  session_id: 01a25206656d
+  harness_version: codex-cli 0.167.0
+- id: 01a25234-19fa-7283-8494-5f5947c6b8cf
+  author: dirtlab
+  content: |-
+    ## Implementer self-review follow-up
+    Reviewed HEAD: f5bdae3ae3, plus the uncommitted fast-gate repair. Combined diff against origin/main has 180 changed lines and SHA-256 0feba2f8e16a1d50ddc136cc9de2b7fe382bc5e4dad187777c9a9c23183dcb1f.
+
+    The original host gate could not resolve node. Makefile now appends the documented self-hosted runner installation’s Node 24 directory for check-ci-fast. Earlier PATH entries retain priority. Both previously failing JavaScript fixtures executed and passed inside the launcher sandbox. The sandboxed fast gate returned 0 with 48 gates passed. The mount-device parser still requires exactly two nonempty decimal components. The targeted CLI run returned test result: ok. 78 passed; 0 failed. Formatting, diff check, the 369-test ratchet manifest and the 7 structural tests passed.
+
+    The host has already made the initial implementation commit. This repair is left uncommitted for the host handoff. The original brief calls for one commit, so the host owns folding the repair into the initial commit if its publication flow would otherwise add a second. Independent review and the product dry run on dell1 are still pending.
+  created_at: 2026-12-07T20:31:15.698131866Z
+  modified_at: 2026-12-07T20:31:15.698131866Z
   session_id: 01a25206656d
   harness_version: codex-cli 0.167.0
 history:
