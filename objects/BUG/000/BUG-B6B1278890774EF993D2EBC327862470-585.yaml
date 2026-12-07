@@ -19,7 +19,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T11:34:22.028748274Z
-modified_at: 2026-12-07T22:46:47.923671430Z
+modified_at: 2026-12-07T22:58:38.860947537Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:a4769ecb
@@ -282,6 +282,14 @@ comments:
     The corrected patch passed the combined regression (1 test), the lifecycle suite (30 tests), formatting, the 369-test ratchet inventory, and the 15 structural and executable-fixture tests. Earlier runs passed 16 holder tests, 56 CI guard tests, and 75 gate-path and command-registry tests. The launcher reruns and fast gate are pending. Publication remains pending.
   created_at: 2026-12-07T22:46:47.923671430Z
   modified_at: 2026-12-07T22:46:47.923671430Z
+  session_id: 01a25285f93a
+  harness_version: codex-cli 0.167.0
+- id: 01a252bb-0915-7c13-899c-eea8c19752ac
+  author: dirtlab
+  content: |
+    Final validation for the 200-line patch reviewed above passed after the sentinel mode correction. The holder suite ran 16 tests, lifecycle GC 30, the combined scheduled floor regression 1, CI guards 56, and gate-path and command-registry suites 75. The 15 structural and executable-fixture tests, formatting, the 369-test ratchet inventory, and all 48 fast gates passed. No full CI or independent review has run on a published successor head.
+  created_at: 2026-12-07T22:58:38.860947537Z
+  modified_at: 2026-12-07T22:58:38.860947537Z
   session_id: 01a25285f93a
   harness_version: codex-cli 0.167.0
 history:
