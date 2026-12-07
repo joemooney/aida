@@ -20,12 +20,12 @@ description: |
   - Kill points injected before, during and after the store write, the orphaned child included; one spec each time. No sleeps.
 
   Order (advisor, 2026-12-06): this no longer waits for the identity design, because Joe put easy setup before strict sender checks. It starts after the bug fixes queued on 2026-12-06. Likely two slices: the double write first.
-status: NeedsAttention
+status: Approved
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T03:50:27.341891786Z
-modified_at: 2026-12-07T13:09:29.046996738Z
+modified_at: 2026-12-07T13:09:41.930582294Z
 req_type: Bug
 tags:
 - intent
@@ -67,6 +67,13 @@ comments:
     If this lane does not finish either, park the slice and bring a new design.
   created_at: 2026-12-07T13:09:23.759924943Z
   modified_at: 2026-12-07T13:09:23.759924943Z
+  session_id: 01a2507a-436c-7282-bb93-20d3f6463e99
+  harness_version: 2.1.337 (Claude Code)
+- id: 01a2509f-d5aa-7701-81b5-6de380a6ff69
+  author: joe
+  content: 'Returned from NeedsAttention to Approved via `aida queue rework`. It was punted on: design-fork: Slice 1 draft is 271 changed lines (255 additions, 16 deletions) against the binding 180-line cap. Draft saved at /tmp/BUG-dba5aefa4a8f4b11ae8f4609ac7dd19a-014-slice-1.patch. The draft covers the per-message lock, inherited writer FD, known background spawn boundaries, legacy notice, and first regression fixtures. Full validation and the remaining fault cases are outstanding. Please keep this native lane unpublished.. No triage reason was given.'
+  created_at: 2026-12-07T13:09:41.930576916Z
+  modified_at: 2026-12-07T13:09:41.930576916Z
   session_id: 01a2507a-436c-7282-bb93-20d3f6463e99
   harness_version: 2.1.337 (Claude Code)
 history:
@@ -142,14 +149,18 @@ history:
   - field_name: status
     old_value: InProgress
     new_value: NeedsAttention
+- id: 01a2509f-d5aa-7701-81b5-6dd684bdce83
+  author: joe
+  timestamp: 2026-12-07T13:09:41.930560309Z
+  session_id: 01a2507a-436c-7282-bb93-20d3f6463e99
+  harness_version: 2.1.337 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: NeedsAttention
+    new_value: Approved
 filed_at:
   code_sha: d59399faf948dd8e95a47774b80d59eeccf56f05
   branch: main
   dirty: false
   aida_version: 0.17.0
   aida_build_sha: d59399faf9
-attention_reason:
-  category: design-fork
-  detail: Slice 1 draft is 271 changed lines (255 additions, 16 deletions) against the binding 180-line cap. Draft saved at /tmp/BUG-dba5aefa4a8f4b11ae8f4609ac7dd19a-014-slice-1.patch. The draft covers the per-message lock, inherited writer FD, known background spawn boundaries, legacy notice, and first regression fixtures. Full validation and the remaining fault cases are outstanding. Please keep this native lane unpublished.
-  raised_by: implementer
-  raised_at: 2026-12-07T13:01:16.935551634Z
