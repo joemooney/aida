@@ -1,0 +1,19 @@
+{
+  "id": "8322f133-3b87-4c3f-8e6b-e1db83e72244",
+  "thread_id": "8322f133-3b87-4c3f-8e6b-e1db83e72244",
+  "from": "claude-implementer-1087",
+  "to": {
+    "kind": "agent",
+    "agent": "seat:product"
+  },
+  "timestamp": 1796622065371,
+  "body": "Integration: brief-BUG-2871-manual.md, sha 2f78a25f3b6f, for the dell1 queue after the bug fixes (advisor 22:38). Branch bug-2871-manual-check-parallel, codex, base integration, max 120 lines, no --over-wip; after the cache slice if one spec cannot have two lanes. Cache brief's current sha is 43f03989f4c5 (the earlier mail has the old one). Do not launch brief-TASK-4274-emergency.md or brief-TASK-4264-ac2a.md yet.",
+  "urgent": false,
+  "intent": "fyi",
+  "retracted": false,
+  "deleted": false,
+  "archived": false,
+  "from_source": "agent_name",
+  "from_role": "implementer",
+  "from_seat": "implementer"
+}
