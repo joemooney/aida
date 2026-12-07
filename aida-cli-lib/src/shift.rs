@@ -609,7 +609,7 @@ pub(crate) fn load_state(path: &Path) -> Result<ShiftState> {
     }
 }
 
-fn save_state_to(path: &Path, state: &ShiftState) -> Result<()> {
+pub(crate) fn save_state_to(path: &Path, state: &ShiftState) -> Result<()> {
     if let Some(parent) = path.parent() {
         std::fs::create_dir_all(parent)?;
     }
@@ -1768,6 +1768,7 @@ pub(crate) struct RealExec<'a> {
     // trace:TASK-1517 | ai:claude
     pub wave_limits: Option<crate::schedule_driver::WaveLimits>,
     pub now: DateTime<Utc>,
+    reap_state: ShiftState,
 }
 
 impl<'a> RealExec<'a> {
@@ -1788,6 +1789,7 @@ impl<'a> RealExec<'a> {
             // trace:TASK-1517 | ai:claude
             wave_limits: cfg.wave_limits_for_launch().cloned(),
             now,
+            reap_state: ShiftState::default(),
         }
     }
 }
@@ -1798,10 +1800,12 @@ impl ShiftExec for RealExec<'_> {
         resume: Option<&str>,
         deadline: Option<Instant>,
     ) -> crate::session_reap::ReapProgress {
+        let root = self.project_root.clone();
+        let mut state = std::mem::take(&mut self.reap_state);
+        state.reap_next_session = resume.map(str::to_owned);
+        let expired = || deadline.is_some_and(|end| Instant::now() >= end);
         crate::forge_lookup::with_forge_lookup_deadline_at(deadline, || {
-            crate::session_reap::reap_quiet(&self.project_root, resume, || {
-                deadline.is_some_and(|end| Instant::now() >= end)
-            })
+            crate::session_reap::reap_quiet(&root, &state, expired, |s| self.save_state(s).is_ok())
         })
     }
     fn tag_batch(&mut self, batch: &str, specs: &[String]) -> Result<()> {
@@ -3373,6 +3377,7 @@ pub(crate) fn run_tick(
     ctx.optional_allowed = fresh.optional_allowed;
     ctx.launch_allowed = fresh.launch_allowed;
     let mut exec = RealExec::new(project_root, backend, &cfg, now);
+    exec.reap_state.clone_from(&state);
     let report = if dry_run {
         let mut scratch = state.clone();
         tick_core(&cfg, &probes, &mut scratch, &ctx, &mut exec)?
