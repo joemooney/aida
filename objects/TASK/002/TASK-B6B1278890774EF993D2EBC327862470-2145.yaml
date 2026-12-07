@@ -20,7 +20,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T14:44:33.348417873Z
-modified_at: 2026-12-07T19:30:57.569870110Z
+modified_at: 2026-12-07T20:05:53.901720108Z
 req_type: Task
 tags:
 - worktree
@@ -90,6 +90,28 @@ comments:
   modified_at: 2026-12-07T14:53:46.616663224Z
   session_id: 01a250e1-bf63-7902-a2a4-5547e31cb9f5
   harness_version: 2.1.337 (Claude Code)
+- id: 01a2521c-e0cf-7681-aa2f-9f0e5a2ec5ff
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+    Reviewed HEAD: 8728867f99c3945a94d02e57b5f9b6af31ae757e. The native checkout's working diff was reviewed separately. No untracked additions were present.
+
+    AC1: [evidence: behavioral-test] Path protection and archive-ref absence are exercised in `task_2053_seat_clone_lifecycle_tests.rs:3721`. The replacement test at `worktree_dismiss.rs:398` exercises the identity recheck used by both removal calls.
+    AC2: [evidence: behavioral-test] `task_2053_seat_clone_lifecycle_tests.rs:3754` exercises a live lease, corrupt TOML, and a dangling lease symlink. The bubblewrap regression at line 3792 exercises an unknown owner and checks that the diagnostic names the salvage directory.
+    AC3: [evidence: behavioral-test] The explicit-path fixtures assert errors and retained data. The category test at `worktree_dismiss.rs:418` feeds a refusal followed by another target through the same loop used by the command. The dispatcher forwards the result in `worktree_gc.rs:2561`.
+    AC4: [evidence: behavioral-test] The bubblewrap fixture at `task_2053_seat_clone_lifecycle_tests.rs:3792` checks retention on failed salvage and release on successful removal. A lease for a different path with the same basename stays.
+
+    Adversarial pass: Git's NUL-delimited records keep path comparisons literal, including spaces. Canonical path matching prevents a lease for an unrelated directory with the same basename from being released. Unreadable records refuse before teardown. All matching leases are judged, and the release loop rereads only those leases after removal. Path and identity checks run again immediately before either removal call. The existing process scanner must succeed for an unknown owner. No new grant path or override is involved.
+
+    Review findings addressed: the former test expecting success for a missing seat now checks refusal. Its retired environment access was removed from the exact-site ratchet. The first test build found an out-of-range integer used in the foreign-namespace fixture. The fixture now uses a different representable namespace. The unchanged existing dismiss regression ran under bubblewrap.
+
+    Residual risk: the removal routines act on paths after the final caller check. Seat salvage and mail retirement leave a window in which the path can change. The older session end message about a manually removed submodule seat still refers to the retired cleanup behavior. The main-checkout and process checks are covered by temporary fixtures in this lane. Independent review remains required before integration.
+
+    Validation on the reviewed working diff: the targeted run returned 0 with eight tests passed and zero skipped, including the unchanged dismiss regression, the submodule refusal, and the new live bubblewrap salvage fixture. The gate-path, command-registry and clone-Git suite returned 0 with 75 tests passed. Formatting, the ratchet manifest (369 tests), and the seven structural tests passed. The exact fast gate returned 0 with 48 gates passed after the bundled Actions runner Node.js was added to PATH. The lane runner's attempt returned 2 because Node.js was unavailable on its PATH.
+  created_at: 2026-12-07T20:05:53.901720108Z
+  modified_at: 2026-12-07T20:05:53.901720108Z
+  session_id: 01a251fc7264
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a250f8-a8e9-7881-9cc7-0491664ab6da
   author: joe

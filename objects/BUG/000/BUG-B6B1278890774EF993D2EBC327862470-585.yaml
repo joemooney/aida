@@ -19,7 +19,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T11:34:22.028748274Z
-modified_at: 2026-12-07T19:42:50.138164769Z
+modified_at: 2026-12-07T20:05:19.398263807Z
 req_type: Bug
 tags:
 - disk
@@ -66,6 +66,23 @@ comments:
   modified_at: 2026-12-07T19:26:13.714468620Z
   session_id: 01a251c9-b665-7161-8ab9-6aeb38b1fc05
   harness_version: 2.1.337 (Claude Code)
+- id: 01a2521c-59f6-72c3-a5c7-34756b3745c5
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: 796877ff0fc61233c255a07ee8b03fe6e75581f1 (origin/main). Also reviewed the uncommitted native-seat patch, SHA-256 fbef22341c2b80c9cd36e018d3287f0c70afefbb701106e3c5748358dc7c23ad. No commits ahead of origin/main or untracked additions. Diff totals 180 changed lines.
+
+    AC1: [evidence: behavioral-test] The mount-inventory regression at aida-cli-lib/src/worktree_lifecycle_gc.rs:2718 passed. It exercises denied file inspection with a clear component-prefix lookalike, mounted root and mount point, all three overlay path options, denied mountinfo and a torn final line. The strict cache check refuses the same fake process. The end-to-end target fixture at worktree_lifecycle_gc.rs:2749 reports the ended mode-000 overlay eligible. Only lane-overlay target_verdict opts into the exception.
+
+    AC2: [evidence: behavioral-test] The same target fixture passed removal of the mode-000 work/work directory and verified the outside symlink target remained at mode 0500. main already restores directory permissions through the pinned non-symlink handle. The disk-floor path shares target_verdict and remove_target. The fixture now restores its own permissions after each assertion for tempdir teardown. A final rerun includes the disk-floor fixture and is queued.
+
+    Probes: mount paths stay byte-preserving through octal decoding and use component comparisons. The per-PID reader requires a complete nonempty inventory and refuses ambiguous legacy option paths. Zero entries, denied reads, malformed rows and truncated reads fail closed. Multiple mounts and lower layers are checked. Same-user permission evidence comes from proc metadata, and successful reads still check for holders. The fd cap has no mountinfo override. Worktree and ordinary cache callers supply no exception. Existing ownership, mount and identity rechecks still guard the removal call.
+
+    Executed so far: targeted CLI fixtures and guard filters 77 passed, CI guard crate 56 passed, structural Python 7 passed, ratchet manifest 369 accounted for, fmt and diff checks passed. Native make check-ci-fast passed all 48 gates with the installed Node directory on PATH. The launcher fast gate returned 2 because node was absent from its sandbox PATH. The fd-cap test and final fixture rerun are in the launcher queue. Independent review and the product dry run on dell1 remain outstanding.
+  created_at: 2026-12-07T20:05:19.398263807Z
+  modified_at: 2026-12-07T20:05:19.398263807Z
+  session_id: 01a25206656d
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a251f3-c21d-7123-9770-3e93e569994c
   author: joe
