@@ -1,55 +1,77 @@
 id: 01a25199-26c6-7a23-95e4-766e75ad90f7
 spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-085
 title: 'Review PR-5370: [AI:codex] fix(lane): give a finished session 300 seconds to end and report what is on disk (Refs BUG-2868)'
-description: |
-  Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a25166`) for branch `bug-2868-s3`.
+description: 'Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a25166`) for branch `bug-2868-s3`.
+
 
   - PR: <https://github.com/joemooney/aida/pull/5370>
+
   - Branch: `bug-2868-s3` → `main`
+
 
   ## Slice of (Refs only — not completed by this PR)
 
-  Commit subjects carry `(Refs SPEC-ID)`: this PR is one slice of a spec that a later PR completes. Review this slice against that spec's acceptance criteria.
+
+  Commit subjects carry `(Refs SPEC-ID)`: this PR is one slice of a spec that a later PR completes. Review this slice against that spec''s acceptance criteria.
+
 
   - BUG-2868
 
+
   ## Acceptance
 
-  - Generate a structured review prompt with `aida review prompt --pr 5370` and verify each spec's acceptance criteria.
+
+  - Generate a structured review prompt with `aida review prompt --pr 5370` and verify each spec''s acceptance criteria.
+
   - Approve and merge, or request changes by spec id.
+
   - Mark this story `completed` once the PR is merged.
+
+  '
 status: Completed
 priority: Medium
 owner: ''
 feature: Uncategorized
-created_at: 2026-12-07T17:42:01.158913004Z
-modified_at: 2026-12-07T20:28:24.281733077Z
+created_at: 2026-12-07 17:42:01.158913+00:00
+modified_at: 2026-12-07 20:28:24.281733+00:00
 req_type: Story
 relationships:
 - rel_type:
     custom: covers
   target_id: 01a24d09-257b-7fa0-98a6-a72937e54de1
-  created_at: 2026-12-07T17:42:27.233596358Z
+  created_at: 2026-12-07 17:42:27.233596+00:00
   created_by: dirtlab
 comments:
 - id: 01a25231-7b59-7d70-8dbf-5fff1fa0d192
   author: aida-auto-bump
   content: 'Auto-completed: PR #5370 is merged on the forge (its merge commit was outside the local scan window).'
-  created_at: 2026-12-07T20:28:24.281956816Z
-  modified_at: 2026-12-07T20:28:24.281956816Z
+  created_at: 2026-12-07 20:28:24.281956+00:00
+  modified_at: 2026-12-07 20:28:24.281956+00:00
   session_id: 01a251c9-b665-7161-8ab9-6aeb38b1fc05
   harness_version: 2.1.337 (Claude Code)
+- id: 01a25234-84a0-7210-a909-22174356ffec
+  author: aida-auto-bump
+  content: 'Auto-completed: PR #5370 is merged on the forge (its merge commit was outside the local scan window).'
+  created_at: 2026-12-07 20:31:43.264753+00:00
+  modified_at: 2026-12-07 20:31:43.264753+00:00
 history:
 - id: 01a25199-9fb1-7d10-b611-e065f1e370cb
   author: dirtlab
-  timestamp: 2026-12-07T17:42:32.113339857Z
+  timestamp: 2026-12-07 17:42:32.113339+00:00
   session_id: 01a2516692a5
   changes: []
 - id: 01a25231-7b59-7d70-8dbf-600fc4e8d4b5
   author: aida-auto-bump
-  timestamp: 2026-12-07T20:28:24.281962951Z
+  timestamp: 2026-12-07 20:28:24.281962+00:00
   session_id: 01a251c9-b665-7161-8ab9-6aeb38b1fc05
   harness_version: 2.1.337 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: Draft
+    new_value: Completed
+- id: 01a25234-84a0-7210-a909-222e83cf470a
+  author: aida-auto-bump
+  timestamp: 2026-12-07 20:31:43.264761+00:00
   changes:
   - field_name: status
     old_value: Draft
@@ -63,4 +85,4 @@ filed_at:
   session: 01a2516692a5
 implementation_info:
   implemented: false
-  completed_at: 2026-12-07T20:28:24.281955136Z
+  completed_at: 2026-12-07 20:28:24.281955+00:00
