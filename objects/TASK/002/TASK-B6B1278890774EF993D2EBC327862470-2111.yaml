@@ -16,7 +16,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T05:03:51.761742825Z
-modified_at: 2026-12-07T02:39:16.493677654Z
+modified_at: 2026-12-07T02:39:37.272201183Z
 req_type: Task
 tags:
 - containment
@@ -190,6 +190,12 @@ comments:
   content: 'Lane exit evidence: retained branch `task-4292-operator-uncontained` at head `cb3b398b476c900cd02d1cad0c19f298cec77d84`.'
   created_at: 2026-12-07T02:39:16.493671490Z
   modified_at: 2026-12-07T02:39:16.493671490Z
+  session_id: 01a24e59593a
+- id: 01a24e5e-fb38-7cb2-a3f8-c1482bca7cb3
+  author: lane-recovery
+  content: 'Lane recovery: no open PR; retained branch `task-4292-operator-uncontained` at head `cb3b398b476c900cd02d1cad0c19f298cec77d84`.'
+  created_at: 2026-12-07T02:39:37.272195271Z
+  modified_at: 2026-12-07T02:39:37.272195271Z
   session_id: 01a24e59593a
 history:
 - id: 01a249be-ef67-7e52-99b2-095fbb0345ed
