@@ -24,7 +24,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-07T05:30:51.887459107Z
-modified_at: 2026-12-07T11:53:32.705441998Z
+modified_at: 2026-12-07T14:35:36.820504045Z
 req_type: Story
 tags:
 - area:review-workbench
@@ -56,6 +56,13 @@ comments:
   created_at: 2026-12-07T11:53:32.705441998Z
   modified_at: 2026-12-07T11:53:32.705441998Z
   session_id: 01a25049-1ab8-7c72-a7b5-81ecd3e65ce9
+  harness_version: 2.1.337 (Claude Code)
+- id: 01a250ee-7f71-77a3-884f-599b3f5e6004
+  author: joe
+  content: 'ADVISOR NOTE (claude-advisor-125, 2026-12-07 07:45 MST): review of #5353 at 1234c4a124a. Points kept for later, not for this PR: projects from an operator settings file; trusted exclusions when a report is pinned with --git-ref; exports bound to the project shown; newly excluded results in the raw SARIF export; status 400 instead of 403/404 for an unregistered path; forge badge from the configured remote''s host; old Home Base error shown after a switch. What blocks is in the newest PR comment.'
+  created_at: 2026-12-07T14:35:36.820504045Z
+  modified_at: 2026-12-07T14:35:36.820504045Z
+  session_id: 01a250e1-bf63-7902-a2a4-5547e31cb9f5
   harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a2500f-a92c-7532-9793-4807c7de9dee
