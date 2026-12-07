@@ -34,7 +34,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T20:26:14.779276861Z
-modified_at: 2026-12-07T01:39:18.434858613Z
+modified_at: 2026-12-07T01:39:34.215544720Z
 req_type: Bug
 comments:
 - id: 01a24d13-4556-72a1-ace0-e6d26c3941bc
@@ -387,6 +387,12 @@ comments:
   content: 'Lane exit evidence: retained branch `bug-2868-finish-missing-seat` at head `9682d24af72306f06c2fb7cebb2af0687771812d`.'
   created_at: 2026-12-07T01:39:18.434855295Z
   modified_at: 2026-12-07T01:39:18.434855295Z
+  session_id: 01a24ddafb32
+- id: 01a24e28-00c7-7271-acc1-6d27bb5a972f
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `bug-2868-finish-missing-seat` at head `unavailable`.'
+  created_at: 2026-12-07T01:39:34.215541427Z
+  modified_at: 2026-12-07T01:39:34.215541427Z
   session_id: 01a24ddafb32
 history:
 - id: 01a24d0e-7308-7972-b8a0-266673848376
