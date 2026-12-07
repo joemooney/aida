@@ -3,12 +3,9 @@
 //!
 //! The signed-off direction is that implementer lanes hold no push or
 //! forge-write credentials and the host publisher is the only write path.
-//! This module is the policy half only: the `[lanes] credential_mode` knob
-//! and one pure function that turns (role, vehicle, mode) into env removals,
-//! env overrides and home-relative mask paths. Applying it is later work
-//! (contained Claude wiring beside `launch/contained.rs`'s
-//! `host_vendor_state_masks`, native vehicle wiring in `vendors/profile.rs`);
-//! until then nothing outside the tests reads it.
+//! This module defines `[lanes] credential_mode` and the pure policy for env
+//! removals and overrides, Git config, host-home masks and private gh config.
+//! Launchers will apply the policy in a later slice.
 // trace:BUG-2633 | ai:claude
 
 use std::fmt;
@@ -101,6 +98,8 @@ pub(crate) struct CredentialPosture {
     pub(crate) env_override: Vec<(&'static str, &'static str)>,
     /// Paths relative to the host home that must be unreadable to the child.
     pub(crate) mask_paths: Vec<PathBuf>,
+    /// Set the child's `GH_CONFIG_DIR` to an empty, launch-owned directory.
+    pub(crate) empty_gh_config_dir: bool,
     /// Git config keys to force through `GIT_CONFIG_COUNT` env. Kept apart
     /// from `env_override` because a second `GIT_CONFIG_COUNT` replaces the
     /// first: wiring must append these to the seat's forced keys
@@ -113,6 +112,7 @@ impl CredentialPosture {
         self.env_remove.is_empty()
             && self.env_override.is_empty()
             && self.mask_paths.is_empty()
+            && !self.empty_gh_config_dir
             && self.git_config.is_empty()
     }
 }
@@ -127,6 +127,7 @@ const CREDENTIAL_ENV: &[&str] = &[
     "GITHUB_ENTERPRISE_TOKEN",
     "AIDA_GITHUB_TOKEN",
     "AIDA_GITLAB_TOKEN",
+    "GITLAB_TOKEN",
     "GIT_ASKPASS",
     "SSH_ASKPASS",
     "SSH_AUTH_SOCK",
@@ -140,9 +141,9 @@ const CREDENTIAL_ENV: &[&str] = &[
 const CREDENTIAL_OVERRIDES: &[(&str, &str)] =
     &[("GIT_TERMINAL_PROMPT", "0"), ("GCM_INTERACTIVE", "never")];
 
-/// An empty `credential.helper` clears every inherited helper.
-// trace:BUG-2633 | ai:claude
-const CREDENTIAL_GIT_CONFIG: &[(&str, &str)] = &[("credential.helper", "")];
+/// Clear inherited credential helpers and disable configured askpass.
+// trace:BUG-2633 trace:TASK-4306 | ai:codex
+const CREDENTIAL_GIT_CONFIG: &[(&str, &str)] = &[("credential.helper", ""), ("core.askPass", "")];
 
 /// Host-home credential stores: gh's login, SSH keys, git's plaintext store
 /// and netrc.
@@ -177,6 +178,7 @@ pub(crate) fn lane_credential_posture(
         env_remove: CREDENTIAL_ENV.to_vec(),
         env_override: CREDENTIAL_OVERRIDES.to_vec(),
         mask_paths: CREDENTIAL_MASKS.iter().map(PathBuf::from).collect(),
+        empty_gh_config_dir: true,
         git_config: CREDENTIAL_GIT_CONFIG.to_vec(),
     }
 }
@@ -192,7 +194,7 @@ mod tests {
         M::from_config(&toml::from_str(body).expect("fixture toml"))
     }
 
-    // trace:BUG-2633 | ai:claude
+    // trace:BUG-2633 trace:TASK-4306 | ai:codex
     #[test]
     fn credential_mode_parses_supported_values_and_defaults_to_ambient() {
         assert_eq!(
@@ -208,7 +210,7 @@ mod tests {
         assert_eq!(mode("[lanes]\nother = 1\n"), Ok(M::Ambient));
     }
 
-    // trace:BUG-2633 | ai:claude
+    // trace:BUG-2633 trace:TASK-4306 | ai:codex
     #[test]
     fn credential_mode_unknown_values_are_typed_errors_not_ambient() {
         for bad in ["hostonly", "Host-Only", " warn", "", "ambient ", "off"] {
@@ -227,7 +229,7 @@ mod tests {
         );
     }
 
-    // trace:BUG-2633 | ai:claude
+    // trace:BUG-2633 trace:TASK-4306 | ai:codex
     #[test]
     fn posture_matrix_scopes_only_implementer_in_warn_or_host_only() {
         let roles = [
@@ -238,41 +240,55 @@ mod tests {
             S::Product,
             S::Trivial,
         ];
-        let reference = lane_credential_posture(S::Implementer, V::Aida, M::HostOnly);
+        let empty = CredentialPosture {
+            env_remove: vec![],
+            env_override: vec![],
+            mask_paths: vec![],
+            empty_gh_config_dir: false,
+            git_config: vec![],
+        };
+        let scoped = CredentialPosture {
+            env_remove: vec![
+                "GH_TOKEN",
+                "GITHUB_TOKEN",
+                "GH_ENTERPRISE_TOKEN",
+                "GITHUB_ENTERPRISE_TOKEN",
+                "AIDA_GITHUB_TOKEN",
+                "AIDA_GITLAB_TOKEN",
+                "GITLAB_TOKEN",
+                "GIT_ASKPASS",
+                "SSH_ASKPASS",
+                "SSH_AUTH_SOCK",
+                "GIT_SSH",
+                "GIT_SSH_COMMAND",
+                "GIT_CONFIG_PARAMETERS",
+            ],
+            env_override: vec![("GIT_TERMINAL_PROMPT", "0"), ("GCM_INTERACTIVE", "never")],
+            mask_paths: [".config/gh", ".ssh", ".git-credentials", ".netrc"]
+                .map(PathBuf::from)
+                .to_vec(),
+            empty_gh_config_dir: true,
+            git_config: vec![("credential.helper", ""), ("core.askPass", "")],
+        };
+        let cases = [
+            (M::Ambient, &empty),
+            (M::Warn, &scoped),
+            (M::HostOnly, &scoped),
+        ];
         for role in roles {
             for vehicle in [V::Aida, V::Native, V::None] {
-                for m in [M::Ambient, M::Warn, M::HostOnly] {
+                for (m, implementer_policy) in cases {
                     let p = lane_credential_posture(role, vehicle, m);
                     let cell = format!("{role:?} {vehicle:?} {m:?}");
-                    if role != S::Implementer || m == M::Ambient {
-                        assert_eq!(p, CredentialPosture::default(), "{cell}");
-                        assert!(p.is_empty(), "{cell}");
+                    let expected = if role == S::Implementer {
+                        implementer_policy
                     } else {
-                        assert_eq!(p, reference, "{cell}");
-                    }
+                        &empty
+                    };
+                    assert_eq!(&p, expected, "{cell}");
+                    assert_eq!(p.is_empty(), expected == &empty, "{cell}");
                 }
             }
         }
-        for var in [
-            "GH_TOKEN",
-            "GITHUB_TOKEN",
-            "GH_ENTERPRISE_TOKEN",
-            "GIT_ASKPASS",
-            "SSH_AUTH_SOCK",
-            "GIT_SSH_COMMAND",
-            "GIT_CONFIG_PARAMETERS",
-        ] {
-            assert!(reference.env_remove.contains(&var), "{var}");
-        }
-        let o = &reference.env_override;
-        assert!(o.contains(&("GIT_TERMINAL_PROMPT", "0")));
-        // An override must not be undone by a removal of the same key, and
-        // must never replace the seat's forced GIT_CONFIG_COUNT slots.
-        assert!(o.iter().all(|(k, _)| !reference.env_remove.contains(k)));
-        assert!(o.iter().all(|(k, _)| !k.starts_with("GIT_CONFIG_")));
-        assert_eq!(reference.git_config, [("credential.helper", "")]);
-        let masks = [".config/gh", ".ssh", ".git-credentials", ".netrc"];
-        let masks: Vec<PathBuf> = masks.iter().map(PathBuf::from).collect();
-        assert_eq!(reference.mask_paths, masks);
     }
 }
