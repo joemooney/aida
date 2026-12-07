@@ -4248,7 +4248,13 @@ async function openPrCommentModal() {
     if (cbDismissed) {
       cbDismissed.addEventListener("change", () => {
         pubState.includeDismissed = cbDismissed.checked;
-        pubState.findingIds = null;
+        // Keep the choices already made; only the dismissed findings change.
+        // trace:STORY-3557 | ai:antigravity
+        if (pubState.findingIds) {
+          const dismissed = p.finding_options.filter(f => f.status === "dismissed").map(f => f.id);
+          const kept = pubState.findingIds.filter(id => !dismissed.includes(id));
+          pubState.findingIds = pubState.includeDismissed ? kept.concat(dismissed) : kept;
+        }
         updatePreview();
       });
     }

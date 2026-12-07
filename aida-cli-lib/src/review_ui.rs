@@ -1960,11 +1960,14 @@ impl WorkbenchState {
                     code_span(&f.path),
                     fenced(body_raw.trim()),
                 );
+                // A waived finding's reason is the waiver itself.
+                // trace:STORY-3557 | ai:antigravity
+                let waived = f.status == "acknowledged" || f.ack_comment_line.is_some();
                 if let Some(reason) = f
                     .dismiss_reason
                     .as_deref()
                     .map(str::trim)
-                    .filter(|s| !s.is_empty())
+                    .filter(|s| !s.is_empty() && (req.include_waivers || !waived))
                 {
                     item.push_str("  Disposition:\n");
                     item.push_str(&fenced(reason));
@@ -4878,6 +4881,7 @@ pub fn discount(price: u64, off: u64) -> u64 {
         state.findings[0].ack_comment_line =
             Some("// aida-review:allow(security) ```\n<img src=x onerror=alert(1)>".into());
         state.findings[0].status = "acknowledged".into();
+        state.findings[0].dismiss_reason = Some("waiver-reason".into());
 
         // The preview keeps hostile Markdown/HTML inside expanded backtick fences.
         let token = state.token.clone();
@@ -4885,7 +4889,7 @@ pub fn discount(price: u64, off: u64) -> u64 {
         let addr = listener.local_addr().unwrap();
         let port = addr.port();
         let handle = std::thread::spawn(move || {
-            serve_workbench(&listener, port, &mut state, Some(4));
+            serve_workbench(&listener, port, &mut state, Some(5));
         });
 
         let post_api = |endpoint: &str, payload: &str| {
@@ -4909,6 +4913,13 @@ pub fn discount(price: u64, off: u64) -> u64 {
             "expected 4-tick suggestion fence:\n{md}"
         );
         assert!(md.contains("### In-Code Waivers"), "missing waivers:\n{md}");
+        assert!(md.contains("Disposition:"), "missing reason:\n{md}");
+
+        // Without waivers the finding stays, but its waiver text goes.
+        let (st, _, body) = post_api("/api/pr-comment-preview", r#"{"include_waivers":false}"#);
+        assert_eq!(st, 200, "{body}");
+        assert!(body.contains("org-admins"), "{body}");
+        assert!(!body.contains("waiver-reason"), "{body}");
 
         // Nothing is chosen: the hostile finding leaves the comment.
         let (st, _, body) = post_api(
