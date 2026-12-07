@@ -364,7 +364,12 @@ pub(crate) fn git_common_dir(root: &Path) -> Result<PathBuf> {
         root,
         &[OsStr::new("rev-parse"), OsStr::new("--git-common-dir")],
     )?;
-    let p = PathBuf::from(String::from_utf8_lossy(&raw).trim());
+    let trimmed = raw
+        .strip_suffix(b"\n")
+        .unwrap_or(&raw)
+        .strip_suffix(b"\r")
+        .unwrap_or_else(|| raw.strip_suffix(b"\n").unwrap_or(&raw));
+    let p = bytes_to_path_buf(trimmed);
     Ok(if p.is_absolute() { p } else { root.join(p) })
 }
 
@@ -1386,54 +1391,86 @@ fn list_local_branches(
     items
 }
 
+fn bytes_to_path_buf(raw: &[u8]) -> PathBuf {
+    #[cfg(unix)]
+    {
+        use std::os::unix::ffi::OsStrExt;
+        PathBuf::from(OsStr::from_bytes(raw))
+    }
+    #[cfg(not(unix))]
+    {
+        PathBuf::from(String::from_utf8_lossy(raw).into_owned())
+    }
+}
+
 fn list_repo_worktrees(root: &Path) -> Vec<HomeBaseWorktreeItem> {
-    let Ok(raw) = git_run(
-        root,
-        &[
-            OsStr::new("worktree"),
-            OsStr::new("list"),
-            OsStr::new("--porcelain"),
-        ],
-    ) else {
-        return Vec::new();
+    list_repo_worktrees_with(root, |args| git_run(root, args))
+}
+
+fn list_repo_worktrees_with<F>(root: &Path, mut run: F) -> Vec<HomeBaseWorktreeItem>
+where
+    F: FnMut(&[&OsStr]) -> Result<Vec<u8>>,
+{
+    let (raw, nul_delimited) = match run(&[
+        OsStr::new("worktree"),
+        OsStr::new("list"),
+        OsStr::new("--porcelain"),
+        OsStr::new("-z"),
+    ]) {
+        Ok(bytes) => (bytes, true),
+        Err(_) => {
+            // Git < 2.36 does not support `worktree list --porcelain -z`; fall back to
+            // newline-delimited `--porcelain` so ordinary linked worktrees stay listed.
+            let Ok(bytes) = run(&[
+                OsStr::new("worktree"),
+                OsStr::new("list"),
+                OsStr::new("--porcelain"),
+            ]) else {
+                return Vec::new();
+            };
+            (bytes, false)
+        }
     };
     let current_canon = std::fs::canonicalize(root).unwrap_or_else(|_| root.to_path_buf());
+    let common_dir = git_common_dir(root).ok();
+    parse_worktree_list_porcelain(&raw, nul_delimited, &current_canon, common_dir.as_deref())
+}
+
+fn parse_worktree_list_porcelain(
+    raw: &[u8],
+    nul_delimited: bool,
+    current_canon: &Path,
+    common_dir: Option<&Path>,
+) -> Vec<HomeBaseWorktreeItem> {
     let mut items = Vec::new();
-    let text = String::from_utf8_lossy(&raw);
-    for block in text.split("\n\n") {
-        let mut wt_path: Option<String> = None;
-        let mut head_sha = String::new();
-        let mut branch = String::new();
-        let mut is_bare = false;
-        for line in block.lines() {
-            if let Some(p) = line.strip_prefix("worktree ") {
-                wt_path = Some(p.trim().to_string());
-            } else if let Some(h) = line.strip_prefix("HEAD ") {
-                head_sha = h.trim().to_string();
-            } else if let Some(b) = line.strip_prefix("branch ") {
-                let raw_b = b.trim();
-                branch = raw_b
-                    .strip_prefix("refs/heads/")
-                    .unwrap_or(raw_b)
-                    .to_string();
-            } else if line.trim() == "bare" {
-                is_bare = true;
-            }
+    let mut wt_path: Option<PathBuf> = None;
+    let mut head_sha = String::new();
+    let mut branch = String::new();
+    let mut is_bare = false;
+
+    let mut flush_stanza = |wt_path: &mut Option<PathBuf>,
+                            head_sha: &mut String,
+                            branch: &mut String,
+                            is_bare: &mut bool| {
+        let taken_path = wt_path.take();
+        let taken_head = std::mem::take(head_sha);
+        let taken_branch = std::mem::take(branch);
+        let bare = std::mem::replace(is_bare, false);
+        if bare {
+            return;
         }
-        if is_bare {
-            continue;
-        }
-        let Some(p) = wt_path else {
-            continue;
+        let Some(pb) = taken_path else {
+            return;
         };
-        if branch == "aida-store"
-            || branch == "aida/reviews"
-            || p.contains("aida-review-worktrees")
-            || p.ends_with("/.aida-store")
+        let display_path = pb.to_string_lossy().into_owned();
+        if taken_branch == "aida-store"
+            || taken_branch == "aida/reviews"
+            || display_path.contains("aida-review-worktrees")
+            || is_ephemeral_review_worktree(common_dir, &pb, taken_branch.is_empty())
+            || display_path.ends_with("/.aida-store")
         {
-            continue;
+            return;
         }
-        let pb = PathBuf::from(&p);
         let canon = std::fs::canonicalize(&pb).unwrap_or_else(|_| pb.clone());
         let is_current = canon == current_canon;
         let dirty_tracked_files = if pb.is_dir() {
@@ -1442,17 +1479,47 @@ fn list_repo_worktrees(root: &Path) -> Vec<HomeBaseWorktreeItem> {
             0
         };
         items.push(HomeBaseWorktreeItem {
-            path: p,
-            branch: if branch.is_empty() {
+            path: display_path,
+            branch: if taken_branch.is_empty() {
                 "(detached)".to_string()
             } else {
-                branch
+                taken_branch
             },
-            head_sha,
+            head_sha: taken_head,
             is_current,
             dirty_tracked_files,
         });
+    };
+
+    let sep = if nul_delimited { 0u8 } else { b'\n' };
+    for raw_field in raw.split(|&b| b == sep) {
+        let field = if nul_delimited {
+            raw_field
+        } else {
+            raw_field.strip_suffix(b"\r").unwrap_or(raw_field)
+        };
+        if field.is_empty() {
+            flush_stanza(&mut wt_path, &mut head_sha, &mut branch, &mut is_bare);
+            continue;
+        }
+        if let Some(rest) = field.strip_prefix(b"worktree ") {
+            if !rest.is_empty() {
+                wt_path = Some(bytes_to_path_buf(rest));
+            }
+        } else if let Some(rest) = field.strip_prefix(b"HEAD ") {
+            head_sha = String::from_utf8_lossy(rest).trim().to_string();
+        } else if let Some(rest) = field.strip_prefix(b"branch ") {
+            let raw_b = String::from_utf8_lossy(rest);
+            let trimmed = raw_b.trim();
+            branch = trimmed
+                .strip_prefix("refs/heads/")
+                .unwrap_or(trimmed)
+                .to_string();
+        } else if field == b"bare" {
+            is_bare = true;
+        }
     }
+    flush_stanza(&mut wt_path, &mut head_sha, &mut branch, &mut is_bare);
     items.sort_by_key(|w| !w.is_current);
     items
 }
@@ -1568,12 +1635,429 @@ pub(crate) fn build_home_base_snapshot(
     })
 }
 
+const EPHEMERAL_REVIEW_WT_PARENT_PREFIX: &str = "aida-review-wt-";
+const EPHEMERAL_REVIEW_WT_LEAF_PREFIX: &str = "aida-ephemeral-";
+/// Zero-byte directory sentinel placed inside our private `0700` temp parent AND
+/// inside `<git-common-dir>/worktrees/<admin-dir>/` so any authorized reader of
+/// the shared Git worktree registration (including another Unix UID unable to
+/// traverse the private `0700` checkout parent) can reliably distinguish
+/// AIDA-owned ephemeral review checkouts from colliding user-owned detached checkouts.
+const EPHEMERAL_REVIEW_WT_SENTINEL_DIR: &str = ".aida-ephemeral-review-wt";
+
+fn path_contains_newline(path: &Path) -> bool {
+    #[cfg(unix)]
+    {
+        use std::os::unix::ffi::OsStrExt;
+        path.as_os_str()
+            .as_bytes()
+            .iter()
+            .any(|&b| b == b'\n' || b == b'\r')
+    }
+    #[cfg(not(unix))]
+    {
+        let s = path.to_string_lossy();
+        s.contains('\n') || s.contains('\r')
+    }
+}
+
+fn is_safe_temp_base(canon: &Path) -> bool {
+    if !canon.is_dir() || path_contains_newline(canon) {
+        return false;
+    }
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::MetadataExt;
+        // SAFETY: geteuid has no preconditions.
+        let me = unsafe { libc::geteuid() };
+        for anc in canon.ancestors() {
+            let Ok(meta) = std::fs::symlink_metadata(anc) else {
+                return false;
+            };
+            if !meta.file_type().is_dir() {
+                return false;
+            }
+            let uid = meta.uid();
+            let mode = meta.mode();
+            if uid != me && uid != 0 {
+                return false;
+            }
+            let root_sticky = uid == 0 && (mode & 0o1000 != 0);
+            if (mode & 0o002 != 0) && !root_sticky {
+                return false;
+            }
+            if (mode & 0o020 != 0) && !root_sticky {
+                return false;
+            }
+        }
+    }
+    true
+}
+
+fn has_git_admin_ephemeral_sentinel(common_dir: &Path, wt_path: &Path) -> bool {
+    let wt_admin_root = common_dir.join("worktrees");
+    let Ok(entries) = std::fs::read_dir(&wt_admin_root) else {
+        return false;
+    };
+    let expected_gitfile = wt_path.join(".git");
+    for entry in entries.flatten() {
+        let admin_dir = entry.path();
+        if !std::fs::symlink_metadata(admin_dir.join(EPHEMERAL_REVIEW_WT_SENTINEL_DIR))
+            .is_ok_and(|m| m.file_type().is_dir())
+        {
+            continue;
+        }
+        let Ok(raw_gitdir) = std::fs::read(admin_dir.join("gitdir")) else {
+            continue;
+        };
+        let trimmed = raw_gitdir
+            .strip_suffix(b"\n")
+            .unwrap_or(&raw_gitdir)
+            .strip_suffix(b"\r")
+            .unwrap_or_else(|| raw_gitdir.strip_suffix(b"\n").unwrap_or(&raw_gitdir));
+        let recorded = bytes_to_path_buf(trimmed);
+        if recorded == expected_gitfile {
+            return true;
+        }
+    }
+    false
+}
+
+fn is_ephemeral_review_worktree(common_dir: Option<&Path>, path: &Path, is_detached: bool) -> bool {
+    if !is_detached {
+        return false;
+    }
+    let Some(leaf) = path.file_name().and_then(|n| n.to_str()) else {
+        return false;
+    };
+    let Some(parent) = path.parent() else {
+        return false;
+    };
+    let Some(parent_name) = parent.file_name().and_then(|n| n.to_str()) else {
+        return false;
+    };
+    if !leaf.starts_with(EPHEMERAL_REVIEW_WT_LEAF_PREFIX)
+        || !parent_name.starts_with(EPHEMERAL_REVIEW_WT_PARENT_PREFIX)
+    {
+        return false;
+    }
+    if std::fs::symlink_metadata(parent.join(EPHEMERAL_REVIEW_WT_SENTINEL_DIR))
+        .is_ok_and(|meta| meta.file_type().is_dir())
+    {
+        return true;
+    }
+    common_dir.is_some_and(|cd| has_git_admin_ephemeral_sentinel(cd, path))
+}
+
+fn select_temp_base_outside_git_common_dir(
+    common_dir_canon: &Path,
+    preferred_base: Option<&Path>,
+) -> Result<PathBuf> {
+    let mut candidates: Vec<PathBuf> = Vec::new();
+    if let Some(pref) = preferred_base {
+        candidates.push(pref.to_path_buf());
+    }
+    candidates.push(std::env::temp_dir());
+    #[cfg(unix)]
+    candidates.push(PathBuf::from("/tmp"));
+
+    for cand in candidates {
+        if let Ok(canon) = std::fs::canonicalize(&cand) {
+            if is_safe_temp_base(&canon) && !canon.starts_with(common_dir_canon) {
+                return Ok(canon);
+            }
+        }
+    }
+    bail!(
+        "no safe temporary directory outside git common directory `{}` is available for isolated review worktree",
+        common_dir_canon.display()
+    )
+}
+
+#[cfg(unix)]
+fn dir_owner_dev_ino(path: &Path) -> Option<(u32, u64, u64)> {
+    use std::os::unix::fs::MetadataExt;
+    let meta = std::fs::symlink_metadata(path).ok()?;
+    if !meta.file_type().is_dir() {
+        return None;
+    }
+    Some((meta.uid(), meta.dev(), meta.ino()))
+}
+
+/// Owned isolated detached review worktree created inside a private (`0700`) temporary
+/// parent strictly outside `<git-common-dir>`.
+///
+/// Cleanup verifies parent and checkout ownership/identity before running `git worktree remove`
+/// so a replaced ancestor can never redirect forced deletion outside the owned checkout;
+/// if Git refuses (for example on a locked worktree), the checkout and parent directory are
+/// preserved intact and an error is surfaced.
+// trace:BUG-2874 | ai:antigravity
+struct IsolatedReviewWorktree {
+    root: PathBuf,
+    wt_parent_canon: PathBuf,
+    wt_path: PathBuf,
+    #[cfg(unix)]
+    wt_parent_id: (u32, u64, u64),
+    #[cfg(unix)]
+    wt_dir_id: Option<(u32, u64, u64)>,
+    wt_parent: Option<tempfile::TempDir>,
+}
+
+impl IsolatedReviewWorktree {
+    fn path(&self) -> &Path {
+        &self.wt_path
+    }
+
+    fn parent_path(&self) -> Option<&Path> {
+        self.wt_parent.as_ref().map(|d| d.path())
+    }
+
+    fn verify_cleanup_identity(&self) -> Result<()> {
+        #[cfg(unix)]
+        {
+            // SAFETY: geteuid has no preconditions.
+            let me = unsafe { libc::geteuid() };
+            let Some(cur_parent) = dir_owner_dev_ino(&self.wt_parent_canon) else {
+                bail!(
+                    "refusing forced cleanup: temporary parent `{}` is missing or not a real directory",
+                    self.wt_parent_canon.display()
+                );
+            };
+            if cur_parent != self.wt_parent_id || cur_parent.0 != me {
+                bail!(
+                    "refusing forced cleanup: temporary parent `{}` ownership or identity changed",
+                    self.wt_parent_canon.display()
+                );
+            }
+            if let Some(expected_wt) = self.wt_dir_id {
+                let Some(cur_wt) = dir_owner_dev_ino(&self.wt_path) else {
+                    bail!(
+                        "refusing forced cleanup: worktree `{}` is missing or not a real directory",
+                        self.wt_path.display()
+                    );
+                };
+                if cur_wt != expected_wt || cur_wt.0 != me {
+                    bail!(
+                        "refusing forced cleanup: worktree `{}` ownership or identity changed",
+                        self.wt_path.display()
+                    );
+                }
+            }
+        }
+        Ok(())
+    }
+
+    fn cleanup(&mut self) -> Result<()> {
+        if self.wt_parent.is_none() {
+            return Ok(());
+        }
+        if let Err(id_err) = self.verify_cleanup_identity() {
+            if let Some(parent) = self.wt_parent.take() {
+                let _ = parent.keep();
+            }
+            return Err(id_err);
+        }
+        let output = build_host_git_cmd(
+            &self.root,
+            &[
+                OsStr::new("worktree"),
+                OsStr::new("remove"),
+                OsStr::new("--force"),
+                self.wt_path.as_os_str(),
+            ],
+        )
+        .output();
+        match output {
+            Ok(out) if out.status.success() => {
+                // Git unregistered and removed the worktree; now delete the private temp parent
+                // and surface any removal error instead of silently discarding it.
+                if let Some(parent) = self.wt_parent.take() {
+                    let parent_path = parent.path().to_path_buf();
+                    if let Err(err) = parent.close() {
+                        bail!(
+                            "removed isolated review worktree `{}` but failed to delete temporary parent `{}`: {err}",
+                            self.wt_path.display(),
+                            parent_path.display()
+                        );
+                    }
+                }
+                Ok(())
+            }
+            Ok(out) => {
+                // Keep the directory intact on disk so Git's worktree registration does not dangle.
+                if let Some(parent) = self.wt_parent.take() {
+                    let _ = parent.keep();
+                }
+                let stderr = String::from_utf8_lossy(&out.stderr).trim().to_string();
+                bail!(
+                    "failed to remove isolated review worktree `{}` (preserved on disk): {}",
+                    self.wt_path.display(),
+                    if stderr.is_empty() {
+                        format!("git exited with {}", out.status)
+                    } else {
+                        stderr
+                    }
+                )
+            }
+            Err(err) => {
+                if let Some(parent) = self.wt_parent.take() {
+                    let _ = parent.keep();
+                }
+                bail!(
+                    "failed to invoke git worktree remove for `{}` (preserved on disk): {err}",
+                    self.wt_path.display()
+                )
+            }
+        }
+    }
+}
+
+impl Drop for IsolatedReviewWorktree {
+    fn drop(&mut self) {
+        if self.wt_parent.is_some() {
+            let _ = self.cleanup();
+        }
+    }
+}
+
+fn mark_git_admin_ephemeral_sentinel(common_dir_canon: &Path, wt_dir: &Path) {
+    let Ok(raw) = std::fs::read(wt_dir.join(".git")) else {
+        return;
+    };
+    let Some(rest) = raw.strip_prefix(b"gitdir: ") else {
+        return;
+    };
+    let trimmed = rest
+        .strip_suffix(b"\n")
+        .unwrap_or(rest)
+        .strip_suffix(b"\r")
+        .unwrap_or_else(|| rest.strip_suffix(b"\n").unwrap_or(rest));
+    let admin_raw = bytes_to_path_buf(trimmed);
+    let admin_dir = if admin_raw.is_absolute() {
+        admin_raw
+    } else {
+        wt_dir.join(admin_raw)
+    };
+    if let Ok(admin_canon) = std::fs::canonicalize(&admin_dir) {
+        if admin_canon.starts_with(common_dir_canon.join("worktrees")) {
+            let sentinel = admin_canon.join(EPHEMERAL_REVIEW_WT_SENTINEL_DIR);
+            let _ = std::fs::create_dir(&sentinel);
+            #[cfg(unix)]
+            {
+                use std::os::unix::fs::PermissionsExt;
+                let _ = std::fs::set_permissions(&sentinel, std::fs::Permissions::from_mode(0o755));
+            }
+        }
+    }
+}
+
+/// Create an isolated detached review worktree in a private (`0700`) temporary directory
+/// strictly outside `<git-common-dir>`, so repo-confined `write_output` calls
+/// (e.g. `.aida/reviews/<scope>-<sha>.sarif`) never trip `--write refuses Git metadata`.
+// trace:BUG-2874 | ai:antigravity
+fn create_isolated_review_worktree(
+    root: &Path,
+    scope_clean: &str,
+    token: &str,
+    head_oid: &str,
+) -> Result<IsolatedReviewWorktree> {
+    create_isolated_review_worktree_in(root, scope_clean, token, head_oid, None)
+}
+
+fn create_isolated_review_worktree_in(
+    root: &Path,
+    scope_clean: &str,
+    token: &str,
+    head_oid: &str,
+    preferred_temp_base: Option<&Path>,
+) -> Result<IsolatedReviewWorktree> {
+    let common_dir = git_common_dir(root)?;
+    let common_dir_canon = std::fs::canonicalize(&common_dir).unwrap_or(common_dir);
+    let temp_base =
+        select_temp_base_outside_git_common_dir(&common_dir_canon, preferred_temp_base)?;
+
+    let mut builder = tempfile::Builder::new();
+    builder.prefix(EPHEMERAL_REVIEW_WT_PARENT_PREFIX);
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        builder.permissions(std::fs::Permissions::from_mode(0o700));
+    }
+    let wt_parent = builder
+        .tempdir_in(&temp_base)
+        .context("create private temporary parent directory for isolated review worktree")?;
+
+    let wt_parent_canon = std::fs::canonicalize(wt_parent.path())
+        .context("canonicalize isolated review worktree temp parent")?;
+    anyhow::ensure!(
+        !wt_parent_canon.starts_with(&common_dir_canon),
+        "isolated review worktree temp parent `{}` resolved inside git common directory `{}`",
+        wt_parent_canon.display(),
+        common_dir_canon.display()
+    );
+    #[cfg(unix)]
+    let wt_parent_id =
+        dir_owner_dev_ino(&wt_parent_canon).context("stat isolated review worktree temp parent")?;
+
+    std::fs::create_dir(wt_parent_canon.join(EPHEMERAL_REVIEW_WT_SENTINEL_DIR))
+        .context("create ephemeral review worktree ownership marker")?;
+
+    let leaf_name = format!("{EPHEMERAL_REVIEW_WT_LEAF_PREFIX}{scope_clean}-{token}");
+    let wt_dir = wt_parent_canon.join(&leaf_name);
+    let mut owned = IsolatedReviewWorktree {
+        root: root.to_path_buf(),
+        wt_parent_canon: wt_parent_canon.clone(),
+        wt_path: wt_dir.clone(),
+        #[cfg(unix)]
+        wt_parent_id,
+        #[cfg(unix)]
+        wt_dir_id: None,
+        wt_parent: Some(wt_parent),
+    };
+    if let Err(add_err) = git_run(
+        root,
+        &[
+            OsStr::new("worktree"),
+            OsStr::new("add"),
+            OsStr::new("--detach"),
+            OsStr::new("--force"),
+            wt_dir.as_os_str(),
+            OsStr::new(head_oid),
+        ],
+    )
+    .with_context(|| format!("create isolated review worktree for `{scope_clean}`"))
+    {
+        if wt_dir.exists() {
+            #[cfg(unix)]
+            {
+                owned.wt_dir_id = dir_owner_dev_ino(&wt_dir);
+            }
+            // A failed post-checkout hook leaves the checkout created and registered in Git;
+            // unregister through Git before removing the temp parent (or preserve on refusal).
+            if let Err(clean_err) = owned.cleanup() {
+                return Err(add_err.context(format!(
+                    "isolated review worktree cleanup failed (preserved at `{}`): {clean_err:#}",
+                    wt_dir.display()
+                )));
+            }
+        } else if let Some(parent) = owned.wt_parent.take() {
+            let _ = parent.close();
+        }
+        return Err(add_err);
+    }
+    #[cfg(unix)]
+    {
+        owned.wt_dir_id = dir_owner_dev_ino(&wt_dir);
+    }
+    mark_git_admin_ephemeral_sentinel(&common_dir_canon, &wt_dir);
+    Ok(owned)
+}
+
 /// Run an AI code review (`prepare --run-review --propose-fixes`) for a PR/MR inside
-/// an isolated detached worktree under `<git-common-dir>/aida-review-worktrees/`, then
+/// an isolated detached worktree outside `<git-common-dir>`, then
 /// commit the SARIF result directly into `sync_ref` (and optionally push).
 ///
 /// Never disturbs the developer's active working tree or creates any throwaway branch.
-// trace:STORY-b6b1278890774ef993d2ebc327862470-886 | ai:antigravity
+// trace:STORY-b6b1278890774ef993d2ebc327862470-886 BUG-2874 | ai:antigravity
 #[allow(clippy::too_many_arguments)]
 pub(crate) fn run_pr_review_in_worktree(
     root: &Path,
@@ -1600,21 +2084,12 @@ pub(crate) fn run_pr_review_in_worktree(
     struct RefCleanup {
         root: PathBuf,
         refs: Vec<String>,
-        wt_path: Option<PathBuf>,
+        isolated_wt: Option<IsolatedReviewWorktree>,
     }
     impl Drop for RefCleanup {
         fn drop(&mut self) {
-            if let Some(ref wt) = self.wt_path {
-                let _ = build_host_git_cmd(
-                    &self.root,
-                    &[
-                        OsStr::new("worktree"),
-                        OsStr::new("remove"),
-                        OsStr::new("--force"),
-                        wt.as_os_str(),
-                    ],
-                )
-                .output();
+            if let Some(mut wt) = self.isolated_wt.take() {
+                let _ = wt.cleanup();
             }
             for r in &self.refs {
                 let _ = build_host_git_cmd(
@@ -1629,7 +2104,7 @@ pub(crate) fn run_pr_review_in_worktree(
     let mut cleanup = RefCleanup {
         root: root.to_path_buf(),
         refs: vec![priv_head_ref.clone(), priv_base_ref.clone()],
-        wt_path: None,
+        isolated_wt: None,
     };
 
     // 1. Resolve or fetch the target head commit without touching FETCH_HEAD.
@@ -1689,24 +2164,10 @@ pub(crate) fn run_pr_review_in_worktree(
             .with_context(|| format!("could not resolve fetched base `{base_branch}`"))?
     };
 
-    // 3. Create an isolated detached worktree under <git-common-dir>/aida-review-worktrees/.
-    let common_dir = git_common_dir(root)?;
-    let wt_dir = common_dir
-        .join("aida-review-worktrees")
-        .join(format!("{scope_clean}-{token}"));
-    git_run(
-        root,
-        &[
-            OsStr::new("worktree"),
-            OsStr::new("add"),
-            OsStr::new("--detach"),
-            OsStr::new("--force"),
-            wt_dir.as_os_str(),
-            OsStr::new(&head_oid),
-        ],
-    )
-    .with_context(|| format!("create isolated review worktree for `{scope_clean}`"))?;
-    cleanup.wt_path = Some(wt_dir.clone());
+    // 3. Create an isolated detached worktree in a private temp dir outside `<git-common-dir>`.
+    let isolated_wt = create_isolated_review_worktree(root, &scope_clean, &token, &head_oid)?;
+    let wt_dir = isolated_wt.path().to_path_buf();
+    cleanup.isolated_wt = Some(isolated_wt);
 
     // 4. Run `aida review prepare --from <base_oid> --to <head_oid> --run-review --propose-fixes`.
     let sarif_rel = PathBuf::from(".aida").join("reviews").join(format!(
@@ -1753,6 +2214,10 @@ pub(crate) fn run_pr_review_in_worktree(
         sync_review_ref(root, remote, &norm_ref, false, true, &payload, &msg)?;
     } else {
         commit_files_to_local_ref(root, &norm_ref, &payload, &msg)?;
+    }
+
+    if let Some(mut wt) = cleanup.isolated_wt.take() {
+        wt.cleanup()?;
     }
 
     Ok((run_path, sarif_text))
@@ -2133,5 +2598,402 @@ mod tests {
         assert!(br.is_current);
         assert_eq!(br.dirty_tracked_files, 1);
         assert_eq!(br.review_status, "unreviewed");
+    }
+
+    // trace:BUG-2874 | ai:antigravity
+    #[test]
+    fn bug2874_isolated_review_worktree_allows_confined_sarif_write_and_is_hidden_from_listing() {
+        let tmp = tempfile::tempdir().unwrap();
+        let repo = tmp.path().join("demo");
+        std::fs::create_dir_all(&repo).unwrap();
+        run_git_test(&repo, &["init", "-b", "main", "-q"]);
+        run_git_test(&repo, &["config", "user.name", "Dev"]);
+        run_git_test(&repo, &["config", "user.email", "dev@example.com"]);
+        std::fs::write(repo.join("lib.rs"), "pub fn base() {}\n").unwrap();
+        run_git_test(&repo, &["add", "."]);
+        run_git_test(&repo, &["commit", "-q", "-m", "base"]);
+
+        // Positive control 1: an ordinary branch worktree with a colliding `aida-review-wt-` name
+        // must remain visible in `list_repo_worktrees`.
+        let ordinary_wt = tmp.path().join("aida-review-wt-dashboard");
+        run_git_test(
+            &repo,
+            &[
+                "worktree",
+                "add",
+                "-b",
+                "feat/dashboard",
+                ordinary_wt.to_str().unwrap(),
+            ],
+        );
+
+        // Positive control 2: a manually maintained DETACHED worktree whose parent AND leaf both
+        // collide with the ephemeral prefixes must ALSO stay visible in `list_repo_worktrees`.
+        let colliding_parent = tmp.path().join("aida-review-wt-team");
+        std::fs::create_dir_all(&colliding_parent).unwrap();
+        let colliding_detached = colliding_parent.join("aida-ephemeral-investigation");
+        run_git_test(
+            &repo,
+            &[
+                "worktree",
+                "add",
+                "--detach",
+                colliding_detached.to_str().unwrap(),
+                "HEAD",
+            ],
+        );
+
+        let head_oid = git_resolve_ref_oid(&repo, "HEAD").unwrap();
+        // Even if the configured temp root lies inside `<git-common-dir>`, the helper must
+        // select a resolved temp parent strictly outside `.git`.
+        let git_inner_tmp = repo.join(".git").join("custom-tmp");
+        std::fs::create_dir_all(&git_inner_tmp).unwrap();
+        let mut wt = create_isolated_review_worktree_in(
+            &repo,
+            "mr-1",
+            "testtok",
+            &head_oid,
+            Some(&git_inner_tmp),
+        )
+        .unwrap();
+        let wt_dir = wt.path().to_path_buf();
+        let wt_parent_dir = wt.parent_path().unwrap().to_path_buf();
+
+        // Private 0700 parent directory on Unix.
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::PermissionsExt;
+            let mode = std::fs::symlink_metadata(&wt_parent_dir)
+                .unwrap()
+                .permissions()
+                .mode()
+                & 0o777;
+            assert_eq!(
+                mode, 0o700,
+                "isolated review worktree temp parent must be 0700, got {mode:o}"
+            );
+        }
+
+        // Must be outside `.git` so `write_output` accepts `.aida/reviews/<file>.sarif`.
+        let sarif_rel = PathBuf::from(".aida/reviews/mr-1-abc123.sarif");
+        crate::review_prepare::write_output(&wt_dir, &sarif_rel, r#"{"version":"2.1.0"}"#)
+            .expect("write_output inside isolated review worktree must not refuse Git metadata");
+        assert!(wt_dir.join(&sarif_rel).is_file());
+
+        // Temporary review worktree must be omitted, while ordinary attached & colliding detached
+        // user worktrees stay listed.
+        let wts = list_repo_worktrees(&repo);
+        assert!(
+            wts.iter()
+                .any(|w| w.branch == "feat/dashboard"
+                    && w.path.ends_with("aida-review-wt-dashboard")),
+            "ordinary worktree with colliding name must remain listed: {wts:#?}"
+        );
+        assert!(
+            wts.iter()
+                .any(|w| w.path.ends_with("aida-ephemeral-investigation")),
+            "user-owned detached worktree with colliding prefixes must remain listed: {wts:#?}"
+        );
+        assert!(
+            !wts.iter().any(|w| Path::new(&w.path) == wt_dir),
+            "temporary review worktree should be hidden: {wts:#?}"
+        );
+
+        // Positive control for Git < 2.36 fallback (where `worktree list --porcelain -z`
+        // exits non-zero): ordinary linked worktrees AND colliding user detached checkouts
+        // remain listed while the ephemeral review checkout stays hidden.
+        let fallback_wts = list_repo_worktrees_with(&repo, |args| {
+            if args.contains(&OsStr::new("-z")) {
+                bail!("error: unknown switch `z`");
+            }
+            git_run(&repo, args)
+        });
+        assert!(
+            fallback_wts.iter().any(|w| {
+                w.branch == "feat/dashboard" && w.path.ends_with("aida-review-wt-dashboard")
+            }),
+            "Git < 2.36 fallback must keep ordinary linked worktrees listed: {fallback_wts:#?}"
+        );
+        assert!(
+            fallback_wts
+                .iter()
+                .any(|w| w.path.ends_with("aida-ephemeral-investigation")),
+            "Git < 2.36 fallback must keep user-owned detached colliding worktree listed: {fallback_wts:#?}"
+        );
+        assert!(
+            !fallback_wts.iter().any(|w| Path::new(&w.path) == wt_dir),
+            "Git < 2.36 fallback must still hide ephemeral review worktree: {fallback_wts:#?}"
+        );
+
+        // Verify exclusion from an independent second OS process while this process holds
+        // both the ordinary ephemeral checkout AND a non-UTF-8 temp-root ephemeral checkout
+        // (proves cross-process sentinel visibility and non-lossy `--porcelain -z` parsing).
+        #[cfg(target_os = "linux")]
+        {
+            use std::os::unix::ffi::OsStrExt;
+            use std::os::unix::fs::PermissionsExt;
+            let non_utf8_base = tmp.path().join(OsStr::from_bytes(b"nonutf8-\xff-tmp"));
+            std::fs::create_dir_all(&non_utf8_base).unwrap();
+            std::fs::set_permissions(&non_utf8_base, std::fs::Permissions::from_mode(0o700))
+                .unwrap();
+            let mut non_utf8_wt = create_isolated_review_worktree_in(
+                &repo,
+                "mr-nonutf8",
+                "tok99",
+                &head_oid,
+                Some(&non_utf8_base),
+            )
+            .expect("create isolated review worktree under non-UTF-8 temp base");
+            let child_out = std::process::Command::new("/proc/self/exe")
+                .args([
+                    "--exact",
+                    "review_hub::tests::bug2874_second_process_worktree_listing_probe",
+                    "--nocapture",
+                ])
+                .env("AIDA_BUG2874_PROBE_REPO", &repo)
+                .env("AIDA_BUG2874_HIDDEN_WT", &wt_dir)
+                .env(
+                    "AIDA_BUG2874_HIDDEN_SUBSTR",
+                    "aida-ephemeral-mr-nonutf8-tok99",
+                )
+                .output()
+                .expect("spawn second process for cross-process worktree listing check");
+            assert!(
+                child_out.status.success(),
+                "second process worktree listing check failed:\nstdout:\n{}\nstderr:\n{}",
+                String::from_utf8_lossy(&child_out.stdout),
+                String::from_utf8_lossy(&child_out.stderr),
+            );
+            non_utf8_wt
+                .cleanup()
+                .expect("clean up non-UTF-8 isolated review worktree");
+
+            // Regression (cross-UID readability): even when the private 0700 temp parent
+            // cannot be traversed (mode 0000, simulating another Unix UID with read access
+            // to `<git-common-dir>/worktrees/`), `list_repo_worktrees` MUST still hide the
+            // ephemeral checkout via the git-admin sentinel while keeping colliding user
+            // detached worktrees visible.
+            std::fs::set_permissions(&wt_parent_dir, std::fs::Permissions::from_mode(0o000))
+                .unwrap();
+            let cross_uid_wts = list_repo_worktrees(&repo);
+            std::fs::set_permissions(&wt_parent_dir, std::fs::Permissions::from_mode(0o700))
+                .unwrap();
+            assert!(
+                !cross_uid_wts.iter().any(|w| Path::new(&w.path) == wt_dir),
+                "untraversable 0700 parent must still hide ephemeral checkout via git-admin sentinel: {cross_uid_wts:#?}"
+            );
+            assert!(
+                cross_uid_wts
+                    .iter()
+                    .any(|w| w.path.ends_with("aida-ephemeral-investigation")),
+                "colliding user-owned detached worktree must remain visible in cross-UID view: {cross_uid_wts:#?}"
+            );
+
+            // Regression (untrusted non-sticky 0777 base + newline-bearing base):
+            // both must be skipped in favor of a safe temp base so forced cleanup cannot be
+            // redirected and Git < 2.36 fallback parsing cannot emit a truncated bogus row.
+            let unsafe_base = tmp.path().join("unsafe-0777-base");
+            std::fs::create_dir_all(&unsafe_base).unwrap();
+            std::fs::set_permissions(&unsafe_base, std::fs::Permissions::from_mode(0o777)).unwrap();
+            let mut from_unsafe = create_isolated_review_worktree_in(
+                &repo,
+                "mr-unsafe",
+                "toku",
+                &head_oid,
+                Some(&unsafe_base),
+            )
+            .expect("untrusted non-sticky 0777 base must fall back to a safe temp base");
+            assert!(
+                !from_unsafe.path().starts_with(&unsafe_base),
+                "ephemeral checkout must not be placed under non-sticky 0777 base: {}",
+                from_unsafe.path().display()
+            );
+            from_unsafe.cleanup().unwrap();
+
+            let nl_base = tmp.path().join("newline\nbase");
+            std::fs::create_dir_all(&nl_base).unwrap();
+            std::fs::set_permissions(&nl_base, std::fs::Permissions::from_mode(0o700)).unwrap();
+            let mut from_nl = create_isolated_review_worktree_in(
+                &repo,
+                "mr-nl",
+                "toknl",
+                &head_oid,
+                Some(&nl_base),
+            )
+            .expect("newline-bearing temp base must fall back to a safe temp base");
+            assert!(
+                !from_nl.path().starts_with(&nl_base),
+                "ephemeral checkout must not be placed under newline-bearing temp base: {}",
+                from_nl.path().display()
+            );
+            let nl_fallback_wts = list_repo_worktrees_with(&repo, |args| {
+                if args.contains(&OsStr::new("-z")) {
+                    bail!("error: unknown switch `z`");
+                }
+                git_run(&repo, args)
+            });
+            assert!(
+                !nl_fallback_wts
+                    .iter()
+                    .any(|w| w.path.contains("mr-nl-toknl") || w.path.contains("newline")),
+                "legacy fallback must not emit bogus row for newline-skipped base: {nl_fallback_wts:#?}"
+            );
+            from_nl.cleanup().unwrap();
+        }
+
+        // Production cleanup must remove worktree, temp parent, and Git registration cleanly.
+        wt.cleanup().expect("production cleanup succeeds");
+        assert!(!wt_dir.exists(), "worktree dir removed");
+        assert!(!wt_parent_dir.exists(), "temp parent removed");
+        let list_out = build_host_git_cmd(&repo, &[OsStr::new("worktree"), OsStr::new("list")])
+            .output()
+            .unwrap();
+        let list_txt = String::from_utf8_lossy(&list_out.stdout);
+        assert!(
+            !list_txt.contains(&wt_dir.to_string_lossy().to_string()),
+            "Git worktree registration must be removed after cleanup:\n{list_txt}"
+        );
+
+        // Regression (replaced checkout identity): if the checkout directory's inode is
+        // replaced before cleanup, cleanup MUST refuse forced deletion and preserve it.
+        #[cfg(unix)]
+        {
+            let mut replaced_wt =
+                create_isolated_review_worktree(&repo, "mr-id", "idtok", &head_oid).unwrap();
+            let replaced_dir = replaced_wt.path().to_path_buf();
+            let replaced_parent = replaced_wt.parent_path().unwrap().to_path_buf();
+            let moved_aside = replaced_parent.join("moved-aside");
+            std::fs::rename(&replaced_dir, &moved_aside).unwrap();
+            std::fs::create_dir(&replaced_dir).unwrap();
+            std::fs::write(replaced_dir.join("precious.txt"), "do not delete\n").unwrap();
+            let id_err = replaced_wt
+                .cleanup()
+                .expect_err("cleanup must refuse forced deletion when checkout inode changed");
+            assert!(
+                id_err.to_string().contains("identity changed"),
+                "unexpected identity refusal: {id_err:#}"
+            );
+            assert!(
+                replaced_dir.join("precious.txt").is_file(),
+                "replaced directory contents must NOT be deleted on identity mismatch"
+            );
+            // Restore and clean up test fixture cleanly.
+            let _ = std::fs::remove_dir_all(&replaced_dir);
+            std::fs::rename(&moved_aside, &replaced_dir).unwrap();
+            run_git_test(
+                &repo,
+                &[
+                    "worktree",
+                    "remove",
+                    "--force",
+                    replaced_dir.to_str().unwrap(),
+                ],
+            );
+            let _ = std::fs::remove_dir_all(&replaced_parent);
+        }
+
+        // When Git refuses removal (locked worktree), cleanup must surface the error and keep
+        // the directory + registration intact rather than leaving a dangling registration.
+        let mut locked_wt =
+            create_isolated_review_worktree(&repo, "mr-2", "lockedtok", &head_oid).unwrap();
+        let locked_dir = locked_wt.path().to_path_buf();
+        let locked_parent = locked_wt.parent_path().unwrap().to_path_buf();
+        run_git_test(&repo, &["worktree", "lock", locked_dir.to_str().unwrap()]);
+        let err = locked_wt
+            .cleanup()
+            .expect_err("locked worktree removal must return error");
+        assert!(
+            err.to_string().contains("preserved on disk"),
+            "unexpected cleanup error: {err}"
+        );
+        assert!(
+            locked_dir.is_dir(),
+            "locked worktree checkout must be preserved on disk"
+        );
+        let list_after_lock =
+            build_host_git_cmd(&repo, &[OsStr::new("worktree"), OsStr::new("list")])
+                .output()
+                .unwrap();
+        let list_after_txt = String::from_utf8_lossy(&list_after_lock.stdout);
+        assert!(
+            list_after_txt.contains(&locked_dir.to_string_lossy().to_string()),
+            "Git worktree registration should stay consistent with preserved directory:\n{list_after_txt}"
+        );
+
+        // Clean up locked fixture so test tempdir leaves no leftovers.
+        run_git_test(&repo, &["worktree", "unlock", locked_dir.to_str().unwrap()]);
+        run_git_test(
+            &repo,
+            &[
+                "worktree",
+                "remove",
+                "--force",
+                locked_dir.to_str().unwrap(),
+            ],
+        );
+        let _ = std::fs::remove_dir_all(&locked_parent);
+
+        // Regression: a failing post-checkout hook leaves Git's worktree registered after
+        // `git worktree add` exits non-zero; our helper must unregister it cleanly so no
+        // dangling worktree registration survives.
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::PermissionsExt;
+            let hooks_dir = repo.join(".git/hooks");
+            std::fs::create_dir_all(&hooks_dir).unwrap();
+            let hook = hooks_dir.join("post-checkout");
+            std::fs::write(&hook, "#!/bin/sh\nexit 1\n").unwrap();
+            std::fs::set_permissions(&hook, std::fs::Permissions::from_mode(0o755)).unwrap();
+            let err = create_isolated_review_worktree(&repo, "mr-hook", "hooktok", &head_oid)
+                .err()
+                .expect("failing post-checkout hook must fail worktree creation");
+            assert!(
+                err.to_string().contains("create isolated review worktree"),
+                "unexpected hook failure error: {err:#}"
+            );
+            let list_hook =
+                build_host_git_cmd(&repo, &[OsStr::new("worktree"), OsStr::new("list")])
+                    .output()
+                    .unwrap();
+            let list_hook_txt = String::from_utf8_lossy(&list_hook.stdout);
+            assert!(
+                !list_hook_txt.contains("mr-hook-hooktok"),
+                "failed post-checkout hook must not leave a dangling worktree registration:\n{list_hook_txt}"
+            );
+        }
+    }
+
+    // trace:BUG-2874 | ai:antigravity
+    #[test]
+    fn bug2874_second_process_worktree_listing_probe() {
+        let env = aida_core::exec_context::Environment::capture();
+        let Ok(repo) = env.var("AIDA_BUG2874_PROBE_REPO") else {
+            return;
+        };
+        let hidden = env
+            .var("AIDA_BUG2874_HIDDEN_WT")
+            .expect("AIDA_BUG2874_HIDDEN_WT must be set alongside AIDA_BUG2874_PROBE_REPO");
+        let wts = list_repo_worktrees(Path::new(repo));
+        assert!(
+            !wts.iter().any(|w| Path::new(&w.path) == Path::new(hidden)),
+            "second OS process must hide active ephemeral review worktree `{hidden}`: {wts:#?}"
+        );
+        if let Ok(hidden_substr) = env.var("AIDA_BUG2874_HIDDEN_SUBSTR") {
+            assert!(
+                !wts.iter().any(|w| w.path.contains(hidden_substr)),
+                "second OS process must hide non-UTF-8 ephemeral review worktree `{hidden_substr}`: {wts:#?}"
+            );
+        }
+        assert!(
+            wts.iter()
+                .any(|w| w.branch == "feat/dashboard"
+                    && w.path.ends_with("aida-review-wt-dashboard")),
+            "second OS process must keep ordinary colliding worktree visible: {wts:#?}"
+        );
+        assert!(
+            wts.iter()
+                .any(|w| w.path.ends_with("aida-ephemeral-investigation")),
+            "second OS process must keep user-owned detached colliding worktree visible: {wts:#?}"
+        );
     }
 }
