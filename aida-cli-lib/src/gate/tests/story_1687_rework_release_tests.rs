@@ -1781,6 +1781,14 @@ fn all_deferred_direct_and_collected_approvals_release_rework_hold() {
                 .status
                 .success());
         }
+        // Deferred delivery reads its policy from the project's own repository.
+        // trace:TASK-4201 | ai:claude
+        assert!(std::process::Command::new("git")
+            .args(["init", "--initial-branch=main", "--quiet"])
+            .current_dir(root)
+            .status()
+            .unwrap()
+            .success());
         crate::test_env::enroll_synthetic_home(&store).unwrap();
         std::fs::create_dir_all(root.join(".aida")).unwrap();
         let config = root.join(".aida/config.toml");

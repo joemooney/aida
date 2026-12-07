@@ -237,6 +237,17 @@ pub enum FindingsCommand {
         #[clap(long)]
         json: bool,
     },
+    /// Retry carry-forward from a completed spec's recorded approval.
+    // trace:TASK-4201 | ai:codex
+    Replay {
+        /// The spec ID under which the verdict was recorded.
+        #[clap(value_parser = crate::spec_arg::spec_id)]
+        spec: String,
+
+        /// PR number for the finding's review provenance, if known.
+        #[clap(long, value_name = "N")]
+        pr: Option<u64>,
+    },
 }
 
 // `aida findings calibration <ACTION>` — sub-action of the calibration

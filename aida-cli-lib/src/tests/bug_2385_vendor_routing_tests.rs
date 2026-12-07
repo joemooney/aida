@@ -70,6 +70,12 @@ routing_cases! {
 }
 
 fn wrapper_launches_configured_vendor(vendor: &str, surface: &str) {
+    // Only this case launches an AIDA-contained child (the codex fixture sets
+    // `contained = true`, the explicit vendor is Claude), which needs a key.
+    // trace:BUG-2858 | ai:claude
+    if (vendor, surface) == ("codex", "explicit") {
+        crate::grant_keyring::skip_without_keyctl!();
+    }
     if crate::test_env::run_path_isolated_test() {
         return;
     }

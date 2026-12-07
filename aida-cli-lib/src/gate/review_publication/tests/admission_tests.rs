@@ -902,7 +902,18 @@ fn bug2518_admission_no_verdict_backoff_retry_and_exhaustion() {
     let _env = f.environment();
     crate::review_watch::fixture_admission_exit(&f.a, false, false, || {}).unwrap();
     crate::review_watch::fixture_admission_retry(&f.a, false).unwrap();
-    crate::review_watch::fixture_admission_retry(&f.a, false).unwrap();
+    use crate::vendor_outage::{record, LaunchRefused, Outage}; // trace:STORY-3134 | ai:codex
+    let vendor = aida_core::vendors::LaunchVendor::Codex.as_str();
+    let mut reset = chrono::Utc::now();
+    let error = crate::review_watch::fixture_admission_retry_cancel(&f.a, false, None, || {
+        reset = chrono::Utc::now() + chrono::Duration::seconds(3);
+        record(&f.a, &Outage::new(vendor, Some(reset), "fixture".into())).unwrap()
+    })
+    .unwrap_err();
+    assert!(error.is::<LaunchRefused>(), "{error:#}");
+    let remaining = reset - chrono::Utc::now();
+    std::thread::sleep(remaining.to_std().unwrap_or_default());
+    crate::review_watch::fixture_admission_exit(&f.a, false, false, || {}).unwrap();
     crate::review_watch::fixture_admission_retry(&f.a, true).unwrap();
     // The authority cap also holds if a caller bypasses local backoff/state.
     assert!(!f
@@ -1019,8 +1030,9 @@ fn assert_cancelled_retry_readmits(cancellation: u8) {
     let f = Fixture::new();
     let _env = f.environment();
     crate::review_watch::fixture_admission_exit(&f.a, false, false, || {}).unwrap();
-    crate::review_watch::fixture_admission_retry_cancel(&f.a, false, Some(cancellation)).unwrap();
-    crate::review_watch::fixture_admission_retry_cancel(&f.a, false, Some(cancellation)).unwrap();
+    use crate::review_watch::fixture_admission_retry_cancel;
+    fixture_admission_retry_cancel(&f.a, false, Some(cancellation), || {}).unwrap();
+    fixture_admission_retry_cancel(&f.a, false, Some(cancellation), || {}).unwrap();
     crate::review_watch::fixture_admission_retry(&f.a, true).unwrap();
     let head = "a".repeat(40);
     assert!(!f

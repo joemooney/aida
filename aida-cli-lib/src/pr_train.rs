@@ -53,13 +53,17 @@ pub(crate) use status::{
     lock_driver, train_ci_live, train_status, LockEvidence, TrainStatusExit, NO_TRAIN_EXIT_CODE,
     ORPHANED_EXIT_CODE,
 };
+#[path = "pr_train_promotion.rs"]
+pub(crate) mod promotion;
 // trace:BUG-2750 | ai:codex
 #[path = "pr_train_store_refresh.rs"]
 mod store_refresh;
 #[path = "pr_train_verified.rs"]
 mod verified;
-pub(crate) use verified::VerifiedTrainMerge;
-// trace:TASK-3963 | ai:claude
+#[cfg(test)]
+pub(crate) use verified::read_bodies;
+pub(crate) use verified::VerifiedTrainMerge; // trace:BUG-2846 | ai:claude
+                                             // trace:TASK-3963 | ai:claude
 #[cfg(test)]
 pub(crate) use verified::verify_structure;
 
@@ -2075,6 +2079,7 @@ pub(crate) trait MemberChecks {
 // trace:STORY-2824 | ai:claude
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub(crate) enum Gate {
+    PromotionHold,
     /// Open, not a draft, same repository, on the default branch.
     #[default]
     PrState,
@@ -6010,10 +6015,24 @@ pub(crate) fn pr_train_handler_with_dispatch_ctx(
     for (train, branch, owner) in &abandoned {
         close_abandoned_train(&main_worktree, *train, branch, owner, opts.dry_run)?;
     }
+    let holds = if ADVISOR_LOOP.with(std::cell::Cell::get) {
+        promotion::enabled_store(&main_worktree)?
+    } else {
+        None
+    };
     let mut members = Vec::new();
     let mut refused = Vec::new();
-    for pr in candidates {
+    for pr in promotion::automatic_candidates(holds.as_deref(), candidates, std::io::stderr()) {
+        let pr = pr?;
         crate::gate::dispatch_auth::checkpoint(dispatch_ctx, "pr train")?;
+        // The fixture records which candidates reach the member checks.
+        #[cfg(test)]
+        if TEST_PROMOTION_ADMISSION
+            .with_borrow_mut(|prs| prs.as_mut().map(|prs| prs.push(pr)))
+            .is_some()
+        {
+            continue;
+        }
         let mut checks = LiveChecks {
             project_root: &project_root,
             main_worktree: &main_worktree,
@@ -6318,6 +6337,8 @@ mod story_3006_complete_at_merge_tests;
 // The guard is scoped to this thread and cleared even on error/unwind.
 // trace:STORY-2691 | ai:codex
 thread_local! { static ADVISOR_LOOP: std::cell::Cell<bool> = const { std::cell::Cell::new(false) }; }
+#[cfg(test)]
+thread_local! { static TEST_PROMOTION_ADMISSION: std::cell::RefCell<Option<Vec<u64>>> = const { std::cell::RefCell::new(None) }; }
 pub(crate) fn advisor_train_handler() -> Result<()> {
     struct Reset;
     impl Drop for Reset {

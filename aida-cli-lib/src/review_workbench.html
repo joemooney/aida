@@ -3560,12 +3560,15 @@ function renderHubView() {
   mount.querySelectorAll("[data-hub-local-idx]").forEach(btn => {
     btn.addEventListener("click", async () => {
       const idx = Number(btn.dataset.hubLocalIdx);
+      app.busy = true;
       try {
         const res = await apiJson("POST", "/api/select-sarif", { index: idx });
+        app.busy = false;
         app.editingId = null;
         app.page = "workbench";
         hydrateState(res.state);
       } catch (err) {
+        app.busy = false;
         showToast(`Failed to open run: ${err.message}`, null, true);
       }
     });
@@ -3852,6 +3855,7 @@ function commentPrefixForPath(path) {
 
 function openAcknowledgeModal(f) {
   const prefix = commentPrefixForPath(f.path);
+  const shownRun = app.sarifPath;
   const cat = (f.category || "bug").toLowerCase().replace(/^aida\/(review\/)?/, "");
   const ackLang = detectLang(f.path);
   const previewLine = r => `${prefix} aida-review:allow(${cat}) -- ${(r || "").trim() || "<explain why this is safe>"}`;
@@ -3881,6 +3885,13 @@ function openAcknowledgeModal(f) {
     const reason = inp.value.trim();
     if (!reason) return;
     closeModal();
+    // The server looks up the bare ID in its current run, so refuse unless this
+    // is still the finding the dialog names. trace:STORY-HOME-916 | ai:claude
+    const now = app.findings.find(x => x.id === f.id);
+    if (app.busy || app.sarifPath !== shownRun || !now || now.fingerprint !== f.fingerprint) {
+      showToast("Nothing was waived: the review changed or is busy. Open the finding again.", null, true);
+      return;
+    }
     app.busy = true;
     try {
       const res = await apiJson("POST", "/api/acknowledge", { id: f.id, reason });
@@ -3943,6 +3954,7 @@ function openModal(title, bodyHtml, footHtml) {
   document.getElementById("modalBackdrop").classList.add("open");
 }
 
+function modalIsOpen() { return document.getElementById("modalBackdrop").classList.contains("open"); }
 function closeModal() { document.getElementById("modalBackdrop").classList.remove("open"); }
 
 function downloadFile(filename, content, mime) {
@@ -4349,13 +4361,12 @@ function jumpFindingByFile(list, current, delta) {
   for (const item of list) {
     if (!distinctFiles.includes(item.path)) distinctFiles.push(item.path);
   }
-  if (!distinctFiles.length) return;
+  if (distinctFiles.length < 2) return;
   const curIdx = current ? distinctFiles.indexOf(current.path) : 0;
   const nextFile = distinctFiles[(curIdx + delta + distinctFiles.length) % distinctFiles.length];
   const firstInFile = list.find(item => item.path === nextFile);
   if (firstInFile) {
     app.selectedId = firstInFile.id;
-    app.editingId = null;
     app.scrollSelectedIntoView = true;
     renderAll();
   }
@@ -4369,9 +4380,12 @@ document.getElementById("modalBackdrop").addEventListener("click", e => { if (e.
 document.addEventListener("keydown", e => {
   if (e.key === "Escape") {
     pendingChordKey = null;
-    closeModal();
-    document.querySelectorAll(".dropdown-menu.open").forEach(m => m.classList.remove("open"));
-    if (app.editingId !== null) { app.editingId = null; renderDetail(); }
+    // Close only the top layer, and cancel an edit only while it is on screen.
+    // trace:STORY-HOME-916 | ai:claude
+    const menus = document.querySelectorAll(".dropdown-menu.open");
+    if (modalIsOpen()) closeModal();
+    else if (menus.length) menus.forEach(m => m.classList.remove("open"));
+    else if (app.page === "workbench" && app.editingId !== null && app.editingId === app.selectedId) { app.editingId = null; renderDetail(); }
     return;
   }
   if (isTypingElement(document.activeElement)) return;
@@ -4403,6 +4417,16 @@ document.addEventListener("keydown", e => {
   if (e.key === "?") {
     e.preventDefault();
     toggleShortcutHelpModal();
+    return;
+  }
+
+  if (modalIsOpen()) return;
+  // Finding IDs repeat across runs: never act on a hidden finding or while the
+  // run may be changing. These keys would also drop or overwrite an open draft.
+  // trace:STORY-HOME-916 | ai:claude
+  if (["a", "w", "u", "p"].includes(e.key) && (app.busy || app.page !== "workbench")) return;
+  if (["a", "w", "e", "d"].includes(e.key) && app.findings.some(f => f.id === app.editingId)) {
+    showToast(`Save or cancel the edit of #${app.editingId} first`, null, true);
     return;
   }
 

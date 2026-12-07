@@ -186,13 +186,22 @@ fn validate_subject(main: &Path, spec: &str, subject: &str) -> Result<()> {
         "publication declaration must end in one `(ID)` or `(Refs ID)` group"
     );
     crate::ship_from_seat::pending_message_check(main, subject, None)?;
+    // trace:BUG-2827 | ai:claude — compare the lease scope under the host's
+    // alias map, the one the pending check just accepted the trailer with.
+    let (store, _, _aliases) = crate::ship_from_seat::host_trailer_store(main);
     let ids = crate::pr_ship::extract_authorship_spec_ids_from_subject(subject);
     anyhow::ensure!(
         ids.len() == 1,
         "publication declaration must name exactly one lease spec"
     );
+    let store = store.with_context(|| {
+        format!(
+            "cannot resolve publication scope `{}`: store unavailable",
+            ids[0]
+        )
+    })?;
     anyhow::ensure!(
-        resolve_scope(main, &ids[0])? == spec,
+        resolve_scope_in(&store, &ids[0])? == spec,
         "publication declaration names `{}`, outside lease spec `{spec}`",
         ids[0]
     );
@@ -230,10 +239,16 @@ pub(crate) fn declare(
     let main = crate::main_worktree_root_from(tree);
     let lease =
         lease_for_tree(&main, tree)?.context("no native publication lease for this seat")?;
-    let spec = resolve_scope(&main, &lease.scope)?;
+    // trace:BUG-2827 | ai:codex
+    let (store, _, _aliases) = crate::ship_from_seat::host_trailer_store(&main);
+    let scope = &lease.scope;
+    let store = store.with_context(|| {
+        format!("cannot resolve publication scope `{scope}`: store unavailable")
+    })?;
+    let spec = resolve_scope_in(&store, scope)?;
     if let Some(scope) = explicit {
         anyhow::ensure!(
-            resolve_scope(&main, scope)? == spec,
+            resolve_scope_in(&store, scope)? == spec,
             "publication scope `{scope}` does not belong to lease `{}`",
             lease.scope
         );
@@ -257,9 +272,8 @@ pub(crate) fn declare(
              declaration."
         );
     }
-    let store = crate::load_store_for_lookup(&main);
     let completes =
-        crate::publication_completion::completes_spec(store.as_ref(), &spec, partial || hand_refs);
+        crate::publication_completion::completes_spec(Some(&store), &spec, partial || hand_refs);
     let derived = crate::publication_completion::derive_trailer(subject, &spec, completes)?;
     let declaration = Declaration {
         binding: binding(&main, &lease)?,
