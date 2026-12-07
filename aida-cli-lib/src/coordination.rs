@@ -710,6 +710,13 @@ fn unbound_release_floor_secs(holder: &Claim) -> u64 {
 ///    name no seat to salvage into, so dirty work retains the claim.
 // trace:BUG-2773 | ai:claude
 pub(crate) fn unbound_claim_blocker(holder: &Claim, now: DateTime<Utc>) -> Option<String> {
+    let describe = |summary: &str, detail: &dyn std::fmt::Display| {
+        if holder.checkout_is_primary == Some(false) {
+            format!("{summary}: {detail}")
+        } else {
+            summary.into()
+        }
+    };
     if holder.lease_id.is_some() {
         return Some("it is bound to a lease".into());
     }
@@ -756,10 +763,7 @@ pub(crate) fn unbound_claim_blocker(holder: &Claim, now: DateTime<Utc>) -> Optio
             )
         })
     {
-        return Some(format!(
-            "its clone path {} is not an absolute, normalized path",
-            holder.clone_path
-        ));
+        return Some("its clone path is not an absolute, normalized path".into());
     }
     match std::fs::symlink_metadata(named) {
         Err(error) if error.kind() == std::io::ErrorKind::NotFound => return None,
@@ -774,8 +778,9 @@ pub(crate) fn unbound_claim_blocker(holder: &Claim, now: DateTime<Utc>) -> Optio
     let clone = canonical.as_path();
     match crate::leases::list_leases_strict_all(clone) {
         Err(error) => {
-            return Some(format!(
-                "its clone's session leases cannot be read: {error}"
+            return Some(describe(
+                "its clone's session leases cannot be read",
+                &error,
             ))
         }
         Ok(leases) => {
@@ -793,7 +798,7 @@ pub(crate) fn unbound_claim_blocker(holder: &Claim, now: DateTime<Utc>) -> Optio
         .as_deref()
         .filter(|id| !id.trim().is_empty());
     match crate::lane_liveness::lane_record_names_claim(clone, claim_id, &holder.scope) {
-        Err(error) => return Some(format!("its clone's lane records cannot be read: {error}")),
+        Err(error) => return Some(describe("its clone's lane records cannot be read", &error)),
         Ok(true) => return Some("a lane record in its clone names this claim".into()),
         Ok(false) => {}
     }
@@ -818,8 +823,9 @@ pub(crate) fn unbound_claim_blocker(holder: &Claim, now: DateTime<Utc>) -> Optio
         aida_core::git_ops::WorktreeDirtyState::Dirty => {
             Some("its clone has uncommitted work".into())
         }
-        aida_core::git_ops::WorktreeDirtyState::Unknown(cause) => Some(format!(
-            "its clone's worktree state cannot be read ({cause}); salvage it by hand"
+        aida_core::git_ops::WorktreeDirtyState::Unknown(cause) => Some(describe(
+            "its clone's worktree state cannot be read",
+            &cause,
         )),
     }
 }
@@ -859,7 +865,11 @@ pub(crate) fn exited_holder_is_dead(holder: &Claim, now: DateTime<Utc>) -> bool 
     let lease = match crate::leases::read_exact_lease(Path::new(&holder.clone_path), id) {
         Ok(lease) => lease,
         Err(error) => {
-            eprintln!("shared claim retained: cannot read exact lease {id}: {error:#}");
+            if holder.checkout_is_primary == Some(false) {
+                eprintln!("shared claim retained: cannot read exact lease {id}: {error:#}");
+            } else {
+                eprintln!("shared claim retained: cannot read exact lease {id}");
+            }
             return false;
         }
     };
@@ -1009,19 +1019,33 @@ pub(crate) fn shared_heal_id(claim: &Claim, now: DateTime<Utc>) -> Option<String
     exited_holder_is_dead(claim, now).then(|| format!("shared-{id}"))
 }
 
+// trace:TASK-DBA5AEFA4A8F4B11AE8F4609AC7DD19A-019 | ai:codex
+pub(crate) fn holder_checkout(holder: &Claim) -> String {
+    let host = &holder.host;
+    let host = if host.trim().is_empty() { "?" } else { host };
+    match holder.checkout_is_primary {
+        Some(true) => {
+            format!("claimed from the primary checkout on {host} (not a seat; never delete it)")
+        }
+        Some(false) => format!("claimed from a seat on {host}, seat={}", holder.clone_path),
+        None => format!("claimed from a checkout on {host} (kind unknown; never delete it)"),
+    }
+}
+
+fn refusal_claim_location<'a>(holder: &Claim, path: &'a Path) -> std::path::Display<'a> {
+    if holder.checkout_is_primary == Some(false) {
+        path.display()
+    } else {
+        // The store itself can live inside the holder's checkout.
+        Path::new(path.file_name().unwrap_or_default()).display()
+    }
+}
+
 // A holder without exact death evidence retains Unknown. Legacy claims carry
 // no lease binding at all; bound claims name the lease they were minted for.
 // trace:BUG-2586 | ai:codex
 fn implementer_refusal(scope: &str, holder: &Claim, path: &Path) -> String {
-    let (checkout_kind, checkout_hint) = match holder.checkout_is_primary {
-        Some(true) => (
-            "primary",
-            ". primary checkout: never delete it; clear a stale lease with \
-             `aida session leases --prune-stale --yes`",
-        ),
-        Some(false) => ("seat", ""),
-        None => ("unknown checkout", ". unknown checkout: never delete it"),
-    };
+    let checkout = holder_checkout(holder);
     // Prescribe the heal only when the heal path would accept it.
     // trace:BUG-2773 | ai:claude
     let now = Utc::now();
@@ -1045,17 +1069,16 @@ fn implementer_refusal(scope: &str, holder: &Claim, path: &Path) -> String {
     };
     format!(
         "implementer admission refused for `{scope}`: holder state Unknown; \
-         host={}, worker PID=unknown, lease={}, launcher=unbound, agent={}, {checkout_kind}={}, \
+         host={}, worker PID=unknown, lease={}, launcher=unbound, agent={}, {checkout}, \
          invocation={}, creator PID={} (not worker evidence). Shared claim: {}. \
          --force-claim requires positive death evidence for the exact holder. \
-         Inspect `aida doctor check leases`; {next}{checkout_hint}",
+         Inspect `aida doctor check leases`; {next}",
         holder.host,
         holder.lease_id.as_deref().unwrap_or("unbound"),
         holder.agent,
-        holder.clone_path,
         holder.claim_id.as_deref().unwrap_or("legacy-unbound"),
         holder.pid,
-        path.display(),
+        refusal_claim_location(holder, path),
     )
 }
 
@@ -1626,18 +1649,12 @@ fn refusal_message(scope: &str, holder: &Claim, path: &Path) -> String {
         format!(", agent `{}`", holder.agent)
     };
     format!(
-        "`{scope}` is already leased by another clone (host {}, {}{}, started {age}).\n  \
-         That clone is actively working it — wait for it to finish, or pass --force to \
+        "`{scope}` is already leased ({}{agent}, started {age}).\n  \
+         The holder is actively working it — wait for it to finish, or pass --force to \
          override (you are then responsible for avoiding double-work).\n  \
          Shared claim: {}",
-        if holder.host.is_empty() {
-            "?".to_string()
-        } else {
-            holder.host.clone()
-        },
-        holder.clone_path,
-        agent,
-        path.display(),
+        holder_checkout(holder),
+        refusal_claim_location(holder, path),
     )
 }
 
@@ -2189,20 +2206,14 @@ fn lock_refusal_message(kind: LockKind, holder: &Claim, path: &Path) -> String {
         format!(", cmd `{}`", holder.agent)
     };
     format!(
-        "a {} is already running in another clone (host {}, {} (pid {}){}, started {age}).\n  \
+        "a {} is already running ({}; pid {}{cmd}, started {age}).\n  \
          Wait for it to finish, or — if you're certain it's dead — pass --force \
          / set AIDA_DRAIN_FORCE=1 to override (you are then responsible for \
          avoiding double-drive).\n  Shared claim: {}",
         kind.label(),
-        if holder.host.is_empty() {
-            "?".to_string()
-        } else {
-            holder.host.clone()
-        },
-        holder.clone_path,
+        holder_checkout(holder),
         holder.pid,
-        cmd,
-        path.display(),
+        refusal_claim_location(holder, path),
     )
 }
 
@@ -2951,6 +2962,7 @@ mod tests {
             .unwrap_err()
             .to_string();
             assert!(error.contains(&format!("because {reason}")), "{error}");
+            assert!(!error.contains(&claim.clone_path), "{error}");
             assert_eq!(
                 read_claim(&claim_path(&store, &claim.scope)).as_ref(),
                 Some(claim)
@@ -2984,6 +2996,8 @@ mod tests {
         )
         .unwrap();
         assert_retained(&holder, "still records session lease c0ffee002773");
+        std::fs::write(&lease_file, "[").unwrap();
+        assert_retained(&holder, "session leases cannot be read");
         std::fs::remove_file(&lease_file).unwrap();
 
         // A lane record that captured this claim generation.
@@ -2999,6 +3013,8 @@ mod tests {
         )
         .unwrap();
         assert_retained(&holder, "a lane record in its clone names this claim");
+        std::fs::write(&record, "[").unwrap();
+        assert_retained(&holder, "lane records cannot be read");
         std::fs::remove_file(&record).unwrap();
 
         // An unended agent registry row on the scope.
@@ -3040,6 +3056,7 @@ mod tests {
         let dir = tempfile::tempdir().unwrap();
         let (_store, mut holder) = bug2697_never_spawned_fixture(dir.path());
         holder.claim_id = Some("5b0c1d2e-0000-4000-8000-000000002780".into());
+        holder.checkout_is_primary = Some(false);
         holder.lease_id = None;
         holder.heartbeat_at = "2026-11-15T14:47:00Z".into();
         holder.started_at = holder.heartbeat_at.clone();
@@ -3054,6 +3071,10 @@ mod tests {
         let reason = blocker(&holder).expect("a corrupt index retains the claim");
         assert!(reason.contains("worktree state cannot be read"), "{reason}");
         assert!(reason.contains("git "), "the cause is named: {reason}");
+        let mut legacy = holder.clone();
+        legacy.checkout_is_primary = None;
+        let summary = reason.split_once(':').unwrap().0;
+        assert_eq!(blocker(&legacy).as_deref(), Some(summary));
         std::fs::write(&index, saved).unwrap();
         assert_eq!(blocker(&holder), None);
 
@@ -3078,7 +3099,6 @@ mod tests {
 
         // A legacy claim (no claim id) is still retained by a lane record on
         // its scope, whether captured by spec or by the recorded claim.
-        let mut legacy = holder.clone();
         legacy.claim_id = None;
         assert_eq!(blocker(&legacy), None);
         let record = clone.join(".aida/lanes/headless-c0ffee002780.json");
@@ -3115,15 +3135,15 @@ mod tests {
     // never prescribes a heal command. trace:BUG-2773 | ai:claude
     #[test]
     fn bug2773_other_host_refusal_hint_names_the_holder_host() {
-        let mut holder = session_claim("node", "dell1", u32::MAX, "2026-11-15T14:47:00Z");
+        let host = format!("{}-foreign", hostname());
+        let mut holder = session_claim("node", &host, u32::MAX, "2026-11-15T14:47:00Z");
         holder.claim_id = Some("other-host-generation".into());
         holder.lease_id = None;
-        assert_ne!(hostname(), "dell1");
         let hint = implementer_refusal("BUG-2773", &holder, Path::new("/store/claim.toml"));
         assert!(
-            hint.contains(
-                "on host dell1, heal the holder only if `aida doctor check leases` lists it"
-            ),
+            hint.contains(&format!(
+                "on host {host}, heal the holder only if `aida doctor check leases` lists it"
+            )),
             "{hint}"
         );
         assert!(!hint.contains("doctor heal stale-leases --id"), "{hint}");
@@ -3136,13 +3156,14 @@ mod tests {
         let primary = temp.path().join("project checkout");
         std::fs::create_dir_all(primary.join(".git")).unwrap();
         let holder = build_claim(temp.path(), "BUG-2845", &primary, "implementer", false);
-        let claim = temp.path().join("claim.toml");
+        let claim = primary.join(".aida-store/coordination/leases/BUG-2845.toml");
         let refusal = implementer_refusal("BUG-2845", &holder, &claim);
-        assert!(
-            refusal.contains(&format!("primary={},", primary.display())),
-            "{refusal}"
-        );
-        assert!(refusal.ends_with("primary checkout: never delete it; clear a stale lease with `aida session leases --prune-stale --yes`"), "{refusal}");
+        let host = &holder.host;
+        let expected =
+            format!("claimed from the primary checkout on {host} (not a seat; never delete it)");
+        assert!(refusal.contains(&expected), "{refusal}");
+        assert!(!refusal.contains(&holder.clone_path), "{refusal}");
+        assert!(!refusal.contains("--prune-stale"), "{refusal}");
         assert!(!refusal.contains("seat="), "{refusal}");
     }
 
@@ -3184,17 +3205,29 @@ mod tests {
         let temp = tempfile::tempdir().unwrap();
         std::fs::create_dir_all(temp.path().join(".git")).unwrap();
         let mut holder = session_claim("node", &format!("{}-foreign", hostname()), 1, "");
+        let absent = temp.path().join("absent");
         for (path, kind, expected) in [
-            (temp.path().join("absent"), Some(true), "primary="),
-            (temp.path().to_path_buf(), Some(false), "seat="),
-            (temp.path().to_path_buf(), None, "unknown checkout="),
+            (absent, Some(true), "the primary checkout"),
+            (temp.path().to_path_buf(), Some(false), "a seat"),
+            (temp.path().to_path_buf(), None, "a checkout"),
         ] {
             holder.clone_path = path.display().to_string();
             holder.checkout_is_primary = kind;
+            let mut blank = holder.clone();
+            blank.host = " ".into();
+            assert!(holder_checkout(&blank).contains(" on ?"));
             let recorded = toml::from_str(&toml::to_string(&holder).unwrap()).unwrap();
-            let refusal = implementer_refusal("BUG-2845", &recorded, temp.path());
-            assert!(refusal.contains(&format!("{expected}{}", path.display())));
-            assert_eq!(refusal.contains("never delete"), kind != Some(false));
+            let claim = path.join("claim.toml");
+            for refusal in [
+                implementer_refusal("BUG-2845", &recorded, &claim),
+                refusal_message("BUG-2845", &recorded, &claim),
+                lock_refusal_message(LockKind::Drain, &recorded, &claim),
+            ] {
+                assert!(refusal.contains(&format!("claimed from {expected} on {}", holder.host)));
+                assert_eq!(refusal.contains(&holder.clone_path), kind == Some(false));
+                assert_eq!(refusal.contains("kind unknown"), kind.is_none());
+                assert_eq!(refusal.contains("never delete"), kind != Some(false));
+            }
         }
     }
 
