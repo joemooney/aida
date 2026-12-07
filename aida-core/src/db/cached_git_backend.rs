@@ -1183,13 +1183,18 @@ impl CachedGitBackend {
     fn rebuild_loaded(&self, force_drop: bool, refresh_only: bool) -> Result<usize> {
         for _ in 0..3 {
             let expected = self.cache.projection_generation()?;
+            let dirty = Cache::dirty_token(self.cache.path()).ok().flatten();
             let redo = super::redo::cache_generation(self.inner.path())?;
             let (store, head) = self.load_at_stable_head()?;
             #[cfg(test)]
             if let Some(pause) = tests::BUG2861_AFTER_LOAD.with(|slot| slot.take()) {
                 pause();
             }
-            let fence = (expected, refresh_only.then_some(self.inner.path()));
+            let fence = (
+                expected,
+                refresh_only.then_some(self.inner.path()),
+                dirty.as_deref(),
+            );
             match self
                 .cache
                 .rebuild_with_redo(&store, &head, &redo, force_drop, Some(fence))
@@ -1790,10 +1795,21 @@ impl CachedGitBackend {
         post_write_head: &str,
     ) {
         if let Err(err) = self.cache.upsert_requirement(req) {
-            let _ = self.cache.invalidate_source_head();
-            eprintln!("warning: cache upsert failed; cache will refresh on the next read: {err}");
+            self.mark_projection_stale(&err);
         } else {
             self.refresh_epics_then_restamp(&[req], pre_write_head, post_write_head);
+        }
+    }
+
+    // trace:BUG-2861 | ai:codex
+    fn mark_projection_stale(&self, cause: &dyn std::fmt::Display) {
+        let invalidation = self
+            .cache
+            .invalidate_source_head()
+            .or_else(|_| self.cache.mark_dirty());
+        match invalidation {
+            Ok(()) => eprintln!("warning: cache projection needs a refresh: {cause}"),
+            Err(err) => super::cache_refresh::emit_cache_note(format!("warning: spec changes saved, but lists may miss them; run `aida cache rebuild` ({cause}; could not mark cache stale: {err})")),
         }
     }
 
@@ -1843,10 +1859,7 @@ impl CachedGitBackend {
         let mut cache_ok = true;
         for req in requirements {
             if let Err(e) = self.upsert_requirement_with_schema_retry(req) {
-                eprintln!(
-                    "warning: cache upsert failed during bulk_update, cache marked stale: {}",
-                    e
-                );
+                self.mark_projection_stale(&e);
                 cache_ok = false;
                 break;
             }
@@ -1855,8 +1868,6 @@ impl CachedGitBackend {
             // BUG-626: refresh each touched child's parent epic rollup status.
             let reqs: Vec<&Requirement> = requirements.iter().collect();
             self.refresh_epics_then_restamp(&reqs, &pre_write_head, &post_write_head);
-        } else {
-            let _ = self.cache.set_source_head_sha("");
         }
         Ok(n)
     }
@@ -1901,11 +1912,7 @@ impl CachedGitBackend {
         let mut cache_ok = true;
         for req in &report.written {
             if let Err(e) = self.upsert_requirement_with_schema_retry(req) {
-                eprintln!(
-                    "warning: cache upsert failed during bulk_update_atomically, \
-                     cache marked stale: {}",
-                    e
-                );
+                self.mark_projection_stale(&e);
                 cache_ok = false;
                 break;
             }
@@ -1913,8 +1920,6 @@ impl CachedGitBackend {
         if cache_ok {
             let reqs: Vec<&Requirement> = report.written.iter().collect();
             self.refresh_epics_then_restamp(&reqs, &pre_write_head, &post_write_head);
-        } else {
-            let _ = self.cache.set_source_head_sha("");
         }
         Ok(report)
     }
@@ -2074,7 +2079,7 @@ impl DatabaseBackend for CachedGitBackend {
         let mut cache_ok = true;
         for req in &summary.written {
             if let Err(e) = self.upsert_requirement_with_schema_retry(req) {
-                eprintln!("warning: cache upsert failed, cache marked stale: {}", e);
+                self.mark_projection_stale(&e);
                 cache_ok = false;
                 break;
             }
@@ -2082,8 +2087,6 @@ impl DatabaseBackend for CachedGitBackend {
         if cache_ok {
             let reqs: Vec<&Requirement> = summary.written.iter().collect();
             self.refresh_epics_then_restamp(&reqs, &pre_write_head, &post_write_head);
-        } else {
-            let _ = self.cache.set_source_head_sha("");
         }
         Ok(store)
     }
@@ -2188,8 +2191,7 @@ impl DatabaseBackend for CachedGitBackend {
         self.inner.delete_requirement(id)?;
         let post_write_head = self.current_head_sha();
         if let Err(e) = self.delete_requirement_with_schema_retry(id) {
-            let _ = self.cache.set_source_head_sha("");
-            eprintln!("warning: cache delete failed, cache marked stale: {}", e);
+            self.mark_projection_stale(&e);
         } else {
             self.restamp_head(&pre_write_head, &post_write_head);
         }
@@ -3030,6 +3032,56 @@ mod tests {
 
     // trace:BUG-2861 | ai:codex
     #[test]
+    fn bug2861_failed_invalidation_survives_sqlite_contention() {
+        use super::super::{cache::ReadRefreshAttempt, cache_refresh::*};
+        let dir = tempdir().unwrap();
+        let cache = dir.path().join("cache.db");
+        let inner = crate::allocation_authority::home_fixture_backend(&dir.path().join("store"))
+            .unwrap()
+            .with_auto_commit(false);
+        let backend = std::sync::Arc::new(CachedGitBackend::with_inner(inner, &cache).unwrap());
+        backend.rebuild_cache().unwrap();
+        let add_while_locked = |backend: &CachedGitBackend, id| {
+            let holder = rusqlite::Connection::open(backend.cache().path()).unwrap();
+            holder.execute_batch("BEGIN IMMEDIATE").unwrap();
+            let _fast = ReadRefreshAttempt::new();
+            backend.add_requirement(sample_req(id, "saved during contention"))
+        };
+        add_while_locked(&backend, "TASK-1").unwrap();
+        assert!(backend.cache().is_stale("").unwrap());
+        let concurrent = backend.clone();
+        BUG2861_AFTER_LOAD.with(|slot| {
+            slot.replace(Some(Box::new(move || {
+                add_while_locked(&concurrent, "TASK-2").unwrap();
+            })));
+        });
+        backend.ensure_cache_fresh_with_schema_retry().unwrap();
+        assert!(backend.cache().is_stale("").unwrap());
+        assert_eq!(
+            backend
+                .list_summaries_strict(&ListFilter::default())
+                .unwrap()
+                .len(),
+            2
+        );
+        assert!(!backend.cache().is_stale("").unwrap());
+        assert!(backend.current_head_sha().is_empty());
+        let marker = crate::db::cache_sidecar_path(&cache, "dirty");
+        std::fs::remove_file(&marker).unwrap();
+        std::fs::create_dir(&marker).unwrap();
+        let _notes = TUI_TERMINAL_TEST_LOCK.write().unwrap();
+        let previous = set_tui_owns_terminal(true);
+        let result = as_tui_test_emitter(|| add_while_locked(&backend, "TASK-3"));
+        let warning = cache_read_note().unwrap_or_default();
+        set_tui_owns_terminal(previous);
+        reset_cache_read_observations();
+        result.unwrap();
+        assert!(warning
+            .contains("spec changes saved, but lists may miss them; run `aida cache rebuild`"));
+    }
+
+    // trace:BUG-2861 | ai:codex
+    #[test]
     fn bug2861_single_add_projects_at_most_one_object_under_the_store_lock() {
         bug2861_check_single_add_projection(true);
         bug2861_check_single_add_projection(false);
@@ -3101,6 +3153,7 @@ mod tests {
             let counts = test_counts();
             eprintln!("{id} under store lock: {counts:?}");
             assert_eq!(counts.get("locked_object_write"), Some(&1));
+            assert!(!crate::db::cache_sidecar_path(&cache, "dirty").exists());
             assert_eq!(
                 counts.get("locked_cache_row_insert").copied().unwrap_or(0),
                 expected_cache_writes
