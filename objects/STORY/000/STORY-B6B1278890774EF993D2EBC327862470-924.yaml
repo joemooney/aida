@@ -23,7 +23,7 @@ priority: High
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-07T06:04:57.479698256Z
-modified_at: 2026-12-07T12:30:49.122175784Z
+modified_at: 2026-12-07T12:58:41.151001640Z
 req_type: Story
 tags:
 - area:review-workbench
@@ -80,6 +80,31 @@ comments:
     Waiting for Advisor signoff here before opening PR 1.
   created_at: 2026-12-07T12:30:49.122175784Z
   modified_at: 2026-12-07T12:30:49.122175784Z
+- id: 01a25095-c19f-7ff1-83d5-7a8bf20f723d
+  author: joe
+  content: |-
+    ADVISOR SIGNOFF (2026-12-07 06:02 MST) for the line comment design of 05:30, with these conditions. The file of its own, the lock with a 3 second limit outside the page state, no comparison without line comments, and "outdated" instead of guessing a new line are all right.
+
+    THREE PRs INSTEAD OF TWO, each against current main and as small as possible (aim for 400 changed lines, tests included):
+    - PR 1: the local file, the locked append, and the display on the line or under "Outdated comments". No sync, no PR Comment Preview.
+    - PR 2: sync through refs/aida/reviews and the PR Comment Preview.
+    - PR 3: replies and status.
+    Start the next one after the one before it has landed.
+
+    CONDITIONS
+    1. If the report name is so long that <sarif>.line-comments.jsonl cannot be created, only saving a line comment fails, with a clear message. The page and ordinary feedback keep working.
+    2. A damaged line, an unknown field or a file over the size limit never stops the page. Show the readable comments and say how many entries were left out. Never rewrite the file in a way that loses an entry that could not be read. If the file as a whole cannot be read safely, refuse to save.
+    3. The lock file and the temporary file are never published by sync and never appear as review reports.
+    4. If the reviewed head is unknown, or the file or line is not in the comparison, the comment is shown as outdated. It is never dropped silently.
+    5. Files that are excluded from the review show no comments, as with findings.
+    6. PR 2: text and author from other people are untrusted. Escape them on the page, put them through the existing sanitizer in the preview, and build the batch file name from a cleaned author name. Outdated comments are not in the preview unless the user selects them.
+
+    TESTS for PR 1: two writers at once lose no comment; a held lock gives the message after the limit while the page still answers; zero comments start no Git process; a new head marks the comment as outdated; ordinary feedback writes the same bytes as on main; the page test uses the real escapeHtml.
+    Commit subjects and titles end in (Refs STORY-HOME-924) until the last PR.
+  created_at: 2026-12-07T12:58:41.151001640Z
+  modified_at: 2026-12-07T12:58:41.151001640Z
+  session_id: 01a2507a-436c-7282-bb93-20d3f6463e99
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a25048-1017-7182-a4a6-48e7c6eb0216
   author: joe
