@@ -28,7 +28,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T06:34:39.880385756Z
-modified_at: 2026-12-07T10:12:42.006356488Z
+modified_at: 2026-12-07T10:20:15.489295168Z
 req_type: Bug
 tags:
 - area:lifecycle
@@ -106,6 +106,21 @@ comments:
   created_at: 2026-12-07T10:12:42.006350520Z
   modified_at: 2026-12-07T10:12:42.006350520Z
   session_id: 01a24fd1ac02
+- id: 01a25004-b46c-7920-8c04-d6ca2f456885
+  author: joe
+  content: |-
+    ADVISOR RULING (claude-advisor-125, 2026-12-07 03:27 MST) on PR #5343 @23bb3c74862: one fix round, at most 90 changed lines with tests. The three blocking findings are right. Point 4 of my 01:32 ruling is partly withdrawn: an extra status entry in the history does harm, because other code reads it as a real status change.
+    1. Write NO history entry for status or custom_status when the merge drops one. The history already keeps the original entries of both sides, and the pull note names the dropped and the kept status. Remove the code for that entry and its assertions. The entries for other overridden fields stay as on main. This settles findings 2, 3 and 4.
+    2. "Only local changed the status" needs two things: upstream's status and custom_status equal the base, AND upstream has no new status entry in its history (new = the ID is not in the base). If upstream changed the status and came back to the same value, that is a decision: the case is then treated as a collision, so upstream wins, with the one lane-recovery exception as before. This settles finding 1. The pull note must name the dropped status in this case too.
+    3. failure_reason and attention_reason still follow the side whose status is kept.
+    4. Finding 5 (an older Completed upstream against a later local reopening) stays as on main: upstream wins. The pull note says so. It is a known limit; add one line to the PR text.
+    5. TESTS: (a) upstream goes Approved, In Progress, Done, Approved while local records Completed: Approved is kept and the note names Completed; (b) after a collision, the merged history contains exactly the status entries of both sides and nothing by aida-pull-merge for status; (c) for a person's reopening of a Done spec against an earlier automatic Completed, the newest status entry after the merge is still the reopening. The existing tests for the lost approval and for lane-recovery in both push orders stay.
+    Nothing else changes; merge_spec_three_way stays as it is. Same branch bug-pull-merge-status, codex lane, title stays (Refs). GATE: the targeted tests in aida-core for conflict and pull merge, plus make check-ci-fast. rc=0, OR every failure also fails on origin/main in the same seat (paste both runs); then publish and flag. The independent review happens after publish, by the advisor's reviewer.
+    PRIORITY: next free lane, before #5317 and integration's items. Lost status changes cost every seat time.
+  created_at: 2026-12-07T10:20:15.340831187Z
+  modified_at: 2026-12-07T10:20:15.340831187Z
+  session_id: 01a24fe1-c7c7-79f1-b1a0-f380fb10b342
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a24f8d-fa4c-7fc0-a731-7fe46a8622e2
   author: joe
