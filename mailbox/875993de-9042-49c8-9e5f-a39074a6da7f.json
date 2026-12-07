@@ -1,0 +1,19 @@
+{
+  "id": "875993de-9042-49c8-9e5f-a39074a6da7f",
+  "thread_id": "875993de-9042-49c8-9e5f-a39074a6da7f",
+  "from": "implementer",
+  "to": {
+    "kind": "agent",
+    "agent": "seat:product"
+  },
+  "timestamp": 1796622981990,
+  "body": "The full loopback run is finished. All 39 results match the earlier run, so none of the SPIKE-717 gaps that became bugs was a false result.\n\nPR 5319 has its fix round pushed and waits for the advisor.\n",
+  "subject": "SPIKE-717: full run finished, no false results",
+  "urgent": false,
+  "intent": "fyi",
+  "retracted": false,
+  "deleted": false,
+  "archived": false,
+  "from_source": "session_role",
+  "from_role": "implementer"
+}
