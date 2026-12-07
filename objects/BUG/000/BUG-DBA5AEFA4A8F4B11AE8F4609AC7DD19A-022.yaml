@@ -28,7 +28,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T06:34:39.880385756Z
-modified_at: 2026-12-07T09:53:26.919430020Z
+modified_at: 2026-12-07T10:02:24.784066344Z
 req_type: Bug
 tags:
 - area:lifecycle
@@ -95,9 +95,9 @@ comments:
     AC3: [evidence: behavioral-test] The two-clone test checks the pull note, both original history entries, and the recovery entry naming the discarded and retained statuses. The scalar conflict fixture checks that the selected side's failure reason survives.
     AC4: [evidence: manual-inspection] Outside the approved Refs slice. The advisor's ruling retired the direct transition change.
 
-    Adversarial probes checked the exact lane-recovery author shared with the writer, strict timestamp ordering, history ID exclusion and the nonempty all-entry requirement, both Git stage orientations, and escaped reporting for custom status values. The final pass made the pull note distinguish custom statuses that share a display label. This patch introduces no new authority decision. BUG-2875 is the existing draft for the other fields. Formatting and diff checks passed. The FAST gate and both CI guard suites passed. The final review annotated the reopening fixture closure’s input reference so each case can borrow the reset fixture independently. The final core and lane-recovery reruns are queued; their results will be recorded in the publication body.
+    Adversarial probes checked the exact lane-recovery author shared with the writer, strict timestamp ordering, history ID exclusion and the nonempty all-entry requirement, both Git stage orientations, and escaped reporting for custom status values. The final pass made the pull note distinguish custom statuses that share a display label. This patch introduces no new authority decision. BUG-2875 is the existing draft for the other fields. Formatting and diff checks passed. The FAST gate and both CI guard suites passed. The final review annotated the reopening fixture closure’s input reference so each case can borrow the reset fixture independently. The corrected core rerun passed 120 tests, including the child fixture. The lane-recovery rerun passed 3 tests.
   created_at: 2026-12-07T09:37:10.243270678Z
-  modified_at: 2026-12-07T09:53:26.919429805Z
+  modified_at: 2026-12-07T10:02:24.784066217Z
   session_id: 01a24fd1ac02
   harness_version: codex-cli 0.167.0
 history:
@@ -129,6 +129,12 @@ history:
 - id: 01a24fec-3457-7d62-a2f6-c4f37d9b58ae
   author: dirtlab
   timestamp: 2026-12-07T09:53:29.687572389Z
+  session_id: 01a24fd1ac02
+  harness_version: codex-cli 0.167.0
+  changes: []
+- id: 01a24ff4-653a-7cc3-8114-9879e240651a
+  author: dirtlab
+  timestamp: 2026-12-07T10:02:26.490935663Z
   session_id: 01a24fd1ac02
   harness_version: codex-cli 0.167.0
   changes: []
