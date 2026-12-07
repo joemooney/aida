@@ -31,12 +31,22 @@ use aida_core::{RelationshipType, Requirement, RequirementStatus, RequirementTyp
 /// playground without the user tracking a path. Per-user so two accounts on one
 /// box don't collide.
 // trace:SPIKE-48 | ai:claude
-fn default_sandbox_path() -> std::path::PathBuf {
-    let user = std::env::var("USER")
-        .or_else(|_| std::env::var("USERNAME"))
-        .unwrap_or_else(|_| "default".to_string());
-    let user = if user.contains('/') { "default" } else { &user };
-    std::env::temp_dir().join(format!("aida-sandbox-{user}"))
+// trace:BUG-2844 | ai:codex
+fn default_sandbox_path(destructive: bool) -> Option<PathBuf> {
+    let user = std::env::var("USER").or_else(|err| {
+        if destructive && matches!(err, std::env::VarError::NotUnicode(_)) {
+            Err(err)
+        } else {
+            std::env::var("USERNAME")
+        }
+    });
+    let user = match &user {
+        Ok(user) if !user.contains('/') => user,
+        Err(std::env::VarError::NotPresent) => "default",
+        _ if !destructive => "default",
+        _ => return None,
+    };
+    Some(std::env::temp_dir().join(format!("aida-sandbox-{user}")))
 }
 
 fn sandbox_path_or_default(path: Option<&Path>, default: &Path) -> PathBuf {
@@ -250,7 +260,21 @@ fn remove_existing_sandbox(path: &Path, default: &Path) -> Result<bool> {
 }
 
 pub(crate) fn handle_sandbox_command(cmd: &cli::SandboxCommand) -> Result<()> {
-    handle_sandbox_command_at(cmd, &std::path::absolute(default_sandbox_path())?)
+    let (path, destructive) = match cmd {
+        cli::SandboxCommand::Create { path, force, .. } => (path, *force),
+        cli::SandboxCommand::Reset { path, .. } | cli::SandboxCommand::Destroy { path } => {
+            (path, true)
+        }
+        cli::SandboxCommand::Path { path, .. } => (path, false),
+    };
+    match default_sandbox_path(destructive) {
+        Some(default) => handle_sandbox_command_at(cmd, &std::path::absolute(default)?),
+        // An empty default cannot match the absolute target in the legacy removal check.
+        None if path.is_some() => handle_sandbox_command_at(cmd, Path::new("")),
+        None => anyhow::bail!(
+            "Nothing was deleted. USER or USERNAME is malformed. Pass --path explicitly."
+        ),
+    }
 }
 
 fn handle_sandbox_command_at(cmd: &cli::SandboxCommand, default: &Path) -> Result<()> {
@@ -495,6 +519,85 @@ mod tests {
         ]
     }
 
+    fn assert_preserved(target: &Path, default: &Path, reason: &str) {
+        fs::write(target.join("keep"), b"keep").unwrap();
+        for cmd in replacement_commands(Some(target.to_path_buf()), false) {
+            let result = handle_sandbox_command_at(&cmd, default);
+            let contents = fs::read(target.join("keep"))
+                .unwrap_or_else(|err| panic!("{} after {cmd:?}: {err}", target.display()));
+            assert_eq!(contents, b"keep");
+            let err = result.unwrap_err().to_string();
+            assert!(err.starts_with("Nothing was deleted."), "{err}");
+            assert!(err.contains(reason), "{err}");
+        }
+    }
+
+    fn marked_folder(path: &Path) {
+        let git = path.join(".git");
+        fs::create_dir_all(&git).unwrap();
+        let marker = sandbox_identity(&path.metadata().unwrap(), &git.metadata().unwrap());
+        fs::write(path.join(SANDBOX_MARKER), marker).unwrap();
+    }
+
+    // trace:BUG-2844 | ai:codex
+    #[test]
+    fn sandbox_malformed_default_and_protected_roots_refuse_replacement() {
+        if crate::test_env::run_path_isolated_test() {
+            return;
+        }
+        use std::os::unix::ffi::OsStrExt;
+        let tmp = TempDir::new().unwrap();
+        let mut env = crate::test_env::EnvVarsGuard::snapshot(&[]);
+        env.set_key("TMPDIR", tmp.path());
+        let targets =
+            ["aida-sandbox-default", "aida-sandbox-team/person"].map(|p| tmp.path().join(p));
+        for target in &targets {
+            fs::create_dir_all(target).unwrap();
+            fs::write(target.join("keep"), b"keep").unwrap();
+        }
+        for key in ["USER", "USERNAME"] {
+            env.unset_key("USER");
+            env.unset_key("USERNAME");
+            for name in [b"team/person".as_slice(), b"invalid-\xff"] {
+                env.set_key(key, std::ffi::OsStr::from_bytes(name));
+                for cmd in replacement_commands(None, false) {
+                    let err = handle_sandbox_command(&cmd).unwrap_err().to_string();
+                    assert!(err.starts_with("Nothing was deleted."), "{err}");
+                    assert!(err.contains("--path"), "{err}");
+                    for target in &targets {
+                        assert_eq!(fs::read(target.join("keep")).unwrap(), b"keep");
+                    }
+                }
+            }
+        }
+
+        let root = tmp.path();
+        let parent = root.join("protected");
+        let project = parent.join("project");
+        let home = parent.join("home");
+        let link = root.join("alias");
+        std::os::unix::fs::symlink(root, &link).unwrap();
+        let allowed = root.join("allowed");
+        for target in [&parent, &project, &home, &allowed] {
+            marked_folder(target);
+        }
+        env.set_key("HOME", &home);
+        std::env::set_current_dir(&project).unwrap();
+        for target in [&project, &home, &link.join("protected")] {
+            assert_preserved(
+                target,
+                &allowed,
+                "contains the current project or home folder",
+            );
+        }
+        env.set_key("USER", "team/person");
+        let cmd = Destroy {
+            path: Some(allowed.clone()),
+        };
+        handle_sandbox_command(&cmd).unwrap();
+        assert!(!allowed.exists());
+    }
+
     /// SPIKE-48: `sandbox_is_populated` is true only for a git repo holding
     /// `objects/`; the seed/scenario round-trip produces an override-acceptable
     /// store.
@@ -533,6 +636,19 @@ mod tests {
         assert!(crate::aida_store_override_from(&store).is_some());
         assert!(store.join("objects").is_dir());
 
+        let copied = tmp.path().join("copied");
+        let moved = tmp.path().join("moved");
+        aida_core::git_ops::init(&copied).unwrap();
+        fs::create_dir(&moved).unwrap();
+        fs::copy(store.join(SANDBOX_MARKER), copied.join(SANDBOX_MARKER)).unwrap();
+        assert_preserved(&copied, &default, "matching AIDA sandbox marker");
+        fs::rename(store.join(".git"), moved.join(".git")).unwrap();
+        assert_preserved(&moved, &default, "matching AIDA sandbox marker");
+        fs::rename(copied.join(".git"), store.join(".git")).unwrap();
+        assert_preserved(&store, &default, "matching AIDA sandbox marker");
+        fs::rename(store.join(".git"), copied.join(".git")).unwrap();
+        fs::rename(moved.join(".git"), store.join(".git")).unwrap();
+
         // Destroy removes it; override no longer resolves.
         handle_sandbox_command_at(&commands[2], &default).expect("destroy");
         assert!(!store.exists());
@@ -542,6 +658,9 @@ mod tests {
     // trace:BUG-2844 | ai:codex
     #[test]
     fn sandbox_deletion_preserves_unproven_folders() {
+        if crate::test_env::run_path_isolated_test() {
+            return;
+        }
         let tmp = TempDir::new().unwrap();
         let default = tmp.path().join("default");
         let plain = tmp.path().join("plain");
@@ -560,19 +679,21 @@ mod tests {
             ("repo", default.clone()),
             ("fifo", default.clone()),
             ("large", default.clone()),
+            ("wrong", default.clone()),
         ] {
             if case == "fifo" {
                 let fifo = std::ffi::CString::new(marker.as_os_str().as_encoded_bytes()).unwrap();
                 assert_eq!(unsafe { libc::mkfifo(fifo.as_ptr(), 0o600) }, 0);
+                // A blocking open kills only the isolated test child.
+                unsafe { libc::alarm(10) };
             } else if case == "large" {
                 fs::remove_file(&marker).unwrap();
                 fs::write(&marker, [b'x'; 129]).unwrap();
+            } else if case == "wrong" {
+                fs::write(&marker, b"wrong marker").unwrap();
             }
-            for cmd in replacement_commands(Some(target.clone()), false) {
-                let err = handle_sandbox_command_at(&cmd, &default).unwrap_err();
-                assert!(err.to_string().starts_with("Nothing was deleted."));
-                assert_eq!(fs::read(target.join("keep")).unwrap(), b"keep");
-            }
+            assert_preserved(&target, &default, "");
+            unsafe { libc::alarm(0) };
         }
     }
 
