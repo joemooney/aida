@@ -1,0 +1,28 @@
+id: 01a24e03-c363-7cb2-849a-bb60644d32aa
+spec_id: BUG-dba5aefa4a8f4b11ae8f4609ac7dd19a-012
+title: The scheduled updater installs the newest green main commit, not only the tip
+description: |
+  The scheduled updater (scripts/aida-autobuild.sh) considers only the tip of origin/main. If that commit's CI was cancelled, is still running or failed, it skips, even when an older commit that is newer than the live binary passed CI.
+
+  Seen on 2026-12-06 on dell1: the live build stayed at ccd40f136b from 14:45. d55e3748fc4 passed full CI by 17:57, but the newer tip ae2b31117d9 had a cancelled run, so the updater kept skipping. At 17:05 the host was 11 changes behind and the freshness check refused every new lane. Each landing starts a new run and makes the previous green commit invisible, so a busy main can keep a host stale for hours.
+
+  ## Acceptance Criteria
+  - AC1: the updater selects the newest commit on origin/main's first-parent history that is newer than the live build and whose push CI run completed successfully, not only the tip. It never installs a commit without a successful run.
+  - AC2: the search is bounded in commits and GitHub requests. If CI state cannot be read, it skips as today.
+  - AC3: every existing safety check still applies to the selected commit: clean primary on main, fast-forward only, the host config override, and a recheck before promotion. The checkout ends on the selected commit, which may be behind origin/main, and the next run continues from there.
+  - AC4: `aida dev build` promotes only when main equals origin/main today. The change states explicitly how an older verified commit is allowed, without loosening that rule for manual builds.
+  - AC5: the log names the selected commit and each newer commit that was passed over, with the reason.
+  - AC6: tests cover a cancelled tip over a green parent, a running tip, no green commit, unreadable CI, and main moving during the build.
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-07T00:59:59.203914714Z
+modified_at: 2026-12-07T00:59:59.203914714Z
+req_type: Bug
+filed_at:
+  code_sha: ccd40f136b6e8f74f034f6866ad857a96a625d19
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: ccd40f136b
