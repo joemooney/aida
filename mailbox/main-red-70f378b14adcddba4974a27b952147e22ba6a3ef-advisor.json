@@ -1,0 +1,18 @@
+{
+  "id": "main-red-70f378b14adcddba4974a27b952147e22ba6a3ef-advisor",
+  "thread_id": "main-red-70f378b14adcddba4974a27b952147e22ba6a3ef",
+  "from": "red-main-watch",
+  "to": {
+    "kind": "agent",
+    "agent": "advisor"
+  },
+  "timestamp": 1796615663832,
+  "body": "Main is red at 70f378b14adcddba4974a27b952147e22ba6a3ef ([AI:antigravity] feat(review): PR comment preview with Copy Markdown (Refs STORY-3557) (#5287)).\nPR: #5287\nSpecs: STORY-3557\nFailing:\n- Build (ubuntu-latest) (https://github.com/joemooney/aida/actions/runs/47740814233/job/146380544440)\n  failed steps: Require every CI lane\n  | (the job log could not be read yet: `/usr/bin/gh api repos/{owner}/{repo}/actions/jobs/146380544440/logs` failed (exit status: 1))\nThe live binary stays on the last green commit, c84b9a37020b.\n\nIf the red survives an independent re-run or 30 minutes it is confirmed. Merging continues meanwhile.",
+  "subject": "main is red at 70f378b14adc: Build (ubuntu-latest)",
+  "urgent": true,
+  "intent": "request",
+  "retracted": false,
+  "deleted": false,
+  "archived": false,
+  "from_source": "explicit"
+}

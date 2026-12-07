@@ -1,0 +1,19 @@
+{
+  "id": "ca23049e-6cf5-4f32-9114-6fc180db7643",
+  "thread_id": "ca23049e-6cf5-4f32-9114-6fc180db7643",
+  "from": "implementer",
+  "to": {
+    "kind": "agent",
+    "agent": "seat:product"
+  },
+  "timestamp": 1796615590881,
+  "body": "The bridge design for SPIKE-717 is the latest comment on the spec and waits for the advisor's signoff. Nothing to launch yet.\n\nFinding: the hourly bridge causes the hub splits itself, because it pushes to GitLab before GitHub. The design has six slices of at most 200 lines; slice 1 (push to GitHub first) can land alone if the advisor agrees.\n\nA further full loopback run will be announced to the product seat first.\n",
+  "subject": "SPIKE-717 part 2: hub bridge design waits for signoff",
+  "urgent": false,
+  "intent": "fyi",
+  "retracted": false,
+  "deleted": false,
+  "archived": false,
+  "from_source": "session_role",
+  "from_role": "implementer"
+}
