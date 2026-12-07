@@ -24,7 +24,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T04:49:56.501636938Z
-modified_at: 2026-12-07T05:26:16.681491398Z
+modified_at: 2026-12-07T06:01:05.710994734Z
 req_type: Bug
 tags:
 - bridge
@@ -57,6 +57,23 @@ comments:
     Adversarial probes checked Git path bytes, shell quoting, branch/tag collisions, non-file markers, and both single and nested lock acquisition. The lock check uses the actual per-worktree metadata path and strips inherited Git directory selectors. A nondeterminable observation refuses before redo, and same-thread, same-root re-entry requires the already-held outer lock. The pending-write status probe now disables optional index refresh. No existing test was removed or weakened. Formatting and whitespace checks passed. Publication gates and independent post-publication review remain pending.
   created_at: 2026-12-07T05:26:16.681491398Z
   modified_at: 2026-12-07T05:26:16.681491398Z
+  session_id: 01a24ee7433f
+  harness_version: codex-cli 0.167.0
+- id: 01a24f17-7eb6-7ef2-8315-e10db62722db
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: 29535c050608e6c9d7f25d43d81c06c32f976bfe; final native-lane diff SHA-256 355d86290647973ac1ac57e4cd1f095d43a5544791fe8e8d7aa22e1caa22d793. This supersedes the earlier diff receipt. The final diff is 145 additions and five deletions.
+
+    AC1: [evidence: behavioral-test] PASS. The linked-worktree regression at aida-cli-lib/src/mailbox_store.rs:662 passed for both merge states. Add, status edit, queue clear, canonical mail and pending-changes commit leave HEAD, the index, MERGE_HEAD and worktree bytes unchanged. On the installed origin/main build, add committed the conflict-free merge and wrote a canonical object during the conflicted merge.
+    AC2: [evidence: behavioral-test] PASS. The outermost check at aida-core/src/db/store_lock.rs:625 precedes redo recovery and nested acquisition remains admitted. The core gate passed 426 tests, including managed pull and conflict-resolving union. The CLI reconcile tests passed.
+    AC3: [evidence: behavioral-test] PASS. The test confirms that abort preserves the unstaged tracked edit and untracked file and discards the staged addition. It then reconciles, adds a spec and confirms the original spec survived.
+    AC4: [evidence: manual-inspection] Backend listing passes during an unfinished merge. The baseline CLI also served list, show and search in that state. Read paths retain their existing cache and object readers. The advisor's optional doctor finding is omitted to respect the line cap.
+
+    The final probe requires the actual worktree root in Git's response. A temporary nested-repository check showed that Git can otherwise fall back to the parent when the store Git marker is broken. The test fixture now initializes allocation authority only in its own temporary repository. The CLI store suite returned 154 passes and one failure in the existing BUG-2381 workspace discovery test. Same-seat comparison against unmodified origin/main is pending before host publication.
+  created_at: 2026-12-07T06:01:05.710994734Z
+  modified_at: 2026-12-07T06:01:05.710994734Z
   session_id: 01a24ee7433f
   harness_version: codex-cli 0.167.0
 history:
