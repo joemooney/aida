@@ -51,7 +51,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T07:13:26.687898690Z
-modified_at: 2026-12-07T21:56:12.806243021Z
+modified_at: 2026-12-07T22:34:28.086797388Z
 req_type: Story
 comments:
 - id: 01a24f6f-8357-7ad0-b8f9-bbd1c8ad92ee
@@ -163,6 +163,32 @@ comments:
   modified_at: 2026-12-07T21:02:07.685314546Z
   session_id: 01a2524c-d51e-79b1-ad0c-f2e46ff3bc77
   harness_version: 2.1.337 (Claude Code)
+- id: 01a252a4-e617-72f3-8b08-6c1f756057eb
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: 5d768044853cc5268804c68025d0fb2650ed635a (launcher merge above PR head b417a36dd1923b3aa3b169089b28e5def938b4cf). Reviewed `git diff origin/main...HEAD`, the native pending diff, and the combined 528-line change against main. No untracked additions. The intake integration job froze candidate tree `b96995f68547315a828317fc64c1d01f917cfd4b`.
+
+    AC1: [evidence: behavioral-test] PASS. The existing-profile fixture removes the inbox field and writes a v1 journal. The retry refuses before confirmation and leaves the journal intact. After the fixture records the matching comment marker, the retry recovers the receipt and leaves the comment count unchanged. See aida-cli/tests/task_3096_intake_transport.rs:654 and aida-cli-lib/src/intent_intake.rs:1369, 1539, and 1562. A tracked profile imitation still fails before sync and leaves project and remote refs intact (task_3096_intake_transport.rs:1790).
+
+    AC2: [evidence: behavioral-test] PASS for enrollment of writing fixtures. The full loopback run and the unmodified origin/main run both exited 1 with identical case tables, 25 held, 12 gaps, and two inconclusive. Candidate create, comment, and recovery after rejected receipt publication held. The script changes are limited to the writing clones' enrollment at scripts/intent-loopback-test.py:150, 271, and 916.
+
+    AC3: [evidence: behavioral-test] PASS. Canonicalized Git common directories are compared before opening the backend or emitting a write journal. The integration test points a marked inbox at another initialized local project with no remotes and checks the specific refusal and absence of a journal. See intent_intake.rs:1215 and 1510 and task_3096_intake_transport.rs:1879.
+
+    AC4: [evidence: behavioral-test] PASS. The linked checkout has no store of its own. With a foreign GIT_DIR in the caller, it finds the main checkout's store, writes once through the marked path, and recovers the held receipt. See aida-core/src/store_locate.rs:231 and task_3096_intake_transport.rs:1895.
+
+    AC5: [evidence: configuration-validation] PASS. scripts/check-ci-gates.py matches origin/main and the launcher fast gate passed all 48 checks, including both Node line-comment tests. PR #5383 is in the base.
+
+    Adversarial probes covered exact digest/action/target and UUID comparisons, legacy JSON without inbox and version-1 journals, newline-delimited Git paths and multiple push URLs, local route rewrites, tracked profile imitation, a remote-free foreign repository, and a linked checkout with inherited Git selectors. Marking is processor-only and clone-local. Unmarked receipt recovery needs matching journal parameters and unique store evidence. New journals and writer startup require the mark. Refusals cover missing or ambiguous evidence and mismatched Git common directories. The retained tests use synthetic data and local bare repositories.
+
+    Residual scope includes local-only child writes, explicit process push to the checked URL, and slice 1b. The existing child push can precede the post-write route check. Independent review and full CI follow publication.
+
+    Gate evidence. Intake integration 35/35, CI guard library 56/56, gate and registry 75/75, structural 7/7, FAST 48/48, formatting and ratchet inventory passed. The focused unit suite (job j20261207T215851346-2-0) exited 101 with 48 passed and one failure at bug_2381_hermetic_test_store_tests.rs:63:5. The same test on unmodified origin/main in this lane (job j20261207T222128130-36-0) exited 101 with the same assertion and source location, zero passed and one failed. The full loopback compared identical case outcomes.
+  created_at: 2026-12-07T22:34:28.086797388Z
+  modified_at: 2026-12-07T22:34:28.086797388Z
+  session_id: 01a2528146ce
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a24f71-83ac-78e3-aabd-9e6f37b90fb6
   author: joe
