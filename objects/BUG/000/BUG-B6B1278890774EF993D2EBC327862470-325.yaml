@@ -8,7 +8,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-13T13:53:20.390665880Z
-modified_at: 2026-12-07T17:01:38.748463191Z
+modified_at: 2026-12-07T17:09:03.189186394Z
 req_type: Bug
 tags:
 - hygiene
@@ -70,6 +70,17 @@ comments:
     The folder was left in place; the product seat, which runs the lanes there, has been told.
   created_at: 2026-12-07T17:01:38.748463191Z
   modified_at: 2026-12-07T17:01:38.748463191Z
+  session_id: 01a2514e-5317-7aa2-9c8f-a956a062206e
+  harness_version: 2.1.337 (Claude Code)
+- id: 01a2517a-fa50-71a2-ab75-694fb2368c63
+  author: joe
+  content: |-
+    Cause of the 2026-12-07 case on dell1 (integration seat): not the old test fixture. The Codex sandbox uses /tmp/.git as a mount point.
+    - /tmp/.git, /tmp/.agents and /tmp/.codex were created at the same moment (09:38:42 MST). At 10:08 a running lane's codex-linux-sandbox (TASK-HOME-2141) had all three mounted read-only. /tmp/.git then showed a new change time of 10:08, so it appears to be recreated per sandbox. Do not delete or move it: lanes use it, and it comes back.
+    - `git rev-parse` in /tmp says "not a git repository". AIDA disagrees: MailboxContext::resolve_or_local (aida-core/src/mailbox_logical.rs) refuses a local-only project as soon as any parent folder has a `.git` entry, even an empty folder.
+    Possible fix, untested: ignore a `.git` that is a readable, empty directory there; keep refusing for a file, a link, a non-empty or an unreadable one. Until then, set TMPDIR under /var/tmp for host test runs on dell1.
+  created_at: 2026-12-07T17:09:03.189186394Z
+  modified_at: 2026-12-07T17:09:03.189186394Z
   session_id: 01a2514e-5317-7aa2-9c8f-a956a062206e
   harness_version: 2.1.337 (Claude Code)
 history:
