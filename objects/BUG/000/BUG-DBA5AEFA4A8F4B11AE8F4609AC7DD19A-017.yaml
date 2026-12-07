@@ -17,7 +17,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T04:47:12.378557077Z
-modified_at: 2026-12-07T22:14:28.842813709Z
+modified_at: 2026-12-07T22:28:33.821498404Z
 req_type: Bug
 tags:
 - bridge
@@ -174,6 +174,26 @@ comments:
   modified_at: 2026-12-07T18:36:39.593414584Z
   session_id: 01a251c9-b665-7161-8ab9-6aeb38b1fc05
   harness_version: 2.1.337 (Claude Code)
+- id: 01a2529f-7e38-7b00-adef-994ea3ca4b5c
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: 8856f62e52d4532f0f504e68fc2669a683d1a1af. The native lane has read-only Git metadata, so the review also covered the pending worktree diff (patch hash c4c11d4c157596ee84f5e93d98259620b0c953d1) and checked for untracked additions. The two-file diff is 120 changed lines.
+
+    AC1: [evidence: behavioral-test] The fixture verifies the message, local commit state, recovery command, and unchanged mirror ref for a missing origin, a real receive-hook refusal, a push deadline, and a retry-fetch failure after a non-fast-forward (aida-cli-lib/src/node_cmd.rs:1285).
+    AC2: [evidence: behavioral-test] The unreachable-origin test covers recovery and verifies that fan-out uses the SHA accepted by origin after local HEAD has advanced (aida-cli-lib/src/node_cmd.rs:1367).
+    AC3: [evidence: behavioral-test] That test removes origin and verifies that a subsequent rename reaches the mirror (aida-cli-lib/src/node_cmd.rs:1384).
+    AC4: [evidence: behavioral-test] The unreachable and receive-hook tests use a reachable bare mirror and verify its SHA remains at the seed. The hook test verifies the actual receive-side reason (aida-cli-lib/src/node_cmd.rs:1393 and :1398). PR #5325 already supplies the publication gate on this base.
+    Documentation: [evidence: documentation-inspection] The mutate_cas doc comment describes when CAS retries, when it retains a commit, and when the CLI stops mirror publication (aida-core/src/node_alias.rs:883).
+
+    The probes checked that the existing branch, route and exact-SHA values reach the same Git calls, that Git diagnostic text remains diagnostic text, and that refusal exits precede mirror enumeration with any number of mirrors. The patch adds no authority and the existing route governs all pushes. The receive-hook regression replaces a fabricated result. The retry code only states that the label was discarded when rollback confirms it; uncertain concurrent rollback keeps the existing retry mechanics and asks the operator to check local state.
+
+    The pre-fix run (j20261207T221535945-2-0) executed 19 tests. Only `origin_push_timeout_reports_saved_label` and `origin_collision_then_failed_fetch_reports_unsaved_label` failed, with the bare deadline and retry-fetch errors respectively. The real receive-hook case passed against the existing #5325 publication gate. Formatting, whitespace, and seven Python structural checks passed on the pending patch. Final Rust suites and the fast gate are queued.
+  created_at: 2026-12-07T22:28:33.821498404Z
+  modified_at: 2026-12-07T22:28:33.821498404Z
+  session_id: 01a252923e88
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a24ed8-f36b-72a0-ad7e-a9430075b54f
   author: joe
