@@ -22,12 +22,12 @@ description: |
   - Branch in label form with a title in full form, and the reverse: accepted. Fails on main.
   - An excluded spec named by its label: refused, also if only its history carries the exclusion.
   - Unknown and ambiguous labels: refused, with the ID in the message.
-status: Draft
+status: Approved
 priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-07T05:17:54.499276551Z
-modified_at: 2026-12-07T05:33:50.524143277Z
+modified_at: 2026-12-07T05:35:28.600568205Z
 req_type: Bug
 tags:
 - merge-train
@@ -46,6 +46,16 @@ comments:
   modified_at: 2026-12-07T05:33:50.524143277Z
   session_id: 01a24459-c099-7012-aec1-290732dc800f
   harness_version: 2.1.337 (Claude Code)
+history:
+- id: 01a24eff-fb58-7b32-9f73-5c181ea45810
+  author: joe
+  timestamp: 2026-12-07T05:35:28.600564467Z
+  session_id: 01a24459-c099-7012-aec1-290732dc800f
+  harness_version: 2.1.337 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: Draft
+    new_value: Approved
 filed_at:
   code_sha: 29535c050608e6c9d7f25d43d81c06c32f976bfe
   branch: main
