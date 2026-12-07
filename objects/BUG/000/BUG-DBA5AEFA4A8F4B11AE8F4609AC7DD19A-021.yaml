@@ -28,7 +28,7 @@ priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T05:45:57.664419045Z
-modified_at: 2026-12-07T18:53:15.770719571Z
+modified_at: 2026-12-07T18:53:20.062792302Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:3e95b33b
@@ -201,6 +201,27 @@ comments:
   content: 'Returned from NeedsAttention to Approved via `aida queue rework`. It was shelved on: reviewer/verdict:request-changes: Round 1 full sweep of db082f409544dcec10c6a3a2873c57104d301a5c. Reviewed all six files against the PR merge base 132c117531b5310bd14a89e225058e6b4d20771f. Trusted main is 032e984b2fb0b02f24574acbfb2458d1ed73876c and integration is 5f0c7939132b6640c0d011d260ad497be7f57215. The verdict depends on no changes in the newer base. Integration updated session_end''s earlier claim release, and the branch-retention message and handoff call are unaffected.. No triage reason was given.'
   created_at: 2026-12-07T18:53:15.770717975Z
   modified_at: 2026-12-07T18:53:15.770717975Z
+  session_id: 01a251c9-b665-7161-8ab9-6aeb38b1fc05
+  harness_version: 2.1.337 (Claude Code)
+- id: 01a251da-6fe8-7780-a3fe-ba9d7079b80d
+  author: joe
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (BUG-2885):
+    Verdict: CHANGES REQUESTED
+    Reviewed commit: db082f409544
+    Recorded: 2026-12-07T18:45:15.464732805+00:00
+    Findings:
+    1. Session end can move a spec from Approved to In Progress on a skipped handoff with no usable commit coverage. Take an open spec-named branch with a valid same-head approval or request-changes publication, an Approved spec, and an unresolved local coverage range. At trusted main 032e984b2fb0b02f24574acbfb2458d1ed73876c and the PR merge base 132c117531b5, review_gates returned SkippedNeedsAttention and bump_on_pr_open left the spec alone. At this head review_gates.rs:1387–1391 maps the coverage error to an empty list and returns AlreadyReviewed. live_work.rs:250 now bumps that outcome, and pr_service.rs:1493 still takes the branch ID even when the list is empty. The same write is newly possible on a readable range with no delivered or Refs coverage, which previously returned SkippedByDesign. Preserve the prior no-write cases and test the wrapped call with an Approved branch spec.
+    2. The PR title and sole commit subject both claim completion with (BUG-2885), while ac3f0500 and ac9cad13 have the failing cases below. Ship the complete behavior or use (Refs BUG-2885) in the PR title and non-completing commit subjects so this slice leaves the spec open.
+    3. ac3f0500 says “If the PR has a final verdict at its current head, session end files no review request and says in one line which verdict it found.” With a valid signed rejected publication at the live head, readable coverage and no existing story, reviewed_head_summary drops Rejected via the wildcard and the caller files a new request. Rejected is a supported terminal receipt decision (gate/review_publication.rs:585–588). Handle REJECTED with matching guidance and exercise a signed rejected receipt through the handoff. Main 032e984b2fb0 also filed; this misses the claimed behavior.
+    4. ac3f0500 also fails on the recording host for a readable current-head final verdict on the canonical local change ledger when the node has no review-publisher configuration. The canonical recorder explicitly allows this in gate/review_publication.rs:684–686. With an attested local request-changes verdict, readable coverage and no existing story, the new publication-only lookup returns None and session end files a request. Use the existing effective local verdict reader when shared publication evidence is conclusively absent, preserving the file-on-unreadable rule and exact-head/provisional checks. Main 032e984b2fb0 also filed; this misses the claimed behavior.
+    5. ac9cad13 says “The suggested next step fits the verdict. It never suggests merging a PR whose changes were refused.” Close an ordinary non-clone worktree with a current signed request-changes verdict. The changed handoff correctly suppresses the workflow hint and says to fix findings, but session_end.rs:2291–2296 has already printed “branch … retained — merge or git branch -D … when ready”. Make that branch-retention message neutral or verdict-aware, and assert the absence of merge guidance across both output streams. This suggestion already existed on main 032e984b2fb0 and remains on integration 5f0c7939132b. It still defeats the PR's claimed end-to-end behavior.
+    6. The new origin split and output/status wiring are untested at their calling boundary. The fixture invokes the unbumped helper, matches a summary string and exercises PrSkill once with no publication. It cannot catch a Drain caller accidentally using SessionEnd, a status bump on skipped coverage, or a contradictory session-end output line. Add same-head published verdict coverage for Drain requiring a real handoff, and cover session-end's status write and emitted guidance at the wrapper/command boundary. These paths are introduced by the merge-base diff.
+    7. The supplied untraced list gives ac3f0500, ac8f45f8, ac1f3543, ac8e2c70 and ac9cad13 for BUG-dba5aefa4a8f4b11ae8f4609ac7dd19a-021. The new test provides behavioral evidence for the shared approval, request-changes, older head and malformed-receipt cases but still carries only the old TASK-1955 trace. Add criterion-level traces for the behaviors each test actually asserts, including the missing final-verdict and output cases when fixed.
+    8. Each ordinary session close with an open PR now performs a second retrying metadata lookup immediately after pr_base_head already requested the same metadata fields. On a transient GitHub outage after the first reply, the new probe can consume multiple 15-second attempts and backoffs before an otherwise unchanged queue fallback. Reuse one validated observation for live SHA and refs, retaining the existing queue fallback for unreadable verdict evidence. Main 032e984b2fb0 and merge base 132c117531b5 issue only the first metadata lookup on this path.
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-12-07T18:53:19.720328254Z
+  modified_at: 2026-12-07T18:53:19.720328254Z
   session_id: 01a251c9-b665-7161-8ab9-6aeb38b1fc05
   harness_version: 2.1.337 (Claude Code)
 history:
