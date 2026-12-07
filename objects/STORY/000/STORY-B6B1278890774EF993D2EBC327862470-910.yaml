@@ -30,7 +30,7 @@ priority: High
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-06T11:50:58.509741760Z
-modified_at: 2026-12-07T09:05:05.892591038Z
+modified_at: 2026-12-07T12:15:02.192991342Z
 req_type: Story
 tags:
 - area:review-workbench
@@ -211,6 +211,13 @@ comments:
   created_at: 2026-12-07T09:05:05.892591038Z
   modified_at: 2026-12-07T09:05:05.892591038Z
   session_id: 01a24fad-8f06-7ca3-8c19-26b0e58beea5
+  harness_version: 2.1.337 (Claude Code)
+- id: 01a2506d-cb01-7a62-80f6-59e5bc8f04cd
+  author: joe
+  content: 'ADVISOR (2026-12-07 05:19 MST): #5313 closed at 85bae15f62d, branch fix/story-home-910-work-item-hardening kept. Both blocking findings are in the folder check for work_item_cmd. Wanted as a small new PR: the refusal to post a comment when an outside work item was used, and the refusal of the reserved provider name aida; the review found nothing in these two. The folder check needs a design first: path forms such as helper/ and helper/., links along the way, group-writable folders with a test that cannot skip itself, and ACLs that give another user write access.'
+  created_at: 2026-12-07T12:15:02.192991342Z
+  modified_at: 2026-12-07T12:15:02.192991342Z
+  session_id: 01a25049-1ab8-7c72-a7b5-81ecd3e65ce9
   harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a24b3d-55e3-7753-9e3a-3de08d814c07
