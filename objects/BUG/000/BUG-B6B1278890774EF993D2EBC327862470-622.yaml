@@ -22,7 +22,7 @@ priority: High
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-07T05:57:47.834367279Z
-modified_at: 2026-12-07T07:22:24.935050026Z
+modified_at: 2026-12-07T10:21:01.883788457Z
 req_type: Bug
 tags:
 - area:review-workbench
@@ -74,6 +74,20 @@ comments:
   created_at: 2026-12-07T07:21:23.214202124Z
   modified_at: 2026-12-07T07:21:23.214202124Z
   session_id: 01a24f59079a
+- id: 01a25005-6960-7cf1-a618-81a20f3fca94
+  author: joe
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (PR #5330):
+    Verdict: CHANGES REQUESTED
+    Reviewed commit: e52160354f49
+    Recorded: 2026-12-07T10:06:42.922338328+00:00
+    Findings:
+    1. aida-cli-lib/src/review_hub.rs:1430,1570–1603. AC2 says list_repo_worktrees “excludes temporary aida-review-wt- directories alongside aida-review-worktrees.” Start a Home Base review and refresh Home Base from a second aida review ui process on a different port for the same repository while the first review is running. Both processes see the shared Git worktree registration. Only the first has the entry in its static registry, so the second shows the temporary checkout as a detached local worktree. Pinned main 24f764019f5de33f711be4dbea718164cad7a8ab hid the equivalent active checkout in every process via the legacy path filter. Previous reviewed head 33e7ac8e761448c4176220d8391939b181e49b30: no, its detached parent/leaf prefix filter did not depend on which process ran the review. Use an ownership marker both processes can read while retaining the positive control for user worktrees with colliding names. Verify exclusion from a second process.
+    2. Deferred follow-up in aida-cli-lib/src/review_hub.rs:1664–1668. AC1 says it “removes both the worktree and temp directory cleanly on drop.” If a custom temp base becomes unwritable while the review is running but remains traversable, Git can remove the checkout inside the still-writable private parent. Removing that parent from the temp base fails, and dropping TempDir discards the error while cleanup returns success. The pinned main checkout had no separate temp parent. Check the parent removal result and surface the leftover path.
+    3. Deferred follow-up in tests/test_bug2874_hub_error_banner.py:27–55. The Node harness calls the helpers with a stub state. It would still pass if renderHubView omitted the banner or stopped wiring its dismiss button because the static assertions only count error helper references and look for message strings. Exercise rejected Review and Sync requests and dismiss through the production rendering and click handlers.
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-12-07T10:21:01.664662041Z
+  modified_at: 2026-12-07T10:21:01.664662041Z
 history:
 - id: 01a24f41-f284-7ce1-a56e-dbae68408d05
   author: joe
