@@ -18,12 +18,12 @@ description: |
   NOT PART OF THIS: the symmetric merge (`merge_spec_three_way`), version, modified_at and hypothesis_lock.
 
   RELATED: BUG-2613, BUG-DELL1-022, TASK-3505. Start after BUG-DELL1-022 has landed, because it changes the same function.
-status: InProgress
+status: Done
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T08:32:06.914052307Z
-modified_at: 2026-12-07T14:26:43.615155762Z
+modified_at: 2026-12-07T14:50:45.815920839Z
 req_type: Bug
 tags:
 - area:sync
@@ -188,6 +188,12 @@ comments:
   modified_at: 2026-12-07T14:26:43.615155762Z
   session_id: 01a250df7ec6
   harness_version: codex-cli 0.167.0
+- id: 01a250fc-5cb7-7fc2-9ec9-7f3bbc88bf36
+  author: aida-publication-done
+  content: Implementer push 6b6cad5e3dab declared this spec complete for its scope; Done until it lands.
+  created_at: 2026-12-07T14:50:45.815920321Z
+  modified_at: 2026-12-07T14:50:45.815920321Z
+  session_id: 01a250df7ec6
 history:
 - id: 01a2506e-c9cf-7932-b5e5-b02dcf325134
   author: joe
@@ -242,6 +248,14 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a250fc-5cb7-7fc2-9ec9-7f27e875eed9
+  author: aida-publication-done
+  timestamp: 2026-12-07T14:50:45.815918390Z
+  session_id: 01a250df7ec6
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Done
 filed_at:
   code_sha: 9b274678a1b9e1619bfbbe2f7715cd963d8fbeeb
   branch: main
