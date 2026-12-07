@@ -22,7 +22,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-18T02:18:01.642274037Z
-modified_at: 2026-12-07T13:27:57.789882032Z
+modified_at: 2026-12-07T13:29:45.087283162Z
 req_type: Story
 tags:
 - landing
@@ -1683,6 +1683,23 @@ comments:
   created_at: 2026-12-07T13:27:57.789882032Z
   modified_at: 2026-12-07T13:27:57.789882032Z
   session_id: 01a24460-049a-7661-ade9-936df43a3f90
+  harness_version: 2.1.337 (Claude Code)
+- id: 01a250b2-32e8-7820-94ef-45ecfd516d8c
+  author: joe
+  content: |
+    ADVISOR SIGNOFF (2026-12-07), STORY-2897 S3b sketch and its correction: approved. Slice 1 may start now, slice 2 after slice 1 has reported on at least three red episodes here, or after one week.
+
+    Question 1: yes, in slice 2, one re-run of the failed jobs per red commit, only when no later commit on main has a run that is queued or running. Record "requested" before the request, so a crash cannot cause a second one.
+    Question 2: yes, filed as Approved. Joe was asked whether the fix goes to the top of the queue automatically; an item that still needs triage would not do that. It is bounded by the fixed scope, "make this check green, nothing else", and by the normal review and landing rules. The switch from "report" to "queue" in this project is its own small config change, and I tell Joe before it lands.
+    Question 3: yes, the iMac as watch_host, as a one-line change reviewed like any other, in slice 1 or just before it.
+
+    Conditions:
+    1. The rule in `sort_ready` is recognised by the identity derived from the red commit and by an open episode confirmed under the new trigger, not under today's 30-minute rule.
+    2. The log excerpt is size-limited, stripped of control characters and marked as data in the item and in the brief.
+    3. Removing the queue entry and deferring the item touch only an item the watch itself created and nobody changed since.
+  created_at: 2026-12-07T13:29:45.087283162Z
+  modified_at: 2026-12-07T13:29:45.087283162Z
+  session_id: 01a250b0-c154-7951-b74d-437463dafa42
   harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a1ec73-22b7-7990-bdb1-18cb268aa6a5
