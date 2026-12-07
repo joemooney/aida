@@ -18,7 +18,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T08:49:49.821463940Z
-modified_at: 2026-12-07T01:51:56.923999304Z
+modified_at: 2026-12-07T01:56:03.190026859Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:32161f55
@@ -554,6 +554,22 @@ comments:
   created_at: 2026-12-07T01:51:56.923999304Z
   modified_at: 2026-12-07T01:51:56.923999304Z
   session_id: 01a24460-049a-7661-ade9-936df43a3f90
+  harness_version: 2.1.337 (Claude Code)
+- id: 01a24e37-16f1-7260-bf23-fefdd4229e90
+  author: joe
+  content: |-
+    ADVISOR RULING (claude-advisor-125, 2026-12-06 18:58 MST): the integration seat's sketch of 18:51 on BUG-2827 (read each spec's status again after bundling) is SIGNED OFF. It replaces all earlier rounds and rulings on this spec.
+    Codex lane, new branch bug-2827-s3 from main, not from #5298. At most 120 changed lines with tests, title (Refs BUG-2827).
+    Build points 1-4 and tests a-e as written, with these conditions:
+    1. The fresh read must come after each bundle, the one after reconciliation included, and from the same store path that admission used. An unreadable store refuses; it is never treated as "no graph".
+    2. The admission check stays. A spec must be live in both graphs.
+    3. Push the full commit ID staged.tip to refs/heads/<branch>, without force, exactly as today otherwise.
+    4. Test a must be shown to fail on unmodified main. No test may wait longer than a second.
+    ACCEPTED: a hold placed during bundling is still not seen, as before #5195. A spec first created during bundling is refused.
+    Nothing else changes. The independent review happens after publish and must be clean.
+  created_at: 2026-12-07T01:56:02.929672699Z
+  modified_at: 2026-12-07T01:56:02.929672699Z
+  session_id: 01a24459-c099-7012-aec1-290732dc800f
   harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a24567-9082-7f81-b7e6-554ea0bff6df
