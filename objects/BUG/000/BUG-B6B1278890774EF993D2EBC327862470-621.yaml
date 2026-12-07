@@ -20,7 +20,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T01:40:21.479961496Z
-modified_at: 2026-12-07T14:44:59.837715957Z
+modified_at: 2026-12-07T15:24:25.052663552Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:23edf964
@@ -232,6 +232,25 @@ comments:
   modified_at: 2026-12-07T13:45:07.550770049Z
   session_id: 01a250b0-c154-7951-b74d-437463dafa42
   harness_version: 2.1.337 (Claude Code)
+- id: 01a2511b-2dd1-7420-9a90-cc0f226c0d8e
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+
+    Reviewed HEAD `bd3345176dedaf8b545a7e407605f42bf01e0759` and the native-seat working diff, including the merge-base diff from `origin/main`. Four modified files, 69 additions and 30 deletions, and zero untracked additions. Working diff SHA-256 `166df21f0d4a58f3c2dd53550c209bd1be4c0fbdab32cb30baa10223a240e85b`.
+
+    - AC1: [evidence: behavioral-test] The public handler fixture exercises a 700 ms origin lookup with a live GitHub row and checks the old snapshot bytes. The baseline reproducer failed before querying the forge in lane job `j20261207T144644830-2-0`. The list fixture covers the 10 s list and 2 s state budgets and exercises both cases at 1,000 rows. See aida-cli-lib/src/pr_list.rs:689 and aida-cli-lib/src/pr_list.rs:735.
+    - AC2: [evidence: behavioral-test] The fixture expires the snapshot, fails the read, and checks age and non-current status. A successful capped list shows its own rows and preserves the older snapshot. See aida-cli-lib/src/pr_list.rs:749.
+    - AC3: [evidence: behavioral-test] The fixture checks timeout, authentication, rate limit and generic failures, along with the note for a response at the row limit. See aida-cli-lib/src/pr_list.rs:718.
+    - AC4: [evidence: behavioral-test] The fixture checks GitHub mixed-case live saves, stale reads, and foreign repository rejection. Existing fixtures check symlinks and non-regular files. GitLab port identity and foreign-repository annotations are deferred by the ruling. See aida-cli-lib/src/pr_list.rs:704 and aida-cli-lib/src/pr_state_tests.rs:436.
+
+    The deep pass checked the shared GitHub project comparator on cache reads and writes, URL suffix and path case handling, empty and at-limit results, and negative cases for malformed rows and repository mismatches. The forge count guard retains the state refusal for at-limit batches. The fixtures assert live JSON through public GitHub dispatch, while the additional public-command cases remain deferred.
+
+    Validation passed on the reviewed diff. The lane ran 41 targeted tests (`j20261207T145345771-2-0`), 56 CI guards (`j20261207T145354215-2-0`), 75 gate-path and command-registry tests (`j20261207T145359915-2-0`), and 48 fast gates with umask 022 (`j20261207T145345563-2-0`). Formatting, the standalone ratchet manifest check, and Git diff whitespace checks exited zero. The runner logged a stale seed overlay at teardown for the two guard runs after successful test execution.
+  created_at: 2026-12-07T15:24:25.052663552Z
+  modified_at: 2026-12-07T15:24:25.052663552Z
+  session_id: 01a250f6b864
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a24e2e-8984-73a3-bab0-052b7cf9d100
   author: aida-session-start
