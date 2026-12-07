@@ -2015,6 +2015,7 @@ let app = {
   hubLoading: false,
   hubLoadSeq: 0,
   hubReviewingScope: null,
+  hubError: null,
   syncing: false,
   // A run load keeps the page busy even if another action ends first.
   // trace:STORY-HOME-916 | ai:claude
@@ -4002,6 +4003,25 @@ function summarizeMultiPrRollup(group) {
   };
 }
 
+function renderHubErrorBannerHtml(errText) {
+  if (!errText) return "";
+  return `<div class="card" id="hubErrorBanner" style="padding:10px 14px;border-color:color-mix(in srgb, var(--crit, #ef4444) 55%, var(--border));background:color-mix(in srgb, var(--crit, #ef4444) 12%, var(--bg-surface));display:flex;align-items:center;justify-content:space-between;gap:12px;">
+        <div style="font-size:12.5px;color:var(--text-primary);"><strong style="color:var(--crit);">Action failed:</strong> ${escapeHtml(errText)}</div>
+        <button class="btn" id="btnDismissHubError" style="padding:3px 9px;font-size:11.5px;flex-shrink:0;">Dismiss</button>
+      </div>`;
+}
+
+function recordHubActionError(state, msg, renderFn, toastFn) {
+  state.hubError = msg;
+  if (renderFn) renderFn();
+  if (toastFn) toastFn(msg, null, true);
+}
+
+function dismissHubError(state, renderFn) {
+  state.hubError = null;
+  if (renderFn) renderFn();
+}
+
 function renderHubView() {
   const mount = document.getElementById("hubMount");
   if (!mount) return;
@@ -4428,6 +4448,8 @@ function renderHubView() {
       </div>
     </section>
 
+    ${renderHubErrorBannerHtml(app.hubError)}
+
     <div class="hub-subbar">
       <div class="segmented">
         <button class="seg-btn ${activeHubTab === "work-items" ? "active" : ""}" data-hub-tab="work-items">Work Items (${workItems.length})</button>
@@ -4454,6 +4476,7 @@ function renderHubView() {
   on("hubPullBtn", () => doHubSync("pull"));
   on("hubPushBtn", () => doHubSync("push"));
   on("hubRefreshBtn", () => loadHubData(true));
+  on("btnDismissHubError", () => dismissHubError(app, renderHubView));
   mount.querySelectorAll("[data-hub-tab]").forEach(btn => {
     btn.addEventListener("click", () => { app.hubTab = btn.dataset.hubTab; renderHubView(); });
   });
@@ -4646,11 +4669,13 @@ function resetRunPicker() {
 
 async function doHubSync(direction) {
   if (!beginRunLoad()) return;
+  app.hubError = null;
   app.syncing = true;
   if (app.page === "hub") renderHubView();
   try {
     const res = await apiJson("POST", "/api/hub/sync", { direction });
     app.syncing = false;
+    app.hubError = null;
     if (res.hub) app.hubData = res.hub;
     endRunLoad(res.state);
     const rep = res.report || {};
@@ -4661,7 +4686,12 @@ async function doHubSync(direction) {
   } catch (err) {
     app.syncing = false;
     endRunLoad();
-    showToast(`Sync failed: ${err.message}`, null, true);
+    recordHubActionError(
+      app,
+      `Sync failed: ${err.message}`,
+      () => { if (app.page === "hub") renderHubView(); },
+      showToast
+    );
   }
 }
 
@@ -4681,6 +4711,7 @@ async function doHubOpenScope(scope) {
 
 async function doHubReviewPr(pr) {
   if (!beginRunLoad()) return;
+  app.hubError = null;
   app.hubReviewingScope = pr.scope;
   renderHubView();
   try {
@@ -4695,6 +4726,7 @@ async function doHubReviewPr(pr) {
       push: false
     });
     app.hubReviewingScope = null;
+    app.hubError = null;
     if (res.hub) app.hubData = res.hub;
     app.editingId = null;
     app.page = "workbench";
@@ -4704,7 +4736,12 @@ async function doHubReviewPr(pr) {
   } catch (err) {
     app.hubReviewingScope = null;
     endRunLoad();
-    showToast(`Worktree review failed: ${err.message}`, null, true);
+    recordHubActionError(
+      app,
+      `Worktree review failed: ${err.message}`,
+      renderHubView,
+      showToast
+    );
   }
 }
 

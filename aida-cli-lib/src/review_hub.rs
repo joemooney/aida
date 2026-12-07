@@ -1568,12 +1568,395 @@ pub(crate) fn build_home_base_snapshot(
     })
 }
 
+const EPHEMERAL_REVIEW_WT_ROOT_NAME: &str = "aida-review-worktrees";
+
+#[cfg(unix)]
+fn dir_owner_dev_ino(path: &Path) -> Option<(u32, u64, u64)> {
+    use std::os::unix::fs::MetadataExt;
+    let meta = std::fs::symlink_metadata(path).ok()?;
+    if meta.file_type().is_symlink() || !meta.file_type().is_dir() {
+        return None;
+    }
+    Some((meta.uid(), meta.dev(), meta.ino()))
+}
+
+fn create_dir_if_missing(dir: &Path, private_0700: bool) -> Result<()> {
+    let mut builder = std::fs::DirBuilder::new();
+    #[cfg(unix)]
+    if private_0700 {
+        use std::os::unix::fs::DirBuilderExt;
+        builder.mode(0o700);
+    }
+    #[cfg(not(unix))]
+    let _ = private_0700;
+    match builder.create(dir) {
+        Ok(()) => Ok(()),
+        Err(e) if e.kind() == std::io::ErrorKind::AlreadyExists => Ok(()),
+        Err(e) => Err(e).with_context(|| format!("create directory `{}`", dir.display())),
+    }
+}
+
+#[cfg(unix)]
+fn validate_dir_and_ancestors(dir: &Path) -> Result<()> {
+    crate::launch::review_runner::validate_path_ancestors(&dir.join("probe"))?;
+    if let Ok(canon) = std::fs::canonicalize(dir) {
+        if canon != dir {
+            crate::launch::review_runner::validate_path_ancestors(&canon.join("probe"))?;
+        }
+    }
+    Ok(())
+}
+
+/// Verify `<home>/.cache/aida/aida-review-worktrees`:
+/// - Must exist as a real directory (not a symlink).
+/// - On Unix, must be owned by the current user, private (`0700`), and have a
+///   trusted ancestor chain (`validate_path_ancestors`) so no other user can
+///   replace a directory above it.
+/// - Must not resolve inside `<git-common-dir>`.
+// trace:BUG-2874 | ai:antigravity
+fn verify_ephemeral_worktree_root(
+    wt_root: &Path,
+    common_dir_canon: &Path,
+) -> Result<(PathBuf, Option<(u32, u64, u64)>)> {
+    let meta = std::fs::symlink_metadata(wt_root).with_context(|| {
+        format!(
+            "Home Base review worktree root `{}` is unavailable",
+            wt_root.display()
+        )
+    })?;
+    anyhow::ensure!(
+        !meta.file_type().is_symlink() && meta.file_type().is_dir(),
+        "refusing Home Base review worktree root `{}`: must be a real directory, not a symbolic link",
+        wt_root.display()
+    );
+    #[cfg(unix)]
+    let root_id = {
+        use std::os::unix::fs::MetadataExt;
+        // SAFETY: geteuid(2) has no preconditions and cannot fail.
+        let me = unsafe { libc::geteuid() };
+        anyhow::ensure!(
+            meta.uid() == me,
+            "refusing Home Base review worktree root `{}`: not owned by current user",
+            wt_root.display()
+        );
+        anyhow::ensure!(
+            meta.mode() & 0o077 == 0,
+            "refusing Home Base review worktree root `{}`: permissions {:o} must be private (0700)",
+            wt_root.display(),
+            meta.mode() & 0o777
+        );
+        crate::launch::review_runner::validate_path_ancestors(wt_root).with_context(|| {
+            format!(
+                "refusing Home Base review worktree root `{}`: untrusted ancestor directory",
+                wt_root.display()
+            )
+        })?;
+        Some((meta.uid(), meta.dev(), meta.ino()))
+    };
+    #[cfg(not(unix))]
+    let root_id: Option<(u32, u64, u64)> = None;
+
+    let wt_root_canon = std::fs::canonicalize(wt_root).with_context(|| {
+        format!(
+            "canonicalize Home Base review worktree root `{}`",
+            wt_root.display()
+        )
+    })?;
+    #[cfg(unix)]
+    if wt_root_canon != wt_root {
+        crate::launch::review_runner::validate_path_ancestors(&wt_root_canon).with_context(
+            || {
+                format!(
+                    "refusing Home Base review worktree root `{}`: resolved path `{}` has untrusted ancestor directory",
+                    wt_root.display(),
+                    wt_root_canon.display()
+                )
+            },
+        )?;
+    }
+    anyhow::ensure!(
+        !wt_root_canon.starts_with(common_dir_canon),
+        "refusing Home Base review worktree root `{}`: resolves inside Git directory `{}`",
+        wt_root_canon.display(),
+        common_dir_canon.display()
+    );
+    Ok((wt_root_canon, root_id))
+}
+
+/// Prepare and validate `<home>/.cache/aida/aida-review-worktrees` with mode `0700`.
+/// Never uses `TMPDIR`, `/tmp`, or `XDG_CACHE_HOME`; refuses without fallback if any check fails.
+// trace:BUG-2874 | ai:antigravity
+fn prepare_ephemeral_worktree_root(
+    home: &Path,
+    common_dir_canon: &Path,
+) -> Result<(PathBuf, PathBuf, Option<(u32, u64, u64)>)> {
+    anyhow::ensure!(
+        home.is_absolute(),
+        "refusing Home Base review worktrees: home directory `{}` is not absolute",
+        home.display()
+    );
+    #[cfg(unix)]
+    validate_dir_and_ancestors(home).with_context(|| {
+        format!(
+            "refusing Home Base review worktrees: home directory `{}` failed ancestor trust check",
+            home.display()
+        )
+    })?;
+
+    let cache_dir = home.join(".cache");
+    create_dir_if_missing(&cache_dir, false)?;
+    #[cfg(unix)]
+    validate_dir_and_ancestors(&cache_dir).with_context(|| {
+        format!(
+            "refusing Home Base review worktrees: cache directory `{}` failed ancestor trust check",
+            cache_dir.display()
+        )
+    })?;
+
+    let aida_dir = cache_dir.join("aida");
+    create_dir_if_missing(&aida_dir, false)?;
+    #[cfg(unix)]
+    validate_dir_and_ancestors(&aida_dir).with_context(|| {
+        format!(
+            "refusing Home Base review worktrees: directory `{}` failed ancestor trust check",
+            aida_dir.display()
+        )
+    })?;
+
+    let wt_root = aida_dir.join(EPHEMERAL_REVIEW_WT_ROOT_NAME);
+    create_dir_if_missing(&wt_root, true)?;
+    let (wt_root_canon, root_id) = verify_ephemeral_worktree_root(&wt_root, common_dir_canon)?;
+    Ok((wt_root, wt_root_canon, root_id))
+}
+
+/// Owned isolated detached review worktree created under
+/// `<home>/.cache/aida/aida-review-worktrees/<random name>/`, strictly outside `<git-common-dir>`.
+///
+/// Cleanup re-validates the private root, its ancestors, and the random folder's `(dev, ino)`
+/// identity right before running `git worktree remove --force`. If any check fails, nothing is
+/// deleted and the path is reported.
+// trace:BUG-2874 | ai:antigravity
+struct IsolatedReviewWorktree {
+    root: PathBuf,
+    common_dir_canon: PathBuf,
+    wt_root: PathBuf,
+    wt_root_canon: PathBuf,
+    wt_path: PathBuf,
+    #[cfg(unix)]
+    wt_root_id: (u32, u64, u64),
+    #[cfg(unix)]
+    wt_dir_id: (u32, u64, u64),
+    cleaned: bool,
+}
+
+impl IsolatedReviewWorktree {
+    fn path(&self) -> &Path {
+        &self.wt_path
+    }
+
+    fn verify_cleanup_identity(&self) -> Result<()> {
+        let (rechecked_canon, rechecked_root_id) =
+            verify_ephemeral_worktree_root(&self.wt_root, &self.common_dir_canon).with_context(
+                || {
+                    format!(
+                        "refusing to remove Home Base review worktree `{}`",
+                        self.wt_path.display()
+                    )
+                },
+            )?;
+        anyhow::ensure!(
+            rechecked_canon == self.wt_root_canon,
+            "refusing to remove Home Base review worktree `{}`: root `{}` changed target",
+            self.wt_path.display(),
+            self.wt_root.display()
+        );
+        #[cfg(unix)]
+        {
+            // SAFETY: geteuid(2) has no preconditions and cannot fail.
+            let me = unsafe { libc::geteuid() };
+            if rechecked_root_id != Some(self.wt_root_id) || self.wt_root_id.0 != me {
+                bail!(
+                    "refusing to remove Home Base review worktree `{}`: root `{}` ownership or identity changed",
+                    self.wt_path.display(),
+                    self.wt_root.display()
+                );
+            }
+            let Some(cur_wt) = dir_owner_dev_ino(&self.wt_path) else {
+                bail!(
+                    "refusing to remove Home Base review worktree `{}`: missing or not a real directory",
+                    self.wt_path.display()
+                );
+            };
+            if cur_wt != self.wt_dir_id || cur_wt.0 != me {
+                bail!(
+                    "refusing to remove Home Base review worktree `{}`: folder ownership or identity changed",
+                    self.wt_path.display()
+                );
+            }
+        }
+        Ok(())
+    }
+
+    fn cleanup(&mut self) -> Result<()> {
+        if self.cleaned {
+            return Ok(());
+        }
+        self.cleaned = true;
+        self.verify_cleanup_identity()?;
+        let output = build_host_git_cmd(
+            &self.root,
+            &[
+                OsStr::new("worktree"),
+                OsStr::new("remove"),
+                OsStr::new("--force"),
+                self.wt_path.as_os_str(),
+            ],
+        )
+        .output();
+        match output {
+            Ok(out) if out.status.success() => Ok(()),
+            Ok(out) => {
+                // If `git worktree add` failed before Git created `.git` inside the newly
+                // created empty directory, remove only that empty directory (non-recursive).
+                if !self.wt_path.join(".git").exists()
+                    && self.verify_cleanup_identity().is_ok()
+                    && std::fs::remove_dir(&self.wt_path).is_ok()
+                {
+                    return Ok(());
+                }
+                let stderr = String::from_utf8_lossy(&out.stderr).trim().to_string();
+                bail!(
+                    "failed to remove isolated review worktree `{}` (preserved on disk): {}",
+                    self.wt_path.display(),
+                    if stderr.is_empty() {
+                        format!("git exited with {}", out.status)
+                    } else {
+                        stderr
+                    }
+                )
+            }
+            Err(err) => {
+                bail!(
+                    "failed to invoke git worktree remove for `{}` (preserved on disk): {err}",
+                    self.wt_path.display()
+                )
+            }
+        }
+    }
+}
+
+impl Drop for IsolatedReviewWorktree {
+    fn drop(&mut self) {
+        if !self.cleaned {
+            if let Err(err) = self.cleanup() {
+                eprintln!("warning: {err:#}");
+            }
+        }
+    }
+}
+
+/// Create an isolated detached review worktree under
+/// `<home>/.cache/aida/aida-review-worktrees/<random name>/` strictly outside
+/// `<git-common-dir>`, so repo-confined `write_output` calls
+/// (e.g. `.aida/reviews/<scope>-<sha>.sarif`) never trip `--write refuses Git metadata`.
+// trace:BUG-2874 | ai:antigravity
+fn create_isolated_review_worktree(
+    root: &Path,
+    scope_clean: &str,
+    token: &str,
+    head_oid: &str,
+) -> Result<IsolatedReviewWorktree> {
+    let home = aida_core::home::home_dir()
+        .context("cannot determine home directory for Home Base review worktrees")?;
+    create_isolated_review_worktree_for_home(root, &home, scope_clean, token, head_oid)
+}
+
+fn create_isolated_review_worktree_for_home(
+    root: &Path,
+    home: &Path,
+    scope_clean: &str,
+    token: &str,
+    head_oid: &str,
+) -> Result<IsolatedReviewWorktree> {
+    let common_dir = git_common_dir(root)?;
+    let common_dir_canon = std::fs::canonicalize(&common_dir).unwrap_or(common_dir);
+    let (wt_root, wt_root_canon, root_id) =
+        prepare_ephemeral_worktree_root(home, &common_dir_canon)?;
+    #[cfg(unix)]
+    let wt_root_id = root_id.context("stat Home Base review worktree root")?;
+    #[cfg(not(unix))]
+    let _ = root_id;
+
+    let leaf_name = format!(
+        "wt-{scope_clean}-{token}-{}{}",
+        short_rand_hex(),
+        short_rand_hex()
+    );
+    let wt_dir = wt_root_canon.join(&leaf_name);
+    {
+        let mut builder = std::fs::DirBuilder::new();
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::DirBuilderExt;
+            builder.mode(0o700);
+        }
+        builder.create(&wt_dir).with_context(|| {
+            format!(
+                "create isolated review worktree folder `{}`",
+                wt_dir.display()
+            )
+        })?;
+    }
+    #[cfg(unix)]
+    let wt_dir_id = dir_owner_dev_ino(&wt_dir).with_context(|| {
+        format!(
+            "stat isolated review worktree folder `{}`",
+            wt_dir.display()
+        )
+    })?;
+
+    let mut owned = IsolatedReviewWorktree {
+        root: root.to_path_buf(),
+        common_dir_canon,
+        wt_root,
+        wt_root_canon,
+        wt_path: wt_dir.clone(),
+        #[cfg(unix)]
+        wt_root_id,
+        #[cfg(unix)]
+        wt_dir_id,
+        cleaned: false,
+    };
+    if let Err(add_err) = git_run(
+        root,
+        &[
+            OsStr::new("worktree"),
+            OsStr::new("add"),
+            OsStr::new("--detach"),
+            OsStr::new("--force"),
+            wt_dir.as_os_str(),
+            OsStr::new(head_oid),
+        ],
+    )
+    .with_context(|| format!("create isolated review worktree for `{scope_clean}`"))
+    {
+        if let Err(clean_err) = owned.cleanup() {
+            return Err(add_err.context(format!(
+                "isolated review worktree cleanup failed (preserved at `{}`): {clean_err:#}",
+                wt_dir.display()
+            )));
+        }
+        return Err(add_err);
+    }
+    Ok(owned)
+}
+
 /// Run an AI code review (`prepare --run-review --propose-fixes`) for a PR/MR inside
-/// an isolated detached worktree under `<git-common-dir>/aida-review-worktrees/`, then
+/// an isolated detached worktree outside `<git-common-dir>`, then
 /// commit the SARIF result directly into `sync_ref` (and optionally push).
 ///
 /// Never disturbs the developer's active working tree or creates any throwaway branch.
-// trace:STORY-b6b1278890774ef993d2ebc327862470-886 | ai:antigravity
+// trace:STORY-b6b1278890774ef993d2ebc327862470-886 BUG-2874 | ai:antigravity
 #[allow(clippy::too_many_arguments)]
 pub(crate) fn run_pr_review_in_worktree(
     root: &Path,
@@ -1600,21 +1983,12 @@ pub(crate) fn run_pr_review_in_worktree(
     struct RefCleanup {
         root: PathBuf,
         refs: Vec<String>,
-        wt_path: Option<PathBuf>,
+        isolated_wt: Option<IsolatedReviewWorktree>,
     }
     impl Drop for RefCleanup {
         fn drop(&mut self) {
-            if let Some(ref wt) = self.wt_path {
-                let _ = build_host_git_cmd(
-                    &self.root,
-                    &[
-                        OsStr::new("worktree"),
-                        OsStr::new("remove"),
-                        OsStr::new("--force"),
-                        wt.as_os_str(),
-                    ],
-                )
-                .output();
+            if let Some(mut wt) = self.isolated_wt.take() {
+                let _ = wt.cleanup();
             }
             for r in &self.refs {
                 let _ = build_host_git_cmd(
@@ -1629,7 +2003,7 @@ pub(crate) fn run_pr_review_in_worktree(
     let mut cleanup = RefCleanup {
         root: root.to_path_buf(),
         refs: vec![priv_head_ref.clone(), priv_base_ref.clone()],
-        wt_path: None,
+        isolated_wt: None,
     };
 
     // 1. Resolve or fetch the target head commit without touching FETCH_HEAD.
@@ -1689,24 +2063,10 @@ pub(crate) fn run_pr_review_in_worktree(
             .with_context(|| format!("could not resolve fetched base `{base_branch}`"))?
     };
 
-    // 3. Create an isolated detached worktree under <git-common-dir>/aida-review-worktrees/.
-    let common_dir = git_common_dir(root)?;
-    let wt_dir = common_dir
-        .join("aida-review-worktrees")
-        .join(format!("{scope_clean}-{token}"));
-    git_run(
-        root,
-        &[
-            OsStr::new("worktree"),
-            OsStr::new("add"),
-            OsStr::new("--detach"),
-            OsStr::new("--force"),
-            wt_dir.as_os_str(),
-            OsStr::new(&head_oid),
-        ],
-    )
-    .with_context(|| format!("create isolated review worktree for `{scope_clean}`"))?;
-    cleanup.wt_path = Some(wt_dir.clone());
+    // 3. Create an isolated detached worktree in a private temp dir outside `<git-common-dir>`.
+    let isolated_wt = create_isolated_review_worktree(root, &scope_clean, &token, &head_oid)?;
+    let wt_dir = isolated_wt.path().to_path_buf();
+    cleanup.isolated_wt = Some(isolated_wt);
 
     // 4. Run `aida review prepare --from <base_oid> --to <head_oid> --run-review --propose-fixes`.
     let sarif_rel = PathBuf::from(".aida").join("reviews").join(format!(
@@ -1753,6 +2113,10 @@ pub(crate) fn run_pr_review_in_worktree(
         sync_review_ref(root, remote, &norm_ref, false, true, &payload, &msg)?;
     } else {
         commit_files_to_local_ref(root, &norm_ref, &payload, &msg)?;
+    }
+
+    if let Some(mut wt) = cleanup.isolated_wt.take() {
+        wt.cleanup()?;
     }
 
     Ok((run_path, sarif_text))
@@ -2133,5 +2497,242 @@ mod tests {
         assert!(br.is_current);
         assert_eq!(br.dirty_tracked_files, 1);
         assert_eq!(br.review_status, "unreviewed");
+    }
+
+    // trace:BUG-2874 | ai:antigravity
+    #[test]
+    fn bug2874_isolated_review_worktree_allows_confined_sarif_write_and_is_hidden_from_listing() {
+        let tmp = tempfile::tempdir().unwrap();
+        let repo = tmp.path().join("demo");
+        let home = tmp.path().join("home");
+        std::fs::create_dir_all(&repo).unwrap();
+        std::fs::create_dir_all(&home).unwrap();
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::PermissionsExt;
+            std::fs::set_permissions(&home, std::fs::Permissions::from_mode(0o700)).unwrap();
+        }
+        run_git_test(&repo, &["init", "-b", "main", "-q"]);
+        run_git_test(&repo, &["config", "user.name", "Dev"]);
+        run_git_test(&repo, &["config", "user.email", "dev@example.com"]);
+        std::fs::write(repo.join("lib.rs"), "pub fn base() {}\n").unwrap();
+        run_git_test(&repo, &["add", "."]);
+        run_git_test(&repo, &["commit", "-q", "-m", "base"]);
+
+        // Normal user worktree must stay visible in `list_repo_worktrees`.
+        let ordinary_wt = tmp.path().join("feat-dashboard-wt");
+        run_git_test(
+            &repo,
+            &[
+                "worktree",
+                "add",
+                "-b",
+                "feat/dashboard",
+                ordinary_wt.to_str().unwrap(),
+            ],
+        );
+
+        let head_oid = git_resolve_ref_oid(&repo, "HEAD").unwrap();
+        let mut wt =
+            create_isolated_review_worktree_for_home(&repo, &home, "mr-1", "testtok", &head_oid)
+                .unwrap();
+        let wt_dir = wt.path().to_path_buf();
+        let wt_root = home.join(".cache/aida/aida-review-worktrees");
+        let wt_root_canon = std::fs::canonicalize(&wt_root).unwrap();
+        assert!(
+            wt_dir.starts_with(&wt_root_canon),
+            "checkout must live under <home>/.cache/aida/aida-review-worktrees: {}",
+            wt_dir.display()
+        );
+
+        // Private 0700 root directory on Unix.
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::PermissionsExt;
+            let mode = std::fs::symlink_metadata(&wt_root)
+                .unwrap()
+                .permissions()
+                .mode()
+                & 0o777;
+            assert_eq!(
+                mode, 0o700,
+                "aida-review-worktrees root must be 0700, got {mode:o}"
+            );
+        }
+
+        // Must be outside `.git` so `write_output` accepts `.aida/reviews/<file>.sarif`.
+        let sarif_rel = PathBuf::from(".aida/reviews/mr-1-abc123.sarif");
+        crate::review_prepare::write_output(&wt_dir, &sarif_rel, r#"{"version":"2.1.0"}"#)
+            .expect("write_output inside isolated review worktree must not refuse Git metadata");
+        assert!(wt_dir.join(&sarif_rel).is_file());
+
+        // Ephemeral review checkout is hidden from `list_repo_worktrees`, while the normal
+        // linked worktree stays visible.
+        let wts = list_repo_worktrees(&repo);
+        assert!(
+            wts.iter()
+                .any(|w| w.branch == "feat/dashboard" && w.path.ends_with("feat-dashboard-wt")),
+            "normal linked worktree must remain listed: {wts:#?}"
+        );
+        assert!(
+            !wts.iter().any(|w| Path::new(&w.path) == wt_dir),
+            "ephemeral review worktree must be hidden from listing: {wts:#?}"
+        );
+
+        // Cleanup removes the checkout and unregisters it cleanly from Git.
+        wt.cleanup().expect("production cleanup succeeds");
+        assert!(!wt_dir.exists(), "worktree dir removed");
+        let list_out = build_host_git_cmd(&repo, &[OsStr::new("worktree"), OsStr::new("list")])
+            .output()
+            .unwrap();
+        let list_txt = String::from_utf8_lossy(&list_out.stdout);
+        assert!(
+            !list_txt.contains(&wt_dir.to_string_lossy().to_string()),
+            "Git worktree registration must be removed after cleanup:\n{list_txt}"
+        );
+
+        // Refusal: a symbolic link in place of `aida-review-worktrees` is refused.
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::PermissionsExt;
+            let sym_home = tmp.path().join("sym-home");
+            std::fs::create_dir_all(sym_home.join(".cache/aida")).unwrap();
+            std::fs::set_permissions(&sym_home, std::fs::Permissions::from_mode(0o700)).unwrap();
+            let target = tmp.path().join("sym-target");
+            std::fs::create_dir_all(&target).unwrap();
+            std::fs::set_permissions(&target, std::fs::Permissions::from_mode(0o700)).unwrap();
+            std::os::unix::fs::symlink(&target, sym_home.join(".cache/aida/aida-review-worktrees"))
+                .unwrap();
+            let err = create_isolated_review_worktree_for_home(
+                &repo, &sym_home, "mr-sym", "symtok", &head_oid,
+            )
+            .err()
+            .expect("symlink in place of aida-review-worktrees must be refused");
+            assert!(
+                err.to_string().contains("symbolic link"),
+                "unexpected symlink refusal: {err:#}"
+            );
+
+            // Refusal: world-writable ancestor above `aida-review-worktrees` is refused.
+            let ww_home = tmp.path().join("ww-home");
+            std::fs::create_dir_all(&ww_home).unwrap();
+            std::fs::set_permissions(&ww_home, std::fs::Permissions::from_mode(0o777)).unwrap();
+            let ww_err = create_isolated_review_worktree_for_home(
+                &repo, &ww_home, "mr-ww", "wwtok", &head_oid,
+            )
+            .err()
+            .expect("world-writable ancestor must be refused");
+            assert!(
+                format!("{ww_err:#}").contains("world-writable"),
+                "unexpected world-writable refusal: {ww_err:#}"
+            );
+
+            // Refusal: home inside `.git` is refused.
+            let git_home = repo.join(".git/inner-home");
+            std::fs::create_dir_all(&git_home).unwrap();
+            std::fs::set_permissions(&git_home, std::fs::Permissions::from_mode(0o700)).unwrap();
+            let git_err = create_isolated_review_worktree_for_home(
+                &repo, &git_home, "mr-git", "gittok", &head_oid,
+            )
+            .err()
+            .expect("worktree root inside Git directory must be refused");
+            assert!(
+                git_err.to_string().contains("inside Git directory"),
+                "unexpected inside-git refusal: {git_err:#}"
+            );
+
+            // Refusal on cleanup: if the random folder was replaced before removal, nothing is
+            // deleted and the error shows the path.
+            let mut replaced_wt =
+                create_isolated_review_worktree_for_home(&repo, &home, "mr-id", "idtok", &head_oid)
+                    .unwrap();
+            let replaced_dir = replaced_wt.path().to_path_buf();
+            let moved_aside = tmp.path().join("moved-aside-wt");
+            std::fs::rename(&replaced_dir, &moved_aside).unwrap();
+            std::fs::create_dir(&replaced_dir).unwrap();
+            std::fs::write(replaced_dir.join("precious.txt"), "do not delete\n").unwrap();
+            let id_err = replaced_wt
+                .cleanup()
+                .expect_err("cleanup must refuse forced deletion when folder inode changed");
+            let id_msg = format!("{id_err:#}");
+            assert!(
+                id_msg.contains("identity changed")
+                    && id_msg.contains(&replaced_dir.display().to_string()),
+                "unexpected identity refusal: {id_msg}"
+            );
+            assert!(
+                replaced_dir.join("precious.txt").is_file(),
+                "replaced directory contents must NOT be deleted on identity mismatch"
+            );
+            // Restore and clean up fixture.
+            let _ = std::fs::remove_dir_all(&replaced_dir);
+            std::fs::rename(&moved_aside, &replaced_dir).unwrap();
+            run_git_test(
+                &repo,
+                &[
+                    "worktree",
+                    "remove",
+                    "--force",
+                    replaced_dir.to_str().unwrap(),
+                ],
+            );
+        }
+
+        // Locked worktree: cleanup surfaces error and preserves directory & Git registration.
+        let mut locked_wt =
+            create_isolated_review_worktree_for_home(&repo, &home, "mr-2", "lockedtok", &head_oid)
+                .unwrap();
+        let locked_dir = locked_wt.path().to_path_buf();
+        run_git_test(&repo, &["worktree", "lock", locked_dir.to_str().unwrap()]);
+        let err = locked_wt
+            .cleanup()
+            .expect_err("locked worktree removal must return error");
+        assert!(
+            err.to_string().contains("preserved on disk"),
+            "unexpected cleanup error: {err}"
+        );
+        assert!(
+            locked_dir.is_dir(),
+            "locked worktree checkout must be preserved on disk"
+        );
+        run_git_test(&repo, &["worktree", "unlock", locked_dir.to_str().unwrap()]);
+        run_git_test(
+            &repo,
+            &[
+                "worktree",
+                "remove",
+                "--force",
+                locked_dir.to_str().unwrap(),
+            ],
+        );
+
+        // Failing post-checkout hook: creation fails and unregisters the worktree cleanly.
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::PermissionsExt;
+            let hooks_dir = repo.join(".git/hooks");
+            std::fs::create_dir_all(&hooks_dir).unwrap();
+            let hook = hooks_dir.join("post-checkout");
+            std::fs::write(&hook, "#!/bin/sh\nexit 1\n").unwrap();
+            std::fs::set_permissions(&hook, std::fs::Permissions::from_mode(0o755)).unwrap();
+            let err = create_isolated_review_worktree_for_home(
+                &repo, &home, "mr-hook", "hooktok", &head_oid,
+            )
+            .err()
+            .expect("failing post-checkout hook must fail worktree creation");
+            assert!(
+                err.to_string().contains("create isolated review worktree"),
+                "unexpected hook failure error: {err:#}"
+            );
+            let list_hook =
+                build_host_git_cmd(&repo, &[OsStr::new("worktree"), OsStr::new("list")])
+                    .output()
+                    .unwrap();
+            let list_hook_txt = String::from_utf8_lossy(&list_hook.stdout);
+            assert!(
+                !list_hook_txt.contains("mr-hook-hooktok"),
+                "failed post-checkout hook must not leave a dangling worktree registration:\n{list_hook_txt}"
+            );
+        }
     }
 }

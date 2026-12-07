@@ -72,7 +72,7 @@ fn story_2326_resource_env_uses_vendor_projection() {
         ("UNLISTED_SECRET".into(), "secret".into()),
     ]);
     let env = VendorProfile::for_vendor(LaunchVendor::Claude)
-        .child_env(LaunchKind::Fresh, &parent, Some(&resources))
+        .child_env(LaunchKind::Fresh, &parent, Some(&resources), false)
         .unwrap();
     assert_eq!(env.get("RUSTC_WRAPPER"), Some(std::ffi::OsStr::new("")));
     assert_eq!(
