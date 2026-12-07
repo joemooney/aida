@@ -26,7 +26,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T21:24:37.009153481Z
-modified_at: 2026-12-07T13:00:47.652383773Z
+modified_at: 2026-12-07T13:03:15.501527169Z
 req_type: Bug
 comments:
 - id: 01a24da5-daf0-7820-8be5-deb4305ca20f
@@ -193,6 +193,23 @@ comments:
   modified_at: 2026-12-07T12:32:15.762166243Z
   session_id: 01a2507a-436c-7282-bb93-20d3f6463e99
   harness_version: 2.1.337 (Claude Code)
+- id: 01a25099-f0b9-7c70-a23f-ef3dbdadf6e6
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+
+    Reviewed HEAD: 8f2b70264e3d51fd38b2e2c5c487aa4f5f7c93c5, including the merge-base diff from origin/main and the native worktree diff. Only the two Python files change in this round. No untracked additions.
+
+    - AC1: [evidence: behavioral-test] PASS for signal failures. docs/cli/verify-manual.py:114–133 uses the existing isolated retry for a negative exit. tests/test_verify_manual.py:95–108 proves that the flag is found after two calls, a second kill fails with the probe path, and a normal positive exit is accepted without a retry.
+    - AC2: [evidence: behavioral-test] PASS for decoding. Both attempts at docs/cli/verify-manual.py:118 and :128 decode UTF-8 with replacement. tests/test_verify_manual.py:110–123 checks a valid chapter using a shell fixture with a PATH extension emitting byte 0xFF on stderr. Both regressions reproduced at 838f1df10a5d and the updated unittest suite passed all 22 tests.
+
+    Deep pass. (1) The shared argv cache key and stdout/stderr consumers still agree. (2) Both attempt timeouts use identical decoding and retain the literal ASCII flag and clap error matches. (3) Valid first results, one retry, and two failed attempts were checked, with the existing overlapping and parallel-output tests retained. (4) Empty killed output, malformed stderr with valid stdout, and a normal nonzero result were exercised. (5) This change touches a CI validation path. A terminal probe failure still stops validation with the command diagnostic, and the negative-return regression checks refusal. No authority changes or test removals.
+
+    Residual risks deferred by the advisor: reporting a terminal failure before the pool drains and testing exclusive retries across different command paths. This is a Refs-only slice. The FAST lane gate is in progress. Hosted CI and independent review follow publication.
+  created_at: 2026-12-07T13:03:15.501527169Z
+  modified_at: 2026-12-07T13:03:15.501527169Z
+  session_id: 01a25097722b
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a24d44-8452-7ed0-824f-2a2c1af987f7
   author: joe
