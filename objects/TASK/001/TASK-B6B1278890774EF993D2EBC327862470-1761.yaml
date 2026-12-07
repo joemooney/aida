@@ -7,12 +7,12 @@ description: |-
   Reviewed sha: 6c7dd7ef2f3073f5f378b661c9daf566c019eb44
 
   aida-cli-lib/src/pr_train_check.rs:553 and aida-cli-lib/src/pr_train_regen.rs:255 — the newly reachable E2 fallback runs `ls-tree`, `cat-file`, and scratch-index Git commands through `host_git`'s direct `Command::output()`, outside the scoped `--check --timeout` runner. A slow ledger blob/index read can stall past the report deadline. If the fallback later returns a timeout-related error, `stack_eligible` labels it a completed ejection (`Evidence::Read`). Use the scoped runner for these Git calls and report a car interrupted during stacking as `not-checked`; cover expiry inside a ledger fallback.
-status: InProgress
+status: Done
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-30T04:11:29.698713624Z
-modified_at: 2026-12-07T04:06:37.144974829Z
+modified_at: 2026-12-07T04:48:32.186382485Z
 req_type: Task
 tags:
 - carried-from:TASK-3653
@@ -573,6 +573,12 @@ comments:
   modified_at: 2026-12-07T04:06:37.144974829Z
   session_id: 01a24e9d5794
   harness_version: codex-cli 0.167.0
+- id: 01a24ed5-01ba-7071-be1b-d12ccee57490
+  author: aida-publication-done
+  content: Implementer push f636f7416838 declared this spec complete for its scope; Done until it lands.
+  created_at: 2026-12-07T04:48:32.186381656Z
+  modified_at: 2026-12-07T04:48:32.186381656Z
+  session_id: 01a24e9d5794
 history:
 - id: 01a23029-5876-72e2-8102-661c21996145
   author: joe
@@ -892,6 +898,14 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a24ed5-01ba-7071-be1b-d114e9b44b00
+  author: aida-publication-done
+  timestamp: 2026-12-07T04:48:32.186378767Z
+  session_id: 01a24e9d5794
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Done
 execution_mode: drive
 filed_at:
   code_sha: 6c7dd7ef2f3073f5f378b661c9daf566c019eb44
