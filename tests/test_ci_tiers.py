@@ -22,7 +22,7 @@ LABEL_NOOP = ("(github.event.action == 'labeled' || github.event.action == 'unla
 
 
 def render(template, event='pull_request', action='synchronize', label=None,
-           labels=(), head='feature/x', variable='', number=7, run_id=99):
+           labels=(), head='feature/x', variable='', number=7, run_id=99, steps=None):
     """Evaluate a workflow string's ${{ }} expressions for one event."""
     pull_request = event == 'pull_request'
     github = SimpleNamespace(
@@ -34,7 +34,7 @@ def render(template, event='pull_request', action='synchronize', label=None,
     scope = {'github': github, 'vars': SimpleNamespace(AIDA_PR_CI_TIER=variable),
              'labels': list(labels), 'contains': lambda a, b: b in a,
              'startsWith': lambda a, b: a.startswith(b), 'always': lambda: True,
-             'format': lambda text, *args: text.format(*args)}
+             'format': lambda text, *args: text.format(*args), 'steps': steps}
 
     def evaluate(match):
         expression = match.group(1).strip()
@@ -53,6 +53,30 @@ TIER_EVENTS = [('opened', None), ('synchronize', None), ('reopened', None),
 
 
 class CiTiers(unittest.TestCase):
+    # trace:TASK-HOME-2139 | ai:codex
+    def test_tested_merge_marker_only_runs_for_hosted_full_pull_requests(self):
+        tier_steps = JOBS['tier']['steps']
+        markers = [(job, step) for job, config in JOBS.items() for step in config.get('steps', ())
+                   if step.get('name', '').lower().startswith('ci-tested:')]
+        self.assertEqual(len(markers), 1)
+        (job, marker), = markers
+        self.assertEqual(job, 'tier')
+        route = next(step for step in tier_steps if step.get('id') == 'route')
+        self.assertEqual(route['name'], 'Select dell1 route')
+        self.assertEqual(tier_steps.index(marker), tier_steps.index(route) + 1)
+        self.assertEqual(marker['name'], 'ci-tested: ${{ github.sha }}')
+        self.assertEqual(marker['run'], 'true')
+        self.assertFalse(any('uses' in step for step in tier_steps))
+        for event, full, dell1 in itertools.product(
+            ('pull_request', 'push', 'merge_group', 'schedule', 'workflow_dispatch'),
+            ('true', 'false', ''), ('', 'MAIN', 'TRAIN'),
+        ):
+            steps = SimpleNamespace(select=SimpleNamespace(outputs=SimpleNamespace(full=full)),
+                                    route=SimpleNamespace(outputs=SimpleNamespace(dell1=dell1)))
+            expected = event == 'pull_request' and full == 'true' and dell1 == ''
+            self.assertEqual(render(marker['if'], event=event, steps=steps), str(expected),
+                             (event, full, dell1))
+
     def test_bug2723_wait_before_retoggling_full(self):
         guide = (ROOT / 'docs/internal/testing/ci-test-shards.md').read_text()
         self.assertIn('After `gh pr update-branch`, wait for its FAST run to finish '
