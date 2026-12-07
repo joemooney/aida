@@ -23,11 +23,194 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-06T17:44:02.597389813Z
-modified_at: 2026-12-06T17:44:02.597389813Z
+modified_at: 2026-12-07T02:46:29.819368432Z
 req_type: Story
 tags:
 - area:review-workbench
+- deferred-comment:finding-hash:0a8632f3
+- deferred-comment:finding-hash:220454f8
+- deferred-comment:finding-hash:2936c99e
+- deferred-comment:finding-hash:372c1413
+- deferred-comment:finding-hash:6ed1f2dd
+- deferred-comment:finding-hash:9839b154
+- deferred-comment:finding-hash:9c36fe9a
+- deferred-comment:finding-hash:a31e3eb0
+- deferred-comment:finding-hash:a80ebfc1
+- deferred-comment:finding-hash:af19ba47
+- deferred-comment:finding-hash:ba54c1fd
+- deferred-comment:finding-hash:bd2ee435
+- deferred-comment:finding-hash:c212de76
+- deferred-comment:finding-hash:d7701fe1
 - review-adoption
+comments:
+- id: 01a24e5b-46a8-7ce1-b39c-450eee19f3a3
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:2936c99e
+
+    from-review:STORY-3567
+    Reviewed sha: 204a62e022f110b3e5cc70971e37cfef3267aef8
+
+    AC1, “provider pills AIDA / Jira / GitHub / GitLab / Custom.” The new workItemProviderKey at review_workbench.html:3250 drops the repository's existing LIN-77 custom fixture from the Custom chip: the helper returns provider=linear, the function returns linear and no such chip exists. It also assigns unresolved NFR-123 and ADR-123 to Jira although the backend recognizes both as AIDA, and assigns unresolved #42 to GitHub on GitLab even though resolve_work_item selects GitLab there. Derive filter categories from the backend's canonical provider and key classification, including custom provider labels and the repository forge for bare issue numbers.
+  created_at: 2026-12-07T02:35:34.440009571Z
+  modified_at: 2026-12-07T02:35:34.440009571Z
+  session_id: 01a24e55be13
+- id: 01a24e5c-102e-7f30-ada3-560a9a83d34f
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:0a8632f3
+
+    from-review:STORY-3567
+    Reviewed sha: 204a62e022f110b3e5cc70971e37cfef3267aef8
+
+    AC1, “instant client-side search (by key, title, branch, author).” With an IME composing a title or author, the first composing input triggers renderHubView at review_workbench.html:3573, replacing the focused composition target via mount.innerHTML. Refocusing a new input cannot preserve the active composition. Preserve the search input across result updates or defer replacing it until composition is committed.
+  created_at: 2026-12-07T02:36:26.030598618Z
+  modified_at: 2026-12-07T02:36:26.030598618Z
+  session_id: 01a24e55be13
+- id: 01a24e5c-cb07-7573-a4ca-3422b308adb2
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:a31e3eb0
+
+    from-review:STORY-3567
+    Reviewed sha: 204a62e022f110b3e5cc70971e37cfef3267aef8
+
+    AC2, “Provider Status … derived strictly from EffectiveWorkItemConfig and host availability.” At review_work_items.rs:234, a configured URL plus JIRA_PAT alone produces Jira ✓ and Setup Help explicitly recommends that variable, but resolve_jira_issue at :1248 reads only JIRA_API_TOKEN and returns no item before making any request. Share the actual credential-presence rule with the resolver and align the help text.
+  created_at: 2026-12-07T02:37:13.863871832Z
+  modified_at: 2026-12-07T02:37:13.863871832Z
+  session_id: 01a24e55be13
+- id: 01a24e5d-90bb-76c1-bd95-cb104fa05cbb
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:9c36fe9a
+
+    from-review:STORY-3567
+    Reviewed sha: 204a62e022f110b3e5cc70971e37cfef3267aef8
+
+    AC2, “Provider Status … derived strictly from EffectiveWorkItemConfig and host availability.” At review_work_items.rs:212, an origin recognized as GitHub or GitLab emits ✓ even on a host with no corresponding gh or glab executable. Both issue paths require their CLI; in the GitHub case observe_github_issue_json returns unavailable immediately. Check CLI availability and show setup when the helper is missing.
+  created_at: 2026-12-07T02:38:04.475412136Z
+  modified_at: 2026-12-07T02:38:04.475412136Z
+  session_id: 01a24e55be13
+- id: 01a24e5e-6b8f-7f00-82ee-70cfd404996e
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:9839b154
+
+    from-review:STORY-3567
+    Reviewed sha: 204a62e022f110b3e5cc70971e37cfef3267aef8
+
+    AC2, “Provider Status … derived strictly from EffectiveWorkItemConfig and host availability.” At review_work_items.rs:199, a bare .aida-store directory or legacy requirements.yaml gives AIDA ✓, even though AidaStoreSnapshot requires a resolvable, loadable .aida-store with objects. Conversely, a linked checkout without a local .aida-store link can successfully resolve the shared store while the strip shows setup. Use the same snapshot as the lookup rather than the parallel path heuristic.
+  created_at: 2026-12-07T02:39:00.495893666Z
+  modified_at: 2026-12-07T02:39:00.495893666Z
+  session_id: 01a24e55be13
+- id: 01a24e5f-1d0d-7b71-b6b4-cdd0d376d1f7
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:c212de76
+
+    from-review:STORY-3567
+    Reviewed sha: 204a62e022f110b3e5cc70971e37cfef3267aef8
+
+    AC2, “Provider Status … derived strictly from EffectiveWorkItemConfig and host availability.” At review_work_items.rs:253, work_item_cmd = ["/missing/helper"] gives Custom CLI ✓ because the config has an argv entry. The existing launcher rejects it before spawn. Reuse the non-executing executable validator, and render a fixed setup reason without disclosing the path or args.
+  created_at: 2026-12-07T02:39:45.933955204Z
+  modified_at: 2026-12-07T02:39:45.933955204Z
+  session_id: 01a24e55be13
+- id: 01a24e5f-cd16-7980-99ff-125f5679accf
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:372c1413
+
+    from-review:STORY-3567
+    Reviewed sha: 204a62e022f110b3e5cc70971e37cfef3267aef8
+
+    Provider status also ignores EffectiveWorkItemConfig.enabled. With explicit enabled=false and valid Jira/custom settings, the strip presents both as ready while build_home_base_work_item_groups at review_work_items.rs:1538 disables automatic external lookup. The on-demand path can still fetch. Label the actual manual-only state so the two views agree.
+  created_at: 2026-12-07T02:40:30.998387212Z
+  modified_at: 2026-12-07T02:40:30.998387212Z
+  session_id: 01a24e55be13
+- id: 01a24e60-7c58-7fb3-ab26-e1f88ba95ce1
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:6ed1f2dd
+
+    from-review:STORY-3567
+    Reviewed sha: 204a62e022f110b3e5cc70971e37cfef3267aef8
+
+    AC3, “reviewed/stale counts.” For two PRs with review_status=current and review_status=stale, the new rollup at review_workbench.html:3318 reports Reviewed: 0 · Stale: 1 · Unreviewed: 0. The backend emits current and never fresh, and the existing individual card on pinned main correctly labels the current PR reviewed. Count current using the same vocabulary as the row badge.
+  created_at: 2026-12-07T02:41:15.864039824Z
+  modified_at: 2026-12-07T02:41:15.864039824Z
+  session_id: 01a24e55be13
+- id: 01a24e61-3255-7251-92b5-d7add0cb9d03
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:bd2ee435
+
+    from-review:STORY-3567
+    Reviewed sha: 204a62e022f110b3e5cc70971e37cfef3267aef8
+
+    AC3, “aggregate confirmed/high findings.” For two linked PRs totaling three confirmed findings and zero high/critical findings, review_workbench.html:3327 renders only Findings: 3, omitting the required high count. Render the explicit zero with the other aggregate counts.
+  created_at: 2026-12-07T02:42:02.453047363Z
+  modified_at: 2026-12-07T02:42:02.453047363Z
+  session_id: 01a24e55be13
+- id: 01a24e61-e423-7e83-9dcf-ed2c8935e9a0
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:220454f8
+
+    from-review:STORY-3567
+    Reviewed sha: 204a62e022f110b3e5cc70971e37cfef3267aef8
+
+    The new rollup at review_workbench.html:3314 also appears for two unrelated PRs in the synthetic Unlinked bucket, which is expressly a collection of PRs without a common ticket. Omit the work-item rollup for is_unlinked.
+  created_at: 2026-12-07T02:42:47.971648661Z
+  modified_at: 2026-12-07T02:42:47.971648661Z
+  session_id: 01a24e55be13
+- id: 01a24e62-ba70-7343-9f1a-f1030f43b93f
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:af19ba47
+
+    from-review:STORY-3567
+    Reviewed sha: 204a62e022f110b3e5cc70971e37cfef3267aef8
+
+    The combined CI status at review_workbench.html:3325 always loses the state styling: combinedPrCiStatus returns lowercase strings, while ciCls at :3110 accepts only Passing, Failing and Pending. Reuse the existing state vocabulary so the summary and individual rows render consistently.
+  created_at: 2026-12-07T02:43:42.832706701Z
+  modified_at: 2026-12-07T02:43:42.832706701Z
+  session_id: 01a24e55be13
+- id: 01a24e63-96f8-79f1-9625-9ee5f750f54a
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:d7701fe1
+
+    from-review:STORY-3567
+    Reviewed sha: 204a62e022f110b3e5cc70971e37cfef3267aef8
+
+    AC1 has no new behavioral test in the supplied diff. Add coverage for search by all four fields and provider/status chip behavior, including the existing Linear custom fixture and unresolved AIDA and GitLab keys.
+  created_at: 2026-12-07T02:44:39.288280470Z
+  modified_at: 2026-12-07T02:44:39.288280470Z
+  session_id: 01a24e55be13
+- id: 01a24e64-88be-7432-a40c-de53018a6b19
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:ba54c1fd
+
+    from-review:STORY-3567
+    Reviewed sha: 204a62e022f110b3e5cc70971e37cfef3267aef8
+
+    AC2's new unit test covers serialization and a nominal status tuple, but there is no test for the strip or setup modal, nor for whether readiness agrees with the real providers under missing or unusable host prerequisites. Cover the host matrix and the two displayed configuration snippets.
+  created_at: 2026-12-07T02:45:41.182668163Z
+  modified_at: 2026-12-07T02:45:41.182668163Z
+  session_id: 01a24e55be13
+- id: 01a24e65-46bb-7102-8099-2543567a874a
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:a80ebfc1
+
+    from-review:STORY-3567
+    Reviewed sha: 204a62e022f110b3e5cc70971e37cfef3267aef8
+
+    AC3 has no new behavioral test in the supplied diff. Add a two-PR fixture using actual snapshot values (current, stale, Passing, Pending, Failing), including zero and nonzero high counts and an Unlinked group.
+  created_at: 2026-12-07T02:46:29.819364130Z
+  modified_at: 2026-12-07T02:46:29.819364130Z
+  session_id: 01a24e55be13
 history:
 - id: 01a24cb4-af67-7f61-9c03-ab2ee5dd2094
   author: joe
