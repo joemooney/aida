@@ -18,12 +18,31 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T20:34:00.270328397Z
-modified_at: 2026-12-07T22:04:56.125520104Z
+modified_at: 2026-12-07T22:45:03.629094251Z
 req_type: Task
 relationships:
 - rel_type: Child
   target_id: 01a24e4e-9ba7-7781-855d-ce02edf1e415
   created_at: 2026-12-07T20:36:10.784573548Z
+comments:
+- id: 01a252ae-997d-7753-b8c1-98deac89f6f0
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: 8856f62e52d4532f0f504e68fc2669a683d1a1af. Reviewed the empty origin/main...HEAD diff, the pending module registration in aida-cli-lib/src/lib.rs:534, and the complete untracked aida-cli-lib/src/main_ci_state.rs. The pending diff is 200 added lines with no callers of the reader.
+
+    AC1: [evidence: behavioral-test] Covered by task_home_2147_recorded_runs at main_ci_state.rs:131. Green and red full builds decide, while docs-only or missing-step runs are passed over. The reader requires a successful full marker and summary and shard evidence at main_ci_state.rs:72.
+    AC2: [evidence: behavioral-test] The same table covers a cancelled run with a failed summary, both cancelled and unfinished runs with failed shards, a timed-out shard and a startup failure with no jobs. Failure takes precedence over an older green run at main_ci_state.rs:59.
+    AC3: [evidence: behavioral-test] The Git fixture checks distance zero and three, rejection of a second-parent-only commit, and first-parent position before run number. The ordering and SHA comparison are at main_ci_state.rs:43.
+    AC4: [evidence: behavioral-test] The table checks the exact encoded request, a 50-row page reporting 2,500 total runs, 11 calls at the run-opening limit, two calls for a green tip, the exact rerun attempt, and refusals for malformed rows, duplicate markers, unknown conclusions and API errors.
+
+    Deep-pass probes checked consistent SHA case folding and exact GitHub field and marker comparisons, URL encoding and positive run coordinates, zero/one/multiple results and duplicate markers, and malformed or unavailable evidence. The reader is unused and grants no authority. The first fast run found unguarded fixture Git writers, corrected with explicit maintenance flags. The first Rust snapshot found an inferred closure lifetime issue, corrected by typing the borrowed outcome. Both reruns passed. Residual limitation is the deliberately bounded, single-page observation with no recheck. There is no live GitHub coverage in this slice.
+
+    Final validation: targeted test passed all 19 table cases (one executed Rust test), CI guard crate 56 passed, command registry and gate paths 75 passed, structural Python suite 7 passed, ratchet manifest matches 369 tests, and make check-ci-fast passed 48 gates including workspace formatting.
+  created_at: 2026-12-07T22:45:03.629094251Z
+  modified_at: 2026-12-07T22:45:03.629094251Z
+  session_id: 01a2528933de
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a25239-25db-7fd2-a0be-c695ffeef172
   author: joe
