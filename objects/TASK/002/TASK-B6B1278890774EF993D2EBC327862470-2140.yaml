@@ -16,7 +16,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T02:32:11.110427479Z
-modified_at: 2026-12-07T18:22:43.275453143Z
+modified_at: 2026-12-07T18:57:10.316507094Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:37d24631
@@ -239,6 +239,24 @@ comments:
   modified_at: 2026-12-07T17:55:04.566051284Z
   session_id: 01a2517c-f76f-7440-95ef-b441586f0d16
   harness_version: 2.1.337 (Claude Code)
+- id: 01a251dd-f55a-73e3-88b5-398e752ea342
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: eb668e7cfa3c444ffab19ba343ce4b0b59f074ad, the merge-base diff against origin/main, and the complete pending native-seat diff. The full PR totals 338 changed non-generated lines.
+
+    - AC1: [evidence: behavioral-test] config_cmd.rs:5094 invokes the config show handler against a remote-tracking main whose value conflicts with local HEAD and the checkout. It asserts the trusted value, the invalid-value warning, and the displayed always fallback. landing_policy.rs:671 covers the default, valid values, and invalid value types.
+    - AC2: [evidence: behavioral-test] gate/train_ci.rs:94 and :106 retain the ordered decision cases and add both sides of every protected path class. Against a5e10a7cc75, the nextest rows returned Skip("identical") and Skip("disjoint") instead of requiring CI. The fixed table passed, and removing each protected class separately failed it. Unreadable proof, paths, checks, or main state and more than one PR have explicit run cases. The priority of the original rules is unchanged.
+    - AC3: [evidence: behavioral-test] tests/story_1888_gate_paths_tests.rs:3645 extends the gate scan to reject production references to the module until slice 3. The extracted scan passed on the current source and rejected an injected qualified call, module alias, and function alias. The module remains a pure decision kernel.
+
+    The adversarial sweep checked trust against both the worktree and local branch commit, exact Git path and required job name matching, invalid TOML values, missing evidence, multiple PRs and required jobs, and the allowed five-commit boundary. The configuration inventory lists only a path comparison. The guide distinguishes the train_ci and mode fallbacks, and both derived showcase files match regeneration. Later wiring must classify and bind proof and main evidence before invoking the decision.
+
+    Targeted CLI tests passed 153 of 153, shared Rust guards passed 56 of 56, and formatting and showcase checks passed on the pending diff. The final FAST rerun is j20261207T184135042-2-0.
+  created_at: 2026-12-07T18:57:10.316507094Z
+  modified_at: 2026-12-07T18:57:10.316507094Z
+  session_id: 01a251be23f9
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a2508a-3ba7-7193-a1e6-a8a8c80d6686
   author: joe
