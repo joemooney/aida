@@ -21,9 +21,7 @@ pub(super) fn observe(
     let api = |path: &str| landing_ci_api(root, repo, &format!("repos/{project}/{path}"));
     let selection = crate::forge::tier_runs::latest_runs_at(&pr.head, pr.id, &pr.base, api)
         .map_err(|e| format!("{e:#}"))?;
-    let (ci, checks) =
-        summarize_github_rollup(rollup, &selection, &slug).map_err(|e| format!("{e:#}"))?;
-    verify(ci, &checks.iter().collect::<Vec<_>>(), &slug, base, |job| {
+    observe_selection(rollup, &selection, &slug, base, |job| {
         let bytes = api(&format!("actions/jobs/{job}/logs"))?;
         let log = String::from_utf8_lossy(&bytes);
         let merge =
@@ -32,6 +30,18 @@ pub(super) fn observe(
         merge_base_parent(&commit, merge, &pr.head).map(str::to_owned)
     })
     .map_err(|error| format!("{error:#}"))
+}
+
+fn observe_selection(
+    rollup: &Value,
+    selection: &crate::forge::tier_runs::TierSelection,
+    slug: &str,
+    base: &str,
+    tested_base: impl FnMut(u64) -> Result<String>,
+) -> Result<Ci> {
+    let (ci, checks) = summarize_github_rollup(rollup, selection, slug)?;
+    let checks = checks.iter().collect::<Vec<_>>();
+    verify(ci, &checks, slug, base, tested_base)
 }
 
 /// CI at the exact head from the rollup alone: what the checks concluded,
@@ -210,6 +220,38 @@ mod tests {
             "startedAt": start,
             "detailsUrl": format!("https://{SLUG}/actions/runs/{run}/job/{job}"),
         })
+    }
+
+    // trace:BUG-b6b1278890774ef993d2ebc327862470-624.AC3
+    #[test]
+    fn bug2890_landing_ignores_skipped_runs() {
+        use crate::forge::tier_runs::fixture::{read, run};
+        let name = "CI (${{ matrix.shard }})";
+        let mut skipped = run(10, "", "skipped");
+        skipped["fixture_jobs"] = json!([{"id":1,"name":name,"run_id":10,"head_sha":HEAD,
+            "status":"completed","conclusion":"skipped"}]);
+        let rollup = json!([check(name, "SKIPPED", 10, 1, "")]);
+        let picked = read(&[skipped.clone()]).unwrap();
+        let pending = observe_selection(&rollup, &picked, SLUG, BASE, |_| unreachable!()).unwrap();
+        assert_eq!(pending, Ci::Pending);
+        for id in [9, 11] {
+            let mut full = run(id, "full", "success");
+            full["fixture_jobs"] = json!([
+                {"id":100,"name":"ci-tier: full","run_id":id,"head_sha":HEAD,"status":"completed","conclusion":"success"},
+                {"id":101,"name":CI_AGGREGATOR_CHECK,"run_id":id,"head_sha":HEAD,"status":"completed","conclusion":"success"},
+                {"id":102,"name":"CI (gates)","run_id":id,"head_sha":HEAD,"status":"completed","conclusion":"success"}
+            ]);
+            let picked = read(&[skipped.clone(), full]).unwrap();
+            let (_, rows) = summarize_github_rollup(&rollup, &picked, SLUG).unwrap();
+            assert_eq!(rows.len(), 3);
+            let mut jobs = Vec::new();
+            let observed = observe_selection(&rollup, &picked, SLUG, BASE, |job| {
+                jobs.push(job);
+                Ok(BASE.into())
+            })
+            .unwrap();
+            assert_eq!((observed, jobs), (Ci::Green, vec![102]));
+        }
     }
 
     #[test]

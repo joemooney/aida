@@ -321,6 +321,10 @@ fn run_tag(run_uuid: &str) -> String {
 // trace:TASK-990 | ai:claude
 fn describe(ek: &EventKind) -> (&'static str, String) {
     match ek {
+        EventKind::UncontainedLaunch { failure, .. } => (
+            "uncontained-launch",
+            failure.clone().unwrap_or_else(|| "starting".into()),
+        ),
         EventKind::StoreGcSkippedLowMemory => ("store-gc-skipped-low-memory", "low memory".into()),
         EventKind::RelayParentGrantRenewal { receipt } => (
             "relay-parent-grant-renewal",

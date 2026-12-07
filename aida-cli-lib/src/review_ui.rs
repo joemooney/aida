@@ -334,6 +334,44 @@ struct PrDiffSummary {
     hidden_move_paths: BTreeSet<String>,
 }
 
+#[derive(Debug, Clone, Serialize)]
+struct ProjectedLineComment {
+    id: String,
+    path: String,
+    side: String,
+    line: usize,
+    author: String,
+    timestamp: String,
+    body: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    head_sha: Option<String>,
+    outdated: bool,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    outdated_reason: Option<String>,
+}
+
+#[derive(Debug, Clone, Serialize)]
+struct LineCommentsResponse {
+    comments: Vec<ProjectedLineComment>,
+    omitted: usize,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    warning: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    current_head_sha: Option<String>,
+}
+
+struct LineCommentComparisonInfo {
+    base_sha: String,
+    head_sha: String,
+    changed_files: BTreeSet<String>,
+    hidden_move_paths: BTreeSet<String>,
+    exclude_patterns: Vec<String>,
+}
+
+#[cfg(test)]
+static LINE_COMMENT_GIT_PROBES: std::sync::atomic::AtomicUsize =
+    std::sync::atomic::AtomicUsize::new(0);
+
 /// One explorer request's commits and the exclusions that hide paths in it.
 // trace:STORY-3559 | ai:claude
 struct ExplorerScope {
@@ -1308,6 +1346,20 @@ impl WorkbenchState {
             && (set(&telemetry["merge_base"]) || set(&telemetry["base_ref"]))
     }
 
+    /// Return the reviewed head commit recorded in the SARIF report, if any.
+    // trace:STORY-b6b1278890774ef993d2ebc327862470-924 | ai:antigravity
+    fn recorded_reviewed_head(&self) -> Option<&str> {
+        let recorded = |pointer: &str| {
+            self.sarif_doc
+                .pointer(pointer)
+                .and_then(|v| v.as_str())
+                .map(str::trim)
+                .filter(|v| !v.is_empty())
+        };
+        recorded("/runs/0/versionControlProvenance/0/revisionId")
+            .or_else(|| recorded("/runs/0/properties/aidaTelemetry/head_ref"))
+    }
+
     /// Resolve a safe, verified `(base_sha, head_sha)` pair for the Whole-PR File Diff Explorer.
     // trace:STORY-b6b1278890774ef993d2ebc327862470-913 | ai:antigravity
     fn resolve_pr_diff_range(&self) -> Result<(String, String)> {
@@ -1461,6 +1513,295 @@ impl WorkbenchState {
             head,
             exclude_patterns,
         })
+    }
+
+    /// Lightweight `--raw --no-renames -z` comparison metadata for line comments:
+    /// computes changed file set and hidden-move exclusions without running `--numstat -M`.
+    /// Fails closed whenever comparison scope or diff policy evidence cannot be verified.
+    // trace:STORY-b6b1278890774ef993d2ebc327862470-924 | ai:antigravity
+    fn line_comment_comparison_info(&self) -> Result<LineCommentComparisonInfo> {
+        #[cfg(test)]
+        LINE_COMMENT_GIT_PROBES.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
+        let scope = self.explorer_scope()?;
+        let excludes = compile_exclusions(&scope.exclude_patterns)?;
+        let cmd = self.explorer_git(&[
+            "diff",
+            "--no-ext-diff",
+            "--raw",
+            "--no-abbrev",
+            "--no-renames",
+            "-z",
+            "--end-of-options",
+            &scope.base,
+            &scope.head,
+            "--",
+        ]);
+        let BoundedCommandOutput::Completed(out) =
+            command_output_with_timeout_capped(cmd, UI_GIT_DIFF_TIMEOUT, MAX_UI_DIFF_LIST_BYTES)
+        else {
+            bail!("git diff --raw timed out or failed to spawn");
+        };
+        if !out.status.success() || out.stdout.len() as u64 > MAX_UI_DIFF_LIST_BYTES {
+            bail!("git could not list every changed file for line-comment exclusion checks");
+        }
+        let mut hidden_moves = BTreeSet::new();
+        let mut changed: Vec<(String, (&str, String))> = Vec::new();
+        let mut toks = out.stdout.split(|&b| b == 0).filter(|t| !t.is_empty());
+        while let (Some(meta), Some(raw_path)) = (toks.next(), toks.next()) {
+            let meta = String::from_utf8_lossy(meta);
+            let fields: Vec<&str> = meta.split(' ').collect();
+            let [_, _, old, new, code] = fields[..] else {
+                bail!("git listed a changed file in an unknown form");
+            };
+            let (label, object, other) = match code {
+                "A" => ("added", new, "deleted"),
+                "D" => ("deleted", old, "added"),
+                _ => ("modified", "", ""),
+            };
+            let Ok(path) = std::str::from_utf8(raw_path) else {
+                hidden_moves.insert((other, object.to_owned()));
+                continue;
+            };
+            if !is_safe_repo_rel_path(path)
+                || aida_core::review_engine::classify_raw_path_exclusion(raw_path, &excludes)
+                    .is_some()
+            {
+                hidden_moves.insert((other, object.to_owned()));
+            } else {
+                changed.push((path.to_owned(), (label, object.to_owned())));
+            }
+        }
+        let mut hidden_move_paths = BTreeSet::new();
+        let mut changed_files = BTreeSet::new();
+        for (path, step) in changed {
+            if hidden_moves.contains(&step) {
+                hidden_move_paths.insert(path);
+            } else {
+                changed_files.insert(path);
+            }
+        }
+        Ok(LineCommentComparisonInfo {
+            base_sha: scope.base,
+            head_sha: scope.head,
+            changed_files,
+            hidden_move_paths,
+            exclude_patterns: scope.exclude_patterns,
+        })
+    }
+
+    /// Project persisted `<sarif>.line-comments.jsonl` entries onto the active
+    /// comparison without holding the shared `WorkbenchState` mutex.
+    ///
+    /// - Zero comments short-circuit immediately with zero Git calls.
+    /// - Fails closed when comparison exclusion policy cannot be verified.
+    /// - Excluded files (including hidden moves) show no comments.
+    /// - Comments from another head, unknown head, or lines not in the comparison
+    ///   are marked `outdated: true` rather than dropped silently.
+    // trace:STORY-b6b1278890774ef993d2ebc327862470-924 | ai:antigravity
+    fn project_line_comments(&self) -> LineCommentsResponse {
+        let loaded = crate::review_line_comments::load_line_comments(
+            &self.project_root,
+            &self.active_sarif_path,
+        );
+        if loaded.comments.is_empty() {
+            return LineCommentsResponse {
+                comments: Vec::new(),
+                omitted: loaded.omitted,
+                warning: loaded.warning,
+                current_head_sha: None,
+            };
+        }
+        let comp = match self.line_comment_comparison_info() {
+            Ok(ci) => ci,
+            Err(_) => {
+                return LineCommentsResponse {
+                    comments: Vec::new(),
+                    omitted: loaded.omitted + loaded.comments.len(),
+                    warning: Some(
+                        "comparison exclusion policy unavailable; line comments hidden".into(),
+                    ),
+                    current_head_sha: None,
+                };
+            }
+        };
+        let Ok(excludes) = compile_exclusions(&comp.exclude_patterns) else {
+            return LineCommentsResponse {
+                comments: Vec::new(),
+                omitted: loaded.omitted + loaded.comments.len(),
+                warning: Some("failed to compile review exclusions".into()),
+                current_head_sha: Some(comp.head_sha),
+            };
+        };
+
+        let has_recorded_head = self.recorded_reviewed_head().is_some();
+        let mut diff_lines_cache: BTreeMap<String, Option<(BTreeSet<usize>, BTreeSet<usize>)>> =
+            BTreeMap::new();
+        let mut projected = Vec::with_capacity(loaded.comments.len());
+        for c in loaded.comments {
+            if !is_safe_repo_rel_path(&c.path)
+                || aida_core::review_engine::classify_raw_path_exclusion(
+                    c.path.as_bytes(),
+                    &excludes,
+                )
+                .is_some()
+                || comp.hidden_move_paths.contains(&c.path)
+            {
+                continue;
+            }
+            let (outdated, reason) = if !has_recorded_head {
+                (true, Some("reviewed head is unknown".into()))
+            } else if c.head_sha.as_deref() != Some(comp.head_sha.as_str()) {
+                let short = c
+                    .head_sha
+                    .as_deref()
+                    .map(|s| &s[..s.len().min(7)])
+                    .unwrap_or("unknown");
+                (true, Some(format!("from commit {short}")))
+            } else if !comp.changed_files.contains(&c.path) {
+                (true, Some("file not in current comparison".into()))
+            } else {
+                let entry = diff_lines_cache.entry(c.path.clone()).or_insert_with(|| {
+                    self.build_pr_file_diff(&c.path).ok().map(|d| {
+                        let new_set = d.rows.iter().filter_map(|r| r.new_line).collect();
+                        let old_set = d.rows.iter().filter_map(|r| r.old_line).collect();
+                        (new_set, old_set)
+                    })
+                });
+                let in_diff = entry.as_ref().is_some_and(|(new_s, old_s)| {
+                    if c.side == "old" {
+                        old_s.contains(&c.line)
+                    } else {
+                        new_s.contains(&c.line)
+                    }
+                });
+                if in_diff {
+                    (false, None)
+                } else {
+                    (true, Some("line not in current diff".into()))
+                }
+            };
+            projected.push(ProjectedLineComment {
+                id: c.id,
+                path: c.path,
+                side: c.side,
+                line: c.line,
+                author: c.author,
+                timestamp: c.timestamp,
+                body: c.body,
+                head_sha: c.head_sha,
+                outdated,
+                outdated_reason: reason,
+            });
+        }
+        LineCommentsResponse {
+            comments: projected,
+            omitted: loaded.omitted,
+            warning: loaded.warning,
+            current_head_sha: Some(comp.head_sha),
+        }
+    }
+
+    #[allow(clippy::too_many_arguments)]
+    fn add_line_comment(
+        &self,
+        path: String,
+        side: String,
+        line: usize,
+        body: String,
+        author: Option<String>,
+        expected_base: Option<String>,
+        expected_head: Option<String>,
+        lock_timeout: Duration,
+    ) -> std::result::Result<LineCommentsResponse, (&'static str, String)> {
+        if path.is_empty() || !is_safe_repo_rel_path(&path) {
+            return Err(("400 Bad Request", "invalid repository file path".into()));
+        }
+        let side_clean = side.trim().to_ascii_lowercase();
+        if !matches!(side_clean.as_str(), "new" | "old") {
+            return Err(("400 Bad Request", "side must be `new` or `old`".into()));
+        }
+        if line == 0 {
+            return Err(("400 Bad Request", "line must be >= 1".into()));
+        }
+        let body_trimmed = body.trim().to_string();
+        if body_trimmed.is_empty() || body_trimmed.len() > 8192 {
+            return Err((
+                "400 Bad Request",
+                "comment body must be 1..=8192 bytes".into(),
+            ));
+        }
+        // Fail closed if comparison exclusion policy or hidden-move evidence cannot be verified.
+        let comp = self.line_comment_comparison_info().map_err(|e| {
+            (
+                "422 Unprocessable Entity",
+                format!("comparison exclusion policy unavailable; cannot save line comment: {e:#}"),
+            )
+        })?;
+        if let Some(exp_base) = expected_base.as_deref().filter(|s| !s.trim().is_empty()) {
+            if exp_base.trim() != comp.base_sha {
+                return Err((
+                    "409 Conflict",
+                    "the reviewed base commit changed; reload the diff before saving your comment"
+                        .into(),
+                ));
+            }
+        }
+        if let Some(exp_head) = expected_head.as_deref().filter(|s| !s.trim().is_empty()) {
+            if exp_head.trim() != comp.head_sha {
+                return Err((
+                    "409 Conflict",
+                    "the reviewed head commit changed; reload the diff before saving your comment"
+                        .into(),
+                ));
+            }
+        }
+        let excludes = compile_exclusions(&comp.exclude_patterns)
+            .map_err(|e| ("500 Internal Server Error", format!("{e:#}")))?;
+        if aida_core::review_engine::classify_raw_path_exclusion(path.as_bytes(), &excludes)
+            .is_some()
+            || comp.hidden_move_paths.contains(&path)
+        {
+            return Err((
+                "403 Forbidden",
+                format!("cannot comment on excluded path `{path}`"),
+            ));
+        }
+        let clean_author = author
+            .as_deref()
+            .map(str::trim)
+            .filter(|s| !s.is_empty())
+            .map(|s| s.chars().take(120).collect::<String>())
+            .unwrap_or_else(|| self.default_author.clone());
+        let id = crate::review_line_comments::generate_line_comment_id()
+            .map_err(|e| ("500 Internal Server Error", e.to_string()))?;
+        let comment = crate::review_line_comments::LineComment {
+            id,
+            path,
+            side: side_clean,
+            line,
+            author: clean_author,
+            timestamp: chrono::Utc::now().to_rfc3339(),
+            body: body_trimmed,
+            head_sha: self
+                .recorded_reviewed_head()
+                .is_some()
+                .then(|| comp.head_sha.clone()),
+        };
+        crate::review_line_comments::append_line_comment(
+            &self.project_root,
+            &self.active_sarif_path,
+            &comment,
+            lock_timeout,
+        )
+        .map_err(|err| match err {
+            crate::review_line_comments::LineCommentWriteError::Busy(m) => {
+                ("503 Service Unavailable", m)
+            }
+            crate::review_line_comments::LineCommentWriteError::Refused(m) => {
+                ("422 Unprocessable Entity", m)
+            }
+        })?;
+        Ok(self.project_line_comments())
     }
 
     /// List all non-excluded files changed in the reviewed range, annotated with finding counts.
@@ -3811,12 +4152,21 @@ pub(crate) fn serve_workbench(
         return;
     }
 
+    serve_workbench_concurrent(listener, bound_port, state, None);
+}
+
+fn serve_workbench_concurrent(
+    listener: &TcpListener,
+    bound_port: u16,
+    state: &mut WorkbenchState,
+    max_connections: Option<usize>,
+) {
     // In live browser mode, read each socket on its own thread before acquiring
     // the state lock so idle Firefox/Chrome speculative preconnect sockets never
     // block real API requests.
     let shared = std::sync::Mutex::new(state);
     std::thread::scope(|scope| {
-        for stream_res in listener.incoming() {
+        for (idx, stream_res) in listener.incoming().enumerate() {
             match stream_res {
                 Ok(mut stream) => {
                     let shared = &shared;
@@ -3843,9 +4193,16 @@ pub(crate) fn serve_workbench(
                             );
                             return;
                         };
-                        // The explorer only reads: its Git calls run on a copy,
-                        // so no other request waits. trace:STORY-3559 | ai:claude
-                        if matches!(req.path.as_str(), "/api/pr-diff" | "/api/pr-file-diff") {
+                        // Explorer diffs and dedicated line-comment I/O run on a cloned
+                        // state after dropping the mutex so no other request stalls.
+                        // trace:STORY-3559 STORY-b6b1278890774ef993d2ebc327862470-924 | ai:antigravity
+                        if matches!(
+                            req.path.as_str(),
+                            "/api/pr-diff"
+                                | "/api/pr-file-diff"
+                                | "/api/line-comments"
+                                | "/api/line-comment"
+                        ) {
                             let mut copy = WorkbenchState::clone(&guard);
                             drop(guard);
                             handle_parsed_request(&mut stream, bound_port, &req, &mut copy);
@@ -3855,6 +4212,11 @@ pub(crate) fn serve_workbench(
                     });
                 }
                 Err(e) => eprintln!("review ui connection error: {e}"),
+            }
+            if let Some(max) = max_connections {
+                if idx + 1 >= max {
+                    break;
+                }
             }
         }
     });
@@ -4331,6 +4693,55 @@ fn handle_parsed_request(
                 }
             };
             match state.build_pr_file_diff(&parsed.path) {
+                Ok(resp) => match serde_json::to_value(&resp) {
+                    Ok(val) => send_json(stream, "200 OK", &val),
+                    Err(e) => send_error_json(stream, "500 Internal Server Error", &e.to_string()),
+                },
+                Err((status, msg)) => send_error_json(stream, status, &msg),
+            }
+        }
+        ("GET", "/api/line-comments") => {
+            let resp = state.project_line_comments();
+            match serde_json::to_value(&resp) {
+                Ok(val) => send_json(stream, "200 OK", &val),
+                Err(e) => send_error_json(stream, "500 Internal Server Error", &e.to_string()),
+            }
+        }
+        ("POST", "/api/line-comment") => {
+            #[derive(Deserialize)]
+            struct Req {
+                path: String,
+                #[serde(default = "default_line_side")]
+                side: String,
+                line: usize,
+                body: String,
+                #[serde(default)]
+                author: Option<String>,
+                #[serde(default)]
+                base_sha: Option<String>,
+                #[serde(default)]
+                head_sha: Option<String>,
+            }
+            fn default_line_side() -> String {
+                "new".to_string()
+            }
+            let parsed: Req = match serde_json::from_slice(&req.body) {
+                Ok(v) => v,
+                Err(e) => {
+                    send_error_json(stream, "400 Bad Request", &format!("invalid JSON: {e}"));
+                    return;
+                }
+            };
+            match state.add_line_comment(
+                parsed.path,
+                parsed.side,
+                parsed.line,
+                parsed.body,
+                parsed.author,
+                parsed.base_sha,
+                parsed.head_sha,
+                crate::review_line_comments::DEFAULT_LINE_COMMENT_LOCK_TIMEOUT,
+            ) {
                 Ok(resp) => match serde_json::to_value(&resp) {
                     Ok(val) => send_json(stream, "200 OK", &val),
                     Err(e) => send_error_json(stream, "500 Internal Server Error", &e.to_string()),
@@ -6748,5 +7159,355 @@ pub fn discount(price: u64, off: u64) -> u64 {
             "/api/pr-file-diff must revalidate and drop newly excluded related location: {:#?}",
             diff_after.findings[0].related_locations
         );
+    }
+
+    // trace:STORY-b6b1278890774ef993d2ebc327862470-924 | ai:antigravity
+    #[test]
+    fn story_home924_pr1_zero_git_empty_outdated_head_excluded_and_feedback_unchanged() {
+        let tmp = tempfile::tempdir().unwrap();
+        let root = tmp.path().join("repo");
+        std::fs::create_dir_all(root.join("src")).unwrap();
+        std::fs::create_dir_all(root.join(".aida/reviews")).unwrap();
+        let _guard = crate::test_env::AmbientGuard::hermetic_and(&root, None, &[]);
+        let run_git = |args: &[&str]| {
+            let st = Command::new("git")
+                .current_dir(&root)
+                .args(["-c", "maintenance.auto=false", "-c", "gc.auto=0"])
+                .args(args)
+                .status()
+                .unwrap();
+            assert!(st.success(), "git {args:?} failed");
+        };
+        run_git(&["init", "-b", "main", "-q"]);
+        std::fs::write(
+            root.join(".aida/review-rules.toml"),
+            "exclude = [\"src/secret.rs\"]\n",
+        )
+        .unwrap();
+        std::fs::write(root.join("src/app.rs"), "fn main() {\n    let a = 1;\n}\n").unwrap();
+        std::fs::write(root.join("src/secret.rs"), "const K: &str = \"x\";\n").unwrap();
+        run_git(&["add", "-A"]);
+        crate::test_git::commit_fixture(&root);
+
+        run_git(&["checkout", "-q", "-b", "feat/lc"]);
+        std::fs::write(
+            root.join("src/app.rs"),
+            "fn main() {\n    let a = 2;\n    let b = 3;\n}\n",
+        )
+        .unwrap();
+        std::fs::write(root.join("src/trailing "), "trailing space path\n").unwrap();
+        std::fs::write(root.join("src/secret.rs"), "const K: &str = \"y\";\n").unwrap();
+        run_git(&["add", "-A"]);
+        crate::test_git::commit_fixture(&root);
+
+        let git_rev = |rev: &str| -> String {
+            let out = std::process::Command::new("git")
+                .current_dir(&root)
+                .args([
+                    "-c",
+                    "maintenance.auto=false",
+                    "-c",
+                    "gc.auto=0",
+                    "rev-parse",
+                    rev,
+                ])
+                .output()
+                .unwrap();
+            assert!(out.status.success());
+            String::from_utf8(out.stdout).unwrap().trim().to_string()
+        };
+        let base_sha = git_rev("main");
+        let head_sha_1 = git_rev("HEAD");
+
+        let mut sarif = findings_to_sarif_json_with_suppressed(
+            &[RawReviewFinding {
+                path: "src/app.rs".into(),
+                severity: "medium".into(),
+                category: "bug".into(),
+                message: "Check a".into(),
+                existing_code: Some("    let a = 2;".into()),
+                suggestion_code: None,
+                start_line: Some(2),
+                end_line: Some(2),
+                resolved_span: Some(AnchoredSpan {
+                    start_line: 2,
+                    end_line: 2,
+                    match_kind: "exact".into(),
+                }),
+                anchor_status: Some("exact".into()),
+            }],
+            &[],
+        );
+        sarif["runs"][0]["versionControlProvenance"] = serde_json::json!([
+            { "revisionId": head_sha_1 }
+        ]);
+        sarif["runs"][0]["properties"]["aidaTelemetry"] = serde_json::json!({
+            "merge_base": base_sha,
+            "head_ref": head_sha_1
+        });
+        let sarif_path = root.join(".aida/reviews/run.sarif");
+        std::fs::write(&sarif_path, serde_json::to_string_pretty(&sarif).unwrap()).unwrap();
+
+        let args = ReviewUiArgs {
+            sarif: Some(sarif_path.clone()),
+            ..Default::default()
+        };
+        let mut state = WorkbenchState::load(&args).unwrap();
+
+        // 1. Zero line comments -> ZERO Git processes started on state snapshot & line-comments!
+        let probes_before = LINE_COMMENT_GIT_PROBES.load(std::sync::atomic::Ordering::SeqCst);
+        let _snap = state.snapshot();
+        let empty_resp = state.project_line_comments();
+        assert!(empty_resp.comments.is_empty());
+        assert_eq!(
+            LINE_COMMENT_GIT_PROBES.load(std::sync::atomic::Ordering::SeqCst),
+            probes_before,
+            "zero line comments must start zero Git processes"
+        );
+
+        // 2. Ordinary feedback writes the exact same `.feedback.jsonl` format as main, completely
+        //    untouched by `<sarif>.line-comments.jsonl`.
+        state
+            .record_feedback(1, "thumbs_up".to_string(), Some("Alice".into()), None, None)
+            .unwrap();
+        let fb_disk =
+            std::fs::read_to_string(root.join(".aida/reviews/run.sarif.feedback.jsonl")).unwrap();
+        assert_eq!(
+            fb_disk,
+            format!(
+                "{}\n",
+                serde_json::to_string(&state.feedback_events[0]).unwrap()
+            ),
+            "ordinary feedback sidecar bytes must stay identical to main"
+        );
+        assert!(!root
+            .join(".aida/reviews/run.sarif.line-comments.jsonl")
+            .exists());
+
+        // 3. Excluded file refuses line comment with 403.
+        let (st, _) = state
+            .add_line_comment(
+                "src/secret.rs".into(),
+                "new".into(),
+                1,
+                "secret note".into(),
+                Some("Alice".into()),
+                None,
+                None,
+                Duration::from_secs(1),
+            )
+            .unwrap_err();
+        assert_eq!(st, "403 Forbidden");
+
+        // 4. Valid line comments (including exact trailing-space path!) render as current.
+        let orig_comp = state.line_comment_comparison_info().unwrap();
+        let resp = state
+            .add_line_comment(
+                "src/app.rs".into(),
+                "new".into(),
+                2,
+                "Check bounds here".into(),
+                Some("Alice".into()),
+                Some(orig_comp.base_sha.clone()),
+                Some(orig_comp.head_sha.clone()),
+                Duration::from_secs(1),
+            )
+            .unwrap();
+        assert_eq!(resp.comments.len(), 1);
+        assert!(!resp.comments[0].outdated);
+        let resp2 = state
+            .add_line_comment(
+                "src/trailing ".into(),
+                "new".into(),
+                1,
+                "Keep trailing space".into(),
+                Some("Alice".into()),
+                Some(orig_comp.base_sha.clone()),
+                Some(orig_comp.head_sha.clone()),
+                Duration::from_secs(1),
+            )
+            .unwrap();
+        assert_eq!(resp2.comments.len(), 2);
+        assert_eq!(resp2.comments[1].path, "src/trailing ");
+        assert!(!resp2.comments[1].outdated);
+
+        // 5. A new head commit marks prior comments as outdated (never drops silently), AND
+        //    attempting to save against the stale head returns 409 Conflict without writing!
+        std::fs::write(
+            root.join("src/app.rs"),
+            "fn main() {\n    // inserted line\n    let a = 2;\n    let b = 3;\n}\n",
+        )
+        .unwrap();
+        run_git(&["add", "src/app.rs"]);
+        crate::test_git::commit_fixture(&root);
+        let head_sha_2 = git_rev("HEAD");
+        state.sarif_doc["runs"][0]["versionControlProvenance"] = serde_json::json!([
+            { "revisionId": head_sha_2 }
+        ]);
+        state.sarif_doc["runs"][0]["properties"]["aidaTelemetry"]["head_ref"] =
+            serde_json::json!(head_sha_2);
+        let (conflict_st, conflict_msg) = state
+            .add_line_comment(
+                "src/app.rs".into(),
+                "new".into(),
+                2,
+                "stale head comment".into(),
+                Some("Alice".into()),
+                Some(orig_comp.base_sha.clone()),
+                Some(orig_comp.head_sha.clone()),
+                Duration::from_secs(1),
+            )
+            .unwrap_err();
+        assert_eq!(conflict_st, "409 Conflict", "{conflict_msg}");
+        let after_head = state.project_line_comments();
+        assert_eq!(
+            after_head.comments.len(),
+            2,
+            "stale-head conflict must not write, and prior comments must not be dropped silently"
+        );
+        assert!(after_head.comments[0].outdated);
+        assert!(after_head.comments[0]
+            .outdated_reason
+            .as_deref()
+            .unwrap_or("")
+            .contains("from commit"));
+
+        // 5b. A report without a recorded head shows comments as outdated, never inline.
+        let legacy_sarif = findings_to_sarif_json_with_suppressed(&[], &[]);
+        let legacy_path = root.join(".aida/reviews/legacy.sarif");
+        std::fs::write(
+            &legacy_path,
+            serde_json::to_string_pretty(&legacy_sarif).unwrap(),
+        )
+        .unwrap();
+        let legacy_state = WorkbenchState::load(&ReviewUiArgs {
+            sarif: Some(legacy_path),
+            ..Default::default()
+        })
+        .unwrap();
+        let legacy_resp = legacy_state
+            .add_line_comment(
+                "src/app.rs".into(),
+                "new".into(),
+                2,
+                "comment on legacy report".into(),
+                Some("Alice".into()),
+                None,
+                None,
+                Duration::from_secs(1),
+            )
+            .unwrap();
+        assert_eq!(legacy_resp.comments.len(), 1);
+        assert!(
+            legacy_resp.comments[0].outdated,
+            "comment on report without recorded head must be shown as outdated, not inline"
+        );
+        assert!(legacy_resp.comments[0].head_sha.is_none());
+        assert!(legacy_resp.comments[0]
+            .outdated_reason
+            .as_deref()
+            .unwrap_or("")
+            .contains("unknown"));
+
+        // 6. Held lock returns HTTP 503 after bounded wait WHILE `GET /api/state` still answers!
+        #[cfg(unix)]
+        {
+            use fs2::FileExt;
+            let names = crate::review_line_comments::sidecar_names_for_sarif(&sarif_path).unwrap();
+            let lock_path = sarif_path.parent().unwrap().join(&names.lock_name);
+            let held_lock = std::fs::OpenOptions::new()
+                .read(true)
+                .write(true)
+                .create(true)
+                .truncate(false)
+                .open(&lock_path)
+                .unwrap();
+            held_lock.lock_exclusive().unwrap();
+
+            let token = state.token.clone();
+            let listener = bind_workbench_listener(0).unwrap();
+            let addr = listener.local_addr().unwrap();
+            let port = addr.port();
+            let mut srv_state = state.clone();
+            let srv = std::thread::spawn(move || {
+                serve_workbench_concurrent(&listener, port, &mut srv_state, Some(2));
+            });
+
+            // Thread A: POST /api/line-comment hits held lock and times out with 503 after ~3s.
+            let tok_a = token.clone();
+            let post_handle = std::thread::spawn(move || {
+                let payload = r#"{"path":"src/app.rs","side":"new","line":2,"body":"blocked"}"#;
+                http_roundtrip(
+                    addr,
+                    &format!(
+                        "POST /api/line-comment HTTP/1.1\r\nHost: 127.0.0.1:{port}\r\nX-Aida-Token: {tok_a}\r\nContent-Length: {}\r\n\r\n{payload}",
+                        payload.len()
+                    ),
+                )
+            });
+
+            // Wait briefly so POST is actively waiting on the lock, then verify GET /api/state
+            // responds promptly (well under the 3s lock wait!).
+            std::thread::sleep(Duration::from_millis(150));
+            let t0 = std::time::Instant::now();
+            let (st_state, _, _) = http_roundtrip(
+                addr,
+                &format!("GET /api/state HTTP/1.1\r\nHost: 127.0.0.1:{port}\r\nX-Aida-Token: {token}\r\n\r\n"),
+            );
+            let state_elapsed = t0.elapsed();
+            assert_eq!(
+                st_state, 200,
+                "GET /api/state must keep answering while lock is held"
+            );
+            assert!(
+                state_elapsed < Duration::from_secs(2),
+                "GET /api/state stalled behind line-comment lock: {state_elapsed:?}"
+            );
+
+            let (st_post, _, body_post) = post_handle.join().unwrap();
+            assert_eq!(
+                st_post, 503,
+                "held line-comment lock must return 503 after bounded wait: {body_post}"
+            );
+            assert!(body_post.contains("busy"), "{body_post}");
+            drop(held_lock);
+            srv.join().unwrap();
+        }
+
+        // 7. Fail-closed exclusion policy: corrupt `.aida/review-rules.toml` at the comparison
+        //    base (`main`) so effective exclusion policy cannot be verified; reads MUST hide
+        //    all comments with a warning and writes MUST refuse with 422.
+        run_git(&["checkout", "-q", "main"]);
+        std::fs::write(root.join(".aida/review-rules.toml"), "[[[not valid toml\n").unwrap();
+        run_git(&["add", ".aida/review-rules.toml"]);
+        crate::test_git::commit_fixture(&root);
+        run_git(&["checkout", "-q", "-b", "feat/lc-broken"]);
+        std::fs::write(root.join("src/app.rs"), "fn main() { /* v4 */ }\n").unwrap();
+        run_git(&["add", "src/app.rs"]);
+        crate::test_git::commit_fixture(&root);
+        let fc_read = legacy_state.project_line_comments();
+        assert!(
+            fc_read.comments.is_empty(),
+            "unverifiable comparison policy must fail closed and return zero comments"
+        );
+        assert!(fc_read.omitted >= 1);
+        assert!(fc_read
+            .warning
+            .as_deref()
+            .unwrap_or("")
+            .contains("exclusion policy unavailable"));
+        let (fc_st, fc_msg) = legacy_state
+            .add_line_comment(
+                "src/app.rs".into(),
+                "new".into(),
+                2,
+                "must refuse".into(),
+                Some("Alice".into()),
+                None,
+                None,
+                Duration::from_millis(200),
+            )
+            .unwrap_err();
+        assert_eq!(fc_st, "422 Unprocessable Entity", "{fc_msg}");
     }
 }

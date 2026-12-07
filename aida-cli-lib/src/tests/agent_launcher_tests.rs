@@ -5761,3 +5761,258 @@ fn story2745_codex_supervisor_init_carries_the_seat() {
     let init = src.split("let init = SupervisorInit {").nth(1).unwrap();
     assert!(init[..init.find("};").unwrap()].contains("seat: plan.seat.clone()"));
 }
+
+// trace:TASK-4292 | ai:codex
+#[test]
+fn task_4292_scoped_launch_and_refusals() {
+    task_4292_launch_fixture(None);
+}
+
+macro_rules! audit_case {
+    ($name:ident, $sink:literal) => {
+        #[test]
+        fn $name() {
+            task_4292_launch_fixture(Some($sink));
+        }
+    };
+}
+audit_case!(task_4292_audit_refuses_launch, "directory");
+audit_case!(task_4292_audit_refuses_linked_log, "linked log");
+audit_case!(task_4292_audit_refuses_linked_metadata, "linked metadata");
+audit_case!(task_4292_audit_refuses_replaced_log, "replaced log");
+audit_case!(task_4292_audit_requires_readback, "unreadable record");
+
+#[test]
+fn task_4292_failed_spawn_is_audited() {
+    task_4292_launch_fixture(Some("failed to spawn"));
+}
+fn task_4292_launch_fixture(failure: Option<&str>) {
+    use crate::agent_launch::{handle_agent_command, AgentArgs};
+    use crate::gate::seat_authority::{GRANT_ENV, TASK_4292_TERMINAL};
+    use std::{fs, os::fd::AsRawFd};
+    if crate::test_env::run_path_isolated_test() {
+        return;
+    }
+    let tmp = TempDir::new().unwrap();
+    let root = tmp.path().join("project");
+    let config = root.join(".aida/agents.toml");
+    let knob = "[agents]\ncontained = true\n";
+    crate::test_env::write_project_config_fixture(&root, "store_path = \".aida-store\"\n");
+    fs::write(&config, knob).unwrap();
+    crate::test_git::commit_fixture(&root);
+    std::env::set_current_dir(&root).unwrap();
+    let store_path = root.join(".aida-store");
+    let storage = crate::test_env::home_fixture_storage(&store_path);
+    let mut req = Requirement::new("scoped fake agent".into(), String::new());
+    req.spec_id = Some("TASK-4292".into());
+    req.status = RequirementStatus::Approved;
+    let mut store = aida_core::RequirementsStore::default();
+    store.requirements.push(req);
+    storage.save(&store).unwrap();
+    fs::create_dir_all(store_path.join("registry")).unwrap();
+    let team = "[members]\nqueue-handle = ['advisor', 'implementer']\n";
+    fs::write(store_path.join("registry/team.toml"), team).unwrap();
+    let vendor = aida_core::vendors::AGY_EXECUTABLE;
+    let binary = tmp.path().join(vendor);
+    let ran = tmp.path().join("ran");
+    let exe = crate::aida_bin::running_executable_fallback();
+    let script = match failure {
+        Some("failed to spawn") => "#!/missing-interpret-task-4292\n".to_string(),
+        _ => format!(
+            "#!/bin/sh\n: > '{}'\nif [ \"$1\" = --version ]; then echo 1.0; exit; fi\nexec '{}' task_4292_child_gate --ignored --nocapture\n",
+            ran.display(), exe.display(),
+        ),
+    };
+    crate::test_exec::write_executable(&binary, script);
+    let mut ambient = crate::test_env::AmbientGuard::hermetic(&root, None);
+    ambient.set_terminal(true);
+    ambient.set_key("USER", "operator");
+    ambient.set_key("AIDA_USER", "queue-handle");
+    let env = aida_core::exec_context::Environment::capture();
+    let path = env.var("PATH").unwrap();
+    ambient.set_key("PATH", format!("{}:{path}", tmp.path().display()));
+    let launch = |args: &[&str]| -> Result<()> {
+        let options = "--role implementer --spec TASK-4292 --no-context --no-prompt --no-title";
+        let argv = ["aida", "agent", "new", vendor]
+            .into_iter()
+            .chain(options.split_ascii_whitespace())
+            .chain(args.iter().copied());
+        let cli = crate::TEST_CLI.try_parse_from(argv)?;
+        handle_agent_command(&cli.command.registered::<AgentArgs>().inner)
+    };
+    type ObservedProcess = (u32, String, Vec<String>, Option<String>);
+    fn process(parent: u32, name: &str, cmd: &str) -> ObservedProcess {
+        let argv = cmd.split_whitespace().map(str::to_owned).collect();
+        (parent, name.into(), argv, None)
+    }
+    fn plain(pid: u32) -> Option<ObservedProcess> {
+        Some(match pid {
+            4 => process(3, "aida", "aida"),
+            3 => process(6, "bash", "bash"),
+            6 => process(7, "tmux", "tmux new-session -s aida-x"),
+            7 => process(1, "terminal", "terminal --cwd /home/joe/ai/aida"),
+            1 => process(0, "init", "init"),
+            _ => return None,
+        })
+    }
+    TASK_4292_TERMINAL.set(Some((3, true, plain, Some("uncontained"))));
+    let opt_in = ["--uncontained"];
+    let refused = |args: &[&str], needle: &str| {
+        let error = launch(args).unwrap_err().to_string();
+        assert!(error.contains(needle), "{error}");
+        assert!(!ran.exists());
+        assert!(list_leases(&root).is_empty());
+        assert!(agent_registry::load_entries(&root).is_empty());
+        error
+    };
+    if failure.is_none() {
+        fn parent(pid: u32, next: u32, name: &str, cmd: &str) -> Option<ObservedProcess> {
+            if pid == 3 {
+                Some(process(next, name, cmd))
+            } else {
+                plain(pid)
+            }
+        }
+        for observe in [
+            (|_| None) as fn(_) -> _,
+            |pid| parent(pid, 4, "bash", "bash"),
+            |pid| parent(pid, 1, "bash", "bash --norc -e /bin/aida_runme.sh"),
+            |pid| parent(pid, 1, "python3", "python3 -u aida_runner.py"),
+            |pid| parent(pid, 1, "python3.12", "python3.12 -u aida_runner.py"),
+            |pid| parent(pid, 1, "bash", "bash -c aida_runme.sh"),
+            |pid| parent(pid, 1, "bash", "bash --unknown x"),
+            |pid| parent(pid, 1, "python3", "python3 -m aida_runner"),
+            |pid| parent(pid, 1, "codex", "codex"),
+            |pid| parent(pid, 1, "worker", "/bin/aida"),
+            |pid| parent(pid, 1, "aida-deputy-shell", "worker"),
+        ] {
+            TASK_4292_TERMINAL.set(Some((3, true, observe, Some("uncontained"))));
+            refused(&opt_in, "plain terminal");
+        }
+        for (leader, foreground) in [(2, true), (3, false)] {
+            TASK_4292_TERMINAL.set(Some((leader, foreground, plain, Some("uncontained"))));
+            refused(&opt_in, "plain terminal");
+        }
+        for answer in [Some("yes"), Some(""), None] {
+            TASK_4292_TERMINAL.set(Some((3, true, plain, answer)));
+            refused(&opt_in, "must be typed");
+        }
+        crate::gate::review_authority::with_pid_namespace(Some("42"), || {
+            refused(&opt_in, "plain terminal");
+        });
+        refused(&[], "--uncontained");
+        TASK_4292_TERMINAL.set(Some((3, true, plain, Some("uncontained"))));
+        for flag in ["--resume=latest", "--bg"] {
+            refused(&["--uncontained", flag], "cannot be used with");
+        }
+        refused(&[opt_in[0], "--extra-flag=--help"], "vendor passthrough");
+        let vendor = aida_core::vendors::profile(aida_core::vendors::LaunchVendor::Agy);
+        let flags = format!(
+            "{knob}[agents.{}]\ndefault_flags = ['--help']\n",
+            vendor.launch_name
+        );
+        fs::write(&config, flags).unwrap();
+        refused(&opt_in, "vendor passthrough");
+        fs::write(&config, knob).unwrap();
+        for (key, value) in [
+            ("AIDA_AGENT_NAME", "seated"),
+            (GRANT_ENV, "invalid"),
+            (crate::deputy::JOB_ENV, "job"),
+            (crate::deputy_shell::JOB_ENV, "job"),
+            ("AIDA_CONTAINED", "1"),
+            ("AIDA_CONTAINED", "typo"),
+            ("AIDA_HEADLESS", "1"),
+        ] {
+            ambient.set_key(key, value);
+            refused(&opt_in, "plain terminal");
+            if matches!(
+                key,
+                "AIDA_HEADLESS" | crate::deputy::JOB_ENV | crate::deputy_shell::JOB_ENV
+            ) {
+                assert!(!refused(&[], "--vendor claude").contains("--uncontained"));
+            }
+            ambient.unset_key(key);
+        }
+        fs::write(crate::events::events_path(&root), "{torn").unwrap();
+        crate::events::TASK_4292_AFTER_APPEND.set(Some(|root, _| {
+            let log = crate::events::events_path(root);
+            let file = fs::OpenOptions::new().append(true).open(log).unwrap();
+            std::io::Write::write_all(&mut &file, b"\n").unwrap();
+        }));
+    }
+    let input = tmp.path().join("stdin");
+    fs::write(&input, "yes\n").unwrap();
+    let stdin = fs::File::open(input).unwrap();
+    // SAFETY: this exact-test process owns stdin for its remaining lifetime.
+    assert_eq!(unsafe { libc::dup2(stdin.as_raw_fd(), 0) }, 0);
+    let sink = failure.filter(|reason| *reason != "failed to spawn");
+    if let Some(sink) = sink {
+        use std::os::unix::fs::symlink;
+        let log = crate::events::events_path(&root);
+        let hook = &crate::events::TASK_4292_AFTER_APPEND;
+        match sink {
+            "directory" => fs::create_dir(log).unwrap(),
+            "linked log" => symlink(&binary, log).unwrap(),
+            "linked metadata" => {
+                let metadata = root.join(".aida");
+                let moved = tmp.path().join("metadata");
+                fs::rename(&metadata, &moved).unwrap();
+                symlink(moved, metadata).unwrap();
+            }
+            "replaced log" => hook.set(Some(|root, _| {
+                let log = crate::events::events_path(root);
+                fs::rename(&log, log.with_extension("old")).unwrap();
+                fs::write(log, "").unwrap();
+            })),
+            "unreadable record" => hook.set(Some(|_, file| file.set_len(0).unwrap())),
+            _ => unreachable!(),
+        }
+    }
+    let outcome = launch(&opt_in);
+    let entries = agent_registry::load_entries(&root);
+    if let Some(expected) = sink.map(|_| "launch audit").or(failure) {
+        assert!(!ran.exists());
+        let error = format!("{:#}", outcome.unwrap_err());
+        assert!(error.contains(expected), "{error}");
+        assert!(entries.is_empty());
+    } else {
+        outcome.unwrap();
+        assert!(ran.exists());
+        assert_eq!(entries.len(), 1);
+        assert_eq!(entries[0].1.current_spec.as_deref(), Some("TASK-4292"));
+        assert_ne!(root, entries[0].1.worktree_path);
+    }
+    assert_eq!(fs::read_to_string(config).unwrap(), knob);
+    if failure == Some("failed to spawn") {
+        let mut rows = crate::events::read_all(&root).into_iter().rev();
+        let failed = rows.next().unwrap();
+        assert_eq!(rows.next().unwrap().run_uuid, failed.run_uuid);
+        assert!(
+            matches!(&failed.kind, crate::events::EventKind::UncontainedLaunch { failure: Some(error), .. } if error.contains("failed to spawn"))
+        );
+    }
+}
+
+#[test]
+#[ignore = "run in the fake vendor under its actual launch environment"]
+fn task_4292_child_gate() {
+    use crate::events::EventKind::UncontainedLaunch;
+    let _env = crate::test_env::EnvVarsGuard::snapshot(&[]);
+    let env = aida_core::exec_context::Environment::capture();
+    let root = std::path::PathBuf::from(env.get("AIDA_PROJECT_ROOT").unwrap());
+    let vendor = env.var("AIDA_AGENT_TYPE").unwrap();
+    let cwd = std::env::current_dir().unwrap();
+    let event = crate::events::read_all(&root).pop().unwrap();
+    assert!(
+        matches!(&event.kind, UncontainedLaunch { vendor: name, operator_shell_name, containment_debt, cwd: dir, failure: None }
+        if name == vendor && operator_shell_name == "operator" && containment_debt == "TASK-3048" && dir == &cwd)
+    );
+    assert_eq!(env.var("AIDA_CONTAINMENT_POSTURE").unwrap(), "none");
+    let grant = crate::gate::seat_authority::current_grant(&root).unwrap();
+    assert_eq!(grant.subject, env.var("AIDA_AGENT_NAME").unwrap());
+    assert_eq!(grant.seat, "implementer");
+    let leases = list_leases(&root);
+    assert!(leases.iter().any(|lease| lease.worktree_path == cwd));
+    let error = crate::lane_host::preflight(&root, vendor, true).unwrap_err();
+    assert!(error.to_string().contains("containment checks failed"));
+}
