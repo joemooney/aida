@@ -2648,16 +2648,20 @@ fn reap_quiet_with(
         std::collections::HashMap::new();
     let (expired, pr_terminal) = (&expired, &pr_terminal);
     let mut saved = state.clone();
-    let mut admit = |next: Option<&str>| {
+    let mut admit = |next: Option<&str>, progress: &mut ReapProgress| {
         saved.reap_next_session = next.map(str::to_owned);
-        (!expired() && checkpoint(&saved) && !expired()).then_some(())
+        if expired() || !checkpoint(&saved) {
+            return None;
+        }
+        progress.next_session.clone_from(&saved.reap_next_session);
+        (!expired()).then_some(())
     };
     let visit = |listed: &SessionLease, progress: &mut ReapProgress| {
         let Ok(Some(lease)) = leases::read_exact_lease(project_root, &listed.id) else {
             return Some(false);
         };
         if !expired() && initially_missing.contains(&lease.worktree_path) && {
-            admit(Some(&lease.id))?;
+            admit(Some(&lease.id), progress)?;
             progress.time("teardown", || release_gone(&lease))
         } {
             return Some(true);
@@ -2672,9 +2676,16 @@ fn reap_quiet_with(
                     (!expired()).then(|| pr_terminal(pr)).flatten()
                 })
             });
+            // Only the first listed group gets the full pass budget.
+            // trace:BUG-2860 | ai:codex
+            let next = if listed.id == leases[start].id {
+                leases.get(start + 1).map(|l| l.id.as_str())
+            } else {
+                Some(listed.id.as_str())
+            };
             let tree = &listed.worktree_path;
             let mut report = ReapReport::default();
-            for (index, sibling) in leases.iter().enumerate().skip(start).filter(|(_, l)| {
+            for sibling in leases[start..].iter().filter(|l| {
                 l.id == listed.id || (!tree.as_os_str().is_empty() && l.worktree_path == *tree)
             }) {
                 if expired() {
@@ -2682,12 +2693,9 @@ fn reap_quiet_with(
                 }
                 if classified.insert(sibling.id.clone()) {
                     if let Ok(Some(current)) = leases::read_exact_lease(project_root, &sibling.id) {
-                        // trace:BUG-2860 | ai:codex
-                        let next = leases.get(index + 1).map(|l| l.id.as_str());
-                        admit(next)?;
+                        admit(next, progress)?;
                         classify(&current, &mut report);
                         if expired() {
-                            progress.next_session = next.map(str::to_owned);
                             break;
                         }
                     }
@@ -2710,7 +2718,8 @@ fn reap_quiet_with(
         let Ok(Some(current)) = leases::read_exact_lease(project_root, &lease.id) else {
             return Some(false);
         };
-        admit(Some(&current.id)).map(|()| {
+        progress.next_session = Some(listed.id.clone());
+        admit(Some(&current.id), progress).map(|()| {
             progress
                 .time("teardown", || {
                     teardown(project_root, &current, tip.as_deref())

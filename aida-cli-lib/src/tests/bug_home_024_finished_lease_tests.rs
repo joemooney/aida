@@ -705,3 +705,66 @@ fn bug_2860_reloads_cursor_after_interruption() {
         assert_eq!(load_state(&path).unwrap(), expected);
     }
 }
+
+// trace:BUG-2860 | ai:codex
+#[test]
+fn bug_2860_restarts_from_listed_group_checkpoint() {
+    use crate::shift::{load_state, save_state_to, state_path, ShiftState};
+    use std::cell::{Cell, RefCell};
+    let (_tmp, root, _, a) = finished_review(2860);
+    for (id, pr, branch) in [("b", 2861, "bd"), ("c", 2862, "c"), ("d", 2863, "bd")] {
+        let tree = root.join(branch);
+        if !tree.exists() {
+            let args = ["worktree", "add", "-qb", branch, branch];
+            assert!(git(&root, &args).status.success());
+        }
+        let mut lease = a.clone();
+        lease.id = id.into();
+        lease.scope = format!("PR-{pr}");
+        lease.branch = branch.into();
+        lease.worktree_path = tree;
+        write_lease(&root, &lease);
+    }
+    let path = state_path(&root);
+    let mut state = ShiftState::default();
+    state.reap_next_session = Some(a.id.clone());
+    save_state_to(&path, &state).unwrap();
+    for (budget, calls, cursor, phases) in [
+        (-1_i32, &[][..], Some(a.id.as_str()), 2),
+        (5, &[2860, 2861, 2863][..], Some("b"), 3),
+        (2, &[2861, 2863][..], Some("c"), 3),
+        (2, &[2862, 2863][..], Some("d"), 4),
+        (1, &[][..], None, 2),
+    ] {
+        let state = load_state(&path).unwrap();
+        let remaining = Cell::new(budget.abs());
+        let seen = RefCell::new(Vec::new());
+        let save = |s: &ShiftState| {
+            if budget < 0 {
+                return save_state_to(&path.join("blocked"), s).is_ok();
+            }
+            save_state_to(&path, s).unwrap();
+            remaining.set(if budget == 1 { 0 } else { remaining.get() });
+            true
+        };
+        let teardown = |_: &std::path::Path, lease: &SessionLease, _: Option<&str>| {
+            assert_eq!(lease.id, "c");
+            "reaped".into()
+        };
+        let classify = |pr| {
+            seen.borrow_mut().push(pr);
+            remaining.set(remaining.get() - if pr == 2860 { 3 } else { 1 });
+            Some(pr == 2862)
+        };
+        let deadline = || remaining.get() <= 0;
+        let result = super::reap_quiet_with(&root, &state, deadline, save, teardown, classify);
+        assert_eq!(result.sub_phases.len(), phases);
+        assert_eq!(seen.into_inner(), calls);
+        assert_eq!(result.reaped, usize::from(calls.contains(&2862)));
+        assert_eq!(result.next_session.as_deref(), cursor);
+        assert_eq!(
+            load_state(&path).unwrap().reap_next_session,
+            result.next_session
+        );
+    }
+}
