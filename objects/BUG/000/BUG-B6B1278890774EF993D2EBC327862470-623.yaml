@@ -23,7 +23,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T08:32:06.914052307Z
-modified_at: 2026-12-07T16:19:59.997271678Z
+modified_at: 2026-12-07T16:21:59.969694908Z
 req_type: Bug
 tags:
 - area:sync
@@ -285,6 +285,12 @@ comments:
   content: Implementer push baa720f31141 declared this spec complete for its scope; Done until it lands.
   created_at: 2026-12-07T16:19:59.997271082Z
   modified_at: 2026-12-07T16:19:59.997271082Z
+  session_id: 01a25131e634
+- id: 01a2514f-e421-7572-8248-2ff57e2511b3
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `bug-2875-pull-fields` at head `baa720f31141a3c9d74b118891673b513621771b`.'
+  created_at: 2026-12-07T16:21:59.969689429Z
+  modified_at: 2026-12-07T16:21:59.969689429Z
   session_id: 01a25131e634
 history:
 - id: 01a2506e-c9cf-7932-b5e5-b02dcf325134
