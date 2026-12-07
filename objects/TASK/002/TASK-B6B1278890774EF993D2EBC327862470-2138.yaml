@@ -20,7 +20,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T22:43:30.311333906Z
-modified_at: 2026-12-07T10:30:49.067041403Z
+modified_at: 2026-12-07T10:44:59.526006432Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:fad379ab
@@ -67,6 +67,34 @@ comments:
     A reference merge (commit cb3b398b476c, `(Refs TASK-b6b1278890774ef993d2ebc327862470-2138)`) landed while this spec was Approved, so it stays open: a reference completes only a spec the implementer marked Done. If the merged work finished it, mark it Done or Completed; otherwise the remaining slices keep it open.
   created_at: 2026-12-07T02:50:08.916341634Z
   modified_at: 2026-12-07T02:50:08.916341634Z
+- id: 01a2501b-5a99-7081-bca6-bbafb86cc636
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: a3379c02a942950e4e15af0a7badc5958d5e4403. The merge-base diff from origin/main has no tracked file changes. The native pending diff contains the reviewer skill master and its Rust prompt test, with no untracked additions. The two-file patch applies cleanly to origin/main at 637cb474d14878fa460a02439a85d907b02d1b8d.
+
+    - AC1. The calibrated regression rule at aida-core/templates/skills/aida-review.md:1525 keeps p1 for a regression against the trusted default branch, with data-loss or security-authority-bypass where appropriate. The general rule at line 1452 uses the same tiers and retains unmet-claimed-ac as class. The trusted configuration enables reviewer calibration and has the exact operator stamp already on main.
+    - AC2. The partial-completion paragraph at aida-core/templates/skills/aida-review.md:1531 requires Refs in an otherwise trailerless PR title. A completing or missing trailer is a p1 finding, and reviewers check the resulting title and commit subjects. The branch-name fallback and the Refs refusal are implemented in aida-cli-lib/src/pr_ship.rs:350.
+    - AC3. The existing opt-in test at aida-cli-lib/src/review_blocking.rs:312 asserts both rules in the rendered prompt. The updated assertion covers the new branch-fallback sentence as well as the completing and missing trailer findings.
+
+    Adversarial pass
+
+    1. Cross-reference. The skill and the launch policy use the same structured tier and class names, including the data-loss and security-authority-bypass exceptions. The Refs wording matches the title form consumed by derive_squash_trailer.
+    2. Format. Markdown backticks render the literal trailer and class names. The test normalizes line-wrap whitespace. Existing parser coverage checks mixed case, alternate separators, and the forge-number suffix.
+    3. Multiplicity. An empty title trailer set can fall back to the branch. Checking the title and all commit subjects catches a completing trailer anywhere the rubric asks reviewers to look, including multiple commits. The rule identifies the partially addressed spec.
+    4. Adversarial cases. Consider a branch naming a valid spec with a blank trailer, a Refs trailer only in a commit subject, and a title writing Refs followed by a completing group for the same ID. The first two need the explicit title reference. The existing bug_2203_refs_title_never_gains_a_completion_trailer test covers suppressed branch completion and the repeated ID case.
+    5. Authority. Only reviewer guidance and its test changed. There are no new grant, gate or bypass paths, and the existing assertion was strengthened. The existing Refs refusal test cited above remains in place.
+
+    Publication is paused because the regression prompt and stamped tier policy landed separately on main in #5295 and #5306. This seat's host publication track is integration. The binding brief calls for a two-commit PR to main. Independent review remains pending for the residual patch.
+
+    Validation. Removing the new sentence from the template made task_4014_trusted_opt_in_changes_rendered_review_prompt fail at its new assertion (one executed test, exit 101). The sentence was restored. Formatting and the 369-test ratchet manifest check passed. The live lane template check passed. Sync hit the read-only .agents mount in the native seat. Both template targets passed in a disposable checkout using the same renderer, including generation and verification of the portable reviewer skill.
+
+    The restored review_blocking suite passed with exit 0.
+  created_at: 2026-12-07T10:44:59.526006432Z
+  modified_at: 2026-12-07T10:44:59.526006432Z
+  session_id: 01a250095258
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a24d8f-b415-7d12-99e3-4a82e61252fd
   author: joe
