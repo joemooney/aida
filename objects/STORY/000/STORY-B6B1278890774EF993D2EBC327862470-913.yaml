@@ -24,7 +24,7 @@ priority: High
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-06T16:59:23.539710933Z
-modified_at: 2026-12-07T00:58:33.896523118Z
+modified_at: 2026-12-07T02:29:07.280537174Z
 req_type: Story
 tags:
 - area:review-workbench
@@ -113,6 +113,25 @@ comments:
   content: 'OPEN POINTS after PR #5284 (diff explorer), recorded at the advisor''s request, 2026-12-06. None is a regression against main. (1) Do this first: the Findings view and the explain, ask and propose actions apply only the exclusion rules of the revision the Workbench was started on. A file that was excluded at the reviewed base, but no longer is under those rules, can be shown in Findings and sent to a model. Apply the same combined rules as the explorer. (2) The head commit in a report can be edited. If head and base both point to commits from before an exclusion rule existed, only the launch rules apply in the explorer. (3) If Git does not detect a rename or copy, content that came from an excluded path shows up in the explorer as a new file. Checked by reading the code: explorer text reaches no model prompt unless a person pastes it.'
   created_at: 2026-12-07T00:58:33.896523118Z
   modified_at: 2026-12-07T00:58:33.896523118Z
+- id: 01a24e55-5e50-71f1-a77d-ea43d3c46c3e
+  author: dirtlab
+  content: |-
+    Not ported from Antigravity's 9f72d37220a (file explorer, #5284), all optional:
+    - Limit the display to 2,500 rows per diff.
+    - Show changes that only alter a file's mode.
+    - Show a finding inline when its range surrounds visible lines but starts and ends outside them.
+    - Add Comment and Waive buttons to inline findings. The original Waive button targets actAckToggle, which doesn't exist; the current ID is actAckInCode.
+    - Add a Retry button when the file list fails. Refresh already works.
+    - Ignore an older list answer after a second refresh, and select another file when the selected one is gone.
+    - Encode special characters in "Open in Editor" links.
+    - Handle files named like built-in JavaScript properties, such as constructor.
+    - Skip paths that aren't valid UTF-8.
+    - Use the report's recorded head_ref when its revision is missing.
+    - Count lines without git opening excluded files. Their contents aren't shown today.
+    - After a report is reviewed again, a second tab can show the older version until it is refreshed.
+    Do not port --no-renames as it is: a file renamed out of an excluded folder would appear as a new file with its contents visible.
+  created_at: 2026-12-07T02:29:07.280537174Z
+  modified_at: 2026-12-07T02:29:07.280537174Z
 history:
 - id: 01a24c6b-239e-75b2-a8f2-b19104b695d2
   author: joe
