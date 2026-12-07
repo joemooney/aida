@@ -19,7 +19,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T17:43:32.141764722Z
-modified_at: 2026-12-07T05:16:28.025779551Z
+modified_at: 2026-12-07T05:47:19.257783008Z
 req_type: Bug
 tags:
 - queue
@@ -115,6 +115,23 @@ comments:
     Two more examples, 2026-12-06: the reviews of #5318 (at 2827189ce5b) and #5317 (at 3193e821b5a) both ended with request-changes, and neither refusal set a merge hold. The advisor placed both holds by hand.
   created_at: 2026-12-07T04:59:42.590792542Z
   modified_at: 2026-12-07T04:59:42.590792542Z
+- id: 01a24f0a-d460-71f1-993e-885b6d8c69fc
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: eff190571d59c7ebc3dd5ca5181b7f7577efb017
+    Reviewed the native pending diff with hash cf680f015af8c145d03ff22c98e30016a9795246. It changes 99 lines across four files.
+
+    - Slice 1 criterion 1 [evidence: behavioral-test]. `bug_2864_refs_refusal_is_collected_and_held` reproduced the parking error on the base. The patched test records and collects PR-59, preserves one verdict on replay, and refuses PR-60 and an unknown spec ID. The existing real-spec refusal fixture checks shelving for an In Progress spec, and the native launcher fixture now requires recorder success.
+    - Slice 1 criterion 2 [evidence: behavioral-test]. The test blocks the hold lock, checks the recorded-refusal and missing-hold diagnostic and recovery command, then unblocks the lock after the next placement attempt. The ledger gains one hold event.
+    - Cross-reference and format probes. The parking exception compares the parsed label to the recorder's resolved change key. An unrelated number fails the existing binding check. A malformed change label follows the spec lookup path.
+    - Multiplicity and authority probes. The original reviewer grant and current head are revalidated before recording, and the launcher verifies the record before arming the hold. The canonical record avoids a second phase-3 event for this standalone draft. Hold retries invoke only hold placement, and a terminal error propagates after normal launcher cleanup.
+    - Validation. 91 selected CLI library tests, 55 CI guard tests, 48 fast gates, formatting and the 368-test ratchet manifest check passed. Remaining scope is slice 2.
+  created_at: 2026-12-07T05:47:19.257783008Z
+  modified_at: 2026-12-07T05:47:19.257783008Z
+  session_id: 01a24eeda614
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a24c7c-4871-7f61-bf72-500a00b18f29
   author: joe
