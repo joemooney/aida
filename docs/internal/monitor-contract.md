@@ -1,7 +1,7 @@
 # AIDA monitor contract
 
 Contract name: `aida-monitor`  
-Current version: `1.12.0`
+Current version: `1.13.0`
 
 This is a versioned, **read-only** interface for external dashboards. It grants
 no write or dispatch capability. Consumers must never parse human output and
@@ -74,6 +74,9 @@ with `AIDA_BIN` pointing to a binary built from the updated tree.
 
 ## Migration notes
 
+- `1.13.0` adds the silent `UncontainedLaunch` event. It records the operator,
+  vendor and launch directory before the start. A pre-spawn failure
+  adds a row with the same `run_uuid` and a failure detail.
 - `1.12.0` adds the actionable `CompletionWithheld` event kind. It records a
   completion withheld because required acceptance criteria remain unchecked
   (`unchecked`). Older versions of `aida watch` read it as actionable `Unknown`.

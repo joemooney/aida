@@ -1841,6 +1841,24 @@ pub(crate) fn require_direct_human() -> Result<()> {
     Ok(())
 }
 
+// trace:TASK-4292 | ai:codex
+pub(crate) fn require_uncontained_operator() -> Result<String> {
+    let env = aida_core::exec_context::Environment::capture();
+    let headless = env.get("AIDA_HEADLESS").unwrap_or_default();
+    let refusal = "--uncontained requires the operator to run it from a plain terminal.";
+    anyhow::ensure!(
+        require_direct_human().is_ok()
+            && current_grant_selector().is_none()
+            && headless.is_empty()
+            && !super::ledger::contained()
+            && super::review_authority::plain_terminal_ancestry(),
+        "{refusal}"
+    );
+    let operator = super::kernel_deps::operator_principal_from(&env);
+    anyhow::ensure!(!operator.is_empty(), "{refusal}");
+    Ok(operator)
+}
+
 // trace:TASK-1787 | ai:antigravity
 pub(crate) const DEFAULT_MAX_GRANT_HOURS: u32 = 24;
 pub(crate) const HARD_CEILING_GRANT_HOURS: u32 = 168;

@@ -84,8 +84,18 @@ pub(crate) fn apply_agent_default_flags(
         // trace:TASK-2631 | ai:codex
         let native = !explicit_permission
             && load_agents_contained(project_root)?
-            && refuse_uncontainable_agent_tool_at(config.agent_type, project_root)?
-                == session::ContainmentPosture::Native;
+            && refuse_uncontainable_agent_tool_at(config.agent_type, project_root)
+                .map_err(|error| {
+                    if flag_options.uncontained != Some(false)
+                        || crate::gate::seat_authority::require_uncontained_operator().is_err()
+                    {
+                        return error;
+                    }
+                    anyhow::anyhow!(
+                        "{error:#}\nFor one fresh launch without AIDA containment, run `aida agent new {} --uncontained`.",
+                        config.agent_type
+                    )
+                })? == session::ContainmentPosture::Native;
         if native {
             let (_, posture) =
                 split_posture_flags(config.agent_type, flag_options.extra_flags.clone());

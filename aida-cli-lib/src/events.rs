@@ -64,6 +64,14 @@ pub enum EventKind {
     /// Debug observation of a sync skipping automatic GC due to low memory.
     // trace:TASK-3701 | ai:codex
     StoreGcSkippedLowMemory,
+    /// Operator opt-in before a fresh uncontained launch, with a linked row on pre-spawn failure.
+    // trace:TASK-4292 | ai:codex
+    UncontainedLaunch {
+        vendor: String,
+        operator: String,
+        cwd: std::path::PathBuf,
+        failure: Option<String>,
+    },
     /// Local vendor hook observation. Silent and independent of liveness.
     // trace:STORY-2748 | ai:codex
     ActivityHeartbeat {
@@ -677,7 +685,8 @@ impl EventKind {
             // STORY-1436: a correct refusal is recorded for counting, not a wake.
             | EventKind::GateHeld { .. }
             | EventKind::ActivityHeartbeat { .. }
-            | EventKind::StoreGcSkippedLowMemory => false,
+            | EventKind::StoreGcSkippedLowMemory
+            | EventKind::UncontainedLaunch { .. } => false,
             // STORY-1218: a tick wakes only for what needs a human.
             EventKind::ShiftTick {
                 breaker,
@@ -743,6 +752,7 @@ impl EventKind {
     pub fn name(&self) -> &'static str {
         match self {
             EventKind::StoreGcSkippedLowMemory => "StoreGcSkippedLowMemory",
+            EventKind::UncontainedLaunch { .. } => "UncontainedLaunch",
             EventKind::ActivityHeartbeat { .. } => "ActivityHeartbeat",
             EventKind::RunStarted => "RunStarted",
             EventKind::PhaseEntered { .. } => "PhaseEntered",
@@ -791,6 +801,7 @@ impl EventKind {
     pub fn known_names() -> &'static [&'static str] {
         &[
             "StoreGcSkippedLowMemory",
+            "UncontainedLaunch",
             "ActivityHeartbeat",
             "RunStarted",
             "PhaseEntered",
@@ -1306,14 +1317,25 @@ pub fn emit_recorded(project_root: &Path, ev: &Event) -> Result<(), String> {
 /// The fallible body of [`emit`]; kept separate so the happy path reads as a
 /// normal `?`-chain while [`emit`] discards the result.
 fn try_emit(project_root: &Path, ev: &Event) -> std::io::Result<()> {
+    use std::os::unix::fs::{MetadataExt, OpenOptionsExt};
     let path = events_path(project_root);
     if let Some(parent) = path.parent() {
         std::fs::create_dir_all(parent)?;
     }
-    let file = std::fs::OpenOptions::new()
-        .create(true)
-        .append(true)
-        .open(&path)?;
+    // trace:TASK-4292 | ai:codex
+    let audit = matches!(ev.kind, EventKind::UncontainedLaunch { .. });
+    let mut options = std::fs::OpenOptions::new();
+    options.create(true).append(true);
+    if audit {
+        options.custom_flags(libc::O_NOFOLLOW | libc::O_NONBLOCK);
+    }
+    let file = options.open(&path)?;
+    if audit {
+        let metadata = file.metadata()?;
+        if !metadata.is_file() || metadata.nlink() != 1 {
+            return Err(std::io::Error::other("unsafe launch audit file"));
+        }
+    }
     append_event(file, ev)
 }
 

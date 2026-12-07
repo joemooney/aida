@@ -121,6 +121,8 @@ pub(crate) fn aida_home_dir() -> Option<std::path::PathBuf> {
 
 // ── Contained launch evidence ───────────────────────────────────────────────
 
+#[cfg(not(test))]
+pub(super) use crate::agent_registry::parent_pid_of;
 /// TASK-2708: the containment receipt the seat-authority kernel reads before
 /// binding a launch child's grant to a contained worker
 /// (`seat_authority::bind_contained_launch_worker`). It feeds that authority

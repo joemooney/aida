@@ -718,6 +718,41 @@ pub(crate) fn live_ancestry() -> Vec<ProcEntry> {
     out
 }
 
+/// Operator-only launch needs a complete walk, including the visible PID 1.
+// trace:TASK-4292 | ai:codex
+#[cfg(not(test))]
+pub(super) fn plain_terminal_ancestry() -> bool {
+    let walk = || {
+        let mut pid = std::process::id();
+        for _ in 0..256 {
+            let parent = super::kernel_deps::parent_pid_of(pid)?;
+            let name = std::fs::read_to_string(format!("/proc/{pid}/comm")).ok()?;
+            let raw = std::fs::read(format!("/proc/{pid}/cmdline")).ok()?;
+            let cmd = String::from_utf8_lossy(&raw)
+                .split('\0')
+                .map(str::to_owned)
+                .collect::<Vec<_>>();
+            if raw.is_empty()
+                || is_agent_harness(name.trim_end(), &cmd)
+                || super::kernel_deps::parent_pid_of(pid) != Some(parent)
+            {
+                return None;
+            }
+            if pid == 1 && parent == 0 {
+                return Some(());
+            }
+            pid = parent;
+        }
+        None
+    };
+    origin_pid_ns().as_deref() == Some(INITIAL_PID_NAMESPACE_INODE) && walk().is_some()
+}
+#[cfg(test)]
+pub(super) fn plain_terminal_ancestry() -> bool {
+    let source = IdentitySource::live();
+    source.chain.last().is_some_and(|entry| entry.pid == 1) && source.agent_root().is_none()
+}
+
 /// The leader of this process's POSIX session (`getsid(0)`).
 pub(crate) fn live_session_leader() -> Option<ProcEntry> {
     #[cfg(unix)]
