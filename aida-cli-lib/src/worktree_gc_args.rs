@@ -121,11 +121,11 @@ pub enum WorktreeCommand {
     /// worktree and branch, and ledgers the operator decision.
     // trace:BUG-1800 | ai:antigravity
     Dismiss {
-        /// Path to the specific worktree to dismiss.
+        /// Path to dismiss. Exits nonzero if dismissal is refused.
         #[clap(value_name = "PATH")]
         path: Option<String>,
 
-        /// Dismiss all worktrees in this category (e.g., `batched-undecidable`).
+        /// Dismiss worktrees in this category (e.g., `batched-undecidable`). Refusals are skipped.
         #[clap(long)]
         category: Option<String>,
     },

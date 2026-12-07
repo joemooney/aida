@@ -11777,11 +11777,11 @@ Usage: aida worktree dismiss [OPTIONS] [PATH]
 
 Arguments:
   [PATH]
-          Path to the specific worktree to dismiss
+          Path to dismiss. Exits nonzero if dismissal is refused
 
 Options:
       --category <CATEGORY>
-          Dismiss all worktrees in this category (e.g., `batched-undecidable`)
+          Dismiss worktrees in this category (e.g., `batched-undecidable`). Refusals are skipped
 
       --format <FORMAT>
           Pin the output format regardless of whether stdout is a terminal: human = tables, toon =
@@ -45403,7 +45403,7 @@ Working on aida itself
       {
         "name": "category",
         "takes_value": true,
-        "help": "Dismiss all worktrees in this category (e.g., `batched-undecidable`)"
+        "help": "Dismiss worktrees in this category (e.g., `batched-undecidable`). Refusals are skipped"
       },
       {
         "name": "format",

@@ -1263,7 +1263,9 @@ fn task_2053_bwrap_submodule_ignore_dirty_keeps_the_clone() {
         assert!(refused.contains("submodules"), "{refused}");
         assert!(still_held());
     }
-    crate::worktree_dismiss::handle_dismiss(Some(clone.to_str().unwrap()), None).unwrap();
+    let refused =
+        crate::worktree_dismiss::handle_dismiss(Some(clone.to_str().unwrap()), None).unwrap_err();
+    assert!(format!("{refused:#}").contains("submodules"));
     assert!(still_held());
     // The reap re-observes exact-tip PR history first and keeps the seat when
     // it is unknown; give it a forge with no closed PR so the submodule
@@ -1706,16 +1708,9 @@ fn task_2053_bwrap_session_end_and_dismiss_run_no_host_git_and_never_follow_a_cl
     }
 }
 
-/// TASK-2162: session end tells the operator to remove a clone with
-/// submodules by hand, then `aida worktree dismiss` it. Dismiss on the
-/// removed clone, whose lease, pin and cargo target remain, releases all
-/// three and runs no host git there.
-// trace:TASK-2162 | ai:claude
+// trace:TASK-2162 TASK-HOME-2145 | ai:codex
 #[test]
-fn task_2162_dismiss_releases_a_hand_removed_seat_clone() {
-    if crate::test_env::run_path_isolated_test() {
-        return;
-    }
+fn task_home_2145_dismiss_refuses_a_hand_removed_seat_clone() {
     let fx = fixture();
     let id = "c0ffee000041";
     let clone = seat(&fx, "removed", id);
@@ -1723,39 +1718,18 @@ fn task_2162_dismiss_releases_a_hand_removed_seat_clone() {
     let target = target_dir(&fx, &clone);
     std::fs::create_dir_all(target.join("debug")).unwrap();
     std::fs::remove_dir_all(&clone).unwrap();
+
+    let _ambient = crate::test_env::AmbientGuard::hermetic(&fx.main, None);
+    let err =
+        crate::worktree_dismiss::handle_dismiss(Some(clone.to_str().unwrap()), None).unwrap_err();
+    assert!(format!("{err:#}").contains("Could not resolve the path"));
     assert!(ref_exists(&fx.main, &pin));
-    assert!(crate::lease_path(&fx.main, id).exists());
-
-    let (shim_dir, log) = logging_git_shim(&fx);
-    let path = format!(
-        "{}:{}",
-        shim_dir.display(),
-        std::env::var("PATH").unwrap_or_default()
-    );
-    let _ambient =
-        crate::test_env::AmbientGuard::hermetic_and(&fx.main, None, &[("PATH", Some(&path))]);
-    crate::worktree_dismiss::handle_dismiss(Some(clone.to_str().unwrap()), None).unwrap();
-
-    assert!(!ref_exists(&fx.main, &pin), "the base pin outlived dismiss");
-    assert!(
-        !target.exists(),
-        "the clone's cargo target outlived dismiss"
-    );
-    assert!(
-        !crate::lease_path(&fx.main, id).exists(),
-        "the clone lease outlived dismiss"
-    );
-    let ledger = std::fs::read_to_string(
-        fx.main
-            .join(".aida/discipline/worktree_dismiss_ledger.jsonl"),
-    )
-    .unwrap();
-    assert!(ledger.contains("seat_clone_dismiss"), "{ledger}");
-    let untagged = untagged_git_in(&log, &clone);
-    assert!(
-        untagged.is_empty(),
-        "host git ran in the clone: {untagged:#?}"
-    );
+    assert!(target.is_dir());
+    assert!(crate::lease_path(&fx.main, id).is_file());
+    assert!(!fx
+        .main
+        .join(".aida/discipline/worktree_dismiss_ledger.jsonl")
+        .exists());
 }
 
 /// Review round 3: a clone using the reftable ref backend stays readable by
@@ -3740,4 +3714,140 @@ fn task_2053_bwrap_task_3858_stash_only_clone_hygiene_summary() {
         assert!(summary.contains("commit(s) on refs/stash"), "{summary}");
         assert!(!summary.contains("git "), "{summary}");
     }
+}
+
+// trace:TASK-HOME-2145 | ai:codex
+#[test]
+fn task_home_2145_dismiss_refuses_protected_paths_before_archiving() {
+    let fx = fixture();
+    let linked = fx.root.join("linked worktree");
+    git_ok(
+        &fx.main,
+        &["worktree", "add", "-b", "linked", linked.to_str().unwrap()],
+    );
+    std::fs::create_dir(linked.join(".aida-store")).unwrap();
+    let home = crate::home_dir().unwrap();
+    let inaccessible = fx.root.join("inaccessible");
+    std::os::unix::fs::symlink("inaccessible", &inaccessible).unwrap();
+
+    for (cwd, target, reason) in [
+        (&fx.main, &fx.main, "this is the main checkout"),
+        (&linked, &fx.main, "this is the main checkout"),
+        (&linked, &fx.root, "this is the main checkout"),
+        (&linked, &home, "home folder"),
+        (&fx.main, &linked, "real .aida-store folder"),
+        (&linked, &inaccessible, "Could not resolve the path"),
+    ] {
+        let _ambient = crate::test_env::AmbientGuard::hermetic(cwd, None);
+        let refused = crate::worktree_dismiss::handle_dismiss(Some(target.to_str().unwrap()), None)
+            .unwrap_err();
+        assert!(format!("{refused:#}").contains(reason), "{refused:#}");
+        assert!(git_ok(&fx.main, &["for-each-ref", "refs/archive/"]).is_empty());
+        assert!(fx.main.join(".git").is_dir());
+        assert!(linked.join(".aida-store").is_dir());
+        assert!(home.is_dir());
+        assert!(std::fs::symlink_metadata(&inaccessible).is_ok());
+    }
+}
+
+#[test]
+fn task_home_2145_dismiss_refuses_live_and_unreadable_leases() {
+    let fx = fixture();
+    let id = "c0ffee000051";
+    let clone = seat(&fx, "held", id);
+    let lease_path = crate::lease_path(&fx.main, id);
+    let _ambient = crate::test_env::AmbientGuard::hermetic(&fx.main, None);
+    let mut lease = crate::list_leases(&fx.main).remove(0);
+    lease.pid_namespace = crate::agent_registry::current_pid_namespace();
+    lease.active_pid = Some(std::process::id());
+    std::fs::write(&lease_path, toml::to_string(&lease).unwrap()).unwrap();
+    let dismiss = || crate::worktree_dismiss::handle_dismiss(Some(clone.to_str().unwrap()), None);
+    let refused = dismiss().unwrap_err();
+    assert!(
+        format!("{refused:#}").contains(&format!("aida session end {id}")),
+        "{refused:#}"
+    );
+    assert!(clone.is_dir() && lease_path.is_file());
+
+    std::fs::write(&lease_path, "not valid TOML").unwrap();
+    let refused = dismiss().unwrap_err();
+    assert!(
+        format!("{refused:#}").contains("Could not read seat leases"),
+        "{refused:#}"
+    );
+    assert!(clone.is_dir() && lease_path.is_file());
+
+    std::fs::remove_file(&lease_path).unwrap();
+    std::os::unix::fs::symlink("absent-lease", &lease_path).unwrap();
+    let refused = dismiss().unwrap_err();
+    assert!(
+        format!("{refused:#}").contains("as a regular file"),
+        "{refused:#}"
+    );
+    assert!(clone.is_dir() && std::fs::symlink_metadata(&lease_path).is_ok());
+}
+
+#[cfg(target_os = "linux")]
+#[test]
+fn task_2053_bwrap_task_home_2145_dismiss_salvages_unknown_owner_and_keeps_leases_on_failure() {
+    if !bwrap_live() {
+        return;
+    }
+    if let Some(out) = crate::test_env::run_path_isolated_test_output() {
+        let stderr = String::from_utf8_lossy(&out.stderr);
+        assert!(
+            stderr.contains("Seat owner was unknown; salvaged unshipped work to"),
+            "{stderr}"
+        );
+        assert!(
+            stderr
+                .lines()
+                .any(|line| line.contains("salvaged unshipped work to")
+                    && line.contains("/.aida/salvage/")),
+            "{stderr}"
+        );
+        return;
+    }
+    let _scan = aida_core::mailbox_lifecycle::activation::test_writer_scan(true);
+    let fx = fixture();
+    let id = "c0ffee000052";
+    let clone = seat(&fx, "unknown", id);
+    let lease_path = crate::lease_path(&fx.main, id);
+    let mut lease = crate::list_leases(&fx.main).remove(0);
+    lease.pid_namespace = Some(crate::agent_registry::current_pid_namespace().unwrap_or(0) + 1);
+    lease.started_at = chrono::Utc::now();
+    std::fs::write(&lease_path, toml::to_string(&lease).unwrap()).unwrap();
+    let unrelated = fx.root.join("unrelated").join(clone.file_name().unwrap());
+    let unrelated_id = "c0ffee000053";
+    write_clone_lease(&fx.main, &unrelated, unrelated_id);
+    std::fs::write(clone.join("loose.txt"), "loose work").unwrap();
+    std::fs::create_dir(clone.join("dir")).unwrap();
+    std::os::unix::fs::symlink("dir", clone.join("dir-link")).unwrap();
+
+    let _ambient = crate::test_env::AmbientGuard::hermetic(&fx.main, None);
+    assert_eq!(
+        crate::ownership::reader::current_lease_state(&lease),
+        crate::LeaseState::Unknown
+    );
+    let dismiss = || crate::worktree_dismiss::handle_dismiss(Some(clone.to_str().unwrap()), None);
+    let refused = dismiss().unwrap_err();
+    assert!(
+        format!("{refused:#}").contains("symlink to a directory"),
+        "{refused:#}"
+    );
+    assert!(clone.join("loose.txt").is_file() && lease_path.is_file());
+
+    std::fs::remove_file(clone.join("dir-link")).unwrap();
+    dismiss().unwrap();
+    assert!(!clone.exists() && !lease_path.exists());
+    assert!(crate::lease_path(&fx.main, unrelated_id).is_file());
+    let ledger = std::fs::read_to_string(
+        fx.main
+            .join(".aida/discipline/worktree_dismiss_ledger.jsonl"),
+    )
+    .unwrap();
+    let line: serde_json::Value = serde_json::from_str(ledger.trim()).unwrap();
+    assert!(std::fs::read_to_string(line["salvage"].as_str().unwrap())
+        .unwrap()
+        .contains("loose work"));
 }
