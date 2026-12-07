@@ -20,7 +20,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T20:12:37.912936414Z
-modified_at: 2026-12-07T00:45:46.417821142Z
+modified_at: 2026-12-07T00:58:31.341892962Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:2f4e9fb5
@@ -206,6 +206,26 @@ comments:
   modified_at: 2026-12-07T00:05:05.673401413Z
   session_id: 01a24459-c099-7012-aec1-290732dc800f
   harness_version: 2.1.337 (Claude Code)
+- id: 01a24e02-6dde-7582-a031-df786c115b79
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: a07b21c70c6bf185e8724f320f96846aa92d6568. Reviewed the merge-base diff against origin/main and the native seat's pending 60-line patch (SHA-256 279f033529eb4a07f58c948a7b392d9f6a8c496d9d00ec70ff6ca2a9fa875f4a). Checked for untracked additions and found none.
+
+    AC1: [evidence: behavioral-test] `bug_2870_pull_releases_slot_and_killed_gc_backs_off` passed. Its second CLI pull returns while the first GC is held in the FIFO fixture. Both callers invoke maintenance after coalescing returns at `db_cmd.rs:848` and `store_push_pull.rs:2776`.
+
+    AC2: [evidence: behavioral-test] The same regression at `task_1717_store_writer_lock.rs:2972` exercises the inherited busy lock separately from the attempt record, then kills the initiating process and verifies that the next pull leaves the record intact. Doctor reports "started at" and the pre-run counts. `gc_runs_after_the_store_window` also passed. The clock is the recorded attempt start throughout. `git_ops.rs:5779` applies 30 minutes under the amended ruling. The attempt reader at `git_ops.rs:5813` opens once, refuses final symlinks and special files, and rejects data beyond 1 KiB.
+
+    AC3: [evidence: behavioral-test] The extended `store_gc_child_runs_with_nice_19_and_idle_io` at `git_ops.rs:10682` passed. Auto-GC crossed the pack threshold and preserved both an unreachable fresh blob and the reflog entry for a reset commit. `bug_2686_sync_with_fifty_packs_only_requests_bounded_auto_gc` passed with the new argv assertion. A Git 2.43 scratch repository with three eligible packs preserved a fresh `gc.log` and reported the prior failure.
+
+    AC4: [evidence: behavioral-test] The FIFO regression above passed with readiness and release signals and bounded watchdogs. The test still checks that the first process is running after the second exits.
+
+    Adversarial pass: Checked both pull routes, missing and malformed records, excess bytes after metadata inspection, symlink and FIFO handling, and multiple callers under the busy repack lock. The Git parent can still run pre-detach work before it returns. Only a failing command status adds a failure to the record. The previous PR-head record format lacked a reliable start for finished attempts, so Doctor ignores those old-format records until an attempt is recorded in the new format. No tests were removed. The old unfinished assertion now checks start-time wording.
+  created_at: 2026-12-07T00:58:31.341892962Z
+  modified_at: 2026-12-07T00:58:31.341892962Z
+  session_id: 01a24df64f25
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a24d0e-73c4-78f2-a56a-509b071e7bd9
   author: joe
