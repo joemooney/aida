@@ -8,7 +8,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T03:23:03.764349468Z
-modified_at: 2026-12-06T23:36:27.230162460Z
+modified_at: 2026-12-07T00:29:55.286094095Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:62072e47
@@ -312,6 +312,61 @@ comments:
   modified_at: 2026-12-06T23:27:33.837788707Z
   session_id: 01a24459-c099-7012-aec1-290732dc800f
   harness_version: 2.1.337 (Claude Code)
+- id: 01a24de8-4238-7ca2-9277-9580b0b31d7f
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: de779b5eb610349135bf70ea07cc82eadbf23d3e, with origin/main eded6402dcaed54830e8d0c9b4770a965653644a already merged. Reviewed origin/main...HEAD and the pending diff, including untracked-file status. The pending diff is limited to aida-cli-lib/src/sandbox_cmd.rs, +133/-12 (145 changed lines). Pending binary diff SHA-256 ffba11ff8f38c7d332266652bfc3e40c74d24ecce715efaebdaa9e5f591c512f.
+
+    - AC1, Part A F2: [evidence: behavioral-test] sandbox_cmd.rs:35 and :263. The test at :544 exercises the real resolver for each destructive verb, each variable and both malformed forms. It checks both original payloads and the refusal text. The explicitly named valid marked control is removed with malformed USER.
+    - AC1, Part A F3: [evidence: behavioral-test] sandbox_cmd.rs:606 and :660. The seeded lifecycle supplies a real marker. A cross-sandbox copy, a moved .git, and the copy brought back into the original sandbox with a different .git inode all refuse all three verbs. Readable wrong, missing, FIFO and oversized markers refuse with the payload intact. The exact-test child has a 10-second FIFO alarm.
+    - AC1, Part A F5: [evidence: behavioral-test] sandbox_cmd.rs:573. Matching identities allow the protected-root comparison to decide. Current project, HOME and their common ancestor through an intermediate symlink refuse all three verbs. The explicit marked sibling is deleted.
+    - F1 and F7: [evidence: manual-inspection] Read PR #5294 at a89f24204f1 and confirmed the Refs title, standalone aida: no-complete marker and fresh-path advice. The host-checkout worksheet recognized the reference slice, with no formal slice declaration in the existing body. The squash code at pr_ship.rs:358 and :371 withholds completion via the body marker and trailing Refs title. The native publication dry run returned completes_spec=false.
+
+    Probes in order
+
+    1. Consistency. Marker writing and reading share exact versioned identity encoding. The handler derives a single valid absolute default for selection and the legacy marker-free comparison.
+    2. Format edge cases. UTF-8 conversion distinguishes absence from malformed values and follows USER before USERNAME. Slash or invalid bytes never supply a destructive default. An explicit path with a malformed name has no legacy-default match.
+    3. Multiplicity. All three destructive verbs converge on the same guard. Existing project and home are compared independently, and each test checks payload preservation per verb.
+    4. Adversarial inputs. Checked path aliases, relocated identities, malformed names and blocking marker reads. Inspection and deletion are still separate operations. Directory substitution is the existing follow-up recorded in this spec.
+    5. Authority. A matching marker or the exact valid default without .git is required after protected-root checks. The file reader fails closed on unreadable or oversized data. No existing assertion was dropped or disabled. The fast gate checks the existing store-writer inventory. F4 and F6 and the broader seat-cleanup scope are deferred per the advisor ruling.
+
+    Validation on the pending candidate
+
+    - cargo fmt --all -- --check, exit 0. make check-ci-fast, 48 gates passed, exit 0. The first fast-gate attempt caught changed environment-read fingerprints; the fix preserved both existing fully qualified read sites and left the ledger intact.
+    - aida-ci-guards, 55 passed, exit 0. Gate path and command registry, 75 passed, exit 0.
+    - Same-seat broad sandbox comparison. The baseline snapshot tree was 6b52d47ee6a1eb879aecd148a30abd87f1a238eb, exactly origin/main^{tree}.
+
+    ```text
+    Candidate (j20261206T234224707-2-0), rc=101
+    test result: FAILED. 77 passed; 2 failed; 2 ignored
+    session::tests::contained_headless_args_use_strict_sandbox_settings: the worktree must be writable: []
+    seat_clone::seat_publish_tests::bug_2784_rework_unions_json_list_additions_in_sandbox_without_seat_hooks: invalid rework PR base
+
+    Unmodified origin/main (j20261207T001003489-23-0), rc=101
+    test result: FAILED. 75 passed; 2 failed; 2 ignored
+    session::tests::contained_headless_args_use_strict_sandbox_settings: the worktree must be writable: []
+    seat_clone::seat_publish_tests::bug_2784_rework_unions_json_list_additions_in_sandbox_without_seat_hooks: invalid rework PR base
+    ```
+
+    Guard-removal probes ran serially in job j20261207T001441446-11-0, each with one temporary change in an isolated child. All six failed as expected, and the source was restored. The shortened failure excerpts below omit the disposable TempDir prefixes.
+
+    ```text
+    sandbox_mutation_blocking_fifo_open ... FAILED (isolated child exited under the FIFO alarm)
+    sandbox_mutation_without_canonical_target ... FAILED (alias/protected after Reset: No such file or directory)
+    sandbox_mutation_without_content_check ... FAILED (default after Reset: No such file or directory)
+    sandbox_mutation_without_folder_identity ... FAILED (moved after Reset: No such file or directory)
+    sandbox_mutation_without_git_identity ... FAILED (sb after Reset: No such file or directory)
+    sandbox_mutation_without_protected_root_check ... FAILED (protected/project after Reset: No such file or directory)
+    test result: FAILED. 0 passed; 6 failed; 0 ignored
+    ```
+
+    All nine sandbox_cmd tests ran and passed in the candidate's broad run. The restored pending tree has the same binary diff SHA-256. The PR Testing paragraph now includes the same-seat comparison, and the Refs title and no-complete marker were verified after the update.
+  created_at: 2026-12-07T00:29:55.286094095Z
+  modified_at: 2026-12-07T00:29:55.286094095Z
+  session_id: 01a24db6e5ee
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a24970-ddc6-77c2-a5e4-f6ecd958d79d
   author: joe
