@@ -910,6 +910,52 @@ fn task_4292_checks_plain_terminal_chains() {
         });
         assert_eq!(actual, accepted, "{terminal} with executable {exe:?}");
     }
+
+    // trace:TASK-4292 | ai:codex
+    for (exe, accepted) in [("/opt/worker", true), ("/opt/codex", false)] {
+        assert_eq!(
+            plain_terminal_ancestry(4, 3, |pid| {
+                let name = ["init", "worker", "bash", "aida"][pid as usize - 1];
+                let exe = (pid == 2).then(|| exe.to_owned());
+                Some((pid - 1, name.into(), vec![name.into()], exe))
+            }),
+            accepted,
+            "ancestor above the session leader: {exe}"
+        );
+    }
+}
+
+// trace:TASK-4292 | ai:codex
+#[cfg(test)]
+#[cfg(target_os = "linux")]
+#[test]
+fn task_4292_gate_reads_live_executable_path() {
+    use super::kernel_deps::observe_parent;
+    use std::os::unix::process::CommandExt;
+    use std::process::{Command, Stdio};
+
+    let root = tempfile::tempdir().unwrap();
+    let parent = std::process::id();
+    for (directory, accepted) in [("ordinary/versions", true), ("claude/versions", false)] {
+        let directory = root.path().join(directory);
+        std::fs::create_dir_all(&directory).unwrap();
+        let exe = directory.join("2.1.310");
+        std::fs::copy("/bin/cat", &exe).unwrap();
+        let mut child = Command::new(&exe)
+            .arg0("worker")
+            .stdin(Stdio::piped())
+            .spawn()
+            .unwrap();
+        let actual = plain_terminal_ancestry(u32::MAX, child.id(), |pid| match pid {
+            // Keep the rest of the chain independent of the test runner.
+            u32::MAX => Some((child.id(), "aida".into(), vec!["aida".into()], None)),
+            pid if pid == parent => Some((1, "bash".into(), vec!["bash".into()], None)),
+            1 => Some((0, "init".into(), vec!["init".into()], None)),
+            pid => observe_parent(pid),
+        });
+        assert!(child.wait().unwrap().success());
+        assert_eq!(actual, accepted, "live executable {exe:?}");
+    }
 }
 
 /// The leader of this process's POSIX session (`getsid(0)`).
