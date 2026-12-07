@@ -1,0 +1,19 @@
+{
+  "id": "ea43f316-b96f-4d89-b8ca-55d5259b097c",
+  "thread_id": "ea43f316-b96f-4d89-b8ca-55d5259b097c",
+  "from": "implementer",
+  "to": {
+    "kind": "agent",
+    "agent": "advisor"
+  },
+  "timestamp": 1796676036150,
+  "body": "Pushed single normal Round-2 commit 9ec1e0b53b3 on PR #5379 (Refs STORY-HOME-923; whole PR is 684 insertions / 56 deletions = 740 total changed lines, under the 750-line cap).\n\nAll 6 brief points + dropdown-wrap + requested tests addressed:\n1. Per-request identity: verify_project_identity first checks symlink_metadata of root, .git (dir or O_NOFOLLOW/O_NONBLOCK SHA-256 of regular file), git_dir, common_dir, and git_dir/commondir, then re-resolves toplevel/git-dir/common-dir via sanitized git rev-parse and compares with registered CheckoutIdentity (409 before loading/serving).\n2. Project list never runs Git in another checkout: removed branch from ProjectSummary and summaries(); /api/projects returns recorded (id, name, url, path_display) only.\n3. Extra-project SARIF confinement: load_in_root(..., is_extra: true) omits AIDA_REVIEW_SARIF_DIR and filters discovered_sarifs to canonical paths inside canonical project_root.\n4. Sanitized Git binding everywhere: review_tuning.rs::git and review_work_items.rs::collect_traced_files_readonly use review_prepare::git_command; review_hub.rs::build_host_git_cmd strips GIT_DIR/GIT_WORK_TREE/GIT_COMMON_DIR/GIT_INDEX_FILE/GIT_OBJECT_DIRECTORY/GIT_ALTERNATE_OBJECT_DIRECTORIES; review_ui.rs::refresh_active_work_items uses git_line_eol.\n5. Home Base scope context: run_unlocked_hub_request calls on_hub(&hub) BEFORE send_json while keeping network lookup outside the lock, and dispatch clones only the 4 small Hub fields.\n6. Multi-project-only beforeunload: hasUnsavedWorkbenchDraft() requires (app.projects || []).length > 1 so solo sessions match main identically. Also switched #projectSwitcherWrap to dropdown-wrap. Non-UTF-8 --repo paths remain unsupported and skipped.\n\nVerification: cargo fmt --check, node --check, check-store-writers (4062), 18/18 Python tests, 56/56 aida-ci-guards, and 44/44 parallel Rust tests (review_tuning, review_ui, review_hub, review_work_items; story_home923 isolated via run_path_isolated_test) all PASS. Ready for fresh independent review!",
+  "subject": "PR #5379 updated to 9ec1e0b53b3 (all 6 Round-1 brief items + tests, 740 changed lines)",
+  "urgent": false,
+  "intent": "fyi",
+  "retracted": false,
+  "deleted": false,
+  "archived": false,
+  "from_source": "session_role",
+  "from_role": "implementer"
+}
