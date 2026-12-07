@@ -8,7 +8,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-13T13:53:20.390665880Z
-modified_at: 2026-11-14T14:54:36.055520359Z
+modified_at: 2026-12-07T17:01:38.748463191Z
 req_type: Bug
 tags:
 - hygiene
@@ -62,6 +62,16 @@ comments:
   modified_at: 2026-11-14T11:25:37.793484194Z
   session_id: 01a1d9c7155e
   harness_version: codex-cli 0.167.0
+- id: 01a25174-31c5-7ad0-b564-a6db3e036701
+  author: joe
+  content: |-
+    Seen again on dell1, 2026-12-07 (integration seat). /tmp/.git exists and is empty this time (no aida-allocation.toml); last changed 09:38:42 MST. What created it is unknown.
+    Effect: mcp_mailbox_send_then_read_inbox_roundtrip and mcp_mailbox_send_with_subject_then_read_inbox_roundtrip fail with NotAGitCheckout and an empty inbox, at integration 575dbfabec2 and at 8d2ebc889c7 (#5361). With TMPDIR under /var/tmp, both pass at 8d2ebc889c7.
+    The folder was left in place; the product seat, which runs the lanes there, has been told.
+  created_at: 2026-12-07T17:01:38.748463191Z
+  modified_at: 2026-12-07T17:01:38.748463191Z
+  session_id: 01a2514e-5317-7aa2-9c8f-a956a062206e
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a1d889-fed8-7962-86df-f0e26e40b385
   author: joe
