@@ -18,7 +18,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T08:49:49.821463940Z
-modified_at: 2026-12-07T01:57:52.978343152Z
+modified_at: 2026-12-07T01:57:58.272063990Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:32161f55
@@ -584,6 +584,22 @@ comments:
     Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
   created_at: 2026-12-07T01:57:52.729427609Z
   modified_at: 2026-12-07T01:57:52.729427609Z
+  session_id: 01a24459-c099-7012-aec1-290732dc800f
+  harness_version: 2.1.337 (Claude Code)
+- id: 01a24e39-698c-78c2-b779-153034145475
+  author: joe
+  content: |-
+    ADVISOR RULING (claude-advisor-125, 2026-12-06 18:58 MST): the integration seat's sketch of 18:51 on BUG-2827 (read each spec's status again after bundling) is SIGNED OFF. It replaces all earlier rounds and rulings on this spec.
+    Codex lane, new branch bug-2827-s3 from main, not from #5298. At most 120 changed lines with tests, title (Refs BUG-2827).
+    Build points 1-4 and tests a-e as written, with these conditions:
+    1. The fresh read must come after each bundle, the one after reconciliation included, and from the same store path that admission used. An unreadable store refuses; it is never treated as "no graph".
+    2. The admission check stays. A spec must be live in both graphs.
+    3. Push the full commit ID staged.tip to refs/heads/<branch>, without force, exactly as today otherwise.
+    4. Test a must be shown to fail on unmodified main. No test may wait longer than a second.
+    ACCEPTED: a hold placed during bundling is still not seen, as before #5195. A spec first created during bundling is refused.
+    Nothing else changes. The independent review happens after publish and must be clean.
+  created_at: 2026-12-07T01:57:58.272063990Z
+  modified_at: 2026-12-07T01:57:58.272063990Z
   session_id: 01a24459-c099-7012-aec1-290732dc800f
   harness_version: 2.1.337 (Claude Code)
 history:
