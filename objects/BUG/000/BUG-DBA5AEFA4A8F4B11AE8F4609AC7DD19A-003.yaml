@@ -19,7 +19,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T17:43:32.141764722Z
-modified_at: 2026-12-07T14:34:55.262306068Z
+modified_at: 2026-12-07T15:35:58.605347092Z
 req_type: Bug
 tags:
 - queue
@@ -353,6 +353,25 @@ comments:
   modified_at: 2026-12-07T12:40:54.462287907Z
   session_id: 01a2507a-436c-7282-bb93-20d3f6463e99
   harness_version: 2.1.337 (Claude Code)
+- id: 01a25125-c225-7051-9d16-ad6deefea97d
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: e0942080904240cbb3dbafe05c448caa4cab1b5f. Compared the merge-base diff against origin/main at 5255733accb6eb7f97e3886ff0ab6a2f68faf357 and the pending working-tree patch e451c3bda8fcb4615932165ca755aab088a8ef91. Round 4 changes 60 lines across two existing tests.
+
+    - Ruling 1 [evidence: behavioral-test]. `bug_2864_fresh_refusal_refreshes_primary_and_absorbed_holds` checks the stored verdict reference after SHA-only, recorder-only and combined changes in both hold positions. It counts Hold events before and after each identical absorbed replay. See aida-cli-lib/src/gate/tests/merge_hold_core_tests.rs:28.
+    - Ruling 2 [evidence: behavioral-test]. `bug_2864_standalone_reviewer_retries_refs_refusal_hold` checks the terminal exit and diagnostic with the lock path and marker path occupied by directories, then verifies a single refusal verdict and zero Hold events. The fixture retains the positive control with a confirmed active hold. See aida-cli-lib/src/tests/bug_2149_2150_standalone_reviewer_tests.rs:1467.
+    - Cross-reference and format probes. The parking exception compares a parsed label to the validated change key. The collected-refusal matcher compares the full stored reference, including its optional fields. Missing SHA or recorder takes ordinary placement. A directory can exist at the marker path without providing readable hold evidence.
+    - Multiplicity and adversarial probes. The per-PR lock spans the primary and absorbed comparisons and any resulting placement. Retry skips the identical event, and a new refusal can supersede pending release authorization. The launcher distinguishes absent, confirmed and unreadable hold evidence after exhausting placement attempts.
+    - Authority probes. Draft collection still verifies the reviewer grant and reviewed head. Only a refusal bound to the exact change can take the standalone parking exception. Hold writes remain launcher-side and lock-protected. The terminal fallback calls the checked ledger reader and requires an open hold before reporting success. No test was removed or ignored.
+    - Remaining scope. Slice 2 remains open. Independent review and full CI follow host publication.
+
+    Validation. The matching CLI built, formatting and whitespace checks passed, and all 56 CI guards, 75 gate-path and registry tests, and 48 fast gates passed. The branch targeted suite ran 412 passing tests and one ignored test with two failures, both reproduced against the pinned main source in this seat (408 passed, one ignored). The cleanup test refused the same unreadable writer process in both runs. TASK-4333 applies to the emergency glue test and full CI must pass it before landing. All four BUG-2864 tests passed. Each requested temporary mutation failed at the intended assertion, and the tested two-file patch was restored byte-for-byte. The lane runner reported stale target-overlay warnings on the final two mutation jobs and the baseline jobs. The affected tests ran and produced the expected output.
+  created_at: 2026-12-07T15:35:58.605347092Z
+  modified_at: 2026-12-07T15:35:58.605347092Z
+  session_id: 01a250ed9eaa
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a24c7c-4871-7f61-bf72-500a00b18f29
   author: joe
