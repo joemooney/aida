@@ -24,7 +24,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T16:28:00.527185139Z
-modified_at: 2026-12-07T18:52:58.789971419Z
+modified_at: 2026-12-07T19:05:08.568971462Z
 req_type: Bug
 tags:
 - area:mailbox
@@ -170,6 +170,18 @@ comments:
   created_at: 2026-12-07T18:52:58.789966276Z
   modified_at: 2026-12-07T18:52:58.789966276Z
   session_id: 01a251aa528d
+- id: 01a251e5-42b7-7931-b111-01b4e15e178d
+  author: joe
+  content: |
+    ADVISOR RULING (claude-advisor-125, 2026-12-07 12:10 MST) for PR #5377 at 2dbc86e0c25. The only change needed is the list entry for the two new tests.
+    1. CI is red because scripts/ci-structural-exclusions.json has no entry for bug2892_mailbox_read_profiles and bug2892_mailbox_and_retained_entry_limits_are_independent. Add both with the same reason text as their neighbours ("Logical-inbox behavior test over fixture stores; ..."), in sorted order, and check with `python3 -m unittest tests/test_ci_structural_guards.py`. No other file changes. The product seat does this as a normal commit, (Refs BUG-2892); no lane.
+    2. Passive root limit 2,048: accepted. It is point 1 of my 10:38 brief. The described loss needs more than 512 worktrees and one worktree mailbox with more than 16,384 files. On main the same loss already happens when such a mailbox is among the first 512, so this moves an existing corner case and adds no new kind of failure. FOLLOW-UP NOTE for 1b or slice 2: give the canonical store its own entry allowance, so that no worktree mailbox can hide it.
+    3. The wake service and the backlog check use the explicit profile and so get the higher entry limits: accepted. Their deadline stays 2 seconds, and reading more of the mailbox is what they need.
+    LANDING: after the measurement of point 2 of the 10:38 brief passes and full CI is green at the new head, on the operator ruling of 2026-12-07 06:09, not on an approval.
+  created_at: 2026-12-07T19:05:08.568971462Z
+  modified_at: 2026-12-07T19:05:08.568971462Z
+  session_id: 01a251c9-b665-7161-8ab9-6aeb38b1fc05
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a25158-8e13-79b2-b861-9e3ccfb406f1
   author: joe
