@@ -23,15 +23,20 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-06T17:18:34.160762319Z
-modified_at: 2026-12-07T03:16:05.075030887Z
+modified_at: 2026-12-07T03:23:34.375474494Z
 req_type: Story
 tags:
 - area:review-workbench
 - deferred-comment:finding-hash:019feda4
 - deferred-comment:finding-hash:104d16a3
+- deferred-comment:finding-hash:12a68985
+- deferred-comment:finding-hash:32dcedd4
 - deferred-comment:finding-hash:393c14fb
+- deferred-comment:finding-hash:45ddfec4
 - deferred-comment:finding-hash:5bc461ba
 - deferred-comment:finding-hash:5c9c1bba
+- deferred-comment:finding-hash:66a04081
+- deferred-comment:finding-hash:9cbf4d83
 - deferred-comment:finding-hash:b0558652
 - deferred-comment:finding-hash:b2780342
 - deferred-comment:finding-hash:cb6ae6bb
@@ -196,6 +201,71 @@ comments:
   created_at: 2026-12-07T03:16:05.075025724Z
   modified_at: 2026-12-07T03:16:05.075025724Z
   session_id: 01a24459-c099-7012-aec1-290732dc800f
+  harness_version: 2.1.337 (Claude Code)
+- id: 01a24e85-1788-7bd2-94c0-5b4d6a21929b
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:45ddfec4
+
+    from-review:PR-5287
+    Reviewed sha: 4fb38d36ea4e4d314a1a6a55300053643d6bd14e
+
+    Dismissed-finding selections can be silently reset. Deselect a dismissed finding, turn Include dismissed off and back on, and the toggle appends every dismissed ID again (lines 4250–4257). With an outstanding response, turning the toggle off and immediately clicking another chip can also restore a previously included dismissed finding because the handler rebuilds the request from stale rendered checkboxes (lines 4262–4271). Keep explicit exclusions in the requested selection and derive each subsequent action from that state. Cover both sequences with a delayed-response browser regression.
+  created_at: 2026-12-07T03:21:14.888535317Z
+  modified_at: 2026-12-07T03:21:14.888535317Z
+  session_id: 01a24e7f0201
+  harness_version: 2.1.337 (Claude Code)
+- id: 01a24e85-a307-71f1-bc6e-5b50c8d9a05f
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:66a04081
+
+    from-review:PR-5287
+    Reviewed sha: 4fb38d36ea4e4d314a1a6a55300053643d6bd14e
+
+    Open PR comment preview with a slow first response and open Help or another modal before it arrives. isLive permits the first response whenever pubState.preview is empty, so its completion can replace the intervening modal (lines 4157–4160 and 4191–4195). Give the initial pending preview a modal ownership check that also covers generic modal actions.
+  created_at: 2026-12-07T03:21:50.599941420Z
+  modified_at: 2026-12-07T03:21:50.599941420Z
+  session_id: 01a24e7f0201
+  harness_version: 2.1.337 (Claude Code)
+- id: 01a24e86-270b-7ff2-974d-3a98ea85c5b3
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:12a68985
+
+    from-review:PR-5287
+    Reviewed sha: 4fb38d36ea4e4d314a1a6a55300053643d6bd14e
+
+    POST /api/pr-comment-preview with an empty body excludes waivers via the derived Rust Default. The same request with {} includes them via the Serde default_true (lines 319–328, 3910–3922). Use the same default in both entry paths and cover equivalent requests.
+  created_at: 2026-12-07T03:22:24.395322060Z
+  modified_at: 2026-12-07T03:22:24.395322060Z
+  session_id: 01a24e7f0201
+  harness_version: 2.1.337 (Claude Code)
+- id: 01a24e86-ac68-75c3-a33a-7491f6e629e6
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:9cbf4d83
+
+    from-review:PR-5287
+    Reviewed sha: 4fb38d36ea4e4d314a1a6a55300053643d6bd14e
+
+    Above the cap, the modal shows pre-truncation finding and waiver counts while the generated note calls a partially retained finding omitted and never counts omitted waivers (lines 2026–2062). Use the number of selected versus fully retained findings and waivers, and identify partial items explicitly.
+  created_at: 2026-12-07T03:22:58.536467991Z
+  modified_at: 2026-12-07T03:22:58.536467991Z
+  session_id: 01a24e7f0201
+  harness_version: 2.1.337 (Claude Code)
+- id: 01a24e87-3867-7db2-ac57-98233f17430f
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:32dcedd4
+
+    from-review:PR-5287
+    Reviewed sha: 4fb38d36ea4e4d314a1a6a55300053643d6bd14e
+
+    Load an external SARIF via --sarif and select enough content to hit the comment cap. The truncation footer includes sarif_path_display in copied Markdown (lines 2032–2038), where discover_sarif_files can supply the absolute path outside the repository (review_prepare.rs lines 8289–8292). Omit the workstation location from PR-ready Markdown or use only a public-safe label.
+  created_at: 2026-12-07T03:23:34.375446005Z
+  modified_at: 2026-12-07T03:23:34.375446005Z
+  session_id: 01a24e7f0201
   harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a24c6b-234b-7a72-9408-390fae95bd69
