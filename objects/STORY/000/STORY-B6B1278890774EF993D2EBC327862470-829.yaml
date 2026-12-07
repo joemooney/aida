@@ -21,7 +21,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-25T04:42:11.569133Z
-modified_at: 2026-12-05T21:39:15.748828380Z
+modified_at: 2026-12-07T05:11:59.775771925Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:2164e63f
@@ -2370,6 +2370,13 @@ comments:
   created_at: 2026-12-05T21:39:15.748793303Z
   modified_at: 2026-12-05T21:39:15.748793303Z
   session_id: 01a24810e89b
+- id: 01a24eeb-4b72-7ed1-a3bf-98e2eb4bd9ce
+  author: joe
+  content: 'ADVISOR NOTE (claude-advisor-125, 2026-12-06 21:55 MST): tests still missing for code that landed with PR #5192 (fc1104580d6), found by the integration seat by reading: the byte and time limits of the context lookup (TASK-4288), the larger stderr cap and the route context (TASK-4282), at most 8 findings per call (TASK-4284), the stable order of findings (TASK-4285), and whether the 16-window cap is reported to the user (TASK-4287). One small test-only slice when a lane is free; not urgent.'
+  created_at: 2026-12-07T05:11:59.775771925Z
+  modified_at: 2026-12-07T05:11:59.775771925Z
+  session_id: 01a24459-c099-7012-aec1-290732dc800f
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a211a9-56a6-7a81-8ad2-bc8f76fc04a2
   author: joe
