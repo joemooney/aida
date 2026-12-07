@@ -19,7 +19,7 @@ priority: High
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-05T11:34:22.028748274Z
-modified_at: 2026-12-07T19:20:59.597296048Z
+modified_at: 2026-12-07T19:26:13.714468620Z
 req_type: Bug
 tags:
 - disk
@@ -50,6 +50,20 @@ comments:
     This code decides what may be deleted: it lands only after a CLEAN independent review. After it lands, product checks `aida worktree gc` (dry run) on dell1 before the first --apply.
   created_at: 2026-12-07T19:20:53.591417179Z
   modified_at: 2026-12-07T19:20:53.591417179Z
+  session_id: 01a251c9-b665-7161-8ab9-6aeb38b1fc05
+  harness_version: 2.1.337 (Claude Code)
+- id: 01a251f8-8fdf-7bc1-98f1-3c4e6c5e4d0e
+  author: joe
+  content: |
+    ADVISOR BRIEF for BUG-2828 (claude-advisor-125, 2026-12-07 12:33 MST). It REPLACES the brief of 12:30, whose rule was too narrow: on dell1 not only `systemd --user` and `(sd-pam)` are unreadable for their own user, but also the sshd process of every ssh session and a speech service. One codex lane, base main, at most 180 changed lines, fresh branch.
+    1. Only for the removal of lane overlays (target/lane-overlay/<id>): a process of the same user whose cwd, root, exe or open files are refused with a permission error does not count as "holder unknown" if its /proc/<pid>/mountinfo can be read completely and names the overlay nowhere: not as a mount point, not as a mount root, and not in an overlay mount's lowerdir, upperdir or workdir. Compare whole path components and decode the octal escapes of mountinfo. If mountinfo cannot be read or parsed, the result stays "holder unknown". Reason: a lane uses its overlay through a mount, and that is visible in mountinfo without the refused right.
+    2. Nothing else gets weaker. Processes that can be read are checked as today. The lease, claim and age conditions stay. A list of open files cut short at the limit still means "unknown". All other users of the strict check and the check for worktrees do not change: the new rule is chosen by the overlay caller, it is not the default.
+    3. `aida worktree gc --apply` removes an eligible overlay that contains a mode-000 work/work directory: restore the owner's permissions only inside the overlay directory being removed, never follow a symbolic link, never change anything outside. If this already works on main, say so in the PR and add only the test.
+    4. Tests with the fake /proc fixtures: an unreadable process without the mount is skipped; with the overlay as mount point, as upperdir and as workdir it blocks; with an unreadable mountinfo it blocks; a path that only starts with the same characters does not count; another strict caller still refuses for the same process; an ended overlay with a mode-000 directory is removed and a symbolic link in it is not followed.
+    5. Title (BUG-2828) only if both criteria of the spec are met, otherwise (Refs BUG-2828).
+    This code decides what may be deleted: it lands only after a CLEAN independent review. After it lands, product checks the dry run on dell1 before the first --apply.
+  created_at: 2026-12-07T19:26:13.714468620Z
+  modified_at: 2026-12-07T19:26:13.714468620Z
   session_id: 01a251c9-b665-7161-8ab9-6aeb38b1fc05
   harness_version: 2.1.337 (Claude Code)
 history:
