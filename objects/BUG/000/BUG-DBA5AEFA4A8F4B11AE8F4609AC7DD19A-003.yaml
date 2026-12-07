@@ -19,7 +19,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T17:43:32.141764722Z
-modified_at: 2026-12-07T20:17:34.086107680Z
+modified_at: 2026-12-07T20:24:12.639679291Z
 req_type: Bug
 tags:
 - queue
@@ -481,6 +481,19 @@ comments:
   created_at: 2026-12-07T20:17:34.086107680Z
   modified_at: 2026-12-07T20:17:34.086107680Z
   session_id: 01a251c9-b665-7161-8ab9-6aeb38b1fc05
+  harness_version: 2.1.337 (Claude Code)
+- id: 01a2522d-a566-7110-a2d4-b828ef19739c
+  author: joe
+  content: |
+    Acceptance check against main 796877ff0fc (product seat, 2026-12-07). Read from code and tests; the tests were not run again for this check.
+    - AC1: met for "(Refs SPEC)", test a_refs_only_range_files_a_story_that_covers_and_never_implements. The form without parentheses was dropped by the advisor signoff of 2026-12-06 21:50 MST.
+    - AC2: met while the referenced spec is not Done. Tests: the same one (the story links with "covers", never "implements") and covers_path_skips_a_refs_id_in_a_mixed_subject. A "(Refs X)" landing does complete a spec that is already Done; that is deliberate (BUG-2696) and asserted in non_completing_merge_does_not_complete_review_story_covered_specs.
+    - AC3: met, test zero_covered_specs_skips_the_auto_file.
+    - AC4 and slice 2: dropped by the advisor's ruling of 2026-12-07.
+    Slice 1, the merge hold for a refusal on a Refs-only PR, landed with #5327.
+  created_at: 2026-12-07T20:24:12.639679291Z
+  modified_at: 2026-12-07T20:24:12.639679291Z
+  session_id: 01a25213-a866-7693-a9fb-4ae1a0c8aaba
   harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a24c7c-4871-7f61-bf72-500a00b18f29
