@@ -33,8 +33,6 @@ use crate::cmdkit::{CmdPolicy, CommandReg, Handler};
 use crate::gate::review_verdict::VerdictKind;
 use crate::stakeholder_role::StakeholderAction;
 
-/// Content rounds of requested changes after which a change stops being
-/// reworked and goes to the advisor.
 const MAX_CONTENT_ROUNDS: usize = 3;
 /// The branch whose changes the integration seat lands.
 pub(crate) const INTEGRATION_BRANCH: &str = "integration";
@@ -259,6 +257,7 @@ pub(crate) trait Evidence {
     fn approval(&self, pr: &Pr) -> std::result::Result<Approval, String>;
     fn hold(&self, pr: &Pr) -> std::result::Result<Option<Hold>, String>;
     fn rounds(&self, pr: &Pr) -> std::result::Result<Rounds, String>;
+    fn max_rework_rounds(&self) -> std::result::Result<usize, String>;
     /// A live lane working the change's branch, described.
     fn lane(&self, pr: &Pr) -> std::result::Result<Option<String>, String>;
     /// How many reviewers of this head were stopped for running too long.
@@ -363,6 +362,9 @@ impl Evidence for Memo<'_> {
     }
     fn rounds(&self, pr: &Pr) -> std::result::Result<Rounds, String> {
         memo(&self.rounds, pr.id, || self.inner.rounds(pr))
+    }
+    fn max_rework_rounds(&self) -> std::result::Result<usize, String> {
+        self.inner.max_rework_rounds()
     }
     fn lane(&self, pr: &Pr) -> std::result::Result<Option<String>, String> {
         memo(&self.lane, pr.id, || self.inner.lane(pr))
@@ -478,13 +480,17 @@ pub(crate) fn derive(pr: &Pr, evidence: &dyn Evidence) -> Row {
                     Ok(rounds) => rounds,
                     Err(why) => return unknown("review rounds", why),
                 };
-                if rounds.content_rounds >= MAX_CONTENT_ROUNDS {
+                let cap = match evidence.max_rework_rounds() {
+                    Ok(cap) => cap,
+                    Err(why) => return unknown("review round cap", why),
+                };
+                if rounds.content_rounds >= cap {
                     return row(
                         State::Blocked,
                         Action::AdvisorRuling,
                         rounds.since,
                         format!(
-                            "{reason}; round cap reached ({} content rounds, cap {MAX_CONTENT_ROUNDS})",
+                            "{reason}; round cap reached ({} content rounds, cap {cap})",
                             rounds.content_rounds
                         ),
                     );
@@ -959,6 +965,7 @@ fn fetch(
 /// The production evidence: the readers the merge gates use, all read-only.
 struct Live {
     root: PathBuf,
+    max_rework_rounds: std::result::Result<usize, String>,
     /// The commits this pass compares; `Err` when its fetch failed, which
     /// makes every git-backed fact unknown.
     pins: std::result::Result<Pins, String>,
@@ -1164,6 +1171,9 @@ pub(crate) fn hold_of(root: &Path, pr: &Pr) -> std::result::Result<Option<Hold>,
 }
 
 impl Evidence for Live {
+    fn max_rework_rounds(&self) -> std::result::Result<usize, String> {
+        self.max_rework_rounds.clone()
+    }
     // trace:STORY-2897 | ai:claude
     fn ci_gates_landing(&self) -> bool {
         crate::landing_policy::load(&self.root).waits_for_ci()
@@ -1824,6 +1834,8 @@ pub(crate) fn live_pass_with<T>(
     let mut book = run::Book::read(&root)?;
     let notes = book.settle(&changes, &run::alive, &run::log_tail);
     let live = Live {
+        max_rework_rounds: crate::review_watch::resolve_max_rounds(&root)
+            .map_err(|error| format!("{error:#}")),
         book,
         merge_trees: Default::default(),
         pins: fetch(&root, &repo, &changes, gitlab).map_err(|e| format!("{e:#}")),

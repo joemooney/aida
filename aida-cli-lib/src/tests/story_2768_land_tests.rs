@@ -3,6 +3,7 @@ use super::*;
 
 /// A snapshot of every fact; each test changes only what it is about.
 struct Fake {
+    max_rework_rounds: usize,
     conflict: std::result::Result<bool, String>,
     reviewing: std::result::Result<Option<String>, String>,
     ci: std::result::Result<Ci, String>,
@@ -17,6 +18,7 @@ struct Fake {
 impl Default for Fake {
     fn default() -> Self {
         Self {
+            max_rework_rounds: 3,
             conflict: Ok(false),
             reviewing: Ok(None),
             ci: Ok(Ci::Green),
@@ -30,6 +32,9 @@ impl Default for Fake {
 }
 
 impl Evidence for Fake {
+    fn max_rework_rounds(&self) -> std::result::Result<usize, String> {
+        Ok(self.max_rework_rounds)
+    }
     fn ci_gates_landing(&self) -> bool {
         self.ci_gates
     }
@@ -328,17 +333,22 @@ fn requested_changes_at_the_content_dispatch_rework_until_the_round_cap() {
 
 #[test]
 fn rework_round_cap_applies_to_conflicts_requested_changes_and_red_ci() {
-    let cap = MAX_CONTENT_ROUNDS;
     let blocked = (&State::Blocked, &Action::AdvisorRuling);
     for (conflict, ci, state) in [
         (true, Ci::Green, State::Conflict),
         (false, Ci::Green, State::ChangesRequested),
         (false, Ci::Red("build".into()), State::CiFailed),
     ] {
-        for count in [cap - 1, cap, cap + 1] {
+        for (count, cap, reason) in [
+            (2, 2, Some("round cap reached (2 content rounds, cap 2)")),
+            (3, 4, None),
+            (4, 4, Some("round cap reached (4 content rounds, cap 4)")),
+            (5, 4, Some("round cap reached (5 content rounds, cap 4)")),
+        ] {
             let row = derive(
                 &pr("main", "feature"),
                 &Fake {
+                    max_rework_rounds: cap,
                     conflict: Ok(conflict),
                     ci: Ok(ci.clone()),
                     rounds: Ok(Rounds {
@@ -350,12 +360,11 @@ fn rework_round_cap_applies_to_conflicts_requested_changes_and_red_ci() {
                 },
             );
             let decision = (&row.state, &row.action);
-            if count < cap {
-                assert_eq!(decision, (&state, &Action::DispatchRework));
-            } else {
+            if let Some(reason) = reason {
                 assert_eq!(decision, blocked);
-                let reason = format!("round cap reached ({count} content rounds, cap {cap})");
-                assert!(row.reason.contains(&reason), "{}", row.reason);
+                assert!(row.reason.contains(reason), "{}", row.reason);
+            } else {
+                assert_eq!(decision, (&state, &Action::DispatchRework));
             }
         }
     }
@@ -486,6 +495,9 @@ fn a_met_hold_is_the_reconcilers_to_release() {
 fn a_head_whose_reviewers_timed_out_twice_goes_to_the_advisor() {
     struct TimedOut(Fake, u32);
     impl Evidence for TimedOut {
+        fn max_rework_rounds(&self) -> std::result::Result<usize, String> {
+            self.0.max_rework_rounds()
+        }
         fn conflict(&self, pr: &Pr) -> std::result::Result<bool, String> {
             self.0.conflict(pr)
         }
@@ -762,6 +774,9 @@ fn the_table_lists_each_change_once_with_a_state_summary() {
 struct ApprovedOnly(u64);
 
 impl Evidence for ApprovedOnly {
+    fn max_rework_rounds(&self) -> std::result::Result<usize, String> {
+        Fake::default().max_rework_rounds()
+    }
     fn conflict(&self, pr: &Pr) -> std::result::Result<bool, String> {
         Fake::default().conflict(pr)
     }
