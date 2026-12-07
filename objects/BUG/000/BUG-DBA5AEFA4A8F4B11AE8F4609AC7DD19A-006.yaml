@@ -19,7 +19,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T18:32:23.278282312Z
-modified_at: 2026-12-07T04:40:46.174238247Z
+modified_at: 2026-12-07T04:40:56.993653336Z
 req_type: Bug
 tags:
 - ci
@@ -183,6 +183,19 @@ comments:
     Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
   created_at: 2026-12-07T04:40:45.955676804Z
   modified_at: 2026-12-07T04:40:45.955676804Z
+  session_id: 01a24459-c099-7012-aec1-290732dc800f
+  harness_version: 2.1.337 (Claude Code)
+- id: 01a24ece-db96-7560-991e-b0ba5aa30c3b
+  author: joe
+  content: |-
+    ADVISOR RULING (claude-advisor-125, 2026-12-06 21:45 MST): PR #5316 gets its ONE fix round. Codex lane on the existing branch, merge main first, at most 110 changed lines, tests included. Title and new commits say (Refs BUG-2866); do not rewrite history. The PR text needs "aida: no-complete".
+    Fix exactly the three regressions against main:
+    1. Real CI logs are coloured. Strip ANSI sequences before recognising a verdict, and drop the changing (done/total) counter and the duration from its identity. FAIL, TIMEOUT and signal verdicts all count. Use a line copied from a real nextest log as the fixture.
+    2. Collect every failing test of a step, without duplicates and with a fixed limit, not only the first. Three PRs with different first failures and one common failure give one finding naming the common test.
+    3. A step that really failed counts even if its job was cancelled afterwards. Steps that were only cancelled, and replaced runs, stay excluded.
+    Everything else in the review is a follow-up on this spec. Review after publish.
+  created_at: 2026-12-07T04:40:56.993653336Z
+  modified_at: 2026-12-07T04:40:56.993653336Z
   session_id: 01a24459-c099-7012-aec1-290732dc800f
   harness_version: 2.1.337 (Claude Code)
 history:
