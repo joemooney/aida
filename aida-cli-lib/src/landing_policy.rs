@@ -64,6 +64,15 @@ pub(crate) enum CiBaseFreshness {
     CleanMerge,
 }
 
+// trace:TASK-HOME-2140 | ai:codex
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub(crate) enum TrainCi {
+    #[default]
+    Always,
+    SkipIdentical,
+    SkipDisjoint,
+}
+
 macro_rules! setting_enum {
     ($ty:ident, $key:literal, [$($variant:ident => $word:literal),+ $(,)?]) => {
         impl $ty {
@@ -94,6 +103,7 @@ macro_rules! setting_enum {
 
 setting_enum!(LandingMode, "mode", [CiGated => "ci-gated", ReviewGated => "review-gated"]);
 setting_enum!(CiBaseFreshness, "ci_base_freshness", [Strict => "strict", CleanMerge => "clean-merge"]);
+setting_enum!(TrainCi, "train_ci", [Always => "always", SkipIdentical => "skip-identical", SkipDisjoint => "skip-disjoint"]);
 setting_enum!(Merger, "merger", [AnyNonAuthor => "any-non-author", Advisor => "advisor"]);
 setting_enum!(PromoteFrom, "promote_live_binary_from", [CleanMain => "clean-main", GreenMain => "green-main", NoNewFailures => "no-new-failures"]);
 
@@ -123,6 +133,7 @@ pub(crate) struct LandingPolicy {
     pub(crate) watch_host: Option<String>,
     pub(crate) mode: LandingMode,
     pub(crate) ci_base_freshness: CiBaseFreshness,
+    pub(crate) train_ci: TrainCi,
     pub(crate) merger: Merger,
     pub(crate) promote_from: PromoteFrom,
     /// `required_checks.ci_gated`: the forge's required checks in CI-gated
@@ -169,6 +180,7 @@ impl Default for LandingPolicy {
             watch_host: None,
             mode: LandingMode::default(),
             ci_base_freshness: Default::default(),
+            train_ci: Default::default(),
             merger: Merger::default(),
             promote_from: PromoteFrom::default(),
             ci_gated_checks: owned(DEFAULT_CI_GATED_CHECKS),
@@ -308,6 +320,7 @@ impl LandingPolicy {
             );
         }
         read!(ci_base_freshness, CiBaseFreshness, "ci_base_freshness");
+        read!(train_ci, TrainCi, "train_ci");
         read!(merger, Merger, "merger");
         read!(promote_from, PromoteFrom, "promote_live_binary_from");
         // trace:TASK-3912 | ai:claude
@@ -652,6 +665,27 @@ mod story2897_landing_policy_tests {
 
     fn parse(body: &str) -> LandingPolicy {
         LandingPolicy::from_config(Some(&body.parse::<toml::Value>().unwrap()))
+    }
+
+    #[test]
+    fn train_ci_config() {
+        assert_eq!(parse("[landing]\n").train_ci, TrainCi::Always);
+        for value in TrainCi::ALLOWED {
+            let policy = parse(&format!("[landing]\ntrain_ci = {value:?}"));
+            assert_eq!(policy.train_ci.as_str(), *value);
+            assert_eq!(policy.origin("train_ci"), Origin::Explicit);
+        }
+        for value in ["\"SKIP-IDENTICAL\"", "true"] {
+            let policy = parse(&format!("[landing]\ntrain_ci = {value}"));
+            assert_eq!(policy.train_ci, TrainCi::Always);
+            assert_eq!(policy.origin("train_ci"), Origin::Invalid);
+            assert!(policy.warnings[0].contains("using `always`"));
+        }
+    }
+
+    #[test]
+    fn train_ci_merge_hold_check_matches_landing_policy() {
+        assert_eq!(crate::gate::train_ci::MERGE_HOLD_GATE, MERGE_HOLD_GATE);
     }
 
     // trace:TASK-3912 | ai:claude

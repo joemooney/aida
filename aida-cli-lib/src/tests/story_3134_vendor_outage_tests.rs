@@ -230,7 +230,7 @@ fn s1b_usage_limit_stop_releases_its_lease_only_when_nothing_is_uncommitted() {
     let refused = || anyhow::bail!("holds 1 commit(s) that no remote has");
     let (kept, note) = vendor_outage::end_lane(Some(0), &refused);
     assert!(
-        !kept && note.starts_with("lease kept: holds 1 commit"),
+        !kept && note.starts_with("cleanup warning: holds 1 commit"),
         "{note}"
     );
 }
