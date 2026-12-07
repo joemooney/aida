@@ -41,8 +41,38 @@ priority: High
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-07T02:21:44.231440657Z
-modified_at: 2026-12-07T02:21:44.231440657Z
+modified_at: 2026-12-07T02:25:53.503488509Z
 req_type: Story
+comments:
+- id: 01a24e53-54a6-7a70-b2e5-b9a6c43e73b6
+  author: joe
+  content: |-
+    DESIGN CHECK (integration seat), read against main c70f8ac2f9a. Verdict: workable and smaller than written, with five changes (A-E). "Read" = from the code, "measured" = on real runs, "proposed" = untested.
+
+    1. WHERE: keep the train PR and skip only the wait. Do not merge the source PR directly: the journal, `recover_change`, `confirm_not_landed`, the merge lease and `finish_landed` are all keyed to the train's branch, PR number and tip (read).
+    - `LiveTrainForge::wait_ci` returns Green on a valid proof. `ForgeRails::test` and `land` stay as they are.
+    - `pr_train_verified::collect` reads CI again at the tip, for the proof and before every merge attempt (`wait_exact_tip_ci`, 180s, then an error). It must recompute the same proof. Its evidence is already stored as `TrainCoverage`, which covers AC6's landing record.
+    - Recovery needs no new journal field: `resume_for` calls `test` again, so the proof is recomputed. `journal::Entry` rejects unknown fields, so do not add one.
+    - The proof replaces only the CI workflow's rows. `merge-hold-gate` on the train PR is still waited for, and a CI job that is already red at the train tip still refuses.
+    A. If branch protection requires a CI job, GitHub itself blocks the merge, so the answer must be "train". AIDA requires only `merge-hold-gate` (measured).
+    B. Opening the train PR still starts its full run. This saves the wait, not the runner time, unless that run is cancelled AFTER the landing is confirmed. Earlier, a cancelled run counts as a failed train.
+
+    2. RECORD: a job in ci.yml named `ci-tested: ${{ github.sha }}`, like the `ci-tier: full` marker. It checks out nothing and runs no repository code; no artifact, no extra token rights (proposed).
+    - AIDA reads it from the selected run and fetches that commit. Parents must be (tested base, PR head), and its tree must equal a local `merge-tree`. Measured on #5303: tested merge 4440872984b, tree 5b54d40dfd7, same tree locally. Four tested merges from 12-05 and 12-06 were still served; if one is not, run the train.
+    - `skip-identical` is then: that tree == `Built.tip`'s tree. A regeneration commit makes them differ, which is right.
+    - Forging: the job name is safe only while the workflow is the trusted one, so compare `CiEvidenceKey.workflow_digest` at the tested merge with current main. A PR's code can still fake its own test RESULTS, but a train has the same limit: it runs the PR's code and workflow too. Review covers that, not the second run.
+    C. AC3 needs its own path list. `GATE_PROTECTED_PATHS` has no `.github/` or `scripts/` (read). Use all of `.github/`, `scripts/`, `tests/`, `Makefile` and `.aida/config.toml`. Check BOTH sides: if main changed a gate after the PR's run, that run used the old gate.
+    D. AC2: `full_tier::judge` lets an older green run outrank a newer red one. Use `latest_runs_at`, which keeps the newest full run.
+
+    3. AC4: not possible as a guarantee with the merge call; it pins the head, not the base. The smallest honest version is what trains do now: hold the merge lease, re-read main last (`train_recheck`), rebuild if it moved, and compare the first parent afterwards (`finish_landed` warns). Only a merge outside AIDA in those seconds gets through. Say "detected and reported", not "prevented". A fast-forward push of the tip would be atomic, but it is a new way to write to main: separate decision.
+
+    4. CUT: the "stop skips until main is green" state (AC5 covers a red main), any direct-merge path, and GitLab.
+    E. Move `skip-disjoint` to the end. `judge_behind_base` already does the file comparison, per commit and with renames split. Limit it: no skip while main's tip has no finished run, or untested combinations pile up.
+    Slices: (1) marker job and its test, ~50 lines; (2) setting and pure decision, identical only, ~180; (3) proof reader and `--check`, read only, ~200; (4) `wait_ci` and `collect`, ~150, strict review; (5) disjoint, ~150. Sizes are estimates. Slice 3 should count how often each mode would have skipped: main moves often here, so identical alone may rarely apply.
+  created_at: 2026-12-07T02:25:53.503488509Z
+  modified_at: 2026-12-07T02:25:53.503488509Z
+  session_id: 01a24460-049a-7661-ade9-936df43a3f90
+  harness_version: 2.1.337 (Claude Code)
 filed_at:
   code_sha: c70f8ac2f9ad0a3e40c4d44aa783c7039766fc7c
   branch: main
