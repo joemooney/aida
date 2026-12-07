@@ -890,3 +890,48 @@ fn bug_2653_is_parent_expired_accepts_only_typed_expiry() {
     });
     assert!(!ChildGrantRefused::is_parent_expired(&unwrapped));
 }
+
+// trace:TASK-4292 | ai:codex
+#[test]
+fn task_4292_confirmation_must_be_typed_at_terminal() {
+    use crate::launch::contained::pty::PrivatePty;
+    use std::io::{BufRead, BufReader};
+    use std::process::Command;
+    let module = module_path!().split_once("::").unwrap().1;
+    let test = format!("{module}::confirmation_child");
+    for (pipe_input, early, late) in [
+        ("", false, true),
+        ("uncontained\n", false, false),
+        ("", true, false),
+    ] {
+        let (master, slave) = PrivatePty::open().unwrap().test_endpoints();
+        let mut terminal = BufReader::new(master);
+        let mut output = Vec::new();
+        if early {
+            terminal.get_mut().write_all(b"uncontained\n").unwrap();
+            terminal.read_until(b'\n', &mut output).unwrap();
+        }
+        let script = r#"printf '%s' "$1" | "$2" --ignored --exact "$3""#;
+        let mut child = Command::new("setsid")
+            .args(["--ctty", "/bin/sh", "-c", script, "test", pipe_input])
+            .arg(crate::aida_bin::current_executable_path().unwrap())
+            .arg(&test)
+            .stdin(slave)
+            .spawn()
+            .unwrap();
+        terminal.read_until(b':', &mut output).unwrap();
+        assert!(output.ends_with(b"to confirm:"));
+        if late {
+            terminal.get_mut().write_all(b"uncontained\n").unwrap();
+        }
+        assert_eq!(child.wait().unwrap().code(), Some(i32::from(late)));
+    }
+}
+
+#[test]
+#[ignore = "child of the controlling-terminal regression"]
+fn confirmation_child() {
+    unsafe { libc::alarm(8) };
+    let answer = read_terminal_confirmation("uncontained", 1_000);
+    std::process::exit(i32::from(answer.as_deref() == Some("uncontained")));
+}

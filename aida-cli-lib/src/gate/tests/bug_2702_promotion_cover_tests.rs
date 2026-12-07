@@ -264,7 +264,7 @@ fn bug_2702_promotion_pr_is_covered_and_unknown_spec_ids_still_refuse() {
     // one still refuses (no demotion of branch-derived IDs).
     assert_eq!(
         fx.ship_cover("story-998-promo", PROMOTION_TITLE),
-        Err(MandateRefusal::SpecsUnresolved)
+        Err(MandateRefusal::SpecsUnresolved(Some("STORY-998".into())))
     );
 
     // (c) AC3 control: a TITLE naming an unknown spec still refuses.
@@ -273,6 +273,6 @@ fn bug_2702_promotion_pr_is_covered_and_unknown_spec_ids_still_refuse() {
             "promote/integration-24",
             "[AI:claude] chore(integration): [promotion 24] (Refs STORY-1 STORY-999)",
         ),
-        Err(MandateRefusal::SpecsUnresolved)
+        Err(MandateRefusal::SpecsUnresolved(Some("STORY-999".into())))
     );
 }

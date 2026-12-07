@@ -23,9 +23,9 @@ pub(crate) fn heartbeat_vendor_name(
 impl AgentNewCommand {
     pub(crate) fn options(&self) -> &AgentNewOptions {
         match self {
-            Self::Claude { common } | Self::Codex { common, .. } | Self::Antigravity { common } => {
-                common
-            }
+            Self::Claude { common }
+            | Self::Codex { common, .. }
+            | Self::Antigravity { common, .. } => common,
         }
     }
 }

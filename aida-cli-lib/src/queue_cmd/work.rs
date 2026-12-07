@@ -8655,17 +8655,22 @@ pub(crate) fn run_standalone_reviewer(
             worktree.display()
         );
     }
+    // trace:BUG-2864 | ai:codex
+    let mut hold_result = Ok(());
     if let Ok(c) = &collected {
-        match crate::merge_hold::arm_collected_refusal(project_root, pr, c) {
+        match crate::review_draft::retry_hold(pr, || {
+            crate::merge_hold::arm_collected_refusal(project_root, pr, c)
+        }) {
             Ok(true) if !quiet => eprintln!(
                 "  {} armed PR-{pr}'s merge hold for the reviewer's refusal",
                 crate::glyph(crate::glyphs::Glyph::InfoAlt).cyan(),
             ),
             Ok(_) => {}
-            Err(err) => eprintln!(
-                "  {} could not arm PR-{pr}'s merge hold for the reviewer's refusal ({err}) — run `aida merge-hold add {pr}` before shipping",
-                crate::glyph(crate::glyphs::Glyph::Warning).yellow().bold(),
+            Err(err) if crate::gate::ledger::hold::confirmed_open(project_root, pr) => eprintln!(
+                "  warning: could not arm PR-{pr}'s merge hold for the reviewer's refusal ({}); an active hold already protects it",
+                err.root_cause(),
             ),
+            Err(err) => hold_result = Err(err),
         }
     }
 
@@ -8756,6 +8761,7 @@ pub(crate) fn run_standalone_reviewer(
         println!();
         println!("{summary}");
     }
+    hold_result?;
 
     // BUG-2201: a reviewer stopped by the permission layer is named as such.
     // trace:BUG-2201 | ai:claude

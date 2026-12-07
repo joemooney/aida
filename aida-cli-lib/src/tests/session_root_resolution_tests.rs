@@ -161,7 +161,7 @@ fn agent_launch_context_is_rooted_under_submodule_aida_dir() {
             .unwrap();
 
     let context =
-        prepare_agent_launch_context(&config, &plan, AgentContextOptions::new(true, false))
+        prepare_agent_launch_context(&config, &plan, AgentContextOptions::new(true, false), true)
             .unwrap()
             .unwrap();
     let rendered = std::fs::read_to_string(&context.path).unwrap();

@@ -99,6 +99,7 @@ fn ctx(dry_run: bool) -> TickCtx {
         optional_allowed: true,
         launch_allowed: true,
         state_error: None,
+        reap_cursor: None,
         log_path: PathBuf::new(),
         clock: None,
         phase_trace: false,

@@ -1,4 +1,4 @@
-use super::{format_claude_session_line, format_session_end_summary};
+use super::{branch_retained_line, format_claude_session_line, format_session_end_summary};
 
 #[test]
 fn summary_includes_role_for_implementer() {
@@ -56,4 +56,12 @@ fn claude_line_omits_age_when_jsonl_unstattable() {
     let line = format_claude_session_line("abcdefghijklmnop", None);
     assert!(line.contains("abcdefgh"), "got: {}", line);
     assert!(!line.contains("last active"), "got: {}", line);
+}
+
+// trace:BUG-2885 | ai:claude
+#[test]
+fn bug_2885_retained_branch_line_never_suggests_a_merge() {
+    let line = branch_retained_line("bug-77-slice");
+    assert!(line.contains("`git branch -D bug-77-slice`"), "{line}");
+    assert!(!line.to_lowercase().contains("merge"), "{line}");
 }

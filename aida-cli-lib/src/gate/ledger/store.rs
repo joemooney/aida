@@ -55,6 +55,7 @@ pub(crate) fn writer_fenced(root: &Path) -> bool {
 thread_local! {
     /// Stop a fence installation right after its link went in (interruption).
     pub(crate) static STOP_AFTER_FENCE_RENAME: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
+    pub(crate) static FAIL_HOLD_SYNC: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
 }
 
 /// Replace the older binaries' lock with the fence, then wait out every
@@ -555,6 +556,10 @@ fn write_events(
     }
     let mut file = open_append(&ledger_file(root, change))?;
     file.write_all(lines.as_bytes())?;
+    #[cfg(test)]
+    if pending.iter().any(|e| e.body.is_hold_transition()) && FAIL_HOLD_SYNC.replace(false) {
+        return Err(std::io::Error::other("injected hold sync failure"));
+    }
     file.sync_data()?;
     for event in pending.iter() {
         if let Some(spec) = event.spec.as_deref() {

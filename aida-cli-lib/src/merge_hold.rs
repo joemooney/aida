@@ -72,7 +72,7 @@ pub(crate) fn place_collected_refusal(
         collected.verdict.reviewed_sha.clone(),
         collected.verdict.recorded_by.clone(),
     );
-    place_hold(project_root, &hold)?;
+    place_collected_hold(project_root, &hold)?;
     Ok(true)
 }
 

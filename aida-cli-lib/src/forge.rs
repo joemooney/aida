@@ -7591,7 +7591,8 @@ pub(crate) fn pr_state_batch(
     root: &Path,
     timeout: std::time::Duration,
 ) -> Result<Vec<serde_json::Value>> {
-    read_pr_batch(root, timeout, "", pr_state_output)
+    let repo = pr_state_repository(root)?;
+    read_pr_batch(root, timeout, "", pr_state_output, Some(repo), false)
 }
 
 pub(crate) type BatchOutput = fn(Command, std::time::Duration) -> Result<std::process::Output>;
@@ -7603,11 +7604,17 @@ pub(crate) fn pr_state_output(
     crate::command_output_with_timeout(cmd, timeout).context("PR state probe failed or timed out")
 }
 
+// trace:BUG-2873 | ai:codex
+pub(crate) fn pr_display_origin(root: &Path) -> Option<String> {
+    crate::forge_lookup::with_forge_lookup_deadline(std::time::Duration::from_millis(500), || {
+        origin_url(root)
+    })
+}
+
 /// The host and project that `origin` names.
 // trace:BUG-2873 | ai:claude
-pub(crate) fn origin_repository(root: &Path) -> Option<(String, String)> {
-    let url = origin_url(root)?;
-    Some((forge_host_of(&url)?, project_path_of(&url)?))
+pub(crate) fn origin_repository(url: &str) -> Option<(String, String)> {
+    Some((forge_host_of(url)?, project_path_of(url)?))
 }
 
 pub(crate) fn read_pr_batch(
@@ -7615,11 +7622,16 @@ pub(crate) fn read_pr_batch(
     timeout: std::time::Duration,
     extra: &str,
     output: BatchOutput,
+    repo: Option<(String, String)>,
+    allow_at_limit: bool,
 ) -> Result<Vec<serde_json::Value>> {
-    let (host, project) = pr_state_repository(root)?;
     let mut cmd = Command::new("gh");
-    pr_state_pin(&mut cmd, root, &host);
-    cmd.args(["pr", "list", "--repo", &format!("{host}/{project}"), "--state", "open", "--limit", "1000", "--json",
+    cmd.current_dir(root).args(["pr", "list"]);
+    if let Some((host, project)) = repo {
+        pr_state_pin(&mut cmd, root, &host);
+        cmd.args(["--repo", &format!("{host}/{project}")]);
+    }
+    cmd.args(["--state", "open", "--limit", "1000", "--json",
         &format!("number,url,title,state,headRefOid,headRefName,baseRefOid,baseRefName,mergeable,mergeStateStatus,isDraft,labels,statusCheckRollup{extra}")]);
     let out = output(cmd, timeout)?;
     anyhow::ensure!(
@@ -7632,7 +7644,10 @@ pub(crate) fn read_pr_batch(
         "PR state snapshot too large"
     );
     let rows: Vec<serde_json::Value> = serde_json::from_slice(&out.stdout)?;
-    anyhow::ensure!(rows.len() < 1000, "PR state snapshot truncated at 1000 PRs");
+    anyhow::ensure!(
+        rows.len() < 1000 || (allow_at_limit && rows.len() == 1000),
+        "PR state snapshot truncated at 1000 PRs"
+    );
     Ok(rows)
 }
 /// Pin the advisory risk comparison to origin's PR at the reviewed head.
@@ -7671,7 +7686,7 @@ fn pr_state_repository(root: &Path) -> Result<(String, String)> {
     anyhow::ensure!(out.status.success(), "cannot resolve PR state repository");
     pr_state_remote(String::from_utf8(out.stdout)?.trim())
 }
-fn pr_state_remote(remote: &str) -> Result<(String, String)> {
+pub(crate) fn pr_state_remote(remote: &str) -> Result<(String, String)> {
     anyhow::ensure!(detect_forge_kind(remote) == ForgeKind::GitHub,
         "PR state batch collection currently supports GitHub; unsupported forge requires advisor routing");
     Ok((

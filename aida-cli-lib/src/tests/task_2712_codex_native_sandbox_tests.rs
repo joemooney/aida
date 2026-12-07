@@ -217,12 +217,16 @@ fn a_read_only_plan_lane_drops_every_add_dir() {
 #[test]
 fn publication_outside_a_clone_is_refused_only_for_native_codex() {
     let tmp = tempfile::tempdir().unwrap();
-    let err = refuse_native_publication(Some("native"), tmp.path())
-        .unwrap_err()
-        .to_string();
-    assert!(err.contains("native Codex sandbox"), "{err}");
-    assert!(err.contains("seat clone"), "{err}");
-    assert!(err.contains("untouched"), "{err}");
+    let tree = tmp.path();
+    aida_testkit::test_git::commit_fixture(tree);
+    for result in [
+        refuse_native_publication(Some("native"), tree),
+        crate::native_publication::declare(tree, None, "fix: example", false, false),
+    ] {
+        let err = result.unwrap_err().to_string();
+        assert!(err.contains("go to the claimed feature worktree"));
+        assert!(!err.contains('`'), "{err}");
+    }
     for posture in [None, Some("aida"), Some("none")] {
         refuse_native_publication(posture, tmp.path()).unwrap();
     }

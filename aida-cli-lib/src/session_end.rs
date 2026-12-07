@@ -39,6 +39,15 @@ pub(crate) fn format_claude_session_line(claude_id: &str, age_secs: Option<u64>)
     }
 }
 
+/// The PR may have been refused, so this never suggests a merge.
+// trace:BUG-2885 | ai:claude
+fn branch_retained_line(branch: &str) -> String {
+    format!(
+        "  branch {} retained — `git branch -D {branch}` deletes it once it is no longer needed",
+        branch.cyan()
+    )
+}
+
 /// TASK-243: one-line ambiguity-resolution summary for `aida session
 /// end` — `(headline, optional Claude-session line)`. Pure formatter so
 /// the role / Claude-id surfacing is unit-testable independent of the
@@ -2221,11 +2230,22 @@ pub(crate) fn session_end_with_discard_unpushed(
     // peer clone can take this scope. Best-effort by design — staleness (pid /
     // TTL) reclaims a never-released claim, so a failed release never
     // deadlocks. trace:STORY-637 | ai:claude
-    coordination::release_claim(
+    // trace:BUG-2868 | ai:codex
+    use coordination::ReleaseClaimOutcome;
+    match coordination::release_claim(
         &project_root.join(".aida-store"),
         &target.scope,
         &project_root,
-    );
+        &target.id,
+    ) {
+        ReleaseClaimOutcome::OtherLease => {
+            eprintln!("Shared claim kept because it names a different lease.");
+        }
+        ReleaseClaimOutcome::OtherClone => {
+            eprintln!("Shared claim kept because it belongs to a different clone.");
+        }
+        ReleaseClaimOutcome::NoNotice => {}
+    }
     // trace:BUG-2549 | ai:codex — a retained sibling lease or open PR keeps
     // the spec claimed; the last PR-less lease returns unfinished work.
     if let Err(error) = crate::lane_recovery::reconcile_observed(
@@ -2289,11 +2309,7 @@ pub(crate) fn session_end_with_discard_unpushed(
     // (with its checked-out branch) was actually removed. trace:BUG-734 | ai:claude
     // A seat clone's branch was never in main. trace:TASK-2053 | ai:claude
     if has_worktree && !is_clone {
-        eprintln!(
-            "  branch {} retained — merge or `git branch -D {}` when ready",
-            target.branch.cyan(),
-            target.branch
-        );
+        eprintln!("{}", branch_retained_line(&target.branch));
     }
 
     // Retire missing registrations only after checking their indexes.
