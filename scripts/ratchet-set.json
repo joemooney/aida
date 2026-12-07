@@ -26,7 +26,9 @@
         "bug_2698_refusal_names_every_blocking_lease_with_path_holder_and_next_command",
         "bug_2698_refusal_uses_singular_for_one_lease",
         "task_3680_claim_refusal_inspects_exact_path_without_opening_leases",
-        "task_3680_only_safe_canonical_sessions_get_end_guidance"
+        "task_3680_only_safe_canonical_sessions_get_end_guidance",
+        "task_3680_refusal_escapes_all_lease_fields",
+        "task_3680_refusal_withholds_commands_for_escaped_paths"
       ]
     },
     {
