@@ -27,7 +27,7 @@ priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-14T20:30:53.775714194Z
-modified_at: 2026-12-07T11:37:53.780885626Z
+modified_at: 2026-12-07T12:12:48.585608603Z
 req_type: Story
 tags:
 - landing-emergency
@@ -254,6 +254,25 @@ comments:
   modified_at: 2026-12-07T11:30:09.765890291Z
   session_id: 01a25009-23f2-7b51-92ef-8e8435806cea
   harness_version: 2.1.337 (Claude Code)
+- id: 01a2506b-c093-73e3-bc6d-2079afaa56e5
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: 9defdfb70dbb7707fd305bc984feb8f4d4d68d29. I reviewed the merge-base diff against origin/main and the native-seat working diff with SHA-256 e4a505f00e5ff1f3a6fac3cbce558f0e91034c0c6633ef9489684bf619075fc9. The working diff has 45 additions and 15 deletions across the three files named in the ruling, with no untracked additions.
+
+    - AC1: [evidence: behavioral-test] aida-cli-lib/src/gate/tests/task_3816_grant_inventory_tests.rs:26 and :52 verify that both the revoked grant with a missing parent and its current child have their own text rows. With production code at 9defdfb70db, the assertion failed because both rows were absent. The completed fix passed all four tests selected by grant_inventory.
+    - AC2: [evidence: behavioral-test] aida-cli-lib/src/gate/tests/task_3816_grant_inventory_tests.rs:30 and :38 exercise the same complete chain at 24 hours and at 24 hours plus one second. The fixture checks both affected rows, omission counts of 3 and 5, and all ten JSON rows at both times.
+    - AC3: [evidence: documentation-inspection] docs/cli/04-git-lifecycle.md:1308 describes the complete-chain condition, the strict expiry cutoff, and why incomplete chains remain visible.
+    - AC4: [evidence: manual-inspection] aida-cli-lib/src/gate/seat_authority.rs:4048 computes only the private display flag, which is skipped by serialization at :3853. The validity decision and grant I/O paths follow their existing logic.
+
+    Deep pass: The same bounded walk determines whether the root is readable and whether the row is in role-enter scope. Missing, malformed, ID-mismatched, cyclic and depth-limited ancestry cannot take the omission path. The predicate compares typed timestamps and the renderer counts each eligible row once, including when both a grant and its ancestors meet the criterion. The text fixture identifies each row by its own ID before the role column to rule out matches from parent references and diagnostics. No authority is issued or bypassed, and the existing rejection and JSON parity assertions remain in place. The grant inventory tests use hermetic records and a fixed clock. Independent review of the published head remains pending.
+
+    Final validation exited 0 for formatting, the 369-test source ratchet, the 48-gate FAST check, the 56-test CI guard suite, and the 75-test gate-path and command-registry suite. The lane runner reported an overlay-stale warning after FAST and the two guard jobs and returned executed-test results for each Rust suite.
+  created_at: 2026-12-07T12:12:48.585608603Z
+  modified_at: 2026-12-07T12:12:48.585608603Z
+  session_id: 01a2504b8d38
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a1dbc9-8d7f-7011-a059-a04197eb5620
   author: joe
