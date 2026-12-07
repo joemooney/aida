@@ -1,5 +1,6 @@
 id: 01a2507c-27a6-7553-a368-779d825843af
 spec_id: STORY-b6b1278890774ef993d2ebc327862470-928
+agreed_id: STORY-3603
 title: 'Review PR-5350: [AI:claude] fix(seat): check rework bases in the main checkout and tighten reviewer rules [promotion 107] (Refs TASK-b6b1278890774ef993d2ebc327862470-2138) (BUG-2865)'
 description: |
   Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `(no-sess`) for branch `promote/integration-107b`.
@@ -70,6 +71,12 @@ history:
   - field_name: status
     old_value: Approved
     new_value: Completed
+- id: 01a2508a-2aa6-7d61-9fb0-9eab357fb894
+  author: joe
+  timestamp: 2026-12-07T12:46:01.894811831Z
+  session_id: 01a2507a-436c-7282-bb93-20d3f6463e99
+  harness_version: 2.1.337 (Claude Code)
+  changes: []
 filed_at:
   code_sha: 92e562f3d54952837b0764af2d0ff41c5a9a6c1c
   branch: main

@@ -1,5 +1,6 @@
 id: 01a24f1a-f907-7612-bac3-eac0a2de9093
 spec_id: STORY-b6b1278890774ef993d2ebc327862470-924
+agreed_id: STORY-3620
 title: 'Review Workbench: Click-a-line human review comments with reply threading and PR summary inclusion'
 description: |-
   ## Problem
@@ -87,6 +88,12 @@ history:
   - field_name: status
     old_value: Draft
     new_value: Approved
+- id: 01a2508a-343d-7af3-bb4e-aee933e56f2e
+  author: joe
+  timestamp: 2026-12-07T12:46:04.349360209Z
+  session_id: 01a2507a-436c-7282-bb93-20d3f6463e99
+  harness_version: 2.1.337 (Claude Code)
+  changes: []
 filed_at:
   code_sha: 85778c58c764c773fbe89a2d10476399107d5b5e
   branch: main

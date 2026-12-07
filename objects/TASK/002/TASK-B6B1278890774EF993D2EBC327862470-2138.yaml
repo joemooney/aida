@@ -1,5 +1,6 @@
 id: 01a24d86-cf87-7122-a39c-996df31929c6
 spec_id: TASK-b6b1278890774ef993d2ebc327862470-2138
+agreed_id: TASK-4337
 title: Reviewers rate anything that breaks main as p1, and partial PRs only reference their spec
 description: |
   Operator decision, Joe, 2026-12-06: shorten the review blocking classes to p1, data-loss and security-authority-bypass, as long as reviewers still block anything that breaks main. Joe ran `aida review blocking-tiers set` at 15:43 MST and agreed to the two wording rules below at 15:42.
@@ -219,6 +220,12 @@ history:
   author: joe
   timestamp: 2026-12-07T12:23:13.729601793Z
   session_id: 01a2507142ed
+  changes: []
+- id: 01a2508a-3c26-7ee3-830a-c5da14c26a65
+  author: joe
+  timestamp: 2026-12-07T12:46:06.374487567Z
+  session_id: 01a2507a-436c-7282-bb93-20d3f6463e99
+  harness_version: 2.1.337 (Claude Code)
   changes: []
 filed_at:
   code_sha: fb6dc0bb1ab79497500bf6ea53ae351e27c6a839

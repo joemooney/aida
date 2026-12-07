@@ -1,5 +1,6 @@
 id: 01a24e58-2c66-7890-be6a-06394d432593
 spec_id: TASK-b6b1278890774ef993d2ebc327862470-2140
+agreed_id: TASK-4336
 title: 'STORY-HOME-919 slice 2: the train_ci setting and its decision, not used yet'
 description: |
   Part of STORY-HOME-919, after slice 1; the signoff comment of 2026-12-06 19:32 MST there is binding.
@@ -37,6 +38,13 @@ comments:
   modified_at: 2026-12-07T10:17:57.413649945Z
   session_id: 01a24fe1-c7c7-79f1-b1a0-f380fb10b342
   harness_version: 2.1.337 (Claude Code)
+history:
+- id: 01a2508a-3ba7-7193-a1e6-a8a8c80d6686
+  author: joe
+  timestamp: 2026-12-07T12:46:06.247214666Z
+  session_id: 01a2507a-436c-7282-bb93-20d3f6463e99
+  harness_version: 2.1.337 (Claude Code)
+  changes: []
 filed_at:
   code_sha: cb3b398b476c900cd02d1cad0c19f298cec77d84
   branch: main

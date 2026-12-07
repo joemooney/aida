@@ -1,5 +1,6 @@
 id: 01a24f09-94a0-7381-a13d-a4fb1f782335
 spec_id: BUG-dba5aefa4a8f4b11ae8f4609ac7dd19a-021
+agreed_id: BUG-2885
 title: session end files a review request although the PR already has a verdict at its head
 description: |
   `aida session end` files a new review request for a PR that already has a verdict at its current head. A reviewer could then repeat a finished review.
@@ -50,6 +51,12 @@ history:
   - field_name: status
     old_value: Draft
     new_value: Approved
+- id: 01a2508a-4791-7393-92ad-35e5c0dc6d09
+  author: joe
+  timestamp: 2026-12-07T12:46:09.297764495Z
+  session_id: 01a2507a-436c-7282-bb93-20d3f6463e99
+  harness_version: 2.1.337 (Claude Code)
+  changes: []
 filed_at:
   code_sha: eff190571d59c7ebc3dd5ca5181b7f7577efb017
   branch: main

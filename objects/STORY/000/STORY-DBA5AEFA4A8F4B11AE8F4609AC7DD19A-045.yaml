@@ -1,5 +1,6 @@
 id: 01a24ec6-66f0-7c91-b2b3-0e2ad6598a47
 spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-045
+agreed_id: STORY-3597
 title: Image paste works by default in interactive Claude seats, contained ones included
 description: |
   `aida agent new claude` in a person's terminal should allow pasting images like plain `claude` does, also when the seat is contained.
@@ -48,6 +49,12 @@ history:
 - id: 01a24ec6-d3a6-7601-9f7c-c53967dd9c16
   author: dirtlab
   timestamp: 2026-12-07T04:33:02.886632081Z
+  changes: []
+- id: 01a2508a-27b0-72a0-ae0c-647c61ddb571
+  author: joe
+  timestamp: 2026-12-07T12:46:01.136824937Z
+  session_id: 01a2507a-436c-7282-bb93-20d3f6463e99
+  harness_version: 2.1.337 (Claude Code)
   changes: []
 filed_at:
   code_sha: 29535c050608e6c9d7f25d43d81c06c32f976bfe

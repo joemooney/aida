@@ -1,5 +1,6 @@
 id: 01a24e93-5316-7451-a622-7eaf91b976a9
 spec_id: STORY-b6b1278890774ef993d2ebc327862470-922
+agreed_id: STORY-3611
 title: 'Review PR-5314: [AI:claude] chore(integration): safer and clearer claim refusals, rebuilt [promotion 104] (Refs TASK-3680)'
 description: |
   Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `(no-sess`) for branch `promote/integration-104b`.
@@ -47,6 +48,12 @@ history:
   - field_name: status
     old_value: Approved
     new_value: Completed
+- id: 01a2508a-2f03-7c72-8b3d-7340617b62bf
+  author: joe
+  timestamp: 2026-12-07T12:46:03.011358024Z
+  session_id: 01a2507a-436c-7282-bb93-20d3f6463e99
+  harness_version: 2.1.337 (Claude Code)
+  changes: []
 filed_at:
   code_sha: 3d9f16ddd08bc188fcd235592ccf6b402055d988
   branch: main

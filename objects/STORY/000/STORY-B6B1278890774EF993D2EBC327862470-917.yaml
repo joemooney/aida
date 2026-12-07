@@ -1,5 +1,6 @@
 id: 01a24d5a-f077-7d93-a71f-b66b99dc7b1b
 spec_id: STORY-b6b1278890774ef993d2ebc327862470-917
+agreed_id: STORY-3577
 title: 'Review PR-5243: [AI:claude] fix(reap): prove publication from origin''s objects when origin is ahead (TASK-4195)'
 description: |
   Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `(no-sess`) for branch `task-4195-reap-descendant-proof`.
@@ -49,6 +50,12 @@ history:
   - field_name: status
     old_value: Approved
     new_value: Rejected
+- id: 01a2508a-1c8d-7730-99c1-41720c74a7ae
+  author: joe
+  timestamp: 2026-12-07T12:45:58.285550041Z
+  session_id: 01a2507a-436c-7282-bb93-20d3f6463e99
+  harness_version: 2.1.337 (Claude Code)
+  changes: []
 filed_at:
   code_sha: ccd40f136b6e8f74f034f6866ad857a96a625d19
   branch: main

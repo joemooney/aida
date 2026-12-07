@@ -1,5 +1,6 @@
 id: 01a25042-4b84-7b22-b49c-bc2cebce9031
 spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-071
+agreed_id: STORY-3599
 title: 'Review PR-5345: [AI:codex] fix(seat): check the rework base in the main checkout (BUG-2865)'
 description: |
   Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a25009`) for branch `bug-2865-base-check`.
@@ -60,6 +61,12 @@ history:
   - field_name: status
     old_value: Draft
     new_value: Completed
+- id: 01a2508a-28af-7372-b938-b8eaea6572ce
+  author: joe
+  timestamp: 2026-12-07T12:46:01.391523623Z
+  session_id: 01a2507a-436c-7282-bb93-20d3f6463e99
+  harness_version: 2.1.337 (Claude Code)
+  changes: []
 filed_at:
   code_sha: 0955a6227d905b036e467a1e97d30541f0a94b61
   branch: main

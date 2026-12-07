@@ -1,5 +1,6 @@
 id: 01a24e56-352f-78f2-b17d-1589ad692101
 spec_id: TASK-b6b1278890774ef993d2ebc327862470-2139
+agreed_id: TASK-4338
 title: 'STORY-HOME-919 slice 1: full CI records the merge commit it tested'
 description: |
   Part of STORY-HOME-919; the signoff comment of 2026-12-06 19:32 MST there is binding (points 2 and 3).
@@ -539,6 +540,12 @@ history:
   - field_name: status
     old_value: NeedsAttention
     new_value: Approved
+- id: 01a2508a-3cd9-7673-970a-84552a690b9e
+  author: joe
+  timestamp: 2026-12-07T12:46:06.553746175Z
+  session_id: 01a2507a-436c-7282-bb93-20d3f6463e99
+  harness_version: 2.1.337 (Claude Code)
+  changes: []
 filed_at:
   code_sha: cb3b398b476c900cd02d1cad0c19f298cec77d84
   branch: main

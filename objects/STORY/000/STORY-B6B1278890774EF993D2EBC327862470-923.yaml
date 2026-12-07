@@ -1,5 +1,6 @@
 id: 01a24efb-c26f-7501-b640-a31991ba494c
 spec_id: STORY-b6b1278890774ef993d2ebc327862470-923
+agreed_id: STORY-3621
 title: 'Review Workbench: Searchable topbar project switcher and operator repo registry'
 description: |-
   ## Problem
@@ -64,6 +65,12 @@ history:
   - field_name: status
     old_value: Draft
     new_value: Approved
+- id: 01a2508a-34e5-7272-ba2c-dc52c513f8ab
+  author: joe
+  timestamp: 2026-12-07T12:46:04.517916732Z
+  session_id: 01a2507a-436c-7282-bb93-20d3f6463e99
+  harness_version: 2.1.337 (Claude Code)
+  changes: []
 filed_at:
   code_sha: eff190571d59c7ebc3dd5ca5181b7f7577efb017
   branch: main

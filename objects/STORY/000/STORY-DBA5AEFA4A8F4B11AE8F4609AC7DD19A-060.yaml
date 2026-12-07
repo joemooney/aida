@@ -1,5 +1,6 @@
 id: 01a24f6d-cd9a-7c82-abbd-c9869618827e
 spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-060
+agreed_id: STORY-3623
 title: 'Review PR-5334: [AI:codex] fix(ship): preserve staged seat publication evidence (Refs BUG-2827)'
 description: |
   Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a24f41`) for branch `bug-2827-s4`.
@@ -53,6 +54,12 @@ history:
   - field_name: status
     old_value: Draft
     new_value: Rejected
+- id: 01a2508a-3644-7421-b705-0fa61d32d754
+  author: joe
+  timestamp: 2026-12-07T12:46:04.868648002Z
+  session_id: 01a2507a-436c-7282-bb93-20d3f6463e99
+  harness_version: 2.1.337 (Claude Code)
+  changes: []
 filed_at:
   code_sha: 7f35b922f24b3cbfddcb9f17313a011110f5236d
   branch: main

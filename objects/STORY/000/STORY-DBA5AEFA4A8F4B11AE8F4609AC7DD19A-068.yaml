@@ -1,5 +1,6 @@
 id: 01a24ffc-bf5e-7843-8720-125705d93c1c
 spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-068
+agreed_id: STORY-3583
 title: 'Review PR-5343: [AI:codex] fix(sync): keep a status change that only one side made (Refs BUG-dba5aefa4a8f4b11ae8f4609ac7dd19a-022)'
 description: |
   Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a24fd1`) for branch `bug-pull-merge-status`.
@@ -50,6 +51,12 @@ history:
   - field_name: status
     old_value: Draft
     new_value: Completed
+- id: 01a2508a-2064-70d0-8c7a-a90a7c66f8e8
+  author: joe
+  timestamp: 2026-12-07T12:45:59.268398066Z
+  session_id: 01a2507a-436c-7282-bb93-20d3f6463e99
+  harness_version: 2.1.337 (Claude Code)
+  changes: []
 filed_at:
   code_sha: 503bc8cdaabf98d540708a89ae8a196736087044
   branch: main

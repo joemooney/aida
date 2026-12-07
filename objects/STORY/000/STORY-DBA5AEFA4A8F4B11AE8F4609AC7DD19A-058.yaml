@@ -1,5 +1,6 @@
 id: 01a24f38-3434-72e1-8ce6-aebc48149f3c
 spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-058
+agreed_id: STORY-3581
 title: 'Review PR-5331: [AI:codex] perf(store): read session files once per author lookup (BUG-dba5aefa4a8f4b11ae8f4609ac7dd19a-019)'
 description: |
   Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a24f1a`) for branch `bug-catalog-session-scan`.
@@ -76,6 +77,12 @@ history:
   - field_name: status
     old_value: Draft
     new_value: Completed
+- id: 01a2508a-1f28-7a31-a971-c61ecd8e2d3c
+  author: joe
+  timestamp: 2026-12-07T12:45:58.952561052Z
+  session_id: 01a2507a-436c-7282-bb93-20d3f6463e99
+  harness_version: 2.1.337 (Claude Code)
+  changes: []
 filed_at:
   code_sha: 85778c58c764c773fbe89a2d10476399107d5b5e
   branch: main

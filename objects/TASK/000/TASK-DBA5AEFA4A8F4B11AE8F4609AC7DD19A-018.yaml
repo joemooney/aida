@@ -1,5 +1,6 @@
 id: 01a24d65-dece-7761-9b41-2a6049009eb7
 spec_id: TASK-dba5aefa4a8f4b11ae8f4609ac7dd19a-018
+agreed_id: TASK-4340
 title: Reviewer dispatch reports every worktree-removal failure (BUG-2760 slice 1)
 description: |
   Slice 1 of BUG-2760's revised sketch (2026-12-06), filed separately because AIDA allows one lane per spec and slice 2 runs beside it.
@@ -49,6 +50,12 @@ history:
   - field_name: status
     old_value: Draft
     new_value: Approved
+- id: 01a2508a-3ebc-7511-a6bd-57afc2fa0a22
+  author: joe
+  timestamp: 2026-12-07T12:46:07.036850639Z
+  session_id: 01a2507a-436c-7282-bb93-20d3f6463e99
+  harness_version: 2.1.337 (Claude Code)
+  changes: []
 filed_at:
   code_sha: ccd40f136b6e8f74f034f6866ad857a96a625d19
   branch: main

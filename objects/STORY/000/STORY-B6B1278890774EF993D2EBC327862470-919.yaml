@@ -1,5 +1,6 @@
 id: 01a24e4e-9ba7-7781-855d-ce02edf1e415
 spec_id: STORY-b6b1278890774ef993d2ebc327862470-919
+agreed_id: STORY-3607
 title: Project setting to skip the train's second CI run when the PR's full CI already proves the result
 description: |
   Today every PR pays for full CI twice: once at its own head and once on the landing train. On 2026-12-06 the operator decided to merge directly when the second run would prove nothing new. That is done by scripts in the advisor's session, so it ends with that session. This makes it a project setting (operator decision, 19:20 MST).
@@ -121,6 +122,12 @@ history:
   - field_name: status
     old_value: Draft
     new_value: Approved
+- id: 01a2508a-2cae-7913-8a7a-1d461bb577a0
+  author: joe
+  timestamp: 2026-12-07T12:46:02.414913800Z
+  session_id: 01a2507a-436c-7282-bb93-20d3f6463e99
+  harness_version: 2.1.337 (Claude Code)
+  changes: []
 filed_at:
   code_sha: c70f8ac2f9ad0a3e40c4d44aa783c7039766fc7c
   branch: main

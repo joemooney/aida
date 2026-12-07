@@ -1,5 +1,6 @@
 id: 01a24f36-2b88-7803-9744-cd0a6010a9e0
 spec_id: BUG-dba5aefa4a8f4b11ae8f4609ac7dd19a-022
+agreed_id: BUG-2880
 title: Store merge drops a later Completed in favour of an automatic lane-recovery reset
 description: |
   When a spec is closed while an automatic job resets its status, the store merge keeps the automatic reset and drops the later Completed. The finished spec then shows Approved, and a lane can start on it again.
@@ -243,6 +244,12 @@ history:
   - field_name: status
     old_value: Done
     new_value: Completed
+- id: 01a2508a-43f3-7d31-9a90-bf88d91b1416
+  author: joe
+  timestamp: 2026-12-07T12:46:08.371042074Z
+  session_id: 01a2507a-436c-7282-bb93-20d3f6463e99
+  harness_version: 2.1.337 (Claude Code)
+  changes: []
 filed_at:
   code_sha: 85778c58c764c773fbe89a2d10476399107d5b5e
   branch: main

@@ -1,5 +1,6 @@
 id: 01a24f7e-88b9-7c41-aa8a-90b3639c2263
 spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-062
+agreed_id: STORY-3588
 title: 'Review PR-5335: [AI:codex] feat(ci): verify the merge commit FULL CI tested (TASK-b6b1278890774ef993d2ebc327862470-2139)'
 description: |
   Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a24f4c`) for branch `ci-tested-merge-reader`.
@@ -37,6 +38,12 @@ history:
   - field_name: status
     old_value: Draft
     new_value: Completed
+- id: 01a2508a-231a-7e82-ad79-0dce3dc2fb1b
+  author: joe
+  timestamp: 2026-12-07T12:45:59.962664919Z
+  session_id: 01a2507a-436c-7282-bb93-20d3f6463e99
+  harness_version: 2.1.337 (Claude Code)
+  changes: []
 filed_at:
   code_sha: 7f35b922f24b3cbfddcb9f17313a011110f5236d
   branch: main

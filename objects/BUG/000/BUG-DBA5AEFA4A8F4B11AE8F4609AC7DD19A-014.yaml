@@ -1,5 +1,6 @@
 id: 01a24e9f-d50d-7bc2-9989-5c5f1f9be345
 spec_id: BUG-dba5aefa4a8f4b11ae8f4609ac7dd19a-014
+agreed_id: BUG-2881
 title: aida intent process can write a spec twice after a kill, and recovery sometimes needs a person
 description: |
   Found by the loopback test SPIKE-717 (defects 6, 7, 8 and 14), binary c84b9a37020.
@@ -92,6 +93,12 @@ history:
   - field_name: status
     old_value: Draft
     new_value: Approved
+- id: 01a2508a-4493-7431-97a5-24e3b94d120f
+  author: joe
+  timestamp: 2026-12-07T12:46:08.531713041Z
+  session_id: 01a2507a-436c-7282-bb93-20d3f6463e99
+  harness_version: 2.1.337 (Claude Code)
+  changes: []
 filed_at:
   code_sha: d59399faf948dd8e95a47774b80d59eeccf56f05
   branch: main

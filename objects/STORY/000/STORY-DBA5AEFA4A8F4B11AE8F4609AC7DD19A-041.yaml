@@ -1,5 +1,6 @@
 id: 01a24e75-5141-7ab0-b5b8-3d558eec4071
 spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-041
+agreed_id: STORY-3598
 title: 'Review PR-5311: [AI:codex] fix(ship): recheck seat spec status after bundling (Refs BUG-2827)'
 description: |
   Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a24e3e`) for branch `bug-2827-s3`.
@@ -62,6 +63,12 @@ history:
   - field_name: status
     old_value: Draft
     new_value: Completed
+- id: 01a2508a-2831-73c3-994a-b268a50f6884
+  author: joe
+  timestamp: 2026-12-07T12:46:01.265591003Z
+  session_id: 01a2507a-436c-7282-bb93-20d3f6463e99
+  harness_version: 2.1.337 (Claude Code)
+  changes: []
 filed_at:
   code_sha: d59399faf948dd8e95a47774b80d59eeccf56f05
   branch: main

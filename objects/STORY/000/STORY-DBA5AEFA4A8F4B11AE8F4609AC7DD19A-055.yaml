@@ -1,5 +1,6 @@
 id: 01a24f24-bb81-79d0-8856-a4bdd56097e4
 spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-055
+agreed_id: STORY-3601
 title: 'Review PR-5327: [AI:codex] fix(review): arm merge holds for Refs-only refusals (Refs BUG-2864)'
 description: |
   Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a24eed`) for branch `bug-2864-s1`.
@@ -36,6 +37,12 @@ history:
   author: dirtlab
   timestamp: 2026-12-07T06:15:46.213592987Z
   session_id: 01a24eeda614
+  changes: []
+- id: 01a2508a-29a8-7980-81ff-3c2afa5c0b6d
+  author: joe
+  timestamp: 2026-12-07T12:46:01.640681831Z
+  session_id: 01a2507a-436c-7282-bb93-20d3f6463e99
+  harness_version: 2.1.337 (Claude Code)
   changes: []
 filed_at:
   code_sha: 85778c58c764c773fbe89a2d10476399107d5b5e

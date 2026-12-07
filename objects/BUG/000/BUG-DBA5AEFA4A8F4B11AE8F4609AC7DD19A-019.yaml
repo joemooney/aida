@@ -1,5 +1,6 @@
 id: 01a24ee8-ab3c-72f2-a8b1-8c6fa4468fbe
 spec_id: BUG-dba5aefa4a8f4b11ae8f4609ac7dd19a-019
+agreed_id: BUG-2889
 title: Comments and edits re-read every session file once per expired claim
 description: |
   On a machine with many expired claims, most comments and edits spend about a minute re-reading the same files to find the author's name.
@@ -142,6 +143,12 @@ history:
   - field_name: status
     old_value: Done
     new_value: Completed
+- id: 01a2508a-4a2f-70f2-9c3b-af8f7bda1615
+  author: joe
+  timestamp: 2026-12-07T12:46:09.967462232Z
+  session_id: 01a2507a-436c-7282-bb93-20d3f6463e99
+  harness_version: 2.1.337 (Claude Code)
+  changes: []
 filed_at:
   code_sha: 29535c050608e6c9d7f25d43d81c06c32f976bfe
   branch: main

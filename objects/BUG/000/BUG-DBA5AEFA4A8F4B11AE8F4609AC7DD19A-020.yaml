@@ -1,5 +1,6 @@
 id: 01a24eef-e5c3-74f2-be10-0ef229cadc2b
 spec_id: BUG-dba5aefa4a8f4b11ae8f4609ac7dd19a-020
+agreed_id: BUG-2888
 title: The merge train can't resolve a spec named by its short node label
 description: |
   The merge train refuses a PR with "what the PR ships could not be resolved to specs in the store" when its branch or title names the spec in the short node form, such as TASK-HOME-2139. The spec exists, and other commands accept that form.
@@ -63,6 +64,12 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a2508a-4991-78e1-9e0f-316e592537e1
+  author: joe
+  timestamp: 2026-12-07T12:46:09.809428609Z
+  session_id: 01a2507a-436c-7282-bb93-20d3f6463e99
+  harness_version: 2.1.337 (Claude Code)
+  changes: []
 filed_at:
   code_sha: 29535c050608e6c9d7f25d43d81c06c32f976bfe
   branch: main

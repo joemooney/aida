@@ -1,5 +1,6 @@
 id: 01a24e74-9166-7e81-8482-de3e7cade434
 spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-040
+agreed_id: STORY-3618
 title: 'Review PR-5310: [AI:codex] fix(leases): scope pickup recovery hints to the scanned lease (Refs TASK-3680)'
 description: |
   Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a24e45`) for branch `task-3680-s2`.
@@ -62,6 +63,12 @@ history:
   - field_name: status
     old_value: Draft
     new_value: Completed
+- id: 01a2508a-332d-7cb2-b3a9-3de0c7f8e3dc
+  author: joe
+  timestamp: 2026-12-07T12:46:04.077469510Z
+  session_id: 01a2507a-436c-7282-bb93-20d3f6463e99
+  harness_version: 2.1.337 (Claude Code)
+  changes: []
 filed_at:
   code_sha: d59399faf948dd8e95a47774b80d59eeccf56f05
   branch: main

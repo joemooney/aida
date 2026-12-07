@@ -1,5 +1,6 @@
 id: 01a24f50-aafd-7233-93c4-a86776ceb497
 spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-059
+agreed_id: STORY-3606
 title: 'Review PR-5332: [AI:codex] ci(actions): drop the FAST Rust cache (Refs BUG-2871)'
 description: |
   Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a24f3d`) for branch `bug-2871-drop-fast-cache`.
@@ -50,6 +51,12 @@ history:
   - field_name: status
     old_value: Draft
     new_value: Completed
+- id: 01a2508a-2c32-7c30-a8fa-2ec71a424596
+  author: joe
+  timestamp: 2026-12-07T12:46:02.290234209Z
+  session_id: 01a2507a-436c-7282-bb93-20d3f6463e99
+  harness_version: 2.1.337 (Claude Code)
+  changes: []
 filed_at:
   code_sha: 85778c58c764c773fbe89a2d10476399107d5b5e
   branch: main

@@ -1,5 +1,6 @@
 id: 01a24d64-e334-7812-bc40-ce4a3245f38c
 spec_id: STORY-b6b1278890774ef993d2ebc327862470-918
+agreed_id: STORY-3594
 title: 'Review PR-5255: feat(review): pluggable WorkItemProvider and Workbench Work Items view (STORY-HOME-910)'
 description: |
   Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `(no-sess`) for branch `story-home-910-work-item-provider`.
@@ -65,6 +66,12 @@ history:
   - field_name: status
     old_value: Approved
     new_value: Completed
+- id: 01a2508a-261c-7142-82bb-ace80407437d
+  author: joe
+  timestamp: 2026-12-07T12:46:00.732325699Z
+  session_id: 01a2507a-436c-7282-bb93-20d3f6463e99
+  harness_version: 2.1.337 (Claude Code)
+  changes: []
 filed_at:
   code_sha: ccd40f136b6e8f74f034f6866ad857a96a625d19
   branch: main

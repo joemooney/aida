@@ -1,5 +1,6 @@
 id: 01a24f46-b920-74d2-915b-20e6f5800e58
 spec_id: BUG-dba5aefa4a8f4b11ae8f4609ac7dd19a-023
+agreed_id: BUG-2882
 title: Git safety hook asks for the user's confirmation but can never accept it
 description: |
   The git safety hook tells agents to get the user's confirmation, but has no way to accept one. The agent asks, the user says yes, and the same command is refused again.
@@ -43,6 +44,12 @@ history:
   - field_name: status
     old_value: Draft
     new_value: Approved
+- id: 01a2508a-4552-7660-ad43-35fa3ceb81f0
+  author: joe
+  timestamp: 2026-12-07T12:46:08.722137630Z
+  session_id: 01a2507a-436c-7282-bb93-20d3f6463e99
+  harness_version: 2.1.337 (Claude Code)
+  changes: []
 filed_at:
   code_sha: 85778c58c764c773fbe89a2d10476399107d5b5e
   branch: main

@@ -1,5 +1,6 @@
 id: 01a24f30-6a95-79a0-b093-beb36268509e
 spec_id: STORY-b6b1278890774ef993d2ebc327862470-925
+agreed_id: STORY-3625
 title: 'Review Workbench: Multi-file relatedLocations jump links on findings'
 description: |-
   ## Problem
@@ -96,6 +97,12 @@ history:
   - field_name: status
     old_value: Draft
     new_value: Approved
+- id: 01a2508a-3760-7420-acfb-af7b114e0e52
+  author: joe
+  timestamp: 2026-12-07T12:46:05.152348073Z
+  session_id: 01a2507a-436c-7282-bb93-20d3f6463e99
+  harness_version: 2.1.337 (Claude Code)
+  changes: []
 filed_at:
   code_sha: 85778c58c764c773fbe89a2d10476399107d5b5e
   branch: main

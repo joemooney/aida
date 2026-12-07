@@ -1,5 +1,6 @@
 id: 01a24e68-0d51-7e50-b26c-77f96d7cfa7b
 spec_id: STORY-b6b1278890774ef993d2ebc327862470-920
+agreed_id: STORY-3619
 title: 'Review PR-5287: [AI:antigravity] feat(review): PR comment preview with Copy Markdown (Refs STORY-3557)'
 description: |
   Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `(no-sess`) for branch `story-home-914-publish-pr-modal`.
@@ -53,6 +54,12 @@ history:
   - field_name: status
     old_value: Approved
     new_value: Completed
+- id: 01a2508a-33b7-7961-a39e-aaac79542023
+  author: joe
+  timestamp: 2026-12-07T12:46:04.215861958Z
+  session_id: 01a2507a-436c-7282-bb93-20d3f6463e99
+  harness_version: 2.1.337 (Claude Code)
+  changes: []
 filed_at:
   code_sha: cb3b398b476c900cd02d1cad0c19f298cec77d84
   branch: main

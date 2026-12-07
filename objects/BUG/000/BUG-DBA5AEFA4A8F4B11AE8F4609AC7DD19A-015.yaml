@@ -1,5 +1,6 @@
 id: 01a24e9f-f2f0-76e0-a9f3-619f25039ee9
 spec_id: BUG-dba5aefa4a8f4b11ae8f4609ac7dd19a-015
+agreed_id: BUG-2883
 title: aida intent publish reports success when nothing was sent, and list does not say how old its view is
 description: |
   Found by the loopback test SPIKE-717 (defects 5, 9 and 13), binary c84b9a37020.
@@ -27,6 +28,13 @@ modified_at: 2026-12-07T03:50:34.992637392Z
 req_type: Bug
 tags:
 - intent
+history:
+- id: 01a2508a-4633-7211-971d-9fcba7b73d4c
+  author: joe
+  timestamp: 2026-12-07T12:46:08.947133636Z
+  session_id: 01a2507a-436c-7282-bb93-20d3f6463e99
+  harness_version: 2.1.337 (Claude Code)
+  changes: []
 filed_at:
   code_sha: d59399faf948dd8e95a47774b80d59eeccf56f05
   branch: main

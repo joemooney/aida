@@ -1,5 +1,6 @@
 id: 01a24f13-681b-7161-a138-446075fb90b5
 spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-053
+agreed_id: STORY-3587
 title: 'Review PR-5325: [AI:codex] fix(node): publish labels to mirrors only after origin (BUG-dba5aefa4a8f4b11ae8f4609ac7dd19a-017)'
 description: |
   Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a24edb`) for branch `bug-alias-origin-first`.
@@ -48,6 +49,12 @@ history:
   - field_name: status
     old_value: Draft
     new_value: Completed
+- id: 01a2508a-22a1-78c1-a62a-6bd7ae3d5de8
+  author: joe
+  timestamp: 2026-12-07T12:45:59.841160579Z
+  session_id: 01a2507a-436c-7282-bb93-20d3f6463e99
+  harness_version: 2.1.337 (Claude Code)
+  changes: []
 filed_at:
   code_sha: eff190571d59c7ebc3dd5ca5181b7f7577efb017
   branch: main

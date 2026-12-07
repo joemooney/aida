@@ -1,5 +1,6 @@
 id: 01a24ed6-4b15-7550-ad90-a3b54f3387ee
 spec_id: BUG-dba5aefa4a8f4b11ae8f4609ac7dd19a-018
+agreed_id: BUG-2887
 title: A store write completes an interrupted reconcile merge without the check for lost specs
 description: |
   If `aida remote reconcile` is killed during its union merge, the store worktree keeps an unfinished merge. The next store write, for example `aida add`, then completes that merge inside its own commit. The check that no spec is lost and the check for colliding ID blocks run only in `reconcile`, so nobody runs them on that commit. Reproduced by the node-communication session in a throwaway repository (SPIKE-717).
@@ -265,6 +266,12 @@ history:
   - field_name: status
     old_value: NeedsAttention
     new_value: Approved
+- id: 01a2508a-48be-7342-a8e7-a89bf61018f2
+  author: joe
+  timestamp: 2026-12-07T12:46:09.598267331Z
+  session_id: 01a2507a-436c-7282-bb93-20d3f6463e99
+  harness_version: 2.1.337 (Claude Code)
+  changes: []
 filed_at:
   code_sha: 29535c050608e6c9d7f25d43d81c06c32f976bfe
   branch: main

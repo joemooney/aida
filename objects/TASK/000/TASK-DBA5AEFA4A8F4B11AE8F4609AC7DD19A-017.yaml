@@ -1,5 +1,6 @@
 id: 01a24d5c-f766-76c3-b93f-f21e8c9bbf4c
 spec_id: TASK-dba5aefa4a8f4b11ae8f4609ac7dd19a-017
+agreed_id: TASK-4341
 title: Agent command hook blocks a recursive delete of a real Git checkout
 description: |
   On 2026-12-05 at 20:11 an agent ran `rm -rf` on a `clone=` path printed in an AIDA refusal. The path was dell1's primary checkout. Every seat borrowed objects from it, so lanes stopped until it was restored. BUG-2844 makes AIDA's own clean-up safe, but nothing in it stops a raw `rm` typed by an agent.
@@ -44,6 +45,12 @@ history:
   - field_name: status
     old_value: Draft
     new_value: Approved
+- id: 01a2508a-3f47-7a41-a1b3-a26f04c9cc84
+  author: joe
+  timestamp: 2026-12-07T12:46:07.175614642Z
+  session_id: 01a2507a-436c-7282-bb93-20d3f6463e99
+  harness_version: 2.1.337 (Claude Code)
+  changes: []
 filed_at:
   code_sha: ccd40f136b6e8f74f034f6866ad857a96a625d19
   branch: main

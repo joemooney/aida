@@ -1,5 +1,6 @@
 id: 01a24dd1-51a0-7372-8c47-11366c6e01b9
 spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-034
+agreed_id: STORY-3604
 title: 'Review PR-5298: [AI:codex] fix(ship): recheck bundled trailers and resolve PR title spec IDs (Refs BUG-2827)'
 description: |
   Auto-filed by `aida session end` (backup trigger) (session `01a24d98`) for branch `bug-2827-s2`.
@@ -61,6 +62,12 @@ history:
   - field_name: status
     old_value: Draft
     new_value: Rejected
+- id: 01a2508a-2b2a-7bf0-b863-8aa68dbf8364
+  author: joe
+  timestamp: 2026-12-07T12:46:02.026454960Z
+  session_id: 01a2507a-436c-7282-bb93-20d3f6463e99
+  harness_version: 2.1.337 (Claude Code)
+  changes: []
 filed_at:
   code_sha: ccd40f136b6e8f74f034f6866ad857a96a625d19
   branch: main

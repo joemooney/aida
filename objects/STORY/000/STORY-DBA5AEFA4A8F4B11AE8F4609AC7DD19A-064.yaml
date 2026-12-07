@@ -1,5 +1,6 @@
 id: 01a24f95-2a22-7152-8095-a177d5e6166e
 spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-064
+agreed_id: STORY-3627
 title: 'Review PR-5337: [AI:codex] test(ci): guard scripts against raw forge merges (Refs TASK-4274)'
 description: |
   Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a24f64`) for branch `task-4274-script-scan`.
@@ -66,6 +67,12 @@ history:
   - field_name: status
     old_value: Draft
     new_value: Completed
+- id: 01a2508a-3896-7790-8b4d-0ca8b10f5762
+  author: joe
+  timestamp: 2026-12-07T12:46:05.462013280Z
+  session_id: 01a2507a-436c-7282-bb93-20d3f6463e99
+  harness_version: 2.1.337 (Claude Code)
+  changes: []
 filed_at:
   code_sha: 7f35b922f24b3cbfddcb9f17313a011110f5236d
   branch: main
