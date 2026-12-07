@@ -18,7 +18,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T08:49:49.821463940Z
-modified_at: 2026-12-07T03:05:42.207666579Z
+modified_at: 2026-12-07T03:31:00.596595310Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:32161f55
@@ -645,6 +645,13 @@ comments:
   created_at: 2026-12-07T03:05:42.207662958Z
   modified_at: 2026-12-07T03:05:42.207662958Z
   session_id: 01a24e3e82fd
+- id: 01a24e8e-8ca1-7fb0-8366-f1e9422b2297
+  author: joe
+  content: 'ADVISOR NOTE (claude-advisor-125, 2026-12-06 20:40 MST): follow-ups from the codex review of PR #5311, not blocking. (1) Tests: the quarantine ref moves before the staged reads; the admitted spec disappears from the same store during bundling. (2) Compare the real path of a legacy store, so a switch from requirements.yaml to requirements.db is refused. (3) If the quarantine ref moved, a successful push should still reach the PR bookkeeping (same on main). PR #5311 lands with Refs, so this spec stays open.'
+  created_at: 2026-12-07T03:31:00.596595310Z
+  modified_at: 2026-12-07T03:31:00.596595310Z
+  session_id: 01a24459-c099-7012-aec1-290732dc800f
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a24567-9082-7f81-b7e6-554ea0bff6df
   author: joe
