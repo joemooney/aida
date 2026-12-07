@@ -12,7 +12,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-29T16:12:57.273132665Z
-modified_at: 2026-12-07T02:12:48.099060973Z
+modified_at: 2026-12-07T02:50:17.391474298Z
 req_type: Task
 tags:
 - carried-from:BUG-2698
@@ -736,6 +736,27 @@ comments:
   modified_at: 2026-12-07T02:03:51.905011645Z
   session_id: 01a24459-c099-7012-aec1-290732dc800f
   harness_version: 2.1.337 (Claude Code)
+- id: 01a24e68-c01e-78a0-aed2-5983eeb3d754
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: 9ca6d6387e3ca6f6b73c3bd483fe00a57c472919
+
+    I reviewed the merge-base diff from `origin/main` and the native seat's 90-line working diff. The proposed commit is a partial slice against integration.
+
+    - Lease classification and recovery [evidence: behavioral-test]. `bug_2698_lease_refusal_tests.rs:159` and the existing BUG-2698 fixtures check explicit true and false, missing metadata, and malformed metadata. The refusal names the actual file for inspection when its ID or kind cannot select it safely. The matrix includes a prefixed explicit-false blocker with a different lease occupying its canonical filename, shell syntax, an option-like ID, and an uppercase ID that the existing positional selector would route as a spec.
+    - Host and path display [evidence: behavioral-test]. `coordination.rs:2917` and the checkout-kind matrix check `?` for all three checkout labels, same-host malformed lease and lane record refusals, and a redacted Git error. `bug_1621_watch_redrive_tests.rs:703` checks primary and legacy drain holders and the legacy deletion warning.
+    - Authority [evidence: manual-inspection]. Searched all call sites of `LeaseRefusalEvidence` and `list_leases_strict_all_with_paths`. The new value is consumed by the pickup refusal renderer. The ordinary strict lists discard the kind and the pickup guard checks branch ownership before rendering. Session-end, reclaim, and release use their existing selectors.
+    - Deferred by the advisor ruling: non-UTF-8 checkout paths, kind on new locks, and raw command text in lock refusals. This slice supplies Refs credit for TASK-3680.
+
+    Validation on the restored diff: nine targeted tests passed, formatting passed, and the ratchet manifest matched 367 tests. FAST CI passed 48 gates. The CI guards passed 55 tests and the gate-path and command-registry checks passed 75.
+
+    Mutation results for the PR body: removing the safeguards caused all six probes to fail as expected (rc 101). The individual failures were the conflicting canonical filename (a), shell syntax and leading dash (b), non-boolean metadata (c), blank-host marker (d), and the uppercase spec-shaped selector. The original diff was restored byte-for-byte.
+  created_at: 2026-12-07T02:50:17.391474298Z
+  modified_at: 2026-12-07T02:50:17.391474298Z
+  session_id: 01a24e45c269
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a22875-7113-71a2-af04-b7b0d380f50e
   author: joe
