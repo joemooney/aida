@@ -1,6 +1,6 @@
 # Hub bridge as a monitored part of AIDA
 
-Owner: SPIKE-717. Status: slice 1 is approved, slices 2 and 3 in principle, the rest waits for signoff. Joe agreed on 2026-12-06 that GitLab-only store changes wait for his OK. Design only; the hourly bridge is unchanged.
+Owner: SPIKE-717. Status: slices 1 and 5 are approved, 2 and 3 in principle; 4, 6 and 7 wait for signoff. Joe agreed on 2026-12-06 that GitLab-only store changes wait for his OK. Design only; the hourly bridge is unchanged.
 
 ## What happens today
 
@@ -26,6 +26,8 @@ GitHub leads and GitLab follows. The automatic job only copies GitHub's store to
 | Equal | Record the time. | Nobody. |
 | GitLab behind | Push GitHub's exact commit to GitLab, fast-forward only. The email check runs first. | GitHub: only home credentials should be able to write its store. Verify this before the switch. |
 | GitLab ahead or split | Push nothing. If the next check sees it too, record both tips and route to the advisor once. Joe decides whether to run `aida remote reconcile --execute`. | Not GitLab: anyone who can push there could change specs at home. Author names and writer IDs prove nothing and are not used. |
+| Store branch missing on GitLab | Push nothing and route to the advisor. The job never creates the branch; a person does. | Not GitLab: a deleted branch must not look like a new mirror. |
+| Store branch missing on GitHub | Push nothing anywhere and route to the advisor. GitLab's copy never becomes the new store by itself. | Nobody, until a person has found out why it is gone. |
 | Hub down | Push nothing, retry on the next tick, route after one hour. | Nobody. Unreachable must never be read as "branch missing", as `remote_branch_head` does today. |
 
 - **One at a time.** The job and `remote reconcile --execute` share one lock file in the clone, so cron, tick and manual runs exclude each other. Only a clone with `bridge = true` runs the job. If two machines enable it, they repeat the same fast-forward, which is harmless.
@@ -51,30 +53,30 @@ At most 200 changed lines each, tests included. Tests use two local bare reposit
 
 | # | Change | Tests |
 |---|---|---|
-| 1 | `remote reconcile` pushes to `origin` first, and to mirrors only what `origin` accepted. Helps the cron line at once. | Another writer wins on `origin`: GitLab is unchanged. `origin` down: no mirror push. Normal run: both equal. |
-| 2 | Read-only probe with typed results (equal, behind, ahead, split, missing, unreachable) and the state file: `aida remote bridge --check`. | One per result. Hubs, store and store lock untouched. |
+| 1 | `remote reconcile` pushes to `origin` first, and to mirrors only what `origin` accepted or already has. Helps the cron line at once. A clone without `origin`, or one that may not push to it, behaves as before. Union merge, rollback, store lock, email check, number of attempts and exit codes stay as they are. | Another writer wins on `origin`: GitLab is unchanged. `origin` down: no mirror push. Normal run: both equal. No `origin`, and `origin` not a push hub: same as before. |
+| 2 | Read-only probe with typed results (equal, behind, ahead, split, missing on GitLab, missing on GitHub, unreachable) and the state file: `aida remote bridge --check`. | One per result. Hubs, store and store lock untouched. |
 | 3 | `aida remote bridge` and `aida status` show state and age. | Fresh, old, missing and damaged state file; JSON. |
-| 4 | The bridge job runs the probe and the fast-forward instead of `remote reconcile --execute`; shared lock file. | Behind: copied. Ahead or split: nothing pushed. New email address: refused. Two runs at once: one works. Store lock held by a test: the job still finishes. |
-| 5 | A node-label write goes to a mirror only after `origin` accepted it (see answer a). | `origin` down: the mirror is unchanged and the command names the retry. |
+| 4 | The bridge job runs the probe and the fast-forward instead of `remote reconcile --execute`; shared lock file. | Behind: copied. Ahead or split: nothing pushed. Branch missing on GitLab, and on GitHub: nothing pushed, no branch created. New email address: refused. Two runs at once: one works. Store lock held by a test: the job still finishes. |
+| 5 | A node-label write goes to a mirror only after `origin` accepted it (see answer a). May follow directly after slice 1; at most 120 lines, strict review. The first part is on main (#5325). | `origin` down: the mirror is unchanged and the command names the retry. |
 | 6 | Guard reports a silent bridge; each stop is routed once. | 44 and 46 minutes; same stop twice; a new stop after recovery. A split seen once is not routed; seen twice it is. |
 | 7 | Save and restore the cron line. | Enable then restore gives the same crontab text. |
 
 ## Switching over
 
 1. Land slice 1, keep cron and watch for 3 days. Expect no split that starts with the bridge's own push (now about 4 a day).
-2. Land slices 2 and 3 after those 3 days, then 4 to 7 once they are signed off. Compare `--check` with the cron log for a day.
+2. Land slices 2 and 3 after those 3 days, then 4, 6 and 7 once they are signed off. Slice 5 does not wait for this. Compare `--check` with the cron log for a day.
 3. Joe runs `aida remote bridge --enable`. Go back with `--restore-cron` if the bridge is silent for an hour or stops on a split it caused.
 
 ## Decisions needed
 
-- Advisor: sign off slices 4 to 7, using the answers below.
+- Advisor: sign off slices 4, 6 and 7, using the answers below.
 - Joe: the switch in step 3, because it changes the crontab. Decided on 2026-12-06: store changes that exist only on GitLab stop and wait for his OK.
 
 ## Answers to the advisor's questions
 
 **a. Can the direct mirror push send GitLab a commit that GitHub has not accepted?**
 - The normal store push cannot. `aida push` and `aida db sync --push` call `fan_out_store_mirror_push` only after `origin` accepted the push, with that exact commit. `mirror-sync` copies `origin`'s tip.
-- One path can: `publish_alias_write` (node labels) also pushes to the mirrors when `origin` is down or refuses for a reason other than a lost race. Slice 5 closes it.
+- One path can: `publish_alias_write` (node labels) also pushes to the mirrors when `origin` is down or refuses for a reason other than a lost race. Slice 5 closes it; its first part landed in #5325.
 - A clone set up with `push_hubs` without `origin`, or one that claims its IDs from GitLab, writes to GitLab by design. The new job stops on such a change, as Joe decided.
 - The 5 splits outside minutes 7 to 16 are all union merges, so `remote reconcile` made them too, started at other times (04:21, 03:19 and 21:48). Of all 63, 54 began with a union merge. The other 9 are ordinary commits of this clone that reached GitLab in minutes 7 to 12 and GitHub later. That fits a reconcile run that had nothing to merge, but the log has no times to prove it.
 
