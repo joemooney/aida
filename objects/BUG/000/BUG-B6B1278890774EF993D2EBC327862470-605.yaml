@@ -14,7 +14,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T05:02:39.123226385Z
-modified_at: 2026-12-07T05:19:09.591583859Z
+modified_at: 2026-12-07T06:16:30.375001541Z
 req_type: Bug
 comments:
 - id: 01a24ec6-de4e-79c0-b8d2-a08e116ed7a9
@@ -36,6 +36,37 @@ comments:
   modified_at: 2026-12-07T04:36:48.563530889Z
   session_id: 01a24459-c099-7012-aec1-290732dc800f
   harness_version: 2.1.337 (Claude Code)
+- id: 01a24f25-8cf8-7c52-8e89-26e412e5d454
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: eff190571d59c7ebc3dd5ca5181b7f7577efb017. The branch and origin/main were at the same commit. Reviewed the full pending diff against HEAD and checked for untracked additions. Stable patch ID c2cfbd83b35e2dce9d8b3138e10d1ce37f778f47. The patch is 148 additions and 2 deletions.
+
+    - AC1: [evidence: behavioral-test] `bug_2848_attended_display_preserves_the_rest_of_the_environment` exercises the real launch command constructor with an injected snapshot and compares the whole projected environment (aida-cli-lib/src/tests/story_2326_launch_tests.rs:64). The foreground generation path supplies terminal evidence for advisor, product, and integration seats (aida-cli-lib/src/agent_launch.rs:7687).
+    - AC2: [evidence: behavioral-test] `bug_2848_unattended_or_contained_launches`, `bug_2848_unknown_posture_stays_stripped`, and `bug_2848_fresh_headless_stays_stripped` exercise reviewer, background, false or unknown terminal, AIDA and native posture, contained parent, unknown posture text, and fresh print or headless routing (aida-cli-lib/src/tests/story_2326_launch_tests.rs:82).
+    - AC3: [evidence: configuration-validation] The per-vendor check admits only Claude, and the post-projection loop has exactly three literal names. The COMMON list is untouched and the positive test injects a D-Bus address (aida-cli-lib/src/vendors/profile.rs:167, aida-cli-lib/src/launch/spawn.rs:55).
+    - AC4: [evidence: behavioral-test] The positive test covers both three populated values and a sparse snapshot with one missing, one empty, and one whitespace-only value. The denial tests compare the entire environment with the default projection (aida-cli-lib/src/tests/story_2326_launch_tests.rs:64).
+    - AC5: [evidence: documentation-inspection] The host publication body states that pasting an image was not tried by hand. The operator checks image paste after updating AIDA and opening a new seat. Independent review follows publication.
+
+    Deep-pass findings: Reviewer comparison tolerates case and surrounding whitespace. Desktop variable names are exact. Values are passed as OS strings without shell interpretation or trimming. The test includes quotes, a backslash, Unicode, a newline, and a whitespace-only value. Unique keys in the captured snapshot and the fixed projection handle zero, one, and three values. Foreground input and output must be terminals and stdin must belong to the launcher’s foreground process group. A replaced program, missing terminal evidence, unknown posture, a headless marker, or a contained parent cannot opt in. The shared wrapper and fixture branches retain their existing environment handling. No existing test was modified.
+
+    Fix during verification: replaced two hardcoded temporary-path literals in the tests with synthetic values. The corrected tree passed `cargo fmt --all -- --check` and all 48 checks in `umask 022; make check-ci-fast`. The CI guard library ran 55 passing tests. Gate-path and command-registry filters ran 75 passing tests before the test-data-only correction.
+
+    Same-seat baseline was verified against the exact `origin/main` tree `de67348ac5c5b39a66c859cb20cac32e8401f738` using the lane runner's snapshot receipt. The first patch run reproduced a subset of the baseline failures. Its four BUG-2848 tests passed.
+
+    Final broad gate comparison, with exit 101 on both trees and identical failing test names:
+
+    ```text
+    Patch:       test result: FAILED. 408 passed; 56 failed; 4 ignored; 0 measured; 15140 filtered out; finished in 68.29s
+    origin/main: test result: FAILED. 404 passed; 56 failed; 4 ignored; 0 measured; 15140 filtered out; finished in 89.16s
+    ```
+
+    Same-seat job logs are `j20261207T055143701-2-0` (final patch) and `j20261207T052458901-2-0` (baseline). The four added tests passed on the final patch. Pasting an image still needs operator verification with the updated AIDA and a new Claude seat.
+  created_at: 2026-12-07T06:16:30.375001541Z
+  modified_at: 2026-12-07T06:16:30.375001541Z
+  session_id: 01a24ef05ae3
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a24eca-2de3-7ed3-a400-f0b198d6f836
   author: joe
