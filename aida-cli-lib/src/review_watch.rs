@@ -3315,7 +3315,7 @@ fn read_review_project_config(root: &Path) -> Result<toml::Table> {
     toml::from_str(&text).with_context(|| format!("parse {}", path.display()))
 }
 
-fn resolve_max_rounds(root: &Path) -> Result<usize> {
+pub(crate) fn resolve_max_rounds(root: &Path) -> Result<usize> {
     let config = read_review_project_config(root)?;
     let Some(review) = config.get("review") else {
         return Ok(DEFAULT_MAX_ROUNDS);
