@@ -25,7 +25,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T04:49:56.501636938Z
-modified_at: 2026-12-07T22:50:18.256764883Z
+modified_at: 2026-12-07T23:29:29.138358826Z
 req_type: Bug
 tags:
 - bridge
@@ -301,6 +301,30 @@ comments:
   modified_at: 2026-12-07T22:23:38.270548Z
   session_id: 01a2524c-d51e-79b1-ad0c-f2e46ff3bc77
   harness_version: 2.1.337 (Claude Code)
+- id: 01a252d7-44ea-7422-9c6f-08177f9b75be
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: c4daf84753d1e52a48431e4de2c47a1b7009b5b2. Reviewed the committed merge-base diff, the native working diff, and the full effective diff against origin/main 63978d0d7221c79d4ab7a78b0e1c8c95427e777a. Effective diff SHA-256 1dab6b00ae186251f88d70049ccfcff5d8b82fdd67200638d8307f70c1c662c2. Six modified paths, no untracked additions, 238 changed lines.
+
+    AC1: [evidence: behavioral-test] Execute fetches under the existing store write lock, after merge-state validation and before its normal merge path (aida-cli-lib/src/remote_create.rs:2879, aida-core/src/db/store_lock.rs:647). The reconcile regression checks HEAD, index, FETCH_HEAD, MERGE_HEAD, refs, and worktree files on abandonment. It also checks lock contention and successful completion of both concurrent reconciles.
+
+    AC2: [evidence: behavioral-test] The temporary-store dry-run regression checks the same JSON and exit status before and after aborting a deliberately abandoned merge (aida-cli-lib/src/remote_create.rs:4585). A direct comparison with the installed origin/main binary at 63978d0d72 matched parsed JSON with MERGE_HEAD present for both exit 2 and exit 0.
+
+    AC3: [evidence: behavioral-test] Doctor observes the marker with the store lock held (aida-core/src/db/store_lock.rs:428). The reconcile test calls doctor while the first reconcile is paused and the second is waiting (aida-cli-lib/src/remote_create.rs:4648). The mailbox regression checks the actionable finding and absence of store changes for both conflicted and conflict-free abandoned merges (aida-cli-lib/src/mailbox_store.rs:741).
+
+    AC4: [evidence: behavioral-test] An unlocked detached-write probe suppresses abort advice when MERGE_HEAD is present (aida-core/src/git_ops.rs:2558). The reconcile regression asserts the neutral merge diagnostic and the original genuine rebase advice. AIDA uses the normal lock-file provisioning on first acquisition. The follow-up inspection removed the execute path's pre-lock HEAD and ancestry probes, which could initialize Git hooks, and bounded the now-locked fetch to 60 seconds per hub.
+
+    The deep pass checked the shared diagnostic and doctor category, linked-worktree Git metadata, the identically named Git tag, nonregular MERGE_HEAD, missing and present hub tips, nested acquisition, overlapping writers, and contention. The doctor probe opens only the existing coordination file read-only and nonblocking, verifies it is a regular file, and reports only after taking the same exclusive flock used by writers. It performs no coordination-file creation, redo recovery, or writer bookkeeping. The fast gate identified two test environment reads. The harness now uses ExecContext and the exact environment ledger passes with zero additions. The store-writer inventory also passes with the read-only lock probe. Native publication is limited to a Refs-only declaration.
+
+    Remaining gap: A writer may die after a Git step removes MERGE_HEAD and before validation or publication. Still missing is the end-to-end save, abort, restore and CLI reconcile test with a pending canonical spec. Independent review follows host publication.
+
+    Validation to date: 429 core tests passed with one ignored, 124 CLI tests passed on the earlier lock-probe version, the focused launcher test passed after the pre-lock HEAD fix, 75 CLI gate tests passed, and the standalone source checks for formatting, structural rules, the 369-test ratchet set, ExecContext, and store-writer inventory passed. Final reruns are queued on the host compile slots. The initial full fast gate failed at the now-corrected ExecContext raw-read sites.
+  created_at: 2026-12-07T23:29:29.138358826Z
+  modified_at: 2026-12-07T23:29:29.138358826Z
+  session_id: 01a252b31bb2
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a24edc-f814-7870-8b6a-5f328c11bf71
   author: joe
