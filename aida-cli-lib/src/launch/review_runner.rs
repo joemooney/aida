@@ -1022,7 +1022,7 @@ thread_local! {
 /// other local account shares it as a primary group (matching
 /// `aida_core::store_hooks::private_primary_gid`). Computed once per process.
 // trace:TASK-3972 | ai:antigravity
-fn current_private_primary_gid() -> Option<u32> {
+pub(super) fn current_private_primary_gid() -> Option<u32> {
     static CACHED: std::sync::OnceLock<Option<u32>> = std::sync::OnceLock::new();
     *CACHED.get_or_init(|| {
         use std::ffi::CStr;
@@ -1099,7 +1099,7 @@ fn current_private_primary_gid() -> Option<u32> {
 ///   ancestor OR owned by `me` under `me`'s verified single-user private group.
 // trace:TASK-3972 | ai:antigravity
 #[allow(clippy::too_many_arguments)]
-fn check_owner_and_mode(
+pub(super) fn check_owner_and_mode(
     kind: &str,
     path: &Path,
     owner: u32,
@@ -1162,7 +1162,7 @@ fn validate_leaf_mode(path: &Path, md: &std::fs::Metadata) -> Result<()> {
 /// - Every higher ancestor must be neither world-writable nor shared-group-writable,
 ///   except a root-owned sticky directory (e.g. `/tmp` or `/dev/shm` mode `1777`).
 // trace:TASK-3972 | ai:antigravity
-fn validate_path_ancestors(path: &Path) -> Result<()> {
+pub(super) fn validate_path_ancestors(path: &Path) -> Result<()> {
     use std::os::unix::fs::MetadataExt;
     let Some(parent) = path.parent() else {
         bail!("review runner has no parent directory: {}", path.display());

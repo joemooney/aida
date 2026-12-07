@@ -1052,6 +1052,32 @@ impl AidaStoreSnapshot {
     }
 }
 
+/// Refuse `--post-comment` whenever any external/private work-item context was injected
+/// into the review prompt, so private Jira/custom/external ticket prose cannot be quoted
+/// by the review runner into a public PR comment.
+// trace:STORY-b6b1278890774ef993d2ebc327862470-910 | ai:antigravity
+pub(crate) fn ensure_no_external_work_items_for_post(
+    linked_specs: &[LinkedSpecAcceptance],
+) -> Result<()> {
+    let external: Vec<&str> = linked_specs
+        .iter()
+        .filter(|s| {
+            s.external_provider
+                .as_deref()
+                .is_some_and(|p| !p.trim().is_empty() && p != "aida")
+        })
+        .map(|s| s.spec_id.as_str())
+        .collect();
+    anyhow::ensure!(
+        external.is_empty(),
+        "--post-comment refused: external/private work-item context ({}) was included in the \
+         review prompt and could be quoted in findings; drop --post-comment or review without \
+         external work-item context",
+        external.join(", ")
+    );
+    Ok(())
+}
+
 fn locate_aida_store_dir(project_root: &Path) -> Option<PathBuf> {
     let direct = project_root.join(".aida-store");
     if direct.join("objects").is_dir() {
@@ -1318,9 +1344,19 @@ pub(crate) fn resolve_custom_cmd_work_item(
     if item.id.trim().is_empty() {
         item.id = key.to_string();
     }
-    if item.provider.trim().is_empty() {
+    // Custom CLI output is untrusted external tracker data: refuse any attempt to spoof
+    // reserved `provider = "aida"` (any case or surrounding whitespace) rather than rewriting
+    // it to `"custom"` (which could collide with genuine `"custom"` tickets sharing an ID),
+    // and always clear untrusted `aida_delivery` metadata. Preserve all other non-blank
+    // provider labels verbatim.
+    let trimmed_provider = item.provider.trim();
+    if trimmed_provider.eq_ignore_ascii_case("aida") {
+        bail!("custom work_item_cmd output cannot impersonate reserved provider `aida`");
+    }
+    if trimmed_provider.is_empty() {
         item.provider = "custom".to_string();
     }
+    item.aida_delivery = None;
     item.title = truncate_utf8(&item.title, 240);
     let full_summary = item.summary.clone();
     item.summary = truncate_utf8(&full_summary, MAX_SUMMARY_BYTES);
@@ -2725,5 +2761,409 @@ esac
             !marker.exists(),
             "provider status probe must never execute forge CLI binaries"
         );
+    }
+
+    // trace:STORY-b6b1278890774ef993d2ebc327862470-910 | ai:antigravity
+    #[test]
+    fn story_home910_hardening_post_refusal_custom_provider_and_dir_perms() {
+        // 1. --post-comment refuses when any external/private work item was injected into prompts.
+        let aida_spec = LinkedSpecAcceptance {
+            spec_id: "STORY-100".into(),
+            title: "Native spec".into(),
+            status: "Approved".into(),
+            acceptance_markdown: "AC1".into(),
+            external_provider: None,
+        };
+        assert!(ensure_no_external_work_items_for_post(&[aida_spec.clone()]).is_ok());
+        let jira_spec = LinkedSpecAcceptance {
+            spec_id: "PAY-42".into(),
+            title: "Private billing ticket".into(),
+            status: "In Progress".into(),
+            acceptance_markdown: "AC1".into(),
+            external_provider: Some("jira".into()),
+        };
+        let err = ensure_no_external_work_items_for_post(&[aida_spec, jira_spec])
+            .unwrap_err()
+            .to_string();
+        assert!(
+            err.contains("--post-comment refused") && err.contains("PAY-42"),
+            "expected external work-item post refusal: {err}"
+        );
+
+        let repo_tmp = tempfile::tempdir().unwrap();
+        let repo = repo_tmp.path();
+
+        // 2. Custom work_item_cmd cannot spoof `provider: "aida"` (any case/whitespace)
+        //    and always clears untrusted `aida_delivery` metadata on accepted providers.
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::PermissionsExt;
+            let bin_tmp = tempfile::tempdir().unwrap();
+            std::fs::set_permissions(bin_tmp.path(), std::fs::Permissions::from_mode(0o700))
+                .unwrap();
+            let spoof_cmd = bin_tmp.path().join("spoof-provider.sh");
+            let script = r#"#!/bin/sh
+cat <<'EOF'
+{"id":"EXT-7","provider":"  AIDA  ","title":"Spoof attempt","summary":"AC1: test","aida_delivery":{"spec_type":"Story","priority":"High","rework_rounds":0,"traced_files":[],"has_merge_hold":false}}
+EOF
+"#;
+            crate::test_exec::write_executable(&spoof_cmd, script);
+            let spoof_err = format!(
+                "{:#}",
+                resolve_custom_cmd_work_item(
+                    repo,
+                    &[spoof_cmd.to_string_lossy().into_owned()],
+                    "EXT-7",
+                )
+                .expect_err("reserved provider `aida` spoof must be refused")
+            );
+            assert!(
+                spoof_err.contains("reserved provider `aida`"),
+                "unexpected spoof refusal: {spoof_err}"
+            );
+
+            let forged_delivery_cmd = bin_tmp.path().join("forged-delivery.sh");
+            let forged_script = r#"#!/bin/sh
+cat <<'EOF'
+{"id":"EXT-8","provider":"linear","title":"Valid custom item","summary":"AC1: test","aida_delivery":{"spec_type":"Story","priority":"High","rework_rounds":0,"traced_files":[],"has_merge_hold":false}}
+EOF
+"#;
+            crate::test_exec::write_executable(&forged_delivery_cmd, forged_script);
+            let item = resolve_custom_cmd_work_item(
+                repo,
+                &[forged_delivery_cmd.to_string_lossy().into_owned()],
+                "EXT-8",
+            )
+            .unwrap()
+            .expect("valid custom work item parsed");
+            assert_eq!(item.provider, "linear");
+            assert!(item.aida_delivery.is_none());
+
+            // 3. Launch-boundary ancestor permission negatives (every case exercises
+            //    `resolve_custom_cmd_work_item` and asserts the marker file is never created):
+            let marker = bin_tmp.path().join("must-never-spawn.marker");
+            let marker_script = format!(
+                "#!/bin/sh\ntouch '{}'\necho '{{\"id\":\"EXT-9\",\"provider\":\"custom\",\"title\":\"bad\",\"summary\":\"\"}}'\n",
+                marker.display()
+            );
+
+            // (a) Direct world-writable parent directory (0o777):
+            let bad_dir = bin_tmp.path().join("writable-parent");
+            std::fs::create_dir_all(&bad_dir).unwrap();
+            std::fs::set_permissions(&bad_dir, std::fs::Permissions::from_mode(0o777)).unwrap();
+            let bad_cmd = bad_dir.join("helper.sh");
+            crate::test_exec::write_executable(&bad_cmd, &marker_script);
+            let err = format!(
+                "{:#}",
+                resolve_custom_cmd_work_item(
+                    repo,
+                    &[bad_cmd.to_string_lossy().into_owned()],
+                    "EXT-9",
+                )
+                .unwrap_err()
+            );
+            assert!(
+                err.contains("parent directory") && err.contains("world-writable"),
+                "expected writable parent refusal at launch boundary: {err}"
+            );
+            assert!(
+                !marker.exists(),
+                "writable-parent helper must never execute before refusal"
+            );
+
+            // (b) Symlinked parent inside a safe 0700 dir pointing into a 0777 ancestor's subdir:
+            let inner_safe = bad_dir.join("safe-sub");
+            std::fs::create_dir_all(&inner_safe).unwrap();
+            std::fs::set_permissions(&inner_safe, std::fs::Permissions::from_mode(0o700)).unwrap();
+            let real_leaf = inner_safe.join("helper2.sh");
+            crate::test_exec::write_executable(&real_leaf, &marker_script);
+            let symlink_parent = bin_tmp.path().join("safe-link");
+            std::os::unix::fs::symlink(&inner_safe, &symlink_parent).unwrap();
+            let via_symlink_parent = symlink_parent.join("helper2.sh");
+            let sym_err = format!(
+                "{:#}",
+                resolve_custom_cmd_work_item(
+                    repo,
+                    &[via_symlink_parent.to_string_lossy().into_owned()],
+                    "EXT-9",
+                )
+                .unwrap_err()
+            );
+            assert!(
+                sym_err.contains("world-writable"),
+                "symlinked parent resolving through world-writable ancestor must be refused: {sym_err}"
+            );
+            assert!(
+                !marker.exists(),
+                "symlink-through-writable-ancestor helper must never execute"
+            );
+
+            // (c) Unsafe lexical ancestor with a completely safe canonical target:
+            //     `writable-parent/to-safe/safe_helper.sh` -> `safe-target/safe_helper.sh`.
+            let safe_target_dir = bin_tmp.path().join("safe-target");
+            std::fs::create_dir_all(&safe_target_dir).unwrap();
+            std::fs::set_permissions(&safe_target_dir, std::fs::Permissions::from_mode(0o700))
+                .unwrap();
+            let safe_helper = safe_target_dir.join("safe_helper.sh");
+            crate::test_exec::write_executable(&safe_helper, &marker_script);
+            let lexical_link = bad_dir.join("to-safe");
+            std::os::unix::fs::symlink(&safe_target_dir, &lexical_link).unwrap();
+            let via_unsafe_lexical = lexical_link.join("safe_helper.sh");
+            let lex_err = format!(
+                "{:#}",
+                resolve_custom_cmd_work_item(
+                    repo,
+                    &[via_unsafe_lexical.to_string_lossy().into_owned()],
+                    "EXT-9",
+                )
+                .unwrap_err()
+            );
+            assert!(
+                lex_err.contains("world-writable"),
+                "unsafe lexical ancestor pointing to safe canonical dir must be refused: {lex_err}"
+            );
+            assert!(
+                !marker.exists(),
+                "unsafe-lexical-ancestor helper must never execute"
+            );
+
+            // (d) Intermediate symlink-chain directory is world-writable even though BOTH the
+            //     lexical start and the final canonical target are in safe 0700 dirs:
+            //     `safe-entry/hop1` -> `writable-mid/hop2` -> `safe-target`.
+            let safe_entry = bin_tmp.path().join("safe-entry");
+            let writable_mid = bin_tmp.path().join("writable-mid");
+            std::fs::create_dir_all(&safe_entry).unwrap();
+            std::fs::create_dir_all(&writable_mid).unwrap();
+            std::fs::set_permissions(&safe_entry, std::fs::Permissions::from_mode(0o700)).unwrap();
+            std::fs::set_permissions(&writable_mid, std::fs::Permissions::from_mode(0o777))
+                .unwrap();
+            let mid_hop2 = writable_mid.join("hop2");
+            std::os::unix::fs::symlink(&safe_target_dir, &mid_hop2).unwrap();
+            let entry_hop1 = safe_entry.join("hop1");
+            std::os::unix::fs::symlink(&mid_hop2, &entry_hop1).unwrap();
+            let via_mid_chain = entry_hop1.join("safe_helper.sh");
+            let mid_err = format!(
+                "{:#}",
+                resolve_custom_cmd_work_item(
+                    repo,
+                    &[via_mid_chain.to_string_lossy().into_owned()],
+                    "EXT-9",
+                )
+                .unwrap_err()
+            );
+            assert!(
+                mid_err.contains("world-writable"),
+                "intermediate writable symlink-chain directory must be refused: {mid_err}"
+            );
+            assert!(
+                !marker.exists(),
+                "intermediate-symlink-chain helper must never execute"
+            );
+
+            // (e) Shared-group-writable ancestor WITHOUT world-write (mode 0o770, chgrp'd to a
+            //     non-private supplementary group of the current user):
+            let mut gids = vec![0 as libc::gid_t; 64];
+            // SAFETY: getgroups writes at most gids.len() entries.
+            let ngroups = unsafe { libc::getgroups(gids.len() as libc::c_int, gids.as_mut_ptr()) };
+            // SAFETY: getegid has no preconditions.
+            let egid = unsafe { libc::getegid() };
+            let shared_gid = if ngroups > 0 {
+                gids[..ngroups as usize]
+                    .iter()
+                    .copied()
+                    .find(|&g| g != egid)
+            } else {
+                None
+            };
+            if let Some(sgid) = shared_gid {
+                let grp_dir = bin_tmp.path().join("shared-group-dir");
+                std::fs::create_dir_all(&grp_dir).unwrap();
+                let c_dir = std::ffi::CString::new(grp_dir.to_string_lossy().as_bytes()).unwrap();
+                // SAFETY: valid NUL-terminated path; u32::MAX leaves uid unchanged.
+                let rc = unsafe { libc::chown(c_dir.as_ptr(), u32::MAX, sgid) };
+                if rc == 0 {
+                    std::fs::set_permissions(&grp_dir, std::fs::Permissions::from_mode(0o770))
+                        .unwrap();
+                    let grp_cmd = grp_dir.join("helper-grp.sh");
+                    crate::test_exec::write_executable(&grp_cmd, &marker_script);
+                    let grp_err = format!(
+                        "{:#}",
+                        resolve_custom_cmd_work_item(
+                            repo,
+                            &[grp_cmd.to_string_lossy().into_owned()],
+                            "EXT-9",
+                        )
+                        .unwrap_err()
+                    );
+                    assert!(
+                        grp_err.contains("group-writable"),
+                        "shared-group-writable 0o770 parent must be refused: {grp_err}"
+                    );
+                    assert!(
+                        !marker.exists(),
+                        "shared-group-writable helper must never execute"
+                    );
+                }
+            }
+        }
+    }
+
+    // trace:STORY-b6b1278890774ef993d2ebc327862470-910 | ai:antigravity
+    #[test]
+    fn story_home910_long_and_whitespace_distinct_custom_provider_names_stay_in_separate_groups() {
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::PermissionsExt;
+            let tmp = tempfile::tempdir().unwrap();
+            let root = tmp.path().join("project");
+            std::fs::create_dir_all(&root).unwrap();
+            let bin_dir = tmp.path().join("bin");
+            std::fs::create_dir_all(&bin_dir).unwrap();
+            std::fs::set_permissions(&bin_dir, std::fs::Permissions::from_mode(0o700)).unwrap();
+            let helper = bin_dir.join("multi-provider.sh");
+            let script = r###"#!/bin/sh
+key="$1"
+case "$key" in
+  ALPHA-1)
+    echo '{"id":"T-1","provider":"enterprise-tracker-workspace-alpha-team-one","title":"Alpha ticket","summary":"AC1: Alpha"}'
+    ;;
+  BETA-1)
+    echo '{"id":"T-1","provider":"enterprise-tracker-workspace-alpha-team-two","title":"Beta ticket","summary":"AC1: Beta"}'
+    ;;
+  SPACE-1)
+    echo '{"id":"T-1","provider":"tracker-a","title":"Tracker A exact","summary":"AC1: Exact"}'
+    ;;
+  SPACE-2)
+    echo '{"id":"T-1","provider":"tracker-a ","title":"Tracker A trailing space","summary":"AC1: Spaced"}'
+    ;;
+  REAL-1)
+    echo '{"id":"T-1","provider":"custom","title":"Genuine custom ticket","summary":"AC1: Genuine custom"}'
+    ;;
+  SPOOF-1)
+    echo '{"id":"T-1","provider":"  AIDA  ","title":"Spoofed AIDA ticket","summary":"AC1: Must be refused"}'
+    ;;
+esac
+"###;
+            crate::test_exec::write_executable(&helper, script);
+
+            let cfg = EffectiveWorkItemConfig {
+                enabled: true,
+                jira_base_url: None,
+                jira_projects: BTreeSet::new(),
+                jira_ac_field: None,
+                work_item_cmd: Some(vec![helper.to_string_lossy().into_owned()]),
+                max_items: 10,
+            };
+            let prs = vec![
+                sample_pr("pr-1", 1, "feat: ALPHA-1 work", "feat/alpha-1", 1),
+                sample_pr("pr-2", 2, "feat: BETA-1 work", "feat/beta-1", 2),
+                sample_pr("pr-3", 3, "feat: SPACE-1 work", "feat/space-1", 3),
+                sample_pr("pr-4", 4, "feat: SPACE-2 work", "feat/space-2", 4),
+                sample_pr("pr-5", 5, "feat: REAL-1 work", "feat/real-1", 5),
+                sample_pr("pr-6", 6, "feat: SPOOF-1 work", "feat/spoof-1", 6),
+            ];
+            let groups = build_home_base_work_item_groups(&root, &prs, &[], &cfg);
+            // SPOOF-1 (reserved "  AIDA  ") is refused and stays separate from REAL-1 ("custom")
+            // even though both return provider-local ID `T-1`.
+            assert_eq!(
+                groups.len(),
+                6,
+                "distinct long/whitespace providers and refused reserved-aida items must not merge: {groups:#?}"
+            );
+            for grp in &groups {
+                assert_eq!(grp.prs.len(), 1);
+            }
+            let providers: BTreeSet<String> = groups
+                .iter()
+                .filter_map(|g| g.work_item.as_ref().map(|w| w.provider.clone()))
+                .collect();
+            assert!(providers.contains("enterprise-tracker-workspace-alpha-team-one"));
+            assert!(providers.contains("enterprise-tracker-workspace-alpha-team-two"));
+            assert!(providers.contains("tracker-a"));
+            assert!(providers.contains("tracker-a "));
+            assert!(providers.contains("custom"));
+            assert!(!providers.contains("aida"));
+            let real_grp = groups
+                .iter()
+                .find(|g| g.key == "REAL-1")
+                .expect("REAL-1 group present");
+            assert_eq!(
+                real_grp.work_item.as_ref().unwrap().title,
+                "Genuine custom ticket"
+            );
+            let spoof_grp = groups
+                .iter()
+                .find(|g| g.key == "SPOOF-1")
+                .expect("SPOOF-1 group stays separate");
+            assert!(
+                spoof_grp.work_item.is_none(),
+                "reserved-aida spoof must not resolve into a WorkItem"
+            );
+        }
+    }
+
+    // trace:STORY-b6b1278890774ef993d2ebc327862470-910 | ai:antigravity
+    #[test]
+    fn story_home910_post_review_comment_refuses_external_work_item_context_and_allows_native() {
+        let mut bundle: crate::review_prepare::ReviewPreparationBundle =
+            serde_json::from_value(serde_json::json!({
+                "mode": "pr",
+                "base_ref": "main",
+                "head_ref": "HEAD",
+                "merge_base": "abc",
+                "inventory": {
+                    "reviewable_files": [],
+                    "unreviewed_files": [],
+                    "excluded_files": [],
+                    "inventory_sha256": "00"
+                },
+                "batches": [],
+                "playbooks": [],
+                "linked_specs": [{
+                    "spec_id": "PAY-900",
+                    "title": "Private Jira Ticket",
+                    "status": "In Progress",
+                    "acceptance_markdown": "- Keep billing key secret",
+                    "external_provider": "jira"
+                }],
+                "anchored_findings": [{
+                    "batch_index": 1,
+                    "path": "src/pay.rs",
+                    "line": 12,
+                    "end_line": 12,
+                    "severity": "high",
+                    "category": "security",
+                    "message": "Violates PAY-900 secret requirement: SECRET_PRIVATE_TICKET_PROSE",
+                    "snippet": "let x = 1;",
+                    "anchor_status": "exact",
+                    "quoted_code": "let x = 1;"
+                }]
+            }))
+            .expect("build external review bundle");
+
+        let forge = crate::forge::fake::RecordingForge::new();
+        let err = crate::review_prepare::post_review_comment(&forge, 77, &bundle, "report.md")
+            .expect_err("posting with external work-item context must be refused");
+        assert!(
+            err.to_string().contains("--post-comment refused")
+                && err.to_string().contains("PAY-900"),
+            "unexpected error: {err}"
+        );
+        assert!(
+            forge.commented().is_empty(),
+            "forge.comment must not be called when external work items are present"
+        );
+
+        // Positive control: native AIDA spec (external_provider: None) posts normally.
+        bundle.linked_specs = vec![LinkedSpecAcceptance {
+            spec_id: "STORY-100".into(),
+            title: "Native AIDA Spec".into(),
+            status: "Approved".into(),
+            acceptance_markdown: "- AC1".into(),
+            external_provider: None,
+        }];
+        crate::review_prepare::post_review_comment(&forge, 77, &bundle, "report.md")
+            .expect("native AIDA-only review posts normally");
+        assert_eq!(forge.commented().len(), 1);
     }
 }
