@@ -1,0 +1,38 @@
+id: 01a24e58-105e-7993-b63b-e1b1bd2d8aed
+spec_id: SPIKE-b6b1278890774ef993d2ebc327862470-013
+agreed_id: SPIKE-717
+title: Loopback test of the aida intent channel between two isolated clones, and a design for a monitored hub bridge
+description: |
+  ## Question
+  Can two machines that reach each other only through a Git remote exchange typed messages with the existing `aida intent` channel without losing one, applying one twice, or failing silently?
+
+  ## Scope
+  Part 1, loopback test on one machine: a temporary bare repository stands in for the hub, with a "home" and a "work" clone that each have their own HOME, config and writer identity. No real remote is configured. Run enroll, publish, pull and process in both directions with receipts, then one review verdict. Fault cases: stale clone, rejected push, duplicate message, message changed after publishing, message from a writer that is not enrolled, run killed halfway, two processors at once, hub unreachable.
+
+  Part 2, design only (at most two pages): how the hourly hub bridge becomes a monitored part of AIDA, building on STORY-2137.
+
+  ## Acceptance
+  - AC1: for each case, the command, the expected and actual result, and whether anything was lost, applied twice or failed silently, recorded as a comment here.
+  - AC2: one script under scripts/ repeats the whole test with one command and deletes only the temporary folder it created.
+  - AC3: the bridge design is posted here for advisor signoff, with slices of at most 200 lines and their tests.
+
+  ## Out of scope
+  Product code, any use of a real hub, changes to the current bridge, crontabs, remotes or project config.
+
+  Related: STORY-2652, STORY-2493, STORY-2137, STORY-2660, BUG-2814, BUG-2849.
+status: Draft
+priority: High
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-07T02:32:03.934379377Z
+modified_at: 2026-12-07T02:32:03.934379377Z
+req_type: Spike
+filed_at:
+  code_sha: 78ec136268f0ea4168354a877e36899951b78224
+  branch: node-communication
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: d59399faf94
+  vendor: claude
+  session: b15e8d1d-48e3-4dba-987c-a4837554a806
+human_only: true
