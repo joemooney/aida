@@ -20,12 +20,12 @@ description: |-
   - AC1: when the host commits a lane's pending work, publication binds the fast gate to the resulting seat head: re-run the fast gate on it, or bind the existing pass when the committed tree equals the gated tree (tree-hash equality). It must not fail closed on a tree-identical commit.
   - AC2: if binding is genuinely impossible, the lane exits with an actionable message naming , and the watch/lane-end reports it as 'publish pending' (not a generic failure).
   - AC3: tests: pending work committed by the host after a passing gate on the same tree publishes successfully; a tree that differs from the gated one still refuses.
-status: InProgress
+status: NeedsAttention
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-30T16:28:45.560447889Z
-modified_at: 2026-12-07T01:25:15.176638450Z
+modified_at: 2026-12-07T01:34:31.344489288Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:14e080fd
@@ -425,6 +425,15 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a24e23-6201-78e2-bb0f-8edb5bfda9b4
+  author: dirtlab
+  timestamp: 2026-12-07T01:34:31.425432902Z
+  session_id: 01a24e1a8c06
+  harness_version: codex-cli 0.167.0
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: NeedsAttention
 execution_mode: drive
 filed_at:
   code_sha: c4dc7d0134843fdda7f1a754ce5b0831ac091276
@@ -437,3 +446,8 @@ implementation_info:
   implemented: true
   implemented_at: 2026-12-06T08:17:36.528918557Z
   implemented_by: dirtlab
+attention_reason:
+  category: design-fork
+  detail: 'BUG-2803 PR #5239 round 4 from 93e34021654. Punt on findings 2 and 4: the typed fresh/resume drain handoff and generation-checked settlement/rebind need a smaller shared design. The candidate already touched 258 lines after the base merge (+169/-89), grew the PR by 80 net lines, and still needed the drain-terminal regression. The ruling caps these at 150 changed lines and 60 growth. Findings 1–4 stand; finding 5 remains deferred. No publication declaration.'
+  raised_by: implementer
+  raised_at: 2026-12-07T01:34:31.344489288Z
