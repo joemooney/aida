@@ -11,12 +11,12 @@ description: |
   - AC3: Nothing calls it for a landing yet.
 
   Tests: a table with one row per reason. At most 200 changed lines.
-status: Done
+status: NeedsAttention
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T02:32:11.110427479Z
-modified_at: 2026-12-07T19:32:54.595330029Z
+modified_at: 2026-12-07T19:33:32.870077706Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:37d24631
@@ -282,6 +282,12 @@ comments:
   created_at: 2026-12-07T19:32:54.595324823Z
   modified_at: 2026-12-07T19:32:54.595324823Z
   session_id: 01a251fab3bd
+- id: 01a251ff-455d-7092-a61e-9d288777ccd7
+  author: aida-orchestrator
+  content: 'Shelved by leases::shelve_spec_on_failure during reviewer: verdict:request-changes'
+  created_at: 2026-12-07T19:33:33.661455329Z
+  modified_at: 2026-12-07T19:33:33.661455329Z
+  session_id: 01a251fab3bd
 history:
 - id: 01a2508a-3ba7-7193-a1e6-a8a8c80d6686
   author: joe
@@ -366,6 +372,14 @@ history:
   - field_name: status
     old_value: InProgress
     new_value: Done
+- id: 01a251ff-455d-7092-a61e-9d1aaf131984
+  author: aida-orchestrator
+  timestamp: 2026-12-07T19:33:33.661449353Z
+  session_id: 01a251fab3bd
+  changes:
+  - field_name: status
+    old_value: Done
+    new_value: NeedsAttention
 filed_at:
   code_sha: cb3b398b476c900cd02d1cad0c19f298cec77d84
   branch: main
@@ -375,3 +389,11 @@ filed_at:
   vendor: claude
   session: 01a24459-c099-7012-aec1-290732dc800f
   harness_version: 2.1.337 (Claude Code)
+failure_reason:
+  phase: reviewer
+  phase_index: 3
+  kind: verdict:request-changes
+  detail: Round 2 for TASK-4336. Reviewed the complete landing diff against protected main 796877ff0fc61233c255a07ee8b03fe6e75581f1, landed tree 45156a90ed63995d596207ade2ca29cf811aa635, and attested the original PR head. AC1 PASS. The trusted-default-branch value and invalid-value warning with always fallback are covered through config show. The guide and generated showcase distinguish the fallback for each key. AC2 PARTIAL. Both nextest cases and each listed path class have skip-eligible rows, but the pinned structural ratchet job also uses the unprotected aida-ci-guards/Cargo.toml manifest. Its changes can still return Skip. AC3 PASS by source inspection. The decision has no production caller, but the new source guard misses a valid unqualified module alias and therefore leaves a required gate-code test gap. The title and non-merge commits still claim completion despite partial AC2. The PR is three commits behind the protected base. These findings do not depend on any of the intervening base changes. GitHub FAST source gates passed, FAST compile was pending at review time. No local tests or builds were run.
+  recovery_hint: address the review findings, move TASK-4336 back to In Progress, and clear the PR hold only after approval
+  shelved_by: advisor
+  shelved_at: 2026-12-07T19:33:32.870077706Z
