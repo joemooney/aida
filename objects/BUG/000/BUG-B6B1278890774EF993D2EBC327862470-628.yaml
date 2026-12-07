@@ -23,7 +23,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T21:57:03.193949574Z
-modified_at: 2026-12-07T23:08:01.527835484Z
+modified_at: 2026-12-07T23:23:15.823345334Z
 req_type: Bug
 tags:
 - landing
@@ -35,6 +35,21 @@ comments:
   modified_at: 2026-12-07T22:08:42.417521195Z
   session_id: 01a2524c-d51e-79b1-ad0c-f2e46ff3bc77
   harness_version: 2.1.337 (Claude Code)
+- id: 01a252d1-927b-7000-b965-38830599589a
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+    Reviewed HEAD: e67e92431b5a695eb404604695d6e08d778b12d9, including the uncommitted patch (git diff HEAD SHA-256 76d36012eb287836e4b781a06404e441884d5068ce93d60e12a4e632549f9d39). The merge-base diff against origin/main was empty and there were no untracked additions.
+
+    AC1: [evidence: behavioral-test] PASS. watch_host_uses_shared_registry_and_refuses_retired_nodes (aida-cli-lib/src/tests/maintenance_schedule_tests.rs:1241) accepts two distinct node IDs backed solely by a label binding and the root record, respectively.
+    AC2: [evidence: behavioral-test] PASS. The same test adds uppercase retirement rows for both IDs and verifies the retirement veto for both lowercase designations.
+    AC3: [evidence: behavioral-test] PASS. The same test rejects an unknown ID and returns an error for an unreadable alias registry. watch_host_matches_clone_case_and_keeps_watch_on_registry_error (aida-cli-lib/src/tests/maintenance_schedule_tests.rs:1285) verifies routing for the designated and peer clones, then confirms that malformed alias TOML leaves the watch scheduled on both. The existing agreement regression now expects lowercase b to select B.
+
+    The targeted run returned rc=0 and reported 3 passed. The adversarial pass checked matching across registry and clone identity, TOML inline comments and malformed content, separate and overlapping registrations, and the refusal to suppress the watch on registry errors. There were no additional actionable defects in the diff. The helper returns node IDs. The literal HOME alias in the proposed promotion still needs separate resolution or the underlying node ID, plus the advisor's scheduled-watch check on the iMac. Doctor integration and the pre-publication CI guards were still in progress at the time of this comment.
+  created_at: 2026-12-07T23:23:15.823345334Z
+  modified_at: 2026-12-07T23:23:15.823345334Z
+  session_id: 01a252c2461e
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a2528d-5b2f-7800-bad3-33b3f876e34e
   author: joe
