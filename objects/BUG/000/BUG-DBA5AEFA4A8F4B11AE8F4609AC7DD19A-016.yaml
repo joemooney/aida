@@ -20,7 +20,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T04:01:04.016196643Z
-modified_at: 2026-12-07T05:49:26.971794411Z
+modified_at: 2026-12-07T05:51:02.145878257Z
 req_type: Bug
 tags:
 - bridge
@@ -68,6 +68,12 @@ comments:
   content: Implementer push cc542b82ac41 declared this spec complete for its scope; Done until it lands.
   created_at: 2026-12-07T05:48:08.088770872Z
   modified_at: 2026-12-07T05:48:08.088770872Z
+  session_id: 01a24eda8059
+- id: 01a24f0e-3a01-7ae2-aa47-9f935853bfac
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `bug-reconcile-origin-first` at head `cc542b82ac417bc00268d2eeeef94671ff676631`.'
+  created_at: 2026-12-07T05:51:02.145873246Z
+  modified_at: 2026-12-07T05:51:02.145873246Z
   session_id: 01a24eda8059
 history:
 - id: 01a24ead-558a-75c2-b0e8-42d074d8fdd4
