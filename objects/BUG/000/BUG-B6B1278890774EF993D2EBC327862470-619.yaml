@@ -26,7 +26,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T21:24:37.009153481Z
-modified_at: 2026-12-07T06:49:15.692073656Z
+modified_at: 2026-12-07T07:06:09.439276568Z
 req_type: Bug
 comments:
 - id: 01a24da5-daf0-7820-8be5-deb4305ca20f
@@ -110,6 +110,12 @@ comments:
   modified_at: 2026-12-07T06:49:15.692073656Z
   session_id: 01a24f3df7af
   harness_version: codex-cli 0.167.0
+- id: 01a24f53-009f-7870-8ba3-fb90420acb25
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `bug-2871-drop-fast-cache` at head `unavailable`.'
+  created_at: 2026-12-07T07:06:09.439267358Z
+  modified_at: 2026-12-07T07:06:09.439267358Z
+  session_id: 01a24f3df7af
 history:
 - id: 01a24d44-8452-7ed0-824f-2a2c1af987f7
   author: joe
