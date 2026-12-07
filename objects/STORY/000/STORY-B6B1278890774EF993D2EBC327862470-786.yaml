@@ -8,7 +8,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-11-17T04:45:05.478961914Z
-modified_at: 2026-11-25T21:20:19.087443013Z
+modified_at: 2026-12-07T12:04:11.807286244Z
 req_type: Story
 tags:
 - operator-held
@@ -18,6 +18,30 @@ comments:
   content: 'ADVISOR DISPOSITION (advisor-122 2026-11-25 14:24, delegated authority): DEFERRED: not on the current throughput path. STORY-2997 needs a sketch; STORY-2852''s docs go via STORY-2839 d-slices.'
   created_at: 2026-11-25T21:19:49.196753625Z
   modified_at: 2026-11-25T21:19:49.196753625Z
+- id: 01a25063-de9f-7f12-987f-0194a1544be1
+  author: joe
+  content: |
+    Product seat, 2026-12-07 05:05 MST: the partial mail view is back on the iMac. Starting point for the design; the cause is NOT PROVED.
+
+    Observed:
+    - `aida mailbox inbox --unread` reports "mail view partial: 2 source(s) not fully read (OverBudget)" and then "not marked read: record discovery was incomplete, so nothing was acknowledged". Two full reads in a row both left 56 messages unread.
+    - `aida doctor check advisor-handshake` lists two seats as "advisor unreachable", although the advisor is live and answers direct messages.
+
+    Measured in .aida/mailbox:
+    - 12,627 files, 6.7 MiB in total.
+    - 7,349 of them are message files in the top folder (6.2 MiB). 5,950 of those were last changed more than 7 days ago (4.9 MiB).
+
+    Suspected, not proved: the entry limit. `max_entries` is 16,384 and counts directory entries across all sources together (aida-core/src/mailbox_logical.rs). The local folder alone is far below the 32 MiB byte limit that BUG-2641 dealt with. The other sources were not measured.
+
+    Check first: which limit returns OverBudget, and for which two sources.
+
+    Advisor, 2026-12-07: this story stays deferred until 2026-12-09. Nobody moves or deletes mail files before then.
+
+    trace:STORY-2866 | ai:claude
+  created_at: 2026-12-07T12:04:11.807286244Z
+  modified_at: 2026-12-07T12:04:11.807286244Z
+  session_id: 01a2503b-a408-7f62-8652-5133b4bd1b4d
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a21494-b30c-7eb3-9588-71e14079db17
   author: joe
