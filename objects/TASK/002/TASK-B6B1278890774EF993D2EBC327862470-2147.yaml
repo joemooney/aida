@@ -14,12 +14,12 @@ description: |
   - AC4: [evidence: behavioral-test] One page of runs and at most 10 opened runs. Unreadable, malformed or not found within that is an error, never green.
 
   At most 200 changed lines, base main, no file under gate/.
-status: NeedsAttention
+status: Approved
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T20:34:00.270328397Z
-modified_at: 2026-12-07T23:27:37.891651056Z
+modified_at: 2026-12-07T23:27:49.024599895Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:1cf7973e
@@ -173,6 +173,13 @@ comments:
   modified_at: 2026-12-07T23:27:37.743262762Z
   session_id: 01a2529e-3ec3-7bf0-b614-5eefb8583019
   harness_version: 2.1.339 (Claude Code)
+- id: 01a252d5-bd20-74a2-b4b5-2b2324003384
+  author: joe
+  content: 'Returned from NeedsAttention to Approved via `aida queue rework`. It was shelved on: reviewer/verdict:request-changes: Round 1 — Request changes. Reviewed the complete 200-line landed diff against protected main 5972c88985deec114c5b8657015efd25345f0810, using merge base 8856f62e52d4532f0f504e68fc2669a683d1a1af for attribution. The original PR head is two commits behind. Neither base commit changes the behavior implicated by a finding. The reader has no production caller on either tree. The reader findings are claimed-acceptance defects in the new code and F7 blocks completion under the trailer rule.. No triage reason was given.'
+  created_at: 2026-12-07T23:27:49.024598493Z
+  modified_at: 2026-12-07T23:27:49.024598493Z
+  session_id: 01a2529e-3ec3-7bf0-b614-5eefb8583019
+  harness_version: 2.1.339 (Claude Code)
 history:
 - id: 01a25239-25db-7fd2-a0be-c695ffeef172
   author: joe
@@ -229,6 +236,15 @@ history:
   - field_name: status
     old_value: Done
     new_value: NeedsAttention
+- id: 01a252d5-bd20-74a2-b4b5-2b16713cf307
+  author: joe
+  timestamp: 2026-12-07T23:27:49.024579675Z
+  session_id: 01a2529e-3ec3-7bf0-b614-5eefb8583019
+  harness_version: 2.1.339 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: NeedsAttention
+    new_value: Approved
 filed_at:
   code_sha: c2bc8422e402933027153515462574c3fd21aac2
   branch: integration
@@ -238,26 +254,3 @@ filed_at:
   vendor: claude
   session: 01a25210-9aac-79e0-91de-9c50964bfec6
   harness_version: 2.1.337 (Claude Code)
-failure_reason:
-  phase: reviewer
-  phase_index: 3
-  kind: verdict:request-changes
-  detail: |-
-    Round 1 — Request changes. Reviewed the complete 200-line landed diff against protected main 5972c88985deec114c5b8657015efd25345f0810, using merge base 8856f62e52d4532f0f504e68fc2669a683d1a1af for attribution. The original PR head is two commits behind. Neither base commit changes the behavior implicated by a finding. The reader has no production caller on either tree. The reader findings are claimed-acceptance defects in the new code and F7 blocks completion under the trailer rule.
-    Acceptance worksheet
-    TASK-b6b1278890774ef993d2ebc327862470-2147.AC1 — unverified. The new traced fixture covers ordinary builds and successful docs-only or missing-step skips. F1 and F2 show untested failures in which completed runs are classified incorrectly.
-    TASK-b6b1278890774ef993d2ebc327862470-2147.AC2 — unverified. The new traced fixture verifies the red flag for failed shards in cancelled and running runs and ignores the failed summary in those cases, consistent with the signoff. Its expected values discard the independent finished-build result and distance in F3.
-    TASK-b6b1278890774ef993d2ebc327862470-2147.AC3 — unverified. The new traced fixture checks distance 0 and 3 and excludes a second-parent-only run. F4 shows that the first-parent search drops an eligible in-budget run at distance 200.
-    TASK-b6b1278890774ef993d2ebc327862470-2147.AC4 — unverified. The new traced fixture checks one run page, a ten-run limit, API errors and several invalid rows. It misses the malformed attempt, job and step cases in F5 and F6.
-    The supplied untraced list names these four criteria. The diff adds all four trace tags to cargo test -p aida-cli-lib task_home_2147_recorded_runs; the remaining gaps are in the behaviors listed above. Source and existing forge evidence only. The exact-head FAST compile was pending and no check had failed. Existing main workflow jobs confirmed the live shard names, attempt fields and skipped-step shape.
-    All findings
-    unmet-claimed-ac — F1 aida-cli-lib/src/main_ci_state.rs:63. AC1 says “A run in which a shard took the docs-only short cut, or lacks that step, does not count.” A completed run with conclusion failure, a shard missing the marker and no failed job (for example a failed workflow with incomplete build evidence) returns red before reaching an older valid green. Line 63 lets the top-level failure decide independently of real-build evidence. Preserve the signed newer-failed-job veto and the explicit timeout/startup-failure handling while separating ordinary workflow conclusion from those exceptions.
-    unmet-claimed-ac — F2 aida-cli-lib/src/main_ci_state.rs:90. AC1 and its binding sketch say “The first such run decides green or red.” Given a completed FULL run with the summary and shard markers, a skipped summary and successful shards, then an older green, built is true but both green and red are false, so lines 93–95 accept the older green. The newest qualifying build failed the signoff success requirements and must stop the search. The same fallthrough applies to an action_required or stale conclusion with otherwise complete evidence.
-    unmet-claimed-ac — F3 aida-cli-lib/src/main_ci_state.rs:94. For AC2 (“A failed shard in a newer run counts as red”) and the task’s independent output fields, a running tip with a failed shard followed by a valid green build one first-parent commit back should report the newer red job, green as the newest completed real build, and distance 1. The early return reports (false, true, None), discards the baseline and makes the existing newer-red diagnostic unreachable when converting those fields to MainCi (gate/train_ci.rs:68–77). The fixture at lines 132–133 codifies the collapsed result. Track the veto while finding the finished-build baseline within the signed budget.
-    unmet-claimed-ac — F4 aida-cli-lib/src/main_ci_state.rs:23. AC3 says “Only commits on the first-parent line of the tip count, and the distance to the green commit is counted there.” A green run on the 200th first-parent ancestor can be on the first forge page and within the ten-run opening limit, for instance after pushes that skipped CI. The extra -n200 truncates it before selection and produces unknown even though the signed search can find it. Preserve exact first-parent distance for in-budget run candidates.
-    unmet-claimed-ac — F5 aida-cli-lib/src/main_ci_state.rs:64. AC4 says “Unreadable, malformed or not found within that is an error, never green.” A run row at attempt 2 with matching run ID and SHA but successful jobs explicitly reporting run_attempt 1 can return green. Duplicate job IDs also pass if their names are shard names. The existing forge_tier_runs.rs:181–196 validates both returned attempt and unique job IDs. Reject contradictory attempts and duplicate job identities before deciding. The rerun fixture currently verifies only the URL and omits attempt and job IDs in its response.
-    unmet-claimed-ac — F6 aida-cli-lib/src/main_ci_state.rs:82. AC4 requires malformed evidence to error. A docs marker with status in_progress and conclusion skipped in an otherwise successful build is accepted as proof at line 84. A non-array steps field or duplicate matching markers instead turns into an apparent non-build and can let an older run return green. Distinguish an absent or genuinely executed docs shortcut from malformed marker evidence. Check the status/conclusion pair and preserve the error through the search.
-    p1 — F7 PR title and commit ee0185b6cdae. The title and commit subject both end in the completing trailer (TASK-b6b1278890774ef993d2ebc327862470-2147) even though the claimed criteria have unresolved failures. The Refs STORY-HOME-919 body line covers the parent only. Satisfy the task criteria before claiming completion or change the task trailers to (Refs TASK-b6b1278890774ef993d2ebc327862470-2147) to keep it open.
-  recovery_hint: address the review findings, move TASK-B6B1278890774EF993D2EBC327862470-2147 back to In Progress, and clear the PR hold only after approval
-  shelved_by: advisor
-  shelved_at: 2026-12-07T23:06:31.017747619Z
