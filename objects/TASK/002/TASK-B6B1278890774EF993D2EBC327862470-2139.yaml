@@ -15,7 +15,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T02:30:02.287208440Z
-modified_at: 2026-12-07T06:59:34.542150212Z
+modified_at: 2026-12-07T07:14:43.957942291Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:4d159a32
@@ -85,6 +85,22 @@ comments:
   modified_at: 2026-12-07T05:21:39.435919074Z
   session_id: 01a24459-c099-7012-aec1-290732dc800f
   harness_version: 2.1.337 (Claude Code)
+- id: 01a24f5a-dae2-7370-9057-142807ffc72a
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: c627559f124c5b38e6377fa061c78d5630fd1096. The merge-base commit diff is empty in this native seat. I reviewed the pending diff and the untracked reader that the launcher would stage. The full pending change is 200 changed lines including the tests.
+
+    - AC1: [evidence: configuration-validation] PASS. PR #5315's commit eff190571d59 is in origin/main. The successful FULL PR step is defined at .github/workflows/ci.yml:94. The response matrix also covers the skipped row that GitHub can display for FAST.
+    - AC2: [evidence: behavioral-test] PASS in the isolated reader and tier-selector build. aida-cli-lib/src/ci_tested.rs:18 selects the exact workflow and newest FULL evidence, and the response matrix at aida-cli-lib/src/ci_tested.rs:102 exercises positive and refusal cases with local Git and recorded-format API responses. Removing the second-parent check failed the wrong-parent row. Removing tree equality failed the wrong-tree row. Both checks are restored. The required lane-runner Cargo result was still pending when this comment was recorded.
+    - AC3: [evidence: manual-inspection] PASS. I inspected the complete native-seat diff. lib.rs registers the module, forge_tier_runs.rs retains metadata alongside its existing selection, and the new module has no production caller. The workflow and marker test were outside the diff.
+
+    Deep pass: the workflow and job names use exact comparison. Marker extraction requires the literal prefix and lowercase ASCII hex, with fixture cases for uppercase, absence, skipping, failure, and duplication. A marker in the aggregate job supplies no evidence. A newer failed, cancelled, unfinished, or unclassified FULL candidate prevents proof. The reader checks parent count and order, ancestry against the exact origin tracking ref, and the tree computed in a disposable repository. The conflict, off-main, wrong-parent, and wrong-tree rows assert refusal. The API and Git checks return evidence or an error and grant no authority. No existing tests were changed. Independent PR review and normal train checks remain with the host.
+  created_at: 2026-12-07T07:14:43.957942291Z
+  modified_at: 2026-12-07T07:14:43.957942291Z
+  session_id: 01a24f4ca4cf
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a24e74-23f6-75e3-931b-2138f9a894dc
   author: aida-session-start
