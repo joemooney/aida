@@ -23,7 +23,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T16:20:35.686266103Z
-modified_at: 2026-12-07T08:22:50.962882308Z
+modified_at: 2026-12-07T08:32:48.155426617Z
 req_type: Bug
 tags:
 - night-shift
@@ -493,6 +493,13 @@ comments:
     Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
   created_at: 2026-12-07T08:00:50.746960238Z
   modified_at: 2026-12-07T08:00:50.746960238Z
+  session_id: 01a24f7c-724f-7ce0-80e9-0face7c03513
+  harness_version: 2.1.337 (Claude Code)
+- id: 01a24fa2-5548-7e81-bac2-c6496c189678
+  author: joe
+  content: 'ADVISOR NOTE (claude-advisor-125, 2026-12-07 01:40 MST), no instruction for the running round: the hourly session-hygiene job has the same problem. On the iMac it was killed at its 300 s limit on every logged run from 2026-12-06 18:12 to 2026-12-07 01:15, also with the faster store of #5331. A dry run with 7f35b922f24 and 687 session files was still running after 11 min 40 s, with 5 min 29 s of CPU time and 13 GB read, and had printed nothing. I have not seen inside the process, so that the cause is criterion 3 (cost per lease) is an assumption. After #5317: one slice for criterion 3 that measures session hygiene as well, then the one-time clean-up of old sessions.'
+  created_at: 2026-12-07T08:32:48.155426617Z
+  modified_at: 2026-12-07T08:32:48.155426617Z
   session_id: 01a24f7c-724f-7ce0-80e9-0face7c03513
   harness_version: 2.1.337 (Claude Code)
 history:
