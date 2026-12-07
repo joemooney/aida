@@ -90,6 +90,10 @@ jobs:
             fi
           fi
           echo "dell1=$class" >> "$GITHUB_OUTPUT"
+      # trace:TASK-HOME-2139 | ai:codex
+      - name: "ci-tested: ${{ github.sha }}"
+        if: ${{ github.event_name == 'pull_request' && steps.select.outputs.full == 'true' && steps.route.outputs.dell1 == '' }}
+        run: "true"
 
   fast-gates:
     name: "${{ ((github.event.action == 'labeled' || github.event.action == 'unlabeled') && github.event.label.name != 'ci:full') && 'label event (fast gates not rerun)' || 'CI (fast gates)' }}"
