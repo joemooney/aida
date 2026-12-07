@@ -3,12 +3,12 @@ spec_id: BUG-b6b1278890774ef993d2ebc327862470-596
 agreed_id: BUG-2839
 title: 'A session not started via aida agent new has no addressable mailbox identity: replies go to a shared role inbox'
 description: 'Observed 2026-12-05: Joe''s agy implementer (started by hand because aida agent new refused) reported ''My AIDA mailbox inbox is implementer (also reads joe / person:joe)''. The product seat''s reply sent --to implementer was ''queued for implementer: the first eligible reader takes it'', and the integration seat is also an eligible reader, so a message for one agent can be taken by another. `aida mailbox send --to antigravity` refused ''0 live readers''. AC1: every session that runs aida commands gets a stable, addressable mailbox identity (derived from its seat grant or session), shown by `aida mailbox whoami` and accepted by --to. AC2: a reply with --in-reply-to goes to the ORIGINAL SENDER''s identity, never re-resolved to a shared role that other sessions can drain. Mailbox addressing is off the landing machinery: FAST lane per Joe''s ruling unless the fix touches grants/leases.'
-status: InProgress
+status: NeedsAttention
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T23:28:11.640918614Z
-modified_at: 2026-12-07T04:12:40.313473109Z
+modified_at: 2026-12-07T04:13:08.017488870Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:02b956b6
@@ -344,6 +344,12 @@ comments:
   created_at: 2026-12-07T04:12:40.313469670Z
   modified_at: 2026-12-07T04:12:40.313469670Z
   session_id: 01a24eae0d49
+- id: 01a24eb4-994f-7cf0-a853-cf0efbb32d4b
+  author: aida-orchestrator
+  content: 'Shelved by leases::shelve_spec_on_failure during reviewer: verdict:request-changes'
+  created_at: 2026-12-07T04:13:08.303153359Z
+  modified_at: 2026-12-07T04:13:08.303153359Z
+  session_id: 01a24eae0d49
 history:
 - id: 01a24892-de7b-7c52-986e-6e3ae99b116b
   author: joe
@@ -449,6 +455,14 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a24eb4-994f-7cf0-a853-cef314e98103
+  author: aida-orchestrator
+  timestamp: 2026-12-07T04:13:08.303147584Z
+  session_id: 01a24eae0d49
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: NeedsAttention
 filed_at:
   code_sha: 002b885e5bde9c4328743a89f3406a0cd12be255
   branch: main
@@ -458,3 +472,21 @@ filed_at:
   vendor: claude
   session: 01a2445a-dc4d-7440-a2cf-e5ad10c18659
   harness_version: 2.1.337 (Claude Code)
+failure_reason:
+  phase: reviewer
+  phase_index: 3
+  kind: verdict:request-changes
+  detail: |-
+    Round 2, PR #5231, BUG-2839 — REQUEST CHANGES. Reviewed original head e1b65b8f1df1e1bf09b15ad5eb0d9e84d7949273 as landed tree 66eae076fbd9e5536fa6b01bca84bf34fac7c1b0 on protected main 538c6e456f983e05c45e6062aa2f8879e5f5d670, using the full pinned diff and merge-base c84b9a37020b93b08e1f41e1760683b1e72430fc for attribution. The feature patch remains the single earlier implementation commit. The five base-only commits include a visibility change in review_watch.rs that is present on the landed tree. The PR adds only the optional mailbox field to that file, and no finding depends on the base's intervening change. The exact PR head passed FAST gates, FAST compile and the Ubuntu aggregate. FULL test shards were skipped and merge-hold-gate was pending. Source and existing CI evidence only.
+
+    Acceptance worksheet
+    - Original AC1 — PARTIAL. Top-level aida whoami displays a session address when derived and --to accepts its shape. Stable addresses for all callers and the aida mailbox whoami invocation are outside the advisor's partial scope. The user-facing result still changes with the identity source and unverified keys create an authority regression.
+    - Original AC2 and round-two item 1 — FAIL. A well-formed session key routes an implicit reply and the parent ID/thread are preserved, but the return field goes through the generic resolver and a role or vendor value reaches shared readers.
+    - Round-two item 2 — FAIL. A new seated sender's session address wins over the named-seat queue, so rotation loses access to the reply.
+    - Round-two item 3 — FAIL. The fallback excludes role cohorts while still accepting shared vendor endpoints for a historical sender whose private identity is undetermined.
+    - Round-two item 4 — FAIL. The unregistered child can acquire the same private read and ACK key from inherited session evidence.
+    - Proof and completion — FAIL. The canary does not cover the four requested cases and the PR title and feature commit still carry completing trailers.
+    - Deferred follow-ups — address continuity across hooks and registration, stranded-mail reporting, and MCP reply parity.
+  recovery_hint: address the review findings, move BUG-2839 back to In Progress, and clear the PR hold only after approval
+  shelved_by: advisor
+  shelved_at: 2026-12-07T04:13:08.017488870Z
