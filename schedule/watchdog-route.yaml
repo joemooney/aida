@@ -1,14 +1,7 @@
 job: watchdog-route
-last_run: 2026-12-07T10:31:22.628654221Z
+last_run: 2026-12-07T11:52:41.081765783Z
 last_by:
   seat: advisor
-  session: 01a25009-23f2-7b51-92ef-8e8435806cea
+  session: 01a25049-1ab8-7c72-a7b5-81ecd3e65ce9
   vendor: claude
 result: done
-note: Two of three compaction trips are ended sessions; the third is the integration seat, which waits for the operator's grant renewal. The mail-poll trip is the advisor's 10-minute sweep, kept on purpose.
-due_since: 2026-12-07T11:47:29.884230138Z
-due_reason: on CronJobFailed:watchdog
-due_failure:
-  trip_id: watchdog@2026-12-07T11:30:56.533378540Z
-  job: watchdog
-  error: 'exit 1: '
