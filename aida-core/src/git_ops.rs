@@ -3015,12 +3015,47 @@ fn resolve_timing_record_conflict(repo: &Path, path: &str) -> Result<String> {
     ))
 }
 
+// trace:BUG-dba5aefa4a8f4b11ae8f4609ac7dd19a-018 | ai:codex
+#[cfg(feature = "native")]
+pub(crate) fn store_merge_issue(repo: &Path) -> Result<Option<String>> {
+    if matches!(repo.join(".git").symlink_metadata(), Err(e) if e.kind() == std::io::ErrorKind::NotFound)
+    {
+        return Ok(None);
+    }
+    let pending = merge_head_present(repo).context("could not determine store merge state")?;
+    Ok(pending.then(|| format!(
+        "An earlier store merge was interrupted. Save uncommitted store files first (aborting can discard staged changes), then run `git -C {} merge --abort`. With a clean store worktree, run `aida remote reconcile --execute`.",
+        crate::work_binding::shell_quote(&repo.to_string_lossy())
+    )))
+}
+
+#[cfg(feature = "native")]
+fn merge_head_present(repo: &Path) -> Result<bool> {
+    use std::os::unix::ffi::OsStrExt;
+    let mut command = host_fetch_git_command(repo);
+    for key in ["GIT_DIR", "GIT_WORK_TREE", "GIT_COMMON_DIR"] {
+        command.env_remove(key);
+    }
+    command.args(["rev-parse", "--show-prefix", "--absolute-git-dir"]);
+    let out = crate::store_hooks::probe_output(command)?;
+    let stdout = out.stdout.strip_prefix(b"\n").unwrap_or_default();
+    let path = Path::new(std::ffi::OsStr::from_bytes(
+        stdout.strip_suffix(b"\n").unwrap_or(stdout),
+    ));
+    let stderr = String::from_utf8_lossy(&out.stderr);
+    anyhow::ensure!(out.status.success() && path.is_absolute(), "{stderr}");
+    match path.join("MERGE_HEAD").symlink_metadata() {
+        Ok(metadata) if metadata.is_file() => Ok(true),
+        Ok(_) => anyhow::bail!("MERGE_HEAD is not a regular file"),
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(false),
+        Err(e) => Err(e.into()),
+    }
+}
+
 /// True when a merge is currently in progress in `repo` (MERGE_HEAD exists).
 #[cfg(feature = "native")]
 fn merge_in_progress(repo: &Path) -> bool {
-    git(repo, &["rev-parse", "-q", "--verify", "MERGE_HEAD"])
-        .map(|r| r.success)
-        .unwrap_or(false)
+    merge_head_present(repo).unwrap_or(false)
 }
 
 /// Union-MERGE `ref_` into the orphan store's HEAD, auto-reconciling
@@ -3712,7 +3747,11 @@ pub fn has_changes_checked(repo: &Path) -> Result<bool> {
     // refusal checks the index and tree itself. Status goes first so an
     // unreadable store still reports as a status failure.
     // trace:BUG-1929 | ai:claude
-    let result = git(repo, &["status", "--porcelain", "--ignore-submodules=all"])?;
+    let result = git_with_env(
+        repo,
+        &["status", "--porcelain", "--ignore-submodules=all"],
+        &[("GIT_OPTIONAL_LOCKS", "0")],
+    )?;
     anyhow::ensure!(
         result.success,
         "git status failed in {}: {}",
