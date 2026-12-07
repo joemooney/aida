@@ -25,7 +25,7 @@ priority: High
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-07T02:32:03.934379377Z
-modified_at: 2026-12-07T03:46:40.703659868Z
+modified_at: 2026-12-07T03:46:42.654897614Z
 req_type: Spike
 comments:
 - id: 01a24e69-68c4-7e12-bc88-504e5294650c
@@ -74,6 +74,511 @@ comments:
     The script is `scripts/intent-loopback-test.py` in the node-communication worktree, uncommitted and ready for your read (964 lines). It refuses a lab path that is a symlink or outside the temporary directory, and deletes only the folder it made in the same run. My runs before your approval comment checked `git remote` in each clone and store and stopped if it was not empty, but did not record the output.
   created_at: 2026-12-07T03:46:40.703659868Z
   modified_at: 2026-12-07T03:46:40.703659868Z
+  session_id: b15e8d1d-48e3-4dba-987c-a4837554a806
+- id: 01a24e9c-675e-7281-a9e8-e3291ca96adc
+  author: joe
+  content: |
+    ## Part 1 full record
+
+
+    Binary: `aida 0.17.0 (built 2026-12-06 20:00:06 -07:00, sha c84b9a37020)`
+
+    `git remote -v`, read in each repository before its first push:
+
+    - hub.git: (empty)
+    - home-out: (empty)
+    - work-in: (empty)
+    - home-out/.git/aida-intake/worktree: (empty)
+    - work-in/.git/aida-intake/worktree: (empty)
+    - work-round: (empty)
+    - home-round: (empty)
+    - home-round/.aida-store: (empty)
+    - work-round/.git/aida-intake/worktree: (empty)
+    - home-round/.git/aida-intake/worktree: (empty)
+    - work-review: (empty)
+    - home-review: (empty)
+    - home-review/.aida-store: (empty)
+    - work-review/.git/aida-intake/worktree: (empty)
+    - home-review/.git/aida-intake/worktree: (empty)
+    - work-stale: (empty)
+    - home-stale: (empty)
+    - home-stale/.aida-store: (empty)
+    - work-stale/.git/aida-intake/worktree: (empty)
+    - home-stale/.git/aida-intake/worktree: (empty)
+    - work-restored: (empty)
+    - work-restored/.git/aida-intake/worktree: (empty)
+    - work-rejected: (empty)
+    - home-rejected: (empty)
+    - home-rejected/.aida-store: (empty)
+    - work-rejected/.git/aida-intake/worktree: (empty)
+    - home-rejected/.git/aida-intake/worktree: (empty)
+    - work-duplicate: (empty)
+    - home-duplicate: (empty)
+    - home-duplicate/.aida-store: (empty)
+    - work-duplicate/.git/aida-intake/worktree: (empty)
+    - home-duplicate/.git/aida-intake/worktree: (empty)
+    - work-changed: (empty)
+    - home-changed: (empty)
+    - home-changed/.aida-store: (empty)
+    - work-changed/.git/aida-intake/worktree: (empty)
+    - home-changed/.git/aida-intake/worktree: (empty)
+    - work-tamper: (empty)
+    - work-tamper/.git/aida-intake/worktree: (empty)
+    - home-tamper: (empty)
+    - home-tamper/.git/aida-intake/worktree: (empty)
+    - home-fresh: (empty)
+    - home-fresh/.git/aida-intake/worktree: (empty)
+    - work-unenrolled: (empty)
+    - home-unenrolled: (empty)
+    - home-unenrolled/.aida-store: (empty)
+    - work-unenrolled/.git/aida-intake/worktree: (empty)
+    - home-unenrolled/.git/aida-intake/worktree: (empty)
+    - rogue-unenrolled: (empty)
+    - rogue-own-id: (empty)
+    - rogue-own-id/.git/aida-intake/worktree: (empty)
+    - rogue-as-work: (empty)
+    - rogue-as-work/.git/aida-intake/worktree: (empty)
+    - rogue-as-home: (empty)
+    - rogue-as-home/.git/aida-intake/worktree: (empty)
+    - work-kill: (empty)
+    - home-kill: (empty)
+    - home-kill/.aida-store: (empty)
+    - work-kill/.git/aida-intake/worktree: (empty)
+    - home-kill/.git/aida-intake/worktree: (empty)
+    - work-parent-only: (empty)
+    - home-parent-only: (empty)
+    - home-parent-only/.aida-store: (empty)
+    - work-parent-only/.git/aida-intake/worktree: (empty)
+    - home-parent-only/.git/aida-intake/worktree: (empty)
+    - work-power-cut: (empty)
+    - home-power-cut: (empty)
+    - home-power-cut/.aida-store: (empty)
+    - work-power-cut/.git/aida-intake/worktree: (empty)
+    - home-power-cut/.git/aida-intake/worktree: (empty)
+    - work-orphan: (empty)
+    - home-orphan: (empty)
+    - home-orphan/.aida-store: (empty)
+    - work-orphan/.git/aida-intake/worktree: (empty)
+    - home-orphan/.git/aida-intake/worktree: (empty)
+    - work-processors: (empty)
+    - home-processors: (empty)
+    - home-processors/.aida-store: (empty)
+    - work-processors/.git/aida-intake/worktree: (empty)
+    - home-processors/.git/aida-intake/worktree: (empty)
+    - home-twin: (empty)
+    - home-twin/.aida-store: (empty)
+    - home-twin/.git/aida-intake/worktree: (empty)
+    - home-second-id: (empty)
+    - home-second-id/.aida-store: (empty)
+    - home-second-id/.git/aida-intake/worktree: (empty)
+    - work-unreachable: (empty)
+    - home-unreachable: (empty)
+    - home-unreachable/.aida-store: (empty)
+    - work-unreachable/.git/aida-intake/worktree: (empty)
+    - home-unreachable/.git/aida-intake/worktree: (empty)
+    - work-local: (empty)
+    - home-local: (empty)
+    - home-local/.aida-store: (empty)
+    - work-local/.git/aida-intake/worktree: (empty)
+    - home-local/.git/aida-intake/worktree: (empty)
+    - home-umask: (empty)
+    - home-umask/.git/aida-intake/worktree: (empty)
+    - work-growth: (empty)
+    - home-growth: (empty)
+    - home-growth/.aida-store: (empty)
+    - work-growth/.git/aida-intake/worktree: (empty)
+    - home-growth/.git/aida-intake/worktree: (empty)
+
+    | # | Case | Held | Lost | Twice | Silent |
+    |---|---|---|---|---|---|
+    | 1 | work to home: publish, pull, create, receipt | yes | no | no | no |
+    | 2 | work to home: comment on an existing spec | yes | no | no | no |
+    | 3 | message text is never run | yes | no | no | no |
+    | 4 | both directions from one clone | GAP | no | no | no |
+    | 5 | home to work, with a second clone per machine | yes | no | no | no |
+    | 6 | review finding becomes a draft spec | yes | no | no | no |
+    | 7 | review verdict round trip | GAP | no | no | no |
+    | 8 | verdict naming another machine | yes | no | no | no |
+    | 9 | stale clone: list without pull | GAP | no | no | YES |
+    | 10 | stale clone: process without pull | yes | no | no | no |
+    | 11 | stale producer clone publishes | yes | no | no | no |
+    | 12 | rejected push: publish | yes | no | no | no |
+    | 13 | rejected push: `publish` without --file, after the hub recovers | GAP | YES | no | YES |
+    | 14 | rejected push: receipt after the spec was written | yes | no | no | no |
+    | 15 | duplicate message, then processed twice | yes | no | no | no |
+    | 16 | changed after publishing: edited in a new commit | yes | no | no | no |
+    | 17 | changed after publishing: history replaced by a force push | yes | no | no | no |
+    | 18 | after a force push: messages home already holds | GAP | no | no | no |
+    | 19 | history replaced, then read by a newly enrolled home clone | GAP | YES | no | YES |
+    | 20 | clone that is not enrolled publishes | yes | no | no | no |
+    | 21 | unknown machine with its own ID | yes | no | no | no |
+    | 22 | unknown machine that uses the work machine's ID | GAP | no | no | YES |
+    | 23 | unknown machine that forges a home receipt | GAP | YES | no | YES |
+    | 24 | publish killed before the hub took the push | yes | no | no | no |
+    | 25 | publish killed after the hub took the push | yes | no | no | no |
+    | 26 | publish, power cut | yes | no | no | no |
+    | 27 | process, only the parent killed | yes | no | no | no |
+    | 28 | process, power cut | GAP | no | no | no |
+    | 29 | process killed while the store is busy, then --reconcile at once | GAP | no | YES | YES |
+    | 30 | two processors at once, same clone | yes | no | no | no |
+    | 31 | two processors at once, two clones with the same ID and separate stores | yes | no | YES | no |
+    | 32 | two processors at once, different IDs | GAP | no | YES | YES |
+    | 33 | hub unreachable: publish, pull and process | yes | no | no | no |
+    | 34 | hub back again | yes | no | no | no |
+    | 35 | hub slower than the 30 s limit | yes | no | no | no |
+    | 36 | home store lock busy for longer than 30 s | GAP | no | no | no |
+    | 37 | enroll with umask 0002 (the default on many desktops) | GAP | no | no | no |
+    | 38 | long history: pull with 50, 200, 800 and 1,600 messages | GAP | no | no | no |
+    | 39 | no false alarms on a busy machine | yes | no | no | no |
+
+    ## 1. work to home: publish, pull, create, receipt
+
+    - Expected: one draft spec at home; work sees the receipt
+    - Actual: home saw it as pending; 1 spec(s); work now sees processed
+    - Commands:
+      - `[work-round] aida intent publish --file msg-e460dabd.json --reviewed`
+      - `[home-round] aida intent pull --json`
+      - `[home-round] aida intent process e460dabd9a737791f93e2a18833723f7bb63013447bd8fabe0253ba650650e6f --action create --json`
+      - `[work-round] aida intent pull --json`
+
+    ## 2. work to home: comment on an existing spec
+
+    - Expected: comment added, receipt returned
+    - Actual: exit 0: {"action":"comment","checksum":"ef7eeaec4d8515e140e5231442d3d464293a3b5250b6405d993b5546e5dfec53","destination":"TASK-4375EE298CB44014898CDB2C46C6D762-001","operation":"72d3f89a-dc9f-49f8-9396-3f9c786a9625","version":1}; work sees processed
+    - Commands:
+      - `[work-round] aida intent publish --file msg-ef7eeaec.json --reviewed`
+      - `[home-round] aida intent process ef7eeaec4d8515e140e5231442d3d464293a3b5250b6405d993b5546e5dfec53 --action comment --target TASK-4375EE298CB44014898CDB2C46C6D762-001 --json`
+      - `[work-round] aida intent pull`
+
+    ## 3. message text is never run
+
+    - Expected: the $(touch NEVER) body creates no file
+    - Actual: 0 file(s) created
+    - Commands:
+      - (same commands as the case above)
+
+    ## 4. both directions from one clone
+
+    - Expected: a machine can send and receive from the clone it works in
+    - Actual: exit 1: Error: Intake already enrolled; destination/policy changes require a separate clone
+    - Commands:
+      - `[home-round] aida intent enroll --remote $LAB/hub.git --reviewed --role producer --writer-id cccccccccccccccccccccccccccccccc --producer-id cccccccccccccccccccccccccccccccc --json --receipt-writer dddddddddddddddddddddddddddddddd`
+
+    ## 5. home to work, with a second clone per machine
+
+    - Expected: work processes it; home sees the receipt
+    - Actual: home now sees processed
+    - Commands:
+      - `[home-out] aida intent publish --file msg-21647bda.json --reviewed`
+      - `[work-in] aida intent pull`
+      - `[work-in] aida intent process 21647bdafbd6e699a1ff2d45591b7e6c415b06c45bcfea34ece0e1e0023b1260 --action dismiss --json`
+      - `[home-out] aida intent pull`
+
+    ## 6. review finding becomes a draft spec
+
+    - Expected: one draft spec, receipt returned
+    - Actual: 1 spec(s); work sees processed
+    - Commands:
+      - `[work-review] aida intent publish --file review-26954c59.json --reviewed`
+      - `[home-review] aida intent process 26954c59d64649a332fb5be59c3af86560276b757eb90e389997d5dec52f1247 --action create --json`
+      - `[work-review] aida intent pull`
+
+    ## 7. review verdict round trip
+
+    - Expected: home can accept or dismiss the verdict and work gets a receipt
+    - Actual: publish exit 0; home lists it as pending; process: exit 1: Error: Unknown observation or finding (verdicts remain pending data); work still sees pending
+    - Commands:
+      - `[work-review] aida intent publish --file review-b1ebaf50.json`
+      - `[home-review] aida intent pull`
+      - `[home-review] aida intent process b1ebaf50bba874ea43a89b95bcea491e7514ad04a6cb2f6f1e7bb50c77332792 --action create`
+      - `[home-review] aida intent process b1ebaf50bba874ea43a89b95bcea491e7514ad04a6cb2f6f1e7bb50c77332792 --action dismiss`
+      - `[work-review] aida intent pull`
+
+    ## 8. verdict naming another machine
+
+    - Expected: refused before the push
+    - Actual: exit 1: Error: Verdict node must match enrolled producer identity
+    - Commands:
+      - `[work-review] aida intent publish --file review-a34effe5.json`
+
+    ## 9. stale clone: list without pull
+
+    - Expected: list shows the messages, or says how old its view is
+    - Actual: exit 0, none of 3 waiting messages shown, stderr: empty
+    - Commands:
+      - `[work-stale] aida intent publish --file msg-43ff392c.json --reviewed`
+      - `[work-stale] aida intent publish --file msg-98394fb8.json --reviewed`
+      - `[work-stale] aida intent publish --file msg-0be9c7b0.json --reviewed`
+      - `[home-stale] aida intent list --json`
+
+    ## 10. stale clone: process without pull
+
+    - Expected: process fetches first; earlier messages stay pending
+    - Actual: exit 0: 0be9c7b063e17c5a50726f9fbc7c4b19ff22c220e30cd8c4c42b2d1fbf443426 dismiss; states ['pending', 'pending', 'processed']
+    - Commands:
+      - `[home-stale] aida intent process 0be9c7b063e17c5a50726f9fbc7c4b19ff22c220e30cd8c4c42b2d1fbf443426 --action dismiss`
+      - `[home-stale] aida intent pull`
+
+    ## 11. stale producer clone publishes
+
+    - Expected: fast-forwards first, both messages arrive
+    - Actual: exit 0: Published intake observations and receipts.; home sees pending, pending
+    - Commands:
+      - `[home-stale] aida intent process 43ff392c9853a2fdbd3188779e499cab0bd1c8f7ebafe62e0e035e6fb1b7ff29 --action dismiss`
+      - `[home-stale] aida intent process 98394fb875ccf081705f3ac4f93f9ed4b9bf18ba23dad64c5f3009f78e9375f7 --action dismiss`
+      - `[work-restored] aida intent enroll --remote $LAB/hub.git --reviewed --role producer --writer-id a0000000000000000000000000000002 --producer-id a0000000000000000000000000000002 --json --receipt-writer b0000000000000000000000000000002`
+      - `[work-stale] aida intent publish --file msg-b1809761.json --reviewed`
+      - `[work-restored] aida intent publish --file msg-0026317e.json --reviewed`
+      - `[home-stale] aida intent pull`
+
+    ## 12. rejected push: publish
+
+    - Expected: non-zero exit with the hub's reason
+    - Actual: exit 1: Error: Intake push refused: remote: refused-by-hub         / To $LAB/hub.git /  ! [remote rejected] 00ed1126cd9bc3d72f6944514861d7c1572e7bc2 -> aida-feedback-a00000000000000000000000000000
+    - Commands:
+      - `[work-rejected] aida intent publish --file msg-fa5673eb.json --reviewed`
+
+    ## 13. rejected push: `publish` without --file, after the hub recovers
+
+    - Expected: sends the retained message, or says nothing was retained
+    - Actual: exit 0: {"branch":"refs/heads/aida-feedback-a0000000000000000000000000000003","published":true}; home sees absent
+    - Commands:
+      - `[work-rejected] aida intent publish --json`
+      - `[home-rejected] aida intent pull`
+
+    ## 14. rejected push: receipt after the spec was written
+
+    - Expected: error names the retry; the retry writes no second spec
+    - Actual: first exit 1: ℹ Long IDs keep specs made in different copies of the project distinct. / Error: Spec write confirmed but its receipt is not publi; journal kept: True; retry exit 0; 1 spec(s)
+    - Commands:
+      - `[work-rejected] aida intent publish --file msg-da8bb5fb.json --reviewed`
+      - `[home-rejected] aida intent process da8bb5fbe3942daf3bb2fdeb57cde8cefc5bdf9a4e5604dd04f0277dadabfd49 --action create`
+      - `[home-rejected] aida intent process da8bb5fbe3942daf3bb2fdeb57cde8cefc5bdf9a4e5604dd04f0277dadabfd49 --action create`
+      - `[work-rejected] aida intent pull`
+
+    ## 15. duplicate message, then processed twice
+
+    - Expected: one commit, one spec
+    - Actual: second publish exit 0, branch moved: False; second process exit 0; 1 spec(s)
+    - Commands:
+      - `[work-duplicate] aida intent publish --file msg-fa8e95f8.json --reviewed`
+      - `[work-duplicate] aida intent publish --file msg-fa8e95f8.json --reviewed`
+      - `[home-duplicate] aida intent process fa8e95f8c5bdc781a84c91e8b47ff54c7aaf6090745a850bd0c9d9fa802ee664 --action create`
+      - `[home-duplicate] aida intent process fa8e95f8c5bdc781a84c91e8b47ff54c7aaf6090745a850bd0c9d9fa802ee664 --action create`
+
+    ## 16. changed after publishing: edited in a new commit
+
+    - Expected: refused, home keeps the original
+    - Actual: exit 1: Error: Envelope checksum mismatch or invalid full digest; home still has 'Original'
+    - Commands:
+      - `[work-tamper] aida intent enroll --remote $LAB/hub.git --reviewed --role producer --writer-id 11111111111111111111111111111111 --producer-id 11111111111111111111111111111111 --json --receipt-writer 22222222222222222222222222222222`
+      - `[home-tamper] aida intent enroll --remote $LAB/hub.git --reviewed --role processor --writer-id 22222222222222222222222222222222 --producer-id 11111111111111111111111111111111 --json`
+      - `[work-tamper] aida intent publish --file msg-b0319319.json --reviewed`
+      - `[home-tamper] aida intent pull`
+      - `[home-tamper] aida intent pull`
+
+    ## 17. changed after publishing: history replaced by a force push
+
+    - Expected: refused, nothing accepted
+    - Actual: exit 1: Error: Intake diverged; accepted local branch unchanged. Remote history was rewritten outside AIDA (a force push); review both his; home sees absent for the forgery
+    - Commands:
+      - `[home-tamper] aida intent pull`
+      - `[home-tamper] aida intent process b03193199c32c092614b9a3d7d2ed8eeeae1e2f986c5ed8a3cdf84adbf8f7e6e --action dismiss`
+
+    ## 18. after a force push: messages home already holds
+
+    - Expected: can still be processed
+    - Actual: process: exit 1: Error: Intake diverged; accepted local branch unchanged. Remote history was rewritten outside AIDA (a force push); review both histories with an advis
+    - Commands:
+      - (same commands as the case above)
+
+    ## 19. history replaced, then read by a newly enrolled home clone
+
+    - Expected: the replacement is noticed
+    - Actual: pull exit 0; original absent, forgery pending
+    - Commands:
+      - `[home-fresh] aida intent enroll --remote $LAB/hub.git --reviewed --role processor --writer-id 22222222222222222222222222222222 --producer-id 11111111111111111111111111111111 --json`
+      - `[home-fresh] aida intent pull`
+
+    ## 20. clone that is not enrolled publishes
+
+    - Expected: refused
+    - Actual: exit 1: Error: Intake is not enrolled; use aida intent enroll --remote ... --reviewed
+    - Commands:
+      - `[rogue-unenrolled] aida intent publish --file msg-6767989c.json --reviewed`
+
+    ## 21. unknown machine with its own ID
+
+    - Expected: home never takes it in
+    - Actual: publish exit 0; home sees absent
+    - Commands:
+      - `[rogue-own-id] aida intent enroll --remote $LAB/hub.git --reviewed --role producer --writer-id eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee --producer-id eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee --json --receipt-writer b0000000000000000000000000000006`
+      - `[rogue-own-id] aida intent publish --file msg-5934d27f.json --reviewed`
+      - `[home-unenrolled] aida intent pull`
+
+    ## 22. unknown machine that uses the work machine's ID
+
+    - Expected: home or work notices the foreign write
+    - Actual: publish exit 0; home pull exit 0, sees pending; work pull exit 0, sees pending
+    - Commands:
+      - `[rogue-as-work] aida intent enroll --remote $LAB/hub.git --reviewed --role producer --writer-id a0000000000000000000000000000006 --producer-id a0000000000000000000000000000006 --json --receipt-writer b0000000000000000000000000000006`
+      - `[rogue-as-work] aida intent publish --file msg-2c573388.json --reviewed`
+      - `[home-unenrolled] aida intent pull`
+      - `[work-unenrolled] aida intent pull`
+
+    ## 23. unknown machine that forges a home receipt
+
+    - Expected: home still shows and processes the message
+    - Actual: forged receipt exit 0; hidden from home's pending list: True; home process: exit 1: Error: Observation already processed with another action; 0 spec(s)
+    - Commands:
+      - `[rogue-as-home] aida intent enroll --remote $LAB/hub.git --reviewed --role processor --writer-id b0000000000000000000000000000006 --producer-id a0000000000000000000000000000006 --json`
+      - `[work-unenrolled] aida intent publish --file msg-e6839d06.json --reviewed`
+      - `[rogue-as-home] aida intent process e6839d060b277632399e67ed819c014fc0a9aab3300dd6488909180774cf3b63 --action dismiss`
+      - `[home-unenrolled] aida intent pull`
+      - `[home-unenrolled] aida intent process e6839d060b277632399e67ed819c014fc0a9aab3300dd6488909180774cf3b63 --action create`
+
+    ## 24. publish killed before the hub took the push
+
+    - Expected: the same command finishes the job, one commit
+    - Actual: retry exit 0; home sees pending; 1 commit(s)
+    - Commands:
+      - `[work-kill] aida intent publish --file msg-329a8833.json --reviewed`
+      - `[home-kill] aida intent pull`
+
+    ## 25. publish killed after the hub took the push
+
+    - Expected: the same command finishes the job, one commit
+    - Actual: retry exit 0; home sees pending; 1 commit(s)
+    - Commands:
+      - `[work-kill] aida intent publish --file msg-4be7a36e.json --reviewed`
+      - `[home-kill] aida intent pull`
+
+    ## 26. publish, power cut
+
+    - Expected: one result each; the plain command recovers
+    - Actual: {'plain retry': 20}; no errors
+    - Commands:
+      - `[work-kill] publish, power cut: killed at 20 points across `aida intent publish` (0.5 s), then the same command until it succeeds`
+
+    ## 27. process, only the parent killed
+
+    - Expected: one result each; the plain command recovers
+    - Actual: {'plain retry': 20}; no errors
+    - Commands:
+      - `[home-parent-only] process, only the parent killed: killed at 20 points across `aida intent process` (2.7 s), then the same command until it succeeds`
+
+    ## 28. process, power cut
+
+    - Expected: one result each; the plain command recovers
+    - Actual: {'plain retry': 19, '--reconcile': 1}; Error: Ambiguous prior spec write: durable journal retained; inspect intake-op evidence and reconcile manually. Refusing automatic replay
+    - Commands:
+      - `[home-power-cut] process, power cut: killed at 20 points across `aida intent process` (2.7 s), then the same command until it succeeds`
+
+    ## 29. process killed while the store is busy, then --reconcile at once
+
+    - Expected: --reconcile notices that the old writer still runs; one spec
+    - Actual: 1 writer(s) left behind; plain retry: exit 1: Error: Ambiguous prior spec write: durable journal retained; inspect intake-op evidence and reconcile manually. Refusing; --reconcile exit 0; 2 spec(s)
+    - Commands:
+      - `[work-orphan] aida intent publish --file msg-bc3e2688.json --reviewed`
+      - `[home-orphan] aida intent pull`
+      - `[home-orphan] aida intent process bc3e26880988985cbbcc85f68a875c1bea13fc3f02bf26f62142f550cf1682a3 --action create`
+      - `[home-orphan] aida intent process bc3e26880988985cbbcc85f68a875c1bea13fc3f02bf26f62142f550cf1682a3 --action create --reconcile`
+
+    ## 30. two processors at once, same clone
+
+    - Expected: one spec; the other waits or says busy
+    - Actual: exits 0 and 0; 1 spec(s); both succeeded
+    - Commands:
+      - `[work-processors] aida intent publish --file msg-b03d1a56.json --reviewed`
+      - `[home-processors] aida intent pull`
+      - `[home-processors] aida intent process b03d1a5609162bd952e0fd4936b4593774291a682b34d46fc0da6c9416768718 --action create`
+      - `[home-processors] aida intent process b03d1a5609162bd952e0fd4936b4593774291a682b34d46fc0da6c9416768718 --action create`
+
+    ## 31. two processors at once, two clones with the same ID and separate stores
+
+    - Expected: one spec in total, or the second one is reported
+    - Actual: exits 0 and 1; 2 spec(s) in total; exit 1: ℹ Long IDs keep specs made in different copies of the project distinct. / Error: Spec write confirmed but its receipt is not published yet; rerun the same process command to publish it (no second spec
+    - Commands:
+      - `[home-twin] aida intent enroll --remote $LAB/hub.git --reviewed --role processor --writer-id b0000000000000000000000000000009 --producer-id a0000000000000000000000000000009 --json`
+      - `[work-processors] aida intent publish --file msg-520ccf41.json --reviewed`
+      - `[home-processors] aida intent process 520ccf414924294be43cb00c0ce6e3ae1bc3b410b7f5f8a5f998f231724b4323 --action create`
+      - `[home-twin] aida intent process 520ccf414924294be43cb00c0ce6e3ae1bc3b410b7f5f8a5f998f231724b4323 --action create`
+
+    ## 32. two processors at once, different IDs
+
+    - Expected: one spec in total, or somebody is told
+    - Actual: exits 0 and 0; 2 spec(s) in total; work sees processed once
+    - Commands:
+      - `[home-second-id] aida intent enroll --remote $LAB/hub.git --reviewed --role processor --writer-id ffffffffffffffffffffffffffffffff --producer-id a0000000000000000000000000000009 --json`
+      - `[work-processors] aida intent publish --file msg-fef16a48.json --reviewed`
+      - `[home-processors] aida intent process fef16a484ac87c7eb8c3af9b383d67519bd78f64e24458045641b11d0d7abfcc --action create`
+      - `[home-second-id] aida intent process fef16a484ac87c7eb8c3af9b383d67519bd78f64e24458045641b11d0d7abfcc --action create`
+      - `[work-processors] aida intent pull`
+
+    ## 33. hub unreachable: publish, pull and process
+
+    - Expected: each fails with a reason and changes nothing
+    - Actual: publish exit 1, pull exit 1, process exit 1; 0 spec(s); exit 1: Error: Intake Git operation refused (ls-remote): fatal: '$LAB/hub.git' does not appear t
+    - Commands:
+      - `[work-unreachable] aida intent publish --file msg-f4857070.json --reviewed`
+      - `[home-unreachable] aida intent pull`
+      - `[work-unreachable] aida intent publish --file msg-da682162.json --reviewed`
+      - `[home-unreachable] aida intent pull`
+      - `[home-unreachable] aida intent process f485707042fadd298a4e4e4d7c384ce2d74d45afe456e03c92dbeea68ed8bc79 --action create`
+
+    ## 34. hub back again
+
+    - Expected: the same commands succeed, one spec
+    - Actual: exits [0, 0, 0]; new message pending; 1 spec(s)
+    - Commands:
+      - `[work-unreachable] aida intent publish --file msg-da682162.json --reviewed`
+      - `[home-unreachable] aida intent pull`
+      - `[home-unreachable] aida intent process f485707042fadd298a4e4e4d7c384ce2d74d45afe456e03c92dbeea68ed8bc79 --action create`
+
+    ## 35. hub slower than the 30 s limit
+
+    - Expected: fails with a reason; the retry is safe
+    - Actual: exit 1: Error: Transport graph read limit or deadline exceeded:  after 30 s; landed anyway: False; retry exit 0; home sees pending
+    - Commands:
+      - `[work-unreachable] aida intent publish --file msg-28a0bb69.json --reviewed`
+      - `[work-unreachable] aida intent publish --file msg-28a0bb69.json --reviewed`
+      - `[home-unreachable] aida intent pull`
+
+    ## 36. home store lock busy for longer than 30 s
+
+    - Expected: process waits for its turn
+    - Actual: exit 1: Error: Spec writer stopped without a confirmed write; retry is available: Transport graph read limit or deadline exceeded: ℹ Long IDs keep specs made in different copies  after 30 s, 0 spec(s); retry exit 0, 1 spec(s)
+    - Commands:
+      - `[work-local] aida intent publish --file msg-3e56e99c.json --reviewed`
+      - `[home-local] aida intent pull`
+      - `[home-local] aida intent process 3e56e99c3135d5acbf30a4079f4501d863531364aa33ed421600eccd2915f20e --action create`
+      - `[home-local] aida intent process 3e56e99c3135d5acbf30a4079f4501d863531364aa33ed421600eccd2915f20e --action create`
+
+    ## 37. enroll with umask 0002 (the default on many desktops)
+
+    - Expected: enrolls
+    - Actual: exit 1: Error: Transport private directory (the clone's Git common directory) must be owned by you and not group- or other-writable; correct its ownership or permissions (for example `chmod go-w`) before retrying.
+    - Commands:
+      - `[home-umask] aida intent enroll --remote $LAB/hub.git --reviewed --role processor --writer-id 33333333333333333333333333333333 --producer-id a000000000000000000000000000000b --json`
+
+    ## 38. long history: pull with 50, 200, 800 and 1,600 messages
+
+    - Expected: every pull works and stays under 10 s
+    - Actual: 50: 1 s, exit 0; 200: 3 s, exit 0; 800: 15 s, exit 0; 1600: 38 s, exit 0
+    - Commands:
+      - `[home-growth] aida intent pull`
+      - `[home-growth] aida intent pull`
+      - `[home-growth] aida intent pull`
+      - `[home-growth] aida intent pull`
+
+    ## 39. no false alarms on a busy machine
+
+    - Expected: no command fails without a fault
+    - Actual: 0 of 396 commands failed with 'output incomplete'
+    - Commands:
+      - `(all commands of this run)`
+  created_at: 2026-12-07T03:46:42.654897614Z
+  modified_at: 2026-12-07T03:46:42.654897614Z
   session_id: b15e8d1d-48e3-4dba-987c-a4837554a806
 history:
 - id: 01a24e6a-7fdc-7c82-bc5e-f58cf4378590
