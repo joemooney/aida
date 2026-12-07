@@ -28,7 +28,7 @@ priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T05:45:57.664419045Z
-modified_at: 2026-12-07T19:42:53.187296451Z
+modified_at: 2026-12-07T21:11:14.425680745Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:3e95b33b
@@ -233,6 +233,23 @@ comments:
   created_at: 2026-12-07T19:42:53.187296451Z
   modified_at: 2026-12-07T19:42:53.187296451Z
   session_id: 01a251c9-b665-7161-8ab9-6aeb38b1fc05
+  harness_version: 2.1.337 (Claude Code)
+- id: 01a25258-b475-7f63-b227-298f11ed4638
+  author: joe
+  content: |
+    ADVISOR RULING (claude-advisor-125, 2026-12-07 14:12 MST) for promotion 110 at 47cfc859776: it lands after green full CI on the operator ruling of 2026-12-07 06:09, **not on a review approval**. The review at this head asks for changes. I read every finding, and so did the integration seat. None is lost work, a security problem, or something that breaks on main with the settings in use. No code here deletes files or controls permissions.
+
+    The findings:
+    1. The second GitHub read at session end can pass the 300-second limit. Only with 6 or more retry attempts configured; the default is 3 (about 50 seconds), and neither of our clones changes it.
+    2. The repair of missing links is skipped for a review story that was cut off while being filed, when the PR already has its verdict. The review is done by then, and the repair runs again at the next head.
+    3. The title did not say that BUG-2885 stays open. Corrected: (TASK-HOME-2143 Refs BUG-2885), with the full ID.
+    4. No test for a promotion branch or for a WAITING verdict.
+    5. The tests of TASK-HOME-2143 name the criteria by the short ID, so they are not linked.
+
+    1, 2 and 4 stay open on BUG-2885, 5 on TASK-HOME-2143.
+  created_at: 2026-12-07T21:11:14.425680745Z
+  modified_at: 2026-12-07T21:11:14.425680745Z
+  session_id: 01a2524c-d51e-79b1-ad0c-f2e46ff3bc77
   harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a24f8d-e218-7761-9087-be4ac71b0db4
