@@ -1,5 +1,5 @@
 //! BUG-2698: the canonical-branch pickup refusal names every blocking lease
-//! (id, file, kind, holder, start) and the command that ends it.
+//! (id, file, kind, holder, start) and gives kind-specific guidance.
 // trace:BUG-2698 | ai:claude
 
 use crate::leases::SessionLease;
@@ -30,7 +30,7 @@ fn fixture() -> (tempfile::TempDir, std::path::PathBuf, std::path::PathBuf) {
     std::fs::create_dir_all(&dir).unwrap();
     let plain = dir.join("aaaaaaaaaaaa.toml");
     std::fs::write(&plain, lease_toml("aaaaaaaaaaaa", "bug-2698", Some(4242))).unwrap();
-    let claim = crate::mcp_claim::mcp_claim_path(&dir, "BUG-2698");
+    let claim = dir.join("bbbbbbbbbbbb.toml");
     let claim_toml = lease_toml("bbbbbbbbbbbb", "bug-2698", None);
     std::fs::write(&claim, format!("{claim_toml}mcp_claim = true\n")).unwrap();
     std::fs::write(
@@ -44,28 +44,28 @@ fn fixture() -> (tempfile::TempDir, std::path::PathBuf, std::path::PathBuf) {
 #[test]
 fn bug_2698_strict_scan_keeps_each_lease_file_path_for_both_kinds() {
     let (tmp, plain, claim) = fixture();
-    let leases = crate::leases::list_leases_strict_all_with_paths(tmp.path()).unwrap();
+    let leases = crate::leases::list_leases_strict_all_with_paths(tmp.path(), "bug-2698").unwrap();
     let path_of = |id: &str| {
         leases
             .iter()
-            .find(|(_, lease)| lease.id == id)
-            .map(|(path, _)| path.clone())
+            .find(|(_, lease, _)| lease.id == id)
+            .map(|(path, _, _)| path.clone())
     };
     assert_eq!(path_of("aaaaaaaaaaaa"), Some(plain));
     assert_eq!(path_of("bbbbbbbbbbbb"), Some(claim));
     // The path-less listing is the same set of leases.
     let bare: Vec<SessionLease> = crate::leases::list_leases_strict_all(tmp.path()).unwrap();
-    let with_paths: Vec<SessionLease> = leases.into_iter().map(|(_, lease)| lease).collect();
+    let with_paths: Vec<SessionLease> = leases.into_iter().map(|(_, lease, _)| lease).collect();
     assert_eq!(bare, with_paths);
 }
 
 #[test]
 fn bug_2698_refusal_names_every_blocking_lease_with_path_holder_and_next_command() {
     let (tmp, plain, claim) = fixture();
-    let leases = crate::leases::list_leases_strict_all_with_paths(tmp.path()).unwrap();
+    let leases = crate::leases::list_leases_strict_all_with_paths(tmp.path(), "bug-2698").unwrap();
     let blockers: Vec<_> = leases
         .iter()
-        .filter(|(_, lease)| lease.branch == "bug-2698")
+        .filter(|(_, lease, _)| lease.branch == "bug-2698")
         .collect();
     let message = crate::queue_cmd::canonical_branch_lease_refusal("bug-2698", &blockers);
 
@@ -73,6 +73,7 @@ fn bug_2698_refusal_names_every_blocking_lease_with_path_holder_and_next_command
         message.starts_with("canonical branch `bug-2698` still has 2 leases"),
         "{message}"
     );
+    let claim_file = crate::shell_quote(&claim.to_string_lossy());
     for needle in [
         "session lease aaaaaaaaaaaa (BUG-2698)",
         &format!("file {}", plain.display()),
@@ -81,7 +82,7 @@ fn bug_2698_refusal_names_every_blocking_lease_with_path_holder_and_next_command
         "MCP claim lease bbbbbbbbbbbb (BUG-2698)",
         &format!("file {}", claim.display()),
         "pid unknown",
-        r#"next: MCP release_task({"lease_id":"bbbbbbbbbbbb"})"#,
+        &format!("next: cat -- {claim_file}"),
         "host dell1",
         "owner test@example.com",
         "role implementer",
@@ -98,27 +99,58 @@ fn bug_2698_refusal_names_every_blocking_lease_with_path_holder_and_next_command
 #[test]
 fn bug_2698_refusal_uses_singular_for_one_lease() {
     let (tmp, _plain, _claim) = fixture();
-    let leases = crate::leases::list_leases_strict_all_with_paths(tmp.path()).unwrap();
+    let leases = crate::leases::list_leases_strict_all_with_paths(tmp.path(), "bug-2698").unwrap();
     let blockers: Vec<_> = leases
         .iter()
-        .filter(|(_, lease)| lease.id == "aaaaaaaaaaaa")
+        .filter(|(_, lease, _)| lease.id == "aaaaaaaaaaaa")
         .collect();
     let message = crate::queue_cmd::canonical_branch_lease_refusal("bug-2698", &blockers);
-    assert!(
-        message.starts_with("canonical branch `bug-2698` still has a lease;"),
-        "{message}"
+    assert_eq!(
+        message.lines().next(),
+        Some("canonical branch `bug-2698` still has a lease; resume it, or end it if its work is finished:")
     );
     let last_line = message.lines().last();
     assert_eq!(last_line, Some("    next: aida session end aaaaaaaaaaaa"));
 }
 
-// trace:TASK-3678 | ai:codex
+// trace:TASK-3678 TASK-3680 | ai:codex
 #[test]
-fn task_3678_claim_refusal_suggests_only_mcp_release() {
-    let (tmp, _plain, claim) = fixture();
-    let leases = crate::leases::list_leases_strict_all_with_paths(tmp.path()).unwrap();
-    let blockers: Vec<_> = leases.iter().filter(|(path, _)| *path == claim).collect();
+fn task_3680_claim_refusal_inspects_exact_path_without_opening_leases() {
+    use std::{ffi::CString, io::Read, os::fd::FromRawFd};
+
+    let (tmp, _, claim) = fixture();
+    let dir = claim.parent().unwrap();
+    let duplicate = crate::mcp_claim::mcp_claim_path(dir, "BUG-9999");
+    let raw = lease_toml("bbbbbbbbbbbb", "other-branch", None).replace("BUG-2698", "BUG-9999");
+    std::fs::write(&duplicate, format!("{raw}mcp_claim = true\n")).unwrap();
+    let leases = crate::leases::list_leases_strict_all_with_paths(tmp.path(), "bug-2698").unwrap();
+
+    let blockers: Vec<_> = leases
+        .iter()
+        .filter(|(path, _, _)| *path == claim)
+        .collect();
+
+    let name = CString::new(dir.as_os_str().as_encoded_bytes()).unwrap();
+    let fd = unsafe { libc::inotify_init1(libc::IN_NONBLOCK | libc::IN_CLOEXEC) };
+    assert!(fd >= 0, "{}", std::io::Error::last_os_error());
+    let mut events = unsafe { std::fs::File::from_raw_fd(fd) };
+    let watch = unsafe { libc::inotify_add_watch(fd, name.as_ptr(), libc::IN_OPEN) };
+    assert!(watch >= 0, "{}", std::io::Error::last_os_error());
+
     let message = crate::queue_cmd::canonical_branch_lease_refusal("bug-2698", &blockers);
-    assert!(message.contains(r#"next: MCP release_task({"lease_id":"bbbbbbbbbbbb"})"#));
-    assert!(!message.contains("aida session end"), "{message}");
+    assert!(message.contains("MCP claim lease bbbbbbbbbbbb"));
+    let file = crate::shell_quote(&claim.to_string_lossy());
+    let command = format!("    next: cat -- {file}");
+    assert_eq!(message.lines().last(), Some(command.as_str()));
+    for unexpected in ["release_task", "session end", &duplicate.to_string_lossy()] {
+        assert!(!message.contains(unexpected), "{message}");
+    }
+
+    let mut buffer = [0; 256];
+    assert_eq!(
+        events.read(&mut buffer).unwrap_err().kind(),
+        std::io::ErrorKind::WouldBlock
+    );
+    let _opened = std::fs::File::open(&duplicate).unwrap();
+    assert!(events.read(&mut buffer).unwrap() > 0);
 }
