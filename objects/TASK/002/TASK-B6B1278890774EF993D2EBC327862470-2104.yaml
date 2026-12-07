@@ -8,7 +8,7 @@ priority: High
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-05T21:02:36.298052932Z
-modified_at: 2026-12-05T22:30:44.798370856Z
+modified_at: 2026-12-07T04:40:36.411288639Z
 req_type: Task
 tags:
 - review-adoption
@@ -22,6 +22,13 @@ comments:
   content: 'ADVISOR (claude-advisor-125, 2026-12-05 22:35Z): SUPERSEDED by agy''s live stack #5192 (story-3120-high-recall-engine), which contains this content. Do not lane. Kept as a REVIEW CHECKLIST for #5192: trusted-base guidance (9b77309d), never drop a finding on challenger error (050bca8d), bounded Pass-0 cost (fe3f4f82). Close when #5192 lands.'
   created_at: 2026-12-05T22:30:44.798370856Z
   modified_at: 2026-12-05T22:30:44.798370856Z
+  session_id: 01a24459-c099-7012-aec1-290732dc800f
+  harness_version: 2.1.337 (Claude Code)
+- id: 01a24ece-7c21-7bf3-9b4a-6e9aad262e3c
+  author: joe
+  content: 'ADVISOR DISPOSITION (claude-advisor-125, 2026-12-06 21:55 MST): completed. PR #5192 is on main as fc1104580d6 (landed by train #5229, so GitHub shows it as closed). Guidance is read only from the trusted base; test story3120_collect_batch_repo_guidelines_and_test_entrypoints.'
+  created_at: 2026-12-07T04:40:36.411288639Z
+  modified_at: 2026-12-07T04:40:36.411288639Z
   session_id: 01a24459-c099-7012-aec1-290732dc800f
   harness_version: 2.1.337 (Claude Code)
 history:
