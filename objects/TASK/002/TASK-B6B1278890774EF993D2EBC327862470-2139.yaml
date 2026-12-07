@@ -10,12 +10,12 @@ description: |
   - AC3: No existing gate, required check or landing decision changes.
 
   Tests: a table for AC2 with recorded responses, no network. At most 200 changed lines.
-status: NeedsAttention
+status: Approved
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T02:30:02.287208440Z
-modified_at: 2026-12-07T12:13:19.159899058Z
+modified_at: 2026-12-07T12:24:49.918367095Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:02ae06de
@@ -391,6 +391,13 @@ comments:
   created_at: 2026-12-07T12:13:19.159886415Z
   modified_at: 2026-12-07T12:13:19.159886415Z
   session_id: 01a250454e68
+- id: 01a25076-c1fe-7ab2-9c74-cd91cbefb8f2
+  author: joe
+  content: 'Returned from NeedsAttention to Approved via `aida edit --status`. It was punted on: other: Finding 3 publication handoff requires two separate Refs commits. This native seat has read-only Git metadata, and its automatic publisher commits all pending changes together. The two verified patches and the PR body draft are under /tmp/TASK-HOME-2139-s4-*. The work remains in ci-tested-reader-exact for the host to split and publish after the required checks.. No triage reason was given.'
+  created_at: 2026-12-07T12:24:49.918360407Z
+  modified_at: 2026-12-07T12:24:49.918360407Z
+  session_id: 01a25049-1ab8-7c72-a7b5-81ecd3e65ce9
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a24e74-23f6-75e3-931b-2138f9a894dc
   author: aida-session-start
@@ -523,6 +530,15 @@ history:
   - field_name: status
     old_value: InProgress
     new_value: NeedsAttention
+- id: 01a25076-c1fe-7ab2-9c74-cd84a6995161
+  author: joe
+  timestamp: 2026-12-07T12:24:49.918353340Z
+  session_id: 01a25049-1ab8-7c72-a7b5-81ecd3e65ce9
+  harness_version: 2.1.337 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: NeedsAttention
+    new_value: Approved
 filed_at:
   code_sha: cb3b398b476c900cd02d1cad0c19f298cec77d84
   branch: main
@@ -532,8 +548,3 @@ filed_at:
   vendor: claude
   session: 01a24459-c099-7012-aec1-290732dc800f
   harness_version: 2.1.337 (Claude Code)
-attention_reason:
-  category: other
-  detail: Finding 3 publication handoff requires two separate Refs commits. This native seat has read-only Git metadata, and its automatic publisher commits all pending changes together. The two verified patches and the PR body draft are under /tmp/TASK-HOME-2139-s4-*. The work remains in ci-tested-reader-exact for the host to split and publish after the required checks.
-  raised_by: implementer
-  raised_at: 2026-12-07T11:52:13.409910505Z
