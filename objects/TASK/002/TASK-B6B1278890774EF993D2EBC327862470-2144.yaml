@@ -1,0 +1,35 @@
+id: 01a250f5-36e4-7a61-8823-104ed2a50d12
+spec_id: TASK-b6b1278890774ef993d2ebc327862470-2144
+title: 'STORY-2897 slice S3b-1: report when a fix for a red main would be queued'
+description: |
+  Part of STORY-2897 (slice S3b-1). The S3b SKETCH of 2026-12-07, its CORRECTION and the ADVISOR SIGNOFF on that story are binding. It has its own ID because AIDA puts old review findings of STORY-2897 (from the closed #4569) in front of the brief as the lane's main task. It starts after the green-main slice is merged into integration, because both change landing_policy.rs.
+
+  Problem: Joe wants a fix for a red main to go to the top of the queue. Today's "confirmed" comes after 30 minutes, often when the commit that repairs main has already landed. This slice only reports when a fix item would be due under the stricter trigger.
+
+  ## Acceptance
+  - AC1: [evidence: behavioral-test] `[landing.red_main] fix_item` accepts "off" (default) and "report". "queue" is not accepted yet: a warning, and "off" is used. With "off", state, journal and mail are exactly as today.
+  - AC2: [evidence: behavioral-test] With "report", an item is due only after a second finished CI run failed the same required check, the newest finished main commit is red, and later running commits had their chance (at most 60 minutes). Time alone never counts.
+  - AC3: [evidence: behavioral-test] Only the registered watch host reports, and the forge is read again directly before. Unreadable evidence means not due, with the reason.
+  - AC4: [evidence: behavioral-test] One journal event and one mail to the advisor per red commit, also after a restart between the state and the journal.
+
+  Not part of this: any write to the requirement store or the queue, a re-run of CI, and a change to the queue order. Those belong to slice 2.
+
+  About 200 changed lines, at most 300, tests included. Base: integration.
+status: Draft
+priority: High
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-07T14:42:57.380689577Z
+modified_at: 2026-12-07T14:42:57.380689577Z
+req_type: Task
+tags:
+- landing
+filed_at:
+  code_sha: 35cf1016def7800bd19874026078afb99eea4af5
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: 35cf1016def
+  vendor: claude
+  session: 01a250ee-b024-74b2-abe2-e33a98dff9fe
+  harness_version: 2.1.337 (Claude Code)
