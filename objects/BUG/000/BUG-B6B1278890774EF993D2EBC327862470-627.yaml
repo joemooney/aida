@@ -1,0 +1,35 @@
+id: 01a25184-21b2-7081-9148-851592bd608d
+spec_id: BUG-b6b1278890774ef993d2ebc327862470-627
+agreed_id: BUG-2893
+title: An empty .git folder in a parent folder hides the local mailbox of a project without Git
+description: |
+  A project without Git shows an empty inbox when a parent folder contains an empty `.git` folder. Git itself ignores such a folder ("not a git repository"); AIDA takes it for a repository and refuses to read the project's local mailbox.
+
+  ## Where it happens
+  On dell1 the Codex sandbox creates an empty `/tmp/.git` as a mount point while lanes run, and removes it again. Tests that use a temp folder below /tmp then fail on and off: `mcp_mailbox_send_then_read_inbox_roundtrip` and `mcp_mailbox_send_with_subject_then_read_inbox_roundtrip` (NotAGitCheckout, empty inbox). Seen 2026-12-07; details in the newest comments on BUG-2560, which had a different cause.
+
+  ## Cause
+  `MailboxContext::resolve_or_local` (aida-core/src/mailbox_logical.rs) refuses a local-only project if any parent folder has a `.git` entry of any kind.
+  Checked at 8d2ebc889c7 with TMPDIR below a folder that holds an empty `.git`: both tests fail; with the empty folder ignored in that check, they pass.
+
+  ## Acceptance
+  - AC1: [evidence: behavioral-test] A project without Git below a folder with an empty `.git` folder reads its own local mailbox, exactly as without that folder.
+  - AC2: [evidence: behavioral-test] A `.git` in a parent folder that is a file, a symlink, an unreadable folder or a folder with any content is refused as today.
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-07T17:19:03.602262278Z
+modified_at: 2026-12-07T17:19:03.602262278Z
+req_type: Bug
+tags:
+- area:mailbox
+filed_at:
+  code_sha: 575dbfabec2339e38b1b1dddd7387df74b3da81b
+  branch: integration
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: c2c9f665c1b
+  vendor: claude
+  session: 01a2514e-5317-7aa2-9c8f-a956a062206e
+  harness_version: 2.1.337 (Claude Code)
