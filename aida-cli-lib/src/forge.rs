@@ -4107,6 +4107,7 @@ impl Forge for GitLabForge {
                         successful: false,
                         required: true,
                         error: "unknown (job trace unavailable)".into(),
+                        aggregate: false,
                     };
                     // trace:BUG-2685 | ai:codex — trace output only enriches job evidence.
                     let trace = job["id"].as_u64().and_then(|id| {
