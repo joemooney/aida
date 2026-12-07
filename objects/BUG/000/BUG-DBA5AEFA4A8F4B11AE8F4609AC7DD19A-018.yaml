@@ -24,7 +24,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T04:49:56.501636938Z
-modified_at: 2026-12-07T05:09:13.773961751Z
+modified_at: 2026-12-07T05:26:16.681491398Z
 req_type: Bug
 tags:
 - bridge
@@ -42,6 +42,23 @@ comments:
   modified_at: 2026-12-07T04:54:00.883325274Z
   session_id: 01a24459-c099-7012-aec1-290732dc800f
   harness_version: 2.1.337 (Claude Code)
+- id: 01a24ef7-93f7-70f0-99f1-9e04d3d3bf81
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: 29535c050608e6c9d7f25d43d81c06c32f976bfe; native-lane working diff SHA-256 e575fa6a860349178bd6ab71ff2bc8950434b5df08e30cc01a8da3f7112fac5f. The merge-base diff is empty, all three pending files were reviewed, and there are no untracked additions. The patch totals 150 changed lines.
+
+    AC1: [evidence: behavioral-test] The linked-worktree regression at aida-cli-lib/src/mailbox_store.rs:662 covers conflict-free and conflicted interruptions, add, status change, queue clear, canonical mail, and pending commit. It compares HEAD, the index, MERGE_HEAD, and worktree files. The installed binary at origin/main reproduced the bug by creating a two-parent commit from a clean interrupted merge. The final CLI test run is queued.
+    AC2: [evidence: behavioral-test] The new check runs at aida-core/src/db/store_lock.rs:625 before redo recovery. The nested acquisition test and repair-triggered union cover AIDA's in-lock path. The first core run passed 426 tests, including managed pull and union regressions. The final core rerun is queued.
+    AC3: [evidence: behavioral-test] A throwaway Git check confirmed that abort preserves the unstaged tracked edit and untracked file while discarding the staged addition in both cases. The linked-worktree regression checks the same results and successful post-repair union and add. The message gives the save, abort, and clean-worktree reconcile sequence.
+    AC4: [evidence: manual-inspection] The origin/main CLI served list, show, and search while MERGE_HEAD existed. The patch checks write lock entry, and inspection confirmed the current read paths use their existing cache and object readers. The new test exercises backend listing during the interruption. The optional doctor finding was omitted to fit the cap.
+
+    Adversarial probes checked Git path bytes, shell quoting, branch/tag collisions, non-file markers, and both single and nested lock acquisition. The lock check uses the actual per-worktree metadata path and strips inherited Git directory selectors. A nondeterminable observation refuses before redo, and same-thread, same-root re-entry requires the already-held outer lock. The pending-write status probe now disables optional index refresh. No existing test was removed or weakened. Formatting and whitespace checks passed. Publication gates and independent post-publication review remain pending.
+  created_at: 2026-12-07T05:26:16.681491398Z
+  modified_at: 2026-12-07T05:26:16.681491398Z
+  session_id: 01a24ee7433f
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a24edc-f814-7870-8b6a-5f328c11bf71
   author: joe
