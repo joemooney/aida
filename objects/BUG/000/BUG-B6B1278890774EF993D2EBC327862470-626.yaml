@@ -19,12 +19,12 @@ description: |
   - AC1: [evidence: behavioral-test] With one or more sources over the read limit, reading the inbox acknowledges the messages that were shown; a second `--unread` no longer lists them.
   - AC2: [evidence: behavioral-test] The partial notice names each source and the limit it exceeds, and never recommends the command that has just failed to acknowledge.
   - AC3: [evidence: behavioral-test] If nothing could be acknowledged, the command says so and does not exit with 0.
-status: Approved
+status: InProgress
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T16:28:00.527185139Z
-modified_at: 2026-12-07T17:35:12.451738586Z
+modified_at: 2026-12-07T18:01:11.707923419Z
 req_type: Bug
 tags:
 - area:mailbox
@@ -182,6 +182,13 @@ history:
   - field_name: status
     old_value: NeedsAttention
     new_value: Approved
+- id: 01a251aa-b51b-7c52-8413-5d6cfe364ee5
+  author: aida-session-start
+  timestamp: 2026-12-07T18:01:11.707922328Z
+  changes:
+  - field_name: status
+    old_value: Approved
+    new_value: InProgress
 filed_at:
   code_sha: aaeba1af37472671ff856013e6543dc9dc7736e0
   branch: main
