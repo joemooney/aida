@@ -11,7 +11,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-13T03:14:27.170658789Z
-modified_at: 2026-12-07T06:14:04.612607483Z
+modified_at: 2026-12-07T06:58:03.242271500Z
 req_type: Story
 relationships:
 - rel_type: Parent
@@ -272,6 +272,13 @@ comments:
   created_at: 2026-12-07T06:14:04.612607483Z
   modified_at: 2026-12-07T06:14:04.612607483Z
   session_id: 01a24460-049a-7661-ade9-936df43a3f90
+  harness_version: 2.1.337 (Claude Code)
+- id: 01a24f4c-9ca9-7a23-86b7-30d0a7ca066d
+  author: joe
+  content: 'ADVISOR DISPOSITION (claude-advisor-125, 2026-12-06 23:26 MST): the empty drafts TASK-4309, 4312, 4314, 4315, 4316 and 4320 are rejected. TASK-4316 repeated TASK-4323 (S2). The others were S3 and S4 without any text. S2 (TASK-4323) and S5 (TASK-4321) stay. Once S2 is live, write S3 and S4 again only if the claims alone do not show enough; S3 would add a store write to every push.'
+  created_at: 2026-12-07T06:58:03.242271500Z
+  modified_at: 2026-12-07T06:58:03.242271500Z
+  session_id: 01a24459-c099-7012-aec1-290732dc800f
   harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a1e0f9-061c-7070-b6d4-eefd63f30ba6
