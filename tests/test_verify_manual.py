@@ -7,6 +7,7 @@ import tempfile
 import unittest
 import warnings
 from pathlib import Path
+from threading import Event
 from unittest.mock import patch
 from types import SimpleNamespace
 
@@ -72,6 +73,53 @@ class VerifyManualBinaryTest(unittest.TestCase):
             with self.assertRaises(SystemExit) as result:
                 vm.main()
             self.assertEqual(result.exception.code, 0)
+
+
+class VerifyManualParallelTest(unittest.TestCase):
+    def test_shared_probe_and_retry(self):
+        vm = load_verify_manual()
+        answer = SimpleNamespace(stdout="Usage: aida show --json", stderr="unrecognized subcommand")
+        with patch.object(vm, "aida_binary", return_value="aida"), patch.object(
+            vm.subprocess, "run",
+            side_effect=[vm.subprocess.TimeoutExpired("aida", 20), answer, OSError(), OSError()],
+        ) as run, vm.ThreadPoolExecutor(2) as callers:
+            flags = callers.submit(vm.help_flags, "show")
+            exists = callers.submit(vm.command_path_exists, "show")
+            self.assertEqual(flags.result(), {"--json"})
+            self.assertTrue(exists.result())
+            self.assertTrue(vm.subcommand_unrecognized("show"))
+            with self.assertRaisesRegex(SystemExit, "aida missing --help"):
+                vm.help_text("missing")
+            self.assertEqual([c.kwargs["timeout"] for c in run.call_args_list], [20, 60] * 2)
+
+    def test_parallel_output_matches_sequential(self):
+        with tempfile.TemporaryDirectory() as td, patch("os.cpu_count", return_value=2):
+            files = [Path(td) / f"{n}.md" for n in range(3)]
+            for file in files:
+                file.write_text(f'### `aida show`\nMention `miss-{file.stem}` and `--bogus`.\n')
+            outputs = []
+            for vm in (load_verify_manual(), load_verify_manual()):
+                active, second_finished = set(), Event()
+                def fake_help(args, **_kwargs):
+                    if args[1:2] == ["show"] and args[-2].startswith("miss-"):
+                        word = args[-2]
+                        active.add(word)
+                        self.assertLessEqual(len(active), 2)
+                        if outputs and word == "miss-0":
+                            self.assertTrue(second_finished.wait(3))
+                        active.remove(word)
+                        if word == "miss-1":
+                            second_finished.set()
+                    return SimpleNamespace(stdout="", stderr="")
+
+                mapper = vm.ordered_map if outputs else lambda fn, items: list(map(fn, items))
+                with patch.object(sys, "argv", [str(SCRIPT), *map(str, files)]), patch.multiple(
+                    vm, aida_binary=lambda: "aida", ordered_map=mapper
+                ), patch.object(vm.subprocess, "run", fake_help), contextlib.redirect_stdout(io.StringIO()) as out:
+                    with self.assertRaisesRegex(SystemExit, "^1$"):
+                        vm.main()
+                outputs.append(out.getvalue())
+            self.assertEqual(*outputs)
 
 
 class VerifyManualCompletenessTest(unittest.TestCase):
