@@ -7,57 +7,41 @@ use std::path::Path;
 const UNREADABLE: &str = "unreadable (every action gated)";
 const DESCRIBE_CACHE: &str = "mandate-gates-cache.json";
 
-/// The `origin/main` commit id, read from the ref files without spawning
-/// git when it can be (the per-turn notice's latency budget), else through
-/// one `git rev-parse`.
-// trace:STORY-1700 | ai:claude
-pub(crate) fn origin_main_oid(project_root: &Path) -> Option<String> {
-    let dot_git = project_root.join(".git");
-    let git_dir = if dot_git.is_dir() {
-        Some(dot_git)
-    } else {
-        std::fs::read_to_string(&dot_git)
-            .ok()
-            .and_then(|t| {
-                t.trim()
-                    .strip_prefix("gitdir:")
-                    .map(|p| p.trim().to_string())
-            })
-            .map(|p| project_root.join(p))
+// trace:BUG-2841 | ai:codex
+fn display_oid(root: &Path) -> Option<String> {
+    use std::{fs, io::ErrorKind};
+    let dot_git = root.join(".git");
+    let git_dir = match fs::read_to_string(&dot_git) {
+        Ok(pointer) => {
+            let path = pointer.strip_prefix("gitdir: ")?;
+            root.join(path.trim_end_matches(['\r', '\n']))
+        }
+        Err(_) => dot_git,
     };
-    let common = git_dir.map(|d| match std::fs::read_to_string(d.join("commondir")) {
-        Ok(rel) => d.join(rel.trim()),
-        Err(_) => d,
-    });
-    let is_oid = |s: &str| matches!(s.len(), 40 | 64) && s.bytes().all(|b| b.is_ascii_hexdigit());
-    if let Some(common) = common {
-        if let Ok(text) = std::fs::read_to_string(common.join("refs/remotes/origin/main")) {
-            let oid = text.trim();
-            if is_oid(oid) {
-                return Some(oid.to_string());
-            }
-        }
-        if let Ok(packed) = std::fs::read_to_string(common.join("packed-refs")) {
-            if let Some(oid) = packed.lines().find_map(|l| {
-                l.strip_suffix(" refs/remotes/origin/main")
-                    .filter(|o| is_oid(o))
-            }) {
-                return Some(oid.to_string());
-            }
-        }
+    let common = match fs::read_to_string(git_dir.join("commondir")) {
+        Ok(path) => git_dir.join(path.trim_end_matches('\n')),
+        Err(e) if e.kind() == ErrorKind::NotFound => git_dir,
+        Err(_) => return None,
+    };
+    let oid = |raw: &[u8]| {
+        (matches!(raw.len(), 40 | 64) && raw.iter().all(u8::is_ascii_hexdigit))
+            .then(|| String::from_utf8_lossy(raw).to_ascii_lowercase())
+    };
+    match aida_core::seat_clone_detect::read_regular_file_result(&common.join(COMMITTED_REF)) {
+        Ok(raw) => return oid(raw.trim_end_matches('\n').as_bytes()),
+        Err(e) if e.kind() == ErrorKind::NotFound => {}
+        Err(_) => return None,
     }
-    let out = aida_core::git_ops::host_git_command(project_root)
-        .args(["rev-parse", "--verify", "--quiet", "origin/main^{commit}"])
-        .output()
-        .ok()?;
-    let oid = String::from_utf8_lossy(&out.stdout).trim().to_string();
-    (out.status.success() && is_oid(&oid)).then_some(oid)
+    let suffix = format!(" {COMMITTED_REF}");
+    fs::read(common.join("packed-refs"))
+        .ok()?
+        .split(|&byte| byte == b'\n')
+        .find_map(|line| oid(line.strip_suffix(suffix.as_bytes())?))
 }
 
 /// What a cached description is keyed on: the committed layer's commit and
 /// the operator layer's modification time.
-fn describe_key(project_root: &Path) -> Option<String> {
-    let oid = origin_main_oid(project_root)?;
+fn describe_key(commit: &str) -> Option<String> {
     let home = crate::aida_home_dir()?.join(".aida").join("config.toml");
     let mtime = match std::fs::metadata(&home) {
         Ok(meta) => meta
@@ -70,21 +54,21 @@ fn describe_key(project_root: &Path) -> Option<String> {
         Err(e) if e.kind() == std::io::ErrorKind::NotFound => "absent".into(),
         Err(_) => return None,
     };
-    Some(format!("{oid}:{mtime}"))
+    Some(format!("v2:{commit}:{mtime}"))
 }
 
 /// The human gates in force, for display. Cached in
 /// `.aida/mandate-gates-cache.json` keyed on [`describe_key`], so the
-/// per-turn notice spawns no git while neither layer changes; an unreadable
-/// layer is never cached.
+/// per-turn notice can reuse the description for the pinned commit.
+/// An unreadable layer is never cached.
 // trace:STORY-1700 | ai:claude
+// trace:BUG-2841 | ai:codex
 pub(crate) fn describe(main_worktree: Option<&Path>) -> String {
     let Some(root) = main_worktree else {
         return UNREADABLE.into();
     };
-    let key = describe_key(root);
     let cache = root.join(".aida").join(DESCRIBE_CACHE);
-    if let Some(key) = &key {
+    if let Some(key) = display_oid(root).and_then(|oid| describe_key(&oid)) {
         let hit = std::fs::read(&cache)
             .ok()
             .and_then(|b| serde_json::from_slice::<serde_json::Value>(&b).ok())
@@ -94,7 +78,11 @@ pub(crate) fn describe(main_worktree: Option<&Path>) -> String {
             return text;
         }
     }
-    match load_human_gates(root) {
+    let Ok(commit) = committed_tip(root) else {
+        return UNREADABLE.into();
+    };
+    let key = describe_key(&commit);
+    match human_gates_from_commit(root, &commit) {
         Ok(g) => {
             let text = g.describe();
             if let Some(key) = key {
