@@ -135,6 +135,8 @@ pub(crate) struct UserWorkItemConfig {
     pub enabled: Option<bool>,
     #[serde(default)]
     pub jira_base_url: Option<String>,
+    /// When set, only tickets from these projects are read. It also limits `work_item_cmd`,
+    /// so list the team keys of other trackers too, such as Linear's `ENG` for `ENG-12`.
     #[serde(default)]
     pub jira_projects: Vec<String>,
     #[serde(default)]
@@ -164,12 +166,12 @@ impl EffectiveWorkItemConfig {
     /// Merge verified trusted-default-branch `[work_items]` rules with optional operator config
     /// and host env. Pass `rules_cfg = None` when no trusted default-branch rules are verified.
     // trace:STORY-b6b1278890774ef993d2ebc327862470-910 | ai:antigravity
-    pub(crate) fn load(rules_cfg: Option<&ProjectReviewRulesConfig>) -> Self {
+    pub(crate) fn load(project_root: &Path, rules_cfg: Option<&ProjectReviewRulesConfig>) -> Self {
         let repo_cfg: RepoWorkItemConfig = rules_cfg
             .and_then(|c| c.work_items.clone())
             .and_then(|v| v.try_into().ok())
             .unwrap_or_default();
-        let user_cfg = load_user_work_item_config().unwrap_or_default();
+        let user_cfg = load_user_work_item_config(project_root).unwrap_or_default();
         let env = aida_core::exec_context::Environment::capture();
         if repo_cfg.jira_base_url.is_some() {
             static NOTICE: std::sync::Once = std::sync::Once::new();
@@ -203,20 +205,19 @@ impl EffectiveWorkItemConfig {
             .and_then(|u| sanitize_https_base_url(&u));
         let jira_base_url = env_url.or(user_url);
 
-        let mut jira_projects: BTreeSet<String> = repo
-            .jira_projects
-            .into_iter()
-            .chain(user.jira_projects)
-            .map(|p| p.trim().to_ascii_uppercase())
-            .filter(|p| !p.is_empty() && p.chars().all(|c| c.is_ascii_alphanumeric() || c == '_'))
-            .collect();
-        if let Some(env_projs) = env_jira_projects {
-            for p in env_projs.split(',') {
-                let norm = p.trim().to_ascii_uppercase();
-                if !norm.is_empty() && norm.chars().all(|c| c.is_ascii_alphanumeric() || c == '_') {
-                    jira_projects.insert(norm);
-                }
-            }
+        // This list limits which tickets are read, so the repository may not widen the
+        // operator's. A malformed name is kept: it matches nothing, but still sets the limit.
+        let names = |list: Vec<String>| -> BTreeSet<String> {
+            list.iter()
+                .map(|p| p.trim().to_ascii_uppercase())
+                .filter(|p| !p.is_empty())
+                .collect()
+        };
+        let env_projects = env_jira_projects.unwrap_or_default();
+        let mut jira_projects = names(user.jira_projects);
+        jira_projects.extend(names(env_projects.split(',').map(str::to_string).collect()));
+        if jira_projects.is_empty() {
+            jira_projects = names(repo.jira_projects);
         }
 
         let jira_ac_field = user
@@ -298,9 +299,19 @@ pub(crate) fn load_operator_config_from_path(path: &Path) -> Option<UserWorkItem
     toml::from_str(&raw).ok()
 }
 
-fn load_user_work_item_config() -> Option<UserWorkItemConfig> {
+// trace:STORY-b6b1278890774ef993d2ebc327862470-910 | ai:claude
+fn load_user_work_item_config(project_root: &Path) -> Option<UserWorkItemConfig> {
     let path = user_config_path()?;
-    load_operator_config_from_path(&path)
+    // The file itself may not be a symlink, but its parent folders may be.
+    load_operator_config_from_path(&path)?;
+    match crate::launch::review_work_item_cmd::resolve_outside_project(project_root, &path) {
+        Ok(resolved) => load_operator_config_from_path(&resolved),
+        Err(err) => {
+            static NOTICE: std::sync::Once = std::sync::Once::new();
+            NOTICE.call_once(|| eprintln!("note: ignoring the work-item config: {err}"));
+            None
+        }
+    }
 }
 
 /// Validate a Jira base URL: strictly `https://`, no embedded credentials or whitespace.
@@ -814,6 +825,21 @@ pub(crate) fn resolve_work_item(
         return Ok(None);
     }
 
+    // A change's title or branch can name any ticket; read only the configured projects.
+    // trace:STORY-b6b1278890774ef993d2ebc327862470-910 | ai:claude
+    if looks_like_jira_key(key)
+        && parse_forge_issue_key(key).is_none()
+        && !cfg.jira_projects.is_empty()
+        && !cfg
+            .jira_projects
+            .contains(&key[..key.find('-').unwrap_or(0)].to_ascii_uppercase())
+    {
+        bail!(
+            "`{key}` is not in a project listed in jira_projects; add the project to that list in \
+             ~/.config/aida/review-work-items.toml or to JIRA_PROJECTS"
+        );
+    }
+
     // 2. Operator-configured custom CLI provider (`~/.config/aida/review-work-items.toml`).
     if let Some(ref cmd) = cfg.work_item_cmd {
         if let Some(item) = resolve_custom_cmd_work_item(project_root, cmd, key)? {
@@ -1189,6 +1215,7 @@ fn fetch_http_bounded(url: &str, basic_email: Option<&str>, token: &str) -> Resu
     let fut = async {
         let client = reqwest::Client::builder()
             .timeout(PROVIDER_TIMEOUT)
+            .redirect(reqwest::redirect::Policy::none())
             .build()
             .context("build Jira HTTP client")?;
         let mut req = client.get(url).header("Accept", "application/json");
@@ -1201,6 +1228,9 @@ fn fetch_http_bounded(url: &str, basic_email: Option<&str>, token: &str) -> Resu
         let status = resp.status();
         if status.as_u16() == 404 || status.as_u16() == 400 || status.as_u16() == 405 {
             return Ok(JiraHttpResult::TryV2);
+        }
+        if status.is_redirection() {
+            bail!("the Jira address redirects elsewhere; set JIRA_BASE_URL to the final address");
         }
         if !status.is_success() {
             return Ok(JiraHttpResult::NotFound);
@@ -1834,13 +1864,70 @@ mod tests {
         assert_eq!(host(None, Some("http://env.example")), None);
     }
 
+    // trace:STORY-b6b1278890774ef993d2ebc327862470-910 | ai:claude
+    #[test]
+    fn story_home910_operator_files_inside_the_project_are_refused() {
+        use crate::launch::review_work_item_cmd::run_user_work_item_cmd;
+        let tmp = tempfile::tempdir().unwrap();
+        let (root, home) = (tmp.path().join("project"), tmp.path().join("home"));
+        std::fs::create_dir_all(root.join("aida")).unwrap();
+        std::fs::create_dir_all(home.join("aida")).unwrap();
+        std::os::unix::fs::symlink(&root, home.join("linked")).unwrap();
+        for dir in [&root, &home] {
+            let cfg = dir.join("aida/review-work-items.toml");
+            crate::test_exec::write_executable(&cfg, "jira_projects = [\"PAY\"]\n");
+            crate::test_exec::write_executable(&dir.join("tool"), "#!/bin/sh\necho ran\n");
+        }
+        // `/bin/sh` is a symlink on many systems, and a command must not be one.
+        let sh = std::fs::canonicalize("/bin/sh").unwrap();
+        let sh = sh.display().to_string();
+        for (config_home, allowed) in [(home.clone(), true), (home.join("linked"), false)] {
+            let vars = [("XDG_CONFIG_HOME", config_home.to_str())];
+            let _guard = crate::test_env::AmbientGuard::hermetic_and(&home, None, &vars);
+            assert_eq!(load_user_work_item_config(&root).is_some(), allowed);
+            let tool = config_home.join("tool").display().to_string();
+            for argv in [vec![tool.clone()], vec![sh.clone(), tool]] {
+                let ran = run_user_work_item_cmd(&root, &argv, "PAY-1", PROVIDER_TIMEOUT, 99);
+                assert_eq!(ran.is_ok_and(|out| out.is_some()), allowed, "{argv:?}");
+            }
+        }
+    }
+
+    // trace:STORY-b6b1278890774ef993d2ebc327862470-910 | ai:claude
+    #[test]
+    fn story_home910_jira_projects_limit_which_tickets_are_read() {
+        let tmp = tempfile::tempdir().unwrap();
+        let (root, tool) = (tmp.path().join("project"), tmp.path().join("tool"));
+        std::fs::create_dir(&root).unwrap();
+        let item = r#"{"id":"X","provider":"custom","title":"t"}"#;
+        crate::test_exec::write_executable(&tool, &format!("#!/bin/sh\necho '{item}'\n"));
+        let reads = |user: &[&str], env: Option<&str>, key: &str| {
+            let repo = toml::from_str("jira_projects = [\"SEC\"]").unwrap();
+            let user = format!("jira_projects = {user:?}\nwork_item_cmd = [{tool:?}]");
+            let user = toml::from_str(&user).unwrap();
+            let cfg = EffectiveWorkItemConfig::merge(repo, user, None, env.map(str::to_string));
+            let store = AidaStoreSnapshot::load_once(&root);
+            resolve_work_item(&root, key, &cfg, &store, true).is_ok_and(|item| item.is_some())
+        };
+        assert!(reads(&["PAY"], None, "pay-1"));
+        assert!(
+            !reads(&["PAY"], None, "SEC-123"),
+            "the repository widened the list"
+        );
+        assert!(reads(&[], Some("OPS"), "OPS-1") && !reads(&[], Some("OPS"), "SEC-123"));
+        assert!(!reads(&["not valid"], None, "PAY-1"));
+        assert!(reads(&[], None, "SEC-123") && !reads(&[], None, "PAY-1"));
+        assert!(reads(&["PAY"], None, "GH-42"));
+    }
+
     // trace:STORY-b6b1278890774ef993d2ebc327862470-910 | ai:antigravity
     #[test]
     fn story_home910_custom_cmd_provider_and_home_base_grouping_with_url_sanitization() {
         let tmp = tempfile::tempdir().unwrap();
-        let root = tmp.path();
+        let root = &tmp.path().join("project");
+        std::fs::create_dir(root).unwrap();
 
-        let helper = root.join("provider.sh");
+        let helper = tmp.path().join("provider.sh");
         std::fs::write(
             &helper,
             r###"#!/bin/sh
@@ -1982,7 +2069,7 @@ esac
         let listener = TcpListener::bind("127.0.0.1:0").unwrap();
         let port = listener.local_addr().unwrap().port();
         let server = std::thread::spawn(move || {
-            for _ in 0..3 {
+            for _ in 0..4 {
                 let Ok((mut stream, _)) = listener.accept() else {
                     break;
                 };
@@ -1999,6 +2086,9 @@ esac
                         "200 OK",
                         r###"{"key":"DC-7","fields":{"summary":"Data Center Issue","status":{"name":"Open"},"description":"## Acceptance Criteria\n- Works on Jira v2","labels":["dc"]}}"###.to_string(),
                     )
+                } else if req.contains("/MOVED-1 ") {
+                    let found = "302 Found\r\nLocation: /rest/api/2/issue/DC-7";
+                    (found, String::new())
                 } else {
                     ("200 OK", "x".repeat(PROVIDER_OUTPUT_CAP + 512))
                 };
@@ -2017,6 +2107,9 @@ esac
         assert_eq!(dc_item.id, "DC-7");
         assert_eq!(dc_item.title, "Data Center Issue");
         assert_eq!(dc_item.acceptance_criteria, vec!["Works on Jira v2"]);
+
+        let moved = resolve_jira_issue_with_auth(&base, "MOVED-1", None, None, "pat-token");
+        assert!(moved.unwrap_err().to_string().contains("redirects"));
 
         // 2. Oversized >64 KiB body must fail as an error, never truncate & succeed.
         let oversized = resolve_jira_issue_with_auth(&base, "BIG-1", None, None, "pat-token");
