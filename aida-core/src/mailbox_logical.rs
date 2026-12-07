@@ -27,7 +27,7 @@
 
 use crate::mailbox::{
     message_state_rank, mtime_millis, normalize_message_value, timestamp_is_known,
-    written_timestamp, Message, Recipient,
+    written_timestamp, Message, Recipient, MAX_MESSAGE_BYTES,
 };
 use crate::mailbox_delivery::{
     binding_dir_components, binding_file_name, parse_handover, DeliveryBinding, DeliveryRecord,
@@ -619,7 +619,7 @@ impl ReadLimits {
             max_roots: 512,
             max_entries: 16_384,
             max_retained_probes: 16_384,
-            max_message_bytes: 1024 * 1024,
+            max_message_bytes: MAX_MESSAGE_BYTES,
             max_total_bytes: 32 * 1024 * 1024,
             max_discovery_bytes: 128 * 1024 * 1024,
         }
@@ -2738,8 +2738,11 @@ pub(crate) fn retirement_message_state(common: &Path, mailbox: &Path) -> Result<
         if stores.len() != 1 || common_git_of(&stores[0].path)? != common {
             return Err(SourceErrorCode::WorktreeMissing);
         }
-        let canonical = read_source(&stores[0].path, &["mailbox"], &mut budget)?
+        let mut canonical = read_source(&stores[0].path, &["mailbox"], &mut budget)?
             .ok_or(SourceErrorCode::WorktreeMissing)?;
+        for observed in &mut canonical.messages {
+            observed.message.from_session = None;
+        }
         let mut canonical_by_id = HashMap::new();
         for observed in &canonical.messages {
             if canonical_by_id
@@ -2749,9 +2752,10 @@ pub(crate) fn retirement_message_state(common: &Path, mailbox: &Path) -> Result<
                 return Err(SourceErrorCode::CorruptMessage);
             }
         }
-        for observed in &local.messages {
-            // Exact equality protects audience, payload and state markers, not
-            // just the ID. No ACK is inferred by preserving the message.
+        for mut observed in local.messages {
+            // Exact equality except for the advisory session stamp.
+            // trace:BUG-2839 | ai:codex
+            observed.message.from_session = None;
             let preserved = canonical_by_id
                 .get(&observed.message.id)
                 .filter(|c| c.message == observed.message)
@@ -2801,7 +2805,7 @@ fn payload(m: &Message) -> Payload<'_> {
 }
 
 /// The optional, writer-enriched metadata keys, in [`Recorded`] order.
-const METADATA_KEYS: [&str; 8] = [
+const METADATA_KEYS: [&str; 7] = [
     "subject",
     "urgent",
     "intent",
@@ -2810,7 +2814,6 @@ const METADATA_KEYS: [&str; 8] = [
     "relayed_from",
     // trace:STORY-2745 | ai:claude
     "from_seat",
-    "from_session",
 ];
 
 /// Which [`METADATA_KEYS`] a replica's file actually carried (non-null).
@@ -2855,7 +2858,7 @@ fn merge_metadata(
     other: &Message,
     other_recorded: Recorded,
 ) -> bool {
-    let [subject, urgent, intent, from_source, from_role, relayed_from, from_seat, session] =
+    let [subject, urgent, intent, from_source, from_role, relayed_from, from_seat] =
         &mut into_recorded.0;
     let o = other_recorded.0;
     fill(&mut into.subject, subject, &other.subject, o[0])
@@ -2870,7 +2873,6 @@ fn merge_metadata(
             o[5],
         )
         & fill(&mut into.from_seat, from_seat, &other.from_seat, o[6])
-        & fill(&mut into.from_session, session, &other.from_session, o[7])
 }
 
 /// Give every replica of a message whose file carried no time one shared
@@ -3007,6 +3009,14 @@ fn reconcile(
         if message.deleted || !reaches(&message) {
             continue;
         }
+        // trace:BUG-2839 | ai:codex
+        let mut stamps = replicas
+            .iter()
+            .filter_map(|(_, m)| m.message.from_session.as_ref());
+        message.from_session = stamps
+            .next()
+            .filter(|first| stamps.all(|s| s == *first))
+            .cloned();
         // A retraction is monotone: a higher-rank replica elsewhere (say the
         // recipient archived its copy in main while the sender retracted in a
         // sibling) must not resurrect the retracted body.
@@ -3390,7 +3400,7 @@ pub fn replica_fingerprint(
     let meta = dir.metadata()?;
     let name = format!("{id}.json");
     Ok(dir
-        .read_file(OsStr::new(&name), 1024 * 1024)?
+        .read_file(OsStr::new(&name), MAX_MESSAGE_BYTES)?
         .map(|bytes| (fingerprint(&bytes), meta.dev(), meta.ino())))
 }
 
