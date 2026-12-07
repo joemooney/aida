@@ -20,8 +20,29 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T13:51:48.080693106Z
-modified_at: 2026-12-07T15:05:54.800763359Z
+modified_at: 2026-12-07T15:30:22.944541937Z
 req_type: Bug
+comments:
+- id: 01a25120-a2f9-7b10-913f-6f9fa7adbd30
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+
+    Reviewed HEAD: ee16df8054cae995b7f867daf11d94a783b28f99. The merge-base diff was empty. Reviewed both native working-tree edits against HEAD and checked for untracked additions.
+
+    - AC1 PASS — `aida-cli-lib/src/forge_tier_runs.rs:215` uses completed/skipped run and job outcomes with a nonempty job list. `bug2890_all_skipped_label_runs` uses the three raw workflow job names at line 471.
+    - AC2 PASS — The table at line 479 exercises a successful job, an empty job list, a running job and run, a neutral run, and a push event. The pull-request refusal rows retain the tier-unavailable error. `ci_tested_recorded_responses` and the existing BUG-2723 train and landing tests passed, including the cancelled-jobless cases.
+    - AC3 PASS — Lines 477–478 and 496–500 verify both run orders. The successful FULL run is the only selection and the only owned run. The unavailable-run slot is empty.
+
+    The first row failed on the origin/main selector with the regression fixture applied, reporting `tier unavailable for run 9 attempt 1 (skipped)`. All five tests matched by the required fixed-tree filter passed.
+
+    Adversarial pass in order. (1) Cross-reference consistency — run and job state use the same exact comparisons in `outcome`. The updated tested-merge fixture gives both records the same skipped state. (2) Format edge cases — verified the fixture strings against the workflow, including the literal matrix expression. Pending states and malformed completed outcomes cannot qualify as skipped. (3) Multiplicity — the test covers zero jobs, three skipped jobs, one discrepant job, and two runs on one head. The tested-merge fixture at `aida-cli-lib/src/ci_tested.rs:176` still exercises multiple workflow IDs. (4) Adversarial input — pending and neutral runs and a mixed job set all refuse, while unevaluated job names can qualify based on state. (5) Gate reachability — train, landing, and tested-merge callers still pass through pinned head, PR association, and job identity checks before this branch. The new branch skips an untiered run before proof selection. The existing tested-merge refusal for ambiguous workflow IDs remains exercised.
+
+    The regression uses recorded job names and synthetic Actions responses. Independent review of the landing-gate behavior is pending host publication.
+  created_at: 2026-12-07T15:30:22.944541937Z
+  modified_at: 2026-12-07T15:30:22.944541937Z
+  session_id: 01a25108f505
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a250d1-3adf-7731-a503-2cffa44aa84a
   author: joe
