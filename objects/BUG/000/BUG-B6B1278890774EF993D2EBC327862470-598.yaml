@@ -3,12 +3,12 @@ spec_id: BUG-b6b1278890774ef993d2ebc327862470-598
 agreed_id: BUG-2841
 title: Mandate human gates are 'unreadable' in a project whose default branch isn't main (mandate_gates.rs hardcodes origin/main)
 description: 'Joe 2026-12-05 16:57, project herdr (gitlab joework/herdr; default branch aida-main, origin/HEAD -> origin/aida-main): `aida whoami` shows ''gates: unreadable (every action gated)'', and `aida mandate status` says ''protected paths (gate config unreadable, built-in floor only: no origin/main ref to read the committed gate layer from)''. Cause: aida-cli-lib/src/mandate_gates.rs reads refs/remotes/origin/main directly (line ~34) and rev-parses origin/main^{commit} (line ~50) instead of resolving the project''s default branch (crate::forge::default_branch_of is used elsewhere). Effect: it fails closed (safe), but every mandate action is gated and the project''s committed gate layer is silently ignored, so a mandate is close to useless in any non-''main'' project. That''s an adoption blocker. AC1: the committed gate layer is read from the resolved default branch (origin/HEAD, else the configured default, else main), with the same trusted-base semantics. AC2: whoami/mandate status name the branch they read (''gates: … from origin/aida-main''). AC3: a test with a repo whose default branch is aida-main reads the gates. SLOW lane (mandate gates are machinery).'
-status: InProgress
+status: NeedsAttention
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T23:58:44.224207788Z
-modified_at: 2026-12-07T02:59:44.668327218Z
+modified_at: 2026-12-07T03:03:08.733232965Z
 req_type: Bug
 tags:
 - adoption
@@ -218,6 +218,15 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a24e74-8515-7b23-9182-a0c96bf93482
+  author: dirtlab
+  timestamp: 2026-12-07T03:03:08.821575021Z
+  session_id: 01a24e712ced
+  harness_version: codex-cli 0.167.0
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: NeedsAttention
 filed_at:
   code_sha: 002b885e5bde9c4328743a89f3406a0cd12be255
   branch: main
@@ -227,3 +236,9 @@ filed_at:
   vendor: claude
   session: 01a2445a-dc4d-7440-a2cf-e5ad10c18659
   harness_version: 2.1.337 (Claude Code)
+attention_reason:
+  category: design-fork
+  detail: 'PR #5222, round 2. Finding 5 (shared pinned gate/cache/display resolution) remains open under the binding 120-line cap. The formatted draft covering the six findings measured 406 changed lines (227 added, 179 removed): gate/mandate_gates.rs 159, gate/tests/story_1700_drive_mandate_tests.rs 47, mandate.rs 28, mandate_gates.rs 134, tests/story_1888_gate_paths_tests.rs 30, docs/cli/04-git-lifecycle.md 8. Git diff --check passed. Test and publication gates were not run. Clean worktree restored, no publication declaration.'
+  lean: Authorize a larger patch for the shared resolver and provenance, or split the work by finding before another publication.
+  raised_by: implementer
+  raised_at: 2026-12-07T03:03:08.733232965Z
