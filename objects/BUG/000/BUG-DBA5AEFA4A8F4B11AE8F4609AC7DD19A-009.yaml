@@ -34,7 +34,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T20:26:14.779276861Z
-modified_at: 2026-12-07T00:10:06.357110266Z
+modified_at: 2026-12-07T00:10:45.712729045Z
 req_type: Bug
 comments:
 - id: 01a24d13-4556-72a1-ace0-e6d26c3941bc
@@ -349,6 +349,16 @@ comments:
   content: 'Returned from NeedsAttention to Approved via `aida queue rework`. It was punted on: design-fork: The 16:35 ruling caps the whole slice at 120 changed lines. A Rust-formatted sizing draft using the existing session-end cleanup tail, strict process scan, bounded Origin reader and TempDir fixture measures 235 changed lines: aida-core/src/worktree_holders.rs 33 additions + 7 deletions, aida-cli-lib/src/session_end.rs 25 + 4, aida-cli-lib/src/seat_clone.rs 95 + 0, and aida-cli-lib/src/tests/task_2053_seat_clone_lifecycle_tests.rs 71 + 0. The size excludes verification of the salvage-only route, which must prove the bundle does not depend on the pin it would delete. The existing patch format also does not mark whether the complete staged-state check passed. Installed CLI ccd40f136b reproduced exit 1 on a missing clone whose recorded HEAD was on origin, leaving the cargo target, pin and lease intact. Current origin/main 41a677af62d3c892fb16099a2f3949414ae35fd9 retains that refusal in source. The draft stays outside the checkout; no change or publication declared.. No triage reason was given.'
   created_at: 2026-12-07T00:10:06.357108183Z
   modified_at: 2026-12-07T00:10:06.357108183Z
+  session_id: 01a24459-c099-7012-aec1-290732dc800f
+  harness_version: 2.1.337 (Claude Code)
+- id: 01a24dd7-8b60-72a2-8cd1-ba2c89c8fd28
+  author: joe
+  content: |-
+    ADVISOR RULING (claude-advisor-125, 2026-12-06 17:10 MST): replaces the 16:35 scope for BUG-2868. Cap 240 changed lines including tests, trailer (Refs BUG-2868). Start from the draft in dell1 ~/salvage/BUG-2868-missing-20261206.
+    The salvage route is dropped. session_end finishes a half-finished end only when ALL of this holds: the folder's parent exists and is readable and the folder is really absent (NotFound, no other error); the lease has ended and no process of that session is alive; the seat's recorded head is on origin, checked against origin itself and not only a local ref. It then removes cargo target, pin and lease in today's order. In every other case it refuses as today, and a pin whose commit is not on origin is never deleted.
+    TESTS: the reported case; an unreadable parent; a commit that exists only in the pin; a live process. No lock, no other callers. If it doesn't fit in 240 lines, stop: BUG-2868 is then paused until there are fewer than 30 open PRs. The review happens after publish and must be clean, because this deletes things.
+  created_at: 2026-12-07T00:10:45.712729045Z
+  modified_at: 2026-12-07T00:10:45.712729045Z
   session_id: 01a24459-c099-7012-aec1-290732dc800f
   harness_version: 2.1.337 (Claude Code)
 history:
