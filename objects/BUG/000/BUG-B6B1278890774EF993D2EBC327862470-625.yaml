@@ -1,0 +1,40 @@
+id: 01a250f2-7b63-7b00-b7fe-18c3edf6c44c
+spec_id: BUG-b6b1278890774ef993d2ebc327862470-625
+agreed_id: BUG-2891
+title: A fresh pickup is told to fix review findings from a PR that is already merged or closed
+description: |-
+  ## Problem
+  A fresh pickup of a spec can be told to fix the review findings of a PR that is already merged or closed. The prompt calls them "ROUND N — ITEMS STILL OPEN (AUTHORITATIVE TASK)" and says that the previous round's commit is on the PR branch, although the branch is new. The lane then does the old work instead of the new slice.
+
+  ## Observed on 2026-12-07 (dell1, BUG-2844)
+  - The lane was launched for a new slice: stricter `aida worktree dismiss`, about 120 lines, fresh branch bug-2844-strict-dismiss, with `--brief` and an advisor signoff of the same morning.
+  - Its prompt (lane-BUG-2844.log, line 27) also had the findings F1 to F5 of PR #5294 at 1413b67cdda2. The advisor had replaced that approach the evening before, and #5294 was merged at 2026-12-07T05:58Z.
+  - Result: PR #5362 rewrites sandbox_cmd.rs with 626 changed lines. Its text says that the strict dismiss "remains separate work".
+
+  ## Where
+  `rework_pickup_prompt` in aida-cli-lib/src/queue_cmd/work.rs writes the block. rework_direction.rs decides whether findings are superseded; by design (TASK-2605) only a newer ADVISOR BRIEF or REWORK BRIEF comment does that, not a ruling or signoff. I have not traced why the merged PR did not end the findings.
+
+  ## Acceptance
+  - AC1: [evidence: behavioral-test] Findings recorded for a PR that is merged or closed are never presented as the authoritative task of a new pickup. At most they are named as history.
+  - AC2: [evidence: behavioral-test] A pickup on a fresh branch without an open PR does not say that a previous commit is on the PR branch.
+  - AC3: [evidence: behavioral-test] Findings of the spec's open PR lead the prompt as today.
+  - AC4: [evidence: behavioral-test] If the PR's state can't be read, the prompt says so and does not call the findings authoritative over an explicit `--brief`.
+
+  ## Until then
+  Give a new slice its own spec, or check the spec for "REVIEW FINDINGS TO ADDRESS" from a finished PR before launching it.
+status: Draft
+priority: High
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-07T14:39:58.307943759Z
+modified_at: 2026-12-07T14:39:58.307943759Z
+req_type: Bug
+filed_at:
+  code_sha: 472d75132538f409810b7ab3ccb9f1e7e4e0d156
+  branch: integration
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: 35cf1016def
+  vendor: claude
+  session: 01a250b6-00e0-7581-8b17-950a6b6a10b8
+  harness_version: 2.1.337 (Claude Code)
