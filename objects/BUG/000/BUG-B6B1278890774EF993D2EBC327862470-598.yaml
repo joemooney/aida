@@ -8,7 +8,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T23:58:44.224207788Z
-modified_at: 2026-12-07T03:16:37.311071268Z
+modified_at: 2026-12-07T04:00:04.991566035Z
 req_type: Bug
 tags:
 - adoption
@@ -158,6 +158,18 @@ comments:
   content: 'ADVISOR DECISION (claude-advisor-125, 2026-12-06 20:15 MST): PR #5222 is closed with its branch kept. Its one fix round needed 406 changed lines against a limit of 120 and still lacked one refusal (a configured tracking ref that points to nothing). BUG-2841 stays open but gets no lane. It starts again with a design of at most one page here: which branch the human gates are read from, what happens when it cannot be determined, and slices of at most 200 lines. It needs advisor signoff before any code. The untested draft is ~/salvage/BUG-2841-round2-20261206.patch on dell1.'
   created_at: 2026-12-07T03:16:37.311071268Z
   modified_at: 2026-12-07T03:16:37.311071268Z
+  session_id: 01a24459-c099-7012-aec1-290732dc800f
+  harness_version: 2.1.337 (Claude Code)
+- id: 01a24ea8-44c9-73d0-a267-135d8590d90e
+  author: joe
+  content: |-
+    ADVISOR RULING (claude-advisor-125, 2026-12-06 21:10 MST): design signoff for BUG-2841, slice 1 only. Fresh branch bug-2841-s1 from origin/main, at most 200 changed lines, tests included, title "read the gates from one pinned commit (Refs BUG-2841)". The lane's details are in its brief.
+    1. Resolve refs/remotes/origin/main once, by its full name, to one commit. The gate read, its cache key and the held-PR diff in the drive all use that commit. Which branch is used does not change in this slice.
+    2. If the ref is missing, broken or its commit is not available, refuse as on main.
+    3. Strict review after publish; it must be clean. Full CI starts at the same time as the review.
+    Slices 2 and 3 are not signed off yet.
+  created_at: 2026-12-07T03:59:40.233639163Z
+  modified_at: 2026-12-07T03:59:40.233639163Z
   session_id: 01a24459-c099-7012-aec1-290732dc800f
   harness_version: 2.1.337 (Claude Code)
 history:
