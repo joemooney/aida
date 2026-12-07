@@ -1804,7 +1804,7 @@
         <button class="seg-btn active" id="navReviewBtn" data-page="workbench">Findings</button>
         <button class="seg-btn" id="navFilesBtn" data-page="files">Files Changed <span class="tab-count" id="navFilesCount"></span></button>
       </div>
-      <div class="dropdown" id="projectSwitcherWrap"><span class="context-pill mono" id="repoPill">Loading…</span><div class="dropdown-menu" id="projectMenu" style="min-width:290px;padding:6px;"><input id="projectSearchInput" type="search" placeholder="Filter projects…" style="width:100%;margin-bottom:6px;padding:5px 8px;border:1px solid var(--border);border-radius:var(--radius-sm);background:var(--bg-surface-2);color:var(--text);font-size:12px;" /><div id="projectMenuList"></div></div></div>
+      <div class="dropdown-wrap" id="projectSwitcherWrap"><span class="context-pill mono" id="repoPill">Loading…</span><div class="dropdown-menu" id="projectMenu" style="min-width:290px;padding:6px;"><input id="projectSearchInput" type="search" placeholder="Filter projects…" style="width:100%;margin-bottom:6px;padding:5px 8px;border:1px solid var(--border);border-radius:var(--radius-sm);background:var(--bg-surface-2);color:var(--text);font-size:12px;" /><div id="projectMenuList"></div></div></div>
       <select class="sarif-select mono" id="sarifPicker" style="display:none" title="Switch between discovered SARIF review runs"></select>
       <span class="sandbox-pill" title="Loopback-only server with session cookie auth. Propose-fixes runs in AIDA's zero-tool sandbox; writes are confined to this repo.">
         <span class="sandbox-dot"></span>
@@ -2045,7 +2045,7 @@ function projectApiBase() {
   return m ? `/p/${m[1]}` : "";
 }
 function hasUnsavedWorkbenchDraft() {
-  return app.editingId !== null || (!!app.lineCommentComposer && String(app.lineCommentDraft || "").trim() !== "");
+  return (app.projects || []).length > 1 && (app.editingId !== null || (!!app.lineCommentComposer && String(app.lineCommentDraft || "").trim() !== ""));
 }
 
 async function apiJson(method, url, body) {
@@ -5672,8 +5672,8 @@ function renderProjectMenu() {
   if (!listEl || !menu) return;
   if (!hasMenu) { menu.classList.remove("open"); listEl.innerHTML = ""; return; }
   const inp = document.getElementById("projectSearchInput"), q = (inp ? inp.value : "").trim().toLowerCase(), cur = projectApiBase() ? `${projectApiBase()}/` : "/";
-  const rows = app.projects.filter(p => !q || `${p.name} ${p.branch} ${p.path_display}`.toLowerCase().includes(q));
-  listEl.innerHTML = rows.length ? rows.map(p => `<a class="dropdown-item" href="${escapeHtml(p.url)}" style="text-decoration:none;${p.url === cur ? "background:var(--bg-surface-3);" : ""}"><strong>${p.url === cur ? "✓ " : ""}${escapeHtml(p.name)}</strong><span class="mono" style="font-size:11px;">${escapeHtml(p.branch || "HEAD")} · ${escapeHtml(p.path_display)}</span></a>`).join("") : `<div style="padding:8px;font-size:12px;color:var(--text-muted);">No matching projects.</div>`;
+  const rows = app.projects.filter(p => !q || `${p.name} ${p.path_display}`.toLowerCase().includes(q));
+  listEl.innerHTML = rows.length ? rows.map(p => `<a class="dropdown-item" href="${escapeHtml(p.url)}" style="text-decoration:none;${p.url === cur ? "background:var(--bg-surface-3);" : ""}"><strong>${p.url === cur ? "✓ " : ""}${escapeHtml(p.name)}</strong><span class="mono" style="font-size:11px;">${escapeHtml(p.path_display)}</span></a>`).join("") : `<div style="padding:8px;font-size:12px;color:var(--text-muted);">No matching projects.</div>`;
 }
 document.getElementById("repoPill").addEventListener("click", async e => {
   if ((app.projects || []).length <= 1) return;

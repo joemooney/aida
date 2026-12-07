@@ -275,10 +275,11 @@ pub(crate) fn resolve_challenger(
 }
 
 fn git(root: &Path, args: &[&str]) -> Result<Vec<u8>> {
-    // A refs/replace entry must not substitute the trusted base's objects.
-    let out = aida_core::git_ops::host_git_command(root)
-        .arg("--no-replace-objects")
-        .args(args)
+    // A refs/replace entry must not substitute the trusted base's objects, and
+    // ambient GIT_DIR/GIT_WORK_TREE must not redirect extra-project rule loads.
+    // trace:STORY-b6b1278890774ef993d2ebc327862470-923 | ai:antigravity
+    let os: Vec<&std::ffi::OsStr> = args.iter().map(std::ffi::OsStr::new).collect();
+    let out = crate::review_prepare::git_command(root, &os)
         .output()
         .with_context(|| format!("git {}", args.join(" ")))?;
     let err = String::from_utf8_lossy(&out.stderr);

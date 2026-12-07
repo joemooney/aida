@@ -274,10 +274,11 @@ struct UiFinding {
 
 #[derive(Debug, Clone, Serialize)]
 struct ProjectSummary {
+    #[serde(skip_serializing_if = "Option::is_none")]
+    id: Option<String>,
     name: String,
     url: String,
     path_display: String,
-    branch: String,
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -1047,21 +1048,36 @@ impl WorkbenchState {
     }
 
     pub(crate) fn load(args: &ReviewUiArgs) -> Result<Self> {
-        Self::load_in_root(find_project_root()?, args, None)
+        Self::load_in_root(find_project_root()?, args, None, false)
     }
 
     fn load_in_root(
         project_root: PathBuf,
         args: &ReviewUiArgs,
         tok: Option<String>,
+        is_extra: bool,
     ) -> Result<Self> {
-        let parent_env = Environment::capture().to_pairs();
-        let discovered_sarifs = discover_sarif_files(
+        let env = if is_extra {
+            Vec::new()
+        } else {
+            Environment::capture().to_pairs()
+        };
+        let mut discovered_sarifs = discover_sarif_files(
             &project_root,
             args.sarif.as_deref(),
             args.sarif_dir.as_deref(),
-            &parent_env,
+            &env,
         );
+        if is_extra {
+            let cr = std::fs::canonicalize(&project_root).ok();
+            discovered_sarifs.retain(|d| {
+                cr.as_ref().is_some_and(|r| {
+                    std::fs::canonicalize(&d.path)
+                        .ok()
+                        .is_some_and(|c| c.starts_with(r))
+                })
+            });
+        }
         let active_path_opt = match &args.sarif {
             Some(p) => Some(p.clone()),
             None => discovered_sarifs.first().map(|d| d.path.clone()),
@@ -1283,17 +1299,11 @@ impl WorkbenchState {
             }
         }
         if self.active_scope.is_none() {
-            if let Ok(out) = std::process::Command::new("git")
-                .args(["rev-parse", "--abbrev-ref", "HEAD"])
-                .current_dir(&self.project_root)
-                .output()
+            if let Some(trimmed) =
+                git_line_eol(&self.project_root, &["rev-parse", "--abbrev-ref", "HEAD"])
             {
-                if out.status.success() {
-                    let b = String::from_utf8_lossy(&out.stdout);
-                    let trimmed = b.trim();
-                    if trimmed != "HEAD" {
-                        text.push_str(trimmed);
-                    }
+                if trimmed != "HEAD" {
+                    text.push_str(&trimmed);
                 }
             }
         }
@@ -4161,10 +4171,19 @@ pub(crate) fn handle_review_ui(args: &ReviewUiArgs) -> Result<()> {
     Ok(())
 }
 
+#[derive(Clone, PartialEq, Eq)]
+struct CheckoutIdentity {
+    root: (u64, u64),
+    dot_git: (u64, u64, Option<[u8; 32]>),
+    git_dir: (PathBuf, u64, u64),
+    common_dir: (PathBuf, u64, u64),
+    commondir_file: Option<[u8; 32]>,
+}
+
 struct RegisteredProject {
     id: Option<String>,
     root: PathBuf,
-    ident: Option<(PathBuf, (u64, u64, u64, u64))>,
+    ident: Option<CheckoutIdentity>,
     state: std::sync::Mutex<Option<WorkbenchState>>,
 }
 
@@ -4191,14 +4210,87 @@ fn git_line_eol(root: &Path, args: &[&str]) -> Option<String> {
     (!t.is_empty()).then(|| t.to_string())
 }
 
-fn stat_project_identity(root: &Path, git_dir: &Path) -> Option<(u64, u64, u64, u64)> {
-    use std::os::unix::fs::MetadataExt;
-    let rm = std::fs::symlink_metadata(root).ok()?;
-    let gm = std::fs::symlink_metadata(git_dir).ok()?;
-    if !rm.file_type().is_dir() || !gm.file_type().is_dir() {
+fn hash_small_regular_file(path: &Path) -> Option<[u8; 32]> {
+    use rustix::fs::{Mode, OFlags};
+    let flags = OFlags::RDONLY | OFlags::NOFOLLOW | OFlags::NONBLOCK | OFlags::CLOEXEC;
+    let f = std::fs::File::from(rustix::fs::open(path, flags, Mode::empty()).ok()?);
+    let m = f.metadata().ok()?;
+    if !m.file_type().is_file() || m.len() > 4096 {
         return None;
     }
-    Some((rm.dev(), rm.ino(), gm.dev(), gm.ino()))
+    let mut buf = Vec::new();
+    f.take(4097).read_to_end(&mut buf).ok()?;
+    (buf.len() <= 4096).then(|| Sha256::digest(&buf).into())
+}
+
+fn stat_checkout_identity(root: &Path, gd: &Path, cd: &Path) -> Option<CheckoutIdentity> {
+    use std::os::unix::fs::MetadataExt;
+    let (dgp, cdp) = (root.join(".git"), gd.join("commondir"));
+    let (rm, dgm) = (
+        std::fs::symlink_metadata(root).ok()?,
+        std::fs::symlink_metadata(&dgp).ok()?,
+    );
+    let (gm, cm) = (
+        std::fs::symlink_metadata(gd).ok()?,
+        std::fs::symlink_metadata(cd).ok()?,
+    );
+    if !rm.file_type().is_dir() || !gm.file_type().is_dir() || !cm.file_type().is_dir() {
+        return None;
+    }
+    let dg_hash = if dgm.file_type().is_dir() {
+        None
+    } else if dgm.file_type().is_file() {
+        Some(hash_small_regular_file(&dgp)?)
+    } else {
+        return None;
+    };
+    let commondir_file = match std::fs::symlink_metadata(&cdp) {
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => None,
+        Ok(_) => Some(hash_small_regular_file(&cdp)?),
+        Err(_) => return None,
+    };
+    Some(CheckoutIdentity {
+        root: (rm.dev(), rm.ino()),
+        dot_git: (dgm.dev(), dgm.ino(), dg_hash),
+        git_dir: (gd.to_path_buf(), gm.dev(), gm.ino()),
+        common_dir: (cd.to_path_buf(), cm.dev(), cm.ino()),
+        commondir_file,
+    })
+}
+
+fn resolve_checkout_identity(root: &Path) -> Option<CheckoutIdentity> {
+    use std::fs::canonicalize;
+    let args = [
+        "rev-parse",
+        "--path-format=absolute",
+        "--show-toplevel",
+        "--absolute-git-dir",
+        "--git-common-dir",
+    ];
+    let raw = git_line_eol(root, &args)?;
+    let mut it = raw.lines();
+    let (top, gd, cd) = (it.next()?, it.next()?, it.next()?);
+    if it.next().is_some() {
+        return None;
+    }
+    let (t, g, c) = (
+        canonicalize(top).ok()?,
+        canonicalize(gd).ok()?,
+        canonicalize(cd).ok()?,
+    );
+    (t == root).then_some(())?;
+    stat_checkout_identity(root, &g, &c)
+}
+
+fn verify_project_identity(proj: &RegisteredProject) -> bool {
+    match proj.ident.as_ref() {
+        None => true,
+        Some(exp) => {
+            stat_checkout_identity(&proj.root, &exp.git_dir.0, &exp.common_dir.0).as_ref()
+                == Some(exp)
+                && resolve_checkout_identity(&proj.root).as_ref() == Some(exp)
+        }
+    }
 }
 
 fn split_project_route(path: &str) -> std::result::Result<(Option<&str>, String), &'static str> {
@@ -4229,28 +4321,22 @@ impl WorkbenchRegistry {
             state: std::sync::Mutex::new(None),
         }];
         for dir in &args.repos {
-            let Some((id, root, gd, ident)) = (|| {
+            let Some((id, root, ident)) = (|| {
                 let root = canonicalize(dir).ok()?;
-                let top = git_line_eol(&root, &["rev-parse", "--show-toplevel"])?;
-                let gd_args = ["rev-parse", "--path-format=absolute", "--absolute-git-dir"];
-                let gd = git_line_eol(&root, &gd_args)?;
-                let (t, g) = (canonicalize(top).ok()?, canonicalize(gd).ok()?);
-                (t == root).then_some(())?;
-                let ident = stat_project_identity(&root, &g)?;
+                let ident = resolve_checkout_identity(&root)?;
                 let d = Sha256::digest(root.as_os_str().as_encoded_bytes());
                 let id: String = d[..8].iter().map(|b| format!("{b:02x}")).collect();
-                Some((id, root, g, ident))
+                Some((id, root, ident))
             })() else {
                 eprintln!("review ui: skipping invalid --repo {}", dir.display());
                 continue;
             };
             if seen_p.insert(root.clone()) && seen_i.insert(id.clone()) {
-                let (ident, state) = (Some((gd, ident)), std::sync::Mutex::new(None));
                 projects.push(RegisteredProject {
                     id: Some(id),
                     root,
-                    ident,
-                    state,
+                    ident: Some(ident),
+                    state: std::sync::Mutex::new(None),
                 });
             }
         }
@@ -4279,12 +4365,11 @@ impl WorkbenchRegistry {
         let mut out = Vec::with_capacity(self.projects.len());
         for p in &self.projects {
             let f = p.root.file_name().and_then(|s| s.to_str());
-            let br = git_line_eol(&p.root, &["rev-parse", "--abbrev-ref", "HEAD"]);
             out.push(ProjectSummary {
+                id: p.id.clone(),
                 url: p.id.as_ref().map_or("/".into(), |i| format!("/p/{i}/")),
                 name: f.unwrap_or("repo").into(),
                 path_display: p.root.display().to_string(),
-                branch: br.unwrap_or_else(|| "HEAD".into()),
             });
         }
         out
@@ -4307,10 +4392,8 @@ impl WorkbenchRegistry {
                 self.projects.iter().find(|x| x.id.as_deref() == Some(id))
             })
             .ok_or(("404 Not Found", "project not registered".into()))?;
-        if let Some((gd, exp)) = proj.ident.as_ref() {
-            if stat_project_identity(&proj.root, gd) != Some(*exp) {
-                return Err(("409 Conflict", "checkout identity changed".into()));
-            }
+        if !verify_project_identity(proj) {
+            return Err(("409 Conflict", "checkout identity changed".into()));
         }
         if self.projects.len() > 1 && req.method == "GET" && p == "/api/projects" {
             let body = serde_json::json!({ "projects": self.summaries(false) });
@@ -4320,36 +4403,36 @@ impl WorkbenchRegistry {
         let req = ParsedHttpRequest { path: p, ..req };
         let mut g = proj.state.lock().map_err(|_| (E500, "lock".into()))?;
         if g.is_none() {
-            let tok = Some(self.token.clone());
-            let mut st = WorkbenchState::load_in_root(proj.root.clone(), &self.ai_args, tok)
+            let (tok, extra) = (Some(self.token.clone()), proj.id.is_some());
+            let mut st = WorkbenchState::load_in_root(proj.root.clone(), &self.ai_args, tok, extra)
                 .map_err(|e| (E500, format!("failed to load project: {e:#}")))?;
             st.projects = self.summaries(true);
             *g = Some(st);
         }
         let st = g.as_mut().expect("init");
         let m = (req.method.as_str(), req.path.as_str());
-        let is_hub = matches!(m, ("GET", "/api/hub") | ("POST", "/api/hub/work-item"));
-        let is_ro = matches!(
-            m.1,
-            "/api/pr-diff" | "/api/pr-file-diff" | "/api/line-comments" | "/api/line-comment"
-        );
-        if is_hub || is_ro {
-            let mut c = WorkbenchState::clone(st);
+        if matches!(m, ("GET", "/api/hub") | ("POST", "/api/hub/work-item")) {
+            let (r, rem, sr) = (
+                st.project_root.clone(),
+                st.remote.clone(),
+                st.sync_ref.clone(),
+            );
+            let tr = st.trusted_work_items_rules.clone();
             drop(g);
-            if is_hub {
-                let tr = c.trusted_work_items_rules.as_ref();
-                if let Some(h) =
-                    run_unlocked_hub_request(s, &req, &c.project_root, &c.remote, &c.sync_ref, tr)
-                {
-                    if let Ok(mut g) = proj.state.lock() {
-                        if let Some(st) = g.as_mut() {
-                            st.record_hub_scope_context(&h);
-                        }
+            run_unlocked_hub_request(s, &req, &r, &rem, &sr, tr.as_ref(), |h| {
+                if let Ok(mut g) = proj.state.lock() {
+                    if let Some(st) = g.as_mut() {
+                        st.record_hub_scope_context(h);
                     }
                 }
-            } else {
-                handle_authed_req(s, &req, &mut c);
-            }
+            });
+        } else if matches!(
+            m.1,
+            "/api/pr-diff" | "/api/pr-file-diff" | "/api/line-comments" | "/api/line-comment"
+        ) {
+            let mut c = WorkbenchState::clone(st);
+            drop(g);
+            handle_authed_req(s, &req, &mut c);
         } else {
             handle_authed_req(s, &req, st);
         }
@@ -4771,13 +4854,19 @@ fn try_handle_unlocked_hub_request(
         return true;
     }
 
-    let tr = trusted_rules.as_ref();
-    if let Some(hub) = run_unlocked_hub_request(stream, req, &project_root, &remote, &sync_ref, tr)
-    {
-        if let Ok(mut guard) = shared.lock() {
-            guard.record_hub_scope_context(&hub);
-        }
-    }
+    run_unlocked_hub_request(
+        stream,
+        req,
+        &project_root,
+        &remote,
+        &sync_ref,
+        trusted_rules.as_ref(),
+        |hub| {
+            if let Ok(mut guard) = shared.lock() {
+                guard.record_hub_scope_context(hub);
+            }
+        },
+    );
     true
 }
 
@@ -4788,15 +4877,16 @@ fn run_unlocked_hub_request(
     remote: &str,
     sync_ref: &str,
     trusted_rules: Option<&aida_core::review_engine::ProjectReviewRulesConfig>,
-) -> Option<crate::review_hub::HomeBaseSnapshot> {
+    on_hub: impl FnOnce(&crate::review_hub::HomeBaseSnapshot),
+) {
     match (req.method.as_str(), req.path.as_str()) {
         ("GET", "/api/hub") => match build_home_base_snapshot(project_root, remote, sync_ref) {
             Ok(hub) => {
+                on_hub(&hub);
                 match serde_json::to_value(&hub) {
                     Ok(val) => send_json(stream, "200 OK", &val),
                     Err(e) => send_error_json(stream, "500 Internal Server Error", &e.to_string()),
                 }
-                return Some(hub);
             }
             Err(e) => send_error_json(stream, "500 Internal Server Error", &format!("{e:#}")),
         },
@@ -4809,7 +4899,7 @@ fn run_unlocked_hub_request(
                 Ok(v) => v,
                 Err(e) => {
                     send_error_json(stream, "400 Bad Request", &format!("invalid JSON: {e}"));
-                    return None;
+                    return;
                 }
             };
             let key = parsed.key.trim();
@@ -4819,7 +4909,7 @@ fn run_unlocked_hub_request(
                     "400 Bad Request",
                     &format!("invalid work-item key `{key}`"),
                 );
-                return None;
+                return;
             }
             match resolve_single_work_item_unlocked(project_root, trusted_rules, key) {
                 Ok((work_item, note)) => send_json(
@@ -4836,7 +4926,6 @@ fn run_unlocked_hub_request(
         }
         _ => {}
     }
-    None
 }
 
 fn handle_http_connection(stream: &mut TcpStream, bound_port: u16, state: &mut WorkbenchState) {
@@ -7790,9 +7879,13 @@ pub fn discount(price: u64, off: u64) -> u64 {
     // trace:STORY-b6b1278890774ef993d2ebc327862470-923 | ai:antigravity
     #[test]
     fn story_home923_url_scoped_projects_isolate_state_auth_exports_and_identity() {
+        if crate::test_env::run_path_isolated_test() {
+            return;
+        }
         use std::fs;
         let tmp = tempfile::tempdir().unwrap();
         let (alpha, beta) = (tmp.path().join("repo-alpha"), tmp.path().join("repo-beta"));
+        let (wt, ext_dir) = (tmp.path().join("beta-wt"), tmp.path().join("ext-sarif"));
         let mk = |d: &Path, name: &str, ex: &str| {
             let (src, code) = (format!("src/{name}.rs"), format!("pub fn {name}() {{}}\n"));
             fs::create_dir_all(d.join("src")).unwrap();
@@ -7810,69 +7903,158 @@ pub fn discount(price: u64, off: u64) -> u64 {
             fs::write(d.join("src/secret.rs"), "const S: &str = \"x\";\n").unwrap();
             g(&["add", "-A"]);
             crate::test_git::commit_fixture(d);
-            let s = serde_json::json!({"version":"2.1.0","runs":[{"results":[{"ruleId":"bug","level":"error","message":{"text":format!("{name} bug")},"locations":[{"physicalLocation":{"artifactLocation":{"uri":src},"region":{"startLine":1,"endLine":1,"snippet":{"text":code.trim_end()}}}}]}]}]});
+            let s = serde_json::json!({"version":"2.1.0","runs":[{"results":[
+                {"ruleId":"bug","level":"error","message":{"text":format!("{name} bug")},"locations":[{"physicalLocation":{"artifactLocation":{"uri":src},"region":{"startLine":1,"endLine":1,"snippet":{"text":code.trim_end()}}}}]},
+                {"ruleId":"sec","level":"error","message":{"text":format!("{name} secret")},"locations":[{"physicalLocation":{"artifactLocation":{"uri":"src/secret.rs"},"region":{"startLine":1,"endLine":1,"snippet":{"text":"const S: &str = \"x\";"}}}}]}
+            ]}]});
             fs::write(d.join(".aida/reviews/run.sarif"), s.to_string()).unwrap();
         };
         mk(&alpha, "alpha", "src/none.rs");
         mk(&beta, "beta", "src/secret.rs");
+        let wt_args = [
+            "-c",
+            "maintenance.auto=false",
+            "-c",
+            "gc.auto=0",
+            "worktree",
+            "add",
+            "-b",
+            "wt-branch",
+        ];
+        assert!(std::process::Command::new("git")
+            .current_dir(&beta)
+            .args(wt_args)
+            .arg(&wt)
+            .status()
+            .unwrap()
+            .success());
+        #[cfg(unix)]
+        std::os::unix::fs::symlink(
+            alpha.join(".aida/reviews/run.sarif"),
+            beta.join(".aida/reviews/escape.sarif"),
+        )
+        .unwrap();
+        fs::create_dir_all(&ext_dir).unwrap();
+        fs::copy(
+            alpha.join(".aida/reviews/run.sarif"),
+            ext_dir.join("external.sarif"),
+        )
+        .unwrap();
         let b_sarif_p = beta.join(".aida/reviews/run.sarif");
         let beta_sarif = fs::read_to_string(&b_sarif_p).unwrap();
-        let _guard = crate::test_env::AmbientGuard::hermetic_and(&alpha, None, &[]);
+        let a_git = alpha.join(".git").display().to_string();
+        let ext_s = ext_dir.display().to_string();
+        let env = [
+            ("GIT_DIR", Some(a_git.as_str())),
+            ("AIDA_REVIEW_SARIF_DIR", Some(ext_s.as_str())),
+        ];
+        let _guard = crate::test_env::AmbientGuard::hermetic_and(&alpha, None, &env);
         let def = ReviewUiArgs::default();
         let solo = WorkbenchRegistry::from_launch(&def, WorkbenchState::load(&def).unwrap());
         assert!(solo.projects.len() == 1 && solo.summaries(true).is_empty());
         let args = ReviewUiArgs {
             out: Some(PathBuf::from(".aida/reviews/out.sarif")),
-            repos: vec![beta.clone(), tmp.path().join("missing")],
+            repos: vec![beta.clone(), wt.clone(), tmp.path().join("missing")],
             ..Default::default()
         };
         let reg = WorkbenchRegistry::from_launch(&args, WorkbenchState::load(&args).unwrap());
         let bid = reg.projects[1].id.clone().unwrap();
-        let (br, bs) = (format!("/p/{bid}/"), format!("/p/{bid}/api/state"));
-        let (bm, bt) = (
-            format!("/p/{bid}/api/export/markdown"),
-            format!("/p/{bid}/?token={}", reg.token),
-        );
+        let wid = reg.projects[2].id.clone().unwrap();
+        let bp = |t: &str| format!("/p/{bid}{t}");
+        let ws = format!("/p/{wid}/api/state");
         let ck = format!("{COOKIE_NAME}={}", reg.token);
         let ln = bind_workbench_listener(0).unwrap();
         let addr = ln.local_addr().unwrap();
         let port = addr.port();
         std::thread::scope(|s| {
             let r = &reg;
-            s.spawn(move || serve_workbench_registry(&ln, port, r, Some(12)));
-            let req = |m: &str, p: &str, c: Option<&str>, b: &str| {
+            s.spawn(move || serve_workbench_registry(&ln, port, r, Some(21)));
+            let raw = |m: &str, p: &str, h: &str, c: Option<&str>, o: Option<&str>, b: &str| {
                 let ch = c.map(|v| format!("Cookie: {v}\r\n")).unwrap_or_default();
-                let oh = if m == "POST" {
-                    format!("Origin: http://127.0.0.1:{port}\r\n")
-                } else {
-                    "".into()
-                };
-                http_roundtrip(addr, &format!("{m} {p} HTTP/1.1\r\nHost: 127.0.0.1:{port}\r\n{ch}{oh}Content-Length: {}\r\n\r\n{b}", b.len()))
+                let oh = o.map(|v| format!("Origin: {v}\r\n")).unwrap_or_default();
+                let n = b.len();
+                let q = format!(
+                    "{m} {p} HTTP/1.1\r\nHost: {h}\r\n{ch}{oh}Content-Length: {n}\r\n\r\n{b}"
+                );
+                http_roundtrip(addr, &q)
             };
-            let get = |p: &str| req("GET", p, Some(&ck), "");
-            assert_eq!(req("GET", &br, None, "").0, 401);
+            let (h_ok, h_bad) = (format!("127.0.0.1:{port}"), format!("evil.example:{port}"));
+            let o_ok = format!("http://127.0.0.1:{port}");
+            let get = |p: &str| raw("GET", p, &h_ok, Some(&ck), None, "");
+            let post = |p: &str, o: &str, b: &str| raw("POST", p, &h_ok, Some(&ck), Some(o), b);
+            assert_eq!(raw("GET", &bp("/"), &h_bad, Some(&ck), None, "").0, 403);
+            assert_eq!(post(&bp("/api/edit"), "http://evil.example", "{}").0, 403);
+            assert_eq!(raw("GET", &bp("/"), &h_ok, None, None, "").0, 401);
             assert!(reg.projects[1].state.lock().unwrap().is_none());
             assert_eq!(get("/p/0/").0, 404);
             assert_eq!(get("/p/deadbeefdeadbeef/api/state").0, 404);
             fs::write(&b_sarif_p, "{broken").unwrap();
-            assert_eq!(get(&bs).0, 500);
+            assert_eq!(get(&bp("/api/state")).0, 500);
             assert!(reg.projects[1].state.lock().unwrap().is_none());
             fs::write(&b_sarif_p, &beta_sarif).unwrap();
-            let ((sa, _, ba), (sb, _, bb)) = (get("/api/state"), get(&bs));
-            assert_eq!((sa, sb, get(&bt).0), (200, 200, 200));
+            let ((sa, _, ba), (sb, _, bb)) = (get("/api/state"), get(&bp("/api/state")));
+            assert_eq!(
+                (sa, sb, get(&bp(&format!("/?token={}", reg.token))).0),
+                (200, 200, 200)
+            );
             let va: serde_json::Value = serde_json::from_str(&ba).unwrap();
             let vb: serde_json::Value = serde_json::from_str(&bb).unwrap();
             assert!(va["repo_name"] == "repo-alpha" && vb["repo_name"] == "repo-beta");
             assert!(va["out_sarif"].is_string() && vb["out_sarif"].is_null());
+            assert!(va["files"].get("src/secret.rs").is_some());
             assert!(vb["files"].get("src/secret.rs").is_none());
-            let edit = r#"{"id":1,"replacement_code":"pub fn alpha_draft() {}"}"#;
-            assert_eq!(req("POST", "/api/edit", Some(&ck), edit).0, 200);
-            let (ma, mb) = (get("/api/export/markdown").2, get(&bm).2);
+            let b_disc = vb["discovered_sarifs"].to_string();
+            assert!(!b_disc.contains("escape.sarif") && !b_disc.contains("external.sarif"));
+            assert_eq!(
+                get(&bp("/api/line-comments?report=.aida%2Freviews%2Frun.sarif")).0,
+                200
+            );
+            let ea = r#"{"id":1,"replacement_code":"pub fn alpha_draft() {}"}"#;
+            let eb = r#"{"id":1,"replacement_code":"pub fn beta_draft() {}"}"#;
+            assert_eq!(post("/api/edit", &o_ok, ea).0, 200);
+            assert_eq!(post(&bp("/api/edit"), &o_ok, eb).0, 200);
+            let (pa, pb) = (get("/api/export/patch").2, get(&bp("/api/export/patch")).2);
+            assert!(pa.contains("alpha_draft") && !pa.contains("beta_draft"));
+            assert!(pb.contains("beta_draft") && !pb.contains("alpha_draft"));
+            let (ma, mb) = (
+                get("/api/export/markdown").2,
+                get(&bp("/api/export/markdown")).2,
+            );
             assert!(ma.contains("alpha bug") && !ma.contains("beta bug"));
             assert!(mb.contains("beta bug") && !mb.contains("alpha bug"));
+            assert_eq!(get(&ws).0, 200);
+            let new_gd = format!("gitdir: {}\n", alpha.join(".git").display());
+            fs::write(wt.join(".git"), new_gd).unwrap();
+            assert_eq!(get(&ws).0, 409);
             fs::rename(&beta, tmp.path().join("beta-moved")).unwrap();
             mk(&beta, "evil", "src/none.rs");
-            assert_eq!((get(&bs).0, get("/api/state").0), (409, 200));
+            assert_eq!(get(&bp("/api/state")).0, 409);
+            let pj = get("/api/projects").2;
+            assert!(pj.contains(&bid) && !pj.contains("\"branch\""));
+            assert_eq!(get("/api/state").0, 200);
         });
+        let hln = bind_workbench_listener(0).unwrap();
+        let mut client = TcpStream::connect(hln.local_addr().unwrap()).unwrap();
+        client.set_nonblocking(true).unwrap();
+        let (mut server, _) = hln.accept().unwrap();
+        let hreq = ParsedHttpRequest {
+            method: "GET".into(),
+            path: "/api/hub".into(),
+            query: None,
+            headers: BTreeMap::new(),
+            body: Vec::new(),
+        };
+        let (rem, sr, mut before) = (DEFAULT_REVIEW_SYNC_REMOTE, DEFAULT_REVIEW_SYNC_REF, false);
+        run_unlocked_hub_request(&mut server, &hreq, &alpha, rem, sr, None, |_| {
+            let mut b = [0u8; 8];
+            before =
+                matches!(client.read(&mut b), Err(e) if e.kind() == std::io::ErrorKind::WouldBlock);
+        });
+        assert!(before, "Home Base context must record before send_json");
+        drop(server);
+        client.set_nonblocking(false).unwrap();
+        let mut resp = String::new();
+        client.read_to_string(&mut resp).unwrap();
+        assert!(resp.starts_with("HTTP/1.1 200 OK"));
     }
 }

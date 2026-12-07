@@ -1273,15 +1273,10 @@ fn collect_traced_files_readonly(project_root: &Path, spec_id: &str) -> Vec<Stri
     if !is_safe_work_item_key(spec_id) {
         return Vec::new();
     }
-    let mut cmd = Command::new("git");
-    cmd.current_dir(project_root).args([
-        "grep",
-        "-l",
-        "-I",
-        "-F",
-        &format!("trace:{spec_id}"),
-        "HEAD",
-    ]);
+    let pat = format!("trace:{spec_id}");
+    let args = ["grep", "-l", "-I", "-F", &pat, "HEAD"];
+    let os: Vec<&std::ffi::OsStr> = args.iter().map(std::ffi::OsStr::new).collect();
+    let cmd = crate::review_prepare::git_command(project_root, &os);
     let BoundedCommandOutput::Completed(out) =
         command_output_with_timeout_capped(cmd, Duration::from_secs(2), 16 * 1024)
     else {

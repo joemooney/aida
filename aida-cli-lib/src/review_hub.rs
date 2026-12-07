@@ -263,6 +263,16 @@ fn write_pipe_bytes<W: Write>(mut writer: W, mut data: &[u8]) -> std::io::Result
 
 fn build_host_git_cmd(root: &Path, args: &[&OsStr]) -> Command {
     let mut cmd = aida_core::git_ops::host_git_command(root);
+    for k in [
+        "GIT_DIR",
+        "GIT_WORK_TREE",
+        "GIT_COMMON_DIR",
+        "GIT_INDEX_FILE",
+        "GIT_OBJECT_DIRECTORY",
+        "GIT_ALTERNATE_OBJECT_DIRECTORIES",
+    ] {
+        cmd.env_remove(k);
+    }
     cmd.current_dir(root);
     cmd.args(args);
     cmd
