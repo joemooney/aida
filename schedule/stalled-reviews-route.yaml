@@ -6,3 +6,9 @@ last_by:
   vendor: claude
 result: done
 note: 'every listed PR has a known state: fix rounds running or queued'
+due_since: 2026-12-07T23:27:04.783015877Z
+due_reason: on CronJobFailed:stalled-reviews
+due_failure:
+  trip_id: stalled-reviews@2026-12-07T23:20:30.194080237Z
+  job: stalled-reviews
+  error: 'exit 1: '

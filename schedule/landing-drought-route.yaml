@@ -6,3 +6,9 @@ last_by:
   vendor: claude
 result: done
 note: '#5377 and #5394 landed; #5381, #5396 and #5395 wait for full CI'
+due_since: 2026-12-07T23:27:04.783015877Z
+due_reason: on CronJobFailed:landing-drought
+due_failure:
+  trip_id: landing-drought@2026-12-07T23:20:30.194080237Z
+  job: landing-drought
+  error: 'exit 1: '
