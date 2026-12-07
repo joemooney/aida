@@ -1,0 +1,40 @@
+id: 01a24f09-94a0-7381-a13d-a4fb1f782335
+spec_id: BUG-dba5aefa4a8f4b11ae8f4609ac7dd19a-021
+title: session end files a review request although the PR already has a verdict at its head
+description: |
+  `aida session end` files a new review request for a PR that already has a verdict at its current head. A reviewer could then repeat a finished review.
+
+  ## Seen on 2026-12-06, 22:43 MST
+
+  On dell1, ending the finished implementer session 01a24e791cce filed STORY-DBA5AEFA4A8F4B11AE8F4609AC7DD19A-051 ("Review PR-5322") and put PR-5322 in the reviewer queue. PR #5322 already had a request-changes verdict at that same head, 69c2dff9cbb8, recorded on the iMac at about 22:28. The output also suggested starting a strict review and then merging.
+
+  ## Cause
+
+  - The session-end backup calls `try_auto_queue_pr_review` (aida-cli-lib/src/session_end.rs). Its check against duplicates looks for an existing "Review PR-N" story, not for a verdict at the head. This PR had no such story.
+  - The verdict was in the iMac's `.aida/gate-ledger`. dell1 had no record of it, so checking only the local ledger would not have helped here.
+
+  ## Acceptance criteria
+
+  1. If the PR has a final verdict at its current head, `session end` files no review request and says in one line which verdict it found.
+  2. This also works when the verdict was recorded on another machine, using a source both machines can already read.
+  3. A new head without a verdict still gets its review request.
+  4. If the verdict can't be read, the request is filed as today, so no PR misses its review.
+  5. The suggested next step fits the verdict. It never suggests merging a PR whose changes were refused.
+
+  Related, completed: BUG-2530, BUG-1817, BUG-2785.
+status: Draft
+priority: Low
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-07T05:45:57.664419045Z
+modified_at: 2026-12-07T05:45:57.664419045Z
+req_type: Bug
+tags:
+- review
+- session-end
+filed_at:
+  code_sha: eff190571d59c7ebc3dd5ca5181b7f7577efb017
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: 29535c0506
