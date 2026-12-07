@@ -494,11 +494,14 @@ pub(crate) fn error_lines(log: &str, step: &str) -> String {
 }
 
 pub(crate) fn error_line(log: &str, step: &str) -> String {
-    error_lines(log, step)
-        .lines()
-        .next()
-        .unwrap_or_default()
-        .to_owned()
+    log.lines()
+        .find(|line| {
+            line.contains(step)
+                && (line.to_ascii_lowercase().contains("error")
+                    || line.to_ascii_lowercase().contains("timed out"))
+        })
+        .map(|line| line.chars().take(500).collect())
+        .unwrap_or_else(|| "unknown (no step error line reported)".into())
 }
 
 /// Unknown evidence is structured coverage, never an actionable finding.
@@ -825,6 +828,7 @@ case "$*" in
   *'/actions/runs/45/jobs?per_page=100') cat cancelled-jobs.json ;;
   *'/jobs?per_page=100') cat jobs.json ;;
   'run view 45 '*" --log") printf 'CI (fast compile)\tRatchet set\tError: registry unavailable\n' ;;
+  'run view 42 '*" --log") printf 'CI (fast compile)\tRatchet set\tRatchet set timed out after 12 minutes\n' ;;
   *--log-failed*)
     if test -f slow-log-once; then rm slow-log-once; exec sleep 60; fi
     case "$*" in "run view 42 "*) test -f readable-log && printf 'CI (fast compile)\tRatchet set\tError: registry unavailable\n' ;; *) exit 1 ;; esac ;;
@@ -1024,6 +1028,17 @@ esac
             let findings = evaluate(&changes, now, now, &Policy::read(None).unwrap());
             assert_eq!(findings.len(), usize::from(!replaced), "{findings:?}");
         }
+        // trace:BUG-2866 | ai:codex
+        let mut timed_out = cancelled.clone();
+        timed_out[0]["jobs"][0]["conclusion"] = "timed_out".into();
+        timed_out[0]["jobs"][0]["steps"][0]["conclusion"] = "cancelled".into();
+        std::fs::write(root.join("jobs.json"), timed_out.to_string()).unwrap();
+        check_rows(vec![tier("CI (fast compile)", "fail", 42)]);
+        let steps = forge.landing_steps(&change).unwrap().unwrap().steps;
+        assert_eq!(steps.len(), 1);
+        assert!(steps[0].failed);
+        assert_eq!(steps[0].error, "Ratchet set timed out after 12 minutes");
+
         // trace:STORY-2849 | ai:codex — a workflow added by the PR cannot
         // suppress failures from the existing workflow (in either run order).
         let mut failed_job = job.clone();
@@ -1284,7 +1299,7 @@ esac
         let timeouts = workflow_timeouts("jobs:\n  build:\n    name: Build (${{ matrix.os }})\n    timeout-minutes: 20\n    steps:\n      - name: Ratchet set\n        timeout-minutes: 12\n", ".github/workflows/ci.yml").unwrap();
         assert_eq!(timeout_for(&parsed[0], &timeouts), Some(720.0));
         assert_eq!(
-            error_line(
+            error_lines(
                 "Build\tRatchet set\t##[error]Process completed with exit code 101.\nBuild\tRatchet set\ttest suite::a ... FAILED",
                 "Ratchet set"
             ),

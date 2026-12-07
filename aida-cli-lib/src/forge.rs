@@ -3109,6 +3109,15 @@ impl Forge for GitHubForge {
                             }
                         };
                     if parsed.iter().any(|step| step.failed) {
+                        // trace:BUG-2866 | ai:codex
+                        // gh --log-failed omits cancelled jobs and cancelled steps.
+                        let conclusion = job["conclusion"].as_str();
+                        let needs_full_log = conclusion == Some("cancelled")
+                            || (conclusion == Some("timed_out")
+                                && job["steps"].as_array().into_iter().flatten().any(|row| {
+                                    row["completed_at"].is_string()
+                                        && row["conclusion"].as_str() == Some("cancelled")
+                                }));
                         let log = job["id"].as_u64().and_then(|id| {
                             self.landing_gh(&[
                                 "run",
@@ -3116,7 +3125,7 @@ impl Forge for GitHubForge {
                                 &run,
                                 "--job",
                                 &id.to_string(),
-                                if job["conclusion"].as_str() == Some("cancelled") {
+                                if needs_full_log {
                                     "--log"
                                 } else {
                                     "--log-failed"
