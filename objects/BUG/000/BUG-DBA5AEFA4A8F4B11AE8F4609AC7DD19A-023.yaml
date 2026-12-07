@@ -16,12 +16,12 @@ description: |
   4. A test checks the new text for one blocked command, and that the command is still refused.
 
   NOT PART OF THIS: a one-time approval that only the user can grant. It would be a new way past a safety check, so it needs its own design and the operator's decision. Correcting the text solves the confusion without it.
-status: InProgress
+status: Done
 priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T06:52:44.704043642Z
-modified_at: 2026-12-07T17:31:24.168916040Z
+modified_at: 2026-12-07T18:01:40.682956044Z
 req_type: Bug
 tags:
 - area:hooks
@@ -52,6 +52,12 @@ comments:
   modified_at: 2026-12-07T17:31:24.168916040Z
   session_id: 01a2518a8b73
   harness_version: codex-cli 0.167.0
+- id: 01a251ab-264a-75e1-b8ce-09b6d5a74cda
+  author: aida-publication-done
+  content: Implementer push cc94ee405bdb declared this spec complete for its scope; Done until it lands.
+  created_at: 2026-12-07T18:01:40.682955201Z
+  modified_at: 2026-12-07T18:01:40.682955201Z
+  session_id: 01a2518a8b73
 history:
 - id: 01a24f8d-ca09-7732-98d8-340a1c124001
   author: joe
@@ -84,6 +90,14 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a251ab-264a-75e1-b8ce-09aee0be2d13
+  author: aida-publication-done
+  timestamp: 2026-12-07T18:01:40.682952259Z
+  session_id: 01a2518a8b73
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Done
 filed_at:
   code_sha: 85778c58c764c773fbe89a2d10476399107d5b5e
   branch: main
