@@ -20,7 +20,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T21:31:19.741987942Z
-modified_at: 2026-12-07T22:19:02.651881649Z
+modified_at: 2026-12-07T22:42:20.724975676Z
 req_type: Task
 tags:
 - landing
@@ -34,6 +34,26 @@ comments:
   modified_at: 2026-12-07T21:34:18.715511366Z
   session_id: 01a2524c-d51e-79b1-ad0c-f2e46ff3bc77
   harness_version: 2.1.337 (Claude Code)
+- id: 01a252ac-1c75-74b3-8bfd-a96a2d8839d4
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: f151aeece07e23f05c42730d6bd9039b69f19ad9. This is the integration base. I reviewed the origin/main merge-base diff, then the native working-tree diff (Git blob hash 149ca4b5909b44510559e32074c3a6b77fc861a2). There were no untracked additions.
+
+    - AC1: [evidence: behavioral-test] The 29- and 30-second cases exercise the routing deadline, and the existing slow-forge regression checks that a partial scan at the deadline defers routing. See aida-cli-lib/src/land_stalls.rs:2109 and aida-cli-lib/src/tests/story_2906_throughput_guard_tests.rs:1180.
+    - AC2: [evidence: behavioral-test] The table covers skipped, cut, unknown-standing and unknown-time observations, retained timestamps and mail debt, PR 53 versus 537, reruns and red detail, and cleanup after complete observations. See aida-cli-lib/src/tests/story_2906_throughput_guard_tests.rs:1224.
+    - AC3: [evidence: behavioral-test] The same dry report suppresses the operator job while partial and raises it when complete. See aida-cli-lib/src/tests/story_2906_throughput_guard_tests.rs:1180.
+    - AC4: [evidence: behavioral-test] The partial-run test covers the unread count in text, JSON, due evidence and mail, plus the previously routed key at the top of the replaced due evidence. Check stderr uses the same note at aida-cli-lib/src/land_stalls.rs:2099. The scheduler behavior is documented in docs/advanced/landing.md:284.
+    - AC5: [evidence: behavioral-test] Repeated runs preserve routing timestamps and avoid duplicate wakes. Both inspect variants preserve the prior rerun route. See aida-cli-lib/src/tests/story_2906_throughput_guard_tests.rs:1297.
+
+    I checked the persisted key delimiters against their producers, additive JSON fields and the existing PARTIAL and snapshot formats, empty and multiple observations, PR-number prefixes and both inspect suffixes. Existing ledger and mailbox writers still supply routing authority. The routing deadline and operator refusal have explicit test cases. A PR skipped in every run is still never routed.
+
+    Targeted test result: ok. 4 passed; 0 failed; 0 ignored. Formatting, the 371-test ratchet manifest, seven structural tests, and the first FAST run's 48 source gates passed. The separate CI guard jobs were still running or queued when this comment was recorded.
+  created_at: 2026-12-07T22:42:20.724975676Z
+  modified_at: 2026-12-07T22:42:20.724975676Z
+  session_id: 01a25296849f
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a2526d-ef81-7121-9d46-a71ac1969b79
   author: joe
