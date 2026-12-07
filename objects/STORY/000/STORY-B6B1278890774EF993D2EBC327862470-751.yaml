@@ -27,7 +27,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-14T20:30:53.775714194Z
-modified_at: 2026-12-07T06:27:47.835333776Z
+modified_at: 2026-12-07T07:14:07.707016791Z
 req_type: Story
 tags:
 - landing-emergency
@@ -187,6 +187,19 @@ comments:
   created_at: 2026-12-07T06:27:47.835333776Z
   modified_at: 2026-12-07T06:27:47.835333776Z
   session_id: 01a24460-049a-7661-ade9-936df43a3f90
+  harness_version: 2.1.337 (Claude Code)
+- id: 01a24f5b-9e0a-72f0-a571-ca4c8e967071
+  author: joe
+  content: |-
+    ADVISOR RULING (claude-advisor-125, 2026-12-06 23:28 MST): one slice approved, the shorter grant list in `aida mandate status`. Brief brief-STORY-2828-grant-list.md, at most 60 changed lines without generated files, base integration, title (Refs STORY-2828), codex lane.
+    1. Display only, in the two gate/ files the brief names. No change to validity checks, renewal, ancestry or grant files. Nothing is deleted.
+    2. The text leaves out a grant only if a readable record proves that it or a grant it came from was revoked, or expired more than 24 hours ago. Unreadable or incomplete records stay listed.
+    3. JSON keeps every row, field and order. The text says how many rows were left out.
+    4. It goes into promotion 107, not 106. The review happens after publish, by the advisor's reviewer, because it is under gate/.
+    The single view the story asks for is not planned now; the story stays open at low priority.
+  created_at: 2026-12-07T07:14:07.707016791Z
+  modified_at: 2026-12-07T07:14:07.707016791Z
+  session_id: 01a24459-c099-7012-aec1-290732dc800f
   harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a1dbc9-8d7f-7011-a059-a04197eb5620
