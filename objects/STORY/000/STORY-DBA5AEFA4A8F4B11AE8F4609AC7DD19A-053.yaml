@@ -1,0 +1,32 @@
+id: 01a24f13-681b-7161-a138-446075fb90b5
+spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-053
+title: 'Review PR-5325: [AI:codex] fix(node): publish labels to mirrors only after origin (BUG-dba5aefa4a8f4b11ae8f4609ac7dd19a-017)'
+description: |
+  Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a24edb`) for branch `bug-alias-origin-first`.
+
+  - PR: <https://github.com/joemooney/aida/pull/5325>
+  - Branch: `bug-alias-origin-first` → `main`
+
+  ## Covers
+
+  - BUG-dba5aefa4a8f4b11ae8f4609ac7dd19a-017
+
+  ## Acceptance
+
+  - Generate a structured review prompt with `aida review prompt --pr 5325` and verify each spec's acceptance criteria.
+  - Approve and merge, or request changes by spec id.
+  - Mark this story `completed` once the PR is merged.
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-07T05:56:41.627937505Z
+modified_at: 2026-12-07T05:56:41.627937505Z
+req_type: Story
+filed_at:
+  code_sha: eff190571d59c7ebc3dd5ca5181b7f7577efb017
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: 29535c0506
+  session: 01a24edbec8c
