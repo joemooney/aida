@@ -7,6 +7,38 @@ use std::path::Path;
 const UNREADABLE: &str = "unreadable (every action gated)";
 const DESCRIBE_CACHE: &str = "mandate-gates-cache.json";
 
+// trace:BUG-2841 | ai:codex
+fn display_oid(root: &Path) -> Option<String> {
+    use std::{fs, io::ErrorKind};
+    let dot_git = root.join(".git");
+    let git_dir = match fs::read_to_string(&dot_git) {
+        Ok(pointer) => {
+            let path = pointer.strip_prefix("gitdir: ")?;
+            root.join(path.trim_end_matches(['\r', '\n']))
+        }
+        Err(_) => dot_git,
+    };
+    let common = match fs::read_to_string(git_dir.join("commondir")) {
+        Ok(path) => git_dir.join(path.trim_end_matches('\n')),
+        Err(e) if e.kind() == ErrorKind::NotFound => git_dir,
+        Err(_) => return None,
+    };
+    let oid = |raw: &[u8]| {
+        (matches!(raw.len(), 40 | 64) && raw.iter().all(u8::is_ascii_hexdigit))
+            .then(|| String::from_utf8_lossy(raw).to_ascii_lowercase())
+    };
+    match aida_core::seat_clone_detect::read_regular_file_result(&common.join(COMMITTED_REF)) {
+        Ok(raw) => return oid(raw.trim_end_matches('\n').as_bytes()),
+        Err(e) if e.kind() == ErrorKind::NotFound => {}
+        Err(_) => return None,
+    }
+    let suffix = format!(" {COMMITTED_REF}");
+    fs::read(common.join("packed-refs"))
+        .ok()?
+        .split(|&byte| byte == b'\n')
+        .find_map(|line| oid(line.strip_suffix(suffix.as_bytes())?))
+}
+
 /// What a cached description is keyed on: the committed layer's commit and
 /// the operator layer's modification time.
 fn describe_key(commit: &str) -> Option<String> {
@@ -35,12 +67,8 @@ pub(crate) fn describe(main_worktree: Option<&Path>) -> String {
     let Some(root) = main_worktree else {
         return UNREADABLE.into();
     };
-    let Ok(commit) = committed_tip(root) else {
-        return UNREADABLE.into();
-    };
-    let key = describe_key(&commit);
     let cache = root.join(".aida").join(DESCRIBE_CACHE);
-    if let Some(key) = &key {
+    if let Some(key) = display_oid(root).and_then(|oid| describe_key(&oid)) {
         let hit = std::fs::read(&cache)
             .ok()
             .and_then(|b| serde_json::from_slice::<serde_json::Value>(&b).ok())
@@ -50,6 +78,10 @@ pub(crate) fn describe(main_worktree: Option<&Path>) -> String {
             return text;
         }
     }
+    let Ok(commit) = committed_tip(root) else {
+        return UNREADABLE.into();
+    };
+    let key = describe_key(&commit);
     match human_gates_from_commit(root, &commit) {
         Ok(g) => {
             let text = g.describe();

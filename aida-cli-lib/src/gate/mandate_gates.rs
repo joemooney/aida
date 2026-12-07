@@ -202,7 +202,7 @@ pub(crate) fn union(committed: GateLayer, operator: GateLayer) -> HumanGates {
     }
 }
 
-const COMMITTED_REF: &str = "refs/remotes/origin/main";
+pub(crate) const COMMITTED_REF: &str = "refs/remotes/origin/main";
 const CONFIG_PATH: &str = ".aida/config.toml";
 
 // trace:BUG-2841 | ai:codex
