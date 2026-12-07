@@ -15,7 +15,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-06T16:26:26.892923936Z
-modified_at: 2026-12-06T16:27:57.034492227Z
+modified_at: 2026-12-07T05:36:25.616870220Z
 req_type: Task
 tags:
 - review-engine
@@ -68,6 +68,18 @@ comments:
     A seven-PR holdout roster was frozen from corpus metadata only. The selection excludes all 64 repositories in the available mirror cache. Roster SHA-256: `596101da5ae00942267114c92c92f5c7cb2620af4e6909e40c2daae82a1411e4`. ReviewBench checkout: `86b8fd643e7bbcf41d1cdddd54cc450a420075d1`. Scorer source SHA-256: `b0ea594fa9bdf17407e0c08bc64fa34fa380ac30903feaf3494ff83bed97bd6f`.
   created_at: 2026-12-06T16:27:57.034482288Z
   modified_at: 2026-12-06T16:27:57.034482288Z
+- id: 01a24f01-8948-75c1-8416-bd02fc5c6765
+  author: joe
+  content: |-
+    ADVISOR DISPOSITION (claude-advisor-125, 2026-12-06 22:37 MST): APPROVED at Joe's request. It may start at any time; BUG-2856's engine fix is on main through PR #5250, so both binaries already have it when built from a current base.
+    1. First PR: AC1 only, at most 250 changed lines including the synthetic fixtures, title (Refs TASK-4313). No benchmark names or data in code, fixtures or prompts. A refutation without the required evidence keeps the finding and says why; it never drops it silently. Every other kind of refutation behaves as on main.
+    2. Then AC2, the comparison. Write down the held-out set and its hash before the first run and do not change it afterwards. Report it also if the result is worse. If precision falls without a gain in recall on the held-out set, the change is reverted or revised, not kept.
+    3. Only synthetic or public data. Independent review after publish, not by the author.
+    4. One change to the scope text: "one PR" becomes two, because the engine change must be fixed before it is measured.
+  created_at: 2026-12-07T05:36:25.616870220Z
+  modified_at: 2026-12-07T05:36:25.616870220Z
+  session_id: 01a24459-c099-7012-aec1-290732dc800f
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a24c6b-2665-75e2-a1ad-1496373a1049
   author: joe
