@@ -18,7 +18,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T08:49:49.821463940Z
-modified_at: 2026-12-07T01:44:21.378656527Z
+modified_at: 2026-12-07T01:51:56.923999304Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:32161f55
@@ -526,6 +526,34 @@ comments:
   created_at: 2026-12-07T01:44:21.378656527Z
   modified_at: 2026-12-07T01:44:21.378656527Z
   session_id: 01a24459-c099-7012-aec1-290732dc800f
+  harness_version: 2.1.337 (Claude Code)
+- id: 01a24e33-fa78-73e0-857f-2fde24e35245
+  author: joe
+  content: |-
+    SKETCH for signoff (integration seat): restore the fresh status check that #5195 removed. No code before the advisor's signoff.
+
+    REGRESSION: before #5195, `check_staged` read the store itself after bundling (a81a838508f, ship_from_seat.rs:2623, used at 2632-2635). On main it gets the copy loaded before bundling (2277, passed at 2356 and 2394). A spec rejected while the bundle is made can be published.
+
+    IDEA: identity stays pinned to admission; only STATUS is read again. #5298 also reloaded IDs, aliases and the target, so each of those needed its own new check. This does not.
+
+    CHANGE (ship_from_seat.rs only, about 30 lines):
+    1. `check_staged` also takes admission's store path (`loaded_path`). If admission had a graph, it calls `load_store_for_lookup_with_path(main)` again, on both calls, after that call's bundle.
+    2. Same source or refuse: no graph, or a path different from admission's, is an error. So a lost distributed store never falls back to requirements.yaml. A project with no graph at admission keeps today's warning.
+    3. In the existing trailer pass, each ID resolves exactly as today (admission graph and aliases). If it is live, its UUID is looked up in the fresh graph with `get_requirement_by_id`: missing or Rejected refuses. One pass over one set of commits; no second alias map.
+    4. One commit: the diff stat, the trailer range and the push use `staged.tip` instead of the branch-named quarantine ref (2733, 2747, 2453). The ref only keeps the objects and is cleaned up as today.
+
+    TESTS (bug_home_038_seat_publish_tests.rs, about 90 lines). Each asserts that origin is unchanged unless stated, and is shown to fail without its part of the change:
+    a. Spec rejected while the bundle is made: refused. This is the regression; it must fail on current main.
+    b. The same during the second bundle, after reconciliation: refused, and the reconciled seat commit is kept.
+    c. The distributed store disappears during bundling while a requirements.yaml has the same UUID live: refused.
+    d. Rejected at admission, live in the fresh graph: still refused, so the admission check cannot be dropped.
+    e. The quarantine ref is moved to another commit after the check: origin gets the checked tip, not the moved one.
+
+    UNCHANGED: the title lookup, explicit-spec match, hold checks and short-HOME leases. A hold placed during bundling is not seen, as before #5195. A spec first created during bundling is refused, where the old code accepted it.
+    LIMIT: 120 changed lines with tests, `(Refs BUG-2827)`, new branch from main, not from #5298. Then one independent review.
+  created_at: 2026-12-07T01:51:56.923999304Z
+  modified_at: 2026-12-07T01:51:56.923999304Z
+  session_id: 01a24460-049a-7661-ade9-936df43a3f90
   harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a24567-9082-7f81-b7e6-554ea0bff6df
