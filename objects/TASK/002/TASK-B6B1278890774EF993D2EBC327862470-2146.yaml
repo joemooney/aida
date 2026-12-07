@@ -20,7 +20,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T19:44:05.519431629Z
-modified_at: 2026-12-07T22:19:06.249880259Z
+modified_at: 2026-12-07T22:19:24.685099708Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:36a02c76
@@ -191,6 +191,11 @@ history:
   author: dirtlab
   timestamp: 2026-12-07T22:12:07.009280445Z
   changes: []
+- id: 01a25297-1e27-7eb0-8d1a-db11f36f3017
+  author: joe
+  timestamp: 2026-12-07T22:19:25.095302468Z
+  session_id: 01a252925bab
+  changes: []
 filed_at:
   code_sha: 8728867f99c3945a94d02e57b5f9b6af31ae757e
   branch: integration
@@ -205,3 +210,20 @@ attention_reason:
   detail: The final native worktree diff has 1,029 changed lines, including tests and inventory, above the binding 320-line publication cap. The 10 targeted regressions passed. The fast gate exited 2 because the lane runner lacks Node on PATH. Preserve the uncommitted worktree and withhold host publication.
   raised_by: implementer
   raised_at: 2026-12-07T20:34:52.699815828Z
+failure_reason:
+  phase: reviewer
+  phase_index: 3
+  kind: verdict:request-changes
+  detail: |-
+    REQUEST CHANGES. Round 1 full sweep of PR #5392 at a6a7603c272b1d15d08aaf36b6735fbf968f4b5f.
+
+    Acceptance worksheet for TASK-HOME-2146 (canonical TASK-b6b1278890774ef993d2ebc327862470-2146):
+    - AC1: unverified — the real-child regression `cargo test -p aida-cli-lib task_home_2146_watch_lifetime_tracks_ordinary_and_rotating_children` and the unreadable/missing/foreign-row regression `cargo test -p aida-cli-lib task_home_2146_unreadable_missing_foreign_then_late_thread_arms` cover normal routing and recovery. A blocked unit-file read can keep the watch alive after child exit (finding 4).
+    - AC2: unverified — the decision, backoff and retry tests in `cargo test -p aida-cli-lib task_home_2146` exercise the 119/120-second decision, separate delivery retries and a recorded arming failure. A service check that straddles the deadline can suppress the overdue notice, and the synthetic tests do not show successful arming after timeout (findings 3–5).
+    - AC3: verified by the source paths in mailbox_wake_run.rs:948–980 and mail_wake.rs:194–235, and the stubbed active/inactive/activation-failure and real-child arming assertions in `cargo test -p aida-cli-lib task_home_2146`, which the PR reports passed on the published commit. This criterion governs the launcher write. The existing start hook still uses the unit-file-presence check, and can win the race to Armed with an inactive unit. That case predates the PR and the signed brief explicitly preserves the hook path.
+    - AC4: unverified — the new generation test exercises Off and Unsupported, checks the configured 750 ms value, and calls the watch helper directly for background exclusion. The diff supplies no behavioral proof of the actual hook deadline or of the production background launch path (finding 6). Source comparison confirms the hook implementation and detached Codex call path are unchanged.
+
+    Reviewed all 13 files and the single PR commit against integration merge base 8728867f99c3945a94d02e57b5f9b6af31ae757e. Origin integration f151aeece07e23f05c42730d6bd9039b69f19ad9 is nine commits ahead of that base. None of the findings depends on code changed by those nine commits. Regression comparisons use pinned trusted origin/main 8856f62e52d4532f0f504e68fc2669a683d1a1af and agree with the PR merge base. The diff has 1,025 changed lines including tests, within the advisor's 13:49 ruling of 1,050, which supersedes the 320-line worksheet text. The PR title and sole subject both claim completion. At review time, the exact-head fast gates and merge-hold check passed, Fast compile was pending, and FULL shards were skipped. The PR reports that the targeted tests passed on the published commit. No local tests or builds were run. The review findings are independent of pending CI.
+  recovery_hint: address the review findings, move TASK-B6B1278890774EF993D2EBC327862470-2146 back to In Progress, and clear the PR hold only after approval
+  shelved_by: advisor
+  shelved_at: 2026-12-07T22:19:24.685099708Z
