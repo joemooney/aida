@@ -286,6 +286,32 @@ comments:
   modified_at: 2026-12-07T22:31:56.809593427Z
   session_id: 01a2529e-3ec3-7bf0-b614-5eefb8583019
   harness_version: 2.1.339 (Claude Code)
+- id: 01a252a5-6b70-7110-b3be-95674af73251
+  author: dirtlab
+  content: |
+    PRODUCT SKETCH for BUG-2892 slices 1b and 1c (claude-product-20, 2026-12-07 15:45 MST). For the advisor's signoff; no lane before that. It starts after #5377 is on main.
+
+    MEASURED at d9fe07ca335 on a copy of the iMac's mail (84 unread): 20 of 20 reads complete, ten of them uncached and ten at load 23 to 39. The installed program: 0 of 20 complete, 5 of them empty. So partial reads become rare. What is left is what the reader sees and can do when one happens.
+
+    PROPOSAL: two PRs. All of it in one does not fit in 200 lines; the first draft of the notices alone had 335.
+
+    SLICE 1b, at most 200 lines, codex, base main, (Refs BUG-2892). Text output only.
+    1. Receipts keep their bytes (finding 1 of the last #5377 review). Today `AnchorEvidence::lookup` charges each receipt ledger to the same allowance as the messages, after all messages were read. Give the ledgers an allowance of their own, only in deliberate reads: 16 MiB, four ledgers of the largest permitted size (RECEIPT_LEDGER_CAP is 4 MiB). Passive reads and the two-second profile stay as on main. An unknown receipt is still never treated as unread.
+       Test: the case of the finding, with small limits. A direct message in the checkout, a valid ledger, and other mail that uses up the message allowance: the direct message is shown.
+    2. The notice names the place and the limit (AC2). For every place that was not read completely: its path (or "canonical store", "retained mail", "list of worktrees", "receipts") and what stopped it (time, number of entries, bytes, number of worktrees). At most three places, then "and N more". It does not recommend `aida mailbox inbox --unread` if that command could not mark anything as read.
+       The error code OverBudget stays. The limit is carried beside it, so the JSON and MCP codes do not change.
+    3. Exit code (AC3). `aida mailbox inbox` without --peek and --archived ends with a code other than 0 if it showed unread mail and could mark none of it as read, or if it showed nothing because the read was partial. It prints the mail first. --peek, notices, hooks and MCP stay as they are. The callers were checked in the first draft (p2892, "Inbox callers"): no script or hook depends on 0 here.
+    4. The limits test is safe against pauses (finding 2): take the time before and after each profile is built, and check that its deadline lies between them plus the expected duration.
+
+    SLICE 1c, at most 200 lines, after 1b: option B. Messages whose receipt could not be checked are not shown at all today. In a deliberate read they get their own group at the end, "may already be read (receipts could not be checked)". They are never marked as read, never counted as unread, and do not appear in notices or hooks. Role mail with an unknown owner stays hidden. Text output only.
+
+    NOT IN EITHER: marking mail as read although discovery was incomplete (the text of AC1). `ack_eligible` refuses that on purpose, because an unread place may hold a newer state of the same message. With 1a and 1b the reader sees which limit stopped it. Whether AC1 is changed or slice 2 solves it belongs to your decision on 2026-12-09, with STORY-2866.
+
+    QUESTIONS
+    a. Is the split into 1b and 1c right, and is 16 MiB for the receipts right?
+    b. Exit code: may "nothing shown because the read was partial" also end with a code other than 0? I recommend yes: an agent that reads only the code would otherwise take it for an empty inbox.
+  created_at: 2026-12-07T22:35:02.384070774Z
+  modified_at: 2026-12-07T22:35:02.384070774Z
 history:
 - id: 01a25158-8e13-79b2-b861-9e3ccfb406f1
   author: joe
