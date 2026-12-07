@@ -920,6 +920,13 @@ const CONFIG_KNOBS: &[KnobSpec] = &[
             reason: "landing policy is read from the default branch only: change it in a reviewed PR to the project config",
         },
     },
+    KnobSpec {
+        section: "landing",
+        key: "train_ci",
+        doc: "Train CI policy (`always`, `skip-identical`, or `skip-disjoint`). Reserved for future use.",
+        default: "always",
+        edit: EditSafety::ReadOnly { reason: "set train_ci in the default branch project config" },
+    },
     // trace:STORY-3181 | ai:claude
     KnobSpec {
         section: "landing",
@@ -3564,6 +3571,7 @@ fn policy_registry(project_root: &std::path::Path) -> Vec<PolicySection> {
                 ),
                 // trace:TASK-3912 | ai:claude
                 row("max_prs_per_train", policy.auto_train_max().to_string()),
+                row("train_ci", policy.train_ci.as_str().to_string()),
                 // trace:STORY-3181 | ai:claude
                 row(
                     crate::landing_policy::AUTO_TRAIN_SUPERVISED_KEY,
@@ -5080,6 +5088,79 @@ pub(crate) fn handle_config_user(
 #[cfg(test)]
 mod bug_533_config_show_tests {
     use super::*;
+
+    // trace:TASK-HOME-2140 | ai:codex
+    #[test]
+    fn train_ci_config_show_uses_trusted_default_branch() {
+        const FIXTURE: &str = "AIDA_TEST_TRAIN_CI_SHOW_ROOT";
+        if let Some(root) = aida_core::exec_context::Environment::capture().get(FIXTURE) {
+            let storage = Storage::new(std::path::PathBuf::from(root).join("requirements.yaml"));
+            handle_config_command(&ConfigCommand::Show { section: None }, &storage).unwrap();
+            return;
+        }
+        let dir = tempfile::tempdir().unwrap();
+        let root = dir.path();
+        let git = |args: &[&str]| {
+            let output = crate::test_git::git_command()
+                .current_dir(root)
+                .args([
+                    "-c",
+                    "user.name=fixture",
+                    "-c",
+                    "user.email=fixture@localhost",
+                ])
+                .args([
+                    "-c",
+                    "core.hooksPath=/dev/null",
+                    "-c",
+                    "commit.gpgsign=false",
+                ])
+                .args(args)
+                .output()
+                .unwrap();
+            assert!(output.status.success(), "git {args:?}: {output:?}");
+        };
+        git(&["init", "-qb", "main"]);
+        std::fs::create_dir(root.join(".aida")).unwrap();
+        let config = root.join(".aida/config.toml");
+        let name = module_path!().split_once("::").unwrap().1;
+        for (trusted, expected) in [
+            ("skip-identical", "skip-identical"),
+            ("bogus", "always (default; the value set is not valid)"),
+        ] {
+            std::fs::write(&config, format!("[landing]\ntrain_ci = {trusted:?}\n")).unwrap();
+            git(&["add", "-f", ".aida/config.toml"]);
+            git(&["commit", "-qm", "trusted landing config"]);
+            git(&["update-ref", "refs/remotes/origin/main", "HEAD"]);
+            std::fs::write(&config, "[landing]\ntrain_ci = \"skip-disjoint\"\n").unwrap();
+            git(&["commit", "-qam", "conflicting checkout config"]);
+            let output = std::process::Command::new(crate::test_exec::current_test_runner())
+                .args([
+                    "--nocapture",
+                    "--exact",
+                    &format!("{name}::train_ci_config_show_uses_trusted_default_branch"),
+                ])
+                .current_dir(root)
+                .env(FIXTURE, root)
+                .output()
+                .unwrap();
+            assert!(output.status.success(), "{output:?}");
+            let stdout = strip_ansi_color(&String::from_utf8_lossy(&output.stdout));
+            assert!(
+                stdout.contains(&format!("train_ci: {expected}  ")),
+                "{stdout}"
+            );
+            let stderr = String::from_utf8_lossy(&output.stderr);
+            assert_eq!(
+                stderr
+                    .lines()
+                    .any(|line| line.contains("warning: `[landing] train_ci`")
+                        && line.contains("using `always`")),
+                trusted == "bogus",
+                "{stderr}"
+            );
+        }
+    }
 
     #[test]
     fn config_lookup_finds_nested_key() {
