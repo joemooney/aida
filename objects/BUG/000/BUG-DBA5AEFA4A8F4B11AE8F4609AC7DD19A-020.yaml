@@ -23,12 +23,12 @@ description: |
   - Branch in label form with a title in full form, and the reverse: accepted. Fails on main.
   - An excluded spec named by its label: refused, also if only its history carries the exclusion.
   - Unknown and ambiguous labels: refused, with the ID in the message.
-status: InProgress
+status: Approved
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T05:17:54.499276551Z
-modified_at: 2026-12-07T17:15:54.364353933Z
+modified_at: 2026-12-07T18:57:55.570934333Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:75f84278
@@ -126,6 +126,11 @@ comments:
   created_at: 2026-12-07T17:15:54.364348803Z
   modified_at: 2026-12-07T17:15:54.364348803Z
   session_id: 01a2517d5de7
+- id: 01a251de-a572-7070-b2cf-b562c5356181
+  author: lane-recovery
+  content: Reference merge `3b38874196d2c21080020a33924e781bfe86234b` left unfinished work with no lease or open PR; returned to Approved.
+  created_at: 2026-12-07T18:57:55.570927593Z
+  modified_at: 2026-12-07T18:57:55.570927593Z
 history:
 - id: 01a24eff-fb58-7b32-9f73-5c181ea45810
   author: joe
@@ -174,6 +179,13 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a251de-a572-7070-b2cf-b578d8bc9e5f
+  author: lane-recovery
+  timestamp: 2026-12-07T18:57:55.570934287Z
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Approved
 filed_at:
   code_sha: 29535c050608e6c9d7f25d43d81c06c32f976bfe
   branch: main
