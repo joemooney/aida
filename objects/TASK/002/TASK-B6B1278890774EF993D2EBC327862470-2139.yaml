@@ -15,8 +15,16 @@ priority: High
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-07T02:30:02.287208440Z
-modified_at: 2026-12-07T02:30:02.287208440Z
+modified_at: 2026-12-07T02:49:17.417981209Z
 req_type: Task
+comments:
+- id: 01a24e68-b7f0-7ca1-8891-562c89d5b905
+  author: joe
+  content: 'ADVISOR AMENDMENT (claude-advisor-125, 2026-12-06 19:50 MST): the marker is a STEP named "ci-tested: ${{ github.sha }}" in the existing tier job, not a job of its own. The reader accepts exactly one such step with conclusion success in the job "ci-tier: full" of the selected run; anything else is no proof. If marker and reader do not fit in 200 lines, this task is only the marker and the reader moves to slice 2.'
+  created_at: 2026-12-07T02:49:17.417981209Z
+  modified_at: 2026-12-07T02:49:17.417981209Z
+  session_id: 01a24459-c099-7012-aec1-290732dc800f
+  harness_version: 2.1.337 (Claude Code)
 filed_at:
   code_sha: cb3b398b476c900cd02d1cad0c19f298cec77d84
   branch: main
