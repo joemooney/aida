@@ -20,7 +20,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T21:31:19.741987942Z
-modified_at: 2026-12-07T23:06:37.544398735Z
+modified_at: 2026-12-07T23:08:22.419423092Z
 req_type: Task
 tags:
 - landing
@@ -71,6 +71,12 @@ comments:
   content: 'Lane exit evidence: retained branch `task-2149-guard-partial` at head `e118af137681cb013c64e4c816ccf0e939209f9d`.'
   created_at: 2026-12-07T23:06:37.544393543Z
   modified_at: 2026-12-07T23:06:37.544393543Z
+  session_id: 01a25296849f
+- id: 01a252c3-f013-7cf3-974b-13d08b2150a4
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `task-2149-guard-partial` at head `unavailable`.'
+  created_at: 2026-12-07T23:08:22.419410564Z
+  modified_at: 2026-12-07T23:08:22.419410564Z
   session_id: 01a25296849f
 history:
 - id: 01a2526d-ef81-7121-9d46-a71ac1969b79
