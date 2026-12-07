@@ -1,0 +1,40 @@
+id: 01a24eef-e5c3-74f2-be10-0ef229cadc2b
+spec_id: BUG-dba5aefa4a8f4b11ae8f4609ac7dd19a-020
+title: The merge train can't resolve a spec named by its short node label
+description: |
+  The merge train refuses a PR with "what the PR ships could not be resolved to specs in the store" when its branch or title names the spec in the short node form, such as TASK-HOME-2139. The spec exists, and other commands accept that form.
+
+  Seen on 2026-12-06 with #5315: branch `task-home-2139`, title "(Refs TASK-b6b1278890774ef993d2ebc327862470-2139)". It was landed directly instead.
+
+  Cause, read on main eff190571d5, not reproduced in a test:
+  - `extract_branch_spec_ids` and the title give the ID as written, here TASK-HOME-2139.
+  - `resolve_exclusion_specs` (aida-cli-lib/src/gate/mandate_ship.rs) compares it only with `spec_id` and `agreed_id`. A node label matches neither.
+  - `judge_exclusion_spec` (gate/mandate.rs) refuses any named spec without a current record.
+  - The long form in the title and the missing completing trailer are not the cause: the comparison ignores case, and a reference in the title counts as named.
+
+  ## Acceptance
+  1. A node-label ID that resolves to exactly one spec is treated like its full ID: same record, same history, same exclusions.
+  2. If the branch and the title name the same spec in two forms, it is judged once.
+  3. An unknown label, an ambiguous label and an ID without a spec still refuse. An exclusion recorded under any form of the ID still applies.
+  4. The refusal names the ID that could not be resolved.
+
+  ## Tests
+  - Branch in label form with a title in full form, and the reverse: accepted. Fails on main.
+  - An excluded spec named by its label: refused, also if only its history carries the exclusion.
+  - Unknown and ambiguous labels: refused, with the ID in the message.
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-07T05:17:54.499276551Z
+modified_at: 2026-12-07T05:17:54.499276551Z
+req_type: Bug
+tags:
+- merge-train
+- node-label
+filed_at:
+  code_sha: 29535c050608e6c9d7f25d43d81c06c32f976bfe
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: 29535c0506
