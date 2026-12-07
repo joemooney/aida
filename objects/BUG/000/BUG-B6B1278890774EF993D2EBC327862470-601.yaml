@@ -8,7 +8,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T03:23:03.764349468Z
-modified_at: 2026-12-07T01:09:22.867368223Z
+modified_at: 2026-12-07T01:10:25.382445812Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:62072e47
@@ -386,6 +386,24 @@ comments:
     Tests: one refusal per rule for destroy, with the target's files still there; reset and create --force refuse through the same check; a missing home folder still deletes; a half-removed sandbox without .git can be removed again. It deletes folders, so the review after publish must be clean.
   created_at: 2026-12-07T01:09:15.586147788Z
   modified_at: 2026-12-07T01:09:15.586147788Z
+  session_id: 01a24459-c099-7012-aec1-290732dc800f
+  harness_version: 2.1.337 (Claude Code)
+- id: 01a24e0d-50b8-74c3-8243-83a639ee2256
+  author: joe
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (PR #5294):
+    Verdict: CHANGES REQUESTED
+    Reviewed commit: 1413b67cdda2
+    Recorded: 2026-12-07T01:07:22.896334610+00:00
+    Findings:
+    1. F1. A nonexistent HOME disables all three destructive verbs for an otherwise valid sandbox. In a service environment with HOME=/nonexistent, a current project elsewhere, and an existing marked sandbox outside both paths, sandbox_cmd.rs:228–240 errors before inspecting the marker. Pinned main ae2b31117d90c6a8c8dd055603d0dca5f8dae850 at sandbox_cmd.rs:240–242 and :297–310 removes that target without consulting HOME. Refusing on ambiguous or inaccessible home paths is appropriate. Distinguish a confirmed absent home from resolution failures while keeping ancestor protection, and test destroy, reset and forced create with a valid target and a missing HOME.
+    2. F2. Plain create loses a working initialization path for an empty, pre-enrolled Git repository. Pinned main ae2b31117d90c6a8c8dd055603d0dca5f8dae850 at sandbox_cmd.rs:228–265 initializes a repository containing only its already-enrolled .git, and its sandbox_create_and_seed_round_trip exercises that setup. The PR at :333–348 rejects the same input as nonempty. The replacement test at :616–625 supplies allocation authority through GIT_TEMPLATE_DIR, so it bypasses the removed route. Preserve creation for that workflow or make ordinary creation seed correctly using the destination allocation mode, with a regression test. Stock WORK-mode META seeding was already faulty on main.
+    3. F3. A slash-bearing USER still silently redirects plain create and path --export into the shared fallback store. With USER=team/person, TMPDIR set to a disposable directory and populated stores at both aida-sandbox-team/person and aida-sandbox-default, pinned main ae2b31117d90c6a8c8dd055603d0dca5f8dae850 at sandbox_cmd.rs:30–39 selects the former. The PR at :35–49 and :262–295 selects the latter for both non-destructive verbs and can emit an export that points subsequent AIDA writes at another store. Refuse the malformed implicit path consistently and retain explicit --path behavior. Exercise both verbs with the two populated targets.
+    4. F4. A partially failed recursive removal can destroy its own proof and make cleanup unretryable. For a marked custom sandbox, if traversal removes .git before encountering a sibling directory whose contents cannot be removed, the failure leaves the sandbox root and some data but no marker. After resolving the permission error, all three verbs reach sandbox_cmd.rs:242–258 and refuse the same leftover directory. Pinned main ae2b31117d90c6a8c8dd055603d0dca5f8dae850 at :240–242 and :297–310 can retry once the permission error is cleared. Keep recoverable identity-bound deletion state until the root is gone, and cover a failure after marker removal followed by a safe retry.
+    5. F5. Absolutizing a relative create target can break activation when the current directory has spaces. From a directory named 'demo run', successful create --path sb on pinned main ae2b31117d90c6a8c8dd055603d0dca5f8dae850 at sandbox_cmd.rs:195–196 and :212–213 prints 'export AIDA_STORE=sb', a usable shell command. This PR at :280–286 and :300–304 emits the absolute path through the unchanged unquoted formatter. The shell splits the resulting argument, and AIDA_STORE can point at a different directory. Quote the export value for the shell or preserve the caller’s relative spelling in the output while using the resolved path for filesystem operations. Cover the exported value for a relative target under a directory containing spaces.
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-12-07T01:10:25.208098933Z
+  modified_at: 2026-12-07T01:10:25.208098933Z
   session_id: 01a24459-c099-7012-aec1-290732dc800f
   harness_version: 2.1.337 (Claude Code)
 history:
