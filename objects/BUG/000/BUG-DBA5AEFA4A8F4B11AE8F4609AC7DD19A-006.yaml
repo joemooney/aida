@@ -14,12 +14,12 @@ description: |-
   - Six PRs with different lane failures under one red aggregate: no shared-cause finding. Three PRs with the same lane error: one finding naming that lane. Aggregate only: unknown.
 
   Size: ≤200 lines. Vendor: codex. New work: waits behind the WIP limit (advisor, 2026-12-06).
-status: NeedsAttention
+status: Approved
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T18:32:23.278282312Z
-modified_at: 2026-12-07T04:37:18.155371357Z
+modified_at: 2026-12-07T04:39:47.309280640Z
 req_type: Bug
 tags:
 - ci
@@ -156,6 +156,13 @@ comments:
   modified_at: 2026-12-07T04:37:17.774777601Z
   session_id: 01a24459-c099-7012-aec1-290732dc800f
   harness_version: 2.1.337 (Claude Code)
+- id: 01a24ecc-ff6d-73d0-a6e5-e432045a4f2d
+  author: joe
+  content: 'Returned from NeedsAttention to Approved via `aida queue rework`. It was shelved on: reviewer/verdict:request-changes: Round 1 full sweep for completing BUG-2866, using .aida/review-prompt-pr-5316.md and the supplied untraced-criteria list. Reviewed all three files in the landed diff 29535c050608e6c9d7f25d43d81c06c32f976bfe..adefe27567cbc3eee5cbd84b685d20589f379dca. Attributed changes against merge base c84b9a37020b93b08e1f41e1760683b1e72430fc. Attestation is for the original PR head 070f0a0b396765624832a85c6abaedfdfd11240d.. No triage reason was given.'
+  created_at: 2026-12-07T04:39:47.309279011Z
+  modified_at: 2026-12-07T04:39:47.309279011Z
+  session_id: 01a24459-c099-7012-aec1-290732dc800f
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a24cb4-b5d4-7ef2-9f78-3319540402f3
   author: joe
@@ -204,31 +211,18 @@ history:
   - field_name: status
     old_value: Done
     new_value: NeedsAttention
+- id: 01a24ecc-ff6d-73d0-a6e5-e4252d18ea7c
+  author: joe
+  timestamp: 2026-12-07T04:39:47.309252763Z
+  session_id: 01a24459-c099-7012-aec1-290732dc800f
+  harness_version: 2.1.337 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: NeedsAttention
+    new_value: Approved
 filed_at:
   code_sha: acbf3d6368a2fdcf5fa957475a6ca5bc575e375d
   branch: main
   dirty: false
   aida_version: 0.17.0
   aida_build_sha: acbf3d6368
-failure_reason:
-  phase: reviewer
-  phase_index: 3
-  kind: verdict:request-changes
-  detail: |-
-    Round 1 full sweep for completing BUG-2866, using .aida/review-prompt-pr-5316.md and the supplied untraced-criteria list. Reviewed all three files in the landed diff 29535c050608e6c9d7f25d43d81c06c32f976bfe..adefe27567cbc3eee5cbd84b685d20589f379dca. Attributed changes against merge base c84b9a37020b93b08e1f41e1760683b1e72430fc. Attestation is for the original PR head 070f0a0b396765624832a85c6abaedfdfd11240d.
-
-    Acceptance worksheet
-    BUG-dba5aefa4a8f4b11ae8f4609ac7dd19a-006.acf4334c — unverified
-    BUG-dba5aefa4a8f4b11ae8f4609ac7dd19a-006.acb15263 — unverified
-    BUG-dba5aefa4a8f4b11ae8f4609ac7dd19a-006.acfee78f — unverified
-
-    The fixture matrix shows different lanes and different tests in one lane with the shipped aggregate, but the parser and fingerprint counterexamples prevent verifying the first row. The fixture matrix and GitHub adapter fixture show a positive match for a simple error; colored verdicts, later common failures and explicit failures in cancelled jobs prevent verifying the second row. The source emits unknown for an aggregate failure when the failed step is present. Check-only evidence lacks that cause report and its regression fixture, leaving the third row unverified.
-
-    BUG-2866 (bug protocol) — the PR touches at least one test file: met. protocol_gate.rs::bug_test_item accepts changed inline Rust tests, including the added #[test] in landing_health.rs.
-
-    The original head was seven commits behind the pinned protected base. The intervening forge.rs changes affect the PR-state batch helper. The job/step log callers and evidence path underlying these findings are unchanged by that base movement.
-
-    FAST CI gates and the merge-hold check passed at the original head; FAST compile was pending and FULL test lanes were skipped. No Cargo or local test/build commands were run. The findings use static source comparison, fixture inspection and existing GitHub log evidence. The verdict does not depend on pending CI.
-  recovery_hint: address the review findings, move BUG-2866 back to In Progress, and clear the PR hold only after approval
-  shelved_by: advisor
-  shelved_at: 2026-12-07T04:30:38.988096962Z
