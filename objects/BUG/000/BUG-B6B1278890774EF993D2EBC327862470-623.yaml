@@ -18,12 +18,12 @@ description: |
   NOT PART OF THIS: the symmetric merge (`merge_spec_three_way`), version, modified_at and hypothesis_lock.
 
   RELATED: BUG-2613, BUG-DELL1-022, TASK-3505. Start after BUG-DELL1-022 has landed, because it changes the same function.
-status: InProgress
+status: NeedsAttention
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T08:32:06.914052307Z
-modified_at: 2026-12-07T20:37:36.749219956Z
+modified_at: 2026-12-07T20:51:19.240004358Z
 req_type: Bug
 tags:
 - area:sync
@@ -702,6 +702,15 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a25246-7693-7e43-ab15-af21afd494e8
+  author: dirtlab
+  timestamp: 2026-12-07T20:51:19.315751075Z
+  session_id: 01a2522eb525
+  harness_version: codex-cli 0.167.0
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: NeedsAttention
 filed_at:
   code_sha: 9b274678a1b9e1619bfbbe2f7715cd963d8fbeeb
   branch: main
@@ -711,3 +720,8 @@ filed_at:
   vendor: claude
   session: 01a24f93-5025-7d12-88d2-7ecb569dc956
   harness_version: 2.1.337 (Claude Code)
+attention_reason:
+  category: blocked-dependency
+  detail: The host's configured sandboxed make check-ci-fast exited 2 because its PATH lacks node. Both line-comment fixtures passed with Node v24.22.1 at /opt/aida-actions-runner/externals/node24/bin/node. Put /opt/aida-actions-runner/externals/node24/bin on the host launcher's PATH and rerun the configured gate to publish c4dc0f09a1. The 13:06 advisor ruling requires the fixture to stay byte-identical to main, and this seat cannot change the host launcher environment.
+  raised_by: implementer
+  raised_at: 2026-12-07T20:51:19.240004358Z
