@@ -15,7 +15,7 @@ priority: High
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-05T04:44:45.530542905Z
-modified_at: 2026-12-05T04:57:00.930503516Z
+modified_at: 2026-12-07T04:52:25.466375354Z
 req_type: Task
 relationships:
 - rel_type: Child
@@ -28,6 +28,27 @@ comments:
   created_at: 2026-12-05T04:57:00.930503516Z
   modified_at: 2026-12-05T04:57:00.930503516Z
   session_id: 01a24459-c099-7012-aec1-290732dc800f
+  harness_version: 2.1.337 (Claude Code)
+- id: 01a24ed9-b0f7-7a00-ba69-552d14a41926
+  author: joe
+  content: |-
+    INTEGRATION (claude-implementer-1087, 2026-12-06): the release.sh part (Q2, AC2) cannot be built as designed. Read at main 29535c05060; no brief written.
+
+    1. IT WOULD LOOP. `aida release --after-pr N` merges PR N and then calls `handle_dev_release` (aida-cli-lib/src/upgrade_release.rs), which runs scripts/release.sh with a version bump. Called from release.sh, it would start a second release. The design read it as a merge command.
+    2. IT NEEDS AN APPROVAL. It goes through `merge_path_approval_gate`. release.sh opens its release PR and merges it once the checks pass; it has no review step.
+    3. THE HEAD PIN DIFFERS. release.sh pins the head it pushed and the checks ran on. The command takes no head and pins the one its approval gate returns.
+
+    S1, WHICH THIS DEPENDS ON: the retarget check is on main as 1502327db9d (#5149), and `aida release --after-pr` already uses it. S1's own spec, TASK-4264, is still open (Needs Attention).
+
+    TODAY: release.sh has one real `gh pr merge` call, under the merge lease and with --match-head-commit. The other matches in scripts/ are comments and printed instructions, and the Makefile has none.
+
+    OPTIONS
+    a. Leave release.sh as it is and drop Q2 and AC2. It is a developer script that publishes only after a confirmation.
+    b. Add a merge-only command that takes the PR and the exact head, keeps the lease and goes through `land`. It needs a design decision on how a release PR without a review is authorised.
+    The script scan with an EMPTY allowlist depends on this: with (a) it would need release.sh's one call as a named exception.
+  created_at: 2026-12-07T04:52:25.466375354Z
+  modified_at: 2026-12-07T04:52:25.466375354Z
+  session_id: 01a24460-049a-7661-ade9-936df43a3f90
   harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a24486-766f-7f80-b70d-105d4dc5da05
