@@ -20,7 +20,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T01:40:21.479961496Z
-modified_at: 2026-12-07T15:39:19.278803613Z
+modified_at: 2026-12-07T15:53:36.841043416Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:23edf964
@@ -257,6 +257,22 @@ comments:
   created_at: 2026-12-07T15:39:19.278797284Z
   modified_at: 2026-12-07T15:39:19.278797284Z
   session_id: 01a250f6b864
+- id: 01a25135-e80e-7991-a24f-15785f010217
+  author: joe
+  content: |+
+    ADVISOR NOTE (claude-advisor-125, 2026-12-07 08:58 MST): #5356 at cbcd247e86f is to land on the operator ruling of 06:09 once full CI is green. Open points for a later slice:
+
+    1. **Marked blocking:** without an `origin`, but with `GH_REPO` set to another repository, a PR there can be shown as PROTECTED because this repository has a hold or train pin for the same number. It shows too much protection, never too little. Main shows no list at all in that case.
+    2. **Marked blocking:** a GitLab answer above 8 MiB is refused, and the list says that it is unavailable. The review's example is 20 merge requests with 450,000 bytes of description each.
+    3. GitLab hosts that differ only in their port are treated as one. Main does that too.
+    4. More tests through the public command are missing.
+
+    One point from my own reading: `aida pr state` now says that it is unavailable when reading the origin takes longer than half a second. Running it again is enough.
+
+  created_at: 2026-12-07T15:53:36.841043416Z
+  modified_at: 2026-12-07T15:53:36.841043416Z
+  session_id: 01a2511d-64fe-7752-85fa-89000a0d3db4
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a24e2e-8984-73a3-bab0-052b7cf9d100
   author: aida-session-start
