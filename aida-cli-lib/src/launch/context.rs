@@ -7,7 +7,7 @@
 use std::path::{Path, PathBuf};
 
 use aida_core::exec_context::ExecContext;
-use aida_core::launch_policy::{LaunchKind, LaunchVendor, PostureFlag};
+use aida_core::launch_policy::{LaunchKind, LaunchVendor, PostureFlag, POSTURE_ENV};
 
 use crate::session::ContainmentPosture;
 
@@ -105,6 +105,7 @@ pub(crate) struct LaunchContext {
     parent_contained: bool,
     fixture_override: bool,
     wrapper_environment: bool,
+    pub(super) attended_display: bool,
 }
 
 impl LaunchContext {
@@ -215,6 +216,7 @@ impl LaunchContext {
             host_main: req.host_main,
             parent_contained,
             wrapper_environment: false,
+            attended_display: false,
             fixture_override: agent_cmd
                 && !parent_contained
                 && req.posture == ContainmentPosture::None,
@@ -230,6 +232,50 @@ impl LaunchContext {
 
     pub(crate) fn wrapper_environment(&self) -> bool {
         self.wrapper_environment
+    }
+
+    // The terminal observation means started in the foreground of a terminal.
+    // trace:BUG-2848 | ai:codex
+    pub(crate) fn with_display_terminal(
+        mut self,
+        terminal: Option<bool>,
+        background: bool,
+        role: Option<&str>,
+        posture: Option<&str>,
+    ) -> Self {
+        // Claude Code CLI reference. The short-option scan also covers clusters.
+        const NON_INTERACTIVE_OPTIONS: &[&str] = &[
+            "--print",
+            "-p",
+            "--bg",
+            "--background",
+            "--init-only",
+            "--cloud",
+            "--remote",
+            "--version",
+            "-v",
+        ];
+        let env = self.exec.environment();
+        self.attended_display = terminal == Some(true)
+            && !background
+            && !role.is_some_and(|role| role.trim().eq_ignore_ascii_case("reviewer"))
+            && posture == Some("none")
+            && self.posture == ContainmentPosture::None
+            && !self.parent_contained
+            && env.get(POSTURE_ENV).is_none_or(|value| value == "none")
+            && self.kind == LaunchKind::Fresh
+            && env.get("AIDA_HEADLESS").is_none_or(|value| value == "0")
+            && env
+                .get(crate::headless_background::LANE_MARKER_ENV)
+                .is_none()
+            && !self.argv.iter().take_while(|arg| *arg != "--").any(|arg| {
+                let option = arg.split('=').next().unwrap_or(arg);
+                NON_INTERACTIVE_OPTIONS.contains(&option)
+                    || option
+                        .strip_prefix('-')
+                        .is_some_and(|short| !short.starts_with('-') && short.contains(['p', 'v']))
+            });
+        self
     }
 
     pub(crate) fn fixture_override(&self) -> bool {
