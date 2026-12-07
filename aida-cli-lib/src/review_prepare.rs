@@ -894,7 +894,10 @@ fn review_prepare(
             .map(|rev| Pass0LookupEnv {
                 root: &project_root,
                 target_rev: rev,
-                base_rev: merge_base.as_deref(),
+                patches: &patches,
+                complete_patches: matches!(mode.as_str(), "range" | "commit")
+                    && args.path.is_empty()
+                    && patches.len() == raw_entries.len(),
                 excludes: &excludes,
                 content_cache: &content_cache,
                 pass0_enabled,
@@ -1074,6 +1077,7 @@ fn review_prepare(
                 note: unchallenged.with_note(summary.note),
                 challenger_unavailable: unchallenged.cause,
                 unchallenged: anchor_review_findings(&unchallenged.rows),
+                unchallenged_reasons: unchallenged.reasons,
                 ..summary
             }),
             None if !refuted.is_empty() => Some(AdversarialSummary {
@@ -1282,11 +1286,18 @@ fn review_prepare(
         // Results follow `reported`'s order, so these are the unchallenged.
         let results = report["runs"][0]["results"].as_array_mut();
         let marked = results.into_iter().flatten().skip(findings.len());
-        for result in marked.take(unchallenged.len()) {
+        for (index, result) in marked.take(unchallenged.len()).enumerate() {
             if let Some(obj) = result["properties"].as_object_mut() {
                 obj.insert("unchallenged".into(), serde_json::Value::Bool(true));
             } else {
                 result["properties"] = serde_json::json!({ "unchallenged": true });
+            }
+            if let Some(reason) = bundle
+                .adversarial
+                .as_ref()
+                .and_then(|a| a.unchallenged_reasons.get(&index))
+            {
+                result["properties"]["unchallengedReason"] = serde_json::json!(reason);
             }
         }
         // Zero results would read as a clean pass. trace:TASK-3953 | ai:claude
@@ -3684,65 +3695,66 @@ fn run_with_transient_retry(call: &RunnerCall<'_>, prompt: &str) -> Result<(Stri
 struct Pass0LookupEnv<'a> {
     root: &'a Path,
     target_rev: &'a str,
-    base_rev: Option<&'a str>,
+    patches: &'a BTreeMap<String, String>,
+    complete_patches: bool,
     excludes: &'a [(&'a str, CompiledGlob)],
     content_cache: &'a BTreeMap<String, String>,
     pass0_enabled: bool,
     max_pass0_batches: usize,
 }
 
+// The host passes only the exact patch slice it rendered for this file.
 // trace:TASK-4313 | ai:codex
+fn citation_rows(patch: &str, window: bool) -> impl Iterator<Item = (u8, &str)> {
+    let mut in_hunk = window;
+    patch.split_inclusive('\n').filter_map(move |line| {
+        in_hunk |= line.starts_with("@@ ");
+        let side = *line.as_bytes().first()?;
+        (in_hunk && line.ends_with('\n') && matches!(side, b' ' | b'+' | b'-'))
+            .then(|| (side, line[1..].trim()))
+    })
+}
+
 fn challenger_evidence<'a>(
     lookup: Option<Pass0LookupEnv<'a>>,
-    prompt: &'a str,
-) -> impl Fn(&str, &str, bool) -> bool + 'a {
-    move |path, quote, both| {
+    supplied: impl Fn(&str) -> Option<(&'a str, bool)> + 'a,
+) -> impl Fn(&str, &str, Option<(&str, &str)>) -> bool + 'a {
+    move |path, quote, call| {
         let quote = quote.trim();
-        let Some(env) = lookup.filter(|_| {
-            is_safe_lookup_path(path).as_deref() == Some(path)
-                && quote.chars().any(char::is_alphanumeric)
-                && quote.len() <= 512
-                && !quote.contains(['\n', '\r'])
-        }) else {
+        let Some((patch, window)) = supplied(path) else {
             return false;
         };
-        let marker = code_span(path);
-        let shown = prompt.split("\n### ").skip(1).any(|section| {
-            section.split_once('\n').is_some_and(|(heading, body)| {
-                heading.contains(&marker)
-                    && body.lines().any(|line| {
-                        let text = line.trim();
-                        let code = text.strip_prefix('+').or_else(|| {
-                            text.split_once(": ").and_then(|(n, code)| {
-                                n.trim_start_matches('L')
-                                    .parse::<usize>()
-                                    .ok()
-                                    .map(|_| code)
-                            })
-                        });
-                        text == quote || code.is_some_and(|line| line.trim() == quote)
-                    })
-            })
-        });
-        let raw = decode_path(path);
-        let present = |rev| {
-            read_file_at_revision_bounded_status(
-                env.root,
-                Some(rev),
-                &raw,
-                env.excludes,
-                LOOKUP_BLOB_BYTES_CAP,
-            )
-            .ok()
-            .flatten()
-            .is_some_and(|(text, truncated)| {
-                let mut matching = text.lines().filter(|line| line.trim() == quote);
-                (!truncated || text.ends_with('\n'))
-                    && matching.next().is_some()
-                    && (!both || matching.next().is_none())
+        let expected = |side| side == b' ' || (call.is_none() && side == b'+');
+        if quote.is_empty()
+            || !citation_rows(patch, window).any(|(side, line)| expected(side) && line == quote)
+        {
+            return false;
+        }
+        let Some((entry, target)) = call else {
+            return true;
+        };
+        let identifier = |c: char| c.is_alphanumeric() || c == '_';
+        let names = [entry, target];
+        let has_call = |name: &str| {
+            quote.match_indices(name).any(|(at, _)| {
+                !quote[..at].ends_with(identifier)
+                    && quote[at + name.len()..].trim_start().starts_with('(')
             })
         };
-        shown && present(env.target_rev) && (!both || env.base_rev.is_some_and(present))
+        names
+            .iter()
+            .all(|name| !name.is_empty() && name.chars().all(identifier) && has_call(name))
+            && lookup.is_some_and(|env| {
+                env.complete_patches
+                    && env.patches.values().all(|patch| {
+                        !citation_rows(patch, false).any(|(side, line)| {
+                            side != b' '
+                                && line
+                                    .split(|c| !identifier(c))
+                                    .any(|token| names.contains(&token))
+                        })
+                    })
+            })
     }
 }
 
@@ -5508,7 +5520,16 @@ fn review_batches(
                                 let applied = challenger::apply_verdicts(
                                     rows.clone(),
                                     &out,
-                                    challenger_evidence(lookup, chall_prompt),
+                                    challenger_evidence(lookup, |path| {
+                                        let batch = &batches[i];
+                                        if !batch.files.iter().any(|file| file == path) {
+                                            return None;
+                                        }
+                                        if let Some(window) = &batch.chunk {
+                                            return Some((window.body.as_str(), true));
+                                        }
+                                        Some((lookup?.patches.get(path)?.as_str(), false))
+                                    }),
                                 )
                                 .context("runner output rejected")?;
                                 Ok((applied, prog, resp_bytes))
@@ -5612,6 +5633,7 @@ fn review_batches(
 struct SiblingFollowUpTask {
     target_files: Vec<String>,
     context: String,
+    cited_bytes: BTreeMap<String, usize>,
 }
 
 /// Build up to 4 bounded sibling-defect propagation tasks from confirmed Pass-1/Pass-2
@@ -5794,7 +5816,7 @@ fn build_sibling_followup_tasks(
                 }
             }
             ctx.push_str("\n### Target Sibling File(s) to Check\n\n");
-            let mut added_any = false;
+            let mut cited_bytes = BTreeMap::new();
             for tpath in slice {
                 if ctx.len() >= MAX_CONTEXT_BYTES {
                     break;
@@ -5843,12 +5865,13 @@ fn build_sibling_followup_tasks(
                         ));
                     }
                 }
-                added_any = true;
+                cited_bytes.insert(tpath.clone(), patch_slice.len());
             }
-            if added_any {
+            if !cited_bytes.is_empty() {
                 tasks.push(SiblingFollowUpTask {
                     target_files: slice.to_vec(),
                     context: ctx,
+                    cited_bytes,
                 });
             }
         }
@@ -5988,7 +6011,8 @@ fn run_sibling_followup_pass(
         )> = std::thread::scope(|s| {
             let handles: Vec<_> = pending_challenges
                 .into_iter()
-                .map(|(_, rows, chall_prompt)| {
+                .map(|(idx, rows, chall_prompt)| {
+                    let cited_bytes = &tasks[idx].cited_bytes;
                     s.spawn(move || {
                         let res = run_with_transient_retry(pass, &chall_prompt).and_then(
                             |(out, prog)| {
@@ -5996,7 +6020,10 @@ fn run_sibling_followup_pass(
                                 let applied = challenger::apply_verdicts(
                                     rows.clone(),
                                     &out,
-                                    challenger_evidence(lookup, &chall_prompt),
+                                    challenger_evidence(lookup, |path| {
+                                        let len = *cited_bytes.get(path)?;
+                                        Some((lookup?.patches.get(path)?.get(..len)?, false))
+                                    }),
                                 )
                                 .context("runner output rejected")?;
                                 Ok((applied, prog, resp_bytes))
@@ -6058,23 +6085,25 @@ type BatchesOutcome = (
 struct Unchallenged {
     rows: Vec<RawReviewFinding>,
     cause: Option<String>,
-    unresolved: usize,
+    reasons: BTreeMap<usize, String>,
 }
 
 impl Unchallenged {
     fn with_note(&self, note: Option<String>) -> Option<String> {
-        if self.unresolved == 0 {
+        if self.reasons.is_empty() {
             return note;
         }
         let prefix = note.map_or_else(String::new, |note| format!("{note} "));
         Some(format!(
             "{prefix}{} Challenger decisions lacked supported evidence; those findings remain unchallenged.",
-            self.unresolved
+            self.reasons.len()
         ))
     }
-    fn extend_unresolved(&mut self, rows: Vec<RawReviewFinding>) {
-        self.unresolved += rows.len();
-        self.rows.extend(rows);
+    fn extend_unresolved(&mut self, rows: Vec<(RawReviewFinding, String)>) {
+        for (finding, reason) in rows {
+            self.reasons.insert(self.rows.len(), reason);
+            self.rows.push(finding);
+        }
     }
 }
 
@@ -7563,8 +7592,12 @@ fn report_pieces(bundle: &ReviewPreparationBundle) -> Vec<ReportPiece> {
             text.push_str(&format!("  Challenger reason:\n{}", fenced(&r.reason)));
             push(text, 1);
         }
-        for f in &adv.unchallenged {
-            push(finding_markdown("- **Unchallenged**", f), 1);
+        for (index, f) in adv.unchallenged.iter().enumerate() {
+            let mut row = finding_markdown("- **Unchallenged**", f);
+            if let Some(reason) = adv.unchallenged_reasons.get(&index) {
+                row.push_str(&format!("  Challenger: {}\n", code_span(reason)));
+            }
+            push(row, 1);
         }
         push("\n".into(), 0);
     }
@@ -10909,7 +10942,7 @@ printf '{{"findings":%s,"files":[{{"path":"%s","status":"reviewed"}}]}}\n' "$fin
         .unwrap();
         std::fs::write(
             root.join("entry.rs"),
-            "fn stable() { checked(); }\nfn internal() { raw(); }\n",
+            "fn checked() {}\nfn raw() {}\npub fn stable() { checked(); }\nfn internal() { raw(); }\n",
         )
         .unwrap();
         git_text(&root, &["add", "-A"]).unwrap();
@@ -10922,7 +10955,7 @@ printf '{{"findings":%s,"files":[{{"path":"%s","status":"reviewed"}}]}}\n' "$fin
         .unwrap();
         std::fs::write(
             root.join("entry.rs"),
-            "fn stable() { checked(); }\npub fn public() { raw(); }\n",
+            "fn checked() {}\nfn raw() {}\npub fn stable() { checked(); }\nfn internal() { raw(); }\npub fn public() { internal(); }\n",
         )
         .unwrap();
         git_text(&root, &["add", "-A"]).unwrap();
@@ -10939,7 +10972,7 @@ printf '{{"findings":%s,"files":[{{"path":"%s","status":"reviewed"}}]}}\n' "$fin
             row("unchecked type contract", "high"),
             row("unchanged entry point", "low")
         );
-        let verdicts = r#"{"verdicts":[{"index":0,"verdict":"reproduced"},{"index":1,"verdict":"refuted","reason":"The guard returns for an empty input","basis":"caller","path":"a.rs","line":"fn b(x: &str) { if x.is_empty() { return; } }"},{"index":2,"verdict":"refuted","reason":"Entry already existed","basis":"pre_existing","path":"entry.rs","line":"pub fn public() { raw(); }"},{"index":3,"verdict":"refuted","reason":"The type always validates","basis":"type","path":"a.rs","line":"fn validated() {}"},{"index":4,"verdict":"refuted","reason":"The same stable entry called checked on both revisions","basis":"pre_existing","path":"entry.rs","line":"fn stable() { checked(); }"}]}"#;
+        let verdicts = r#"{"verdicts":[{"index":0,"verdict":"reproduced"},{"index":1,"verdict":"refuted","reason":"The guard returns for an empty input","basis":"caller","path":"a.rs","line":"fn b(x: &str) { if x.is_empty() { return; } }"},{"index":2,"verdict":"refuted","reason":"Entry already existed","basis":"pre_existing","path":"entry.rs","line":"fn internal() { raw(); }","entry":"internal","target":"raw"},{"index":3,"verdict":"refuted","reason":"The type always validates","basis":"type","path":"a.rs","line":"fn validated() {}"},{"index":4,"verdict":"refuted","reason":"The same stable entry called checked on both revisions","basis":"pre_existing","path":"entry.rs","line":"pub fn stable() { checked(); }","entry":"stable","target":"checked"}]}"#;
         let body = format!(
             "#!/bin/sh\nif [ \"$AIDA_REVIEW_PASS\" = challenger ]; then cat >/dev/null; echo '{verdicts}'; \
              else cat >{}; echo '{finder}'; fi\n",
@@ -10978,6 +11011,10 @@ printf '{{"findings":%s,"files":[{{"path":"%s","status":"reviewed"}}]}}\n' "$fin
             assert_eq!(result["properties"]["unchallenged"], true);
             assert!(result.get("suppressions").is_none());
         }
+        assert_eq!(
+            results[1]["properties"]["unchallengedReason"],
+            "The supplied patches did not establish an unchanged entry path."
+        );
         assert_eq!(
             (&results[3]["message"]["text"], &results[3]["suppressions"]),
             (

@@ -41,12 +41,14 @@ CodeGraph `0 external callers` for build tasks, XML/YAML/config targets, DI/HTTP
 reflection-invoked symbols (CodeGraph indexes source-code AST edges only). \
 Use `basis` on every refuted verdict: `caller` for a caller or guard, `type` for a type or runtime \
 contract, `pre_existing` for unchanged reachability, or `other` only for a different objection. \
-For the first three, cite the repository-relative `path` and quote one complete source `line` from \
-the supplied code, omitting diff and line-number prefixes. For `pre_existing`, cite the entry-point \
-line present on both base and head, and explain why reachability is unchanged. A guard in one caller \
-does not establish a public contract. Explain the entry-point coverage or return `unresolved`. \
+For the first three, cite the repository-relative `path` and one complete `line` from that file's \
+supplied diff, without the diff prefix. For `pre_existing`, cite the same direct call on both \
+sides, name the entry point as `entry` and its direct callee as `target`, and explain why that path \
+is unchanged. A call from an internal helper alone does not establish unchanged reachability. \
+A guard in one caller does not establish a public contract. Return `unresolved` if the applicable \
+entry path is uncertain. Use `other` only for objections independent of caller, type or reachability. \
 Reply with JSON only, one verdict per finding: {\"verdicts\":[{\"index\":<n>,\"verdict\":\"reproduced|refuted|unresolved\",\
-\"reason\":\"...\",\"basis\":\"...\",\"path\":\"...\",\"line\":\"...\"}]}\n\n";
+\"reason\":\"...\",\"basis\":\"...\",\"path\":\"...\",\"line\":\"...\",\"entry\":\"...\",\"target\":\"...\"}]}\n\n";
 
 /// A finder finding the challenger refuted, with its reason.
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -75,6 +77,8 @@ pub(crate) struct AdversarialSummary {
     /// Finder findings the challenger never judged. They still gate.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub unchallenged: Vec<RawReviewFinding>,
+    #[serde(default, skip_serializing_if = "std::collections::BTreeMap::is_empty")]
+    pub unchallenged_reasons: std::collections::BTreeMap<usize, String>,
 }
 
 /// Review vendors named by `[AI:<tool>]` tags (`+` joins several) in commit
@@ -231,20 +235,29 @@ struct Verdict {
     basis: Option<String>,
     path: Option<String>,
     line: Option<String>,
+    entry: Option<String>,
+    target: Option<String>,
 }
 
 impl Verdict {
     // trace:TASK-4313 | ai:codex
-    fn supported(&self, evidence: &impl Fn(&str, &str, bool) -> bool) -> bool {
+    fn supported(&self, evidence: &impl Fn(&str, &str, Option<(&str, &str)>) -> bool) -> bool {
         match (
             self.basis.as_deref(),
             self.path.as_deref(),
             self.line.as_deref(),
         ) {
             (Some("other"), _, _) => true,
-            (Some("caller" | "type" | "pre_existing"), Some(path), Some(line)) => {
+            (Some("caller" | "type"), Some(path), Some(line)) => {
+                !self.reason.trim().is_empty() && evidence(path, line, None)
+            }
+            (Some("pre_existing"), Some(path), Some(line)) => {
                 !self.reason.trim().is_empty()
-                    && evidence(path, line, self.basis.as_deref() == Some("pre_existing"))
+                    && self
+                        .entry
+                        .as_deref()
+                        .zip(self.target.as_deref())
+                        .is_some_and(|call| evidence(path, line, Some(call)))
             }
             _ => false,
         }
@@ -254,7 +267,7 @@ impl Verdict {
 pub(crate) type Decisions = (
     Vec<RawReviewFinding>,
     Vec<RefutedFinding>,
-    Vec<RawReviewFinding>,
+    Vec<(RawReviewFinding, String)>,
 );
 
 #[derive(Deserialize)]
@@ -300,7 +313,7 @@ fn find_verdicts(raw: &str) -> Result<Verdicts> {
 pub(crate) fn apply_verdicts(
     findings: Vec<RawReviewFinding>,
     raw: &str,
-    evidence: impl Fn(&str, &str, bool) -> bool,
+    evidence: impl Fn(&str, &str, Option<(&str, &str)>) -> bool,
 ) -> Result<Decisions> {
     let parsed = find_verdicts(raw)?;
     let mut slots: Vec<Option<Verdict>> = findings.iter().map(|_| None).collect();
@@ -320,7 +333,18 @@ pub(crate) fn apply_verdicts(
                 finding,
                 reason: verdict.reason,
             }),
-            "refuted" | "unresolved" => unresolved.push(finding),
+            "refuted" | "unresolved" => {
+                let reason = if verdict.verdict.trim().eq_ignore_ascii_case("unresolved")
+                    && !verdict.reason.trim().is_empty()
+                {
+                    verdict.reason.chars().take(200).collect()
+                } else if verdict.basis.as_deref() == Some("pre_existing") {
+                    "The supplied patches did not establish an unchanged entry path.".into()
+                } else {
+                    "The Challenger did not supply verifiable counter-evidence.".into()
+                };
+                unresolved.push((finding, reason));
+            }
             other => {
                 bail!("challenger verdict {other:?} for finding {i} is not reproduced|refuted|unresolved")
             }

@@ -1268,6 +1268,12 @@ pub(crate) fn render_bundle_human_cards(
                     width,
                     Some("UNCHALLENGED"),
                 ));
+                if let Some(reason) = adv.unchallenged_reasons.get(&idx) {
+                    out.push_str(&format!(
+                        "  Challenger decision: {}\n",
+                        sanitize_terminal_text(reason, false)
+                    ));
+                }
             }
         }
         if !adv.refuted.is_empty() {
