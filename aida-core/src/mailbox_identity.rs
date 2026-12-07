@@ -181,6 +181,13 @@ impl PeopleCatalogView {
     /// Read the catalog of the store at `store_root`. A missing store reads
     /// as an empty catalog.
     pub fn load(store_root: &Path) -> Self {
+        Self::load_with_session_reader(store_root, crate::liveness::read_session_leases)
+    }
+
+    fn load_with_session_reader(
+        store_root: &Path,
+        mut read_sessions: impl FnMut(&Path) -> Vec<crate::liveness::SessionLeaseLite>,
+    ) -> Self {
         let mut by_key = HashMap::new();
         let mut add = |s: &str| {
             let t = s.trim();
@@ -230,6 +237,9 @@ impl PeopleCatalogView {
         let now = chrono::Utc::now();
         let our_host = sysinfo::System::host_name().unwrap_or_default();
         let live_sessions = std::cell::OnceCell::new();
+        // Keep exact path spellings distinct, including redundant separators and `.`.
+        // trace:BUG-dba5aefa4a8f4b11ae8f4609ac7dd19a-019 | ai:codex
+        let mut sessions_by_clone = HashMap::new();
         if let Ok(entries) = std::fs::read_dir(store_root.join("coordination/leases")) {
             for entry in entries.flatten() {
                 let path = entry.path();
@@ -280,7 +290,9 @@ impl PeopleCatalogView {
                     {
                         return false;
                     }
-                    let sessions = crate::liveness::read_session_leases(&lease.clone_path);
+                    let sessions = sessions_by_clone
+                        .entry(lease.clone_path.into_os_string())
+                        .or_insert_with_key(|path| read_sessions(Path::new(path)));
                     sessions
                         .iter()
                         .filter(|s| s.scope.eq_ignore_ascii_case(&lease.scope))

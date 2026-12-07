@@ -177,10 +177,71 @@ fn surviving_entries(dir: &std::path::Path, limit: usize) -> Vec<String> {
     out
 }
 
+// trace:BUG-2844 | ai:codex
+fn sandbox_entry(path: &std::path::Path) -> Result<Option<std::fs::Metadata>> {
+    match path.symlink_metadata() {
+        Ok(meta) => Ok(Some(meta)),
+        Err(err) if err.kind() == std::io::ErrorKind::NotFound => Ok(None),
+        Err(err) => Err(err).with_context(|| format!("cannot inspect {}", path.display())),
+    }
+}
+
+fn check_sandbox_removal(dir: &std::path::Path) -> Result<()> {
+    use anyhow::ensure;
+    let dir = dir.canonicalize().context("cannot resolve target")?;
+    for root in std::env::current_dir()?.ancestors() {
+        if sandbox_entry(&root.join(".git"))?.is_some() {
+            let main = aida_core::gate_ledger_read::store_root(root)?;
+            ensure!(!main.starts_with(&dir), "target contains the main checkout");
+            break;
+        }
+    }
+    if let Some(home) = aida_core::home::home_dir() {
+        let home = std::path::absolute(home)?;
+        for path in home.ancestors() {
+            if sandbox_entry(path)?.is_some() {
+                let resolved = path.canonicalize().context("cannot resolve home")?;
+                let protected = path == home && resolved.starts_with(&dir);
+                ensure!(!protected, "target contains home");
+                break;
+            }
+        }
+    }
+    let marker = sandbox_entry(&dir.join(".aida-store"))?;
+    ensure!(marker.is_none(), "target has .aida-store");
+    let aida = dir.join(".aida");
+    if let Some(meta) = sandbox_entry(&aida)? {
+        ensure!(meta.is_dir(), ".aida is not a real folder");
+        aida.read_dir().context("cannot read .aida")?;
+        let config = sandbox_entry(&aida.join("config.toml"))?;
+        ensure!(config.is_none(), "found project configuration");
+    }
+    let dot_git = dir.join(".git");
+    let bare_markers = ["HEAD", "objects", "refs"];
+    let bare = bare_markers.iter().all(|p| dir.join(p).exists());
+    let has_git = sandbox_entry(&dot_git)?.is_some();
+    if has_git || bare {
+        let git = if has_git { &dot_git } else { &dir };
+        git.read_dir().context("cannot read .git directory")?;
+        let out = std::process::Command::new("git")
+            .env("GIT_DIR", git)
+            .env_remove("GIT_COMMON_DIR")
+            .env_remove("GIT_WORK_TREE")
+            .arg("remote")
+            .output()?;
+        let readable = out.status.success() && out.stderr.is_empty();
+        ensure!(readable, "cannot read Git remotes");
+        ensure!(out.stdout.is_empty(), "target has a Git remote");
+    }
+    Ok(())
+}
+
 /// [`remove_tree_retrying_dir_not_empty`] with this module's production
 /// settings: the real recursive remove, three passes, a 50ms backoff.
 // trace:BUG-1695 | ai:claude
 fn remove_sandbox_tree(dir: &std::path::Path) -> std::io::Result<()> {
+    check_sandbox_removal(dir)
+        .map_err(|err| std::io::Error::other(format!("Nothing was deleted. {err:#}")))?;
     remove_tree_retrying_dir_not_empty(
         dir,
         SANDBOX_REMOVE_ATTEMPTS,
@@ -237,7 +298,7 @@ fn sandbox_create(store: std::path::PathBuf, seed: bool, force: bool) -> Result<
         return Ok(());
     }
 
-    if force && store.exists() {
+    if force && sandbox_entry(&store)?.is_some() {
         remove_sandbox_tree(&store)
             .with_context(|| format!("failed to remove existing sandbox at {}", store.display()))?;
     }
@@ -295,7 +356,7 @@ fn sandbox_create(store: std::path::PathBuf, seed: bool, force: bool) -> Result<
 /// directory path is reused so an exported `AIDA_STORE` stays valid.
 // trace:SPIKE-48 | ai:claude
 fn sandbox_reset(store: std::path::PathBuf, seed: bool) -> Result<()> {
-    if store.exists() {
+    if sandbox_entry(&store)?.is_some() {
         remove_sandbox_tree(&store)
             .with_context(|| format!("failed to reset sandbox at {}", store.display()))?;
     }
@@ -305,7 +366,7 @@ fn sandbox_reset(store: std::path::PathBuf, seed: bool) -> Result<()> {
 /// Delete the sandbox store directory entirely. Idempotent.
 // trace:SPIKE-48 | ai:claude
 fn sandbox_destroy(store: std::path::PathBuf) -> Result<()> {
-    if store.exists() {
+    if sandbox_entry(&store)?.is_some() {
         remove_sandbox_tree(&store)
             .with_context(|| format!("failed to destroy sandbox at {}", store.display()))?;
         println!(
@@ -409,6 +470,35 @@ fn sandbox_seed(store: &std::path::Path) -> Result<()> {
 mod tests {
     use super::*;
     use tempfile::TempDir;
+
+    #[test]
+    fn sandbox_removal_guard() {
+        use aida_testkit::test_env::{run_path_isolated_test_in_scratch, EnvVarGuard};
+        if run_path_isolated_test_in_scratch() {
+            return;
+        }
+        let tmp = TempDir::new().unwrap();
+        let store = tmp.path().to_owned();
+        let home = store.join("home");
+        let _env = EnvVarGuard::set("HOME", home.to_str().unwrap());
+        std::fs::create_dir_all(&home).unwrap();
+        std::fs::write(store.join("keep"), "sandbox").unwrap();
+        assert!(sandbox_destroy(store.clone()).is_err() && home.is_dir());
+        std::fs::remove_dir(home).unwrap();
+        for entry in [".aida-store", ".git"] {
+            let path = store.join(entry);
+            std::fs::write(&path, "").unwrap();
+            assert!(format!("{:#}", sandbox_destroy(store.clone()).unwrap_err()).contains(entry));
+            if entry == ".aida-store" {
+                assert!(sandbox_reset(store.clone(), false).is_err());
+                assert!(sandbox_create(store.clone(), false, true).is_err());
+            }
+            assert!(store.join("keep").is_file() && path.is_file());
+            std::fs::remove_file(path).unwrap();
+        }
+        sandbox_destroy(store.clone()).unwrap();
+        assert!(!store.exists());
+    }
 
     /// SPIKE-48: `sandbox_is_populated` is true only for a git repo holding
     /// `objects/`; the seed/scenario round-trip produces an override-acceptable

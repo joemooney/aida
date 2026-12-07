@@ -555,6 +555,7 @@ pub(crate) fn local_output_fed(
 fn local_output_inner(cmd: std::process::Command) -> std::io::Result<std::process::Output> {
     match crate::command_output_with_timeout_capped(cmd, std::time::Duration::MAX, u64::MAX) {
         crate::BoundedCommandOutput::Completed(out) => Ok(out),
+        crate::BoundedCommandOutput::TimedOut => Err(ErrorKind::TimedOut.into()),
         _ => Err(std::io::Error::other(
             "could not run, or did not finish before the read deadline",
         )),
