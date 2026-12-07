@@ -13,12 +13,12 @@ description: |
   - AC4: [evidence: behavioral-test] The 750 ms limit, `--no-mail-wake`, `unsupported` and background launches behave as before.
 
   At most 200 changed lines, tests included. Base: integration.
-status: Approved
+status: InProgress
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T13:34:49.846141501Z
-modified_at: 2026-12-07T18:13:27.973394542Z
+modified_at: 2026-12-07T18:31:59.091417730Z
 req_type: Task
 relationships:
 - rel_type: Child
@@ -287,6 +287,13 @@ history:
   - field_name: status
     old_value: InProgress
     new_value: Approved
+- id: 01a251c6-e573-7430-867e-24549ea91efc
+  author: aida-session-start
+  timestamp: 2026-12-07T18:31:59.091415644Z
+  changes:
+  - field_name: status
+    old_value: Approved
+    new_value: InProgress
 filed_at:
   code_sha: 5e77dee0b614a9eb7972477ec23d6221f8b83134
   branch: main
