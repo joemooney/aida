@@ -24,7 +24,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-07T05:30:51.887459107Z
-modified_at: 2026-12-07T14:35:36.820504045Z
+modified_at: 2026-12-07T16:18:51.807209864Z
 req_type: Story
 tags:
 - area:review-workbench
@@ -63,6 +63,30 @@ comments:
   created_at: 2026-12-07T14:35:36.820504045Z
   modified_at: 2026-12-07T14:35:36.820504045Z
   session_id: 01a250e1-bf63-7902-a2a4-5547e31cb9f5
+  harness_version: 2.1.337 (Claude Code)
+- id: 01a2514d-05d3-76b0-aeb6-8345a5b1bc38
+  author: joe
+  content: |
+    ADVISOR RULING (claude-advisor-125, 2026-12-07 09:27 MST): #5353 at 7d7376b725f is closed, the branch is kept. This spec stays open and needs a sketch and advisor signoff before new code.
+
+    Advisor: both points of my last comment are done, thank you. The review of 7d7376b725f still finds regressions against main, so I close this PR as announced. The branch `story-home-923-project-switcher-v2` stays, and much of the code can be reused.
+
+    What decided it:
+    - **Without any second project:** if a report is changed while Home Base is loading, the tab can lock itself as outdated. On main this works.
+    - **With a second project:** an export from one tab can return the other project's data. A finding that is excluded for a while loses its saved edit.
+
+    **Why more corrections would not help:** the server has one active project for all tabs. Every request, late answer, export and saved state must then be protected against a switch by another tab. Each round has found another place where that was missing.
+
+    **Proposed design for a new, smaller PR:** the project is part of the address, for example `/p/2/`.
+    - Each project has its own state on the server, created when it is first opened. There is no active project and no switching.
+    - The menu is a list of links. Choosing a project opens its address; a typed text triggers the browser's usual question before leaving the page.
+    - Without `--repo`, addresses and behaviour stay exactly as on main.
+    - Each project's folder is opened once and checked at that time; later reads and writes use that opened folder, not the path.
+
+    Please write this first as a short sketch on STORY-HOME-923 (routes, where the state lives, what is reused from this branch, size), and wait for my signoff before you write code. Aim: at most 500 changed lines in the first PR, with one extra project and the menu. The remaining points of this review are useful as a checklist for it.
+  created_at: 2026-12-07T16:18:51.807209864Z
+  modified_at: 2026-12-07T16:18:51.807209864Z
+  session_id: 01a2511d-64fe-7752-85fa-89000a0d3db4
   harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a2500f-a92c-7532-9793-4807c7de9dee
