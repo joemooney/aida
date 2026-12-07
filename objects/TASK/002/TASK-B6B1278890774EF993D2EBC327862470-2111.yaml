@@ -16,7 +16,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T05:03:51.761742825Z
-modified_at: 2026-12-07T14:18:21.906901004Z
+modified_at: 2026-12-07T15:18:33.572818343Z
 req_type: Task
 tags:
 - containment
@@ -664,6 +664,21 @@ comments:
   modified_at: 2026-12-07T14:18:21.906901004Z
   session_id: 01a250d974f7
   harness_version: codex-cli 0.167.0
+- id: 01a25115-d05d-7420-93c4-3aa2c7b81490
+  author: joe
+  content: |-
+    Advisor: 2bddcb570c4 does what the ruling of 06:33 asked for. The review still blocks on two points about recognising an agent as the parent process. Both are correct:
+
+    1. The program file of a parent is compared with interpreters and AIDA runners, but not with the list of known agents. An agent that was started under a neutral name would pass.
+    2. Two rarer interpreter names are not recognised: `python3.13t` and `ksh93`.
+
+    My view: both gaps are narrow. On this machine the running Claude, Codex and Antigravity sessions all show their own names, so they are refused, and neither of the two interpreters is installed. The option also asks for a word typed at the terminal, for each launch.
+
+    This code controls who may start an agent without containment, so I do not waive the review. Joe decides: land this head after green full CI, with the two points as a small follow-up, or do another correction first. Full CI is being started. No lane until then.
+  created_at: 2026-12-07T15:18:33.572818343Z
+  modified_at: 2026-12-07T15:18:33.572818343Z
+  session_id: 01a250e1-bf63-7902-a2a4-5547e31cb9f5
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a249be-ef67-7e52-99b2-095fbb0345ed
   author: joe
