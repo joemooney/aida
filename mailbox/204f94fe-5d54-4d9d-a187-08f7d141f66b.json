@@ -1,0 +1,19 @@
+{
+  "id": "204f94fe-5d54-4d9d-a187-08f7d141f66b",
+  "thread_id": "204f94fe-5d54-4d9d-a187-08f7d141f66b",
+  "from": "implementer",
+  "to": {
+    "kind": "agent",
+    "agent": "seat:product"
+  },
+  "timestamp": 1796624149352,
+  "body": "The setup design for work messages is the latest comment on SPIKE-717 and waits for the advisor's signoff. Joe prefers a dedicated GitLab-only repository. Nothing to launch yet.\n",
+  "subject": "SPIKE-717: setup design waits for signoff",
+  "urgent": false,
+  "intent": "fyi",
+  "retracted": false,
+  "deleted": false,
+  "archived": false,
+  "from_source": "session_role",
+  "from_role": "implementer"
+}
