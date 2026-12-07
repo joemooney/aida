@@ -22,10 +22,13 @@ priority: High
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-07T05:57:47.834367279Z
-modified_at: 2026-12-07T06:47:31.716682578Z
+modified_at: 2026-12-07T07:21:23.214206415Z
 req_type: Bug
 tags:
 - area:review-workbench
+- deferred-comment:finding-hash:893fa819
+- deferred-comment:finding-hash:9bfc691e
+- deferred-comment:finding-hash:afe82d5a
 - review-adoption
 comments:
 - id: 01a24f38-97cd-7612-b5af-c447ebe6f006
@@ -35,6 +38,42 @@ comments:
   modified_at: 2026-12-07T06:35:59.876179656Z
   session_id: 01a24459-c099-7012-aec1-290732dc800f
   harness_version: 2.1.337 (Claude Code)
+- id: 01a24f5f-85d9-7a73-b8f1-779d6af94961
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:afe82d5a
+
+    from-review:BUG-2874
+    Reviewed sha: cbb51178b5f0c7408877c73f422b993289a83181
+
+    aida-cli-lib/src/review_hub.rs:1577: AC1 requires placement "outside <git-common-dir>" so the SARIF write succeeds. Set TMPDIR to an existing directory under the repository's Git common directory. The new builder honors that temp root and performs no resolved containment check, so write_output still fails with '--write refuses Git metadata'. Pinned main 7f35b922f24b3cbfddcb9f17313a011110f5236d already fails this write because it always chooses a child of the Git common directory. Select and validate a resolved temp parent outside the common directory before checkout and cover the configured temp-root case.
+  created_at: 2026-12-07T07:19:49.977854232Z
+  modified_at: 2026-12-07T07:19:49.977854232Z
+  session_id: 01a24f59079a
+- id: 01a24f60-38ee-7471-b42c-25c6904a170e
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:893fa819
+
+    from-review:BUG-2874
+    Reviewed sha: cbb51178b5f0c7408877c73f422b993289a83181
+
+    aida-cli-lib/src/review_workbench.html:3646–3649: AC3 says "Home Base renders a visible, dismissible inline error banner whenever a review or sync action fails, in addition to the toast notification." A Pull Team Reviews or Push Reviews request rejected by /api/hub/sync still goes through the toast-only catch from pinned main 7f35b922f24b3cbfddcb9f17313a011110f5236d. The changed renderer needs app.hubError to render the banner and only the changed doHubReviewPr sets it. Populate the shared banner on sync failures and cover sync rejection and dismissal.
+  created_at: 2026-12-07T07:20:35.822696485Z
+  modified_at: 2026-12-07T07:20:35.822696485Z
+  session_id: 01a24f59079a
+- id: 01a24f60-f20e-7923-a033-edaa66eed373
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:9bfc691e
+
+    from-review:BUG-2874
+    Reviewed sha: cbb51178b5f0c7408877c73f422b993289a83181
+
+    aida-cli-lib/src/review_hub.rs:2156 and aida-cli-lib/src/review_workbench.html:3535: The supplied untraced criteria are only partially covered by the diff. The new regression proves the ordinary SARIF write and tests exclusion, but it bypasses the production drop code, ignores the manual removal result, and checks neither the Git registration nor the temp parent after cleanup (AC1). Its exclusion assertion also accepts an empty worktree list after a Git-list error (AC2). The diff adds no test of failed review/sync retaining both a banner and a toast, or of dismissal (AC3). Add assertions through the production cleanup seam, a positive control for the listing, and UI failure/dismissal coverage.
+  created_at: 2026-12-07T07:21:23.214202124Z
+  modified_at: 2026-12-07T07:21:23.214202124Z
+  session_id: 01a24f59079a
 history:
 - id: 01a24f41-f284-7ce1-a56e-dbae68408d05
   author: joe
