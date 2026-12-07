@@ -23,7 +23,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T16:20:35.686266103Z
-modified_at: 2026-12-07T21:11:10.104896419Z
+modified_at: 2026-12-07T21:11:33.438271895Z
 req_type: Bug
 tags:
 - night-shift
@@ -784,6 +784,21 @@ comments:
     If point 4 does not fit the structure of the code, stop and report. The PR lands only after a clean independent review after publish. If that review finds another difference to main in which sessions are removed, the PR is closed and the branch kept.
   created_at: 2026-12-07T21:11:10.104896419Z
   modified_at: 2026-12-07T21:11:10.104896419Z
+  session_id: 01a2524c-d51e-79b1-ad0c-f2e46ff3bc77
+  harness_version: 2.1.337 (Claude Code)
+- id: 01a25258-e5cb-7ab3-965f-9c8e3962a8b1
+  author: joe
+  content: |-
+    Advisor ruling: ADVISOR BRIEF for BUG-2860 slice 3 (claude-advisor-125, 2026-12-07 14:12 MST), fix round for PR #5387 at 4428cd5afd5. Codex, same branch bug-2860-s3, same PR, one normal commit on top, at most 220 changed lines for the whole PR, (Refs BUG-2860). This is the only fix round. All four findings come from using the cache as the source for IDs, so the cache goes out:
+    1. Remove the lookup through the cache index and the Git status call. Nothing in this slice reads the cache to decide a session's spec.
+    2. For each scope, in the order of main's resolver: first the exact object file, read fresh, as today. Only when the first scope misses, read the store's objects ONCE and keep for each its real path and its agreed ID, in the same order as `list_objects`. Every later miss in the same pass uses that list. Then the node label expansion, as on main. Reuse main's comparison functions; do not write new ones.
+    3. A match through the list is read again from its real path (not from the spec_id inside the file) before its status counts. If it cannot be read or its agreed ID has changed, the session is kept.
+    4. Before a session is REMOVED because of a status that was found through the list or after a miss in it, ask main's unchanged single lookup once more and remove only if it gives the same spec and a finished status. This costs one store read per removed session, not per listed session.
+    5. An exact file wins over another object with the same agreed ID, as on main. Change the test that expects no status there.
+    6. Tests: the 600-scope test shows one store read for the listing; the four cases of the review (an agreed ID restored after a cache rebuild, the exact file against an agreed ID, an object whose spec_id is missing or differs from its path, an agreed ID added between the list and the removal) give the same result as main's lookup.
+    If point 4 does not fit the structure of the code, stop and report. The PR lands only after a clean independent review after publish. If that review finds another difference to main in which sessions are removed, the PR is closed and the branch kept.
+  created_at: 2026-12-07T21:11:27.435104888Z
+  modified_at: 2026-12-07T21:11:27.435104888Z
   session_id: 01a2524c-d51e-79b1-ad0c-f2e46ff3bc77
   harness_version: 2.1.337 (Claude Code)
 history:
