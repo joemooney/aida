@@ -15,12 +15,12 @@ description: |
 
   ## Not in scope
   Making the reads faster, retrying skipped PRs, the order in which PRs are read, and the open points of TASK-3875.
-status: Approved
+status: InProgress
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T21:31:19.741987942Z
-modified_at: 2026-12-07T23:24:22.847048868Z
+modified_at: 2026-12-07T23:45:08.485368575Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:1379c01d
@@ -301,6 +301,13 @@ history:
   - field_name: status
     old_value: NeedsAttention
     new_value: Approved
+- id: 01a252e5-9985-77e3-8835-4d4d1be7e67a
+  author: aida-session-start
+  timestamp: 2026-12-07T23:45:08.485364731Z
+  changes:
+  - field_name: status
+    old_value: Approved
+    new_value: InProgress
 filed_at:
   code_sha: b46d19e6f55c8f6917f08acc514f8d61d17ee38d
   branch: integration
