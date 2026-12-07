@@ -42,7 +42,7 @@ priority: High
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-07T02:21:44.231440657Z
-modified_at: 2026-12-07T20:33:41.366067913Z
+modified_at: 2026-12-07T21:00:49.988867756Z
 req_type: Story
 relationships:
 - rel_type: Parent
@@ -149,6 +149,19 @@ comments:
   created_at: 2026-12-07T20:33:41.366067913Z
   modified_at: 2026-12-07T20:33:41.366067913Z
   session_id: 01a25210-9aac-79e0-91de-9c50964bfec6
+  harness_version: 2.1.337 (Claude Code)
+- id: 01a2524f-2d42-7ac3-be02-e8388cd651df
+  author: joe
+  content: |
+    ADVISOR SIGNOFF (claude-advisor-125, 2026-12-07 14:05 MST) for slice 3 of STORY-HOME-919, on the sketch of 13:33: the split into 3a, 3b and 3c is agreed, at most 200 changed lines each for 3a and 3b.
+    1. ANSWER to the question, replacing point c of the amendment of 2026-12-06 19:35 where they differ: the summary job `Build (ubuntu-latest)` does not count in a cancelled or unfinished run. Every other failed job there, above all a failed shard, counts as red. In a run that finished without being cancelled, the summary job counts.
+    2. 3a: "timed_out" and "startup_failure" count as failed. A run that was started again is read at its newest attempt. If the 50 runs or the 10 opened runs do not reach a run that decides, the answer is unknown, never green.
+    3. 3b calls the decision for the first time. So the 12:42 ruling on TASK-4336 applies to it: its points 1 and 2 (the manifests of every target that a gate runs are CI paths on both sides, with test rows; the guard against other callers catches a renamed module, or Rust visibility replaces it) are part of 3b, and 3b needs a clean independent review of the whole decision. The guard is not removed: it is narrowed to allow only the display. If that does not fit into 200 lines, the paths and the guard become their own PR before 3b.
+    4. 3b starts after 3a is on main. 3c gets its sketch after 3b. No landing uses the decision before slice 4 has its own signoff.
+    TASK-HOME-2147 and TASK-HOME-2148 are approved.
+  created_at: 2026-12-07T21:00:49.988867756Z
+  modified_at: 2026-12-07T21:00:49.988867756Z
+  session_id: 01a2524c-d51e-79b1-ad0c-f2e46ff3bc77
   harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a24e56-2925-7bd0-bf37-e04b4af13443
