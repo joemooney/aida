@@ -11,7 +11,6 @@
 
 use super::{commit_tree, git, git_raw, Built};
 use crate::gate::train_generated::{self as tg, RegenCommit, RegenEntry};
-use anyhow::{anyhow, ensure, Context};
 use std::ffi::{OsStr, OsString};
 use std::path::{Path, PathBuf};
 
@@ -163,27 +162,27 @@ pub(crate) fn ledger_car_tree(
     fork: &str,
     tip: &str,
     head: &str,
-) -> anyhow::Result<String> {
+) -> Result<String, String> {
     let path = tg::LEDGER;
-    let dir = tempfile::tempdir().context("no scratch directory")?;
+    let dir = tempfile::tempdir().map_err(|e| format!("no scratch directory: {e}"))?;
     let index = dir.path().join("index");
-    let run = |args: &[&str]| -> anyhow::Result<String> {
+    let run = |args: &[&str]| -> Result<String, String> {
         let args: Vec<&OsStr> = args.iter().map(OsStr::new).collect();
         host_git(repo, Some(&index), &args)
             .map(|out| String::from_utf8_lossy(&out).trim().to_string())
     };
-    let text = |rev: &str| -> anyhow::Result<(String, String)> {
+    let text = |rev: &str| -> Result<(String, String), String> {
         let entry = run(&["--literal-pathspecs", "ls-tree", rev, "--", path])?;
         let blob = entry
             .strip_prefix("100644 blob ")
             .and_then(|rest| rest.split('\t').next())
-            .ok_or_else(|| anyhow!("{path} is not a regular 100644 file at {rev}"))?;
+            .ok_or_else(|| format!("{path} is not a regular 100644 file at {rev}"))?;
         let bytes = host_git(
             repo,
             None,
             &[OsStr::new("cat-file"), OsStr::new("blob"), OsStr::new(blob)],
         )?;
-        let text = String::from_utf8(bytes).map_err(|_| anyhow!("{path} is not UTF-8"))?;
+        let text = String::from_utf8(bytes).map_err(|_| format!("{path} is not UTF-8"))?;
         Ok((blob.to_string(), text))
     };
     let ((fork_blob, f), (_, t), (_, h)) = (text(fork)?, text(tip)?, text(head)?);
@@ -191,7 +190,7 @@ pub(crate) fn ledger_car_tree(
     if let Some(stall) = BEFORE_LEDGER_MERGE.take() {
         stall();
     }
-    let merged = tg::ledger_merge(&f, &t, &h).map_err(anyhow::Error::msg)?;
+    let merged = tg::ledger_merge(&f, &t, &h)?;
     let cacheinfo = |blob: &str| format!("100644,{blob},{path}");
     run(&["read-tree", head])?;
     run(&["update-index", "--cacheinfo", &cacheinfo(&fork_blob)])?;
@@ -200,7 +199,8 @@ pub(crate) fn ledger_car_tree(
         &run(&["write-tree"])?,
         head,
         "aida-train: member without its ledger edit",
-    )?;
+    )
+    .map_err(|e| format!("{e:#}"))?;
     let args = [
         "merge-tree",
         "--write-tree",
@@ -210,16 +210,15 @@ pub(crate) fn ledger_car_tree(
         tip,
         &theirs,
     ];
-    let out = git_raw(repo, &args)?;
+    let out = git_raw(repo, &args).map_err(|e| format!("{e:#}"))?;
     let stdout = String::from_utf8_lossy(&out.stdout);
     let tree = stdout.lines().next().unwrap_or("").trim();
-    ensure!(
-        out.status.success() && !tree.is_empty(),
-        "it also conflicts outside the store-writers rows"
-    );
+    if out.status.code() != Some(0) || tree.is_empty() {
+        return Err("it also conflicts outside the store-writers rows".to_string());
+    }
     run(&["read-tree", tree])?;
     let file = dir.path().join("ledger");
-    std::fs::write(&file, merged).context("cannot stage the merged ledger")?;
+    std::fs::write(&file, merged).map_err(|e| format!("cannot stage the merged ledger: {e}"))?;
     let blob = run(&[
         "hash-object",
         "-w",
@@ -233,10 +232,6 @@ pub(crate) fn ledger_car_tree(
 
 /// The paths `to` changes relative to `from`.
 pub(crate) fn touched(repo: &Path, from: &str, to: &str) -> Result<Vec<String>, String> {
-    touched_paths(repo, from, to).map_err(|e| format!("{e:#}"))
-}
-
-pub(super) fn touched_paths(repo: &Path, from: &str, to: &str) -> anyhow::Result<Vec<String>> {
     let args = [
         "diff-tree",
         "-r",
@@ -246,7 +241,7 @@ pub(super) fn touched_paths(repo: &Path, from: &str, to: &str) -> anyhow::Result
         from,
         to,
     ];
-    let out = git(repo, &args)?;
+    let out = git(repo, &args).map_err(|e| format!("{e:#}"))?;
     Ok(out
         .split('\0')
         .filter(|p| !p.is_empty())
@@ -255,8 +250,7 @@ pub(super) fn touched_paths(repo: &Path, from: &str, to: &str) -> anyhow::Result
 }
 
 /// Host Git with no system or global configuration.
-// trace:TASK-3724 | ai:codex
-fn host_git(dir: &Path, index: Option<&Path>, args: &[&OsStr]) -> anyhow::Result<Vec<u8>> {
+fn host_git(dir: &Path, index: Option<&Path>, args: &[&OsStr]) -> Result<Vec<u8>, String> {
     let mut cmd = std::process::Command::new("git");
     cmd.arg("-C")
         .arg(dir)
@@ -268,16 +262,16 @@ fn host_git(dir: &Path, index: Option<&Path>, args: &[&OsStr]) -> anyhow::Result
         cmd.env("GIT_INDEX_FILE", index);
     }
     let out = crate::forge_lookup::deadline_output(cmd, std::process::Command::output)
-        .context("could not run git")?;
+        .map_err(|e| format!("could not run git: {e}"))?;
     if !out.status.success() {
-        anyhow::bail!(
+        return Err(format!(
             "`git {}`: {}",
             args.iter()
                 .map(|a| a.to_string_lossy())
                 .collect::<Vec<_>>()
                 .join(" "),
             String::from_utf8_lossy(&out.stderr).trim()
-        );
+        ));
     }
     Ok(out.stdout)
 }
@@ -298,8 +292,7 @@ fn checkout(repo: &Path, tip: &str, wt: &Path) -> Result<(), String> {
             format.as_ref(),
             wt.as_os_str(),
         ],
-    )
-    .map_err(|e| format!("{e:#}"))?;
+    )?;
     host_git(
         repo,
         Some(&wt.join(".git/index")),
@@ -311,8 +304,7 @@ fn checkout(repo: &Path, tip: &str, wt: &Path) -> Result<(), String> {
             "--reset".as_ref(),
             tip.as_ref(),
         ],
-    )
-    .map_err(|e| format!("{e:#}"))?;
+    )?;
     Ok(())
 }
 
@@ -544,7 +536,6 @@ fn stage(
         let args: Vec<&OsStr> = args.iter().map(OsStr::new).collect();
         host_git(repo, Some(&index), &args)
             .map(|out| String::from_utf8_lossy(&out).trim().to_string())
-            .map_err(|e| format!("{e:#}"))
     };
     staged(&["read-tree", tip])?;
     let root = wt
@@ -584,8 +575,7 @@ fn stage(
                 OsStr::new("blob"),
                 OsStr::new(&spec),
             ],
-        )
-        .map_err(|e| format!("{e:#}"))?;
+        )?;
         if output.before.as_deref()
             != Some(format!("{:x}", sha2::Sha256::digest(&tip_blob)).as_str())
         {
