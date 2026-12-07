@@ -17,7 +17,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-22T19:22:13.005269Z
-modified_at: 2026-11-29T12:07:24.041447202Z
+modified_at: 2026-12-07T06:19:02.080374546Z
 req_type: Bug
 tags:
 - mass-change
@@ -292,6 +292,13 @@ comments:
   content: 'ADVISOR 2026-11-29 05:30: kept SUPERVISED (mode drive) (excluded from drain-by-default): it touches review/launch authority, lease/ownership state, destructive gc, or containment. Explicit drain has no merge-time protected-path screen yet; see the floor-screen follow-up.'
   created_at: 2026-11-29T12:07:24.041447202Z
   modified_at: 2026-11-29T12:07:24.041447202Z
+- id: 01a24f28-f3ab-7b81-9068-4827c194523a
+  author: joe
+  content: 'ADVISOR DISPOSITION (claude-advisor-125, 2026-12-06 23:16 MST): SUPERSEDED by the blocking list (STORY-2913). The mode expired on 2026-11-25, and nothing on main reads it to judge a finding: outside its own module only the command, the status line and the config display use it. Classes that are not on the list are deferred, now including unmet-claimed-ac. Possible cleanup later: remove ''aida review mode mass-change'', its status line and the four expired config lines.'
+  created_at: 2026-12-07T06:19:02.080374546Z
+  modified_at: 2026-12-07T06:19:02.080374546Z
+  session_id: 01a24459-c099-7012-aec1-290732dc800f
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a204bc-efda-71b2-8241-8eeae72e072a
   author: aida-session-start
