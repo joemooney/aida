@@ -27,7 +27,7 @@ priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-14T20:30:53.775714194Z
-modified_at: 2026-12-07T10:40:30.508005796Z
+modified_at: 2026-12-07T11:04:31.442444177Z
 req_type: Story
 tags:
 - landing-emergency
@@ -201,6 +201,26 @@ comments:
   modified_at: 2026-12-07T07:14:07.707016791Z
   session_id: 01a24459-c099-7012-aec1-290732dc800f
   harness_version: 2.1.337 (Claude Code)
+- id: 01a2502d-3d13-7e00-8ed0-cceecaf02552
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: a3379c02a942950e4e15af0a7badc5958d5e4403. The merge-base diff against origin/main was empty before the lane edits. Reviewed the uncommitted diff (SHA-256 65c83f028aeb8449356813d61731e40a8c9a8ba6dc90a4269b085c4ec795da5d) and checked for untracked additions.
+
+    - AC1: [evidence: behavioral-test] The six-row fixture in aida-cli-lib/src/gate/tests/task_3816_grant_inventory_tests.rs:5 covers a live grant, one-hour and 25-hour expiries, a revoked grant, its live child, and a missing parent. On the pre-change snapshot the regression failed on the missing count (exit 101; two existing tests passed).
+    - AC2: [evidence: manual-inspection] aida-cli-lib/src/gate/seat_authority.rs:4023 reads revocation and expiry fields. It checks the grant first and reuses the existing bounded ancestry read needed to exclude inline roots. No extra ancestor reads are introduced.
+    - AC3: [evidence: behavioral-test] The six-row fixture checks the count and JSON hint emitted by seat_authority.rs:3889. The optional heading explanation was omitted to meet the 60-line cap.
+    - AC4: [evidence: behavioral-test] The fixture checks all six JSON rows. The existing parity test continues to check JSON order and fields. seat_authority.rs:3853 skips the display flag during serialization and retains the existing sort and row construction.
+    - AC5: [evidence: manual-inspection] The diff affects text rendering and the report's private metadata. Validity, ancestry helpers, renewal, and grant storage execute their existing paths. The broader story is deferred by the binding ruling.
+
+    Deep pass: The omission predicate uses typed timestamps with a strict greater-than boundary. Missing, malformed, ID-mismatched, and cyclic records cannot supply evidence beyond the existing bounded read. Unreadable own records retain their diagnostic. Zero omissions print no notice, and the notice works for one or many omissions. The only ignored text assertion is for the explicitly revoked fixture; its JSON and rejection assertions remain active. No path grants, checks, or bypasses authority. The structural selection check required a FULL-tier disposition for the new behavior test; adding its manifest entry restored the check without changing its test set.
+
+    Validation on the reviewed diff: grant_inventory_tests exited 0 with 3 passed and 0 failed. The runner reported an overlay-stale warning after execution. Formatting, the 369-test ratchet set check, and all 7 structural-selection tests passed. The FAST gate and two Rust guard runs were submitted through the lane runner and are tracked separately in publication evidence.
+  created_at: 2026-12-07T11:04:31.442444177Z
+  modified_at: 2026-12-07T11:04:31.442444177Z
+  session_id: 01a25016f50f
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a1dbc9-8d7f-7011-a059-a04197eb5620
   author: joe
