@@ -1487,6 +1487,112 @@ fn bug_home_038_from_seat_trailer_check_runs_before_push() {
 }
 
 // trace:BUG-2827 | ai:codex
+fn staged_status_seat() -> (Fixture, PathBuf) {
+    let fx = fixture();
+    let clone = seat_with_publication_pending(&fx, "fresh", "c0ffee282703", "fresh");
+    test_commit(&fx.main, &clone, "fresh", "fix: seat work (BUG-1)").unwrap();
+    (fx, clone)
+}
+
+fn publish_staged_status(
+    fx: &Fixture,
+    clone: &Path,
+    reconcile: bool,
+    bundle: &dyn Fn(&Path, &Path, &str) -> anyhow::Result<Vec<u8>>,
+) -> anyhow::Result<()> {
+    use crate::ship_from_seat::{run_from_with_reconciliation, Deps};
+    let deps = Deps {
+        bundle,
+        commit: &no_commit,
+        forge: &|_| panic!("no PR requested"),
+        after_open: &|_, _| {},
+    };
+    run_from_with_reconciliation(&fx.main, opts(clone, false, true), &deps, reconcile, false)
+}
+
+use aida_core::RequirementStatus::{self, Approved, Draft, Rejected};
+
+fn assert_staged_rejection(before: RequirementStatus, after: RequirementStatus) {
+    let (fx, clone) = staged_status_seat();
+    set_bug_1_status(&fx, before);
+    let result = publish_staged_status(&fx, &clone, false, &|main, clone, branch| {
+        set_bug_1_status(&fx, after.clone());
+        test_bundle(main, clone, branch)
+    });
+    assert!(!ref_exists(&fx.origin, "refs/heads/fresh"), "{result:?}");
+    assert!(result.unwrap_err().to_string().contains("rejected"));
+}
+
+#[test]
+fn bug_2827_staged_status_rejected_during_bundle() {
+    assert_staged_rejection(Draft, Rejected);
+}
+
+#[test]
+fn bug_2827_staged_status_rejected_at_admission() {
+    assert_staged_rejection(Rejected, Approved);
+}
+
+#[test]
+fn bug_2827_staged_status_rejected_during_second_bundle() {
+    let (fx, clone) = staged_status_seat();
+    let local = git_ok(&clone, &["rev-parse", "HEAD"]);
+    let message = "(Refs BUG-1)";
+    git_ok(&fx.main, &["commit", "--allow-empty", "-qm", message]);
+    let remote = git_ok(&fx.main, &["rev-parse", "HEAD"]);
+    git_ok(&fx.main, &["push", "-q", "origin", "HEAD:refs/heads/fresh"]);
+    let result = publish_staged_status(&fx, &clone, true, &|main, clone, branch| {
+        if git_ok(clone, &["rev-parse", "HEAD"]) != local {
+            set_bug_1_status(&fx, Rejected);
+        }
+        test_bundle(main, clone, branch)
+    });
+    assert_eq!(git_ok(&fx.origin, &["rev-parse", "fresh"]), remote);
+    assert!(format!("{:#}", result.unwrap_err()).contains("rejected"));
+    assert_eq!(git_ok(&clone, &["rev-parse", "HEAD^1"]), local);
+    assert_eq!(git_ok(&clone, &["rev-parse", "HEAD^2"]), remote);
+    assert_eq!(import_refs(&fx.main), "");
+}
+
+#[test]
+fn bug_2827_staged_status_refuses_legacy_fallback() {
+    let (fx, clone) = staged_status_seat();
+    crate::test_env::enroll_synthetic_home(&fx.main).unwrap();
+    let yaml = aida_core::Storage::new(fx.main.join("requirements.yaml"));
+    let store = yaml.load().unwrap();
+    let objects = fx.main.join("distributed/objects");
+    aida_core::object_store::write_object(&objects, &store.requirements[0]).unwrap();
+    let config = fx.main.join(".aida/config.toml");
+    std::fs::write(config, "store_path = 'distributed'").unwrap();
+    let result = publish_staged_status(&fx, &clone, false, &|main, clone, branch| {
+        std::fs::remove_dir_all(objects.parent().unwrap()).unwrap();
+        test_bundle(main, clone, branch)
+    });
+    assert!(!ref_exists(&fx.origin, "refs/heads/fresh"), "{result:?}");
+    assert!(result.unwrap_err().to_string().contains("store changed"));
+}
+
+#[test]
+fn bug_2827_staged_status_push_uses_checked_tip() {
+    if crate::test_env::run_path_isolated_test() {
+        return;
+    }
+    let (fx, clone) = staged_status_seat();
+    let tip = git_ok(&clone, &["rev-parse", "HEAD"]);
+    let (shim, _, git) = super::s4_host_git_tests::git_shim(&fx);
+    let script = format!(
+        "#!/bin/sh\nfor arg do\n  if [ \"$arg\" = push ]; then\n    \
+         '{git}' update-ref refs/aida/seat-import/fresh origin/main || exit 1\n  fi\ndone\n\
+         exec '{git}' \"$@\"\n"
+    );
+    crate::test_exec::write_executable(&shim.join("git"), script);
+    let _path = crate::test_env::EnvVarGuard::prepend_path(&shim);
+    let result = publish_staged_status(&fx, &clone, false, &test_bundle);
+    let pushed = git_ok(&fx.origin, &["rev-parse", "fresh"]);
+    assert_eq!(pushed, tip, "{result:?}");
+}
+
+// trace:BUG-2827 | ai:codex
 #[test]
 fn bug_2827_from_seat_publishes_short_home_trailers() {
     use aida_core::node_alias::NodeAliasMap;

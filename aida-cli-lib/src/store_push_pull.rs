@@ -2746,6 +2746,7 @@ pub(crate) fn handle_pull_command_coalesced(
         u8::from(no_gate),
         u8::from(auto)
     );
+    let mut pulled = false;
     let turn = crate::store_pull_coalesce::coalesce(
         store_path,
         &project_root,
@@ -2758,19 +2759,37 @@ pub(crate) fn handle_pull_command_coalesced(
                 store_only,
             )
         },
-        || handle_pull_command(store_path, code_only, store_only, quiet, no_gate, auto),
-    )?;
-    if turn == crate::store_pull_coalesce::Turn::Reused {
+        || {
+            let done = handle_pull_command(store_path, code_only, store_only, quiet, no_gate, auto);
+            pulled = matches!(done, Ok(true)) || matches!(&done, Err(e) if e.is::<CodeLegOnly>());
+            done.map(|_| ())
+        },
+    );
+    if matches!(turn, Ok(crate::store_pull_coalesce::Turn::Reused)) {
         println!(
             "  {}",
             "pull already completed by a concurrent `aida pull` in this checkout — reused its result"
                 .green()
         );
     }
-    Ok(())
+    // trace:BUG-2870 | ai:codex
+    if pulled {
+        crate::store_cmd::maybe_run_store_maintenance(store_path);
+    }
+    turn.map(|_| ())
 }
 
-/// One `aida pull`, uncoalesced.
+/// The code leg failed after the store leg succeeded: maintenance is still due.
+// trace:BUG-2870 | ai:claude
+#[derive(Debug)]
+struct CodeLegOnly(String);
+impl std::fmt::Display for CodeLegOnly {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(f, "aida pull: code leg failed ({})", self.0)
+    }
+}
+
+/// One `aida pull`, uncoalesced. On success, reports whether it pulled the store.
 pub(crate) fn handle_pull_command(
     store_path: &std::path::Path,
     code_only: bool,
@@ -2778,7 +2797,7 @@ pub(crate) fn handle_pull_command(
     quiet: bool,
     no_gate: bool,
     auto: bool,
-) -> Result<()> {
+) -> Result<bool> {
     use aida_core::git_ops;
 
     let _total_phase = PullPhase::start("total");
@@ -3101,7 +3120,7 @@ pub(crate) fn handle_pull_command(
             if let Some(c) = code_failed.as_deref() {
                 anyhow::bail!("aida pull: code leg failed ({c})");
             }
-            return Ok(());
+            return Ok(false);
         }
         if !git_ops::has_remote(store_path, "origin") {
             println!(
@@ -3123,7 +3142,7 @@ pub(crate) fn handle_pull_command(
             if let Some(c) = code_failed.as_deref() {
                 anyhow::bail!("aida pull: code leg failed ({c})");
             }
-            return Ok(());
+            return Ok(false);
         }
         // STORY-643: PUBLISH the local mailbox into the canonical store BEFORE
         // the pre-pull commit, so this clone's locally-sent messages are
@@ -3157,7 +3176,6 @@ pub(crate) fn handle_pull_command(
             Ok(pull_store_leg_locked(store_path, quiet, no_gate, published))
         });
         drop(store_phase);
-        let pulled = matches!(window, Ok(Ok(())));
         match window {
             Ok(Ok(())) => {
                 // BUG-1625: the store is now fresh — run the code-derived
@@ -3179,14 +3197,6 @@ pub(crate) fn handle_pull_command(
                 eprintln!("  {} {e:#}", "Warning:".yellow().bold());
                 store_failed = Some(format!("store leg could not start: {e:#}"));
             }
-        }
-        // TASK-1033: opportunistic store maintenance after a clean
-        // store-leg pull — ensure the lowered gc.auto is set, then
-        // `git gc --auto` (no-op unless the threshold is exceeded).
-        // Best-effort; never affects pull's exit code. It runs after the
-        // store write lock is released: `gc --auto` may detach.
-        if pulled {
-            crate::store_cmd::maybe_run_store_maintenance(store_path);
         }
     }
     // BUG-1625: the store leg failed (or its post-pull scan did), so the local
@@ -3260,7 +3270,8 @@ pub(crate) fn handle_pull_command(
     // the headless drain's JSONL log captures the cause.
     // trace:BUG-254 | ai:claude
     match (code_failed.as_deref(), store_failed.as_deref()) {
-        (None, None) => Ok(()),
+        (None, None) => Ok(!code_only),
+        (Some(c), None) if !code_only => Err(anyhow::Error::msg(CodeLegOnly(c.into()))),
         (Some(c), None) => anyhow::bail!("aida pull: code leg failed ({c})"),
         (None, Some(s)) => anyhow::bail!("aida pull: store leg failed ({s})"),
         (Some(c), Some(s)) => {

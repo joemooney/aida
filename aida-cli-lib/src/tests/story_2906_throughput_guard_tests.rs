@@ -55,6 +55,9 @@ impl Default for Fake {
 }
 
 impl Evidence for Fake {
+    fn max_rework_rounds(&self) -> std::result::Result<usize, String> {
+        Ok(3)
+    }
     fn ci_gates_landing(&self) -> bool {
         self.ci_gates
     }

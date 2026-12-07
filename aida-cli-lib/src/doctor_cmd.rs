@@ -1111,6 +1111,9 @@ pub(crate) fn doctor_multi_agent(opts: DoctorRunOptions) -> Result<()> {
     };
     let mut report = DoctorReport::from_findings(findings);
     report.github_core_budget = budget_info;
+    if doctor_category_selected(opts.category.as_deref(), crate::loose_objects::CATEGORY)? {
+        report.store_gc = crate::loose_objects::store_gc_summary(&project_root);
+    }
     report.codex_token_lifetime = codex_token_lifetime(
         &aida_core::exec_context::Environment::capture(),
         opts.category.as_deref(),
@@ -1539,7 +1542,9 @@ fn doctor_check_store_free_light(category: &str, json: bool, fail_on_findings: b
         }
         // trace:TASK-2197 | ai:codex
         crate::loose_objects::CATEGORY => {
-            DoctorReport::from_findings(crate::loose_objects::scan(&project_root))
+            let mut report = DoctorReport::from_findings(crate::loose_objects::scan(&project_root));
+            report.store_gc = crate::loose_objects::store_gc_summary(&project_root);
+            report
         }
         crate::codex_mail_health::CATEGORY => {
             DoctorReport::from_findings(crate::codex_mail_health::scan(&project_root))

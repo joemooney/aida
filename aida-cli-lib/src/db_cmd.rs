@@ -815,20 +815,13 @@ fn run_db(
                             println!("  aida db sync --pull --push");
                         }
 
-                        // TASK-1033: opportunistic store maintenance after a sync that
-                        // touched the store — ensure the lowered gc.auto is set, then
-                        // `git gc --auto` (a cheap no-op unless the threshold is exceeded).
-                        // Best-effort; never fails the sync.
-                        if *pull || *push {
-                            crate::store_cmd::maybe_run_store_maintenance(store_path);
-                        }
                         Ok(())
                     };
                     // BUG-2565: concurrent pull-only syncs of this checkout run
                     // one pull; a caller that waited reuses its result unless
                     // the store gained changes it did not commit.
                     // trace:BUG-2565 | ai:claude
-                    if *pull && !*push {
+                    let ran = if *pull && !*push {
                         let project_root = store_path.parent().unwrap_or(store_path);
                         let turn = crate::store_pull_coalesce::coalesce(
                             store_path,
@@ -842,12 +835,19 @@ fn run_db(
                                 "Store already pulled by a sync that just finished in this checkout — reused its result."
                             );
                         }
+                        turn == crate::store_pull_coalesce::Turn::Ran
                     } else {
                         sync()?;
-                    }
+                        true
+                    };
                     // trace:BUG-2609 | ai:codex — include push retries, auto-bumps and
                     // coalesced pulls before refreshing this caller's read cache.
-                    backend.ensure_cache_fresh_with_schema_retry()?;
+                    let refreshed = backend.ensure_cache_fresh_with_schema_retry();
+                    // trace:BUG-2870 | ai:codex
+                    if ran && (*pull || *push) {
+                        crate::store_cmd::maybe_run_store_maintenance(store_path);
+                    }
+                    refreshed?;
                 }
                 // Status
                 DbArgs {

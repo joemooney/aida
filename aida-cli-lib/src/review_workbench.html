@@ -1997,7 +1997,12 @@ let app = {
   hubLoading: false,
   hubReviewingScope: null,
   syncing: false,
-  busy: false,
+  // A run load keeps the page busy even if another action ends first.
+  // trace:STORY-HOME-916 | ai:claude
+  loadingRun: false,
+  acting: false,
+  get busy() { return this.acting || this.loadingRun; },
+  set busy(on) { this.acting = on; },
   theme: "dark"
 };
 
@@ -4151,15 +4156,14 @@ function renderHubView() {
   mount.querySelectorAll("[data-hub-local-idx]").forEach(btn => {
     btn.addEventListener("click", async () => {
       const idx = Number(btn.dataset.hubLocalIdx);
-      app.busy = true;
+      if (!beginRunLoad()) return;
       try {
         const res = await apiJson("POST", "/api/select-sarif", { index: idx });
-        app.busy = false;
         app.editingId = null;
         app.page = "workbench";
-        hydrateState(res.state);
+        endRunLoad(res.state);
       } catch (err) {
-        app.busy = false;
+        endRunLoad();
         showToast(`Failed to open run: ${err.message}`, null, true);
       }
     });
@@ -4181,16 +4185,42 @@ async function loadHubData(forceToast) {
   }
 }
 
+// Only one run loads at a time, and never during another action. Redrawing
+// disables the buttons, since the server acts on whichever run is open.
+// trace:STORY-HOME-916 | ai:claude
+function beginRunLoad() {
+  if (app.busy) {
+    resetRunPicker();
+    showToast("Nothing was opened: wait for the current action to finish.", null, true);
+    return false;
+  }
+  app.loadingRun = true;
+  renderAll();
+  return true;
+}
+
+function endRunLoad(snap) {
+  app.loadingRun = false;
+  if (!snap) { resetRunPicker(); renderAll(); return; }
+  // A waiver dialog names a finding of the run it was opened on.
+  if (document.getElementById("ackReasonInput")) closeModal();
+  hydrateState(snap);
+}
+
+function resetRunPicker() {
+  const shown = document.querySelector("#sarifPicker option[selected]");
+  if (shown) document.getElementById("sarifPicker").value = shown.value;
+}
+
 async function doHubSync(direction) {
+  if (!beginRunLoad()) return;
   app.syncing = true;
-  app.busy = true;
   if (app.page === "hub") renderHubView();
   try {
     const res = await apiJson("POST", "/api/hub/sync", { direction });
     app.syncing = false;
-    app.busy = false;
     if (res.hub) app.hubData = res.hub;
-    if (res.state) hydrateState(res.state);
+    endRunLoad(res.state);
     const rep = res.report || {};
     const parts = [];
     if (rep.pulled) parts.push("pulled");
@@ -4198,31 +4228,28 @@ async function doHubSync(direction) {
     showToast(`Synced ${rep.sync_ref || app.syncRef} (${parts.join(" & ") || "up to date"} · ${(rep.scopes || []).length} scope(s))`, null);
   } catch (err) {
     app.syncing = false;
-    app.busy = false;
-    if (app.page === "hub") renderHubView();
+    endRunLoad();
     showToast(`Sync failed: ${err.message}`, null, true);
   }
 }
 
 async function doHubOpenScope(scope) {
-  app.busy = true;
+  if (!beginRunLoad()) return;
   try {
     const res = await apiJson("POST", "/api/hub/open-scope", { scope });
-    app.busy = false;
     app.editingId = null;
     app.page = "workbench";
-    hydrateState(res.state);
+    endRunLoad(res.state);
     showToast(`Opened synced team review for ${scope}`, null);
   } catch (err) {
-    app.busy = false;
-    renderPageVisibility();
+    endRunLoad();
     showToast(`Open scope failed: ${err.message}`, null, true);
   }
 }
 
 async function doHubReviewPr(pr) {
+  if (!beginRunLoad()) return;
   app.hubReviewingScope = pr.scope;
-  app.busy = true;
   renderHubView();
   try {
     const res = await apiJson("POST", "/api/hub/review-pr", {
@@ -4236,17 +4263,15 @@ async function doHubReviewPr(pr) {
       push: false
     });
     app.hubReviewingScope = null;
-    app.busy = false;
     if (res.hub) app.hubData = res.hub;
     app.editingId = null;
     app.page = "workbench";
-    hydrateState(res.state);
+    endRunLoad(res.state);
     const label = pr.number != null ? `${pr.kind} #${pr.number}` : pr.head_branch;
     showToast(`Completed isolated worktree review for ${label} (saved to ${app.syncRef})`, null);
   } catch (err) {
     app.hubReviewingScope = null;
-    app.busy = false;
-    renderHubView();
+    endRunLoad();
     showToast(`Worktree review failed: ${err.message}`, null, true);
   }
 }
@@ -4584,17 +4609,15 @@ document.getElementById("searchInput").addEventListener("input", e => { app.sear
 
 document.getElementById("sarifPicker").addEventListener("change", async e => {
   const index = Number(e.target.value);
-  app.busy = true;
+  if (!beginRunLoad()) return;
   try {
     const res = await apiJson("POST", "/api/select-sarif", { index });
     app.editingId = null;
     app.selectedId = null;
-    app.busy = false;
-    hydrateState(res.state);
+    endRunLoad(res.state);
     showToast(`Switched to ${res.state.sarif_path}`, null);
   } catch (err) {
-    app.busy = false;
-    renderAll();
+    endRunLoad();
     showToast(`Failed to switch SARIF: ${err.message}`, null, true);
   }
 });
@@ -4976,6 +4999,7 @@ document.getElementById("modalBackdrop").addEventListener("click", e => { if (e.
 
 document.addEventListener("keydown", e => {
   if (e.key === "Escape") {
+    if (e.repeat) return; // one press closes one layer
     pendingChordKey = null;
     // Close only the top layer, and cancel an edit only while it is on screen.
     // trace:STORY-HOME-916 | ai:claude
@@ -4987,6 +5011,12 @@ document.addEventListener("keydown", e => {
   }
   if (isTypingElement(document.activeElement)) return;
   if (e.ctrlKey || e.metaKey || e.altKey) return;
+  // No shortcut acts behind a dialog or replaces it; "?" still closes the help.
+  // trace:STORY-HOME-916 | ai:claude
+  if (modalIsOpen()) {
+    if (e.key === "?" && isHelpModalOpen()) closeModal();
+    return;
+  }
 
   if (pendingChordKey === "g") {
     pendingChordKey = null;
@@ -5017,7 +5047,6 @@ document.addEventListener("keydown", e => {
     return;
   }
 
-  if (modalIsOpen()) return;
   // Finding IDs repeat across runs: never act on a hidden finding or while the
   // run may be changing. These keys would also drop or overwrite an open draft.
   // trace:STORY-HOME-916 | ai:claude

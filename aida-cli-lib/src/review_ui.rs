@@ -974,6 +974,7 @@ impl WorkbenchState {
 
     fn refresh_active_work_items(&mut self) {
         let wi_cfg = crate::review_work_items::EffectiveWorkItemConfig::load(
+            &self.project_root,
             self.trusted_work_items_rules.as_ref(),
         );
         let mut text = String::new();
@@ -2555,8 +2556,10 @@ impl WorkbenchState {
             }
         }
 
+        // Only chosen findings: a deselected one leaves the comment entirely.
+        // trace:STORY-3557 | ai:claude
         let waived_items: Vec<&UiFinding> = if req.include_waivers {
-            confirmed
+            chosen
                 .iter()
                 .copied()
                 .filter(|f| f.status == "acknowledged" || f.ack_comment_line.is_some())
@@ -2600,11 +2603,18 @@ impl WorkbenchState {
             )
         } else {
             let total_findings: usize = pieces.iter().map(|(_, c)| *c).sum();
+            // The comment is public: name the file, never its local folder.
+            // trace:STORY-3557 | ai:claude
+            let shown = self.sarif_path_display.as_str();
+            let report = match Path::new(shown).file_name() {
+                Some(name) if !shown.starts_with(&self.sync_ref) => name.to_string_lossy(),
+                _ => shown.into(),
+            };
             let note = |kept: usize| {
                 format!(
                     "\n---\n\ntruncated: {} findings omitted (60 KB comment cap); full report in {}\n",
                     total_findings.saturating_sub(kept),
-                    code_span(&self.sarif_path_display)
+                    code_span(&report)
                 )
             };
             let room = COMMENT_CAP.saturating_sub(note(0).len() + 20);
@@ -3760,7 +3770,8 @@ fn resolve_single_work_item_unlocked(
     trusted_rules: Option<&aida_core::review_engine::ProjectReviewRulesConfig>,
     key: &str,
 ) -> Result<(Option<crate::review_work_items::WorkItem>, Option<String>)> {
-    let wi_cfg = crate::review_work_items::EffectiveWorkItemConfig::load(trusted_rules);
+    let wi_cfg =
+        crate::review_work_items::EffectiveWorkItemConfig::load(project_root, trusted_rules);
     let aida_snapshot = crate::review_work_items::AidaStoreSnapshot::load_once(project_root);
     match crate::review_work_items::resolve_work_item(
         project_root,
@@ -5735,6 +5746,19 @@ pub fn discount(price: u64, off: u64) -> u64 {
         state.findings[0].status = "acknowledged".into();
         state.findings[0].dismiss_reason = Some("waiver-reason".into());
 
+        // A cut comment names the report file, not the folder it is in.
+        let (message, path) = (
+            state.findings[0].message.clone(),
+            state.sarif_path_display.clone(),
+        );
+        state.findings[0].message = "long line\n".repeat(COMMENT_CAP / 5);
+        state.sarif_path_display = "/home/someone/private/r.sarif".into();
+        let cut = state.build_pr_comment_preview(&Default::default());
+        assert!(cut.truncated && cut.markdown.contains("full report in `r.sarif`"));
+        assert!(!cut.markdown.contains("private"));
+        state.findings[0].message = message;
+        state.sarif_path_display = path;
+
         // The preview keeps hostile Markdown/HTML inside expanded backtick fences.
         let token = state.token.clone();
         let listener = bind_workbench_listener(0).unwrap();
@@ -5776,11 +5800,12 @@ pub fn discount(price: u64, off: u64) -> u64 {
         // Nothing is chosen: the hostile finding leaves the comment.
         let (st, _, body) = post_api(
             "/api/pr-comment-preview",
-            r#"{"include_waivers":false,"finding_ids":[]}"#,
+            r#"{"include_waivers":true,"finding_ids":[]}"#,
         );
         assert_eq!(st, 200, "{body}");
         assert!(body.contains("No confirmed findings selected"), "{body}");
         assert!(!body.contains("org-admins"), "{body}");
+        assert!(!body.contains("aida-review:allow"), "{body}");
 
         // The Workbench cannot post: the old endpoint is an unknown route.
         // trace:STORY-3557 | ai:claude

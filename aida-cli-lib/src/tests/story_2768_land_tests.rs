@@ -3,6 +3,7 @@ use super::*;
 
 /// A snapshot of every fact; each test changes only what it is about.
 struct Fake {
+    max_rework_rounds: usize,
     conflict: std::result::Result<bool, String>,
     reviewing: std::result::Result<Option<String>, String>,
     ci: std::result::Result<Ci, String>,
@@ -17,6 +18,7 @@ struct Fake {
 impl Default for Fake {
     fn default() -> Self {
         Self {
+            max_rework_rounds: 3,
             conflict: Ok(false),
             reviewing: Ok(None),
             ci: Ok(Ci::Green),
@@ -30,6 +32,9 @@ impl Default for Fake {
 }
 
 impl Evidence for Fake {
+    fn max_rework_rounds(&self) -> std::result::Result<usize, String> {
+        Ok(self.max_rework_rounds)
+    }
     fn ci_gates_landing(&self) -> bool {
         self.ci_gates
     }
@@ -327,6 +332,78 @@ fn requested_changes_at_the_content_dispatch_rework_until_the_round_cap() {
 }
 
 #[test]
+fn rework_round_cap_applies_to_conflicts_requested_changes_and_red_ci() {
+    let blocked = (&State::Blocked, &Action::AdvisorRuling);
+    for (conflict, ci, state) in [
+        (true, Ci::Green, State::Conflict),
+        (false, Ci::Green, State::ChangesRequested),
+        (false, Ci::Red("build".into()), State::CiFailed),
+    ] {
+        for (count, cap, reason) in [
+            (2, 2, Some("round cap reached (2 content rounds, cap 2)")),
+            (3, 4, None),
+            (4, 4, Some("round cap reached (4 content rounds, cap 4)")),
+            (5, 4, Some("round cap reached (5 content rounds, cap 4)")),
+        ] {
+            let row = derive(
+                &pr("main", "feature"),
+                &Fake {
+                    max_rework_rounds: cap,
+                    conflict: Ok(conflict),
+                    ci: Ok(ci.clone()),
+                    rounds: Ok(Rounds {
+                        at_content: state == State::ChangesRequested,
+                        content_rounds: count,
+                        since: None,
+                    }),
+                    ..Fake::default()
+                },
+            );
+            let decision = (&row.state, &row.action);
+            if let Some(reason) = reason {
+                assert_eq!(decision, blocked);
+                assert!(row.reason.contains(reason), "{}", row.reason);
+            } else {
+                assert_eq!(decision, (&state, &Action::DispatchRework));
+            }
+        }
+    }
+}
+
+#[test]
+fn promotion_and_live_lane_take_precedence_over_the_round_cap() {
+    let fake = Fake {
+        conflict: Ok(true),
+        rounds: blocking(MAX_CONTENT_ROUNDS),
+        lane: Ok(Some("lease-1".into())),
+        ..Fake::default()
+    };
+    let waiting = derive(&pr("main", "feature"), &fake);
+    assert_eq!(
+        (waiting.state, waiting.action),
+        (State::Conflict, Action::Wait)
+    );
+    let promotion = derive(&pr("main", "promote/integration-9"), &fake);
+    assert_eq!(promotion.action, Action::AdvisorRuling);
+    assert!(promotion.reason.contains("cut it again from integration"));
+}
+
+#[test]
+fn a_conflict_with_unreadable_rounds_cannot_dispatch_rework() {
+    let row = derive(
+        &pr("main", "feature"),
+        &Fake {
+            conflict: Ok(true),
+            rounds: Err("ledger unreadable".into()),
+            ..Fake::default()
+        },
+    );
+    assert_eq!((row.state, row.action), (State::Unknown, Action::Wait));
+    let reason = "review rounds unknown (ledger unreadable)";
+    assert!(row.reason.contains(reason), "{}", row.reason);
+}
+
+#[test]
 fn requested_changes_at_older_content_only_need_a_new_review() {
     let fake = Fake {
         rounds: Ok(Rounds {
@@ -418,6 +495,9 @@ fn a_met_hold_is_the_reconcilers_to_release() {
 fn a_head_whose_reviewers_timed_out_twice_goes_to_the_advisor() {
     struct TimedOut(Fake, u32);
     impl Evidence for TimedOut {
+        fn max_rework_rounds(&self) -> std::result::Result<usize, String> {
+            self.0.max_rework_rounds()
+        }
         fn conflict(&self, pr: &Pr) -> std::result::Result<bool, String> {
             self.0.conflict(pr)
         }
@@ -694,6 +774,9 @@ fn the_table_lists_each_change_once_with_a_state_summary() {
 struct ApprovedOnly(u64);
 
 impl Evidence for ApprovedOnly {
+    fn max_rework_rounds(&self) -> std::result::Result<usize, String> {
+        Fake::default().max_rework_rounds()
+    }
     fn conflict(&self, pr: &Pr) -> std::result::Result<bool, String> {
         Fake::default().conflict(pr)
     }
