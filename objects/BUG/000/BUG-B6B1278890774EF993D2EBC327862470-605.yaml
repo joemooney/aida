@@ -9,12 +9,12 @@ description: |-
   - Interactive (operator-attached) seats forward DISPLAY, WAYLAND_DISPLAY and XAUTHORITY when present in the launcher env; clipboard image paste works in a Claude seat under X11 and Wayland
   - Headless/contained lanes keep the current stripped env (no display access) unless explicitly granted
   - A launch-policy test covers both postures
-status: InProgress
+status: Approved
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T05:02:39.123226385Z
-modified_at: 2026-12-07T14:09:41.314056024Z
+modified_at: 2026-12-07T15:08:23.649534819Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:c5934ee7
@@ -429,6 +429,11 @@ comments:
   modified_at: 2026-12-07T14:09:41.314056024Z
   session_id: 01a250b0-c154-7951-b74d-437463dafa42
   harness_version: 2.1.337 (Claude Code)
+- id: 01a2510c-80e1-7d93-82fa-8fceb16ae98c
+  author: lane-recovery
+  content: Reference merge `5255733accb6eb7f97e3886ff0ab6a2f68faf357` left unfinished work with no lease or open PR; returned to Approved.
+  created_at: 2026-12-07T15:08:23.649526106Z
+  modified_at: 2026-12-07T15:08:23.649526106Z
 history:
 - id: 01a24eca-2de3-7ed3-a400-f0b198d6f836
   author: joe
@@ -532,6 +537,13 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a2510c-80e1-7d93-82fa-8fd8b2ab2663
+  author: lane-recovery
+  timestamp: 2026-12-07T15:08:23.649534693Z
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Approved
 filed_at:
   code_sha: 4f34af082874f156e57f26630887466dfc04c819
   branch: main
