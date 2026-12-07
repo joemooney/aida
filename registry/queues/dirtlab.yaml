@@ -808,3 +808,11 @@
   added_at: 2026-12-07T06:18:46.132539603Z
   for_role: reviewer
   added_by_machine: disrad-dvp98b3puw
+- user_id: dirtlab
+  requirement_id: 01a24f26-f078-78e1-88f9-81a2d7a14c03
+  position: 2654000
+  added_by: dirtlab
+  note: auto-queue retry reused canonical review story; covers 1 spec
+  added_at: 2026-12-07T06:22:07.359280022Z
+  for_role: reviewer
+  added_by_machine: disrad-dvp98b3puw
