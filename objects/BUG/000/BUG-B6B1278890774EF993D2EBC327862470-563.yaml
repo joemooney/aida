@@ -25,7 +25,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-30T16:28:45.560447889Z
-modified_at: 2026-12-07T01:34:31.344489288Z
+modified_at: 2026-12-07T01:35:36.213853024Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:14e080fd
@@ -317,6 +317,12 @@ comments:
   modified_at: 2026-12-06T22:29:01.472720838Z
   session_id: 01a24459-c099-7012-aec1-290732dc800f
   harness_version: 2.1.337 (Claude Code)
+- id: 01a24e24-5f15-73a1-9215-bc0f800b47a1
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `bug-2803-fast-gate-bind` at head `53cb9159b60a521885608b892a1ee9b6322b4bb7`.'
+  created_at: 2026-12-07T01:35:36.213848177Z
+  modified_at: 2026-12-07T01:35:36.213848177Z
+  session_id: 01a24e1a8c06
 history:
 - id: 01a24a59-4ec4-73b0-a2b0-b638ac858ac2
   author: aida-session-start
