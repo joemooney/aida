@@ -16,12 +16,12 @@ description: |
   4. A test checks the new text for one blocked command, and that the command is still refused.
 
   NOT PART OF THIS: a one-time approval that only the user can grant. It would be a new way past a safety check, so it needs its own design and the operator's decision. Correcting the text solves the confusion without it.
-status: Approved
+status: InProgress
 priority: Low
-owner: ''
+owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T06:52:44.704043642Z
-modified_at: 2026-12-07T15:04:10.333859609Z
+modified_at: 2026-12-07T17:26:20.329347404Z
 req_type: Bug
 tags:
 - area:hooks
@@ -60,6 +60,13 @@ history:
   - field_name: tags
     old_value: area:hooks, area:ux
     new_value: area:hooks, area:ux, track:integration
+- id: 01a2518a-cba9-7901-90ab-dda6d3f65bfc
+  author: aida-session-start
+  timestamp: 2026-12-07T17:26:20.329345433Z
+  changes:
+  - field_name: status
+    old_value: Approved
+    new_value: InProgress
 filed_at:
   code_sha: 85778c58c764c773fbe89a2d10476399107d5b5e
   branch: main
