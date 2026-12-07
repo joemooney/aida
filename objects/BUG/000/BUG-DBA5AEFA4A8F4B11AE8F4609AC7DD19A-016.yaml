@@ -20,7 +20,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T04:01:04.016196643Z
-modified_at: 2026-12-07T08:29:56.166415880Z
+modified_at: 2026-12-07T08:30:00.475912521Z
 req_type: Bug
 tags:
 - bridge
@@ -321,6 +321,24 @@ comments:
   content: 'Returned from NeedsAttention to Approved via `aida queue rework`. It was shelved on: reviewer/verdict:request-changes: Round 2 full sweep. Reviewed all four files in the landed diff from protected main 21548caa4bbd3b47cf5633e8edbad53ce812eefa to 81b91194c5ec142889d73bd5fcf583d9c5280ea4 and attributed changes against merge base 7f35b922f24b3cbfddcb9f17313a011110f5236d. Attesting original PR head e7f039e93e9e568eda39e39bb20bfb84c73cedad. The head is five commits behind. No finding depends on intervening changes in git_ops.rs or scripts/store-writers.toml. The qualified writer inventory chain and skipped-mirror diagnostics are present. The advisor clarification treats origin''s multiple push URLs as part of origin. CI fast gates and fast compile were running at the exact head with no failed jobs observed. Review used source and available CI status. Focused commands below identify the source evidence. No local tests or builds ran.. No triage reason was given.'
   created_at: 2026-12-07T08:29:56.166411796Z
   modified_at: 2026-12-07T08:29:56.166411796Z
+  session_id: 01a24f7c-724f-7ce0-80e9-0face7c03513
+  harness_version: 2.1.337 (Claude Code)
+- id: 01a24f9f-c39b-75c1-a29f-d15ecf2a667d
+  author: joe
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (BUG-DBA5AEFA4A8F4B11AE8F4609AC7DD19A-016):
+    Verdict: CHANGES REQUESTED
+    Reviewed commit: e7f039e93e9e
+    Recorded: 2026-12-07T08:28:10.923468573+00:00
+    Findings:
+    1. The split-URL confirmation can publish registry email without consent. Criterion acced531 requires “No change to ... the email check.” Consider equal fetch tips and a separate, writable origin push destination that lacks the registry content already present at the fetch URL. The confirm_origin branch at remote_create.rs:2850, :2902 and :2952 now sends the union without --yes after merge_and_validate skips origin at :3223 based on its fetch tip. No evidence about the receiving destination reaches the raw-identity or email consent checks. Protected main 21548caa4bbd3b47cf5633e8edbad53ce812eefa takes the no-op path with those same fetch tips and publishes nothing. Preserve the intended origin proof while making the consent check cover each actual receiving destination before it can receive the union. Cover a receiver missing email-bearing registry content without --yes.
+    2. Dry-run can exit 0 and hide a push that execute will attempt. Criterion acced531 says “Exit codes stay.” On protected main 21548caa4bbd3b47cf5633e8edbad53ce812eefa, equal local and fetch tips produce a real no-op in both modes. On this head with the same tips and a distinct origin push URL, planning at remote_create.rs:2748–2845 reports nothing to reconcile with needs_action=false and exit 0, while :2850–2952 sends an origin push that can update the destination or fail. With a behind mirror, the same plan omits origin when its fetch tip matches and lists mirror first when both tips are behind, although execution first requires origin confirmation. Make the text and JSON plan reflect the execution decision and origin-first order while retaining the established exit meanings.
+    3. The launch-listed Tests criterion calls for “origin down, so no mirror push.” The newly traced reconcile_origin_failure_leaves_the_mirror_unchanged at remote_create.rs:4764 synthesizes both error forms and substitutes push_exact_outcome for any mirror callback. The split-URL test at :4675 reaches a live receiver that rejects a ref through policy. Add a production-handler fixture with an unavailable origin push endpoint and a writable mirror, and assert that the mirror tip stays put. That covers the real transport-failure path as well as the existing refusal path.
+    4. The completing worksheet sets an explicit 200-changed-line limit. The pinned landed and merge-base diffs each contain 304 insertions and 18 deletions relative to their bases, for 322 changed lines across four files. The round-two commit alone adds 158 and removes 22 lines, above the advisor's 120-line rework limit including tests. Reduce the patch to the authorized scope or obtain an explicit updated scope.
+    5. The PR title and commit subjects cc542b82ac4 and e7f039e93e9 both carry the completing trailer (BUG-dba5aefa4a8f4b11ae8f4609ac7dd19a-016) while acced531 remains unmet. Use (Refs BUG-dba5aefa4a8f4b11ae8f4609ac7dd19a-016) on the PR title and completing commit subjects for any partial slice, so landing it keeps the spec open.
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-12-07T08:30:00.091111991Z
+  modified_at: 2026-12-07T08:30:00.091111991Z
   session_id: 01a24f7c-724f-7ce0-80e9-0face7c03513
   harness_version: 2.1.337 (Claude Code)
 history:
