@@ -122,7 +122,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-08T00:35:39.542243859Z
-modified_at: 2026-11-29T12:08:39.419377556Z
+modified_at: 2026-12-07T03:50:00.802094963Z
 req_type: Story
 comments:
 - id: 01a1b895-7815-78d0-ba38-bbf9fe9f1533
@@ -233,6 +233,18 @@ comments:
   content: 'ADVISOR 2026-11-29 05:30: kept SUPERVISED (mode drive) (excluded from drain-by-default): it touches review/launch authority, lease/ownership state, destructive gc, or containment. Explicit drain has no merge-time protected-path screen yet; see the floor-screen follow-up.'
   created_at: 2026-11-29T12:08:39.419377556Z
   modified_at: 2026-11-29T12:08:39.419377556Z
+- id: 01a24e9f-6d62-7fd3-9ed7-1f5d9ca8a38c
+  author: dirtlab
+  content: |
+    FROM THE LOOPBACK TEST (SPIKE-717, 2026-12-06, binary c84b9a37020). Product triage: these points belong to this spec. The numbers are those in the results comment on SPIKE-717; the full record is there too. Decide them in the identity design (advisor signoff) before any code.
+    - Defect 1: the writer identity is only a label. A clone that enrolls with the work machine's ID is accepted by both sides, silently.
+    - Defect 2: a forged receipt hides a real message. A clone that enrolls with home's ID can publish a "dismiss" receipt; home's pending list then omits the message, and `process --action create` refuses it. The message is lost, silently.
+    - Defect 10: one clone has one role, so sending and receiving needs two clones per machine.
+    - Defect 11: two processors with different IDs both create a spec, and nobody is told.
+    - Defect 12: after a force push on the hub, home can't process messages it already holds. A newly enrolled home clone accepts the replaced history without noticing.
+    Until 1 and 2 are solved, the channel must not carry real work between machines.
+  created_at: 2026-12-07T03:50:00.802094963Z
+  modified_at: 2026-12-07T03:50:00.802094963Z
 history:
 - id: 01a1b92a-7413-7ed3-b4ef-34036b0ecfba
   author: aida-session-start
