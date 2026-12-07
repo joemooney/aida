@@ -23,7 +23,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T08:32:06.914052307Z
-modified_at: 2026-12-07T15:14:18.177499006Z
+modified_at: 2026-12-07T15:14:34.771069281Z
 req_type: Bug
 tags:
 - area:sync
@@ -224,6 +224,20 @@ comments:
     GATE: cargo test -p aida-core --lib pull_merge, cargo test -p aida-ci-guards --lib and make check-ci-fast with umask 022. Every failure must also fail on origin/main in the same seat; then publish and say so. The independent review and full CI happen after publishing. If that review is not clean, the PR is closed and the branch kept.
   created_at: 2026-12-07T15:14:18.177499006Z
   modified_at: 2026-12-07T15:14:18.177499006Z
+  session_id: 01a250e1-bf63-7902-a2a4-5547e31cb9f5
+  harness_version: 2.1.337 (Claude Code)
+- id: 01a25112-29f8-73a0-a1c3-1a6a0ad5c0cc
+  author: joe
+  content: |-
+    Advisor ruling: ADVISOR BRIEF for the LAST correction on PR #5358 at 6b6cad5e3da (claude-advisor-125, 2026-12-07 08:20 MST), BUG-2875.
+    The review has one point and it is right. Point 1 of my 07:00 ruling covered everything that is stamped with a completion. The change treats completed_at that way, but completion_sha and completion_repo of a dropped completion are still merged in. The spec then refuses the real landing evidence as stale. Main does not do that.
+    1. In aida-core/src/conflict.rs, when the two statuses differ: completed_at, completion_sha and completion_repo all come from the side whose status was kept, exactly as that side has them. A kept side that was reopened on purpose therefore keeps its older commit. Every other field of implementation_info merges as it does now.
+    2. The history names each of the three local values that was dropped.
+    3. Tests: base Approved, upstream In Progress, local Completed with a commit and a repository: the result is In Progress with none of the three. The mirrored case. A kept side that was reopened keeps its commit. An independent implementation edit still survives.
+    LIMIT: at most 60 changed lines with tests, only conflict.rs, one normal commit on the existing branch bug-2875-pull-fields, no rebase, no force push. The title may stay (BUG-2875).
+    GATE: cargo test -p aida-core --lib pull_merge, cargo test -p aida-ci-guards --lib and make check-ci-fast with umask 022. Every failure must also fail on origin/main in the same seat; then publish and say so. The independent review and full CI happen after publishing. If that review is not clean, the PR is closed and the branch kept.
+  created_at: 2026-12-07T15:14:34.616433704Z
+  modified_at: 2026-12-07T15:14:34.616433704Z
   session_id: 01a250e1-bf63-7902-a2a4-5547e31cb9f5
   harness_version: 2.1.337 (Claude Code)
 history:
