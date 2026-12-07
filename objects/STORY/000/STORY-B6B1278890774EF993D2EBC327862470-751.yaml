@@ -27,7 +27,7 @@ priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-14T20:30:53.775714194Z
-modified_at: 2026-12-07T12:12:48.585608603Z
+modified_at: 2026-12-07T12:24:48.525941242Z
 req_type: Story
 tags:
 - landing-emergency
@@ -273,6 +273,12 @@ comments:
   modified_at: 2026-12-07T12:12:48.585608603Z
   session_id: 01a2504b8d38
   harness_version: codex-cli 0.167.0
+- id: 01a25076-bc8d-7b11-988a-3eac5c63e3c3
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `story-2828-grant-list` at head `88cd0cb6317d2f0366cc3133a8e34562823b4e76`.'
+  created_at: 2026-12-07T12:24:48.525934934Z
+  modified_at: 2026-12-07T12:24:48.525934934Z
+  session_id: 01a2504b8d38
 history:
 - id: 01a1dbc9-8d7f-7011-a059-a04197eb5620
   author: joe
