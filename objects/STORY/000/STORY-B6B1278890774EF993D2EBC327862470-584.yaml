@@ -18,12 +18,13 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-08T02:58:08.667753563Z
-modified_at: 2026-12-07T12:49:31.491128620Z
+modified_at: 2026-12-07T12:57:14.626474221Z
 req_type: Story
 tags:
 - area:human-wait
 - area:lanes
 - from:SPIKE-711
+- operator-held
 relationships:
 - rel_type:
     custom: implemented-by
@@ -1200,6 +1201,16 @@ history:
   - field_name: status
     old_value: InProgress
     new_value: NeedsAttention
+- id: 01a25094-8d4f-7323-9c78-d162f330b5b4
+  author: joe
+  timestamp: 2026-12-07T12:57:22.511287338Z
+  session_id: 01a2507a-436c-7282-bb93-20d3f6463e99
+  harness_version: 2.1.337 (Claude Code)
+  changes: []
+deferred: true
+deferred_at: 2026-12-07T12:57:14.626474221Z
+deferred_until: manual:advisor
+deferred_reason: No lane before a signed sketch (ruling of 11-27); nobody plans one now
 filed_at:
   code_sha: dc41ee8da2f44f88178936fc1a8e6cb7168a3de7
   branch: main
