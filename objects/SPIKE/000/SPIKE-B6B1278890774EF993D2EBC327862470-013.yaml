@@ -25,7 +25,7 @@ priority: High
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-07T02:32:03.934379377Z
-modified_at: 2026-12-07T13:50:59.887209897Z
+modified_at: 2026-12-07T13:54:19.606180694Z
 req_type: Spike
 comments:
 - id: 01a24e69-68c4-7e12-bc88-504e5294650c
@@ -956,6 +956,22 @@ comments:
   created_at: 2026-12-07T13:50:59.887209897Z
   modified_at: 2026-12-07T13:50:59.887209897Z
   session_id: b15e8d1d-48e3-4dba-987c-a4837554a806
+- id: 01a250c8-b210-7432-a160-c261f82eebdf
+  author: joe
+  content: |
+    ADVISOR SIGNOFF (2026-12-07), slices 4, 6 and 7 of docs/plans/2026-12-06-spike-717-hub-bridge.md: signed off, in the order of that document. They land after slices 2 and 3, so after 3 clean days with slice 1. At most 200 changed lines each, each with a clean independent review. None of them enables the bridge: that stays Joe's command.
+    Conditions for slice 4:
+    1. The push names the exact commit that was read from GitHub and checked, never a branch name, and never uses force. Before it, GitLab's tip must be shown to be an ancestor of that commit. If that cannot be shown, it counts as a split.
+    2. "Missing", "unreachable" and "not allowed" are three different results. Only an answer from the hub that lists no such branch means missing.
+    3. The job ends by itself well before the scheduler's 120 seconds, with a limit on each network step. If the shared lock is busy it ends quietly and does not count as a failure.
+    4. Remote addresses are the effective ones, as Git resolves them, rewrite rules included, and the push goes to the address that was checked. If both names resolve to the same hub, it refuses.
+    Condition for slice 6: a stop is recorded as routed only after the mail was really written. The same stop is identified by its kind and both tips.
+    Condition for slice 7: only the one bridge line is removed or restored, the rest of the crontab stays byte for byte, and the saved line is checked before it is put back. If the crontab cannot be read, nothing is written.
+    Joe's answer about the work machine (06:50) settles the open check about who can write the GitHub store. This is not a yes to real messages from work.
+  created_at: 2026-12-07T13:54:19.606180694Z
+  modified_at: 2026-12-07T13:54:19.606180694Z
+  session_id: 01a250b0-c154-7951-b74d-437463dafa42
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a24e6a-7fdc-7c82-bc5e-f58cf4378590
   author: joe
