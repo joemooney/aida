@@ -920,6 +920,13 @@ const CONFIG_KNOBS: &[KnobSpec] = &[
             reason: "landing policy is read from the default branch only: change it in a reviewed PR to the project config",
         },
     },
+    KnobSpec {
+        section: "landing",
+        key: "train_ci",
+        doc: "Train CI policy (`always`, `skip-identical`, or `skip-disjoint`). Reserved for future use.",
+        default: "always",
+        edit: EditSafety::ReadOnly { reason: "set train_ci in the default branch project config" },
+    },
     // trace:STORY-3181 | ai:claude
     KnobSpec {
         section: "landing",
@@ -3564,6 +3571,7 @@ fn policy_registry(project_root: &std::path::Path) -> Vec<PolicySection> {
                 ),
                 // trace:TASK-3912 | ai:claude
                 row("max_prs_per_train", policy.auto_train_max().to_string()),
+                row("train_ci", policy.train_ci.as_str().to_string()),
                 // trace:STORY-3181 | ai:claude
                 row(
                     crate::landing_policy::AUTO_TRAIN_SUPERVISED_KEY,

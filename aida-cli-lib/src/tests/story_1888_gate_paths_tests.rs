@@ -3525,6 +3525,7 @@ const GATE_KERNELS: &[&str] = &[
     "role_authority.rs",
     "seat_authority.rs",
     "solo_review.rs",
+    "train_ci.rs",
     // trace:TASK-3963 | ai:claude
     "train_generated.rs",
 ];
