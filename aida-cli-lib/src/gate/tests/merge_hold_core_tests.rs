@@ -26,6 +26,8 @@ fn recused_record() -> MergeHoldRecord {
 // trace:BUG-2864 | ai:codex
 #[test]
 fn bug_2864_fresh_refusal_refreshes_primary_and_absorbed_holds() {
+    use crate::gate::ledger::{project, ChangeKey, EventBody};
+
     for absorbed in [false, true] {
         let dir = tempfile::tempdir().unwrap();
         let root = dir.path();
@@ -42,15 +44,33 @@ fn bug_2864_fresh_refusal_refreshes_primary_and_absorbed_holds() {
             )
         };
         place_collected_hold(root, &refusal("head-a", "reviewer-a")).unwrap();
-        let fresh = refusal("head-b", "reviewer-b");
-        place_collected_hold(root, &fresh).unwrap();
-        let open = read_hold_record(root, 42).unwrap();
-        let actual = if absorbed {
-            &open.absorbed[0].verdict_ref
-        } else {
-            &open.verdict_ref
-        };
-        assert_eq!(actual, &fresh.verdict_ref);
+        for (changed, head, reviewer) in [
+            ("reviewed_sha only", "head-b", "reviewer-a"),
+            ("recorded_by only", "head-b", "reviewer-b"),
+            ("both fields", "head-c", "reviewer-c"),
+        ] {
+            let fresh = refusal(head, reviewer);
+            place_collected_hold(root, &fresh).unwrap();
+            let open = read_hold_record(root, 42).unwrap();
+            let actual = if absorbed {
+                &open.absorbed[0].verdict_ref
+            } else {
+                &open.verdict_ref
+            };
+            assert_eq!(actual, &fresh.verdict_ref, "{changed}, absorbed={absorbed}");
+
+            if absorbed {
+                let hold_count = || {
+                    project::events(root, ChangeKey::pr(42))
+                        .into_iter()
+                        .filter(|e| matches!(e.body, EventBody::Hold { .. }))
+                        .count()
+                };
+                let before = hold_count();
+                place_collected_hold(root, &fresh).unwrap();
+                assert_eq!(hold_count(), before, "identical absorbed refusal replay");
+            }
+        }
     }
 }
 

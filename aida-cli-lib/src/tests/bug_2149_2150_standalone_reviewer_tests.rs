@@ -1471,11 +1471,12 @@ fn bug_2864_standalone_reviewer_retries_refs_refusal_hold() {
     }
     use crate::gate::ledger::{project, store::FAIL_HOLD_SYNC, ChangeKey, EventBody};
     use crate::gate::merge_hold_core as mh;
-    for (blocked, held, sync_error) in [
-        (1, false, false),
-        (3, false, false),
-        (3, true, false),
-        (0, false, true),
+    for (blocked, held, sync_error, unreadable_marker) in [
+        (1, false, false, false),
+        (3, false, false, false),
+        (3, true, false, false),
+        (0, false, true, false),
+        (3, false, false, true),
     ] {
         let tmp = tempfile::tempdir().unwrap();
         let setup = |root: &std::path::Path| {
@@ -1487,17 +1488,26 @@ fn bug_2864_standalone_reviewer_retries_refs_refusal_hold() {
             if blocked > 0 {
                 std::fs::create_dir_all(mh::hold_lock_path(root, 59)).unwrap();
             }
+            if unreadable_marker {
+                std::fs::create_dir_all(mh::hold_path(root, 59)).unwrap();
+            }
             mh::REMOVE_FAILED_HOLD_LOCK.set(blocked == 1);
             FAIL_HOLD_SYNC.set(sync_error);
         };
         let (result, root) = launch_draft(&tmp, "fix (Refs STORY-77)", "request-changes", setup);
         let missing = blocked == 3 && !held;
         let exit = result.as_ref().err().map_or(0, crate::exit_code_for_error);
-        assert_eq!(exit, i32::from(missing), "{result:?}");
+        assert_eq!(
+            exit,
+            i32::from(missing),
+            "blocked={blocked}, held={held}, sync_error={sync_error}, unreadable_marker={unreadable_marker}: {result:?}"
+        );
         if let Err(err) = result {
             assert!(err.to_string().contains("the merge hold is missing"));
         }
         assert_eq!(project::verdict_records(&root, "PR-59").len(), 1);
+        let verdict = crate::gate::review_verdict::read_recorded_verdict(&root, "PR-59").unwrap();
+        assert!(verdict.kind.requires_changes());
         let holds = project::events(&root, ChangeKey::pr(59))
             .into_iter()
             .filter(|e| matches!(e.body, EventBody::Hold { .. }))
