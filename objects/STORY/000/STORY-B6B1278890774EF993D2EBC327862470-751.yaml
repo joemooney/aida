@@ -27,7 +27,7 @@ priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-14T20:30:53.775714194Z
-modified_at: 2026-12-07T13:02:42.190058892Z
+modified_at: 2026-12-07T13:29:57.485056693Z
 req_type: Story
 tags:
 - landing-emergency
@@ -307,6 +307,47 @@ comments:
   modified_at: 2026-12-07T12:33:31.955348374Z
   session_id: 01a2507a-436c-7282-bb93-20d3f6463e99
   harness_version: 2.1.337 (Claude Code)
+- id: 01a250b2-6239-7751-9fb1-ba44370c2e2f
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD `8cf138f08e9fa38a880b3f81e1c9482f1666c2de` and the native workspace patch (diff SHA-256 `92d29efced1a2cf9971482973326745fe9ee0cd687da6a7fd11253808604734c`). The merge-base diffs against `origin/main` and `origin/integration` are identical. This round adds three lines and removes one in the existing grant-inventory test.
+
+    - AC1: [evidence: behavioral-test] `aida-cli-lib/src/gate/tests/task_3816_grant_inventory_tests.rs:33` puts leaf 10 under current parent 4 and revoked grandparent 3. Lines 53–64 check text omission, omission counts of 4 and 6, and JSON retention of all 11 grants at both times.
+    - AC2: [evidence: behavioral-test] `aida-cli-lib/src/gate/tests/task_3816_grant_inventory_tests.rs:61` checks every JSON row for absence of `omit_from_text`. The CLI uses the same Serde projection at `aida-cli-lib/src/mandate.rs:1528`.
+
+    Deep pass checked text matching by row ID, typed timestamp comparison at and beyond the cutoff, counting each omitted row once, and missing-parent cases. The text omission logic requires a readable root and handles cycles and depth limits through the existing ancestor walk. The inventory uses the shared identity check for its rejection field. `task_3816_inventory_chain_rejections_order_and_parity` checks missing, revoked and expired grants. The reporting diff introduces zero authority grants or bypass paths. The ratchet exclusion continues to name the same test and the manual describes the same complete-chain rule.
+
+    ## Round 3 validation
+
+    The existing fixture now puts leaf 10 under current parent 4 and revoked grandparent 3. At both timestamps it checks the leaf's omission from text, the omission count, and retention of all 11 grants in JSON. Every JSON row is checked for absence of `omit_from_text`. The round changes four lines in the fixture.
+
+    - `AIDA_CARGO_TIMEOUT=2400 cargo test --profile agent -p aida-cli-lib --lib -- grant_inventory` exited 0 with 4 passed.
+    - `cargo fmt --all -- --check` exited 0.
+    - `make check-ci-fast` exited 0 with 48 gates passed.
+
+    The lane runner reported a stale target overlay and returned executed test results and exit codes.
+
+    Each temporary mutation was tested separately and reverted. Limiting the retirement check to the immediate parent with `chain.first().is_some_and(retired)` exited 101 when row 10 appeared in text.
+
+    ```text
+    panicked at aida-cli-lib/src/gate/tests/task_3816_grant_inventory_tests.rs:53:9:
+    assertion `left == right` failed
+      left: [0, 1, 5, 6, 7, 8, 9, 10]
+     right: [0, 1, 5, 6, 7, 8, 9]
+    ```
+
+    Removing `#[serde(skip)]` from `omit_from_text` exited 101 at the JSON schema assertion.
+
+    ```text
+    panicked at aida-cli-lib/src/gate/tests/task_3816_grant_inventory_tests.rs:61:9:
+    assertion failed: rows.iter().all(|row| row.get("omit_from_text").is_none())
+    ```
+  created_at: 2026-12-07T13:29:57.485056693Z
+  modified_at: 2026-12-07T13:29:57.485056693Z
+  session_id: 01a25098e614
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a1dbc9-8d7f-7011-a059-a04197eb5620
   author: joe
