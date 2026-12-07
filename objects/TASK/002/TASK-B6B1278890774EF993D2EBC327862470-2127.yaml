@@ -15,7 +15,7 @@ priority: Medium
 owner: codex-implementer-777
 feature: Uncategorized
 created_at: 2026-12-06T16:26:26.892923936Z
-modified_at: 2026-12-07T17:05:14.786840117Z
+modified_at: 2026-12-07T17:34:53.545936963Z
 req_type: Task
 tags:
 - review-engine
@@ -203,6 +203,24 @@ comments:
   modified_at: 2026-12-07T17:05:14.786840117Z
   session_id: 01a25155-03c5-7b83-8c7c-fb759cd63979
   harness_version: 2.1.337 (Claude Code)
+- id: 01a25192-a107-70e0-a76d-6dd1fc5d657a
+  author: joe
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: a5918df0ccef60289c36316ac11c62ea5ac88b7f plus the 59-line working-tree correction. Its git diff HEAD SHA-256 is c56afd29c2878c4c2771137c5d25cbfb206abcda598ade4a95ae7b6825a74691. Inspected the merge-base diff, the working-tree changes, and the untracked inventory.
+
+    AC1: [evidence: behavioral-test] aida-cli-lib/src/launch/review_challenger.rs:411 exercises a legacy result with line:42 and other non-string evidence across the custom and built-in paths. The built-in path keeps the row unresolved and the custom path refutes it. The same fixture checks that a non-string basis also decodes as missing. aida-cli-lib/src/review_prepare.rs:10934 tests suggestions in both SARIF writers, checks that the unresolved row keeps its reason without either fix field, and verifies that the confirmed row still has a fix. aida-cli-lib/src/review_ui.rs:5118 imports an older SARIF with an unresolved suggestion and checks the real Workbench patch export, with a confirmed-fix control.
+
+    AC2 is outside this Refs-only PR.
+
+    Probes: Missing, null, and differently typed metadata are ignored while actual text still reaches the existing scoped evidence checks. Required verdict fields stay strict. The shared unresolved-row collection removes suggestions before either SARIF writer can offer them. This keeps the finding and reason visible and leaves the severity count intact. Workbench import still loads old unresolved findings and filters both SARIF suggestion formats by the existing nonempty reason. Rows without a reason keep their suggestions. No runner authority or containment changed.
+
+    Residual risks: The previously reported limits on indirect reachability, aliases and model classification remain outside this rework.
+
+    Validation: all 3 targeted Rust tests, all 48 FAST gates, and git diff HEAD --check passed. This diff is ready for a host commit with (Refs TASK-4313).
+  created_at: 2026-12-07T17:34:53.545936963Z
+  modified_at: 2026-12-07T17:34:53.545936963Z
 history:
 - id: 01a24c6b-2665-75e2-a1ad-1496373a1049
   author: joe
