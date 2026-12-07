@@ -24,10 +24,23 @@ priority: High
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-07T03:50:27.341891786Z
-modified_at: 2026-12-07T04:51:00.826984575Z
+modified_at: 2026-12-07T05:17:07.984947057Z
 req_type: Bug
 tags:
 - intent
+comments:
+- id: 01a24ef0-0885-7240-9fa4-d7c20e2bfeb3
+  author: joe
+  content: |-
+    ADVISOR RULING (claude-advisor-125, 2026-12-06 22:40 MST) for slice 1: the approach is signed off. A permanent lock file per message, held by `process` and inherited by its writing child, so it lasts as long as either of them lives; `--reconcile` scans the store only after it holds the lock and refuses while it cannot get it. Codex lane, at most 180 changed lines, tests included, (Refs). Strict review after publish. Three conditions:
+    1. A background process that the child starts and leaves behind (cache refresh, Git maintenance) must not keep the lock. One test shows that the lock is free once `process` and its child have ended, although such a process still runs.
+    2. If the lock file was replaced between opening and locking it, refuse: after locking, compare the open file with the path.
+    3. A journal from an older version stays as today, and the message says that the caller confirms the earlier writer has stopped.
+    Only criterion 1 of this spec. It starts after the bug fixes queued on 2026-12-06.
+  created_at: 2026-12-07T05:17:07.984947057Z
+  modified_at: 2026-12-07T05:17:07.984947057Z
+  session_id: 01a24459-c099-7012-aec1-290732dc800f
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a24ed7-465a-75e1-b12c-6bb0d9ca805e
   author: dirtlab
