@@ -980,3 +980,9 @@
   added_at: 2026-12-07T13:33:02.356805613Z
   for_role: reviewer
   added_by_machine: disrad-dvp98b3puw
+- user_id: dirtlab
+  requirement_id: 01a250a7-d89a-76c1-9324-25662bc23112
+  position: 2710000
+  added_by: dirtlab
+  added_at: 2026-12-07T13:33:04.176680476Z
+  for_role: implementer
