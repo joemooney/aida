@@ -13,12 +13,12 @@ description: |
   - AC4: [evidence: behavioral-test] The 750 ms limit, `--no-mail-wake`, `unsupported` and background launches behave as before.
 
   At most 200 changed lines, tests included. Base: integration.
-status: Draft
+status: Approved
 priority: High
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-07T13:34:49.846141501Z
-modified_at: 2026-12-07T13:42:14.124058369Z
+modified_at: 2026-12-07T13:45:13.601259199Z
 req_type: Task
 relationships:
 - rel_type: Child
@@ -41,6 +41,15 @@ history:
   session_id: 01a250b3-9acf-74b0-ac73-7dc90777b62f
   harness_version: 2.1.337 (Claude Code)
   changes: []
+- id: 01a250c0-5c81-7911-b172-c4102b6bf167
+  author: joe
+  timestamp: 2026-12-07T13:45:13.601252827Z
+  session_id: 01a250b0-c154-7951-b74d-437463dafa42
+  harness_version: 2.1.337 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: Draft
+    new_value: Approved
 filed_at:
   code_sha: 5e77dee0b614a9eb7972477ec23d6221f8b83134
   branch: main
