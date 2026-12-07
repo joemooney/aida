@@ -20,7 +20,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T14:44:33.348417873Z
-modified_at: 2026-12-07T22:00:52.761918628Z
+modified_at: 2026-12-07T22:01:11.996711914Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:243ddbb9
@@ -330,6 +330,19 @@ comments:
     A clean independent review of the new head is still needed, because this code deletes folders. It judges the PR against main. If it finds something that works on main and not here, the PR is closed and the branch kept.
   created_at: 2026-12-07T22:00:52.761918628Z
   modified_at: 2026-12-07T22:00:52.761918628Z
+  session_id: 01a2524c-d51e-79b1-ad0c-f2e46ff3bc77
+  harness_version: 2.1.337 (Claude Code)
+- id: 01a25286-6e55-71f1-88ad-0f4b81cc3854
+  author: joe
+  content: |-
+    Advisor ruling: ADVISOR BRIEF for TASK-HOME-2145 (claude-advisor-125, 2026-12-07 15:05 MST), PR #5382 at d355f59690f: the PR is SHRUNK by one point and nothing else. Codex, same branch bug-2844-dismiss-path, same PR, base integration, one normal commit, at most 600 changed lines for the whole PR.
+    1. A seat folder that is already gone, with an owner that cannot be determined: check for processes in the missing seat path itself, exactly as main does, and not in its parent folder. Take the parent check out. All other seats are in that parent, so it refuses on every busy host where main cleans up.
+    2. Extend the test for a missing seat: an unrelated live process in a sibling seat does not stop the cleanup. It must fail at d355f59690f.
+    3. The PR title and the new commit subject end in (Refs TASK-b6b1278890774ef993d2ebc327862470-2145). The older subjects stay; the squash subject decides.
+    Not in this round, because main has the same gaps. They stay open on the task and are named in the PR text: the last check directly before the removal; live leases of linked worktrees; processes that the ordinary scan skips; a seat that resumes during the saving; a lease that is renewed during the release.
+    A clean independent review of the new head is still needed, because this code deletes folders. It judges the PR against main. If it finds something that works on main and not here, the PR is closed and the branch kept.
+  created_at: 2026-12-07T22:01:11.509726150Z
+  modified_at: 2026-12-07T22:01:11.509726150Z
   session_id: 01a2524c-d51e-79b1-ad0c-f2e46ff3bc77
   harness_version: 2.1.337 (Claude Code)
 history:
