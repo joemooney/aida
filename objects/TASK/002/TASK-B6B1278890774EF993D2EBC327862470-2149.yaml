@@ -1,0 +1,37 @@
+id: 01a2526b-173d-7ca0-b293-ef9938764055
+spec_id: TASK-b6b1278890774ef993d2ebc327862470-2149
+title: 'Throughput guard: route the stalls of the PRs it read when a run is partial'
+description: |
+  The throughput guard (STORY-2906) routes nothing when a run is partial, and most runs are partial: 53 of the 72 saved runs from 2026-11-29 to 2026-12-07, 51 of them with stuck PRs. On 2026-12-07 the runs at 20:37 and 21:10 UTC saw 4 and 3 stuck PRs and told no seat. Found while reading PR #5211 (STORY-HOME-900, closed).
+
+  Scope: aida-cli-lib/src/land_stalls.rs, its tests and docs/advanced/landing.md. The classification and the time limits stay as they are.
+
+  ## Acceptance
+  - AC1: A partial run with at least 30 seconds of its time budget left routes the new stalls of the PRs it read. With less time left it routes nothing, as today.
+  - AC2: A PR that was not read in a run keeps its earlier state: what was routed, owed mail, requested reruns and cached CI detail. Not read means skipped, past a cut listing, or read without a usable standing or waiting time. Its stall age still comes from the evidence, never from the run.
+  - AC3: A partial run never escalates to the operator.
+  - AC4: The output (text, JSON, due job and mail) says that the run was partial and how many PRs were not read.
+  - AC5: Running again routes nothing twice, across any order of partial and complete runs with unchanged PRs.
+
+  ## Not in scope
+  Making the reads faster, retrying skipped PRs, the order in which PRs are read, and the open points of TASK-3875.
+status: Draft
+priority: High
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-07T21:31:19.741987942Z
+modified_at: 2026-12-07T21:31:19.741987942Z
+req_type: Task
+tags:
+- landing
+- small
+- throughput
+filed_at:
+  code_sha: b46d19e6f55c8f6917f08acc514f8d61d17ee38d
+  branch: integration
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: 29c032590ac
+  vendor: claude
+  session: 01a2525e-15ef-72e1-a880-4f66d74af859
+  harness_version: 2.1.337 (Claude Code)
