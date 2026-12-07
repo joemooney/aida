@@ -19,7 +19,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T11:34:22.028748274Z
-modified_at: 2026-12-07T22:58:38.860947537Z
+modified_at: 2026-12-07T23:07:59.736920189Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:a4769ecb
@@ -292,6 +292,17 @@ comments:
   modified_at: 2026-12-07T22:58:38.860947537Z
   session_id: 01a25285f93a
   harness_version: codex-cli 0.167.0
+- id: 01a252c3-98cd-7183-bf79-0b9d835e804e
+  author: joe
+  content: |-
+    OPERATOR DECISION (Joe, 2026-12-07 16:07 MST, to the advisor: "#5384, the dell1 disk cleanup: may it accept the small risk - yes"). Not a lane instruction: the running lane keeps its brief of 14:48.
+    Accepted: the cleanup may remove the build folder of an ENDED lane although a process that AIDA cannot inspect might have a file open, or its working directory, directly in that folder. These folders hold only compiler output that can be rebuilt.
+    Not covered by this decision, and still needed: every other protection of the brief (the lane has ended, the whole mount table is compared, only lane build folders are removed), a clean independent review of everything else at the final head, green full CI, and product's check of the dry run on dell1 before the first --apply.
+    For the reviewer: the accepted risk above is not a blocking finding. Anything that could remove another folder, or the folder of a lane that still runs, is.
+  created_at: 2026-12-07T23:07:59.736920189Z
+  modified_at: 2026-12-07T23:07:59.736920189Z
+  session_id: 01a2529e-3ec3-7bf0-b614-5eefb8583019
+  harness_version: 2.1.339 (Claude Code)
 history:
 - id: 01a251f3-c21d-7123-9770-3e93e569994c
   author: joe
