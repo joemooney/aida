@@ -1,0 +1,281 @@
+{
+  "schema_version": 1,
+  "spec": "TASK-3680",
+  "publishes": [
+    {
+      "at": "2026-12-07T23:10:21.795672999Z",
+      "closed_by": "auto-bump"
+    }
+  ],
+  "events": [
+    {
+      "ts": "2026-12-01T21:59:53.359105005Z",
+      "spec": "TASK-3680",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 5066,
+        "verdict": "CHANGES REQUESTED",
+        "reviewed_sha": "2b6430d0beb43e32de4becc41f91d0dc82ff0a00"
+      }
+    },
+    {
+      "ts": "2026-12-01T22:00:09.164138869Z",
+      "spec": "TASK-3680",
+      "kind": {
+        "event": "SpecShelved",
+        "phase": "reviewer",
+        "kind": "verdict:request-changes",
+        "detail": "TASK-3680 (origin TASK-b6b1278890774ef993d2ebc327862470-1720), completing scope. Reviewed all three files in the generated diff for landed tree 56ea8f55cb25332a6d6bfae6858bda0a4acc7684 on protected main 81ae99c362f2470a2d5c6f48040ec20e5b0c2e5b. The original PR head is one commit behind. Neither finding depends on code changed by that base advance.\n\nAC1 — Prefer the lease's mcp_claim field and fall back to the filename prefix only when the field is absent — unverified. Source and implementer-reported cargo test --profile agent -p aida-cli-lib --lib -- bug_2698_lease_refusal_tests cover stable renamed true, legacy prefix-only, and ordinary session inputs, plus explicitly false and malformed values. The field used by the formatter can come from a different lease snapshot than the selected blocker.\nAC2 — Inventory all consumers in the PR description and preserve release, reap, reclaim, session-end and GC behavior — verified by the PR description's consumer inventory and source inspection of canonical_branch_lease_refusal, its two production entry paths through canonical_resume_branch, and the independent MCP, session-end, worktree-advisory and GC paths. The newly computed kind only supplies the label after branch blockers have been selected.\n\nCI pending at review time on the exact PR head. FAST source gates and merge-hold-gate passed, and FAST compile was in progress. No local tests or builds run.",
+        "recovery_hint": "address the review findings, move TASK-3680 back to In Progress, and clear the PR hold only after approval"
+      }
+    },
+    {
+      "ts": "2026-12-01T22:09:22.909015580Z",
+      "spec": "TASK-3680",
+      "seat": "advisor",
+      "kind": {
+        "event": "SpecRequeued",
+        "via": "queue-rework",
+        "actor": "joe",
+        "from": "Needs Attention",
+        "to": "Approved"
+      }
+    },
+    {
+      "ts": "2026-12-01T23:08:17.321821110Z",
+      "spec": "TASK-3680",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 5066,
+        "verdict": "CHANGES REQUESTED",
+        "reviewed_sha": "1036625c7a366a7bddca378cfc8ee01e13bb5f67"
+      }
+    },
+    {
+      "ts": "2026-12-01T23:08:53.693807955Z",
+      "spec": "TASK-3680",
+      "kind": {
+        "event": "SpecShelved",
+        "phase": "reviewer",
+        "kind": "verdict:request-changes",
+        "detail": "Reviewed landed tree fd4f65fdcdc7233c87f9c7c6080d36060043e209 against pinned main 81ae99c362f2470a2d5c6f48040ec20e5b0c2e5b. TASK-3680 AC1 passes source review: explicit booleans win, absent fields use the filename fallback, and the formatter keeps the scan-derived kind without reopening a replacement file. The replacement test includes a positive control. Destructive consumers do not receive the label. AC2 fails because the new scan limit changes canonical pickup and phase-1 admission for otherwise valid unrelated entries. Exact-head FAST gates, compile and aggregate passed. The merge-hold status was pending. No local tests were run.",
+        "recovery_hint": "address the review findings, move TASK-3680 back to In Progress, and clear the PR hold only after approval"
+      }
+    },
+    {
+      "ts": "2026-12-01T23:23:57.326293976Z",
+      "spec": "TASK-3680",
+      "seat": "advisor",
+      "kind": {
+        "event": "SpecRequeued",
+        "via": "queue-rework",
+        "actor": "joe",
+        "from": "Needs Attention",
+        "to": "Approved"
+      }
+    },
+    {
+      "ts": "2026-12-02T00:20:16.404592165Z",
+      "spec": "TASK-3680",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 5066,
+        "verdict": "APPROVED",
+        "reviewed_sha": "20e8cd2b3ca1cd52e67f11631dea8484875a5b9d"
+      }
+    },
+    {
+      "ts": "2026-12-02T03:49:50.234333001Z",
+      "spec": "TASK-3680",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 5066,
+        "verdict": "CHANGES REQUESTED",
+        "reviewed_sha": "aa068095bbf9ee8eca4d62716f986553073ad8f2"
+      }
+    },
+    {
+      "ts": "2026-12-02T03:49:55.452679023Z",
+      "spec": "TASK-3680",
+      "kind": {
+        "event": "SpecShelved",
+        "phase": "reviewer",
+        "kind": "verdict:request-changes",
+        "detail": "TASK-3680 (completing scope), request changes. Reviewed the entire landed diff for tree 850e07639982b358e895d65f448f41afa0b71af4 against protected base 540d5666b2b68813b3ad8e9ed1e33923550705df and attested the original head aa068095bbf9ee8eca4d62716f986553073ad8f2.\nAC1 (use the persisted boolean with filename fallback for an absent field) — verified by landed source inspection at leases.rs:382–395 for the approved bounded diagnostic. Explicit true and false take precedence, and only an absent field uses the filename. The separate required prefix-only regression is missing.\nAC2 (inventory the consumers and limit the change to corrected classification, with no change to destructive behavior) — unverified. The updated PR description inventories queue pickup and phase-1 admission, and source inspection confirms the original selection, lock-only handling, and lifecycle implementations are preserved. The formatter newly directs operators to session teardown when it cannot establish the kind, including for an oversized known-format MCP claim that received MCP release guidance on the protected base.\nRound 2 snapshot and no-reopen regression — verified by source inspection of the successful read-to-formatter flow and the replacement test with an inotify positive control.\nRound 3 oversized unrelated lease and lock-only regression — verified by source inspection of the unchanged scan limits, post-branch diagnostic bound, and canonical-resume test.\nRequired prefixed lease without mcp_claim regression — unverified. The merged fixture writes an explicit true field.\nExact-head GitHub FAST gates, FAST compile, Build (ubuntu-latest), and merge-hold-gate passed. FAST skipped runtime shards. No local tests were run.",
+        "recovery_hint": "address the review findings, move TASK-3680 back to In Progress, and clear the PR hold only after approval"
+      }
+    },
+    {
+      "ts": "2026-12-02T03:52:14.273898503Z",
+      "spec": "TASK-3680",
+      "seat": "advisor",
+      "kind": {
+        "event": "SpecRequeued",
+        "via": "queue-rework",
+        "actor": "joe",
+        "from": "Needs Attention",
+        "to": "Approved"
+      }
+    },
+    {
+      "ts": "2026-12-02T05:56:42.892286138Z",
+      "spec": "TASK-3680",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 5066,
+        "verdict": "CHANGES REQUESTED",
+        "reviewed_sha": "f733bdb0bd23a591e657d406e8d3a563d61425aa"
+      }
+    },
+    {
+      "ts": "2026-12-02T05:56:48.010837064Z",
+      "spec": "TASK-3680",
+      "kind": {
+        "event": "SpecShelved",
+        "phase": "reviewer",
+        "kind": "verdict:request-changes",
+        "detail": "TASK-3680 (completing scope) — request changes. Used the generated worksheet and inspected the full five-file diff for landed tree 0e9add5727d8761e408739cf6a335a0ea9dbe6b0 on protected base a1c7bf67586e98c9fdef76df7b9820e05d58f798. Attesting original head f733bdb0bd23a591e657d406e8d3a563d61425aa.\nAC1 — Explicit booleans take precedence, absent fields use the legacy filename for classification, and normal session labels are preserved — verified by leases.rs:382–395 and the fixture matrix selected by cargo test -p aida-cli-lib bug_2698_lease_refusal_tests.\nAC2 — The PR description inventories consumers, and the classification leaves blocker selection and destructive operations unchanged — verified by the PR's Lease-kind consumers section and the source call chain from the strict scan through canonical_branch_lease_refusal to queue pickup and phase-1 admission. MCP release keeps its explicit-field check.\nSnapshot and no diagnostic reopen — verified by the scan-to-formatter data flow and the replacement/inotify test with a positive control, selected by cargo test -p aida-cli-lib bug_2698_refusal_keeps_scanned_kind_without_opening_replacement.\nOversized unrelated leases and lock-only entries retain their prior handling, and oversized matching leases still block — verified by the branch check before the classification limit and the regression selected by cargo test -p aida-cli-lib task_3680_canonical_resume_ignores_oversized_nonblockers.\nUnknown kinds from non-boolean metadata or oversized matching leases give inspection-only guidance — verified by the formatter branch and the mixed-blocker and oversized regressions.\nLegacy prefixed lease with no mcp_claim has both the correct classification and a correct next-step hint — unverified. The fixture verifies the label, but its asserted release command is refused by the MCP handler for this input.\nThe ratchet manifest retains all prior groups and test entries and adds the replacement test. Exact-head FAST gates passed. FAST compilation and merge-hold status were pending at review time. Behavioral tests were reviewed in source and no local tests ran.",
+        "recovery_hint": "address the review findings, move TASK-3680 back to In Progress, and clear the PR hold only after approval"
+      }
+    },
+    {
+      "ts": "2026-12-02T06:00:01.166302858Z",
+      "spec": "TASK-3680",
+      "seat": "advisor",
+      "kind": {
+        "event": "SpecRequeued",
+        "via": "queue-rework",
+        "actor": "joe",
+        "from": "Needs Attention",
+        "to": "Approved"
+      }
+    },
+    {
+      "ts": "2026-12-02T07:38:06.845022939Z",
+      "spec": "TASK-3680",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 5066,
+        "verdict": "CHANGES REQUESTED",
+        "reviewed_sha": "7f28b70e854bc68b5b69c11035fc7086696fd707"
+      }
+    },
+    {
+      "ts": "2026-12-02T07:38:13.242591447Z",
+      "spec": "TASK-3680",
+      "kind": {
+        "event": "SpecShelved",
+        "phase": "reviewer",
+        "kind": "verdict:request-changes",
+        "detail": "TASK-3680 (completing scope). The generated worksheet has no formal Acceptance or Verify section. I used the task description and the authoritative AIDA brief and refinements to enumerate the criteria. Reviewed all five files in landed tree 47061321c5a8121501eb961449a01847fe647a31 against protected base 0e6b3cd2d13a9d84c3f9be587224a530daadee2d. It matches the attested PR head's tree.\n\nAC1, persisted boolean takes precedence and filename fallback applies only when absent — verified by leases.rs:382–395 and the mixed blocker cases in aida-cli-lib/src/tests/bug_2698_lease_refusal_tests.rs (cargo test -p aida-cli-lib --lib bug_2698_lease_refusal_tests, reported passing on this merged head in the implementer self-review). The fixtures cover renamed explicit true, prefixed explicit false, legacy prefix-only, malformed metadata, and a normal session.\nAC2, inventory all consumers in the PR description — verified by the PR body and source caller walk from the strict scan to canonical_branch_lease_refusal through queue pickup and phase-one WIP admission.\nAC2, preserve behavior beyond corrected classification and avoid steering operators into different teardown — unverified. Direct reap, reclaim, release, session-end and GC logic is unchanged. The new explicit-false recovery hint directs operators into session teardown even for a mismatched path the command cannot release. See finding.\nRound 2, carry classification from the selected scan snapshot with no formatter reopen — verified by the scan-to-formatter source path and the inotify replacement test in cargo test -p aida-cli-lib --lib bug_2698_lease_refusal_tests.\nRound 3, scope the size bound to matching-blocker classification while retaining oversized unrelated and lock-only behavior — verified by branch filtering in leases.rs:2459–2483 and the regression source for cargo test -p aida-cli-lib --lib task_3680_canonical_resume_ignores_oversized_nonblockers. The PR description also describes snapshot classification and the updated bound.\nUnknown kind uses inspection-only guidance — verified by the formatter and the malformed and oversized blocker regression assertions.\nLegacy prefixed lease without the field retains its MCP claim label and uses inspection-only guidance — verified by the dedicated absent-field fixture and hint assertions in cargo test -p aida-cli-lib --lib bug_2698_lease_refusal_tests.\n\nExact-head FAST CI run 46830500204 succeeded. I used source and existing evidence without running local builds or tests. The action requested is limited to the misdirected explicit-false recovery hint and its regression coverage.",
+        "recovery_hint": "address the review findings, move TASK-3680 back to In Progress, and clear the PR hold only after approval"
+      }
+    },
+    {
+      "ts": "2026-12-06T21:27:11.834168001Z",
+      "spec": "TASK-3680",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 5066,
+        "verdict": "CHANGES REQUESTED",
+        "reviewed_sha": "10049b1064c6b2ba20c7474df0a08de9cd391766"
+      }
+    },
+    {
+      "ts": "2026-12-06T21:29:08.527222937Z",
+      "spec": "TASK-3680",
+      "kind": {
+        "event": "SpecShelved",
+        "phase": "reviewer",
+        "kind": "verdict:request-changes",
+        "detail": "TASK-3680 (origin TASK-b6b1278890774ef993d2ebc327862470-1720), completing scope. Round 6 reviewed the entire five-file landed diff for tree 95890f52b17e34df31a3e20f67b42c4ee39e5e3d against protected main ccd40f136b6e8f74f034f6866ad857a96a625d19. The PR head 10049b1064c6b2ba20c7474df0a08de9cd391766 is three commits behind main. Neither blocker depends on code changed by those commits. The generated worksheet has no formal Acceptance section. The rows below use the spec description and its recorded advisor criteria.\n\n- AC1, explicit mcp_claim field wins and absent field falls back to filename: verified by source review of leases.rs:391–406 and the multi-blocker fixture in bug_2698_lease_refusal_tests.rs:63, covering explicit true, explicit false, missing and malformed values.\n- AC2, inventory every consumer in the PR description: verified by the PR's Lease-kind consumers section and call-site inspection. Queue pickup and WIP admission share canonical_resume_branch. The scan-derived kind feeds the diagnostic and recovery hints.\n- AC2, preserve lease selection and existing release, reclaim, reap, session-end and GC logic: verified by the merge-base diff and call-site inspection. The oversized nonblocker fixture additionally covers an unrelated claim and lock-only entry.\n- AC2, avoid newly directing a different destructive action: unverified. The newly emitted release_task hint can select a different file with the same embedded ID. Previous reviewed head 7f28b70e854bc68b5b69c11035fc7086696fd707: yes, same explicit-claim hint and same first-match MCP lookup.\n- Round 2, derive the label from the scan snapshot and retain it when the selected file is replaced: verified by the strict scan and inotify regression with a positive open control in bug_2698_lease_refusal_tests.rs:268.\n- Round 2 and final own-session rework, keep refusal rendering free of unbounded additional lease reads: unverified. The diagnostic now performs an unbounded second inventory before checking the candidate. Previous reviewed head 7f28b70e854bc68b5b69c11035fc7086696fd707: no, its formatter used the scan snapshot without that inventory.\n- Round 3, apply the classification limit only to matching blockers without changing admission for oversized unrelated leases or lock-only entries: verified by leases.rs:2513–2542 and the pickup fixture in bug_2451_pickup_entry_tests.rs:896, which also checks oversized matching evidence remains a blocker with an unknown kind.\n- Unknown and filename-only legacy claims receive inspection guidance: verified by the formatter, the multi-blocker fixture and the oversized matching blocker fixture.\n- Final session-end routing, offer the command only for the selected session in its own checkout with a canonical, unambiguous ID/file match: verified by the ownership helper and its regression in bug_2698_lease_refusal_tests.rs:157. The previous-round filename/ID mismatch and the foreign-lease path now yield inspection guidance.\n\nExact-head GitHub FAST gates, compilation and the required Build aggregate passed in run 47687518197. The merge-hold status is pending. The implementer reported eight focused tests passed in the prior lane. No local tests or builds were run in this review. Marking the review claim locally was refused by the read-only filesystem. The PR-description refresh is a deferred follow-up.",
+        "recovery_hint": "address the review findings, move TASK-3680 back to In Progress, and clear the PR hold only after approval"
+      }
+    },
+    {
+      "ts": "2026-12-06T21:49:45.006742654Z",
+      "spec": "TASK-3680",
+      "seat": "advisor",
+      "kind": {
+        "event": "SpecRequeued",
+        "via": "queue-rework",
+        "actor": "joe",
+        "from": "Needs Attention",
+        "to": "Approved"
+      }
+    },
+    {
+      "ts": "2026-12-07T01:54:00.607777852Z",
+      "spec": "TASK-3680",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 5303,
+        "verdict": "CHANGES REQUESTED",
+        "reviewed_sha": "98a3265832199dbd46fdc1a493521a62b15343b5"
+      }
+    },
+    {
+      "ts": "2026-12-07T01:55:31.781740542Z",
+      "spec": "TASK-3680",
+      "kind": {
+        "event": "SpecShelved",
+        "phase": "reviewer",
+        "kind": "verdict:request-changes",
+        "detail": "Round 1 full sweep, PR #5303. Reviewed all eight files in the generated diff against protected main d59399faf948dd8e95a47774b80d59eeccf56f05. Its merge base is the same commit, and the generated landed tree 5b54d40dfd70e94744351f135520f42aa20a4a34 equals the original head tree. Attest 98a3265832199dbd46fdc1a493521a62b15343b5. The completion decision is for TASK-3680 only. TASK-DBA5AEFA4A8F4B11AE8F4609AC7DD19A-019 is an undeclared Refs-only slice. No previous-head comparison is required in round 1.\n\nTASK-3680 (origin TASK-b6b1278890774ef993d2ebc327862470-1720), completing. The worksheet has no formal acceptance section, so these rows use the canonical description and recorded advisor brief and final ruling.\n\n- Use the lease’s own mcp_claim field and fall back to the legacy filename only when absent — unverified. Explicit true and false are honored and absence follows the prefix, but a present non-boolean improperly takes that fallback. See finding 3.\n- Use the same strict-scan snapshot and remove second reads, own-session rechecks and extra lease inventory — verified by the read_lease_file_for_gate → list_leases_strict_inner → canonical_branch_lease_refusal source walk and inspection of the inotify test with its positive control. The scan preserves the baseline retry and read policy. No additional cap was claimed in the final slice.\n- For an MCP claim, report the exact file and holder and a read-only inspection command without release or end guidance — unverified. Verified the ASCII-path example, quoting and the absence of mutation hints for entries classified as MCP. A non-UTF-8 parent path changes the command’s target. See finding 4.\n- Ordinary session leases retain main’s output — verified by the unchanged ordinary per-entry rendering and inspection of the singular header and command assertions. A mixed refusal uses the generic header so it does not offer ending the MCP claim.\n- Inventory consumers and preserve release, reap, reclaim, session-end and GC behavior — unverified. PR #5066 names queue pickup and phase-one admission, both through canonical_resume_branch. The bool never enters mutation predicates, but the explicit-false prefixed case newly offers an unsafe destructive command, contrary to the brief. See findings 1 and 2.\n- Cover one MCP claim, one ordinary lease, a duplicate embedded ID, and zero formatter lease-file opens — verified by inspection of bug_2698_lease_refusal_tests.rs and scripts/ratchet-set.json. The duplicate fixture is on another branch, and the watch has an actual-open positive control. Exact-head lib shards were still running.\n\nTASK-DBA5AEFA4A8F4B11AE8F4609AC7DD19A-019, Refs-only.\n\n- acb0ac16, primary wording and no path — verified by source inspection of holder_checkout, refusal_claim_location and the stored kind tests for claims recorded as primary. Classification at new process-lock issuance is informational and remains uncovered by the slice.\n- ac88f918, unknown wording and no path — verified by source inspection of the structured checkout field and path-bearing errors for legacy claims. Raw process-lock command text is informational and remains uncovered by the slice.\n- acb6c420, preserve proven seat recovery information — verified by source inspection and the linked-worktree, private-clone and foreign-seat fixtures. The known-seat renderers retain host, checkout path and claim details. New lock-issuer classification remains outside the slice.\n- acacaf95, template and synced playbook require verified-seat dismiss and prohibit deleting a path from a refusal — verified by inspection of both updated files and byte-for-byte comparison.\n- ac6e15de, tests cover all three refusals — unverified. Tests cover the three holder kinds in the direct renderers. Same-host nested diagnostics and shift path redaction lack regression assertions, and the unknown warning assertion was weakened. See finding 7.\n\nCI pending at review time. Exact-head FULL cli-0 and cli-1 passed, and gates, contracts, lib-0, lib-1 and rest were still running at the last check. No local tests or builds run. git diff --check passed. This verdict is based on source defects and test coverage, with no outstanding CI dependency. Pinned-main comparisons for each regression are in the findings. Preserve the two disclosed Refs-only follow-ups on the open source task.\n",
+        "recovery_hint": "address the review findings, move TASK-3680 back to In Progress, and clear the PR hold only after approval"
+      }
+    },
+    {
+      "ts": "2026-12-07T02:02:23.680011197Z",
+      "spec": "TASK-3680",
+      "seat": "advisor",
+      "kind": {
+        "event": "SpecRequeued",
+        "via": "queue-rework",
+        "actor": "joe",
+        "from": "Needs Attention",
+        "to": "Approved"
+      }
+    },
+    {
+      "ts": "2026-12-07T21:57:58.209762693Z",
+      "spec": "TASK-3680",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 5389,
+        "verdict": "APPROVED",
+        "reviewed_sha": "a1c6face73c021603878e4077a92fd34ac050f1f"
+      }
+    },
+    {
+      "ts": "2026-12-07T22:43:45.664726019Z",
+      "spec": "TASK-3680",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 5394,
+        "verdict": "APPROVED",
+        "reviewed_sha": "7c16eb3dc96b84c2fbebb0c1f78cb0a70eb48cc0"
+      }
+    },
+    {
+      "ts": "2026-12-07T23:10:13.304372732Z",
+      "spec": "TASK-3680",
+      "kind": {
+        "event": "SpecCompleted",
+        "commit": "4ad3c77883104d58fff67694618f7918d124f340",
+        "pr": 5394,
+        "closed_by": "auto-bump"
+      }
+    }
+  ]
+}
