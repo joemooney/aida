@@ -3,12 +3,12 @@ spec_id: TASK-b6b1278890774ef993d2ebc327862470-2110
 agreed_id: TASK-4284
 title: '#4870 extras E7: asymmetric challenger disproof, cross-batch evidence, ≤8 challenger chunking'
 description: 'Source commit de92bfae631 (~745 lines; split as needed). AC1: the challenger must DISPROVE a finding to drop it, using cross-batch evidence. AC2: challenger requests are chunked at ≤8 findings each. Tests for both. Salvage: origin salvage/task-3972-4870-de92bfae. Port the commit onto a FRESH branch from main, adapting to current main; ≤250 changed lines (split further and note the split if the port exceeds 250). Tests with fake vendor runners only (no network). Keep changes inside the review modules. User-facing help/docs updated if behaviour is visible.'
-status: Draft
+status: Rejected
 priority: High
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-05T21:57:00.455400623Z
-modified_at: 2026-12-07T04:51:28.801010216Z
+modified_at: 2026-12-07T04:54:08.236699828Z
 req_type: Task
 tags:
 - review-adoption
@@ -35,6 +35,15 @@ history:
   author: joe
   timestamp: 2026-12-05T23:14:19.327412358Z
   changes: []
+- id: 01a24eda-226c-7163-a61e-371fcc6d4f6b
+  author: joe
+  timestamp: 2026-12-07T04:54:08.236696460Z
+  session_id: 01a24459-c099-7012-aec1-290732dc800f
+  harness_version: 2.1.337 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: Draft
+    new_value: Rejected
 filed_at:
   code_sha: 2ce8f42c1b9103bb9162779588355fde89789514
   branch: main
