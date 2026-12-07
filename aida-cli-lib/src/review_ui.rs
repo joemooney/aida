@@ -356,6 +356,7 @@ struct PrFileDiffResponse {
     findings: Vec<UiFinding>,
 }
 
+#[derive(Clone)]
 pub(crate) struct WorkbenchState {
     project_root: PathBuf,
     repo_name: String,
@@ -1107,25 +1108,58 @@ impl WorkbenchState {
             (!sha.is_empty()).then_some(sha)
         };
 
-        // 1. Prefer SARIF-recorded head/base commits when they exist in local Git.
-        let sarif_head = self
+        let merge_base = |base: &str, head: &str| -> Option<String> {
+            let cmd = self.explorer_git(&["merge-base", base, head]);
+            match command_output_with_timeout_capped(cmd, UI_GIT_DIFF_TIMEOUT, 4096) {
+                BoundedCommandOutput::Completed(out) if out.status.success() => {
+                    let found = String::from_utf8_lossy(&out.stdout).trim().to_string();
+                    (!found.is_empty()).then_some(found)
+                }
+                _ => None,
+            }
+        };
+        let recorded_pr = self
             .sarif_doc
-            .pointer("/runs/0/versionControlProvenance/0/revisionId")
-            .and_then(|v| v.as_str())
-            .and_then(rev_parse_commit);
-        let head = sarif_head
-            .or_else(|| rev_parse_commit(&self.git_ref))
-            .or_else(|| rev_parse_commit("HEAD"))
-            .context("unable to resolve a valid HEAD commit for file diff")?;
+            .pointer("/runs/0/properties/aidaTelemetry/pr_number");
+        let recorded = |pointer: &str| {
+            let value = self.sarif_doc.pointer(pointer).and_then(|v| v.as_str());
+            value.map(str::trim).filter(|v| !v.is_empty())
+        };
 
-        let sarif_base = self
-            .sarif_doc
-            .pointer("/runs/0/properties/aidaTelemetry/base_ref")
-            .and_then(|v| v.as_str())
-            .and_then(rev_parse_commit);
-        if let Some(b) = sarif_base {
-            if b != head {
-                return Ok((b, head));
+        // 1. The commits the report records are the only comparison it has: a
+        // branch name may have moved, and a missing commit has no substitute.
+        // trace:STORY-3559 | ai:claude
+        let reviewed_head = recorded("/runs/0/versionControlProvenance/0/revisionId")
+            .or_else(|| recorded("/runs/0/properties/aidaTelemetry/head_ref"));
+        let exact = |rev: &str| {
+            let commit = crate::forge::is_full_commit_sha(rev).then(|| rev_parse_commit(rev));
+            commit.flatten().with_context(|| {
+                format!("the reviewed commit `{rev}` is not available here, so no files are shown")
+            })
+        };
+        let head = match reviewed_head {
+            Some(rev) => exact(rev)?,
+            None => rev_parse_commit(&self.git_ref)
+                .or_else(|| rev_parse_commit("HEAD"))
+                .context("unable to resolve a valid HEAD commit for file diff")?,
+        };
+        if reviewed_head.is_some() {
+            if let Some(base) = recorded("/runs/0/properties/aidaTelemetry/merge_base") {
+                if base == EMPTY_TREE_OID {
+                    return Ok((base.to_string(), head));
+                }
+                return Ok((exact(base)?, head));
+            }
+            if let Some(base) = recorded("/runs/0/properties/aidaTelemetry/base_ref") {
+                let pr = recorded_pr.and_then(|n| n.as_u64());
+                let again = pr.map_or("--from <base>".into(), |n| format!("--pr {n}"));
+                anyhow::ensure!(
+                    crate::forge::is_full_commit_sha(base),
+                    "this older report does not record the exact base commit, so no files are shown; create a new one with `aida review prepare --run-review {again}`"
+                );
+                let base = merge_base(&exact(base)?, &head)
+                    .context("the reviewed base and head share no commit, so no files are shown")?;
+                return Ok((base, head));
             }
         }
 
@@ -1140,16 +1174,8 @@ impl WorkbenchState {
             let Some(cand_sha) = rev_parse_commit(&cand) else {
                 continue;
             };
-            let cmd = self.explorer_git(&["merge-base", &cand_sha, &head]);
-            if let BoundedCommandOutput::Completed(out) =
-                command_output_with_timeout_capped(cmd, UI_GIT_DIFF_TIMEOUT, 4096)
-            {
-                if out.status.success() {
-                    let mb = String::from_utf8_lossy(&out.stdout).trim().to_string();
-                    if !mb.is_empty() && mb != head {
-                        return Ok((mb, head));
-                    }
-                }
+            if let Some(mb) = merge_base(&cand_sha, &head).filter(|mb| *mb != head) {
+                return Ok((mb, head));
             }
         }
 
@@ -1218,16 +1244,21 @@ impl WorkbenchState {
     fn pr_diff_summary_in(&self, scope: &ExplorerScope) -> Result<PrDiffSummary> {
         let (base_ref, head_ref) = (scope.base.clone(), scope.head.clone());
         let excludes = compile_exclusions(&scope.exclude_patterns)?;
+        let mut all_changed_paths = BTreeSet::new();
 
-        // Fetch status (`A`/`M`/`D`/`R...`) via NUL-delimited `--name-status -z -M`.
-        let mut status_map: BTreeMap<String, (String, Option<String>)> = BTreeMap::new();
+        // Names and object IDs only: without rename detection, `--raw` opens no
+        // file, so excluded contents are never read. trace:STORY-3559 | ai:claude
+        let mut status_map: BTreeMap<String, &str> = BTreeMap::new();
+        let mut changed = Vec::new();
+        let mut hidden_moves = BTreeSet::new();
         {
             let cmd = self.explorer_git(&[
                 "diff",
                 "--no-ext-diff",
-                "--name-status",
+                "--raw",
+                "--no-abbrev",
+                "--no-renames",
                 "-z",
-                "-M",
                 "--end-of-options",
                 &base_ref,
                 &head_ref,
@@ -1238,7 +1269,7 @@ impl WorkbenchState {
                 UI_GIT_DIFF_TIMEOUT,
                 MAX_UI_DIFF_LIST_BYTES,
             ) else {
-                bail!("git diff --name-status timed out or failed to spawn");
+                bail!("git diff --raw timed out or failed to spawn");
             };
             // Git's message may name a hidden path, and a cut list would miss
             // some. trace:STORY-3559 | ai:claude
@@ -1246,46 +1277,67 @@ impl WorkbenchState {
                 bail!("git could not list every changed file, so no files are shown");
             }
             let mut toks = out.stdout.split(|&b| b == 0).filter(|t| !t.is_empty());
-            while let Some(code_raw) = toks.next() {
-                let code = String::from_utf8_lossy(code_raw);
-                if code.starts_with('R') || code.starts_with('C') {
-                    let Some(old_b) = toks.next() else { break };
-                    let Some(new_b) = toks.next() else { break };
-                    let old_p = String::from_utf8_lossy(old_b).into_owned();
-                    let new_p = String::from_utf8_lossy(new_b).into_owned();
-                    status_map.insert(new_p, ("renamed".to_string(), Some(old_p)));
+            while let (Some(meta), Some(raw_path)) = (toks.next(), toks.next()) {
+                let meta = String::from_utf8_lossy(meta).into_owned();
+                let path = String::from_utf8_lossy(raw_path).into_owned();
+                let fields: Vec<&str> = meta.split(' ').collect();
+                let [_, _, old, new, code] = fields[..] else {
+                    bail!("git listed a changed file in an unknown form, so no files are shown");
+                };
+                // The content that left or arrived, and the opposite step.
+                let (label, object, other) = match code {
+                    "A" => ("added", new, "deleted"),
+                    "D" => ("deleted", old, "added"),
+                    _ => ("modified", "", ""),
+                };
+                if !is_safe_repo_rel_path(&path)
+                    || aida_core::review_engine::classify_raw_path_exclusion(raw_path, &excludes)
+                        .is_some()
+                {
+                    hidden_moves.insert((other, object.to_owned()));
                 } else {
-                    let Some(path_b) = toks.next() else { break };
-                    let path = String::from_utf8_lossy(path_b).into_owned();
-                    let label = match code.as_bytes().first().copied().unwrap_or(b'M') {
-                        b'A' => "added",
-                        b'D' => "deleted",
-                        _ => "modified",
-                    };
-                    status_map.insert(path, (label.to_string(), None));
+                    status_map.insert(path.clone(), label);
+                    changed.push((path.clone(), (label, object.to_owned())));
                 }
+                all_changed_paths.insert(path);
             }
         }
+        // A file moved unchanged into or out of an excluded path stays hidden.
+        changed.retain(|(_, step)| !hidden_moves.contains(step));
+        // A name that became a folder would select everything below it.
+        let (folders, readable): (Vec<_>, Vec<_>) =
+            changed.into_iter().map(|(path, _)| path).partition(|path| {
+                let below = format!("{path}/");
+                let next = all_changed_paths.range(below.clone()..).next();
+                next.is_some_and(|p| p.starts_with(&below))
+            });
 
-        // Fetch additions/deletions/binary flags via `--numstat -z -M`.
-        let cmd = self.explorer_git(&[
+        // Fetch additions/deletions/binary flags via `--numstat -z -M`, for the
+        // readable files alone. No path would mean every file, so then the head
+        // is compared with itself.
+        let from = [&base_ref, &head_ref][usize::from(readable.is_empty())];
+        let mut cmd = self.explorer_git(&[
             "diff",
             "--no-ext-diff",
             "--numstat",
             "-z",
             "-M",
             "--end-of-options",
-            &base_ref,
+            from,
             &head_ref,
             "--",
         ]);
-        let BoundedCommandOutput::Completed(out) =
+        cmd.args(&readable);
+        let BoundedCommandOutput::Completed(mut out) =
             command_output_with_timeout_capped(cmd, UI_GIT_DIFF_TIMEOUT, MAX_UI_DIFF_LIST_BYTES)
         else {
             bail!("git diff --numstat timed out or failed to spawn");
         };
         if !out.status.success() || out.stdout.len() as u64 > MAX_UI_DIFF_LIST_BYTES {
             bail!("git could not count every changed file, so no files are shown");
+        }
+        for path in &folders {
+            (out.stdout).extend(format!("0\t0\t{path}\0").bytes());
         }
 
         let mut files = Vec::new();
@@ -1315,11 +1367,11 @@ impl WorkbenchState {
                 (None, String::from_utf8_lossy(path_b).into_owned())
             };
 
-            let (status, status_old) = status_map
-                .get(&path)
-                .cloned()
-                .unwrap_or_else(|| ("modified".to_string(), None));
-            let old_path = old_path.or(status_old);
+            let status = match &old_path {
+                Some(_) => "renamed",
+                None => status_map.get(&path).copied().unwrap_or("modified"),
+            }
+            .to_string();
             // Both sides of a rename must be reviewable.
             // trace:STORY-3559 | ai:claude
             if [Some(&path), old_path.as_ref()]
@@ -1385,6 +1437,7 @@ impl WorkbenchState {
             });
         }
 
+        files.sort_by(|a, b| a.path.cmp(&b.path));
         let total_files = files.len();
         let note = if total_files == 0 {
             Some("No non-excluded changed files in this comparison range.".to_string())
@@ -1400,10 +1453,7 @@ impl WorkbenchState {
             total_deletions,
             files,
             note,
-            all_changed_paths: status_map
-                .into_iter()
-                .flat_map(|(path, (_, old))| std::iter::once(path).chain(old))
-                .collect(),
+            all_changed_paths,
         })
     }
 
@@ -3540,6 +3590,14 @@ pub(crate) fn serve_workbench(
                             );
                             return;
                         };
+                        // The explorer only reads: its Git calls run on a copy,
+                        // so no other request waits. trace:STORY-3559 | ai:claude
+                        if matches!(req.path.as_str(), "/api/pr-diff" | "/api/pr-file-diff") {
+                            let mut copy = WorkbenchState::clone(&guard);
+                            drop(guard);
+                            handle_parsed_request(&mut stream, bound_port, &req, &mut copy);
+                            return;
+                        }
                         handle_parsed_request(&mut stream, bound_port, &req, &mut guard);
                     });
                 }
@@ -4604,6 +4662,8 @@ fn parse_unified_diff_rows(diff_text: &str) -> Vec<PrDiffRow> {
                 continue;
             }
         }
+        // A file that became a link has a second section, with its own header.
+        in_hunk &= !line.starts_with("diff --git ");
         if !in_hunk {
             continue;
         }
@@ -5418,6 +5478,10 @@ pub fn discount(price: u64, off: u64) -> u64 {
             }],
             &[],
         );
+        // An older PR report names only the base branch. trace:STORY-3559 | ai:claude
+        let (mut sarif, head) = (sarif, aida_core::git_ops::head_sha(&root).unwrap());
+        sarif["runs"][0]["properties"]["aidaTelemetry"] =
+            serde_json::json!({ "pr_number": 42, "base_ref": "main", "head_ref": head.trim() });
         let sarif_path = root.join("review.sarif");
         std::fs::write(&sarif_path, serde_json::to_string_pretty(&sarif).unwrap()).unwrap();
 
@@ -5430,6 +5494,10 @@ pub fn discount(price: u64, off: u64) -> u64 {
         };
         let mut state = WorkbenchState::load(&args).unwrap();
         assert_eq!(state.default_author, "Alice");
+        let refused = state.build_pr_diff_summary().unwrap_err().to_string();
+        assert!(refused.contains("`aida review prepare --run-review --pr 42`"));
+        let preview = state.build_pr_comment_preview(&Default::default());
+        assert!(preview.markdown.contains("Non-constant-time comparison"));
         let token = state.token.clone();
         let listener = bind_workbench_listener(0).unwrap();
         let addr = listener.local_addr().unwrap();
@@ -5990,6 +6058,94 @@ pub fn discount(price: u64, off: u64) -> u64 {
     }
 
     const HIDE_PRIVATE: &str = "exclude = [\"private/**\"]\n";
+
+    /// The excluded files are unreadable here, and nothing needs them: not the
+    /// list, and not a file moved out of there and edited.
+    // trace:STORY-3559 | ai:claude
+    #[test]
+    fn story3559_explorer_never_opens_an_excluded_file() {
+        let tmp = tempfile::tempdir().unwrap();
+        let root = tmp.path();
+        let _guard = crate::test_env::AmbientGuard::hermetic_and(root, None, &[]);
+        let at = explorer_history(root, HIDE_PRIVATE, "ruled");
+        let git = |args: &[&str]| {
+            let out = Command::new("git").current_dir(root).args(args).output();
+            String::from_utf8(out.unwrap().stdout).unwrap()
+        };
+        git(&["checkout", "-q", &at["ruled"]]);
+        std::fs::remove_file(root.join("private/moved.rs")).unwrap();
+        for path in ["now.rs", "shown.rs", "private/plan.rs"] {
+            std::fs::write(root.join(path), "fn a() {}\nfn b() {}\nfn new() {}\n").unwrap();
+        }
+        git(&["add", "-A"]);
+        let head = crate::test_git::commit_fixture(root);
+        git(&["checkout", "-q", "launch"]);
+        for path in ["private/plan.rs", "private/moved.rs"] {
+            let blob = git(&["rev-parse", &format!("{}:{path}", at["ruled"])]);
+            let (dir, file) = blob.trim().split_at(2);
+            std::fs::remove_file(root.join(".git/objects").join(dir).join(file)).unwrap();
+        }
+        let state = explorer_state(root, &at["ruled"], &head);
+        assert_private_stays_hidden(&state);
+        let shown = state.build_pr_file_diff("now.rs").unwrap();
+        assert_eq!((shown.status.as_str(), shown.additions), ("added", 3));
+        assert!(!serde_json::to_string(&shown).unwrap().contains("private"));
+    }
+
+    /// Only the recorded commits are compared, wherever the branches are now.
+    // trace:STORY-3559 | ai:claude
+    #[test]
+    fn story3559_explorer_compares_exactly_the_recorded_commits() {
+        let tmp = tempfile::tempdir().unwrap();
+        let _guard = crate::test_env::AmbientGuard::hermetic_and(tmp.path(), None, &[]);
+        let at = explorer_history(tmp.path(), "", "change");
+        let mut state = explorer_state(tmp.path(), &at["ruled"], &at["change"]);
+        let mut range = |head: &str, base: &str| {
+            let telemetry =
+                serde_json::json!({ "base_ref": "main", "head_ref": head, "merge_base": base });
+            state.sarif_doc["runs"][0] =
+                serde_json::json!({ "properties": { "aidaTelemetry": telemetry } });
+            state.resolve_pr_diff_range().map_err(|e| e.to_string())
+        };
+        let (base, head, gone) = (&at["ruled"], &at["change"], "1".repeat(40));
+        assert_eq!(range(head, base), Ok((base.clone(), head.clone())));
+        for (head, base) in [(&gone, base), (&"main".to_owned(), base), (head, &gone)] {
+            let refused = range(head, base).unwrap_err();
+            assert!(refused.contains("not available here"), "{refused}");
+        }
+    }
+
+    // trace:STORY-3559 | ai:claude
+    #[cfg(unix)]
+    #[test]
+    fn story3559_explorer_shows_a_file_becoming_a_link_and_back() {
+        let tmp = tempfile::tempdir().unwrap();
+        let (root, file) = (tmp.path(), tmp.path().join("shown.rs"));
+        let _guard = crate::test_env::AmbientGuard::hermetic_and(root, None, &[]);
+        let mut base = explorer_history(root, "", "plain")["plain"].clone();
+        for step in ["fn shown() {}", "to", "fn shown() {}"].windows(2) {
+            std::fs::remove_file(&file).unwrap();
+            match step[1] {
+                "to" => std::os::unix::fs::symlink("to", &file).unwrap(),
+                text => std::fs::write(&file, format!("{text}\n")).unwrap(),
+            }
+            let add = |cmd: &mut Command| cmd.current_dir(root).args(["add", "-A"]).status();
+            assert!(add(&mut Command::new("git")).unwrap().success());
+            let head = crate::test_git::commit_fixture(root);
+            let diff = explorer_state(root, &base, &head).build_pr_file_diff("shown.rs");
+            let mut rows = diff.unwrap().rows;
+            rows.retain(|r| r.new_line.is_some() != r.old_line.is_some());
+            assert_eq!(rows.iter().map(|r| &r.text).collect::<Vec<_>>(), step);
+            base = head;
+        }
+    }
+
+    // trace:STORY-3559 | ai:claude
+    #[test]
+    fn story3559_findings_start_without_an_explorer_request() {
+        let startup = WORKBENCH_HTML.rsplit_once("\nloadState().then(").unwrap().1;
+        assert!(!startup.contains("loadPrDiff"), "{startup}");
+    }
 
     // trace:STORY-3559 | ai:claude
     #[test]

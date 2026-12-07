@@ -1209,6 +1209,7 @@ fn review_prepare(
         bundle.coverage_verification.as_ref(),
         gate_failed,
     );
+    telemetry_rec.merge_base = bundle.merge_base.clone();
     if is_review_telemetry_recording_enabled(args, &rules_cfg) {
         let dismissed_rows: Vec<DismissedReviewFinding> = suppressed
             .iter()
@@ -7999,6 +8000,7 @@ fn build_review_telemetry_record(
         pr_number,
         base_ref: base_ref.map(str::to_string),
         head_ref: head_ref.map(str::to_string),
+        merge_base: None,
         inventory_sha256: inventory.inventory_sha256.clone(),
         linked_specs: spec_ids,
         detected_author_agents,

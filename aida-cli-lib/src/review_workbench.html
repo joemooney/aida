@@ -1984,7 +1984,7 @@ let app = {
   filesSearch: "",
   filesCollapsedDirs: {},
   selectedFilePath: null,
-  fileDiffCache: {},
+  fileDiffCache: new Map(),
   fileDiffLoadingPath: null,
   // Path -> message of a failed diff; only Retry or Refresh asks again.
   // trace:STORY-3559 | ai:claude
@@ -2057,7 +2057,7 @@ async function apiText(url) {
 // Clear everything the explorer shows or holds. trace:STORY-3559 | ai:claude
 function resetExplorer() {
   app.reportGen++;
-  Object.assign(app, { prDiff: null, prDiffLoading: false, prDiffError: null, selectedFilePath: null, fileDiffCache: {}, fileDiffErrors: new Map(), fileDiffLoadingPath: null });
+  Object.assign(app, { prDiff: null, prDiffLoading: false, prDiffError: null, selectedFilePath: null, fileDiffCache: new Map(), fileDiffErrors: new Map(), fileDiffLoadingPath: null });
   for (const id of ["navFilesCount", "filesDetailMount"]) document.getElementById(id).textContent = "";
   renderFilesView();
 }
@@ -3266,7 +3266,7 @@ async function loadPrDiff(forceReload) {
   }
   app.prDiffLoading = true;
   app.prDiffError = null;
-  if (forceReload) { app.fileDiffCache = {}; app.fileDiffErrors.clear(); }
+  if (forceReload) { app.fileDiffCache.clear(); app.fileDiffErrors.clear(); }
   if (app.page === "files") renderFilesView();
   try {
     app.prDiff = await explorerApi("GET", "/api/pr-diff");
@@ -3284,7 +3284,7 @@ async function loadPrDiff(forceReload) {
     app.prDiffLoading = false;
     // Nothing listed or loaded before stays on screen. trace:STORY-3559 | ai:claude
     app.prDiff = null;
-    app.fileDiffCache = {};
+    app.fileDiffCache.clear();
     app.prDiffError = err.message;
     const cnt = document.getElementById("navFilesCount");
     if (cnt) cnt.textContent = "";
@@ -3296,7 +3296,7 @@ async function loadPrFileDiff(path, forceReload) {
   if (!path) return;
   app.selectedFilePath = path;
   // A failed or pending diff is not requested again. trace:STORY-3559 | ai:claude
-  const known = app.fileDiffCache[path] || app.fileDiffErrors.has(path) || app.fileDiffLoadingPath === path;
+  const known = app.fileDiffCache.has(path) || app.fileDiffErrors.has(path) || app.fileDiffLoadingPath === path;
   if (known && !forceReload) {
     renderFilesView();
     return;
@@ -3307,7 +3307,7 @@ async function loadPrFileDiff(path, forceReload) {
   renderFilesView();
   try {
     const res = await explorerApi("POST", "/api/pr-file-diff", { path });
-    app.fileDiffCache[path] = res;
+    app.fileDiffCache.set(path, res);
     if (app.fileDiffLoadingPath === path) app.fileDiffLoadingPath = null;
     if (app.page === "files") renderFilesView();
   } catch (err) {
@@ -3356,6 +3356,7 @@ function renderInlineFindingCardHtml(f) {
           <button class="btn" style="padding:3px 9px;font-size:11.5px;" data-inline-jump="${f.id}">Open Finding ↗</button>
           ${canApply ? `<button class="btn btn-primary" style="padding:3px 9px;font-size:11.5px;" data-inline-apply="${f.id}" ${app.busy ? "disabled" : ""}>✓ Apply Fix</button>` : ""}
           <button class="btn" style="padding:3px 9px;font-size:11.5px;" data-inline-explain="${f.id}" ${app.busy ? "disabled" : ""}>✦ Explain</button>
+          <button class="btn" style="padding:3px 9px;font-size:11.5px;" data-inline-comment="${f.id}">Comment</button>
           ${canDismiss ? `<button class="btn" style="padding:3px 9px;font-size:11.5px;" data-inline-dismiss="${f.id}" ${app.busy ? "disabled" : ""}>Dismiss</button>` : ""}
         </div>
       </div>
@@ -3450,11 +3451,11 @@ function renderFilesView() {
     mount.innerHTML = `<div class="card card-pad empty-state">Select a changed file on the left to inspect its diff and inline findings.</div>`;
     return;
   }
-  if (app.fileDiffLoadingPath === selPath && !app.fileDiffCache[selPath]) {
+  if (app.fileDiffLoadingPath === selPath && !app.fileDiffCache.has(selPath)) {
     mount.innerHTML = `<div class="card card-pad empty-state"><span class="spinner" style="margin-right:8px;"></span> Loading diff for <code class="mono">${escapeHtml(selPath)}</code>…</div>`;
     return;
   }
-  const fdiff = app.fileDiffCache[selPath];
+  const fdiff = app.fileDiffCache.get(selPath);
   if (!fdiff && app.fileDiffErrors.has(selPath)) {
     mount.innerHTML = `<div class="card card-pad empty-state"><div style="color:var(--crit)">Unable to load diff for <code class="mono">${escapeHtml(selPath)}</code>: ${escapeHtml(app.fileDiffErrors.get(selPath))}</div><button class="btn" id="btnRetryFileDiff" style="margin-top:10px;">↻ Retry</button></div>`;
     document.getElementById("btnRetryFileDiff").addEventListener("click", () => loadPrFileDiff(selPath, true));
@@ -3483,6 +3484,8 @@ function renderFilesView() {
     let target = null;
     if (visibleNewLines.has(anchor)) target = anchor;
     else if (visibleNewLines.has(fn.start_line)) target = fn.start_line;
+    // A finding around a shown part belongs at its last shown line.
+    else target = [...visibleNewLines].filter(n => n > fn.start_line && n < anchor).pop() ?? null;
     if (target != null) {
       if (!findingsByNewLine.has(target)) findingsByNewLine.set(target, []);
       findingsByNewLine.get(target).push(fn);
@@ -3616,6 +3619,19 @@ function renderFilesView() {
         app.page = "workbench";
         renderAll();
         doExplain(id, false);
+      }
+    });
+  });
+  mount.querySelectorAll("[data-inline-comment]").forEach(btn => {
+    btn.addEventListener("click", () => {
+      const id = Number(btn.dataset.inlineComment);
+      const target = app.findings.find(x => x.id === id);
+      if (target) {
+        app.mode = target.mode;
+        app.selectedId = id;
+        app.commentsOpen[id] = true;
+        app.page = "workbench";
+        renderAll();
       }
     });
   });
@@ -5138,7 +5154,6 @@ document.getElementById("btnTopSync").addEventListener("click", () => doHubSync(
 
 loadState().then(() => {
   if (app.page === "hub") loadHubData(false);
-  loadPrDiff(false);
 });
 </script>
 </body>
