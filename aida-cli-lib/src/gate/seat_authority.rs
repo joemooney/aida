@@ -1894,7 +1894,17 @@ pub(crate) fn terminal_operator(confirm: Option<&str>) -> Result<String> {
         u32::try_from(sid).unwrap_or_default(),
         foreground,
         observe_parent,
-        &|word| {
+        &|word| read_terminal_confirmation(word, 60_000),
+    )
+}
+
+fn read_terminal_confirmation(word: &str, timeout_ms: i32) -> Option<String> {
+    use std::os::{fd::AsRawFd, unix::fs::OpenOptionsExt};
+    let mut options = std::fs::File::options();
+    options.read(true).write(true);
+    match options.custom_flags(libc::O_NONBLOCK).open("/dev/tty") {
+        Ok(tty) => {
+            let fd = tty.as_raw_fd();
             use std::io::Read;
             let mut input = &tty;
             let mut bytes = [0; 64];
@@ -1912,7 +1922,7 @@ pub(crate) fn terminal_operator(confirm: Option<&str>) -> Result<String> {
                 return None;
             }
             write!(&mut input, "Type {word} to confirm: ").ok()?;
-            if unsafe { libc::poll(&mut poll, 1, 60_000) } != 1
+            if unsafe { libc::poll(&mut poll, 1, timeout_ms) } != 1
                 || poll.revents != libc::POLLIN
                 || unsafe { libc::tcgetpgrp(fd) != libc::getpgrp() }
             {
@@ -1923,8 +1933,9 @@ pub(crate) fn terminal_operator(confirm: Option<&str>) -> Result<String> {
                 .ok()?
                 .strip_suffix('\n')
                 .map(str::to_owned)
-        },
-    )
+        }
+        Err(_) => None,
+    }
 }
 
 type ProcessObserver = fn(u32) -> Option<super::kernel_deps::ProcessObservation>;

@@ -738,7 +738,7 @@ pub(super) fn plain_terminal_ancestry(
             || (seen.len() > 1
                 && (runner(name.trim_end())
                     || runner(program)
-                    || interpreter_script(program, &cmd[1..]).is_some_and(runner)))
+                    || !plain_parent_args(program, &cmd[1..], runner)))
         {
             return false;
         }
@@ -754,34 +754,55 @@ pub(super) fn plain_terminal_ancestry(
     false
 }
 
-fn interpreter_script<'a>(program: &str, args: &'a [String]) -> Option<&'a str> {
+fn plain_parent_args(program: &str, args: &[String], runner: impl Fn(&str) -> bool) -> bool {
+    let shells = ["sh", "bash", "dash", "ash", "zsh", "ksh", "fish"];
     let program = bare_command(program);
-    let shell = ["sh", "bash", "dash", "ash", "zsh", "ksh", "fish"].contains(&program.as_str());
-    if !shell && !SCRIPT_RUNTIMES.contains(&program.as_str()) {
-        return None;
+    let shell = shells.contains(&program.strip_prefix('-').unwrap_or(&program));
+    let runtime = program.trim_end_matches(|c: char| c.is_ascii_digit() || c == '.');
+    if !shell && !SCRIPT_RUNTIMES.contains(&runtime) {
+        return true;
     }
-    let mut args = args.iter().map(String::as_str);
-    while let Some(arg) = args.next() {
-        match arg {
-            "--" => return args.next(),
-            "-" | "-c" | "--command" | "--eval" => return None,
-            "-m" | "-e" if !shell => return None,
-            "--rcfile" | "--init-file" | "-O" | "-o" | "+O" | "+o" if shell => {
-                args.next()?;
-            }
-            "--noprofile" | "--norc" if shell => {}
-            _ if shell
-                && arg.strip_prefix(['-', '+']).is_some_and(|flags| {
-                    flags
-                        .bytes()
-                        .all(|flag| b"abefhiklmnptuvxBCHPT".contains(&flag))
-                }) => {}
-            "run" if matches!(program.as_str(), "bun" | "deno") => {}
-            _ if arg.starts_with('-') => return None,
-            _ => return Some(arg),
+    let short_flags = b"abefhiklmnptuvxBCHPT";
+    let option = |arg: &str| match arg {
+        "--noprofile" | "--norc" | "--posix" | "--login" => true,
+        _ => arg.strip_prefix(['-', '+']).is_some_and(|flags| {
+            !flags.is_empty() && flags.bytes().all(|flag| short_flags.contains(&flag))
+        }),
+    };
+    match args {
+        [flag, command] if shell && flag == "-c" => {
+            let mut words = command.split([' ', '\t']).filter(|word| !word.is_empty());
+            let path = words.next().unwrap_or_default();
+            let literal = path
+                .bytes()
+                .all(|b| b.is_ascii_alphanumeric() || b"/._-".contains(&b));
+            literal
+                && shells.contains(&path.rsplit('/').next().unwrap_or_default())
+                && words.all(option)
         }
+        [script, ..] if !script.is_empty() && !script.starts_with(['-', '+']) => {
+            !(runner(script) || script == "run" && matches!(runtime, "bun" | "deno"))
+        }
+        _ => shell && args.iter().all(|arg| option(arg)),
     }
-    None
+}
+
+// trace:TASK-4292 | ai:codex
+#[test]
+fn task_4292_accepts_plain_terminal_chains() {
+    for terminal in [
+        "herdr|server;bash",
+        "/usr/bin/python3|/usr/bin/terminator;bash",
+        "ghostty;/bin/sh|-c|/bin/bash --posix;/bin/bash|--posix",
+    ] {
+        let chain = format!("init;{terminal};aida");
+        let chain: Vec<_> = chain.split(';').collect();
+        let pid = chain.len() as u32;
+        assert!(plain_terminal_ancestry(pid, pid - 1, |pid| {
+            let args = chain[pid as usize - 1].split('|').map(str::to_owned);
+            Some((pid - 1, args.clone().next().unwrap(), args.collect()))
+        }));
+    }
 }
 
 /// The leader of this process's POSIX session (`getsid(0)`).
