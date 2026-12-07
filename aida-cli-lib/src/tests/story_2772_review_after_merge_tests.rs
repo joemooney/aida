@@ -949,6 +949,9 @@ fn a_changed_path_that_is_not_utf8_is_refused() {
 struct Unapproved(Option<&'static str>);
 
 impl crate::land::Evidence for Unapproved {
+    fn max_rework_rounds(&self) -> std::result::Result<usize, String> {
+        Ok(3)
+    }
     fn conflict(&self, _: &crate::land::Pr) -> Result<bool, String> {
         Ok(false)
     }
