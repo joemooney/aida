@@ -14,12 +14,12 @@ description: |-
   - Six PRs with different lane failures under one red aggregate: no shared-cause finding. Three PRs with the same lane error: one finding naming that lane. Aggregate only: unknown.
 
   Size: ≤200 lines. Vendor: codex. New work: waits behind the WIP limit (advisor, 2026-12-06).
-status: InProgress
+status: Approved
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T18:32:23.278282312Z
-modified_at: 2026-12-07T07:59:51.298817565Z
+modified_at: 2026-12-07T08:00:03.073849103Z
 req_type: Bug
 tags:
 - ci
@@ -318,6 +318,15 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a24f84-5be6-75c3-a656-9c2db27c8915
+  author: joe
+  timestamp: 2026-12-07T08:00:04.070848152Z
+  session_id: 01a24f7c-724f-7ce0-80e9-0face7c03513
+  harness_version: 2.1.337 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Approved
 filed_at:
   code_sha: acbf3d6368a2fdcf5fa957475a6ca5bc575e375d
   branch: main
