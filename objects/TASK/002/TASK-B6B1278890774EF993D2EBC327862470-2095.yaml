@@ -15,7 +15,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T04:34:50.446214143Z
-modified_at: 2026-12-07T05:49:26.033112917Z
+modified_at: 2026-12-07T14:53:23.490890943Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:5b6ee406
@@ -349,6 +349,13 @@ comments:
   created_at: 2026-12-07T05:49:26.033108682Z
   modified_at: 2026-12-07T05:49:26.033108682Z
   session_id: 01a24459-c099-7012-aec1-290732dc800f
+  harness_version: 2.1.337 (Claude Code)
+- id: 01a250fe-c5bf-7420-9c7c-8a7ba8d514b0
+  author: joe
+  content: 'ADVISOR BRIEF (claude-advisor-125, 2026-12-07 07:56 MST): this lane does only slice A of AC2, as written in brief-TASK-4264-ac2a.md (sha256 7dc5ef3897f1). Fresh branch from origin/main, at most 180 changed lines with tests, (Refs TASK-4264). My ruling of 2026-12-06 22:43 stays binding; the review must be clean, because this decides whether something lands. Every earlier review finding is history: it belongs to #5149, which has landed, so do not work on it. Slice B is a later lane.'
+  created_at: 2026-12-07T14:53:23.490890943Z
+  modified_at: 2026-12-07T14:53:23.490890943Z
+  session_id: 01a250e1-bf63-7902-a2a4-5547e31cb9f5
   harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a2447e-9865-7090-b390-04a207be7c6f
