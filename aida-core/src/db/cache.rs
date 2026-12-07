@@ -2150,6 +2150,62 @@ impl Cache {
         Ok(r)
     }
 
+    // A refill acknowledges the token in SQLite with its rows. Leaving the
+    // file in place avoids a compare-and-unlink race with a new writer.
+    // trace:BUG-2861 | ai:codex
+    pub(super) fn dirty_token(path: &Path) -> std::io::Result<Option<String>> {
+        use std::io::{ErrorKind, Read};
+        let mut options = std::fs::OpenOptions::new();
+        options.read(true);
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::OpenOptionsExt;
+            options.custom_flags(libc::O_NOFOLLOW | libc::O_NONBLOCK);
+        }
+        let file = match options.open(super::cache_lock::cache_sidecar_path(path, "dirty")) {
+            Ok(file) => file,
+            Err(err) if err.kind() == ErrorKind::NotFound => return Ok(None),
+            Err(err) => return Err(err),
+        };
+        if !file.metadata()?.is_file() {
+            return Err(ErrorKind::InvalidData.into());
+        }
+        let mut bytes = Vec::new();
+        file.take(4096).read_to_end(&mut bytes)?;
+        let mut token = String::from_utf8_lossy(&bytes).into_owned();
+        // Distinguish an empty file from the old empty acknowledgement.
+        if token.is_empty() || token.starts_with(':') {
+            token.insert(0, ':');
+        }
+        Ok(Some(token))
+    }
+
+    pub(super) fn mark_dirty(&self) -> Result<()> {
+        use std::io::Write;
+        let path = super::cache_lock::cache_sidecar_path(&self.path, "dirty");
+        let parent = path
+            .parent()
+            .filter(|p| !p.as_os_str().is_empty())
+            .unwrap_or(Path::new("."));
+        let mut file = tempfile::NamedTempFile::new_in(parent)?;
+        file.write_all(Uuid::new_v4().to_string().as_bytes())?;
+        file.as_file().sync_all()?;
+        file.persist(&path)?;
+        #[cfg(unix)]
+        std::fs::File::open(parent)?.sync_all()?;
+        Ok(())
+    }
+
+    fn dirty_projection(path: &Path, conn: &Connection) -> bool {
+        match Self::dirty_token(path) {
+            Ok(None) | Err(_) => false,
+            Ok(Some(token)) => {
+                let sql = "SELECT value FROM cache_meta WHERE key = 'dirty_token'";
+                conn.query_row(sql, [], |r| r.get::<_, String>(0)).ok() != Some(token)
+            }
+        }
+    }
+
     /// The store HEAD the cached rows were built from. `None` (stale) while a
     /// schema migration is pending: the recorded SHA still describes the old
     /// tables a concurrent reader may be using, but not a projection THIS
@@ -2166,9 +2222,14 @@ impl Cache {
         if self.migration_pending() {
             return Ok(None);
         }
-        Ok(self
-            .get_meta(META_KEY_SOURCE_HEAD_SHA)?
-            .filter(|head| head != INVALIDATED_SOURCE_HEAD))
+        Ok(Self::recorded_source_head(&self.path, &self.conn()))
+    }
+
+    /// Read the projection stamp on a caller-owned SQLite connection.
+    pub fn recorded_source_head(path: &Path, conn: &Connection) -> Option<String> {
+        let sql = "SELECT value FROM cache_meta WHERE key = 'source_head_sha'";
+        let head = conn.query_row(sql, [], |r| r.get::<_, String>(0)).ok()?;
+        (head != INVALIDATED_SOURCE_HEAD && !Self::dirty_projection(path, conn)).then_some(head)
     }
 
     /// True when `open()` deferred a schema migration into the next rebuild
@@ -2293,7 +2354,7 @@ impl Cache {
         source_head_sha: &str,
         redo_generation: &str,
         force_drop: bool,
-        fence: Option<(u64, Option<&Path>)>,
+        fence: Option<(u64, Option<&Path>, Option<&str>)>,
     ) -> Result<usize> {
         // The detached refresh worker's runtime cap is sized from the last
         // full rebuild, so each rebuild records its own duration (TASK-1527).
@@ -2367,11 +2428,11 @@ impl Cache {
                     // The flock is an optimization; SQLite serializes this check
                     // with the rows, including on filesystems with incoherent flock.
                     // trace:TASK-1526 | ai:codex
-                    if let Some((expected, _)) = fence {
+                    if let Some((expected, _, _)) = fence {
                         anyhow::ensure!(projection_generation(&tx)? == expected, ProjectionChanged);
                     }
                     let drop_first = force_drop || schema_migration_needed(&tx);
-                    if let Some((_, Some(store_path))) = fence.filter(|_| !drop_first) {
+                    if let Some((_, Some(store_path), _)) = fence.filter(|_| !drop_first) {
                         let recorded_generation: Option<String> = tx
                             .query_row(
                                 "SELECT value FROM cache_meta WHERE key = 'redo_generation'",
@@ -2380,6 +2441,7 @@ impl Cache {
                             )
                             .optional()?;
                         if recorded_generation.as_deref().unwrap_or_default() == redo_generation
+                            && !Self::dirty_projection(&self.path, &tx)
                             && refresh_head_reached(&tx, source_head_sha, store_path)?
                         {
                             return Ok(tx.query_row(
@@ -2423,6 +2485,9 @@ impl Cache {
                     }
                     // TASK-1515: stamp freshness in the SAME transaction as the rows.
                     set_meta_on(&tx, META_KEY_SOURCE_HEAD_SHA, source_head_sha)?;
+                    if let Some(dirty) = fence.and_then(|(_, _, dirty)| dirty) {
+                        set_meta_on(&tx, "dirty_token", dirty)?;
+                    }
                     // The generation labels these exact rows, atomically with HEAD.
                     // trace:TASK-3223 | ai:codex
                     set_meta_on(&tx, "redo_generation", redo_generation)?;
@@ -2472,7 +2537,7 @@ impl Cache {
         head: &str,
         store_path: &Path,
     ) -> Result<usize> {
-        let fence = (self.projection_generation()?, Some(store_path));
+        let fence = (self.projection_generation()?, Some(store_path), None);
         self.rebuild_with_redo(store, head, "", false, Some(fence))
     }
 
@@ -2547,6 +2612,9 @@ impl Cache {
                     return Ok(false);
                 }
                 // trace:TASK-1526 | ai:codex
+                if Self::dirty_projection(&self.path, &tx) {
+                    return Ok(false);
+                }
                 if refresh_head_reached(&tx, to_head, store_path)? {
                     return Ok(true);
                 }

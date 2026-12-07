@@ -2228,7 +2228,7 @@ fn agent_resume_adapter_args_are_vendor_specific() {
 
 // trace:STORY-790 | ai:codex
 #[test]
-fn parses_agent_ls_ended_flag() {
+fn task_4334_parses_agent_ls_ended_and_mail_flags() {
     let cli = crate::TEST_CLI
         .try_parse_from(["aida", "agent", "ls", "--ended"])
         .unwrap();
@@ -2238,11 +2238,20 @@ fn parses_agent_ls_ended_flag() {
                 all: false,
                 stale: false,
                 ended: true,
+                mail: false,
             },
     } = cli.command.registered::<crate::agent_launch::AgentArgs>()
     else {
         panic!("expected agent ls command");
     };
+    for name in ["list", "ls"] {
+        let args = ["aida", "agent", name, "--mail", "--format", "json"];
+        assert!(crate::TEST_CLI.try_parse_from(args).is_ok());
+        for flag in ["--stale", "--ended"] {
+            let args = ["aida", "agent", name, "--mail", flag];
+            assert!(crate::TEST_CLI.try_parse_from(args).is_err());
+        }
+    }
 }
 
 #[test]
@@ -5275,9 +5284,9 @@ fn task_117_agent_list_and_aliases_keep_their_flags_and_avoid_launch_rewrite() {
                 .registered::<crate::agent_launch::AgentArgs>()
                 .inner;
             let (all, stale, ended) = match parsed {
-                AgentCommand::List { all, stale, ended } if name != "status" => {
-                    (*all, *stale, *ended)
-                }
+                AgentCommand::List {
+                    all, stale, ended, ..
+                } if name != "status" => (*all, *stale, *ended),
                 AgentCommand::Status { all, stale, ended } if name == "status" => {
                     (*all, *stale, *ended)
                 }

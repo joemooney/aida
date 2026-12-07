@@ -3109,6 +3109,15 @@ impl Forge for GitHubForge {
                             }
                         };
                     if parsed.iter().any(|step| step.failed) {
+                        // trace:BUG-2866 | ai:codex
+                        // gh --log-failed omits cancelled jobs and cancelled steps.
+                        let conclusion = job["conclusion"].as_str();
+                        let needs_full_log = conclusion == Some("cancelled")
+                            || (conclusion == Some("timed_out")
+                                && job["steps"].as_array().into_iter().flatten().any(|row| {
+                                    row["completed_at"].is_string()
+                                        && row["conclusion"].as_str() == Some("cancelled")
+                                }));
                         let log = job["id"].as_u64().and_then(|id| {
                             self.landing_gh(&[
                                 "run",
@@ -3116,7 +3125,11 @@ impl Forge for GitHubForge {
                                 &run,
                                 "--job",
                                 &id.to_string(),
-                                "--log-failed",
+                                if needs_full_log {
+                                    "--log"
+                                } else {
+                                    "--log-failed"
+                                },
                             ])
                             .ok()
                             .filter(|log| log.status.success())
@@ -3124,7 +3137,7 @@ impl Forge for GitHubForge {
                         if let Some(log) = log {
                             let body = String::from_utf8_lossy(&log.stdout);
                             for step in parsed.iter_mut().filter(|step| step.failed) {
-                                step.error = crate::landing_health::error_line(&body, &step.name);
+                                step.error = crate::landing_health::error_lines(&body, &step.name);
                             }
                         }
                     }
@@ -4107,6 +4120,7 @@ impl Forge for GitLabForge {
                         successful: false,
                         required: true,
                         error: "unknown (job trace unavailable)".into(),
+                        aggregate: false,
                     };
                     // trace:BUG-2685 | ai:codex — trace output only enriches job evidence.
                     let trace = job["id"].as_u64().and_then(|id| {
@@ -4118,7 +4132,7 @@ impl Forge for GitLabForge {
                         .filter(|out| out.status.success())
                     });
                     if let Some(out) = trace {
-                        step.error = crate::landing_health::error_line(
+                        step.error = crate::landing_health::error_lines(
                             &String::from_utf8_lossy(&out.stdout),
                             "",
                         );

@@ -1401,6 +1401,67 @@ mod tests {
         }
     }
 
+    #[test]
+    fn task_4334_mail_rows_use_resolvable_addresses_for_live_agents() {
+        use crate::agent_registry_root::{agent_mail_rows, render_agent_mail_table};
+
+        let root = tempfile::tempdir().unwrap();
+        let project = root.path();
+        let identity = aida_core::proc_identity::ProcIdentity::capture(std::process::id()).unwrap();
+        for (id, name, seat) in [
+            ("a", Some("worker-01"), Some(" Intake ")),
+            ("b", Some(" Worker-02 "), None),
+            ("c", None, None),
+            ("d", Some("worker-04"), Some("intake")),
+            ("e", Some("implementer"), None),
+            ("f", None, None),
+        ] {
+            let mut agent = entry(project, id, name, None);
+            agent.pid_start = Some(identity.legacy().start);
+            agent.seat = seat.map(str::to_string);
+            agent.ended_at = (id == "f").then_some(agent.started_at);
+            agent_registry::write_entry(project, &agent).unwrap();
+            if seat.is_some() {
+                crate::mailbox_resolver::reserve_test_reader(project, &agent);
+            }
+        }
+
+        let directory = crate::mailbox_resolver::RecipientDirectory::load(
+            project,
+            &project.join(".aida-store"),
+        )
+        .unwrap();
+        let ctx = agent_registry::AgentClassifyContext::new(Utc::now(), 30, Vec::new());
+        let rows = agent_mail_rows(project, &ctx, &directory, "test-host");
+        let json = serde_json::to_value(&rows).unwrap();
+        assert_eq!(
+            json[0],
+            serde_json::json!({
+                "address": "seat:intake", "handle": "worker-01", "role": "implementer",
+                "host": "test-host", "status": "busy"
+            })
+        );
+        assert_eq!(
+            json.as_array()
+                .unwrap()
+                .iter()
+                .map(|r| r["address"].as_str().unwrap())
+                .collect::<Vec<_>>(),
+            ["seat:intake", "Worker-02", "-", "seat:intake", "-"]
+        );
+        for address in ["seat:intake", "Worker-02"] {
+            let resolved = directory.resolve_send(address, false).unwrap();
+            assert_eq!(resolved.address, address);
+            if let Some(cohort) = resolved.cohort {
+                assert_eq!(cohort.readers.len(), 2);
+            }
+        }
+        let table = render_agent_mail_table(&rows).unwrap();
+        assert!(table.starts_with("ADDRESS is the value accepted by `aida mailbox send --to`.\n"));
+        assert!(table.contains("seat:intake has 2 live holders. Mail reaches each"));
+        assert!(table.ends_with("Only agents on this host are listed.\n"));
+    }
+
     fn req<'a>(explicit: Option<&'a str>, sid: Option<&'a str>) -> HandleRequest<'a> {
         HandleRequest {
             agent_type: "claude",

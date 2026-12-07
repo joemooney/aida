@@ -60,6 +60,107 @@ pub(crate) fn agent_ls(show_all: bool, stale_only: bool, ended_only: bool) -> Re
     agent_ls_in(&project_root, show_all, stale_only, ended_only)
 }
 
+// trace:TASK-4334 | ai:codex
+#[derive(serde::Serialize)]
+pub(crate) struct AgentMailRow {
+    address: String,
+    handle: String,
+    role: String,
+    host: String,
+    status: &'static str,
+}
+
+pub(crate) fn agent_mail_rows(
+    project: &std::path::Path,
+    ctx: &agent_registry::AgentClassifyContext,
+    directory: &crate::mailbox_resolver::RecipientDirectory,
+    host: &str,
+) -> Vec<AgentMailRow> {
+    agent_registry::list_agent_views(project, ctx)
+        .into_iter()
+        .filter(|agent| {
+            agent.status != agent_registry::AgentStatus::Stale
+                && agent.liveness.is_process()
+                && agent.source != "role-enter"
+        })
+        .map(|agent| {
+            let handle = ls_handle_cell(agent.name.as_deref());
+            let address = agent
+                .seat
+                .as_deref()
+                .and_then(aida_core::mailbox_identity::seat_address)
+                .filter(|seat| directory.resolve_send(seat, false).is_ok())
+                .or_else(|| {
+                    // Resolve both spellings so a reserved alias or ambiguous handle
+                    // cannot be advertised as this agent's private inbox.
+                    [agent.id.as_str(), handle.as_str()]
+                        .into_iter()
+                        .all(|target| {
+                            directory.resolve_send(target, false).is_ok_and(|resolved| {
+                                resolved.cohort.is_none() && resolved.address == handle
+                            })
+                        })
+                        .then(|| handle.clone())
+                })
+                .unwrap_or_else(|| "-".to_string());
+            AgentMailRow {
+                address,
+                handle,
+                role: agent.role.unwrap_or_else(|| "-".to_string()),
+                host: host.to_string(),
+                status: agent.status.as_str(),
+            }
+        })
+        .collect()
+}
+
+pub(crate) fn render_agent_mail_table(rows: &[AgentMailRow]) -> Result<String> {
+    use std::fmt::Write;
+
+    let mut table = String::from("ADDRESS is the value accepted by `aida mailbox send --to`.\n");
+    let mut seat_counts = std::collections::BTreeMap::new();
+    table.push_str("ADDRESS                  HANDLE                       ROLE           HOST             STATUS\n");
+    for row in rows {
+        let AgentMailRow {
+            address,
+            handle,
+            role,
+            host,
+            status,
+        } = row;
+        writeln!(
+            table,
+            "{address:<24} {handle:<28} {role:<14} {host:<16} {status}"
+        )?;
+        if address.starts_with("seat:") {
+            *seat_counts.entry(address.as_str()).or_insert(0) += 1;
+        }
+    }
+    for (seat, count) in seat_counts.into_iter().filter(|(_, count)| *count > 1) {
+        writeln!(
+            table,
+            "{seat} has {count} live holders. Mail reaches each holder with a registered inbox."
+        )?;
+    }
+    table.push_str("Only agents on this host are listed.\n");
+    Ok(table)
+}
+
+pub(crate) fn agent_ls_mail() -> Result<()> {
+    let project = main_worktree_root_from(&find_aida_project_root_from(&std::env::current_dir()?)?);
+    let ctx = build_agent_classify_context(&project, &list_leases(&project)).for_display();
+    let directory =
+        crate::mailbox_resolver::RecipientDirectory::load(&project, &project.join(".aida-store"))?;
+    let host = sysinfo::System::host_name().unwrap_or_else(|| "-".to_string());
+    let rows = agent_mail_rows(&project, &ctx, &directory, &host);
+    if output_format_is_json() {
+        println!("{}", serde_json::to_string_pretty(&rows)?);
+    } else {
+        print!("{}", render_agent_mail_table(&rows)?);
+    }
+    Ok(())
+}
+
 /// [`agent_ls`] for an explicit main-checkout root, so a test never resolves
 /// it from the process cwd.
 // trace:STORY-B6B1278890774EF993D2EBC327862470-100 | ai:claude
