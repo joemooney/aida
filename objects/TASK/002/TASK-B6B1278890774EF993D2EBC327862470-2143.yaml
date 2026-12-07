@@ -19,7 +19,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T14:41:27.565197466Z
-modified_at: 2026-12-07T17:34:09.567591096Z
+modified_at: 2026-12-07T17:54:52.831801882Z
 req_type: Task
 tags:
 - landing
@@ -35,6 +35,30 @@ comments:
   modified_at: 2026-12-07T14:48:07.893950930Z
   session_id: 01a250e1-bf63-7902-a2a4-5547e31cb9f5
   harness_version: 2.1.337 (Claude Code)
+- id: 01a251a4-edbb-7f11-adf0-3f9dfb9719b9
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: 132c117531b5310bd14a89e225058e6b4d20771f. Reviewed the merge-base diff against origin/main, the native working diff, and the untracked-file inventory. The task patch contains 54 additions and six deletions on origin/integration.
+
+    - AC1: [evidence: behavioral-test] PASS. The parser uses the review-gated default before reading the promotion override. The invalid-value test checks green-main and the fallback warning, and the promotion fixture exercises a missing setting. See aida-cli-lib/src/landing_policy.rs:312 and :753, and aida-cli-lib/src/tests/dev_build_tests.rs:736.
+    - AC2: [evidence: behavioral-test] PASS. The policy tests exercise explicit clean-main and no-new-failures in review-gated mode and clean-main behavior with absent and invalid landing inputs in CI-gated mode. See aida-cli-lib/src/landing_policy.rs:680, :716, and :753.
+    - AC3: [evidence: behavioral-test] PASS. The production build steps read the fixture’s committed config. The mock forge reports a red HEAD and a green parent. The test checks the CI failure, the last green SHA, and each live binary’s bytes. See aida-cli-lib/src/dev_build.rs:229 and aida-cli-lib/src/tests/dev_build_tests.rs:736.
+
+    Adversarial probes
+
+    1. The enum parser still owns normalization and accepted spellings. The warning uses the same effective enum value as the promotion dispatcher, while origin comes from the explicit and invalid key lists.
+    2. Missing TOML keys, invalid strings, and values of the wrong type have distinct parse outcomes. The review-gated fixture pins its config at the local origin/main ref. Both mock forge responses carry the requested SHA.
+    3. The policy handles zero or one override per key. TOML rejects duplicate definitions. The promotion fixture checks two commits and every live binary.
+    4. The selected suite exercises an empty invalid setting, a non-string setting, red CI at the swap, and unreadable CI. The new refusal test runs in an exact isolated test child and uses temporary live paths. The structural manifest classifies it as a behavioral test.
+    5. The change tightens eligibility for ordinary live promotions with review-gated defaults. The checkout and CI checks still decide promotion, and the selected suite exercises refusal for red or unreadable CI and for dirty builds under green-main. A valid explicit override comes from the existing trusted config reader. Existing tests retain their assertions and selection.
+
+    Validation at writing time: the targeted landing suite passed 26 tests, and the shared CI guards passed 56 tests. Formatting and the 369-test ratchet manifest check passed. The CLI guard and FAST gate jobs are still in the launcher queue or running. Independent review is pending at the host-published head.
+  created_at: 2026-12-07T17:54:52.831801882Z
+  modified_at: 2026-12-07T17:54:52.831801882Z
+  session_id: 01a25190d97c
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a250f4-de2a-7e50-a92a-5c5408eb5b9a
   author: joe
