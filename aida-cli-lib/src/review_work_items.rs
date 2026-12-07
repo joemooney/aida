@@ -266,13 +266,9 @@ fn user_config_path() -> Option<PathBuf> {
             return Some(base.join("aida/review-work-items.toml"));
         }
     }
-    let home = env.var("HOME").ok()?;
-    let home_path = Path::new(home.trim());
-    if home_path.is_absolute() {
-        Some(home_path.join(".config/aida/review-work-items.toml"))
-    } else {
-        None
-    }
+    let home = aida_core::home::home_dir()?;
+    home.is_absolute()
+        .then(|| home.join(".config/aida/review-work-items.toml"))
 }
 
 /// Load operator config strictly verifying it is a non-symlink regular file owned by
