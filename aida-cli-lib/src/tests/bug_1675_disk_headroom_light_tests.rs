@@ -408,9 +408,42 @@ fn bug_2681_scheduled_floor_breach_reclaims_lane_overlay() {
         .unwrap()
         .success());
     let overlay = root.join("target/lane-overlay/ended");
-    std::fs::create_dir_all(&overlay).unwrap();
-    std::fs::write(overlay.join("cache"), "build output").unwrap();
-    let _view = crate::worktree_lifecycle_gc::test_proc::inspectable();
+    // trace:BUG-b6b1278890774ef993d2ebc327862470-585.ac3111ff BUG-b6b1278890774ef993d2ebc327862470-585.ac862d5f | ai:codex
+    use crate::worktree_lifecycle_gc::{test_overlay_report_and_apply, test_proc};
+    use std::os::unix::fs::PermissionsExt;
+    let outside = root.join("outside");
+    std::fs::create_dir(&outside).unwrap();
+    std::fs::set_permissions(&outside, std::fs::Permissions::from_mode(0o400)).unwrap();
+    let seed = || {
+        let scratch = overlay.join("work/work");
+        std::fs::create_dir_all(&scratch).unwrap();
+        std::fs::write(overlay.join("cache"), "build output").unwrap();
+        std::os::unix::fs::symlink(&outside, scratch.join("link")).unwrap();
+        std::fs::set_permissions(&scratch, std::fs::Permissions::from_mode(0)).unwrap();
+    };
+    seed();
+    let shared = "23 1 0:1 / / rw - tmpfs tmpfs rw\n";
+    let _view = test_proc::denied_cwd(shared);
+    let caller = test_proc::root().join("self/mountinfo");
+    let private = test_proc::root().join("4294967294/mountinfo");
+    let extra = format!("{shared}24 23 0:2 / /private rw - tmpfs tmpfs rw\n");
+    let mounted = format!("{shared}24 23 0:2 / /elsewhere rw - overlay overlay rw\n");
+    for (own, other) in [
+        (shared, extra.as_str()),
+        (shared, shared.trim_end()),
+        (&mounted, &mounted),
+    ] {
+        std::fs::write(&caller, own).unwrap();
+        std::fs::write(&private, other).unwrap();
+        test_overlay_report_and_apply(root, false);
+        assert_eq!(floor_reclaim(root), 0);
+    }
+    std::fs::write(caller, shared).unwrap();
+    std::fs::remove_file(&private).unwrap();
+    test_overlay_report_and_apply(root, false);
+    std::fs::write(private, shared).unwrap();
+    test_overlay_report_and_apply(root, true);
+    seed();
     // trace:BUG-2684 | ai:codex
     let report = disk_headroom_light_report_finish(
         root,
@@ -429,13 +462,15 @@ fn bug_2681_scheduled_floor_breach_reclaims_lane_overlay() {
         || floor_reclaim(root),
         |_, _| (0, Vec::new()),
     );
+    let mode = std::fs::metadata(&outside).unwrap().permissions().mode();
+    assert_eq!(mode & 0o777, 0o400);
     assert!(!overlay.exists());
     assert!(report.findings.is_empty(), "{:?}", report.findings);
     // A reclaim that restored the floor still reports and logs what it freed.
     // trace:BUG-2684 | ai:claude
-    assert_eq!(report.floor_reclaim_freed_bytes, Some(12));
+    assert!(report.floor_reclaim_freed_bytes.unwrap() >= 12);
     let logged = crate::disk_emergency::last_reclaim(root).expect("floor reclaim logged");
-    assert_eq!(logged.freed_bytes, 12);
+    assert_eq!(Some(logged.freed_bytes), report.floor_reclaim_freed_bytes);
     assert_eq!(logged.stopped, "floor-restored");
 }
 
