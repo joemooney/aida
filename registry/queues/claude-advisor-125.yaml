@@ -15,14 +15,6 @@
   for_role: reviewer
   added_by_machine: imac
 - user_id: claude-advisor-125
-  requirement_id: 01a24e68-0d51-7e50-b26c-77f96d7cfa7b
-  position: 21000
-  added_by: claude-advisor-125
-  note: auto-queued by `aida pr` ((no-sess); covers 1 spec
-  added_at: 2026-12-07T02:54:31.010518858Z
-  for_role: reviewer
-  added_by_machine: imac
-- user_id: claude-advisor-125
   requirement_id: 01a24e75-5141-7ab0-b5b8-3d558eec4071
   position: 22000
   added_by: claude-advisor-125
