@@ -1,0 +1,35 @@
+id: 01a250f6-adc4-7463-bca8-3107e01d0c49
+spec_id: TASK-b6b1278890774ef993d2ebc327862470-2145
+title: 'BUG-2844 criterion 2: worktree dismiss refuses a main checkout and a seat in use'
+description: |
+  Part of BUG-2844 (its criterion 2). The SKETCH of 2026-12-07 05:57 and the ADVISOR SIGNOFF of 06:06 on that bug are binding. It has its own ID because AIDA puts old review findings of BUG-2844 (from the landed #5294) in front of the brief as the lane's main task. The first lane followed those and published #5362 instead of this change.
+
+  Problem: `aida worktree dismiss <path>` refuses a main checkout only late, after it has already written an archive ref, and it does not check for a live lease. Every refusal exits 0.
+
+  ## Acceptance
+  - AC1: [evidence: behavioral-test] A path that is or contains the main checkout or the home folder, has a real `.aida-store` folder, or cannot be read is refused before anything is written. The check is repeated directly before the removal, on the same folder.
+  - AC2: [evidence: behavioral-test] A seat with a live lease or an unreadable lease list is kept, with its lease. An unknown owner is allowed only if the process list could be read and no process works in the folder; the message then names the salvage.
+  - AC3: [evidence: behavioral-test] With a path given, every refusal exits nonzero. `--category` still skips and exits 0.
+  - AC4: [evidence: behavioral-test] A failed salvage keeps the seat and the lease. Leases are released only after the removal, and only the ones that were judged.
+
+  Not part of this: a force option, and any change to `seat_clone::destroy`, the salvage or the sandbox command.
+
+  About 120 changed lines, tests included. Base: integration. It deletes folders, so it needs a clean independent review before it lands.
+status: Draft
+priority: High
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-07T14:44:33.348417873Z
+modified_at: 2026-12-07T14:44:33.348417873Z
+req_type: Task
+tags:
+- worktree
+filed_at:
+  code_sha: 35cf1016def7800bd19874026078afb99eea4af5
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: 35cf1016def
+  vendor: claude
+  session: 01a250ee-b024-74b2-abe2-e33a98dff9fe
+  harness_version: 2.1.337 (Claude Code)
