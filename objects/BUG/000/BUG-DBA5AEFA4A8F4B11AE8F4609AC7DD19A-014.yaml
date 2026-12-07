@@ -25,7 +25,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T03:50:27.341891786Z
-modified_at: 2026-12-07T14:49:44.824204699Z
+modified_at: 2026-12-07T14:58:59.374035514Z
 req_type: Bug
 tags:
 - intent
@@ -99,6 +99,12 @@ comments:
   modified_at: 2026-12-07T14:49:44.824204699Z
   session_id: 01a250c1c873
   harness_version: codex-cli 0.167.0
+- id: 01a25103-e4ae-7092-8bb5-a5b0f7af76e7
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `bug-intent-one-write-2` at head `35cf1016def7800bd19874026078afb99eea4af5`.'
+  created_at: 2026-12-07T14:58:59.374031584Z
+  modified_at: 2026-12-07T14:58:59.374031584Z
+  session_id: 01a250c1c873
 history:
 - id: 01a24ed7-465a-75e1-b12c-6bb0d9ca805e
   author: dirtlab
