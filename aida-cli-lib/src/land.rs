@@ -1627,7 +1627,7 @@ fn summarize_github_rollup(
             }
         });
         selection.verify_marker(row["name"].as_str().unwrap_or_default(), id.as_deref())?;
-        if !id.is_some_and(|id| selection.owned.contains(&id)) {
+        if !selection.replaces_raw(id.as_deref()) {
             kept.push(row.clone());
         }
     }
@@ -1650,6 +1650,13 @@ fn summarize_github_rollup(
         }
     }
     let mut ci = ci_of_checks(&kept);
+    let has_ci = selection
+        .selected
+        .iter()
+        .any(|run| run.path == ".github/workflows/ci.yml");
+    if !has_ci && matches!(ci, Ci::Green | Ci::None) {
+        ci = Ci::Pending;
+    }
     if ci == Ci::Pending {
         if let Some(detail) = kept
             .iter()

@@ -13,6 +13,7 @@
 //! everything else.
 // trace:BUG-B6B1278890774EF993D2EBC327862470-057 | ai:claude
 
+use crate::{forge::ChangeState, gate::ledger::ChangeKey};
 use chrono::{DateTime, Utc};
 
 /// The first non-empty line of a comment, lowercased, with leading markdown
@@ -448,6 +449,64 @@ impl ReviewResult<String> {
     }
 }
 
+fn findings_change(block: &str) -> Option<ChangeKey> {
+    let header = block.lines().next()?.strip_suffix("):")?;
+    let header = header.strip_prefix(crate::review_verdict_display::FINDINGS_BLOCK_PREFIX)?;
+    let (kind @ ("PR" | "MR"), number) = header.split_once(" #")? else {
+        return None;
+    };
+    ChangeKey::parse(&format!("{kind}-{number}")).filter(|key| key.number > 0)
+}
+
+// trace:BUG-2891 | ai:codex
+fn durable_findings<'a>(
+    inputs: &PickupInputs<'a>,
+    history: &mut Vec<String>,
+    finished: &mut std::collections::HashSet<ChangeKey>,
+) -> Option<&'a aida_core::Comment> {
+    let mut findings = flatten(inputs.spec_comments);
+    findings.retain(|c| crate::review_verdict_display::is_findings_block(&c.content));
+    findings.sort_by_key(|c| c.created_at);
+    findings.into_iter().rev().find(|comment| {
+        let Some(key) = findings_change(&comment.content) else {
+            return true;
+        };
+        if !finished.insert(key) {
+            return false;
+        }
+        let state = (finished.len() <= 5)
+            .then(|| (inputs.change_state)(key))
+            .flatten();
+        if state == Some(ChangeState::Open)
+            || (state.is_none() && inputs.selected_change == Some(key))
+        {
+            finished.remove(&key);
+            return true;
+        }
+        let id = key.as_key().replacen('-', " #", 1);
+        let mut notice = format!("Findings from {id} are history, not your task.");
+        if state.is_none() {
+            notice.push_str(" The change state could not be read.");
+        }
+        history.push(notice);
+        false
+    })
+}
+
+// Only history loses its round and verdict time; replies stay, including
+// advisor direction. trace:BUG-2891 | ai:claude
+fn omit_history(
+    comments: &mut [aida_core::Comment],
+    finished: &std::collections::HashSet<ChangeKey>,
+) {
+    for comment in comments {
+        if findings_change(&comment.content).is_some_and(|key| finished.contains(&key)) {
+            comment.content.clear();
+        }
+        omit_history(&mut comment.replies, finished);
+    }
+}
+
 /// Everything the queue-work pickup prompt is built from, gathered by
 /// `handle_queue_work`.
 pub(crate) struct PickupInputs<'a> {
@@ -457,6 +516,8 @@ pub(crate) struct PickupInputs<'a> {
     pub guided: bool,
     /// Local review evidence; only Unavailable permits durable-comment fallback.
     pub review_findings: ReviewResult<&'a str>,
+    pub selected_change: Option<ChangeKey>,
+    pub change_state: &'a dyn Fn(ChangeKey) -> Option<ChangeState>,
     /// The spec's comments (replies included in the tree).
     pub spec_comments: &'a [aida_core::Comment],
     /// The rework PR's conflict with main, if any.
@@ -475,14 +536,22 @@ pub(crate) fn assemble_pickup_prompt(inputs: &PickupInputs<'_>) -> String {
     // Remote lanes may have no host gate ledger. Keep the durable hand-off
     // visible as well as using it to order advisor direction.
     // trace:BUG-2509 | ai:codex
+    let mut history = Vec::new();
+    let mut eligible;
+    let mut comments = inputs.spec_comments;
     let review_findings = match inputs.review_findings {
         ReviewResult::Available(findings) => Some(findings),
         ReviewResult::ClearedByApproval => None,
-        ReviewResult::Unavailable => latest_matching(
-            inputs.spec_comments,
-            crate::review_verdict_display::is_findings_block,
-        )
-        .map(|comment| comment.content.as_str()),
+        ReviewResult::Unavailable => {
+            let mut finished = Default::default();
+            let durable = durable_findings(inputs, &mut history, &mut finished);
+            if !finished.is_empty() {
+                eligible = comments.to_vec();
+                omit_history(&mut eligible, &finished);
+                comments = &eligible;
+            }
+            durable.map(|c| c.content.as_str())
+        }
     };
     let implementer_item = !inputs.role.eq_ignore_ascii_case("reviewer")
         && !inputs.plan_only
@@ -491,7 +560,7 @@ pub(crate) fn assemble_pickup_prompt(inputs: &PickupInputs<'_>) -> String {
     // Agent gates keep the findings in the base prompt: they get no lead.
     let gate = std::env::var("AIDA_AGENT_GATE_NAME").is_ok();
     let direction = if implementer_item && !gate {
-        let mut direction = resolve_direction(inputs.spec_comments, review_findings);
+        let mut direction = resolve_direction(comments, review_findings);
         // A local clearance also retires the historical verdict timestamp.
         if matches!(inputs.review_findings, ReviewResult::ClearedByApproval) {
             if let Some((_, standing)) = &mut direction.brief {
@@ -510,9 +579,9 @@ pub(crate) fn assemble_pickup_prompt(inputs: &PickupInputs<'_>) -> String {
         inputs.guided,
         review_findings.filter(|_| !supersedes),
         if review_findings.is_some() {
-            inputs.spec_comments
+            comments
         } else {
-            &[][..]
+            &[]
         },
     );
     // trace:BUG-2380 | ai:claude
@@ -529,6 +598,11 @@ pub(crate) fn assemble_pickup_prompt(inputs: &PickupInputs<'_>) -> String {
         )
     } else {
         prompt
+    };
+    let prompt = if history.is_empty() {
+        prompt
+    } else {
+        append_before_skill_line(prompt, &history.join("\n"))
     };
     // Preserve leading slash invocations for native expansion and skill inlining.
     // Append after assembly so existing rework context ordering is unchanged.

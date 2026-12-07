@@ -173,7 +173,7 @@ fn ci_tested_recorded_responses() {
         {"why":"FULL CI is in_progress","newer":"in_progress"},
         {"why":"unavailable tier","newer":"cancelled","empty":true},
         {"why":"ambiguous CI workflow IDs","other_id":2},
-        {"why":"ambiguous CI workflow IDs","other_id":2,"label":true},
+        {"why":"ambiguous CI workflow IDs","other_id":2,"label":"skipped"},
         {"why":"invalid pinned run identity","other_id":"2"},
         {"why":"invalid pinned run identity","other_id":null},
         {"why":"ci-tier: full job is in_progress","tier_status":"in_progress"},
@@ -214,7 +214,7 @@ fn ci_tested_recorded_responses() {
         let mut runs = vec![make_run(10, "success")];
         runs.extend(case["newer"].as_str().map(|state| make_run(11, state)));
         if let Some(workflow_id) = case.get("other_id") {
-            let mut other = make_run(11, "success");
+            let mut other = make_run(11, case["label"].as_str().unwrap_or("success"));
             other["workflow_id"] = workflow_id.clone();
             other["run_number"] = json!(1);
             runs.push(other);
@@ -231,9 +231,9 @@ fn ci_tested_recorded_responses() {
                 "actions/runs/11/attempts/1/jobs" if case["empty"] == true => {
                     json!({"total_count":0,"jobs":[]})
                 }
-                "actions/runs/11/attempts/1/jobs" if case["label"] == true => {
+                "actions/runs/11/attempts/1/jobs" if case["label"] == "skipped" => {
                     json!({"total_count":1,"jobs":[{"id":1,"run_id":11,"head_sha":head,
-                        "name":"label event (CI tier unchanged)","status":"completed","conclusion":"success"}]})
+                        "name":"label event (CI tier unchanged)","status":"completed","conclusion":"skipped"}]})
                 }
                 jobs @ ("actions/runs/10/attempts/1/jobs" | "actions/runs/11/attempts/1/jobs") => {
                     let id = jobs.split('/').nth(2).unwrap().parse::<u64>()?;
