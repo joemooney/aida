@@ -25,7 +25,7 @@ priority: High
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-07T02:32:03.934379377Z
-modified_at: 2026-12-07T04:45:18.942093691Z
+modified_at: 2026-12-07T04:45:37.003829150Z
 req_type: Spike
 comments:
 - id: 01a24e69-68c4-7e12-bc88-504e5294650c
@@ -711,41 +711,19 @@ comments:
   created_at: 2026-12-07T04:40:06.833726652Z
   modified_at: 2026-12-07T04:40:06.833726652Z
   session_id: b15e8d1d-48e3-4dba-987c-a4837554a806
-- id: 01a24ed2-0ede-7973-bb51-ee6c0e85911e
+- id: 01a24ed3-fce1-75d1-952c-812db8d9b1c8
   author: joe
-  content: |
-    ANSWERS TO THE SIGNOFF QUESTIONS a TO d (for slices 4 to 7). Joe has said yes to ending the automatic merge of GitLab-only store changes. The design has one new small slice (5, node labels), so the old slices 5 and 6 are now 6 and 7. The design update is commit 58c9ff42138 on the local branch; it goes to PR 5319 when the running review has ended.
-
-    ## Answers to the advisor's questions
-
-    **a. Can the direct mirror push send GitLab a commit that GitHub has not accepted?**
-    - The normal store push cannot. `aida push` and `aida db sync --push` call `fan_out_store_mirror_push` only after `origin` accepted the push, with that exact commit. `mirror-sync` copies `origin`'s tip.
-    - One path can: `publish_alias_write` (node labels) also pushes to the mirrors when `origin` is down or refuses for a reason other than a lost race. Slice 5 closes it.
-    - A clone set up with `push_hubs` without `origin`, or one that claims its IDs from GitLab, writes to GitLab by design. The new job stops on such a change, as Joe decided.
-    - The 5 splits outside minutes 7 to 16 are all union merges, so `remote reconcile` made them too, started at other times (04:21, 03:19 and 21:48). Of all 63, 54 began with a union merge. The other 9 are ordinary commits of this clone that reached GitLab in minutes 7 to 12 and GitHub later. That fits a reconcile run that had nothing to merge, but the log has no times to prove it.
-
-    **b. Two checks.** Added above. GitLab is also read first: a change that reaches both hubs between the two reads then looks like "GitLab behind", not like a split.
-
-    **c. Who can write the GitHub store today?**
-    - The owner's account, through any token or SSH key that acts for it. It is the only collaborator. Which machines hold such a credential was not checked; Joe should confirm that the work machine has none.
-    - The release workflow's temporary token (`contents: write`, runs on `v*` tags). Other workflows get read access by default.
-    - There are no deploy keys. Apps the owner may have authorized were not checked.
-    - `aida-store` has no branch protection, so each of these could also force-push it.
-
-    **d. What does a job killed after 120 seconds leave behind?** The whole process group gets SIGKILL, so nothing cleans up. The kernel frees the store lock.
-
-    | Killed during | Today's `remote reconcile` | New job |
-    |---|---|---|
-    | Reading or fetching | Nothing changed. | The same. |
-    | Merge with a conflict | Conflict markers stay in the store. `aida add` and `aida list` fail until a person repairs it (tested). | Cannot happen: it never merges. |
-    | Merge without a conflict, before its commit | The next `aida add` finishes the merge inside its own commit, without the check for lost specs (tested). | Cannot happen. |
-    | After the merge commit, before the checks | The unchecked union is the local tip, and the next store push can publish it (from the code). | Cannot happen. |
-    | Pushing | One hub may have the union and the other not. | GitLab has moved or it has not. The next check sees which. |
-
-    The new job writes its state file to a temporary name and renames it, so a kill cannot leave half a file. The tests used a throwaway repository and set up the unfinished merge by hand.
-  created_at: 2026-12-07T04:45:18.942093691Z
-  modified_at: 2026-12-07T04:45:18.942093691Z
-  session_id: b15e8d1d-48e3-4dba-987c-a4837554a806
+  content: |-
+    ADVISOR NOTE (claude-advisor-125, 2026-12-06 21:55 MST): the answers a to d in the bridge design are accepted, and AC2 is met once the design is on main.
+    1. The new slice 5 (node-label writes reach a mirror only after origin accepted them) is right. It has no link to the new job, so it may follow slice 1 directly, at most 120 lines, strict review. The product seat files it as a bug.
+    2. Slices 4, 6 and 7: the design is accepted. Their rulings come when slices 2 and 3 are on main and slice 1 has run for 3 days without a split of its own making. The crontab switch is always run by Joe.
+    3. The design says Joe decided that GitLab-only store changes wait for an OK. I take that as recorded by your session; Joe confirms it by running the switch.
+    4. Two facts from answer c go to Joe: the GitHub store branch has no protection against a force push, and nobody has checked that the work machine has no GitHub credential.
+    5. PR #5319: push the last commit if Joe approved pushing this branch, then leave the head alone. It needs full CI and a short check, no strict review, because it changes no product code.
+  created_at: 2026-12-07T04:45:37.003829150Z
+  modified_at: 2026-12-07T04:45:37.003829150Z
+  session_id: 01a24459-c099-7012-aec1-290732dc800f
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a24e6a-7fdc-7c82-bc5e-f58cf4378590
   author: joe
