@@ -16,7 +16,7 @@ priority: High
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-07T02:32:11.110427479Z
-modified_at: 2026-12-07T10:17:57.413649945Z
+modified_at: 2026-12-07T13:45:17.435587385Z
 req_type: Task
 comments:
 - id: 01a24f8c-fd04-7862-b649-1976805522ed
@@ -37,6 +37,15 @@ comments:
   created_at: 2026-12-07T10:17:57.413649945Z
   modified_at: 2026-12-07T10:17:57.413649945Z
   session_id: 01a24fe1-c7c7-79f1-b1a0-f380fb10b342
+  harness_version: 2.1.337 (Claude Code)
+- id: 01a250c0-6c82-7150-bcaa-483045d6f340
+  author: joe
+  content: |
+    ADVISOR SIGNOFF (2026-12-07 06:45 MST): this task may start. #5351 is on main and closes both gaps from the 03:22 note, so the brief's condition becomes "#5351 is on main". Still at most 200 lines, default always, and nothing calls it.
+    The label-only run problem is fixed first, as its own PR of about 40 lines on main, with an independent review. In latest_runs_at, a ci.yml run is ignored only if ALL of these hold: the event is pull_request, the run is completed with the conclusion "skipped", it has at least one job, and every job is completed and skipped. Every other run without a tier still stops with an error. An ignored run is never proof and never replaces an older or newer run. Tests: the real job names of run 47828405000, one job that is not skipped, no jobs, another event, a run that is still running. Slice 3 waits for that fix.
+  created_at: 2026-12-07T13:45:17.435587385Z
+  modified_at: 2026-12-07T13:45:17.435587385Z
+  session_id: 01a250b0-c154-7951-b74d-437463dafa42
   harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a2508a-3ba7-7193-a1e6-a8a8c80d6686
