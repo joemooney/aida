@@ -7577,21 +7577,37 @@ pub(crate) fn pr_state_batch(
     root: &Path,
     timeout: std::time::Duration,
 ) -> Result<Vec<serde_json::Value>> {
-    read_pr_batch(root, timeout, "")
+    read_pr_batch(root, timeout, "", pr_state_output)
+}
+
+pub(crate) type BatchOutput = fn(Command, std::time::Duration) -> Result<std::process::Output>;
+
+pub(crate) fn pr_state_output(
+    cmd: Command,
+    timeout: std::time::Duration,
+) -> Result<std::process::Output> {
+    crate::command_output_with_timeout(cmd, timeout).context("PR state probe failed or timed out")
+}
+
+/// The host and project that `origin` names.
+// trace:BUG-2873 | ai:claude
+pub(crate) fn origin_repository(root: &Path) -> Option<(String, String)> {
+    let url = origin_url(root)?;
+    Some((forge_host_of(&url)?, project_path_of(&url)?))
 }
 
 pub(crate) fn read_pr_batch(
     root: &Path,
     timeout: std::time::Duration,
     extra: &str,
+    output: BatchOutput,
 ) -> Result<Vec<serde_json::Value>> {
     let (host, project) = pr_state_repository(root)?;
     let mut cmd = Command::new("gh");
     pr_state_pin(&mut cmd, root, &host);
     cmd.args(["pr", "list", "--repo", &format!("{host}/{project}"), "--state", "open", "--limit", "1000", "--json",
         &format!("number,url,title,state,headRefOid,headRefName,baseRefOid,baseRefName,mergeable,mergeStateStatus,isDraft,labels,statusCheckRollup{extra}")]);
-    let out = crate::command_output_with_timeout(cmd, timeout)
-        .context("PR state probe failed or timed out")?;
+    let out = output(cmd, timeout)?;
     anyhow::ensure!(
         out.status.success(),
         "PR state forge observation failed: {}",
