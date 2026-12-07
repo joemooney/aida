@@ -538,7 +538,45 @@ pub(crate) fn merge_spec_upstream_with_overrides(
     scalar!(weight, "weight");
     scalar!(prefix_override, "prefix_override");
     // trace:BUG-2875 | ai:codex
-    scalar!(implementation_info, "implementation_info");
+    if upstream_status == local_status {
+        scalar!(implementation_info, "implementation_info");
+    } else {
+        let completed_at = |req: &Requirement| {
+            req.implementation_info
+                .as_ref()
+                .and_then(|info| info.completed_at)
+        };
+        let base_stamp = completed_at(base);
+        let without_completion = |req: &Requirement| {
+            let mut info = req.implementation_info.clone()?;
+            let had_stamp = info.completed_at.take().is_some();
+            // Stamping can create a default record, and clearing leaves it behind.
+            let stamp_only = (had_stamp || base_stamp.is_some()) && info == Default::default();
+            (!stamp_only).then_some(info)
+        };
+        merged.implementation_info = pull_scalar(
+            "implementation_info",
+            &without_completion(base),
+            &without_completion(upstream),
+            &without_completion(local),
+            &mut changes,
+        );
+        let stamp = completed_at(kept);
+        if stamp.is_some() {
+            merged
+                .implementation_info
+                .get_or_insert_default()
+                .completed_at = stamp;
+        }
+        let local_stamp = completed_at(local);
+        if local_stamp != stamp && (local_stamp.is_some() || local_stamp != base_stamp) {
+            changes.push(crate::models::FieldChange {
+                field_name: "implementation_info.completed_at".into(),
+                old_value: serde_json::to_string(&local_stamp).expect("timestamp serializes"),
+                new_value: serde_json::to_string(&stamp).expect("timestamp serializes"),
+            });
+        }
+    }
     scalar!(ai_evaluation, "ai_evaluation");
     scalar!(decision_request, "decision_request");
     scalar!(interface_changes, "interface_changes");
@@ -664,6 +702,12 @@ where
     K: Copy + Eq + std::hash::Hash,
 {
     use std::collections::HashMap;
+    if upstream == base {
+        return local.to_vec();
+    }
+    if local == base {
+        return upstream.to_vec();
+    }
     // Match repeated keys by occurrence so unrelated edits preserve legacy duplicates.
     let index = |entries: &'a [T]| {
         entries
@@ -1689,6 +1733,57 @@ mod tests {
             external_refs: _, implementation_info: _, ai_evaluation: _, attention_reason: _,
             failure_reason: _, human_only: _, decision_request: _, interface_changes: _, intent: _,
         } = make_req("base", "Draft");
+    }
+
+    #[test]
+    fn pull_merge_keeps_completion_data_with_status() {
+        let base = make_req("base", "Approved");
+        let mut rejected = base.clone();
+        rejected.set_status_from_str("Rejected");
+        let mut completed = base.clone();
+        completed.set_status_from_str("Completed");
+        let stamp = completed.implementation_info.as_ref().unwrap().completed_at;
+        assert!(stamp.is_some());
+        let (merged, fields) = merge_spec_upstream_with_overrides(&base, &rejected, &completed);
+        assert_eq!(merged.status, rejected.status);
+        assert_eq!(merged.implementation_info, None);
+        assert!(fields
+            .iter()
+            .any(|f| f == "implementation_info.completed_at"));
+        let audit = &merged.history.last().unwrap().changes[0];
+        assert_eq!(audit.old_value, serde_json::to_string(&stamp).unwrap());
+        assert_eq!(audit.new_value, "null");
+
+        for (upstream, local) in [(&completed, &rejected), (&base, &completed)] {
+            let merged = merge_spec_upstream(&base, upstream, local);
+            assert_eq!(merged.status, completed.status);
+            assert_eq!(merged.implementation_info, completed.implementation_info);
+        }
+
+        completed.implementation_info.as_mut().unwrap().implemented = true;
+        let merged = merge_spec_upstream(&base, &rejected, &completed);
+        let info = merged.implementation_info.unwrap();
+        assert!(info.implemented);
+        assert_eq!(info.completed_at, None);
+    }
+
+    #[test]
+    fn pull_merge_keeps_one_sided_list_order() {
+        let mut base = make_req("base", "Approved");
+        base.external_refs = vec!["jira:A".into(), "jira:B".into()];
+        let mut unrelated = base.clone();
+        unrelated.title = "upstream title edit".into();
+        let mut edited = base.clone();
+        for refs in [
+            ["jira:B", "jira:A"].as_slice(),
+            &["jira:C", "jira:A", "jira:B"],
+        ] {
+            edited.external_refs = refs.iter().map(|id| (*id).into()).collect();
+            for (upstream, local) in [(&unrelated, &edited), (&edited, &unrelated)] {
+                let merged = merge_spec_upstream(&base, upstream, local);
+                assert_eq!(merged.external_refs, edited.external_refs);
+            }
+        }
     }
 
     #[test]
