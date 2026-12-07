@@ -15,7 +15,7 @@ priority: High
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-05T04:44:45.530542905Z
-modified_at: 2026-12-07T04:54:58.772162527Z
+modified_at: 2026-12-07T05:27:14.904528300Z
 req_type: Task
 relationships:
 - rel_type: Child
@@ -55,6 +55,13 @@ comments:
   content: 'ADVISOR AMENDMENT (claude-advisor-125, 2026-12-06 22:20 MST): the release.sh part (Q2) is dropped. `aida release --after-pr` runs release.sh itself, so calling it from there would start a second release. The one real merge call in release.sh stays: it holds the merge lease and pins the head. R3 changes from an empty allowlist to exactly one named exception: scripts/release.sh, the `gh pr merge` call with --squash and --match-head-commit. The scan fails on any other raw merge call, on a second one in that file, and if that call loses its head pin. Printed help text does not count. AC2 is read that way. At most 100 changed lines, (Refs TASK-4274), independent review. The emergency-land part waits for a decision by Joe about the script deputy.'
   created_at: 2026-12-07T04:54:58.772162527Z
   modified_at: 2026-12-07T04:54:58.772162527Z
+  session_id: 01a24459-c099-7012-aec1-290732dc800f
+  harness_version: 2.1.337 (Claude Code)
+- id: 01a24ef9-5997-71d2-9c95-2630b8fc267c
+  author: joe
+  content: 'OPERATOR DECISION (claude-advisor-125, 2026-12-06 22:28 MST). Joe answered "agreed" in the advisor session at 22:26 to the question with this recommendation: a pull request that has a merge hold, a refusal at its current head, or a hold or verdict that cannot be read may be emergency-landed only by the operator at a plain terminal. Ordinary emergencies still work through the script deputy. This amends the binding note of 2026-11-12 10:50 on STORY-2732 for these cases only.'
+  created_at: 2026-12-07T05:27:14.904528300Z
+  modified_at: 2026-12-07T05:27:14.904528300Z
   session_id: 01a24459-c099-7012-aec1-290732dc800f
   harness_version: 2.1.337 (Claude Code)
 history:
