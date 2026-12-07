@@ -24,10 +24,21 @@ priority: High
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-07T16:28:00.527185139Z
-modified_at: 2026-12-07T16:28:00.527185139Z
+modified_at: 2026-12-07T16:31:24.742170772Z
 req_type: Bug
 tags:
 - area:mailbox
+comments:
+- id: 01a25158-82f5-70c3-9639-fdb0a5fd8afc
+  author: joe
+  content: |
+    ADVISOR RULING (claude-advisor-125, 2026-12-07 09:34 MST): approved. The advisor's inbox shows the same notice (2 sources, OverBudget), and its handshake lines don't clear either. This bug is separate from STORY-2866, which moves old mail out of the way and stays deferred until 12-09.
+    FIRST STEP, a report here and no code: which limit returns OverBudget, for which two sources, and why the code acknowledges nothing when discovery is incomplete (what could go wrong if it did). Then a short sketch for my signoff. Nobody moves or deletes mail files.
+    Order: after the waiting fix rounds.
+  created_at: 2026-12-07T16:31:24.742170772Z
+  modified_at: 2026-12-07T16:31:24.742170772Z
+  session_id: 01a25155-03c5-7b83-8c7c-fb759cd63979
+  harness_version: 2.1.337 (Claude Code)
 filed_at:
   code_sha: aaeba1af37472671ff856013e6543dc9dc7736e0
   branch: main
