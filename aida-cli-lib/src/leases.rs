@@ -2400,7 +2400,7 @@ pub(crate) fn list_leases_strict_all(
         .map(|leases| leases.into_iter().map(|(_, lease, _)| lease).collect())
 }
 
-pub(crate) type LeaseRefusalEvidence = (std::path::PathBuf, SessionLease, bool);
+pub(crate) type LeaseRefusalEvidence = (std::path::PathBuf, SessionLease, Option<bool>);
 
 /// [`list_leases_strict_all`], keeping the file each lease was read from so a
 /// refusal can name it, and classifying matching branch blockers for display.
@@ -2450,12 +2450,13 @@ fn list_leases_strict_inner(
             LeaseFileRead::Lease(snapshot) => {
                 let (lease, raw) = *snapshot;
                 // trace:TASK-3680 | ai:codex — inspect the already-read TOML for display.
-                let is_claim = refusal_branch == Some(lease.branch.as_str())
-                    && raw
-                        .parse::<toml::Table>()
-                        .ok()
-                        .and_then(|table| table.get("mcp_claim").and_then(toml::Value::as_bool))
-                        .unwrap_or_else(|| name.starts_with("mcp-claim."));
+                let is_claim = refusal_branch
+                    .filter(|branch| *branch == lease.branch)
+                    .and_then(|_| raw.parse::<toml::Table>().ok())
+                    .and_then(|table| match table.get("mcp_claim") {
+                        None => Some(name.starts_with("mcp-claim.")),
+                        Some(value) => value.as_bool(),
+                    });
                 out.push((p, lease, is_claim));
             }
             LeaseFileRead::OtherScope if !any_unparseable_is_unknown => {}
