@@ -252,14 +252,14 @@ impl LandingPolicy {
                             policy.invalid.push($key);
                             policy
                                 .warnings
-                                .push(format!("{e}; using `{}`", $ty::default().as_str()));
+                                .push(format!("{e}; using `{}`", policy.$field.as_str()));
                         }
                         None => {
                             policy.invalid.push($key);
                             policy.warnings.push(format!(
                                 "`[landing] {}` must be a string; using `{}`",
                                 $key,
-                                $ty::default().as_str()
+                                policy.$field.as_str()
                             ));
                         }
                     }
@@ -309,6 +309,10 @@ impl LandingPolicy {
         }
         read!(ci_base_freshness, CiBaseFreshness, "ci_base_freshness");
         read!(merger, Merger, "merger");
+        // trace:TASK-HOME-2143 | ai:codex
+        if policy.mode == LandingMode::ReviewGated {
+            policy.promote_from = PromoteFrom::GreenMain;
+        }
         read!(promote_from, PromoteFrom, "promote_live_binary_from");
         // trace:TASK-3912 | ai:claude
         if let Some(value) = section.get("max_prs_per_train") {
@@ -756,6 +760,15 @@ mod story2897_landing_policy_tests {
         assert_eq!(p.origin("promote_live_binary_from"), Origin::Default);
         assert_eq!(p.origin("required_checks.review_gated"), Origin::Explicit);
         assert_eq!(p.origin("required_checks.ci_gated"), Origin::Default);
+        let review = "[landing]\nmode = \"review-gated\"\n";
+        let key = "promote_live_binary_from";
+        let invalid = parse(&format!("{review}{key} = 42"));
+        assert_eq!(invalid.promote_from, PromoteFrom::GreenMain);
+        assert!(invalid.warnings[0].ends_with("using `green-main`"));
+        for explicit in [PromoteFrom::CleanMain, PromoteFrom::NoNewFailures] {
+            let p = parse(&format!("{review}{key} = \"{}\"", explicit.as_str()));
+            assert_eq!(p.promote_from, explicit);
+        }
     }
 
     #[test]
