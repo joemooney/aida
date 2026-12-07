@@ -185,6 +185,8 @@ pub(crate) struct HomeBaseSnapshot {
     pub synced_scopes: Vec<SyncedScopeSummary>,
     #[serde(default)]
     pub work_items: Vec<crate::review_work_items::WorkItemGroup>,
+    #[serde(default)]
+    pub provider_statuses: Vec<crate::review_work_items::WorkItemProviderStatus>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -1534,6 +1536,8 @@ pub(crate) fn build_home_base_snapshot(
         .as_deref()
         .and_then(|sha| crate::launch::review_tuning::committed_review_rules(root, Some(sha)).ok());
     let wi_cfg = crate::review_work_items::EffectiveWorkItemConfig::load(root, rules_cfg.as_ref());
+    let provider_statuses =
+        crate::review_work_items::build_provider_statuses(root, &forge_label, &wi_cfg);
     let work_items = crate::review_work_items::build_home_base_work_item_groups(
         root,
         &prs,
@@ -1560,6 +1564,7 @@ pub(crate) fn build_home_base_snapshot(
         forge_note,
         synced_scopes,
         work_items,
+        provider_statuses,
     })
 }
 

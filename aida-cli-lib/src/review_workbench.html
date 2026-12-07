@@ -1994,6 +1994,9 @@ let app = {
   hubTab: "auto",           // "auto" | "work-items" | "prs" | "local" | "synced"
   hubSelectedWorkItem: null,
   hubFetchingWorkItemKey: null,
+  hubWiSearch: "",
+  hubWiProvider: "all",     // "all" | "aida" | "jira" | "github" | "gitlab" | "custom" | "unlinked"
+  hubWiStatusFilter: "all", // "all" | "needs_review" | "stale" | "high_findings"
   hubProposeFixes: true,
   hubAdversarial: false,
   hubData: null,
@@ -2923,6 +2926,7 @@ function renderDetail() {
 
       <h1 class="detail-title">#${f.id} · ${escapeHtml(shortTitle(f))}</h1>
       <div class="detail-desc">${formattedMsg}</div>
+      ${renderRelatedLocationsHtml(f)}
 
       ${f.mode === "refuted" ? `
         <div class="refuted-box">
@@ -3202,8 +3206,13 @@ function renderDetail() {
 
   const btnOpenFullDiff = document.getElementById("btnOpenFullDiff");
   if (btnOpenFullDiff) {
-    btnOpenFullDiff.addEventListener("click", () => openFileInPrDiff(f.path));
+    btnOpenFullDiff.addEventListener("click", () => openFileInPrDiff(f.path, f.start_line));
   }
+  mount.querySelectorAll("[data-rel-path]").forEach(btn => {
+    btn.addEventListener("click", () => {
+      openFileInPrDiff(btn.dataset.relPath, Number(btn.dataset.relLine) || null);
+    });
+  });
 
   const editor = document.getElementById("fixEditor");
   const editorHi = document.getElementById("fixEditorHighlight");
@@ -3320,11 +3329,45 @@ async function loadPrFileDiff(path, forceReload) {
   }
 }
 
-function openFileInPrDiff(path) {
+function renderRelatedLocationsHtml(f) {
+  const locs = (f && Array.isArray(f.related_locations)) ? f.related_locations : [];
+  if (!locs.length) return "";
+  return `<div class="related-locs" style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin:10px 0 4px;">
+    <span style="font-size:11.5px;font-weight:600;color:var(--text-muted);">Related locations:</span>
+    ${locs.map(loc => {
+      const span = loc.end_line && loc.end_line > (loc.start_line || 1)
+        ? `L${loc.start_line || 1}–${loc.end_line}`
+        : `L${loc.start_line || 1}`;
+      const label = `${loc.path}:${span}`;
+      const tip = loc.message ? `${label} — ${loc.message}` : `Jump to ${label} in Files Changed`;
+      const edLink = app.projectRoot
+        ? `<a class="meta-tag" href="${escapeHtml(editorUriFor(loc))}" style="text-decoration:none;padding:2px 6px;" title="Open ${escapeHtml(label)} in ${escapeHtml(app.editorScheme || "vscode")}">↗</a>`
+        : "";
+      return `<span style="display:inline-flex;align-items:center;gap:3px;">
+        <button class="chip mono" style="font-size:11.5px;padding:3px 8px;" data-rel-path="${escapeHtml(loc.path)}" data-rel-line="${loc.start_line || 1}" title="${escapeHtml(tip)}">
+          ${escapeHtml(label)}${loc.message ? ` · <span style="font-family:var(--font-sans);color:var(--text-secondary);">${escapeHtml(loc.message.slice(0, 64))}${loc.message.length > 64 ? "…" : ""}</span>` : ""}
+        </button>${edLink}
+      </span>`;
+    }).join("")}
+  </div>`;
+}
+
+function openFileInPrDiff(path, targetLine) {
   app.selectedFilePath = path;
+  app.pendingDiffLine = targetLine || null;
   app.page = "files";
   renderPageVisibility();
-  loadPrDiff(false).then(() => loadPrFileDiff(path, false));
+  loadPrDiff(false).then(() => loadPrFileDiff(path, false)).then(() => {
+    if (app.pendingDiffLine && app.selectedFilePath === path) {
+      const row = document.querySelector(`#filesDetailMount tr[data-new-line="${app.pendingDiffLine}"]`);
+      if (row && typeof row.scrollIntoView === "function") {
+        row.scrollIntoView({ behavior: "smooth", block: "center" });
+        row.style.outline = "2px solid var(--accent)";
+        setTimeout(() => { row.style.outline = ""; }, 2200);
+      }
+      app.pendingDiffLine = null;
+    }
+  });
 }
 
 function getVisiblePrFiles() {
@@ -3512,7 +3555,7 @@ function renderFilesView() {
       }
       if (r.kind === "ctx") {
         const hi = highlightCode(r.text, lang);
-        splitBody.push(`<tr><td class="pr-diff-ln">${r.old_line ?? ""}</td><td class="pr-diff-sig"> </td><td>${hi}</td><td class="pr-diff-ln">${r.new_line ?? ""}</td><td class="pr-diff-sig"> </td><td>${hi}</td></tr>`);
+        splitBody.push(`<tr${r.new_line != null ? ` data-new-line="${r.new_line}"` : ""}><td class="pr-diff-ln">${r.old_line ?? ""}</td><td class="pr-diff-sig"> </td><td>${hi}</td><td class="pr-diff-ln">${r.new_line ?? ""}</td><td class="pr-diff-sig"> </td><td>${hi}</td></tr>`);
         if (r.new_line != null && findingsByNewLine.has(r.new_line)) {
           for (const fn of findingsByNewLine.get(r.new_line)) {
             splitBody.push(`<tr class="pr-inline-finding-row"><td colspan="6">${renderInlineFindingCardHtml(fn)}</td></tr>`);
@@ -3533,7 +3576,7 @@ function renderFilesView() {
         const rCell = a
           ? `<td class="pr-diff-ln" style="background:rgba(34,197,94,0.09)">${a.new_line ?? ""}</td><td class="pr-diff-sig" style="color:var(--ok);background:rgba(34,197,94,0.09)">+</td><td style="background:rgba(34,197,94,0.09)">${highlightCode(a.text, lang)}</td>`
           : `<td class="pr-diff-ln"></td><td class="pr-diff-sig"></td><td></td>`;
-        splitBody.push(`<tr>${lCell}${rCell}</tr>`);
+        splitBody.push(`<tr${a && a.new_line != null ? ` data-new-line="${a.new_line}"` : ""}>${lCell}${rCell}</tr>`);
         if (a && a.new_line != null && findingsByNewLine.has(a.new_line)) {
           for (const fn of findingsByNewLine.get(a.new_line)) {
             splitBody.push(`<tr class="pr-inline-finding-row"><td colspan="6">${renderInlineFindingCardHtml(fn)}</td></tr>`);
@@ -3551,7 +3594,7 @@ function renderFilesView() {
       }
       const cls = r.kind === "add" ? "pr-row-add" : r.kind === "del" ? "pr-row-del" : "";
       const sig = r.kind === "add" ? "+" : r.kind === "del" ? "-" : " ";
-      uBody.push(`<tr class="${cls}"><td class="pr-diff-ln">${r.old_line ?? ""}</td><td class="pr-diff-ln">${r.new_line ?? ""}</td><td class="pr-diff-sig">${sig}</td><td>${highlightCode(r.text, lang)}</td></tr>`);
+      uBody.push(`<tr class="${cls}"${r.new_line != null ? ` data-new-line="${r.new_line}"` : ""}><td class="pr-diff-ln">${r.old_line ?? ""}</td><td class="pr-diff-ln">${r.new_line ?? ""}</td><td class="pr-diff-sig">${sig}</td><td>${highlightCode(r.text, lang)}</td></tr>`);
       if (r.new_line != null && findingsByNewLine.has(r.new_line)) {
         for (const fn of findingsByNewLine.get(r.new_line)) {
           uBody.push(`<tr class="pr-inline-finding-row"><td colspan="4">${renderInlineFindingCardHtml(fn)}</td></tr>`);
@@ -3745,6 +3788,77 @@ function renderWorkItemDrawer() {
   }
 }
 
+const WORK_ITEM_SETUP_SNIPPETS = {
+  userSnippet: `# ~/.config/aida/review-work-items.toml (chmod 600)\njira_base_url = "https://your-org.atlassian.net"\njira_projects = ["ENG", "PAY"]\n# Optional custom CLI for Linear / Shortcut / internal trackers:\n# work_item_cmd = ["/usr/local/bin/fetch-work-item"]\n\n# Export credentials in your shell (never stored in repo):\n# export JIRA_EMAIL="you@company.com"\n# export JIRA_API_TOKEN="..."`,
+  repoSnippet: `# .aida/review-rules.toml (committed on default branch)\n[work_items]\nenabled = true\njira_projects = ["ENG", "PAY"]\njira_ac_field = "customfield_10123"`
+};
+
+function workItemProviderKey(item, repoForge) {
+  if (!item || item.is_unlinked) return "unlinked";
+  const cat = String(item.provider_category || "").toLowerCase();
+  if (["aida", "jira", "github", "gitlab", "custom", "unlinked"].includes(cat)) return cat;
+  const p = item.work_item && item.work_item.provider ? String(item.work_item.provider).trim().toLowerCase() : "";
+  if (p) {
+    if (["aida", "jira", "github", "gitlab"].includes(p)) return p;
+    return "custom";
+  }
+  const k = String(item.key || "").toUpperCase();
+  if (/^(STORY|TASK|BUG|EPIC|FR|NFR|SPIKE|ADR|REQ)-/.test(k)) return "aida";
+  if (/^GH-\d+$/.test(k)) return "github";
+  if (/^GL-\d+$/.test(k)) return "gitlab";
+  if (/^#\d+$/.test(k)) {
+    const f = String(repoForge || "").toLowerCase();
+    if (f === "gitlab") return "gitlab";
+    if (f === "github") return "github";
+    return "custom";
+  }
+  if (/^[A-Z][A-Z0-9_]+-\d+$/.test(k)) return "jira";
+  return "custom";
+}
+
+function combinedPrCiStatus(prList) {
+  const states = (prList || []).map(p => String(p.ci_status || "Unknown").toLowerCase());
+  if (states.some(s => s.includes("fail") || s.includes("err"))) return "Failing";
+  if (states.some(s => s.includes("pend") || s.includes("run") || s.includes("prog"))) return "Pending";
+  if (states.length && states.every(s => s.includes("pass") || s.includes("succ") || s === "green")) return "Passing";
+  return "Unknown";
+}
+
+function filterHubWorkItems(workItems, query, providerFilter, statusFilter, repoForge) {
+  const q = String(query || "").trim().toLowerCase();
+  return (workItems || []).filter(item => {
+    if (providerFilter && providerFilter !== "all" && workItemProviderKey(item, repoForge) !== providerFilter) return false;
+    const linked = [...(item.prs || []), ...(item.local_branches || [])];
+    if (statusFilter === "needs_review" && !linked.some(x => x.review_status === "unreviewed")) return false;
+    if (statusFilter === "stale" && !linked.some(x => x.review_status === "stale")) return false;
+    if (statusFilter === "high_findings" && !(item.high_findings > 0)) return false;
+    if (q) {
+      const hay = [
+        item.key,
+        item.work_item && item.work_item.id,
+        item.work_item && item.work_item.title,
+        ...(item.prs || []).flatMap(p => [p.title, p.head_branch, p.author, `#${p.number}`]),
+        ...(item.local_branches || []).map(b => b.branch)
+      ].filter(Boolean).join(" ").toLowerCase();
+      if (!hay.includes(q)) return false;
+    }
+    return true;
+  });
+}
+
+function summarizeMultiPrRollup(group) {
+  if (!group || group.is_unlinked || !group.prs || group.prs.length < 2) return null;
+  return {
+    count: group.prs.length,
+    ciStatus: combinedPrCiStatus(group.prs),
+    reviewedCount: group.prs.filter(p => p.review_status === "current").length,
+    staleCount: group.prs.filter(p => p.review_status === "stale").length,
+    unreviewedCount: group.prs.filter(p => p.review_status === "unreviewed").length,
+    confirmedCount: group.prs.reduce((a, p) => a + (p.confirmed_count || 0), 0),
+    highCount: group.prs.reduce((a, p) => a + (p.high_count || 0), 0)
+  };
+}
+
 function renderHubView() {
   const mount = document.getElementById("hubMount");
   if (!mount) return;
@@ -3906,154 +4020,215 @@ function renderHubView() {
         </div>`).join("")}</div>`
     : "";
 
-  const selectedGroup = workItems.find(g => g.key === app.hubSelectedWorkItem) || workItems[0] || null;
-  const workItemsPanel = workItems.length
-    ? (() => {
-        const g = selectedGroup;
-        const wi = g ? g.work_item : null;
-        const wiUrl = wi ? safeHttpUrl(wi.url) : "";
-        const fetching = g && app.hubFetchingWorkItemKey === g.key;
-        const acs = (wi && wi.acceptance_criteria) || [];
-        const delivery = (wi && wi.aida_delivery) || null;
-        const groupPrHtml = g && g.prs.length
-          ? `<div class="hub-pr-list">${g.prs.map(pr => {
-              const prIdx = prs.findIndex(p => p.scope === pr.scope);
-              const reviewing = app.hubReviewingScope === pr.scope;
-              const hasReview = pr.review_status !== "unreviewed";
-              const prUrl = safeHttpUrl(pr.url);
-              return `
-                <div class="hub-pr-card">
-                  <div class="hub-pr-main">
-                    <div class="hub-pr-title-row">
-                      <span class="hub-pr-num">${escapeHtml(pr.kind)} #${pr.number}</span>
-                      ${prUrl ? `<a class="hub-pr-title" href="${escapeHtml(prUrl)}" target="_blank" rel="noopener">${escapeHtml(pr.title)}</a>` : `<span class="hub-pr-title">${escapeHtml(pr.title)}</span>`}
-                      ${pr.is_draft ? `<span class="meta-tag">Draft</span>` : ""}
-                      ${freshPill(pr)}
-                    </div>
-                    <div class="hub-pr-meta">
-                      <span>by <strong>${escapeHtml(pr.author)}</strong></span>
-                      <span class="mono">${escapeHtml(pr.head_branch)} → ${escapeHtml(pr.base_branch)}</span>
-                      <span class="${ciCls(pr.ci_status)}">CI: ${escapeHtml(pr.ci_status)}</span>
-                      ${hasReview ? `<span>${pr.confirmed_count} finding(s)${pr.high_count ? ` (${pr.high_count} high/crit)` : ""}</span>` : ""}
-                    </div>
-                  </div>
-                  <div class="hub-pr-right">
-                    ${hasReview ? `<button class="btn btn-primary" data-hub-open="${escapeHtml(pr.scope)}" ${app.busy ? "disabled" : ""}>Open Review</button>` : ""}
-                    ${prIdx >= 0 ? `<button class="btn ${hasReview ? "" : "btn-accent"}" data-hub-review-idx="${prIdx}" ${app.busy || reviewing ? "disabled" : ""}>${reviewing ? `<span class="spinner"></span> Reviewing…` : `⚡ ${runActionWord(hasReview)}`}</button>` : ""}
-                  </div>
-                </div>`;
-            }).join("")}</div>`
-          : "";
-        const groupBrHtml = g && g.local_branches.length
-          ? `<div class="hub-pr-list">${g.local_branches.map(br => {
-              const brIdx = branches.findIndex(b => b.scope === br.scope);
-              const reviewing = app.hubReviewingScope === br.scope;
-              const hasReview = br.review_status !== "unreviewed";
-              return `
-                <div class="hub-pr-card">
-                  <div class="hub-pr-main">
-                    <div class="hub-pr-title-row">
-                      <span class="hub-pr-num mono">${escapeHtml(br.branch)}</span>
-                      ${br.is_current ? `<span class="meta-tag" style="color:var(--accent);border-color:var(--accent-border)">Current Branch</span>` : ""}
-                      ${freshPill(br)}
-                    </div>
-                    <div class="hub-pr-meta">
-                      <span>${br.commits_ahead} commit(s) ahead of <code class="mono">${escapeHtml(br.base_branch)}</code></span>
-                      ${hasReview ? `<span>${br.confirmed_count} finding(s)${br.high_count ? ` (${br.high_count} high/crit)` : ""}</span>` : ""}
-                    </div>
-                  </div>
-                  <div class="hub-pr-right">
-                    ${hasReview ? `<button class="btn btn-primary" data-hub-open="${escapeHtml(br.scope)}" ${app.busy ? "disabled" : ""}>Open Review</button>` : ""}
-                    ${brIdx >= 0 ? `<button class="btn ${hasReview ? "" : "btn-accent"}" data-hub-branch-idx="${brIdx}" ${app.busy || reviewing || br.commits_ahead === 0 ? "disabled" : ""}>${reviewing ? `<span class="spinner"></span> Reviewing…` : (br.commits_ahead === 0 ? "No commits ahead" : `⚡ ${runActionWord(hasReview)}`)}</button>` : ""}
-                  </div>
-                </div>`;
-            }).join("")}</div>`
-          : "";
-
-        return `
-          <div class="wi-split">
-            <div class="wi-list">
-              ${workItems.map(item => {
-                const isSel = g && item.key === g.key;
-                const info = item.work_item;
-                const isUnlinked = !!item.is_unlinked;
-                return `
-                  <button class="wi-item ${isSel ? "selected" : ""}" data-wi-select="${escapeHtml(item.key)}">
-                    <div class="wi-item-top">
-                      <span class="wi-key mono">${escapeHtml(info ? info.id : item.key)}</span>
-                      ${info ? providerBadgeHtml(info.provider) : (isUnlinked ? `<span class="wi-badge">Unlinked</span>` : `<span class="wi-badge">Detected</span>`)}
-                    </div>
-                    <div class="wi-title ${info ? "" : "wi-title-muted"}">${escapeHtml(info ? info.title : (isUnlinked ? "PRs & branches without a detected ticket key" : "External ticket key (details not fetched)"))}</div>
-                    <div class="wi-meta-row">
-                      ${info && info.status ? `<span>${escapeHtml(info.status)}</span>` : ""}
-                      <span>${item.prs.length} PR${item.prs.length === 1 ? "" : "s"}</span>
-                      ${item.local_branches.length ? `<span>${item.local_branches.length} branch${item.local_branches.length === 1 ? "" : "es"}</span>` : ""}
-                      ${item.total_findings ? `<span style="color:${item.high_findings ? "var(--high)" : "var(--text-secondary)"};font-weight:600;">${item.total_findings} finding${item.total_findings === 1 ? "" : "s"}</span>` : ""}
-                    </div>
-                  </button>`;
-              }).join("")}
-            </div>
-            <div class="card wi-detail">
-              <div class="wi-detail-head">
-                <div>
-                  <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
-                    <span class="mono" style="font-weight:700;font-size:13px;">${escapeHtml(wi ? wi.id : g.key)}</span>
-                    ${wi ? providerBadgeHtml(wi.provider) : (g.is_unlinked ? `<span class="wi-badge">Unlinked</span>` : `<span class="wi-badge">Detected</span>`)}
-                    ${wi && wi.status ? `<span class="meta-tag">${escapeHtml(wi.status)}</span>` : ""}
-                    ${renderAidaDeliveryTags(delivery)}
-                    ${wi && wi.labels && wi.labels.length ? wi.labels.slice(0, 5).map(l => `<span class="meta-tag">${escapeHtml(l)}</span>`).join("") : ""}
-                  </div>
-                  <h2 class="wi-detail-title">${escapeHtml(wi ? wi.title : (g.is_unlinked ? "Unlinked PRs & Local Branches" : `Work item ${g.key}`))}</h2>
-                </div>
-                <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
-                  ${wiUrl ? `<a class="btn" href="${escapeHtml(wiUrl)}" target="_blank" rel="noopener" style="text-decoration:none;">Open in ${escapeHtml(wi.provider === "jira" ? "Jira" : wi.provider === "github" ? "GitHub" : wi.provider === "gitlab" ? "GitLab" : "Tracker")} ↗</a>` : ""}
-                  ${g.is_unlinked ? "" : `<button class="btn" id="btnFetchWorkItem" data-wi-fetch="${escapeHtml(g.key)}" ${fetching ? "disabled" : ""}>
-                    ${fetching ? `<span class="spinner"></span> Fetching…` : (wi ? "↻ Refresh Details" : "↻ Fetch Details")}
-                  </button>`}
-                </div>
-              </div>
-              ${!wi && g.resolution_note ? `<div style="font-size:12.3px;color:var(--text-muted);">${escapeHtml(g.resolution_note)}</div>` : ""}
-              ${acs.length ? `
-                <div class="wi-ac-box">
-                  <div class="wi-ac-title">Acceptance Criteria (${acs.length})</div>
-                  <ul class="wi-ac-list">${acs.map(renderAcItemHtml).join("")}</ul>
-                </div>` : ""}
-              ${wi && wi.summary ? `
-                <details ${acs.length ? "" : "open"}>
-                  <summary style="cursor:pointer;font-size:12px;font-weight:600;color:var(--text-secondary);">Description / Summary</summary>
-                  <pre class="wi-summary-pre" style="margin-top:6px;">${escapeHtml(wi.summary)}</pre>
-                </details>` : ""}
-              ${groupPrHtml ? `
-                <div>
-                  <div class="hub-section-head" style="margin-bottom:8px;">
-                    <span class="hub-section-title">Associated Pull Requests / Merge Requests (${g.prs.length})</span>
-                  </div>
-                  ${groupPrHtml}
-                </div>` : ""}
-              ${groupBrHtml ? `
-                <div>
-                  <div class="hub-section-head" style="margin-bottom:8px;">
-                    <span class="hub-section-title">Associated Local Branches (${g.local_branches.length})</span>
-                  </div>
-                  ${groupBrHtml}
-                </div>` : ""}
-            </div>
-          </div>`;
-      })()
-    : `<div class="card card-pad empty-state">
-        No ticket or spec keys detected in open PRs/MRs or local branch names yet.
-        <div style="margin-top:8px;font-size:12.2px;color:var(--text-muted);">
-          Include an AIDA spec ID (<code>STORY-123</code>), Jira key (<code>PROJ-42</code>), or GitHub/GitLab issue (<code>#42</code>) in a PR title or branch name — or configure <code>[work_items]</code> in <code>.aida/review-rules.toml</code> or <code>~/.config/aida/review-work-items.toml</code>.
+  const providerStatuses = (hub && hub.provider_statuses) || [];
+  const repoForge = (hub && hub.forge) || "";
+  const providerStripHtml = providerStatuses.length
+    ? `<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;padding:8px 12px;margin-bottom:10px;border:1px solid var(--border);border-radius:var(--radius-sm);background:var(--bg-surface-2);font-size:12px;">
+        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+          <span style="font-weight:600;color:var(--text-secondary);">Providers:</span>
+          ${providerStatuses.map(ps => {
+            const ok = ps.state === "ready";
+            const manual = ps.state === "manual";
+            const suffix = ok ? "✓" : (manual ? "(manual)" : "(setup)");
+            const style = ok
+              ? "color:var(--ok);border-color:color-mix(in srgb, var(--ok) 45%, var(--border));"
+              : (manual ? "color:var(--med);border-color:color-mix(in srgb, var(--med) 45%, var(--border));" : "color:var(--text-muted);");
+            return `<span class="meta-tag" title="${escapeHtml(ps.detail)}" style="${style}">${escapeHtml(ps.label)} ${suffix}</span>`;
+          }).join("")}
         </div>
-      </div>`;
+        <button class="btn" id="btnWiSetupHelp" style="padding:3px 9px;font-size:11.5px;">Setup Help</button>
+      </div>`
+    : "";
+
+  const buildWorkItemsPanelHtml = () => {
+    const filteredWorkItems = filterHubWorkItems(
+      workItems,
+      app.hubWiSearch,
+      app.hubWiProvider,
+      app.hubWiStatusFilter,
+      repoForge
+    );
+    const selectedGroup = filteredWorkItems.find(g => g.key === app.hubSelectedWorkItem) || filteredWorkItems[0] || null;
+    const html = workItems.length
+      ? (filteredWorkItems.length ? (() => {
+          const g = selectedGroup;
+          const wi = g ? g.work_item : null;
+          const wiUrl = wi ? safeHttpUrl(wi.url) : "";
+          const fetching = g && app.hubFetchingWorkItemKey === g.key;
+          const acs = (wi && wi.acceptance_criteria) || [];
+          const delivery = (wi && wi.aida_delivery) || null;
+          const rollup = summarizeMultiPrRollup(g);
+          const multiPrRollupHtml = rollup
+            ? `<div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:8px 12px;border-radius:var(--radius-sm);border:1px solid var(--border);background:var(--bg-surface-2);font-size:12px;">
+                <strong>Multi-PR Rollup (${rollup.count} PRs)</strong>
+                <span class="${ciCls(rollup.ciStatus)}">Combined CI: ${escapeHtml(rollup.ciStatus)}</span>
+                <span>Reviewed: ${rollup.reviewedCount} · Stale: ${rollup.staleCount} · Unreviewed: ${rollup.unreviewedCount}</span>
+                <span>Findings: <strong>${rollup.confirmedCount}</strong> confirmed (<span style="color:${rollup.highCount ? "var(--high)" : "var(--text-muted)"};font-weight:${rollup.highCount ? "600" : "400"};">${rollup.highCount} high/crit</span>)</span>
+              </div>`
+            : "";
+          const groupPrHtml = g && g.prs.length
+            ? `<div class="hub-pr-list">${g.prs.map(pr => {
+                const prIdx = prs.findIndex(p => p.scope === pr.scope);
+                const reviewing = app.hubReviewingScope === pr.scope;
+                const hasReview = pr.review_status !== "unreviewed";
+                const prUrl = safeHttpUrl(pr.url);
+                return `
+                  <div class="hub-pr-card">
+                    <div class="hub-pr-main">
+                      <div class="hub-pr-title-row">
+                        <span class="hub-pr-num">${escapeHtml(pr.kind)} #${pr.number}</span>
+                        ${prUrl ? `<a class="hub-pr-title" href="${escapeHtml(prUrl)}" target="_blank" rel="noopener">${escapeHtml(pr.title)}</a>` : `<span class="hub-pr-title">${escapeHtml(pr.title)}</span>`}
+                        ${pr.is_draft ? `<span class="meta-tag">Draft</span>` : ""}
+                        ${freshPill(pr)}
+                      </div>
+                      <div class="hub-pr-meta">
+                        <span>by <strong>${escapeHtml(pr.author)}</strong></span>
+                        <span class="mono">${escapeHtml(pr.head_branch)} → ${escapeHtml(pr.base_branch)}</span>
+                        <span class="${ciCls(pr.ci_status)}">CI: ${escapeHtml(pr.ci_status)}</span>
+                        ${hasReview ? `<span>${pr.confirmed_count} finding(s)${pr.high_count ? ` (${pr.high_count} high/crit)` : ""}</span>` : ""}
+                      </div>
+                    </div>
+                    <div class="hub-pr-right">
+                      ${hasReview ? `<button class="btn btn-primary" data-hub-open="${escapeHtml(pr.scope)}" ${app.busy ? "disabled" : ""}>Open Review</button>` : ""}
+                      ${prIdx >= 0 ? `<button class="btn ${hasReview ? "" : "btn-accent"}" data-hub-review-idx="${prIdx}" ${app.busy || reviewing ? "disabled" : ""}>${reviewing ? `<span class="spinner"></span> Reviewing…` : `⚡ ${runActionWord(hasReview)}`}</button>` : ""}
+                    </div>
+                  </div>`;
+              }).join("")}</div>`
+            : "";
+          const groupBrHtml = g && g.local_branches.length
+            ? `<div class="hub-pr-list">${g.local_branches.map(br => {
+                const brIdx = branches.findIndex(b => b.scope === br.scope);
+                const reviewing = app.hubReviewingScope === br.scope;
+                const hasReview = br.review_status !== "unreviewed";
+                return `
+                  <div class="hub-pr-card">
+                    <div class="hub-pr-main">
+                      <div class="hub-pr-title-row">
+                        <span class="hub-pr-num mono">${escapeHtml(br.branch)}</span>
+                        ${br.is_current ? `<span class="meta-tag" style="color:var(--accent);border-color:var(--accent-border)">Current Branch</span>` : ""}
+                        ${freshPill(br)}
+                      </div>
+                      <div class="hub-pr-meta">
+                        <span>${br.commits_ahead} commit(s) ahead of <code class="mono">${escapeHtml(br.base_branch)}</code></span>
+                        ${hasReview ? `<span>${br.confirmed_count} finding(s)${br.high_count ? ` (${br.high_count} high/crit)` : ""}</span>` : ""}
+                      </div>
+                    </div>
+                    <div class="hub-pr-right">
+                      ${hasReview ? `<button class="btn btn-primary" data-hub-open="${escapeHtml(br.scope)}" ${app.busy ? "disabled" : ""}>Open Review</button>` : ""}
+                      ${brIdx >= 0 ? `<button class="btn ${hasReview ? "" : "btn-accent"}" data-hub-branch-idx="${brIdx}" ${app.busy || reviewing || br.commits_ahead === 0 ? "disabled" : ""}>${reviewing ? `<span class="spinner"></span> Reviewing…` : (br.commits_ahead === 0 ? "No commits ahead" : `⚡ ${runActionWord(hasReview)}`)}</button>` : ""}
+                    </div>
+                  </div>`;
+              }).join("")}</div>`
+            : "";
+
+          return `
+            <div class="wi-split">
+              <div class="wi-list">
+                ${filteredWorkItems.map(item => {
+                  const isSel = g && item.key === g.key;
+                  const info = item.work_item;
+                  const isUnlinked = !!item.is_unlinked;
+                  return `
+                    <button class="wi-item ${isSel ? "selected" : ""}" data-wi-select="${escapeHtml(item.key)}">
+                      <div class="wi-item-top">
+                        <span class="wi-key mono">${escapeHtml(info ? info.id : item.key)}</span>
+                        ${info ? providerBadgeHtml(info.provider) : (isUnlinked ? `<span class="wi-badge">Unlinked</span>` : `<span class="wi-badge">Detected</span>`)}
+                      </div>
+                      <div class="wi-title ${info ? "" : "wi-title-muted"}">${escapeHtml(info ? info.title : (isUnlinked ? "PRs & branches without a detected ticket key" : "External ticket key (details not fetched)"))}</div>
+                      <div class="wi-meta-row">
+                        ${info && info.status ? `<span>${escapeHtml(info.status)}</span>` : ""}
+                        <span>${item.prs.length} PR${item.prs.length === 1 ? "" : "s"}</span>
+                        ${item.local_branches.length ? `<span>${item.local_branches.length} branch${item.local_branches.length === 1 ? "" : "es"}</span>` : ""}
+                        ${item.total_findings ? `<span style="color:${item.high_findings ? "var(--high)" : "var(--text-secondary)"};font-weight:600;">${item.total_findings} finding${item.total_findings === 1 ? "" : "s"}</span>` : ""}
+                      </div>
+                    </button>`;
+                }).join("")}
+              </div>
+              <div class="card wi-detail">
+                <div class="wi-detail-head">
+                  <div>
+                    <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+                      <span class="mono" style="font-weight:700;font-size:13px;">${escapeHtml(wi ? wi.id : g.key)}</span>
+                      ${wi ? providerBadgeHtml(wi.provider) : (g.is_unlinked ? `<span class="wi-badge">Unlinked</span>` : `<span class="wi-badge">Detected</span>`)}
+                      ${wi && wi.status ? `<span class="meta-tag">${escapeHtml(wi.status)}</span>` : ""}
+                      ${renderAidaDeliveryTags(delivery)}
+                      ${wi && wi.labels && wi.labels.length ? wi.labels.slice(0, 5).map(l => `<span class="meta-tag">${escapeHtml(l)}</span>`).join("") : ""}
+                    </div>
+                    <h2 class="wi-detail-title">${escapeHtml(wi ? wi.title : (g.is_unlinked ? "Unlinked PRs & Local Branches" : `Work item ${g.key}`))}</h2>
+                  </div>
+                  <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+                    ${wiUrl ? `<a class="btn" href="${escapeHtml(wiUrl)}" target="_blank" rel="noopener" style="text-decoration:none;">Open in ${escapeHtml(wi.provider === "jira" ? "Jira" : wi.provider === "github" ? "GitHub" : wi.provider === "gitlab" ? "GitLab" : "Tracker")} ↗</a>` : ""}
+                    ${g.is_unlinked ? "" : `<button class="btn" id="btnFetchWorkItem" data-wi-fetch="${escapeHtml(g.key)}" ${fetching ? "disabled" : ""}>
+                      ${fetching ? `<span class="spinner"></span> Fetching…` : (wi ? "↻ Refresh Details" : "↻ Fetch Details")}
+                    </button>`}
+                  </div>
+                </div>
+                ${multiPrRollupHtml}
+                ${!wi && g.resolution_note ? `<div style="font-size:12.3px;color:var(--text-muted);">${escapeHtml(g.resolution_note)}</div>` : ""}
+                ${acs.length ? `
+                  <div class="wi-ac-box">
+                    <div class="wi-ac-title">Acceptance Criteria (${acs.length})</div>
+                    <ul class="wi-ac-list">${acs.map(renderAcItemHtml).join("")}</ul>
+                  </div>` : ""}
+                ${wi && wi.summary ? `
+                  <details ${acs.length ? "" : "open"}>
+                    <summary style="cursor:pointer;font-size:12px;font-weight:600;color:var(--text-secondary);">Description / Summary</summary>
+                    <pre class="wi-summary-pre" style="margin-top:6px;">${escapeHtml(wi.summary)}</pre>
+                  </details>` : ""}
+                ${groupPrHtml ? `
+                  <div>
+                    <div class="hub-section-head" style="margin-bottom:8px;">
+                      <span class="hub-section-title">Associated Pull Requests / Merge Requests (${g.prs.length})</span>
+                    </div>
+                    ${groupPrHtml}
+                  </div>` : ""}
+                ${groupBrHtml ? `
+                  <div>
+                    <div class="hub-section-head" style="margin-bottom:8px;">
+                      <span class="hub-section-title">Associated Local Branches (${g.local_branches.length})</span>
+                    </div>
+                    ${groupBrHtml}
+                  </div>` : ""}
+              </div>
+            </div>`;
+        })() : `<div class="card card-pad empty-state">No work items match the current search and filter chips.</div>`)
+      : `<div class="card card-pad empty-state">
+          No ticket or spec keys detected in open PRs/MRs or local branch names yet.
+          <div style="margin-top:8px;font-size:12.2px;color:var(--text-muted);">
+            Include an AIDA spec ID (<code>STORY-123</code>), Jira key (<code>PROJ-42</code>), or GitHub/GitLab issue (<code>#42</code>) in a PR title or branch name — or configure <code>[work_items]</code> in <code>.aida/review-rules.toml</code> or <code>~/.config/aida/review-work-items.toml</code>.
+          </div>
+        </div>`;
+    return { filteredCount: filteredWorkItems.length, html };
+  };
+
+  const wiFilterBarHtml = workItems.length
+    ? `<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px;">
+        <input class="search-input" id="hubWiSearch" type="text" placeholder="Filter key, title, branch, author…" value="${escapeHtml(app.hubWiSearch || "")}" style="max-width:240px;padding:5px 10px;border:1px solid var(--border-strong);border-radius:var(--radius-sm);background:var(--bg-surface-2);" />
+        <div style="display:flex;gap:4px;flex-wrap:wrap;">
+          ${[["all","All"],["aida","AIDA"],["jira","Jira"],["github","GitHub"],["gitlab","GitLab"],["custom","Custom"]].map(([k, lbl]) =>
+            `<button class="chip ${app.hubWiProvider === k ? "active" : ""}" data-wi-prov="${k}">${lbl}</button>`
+          ).join("")}
+        </div>
+        <div style="display:flex;gap:4px;flex-wrap:wrap;">
+          ${[["all","Any Status"],["needs_review","Needs Review"],["stale","Stale SHA"],["high_findings","Has High Findings"]].map(([k, lbl]) =>
+            `<button class="chip ${app.hubWiStatusFilter === k ? "active" : ""}" data-wi-st="${k}">${lbl}</button>`
+          ).join("")}
+        </div>
+      </div>`
+    : "";
+
+  const initialWiRender = buildWorkItemsPanelHtml();
+  const wiCountLabel = `${initialWiRender.filteredCount}${initialWiRender.filteredCount !== workItems.length ? ` of ${workItems.length}` : ""}`;
 
   const tabBody = activeHubTab === "work-items"
     ? `<section>
         <div class="hub-section-head">
-          <span class="hub-section-title">Work Items in Flight (${workItems.length})</span>
+          <span class="hub-section-title">Work Items in Flight (<span id="hubWiCount">${wiCountLabel}</span>)</span>
           <span style="font-size:12px;color:var(--text-muted);">Discovered bottom-up from open PRs/MRs and local branches · AIDA, Jira, GitHub/GitLab Issues &amp; custom CLI</span>
         </div>
-        ${workItemsPanel}
+        ${providerStripHtml}
+        ${wiFilterBarHtml}
+        <div id="hubWiResultsHost">${initialWiRender.html}</div>
       </section>`
     : (activeHubTab === "prs"
     ? `<section>
@@ -4139,40 +4314,123 @@ function renderHubView() {
   mount.querySelectorAll("[data-hub-tab]").forEach(btn => {
     btn.addEventListener("click", () => { app.hubTab = btn.dataset.hubTab; renderHubView(); });
   });
-  mount.querySelectorAll("[data-wi-select]").forEach(btn => {
-    btn.addEventListener("click", () => { app.hubSelectedWorkItem = btn.dataset.wiSelect; renderHubView(); });
+  const bindWorkItemResultHandlers = rootEl => {
+    if (!rootEl) return;
+    rootEl.querySelectorAll("[data-wi-select]").forEach(btn => {
+      btn.addEventListener("click", () => {
+        app.hubSelectedWorkItem = btn.dataset.wiSelect;
+        refreshHubWorkItemResults();
+      });
+    });
+    rootEl.querySelectorAll("[data-wi-fetch]").forEach(btn => {
+      btn.addEventListener("click", () => doFetchWorkItem(btn.dataset.wiFetch));
+    });
+    rootEl.querySelectorAll("[data-hub-open]").forEach(btn => {
+      btn.addEventListener("click", () => doHubOpenScope(btn.dataset.hubOpen));
+    });
+    rootEl.querySelectorAll("[data-hub-review-idx]").forEach(btn => {
+      btn.addEventListener("click", () => {
+        const pr = prs[Number(btn.dataset.hubReviewIdx)];
+        if (pr) doHubReviewPr(pr);
+      });
+    });
+    rootEl.querySelectorAll("[data-hub-branch-idx]").forEach(btn => {
+      btn.addEventListener("click", () => {
+        const br = branches[Number(btn.dataset.hubBranchIdx)];
+        if (br) {
+          doHubReviewPr({
+            scope: br.scope,
+            number: null,
+            kind: "Branch",
+            base_branch: br.base_branch,
+            head_branch: br.branch,
+            head_sha: br.head_sha
+          });
+        }
+      });
+    });
+  };
+  const refreshHubWorkItemResults = () => {
+    const resHost = document.getElementById("hubWiResultsHost");
+    const countEl = document.getElementById("hubWiCount");
+    if (!resHost) return;
+    const next = buildWorkItemsPanelHtml();
+    if (countEl) {
+      countEl.textContent = `${next.filteredCount}${next.filteredCount !== workItems.length ? ` of ${workItems.length}` : ""}`;
+    }
+    resHost.innerHTML = next.html;
+    bindWorkItemResultHandlers(resHost);
+  };
+  mount.querySelectorAll("[data-wi-prov]").forEach(btn => {
+    btn.addEventListener("click", () => { app.hubWiProvider = btn.dataset.wiProv; renderHubView(); });
   });
-  mount.querySelectorAll("[data-wi-fetch]").forEach(btn => {
-    btn.addEventListener("click", () => doFetchWorkItem(btn.dataset.wiFetch));
+  mount.querySelectorAll("[data-wi-st]").forEach(btn => {
+    btn.addEventListener("click", () => { app.hubWiStatusFilter = btn.dataset.wiSt; renderHubView(); });
+  });
+  const wiSearchEl = document.getElementById("hubWiSearch");
+  if (wiSearchEl) {
+    let composing = false;
+    wiSearchEl.addEventListener("compositionstart", () => { composing = true; });
+    wiSearchEl.addEventListener("compositionend", () => {
+      composing = false;
+      app.hubWiSearch = wiSearchEl.value || "";
+      refreshHubWorkItemResults();
+    });
+    wiSearchEl.addEventListener("input", ev => {
+      app.hubWiSearch = wiSearchEl.value || "";
+      if (composing || (ev && ev.isComposing)) return;
+      refreshHubWorkItemResults();
+    });
+  }
+  on("btnWiSetupHelp", () => {
+    const { userSnippet, repoSnippet } = WORK_ITEM_SETUP_SNIPPETS;
+    openModal(
+      "Work Item Provider Setup",
+      `<p style="margin:0 0 10px;color:var(--text-secondary);font-size:12.5px;">AIDA reads work items strictly read-only. Credentials and Jira hosts stay in your operator config/environment — never in repository files.</p>
+       <div style="font-size:12px;font-weight:600;margin-bottom:4px;">1. Operator config (~/.config/aida/review-work-items.toml)</div>
+       <pre class="code-export" style="margin-bottom:12px;">${escapeHtml(userSnippet)}</pre>
+       <div style="font-size:12px;font-weight:600;margin-bottom:4px;">2. Shared repo hints (.aida/review-rules.toml on default branch)</div>
+       <pre class="code-export">${escapeHtml(repoSnippet)}</pre>`,
+      `<button class="btn" id="mCopyUserWi">Copy Operator Snippet</button><button class="btn btn-primary" id="mCloseWiHelp">Done</button>`
+    );
+    document.getElementById("mCopyUserWi")?.addEventListener("click", async () => {
+      try { await navigator.clipboard.writeText(userSnippet); showToast("Copied operator config snippet", null); }
+      catch (err) { showToast(`Copy failed: ${err.message}`, null, true); }
+    });
+    document.getElementById("mCloseWiHelp")?.addEventListener("click", closeModal);
   });
   const chkProp = document.getElementById("chkHubPropose");
   if (chkProp) chkProp.addEventListener("change", () => { app.hubProposeFixes = chkProp.checked; renderHubView(); });
   const chkAdv = document.getElementById("chkHubAdversarial");
   if (chkAdv) chkAdv.addEventListener("change", () => { app.hubAdversarial = chkAdv.checked; renderHubView(); });
-  mount.querySelectorAll("[data-hub-open]").forEach(btn => {
-    btn.addEventListener("click", () => doHubOpenScope(btn.dataset.hubOpen));
-  });
-  mount.querySelectorAll("[data-hub-review-idx]").forEach(btn => {
-    btn.addEventListener("click", () => {
-      const pr = prs[Number(btn.dataset.hubReviewIdx)];
-      if (pr) doHubReviewPr(pr);
+  if (activeHubTab === "work-items") {
+    bindWorkItemResultHandlers(document.getElementById("hubWiResultsHost"));
+  } else {
+    mount.querySelectorAll("[data-hub-open]").forEach(btn => {
+      btn.addEventListener("click", () => doHubOpenScope(btn.dataset.hubOpen));
     });
-  });
-  mount.querySelectorAll("[data-hub-branch-idx]").forEach(btn => {
-    btn.addEventListener("click", () => {
-      const br = branches[Number(btn.dataset.hubBranchIdx)];
-      if (br) {
-        doHubReviewPr({
-          scope: br.scope,
-          number: null,
-          kind: "Branch",
-          base_branch: br.base_branch,
-          head_branch: br.branch,
-          head_sha: br.head_sha
-        });
-      }
+    mount.querySelectorAll("[data-hub-review-idx]").forEach(btn => {
+      btn.addEventListener("click", () => {
+        const pr = prs[Number(btn.dataset.hubReviewIdx)];
+        if (pr) doHubReviewPr(pr);
+      });
     });
-  });
+    mount.querySelectorAll("[data-hub-branch-idx]").forEach(btn => {
+      btn.addEventListener("click", () => {
+        const br = branches[Number(btn.dataset.hubBranchIdx)];
+        if (br) {
+          doHubReviewPr({
+            scope: br.scope,
+            number: null,
+            kind: "Branch",
+            base_branch: br.base_branch,
+            head_branch: br.branch,
+            head_sha: br.head_sha
+          });
+        }
+      });
+    });
+  }
   mount.querySelectorAll("[data-hub-local-idx]").forEach(btn => {
     btn.addEventListener("click", async () => {
       const idx = Number(btn.dataset.hubLocalIdx);
@@ -4477,9 +4735,17 @@ async function doDismiss(id, reason) {
 
 function editorUriFor(f) {
   const root = (app.projectRoot || "").replace(/\/+$/, "");
-  const full = `${root}/${f.path}`.replace(/\/+/g, "/");
+  const encodedPath = String(f.path || "")
+    .split("/")
+    .map(seg => encodeURIComponent(seg))
+    .join("/");
+  const encodedRoot = root
+    .split("/")
+    .map(seg => encodeURIComponent(seg))
+    .join("/");
+  const full = `${encodedRoot}/${encodedPath}`.replace(/\/+/g, "/");
   const line = f.start_line || 1;
-  return `${app.editorScheme}://file${encodeURI(full)}:${line}:1`;
+  return `${app.editorScheme}://file${full}:${line}:1`;
 }
 
 function commentPrefixForPath(path) {
