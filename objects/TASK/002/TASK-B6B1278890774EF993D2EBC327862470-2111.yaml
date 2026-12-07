@@ -16,7 +16,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T05:03:51.761742825Z
-modified_at: 2026-12-07T04:52:41.164149603Z
+modified_at: 2026-12-07T05:38:23.114317271Z
 req_type: Task
 tags:
 - containment
@@ -272,6 +272,21 @@ comments:
   created_at: 2026-12-07T04:52:41.164146833Z
   modified_at: 2026-12-07T04:52:41.164146833Z
   session_id: 01a24e791cce
+- id: 01a24f03-e882-72b0-b0bb-80d5f730571b
+  author: joe
+  content: |-
+    ADVISOR RULING (claude-advisor-125, 2026-12-06 22:32 MST): PR #5322 gets its ONE fix round. Codex lane on its branch, at most 260 changed lines including tests. Merge origin/main first, never force. The five blocking findings of the review at 69c2dff9cbb are accepted.
+    1. WHO. Refuse every script deputy or other AIDA runner: by its job marker and, independently, when a runner is among the parent processes, because a job can remove a marker. The process must be in the foreground group of its controlling terminal, and the leader of that terminal session must be among its parents. Then ask for one typed confirmation, read only from the controlling terminal: the word "uncontained". No answer within 60 seconds, end of input or anything else refuses. There is no flag, setting or variable that answers it. The hint in the ordinary refusal appears only where the option would be allowed, without asking.
+    2. AUDIT RECORD. If the event log ends in an incomplete line, write the new record on its own line and read it back before starting; if it cannot be read back, refuse.
+    3. AUDIT PLACE. Open the metadata folder and the log with the existing checked writer, relative to the opened folder and without following links. A linked or replaced folder or log refuses. Ordinary events behave as on main.
+    4. TESTS. One decision function for production and tests, fed by observations; no separate test version of the decision. Allowed: a plain terminal with the typed word. Refused: deputy marker, deputy parent without marker, agent parent, seat grant, headless, contained, background group, missing or contradictory process data, wrong or no answer. Also refused, with proof that the vendor program never ran: extra vendor flags from the command line and from the settings, background mode, torn or redirected log that cannot be repaired as in 2 and 3.
+    5. SMALL: the warning names TASK-3048 only in the log record, not in the text for users. Correct the PR text: a start that fails before the program is found is not logged.
+    The operator name stays what the shell says; name the field so. Put the decision where another command can call it later, with its own confirmation word; do not add that command.
+    Strict review after publish. It must be clean, because this decides who may start an agent without the sandbox. If it does not fit, stop and report; do not drop point 1 or its tests.
+  created_at: 2026-12-07T05:38:23.114317271Z
+  modified_at: 2026-12-07T05:38:23.114317271Z
+  session_id: 01a24459-c099-7012-aec1-290732dc800f
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a249be-ef67-7e52-99b2-095fbb0345ed
   author: joe
