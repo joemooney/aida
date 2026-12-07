@@ -25,7 +25,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T03:50:27.341891786Z
-modified_at: 2026-12-07T15:51:45.729227584Z
+modified_at: 2026-12-07T16:05:59.433829178Z
 req_type: Bug
 tags:
 - intent
@@ -144,6 +144,24 @@ comments:
   modified_at: 2026-12-07T15:28:45.631398911Z
   session_id: 01a2511d-64fe-7752-85fa-89000a0d3db4
   harness_version: 2.1.337 (Claude Code)
+- id: 01a25141-3c9b-7c02-beeb-160f51361c26
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+    Reviewed HEAD: a0416244c61b40b8aa6f513d33be0c2542a6acd6 and the native working-tree diff, against the origin/main merge base. Scope is the three recovery corrections in the 08:40 MST advisor brief. The fix is 129 changed lines, including tests.
+
+    AC1: [evidence: behavioral-test] The existing orphaned create/comment regression still covers refusal while the message lock is held and reconciliation after the writer stops, at aida-cli/tests/task_3096_intake_transport.rs:1157.
+    AC2, spawn recovery: [evidence: behavioral-test] writer_spawn_failure_allows_normal_retry (aida-cli/tests/task_3096_intake_transport.rs:1145) uses an executable file with a missing interpreter, checks the retry diagnostic and verifies that the ordinary retry publishes a receipt and leaves one spec.
+    AC2, signal recovery: [evidence: behavioral-test] signalled_writer_with_evidence_publishes_receipt (aida-cli/tests/task_3096_intake_transport.rs:1150) kills the writer by signal after the canonical write while the intake parent lives. The same run publishes the receipt and leaves one spec.
+    AC2, store-lock contention: [evidence: behavioral-test] receipt_recovery_with_store_lock_held (aida-cli/tests/task_3096_intake_transport.rs:1919) forces a receipt push refusal, then retries while the test process holds the store lock. The receipt reaches the producer, the journal clears and one spec remains.
+
+    The adversarial pass traced marker spelling from writer argv and the comment suffix to exact comparison, compared journal version and target validation at each entry, and checked zero, one and multiple markers. A malformed object routes to the locked scan even if another object contains a marker. Ambiguity, incomplete evidence and an abnormal stop with zero markers retain the journal. Only the typed pre-exec spawn error releases the new journal without a scan. The unchanged message-lock refusal, inherited descriptor and writer authorization still apply. The broader store-busy and subprocess-output timing criteria are outside this fix round. The native publisher's ID shortening requires manual publication with the original trailer.
+
+    Validation at review time: intake integration (33 passed, j20261207T155656253-2-0), core lock tests (2 passed, j20261207T155705228-2-0), CI guards (56 passed, j20261207T155723558-2-0), formatting and diff check all exited 0. The gate-path/registry and fast gate jobs remain in the launcher.
+  created_at: 2026-12-07T16:05:59.433829178Z
+  modified_at: 2026-12-07T16:05:59.433829178Z
+  session_id: 01a25133f8c7
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a24ed7-465a-75e1-b12c-6bb0d9ca805e
   author: dirtlab
