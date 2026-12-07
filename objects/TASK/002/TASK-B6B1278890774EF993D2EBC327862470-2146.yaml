@@ -15,12 +15,12 @@ description: |
   - AC4: [evidence: behavioral-test] The 750 ms limit of the hook, `--no-mail-wake`, `unsupported` and background launches behave as before.
 
   At most 320 changed lines, tests included. Base: integration. It needs a clean independent review.
-status: InProgress
+status: NeedsAttention
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T19:44:05.519431629Z
-modified_at: 2026-12-07T20:34:01.009696383Z
+modified_at: 2026-12-07T20:34:52.699815828Z
 req_type: Task
 relationships:
 - rel_type: Child
@@ -89,6 +89,15 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a25237-6952-7dd0-86d7-9d41acb93bc9
+  author: dirtlab
+  timestamp: 2026-12-07T20:34:52.882906955Z
+  session_id: 01a2521c68a6
+  harness_version: codex-cli 0.167.0
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: NeedsAttention
 filed_at:
   code_sha: 8728867f99c3945a94d02e57b5f9b6af31ae757e
   branch: integration
@@ -98,3 +107,8 @@ filed_at:
   vendor: claude
   session: 01a251d0-4282-7342-9d5c-2ddb5ced8326
   harness_version: 2.1.337 (Claude Code)
+attention_reason:
+  category: other
+  detail: The final native worktree diff has 1,029 changed lines, including tests and inventory, above the binding 320-line publication cap. The 10 targeted regressions passed. The fast gate exited 2 because the lane runner lacks Node on PATH. Preserve the uncommitted worktree and withhold host publication.
+  raised_by: implementer
+  raised_at: 2026-12-07T20:34:52.699815828Z
