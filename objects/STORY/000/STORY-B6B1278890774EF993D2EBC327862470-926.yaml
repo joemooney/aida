@@ -27,12 +27,12 @@ description: |
   - [ ] With signed checks, a person at home confirms a changed key of a known sender. Switching checks on refuses unsigned messages that are still waiting, also later.
   - [ ] A forged receipt on the remote neither hides a message at home nor blocks processing it.
   - [ ] No message approves, merges, starts a lane or runs anything. Accepting one writes only a draft in the inbox.
-status: Draft
+status: Approved
 priority: High
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-07T07:13:26.687898690Z
-modified_at: 2026-12-07T07:36:11.971838895Z
+modified_at: 2026-12-07T07:39:29.068024344Z
 req_type: Story
 comments:
 - id: 01a24f6f-8357-7ad0-b8f9-bbd1c8ad92ee
@@ -42,6 +42,16 @@ comments:
   modified_at: 2026-12-07T07:36:11.971838895Z
   session_id: 01a24459-c099-7012-aec1-290732dc800f
   harness_version: 2.1.337 (Claude Code)
+history:
+- id: 01a24f71-83ac-78e3-aabd-9e6f37b90fb6
+  author: joe
+  timestamp: 2026-12-07T07:39:29.068014652Z
+  session_id: 01a24459-c099-7012-aec1-290732dc800f
+  harness_version: 2.1.337 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: Draft
+    new_value: Approved
 filed_at:
   code_sha: 2d8a56eae5dac5791c82df761c9bc2b6dc91493b
   branch: node-communication
