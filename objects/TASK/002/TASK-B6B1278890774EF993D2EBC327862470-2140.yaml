@@ -16,11 +16,12 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T02:32:11.110427479Z
-modified_at: 2026-12-07T19:21:31.271682047Z
+modified_at: 2026-12-07T19:32:54.595330029Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:37d24631
 - deferred-comment:finding-hash:9c8d6304
+- deferred-comment:finding-hash:a60da54c
 - deferred-comment:finding-hash:aacad87d
 relationships:
 - rel_type:
@@ -269,6 +270,18 @@ comments:
   created_at: 2026-12-07T19:21:31.271678911Z
   modified_at: 2026-12-07T19:21:31.271678911Z
   session_id: 01a251be23f9
+- id: 01a251fe-acc3-7660-9669-a9c224a40f70
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:a60da54c
+
+    from-review:TASK-4336
+    Reviewed sha: a1de35913d35c12120c85d0606b235665dc41239
+
+    AC2 says the decision ‘covers signoff points 3, 4, 6 and 8’. Point 4 requires CI when either side changes ‘the scripts and config the gates run’. At pinned main 796877ff0fc61233c255a07ee8b03fe6e75581f1, .github/workflows/ci.yml:1385–1390 runs cargo test -p aida-ci-guards --lib, whose target and configuration come from aida-ci-guards/Cargo.toml. changes_proof at train_ci.rs:94–98 misses that manifest. With a valid exact-head proof, green main and only merge-hold-gate required, a manifest-only PR change and identical landed tree yield Skip("identical"). A main-only manifest change, disjoint PR paths, different trees and a first-parent distance of one yield Skip("disjoint"). Both should yield Run("CI proof path changed"). Pinned main has no skip decision and always runs train CI. The new kernel is dormant, so this is a defect in its claimed behavior. Include the manifest and cover both sides with otherwise skip-eligible rows.
+  created_at: 2026-12-07T19:32:54.595324823Z
+  modified_at: 2026-12-07T19:32:54.595324823Z
+  session_id: 01a251fab3bd
 history:
 - id: 01a2508a-3ba7-7193-a1e6-a8a8c80d6686
   author: joe
