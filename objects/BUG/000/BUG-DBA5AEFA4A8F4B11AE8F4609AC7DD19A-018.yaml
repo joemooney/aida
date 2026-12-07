@@ -19,12 +19,12 @@ description: |
   - A merge stopped before its commit, with and without conflicts, then `aida add`, a queue write and a pending-changes commit: all refuse, and HEAD, index and files are unchanged. These fail on main.
   - `reconcile` with a conflict that it resolves itself still works.
   - The repair command followed by `reconcile`, with a pending uncommitted spec file.
-status: Done
+status: NeedsAttention
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T04:49:56.501636938Z
-modified_at: 2026-12-07T06:46:04.666929519Z
+modified_at: 2026-12-07T06:47:12.393545469Z
 req_type: Bug
 tags:
 - bridge
@@ -190,6 +190,13 @@ comments:
   modified_at: 2026-12-07T06:46:04.666925615Z
   session_id: 01a24f30a884
   harness_version: 2.1.337 (Claude Code)
+- id: 01a24f41-aec6-7671-9728-83edcd900a40
+  author: aida-orchestrator
+  content: 'Shelved by leases::shelve_spec_on_failure during reviewer: verdict:request-changes'
+  created_at: 2026-12-07T06:47:14.374389933Z
+  modified_at: 2026-12-07T06:47:14.374389933Z
+  session_id: 01a24f30a884
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a24edc-f814-7870-8b6a-5f328c11bf71
   author: joe
@@ -219,9 +226,37 @@ history:
   author: dirtlab
   timestamp: 2026-12-07T06:22:02.458765285Z
   changes: []
+- id: 01a24f41-aec6-7671-9728-83d08862a0f5
+  author: aida-orchestrator
+  timestamp: 2026-12-07T06:47:14.374387241Z
+  session_id: 01a24f30a884
+  harness_version: 2.1.337 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: Done
+    new_value: NeedsAttention
 filed_at:
   code_sha: 29535c050608e6c9d7f25d43d81c06c32f976bfe
   branch: main
   dirty: false
   aida_version: 0.17.0
   aida_build_sha: 29535c0506
+failure_reason:
+  phase: reviewer
+  phase_index: 3
+  kind: verdict:request-changes
+  detail: |-
+    Round 1 full sweep of PR #5328 at 4dadbc511ce7452c5c176b947ca5554678b2db67. Read the complete landed-tree diff a17222c03ab165b4074133edf476c5d16b1d6b86 against protected main 85778c58c764c773fbe89a2d10476399107d5b5e. The PR is three commits behind. Those commits do not change the store paths cited here. On pinned main, the same lock creation, fetch, and diagnostic paths are present and a normal store writer has no unfinished-merge guard. The patch improves ordinary locked writes but leaves the claimed cases below incomplete. The blocking p1 finding applies to the retained completion claim.
+
+    Bug protocol — the PR touches at least one test file — met by the inline #[test] in aida-cli-lib/src/mailbox_store.rs, which protocol_gate.rs accepts.
+
+    BUG-dba5aefa4a8f4b11ae8f4609ac7dd19a-018.aca933f3 — unverified. The new mailbox_store test covers ordinary add, update, queue, mailbox and host pending-commit refusal in both merge states. First lock creation and reconcile fetch still write before refusal.
+    BUG-dba5aefa4a8f4b11ae8f4609ac7dd19a-018.ac02863f — verified by source inspection of the outer reconcile transaction and the new nested-lock and structural-merge test. The re-entry path skips the new outermost check, and the patched structural merge helper resolves the supported schedule conflict. A full CLI conflict regression is missing.
+    BUG-dba5aefa4a8f4b11ae8f4609ac7dd19a-018.acee67a5 — unverified. The attached merge diagnostic is tested and the rebase text remains in source. An early add guard can still issue rebase advice for a detached worktree with an unfinished merge. The new test has no interrupted rebase fixture.
+    BUG-dba5aefa4a8f4b11ae8f4609ac7dd19a-018.ac8eb821 — unverified. The read-only doctor walk does not report an ordinary unfinished merge.
+    BUG-dba5aefa4a8f4b11ae8f4609ac7dd19a-018.ac1666f3 — unverified. The new test confirms save-first wording, survival of tracked and untracked files, staged-file loss, and original spec survival after a core merge. The pending contained-lane spec and CLI recovery sequence are untested.
+
+    Evidence includes the implementer's reported pass of cargo test -p aida-cli-lib store_sync_refuses_interrupted_merge_before_writing and their same-seat baseline comparison for the unrelated BUG-2381 failure. No local tests or builds were run in this review. Fast CI compile was pending at review time. The request for changes rests on the source findings and the completing trailer.
+  recovery_hint: address the review findings, move BUG-DBA5AEFA4A8F4B11AE8F4609AC7DD19A-018 back to In Progress, and clear the PR hold only after approval
+  shelved_by: advisor
+  shelved_at: 2026-12-07T06:47:12.393545469Z
