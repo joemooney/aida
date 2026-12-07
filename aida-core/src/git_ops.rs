@@ -2027,6 +2027,30 @@ pub fn push_exact_outcome(
     sha: &str,
     branch: &str,
 ) -> Result<PushOutcome> {
+    push_exact_with_route(repo, remote, sha, branch, true)
+}
+
+/// Push to the named remote, refusing a store policy redirect so success
+/// is evidence that this remote accepted the commit.
+// trace:BUG-dba5aefa4a8f4b11ae8f4609ac7dd19a-016 | ai:codex
+#[cfg(feature = "native")]
+pub fn push_exact_to_remote(
+    repo: &Path,
+    remote: &str,
+    sha: &str,
+    branch: &str,
+) -> Result<PushOutcome> {
+    push_exact_with_route(repo, remote, sha, branch, false)
+}
+
+#[cfg(feature = "native")]
+fn push_exact_with_route(
+    repo: &Path,
+    remote: &str,
+    sha: &str,
+    branch: &str,
+    allow_redirect: bool,
+) -> Result<PushOutcome> {
     anyhow::ensure!(
         !crate::db::any_store_write_lock_held(),
         "refusing to push while this thread holds a store write lock: publish after the store-writer transaction ends"
@@ -2049,6 +2073,11 @@ pub fn push_exact_outcome(
     match store_push_route(repo, remote, branch) {
         StorePushRoute::Allow => {}
         StorePushRoute::Refuse(reason) => return Err(StorePushRefused(reason).into()),
+        StorePushRoute::Redirect(_) if !allow_redirect => {
+            return Err(
+                StorePushRefused(format!("this clone's push hubs exclude `{remote}`")).into(),
+            );
+        }
         StorePushRoute::Redirect(hubs) => {
             return push_to_redirect_hubs(
                 remote,
