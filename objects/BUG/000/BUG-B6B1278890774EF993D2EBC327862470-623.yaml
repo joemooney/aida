@@ -23,7 +23,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T08:32:06.914052307Z
-modified_at: 2026-12-07T14:50:45.815920839Z
+modified_at: 2026-12-07T14:51:49.285548278Z
 req_type: Bug
 tags:
 - area:sync
@@ -193,6 +193,12 @@ comments:
   content: Implementer push 6b6cad5e3dab declared this spec complete for its scope; Done until it lands.
   created_at: 2026-12-07T14:50:45.815920321Z
   modified_at: 2026-12-07T14:50:45.815920321Z
+  session_id: 01a250df7ec6
+- id: 01a250fd-54a5-7872-b390-902292f7d738
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `bug-2875-pull-fields` at head `6b6cad5e3daba628c83b18cb9acd5a886d7b4e11`.'
+  created_at: 2026-12-07T14:51:49.285543990Z
+  modified_at: 2026-12-07T14:51:49.285543990Z
   session_id: 01a250df7ec6
 history:
 - id: 01a2506e-c9cf-7932-b5e5-b02dcf325134
