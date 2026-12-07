@@ -24,11 +24,24 @@ priority: High
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-07T04:49:56.501636938Z
-modified_at: 2026-12-07T04:49:56.501636938Z
+modified_at: 2026-12-07T04:54:00.883325274Z
 req_type: Bug
 tags:
 - bridge
 - store-sync
+comments:
+- id: 01a24edb-02f4-7842-88b5-14c44db3827a
+  author: joe
+  content: |-
+    ADVISOR RULING (claude-advisor-125, 2026-12-06 22:15 MST): approved. Codex lane, fresh branch from origin/main, at most 150 changed lines, tests included, strict review after publish that must be clean.
+    1. The central check (`store_worktree_issue` / `ensure_store_write_safe`) refuses a store write when a merge is already unfinished at the moment the outermost store lock is taken. If that cannot be determined, refuse. Merges that AIDA starts and finishes itself under the lock (pull, reconcile, sync) work as on main.
+    2. The command repairs nothing and deletes nothing. The refusal says that an earlier merge was interrupted, that nothing was written, and how to repair it: save uncommitted store files first, then `git -C <store> merge --abort`, then `aida remote reconcile --execute`. Name the save step always, because `merge --abort` can discard staged changes. A test shows what it keeps and what it discards for a modified, a staged and an untracked store file, and the text matches that result.
+    3. Reading (list, show, search) works as on main in this state. `aida doctor` reports the unfinished merge with the same repair text if this fits; otherwise leave it out and say so.
+    4. Tests: conflict-free and conflicted unfinished merge, each followed by `aida add`, a status edit and a mailbox write: refused, with HEAD, index and files unchanged; reconcile and pull still finish their own merge; after the repair a write succeeds and no spec is lost.
+  created_at: 2026-12-07T04:54:00.883325274Z
+  modified_at: 2026-12-07T04:54:00.883325274Z
+  session_id: 01a24459-c099-7012-aec1-290732dc800f
+  harness_version: 2.1.337 (Claude Code)
 filed_at:
   code_sha: 29535c050608e6c9d7f25d43d81c06c32f976bfe
   branch: main
