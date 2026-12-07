@@ -14,7 +14,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T05:02:39.123226385Z
-modified_at: 2026-12-07T10:06:55.122430357Z
+modified_at: 2026-12-07T10:47:20.194335471Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:c5934ee7
@@ -285,6 +285,20 @@ comments:
   modified_at: 2026-12-07T10:06:55.122430357Z
   session_id: 01a24fe62374
   harness_version: codex-cli 0.167.0
+- id: 01a2501d-7ef1-7081-9648-c55d6f1744d3
+  author: joe
+  content: |-
+    ADVISOR RULING (2026-12-07 03:50 MST), replaces only the BRANCH part of the 03:12 ruling. One older commit on PR #5329 has a title that completes BUG-2848, and reviewers have blocked two other PRs for that. A commit on top cannot change it.
+    Round r4 therefore uses a FRESH branch from current main:
+    1. Take over the complete change of PR #5329 at 77528abe3fe as a patch, with no other change to it.
+    2. Add the one-entry change to SPAWN_AGENT_BUILDERS from the 03:12 ruling. CODEX_SPAWN_PATHS and every assertion stay as they are. If another assertion fails, stop and report.
+    TITLE: the PR title and EVERY commit subject end in (Refs BUG-2848). The bug stays open until the operator has tested pasting an image.
+    GATE as in the 03:12 ruling: cargo test -p aida-cli-lib --lib task_2708 and make check-ci-fast. Then an independent review of the final head and full CI.
+    PR #5329 is closed right before the lane starts; its branch is kept.
+  created_at: 2026-12-07T10:47:20.049817286Z
+  modified_at: 2026-12-07T10:47:20.049817286Z
+  session_id: 01a25009-23f2-7b51-92ef-8e8435806cea
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a24eca-2de3-7ed3-a400-f0b198d6f836
   author: joe
