@@ -1,14 +1,7 @@
 job: throughput-guard-route-advisor
-last_run: 2026-12-07T12:58:10.357565062Z
+last_run: 2026-12-07T13:26:14.690009705Z
 last_by:
   seat: advisor
   session: 01a2507a-436c-7282-bb93-20d3f6463e99
   vendor: claude
 result: done
-note: '[STUCK-MERGE] #5351 is approved at d0137d55 and has not landed for 28 min (approved at d0137d556883) -> land #5351 (the reconciler shows STALE-CI-BASE: update branch from base); [STUCK-REWORK] #5321 has changes requested at c70949dc (round 2) and no lane or session on it for 349 min -> route rework of #5321 to a lane; [STUCK-REWORK] #5326 has changes requested at 00ba080b (round 4) and no lane or session on it for 40 min -> route rework of #5326 to a lane; [STUCK-REWORK] #5327 has changes requested at 729ab0e5 (round 3) and no lane or session on it for 34 min -> route rework of #5327 to a lane; [STUCK-REWORK] #5344 has changes requested at 88cd0cb6 (round 2) and no lane or session on it for 41 min -> route rework of #5344 to a lane; [STUCK-REWORK] #5349 has changes requested at 838f1df1 (round 1) and no lane or session on it for 42 min -> route rework of #5349 to a lane'
-due_since: 2026-12-07T13:10:41.262994900Z
-due_reason: on CronJobFired:throughput-guard-route-advisor
-due_failure:
-  trip_id: throughput-guard-route-advisor@2026-12-07T13:10:41Z
-  job: throughput-guard
-  error: '[STUCK-MERGE] #5351 is approved at d0137d55 and has not landed for 28 min (approved at d0137d556883) -> land #5351 (the reconciler shows STALE-CI-BASE: update branch from base); [STUCK-REWORK] #5321 has changes requested at c70949dc (round 2) and no lane or session on it for 349 min -> route rework of #5321 to a lane; [STUCK-REWORK] #5326 has changes requested at 00ba080b (round 4) and no lane or session on it for 40 min -> route rework of #5326 to a lane; [STUCK-REWORK] #5327 has changes requested at 729ab0e5 (round 3) and no lane or session on it for 34 min -> route rework of #5327 to a lane; [STUCK-REWORK] #5344 has changes requested at 88cd0cb6 (round 2) and no lane or session on it for 41 min -> route rework of #5344 to a lane; [STUCK-REWORK] #5349 has changes requested at 838f1df1 (round 1) and no lane or session on it for 42 min -> route rework of #5349 to a lane'
