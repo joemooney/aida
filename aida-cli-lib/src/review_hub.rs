@@ -1533,7 +1533,7 @@ pub(crate) fn build_home_base_snapshot(
     let rules_cfg = trusted_base_sha
         .as_deref()
         .and_then(|sha| crate::launch::review_tuning::committed_review_rules(root, Some(sha)).ok());
-    let wi_cfg = crate::review_work_items::EffectiveWorkItemConfig::load(rules_cfg.as_ref());
+    let wi_cfg = crate::review_work_items::EffectiveWorkItemConfig::load(root, rules_cfg.as_ref());
     let work_items = crate::review_work_items::build_home_base_work_item_groups(
         root,
         &prs,

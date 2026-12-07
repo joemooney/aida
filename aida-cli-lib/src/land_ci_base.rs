@@ -369,6 +369,9 @@ mod tests {
             head: Ci,
         }
         impl Evidence for Approved {
+            fn max_rework_rounds(&self) -> std::result::Result<usize, String> {
+                Ok(3)
+            }
             fn conflict(&self, _: &Pr) -> std::result::Result<bool, String> {
                 Ok(false)
             }

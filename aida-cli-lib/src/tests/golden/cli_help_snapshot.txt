@@ -23058,7 +23058,8 @@ Advanced:
 
       --work-item <KEYS>
           Comma-separated external or AIDA work-item keys (for example `PROJ-123,#42`) resolved
-          read-only via Jira, GitHub/GitLab Issues, AIDA, or user config
+          read-only via Jira, GitHub/GitLab Issues, AIDA, or user config. If `jira_projects` is set,
+          list every project or Linear team key to read there
 
       --verify-coverage <LEDGER_JSON>
           Check a reviewer coverage ledger (JSON) against the file list. Exits non-zero if any
@@ -57160,7 +57161,7 @@ Working on aida itself
       {
         "name": "work-item",
         "takes_value": true,
-        "help": "Comma-separated external or AIDA work-item keys (for example `PROJ-123,#42`) resolved read-only via Jira, GitHub/GitLab Issues, AIDA, or user config"
+        "help": "Comma-separated external or AIDA work-item keys (for example `PROJ-123,#42`) resolved read-only via Jira, GitHub/GitLab Issues, AIDA, or user config. If `jira_projects` is set, list every project or Linear team key to read there"
       },
       {
         "name": "write",

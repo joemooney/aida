@@ -278,13 +278,21 @@ pub(crate) fn print_batch(source: &Value, prs: &impl Serialize, json: bool) -> R
 
 #[derive(Serialize, Deserialize)]
 struct BatchSnapshot {
+    repository: Option<(String, String)>,
     fetched_at: i64,
     rows: Vec<Value>,
 }
 
-pub(crate) fn github_batch(root: &Path) -> (Vec<Value>, Value) {
-    cached_batch(root, "github", |timeout| {
-        crate::forge::read_pr_batch(root, timeout, ",body,reviewDecision,updatedAt")
+// trace:BUG-2873 | ai:claude
+pub(crate) const STATE_TIMEOUT: Duration = Duration::from_secs(2);
+
+pub(crate) fn github_batch(
+    root: &Path,
+    timeout: Duration,
+    output: crate::forge::BatchOutput,
+) -> (Vec<Value>, Value) {
+    cached_batch(root, "github", || {
+        crate::forge::read_pr_batch(root, timeout, ",body,reviewDecision,updatedAt", output)
     })
 }
 
@@ -415,31 +423,41 @@ pub(crate) fn display_rows(root: &Path, rows: &[Value], github: bool) -> BTreeMa
 pub(crate) fn cached_batch(
     root: &Path,
     forge: &str,
-    batch: impl FnOnce(Duration) -> Result<Vec<Value>>,
+    batch: impl FnOnce() -> Result<Vec<Value>>,
 ) -> (Vec<Value>, Value) {
     let path = root.join(format!(".aida/cache/pr-display-{forge}.json"));
     let ttl = crate::landing_policy::load(root).pr_display_ttl;
-    cached_batch_with(&path, ttl, || Utc::now().timestamp_millis(), batch)
+    let repository = crate::forge::origin_repository(root);
+    cached_batch_with(
+        &path,
+        repository,
+        ttl,
+        || Utc::now().timestamp_millis(),
+        batch,
+    )
 }
 
 fn cached_batch_with(
     path: &Path,
+    repository: Option<(String, String)>,
     ttl: Duration,
     now: impl Fn() -> i64,
-    batch: impl FnOnce(Duration) -> Result<Vec<Value>>,
+    batch: impl FnOnce() -> Result<Vec<Value>>,
 ) -> (Vec<Value>, Value) {
     let cached =
         aida_core::seat_clone_detect::read_regular_file_result_with_limit(path, 9 * 1024 * 1024)
             .ok()
             .and_then(|body| serde_json::from_str::<BatchSnapshot>(&body).ok())
+            .filter(|s| repository.is_some() && s.repository == repository)
             .filter(|s| s.fetched_at <= now());
     let age = |at| Duration::from_millis(now().saturating_sub(at).max(0) as u64);
     let (kind, snapshot, reason) = if cached.as_ref().is_some_and(|s| age(s.fetched_at) < ttl) {
         ("cache", cached, None)
     } else {
-        match batch(Duration::from_secs(2)) {
+        match batch() {
             Ok(rows) => {
                 let snapshot = BatchSnapshot {
+                    repository,
                     fetched_at: now(),
                     rows,
                 };
@@ -472,11 +490,13 @@ fn cached_batch_with(
     let why = reason.as_deref().unwrap_or("");
     let description = match kind {
         "cache" => format!("cache {secs}s old"),
-        "stale_cache" => format!("stale cache {secs}s old (live read failed: {why})"),
+        "stale_cache" => {
+            format!("not current: stale cache {secs}s old (live read failed: {why})")
+        }
         "unavailable" => format!("unavailable: {why}"),
         _ => "live".into(),
     };
-    let source = serde_json::json!({"kind": kind, "age_secs": age_secs, "reason": reason, "description": description});
+    let source = serde_json::json!({"kind": kind, "current": matches!(kind, "live" | "cache"), "age_secs": age_secs, "reason": reason, "description": description});
     (snapshot.map(|s| s.rows).unwrap_or_default(), source)
 }
 
@@ -488,7 +508,7 @@ pub(crate) struct StateArgs {
 }
 pub(crate) fn run(args: &StateArgs) -> Result<()> {
     let root = crate::find_main_worktree_root()?;
-    let (rows, source) = github_batch(&root);
+    let (rows, source) = github_batch(&root, STATE_TIMEOUT, crate::forge::pr_state_output);
     let display = display_rows(&root, &rows, true);
     let live = source["kind"] == "live";
     let facts = if rows.is_empty() {

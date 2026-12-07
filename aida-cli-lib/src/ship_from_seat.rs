@@ -322,7 +322,7 @@ fn pending_message_check_in(
         "refusing to commit the seat's pending work with an empty message"
     );
     let commits = vec![("(pending)".to_string(), subject)];
-    let trailer_ids = trailer_ids_checked(&commits, |id| resolve_seat_trailer(store, id))
+    let trailer_ids = trailer_ids_checked(&commits, |id| resolve_seat_trailer(store, None, id))
         .map_err(|e| anyhow::anyhow!("{e:#}. Nothing was committed"))?;
     if let Some(explicit) = explicit_spec {
         explicit_spec_check(store, explicit, &trailer_ids)
@@ -1981,6 +1981,7 @@ pub(crate) fn host_trailer_store(
 // trace:BUG-2827 | ai:codex — resolve aliases the same way as merge completion.
 fn resolve_seat_trailer(
     store: Option<&aida_core::RequirementsStore>,
+    fresh: Option<&aida_core::RequirementsStore>,
     id: &str,
 ) -> crate::trace::SpecResolution {
     use crate::trace::SpecResolution;
@@ -1991,7 +1992,13 @@ fn resolve_seat_trailer(
         Ok(Some(req)) if req.status == aida_core::RequirementStatus::Rejected => {
             SpecResolution::Rejected
         }
-        Ok(Some(_)) => SpecResolution::Live,
+        Ok(Some(req)) => match fresh.and_then(|graph| graph.get_requirement_by_id(&req.id)) {
+            Some(req) if req.status == aida_core::RequirementStatus::Rejected => {
+                SpecResolution::Rejected
+            }
+            None if fresh.is_some() => SpecResolution::Missing,
+            _ => SpecResolution::Live,
+        },
         Ok(None) => SpecResolution::Missing,
         Err(error) => SpecResolution::Ambiguous(error),
     }
@@ -2353,8 +2360,10 @@ pub(crate) fn run_from_with_reconciliation(
     }
     let bytes = (deps.bundle)(&main, &seat.root, &branch)?;
     let mut staged = stage_bundle(&main, &branch, &bytes, opts.dry_run)?;
-    let checked = check_staged(&main, &staged, &opts, store.as_ref());
-    drop_quarantine_on_refusal(&staged, opts.dry_run, checked)?;
+    let check = |staged: &Staged| {
+        check_staged(&main, staged, &opts, store.as_ref(), loaded_path.as_deref())
+    };
+    drop_quarantine_on_refusal(&staged, opts.dry_run, check(&staged))?;
     // A plain publish never writes the seat unless the pinned remote head is
     // missing from its committed history. Live/dirty seats remain publishable
     // when their existing commits already contain that head (or it is absent).
@@ -2391,7 +2400,7 @@ pub(crate) fn run_from_with_reconciliation(
                 merged = true;
                 let bytes = (deps.bundle)(&main, &seat.root, &branch)?;
                 staged = stage_bundle(&main, &branch, &bytes, false)?;
-                check_staged(&main, &staged, &opts, store.as_ref())?;
+                check(&staged)?;
             }
             Ok(())
         })();
@@ -2450,7 +2459,8 @@ pub(crate) fn run_from_with_reconciliation(
         .args([
             "push",
             "origin",
-            &format!("{quarantine}:refs/heads/{branch}"),
+            // Use the checked commit even if the quarantine ref moved.
+            &format!("{tip}:refs/heads/{branch}"),
         ])
         .remote_credentials(&main, "origin")
         .status()
@@ -2462,7 +2472,7 @@ pub(crate) fn run_from_with_reconciliation(
             ""
         };
         anyhow::bail!(
-            "`git push origin {quarantine}:refs/heads/{branch}` failed — investigate before \
+            "`git push origin {tip}:refs/heads/{branch}` failed — investigate before \
              retrying{recovery}"
         );
     }
@@ -2712,8 +2722,9 @@ fn check_staged(
     staged: &Staged,
     opts: &FromSeatOptions,
     store: Option<&aida_core::RequirementsStore>,
+    loaded_path: Option<&Path>,
 ) -> Result<()> {
-    let (quarantine, tip) = (&staged.reference, &staged.tip);
+    let tip = &staged.tip;
     eprintln!(
         "  {} bundle verified ({tip}){}",
         crate::glyph(crate::glyphs::Glyph::Check).green(),
@@ -2730,12 +2741,21 @@ fn check_staged(
     )?;
     let stat = git_text(
         &staged.repo,
-        &["diff", "--stat", &format!("{base_oid}...{quarantine}")],
+        &["diff", "--stat", &format!("{base_oid}...{tip}")],
     )?;
     eprintln!("  changes against {base}:");
     for line in stat.lines() {
         eprintln!("    {line}");
     }
+    // trace:BUG-2827 | ai:codex — refresh status without re-resolving identity.
+    let fresh = store
+        .map(|_| {
+            crate::gate::dispatch_deps::load_store_for_lookup_with_path(main)
+                .filter(|(_, path)| path.as_deref() == loaded_path)
+                .map(|(graph, _)| graph)
+                .context("refusing to publish: the admission store changed or is unreadable")
+        })
+        .transpose()?;
     if store.is_none() {
         eprintln!(
             "{} ship --from-seat: no requirement store reachable; trailer spec-IDs are not \
@@ -2743,10 +2763,8 @@ fn check_staged(
             "warning:".yellow().bold()
         );
     }
-    let trailer_ids =
-        seat_trailer_check(&staged.repo, &format!("{base_oid}..{quarantine}"), |id| {
-            resolve_seat_trailer(store, id)
-        })?;
+    let resolve = |id: &str| resolve_seat_trailer(store, fresh.as_ref(), id);
+    let trailer_ids = seat_trailer_check(&staged.repo, &format!("{base_oid}..{tip}"), resolve)?;
     if let Some(explicit) = opts.spec.as_deref() {
         explicit_spec_check(store, explicit, &trailer_ids)?;
     }
