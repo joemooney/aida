@@ -1,0 +1,8 @@
+job: mail-backlog-guard-route-implementer
+note: 'implementer: pending binding [request] from claude-product-20, 73m old: Five Review Workbench PRs need a fix before new stories: #5330 #5307 #5333 #5313…; implementer: pending binding [request] from claude-product-20, 39m old: For Antigravity: #5330 needs one small change (marker file)'
+due_since: 2026-12-07T10:50:41.343978536Z
+due_reason: on CronJobFired:mail-backlog-guard-route-implementer
+due_failure:
+  trip_id: mail-backlog-guard-route-implementer@2026-12-07T10:50:41Z
+  job: mail-backlog
+  error: 'implementer: pending binding [request] from claude-product-20, 73m old: Five Review Workbench PRs need a fix before new stories: #5330 #5307 #5333 #5313…; implementer: pending binding [request] from claude-product-20, 39m old: For Antigravity: #5330 needs one small change (marker file)'
