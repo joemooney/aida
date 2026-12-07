@@ -19,7 +19,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T22:09:09.624451419Z
-modified_at: 2026-12-07T00:18:59.761351318Z
+modified_at: 2026-12-07T02:07:18.996538880Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:4ea152a8
@@ -92,6 +92,13 @@ comments:
   created_at: 2026-12-07T00:19:00.001073151Z
   modified_at: 2026-12-07T00:19:00.001073151Z
   session_id: 01a24dd9ec75
+- id: 01a24e43-56da-7040-a5ef-3d0f364ee4c3
+  author: joe
+  content: 'Open follow-ups after PR #5300 landed are listed in the advisor''s note: https://github.com/joemooney/aida/pull/5300#issuecomment-7468032490'
+  created_at: 2026-12-07T02:07:18.996538880Z
+  modified_at: 2026-12-07T02:07:18.996538880Z
+  session_id: 01a24459-c099-7012-aec1-290732dc800f
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a24d68-4bd2-7ee1-9adb-070bce443a02
   author: dirtlab
