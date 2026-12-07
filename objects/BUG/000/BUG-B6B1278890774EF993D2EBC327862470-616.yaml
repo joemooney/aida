@@ -23,7 +23,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T16:20:35.686266103Z
-modified_at: 2026-12-07T10:05:22.296214655Z
+modified_at: 2026-12-07T10:05:25.974826236Z
 req_type: Bug
 tags:
 - night-shift
@@ -589,6 +589,23 @@ comments:
     Same branch bug-2860-s2, codex lane, title stays (Refs BUG-2860). GATE: one targeted cargo run for shift and reap plus make check-ci-fast. rc=0, OR every failure also fails on origin/main in the same seat (paste both runs); then publish and flag. The independent review happens after publish, by the advisor's reviewer.
   created_at: 2026-12-07T10:05:14.695720660Z
   modified_at: 2026-12-07T10:05:14.695720660Z
+  session_id: 01a24fe1-c7c7-79f1-b1a0-f380fb10b342
+  harness_version: 2.1.337 (Claude Code)
+- id: 01a24ff7-2157-79f1-a374-c15c8589aac0
+  author: joe
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (PR #5317):
+    Verdict: CHANGES REQUESTED
+    Reviewed commit: 3b6f7e478344
+    Recorded: 2026-12-07T09:59:37.372336068+00:00
+    Findings:
+    1. An in-flight checkpoint can still undo a confirmed operator resume. At shift.rs:622–625, let the checkpoint read a tripped breaker and pause before its atomic replacement. Confirm `aida shift resume` (shift.rs:3959–3977) and let it save the cleared breaker and zero counter. Then let the checkpoint replace the file and kill the tick during the admitted classification, before any ordinary tick save. The restored breaker still blocks launches. In the reverse ordering, an operator who loaded state before a checkpoint can also restore the old cursor after that checkpoint commits. Pinned main 24f764019f5de33f711be4dbea718164cad7a8ab has no state write in RealExec::reap, so it preserves the clear for the same interrupted-tick scenario. Previous reviewed head 6f298d5a4e3d176720cc140e9f9b3de3075710f5: yes, its callback wrote the stale tick-start snapshot. The fresh load fixes the resume-between-checkpoints case covered at bug_home_024_finished_lease_tests.rs:707–742, while the overlap remains. Make the checkpoint's update indivisible with respect to resume, or persist its cursor separately, and cover the overlap before the end-of-tick save. This concerns the new in-reap writer.
+    2. The last successful teardown leaves a durable cursor that can strand the entire remaining lease inventory. AC2 says `reap_next_session` advances and is persisted for each lease visited, or before the reap's last expensive step, and the slice requires wrap after the last lease. Start at None with A followed by B on independent trees. Keep A and successfully reap B, removing its lease. The last disk checkpoint is Some(B) at session_reap.rs:2718–2724. The wrap at 2771–2780 is in memory only. If the existing orphan-pin read at 2728–2735 stalls and the watchdog kills the tick, the next tick loads B, partitions past every surviving lease at 2628–2630, performs no lease checkpoint, and can stall at the orphan read again. A is never revisited even if it later becomes reapable. Pinned main 24f764019f5de33f711be4dbea718164cad7a8ab leaves the original None on disk under the same interruption and revisits A. Previous reviewed head 6f298d5a4e3d176720cc140e9f9b3de3075710f5: yes, the same teardown checkpoint and in-memory-only wrap are present. Persist the completed sweep's wrap before entering post-sweep work, with a reload regression starting from a successfully removed last lease. This asks for durable cursor completion, independently of any changes to orphan-pin scanning.
+    3. Deferred follow-up. The restart fixtures at bug_home_024_finished_lease_tests.rs:664–805 supply their own persistence callback. Replacing the callback in RealExec::reap at shift.rs:1805–1813 with one that always reports success would leave these tests green while a killed production tick would restart from an old cursor. Exercise production callback wiring and reload state before the ordinary tick save.
+    4. Deferred follow-up. The failed and late saves at bug_home_024_finished_lease_tests.rs:767–783 exercise classification admission. Neither case reaches the checkpoint for a classified reapable lease or for an initially missing worktree. Exercise failed and late saves at both teardown admission sites and verify the resource stays and the persisted cursor can be reloaded.
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-12-07T10:05:25.719477556Z
+  modified_at: 2026-12-07T10:05:25.719477556Z
   session_id: 01a24fe1-c7c7-79f1-b1a0-f380fb10b342
   harness_version: 2.1.337 (Claude Code)
 history:
