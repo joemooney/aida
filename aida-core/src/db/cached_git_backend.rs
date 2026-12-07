@@ -1252,6 +1252,25 @@ impl CachedGitBackend {
         self.with_cache_schema_retry("freshen cache", || self.ensure_cache_fresh())
     }
 
+    /// Refresh inline and return the display head, or `None` if still pending.
+    // trace:BUG-2861 | ai:codex
+    pub fn refresh_inline(&self) -> Result<Option<String>> {
+        use super::refresh_request;
+        self.ensure_cache_fresh_with_schema_retry()?;
+        let path = self.cache.path();
+        if let Some(head) = self.cache.source_head_sha()? {
+            refresh_request::clear_if_target_matches(path, &head)?;
+            Ok(Some(head))
+        } else if self.current_head_sha().is_empty()
+            && Cache::dirty_token(path).ok().flatten().is_none()
+        {
+            refresh_request::clear(path)?;
+            Ok(Some("(no head)".into()))
+        } else {
+            Ok(None)
+        }
+    }
+
     // trace:BUG-1097 | ai:codex
     fn ensure_cache_fresh_for_read_with_schema_retry(&self) -> Result<()> {
         self.with_cache_schema_retry("freshen cache for read", || {
@@ -3066,6 +3085,15 @@ mod tests {
         );
         assert!(!backend.cache().is_stale("").unwrap());
         assert!(backend.current_head_sha().is_empty());
+        for stale in [false, true] {
+            if stale {
+                backend.cache().mark_dirty().unwrap();
+            }
+            backend.save(&backend.inner().load().unwrap()).unwrap();
+            assert_eq!(backend.cache_snapshot_is_stale().unwrap(), stale);
+            backend.update_atomically(|s| s.title.push('!')).unwrap();
+            assert_eq!(backend.cache_snapshot_is_stale().unwrap(), stale);
+        }
         let marker = crate::db::cache_sidecar_path(&cache, "dirty");
         std::fs::remove_file(&marker).unwrap();
         std::fs::create_dir(&marker).unwrap();
@@ -3078,6 +3106,41 @@ mod tests {
         result.unwrap();
         assert!(warning
             .contains("spec changes saved, but lists may miss them; run `aida cache rebuild`"));
+        assert_eq!(backend.rebuild_cache_recovering().unwrap().count, 3);
+        assert!(!backend.cache_snapshot_is_stale().unwrap());
+        std::fs::remove_dir(&marker).unwrap();
+        std::fs::write(&marker, b"\xff damaged").unwrap();
+        assert!(backend.cache_snapshot_is_stale().unwrap());
+        assert_eq!(backend.rebuild_cache_recovering().unwrap().count, 3);
+        assert!(!backend.cache_snapshot_is_stale().unwrap());
+    }
+
+    // trace:BUG-2861 | ai:codex
+    #[test]
+    fn bug2861_inline_refresh_keeps_newer_request() {
+        use super::super::{cache::ReadRefreshAttempt, cache_refresh::ReadBudget, refresh_request};
+        let dir = tempdir().unwrap();
+        let (backend, _, cache) = task_1515_backend(dir.path());
+        let backend = std::sync::Arc::new(backend);
+        let h1 = crate::git_ops::head_sha(backend.path()).unwrap();
+        backend.cache().mark_dirty().unwrap();
+        let concurrent = backend.clone();
+        BUG2861_AFTER_LOAD.with(|slot| {
+            slot.replace(Some(Box::new(move || {
+                let holder = rusqlite::Connection::open(concurrent.cache().path()).unwrap();
+                holder.execute_batch("BEGIN IMMEDIATE").unwrap();
+                let _fast = ReadRefreshAttempt::new();
+                concurrent
+                    .add_requirement(sample_req("TASK-2", "H2"))
+                    .unwrap();
+                let budget = ReadBudget(std::time::Duration::ZERO);
+                concurrent.freshen_for_read(budget).unwrap();
+            })));
+        });
+        assert_eq!(backend.refresh_inline().unwrap(), None);
+        let h2 = backend.current_head_sha();
+        assert_ne!(h1, h2);
+        assert_eq!(refresh_request::load(&cache).unwrap().target_head, h2);
     }
 
     // trace:BUG-2861 | ai:codex

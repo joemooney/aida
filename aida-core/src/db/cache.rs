@@ -2170,10 +2170,12 @@ impl Cache {
         if !file.metadata()?.is_file() {
             return Err(ErrorKind::InvalidData.into());
         }
-        let mut token = String::new();
-        file.take(37).read_to_string(&mut token)?;
-        if token.len() != 36 || Uuid::parse_str(&token).is_err() {
-            return Err(ErrorKind::InvalidData.into());
+        let mut bytes = Vec::new();
+        file.take(4096).read_to_end(&mut bytes)?;
+        let mut token = String::from_utf8_lossy(&bytes).into_owned();
+        // Distinguish an empty file from the old empty acknowledgement.
+        if token.is_empty() || token.starts_with(':') {
+            token.insert(0, ':');
         }
         Ok(Some(token))
     }
@@ -2196,12 +2198,11 @@ impl Cache {
 
     fn dirty_projection(path: &Path, conn: &Connection) -> bool {
         match Self::dirty_token(path) {
-            Ok(None) => false,
+            Ok(None) | Err(_) => false,
             Ok(Some(token)) => {
                 let sql = "SELECT value FROM cache_meta WHERE key = 'dirty_token'";
                 conn.query_row(sql, [], |r| r.get::<_, String>(0)).ok() != Some(token)
             }
-            Err(_) => true,
         }
     }
 
@@ -2484,8 +2485,9 @@ impl Cache {
                     }
                     // TASK-1515: stamp freshness in the SAME transaction as the rows.
                     set_meta_on(&tx, META_KEY_SOURCE_HEAD_SHA, source_head_sha)?;
-                    let dirty = fence.and_then(|(_, _, dirty)| dirty).unwrap_or_default();
-                    set_meta_on(&tx, "dirty_token", dirty)?;
+                    if let Some(dirty) = fence.and_then(|(_, _, dirty)| dirty) {
+                        set_meta_on(&tx, "dirty_token", dirty)?;
+                    }
                     // The generation labels these exact rows, atomically with HEAD.
                     // trace:TASK-3223 | ai:codex
                     set_meta_on(&tx, "redo_generation", redo_generation)?;
