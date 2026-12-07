@@ -1,0 +1,34 @@
+id: 01a24e75-5141-7ab0-b5b8-3d558eec4071
+spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-041
+title: 'Review PR-5311: [AI:codex] fix(ship): recheck seat spec status after bundling (Refs BUG-2827)'
+description: |
+  Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a24e3e`) for branch `bug-2827-s3`.
+
+  - PR: <https://github.com/joemooney/aida/pull/5311>
+  - Branch: `bug-2827-s3` → `main`
+
+  ## Slice of (Refs only — not completed by this PR)
+
+  Commit subjects carry `(Refs SPEC-ID)`: this PR is one slice of a spec that a later PR completes. Review this slice against that spec's acceptance criteria.
+
+  - BUG-2827
+
+  ## Acceptance
+
+  - Generate a structured review prompt with `aida review prompt --pr 5311` and verify each spec's acceptance criteria.
+  - Approve and merge, or request changes by spec id.
+  - Mark this story `completed` once the PR is merged.
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-07T03:04:01.089814474Z
+modified_at: 2026-12-07T03:04:01.089814474Z
+req_type: Story
+filed_at:
+  code_sha: d59399faf948dd8e95a47774b80d59eeccf56f05
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: d59399faf9
+  session: 01a24e3e82fd
