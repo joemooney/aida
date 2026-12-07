@@ -20,7 +20,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T22:43:30.311333906Z
-modified_at: 2026-12-07T12:23:01.602851426Z
+modified_at: 2026-12-07T12:23:13.348700033Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:0b6a41fc
@@ -208,6 +208,11 @@ history:
   session_id: 01a25049-1ab8-7c72-a7b5-81ecd3e65ce9
   harness_version: 2.1.337 (Claude Code)
   changes: []
+- id: 01a25075-4a41-7ba0-9dd8-749159e494c9
+  author: joe
+  timestamp: 2026-12-07T12:23:13.729601793Z
+  session_id: 01a2507142ed
+  changes: []
 filed_at:
   code_sha: fb6dc0bb1ab79497500bf6ea53ae351e27c6a839
   branch: integration
@@ -217,3 +222,25 @@ filed_at:
   vendor: claude
   session: 01a24460-049a-7661-ade9-936df43a3f90
   harness_version: 2.1.337 (Claude Code)
+failure_reason:
+  phase: reviewer
+  phase_index: 3
+  kind: verdict:request-changes
+  detail: |-
+    Round 1 full sweep of PR 5348 at 482608b44f2585f8349b1f8424c0383ef068a44a as landed on protected main b9c670cfb744ba55503f94f0ccb9e67d21625a51 (tree 36c4a4fa48c219c1e9c06c7f5c18941931506a71). Reviewed all four changed files and compared the merge-base diff. The one intervening base commit changes store conflict handling and does not affect these findings.
+
+    TASK-HOME-2138 (completing)
+    - AC1, regressions against trusted main use p1 with the two named exceptions — verified by the reviewer-calibration source at aida-core/templates/skills/aida-review.md:1525 and the trusted config enabling that section. The general installed-skill wording now agrees with the renderer for regressions that miss acceptance.
+    - AC2, an approvable partial PR uses Refs and leaves its spec open — unverified. The prompt handles the trailerless branch fallback, but its resulting title and commit checks miss a spec already marked Done. The pinned base's auto-bump can complete that spec on a Refs landing.
+    - AC3, removal of either rule fails a prompt test — verified by both whole-rule assertions in cargo test -p aida-cli-lib task_4014_trusted_opt_in_changes_rendered_review_prompt and the implementer's reported mutation of the new sentence. Inspected the assertions without running the test locally.
+    - The advisor superseded the original combined publication requirement. The pinned base already contains the stamped tier list and regression wording from #5306 and #5295. This review checks the approved residual wording in the calibrated prompt.
+
+    BUG-2865 (completing)
+    - AC1, the nine original seat_publish failures pass from a private clone — verified by the reported private-seat run j20261207T102829785-2-0 and source inspection of the metadata and fetch callers, which pass the trusted main checkout into the validator. The same run passed cargo test -p aida-cli-lib host_git_builders_refuse_a_seat_clone. The production host-Git refusal is unchanged.
+    - AC2, a seat_publish fixture passes from a simulated seat-clone cwd — verified by cargo test -p aida-cli-lib bug_2865_rework_base_is_checked_from_a_seat_clone_cwd in the same private-seat run and its reported failure with the old validator in j20261207T102712973-2-0. The reviewed test checks both fetched tips and rejects invalid, empty and option-like base names.
+    - The reported private-lane bwrap failure also occurred on clean integration. No local build or tests were run.
+
+    Request changes for TASK-HOME-2138. The PR title and commit 482608b44f25 still complete it. CI was pending at review time with no observed failures.
+  recovery_hint: address the review findings, move TASK-B6B1278890774EF993D2EBC327862470-2138 back to In Progress, and clear the PR hold only after approval
+  shelved_by: advisor
+  shelved_at: 2026-12-07T12:23:13.348700033Z
