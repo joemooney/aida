@@ -20,7 +20,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T19:44:05.519431629Z
-modified_at: 2026-12-07T20:21:41.426052255Z
+modified_at: 2026-12-07T20:34:01.009696383Z
 req_type: Task
 relationships:
 - rel_type: Child
@@ -39,6 +39,31 @@ comments:
   content: Publication size gate. The current uncommitted diff on task-2146-launcher-watch is 999 changed lines (987 additions, 12 deletions), including tests and inventory. The binding cap is 320 lines. Preserve the native worktree and withhold host publication. The lane is completing validation.
   created_at: 2026-12-07T20:21:41.426052255Z
   modified_at: 2026-12-07T20:21:41.426052255Z
+  session_id: 01a2521c68a6
+  harness_version: codex-cli 0.167.0
+- id: 01a25236-9efb-7862-8adc-67f9732e28f2
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: 8728867f99c3945a94d02e57b5f9b6af31ae757e. Worktree diff SHA-256: 148bd27d6e6b253ecb970549a2b3c4fb7a8e61819822150ba770b77e5a18e9be. Reviewed the origin/main merge-base diff, the full native diff against HEAD, and both untracked additions. HEAD is the integration base, so the committed changes against main belong to shared base history.
+
+    An interactive Codex launch now arms its pending mail wake when its thread appears, after checking and recovering the user service when needed. After two minutes pending or an arming failure recorded by the watch, the launcher logs manual commands and sends them to the session's role if it has one.
+
+    - AC1: [evidence: behavioral-test] Pass. The real shell children in aida-cli-lib/src/tests/story_150_codex_rotation_tests.rs:326 verify ordinary and rotating arming and watch exit. The watch starts inside the common wait at aida-cli-lib/src/agent_launch.rs:8189. aida-cli-lib/src/mail_wake_watch_tests.rs:78 covers unreadable, missing and foreign rows before a valid late thread. The locked-write regression at :347 refuses a redirected record.
+    - AC2: [evidence: behavioral-test] Pass. aida-cli-lib/src/mail_wake_watch_tests.rs:25 verifies the 119/120-second threshold across row states and thread availability. The tests at :127, :183 and :227 verify retry timing, the last unsaved reason, notice-before-arming, independently retried delivery with one mail ID and timestamp, ownership of failures and suppression on stop. The tests at :283 and :305 verify log link refusal and quiet local delivery.
+    - AC3: [evidence: behavioral-test] Pass. aida-cli-lib/src/mailbox_wake_run_tests.rs:826 checks one active probe, recovery of an inactive managed unit without changing its text, refusal of a foreign unit, and a persisted Failed state on activation error. The same stub proves the previous ensure_service returns success while making no manager calls and leaving the unit inactive.
+    - AC4: [evidence: behavioral-test] Pass for launch routing and the configured hook budget. aida-cli-lib/src/tests/story_150_codex_rotation_tests.rs:326 checks opt-out, unsupported and background exclusions and the 750 ms product deadline. Both resume's absent launch wake and the hook's existing ensure_service call were inspected. The test does not measure wall-clock latency in a live Codex hook.
+
+    Adversarial review. The read checks the canonical registry key and pinned process coordinates, and the locked transition refuses both a changed ID and a changed process. The transition also reports whether this attempt persisted a change, so a competing hook failure is silent. Thread parsing uses row_thread and manual commands quote both arguments in the project's directory. Missing rows and multiple polls use the same decision function, deliveries retain their own retry state, and a new generation gets a new stop channel. The log validates the opened regular file and its link count. The notice writer keeps normal mailbox retention and uses thread-local diagnostic suppression while the child owns the terminal. A service operation already in progress can finish after the stop signal. The launcher does not wait for it or use its result to send a notice. No catalog, handle binding, grant, lease, mandate or transport changes were needed.
+
+    Validation output. The initial targeted build failed with E0308 in the systemctl fixture, corrected by typing the stub argument as &str. The final targeted job j20261207T201616378-2-0 exited 0 with “test result: ok. 10 passed; 0 failed”. The CI guard and CLI gate-path/command-registry jobs exited 0 with 56 and 75 tests respectively. Formatting and whitespace checks passed. The structural suite passed 7 tests, the ratchet set matched 369, the writer inventory reconciled 4,065 sites and passed 59 fixture tests, and 25 trace/executable/git fixture checks passed.
+
+    The required fast gate j20261207T201616343-2-0 exited 2 in the planner suite with “FileNotFoundError: [Errno 2] No such file or directory: 'node'”. Both failing tests and the adjacent Node test pass with the installed Node binary added to PATH outside the runner. The fast job accepts no PATH override, so this is separate evidence and the exact fast gate remains nonzero.
+
+    The final worktree has 1,029 changed lines (1,016 additions and 13 deletions), including tests and the inventory. The binding 320-line cap blocks host publication. The changes remain uncommitted on task-2146-launcher-watch. No independent verdict was recorded.
+  created_at: 2026-12-07T20:34:01.009696383Z
+  modified_at: 2026-12-07T20:34:01.009696383Z
   session_id: 01a2521c68a6
   harness_version: codex-cli 0.167.0
 history:
