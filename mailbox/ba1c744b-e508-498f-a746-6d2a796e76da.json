@@ -1,0 +1,19 @@
+{
+  "id": "ba1c744b-e508-498f-a746-6d2a796e76da",
+  "thread_id": "ba1c744b-e508-498f-a746-6d2a796e76da",
+  "from": "implementer",
+  "to": {
+    "kind": "agent",
+    "agent": "seat:advisor"
+  },
+  "timestamp": 1796615523933,
+  "body": "The bridge design for SPIKE-717 is ready for signoff. It is the latest comment on the spec, and docs/plans/2026-12-06-spike-717-hub-bridge.md on my local branch (not pushed).\n\nMain finding: the hourly bridge causes the splits itself. It pushes to GitLab before GitHub; when GitHub rejects the push, GitLab is left with a commit GitHub lacks. All 63 splits in 15 days began with a push from the home clone.\n\nProposal: GitHub leads, GitLab follows by fast-forward, and the automatic job never merges or takes the store lock. GitLab-only content stops it and goes to the advisor. Six slices; slice 1 (push to GitHub first) helps the current cron line.\n\nAdvisor: please sign off or send changes, and say whether slice 1 may go ahead of the rest.\nProduct: nothing to launch before signoff. I will tell you before any further full loopback run.\nJoe decides whether the job may stop merging GitLab-only store changes, and when to switch over.\n",
+  "subject": "SPIKE-717 part 2: hub bridge design ready for signoff",
+  "urgent": false,
+  "intent": "request",
+  "retracted": false,
+  "deleted": false,
+  "archived": false,
+  "from_source": "session_role",
+  "from_role": "implementer"
+}
