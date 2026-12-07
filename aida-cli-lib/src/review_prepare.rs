@@ -2304,7 +2304,7 @@ fn resolve_comparison_endpoints_with_pr_context(
 /// reads `--pr` metadata and posts `--post-comment`, so no raw forge CLI or
 /// HTTP call with ambient tokens is made here.
 // trace:TASK-3862 STORY-3120 | ai:claude
-pub(crate) fn pr_forge(project_root: &Path) -> Result<Box<dyn crate::forge::Forge>> {
+fn pr_forge(project_root: &Path) -> Result<Box<dyn crate::forge::Forge>> {
     let forge = detect_forge_from_origin(project_root).context("cannot resolve PR forge")?;
     Ok(match forge.forge_kind() {
         crate::forge::ForgeKind::GitHub => {
@@ -7860,8 +7860,11 @@ fn acceptance_block(acceptance: &str) -> String {
 /// run inside, so the text cannot close it and renders inert.
 // trace:STORY-3120 | ai:claude
 pub(crate) fn fenced(text: &str) -> String {
-    let fence = "`".repeat(longest_run(text, '`').max(2) + 1);
-    let body = text.replace('\r', "").replace('\n', "\n  ");
+    // Measure what is printed: a dropped `\r` can join two backtick runs.
+    // trace:STORY-3557 | ai:claude
+    let text = text.replace('\r', "");
+    let fence = "`".repeat(longest_run(&text, '`').max(2) + 1);
+    let body = text.replace('\n', "\n  ");
     format!("  {fence}text\n  {body}\n  {fence}\n")
 }
 
@@ -7869,8 +7872,11 @@ pub(crate) fn fenced(text: &str) -> String {
 /// backtick run inside, so hostile agent output cannot close the fence.
 // trace:STORY-3120 | ai:antigravity
 pub(crate) fn fenced_suggestion(text: &str) -> String {
-    let fence = "`".repeat(longest_run(text, '`').max(2) + 1);
-    let body = text.replace('\r', "").replace('\n', "\n  ");
+    // Measure what is printed: a dropped `\r` can join two backtick runs.
+    // trace:STORY-3557 | ai:claude
+    let text = text.replace('\r', "");
+    let fence = "`".repeat(longest_run(&text, '`').max(2) + 1);
+    let body = text.replace('\n', "\n  ");
     format!("  {fence}suggestion\n  {body}\n  {fence}\n")
 }
 
@@ -11242,6 +11248,20 @@ printf '{"findings":[{"path":"%s","severity":"%s","category":"bug","message":"`a
         assert_eq!(confirmed.len(), 1);
         assert_eq!(confirmed[0]["path"], "a.rs");
         assert_eq!(confirmed[0]["severity"], "high");
+    }
+
+    /// Dropping a carriage return joins the backticks around it, so the fence
+    /// must outrun the joined run.
+    // trace:STORY-3557 | ai:claude
+    #[test]
+    fn story3557_carriage_return_in_a_backtick_run_cannot_close_the_fence() {
+        let text = "before\n``\r``\r\n@everyone";
+        let body = "  before\n  ````\n  @everyone\n";
+        assert_eq!(fenced(text), format!("  `````text\n{body}  `````\n"));
+        assert_eq!(
+            fenced_suggestion(text),
+            format!("  `````suggestion\n{body}  `````\n")
+        );
     }
 
     /// Repo-controlled names that are pathspec magic match only themselves:
