@@ -28,7 +28,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T05:17:54.499276551Z
-modified_at: 2026-12-07T12:56:31.828790934Z
+modified_at: 2026-12-07T12:57:25.129082958Z
 req_type: Bug
 tags:
 - merge-train
@@ -52,6 +52,12 @@ comments:
   content: 'Lane exit evidence: retained branch `bug-ship-check-node-label` at head `5e77dee0b614a9eb7972477ec23d6221f8b83134`.'
   created_at: 2026-12-07T12:56:31.828784955Z
   modified_at: 2026-12-07T12:56:31.828784955Z
+  session_id: 01a25087b6ce
+- id: 01a25094-9789-7163-b6eb-a8d74284bff6
+  author: lane-recovery
+  content: 'Lane recovery: no open PR; retained branch `bug-ship-check-node-label` at head `5e77dee0b614a9eb7972477ec23d6221f8b83134`.'
+  created_at: 2026-12-07T12:57:25.129076385Z
+  modified_at: 2026-12-07T12:57:25.129076385Z
   session_id: 01a25087b6ce
 history:
 - id: 01a24eff-fb58-7b32-9f73-5c181ea45810
