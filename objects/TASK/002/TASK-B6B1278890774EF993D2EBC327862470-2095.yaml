@@ -15,7 +15,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T04:34:50.446214143Z
-modified_at: 2026-12-08T11:55:29.929262280Z
+modified_at: 2026-12-08T11:55:32.975478477Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:5b6ee406
@@ -569,6 +569,21 @@ comments:
   content: 'ADVISOR SIGNOFF for #5453 (TASK-4264 A1), 2026-12-08 04:57 MST: one fix round, tests only, brief-TASK-4264-A1-r2.md sha256 0e8aa2fbdc68. Both findings of the review at 5eee2ae39da are accepted as blocking: this code decides whether ship claims a landing, so it needs a clean review. LIMIT: at most 400 changed lines for the whole PR against main (this replaces the 360 in the brief, so that no test is left out). Existing branch task-4264-base-unavailable, base main, one further commit, no force push, no production code. All three cases are required, each shown to fail once with the matching mistake put in. The test counts and inventories under scripts/ may change where a check asks for it because of the new tests. After publishing: one clean independent review at the new head, then full CI.'
   created_at: 2026-12-08T11:55:22.419631236Z
   modified_at: 2026-12-08T11:55:22.419631236Z
+  session_id: 01a2557f-3c07-7443-ba2d-4ab7161c0eb3
+  harness_version: 2.1.339 (Claude Code)
+- id: 01a25582-4e29-71f3-866f-a3b478f3b191
+  author: joe
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (PR #5453):
+    Verdict: CHANGES REQUESTED
+    Reviewed commit: 5eee2ae39daf
+    Recorded: 2026-12-08T11:54:11.835542978+00:00
+    Findings:
+    1. TASK-4264 A1 Ship confirmation has no regression test for a matching head and base with a non-merged state. In aida-cli-lib/src/pr_cmd/mod.rs:2076–2089, after one possible send and a failed retry-time base read, an OPEN snapshot at the admitted pins must leave Ship failed and skip post-merge sync and cleanup. The fake in aida-cli/tests/bug_1953_pr_ship_step5_head_branch.rs:83–103 and :458–485 returns MERGED for every confirmation in the new cases. Removing only the m.state == ChangeState::Merged predicate would therefore survive them and newly allow this OPEN scenario to run post-merge actions. Pinned main b55d9d2f61b0ac72aca4d0c283eda801be7cc494 explicitly requires Merged via pr_is_merged_with_sink. Add a real Ship fixture case for matching OPEN metadata and a case with unreadable confirmation after the failed retry; assert confirmation was reached, Ship fails, and no post-merge work runs.
+    2. TASK-4264 A1 landing-boundary tests leave the ordinary forge-error classification unverified. The change at aida-cli-lib/src/gate/landing_merge.rs:282–288 must preserve an ordinary transport error as Forge, so Ship retains pinned main b55d9d2f61b0ac72aca4d0c283eda801be7cc494's ordinary recovery. The added boundary test only asserts Unavailable; the one-attempt and permanent-error Ship cases both return matching MERGED metadata, which would also pass if the ordinary errors were wrongly tagged Unavailable { sent: true } and took the stricter confirmation branch. Add a boundary test with a successful live-base read and guard followed by a transport error that asserts MergeError::Forge and its original diagnostic.
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-12-08T11:55:32.777025186Z
+  modified_at: 2026-12-08T11:55:32.777025186Z
   session_id: 01a2557f-3c07-7443-ba2d-4ab7161c0eb3
   harness_version: 2.1.339 (Claude Code)
 history:
