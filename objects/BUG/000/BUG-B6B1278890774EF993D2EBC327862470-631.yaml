@@ -18,7 +18,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-08T06:47:51.101624605Z
-modified_at: 2026-12-08T16:37:14.301487793Z
+modified_at: 2026-12-08T17:20:36.538633329Z
 req_type: Bug
 tags:
 - machinery
@@ -72,6 +72,28 @@ comments:
   modified_at: 2026-12-08T10:14:34.591053818Z
   session_id: 01a254ea-0add-7e42-b0dc-03aec4ecc016
   harness_version: 2.1.339 (Claude Code)
+- id: 01a256ab-e99a-7113-8474-bb38dc6ac395
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: 1003d5f53c97b364aea79d3a4f00400a37e35df5 (integration base and the complete uncommitted native-lane diff). Reviewed the main merge-base diff for inherited gate behavior and the lane diff for BUG-2900. No untracked additions.
+
+    AC1: [evidence: behavioral-test] `bug_2900_unset_mode_lists_ignored_gitlinks`, `bug_2900_land_lists_ignored_gitlinks`, `bug_2900_behind_base_refuses_protected_gitlink`, `bug_2900_behind_base_refuses_overlapping_gitlink`, `bug_2900_strict_glob_catches_ignored_gitlinks`, and `bug_2900_train_lists_gitlinks_ignored_in_gitmodules` cover the signed v3 path reads. A1 already uses the flag in `gate/mandate_drive.rs:1097` on the integration base. The patch-ID tests cover distinct gitlink targets under each hide or formatting setting and ordinary patch stability.
+
+    AC2: [evidence: behavioral-test] `gate/unset_mode.rs:392,694,734` uses the gate Git builder for the branch listing and both merge-base diffs. `bug_2900_unset_mode_uses_the_project_repository` proves both diffs use repository A with repository B's GIT_DIR present. `bug_2900_unset_mode_git_reads_use_the_gate_builder` checks all three routes. Unknown paths still withdraw the project default.
+
+    AC3: [evidence: behavioral-test] The unchanged implementation ran 10 tests with nine expected failures and one ordinary-patch control pass. With only the log flag, the PR diff still hid the gitlink. With only the diff flag, the protected-path refusal passed and the overlap refusal failed because the base log hid the gitlink.
+
+    Deep pass: Compared path formatting and normalization at each read and its consumer. NUL framing, revision arguments and parser behavior are preserved. Checked an ordinary change, separate ignore settings, two distinct gitlink targets, hidden base and PR paths, and a second repository in GIT_DIR. The changed reads grant no new authority. The two behind-base tests prove protected-path and overlap refusals, strict-glob coverage proves strict classification, and the distinct patch IDs prevent equality-based carry-over for a different gitlink target. Existing test assertions were preserved. The fixture uses the standard maintenance-disabled Git helper. The frozen-dependency test inventory drops only the stale unset-mode host Git builder entry.
+
+    Residual constraint: unset-mode evidence that depends entirely on caller Git environment variables for location, safe.directory or missing-object authentication can fail. An unknown read withdraws the default. Spec completion and independent FLOOR review remain with the advisor.
+
+    At the time of this comment, formatting, the ratchet manifest, structural checks, and the store-writer inventory passed. The final targeted run, FAST gate, and Rust guards are queued with the launcher.
+  created_at: 2026-12-08T17:20:36.538633329Z
+  modified_at: 2026-12-08T17:20:36.538633329Z
+  session_id: 01a25683f9ac
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a2546c-0d3f-7212-8db0-41f8fdeefa86
   author: joe
