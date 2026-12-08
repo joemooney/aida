@@ -21,7 +21,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T14:44:33.348417873Z
-modified_at: 2026-12-08T03:00:47.384504588Z
+modified_at: 2026-12-08T03:04:11.539956082Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:243ddbb9
@@ -505,6 +505,13 @@ comments:
   created_at: 2026-12-08T03:00:47.384499905Z
   modified_at: 2026-12-08T03:00:47.384499905Z
   session_id: 01a25374106b
+- id: 01a2539b-d6d2-7263-83cf-9bb8a4cf4449
+  author: joe
+  content: 'NOTE (integration seat, 2026-12-07 20:04 MST), open on this task, does not block #5408 (advisor, 20:03): when `aida worktree dismiss` is started in a verified seat clone, the check protects the clone''s main checkout but not the clone itself. Dismissing the clone you are standing in is therefore not refused by the check. Main behaves the same way. Seen by reading judge_target at 060f8c2850f; not run.'
+  created_at: 2026-12-08T03:04:11.539956082Z
+  modified_at: 2026-12-08T03:04:11.539956082Z
+  session_id: 01a25389-96c4-7632-bbab-11c3ec18e315
+  harness_version: 2.1.339 (Claude Code)
 history:
 - id: 01a250f8-a8e9-7881-9cc7-0491664ab6da
   author: joe
