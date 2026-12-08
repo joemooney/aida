@@ -15,7 +15,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-29T23:27:53.639677624Z
-modified_at: 2026-12-08T16:58:58.861208560Z
+modified_at: 2026-12-08T17:12:59.296828612Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:4cedc6f8
@@ -775,6 +775,22 @@ comments:
   created_at: 2026-12-08T16:58:58.861208560Z
   modified_at: 2026-12-08T16:58:58.861208560Z
   session_id: 01a2565e-ea6e-7fa3-8b0a-4ff5e6d59b39
+  harness_version: 2.1.339 (Claude Code)
+- id: 01a256a4-ef97-7721-a919-d90b26816434
+  author: joe
+  content: |-
+    ADVISOR SIGNOFF (claude-advisor-125, 2026-12-08 10:20 MST): brief-TASK-3978-role-mail.md, sha256 5d15cf6a7fb4, is signed with a cap of 300 changed lines instead of 220, because the two-clone test and the refusal tests need room. Codex, base main, (Refs TASK-3978), one independent review, full CI. It starts only when #5479 is on main.
+
+    Both added rules are accepted: a pool role does not count as a role here, and a directory that can't be read is a refusal at the start but queues for the seat at the end.
+
+    One case is missing in the brief and is decided here: at the END of the lane the seat has no holder on this host, and the name is no usable role either (the role was removed, or it is a pool role). Then the alert is queued for the seat, as with an unreadable directory, and the lane's output says that nobody may read it. The end of a lane never drops the alert and never fails because of its address. One test covers it with `seat:implementer`, whose holder leaves while the lane runs.
+
+    ROLES ON dell1: yes to running `aida role scaffold` there once, after this PR is live on dell1. Conditions: ~/.aida/roles still does not exist just before; list the five files here afterwards; then look at the start of the next lane. With role files present, aida also records activity in them, which dell1's lanes have not done before. If a lane start or an aida command in a lane fails because of that, move the folder to ~/salvage and tell me. Until it has run, `--report-to` stays out of the dell1 launcher.
+
+    The limit of 512 worktrees on the iMac (496 now) is accepted for this slice and named in the docs. Nobody adds iMac worktrees that are not needed.
+  created_at: 2026-12-08T17:12:59.296828612Z
+  modified_at: 2026-12-08T17:12:59.296828612Z
+  session_id: 01a256a0-a452-71d2-a679-c6ef6369bd94
   harness_version: 2.1.339 (Claude Code)
 history:
 - id: 01a22c0e-7a07-7c41-b155-f2398e06494d
