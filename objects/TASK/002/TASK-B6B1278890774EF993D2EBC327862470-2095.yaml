@@ -15,7 +15,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T04:34:50.446214143Z
-modified_at: 2026-12-08T10:54:05.229822316Z
+modified_at: 2026-12-08T11:36:49.347246549Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:5b6ee406
@@ -525,6 +525,26 @@ comments:
   modified_at: 2026-12-08T07:18:06.248832565Z
   session_id: 01a2545b-7eeb-73c1-99a7-0b42a37ede9c
   harness_version: 2.1.339 (Claude Code)
+- id: 01a25571-2a81-7e50-b17b-e413db6e24ee
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+
+    Reviewed HEAD: 6d73d50607cc2e0505adbcf861166a53bf98ff52. The origin/main merge-base diff is empty. The native working-tree diff changes 280 lines across six files and has no untracked additions.
+
+    AC1: [evidence: behavioral-test] The existing landing-base test at aida-cli-lib/src/gate/tests/story_2903_merge_boundary_tests.rs:289 confirms genuine retarget and empty-base refusals and a pure-Git landing to trunk.
+
+    AC2 A1: [evidence: behavioral-test] The recording forge at aida-cli-lib/src/gate/tests/story_2903_merge_boundary_tests.rs:343 distinguishes the first read failure from a retry read failure and verifies zero versus one merge request and the preserved error. The real Ship test at aida-cli/tests/bug_1953_pr_ship_step5_head_branch.rs:458 covers both ordinary command-error recoveries, no confirmation or follow-up after the first failed read, and acceptance of only the admitted head and base after a failed retry read.
+
+    Deep pass. Ship compares the confirmed head and base exactly to its admission pins. The existing confirmation operation still checks forge observations against Git evidence. An absent or unreadable confirmation after a possible send takes the failed-merge path. The guard tests cover zero and one sent attempts and the existing repeated policy check. Each attempt checks the hold first and earns possible-send credit only after the full recheck. Retarget and policy refusals retain priority. Drain and Release use their existing forge-error arms, Burndown uses its general error arm, and Train keeps the original error via into_anyhow. No check or existing refusal assertion was weakened. The claim stays in land, and the store-writer inventory reconciles without a manifest change.
+
+    Residual risk. A successful guard is evidence that the transport may have sent a request. The existing forge operation has no atomic precondition tying the observed base to the eventual merge. A2 and persistent unavailability reporting remain outside this Refs-only slice. Independent FLOOR review follows host publication.
+
+    Validation on the final diff. Library landing, caller wiring and source guards reported 240 passed. The Ship integration reported 4 passed, with six cases in the new test. CI guards reported 56 passed. FAST reported 48 gates passed. The structural suite reported 7 passed, the ratchet-set manifest matched 373 tests, and formatting and diff checks exited zero. The earlier build caught fixture borrows that outlived their temporaries, and the first FAST run caught a moved writer boundary. Both were corrected before the passing reruns. The baseline comparison was by source inspection.
+  created_at: 2026-12-08T11:36:49.347246549Z
+  modified_at: 2026-12-08T11:36:49.347246549Z
+  session_id: 01a25549198b
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a2447e-9865-7090-b390-04a207be7c6f
   author: joe
