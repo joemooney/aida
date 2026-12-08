@@ -10,12 +10,12 @@ description: |
   ## Acceptance
   - AC1: a change retargeted between admission and an attempt (live base != admitted base) is refused before any forge merge call, for each of the five routed callers (a recording-forge test per caller).
   - AC2: a transient metadata or fetch failure inside the guard refuses that attempt with no hold file written, and a later attempt merges once the read recovers. A persistent Unavailable (N attempts or more than 30 min) surfaces in doctor/awaiting (D2).
-status: Approved
+status: InProgress
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T04:34:50.446214143Z
-modified_at: 2026-12-08T11:55:32.975478477Z
+modified_at: 2026-12-08T12:31:33.352084582Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:5b6ee406
@@ -717,6 +717,13 @@ history:
   - field_name: status
     old_value: InProgress
     new_value: Approved
+- id: 01a255a3-45e8-77e2-9557-f1905c1f1bf7
+  author: aida-session-start
+  timestamp: 2026-12-08T12:31:33.352082274Z
+  changes:
+  - field_name: status
+    old_value: Approved
+    new_value: InProgress
 execution_mode: drive
 filed_at:
   code_sha: 3b293c09d2d78b13cc307f01b8a103b202887561
