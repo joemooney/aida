@@ -1,0 +1,34 @@
+id: 01a256cf-7aa0-7531-8a15-1cc27affbc52
+spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-161
+title: 'Review PR-5487: [AI:codex] feat(mandate): let the operator name the branch human gates are read from (Refs BUG-2841)'
+description: |
+  Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a25673`) for branch `bug-2841-gate-branch`.
+
+  - PR: <https://github.com/joemooney/aida/pull/5487>
+  - Branch: `bug-2841-gate-branch` → `integration`
+
+  ## Slice of (Refs only — not completed by this PR)
+
+  Commit subjects carry `(Refs SPEC-ID)`: this PR is one slice of a spec that a later PR completes. Review this slice against that spec's acceptance criteria.
+
+  - BUG-2841
+
+  ## Acceptance
+
+  - Generate a structured review prompt with `aida review prompt --pr 5487` and verify each spec's acceptance criteria.
+  - Approve and merge, or request changes by spec id.
+  - Mark this story `completed` once the PR is merged.
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-08T17:59:27.648272386Z
+modified_at: 2026-12-08T17:59:27.648272386Z
+req_type: Story
+filed_at:
+  code_sha: a8557bf1bc82cc307c3f6acd83af026768989582
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: a8557bf1bc
+  session: 01a25673f89a
