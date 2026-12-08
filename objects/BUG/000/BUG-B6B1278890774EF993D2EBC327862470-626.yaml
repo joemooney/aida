@@ -24,7 +24,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T16:28:00.527185139Z
-modified_at: 2026-12-08T00:42:39.554652272Z
+modified_at: 2026-12-08T01:01:47.691564067Z
 req_type: Bug
 tags:
 - area:mailbox
@@ -361,6 +361,12 @@ comments:
   modified_at: 2026-12-08T00:42:39.554652272Z
   session_id: 01a252ef5451
   harness_version: codex-cli 0.167.0
+- id: 01a2532b-c72b-73d1-b591-56c433f33c4c
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `bug-2892-partial-read` at head `3dfff5bfbcd9aa875a95e7e69ecfbe5be108f569`.'
+  created_at: 2026-12-08T01:01:47.691561105Z
+  modified_at: 2026-12-08T01:01:47.691561105Z
+  session_id: 01a252ef5451
 history:
 - id: 01a25158-8e13-79b2-b861-9e3ccfb406f1
   author: joe
