@@ -6,3 +6,9 @@ last_by:
   vendor: claude
 result: done
 note: Known alert; no seat is looping. Seats rotate by themselves.
+due_since: 2026-12-08T23:03:08.191044407Z
+due_reason: on CronJobFailed:watchdog
+due_failure:
+  trip_id: watchdog@2026-12-08T22:59:59.637855864Z
+  job: watchdog
+  error: 'exit 1: '
