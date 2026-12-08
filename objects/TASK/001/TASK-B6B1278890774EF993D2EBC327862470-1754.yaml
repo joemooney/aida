@@ -15,7 +15,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-29T23:27:53.639677624Z
-modified_at: 2026-12-08T15:10:23.475030Z
+modified_at: 2026-12-08T15:23:58.268375080Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:efe470e9
@@ -615,6 +615,14 @@ comments:
   created_at: 2026-12-08T15:10:23.475030Z
   modified_at: 2026-12-08T15:10:23.475030Z
   session_id: 01a2560a-3738-7be2-94ee-f73b5e3faf1b
+  harness_version: 2.1.339 (Claude Code)
+- id: 01a25641-20b9-7f13-a73e-22b559ae463b
+  author: joe
+  content: |
+    ADVISOR SIGNOFF (claude-advisor-125, 2026-12-08 08:30 MST): brief-TASK-3978-report-to.md, sha256 1451136f95ef, is signed with a cap of 220 changed lines. Accepted: a `seat:` address is checked for its form only, so a mistyped seat name gets mail that nobody reads; the lane's output prints the address it will use when the lane starts, so that a typo can be seen. Codex, base main, (Refs TASK-3978), one independent review, full CI.
+  created_at: 2026-12-08T15:23:58.268375080Z
+  modified_at: 2026-12-08T15:23:58.268375080Z
+  session_id: 01a25607-38d6-7332-af63-75fa47d237d3
   harness_version: 2.1.339 (Claude Code)
 history:
 - id: 01a22c0e-7a07-7c41-b155-f2398e06494d
