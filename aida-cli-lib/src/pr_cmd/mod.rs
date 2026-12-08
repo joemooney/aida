@@ -2059,14 +2059,47 @@ pub(crate) fn pr_ship_with_method_and_dispatch_ctx(
             );
             return Err(kind.error(refusal));
         }
-        if let Err(crate::gate::landing_merge::MergeError::Forge(e)) = merge_attempt {
-            let stderr_text = format!("{e:#}");
+        if let Err(error) = merge_attempt {
+            use crate::{forge::ChangeState, gate::landing_merge::MergeError};
             let mut probe_sink = crate::network_retry::StderrSink;
-            if pr_ship::merge_error_landed_despite_failure(pr_is_merged_with_sink(
-                &project_root,
-                pr_number as u32,
-                &mut probe_sink,
-            )) {
+            let (e, landed, failed_before_send) = match error {
+                MergeError::Forge(e) => (
+                    e,
+                    pr_ship::merge_error_landed_despite_failure(pr_is_merged_with_sink(
+                        &project_root,
+                        pr_number as u32,
+                        &mut probe_sink,
+                    )),
+                    false,
+                ),
+                // Confirm the landing as above and require the admitted head and base.
+                MergeError::Unavailable { error, sent: true } => {
+                    let landed = merge_opts.match_head.as_deref().is_some_and(|head| {
+                        crate::forge_confirmation::metadata_for(
+                            &project_root,
+                            crate::forge::forge_for(&project_root).as_ref(),
+                            pr_number,
+                            &mut probe_sink,
+                            |m| matches!(m.state, ChangeState::Merged | ChangeState::Closed),
+                        )
+                        .known()
+                        .is_some_and(|m| {
+                            m.state == ChangeState::Merged
+                                && m.head_sha == head
+                                && m.base_ref == retarget_base
+                        })
+                    });
+                    (error, landed, false)
+                }
+                MergeError::Unavailable { error, sent: false } => (
+                    error.context("Could not read the live base. No merge request was sent"),
+                    false,
+                    true,
+                ),
+                MergeError::Refused(kind, why) => return Err(kind.error(why)),
+            };
+            let stderr_text = format!("{e:#}");
+            if landed {
                 eprintln!(
                     "  {} merge command reported an error after PR-{} landed; continuing with post-merge sync",
                     crate::glyph(crate::glyphs::Glyph::Warning).yellow(),
@@ -2087,11 +2120,21 @@ pub(crate) fn pr_ship_with_method_and_dispatch_ctx(
                     &ShipStep::Merge { delete_branch },
                     &StepOutcome::Failed(stderr_text.clone()),
                 );
-                let hint = recovery_hint(
-                    &ShipStep::Merge { delete_branch },
-                    Some(pr_number),
-                    forge_kind,
-                );
+                let (failure, hint) = if failed_before_send {
+                    (
+                        "merge stopped before sending a request",
+                        "Try again.".into(),
+                    )
+                } else {
+                    (
+                        "`gh pr merge` failed",
+                        recovery_hint(
+                            &ShipStep::Merge { delete_branch },
+                            Some(pr_number),
+                            forge_kind,
+                        ),
+                    )
+                };
                 eprintln!(
                     "{} merge failed: {}",
                     crate::glyph(crate::glyphs::Glyph::Cross).red().bold(),
@@ -2108,9 +2151,9 @@ pub(crate) fn pr_ship_with_method_and_dispatch_ctx(
                         &main_worktree,
                         mandate_release.as_ref(),
                         pr_number,
-                        &format!("`gh pr merge` failed: {stderr_text}.{rearm}"),
+                        &format!("{failure}: {stderr_text}.{rearm}"),
                     );
-                    return Err(e.context(format!("`gh pr merge` failed.{rearm}")));
+                    return Err(e.context(format!("{failure}.{rearm}")));
                 }
                 // A mandate ship with no hold to re-arm is still a failed
                 // mandate-driven action. trace:TASK-1915 | ai:claude
@@ -2118,9 +2161,9 @@ pub(crate) fn pr_ship_with_method_and_dispatch_ctx(
                     &main_worktree,
                     mandate_release.as_ref(),
                     pr_number,
-                    &format!("`gh pr merge` failed: {stderr_text}"),
+                    &format!("{failure}: {stderr_text}"),
                 );
-                return Err(e.context("`gh pr merge` failed"));
+                return Err(e.context(failure));
             }
         } else {
             eprintln!(
