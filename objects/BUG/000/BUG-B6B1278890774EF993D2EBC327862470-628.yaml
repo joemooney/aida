@@ -23,9 +23,10 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T21:57:03.193949574Z
-modified_at: 2026-12-08T00:05:18.307230863Z
+modified_at: 2026-12-08T00:12:59.613959059Z
 req_type: Bug
 tags:
+- deferred-comment:finding-hash:cc56fb99
 - landing
 relationships:
 - rel_type:
@@ -74,6 +75,18 @@ comments:
   created_at: 2026-12-08T00:05:18.307223350Z
   modified_at: 2026-12-08T00:05:18.307223350Z
   session_id: 01a252c2461e
+- id: 01a252ff-195d-7cf2-a0a1-d288d9b77c62
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:cc56fb99
+
+    from-review:BUG-2894
+    Reviewed sha: dc3e2c35745c47208383ea9dda7927006307368b
+
+    Deferred follow-up: agreed_watch_host at maintenance_schedule.rs:964 uses exact string equality between the local and tracked designations. For an unambiguous node, local Rack1 and tracked rack1 enable every clone until the spellings match, despite case-insensitive membership and clone matching. Main e479b63cc06e7e75aece55e5b8e2cd5473273480 has the same strict agreement check. Cover case-only spelling transitions in the agreement path after defining how to handle legacy collisions.
+  created_at: 2026-12-08T00:12:59.613954250Z
+  modified_at: 2026-12-08T00:12:59.613954250Z
+  session_id: 01a252fc0ca1
 history:
 - id: 01a2528d-5b2f-7800-bad3-33b3f876e34e
   author: joe
