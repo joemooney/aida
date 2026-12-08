@@ -24,7 +24,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T16:28:00.527185Z
-modified_at: 2026-12-08T11:21:44.324449130Z
+modified_at: 2026-12-08T11:50:37.844678898Z
 req_type: Bug
 tags:
 - area:mailbox
@@ -582,6 +582,15 @@ comments:
   content: Reference merge `f4f967067e7b58b6cee3b88e60532c0f8fc0ad7b` left unfinished work with no lease or open PR; returned to Approved.
   created_at: 2026-12-08T11:23:03.701508557Z
   modified_at: 2026-12-08T11:23:03.701508557Z
+- id: 01a2557d-ce14-73b1-9dc7-1a450826dacf
+  author: aida-auto-bump
+  content: |-
+    [aida:refs-landing] b5d459a307a3
+    A reference merge (commit b5d459a307a3, `(Refs BUG-2892)`) landed while this spec was Approved, so it stays open: a reference completes only a spec the implementer marked Done. If the merged work finished it, mark it Done or Completed; otherwise the remaining slices keep it open.
+  created_at: 2026-12-08T11:50:37.844668509Z
+  modified_at: 2026-12-08T11:50:37.844668509Z
+  session_id: 01a25539-4fd3-78e1-a8b7-a5e7d5fdec11
+  harness_version: 2.1.339 (Claude Code)
 history:
 - id: 01a25158-8e13-79b2-b861-9e3ccfb406f1
   author: joe
