@@ -1329,13 +1329,14 @@ pub(crate) fn acquire_claim_bound(
     let path = claim_path(store_root, scope);
 
     let mut records: Vec<(Claim, bool)> = Vec::new();
-    let mut rollback_failed: Option<bool> = None;
+    // A rejection that integration could not roll back requires proof of publication.
+    let mut requires_accepted_push = false;
     let mut reclaimed = None;
     let mut failure = anyhow::anyhow!(
         "could not claim lease for `{scope}` after {MAX_CAS_RETRIES} attempts — \
          too much contention on the shared lease registry"
     );
-    for attempt in 0..MAX_CAS_RETRIES {
+    for _ in 0..MAX_CAS_RETRIES {
         let acquisition_under_store_write_lock: Result<_> =
             aida_core::db::with_store_write_lock(store_root, || {
                 // Keep refresh, decision and write under main's shared writer lock.
@@ -1347,12 +1348,7 @@ pub(crate) fn acquire_claim_bound(
                 let is_ours = |claim: &Claim| records.iter().any(|(record, _)| record == claim);
                 commit_pending_admission_writes(store_root)?;
                 if let Err(e) = refresh_store(store_root, &branch)? {
-                    anyhow::ensure!(
-                        rollback_failed.is_none_or(|failed| {
-                            !failed && !read_claim(&path).as_ref().is_some_and(is_ours)
-                        }),
-                        "store unreachable ({e})"
-                    );
+                    anyhow::ensure!(!requires_accepted_push, "store unreachable ({e})");
                     return Ok((
                         AcquireOutcome::Unavailable(format!("store unreachable ({e})")),
                         false,
@@ -1502,7 +1498,7 @@ pub(crate) fn acquire_claim_bound(
                     }
                 };
                 anyhow::ensure!(
-                    attempt == 0 || committed,
+                    !requires_accepted_push || committed,
                     "claim retry did not create a commit"
                 );
                 let outcome = match reclaimed.clone().or(outcome_note) {
@@ -1543,26 +1539,30 @@ pub(crate) fn acquire_claim_bound(
                 return Ok((outcome, receipt));
             }
             Ok(false) => {
-                if let AcquireOutcome::Reclaimed(reason) = outcome {
-                    reclaimed = Some(reason);
-                }
-                rollback_failed = Some(
+                requires_accepted_push |=
                     drop_unpushed_claim_commit(store_root, committed_sha, &written, Some(&branch))
-                        .is_err(),
-                );
+                        .unwrap_or(true);
+                if let AcquireOutcome::Reclaimed(reason) = outcome {
+                    reclaimed = requires_accepted_push.then_some(reason);
+                }
             }
             Err(e) => {
                 // Push errored for a non-contention reason (network mid-flight).
-                // Roll back our commit and proceed local-only rather than wedge:
-                // a rollback that cannot complete is reported, never fatal.
+                // Attempt the same rollback before deciding whether local-only
+                // work is still allowed.
                 // trace:TASK-1955 | ai:claude (TASK-2069)
                 if let Err(rollback) =
                     drop_unpushed_claim_commit(store_root, committed_sha, &written, None)
                 {
                     eprintln!("warning: the unpushed lease claim commit was kept: {rollback:#}");
                 }
+                let message = format!("could not push lease claim ({e})");
+                if requires_accepted_push {
+                    failure = anyhow::anyhow!(message);
+                    break;
+                }
                 return Ok((
-                    AcquireOutcome::Unavailable(format!("could not push lease claim ({e})")),
+                    AcquireOutcome::Unavailable(message),
                     // The remote may have accepted before the connection failed.
                     // Retain the exact identity for later conditional cleanup.
                     receipt,
@@ -1571,16 +1571,15 @@ pub(crate) fn acquire_claim_bound(
         }
     }
 
-    if rollback_failed.is_some() {
-        let current = read_claim(&path);
-        if let Some(current) = current.filter(|current| {
-            records
-                .iter()
-                .any(|(record, adopted)| !adopted && record == current)
-        }) {
-            release_claim_receipt(store_root, &current).map_err(|error| {
-                anyhow::anyhow!("{failure:#}; claim rollback failed: {error:#}")
-            })?;
+    if requires_accepted_push {
+        for (record, adopted) in records.iter().rev() {
+            if !adopted
+                && release_claim_receipt(store_root, record).map_err(|error| {
+                    anyhow::anyhow!("{failure:#}; claim rollback failed: {error:#}")
+                })?
+            {
+                break;
+            }
         }
     }
     Err(failure)
@@ -1600,41 +1599,68 @@ fn drop_unpushed_claim_commit(
     claim_sha: &str,
     expected: &Claim,
     rejected_branch: Option<&str>,
-) -> Result<()> {
+) -> Result<bool> {
     use aida_core::git_ops as git;
     aida_core::db::with_store_write_lock(store_root, || {
         let head = git::head_sha(store_root)?;
+        let was_rewritten = if rejected_branch.is_some() {
+            let status = git::host_git_command(store_root)
+                .args(["merge-base", "--is-ancestor", claim_sha, &head])
+                .status()?;
+            anyhow::ensure!(
+                matches!(status.code(), Some(0 | 1)),
+                "cannot check claim commit ancestry"
+            );
+            !status.success()
+        } else {
+            false
+        };
         let rewritten;
-        let claim_sha = if let Some(branch) = rejected_branch {
+        let claim_sha = if let Some(branch) = rejected_branch.filter(|_| was_rewritten) {
             let inspect = |args: &[&str]| crate::gate::review_freshness::git(store_root, args);
             let rel = format!("{LEASES_SUBDIR}/{}.toml", sanitize_scope(&expected.scope));
-            rewritten = if git::is_ancestor(store_root, claim_sha, &head)? {
-                claim_sha.to_string()
-            } else {
-                inspect(&["log", "-1", "--full-history", "--format=%H", "--", &rel])?
-            };
+            rewritten = inspect(&["log", "-1", "--full-history", "--format=%H", "--", &rel])?;
             let sha = rewritten.trim_end();
             let parents = inspect(&["rev-list", "--parents", "-1", sha])?;
-            let base = format!("{sha}^..{sha}");
-            let names = inspect(&["diff", "--name-only", "--no-renames", "-z", &base])?;
+            let author_date_message = "--format=%an%x00%ae%x00%aI%x00%B";
+            let metadata =
+                |rev| inspect(&["show", "-s", "--encoding=none", author_date_message, rev]);
+            let change = |rev| {
+                inspect(&[
+                    "diff-tree",
+                    "-r",
+                    "--raw",
+                    "--no-renames",
+                    "--no-abbrev",
+                    "-z",
+                    &format!("{rev}^"),
+                    rev,
+                ])
+            };
+            let entry = change(sha)?;
             let body = inspect(&["cat-file", "blob", &format!("{sha}:{rel}")])?;
             let tracking = format!("refs/remotes/origin/{branch}");
-            let format = "--format=%(refname)";
-            let refs = inspect(&["for-each-ref", format, "--contains", sha, &tracking])?;
+            let ref_format = "--format=%(refname)";
+            let refs = inspect(&["for-each-ref", ref_format, "--contains", sha, &tracking])?;
             anyhow::ensure!(
                 parents.split_whitespace().count() == 2
-                    && names == format!("{rel}\0")
+                    && entry
+                        .split_once('\0')
+                        .is_some_and(|(_, path)| path == format!("{rel}\0"))
+                    && entry == change(claim_sha)?
+                    && metadata(sha)? == metadata(claim_sha)?
                     && toml::from_str::<Claim>(&body).as_ref().ok() == Some(expected)
                     && !refs.lines().any(|name| name == tracking)
                     && inspect(&["rev-list", "--merges", &format!("{sha}..{head}")])?.is_empty(),
-                "claim commit is published or includes other store changes"
+                "cannot establish that the rewritten claim commit is ours alone and unpublished"
             );
             sha
         } else {
             claim_sha
         };
         if head == claim_sha {
-            return rollback_claim_commit(store_root, claim_sha, expected);
+            rollback_claim_commit(store_root, claim_sha, expected)?;
+            return Ok(was_rewritten);
         }
         aida_core::git_ops::rollback_commit_if_head_matches(store_root, claim_sha)?;
         // `Ok(false)` also covers "nothing removed": the claim commit was
@@ -1649,7 +1675,7 @@ fn drop_unpushed_claim_commit(
             &claim_sha[..claim_sha.len().min(10)],
             expected.scope
         );
-        Ok(())
+        Ok(was_rewritten)
     })
 }
 
@@ -2498,21 +2524,44 @@ mod tests {
         bug_2897_reviewer_receipt: "reviewer",
         bug_2897_adopted_reviewer: "adopted",
         bug_2897_adopted_reviewer_failed_refresh: "adopted_offline",
+        bug_2897_dead_alias_same_path_holder: "dead_alias_holder",
+        bug_2897_dead_alias_reclaimed: "dead_alias_reclaim",
+        bug_2897_alias_failed_refresh: "alias_offline",
+        bug_2897_original_failed_refresh: "original_offline",
+        bug_2897_retry_push_error_with_winner: "retry_winner",
+        bug_2897_retry_push_error_after_first_published: "retry_previous",
+        bug_2897_retry_push_error_after_retry_published: "retry_accepted",
+        bug_2897_preserves_later_mode_change: "mode",
     }
 
     fn run_claim_race(race: &'static str) {
+        use std::{fs::Permissions, os::unix::fs::PermissionsExt};
         const SCOPE: &str = "BUG-2586";
         const ALIAS: &str = "BUG-node-1";
         let dir = tempfile::tempdir().unwrap();
-        let store = bug2586_store(dir.path());
+        let dead = race.starts_with("dead_alias_");
+        let store = if dead {
+            bug2655_fixture(dir.path()).0
+        } else {
+            bug2586_store(dir.path())
+        };
         let hub = dir.path().join("origin.git");
         let peer = dir.path().join("peer");
         let branch = aida_core::git_ops::current_branch(&store).unwrap();
         let url = hub.to_str().unwrap();
+        let alias = claim_path(&store, ALIAS);
+        let path = claim_path(&store, SCOPE);
+        if dead {
+            let from = path.to_str().unwrap();
+            let to = alias.to_str().unwrap();
+            claim_git(&store, &["mv", from, to]);
+            claim_git(&store, &["commit", "-m", "dead alias holder"]);
+            claim_git(&store, &["push", "-u", "origin", &branch]);
+        }
         claim_git(dir.path(), &["clone", "-qb", &branch, url, "peer"]);
         aida_core::git_ops::configure_user(&peer, "Test", "test@example.com").unwrap();
         let reviewer = matches!(race, "reviewer" | "adopted" | "adopted_offline");
-        let start = || acquire_claim_receipted(&store, SCOPE, &store, "mine", reviewer, false);
+        let start = || acquire_claim_receipted(&store, SCOPE, &store, "mine", reviewer, dead);
         let adopted = matches!(race, "adopted" | "adopted_offline");
         if adopted {
             start().unwrap().1.unwrap();
@@ -2520,13 +2569,16 @@ mod tests {
         let local = store.clone();
         let writer = peer.clone();
         let target = branch.clone();
-        let alias = claim_path(&store, ALIAS);
-        let path = claim_path(&store, SCOPE);
         let first_write = std::rc::Rc::new(std::cell::OnceCell::new());
         let observed = first_write.clone();
         BEFORE_CLAIM_PUSH.replace(Some(Box::new(move || {
             let mine = claim_path(&local, SCOPE);
-            observed.set(read_claim(&mine).unwrap()).unwrap();
+            observed
+                .set((
+                    read_claim(&mine).unwrap(),
+                    claim_git(&local, &["rev-parse", "HEAD"]),
+                ))
+                .unwrap();
             let write = |repo: &Path, name: &str, body: &str| {
                 std::fs::write(repo.join(name), body).unwrap();
                 claim_git(repo, &["add", "--", name]);
@@ -2534,19 +2586,30 @@ mod tests {
             claim_git(&writer, &["pull", "--rebase", "origin", &target]);
             write(&writer, "peer.txt", "base\n");
             claim_git(&writer, &["commit", "-m", "peer base"]);
-            if matches!(race, "alias" | "deleted_alias") {
+            if race == "dead_alias_holder" {
+                acquire_claim_receipted(&writer, SCOPE, &writer, "winner", false, true).unwrap();
+            } else if matches!(race, "alias" | "deleted_alias" | "alias_offline") {
                 acquire_claim_receipted(&writer, ALIAS, &writer, "winner", false, false).unwrap();
             } else {
                 claim_git(&writer, &["push", "origin", &target]);
             }
-            claim_git(&local, &["pull", "--rebase", "origin", &target]);
+            if !dead && race != "original_offline" {
+                claim_git(&local, &["pull", "--rebase", "origin", &target]);
+            }
             match race {
+                "alias_offline" | "original_offline" | "dead_alias_holder"
+                | "dead_alias_reclaim" => {}
+                "mode" => {
+                    std::fs::set_permissions(&mine, Permissions::from_mode(0o755)).unwrap();
+                    claim_git(&local, &["add", "--chmod=+x", mine.to_str().unwrap()]);
+                    claim_git(&local, &["commit", "-m", "peer mode"]);
+                }
                 "later_commit" => {
                     write(&local, "peer.txt", "changed\n");
                     write(&local, "added.txt", "added\n");
                     claim_git(&local, &["commit", "-m", "later"]);
                 }
-                "mixed_commit" => {
+                "mixed_commit" | "retry_winner" => {
                     write(&local, "added.txt", "amended\n");
                     claim_git(&local, &["commit", "--amend", "--no-edit"]);
                 }
@@ -2567,7 +2630,27 @@ mod tests {
                     claim_git(&local, &["push", "origin", &target]);
                 }
             }
-            if matches!(race, "offline" | "adopted_offline") {
+            if race.starts_with("retry_") {
+                BEFORE_CLAIM_PUSH.replace(Some(Box::new(move || {
+                    if race == "retry_winner" {
+                        acquire_claim_receipted(&writer, ALIAS, &writer, "winner", false, false)
+                            .unwrap();
+                    }
+                    // Fail the retry's transport once, leaving fetch and cleanup available.
+                    let script = local.with_file_name("fail-push");
+                    let publish = if race == "retry_accepted" {
+                        format!("git push origin HEAD:refs/heads/{target} >&2 || exit 2")
+                    } else {
+                        String::new()
+                    };
+                    let body = format!("#!/bin/sh\ngit config --unset remote.origin.pushurl || exit 2\n{publish}\nexit 1\n");
+                    std::fs::write(&script, body).unwrap();
+                    std::fs::set_permissions(&script, Permissions::from_mode(0o755)).unwrap();
+                    claim_git(&local, &["config", "protocol.ext.allow", "always"]);
+                    let push_url = format!("ext::{}", script.display());
+                    claim_git(&local, &["config", "remote.origin.pushurl", &push_url]);
+                })));
+            } else if race.ends_with("offline") {
                 let hub = local.with_file_name("origin.git");
                 let url = hub.to_str().unwrap();
                 claim_git(&local, &["remote", "set-url", "--push", "origin", url]);
@@ -2579,21 +2662,55 @@ mod tests {
         let tree = || claim_git(&hub, &tree_args);
         let remote = |rel: &str| claim_git(&hub, &["show", &format!("{branch}:{rel}")]);
         let rel = path.strip_prefix(&store).unwrap().to_str().unwrap();
-        let before = first_write.get().unwrap();
+        let (before, original_sha) = first_write.get().unwrap();
         match race {
-            "alias" | "same_path" | "same_clone" => {
+            "alias" | "same_path" | "same_clone" | "dead_alias_holder" | "alias_offline"
+            | "retry_winner" => {
                 let error = result.unwrap_err().to_string();
-                assert!(error.starts_with("implementer admission refused"));
-                assert!(error.contains("agent=winner"), "{error}");
-                let winner = if race == "alias" { &alias } else { &path };
+                let prefix = match race {
+                    "alias_offline" => "store unreachable",
+                    "retry_winner" => "could not push lease claim",
+                    _ => "implementer admission refused",
+                };
+                assert!(error.starts_with(prefix), "{error}");
+                if prefix == "implementer admission refused" {
+                    assert!(error.contains("agent=winner"), "{error}");
+                }
+                let winner = if matches!(race, "same_path" | "same_clone" | "dead_alias_holder") {
+                    &path
+                } else {
+                    &alias
+                };
                 let won = winner.strip_prefix(&store).unwrap();
                 assert_eq!(tree().trim_end(), won.to_str().unwrap());
                 let body = std::fs::read_to_string(peer.join(won)).unwrap();
                 assert_eq!(remote(won.to_str().unwrap()), body);
                 assert_eq!(std::fs::read_to_string(winner).unwrap(), body);
                 assert_ne!(read_claim(&path).as_ref(), Some(before));
-                assert!(race != "alias" || !path.exists());
+                assert!(winner == &path || !path.exists() || race == "retry_winner");
                 assert!(!aida_core::git_ops::rebase_in_progress(&store));
+                if dead {
+                    let history = claim_git(&store, &["rev-list", "HEAD"]);
+                    assert!(!history.contains(original_sha.trim()));
+                    claim_git(&store, &["pull", "--rebase"]);
+                }
+            }
+            "original_offline" => {
+                assert!(matches!(
+                    result.unwrap(),
+                    (AcquireOutcome::Unavailable(_), None)
+                ));
+                assert!(!path.exists());
+            }
+            "retry_previous" | "retry_accepted" => {
+                let error = result.unwrap_err().to_string();
+                assert!(error.starts_with("could not push lease claim"), "{error}");
+                assert_eq!(
+                    claim_git(&hub, &["rev-list", "--count", &branch, "--", rel]).trim(),
+                    if race == "retry_accepted" { "3" } else { "2" }
+                );
+                assert!(tree().is_empty());
+                assert!(!path.exists());
             }
             "offline" | "adopted_offline" => {
                 let error = result.unwrap_err().to_string();
@@ -2604,7 +2721,13 @@ mod tests {
             }
             _ => {
                 let (outcome, receipt) = result.unwrap();
-                assert_eq!(outcome, AcquireOutcome::Acquired);
+                assert_eq!(matches!(outcome, AcquireOutcome::Reclaimed(_)), dead);
+                assert!(dead || outcome == AcquireOutcome::Acquired);
+                if race == "mode" {
+                    let history = claim_git(&hub, &["log", "--format=%s", &branch, "--", rel]);
+                    assert!(history.lines().any(|subject| subject == "peer mode"));
+                    assert!(claim_git(&hub, &["ls-tree", &branch, rel]).starts_with("100755 "));
+                }
                 assert_eq!(store.join(tree().trim_end()), path);
                 let current: Claim = toml::from_str(&remote(rel)).unwrap();
                 assert_eq!(current.claim_id, before.claim_id);
