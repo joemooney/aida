@@ -457,6 +457,8 @@ struct PrCommentPreviewRequest {
     #[serde(default)]
     include_dismissed: bool,
     #[serde(default)]
+    include_outdated_line_comments: bool,
+    #[serde(default)]
     finding_ids: Option<Vec<usize>>,
 }
 
@@ -478,6 +480,8 @@ struct PrCommentPreviewResponse {
     truncated: bool,
     finding_count: usize,
     waiver_count: usize,
+    line_comment_count: usize,
+    outdated_line_comment_count: usize,
     finding_options: Vec<PrCommentFindingOption>,
 }
 
@@ -3359,6 +3363,40 @@ impl WorkbenchState {
             pieces.push((wblock, 0));
         }
 
+        // Local line comments for the active report, honoring exclusions and outdated toggle.
+        // trace:STORY-b6b1278890774ef993d2ebc327862470-924 | ai:antigravity
+        #[cfg(test)]
+        if let Some((entered, release)) = TEST_PREVIEW_HOLD.lock().ok().and_then(|mut g| g.take()) {
+            let _ = entered.send(());
+            let _ = release.recv();
+        }
+        let lc_all = self.project_line_comments().comments;
+        let outdated_line_comment_count = lc_all.iter().filter(|c| c.outdated).count();
+        let chosen_lc: Vec<_> = lc_all
+            .into_iter()
+            .filter(|c| !c.outdated || req.include_outdated_line_comments)
+            .collect();
+        if !chosen_lc.is_empty() {
+            pieces.push(("\n### Line Comments\n\n".to_string(), 0));
+            for c in &chosen_lc {
+                let side = if c.side == "old" { "base " } else { "" };
+                let loc = code_span(&format!("{side}line {}", c.line));
+                let tag = if c.outdated {
+                    let r = c.outdated_reason.as_deref().unwrap_or("outdated");
+                    format!(" ({})", code_span(&format!("outdated: {r}")))
+                } else {
+                    String::new()
+                };
+                let item = format!(
+                    "- {} in {} ({loc}){tag}\n{}",
+                    code_span(&c.author),
+                    code_span(&c.path),
+                    fenced(c.body.trim()),
+                );
+                pieces.push((item, 0));
+            }
+        }
+
         let total_len: usize = pieces.iter().map(|(s, _)| s.len()).sum();
         let (markdown, truncated) = if total_len <= COMMENT_CAP {
             (
@@ -3401,6 +3439,8 @@ impl WorkbenchState {
             truncated,
             finding_count: chosen.len(),
             waiver_count: waived_items.len(),
+            line_comment_count: chosen_lc.len(),
+            outdated_line_comment_count,
             finding_options,
             markdown,
         }
@@ -4319,6 +4359,7 @@ fn serve_workbench_concurrent(
                                 | "/api/pr-file-diff"
                                 | "/api/line-comments"
                                 | "/api/line-comment"
+                                | "/api/pr-comment-preview"
                         ) {
                             let mut copy = WorkbenchState::clone(&guard);
                             drop(guard);
@@ -5494,6 +5535,12 @@ fn parse_hunk_header_starts(header: &str) -> Option<(usize, usize)> {
     let new_start = new_part.split(',').next()?.parse::<usize>().ok()?;
     Some((old_start, new_start))
 }
+
+#[cfg(test)]
+type PreviewHoldPair = (std::sync::mpsc::Sender<()>, std::sync::mpsc::Receiver<()>);
+
+#[cfg(test)]
+static TEST_PREVIEW_HOLD: std::sync::Mutex<Option<PreviewHoldPair>> = std::sync::Mutex::new(None);
 
 #[cfg(test)]
 mod tests {
@@ -7898,6 +7945,57 @@ pub fn discount(price: u64, off: u64) -> u64 {
         assert_eq!(bodies(&st_sw), vec!["SYNC-NOTE"]);
         st_sw.select_sarif(0).unwrap();
         assert_eq!(bodies(&st_sw), vec!["ROOT-A", "ROOT-B"]);
+
+        // 4b. PR comment preview includes sanitized local line comments, honors exclusions and
+        //     outdated opt-in, and runs outside the shared HTTP mutex so concurrent requests proceed.
+        let r1 = lc(
+            "p1",
+            "src/a.rs",
+            "hostile ```\n@org-admins <img src=x>",
+            &head_r,
+        );
+        let r2 = lc("p2", "src/a.rs", "old note", &"0".repeat(40));
+        let r3 = lc("p3", "src/sec.rs", "SECRET-LEAK", &head_r);
+        wr(
+            "run.sarif.line-comments.jsonl",
+            &format!("{r1}\n{r2}\n{r3}\n"),
+        );
+        let p0 = st_sw.build_pr_comment_preview(&PrCommentPreviewRequest::default());
+        assert_eq!(
+            (p0.line_comment_count, p0.outdated_line_comment_count),
+            (1, 1)
+        );
+        assert!(p0.markdown.contains("### Line Comments") && p0.markdown.contains("  ````text\n"));
+        assert!(!p0.markdown.contains("old note") && !p0.markdown.contains("SECRET-LEAK"));
+        let mut req1 = PrCommentPreviewRequest::default();
+        req1.include_outdated_line_comments = true;
+        let p1 = st_sw.build_pr_comment_preview(&req1);
+        assert!(
+            p1.line_comment_count == 2
+                && p1.markdown.contains("old note")
+                && p1.markdown.contains("outdated:")
+        );
+        let tok = st_sw.token.clone();
+        let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+        let addr = listener.local_addr().unwrap();
+        let port = addr.port();
+        let mut st_srv = st_sw;
+        let srv_th = std::thread::spawn(move || {
+            serve_workbench_concurrent(&listener, port, &mut st_srv, Some(2))
+        });
+        let (en_tx, en_rx) = std::sync::mpsc::channel();
+        let (rel_tx, rel_rx) = std::sync::mpsc::channel();
+        *TEST_PREVIEW_HOLD.lock().unwrap() = Some((en_tx, rel_rx));
+        let pv_hdr = format!("POST /api/pr-comment-preview HTTP/1.1\r\nHost: 127.0.0.1:{port}\r\nX-Aida-Token: {tok}\r\nContent-Length: 2\r\n\r\n{{}}");
+        let pv_th = std::thread::spawn(move || http_roundtrip(addr, &pv_hdr).0);
+        en_rx.recv_timeout(Duration::from_secs(5)).unwrap();
+        let st_hdr = format!(
+            "GET /api/state HTTP/1.1\r\nHost: 127.0.0.1:{port}\r\nX-Aida-Token: {tok}\r\n\r\n"
+        );
+        assert_eq!(http_roundtrip(addr, &st_hdr).0, 200);
+        rel_tx.send(()).unwrap();
+        assert_eq!(pv_th.join().unwrap(), 200);
+        srv_th.join().unwrap();
 
         // 5. Unresolvable parent falls back to active_sarif_path; zero-SARIF Home Base reads & saves.
         let miss = PathBuf::from("no-such-dir/run.sarif");
