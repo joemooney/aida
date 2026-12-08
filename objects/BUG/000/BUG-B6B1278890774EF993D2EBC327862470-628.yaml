@@ -18,12 +18,12 @@ description: |-
   3. An unknown node is refused, and an unreadable registry file is an error, as today.
 
   Use `registered_node_ids` plus the retired check instead of a second list of sources. Node IDs compare without regard to case, also where the host is compared with the clone's own node ID.
-status: InProgress
+status: Done
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T21:57:03.193949574Z
-modified_at: 2026-12-07T23:23:15.823345334Z
+modified_at: 2026-12-08T00:01:45.378751463Z
 req_type: Bug
 tags:
 - landing
@@ -50,6 +50,12 @@ comments:
   modified_at: 2026-12-07T23:23:15.823345334Z
   session_id: 01a252c2461e
   harness_version: codex-cli 0.167.0
+- id: 01a252f4-cfa2-78a0-9ec5-fc25c39c1c0a
+  author: aida-publication-done
+  content: Implementer push dc3e2c35745c declared this spec complete for its scope; Done until it lands.
+  created_at: 2026-12-08T00:01:45.378750548Z
+  modified_at: 2026-12-08T00:01:45.378750548Z
+  session_id: 01a252c2461e
 history:
 - id: 01a2528d-5b2f-7800-bad3-33b3f876e34e
   author: joe
@@ -67,6 +73,14 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a252f4-cfa2-78a0-9ec5-fc1e97f31958
+  author: aida-publication-done
+  timestamp: 2026-12-08T00:01:45.378746241Z
+  session_id: 01a252c2461e
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Done
 filed_at:
   code_sha: 15e2643f055e3a60488ecbef9c00669345ab5d4c
   branch: integration
