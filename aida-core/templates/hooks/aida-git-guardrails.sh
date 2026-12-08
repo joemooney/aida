@@ -660,11 +660,15 @@ check_recursive_checkout_delete() (
     }
     git_folder() { [[ -d "$1/.git" && ! -L "$1/.git" ]]; }
     # CMake's ExternalProject clones to src/<name> and keeps src/<name>-stamp, below
-    # any prefix. With EP_BASE: Source/<name> and Stamp/<name>. trace:TASK-4341 | ai:claude
+    # any prefix. With EP_BASE: Source/<name> and Stamp/<name>. FetchContent clones to
+    # <name>-src and keeps <name>-subbuild or <name>-build. A CMakeCache.txt in the latter
+    # means that a person made that build folder. trace:TASK-4341 | ai:claude
     cmake_clone() {
-        local name=${1##*/}
+        local name=${1##*/} build=${1%-src}-build
         [[ "$1" == */src/"$name" && -d "${1%/*}/$name-stamp" ]] ||
-            [[ "$1" == */Source/"$name" && -d "${1%/*/*}/Stamp/$name" ]]
+            [[ "$1" == */Source/"$name" && -d "${1%/*/*}/Stamp/$name" ]] ||
+            [[ "$name" == ?*-src && ( -d "${1%-src}-subbuild" ||
+                ( -f "$build/cmake_install.cmake" && ! -e "$build/CMakeCache.txt" ) ) ]]
     }
     real_checkout() {
         git_folder "$1" && ! cmake_clone "$1" &&
