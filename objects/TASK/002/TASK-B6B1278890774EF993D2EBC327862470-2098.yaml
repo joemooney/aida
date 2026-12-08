@@ -10,12 +10,12 @@ description: |
   ## Acceptance
   - AC1: emergency land with a retargeted target is refused; with an unchanged target it merges without consulting supervision; from a headless or agent seat it is refused as not break-glass; each use writes an audit event.
   - AC2: release.sh merges through `aida release --after-pr`, and R3 fails on a planted raw `gh pr merge` in scripts/.
-status: InProgress
+status: NeedsAttention
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T04:44:45.530542905Z
-modified_at: 2026-12-08T12:40:02.025108349Z
+modified_at: 2026-12-08T12:41:27.458964462Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:e3d3921e
@@ -475,6 +475,15 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a255ac-56ef-7a11-9737-e3bc8df156eb
+  author: dirtlab
+  timestamp: 2026-12-08T12:41:27.535426792Z
+  session_id: 01a2557e895e
+  harness_version: codex-cli 0.167.0
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: NeedsAttention
 execution_mode: drive
 filed_at:
   code_sha: 3b293c09d2d78b13cc307f01b8a103b202887561
@@ -485,3 +494,8 @@ filed_at:
   vendor: claude
   session: 01a24460-049a-7661-ade9-936df43a3f90
   harness_version: 2.1.337 (Claude Code)
+attention_reason:
+  category: blocked-dependency
+  detail: Manual publication gate for the validated step 1 patch on task-4274-held-prs. The native exit publisher creates a ready PR without an initial merge hold. The advisor requires the change to be held from creation, with full CI and a clean independent review at its published head. The edits and PR body are retained in the seat for host publication through a held-change path.
+  raised_by: implementer
+  raised_at: 2026-12-08T12:41:27.458964462Z
