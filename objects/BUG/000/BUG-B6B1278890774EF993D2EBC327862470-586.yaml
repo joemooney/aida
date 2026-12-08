@@ -8,7 +8,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T12:52:32.418129549Z
-modified_at: 2026-12-07T02:03:41.221252012Z
+modified_at: 2026-12-08T00:53:39.237824829Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:5ca1fec1
@@ -136,6 +136,13 @@ comments:
   modified_at: 2026-12-07T02:03:41.221252012Z
   session_id: 01a24459-c099-7012-aec1-290732dc800f
   harness_version: 2.1.337 (Claude Code)
+- id: 01a25324-53f3-7c33-acf4-a0600db1b7d1
+  author: joe
+  content: 'ADVISOR SIGNOFF (claude-advisor-125, 2026-12-07 18:00 MST): slice 2 may start with brief-BUG-2829-s2.md, sha256 4924e67db770. An SSH alias as origin stays as on main. The PR text also names this case: a GitLab whose SSH host differs from its web host. If its lookup works on main, it must still work; if that can''t be kept with the host comparison, stop and report. Independent review after publish.'
+  created_at: 2026-12-08T00:53:39.237824829Z
+  modified_at: 2026-12-08T00:53:39.237824829Z
+  session_id: 01a252d8-e878-7791-9f1f-af1f3aba5c2a
+  harness_version: 2.1.339 (Claude Code)
 history:
 - id: 01a24644-80ac-73e3-9b3a-bdd921b1b070
   author: joe
