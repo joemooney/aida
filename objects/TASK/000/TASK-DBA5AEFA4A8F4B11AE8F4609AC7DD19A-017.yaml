@@ -22,7 +22,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T21:57:48.006192240Z
-modified_at: 2026-12-08T10:44:57.764074450Z
+modified_at: 2026-12-08T10:59:47.910956254Z
 req_type: Task
 tags:
 - hooks
@@ -283,6 +283,25 @@ comments:
   modified_at: 2026-12-08T10:14:47.811886362Z
   session_id: 01a254ea-0add-7e42-b0dc-03aec4ecc016
   harness_version: 2.1.339 (Claude Code)
+- id: 01a2554f-44d2-7760-9930-58553b9fb675
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: 7731a460c4abf8f3dfc41ea7f3ed50981ba8b8d2. HEAD matches origin/integration. Reviewed the merge-base context against origin/main and the complete pending diff and untracked inventory. The pending patch has 317 changed lines across the hook, its parser tests and two documentation copies.
+
+    - AC1: [evidence: behavioral-test] PASS. The literal reader and checkout decision in aida-core/templates/hooks/aida-git-guardrails.sh:553 and :635 exercise absolute and relative operands, parent traversal, trailing slash, quotes, escaped space and option placement. The table in tests/test_git_guardrails_parse.sh:207 checks current and registered worktrees, the seat marker and stderr. All 25 refusals in the new table exit 0 with the unchanged origin/integration hook.
+    - AC2: [evidence: behavioral-test] PASS. The same table allows files, build output, temporary checkouts including the session checkout, a marked seat, another linked worktree, a symbolic link and the documented shell limits. The fake find proves the deadline leaves no process and a later direct target refuses before find starts.
+    - AC3: [evidence: behavioral-test] PASS. The focused table uses the real hook entry point on Linux with the default tools and with Bash 3.2.39 plus BWK awk 20180827. The existing 60-case matrix and safe-allow suite pass. The advisor suite passes in an isolated checkout using the installed CLI, and confirms the shared JSON readers remain byte-identical.
+    - Limits: [evidence: documentation-inspection] The header and corresponding parity rows describe the advisory scope and pre-command filesystem view. Both shipped Claude Code and Codex configurations invoke the hook.
+
+    Deep pass: checked raw versus cooked word recognition, attached and separated redirections, quote removal, JSON controls, and zero, one and multiple operands. Fixed the Bash/BWK control-character matcher after the old-awk probe and suppressed a shell diagnostic on successful timeout. Direct refusal precedes descendant scanning, temporary exceptions precede checkout checks, and current and main checkouts precede build and seat exceptions. The deliberate advisory fail-open cases are covered by the table. No grant, lease, mandate, transport or gate code changed. Native macOS execution remains unverified.
+
+    The fast source gate exited 0, including the store-writer inventory. The first scaffolding run reported 209 passed and 0 failed. Cargo fmt, the structural guard (7 passed), the ratchet manifest check (373 tests), the hook-only template sync and make check-templates passed. Full make sync-templates reached the read-only .agents portable-pack destination. The remaining launcher checks are pending at this review snapshot.
+  created_at: 2026-12-08T10:59:47.910956254Z
+  modified_at: 2026-12-08T10:59:47.910956254Z
+  session_id: 01a255414692
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a24d6f-0e87-7060-b4e7-b931275ce50f
   author: joe
