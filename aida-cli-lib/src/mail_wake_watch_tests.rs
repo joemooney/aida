@@ -200,7 +200,7 @@ fn task_home_2146_unreadable_missing_foreign_then_late_thread_arms() {
 
 // trace:TASK-HOME-2146.AC2 | ai:codex
 #[test]
-fn task_home_2146_notice_when_registry_write_crosses_deadline() {
+fn task_home_2146_no_late_notice_after_arming() {
     check_notice(119, false, false, false);
     check_notice(120, false, false, false);
     check_notice(120, false, true, false);
@@ -264,10 +264,87 @@ fn check_notice(write_at: u64, retry: bool, late_thread: bool, stop: bool) {
         assert!(!poll(123, stop));
     }
     assert_eq!(calls.get(), 1);
-    assert_eq!(logs.get(), usize::from(write_at >= 120));
+    assert_eq!(logs.get(), usize::from(retry || late_thread));
     let messages = messages.borrow();
     assert_eq!(messages.len(), logs.get() + usize::from(retry && !stop));
     assert!(messages.windows(2).all(|pair| pair[0] == pair[1]));
+}
+
+// trace:TASK-HOME-2146.AC2 | ai:codex
+#[test]
+fn task_home_2146_still_pending_reports_once_on_next_poll() {
+    let root = Path::new(".");
+    let (_, row) = local_row(root);
+    let (now, logs, mail) = (Cell::new(117), Cell::new(0), Cell::new(0));
+    let mut watch = Watch::default();
+    let mut poll = |secs| {
+        now.set(secs);
+        watch.poll(
+            root,
+            || now.get(),
+            &|| false,
+            &|| Some(row.clone()),
+            |_, _| {
+                now.set(120);
+                None
+            },
+            |_| {
+                logs.set(logs.get() + 1);
+                Ok(())
+            },
+            |_| {
+                mail.set(mail.get() + 1);
+                Ok(())
+            },
+        )
+    };
+    assert!(poll(117));
+    assert_eq!((logs.get(), mail.get()), (0, 0));
+    assert!(poll(120));
+    assert!(poll(121));
+    assert_eq!((logs.get(), mail.get()), (1, 1));
+}
+
+// trace:TASK-HOME-2146.AC2 | ai:codex
+#[test]
+fn task_home_2146_armed_notice_survives_unreadable_retry_row() {
+    let root = Path::new(".");
+    let (_, pending) = local_row(root);
+    let mut armed = pending.clone();
+    armed.mail_wake = Some(MailWake::Armed);
+    let logs = Cell::new(0);
+    let messages = RefCell::new(Vec::new());
+    let mut watch = Watch::default();
+    let mut poll = |secs| {
+        let reads = Cell::new(0);
+        watch.poll(
+            root,
+            || secs,
+            &|| false,
+            &|| match (secs, reads.replace(reads.get() + 1)) {
+                (120, _) | (123, 0) => Some(pending.clone()),
+                (123, 2) => None,
+                _ => Some(armed.clone()),
+            },
+            |_, _| None,
+            |_| {
+                logs.set(logs.get() + 1);
+                Ok(())
+            },
+            |msg| {
+                messages.borrow_mut().push(msg.id.clone());
+                anyhow::ensure!(messages.borrow().len() == 2, "first mail attempt failed");
+                Ok(())
+            },
+        )
+    };
+    assert!(poll(120));
+    assert!(poll(123));
+    assert!(!poll(126));
+    assert_eq!(logs.get(), 1);
+    let messages = messages.borrow();
+    assert_eq!(messages.len(), 2);
+    assert_eq!(messages[0], messages[1]);
 }
 
 #[test]

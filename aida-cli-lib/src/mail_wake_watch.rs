@@ -158,7 +158,7 @@ impl Watch {
         let mut action = self.decide(row.as_ref(), secs());
         if let (Action::Pending { arm: ready, .. }, Some(row)) = (&action, row.as_ref()) {
             let handle = row.name.as_deref().unwrap_or(&row.id);
-            let mut was_pending = !first_failed;
+            let mut retry_notice = false;
             // Service waits pump the notice clock before an outcome can change the row.
             let mut heartbeat = || {
                 if stopping() {
@@ -166,12 +166,11 @@ impl Watch {
                 }
                 let current = read();
                 let action = self.decide(current.as_ref(), secs());
-                was_pending =
-                    matches!(action, Action::Pending { .. }) || (current.is_none() && was_pending);
                 if *ready && current.as_ref().is_some_and(live_failure) {
                     return true;
                 }
                 if !matches!(action, Action::Wait | Action::Pending { .. }) {
+                    retry_notice = action == Action::DeliverPending;
                     return false;
                 }
                 if let (Action::Pending { notice: true, .. }, Some(current)) = (action, current) {
@@ -182,7 +181,11 @@ impl Watch {
                 true
             };
             if !heartbeat() {
-                return self.decide(read().as_ref(), secs()) == Action::DeliverPending
+                // trace:TASK-4346 | ai:codex
+                return retry_notice
+                    && read().as_ref().is_none_or(|row| {
+                        self.decide(Some(row), secs()) == Action::DeliverPending
+                    })
                     && !stopping();
             }
             if *ready {
@@ -192,20 +195,9 @@ impl Watch {
                     return false;
                 }
                 let current = read();
-                // The registry transition can wait on its lock after the final heartbeat.
                 let failed_here = outcome
                     .as_ref()
                     .filter(|r| r.recorded && r.state == MailWake::Failed);
-                let live = current.as_ref().is_some_and(|row| {
-                    row.ended_at.is_none()
-                        && (matches!(row.mail_wake, Some(MailWake::Pending | MailWake::Armed))
-                            || failed_here.is_some() && live_failure(row))
-                });
-                if was_pending && live && now >= NOTICE_SECS && self.pending.is_none() {
-                    self.pending
-                        .insert(pending_notice(root, handle, row, &self.reason))
-                        .deliver(stopping, &log, &mail);
-                }
                 if let Some(result) = failed_here {
                     let body = if row.name.is_some() {
                         result
