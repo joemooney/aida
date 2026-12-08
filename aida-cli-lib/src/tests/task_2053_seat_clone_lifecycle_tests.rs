@@ -3880,3 +3880,74 @@ fn task_2145_dismiss_refuses_a_seat_that_appears_after_the_first_check() {
     assert!(clone.is_dir());
     assert!(crate::lease_path(&fx.main, id).is_file());
 }
+
+// trace:TASK-4348 | ai:claude
+#[test]
+fn task_4348_dismiss_refuses_an_unreadable_seat_clone() {
+    use std::os::unix::fs::PermissionsExt;
+    let fx = fixture();
+    let id = "c0ffee004348";
+    let clone = seat(&fx, "dismiss-unreadable", id);
+    let pin = pin_ref(&clone).unwrap();
+    let lease = crate::lease_path(&fx.main, id);
+    let lease_before = std::fs::read(&lease).unwrap();
+    let _ambient = crate::test_env::AmbientGuard::hermetic(&fx.main, None);
+    // Take away only the read permission of the folder; it can still be searched.
+    let readable = std::fs::metadata(&clone).unwrap().permissions();
+    let mut unreadable = readable.clone();
+    unreadable.set_mode(readable.mode() & !0o444);
+    std::fs::set_permissions(&clone, unreadable).unwrap();
+    crate::worktree_dismiss::DENY_READ.set(std::fs::read_dir(&clone).is_ok());
+    let result = crate::worktree_dismiss::handle_dismiss(clone.to_str(), None);
+    crate::worktree_dismiss::DENY_READ.set(false);
+    // Readable again, so that the fixture can be removed.
+    if clone.is_dir() {
+        std::fs::set_permissions(&clone, readable).unwrap();
+    }
+    let error = result.unwrap_err().to_string();
+    assert!(
+        error.contains("Could not read the dismissal directory"),
+        "{error}"
+    );
+    assert!(clone.join("README.md").is_file() && clone.join(".git").is_dir());
+    assert_eq!(std::fs::read(&lease).unwrap(), lease_before);
+    assert!(ref_exists(&fx.main, &pin));
+}
+
+// trace:TASK-4348 | ai:claude
+#[test]
+fn task_4348_dismiss_started_in_an_unverified_clone_selects_nothing() {
+    for link in ["missing marker", "wrong alternates"] {
+        let fx = fixture();
+        let [_, _, ordinary] = dismiss_batch_worktrees(&fx);
+        let id = "c0ffee004349";
+        let clone = seat(&fx, "dismiss-unverified", id);
+        let pin = pin_ref(&clone).unwrap();
+        if link == "missing marker" {
+            std::fs::remove_file(clone.join(MARKER_RELATIVE)).unwrap();
+        } else {
+            let objects = fx.origin.join("objects").display().to_string();
+            std::fs::write(clone.join(".git/objects/info/alternates"), objects).unwrap();
+        }
+        assert_eq!(main_for(&clone), MainFor::Unverified(clone.clone()));
+        let refs = git_ok(&fx.main, &["show-ref"]);
+        let _ambient = crate::test_env::AmbientGuard::hermetic(&clone, None);
+        // Without the refusal the category finds no target here and succeeds.
+        for (path, category) in [
+            (None, Some("batched-undecidable")),
+            (ordinary.to_str(), None),
+            (clone.to_str(), None),
+        ] {
+            let error = crate::worktree_dismiss::handle_dismiss(path, category).unwrap_err();
+            assert_eq!(
+                error.to_string(),
+                unverified_refusal(&clone).to_string(),
+                "{link}: {path:?}"
+            );
+        }
+        assert!(ordinary.join("shipped").is_file() && clone.join("README.md").is_file());
+        assert!(crate::lease_path(&fx.main, id).is_file());
+        assert!(ref_exists(&fx.main, &pin));
+        assert_eq!(git_ok(&fx.main, &["show-ref"]), refs);
+    }
+}
