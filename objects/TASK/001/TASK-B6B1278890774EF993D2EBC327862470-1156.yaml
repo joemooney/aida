@@ -8,12 +8,12 @@ description: |
   - admission_drain.rs:226: a drain's effective expiry is bounded relative to OBSERVATION time (a backward clock step cannot extend it past the documented maximum).
   - admission_owner.rs:740: an intent file with invalid UTF-8 (bounded, regular) follows the same stale-record policy as other malformed intents; it never blocks admission indefinitely.
   Each with a regression. Claude lane, standard review.
-status: Done
+status: NeedsAttention
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-20T20:55:07.495815470Z
-modified_at: 2026-12-08T23:51:03.076541623Z
+modified_at: 2026-12-08T23:51:23.552237819Z
 req_type: Task
 tags:
 - admission
@@ -282,6 +282,12 @@ comments:
   created_at: 2026-12-08T23:51:03.076536747Z
   modified_at: 2026-12-08T23:51:03.076536747Z
   session_id: 01a2580e9654
+- id: 01a25811-b05a-7393-9caa-41e1fc9e4953
+  author: aida-orchestrator
+  content: 'Shelved by leases::shelve_spec_on_failure during reviewer: verdict:request-changes'
+  created_at: 2026-12-08T23:51:23.994447026Z
+  modified_at: 2026-12-08T23:51:23.994447026Z
+  session_id: 01a2580e9654
 history:
 - id: 01a1fabe-87ba-7a40-a129-42ec48c4fd58
   author: joe
@@ -380,6 +386,14 @@ history:
   - field_name: status
     old_value: InProgress
     new_value: Done
+- id: 01a25811-b05a-7393-9caa-41d27f3d60ba
+  author: aida-orchestrator
+  timestamp: 2026-12-08T23:51:23.994441243Z
+  session_id: 01a2580e9654
+  changes:
+  - field_name: status
+    old_value: Done
+    new_value: NeedsAttention
 execution_mode: drain
 filed_at:
   code_sha: 719aa4947d0673e6507e823e43e47b20b07422c8
@@ -390,3 +404,11 @@ filed_at:
   vendor: claude
   session: 01a1f473-15f0-78f3-a8fd-19ec8b23ecc9
   harness_version: 2.1.328 (Claude Code)
+failure_reason:
+  phase: reviewer
+  phase_index: 3
+  kind: verdict:request-changes
+  detail: Round 2 for TASK-3828, at c1da6e34e9ca479e2e6967cede86889c9f2f1d18. AC1 PASS. Typed intentional yields report zero refusals, preserve outstanding-work ages, and retain degradation for malformed admission evidence, serializer contention, and failures while acquiring admission. AC2 PARTIAL. The prior lock-contention regression is fixed, and a recorded rollback expiry survives clock recovery. The locked reload can still apply a timestamp captured before lock acquisition to a replacement drain created after clock recovery, cancelling the renewed pause. Trusted main and current integration preserve the replacement. AC3 PASS. The bounded reader identifies UTF-8 decoding errors specifically. Intents use the malformed-record grace policy, and symlinks, oversized files and unreadable claim receipts still refuse. AC4 PASS. The CLI guide states the 24-hour limit, five-minute tolerance and journaled expiry. The completing title and commit subjects require the rollback gap to be closed. TASK-3828 is Done, so a Refs-only landing would also need the advisor's conditional status correction. Reviewed the six-file diff from merge base 2c4205bf953e5a425fbd14e440882120bdae7df2. The head is six commits behind integration fd4cba00434acfd9cc30401c1aead58258dddee8, whose intervening commits do not touch any of those six files. No finding depends on an intervening base change. Exact-head hosted FAST gates, compilation and Build passed. Merge-hold clearance was pending. Reviewed source and existing validation evidence only. The claim command was refused by the lane's read-only filesystem.
+  recovery_hint: address the review findings, move TASK-3828 back to In Progress, and clear the PR hold only after approval
+  shelved_by: advisor
+  shelved_at: 2026-12-08T23:51:23.552237819Z
