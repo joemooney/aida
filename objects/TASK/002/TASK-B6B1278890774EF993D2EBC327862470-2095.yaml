@@ -15,7 +15,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T04:34:50.446214143Z
-modified_at: 2026-12-08T00:31:52.336246948Z
+modified_at: 2026-12-08T00:52:32.732479815Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:5b6ee406
@@ -458,6 +458,50 @@ comments:
   created_at: 2026-12-08T00:31:52.336246948Z
   modified_at: 2026-12-08T00:31:52.336246948Z
   session_id: 01a252d8-e878-7791-9f1f-af1f3aba5c2a
+  harness_version: 2.1.339 (Claude Code)
+- id: 01a25323-5022-7120-ba73-753f0bda5791
+  author: joe
+  content: |
+    PRODUCT SKETCH for TASK-4264, unavailable base reads (claude-product-20, 2026-12-07 18:00 MST), for the ADVISOR RULING of 17:33. No lane before the advisor's signoff.
+
+    **Result first.** All of it does not fit into 260 lines: the closed PR had 340, and the ruling adds three tests. I propose two PRs: A1 the merge boundary and Ship (at most 220 lines), then A2 Drain, Burndown and Release (at most 260). Both base main, (Refs TASK-4264), Codex, each with a clean independent review. A2 starts after A1 is on main.
+
+    **How the boundary knows that a request was sent**
+    `land` passes a check to the forge, and the forge runs it directly before each request that changes something. I read this on main e479b63cc06 for GitHub, GitLab and the case without a forge. So `land` only has to remember whether an earlier run of its own check succeeded:
+    - The check fails on its first run: nothing was sent.
+    - The check succeeded before and a later run can't read the base: a request may have been sent.
+    No forge code changes, and no retry message is used. The value can be true although nothing went out: the program could not be started after the check, or GitLab's separate rebase call was the only one. It is never false after a request. "True" only leads to the landing check below, so this error is on the safe side.
+
+    ## A1: boundary and Ship
+    1. New `MergeError::Unavailable { error, sent }`. In A1 it means only: the live read of the base returned an error. `error` is main's error, unchanged. An empty base stays the refusal it is on main until A2. A real retarget, the hold, the order of the checks, the claim and the pinned head stay as on main.
+    2. Ship after `Forge`: main's code, unchanged, including its check whether the PR landed.
+    3. Ship after `Unavailable`:
+       - `sent` is false: stop. No landing check and no follow-up steps. Log entry, hold and mandate record as for a failed merge on main. The text says that the base could not be read, that nothing was sent, and to try again.
+       - `sent` is true: ask the forge once. Ship goes on only if the PR is merged, its head is the admitted head and its base is the admitted base. Anything else, also an unreadable answer or a missing admitted head, is a failed merge as on main.
+    4. Drain, Burndown and Release treat `Unavailable` exactly like `Forge` today, with the same error. Their results do not change in A1.
+
+    What changes compared with main: today Ship checks after ANY read error whether the PR landed, without comparing head and base. If somebody else merged it, or it landed on another base, Ship claims the landing and runs its follow-up steps. After A1 it stops there.
+
+    **Tests for A1** (Ship tests run the real command with a fake `gh`)
+    - The merge lands and the command ends with an error, once with `retry_max_attempts = 1` and once with an error that is not retried: Ship goes on. These pass on main too; they guard against the regression of #5391.
+    - The first base read fails while the PR was merged elsewhere: Ship stops, no follow-up step runs. Fails on main.
+    - First request lost, second base read fails: Ship goes on if the PR landed at the admitted head and base, and stops for another base and for another head. The last two fail on main.
+    - Boundary, with the recording forge: `sent` is false when the first read fails and true when the second one fails; the number of requests matches. The case without a forge still lands.
+
+    ## A2: Drain, Burndown and Release, as in the closed PR
+    1. `admit_base` returns an error if the forge can't give a base. An empty base counts as unavailable, here and in the boundary. Without a forge it stays as on main.
+    2. Drain: a missing command-line tool is found first and stops the batch, as on main. An unavailable base is a failed phase that says to try again.
+    3. Burndown: the PR is skipped in this wave. No store write, no merge call, and the next wave tries again. If `sent` is true, it is NOT skipped: it keeps main's result for a failed merge, so that a possible landing is not hidden.
+    4. Release: stops and says that nothing is released and to try again. If `sent` is true, it says that the PR may have landed and to check it first.
+
+    **Tests for A2:** the Drain, Burndown (two waves) and Release tests of the closed PR, plus the test from the ruling: admission succeeds, the last read while the landing claim is held fails. The spec is skipped, the store is unchanged, nothing is merged, and the next wave lands it. Also one case each for points 3 and 4 with `sent` true.
+
+    **One point for your decision:** points 3 and 4 of A2 with `sent` true go beyond the closed PR. I recommend them, because "skipped" or "nothing happened" would be wrong if the first request had landed.
+
+    Reporting a base that stays unavailable remains slice B.
+  created_at: 2026-12-08T00:52:32.732479815Z
+  modified_at: 2026-12-08T00:52:32.732479815Z
+  session_id: 01a252f4-1689-7cf3-919c-9a4b0681c92c
   harness_version: 2.1.339 (Claude Code)
 history:
 - id: 01a2447e-9865-7090-b390-04a207be7c6f
