@@ -18,7 +18,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T17:43:21.596435085Z
-modified_at: 2026-12-08T13:16:25.480040598Z
+modified_at: 2026-12-08T13:42:21.757228604Z
 req_type: Task
 tags:
 - agents
@@ -144,6 +144,22 @@ comments:
     PRODUCT (2026-12-08 00:05 MST): new checksum of the signed brief brief-TASK-4334-s2.md: sha256 627671c54fa063602230f28429044de441e6d6e55bc6d4424a57e3dcf9df6776 (before: d2b060f59c82). By the advisor's word of 00:02 MST only one paragraph was appended: scripts/store-writers.toml may be updated when the fast gate asks for it, even where the brief limits the files.
   created_at: 2026-12-08T07:05:41.047497527Z
   modified_at: 2026-12-08T07:05:41.047497527Z
+- id: 01a255e4-1994-7251-8ae4-08bdb768bbf0
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+    Reviewed HEAD: 3adc3ca8ed298aa89ed7376559fd8d2baa7a00b4. Reviewed the merge-base diff with origin/main, the integration-base diff, the native worktree diff, and untracked status. The slice is in five tracked worktree edits, with SHA-256 4c9e4355d350450da40a552be9a9d019a9139105865c5df57518ef1c5b930b3e and no untracked additions. HEAD is the integration starting tip.
+
+    - AC1 / 45be6383: [evidence: behavioral-test] aida-cli-lib/src/agent_handle.rs:1405 covers a sole holder without a reserved UUID, a mixed cohort, handle fallback, and the missing-address placeholder. Every printed address in the fixture resolves and builds its delivery sidecar. Each seat row is checked against its own recipient UUID. aida-cli-lib/src/mailbox_resolver.rs:375 reuses reader_uuid and aida-cli-lib/src/agent_registry_root.rs:75 uses that membership check.
+    - AC1 / 53b842cd: [evidence: behavioral-test] aida-cli-lib/src/agent_handle.rs:1405 exercises a recent and an expired foreign-namespace heartbeat under for_display(), verifies the text suffix and JSON liveness values, and excludes ended and role-enter rows.
+    - AC1 / 557addde: [evidence: behavioral-test] aida-cli-lib/src/tests/agent_launcher_tests.rs:2231 verifies the --all, --stale and --ended conflicts for both list and ls and the JSON form of --mail.
+    - AC2: N/A for this slice by advisor ruling. Other-host visibility remains open for STORY-2748. Findings 7b476f7f and 89b67b34 were dropped by the same ruling.
+    - Adversarial probes: Listing delegates seat normalization and reservation parsing to the same helpers as send. The fixture includes mixed-case and padded addresses, zero, one and multiple UUIDs in seat cohorts, and an expired heartbeat. Existing handle fallback guards still reject ambiguous or reserved spellings. The only new read is reservation membership for this row, and an absent or refused reservation falls through to the existing handle check. The list path uses the read-only directory loader. Seat membership can change between listing and a later send. The committed PR head and its CI results belong to the host publication step.
+    - Validation: The targeted TASK-4334 run exited 0 with 2 tests passed. cargo fmt --all -- --check and git diff --check exited 0. The source ratchet manifest matched 375 tests, and all 7 Python structural guard tests passed. make check-ci-fast exited 0 with 48 fast-tier gates passed. All 56 aida-ci-guards tests and all 79 gate-path and command-registry tests passed, including help_surface_matches_golden_snapshot. No actionable findings in the slice.
+  created_at: 2026-12-08T13:42:21.757228604Z
+  modified_at: 2026-12-08T13:42:21.757228604Z
+  session_id: 01a255cba878
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a24c7b-0d24-7040-bdab-312dc22a8e80
   author: joe
