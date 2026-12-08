@@ -5,3 +5,18 @@ last_by:
   session: 01a25499-4671-7913-8d76-503f53c28c2a
   vendor: claude
 result: done
+note: |
+  This run did not read every open change.
+
+  rule on the hold on #5438, then land it (#5438 is approved at ded0a146 but held, and has not landed for 41 min: supervision hold: An existing watch-lifetime test timed out in both parallel runs with this change (hold has no arming verdict reference))
+  launch a reviewer for #5436 at a01329d2 (#5436 at a01329d2 has had no verdict and no reviewer for 47 min)
+due_since: 2026-12-08T09:29:31.110572562Z
+due_reason: on CronJobFired:throughput-guard-route-advisor
+due_failure:
+  trip_id: throughput-guard-route-advisor@2026-12-08T09:29:31Z
+  job: throughput-guard
+  error: |
+    This run did not read every open change.
+
+    rule on the hold on #5438, then land it (#5438 is approved at ded0a146 but held, and has not landed for 41 min: supervision hold: An existing watch-lifetime test timed out in both parallel runs with this change (hold has no arming verdict reference))
+    launch a reviewer for #5436 at a01329d2 (#5436 at a01329d2 has had no verdict and no reviewer for 47 min)
