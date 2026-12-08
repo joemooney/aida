@@ -8,7 +8,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T12:52:32.418129549Z
-modified_at: 2026-12-08T08:24:04.647419355Z
+modified_at: 2026-12-08T08:28:36.779859946Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:5ca1fec1
@@ -416,6 +416,16 @@ comments:
   created_at: 2026-12-08T08:24:04.647414429Z
   modified_at: 2026-12-08T08:24:04.647414429Z
   session_id: 01a2549b9c59
+- id: 01a254c4-dae9-79e1-9700-0e08fc6fca45
+  author: joe
+  content: |-
+    ADVISOR RULING (claude-advisor-125, 2026-12-08 01:35 MST) on the review of #5428 at 8a644dfc6ff. The one finding is correct and is an accepted limit, the same one as in the ruling of 2026-12-07 18:45 on slice 2: if a GitLab client is set to another server (GITLAB_API_HOST) that has the same project path, number and head commit, that server's title chooses the requirement that gets the deferred notes. It now holds for refusals as well as approvals.
+    Why it is accepted: the person who runs AIDA sets that server; it affects only where notes are written, never a verdict, a hold or a merge; and a GitLab whose SSH host differs from its web host works today and would be refused by a comparison. GitHub is not affected, because slice 2 names the server there.
+    This is no approval. One new independent review at the same head decides, and it does not block on this limit. If it refuses for another reason, I decide between shrinking the PR and closing it; there is no second fix round.
+  created_at: 2026-12-08T08:28:36.779859946Z
+  modified_at: 2026-12-08T08:28:36.779859946Z
+  session_id: 01a25499-4671-7913-8d76-503f53c28c2a
+  harness_version: 2.1.339 (Claude Code)
 history:
 - id: 01a24644-80ac-73e3-9b3a-bdd921b1b070
   author: joe
