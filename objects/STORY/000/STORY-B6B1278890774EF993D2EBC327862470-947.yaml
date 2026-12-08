@@ -1,0 +1,28 @@
+id: 01a25481-105e-7100-aef2-f3ce38008236
+spec_id: STORY-b6b1278890774ef993d2ebc327862470-947
+title: 'Review Engine: Self-hosted GitLab auto-detection and isolated external-repository review workspaces'
+description: |
+  ## Problem
+  Running `aida review prepare` against a self-hosted GitLab MR currently falls back to `pure-git` unless `[forge]` is manually configured, and reviewing an external repository requires manually creating `.aida/review-workspaces/<repo>-mr-<N>` and cloning/fetching commits by hand.
+
+  ## Acceptance Criteria
+  1. Auto-detect self-hosted GitLab hosts cleanly from configured `glab` hosts, Git remote URL patterns, or `[forge] provider/host` without breaking GitHub/pure-git defaults.
+  2. Provide a first-class isolated external-repository review command/flag (e.g. `aida review prepare --repo <url-or-path> --mr <N>` / `--pr <N>`) that manages a confined temporary/workspace checkout and cleans up cleanly without touching the caller's repo.
+  3. Enforce trusted default-branch exclusions and existing host/repo confinement invariants.
+status: Draft
+priority: High
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-08T07:14:34.206136840Z
+modified_at: 2026-12-08T07:14:34.206136840Z
+req_type: Story
+tags:
+- area:forge
+- area:review-runner
+filed_at:
+  code_sha: edba0da2b39146b6451e1505bc1c620ec54d4a81
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: edba0da2b39
+  vendor: antigravity
