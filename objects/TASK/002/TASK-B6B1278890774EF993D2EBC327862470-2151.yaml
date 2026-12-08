@@ -15,7 +15,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-08T01:51:45.562137361Z
-modified_at: 2026-12-08T03:10:50.934017848Z
+modified_at: 2026-12-08T03:26:21.229308388Z
 req_type: Task
 relationships:
 - rel_type: Child
@@ -36,6 +36,26 @@ comments:
   modified_at: 2026-12-08T02:01:05.517592236Z
   session_id: 01a25334-a0fc-70f3-b362-b2185fd5e1e9
   harness_version: 2.1.339 (Claude Code)
+- id: 01a253b0-2079-7c60-b2ae-a66e7a52750a
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: 4e2ecb3911ac93f45640225075a565948600259b (the pinned integration base). Reviewed the merge-base diff against origin/main, the tracked working diff, and the untracked launch_sequence.rs. This slice has 220 added lines and no runtime entry point.
+
+    AC1: [evidence: behavioral-test] launch_sequence.rs:135,181 verifies exactly one launch for exit codes 0, 1 and 130 and genuine SIGTERM termination. It also verifies that two successive reports select the next two launch arguments and that the third exit status is returned.
+
+    AC2: [evidence: behavioral-test] launch_sequence.rs:167,185 covers terminal Ctrl-C, a process-group SIGINT, SIGTERM sent to the loop PID, a process-group SIGHUP and an actual terminal hangup. The late trap reports an ID before exiting with status 17. The fixture gives any extra launch a different exit code. The child setup leaves stop and continue dispositions and process group membership alone.
+
+    AC3: [evidence: behavioral-test] launch_sequence.rs:138,188 checks /proc/self/fd from an exec descendant, verifies removal of the handoff key, and exercises a forgotten pipe writer that outlives its launcher. The orphaned reporter returns BrokenPipe under the default SIGPIPE disposition.
+
+    Probes: The sender and reader share ASCII ID validation and the same 200-byte bound, including the newline. Fixtures cover no report, successive reports, two lines, a space, 201 bytes and a path. The read is bounded and nonblocking even if a writer survives. The loop only forwards to an unreaped child. A Linux PTY probe found that hangup can target just the session leader, so that case forwards SIGHUP. Linux kill(2) metadata cannot distinguish a userspace signal sent to a PID from one sent to its group. Ambiguous SIGINT uses the brief's no-forward fallback. No admission, lease, grant or authority path was introduced.
+
+    The isolated runner passed all fixture cases. The source guards pass against the final edits with the prebuilt guard executable. The launch-side pre-exec setup lives in launch/parent.rs and the handoff key is explicitly dropped from ambient inheritance. No existing tests or baselines were changed. The required lane Cargo jobs are tracked separately in the host handoff.
+  created_at: 2026-12-08T03:26:21.229308388Z
+  modified_at: 2026-12-08T03:26:21.229308388Z
+  session_id: 01a253a175cb
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a2535a-f2e0-7843-a821-abb66fe547ad
   author: joe
