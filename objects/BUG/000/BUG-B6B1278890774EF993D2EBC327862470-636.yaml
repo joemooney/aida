@@ -19,12 +19,12 @@ description: |
   - A new test that calls `store_for` or `fresh_store` without the lock fails with a clear message.
   - The command above passes five times in a row.
   - No production code changes.
-status: Approved
+status: InProgress
 priority: Low
-owner: ''
+owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-08T21:38:12.281573592Z
-modified_at: 2026-12-08T21:46:11.465497064Z
+modified_at: 2026-12-08T22:27:03.129855620Z
 req_type: Bug
 tags:
 - flaky
@@ -47,6 +47,13 @@ history:
   - field_name: status
     old_value: Draft
     new_value: Approved
+- id: 01a257c4-7759-75a2-9a3e-9993b600dada
+  author: aida-session-start
+  timestamp: 2026-12-08T22:27:03.129854643Z
+  changes:
+  - field_name: status
+    old_value: Approved
+    new_value: InProgress
 filed_at:
   code_sha: e05b695f12985480579d438fa44eac2173884258
   branch: integration
