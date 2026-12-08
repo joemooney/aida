@@ -84,18 +84,20 @@ elif [ "$1 $2" = "pr view" ] && printf '%s' "$*" | grep -q 'state,title.*mergedA
   if [ -f ".aida/land/claims/PR-42.json" ]; then
     if [ "$fault" = "first-read" ]; then
       git --git-dir="$state/../origin.git" update-ref refs/heads/integration ab12cd34ef56ab12cd34ef56ab12cd34ef56ab12
-      touch "$state/merged"
+      touch "$state/merge-outcome"
       exit 1
     fi
-    if [ -f "$state/merged" ]; then echo retry-read-failed >> "$state/calls"; exit 1; fi
+    if [ -f "$state/merge-outcome" ]; then echo retry-read-failed >> "$state/calls"; exit 1; fi
   fi
-  if [ -f "$state/merged" ]; then
+  if [ -f "$state/merge-outcome" ]; then
     touch "$state/confirmation"
     case "$fault" in
       first-read|other-base) head=$(printf '%s' "$head" | sed 's/"baseRefName":"main"/"baseRefName":"integration"/') ;;
       other-head)
         parent=$(git rev-parse ab12cd34ef56ab12cd34ef56ab12cd34ef56ab12^)
         head=$(printf '%s' "$head" | sed "s/ab12cd34ef56ab12cd34ef56ab12cd34ef56ab12/$parent/") ;;
+      open) printf '{"state":"OPEN","title":"fixture","mergedAt":null,%s}\n' "$head"; exit 0 ;;
+      unreadable) echo "confirmation metadata unavailable" >&2; exit 1 ;;
     esac
     printf '{"state":"MERGED","title":"fixture","mergedAt":"2026-10-13T00:00:00Z",%s}\n' "$head"
   else
@@ -114,7 +116,7 @@ elif [ "$1 $2" = "pr checks" ] && printf '%s' "$*" | grep -q -- '--json'; then
 elif [ "$1 $2" = "pr checks" ]; then
   printf 'Build\tpass\t1m\thttps://github.test/check/1\n'
 elif [ "$1 $2" = "pr merge" ]; then
-  touch "$state/merged"
+  touch "$state/merge-outcome"
   case "$fault" in
     other-base) git --git-dir="$state/../origin.git" update-ref refs/heads/integration ab12cd34ef56ab12cd34ef56ab12cd34ef56ab12 ;;
   esac
@@ -392,7 +394,10 @@ fn ship_by_number_from_main_matches_the_lease_on_the_pr_head_branch() {
         "cleanup ran while the merge lease was held: {logs:?}"
     );
 
-    assert!(state.join("merged").exists(), "the PR must merge: {text}");
+    assert!(
+        state.join("merge-outcome").exists(),
+        "the PR must merge: {text}"
+    );
     assert!(
         !text.contains("no AIDA lease for branch main"),
         "step 5 must not look up the cwd branch: {text}"
@@ -417,7 +422,10 @@ fn review_gated_landing_refuses_a_ship_by_a_non_advisor() {
         text.contains("has the advisor perform its merges"),
         "a non-advisor's ship must be refused: {text}"
     );
-    assert!(!state.join("merged").exists(), "nothing merges: {text}");
+    assert!(
+        !state.join("merge-outcome").exists(),
+        "nothing merges: {text}"
+    );
     // An authority refusal, not the behind-base condition (26).
     assert_eq!(
         shipped.code,
@@ -445,7 +453,10 @@ fn a_remote_default_branch_policy_change_refuses_a_ship_into_another_base() {
             && text.contains("merger any-non-author -> advisor"),
         "the superseded policy must not decide the merge: {text}"
     );
-    assert!(!state.join("merged").exists(), "nothing merges: {text}");
+    assert!(
+        !state.join("merge-outcome").exists(),
+        "nothing merges: {text}"
+    );
     assert_eq!(
         shipped.code,
         Some(23),
@@ -463,17 +474,15 @@ fn task_4264_ship_confirms_landing_after_merge_errors() {
         ("matches", true, true),
         ("other-base", true, false),
         ("other-head", true, false),
+        ("open", true, false),
+        ("unreadable", true, false),
     ] {
         let shipped = ship_pr_42("", "main", None, fault);
         let text = &shipped.text;
-        assert_eq!(shipped.code == Some(0), continues, "{fault}: {text}");
-        assert_eq!(
-            text.contains("after PR-42 landed"),
-            continues,
+        assert!(
+            shipped.state.join("merge-outcome").exists(),
             "{fault}: {text}"
         );
-        assert_eq!(text.contains("cleanup: pid"), continues, "{fault}: {text}");
-        assert!(shipped.state.join("merged").exists(), "{fault}: {text}");
         assert_eq!(
             shipped.state.join("confirmation").exists(),
             sent,
@@ -482,7 +491,10 @@ fn task_4264_ship_confirms_landing_after_merge_errors() {
         let calls = std::fs::read_to_string(shipped.state.join("calls")).unwrap();
         assert_eq!(
             calls.contains("retry-read-failed"),
-            matches!(fault, "matches" | "other-base" | "other-head"),
+            matches!(
+                fault,
+                "matches" | "other-base" | "other-head" | "open" | "unreadable"
+            ),
             "{fault}: {calls}"
         );
         assert_eq!(
@@ -490,6 +502,17 @@ fn task_4264_ship_confirms_landing_after_merge_errors() {
             usize::from(sent),
             "{calls}"
         );
+        assert_eq!(shipped.code == Some(0), continues, "{fault}: {text}");
+        assert_eq!(
+            text.contains("after PR-42 landed"),
+            continues,
+            "{fault}: {text}"
+        );
+        assert_eq!(text.contains("step 4:"), continues, "{fault}: {text}");
+        assert_eq!(text.contains("cleanup: pid"), continues, "{fault}: {text}");
+        if matches!(fault, "open" | "unreadable") {
+            assert!(text.contains("merge failed:"), "{fault}: {text}");
+        }
         if !sent {
             assert!(text.contains("open child PR(s): #43"), "{text}");
             assert!(

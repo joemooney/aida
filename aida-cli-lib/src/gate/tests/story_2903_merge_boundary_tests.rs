@@ -374,6 +374,32 @@ fn task_4264_unavailable_base_reports_prior_request() {
     }
 }
 
+// trace:TASK-4264 | ai:codex
+#[test]
+fn task_4264_transport_error_preserves_forge_diagnostic() {
+    use super::{land, Attempt, Caller, Entry, MergeError};
+    let temp = tempfile::tempdir().unwrap();
+    let root = temp.path();
+    let diagnostic = "merge response rejected";
+    let mut forge = crate::forge::fake::RecordingForge::new();
+    forge.merge_error = Some(diagnostic.into());
+    let attempt = Attempt {
+        caller: Caller::Ship,
+        entry: &Entry::capture(root),
+        change: &change(),
+        admitted_base: "main".into(),
+        spec_ids: &[],
+        opts: &opts(),
+        train_pins: &no_pins,
+    };
+    let error = land(&forge, root, &attempt, &mut crate::network_retry::NoopSink).unwrap_err();
+    assert_eq!(*forge.attempts.lock().unwrap(), 1);
+    let MergeError::Forge(error) = error else {
+        panic!("expected an ordinary forge error, got {error:?}");
+    };
+    assert_eq!(error.to_string(), diagnostic);
+}
+
 /// Every non-train caller is refused at the boundary when the policy
 /// changed under it, before the forge is asked to merge (the recording
 /// forge errors if it is). The refusal is a review refusal (exit 23).
