@@ -216,6 +216,30 @@ class ExecutionTests(unittest.TestCase):
         self.assertEqual(code, 0)
         spawn.assert_not_called()
 
+    def test_bug_2903_restore_and_save_use_the_prepare_outputs(self):
+        workflow = yaml.safe_load((ROOT / ".github/workflows/ci.yml").read_text())
+        steps = {step.get("name"): step for step in workflow["jobs"]["build"]["steps"]}
+        prepare = steps["Prepare Linux dependency cache"]
+        restore = steps["Restore Linux dependency archives"]
+        save = steps["Save Linux dependency archives"]
+        outputs = f"steps.{prepare['id']}.outputs"
+        self.assertEqual(restore["with"], {
+            "path": "/var/cache/apt/archives/*.deb",
+            "key": f"${{{{ {outputs}.cache-key }}}}",
+            "restore-keys": f"${{{{ {outputs}.cache-prefix }}}}",
+        })
+        self.assertEqual(save["with"], {key: restore["with"][key] for key in ("path", "key")})
+        cache_hit = f"steps.{restore['id']}.outputs.cache-hit"
+        self.assertIn("github.ref == 'refs/heads/main'", save["if"])
+        self.assertIn(f"{cache_hit} != 'true'", save["if"])
+        for ref in ("refs/heads/main", "refs/pull/123/merge", "refs/heads/feature"):
+            for hit in ("true", "false", ""):
+                with self.subTest(ref=ref, hit=hit):
+                    current = adapter.context("gates", True)
+                    current.update({"github.ref": ref, cache_hit: hit})
+                    self.assertEqual(adapter.condition(save["if"], current),
+                                     ref == "refs/heads/main" and hit != "true")
+
     def test_failed_command_skips_ordinary_steps_but_runs_cleanup_and_collects_junit(self):
         code, root = self.run_workflow([
             {"run": 'test "$GLOBAL_VALUE/$JOB_VALUE/$STEP_VALUE" = global/gates/step; exit 1',

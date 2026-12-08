@@ -421,6 +421,7 @@ pub(crate) struct WorkbenchState {
     has_active_review: bool,
     active_scope: Option<String>,
     active_sarif_path: PathBuf,
+    line_comments_sarif_path: PathBuf,
     sarif_path_display: String,
     active_sarif_index: usize,
     discovered_sarifs: Vec<DiscoveredSarif>,
@@ -559,6 +560,73 @@ fn summarize_feedback_for_fingerprint(
         approved_by,
         down_tags,
         comments,
+    }
+}
+
+fn normalize_lexical_path(path: &Path) -> Option<PathBuf> {
+    use std::path::Component;
+    let mut out = PathBuf::new();
+    for comp in path.components() {
+        match comp {
+            Component::Prefix(p) => out.push(p.as_os_str()),
+            Component::RootDir => out.push(comp.as_os_str()),
+            Component::CurDir => {}
+            Component::ParentDir => {
+                if !out.pop() {
+                    return None;
+                }
+            }
+            Component::Normal(s) => out.push(s),
+        }
+    }
+    Some(out)
+}
+
+// Resolve a disk report path lexically against `cwd` without following folder links,
+// keeping `raw` when lexical normalization changes the real parent (e.g. `link/../run.sarif`),
+// and preserving inner folder names below `project_root` so `open_confined_output_dir`
+// still sees and refuses linked folders as on `main`.
+// trace:STORY-b6b1278890774ef993d2ebc327862470-924 | ai:antigravity
+fn resolve_line_comments_sarif_path(project_root: &Path, cwd: &Path, raw: &Path) -> PathBuf {
+    let abs = if raw.is_absolute() {
+        raw.to_path_buf()
+    } else {
+        cwd.join(raw)
+    };
+    let Some(norm) = normalize_lexical_path(&abs) else {
+        return raw.to_path_buf();
+    };
+    let (Some(orig_parent), Some(norm_parent), Some(_)) =
+        (abs.parent(), norm.parent(), norm.file_name())
+    else {
+        return raw.to_path_buf();
+    };
+    let (Ok(orig_real), Ok(norm_real)) = (orig_parent.canonicalize(), norm_parent.canonicalize())
+    else {
+        return raw.to_path_buf();
+    };
+    if orig_real != norm_real {
+        return raw.to_path_buf();
+    }
+    if let Ok(rel) = norm.strip_prefix(project_root) {
+        return project_root.join(rel);
+    }
+    if let Ok(canon_root) = project_root.canonicalize() {
+        if let Ok(rel) = norm.strip_prefix(&canon_root) {
+            return project_root.join(rel);
+        }
+    }
+    norm
+}
+
+fn compute_line_comments_sarif_path(
+    project_root: &Path,
+    active_path: &Path,
+    disk_cwd: Option<&Path>,
+) -> PathBuf {
+    match disk_cwd {
+        Some(cwd) => resolve_line_comments_sarif_path(project_root, cwd, active_path),
+        None => active_path.to_path_buf(),
     }
 }
 
@@ -1115,6 +1183,12 @@ impl WorkbenchState {
             .unwrap_or("repository")
             .to_string();
 
+        let cwd = std::env::current_dir().unwrap_or_else(|_| project_root.clone());
+        let line_comments_sarif_path = compute_line_comments_sarif_path(
+            &project_root,
+            &active_sarif_path,
+            has_active_review.then_some(cwd.as_path()),
+        );
         let mut state = Self {
             project_root,
             repo_name,
@@ -1125,6 +1199,7 @@ impl WorkbenchState {
             has_active_review,
             active_scope: None,
             active_sarif_path,
+            line_comments_sarif_path,
             sarif_path_display,
             active_sarif_index: 0,
             discovered_sarifs,
@@ -1204,6 +1279,15 @@ impl WorkbenchState {
         self.findings = findings;
     }
 
+    // Update active_sarif_path and line_comments_sarif_path together so a report switch
+    // can never leave an older line-comment path behind.
+    // trace:STORY-b6b1278890774ef993d2ebc327862470-924 | ai:antigravity
+    fn set_active_sarif_path(&mut self, path: PathBuf, disk_cwd: Option<&Path>) {
+        self.line_comments_sarif_path =
+            compute_line_comments_sarif_path(&self.project_root, &path, disk_cwd);
+        self.active_sarif_path = path;
+    }
+
     fn select_sarif(&mut self, index: usize) -> Result<()> {
         let entry = self
             .discovered_sarifs
@@ -1215,10 +1299,11 @@ impl WorkbenchState {
             Self::load_sarif_findings(&self.project_root, &self.git_ref, &entry.path, &excludes)?;
         let feedback_events =
             Self::load_feedback_events(&self.project_root, &entry.path, &sarif_doc);
+        let cwd = std::env::current_dir().unwrap_or_else(|_| self.project_root.clone());
         self.sarif_doc = sarif_doc;
         self.findings = findings;
         self.feedback_events = feedback_events;
-        self.active_sarif_path = entry.path;
+        self.set_active_sarif_path(entry.path, Some(&cwd));
         self.active_sarif_index = index;
         self.sarif_path_display = entry.display_path;
         self.has_active_review = true;
@@ -1601,7 +1686,7 @@ impl WorkbenchState {
     fn project_line_comments(&self) -> LineCommentsResponse {
         let loaded = crate::review_line_comments::load_line_comments(
             &self.project_root,
-            &self.active_sarif_path,
+            &self.line_comments_sarif_path,
         );
         if loaded.comments.is_empty() {
             return LineCommentsResponse {
@@ -1789,7 +1874,7 @@ impl WorkbenchState {
         };
         crate::review_line_comments::append_line_comment(
             &self.project_root,
-            &self.active_sarif_path,
+            &self.line_comments_sarif_path,
             &comment,
             lock_timeout,
         )
@@ -2248,7 +2333,7 @@ impl WorkbenchState {
         self.sarif_doc = sarif_doc;
         self.findings = findings;
         self.feedback_events = events;
-        self.active_sarif_path = virtual_sarif;
+        self.set_active_sarif_path(virtual_sarif, None);
         self.sarif_path_display = format!("{} · {scope_clean}", self.sync_ref);
         self.has_active_review = true;
         self.active_scope = Some(scope_clean);
@@ -7618,5 +7703,225 @@ pub fn discount(price: u64, off: u64) -> u64 {
             std::ffi::OsString::from("/usr/bin/true"),
         )];
         assert!(st.resolve_ui_runner_agent(&custom_env).unwrap().is_none());
+    }
+
+    // trace:STORY-b6b1278890774ef993d2ebc327862470-924 | ai:antigravity
+    #[test]
+    fn story_home924_pr2a1_line_comments_path_and_feedback_parity() {
+        if crate::test_env::run_path_isolated_test() {
+            return;
+        }
+        use std::fs;
+        let tmp = tempfile::tempdir().unwrap();
+        let repo = tmp.path().join("repo");
+        for d in ["src", ".aida/reviews", "sub"] {
+            fs::create_dir_all(repo.join(d)).unwrap();
+        }
+        let g = |a: &[&str]| {
+            let mut c = std::process::Command::new("git");
+            let o = c.current_dir(&repo).args(a).output().unwrap();
+            assert!(o.status.success(), "{a:?}");
+            String::from_utf8(o.stdout).unwrap().trim().to_string()
+        };
+        let wr = |p: &str, s: &str| fs::write(repo.join(p), s).unwrap();
+        let rd = |p: &str| fs::read(repo.join(p)).unwrap();
+        let wl = |p: &str, s: &str| wr(p, &format!("{s}\n"));
+        let ci = |a: &[&str]| {
+            g(a);
+            crate::test_git::commit_fixture(&repo);
+            g(&["rev-parse", "HEAD"])
+        };
+        let ab = |n: u8| {
+            wr("src/a.rs", &format!("fn main() {{\n    let _ = {n};\n}}\n"));
+            wr("src/b.rs", &format!("pub fn f() -> u8 {{\n    {n}\n}}\n"));
+        };
+        g(&["init", "-b", "main", "-q"]);
+        wr(".aida/review-rules.toml", "exclude=[\"src/sec.rs\"]\n");
+        ab(1);
+        let base_r = ci(&["add", "-A"]);
+        g(&["checkout", "-q", "-b", "feat/root"]);
+        ab(2);
+        let head_r = ci(&["add", "src/a.rs", "src/b.rs"]);
+        g(&["checkout", "-q", "-b", "base-sub", "main"]);
+        wr(
+            ".aida/review-rules.toml",
+            "exclude=[\"src/sec.rs\",\"src/b.rs\"]\n",
+        );
+        let base_s = ci(&["add", ".aida/review-rules.toml"]);
+        g(&["checkout", "-q", "-b", "feat/sub"]);
+        ab(3);
+        let head_s = ci(&["add", "src/a.rs", "src/b.rs"]);
+        g(&["checkout", "-q", "feat/root"]);
+
+        let mk_s = |b: &str, h: &str| {
+            serde_json::json!({"version":"2.1.0","runs":[{"versionControlProvenance":[{"revisionId":h}],"properties":{"aidaTelemetry":{"merge_base":b}},"results":[]}]}).to_string()
+        };
+        let lc = |id: &str, p: &str, body: &str, h: &str| {
+            serde_json::json!({"id":id,"path":p,"side":"new","line":2,"author":"A","timestamp":"2026-12-07T10:00:00Z","body":body,"head_sha":h}).to_string()
+        };
+        let fb = |id: &str, body: &str| {
+            serde_json::json!({"id":id,"fingerprint":"fp1","kind":"comment","author":"A","timestamp":"2026-12-07T10:00:00Z","body":body}).to_string()
+        };
+        let load = |p: Option<PathBuf>, cwd: &Path| {
+            std::env::set_current_dir(cwd).unwrap();
+            let a = ReviewUiArgs {
+                sarif: p,
+                ..Default::default()
+            };
+            WorkbenchState::load(&a).unwrap()
+        };
+        let bodies = |s: &WorkbenchState| -> Vec<String> {
+            let cs = s.project_line_comments().comments;
+            cs.into_iter().map(|c| c.body).collect()
+        };
+        let fb_bodies = |s: &WorkbenchState| -> Vec<String> {
+            s.feedback_events
+                .iter()
+                .filter_map(|e| e.body.clone())
+                .collect()
+        };
+        let add = |s: &WorkbenchState, b: &str| {
+            let (p, sd, a, d) = ("src/a.rs", "new", Some("A".into()), Duration::from_secs(1));
+            s.add_line_comment(p.into(), sd.into(), 2, b.into(), a, None, None, d)
+        };
+        wr("run.sarif", &mk_s(&base_r, &head_r));
+        wr("sub/run.sarif", &mk_s(&base_s, &head_s));
+        let wlc = |p: &str, id: &str, b: &str| wl(p, &lc(id, "src/a.rs", b, &head_r));
+        let wfb = |p: &str, id: &str, b: &str| wl(p, &fb(id, b));
+        let r_lc = format!(
+            "{}\n{}\n",
+            lc("r1", "src/a.rs", "ROOT-A", &head_r),
+            lc("r2", "src/b.rs", "ROOT-B", &head_r)
+        );
+        let s_lc = format!(
+            "{}\n{}\n",
+            lc("s1", "src/a.rs", "SUB-A", &head_s),
+            lc("s2", "src/b.rs", "SUB-HID", &head_s)
+        );
+        wr("run.sarif.line-comments.jsonl", &r_lc);
+        wr("sub/run.sarif.line-comments.jsonl", &s_lc);
+        wfb("run.sarif.feedback.jsonl", "fb-root", "FB-ROOT");
+        wfb(
+            ".aida/reviews/run.sarif.feedback.jsonl",
+            "fb-shared",
+            "FB-SHARED",
+        );
+
+        let _guard = crate::test_env::AmbientGuard::hermetic_and(&repo, None, &[]);
+        // 1. Two `run.sarif` reports (root vs sub/) with different exclusions; `../run.sarif`; `.git` refused.
+        let st_sub = load(Some("run.sarif".into()), &repo.join("sub"));
+        let st_root = load(Some("run.sarif".into()), &repo);
+        let st_parent = load(Some("../run.sarif".into()), &repo.join("sub"));
+        assert_eq!(bodies(&st_sub), vec!["SUB-A"]);
+        let root_lc_bytes = rd("run.sarif.line-comments.jsonl");
+        assert_eq!(add(&st_sub, "SUB-NEW").unwrap().comments.len(), 2);
+        let sub_lc = String::from_utf8(rd("sub/run.sarif.line-comments.jsonl")).unwrap();
+        assert!(sub_lc.contains("SUB-NEW") && rd("run.sarif.line-comments.jsonl") == root_lc_bytes);
+        assert_eq!(bodies(&st_root), vec!["ROOT-A", "ROOT-B"]);
+        assert_eq!(bodies(&st_parent), vec!["ROOT-A", "ROOT-B"]);
+        assert_eq!(fb_bodies(&st_root), vec!["FB-ROOT"]);
+        assert_eq!(fb_bodies(&st_sub), vec!["FB-ROOT"]);
+        wr(".git/git-meta.sarif", &mk_s(&base_r, &head_r));
+        let st_git = load(Some("../.git/git-meta.sarif".into()), &repo.join("sub"));
+        assert!(bodies(&st_git).is_empty() && add(&st_git, "no").is_err());
+
+        // 2. Outside report (relative & absolute): 0 line comments + 422 save, feedback matches main.
+        let outside = tmp.path().join("outside");
+        fs::create_dir_all(&outside).unwrap();
+        let out_sarif = outside.join("run.sarif");
+        fs::write(&out_sarif, mk_s(&base_r, &head_r)).unwrap();
+        let o_lc = format!("{}\n", lc("o1", "src/a.rs", "OUT-LC", &head_r));
+        fs::write(outside.join("run.sarif.line-comments.jsonl"), o_lc).unwrap();
+        let o_fb = format!("{}\n", fb("fb-out", "FB-OUT"));
+        fs::write(outside.join("run.sarif.feedback.jsonl"), o_fb).unwrap();
+        let st_out_rel = load(Some("../outside/run.sarif".into()), &repo);
+        let st_out_abs = load(Some(out_sarif.clone()), &repo);
+        for st in [&st_out_rel, &st_out_abs] {
+            let err = add(st, "no").unwrap_err().0;
+            assert!(bodies(st).is_empty() && err == "422 Unprocessable Entity");
+        }
+        assert_eq!(fb_bodies(&st_out_rel), vec!["FB-OUT"]);
+        assert_eq!(fb_bodies(&st_out_abs), vec!["FB-SHARED"]);
+
+        // 3. Links inside project (inside target AND outside target) keep reading & saving beside the link, as on main.
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::symlink;
+            symlink(repo.join("run.sarif"), repo.join("alias.sarif")).unwrap();
+            wlc("alias.sarif.line-comments.jsonl", "a1", "ALIAS-OLD");
+            let st_alias = load(Some("alias.sarif".into()), &repo);
+            assert_eq!(bodies(&st_alias), vec!["ALIAS-OLD"]);
+            assert_eq!(add(&st_alias, "ALIAS-NEW").unwrap().comments.len(), 2);
+
+            symlink(&out_sarif, repo.join("escape.sarif")).unwrap();
+            wlc("escape.sarif.line-comments.jsonl", "e1", "ESC-OLD");
+            let st_esc = load(Some("escape.sarif".into()), &repo);
+            assert_eq!(bodies(&st_esc), vec!["ESC-OLD"]);
+            assert_eq!(add(&st_esc, "ESC-NEW").unwrap().comments.len(), 2);
+
+            // Linked folder inside project (and link/../ traversal) must be refused, leaving target untouched.
+            symlink(repo.join("sub"), repo.join("dirlink")).unwrap();
+            fs::create_dir_all(repo.join("sub/nested")).unwrap();
+            symlink(repo.join("sub/nested"), repo.join("deeplink")).unwrap();
+            let sub_bytes = rd("sub/run.sarif.line-comments.jsonl");
+            let dl_raw = PathBuf::from("deeplink/../run.sarif");
+            assert_eq!(
+                resolve_line_comments_sarif_path(&repo, &repo, &dl_raw),
+                dl_raw
+            );
+            let st_dirlink = load(Some("dirlink/run.sarif".into()), &repo);
+            let st_dl = load(Some(dl_raw), &repo);
+            for st in [&st_dirlink, &st_dl] {
+                let err = add(st, "no").unwrap_err().0;
+                assert!(bodies(st).is_empty() && err == "422 Unprocessable Entity");
+            }
+            assert_eq!(rd("sub/run.sarif.line-comments.jsonl"), sub_bytes);
+        }
+
+        // 4. Synced scope (with colliding local dir) + switch disk -> synced -> disk isolates each.
+        let mut synced = BTreeMap::new();
+        let bytes = mk_s(&base_r, &head_r).into_bytes();
+        synced.insert("reviews/pr-1/runs/01.sarif".into(), bytes);
+        crate::review_hub::commit_files_to_local_ref(&repo, DEFAULT_REVIEW_SYNC_REF, &synced, "s")
+            .unwrap();
+        fs::create_dir_all(repo.join(".aida/reviews/synced-pr-1.sarif")).unwrap();
+        wfb(
+            ".aida/reviews/synced-pr-1.sarif.feedback.jsonl",
+            "fb-sync",
+            "FB-SYNC",
+        );
+        let mut st_sw = load(Some("run.sarif".into()), &repo);
+        assert_eq!(bodies(&st_sw), vec!["ROOT-A", "ROOT-B"]);
+        st_sw.hub_open_scope("pr-1").unwrap();
+        assert_eq!(fb_bodies(&st_sw), vec!["FB-SYNC"]);
+        assert_eq!(add(&st_sw, "SYNC-NOTE").unwrap().comments.len(), 1);
+        assert_eq!(bodies(&st_sw), vec!["SYNC-NOTE"]);
+        st_sw.select_sarif(0).unwrap();
+        assert_eq!(bodies(&st_sw), vec!["ROOT-A", "ROOT-B"]);
+
+        // 5. Unresolvable parent falls back to active_sarif_path; zero-SARIF Home Base reads & saves.
+        let miss = PathBuf::from("no-such-dir/run.sarif");
+        assert_eq!(resolve_line_comments_sarif_path(&repo, &repo, &miss), miss);
+        for f in ["run.sarif", "alias.sarif", "escape.sarif"] {
+            let _ = fs::remove_file(repo.join(f));
+        }
+        wlc(
+            ".aida/reviews/home.sarif.line-comments.jsonl",
+            "h1",
+            "HOME-OLD",
+        );
+        wfb(
+            ".aida/reviews/home.sarif.feedback.jsonl",
+            "fb-home",
+            "FB-HOME",
+        );
+        let st_zero = load(None, &repo);
+        assert!(!st_zero.has_active_review && bodies(&st_zero) == vec!["HOME-OLD"]);
+        assert_eq!(add(&st_zero, "HOME-NEW").unwrap().comments.len(), 2);
+        let fb_p = st_zero.snapshot().feedback_path;
+        assert_eq!(
+            fb_p.as_deref(),
+            Some(".aida/reviews/home.sarif.feedback.jsonl")
+        );
     }
 }

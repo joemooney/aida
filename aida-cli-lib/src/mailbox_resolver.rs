@@ -370,6 +370,16 @@ impl RecipientDirectory {
         self.resolve_with_context(target, true, false, false)
     }
 
+    /// Whether the registry row's reserved recipient is in this send cohort.
+    // trace:TASK-4334 | ai:codex
+    pub(crate) fn cohort_contains_agent(&self, cohort: &CohortReaders, agent_id: &str) -> bool {
+        self.agents
+            .iter()
+            .find(|entry| entry.id == agent_id)
+            .and_then(|entry| self.reader_uuid(entry))
+            .is_some_and(|uuid| cohort.readers.contains(&uuid))
+    }
+
     /// The recipient UUID a reader's handle reservation gives its row.
     fn reader_uuid(
         &self,

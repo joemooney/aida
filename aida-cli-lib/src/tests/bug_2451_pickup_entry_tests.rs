@@ -412,6 +412,7 @@ fn queue_work_with(
         None,
         over_wip,
         None,
+        None,
     )
 }
 
@@ -1924,6 +1925,7 @@ fn headless_pickup_on_branch(storage: &crate::Storage, branch: Option<&str>) -> 
         false,
         None,
         false,
+        None,
         None,
     )
 }

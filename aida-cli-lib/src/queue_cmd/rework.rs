@@ -1200,6 +1200,7 @@ pub(crate) fn handle_queue_rework(
             /* model_override */ None,
             /* over_wip */ false,
             None,
+            None,
         )?;
     } else {
         println!(
