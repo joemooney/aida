@@ -17,7 +17,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-08T11:09:07.181395371Z
-modified_at: 2026-12-08T15:10:58.296453219Z
+modified_at: 2026-12-08T16:25:01.717910622Z
 req_type: Task
 relationships:
 - rel_type: Child
@@ -112,6 +112,38 @@ comments:
   modified_at: 2026-12-08T14:07:06.078930690Z
   session_id: 01a2557f-3c07-7443-ba2d-4ab7161c0eb3
   harness_version: 2.1.339 (Claude Code)
+- id: 01a25679-0666-77d3-af95-28465610d748
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: 7dc2ed25f2ca07bdb4885d32a3d8f0feffefd12b
+
+    The merge-base diff from origin/main contains the integration base. The implementation review covered git diff HEAD and the new exit_step.rs separately. The branch is task-2155-exit-step on origin/integration. Git log --format=%s origin/integration..HEAD returned no lines before the native host handoff. The patch is 499 changed lines across seven files.
+
+    - AC1: [evidence: behavioral-test] exit_step::task_2155_exit_step (aida-cli-lib/src/exit_step.rs:186) uses a real Git commit in an isolated session. All three signals, once and twice, to the process and process group, allow the commit. The mixed-order and PTY cases verify that the step reaches its write after hangup. The production integration point is aida-cli-lib/src/agent_launch.rs:7370.
+    - AC2: [evidence: behavioral-test] The same fixture checks status 7 through the restored SIGINT and SIGTERM handlers, termination by SIGHUP in both mixed orders, and continued SIGHUP ignore under nohup. Selection drains Forwarding at aida-cli-lib/src/exit_step.rs:91.
+    - AC3: [evidence: behavioral-test] The hang fixture checks that the Git process, hook, and its child exit, that the step receives Git's ordinary failure, and that the older helper is alive. The forced-exit fixture verifies default SIGINT termination when the step stays hung. Deadline cleanup uses the startup process identities and fresh ancestry and identity checks with pinned PID handles at aida-cli-lib/src/exit_step.rs:151.
+    - AC4: [evidence: behavioral-test] The no-signal and panic cases check the returned result, ordinary output, and restoration of the signal mask and dispositions.
+
+    Deep pass: The watcher only targets Linux descendants with readable identities and uses a pidfd for each signal. The timeout still fired in an isolated probe with a full stderr pipe. The two sccache fixtures at aida-cli-lib/src/tests/bug_2383_lane_job_tests.rs:2338 and :2344 exercise the production script with SIGTERM explicitly blocked and unblocked. They compare exit status, stdout and stderr apart from a trailing shell-generated Killed status report, check the expected failure branch, and verify server exit. The intermediate exact-output comparison intermittently failed because the shell's wait sometimes also emitted that status report. The two production script changes are the signed SIGKILL substitutions. BUG-DELL1-027 tracks the existing numeric PID lookup after observing that the shell can reap a background child before its explicit wait.
+
+    Fault probes with isolated copies of the implementation: removing the step's mask broke all six process-group cases. Removing catching broke the non-ignored SIGHUP cases, the terminal-hangup case, and both hang watchdog cases. With the old sccache lines and SIGTERM blocked, the startup failure timed out at 10 seconds after stderr printed "lane sccache: server startup failed; running without cache". The stop failure timed out at 10 seconds after stdout printed "lane sccache: final job statistics". The watchdogs killed the fixture groups.
+
+    Validation:
+    - AIDA_CARGO_TIMEOUT=2400 cargo test --profile agent -p aida-cli-lib --lib -- task_2155 via the lane launcher returned 0. test result: ok. 4 passed; 0 failed.
+    - The final lane-built test executable passed ten consecutive task_2155 runs with four tests per run. SHA-256 30311e622862e9018c12dda8542a3b98d05c1804ddcb6eb8e5e8944db2c4e0fe.
+    - The expanded filter run through the lane runner returned 101, including the serial retry, for the existing forwarded_signals SIGINT test alone. The final lane-built binary passed all 11 expanded-filter tests directly. Explicitly blocking inherited SIGINT reproduced the same legacy assertion (None versus Some(2)) in isolation.
+    - aida-ci-guards: test result: ok. 56 passed; 0 failed. Gate paths and command registry: test result: ok. 79 passed; 0 failed.
+    - cargo fmt --all -- --check and git diff --check passed. The structural guard suite passed seven tests. The ratchet manifest matched 375 tests. The store-writer inventory check reconciled 4073 sites after adding the two requested stderr and test-fixture entries.
+
+    - Final lane make check-ci-fast returned 0 (job j20261208T155148019-2-0). The lane reported that its shared build overlay became stale during this run and the focused compile. The store writer, trace, and source checks passed. The focused output listed the final source's tests and the ten direct repeats used the unchanged executable hash.
+
+    Known limits for the PR: A direct SIGINT can still end the repair job in its separate process group. A terminal write can fail between PTY closure and the watcher's descriptor redirection. SIGHUP while Codex runs or in the bookkeeping before the exit step can still terminate the launcher. Linux tests executed on this lane. The installed Rust target is Linux, so macOS compilation remains unverified here.
+  created_at: 2026-12-08T16:25:01.717910622Z
+  modified_at: 2026-12-08T16:25:01.717910622Z
+  session_id: 01a256344cc0
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a25558-b6d6-78a2-9b71-d67f695481b5
   author: joe
