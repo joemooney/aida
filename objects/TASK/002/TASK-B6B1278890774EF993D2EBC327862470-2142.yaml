@@ -22,7 +22,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T13:39:16.585199772Z
-modified_at: 2026-12-08T01:27:50.482285528Z
+modified_at: 2026-12-08T01:28:53.133425637Z
 req_type: Task
 relationships:
 - rel_type: Child
@@ -75,6 +75,12 @@ comments:
   content: 'Lane exit evidence: retained branch `story-930-seat-claim` at head `8ae360659b740297549df2f1593b88f85b632095`.'
   created_at: 2026-12-08T01:27:50.482278205Z
   modified_at: 2026-12-08T01:27:50.482278205Z
+  session_id: 01a2533bc852
+- id: 01a25344-948d-70a1-8955-d0194b729009
+  author: lane-recovery
+  content: 'Lane recovery: no open PR; retained branch `story-930-seat-claim` at head `8ae360659b740297549df2f1593b88f85b632095`.'
+  created_at: 2026-12-08T01:28:53.133420023Z
+  modified_at: 2026-12-08T01:28:53.133420023Z
   session_id: 01a2533bc852
 history:
 - id: 01a250bd-72e8-7360-97b0-d1ab41a77576
