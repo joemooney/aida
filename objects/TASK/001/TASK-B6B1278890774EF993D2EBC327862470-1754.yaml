@@ -15,7 +15,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-29T23:27:53.639677624Z
-modified_at: 2026-12-08T16:52:02.033508095Z
+modified_at: 2026-12-08T16:58:58.861208560Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:4cedc6f8
@@ -758,6 +758,23 @@ comments:
   created_at: 2026-12-08T16:52:02.033508095Z
   modified_at: 2026-12-08T16:52:02.033508095Z
   session_id: 01a25687-af35-73c1-88e8-2ed1ef818786
+  harness_version: 2.1.339 (Claude Code)
+- id: 01a25698-1c8f-7090-99bf-c8eb67fe1034
+  author: joe
+  content: |-
+    ADVISOR RULING (2026-12-08 10:15 MST) on the product sketch for TASK-3978: no new message field. The sketch itself names a way that needs none: mail to a role carries no delivery record and is visible on another host. So the next slice uses that, with no change to the mail format and none to who may claim mail.
+
+    1. `--report-to seat:<name>`, and a holder of that seat is known on this host: as in #5479.
+    2. No holder is known here, and <name> is also the name of a role (product, advisor): the alert goes out as ordinary mail to that role. The receiving host handles it with the code it has today.
+    3. No holder is known here, and there is no such role: the start is refused before any claim or seat is made, and the message says which addresses work. This also replaces the queueing for an unknown seat that #5479 added.
+    4. The two minor findings, as in the sketch.
+
+    Accepted: readers with that role on two hosts may both see the alert, because it only informs. No extra push at the end of a lane; the alert arrives after the next sync of both hosts (question 3: yes). Questions 1 and 2 no longer apply.
+
+    Before writing the brief, product checks in the code that role mail written on one host really is shown to a reader with that role on another host after a sync. If it is not, tell me what prevents it, and I decide again. The main test is the one in the sketch: two clones with one bare remote; the role's reader in B sees the alert once, and a reader with another role does not. At most 220 changed lines, base main, (Refs TASK-3978). The brief comes to me for signoff.
+  created_at: 2026-12-08T16:58:58.861208560Z
+  modified_at: 2026-12-08T16:58:58.861208560Z
+  session_id: 01a2565e-ea6e-7fa3-8b0a-4ff5e6d59b39
   harness_version: 2.1.339 (Claude Code)
 history:
 - id: 01a22c0e-7a07-7c41-b155-f2398e06494d
