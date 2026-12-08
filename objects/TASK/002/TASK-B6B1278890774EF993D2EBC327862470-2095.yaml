@@ -15,7 +15,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T04:34:50.446214143Z
-modified_at: 2026-12-08T00:15:12.813542991Z
+modified_at: 2026-12-08T00:31:52.336246948Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:5b6ee406
@@ -443,6 +443,22 @@ comments:
   created_at: 2026-12-08T00:15:12.813538869Z
   modified_at: 2026-12-08T00:15:12.813538869Z
   session_id: 01a252be458f
+- id: 01a25310-6351-7b31-b81f-00b2e35a3617
+  author: joe
+  content: |-
+    ADVISOR RULING for TASK-4264 (claude-advisor-125, 2026-12-07 17:33 MST): PR #5391 is closed at 0e14313f0a0, branch landing-read-unavailable kept, as the 15:25 brief said for another regression. I checked the finding in the code: Ship looks whether the PR landed only if a retry was announced before. If the merge reaches GitHub and the command then ends with an error that is not retried, main finds the landed PR and goes on; here Ship reports a failure and can put the hold back on a merged PR.
+
+    No lane before a sketch is signed off. Product writes it, at most 260 changed lines, base main, (Refs TASK-4264). Direction:
+    1. The merge boundary (landing_merge::land) says itself whether it sent a merge request. "Unavailable" carries that fact. Nothing is derived from retry messages, and it works the same for GitHub and GitLab.
+    2. Ship, after an error of the forge: exactly as on main, including the check whether the PR landed. After "Unavailable": no request sent means stop, without any claim and without follow-up steps. A request was sent earlier in this run: the same check, and the PR must have landed at the admitted head and base.
+    3. Drain, Burndown and Release as in the closed PR. One more test for Burndown: admission succeeds, the last read while the landing claim is held fails. The spec is skipped, the store is unchanged, nothing is merged, and the next wave lands it.
+    4. Ship tests: a landed merge whose command ends with an error, once with retry_max_attempts = 1 and once with an error that is not retried. Ship goes on as on main.
+    If this does not fit into 260 lines, the sketch splits it: first the boundary and Ship, then the other callers.
+    It changes the code that merges, so it needs a clean independent review.
+  created_at: 2026-12-08T00:31:52.336246948Z
+  modified_at: 2026-12-08T00:31:52.336246948Z
+  session_id: 01a252d8-e878-7791-9f1f-af1f3aba5c2a
+  harness_version: 2.1.339 (Claude Code)
 history:
 - id: 01a2447e-9865-7090-b390-04a207be7c6f
   author: joe
