@@ -18,7 +18,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T20:38:21.516672412Z
-modified_at: 2026-12-08T12:14:17.567765139Z
+modified_at: 2026-12-08T12:17:33.756174937Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:09fd862e
@@ -471,6 +471,13 @@ comments:
   created_at: 2026-12-08T12:14:17.567759915Z
   modified_at: 2026-12-08T12:14:17.567759915Z
   session_id: 01a2556f2312
+- id: 01a25596-76e7-7b21-bac4-c00072ec0961
+  author: joe
+  content: 'ADVISOR SIGNOFF for #5449 (TASK-4347 slice 2), 2026-12-08 05:21 MST: brief-TASK-4347-s2-r3.md, sha256 cbe8bae4e2c7, continues the same fix round from the saved draft (TASK-4347-s2-r2-draft.patch, ad8191484a8a). The old test 4c could not work; the new form (the merge driver puts the PR''s line into a second, identical block) is approved, because it keeps the patch ID and changes the tree. LIMIT: at most 850 changed lines for the whole PR against main; this replaces the 780 in the brief, so that no test is left out. Same branch task-4347-check-display, base main, ONE further commit, no force push, no change under gate/, no partial version. The draft is not proven: check it against points 1 to 4. If main moved and the draft needs a small conflict fix, make it; that is no reason to punt. Afterwards one clean independent review at the new head, then full CI.'
+  created_at: 2026-12-08T12:17:33.756174937Z
+  modified_at: 2026-12-08T12:17:33.756174937Z
+  session_id: 01a2557f-3c07-7443-ba2d-4ab7161c0eb3
+  harness_version: 2.1.339 (Claude Code)
 history:
 - id: 01a2523c-d419-78d3-b393-de95fad48d35
   author: joe
