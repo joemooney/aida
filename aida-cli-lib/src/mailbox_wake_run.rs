@@ -991,15 +991,33 @@ fn check_launch_unit(project: &Path, path: &Path) -> Result<()> {
     Ok(())
 }
 
+// trace:TASK-4346 | ai:codex
 fn watcher_running(project: &Path) -> bool {
-    let Ok(file) = std::fs::File::options()
+    use std::os::fd::{AsRawFd, FromRawFd};
+    use std::os::unix::fs::MetadataExt;
+
+    let Ok(dir) = std::fs::File::options()
         .read(true)
-        .custom_flags(libc::O_NOFOLLOW | libc::O_NONBLOCK)
-        .open(state_root(project).join("watch.lock"))
+        .custom_flags(libc::O_DIRECTORY | libc::O_NOFOLLOW | libc::O_NONBLOCK)
+        .open(state_root(project))
     else {
         return false;
     };
-    file.metadata().is_ok_and(|meta| meta.is_file())
+    // SAFETY: the directory descriptor and NUL-terminated name are live for openat.
+    let fd = unsafe {
+        libc::openat(
+            dir.as_raw_fd(),
+            c"watch.lock".as_ptr(),
+            libc::O_RDONLY | libc::O_NOFOLLOW | libc::O_NONBLOCK | libc::O_CLOEXEC,
+        )
+    };
+    if fd < 0 {
+        return false;
+    }
+    // SAFETY: successful openat returned a new, owned descriptor.
+    let file = unsafe { std::fs::File::from_raw_fd(fd) };
+    file.metadata()
+        .is_ok_and(|meta| meta.is_file() && meta.nlink() == 1)
         && fs2::FileExt::try_lock_shared(&file)
             .is_err_and(|err| err.kind() == std::io::ErrorKind::WouldBlock)
 }

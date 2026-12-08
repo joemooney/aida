@@ -11,7 +11,8 @@
 //!
 //! Read state follows the B2 ruling: only [`ReadEvidence::Unread`] with
 //! fully determined receipt evidence is new mail. Records with unknown read
-//! state are withheld from inbox rows and counts, with a partial-view warning.
+//! state are withheld from ordinary inbox rows and counts. The explicit CLI
+//! inbox can show them separately, with a partial-view warning.
 //! Passive counts and notices treat a legacy watermark as not-new; the
 //! explicit inbox labels it "read (legacy)".
 //!
@@ -114,6 +115,28 @@ impl OwnMail {
     /// Visible records, oldest first.
     pub fn records(&self) -> &[SnapshotRecord] {
         &self.records
+    }
+
+    /// Display-only mail from the inbox snapshot, newest first.
+    // trace:BUG-2892 | ai:codex
+    pub(crate) fn unchecked_receipt_mail(&self) -> Vec<&Message> {
+        let Some((_, snapshot)) = &self.ack_basis else {
+            return Vec::new();
+        };
+        let unknown: std::collections::HashSet<_> =
+            snapshot.inspection_unknown_ids.iter().collect();
+        let mut messages: Vec<_> = snapshot
+            .records
+            .iter()
+            .filter(|r| {
+                !r.message.archived
+                    && matches!(r.read, ReadEvidence::Unread)
+                    && unknown.contains(&r.message.id)
+            })
+            .map(|r| &r.message)
+            .collect();
+        messages.sort_by(|a, b| b.timestamp.cmp(&a.timestamp).then_with(|| a.id.cmp(&b.id)));
+        messages
     }
 
     pub(crate) fn coverage(&self) -> &Coverage {
@@ -450,7 +473,7 @@ fn snapshot_view(
         audience: audience.clone(),
         // A failed receipt lookup is unknown, not evidence of unread mail.
         // Keep the raw snapshot for ACK eligibility and ID resolution, but
-        // never project uncertain records into inbox rows or passive counts.
+        // never project uncertain records into ordinary inbox rows or passive counts.
         // trace:BUG-2449 | ai:codex
         records: snapshot
             .records
