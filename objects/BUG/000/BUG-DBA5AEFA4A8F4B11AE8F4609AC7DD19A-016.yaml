@@ -21,7 +21,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T04:01:04.016196643Z
-modified_at: 2026-12-07T11:04:17.968601298Z
+modified_at: 2026-12-08T23:47:26.282360207Z
 req_type: Bug
 tags:
 - bridge
@@ -402,6 +402,13 @@ comments:
     A reference merge (commit 0955a6227d90, `(Refs BUG-dba5aefa4a8f4b11ae8f4609ac7dd19a-016)`) landed while this spec was Approved, so it stays open: a reference completes only a spec the implementer marked Done. If the merged work finished it, mark it Done or Completed; otherwise the remaining slices keep it open.
   created_at: 2026-12-07T11:04:17.968593176Z
   modified_at: 2026-12-07T11:04:17.968593176Z
+- id: 01a2580e-1236-7e32-aac0-fe86a7bf62c4
+  author: joe
+  content: 'ADVISOR 2026-12-08 16:55 MST: completed. The product seat''s criterion check on main 1b07c15ba9c found every criterion met; I compared the criteria with the main code myself. Nobody ran tests for this; they ran in CI when the PRs landed. Landed in #5324. Known limit by the ruling of 01:38: different fetch and push URLs.'
+  created_at: 2026-12-08T23:47:26.282360207Z
+  modified_at: 2026-12-08T23:47:26.282360207Z
+  session_id: 01a257dd-0ceb-7ca2-8269-1319713a95fb
+  harness_version: 2.1.340 (Claude Code)
 history:
 - id: 01a24ead-558a-75c2-b0e8-42d074d8fdd4
   author: joe
