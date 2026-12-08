@@ -13,7 +13,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-20T20:55:07.495815470Z
-modified_at: 2026-12-08T23:52:18.799474667Z
+modified_at: 2026-12-08T23:54:58.452107948Z
 req_type: Task
 tags:
 - admission
@@ -308,6 +308,13 @@ comments:
   created_at: 2026-12-08T23:52:18.799468009Z
   modified_at: 2026-12-08T23:52:18.799468009Z
   session_id: 01a257dd-0ceb-7ca2-8269-1319713a95fb
+  harness_version: 2.1.340 (Claude Code)
+- id: 01a25814-f6f6-71b1-bda9-d1aa53a0a6bf
+  author: joe
+  content: Commit 02502c0936b references this requirement
+  created_at: 2026-12-08T23:54:58.452107948Z
+  modified_at: 2026-12-08T23:54:58.452107948Z
+  session_id: 01a2580f-d850-75e0-84b2-0f2bece3566b
   harness_version: 2.1.340 (Claude Code)
 history:
 - id: 01a1fabe-87ba-7a40-a129-42ec48c4fd58
