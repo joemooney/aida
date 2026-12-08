@@ -24,7 +24,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T13:18:26.970047482Z
-modified_at: 2026-12-08T16:44:42.388508474Z
+modified_at: 2026-12-08T17:48:30.594659013Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:26e019fe
@@ -373,6 +373,33 @@ comments:
   modified_at: 2026-12-08T16:26:53.514613051Z
   session_id: 01a2565e-ea6e-7fa3-8b0a-4ff5e6d59b39
   harness_version: 2.1.339 (Claude Code)
+- id: 01a256c5-756a-77e2-a3c1-a4f147f5d8af
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: c5d29864117e580c91fadf69af1bcf54c704cec6 plus the pending native-seat diff. Reviewed the merge-base diff from origin/main, the pending diff against HEAD, and the combined change. There are no untracked additions.
+
+    - AC3: [evidence: behavioral-test] The linked-worktree matrix exercises unclaimed, wrong path, wrong branch, ending-retained and three advisory claim forms, qualifying old leases, lowercase and node-aware scopes, and placeholder guidance for uncertain scopes. The existing refusal test exercises the normal renderer through the native refusal. The FIFO cases check a live command and the returned normal marker ID.
+    - AC3: [evidence: documentation-inspection] The existing onboarding text describes the normal-terminal route. Its spec-filled wording is narrower than the signed behavior for custom prefixes and free labels, which now show a placeholder. The fix-round file list excludes the onboarding document.
+    - Adversarial pass checked prefix case, final digits, malformed scopes with spaces and apostrophes, empty final segments, worktree identity and branch matching, marker multiplicity, and FIFO/symlink/oversize handling. The rendering uses fixed advice for absent or ineligible leases and grants no publication authority. No refusal test was removed or weakened.
+    - Interactive publication and job wake-up remain open under the parent story. The advisor dispatches independent review after the host updates the PR.
+
+    Evidence locations
+
+    - Guidance and scope handling: aida-cli-lib/src/codex_native_sandbox.rs:356
+    - Marker reader: aida-cli-lib/src/worktree_gc.rs:2027
+    - Guidance matrix: aida-cli-lib/src/tests/bug_2169_contained_clone_bwrap_tests.rs:2114
+    - Marker scan regression: aida-cli-lib/src/tests/task_957_claim_tests.rs:355
+
+    Pending diff SHA-256: 38e5462ad12e5a3dfe2d841985cd41ec9f872864647d33ba6b398869ae6f5352
+    Whole PR diff: 194 changed lines. Both mutation controls failed on the expected cases and were restored byte for byte. The focused tests passed (2/2), the broad run passed (100/100), and both CI guard jobs passed (79/79 and 56/56). Formatting, whitespace, the 376-test ratchet manifest, and all seven structural guard tests passed.
+
+    The fast gate passed in job j20261208T171429781-2-0. The runner flagged the host target overlay as stale on some jobs. The final focused run, broad run, both guard runs, and fast gate all exited 0 with recorded results.
+  created_at: 2026-12-08T17:48:30.594659013Z
+  modified_at: 2026-12-08T17:48:30.594659013Z
+  session_id: 01a2568a6678
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a250a8-7d73-70f1-ab86-2457dd62dcba
   author: joe
