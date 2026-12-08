@@ -24,7 +24,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T16:28:00.527185Z
-modified_at: 2026-12-08T12:57:37.369547220Z
+modified_at: 2026-12-08T13:36:57.092025599Z
 req_type: Bug
 tags:
 - area:mailbox
@@ -591,6 +591,25 @@ comments:
   modified_at: 2026-12-08T11:50:37.844668509Z
   session_id: 01a25539-4fd3-78e1-a8b7-a5e7d5fdec11
   harness_version: 2.1.339 (Claude Code)
+- id: 01a255df-258c-7e82-bbc8-ceafb23c976c
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: b55d9d2f61b0ac72aca4d0c283eda801be7cc494 plus the 299-line uncommitted diff. The origin/main merge-base range is empty in the native seat. I reviewed git diff HEAD and checked for untracked additions.
+
+    - AC1: [evidence: behavioral-test] Deferred by the signed slice. The process regression at aida-cli/tests/bug_2615_multinode_mail.rs:105 still exercises the acknowledgement refusal for incomplete discovery.
+    - AC2: [evidence: behavioral-test] aida-core/src/mailbox_logical_tests.rs:1127 and :1175 cover the receipt byte limit, source entries, file bytes, worktree count, retained entries, an expired deadline, and independent limits within one snapshot. aida-cli-lib/src/tests/story_1843_mailbox_view_tests.rs:259 checks priority, the three-place cutoff, escaping, path privacy in the passive view and notice, and suppression of the retry recommendation. The existing BUG-2641 test covers the allowed recommendation.
+    - AC3: [evidence: behavioral-test] The applicable slice is at aida-cli-lib/src/mailbox_cmd.rs:788. The process coverage at aida-cli/tests/bug_2615_multinode_mail.rs:105, :155 and :242 covers exit codes for missing discovery and unknown receipts, and exit 0 for archived-only omission. The core test at aida-core/src/mailbox_logical_tests.rs:1247 distinguishes archive-only from non-archived omission.
+    - Read-mail skill [evidence: documentation-inspection]. aida-core/templates/skills/aida-read-mail.md:82 covers exit 37 with rows in “May already be read.” Both template targets passed in a temporary checkout. The native seat refused writing its read-only portable-pack directory.
+
+    The cross-reference pass matched source codes to the inbox-only formatter and traced the shared history condition through the empty-result exit. The format probe exercised a newline, a terminal escape, printable Unicode and distinct invalid UTF-8 path bytes. The multiplicity pass covered a complete empty inbox, one affected source, five incomplete places and simultaneous different limits. The adversarial pass checked that delivery salvage cannot replace the source diagnostic, and preserved the detailed inbox note for a retained lookup failure alongside clipped history. I replaced lossy path conversion with a byte-preserving fallback and kept the passive pruning hint on its prior branch. The authority pass traced the recommendation back to ack_eligible and checked the refusal regressions and existing BUG-2641 success case. AC1 remains open.
+
+    Final validation passed on the reviewed diff. The core run executed 4 tests, the final CLI library run executed 84 tests, the real-program run executed 3 tests, and the source-guard run executed 56 tests. The CLI library result includes the unchanged BUG-2641 regression and both required guard groups. Formatting, the 375-test ratchet manifest check, seven structural fixtures, both template targets and all 48 fast gates passed.
+  created_at: 2026-12-08T13:36:57.092025599Z
+  modified_at: 2026-12-08T13:36:57.092025599Z
+  session_id: 01a255bad748
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a25158-8e13-79b2-b861-9e3ccfb406f1
   author: joe
