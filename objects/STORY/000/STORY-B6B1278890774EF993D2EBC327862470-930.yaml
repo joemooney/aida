@@ -24,11 +24,13 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T13:18:26.970047482Z
-modified_at: 2026-12-08T18:00:51.481578501Z
+modified_at: 2026-12-08T18:15:07.611934732Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:26e019fe
 - deferred-comment:finding-hash:67134b5d
+- deferred-comment:finding-hash:89e81f0e
+- deferred-comment:finding-hash:c2baaf65
 - vendor:codex
 relationships:
 - rel_type: Child
@@ -406,6 +408,30 @@ comments:
   created_at: 2026-12-08T18:00:51.481574308Z
   modified_at: 2026-12-08T18:00:51.481574308Z
   session_id: 01a2568a6678
+- id: 01a256dd-d1c5-7800-839d-6042ffed9988
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:89e81f0e
+
+    from-review:PR-5477
+    Reviewed sha: da322a43dc25310f6550382cf3a98ccb9b6d7353
+
+    Deferred follow-up for STORY-3665 AC3. The signed scope says “if a lease counts for exactly this worktree and branch, the person always gets the command.” With two ordinary persisted leases for the same linked worktree, put the older one on the currently checked-out branch and the newer one on a different branch. lane_lease_for_cwd (lane_env.rs:87–93) chooses the newer equal-path record because list_leases sorts by started_at. The changed renderer at codex_native_sandbox.rs:370–375 rejects it and prints the fallback even though the older lease qualifies. The same result occurs if the newer record is ending-retained. Filter candidates for publication eligibility before selecting one and cover a mixed pair. Pinned main 9555b11c2b4473aabea901a596254aedf5083de5 printed the generic template, and this scenario misses the narrower new selection behavior.
+  created_at: 2026-12-08T18:15:07.461968236Z
+  modified_at: 2026-12-08T18:15:07.461968236Z
+  session_id: 01a256db0823
+- id: 01a256dd-d25b-7fe0-ab92-7dae49b1dcd5
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:c2baaf65
+
+    from-review:PR-5477
+    Reviewed sha: da322a43dc25310f6550382cf3a98ccb9b6d7353
+
+    Deferred documentation follow-up for STORY-3665 AC3. The changed onboarding sentence at docs/agents/cross-agent-onboarding.md:194 says the spec is filled in whenever a feature worktree has a matching spec claim. A matching custom-prefix spec such as SEC-12 yields <SPEC> at codex_native_sandbox.rs:377–389, as intended by the signed scope. Tell operators to replace <SPEC> when it appears. Pinned main 9555b11c2b4473aabea901a596254aedf5083de5 explained that the command had placeholders.
+  created_at: 2026-12-08T18:15:07.611929898Z
+  modified_at: 2026-12-08T18:15:07.611929898Z
+  session_id: 01a256db0823
 history:
 - id: 01a250a8-7d73-70f1-ab86-2457dd62dcba
   author: joe
