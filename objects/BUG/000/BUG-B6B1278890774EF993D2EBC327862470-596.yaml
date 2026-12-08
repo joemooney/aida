@@ -8,7 +8,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T23:28:11.640918614Z
-modified_at: 2026-12-08T22:49:08.530966651Z
+modified_at: 2026-12-08T23:35:47.831634610Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:02b956b6
@@ -818,6 +818,12 @@ comments:
   modified_at: 2026-12-08T22:49:08.530966651Z
   session_id: 01a257bd19c4
   harness_version: codex-cli 0.167.0
+- id: 01a25803-6777-7570-ae69-a5bbcab470ae
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `bug-2839-a2-session-field` at head `740489cfa6eb2848059c4e9c3ccecae3721bc842`.'
+  created_at: 2026-12-08T23:35:47.831631444Z
+  modified_at: 2026-12-08T23:35:47.831631444Z
+  session_id: 01a257bd19c4
 history:
 - id: 01a24892-de7b-7c52-986e-6e3ae99b116b
   author: joe
