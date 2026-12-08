@@ -1,0 +1,29 @@
+id: 01a25561-9363-7c13-9f86-a6e9742ed62b
+spec_id: TASK-b6b1278890774ef993d2ebc327862470-2159
+title: The last check before a merge refuses when the project's config can't be read
+description: |
+  Slice S2 of the trusted_config.rs sketch on BUG-2841 (advisor ruling 2026-12-08 01:55 MST), as its own task so that it does not wait for the lanes on BUG-2841.
+
+  The last check before a merge (`recheck` in gate/landing_merge.rs) reads the landing policy with `landing_policy::load`. If the default branch's config exists but can't be read, that gives the built-in defaults. If the read at the start failed as well, both policies look the same and the merge goes ahead without the project's `merger = "advisor"` or its review-gated mode.
+
+  Acceptance:
+  1. If the config exists at the default branch's commit and can't be read, or Git can't say whether it exists, the last check refuses the merge and names the reason.
+  2. No config file, a config that does not parse, and a project without a local ref for its default branch behave as today. The warning for a config that does not parse says that the project's merge settings are not in force.
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-08T11:19:47.811009032Z
+modified_at: 2026-12-08T11:19:47.811009032Z
+req_type: Task
+tags:
+- machinery
+filed_at:
+  code_sha: e24018d0d2afdabd39f4478d83a6d42b0d48d16e
+  branch: integration
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: 61e455148d0
+  vendor: claude
+  session: 01a2555f-8a84-7a32-842d-1764f1222d0c
+  harness_version: 2.1.339 (Claude Code)
