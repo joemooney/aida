@@ -24,7 +24,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T16:28:00.527185Z
-modified_at: 2026-12-08T14:22:41.841602348Z
+modified_at: 2026-12-08T14:52:40.634715801Z
 req_type: Bug
 tags:
 - area:mailbox
@@ -655,6 +655,25 @@ comments:
   modified_at: 2026-12-08T14:02:09.902502828Z
   session_id: 01a2557f-3c07-7443-ba2d-4ab7161c0eb3
   harness_version: 2.1.339 (Claude Code)
+- id: 01a25624-7a49-7d02-945e-70798ae21343
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: 99f1c9fc2e7fdee74c91eab3025a61e7f1c2d01e plus the uncommitted native-seat diff. Reviewed the merge-base diff `git diff origin/main...HEAD`, `git diff HEAD` and the untracked-file list. The complete PR diff is 351 lines against this lane's origin/main, within the 380-line fix-round limit.
+
+    - AC1: [evidence: behavioral-test] Deferred under the signed slice. This round changes inbox formatting only.
+    - AC2: [evidence: behavioral-test] The fix-round criterion is covered by `aida-cli-lib/src/tests/story_1843_mailbox_view_tests.rs:296`. The canonical message parse error appears once after the omitted count, all three registered worktrees are named, the omitted place is absent, and the prune hint remains. The existing case at line 259 checks the duplicate-only suffix, priority, escaping, and passive notice privacy. The mixed receipt size limit and the retained-mail retry recommendation remain open under the advisor ruling.
+    - AC3: [evidence: behavioral-test] The slice's covered exit behavior is exercised by `aida-cli/tests/bug_2615_multinode_mail.rs:105` and `:242`. This round leaves exit handling unchanged. The first-round process results are separate from this round's CLI library results.
+    - Read-mail skill: [evidence: documentation-inspection] `aida-core/templates/skills/aida-read-mail.md:82` describes exit 37 with messages whose unread status could not be confirmed.
+
+    Adversarial pass. Named and omitted causes share the same reason strings. The old path formatting still escapes line breaks and retains a debug fallback for invalid UTF-8. Splitting at the smaller of three and the list length handles empty, short and long lists. The ordered traversal emits each previously unseen reason once, even with duplicates on both sides of the cutoff. The suffix uses reason labels only. Checked that hook notices and MCP still call the passive formatter. Recommendation and acknowledgement refusal paths are unchanged. No existing test assertion was removed.
+
+    The new regression failed against the old formatter with exit 101 at the suffix assertion and printed three prunable worktrees followed by “and 1 more” and the prune hint. With the restored formatter, 110 CLI library tests passed, including both CLI guard groups and BUG-2641. The 56 source guards, 48 fast gates including workspace formatting, 7 structural fixtures, and 375-test manifest check all passed. No reviewer verdict was recorded.
+  created_at: 2026-12-08T14:52:40.634715801Z
+  modified_at: 2026-12-08T14:52:40.634715801Z
+  session_id: 01a25608b557
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a25158-8e13-79b2-b861-9e3ccfb406f1
   author: joe
