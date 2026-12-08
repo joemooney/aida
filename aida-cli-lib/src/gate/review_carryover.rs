@@ -873,6 +873,9 @@ pub(crate) fn patch_id_with(
         "--no-ext-diff",
         "--no-textconv",
         "--no-renames",
+        // trace:BUG-2900 | ai:codex
+        "--ignore-submodules=none",
+        "--submodule=short",
         "--no-relative",
         "--full-index",
         "--binary",

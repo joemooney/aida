@@ -1080,3 +1080,15 @@ fn bug_2690_red_run_on_an_old_merge_base_is_stale_not_failed() {
     );
     assert_eq!(row.state, State::CiFailed);
 }
+
+#[test]
+fn bug_2900_land_lists_ignored_gitlinks() {
+    let path = "aida-cli-lib/src/gate/vendor";
+    assert_eq!(
+        crate::test_git::submodule::ignored_changes(path, |repo, head| {
+            changed_paths(repo, "HEAD^", head).unwrap()
+        }),
+        [vec![path.to_owned()], vec![path.to_owned()]],
+        "repository config, then .gitmodules"
+    );
+}

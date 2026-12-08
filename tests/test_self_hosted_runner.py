@@ -668,7 +668,7 @@ class AptBounds(unittest.TestCase):
     trace:BUG-2526 BUG-2668 | ai:codex
     """
 
-    def test_bug_2903_cache_key_rotates_daily_with_a_stable_prefix(self):
+    def test_bug_2903_cache_key_rotates_daily_and_matches_fast_job_prefixes(self):
         script = next(step['run'] for step in build_job()['steps']
                       if step.get('name') == 'Prepare Linux dependency cache')
         with tempfile.TemporaryDirectory() as directory:
@@ -681,15 +681,15 @@ class AptBounds(unittest.TestCase):
                 stub.write_text(f'#!/bin/sh\n{body}\n')
                 stub.chmod(0o755)
 
-            def prepare(day, packages='ripgrep', image='20261201.1'):
+            def prepare(day, packages='ripgrep', image='20261201.1', body=script):
                 output = root / 'output'
                 output.write_text('')
                 (root / 'date-calls').write_text('')
                 env = dict(PATH=f'{root}{os.pathsep}{os.defpath}',
                            GITHUB_OUTPUT=str(output), RUNNER_ARCH='X64', ImageOS='ubuntu24',
                            ImageVersion=image, APT_PACKAGES=packages, TEST_DAY=day)
-                subprocess.run(['bash', '-e', '-c', script], cwd=root, env=env, check=True)
-                self.assertEqual((root / 'date-calls').read_text(), 'called\n')
+                subprocess.run(['bash', '-e', '-c', body], cwd=root, env=env, check=True, timeout=5)
+                self.assertEqual((root / 'date-calls').read_text(), 'called\n' if body == script else '')
                 return dict(line.split('=', 1) for line in output.read_text().splitlines())
 
             first = prepare('20261208')
@@ -701,6 +701,46 @@ class AptBounds(unittest.TestCase):
             self.assertEqual(second, {'cache-prefix': prefix, 'cache-key': prefix + '20261209'})
             self.assertNotEqual(prepare('20261208', packages='ripgrep jq')['cache-prefix'], prefix)
             self.assertNotEqual(prepare('20261208', image='20261202.1')['cache-prefix'], prefix)
+            jobs = yaml.safe_load((ROOT / '.github/workflows/ci.yml').read_text())['jobs']
+            for job in ('fast-gates', 'fast-compile'):
+                with self.subTest(job=job):
+                    body = next(step['run'] for step in jobs[job]['steps']
+                                if step.get('name') == 'Prepare Linux dependency cache')
+                    fast = prepare('20261208', body=body)
+                    self.assertEqual(fast, {'cache-prefix': 'apt-v2-X64-ubuntu24-20261201.1-'})
+                    self.assertTrue(first['cache-key'].startswith(fast['cache-prefix']))
+
+    def test_bug_2903_fast_gates_attempts_cached_ripgrep_before_network(self):
+        script = next(step['run'] for job, step in self.steps() if job == 'fast-gates')
+        with tempfile.TemporaryDirectory() as directory:
+            for name, body in {
+                'sudo': 'exec "$@"',
+                'apt-get': 'shift 6\necho "$*"\ncase "$2" in\n'
+                           '  --no-download) exit "$CACHE_RC" ;;\n'
+                           '  -y) exit "$INSTALL_RC" ;;\nesac',
+                'python3': 'echo "python3 $*"',
+            }.items():
+                stub = Path(directory) / name
+                stub.write_text(f'#!/bin/sh\n{body}\n')
+                stub.chmod(0o755)
+            for cache_rc, install_rc in [('0', '0'), ('1', '0'), ('1', '42')]:
+                with self.subTest(cache_rc=cache_rc, install_rc=install_rc):
+                    env = {'PATH': directory, 'CACHE_RC': cache_rc, 'INSTALL_RC': install_rc}
+                    result = subprocess.run(['/bin/bash', '-e', '-c', script], capture_output=True,
+                                            text=True, timeout=5, env=env)
+                    expected = ['install --no-download -y --no-install-recommends ripgrep']
+                    if cache_rc != '0':
+                        expected += ['update', 'install -y ripgrep']
+                    if install_rc == '0':
+                        expected.append('python3 -m pip install PyYAML')
+                    self.assertEqual(result.stdout.splitlines(), expected)
+                    self.assertEqual(result.returncode, int(install_rc), result.stderr)
+
+    def test_bug_2903_fast_compile_omits_recommended_packages(self):
+        script = next(step['run'] for job, step in self.steps() if job == 'fast-compile')
+        installs = [line for line in script.replace('\\\n', '').splitlines() if ' install ' in line]
+        self.assertEqual(len(installs), 1)
+        self.assertIn('--no-install-recommends', installs[0].split())
 
     def test_bug_2903_autoclean_follows_install_and_warns_on_failure(self):
         script = next(step['run'] for step in build_job()['steps']
