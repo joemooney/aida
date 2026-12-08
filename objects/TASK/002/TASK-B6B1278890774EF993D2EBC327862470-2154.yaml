@@ -149,12 +149,20 @@ description: |
   ### finding-hash:9d389260
 
   Deferred follow-up for TASK-4358 S3 (already tracked from PR 5465, finding 689c7329). The criterion says “If the config exists at the default branch's commit and can't be read, or Git can't say whether it exists, the last check refuses the merge and names the reason.” Without origin/HEAD, if origin/main exists but its commit is unreadable and origin/master resolves without a config, conventional_default_ref in aida-cli-lib/src/trusted_config.rs:249 skips origin/main. The new load_for_merge in aida-cli-lib/src/landing_policy.rs:578 can use the latter ref's defaults before the checked resolver runs. The final check may pass if the entry used those defaults. Pinned main 9555b11c2b4473aabea901a596254aedf5083de5 makes the same selection. The advisor explicitly assigned this case to S3. Resolve it with ordered checked selection and a regression covering the unreadable higher-priority ref alongside a readable lower-priority one.
+
+
+  ## Unlinked findings from PR-5512
+  Reviewed sha: 93958a8869d0ba1160a3f9c8dc65ce36afd24b3b
+
+  ### finding-hash:143a945c
+
+  F3 [TASK-HOME-2161, AC1]. Deferred follow-up already tracked on the source spec as finding-hash:7850b5f9. AC1 says 'This holds for each read of the policy during one build.' The new strict warning read at dev_build.rs:882 drops Err for a normal promotion. If that read alone fails and the policy is readable as clean-main by ci_gate, a normal build can promote without the error or a warning. Pinned main 991c4ca288de3705020d14fc3342ec3695ce1deb already ignored a failed advisory read, and the Refs trailer keeps this item open. Reuse the enforcing preflight policy read for warnings or propagate the first error. Cover an isolated initial read failure.
 status: Draft
 priority: Medium
 owner: joe
 feature: Uncategorized
 created_at: 2026-12-08T09:42:39.218543047Z
-modified_at: 2026-12-08T19:07:15.993268970Z
+modified_at: 2026-12-08T21:47:53.484369920Z
 req_type: Task
 tags:
 - carried-finding:PR-5443:531d841d
@@ -186,6 +194,7 @@ tags:
 - carried-finding:PR-5490:a2ce8c27
 - carried-finding:PR-5490:cb6e5ba3
 - carried-finding:PR-5495:9d389260
+- carried-finding:PR-5512:143a945c
 - carried-from:PR-5443
 - carried-from:PR-5451
 - carried-from:PR-5467
@@ -194,6 +203,8 @@ tags:
 - carried-from:PR-5483
 - carried-from:PR-5490
 - carried-from:PR-5495
+- carried-from:PR-5512
+- finding-hash:143a945c
 - finding-hash:18a8e0e5
 - finding-hash:190a5fe7
 - finding-hash:1c95b721
@@ -231,6 +242,7 @@ tags:
 - from-review:PR-5483
 - from-review:PR-5490
 - from-review:PR-5495
+- from-review:PR-5512
 - kind:finding-sweep
 history:
 - id: 01a2551a-2d2f-7503-9bd8-b5554ab4ad82
@@ -273,6 +285,11 @@ history:
   author: joe
   timestamp: 2026-12-08T19:07:18.056213747Z
   session_id: 01a2570a488c
+  changes: []
+- id: 01a257a0-a4c3-7910-9b58-1ebdd45063de
+  author: joe
+  timestamp: 2026-12-08T21:47:55.459141372Z
+  session_id: 01a2579c779e
   changes: []
 filed_at:
   code_sha: 7de4e4e6bc680fcff13cae4506c0ea5ace2a907b
