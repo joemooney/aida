@@ -8,12 +8,12 @@ description: |
   - admission_drain.rs:226: a drain's effective expiry is bounded relative to OBSERVATION time (a backward clock step cannot extend it past the documented maximum).
   - admission_owner.rs:740: an intent file with invalid UTF-8 (bounded, regular) follows the same stale-record policy as other malformed intents; it never blocks admission indefinitely.
   Each with a regression. Claude lane, standard review.
-status: Approved
+status: InProgress
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-20T20:55:07.495815470Z
-modified_at: 2026-12-08T20:46:36.787341831Z
+modified_at: 2026-12-08T21:13:52.561308708Z
 req_type: Task
 tags:
 - admission
@@ -125,6 +125,13 @@ history:
   author: joe
   timestamp: 2026-11-26T07:34:13.750724684Z
   changes: []
+- id: 01a25781-78b1-7722-80bd-9b7478c95801
+  author: aida-session-start
+  timestamp: 2026-12-08T21:13:52.561302445Z
+  changes:
+  - field_name: status
+    old_value: Approved
+    new_value: InProgress
 execution_mode: drain
 filed_at:
   code_sha: 719aa4947d0673e6507e823e43e47b20b07422c8
