@@ -23,7 +23,7 @@ priority: High
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-07T06:04:57.479698256Z
-modified_at: 2026-12-08T00:26:07.957697346Z
+modified_at: 2026-12-08T00:27:55.903147005Z
 req_type: Story
 tags:
 - area:review-workbench
@@ -370,6 +370,34 @@ comments:
   modified_at: 2026-12-08T00:26:07.957697346Z
   session_id: 01a252d8-e878-7791-9f1f-af1f3aba5c2a
   harness_version: 2.1.339 (Claude Code)
+- id: 01a2530c-c67f-71d2-abc1-96c81f666e15
+  author: joe
+  content: |-
+    ## PR 2b (Line-Comments Sync) Design Sketch — awaiting Advisor signoff before coding
+
+    Per the 2026-12-07 17:27 MST ruling on PR #5388, PR 2 is split into PR 2a (preview-only, separate PR) and PR 2b (sync). Here is the design for **PR 2b (sync)**:
+
+    ### (a) Single resolved report path across read, save, exclusions, and publishing
+    - **Root cause of the same-name report leak:** When `aida review ui run.sarif` is invoked from a subdirectory (e.g. `sub/`), `args.sarif` stayed relative (`run.sarif`), so `load_sarif_findings` read `CWD/run.sarif` (`sub/run.sarif`) while `open_confined_output_dir(project_root, active_sarif_path)` treated relative `run.sarif` as `project_root/run.sarif` — mixing the root report's comments with the subfolder report's exclusions.
+    - **Fix:** Resolve the active report path **once** when loading or selecting a report (`resolve_active_sarif_path(&project_root, raw_path)`: resolve relative CLI paths against `current_dir`, validate/canonicalize against `project_root`, and store the single resolved `active_sarif_path`). Reading the SARIF (`load_sarif_findings`), deriving comparison/exclusions, reading/saving local line comments (`load_line_comments` / `append_line_comment`), and publishing in `hub_sync` all use that exact resolved path.
+    - **Test:** Two reports with the same filename (`run.sarif` in repo root and `sub/run.sarif` in a subfolder) with different base commits / exclusion rules, launched with relative `run.sarif` from `sub/` (and via report switch): the other report's comment never appears in the view and never enters a published batch.
+
+    ### (b) Deduplication from the freshly fetched tip + fail-closed when unreadable/incomplete
+    - Inside `hub_sync`, when `push` is requested, fetch the remote sync ref tip first (into the invocation-private ref already used by `sync_review_ref`, or via a dedicated helper reading the union of fetched remote tip + local ref tip) and read its synced line comments for the target scope **before** deciding which local comments are unpublished.
+    - If the fetched/local scope line comments cannot be read completely (e.g. `> 256` batches, `> 2 MiB`, timeout, or Git read error — signalled by an explicit `complete: bool` on `LineCommentsLoadResult`), **publish no line-comments batch** and surface a clear warning/error telling the user why line comments were not published (fail-closed, never duplicating bytes or pushing blind).
+    - Only local comments whose IDs are absent from the complete union tip and that pass active-comparison exclusion + hidden-move checks are emitted into a new immutable batch; if none remain, no batch file is added.
+
+    ### (c) Unlocked synced-comment reads + generation check before applying
+    - `POST /api/hub/open-scope` (and any sync read path) reads the sync ref tree and runs the single bounded `git cat-file --batch` (256 files, 2 MiB checked before allocation, 5s watchdog, mode `100644` only, 0 batch Git calls when empty) **outside** the shared HTTP mutex.
+    - Before applying the loaded payload or refreshed synced comments into `WorkbenchState`, re-check a monotonic `report_generation: u64` captured when the request started (and `?report=` + `gen=` when bound from the client): if another report/scope was opened in the meantime, discard the stale read (returning `409 Conflict` / no-op) instead of overwriting the active report.
+
+    ### (d) Order-independent conflict reporting across batches
+    - In both `read_scope_line_comments_from_blobs` (intra-scope synced batches) and `merge_line_comments` (synced vs local), track every conflicting ID in a `BTreeSet<String>` whenever two records share an ID with differing fields (path/side/line/author/timestamp/body/head_sha):
+      - Local always wins over synced on ID conflict.
+      - Across synced batches, merge deterministically in sorted path order (and detect conflicts regardless of batch order, keeping the deterministic canonical winner while always recording the conflicting ID in `conflicts` and surfacing it in `warning`).
+    - **Test:** Feed two conflicting batches in both orders (`[A, B]` and `[B, A]`) and verify the conflict warning names the ID in both orders; verify local comment always wins over a conflicting synced record naming an excluded path.
+  created_at: 2026-12-08T00:27:55.903147005Z
+  modified_at: 2026-12-08T00:27:55.903147005Z
 history:
 - id: 01a25048-1017-7182-a4a6-48e7c6eb0216
   author: joe
