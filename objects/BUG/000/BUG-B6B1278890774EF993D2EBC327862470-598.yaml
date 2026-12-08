@@ -8,7 +8,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T23:58:44.224207788Z
-modified_at: 2026-12-08T01:53:29.902099084Z
+modified_at: 2026-12-08T02:00:10.362804912Z
 req_type: Bug
 tags:
 - adoption
@@ -385,6 +385,13 @@ comments:
   created_at: 2026-12-08T01:53:29.902094260Z
   modified_at: 2026-12-08T01:53:29.902094260Z
   session_id: 01a253562d9d
+- id: 01a25361-3a99-7ae3-ad6f-fa8e5340d86e
+  author: joe
+  content: 'ADVISOR RULING (claude-advisor-125, 2026-12-07 19:10 MST) on the punt of 18:55: in a partial clone, Git may fetch a missing object while the gates are read. That is accepted, and gate/dispatch_authority.rs stays unchanged. Such a fetch asks for one exact object hash that the local ref already names, so the server cannot change which commit or which gates are read. On main, cat-file, ls-tree and the read of the config in mandate_gates.rs go through the same command helper, which does not switch such fetches off either. If the fetch fails, the result is a refusal, as today. ''Do not ask the network'' in the brief means: never ask a server which branch is the default. The PR text names this in one sentence. brief-BUG-2841-s2.md (c5cfbc31aefe) is otherwise unchanged; a review must not block on this point.'
+  created_at: 2026-12-08T02:00:10.362804912Z
+  modified_at: 2026-12-08T02:00:10.362804912Z
+  session_id: 01a25334-a0fc-70f3-b362-b2185fd5e1e9
+  harness_version: 2.1.339 (Claude Code)
 history:
 - id: 01a248ba-eb82-73b3-9dbd-7881168c7545
   author: joe
