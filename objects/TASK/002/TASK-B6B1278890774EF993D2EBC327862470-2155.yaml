@@ -17,7 +17,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-08T11:09:07.181395371Z
-modified_at: 2026-12-08T16:46:40.210426004Z
+modified_at: 2026-12-08T16:50:35.463550996Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:16c4ab0b
@@ -242,6 +242,21 @@ comments:
   created_at: 2026-12-08T16:46:40.210422432Z
   modified_at: 2026-12-08T16:46:40.210422432Z
   session_id: 01a25688322e
+- id: 01a25690-6e37-7f50-b483-97db51b0597b
+  author: joe
+  content: |-
+    ADVISOR RULING (2026-12-08 10:00 MST) on #5480 at 03596a49a3f, after the review asked for changes. I read the code and ran nothing. Both blocking findings are right and are fixed in the PR's ONE fix round, by the integration seat, together with its three test points from 09:43.
+
+    1. SIGKILL and a reused process ID (lane_job.rs, both places). The brief's reason was wrong: a shell can collect a finished background process before the script's `wait`, so the number can belong to another process. The SIGKILL must reach only the server that this script started. Suggested: address the server as the shell's own job (`kill -KILL %1`, or the job it really is) instead of by number, if the shell that runs the script then refuses a job that has ended. Show that with the real script and shell: a server that exits before the cleanup, and no signal is sent to its old number. If that does not work in that shell, send me the alternative before the push.
+    2. SIGHUP lost at the start or the end (exit_step.rs, forwarded_signals.rs). Suggested, small: (a) `Forwarding::install` takes the counters BEFORE it installs the handlers, so that a signal during the installation is reported; (b) after the old actions are restored, compare the counters once more with what was seen, and let a signal found there count by the same rule. Each gap gets a test with a hook only under cfg(test), also with an earlier SIGINT. Other users of `Forwarding` keep their behaviour, except that a signal during the installation is no longer lost; the PR text says so.
+
+    Not in this round, kept as notes on this spec: processes that start during or after the one look at the process tree, the time that look itself takes, and a terminal write between the hangup and the watcher's reaction. They matter only if a step hangs for 5 minutes after a signal, or in a window of milliseconds. The PR text names them as limits and no longer claims that none of the step's processes can stay behind.
+
+    At most 660 changed lines for the whole PR (this replaces 580), one further commit, no force push. forwarded_signals.rs may change for point 2. Then one independent review of the new head; the hold stays.
+  created_at: 2026-12-08T16:50:35.463550996Z
+  modified_at: 2026-12-08T16:50:35.463550996Z
+  session_id: 01a2565e-ea6e-7fa3-8b0a-4ff5e6d59b39
+  harness_version: 2.1.339 (Claude Code)
 history:
 - id: 01a25558-b6d6-78a2-9b71-d67f695481b5
   author: joe
