@@ -1057,7 +1057,8 @@ pub(crate) fn with_live_tick_inputs<R>(
     Ok(Some(run(&inputs)))
 }
 
-/// Human gates and held-PR paths from one pinned commit and operator reading.
+/// Human gates from one pinned commit and operator reading, and held-PR paths
+/// against the pinned `origin/main`, whichever branch the gates come from.
 // trace:STORY-1700 | ai:claude
 // trace:STORY-1889 | ai:claude
 // trace:BUG-2841 | ai:codex
@@ -1065,8 +1066,9 @@ pub(crate) fn collect_evidence(
     main_root: &Path,
 ) -> (std::result::Result<HumanGates, String>, Vec<HeldPr>) {
     let tip = committed_tip(main_root);
+    let base = tip.as_ref().ok().and_then(|t| t.held_paths_base(main_root));
     let held_prs = collect_held_prs_with(main_root, &|root, head| {
-        changed_paths(root, &tip.as_ref().ok()?.commit, head)
+        changed_paths(root, base.as_deref()?, head)
     });
     let gates = tip
         .and_then(|commit| human_gates_from_commit(main_root, commit))
@@ -1074,7 +1076,7 @@ pub(crate) fn collect_evidence(
     (gates, held_prs)
 }
 
-/// Paths `head` changes against its merge base with the pinned gate commit.
+/// Paths `head` changes against its merge base with `commit`.
 /// Use the scrubbed gate Git builder and list paths from the repository root,
 /// including submodules. Return `None` if Git cannot determine the paths.
 // trace:STORY-1700 | ai:claude

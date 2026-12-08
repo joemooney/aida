@@ -2475,7 +2475,7 @@ fn bug_2841_collects_gates_and_held_paths_from_one_pinned_commit() {
     }
     let repo = repo_with_committed_gates("[\"dispatch\"]\nprotected_paths = [\"held.txt\"]");
     let home = tempfile::tempdir().unwrap();
-    let root = &home.path().join("quote\"repo");
+    let root = &home.path().join("both\"'quotes");
     std::fs::rename(repo.path(), root).unwrap();
     let config = home.path().join(".aida/config.toml");
     std::fs::create_dir(config.parent().unwrap()).unwrap();
@@ -2541,7 +2541,7 @@ esac
     assert!(std::fs::read_to_string(&cache).unwrap().contains(":absent"));
     git(root, &["update-ref", named, "HEAD^^"]);
     std::fs::write(&config, &entry).unwrap();
-    git(root, &["update-ref", default, "HEAD^"]);
+    git(root, &["update-ref", default, "HEAD^^"]);
     let (gates, held) = collect_evidence(root);
     assert_eq!(
         gates.unwrap().describe(),
@@ -2554,6 +2554,13 @@ esac
     git(root, &["update-ref", "-d", default]);
     std::fs::remove_file(root.join("git")).unwrap();
     std::fs::write(&config, entry).unwrap();
+    // The named branch already has the held change: origin/main decides.
+    git(root, &["update-ref", named, "HEAD"]);
+    let held_paths = || collect_evidence(root).1.remove(0).changed_paths;
+    assert_eq!(held_paths(), None);
+    git(root, &["update-ref", default, "HEAD^^"]);
+    assert_eq!(held_paths(), Some(vec![".aida/config.toml".into()]));
+    git(root, &["update-ref", "-d", default]);
     git(root, &["update-ref", named, "HEAD^^"]);
     git(root, &["worktree", "add", "--detach", "linked", "HEAD"]);
     use crate::gate::mandate::MandateState::None as NoMandate;
@@ -2573,6 +2580,91 @@ esac
             "{value}"
         );
     }
+}
+
+// trace:BUG-2841 | ai:claude
+#[test]
+fn bug_2841_only_the_operators_entry_selects_the_gate_branch() {
+    use crate::gate::mandate_gates::{load_human_gates, touches_gates};
+    if run_path_isolated_test() {
+        return;
+    }
+    let repo = repo_with_committed_gates(r#"["dispatch"]"#);
+    let root = repo.path();
+    let home = tempfile::tempdir().unwrap();
+    let config = home.path().join(".aida/config.toml");
+    std::fs::create_dir(config.parent().unwrap()).unwrap();
+    let _home = EnvVarGuard::set("AIDA_HOME", home.path());
+    let canonical = root.canonicalize().unwrap();
+    let key = canonical.to_str().unwrap();
+    // Every commit's own table names `other`, and so does origin/HEAD.
+    for (op, branch) in [
+        ("hold-clear", "other"),
+        ("ship", "gates"),
+        ("dispatch", "main"),
+    ] {
+        let text = format!("[gate_branches]\n'{key}' = 'other'\n[mandate.human_gates]\nops = ['{op}']\nprotected_paths = ['{op}.txt']\n");
+        std::fs::write(root.join(".aida/config.toml"), text).unwrap();
+        git(root, &["commit", "-qam", op]);
+        git(
+            root,
+            &[
+                "update-ref",
+                &format!("refs/remotes/origin/{branch}"),
+                "HEAD",
+            ],
+        );
+    }
+    let other = "refs/remotes/origin/other";
+    git(root, &["symbolic-ref", "refs/remotes/origin/HEAD", other]);
+    git(
+        root,
+        &["update-ref", "refs/remotes/origin/tree", "HEAD^{tree}"],
+    );
+    let load = || load_human_gates(root);
+    let set = |key: &str, value: &str| {
+        std::fs::write(&config, format!("[gate_branches]\n'{key}' = {value}\n")).unwrap();
+    };
+    assert_eq!(load().unwrap().describe(), "dispatch");
+    set("/elsewhere", "'gone'");
+    assert_eq!(load().unwrap().describe(), "dispatch");
+    set(key, "'gates'");
+    let gates = load().unwrap();
+    let named = "ship (committed gates from origin/gates)";
+    assert_eq!(gates.describe(), named);
+    let touched = touches_gates(&["ship.txt".to_string()], &gates.protected).unwrap();
+    assert!(touched
+        .describe()
+        .contains("origin/gates:.aida/config.toml"));
+    assert_eq!(crate::mandate_gates::describe(Some(root)), named);
+    for branch in ["gone", "tree"] {
+        set(key, &format!("'{branch}'"));
+        let error = load().unwrap_err().to_string();
+        assert!(error.contains(&format!("origin/{branch}")), "{error}");
+    }
+    set("relative", "'gates'");
+    assert!(load().is_err());
+    let alias = home.path().join("alias");
+    std::os::unix::fs::symlink(root, &alias).unwrap();
+    for spelling in [alias.to_str().unwrap(), &format!("{key}/")] {
+        set(spelling, "'gates'");
+        assert!(load().unwrap_err().to_string().contains(key));
+    }
+    // No suggestion for a branch that has no commit.
+    std::fs::remove_file(&config).unwrap();
+    git(root, &["update-ref", "-d", "refs/remotes/origin/main"]);
+    assert!(load().unwrap_err().to_string().contains("[gate_branches]"));
+    git(root, &["update-ref", "--no-deref", "-d", other]);
+    assert!(!load().unwrap_err().to_string().contains("[gate_branches]"));
+    // A Git directory elsewhere: entries can't be matched, so they refuse.
+    git(root, &["update-ref", "refs/remotes/origin/main", "HEAD"]);
+    let elsewhere = home.path().join("repo.git");
+    let elsewhere = format!("--separate-git-dir={}", elsewhere.display());
+    git(root, &["init", "-q", &elsewhere]);
+    assert_eq!(load().unwrap().describe(), "dispatch");
+    set(key, "'gates'");
+    let error = load().unwrap_err().to_string();
+    assert!(error.contains("repo.git") && error.contains("[gate_branches]"));
 }
 
 // trace:STORY-1700 | ai:claude

@@ -896,7 +896,7 @@ fn bug_2841_committed_gate_reads_use_the_scrubbed_git_builder() {
         assert!(!gates.contains(bypass), "{bypass}");
     }
     for (name, expected) in [
-        ("committed_tip", 2),
+        ("tracking_commit", 2),
         ("main_checkout", 1),
         ("branch_proposal", 1),
         ("committed_layer_at", 2),

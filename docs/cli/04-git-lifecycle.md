@@ -1417,7 +1417,8 @@ ops = ["ship"]   # any of: ship, sketch-signoff, dispatch, hold-clear, relay-res
   ```
 
   Linked worktrees share that entry. Only the operator's file can select the
-  branch. A missing selected ref requires a human decision. `whoami` and
+  branch. A missing selected ref requires a human decision. Held PRs are still
+  compared with `origin/main`; without it, a human decides. `whoami` and
   `aida mandate status` show the selected ref, as `committed_gates_ref` in JSON.
 - If the committed layer cannot be read, every action is gated.
 - Committed gate reads and held-PR path diffs ignore inherited `GIT_*` variables

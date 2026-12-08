@@ -262,7 +262,7 @@ fn scrub_inherited_git_env(cmd: &mut Command) {
     }
 }
 
-fn main_checkout(project_root: &Path) -> Result<Option<std::path::PathBuf>> {
+fn main_checkout(project_root: &Path) -> Result<std::path::PathBuf> {
     let mut cmd = gate_git_command(project_root);
     cmd.args(["rev-parse", "--path-format=absolute", "--git-common-dir"]);
     let output = crate::gate::kernel_deps::local_output(cmd).context("git failed to run")?;
@@ -276,14 +276,16 @@ fn main_checkout(project_root: &Path) -> Result<Option<std::path::PathBuf>> {
         bytes.context("invalid Git directory")?,
     ));
     anyhow::ensure!(path.is_absolute(), "Git directory must be absolute");
-    if !path.ends_with(".git") {
-        return Ok(None);
-    }
-    Ok(Some(path.with_file_name("").canonicalize()?))
+    anyhow::ensure!(
+        path.ends_with(".git"),
+        "cannot tell the main checkout for [gate_branches] in ~/.aida/config.toml: the Git directory {} is not a checkout's .git",
+        path.display()
+    );
+    Ok(path.with_file_name("").canonicalize()?)
 }
 
 fn branch_proposal(project_root: &Path) -> Option<String> {
-    let checkout = main_checkout(project_root).ok()??;
+    let checkout = main_checkout(project_root).ok()?;
     let mut cmd = gate_git_command(project_root);
     cmd.args(["symbolic-ref", "--quiet", "refs/remotes/origin/HEAD"]);
     let output = crate::gate::kernel_deps::local_output(cmd).ok()?;
@@ -292,9 +294,16 @@ fn branch_proposal(project_root: &Path) -> Option<String> {
     if !output.status.success() || matches!(branch, "" | "HEAD" | "main") {
         return None;
     }
-    let path = toml::Value::String(checkout.to_str()?.into());
-    let branch = toml::Value::String(branch.into());
-    Some(format!(". The operator can name the branch in [gate_branches] in ~/.aida/config.toml (create the table if missing):\n{path} = {branch}"))
+    tracking_commit(project_root, &format!("origin/{branch}"), false).ok()?;
+    let entry = branch_entry(checkout.to_str()?, branch).ok()?;
+    Some(format!(". The operator can name the branch in [gate_branches] in ~/.aida/config.toml (create the table if missing):\n{entry}"))
+}
+
+/// One `[gate_branches]` line. The path is written as a TOML key, which can't
+/// use every form a TOML value can.
+fn branch_entry(checkout: &str, branch: &str) -> Result<String> {
+    let line = toml::to_string(&BTreeMap::from([(checkout, branch)]))?;
+    Ok(line.trim_end().to_owned())
 }
 
 fn git_stderr_suffix(stderr: &[u8]) -> String {
@@ -324,27 +333,46 @@ pub(crate) fn committed_tip(project_root: &Path) -> Result<CommittedTip> {
         .map_err(anyhow::Error::msg)?;
     let mut named_ref = None;
     if let Some(branches) = branches.filter(|entries| !entries.is_empty()) {
-        if let Some(checkout) = main_checkout(project_root)? {
-            let key = checkout.to_str();
-            if let Some(branch) = key.and_then(|key| branches.get(key)) {
-                named_ref = Some(format!("origin/{branch}"));
-            } else if branches.keys().any(|alias| {
-                Path::new(alias)
-                    .canonicalize()
-                    .is_ok_and(|path| path == checkout)
-            }) {
-                let key = toml::Value::String(key.context("non-UTF-8 checkout path")?.into());
-                bail!("[gate_branches] must use the main checkout path {key}");
-            }
+        let checkout = main_checkout(project_root)?;
+        let key = checkout.to_str();
+        if let Some(branch) = key.and_then(|key| branches.get(key)) {
+            named_ref = Some(format!("origin/{branch}"));
+        } else if let Some((_, branch)) = branches.iter().find(|(alias, _)| {
+            Path::new(alias)
+                .canonicalize()
+                .is_ok_and(|path| path == checkout)
+        }) {
+            let entry = branch_entry(key.context("non-UTF-8 checkout path")?, branch)?;
+            bail!("[gate_branches] must use the main checkout path:\n{entry}");
         }
     }
     let name = named_ref.as_deref().unwrap_or("origin/main");
+    let commit = tracking_commit(project_root, name, named_ref.is_none())?;
+    Ok(CommittedTip {
+        commit,
+        named_ref,
+        operator,
+    })
+}
+
+impl CommittedTip {
+    /// The commit held PRs are compared with: always `origin/main`. A named gate
+    /// branch can already hold a change that is still pending on `origin/main`.
+    pub(crate) fn held_paths_base(&self, project_root: &Path) -> Option<String> {
+        match self.named_ref.as_deref() {
+            None | Some("origin/main") => Some(self.commit.clone()),
+            Some(_) => tracking_commit(project_root, "origin/main", false).ok(),
+        }
+    }
+}
+
+fn tracking_commit(project_root: &Path, name: &str, propose: bool) -> Result<String> {
     let reference = format!("refs/remotes/{name}");
     let mut cmd = gate_git_command(project_root);
     cmd.args(["show-ref", "--verify", "--hash", "--", &reference]);
-    let found = crate::gate::kernel_deps::local_output(cmd).with_context(|| name.to_owned())?;
+    let found = crate::gate::kernel_deps::local_output(cmd).context("git failed to run")?;
     if !found.status.success() {
-        let proposal = if named_ref.is_none() {
+        let proposal = if propose {
             branch_proposal(project_root).unwrap_or_default()
         } else {
             String::new()
@@ -364,12 +392,7 @@ pub(crate) fn committed_tip(project_root: &Path) -> Result<CommittedTip> {
             git_stderr_suffix(&object.stderr)
         );
     }
-    let commit = commit.to_owned();
-    Ok(CommittedTip {
-        commit,
-        named_ref,
-        operator,
-    })
+    Ok(commit.to_owned())
 }
 
 /// The committed layer: `origin/main:.aida/config.toml`. `Err` when the ref
