@@ -21,16 +21,19 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T19:44:05.519431629Z
-modified_at: 2026-12-08T09:47:01.450017202Z
+modified_at: 2026-12-08T09:57:04.280052538Z
 req_type: Task
 tags:
+- deferred-comment:finding-hash:0bf2087f
 - deferred-comment:finding-hash:36a02c76
 - deferred-comment:finding-hash:36e15833
 - deferred-comment:finding-hash:52e94837
 - deferred-comment:finding-hash:62ebbc55
 - deferred-comment:finding-hash:67fbf9db
+- deferred-comment:finding-hash:6e71335e
 - deferred-comment:finding-hash:708d7819
 - deferred-comment:finding-hash:7f3c28f7
+- deferred-comment:finding-hash:9d994fe6
 - deferred-comment:finding-hash:ba515fa7
 - deferred-comment:finding-hash:dc4d6574
 relationships:
@@ -789,6 +792,42 @@ comments:
     A reference merge (commit 0c44b7df396e, `(Refs TASK-4346)`) landed while this spec was Approved, so it stays open: a reference completes only a spec the implementer marked Done. If the merged work finished it, mark it Done or Completed; otherwise the remaining slices keep it open.
   created_at: 2026-12-08T09:47:01.450005628Z
   modified_at: 2026-12-08T09:47:01.450005628Z
+- id: 01a25515-d5a0-7a52-b10b-ae1b7489d5d4
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:6e71335e
+
+    from-review:PR-5445
+    Reviewed sha: d540744fcfc88e60d5213b0b1ab83a140ed145c4
+
+    aida-cli-lib/src/tests/story_150_codex_rotation_tests.rs:377–385, 421–425: The opt-out and unsupported launch assertions now check the second channel before the relay is known to have drained the first one. If an unexpected watcher has already emitted a start to the first channel but the relay is descheduled, try_recv returns Empty. Trusted main 0c44b7df396e reads directly from the producer's channel and would catch that same queued event. Later pair checks accept any PID and can consume a stray pair as the next expected launch. Keep the negative assertion on the producer side or synchronize its snapshot with the relay, and match positive pairs to the expected generation PID.
+  created_at: 2026-12-08T09:57:04.032287264Z
+  modified_at: 2026-12-08T09:57:04.032287264Z
+  session_id: 01a255131bb2
+- id: 01a25515-d61a-7b01-9c4f-49c0d9010007
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:9d994fe6
+
+    from-review:PR-5445
+    Reviewed sha: d540744fcfc88e60d5213b0b1ab83a140ed145c4
+
+    aida-cli-lib/src/tests/story_150_codex_rotation_tests.rs:379–387, 438–451: The detached relay can outlive its marker directory. The final stalled scenario's second child bypasses the marker handshake and exits immediately. If its watcher was spawned, its start can reach the relay after the final assertions and TempDir cleanup. The marker write then unwraps an ENOENT in a detached thread, so the test can report success despite that panic. Trusted main 0c44b7df396e has no filesystem write on this late-event path. Tie relay shutdown to directory lifetime and surface worker errors to the test thread.
+  created_at: 2026-12-08T09:57:04.154317851Z
+  modified_at: 2026-12-08T09:57:04.154317851Z
+  session_id: 01a255131bb2
+- id: 01a25515-d698-7c91-9b67-1aeccb23bb66
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:0bf2087f
+
+    from-review:PR-5445
+    Reviewed sha: d540744fcfc88e60d5213b0b1ab83a140ed145c4
+
+    aida-cli-lib/src/tests/story_150_codex_rotation_tests.rs:356–358, 383: Start markers remain for the whole fixture and their names contain just the PID. If a later pending child reuses an earlier child's PID, it accepts the earlier marker and can exit before its own watch starts, recreating the race the PR is intended to remove. Trusted main 0c44b7df396e already has the early-exit race and has no marker to recycle. Consume a successful marker or scope markers to a unique launch identity.
+  created_at: 2026-12-08T09:57:04.280048944Z
+  modified_at: 2026-12-08T09:57:04.280048944Z
+  session_id: 01a255131bb2
 history:
 - id: 01a2520a-4bc9-7cc0-80ed-769fcabd94b7
   author: joe
