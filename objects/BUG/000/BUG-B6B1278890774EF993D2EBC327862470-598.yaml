@@ -3,12 +3,12 @@ spec_id: BUG-b6b1278890774ef993d2ebc327862470-598
 agreed_id: BUG-2841
 title: Mandate human gates are 'unreadable' in a project whose default branch isn't main (mandate_gates.rs hardcodes origin/main)
 description: 'Joe 2026-12-05 16:57, project herdr (gitlab joework/herdr; default branch aida-main, origin/HEAD -> origin/aida-main): `aida whoami` shows ''gates: unreadable (every action gated)'', and `aida mandate status` says ''protected paths (gate config unreadable, built-in floor only: no origin/main ref to read the committed gate layer from)''. Cause: aida-cli-lib/src/mandate_gates.rs reads refs/remotes/origin/main directly (line ~34) and rev-parses origin/main^{commit} (line ~50) instead of resolving the project''s default branch (crate::forge::default_branch_of is used elsewhere). Effect: it fails closed (safe), but every mandate action is gated and the project''s committed gate layer is silently ignored, so a mandate is close to useless in any non-''main'' project. That''s an adoption blocker. AC1: the committed gate layer is read from the resolved default branch (origin/HEAD, else the configured default, else main), with the same trusted-base semantics. AC2: whoami/mandate status name the branch they read (''gates: … from origin/aida-main''). AC3: a test with a repo whose default branch is aida-main reads the gates. SLOW lane (mandate gates are machinery).'
-status: NeedsAttention
+status: Approved
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T23:58:44.224207788Z
-modified_at: 2026-12-08T02:00:10.362804912Z
+modified_at: 2026-12-08T02:01:13.997818268Z
 req_type: Bug
 tags:
 - adoption
@@ -392,6 +392,13 @@ comments:
   modified_at: 2026-12-08T02:00:10.362804912Z
   session_id: 01a25334-a0fc-70f3-b362-b2185fd5e1e9
   harness_version: 2.1.339 (Claude Code)
+- id: 01a25362-320d-7051-ba28-3e90a64f0c65
+  author: joe
+  content: 'Returned from NeedsAttention to Approved via `aida edit --status`. It was punted on: design-fork: Slice 2 requires local-only fail-closed resolution and mandates calling resolve_verified_local_default_branch. That helper runs git rev-parse --verify --quiet <ref>^{commit} without disabling Git transport. In a disposable Git 2.43 partial clone with origin/main missing (show-ref --exists rc=2), origin/HEAD pointing at origin/aida-main and no local objects, the exact verification spawned git fetch origin, wrote a promisor pack, and returned rc=0 for the previously unavailable commit. The fixture used a local file:// remote. A precheck cannot bind the helper to the same ref across updates. A compliant fix needs approval to change gate/dispatch_authority.rs so the required resolver cannot fetch, and must account for the later commit and config object reads. The brief directs a punt when a change beyond its two allowlisted gate files is required. Seat worktree restored; no publication declaration.. No triage reason was given.'
+  created_at: 2026-12-08T02:01:13.997809315Z
+  modified_at: 2026-12-08T02:01:13.997809315Z
+  session_id: 01a25334-a0fc-70f3-b362-b2185fd5e1e9
+  harness_version: 2.1.339 (Claude Code)
 history:
 - id: 01a248ba-eb82-73b3-9dbd-7881168c7545
   author: joe
@@ -541,6 +548,15 @@ history:
   - field_name: status
     old_value: InProgress
     new_value: NeedsAttention
+- id: 01a25362-320d-7051-ba28-3e805edbe940
+  author: joe
+  timestamp: 2026-12-08T02:01:13.997772536Z
+  session_id: 01a25334-a0fc-70f3-b362-b2185fd5e1e9
+  harness_version: 2.1.339 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: NeedsAttention
+    new_value: Approved
 filed_at:
   code_sha: 002b885e5bde9c4328743a89f3406a0cd12be255
   branch: main
@@ -550,8 +566,3 @@ filed_at:
   vendor: claude
   session: 01a2445a-dc4d-7440-a2cf-e5ad10c18659
   harness_version: 2.1.337 (Claude Code)
-attention_reason:
-  category: design-fork
-  detail: Slice 2 requires local-only fail-closed resolution and mandates calling resolve_verified_local_default_branch. That helper runs git rev-parse --verify --quiet <ref>^{commit} without disabling Git transport. In a disposable Git 2.43 partial clone with origin/main missing (show-ref --exists rc=2), origin/HEAD pointing at origin/aida-main and no local objects, the exact verification spawned git fetch origin, wrote a promisor pack, and returned rc=0 for the previously unavailable commit. The fixture used a local file:// remote. A precheck cannot bind the helper to the same ref across updates. A compliant fix needs approval to change gate/dispatch_authority.rs so the required resolver cannot fetch, and must account for the later commit and config object reads. The brief directs a punt when a change beyond its two allowlisted gate files is required. Seat worktree restored; no publication declaration.
-  raised_by: implementer
-  raised_at: 2026-12-08T01:52:06.371094182Z
