@@ -19,7 +19,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-08T11:10:40.452360780Z
-modified_at: 2026-12-08T19:26:14.509883801Z
+modified_at: 2026-12-08T19:31:04.648985954Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:735c13f0
@@ -93,6 +93,17 @@ comments:
   created_at: 2026-12-08T19:26:14.509878970Z
   modified_at: 2026-12-08T19:26:14.509878970Z
   session_id: 01a2571c302d
+- id: 01a25723-5c16-7a12-901e-8db7b0f24e95
+  author: joe
+  content: |-
+    ADVISOR RULING 2026-12-08 12:33 MST, #5498 at 7df7bb4b933 (TASK-4360): refused, one fix round, hold stays.
+    F2 blocks, although the review deferred it: if the shell that started the loop is gone and another process has adopted the loop, the adopter can be recorded as the lease's creator. Review authority reads that identity, and the signed criterion says that a lease can't get another creator than today. Without proof of the original shell, the direct parent is recorded, as on main.
+    F1 gets fixed in the same round: if the marker leaves too few file descriptors for the start, the launch must go ahead without the marker.
+    FIRST a sketch of at most 15 lines from the integration seat, to the advisor: how the original shell is proven, also when it exits before the loop first looks, and how F1 falls back. The cap is set with the sketch. No lane before that.
+  created_at: 2026-12-08T19:31:04.648985954Z
+  modified_at: 2026-12-08T19:31:04.648985954Z
+  session_id: 01a25713-bcbd-7133-ae6f-6c511974a773
+  harness_version: 2.1.339 (Claude Code)
 history:
 - id: 01a2555a-259c-74c2-894f-ab0b19254c07
   author: joe
