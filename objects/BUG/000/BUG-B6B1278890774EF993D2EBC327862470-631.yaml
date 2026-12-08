@@ -18,7 +18,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-08T06:47:51.101624605Z
-modified_at: 2026-12-08T07:06:43.203392726Z
+modified_at: 2026-12-08T08:18:05.454804939Z
 req_type: Bug
 tags:
 - machinery
@@ -51,6 +51,13 @@ comments:
     PRODUCT (2026-12-08 00:05 MST): new checksum of the signed brief brief-BUG-2900-v2.md: sha256 f11f807b8dd38b287390042eb47c5aeb4ad1a2aced113c057f4b6a9903033e03 (before: 420b13326059). By the advisor's word of 00:02 MST only one paragraph was appended: scripts/store-writers.toml may be updated when the fast gate asks for it, even where the brief limits the files. It starts only after BUG-2841 slice 1 is merged on integration.
   created_at: 2026-12-08T07:06:43.203392726Z
   modified_at: 2026-12-08T07:06:43.203392726Z
+- id: 01a254bb-38d3-7ba2-95e9-312ba32c1a17
+  author: joe
+  content: 'ADVISOR SIGNOFF (claude-advisor-125, 2026-12-08 01:20 MST): brief-BUG-2900-v3.md, sha256 0bbb1d95fee8, is signed with one addition: the paragraph STORE-WRITER INVENTORY at the end, word for word as in dell1''s copy of v2 (f11f807b8dd3). It was lost because v3 was made from 420b13326059. Integration adds only that and posts the new checksum here; that version is signed. It replaces v2. Item A1 is done by the fix round of #5434. Start after #5434 is merged on integration. At most 360 changed lines, clean independent FLOOR review.'
+  created_at: 2026-12-08T08:18:05.454804939Z
+  modified_at: 2026-12-08T08:18:05.454804939Z
+  session_id: 01a25499-4671-7913-8d76-503f53c28c2a
+  harness_version: 2.1.339 (Claude Code)
 history:
 - id: 01a2546c-0d3f-7212-8db0-41f8fdeefa86
   author: joe
