@@ -22,7 +22,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T21:57:48.006192240Z
-modified_at: 2026-12-08T21:38:17.165580668Z
+modified_at: 2026-12-08T21:58:53.213716175Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:041bb06d
@@ -34,6 +34,7 @@ tags:
 - deferred-comment:finding-hash:52a87f19
 - deferred-comment:finding-hash:76a1948e
 - deferred-comment:finding-hash:811194d0
+- deferred-comment:finding-hash:82d3a901
 - deferred-comment:finding-hash:92b743e1
 - deferred-comment:finding-hash:942c92b7
 - deferred-comment:finding-hash:95dc50b4
@@ -44,6 +45,7 @@ tags:
 - deferred-comment:finding-hash:dc3c6af0
 - deferred-comment:finding-hash:ed58132f
 - deferred-comment:finding-hash:f3d80e7c
+- deferred-comment:finding-hash:f5a3892e
 - deferred-comment:finding-hash:f73bd181
 - deferred-comment:finding-hash:f89d4e91
 - hooks
@@ -817,6 +819,30 @@ comments:
   modified_at: 2026-12-08T21:38:17.165580668Z
   session_id: 01a25789-70f8-7923-9ca0-58a6ec13e4e7
   harness_version: 2.1.339 (Claude Code)
+- id: 01a257aa-ad81-7771-af33-ed1512024afc
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:82d3a901
+
+    from-review:PR-5514
+    Reviewed sha: 3ee21a6c2226174cee379a68a10080ea412c5f28
+
+    Deferred follow-up for TASK-4341. The parity docs and hook header describe cwd and its main checkout as the only protections for a checkout matching the CMake layout. The registered-checkout loop in aida-core/templates/hooks/aida-git-guardrails.sh:740-742 also refuses an enclosing delete when a registered path contains a real .git directory and is outside the temporary and named-build exceptions. The existing deep registered-directory fixture covers that branch. Qualify the new documentation to preserve this distinction. This is a documentation issue. The PR preserves the check.
+  created_at: 2026-12-08T21:58:53.057267693Z
+  modified_at: 2026-12-08T21:58:53.057267693Z
+  session_id: 01a257a85cb2
+- id: 01a257aa-ae1d-7f71-95ff-89fba276f034
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:f5a3892e
+
+    from-review:PR-5514
+    Reviewed sha: 3ee21a6c2226174cee379a68a10080ea412c5f28
+
+    Deferred follow-up for TASK-4341. The parity docs and template say a separate STAMP_DIR or SOURCE_DIR causes the delete to be refused. The change only removes eligibility for the CMake exception when the paths no longer form a recognized pair. The independent temporary and named-build exceptions still allow such cleanup. Describe the fallback to ordinary checkout rules in both copies of the parity row.
+  created_at: 2026-12-08T21:58:53.213712296Z
+  modified_at: 2026-12-08T21:58:53.213712296Z
+  session_id: 01a257a85cb2
 history:
 - id: 01a24d6f-0e87-7060-b4e7-b931275ce50f
   author: joe
