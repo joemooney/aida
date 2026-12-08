@@ -15,7 +15,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-08T20:19:30.675524133Z
-modified_at: 2026-12-08T20:38:27.739618369Z
+modified_at: 2026-12-08T21:18:55.374549357Z
 req_type: Task
 relationships:
 - rel_type: Child
@@ -29,6 +29,33 @@ comments:
   modified_at: 2026-12-08T20:24:03.525840882Z
   session_id: 01a25713-bcbd-7133-ae6f-6c511974a773
   harness_version: 2.1.339 (Claude Code)
+- id: 01a25786-1826-74f1-bc41-11943c1a4f1d
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: 7e529fa4a2aa60421157b131fbb208bc57cc83ad. Checked the merge-base diff from origin/main and verified that HEAD equals origin/integration. Reviewed the pending native changes against HEAD and checked the untracked inventory. The pending patch covers six files and 233 changed lines.
+
+    - AC1: [evidence: behavioral-test] The checked read in aida-cli-lib/src/codex_tool_env.rs:177 propagates Git’s reason on refusal. The tests in aida-cli-lib/src/tests/task_2708_codex_fail_closed_tests.rs:492 and :517 remove the blob and the containing tree, respectively. The blob test exercises all three stamps through both root selectors.
+    - AC2: [evidence: behavioral-test] The read and resolution at aida-cli-lib/src/bypass_confirm.rs:31 and :53 require consent and report the project config cause. The isolated tests at :235 and :270 exercise the user opt-out, malformed and unreadable config, explicit refusal, configured downgrade and ordinary argv. The launch diagnostic and refusal advice are at aida-cli-lib/src/launch_defaults.rs:280 and :297.
+    - AC3: [evidence: behavioral-test] The test at aida-cli-lib/src/bypass_confirm.rs:235 checks proven absence, a readable config without the setting, and a non-repository. The existing task_2708 no-config, non-repository and unresolved-root tests exercise the Codex controls.
+    - Docs: [evidence: documentation-inspection] docs/cli/06-roles-sessions.md:188 describes the user opt-out and diagnostic consistently with the implementation. The two entries in scripts/ci-structural-exclusions.json:403 keep the new Git fixtures in FULL. The structural suite and the ratchet inventory check passed.
+
+    Adversarial pass
+
+    1. Cross-reference consistency — The Codex policy parser still receives the same committed TOML string on success. Bypass decisions and the printed cause use the same setting, and bypass detection and stripping use the existing common argument matcher.
+    2. Format edges — The bypass test accepts a boolean with an inline TOML comment and requires consent for an unclosed table. Both launch checks resolve a full trusted SHA before reading it. Git’s pinned lookup and tree probe agree on the repository-root config path.
+    3. Multiplicity — The checked reader distinguishes absent config, readable config and unknown presence. The gate uses a single diagnostic per launch and the existing stripper handles multiple matching flags. The test runs two bypass calls and one ordinary call, expecting two diagnostic lines.
+    4. Adversarial inputs — The committed blob is removed while a readable worktree copy remains. A missing tree also refuses. The Codex test uses an unstamped child and children marked native or none. A private user opt-out cannot let explicit non-TTY bypass through.
+    5. Authority and refusal — The existing Codex finalizer refuses any unwired launch with a failed checked read. The unresolved commit and root paths retain their existing stamp rules under the signed ruling. The existing supervised bypass gate requires consent before bypass and either prompts, strips configured bypass, or refuses explicit or detached bypass. These paths issue no new authority. No existing test was deleted, relaxed or ignored.
+
+    The structural suite initially required two FULL fixture exclusions. Added those entries and reran it. Shared Git environment hardening is tracked in S5. PR CI and the clean independent review follow host publication.
+
+    Validation: 63 targeted tests, 56 CI guard tests, 80 gate-path and registry tests, and all 48 fast gates passed. Formatting, the 380-test ratchet manifest, and the seven structural tests passed. With the old reads, both regressions failed at the expected assertions with exit 101.
+  created_at: 2026-12-08T21:18:55.374549357Z
+  modified_at: 2026-12-08T21:18:55.374549357Z
+  session_id: 01a25760aa6b
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a25750-b37a-7ef0-94ce-ffed70815e3e
   author: joe
