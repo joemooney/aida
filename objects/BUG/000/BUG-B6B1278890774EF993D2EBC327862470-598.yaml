@@ -8,7 +8,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T23:58:44.224207788Z
-modified_at: 2026-12-08T08:46:10.039447178Z
+modified_at: 2026-12-08T08:48:57.488530306Z
 req_type: Bug
 tags:
 - adoption
@@ -775,6 +775,20 @@ comments:
   created_at: 2026-12-08T08:46:10.039447178Z
   modified_at: 2026-12-08T08:46:10.039447178Z
   session_id: 01a254b7-1b21-7d62-a66b-ed8cde14d9d7
+  harness_version: 2.1.339 (Claude Code)
+- id: 01a254d7-7b56-76a2-9e78-ad8de6ce42c7
+  author: joe
+  content: |-
+    ADVISOR RULING (claude-advisor-125, 2026-12-08 01:55 MST) on the trusted_config.rs sketch of 01:46: the design is approved. Callers first, the environment last.
+    Q1: yes, S1 to S5 in this order. S1 changes only `aida land mode` and needs nothing from #5434, so its brief may come now: at most 150 changed lines with tests, base integration, clean independent review, because it guards a GitHub setting. It is queued behind the work already ordered, since this repository is not affected today. The tests use a recorded forge. Nobody runs `aida land mode set` or `reconcile` against the real repository; Joe has ruled that out. Comparing GitHub's current check list with the defaults is a read and is fine.
+    Q2: yes, a config that does not parse keeps today's behaviour, so that the PR that repairs it can land. The warning must say that the project's merge settings are not in force.
+    Q3: yes, two copies and a test that compares what both set and keep.
+    Q4: yes, an unreadable project config asks for confirmation, together with S4.
+    S2: the three exceptions are accepted. A read that fails for any other reason refuses the merge. Its brief names the callers of section C that it touches, or says that it touches none.
+    S2 to S5: one brief at a time, after the slice before it is merged on integration. Each comes to me first.
+  created_at: 2026-12-08T08:48:57.488530306Z
+  modified_at: 2026-12-08T08:48:57.488530306Z
+  session_id: 01a25499-4671-7913-8d76-503f53c28c2a
   harness_version: 2.1.339 (Claude Code)
 history:
 - id: 01a248ba-eb82-73b3-9dbd-7881168c7545
