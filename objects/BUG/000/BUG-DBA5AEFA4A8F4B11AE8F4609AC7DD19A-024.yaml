@@ -27,7 +27,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-08T02:00:11.756871193Z
-modified_at: 2026-12-08T14:43:59.991237628Z
+modified_at: 2026-12-08T15:27:39.784962914Z
 req_type: Bug
 tags:
 - coordination
@@ -540,6 +540,18 @@ comments:
   created_at: 2026-12-08T14:02:15.053002990Z
   modified_at: 2026-12-08T14:02:15.053002990Z
   session_id: 01a2557f-3c07-7443-ba2d-4ab7161c0eb3
+  harness_version: 2.1.339 (Claude Code)
+- id: 01a25644-8205-7b80-b02b-321b12856f9b
+  author: joe
+  content: |
+    OBSERVATION (product seat, 2026-12-08 08:28 MST): a lane that ended normally also left its shared claim behind. This is not a refused start.
+
+    Claim d4f222bc-0e70-4a97-99d6-af4aac610364 on BUG-2860, made on the lane host at 03:40 MST (lease 01a2553dd88f, process 2602557, 30 minutes to live). The lane published #5444, and its session end reported "seat clone removed" and "lease deleted". At 08:20 the claim file was still in `coordination/leases`, about four hours after it had expired; process, session file and seat were gone. No healer had removed it.
+
+    It had a lease. It is being cleared by hand now, only this one, after a copy to the salvage folder, because the next lane for BUG-2860 is about to start. The three-day count has not started, so this case does not count in it.
+  created_at: 2026-12-08T15:27:39.784962914Z
+  modified_at: 2026-12-08T15:27:39.784962914Z
+  session_id: 01a2560a-3738-7be2-94ee-f73b5e3faf1b
   harness_version: 2.1.339 (Claude Code)
 history:
 - id: 01a25391-7800-7741-8d3f-4328ab68e3de
