@@ -23,7 +23,7 @@ priority: High
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-07T06:04:57.479698256Z
-modified_at: 2026-12-08T07:21:43.400666324Z
+modified_at: 2026-12-08T13:50:42.526543906Z
 req_type: Story
 tags:
 - area:review-workbench
@@ -497,6 +497,25 @@ comments:
   modified_at: 2026-12-08T07:21:43.400666324Z
   session_id: 01a25461-65bb-7693-9f77-73f2401b6024
   harness_version: 2.1.339 (Claude Code)
+- id: 01a255eb-bd5e-7603-830f-d39b019572d1
+  author: joe
+  content: |
+    ## Design Sketch for PR 2a-1 retry (line-comments-only resolved path) — awaiting Advisor signoff
+
+    Per the 2026-12-08 00:30 MST ruling, this retry leaves `active_sarif_path`, report loading, `discovered_sarifs`, feedback sidecars, and votes **100% identical to `main`**.
+
+    1. **Unchanged report / feedback / votes:** `active_sarif_path`, `discover_sarif_files`, `load_sarif_findings`, `load_feedback_events`, `feedback_sidecar_rel_path`, `persist_feedback_sidecar`, and `select_sarif` stay verbatim as on `main`.
+    2. **Line-comments-only resolved path + confinement:**
+       - Add a dedicated field `line_comments_sarif_path: Option<PathBuf>` on `WorkbenchState` (used ONLY by `project_line_comments` and `add_line_comment`):
+         - On zero-SARIF Home Base launch (`!has_active_review`) and synced scopes (`active_scope.is_some()`): `Some(active_sarif_path.clone())` (skipping any disk-report check while `load_line_comments`/`append_line_comment` retain `open_confined_output_dir` confinement on the sidecar).
+         - On disk-loaded reports (`load` / `select_sarif`): resolve parent directory once against CWD (`resolve_report_path`, keeping final link/file name and re-basing onto `project_root` when inside the repo), then validate with `is_confined_sarif_path` (parent dir confined via `open_confined_output_dir`, regular file or inside-project non-Git-metadata symlink target allowed under link name; outside target or Git metadata -> `None`).
+         - When `line_comments_sarif_path` is `None`: `project_line_comments()` returns empty and `add_line_comment()` refuses with HTTP 422.
+         - Re-verify `is_confined_sarif_path` in `add_line_comment` only when `has_active_review && active_scope.is_none()`.
+    3. **Tests pinning `main`'s feedback behavior + line-comment path isolation:**
+       - Pin `main`'s exact feedback behavior for: in-project report, relative path from subfolder, outside report with relative (`../outside/run.sarif`) AND absolute path, two same-name reports (`run.sarif` in root & `sub/`), zero-SARIF Home Base, and synced scope.
+       - Verify line comments: two `run.sarif` files with different exclusions never mix; `../run.sarif` matches root; `../.git/...` refused; inside-project symlink `alias.sarif -> run.sarif` keeps comments under link name and saves; escaping symlink / outside report opens cleanly with 0 line comments and 422 on save; synced scope with colliding dir/link and zero-SARIF Home Base both read & save cleanly.
+  created_at: 2026-12-08T13:50:42.526543906Z
+  modified_at: 2026-12-08T13:50:42.526543906Z
 history:
 - id: 01a25048-1017-7182-a4a6-48e7c6eb0216
   author: joe
