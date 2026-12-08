@@ -23,7 +23,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T16:20:35.686266103Z
-modified_at: 2026-12-08T15:59:42.000982058Z
+modified_at: 2026-12-08T17:21:56.167509627Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:c7d47434
@@ -1475,6 +1475,32 @@ comments:
   content: Reference merge `4aed7c84f10c4e482a827a297ebb55ad59109eba` left unfinished work with no lease or open PR; returned to Approved.
   created_at: 2026-12-08T15:29:35.792940547Z
   modified_at: 2026-12-08T15:29:35.792940547Z
+- id: 01a256ad-206e-7303-9eff-73a42d209082
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: fbf13db29b510fba2a52ed9817df0f6ba7583022. Reviewed the uncommitted native worktree diff against that base, including all new test code. Diff SHA-256 is `98728f8bcae60f1eb5e7f238871032496304f8fbcbc6bcd0cd12f7884dc541cb`. Part 1 is a Refs slice.
+
+    - AC1: [evidence: behavioral-test] PASS. `task_3902_session_hygiene_dry_run_preserves_unshipped_markers` checks detection and the applying path. `bug_2860_hygiene_releases_pins_before_last_removal` checks the pin is gone before the session checkpoint. The applying route runs salvage before reclaim and reports afterward in `session_hygiene.rs`. `aida-cli-lib/src/session_hygiene.rs:485`
+    - AC2: [evidence: behavioral-test] PASS. `bug_2860_hygiene_pin_timeout_leaves_sessions_their_budget` expires the pin step before its first pin, checks the unreached count and proves session cleanup still runs. `aida-cli-lib/src/tests/bug_home_024_finished_lease_tests.rs:853`
+    - AC3: [evidence: behavioral-test] PASS. `bug_2860_hygiene_resumes_without_touching_shift_cursor` reaps the remaining session on the next run and compares the original night-shift cursor byte for byte. `aida-cli-lib/src/tests/bug_home_024_finished_lease_tests.rs:863`
+    - AC4: [evidence: behavioral-test] PASS. `bug_2860_hygiene_cursor_handles_changed_session_ids` covers a vanished cursor session, a new session that sorts before the cursor, a past-end cursor and damaged contents. `aida-cli-lib/src/tests/bug_home_024_finished_lease_tests.rs:877`
+    - AC5: [evidence: behavioral-test] PASS. `bug_2860_hygiene_reports_cursor_failure_and_recovers` keeps the lease when the cursor path is a directory, verifies the error path and then reaps after the path is repaired. `aida-cli-lib/src/tests/bug_home_024_finished_lease_tests.rs:894`
+    - AC6: [evidence: behavioral-test] PASS. `bug_2860_hygiene_keeps_caches_until_a_complete_pass` covers expiry before the first visit, an early stop, a mid-list resume through the end and a complete pass. It verifies the kept clone's cache and the orphan cache in all four cases. `aida-cli-lib/src/tests/bug_home_024_finished_lease_tests.rs:908`
+    - AC7: [evidence: behavioral-test] PASS. `bug_2860_hygiene_rechecks_late_and_damaged_leases_before_reclaim` inserts a late lease and then corrupts it in a separate pass. The cache matrix verifies the ownership protection, the reclaim refusal and the filename. `aida-cli-lib/src/tests/bug_home_024_finished_lease_tests.rs:930`
+    - AC8: [evidence: behavioral-test] PASS. The cursor and cache tests verify the visited-session outcomes and continuation cases. Inspection of `render_summary` confirms it prints the count from `ReapProgress` and derives its continuation text from the complete-pass predicate used by reclaim. `aida-cli-lib/src/session_hygiene.rs:216`
+    - CLI documentation: [evidence: documentation-inspection] PASS. The `aida session hygiene` entry matches the stage order, budgets, cursor and cache eligibility. `docs/cli/06-roles-sessions.md:116`
+
+    The deep pass compared exact cursor bytes with the sort comparison, checked malformed cursor and lease handling and exercised zero, one and multiple visits. It found that the clone-name probe could rescan the lease directory during the timed reap. The reaper now carries the lease observations and names already found by classification. Extra cache-name lookups run after a complete pass. No session-removal predicate was changed. The fresh lease read refuses cache reclaim when ownership evidence is unreadable. The cache mutation probe exposed a late-lease fixture that was already protected by unknown liveness. The corrected fixture records an exited PID to isolate the fresh-list check. The fast gate found the new cursor writer site, and the specific inventory row records the runtime checkpoint and its failure behavior.
+
+    Independent review, full CI on the published head and the three iMac timings remain pending.
+
+    The mutation probes failed at the intended assertions. Moving the pin step left the original pin present at the first session checkpoint. Removing the fresh lease read deleted the late owner's cache and removed the orphan cache despite the damaged lease. The 96-test regression run, both Rust guard suites, the 48-gate fast check, formatting and the structural/manifest checks passed on the implementation. The final clean regression run includes the strengthened late-lease fixture and replaces the expected-failure test receipt.
+  created_at: 2026-12-08T17:21:56.167509627Z
+  modified_at: 2026-12-08T17:21:56.167509627Z
+  session_id: 01a256607060
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a24c2d-cba1-7793-9d60-63807a6b38c8
   author: joe
