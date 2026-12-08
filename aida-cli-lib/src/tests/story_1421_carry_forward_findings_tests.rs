@@ -844,7 +844,21 @@ fn task_4201_both_ledger_writers_pin_policy_and_retry_failed_reads() {
 
 // trace:BUG-2829 | ai:codex
 #[test]
+fn bug_2829_refusal_prefers_requirement_over_refs() {
+    check_bug_2829_delivery(Some("Refs TASK-9821"));
+}
+
+#[test]
+fn bug_2829_refusal_keeps_completing_pr_requirement() {
+    check_bug_2829_delivery(Some("PR-59"));
+}
+
+#[test]
 fn bug_2829_records_deferred_approval_with_refs_missing_refs_or_completion() {
+    check_bug_2829_delivery(None);
+}
+
+fn check_bug_2829_delivery(explicit_pr_title: Option<&str>) {
     use crate::gate::review_verdict as rv;
     let (_tmp, root, store) = init_git_canonical_test_store();
     let gh = root.join("gh");
@@ -875,6 +889,36 @@ fn bug_2829_records_deferred_approval_with_refs_missing_refs_or_completion() {
     crate::review_blocking::commit_config_for_test(&root);
     let head = run_git(&root, &["rev-parse", "HEAD"]);
     let deferred = serde_json::json!({"disposition":"deferred","severity":"minor","rationale":"safe follow-up"});
+    if let Some(trailer) = explicit_pr_title {
+        let mut requirement = aida_core::Requirement::new("PR requirement".into(), String::new());
+        requirement.spec_id = Some("PR-59".into());
+        let requirement = backend.add_requirement(requirement).unwrap();
+        let metadata = serde_json::json!({"title":format!("Change ({trailer})"),
+            "baseRefName":"main", "headRefName":"topic", "headRefOid":head});
+        crate::test_exec::write_executable(&gh, format!("#!/bin/sh\necho '{metadata}'\n"));
+        let body = serde_json::json!({"verdict":"request-changes","reviewed_sha":head,
+            "findings":["deferred finding", "blocking defect"],"finding_dispositions":[deferred,null]});
+        let path = rv::verdict_path(&root, "PR-59");
+        for _ in 0..2 {
+            rv::write_verdict_object_for_spec(&path, body.as_object().unwrap(), Some("PR-59"))
+                .unwrap();
+        }
+        let recorded = rv::read_recorded_verdict(&root, "PR-59").unwrap();
+        assert_eq!(recorded.kind, VerdictKind::RequestChanges);
+        assert_eq!(recorded.findings, ["deferred finding", "blocking defect"]);
+        let explicit = backend.get_requirement(&requirement.id).unwrap().unwrap();
+        assert_eq!(explicit.comments.len(), 1, "deferred note on PR-59");
+        assert!(explicit.comments[0].content.ends_with("deferred finding"));
+        assert!(!explicit.comments[0].content.contains("blocking defect"));
+        let refs = backend.get_requirement(&parent.id).unwrap().unwrap();
+        assert!(refs.comments.is_empty());
+        assert_eq!(
+            backend.list_requirements(true).unwrap().len(),
+            2,
+            "no sweep"
+        );
+        return;
+    }
     for (pr, trailer, covered, linked_count) in [
         (41, format!("Refs {source}"), false, 1),
         (42, "Refs TASK-99999".into(), false, 1),

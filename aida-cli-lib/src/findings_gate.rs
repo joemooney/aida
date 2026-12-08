@@ -2216,8 +2216,8 @@ pub(crate) fn emit_verdict_findings<'a>(
     let reviewed_sha = verdict.reviewed_sha.clone().unwrap_or_default();
     // Mixed refusals send a synthetic Approved kind to this sink for their
     // deferred subset. Route by the raw verdict, which still identifies the refusal.
+    let kind = crate::gate::review_verdict::VerdictKind::parse(&verdict.raw);
     let delivery_change = crate::gate::ledger::ChangeKey::parse(&spec_upper).filter(|_| {
-        let kind = crate::gate::review_verdict::VerdictKind::parse(&verdict.raw);
         (tier_policy || comment)
             && (kind.approves() || kind.requires_changes())
             && crate::forge::is_full_commit_sha(&reviewed_sha)
@@ -2237,7 +2237,23 @@ pub(crate) fn emit_verdict_findings<'a>(
         // (UUID, native spec_id or agreed id, via the store's unambiguous
         // resolver), never by a label search, so an agreed-ID review files its
         // follow-ups and a retry through any alias deduplicates against them.
-        let parent = if delivery_change.is_some() {
+        // trace:BUG-2829 | ai:codex
+        // Main already delivered refusals under change-shaped requirement IDs
+        // to the requirement itself. Keep that precedence for refusals.
+        let refusal_parent = if delivery_change.is_some() && kind.requires_changes() {
+            match store.resolve_unambiguous_index(spec_id.trim()) {
+                Ok(index) => index,
+                Err(_) => {
+                    missing_parent = true;
+                    return;
+                }
+            }
+        } else {
+            None
+        };
+        let parent = if refusal_parent.is_some() {
+            refusal_parent
+        } else if delivery_change.is_some() {
             let targets: Option<HashSet<_>> = refs
                 .iter()
                 .map(|id| store.resolve_unambiguous_index(id).ok().flatten())
