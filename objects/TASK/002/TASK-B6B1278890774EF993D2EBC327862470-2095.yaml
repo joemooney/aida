@@ -15,7 +15,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T04:34:50.446214143Z
-modified_at: 2026-12-08T22:14:49.785935496Z
+modified_at: 2026-12-08T22:23:34.946277223Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:15e83fe3
@@ -821,6 +821,17 @@ comments:
   created_at: 2026-12-08T22:14:49.785931301Z
   modified_at: 2026-12-08T22:14:49.785931301Z
   session_id: 01a257b6a8bb
+- id: 01a257c1-4b0a-7660-abbc-5d4b8063c1a8
+  author: joe
+  content: |-
+    ADVISOR SIGNOFF 2026-12-08 15:30 MST: brief-TASK-4264-b.md, sha256 0cedfbc81ab3, is signed. Codex lane on dell1, base main, starts only after #5491 is on main, (Refs TASK-4264), one independent review that must be clean. I read the brief and ran nothing.
+    - Size: at most 300 changed lines, tests included. This replaces the 200 in the brief and the 120 of 2026-12-06: the train's check came later, and the list of tests needs the room. 300 is a limit, not a goal.
+    - Doctor's own read is approved as written: one read per PR that has reached the limit; a good answer removes the record, also for a merged or closed PR; a failed one is never counted.
+    - The main checkout must stay clean for Git: the record folder has to be ignored in every project that AIDA sets up, as .aida/gate-ledger is. If it is not yet, add it in the same place.
+  created_at: 2026-12-08T22:23:34.946277223Z
+  modified_at: 2026-12-08T22:23:34.946277223Z
+  session_id: 01a257bb-0ba6-7d42-8077-3a8d5a609a41
+  harness_version: 2.1.340 (Claude Code)
 history:
 - id: 01a2447e-9865-7090-b390-04a207be7c6f
   author: joe
