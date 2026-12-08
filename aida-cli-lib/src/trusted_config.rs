@@ -202,35 +202,43 @@ pub(crate) fn merge_default_branch_sha(project_root: &Path) -> Result<Option<Str
             return Err(format!("could not resolve {reference} to a commit"));
         }
     }
+    // An unusable origin/HEAD can hide a default branch with another name.
+    let origin_head = "refs/remotes/origin/HEAD";
+    if !ref_is_absent(project_root, origin_head) {
+        return Err(format!("{origin_head} names no usable default branch"));
+    }
     Ok(None)
 }
 
-/// A broken ref or a failed Git call is not proof of absence.
+/// A broken ref (reported on stderr) or a failed Git call is no proof of absence.
+/// Tracing is off: `0` also overrides `trace2.*` in the user's Git config.
 fn ref_is_absent(project_root: &Path, reference: &str) -> bool {
-    let mut refs = Command::new("git");
-    refs.arg("-C")
-        .arg(project_root)
-        .args(["for-each-ref", "--format=%(refname)", reference])
-        .env_remove("GIT_TRACE");
+    let run = |args: &[&str]| {
+        let mut cmd = Command::new("git");
+        cmd.arg("-C").arg(project_root).args(args).arg(reference);
+        cmd.envs(GIT_TRACES.map(|key| (key, "0")));
+        scoped_output(cmd).filter(|out| out.stderr.is_empty())
+    };
     // The pattern also lists branches below the name, such as `trunk/next`.
-    scoped_output(refs).is_some_and(|out| {
+    run(&["for-each-ref", "--format=%(refname)"]).is_some_and(|out| {
         out.status.success()
-            && out.stderr.is_empty()
             && !out
                 .stdout
                 .split(|b| *b == b'\n')
                 .any(|name| name == reference.as_bytes())
-    }) && {
-        let mut symref = Command::new("git");
-        symref
-            .arg("-C")
-            .arg(project_root)
-            .args(["symbolic-ref", "--quiet", reference])
-            .env_remove("GIT_TRACE");
-        scoped_output(symref)
-            .is_some_and(|out| out.status.code() == Some(1) && out.stderr.is_empty())
-    }
+    }) && run(&["symbolic-ref", "--quiet"]).is_some_and(|out| out.status.code() == Some(1))
 }
+
+/// Every trace that Git can write to stderr while it reads refs.
+pub(crate) const GIT_TRACES: [&str; 7] = [
+    "GIT_TRACE",
+    "GIT_TRACE_PERFORMANCE",
+    "GIT_TRACE_REFS",
+    "GIT_TRACE_SETUP",
+    "GIT_TRACE2",
+    "GIT_TRACE2_EVENT",
+    "GIT_TRACE2_PERF",
+];
 
 // Unlike the display probe, an unexpected Git exit cannot mean "absent".
 fn findings_symref(project_root: &Path, reference: &str) -> anyhow::Result<Option<String>> {

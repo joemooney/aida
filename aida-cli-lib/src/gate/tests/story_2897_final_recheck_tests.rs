@@ -370,8 +370,12 @@ fn task_2161_absent_origin_main_uses_master_even_under_git_trace() {
     let body = "[landing]\npromote_live_binary_from = 'green-main'\n";
     commit_config(repo, body, "master policy");
     git(repo, &["update-ref", "refs/remotes/origin/master", "HEAD"]);
-    for trace in [None, Some("1")] {
-        let _env = crate::test_env::EnvVarsGuard::apply(&[("GIT_TRACE", trace)]);
+    let config = repo.join("trace.gitconfig");
+    std::fs::write(&config, "[trace2]\n\tnormalTarget = 1\n").unwrap();
+    let mut traces = vec![("GIT_CONFIG_GLOBAL", config.to_str().unwrap())];
+    traces.extend(crate::trusted_config::GIT_TRACES.map(|key| (key, "1")));
+    for (key, value) in traces {
+        let _env = crate::test_env::EnvVarsGuard::apply(&[(key, Some(value))]);
         assert_eq!(
             crate::landing_policy::load_for_merge(repo),
             Ok(crate::landing_policy::from_body(Some(body)))
@@ -391,4 +395,24 @@ fn task_2161_unusable_origin_head_keeps_conventional_fallback() {
     assert_eq!(task_2161_recheck(repo), Ok(()));
     git(repo, &["symbolic-ref", head, "refs/heads/main"]);
     assert_eq!(task_2161_recheck(repo), Ok(()));
+}
+
+// trace:TASK-HOME-2161 | ai:claude
+#[test]
+fn task_2161_unusable_origin_head_without_a_usual_branch_refuses() {
+    let temp = repo_without_origin("trunk");
+    let repo = temp.path();
+    commit_config(repo, "[landing]\nmerger = 'advisor'\n", "trunk policy");
+    git(repo, &["update-ref", "refs/remotes/origin/trunk", "HEAD"]);
+    let head = "refs/remotes/origin/HEAD";
+    let refused = |case: &str| {
+        let (_, why) = task_2161_recheck(repo).expect_err(case);
+        assert!(why.contains(head), "{case}: {why}");
+    };
+    git(repo, &["update-ref", head, "HEAD"]);
+    refused("a plain commit");
+    git(repo, &["symbolic-ref", head, "refs/heads/trunk"]);
+    refused("a branch outside origin");
+    std::fs::write(repo.join(".git").join(head), "garbage\n").unwrap();
+    refused("a damaged file");
 }
