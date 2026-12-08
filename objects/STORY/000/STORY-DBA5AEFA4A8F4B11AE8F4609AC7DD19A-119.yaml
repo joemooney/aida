@@ -1,0 +1,34 @@
+id: 01a253d7-eb6a-76a1-818c-50a00d63f792
+spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-119
+title: 'Review PR-5418: [AI:codex] fix(landing): spare GitHub calls in the red-main report and reread its evidence (Refs TASK-4350)'
+description: |
+  Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a25395`) for branch `task-2144-report-evidence`.
+
+  - PR: <https://github.com/joemooney/aida/pull/5418>
+  - Branch: `task-2144-report-evidence` → `integration`
+
+  ## Slice of (Refs only — not completed by this PR)
+
+  Commit subjects carry `(Refs SPEC-ID)`: this PR is one slice of a spec that a later PR completes. Review this slice against that spec's acceptance criteria.
+
+  - TASK-4350
+
+  ## Acceptance
+
+  - Generate a structured review prompt with `aida review prompt --pr 5418` and verify each spec's acceptance criteria.
+  - Approve and merge, or request changes by spec id.
+  - Mark this story `completed` once the PR is merged.
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-08T04:09:49.162084988Z
+modified_at: 2026-12-08T04:09:49.162084988Z
+req_type: Story
+filed_at:
+  code_sha: 7031031ceb1f61e5e8d9e9abc945ddb69cb61cc4
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: 9ce7f41ef5
+  session: 01a253958fad
