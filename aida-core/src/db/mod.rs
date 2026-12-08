@@ -84,6 +84,8 @@ pub use sqlite_backend::SqliteBackend;
 // trace:TASK-1955 | ai:claude (TASK-2224: the roster primitive takes the lock itself)
 #[cfg(feature = "native")]
 pub(crate) use store_lock::acquire as acquire_store_write_lock;
+#[cfg(feature = "native")]
+pub use store_lock::interrupted_store_merge;
 // trace:TASK-1717 | ai:claude
 #[cfg(feature = "native")]
 pub use store_lock::{

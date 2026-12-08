@@ -2555,6 +2555,9 @@ pub fn ensure_store_write_safe(repo: &Path) -> Result<()> {
         resolve_store_hooks_dir(repo)?;
     }
     if let Some(state) = store_worktree_issue(repo) {
+        if store_merge_issue(repo)?.is_some() {
+            anyhow::bail!("Refusing AIDA store write while a store merge is in progress.");
+        }
         anyhow::bail!(
             "refusing AIDA store write: {state}. Run `git -C {} rebase --continue` to finish recovery or `git -C {} rebase --abort`, then retry the AIDA command",
             repo.display(),
@@ -3083,7 +3086,7 @@ pub(crate) fn store_merge_issue(repo: &Path) -> Result<Option<String>> {
     }
     let pending = merge_head_present(repo).context("could not determine store merge state")?;
     Ok(pending.then(|| format!(
-        "An earlier store merge was interrupted. Save uncommitted store files first (aborting can discard staged changes), then run `git -C {} merge --abort`. With a clean store worktree, run `aida remote reconcile --execute`.",
+        "An earlier store merge was interrupted. Save uncommitted store files outside the store first (aborting can discard staged changes), then run `git -C {} merge --abort`. With a clean store worktree, run `aida remote reconcile --execute`, then restore the saved files.",
         crate::work_binding::shell_quote(&repo.to_string_lossy())
     )))
 }
@@ -3113,7 +3116,7 @@ fn merge_head_present(repo: &Path) -> Result<bool> {
 
 /// True when a merge is currently in progress in `repo` (MERGE_HEAD exists).
 #[cfg(feature = "native")]
-fn merge_in_progress(repo: &Path) -> bool {
+pub fn merge_in_progress(repo: &Path) -> bool {
     merge_head_present(repo).unwrap_or(false)
 }
 

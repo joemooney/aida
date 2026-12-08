@@ -4499,6 +4499,143 @@ host = \"should.not.count\"
         (project, origin, mirror, store)
     }
 
+    // trace:BUG-dba5aefa4a8f4b11ae8f4609ac7dd19a-018 | ai:codex
+    #[test]
+    fn reconcile_waits_for_live_merge_and_recovers_abandoned_merge() {
+        use aida_core::{db, exec_context::Environment, git_ops, object_store, Requirement};
+        use std::io::Write;
+        use std::os::unix::fs::PermissionsExt;
+        use std::time::{Duration, Instant};
+
+        if let Some(project) = Environment::capture().get("BUG_2887_DRY_RUN_PROJECT") {
+            handle_remote_reconcile(Path::new(project), false, true, false).unwrap();
+            return;
+        }
+        if crate::test_env::run_path_isolated_test() {
+            return;
+        }
+        let tmp = tempfile::tempdir().unwrap();
+        let home = tmp.path().join("home");
+        let mut env = crate::test_env::EnvVarsGuard::snapshot(&["AIDA_HOME", "PATH"]);
+        env.set_key("AIDA_HOME", &home);
+        let (project, origin, mirror, store) = reconcile_store(tmp.path(), &home);
+        git_ops::configure_user(&store, "Test", "test@example.invalid").unwrap();
+        let ledger = "schedule/job.yaml";
+        let newer = "last_run: 2026-12-07T12:00:00Z\n";
+        let write_spec = |id: &str| {
+            let mut req = Requirement::new(id.into(), String::new());
+            req.spec_id = Some(id.into());
+            let path = object_store::object_path(&store.join("objects"), id).unwrap();
+            std::fs::create_dir_all(path.parent().unwrap()).unwrap();
+            std::fs::write(&path, serde_yaml::to_string(&req).unwrap()).unwrap();
+            path
+        };
+        std::fs::create_dir(store.join("schedule")).unwrap();
+        commit_file(&store, ledger, "last_run: 2026-12-07T10:00:00Z\n", "base");
+        git(&store, &["checkout", "-qb", "incoming"]);
+        let theirs = write_spec("FR-001");
+        git(&store, &["add", "."]);
+        commit_file(&store, ledger, newer, "incoming");
+        git(&store, &["push", "-q", "origin", "incoming:aida-store"]);
+        git(&store, &["checkout", "-q", STORE_BRANCH]);
+        let ours = write_spec("FR-002");
+        git(&store, &["add", "."]);
+        commit_file(&store, ledger, "last_run: 2026-12-07T11:00:00Z\n", "local");
+        db::with_store_write_lock(&store, || {
+            let mut cmd = crate::test_git::git_command();
+            let args = ["merge", "--no-commit", "incoming"];
+            let out = cmd.current_dir(&store).args(args).output()?;
+            assert_eq!(out.status.code(), Some(1), "{out:?}");
+            Ok(())
+        })
+        .unwrap();
+        let pending = write_spec("FR-003");
+        git(&store, &["add", "objects"]);
+        let gitdir = git_ops::worktree_gitdir_path(&store).unwrap();
+        let read = |path: &Path| std::fs::read(path).unwrap();
+        let specs = [&ours, &theirs, &pending];
+        let snapshot = || {
+            (
+                ["HEAD", "index", "MERGE_HEAD"].map(|name| read(&gitdir.join(name))),
+                git_out(&store, &["show-ref", "--heads"]).unwrap(),
+                [ledger, "objects.yaml"].map(|name| read(&store.join(name))),
+                specs.map(|path| read(path)),
+            )
+        };
+        use crate::doctor_root::collect_doctor_findings as doctor;
+        let findings = || doctor(&project, &Default::default(), Some("store-worktree")).unwrap();
+        let reconcile = || handle_remote_reconcile(&project, true, false, false);
+        let before = snapshot();
+        let error = reconcile().unwrap_err().to_string();
+        assert!(error.contains("store merge was interrupted"), "{error}");
+        assert_eq!(snapshot(), before);
+        let abandoned = findings();
+        let dry_run = || {
+            let test = std::thread::current();
+            let out = Command::new("/proc/self/exe")
+                .args(["--exact", test.name().unwrap(), "--nocapture"])
+                .env("BUG_2887_DRY_RUN_PROJECT", &project)
+                .output()
+                .unwrap();
+            assert_eq!(out.status.code(), Some(2), "{out:?}");
+            let stdout = String::from_utf8(out.stdout).unwrap();
+            serde_json::from_str::<serde_json::Value>(&stdout[stdout.find('{').unwrap()..]).unwrap()
+        };
+        let plan = dry_run();
+        assert_eq!(plan["diverged"], true);
+        let saved = tmp.path().join("saved-spec.yaml");
+        std::fs::copy(&pending, &saved).unwrap();
+        git(&store, &["merge", "--abort"]);
+        assert_eq!(dry_run(), plan);
+        // Pause before Git commits the structurally resolved merge.
+        let fifo = tmp.path().join("release-merge");
+        assert!(Command::new("mkfifo")
+            .arg(&fifo)
+            .status()
+            .unwrap()
+            .success());
+        let mut opts = std::fs::File::options();
+        let mut release = opts.read(true).write(true).open(&fifo).unwrap();
+        let wrapper = tmp.path().join("git");
+        std::fs::write(&wrapper, format!(
+            "#!/bin/sh\ncase \"$*\" in *' commit --no-edit') timeout 30 head -n 1 < '{}' || exit $?;; esac\nexec /usr/bin/git \"$@\"\n", fifo.display()
+        )).unwrap();
+        std::fs::set_permissions(wrapper, std::fs::Permissions::from_mode(0o755)).unwrap();
+        let mut path = tmp.path().as_os_str().to_os_string();
+        path.push(":");
+        path.push(Environment::capture().get("PATH").unwrap_or_default());
+        env.set_key("PATH", path);
+        let wait_for = |ready: &dyn Fn() -> bool| {
+            let deadline = Instant::now() + Duration::from_secs(15);
+            while !ready() {
+                assert!(Instant::now() < deadline, "merge or contention timeout");
+                std::thread::yield_now();
+            }
+        };
+        std::thread::scope(|scope| {
+            let first = scope.spawn(reconcile);
+            wait_for(&|| gitdir.join("MERGE_HEAD").is_file());
+            let before = db::store_write_lock_contended_for(&store);
+            let second = scope.spawn(reconcile);
+            wait_for(&|| db::store_write_lock_contended_for(&store) > before);
+            assert!(findings().is_empty());
+            assert!(!second.is_finished());
+            writeln!(release, "continue").unwrap();
+            first.join().unwrap().unwrap();
+            second.join().unwrap().unwrap();
+        });
+        std::fs::copy(&saved, &pending).unwrap();
+        assert_eq!(specs.map(|path| read(path)), before.3);
+        assert_eq!(read(&store.join(ledger)), newer.trim_end().as_bytes());
+        let landed = git_ops::head_sha(&store).unwrap();
+        assert_eq!(tip(&origin, STORE_BRANCH).unwrap(), landed);
+        assert_eq!(tip(&mirror, STORE_BRANCH).unwrap(), landed);
+        assert_eq!(abandoned.len(), 1, "{abandoned:?}");
+        assert_eq!(abandoned[0].id, "store-worktree-interrupted-merge");
+        assert!(error.contains(&abandoned[0].action) && !abandoned[0].safe_heal);
+        assert!(error.contains("then restore the saved files"), "{error}");
+    }
+
     // The consent gate flags only emails a receiving hub lacks: one already on
     // every hub passes; a new one is still refused, named with its hubs.
     // trace:BUG-2759 | ai:claude

@@ -735,7 +735,7 @@ mod tests {
                 digest_local_to_canonical(&store, root.path()).unwrap_err(),
                 git_ops::commit_pending_store_changes_on_host(&store).unwrap_err(),
             ] {
-                let expected = format!("Refusing AIDA store write. Nothing was written. An earlier store merge was interrupted. Save uncommitted store files first (aborting can discard staged changes), then run `git -C {} merge --abort`. With a clean store worktree, run `aida remote reconcile --execute`.", store.display());
+                let expected = format!("Refusing AIDA store write. An earlier store merge was interrupted. Save uncommitted store files outside the store first (aborting can discard staged changes), then run `git -C {} merge --abort`. With a clean store worktree, run `aida remote reconcile --execute`, then restore the saved files.", store.display());
                 assert_eq!(error.to_string(), expected);
             }
             assert_eq!(snapshot(), before);

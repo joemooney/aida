@@ -424,6 +424,24 @@ fn probe_blocked_cache_holder(root: PathBuf) -> Receiver<crate::io_pressure::Blo
     rx
 }
 
+/// Check an existing store writer lock without waiting, creating it, or running redo.
+// trace:BUG-dba5aefa4a8f4b11ae8f4609ac7dd19a-018 | ai:codex
+pub fn interrupted_store_merge(root: &Path) -> Option<String> {
+    use fs2::FileExt;
+    use std::os::unix::fs::OpenOptionsExt;
+    // A merge started by a store writer leaves the coordination file behind.
+    let file = File::options()
+        .read(true)
+        .custom_flags(libc::O_NOFOLLOW | libc::O_NONBLOCK)
+        .open(store_write_lock_path(root))
+        .ok()?;
+    if !file.metadata().ok()?.is_file() {
+        return None;
+    }
+    file.try_lock_exclusive().ok()?;
+    crate::git_ops::store_merge_issue(root).ok().flatten()
+}
+
 /// Acquire the store write lock for the git store rooted at `root`.
 // trace:BUG-1612 | ai:claude
 pub(crate) fn acquire(root: &Path) -> Result<StoreWriteGuard> {
@@ -623,7 +641,7 @@ fn acquire_until(
     // keeps transactions free to finish a merge they started under this lock.
     // trace:BUG-dba5aefa4a8f4b11ae8f4609ac7dd19a-018 | ai:codex
     if let Some(issue) = crate::git_ops::store_merge_issue(root)? {
-        anyhow::bail!("Refusing AIDA store write. Nothing was written. {issue}");
+        anyhow::bail!("Refusing AIDA store write. {issue}");
     }
     ensure_lock_excluded(root);
     let _ = record_holder(root);
