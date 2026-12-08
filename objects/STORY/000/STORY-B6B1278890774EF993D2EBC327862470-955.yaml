@@ -1,0 +1,36 @@
+id: 01a255c8-e188-75a0-b8ba-29b33a1a4eb4
+spec_id: STORY-b6b1278890774ef993d2ebc327862470-955
+title: 'Review PR-5458: [AI:claude] chore(integration): land mode changes nothing when the project''s config can''t be trusted [promotion 122] (Refs TASK-4357)'
+description: |
+  Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a1d5e4`) for branch `promote/integration-122`.
+
+  - PR: <https://github.com/joemooney/aida/pull/5458>
+  - Branch: `promote/integration-122` → `main`
+
+  ## Slice of (Refs only — not completed by this PR)
+
+  Commit subjects carry `(Refs SPEC-ID)`: this PR is one slice of a spec that a later PR completes. Review this slice against that spec's acceptance criteria.
+
+  - TASK-4357
+
+  ## Acceptance
+
+  - Generate a structured review prompt with `aida review prompt --pr 5458` and verify each spec's acceptance criteria.
+  - Approve and merge, or request changes by spec id.
+  - Mark this story `completed` once the PR is merged.
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-08T13:12:38.024199914Z
+modified_at: 2026-12-08T13:12:38.024199914Z
+req_type: Story
+filed_at:
+  code_sha: 3adc3ca8ed298aa89ed7376559fd8d2baa7a00b4
+  branch: integration
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: b55d9d2f61b
+  vendor: claude
+  session: 01a255c1-03e7-7d12-a40b-94d863d9e2f2
+  harness_version: 2.1.339 (Claude Code)
