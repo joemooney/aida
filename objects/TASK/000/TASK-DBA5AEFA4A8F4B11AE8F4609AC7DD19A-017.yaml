@@ -22,7 +22,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T21:57:48.006192240Z
-modified_at: 2026-12-08T23:29:21.359350652Z
+modified_at: 2026-12-08T23:30:09.798572694Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:03f7ac5c
@@ -1249,6 +1249,24 @@ comments:
   created_at: 2026-12-08T23:29:21.359346687Z
   modified_at: 2026-12-08T23:29:21.359346687Z
   session_id: 01a257fa5e2a
+- id: 01a257fe-4086-7f71-aff9-c677196bf886
+  author: joe
+  content: |-
+    ADVISOR RULING 2026-12-08 16:35 MST, #5522 at 20245c2acba (promotion 127d, TASK-4341). I read the final verdict and the test script; I ran nothing.
+
+    The one blocking finding is right, and it is only about the new test script: tests/test_git_guardrails_parse.sh fails if the AIDA checkout it runs in has a space or a non-ASCII character in its path. The guard itself is not affected. All other findings are deferred; most are already listed on TASK-4341.
+
+    #5522 does not land on my ruling: the guard needs a clean independent review, or Joe's own decision on this PR.
+
+    Fix, tests only, by the integration seat, one commit on integration with (Refs TASK-4341), at most 20 changed lines:
+    1. The row "unquoted and backslash-escaped space" escapes the whole path for the shell and keeps its backslash spelling.
+    2. check_rm sends literal UTF-8 (ensure_ascii=False). The explicit case for the Unicode escape stays.
+    Proof: the script passes in an ordinary checkout, and in one whose path, outside the temporary folders, has both a space and a non-ASCII character. The old script fails there. The hook itself does not change.
+    My ruling is enough to merge this fix into integration after its fast CI. Then promotion 127e replaces #5522 and gets a clean review and full CI, unless Joe decides #5522 first. #5522 stays open until then; nobody pushes to it.
+  created_at: 2026-12-08T23:30:09.798572694Z
+  modified_at: 2026-12-08T23:30:09.798572694Z
+  session_id: 01a257dd-0ceb-7ca2-8269-1319713a95fb
+  harness_version: 2.1.340 (Claude Code)
 history:
 - id: 01a24d6f-0e87-7060-b4e7-b931275ce50f
   author: joe
