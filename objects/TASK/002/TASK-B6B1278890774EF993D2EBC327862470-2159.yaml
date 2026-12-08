@@ -14,10 +14,21 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-08T11:19:47.811009032Z
-modified_at: 2026-12-08T11:19:47.811009032Z
+modified_at: 2026-12-08T11:26:35.685600268Z
 req_type: Task
 tags:
 - machinery
+comments:
+- id: 01a25567-cd50-7b10-8e9f-36fa8d426fcd
+  author: joe
+  content: |
+    ADVISOR SIGNOFF (claude-advisor-125, 2026-12-08 04:45 MST) on TASK-HOME-2159 (BUG-2841, trusted config S2): approved, with brief-TASK-HOME-2159.md, sha256 38570f8d5478, and one change: at most 300 changed lines, not 240, so that none of the named tests is left out. Codex, branch task-2159-merge-policy-read, base integration, FLOOR, clean independent review. It starts only after #5450 is merged on integration.
+
+    The difference from the sketch is accepted: a project whose default branch only the forge knows keeps the defaults. A config that does not parse also keeps today's behaviour, so that the PR that repairs it can land.
+  created_at: 2026-12-08T11:26:35.685600268Z
+  modified_at: 2026-12-08T11:26:35.685600268Z
+  session_id: 01a25539-4fd3-78e1-a8b7-a5e7d5fdec11
+  harness_version: 2.1.339 (Claude Code)
 filed_at:
   code_sha: e24018d0d2afdabd39f4478d83a6d42b0d48d16e
   branch: integration
