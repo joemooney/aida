@@ -24,7 +24,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T16:28:00.527185Z
-modified_at: 2026-12-08T13:50:44.542394579Z
+modified_at: 2026-12-08T14:02:09.902502828Z
 req_type: Bug
 tags:
 - area:mailbox
@@ -648,6 +648,13 @@ comments:
   created_at: 2026-12-08T13:53:24.738060380Z
   modified_at: 2026-12-08T13:53:24.738060380Z
   session_id: 01a255eb842b
+- id: 01a255f6-3b48-71b1-a242-46f1b8ab4122
+  author: joe
+  content: 'ADVISOR SIGNOFF for the fix round of #5461 (BUG-2892 slice 1d), 2026-12-08 07:08 MST: brief-BUG-2892-s1d-r2.md, sha256 02c1519f1115. The blocking finding at 6c3fec3e529 is a real step back from main and is the only thing in this round; the two deferred findings stay open here. At most 380 changed lines for the whole PR (this replaces 350). Codex, branch bug-2892-name-limits, base main, one further commit, no force push. Afterwards one independent review, then full CI.'
+  created_at: 2026-12-08T14:02:09.902502828Z
+  modified_at: 2026-12-08T14:02:09.902502828Z
+  session_id: 01a2557f-3c07-7443-ba2d-4ab7161c0eb3
+  harness_version: 2.1.339 (Claude Code)
 history:
 - id: 01a25158-8e13-79b2-b861-9e3ccfb406f1
   author: joe
