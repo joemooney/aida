@@ -15,7 +15,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-08T05:19:17.686513391Z
-modified_at: 2026-12-08T10:50:23.266199633Z
+modified_at: 2026-12-08T10:56:11.013924117Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:1dbd41a7
@@ -213,6 +213,19 @@ comments:
   created_at: 2026-12-08T10:50:23.266194162Z
   modified_at: 2026-12-08T10:50:23.266194162Z
   session_id: 01a2553f-03b3-7e13-866b-636ee6b4f1c8
+  harness_version: 2.1.339 (Claude Code)
+- id: 01a2554b-f5bb-7d90-a677-98f248fc9568
+  author: joe
+  content: |
+    ADVISOR SIGNOFF (claude-advisor-125, 2026-12-08 04:00 MST) on TASK-4355: brief-TASK-4355-conditions.md, sha256 67e80280d6ca, with one change that wins over the brief: at most 190 changed lines, not 130, so that none of the named tests is left out. Codex, branch task-4355-loop-conditions, base integration, clean independent review. The loop still gets no caller.
+
+    Confirmed:
+    1. Signals 32 and 33 are unblocked with the raw system call, on Linux only. macOS must keep compiling.
+    2. A SIGINT sent only to the loop's process is passed on to the launch. Accepted limit: a SIGINT sent with kill to the whole group reaches the launch twice.
+    3. A launch that reports the next spec and then dies by a signal: the signal wins, the next launch does not start, and one line names the spec that was not started.
+  created_at: 2026-12-08T10:56:11.013924117Z
+  modified_at: 2026-12-08T10:56:11.013924117Z
+  session_id: 01a25539-4fd3-78e1-a8b7-a5e7d5fdec11
   harness_version: 2.1.339 (Claude Code)
 history:
 - id: 01a25418-6bfc-7ba3-bcae-f3eb048ad39f
