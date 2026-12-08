@@ -51,7 +51,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T07:13:26.687898690Z
-modified_at: 2026-12-08T03:11:23.903618150Z
+modified_at: 2026-12-08T03:11:37.040782593Z
 req_type: Story
 comments:
 - id: 01a24f6f-8357-7ad0-b8f9-bbd1c8ad92ee
@@ -213,6 +213,20 @@ comments:
     Not in this round, a note for slice 1b: the mirror list of the primary checkout is not checked when the command runs in a linked checkout.
   created_at: 2026-12-08T03:11:23.903618150Z
   modified_at: 2026-12-08T03:11:23.903618150Z
+  session_id: 01a25372-48bb-7143-a737-3e2f382ed60e
+  harness_version: 2.1.339 (Claude Code)
+- id: 01a253a2-a1ba-71a2-8fe7-3fcdaca78d25
+  author: joe
+  content: |-
+    ADVISOR RULING for STORY-HOME-926 (STORY-3586) slice 1a, PR #5385 at 7e1ed53cbf9 (advisor seat, 2026-12-07 20:12 MST).
+    The operator (Joe) allowed ONE more small fix round for this PR on 2026-12-07 20:08 MST (question: one more round each for #5378, #5381, #5384 and #5385; answer: "yes"). It is the last one: if the review after it refuses again for a reason that blocks, the PR is closed and the branch kept.
+    Same branch, same PR, one normal commit on top, no force, title and commit subject with (Refs). Merge the base only if there is a conflict. Independent review after publish.
+    Codex, base main, at most 150 changed lines.
+    1. The child writes to exactly the store that the parent checked. The path is passed on unchanged, also if a folder name ends in a space, and the child refuses if it cannot use exactly this path. Do not change how AIDA_STORE is read for other commands, unless the PR text shows that nothing else depends on the trimming. Test with two stores whose names differ only in the space at the end.
+    2. Repeating an operation that is already published returns its saved receipt in an unmarked clone, as on main, and starts no writer. The checks of the mark and the journal stay in front of every new write. Test for create and for comment.
+    Not in this round, a note for slice 1b: the mirror list of the primary checkout is not checked when the command runs in a linked checkout.
+  created_at: 2026-12-08T03:11:36.890724553Z
+  modified_at: 2026-12-08T03:11:36.890724553Z
   session_id: 01a25372-48bb-7143-a737-3e2f382ed60e
   harness_version: 2.1.339 (Claude Code)
 history:
