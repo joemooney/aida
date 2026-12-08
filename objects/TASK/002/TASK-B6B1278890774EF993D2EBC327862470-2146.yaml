@@ -21,7 +21,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T19:44:05.519431629Z
-modified_at: 2026-12-08T20:48:23.946801930Z
+modified_at: 2026-12-08T20:53:53.063718067Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:0bf2087f
@@ -1023,6 +1023,18 @@ comments:
   created_at: 2026-12-08T20:48:23.946797486Z
   modified_at: 2026-12-08T20:48:23.946797486Z
   session_id: 01a257679c8e
+- id: 01a2576f-2bf2-7522-b5d4-d721c2613ca0
+  author: joe
+  content: |-
+    ADVISOR RULING 2026-12-08 14:00 MST, #5492 at 85cbf1d4a77 (TASK-4346), after the second review asked for changes. I read the findings; I ran nothing.
+
+    The PR does not land over the refusal. If a session's thread.lock is a hard link to one of the watcher's lock files, `--recover` and a single pass now refuse that session even when no watcher holds the file. On main they work. The case is rare, but it is a step back from main, so the operator's ruling for minor findings does not cover it.
+
+    Its one fix round is used, so the operator decides whether it gets one last small correction: only the watcher checks, against the files it holds open (this also fixes F2), with tests for recovery and for the single pass. At most 150 changed lines for the whole PR, one commit, then one independent review. Until then: prepare locally, push nothing. F3 and F4 stay notes here. #5478 keeps waiting for this PR.
+  created_at: 2026-12-08T20:53:53.063718067Z
+  modified_at: 2026-12-08T20:53:53.063718067Z
+  session_id: 01a2575e-5e7a-7732-b417-93854e14fdd5
+  harness_version: 2.1.339 (Claude Code)
 history:
 - id: 01a2520a-4bc9-7cc0-80ed-769fcabd94b7
   author: joe
