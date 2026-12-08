@@ -137,6 +137,8 @@ holder or name a non-pool role in this machine's role catalog.
 `aida role scaffold` installs the standard roles. Startup prints the
 destination, and the lane checks again at exit. If it can no longer
 resolve either destination, it queues for the seat and warns.
+Without a known holder, an incomplete registry scan refuses pickup and
+keeps any exiting lane's alert addressed to the seat.
 Role mail arrives after both hosts sync and is visible to every reader of
 that role on the other host, subject to a complete local delivery-record
 scan (including the default 512-worktree limit).

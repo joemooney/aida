@@ -768,6 +768,10 @@ mod tests {
             let warnings = String::from_utf8_lossy(&output.stderr);
             assert!(warnings.contains("queued for seat:implementer; nobody may read it"));
             assert!(warnings.contains("queued for seat:product; nobody may read it"));
+            assert!(warnings.contains("recipient registry could not be read completely"));
+            assert!(warnings.contains("could not deliver no-work alert"));
+            assert!(!warnings.contains("queued for seat:advisor"));
+            assert!(!warnings.contains("queued for 'seat:advisor'"));
             return;
         }
         for (name, after_pickup, destination) in [
@@ -775,6 +779,8 @@ mod tests {
             ("product", "left", "product"),
             ("implementer", "left", "seat:implementer"),
             ("product", "unreadable", "seat:product"),
+            ("product", "damaged", "seat:product"),
+            ("advisor", "write-failure", "seat:advisor"),
         ] {
             let tmp = tempfile::tempdir().unwrap();
             let root = tmp.path();
@@ -799,6 +805,14 @@ mod tests {
             std::fs::remove_file(&agents).unwrap();
             std::fs::create_dir(&agents).unwrap();
             let holder = agents.join("holder.toml");
+            std::fs::write(&holder, "[").unwrap();
+            let error = begin(name).err().unwrap().to_string();
+            assert!(error.contains("could not be read completely"), "{error}");
+            assert!(error.contains("holder.toml"), "{error}");
+            assert!(!root.join(".aida/lane-results").exists());
+            if after_pickup == "held" {
+                std::fs::write(agents.join("unrelated.toml"), "[").unwrap();
+            }
             let identity =
                 aida_core::proc_identity::ProcIdentity::capture(std::process::id()).unwrap();
             std::fs::write(&holder, format!(
@@ -812,11 +826,17 @@ mod tests {
             );
             attempt.started(123);
             if after_pickup != "held" {
-                std::fs::remove_file(holder).unwrap();
+                std::fs::remove_file(&holder).unwrap();
             }
             if after_pickup == "unreadable" {
                 std::fs::remove_dir(&agents).unwrap();
                 std::fs::write(agents, "").unwrap();
+            }
+            if matches!(after_pickup, "damaged" | "write-failure") {
+                std::fs::write(&holder, "[").unwrap();
+            }
+            if after_pickup == "write-failure" {
+                std::fs::write(crate::mailbox_store::mailbox_dir(root), "").unwrap();
             }
             finish_attempt(
                 &attempt,
@@ -828,6 +848,9 @@ mod tests {
                 &RefCell::new(None),
             )
             .unwrap();
+            if after_pickup == "write-failure" {
+                continue;
+            }
             let messages = crate::mailbox_store::read_local_messages(root).unwrap();
             assert_eq!(messages.len(), 1);
             assert_eq!(

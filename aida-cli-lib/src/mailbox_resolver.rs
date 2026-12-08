@@ -18,6 +18,7 @@ pub struct RecipientDirectory {
     // trace:STORY-1843 | ai:claude
     relay_runs: Vec<crate::relay_mail::AcceptingRun>,
     warnings: Vec<String>,
+    skipped_registry_record: Option<String>,
 }
 
 #[derive(Debug)]
@@ -243,6 +244,7 @@ impl RecipientDirectory {
                 agents.push(record);
             }
         }
+        let skipped_registry_record = warnings.first().cloned();
         let namespace = agent_registry::current_pid_namespace();
         let mut live_ids = BTreeSet::new();
         let mut unknown_ids = BTreeSet::new();
@@ -283,6 +285,7 @@ impl RecipientDirectory {
             unknown_ids,
             relay_runs,
             warnings,
+            skipped_registry_record,
         })
     }
 
@@ -376,6 +379,11 @@ impl RecipientDirectory {
             if holder.reader_notice.is_some() {
                 return Ok(holder);
             }
+        }
+        if let Some(warning) = &self.skipped_registry_record {
+            bail!(
+                "--report-to {seat}: recipient registry could not be read completely ({warning})"
+            );
         }
         let name = &seat["seat:".len()..];
         if self.roles.contains_key(name) && !agent_registry::is_pool_role(name) {
