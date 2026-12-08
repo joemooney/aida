@@ -21,7 +21,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T14:42:57.380689577Z
-modified_at: 2026-12-08T05:40:04.025253310Z
+modified_at: 2026-12-08T06:21:14.464351386Z
 req_type: Task
 tags:
 - landing
@@ -359,6 +359,27 @@ comments:
   modified_at: 2026-12-08T04:23:30.338378908Z
   session_id: 01a253bd-6250-7ac2-829e-8f699ed4a8a0
   harness_version: 2.1.339 (Claude Code)
+- id: 01a25450-3e17-7762-893f-00b12937dfca
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: cd283422b57037309dbcfd0e7d0b16a1b7d8a4fa. Reviewed the origin/main merge-base diff, the origin/integration PR slice, the pending patch against HEAD, and the worktree for untracked additions. The launcher’s integration merge is already in HEAD.
+
+    - AC1 [evidence: behavioral-test]. The mode check still returns before the report lock or state and journal reads. The isolation test at aida-cli-lib/src/tests/story_2897_fix_report_tests.rs:130 covers off, rejected queue mode, and ordinary watch recovery despite a report-side error.
+    - AC2 [evidence: behavioral-test]. The regressions at aida-cli-lib/src/tests/story_2897_fix_report_tests.rs:335, :521 and :539 exercise quota refusal before each scan and at commit boundaries, saving the episode before the first CI read, saving the pinned wait before the second scan, and going due immediately after a newer pending commit arrives. The existing timing, cancellation, green and wait-reset cases retain their assertions.
+    - AC3 [evidence: behavioral-test]. Closure budget is checked before closing CI at aida-cli-lib/src/main_watch_fix_report.rs:296, with the proof and replacement cases at aida-cli-lib/src/tests/story_2897_fix_report_tests.rs:365. If the close lacks proof, a replacement episode survives without a cleared event. Without a replacement, the close remains retryable. The fresh host, policy, tip, and changed-CI checks are exercised by the existing suite.
+    - AC4 [evidence: behavioral-test]. The journal failure cases at aida-cli-lib/src/tests/story_2897_fix_report_tests.rs:255 and existing-due-event recovery at :505 cover idempotence. The current report slice is journal-only. Report mail remains deferred.
+
+    The adversarial pass checked exact SHA and Actions status comparisons, malformed and missing JSON or quota fields, one and multiple budget reads, repeated Actions rows, missing or malformed report files, and failure before or during clearance. The registered host policy and fresh evidence checks still gate event emission. The expanded tests check refusals without weakening existing coverage.
+
+    Findings 3, 4, 5, and 7 remain open before report activation under the advisor ruling. The report remains off.
+
+    The report filter passed all 10 tests on the patch. The same filter with the reviewed report implementation from 6aa2867640a reproduced four failures covering the missing episode file, replacement after a closing-quota refusal, clearance after the first CI read failed, and preserving the wait after a second-round stop. All 56 CI guard tests, 75 gate-path and command-registry tests, 48 FAST gates, the 371-test ratchet manifest, seven structural checks, formatting, and whitespace checks passed.
+  created_at: 2026-12-08T06:21:14.464351386Z
+  modified_at: 2026-12-08T06:21:14.464351386Z
+  session_id: 01a25429fd81
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a250f6-2c6c-7c90-85fe-c6d6b66c080c
   author: joe
