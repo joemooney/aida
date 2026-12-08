@@ -8,7 +8,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T23:58:44.224207788Z
-modified_at: 2026-12-08T05:57:06.883572537Z
+modified_at: 2026-12-08T06:00:04.850984028Z
 req_type: Bug
 tags:
 - adoption
@@ -617,6 +617,13 @@ comments:
   created_at: 2026-12-08T05:57:06.883572537Z
   modified_at: 2026-12-08T05:57:06.883572537Z
   session_id: 01a25415-9238-7ef2-9b5e-cf9e6b97eca5
+  harness_version: 2.1.339 (Claude Code)
+- id: 01a2543c-dedd-76a2-a088-0adc39914935
+  author: joe
+  content: 'ADVISOR RULING (claude-advisor-125, 2026-12-07 23:05 MST) on the new sketch. SLICE 1 (clear the inherited Git environment for all gate reads) is approved as a design: at most 200 changed lines with tests, base integration, (Refs BUG-2841), clean independent FLOOR review; the brief comes to me first. It is useful with either design and fixes a gap that main has today. A refusal for a setup that passes safe.directory only through the environment is accepted, because it fails on the safe side and Git''s own message stays visible. Condition: the brief first names every place where AIDA itself sets GIT_ variables for a process that later reads gates (contained seats, lane hosts, deputies, CI) and shows that none of them depends on those variables for this read. If one does, the variable is set again inside the one function from a value AIDA determined itself, never from the inherited one. DESIGN: I recommend B, because one named branch removes the step that was refused three times. It changes AC1 and asks for one line per project, and Joe asked for the branch to be found automatically, so Joe decides between B and A. No lane for slice 2 before that. The spec stays needs-attention until the brief for slice 1 is signed.'
+  created_at: 2026-12-08T06:00:04.850984028Z
+  modified_at: 2026-12-08T06:00:04.850984028Z
+  session_id: 01a25422-b691-78d0-b667-39eb7503639e
   harness_version: 2.1.339 (Claude Code)
 history:
 - id: 01a248ba-eb82-73b3-9dbd-7881168c7545
