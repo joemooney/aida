@@ -644,6 +644,71 @@ fn bug_2841_replacement_refs_cannot_change_the_committed_gates() {
     assert_eq!(ops, [GateOp::Dispatch].into());
 }
 
+/// The shallow file hides the real merge base. An older common commit, reached
+/// through a merge, already has the held branch's version of protected.txt.
+// trace:BUG-2841 | ai:claude
+#[test]
+fn bug_2841_shallow_file_cannot_shorten_the_history() {
+    if run_path_isolated_test() {
+        return;
+    }
+    let repo = repo_with_committed_gates(r#"["dispatch"]"#);
+    let root = repo.path();
+    let commit = |file: &str, body: &str| {
+        std::fs::write(root.join(file), body).unwrap();
+        git(root, &["add", file]);
+        git(root, &["commit", "-qm", file]);
+    };
+    commit("protected.txt", "held version");
+    git(root, &["branch", "side"]);
+    commit("protected.txt", "main version");
+    git(root, &["branch", "tip"]);
+    git(root, &["switch", "-q", "side"]);
+    commit("side.txt", "side");
+    git(root, &["switch", "-qc", "held", "tip"]);
+    commit("held.txt", "held");
+    let shallow = root.join(".git/shallow");
+    let boundary = std::fs::read(root.join(".git/refs/heads/held")).unwrap();
+    git(root, &["merge", "-q", "--no-edit", "side"]);
+    commit("protected.txt", "held version");
+    std::fs::write(&shallow, boundary).unwrap();
+
+    let diff = |mut cmd: std::process::Command| {
+        let cmd = cmd.current_dir(root);
+        let out = cmd.args(["diff", "--name-only", "tip...held"]).output();
+        String::from_utf8(out.unwrap().stdout).unwrap()
+    };
+    let misled = diff(crate::test_git::git_command());
+    assert_eq!(misled, "held.txt\nside.txt\n", "plain Git is misled");
+    for value in [None, Some(""), shallow.to_str()] {
+        let _env = EnvVarsGuard::apply(&[("GIT_SHALLOW_FILE", value)]);
+        let full = diff(crate::gate::mandate_gates::gate_git_command(root));
+        assert_eq!(full, "held.txt\nprotected.txt\nside.txt\n", "{value:?}");
+    }
+}
+
+// trace:BUG-2841 | ai:claude
+#[test]
+fn bug_2841_committed_gates_are_read_in_a_shallow_clone() {
+    use crate::gate::mandate_gates::{committed_layer, load_human_gates_at, COMMITTED_REF};
+    let source = repo_with_committed_gates(r#"["dispatch"]"#);
+    let root = source.path();
+    git(root, &["commit", "-q", "--allow-empty", "-m", "newer"]);
+    let url = format!("file://{}", root.display());
+    git(
+        root,
+        &["clone", "-q", "--depth=1", "-b", "main", &url, "clone"],
+    );
+    let clone = root.join("clone");
+    assert!(clone.join(".git/shallow").exists());
+    assert_eq!(
+        committed_layer(&clone).unwrap().ops,
+        [GateOp::Dispatch].into()
+    );
+    let gates = load_human_gates_at(&clone, COMMITTED_REF).unwrap();
+    assert!(gates.gates(GateOp::Dispatch));
+}
+
 // trace:BUG-2841 | ai:codex
 #[cfg(unix)]
 #[test]
