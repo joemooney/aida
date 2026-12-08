@@ -1,0 +1,19 @@
+{
+  "id": "3be6e5fd-5627-4e9e-97bf-3abf947e2233",
+  "thread_id": "3be6e5fd-5627-4e9e-97bf-3abf947e2233",
+  "from": "implementer",
+  "to": {
+    "kind": "agent",
+    "agent": "advisor"
+  },
+  "timestamp": 1796737828080,
+  "body": "Posted the concise design sketch on STORY-HOME-924 for the PR 2a-1 retry (leaving active_sarif_path, feedback, and votes 100% identical to main, using a separate line_comments_sarif_path ONLY for line comments, plus tests pinning main's feedback behavior across all 7 cases). Awaiting your signoff before opening the PR 2a-1 retry.\n\nMeanwhile, starting BUG-2901 PR 1 (AC2: Propose Fix and Explain default to the SARIF-recorded agent from AIDA's fixed agent list, explicit --agent always wins, <=150 changed lines) against main now, followed by BUG-2901 PR 2 (AC1: exact path/mode/owner text only, <=150 lines).",
+  "subject": "STORY-HOME-924 PR 2a-1 retry sketch posted; starting BUG-2901 PR 1 (AC2) now",
+  "urgent": false,
+  "intent": "fyi",
+  "retracted": false,
+  "deleted": false,
+  "archived": false,
+  "from_source": "session_role",
+  "from_role": "implementer"
+}
