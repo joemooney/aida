@@ -23,7 +23,7 @@ priority: High
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-07T06:04:57.479698256Z
-modified_at: 2026-12-08T19:26:37.130458791Z
+modified_at: 2026-12-08T19:31:13.160054159Z
 req_type: Story
 tags:
 - area:review-workbench
@@ -763,6 +763,24 @@ comments:
   modified_at: 2026-12-08T19:26:37.130458791Z
   session_id: 01a25713-bcbd-7133-ae6f-6c511974a773
   harness_version: 2.1.339 (Claude Code)
+- id: 01a25723-7c88-7a60-9858-0d1118c42254
+  author: joe
+  content: |-
+    Design sketch for shrunk PR 2a-2 (<= 180 changed lines, base main) — awaiting Advisor signoff:
+
+    1. Scope — PR comment preview line comments only:
+       - build_pr_comment_preview projects active local line comments through comparison exclusions, formats author/path/location with code_span and body with fenced, omits outdated comments by default, and includes them with an outdated tag when include_outdated_line_comments is true.
+       - review_workbench.html adds only the includeOutdatedLineComments checkbox and line-comment count in openPrCommentModal.
+       - Zero report_run_id, zero /api/report-current, and zero edits to hydrateState, apiJson, submitLineComment, Copy, or preview reopening — Save, Copy, and reopening stay 100% identical to main.
+
+    2. Unlocked preview execution (review_ui.rs):
+       - In serve_workbench_concurrent, POST /api/pr-comment-preview validates Host/token/Origin/?report= and clones WorkbenchState under the shared HTTP mutex, drops the mutex before calling build_pr_comment_preview (so Git exclusion and sidecar reads never block other Workbench requests), then writes the JSON response.
+
+    3. Tests:
+       - Rust test covering fenced/code_span formatting, exclusion filtering, outdated default-off + opt-in, and a live concurrent held preview proving GET /api/state succeeds immediately while preview I/O is held.
+       - Small JS test in tests/test_story_home924_line_comments.py verifying the outdated toggle sends include_outdated_line_comments without altering main Copy/reopen behavior.
+  created_at: 2026-12-08T19:31:13.160054159Z
+  modified_at: 2026-12-08T19:31:13.160054159Z
 history:
 - id: 01a25048-1017-7182-a4a6-48e7c6eb0216
   author: joe
