@@ -431,9 +431,24 @@ pub(crate) struct ThreadState {
 impl ThreadState {
     pub(crate) fn open(state_root: &Path, thread: &str) -> Result<Self> {
         use fs2::FileExt;
+        use std::os::unix::fs::MetadataExt;
         let dir = state_root.join(thread);
         private_dir(&dir)?;
         let lock = lock_file(&dir.join("thread.lock"))?;
+        // A watcher holds these for its lifetime: waiting for the same file never ends.
+        // trace:TASK-4346 | ai:claude
+        let own = lock.metadata()?;
+        for name in ["watch.lock", "serve.lock"] {
+            match std::fs::symlink_metadata(state_root.join(name)) {
+                Ok(held) => anyhow::ensure!(
+                    (held.dev(), held.ino()) != (own.dev(), own.ino()),
+                    "thread.lock is a hard link to {name}; remove {}/thread.lock",
+                    dir.display()
+                ),
+                Err(e) if e.kind() == std::io::ErrorKind::NotFound => {}
+                Err(e) => return Err(e).with_context(|| format!("checking {name}")),
+            }
+        }
         lock.lock_exclusive()
             .context("locking the thread's mail-wake state")?;
         Ok(Self { dir, _lock: lock })

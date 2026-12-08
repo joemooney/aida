@@ -293,14 +293,20 @@ fn task_4346_run_serves_only_as_a_lasting_watcher() {
         batch_seconds: 0.0,
         once: true,
     };
-    run(&opts).unwrap();
+    let (done, finished) = std::sync::mpsc::channel();
+    std::thread::spawn(move || {
+        run(&opts).unwrap();
+        done.send(opts).unwrap();
+    });
+    let limit = Duration::from_secs(20);
+    opts = finished.recv_timeout(limit).expect("one pass returns");
     assert!(state.join("watch.lock").is_file());
     assert!(!state.join("serve.lock").exists());
 
     // The loop never returns; it ends with this test's own process.
     opts.once = false;
     let watcher = std::thread::spawn(move || run(&opts));
-    let deadline = std::time::Instant::now() + Duration::from_secs(20);
+    let deadline = std::time::Instant::now() + limit;
     while !watcher_running(project) {
         assert!(!watcher.is_finished(), "{:?}", watcher.join());
         assert!(std::time::Instant::now() < deadline, "serve.lock not held");
@@ -318,6 +324,45 @@ fn task_4346_second_hard_link_does_not_stop_the_watcher() {
     std::fs::hard_link(&path, state.join("backup")).unwrap();
     let mut lock = WatchLock::acquire(state, state).unwrap();
     lock.start_serving(state, Duration::from_secs(2)).unwrap();
+}
+
+// A session whose lock is the watcher's own file is skipped; the next one is served.
+// trace:TASK-4346 | ai:claude
+#[test]
+fn task_4346_thread_lock_linked_to_a_watcher_lock_skips_only_that_session() {
+    for name in ["watch.lock", "serve.lock"] {
+        let r = mail_repo();
+        let dir = tempfile::tempdir().unwrap();
+        let state = dir.path().to_path_buf();
+        let row = register_self(&r.main, "codex-agent-02", Some("armed"));
+        let id = format!("codex-{}", std::process::id());
+        let linked = THREAD.replace("0002", "0003");
+        let body = std::fs::read_to_string(&row).unwrap();
+        let body = body.replace(&format!("\"{id}\""), "\"codex-linked\"");
+        let body = body.replace("codex-agent-02", "codex-agent-03");
+        let body = body.replace(THREAD, &linked);
+        std::fs::write(row.with_file_name("codex-linked.toml"), body).unwrap();
+        let mut lock = WatchLock::acquire(&state, &r.main).unwrap();
+        lock.start_serving(&state, Duration::from_secs(2)).unwrap();
+        std::fs::create_dir(state.join(&linked)).unwrap();
+        std::fs::hard_link(state.join(name), state.join(&linked).join("thread.lock")).unwrap();
+        let opts = options(&r, &state);
+        let (done, finished) = std::sync::mpsc::channel();
+        std::thread::spawn(move || {
+            let pass = run_once(&opts, &lock, &own("operator", None), &FakeQueue::ok());
+            let _ = done.send(pass);
+        });
+        let pass = finished
+            .recv_timeout(Duration::from_secs(20))
+            .expect("no hang");
+        assert_eq!(pass.len(), 2, "{pass:?}");
+        for report in pass {
+            let why = report.skipped.unwrap_or_default();
+            let skipped = report.handle == "codex-agent-03";
+            assert_eq!(why.contains(name), skipped, "{why}");
+            assert_eq!(report.tick.is_none(), skipped, "{why}");
+        }
+    }
 }
 
 // trace:TASK-4346 | ai:codex
