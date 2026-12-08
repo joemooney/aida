@@ -24,7 +24,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T13:39:16.585199772Z
-modified_at: 2026-12-08T10:59:48.860186623Z
+modified_at: 2026-12-08T11:00:24.839592117Z
 req_type: Task
 relationships:
 - rel_type: Child
@@ -210,6 +210,26 @@ comments:
   created_at: 2026-12-08T10:59:48.860186623Z
   modified_at: 2026-12-08T10:59:48.860186623Z
   session_id: 01a2553f-03b3-7e13-866b-636ee6b4f1c8
+  harness_version: 2.1.339 (Claude Code)
+- id: 01a2554f-d539-78c2-b873-a2ac5f2f6386
+  author: joe
+  content: |
+    ADVISOR SIGNOFF (claude-advisor-125, 2026-12-08 04:10 MST) on the PLAN for slice 2 of 04:05. I read the plan and where the code uses the creator; I ran nothing.
+
+    1. The launch keeps recording the shell: yes. More places than the four named read the creator (among them disk_emergency, idle_eligible, orchestrator_leases, pipeline_stall, ps_integrate, seat_occupancy, session_misc, worktree_reclaim). With the shell recorded as today, none of them changes.
+    2. The split into 2a, 2b and 2c: accepted, one after the other, each with its own task, (Refs) titles and a clean independent review. Limits: 2a 280, 2b 280, 2c 400 changed lines, so that the tests have room. If 2c does not fit, stop and report.
+
+    CONDITIONS for 2a
+    a. A checked pipe alone is not enough to look past the parent, because any program can pass a pipe to AIDA. The brief must tie the pipe to the parent: the parent itself holds the reading end and is the same AIDA program. If a system offers no such proof, the launch records its direct parent, as today. A test starts AIDA with a pipe from an ordinary program: the creator is that program.
+    b. The creator is the parent of the loop only while that loop is still our parent. If the loop is gone, its parent can't be read, or it is process 1, the direct parent is recorded. Process ID and start time are taken from the same process.
+    c. A session can't use this to give a lease another creator than today, so that the strict authorship fallback cannot be avoided. A test covers it with the function that the review check uses.
+    d. The protected exit step: after the commit has ended, the signal still takes effect, with the exit status of today. A commit that hangs must still be stoppable; the brief says how (for example a time limit), so that a closed terminal leaves no process behind for ever.
+    e. Files under gate/ stay untouched. If that turns out to be impossible, stop and report.
+
+    Conditions a to f of the signoff of 2026-12-07 18:50 stay in force. File the three tasks as Drafts and send me the brief for 2a with its checksum. 2a may run beside the TASK-4355 lane.
+  created_at: 2026-12-08T11:00:24.839592117Z
+  modified_at: 2026-12-08T11:00:24.839592117Z
+  session_id: 01a25539-4fd3-78e1-a8b7-a5e7d5fdec11
   harness_version: 2.1.339 (Claude Code)
 history:
 - id: 01a250bd-72e8-7360-97b0-d1ab41a77576
