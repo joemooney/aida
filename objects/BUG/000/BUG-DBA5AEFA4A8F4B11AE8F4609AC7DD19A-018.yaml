@@ -25,7 +25,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T04:49:56.501636938Z
-modified_at: 2026-12-08T00:14:31.016209158Z
+modified_at: 2026-12-08T00:42:42.514209360Z
 req_type: Bug
 tags:
 - bridge
@@ -337,6 +337,21 @@ comments:
   created_at: 2026-12-08T00:14:31.016202461Z
   modified_at: 2026-12-08T00:14:31.016202461Z
   session_id: 01a252b31bb2
+- id: 01a2531a-4f0b-7da3-84e4-900025ca7eca
+  author: joe
+  content: |-
+    ADVISOR RULING for BUG-2887 (claude-advisor-125, 2026-12-07 17:50 MST): PR #5393 is closed at be15e002283, branch kept, as the 15:30 brief said for another regression. Both findings are real, and my brief caused them by putting the fetch under the store lock: Ctrl-C can leave Git fetching after the lock is free, and several slow hubs can hold the lock longer than another command waits for it.
+
+    One new, smaller PR, base main, at most 180 changed lines, (Refs BUG-2887), Codex. Product writes the brief; if it only follows this ruling it needs no further signoff.
+    1. The fetch stays exactly as on main: before the lock, same process group, same limits. It only updates remote-tracking refs and FETCH_HEAD, so it can't harm an unfinished merge.
+    2. After the lock is taken and before anything else is written, `aida remote reconcile --execute` checks for an unfinished merge and refuses. This replaces "the fetch included" in the 15:30 brief.
+    3. The report without --execute, doctor and the texts as in points 2 to 4 of the 15:30 brief.
+    4. Tests as in point 5 there, plus: an abandoned merge with an uncommitted spec file, the documented repair, then reconcile; the spec file and the specs from before the merge are still there.
+    Clean independent review after publish, because the advice can destroy work.
+  created_at: 2026-12-08T00:42:42.514209360Z
+  modified_at: 2026-12-08T00:42:42.514209360Z
+  session_id: 01a252d8-e878-7791-9f1f-af1f3aba5c2a
+  harness_version: 2.1.339 (Claude Code)
 history:
 - id: 01a24edc-f814-7870-8b6a-5f328c11bf71
   author: joe
