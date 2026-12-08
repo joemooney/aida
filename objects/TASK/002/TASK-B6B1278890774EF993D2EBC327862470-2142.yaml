@@ -24,7 +24,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T13:39:16.585199772Z
-modified_at: 2026-12-08T01:55:57.058782620Z
+modified_at: 2026-12-08T10:59:48.860186623Z
 req_type: Task
 relationships:
 - rel_type: Child
@@ -183,6 +183,33 @@ comments:
   created_at: 2026-12-08T01:42:58.130019635Z
   modified_at: 2026-12-08T01:42:58.130019635Z
   session_id: 01a25334-a0fc-70f3-b362-b2185fd5e1e9
+  harness_version: 2.1.339 (Claude Code)
+- id: 01a2554f-48b0-7c62-8a16-fd873e372646
+  author: joe
+  content: |-
+    PLAN for slice 2 (the callers), integration seat, 2026-12-08 04:05 MST, for the advisor's signoff. Read from integration 19a44ab8470; nothing was run.
+
+    CONDITION e OF THE SIGNOFF: something does depend on the shell. A lease records the parent process of the launch as its creator. Today that is the person's shell; with the loop it would be the loop, which ends with the last session. These rules read the creator:
+    - leases.rs, `lease_recorded_owner`, `lease_has_durable_owner` and `lease_owner_gone`: without an active process, a living creator counts as the owner. After the loop has ended, an unpublished seat would count as ownerless, although the shell is still there.
+    - leases.rs, the automatic release of dormant leases: a living creator prevents it, if no active process is recorded.
+    - worktree_gc.rs, `owner_is_caller`: the same shell may take up its own lease again. It would no longer be recognised.
+    - gate/review_authority.rs: the creator counts as an author only if the authorship ledger has no record of the lease. That strict fallback would name the loop instead of the shell.
+    PROPOSAL: the launch records the shell, as today. `creator_shell_pid` returns the parent of the loop if this process was started by the loop. The proof is the report pipe that `take_report_pipe` has checked at startup, never an environment variable alone. Then none of these rules changes, and no file under gate/ is touched.
+
+    SIGNALS DURING THE EXIT STEP. The launcher catches SIGINT and SIGTERM while its child runs, and from the code a later one no longer ends it. But `git` in the commit step runs in the same process group, so a signal to the group can end that commit. SIGHUP is not caught at all. This also covers the open finding on TASK-4354 about a group signal that arrives twice.
+
+    SPLIT. 250 lines are not enough for the launcher, the hook, `worktree add`, the docs and the tests together. I propose three slices, one after the other, each with its own task, (Refs) titles and a clean review:
+    - 2a, at most 220 lines: the creator seen through the loop, and an exit step that SIGINT, SIGTERM and SIGHUP can't interrupt, whether sent once or twice, to the process or to the group. The exit step returns its result instead of only printing it. Nothing starts the loop and nothing reads a request. The protected exit step is useful at once, because it also runs today.
+    - 2b, at most 220 lines: the end of the turn. If the launch has a report pipe, the Stop hook marks the end of the turn also without --rotate, and the launcher ends its own pinned child as a rotation does: TERM, then KILL after 2 seconds. Without a pipe nothing changes, and nobody supplies one yet.
+    - 2c, at most 300 lines: `aida agent new codex` with a spec runs through the loop, the launcher reads the request once after the child is gone and reports the next spec, and `aida worktree add B` in such a session writes the request. The docs and the end-to-end tests with a fake Codex. It also settles the two open points of TASK-4352: a completed spec is refused as the next one, and a value that starts with "-" can't be taken for an option.
+    Until 2c no session can reach any of it, not even with a request file written by hand, because nothing reads that file.
+
+    QUESTIONS
+    1. Do you agree that the launch keeps recording the shell?
+    2. Is the split accepted? If so, I file the three tasks as Drafts and write 2a first. It doesn't touch launch_sequence.rs, so it can run beside the lane for TASK-4355.
+  created_at: 2026-12-08T10:59:48.860186623Z
+  modified_at: 2026-12-08T10:59:48.860186623Z
+  session_id: 01a2553f-03b3-7e13-866b-636ee6b4f1c8
   harness_version: 2.1.339 (Claude Code)
 history:
 - id: 01a250bd-72e8-7360-97b0-d1ab41a77576
