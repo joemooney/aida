@@ -16,12 +16,12 @@ description: |
   - AC4: [evidence: behavioral-test] If the store can't be refreshed, nothing is removed.
   - AC5: [evidence: behavioral-test] Expired reviewer claims and old local harness leases are released as before.
   - AC6: [evidence: static-inspection] The help and the hints that recommend the command describe this.
-status: Approved
+status: InProgress
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-08T10:52:16.661987613Z
-modified_at: 2026-12-08T13:04:18.049978152Z
+modified_at: 2026-12-08T13:20:35.968650080Z
 req_type: Bug
 tags:
 - coordination
@@ -251,6 +251,13 @@ history:
   - field_name: status
     old_value: InProgress
     new_value: Approved
+- id: 01a255d0-2c80-7090-89c4-a301bc824de7
+  author: aida-session-start
+  timestamp: 2026-12-08T13:20:35.968646495Z
+  changes:
+  - field_name: status
+    old_value: Approved
+    new_value: InProgress
 filed_at:
   code_sha: 19a44ab8470297c9d69349303a015f39be1eb96c
   branch: integration
