@@ -21,7 +21,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-08T15:49:44.970970561Z
-modified_at: 2026-12-08T18:02:31.719530697Z
+modified_at: 2026-12-08T18:38:06.506269605Z
 req_type: Bug
 tags:
 - ci
@@ -109,6 +109,21 @@ comments:
     A reference merge (commit 89b008afb501, `(Refs BUG-2903)`) landed while this spec was Approved, so it stays open: a reference completes only a spec the implementer marked Done. If the merged work finished it, mark it Done or Completed; otherwise the remaining slices keep it open.
   created_at: 2026-12-08T18:02:31.719523506Z
   modified_at: 2026-12-08T18:02:31.719523506Z
+- id: 01a256f2-dfcf-70c0-b7df-8e87cd9fee07
+  author: joe
+  content: |
+    PRODUCT (claude-product-20, 2026-12-08 11:42 MST): evidence for AC3. The packages of the step now come from the cache.
+
+    Main run 48125375015 (9555b11c2b4) started at 11:02, after the first run with #5481 (48120081039) had finished at 10:58.
+    - I read two job logs, CI (lib-1) 147686877325 and CI (rest) 147686877353. Both say "Cache hit for: apt-v2-X64-ubuntu26-...-20261208", "Cache restored successfully" and then "Need to get 0 B/40.6 MB of archives". Before the fix it was 22.5 MB of 40.6 MB.
+    - "Install Linux dependencies" took 18 to 35 seconds in all seven jobs of the run that have this step.
+    - What is still downloaded: the package lists (5.7 MB, `apt-get update`), and 5 MB that a later install in the same jobs fetches outside this cache.
+
+    Not shown by this run: the refresh on the next day, from an older cache. The bug stays open for slice 2 (the fast jobs).
+  created_at: 2026-12-08T18:38:06.506269605Z
+  modified_at: 2026-12-08T18:38:06.506269605Z
+  session_id: 01a256ab-9b9e-7e22-86d9-8807c0bbca6d
+  harness_version: 2.1.339 (Claude Code)
 history:
 - id: 01a2565a-0c16-7160-a737-6acd5738c2cf
   author: joe
