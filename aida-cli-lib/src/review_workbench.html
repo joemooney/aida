@@ -3483,6 +3483,15 @@ function openFileInPrDiff(path, targetLine) {
   });
 }
 
+// trace:STORY-b6b1278890774ef993d2ebc327862470-935 | ai:antigravity
+function stepPrFileSelection(delta) {
+  const fl = getVisiblePrFiles();
+  if (!fl.length) return;
+  const fi = fl.findIndex(x => x.path === app.selectedFilePath);
+  const next = fi < 0 ? (delta > 0 ? 0 : fl.length - 1) : (fi + delta + fl.length) % fl.length;
+  loadPrFileDiff(fl[next].path, false);
+}
+
 function getVisiblePrFiles() {
   const all = (app.prDiff && app.prDiff.files) || [];
   const q = (app.filesSearch || "").trim().toLowerCase();
@@ -3587,8 +3596,7 @@ function renderDiffstatBarHtml(additions, deletions, isBinary) {
 }
 
 // trace:STORY-b6b1278890774ef993d2ebc327862470-935 | ai:antigravity
-function renderFilesSummaryTableHtml(diff, visibleFiles, findings, lineComments, sortKey, sortDir) {
-  const rows = sortPrFileSummaryRows(computePrFileSummaryRows(visibleFiles, findings, lineComments), sortKey, sortDir);
+function renderFilesSummaryTableHtml(diff, rows, sortKey, sortDir) {
   const statusLetter = s => s === "added" ? "A" : s === "deleted" ? "D" : s === "renamed" ? "R" : "M";
   const stCounts = { added: 0, modified: 0, deleted: 0, renamed: 0 };
   let totAdd = 0, totDel = 0, totFindings = 0, totHigh = 0, totLc = 0;
@@ -3609,7 +3617,7 @@ function renderFilesSummaryTableHtml(diff, visibleFiles, findings, lineComments,
     : `${rows.length} of ${totalFiles} files`;
   const arrow = k => sortKey === k ? (sortDir === "asc" ? "▲" : "▼") : "";
   const thBtn = (key, label) => `<button class="files-sort-btn" data-files-sort="${key}">${label}<span>${arrow(key)}</span></button>`;
-  const bodyRows = rows.length ? rows.map(r => {
+  const bodyRows = rows.length ? rows.map((r, idx) => {
     const f = r.file;
     const label = f.status === "renamed" && f.old_path ? `${f.old_path} → ${f.path}` : f.path;
     const sevPills = r.confirmed > 0
@@ -3619,7 +3627,7 @@ function renderFilesSummaryTableHtml(diff, visibleFiles, findings, lineComments,
     const fCell = r.confirmed > 0
       ? `<strong>${r.confirmed}</strong>${sevPills}${lcBadge}`
       : `<span style="color:var(--ok);opacity:0.8;">✓ 0</span>${lcBadge}`;
-    return `<tr tabindex="0" data-files-row-select="${escapeHtml(f.path)}">
+    return `<tr tabindex="0" data-files-row-idx="${idx}">
       <td class="mono"><span class="files-status files-st-${escapeHtml(f.status)}" style="margin-right:7px;">${statusLetter(f.status)}</span><span>${escapeHtml(label)}</span></td>
       <td class="num">${fCell}</td>
       <td class="num mono">${f.is_binary ? `<span style="color:var(--text-muted)">—</span>` : `<span class="stat-add">+${r.additions}</span>`}</td>
@@ -3690,8 +3698,10 @@ function renderFilesView() {
 
   const visible = getVisiblePrFiles();
   const note = diff.note ? `<div class="empty-state" id="filesNote" style="padding:18px;">${escapeHtml(diff.note)}</div>` : "";
+  const overviewBtnHtml = `<button class="files-item ${!app.selectedFilePath ? "selected" : ""}" id="btnFilesOverview" data-files-overview="1" style="margin-bottom:6px;border-bottom:1px solid var(--border);"><span class="files-item-left"><span style="font-weight:700;">≡ All Files</span></span><span class="files-item-right mono">${visible.length}</span></button>`;
+  const railFiles = [];
   if (!visible.length) {
-    rail.innerHTML = note + (diff.total_files ? `<div class="empty-state" style="padding:18px;">No matching changed files.</div>` : "");
+    rail.innerHTML = note + overviewBtnHtml + (diff.total_files ? `<div class="empty-state" style="padding:18px;">No matching changed files.</div>` : "");
   } else {
     const byDir = new Map();
     for (const f of visible) {
@@ -3702,7 +3712,7 @@ function renderFilesView() {
       byDir.get(dir).push({ ...f, _baseName: name });
     }
     const statusLetter = s => s === "added" ? "A" : s === "deleted" ? "D" : s === "renamed" ? "R" : "M";
-    let railHtml = `<button class="files-item ${!app.selectedFilePath ? "selected" : ""}" id="btnFilesOverview" data-files-overview="1" style="margin-bottom:6px;border-bottom:1px solid var(--border);"><span class="files-item-left"><span style="font-weight:700;">≡ All Files</span></span><span class="files-item-right mono">${visible.length}</span></button>`;
+    let railHtml = overviewBtnHtml;
     for (const [dir, items] of byDir.entries()) {
       const collapsed = !!app.filesCollapsedDirs[dir];
       const dirFindings = items.reduce((acc, it) => acc + (it.confirmed_count || 0), 0);
@@ -3713,6 +3723,7 @@ function renderFilesView() {
             ${dirFindings > 0 ? `<span class="files-fdot">${dirFindings}</span>` : ""}
           </div>
           ${collapsed ? "" : items.map(f => {
+            const rIdx = railFiles.push(f) - 1;
             const isSel = app.selectedFilePath === f.path;
             const liveCount = (app.findings || []).filter(x => x.path === f.path && x.mode === "confirmed").length;
             const liveHigh = (app.findings || []).filter(x => x.path === f.path && x.mode === "confirmed" && (x.severity === "critical" || x.severity === "high")).length;
@@ -3720,7 +3731,7 @@ function renderFilesView() {
               ? `<span class="files-fdot ${liveHigh ? "" : "files-fdot-med"}" title="${liveCount} confirmed finding(s)">${liveCount}</span>`
               : `<span style="color:var(--ok);opacity:0.75;" title="No confirmed findings">✓</span>`;
             return `
-              <button class="files-item ${isSel ? "selected" : ""}" data-file-select="${escapeHtml(f.path)}" title="${escapeHtml(f.path)}">
+              <button class="files-item ${isSel ? "selected" : ""}" data-file-idx="${rIdx}" title="${escapeHtml(f.path)}">
                 <span class="files-item-left">
                   <span class="files-status files-st-${escapeHtml(f.status)}">${statusLetter(f.status)}</span>
                   <span class="files-item-name mono">${escapeHtml(f._baseName)}</span>
@@ -3741,17 +3752,21 @@ function renderFilesView() {
         renderFilesView();
       });
     });
-    rail.querySelectorAll("[data-files-overview]").forEach(btn => {
-      btn.addEventListener("click", () => { app.selectedFilePath = null; renderFilesView(); });
-    });
-    rail.querySelectorAll("[data-file-select]").forEach(btn => {
-      btn.addEventListener("click", () => loadPrFileDiff(btn.dataset.fileSelect, false));
+    rail.querySelectorAll("[data-file-idx]").forEach(btn => {
+      btn.addEventListener("click", () => {
+        const f = railFiles[Number(btn.dataset.fileIdx)];
+        if (f) loadPrFileDiff(f.path, false);
+      });
     });
   }
+  rail.querySelectorAll("[data-files-overview]").forEach(btn => {
+    btn.addEventListener("click", () => { app.selectedFilePath = null; renderFilesView(); });
+  });
 
   const selPath = app.selectedFilePath;
   if (!selPath) {
-    mount.innerHTML = renderFilesSummaryTableHtml(diff, visible, app.findings, app.lineComments, app.filesSortKey, app.filesSortDir);
+    const summaryRows = sortPrFileSummaryRows(computePrFileSummaryRows(visible, app.findings, app.lineComments), app.filesSortKey, app.filesSortDir);
+    mount.innerHTML = renderFilesSummaryTableHtml(diff, summaryRows, app.filesSortKey, app.filesSortDir);
     mount.querySelectorAll("[data-files-sort]").forEach(btn => {
       btn.addEventListener("click", () => {
         const k = btn.dataset.filesSort;
@@ -3760,20 +3775,27 @@ function renderFilesView() {
         renderFilesView();
       });
     });
-    mount.querySelectorAll("[data-files-row-select]").forEach(row => {
-      const open = () => loadPrFileDiff(row.dataset.filesRowSelect, false);
+    mount.querySelectorAll("[data-files-row-idx]").forEach(row => {
+      const open = () => {
+        const entry = summaryRows[Number(row.dataset.filesRowIdx)];
+        if (entry) loadPrFileDiff(entry.file.path, false);
+      };
       row.addEventListener("click", open);
       row.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); open(); } });
     });
     return;
   }
   if (app.fileDiffLoadingPath === selPath && !app.fileDiffCache.has(selPath)) {
-    mount.innerHTML = `<div class="card card-pad empty-state"><span class="spinner" style="margin-right:8px;"></span> Loading diff for <code class="mono">${escapeHtml(selPath)}</code>…</div>`;
+    mount.innerHTML = `<div class="card card-pad empty-state"><div><span class="spinner" style="margin-right:8px;"></span> Loading diff for <code class="mono">${escapeHtml(selPath)}</code>…</div><button class="btn" id="btnBackToFilesSummary" style="margin-top:10px;">← All Files</button></div>`;
+    const back = document.getElementById("btnBackToFilesSummary");
+    if (back) back.addEventListener("click", () => { app.selectedFilePath = null; renderFilesView(); });
     return;
   }
   const fdiff = app.fileDiffCache.get(selPath);
   if (!fdiff && app.fileDiffErrors.has(selPath)) {
-    mount.innerHTML = `<div class="card card-pad empty-state"><div style="color:var(--crit)">Unable to load diff for <code class="mono">${escapeHtml(selPath)}</code>: ${escapeHtml(app.fileDiffErrors.get(selPath))}</div><button class="btn" id="btnRetryFileDiff" style="margin-top:10px;">↻ Retry</button></div>`;
+    mount.innerHTML = `<div class="card card-pad empty-state"><div style="color:var(--crit)">Unable to load diff for <code class="mono">${escapeHtml(selPath)}</code>: ${escapeHtml(app.fileDiffErrors.get(selPath))}</div><div style="display:flex;gap:8px;justify-content:center;margin-top:10px;"><button class="btn" id="btnBackToFilesSummary">← All Files</button><button class="btn" id="btnRetryFileDiff">↻ Retry</button></div></div>`;
+    const back = document.getElementById("btnBackToFilesSummary");
+    if (back) back.addEventListener("click", () => { app.selectedFilePath = null; renderFilesView(); });
     document.getElementById("btnRetryFileDiff").addEventListener("click", () => loadPrFileDiff(selPath, true));
     return;
   }
@@ -5775,20 +5797,8 @@ document.addEventListener("keydown", e => {
     app.scrollSelectedIntoView = true;
     renderAll();
   }
-  else if (e.key === "]" && app.page === "files") {
-    const fl = getVisiblePrFiles();
-    if (fl.length) {
-      const fi = fl.findIndex(x => x.path === app.selectedFilePath);
-      loadPrFileDiff(fl[(fi + 1) % fl.length].path, false);
-    }
-  }
-  else if (e.key === "[" && app.page === "files") {
-    const fl = getVisiblePrFiles();
-    if (fl.length) {
-      const fi = fl.findIndex(x => x.path === app.selectedFilePath);
-      loadPrFileDiff(fl[(fi - 1 + fl.length) % fl.length].path, false);
-    }
-  }
+  else if (e.key === "]" && app.page === "files") { stepPrFileSelection(1); }
+  else if (e.key === "[" && app.page === "files") { stepPrFileSelection(-1); }
   else if (e.key === "]" && list.length) { jumpFindingByFile(list, current, 1); }
   else if (e.key === "[" && list.length) { jumpFindingByFile(list, current, -1); }
   else if (e.key === "/") { e.preventDefault(); document.getElementById(app.page === "files" ? "filesSearchInput" : "searchInput")?.focus(); }
