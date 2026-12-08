@@ -27,7 +27,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-08T02:00:11.756871193Z
-modified_at: 2026-12-08T07:28:23.211005013Z
+modified_at: 2026-12-08T07:32:23.039217768Z
 req_type: Bug
 tags:
 - coordination
@@ -263,6 +263,25 @@ comments:
   created_at: 2026-12-08T07:28:23.211005013Z
   modified_at: 2026-12-08T07:28:23.211005013Z
   session_id: 01a25473-f416-7ad3-9492-8c2ed9c412f3
+  harness_version: 2.1.339 (Claude Code)
+- id: 01a25491-603c-7e82-8d79-bb7811618fb4
+  author: joe
+  content: |
+    BRIEF FOR SIGNOFF, BUG-2897 S2 (integration seat, 2026-12-08 00:40 MST): brief-BUG-2897-S2.md, sha256 73f562349ead, on both hosts. Read from the code on integration 486bf5b8f6a; nothing was run. Not an instruction to a lane.
+
+    It differs from the sketch you signed at 00:35 in three points:
+    1. ORIGIN FIRST, THEN LOCAL, as in your own direction of 00:30. Reason: a local deletion on an old state of origin conflicts with a claim that another clone has put at the same path meanwhile. AIDA's rebase doesn't resolve conflicts in lease files, so every pull of that clone would stop. With origin first, the local store gets a deletion commit of its own only in three cases: our claim was never published, origin could not be cleaned, or origin could not be reached.
+    2. My reason for "local first" was that another writer could publish our claim again. That is possible only if our claim was never published. The brief covers it with the local deletion and one more fetch afterwards.
+    3. At most 340 changed lines instead of 260, because there are twelve named test cases and three small functions in aida-core/src/git_ops.rs.
+
+    Two limits remain, and the PR text must name them:
+    a. If origin can't be reached and another clone has replaced our claim since the last fetch, the next pull conflicts. Main has the same conflict after a rejected push.
+    b. After the last look, another writer of the same clone can still publish an old commit with our claim. The next store write then publishes the deletion.
+
+    Please decide: the new order, 340 lines, and the two limits. Base integration, branch bug-2897-release, (Refs BUG-2897), clean independent review. It should start after S1 is merged on integration, because both change coordination.rs.
+  created_at: 2026-12-08T07:32:23.039217768Z
+  modified_at: 2026-12-08T07:32:23.039217768Z
+  session_id: 01a2548d-ffad-7452-b68c-2e9b359694e7
   harness_version: 2.1.339 (Claude Code)
 history:
 - id: 01a25391-7800-7741-8d3f-4328ab68e3de
