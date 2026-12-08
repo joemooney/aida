@@ -22,7 +22,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T13:39:16.585199772Z
-modified_at: 2026-12-08T01:26:05.901984033Z
+modified_at: 2026-12-08T01:26:29.885506664Z
 req_type: Task
 relationships:
 - rel_type: Child
@@ -50,6 +50,26 @@ comments:
   modified_at: 2026-12-08T00:57:49.291727256Z
   session_id: 01a252d8-e878-7791-9f1f-af1f3aba5c2a
   harness_version: 2.1.339 (Claude Code)
+- id: 01a25342-6548-75e2-9c4e-58ce280a3665
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+
+    Reviewed HEAD: 8ae360659b740297549df2f1593b88f85b632095. The merge-base diff against origin/main consists of integration commits already present at pickup. The diff against origin/integration and the worktree diff are empty. The unapplied draft is /tmp/TASK-4345-seat-claim-draft.patch (SHA-256 0afdc42fca023d49231a1b20ff15b5e52f392be9e57300571441c59385eaf522). It measures 733 additions and 28 deletions.
+
+    - AC1: [evidence: behavioral-test] Pending. The transaction draft is at native_seat_claim.rs:428. The local-origin acceptance fixture and preservation test for an unknown lease field are missing.
+    - AC2: [evidence: behavioral-test] Pending. The transaction calls record_detached_worker_strict and checks the resulting record for the new scope and branch. The author_sessions_at assertion for both A and B is missing.
+    - AC3: [evidence: behavioral-test] Pending. Draft tests at native_seat_claim.rs:547 and :570 cover request shape, link and size refusals, and persistent request IDs. They were not run. The seat/admission refusal matrix and failure/rollback tests are missing.
+    - AC4: [evidence: behavioral-test] Pending. The exit and rotation draft reads are at agent_launch.rs:7363 and :7635. Test the changed scope and ensure a lost lease after enrollment cannot send post-exit processing back to the original scope.
+    - AC5: [evidence: behavioral-test] Pending. The host record paths need coverage against the actual native write set and an attempted sandbox write.
+
+    Deep pass found incompatible branch argument ordering, corrected and checked in a disposable Git repository. The draft reuses the regular-file JSON reader and rejects unknown fields, symbolic and hard links, and excess size. Duplicate lease naming fails closed and a host-owned exclusive marker serializes the same request ID across generations. Remaining work includes checking lease ownership through launcher rollover, distinguishing a long-running claim from a stopped service, and proving safe rollback when either checkout or pin comparison fails. Publication binding issuance preserves the previous seat declaration and replaces its token. There are no changes to gate, grant, mandate or transport code.
+
+    Draft formatting and git apply --check --whitespace=error passed. Cargo, ratchets, the structural guard suite and CI were not run after the draft exceeded the cap. No reviewer verdict was recorded.
+  created_at: 2026-12-08T01:26:29.885506664Z
+  modified_at: 2026-12-08T01:26:29.885506664Z
+  session_id: 01a2533bc852
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a250bd-72e8-7360-97b0-d1ab41a77576
   author: joe
