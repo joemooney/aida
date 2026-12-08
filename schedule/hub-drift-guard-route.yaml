@@ -1,13 +1,8 @@
 job: hub-drift-guard-route
-last_run: 2026-12-08T15:51:29.537787381Z
+last_run: 2026-12-08T22:04:30.543225431Z
 last_by:
   seat: advisor
-  session: 01a25607-38d6-7332-af63-75fa47d237d3
+  session: 01a25789-70f8-7923-9ca0-58a6ec13e4e7
   vendor: claude
 result: done
-due_since: 2026-12-08T22:03:49.033701903Z
-due_reason: on CronJobFailed:hub-drift-guard
-due_failure:
-  trip_id: hub-drift-guard@2026-12-08T21:55:52.366473815Z
-  job: hub-drift-guard
-  error: 'exit 1: '
+note: 'remote status: all in sync; mirror-sync had nothing to do'
