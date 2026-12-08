@@ -217,7 +217,7 @@ case "$ROOT/" in
     main="$fixture/parent/two/repo space"
     linked="$fixture/linked"
     special="$fixture/\$literal*"
-    mkdir -p "$fixture"/{target/repo/.git,near/a/b/c/.git,far/a/b/c/d/.git,wide,cleanup/scratch/repo/.git} \
+    mkdir -p "$fixture"/{target/repo/.git,near/a/b/c,far/a/b/c/d/.git,wide,cleanup/scratch/repo/.git} \
         "$fixture"/{aida-seat-ok/{.aida,.git},aida-seat-no-marker/.git,aida-seat-link/.git} "$special/.git" \
         "$fixture/home space/x/.git" "$TMP/slow" "$temp_repo/destination/x/.git" || exit 1
     touch "$fixture/file" "$fixture/aida-seat-ok/.aida/seat-clone.toml" &&
@@ -225,7 +225,7 @@ case "$ROOT/" in
         ln -s "$main" "$fixture/link" || exit 1
     export GIT_CONFIG_COUNT=2 GIT_CONFIG_KEY_0=maintenance.auto GIT_CONFIG_VALUE_0=false
     export GIT_CONFIG_KEY_1=gc.auto GIT_CONFIG_VALUE_1=0
-    git init -q "$temp_repo" && git init -q "$main" &&
+    git init -q "$temp_repo" && git init -q "$main" && git init -q "$fixture/near/a/b/c" &&
         git -C "$main" -c core.hooksPath=/dev/null -c user.name=Test -c user.email=test@example.invalid \
             commit -q --allow-empty -m fixture &&
         git -C "$main" worktree add -q --detach "$linked" &&
@@ -248,7 +248,7 @@ case "$ROOT/" in
     }
     while IFS='|' read -r expected label cmd; do HOME="$fixture" check_rm "$label" "$expected" "$cmd"; done <<EOF_TABLE
 2|absolute and double quoted|rm -rf "$main"
-2|relative and single quoted|rm -rf '../parent/two/repo space'
+2|absolute and single quoted|rm -rf '$main'
 2|operand ending in parent traversal|rm -rf '$main/.git/..'
 2|unquoted and backslash-escaped space|rm -r ${main% *}\ space/
 2|split flags|rm -r -f '$main'
@@ -260,14 +260,16 @@ case "$ROOT/" in
 2|parent two levels up|rm -r '$fixture/parent'
 2|checkout three levels deep|rm -r '$fixture/near'
 2|current linked worktree|rm -r '$linked'
-2|literal alongside dynamic operand|rm -rf "\$X" '$main'
+2|literal alongside dynamic operand after --|rm -rf -- "\$X" '$main'
 2|seat without marker|rm -rf '$fixture/aida-seat-no-marker'
 2|seat marker reached through symlink|rm -rf '$fixture/aida-seat-link'
 2|single-quoted dollar and star|rm -rf '$special'
 2|symlink with trailing slash|rm -rf '$fixture/link/'
 2|assignment, joined command word and redirections|FOO='a b' r'm' 2>&1 -r -- '$main'
+2|expandable redirection destination|rm -r '$main' >"\$X"
+2|inline brace group|{ rm -r '$main'; }
 2|before substitution|rm -rf '$main'; echo \$(echo later)
-2|operand immediately before heredoc|rm -rf '$main'<<END<newline>ignored<newline>END
+0|operand immediately before heredoc|rm -rf '$main'<<END<newline>ignored<newline>END
 2|before false branch is evaluated|if false; then rm -rf '$main'; fi
 0|regular file|rm -rf '$fixture/file'
 0|build directory|rm -rf '$fixture/target'
@@ -284,15 +286,28 @@ case "$ROOT/" in
 0|glob|rm -rf '$fixture'/parent/two/repo*
 0|braces|rm -rf '$fixture'/parent/two/{repo\ space,missing}
 0|command substitution|rm -rf \$(printf '%s' '$main'); rm -rf '$main'
-0|relative after cd|cd '$fixture'; rm -rf 'parent/two/repo space'
+0|relative checkout|rm -rf '../parent/two/repo space'
 0|unquoted HOME with space|HOME='$fixture/home space'; rm -rf \$HOME/x
-0|relative after CDPATH|CDPATH='$temp_repo'; cd destination; rm -rf x
 0|array|a=(rm -rf '$main')
+0|expanded option before path|mode=--help; rm "\$mode" -rf '$main'
+0|expanded option after path|mode=--help; rm -rf '$main' "\$mode"
+0|expanded end of options|mode=--; rm "\$mode" -rf '$main'
+0|one filesystem option|rm -rf --one-file-system '$main'
+0|preserve root option|rm -rf --preserve-root=all '$main'
+0|interactive long option|rm -rf --interactive=never '$main'
+0|interactive short option|rm -ri '$main'
+0|arithmetic before file deletion|rm=8 r=4; (( rm -r / 2 )); rm -rf '$fixture/file'
+0|regex parentheses|[[ x =~ (rm -r '$main') ]]
+0|function definition|f () {<newline>rm -r '$main'<newline>}
+0|other checkout Git directory|rm -rf '$fixture/near/a/b/c/.git'
+0|unfinished delete before substitution|rm -rf '$main' \$(echo --help)
+0|function keyword definition|function f {<newline>rm -r '$main'<newline>}
 0|heredoc body and following command|cat <<'END'<newline>rm -rf '$main'<newline>END<newline>rm -rf '$main'
 0|quoted prose|git commit -m "rm -rf '$main'"
 0|comment|true # rm -rf '$main'
 0|shell payload|bash -c "rm -rf '$main'"
 0|wrapper with option|sudo -n rm -rf '$main'
+0|brace after wrapper is an argument|env { rm -rf '$main'
 0|unknown long option|rm -r --unknown '$main'
 0|redirection operand|rm -rf '$fixture/file' >'$main'
 0|unclosed quote|rm -rf '$main' "
@@ -300,7 +315,6 @@ EOF_TABLE
     check_rm "control character suppresses the check" 0 "rm -rf '$main'; echo "$'\b'
     check_rm "undecoded Unicode escape suppresses the check" 0 "rm -rf '$main'; echo '\u1234'"
     check_rm "temporary checkout is current project" 0 "rm -rf '$temp_repo'" "$temp_repo"
-    check_rm "relative path without cwd" 0 "rm -rf '../parent/two/repo space'" ""
     TMPDIR="$fixture/parent" check_rm "main checkout inside inherited TMPDIR" 2 "rm -rf '$main'"
     TMPDIR="$fixture/cleanup/scratch" check_rm "temporary checkout under operand" 0 "rm -rf '$fixture/cleanup'"
     cat > "$TMP/slow/find" <<'FIND'

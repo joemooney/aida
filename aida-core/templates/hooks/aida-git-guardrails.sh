@@ -12,13 +12,15 @@
 # - git stash drop (permanently drops stashed work)
 # - setting AIDA_CARGO_NO_SLOT (bypasses the cargo build-slot limiter)
 #
-# Also blocks literal recursive deletes of Git checkouts. It skips paths with
-# variables, patterns, braces or leading tilde, and relative paths after a
-# directory change. Reading stops at substitutions and heredocs. Wrapper
-# options (such as sudo -u), ssh, scripts, bash -c, eval, xargs and other delete
-# programs are outside its scope. It checks the filesystem before execution,
-# even if an earlier command moves the checkout or a condition skips deletion.
-# This reduces accidents and is advisory.
+# Also blocks recursive deletes of Git checkouts named by absolute literal paths.
+# It skips relative paths and expandable operands. An option outside the short
+# allowlist, an expandable word before --, or an unfinished command skips that
+# entire delete. Reading can stop at substitutions, heredocs or ambiguous shell
+# syntax. Wrapper options, ssh, scripts, bash -c, eval and xargs are out of scope.
+# Another program or function named rm is treated like rm. The search goes three
+# levels below the target and shares one second across the command; on timeout
+# it allows the command. The hook uses the pre-command filesystem, even for
+# conditional deletes. It reduces accidents and is not a security boundary.
 #
 # Install: add to .claude/settings.json hooks.PreToolUse
 # The hook reads the tool input from stdin as JSON.
@@ -558,26 +560,29 @@ literal_rm_targets() {
         raw = substr(text, start, i - start)
         if (redirect) redirect = 0
         else if (state == "") {
-            if (!expand && value ~ /^(rm|\/bin\/rm|\/usr\/bin\/rm)$/) state = "rm"
-            else if (raw !~ /^[[:alpha:]_][[:alnum:]_]*=/ &&
-                     (expand || (value !~ /^(sudo|command|env|nohup|time)$/ &&
-                      raw !~ /^(if|then|elif|else|while|until|do|\{|!)$/))) state = "other"
-        } else if (state == "rm" && !expand) {
-            if (!paths && value == "--") paths = 1
+            if (!nongroup && raw ~ /^(function|case|\[\[)$/) stopped = 1
+            else if (nongroup || raw !~ /^(if|then|elif|else|while|until|do|\{|!|time)$/) {
+                nongroup = 1
+                if (!expand && value ~ /^(rm|\/bin\/rm|\/usr\/bin\/rm)$/) state = "rm"
+                else if (raw !~ /^[[:alpha:]_][[:alnum:]_]*=/ &&
+                         (expand || value !~ /^(sudo|command|env|nohup|time)$/)) state = "other"
+            }
+        } else if (state == "rm") {
+            if (expand) { if (!paths) state = "other" }
+            else if (!paths && value == "--") paths = 1
             else if (!paths && value ~ /^--/) {
                 if (value == "--recursive") recursive = 1
-                else if (value !~ /^--(force|verbose|dir|one-file-system|no-preserve-root)$/ &&
-                         value !~ /^--(interactive|preserve-root)(=.*)?$/) state = "other"
+                else if (value !~ /^--(force|verbose|dir|no-preserve-root)$/) state = "other"
             } else if (!paths && value ~ /^-./) {
-                if (value ~ /[rR]/) recursive = 1
-            } else if (value != "" && (!moved || value ~ /^\//)) targets = targets value sep
+                if (value !~ /^-[rRfvd]+$/) state = "other"
+                else if (value ~ /[rR]/) recursive = 1
+            } else if (value ~ /^\//) targets = targets value sep
         }
-        if (value ~ /^(cd|pushd|popd|eval|source|\.)$/) moved = 1
         start = expand = 0; token = ""
     }
     function segment() {
         if (state == "rm" && recursive) result = result targets
-        state = targets = ""; recursive = paths = redirect = 0
+        state = targets = ""; recursive = paths = nongroup = 0
     }
     { text = text (NR == 1 ? "" : "\n") $0 }
     END {
@@ -586,13 +591,14 @@ literal_rm_targets() {
         size = length(text)
         for (i = 1; i <= size; i++) {
             c = substr(text, i, 1); nextc = substr(text, i + 1, 1)
+            if (quote != single && c == "\\" && i == size) break
             if (quote != single && c == "\\" && i < size &&
                 (!quote || index("\\\"$`\n", nextc))) {
                 if (nextc != "\n") { if (!start) start = i; token = token nextc }
                 i++; continue
             }
             if (quote != single && (c == "`" || (c == "$" &&
-                (nextc == "(" || (!quote && (nextc == single || nextc == "\"")))))) break
+                (nextc == "(" || nextc == "[" || (!quote && (nextc == single || nextc == "\"")))))) break
             if (quote != single && c == "$" && nextc == "{") {
                 if (!match(substr(text, i + 2), /^[[:alpha:]_][[:alnum:]_]*\}/)) break
                 if (!start) start = i
@@ -607,15 +613,15 @@ literal_rm_targets() {
                 if (nextc == "(") break
                 if (start && substr(text, start, i - start) ~ /^[0-9]+$/ && !redirect) start = 0
                 word()
-                if (c == "<" && nextc == "<") break
-                token = ""; redirect = 1
+                if (stopped || redirect || (c == "<" && nextc == "<")) break
+                token = ""; redirect = nongroup = 1
                 if (nextc == "&" || nextc == ">" || (c == ">" && nextc == "|")) i++
                 continue
             }
             if (!quote && index(" \t\n;&|()", c)) {
-                if (c == "(" && start) break
                 word()
-                if (index("\n;&|()", c)) segment()
+                if (stopped || (c == "(" && (nextc == "(" || nongroup))) break
+                if (index("\n;&|()", c)) { if (redirect) break; segment() }
                 if (c == "|" && nextc == "&") i++
                 continue
             }
@@ -626,8 +632,7 @@ literal_rm_targets() {
             else if (!quote && (c == single || c == "\"")) quote = c
             else token = token c
         }
-        if (i > size) { if (quote) exit; word() }
-        segment()
+        if (i > size && !quote) { word(); if (!stopped && !redirect) segment() }
         printf "%s", result
     }' <<< "$COMMAND"
 }
@@ -656,8 +661,9 @@ check_recursive_checkout_delete() (
     search_targets() {
         local folder gitdir found
         for folder in "${searches[@]}"; do
-            find "$folder" -maxdepth 4 -type d \( -name target -o -name node_modules -o -name .cargo -o -name .cache -o -name .git \) -prune -name .git -print0 2>/dev/null |
+            find "$folder" -mindepth 1 -maxdepth 4 -type d \( -name target -o -name node_modules -o -name .cargo -o -name .cache -o -name .git \) -prune -name .git -print0 2>/dev/null |
                 while IFS= read -r -d '' gitdir; do
+                    [[ "$gitdir" == "${folder%/}/.git" ]] && continue
                     found=${gitdir%/.git}
                     ! temporary "$found" && real_checkout "$found" && checkout "$folder" "$found"
                 done
@@ -685,7 +691,7 @@ check_recursive_checkout_delete() (
                 main_root=${main_root%"$sep"}
             elif git_folder "$repo" && repo=$(physical_dir "$repo"); then registered+=("${repo%"$sep"}"); fi
         done < <(git -C "$cwd" worktree list --porcelain -z 2>/dev/null)
-    else cwd=; fi
+    fi
     for temp in /tmp /var/tmp; do
         temp=$(physical_dir "$temp") && temps+=("${temp%"$sep"}")
     done
@@ -696,10 +702,6 @@ check_recursive_checkout_delete() (
             ! inside "${home%"$sep"}" "$temp"; then temps+=("$temp"); fi
     fi
     while IFS= read -r -d "$sep" path; do
-        if [[ "$path" != /* ]]; then
-            [[ -n "$cwd" ]] || continue
-            path=${cwd%/}/$path
-        fi
         [[ -d "$path" && ! -L "$path" ]] || continue
         case ${path##*/} in
             ""|.|..) candidate=$(physical_dir "$path") || continue; candidate=${candidate%"$sep"} ;;
