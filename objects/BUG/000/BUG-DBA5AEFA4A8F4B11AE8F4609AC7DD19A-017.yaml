@@ -17,7 +17,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T04:47:12.378557077Z
-modified_at: 2026-12-08T18:04:46.220942217Z
+modified_at: 2026-12-08T18:35:23.689916634Z
 req_type: Bug
 tags:
 - bridge
@@ -271,6 +271,30 @@ comments:
   modified_at: 2026-12-08T16:59:01.981074883Z
   session_id: 01a2565e-ea6e-7fa3-8b0a-4ff5e6d59b39
   harness_version: 2.1.339 (Claude Code)
+- id: 01a256f0-614e-7462-91fd-60771d8e5d6b
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: 9555b11c2b4473aabea901a596254aedf5083de5 and the pending native worktree patch e2c37d6e976e9bf609471b3f9622fd7389bf101c. The merge-base diff contains no prior lane commits. The reviewed worktree changes 256 lines in three files, with no untracked additions.
+
+    AC1: [evidence: behavioral-test] PASS for the three deferred findings. The conflict and clean replay tests verify both recovery instructions and actually publish HOME to the fixture origin (aida-core/src/node_alias_tests.rs:498 and :504). The detached branch regression exercises the push preflight and checks local retention and absence of sync advice (aida-core/src/node_alias_tests.rs:510). The dirty refusal preserves the typed error, the staged README and HEAD (aida-core/src/node_alias_tests.rs:539). Reinstating the rollback boolean produced the wrong rerun instruction and exit 101. The prior decision was reverted before validation.
+
+    AC2: [evidence: behavioral-test] The established CLI fixture checks that the mirror receives the exact commit accepted by origin, even after local HEAD moves (aida-cli-lib/src/node_cmd.rs:1373).
+
+    AC3: [evidence: behavioral-test] The same fixture removes origin and verifies that a later rename still reaches the mirror (aida-cli-lib/src/node_cmd.rs:1386).
+
+    AC4: [evidence: behavioral-test] The existing unreachable-origin and real receive-hook refusal checks still cover a reachable mirror (aida-cli-lib/src/node_cmd.rs:1393 and :1398). The timeout fixture retains the push-only recovery instruction (aida-cli-lib/src/node_cmd.rs:1403). Earlier PRs supply the original mirror gate. This is the Refs slice for the three follow-up findings.
+
+    Adversarial probes checked that the exact rejected SHA reaches the locked ancestry probe, diagnostics stay in the error rather than Git arguments, and the early errors skip mirror fan-out regardless of mirror count. The ancestry check treats an exit-1 host refusal with diagnostic output as unknown. The marker uses the deadline runner's contextual spawn error and its bare wait or deadline errors (aida-core/src/git_ops.rs:2110). The patch adds no grant or bypass. The detached fixture reattaches before the write guard while retaining the branch value captured earlier. The unknown-ancestry fallback was inspected and its CLI command was verified with help output.
+
+    The first fast gate flagged the fixture's Git helper because its name also resolved to a local closure in the static scanner. Giving the shared helper a distinct name made the existing maintenance guard visible to the scanner. The fixture still uses `crate::test_git::git_command`, and the baseline was left intact.
+
+    Final validation passed. The core filter ran 20 tests, including all four BUG-2876 regressions. The CLI filter ran 97 passing tests, including the four origin-first regressions and both guard modules, with one existing subprocess helper ignored. CI guards ran 56 passing tests. Formatting, diff whitespace, the 379-test ratchet manifest, the seven structural fixtures and all 48 fast gates passed.
+  created_at: 2026-12-08T18:35:23.689916634Z
+  modified_at: 2026-12-08T18:35:23.689916634Z
+  session_id: 01a256d42316
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a24ed8-f36b-72a0-ad7e-a9430075b54f
   author: joe
