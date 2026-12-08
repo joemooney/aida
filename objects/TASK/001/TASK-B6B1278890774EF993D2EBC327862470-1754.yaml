@@ -15,7 +15,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-29T23:27:53.639677624Z
-modified_at: 2026-12-08T19:41:01.402793208Z
+modified_at: 2026-12-08T19:41:04.670428652Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:051fa307
@@ -903,6 +903,25 @@ comments:
     Then one review.
   created_at: 2026-12-08T19:40:53.653609908Z
   modified_at: 2026-12-08T19:40:53.653609908Z
+  session_id: 01a25713-bcbd-7133-ae6f-6c511974a773
+  harness_version: 2.1.339 (Claude Code)
+- id: 01a2572c-8255-7ec0-914c-f87d3053e56d
+  author: joe
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (PR #5499):
+    Verdict: CHANGES REQUESTED
+    Reviewed commit: 5b333c647f8b
+    Recorded: 2026-12-08T19:33:30.091471217+00:00
+    Findings:
+    1. TASK-3978 AC1, signed two-clone criterion 'a reader with another role does not' see the alert. On a vacant seat:product with the product role installed, the new fallback publishes a bare product recipient. In a second clone, a reader with AIDA_USER=product, role implementer and no product seat has a private product key when unbound (aida-core/src/mailbox_identity.rs:983–996). An enrolled person with that name can also retain the human key in a bound session. The sender's delivery sidecar stays in the sending clone. The receiver matches the bare key and has no ownership gate for it (aida-core/src/mailbox_logical.rs:2383–2401,3016–3023), so the wrong role can read the alert, including the brief path and terminal quote. Pinned main 9555b11c2b4473aabea901a596254aedf5083de5 sent to seat:product and this audience could not match. Use a role-scoped delivery that excludes matching private/person identities, or return to the advisor for a supported design. Add a two-clone negative case with a colliding receiver identity.
+    2. TASK-3978 AC1, signed local-holder precedence and unreadable-directory handling. With a known local product holder at pickup and a parse-failing or unreadable holder TOML at exit, RecipientDirectory::load skips that row and returns Ok with warnings (lines 211–240). The new resolver treats this incomplete read as proof of vacancy and sends the quote and brief to the wider product audience. An already unreadable holder record also admits the pickup via the role. Pinned main 9555b11c2b4473aabea901a596254aedf5083de5 kept these alerts addressed to seat:product even when a record was skipped. Distinguish confirmed vacancy from an incomplete registry read before widening the audience. At startup refuse unresolved directory evidence and at settlement keep the seat address and warn. Cover a skipped record as well as a failed directory open.
+    3. TASK-3978 AC1, signed criterion 'the role’s reader in B sees the alert once'. Start a lane from an unbound shell with AIDA_USER=product and no agent handle/name, with a vacant seat:product and an installed product role. The role fallback introduced by mailbox_resolver.rs:382 persists the message as from=product and to=product because lane_result.rs supplies a distinct launcher sender only for person: addresses. A product-role reader in another clone with a different handle finds no matching product key: aida-core/src/mailbox.rs:509 suppresses a key equal to from even though it is a different reader. The push, pull and source alert can all succeed. Give the role fallback a distinct sender and exercise this in the two-clone fixture.
+    4. TASK-3978 AC4. The new queue test at lane_result.rs:882 exercises only the early explicit reviewer check. It does not reach either new late admission refusal in work.rs:5318–5322 or 7854–7858. Removing either check still passes the new route assertion and can accept --report-to for a route that cannot send an alert. Cover an inferred non-implementer (or drain child) and the terminal picker returning Resume, including no claim/lease and removal of the provisional receipt.
+    5. TASK-3978 AC4. The held-seat fixture supplies no handle or reservation UUID and checks only Message.to. Its sidecar is necessarily queued (mailbox_resolver.rs:568–580). Accidentally replacing settlement for a held seat with unconditional seat queuing would pass. Use a bound holder and assert that the settlement sidecar includes that holder's UUID and that the holder can read the alert.
+    6. The new fallback says the alert was queued before write_message_with_deliveries runs. If the mailbox or sidecar write fails, that line incorrectly reports durable delivery alongside the write failure. Emit the queued confirmation only after the write succeeds, or describe the recipient fallback as a planned queue operation.
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-12-08T19:41:04.469113943Z
+  modified_at: 2026-12-08T19:41:04.469113943Z
   session_id: 01a25713-bcbd-7133-ae6f-6c511974a773
   harness_version: 2.1.339 (Claude Code)
 history:
