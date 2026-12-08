@@ -1,5 +1,6 @@
 id: 01a2553a-f448-78e2-9d93-f7dd53dab2ed
 spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-136
+agreed_id: STORY-3719
 title: 'Review PR-5447: [AI:codex] fix(mailbox): list mail whose receipts could not be checked in its own group (Refs BUG-2892)'
 description: |
   Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a2550e`) for branch `bug-2892-maybe-read`.
@@ -36,6 +37,12 @@ history:
   author: dirtlab
   timestamp: 2026-12-08T10:38:09.401794274Z
   session_id: 01a2550ef479
+  changes: []
+- id: 01a25545-161e-7720-aaca-8ca3c9308409
+  author: joe
+  timestamp: 2026-12-08T10:48:40.734186568Z
+  session_id: 01a2553f-03b3-7e13-866b-636ee6b4f1c8
+  harness_version: 2.1.339 (Claude Code)
   changes: []
 filed_at:
   code_sha: 61e455148d062828f30f0afcf94c02a6dda78c88

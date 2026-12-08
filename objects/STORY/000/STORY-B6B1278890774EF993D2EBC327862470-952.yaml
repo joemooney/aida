@@ -1,5 +1,6 @@
 id: 01a25501-c8fc-75f0-b206-704c49e7ac16
 spec_id: STORY-b6b1278890774ef993d2ebc327862470-952
+agreed_id: STORY-3720
 title: 'Review PR-5443: [AI:claude] chore(integration): collect refusals of Refs-only PRs with deferred findings, requests for the next spec (not used yet) [promotion 119] (Refs BUG-2829 TASK-4352)'
 description: |
   Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a1d5e4`) for branch `promote/integration-119`.
@@ -71,6 +72,12 @@ history:
   author: joe
   timestamp: 2026-12-08T10:01:46.780756074Z
   session_id: 01a25519-350e-79b1-929e-17aa84e4f0cf
+  harness_version: 2.1.339 (Claude Code)
+  changes: []
+- id: 01a25545-16ad-7fd2-bd97-71aec58b9ea4
+  author: joe
+  timestamp: 2026-12-08T10:48:40.877228369Z
+  session_id: 01a2553f-03b3-7e13-866b-636ee6b4f1c8
   harness_version: 2.1.339 (Claude Code)
   changes: []
 filed_at:
