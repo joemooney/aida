@@ -3,12 +3,12 @@ spec_id: BUG-b6b1278890774ef993d2ebc327862470-596
 agreed_id: BUG-2839
 title: 'A session not started via aida agent new has no addressable mailbox identity: replies go to a shared role inbox'
 description: 'Observed 2026-12-05: Joe''s agy implementer (started by hand because aida agent new refused) reported ''My AIDA mailbox inbox is implementer (also reads joe / person:joe)''. The product seat''s reply sent --to implementer was ''queued for implementer: the first eligible reader takes it'', and the integration seat is also an eligible reader, so a message for one agent can be taken by another. `aida mailbox send --to antigravity` refused ''0 live readers''. AC1: every session that runs aida commands gets a stable, addressable mailbox identity (derived from its seat grant or session), shown by `aida mailbox whoami` and accepted by --to. AC2: a reply with --in-reply-to goes to the ORIGINAL SENDER''s identity, never re-resolved to a shared role that other sessions can drain. Mailbox addressing is off the landing machinery: FAST lane per Joe''s ruling unless the fix touches grants/leases.'
-status: Approved
+status: InProgress
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T23:28:11.640918614Z
-modified_at: 2026-12-08T19:32:23.862994566Z
+modified_at: 2026-12-08T20:26:32.909194599Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:02b956b6
@@ -826,6 +826,13 @@ history:
   - field_name: status
     old_value: NeedsAttention
     new_value: Approved
+- id: 01a25756-244d-7260-be23-632ad47adce4
+  author: aida-session-start
+  timestamp: 2026-12-08T20:26:32.909189992Z
+  changes:
+  - field_name: status
+    old_value: Approved
+    new_value: InProgress
 filed_at:
   code_sha: 002b885e5bde9c4328743a89f3406a0cd12be255
   branch: main
