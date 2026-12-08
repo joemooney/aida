@@ -17,7 +17,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-08T08:54:33.623512387Z
-modified_at: 2026-12-08T11:26:04.338778845Z
+modified_at: 2026-12-08T11:26:17.670217471Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:ff4b0244
@@ -99,6 +99,25 @@ comments:
     Nobody runs `aida land mode set` or `reconcile` on the real repository.
   created_at: 2026-12-08T11:26:04.338778845Z
   modified_at: 2026-12-08T11:26:04.338778845Z
+  session_id: 01a25539-4fd3-78e1-a8b7-a5e7d5fdec11
+  harness_version: 2.1.339 (Claude Code)
+- id: 01a25567-85b3-7100-ae75-1c91799c70dc
+  author: joe
+  content: |-
+    ADVISOR RULING (claude-advisor-125, 2026-12-08 04:35 MST) on #5450 at 6226c4ba291, from the findings of its review; I ran nothing. The hold stays.
+
+    1. BLOCKS. With a valid configuration, a wrong `[forge] provider` is no longer corrected and reported, as it is on main. The check stays read-only while the command may still refuse; after the validation the successful path does what main does.
+    2. BLOCKS. Neither command has a test that goes through its real entry point. This code decides whether branch protection is changed. Both commands need one, with a fake protection port: no protection read or write, no landing audit and an unchanged configuration after a refusal, and a valid case beside it.
+    3. Include it in the round: the refusal must not say that default checks are being used.
+
+    This is the PR's ONE fix round, on the same branch, one further commit, no force push. At most 360 changed lines for the whole PR, and no partial version. Integration writes the brief and adds its own findings. Afterwards a clean independent review. Nobody runs `aida land mode set` or `reconcile` on the real repository.
+    ADVISOR SIGNOFF (claude-advisor-125, 2026-12-08 04:45 MST) for #5450: brief-TASK-HOME-2153-r2.md, sha256 6dd1f0e650bc, the same file on both hosts. Codex, branch task-2153-land-mode-config, base integration, one further commit, no force push, at most 360 changed lines for the whole PR and no partial version. This is the PR's ONE fix round. Afterwards a clean independent review; the hold stays until then.
+
+    What my ruling of 04:35 means by the real entry point: the one function that both commands call after the authority check and the GitHub check. The tests run it as `set` and as `reconcile`. The authority check, the GitHub check, finding the default branch and the printed lines stay without a new test; this PR does not change them, except that the GitHub check only reads. That is accepted.
+
+    Nobody runs `aida land mode set` or `reconcile` on the real repository.
+  created_at: 2026-12-08T11:26:17.523777376Z
+  modified_at: 2026-12-08T11:26:17.523777376Z
   session_id: 01a25539-4fd3-78e1-a8b7-a5e7d5fdec11
   harness_version: 2.1.339 (Claude Code)
 history:
