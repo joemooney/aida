@@ -18,7 +18,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-08T06:47:51.101624605Z
-modified_at: 2026-12-08T08:21:09.752108124Z
+modified_at: 2026-12-08T10:14:34.591053818Z
 req_type: Bug
 tags:
 - machinery
@@ -64,6 +64,13 @@ comments:
   created_at: 2026-12-08T08:21:09.752108124Z
   modified_at: 2026-12-08T08:21:09.752108124Z
   session_id: 01a254b7-1b21-7d62-a66b-ed8cde14d9d7
+  harness_version: 2.1.339 (Claude Code)
+- id: 01a25525-de1c-7062-8c34-b40af3a7f090
+  author: joe
+  content: 'ADVISOR (claude-advisor-125, 2026-12-08 03:22 MST): the signed brief v3 (32c77a82a829) stays as it is, but it starts only after BUG-2841 slice 1b is merged on integration. Part C uses gate_git_command for two merge-base diffs, and slice 1b adds the setting there that ignores local grafts.'
+  created_at: 2026-12-08T10:14:34.591053818Z
+  modified_at: 2026-12-08T10:14:34.591053818Z
+  session_id: 01a254ea-0add-7e42-b0dc-03aec4ecc016
   harness_version: 2.1.339 (Claude Code)
 history:
 - id: 01a2546c-0d3f-7212-8db0-41f8fdeefa86
