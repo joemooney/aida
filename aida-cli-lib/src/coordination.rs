@@ -1041,6 +1041,24 @@ fn refusal_claim_location<'a>(holder: &Claim, path: &'a Path) -> std::path::Disp
     }
 }
 
+// trace:TASK-DBA5AEFA4A8F4B11AE8F4609AC7DD19A-019 | ai:codex
+fn refusal_agent(holder: &Claim) -> std::borrow::Cow<'_, str> {
+    let agent = holder.agent.as_str();
+    if holder.checkout_is_primary != Some(false) {
+        if let Some(marker) = agent.find(['/', '\\', '~']) {
+            let prefix = agent[..marker]
+                .rsplit_once(char::is_whitespace)
+                .map_or("", |(prefix, _)| prefix.trim_end());
+            return if prefix.is_empty() {
+                "…".into()
+            } else {
+                format!("{prefix} …").into()
+            };
+        }
+    }
+    agent.into()
+}
+
 // A holder without exact death evidence retains Unknown. Legacy claims carry
 // no lease binding at all; bound claims name the lease they were minted for.
 // trace:BUG-2586 | ai:codex
@@ -1075,7 +1093,7 @@ fn implementer_refusal(scope: &str, holder: &Claim, path: &Path) -> String {
          Inspect `aida doctor check leases`; {next}",
         holder.host,
         holder.lease_id.as_deref().unwrap_or("unbound"),
-        holder.agent,
+        refusal_agent(holder),
         holder.claim_id.as_deref().unwrap_or("legacy-unbound"),
         holder.pid,
         refusal_claim_location(holder, path),
@@ -1643,10 +1661,11 @@ fn refusal_message(scope: &str, holder: &Claim, path: &Path) -> String {
             format!("{secs}s ago")
         })
         .unwrap_or_else(|| holder.started_at.clone());
-    let agent = if holder.agent.is_empty() {
+    let agent = refusal_agent(holder);
+    let agent = if agent.is_empty() {
         String::new()
     } else {
-        format!(", agent `{}`", holder.agent)
+        format!(", agent `{agent}`")
     };
     format!(
         "`{scope}` is already leased ({}{agent}, started {age}).\n  \
@@ -1948,7 +1967,7 @@ fn build_lock_claim(
         scope: kind.label().to_string(),
         node_id: node_id_for_clone(store_root, clone_path),
         clone_path: canonical_clone_path(clone_path),
-        checkout_is_primary: None,
+        checkout_is_primary: local_checkout_is_primary(clone_path),
         host: hostname(),
         pid: std::process::id(),
         pid_start_time: aida_core::liveness::process_start_identity(std::process::id()),
@@ -2225,10 +2244,11 @@ fn lock_refusal_message(kind: LockKind, holder: &Claim, path: &Path) -> String {
             format!("{secs}s ago")
         })
         .unwrap_or_else(|| holder.started_at.clone());
-    let cmd = if holder.agent.is_empty() {
+    let cmd = refusal_agent(holder);
+    let cmd = if cmd.is_empty() {
         String::new()
     } else {
-        format!(", cmd `{}`", holder.agent)
+        format!(", cmd `{cmd}`")
     };
     format!(
         "a {} is already running ({}; pid {}{cmd}, started {age}).\n  \
@@ -3363,8 +3383,8 @@ mod tests {
         let private = temp.path().join("aida-seat-private");
         std::fs::create_dir_all(private.join(".git")).unwrap();
         let claim = temp.path().join("claim.toml");
-        for seat in [worktree, private] {
-            let holder = build_claim(temp.path(), "BUG-2845", &seat, "implementer", false);
+        for seat in [&worktree, &private] {
+            let holder = build_claim(temp.path(), "BUG-2845", seat, "implementer", false);
             let refusal = implementer_refusal("BUG-2845", &holder, &claim);
             assert!(
                 refusal.contains(&format!("seat={},", seat.display())),
@@ -3374,6 +3394,41 @@ mod tests {
                 !refusal.contains("primary=") && !refusal.contains("never delete"),
                 "{refusal}"
             );
+        }
+
+        // trace:TASK-DBA5AEFA4A8F4B11AE8F4609AC7DD19A-019 | ai:codex
+        let store = primary.join(".aida-store");
+        let kind = LockKind::Drain;
+        let path = lock_claim_path(&store, kind);
+        std::fs::create_dir_all(path.parent().unwrap()).unwrap();
+        for (checkout, primary_kind, wording) in [
+            (primary.as_path(), Some(true), "the primary checkout"),
+            (worktree.as_path(), Some(false), "a seat"),
+            (temp.path(), None, "a checkout"),
+        ] {
+            let holder = build_lock_claim(&store, kind, checkout, "queue work", 1800);
+            let raw = toml::to_string(&holder).unwrap();
+            if primary_kind.is_none() {
+                assert!(!raw.contains("checkout_is_primary"), "{raw}");
+            }
+            std::fs::write(&path, raw).unwrap();
+            let recorded = read_claim(&path).unwrap();
+            assert_eq!(recorded.checkout_is_primary, primary_kind);
+            let refusal = lock_refusal_message(kind, &recorded, &path);
+            assert!(
+                refusal.contains(&format!("claimed from {wording} on ")),
+                "{refusal}"
+            );
+            if primary_kind == Some(false) {
+                assert!(
+                    refusal.contains(&format!("seat={}", recorded.clone_path)),
+                    "{refusal}"
+                );
+            } else {
+                assert!(!refusal.contains(&recorded.clone_path), "{refusal}");
+                assert!(refusal.contains("never delete it"), "{refusal}");
+                assert_eq!(refusal.contains("kind unknown"), primary_kind.is_none());
+            }
         }
     }
 
@@ -3405,6 +3460,53 @@ mod tests {
                 assert_eq!(refusal.contains(&holder.clone_path), kind == Some(false));
                 assert_eq!(refusal.contains("kind unknown"), kind.is_none());
                 assert_eq!(refusal.contains("never delete"), kind != Some(false));
+            }
+
+            // trace:TASK-DBA5AEFA4A8F4B11AE8F4609AC7DD19A-019 | ai:codex
+            for (agent, redacted) in [
+                (
+                    "burndown run (tag /srv/aida/project)",
+                    "burndown run (tag …",
+                ),
+                (
+                    "queue work --tag=/srv/project private-suffix --flag",
+                    "queue work …",
+                ),
+                ("review ~/project", "review …"),
+                (r"review C:\project", "review …"),
+                ("/srv/project private-suffix", "…"),
+                ("queue work --auto-complete", "queue work --auto-complete"),
+                ("", ""),
+            ] {
+                holder.agent = agent.into();
+                let expected = if kind == Some(false) { agent } else { redacted };
+                let implementer = implementer_refusal("BUG-2845", &holder, &claim);
+                assert!(
+                    implementer.contains(&format!("agent={expected}, ")),
+                    "{implementer}"
+                );
+                for (label, refusal) in [
+                    ("agent", refusal_message("BUG-2845", &holder, &claim)),
+                    (
+                        "cmd",
+                        lock_refusal_message(LockKind::Drain, &holder, &claim),
+                    ),
+                ] {
+                    if expected.is_empty() {
+                        assert!(!refusal.contains(&format!(", {label} `")), "{refusal}");
+                    } else {
+                        assert!(
+                            refusal.contains(&format!(", {label} `{expected}`,")),
+                            "{refusal}"
+                        );
+                    }
+                    if kind != Some(false) {
+                        assert!(!refusal.contains("private-suffix"), "{refusal}");
+                    }
+                }
+                if kind != Some(false) {
+                    assert!(!implementer.contains("private-suffix"), "{implementer}");
+                }
             }
         }
     }
