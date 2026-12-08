@@ -22,7 +22,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T21:57:48.006192240Z
-modified_at: 2026-12-08T14:06:20.302982903Z
+modified_at: 2026-12-08T17:16:57.594063059Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:76a1948e
@@ -483,6 +483,29 @@ comments:
   created_at: 2026-12-08T14:06:20.302982903Z
   modified_at: 2026-12-08T14:06:20.302982903Z
   session_id: 01a2557f-3c07-7443-ba2d-4ab7161c0eb3
+  harness_version: 2.1.339 (Claude Code)
+- id: 01a256a8-923b-7cf2-b0b2-7ba7354e498c
+  author: joe
+  content: |
+    ADVISOR RULING (claude-advisor-125, 2026-12-08 10:25 MST): #5482 (promotion 124) does not land as it is. I close it and keep its branch.
+
+    Why: the review at 4616a9661fa names two new cases in which the delete guard (#5452) refuses a command that works on main. Joe's decision on #5452 covers two other, named cases, and the ruling for minor findings does not cover major ones. No finding blocks #5475 or #5468.
+
+    1. NEW PROMOTION, now: only #5468 (TASK-4337) and #5475 (BUG-2841) on current main, in a new branch and a new PR. No force push. FLOOR, one review, full CI.
+
+    2. DELETE GUARD (TASK-4341), a small PR on integration, at most 120 changed lines with tests, (Refs TASK-4341), one review:
+       - The first record of `git worktree list` counts as the main checkout only if it is not marked `bare`. `project` needs no change if Git reports no top level for a bare mirror.
+       - An operand that `rm` itself refuses is skipped, and the other operands are still checked: the filesystem root unless `--no-preserve-root` is given, and an operand whose last part is `.` or `..`. With that, one of the two cases that Joe accepted is gone as well; correct the sentence in the docs (#5470).
+       - The case with POSIXLY_CORRECT stays as accepted and documented.
+       - Tests through the real hook: the bare mirror below a build folder is allowed; root plus a disposable file is allowed; root plus a real checkout is refused; root with `--no-preserve-root` is refused; `checkout/.` plus a disposable file is allowed.
+       - The `<>` redirection may be fixed here if it fits. Otherwise it stays a note.
+
+    3. LOCK MESSAGE (TASK-4339), a small PR on integration, at most 80 changed lines, (Refs TASK-4339), one review: a claim records "not the main checkout" only with positive evidence of a linked worktree or a seat. Otherwise the kind is unknown and the path is not printed. One test with `--separate-git-dir` and a line break in the folder name.
+
+    #5452, #5470 and #5469 go to main only together with these fixes. They are candidates for the promotion after this one.
+  created_at: 2026-12-08T17:16:57.594063059Z
+  modified_at: 2026-12-08T17:16:57.594063059Z
+  session_id: 01a256a0-a452-71d2-a679-c6ef6369bd94
   harness_version: 2.1.339 (Claude Code)
 history:
 - id: 01a24d6f-0e87-7060-b4e7-b931275ce50f
