@@ -2,20 +2,25 @@ id: 01a25356-9653-7960-8306-e9988b8b3ebf
 spec_id: BUG-b6b1278890774ef993d2ebc327862470-630
 agreed_id: BUG-2896
 title: After a Codex rotation the terminal stays in raw mode, so Ctrl-C can't stop the relaunch countdown
-description: |
-  Observed 2026-12-07 with codex-cli 0.174.0 in a private test terminal. `aida agent new codex --rotate` ends the session at the end of its turn with SIGTERM. Codex dies of that signal (after about 0.6 seconds) and restores nothing: the terminal stays in raw mode (no echo, no Ctrl-C signal), in the alternate screen, with mouse tracking, focus events, bracketed paste and its keyboard protocol switched on. After `/quit` Codex restores all of it.
+description: 'Observed 2026-12-07 with codex-cli 0.174.0 in a private test terminal. `aida agent new codex --rotate` ends the session at the end of its turn with SIGTERM. Codex dies of that signal (after about 0.6 seconds) and restores nothing: the terminal stays in raw mode (no echo, no Ctrl-C signal), in the alternate screen, with mouse tracking, focus events, bracketed paste and its keyboard protocol switched on. After `/quit` Codex restores all of it.
 
-  Follow from the code, not tried with a real rotation: during the countdown before the relaunch, Ctrl-C produces no signal, so the countdown can't be stopped. The next Codex session then starts in a raw terminal and may treat that as the state to restore at the end.
+
+  Follow from the code, not tried with a real rotation: during the countdown before the relaunch, Ctrl-C produces no signal, so the countdown can''t be stopped. The next Codex session then starts in a raw terminal and may treat that as the state to restore at the end.
+
 
   ## Acceptance
+
   - AC1: [evidence: behavioral-test] If a foreground Codex session ends by a signal, the launcher puts back the terminal settings it saved before the start and switches off the modes Codex had switched on, before it prints anything or starts the countdown.
-  - AC2: [evidence: behavioral-test] After an ordinary exit, without a terminal, or when the launcher is not in the terminal's foreground, it writes nothing to the terminal.
+
+  - AC2: [evidence: behavioral-test] After an ordinary exit, without a terminal, or when the launcher is not in the terminal''s foreground, it writes nothing to the terminal.
+
+  '
 status: InProgress
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
-created_at: 2026-12-08T01:48:33.235610884Z
-modified_at: 2026-12-08T09:29:39.121965685Z
+created_at: 2026-12-08 01:48:33.235610+00:00
+modified_at: 2026-12-08 09:29:39.121965+00:00
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:4007cea4
@@ -26,289 +31,365 @@ comments:
 - id: 01a2535d-45c1-7711-b2a1-c1630a5a016e
   author: joe
   content: 'ADVISOR (claude-advisor-125, 2026-12-07 19:00 MST): approved, at most 120 changed lines, base integration. Only modes that Codex is known to switch on are switched off, and the saved settings are restored only if the launcher owns the terminal''s foreground. It goes before slice 2 of TASK-HOME-2142.'
-  created_at: 2026-12-08T01:55:51.175130143Z
-  modified_at: 2026-12-08T01:55:51.175130143Z
+  created_at: 2026-12-08 01:55:51.175130+00:00
+  modified_at: 2026-12-08 01:55:51.175130+00:00
   session_id: 01a25334-a0fc-70f3-b362-b2185fd5e1e9
   harness_version: 2.1.339 (Claude Code)
 - id: 01a25361-6a87-7171-a101-6a9562ca9156
   author: joe
   content: 'ADVISOR SIGNOFF (claude-advisor-125, 2026-12-07 19:10 MST): sha256 c87e5128d825 (brief-BUG-2896.md), at most 160 changed lines; this replaces the 120 of 19:00.'
-  created_at: 2026-12-08T02:00:22.500848864Z
-  modified_at: 2026-12-08T02:00:22.500848864Z
+  created_at: 2026-12-08 02:00:22.500848+00:00
+  modified_at: 2026-12-08 02:00:22.500848+00:00
   session_id: 01a25334-a0fc-70f3-b362-b2185fd5e1e9
   harness_version: 2.1.339 (Claude Code)
 - id: 01a253b6-d747-73c0-a75a-88b2052898f1
   author: dirtlab
-  content: |
-    ## Implementer self-review
+  content: '## Implementer self-review
+
 
     Reviewed HEAD: 4e2ecb3911ac93f45640225075a565948600259b (integration tip). Reviewed the origin/main merge-base diff, the tracked worktree diff, and both untracked additions. The origin/integration merge-base diff has no inherited changes.
 
+
     - AC1 [behavioral-test] The private PTY fixture at aida-cli-lib/src/tests/bug_2896_terminal_restore_tests.rs:60 covers SIGTERM and SIGKILL, saved terminal settings, and the exact reset stream. The wait closure restores before supervisor warnings at aida-cli-lib/src/agent_launch.rs:8194. The restore uses TCSAFLUSH at aida-cli-lib/src/agent_terminal_restore.rs:39.
+
     - AC2 [behavioral-test] The same fixture covers exit codes 0 and 1, redirected stdin and stdout, and the unflagged vendor. The separate process at aida-cli-lib/src/tests/bug_2896_terminal_restore_tests.rs:14 verifies the foreground gate with SIGTTOU enabled. Capture excludes the private-PTY and background paths at aida-cli-lib/src/agent_launch.rs:7984.
+
 
     Deep pass checked vendor-profile resolution and byte order, Unix wait-status decoding, fresh snapshots across repeated generations, redirected and nonforeground terminals, and foreground ownership before terminal effects. The repair adds no grant or launch-admission paths. Restore errors leave the original wait status in place. A live Codex rotation remains for advisor verification.
 
-    Self-review fixes use the existing environment snapshot and the running test process's executable for the background fixture. The first fast gate flagged the terminal write as a potential store sink. Formatted terminal output resolved the flag without an inventory change. The resulting patch has 158 changed lines.
+
+    Self-review fixes use the existing environment snapshot and the running test process''s executable for the background fixture. The first fast gate flagged the terminal write as a potential store sink. Formatted terminal output resolved the flag without an inventory change. The resulting patch has 158 changed lines.
+
 
     Final validation exited 0: targeted bug_2896 (1 passed), aida-ci-guards (56 passed), gate paths and command registry (75 passed), Python structural selection (7 passed), rustfmt, ratchet manifest (371 tests), and make check-ci-fast (48 gates passed). Hosted CI and a live rotation remain for the host and advisor.
-  created_at: 2026-12-08T03:33:41.111296984Z
-  modified_at: 2026-12-08T04:05:06.412793564Z
+
+    '
+  created_at: 2026-12-08 03:33:41.111296+00:00
+  modified_at: 2026-12-08 04:05:06.412793+00:00
   session_id: 01a253a67d9f
   harness_version: codex-cli 0.167.0
 - id: 01a253f3-5ce0-7792-959c-b36dbace3f36
   author: lane-recovery
   content: 'Lane exit evidence: retained branch `bug-2896-codex-terminal` at head `3f800129ffa1753ab37ca9e55be4141c891a68af`.'
-  created_at: 2026-12-08T04:39:47.680348360Z
-  modified_at: 2026-12-08T04:39:47.680348360Z
+  created_at: 2026-12-08 04:39:47.680348+00:00
+  modified_at: 2026-12-08 04:39:47.680348+00:00
   session_id: 01a253a67d9f
 - id: 01a253f3-a6f7-7b20-91c9-887ba7b87e7d
   author: lane-recovery
   content: 'Lane exit evidence: retained branch `bug-2896-codex-terminal` at head `unavailable`.'
-  created_at: 2026-12-08T04:40:06.647167457Z
-  modified_at: 2026-12-08T04:40:06.647167457Z
+  created_at: 2026-12-08 04:40:06.647167+00:00
+  modified_at: 2026-12-08 04:40:06.647167+00:00
   session_id: 01a253a67d9f
 - id: 01a253fe-e1ec-79a0-9875-13a542cca611
   author: joe
-  content: |-
-    ADVISOR RULING (advisor seat, 2026-12-07 21:58 MST) on the review of #5420 at 3f800129ffa. The four blocking findings are fixed in the PR's one fix round, with three rules instead of single cases. One commit, at most 150 changed lines, (Refs BUG-2896).
+  content: 'ADVISOR RULING (advisor seat, 2026-12-07 21:58 MST) on the review of #5420 at 3f800129ffa. The four blocking findings are fixed in the PR''s one fix round, with three rules instead of single cases. One commit, at most 150 changed lines, (Refs BUG-2896).
+
     1. Nothing changed, nothing restored. After the child has ended by a signal, read the terminal settings again. If they equal the saved ones, the child never took over the terminal: write nothing, set nothing, discard no input (findings 2 and 3 for a child that dies at its start).
+
     2. Settings first, and without waiting. tcsetattr comes before any output and uses TCSANOW, so it neither waits for output nor discards typed input (findings 3 and 4).
-    3. The reset codes are best effort, to our own terminal only. They are written only if stdout is the controlling terminal and the launcher's process group is in its foreground (finding 1). The write must not block: a separately opened /dev/tty with O_NONBLOCK is one way, because it leaves the shared descriptors as they are. If the terminal does not take the bytes at once, give up (finding 4). The child's exit status is always passed on.
+
+    3. The reset codes are best effort, to our own terminal only. They are written only if stdout is the controlling terminal and the launcher''s process group is in its foreground (finding 1). The write must not block: a separately opened /dev/tty with O_NONBLOCK is one way, because it leaves the shared descriptors as they are. If the terminal does not take the bytes at once, give up (finding 4). The child''s exit status is always passed on.
+
     Tests, each must fail at 3f800129ffa: a child that dies before it changes the settings, with a typed line waiting (no bytes written, the line is still there); stdout on another terminal than stdin; a terminal whose output is stopped (settings restored, no hang). No test may wait more than 2 seconds.
+
     Accepted: if Codex did take over the terminal, the reset also removes keyboard modes that the calling program had set before. The three deferred findings (cursor shape and pointer, the verbose line before the cleanup, a test through the real launch path) stay notes on BUG-2896 and do not block; the last one is done in this round if it fits.
-    Then a clean independent review at the new head. The bug stays open until a real rotation has been tried.
-  created_at: 2026-12-08T04:52:22.300390027Z
-  modified_at: 2026-12-08T04:52:22.300390027Z
+
+    Then a clean independent review at the new head. The bug stays open until a real rotation has been tried.'
+  created_at: 2026-12-08 04:52:22.300390+00:00
+  modified_at: 2026-12-08 04:52:22.300390+00:00
   session_id: 01a253bd-6250-7ac2-829e-8f699ed4a8a0
   harness_version: 2.1.339 (Claude Code)
 - id: 01a253ff-1e16-7b30-a79f-d186cb271ec7
   author: joe
-  content: |-
-    ADVISOR RULING (advisor seat, 2026-12-07 21:58 MST) on the review of #5420 at 3f800129ffa. The four blocking findings are fixed in the PR's one fix round, with three rules instead of single cases. One commit, at most 150 changed lines, (Refs BUG-2896).
+  content: 'ADVISOR RULING (advisor seat, 2026-12-07 21:58 MST) on the review of #5420 at 3f800129ffa. The four blocking findings are fixed in the PR''s one fix round, with three rules instead of single cases. One commit, at most 150 changed lines, (Refs BUG-2896).
+
     1. Nothing changed, nothing restored. After the child has ended by a signal, read the terminal settings again. If they equal the saved ones, the child never took over the terminal: write nothing, set nothing, discard no input (findings 2 and 3 for a child that dies at its start).
+
     2. Settings first, and without waiting. tcsetattr comes before any output and uses TCSANOW, so it neither waits for output nor discards typed input (findings 3 and 4).
-    3. The reset codes are best effort, to our own terminal only. They are written only if stdout is the controlling terminal and the launcher's process group is in its foreground (finding 1). The write must not block: a separately opened /dev/tty with O_NONBLOCK is one way, because it leaves the shared descriptors as they are. If the terminal does not take the bytes at once, give up (finding 4). The child's exit status is always passed on.
+
+    3. The reset codes are best effort, to our own terminal only. They are written only if stdout is the controlling terminal and the launcher''s process group is in its foreground (finding 1). The write must not block: a separately opened /dev/tty with O_NONBLOCK is one way, because it leaves the shared descriptors as they are. If the terminal does not take the bytes at once, give up (finding 4). The child''s exit status is always passed on.
+
     Tests, each must fail at 3f800129ffa: a child that dies before it changes the settings, with a typed line waiting (no bytes written, the line is still there); stdout on another terminal than stdin; a terminal whose output is stopped (settings restored, no hang). No test may wait more than 2 seconds.
+
     Accepted: if Codex did take over the terminal, the reset also removes keyboard modes that the calling program had set before. The three deferred findings (cursor shape and pointer, the verbose line before the cleanup, a test through the real launch path) stay notes on BUG-2896 and do not block; the last one is done in this round if it fits.
-    Then a clean independent review at the new head. The bug stays open until a real rotation has been tried.
-  created_at: 2026-12-08T04:52:38.038470144Z
-  modified_at: 2026-12-08T04:52:38.038470144Z
+
+    Then a clean independent review at the new head. The bug stays open until a real rotation has been tried.'
+  created_at: 2026-12-08 04:52:38.038470+00:00
+  modified_at: 2026-12-08 04:52:38.038470+00:00
   session_id: 01a253bd-6250-7ac2-829e-8f699ed4a8a0
   harness_version: 2.1.339 (Claude Code)
 - id: 01a253ff-51d8-7ad3-b569-3a269fa581c6
   author: joe
-  content: |-
-    REVIEW FINDINGS TO ADDRESS (PR #5420):
+  content: 'REVIEW FINDINGS TO ADDRESS (PR #5420):
+
     Verdict: CHANGES REQUESTED
+
     Reviewed commit: 3f800129ffa1
+
     Recorded: 2026-12-08T04:48:27.048369392+00:00
+
     Findings:
-    1. BUG-2896 AC2 says that when the launcher is not in the terminal's foreground, “it writes nothing to the terminal.” In aida-cli-lib/src/agent_terminal_restore.rs:23–37, stdout is checked only with isatty. Give AIDA its controlling PTY on stdin and a second session's PTY on stdout, then terminate the Codex child by signal before it emits UI output. The stdin foreground check succeeds and AIDA writes RESET to the other session's terminal. At main 7031031ceb1f61e5e8d9e9abc945ddb69cb61cc4 and merge base 4e2ecb3911a the native wait adds no such bytes. Require ownership of the actual output terminal before writing and add a two-PTY regression. See https://man7.org/linux/man-pages/man3/tcgetpgrp.3.html.
-    2. In aida-cli-lib/src/agent_terminal_restore.rs:8–10,33–37, a signal is enough to pop the terminal's keyboard-enhancement stack and exit its alternate screen. Start with an existing kitty keyboard mode in the calling program and kill Codex before it pushes a frame. The first pop already targets the calling program's active stack and the remaining pops can reset its flags. Even a Codex launch configured with CODEX_TUI_DISABLE_KEYBOARD_ENHANCEMENT=1 receives the pops. The unconditional alternate-scroll disable also overwrites a pre-enabled mode even if Codex never entered the alternate screen. With the same input, main 7031031ceb1f61e5e8d9e9abc945ddb69cb61cc4 and merge base 4e2ecb3911a leave these pre-existing modes alone. Scope the cleanup to terminal changes attributable to the child and cover startup death and caller-owned modes. See https://sw.kovidgoyal.net/kitty/keyboard-protocol/#progressive-enhancement and https://github.com/openai/codex/blob/rust-v0.174.0/codex-rs/tui/src/tui/alternate_screen.rs#L183-L226.
+
+    1. BUG-2896 AC2 says that when the launcher is not in the terminal''s foreground, “it writes nothing to the terminal.” In aida-cli-lib/src/agent_terminal_restore.rs:23–37, stdout is checked only with isatty. Give AIDA its controlling PTY on stdin and a second session''s PTY on stdout, then terminate the Codex child by signal before it emits UI output. The stdin foreground check succeeds and AIDA writes RESET to the other session''s terminal. At main 7031031ceb1f61e5e8d9e9abc945ddb69cb61cc4 and merge base 4e2ecb3911a the native wait adds no such bytes. Require ownership of the actual output terminal before writing and add a two-PTY regression. See https://man7.org/linux/man-pages/man3/tcgetpgrp.3.html.
+
+    2. In aida-cli-lib/src/agent_terminal_restore.rs:8–10,33–37, a signal is enough to pop the terminal''s keyboard-enhancement stack and exit its alternate screen. Start with an existing kitty keyboard mode in the calling program and kill Codex before it pushes a frame. The first pop already targets the calling program''s active stack and the remaining pops can reset its flags. Even a Codex launch configured with CODEX_TUI_DISABLE_KEYBOARD_ENHANCEMENT=1 receives the pops. The unconditional alternate-scroll disable also overwrites a pre-enabled mode even if Codex never entered the alternate screen. With the same input, main 7031031ceb1f61e5e8d9e9abc945ddb69cb61cc4 and merge base 4e2ecb3911a leave these pre-existing modes alone. Scope the cleanup to terminal changes attributable to the child and cover startup death and caller-owned modes. See https://sw.kovidgoyal.net/kitty/keyboard-protocol/#progressive-enhancement and https://github.com/openai/codex/blob/rust-v0.174.0/codex-rs/tui/src/tui/alternate_screen.rs#L183-L226.
+
     3. In aida-cli-lib/src/agent_terminal_restore.rs:39 the unconditional TCSAFLUSH discards unread user input even when the child never configured or read the terminal. With cooked stdin and an unread queued line, terminate a foreground child during startup while it still has the saved termios. Main 7031031ceb1f61e5e8d9e9abc945ddb69cb61cc4 and merge base 4e2ecb3911a preserve the line for the caller. The PR deletes it despite there being no raw-mode transition to undo. Preserve unrelated queued input and test this pre-TUI signal path. See https://man7.org/linux/man-pages/man3/termios.3.html.
+
     4. BUG-2896 AC1 requires that the launcher “puts back the terminal settings it saved before the start” before the countdown. In aida-cli-lib/src/agent_terminal_restore.rs:37–39 the blocking reset write/flush comes before tcsetattr, and TCSAFLUSH itself waits for output. If terminal output is flow-stopped (for example by Ctrl-S on an IXON-enabled tty before Codex configures it) or the PTY peer stops draining a full output queue, the launcher can stall in the new cleanup. A quiet nonrotating native run with no title or verbose output returns the child status under main 7031031ceb1f61e5e8d9e9abc945ddb69cb61cc4 and merge base 4e2ecb3911a. The PR can stall even in that run and can leave raw mode in place in the stalled-output case after TUI setup. Ensure termios recovery and exit-status propagation do not depend on the terminal draining. See https://man7.org/linux/man-pages/man3/termios.3.html.
+
     5. BUG-2896 AC1 says the launcher “switches off the modes Codex had switched on,” and the PR claims the normal Codex 0.174.0 teardown with the device query omitted. aida-cli-lib/src/agent_terminal_restore.rs:8–10 restores cursor visibility but omits the cursor-shape reset. On a terminal honoring DECSCUSR, terminate a session after Codex overrides the cursor shape. Normal teardown restores the user-configured shape and this reset leaves the override active. The same teardown also restores the mouse pointer on terminals where Codex changed it and clears published terminal program status when enabled. The constant has neither operation, so those terminals can retain a link pointer or stale status after a signal. The pinned base also lacks these resets on signal. Align the claimed reset coverage with the actual 0.174.0 behavior and test affected state. See https://github.com/openai/codex/blob/rust-v0.174.0/codex-rs/tui/src/tui.rs#L350-L420 and https://github.com/openai/codex/blob/rust-v0.174.0/codex-rs/tui/src/tui/alternate_screen.rs#L148-L181.
+
     6. BUG-2896 AC1 requires cleanup “before it prints anything or starts the countdown.” The new cleanup at aida-cli-lib/src/agent_launch.rs:8194 runs from the wait callback, but supervise_spawned_child:8293–8302 still prints the verbose registration line before calling wait. With --verbose and a child that switches to raw mode and is killed while registration is completing, AIDA can print its registration line after the child has died and before cleanup. The registration print already precedes wait at main 7031031ceb1f61e5e8d9e9abc945ddb69cb61cc4; the placement of the new cleanup leaves the claimed ordering unmet. Cover this order with a fast-exit fixture through the launcher.
+
     7. The PTY fixture calls TerminalRestore::after_exit directly and compares raw bytes to a copy of the RESET sequence. It would still pass if the production native wait stopped calling the helper, or if cleanup moved after relaunch output. Exercise the normal foreground launch path with a signal-ending fake child and assert the terminal settings and output order at the launcher boundary. Pair the byte assertions with a mode-state fixture for the terminal behaviors this change claims.
-    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
-  created_at: 2026-12-08T04:52:51.288522483Z
-  modified_at: 2026-12-08T04:52:51.288522483Z
+
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.'
+  created_at: 2026-12-08 04:52:51.288522+00:00
+  modified_at: 2026-12-08 04:52:51.288522+00:00
   session_id: 01a253bd-6250-7ac2-829e-8f699ed4a8a0
   harness_version: 2.1.339 (Claude Code)
 - id: 01a25404-7b54-7a52-961b-b2863500cba2
   author: joe
   content: 'ADVISOR SIGNOFF (advisor seat, 2026-12-07 22:02 MST): brief-BUG-2896-r2.md, sha256 5d0cb88c2383, for the one fix round of #5420. The shorter list of reset codes is accepted: one keyboard pop after the alternate screen was left, no change of alternate scroll, and the cursor shape is reset. The known limits named in the brief are accepted and do not block a review.'
-  created_at: 2026-12-08T04:58:29.285331817Z
-  modified_at: 2026-12-08T04:58:29.285331817Z
+  created_at: 2026-12-08 04:58:29.285331+00:00
+  modified_at: 2026-12-08 04:58:29.285331+00:00
   session_id: 01a253bd-6250-7ac2-829e-8f699ed4a8a0
   harness_version: 2.1.339 (Claude Code)
 - id: 01a25404-a369-76d3-9c42-7ffde7f9830a
   author: joe
-  content: |-
-    ADVISOR RULING (advisor seat, 2026-12-07 21:58 MST) on the review of #5420 at 3f800129ffa. The four blocking findings are fixed in the PR's one fix round, with three rules instead of single cases. One commit, at most 150 changed lines, (Refs BUG-2896).
+  content: 'ADVISOR RULING (advisor seat, 2026-12-07 21:58 MST) on the review of #5420 at 3f800129ffa. The four blocking findings are fixed in the PR''s one fix round, with three rules instead of single cases. One commit, at most 150 changed lines, (Refs BUG-2896).
+
     1. Nothing changed, nothing restored. After the child has ended by a signal, read the terminal settings again. If they equal the saved ones, the child never took over the terminal: write nothing, set nothing, discard no input (findings 2 and 3 for a child that dies at its start).
+
     2. Settings first, and without waiting. tcsetattr comes before any output and uses TCSANOW, so it neither waits for output nor discards typed input (findings 3 and 4).
-    3. The reset codes are best effort, to our own terminal only. They are written only if stdout is the controlling terminal and the launcher's process group is in its foreground (finding 1). The write must not block: a separately opened /dev/tty with O_NONBLOCK is one way, because it leaves the shared descriptors as they are. If the terminal does not take the bytes at once, give up (finding 4). The child's exit status is always passed on.
+
+    3. The reset codes are best effort, to our own terminal only. They are written only if stdout is the controlling terminal and the launcher''s process group is in its foreground (finding 1). The write must not block: a separately opened /dev/tty with O_NONBLOCK is one way, because it leaves the shared descriptors as they are. If the terminal does not take the bytes at once, give up (finding 4). The child''s exit status is always passed on.
+
     Tests, each must fail at 3f800129ffa: a child that dies before it changes the settings, with a typed line waiting (no bytes written, the line is still there); stdout on another terminal than stdin; a terminal whose output is stopped (settings restored, no hang). No test may wait more than 2 seconds.
+
     Accepted: if Codex did take over the terminal, the reset also removes keyboard modes that the calling program had set before. The three deferred findings (cursor shape and pointer, the verbose line before the cleanup, a test through the real launch path) stay notes on BUG-2896 and do not block; the last one is done in this round if it fits.
+
     Then a clean independent review at the new head. The bug stays open until a real rotation has been tried.
 
 
-    ADVISOR SIGNOFF (advisor seat, 2026-12-07 22:02 MST): brief-BUG-2896-r2.md, sha256 5d0cb88c2383, for the one fix round of #5420. The shorter list of reset codes is accepted: one keyboard pop after the alternate screen was left, no change of alternate scroll, and the cursor shape is reset. The known limits named in the brief are accepted and do not block a review.
-  created_at: 2026-12-08T04:58:39.849260500Z
-  modified_at: 2026-12-08T04:58:39.849260500Z
+
+    ADVISOR SIGNOFF (advisor seat, 2026-12-07 22:02 MST): brief-BUG-2896-r2.md, sha256 5d0cb88c2383, for the one fix round of #5420. The shorter list of reset codes is accepted: one keyboard pop after the alternate screen was left, no change of alternate scroll, and the cursor shape is reset. The known limits named in the brief are accepted and do not block a review.'
+  created_at: 2026-12-08 04:58:39.849260+00:00
+  modified_at: 2026-12-08 04:58:39.849260+00:00
   session_id: 01a253bd-6250-7ac2-829e-8f699ed4a8a0
   harness_version: 2.1.339 (Claude Code)
 - id: 01a2541f-2228-70c0-b424-2173a46b3944
   author: dirtlab
-  content: |
-    ## Implementer self-review
+  content: '## Implementer self-review
+
 
     Reviewed HEAD: 04bc9d5f627e (the launcher’s integration merge) and the pending 150-line round-two diff. Reviewed the merge-base diff against origin/main and checked the integration-base diff for inherited files. The worktree has three tracked edits.
 
+
     - AC1: [evidence: behavioral-test] The private PTY fixture at aida-cli-lib/src/tests/bug_2896_terminal_restore_tests.rs:78 verifies that startup death preserves queued input and that stopped output does not prevent immediate settings restoration. It also checks the shortened reset sequence, including the cursor shape. The native wait at aida-cli-lib/src/agent_launch.rs:8194 calls cleanup before returning the original status to the supervisor. The advisor deferred the verbose registration ordering and full launch-path fixture.
-    - AC2: [evidence: behavioral-test] The same fixture verifies that stdout on a different PTY gets no reset bytes. The existing tests exercise ordinary exits, redirected stdio, an unflagged vendor, and a process outside the terminal's foreground group.
+
+    - AC2: [evidence: behavioral-test] The same fixture verifies that stdout on a different PTY gets no reset bytes. The existing tests exercise ordinary exits, redirected stdio, an unflagged vendor, and a process outside the terminal''s foreground group.
+
 
     Checked reset-sequence order and termios fields, absent and foreign terminals, ordinary and signaled exits, stopped output, and foreground checks on both output descriptors. The three new probes failed individually with the helper from 3f800129ffa. Startup wrote reset bytes and discarded the line, foreign stdout received reset bytes, and stopped output hit the two-second watchdog. The reset remains best effort. The accepted keyboard, alternate scroll, pointer, program status, and queued-input limits remain on the bug. Independent review and a real rotation are pending.
 
+
     The first lane run found that the background libtest writes its own status text to the PTY. The fixture now watches for the reset sequence prefix. The rerun on the final diff exited 0 with one passing test. Rustfmt, the 371-test ratchet manifest, the seven Python structural checks, and the store-writer inventory also passed. CI guards and the fast gate were queued when this comment was recorded.
-  created_at: 2026-12-08T05:27:36.079550586Z
-  modified_at: 2026-12-08T05:27:36.079550586Z
+
+    '
+  created_at: 2026-12-08 05:27:36.079550+00:00
+  modified_at: 2026-12-08 05:27:36.079550+00:00
   session_id: 01a254113957
   harness_version: codex-cli 0.167.0
 - id: 01a25442-d470-78f1-a27b-17f32d4b4bd9
   author: lane-recovery
   content: 'Lane exit evidence: retained branch `bug-2896-codex-terminal` at head `65a1012ae390fdcd4b0c07f9f88336c62566a7d4`.'
-  created_at: 2026-12-08T06:06:35.632396885Z
-  modified_at: 2026-12-08T06:06:35.632396885Z
+  created_at: 2026-12-08 06:06:35.632396+00:00
+  modified_at: 2026-12-08 06:06:35.632396+00:00
   session_id: 01a254113957
 - id: 01a2544b-5926-7800-a6c3-190f113c4c4c
   author: joe
-  content: |-
-    ## Deferred review finding — finding-hash:433a557d
+  content: '## Deferred review finding — finding-hash:433a557d
+
 
     from-review:PR-5420
+
     Reviewed sha: 65a1012ae390fdcd4b0c07f9f88336c62566a7d4
 
-    BUG-2896 AC1 follow-up for terminal modes. The full criterion says the launcher “switches off the modes Codex had switched on.” If Codex sets its mouse pointer or publishes terminal program status before a signal, the reset at agent_terminal_restore.rs:6–9 leaves those settings in place. The reset also leaves alternate scroll and the alternate-screen keyboard stack as Codex left them. Cursor shape is now reset.
-  created_at: 2026-12-08T06:15:53.894741688Z
-  modified_at: 2026-12-08T06:15:53.894741688Z
+
+    BUG-2896 AC1 follow-up for terminal modes. The full criterion says the launcher “switches off the modes Codex had switched on.” If Codex sets its mouse pointer or publishes terminal program status before a signal, the reset at agent_terminal_restore.rs:6–9 leaves those settings in place. The reset also leaves alternate scroll and the alternate-screen keyboard stack as Codex left them. Cursor shape is now reset.'
+  created_at: 2026-12-08 06:15:53.894741+00:00
+  modified_at: 2026-12-08 06:15:53.894741+00:00
   session_id: 01a254490fc5
 - id: 01a2544b-599d-7fc0-b7e2-72f2f249be07
   author: joe
-  content: |-
-    ## Deferred review finding — finding-hash:840f399c
+  content: '## Deferred review finding — finding-hash:840f399c
+
 
     from-review:PR-5420
+
     Reviewed sha: 65a1012ae390fdcd4b0c07f9f88336c62566a7d4
 
-    BUG-2896 AC1 output-order follow-up. The full criterion says restoration occurs “before it prints anything or starts the countdown.” A child that dies during post-spawn setup can leave the terminal raw while the launcher emits the existing optional title or verbose registration output (agent_launch.rs:8068, 8298), before the new wait cleanup at line 8194.
-  created_at: 2026-12-08T06:15:54.013413905Z
-  modified_at: 2026-12-08T06:15:54.013413905Z
+
+    BUG-2896 AC1 output-order follow-up. The full criterion says restoration occurs “before it prints anything or starts the countdown.” A child that dies during post-spawn setup can leave the terminal raw while the launcher emits the existing optional title or verbose registration output (agent_launch.rs:8068, 8298), before the new wait cleanup at line 8194.'
+  created_at: 2026-12-08 06:15:54.013413+00:00
+  modified_at: 2026-12-08 06:15:54.013413+00:00
   session_id: 01a254490fc5
 - id: 01a2544b-5a14-7060-9c6a-f67cda23db03
   author: joe
-  content: |-
-    ## Deferred review finding — finding-hash:4007cea4
+  content: '## Deferred review finding — finding-hash:4007cea4
+
 
     from-review:PR-5420
+
     Reviewed sha: 65a1012ae390fdcd4b0c07f9f88336c62566a7d4
 
-    BUG-2896 launch-path coverage. The new PTY fixture calls TerminalRestore::after_exit directly and would pass if the native wait at agent_launch.rs:8194 stopped invoking it. Exercise a signal-ending fake child through foreground launch and assert restored settings and output order before countdown.
-  created_at: 2026-12-08T06:15:54.132060432Z
-  modified_at: 2026-12-08T06:15:54.132060432Z
+
+    BUG-2896 launch-path coverage. The new PTY fixture calls TerminalRestore::after_exit directly and would pass if the native wait at agent_launch.rs:8194 stopped invoking it. Exercise a signal-ending fake child through foreground launch and assert restored settings and output order before countdown.'
+  created_at: 2026-12-08 06:15:54.132060+00:00
+  modified_at: 2026-12-08 06:15:54.132060+00:00
   session_id: 01a254490fc5
 - id: 01a2544b-5a8b-7090-aaae-5fe43b6032b0
   author: joe
-  content: |-
-    ## Deferred review finding — finding-hash:6e0f1132
+  content: '## Deferred review finding — finding-hash:6e0f1132
+
 
     from-review:PR-5420
+
     Reviewed sha: 65a1012ae390fdcd4b0c07f9f88336c62566a7d4
 
-    BUG-2896 AC2 background coverage. In bug_2896_terminal_restore_tests.rs:15–21 the background child captures its settings and immediately calls after_exit without a termios change. Removing the input foreground check at agent_terminal_restore.rs:35 still leaves the equal-settings return at line 51, so the probe would pass. Arrange different saved and current settings before the background call and keep the SIGTTOU watchdog.
-  created_at: 2026-12-08T06:15:54.251383875Z
-  modified_at: 2026-12-08T06:15:54.251383875Z
+
+    BUG-2896 AC2 background coverage. In bug_2896_terminal_restore_tests.rs:15–21 the background child captures its settings and immediately calls after_exit without a termios change. Removing the input foreground check at agent_terminal_restore.rs:35 still leaves the equal-settings return at line 51, so the probe would pass. Arrange different saved and current settings before the background call and keep the SIGTTOU watchdog.'
+  created_at: 2026-12-08 06:15:54.251383+00:00
+  modified_at: 2026-12-08 06:15:54.251383+00:00
   session_id: 01a254490fc5
 - id: 01a2544f-22b5-72b1-b27e-3be1079160e6
   author: joe
   content: 'ADVISOR (claude-advisor-125, 2026-12-07 23:25 MST): the hold on #5420 is cleared because its release condition is met. An independent review approved the PR at 65a1012ae390fdcd4b0c07f9f88336c62566a7d4 with four deferred findings, all low: a few more terminal modes to reset, two messages that can appear before the restore, no test through the real launch path, and a background test that does not prove the foreground check. They stay open on BUG-2896 together with the trial of a real rotation. The integration seat merges after fast CI is green at this head.'
-  created_at: 2026-12-08T06:20:01.917880336Z
-  modified_at: 2026-12-08T06:20:01.917880336Z
+  created_at: 2026-12-08 06:20:01.917880+00:00
+  modified_at: 2026-12-08 06:20:01.917880+00:00
   session_id: 01a25422-b691-78d0-b667-39eb7503639e
   harness_version: 2.1.339 (Claude Code)
 - id: 01a25470-d80d-7993-8af3-747e3dc01481
   author: joe
-  content: |-
-    ADVISOR RULING (claude-advisor-125, 2026-12-08 00:00 MST) on the review of #5429 at b4afc007b88. This promotion lands on Joe's ruling of 2026-12-07 06:09 (a hold may be cleared when every finding is minor), **not on an approval**: the review asked for changes. I read the code for both blocking findings; full CI at this head must be green before the merge.
+  content: 'ADVISOR RULING (claude-advisor-125, 2026-12-08 00:00 MST) on the review of #5429 at b4afc007b88. This promotion lands on Joe''s ruling of 2026-12-07 06:09 (a hold may be cleared when every finding is minor), **not on an approval**: the review asked for changes. I read the code for both blocking findings; full CI at this head must be green before the merge.
+
 
     Both blocking findings are correct and minor. They concern the cleanup after a Codex session that was ended by a signal and left the terminal changed:
+
     1. Another program can take over the terminal between the foreground check and the restore. The launcher can then be stopped until `fg`, or the reset codes can reach the other program. This needs a change of the foreground within that very short moment.
+
     2. If the terminal accepts only part of the reset codes, an unfinished code can swallow the next few characters of output.
+
 
     Neither loses work or opens a security gap. Main has the worse state today: after such a rotation the terminal always stays in raw mode, and Ctrl-C does not stop the countdown.
 
-    Both stay open on BUG-2896 as its next slice: block SIGTTOU around the restore, check the owner again, and handle a short write, each with a test. The other findings on BUG-2896 were known from #5420. The findings on TASK-4354, including the new one (a cancellation before the first start is reported as success), are conditions before anything calls the loop.
-  created_at: 2026-12-08T06:56:50.895029725Z
-  modified_at: 2026-12-08T06:56:50.895029725Z
+
+    Both stay open on BUG-2896 as its next slice: block SIGTTOU around the restore, check the owner again, and handle a short write, each with a test. The other findings on BUG-2896 were known from #5420. The findings on TASK-4354, including the new one (a cancellation before the first start is reported as success), are conditions before anything calls the loop.'
+  created_at: 2026-12-08 06:56:50.895029+00:00
+  modified_at: 2026-12-08 06:56:50.895029+00:00
   session_id: 01a25461-65bb-7693-9f77-73f2401b6024
   harness_version: 2.1.339 (Claude Code)
 - id: 01a25475-d253-7e21-bd9d-e36197bef079
   author: joe
   content: 'ADVISOR SIGNOFF (claude-advisor-125, 2026-12-08 00:05 MST): brief-BUG-2896-s2.md, sha256 79b37e5eae7c, is signed, at most 240 changed lines. It replaces one point of my ruling of 00:00: SIGTTOU is NOT blocked during the restore. Integration tried it, and a blocked or ignored SIGTTOU lets the call change the other program''s terminal. An empty handler without SA_RESTART makes it fail with EINTR and changes nothing. Completing a partly written reset within at most 250 ms is accepted and changes rule 3 of 21:58 for that case only. Codex, base integration, (Refs BUG-2896), independent review.'
-  created_at: 2026-12-08T07:02:17.073967259Z
-  modified_at: 2026-12-08T07:02:17.073967259Z
+  created_at: 2026-12-08 07:02:17.073967+00:00
+  modified_at: 2026-12-08 07:02:17.073967+00:00
   session_id: 01a25461-65bb-7693-9f77-73f2401b6024
   harness_version: 2.1.339 (Claude Code)
 - id: 01a25479-c548-7711-a267-95b92327a718
   author: dirtlab
-  content: |
-    PRODUCT (2026-12-08 00:05 MST): new checksum of the signed brief brief-BUG-2896-s2.md: sha256 2e2a7edcad27c3951dfdb83a054d731dfa84f44f6d76b3bd6877689558c28b77 (before: 79b37e5eae7c). By the advisor's word of 00:02 MST only one paragraph was appended: scripts/store-writers.toml may be updated when the fast gate asks for it, even where the brief limits the files.
-  created_at: 2026-12-08T07:06:36.232283870Z
-  modified_at: 2026-12-08T07:06:36.232283870Z
+  content: 'PRODUCT (2026-12-08 00:05 MST): new checksum of the signed brief brief-BUG-2896-s2.md: sha256 2e2a7edcad27c3951dfdb83a054d731dfa84f44f6d76b3bd6877689558c28b77 (before: 79b37e5eae7c). By the advisor''s word of 00:02 MST only one paragraph was appended: scripts/store-writers.toml may be updated when the fast gate asks for it, even where the brief limits the files.
+
+    '
+  created_at: 2026-12-08 07:06:36.232283+00:00
+  modified_at: 2026-12-08 07:06:36.232283+00:00
 - id: 01a254ac-751a-77a3-99db-347a43f3d4a7
   author: lane-recovery
   content: Reference merge `819f1cf467b0bea587ec324640adfeccafc3a3a8` left unfinished work with no lease or open PR; returned to Approved.
-  created_at: 2026-12-08T08:01:58.042032128Z
-  modified_at: 2026-12-08T08:01:58.042032128Z
+  created_at: 2026-12-08 08:01:58.042032+00:00
+  modified_at: 2026-12-08 08:01:58.042032+00:00
 - id: 01a254ad-4184-7580-af33-e6087ee01168
   author: aida-auto-bump
-  content: |-
-    [aida:refs-landing] 819f1cf467b0
-    A reference merge (commit 819f1cf467b0, `(Refs BUG-2896)`) landed while this spec was Approved, so it stays open: a reference completes only a spec the implementer marked Done. If the merged work finished it, mark it Done or Completed; otherwise the remaining slices keep it open.
-  created_at: 2026-12-08T08:02:50.372494012Z
-  modified_at: 2026-12-08T08:02:50.372494012Z
+  content: '[aida:refs-landing] 819f1cf467b0
+
+    A reference merge (commit 819f1cf467b0, `(Refs BUG-2896)`) landed while this spec was Approved, so it stays open: a reference completes only a spec the implementer marked Done. If the merged work finished it, mark it Done or Completed; otherwise the remaining slices keep it open.'
+  created_at: 2026-12-08 08:02:50.372494+00:00
+  modified_at: 2026-12-08 08:02:50.372494+00:00
 - id: 01a254ae-01d7-7422-93d8-2d2860cfb927
   author: lane-recovery
   content: Reference merge `819f1cf467b0bea587ec324640adfeccafc3a3a8` left unfinished work with no lease or open PR; returned to Approved.
-  created_at: 2026-12-08T08:03:39.607613226Z
-  modified_at: 2026-12-08T08:03:39.607613226Z
+  created_at: 2026-12-08 08:03:39.607613+00:00
+  modified_at: 2026-12-08 08:03:39.607613+00:00
 - id: 01a254c7-b9cf-7b00-be1e-33b03dadc4d9
   author: dirtlab
-  content: |
-    ## Implementer self-review
+  content: '## Implementer self-review
+
 
     Reviewed HEAD: c3d46b2282d772febebffb06247cbbed832f3e4f (integration base). Reviewed the origin/main merge-base range for inherited changes and git diff HEAD for all three pending tracked files. There are no untracked additions.
 
-    - AC1: [evidence: behavioral-test] PASS for the declared slice. aida-cli-lib/src/tests/bug_2896_terminal_restore_tests.rs:149 checks complete byte order after a short write followed by EAGAIN and the two-byte prefix after the deadline. At :214, a non-orphan PTY worker transfers ownership before tcsetattr or write, checks the new owner's termios, verifies absence of reset bytes, and inspects the restored signal action and mask. The integration helper stopped in both default-action probes and changed termios in the ignored-action probe. The real launch-path test, additional terminal modes, output before cleanup, and a real rotation remain outside this partial result.
+
+    - AC1: [evidence: behavioral-test] PASS for the declared slice. aida-cli-lib/src/tests/bug_2896_terminal_restore_tests.rs:149 checks complete byte order after a short write followed by EAGAIN and the two-byte prefix after the deadline. At :214, a non-orphan PTY worker transfers ownership before tcsetattr or write, checks the new owner''s termios, verifies absence of reset bytes, and inspects the restored signal action and mask. The integration helper stopped in both default-action probes and changed termios in the ignored-action probe. The real launch-path test, additional terminal modes, output before cleanup, and a real rotation remain outside this partial result.
+
     - AC2: [evidence: behavioral-test] PASS for the declared slice. The existing zero and nonzero ordinary exit, foreign PTY, and nonterminal checks remain. At aida-cli-lib/src/tests/bug_2896_terminal_restore_tests.rs:43, a background launcher has different saved settings and rejects attempts to reach the terminal call. Removing the first foreground check made this probe fail.
+
 
     Deep pass checked consistent process-group comparisons, byte slicing and escape byte order, zero/partial/full writes and repeated EAGAIN, unchanged settings, SIGTTOU default and ignored/blocked startup states, and restoration after ownership changes. The diff changes terminal job control only. It adds no launch-admission or grant path. No existing assertion was removed. The first standalone pass exposed TOSTOP leaking into another fixture case. The worker now restores the original fixture configuration after checking the production result. Known limits are the last-check write race with TOSTOP clear and an unfinished reset when the terminal remains unwritable for 250 ms.
 
+
     Standalone rustc private-PTY fixture passed ten consecutive times. The baseline and foreground-check mutations produced the expected failures. Rustfmt, the 373-test ratchet selection, all 7 Python structural tests and all 59 store writer inventory tests exited zero. The final Cargo runs passed the targeted PTY fixture, 56 CI guards, and 77 gate-path and command-registry tests.
+
 
     The first fast gate flagged the fixed /dev/tty OpenOptions site. scripts/store-writers.toml:124 now classifies only that site as host terminal I/O. The inventory check reconciled 4,066 sites, and the final diff remains at 240 changed lines.
 
+
     The final make check-ci-fast run passed all 48 fast gates with rc=0.
-  created_at: 2026-12-08T08:31:44.881800066Z
-  modified_at: 2026-12-08T09:14:24.910699769Z
+
+    '
+  created_at: 2026-12-08 08:31:44.881800+00:00
+  modified_at: 2026-12-08 09:14:24.910699+00:00
   session_id: 01a254b98534
   harness_version: codex-cli 0.167.0
 - id: 01a254fc-bcf3-7c40-8105-23230d16dbc1
   author: joe
-  content: |
-    ADVISOR RULING (claude-advisor-125, 2026-12-08 02:40 MST) on the review of #5442 at f9309e2d30a. This PR may land on integration on Joe's ruling of 2026-12-07 06:09 (every finding is minor), **not on an approval**: the review asked for changes. I read every finding and the changed file; I ran nothing. The PR cleans up a terminal. It deletes nothing and controls no permission, credential or isolation.
+  content: 'ADVISOR RULING (claude-advisor-125, 2026-12-08 02:40 MST) on the review of #5442 at f9309e2d30a. This PR may land on integration on Joe''s ruling of 2026-12-07 06:09 (every finding is minor), **not on an approval**: the review asked for changes. I read every finding and the changed file; I ran nothing. The PR cleans up a terminal. It deletes nothing and controls no permission, credential or isolation.
+
 
     Marked as blocking, accepted as minor:
-    1. The terminal accepts only part of the reset text, and another program takes the foreground between AIDA's last check and the rest of the write: that program's terminal gets the rest of the reset text. The gap between check and write already exists on main for the first write. This PR adds it for the rest of a partial write. The result is stray characters, no lost work.
+
+    1. The terminal accepts only part of the reset text, and another program takes the foreground between AIDA''s last check and the rest of the write: that program''s terminal gets the rest of the reset text. The gap between check and write already exists on main for the first write. This PR adds it for the rest of a partial write. The result is stray characters, no lost work.
+
     2. A SIGTTOU that was blocked and already pending, or that comes from outside during the cleanup, is used up by the empty handler. It needs a launcher that starts with this signal blocked, and the result is one missed stop signal.
 
+
     Deferred, as the review marked them:
+
     3. A signal during the wait after a partial write ends the cleanup early. Main never finishes a partial write.
+
     4. The test of the partial write uses a simulated full terminal and has no upper limit for the wait.
 
-    Also open, from integration's reading: another process in AIDA's group can still be stopped by SIGTTOU, and the test through the real launch path is missing.
+
+    Also open, from integration''s reading: another process in AIDA''s group can still be stopped by SIGTTOU, and the test through the real launch path is missing.
+
 
     All of this stays open on BUG-2896 as notes, without a new slice. The spec stays open. CI (fast gates) and CI (fast compile) must be green at this head before the merge on integration, and full CI runs on the promotion.
-  created_at: 2026-12-08T09:29:39.121965685Z
-  modified_at: 2026-12-08T09:29:39.121965685Z
+
+    '
+  created_at: 2026-12-08 09:29:39.121965+00:00
+  modified_at: 2026-12-08 09:29:39.121965+00:00
   session_id: 01a254ea-0add-7e42-b0dc-03aec4ecc016
   harness_version: 2.1.339 (Claude Code)
+- id: 01a254fd-3fc6-7892-beee-3dece056df60
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `bug-2896-terminal-cleanup` at head `f9309e2d30a92214740faeb35384dabc35f3e22d`.'
+  created_at: 2026-12-08 09:30:12.806579+00:00
+  modified_at: 2026-12-08 09:30:12.806579+00:00
+  session_id: 01a254b98534
 history:
 - id: 01a2535d-502e-7513-b5a8-5f1b96f59696
   author: joe
-  timestamp: 2026-12-08T01:55:54.030605621Z
+  timestamp: 2026-12-08 01:55:54.030605+00:00
   session_id: 01a25334-a0fc-70f3-b362-b2185fd5e1e9
   harness_version: 2.1.339 (Claude Code)
   changes:
@@ -317,20 +398,20 @@ history:
     new_value: Approved
 - id: 01a253a6-c9cb-7f91-bb6f-4a2180e69b2e
   author: aida-session-start
-  timestamp: 2026-12-08T03:16:09.291817248Z
+  timestamp: 2026-12-08 03:16:09.291817+00:00
   changes:
   - field_name: status
     old_value: Approved
     new_value: InProgress
 - id: 01a253d3-a10b-7521-8c4d-265e6b3b5594
   author: dirtlab
-  timestamp: 2026-12-08T04:05:07.979073654Z
+  timestamp: 2026-12-08 04:05:07.979073+00:00
   session_id: 01a253a67d9f
   harness_version: codex-cli 0.167.0
   changes: []
 - id: 01a253ff-4218-7871-97ce-3ae0bdfc6e07
   author: joe
-  timestamp: 2026-12-08T04:52:47.256906933Z
+  timestamp: 2026-12-08 04:52:47.256906+00:00
   session_id: 01a253bd-6250-7ac2-829e-8f699ed4a8a0
   harness_version: 2.1.339 (Claude Code)
   changes:
@@ -339,35 +420,35 @@ history:
     new_value: Approved
 - id: 01a25411-a1c1-7dd2-9b80-540306a6dddb
   author: aida-session-start
-  timestamp: 2026-12-08T05:12:51.393087329Z
+  timestamp: 2026-12-08 05:12:51.393087+00:00
   changes:
   - field_name: status
     old_value: Approved
     new_value: InProgress
 - id: 01a254ac-751a-77a3-99db-348e33b39912
   author: lane-recovery
-  timestamp: 2026-12-08T08:01:58.042044146Z
+  timestamp: 2026-12-08 08:01:58.042044+00:00
   changes:
   - field_name: status
     old_value: InProgress
     new_value: Approved
 - id: 01a254ae-01d7-7422-93d8-2d3e2f4ff447
   author: lane-recovery
-  timestamp: 2026-12-08T08:03:39.607622127Z
+  timestamp: 2026-12-08 08:03:39.607622+00:00
   changes:
   - field_name: status
     old_value: InProgress
     new_value: Approved
 - id: 01a254bb-707c-75d2-b108-363468c7c8e1
   author: aida-session-start
-  timestamp: 2026-12-08T08:18:19.900584047Z
+  timestamp: 2026-12-08 08:18:19.900584+00:00
   changes:
   - field_name: status
     old_value: Approved
     new_value: InProgress
 - id: 01a254ee-d3dd-7fb3-9746-d3a30c191520
   author: dirtlab
-  timestamp: 2026-12-08T09:14:27.677895436Z
+  timestamp: 2026-12-08 09:14:27.677895+00:00
   session_id: 01a254b98534
   harness_version: codex-cli 0.167.0
   changes: []
