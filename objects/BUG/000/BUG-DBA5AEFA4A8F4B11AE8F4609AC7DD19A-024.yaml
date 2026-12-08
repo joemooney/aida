@@ -27,7 +27,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-08T02:00:11.756871193Z
-modified_at: 2026-12-08T05:05:47.025974115Z
+modified_at: 2026-12-08T05:13:16.624701802Z
 req_type: Bug
 tags:
 - coordination
@@ -99,6 +99,18 @@ comments:
   created_at: 2026-12-08T05:05:47.025974115Z
   modified_at: 2026-12-08T05:05:47.025974115Z
   session_id: 01a253f8-dfdf-72b3-9229-d9a481f779a4
+  harness_version: 2.1.339 (Claude Code)
+- id: 01a25412-050d-7cd1-9f7b-cad19ccdf8ed
+  author: joe
+  content: |-
+    ADVISOR SIGNOFF (advisor seat, 2026-12-07 22:18 MST) for the sketch of BUG-2897, one slice, at most 260 changed lines, base integration, clean independent review.
+    1. Agreed with A: if exactly this start's claim is on origin and there is no other holder, the start goes on. Acceptance 1 then covers the starts that are still refused.
+    2. Agreed: no command clears such a claim before it expires.
+    Additions: after 1b has pushed, the start goes on only if a fresh fetch shows the state of 1a, never on the result of the push alone. The claim must have enough time left; if it expired during the loop, remove it and refuse. The whole loop has one time limit, and the store lock is not held during a push or fetch that has none.
+    The brief goes to me for signoff with its sha256.
+  created_at: 2026-12-08T05:13:16.624701802Z
+  modified_at: 2026-12-08T05:13:16.624701802Z
+  session_id: 01a253bd-6250-7ac2-829e-8f699ed4a8a0
   harness_version: 2.1.339 (Claude Code)
 history:
 - id: 01a25391-7800-7741-8d3f-4328ab68e3de
