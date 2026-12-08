@@ -23,7 +23,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T16:20:35.686266103Z
-modified_at: 2026-12-08T02:06:33.011853929Z
+modified_at: 2026-12-08T02:14:32.103035912Z
 req_type: Bug
 tags:
 - night-shift
@@ -991,6 +991,18 @@ comments:
   created_at: 2026-12-08T00:53:46.995758439Z
   modified_at: 2026-12-08T00:53:46.995758439Z
   session_id: 01a252d8-e878-7791-9f1f-af1f3aba5c2a
+  harness_version: 2.1.339 (Claude Code)
+- id: 01a2536e-6080-7483-93a3-6b9deb2f166d
+  author: joe
+  content: |
+    ADVISOR RULING for BUG-2860 slice A (claude-advisor-125, 2026-12-07 19:25 MST), on the review of #5410 at 5fe70d58d65. It replaces point 1 of 17:00 ("any other case blocks") and the 17:57 ruling with one rule for all changes during the lookup of about 2 seconds:
+    ACCEPTED: the store's folders or files change while the scopes are looked up, and a file from the list, whether it was read before or not, is read fresh, has the agreed ID that was asked for, and says that the spec is finished. The finding of 19:11 (a folder becomes a link after it was listed) is this case. The duplicate agreed ID of 17:00 stays accepted too.
+    Reason: the status is true at the moment it is read. Main uses a status for the whole pass, so it acts on older ones. The checks for the branch tip and for uncommitted work still run before every removal, so no work can be lost by it.
+    STILL BLOCKING: a session counts as finished although the file that was read does not say so, or belongs to another ID; a status from a remembered value instead of a fresh read; a removal without the two checks; a cache or store that can't be opened and no longer keeps every session.
+    The code stays as it is. A second independent review at the same head judges it by this rule and must be clean. The PR does not land before the product seat has saved and checked the dry-run list.
+  created_at: 2026-12-08T02:14:32.103035912Z
+  modified_at: 2026-12-08T02:14:32.103035912Z
+  session_id: 01a25334-a0fc-70f3-b362-b2185fd5e1e9
   harness_version: 2.1.339 (Claude Code)
 history:
 - id: 01a24c2d-cba1-7793-9d60-63807a6b38c8
