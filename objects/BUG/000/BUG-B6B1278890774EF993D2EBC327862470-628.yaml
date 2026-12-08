@@ -23,7 +23,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T21:57:03.193949574Z
-modified_at: 2026-12-08T00:58:49.692831601Z
+modified_at: 2026-12-08T01:10:25.861710908Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:cc56fb99
@@ -114,6 +114,24 @@ comments:
   modified_at: 2026-12-08T00:53:43.184971676Z
   session_id: 01a252d8-e878-7791-9f1f-af1f3aba5c2a
   harness_version: 2.1.339 (Claude Code)
+- id: 01a25333-b095-7f11-ac71-4530b4e4094d
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: 357e743028c4a39af041098a8ac562cde0897458. Reviewed its pending patch via `git diff HEAD` (SHA-256 `0c5ecdad55b164b6153c9a921250239136171008700000cdb0de7b9523524505`) and checked for untracked additions. The `origin/main...HEAD` diff contains the inherited integration changes, with no overlap in the watch-host files. The pending patch is 114 changed lines in two files.
+
+    AC1: [evidence: behavioral-test] PASS. `watch_host_accepts_canonical_label_and_root_ids` (aida-cli-lib/src/tests/maintenance_schedule_tests.rs:1240) accepts distinct canonical IDs backed only by a label and only by the root record.
+    AC2: [evidence: behavioral-test] PASS. The same test refuses a retired exact row plus a label or the root record, and refuses a differently cased row in both the live and retired cases. `watch_host_keeps_exact_row_behavior_when_aliases_are_malformed` (aida-cli-lib/src/tests/maintenance_schedule_tests.rs:1287) checks distinct retirement outcomes for Rack1 and rack1.
+    AC3: [evidence: behavioral-test] PASS. The two tests refuse unknown and uppercase label-only IDs, propagate malformed nodes and alias registry errors, and exercise scheduling across both clones when the alias registry is malformed.
+
+    The cross-reference probe traced exact matching from configuration agreement through clone routing. The format probe checked TOML inline comments and malformed registries. The multiplicity probe checked absent, exact, and case-colliding rows. The adversarial probe checked uppercase label-only IDs and the two-read boundary. The retirement and registry-error assertions cover the paths that could otherwise suppress the watch on a peer. The advisor allows the bounded registry race, and named pipes remain open. No further actionable defects found.
+
+    On the reviewed snapshot, the targeted watch-host filter returned `test result: ok. 3 passed; 0 failed`, including the unchanged agreement test. Formatting, structural guards, the 371-test ratchet manifest, and whitespace checks passed. The doctor integration test and publication guards are separate lane jobs.
+  created_at: 2026-12-08T01:10:25.861710908Z
+  modified_at: 2026-12-08T01:10:25.861710908Z
+  session_id: 01a25328e19e
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a2528d-5b2f-7800-bad3-33b3f876e34e
   author: joe
