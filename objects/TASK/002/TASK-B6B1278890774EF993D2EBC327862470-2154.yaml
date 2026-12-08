@@ -157,12 +157,28 @@ description: |
   ### finding-hash:143a945c
 
   F3 [TASK-HOME-2161, AC1]. Deferred follow-up already tracked on the source spec as finding-hash:7850b5f9. AC1 says 'This holds for each read of the policy during one build.' The new strict warning read at dev_build.rs:882 drops Err for a normal promotion. If that read alone fails and the policy is readable as clean-main by ci_gate, a normal build can promote without the error or a warning. Pinned main 991c4ca288de3705020d14fc3342ec3695ce1deb already ignored a failed advisory read, and the Refs trailer keeps this item open. Reuse the enforcing preflight policy read for warnings or propagate the first error. Cover an isolated initial read failure.
+
+
+  ## Unlinked findings from PR-5515
+  Reviewed sha: 6c51b20b1f5ec815898b4be10e5fb2e988dffb9d
+
+  ### finding-hash:490d0c99
+
+  F2. Preserve a transient failure in the warnings-only landing-policy read (TASK-HOME-2161 AC1: 'This holds for each read of the policy during one build.'). At dev_build.rs:882–896 the ordinary promotion arm discards Err from load_for_merge. With a clean-main candidate and policy read failure only on that call, the later successful reads allow promotion and omit the reason. Reuse one result for preflight warnings and the preflight decision, or propagate the first failure, and cover one failed read followed by recovery.
+
+  ### finding-hash:3bd4087a
+
+  F3. Carry the Git read reason into the earlier explicit Codex containment preflight (TASK-HOME-2162 AC1). A requested contained interactive launch with a missing committed config blob still stops at session/interactive.rs:262–264 via session/containment.rs:341–348 and agent_config.rs:627–636 before the changed codex_tool_env.rs:177 finalizer. It refuses with missing trusted policy instead of carrying Git's reason. Use the checked read there for Codex while preserving the unresolved-SHA behavior.
+
+  ### finding-hash:9e0bebb6
+
+  F4. In docs/cli/06-roles-sessions.md:188, specify invalid TOML syntax. At bypass_confirm.rs:41–44 and :92–94 a syntactically valid confirm_bypass with a non-boolean value supplies no usable setting. A private opt-out remains effective in that case, which the new unqualified 'malformed' wording can obscure.
 status: Draft
 priority: Medium
 owner: joe
 feature: Uncategorized
 created_at: 2026-12-08T09:42:39.218543047Z
-modified_at: 2026-12-08T21:47:53.484369920Z
+modified_at: 2026-12-08T22:10:56.305957801Z
 req_type: Task
 tags:
 - carried-finding:PR-5443:531d841d
@@ -195,6 +211,9 @@ tags:
 - carried-finding:PR-5490:cb6e5ba3
 - carried-finding:PR-5495:9d389260
 - carried-finding:PR-5512:143a945c
+- carried-finding:PR-5515:3bd4087a
+- carried-finding:PR-5515:490d0c99
+- carried-finding:PR-5515:9e0bebb6
 - carried-from:PR-5443
 - carried-from:PR-5451
 - carried-from:PR-5467
@@ -204,6 +223,7 @@ tags:
 - carried-from:PR-5490
 - carried-from:PR-5495
 - carried-from:PR-5512
+- carried-from:PR-5515
 - finding-hash:143a945c
 - finding-hash:18a8e0e5
 - finding-hash:190a5fe7
@@ -211,7 +231,9 @@ tags:
 - finding-hash:2449792b
 - finding-hash:29384c01
 - finding-hash:3115b788
+- finding-hash:3bd4087a
 - finding-hash:412dcdc9
+- finding-hash:490d0c99
 - finding-hash:50970615
 - finding-hash:531d841d
 - finding-hash:56303425
@@ -223,6 +245,7 @@ tags:
 - finding-hash:8a5e4686
 - finding-hash:9773fac3
 - finding-hash:9d389260
+- finding-hash:9e0bebb6
 - finding-hash:a0d9c7c3
 - finding-hash:a2ce8c27
 - finding-hash:c245e93b
@@ -243,6 +266,7 @@ tags:
 - from-review:PR-5490
 - from-review:PR-5495
 - from-review:PR-5512
+- from-review:PR-5515
 - kind:finding-sweep
 history:
 - id: 01a2551a-2d2f-7503-9bd8-b5554ab4ad82
@@ -290,6 +314,11 @@ history:
   author: joe
   timestamp: 2026-12-08T21:47:55.459141372Z
   session_id: 01a2579c779e
+  changes: []
+- id: 01a257b5-c024-7131-b6d8-7696e0ad439b
+  author: joe
+  timestamp: 2026-12-08T22:10:58.724531608Z
+  session_id: 01a257b1bcf8
   changes: []
 filed_at:
   code_sha: 7de4e4e6bc680fcff13cae4506c0ea5ace2a907b
