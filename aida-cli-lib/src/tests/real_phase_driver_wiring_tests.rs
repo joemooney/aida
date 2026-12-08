@@ -1,4 +1,6 @@
 // trace:BUG-2017 | ai:codex — explicit positive global-ID fixture.
+#![cfg(test)]
+
 use super::{
     agent_gate_matches_req, branch_commits_ahead_main, build_auto_punt_args,
     build_integrate_rebase_args, build_phase3_auto_rebase_args, decide_shelve_attribution,
