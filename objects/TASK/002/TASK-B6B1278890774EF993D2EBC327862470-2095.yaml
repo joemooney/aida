@@ -15,7 +15,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T04:34:50.446214143Z
-modified_at: 2026-12-08T13:27:54.832309209Z
+modified_at: 2026-12-08T14:17:48.619412603Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:5b6ee406
@@ -617,6 +617,13 @@ comments:
   created_at: 2026-12-08T13:27:54.832303544Z
   modified_at: 2026-12-08T13:27:54.832303544Z
   session_id: 01a255a2aa98
+- id: 01a25604-8e0f-75e2-9709-74f58f11bd74
+  author: joe
+  content: 'ADVISOR RULING on #5453, 2026-12-08 07:22 MST: approved at b3c1bbf53aa, but full CI is red on the PR''s own change: the new arm for MergeError::Refused in pr_cmd/mod.rs is an exit without a ledger row (test every_exit_between_the_mandate_release_and_the_merge_ledgers_a_refusal). The product seat makes one small commit: the arm goes through the existing failure path, which writes the row; the test is not weakened. Then one new independent review at that head and full CI. The hold stays.'
+  created_at: 2026-12-08T14:17:48.619412603Z
+  modified_at: 2026-12-08T14:17:48.619412603Z
+  session_id: 01a2557f-3c07-7443-ba2d-4ab7161c0eb3
+  harness_version: 2.1.339 (Claude Code)
 history:
 - id: 01a2447e-9865-7090-b390-04a207be7c6f
   author: joe
