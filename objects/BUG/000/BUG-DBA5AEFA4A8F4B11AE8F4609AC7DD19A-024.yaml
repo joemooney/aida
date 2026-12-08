@@ -27,7 +27,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-08T02:00:11.756871193Z
-modified_at: 2026-12-08T10:38:32.058799815Z
+modified_at: 2026-12-08T10:41:37.082408463Z
 req_type: Bug
 tags:
 - coordination
@@ -430,6 +430,21 @@ comments:
     The origin check for every start is written as a slice of BUG-2897 in both cases.
   created_at: 2026-12-08T10:38:32.058799815Z
   modified_at: 2026-12-08T10:38:32.058799815Z
+  session_id: 01a25539-4fd3-78e1-a8b7-a5e7d5fdec11
+  harness_version: 2.1.339 (Claude Code)
+- id: 01a2553e-9ff1-7281-8550-4ee35ea54437
+  author: joe
+  content: |
+    ADVISOR RULING AND SIGNOFF (claude-advisor-125, 2026-12-08 03:50 MST) on #5440 and BUG-2897. This completes my comment of 03:42. I read the code and ran nothing.
+
+    An AIDA command can remove a live claim without proof of death: `aida session leases --prune-stale`. For a claim from another host it goes by age alone (30 minutes), and it ignores a rejected push. So the first finding of the review at 1e56f283be2 can really happen.
+
+    1. #5440 is closed, and its branch bug-2897-start-retry is kept at 1e56f283be2. The retry comes back as a new PR on top of points 2 and 3.
+    2. FIRST: a separate bug for `--prune-stale`. It removes an implementer claim only with proof of death, otherwise it names the host to run it on, and it does not report a release whose push was rejected. Integration files it and writes the brief. Clean review needed.
+    3. THEN: the origin check. SIGNED: brief-BUG-2897-origin-check.md, sha256 6a6fa77cc96c, with one change: at most 360 changed lines, not 280, so that none of the named tests is left out. Codex, branch bug-2897-origin-check, base integration, clean review needed.
+    4. Until point 2 is live on both hosts, nobody runs `aida session leases --prune-stale` while lanes are running on the other host. One leftover claim is cleared by itself, after the usual checks.
+  created_at: 2026-12-08T10:41:37.082408463Z
+  modified_at: 2026-12-08T10:41:37.082408463Z
   session_id: 01a25539-4fd3-78e1-a8b7-a5e7d5fdec11
   harness_version: 2.1.339 (Claude Code)
 history:
