@@ -1,6 +1,6 @@
 // trace:TASK-HOME-2147 | ai:codex
-#![allow(dead_code)] // The display in slice 3b will call this reader.
 use crate::forge::{tier_runs, CI_AGGREGATOR_CHECK};
+use crate::process_retry::RetryEtxtbsy;
 use anyhow::{bail, ensure, Context, Result};
 use serde_json::Value;
 use std::os::unix::process::{CommandExt, ExitStatusExt};
@@ -141,7 +141,10 @@ pub(crate) fn read_history<T>(
     git.current_dir(root).env("GIT_NO_REPLACE_OBJECTS", "1");
     git.args(["rev-list", "--first-parent", tip]);
     git.process_group(0);
-    let mut child = git.stdout(Stdio::piped()).stderr(Stdio::null()).spawn()?;
+    let mut child = git
+        .stdout(Stdio::piped())
+        .stderr(Stdio::null())
+        .spawn_retrying_etxtbsy()?;
     let stdout = child.stdout.take().unwrap();
     let (send, receive) = mpsc::sync_channel(16);
     let reader = thread::Builder::new().spawn(move || {
