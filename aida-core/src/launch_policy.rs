@@ -326,6 +326,7 @@ pub(crate) fn discard_intake_lock(command: &mut std::process::Command) {
         .ok()
         .and_then(|s| s.parse::<i32>().ok());
     command.env_remove("AIDA_INTENT_WRITER_FD");
+    command.env_remove(crate::store_locate::INTENT_WRITER_STORE_ENV);
     if let Some(fd) = fd.filter(|fd| *fd >= 3) {
         // SAFETY: only fcntl runs in the child before exec.
         unsafe {

@@ -991,17 +991,47 @@ fn check_launch_unit(project: &Path, path: &Path) -> Result<()> {
     Ok(())
 }
 
+fn watcher_running(project: &Path) -> bool {
+    let Ok(file) = std::fs::File::options()
+        .read(true)
+        .custom_flags(libc::O_NOFOLLOW | libc::O_NONBLOCK)
+        .open(state_root(project).join("watch.lock"))
+    else {
+        return false;
+    };
+    file.metadata().is_ok_and(|meta| meta.is_file())
+        && fs2::FileExt::try_lock_shared(&file)
+            .is_err_and(|err| err.kind() == std::io::ErrorKind::WouldBlock)
+}
+
 /// The outer error means the manager did not give a definite answer.
 pub(crate) fn confirm_service(
     project: &Path,
     heartbeat: &mut dyn FnMut() -> bool,
+    retry_activation: &mut bool,
 ) -> Result<Result<()>> {
     let name = unit_name(project);
     if let Err(err) = check_launch_unit(project, &unit_path(&name)) {
         return Ok(Err(err));
     }
+    let mut retry = false;
+    let answer = confirm_manager(&name, heartbeat, &mut retry);
+    let previous_failure = *retry_activation;
+    *retry_activation = retry || (answer.is_err() && previous_failure);
+    match answer {
+        Err(error) if retry && previous_failure => Ok(Err(error)),
+        Err(_) if !retry && heartbeat() && watcher_running(project) => Ok(Ok(())),
+        result => result,
+    }
+}
+
+fn confirm_manager(
+    name: &str,
+    heartbeat: &mut dyn FnMut() -> bool,
+    retry: &mut bool,
+) -> Result<Result<()>> {
     let active = |heartbeat: &mut dyn FnMut() -> bool| {
-        let run = systemctl_capture(&["is-active", "--quiet", &name], Some(heartbeat))?;
+        let run = systemctl_capture(&["is-active", "--quiet", name], Some(heartbeat))?;
         match run.code {
             Some(0) => Ok(true),
             Some(3 | 4) if run.stderr.trim().is_empty() => Ok(false),
@@ -1015,16 +1045,27 @@ pub(crate) fn confirm_service(
     if active(heartbeat)? {
         return Ok(Ok(()));
     }
-    systemctl_capture(&["daemon-reload"], Some(heartbeat))?;
-    let enable = systemctl_capture(&["enable", "--now", &name], Some(heartbeat))?;
+    let reload = systemctl_capture(&["daemon-reload"], Some(heartbeat))?;
+    let enable = systemctl_capture(&["enable", "--now", name], Some(heartbeat))?;
     if active(heartbeat)? {
         return Ok(Ok(()));
     }
-    Ok(Err(anyhow::anyhow!(
-        "service {name} inactive after enable --now ({}){}",
-        enable.status,
-        stderr_suffix(&enable.stderr)
-    )))
+    let (command, run) = if reload.success {
+        ("enable --now", enable)
+    } else {
+        ("daemon-reload", reload)
+    };
+    let error = anyhow::anyhow!(
+        "service {name} inactive after {command} ({}){}",
+        run.status,
+        stderr_suffix(&run.stderr)
+    );
+    *retry = !run.success;
+    if *retry {
+        Err(error)
+    } else {
+        Ok(Err(error))
+    }
 }
 
 /// Whether AIDA's watcher unit for `project` is installed (unit file

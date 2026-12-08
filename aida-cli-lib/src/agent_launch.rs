@@ -7781,6 +7781,7 @@ pub(crate) fn run_agent_generation_with_io(
     )?
     .with_wrapper_environment(wrapper);
     let kind = ctx.kind();
+    let vendor = aida_core::vendors::profile(ctx.vendor());
     let mut command = build_generation_command(
         ctx,
         binary,
@@ -7980,6 +7981,11 @@ pub(crate) fn run_agent_generation_with_io(
     // Capture before spawn: a fast SessionStart hook may publish its notice immediately.
     let generation_started_at = chrono::Utc::now();
     let wake_started = std::time::Instant::now();
+    let terminal_restore = crate::agent_terminal_restore::TerminalRestore::capture(
+        !wrapper && !background && vendor.restore_terminal_on_signal,
+        libc::STDIN_FILENO,
+        libc::STDOUT_FILENO,
+    );
     let mut contained = if wrapper {
         Some(if background {
             crate::containment::launch::PreparedLaunch::prepare(
@@ -8185,7 +8191,11 @@ pub(crate) fn run_agent_generation_with_io(
                     .and_then(|status| run.vendor_exit(status))
                     .map_err(std::io::Error::other)
             } else {
-                native.as_mut().expect("native child").wait()
+                let status = native.as_mut().expect("native child").wait()?;
+                if let Some(terminal) = terminal_restore {
+                    terminal.after_exit(status);
+                }
+                Ok(status)
             }
         },
         verbose,

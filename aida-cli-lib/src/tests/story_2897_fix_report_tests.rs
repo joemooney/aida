@@ -3,6 +3,7 @@ use super::*;
 use crate::forge::WatchAttempt;
 use crate::landing_policy::LandingPolicy;
 use crate::main_watch_fix_report::{step, ReportPorts};
+use std::collections::VecDeque;
 
 struct ReportFake {
     watch: Fake,
@@ -13,15 +14,20 @@ struct ReportFake {
     moves: bool,
     changes_ci: bool,
     reads: usize,
+    ci_reads: usize,
     extra_required: bool,
+    only_hold: bool,
+    budget: std::cell::RefCell<VecDeque<i64>>,
 }
 
 impl ReportPorts for ReportFake {
     fn now(&self) -> DateTime<Utc> {
         self.watch.now()
     }
-    fn in_backoff(&self) -> bool {
-        false
+    fn core_budget(&self) -> Result<Option<(u64, u64)>> {
+        let value = self.budget.borrow_mut().pop_front();
+        anyhow::ensure!(value != Some(-1), "GitHub core budget unknown");
+        Ok(value.map(|n| (n as u64, 5000)))
     }
     fn tip(&mut self) -> Result<String> {
         self.reads += 1;
@@ -33,7 +39,8 @@ impl ReportPorts for ReportFake {
     fn history(&mut self, _: &str) -> Result<Vec<Commit>> {
         self.watch.recent(BATCH)
     }
-    fn checks(&mut self, sha: &str) -> Result<CommitChecks> {
+    fn checks(&mut self, sha: &str, _: &[String]) -> Result<CommitChecks> {
+        self.ci_reads += 1;
         let mut checks = self.watch.checks(sha)?;
         if self.changes_ci && sha == super::sha(3) {
             self.changes_ci = false;
@@ -46,6 +53,9 @@ impl ReportPorts for ReportFake {
         policy.watch_host = self.host.map(str::to_owned);
         if self.extra_required {
             policy.ci_gated_checks.push("other".into());
+        }
+        if self.only_hold {
+            policy.ci_gated_checks.truncate(1);
         }
         Ok(policy)
     }
@@ -96,7 +106,10 @@ fn fixture() -> (tempfile::TempDir, ReportFake) {
             moves: false,
             changes_ci: false,
             reads: 0,
+            ci_reads: 0,
             extra_required: false,
+            only_hold: false,
+            budget: Default::default(),
         },
     )
 }
@@ -260,8 +273,12 @@ fn report_waits_and_recovers_across_journal_boundaries() {
             fake.watch.at(59);
             step(root.path(), &enabled, &mut fake).unwrap();
             assert!(report_events(root.path()).is_empty());
+            fake.watch.commits.pop();
+            fake.watch.push(6, "replacement", pending("600"));
+            assert!(step(root.path(), &enabled, &mut fake).is_err());
+            step(root.path(), &enabled, &mut fake).unwrap();
         }
-        fake.watch.at(60);
+        fake.watch.at(if case == "wait" { 119 } else { 60 });
         if due {
             fail_at(Some("journal"));
             assert!(step(root.path(), &enabled, &mut fake).is_err());
@@ -278,10 +295,16 @@ fn report_waits_and_recovers_across_journal_boundaries() {
             assert_eq!(events[0].id, format!("fix-item-due-{}", sha(2)));
         }
 
-        fake.watch.at(61);
+        fake.watch.at(if case == "wait" { 120 } else { 61 });
         fake.watch.checks.insert(sha(2), green("200"));
         fake.watch.push(5, "green again", green("500"));
         run(root.path(), &mut fake.watch);
+        fake.only_hold = case == "time alone";
+        if fake.only_hold {
+            assert!(step(root.path(), &enabled, &mut fake).is_err());
+            assert!(report_events(root.path()).is_empty());
+            fake.only_hold = false;
+        }
         fail_at(Some("state_dir_sync"));
         assert!(step(root.path(), &enabled, &mut fake).is_err());
         fail_at(None);
@@ -301,4 +324,262 @@ fn report_waits_and_recovers_across_journal_boundaries() {
             })
         );
     }
+}
+
+fn report_state(root: &Path) -> serde_json::Value {
+    let text = std::fs::read_to_string(root.join(".aida/land/fix-report.json")).unwrap();
+    serde_json::from_str(&text).unwrap()
+}
+
+#[test]
+fn report_reserves_core_budget_in_both_rounds() {
+    for (samples, reads) in [
+        ([1348, 1312, 1312, 1312, 1312], 4),
+        ([1347, 1312, 1312, 1312, 1312], 0),
+        ([1348, 1312, 1311, 1312, 1312], 1),
+        ([1348, 1312, 1312, 1312, 1311], 3),
+        ([-1, 0, 0, 0, 0], 0),
+        ([1005, 0, 0, 0, 0], 0),
+    ] {
+        let (root, mut fake) = fixture();
+        fake.watch.push(3, "second red", red("300", 1));
+        *fake.budget.get_mut() = samples.into();
+        assert_eq!(
+            step(root.path(), &policy(true), &mut fake).is_ok(),
+            reads == 4
+        );
+        assert_eq!(fake.ci_reads, reads);
+        assert_eq!(report_events(root.path()).len(), usize::from(reads == 4));
+        let saved = report_state(root.path());
+        assert_eq!(saved["episode"][0], sha(2));
+        assert_eq!(saved["wait"].is_array(), reads >= 3);
+        if samples[0] == 1005 {
+            fake.watch.push(4, "green", green("400"));
+            run(root.path(), &mut fake.watch);
+            assert_eq!(count(root.path(), "red_end"), 1);
+        }
+    }
+}
+
+#[test]
+fn report_clears_only_with_proof() {
+    for case in [
+        "red",
+        "unreadable",
+        "pending",
+        "left branch",
+        "hold only",
+        "replacement",
+        "missing end",
+        "closing budget",
+        "replacement low budget",
+        "replacement unknown budget",
+    ] {
+        let (root, mut fake) = fixture();
+        let enabled = policy(true);
+        let replacement = case.starts_with("replacement");
+        step(root.path(), &enabled, &mut fake).unwrap();
+        fake.watch.push(3, "green", green("300"));
+        fake.watch.commits.last_mut().unwrap().at -= Duration::minutes(1);
+        if case == "left branch" {
+            fake.watch.commits.remove(1);
+        }
+        run(root.path(), &mut fake.watch);
+        match case {
+            "red" | "replacement" => {
+                fake.watch.checks.insert(sha(3), red("300", 1));
+            }
+            "unreadable" => {
+                fake.watch.checks.remove(&sha(3));
+            }
+            "pending" => {
+                fake.watch.checks.insert(sha(3), pending("300"));
+            }
+            "hold only" => fake.only_hold = true,
+            "missing end" => {
+                std::fs::remove_file(root.path().join(".aida/land").join(JOURNAL_FILE)).unwrap();
+            }
+            "closing budget" | "replacement low budget" => *fake.budget.get_mut() = [1311].into(),
+            "replacement unknown budget" => *fake.budget.get_mut() = [-1].into(),
+            _ => {}
+        }
+        if replacement {
+            fake.watch.push(4, "new red", red("400", 1));
+            run(root.path(), &mut fake.watch);
+        }
+        let before = fake.ci_reads;
+        let result = step(root.path(), &enabled, &mut fake);
+        assert_eq!(result.is_ok(), case == "left branch", "{case}: {result:?}");
+        assert_eq!(
+            report_events(root.path()).len(),
+            usize::from(case == "left branch")
+        );
+        if case.ends_with("budget") || matches!(case, "left branch" | "missing end") {
+            assert_eq!(fake.ci_reads, before, "{case}");
+        }
+        if case != "left branch" {
+            assert_eq!(
+                report_state(root.path())["episode"][0],
+                sha(if replacement { 4 } else { 2 }),
+                "{case}"
+            );
+        }
+        fake.only_hold = false;
+        if replacement {
+            fake.watch.push(5, "new second red", red("500", 1));
+        } else {
+            fake.watch.checks.insert(sha(3), green("300"));
+        }
+        if case != "missing end" {
+            for _ in 0..2 {
+                step(root.path(), &enabled, &mut fake).unwrap();
+            }
+            let events = report_events(root.path());
+            assert_eq!(events.len(), 1);
+            assert_eq!(
+                events[0].event,
+                if replacement {
+                    "fix_item_due"
+                } else {
+                    "fix_item_cleared"
+                }
+            );
+        }
+    }
+}
+
+#[test]
+fn report_pending_requires_a_known_actions_status() {
+    let head = sha(2);
+    for status in [
+        Some("queued"),
+        Some("in_progress"),
+        Some("requested"),
+        Some("waiting"),
+        Some("pending"),
+        Some("completed"),
+        None,
+        Some("invented"),
+        Some("external"),
+    ] {
+        let reads = std::cell::Cell::new(0);
+        let mut api = |path: &str| {
+            use serde_json::json;
+            let value = if path.contains("/check-runs?") {
+                let mut row = json!({"name": BUILD, "head_sha": head, "status": "queued"});
+                if status != Some("external") {
+                    row["details_url"] = json!("https://github.com/o/r/actions/runs/42/job/7");
+                }
+                json!({"total_count": 2, "check_runs": [row, row]})
+            } else if path.ends_with("/actions/runs/42") {
+                reads.set(reads.get() + 1);
+                let mut run =
+                    json!({"id": 42, "workflow_id": 8, "head_sha": head, "run_attempt": 1});
+                if let Some(status) = status {
+                    run["status"] = json!(status);
+                }
+                run
+            } else {
+                json!({"sha": head, "total_count": 0, "statuses": []})
+            };
+            Ok(serde_json::to_vec(&value)?)
+        };
+        let result = crate::forge::github_checks("o/r", &head, &mut api, true, &required());
+        assert_eq!(
+            result.is_ok(),
+            !matches!(status, Some("completed" | "invented" | "external") | None)
+        );
+        assert_eq!(reads.get(), usize::from(status != Some("external")));
+        if result.is_err() {
+            let prior =
+                crate::forge::github_checks_with_attempts("o/r", &head, &mut api, true).unwrap();
+            assert!(prior
+                .checks
+                .iter()
+                .all(|check| check.outcome == CheckOutcome::Pending));
+        }
+    }
+}
+
+#[test]
+fn report_tracks_an_episode_with_a_previously_recorded_due_event() {
+    let (root, mut fake) = fixture();
+    let enabled = policy(true);
+    fake.watch.push(3, "second red", red("300", 1));
+    step(root.path(), &enabled, &mut fake).unwrap();
+    std::fs::remove_file(root.path().join(".aida/land/fix-report.json")).unwrap();
+    step(root.path(), &enabled, &mut fake).unwrap();
+    fake.watch.push(4, "green", green("400"));
+    run(root.path(), &mut fake.watch);
+    step(root.path(), &enabled, &mut fake).unwrap();
+    let events = report_events(root.path());
+    assert_eq!(events.len(), 2);
+    assert_eq!(events[1].event, "fix_item_cleared");
+}
+
+#[test]
+fn report_clears_after_the_first_ci_read_fails() {
+    let (root, mut fake) = fixture();
+    let enabled = policy(true);
+    fake.watch.push(3, "unreadable", red("300", 1));
+    fake.watch.checks.remove(&sha(3));
+    assert!(step(root.path(), &enabled, &mut fake).is_err());
+    fake.watch.checks.insert(sha(3), green("300"));
+    run(root.path(), &mut fake.watch);
+    for _ in 0..2 {
+        step(root.path(), &enabled, &mut fake).unwrap();
+    }
+    let events = report_events(root.path());
+    assert_eq!(events.len(), 1);
+    assert_eq!(events[0].event, "fix_item_cleared");
+    assert_eq!(events[0].reason.as_deref(), Some("fix item was not due"));
+}
+
+#[test]
+fn report_keeps_the_wait_when_the_second_round_stops() {
+    let (root, mut fake) = fixture();
+    let enabled = policy(true);
+    fake.watch.push(3, "second red", red("300", 1));
+    *fake.budget.get_mut() = [1348, 1312, 1312, 1311].into();
+    assert!(step(root.path(), &enabled, &mut fake).is_err());
+    assert!(report_events(root.path()).is_empty());
+    fake.watch.push(4, "still running", pending("400"));
+    step(root.path(), &enabled, &mut fake).unwrap();
+    let events = report_events(root.path());
+    assert_eq!(events.len(), 1);
+    assert_eq!(events[0].event, "fix_item_due");
+}
+
+#[test]
+fn report_core_budget_reads_uncached_gh_quota() {
+    use crate::forge::{report_core_budget, ForgeKind};
+    if crate::test_env::run_path_isolated_test() {
+        return;
+    }
+    let dir = tempfile::tempdir().unwrap();
+    let root = dir.path();
+    let gh = root.join("gh");
+    let args = root.join("args");
+    let _env = crate::test_env::EnvVarsGuard::apply(&[("AIDA_TEST_GH_BINARY", gh.to_str())]);
+    let valid = r#"{"resources":{"core":{"remaining":1312,"limit":5000}}}"#;
+    let missing = r#"{"resources":{"core":{"remaining":1312}}}"#;
+    for (status, response) in [(0, valid), (1, valid), (0, "{"), (0, missing)] {
+        crate::test_exec::write_executable(
+            &gh,
+            format!("#!/bin/sh\nprintf '%s\\n' \"$@\" > args\nprintf '%s' '{response}'\nexit {status}\n"),
+        );
+        let result = report_core_budget(root, ForgeKind::GitHub);
+        if status == 0 && response == valid {
+            assert_eq!(result.unwrap(), Some((1312, 5000)));
+        } else {
+            assert!(result
+                .unwrap_err()
+                .to_string()
+                .contains("core budget unknown"));
+        }
+        assert_eq!(std::fs::read_to_string(&args).unwrap(), "api\nrate_limit\n");
+        std::fs::remove_file(&args).unwrap();
+    }
+    assert_eq!(report_core_budget(root, ForgeKind::GitLab).unwrap(), None);
+    assert!(!args.exists());
 }
