@@ -125,9 +125,10 @@ use crate::agent_registry::parent_pid_of;
 pub(super) type ProcessObservation = (u32, String, Vec<String>, Option<String>);
 
 // trace:TASK-4292 | ai:codex
-pub(super) fn process_exe_name(exe: &std::path::Path) -> Option<String> {
-    let name = exe.file_name()?.to_str()?;
-    Some(name.strip_suffix(" (deleted)").unwrap_or(name).to_owned())
+pub(super) fn process_exe_path(exe: &std::path::Path) -> Option<String> {
+    exe.file_name()?;
+    let path = exe.to_string_lossy();
+    Some(path.strip_suffix(" (deleted)").unwrap_or(&path).to_owned())
 }
 
 pub(super) fn observe_parent(pid: u32) -> Option<ProcessObservation> {
@@ -138,7 +139,7 @@ pub(super) fn observe_parent(pid: u32) -> Option<ProcessObservation> {
     let cmd = raw.split_terminator('\0').map(str::to_owned).collect();
     let exe = std::fs::read_link(format!("/proc/{pid}/exe"))
         .ok()
-        .and_then(|path| process_exe_name(&path));
+        .and_then(|path| process_exe_path(&path));
     (parent_pid_of(pid) == Some(parent)
         && aida_core::proc_identity::ProcIdentity::capture(pid).ok()? == start)
         .then_some((parent, name, cmd, exe))
