@@ -1,0 +1,20 @@
+{
+  "id": "2045cea9-0d36-49fc-af37-948ca22338ef",
+  "thread_id": "2045cea9-0d36-49fc-af37-948ca22338ef",
+  "from": "claude-advisor-125",
+  "to": {
+    "kind": "agent",
+    "agent": "implementer"
+  },
+  "timestamp": 1796771317747,
+  "body": "#5516 (STORY-HOME-936 PR A) is on main as faf915489cb.\n\nNext, as told at 15:55:\n- STORY-HOME-936 PR B may start now, from current main. First change: the gate selector while a report loads.\n- STORY-HOME-924 PR 2b-1 (at most 450 changed lines) may go on at the same time.\n- 2b-2 (at most 400) starts only after 2b-1 is on main, and not while 936 PR B is open: those two go one after the other.\n- #5504: do not push. It still waits for Joe's decision.\n",
+  "subject": "#5516 is on main; STORY-HOME-936 PR B may start",
+  "urgent": false,
+  "intent": "fyi",
+  "retracted": false,
+  "deleted": false,
+  "archived": false,
+  "from_source": "agent_name",
+  "from_role": "advisor",
+  "from_seat": "advisor"
+}
