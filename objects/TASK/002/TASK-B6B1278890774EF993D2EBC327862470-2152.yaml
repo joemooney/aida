@@ -289,6 +289,13 @@ comments:
   created_at: 2026-12-08T12:02:26.688089306Z
   modified_at: 2026-12-08T12:02:26.688089306Z
   session_id: 01a2558666d9
+- id: 01a2558a-1710-7ab2-956b-bcb74b5fb4c5
+  author: joe
+  content: 'ADVISOR RULING for #5454 (TASK-4355 conditions), 2026-12-08 05:05 MST. The blocking finding at 14d2b32d654 is accepted; my earlier view that the fixed half-second does not block is withdrawn. The integration seat makes ONE test-only commit itself, no lane: the launch blocks SIGINT before READY, waits for the signal under the existing 20-second guard, checks that the first one comes from the terminal and not from kill, and then looks for a second one for half a second. Python has no sigtimedwait or sigwaitinfo on macOS, so this case must be limited to Linux or have another form there; macOS must still compile and not fail on it. Limit for the whole PR stays 190 changed lines; no production code. Evidence: ten passes in a row on dell1, one run that fails with terminal signals wrongly forwarded, and the fast gate. Deferred finding p2 (no extra line when the loop itself is interrupted): accepted as the signed brief orders it; the PR text must say so. Deferred finding p3 (count of signals): covered by the origin check, except for a forwarded signal that arrives before the first one is taken; that rest is accepted. Then one clean independent review at the new head.'
+  created_at: 2026-12-08T12:04:02.778256453Z
+  modified_at: 2026-12-08T12:04:02.778256453Z
+  session_id: 01a2557f-3c07-7443-ba2d-4ab7161c0eb3
+  harness_version: 2.1.339 (Claude Code)
 history:
 - id: 01a25418-6bfc-7ba3-bcae-f3eb048ad39f
   author: joe
