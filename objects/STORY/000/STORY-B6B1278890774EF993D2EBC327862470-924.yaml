@@ -23,12 +23,13 @@ priority: High
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-07T06:04:57.479698256Z
-modified_at: 2026-12-08T22:51:32.205524615Z
+modified_at: 2026-12-08T23:33:42.425808316Z
 req_type: Story
 tags:
 - area:review-workbench
 - deferred-comment:finding-hash:0bf3572a
 - deferred-comment:finding-hash:107e0d0c
+- deferred-comment:finding-hash:120dbc7f
 - deferred-comment:finding-hash:15d96a04
 - deferred-comment:finding-hash:174044f1
 - deferred-comment:finding-hash:1b9c2325
@@ -41,18 +42,23 @@ tags:
 - deferred-comment:finding-hash:486bb4ba
 - deferred-comment:finding-hash:4d0cced1
 - deferred-comment:finding-hash:5c93cacb
+- deferred-comment:finding-hash:7d33a907
+- deferred-comment:finding-hash:7eb2702a
 - deferred-comment:finding-hash:93406567
 - deferred-comment:finding-hash:95901f41
 - deferred-comment:finding-hash:97a78440
 - deferred-comment:finding-hash:9b336649
 - deferred-comment:finding-hash:a3b4e815
 - deferred-comment:finding-hash:ac1240f1
+- deferred-comment:finding-hash:af7c1640
 - deferred-comment:finding-hash:b0a99002
 - deferred-comment:finding-hash:bbc95432
 - deferred-comment:finding-hash:cb29b948
 - deferred-comment:finding-hash:ce47f9a9
 - deferred-comment:finding-hash:d8564b78
 - deferred-comment:finding-hash:e452101f
+- deferred-comment:finding-hash:e71a1804
+- deferred-comment:finding-hash:f1c5a0f1
 - deferred-comment:finding-hash:f4ce6de3
 - deferred-comment:finding-hash:f546ebe5
 - deferred-comment:finding-hash:f7f0b2c8
@@ -933,6 +939,78 @@ comments:
   modified_at: 2026-12-08T22:51:32.205524615Z
   session_id: 01a257bb-0ba6-7d42-8077-3a8d5a609a41
   harness_version: 2.1.340 (Claude Code)
+- id: 01a25801-79ef-7581-87d6-a8f3a242c58f
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:af7c1640
+
+    from-review:PR-5523
+    Reviewed sha: 84361a0e6b17e0d1b29db63082a74424da274ee0
+
+    review_hub.rs:679-723, 750, 785. The signed slice requires 'can_push says no directly before the push: nothing is published and the local ref is as before'. With pull=true and push=true, start from an older local tip and a newer remote tip, have can_push return true initially, then false at the final check. The remote stays put but the local ref has already advanced in the pull block. Stage the pull union for combined guarded sync until its guard succeeds, and cover the second-check refusal with both directions enabled. Main has no guard; this scenario misses the new helper's claimed behavior.
+  created_at: 2026-12-08T23:33:41.487833685Z
+  modified_at: 2026-12-08T23:33:41.487833685Z
+  session_id: 01a257fda99a
+- id: 01a25801-7a99-7f72-a501-ac4a3385e2ca
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:120dbc7f
+
+    from-review:PR-5523
+    Reviewed sha: 84361a0e6b17e0d1b29db63082a74424da274ee0
+
+    review_hub.rs:1132-1172. The slice claims a five-second total read limit and no outgoing batch after an incomplete Git read. The watchdog kills and waits only for its immediate child, while the scoped caller joins a blocking pipe writer and uses blocking stdout reads. With Git launched through a wrapper which starts a child inheriting stdout and stalls, killing the wrapper leaves the stdout read waiting for that child, past five seconds. Also, if the child exits after a complete JSONL payload but before the terminating batch newline, line 1170 discards EOF and counts the blob complete. Make pipe collection deadline-aware, require the full batch framing, and distinguish clean child exit from a failed read.
+  created_at: 2026-12-08T23:33:41.657361862Z
+  modified_at: 2026-12-08T23:33:41.657361862Z
+  session_id: 01a257fda99a
+- id: 01a25801-7b52-74f0-9441-a837db894063
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:e71a1804
+
+    from-review:PR-5523
+    Reviewed sha: 84361a0e6b17e0d1b29db63082a74424da274ee0
+
+    review_hub.rs:3013-3061. Strengthen the signed engine fixtures. The oversized case sends invalid JSONL, so it still warns and emits no batch if the byte-limit branch is removed. A zero timeout can skip pipe reads entirely and does not exercise cancellation of a blocked read. The always-false predicate exits at the first guard, so it cannot catch deletion of the guard directly before push. Use valid over-budget bytes, a bounded stalled reader fixture, and true-then-false guard results.
+  created_at: 2026-12-08T23:33:41.842323028Z
+  modified_at: 2026-12-08T23:33:41.842323028Z
+  session_id: 01a257fda99a
+- id: 01a25801-7c10-7c12-bc03-d3f1d584bdde
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:7eb2702a
+
+    from-review:PR-5523
+    Reviewed sha: 84361a0e6b17e0d1b29db63082a74424da274ee0
+
+    review_hub.rs:647-650, 782-784, 3034-3051. Scope the injected retry hook to the invocation. The process-global hook can fire from the existing review-hub sync test, moving Bob's remote before the reviewed attempt fetches it and allowing the new test to pass without a retry. The nested Bob push also increments tries, so the counter does not identify Alice's attempts. Record only Alice's attempt sequence and assert that it includes a retry.
+  created_at: 2026-12-08T23:33:42.032880195Z
+  modified_at: 2026-12-08T23:33:42.032880195Z
+  session_id: 01a257fda99a
+- id: 01a25801-7cb6-7e23-b703-1670b463752a
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:7d33a907
+
+    from-review:PR-5523
+    Reviewed sha: 84361a0e6b17e0d1b29db63082a74424da274ee0
+
+    review_hub.rs:1218-1243. A scope at exactly 256 readable batches or just under 2 MiB can publish another batch and leave the resulting tip beyond its own reader limits. The next sync then refuses every new comment in that scope and the view omits previously synced comments. Account for the candidate against the remaining capacity and give the user an explicit warning when the scope reaches the limit.
+  created_at: 2026-12-08T23:33:42.198400487Z
+  modified_at: 2026-12-08T23:33:42.198400487Z
+  session_id: 01a257fda99a
+- id: 01a25801-7d99-79f1-b3f7-0e77a2d5837f
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:f1c5a0f1
+
+    from-review:PR-5523
+    Reviewed sha: 84361a0e6b17e0d1b29db63082a74424da274ee0
+
+    review_hub.rs:1224-1243, 376-381, 747-749. A new batch path can collide with an existing immutable path, especially when the random provider fails and short_rand_hex returns zeros, or across processes sharing the same sanitized author. A second batch for the same author in the same second is then inserted over the existing path. Generate with a fallible random source and refuse or regenerate a path already in the fetched union.
+  created_at: 2026-12-08T23:33:42.425804453Z
+  modified_at: 2026-12-08T23:33:42.425804453Z
+  session_id: 01a257fda99a
 history:
 - id: 01a25048-1017-7182-a4a6-48e7c6eb0216
   author: joe
