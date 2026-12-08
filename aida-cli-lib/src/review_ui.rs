@@ -563,6 +563,31 @@ fn summarize_feedback_for_fingerprint(
     }
 }
 
+// Resolve a report path once against CWD: resolve parent components (`..`) while keeping the
+// final file/link name intact, and re-base onto `root` when inside the repository.
+// trace:STORY-b6b1278890774ef993d2ebc327862470-924 | ai:antigravity
+fn resolve_report_path(root: &Path, cwd: &Path, raw: &Path) -> PathBuf {
+    let abs = if raw.is_absolute() {
+        raw.to_path_buf()
+    } else {
+        cwd.join(raw)
+    };
+    let (Some(parent), Some(name)) = (abs.parent(), abs.file_name()) else {
+        return abs;
+    };
+    let Ok(canon_parent) = parent.canonicalize() else {
+        return abs;
+    };
+    let resolved_parent = match root.canonicalize() {
+        Ok(canon_root) => match canon_parent.strip_prefix(&canon_root) {
+            Ok(rel) => root.join(rel),
+            Err(_) => canon_parent,
+        },
+        Err(_) => canon_parent,
+    };
+    resolved_parent.join(name)
+}
+
 // Check whether a report path stays inside the repository for line-comment sidecars.
 // A symlink inside the project whose target is also inside the project stays allowed
 // under its link name; symlinks escaping the project or pointing into Git metadata fail closed.
@@ -1073,19 +1098,33 @@ impl WorkbenchState {
     // trace:STORY-b6b1278890774ef993d2ebc327862470-924 | ai:antigravity
     fn load_in(args: &ReviewUiArgs, project_root: PathBuf, cwd: PathBuf) -> Result<Self> {
         let parent_env = Environment::capture().to_pairs();
-        let resolved_explicit = args.sarif.as_deref().map(|p| {
-            if p.is_absolute() {
-                p.into()
-            } else {
-                cwd.join(p)
-            }
-        });
-        let discovered_sarifs = discover_sarif_files(
+        let resolved_explicit = args
+            .sarif
+            .as_deref()
+            .map(|p| resolve_report_path(&project_root, &cwd, p));
+        let mut discovered_sarifs = discover_sarif_files(
             &project_root,
             resolved_explicit.as_deref(),
             args.sarif_dir.as_deref(),
             &parent_env,
         );
+        if let Some(ref p) = resolved_explicit {
+            if let Some(first) = discovered_sarifs
+                .first_mut()
+                .filter(|d| d.source == "explicit")
+            {
+                first.path = p.clone();
+                first.label = p
+                    .file_name()
+                    .and_then(|s| s.to_str())
+                    .unwrap_or("review.sarif")
+                    .to_string();
+                first.display_path = p
+                    .strip_prefix(&project_root)
+                    .map(|rel| rel.display().to_string())
+                    .unwrap_or_else(|_| p.display().to_string());
+            }
+        }
         let active_path_opt =
             resolved_explicit.or_else(|| discovered_sarifs.first().map(|d| d.path.clone()));
 
@@ -1767,7 +1806,8 @@ impl WorkbenchState {
         lock_timeout: Duration,
     ) -> std::result::Result<LineCommentsResponse, (&'static str, String)> {
         if !self.line_comments_confined
-            || !is_confined_sarif_path(&self.project_root, &self.active_sarif_path)
+            || (self.active_scope.is_none()
+                && !is_confined_sarif_path(&self.project_root, &self.active_sarif_path))
         {
             return Err((
                 "422 Unprocessable Entity",
@@ -7643,24 +7683,34 @@ pub fn discount(price: u64, off: u64) -> u64 {
         let sub_lc = format!("{sa}\n{sh}\n");
         wr("sub/run.sarif.line-comments.jsonl", &sub_lc);
 
-        // 1. Two `run.sarif` files (root vs sub/) with different exclusions never mix comments.
+        // 1. Two `run.sarif` files (root vs sub/) with different exclusions never mix comments,
+        //    and `--sarif ../run.sarif` from `sub/` matches the absolute root report path.
         let _guard = crate::test_env::AmbientGuard::hermetic_and(&repo, None, &[]);
         let sub_b = bodies(&load("run.sarif".into(), repo.join("sub")));
         let root_b = bodies(&load("run.sarif".into(), repo.clone()));
+        let parent_b = bodies(&load("../run.sarif".into(), repo.join("sub")));
         assert_eq!(sub_b, vec!["SUB-A"]);
         assert_eq!(root_b, vec!["ROOT-A", "ROOT-B"]);
+        assert_eq!(parent_b, root_b);
+        wr(".git/git-meta.sarif", &mk_s(&base_r, &head_r));
+        let st_git = load("../.git/git-meta.sarif".into(), repo.join("sub"));
+        assert!(bodies(&st_git).is_empty() && add(&st_git, "no").is_err());
 
-        // 2. Inside-project symlink keeps comments under link name and allows saves;
-        //    outside-target symlink and outside report open with 0 comments and refuse saves.
+        // 2. Inside-project symlink keeps comments under link name (even when re-selected from list)
+        //    and allows saves; outside-target symlink/report opens with 0 comments and refuses saves.
         #[cfg(unix)]
         {
             use std::os::unix::fs::symlink;
             symlink(repo.join("run.sarif"), repo.join("alias.sarif")).unwrap();
             let a_line = format!("{}\n", lc("a1", "src/a.rs", "ALIAS-OLD", &head_r));
             wr("alias.sarif.line-comments.jsonl", &a_line);
-            let st_alias = load("alias.sarif".into(), repo.clone());
+            let mut st_alias = load("../alias.sarif".into(), repo.join("sub"));
+            assert_eq!(st_alias.sarif_path_display, "alias.sarif");
             assert_eq!(bodies(&st_alias), vec!["ALIAS-OLD"]);
             assert_eq!(add(&st_alias, "ALIAS-NEW").unwrap().comments.len(), 2);
+            st_alias.select_sarif(0).unwrap();
+            assert_eq!(st_alias.sarif_path_display, "alias.sarif");
+            assert_eq!(bodies(&st_alias), vec!["ALIAS-OLD", "ALIAS-NEW"]);
             let disk = fs::read_to_string(repo.join("alias.sarif.line-comments.jsonl")).unwrap();
             assert!(disk.contains("ALIAS-NEW"));
 
@@ -7680,5 +7730,25 @@ pub fn discount(price: u64, off: u64) -> u64 {
                 assert_eq!(code, "422 Unprocessable Entity");
             }
         }
+
+        // 3. Synced scope reads SARIF from review ref; local dir/link with the same virtual name
+        //    must not block reading or saving its confined line-comment sidecar.
+        let mut synced_files = BTreeMap::new();
+        synced_files.insert(
+            "reviews/pr-1/runs/01.sarif".into(),
+            mk_s(&base_r, &head_r).into_bytes(),
+        );
+        crate::review_hub::commit_files_to_local_ref(
+            &repo,
+            DEFAULT_REVIEW_SYNC_REF,
+            &synced_files,
+            "sync",
+        )
+        .unwrap();
+        fs::create_dir_all(repo.join(".aida/reviews/synced-pr-1.sarif")).unwrap();
+        let mut st_sync = load("run.sarif".into(), repo.clone());
+        st_sync.hub_open_scope("pr-1").unwrap();
+        assert_eq!(add(&st_sync, "SYNC-NOTE").unwrap().comments.len(), 1);
+        assert_eq!(bodies(&st_sync), vec!["SYNC-NOTE"]);
     }
 }
