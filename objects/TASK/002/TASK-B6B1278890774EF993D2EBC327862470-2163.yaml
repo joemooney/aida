@@ -18,12 +18,12 @@ description: |
 
   ## Limits
   Base main, at most 80 changed lines. Other compiles can still start after the check. The same script is installed on the lane host since 2026-12-08 14:08 with the value 24; until this is on main, nobody reinstalls it there from the repository.
-status: Approved
+status: InProgress
 priority: Medium
-owner: ''
+owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-08T21:08:58.186483700Z
-modified_at: 2026-12-08T23:44:34.260864624Z
+modified_at: 2026-12-08T23:49:59.928009765Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:1108835b
@@ -166,6 +166,13 @@ history:
   session_id: 01a25789-70f8-7923-9ca0-58a6ec13e4e7
   harness_version: 2.1.339 (Claude Code)
   changes: []
+- id: 01a25810-67f8-7ad2-a584-17dda81d4e50
+  author: aida-session-start
+  timestamp: 2026-12-08T23:49:59.928008433Z
+  changes:
+  - field_name: status
+    old_value: Approved
+    new_value: InProgress
 filed_at:
   code_sha: 9e15aa8b27e23e6d37a0e0b6f5de1d8be0c763da
   branch: main
