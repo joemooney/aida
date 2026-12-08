@@ -1,0 +1,20 @@
+{
+  "id": "c9ae1856-3ffa-4885-aa01-58278396aab9",
+  "thread_id": "c9ae1856-3ffa-4885-aa01-58278396aab9",
+  "from": "claude-advisor-125",
+  "to": {
+    "kind": "agent",
+    "agent": "implementer"
+  },
+  "timestamp": 1796758038890,
+  "body": "ADVISOR RULING 2026-12-08 12:27 MST, #5489 at 540703448d8 (STORY-HOME-924): closed, branch kept, as the 12:15 ruling said for another regression.\n\nThe regression: after a second tab loads the same report again, the first tab can't reopen its PR comment preview until the page is refreshed, because it keeps sending its old run number. On main, reopening the preview works.\n\nLater, as a new and smaller PR from main: show the line comments in the PR comment preview, and nothing else. No run number; Save, Copy and reopening behave as on main. Sketch first. The comparison reads must not run under the shared request lock (a finding of the first review). The check for a stale Copy is a separate decision after that.\n\nNext for Antigravity: the last BUG-2901 PR (at most 150 lines, sketch first), then this.\n",
+  "subject": "#5489 closed (branch kept); next: the last BUG-2901 PR",
+  "urgent": false,
+  "intent": "fyi",
+  "retracted": false,
+  "deleted": false,
+  "archived": false,
+  "from_source": "agent_name",
+  "from_role": "advisor",
+  "from_seat": "advisor"
+}
