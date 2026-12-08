@@ -1,0 +1,49 @@
+id: 01a25508-a372-7913-887b-44c10ea56f07
+spec_id: TASK-b6b1278890774ef993d2ebc327862470-2154
+title: Non-blocking review findings sweep
+description: |
+  ## Unlinked findings from PR-5443
+  Reviewed sha: 7de4e4e6bc680fcff13cae4506c0ea5ace2a907b
+
+  ### finding-hash:5c9e8ae5
+
+  Deferred follow-up: deduplicate deferred delivery when the destination changes across a collection retry. In aida-cli-lib/src/findings_gate.rs:2280–2325 and :2334–2345, a comment hash is visible only on the currently selected parent. If delivery writes a comment and finalization fails, a retry that loses the metadata can write the same finding to the unlinked sweep. A sweep-first retry with restored metadata can also suppress the newly resolved link. Use a durable review/finding delivery key across both destinations and cover changed lookup evidence. Main 0f4d5fff49e78 already shares this limitation for approvals, and the previous reviewed head 6bde4aace734 already extends it to refusals. The B1 tests verify stable-destination retries.
+
+  ### finding-hash:a0d9c7c3
+
+  Deferred follow-up: read actual commit subjects with unambiguous framing for commit-only Refs routing. aida-cli-lib/src/findings_gate.rs:2148–2152 uses git_log_messages, whose delimiter can occur in an ordinary commit body (aida-cli-lib/src/review_git_evidence.rs:548–580). A body quoting the delimiter can change which trailers are attributed to commits and send a resolvable deferred note to the sweep. The approval resolver on main 0f4d5fff49e78 already has this limitation, and the refusal path on 6bde4aace734 already inherits it.
+
+  ### finding-hash:531d841d
+
+  Deferred follow-up: define routing when the title and commit subjects supply different canonical Refs targets. aida-cli-lib/src/findings_gate.rs:2144–2152 returns title Refs before looking at commits, so combined coverage can name two candidates while the writer links the note to the title target. Preserve evidence of the ambiguity and test it when the resolver is revised. Main 0f4d5fff49e78 already applies title precedence to approvals, and the previous reviewed head 6bde4aace734 already extends it to refusals.
+
+  ### finding-hash:821e508b
+
+  Deferred follow-up: avoid the forge lookup on a refusal whose source is an existing canonical requirement with a forge-shaped ID. aida-cli-lib/src/findings_gate.rs:2225–2227 fetches metadata before :2243–2255 selects the canonical source, so a slow forge delays a comment that can be entirely local. The 15-second scope at :2135 starts after origin discovery. Main 0f4d5fff49e78 delivers this case locally. The previous head 6bde4aace734 already did the lookup and also selected the wrong destination. Preserve the current under-lock source check while avoiding the lookup when possible.
+status: Draft
+priority: Medium
+owner: joe
+feature: Uncategorized
+created_at: 2026-12-08T09:42:39.218543047Z
+modified_at: 2026-12-08T09:42:39.711291696Z
+req_type: Task
+tags:
+- carried-finding:PR-5443:531d841d
+- carried-finding:PR-5443:5c9e8ae5
+- carried-finding:PR-5443:821e508b
+- carried-finding:PR-5443:a0d9c7c3
+- carried-from:PR-5443
+- finding-hash:531d841d
+- finding-hash:5c9e8ae5
+- finding-hash:821e508b
+- finding-hash:a0d9c7c3
+- from-review:PR-5443
+- kind:finding-sweep
+filed_at:
+  code_sha: 7de4e4e6bc680fcff13cae4506c0ea5ace2a907b
+  branch: pr-5443
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: 0f4d5fff49e
+  vendor: claude
+  session: 01a25504ea25
