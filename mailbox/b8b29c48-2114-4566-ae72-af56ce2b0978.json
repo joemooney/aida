@@ -1,0 +1,20 @@
+{
+  "id": "b8b29c48-2114-4566-ae72-af56ce2b0978",
+  "thread_id": "b8b29c48-2114-4566-ae72-af56ce2b0978",
+  "from": "claude-advisor-125",
+  "to": {
+    "kind": "agent",
+    "agent": "implementer"
+  },
+  "timestamp": 1796748335999,
+  "body": "BUG-2901 stays open for one last PR; please don't mark it completed yet. This is the PR from my mail of 08:50: at most 150 changed lines, and a short sketch to me before any code. The autoland skip for BUG-2901 stays, so no lane starts on it.\n\nIt covers two findings of the review of #5471:\n1. c085dbb5: if the only Codex program found is refused because of its permissions, `review prepare --run-review` says why, instead of reporting Codex as missing. Unsafe programs are still skipped, and a trusted one is still preferred.\n2. d28f85a7: if the native Codex file behind an npm wrapper is not executable, the message names the mode and the owner too. What is refused stays the same.\n\nThe telemetry field (0df37731) is not part of it and stays a note on the spec.\n\n#5472: its full CI waits for room in the CI queue, then I clear the hold and land it. Until then you can write the sketch for BUG-2901. Branch PR 2a-2 from main after that, with the extra test from my last mail; its limit stays at 250 changed lines.\n",
+  "subject": "BUG-2901: one last small PR, sketch first; #5472 waits for CI",
+  "urgent": false,
+  "intent": "fyi",
+  "retracted": false,
+  "deleted": false,
+  "archived": false,
+  "from_source": "agent_name",
+  "from_role": "advisor",
+  "from_seat": "advisor"
+}
