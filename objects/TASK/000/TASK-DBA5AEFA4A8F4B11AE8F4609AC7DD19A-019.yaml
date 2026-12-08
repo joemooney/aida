@@ -20,7 +20,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T22:09:09.624451419Z
-modified_at: 2026-12-08T19:40:31.938098337Z
+modified_at: 2026-12-08T21:17:14.788864173Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:4ea152a8
@@ -267,6 +267,20 @@ comments:
   created_at: 2026-12-08T19:40:31.938098337Z
   modified_at: 2026-12-08T19:40:31.938098337Z
   session_id: 01a25713-bcbd-7133-ae6f-6c511974a773
+  harness_version: 2.1.339 (Claude Code)
+- id: 01a25784-8f7c-7cf2-b29c-9903722eaa68
+  author: joe
+  content: |-
+    ADVISOR RULING 2026-12-08 14:08 MST, #5500 at 0323c5ce628 (TASK-4339). This PR goes into integration on the operator's ruling of 2026-12-07 06:09 (every finding at this head is minor), NOT on an approval: the independent review asked for changes. I read the diff, the finding and every use of the value; I ran nothing myself. Fast CI must be green at this head.
+
+    The only finding: with Git older than 2.31, `git rev-parse` does not know --path-format=absolute, so a linked worktree counts as "kind unknown" and the refusal leaves out the seat's path. Main prints it there.
+
+    Why it is minor: the value changes only the text of messages. It does not decide whether a claim is refused, released or deleted, and the text for "unknown" is the careful one ("never delete it"). AIDA's store code on main already uses the same Git option (aida-core/src/git_ops.rs).
+
+    Kept as a note on TASK-4339: ask for --absolute-git-dir and --git-common-dir separately if older Git versions are to be supported. #5469 and this PR go to main only together, with the promotion's own independent review.
+  created_at: 2026-12-08T21:17:14.788864173Z
+  modified_at: 2026-12-08T21:17:14.788864173Z
+  session_id: 01a2575e-5e7a-7732-b417-93854e14fdd5
   harness_version: 2.1.339 (Claude Code)
 history:
 - id: 01a24d68-4bd2-7ee1-9adb-070bce443a02
