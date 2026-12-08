@@ -10,12 +10,12 @@ description: |
   - AC1: [evidence: behavioral-test] A valid request gives only a resolved spec ID. A forged, linked, oversized or malformed file, a request for the current spec, and one for another lease are refused.
   - AC2: [evidence: behavioral-test] Only vendor, model, role, rotation and permission mode carry over. Every other option that exists today is dropped, and a new one stays dropped until someone adds it to the list.
   - AC3: [evidence: behavioral-test] The next spec may start only if the current one's work is committed in its seat.
-status: InProgress
+status: Approved
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-08T01:49:05.161578743Z
-modified_at: 2026-12-08T08:07:56.583789914Z
+modified_at: 2026-12-08T10:04:15.681207235Z
 req_type: Task
 relationships:
 - rel_type: Child
@@ -139,6 +139,13 @@ comments:
   created_at: 2026-12-08T08:07:56.583786829Z
   modified_at: 2026-12-08T08:07:56.583786829Z
   session_id: 01a2547e3899
+- id: 01a2551c-6bc1-73d0-a2c4-25164dbdf937
+  author: lane-recovery
+  content: Reference merge `61e455148d062828f30f0afcf94c02a6dda78c88` left unfinished work with no lease or open PR; returned to Approved.
+  created_at: 2026-12-08T10:04:15.681191824Z
+  modified_at: 2026-12-08T10:04:15.681191824Z
+  session_id: 01a25519-350e-79b1-929e-17aa84e4f0cf
+  harness_version: 2.1.339 (Claude Code)
 history:
 - id: 01a25359-2018-7531-8c2c-2e41a571c348
   author: joe
@@ -184,6 +191,15 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a2551c-6bc1-73d0-a2c4-2520e83c1d58
+  author: lane-recovery
+  timestamp: 2026-12-08T10:04:15.681207099Z
+  session_id: 01a25519-350e-79b1-929e-17aa84e4f0cf
+  harness_version: 2.1.339 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Approved
 filed_at:
   code_sha: 8ae360659b740297549df2f1593b88f85b632095
   branch: integration
