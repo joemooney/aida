@@ -326,6 +326,18 @@ EOF_TABLE
     check_rm "bare mirror below a build folder" 0 "rm -rf '$mirror'" "$mirror"
     check_rm "build folder around a bare mirror" 0 "rm -rf '$fixture/target'" "$mirror"
     check_rm "current worktree of a bare mirror" 2 "rm -rf '$fixture/of-mirror'" "$fixture/of-mirror"
+    # trace:TASK-4341 | ai:claude
+    for name in _deps .terraform .build venv .venv; do
+        tool="$fixture/tool-$name"
+        mkdir -p "$tool/$name/x/lib/.git" && git init -q "$tool/$name/project" || exit 1
+        check_rm "clone inside $name" 0 "rm -rf '$tool/$name/x/lib'"
+        check_rm "$name with clones" 0 "rm -rf '$tool/$name'"
+        check_rm "folder around $name" 0 "rm -rf '$tool'"
+        check_rm "current project inside $name" 2 "rm -rf '$tool/$name'" "$tool/$name/project"
+        mkdir -p "$tool/app/.git" "$tool/my$name/.git" || exit 1
+        check_rm "checkout next to $name" 2 "rm -rf '$tool'"
+        check_rm "checkout whose name only ends in $name" 2 "rm -rf '$tool/my$name'"
+    done
     check_rm "temporary checkout is current project" 0 "rm -rf '$temp_repo'" "$temp_repo"
     TMPDIR="$fixture/parent" check_rm "main checkout inside inherited TMPDIR" 2 "rm -rf '$main'"
     TMPDIR="$fixture/cleanup/scratch" check_rm "temporary checkout under operand" 0 "rm -rf '$fixture/cleanup'"
