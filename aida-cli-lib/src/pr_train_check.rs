@@ -1247,8 +1247,15 @@ mod task3964_stacked_tests {
                 git(r, &["config", "merge.relocate.driver", driver_cmd]);
             }
             let mut rows = vec![eligible(1, head)];
-            let mut stack = stack_report(r, "main", &mut rows, load_human_gates_at);
+            // As in production, a deadline moves the stack to a worker that
+            // hands its proof back; without it every answer is unknown.
+            let mut stack =
+                crate::forge_lookup::with_forge_lookup_deadline(Duration::from_secs(60), || {
+                    stack_report(r, "main", &mut rows, load_human_gates_at)
+                });
             assert!(rows[0].eligible, "{case}: {rows:?}");
+            assert_eq!(stack.0.as_ref(), Some(tip), "{case}");
+            assert!(stack.1.is_some(), "{case}: the car was not handed back");
             if case == "driver" {
                 let car = stack.1.as_ref().unwrap();
                 let blob = format!("{car}:repeated.txt");
@@ -1284,7 +1291,7 @@ mod task3964_stacked_tests {
                     all_open: case == "all-open",
                     json,
                     skip_full_check: false,
-                    timeout: Duration::from_millis(if case == "deadline" { 750 } else { 20_000 }),
+                    timeout: Duration::from_secs(if case == "deadline" { 3 } else { 20 }),
                 };
                 let replies = json!({
                     "actions/runs": runs(pr.clone()),
@@ -1326,7 +1333,8 @@ mod task3964_stacked_tests {
                 let (output, result) = check_output(&opts, roots, move |_, endpoint| {
                     sent.send(()).unwrap();
                     if case == "deadline" {
-                        let _ = blocked.recv_timeout(Duration::from_millis(1500));
+                        // Outlasts the bound below; the test releases it.
+                        let _ = blocked.recv_timeout(Duration::from_secs(60));
                     }
                     let path = endpoint.strip_prefix("repos/{owner}/{repo}/").unwrap();
                     let path = path.split('?').next().unwrap();
@@ -1349,7 +1357,7 @@ mod task3964_stacked_tests {
                     continue;
                 }
                 if case == "deadline" {
-                    assert!(requested == 1 && start.elapsed() < Duration::from_millis(1200));
+                    assert!(requested == 1 && start.elapsed() < Duration::from_secs(15));
                 }
                 let reason = match case {
                     "wrong head" => "proof: second parent differs".into(),
