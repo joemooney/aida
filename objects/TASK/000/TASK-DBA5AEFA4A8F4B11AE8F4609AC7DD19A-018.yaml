@@ -19,9 +19,10 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T22:07:31.534330947Z
-modified_at: 2026-12-08T10:48:35.468532473Z
+modified_at: 2026-12-08T10:51:26.551115287Z
 req_type: Task
 tags:
+- deferred-comment:finding-hash:099c4581
 - machinery
 - safety
 relationships:
@@ -77,6 +78,18 @@ comments:
   created_at: 2026-12-08T10:48:35.468527608Z
   modified_at: 2026-12-08T10:48:35.468527608Z
   session_id: 01a255014faf
+- id: 01a25547-9dd7-71e3-9725-aa97c5c114f5
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:099c4581
+
+    from-review:PR-5448
+    Reviewed sha: 1df5d09995517a703e53d88678a79d4537157da7
+
+    aida-cli-lib/src/gate/dispatch_reviewer_hold.rs:43-46 recommends `aida worktree dismiss` for the locked registered checkout in the new test. Dismiss calls the same single-force removal (aida-cli-lib/src/worktree_dismiss.rs:150-154), so the lock still refuses it. Dismiss also attempts to update the branch archive ref first (lines 132-141). For a lock, direct the operator to inspect it and, if appropriate, unlock and retry the review, as the test does. Keep dismissal as a separately chosen cleanup action.
+  created_at: 2026-12-08T10:51:26.551111450Z
+  modified_at: 2026-12-08T10:51:26.551111450Z
+  session_id: 01a25544da26
 history:
 - id: 01a24d66-9b84-7530-af52-d6e475b0c2d5
   author: dirtlab
