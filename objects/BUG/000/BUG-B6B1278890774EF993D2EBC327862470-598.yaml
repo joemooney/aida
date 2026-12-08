@@ -8,7 +8,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T23:58:44.224207788Z
-modified_at: 2026-12-08T21:14:57.481072439Z
+modified_at: 2026-12-08T21:17:08.903036250Z
 req_type: Bug
 tags:
 - adoption
@@ -1113,6 +1113,18 @@ comments:
   created_at: 2026-12-08T21:14:57.481066446Z
   modified_at: 2026-12-08T21:14:57.481066446Z
   session_id: 01a2577f937b
+- id: 01a25784-7898-7880-b129-b8da93f7fda5
+  author: joe
+  content: |-
+    ADVISOR RULING 2026-12-08 14:25 MST, #5487 at 7322c8d7a4d (BUG-2841 slice 2), after the second review asked for changes. I read the findings; I did not check them in the code and ran nothing.
+
+    The PR does not land over the refusal: it decides which branch human gates are read from, and the finding is an authority bypass. If a checkout keeps its Git data in a separate folder that is itself named .git, the wrong checkout's entry in the operator's config can be used.
+
+    Its one fix round is used, so the operator decides whether it gets one last small correction: use the operator's entry only if the main checkout is really identified; otherwise refuse, with a test for a separate Git folder named .git. At most 540 changed lines for the whole PR (unchanged), one commit, then one independent review, which must be clean. Until then: prepare locally, push nothing. The deferred finding about the display cache stays a note here.
+  created_at: 2026-12-08T21:17:08.903036250Z
+  modified_at: 2026-12-08T21:17:08.903036250Z
+  session_id: 01a2575e-5e7a-7732-b417-93854e14fdd5
+  harness_version: 2.1.339 (Claude Code)
 history:
 - id: 01a248ba-eb82-73b3-9dbd-7881168c7545
   author: joe
