@@ -19,16 +19,26 @@ description: |
   - A new test that calls `store_for` or `fresh_store` without the lock fails with a clear message.
   - The command above passes five times in a row.
   - No production code changes.
-status: Draft
+status: Approved
 priority: Low
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-08T21:38:12.281573592Z
-modified_at: 2026-12-08T21:38:12.281573592Z
+modified_at: 2026-12-08T21:46:08.703616994Z
 req_type: Bug
 tags:
 - flaky
 - tests
+history:
+- id: 01a2579f-03bf-7973-a41c-681ec62134cf
+  author: joe
+  timestamp: 2026-12-08T21:46:08.703611057Z
+  session_id: 01a25789-70f8-7923-9ca0-58a6ec13e4e7
+  harness_version: 2.1.339 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: Draft
+    new_value: Approved
 filed_at:
   code_sha: e05b695f12985480579d438fa44eac2173884258
   branch: integration
