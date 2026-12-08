@@ -23,7 +23,7 @@ priority: High
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-07T06:04:57.479698256Z
-modified_at: 2026-12-08T20:24:13.928136322Z
+modified_at: 2026-12-08T20:30:00.578684421Z
 req_type: Story
 tags:
 - area:review-workbench
@@ -840,6 +840,18 @@ comments:
   created_at: 2026-12-08T20:24:13.928131593Z
   modified_at: 2026-12-08T20:24:13.928131593Z
   session_id: 01a257511f63
+- id: 01a25759-5073-7e73-bb4e-2f51d4f07dc4
+  author: joe
+  content: |-
+    ADVISOR RULING 2026-12-08 13:29 MST, #5506 at b1f0856dfe4 (STORY-HOME-924): refused, one fix round, at most 220 changed lines for the whole PR, one commit.
+    The finding: if the report is switched while a preview is being built, the old report's preview is shown as current and can be copied. On main the shared lock prevents that.
+    Fix: after building the preview without the lock, take the lock again and compare the active report with the one the preview was built from. If it changed, return an error that asks to open the preview again, and no text to copy. Reopening must work at once. No run number, and no change to Save, Copy or hydrateState. Test: hold a preview, switch the report, release it: an error, Copy stays off, and reopening shows the new report.
+    Title and commit: "[AI:antigravity] feat(review-ui): show line comments in the PR comment preview (Refs STORY-HOME-924)".
+    The deferred findings stay as notes on the story. Then one review; another regression against main closes the PR.
+  created_at: 2026-12-08T20:30:00.578684421Z
+  modified_at: 2026-12-08T20:30:00.578684421Z
+  session_id: 01a25713-bcbd-7133-ae6f-6c511974a773
+  harness_version: 2.1.339 (Claude Code)
 history:
 - id: 01a25048-1017-7182-a4a6-48e7c6eb0216
   author: joe
