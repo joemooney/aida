@@ -1,0 +1,33 @@
+id: 01a25468-9a3d-79d2-a204-4e3bc3e7538d
+spec_id: BUG-b6b1278890774ef993d2ebc327862470-631
+agreed_id: BUG-2900
+title: A changed submodule can be missing from the file list that protects gate paths
+description: |
+  Three functions list the files a PR changes, so that AIDA can tell whether it touches a protected path: `changed_paths` in aida-cli-lib/src/gate/mandate_drive.rs, aida-cli-lib/src/gate/unset_mode.rs and aida-cli-lib/src/land.rs. All three run `git diff --name-only -z --no-renames` without `--ignore-submodules=none`. Git then leaves out a changed submodule if the repository's own config says `diff.ignoreSubmodules=all`, or if the `.gitmodules` in the checkout says `ignore = all` for it. Tried with Git 2.43 and the plain git command: both a setting and a `.gitmodules` entry hide the path, and the flag shows it again.
+
+  Effect: a PR that moves a submodule under a protected path can look as if it touched nothing protected. Clearing the inherited Git environment (BUG-2841 slice 1) does not close this, because these settings are not in the environment.
+
+  The functions in gate/unset_mode.rs also read with the inherited Git environment (GIT_DIR, GIT_CONFIG_COUNT), which BUG-2841 slice 1 fixes only for the mandate gates.
+
+  AC1: all three functions list a changed submodule whatever the repository config, `.gitmodules` or the environment says.
+  AC2: the Git reads in gate/unset_mode.rs ignore inherited GIT_ variables, through the function that BUG-2841 slice 1 adds. A read that fails withdraws the project default, as today.
+  AC3: a test for each function fails without the change.
+  Not part of this: trusted_config.rs.
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-08T06:47:51.101624605Z
+modified_at: 2026-12-08T06:47:51.101624605Z
+req_type: Bug
+tags:
+- machinery
+filed_at:
+  code_sha: 6b51f63be4915b31177571a861577a4eec6f701e
+  branch: integration
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: edba0da2b39
+  vendor: claude
+  session: 01a25466-aff3-7233-9743-5b6121856905
+  harness_version: 2.1.339 (Claude Code)
