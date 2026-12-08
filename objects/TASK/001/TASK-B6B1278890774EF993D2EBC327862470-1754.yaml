@@ -15,11 +15,14 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-29T23:27:53.639677624Z
-modified_at: 2026-12-08T19:29:19.821577269Z
+modified_at: 2026-12-08T19:33:41.246598830Z
 req_type: Task
 tags:
+- deferred-comment:finding-hash:051fa307
+- deferred-comment:finding-hash:2d1973b8
 - deferred-comment:finding-hash:4cedc6f8
 - deferred-comment:finding-hash:c04694bc
+- deferred-comment:finding-hash:c8374ed4
 - deferred-comment:finding-hash:efe470e9
 - deferred-comment:finding-hash:f09f775c
 comments:
@@ -840,6 +843,42 @@ comments:
   created_at: 2026-12-08T19:29:19.821572953Z
   modified_at: 2026-12-08T19:29:19.821572953Z
   session_id: 01a256de30ad
+- id: 01a25725-bd91-7de2-8260-7e5b0ed1aa5c
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:2d1973b8
+
+    from-review:PR-5499
+    Reviewed sha: 5b333c647f8b5325a13b08a586ff8fb9c104b0fb
+
+    TASK-3978 AC1, signed criterion 'the role’s reader in B sees the alert once'. Start a lane from an unbound shell with AIDA_USER=product and no agent handle/name, with a vacant seat:product and an installed product role. The role fallback introduced by mailbox_resolver.rs:382 persists the message as from=product and to=product because lane_result.rs supplies a distinct launcher sender only for person: addresses. A product-role reader in another clone with a different handle finds no matching product key: aida-core/src/mailbox.rs:509 suppresses a key equal to from even though it is a different reader. The push, pull and source alert can all succeed. Give the role fallback a distinct sender and exercise this in the two-clone fixture.
+  created_at: 2026-12-08T19:33:40.881956746Z
+  modified_at: 2026-12-08T19:33:40.881956746Z
+  session_id: 01a257220b11
+- id: 01a25725-be47-73a0-bfd5-e64665a411e6
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:051fa307
+
+    from-review:PR-5499
+    Reviewed sha: 5b333c647f8b5325a13b08a586ff8fb9c104b0fb
+
+    TASK-3978 AC4. The held-seat fixture supplies no handle or reservation UUID and checks only Message.to. Its sidecar is necessarily queued (mailbox_resolver.rs:568–580). Accidentally replacing settlement for a held seat with unconditional seat queuing would pass. Use a bound holder and assert that the settlement sidecar includes that holder's UUID and that the holder can read the alert.
+  created_at: 2026-12-08T19:33:41.063321217Z
+  modified_at: 2026-12-08T19:33:41.063321217Z
+  session_id: 01a257220b11
+- id: 01a25725-befe-7d82-9dbb-7308a86bbcf1
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:c8374ed4
+
+    from-review:PR-5499
+    Reviewed sha: 5b333c647f8b5325a13b08a586ff8fb9c104b0fb
+
+    The new fallback says the alert was queued before write_message_with_deliveries runs. If the mailbox or sidecar write fails, that line incorrectly reports durable delivery alongside the write failure. Emit the queued confirmation only after the write succeeds, or describe the recipient fallback as a planned queue operation.
+  created_at: 2026-12-08T19:33:41.246594419Z
+  modified_at: 2026-12-08T19:33:41.246594419Z
+  session_id: 01a257220b11
 history:
 - id: 01a22c0e-7a07-7c41-b155-f2398e06494d
   author: aida-session-start
