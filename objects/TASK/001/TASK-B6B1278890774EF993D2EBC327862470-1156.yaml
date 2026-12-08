@@ -13,7 +13,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-20T20:55:07.495815470Z
-modified_at: 2026-12-08T21:13:52.561308708Z
+modified_at: 2026-12-08T21:40:14.477234378Z
 req_type: Task
 tags:
 - admission
@@ -79,6 +79,30 @@ comments:
   modified_at: 2026-12-08T20:46:36.787341831Z
   session_id: 01a2575e-5e7a-7732-b417-93854e14fdd5
   harness_version: 2.1.339 (Claude Code)
+- id: 01a25799-9c59-7062-9652-72b79d0038e8
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: eb75f464540c7a2db0f94d40f3d462af624a3d39 (the integration base), plus the uncommitted TASK-3828 patch. The native seat has read-only Git metadata. The patch has 253 changed lines and no untracked additions.
+
+    - AC1: [evidence: behavioral-test] PASS. `advisor_loop_service.rs:2830` covers a real admission yield through the controller report, zero refusals, an empty error list, the log reason, and healthy status. `advisor_loop_service.rs:2862` checks preserved idle, held and retained ages, continued degraded block reporting, and stale reports. `advisor_loop_service.rs:2907` checks discovery failure and reports with the pre-change field set.
+    - AC2: [evidence: behavioral-test] PASS. `admission_drain.rs:410` checks four and five minutes of clock tolerance, a two-hour rollback with audit lock contention and subsequent expiry, and a shorter drain. `admission_drain.rs:391` checks the ordinary expiry timestamp.
+    - AC3: [evidence: behavioral-test] PASS. `admission_owner.rs:1593` checks malformed UTF-8 through admission and status, grace-period cleanup, and no status unlink. `admission_owner.rs:1660` checks symlink, size and claim receipt refusals.
+    - AC4: [evidence: documentation-inspection] PASS. `docs/cli/06-roles-sessions.md:1199` documents the 24-hour cap and permanent expiry when rollback leaves more than 24 hours and 5 minutes.
+
+    Probe findings
+    - Cross-references agree on one journal expiry rule, one diagnostic bounding function, and an exact UTF-8 decoding cause on both intent reads.
+    - JSON uses an additive optional report field. The journal schema and validation stay as before. Boundary timing uses a strict comparison; malformed content and unsafe files have distinct read causes.
+    - Empty prior reports leave ages empty. Every prior held and retained row stays in order; normal reports resume ordinary aging.
+    - Clock rollback, a held journal lock, a later observation at the original time, and invalid UTF-8 in safe and unsafe files are covered. Audit remains best effort while the lock is busy; a later observation of expiry records it.
+    - A yielded report grants no authority. Review-watch still drops or defers its claim before reporting; drain writes still require the existing actor check and lock. Admission skips only malformed regular intent content after the bounded read. Ordinary claim, journal and unsafe-file refusals remain on their existing paths, covered by the owner refusal test and `bug2703_unreadable_drain_journal_refuses`. The test changes preserve the existing assertions and add coverage.
+
+    Validation: the tests-only run reproduced all three defects (exit 101). The patched lane run passed all 90 targeted tests (exit 0). Formatting, the 380-test ratchet manifest check and all seven CI structural tests passed.
+  created_at: 2026-12-08T21:40:14.477234378Z
+  modified_at: 2026-12-08T21:40:14.477234378Z
+  session_id: 01a257811a94
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a1fabe-87ba-7a40-a129-42ec48c4fd58
   author: joe
