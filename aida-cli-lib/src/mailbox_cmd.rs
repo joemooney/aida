@@ -730,6 +730,28 @@ pub(crate) fn handle_mailbox_command<'a>(
                 eprintln!("{note}");
             }
             let inbox = select_inbox_rows(view.records(), *archived, *unread, *recent_read_tail);
+            // Display separately from the rows used to plan and finish the read.
+            // trace:BUG-2892 | ai:codex
+            let unchecked = if !archived && matches!(caller, MailboxCaller::Cli) {
+                view.unchecked_receipt_mail()
+            } else {
+                Vec::new()
+            };
+            let print_unchecked = || {
+                const LIMIT: usize = 20;
+                if !unchecked.is_empty() {
+                    println!(
+                        "May already be read (receipts could not be checked) ({})",
+                        unchecked.len()
+                    );
+                    for message in unchecked.iter().take(LIMIT) {
+                        print_mailbox_line(message);
+                    }
+                    if unchecked.len() > LIMIT {
+                        println!("  and {} more", unchecked.len() - LIMIT);
+                    }
+                }
+            };
             let who_label = audience.keys().collect::<Vec<_>>().join(" + ");
             let partial = view.partial_note();
             if inbox.is_empty() {
@@ -745,7 +767,12 @@ pub(crate) fn handle_mailbox_command<'a>(
                     Some(note) => println!(
                         "{} {} {} — {}",
                         crate::glyph(crate::glyphs::Glyph::Warning).yellow(),
-                        "nothing shown for".yellow(),
+                        if unchecked.is_empty() {
+                            "nothing shown for"
+                        } else {
+                            "no mail confirmed unread for"
+                        }
+                        .yellow(),
                         who_label.cyan(),
                         note
                     ),
@@ -756,6 +783,7 @@ pub(crate) fn handle_mailbox_command<'a>(
                         who_label.cyan()
                     ),
                 }
+                print_unchecked();
                 // trace:BUG-2892 | ai:codex
                 let complete_unread = (*unread || *recent_read_tail == 0)
                     && view
@@ -813,6 +841,7 @@ pub(crate) fn handle_mailbox_command<'a>(
                 };
                 print_mailbox_line_tagged(&record.message, tag);
             }
+            print_unchecked();
             if *peek {
                 println!(
                     "{}",
