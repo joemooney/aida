@@ -1,14 +1,8 @@
 job: landing-drought-route
-last_run: 2026-12-08T20:44:21.207434129Z
+last_run: 2026-12-08T22:04:26.948277872Z
 last_by:
   seat: advisor
-  session: 01a2575e-5e7a-7732-b417-93854e14fdd5
+  session: 01a25789-70f8-7923-9ca0-58a6ec13e4e7
   vendor: claude
 result: done
-note: 'Check run again 13:48 MST: no findings. #5503 merged 13:38 MST.'
-due_since: 2026-12-08T22:03:49.033701903Z
-due_reason: on CronJobFailed:landing-drought
-due_failure:
-  trip_id: landing-drought@2026-12-08T21:55:52.366473815Z
-  job: landing-drought
-  error: 'exit 1: '
+note: 'last landing 14:40 MST (#5506); #5509, #5499 and #5515 in full CI with landing jobs'
