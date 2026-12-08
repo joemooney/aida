@@ -512,6 +512,7 @@ fn bounded_clone_scan_counts_skipped_clones_and_caps_inflight_probe() {
 
     // A slow start gets a doubled deadline and its own program and marker; the
     // probe outlives every deadline. trace:BUG-2895 | ai:claude
+    let limit = std::time::Instant::now() + std::time::Duration::from_secs(30);
     let attempt = |n: u32| {
         let bin = fx.root.join(format!("bwrap-bin-{n}"));
         std::fs::create_dir(&bin).unwrap();
@@ -521,14 +522,17 @@ fn bounded_clone_scan_counts_skipped_clones_and_caps_inflight_probe() {
         );
         let _path = crate::test_env::EnvVarGuard::prepend_path(&bin);
         let end = std::time::Instant::now() + std::time::Duration::from_millis(100 << n);
+        (end <= limit).then_some(())?;
         let scan = crate::status_prs::clone_unshipped_work_items_bounded(&fx.main, Some(end));
+        let late = end.elapsed();
         let log = std::fs::read_to_string(bin.join("bwrap.log")).unwrap_or_default();
-        (!log.is_empty()).then_some((log, scan))
+        (!log.is_empty()).then_some((log, late, scan))
     };
-    let (log, (items, scan)) = (0..8).find_map(attempt).expect("no probe started in 25 s");
+    let (log, late, (items, scan)) = (0..8).find_map(attempt).expect("no probe in 30 s");
     assert!(items.is_empty());
     assert!(!scan.complete);
     assert_eq!(scan.scanned, 0);
     assert_eq!(scan.candidates, 2);
     assert_eq!(log, "started\n", "one probe, stopped at the deadline");
+    assert!(late < std::time::Duration::from_secs(2), "late by {late:?}");
 }
