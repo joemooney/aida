@@ -21,7 +21,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T19:44:05.519431629Z
-modified_at: 2026-12-08T05:43:36.807186815Z
+modified_at: 2026-12-08T06:29:00.946281054Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:36a02c76
@@ -511,6 +511,94 @@ comments:
     Formatting, whitespace, structural tests (7), and the ratchet set (371) passed. The four regressions, patched tests, CI guards, and fast gate have separate lane jobs. Their final outputs will be recorded with the publication handoff.
   created_at: 2026-12-08T05:43:36.807186815Z
   modified_at: 2026-12-08T05:43:36.807186815Z
+  session_id: 01a2541d2626
+  harness_version: codex-cli 0.167.0
+- id: 01a25457-5be0-7c63-8a87-d96f7ecc44e0
+  author: dirtlab
+  content: |
+    ## Implementer self-review and publication evidence
+
+    Reviewed HEAD: 8572128486c26deec39074cb75a30d876c6a43a0. Reviewed the final worktree against HEAD with no untracked additions and the origin/main merge-base context. The final lock check is read-only, and notice retries reuse the same message ID. The corrected watcher fixture captures its audience before holding the environment guard.
+
+    ## TASK-4346 slice 2
+
+    Base: integration at 8572128486c26deec39074cb75a30d876c6a43a0. PR #5409 is present. The native worktree contains 259 changed lines in four files.
+
+    - AC2: The watch reports a pending row when its registry transition returns at or after 120 seconds. If arming succeeds while delivery is outstanding, subsequent polls retry only delivery and reuse the message ID. The watch exits after delivery or child exit. The tests also cover a thread arriving after the notice and persisting Armed.
+    - AC3: The first failed activation with confirmed inactivity is retryable. A second such failure records Failed. Manager queries with no definite answer preserve the streak. A confirmed active answer succeeds.
+    - AC1: When the validated managed unit's systemctl calls give no definite answer, contention on a nonblocking shared probe of the existing regular watcher lock confirms the service. Missing, linked, and unheld locks provide no confirmation. A definite inactive result follows the normal activation path.
+
+    The accepted limits are that a running `wake-run --once` counts while it holds the lock (main armed on the managed unit file alone), a watcher starting during a shared probe can wait for systemd's 30-second restart, and a watcher under a different XDG_STATE_HOME provides no lock evidence. An Armed row written by the start hook while the service is inactive remains outside this slice.
+
+    `task_home_2146_launcher_confirms_and_recovers_interrupted_service` now expects the first enable error to be retryable before the second records Failed. The watcher fixture uses the production state-root path and delivers with the manager unavailable throughout.
+
+    Expected host-generated subject after TASK-4346 normalization:
+    ```
+    [AI:codex] fix(launch): close the gaps in the launcher's mail-wake watch (Refs TASK-4346)
+    ```
+
+    ## Validation
+
+    Before the fixes, the targeted baseline exited 101 in job j20261208T053308974-2-0. Relevant output:
+
+    ```text
+    task_home_2146_notice_when_registry_write_crosses_deadline
+    assertion `left == right` failed
+      left: 0
+     right: 1
+
+    task_home_2146_armed_retries_pending_mail_until_delivery_or_child_exit
+    assertion `left == right` failed
+      left: false
+     right: true
+
+    task_home_2146_activation_error_retries_once
+    panicked: daemon-reload
+    ```
+
+    The first watcher baseline stopped at a nested environment guard. The corrected fixture uses one guard and restores PATH before inbox delivery.
+
+    ```text
+    cargo fmt --all -- --check: exit 0
+    git diff --check: exit 0
+    python3 -m unittest tests/test_ci_structural_guards.py: Ran 7 tests, OK
+    python3 scripts/check-ratchets.py --only-set: the manifest matches the 371 tests cargo would run (no build)
+    aida-ci-guards: test result: ok. 56 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out
+    gate paths and command registry: test result: ok. 75 passed; 0 failed; 0 ignored; 0 measured; 15667 filtered out
+    ```
+
+    The native checkout has an empty `git log --format=%s origin/integration..HEAD`. The host will create the single Refs commit.
+
+    The corrected source passed the ExecContext and structural Python suites together (26 tests). Fast gate j20261208T055933182-2-0 exited 0:
+
+    ```text
+    check-ci-gates: 48 gate(s) passed (fast tier).
+    ```
+
+    Targeted lane job j20261208T055939871-2-0 exited 0 on the 259-line publication tree:
+
+    ```text
+    test result: ok. 17 passed; 0 failed; 0 ignored; 0 measured; 15725 filtered out; finished in 1.84s
+    ```
+
+    With only the watcher-lock fallback removed from the frozen test tree, job j20261208T061723641-6-0 exited 101. The watcher never armed the pending row and the fixture's receive watchdog fired. This was a test assertion, not a lane command timeout.
+
+    ```text
+    task_home_2146_running_watcher_delivers_after_unavailable_probe
+    aida-cli-lib/src/mailbox_wake_run_tests.rs:287:67
+    called `Result::unwrap()` on an `Err` value: Timeout
+    test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 15741 filtered out; finished in 10.03s
+    ```
+
+    The worktree was restored before the negative job ran its test. The publication diff SHA-256 is 9e161c2754bc982b733ef5904dceeebdba6d29ae02b9667a77cd89497e93617f.
+
+    The restored tree passed the final targeted run, j20261208T061730905-2-0, with exit 0:
+
+    ```text
+    test result: ok. 17 passed; 0 failed; 0 ignored; 0 measured; 15725 filtered out; finished in 1.84s
+    ```
+  created_at: 2026-12-08T06:29:00.946281054Z
+  modified_at: 2026-12-08T06:29:00.946281054Z
   session_id: 01a2541d2626
   harness_version: codex-cli 0.167.0
 history:
