@@ -34,6 +34,7 @@ pub(crate) fn start(root: &Path, kind: &str, pid: u32, started: Instant) -> Opti
                     || matches!(observe(&process, true), Verdict::Dead(_))
             };
             let mut watch = Watch::default();
+            let mut retry_activation = false;
             let interval = Duration::from_secs(POLL);
             #[cfg(test)]
             let interval = if let Some(events) = &events {
@@ -53,7 +54,7 @@ pub(crate) fn start(root: &Path, kind: &str, pid: u32, started: Instant) -> Opti
                 || started.elapsed().as_secs(),
                 &stopping,
                 &read,
-                |row, heartbeat| match confirm_service(&root, heartbeat) {
+                |row, heartbeat| match confirm_service(&root, heartbeat, &mut retry_activation) {
                     Ok(result) if heartbeat() => arm_pending(&root, row, |_| result),
                     Ok(_) => None,
                     Err(why) => Some(Armed {
@@ -100,6 +101,7 @@ enum Action {
     Stop,
     Wait,
     Pending { notice: bool, arm: bool },
+    DeliverPending,
     ReportFailure,
 }
 
@@ -112,6 +114,11 @@ impl Watch {
                     && self.pending.as_ref().is_none_or(Notice::outstanding),
                 arm: secs >= self.retry_at && row_thread(row).is_some(),
             },
+            Some((_, Some(MailWake::Armed)))
+                if self.pending.as_ref().is_some_and(Notice::outstanding) =>
+            {
+                Action::DeliverPending
+            }
             Some((_, Some(MailWake::Failed))) | None
                 if self.failure.as_ref().is_some_and(Notice::outstanding) =>
             {
@@ -151,17 +158,20 @@ impl Watch {
         let mut action = self.decide(row.as_ref(), secs());
         if let (Action::Pending { arm: ready, .. }, Some(row)) = (&action, row.as_ref()) {
             let handle = row.name.as_deref().unwrap_or(&row.id);
+            let mut was_pending = !first_failed;
             // Service waits pump the notice clock before an outcome can change the row.
             let mut heartbeat = || {
                 if stopping() {
                     return false;
                 }
                 let current = read();
+                let action = self.decide(current.as_ref(), secs());
+                was_pending =
+                    matches!(action, Action::Pending { .. }) || (current.is_none() && was_pending);
                 if *ready && current.as_ref().is_some_and(live_failure) {
                     return true;
                 }
-                let action = self.decide(current.as_ref(), secs());
-                if matches!(action, Action::Stop | Action::ReportFailure) {
+                if !matches!(action, Action::Wait | Action::Pending { .. }) {
                     return false;
                 }
                 if let (Action::Pending { notice: true, .. }, Some(current)) = (action, current) {
@@ -172,16 +182,30 @@ impl Watch {
                 true
             };
             if !heartbeat() {
-                return false;
+                return self.decide(read().as_ref(), secs()) == Action::DeliverPending
+                    && !stopping();
             }
             if *ready {
                 let outcome = arm(row, &mut heartbeat);
+                let now = secs();
                 if first_failed || stopping() {
                     return false;
                 }
+                let current = read();
+                // The registry transition can wait on its lock after the final heartbeat.
                 let failed_here = outcome
                     .as_ref()
                     .filter(|r| r.recorded && r.state == MailWake::Failed);
+                let live = current.as_ref().is_some_and(|row| {
+                    row.ended_at.is_none()
+                        && (matches!(row.mail_wake, Some(MailWake::Pending | MailWake::Armed))
+                            || failed_here.is_some() && live_failure(row))
+                });
+                if was_pending && live && now >= NOTICE_SECS && self.pending.is_none() {
+                    self.pending
+                        .insert(pending_notice(root, handle, row, &self.reason))
+                        .deliver(stopping, &log, &mail);
+                }
                 if let Some(result) = failed_here {
                     let body = if row.name.is_some() {
                         result
@@ -195,16 +219,19 @@ impl Watch {
                     self.failure.get_or_insert_with(|| Notice::new(row, body));
                 } else {
                     self.delay = (self.delay * 2).clamp(POLL, 60);
-                    self.retry_at = secs() + self.delay;
+                    self.retry_at = now + self.delay;
                     if let Some(reason) = outcome.and_then(|result| result.warning) {
                         self.reason = reason;
                     }
                 }
-                action = self.decide(read().as_ref(), secs());
+                action = self.decide(current.as_ref(), now);
             }
-        } else if matches!(action, Action::Wait | Action::ReportFailure) {
+        } else if action != Action::Stop {
             if let Some(notice) = &mut self.pending {
                 notice.deliver(stopping, &log, &mail);
+                if action == Action::DeliverPending {
+                    return notice.outstanding() && !stopping();
+                }
             }
         }
         if action == Action::ReportFailure {
