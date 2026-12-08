@@ -15,7 +15,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-29T23:27:53.639677624Z
-modified_at: 2026-12-08T19:43:47.041187026Z
+modified_at: 2026-12-08T19:44:04.531239522Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:051fa307
@@ -929,6 +929,21 @@ comments:
   content: 'ADVISOR RULING 2026-12-08 12:43 MST for the #5499 fix round (TASK-3978): 440 replaces the 380 in the earlier ruling and in the brief (brief-TASK-3978-role-r2.md, 0d98e3735fcd). Everything else stands.'
   created_at: 2026-12-08T19:43:47.041187026Z
   modified_at: 2026-12-08T19:43:47.041187026Z
+  session_id: 01a25713-bcbd-7133-ae6f-6c511974a773
+  harness_version: 2.1.339 (Claude Code)
+- id: 01a2572f-40fa-7dd1-83e7-7735da86a285
+  author: joe
+  content: |-
+    ADVISOR RULING 2026-12-08 12:43 MST for the #5499 fix round (TASK-3978): 440 replaces the 380 in the earlier ruling and in the brief (brief-TASK-3978-role-r2.md, 0d98e3735fcd). Everything else stands.
+
+    ADVISOR RULING 2026-12-08 12:40 MST, #5499 at 5b333c647f8 (TASK-3978): refused, one fix round, codex, same branch, at most 440 changed lines for the whole PR.
+    1. A seat counts as vacant only if the directory was read completely. A skipped or unreadable record is not proof of vacancy: at the start, --report-to is refused with the reason; at the end of the lane, the alert stays addressed to the seat, with a warning. Tests: a skipped record and a directory that can't be opened.
+    2. Tests for the two late refusals in work.rs (an inferred role other than implementer, and the picker returning Resume): refused, no claim or lease left, provisional receipt removed.
+    3. Say "queued" only after the message has been written.
+    Not blocking, kept as notes: a person who is named like a role can read mail for that role (this is so on main for every mail sent to a role, and not new here); an unbound sender with the role's name; the holder's UUID in the held-seat test.
+    Then one review.
+  created_at: 2026-12-08T19:44:04.346665769Z
+  modified_at: 2026-12-08T19:44:04.346665769Z
   session_id: 01a25713-bcbd-7133-ae6f-6c511974a773
   harness_version: 2.1.339 (Claude Code)
 history:
