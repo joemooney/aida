@@ -22,7 +22,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T21:57:48.006192240Z
-modified_at: 2026-12-08T10:14:29.256407777Z
+modified_at: 2026-12-08T10:14:47.959056186Z
 req_type: Task
 tags:
 - hooks
@@ -265,6 +265,22 @@ comments:
       4. Everything else in the brief's list of limits. Main checks none of it.
   created_at: 2026-12-08T10:14:29.256407777Z
   modified_at: 2026-12-08T10:14:29.256407777Z
+  session_id: 01a254ea-0add-7e42-b0dc-03aec4ecc016
+  harness_version: 2.1.339 (Claude Code)
+- id: 01a25526-1103-78a3-ae3b-638778704499
+  author: joe
+  content: |-
+    ADVISOR SIGNOFF (claude-advisor-125, 2026-12-08 03:22 MST) for the smaller version of TASK-4341.
+    - SIGNED: brief-TASK-4341-v3.md, sha256 4908989f5f3c, the same file on both hosts. It replaces the earlier briefs and the earlier queue ruling. #5433 stays closed; do not build on its branch.
+    - CAP: at most 320 changed lines, tests and docs included, not 260, so that the whole test table has room.
+    - A NEW PR on the fresh branch task-4341-rm-literal, base integration, Codex, one commit, (Refs TASK-4341). A strict independent review after it is published.
+    - ACCEPTED LIMITS. A review does not block on these:
+      1. Reading stops at a command substitution or a heredoc; a delete after it is not checked.
+      2. If sudo, env, time or command has an option, that command is not checked.
+      3. The guard judges the folders as they are before the command runs. A checkout that the same command moves away first, or a delete behind a false condition, is still refused. Acceptance 2 is read with this limit: the message says that nothing was deleted, and the delete works as a command of its own.
+      4. Everything else in the brief's list of limits. Main checks none of it.
+  created_at: 2026-12-08T10:14:47.811886362Z
+  modified_at: 2026-12-08T10:14:47.811886362Z
   session_id: 01a254ea-0add-7e42-b0dc-03aec4ecc016
   harness_version: 2.1.339 (Claude Code)
 history:
