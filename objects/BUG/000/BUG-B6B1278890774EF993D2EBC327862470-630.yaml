@@ -15,7 +15,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-08T01:48:33.235610884Z
-modified_at: 2026-12-08T08:18:19.900587186Z
+modified_at: 2026-12-08T08:31:44.881800066Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:4007cea4
@@ -264,6 +264,23 @@ comments:
   content: Reference merge `819f1cf467b0bea587ec324640adfeccafc3a3a8` left unfinished work with no lease or open PR; returned to Approved.
   created_at: 2026-12-08T08:03:39.607613226Z
   modified_at: 2026-12-08T08:03:39.607613226Z
+- id: 01a254c7-b9cf-7b00-be1e-33b03dadc4d9
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: c3d46b2282d772febebffb06247cbbed832f3e4f (integration base). Reviewed the origin/main merge-base range for inherited changes and git diff HEAD for both pending tracked files. There are no untracked additions.
+
+    - AC1: [evidence: behavioral-test] PASS for the declared slice. aida-cli-lib/src/tests/bug_2896_terminal_restore_tests.rs:149 checks complete byte order after a short write followed by EAGAIN and the two-byte prefix after the deadline. At :214, a non-orphan PTY worker transfers ownership before tcsetattr or write, checks the new owner's termios, verifies absence of reset bytes, and inspects the restored signal action and mask. The integration helper stopped in both default-action probes and changed termios in the ignored-action probe. The real launch-path test, additional terminal modes, output before cleanup, and a real rotation remain outside this partial result.
+    - AC2: [evidence: behavioral-test] PASS for the declared slice. The existing zero and nonzero ordinary exit, foreign PTY, and nonterminal checks remain. At aida-cli-lib/src/tests/bug_2896_terminal_restore_tests.rs:43, a background launcher has different saved settings and rejects attempts to reach the terminal call. Removing the first foreground check made this probe fail.
+
+    Deep pass checked consistent process-group comparisons, byte slicing and escape byte order, zero/partial/full writes and repeated EAGAIN, unchanged settings, SIGTTOU default and ignored/blocked startup states, and restoration after ownership changes. The diff changes terminal job control only. It adds no launch-admission or grant path. No existing assertion was removed. The first standalone pass exposed TOSTOP leaking into another fixture case. The worker now restores the original fixture configuration after checking the production result. Known limits are the last-check write race with TOSTOP clear and an unfinished reset when the terminal remains unwritable for 250 ms.
+
+    Standalone rustc private-PTY fixture passed ten consecutive times. The baseline and foreground-check mutations produced the expected failures. Rustfmt, the 373-test ratchet selection, all 7 Python structural tests and all 59 store writer inventory tests exited zero. The required Cargo lane jobs and fast gate were still pending at this review.
+  created_at: 2026-12-08T08:31:44.881800066Z
+  modified_at: 2026-12-08T08:31:44.881800066Z
+  session_id: 01a254b98534
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a2535d-502e-7513-b5a8-5f1b96f59696
   author: joe
