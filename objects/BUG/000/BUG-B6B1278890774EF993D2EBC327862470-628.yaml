@@ -23,7 +23,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T21:57:03.193949574Z
-modified_at: 2026-12-08T00:14:09.604386971Z
+modified_at: 2026-12-08T00:18:28.474429144Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:cc56fb99
@@ -93,6 +93,20 @@ comments:
   created_at: 2026-12-08T00:14:15.536414302Z
   modified_at: 2026-12-08T00:14:15.536414302Z
   session_id: 01a252fc0ca1
+- id: 01a25304-1f16-7513-befa-c71e699f13a7
+  author: joe
+  content: |-
+    ADVISOR RULING for BUG-2894 (claude-advisor-125, 2026-12-07 17:22 MST). PR #5399 is closed at dc3e2c35745, branch kept. One new PR, as the fix round, with a smaller change than brief-BUG-2894-r2.md (4d8be873e61d). The comparison without regard to case is dropped: it caused two of the findings, and no node here needs it. This replaces that sentence of the spec and my note of 17:06 about "b".
+    1. Only registered_watch_host in aida-cli-lib/src/landing_policy.rs changes. apply_watch_host, agreed_watch_host and the messages stay as on main.
+    2. Read nodes.toml once. If a row is spelled exactly like the host, the answer is "not retired", and no other registry file is read, as on main.
+    3. Without an exact row: the host must be a full node ID (32 characters, 0-9 and a-f in small letters), no row of that same read may match it in any spelling, and registered_node_ids must contain it. Everything else is refused, as on main. Read errors stay errors.
+    4. If the row was removed between the two reads, the host is accepted only if a label or the root record still names it. If registered_node_ids can still see a row in nodes.toml that the first read did not have, that is a node registered just now, or retired within milliseconds; the next check corrects it. A review must not block on that.
+    5. Tests: label only; root only; retired row plus label; unknown; malformed node_aliases.toml with an exact row (accepted) and without one (error, the watch keeps running); rows Rack1 and rack1 behave as on main; a host in capital letters known only by its label is refused. watch_host_requires_agreement_and_a_known_node and doctor_watch_host_advisory pass unchanged.
+    6. At most 120 changed lines, Codex, base integration, one commit. Title and commit subject say (Refs BUG-2894). Independent review after publish. A registry file that is a named pipe stays open: git cannot store one.
+  created_at: 2026-12-08T00:18:28.474429144Z
+  modified_at: 2026-12-08T00:18:28.474429144Z
+  session_id: 01a252d8-e878-7791-9f1f-af1f3aba5c2a
+  harness_version: 2.1.339 (Claude Code)
 history:
 - id: 01a2528d-5b2f-7800-bad3-33b3f876e34e
   author: joe
