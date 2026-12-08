@@ -342,17 +342,66 @@ pub(crate) fn normal_terminal_publication(tree: &Path, show_host_options: bool) 
         }
         crate::seat_clone::MainFor::NotAClone => {}
     }
-    if !tree.join(".git").is_file()
-        || crate::current_branch_at(tree).is_none_or(|branch| {
-            matches!(branch.as_str(), "main" | "master")
-                || crate::local_default_branch_name(tree).as_deref() == Some(&branch)
-        })
-        || crate::is_worktree_tangle(tree, &crate::main_worktree_root_from(tree))
-    {
+    let Some((spec, path)) = tree
+        .to_str()
+        .and_then(|path| linked_worktree_publish_scope(tree).map(|spec| (spec, path)))
+    else {
         return "Ask the operator to go to the claimed feature worktree to publish.".into();
+    };
+    let path = shell_single_quote(path);
+    format!("Leave tested edits uncommitted and ask the operator to review `git diff HEAD` and untracked files, stage intended new files, then run `cd {path} && aida ship {spec} -m '<type(scope): summary>' --no-merge` in a normal terminal, where the worktree’s Git hooks run.")
+}
+
+// trace:STORY-3665 | ai:codex
+fn linked_worktree_publish_scope(tree: &Path) -> Option<String> {
+    if !tree.join(".git").is_file() {
+        return None;
     }
-    let path = shell_single_quote(&tree.to_string_lossy());
-    format!("Leave tested edits uncommitted and ask the operator to review `git diff HEAD` and untracked files, stage intended new files, then run `cd {path} && aida ship <SPEC> -m '<type(scope): summary>' --no-merge` in a normal terminal, where the worktree’s Git hooks run.")
+    let branch = crate::current_branch_at(tree)?;
+    if matches!(branch.as_str(), "main" | "master")
+        || crate::local_default_branch_name(tree).as_deref() == Some(&branch)
+    {
+        return None;
+    }
+    let main = crate::main_worktree_root_from(tree);
+    if crate::is_worktree_tangle(tree, &main) {
+        return None;
+    }
+    let entries = match std::fs::read_dir(main.join(".aida/sessions")) {
+        Ok(entries) => entries,
+        Err(err) if err.kind() == std::io::ErrorKind::NotFound => return None,
+        Err(_) => return Some("<SPEC>".into()),
+    };
+    for entry in entries {
+        let Ok(entry) = entry else {
+            return Some("<SPEC>".into());
+        };
+        if entry.file_name().as_encoded_bytes().ends_with(b".toml")
+            && aida_core::seat_clone_detect::read_regular_file(&entry.path()).is_none()
+        {
+            return Some("<SPEC>".into());
+        }
+    }
+    let lease = crate::lane_env::lane_lease_for_cwd(&main, tree)?;
+    if lease.branch != branch
+        || lease.worktree_path.canonicalize().ok()? != tree.canonicalize().ok()?
+        || crate::leases::is_ending_retained(&lease)
+    {
+        return None;
+    }
+    if let Some((prefix, rest)) = lease.scope.split_once('-') {
+        let suffix = rest.rsplit('-').next().unwrap_or_default();
+        if aida_core::RequirementType::ALL
+            .iter()
+            .any(|kind| kind.default_prefix().eq_ignore_ascii_case(prefix))
+            && rest.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'-')
+            && !suffix.is_empty()
+            && suffix.bytes().all(|b| b.is_ascii_digit())
+        {
+            return Some(lease.scope);
+        }
+    }
+    Some("<SPEC>".into())
 }
 
 #[cfg(test)]
