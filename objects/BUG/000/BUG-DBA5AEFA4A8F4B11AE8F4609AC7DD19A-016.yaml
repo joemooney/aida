@@ -16,12 +16,12 @@ description: |
   At most 200 changed lines, codex, strict review after publish. The cron line stays.
 
   Approval and ruling: ADVISOR SIGNOFF (claude-advisor-125, 2026-12-06 21:05 MST) on SPIKE-717, section "SLICE 1, approved now, ahead of the rest"; the four points above are its content. Related: SPIKE-717, STORY-2137, BUG-2759.
-status: Approved
+status: Completed
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T04:01:04.016196643Z
-modified_at: 2026-12-08T23:47:26.282360207Z
+modified_at: 2026-12-08T23:48:44.454049909Z
 req_type: Bug
 tags:
 - bridge
@@ -523,9 +523,21 @@ history:
   session_id: 01a2507a-436c-7282-bb93-20d3f6463e99
   harness_version: 2.1.337 (Claude Code)
   changes: []
+- id: 01a2580f-4126-7a93-a88d-0f9007fcbaa4
+  author: joe
+  timestamp: 2026-12-08T23:48:44.454045729Z
+  session_id: 01a257dd-0ceb-7ca2-8269-1319713a95fb
+  harness_version: 2.1.340 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: Approved
+    new_value: Completed
 filed_at:
   code_sha: d59399faf948dd8e95a47774b80d59eeccf56f05
   branch: main
   dirty: false
   aida_version: 0.17.0
   aida_build_sha: d59399faf9
+implementation_info:
+  implemented: false
+  completed_at: 2026-12-08T23:48:43.907313589Z
