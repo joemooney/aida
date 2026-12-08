@@ -715,6 +715,50 @@ fn story1843_readdir_error_is_never_a_complete_listing() {
     );
 }
 
+#[test]
+fn bug2893_empty_git_parent_preserves_local_mailbox() {
+    let dir = tempfile::tempdir().unwrap();
+    std::fs::create_dir(dir.path().join(".git")).unwrap();
+    let root = dir.path().join("project");
+    put(&root, &message("local-1", "t", "advisor", 1));
+    let ctx = MailboxContext::resolve_or_local(&root, None).unwrap();
+    assert!(ctx.repository().is_none());
+    let limits = ReadLimits::explicit_read();
+    let snap = logical_snapshot(&ctx, &advisor(), &Query::Inbox, &limits);
+    assert_eq!(ids(&snap), ["local-1"]);
+}
+
+#[test]
+fn bug2893_git_ancestors_still_refuse_local_mailbox() {
+    use std::fs::{self, Permissions};
+    use std::os::unix::fs::{symlink, PermissionsExt};
+    for case in ["file", "symlink", "nonempty", "unreadable", "repository"] {
+        if case == "unreadable" && unsafe { libc::geteuid() } == 0 {
+            continue;
+        }
+        let dir = tempfile::tempdir().unwrap();
+        let root = dir.path().join("parent/project");
+        fs::create_dir_all(&root).unwrap();
+        let dotgit = dir.path().join("parent/.git");
+        if !matches!(case, "file" | "symlink") {
+            fs::create_dir(&dotgit).unwrap();
+        }
+        match case {
+            "file" => fs::write(&dotgit, "").unwrap(),
+            "symlink" => symlink(&root, &dotgit).unwrap(),
+            "nonempty" => fs::write(dotgit.join("marker"), "").unwrap(),
+            "unreadable" => fs::set_permissions(&dotgit, Permissions::from_mode(0o000)).unwrap(),
+            "repository" => git(dir.path(), &["init", "-q"]),
+            _ => unreachable!(),
+        }
+        let result = MailboxContext::resolve_or_local(&root, None);
+        if case == "unreadable" {
+            fs::set_permissions(&dotgit, Permissions::from_mode(0o700)).unwrap();
+        }
+        assert_eq!(result, Err(SourceErrorCode::NotAGitCheckout), "{case}");
+    }
+}
+
 /// A non-Git project still reads its own local mailbox, but the view is
 /// typed partial: no siblings, no store (it could belong to any repository),
 /// never complete or caught up. A path inside a Git checkout is not
@@ -1065,6 +1109,117 @@ fn bug2449_inventory_gap_preserves_independently_readable_mail() {
     assert!(!snapshot.complete());
     assert!(!snapshot.ack_eligible());
     assert_eq!(snapshot.caught_up(), None);
+}
+
+#[test]
+fn bug2892_mailbox_read_profiles() {
+    let explicit = ReadLimits::explicit_read();
+    assert!(explicit.deadline <= Instant::now() + Duration::from_secs(2));
+    for limits in [explicit, ReadLimits::with_deadline(Instant::now())] {
+        assert_eq!(limits.max_entries, 16_384);
+        assert_eq!(limits.max_retained_entries, None);
+        assert_eq!(limits.max_roots, 512);
+        assert_eq!(limits.receipt_reserve_bytes, 0);
+    }
+}
+
+#[test]
+fn bug2892_receipt_reserve_with_shared_budget_fallback() {
+    let r = repo();
+    let local = message("direct", "t", "me", 1);
+    let stored = message("seen", "t", "other", 2);
+    put(&r.main, &local);
+    put_canonical(&r.store, &stored);
+    let ctx = MailboxContext::resolve(&r.main, Some(&r.store)).unwrap();
+    let audience =
+        ResolvedAudience::from_identity_policy(vec!["me".into(), "other".into()], vec![], vec![])
+            .unwrap();
+    let mut limits = ReadLimits::explicit_read();
+    let inventory = list_worktrees(&r.main, &mut Budget::new(&limits)).unwrap();
+    limits.max_discovery_bytes = (inventory.len()
+        + serde_json::to_vec(&local).unwrap().len()
+        + serde_json::to_vec(&stored).unwrap().len()) as u64;
+    let dir = RECEIPT_ANCHOR_PATH
+        .iter()
+        .fold(r.main.join(".git"), |p, c| p.join(c));
+    std::fs::create_dir_all(&dir).unwrap();
+    let mut ledger_bytes = 0;
+    for (key, id) in [("me", "previous"), ("other", "seen")] {
+        let bytes = serde_json::to_vec(&ReceiptLedger {
+            schema: RECEIPT_LEDGER_SCHEMA,
+            key: key.into(),
+            receipts: BTreeMap::from([(id.into(), 3)]),
+            ..Default::default()
+        })
+        .unwrap();
+        ledger_bytes += bytes.len() as u64;
+        std::fs::write(dir.join(receipt_ledger_name(key)), bytes).unwrap();
+    }
+    let snapshot = |limits| logical_snapshot(&ctx, &audience, &Query::Inbox, &limits);
+    let exhausted = snapshot(limits);
+    assert_eq!(exhausted.anchor_error, Some(SourceErrorCode::OverBudget));
+    assert!(exhausted.unread_ids().is_empty());
+    limits.receipt_reserve_bytes = ledger_bytes;
+    let reserved = snapshot(limits);
+    assert!(reserved.complete());
+    assert_eq!(reserved.unread_ids(), ["direct"]);
+    limits.receipt_reserve_bytes /= 2;
+    limits.max_discovery_bytes += ledger_bytes - limits.receipt_reserve_bytes;
+    let shared = snapshot(limits);
+    assert!(shared.complete());
+    assert_eq!(shared.unread_ids(), ["direct"]);
+}
+
+#[test]
+fn bug2892_mailbox_and_retained_entry_limits_are_independent() {
+    let r = repo();
+    put(&r.main, &message("role", "t", "advisor", 1));
+    for id in ["store-one", "store-two"] {
+        put_canonical(&r.store, &message(id, "t", "advisor", 2));
+    }
+    let common = r.main.join(".git");
+    let key = common.join("aida/mail-lifecycle/retained/key");
+    for generation in ["first", "second"] {
+        std::fs::create_dir_all(key.join(generation)).unwrap();
+    }
+    let ctx = MailboxContext::resolve(&r.main, Some(&r.store)).unwrap();
+    let snapshot = |limits| logical_snapshot(&ctx, &advisor(), &Query::Inbox, &limits);
+    let mut limits = ReadLimits::explicit_read();
+    limits.max_entries = 4;
+    limits.max_retained_entries = Some(4);
+    limits.max_roots = 5;
+    let complete = snapshot(limits);
+    assert!(complete.complete() && complete.ack_eligible());
+    limits.max_entries = 2;
+    let partial = snapshot(limits);
+    assert_eq!(partial.retained_open_error, None);
+    let expected = SourceStatus::Error(SourceErrorCode::OverBudget);
+    assert_eq!(partial.sources.last().unwrap().status, expected);
+    limits.max_entries = 4;
+    limits.max_retained_entries = Some(2);
+    let partial = snapshot(limits);
+    let over_budget = Some(SourceErrorCode::OverBudget);
+    assert_eq!(partial.retained_open_error, over_budget);
+    let expected = SourceStatus::Observed { messages: 2 };
+    assert_eq!(partial.sources.last().unwrap().status, expected);
+    assert!(!partial.ack_eligible());
+    limits.max_retained_entries = Some(3);
+    let mut budget = Budget::new(&limits);
+    assert!(RetainedDeliveries::open(&common, &mut budget).is_ok());
+    assert_eq!(budget.retained_entries_left, Some(0));
+    assert!(read_source(&r.store, &["mailbox"], &mut budget).is_ok());
+    // Without its own count the retained listing stops where the shared one
+    // ends, so receipts are still checked.
+    put(&r.main, &message("direct", "t", "me", 3));
+    (limits.max_entries, limits.max_retained_entries) = (5, None);
+    let me =
+        ResolvedAudience::from_identity_policy(vec!["me".into()], vec![], vec!["advisor".into()])
+            .unwrap();
+    let shared = logical_snapshot(&ctx, &me, &Query::Inbox, &limits);
+    assert_eq!(shared.retained_open_error, over_budget);
+    assert_eq!(shared.unread_ids(), ["direct"]);
+    limits.max_roots = 3;
+    assert!(snapshot(limits).inventory_error.is_some());
 }
 
 // trace:TASK-3851 | ai:codex

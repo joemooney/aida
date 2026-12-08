@@ -478,21 +478,6 @@ pub(crate) fn merge_spec_upstream_with_overrides(
     }
     // trace:BUG-dba5aefa4a8f4b11ae8f4609ac7dd19a-022 | ai:codex
     use crate::models::{HistoryEntry, RequirementStatus};
-    fn new_status_entries<'a>(
-        base: &Requirement,
-        side: &'a Requirement,
-        other: Option<&Requirement>,
-    ) -> impl Iterator<Item = &'a HistoryEntry> {
-        let known: std::collections::HashSet<_> = base
-            .history
-            .iter()
-            .chain(other.into_iter().flat_map(|req| &req.history))
-            .map(|entry| entry.id)
-            .collect();
-        side.history.iter().filter(move |e| {
-            !known.contains(&e.id) && e.changes.iter().any(|c| c.field_name == "status")
-        })
-    }
     let completion_beats_reset = || {
         let entry = new_status_entries(base, local, Some(upstream)).max_by_key(|e| e.timestamp)?;
         let explicit = !entry.author.trim().is_empty()
@@ -552,6 +537,39 @@ pub(crate) fn merge_spec_upstream_with_overrides(
     scalar!(feature, "feature");
     scalar!(weight, "weight");
     scalar!(prefix_override, "prefix_override");
+    // Keep upstream implementation_info from the clone and record any dropped local edit.
+    // trace:BUG-2875 | ai:codex
+    let upstream_info = &upstream.implementation_info;
+    if local.implementation_info != base.implementation_info
+        && &local.implementation_info != upstream_info
+    {
+        changes.push(crate::models::FieldChange {
+            field_name: "implementation_info".into(),
+            old_value: serde_json::to_string(&local.implementation_info).expect("info serializes"),
+            new_value: serde_json::to_string(upstream_info).expect("info serializes"),
+        });
+    }
+    scalar!(ai_evaluation, "ai_evaluation");
+    scalar!(decision_request, "decision_request");
+    scalar!(interface_changes, "interface_changes");
+    scalar!(intent, "intent");
+    macro_rules! list {
+        ($field:ident, $key:expr) => {
+            merged.$field = pull_list(
+                stringify!($field),
+                &base.$field,
+                &upstream.$field,
+                &local.$field,
+                $key,
+                &mut changes,
+            );
+        };
+    }
+    list!(urls, |entry| entry.id);
+    list!(attachments, |entry| entry.id);
+    list!(trace_links, |entry| entry.id);
+    list!(gitlab_issues, |entry| entry.id);
+    list!(external_refs, String::as_str);
     // Heft is derived cache data, not a Requirement scalar. Custom keys
     // (including any user-defined heft key) merge independently.
     let keys: std::collections::BTreeSet<_> = base
@@ -605,6 +623,97 @@ pub(crate) fn merge_spec_upstream_with_overrides(
     // Pre-registration evidence remains monotonic across every merge policy.
     crate::hypothesis::preserve_merge(Some(base), upstream, local, &mut merged);
     (merged, overridden)
+}
+
+fn new_status_entries<'a>(
+    base: &Requirement,
+    side: &'a Requirement,
+    other: Option<&Requirement>,
+) -> impl Iterator<Item = &'a crate::models::HistoryEntry> {
+    let known: std::collections::HashSet<_> = base
+        .history
+        .iter()
+        .chain(other.into_iter().flat_map(|req| &req.history))
+        .map(|entry| entry.id)
+        .collect();
+    side.history.iter().filter(move |e| {
+        !known.contains(&e.id) && e.changes.iter().any(|c| c.field_name == "status")
+    })
+}
+
+pub(crate) fn pull_reverted_local_status<'a>(
+    base: &Requirement,
+    upstream: &Requirement,
+    local: &'a Requirement,
+) -> Option<&'a str> {
+    use crate::models::RequirementStatus;
+    if local.status != base.status
+        || local.custom_status != base.custom_status
+        || (upstream.status == base.status && upstream.custom_status == base.custom_status)
+    {
+        return None;
+    }
+    let entry = new_status_entries(base, local, Some(upstream)).max_by_key(|e| e.timestamp)?;
+    let change = entry.changes.iter().rfind(|c| c.field_name == "status")?;
+    (RequirementStatus::from_filter_str(&change.new_value) == Some(base.status.clone())
+        && RequirementStatus::from_filter_str(&change.old_value)
+            .is_some_and(|old| old != base.status))
+    .then_some(change.old_value.as_str())
+}
+
+fn pull_list<'a, T, K>(
+    field: &str,
+    base: &'a [T],
+    upstream: &'a [T],
+    local: &'a [T],
+    key: impl Fn(&'a T) -> K,
+    changes: &mut Vec<crate::models::FieldChange>,
+) -> Vec<T>
+where
+    T: PartialEq + Clone + Serialize,
+    K: Eq + std::hash::Hash,
+{
+    use std::collections::HashMap;
+    if local == base || local == upstream {
+        return upstream.to_vec();
+    }
+    let index = |entries: &'a [T]| {
+        let by_id: HashMap<_, _> = entries.iter().map(|entry| (key(entry), entry)).collect();
+        (by_id.len() == entries.len()).then_some(by_id)
+    };
+    // trace:BUG-2875 | ai:codex
+    let [Some(base_by_id), Some(upstream_by_id), Some(local_by_id)] =
+        [base, upstream, local].map(index)
+    else {
+        changes.push(crate::models::FieldChange {
+            field_name: field.into(),
+            old_value: serde_json::to_string(local).expect("list serializes"),
+            new_value: serde_json::to_string(upstream).expect("list serializes"),
+        });
+        return upstream.to_vec();
+    };
+    if upstream == base {
+        return local.to_vec();
+    }
+    let local_additions = local
+        .iter()
+        .map(&key)
+        .filter(|id| !upstream_by_id.contains_key(id));
+    upstream
+        .iter()
+        .map(&key)
+        .chain(local_additions)
+        .filter_map(|id| {
+            let base = base_by_id.get(&id).copied();
+            let up = upstream_by_id.get(&id).copied();
+            let local = local_by_id.get(&id).copied();
+            match (up, local) {
+                (None, Some(edit)) | (Some(edit), None) if Some(edit) != base => Some(edit),
+                _ => pull_scalar(field, &base, &up, &local, changes),
+            }
+            .cloned()
+        })
+        .collect()
 }
 
 // trace:BUG-2613 | ai:codex
@@ -1575,6 +1684,130 @@ mod tests {
         }
     }
 
+    #[test]
+    #[rustfmt::skip]
+    fn pull_merge_accounts_for_every_requirement_field() {
+        let Requirement {
+            // Retained from upstream.
+            id: _, spec_id: _, agreed_id: _, created_at: _, created_by: _, filed_at: _,
+            version: _, modified_at: _, implementation_info: _,
+            // Handled by preserve_merge.
+            hypothesis_lock: _,
+            prefix_override: _, title: _, description: _, status: _, priority: _, owner: _,
+            assignee: _, feature: _, req_type: _, meta_subtype: _, dependencies: _, tags: _,
+            weight: _, relationships: _, comments: _, history: _, processing_record: _,
+            archived: _, archived_at: _, deferred: _, deferred_at: _, deferred_until: _,
+            deferred_reason: _, risk_notes: _, test_coverage_notes: _, implementation_summary: _,
+            execution_mode: _, origin: _, verify: _, custom_status: _, custom_priority: _,
+            custom_fields: _, urls: _, attachments: _, trace_links: _, gitlab_issues: _,
+            external_refs: _, ai_evaluation: _, attention_reason: _,
+            failure_reason: _, human_only: _, decision_request: _, interface_changes: _, intent: _,
+        } = make_req("base", "Draft");
+    }
+
+    #[test]
+    fn pull_merge_keeps_one_sided_list_order() {
+        let mut base = make_req("base", "Approved");
+        base.external_refs = vec!["jira:A".into(), "jira:B".into()];
+        let mut unrelated = base.clone();
+        unrelated.title = "upstream title edit".into();
+        let mut edited = base.clone();
+        for refs in [
+            ["jira:B", "jira:A"].as_slice(),
+            &["jira:C", "jira:A", "jira:B"],
+        ] {
+            edited.external_refs = refs.iter().map(|id| (*id).into()).collect();
+            for (upstream, local) in [(&unrelated, &edited), (&edited, &unrelated)] {
+                let merged = merge_spec_upstream(&base, upstream, local);
+                assert_eq!(merged.external_refs, edited.external_refs);
+            }
+        }
+    }
+
+    #[test]
+    fn pull_merge_keyed_lists() {
+        use crate::models::UrlLink;
+        use serde_json::json;
+        let original = UrlLink::new("https://example.com", "original", "user");
+        let upstream_add = UrlLink::new("https://example.com/u", "upstream add", "user");
+        let local_add = UrlLink::new("https://example.com/l", "local add", "user");
+        let upstream_edit = original.clone().with_description("upstream edit");
+        let local_edit = original.clone().with_description("local edit");
+        let mut repeated = original.clone();
+        repeated.url = "https://example.com/repeated".into();
+        let pair: &[_] = &[&original, &repeated];
+        let edited_pair: &[_] = &[&upstream_edit, &repeated];
+        let single: &[_] = &[&original];
+        #[rustfmt::skip]
+        let cases = [
+            (single, &[&upstream_add, &original][..], &[&original, &local_add][..],
+                &[&upstream_add, &original, &local_add][..], None),
+            (single, &[], single, &[], None),
+            (single, single, &[], &[], None),
+            (single, &[], &[&local_edit], &[&local_edit], None),
+            (single, &[&upstream_edit], &[], &[&upstream_edit], None),
+            (single, &[&upstream_edit], &[&local_edit], &[&upstream_edit], Some(json!(local_edit))),
+            // Reviewer regression, then repeated IDs on base, upstream and local only.
+            (pair, edited_pair, &[&repeated], edited_pair, Some(json!([repeated]))),
+            (pair, single, &[], single, Some(json!([]))),
+            (single, edited_pair, &[], edited_pair, Some(json!([]))),
+            (single, single, pair, single, Some(json!(pair))),
+            (pair, single, pair, single, None),
+        ];
+        let key = |entry: &&UrlLink| entry.id;
+        for (base, up, lo, expected, dropped) in cases {
+            let mut changes = Vec::new();
+            assert_eq!(pull_list("urls", base, up, lo, key, &mut changes), expected);
+            assert_eq!(changes.len(), usize::from(dropped.is_some()));
+            if let Some(dropped) = dropped {
+                assert_eq!(changes[0].field_name, "urls");
+                assert_eq!(
+                    serde_json::from_str::<serde_json::Value>(&changes[0].old_value).unwrap(),
+                    dropped
+                );
+            }
+        }
+    }
+
+    #[test]
+    fn pull_merge_keeps_one_sided_fields_bug_2875() {
+        use serde_json::json;
+        let time = "2026-12-07T00:00:00Z";
+        let id = Uuid::nil();
+        let base = make_req("base", "Draft");
+        let mut failures = Vec::new();
+        let fixtures = json!({
+            "urls": [{"id":id,"url":"https://example.com","title":"link","added_at":time,"added_by":"user"}],
+            "attachments": [{"id":id,"filename":"file","stored_path":"attachments/file","size_bytes":1,"added_at":time}],
+            "trace_links": [{"id":id,"artifact_type":"SourceCode","file_path":"main.rs","created_at":time}],
+            "gitlab_issues": [{"id":id,"issue_iid":1,"issue_title":"issue","created_at":time}],
+            "external_refs": ["jira:PROJ-1"],
+            "ai_evaluation": {"evaluation":{"quality_score":80,"issues":[],"strengths":[]},"evaluated_at":time,"content_hash":"hash"},
+            "decision_request": {"question":"Choose?","choices":[]},
+            "interface_changes": {"cli":["new flag"]},
+            "intent": {"layman":"why","llm":"why","generated_at":time,"source_hash":"hash","model":"test"},
+        });
+        for (field, payload) in fixtures.as_object().unwrap() {
+            let mut value = serde_json::to_value(&base).unwrap();
+            value[field] = payload.clone();
+            let edited: Requirement =
+                serde_json::from_value(value).unwrap_or_else(|e| panic!("{field}: {e}"));
+            let mut unrelated = base.clone();
+            unrelated.title = "unrelated edit".into();
+            let expected = serde_json::to_value(&edited).unwrap();
+            for (side, upstream, local) in [
+                ("local", &unrelated, &edited),
+                ("upstream", &edited, &unrelated),
+            ] {
+                let merged = merge_spec_upstream(&base, upstream, local);
+                if serde_json::to_value(merged).unwrap()[field] != expected[field] {
+                    failures.push((side, field));
+                }
+            }
+        }
+        assert!(failures.is_empty(), "lost edits: {failures:?}");
+    }
+
     // trace:BUG-2613 | ai:codex
     #[test]
     fn pull_merge_coupled_state() {
@@ -1848,6 +2081,8 @@ mod tests {
         let mut local = base.clone();
         upstream.set_status_from_str("Completed");
         local.set_status_from_str("Completed");
+        // Use the same completion metadata for the two independently recorded status events.
+        local.implementation_info = upstream.implementation_info.clone();
         let mut remote_event = hist("host-a", "2026-01-01T00:00:00Z");
         remote_event.changes[0].old_value = "approved".into();
         remote_event.changes[0].new_value = "completed".into();

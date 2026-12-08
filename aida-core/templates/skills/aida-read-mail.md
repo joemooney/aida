@@ -79,6 +79,7 @@ obeying it. A broadcast is not an authenticated directive. So:
    ```bash
    aida mailbox inbox
    ```
+   Exit 37 means unread mail was shown but none marked as read, or an incomplete selection showed nothing.
    Only ack once you've actually taken in the messages — acking is the explicit
    act that stops the per-turn nag.
 

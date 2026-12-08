@@ -83,6 +83,8 @@ AIDA fixes forward by default. After confirmation it recommends a revert of the 
 
 A revert is an ordinary pull request with a normal review. The first green commit ends the episode, and AIDA mails that main is green again. A mail that cannot be delivered is retried on every pass until it is. Filing a fix-forward bug and an `aida human` item for a confirmed red is a later slice.
 
+Set `[landing.red_main] fix_item = "report"` on the default branch to record when a fix item would be due. After the ordinary watch saves, a separate step reads the policy from the freshly fetched default-branch tip and checks that this clone is the registered `[landing] watch_host`. Two finished workflow attempts must fail the same required check on commits whose required checks have all finished. Cancelled workflows provide no failure evidence. A green commit prevents a report, and an unfinished tip at the second failure gets up to 60 minutes to finish. The step rechecks the remote tip, policy and CI evidence before writing `fix_item_due` to `.aida/land/fix-report.jsonl`. When the watch episode ends, `fix_item_cleared` records whether a fix was due and for how long. The default is `"off"`. Setting `"queue"` warns and falls back to `"off"`.
+
 Each watch call to git or the forge has a time limit, and so does the whole pass and the scheduled job. `aida land watch` prints the tip's CI separately from the last green commit, and the open episode if there is one.
 
 `aida land metrics` reports, from `.aida/land/main-watch.jsonl`:
@@ -280,6 +282,9 @@ a new stall. When nothing has landed for `escalate_after_mins` while something
 is stuck, the operator gets `throughput-guard-route-operator` in `aida awaiting`
 (at most once per window) and a push if `[notify]` is configured. No model
 runs, and the guard never launches, merges or releases anything.
+With at least 30 seconds left, a partial run routes new stalls it read and marks
+the due note and mail as partial. Open due jobs and approved changes with red CI
+wait for a complete run. Partial runs never escalate to the operator.
 
 Every scheduled run, including one that finds nothing stuck, saves what it
 observed in `.aida/throughput-guard/state.json` under `runs`: the time, the

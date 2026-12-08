@@ -5449,7 +5449,8 @@ Commands:
   inbox          Show your inbox: mail addressed to this session's own inboxes (its handle or user,
                  role and agent type) + broadcasts, from every worktree of this repository and the
                  canonical store. Reading marks the shown unread mail seen; `--all` is the
-                 operator-wide read-only view
+                 operator-wide read-only view. Exit 37 if a marking read shows unread mail but marks
+                 none, or an incomplete selection shows nothing
   notice         Ambient unread-mail notice for an agent's context: a capped, plain,
                  role+user-scoped summary of unread messages, or nothing when the inbox is caught
                  up. Never marks anything seen. The SessionStart / per-turn hook calls this;
@@ -5886,7 +5887,8 @@ Options:
 ===== aida mailbox inbox
 Show your inbox: mail addressed to this session's own inboxes (its handle or user, role and agent
 type) + broadcasts, from every worktree of this repository and the canonical store. Reading marks
-the shown unread mail seen; `--all` is the operator-wide read-only view
+the shown unread mail seen; `--all` is the operator-wide read-only view. Exit 37 if a marking read
+shows unread mail but marks none, or an incomplete selection shows nothing
 
 Usage: aida mailbox inbox [OPTIONS] [AGENT]
 
@@ -39629,7 +39631,7 @@ Working on aida itself
       "mailbox",
       "inbox"
     ],
-    "about": "Show your inbox: mail addressed to this session's own inboxes (its handle or user, role and agent type) + broadcasts, from every worktree of this repository and the canonical store. Reading marks the shown unread mail seen; `--all` is the operator-wide read-only view",
+    "about": "Show your inbox: mail addressed to this session's own inboxes (its handle or user, role and agent type) + broadcasts, from every worktree of this repository and the canonical store. Reading marks the shown unread mail seen; `--all` is the operator-wide read-only view. Exit 37 if a marking read shows unread mail but marks none, or an incomplete selection shows nothing",
     "flags": [
       {
         "name": "all",

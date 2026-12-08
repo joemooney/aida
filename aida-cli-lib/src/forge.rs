@@ -1116,6 +1116,15 @@ pub trait Forge {
         anyhow::bail!("this forge cannot list the steps of job `{job}` in CI run {run_id}")
     }
 
+    fn watch_attempt(
+        &self,
+        _sha: &str,
+        _check: &CommitCheck,
+        _attempt: u64,
+    ) -> Result<WatchAttempt> {
+        anyhow::bail!("this forge cannot verify workflow attempts")
+    }
+
     /// Job `job` of CI run `run_id` (its latest attempt): its link, its
     /// failed steps and its log. Forges without job logs always err.
     // trace:STORY-2897 | ai:claude
@@ -3701,6 +3710,13 @@ impl Forge for GitHubForge {
 
     fn watch_commit_checks(&self, sha: &str) -> Result<CommitChecks> {
         self.commit_checks_for(sha, true)
+    }
+
+    fn watch_attempt(&self, sha: &str, check: &CommitCheck, attempt: u64) -> Result<WatchAttempt> {
+        let gh = crate::resolve_forge_cli(ForgeKind::GitHub).context("GitHub CLI unavailable")?;
+        github_watch_attempt("{owner}/{repo}", sha, check, attempt, &mut |endpoint| {
+            commit_ci_api_read(&gh, &self.project_root, endpoint, true)
+        })
     }
 
     // trace:STORY-2912 | ai:claude

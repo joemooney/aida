@@ -763,6 +763,75 @@ fn effective_jobs(
     Ok(newest)
 }
 
+// trace:TASK-HOME-2144 | ai:codex
+#[derive(Debug, PartialEq, Eq)]
+pub(crate) struct WatchAttempt {
+    pub status: String,
+    pub conclusion: String,
+    pub job_conclusion: String,
+}
+
+pub(crate) fn github_watch_attempt(
+    repo: &str,
+    sha: &str,
+    check: &CommitCheck,
+    attempt: u64,
+    api: &mut dyn FnMut(&str) -> Result<Vec<u8>>,
+) -> Result<WatchAttempt> {
+    let run = check.run_id.as_deref().context("missing workflow run")?;
+    let run_id: u64 = run.parse()?;
+    anyhow::ensure!(
+        run_id > 0 && run_id.to_string() == run && attempt > 0,
+        "invalid workflow attempt"
+    );
+    let url = format!("repos/{repo}/actions/runs/{run}/attempts/{attempt}");
+    let value = json(&api(&url)?, "workflow attempt")?;
+    require_sha(value["head_sha"].as_str(), sha, "workflow attempt")?;
+    let workflow = value["workflow_id"]
+        .as_u64()
+        .context("missing workflow identity")?;
+    anyhow::ensure!(
+        value["id"].as_u64() == Some(run_id)
+            && value["run_attempt"].as_u64() == Some(attempt)
+            && check.workflow_id.as_deref() == Some(workflow.to_string().as_str()),
+        "workflow attempt identity changed"
+    );
+    let jobs = github_jobs_page_list(repo, run, &format!("attempts/{attempt}/jobs?"), api)?;
+    let mut named = jobs
+        .iter()
+        .filter(|job| job["name"].as_str() == Some(&check.name));
+    let job = named
+        .next()
+        .context("named job missing from workflow attempt")?;
+    let job_id = job["id"]
+        .as_u64()
+        .filter(|id| *id > 0)
+        .context("missing job identity")?;
+    require_sha(job["head_sha"].as_str(), sha, "workflow job")?;
+    anyhow::ensure!(
+        named.next().is_none()
+            && job["run_id"].as_u64() == Some(run_id)
+            && job["run_attempt"].as_u64() == Some(attempt)
+            && job["status"].as_str() == Some("completed")
+            && (Some(attempt) != check.run_attempt || Some(job_id) == check.job_id),
+        "job identity or result changed"
+    );
+    Ok(WatchAttempt {
+        status: value["status"]
+            .as_str()
+            .context("missing workflow status")?
+            .into(),
+        conclusion: value["conclusion"]
+            .as_str()
+            .context("missing workflow conclusion")?
+            .into(),
+        job_conclusion: job["conclusion"]
+            .as_str()
+            .context("missing job result")?
+            .into(),
+    })
+}
+
 /// Verify a failed Actions job on its immutable run attempt before using its log or steps.
 pub(crate) fn github_watch_job(
     repo: &str,
