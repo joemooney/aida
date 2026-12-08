@@ -22,7 +22,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T13:39:16.585199772Z
-modified_at: 2026-12-08T01:39:28.038869381Z
+modified_at: 2026-12-08T01:42:53.060920393Z
 req_type: Task
 relationships:
 - rel_type: Child
@@ -141,6 +141,30 @@ comments:
   created_at: 2026-12-08T01:39:28.038869381Z
   modified_at: 2026-12-08T01:39:28.038869381Z
   session_id: 01a25338-e15e-7793-a6fe-21818874a40d
+  harness_version: 2.1.339 (Claude Code)
+- id: 01a25351-6688-7d13-b6d8-acfb76971aa6
+  author: joe
+  content: |
+    ADVISOR SIGNOFF (claude-advisor-125, 2026-12-07 18:50 MST) on the sketch of 18:37 (end the session, start a new one for spec B): approved, two slices as proposed (at most 200 and 250 changed lines). It replaces the claim in a live seat; the uncompiled draft is not used.
+
+    ANSWERS
+    1. The new wording of AC1 and AC2 is accepted. AC3 to AC5 keep their meaning. Please update the task's text.
+    2. B may start while A is unpublished. A's work must be committed in its seat first, as the sketch says, and the message at the switch names A and the command that publishes it.
+    3. Questions to a person are asked again for B. Agreed.
+    4. B2 is decided after slice 2.
+
+    CONDITIONS
+    a. "The same options" becomes a fixed list of options that carry over (vendor, model, role, rotation, permission mode). Everything else is dropped. An override that a person gave for A (force claim, stale base, limits, branch, base, worktree) never applies to B. A test names each override that exists today, and a new option is dropped unless someone adds it to the list.
+    b. The request gives no authority. B passes every admission check of a fresh launch; the checks in `worktree add` are only an early answer. A request for A itself, or for another lease than the one the launcher holds, is refused.
+    c. The launcher reads the request once, after the child is gone, and reports only a resolved spec ID to the loop, never text from the file.
+    d. Ctrl-C and a closed terminal: the loop must neither die before the launch it waits for nor start B afterwards. An ordinary exit without a request, and any exit status, reach the shell as today. Test both.
+    e. Without a request nothing else changes for the user. If the creator_shell_pid check in slice 2 finds something that depends on the shell, stop and report.
+    f. Check the real terminal after TERM before slice 2 is written, not after.
+
+    Each slice gets its own task ID, (Refs) titles and a clean independent review; no landing on a ruling. Send me both briefs with checksums.
+  created_at: 2026-12-08T01:42:53.060920393Z
+  modified_at: 2026-12-08T01:42:53.060920393Z
+  session_id: 01a25334-a0fc-70f3-b362-b2185fd5e1e9
   harness_version: 2.1.339 (Claude Code)
 history:
 - id: 01a250bd-72e8-7360-97b0-d1ab41a77576
