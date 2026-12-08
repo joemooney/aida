@@ -17,7 +17,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-08T07:14:16.059998989Z
-modified_at: 2026-12-08T15:23:11.562765189Z
+modified_at: 2026-12-08T15:31:16.724788722Z
 req_type: Bug
 tags:
 - area:review-runner
@@ -63,6 +63,11 @@ comments:
     A reference merge (commit 336b6500d477, `(Refs BUG-2901)`) landed while this spec was Approved, so it stays open: a reference completes only a spec the implementer marked Done. If the merged work finished it, mark it Done or Completed; otherwise the remaining slices keep it open.
   created_at: 2026-12-08T15:16:38.928964496Z
   modified_at: 2026-12-08T15:16:38.928964496Z
+- id: 01a25647-d074-7fe3-9bf2-982e8921e473
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `bug-2901-runner-perm-diag` at head `8f700e293ced6cd0ea0de834af5c0c4c6c94ca53`.'
+  created_at: 2026-12-08T15:31:16.724781884Z
+  modified_at: 2026-12-08T15:31:16.724781884Z
 history:
 - id: 01a2548d-96af-78d1-8afc-76b1c4f571fa
   author: joe
