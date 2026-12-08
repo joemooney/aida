@@ -1,0 +1,34 @@
+id: 01a25718-e480-7a53-9322-c58cc388c4d9
+spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-167
+title: 'Review PR-5498: [AI:codex] feat(launch): a launch started by the launch loop records the person''s shell (Refs TASK-4360)'
+description: |
+  Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a256e5`) for branch `task-2156-loop-creator`.
+
+  - PR: <https://github.com/joemooney/aida/pull/5498>
+  - Branch: `task-2156-loop-creator` → `integration`
+
+  ## Slice of (Refs only — not completed by this PR)
+
+  Commit subjects carry `(Refs SPEC-ID)`: this PR is one slice of a spec that a later PR completes. Review this slice against that spec's acceptance criteria.
+
+  - TASK-4360
+
+  ## Acceptance
+
+  - Generate a structured review prompt with `aida review prompt --pr 5498` and verify each spec's acceptance criteria.
+  - Approve and merge, or request changes by spec id.
+  - Mark this story `completed` once the PR is merged.
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-08T19:19:38.880405393Z
+modified_at: 2026-12-08T19:19:38.880405393Z
+req_type: Story
+filed_at:
+  code_sha: 9555b11c2b4473aabea901a596254aedf5083de5
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: 9555b11c2b
+  session: 01a256e503e0
