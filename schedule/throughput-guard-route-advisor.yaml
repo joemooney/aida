@@ -1,20 +1,7 @@
 job: throughput-guard-route-advisor
-last_run: 2026-12-08T10:07:03.288205680Z
+last_run: 2026-12-08T10:32:22.191411725Z
 last_by:
   seat: advisor
   session: 01a254ea-0add-7e42-b0dc-03aec4ecc016
   vendor: claude
 result: done
-note: |
-  This run did not read every open change.
-
-  route rework of #5444 to a lane (#5444 has changes requested at dd9c1e6f (round 1) and no lane or session on it for 37 min)
-due_since: 2026-12-08T10:27:58.886467770Z
-due_reason: on CronJobFired:throughput-guard-route-advisor
-due_failure:
-  trip_id: throughput-guard-route-advisor@2026-12-08T10:27:58Z
-  job: throughput-guard
-  error: |
-    This run did not read every open change.
-
-    route rework of #5444 to a lane (#5444 has changes requested at dd9c1e6f (round 1) and no lane or session on it for 37 min)
