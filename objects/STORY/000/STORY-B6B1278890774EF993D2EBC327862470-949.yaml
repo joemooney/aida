@@ -1,0 +1,27 @@
+id: 01a25482-6b1a-74c0-9a5c-5a9ba169488d
+spec_id: STORY-b6b1278890774ef993d2ebc327862470-949
+title: 'Review Workbench: Seamless pinned-revision viewing and share-safe HTML report export'
+description: |
+  ## Problem
+  Reviewing a pinned commit range (`--from <sha> --to <sha>`) in `aida review ui` requires extra `--git-ref` ceremony, and `Export -> HTML Report` can include local absolute paths or host details that reviewers must manually scrub before sharing through an approved destination.
+
+  ## Acceptance Criteria
+  1. `aida review ui` automatically honors the active SARIF report's recorded pinned base/head commits for code viewing, diffs, and explanations without requiring `--git-ref` on the CLI (still failing closed on missing commits or excluded paths).
+  2. Add a **Share-Safe HTML Report** export mode (default-on checkbox in Export -> HTML Report) that strips local filesystem root paths/hostnames, clearly labels the pinned revision range, and displays a concise pre-export summary of included sections before download.
+  3. Unit tests cover automatic pinned-revision resolution and share-safe HTML path scrubbing.
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-08T07:16:02.970046473Z
+modified_at: 2026-12-08T07:16:02.970046473Z
+req_type: Story
+tags:
+- area:review-workbench
+filed_at:
+  code_sha: edba0da2b39146b6451e1505bc1c620ec54d4a81
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: edba0da2b39
+  vendor: antigravity
