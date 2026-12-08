@@ -12,12 +12,12 @@ description: |
   1. Rejected runner executable/ancestor checks report the exact failing path, octal mode (`0o...`), and owner/effective UID accurately.
   2. When `aida review ui` is launched without an explicit `--agent`, Propose Fix and Explain default to the agent recorded in the active SARIF run (falling back to Claude only when absent/unknown); explicit `--agent` still overrides.
   3. Unit tests cover both permission-diagnostic formatting and SARIF-recorded agent retention.
-status: Approved
+status: InProgress
 priority: High
-owner: ''
+owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-08T07:14:16.059998989Z
-modified_at: 2026-12-08T15:16:38.928972751Z
+modified_at: 2026-12-08T15:23:11.562765189Z
 req_type: Bug
 tags:
 - area:review-runner
@@ -73,6 +73,13 @@ history:
   - field_name: status
     old_value: Draft
     new_value: Approved
+- id: 01a25640-694a-76e3-beff-8cfe38f42fc9
+  author: aida-session-start
+  timestamp: 2026-12-08T15:23:11.562763854Z
+  changes:
+  - field_name: status
+    old_value: Approved
+    new_value: InProgress
 filed_at:
   code_sha: edba0da2b39146b6451e1505bc1c620ec54d4a81
   branch: main
