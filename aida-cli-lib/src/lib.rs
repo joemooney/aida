@@ -222,6 +222,7 @@ mod land_bindings;
 pub(crate) mod land_mode;
 // trace:STORY-2897 | ai:claude
 pub(crate) mod main_watch;
+mod main_watch_fix_report;
 mod project_checks;
 
 // trace:TASK-3815 | ai:codex

@@ -145,6 +145,7 @@ pub(crate) struct LandingPolicy {
     /// fix before the red-main watch recommends a revert.
     // trace:STORY-2897 | ai:claude
     pub(crate) red_main_fix_window: std::time::Duration,
+    pub(crate) report_fix_item: bool,
     /// `max_prs_per_train`: at most this many PRs per automatic train; the
     /// rest wait for the next one. `None` (unset) keeps
     /// [`DEFAULT_AUTO_TRAIN_MAX`].
@@ -186,6 +187,7 @@ impl Default for LandingPolicy {
             ci_gated_checks: owned(DEFAULT_CI_GATED_CHECKS),
             review_gated_checks: owned(DEFAULT_REVIEW_GATED_CHECKS),
             red_main_fix_window: DEFAULT_RED_MAIN_FIX_WINDOW,
+            report_fix_item: false,
             max_prs_per_train: None,
             auto_train_supervised_under_mandate: false,
             promotion_holds: false,
@@ -361,6 +363,15 @@ impl LandingPolicy {
         }
         // trace:STORY-2897 | ai:claude
         if let Some(red_main) = section.get("red_main") {
+            if let Some(value) = red_main.get("fix_item") {
+                match value.as_str() {
+                    Some("report") => policy.report_fix_item = true,
+                    Some("off") => {}
+                    _ => policy.warnings.push(format!(
+                        "`[landing] red_main.fix_item` {value} is unsupported; using `off`"
+                    )),
+                }
+            }
             match red_main.get("fix_window").map(fix_window) {
                 None if red_main.is_table() => {}
                 Some(Ok(window)) => {
@@ -572,13 +583,17 @@ pub(crate) fn from_body(body: Option<&str>) -> LandingPolicy {
 pub(crate) fn load_checked(root: &Path) -> Result<LandingPolicy, String> {
     let sha = crate::trusted_config::local_trusted_default_branch_sha(root)
         .ok_or("the default branch cannot be resolved, so its landing policy is unknown")?;
+    load_checked_at(root, &sha)
+}
+
+pub(crate) fn load_checked_at(root: &Path, sha: &str) -> Result<LandingPolicy, String> {
     let git = |args: &[&str]| {
         let mut cmd = std::process::Command::new("git");
         cmd.arg("-C").arg(root).args(args);
         crate::forge_lookup::deadline_output(cmd, std::process::Command::output)
             .map_err(|e| format!("git could not run: {e}"))
     };
-    let listed = git(&["ls-tree", "--name-only", &sha, "--", ".aida/config.toml"])?;
+    let listed = git(&["ls-tree", "--name-only", sha, "--", ".aida/config.toml"])?;
     if !listed.status.success() {
         return Err(format!(
             "the default branch's tree cannot be read ({})",
