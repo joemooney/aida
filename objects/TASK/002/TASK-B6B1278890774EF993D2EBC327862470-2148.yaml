@@ -18,7 +18,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T20:38:21.516672412Z
-modified_at: 2026-12-08T11:08:08.413379856Z
+modified_at: 2026-12-08T11:08:11.419102974Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:09fd862e
@@ -390,6 +390,23 @@ comments:
     Accepted, not part of this round: if the time runs out, a scratch folder can stay in the temp directory; and a check of one eligible PR makes about 8 more GitHub calls. Scripts that poll it should do so rarely.
   created_at: 2026-12-08T11:08:00.587529447Z
   modified_at: 2026-12-08T11:08:00.587529447Z
+  session_id: 01a25539-4fd3-78e1-a8b7-a5e7d5fdec11
+  harness_version: 2.1.339 (Claude Code)
+- id: 01a25556-f246-7700-90fe-757e3cff7021
+  author: joe
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (PR #5449):
+    Verdict: CHANGES REQUESTED
+    Reviewed commit: 3a90229cf6dd
+    Recorded: 2026-12-08T11:04:25.723286550+00:00
+    Findings:
+    1. TASK-4347 AC1 says the report shows whether the second run could be skipped. For an eligible PR whose fork and tested base diverged on a file with a repository-local merge driver, GitHub and the scratch merge can produce the same tested tree while the actual train car differs. For example, a local driver can perform the clean merge and append a trailing space to the PR's changed line. The existing train accepts the car because its patch ID ignores whitespace, but the car's tree SHA is different. pr_train_check.rs:795 retains only the car commit for stacking, while ci_tested.rs:131–160 recomputes the candidate in a scratch repository that deliberately ignores the local driver. train_ci_display.rs:116 can therefore report skip-identical = skip when the actual pre-regeneration car tree was never tested. Use the accepted car's tree for identity and add a fixture where the patch ID stays stable while the car tree differs. The pinned base 6d73d50607cc had no reuse prediction, so this is a defect in the claimed display rather than a regression in train eligibility.
+    2. ADR-76 coverage is missing for the first production path into gate/train_ci.rs:43. At pr_train_check.rs:369–377 and train_ci_display.rs:92–134, no fixture lets the display obtain valid proof, required checks, main CI and Git comparisons and then asserts the two final answers. The zero-budget waiter fixture exits before the first read, and the Git and gate fixtures call lower-level functions separately. Mutating the display to feed identical_tree = true unconditionally, or dropping its result altogether, leaves those new assertions green. Add a command-boundary fixture with recorded forge responses and Git objects, through both output formats, that distinguishes identical from disjoint, and covers an active read failure or deadline, protected paths, and no extra calls for excluded invocation modes. On pinned base 6d73d50607cc the gate decision had no production caller, so this is a newly introduced untested path.
+    3. The new restriction in story_1888_gate_paths_tests.rs:3661–3670 can miss a real caller of the newly exposed train CI decision. The non_test_lines helper drops the entire line following a standalone #[test] when the test item balances on that line. In a rustfmt-skipped module, placing a test function and then a production function calling crate::train_ci_display::read on that same line hides the latter from this guard. The separate uses_train_ci scan sees no direct kernel reference in that caller. Pinned base 6d73d50607cc had an empty kernel caller allowlist and no display route. Constrain the display's visibility to the check module or detect production use by item, and add a guard regression for the shared-line form.
+    4. docs/cli/04-git-lifecycle.md:512–513 says failed reads make a PR ineligible immediately after adding the advisory display. A failed display read leaves eligibility and exit status alone and emits two unknown answers. Qualify that sentence as applying to eligibility reads and document the display's unknown result.
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-12-08T11:08:11.206096257Z
+  modified_at: 2026-12-08T11:08:11.206096257Z
   session_id: 01a25539-4fd3-78e1-a8b7-a5e7d5fdec11
   harness_version: 2.1.339 (Claude Code)
 history:
