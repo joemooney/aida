@@ -1105,9 +1105,10 @@ impl PhaseDriver for MockPhaseDriver {
         // TASK-975: simulate a merge conflict a clean rebase resolves.
         if self.merge_conflicts > 0 {
             self.merge_conflicts -= 1;
-            return Err(PhaseFailure::new(
-                "`gh pr merge 46` failed: Pull Request is not mergeable",
-            ));
+            let mut failure =
+                PhaseFailure::new("`gh pr merge 46` failed: Pull Request is not mergeable");
+            failure.from_merge_request = true;
+            return Err(failure);
         }
         Ok(())
     }

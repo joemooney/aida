@@ -18,6 +18,7 @@ pub struct RecipientDirectory {
     // trace:STORY-1843 | ai:claude
     relay_runs: Vec<crate::relay_mail::AcceptingRun>,
     warnings: Vec<String>,
+    skipped_registry_record: Option<String>,
 }
 
 #[derive(Debug)]
@@ -243,6 +244,7 @@ impl RecipientDirectory {
                 agents.push(record);
             }
         }
+        let skipped_registry_record = warnings.first().cloned();
         let namespace = agent_registry::current_pid_namespace();
         let mut live_ids = BTreeSet::new();
         let mut unknown_ids = BTreeSet::new();
@@ -283,6 +285,7 @@ impl RecipientDirectory {
             unknown_ids,
             relay_runs,
             warnings,
+            skipped_registry_record,
         })
     }
 
@@ -368,6 +371,25 @@ impl RecipientDirectory {
 
     pub(crate) fn resolve_mention(&self, target: &str) -> Result<ResolvedRecipient> {
         self.resolve_with_context(target, true, false, false)
+    }
+
+    // trace:TASK-3978 | ai:codex
+    pub(crate) fn resolve_report_seat(&self, seat: &str) -> Result<ResolvedRecipient> {
+        if let Ok(holder) = self.resolve_send(seat, true) {
+            if holder.reader_notice.is_some() {
+                return Ok(holder);
+            }
+        }
+        if let Some(warning) = &self.skipped_registry_record {
+            bail!(
+                "--report-to {seat}: recipient registry could not be read completely ({warning})"
+            );
+        }
+        let name = &seat["seat:".len()..];
+        if self.roles.contains_key(name) && !agent_registry::is_pool_role(name) {
+            return self.resolve_send(name, true);
+        }
+        bail!("{seat} has no local holder or usable role; use an enrolled person:{name}. Roles are stored per machine; `aida role scaffold` installs the standard roles.")
     }
 
     /// Whether the registry row's reserved recipient is in this send cohort.

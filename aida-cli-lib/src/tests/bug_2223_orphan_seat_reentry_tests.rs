@@ -927,6 +927,99 @@ pub(super) fn queued_scope(
     (storage, set_status)
 }
 
+// trace:TASK-3978 | ai:codex
+#[test]
+fn task_3978_late_report_to_refusals_discard_the_attempt() {
+    use std::io::{BufReader, IsTerminal, Read, Write};
+    use std::process::{Command, Stdio};
+
+    if crate::test_env::run_path_isolated_test() {
+        return;
+    }
+    if !std::io::stdin().is_terminal() {
+        // script gives the real picker a controlling terminal. Wait until
+        // it has entered raw mode before pressing Down and Enter.
+        let mut child = Command::new("timeout")
+            .args(["-k", "2", "20", "script", "-qec"])
+            .arg(r#"stty rows 24 cols 80; exec "$TASK_3978_TEST_BIN" --exact --nocapture --test-threads=1 "$AIDA_TEST_PATH_CHILD""#)
+            .arg("/dev/null")
+            .env("TASK_3978_TEST_BIN", crate::test_exec::current_test_runner())
+            .env("TERM", "xterm")
+            .stdin(Stdio::piped())
+            .stdout(Stdio::piped())
+            .spawn()
+            .unwrap();
+        let mut output = Vec::new();
+        let mut tty = BufReader::new(child.stdout.take().unwrap());
+        let mut keys = child.stdin.take().unwrap();
+        for byte in tty.by_ref().bytes() {
+            output.push(byte.unwrap());
+            if output.ends_with(b"Use arrow keys") {
+                keys.write_all(b"\x1b[B\r").unwrap();
+                break;
+            }
+        }
+        tty.read_to_end(&mut output).unwrap();
+        let output = String::from_utf8_lossy(&output);
+        assert!(child.wait().unwrap().success(), "{output}");
+        assert!(output.contains("Use arrow keys"), "{output}");
+        return;
+    }
+
+    for picker in [false, true] {
+        let fx = fixture();
+        let scope = "TASK-3978";
+        let env = [("AIDA_CONTAINED", Some("1"))];
+        let _ambient = crate::test_env::AmbientGuard::hermetic_and(&fx.main, None, &env);
+        let (storage, _) = queued_scope(&fx.main, scope);
+        let store = fx.main.join(".aida-store");
+        crate::test_env::write_project_config_fixture(&fx.main, "store_path = \".aida-store\"\n");
+        crate::role::scaffold_starter_roles(&fx.main).unwrap();
+        if picker {
+            let transcripts = crate::session::claude_project_dir(&fx.main).unwrap();
+            std::fs::create_dir_all(&transcripts).unwrap();
+            let line = serde_json::json!({
+                "type": "user", "cwd": fx.main,
+                "message": {"role": "user", "content": "/aida-pickup TASK-3978"}
+            });
+            std::fs::write(transcripts.join("prior.jsonl"), format!("{line}\n")).unwrap();
+            assert_eq!(crate::session::list_scope_sessions(scope).unwrap().len(), 1);
+        } else {
+            let mut entry = storage
+                .queue_list(crate::test_env::HERMETIC_TEST_USER, false)
+                .unwrap()
+                .remove(0);
+            entry.for_role = Some("reviewer".into());
+            storage.queue_add(entry).unwrap();
+        }
+
+        let before = git_ok(&fx.main, &["worktree", "list", "--porcelain"]);
+        let cli = crate::TEST_CLI
+            .try_parse_from(
+                "aida queue work TASK-3978 --no-human --report-to seat:product".split_whitespace(),
+            )
+            .unwrap();
+        let args = cli.command.registered::<crate::queue_cmd::QueueArgs>();
+        let error =
+            crate::queue_cmd::handle_queue_command(&args.inner, &storage, &store).unwrap_err();
+        assert!(
+            format!("{error:#}")
+                .contains("--report-to requires a fresh standalone headless implementer lane"),
+            "picker={picker}: {error:#}"
+        );
+        assert!(crate::list_leases(&fx.main).is_empty());
+        assert!(crate::coordination::list_claims(&store).is_empty());
+        assert_eq!(
+            git_ok(&fx.main, &["worktree", "list", "--porcelain"]),
+            before
+        );
+        assert!(std::fs::read_dir(fx.main.join(".aida/lane-results"))
+            .unwrap()
+            .next()
+            .is_none());
+    }
+}
+
 /// Finding 5, end to end through `handle_queue_work --resume`: a `--path` or
 /// `--branch` naming another tree refuses, the conflict sweep skips the
 /// adopted orphan (without `--resume` it refuses the dirty orphan), and the

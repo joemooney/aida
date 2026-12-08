@@ -27233,7 +27233,8 @@ Options:
           `.aida/headless-logs/`. Aliases: `--unattended`, `--headless`.
 
       --report-to <ADDRESS>
-          Send the no-work alert from a fresh headless lane to seat:<name> or person:<name>
+          No-work alert address (seat:<name> or person:<name>) for a fresh headless standalone
+          implementer lane
 
       --escalate-blocks
           Under `--no-human=both`: leave a spec parked in Needs Attention when the headless advisor
@@ -61384,7 +61385,7 @@ Working on aida itself
       {
         "name": "report-to",
         "takes_value": true,
-        "help": "Send the no-work alert from a fresh headless lane to seat:<name> or person:<name>"
+        "help": "No-work alert address (seat:<name> or person:<name>) for a fresh headless standalone implementer lane"
       },
       {
         "name": "require-head",

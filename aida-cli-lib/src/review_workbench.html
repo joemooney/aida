@@ -279,7 +279,10 @@
     display: flex;
     align-items: center;
     gap: 8px;
-    flex-shrink: 0;
+    flex-wrap: wrap;
+    min-width: 0;
+    max-width: 100%;
+    justify-content: flex-end;
   }
 
   .progress-wrap {
@@ -1839,6 +1842,11 @@
       <button class="btn" id="btnTopSync" title="Conflict-free pull & push of team reviews & feedback via refs/aida/reviews">⇅ Sync</button>
       <button class="btn" id="btnSaveSarif" style="display:none" title="Write updated SARIF to --out">Save SARIF</button>
       <button class="btn" id="btnPrComment" style="display:none" title="Preview a review summary comment to copy and paste into the PR/MR">PR comment preview…</button>
+      <select class="btn" id="dismissGateSelect" title="Minimum severity requiring a written dismiss rationale (enforced on server)" aria-label="Dismiss rationale gate">
+        <option value="medium">Gate: Med+</option>
+        <option value="high">Gate: High+</option>
+        <option value="off">Gate: Off</option>
+      </select>
       <div class="dropdown-wrap">
         <button class="btn" id="btnExportMenu" title="Export HTML report, Markdown, patch, SARIF, or waivers">Export ▾</button>
         <div class="dropdown-menu" id="exportMenu" style="min-width:255px;">
@@ -2019,6 +2027,8 @@ let app = {
   lineCommentDraftSeq: 0,
   lineCommentsSeq: 0,
   reportGen: 0,             // grows on every report switch
+  dismissGate: "medium",    // server-held rationale gate ("medium" | "high" | "off")
+  dismissGateSaving: false,
   hubTab: "auto",           // "auto" | "work-items" | "prs" | "local" | "synced"
   hubSelectedWorkItem: null,
   hubFetchingWorkItemKey: null,
@@ -2123,6 +2133,9 @@ function hydrateState(snap) {
   app.outSarif = snap.out_sarif || null;
   app.files = snap.files || {};
   app.findings = snap.findings || [];
+  app.dismissGate = snap.dismiss_gate || "medium";
+  const gateSel = document.getElementById("dismissGateSelect");
+  if (gateSel && !app.dismissGateSaving) gateSel.value = app.dismissGate;
   app.discoveredSarifs = snap.discovered_sarifs || [];
   if (!app.hasActiveReview) {
     app.page = "hub";
@@ -5155,6 +5168,28 @@ async function doUndo(id) {
   }
 }
 
+async function setDismissGate(gate) {
+  const gateSel = document.getElementById("dismissGateSelect");
+  if (app.dismissGateSaving) {
+    if (gateSel) gateSel.value = app.dismissGate || "medium";
+    return;
+  }
+  app.dismissGateSaving = true;
+  if (gateSel) gateSel.disabled = true;
+  try {
+    const res = await apiJson("POST", "/api/dismiss-gate", { gate });
+    if (res && res.dismiss_gate) app.dismissGate = res.dismiss_gate;
+    if (gateSel) gateSel.value = app.dismissGate;
+    showToast(`Dismiss rationale gate set to ${app.dismissGate}`, null);
+  } catch (err) {
+    if (gateSel) gateSel.value = app.dismissGate || "medium";
+    showToast(`Could not update dismiss gate: ${err.message}`, null, true);
+  } finally {
+    app.dismissGateSaving = false;
+    if (gateSel) gateSel.disabled = false;
+  }
+}
+
 async function doDismiss(id, reason) {
   app.busy = true;
   try {
@@ -5643,6 +5678,10 @@ async function openPrCommentModal() {
 }
 
 const btnPrComment = document.getElementById("btnPrComment");
+const dismissGateSelect = document.getElementById("dismissGateSelect");
+if (dismissGateSelect) {
+  dismissGateSelect.addEventListener("change", () => setDismissGate(dismissGateSelect.value));
+}
 if (btnPrComment) {
   btnPrComment.addEventListener("click", openPrCommentModal);
 }

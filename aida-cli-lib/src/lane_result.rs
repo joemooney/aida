@@ -55,7 +55,7 @@ pub(crate) struct Attempt {
     receipt: RefCell<Receipt>,
     start_error: RefCell<Option<String>>,
     seat_tree: RefCell<Option<PathBuf>>,
-    explicit_report_to: bool,
+    report_destination: Option<String>,
 }
 
 impl Attempt {
@@ -72,8 +72,27 @@ impl Attempt {
     ) -> Result<Self> {
         let id = uuid::Uuid::new_v4();
         let main = crate::main_worktree_root_from(main);
+        let report_destination = report_to
+            .as_deref()
+            .map(|address| -> Result<String> {
+                if !address.starts_with("seat:") {
+                    return Ok(format!("{address:?}"));
+                }
+                let resolved = crate::mailbox_resolver::RecipientDirectory::load(
+                    &main,
+                    &main.join(".aida-store"),
+                )
+                .context("--report-to could not read the recipient directory")?
+                .resolve_report_seat(address)?;
+                Ok(if resolved.address == address {
+                    format!("{address:?} on this host")
+                } else {
+                    format!("role {:?}", resolved.address)
+                })
+            })
+            .transpose()?;
         let attempt = Self {
-            explicit_report_to: report_to.is_some(),
+            report_destination,
             path: main.join(".aida/lane-results").join(format!("{id}.json")),
             receipt: RefCell::new(Receipt {
                 version: 1,
@@ -167,7 +186,7 @@ impl Attempt {
             MailboxTarget(
                 &main.join(".aida-store"),
                 MailboxCaller::Lane {
-                    explicit_report_to: self.explicit_report_to,
+                    explicit_report_to: self.has_report_destination(),
                 },
             ),
         )
@@ -188,6 +207,10 @@ impl Attempt {
     // otherwise. Remove it before any resolved-route admission gates run.
     pub(crate) fn discard(self) -> Result<()> {
         std::fs::remove_file(&self.path).context("could not discard provisional lane receipt")
+    }
+
+    pub(crate) fn has_report_destination(&self) -> bool {
+        self.report_destination.is_some()
     }
 
     pub(crate) fn resolve_scope(
@@ -242,8 +265,8 @@ impl Attempt {
             let mut r = self.receipt.borrow_mut();
             r.started = true;
             r.child_pid = Some(pid);
-            if let Some(address) = r.dispatcher.as_ref().filter(|_| self.explicit_report_to) {
-                eprintln!("Lane no-work alerts will go to {address:?}");
+            if let Some(destination) = &self.report_destination {
+                eprintln!("Lane no-work alerts will go to {destination}");
             }
         }
         if let Err(e) = self.persist() {
@@ -618,12 +641,66 @@ mod tests {
     // trace:TASK-3978 | ai:codex
     #[test]
     fn task_3978_explicit_remote_seat_receives_one_no_work_alert() {
+        use crate::mailbox_view::{ack_displayed, explicit_limits, read_own_mail, unbound_facts};
         use crate::standalone_implementer::{finish_attempt, Outcome};
+        use aida_core::mailbox_logical::ResolvedAudience;
+        if crate::test_env::run_path_isolated_test() {
+            return;
+        }
         let tmp = tempfile::tempdir().unwrap();
-        let root = tmp.path();
+        let _env = crate::test_env::EnvVarsGuard::set(&[
+            ("AIDA_TEST_HOME", tmp.path().to_str().unwrap()),
+            ("AIDA_MAILBOX_AUTOSYNC", "1"),
+        ]);
+        let root = &tmp.path().join("sender");
+        let remote = &tmp.path().join("reader");
+        let sender_store = root.join(".aida-store");
+        let reader_store = remote.join(".aida-store");
+        let git = |path: &Path, args: &[&str]| {
+            let out = crate::test_git::git_command()
+                .arg("-C")
+                .arg(path)
+                .args(args)
+                .output()
+                .unwrap();
+            assert!(out.status.success(), "{out:?}");
+        };
+        git(tmp.path(), &["init", "--bare", "-b", "main", "hub.git"]);
+        for (tree, name) in [(root, "sender"), (remote, "reader")] {
+            git(tmp.path(), &["clone", "hub.git", name]);
+            aida_core::git_ops::configure_user(tree, "Test", "test@example.com").unwrap();
+            if tree == root {
+                git(tree, &["commit", "--allow-empty", "-m", "seed"]);
+                git(tree, &["push", "origin", "main", "main:aida-store"]);
+            }
+            git(
+                tree,
+                &[
+                    "worktree",
+                    "add",
+                    "-b",
+                    "aida-store",
+                    ".aida-store",
+                    "origin/aida-store",
+                ],
+            );
+        }
+
         let address = report_address(root, "seat:product").unwrap();
-        let attempt =
-            Attempt::begin_with_report_to(root, "TASK-3978", None, Some(address)).unwrap();
+        let begin =
+            || Attempt::begin_with_report_to(root, "TASK-3978", None, Some(address.clone()));
+        let error = begin().err().expect("no product role").to_string();
+        assert!(
+            error.contains("person:product") && error.contains("aida role scaffold"),
+            "{error}"
+        );
+        assert!(!root.join(".aida").exists());
+        crate::role::scaffold_starter_roles(root).unwrap();
+        let attempt = begin().unwrap();
+        assert_eq!(
+            attempt.report_destination.as_deref(),
+            Some("role \"product\"")
+        );
         let brief = root.join("pickup brief.md");
         attempt.set_briefs(vec![brief.clone()]);
         attempt.started(123);
@@ -642,12 +719,33 @@ mod tests {
         assert_eq!(finish().unwrap(), Kind::NoChangeWithReason);
         assert!(finish().is_err());
 
+        crate::store_push_pull::handle_push_command(&sender_store, false, true, None, false, true)
+            .unwrap();
+        crate::store_push_pull::handle_pull_command(&reader_store, false, true, true, false, false)
+            .unwrap();
+        drop(_env);
+        let view = |role| {
+            let audience = ResolvedAudience::from_facts(&unbound_facts("reader", Some(role), None));
+            read_own_mail(remote, &reader_store, &audience, &explicit_limits())
+        };
+        let product = view("product");
+        assert!(!product.is_partial(), "{:?}", product.coverage());
+        assert_eq!(
+            product.unread().len(),
+            1,
+            "product reader in the second clone"
+        );
+        assert_eq!(product.records().len(), 1);
+        assert!(view("implementer").records().is_empty());
+        ack_displayed(remote, &product, &[&product.records()[0]]).unwrap();
+        assert!(view("product").unread().is_empty());
+
         let messages = crate::mailbox_store::read_local_messages(root).unwrap();
         assert_eq!(messages.len(), 1, "{messages:?}");
         let message = &messages[0];
         assert_eq!(
             message.to,
-            aida_core::mailbox::Recipient::Agent("seat:product".into())
+            aida_core::mailbox::Recipient::Agent("product".into())
         );
         for text in ["TASK-3978", brief.to_str().unwrap(), "stopped at the brief"] {
             assert!(message.body.contains(text), "{}", message.body);
@@ -661,6 +759,105 @@ mod tests {
         )
         .unwrap();
         assert_eq!(sidecar.queued_ids().count(), 1);
+    }
+
+    #[test]
+    fn task_3978_report_seat_changes_between_pickup_and_exit() {
+        use crate::standalone_implementer::{finish_attempt, Outcome};
+        if let Some(output) = crate::test_env::run_path_isolated_test_output() {
+            let warnings = String::from_utf8_lossy(&output.stderr);
+            assert!(warnings.contains("queued for seat:implementer; nobody may read it"));
+            assert!(warnings.contains("queued for seat:product; nobody may read it"));
+            assert!(warnings.contains("recipient registry could not be read completely"));
+            assert!(warnings.contains("could not deliver no-work alert"));
+            assert!(!warnings.contains("queued for seat:advisor"));
+            assert!(!warnings.contains("queued for 'seat:advisor'"));
+            return;
+        }
+        for (name, after_pickup, destination) in [
+            ("product", "held", "seat:product"),
+            ("product", "left", "product"),
+            ("implementer", "left", "seat:implementer"),
+            ("product", "unreadable", "seat:product"),
+            ("product", "damaged", "seat:product"),
+            ("advisor", "write-failure", "seat:advisor"),
+        ] {
+            let tmp = tempfile::tempdir().unwrap();
+            let root = tmp.path();
+            let _env =
+                crate::test_env::EnvVarsGuard::set(&[("AIDA_TEST_HOME", root.to_str().unwrap())]);
+            crate::role::scaffold_starter_roles(root).unwrap();
+            let begin = |seat| {
+                Attempt::begin_with_report_to(root, "TASK-3978", None, Some(format!("seat:{seat}")))
+            };
+            for invalid in ["missing", "implementer"] {
+                assert!(begin(invalid).is_err());
+                assert!(!root.join(".aida/lane-results").exists());
+            }
+            let agents = crate::agent_registry::agents_dir(root);
+            std::fs::write(&agents, "").unwrap();
+            assert!(begin(name)
+                .err()
+                .unwrap()
+                .to_string()
+                .contains("recipient directory"));
+            assert!(!root.join(".aida/lane-results").exists());
+            std::fs::remove_file(&agents).unwrap();
+            std::fs::create_dir(&agents).unwrap();
+            let holder = agents.join("holder.toml");
+            std::fs::write(&holder, "[").unwrap();
+            let error = begin(name).err().unwrap().to_string();
+            assert!(error.contains("could not be read completely"), "{error}");
+            assert!(error.contains("holder.toml"), "{error}");
+            assert!(!root.join(".aida/lane-results").exists());
+            if after_pickup == "held" {
+                std::fs::write(agents.join("unrelated.toml"), "[").unwrap();
+            }
+            let identity =
+                aida_core::proc_identity::ProcIdentity::capture(std::process::id()).unwrap();
+            std::fs::write(&holder, format!(
+                "id = 'holder'\nagent_type = 'codex'\npid = {}\npid_start = '{}'\npid_namespace = {}\nseat = '{name}'\nstarted_at = '2026-10-20T00:00:00Z'\nlast_active_at = '2026-10-20T00:00:00Z'\nworktree_path = '{}'\nsource = 'agent-launcher'\n",
+                identity.pid, identity.legacy().start, identity.pidns_inode, root.display(),
+            )).unwrap();
+            let attempt = begin(name).unwrap();
+            assert_eq!(
+                attempt.report_destination.as_deref(),
+                Some(format!("\"seat:{name}\" on this host").as_str())
+            );
+            attempt.started(123);
+            if after_pickup != "held" {
+                std::fs::remove_file(&holder).unwrap();
+            }
+            if after_pickup == "unreadable" {
+                std::fs::remove_dir(&agents).unwrap();
+                std::fs::write(agents, "").unwrap();
+            }
+            if matches!(after_pickup, "damaged" | "write-failure") {
+                std::fs::write(&holder, "[").unwrap();
+            }
+            if after_pickup == "write-failure" {
+                std::fs::write(crate::mailbox_store::mailbox_dir(root), "").unwrap();
+            }
+            finish_attempt(
+                &attempt,
+                root,
+                &Outcome::NoChange,
+                true,
+                false,
+                false,
+                &RefCell::new(None),
+            )
+            .unwrap();
+            if after_pickup == "write-failure" {
+                continue;
+            }
+            let messages = crate::mailbox_store::read_local_messages(root).unwrap();
+            assert_eq!(messages.len(), 1);
+            assert_eq!(
+                messages[0].to,
+                aida_core::mailbox::Recipient::Agent(destination.into())
+            );
+        }
     }
 
     // trace:TASK-3978 | ai:codex
@@ -704,6 +901,19 @@ mod tests {
         let tmp = tempfile::tempdir().unwrap();
         let store = tmp.path().join(".aida-store");
         let storage = crate::Storage::new(&store);
+        let cli = crate::TEST_CLI
+            .try_parse_from(
+                "aida queue work PR-5479 --role reviewer --no-human --report-to seat:product"
+                    .split_whitespace(),
+            )
+            .unwrap();
+        let args = cli.command.registered::<crate::queue_cmd::QueueArgs>();
+        let error =
+            crate::queue_cmd::handle_queue_command(&args.inner, &storage, &store).unwrap_err();
+        assert!(error
+            .to_string()
+            .contains("standalone headless implementer"));
+        assert!(std::fs::read_dir(tmp.path()).unwrap().next().is_none());
         for address in "product role:product * seat: seat:K person:missing".split_whitespace() {
             let cli = crate::TEST_CLI
                 .try_parse_from(command.split_whitespace().chain([address, "--no-human"]))
