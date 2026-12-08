@@ -3036,6 +3036,10 @@ impl WorkbenchState {
         let raw = self
             .sarif_doc
             .pointer("/runs/0/properties/aidaTelemetry/agent")
+            .or_else(|| {
+                self.sarif_doc
+                    .pointer("/runs/0/properties/aidaTelemetry/finder_agent")
+            })
             .and_then(|v| v.as_str())?;
         review_vendor_ext(raw)
             .ok()
@@ -7703,6 +7707,42 @@ pub fn discount(price: u64, off: u64) -> u64 {
             std::ffi::OsString::from("/usr/bin/true"),
         )];
         assert!(st.resolve_ui_runner_agent(&custom_env).unwrap().is_none());
+
+        // 5. Producer-to-consumer check for standard SARIF (`agent`) and telemetry archive (`finder_agent`).
+        let mut std_doc =
+            aida_core::review_engine::findings_to_sarif_json_with_telemetry(&[], &[], None);
+        crate::review_prepare::attach_standard_sarif_telemetry(
+            &mut std_doc,
+            Some("h1"),
+            Some("b1"),
+            Some("codex"),
+        );
+        st.sarif_doc = std_doc;
+        assert_eq!(
+            st.resolve_ui_runner_agent(&empty_env)
+                .unwrap()
+                .map(|v| v.program),
+            Some("codex")
+        );
+        let tel: aida_core::review_engine::ReviewTelemetryRecord = serde_json::from_value(serde_json::json!({
+            "review_id": "r1", "timestamp": "2026-12-08T00:00:00Z", "ab_arm": "a", "mode": "range",
+            "inventory_sha256": "01234567", "finder_agent": "codex", "reviewable_files": 0, "excluded_files": 0,
+            "batch_count": 0, "total_added_lines": 0, "total_removed_lines": 0, "prepare_elapsed_ms": 0,
+            "finder_elapsed_ms": 0, "challenger_elapsed_ms": 0, "verify_elapsed_ms": 0, "total_elapsed_ms": 0,
+            "finder_prompt_bytes": 0, "finder_response_bytes": 0, "challenger_prompt_bytes": 0, "challenger_response_bytes": 0,
+            "estimated_input_tokens": 0, "estimated_output_tokens": 0, "estimated_cost_usd": 0.0,
+            "pass1_candidate_findings": 0, "confirmed_findings": 0, "dismissed_findings": 0,
+            "false_positive_suppression_pct": 0, "critical_count": 0, "high_count": 0, "medium_count": 0, "low_count": 0,
+            "exact_anchor_count": 0, "shifted_anchor_count": 0, "unanchored_count": 0, "exact_anchor_rate_pct": 0, "gate_failed": false
+        })).unwrap();
+        st.sarif_doc =
+            aida_core::review_engine::findings_to_sarif_json_with_telemetry(&[], &[], Some(&tel));
+        assert_eq!(
+            st.resolve_ui_runner_agent(&empty_env)
+                .unwrap()
+                .map(|v| v.program),
+            Some("codex")
+        );
     }
 
     // trace:STORY-b6b1278890774ef993d2ebc327862470-924 | ai:antigravity

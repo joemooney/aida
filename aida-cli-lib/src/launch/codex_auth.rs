@@ -38,10 +38,15 @@ pub(crate) fn resolve_native_program(program: &Path) -> Result<PathBuf> {
     for candidate in candidates {
         match std::fs::metadata(&candidate) {
             Ok(md) => {
+                let perm = md.mode() & 0o7777;
+                // SAFETY: geteuid(2) has no preconditions and cannot fail.
+                let me = unsafe { libc::geteuid() };
                 anyhow::ensure!(
                     md.is_file() && md.mode() & 0o111 != 0,
-                    "contained Codex npm native executable refused: {}",
-                    candidate.display()
+                    "contained Codex npm native executable refused (mode 0o{perm:04o}, owner uid {}, gid {}, effective uid {me}): {:?}",
+                    md.uid(),
+                    md.gid(),
+                    candidate.as_os_str()
                 );
                 return std::fs::canonicalize(candidate)
                     .context("contained Codex npm native executable unavailable");
