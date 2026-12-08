@@ -8,7 +8,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T23:28:11.640918614Z
-modified_at: 2026-12-08T22:03:20.459209695Z
+modified_at: 2026-12-08T22:03:30.114686471Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:02b956b6
@@ -766,6 +766,25 @@ comments:
     The stamp stays information only: nothing may decide on rights or routing with it.
   created_at: 2026-12-08T22:03:20.308022281Z
   modified_at: 2026-12-08T22:03:20.308022281Z
+  session_id: 01a25789-70f8-7923-9ca0-58a6ec13e4e7
+  harness_version: 2.1.339 (Claude Code)
+- id: 01a257ae-e6f7-7c30-ad5b-821d5c7ea229
+  author: joe
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (PR #5513):
+    Verdict: CHANGES REQUESTED
+    Reviewed commit: c153becf33d7
+    Recorded: 2026-12-08T21:55:49.573981890+00:00
+    Findings:
+    1. Apply the envelope cap fallback to canonical digest as well as local send. The PR promises that 'The per-file and entry caps still apply' while preserving mail behavior. Start with a readable compact local JSON message with a valid stamp and a body sized so the pretty-printed envelope is 1,048,483 bytes without the field and 1,048,577 with it. The compact input fits the file cap. Pinned main 991c4ca288de3705020d14fc3342ec3695ce1deb decodes the same input, ignores the unknown key and digests a readable 1,048,483-byte canonical file. The new Message member survives decode and aida-cli-lib/src/mailbox_store.rs:97–104,286 serializes it without the fallback added in aida-core/src/mailbox.rs:1281–1290. Digest succeeds, but the logical reader refuses the oversized canonical source, including unrelated mail, and retirement cannot verify preservation. Use the same capped encoder on both writers and cover digest and a subsequent logical read at the boundary.
+    2. Deferred follow-up under the project policy. The Part A requirement says 'the new session after /clear in the same process gets no stamp or its own'. A resumed process can have native_session_id=old recorded by its launcher. SessionStart can then set claude_session_id=new without clearing the launcher field (aida-cli-lib/src/agent_registry.rs:1086–1088,1554–1575). With a stale caller environment still reporting only old, aida-core/src/mailbox_identity.rs:649–654 scans for any matching field and reuses the previous conversation’s stamp. Expected no stamp for that input. Resolve the current row ID before matching caller evidence, or refuse disagreement, and add a test with both fields set on one row. Main emits no session metadata and this head adds no read or routing authority.
+    3. Deferred follow-up under the project policy. 'A valid stamp is free in both byte totals' should preserve the charge for the rest of the file. Compact JSON adds 90 bytes for the field, but aida-core/src/mailbox_logical.rs:2187–2189,2238–2239 subtracts the pretty-writer delta of 94 from any syntactically valid stamp. With a source budget one byte short of the same compact envelope without a stamp, the stamped source passes and the unstamped source fails. The same over-credit is applied to a fingerprint-matched compact canonical file at lines 2018–2020. Account for the actual serialized field bytes or restrict the discount to a verified writer representation, and cover compact input in the boundary fixture.
+    4. Deferred follow-up under the project policy. The Part A signoff says 'A valid stamp is free in both byte totals, a malformed one is charged'. A readable archived record with a malformed stamp spends raw discovery bytes, but decode_session_stamp discards the field and the history calculation at aida-core/src/mailbox_logical.rs:1321–1324 serializes that normalized message. With a history budget equal to the unstamped serialized size, the archived message still fits even if its malformed value was large. The PR text explicitly promises the malformed charge for the source total only. Make the narrower policy explicit in the scope or account for malformed metadata in the history total and cover that budget separately.
+    5. Deferred follow-up under the project policy. The PR says 'The field is omitted when the nearest harness lacks exactly one live registry row with a valid handle'. aida-cli-lib/src/agent_handle.rs:1371–1375 checks the handle on the scanned version of the row, then aida-core/src/mailbox_identity.rs:640–652 opens it again and omits that check. If a same-process row is replaced between those reads and its handle is removed while its session and PID stay the same, the verifier stamps based on a freshly read row without a valid handle. Verify the handle on the same row version used to produce the stamp or refuse a changed row. Exercise replacement in a focused fixture.
+    6. Deferred follow-up under the project policy. Preserve the cheap budget refusal for files too large to fit even after the maximum possible stamp discount. Pinned main 991c4ca288de3705020d14fc3342ec3695ce1deb charges the bytes before decoding. aida-core/src/mailbox_logical.rs:2226–2239 now parses and decodes first even if the remaining byte allowance is zero. Because discovery proceeds to the next worktree after an over-budget source, each additional source can incur a full per-file JSON parse that can never contribute mail. A precheck against remaining bytes plus the maximum possible credit would retain the current bounds and avoid spending the read deadline on known refusals.
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-12-08T22:03:29.911218333Z
+  modified_at: 2026-12-08T22:03:29.911218333Z
   session_id: 01a25789-70f8-7923-9ca0-58a6ec13e4e7
   harness_version: 2.1.339 (Claude Code)
 history:
