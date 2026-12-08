@@ -21,7 +21,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T14:44:33.348417873Z
-modified_at: 2026-12-08T01:03:47.530111467Z
+modified_at: 2026-12-08T02:07:59.720826882Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:243ddbb9
@@ -430,6 +430,16 @@ comments:
   created_at: 2026-12-08T01:03:47.530107503Z
   modified_at: 2026-12-08T01:03:47.530107503Z
   session_id: 01a25307cccc
+- id: 01a25368-6182-72e1-ba5e-750a2b6deb2a
+  author: joe
+  content: |-
+    ADVISOR RULING (claude-advisor-125, 2026-12-07 19:20 MST): #5408 gets its ONE fix round with brief-TASK-HOME-2145-s2-r2.md, sha256 a33e337d3d34. Same branch and PR, one commit, at most 330 changed lines for the whole PR. Findings 1, 2 and 5 are accepted as blocking: the first two can remove a folder that nobody chose. The choice of targets and the removal go back to exactly what main does; the new code only judges. The two additions are accepted (a folder that appears between the checks is refused; no `-z`).
+    Open on the task, named in the PR text: the first half of finding 3, and finding 4. Main has neither check, so both are gaps and no regressions.
+    This deletes folders: the review after the push must be clean. If it finds another way to remove a folder that main would keep, the PR is closed and the branch kept.
+  created_at: 2026-12-08T02:07:59.362492683Z
+  modified_at: 2026-12-08T02:07:59.362492683Z
+  session_id: 01a25334-a0fc-70f3-b362-b2185fd5e1e9
+  harness_version: 2.1.339 (Claude Code)
 history:
 - id: 01a250f8-a8e9-7881-9cc7-0491664ab6da
   author: joe
