@@ -136,6 +136,7 @@
   "aida-cli-lib/src/pr_emergency_land.rs::pr_emergency_land_gitlab_restore_and_verify_failures_show_recovery": "Emergency-land behavior test over a mocked forge; the skill-registration inventory is the selected ratchet. Not part of the reviewed ratchet selection; remains FULL.",
   "aida-cli-lib/src/pr_emergency_land.rs::pr_emergency_land_gitlab_revert_uses_actual_commit_parents": "Emergency-land behavior test over a mocked forge; the skill-registration inventory is the selected ratchet. Not part of the reviewed ratchet selection; remains FULL.",
   "aida-cli-lib/src/pr_emergency_land.rs::pr_emergency_land_happy_path": "Emergency-land behavior test over a mocked forge; the skill-registration inventory is the selected ratchet. Not part of the reviewed ratchet selection; remains FULL.",
+  "aida-cli-lib/src/pr_emergency_land.rs::pr_emergency_land_legacy_hold_lifecycle": "Exercises legacy hold evidence on disk. Remains in FULL.",
   "aida-cli-lib/src/pr_emergency_land.rs::pr_emergency_land_live_adapters": "Exercises live evidence and restoration through the real forge adapters. Remains in FULL.",
   "aida-cli-lib/src/pr_emergency_land.rs::pr_emergency_land_local_hold_read_errors": "Exercises unreadable local hold evidence before a protection write. Remains in FULL.",
   "aida-cli-lib/src/pr_emergency_land.rs::pr_emergency_land_merge_failure_and_panic_restore": "Emergency-land behavior test over a mocked forge; the skill-registration inventory is the selected ratchet. Not part of the reviewed ratchet selection; remains FULL.",

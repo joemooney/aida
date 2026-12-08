@@ -4,6 +4,7 @@ use crate::forge::{emergency_land::Client, ForgeKind};
 use crate::gate::{
     kernel_deps::{DEPUTY_JOB_ENV, DEPUTY_SHELL_JOB_ENV},
     ledger::{self, ChangeForge, ChangeKey},
+    merge_hold_core::{parse_hold_marker, MARKER_MISSING_REASON},
     review_verdict::{
         checked_legacy_verdict, disposition_verdict, list_verdict_directory,
         open_verdict_directory, parse_recorded_verdict, read_verdict_body, same_reviewed_sha,
@@ -11,6 +12,7 @@ use crate::gate::{
     },
 };
 use crate::merge_hold::{HOLD_CLEARED_LABEL, HOLD_LABEL, HOLD_RECORDED_LABEL};
+use aida_core::seat_clone_detect::read_regular_file_result_with_limit;
 use anyhow::{bail, ensure, Context, Result};
 use serde_json::{json, Value};
 use std::io::Write;
@@ -145,7 +147,15 @@ impl<F: Forge> Drop for Restore<'_, F> {
 }
 
 // trace:TASK-4274 | ai:codex
-fn local_restriction(root: &Path, change: ChangeKey, head: &str) -> Result<Option<String>> {
+const HOLD_BYTES: u64 = 1024 * 1024;
+const ARCHIVE_LIMITS: (usize, usize) = (1000, 8 * 1024 * 1024);
+
+fn local_restriction(
+    root: &Path,
+    change: ChangeKey,
+    head: &str,
+    archive_limits: (usize, usize),
+) -> Result<Option<String>> {
     let root = ledger::store_root(root)
         .with_context(|| format!("cannot resolve hold ledger at {}", root.display()))?;
     let read = |key: ChangeKey| {
@@ -157,15 +167,36 @@ fn local_restriction(root: &Path, change: ChangeKey, head: &str) -> Result<Optio
     let events = read(change)?;
     // Local hold placement still uses PR keys on both forges.
     let pr = ChangeKey::pr(change.number);
-    let hold_events = if change == pr { None } else { Some(read(pr)?) };
-    let marker = ledger::legacy::hold_marker_path(&root, change.number);
-    check_hold_marker(&marker)
+    let pr_events = if change == pr { None } else { Some(read(pr)?) };
+    let hold_events = pr_events.as_deref().unwrap_or(&events);
+    let hold = ledger::hold::fold(hold_events);
+    let marker = ledger::legacy::hold_marker_path(&root, pr.number);
+    let marked = check_hold_marker(&marker, change.number, hold_events)
         .with_context(|| format!("cannot read merge-hold marker {}", marker.display()))?;
-    if ledger::hold::fold(&events).open.is_some()
-        || hold_events.is_some_and(|events| ledger::hold::fold(&events).open.is_some())
-        || crate::gate::merge_hold_core::read_hold(&root, change.number).is_some()
-    {
+    let mr_open = change != pr && ledger::hold::fold(&events).open.is_some();
+    if marked || hold.open.is_some() || mr_open {
         return Ok(Some("local merge hold".into()));
+    }
+    let clearance = || {
+        let path = ledger::legacy::clearance_file_path(&root, change.number);
+        read_regular_file_result_with_limit(&path, HOLD_BYTES)
+            .is_ok_and(|body| matches!(serde_json::from_str(&body), Ok(Value::Object(_))))
+    };
+    let last_placement = || {
+        use crate::events::{read_all_with_archive, EventKind::MergeHoldChanged};
+        read_all_with_archive(&root)
+            .into_iter()
+            .rev()
+            .find_map(|event| match event.kind {
+                MergeHoldChanged { pr, placed, .. } if u64::from(pr) == change.number => {
+                    Some(placed)
+                }
+                _ => None,
+            })
+            == Some(true)
+    };
+    if hold.release.is_none() && (hold.on_ledger || !clearance()) && last_placement() {
+        return Ok(Some(MARKER_MISSING_REASON.into()));
     }
 
     let short: String = head.chars().take(12).collect();
@@ -190,7 +221,7 @@ fn local_restriction(root: &Path, change: ChangeKey, head: &str) -> Result<Optio
     }
     let mut refused = false;
     for key in std::iter::once(change).chain((change != pr).then_some(pr)) {
-        match verdict_files_refuse(&root, &key.as_key(), head) {
+        match verdict_files_refuse(&root, &key.as_key(), head, archive_limits) {
             Ok(value) => refused |= value,
             Err(error) => {
                 return Ok(Some(format!(
@@ -202,28 +233,47 @@ fn local_restriction(root: &Path, change: ChangeKey, head: &str) -> Result<Optio
     Ok(refused.then(refusal))
 }
 
-fn check_hold_marker(path: &Path) -> Result<()> {
+fn check_hold_marker(path: &Path, pr: u64, events: &[ledger::event::GateEvent]) -> Result<bool> {
     use std::{io::Read, os::unix::fs::OpenOptionsExt};
-    let mut file = match std::fs::OpenOptions::new()
+    let file = match std::fs::OpenOptions::new()
         .read(true)
         .custom_flags(libc::O_NOFOLLOW | libc::O_NONBLOCK)
         .open(path)
     {
         Ok(file) => file,
-        Err(error) if error.kind() == std::io::ErrorKind::NotFound => return Ok(()),
+        Err(error) if error.kind() == std::io::ErrorKind::NotFound => return Ok(false),
         Err(error) => return Err(error.into()),
     };
-    ensure!(file.metadata()?.is_file(), "non-regular merge-hold marker");
-    file.read_to_string(&mut String::new())?;
-    Ok(())
+    let metadata = file.metadata()?;
+    ensure!(metadata.is_file(), "non-regular merge-hold marker");
+    let mut body = String::new();
+    file.take(HOLD_BYTES + 1).read_to_string(&mut body)?;
+    ensure!(
+        body.len() as u64 <= HOLD_BYTES,
+        "merge-hold marker exceeds byte limit"
+    );
+    let last = events
+        .iter()
+        .rev()
+        .filter(|e| e.body.is_hold_transition())
+        .find_map(|e| chrono::DateTime::parse_from_rfc3339(e.at.trim()).ok());
+    let stale = last
+        .zip(metadata.modified().ok())
+        .is_some_and(|(last, modified)| chrono::DateTime::<chrono::Utc>::from(modified) <= last);
+    Ok(!stale && parse_hold_marker(Ok(body), pr).is_some())
 }
 
-fn verdict_files_refuse(root: &Path, key: &str, head: &str) -> Result<bool> {
+fn verdict_files_refuse(
+    root: &Path,
+    key: &str,
+    head: &str,
+    archive_limits: (usize, usize),
+) -> Result<bool> {
     let path = verdict_path(root, key);
     let current = checked_legacy_verdict(root, key).with_context(|| path.display().to_string());
     let archive = verdict_archive_dir(&path).context("invalid verdict archive path")?;
-    let archived =
-        archived_verdicts_refuse(&archive, head).with_context(|| archive.display().to_string());
+    let archived = archived_verdicts_refuse(&archive, head, archive_limits)
+        .with_context(|| archive.display().to_string());
     Ok(current?.is_some_and(|v| {
         !v.kind.approves()
             && v.reviewed_sha
@@ -232,7 +282,11 @@ fn verdict_files_refuse(root: &Path, key: &str, head: &str) -> Result<bool> {
     }) | archived?)
 }
 
-fn archived_verdicts_refuse(dir: &Path, head: &str) -> Result<bool> {
+fn archived_verdicts_refuse(
+    dir: &Path,
+    head: &str,
+    (entries, bytes): (usize, usize),
+) -> Result<bool> {
     use std::os::unix::fs::MetadataExt;
     let anchor = match open_verdict_directory(dir) {
         Ok(anchor) => anchor,
@@ -240,7 +294,8 @@ fn archived_verdicts_refuse(dir: &Path, head: &str) -> Result<bool> {
         Err(error) => return Err(error.into()),
     };
     let mut refused = false;
-    for name in list_verdict_directory(&anchor, usize::MAX)? {
+    let mut total = 0;
+    for name in list_verdict_directory(&anchor, entries)? {
         let path = Path::new(&name);
         if path.extension().is_none_or(|ext| ext != "json") {
             continue;
@@ -250,6 +305,8 @@ fn archived_verdicts_refuse(dir: &Path, head: &str) -> Result<bool> {
             .and_then(|stem| stem.to_str())
             .is_some_and(|sha| same_reviewed_sha(sha, head));
         let body = read_verdict_body(dir.join(path)).ok();
+        total += body.as_ref().map_or(0, String::len);
+        ensure!(total <= bytes, "verdict archive exceeds byte limit");
         let verdict = body.as_deref().and_then(parse_recorded_verdict);
         let content_matches = verdict
             .as_ref()
@@ -314,6 +371,7 @@ struct Admission<'a> {
     confirmed: bool,
     deputy: bool,
     limit: Duration,
+    archive_limits: (usize, usize),
     #[cfg(test)]
     before_local: Option<Box<dyn FnOnce() + Send>>,
     #[cfg(test)]
@@ -383,6 +441,7 @@ impl Admission<'_> {
             confirmed: false,
             deputy,
             limit: Duration::from_secs(30),
+            archive_limits: ARCHIVE_LIMITS,
             #[cfg(test)]
             before_local: None,
             #[cfg(test)]
@@ -401,16 +460,17 @@ impl Admission<'_> {
         #[cfg(test)]
         let before_local = self.before_local.take();
         let head = pr["headRefOid"].as_str().unwrap().to_owned();
+        let archive_limits = self.archive_limits;
         let read = move |_| {
             #[cfg(test)]
             if let Some(before_local) = before_local {
                 before_local();
             }
-            Ok(local_restriction(&root, change, &head))
+            Ok(local_restriction(&root, change, &head, archive_limits))
         };
         let local = wait_for_evidence(deadline, || forge.interrupted(), read)?;
         let local = local.map_err(|error| EvidenceError::LocalHold(anyhow::anyhow!(
-            "hold read failed: {error:#}. Follow any repair command shown. Otherwise, restore or move away the unreadable file, then check the PR's holds before retrying."
+            "hold read failed: {error:#}. Follow any repair command shown. Otherwise, restore the file or have the hold placed again before the file is replaced."
         )));
         let live = match forge.live(scope, change.number, deadline) {
             Err(error) => return Err(local.err().unwrap_or(error)),
@@ -505,9 +565,11 @@ fn land<F: Forge>(
                     admission.reason.get_or_insert_with(|| format!("{error:#}"));
                     error
                 }
-                EvidenceError::InvalidPin(error)
-                | EvidenceError::Interrupted(error)
-                | EvidenceError::LocalHold(error) => error,
+                EvidenceError::LocalHold(error) => {
+                    admission.reason = Some(format!("{error:#}"));
+                    error
+                }
+                EvidenceError::InvalidPin(error) | EvidenceError::Interrupted(error) => error,
             })?;
         if let Some(reason) = &admission.reason {
             ensure!(admission.confirmed, "{reason}. {TERMINAL_HELP}");
@@ -1596,6 +1658,7 @@ mod tests {
             ("label", "forge merge-hold label"),
             ("damaged", "cannot read hold ledger"),
             ("directory marker", "non-regular merge-hold marker"),
+            ("oversize marker", "merge-hold marker exceeds byte limit"),
             ("failed read", "forge label read failed"),
             ("terminal", ""),
             ("late hold", "local merge hold"),
@@ -1621,7 +1684,13 @@ mod tests {
                 ChangeKey::pr(7)
             };
             match case {
-                "marker" | "terminal" => std::fs::write(&marker, "manual hold").unwrap(),
+                "marker" => std::fs::write(&marker, "manual hold").unwrap(),
+                "terminal" | "oversize marker" => {
+                    std::fs::File::create(&marker)
+                        .unwrap()
+                        .set_len(HOLD_BYTES + u64::from(case == "oversize marker"))
+                        .unwrap();
+                }
                 "GitLab PR hold" | "GitLab MR hold" => {
                     let key = if case == "GitLab PR hold" {
                         "PR-7"
@@ -1652,7 +1721,8 @@ mod tests {
             }
             fake.live = Some(live);
             let terminal = case == "terminal";
-            let mut admission = Admission::new(root, change, !terminal);
+            let mut admission =
+                Admission::new(root, change, !terminal && case != "oversize marker");
             let scope = "repos/o/r/branches/main/protection";
             let late = case.starts_with("late");
             let mut asked = 0;
@@ -1678,7 +1748,7 @@ mod tests {
             );
             assert!(fake.calls.is_empty(), "{case}");
             let denied = !refusal.is_empty() && !late;
-            let local_error = matches!(case, "damaged" | "directory marker");
+            let local_error = matches!(case, "damaged" | "directory marker" | "oversize marker");
             assert_eq!(asked, usize::from(terminal || (denied && !local_error)));
             if denied {
                 let error = admitted.unwrap_err().to_string();
@@ -1706,7 +1776,6 @@ mod tests {
         }
     }
     const REVIEWED_HEAD: &str = "a123456789012345678901234567890123456789";
-    const OTHER_HEAD: &str = "b123456789012345678901234567890123456789";
 
     fn write_evidence(path: &Path, body: &str) {
         std::fs::create_dir_all(path.parent().unwrap()).unwrap();
@@ -1717,7 +1786,7 @@ mod tests {
     fn pr_emergency_land_verdict_sources() {
         let head = REVIEWED_HEAD;
         let short = &head[..12];
-        let other = OTHER_HEAD;
+        let other = "b123456789012345678901234567890123456789";
         let file = |kind, reviewed_sha: Option<&str>, pending, hour| {
             json!({"verdict":kind,"sweep_pending":pending,"reviewed_sha":reviewed_sha,
                 "recorded_at":format!("2026-12-08T0{hour}:00:00Z")})
@@ -1862,12 +1931,51 @@ mod tests {
                                 && error.contains(path.to_str().unwrap()),
                             "{error}"
                         );
-                        assert!(error.contains("then check the PR's holds"), "{error}");
+                        assert!(error.contains("restore the file"), "{error}");
+                        assert!(
+                            !error.contains("move") && !error.contains("delete"),
+                            "{error}"
+                        );
                     }
                     assert!(forge.calls.is_empty());
                 }
             }
         }
+    }
+
+    #[test]
+    fn pr_emergency_land_legacy_hold_lifecycle() {
+        let dir = tempfile::tempdir().unwrap();
+        let root = dir.path();
+        let local = || local_restriction(root, ChangeKey::pr(7), REVIEWED_HEAD, ARCHIVE_LIMITS);
+        let reason = || local().unwrap();
+        let marker = ledger::legacy::hold_marker_path(root, 7);
+        std::fs::create_dir_all(&marker).unwrap();
+        assert!(local().is_err());
+        std::fs::remove_dir(&marker).unwrap();
+        write_evidence(&marker, "restored marker");
+        assert_eq!(reason().as_deref(), Some("local merge hold"));
+        let event = json!({"kind":{"event":"MergeHoldChanged","pr":7,"placed":true},"ts":"2026-12-08T00:00:00Z"});
+        write_evidence(&crate::events::events_path(root), &event.to_string());
+        std::fs::remove_file(&marker).unwrap();
+        assert_eq!(reason().as_deref(), Some(MARKER_MISSING_REASON));
+        write_evidence(&ledger::legacy::clearance_file_path(root, 7), "{}");
+        assert_eq!(reason(), None);
+        let release = json!({"v":1,"seq":1,"at":"2040-01-01T00:00:00Z","change":"PR-7","kind":"hold-release","clearance":{}});
+        write_evidence(
+            &ledger::ledger_dir(root).join("PR-7.jsonl"),
+            &format!("{release}\n"),
+        );
+        ledger::bindings::bootstrap(root).unwrap();
+        std::fs::remove_file(ledger::legacy::clearance_file_path(root, 7)).unwrap();
+        assert_eq!(reason(), None);
+        write_evidence(&marker, "old marker");
+        assert_eq!(reason(), None);
+        std::fs::File::open(&marker)
+            .unwrap()
+            .set_modified(std::time::UNIX_EPOCH + Duration::from_secs(2_300_000_000))
+            .unwrap();
+        assert_eq!(reason().as_deref(), Some("local merge hold"));
     }
 
     #[test]
@@ -1878,6 +1986,10 @@ mod tests {
                 "damaged verdict",
                 "label then error",
                 "hold then error",
+                "oversize after lift",
+                "directory after lift",
+                "entry limit",
+                "byte limit",
             ] {
                 let dir = tempfile::tempdir().unwrap();
                 let root = dir.path();
@@ -1901,12 +2013,36 @@ mod tests {
                 if case == "damaged verdict" {
                     write_evidence(&file, "{");
                 }
-                let path = ledger_path.clone();
+                let marker = ledger::legacy::hold_marker_path(root, 7);
+                let mut error_path = ledger_path;
+                if case.ends_with("after lift") {
+                    error_path = marker.clone();
+                }
+                if case == "directory after lift" {
+                    write_evidence(&marker, "manual hold");
+                }
+                if case.ends_with("limit") {
+                    let (count, ext) = if case == "entry limit" {
+                        (1001, "")
+                    } else {
+                        (2, ".json")
+                    };
+                    for n in 0..count {
+                        write_evidence(&file.with_extension("").join(format!("{n}{ext}")), "{}");
+                    }
+                }
+                let path = error_path.clone();
                 let mut forge = Fake {
                     enabled: true,
                     live: Some(live),
                     after_lift: Some(Box::new(move || {
-                        if case.ends_with("error") {
+                        if case == "oversize after lift" {
+                            std::fs::create_dir_all(path.parent().unwrap())?;
+                            std::fs::File::create(path)?.set_len(HOLD_BYTES + 1)?;
+                        } else if case == "directory after lift" {
+                            std::fs::remove_file(&path)?;
+                            std::fs::create_dir(path)?;
+                        } else if case.ends_with("error") {
                             std::fs::create_dir_all(path)?;
                         } else if case == "late refusal" {
                             let body =
@@ -1918,6 +2054,9 @@ mod tests {
                     ..Fake::default()
                 };
                 let mut admission = Admission::new(root, ChangeKey::parse(key).unwrap(), false);
+                if case == "byte limit" {
+                    admission.archive_limits.1 = 3;
+                }
                 let mut asked = false;
                 admission
                     .admit(&mut forge, "policy", &p, false, std::io::sink(), |word| {
@@ -1926,10 +2065,16 @@ mod tests {
                         Ok("operator".into())
                     })
                     .unwrap();
-                assert_eq!(asked, case != "late refusal");
+                assert_eq!(
+                    asked,
+                    !matches!(case, "late refusal" | "oversize after lift")
+                );
+                if case.ends_with("limit") {
+                    assert!(admission.reason.as_deref().unwrap().contains(case));
+                }
                 let backup = json!({"enforce_admins":{"enabled":true},"extra":false});
                 let result = land_fixture(&mut forge, &p, "policy", &backup, &mut admission);
-                let merged = case == "damaged verdict";
+                let merged = case == "damaged verdict" || case.ends_with("limit");
                 assert_eq!(result.is_ok(), merged, "{key} {case}: {result:?}");
                 assert_eq!(forge.calls.iter().any(|call| call == "MERGE"), merged);
                 let audit: Value =
@@ -1947,10 +2092,12 @@ mod tests {
                     } else {
                         assert!(
                             error.contains("hold read failed")
-                                && error.contains(ledger_path.to_str().unwrap()),
+                                && error.contains(error_path.to_str().unwrap()),
                             "{error}"
                         );
+                        assert_eq!(audit["restriction_reason"], error);
                     }
+                    assert_eq!(audit["restricted"], true);
                     assert_eq!(audit["merge_result"], error);
                 }
             }
