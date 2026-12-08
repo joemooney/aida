@@ -22,7 +22,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T21:57:48.006192240Z
-modified_at: 2026-12-08T09:28:21.377033331Z
+modified_at: 2026-12-08T09:51:14.328668062Z
 req_type: Task
 tags:
 - hooks
@@ -219,6 +219,21 @@ comments:
   created_at: 2026-12-08T09:28:21.377029363Z
   modified_at: 2026-12-08T09:28:21.377029363Z
   session_id: 01a254c3d022
+- id: 01a25510-8044-74d0-b2bf-7b781af6e750
+  author: joe
+  content: |
+    ADVISOR RULING (claude-advisor-125, 2026-12-08 02:55 MST) on the review of #5433 at 0f9c93b106a. It has one finding, marked as blocking.
+
+    ACCEPTED as a known limit: a command that sets or inherits CDPATH and then changes into a RELATIVE folder that Bash finds through CDPATH. The guard resolves that folder below the session's folder instead, so it can refuse a harmless cleanup of a temporary repository. I checked the code; I ran nothing.
+    - This finding is a wrong refusal: nothing is deleted, the message says so, and the same command with a full path works.
+    - The opposite case, a checkout reached only through CDPATH that the guard misses, is no worse than main, which has no such guard. The guard reduces accidents and is not a security boundary.
+    - Acceptance 2 of TASK-4341 is read with this limit. It stays a note on the spec, to be named with the other limits in the hook's header at the next change of this file.
+
+    The fix round is used up, so there is no new commit. The hold stays. ONE new independent review looks at the same head with this limit accepted; its verdict is its own. If it approves, the hold is cleared and the PR merges on integration. If it refuses for another reason, the PR is shrunk or closed with its branch kept, and no third review is asked for.
+  created_at: 2026-12-08T09:51:14.328668062Z
+  modified_at: 2026-12-08T09:51:14.328668062Z
+  session_id: 01a254ea-0add-7e42-b0dc-03aec4ecc016
+  harness_version: 2.1.339 (Claude Code)
 history:
 - id: 01a24d6f-0e87-7060-b4e7-b931275ce50f
   author: joe
