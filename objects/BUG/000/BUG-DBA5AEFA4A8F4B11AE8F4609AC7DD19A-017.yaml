@@ -17,7 +17,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T04:47:12.378557077Z
-modified_at: 2026-12-08T18:50:44.903521929Z
+modified_at: 2026-12-08T18:59:43.039673449Z
 req_type: Bug
 tags:
 - bridge
@@ -26,6 +26,7 @@ tags:
 - deferred-comment:finding-hash:671d83c7
 - deferred-comment:finding-hash:85261d8e
 - deferred-comment:finding-hash:c8e8d4bb
+- deferred-comment:finding-hash:d157e179
 - deferred-comment:finding-hash:f305aa59
 - deferred-comment:finding-hash:fffd44c5
 - store-sync
@@ -307,6 +308,18 @@ comments:
   created_at: 2026-12-08T18:50:44.903516602Z
   modified_at: 2026-12-08T18:50:44.903516602Z
   session_id: 01a256d42316
+- id: 01a25706-a53f-7640-9ea5-994895eb1f41
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:d157e179
+
+    from-review:PR-5494
+    Reviewed sha: 96b33777db24d63dbbb24dd705a01aaa1eebc1d3
+
+    [BUG-2876 AC1] aida-core/src/node_alias.rs:918–924 treats loss of the rejected SHA as loss of the label. On a divergent store, let a concurrent aida db sync --pull replay the local HOME label commit on top of origin after the exact-SHA push is rejected and before rollback takes the write lock. Rollback then leaves the replayed commit alone because the rejected SHA is no longer an ancestor. If the alias retry fetch subsequently fails, merge-base exits 1 even though HOME is still current locally. The diagnostic claims the label was not saved and tells the operator to rerun; set returns Unchanged at aida-core/src/node_alias.rs:932–944, so the rerun never pushes. AC1 says the message gives ‘one next step that publishes the label later’. Check the requested alias state under the retry lock and recommend synchronization when a replay retained it. Add the rewritten-SHA case alongside the existing descendant fixtures. Pinned main 9555b11c2b4473aabea901a596254aedf5083de5 also advised a no-op rerun in this scenario, with a preceding instruction to check local state.
+  created_at: 2026-12-08T18:59:43.039669428Z
+  modified_at: 2026-12-08T18:59:43.039669428Z
+  session_id: 01a25702ba68
 history:
 - id: 01a24ed8-f36b-72a0-ad7e-a9430075b54f
   author: joe
