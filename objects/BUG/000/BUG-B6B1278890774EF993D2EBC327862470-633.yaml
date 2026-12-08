@@ -21,7 +21,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-08T10:52:16.661987613Z
-modified_at: 2026-12-08T15:01:00.987220464Z
+modified_at: 2026-12-08T16:08:29.373606361Z
 req_type: Bug
 tags:
 - coordination
@@ -31,6 +31,7 @@ tags:
 - deferred-comment:finding-hash:16dea08d
 - deferred-comment:finding-hash:2f5d7256
 - deferred-comment:finding-hash:46a0fc8d
+- deferred-comment:finding-hash:4f5ab156
 - deferred-comment:finding-hash:8edf191d
 - deferred-comment:finding-hash:a9891df6
 - deferred-comment:finding-hash:bd749a9f
@@ -358,6 +359,18 @@ comments:
   modified_at: 2026-12-08T15:01:00.987220464Z
   session_id: 01a25607-38d6-7332-af63-75fa47d237d3
   harness_version: 2.1.339 (Claude Code)
+- id: 01a25669-e1bd-7750-b263-64ef32cc4bab
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:4f5ab156
+
+    from-review:PR-5476
+    Reviewed sha: 5ff0f9bbc7744f101841e4b4cc9edf0e525bb91f
+
+    Deferred follow-up for BUG-2902: aida-cli-lib/src/coordination.rs:1597–1610. The PR description promises that the refusal names the path to inspect. If the replacement is visible to Git status, the existing generic concurrent-changes check returns before the path-specific check. The shared prune error names the scope but omits the claim file path. Give an occupied claim path its path-specific diagnostic while retaining the generic guard for other dirty paths, or narrow the PR description to ignored replacements. The merge base 7dc2ed25f2ca already emitted the generic dirty-store message and this head still preserves the file and reports an error, so AC3's reporting and exit contract remains satisfied.
+  created_at: 2026-12-08T16:08:29.373602457Z
+  modified_at: 2026-12-08T16:08:29.373602457Z
+  session_id: 01a256672566
 history:
 - id: 01a25549-c7ad-7142-bb63-d65a017963af
   author: joe
