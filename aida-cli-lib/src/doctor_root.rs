@@ -972,7 +972,7 @@ pub(crate) fn collect_doctor_findings_at(
     // trace:BUG-1229 | ai:codex
     let store_worktree = project_root.join(".aida-store");
     // trace:BUG-dba5aefa4a8f4b11ae8f4609ac7dd19a-018 | ai:codex
-    if let Ok(Some(action)) = aida_core::git_ops::store_merge_issue(&store_worktree) {
+    if let Ok(Some(action)) = aida_core::db::interrupted_store_merge(&store_worktree) {
         push(DoctorFinding {
             category: "store-worktree".to_string(),
             id: "store-worktree-interrupted-merge".to_string(),

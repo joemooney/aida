@@ -2555,8 +2555,8 @@ pub fn ensure_store_write_safe(repo: &Path) -> Result<()> {
         resolve_store_hooks_dir(repo)?;
     }
     if let Some(state) = store_worktree_issue(repo) {
-        if !crate::db::store_write_lock_held(repo) {
-            refuse_interrupted_store_merge(repo)?;
+        if !crate::db::store_write_lock_held(repo) && store_merge_issue(repo)?.is_some() {
+            anyhow::bail!("Refusing AIDA store write while a store merge is in progress.");
         }
         anyhow::bail!(
             "refusing AIDA store write: {state}. Run `git -C {} rebase --continue` to finish recovery or `git -C {} rebase --abort`, then retry the AIDA command",
@@ -3079,7 +3079,7 @@ fn resolve_timing_record_conflict(repo: &Path, path: &str) -> Result<String> {
 
 // trace:BUG-dba5aefa4a8f4b11ae8f4609ac7dd19a-018 | ai:codex
 #[cfg(feature = "native")]
-pub fn store_merge_issue(repo: &Path) -> Result<Option<String>> {
+pub(crate) fn store_merge_issue(repo: &Path) -> Result<Option<String>> {
     if matches!(repo.join(".git").symlink_metadata(), Err(e) if e.kind() == std::io::ErrorKind::NotFound)
     {
         return Ok(None);
@@ -3089,14 +3089,6 @@ pub fn store_merge_issue(repo: &Path) -> Result<Option<String>> {
         "An earlier store merge was interrupted. Save uncommitted store files first (aborting can discard staged changes), then run `git -C {} merge --abort`. With a clean store worktree, run `aida remote reconcile --execute`.",
         crate::work_binding::shell_quote(&repo.to_string_lossy())
     )))
-}
-
-#[cfg(feature = "native")]
-pub fn refuse_interrupted_store_merge(repo: &Path) -> Result<()> {
-    if let Some(issue) = store_merge_issue(repo)? {
-        anyhow::bail!("Refusing AIDA store write. Nothing was written. {issue}");
-    }
-    Ok(())
 }
 
 #[cfg(feature = "native")]

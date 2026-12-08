@@ -2672,8 +2672,6 @@ fn reconcile_pass(
             store_dir.display()
         );
     }
-    // trace:BUG-dba5aefa4a8f4b11ae8f4609ac7dd19a-018 | ai:codex
-    git_ops::refuse_interrupted_store_merge(&store_dir)?;
 
     let remotes: Vec<String> = git_ops::list_remotes(project_root)
         .into_iter()
@@ -2683,22 +2681,41 @@ fn reconcile_pass(
         anyhow::bail!("no git remotes configured — nothing to reconcile");
     }
 
-    // Fetch every hub's store tip (refs via ls-remote for truth, objects via
-    // fetch so ancestry checks and the merge can see them). A hub that is
-    // unreachable or lacks the branch reports sha=None.
-    let local = git_ops::head_sha(&store_dir)?;
-    let mut hubs: Vec<HubStanding> = Vec::new();
-    for r in &remotes {
-        let sha = remote_branch_head(project_root, r, STORE_BRANCH);
-        if sha.is_some() {
+    let fetch = |r: &str, present: bool| -> Result<()> {
+        if present {
             let mut fetch = aida_core::git_ops::host_git_command(&store_dir);
             // trace:BUG-2119 | ai:claude
             crate::gitlab_project_create::configure_git_remote_credentials(
                 &mut fetch, &store_dir, r, None,
             );
-            let _ = fetch
-                .args(["fetch", "--quiet", r, &format!("refs/heads/{STORE_BRANCH}")])
-                .status();
+            fetch.args(["fetch", "--quiet", r, &format!("refs/heads/{STORE_BRANCH}")]);
+            if execute {
+                let out = crate::kernel::command_output_with_timeout(
+                    fetch,
+                    std::time::Duration::from_secs(60),
+                )
+                .with_context(|| format!("store fetch from {r} failed to start or timed out"))?;
+                eprint!("{}", String::from_utf8_lossy(&out.stderr));
+            } else {
+                let _ = fetch.status();
+            }
+        }
+        Ok(())
+    };
+
+    // Fetch every hub's store tip (refs via ls-remote for truth, objects via
+    // fetch so ancestry checks and the merge can see them). A hub that is
+    // unreachable or lacks the branch reports sha=None.
+    let local = if execute {
+        String::new()
+    } else {
+        git_ops::head_sha(&store_dir)?
+    };
+    let mut hubs: Vec<HubStanding> = Vec::new();
+    for r in &remotes {
+        let sha = remote_branch_head(project_root, r, STORE_BRANCH);
+        if !execute {
+            fetch(r, sha.is_some())?;
         }
         let state = match &sha {
             None => "absent",
@@ -2721,7 +2738,7 @@ fn reconcile_pass(
     // The frontier: tips not contained in any other tip. One frontier tip →
     // no merge needed (only fast-forwards / pushes); more → union merge.
     let mut tips: Vec<String> = vec![local.clone()];
-    for h in &hubs {
+    for h in hubs.iter().filter(|_| !execute) {
         if let Some(s) = &h.sha {
             if !tips.contains(s) {
                 tips.push(s.clone());
@@ -2852,13 +2869,17 @@ fn reconcile_pass(
 
     // ── execute ──
     // trace:TASK-1717 | ai:claude — discovery above ran without the store
-    // write lock (including fetch). The locked merge-state recheck and the
-    // following run against the CURRENT head: the dirty check, the preimage,
+    // write lock. Check for an interrupted merge before fetching under the
+    // lock. The remaining work uses the current head: the dirty check, the preimage,
     // the frontier and the decision whether anything needs doing (a local
     // commit made after discovery counts), every fast-forward or union merge,
     // the validation, and the rollback of any failure after the first merge.
     // The pushes run after release and name the union commit.
+    // trace:BUG-dba5aefa4a8f4b11ae8f4609ac7dd19a-018 | ai:codex
     let reconciled = aida_core::db::with_store_write_lock(&store_dir, || {
+        for hub in &hubs {
+            fetch(&hub.remote, hub.sha.is_some())?;
+        }
         if git_ops::has_changes_checked(&store_dir)? {
             anyhow::bail!(
                 "the store worktree at {} has uncommitted changes — commit or clean them first",
@@ -4501,12 +4522,26 @@ host = \"should.not.count\"
         (project, origin, mirror, store)
     }
 
+    // trace:BUG-dba5aefa4a8f4b11ae8f4609ac7dd19a-018 | ai:codex
     #[test]
     fn reconcile_refuses_before_fetch_and_recovers_a_supported_conflict() {
+        use aida_core::{db::store_write_lock_contended_for, exec_context::Environment};
+        use std::io::Write;
+        use std::os::unix::fs::PermissionsExt;
+        use std::time::{Duration, Instant};
+
+        if let Some(project) = Environment::capture().get("BUG_2887_DRY_RUN_PROJECT") {
+            handle_remote_reconcile(Path::new(project), false, true, false).unwrap();
+            return;
+        }
+        if crate::test_env::run_path_isolated_test() {
+            return;
+        }
         use aida_core::git_ops;
         let tmp = tempfile::tempdir().unwrap();
         let home = tempfile::tempdir().unwrap();
-        let _guard = crate::test_env::EnvVarGuard::set("AIDA_HOME", home.path());
+        let mut env = crate::test_env::EnvVarsGuard::snapshot(&["AIDA_HOME", "PATH"]);
+        env.set_key("AIDA_HOME", home.path());
         let (project, origin, mirror, store) = reconcile_store(tmp.path(), home.path());
         let ledger = "schedule/job.yaml";
         let newer = "last_run: 2026-12-07T12:00:00Z\n";
@@ -4544,10 +4579,24 @@ host = \"should.not.count\"
             .unwrap_err()
             .to_string();
         assert!(
-            err.contains("merge --abort") && !err.contains("rebase --abort"),
+            err.contains("merge is in progress") && !err.contains("--abort"),
             "{err}"
         );
+        let dry_run = || {
+            let test = std::thread::current();
+            let out = Command::new("/proc/self/exe")
+                .args(["--exact", test.name().unwrap(), "--nocapture"])
+                .env("BUG_2887_DRY_RUN_PROJECT", &project)
+                .output()
+                .unwrap();
+            assert_eq!(out.status.code(), Some(2), "{out:?}");
+            let stdout = String::from_utf8(out.stdout).unwrap();
+            serde_json::from_str::<serde_json::Value>(&stdout[stdout.find('{').unwrap()..]).unwrap()
+        };
+        let interrupted_plan = dry_run();
+        assert_eq!(interrupted_plan["diverged"], true);
         git(&store, &["merge", "--abort"]);
+        assert_eq!(dry_run(), interrupted_plan);
         git(&store, &["checkout", "-q", STORE_BRANCH]);
         failed(&["rebase", "incoming"]);
         let err = git_ops::ensure_store_write_safe(&store)
@@ -4555,7 +4604,53 @@ host = \"should.not.count\"
             .to_string();
         assert_eq!(err, format!("refusing AIDA store write: store worktree detached / rebase in progress. Run `git -C {} rebase --continue` to finish recovery or `git -C {} rebase --abort`, then retry the AIDA command", store.display(), store.display()));
         git(&store, &["rebase", "--abort"]);
-        handle_remote_reconcile(&project, true, false, false).unwrap();
+        let fifo = tmp.path().join("release-merge");
+        let fifo_status = std::process::Command::new("mkfifo").arg(&fifo).status();
+        assert!(fifo_status.unwrap().success());
+        let mut fifo_options = std::fs::File::options();
+        fifo_options.read(true).write(true);
+        let mut release = fifo_options.open(&fifo).unwrap();
+        // Store Git pins its own hooks. Pause immediately before Git commits the resolved merge.
+        let wrapper = tmp.path().join("git");
+        std::fs::write(
+            &wrapper,
+            format!(
+                "#!/bin/sh\ncase \"$*\" in *' commit --no-edit') timeout 30 head -n 1 < '{}' || exit $?;; esac\nexec /usr/bin/git \"$@\"\n",
+                fifo.display()
+            ),
+        )
+        .unwrap();
+        std::fs::set_permissions(&wrapper, std::fs::Permissions::from_mode(0o755)).unwrap();
+        let mut path = tmp.path().as_os_str().to_owned();
+        path.push(":");
+        path.push(Environment::capture().get("PATH").unwrap_or_default());
+        env.set_key("PATH", path);
+        let wait_for = |ready: &dyn Fn() -> bool| {
+            let deadline = Instant::now() + Duration::from_secs(15);
+            while !ready() {
+                assert!(Instant::now() < deadline, "merge or contention timeout");
+                std::thread::yield_now();
+            }
+        };
+        let reconcile = || handle_remote_reconcile(&project, true, false, false);
+        std::thread::scope(|scope| {
+            let first = scope.spawn(reconcile);
+            wait_for(&|| gitdir.join("MERGE_HEAD").is_file());
+            let before = store_write_lock_contended_for(&store);
+            let second = scope.spawn(reconcile);
+            wait_for(&|| store_write_lock_contended_for(&store) > before);
+            let findings = crate::doctor_root::collect_doctor_findings(
+                &project,
+                &Default::default(),
+                Some("store-worktree"),
+            )
+            .unwrap();
+            assert!(findings.is_empty(), "{findings:?}");
+            assert!(!second.is_finished());
+            writeln!(release, "continue").unwrap();
+            first.join().unwrap().unwrap();
+            second.join().unwrap().unwrap();
+        });
         let landed = git_ops::head_sha(&store).unwrap();
         assert_eq!(tip(&origin, STORE_BRANCH).unwrap(), landed);
         assert_eq!(tip(&mirror, STORE_BRANCH).unwrap(), landed);

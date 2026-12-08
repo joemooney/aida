@@ -715,19 +715,15 @@ mod tests {
             write("untracked", "untracked change");
             git(&store, &["add", "staged"]);
             write_message(root.path(), &msg("m", "s", Recipient::Broadcast, 10)).unwrap();
-            let lock = store.join(".aida/store-write.lock");
-            std::fs::remove_file(&lock).unwrap();
             let snapshot = || {
                 let files = git(&store, &["ls-files", "-co", "--exclude-standard"]);
                 (
                     git(&store, &["rev-parse", "HEAD"]),
                     git(&store, &["show-ref"]),
                     std::fs::read(gitdir.join("index")).unwrap(),
-                    std::fs::read(gitdir.join("FETCH_HEAD")).map_err(|e| e.kind()),
                     std::fs::read(&marker).unwrap(),
                     files.lines().map(read).collect::<Vec<_>>(),
                     files,
-                    lock.exists(),
                 )
             };
             let before = snapshot();

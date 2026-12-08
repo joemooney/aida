@@ -424,6 +424,28 @@ fn probe_blocked_cache_holder(root: PathBuf) -> Receiver<crate::io_pressure::Blo
     rx
 }
 
+/// Observe an interrupted merge without waiting for the writer or running redo recovery.
+pub fn interrupted_store_merge(root: &Path) -> Result<Option<String>> {
+    use fs2::FileExt;
+    use std::os::unix::fs::OpenOptionsExt;
+    // An interrupted AIDA merge leaves the normal coordination file behind.
+    let file = match File::options()
+        .read(true)
+        .custom_flags(libc::O_NONBLOCK)
+        .open(store_write_lock_path(root))
+    {
+        Ok(file) if file.metadata()?.is_file() => file,
+        Ok(_) => return Ok(None),
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(None),
+        Err(e) => return Err(e.into()),
+    };
+    match file.try_lock_exclusive() {
+        Ok(()) => crate::git_ops::store_merge_issue(root),
+        Err(e) if crate::file_lock::is_lock_contended(&e) => Ok(None),
+        Err(e) => Err(e.into()),
+    }
+}
+
 /// Acquire the store write lock for the git store rooted at `root`.
 // trace:BUG-1612 | ai:claude
 pub(crate) fn acquire(root: &Path) -> Result<StoreWriteGuard> {
@@ -486,11 +508,8 @@ fn acquire_until(
     }
 
     let dir = root.join(".aida");
-    let path = dir.join(STORE_WRITE_LOCK_FILE);
-    if !path.exists() {
-        crate::git_ops::refuse_interrupted_store_merge(root)?;
-    }
     std::fs::create_dir_all(&dir).with_context(|| format!("Failed to create {}", dir.display()))?;
+    let path = dir.join(STORE_WRITE_LOCK_FILE);
     let file = OpenOptions::new()
         .create(true)
         .read(true)
@@ -625,7 +644,9 @@ fn acquire_until(
     // Check before redo recovery can change canonical files. Re-entry above
     // keeps transactions free to finish a merge they started under this lock.
     // trace:BUG-dba5aefa4a8f4b11ae8f4609ac7dd19a-018 | ai:codex
-    crate::git_ops::refuse_interrupted_store_merge(root)?;
+    if let Some(issue) = crate::git_ops::store_merge_issue(root)? {
+        anyhow::bail!("Refusing AIDA store write. Nothing was written. {issue}");
+    }
     ensure_lock_excluded(root);
     let _ = record_holder(root);
     HELD.with(|held| held.borrow_mut().insert(key.clone(), 1));
