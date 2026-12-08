@@ -355,6 +355,21 @@ EOF_TABLE
         rm -r "$cmake/app" "$stamp" || exit 1
         check_rm "no stamp folder: $layout" 2 "rm -rf '$cmake'"
     done
+    cmake="$fixture/cmake/fetch" dep="$fixture/cmake/fetch/third/dep-src"
+    build="$cmake/third/dep-build"
+    git clone -q "$main" "$dep" && mkdir "$build" || exit 1
+    check_rm "own checkout beside its own build folder" 2 "rm -rf '$cmake'"
+    for mark in dep-subbuild/CMakeCache.txt dep-build/cmake_install.cmake; do
+        mkdir -p "$cmake/third/${mark%/*}" && touch "$cmake/third/$mark" || exit 1
+        check_rm "FetchContent's clone with $mark" 0 "rm -rf '$cmake'"
+        check_rm "current project is FetchContent's clone with $mark" 2 "rm -rf '$cmake'" "$dep"
+        mkdir -p "$cmake/third/own/.git" || exit 1
+        check_rm "another checkout beside FetchContent's clone with $mark" 2 "rm -rf '$cmake'"
+        rm -r "$cmake/third/own" && rm "$cmake/third/$mark" && rmdir "$cmake/third/${mark%/*}" || exit 1
+        check_rm "FetchContent's layout without $mark" 2 "rm -rf '$cmake'"
+    done
+    mkdir "$build" && touch "$build/cmake_install.cmake" "$build/CMakeCache.txt" || exit 1
+    check_rm "own checkout beside a CMake build folder of its own" 2 "rm -rf '$cmake'"
     check_rm "temporary checkout is current project" 0 "rm -rf '$temp_repo'" "$temp_repo"
     TMPDIR="$fixture/parent" check_rm "main checkout inside inherited TMPDIR" 2 "rm -rf '$main'"
     TMPDIR="$fixture/cleanup/scratch" check_rm "temporary checkout under operand" 0 "rm -rf '$fixture/cleanup'"
