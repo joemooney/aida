@@ -22,11 +22,13 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T21:57:48.006192240Z
-modified_at: 2026-12-08T17:16:57.594063059Z
+modified_at: 2026-12-08T17:49:03.983535398Z
 req_type: Task
 tags:
+- deferred-comment:finding-hash:041bb06d
 - deferred-comment:finding-hash:76a1948e
 - deferred-comment:finding-hash:95dc50b4
+- deferred-comment:finding-hash:dc3c6af0
 - deferred-comment:finding-hash:f89d4e91
 - hooks
 - safety
@@ -507,6 +509,30 @@ comments:
   modified_at: 2026-12-08T17:16:57.594063059Z
   session_id: 01a256a0-a452-71d2-a679-c6ef6369bd94
   harness_version: 2.1.339 (Claude Code)
+- id: 01a256c5-f5f6-7b73-9e5f-9914440c890d
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:041bb06d
+
+    from-review:PR-5484
+    Reviewed sha: eeff12271bb7fc5e02cfe4447a06ea3228e532ca
+
+    TASK-4341 ac46e998, “rm -rf <primary> ... is blocked with a plain message.” The claimed root exception is for an operand rm itself skips. aida-core/templates/hooks/aida-git-guardrails.sh:715 skips every operand identifying / without verifying that the invoked rm preserves root. On Linux with /bin/rm supplied by BusyBox and the hook cwd inside a real checkout outside /tmp, a recursive removal targeting / should still reach the checkout guard. BusyBox rejects dot and dot-dot, then recursively processes root, while the new hook skips the operand and allows the invocation. Integration 71be2afcb00f8b733ad6d32f7ccbbc74b968fd81 refuses via the project check. Trusted main b21360b52a71c48c9af82091f33a804175bac6a7 already allows it because it has no absolute checkout scan. Scope the skip to environments with known root-preservation semantics and cover the distinction through the hook. Source evidence: https://github.com/mirror/busybox/blob/master/coreutils/rm.c and https://github.com/mirror/busybox/blob/master/libbb/remove_file.c.
+  created_at: 2026-12-08T17:49:03.862732291Z
+  modified_at: 2026-12-08T17:49:03.862732291Z
+  session_id: 01a256c30c15
+- id: 01a256c5-f66f-7311-b9c1-4253d0e35685
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:dc3c6af0
+
+    from-review:PR-5484
+    Reviewed sha: eeff12271bb7fc5e02cfe4447a06ea3228e532ca
+
+    docs/agents/claude-surfaces-codex-parity.md:52 and aida-core/templates/docs/agents/claude-surfaces-codex-parity.md:52 say an option after an operand is the only remaining harmless refusal. The existing real-hook test for a symlink to a checkout with a trailing slash still expects refusal, and TASK-4341's advisor ruling records that GNU rm itself refuses that operand. Adding a harmless file as a second operand leaves the hook verdict unchanged and prevents the separate file cleanup. The refusal is inherited from integration, while trusted main b21360b52a71c48c9af82091f33a804175bac6a7 permits the command to reach rm. Document the retained trailing-slash behavior in both copies or remove the exhaustive count.
+  created_at: 2026-12-08T17:49:03.983532259Z
+  modified_at: 2026-12-08T17:49:03.983532259Z
+  session_id: 01a256c30c15
 history:
 - id: 01a24d6f-0e87-7060-b4e7-b931275ce50f
   author: joe
