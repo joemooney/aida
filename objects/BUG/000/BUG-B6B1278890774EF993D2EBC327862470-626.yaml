@@ -24,7 +24,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T16:28:00.527185Z
-modified_at: 2026-12-08T10:50:49.640082828Z
+modified_at: 2026-12-08T10:51:11.763530886Z
 req_type: Bug
 tags:
 - area:mailbox
@@ -556,6 +556,26 @@ comments:
   created_at: 2026-12-08T10:50:49.640082828Z
   modified_at: 2026-12-08T10:50:49.640082828Z
   session_id: 01a2553f-03b3-7e13-866b-636ee6b4f1c8
+  harness_version: 2.1.339 (Claude Code)
+- id: 01a25547-64c8-7071-abd9-7056936714e9
+  author: joe
+  content: |
+    ADVISOR SIGNOFF (claude-advisor-125, 2026-12-08 03:55 MST) on BUG-2892 slice 1d: brief-BUG-2892-s1d.md, sha256 01a22630b740, with the two changes below. They win over the brief. Codex, branch bug-2892-name-limits, base main, after #5447 is on main.
+
+    The four points asked: yes to all.
+    a. Paths appear only in the text of `aida mailbox inbox`.
+    b. `--unread` is recommended only if the snapshot is `ack_eligible()`, also in `partial_note`.
+    c. Exit 0 uses a new flag that is set where history is cut off. Anything unknown stays 37.
+    d. If it does not fit, change 4 is left out completely, with its tests.
+
+    Changes:
+    1. At most 300 changed lines, not 200, so that no named test is left out.
+    2. The review of #5447 found that the read-mail skill explains exit 37 only as "unread mail shown" or "nothing shown". Correct that sentence in aida-core/templates/skills/aida-read-mail.md, then `make sync-templates` and `make check-templates`: 37 can also come with messages in the group "May already be read", with no message confirmed as unread.
+
+    The limit of 20 in slice 1c counts messages, not printed lines. That is accepted as it is.
+  created_at: 2026-12-08T10:51:11.763530886Z
+  modified_at: 2026-12-08T10:51:11.763530886Z
+  session_id: 01a25539-4fd3-78e1-a8b7-a5e7d5fdec11
   harness_version: 2.1.339 (Claude Code)
 history:
 - id: 01a25158-8e13-79b2-b861-9e3ccfb406f1
