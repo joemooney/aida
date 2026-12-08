@@ -27,7 +27,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-08T02:00:11.756871193Z
-modified_at: 2026-12-08T12:46:56.955860132Z
+modified_at: 2026-12-08T13:28:28.740753616Z
 req_type: Bug
 tags:
 - coordination
@@ -476,6 +476,26 @@ comments:
   modified_at: 2026-12-08T11:54:05.165859271Z
   session_id: 01a25561-9b76-7661-9529-4220d0dd6a15
   harness_version: 2.1.339 (Claude Code)
+- id: 01a255d7-63fb-79b2-9f5a-679db90d745d
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: 506476b801130cc888c8407355993f2d0a7cf531. The pending native-lane diff is 360 changed lines, SHA-256 10f9e15b61acda4df0d003aa321997620c013ad052db3edb91637a68063f93a5. Reviewed the merge-base diff and the pending HEAD diff. No untracked additions. Verdict applies to the signed origin-check slice. The original cleanup acceptance criteria are deferred in this Refs-only slice.
+
+    - Slice AC1: [evidence: behavioral-test] PASS for pinned origin and identity coverage. The removed-holder, changed-holder, and stale-tracking-ref regressions in coordination.rs:2513–2529 check peer attribution, byte-for-byte origin preservation, same and alias IDs, force, and a stale tracking ref. The malformed evidence and unrelated scope cases are at coordination.rs:2595. The fetched base is returned at git_ops.rs:2229.
+    - Slice AC2: [evidence: behavioral-test] PASS for own release and death proof. The lease cases at coordination.rs:2532 cover a rejected push, missing or unbound leases, and refusal for live and unreadable leases. The healed-holder case at coordination.rs:2581 confirms that a proven dead holder can be passed without force and that the replacement receipt has a fresh claim identity.
+    - Slice AC3: [evidence: behavioral-test] PASS for unchanged reviewer and retry routing in the slice. The reviewer case at coordination.rs:2595 bypasses the origin-only implementer check. The deterministic push-race case at coordination.rs:2628 places the peer claim between refresh and push and verifies the existing local refusal on retry.
+    - Adversarial pass. Verified shared canonical identity matching, NUL-delimited pathname parsing, full old object IDs, and the zero/one/many changed-path loop. Git read and parse errors refuse admission. The new decision runs inside the existing writer transaction before claim mutation. Force grants no origin exception. Only exact local release evidence or positive death evidence permits admission past an unpublished origin holder. Tests retain all existing assertions. The writer inventory change is limited to the rebase wrapper routing and exact-lease read.
+    - Residual risk. Another store push can publish a removal before a start reads origin. At that point the origin tree carries no old claim to inspect. The prune-stale prerequisite and independent review remain ahead of landing.
+
+    Validation on the signed patch passed 101 coordination tests, 3 core pull/rebase tests, 79 gate-path and command-registry tests, 56 CI guard tests, and 48 FAST gates. Formatting and the structural tests passed. The ratchet manifest matched its 375 tests.
+
+    With the origin check bypassed on a disposable frozen snapshot, the removed-holder, changed-holder and stale-tracking-ref tests each observed an unexpected acquisition, as did the live-lease and removed malformed-claim regressions. The unmodified patch passed all seven. The full baseline result was 2 passed and 5 expected failures, rc 101. The workspace was restored to the tested diff SHA-256.
+  created_at: 2026-12-08T13:28:28.740753616Z
+  modified_at: 2026-12-08T13:28:28.740753616Z
+  session_id: 01a255b1143f
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a25391-7800-7741-8d3f-4328ab68e3de
   author: joe
