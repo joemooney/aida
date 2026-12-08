@@ -1372,10 +1372,6 @@ fn process(
     let journal_name = format!("operation-{checksum}.json");
     let unmarked = matches!(action, Action::Create | Action::Comment) && !intake.profile.inbox;
     const REQUIRES_INBOX: &str = "Create/comment requires a marked inbox; enroll a fresh private clone with --role processor --inbox";
-    anyhow::ensure!(
-        !unmarked || intake.private.read(&journal_name)?.is_some(),
-        "{REQUIRES_INBOX}"
-    );
     if action != Action::Pending || reconcile {
         // A receipt is published as part of processing, so see every receipt
         // another site already published before deciding anything.
@@ -1383,6 +1379,13 @@ fn process(
         intake.sync()?;
     }
     let files = intake.files()?;
+    let receipt_path = format!("receipts/{checksum}.json");
+    anyhow::ensure!(
+        !unmarked
+            || files.contains_key(&receipt_path)
+            || intake.private.read(&journal_name)?.is_some(),
+        "{REQUIRES_INBOX}"
+    );
     // Verdicts have no processing action in this slice: retained pending data only.
     // trace:STORY-2493 | ai:codex
     let finding = files
@@ -1419,7 +1422,6 @@ fn process(
         )?;
         (value.title, value.body, None)
     };
-    let receipt_path = format!("receipts/{checksum}.json");
     if let Some(bytes) = files.get(&receipt_path) {
         let receipt: Receipt = serde_json::from_slice(bytes)?;
         // A receipt may have won a concurrent publication, or cleanup may
@@ -1582,7 +1584,11 @@ fn process(
                 intake.message_lock.as_ref().unwrap(),
             );
             let (ceiling_key, ceiling_value) = crate::bg_wait_ceiling_env(None);
-            cmd.env("AIDA_STORE", &journal.store)
+            cmd.env_remove("AIDA_STORE")
+                .env(
+                    aida_core::store_locate::INTENT_WRITER_STORE_ENV,
+                    &journal.store,
+                )
                 .env("AIDA_HEADLESS", "1")
                 .envs(crate::headless_wait_envs(ceiling_key, &ceiling_value));
             let body;

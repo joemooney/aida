@@ -597,6 +597,7 @@ fn explicit_create_comment_and_recovery_do_not_repeat_spec_writes() {
     ]);
     good(&out);
     let receipt: Value = serde_json::from_slice(&out.stdout).unwrap();
+    let create_output = out.stdout;
     let receipt_bytes = fs::read(f.intake().join(format!("receipts/{checksum}.json"))).unwrap();
     let wire_receipt: Value = serde_json::from_slice(&receipt_bytes).unwrap();
     let destination = wire_receipt["destination"].as_str().unwrap();
@@ -626,8 +627,10 @@ fn explicit_create_comment_and_recovery_do_not_repeat_spec_writes() {
         "comment",
         "--target",
         destination,
+        "--json",
     ]);
     good(&out);
+    let comment_output = out.stdout;
     let comments = load()
         .get_requirement_unambiguous(destination)
         .unwrap()
@@ -673,6 +676,35 @@ fn explicit_create_comment_and_recovery_do_not_repeat_spec_writes() {
     private
         .write("profile.json", &serde_json::to_vec(&legacy).unwrap())
         .unwrap();
+    let writer = temp.path().join("unexpected-writer");
+    let started = temp.path().join("writer-started");
+    use std::os::unix::fs::PermissionsExt;
+    fs::write(&writer, "#!/bin/sh\ntouch \"$WRITER_STARTED\"\nexit 1\n").unwrap();
+    fs::set_permissions(&writer, fs::Permissions::from_mode(0o700)).unwrap();
+    let before_replay = f.snapshot();
+    for (digest, action, expected) in [
+        (checksum.as_str(), "create", create_output),
+        (comment_checksum.as_str(), "comment", comment_output),
+    ] {
+        let mut args = vec!["intent", "process", digest, "--action", action, "--json"];
+        if action == "comment" {
+            args.extend(["--target", destination]);
+        }
+        let replay = f
+            .cmd(&args)
+            .env("AIDA_BIN", &writer)
+            .env("WRITER_STARTED", &started)
+            .output()
+            .unwrap();
+        good(&replay);
+        assert_eq!(replay.stdout, expected);
+        assert!(private
+            .read(&format!("operation-{digest}.json"))
+            .unwrap()
+            .is_none());
+    }
+    assert!(!started.exists());
+    assert_eq!(f.snapshot(), before_replay);
     let retry = [
         "intent",
         "process",
@@ -1822,6 +1854,49 @@ fn tracked_inbox_mark_cannot_admit_a_store_write() {
     good(&home.run(&["intent", "pull"]));
     good(&home.run(&["intent", "process", &checksum, "--action", "pending"]));
     good(&home.run(&["intent", "process", &checksum, "--action", "dismiss"]));
+}
+
+#[test]
+fn inbox_writer_uses_the_checked_store_with_a_trailing_space() {
+    let home = Fixture::new();
+    let sender = Fixture::new();
+    let hub = remote(&home._temp);
+    init_fixture_store(&home);
+    home.git(&["worktree", "move", ".aida-store", ".aida-store "]);
+    home.git(&["clone", "-ox", "-b", "aida-store", ".", ".aida-store"]);
+    let checked = home.root.join(".aida-store ");
+    let decoy = home.root.join(".aida-store");
+    aida_core::work_binding::bootstrap(&decoy).unwrap();
+    let config = home.root.join(".aida/config.toml");
+    let body = fs::read_to_string(&config).unwrap();
+    let key = r#"store_path = ".aida-store""#;
+    fs::write(config, body.replace(key, r#"store_path = ".aida-store ""#)).unwrap();
+    good(&enroll_with_inbox(&home, &hub, true, true));
+    good(&enroll_writer(&sender, &hub, false));
+    let checksum = sender.note("Synthetic path check");
+    good(&sender.publish());
+    good(
+        &home
+            .cmd(&["add", "--title", "Synthetic baseline", "--status", "draft"])
+            .env("AIDA_STORE", &decoy)
+            .output()
+            .unwrap(),
+    );
+    let tip = git(&checked, &["rev-parse", "HEAD"]);
+    let decoy_tip = git(&decoy, &["rev-parse", "HEAD"]);
+    let decoy_status = git(&decoy, &["status", "--short"]);
+    good(&home.run(&["intent", "process", &checksum, "--action", "create"]));
+    assert_ne!(git(&checked, &["rev-parse", "HEAD"]), tip);
+    assert_eq!(git(&decoy, &["rev-parse", "HEAD"]), decoy_tip);
+    assert_eq!(git(&decoy, &["status", "--short"]), decoy_status);
+    let after = home.snapshot();
+    let refused = home
+        .cmd(&["add", "--title", "Synthetic refusal", "--status", "draft"])
+        .env("AIDA_INTENT_WRITER_STORE", checked.join("missing"))
+        .output()
+        .unwrap();
+    bad(&refused, "cannot use the exact checked store path");
+    assert_eq!(home.snapshot(), after);
 }
 
 #[test]

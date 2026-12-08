@@ -147,6 +147,15 @@ pub fn main_entry() {
             }
         }
     }
+    use aida_core::store_locate::{pin_intent_writer_store, INTENT_WRITER_STORE_ENV};
+    if let Err(error) = environment
+        .get(INTENT_WRITER_STORE_ENV)
+        .map(pin_intent_writer_store)
+        .transpose()
+    {
+        eprintln!("Error: {error:#}");
+        std::process::exit(1);
+    }
     // Local observation data must never enter identity/store/telemetry setup.
     // trace:STORY-2479 | ai:codex
     if let Some(result) = crate::observation_envelope::local_entry() {
@@ -595,6 +604,15 @@ pub(crate) fn run(refusal_to_stderr: &mut bool) -> Result<()> {
     // Check for AIDA_SERVER environment variable if --server not specified
     if cli.globals.server.is_none() {
         cli.globals.server = std::env::var("AIDA_SERVER").ok();
+    }
+    if aida_core::store_locate::intent_writer_store().is_some() {
+        anyhow::ensure!(
+            (cli.command.name() == "add"
+                || (cli.command.name() == "comment"
+                    && cli.command.subcommand_name() == Some("add")))
+                && cli.globals.file.is_none(),
+            "Intake writer requires a local create or comment on the checked store"
+        );
     }
 
     enforce_stakeholder_role_capabilities(&mut cli.command)?;

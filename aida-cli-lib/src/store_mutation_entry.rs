@@ -15,9 +15,13 @@ pub(crate) fn entry(
     argv: &[std::ffi::OsString],
     cwd: Option<&Path>,
 ) -> Option<Result<()>> {
+    let exact_store = env.get(aida_core::store_locate::INTENT_WRITER_STORE_ENV);
     match Client::from_environment(env) {
         Ok(None) => None,
         Err(error) => Some(Err(error)),
+        Ok(Some(_)) if exact_store.is_some() => Some(Err(anyhow::anyhow!(
+            "Intake writer requires the exact local store"
+        ))),
         Ok(Some(client)) => Some(
             cwd.context("mediated store cwd unavailable")
                 .and_then(|cwd| {

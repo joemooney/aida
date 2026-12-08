@@ -112,6 +112,9 @@ pub(crate) fn detect_distributed_store() -> Option<std::path::PathBuf> {
 // trace:TASK-3701 | ai:codex
 pub(crate) fn detect_store_and_root() -> Option<(PathBuf, Option<PathBuf>)> {
     use aida_core::store_locate::{self, locate_distributed_store_from_with_roots as locate};
+    if let Some(path) = store_locate::intent_writer_store() {
+        return Some((path, None));
+    }
     aida_store_override()
         .map(|store| (store, None))
         .or_else(|| {
