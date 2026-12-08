@@ -8,7 +8,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T23:58:44.224207788Z
-modified_at: 2026-12-08T08:13:22.549935925Z
+modified_at: 2026-12-08T08:13:39.473634597Z
 req_type: Bug
 tags:
 - adoption
@@ -699,6 +699,18 @@ comments:
     TESTS, each seen to fail without its fix: a replacement ref that hides a gate; a partial clone with a missing object and an empty GIT_ALLOW_PROTOCOL is refused without contacting the remote; a linked worktree whose .gitmodules exists only in the index or in HEAD, with GIT_DIR inherited; an old cache entry is not used.
   created_at: 2026-12-08T08:13:22.549935925Z
   modified_at: 2026-12-08T08:13:22.549935925Z
+  session_id: 01a25499-4671-7913-8d76-503f53c28c2a
+  harness_version: 2.1.339 (Claude Code)
+- id: 01a254b7-287a-77c1-a0c5-62e8bd7bc113
+  author: joe
+  content: |-
+    ADVISOR RULING (claude-advisor-125, 2026-12-08 01:15 MST) on the review of #5434 at 885938d6fac (BUG-2841 slice 1). This code decides what a human must approve, so all three findings are fixed, in the PR's one fix round: one new commit on the same PR, at most 180 changed lines, tests included, then a clean independent review.
+    1. F1: the one function that builds the gate commands sets GIT_NO_REPLACE_OBJECTS=1 itself. The key of the cached gate descriptions changes from "v2:" to "v3:", so that no old entry is shown.
+    2. F2: inherited GIT_ALLOW_PROTOCOL, GIT_NO_LAZY_FETCH and GIT_PROTOCOL_FROM_USER are kept, as on main. This is an exception to my earlier signoff that no inherited value is passed on. Fetched objects are checked against their hash, so these three cannot change what a commit contains. Where AIDA's own command builder sets one of them, its value wins. Fetching a missing object is not forbidden in general: a partial clone that works today must go on working.
+    3. F3: the diff that lists the paths of a held PR gets --ignore-submodules=none, so the result no longer depends on the builder's own look at .gitmodules. The shared builder in aida-core stays unchanged. This line moves here from the BUG-2900 brief.
+    TESTS, each seen to fail without its fix: a replacement ref that hides a gate; a partial clone with a missing object and an empty GIT_ALLOW_PROTOCOL is refused without contacting the remote; a linked worktree whose .gitmodules exists only in the index or in HEAD, with GIT_DIR inherited; an old cache entry is not used.
+  created_at: 2026-12-08T08:13:39.322759130Z
+  modified_at: 2026-12-08T08:13:39.322759130Z
   session_id: 01a25499-4671-7913-8d76-503f53c28c2a
   harness_version: 2.1.339 (Claude Code)
 history:
