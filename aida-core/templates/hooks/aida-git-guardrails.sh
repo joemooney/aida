@@ -20,9 +20,10 @@
 # Another program or function named rm is treated like rm. The search goes three
 # levels below the target and shares one second across the command; on timeout
 # it allows the command. Inside a build tool's folder, such as target, _deps or
-# venv, it protects only the current project. The hook uses the pre-command
-# filesystem, even for conditional deletes. It reduces accidents and is not a
-# security boundary.
+# venv, it protects only the current project and its main checkout. The same
+# holds for a clone that CMake made at <name>-prefix/src/<name>. The hook uses
+# the pre-command filesystem, even for conditional deletes. It reduces accidents
+# and is not a security boundary.
 #
 # Install: add to .claude/settings.json hooks.PreToolUse
 # The hook reads the tool input from stdin as JSON.
@@ -656,8 +657,14 @@ check_recursive_checkout_delete() (
         return 1
     }
     git_folder() { [[ -d "$1/.git" && ! -L "$1/.git" ]]; }
+    # CMake's ExternalProject clones a dependency to <name>-prefix/src/<name> and
+    # keeps its <name>-stamp folder beside it. trace:TASK-4341 | ai:claude
+    cmake_clone() {
+        local name=${1##*/}
+        [[ "$1" == */"$name-prefix/src/$name" && -d "${1%/*}/$name-stamp" ]]
+    }
     real_checkout() {
-        git_folder "$1" &&
+        git_folder "$1" && ! cmake_clone "$1" &&
             ! [[ "${1##*/}" == aida-seat-* && ! -L "$1/.aida" && -f "$1/.aida/seat-clone.toml" && ! -L "$1/.aida/seat-clone.toml" ]]
     }
     checkout() {
