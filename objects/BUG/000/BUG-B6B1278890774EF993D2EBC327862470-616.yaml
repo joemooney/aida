@@ -23,7 +23,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T16:20:35.686266103Z
-modified_at: 2026-12-08T10:06:54.454665661Z
+modified_at: 2026-12-08T10:06:57.538358016Z
 req_type: Bug
 tags:
 - night-shift
@@ -1364,6 +1364,24 @@ comments:
     - Codex, branch bug-2860-bounded-hygiene, base main, one further commit, no force push. This is the PR's ONE fix round. Afterwards a clean independent review; the hold stays until then.
   created_at: 2026-12-08T10:06:47.007032375Z
   modified_at: 2026-12-08T10:06:47.007032375Z
+  session_id: 01a254ea-0add-7e42-b0dc-03aec4ecc016
+  harness_version: 2.1.339 (Claude Code)
+- id: 01a2551e-e336-78b0-888c-f96eeac78516
+  author: joe
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (PR #5444):
+    Verdict: CHANGES REQUESTED
+    Reviewed commit: dd9c1e6f4f81
+    Recorded: 2026-12-08T09:50:00.726717100+00:00
+    Findings:
+    1. Hygiene can overwrite the night-shift tick's durable reap cursor. At session_hygiene.rs:479–487 the new hygiene path writes shift-reap-cursor both at checkpoints and after the pass, outside the shift lock held by shift.rs:3391. On pinned main 0c44b7df396e587028633061d54cc9dc6ca5abf2, hygiene never writes this file. For example, let hygiene finish its old snapshot and pause before its final save. Let a concurrent tick checkpoint a newly listed lease before expensive classification, then resume hygiene: its final empty save erases that tick checkpoint. If the tick is killed during classification, the next tick restarts from the beginning. Use a separate hygiene cursor or serialize both writers across load, checkpoints and final save. Cover the interleaving.
+    2. A failed cursor write silently stops scheduled hygiene reap. With .aida/shift-reap-cursor existing as a directory and an eligible dead lease whose tree is gone, the new callback at session_hygiene.rs:484–486 returns false. session_reap.rs:2703–2720 exits that visit before releasing the lease. The final save also fails, and the failure stays out of the report and advisor route, so a clean project can return success with the lease still present on every run. Pinned main 0c44b7df396e587028633061d54cc9dc6ca5abf2 releases the same lease without accessing this cursor. Preserve fail-closed checkpointing, surface the path and write error, and cover the refused checkpoint through the hygiene entry point.
+    3. The cache-protection snapshot predates the actual lease scan and can drop a newly retained private clone's cache. At session_hygiene.rs:482–496 only the initial inventory is passed to reclaim. Persist a dead private-clone lease for a clean but unmerged seat with an idle cache after that inventory and before reap_quiet lists leases. The scanner can see and keep the clone, but its clone_cache_names observation is discarded at session_reap.rs:2759. The clone is absent from Git's worktree list and reclaim includes only live leases in its owned-name set, so the expired cache can be deleted as an orphan. The same interleaving on pinned main 0c44b7df396e587028633061d54cc9dc6ca5abf2 protects the name from the full reap scan. Refresh the strict ownership inventory at reclaim and retain names seen by the reap scan. Exercise a lease arriving between snapshots.
+    4. Plain aida session reap --yes hides the actionable reason a terminal standalone reviewer was retained. For an exited PR-N reviewer on the recorded head with a terminal PR and a gitignored draft.json, pinned main 0c44b7df396e587028633061d54cc9dc6ca5abf2 classifies it as reapable and prints reap_one's explicit draft path and recovery instructions. The new early skip sets review_pr_terminal false at session_reap.rs:1144–1149 and leaves spec_finished false for the PR-N scope at line 1178. The human output at line 2360 hides that row in the routine unfinished count. Keep the early forge avoidance and make draft holds visible in the human keep section, with a regression test through the command's renderer.
+    5. Follow-up for the new hygiene budget: a lease that enters worktree_status_dirty just before the 70-second deadline can stay in synchronous Git status beyond the deadline before the scanner checks again. session_hygiene.rs:468–471 scopes forge and Git config reads, while session_reap.rs:1122–1151 still reaches ordinary Git subprocesses and later worktree probes. Main's shared Git probes are already unbounded and the original hygiene pass was unbounded, so this is a limitation of the new cutoff rather than a default-branch regression. Bound local classification I/O and cover a deadline during a slow local probe.
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-12-08T10:06:57.334739294Z
+  modified_at: 2026-12-08T10:06:57.334739294Z
   session_id: 01a254ea-0add-7e42-b0dc-03aec4ecc016
   harness_version: 2.1.339 (Claude Code)
 history:
