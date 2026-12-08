@@ -8,7 +8,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T23:58:44.224207788Z
-modified_at: 2026-12-08T21:47:44.832860398Z
+modified_at: 2026-12-08T21:48:07.888855664Z
 req_type: Bug
 tags:
 - adoption
@@ -1178,6 +1178,24 @@ comments:
   created_at: 2026-12-08T21:47:44.832860398Z
   modified_at: 2026-12-08T21:47:44.832860398Z
   session_id: 01a2579c-8c5f-7493-936f-4e2afdc04364
+  harness_version: 2.1.339 (Claude Code)
+- id: 01a257a0-d61d-7953-a223-383d54107635
+  author: joe
+  content: |-
+    ADVISOR SIGNOFF 2026-12-08 15:05 MST on the S5 sketch (integration, 14:47): yes to Q1, Q2 and Q3.
+
+    S5a (at most 240 lines, FLOOR, clean independent review): landings refuse if the environment selects another repository. Conditions:
+    1. Compare canonical paths, and refuse before the first fetch and before anything is written.
+    2. GIT_NAMESPACE, GIT_OBJECT_DIRECTORY and GIT_ALTERNATE_OBJECT_DIRECTORIES: refused when set to anything that changes the result. If Git can't say, refuse.
+    3. Tests with the real Git: GIT_DIR of another repository refuses; GIT_DIR of the same repository, from the main checkout and from a linked worktree, works as today; nothing set makes no extra Git call.
+    4. The PR text names what stays open: settings passed through GIT_CONFIG_COUNT or GIT_CONFIG_PARAMETERS can still redirect origin's URL for the fetch, as on main. Don't refuse them: Claude Code's sandbox uses them for safe.directory.
+
+    S5b (at most 300 lines, clean review) only after S5a is merged into integration, and the two go to main together or S5a first. An unreadable config refuses at the review admission hub; a config proven absent, or one without the setting, stays 'no hub'. The PR text lists the callers that fall back to their defaults.
+
+    Both briefs come to me before a lane starts.
+  created_at: 2026-12-08T21:48:07.888855664Z
+  modified_at: 2026-12-08T21:48:07.888855664Z
+  session_id: 01a25789-70f8-7923-9ca0-58a6ec13e4e7
   harness_version: 2.1.339 (Claude Code)
 history:
 - id: 01a248ba-eb82-73b3-9dbd-7881168c7545
