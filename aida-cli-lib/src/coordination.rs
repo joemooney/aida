@@ -1109,7 +1109,21 @@ fn local_checkout_is_primary(root: &Path) -> Option<bool> {
     if git.is_dir() {
         return Some(true);
     }
-    (git.is_file() && !crate::store_local::is_primary_checkout(root)).then_some(false)
+    if !git.is_file() {
+        return None;
+    }
+    // A main checkout made with --separate-git-dir has a `.git` file too. Only
+    // in a linked worktree do these two folders differ. A path can contain line
+    // breaks, so compare the two halves of the output instead of its lines.
+    // trace:TASK-DBA5AEFA4A8F4B11AE8F4609AC7DD19A-019 | ai:claude
+    let mut cmd = aida_core::git_ops::host_fetch_git_command(root);
+    crate::worktree_gc::scrub_inherited_git_env(&mut cmd);
+    cmd.args(["rev-parse", "--path-format=absolute"])
+        .args(["--git-dir", "--git-common-dir"]);
+    let out = crate::forge_lookup::deadline_output(cmd, std::process::Command::output).ok()?;
+    let (git_dir, common_dir) = out.stdout.split_at(out.stdout.len() / 2);
+    // Git before 2.31 prints the option it does not know.
+    (out.status.success() && git_dir != common_dir && !git_dir.starts_with(b"--")).then_some(false)
 }
 
 /// Read + parse a claim file, if present and well-formed. A missing file or a
@@ -3397,6 +3411,54 @@ mod tests {
         }
 
         // trace:TASK-DBA5AEFA4A8F4B11AE8F4609AC7DD19A-019 | ai:codex
+        // Git's worktree list breaks this name into two lines.
+        let separate = temp.path().join("separate\ncheckout");
+        let out = crate::test_git::git_command()
+            .args(["init", "-q", "--separate-git-dir"])
+            .args([&temp.path().join("git folder"), &separate])
+            .output()
+            .unwrap();
+        assert!(out.status.success(), "{out:?}");
+        assert!(separate.join(".git").is_file());
+        let holder = build_claim(temp.path(), "BUG-2845", &separate, "implementer", false);
+        let refusal = implementer_refusal("BUG-2845", &holder, &claim);
+        assert!(refusal.contains("kind unknown"), "{refusal}");
+        assert!(!refusal.contains(&holder.clone_path), "{refusal}");
+        // Git accepts each of these pointers to a linked worktree's folder.
+        #[cfg(target_os = "linux")]
+        {
+            use std::os::unix::ffi::OsStrExt;
+            let main = temp.path().join(std::ffi::OsStr::from_bytes(b"main-\xff "));
+            std::fs::create_dir(&main).unwrap();
+            crate::test_git::commit_fixture(&main);
+            let linked = temp.path().join("linked-to-bytes");
+            let out = crate::test_git::git_command()
+                .current_dir(&main)
+                .args(["worktree", "add", "--detach"])
+                .arg(&linked)
+                .output()
+                .unwrap();
+            assert!(out.status.success(), "{out:?}");
+            let common = main.join(".git");
+            let admin = common.join("worktrees/linked-to-bytes");
+            std::fs::write(admin.join("commondir"), common.as_os_str().as_bytes()).unwrap();
+            assert_eq!(local_checkout_is_primary(&linked), Some(false));
+            let moved = temp.path().join("moved worktrees");
+            std::fs::rename(common.join("worktrees"), &moved).unwrap();
+            std::os::unix::fs::symlink(&moved, common.join("worktrees")).unwrap();
+            assert_eq!(local_checkout_is_primary(&linked), Some(false));
+            let mut pointer = std::fs::read(linked.join(".git")).unwrap();
+            pointer.splice(pointer.len() - 1.., *b"\r\n");
+            std::fs::write(linked.join(".git"), pointer).unwrap();
+            assert_eq!(local_checkout_is_primary(&linked), Some(false));
+            // Git rejects a folder without HEAD, so nothing is proven.
+            std::fs::remove_file(admin.join("HEAD")).unwrap();
+            let holder = build_claim(temp.path(), "BUG-2845", &linked, "implementer", false);
+            let refusal = implementer_refusal("BUG-2845", &holder, &claim);
+            assert!(refusal.contains("kind unknown"), "{refusal}");
+            assert!(!refusal.contains(&holder.clone_path), "{refusal}");
+        }
+
         let store = primary.join(".aida-store");
         let kind = LockKind::Drain;
         let path = lock_claim_path(&store, kind);
@@ -3405,6 +3467,7 @@ mod tests {
             (primary.as_path(), Some(true), "the primary checkout"),
             (worktree.as_path(), Some(false), "a seat"),
             (temp.path(), None, "a checkout"),
+            (separate.as_path(), None, "a checkout"),
         ] {
             let holder = build_lock_claim(&store, kind, checkout, "queue work", 1800);
             let raw = toml::to_string(&holder).unwrap();
