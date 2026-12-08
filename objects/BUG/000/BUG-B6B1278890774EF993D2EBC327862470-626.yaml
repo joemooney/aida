@@ -24,7 +24,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T16:28:00.527185Z
-modified_at: 2026-12-08T09:50:09.417156608Z
+modified_at: 2026-12-08T10:23:29.440037346Z
 req_type: Bug
 tags:
 - area:mailbox
@@ -469,6 +469,29 @@ comments:
     PRODUCT (2026-12-08 00:14 MST): new checksum of the signed brief brief-BUG-2892-s1c.md: sha256 c8fe2fa89a2cd3b2b4125445399a4864f111b7d37110171410c18e0c8c670e1f (before: 5b7422c5b6da). By the advisor's word of 00:02 MST only one paragraph was appended: scripts/store-writers.toml may be updated when the fast gate asks for it, even where the brief limits the files.
   created_at: 2026-12-08T07:12:22.307113707Z
   modified_at: 2026-12-08T07:12:22.307113707Z
+- id: 01a2552e-0758-78e3-97f2-13516197d9c8
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: 0c44b7df396e587028633061d54cc9dc6ca5abf2 and pending native-lane edits. The merge-base range is empty. The working-tree diff has SHA-256 8a66cf53e3e84e2eb4219ae81bfca4a37cd288463c2990e898383e0b4914d4b0 and changes 193 lines. The diff contains all deliverables.
+
+    - Slice 1c selection and visibility [evidence: behavioral-test]. The snapshot test at aida-cli-lib/src/tests/story_1843_mailbox_view_tests.rs:1288 covers a corrupt direct receipt and excludes archived, acknowledged, legacy-watermark, and unknown-owner role mail. The process test at aida-cli/tests/bug_2615_multinode_mail.rs:151 covers default, unread, peek, and narrowed own inboxes, as well as archive, operator inspection, notices, the normal count, and the 20-message cap with timestamp ties.
+    - Slice 1c no acknowledgement [evidence: behavioral-test]. The process test removes the corrupt receipt and sees the message as ordinary unread mail. The display-only rows at aida-cli-lib/src/mailbox_cmd.rs:735 never enter ACK planning or handshake completion.
+    - AC1: [evidence: behavioral-test] Outside this Refs-only slice. The signed ruling leaves acknowledgement of confirmed rows after incomplete discovery to a later decision.
+    - AC2: [evidence: behavioral-test] Deferred to slice 1d under the signed ruling.
+    - AC3: [evidence: behavioral-test] The process test covers the existing exit 37 for default and unread partial views and exit 0 for peek. The plain archive-only truncation case is deferred to slice 1d.
+    - Skill [evidence: documentation-inspection]. aida-core/templates/skills/aida-read-mail.md:83 explains repeated display and the explicit ID read.
+
+    The deep pass checked exact snapshot ID matching, the existing receipt and delivery decoders with malformed fixtures, zero and multiple rows with tied timestamps, and recovery after a receipt changes. Display starts from the Inbox projection, which filters unknown owners. The command applies the same authorization and post-output acknowledgement path to the ordinary rows. Group rows use the ordinary formatter, including its multiline body rendering.
+
+    The first CLI process run found that the fixture used an inbox flag where the CLI requires a positional name. The fixture now uses the positional syntax and checks the header count independently of the identity aliases printed in it.
+
+    Validation passed on the reviewed diff. The targeted CLI library run passed 79 tests, the standalone CLI gate-path and command-registry run passed 77, the source guards passed 56, and the final process run passed all 3 selected tests. Formatting, the 373-test ratchet selection, the 7 structural-selector tests, and all 48 fast gates passed. Both template targets passed in a writable scratch checkout using the lane-built pack tool. Host publication and independent review follow the native seat exit.
+  created_at: 2026-12-08T10:23:29.440037346Z
+  modified_at: 2026-12-08T10:23:29.440037346Z
+  session_id: 01a2550ef479
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a25158-8e13-79b2-b861-9e3ccfb406f1
   author: joe
