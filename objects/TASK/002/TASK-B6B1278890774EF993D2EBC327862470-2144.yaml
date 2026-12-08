@@ -21,11 +21,14 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T14:42:57.380689577Z
-modified_at: 2026-12-08T23:38:33.211791805Z
+modified_at: 2026-12-08T23:49:52.944219790Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:03ae450d
+- deferred-comment:finding-hash:854df565
+- deferred-comment:finding-hash:9de0bcc3
 - deferred-comment:finding-hash:c420b861
+- deferred-comment:finding-hash:eb889309
 - deferred-comment:finding-hash:ee31a3ad
 - deferred-comment:finding-hash:ee87217f
 - deferred-comment:finding-hash:f6cf4a0e
@@ -654,6 +657,42 @@ comments:
   created_at: 2026-12-08T23:38:33.211788692Z
   modified_at: 2026-12-08T23:38:33.211788692Z
   session_id: 01a257c1833a
+- id: 01a25810-4b3d-7793-9d5f-a6209f596f6a
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:eb889309
+
+    from-review:PR-5526
+    Reviewed sha: 1fcf641700a11ceda13af49bc8a9e4a177ac6aa1
+
+    Deferred follow-up F1 (TASK-4350). The advisor's slice criterion says ‘An unreadable watch journal does not stop the report on the current red.’ With a saved active red, a second finished red failing the same required check, and a malformed ordinary journal, live_pass at main_watch.rs:1848–1855 returns from pass(..)? before reaching the new tolerance in main_watch_fix_report.rs:325–342. The ordinary watch's joined/record path at main_watch.rs:999, :1030–1040 and :652–673 saves red_merge as pending and then fails reading the journal. Subsequent passes stop flushing that pending event at :799–803. Expected one independently proved fix_item_due with an unknown opening count. Observed by source trace: no report step or due event. The new test at story_2897_fix_report_tests.rs:1023 drives step directly and bypasses this path. Cover the production sequencing while preserving the ordinary watch's error, saved state and mail behavior. Pinned main 1b07c15ba9c5da45e3ceb8609ea5d86e7868c07d has the same early return on ordinary-pass failure, so this is an incomplete fix without a regression against main.
+  created_at: 2026-12-08T23:49:52.573088638Z
+  modified_at: 2026-12-08T23:49:52.573088638Z
+  session_id: 01a2580c9b4b
+- id: 01a25810-4bf4-73f3-8993-798df8d2f0d4
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:854df565
+
+    from-review:PR-5526
+    Reviewed sha: 1fcf641700a11ceda13af49bc8a9e4a177ac6aa1
+
+    Deferred follow-up F2 (TASK-4350). The advisor's slice criterion says ‘Without a usable commit time, the duration ends when the report first noticed the end, not when it proved it.’ In main_watch_fix_report.rs:382–407 the changed fallback uses closing.noticed for last_green, but the adjacent SHA-less branch-exit path still uses end.at. For a due event at 10:00, a SHA-less end written by the ordinary watch at 10:10, and a report first able to observe that end at 10:20 (for example after a report-journal repair), when branch-exit proof succeeds it reports 600 seconds instead of 1,200. Use the saved notice time for the SHA-less branch-exit path as well and assert the duration in the unreachable test. Pinned main 1b07c15ba9c5da45e3ceb8609ea5d86e7868c07d also used the end timestamp, so this misses part of the stated fallback rule without regressing main.
+  created_at: 2026-12-08T23:49:52.756582785Z
+  modified_at: 2026-12-08T23:49:52.756582785Z
+  session_id: 01a2580c9b4b
+- id: 01a25810-4cb0-78e3-9a1b-d7e16ada4e03
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:9de0bcc3
+
+    from-review:PR-5526
+    Reviewed sha: 1fcf641700a11ceda13af49bc8a9e4a177ac6aa1
+
+    Deferred follow-up F3 (TASK-4350). The new status note conflates proven CI with journal persistence in main_watch_fix_report.rs:412–432 and :525–535. If append_to succeeds and sync_state_dir fails, the journal already contains the event on this pass. For an active due event, the note says ‘could not be checked’ even though both CI reads and the append succeeded. For an old clearance, the blanket context says the end ‘is not proven’ even though proof and append succeeded. State the publication or durability error separately from the evidence result and retain the affected episode SHA. The state_dir_sync cases in report_waits_and_recovers_across_journal_boundaries already exercise retry after an append. Pinned main 1b07c15ba9c5da45e3ceb8609ea5d86e7868c07d likewise emitted a generic failure after the write, so this is a diagnostic follow-up.
+  created_at: 2026-12-08T23:49:52.944215585Z
+  modified_at: 2026-12-08T23:49:52.944215585Z
+  session_id: 01a2580c9b4b
 history:
 - id: 01a250f6-2c6c-7c90-85fe-c6d6b66c080c
   author: joe
