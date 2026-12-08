@@ -13,7 +13,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-20T20:55:07.495815470Z
-modified_at: 2026-12-08T22:21:04.403864413Z
+modified_at: 2026-12-08T22:23:37.064459145Z
 req_type: Task
 tags:
 - admission
@@ -227,6 +227,13 @@ comments:
     Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
   created_at: 2026-12-08T22:21:04.088953114Z
   modified_at: 2026-12-08T22:21:04.088953114Z
+  session_id: 01a257bb-0ba6-7d42-8077-3a8d5a609a41
+  harness_version: 2.1.340 (Claude Code)
+- id: 01a257c1-5354-7e12-8f78-ea25ea7d3ea1
+  author: joe
+  content: 'ADVISOR SIGNOFF 2026-12-08 15:30 MST: brief-TASK-3828-r2.md, sha256 b738ce8157ab, is signed for the fix round of #5517. Both additions are right: one small function chooses between pause and error, and after saving, the journal read under the lock decides. At most 360 changed lines for the whole PR. Order on dell1: after BUG-2841 S5a and BUG-2905. Then one independent review. I read the brief and ran nothing.'
+  created_at: 2026-12-08T22:23:37.064459145Z
+  modified_at: 2026-12-08T22:23:37.064459145Z
   session_id: 01a257bb-0ba6-7d42-8077-3a8d5a609a41
   harness_version: 2.1.340 (Claude Code)
 history:
