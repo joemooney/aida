@@ -6,3 +6,9 @@ last_by:
   vendor: claude
 result: done
 note: Every open PR has a verdict, a lane or a ruling.
+due_since: 2026-12-08T21:48:40.597568323Z
+due_reason: on CronJobFailed:stalled-reviews
+due_failure:
+  trip_id: stalled-reviews@2026-12-08T21:39:09.750213155Z
+  job: stalled-reviews
+  error: 'exit 1: '
