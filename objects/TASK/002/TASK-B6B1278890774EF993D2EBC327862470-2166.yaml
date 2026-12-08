@@ -1,0 +1,30 @@
+id: 01a257c4-b927-79d2-ba08-f00b34ea5df3
+spec_id: TASK-b6b1278890774ef993d2ebc327862470-2166
+title: 'Trusted config S5b: the caller''s environment can''t redirect trusted config reads'
+description: |
+  Slice S5b of the trusted-config sketch on BUG-2841 (signed by the advisor on 2026-12-08). It has its own task because AIDA starts no new branch for BUG-2841 while another PR for it is open. It starts only after slice S5a is merged into integration.
+
+  The functions that read the trusted project config run Git with the caller's environment, so an inherited variable can make them read another repository's config.
+
+  Acceptance criteria
+  1. One function builds all Git commands of trusted_config.rs and removes the inherited GIT_ variables, except the three that only limit what Git may fetch.
+  2. Whether a reference is absent is asked exactly. A broken branch below origin/main no longer stops AIDA from going on to origin/master.
+  3. The review admission hub reports an unreadable config as an error, not as "no hub".
+
+  The signed brief brief-BUG-2841-s5b.md (sha256 a8dfcc1f55d1, limit 480 changed lines) has the details. The rulings on BUG-2841 apply to this task too.
+status: Draft
+priority: High
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-08T22:27:19.975092063Z
+modified_at: 2026-12-08T22:27:19.975092063Z
+req_type: Task
+filed_at:
+  code_sha: 2c4205bf953e5a425fbd14e440882120bdae7df2
+  branch: integration
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: 297174106ce
+  vendor: claude
+  session: 01a257b9-c83e-70c0-b4e3-aca4d9cb5947
+  harness_version: 2.1.340 (Claude Code)
