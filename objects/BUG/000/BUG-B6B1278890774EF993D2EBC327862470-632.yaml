@@ -17,7 +17,7 @@ priority: High
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-08T07:14:16.059998989Z
-modified_at: 2026-12-08T14:09:27.367003205Z
+modified_at: 2026-12-08T15:16:38.928972751Z
 req_type: Bug
 tags:
 - area:review-runner
@@ -56,6 +56,13 @@ comments:
   created_at: 2026-12-08T14:09:27.366999691Z
   modified_at: 2026-12-08T14:09:27.366999691Z
   session_id: 01a255fa0125
+- id: 01a2563a-6b90-7390-aaa6-e8ae5e8e96de
+  author: aida-auto-bump
+  content: |-
+    [aida:refs-landing] 336b6500d477
+    A reference merge (commit 336b6500d477, `(Refs BUG-2901)`) landed while this spec was Approved, so it stays open: a reference completes only a spec the implementer marked Done. If the merged work finished it, mark it Done or Completed; otherwise the remaining slices keep it open.
+  created_at: 2026-12-08T15:16:38.928964496Z
+  modified_at: 2026-12-08T15:16:38.928964496Z
 history:
 - id: 01a2548d-96af-78d1-8afc-76b1c4f571fa
   author: joe
