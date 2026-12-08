@@ -19,7 +19,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T22:07:31.534330947Z
-modified_at: 2026-12-08T09:36:41.918529959Z
+modified_at: 2026-12-08T09:53:12.643736205Z
 req_type: Task
 tags:
 - machinery
@@ -49,6 +49,22 @@ comments:
     PRODUCT (2026-12-08 00:05 MST): new checksum of the signed brief brief-TASK-4340.md: sha256 5e5583757bae2a2823fe3efb581686937de2cbee3f8d77f43559dbf7b6bb8777 (before: 1d180778ba0f). By the advisor's word of 00:02 MST only one paragraph was appended: scripts/store-writers.toml may be updated when the fast gate asks for it, even where the brief limits the files.
   created_at: 2026-12-08T07:03:31.717833222Z
   modified_at: 2026-12-08T07:03:31.717833222Z
+- id: 01a25512-4e9c-7740-98dd-8e4c85a3f25d
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+    Reviewed HEAD: 334a833bce7190346002ab113f53cc4955ff12db. Reviewed origin/main...HEAD, then the two uncommitted files against HEAD and origin/integration. The branch has no commits ahead of origin/integration and no untracked additions.
+
+    - AC1: [evidence: behavioral-test] `task_4340_locked_worktree_refuses_review_until_unlocked` covers refusal with the Git cause, no launch, retained branch and registration, and successful launch after unlock. The origin/main implementation drops this Git error and continues to launch.
+    - AC2: [evidence: behavioral-test] The direct already-removed and missing-checkout-with-staged-work tests distinguish an absent registration from a retained one.
+    - AC3: [evidence: behavioral-test] The locked-worktree test checks that the hold is already on the ledger when dispatch refuses.
+    - AC4: [evidence: behavioral-test] The existing mailbox refusal test is untouched and queued separately. The first baseline run hit a sandbox-only mail writer scan refusal, so the lock fixture now uses a shared mailbox and reaches Git directly.
+
+    Adversarial pass checked unregistered folders, checkout absence with a staged index, shell quoting for paths, the two dispatch candidates, and unchanged mail refusal routing. Error propagation stops at the first failed cleanup before branch deletion or launch. The existing guarded removal call keeps its single force flag. No additional authority paths were added. Refined the recovery text to cover errors reported after the removal step, such as incomplete mail settlement. The registration check applies when the helper is invoked. Dispatch's existing absent-path candidate filter is outside this slice. Formatting, structural checks and the ratchet inventory passed. Launcher gates are in progress.
+  created_at: 2026-12-08T09:53:12.643736205Z
+  modified_at: 2026-12-08T09:53:12.643736205Z
+  session_id: 01a255014faf
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a24d66-9b84-7530-af52-d6e475b0c2d5
   author: dirtlab
