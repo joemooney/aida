@@ -16,12 +16,12 @@ description: |
   Not part of this: a force option, and any change to `seat_clone::destroy`, the salvage or the sandbox command.
 
   About 120 changed lines, tests included. Base: integration. It deletes folders, so it needs a clean independent review before it lands.
-status: NeedsAttention
+status: Approved
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T14:44:33.348417873Z
-modified_at: 2026-12-08T02:07:59.720826882Z
+modified_at: 2026-12-08T02:08:15.334792218Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:243ddbb9
@@ -440,6 +440,13 @@ comments:
   modified_at: 2026-12-08T02:07:59.362492683Z
   session_id: 01a25334-a0fc-70f3-b362-b2185fd5e1e9
   harness_version: 2.1.339 (Claude Code)
+- id: 01a25368-9fe6-76b1-bb0b-c162b67516ab
+  author: joe
+  content: 'Returned from NeedsAttention to Approved via `aida queue rework`. It was punted on: blocked-dependency: Manual publication gate: this brief requires the literal (Refs TASK-b6b1278890774ef993d2ebc327862470-2145) trailer in the commit subject and PR title. Native publication resolves the lease to TASK-4348 and rewrites the trailer even with --canonical-ids. This seat has read-only Git metadata. The protected-folder changes and focused tests are ready in task-2145-dismiss-protect for an integration host to publish with the exact trailer.. No triage reason was given.'
+  created_at: 2026-12-08T02:08:15.334790536Z
+  modified_at: 2026-12-08T02:08:15.334790536Z
+  session_id: 01a25334-a0fc-70f3-b362-b2185fd5e1e9
+  harness_version: 2.1.339 (Claude Code)
 history:
 - id: 01a250f8-a8e9-7881-9cc7-0491664ab6da
   author: joe
@@ -550,6 +557,15 @@ history:
   - field_name: status
     old_value: InProgress
     new_value: NeedsAttention
+- id: 01a25368-9fe6-76b1-bb0b-c15dfe155b61
+  author: joe
+  timestamp: 2026-12-08T02:08:15.334774576Z
+  session_id: 01a25334-a0fc-70f3-b362-b2185fd5e1e9
+  harness_version: 2.1.339 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: NeedsAttention
+    new_value: Approved
 filed_at:
   code_sha: 35cf1016def7800bd19874026078afb99eea4af5
   branch: main
@@ -559,8 +575,3 @@ filed_at:
   vendor: claude
   session: 01a250ee-b024-74b2-abe2-e33a98dff9fe
   harness_version: 2.1.337 (Claude Code)
-attention_reason:
-  category: blocked-dependency
-  detail: 'Manual publication gate: this brief requires the literal (Refs TASK-b6b1278890774ef993d2ebc327862470-2145) trailer in the commit subject and PR title. Native publication resolves the lease to TASK-4348 and rewrites the trailer even with --canonical-ids. This seat has read-only Git metadata. The protected-folder changes and focused tests are ready in task-2145-dismiss-protect for an integration host to publish with the exact trailer.'
-  raised_by: implementer
-  raised_at: 2026-12-08T01:00:16.919889172Z
