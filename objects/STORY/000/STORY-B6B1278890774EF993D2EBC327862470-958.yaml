@@ -1,0 +1,37 @@
+id: 01a25644-787c-71e0-a9a4-7ac658dec165
+spec_id: STORY-b6b1278890774ef993d2ebc327862470-958
+title: 'Review PR-5473: [AI:claude] chore(integration): mail addresses that reach the agent, gate checks without a shallow file [promotion 123b] (Refs TASK-4334 BUG-2841)'
+description: |
+  Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a1d5e4`) for branch `promote/integration-123b`.
+
+  - PR: <https://github.com/joemooney/aida/pull/5473>
+  - Branch: `promote/integration-123b` → `main`
+
+  ## Slice of (Refs only — not completed by this PR)
+
+  Commit subjects carry `(Refs SPEC-ID)`: this PR is one slice of a spec that a later PR completes. Review this slice against that spec's acceptance criteria.
+
+  - BUG-2841
+  - TASK-4334
+
+  ## Acceptance
+
+  - Generate a structured review prompt with `aida review prompt --pr 5473` and verify each spec's acceptance criteria.
+  - Approve and merge, or request changes by spec id.
+  - Mark this story `completed` once the PR is merged.
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-08T15:27:37.596768707Z
+modified_at: 2026-12-08T15:27:37.596768707Z
+req_type: Story
+filed_at:
+  code_sha: 74e9bc25d408a2a50b37f4fac1683e5229a2b890
+  branch: integration
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: 69550f8d770
+  vendor: claude
+  session: 01a2562e-d2fa-7690-8219-7071843c3969
+  harness_version: 2.1.339 (Claude Code)
