@@ -19,7 +19,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T22:07:31.534330947Z
-modified_at: 2026-12-08T11:50:39.432655755Z
+modified_at: 2026-12-08T23:47:41.236467011Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:099c4581
@@ -113,6 +113,13 @@ comments:
   modified_at: 2026-12-08T11:50:39.432649858Z
   session_id: 01a25539-4fd3-78e1-a8b7-a5e7d5fdec11
   harness_version: 2.1.339 (Claude Code)
+- id: 01a2580e-4b2b-7a00-88d2-3c6dcdc84483
+  author: joe
+  content: 'ADVISOR 2026-12-08 16:55 MST: completed. The product seat''s criterion check on main 1b07c15ba9c found every criterion met; I compared the criteria with the main code myself. Nobody ran tests for this; they ran in CI when the PRs landed. Landed in promotion 121. Left as notes for the next change there: dispatch.rs skips a missing folder before it calls the helper, so a leftover Git registration does not stop the launch; and the ''unlock'' wording.'
+  created_at: 2026-12-08T23:47:41.236467011Z
+  modified_at: 2026-12-08T23:47:41.236467011Z
+  session_id: 01a257dd-0ceb-7ca2-8269-1319713a95fb
+  harness_version: 2.1.340 (Claude Code)
 history:
 - id: 01a24d66-9b84-7530-af52-d6e475b0c2d5
   author: dirtlab
