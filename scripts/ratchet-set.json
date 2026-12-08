@@ -300,7 +300,8 @@
         "story3202_agy_effort_mapping_and_print_timeout",
         "task3955_signed_out_codex_fails_fast_with_the_sign_in_hint",
         "task3670_sandbox_check_probes_a_fixed_true_through_bwrap",
-        "task3972_codex_npm_wrapper_resolves_shared_native_binary_and_maps_api_keys_and_quota"
+        "task3972_codex_npm_wrapper_resolves_shared_native_binary_and_maps_api_keys_and_quota",
+        "bug2901_ac1_owner_and_mode_diagnostics_report_exact_path_mode_owner_and_keep_decisions"
       ],
       "scope": "module"
     },
@@ -772,6 +773,9 @@
       "source": "aida-cli-lib/src/lane_result.rs",
       "tests": [
         "task_3978_no_work_mail_and_doctor_quote_the_terminal_message",
+        "task_3978_explicit_remote_seat_receives_one_no_work_alert",
+        "task_3978_explicit_report_to_overrides_derived_dispatcher",
+        "task_3978_invalid_report_to_refuses_before_setup_and_requires_no_human",
         "task_3978_mailbox_write_failure_preserves_no_work_exit",
         "task_3978_unseated_enrolled_operator_sees_unread_alert",
         "task_3978_unseated_role_never_receives_the_alert_as_a_cohort",

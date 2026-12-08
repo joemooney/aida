@@ -1408,6 +1408,7 @@ mod tests {
         let root = tempfile::tempdir().unwrap();
         let project = root.path();
         let identity = aida_core::proc_identity::ProcIdentity::capture(std::process::id()).unwrap();
+        let now = Utc::now();
         for (id, name, seat) in [
             ("a", Some("worker-01"), Some(" Intake ")),
             ("b", Some(" Worker-02 "), None),
@@ -1415,13 +1416,29 @@ mod tests {
             ("d", Some("worker-04"), Some("intake")),
             ("e", Some("implementer"), None),
             ("f", None, None),
+            ("g", Some("worker-07"), Some("solo")),
+            ("h", Some("worker-08"), Some("dispatch")),
+            ("i", Some("worker-09"), Some("dispatch")),
+            ("j", Some("worker-10"), None),
+            ("k", Some("worker-11"), None),
         ] {
             let mut agent = entry(project, id, name, None);
             agent.pid_start = Some(identity.legacy().start);
             agent.seat = seat.map(str::to_string);
+            agent.last_active_at = now;
             agent.ended_at = (id == "f").then_some(agent.started_at);
+            if matches!(id, "h" | "j") {
+                agent.pid_namespace = agent.pid_namespace.map(|namespace| namespace + 1);
+            }
+            if id == "j" {
+                agent.last_active_at -=
+                    chrono::Duration::seconds(agent_registry::UNOBSERVED_HEARTBEAT_TTL_SECS + 1);
+            }
+            if id == "k" {
+                agent.source = "role-enter".to_string();
+            }
             agent_registry::write_entry(project, &agent).unwrap();
-            if seat.is_some() {
+            if matches!(id, "a" | "h" | "i") {
                 crate::mailbox_resolver::reserve_test_reader(project, &agent);
             }
         }
@@ -1431,14 +1448,14 @@ mod tests {
             &project.join(".aida-store"),
         )
         .unwrap();
-        let ctx = agent_registry::AgentClassifyContext::new(Utc::now(), 30, Vec::new());
+        let ctx = agent_registry::AgentClassifyContext::new(now, 30, Vec::new()).for_display();
         let rows = agent_mail_rows(project, &ctx, &directory, "test-host");
         let json = serde_json::to_value(&rows).unwrap();
         assert_eq!(
             json[0],
             serde_json::json!({
                 "address": "seat:intake", "handle": "worker-01", "role": "implementer",
-                "host": "test-host", "status": "busy"
+                "host": "test-host", "status": "busy", "liveness": "process"
             })
         );
         assert_eq!(
@@ -1447,18 +1464,54 @@ mod tests {
                 .iter()
                 .map(|r| r["address"].as_str().unwrap())
                 .collect::<Vec<_>>(),
-            ["seat:intake", "Worker-02", "-", "seat:intake", "-"]
+            [
+                "seat:intake",
+                "Worker-02",
+                "-",
+                "worker-04",
+                "-",
+                "worker-07",
+                "seat:dispatch",
+                "seat:dispatch"
+            ]
         );
-        for address in ["seat:intake", "Worker-02"] {
+        for row in json.as_array().unwrap() {
+            let address = row["address"].as_str().unwrap();
+            if address == "-" {
+                continue;
+            }
             let resolved = directory.resolve_send(address, false).unwrap();
             assert_eq!(resolved.address, address);
-            if let Some(cohort) = resolved.cohort {
-                assert_eq!(cohort.readers.len(), 2);
+            crate::mailbox_resolver::delivery_sidecar(&resolved, "test-message", 1, true).unwrap();
+            if address.starts_with("seat:") {
+                let handle = row["handle"].as_str().unwrap();
+                let id = match handle {
+                    "worker-01" => "a",
+                    "worker-08" => "h",
+                    "worker-09" => "i",
+                    _ => panic!("unexpected seat holder {handle}"),
+                };
+                let uuid = aida_core::mailbox_identity::reservation_recipient(
+                    &agent_registry::agents_dir(project),
+                    handle,
+                    id,
+                    &[],
+                )
+                .unwrap();
+                assert!(resolved.cohort.unwrap().readers.contains(&uuid));
             }
         }
+        assert_eq!(json[6]["liveness"], "heartbeat");
+        assert_eq!(json[7]["liveness"], "process");
         let table = render_agent_mail_table(&rows).unwrap();
         assert!(table.starts_with("ADDRESS is the value accepted by `aida mailbox send --to`.\n"));
-        assert!(table.contains("seat:intake has 2 live holders. Mail reaches each"));
+        assert!(table.lines().any(|line| {
+            line.starts_with("seat:dispatch")
+                && line.contains("worker-08")
+                && line.ends_with("busy (unverified)")
+        }));
+        assert!(table.contains("Mail to seat:dispatch reaches 2 holders shown with that address."));
+        assert!(!table.contains("Mail to seat:intake"));
         assert!(table.ends_with("Only agents on this host are listed.\n"));
     }
 

@@ -27238,6 +27238,9 @@ Options:
           Headless sessions force `--permission-mode bypassPermissions` and log JSON output under
           `.aida/headless-logs/`. Aliases: `--unattended`, `--headless`.
 
+      --report-to <ADDRESS>
+          Send the no-work alert from a fresh headless lane to seat:<name> or person:<name>
+
       --escalate-blocks
           Under `--no-human=both`: leave a spec parked in Needs Attention when the headless advisor
           escalates its design-fork to a human, and advance the drain (the default). A paused spec
@@ -61383,6 +61386,11 @@ Working on aida itself
         "name": "quiet",
         "takes_value": false,
         "help": "Suppress the end-of-command summary a standalone `aida queue work <PR-N> --role reviewer` prints (verdict, cost, artifact paths). For scripted consumers that read the verdict file `.aida/review-verdicts/PR-N.json` directly. No effect on non-reviewer or orchestrator-driven runs"
+      },
+      {
+        "name": "report-to",
+        "takes_value": true,
+        "help": "Send the no-work alert from a fresh headless lane to seat:<name> or person:<name>"
       },
       {
         "name": "require-head",

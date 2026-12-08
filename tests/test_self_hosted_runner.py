@@ -4,7 +4,10 @@ trace:STORY-2672 | ai:codex
 import functools
 import itertools
 import json
+import os
 from pathlib import Path
+import subprocess
+import tempfile
 from types import SimpleNamespace
 import unittest
 
@@ -664,6 +667,69 @@ class AptBounds(unittest.TestCase):
     """Bound hosted APT steps and preserve short mirror/DNS fetch timeouts.
     trace:BUG-2526 BUG-2668 | ai:codex
     """
+
+    def test_bug_2903_cache_key_rotates_daily_with_a_stable_prefix(self):
+        script = next(step['run'] for step in build_job()['steps']
+                      if step.get('name') == 'Prepare Linux dependency cache')
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            for name, body in {
+                'sudo': 'exit 0',
+                'date': 'test "$*" = "-u +%Y%m%d" || exit 1\necho called >> date-calls\necho "$TEST_DAY"',
+            }.items():
+                stub = root / name
+                stub.write_text(f'#!/bin/sh\n{body}\n')
+                stub.chmod(0o755)
+
+            def prepare(day, packages='ripgrep', image='20261201.1'):
+                output = root / 'output'
+                output.write_text('')
+                (root / 'date-calls').write_text('')
+                env = dict(PATH=f'{root}{os.pathsep}{os.defpath}',
+                           GITHUB_OUTPUT=str(output), RUNNER_ARCH='X64', ImageOS='ubuntu24',
+                           ImageVersion=image, APT_PACKAGES=packages, TEST_DAY=day)
+                subprocess.run(['bash', '-e', '-c', script], cwd=root, env=env, check=True)
+                self.assertEqual((root / 'date-calls').read_text(), 'called\n')
+                return dict(line.split('=', 1) for line in output.read_text().splitlines())
+
+            first = prepare('20261208')
+            second = prepare('20261209')
+            self.assertNotEqual(first['cache-key'], second['cache-key'])
+            prefix = first['cache-prefix']
+            self.assertRegex(prefix, r'^apt-v2-X64-ubuntu24-20261201\.1-[0-9a-f]{64}-$')
+            self.assertEqual(first, {'cache-prefix': prefix, 'cache-key': prefix + '20261208'})
+            self.assertEqual(second, {'cache-prefix': prefix, 'cache-key': prefix + '20261209'})
+            self.assertNotEqual(prepare('20261208', packages='ripgrep jq')['cache-prefix'], prefix)
+            self.assertNotEqual(prepare('20261208', image='20261202.1')['cache-prefix'], prefix)
+
+    def test_bug_2903_autoclean_follows_install_and_warns_on_failure(self):
+        script = next(step['run'] for step in build_job()['steps']
+                      if step.get('name') == 'Install Linux dependencies')
+        # Run the package commands with a stand-in for sudo. The next section
+        # configures kernel namespaces on the disposable CI runner.
+        packages, marker, _ = script.partition('# The mandatory synthetic containment tracer')
+        self.assertTrue(marker)
+        stub = '''sudo() {
+          for arg in "$@"; do
+            case "$arg" in
+              update|install|autoclean) echo "$arg"; test "$arg" != "$FAIL_APT"; return ;;
+            esac
+          done
+          return 1
+        }
+        '''
+        for fail, commands in [('update', ['update']), ('install', ['update', 'install']),
+                               ('autoclean', ['update', 'install', 'autoclean'])]:
+            with self.subTest(fail=fail):
+                result = subprocess.run(['bash', '-e', '-c', stub + packages], capture_output=True,
+                                        text=True, env={'APT_PACKAGES': 'ripgrep', 'FAIL_APT': fail})
+                lines = result.stdout.splitlines()
+                if fail == 'autoclean':
+                    self.assertEqual(result.returncode, 0, result.stderr)
+                    self.assertTrue(lines.pop().startswith('::warning::'))
+                else:
+                    self.assertNotEqual(result.returncode, 0)
+                self.assertEqual(lines, commands)
 
     def steps(self):
         workflow = yaml.safe_load((ROOT / '.github/workflows/ci.yml').read_text())

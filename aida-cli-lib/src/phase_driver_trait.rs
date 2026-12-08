@@ -2984,9 +2984,10 @@ impl auto_complete::PhaseDriver for RealPhaseDriver {
                     why,
                 ))
             }
-            Err(crate::gate::landing_merge::MergeError::Forge(e)) => {
-                return Err(classify_drain_merge_failure(self.lifecycle_forge, pr, &e))
-            }
+            Err(
+                crate::gate::landing_merge::MergeError::Forge(e)
+                | crate::gate::landing_merge::MergeError::Unavailable { error: e, .. },
+            ) => return Err(classify_drain_merge_failure(self.lifecycle_forge, pr, &e)),
         }
         println!(
             "  {} merged PR-{}",

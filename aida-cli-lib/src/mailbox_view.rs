@@ -45,11 +45,12 @@
 use aida_core::mailbox::Message;
 use aida_core::mailbox_lifecycle::ack::{AckCommitted, AckError, AckPlan};
 use aida_core::mailbox_logical::{
-    logical_snapshot, LogicalSnapshot, MailboxContext, Query, ReadEvidence, ReadLimits,
-    ResolvedAudience, SnapshotRecord, SourceErrorCode, SourceKind, SourceStatus,
+    logical_snapshot, CanonicalCoverage, LogicalSnapshot, MailboxContext, Query, ReadEvidence,
+    ReadLimit, ReadLimits, ResolvedAudience, SnapshotRecord, SourceErrorCode, SourceKind,
+    SourceStatus,
 };
 use anyhow::{Context, Result};
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::path::{Path, PathBuf};
 use std::time::{Duration, Instant};
 
@@ -195,20 +196,102 @@ impl OwnMail {
 
     /// One line naming why the view is partial, or `None` when complete.
     pub fn partial_note(&self) -> Option<String> {
+        self.format_partial_note(None)
+    }
+
+    // trace:BUG-2892 | ai:codex
+    pub(crate) fn inbox_partial_note(&self) -> Option<String> {
+        let only_history = self
+            .truncated_history()
+            .is_some_and(|s| !s.retained_inventory_incomplete);
+        if !self.is_partial() || only_history {
+            return self.partial_note();
+        }
+        let places = self.ack_basis.as_ref().map(|(_, snapshot)| {
+            let mut places = Vec::new();
+            let mut add = |place: String, code, limit| {
+                let reason = match limit {
+                    Some(ReadLimit::Time) => "out of time".into(),
+                    Some(ReadLimit::Entries) => "too many entries".into(),
+                    Some(ReadLimit::Bytes) => "too many bytes".into(),
+                    Some(ReadLimit::Worktrees) => "too many worktrees".into(),
+                    None => format!("{code:?}"),
+                };
+                places.push((limit.is_none(), place, reason));
+            };
+            for source in &snapshot.sources {
+                if let SourceStatus::Error(code) = source.status {
+                    let place = match &source.kind {
+                        SourceKind::Local(path) => match path.to_str() {
+                            Some(path) => path.escape_debug().to_string(),
+                            None => format!("{path:?}"),
+                        },
+                        SourceKind::Canonical(_) => "canonical store".into(),
+                    };
+                    add(place, code, source.limit);
+                }
+            }
+            if let CanonicalCoverage::Refused(code) = snapshot.canonical {
+                add("canonical store".into(), code, None);
+            }
+            if let Some(code) = snapshot.inventory_error {
+                add("list of worktrees".into(), code, snapshot.inventory_limit);
+            }
+            if let Some(code) = snapshot.anchor_error {
+                add("receipts".into(), code, snapshot.anchor_limit);
+            }
+            let over_budget = SourceErrorCode::OverBudget;
+            if snapshot.retained_inventory_incomplete {
+                let code = snapshot.retained_open_error.unwrap_or(over_budget);
+                add("retained mail".into(), code, snapshot.retained_limit);
+            }
+            if snapshot.history_truncated {
+                add("older history".into(), over_budget, Some(ReadLimit::Bytes));
+            }
+            places.sort_by_key(|(unlimited, _, _)| *unlimited);
+            let (shown, omitted) = places.split_at(places.len().min(3));
+            let mut text = shown
+                .iter()
+                .map(|(_, place, reason)| format!("{place} ({reason})"))
+                .collect::<Vec<_>>()
+                .join(", ");
+            if !omitted.is_empty() {
+                text.push_str(&format!(" and {} more", omitted.len()));
+                let mut seen: HashSet<_> =
+                    shown.iter().map(|(_, _, reason)| reason.as_str()).collect();
+                let reasons: Vec<_> = omitted
+                    .iter()
+                    .map(|(_, _, reason)| reason.as_str())
+                    .filter(|reason| seen.insert(*reason))
+                    .collect();
+                if !reasons.is_empty() {
+                    text.push_str(&format!(" ({})", reasons.join(", ")));
+                }
+            }
+            text
+        });
+        self.format_partial_note(places.filter(|text| !text.is_empty()))
+    }
+
+    fn format_partial_note(&self, places: Option<String>) -> Option<String> {
         let Coverage::Partial { codes, conflicts } = &self.coverage else {
             return None;
         };
         // History projection is partial even though every unread candidate
         // and replica was discovered. Do not call that a failed source read.
         // trace:BUG-2641 | ai:codex
-        if self.truncated_history().is_some() {
+        if places.is_none() && self.truncated_history().is_some() {
             return Some("mail history partial (OverBudget): older read/archived bodies omitted; unread discovery complete; run `aida mailbox inbox --unread` to read and acknowledge unread mail".into());
         }
         let mut names: Vec<String> = codes.iter().map(|c| format!("{c:?}")).collect();
         names.sort();
         names.dedup();
         let mut parts = Vec::new();
-        if !codes.is_empty() {
+        let exhausted = codes.contains(&SourceErrorCode::OverBudget);
+        let show_prune = places.is_some() || !exhausted;
+        if let Some(places) = places {
+            parts.push(places);
+        } else if !codes.is_empty() {
             parts.push(format!(
                 "{} source(s) not fully read ({})",
                 codes.len(),
@@ -224,14 +307,16 @@ impl OwnMail {
         // Archive/gc currently retain payload bytes. Name a working read
         // command, never promise reclamation until STORY-2866 implements it.
         // trace:BUG-2641 | ai:codex
-        let remedy = if codes.contains(&SourceErrorCode::OverBudget) {
+        let eligible = matches!(&self.ack_basis, Some((_, s)) if s.ack_eligible());
+        let remedy = if exhausted && eligible {
             " (run `aida mailbox inbox --unread` to read and acknowledge discovered unread mail; history compaction is not yet available)".to_string()
         } else if codes.iter().any(|c| {
             matches!(
                 c,
                 SourceErrorCode::WorktreeMissing | SourceErrorCode::WorktreePrunable
             )
-        }) {
+        }) && show_prune
+        {
             format!(
                 " (if those worktrees were deleted, `{}` drops them)",
                 crate::mail_retention::PRUNE_COMMAND
