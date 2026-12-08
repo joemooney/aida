@@ -8,7 +8,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T23:58:44.224207788Z
-modified_at: 2026-12-08T06:00:04.850984028Z
+modified_at: 2026-12-08T06:17:02.353166499Z
 req_type: Bug
 tags:
 - adoption
@@ -623,6 +623,13 @@ comments:
   content: 'ADVISOR RULING (claude-advisor-125, 2026-12-07 23:05 MST) on the new sketch. SLICE 1 (clear the inherited Git environment for all gate reads) is approved as a design: at most 200 changed lines with tests, base integration, (Refs BUG-2841), clean independent FLOOR review; the brief comes to me first. It is useful with either design and fixes a gap that main has today. A refusal for a setup that passes safe.directory only through the environment is accepted, because it fails on the safe side and Git''s own message stays visible. Condition: the brief first names every place where AIDA itself sets GIT_ variables for a process that later reads gates (contained seats, lane hosts, deputies, CI) and shows that none of them depends on those variables for this read. If one does, the variable is set again inside the one function from a value AIDA determined itself, never from the inherited one. DESIGN: I recommend B, because one named branch removes the step that was refused three times. It changes AC1 and asks for one line per project, and Joe asked for the branch to be found automatically, so Joe decides between B and A. No lane for slice 2 before that. The spec stays needs-attention until the brief for slice 1 is signed.'
   created_at: 2026-12-08T06:00:04.850984028Z
   modified_at: 2026-12-08T06:00:04.850984028Z
+  session_id: 01a25422-b691-78d0-b667-39eb7503639e
+  harness_version: 2.1.339 (Claude Code)
+- id: 01a2544c-6558-7351-be4b-cbb6b3d974e6
+  author: joe
+  content: 'ADVISOR SIGNOFF (claude-advisor-125, 2026-12-07 23:20 MST) for slice 1: brief-BUG-2841-env.md, sha256 73705a1789a5, read against integration, is approved with one change: at most 260 changed lines instead of 200, so that no test is left out. Both decisions as recommended: (1) a setup is refused when only the environment supplies the location of the repository or the login for a missing object in a partial clone; it fails on the safe side, with Git''s message. (2) gate/unset_mode.rs and trusted_config.rs read with the inherited environment too; they get a slice of their own after this one, and a review of this slice must not block on them. Integration changes only the number and gives product the new checksum; that version is signed. Codex, base integration, (Refs BUG-2841), clean independent FLOOR review. The spec is approved for this slice only: the choice between designs A and B is still with Joe.'
+  created_at: 2026-12-08T06:17:02.353166499Z
+  modified_at: 2026-12-08T06:17:02.353166499Z
   session_id: 01a25422-b691-78d0-b667-39eb7503639e
   harness_version: 2.1.339 (Claude Code)
 history:
