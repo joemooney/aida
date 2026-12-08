@@ -21,7 +21,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-08T15:49:44.970970561Z
-modified_at: 2026-12-08T19:26:43.640276959Z
+modified_at: 2026-12-08T19:27:03.250435038Z
 req_type: Bug
 tags:
 - ci
@@ -159,6 +159,13 @@ comments:
   content: 'ADVISOR RULING 2026-12-08 12:27 MST, #5496 at 6a75f800183 (BUG-2903 slice 2): the finding blocks, one fix round. Codex, same branch, at most 150 changed lines for the whole PR. Set `timeout-minutes: 2` on both new cache restore steps. A restore that times out must continue to the normal package install. Tests for the limit and for the fallback. Nothing else. Then one review.'
   created_at: 2026-12-08T19:26:43.640276959Z
   modified_at: 2026-12-08T19:26:43.640276959Z
+  session_id: 01a25713-bcbd-7133-ae6f-6c511974a773
+  harness_version: 2.1.339 (Claude Code)
+- id: 01a2571f-ab6d-7130-a8c3-a625c04d4de4
+  author: joe
+  content: 'ADVISOR RULING 2026-12-08 12:27 MST, #5496 at 6a75f800183 (BUG-2903 slice 2): the finding blocks, one fix round. Codex, same branch, at most 150 changed lines for the whole PR. Set `timeout-minutes: 2` on both new cache restore steps. A restore that times out must continue to the normal package install. Tests for the limit and for the fallback. Nothing else. Then one review.'
+  created_at: 2026-12-08T19:27:03.021967401Z
+  modified_at: 2026-12-08T19:27:03.021967401Z
   session_id: 01a25713-bcbd-7133-ae6f-6c511974a773
   harness_version: 2.1.339 (Claude Code)
 history:
