@@ -9,9 +9,23 @@
     {
       "at": "2026-12-08T10:47:45.467707484Z",
       "closed_by": "auto-bump"
+    },
+    {
+      "at": "2026-12-08T10:48:18.869244414Z",
+      "closed_by": "auto-bump"
     }
   ],
   "events": [
+    {
+      "ts": "2026-12-08T10:47:05.368706639Z",
+      "spec": "STORY-b6b1278890774ef993d2ebc327862470-953",
+      "kind": {
+        "event": "SpecCompleted",
+        "commit": "",
+        "pr": 5446,
+        "closed_by": "auto-bump"
+      }
+    },
     {
       "ts": "2026-12-08T10:47:40.627705957Z",
       "spec": "STORY-b6b1278890774ef993d2ebc327862470-953",
