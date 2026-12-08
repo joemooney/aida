@@ -15,7 +15,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T04:44:45.530542905Z
-modified_at: 2026-12-08T10:48:01.701861362Z
+modified_at: 2026-12-08T11:04:02.863154029Z
 req_type: Task
 relationships:
 - rel_type: Child
@@ -279,6 +279,12 @@ comments:
   modified_at: 2026-12-08T10:48:01.701861362Z
   session_id: 01a2551238bd
   harness_version: codex-cli 0.167.0
+- id: 01a25553-282f-7dd1-b188-4f3b1db0f7a6
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `emergency-land-held-prs` at head `4426f7f7c844a01cbc71e731ad79e60960ab0348`.'
+  created_at: 2026-12-08T11:04:02.863150762Z
+  modified_at: 2026-12-08T11:04:02.863150762Z
+  session_id: 01a2551238bd
 history:
 - id: 01a24486-766f-7f80-b70d-105d4dc5da05
   author: joe
