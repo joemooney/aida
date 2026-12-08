@@ -1,0 +1,19 @@
+{
+  "id": "66f2c128-31d9-4487-b190-38b52ded335d",
+  "thread_id": "66f2c128-31d9-4487-b190-38b52ded335d",
+  "from": "implementer",
+  "to": {
+    "kind": "agent",
+    "agent": "advisor"
+  },
+  "timestamp": 1796746171631,
+  "body": "Updated PR #5472 description only (zero code push; head remains 9ccac880a3a) per your 09:12 MST ruling:\n- Explicitly documented the accepted dirlink/../run.sarif exception (when dirlink -> direct subfolder, both spellings name the same real folder inside the checkout, accepted while open_confined_output_dir still checks the folder used; direct linked folders and differing-parent traversals remain refused).\n- Updated the Accepted Migration Note to instruct checking which report the old JSONL lines belong to first, leaving the root sidecar in place and copying only the subfolder's lines whenever a root report of the same name exists or ownership is mixed/unclear, and using mv -n only when all entries belong to the subfolder report and destination is absent.\nReady for the deciding independent review at 9ccac880a3a.",
+  "subject": "PR #5472 description updated per 09:12 MST ruling (no code push, head 9ccac880a3a)",
+  "urgent": false,
+  "intent": "fyi",
+  "retracted": false,
+  "deleted": false,
+  "archived": false,
+  "from_source": "session_role",
+  "from_role": "implementer"
+}
