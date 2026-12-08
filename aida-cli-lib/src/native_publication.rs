@@ -30,7 +30,7 @@ struct Declaration {
 }
 
 // Never let a seat-written FIFO, link or oversized file stall the host.
-fn read_json<T: serde::de::DeserializeOwned>(path: &Path) -> Result<T> {
+pub(crate) fn read_json<T: serde::de::DeserializeOwned>(path: &Path) -> Result<T> {
     use std::io::Read;
     use std::os::unix::fs::{MetadataExt, OpenOptionsExt};
     let mut file = std::fs::OpenOptions::new()
@@ -71,6 +71,13 @@ pub(crate) fn resolve_scope(main: &Path, scope: &str) -> Result<String> {
 }
 
 fn resolve_scope_in(store: &aida_core::RequirementsStore, scope: &str) -> Result<String> {
+    Ok(resolve_requirement_in(store, scope)?.display_id()) // canonical-id: persisted publication scope and commit trailer
+}
+
+pub(crate) fn resolve_requirement_in<'a>(
+    store: &'a aida_core::RequirementsStore,
+    scope: &str,
+) -> Result<&'a aida_core::Requirement> {
     let expanded = aida_core::node_alias::expand_or_keep(scope);
     let mut matches = store.requirements.iter().filter(|r| {
         [r.spec_id.as_deref(), r.agreed_id.as_deref()]
@@ -92,7 +99,7 @@ fn resolve_scope_in(store: &aida_core::RequirementsStore, scope: &str) -> Result
         !req.archived && req.status != aida_core::RequirementStatus::Rejected,
         "publication scope `{scope}` is not live"
     );
-    Ok(req.display_id()) // canonical-id: persisted publication scope and commit trailer
+    Ok(req)
 }
 
 fn lease_for_tree(main: &Path, tree: &Path) -> Result<Option<crate::SessionLease>> {
