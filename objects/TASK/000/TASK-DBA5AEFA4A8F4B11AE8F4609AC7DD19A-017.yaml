@@ -22,13 +22,17 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T21:57:48.006192240Z
-modified_at: 2026-12-08T19:31:02.423206146Z
+modified_at: 2026-12-08T20:18:51.221636593Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:041bb06d
+- deferred-comment:finding-hash:52a87f19
 - deferred-comment:finding-hash:76a1948e
+- deferred-comment:finding-hash:811194d0
+- deferred-comment:finding-hash:92b743e1
 - deferred-comment:finding-hash:95dc50b4
 - deferred-comment:finding-hash:dc3c6af0
+- deferred-comment:finding-hash:f73bd181
 - deferred-comment:finding-hash:f89d4e91
 - hooks
 - safety
@@ -573,6 +577,54 @@ comments:
   modified_at: 2026-12-08T19:31:02.423206146Z
   session_id: 01a25713-bcbd-7133-ae6f-6c511974a773
   harness_version: 2.1.339 (Claude Code)
+- id: 01a2574f-1741-70b0-818a-27aedc04bd44
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:52a87f19
+
+    from-review:PR-5505
+    Reviewed sha: 897aeee0b240b257db25b95ec0e636bfa77a43bf
+
+    Deferred follow-up for TASK-4341 ac46e998, “rm -rf <primary> … is blocked with a plain message.” For an ordinary checkout at /srv/project{old}, the unquoted absolute spelling is literal in Bash because the braces contain no comma or sequence. Lines 632 and 573 nevertheless mark the operand expandable and discard the recognized recursive rm. The expected checkout refusal is absent by source inspection. Pinned main 23580d26e323a50f2ff29c7028fa42455daa6077 also allows it. Add a fixture for a valid literal path with a non-expanding brace pair and distinguish it from actual brace expansion, or explicitly document the conservative scanner boundary. https://www.gnu.org/software/bash/manual/html_node/Brace-Expansion.html
+  created_at: 2026-12-08T20:18:50.817873618Z
+  modified_at: 2026-12-08T20:18:50.817873618Z
+  session_id: 01a2574b6632
+- id: 01a2574f-17bf-7d71-9bc7-fd6165a944ca
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:811194d0
+
+    from-review:PR-5505
+    Reviewed sha: 897aeee0b240b257db25b95ec0e636bfa77a43bf
+
+    Deferred follow-up for TASK-4341 ac46e998, “rm -rf <primary> … is blocked with a plain message.” In a complete Bash command that checks [[ -d '/srv/project' ]] and, on success, performs a literal recursive rm of that existing checkout, line 565 marks the entire scan stopped at [[, and line 627 exits before the separate delete can be recognized. Expected refusal of the absolute checkout operand, observed allow by source inspection. Pinned main 23580d26e323a50f2ff29c7028fa42455daa6077 also allows it. Add a fixture for an absolute delete after a simple completed conditional, preserving the existing regex-parentheses safety fixture, or document the broader conditional boundary.
+  created_at: 2026-12-08T20:18:50.943655781Z
+  modified_at: 2026-12-08T20:18:50.943655781Z
+  session_id: 01a2574b6632
+- id: 01a2574f-1847-7a91-bdab-47df2aea9474
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:f73bd181
+
+    from-review:PR-5505
+    Reviewed sha: 897aeee0b240b257db25b95ec0e636bfa77a43bf
+
+    Deferred follow-up for TASK-4341 ac956cd2. The real-hook table at lines 250–260 covers a terminal /.. that rm skips and an ordinary trailing slash. It lacks a protected absolute operand with an internal /../ component, which is the in-scope form of the parent-traversal criterion. Add a positive refusal fixture for that form so a future change to the new physical_dir handling at hook lines 721–725 cannot silently regress it.
+  created_at: 2026-12-08T20:18:51.079299038Z
+  modified_at: 2026-12-08T20:18:51.079299038Z
+  session_id: 01a2574b6632
+- id: 01a2574f-18d5-7231-8228-bcbaadf6abfc
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:92b743e1
+
+    from-review:PR-5505
+    Reviewed sha: 897aeee0b240b257db25b95ec0e636bfa77a43bf
+
+    Deferred documentation follow-up. Both changed parity rows describe protection for absolute literal checkout paths without giving the discovery limit for checkouts outside the current project and its main checkout. The general scan only recognizes real .git directories (hook lines 658–674). A separate ordinary clone using Git's separate-git-dir option has a .git text file and is outside that scan; the existing other-linked-worktree fixture also expects allow. Clarify the real-.git-directory scope in both rows. The hook header should also include the main checkout in its build-folder exception, matching the code at lines 727–728. https://git-scm.com/docs/git-init.html
+  created_at: 2026-12-08T20:18:51.221632044Z
+  modified_at: 2026-12-08T20:18:51.221632044Z
+  session_id: 01a2574b6632
 history:
 - id: 01a24d6f-0e87-7060-b4e7-b931275ce50f
   author: joe
