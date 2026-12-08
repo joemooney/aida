@@ -205,6 +205,8 @@ fn report_protected_target(target: &Path, explicit: bool, error: anyhow::Error) 
 thread_local! {
     pub(crate) static BEFORE_RECHECK: std::cell::RefCell<Option<Box<dyn FnOnce()>>> =
         const { std::cell::RefCell::new(None) };
+    /// Root reads every folder, so a test running as root injects the error.
+    pub(crate) static DENY_READ: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
 }
 
 type DirIdentity = (u64, u64);
@@ -261,7 +263,13 @@ fn judge_target(
         Err(error) if error.kind() == ErrorKind::NotFound => {}
         Err(error) => return Err(error).context("Could not resolve the main .aida-store"),
     }
-    fs::read_dir(&target).context("Could not read the dismissal directory")?;
+    let listing = fs::read_dir(&target);
+    #[cfg(test)]
+    let listing = match DENY_READ.get() {
+        true => Err(ErrorKind::PermissionDenied.into()),
+        false => listing,
+    };
+    listing.context("Could not read the dismissal directory")?;
     match fs::symlink_metadata(target.join(".aida-store")) {
         Ok(meta) => ensure!(!meta.is_dir(), "this folder contains a real .aida-store"),
         Err(error) if error.kind() == ErrorKind::NotFound => {}
