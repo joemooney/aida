@@ -22,7 +22,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T21:57:48.006192240Z
-modified_at: 2026-12-08T13:12:01.662977210Z
+modified_at: 2026-12-08T13:15:14.131125492Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:76a1948e
@@ -462,6 +462,16 @@ comments:
   content: 'ADVISOR RULING on #5452 (TASK-4341), 2026-12-08 06:17 MST, on two limits that the integration seat found by reading 16de9b8adf0. Both are ACCEPTED limits of this hook, besides those of 04:50: it also refuses (1) an rm with the path before the option (rm <checkout> -r), which would delete nothing only with the rm of macOS, and (2) an rm of a path that ends in .., or of a link with a slash at its end, which GNU rm refuses by itself. In both cases a command that would delete nothing is refused, so no work is lost and a person can still run it. The review''s verdict is its own.'
   created_at: 2026-12-08T13:12:01.662977210Z
   modified_at: 2026-12-08T13:12:01.662977210Z
+  session_id: 01a2557f-3c07-7443-ba2d-4ab7161c0eb3
+  harness_version: 2.1.339 (Claude Code)
+- id: 01a255cb-440b-7b71-81b5-a03e6f0b9242
+  author: joe
+  content: |-
+    ADVISOR RULING on #5452 (TASK-4341), 2026-12-08 06:24 MST. The review at 16de9b8adf0 asks for changes. My ruling of 04:50 settled this case in advance: a refusal for another harmless command closes the PR. So it is CLOSED with its branch kept: task-4341-rm-literal at 16de9b8adf0.
+    Correction to my ruling of 06:17: I accepted the two limits because such a command would delete nothing. That is incomplete. In the reviewer's examples (an option after the path with POSIXLY_CORRECT=1, and a path that ends in /.) rm would still delete a second, harmless file, and the hook stops that too. The acceptance is withdrawn, and I do not land this over two p1 findings: the hook decides which commands an agent may run, so it needs a clean review or Joe's own decision.
+    WHAT REMAINS: in practice both examples are rare, nothing is lost by them, and the hook would have stopped the accident of 2026-12-05. I therefore put it to Joe as an open question: land this head as it is with the two limits named in the docs, or leave it closed. No lane, no commit and no further review until Joe answers.
+  created_at: 2026-12-08T13:15:14.131125492Z
+  modified_at: 2026-12-08T13:15:14.131125492Z
   session_id: 01a2557f-3c07-7443-ba2d-4ab7161c0eb3
   harness_version: 2.1.339 (Claude Code)
 history:
