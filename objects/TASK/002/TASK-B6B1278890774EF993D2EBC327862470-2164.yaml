@@ -18,7 +18,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-08T22:25:50.366855860Z
-modified_at: 2026-12-08T23:21:05.260893668Z
+modified_at: 2026-12-08T23:24:31.197975804Z
 req_type: Task
 relationships:
 - rel_type: Child
@@ -81,6 +81,22 @@ comments:
   created_at: 2026-12-08T23:21:05.260889511Z
   modified_at: 2026-12-08T23:21:05.260889511Z
   session_id: 01a257d17a86
+- id: 01a257f9-1575-7290-af09-ce5cb6c9cee1
+  author: joe
+  content: |-
+    ADVISOR RULING 2026-12-08 16:30 MST, S5a (TASK-HOME-2164 = TASK-4367). I read the saved patch and the inventory's own rule; I ran nothing. This replaces the brief's ban on other files under gate/, for this one file only.
+
+    1. S5a may add exactly three entries to the landing_merge.rs list in gate/orchestrator_leaves.rs, each with a one-line reason:
+       aida_core::exec_context::Environment::capture, aida_core::git_ops::host_fetch_git_command, crate::forge_lookup::deadline_output.
+       Reason: the check must see the inherited Git variables, which the gate's own Git helper removes. The new code only adds refusals; it allows no merge that is refused today.
+    2. Cap: 380 changed lines, tests included. Nothing else changes.
+    3. My ruling plus a clean independent review is enough to merge it into integration. It is NOT enough for main: the file says that a list grows only if a human merges the change. A promotion that carries S5a needs Joe's own yes to these three entries, on record here, before it lands. The PR text says so.
+    4. The product seat publishes by hand, no new lane: one commit on current integration with (Refs TASK-4367), the fast gate on the iMac, and on dell1 the targeted landing tests, the gate paths and registry tests, and the must-fail run with the function returning None. Place on dell1: after head-4339r, before TASK-4264 slice B. Then a PR against integration with a hold.
+    5. Then one independent review, which must be clean. S5b keeps waiting until S5a is merged into integration.
+  created_at: 2026-12-08T23:24:31.197975804Z
+  modified_at: 2026-12-08T23:24:31.197975804Z
+  session_id: 01a257dd-0ceb-7ca2-8269-1319713a95fb
+  harness_version: 2.1.340 (Claude Code)
 history:
 - id: 01a257c4-6ec5-7b90-8a96-22e598ea5e80
   author: joe
