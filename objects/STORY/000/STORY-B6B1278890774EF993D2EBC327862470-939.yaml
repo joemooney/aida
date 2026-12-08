@@ -2,59 +2,82 @@ id: 01a253c9-4765-78e2-a9e5-e01a0a64fd50
 spec_id: STORY-b6b1278890774ef993d2ebc327862470-939
 agreed_id: STORY-3686
 title: 'Review PR-5417: [AI:claude] chore(integration): worktree dismiss refuses folders that must never be deleted [promotion 114] (Refs TASK-4348)'
-description: |
-  Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a1d5e4`) for branch `promote/integration-114`.
+description: 'Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a1d5e4`) for branch `promote/integration-114`.
+
 
   - PR: <https://github.com/joemooney/aida/pull/5417>
+
   - Branch: `promote/integration-114` → `main`
+
 
   ## Slice of (Refs only — not completed by this PR)
 
-  Commit subjects carry `(Refs SPEC-ID)`: this PR is one slice of a spec that a later PR completes. Review this slice against that spec's acceptance criteria.
+
+  Commit subjects carry `(Refs SPEC-ID)`: this PR is one slice of a spec that a later PR completes. Review this slice against that spec''s acceptance criteria.
+
 
   - TASK-B6B1278890774EF993D2EBC327862470-2145
+
   - TASK-4348
+
 
   ## Acceptance
 
-  - Generate a structured review prompt with `aida review prompt --pr 5417` and verify each spec's acceptance criteria.
+
+  - Generate a structured review prompt with `aida review prompt --pr 5417` and verify each spec''s acceptance criteria.
+
   - Approve and merge, or request changes by spec id.
+
   - Mark this story `completed` once the PR is merged.
+
+  '
 status: Rejected
 priority: Medium
 owner: ''
 feature: Uncategorized
-created_at: 2026-12-08T03:53:49.669626314Z
-modified_at: 2026-12-08T05:35:28.170087568Z
+created_at: 2026-12-08 03:53:49.669626+00:00
+modified_at: 2026-12-08 05:35:28.170087+00:00
 req_type: Story
 relationships:
 - rel_type:
     custom: covers
   target_id: 01a250f6-adc4-7463-bca8-3107e01d0c49
-  created_at: 2026-12-08T03:54:10.427220994Z
+  created_at: 2026-12-08 03:54:10.427220+00:00
   created_by: joe
 comments:
 - id: 01a25426-55aa-73f2-a0ca-4627558f228e
   author: aida-auto-bump
   content: 'Auto-rejected: PR #5417 closed on the forge without merging.'
-  created_at: 2026-12-08T05:35:28.170238016Z
-  modified_at: 2026-12-08T05:35:28.170238016Z
+  created_at: 2026-12-08 05:35:28.170238+00:00
+  modified_at: 2026-12-08 05:35:28.170238+00:00
+- id: 01a25426-a90f-75b0-a6f7-560b7a0bfadf
+  author: aida-auto-bump
+  content: 'Auto-rejected: PR #5417 closed on the forge without merging.'
+  created_at: 2026-12-08 05:35:49.519685+00:00
+  modified_at: 2026-12-08 05:35:49.519685+00:00
 history:
 - id: 01a253c9-a148-7161-b0b2-e5c28e48acea
   author: joe
-  timestamp: 2026-12-08T03:54:12.680048448Z
+  timestamp: 2026-12-08 03:54:12.680048+00:00
   session_id: 01a25389-96c4-7632-bbab-11c3ec18e315
   harness_version: 2.1.339 (Claude Code)
   changes: []
 - id: 01a2540f-7a6d-7952-a0f4-e3f88d568c7f
   author: joe
-  timestamp: 2026-12-08T05:10:30.253683239Z
+  timestamp: 2026-12-08 05:10:30.253683+00:00
   session_id: 01a253f8-dfdf-72b3-9229-d9a481f779a4
   harness_version: 2.1.339 (Claude Code)
   changes: []
 - id: 01a25426-55aa-73f2-a0ca-4639b7ce90fa
   author: aida-auto-bump
-  timestamp: 2026-12-08T05:35:28.170244218Z
+  timestamp: 2026-12-08 05:35:28.170244+00:00
+  changes:
+  - field_name: status
+    old_value: Draft
+    new_value: Rejected
+- id: 01a25426-a90f-75b0-a6f7-561798fd00b2
+  author: aida-auto-bump
+  timestamp: 2026-12-08 05:35:49.519689+00:00
   changes:
   - field_name: status
     old_value: Draft
