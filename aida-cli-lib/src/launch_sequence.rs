@@ -1,14 +1,14 @@
 // trace:TASK-HOME-2151 | ai:codex
+use aida_core::exec_context::Environment;
 use std::fs::File;
 use std::io::{self, ErrorKind, Read, Write};
 use std::os::fd::{AsRawFd, BorrowedFd, FromRawFd};
 use std::os::unix::process::ExitStatusExt;
 use std::process::{Command, ExitStatus};
-const KEY: &str = "AIDA_LAUNCH_SEQUENCE_FD";
+const KEY: &std::ffi::CStr = c"AIDA_LAUNCH_SEQUENCE_FD";
 pub(crate) const FD: libc::c_int = 198;
 const LIMIT: usize = 200;
 pub(crate) const SIGNALS: [libc::c_int; 3] = [libc::SIGINT, libc::SIGTERM, libc::SIGHUP];
-
 fn signal_set(signals: &[libc::c_int]) -> libc::sigset_t {
     unsafe {
         let mut set = std::mem::zeroed();
@@ -37,7 +37,6 @@ fn pending(set: &libc::sigset_t, tv_nsec: libc::c_long) -> Option<(libc::c_int, 
         (signal > 0).then_some((signal, leader_hangup || sent))
     }
 }
-
 // Run in a dedicated single-threaded process, then call exit. The mask stays
 // set until exit. Build fresh commands with inherited stdio and process group.
 pub(crate) fn run(mut command: impl FnMut(Option<&str>) -> Command) -> io::Result<ExitStatus> {
@@ -50,7 +49,7 @@ pub(crate) fn run(mut command: impl FnMut(Option<&str>) -> Command) -> io::Resul
         let mut launch = command(next);
         let (mut reader, writer) = io::pipe()?;
         rustix::fs::fcntl_setfl(&reader, rustix::fs::OFlags::NONBLOCK)?;
-        launch.env(KEY, FD.to_string());
+        launch.env(KEY.to_str().expect("ASCII key"), FD.to_string());
         if pending(&signals, 0).is_some() {
             return Ok(last);
         }
@@ -89,11 +88,10 @@ fn valid(id: &[u8]) -> bool {
     let allowed = |b: &u8| b.is_ascii_alphanumeric() || *b == b'-';
     !id.is_empty() && id.iter().all(allowed)
 }
-// Call at process startup, before any other threads or child processes.
-pub(crate) fn take_report_pipe() -> Option<File> {
-    let fd = std::env::var(KEY);
-    std::env::remove_var(KEY);
-    (fd.ok()?.parse::<libc::c_int>().ok()? == FD).then_some(())?;
+// SAFETY: call once at startup, with an unowned FD and no concurrent environment access.
+pub(crate) unsafe fn take_report_pipe(env: &Environment) -> Option<File> {
+    let unset = unsafe { libc::unsetenv(KEY.as_ptr()) } == 0;
+    (unset && env.var(KEY.to_str().ok()?).ok()?.parse::<i32>().ok()? == FD).then_some(())?;
     use rustix::fs::{fcntl_getfl, fstat, FileType, OFlags};
     // SAFETY: fcntl checks that the raw descriptor is live before we borrow it.
     unsafe {
@@ -129,16 +127,18 @@ pub(crate) fn exit(status: ExitStatus) -> ! {
     }
     std::process::exit(status.code().expect("terminated child"))
 }
-
 #[cfg(test)]
+#[cfg(target_os = "linux")]
 #[test]
 fn task_home_2151_sequence() {
-    if let Ok(script) = std::env::var("SEQUENCE_FIXTURE") {
+    let env = Environment::capture();
+    if let Ok(script) = env.var("SEQUENCE_FIXTURE") {
         if script == "report" {
-            let mut pipe = take_report_pipe().unwrap();
+            // The exact-test subprocess has no concurrent environment access.
+            let mut pipe = unsafe { take_report_pipe(&env) }.unwrap();
             let mut grandchild = Command::new("bash");
             grandchild.args(["-c", "test ! -e /proc/self/fd/198"]);
-            assert!(std::env::var_os(KEY).is_none());
+            assert!(Environment::capture().get(KEY.to_str().unwrap()).is_none());
             assert!(grandchild.status().unwrap().success());
             unsafe { libc::signal(libc::SIGPIPE, libc::SIG_DFL) };
             let error = report(&mut pipe, "NEXT").unwrap_err();
@@ -147,7 +147,7 @@ fn task_home_2151_sequence() {
         }
         let status = run(|id| {
             let mut cmd = Command::new("bash");
-            cmd.args(["-c", &script, "fixture", id.unwrap_or("")]);
+            cmd.args(["-c", script, "fixture", id.unwrap_or("")]);
             cmd
         });
         exit(status.unwrap());
