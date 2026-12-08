@@ -1,0 +1,37 @@
+id: 01a25424-51ab-7272-8ae1-a6e8ca96f9de
+spec_id: STORY-b6b1278890774ef993d2ebc327862470-943
+title: 'Review PR-5425: [AI:claude] chore(integration): worktree dismiss refuses folders that must never be deleted [promotion 116] (Refs TASK-4348)'
+description: |
+  Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a1d5e4`) for branch `promote/integration-116`.
+
+  - PR: <https://github.com/joemooney/aida/pull/5425>
+  - Branch: `promote/integration-116` → `main`
+
+  ## Slice of (Refs only — not completed by this PR)
+
+  Commit subjects carry `(Refs SPEC-ID)`: this PR is one slice of a spec that a later PR completes. Review this slice against that spec's acceptance criteria.
+
+  - TASK-4348
+  - TASK-B6B1278890774EF993D2EBC327862470-2145
+
+  ## Acceptance
+
+  - Generate a structured review prompt with `aida review prompt --pr 5425` and verify each spec's acceptance criteria.
+  - Approve and merge, or request changes by spec id.
+  - Mark this story `completed` once the PR is merged.
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-08T05:33:16.075031629Z
+modified_at: 2026-12-08T05:33:16.075031629Z
+req_type: Story
+filed_at:
+  code_sha: 3e6bc4ca3ddb18e610494e042df6ee8b7eb50ffa
+  branch: integration
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: 7031031ceb1
+  vendor: claude
+  session: 01a25415-9238-7ef2-9b5e-cf9e6b97eca5
+  harness_version: 2.1.339 (Claude Code)
