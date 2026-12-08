@@ -1,0 +1,31 @@
+id: 01a254dc-9b97-71b2-ab29-942fe3bb16ff
+spec_id: TASK-b6b1278890774ef993d2ebc327862470-2153
+title: 'aida land mode set/reconcile: refuse when the default branch''s config can''t be read, instead of writing the default checks'
+description: |
+  Slice S1 of the trusted_config.rs sketch on BUG-2841 (advisor ruling 2026-12-08 01:55 MST), as its own task so that it does not wait for the lane on BUG-2841.
+
+  `aida land mode set` and `aida land mode reconcile` fetch the default branch and pin its commit. If the config at that commit can't be read or is broken, they go on with the built-in defaults and write the default list of required checks to GitHub's branch protection. A project's own extra checks are dropped that way.
+
+  ## Acceptance criteria
+  - The config exists at the pinned commit but can't be read, does not parse, or has an invalid `[landing] mode`: both commands refuse before they read or write the forge, say why, and say that nothing was changed.
+  - The check list that the command would write is set but invalid: the same refusal. An invalid list for the other mode does not stop the command.
+  - No config file at that commit: the defaults, as today.
+  - A valid config behaves as today, warnings included.
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-08T08:54:33.623512387Z
+modified_at: 2026-12-08T08:54:33.623512387Z
+req_type: Task
+tags:
+- machinery
+filed_at:
+  code_sha: 1c89e308d0c2b1c66fdc6d90e00a1a929f4f207e
+  branch: integration
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: 0f4d5fff49e
+  vendor: claude
+  session: 01a254db-6c0e-7041-9290-29c8ae085185
+  harness_version: 2.1.339 (Claude Code)
