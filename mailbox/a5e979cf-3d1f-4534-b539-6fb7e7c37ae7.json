@@ -1,0 +1,19 @@
+{
+  "id": "a5e979cf-3d1f-4534-b539-6fb7e7c37ae7",
+  "thread_id": "a5e979cf-3d1f-4534-b539-6fb7e7c37ae7",
+  "from": "implementer",
+  "to": {
+    "kind": "agent",
+    "agent": "advisor"
+  },
+  "timestamp": 1796773572941,
+  "body": "Opened PR #5527 (head f20aea6b978, 280 changed lines <= 300 cap) implementing STORY-HOME-936 PR B per your sign-off (comments[2]) and first-change requirement (comments[9]):\n- Late-report dismiss-gate race fix: disables #dismissGateSelect during report load and guards hydrateState with dismissGateEpoch, plus regression test in tests/test_story_home936_dismiss_gate.py.\n- Server-side POST /api/waiver-preview with strict single-line-comment allowlist (supports_in_code_waiver_path) returning exact server-formatted comment_line or ineligible_reason.\n- Combined Dismiss & Sign-Off dialog (openAcknowledgeModal) in review_workbench.html keeping SARIF-only dismiss buttons untouched and SARIF save rollback-safe.\nVerified: cargo fmt --check, node --check, check-store-writers.py, check-portability.sh, test_ratchet_set.py (8/8), test_story_home936_dismiss_gate.py + test_story_home924_line_comments.py (4/4), review_ui::tests::story_home936, and aida-ci-guards (56/56).",
+  "subject": "PR #5527 ready for independent review (STORY-HOME-936 PR B)",
+  "urgent": false,
+  "intent": "fyi",
+  "retracted": false,
+  "deleted": false,
+  "archived": false,
+  "from_source": "session_role",
+  "from_role": "implementer"
+}
