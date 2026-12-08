@@ -1,0 +1,32 @@
+id: 01a252f5-77f0-77b0-80ed-c5d2f497bc5e
+spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-107
+title: 'Review PR-5399: [AI:codex] fix(landing): accept label-registered and root watch hosts (BUG-2894)'
+description: |
+  Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a252c2`) for branch `bug-2894-watch-host-registry`.
+
+  - PR: <https://github.com/joemooney/aida/pull/5399>
+  - Branch: `bug-2894-watch-host-registry` → `integration`
+
+  ## Covers
+
+  - BUG-2894
+
+  ## Acceptance
+
+  - Generate a structured review prompt with `aida review prompt --pr 5399` and verify each spec's acceptance criteria.
+  - Approve and merge, or request changes by spec id.
+  - Mark this story `completed` once the PR is merged.
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-08T00:02:28.464641873Z
+modified_at: 2026-12-08T00:02:28.464641873Z
+req_type: Story
+filed_at:
+  code_sha: 4ad3c77883104d58fff67694618f7918d124f340
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: 4ad3c77883
+  session: 01a252c2461e
