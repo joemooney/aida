@@ -432,6 +432,8 @@ pub(crate) struct ReapReport {
     // trace:STORY-1043 | ai:codex
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub unshipped_work: Vec<awaiting_you::UnshippedWorkItem>,
+    #[serde(skip)]
+    terminal_reviews: HashSet<String>,
     pub reapable: Vec<ReapRow>,
     pub skipped: Vec<ReapRow>,
     /// Finished sessions whose process is still alive — left in place, but told
@@ -1126,7 +1128,16 @@ fn lease_scanner<'a>(
             worktree,
         };
 
-        let verdict = classify_session_reap(&facts);
+        // trace:BUG-2860 | ai:codex
+        let verdict = match classify_session_reap(&facts) {
+            reap @ ReapVerdict::Reap(_) if has_worktree => {
+                review_draft_retention(project_root, lease).map_or(reap, ReapVerdict::Skip)
+            }
+            verdict => verdict,
+        };
+        if review_pr_terminal {
+            report.terminal_reviews.insert(lease.id.clone());
+        }
         let row = ReapRow {
             session: lease.id.clone(),
             scope: lease.scope.clone(),
@@ -1196,6 +1207,15 @@ fn commits_outside_origin(project_root: &std::path::Path, tip: &str) -> Option<u
         .ok()?;
     out.status.success().then_some(())?;
     String::from_utf8_lossy(&out.stdout).trim().parse().ok()
+}
+
+fn review_draft_retention(root: &std::path::Path, lease: &SessionLease) -> Option<String> {
+    crate::gate::review_authority::review_lease_pr(lease)?;
+    crate::review_draft::unconsumed_draft_retention(
+        root,
+        &lease.worktree_path,
+        crate::gate::ledger::ChangeKey::parse(&lease.scope),
+    )
 }
 
 /// Execute the reap for ONE session: remove the worktree, delete the lease (and
@@ -1277,8 +1297,7 @@ fn reap_one_with_clear_hooks(
             // An unrecorded reviewer draft lives only in this gitignored
             // tree; removing the tree would delete its findings.
             // trace:BUG-2684 | ai:claude
-            if let Some(why) = crate::review_draft::unconsumed_draft_retention(&lease.worktree_path)
-            {
+            if let Some(why) = review_draft_retention(project_root, lease) {
                 return format!("skipped — {why}");
             }
             match crate::merge_hold::preserve_review_worktree_holds(
@@ -1867,7 +1886,7 @@ pub(crate) fn reap_finished_review(
         return Err("its review tree is locked".to_string());
     }
     // trace:BUG-2684 | ai:claude
-    if let Some(why) = crate::review_draft::unconsumed_draft_retention(&lease.worktree_path) {
+    if let Some(why) = review_draft_retention(project_root, lease) {
         return Err(why);
     }
     if worktree_status_dirty(&lease.worktree_path) {
@@ -2658,8 +2677,7 @@ fn reap_quiet_with(
     // is torn down: reaping one must not make a sibling look on-branch (its
     // checkout gone) and so reapable. A later sibling waits for the next pass.
     let mut classified: HashSet<String> = HashSet::new();
-    let mut reapable: std::collections::HashMap<String, Option<String>> =
-        std::collections::HashMap::new();
+    let mut reapable = std::collections::HashMap::new();
     let (expired, pr_terminal) = (&expired, &pr_terminal);
     let mut admit = |next: Option<&str>, progress: &mut ReapProgress| {
         if expired() || !checkpoint(next) {
@@ -2713,18 +2731,26 @@ fn reap_quiet_with(
                     }
                 }
             }
+            let terminal = report.terminal_reviews;
+            progress.kept_reviews.extend(
+                report
+                    .skipped
+                    .into_iter()
+                    .filter(|row| terminal.contains(&row.session))
+                    .map(|row| (row.session, row.scope, row.reason)),
+            );
             reapable.extend(
                 report
                     .reapable
                     .into_iter()
-                    .map(|r| (r.session, r.branch_tip)),
+                    .map(|row| (row.session.clone(), (terminal.contains(&row.session), row))),
             );
             progress.finish("classify", started);
         }
         if expired() {
             return None;
         }
-        let Some(tip) = reapable.remove(&lease.id) else {
+        let Some((terminal, row)) = reapable.remove(&lease.id) else {
             return Some(false);
         };
         let Ok(Some(current)) = leases::read_exact_lease(project_root, &lease.id) else {
@@ -2732,11 +2758,16 @@ fn reap_quiet_with(
         };
         progress.next_session = Some(listed.id.clone());
         admit(Some(&current.id), progress).map(|()| {
-            progress
-                .time("teardown", || {
-                    teardown(project_root, &current, tip.as_deref())
-                })
-                .starts_with("reaped")
+            let outcome = progress.time("teardown", || {
+                teardown(project_root, &current, row.branch_tip.as_deref())
+            });
+            let reaped = outcome.starts_with("reaped");
+            if !reaped && terminal {
+                progress
+                    .kept_reviews
+                    .push((row.session, row.scope, outcome));
+            }
+            reaped
         })
     };
     visit_sessions(&leases[start..], &mut progress, expired, visit);
@@ -2759,6 +2790,7 @@ pub(crate) struct ReapProgress {
     pub reaped: usize,
     pub next_session: Option<String>,
     pub(crate) sub_phases: Vec<(&'static str, std::time::Duration)>,
+    pub(crate) kept_reviews: Vec<(String, String, String)>,
 }
 
 impl ReapProgress {

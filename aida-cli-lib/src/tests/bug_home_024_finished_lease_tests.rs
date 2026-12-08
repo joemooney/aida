@@ -287,10 +287,15 @@ fn finished_review(
     assert!(git(&root, &["commit", "-qm", "seed"]).status.success());
     // Like the real clone: per-checkout `.aida/` state is not tracked.
     std::fs::write(root.join(".git/info/exclude"), "/.aida/\n").unwrap();
-    let review = base.join(format!("aida-pr-{pr}"));
+    let lease = review_at(&root, pr);
+    (tmp, root, lease.worktree_path.clone(), lease)
+}
+
+fn review_at(root: &std::path::Path, pr: u32) -> SessionLease {
+    let review = root.parent().unwrap().join(format!("aida-pr-{pr}"));
     let branch = format!("review/pr-{pr}");
     let added = git(
-        &root,
+        root,
         &[
             "worktree",
             "add",
@@ -313,8 +318,88 @@ fn finished_review(
     );
     lease.review_verb = true;
     lease.pr_head_sha = Some(head);
-    write_lease(&root, &lease);
-    (tmp, root, review, lease)
+    write_lease(root, &lease);
+    lease
+}
+#[test]
+fn bug_2860_recorded_drafts_scan_reap_and_report() {
+    use crate::gate::ledger::{self, EventBody, GateEvent};
+    use crate::review_draft::LaunchDraft;
+    use serde_json::json;
+    use std::fs;
+    if crate::test_env::run_path_isolated_test() {
+        return;
+    }
+    let _trust = crate::test_env::EnvVarGuard::set("AIDA_TRUST_PID_NAMESPACE", "1");
+    let _writers = aida_core::mailbox_lifecycle::activation::test_writer_scan(true);
+    let (_tmp, root, review, lease) = finished_review(3160);
+    let kept = review_at(&root, 3161);
+    let head = lease.pr_head_sha.as_deref().unwrap();
+    let launch = || LaunchDraft::prepare_local(&review, 3160, head.into()).unwrap();
+    let draft = launch();
+    let body = json!({"version":1,"pr":3160,"reviewed_sha":head,
+        "verdict":"approved","summary":"full review","findings":[]});
+    draft.place(&body.to_string());
+    let name = draft.path().parent().unwrap().file_name().unwrap();
+    let record = json!({"reviewer_draft":{"launch":name.to_str().unwrap()},
+        "verdict":"approved","reviewed_sha":head,"summary":"full review"});
+    let record = record.as_object().unwrap().clone();
+    let event = GateEvent::new(3160.into(), EventBody::Verdict { record });
+    let file = ledger::project::event_file(&root, &event);
+    let terminal = |_| Some(true);
+    let scan = || super::scan_reapable_with(&root, terminal);
+    let assert_kept = || assert!(scan().skipped.iter().any(|r| r.session == lease.id));
+    assert_kept();
+    let local = ledger::project::event_file(&review, &event);
+    ledger::record_event(&root, event).unwrap();
+    fs::create_dir_all(local.parent().unwrap()).unwrap();
+    fs::rename(&file, &local).unwrap();
+    assert_kept();
+    fs::rename(local, &file).unwrap();
+    let good = fs::read(&file).unwrap();
+    fs::write(&file, "damaged ledger\n").unwrap();
+    assert_kept();
+    fs::write(&file, good).unwrap();
+    let extra = launch();
+    extra.place(&body.to_string());
+    assert_kept();
+    fs::remove_file(extra.path()).unwrap();
+    let saved = draft.path().with_file_name("saved");
+    fs::rename(draft.path(), &saved).unwrap();
+    std::os::unix::fs::symlink(&saved, draft.path()).unwrap();
+    assert_kept();
+    fs::remove_file(draft.path()).unwrap();
+    fs::hard_link(&saved, draft.path()).unwrap();
+    assert_kept();
+    fs::remove_file(draft.path()).unwrap();
+    let mut changed = body.clone();
+    changed["pr"] = json!(3161);
+    for invalid in ["{malformed}".to_owned(), changed.to_string()] {
+        draft.place(&invalid);
+        assert_kept();
+    }
+    draft.place(&body.to_string());
+    LaunchDraft::prepare_local(&kept.worktree_path, 3161, head.into())
+        .unwrap()
+        .place(&changed.to_string());
+    let report = scan();
+    let ids: Vec<_> = report.reapable.iter().map(|r| &r.session).collect();
+    assert_eq!(ids, [&lease.id]);
+    fs::remove_file(draft.path()).unwrap();
+    draft.place(&changed.to_string());
+    let outcome = super::reap_one(&root, &lease, report.reapable[0].branch_tip.as_deref());
+    assert!(outcome.contains("unrecorded reviewer draft") && review.exists());
+    draft.place(&body.to_string());
+    drop((draft, extra));
+    let progress =
+        super::reap_quiet_with(&root, None, || false, |_| true, super::reap_one, terminal);
+    assert_eq!(progress.reaped, 1, "{progress:?}");
+    assert!(!review.exists() && kept.worktree_path.exists());
+    let output = crate::shift::render_report(&crate::shift::TickReport {
+        reap_kept_reviews: progress.kept_reviews,
+        ..Default::default()
+    });
+    assert!(output.contains("kept review 01a18a60 PR-3161 — it holds an unrecorded reviewer draft"));
 }
 
 fn local_branch_exists(root: &std::path::Path, branch: &str) -> bool {

@@ -279,32 +279,46 @@ impl LaunchDraft {
 }
 
 /// The unconsumed reviewer handoffs (`draft-*/draft.json`) a review checkout
-/// still holds. A recorded draft is renamed to `recorded.json`, so any
-/// `draft.json` left here is a draft the parent never recorded (a failed
-/// recording or a rejected draft) and is the only copy of its findings.
-/// Teardown keeps the checkout while this is non-empty, and treats an
-/// unreadable verdict directory (`Err`) the same way.
+/// still holds. Teardown keeps the checkout when inspection fails.
 // trace:BUG-2684 | ai:claude
+#[cfg(test)]
 pub(crate) fn unconsumed_drafts(worktree: &Path) -> Result<Vec<PathBuf>> {
+    unrecorded_drafts(worktree, |_, _| false)
+}
+
+fn unrecorded_drafts(
+    worktree: &Path,
+    mut recorded: impl FnMut(&std::ffi::OsStr, File) -> bool,
+) -> Result<Vec<PathBuf>> {
+    use std::{ffi::OsStr, os::fd::AsRawFd};
     // Report the same canonical path `LaunchDraft::prepare` handed the reviewer.
     let root = worktree
         .canonicalize()
         .unwrap_or_else(|_| worktree.to_path_buf())
         .join(".aida/review-verdicts");
-    let entries = match std::fs::read_dir(&root) {
-        Ok(entries) => entries,
+    let open = || {
+        let parent = rv::open_verdict_directory(&worktree.join(".aida"))?;
+        rv::open_verdict_entry(&parent, OsStr::new("review-verdicts"), libc::O_DIRECTORY)
+    };
+    let dir = match open() {
+        Ok(dir) => dir,
         Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(Vec::new()),
         Err(e) => return Err(e).with_context(|| format!("cannot inspect {}", root.display())),
     };
     let mut drafts = Vec::new();
-    for entry in entries {
-        let entry = entry.with_context(|| format!("cannot inspect {}", root.display()))?;
-        if !entry.file_name().to_string_lossy().starts_with("draft-") {
+    for entry in std::fs::read_dir(format!("/proc/self/fd/{}", dir.as_raw_fd()))? {
+        let name = entry?.file_name();
+        if !name.as_encoded_bytes().starts_with(b"draft-") {
             continue;
         }
-        let draft = entry.path().join(DRAFT_FILE);
-        match std::fs::symlink_metadata(&draft) {
-            Ok(_) => drafts.push(draft),
+        let launch = rv::open_verdict_entry(&dir, &name, libc::O_DIRECTORY)?;
+        let draft = root.join(&name).join(DRAFT_FILE);
+        match rv::open_verdict_entry(&launch, OsStr::new(DRAFT_FILE), 0) {
+            Ok(file) => {
+                if !recorded(&name, file) {
+                    drafts.push(draft);
+                }
+            }
             Err(e) if e.kind() == std::io::ErrorKind::NotFound => {}
             Err(e) => return Err(e).with_context(|| format!("cannot inspect {}", draft.display())),
         }
@@ -316,8 +330,29 @@ pub(crate) fn unconsumed_drafts(worktree: &Path) -> Result<Vec<PathBuf>> {
 /// `Some(why kept)` when teardown of `worktree` would discard an unrecorded
 /// reviewer draft (or the drafts cannot be inspected); `None` when it holds
 /// none. trace:BUG-2684 | ai:claude
-pub(crate) fn unconsumed_draft_retention(worktree: &Path) -> Option<String> {
-    match unconsumed_drafts(worktree) {
+pub(crate) fn unconsumed_draft_retention(
+    project_root: &Path,
+    worktree: &Path,
+    change: Option<crate::gate::ledger::ChangeKey>,
+) -> Option<String> {
+    use crate::gate::ledger::project::change_verdict_records_checked;
+    let mut records = None;
+    let drafts = unrecorded_drafts(worktree, |name, file| {
+        let matches = || {
+            let draft = parse_draft(&read_bounded(file).ok()?.0).ok()?;
+            let key = change.filter(|key| key.number == draft.pr)?;
+            let launch = name.to_str()?;
+            uuid::Uuid::parse_str(launch.strip_prefix("draft-")?).ok()?;
+            let records = records.get_or_insert_with(|| {
+                change_verdict_records_checked(project_root, key).unwrap_or_default()
+            });
+            Some(records.iter().any(|record| {
+                rv::complete_draft_matches_record(&draft.facts(), launch, &draft.summary, record)
+            }))
+        };
+        matches() == Some(true)
+    });
+    match drafts {
         Ok(drafts) if drafts.is_empty() => None,
         Ok(drafts) => Some(format!(
             "it holds an unrecorded reviewer draft at {}; record it (or remove it deliberately) before the checkout can be removed",

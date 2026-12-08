@@ -3503,6 +3503,48 @@ fn draft_matches_record(draft: &DraftFacts<'_>, obj: &JsonObj) -> bool {
         && recorded_meta == metadata
 }
 
+// trace:BUG-2860 | ai:codex
+pub(crate) fn complete_draft_matches_record(
+    draft: &DraftFacts<'_>,
+    launch: &str,
+    summary: &str,
+    obj: &JsonObj,
+) -> bool {
+    use serde_json::Value;
+    let (texts, details) = finding_values(draft.findings);
+    let text = |key| obj.get(key).and_then(Value::as_str);
+    let has_texts = |v: &Value| v.as_array() == Some(&texts);
+    let same_detail = |(draft, record): (&Value, &Value)| {
+        let Some(fields) = record.as_object() else {
+            return draft == record;
+        };
+        fields.iter().all(|(key, value)| match draft.get(key) {
+            Some(expected) => value == expected,
+            None => matches!(key.as_str(), "disposition" | "rationale"),
+        }) && draft
+            .as_object()
+            .is_none_or(|draft| draft.keys().all(|key| fields.contains_key(key)))
+    };
+    let stamped_launch = obj.get("reviewer_draft").and_then(|v| v.get("launch"));
+    stamped_launch.and_then(Value::as_str) == Some(launch)
+        && text("reviewed_sha") == Some(draft.reviewed_sha)
+        && text("summary") == Some(summary)
+        && matches!(obj.get("unverifiable"), None | Some(Value::Bool(false)))
+        && matches!(obj.get("sweep_pending"), None | Some(Value::Bool(false)))
+        && text("verdict").map(VerdictKind::parse) == Some(VerdictKind::parse(draft.verdict))
+        && obj.get("findings").map_or(texts.is_empty(), has_texts)
+        && obj.get("blocking_findings").is_none_or(has_texts)
+        && obj.get("needs").map_or(draft.needs.is_empty(), |v| {
+            *v == serde_json::json!(draft.needs)
+        })
+        && match obj.get("finding_dispositions") {
+            None => details.iter().all(Value::is_null),
+            Some(stored) => stored.as_array().is_some_and(|stored| {
+                stored.len() == details.len() && details.iter().zip(stored).all(same_detail)
+            }),
+        }
+}
+
 /// A same-launch replay of a delivery-pending barrier delivers the
 /// reviewer's verdict, never the barrier: the barrier is restored to the
 /// record it stands for (its `sweep_pending` removed, its verdict the
@@ -4946,6 +4988,54 @@ mod bug2564_own_handoff_tests {
         let no_grant = candidate(serde_json::json!({"verdict":"approved",
             "reviewer_draft":{"launch":"draft-a"}}));
         assert!(!own.recorded(&no_grant));
+    }
+
+    #[test]
+    fn bug_2860_complete_draft_evidence() {
+        use serde_json::{json, Value};
+        let finding =
+            json!({"text":"first","severity":"minor","disposition":"deferred","class":"style"});
+        let findings = [finding.to_string(), "last finding".into()];
+        let mut draft = DraftFacts {
+            pr: 59,
+            verdict: "request-changes",
+            reviewed_sha: "abcd",
+            findings: &findings,
+            needs: &[],
+        };
+        let mut record = json!({"reviewed_sha":"abcd","reviewer_draft":{"launch":"draft-a"},
+            "summary":"full summary","verdict":"request-changes","findings":["first","last finding"],
+            "sweep_pending":false,"needs":[],"finding_dispositions":[finding,null]});
+        let matches = |draft: &DraftFacts<'_>, obj: &Value| {
+            let obj = obj.as_object().unwrap();
+            complete_draft_matches_record(draft, "draft-a", "full summary", obj)
+        };
+        assert!(matches(&draft, &record));
+        record["finding_dispositions"][0]["rationale"] = "later".into();
+        record["finding_dispositions"][1] = json!({"disposition":"blocking","rationale":"policy"});
+        assert!(matches(&draft, &record));
+        let cases = json!([
+            ["/reviewer_draft/launch", "draft-b"], ["/reviewed_sha", "other"],
+            ["/verdict", "rejected"], ["/summary", "full summar"], ["/sweep_pending", true],
+            ["/needs", ["other"]], ["/findings", ["first"]], ["/findings/1", "last findin"],
+            ["/findings", ["last finding", "first"]],
+            ["/finding_dispositions/0/disposition", "blocking"],
+            ["/finding_dispositions/0/severity", "major"],
+            ["/finding_dispositions/0", {"text":"first","severity":"minor","disposition":"deferred"}],
+            ["/finding_dispositions/1", {"extra":true}], ["/finding_dispositions", [finding]],
+        ]);
+        for case in cases.as_array().unwrap() {
+            let path = case[0].as_str().unwrap();
+            let mut changed = record.clone();
+            *changed.pointer_mut(path).unwrap() = case[1].clone();
+            assert!(!matches(&draft, &changed), "{path}");
+        }
+        let fields = record.as_object_mut().unwrap();
+        fields.remove("finding_dispositions");
+        assert!(!matches(&draft, &record));
+        let plain = ["first".into(), "last finding".into()];
+        draft.findings = &plain;
+        assert!(matches(&draft, &record));
     }
 
     /// A record whose needs differ from the draft's is not this draft's

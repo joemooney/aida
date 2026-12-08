@@ -4254,7 +4254,8 @@ fn review_worktree_retirement(
     // A retained tree may hold the only copy of a reviewer draft the parent
     // failed to record; next-head pickup must not discard it.
     // trace:BUG-2684 | ai:claude
-    if let Some(why) = crate::review_draft::unconsumed_draft_retention(&path) {
+    let change = Some(forge_change_key(forge.forge_kind(), n));
+    if let Some(why) = crate::review_draft::unconsumed_draft_retention(root, &path, change) {
         anyhow::bail!(
             "branch `{branch}` is held by worktree {} before pickup setup. \
              Keep this checkout: {why}.",
@@ -4492,7 +4493,8 @@ fn retained_review_tree(
     {
         return Ok(Some("checkout moved past its recorded review head".into()));
     }
-    if let Some(why) = crate::review_draft::unconsumed_draft_retention(&path) {
+    let change = Some(forge_change_key(forge.forge_kind(), n));
+    if let Some(why) = crate::review_draft::unconsumed_draft_retention(root, &path, change) {
         return Ok(Some(why));
     }
     // BUG-2176: collect this PR's legacy marker onto the ledger before the

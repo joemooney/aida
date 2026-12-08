@@ -1989,6 +1989,8 @@ pub(crate) struct TickReport {
     pub wave_isolation: Option<WaveIsolation>,
     pub reaped: usize,
     pub reap_visited: usize,
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub reap_kept_reviews: Vec<(String, String, String)>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub reap_next_session: Option<String>,
     pub recovered_stale_pid: Option<u32>,
@@ -2615,6 +2617,7 @@ pub(crate) fn tick_core(
         }
         report.reaped = progress.reaped;
         report.reap_visited = progress.visited;
+        report.reap_kept_reviews = progress.kept_reviews;
         report.reap_next_session = progress.next_session;
     }
 
@@ -3552,6 +3555,11 @@ pub(crate) fn render_report(r: &TickReport) -> String {
         ));
     } else if r.reaped > 0 {
         out.push_str(&format!("  reaped {} finished session(s)\n", r.reaped));
+    }
+    for (session, change, reason) in &r.reap_kept_reviews {
+        let short: String = session.chars().take(8).collect();
+        let reason = reason.lines().collect::<Vec<_>>().join(" ");
+        out.push_str(&format!("  kept review {short} {change} — {reason}\n"));
     }
     if let Some(pid) = r.recovered_stale_pid {
         out.push_str(&format!(
