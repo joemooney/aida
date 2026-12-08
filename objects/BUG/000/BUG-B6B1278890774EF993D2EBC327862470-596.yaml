@@ -8,7 +8,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T23:28:11.640918614Z
-modified_at: 2026-12-08T22:19:14.431306017Z
+modified_at: 2026-12-08T22:49:08.530966651Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:02b956b6
@@ -794,6 +794,30 @@ comments:
   modified_at: 2026-12-08T22:14:19.970234478Z
   session_id: 01a25789-70f8-7923-9ca0-58a6ec13e4e7
   harness_version: 2.1.339 (Claude Code)
+- id: 01a257d8-b10b-7082-a3ea-71971f21b51a
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: 481c319bb3e70bc19a7f4c91177ba5213ee0d48c (launcher integration merge), together with the full merge-base diff and the pending native worktree changes. No untracked files enter the commit. BUG-2839 is a Refs-only Part A slice. The original addressability and session-reply criteria are Part B.
+
+    - Round 5 AC1: [evidence: behavioral-test] The digest and local send share the pretty encoder. `bug2839_mailbox_digest_keeps_boundary_message_readable` takes a compact boundary file through digest, complete logical read, idempotence, and retirement (aida-cli-lib/src/tests/story_1843_mailbox_view_tests.rs:119).
+    - Round 5 AC2: [evidence: behavioral-test] `bug2839_sender_stamp_uses_current_session` checks disagreement, exact caller evidence, launcher-only fallback, and a blank SessionStart ID (aida-core/src/mailbox_identity_tests.rs:185).
+    - Round 5 AC3: [evidence: behavioral-test] `bug2839_sender_stamp_checks_replaced_row_handle` replaces the row with its process and session facts intact. Missing and different names refuse a stamp. An unchanged name permits it (aida-core/src/mailbox_identity_tests.rs:210).
+
+    Deep pass
+
+    1. Compared both writers and the reader cap. Encoder output remains pretty JSON and both writers omit the stamp at the same boundary. Session ownership compares the full chosen ID. Handle comparison uses the exact validated spelling from the scan.
+    2. Checked compact and pretty JSON, missing and malformed stamp handling, and empty or whitespace-only registry fields. The compact credit and malformed history charge are deferred by the advisor.
+    3. Checked zero, one, and multiple candidates in the stamping path. The prior CLI coverage exercises the duplicate-row case. The new fixture also reads an unrelated message from the same source and checks the no-op second digest.
+    4. Checked row replacement with a missing or changed name, preserved content across retirement, and the existing no-follow registry read. The cheap oversized-source refusal is deferred by the advisor.
+    5. The stamp producer carries no read or routing authority. Registry ID, PID, vendor, liveness, and ancestry checks still gate stamp emission. The replacement and stale-session tests exercise refusal while the existing reply test exercises routing without consuming the stamp.
+
+    Each mutation failed at its expected assertion (an oversized canonical file, a stamp for the stale ID, and a stamp from a nameless row). All seven changed files matched the saved checksums after restoration. The full PR diff totals 512 changed lines. The first targeted core run passed both tests. Formatting, diff whitespace, seven structural guards, the 380-test ratchet manifest, and all 48 fast gates passed on the restored content. The final Rust suites are submitted through the native lane launcher.
+  created_at: 2026-12-08T22:49:08.530966651Z
+  modified_at: 2026-12-08T22:49:08.530966651Z
+  session_id: 01a257bd19c4
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a24892-de7b-7c52-986e-6e3ae99b116b
   author: joe
