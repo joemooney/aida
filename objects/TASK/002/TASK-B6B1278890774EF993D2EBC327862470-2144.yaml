@@ -21,7 +21,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T14:42:57.380689577Z
-modified_at: 2026-12-08T01:19:26.972188705Z
+modified_at: 2026-12-08T02:55:04.719605009Z
 req_type: Task
 tags:
 - landing
@@ -277,6 +277,15 @@ comments:
   content: 'Lane recovery: no open PR; retained branch `story-2897-s3b-report` at head `605e884921e61c28492b548a2b19e194df5aa9da`.'
   created_at: 2026-12-08T01:19:26.972185388Z
   modified_at: 2026-12-08T01:19:26.972185388Z
+- id: 01a25393-7e0f-7e52-8f58-65c47fa9aaea
+  author: aida-auto-bump
+  content: |-
+    [aida:refs-landing] bae8a611d2ac
+    A reference merge (commit bae8a611d2ac, `(Refs TASK-4350)`) landed while this spec was Approved, so it stays open: a reference completes only a spec the implementer marked Done. If the merged work finished it, mark it Done or Completed; otherwise the remaining slices keep it open.
+  created_at: 2026-12-08T02:55:04.719596390Z
+  modified_at: 2026-12-08T02:55:04.719596390Z
+  session_id: 01a25372-48bb-7143-a737-3e2f382ed60e
+  harness_version: 2.1.339 (Claude Code)
 history:
 - id: 01a250f6-2c6c-7c90-85fe-c6d6b66c080c
   author: joe
