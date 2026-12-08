@@ -1,0 +1,22 @@
+id: 01a25753-147c-7de0-a449-ab65de1a754f
+spec_id: BUG-dba5aefa4a8f4b11ae8f4609ac7dd19a-028
+title: Launch-loop starter sampling admits a same-session adopter before entry
+description: |
+  During TASK-4360's implementer self-review for PR #5498, a process probe on Linux verified that a child subreaper can adopt an orphan while remaining in the same Unix session as that orphan. The probe reported `adopted=True same_session=True`.
+
+  The signed fix round compares the current parent's session, PID, and start ticks at entry to `run`. An adopter in the same session that acquires the loop before its first sample can satisfy those observations. The approved regression covers adoption by a subreaper in a different session before entry, and either session is rejected when adoption occurs after starter capture and changes the identity. The loop has no production caller in this slice.
+
+  Before activating the production loop in slice 2c, establish that the launching topology excludes pre-entry adoption by a same-session subreaper, or add starter evidence established before that adoption can occur. Validate the resulting behavior through the review-authority reader.
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-08T20:23:12.252577610Z
+modified_at: 2026-12-08T20:23:12.252577610Z
+req_type: Bug
+filed_at:
+  aida_version: 0.17.0
+  aida_build_sha: 9555b11c2b
+  vendor: codex
+  session: 01a2573b01c9
+  harness_version: codex-cli 0.167.0
