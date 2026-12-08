@@ -17,12 +17,12 @@ description: |
   Not part of this: where a session starts (B2), publishing (D), and any change for other agents, reviewers, background or headless lanes.
 
   At most 300 changed lines, tests included. If it does not fit, the lane punts instead of publishing half a claim. It changes lease handling, so it needs a clean independent review before it lands. Base: integration.
-status: Approved
+status: InProgress
 priority: High
-owner: ''
+owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T13:39:16.585199772Z
-modified_at: 2026-12-08T00:58:26.930603006Z
+modified_at: 2026-12-08T01:20:15.102575272Z
 req_type: Task
 relationships:
 - rel_type: Child
@@ -84,6 +84,13 @@ history:
   session_id: 01a252d8-e878-7791-9f1f-af1f3aba5c2a
   harness_version: 2.1.339 (Claude Code)
   changes: []
+- id: 01a2533c-acfe-7561-b7ce-40449811a757
+  author: aida-session-start
+  timestamp: 2026-12-08T01:20:15.102572914Z
+  changes:
+  - field_name: status
+    old_value: Approved
+    new_value: InProgress
 filed_at:
   code_sha: 5e77dee0b614a9eb7972477ec23d6221f8b83134
   branch: main
