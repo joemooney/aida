@@ -23,7 +23,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T16:20:35.686266103Z
-modified_at: 2026-12-08T02:37:00.189929411Z
+modified_at: 2026-12-08T02:37:48.125795108Z
 req_type: Bug
 tags:
 - night-shift
@@ -1050,6 +1050,12 @@ comments:
   modified_at: 2026-12-08T02:25:39.524414684Z
   session_id: 01a25372-48bb-7143-a737-3e2f382ed60e
   harness_version: 2.1.339 (Claude Code)
+- id: 01a25383-acdd-7191-80ae-f6ee053fa01d
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `bug-2860-shared-lookup` at head `38f171ecb561fe33e49d941fe5b196146a15a3d2`.'
+  created_at: 2026-12-08T02:37:48.125791865Z
+  modified_at: 2026-12-08T02:37:48.125791865Z
+  session_id: 01a253802493
 history:
 - id: 01a24c2d-cba1-7793-9d60-63807a6b38c8
   author: joe
