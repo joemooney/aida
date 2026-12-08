@@ -14,3 +14,11 @@
   added_at: 2026-12-08T14:42:18.777567497Z
   for_role: reviewer
   added_by_machine: imac
+- user_id: claude-implementer-1087
+  requirement_id: 01a25644-787c-71e0-a9a4-7ac658dec165
+  position: 4000
+  added_by: claude-implementer-1087
+  note: auto-queue retry reused canonical review story; covers 0 specs
+  added_at: 2026-12-08T15:29:08.156671600Z
+  for_role: reviewer
+  added_by_machine: imac
