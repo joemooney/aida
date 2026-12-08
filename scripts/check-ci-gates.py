@@ -810,6 +810,12 @@ def main(argv: list[str] | None = None) -> int:
 
     with contextlib.ExitStack() as stack:
         env = gate_env(root)  # trace:TASK-2772 | ai:claude
+        if args.no_build and env.get("CARGO_HOME"):
+            # The host Cargo wrapper needs a tool path independent of the gate's private HOME.
+            # trace:TASK-3828 | ai:codex
+            cargo = Path(env["CARGO_HOME"]) / "bin" / "cargo"
+            if cargo.is_absolute() and shutil.which(str(cargo)):
+                env.setdefault("AIDA_LIMIT_CARGO", str(cargo))
         if args.tier == "fast":
             env["PATH"] = aida_stub_dir(root, stack) + os.pathsep + env.get("PATH", "")
         # Only the local pre-push gate fails fast on a stall; CI's
