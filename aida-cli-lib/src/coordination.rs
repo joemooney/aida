@@ -1104,10 +1104,20 @@ fn implementer_refusal(scope: &str, holder: &Claim, path: &Path) -> String {
     )
 }
 
+/// Whether `root` is a main checkout (`Some(true)`) or a seat (`Some(false)`).
+/// A refusal prints a seat's path and drops the warning never to delete it, so a
+/// seat needs proof about `root` itself: its own seat-clone marker, or Git
+/// reporting a linked worktree. The name of a folder is no proof.
 // trace:BUG-2845 | ai:codex
+// trace:TASK-DBA5AEFA4A8F4B11AE8F4609AC7DD19A-019 | ai:claude
 fn local_checkout_is_primary(root: &Path) -> Option<bool> {
-    if aida_core::seat_clone_detect::seat_clone_root(root).is_some() {
+    use aida_core::seat_clone_detect::{seat_clone_root, MARKER_RELATIVE};
+    if std::fs::symlink_metadata(root.join(MARKER_RELATIVE)).is_ok_and(|m| m.is_file()) {
         return Some(false);
+    }
+    // In or below something that looks like a seat, without a marker of its own.
+    if seat_clone_root(root).is_some() {
+        return None;
     }
     let git = root.join(".git");
     if git.is_dir() {
@@ -1116,18 +1126,25 @@ fn local_checkout_is_primary(root: &Path) -> Option<bool> {
     if !git.is_file() {
         return None;
     }
-    // A main checkout made with --separate-git-dir has a `.git` file too. Only
-    // in a linked worktree do these two folders differ. A path can contain line
-    // breaks, so compare the two halves of the output instead of its lines.
-    // trace:TASK-DBA5AEFA4A8F4B11AE8F4609AC7DD19A-019 | ai:claude
-    let mut cmd = aida_core::git_ops::host_fetch_git_command(root);
-    crate::worktree_gc::scrub_inherited_git_env(&mut cmd);
-    cmd.args(["rev-parse", "--path-format=absolute"])
-        .args(["--git-dir", "--git-common-dir"]);
-    let out = crate::forge_lookup::deadline_output(cmd, std::process::Command::output).ok()?;
-    let (git_dir, common_dir) = out.stdout.split_at(out.stdout.len() / 2);
-    // Git before 2.31 prints the option it does not know.
-    (out.status.success() && git_dir != common_dir && !git_dir.starts_with(b"--")).then_some(false)
+    // A main checkout made with --separate-git-dir has a `.git` file too. Only in
+    // a linked worktree do these two folders differ. Ask for each on its own: a
+    // path can contain line breaks, and Git before 2.31 has no --path-format.
+    let folder = |option: &str| {
+        let mut cmd = aida_core::git_ops::host_fetch_git_command(root);
+        crate::worktree_gc::scrub_inherited_git_env(&mut cmd);
+        cmd.args(["rev-parse", option]);
+        let out = crate::forge_lookup::deadline_output(cmd, std::process::Command::output).ok()?;
+        let path = out.stdout.strip_suffix(b"\n")?;
+        if !out.status.success() || path.is_empty() {
+            return None;
+        }
+        #[cfg(unix)]
+        let path: &std::ffi::OsStr = std::os::unix::ffi::OsStrExt::from_bytes(path);
+        #[cfg(not(unix))]
+        let path = std::str::from_utf8(path).ok()?;
+        root.join(path).canonicalize().ok()
+    };
+    (folder("--git-dir")? != folder("--git-common-dir")?).then_some(false)
 }
 
 /// Read + parse a claim file, if present and well-formed. A missing file or a
@@ -3766,6 +3783,15 @@ mod tests {
         assert!(out.status.success(), "{out:?}");
         let private = temp.path().join("aida-seat-private");
         std::fs::create_dir_all(private.join(".git")).unwrap();
+        let marker = private.join(aida_core::seat_clone_detect::MARKER_RELATIVE);
+        std::fs::create_dir(marker.parent().unwrap()).unwrap();
+        std::fs::write(marker, "").unwrap();
+        // Only the name of the folder above this main checkout looks like a seat.
+        let backup = temp.path().join("aida-seat-backups/project");
+        std::fs::create_dir_all(&backup).unwrap();
+        crate::test_git::commit_fixture(&backup);
+        let nested = private.join("nested");
+        std::fs::create_dir_all(nested.join(".git")).unwrap();
         let claim = temp.path().join("claim.toml");
         for seat in [&worktree, &private] {
             let holder = build_claim(temp.path(), "BUG-2845", seat, "implementer", false);
@@ -3836,8 +3862,11 @@ mod tests {
         for (checkout, primary_kind, wording) in [
             (primary.as_path(), Some(true), "the primary checkout"),
             (worktree.as_path(), Some(false), "a seat"),
+            (private.as_path(), Some(false), "a seat"),
             (temp.path(), None, "a checkout"),
             (separate.as_path(), None, "a checkout"),
+            (backup.as_path(), None, "a checkout"),
+            (nested.as_path(), None, "a checkout"),
         ] {
             let holder = build_lock_claim(&store, kind, checkout, "queue work", 1800);
             let raw = toml::to_string(&holder).unwrap();
@@ -3863,6 +3892,50 @@ mod tests {
                 assert_eq!(refusal.contains("kind unknown"), primary_kind.is_none());
             }
         }
+    }
+
+    // Git before 2.31 prints an option it does not know, and can answer with a
+    // path relative to the folder it runs in.
+    // trace:TASK-DBA5AEFA4A8F4B11AE8F4609AC7DD19A-019 | ai:claude
+    #[cfg(unix)]
+    #[test]
+    fn task_4339_old_git_still_proves_a_linked_worktree() {
+        if crate::test_env::run_path_isolated_test() {
+            return;
+        }
+        let temp = tempfile::tempdir().unwrap();
+        let (main, linked) = (temp.path().join("main"), temp.path().join("linked"));
+        std::fs::create_dir(&main).unwrap();
+        crate::test_git::commit_fixture(&main);
+        let out = crate::test_git::git_command()
+            .current_dir(&main)
+            .args(["worktree", "add", "--detach"])
+            .arg(&linked)
+            .output()
+            .unwrap();
+        assert!(out.status.success(), "{out:?}");
+        let bin = temp.path().join("bin");
+        std::fs::create_dir(&bin).unwrap();
+        crate::test_exec::write_executable(
+            &bin.join("git"),
+            r#"#!/bin/sh
+PATH=${PATH#*:}
+case "$*" in
+*--path-format=*) echo --path-format=absolute ;;
+*"rev-parse --git-common-dir") echo ../main/.git; exit ;;
+esac
+exec git "$@"
+"#,
+        );
+        let env = aida_core::exec_context::Environment::capture();
+        let path = format!("{}:{}", bin.display(), env.var("PATH").unwrap());
+        let _env = crate::test_env::EnvVarsGuard::set(&[("PATH", &path)]);
+        let store = main.join(".aida-store");
+        let holder = build_lock_claim(&store, LockKind::Drain, &linked, "queue work", 1800);
+        let claim = lock_claim_path(&store, LockKind::Drain);
+        let refusal = lock_refusal_message(LockKind::Drain, &holder, &claim);
+        let seat = format!("seat={}", holder.clone_path);
+        assert!(refusal.contains(&seat), "{refusal}");
     }
 
     #[test]
