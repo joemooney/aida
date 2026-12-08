@@ -10,6 +10,7 @@
 
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
+use std::collections::{BTreeMap, BTreeSet};
 use std::ffi::OsStr;
 use std::io::Read;
 use std::path::Path;
@@ -38,6 +39,7 @@ pub(crate) struct LineCommentsLoadResult {
     pub comments: Vec<LineComment>,
     pub omitted: usize,
     pub warning: Option<String>,
+    pub incomplete: bool,
 }
 
 #[derive(Debug)]
@@ -152,6 +154,7 @@ pub(crate) fn load_line_comments(project_root: &Path, sarif_path: &Path) -> Line
                 comments: Vec::new(),
                 omitted: 1,
                 warning: Some("line comments file could not be read safely".into()),
+                incomplete: true,
             };
         }
     };
@@ -160,6 +163,7 @@ pub(crate) fn load_line_comments(project_root: &Path, sarif_path: &Path) -> Line
             comments: Vec::new(),
             omitted: 1,
             warning: Some("line comments file metadata unavailable".into()),
+            incomplete: true,
         };
     };
     if !meta.file_type().is_file() {
@@ -167,6 +171,7 @@ pub(crate) fn load_line_comments(project_root: &Path, sarif_path: &Path) -> Line
             comments: Vec::new(),
             omitted: 1,
             warning: Some("line comments sidecar is not a regular file".into()),
+            incomplete: true,
         };
     }
 
@@ -179,8 +184,14 @@ pub(crate) fn load_line_comments(project_root: &Path, sarif_path: &Path) -> Line
             comments: Vec::new(),
             omitted: 1,
             warning: Some("failed reading line comments sidecar".into()),
+            incomplete: true,
         };
     }
+    parse_line_comments_bytes(&raw)
+}
+
+// trace:STORY-b6b1278890774ef993d2ebc327862470-924 | ai:antigravity
+pub(crate) fn parse_line_comments_bytes(raw: &[u8]) -> LineCommentsLoadResult {
     let oversized = (raw.len() as u64) > MAX_LINE_COMMENTS_BYTES;
     let slice = if oversized {
         let cap = &raw[..MAX_LINE_COMMENTS_BYTES as usize];
@@ -225,6 +236,70 @@ pub(crate) fn load_line_comments(project_root: &Path, sarif_path: &Path) -> Line
         comments,
         omitted,
         warning,
+        incomplete: oversized || omitted > 0,
+    }
+}
+
+// trace:STORY-b6b1278890774ef993d2ebc327862470-924 | ai:antigravity
+#[allow(dead_code)] // used by STORY-HOME-924 PR 2b-2
+pub(crate) fn serialize_line_comments_jsonl(cs: &[LineComment]) -> String {
+    cs.iter()
+        .filter(|c| is_valid_comment(c))
+        .filter_map(|c| serde_json::to_string(c).ok().map(|s| format!("{s}\n")))
+        .collect()
+}
+
+// trace:STORY-b6b1278890774ef993d2ebc327862470-924 | ai:antigravity
+#[allow(dead_code)] // used by STORY-HOME-924 PR 2b-2
+pub(crate) fn fold_synced_comment(
+    map: &mut BTreeMap<String, LineComment>,
+    bad: &mut BTreeSet<String>,
+    c: LineComment,
+    keep_existing: bool,
+) {
+    if let Some(ex) = map.get_mut(&c.id) {
+        if *ex != c {
+            bad.insert(c.id.clone());
+            let k = |x: &LineComment| serde_json::to_string(x).unwrap_or_default();
+            if !keep_existing && k(&c) < k(ex) {
+                *ex = c;
+            }
+        }
+    } else {
+        map.insert(c.id.clone(), c);
+    }
+}
+
+// trace:STORY-b6b1278890774ef993d2ebc327862470-924 | ai:antigravity
+#[allow(dead_code)] // used by STORY-HOME-924 PR 2b-2
+pub(crate) fn merge_line_comments(
+    synced: &LineCommentsLoadResult,
+    local: LineCommentsLoadResult,
+) -> LineCommentsLoadResult {
+    let (mut map, mut bad) = (BTreeMap::new(), BTreeSet::new());
+    for c in local.comments {
+        map.entry(c.id.clone()).or_insert(c);
+    }
+    for c in &synced.comments {
+        fold_synced_comment(&mut map, &mut bad, c.clone(), true);
+    }
+    let mut comments: Vec<_> = map.into_values().collect();
+    comments.sort_by(|a, b| (&a.timestamp, &a.id).cmp(&(&b.timestamp, &b.id)));
+    let mut w: Vec<String> = synced
+        .warning
+        .iter()
+        .chain(&local.warning)
+        .cloned()
+        .collect();
+    if !bad.is_empty() {
+        let ids: Vec<_> = bad.into_iter().collect();
+        w.push(format!("synced conflict kept local ({})", ids.join(", ")));
+    }
+    LineCommentsLoadResult {
+        comments,
+        omitted: synced.omitted + local.omitted,
+        warning: (!w.is_empty()).then(|| w.join("; ")),
+        incomplete: synced.incomplete || local.incomplete,
     }
 }
 

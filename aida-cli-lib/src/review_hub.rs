@@ -15,6 +15,7 @@
 use crate::forge::{resolve_forge_kind, ForgeKind};
 use crate::forge_lookup::{forge_lookup_output, with_forge_lookup_timeout};
 use crate::forge_observed::{observe_open_github_prs_json, Observed};
+use crate::review_line_comments::{self as rlc, LineComment, LineCommentsLoadResult};
 use crate::review_prepare::{
     handle_review_prepare_in_root, ReviewPrepareArgs, MAX_SARIF_INPUT_BYTES,
 };
@@ -199,7 +200,13 @@ pub(crate) struct SyncReport {
     pub published_files: usize,
     pub total_files: usize,
     pub scopes: Vec<SyncedScopeSummary>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub line_comments_warning: Option<String>,
 }
+
+#[allow(dead_code)] // used by STORY-HOME-924 PR 2b-2
+pub(crate) const SYNC_PUSH_ABORTED_MSG: &str =
+    "active report changed during sync; nothing was published";
 
 /// Normalize a user-provided sync ref into a full, safe Git ref name.
 /// Shorthand like `aida/reviews` maps to orphan branch `refs/heads/aida/reviews`.
@@ -395,10 +402,9 @@ pub(crate) fn list_ref_blobs(root: &Path, ref_or_oid: &str) -> Result<BTreeMap<S
         let meta = std::str::from_utf8(&entry[..tab]).unwrap_or("");
         let path = std::str::from_utf8(&entry[tab + 1..]).unwrap_or("");
         let mut parts = meta.split_whitespace();
-        let _mode = parts.next();
-        let kind = parts.next();
-        let oid = parts.next();
-        if kind == Some("blob") && !path.is_empty() {
+        let (mode, kind, oid) = (parts.next(), parts.next(), parts.next());
+        let bad_lc = path.contains("/line-comments/") && mode != Some("100644");
+        if kind == Some("blob") && !path.is_empty() && !bad_lc {
             if let Some(oid) = oid {
                 out.insert(path.to_string(), oid.to_string());
             }
@@ -626,9 +632,42 @@ pub(crate) fn sync_review_ref(
     extra_files: &BTreeMap<String, Vec<u8>>,
     commit_message: &str,
 ) -> Result<SyncReport> {
+    let mut no = |_: &BTreeMap<String, String>| (BTreeMap::new(), None);
+    sync_review_ref_with_hooks(
+        root,
+        remote,
+        ref_name,
+        pull,
+        push,
+        extra_files,
+        commit_message,
+        &mut no,
+        || true,
+    )
+}
+
+#[cfg(test)]
+type PushHook = std::sync::Arc<dyn Fn(usize) + Send + Sync>;
+#[cfg(test)]
+static SYNC_BEFORE_PUSH_HOOK: std::sync::Mutex<Option<PushHook>> = std::sync::Mutex::new(None);
+
+#[allow(clippy::too_many_arguments)]
+// trace:STORY-b6b1278890774ef993d2ebc327862470-924 | ai:antigravity
+pub(crate) fn sync_review_ref_with_hooks(
+    root: &Path,
+    remote: &str,
+    ref_name: &str,
+    pull: bool,
+    push: bool,
+    extra_files: &BTreeMap<String, Vec<u8>>,
+    commit_message: &str,
+    mut build_dyn: impl FnMut(&BTreeMap<String, String>) -> (BTreeMap<String, Vec<u8>>, Option<String>),
+    mut can_push: impl FnMut() -> bool,
+) -> Result<SyncReport> {
     let norm_ref = normalize_sync_ref(ref_name)?;
     let has_remote = git_has_remote(root, remote);
     let mut published_files = extra_files.len();
+    let mut line_comments_warning = None;
 
     if !extra_files.is_empty() && !push {
         commit_files_to_local_ref(root, &norm_ref, extra_files, commit_message)?;
@@ -689,10 +728,10 @@ pub(crate) fn sync_review_ref(
             has_remote,
             "Git remote `{remote}` is not configured in this repository"
         );
+        let local_oid = git_resolve_ref_oid(root, &norm_ref);
         let mut last_err = None;
-        for _attempt in 0..MAX_PUSH_RETRIES {
+        for attempt in 0..MAX_PUSH_RETRIES {
             let remote_oid = fetch_remote_ref_oid(root, remote, &norm_ref)?;
-            let local_oid = git_resolve_ref_oid(root, &norm_ref);
             let mut merged = BTreeMap::new();
             if let Some(ref roid) = remote_oid {
                 merged.extend(list_ref_blobs(root, roid)?);
@@ -702,10 +741,13 @@ pub(crate) fn sync_review_ref(
                     merged.entry(path).or_insert(oid);
                 }
             }
-            for (path, bytes) in extra_files {
-                let oid = hash_blob_object(root, bytes)?;
-                merged.insert(path.clone(), oid);
+            let (dyn_files, dyn_warn) = build_dyn(&merged);
+            line_comments_warning = dyn_warn;
+            published_files = extra_files.len() + dyn_files.len();
+            for (path, bytes) in extra_files.iter().chain(&dyn_files) {
+                merged.insert(path.clone(), hash_blob_object(root, bytes)?);
             }
+            anyhow::ensure!(can_push(), "{SYNC_PUSH_ABORTED_MSG}");
             if merged.is_empty() {
                 published_files = 0;
                 break;
@@ -736,15 +778,13 @@ pub(crate) fn sync_review_ref(
                 }
                 create_commit_object(root, &merged_tree, &parents, commit_message)?
             };
-            git_run(
-                root,
-                &[
-                    OsStr::new("update-ref"),
-                    OsStr::new(&norm_ref),
-                    OsStr::new(&tip_oid),
-                ],
-            )?;
-            let refspec = format!("{norm_ref}:{norm_ref}");
+            #[cfg(test)]
+            if let Some(cb) = SYNC_BEFORE_PUSH_HOOK.lock().ok().and_then(|g| g.clone()) {
+                cb(attempt);
+            }
+            let _ = attempt;
+            anyhow::ensure!(can_push(), "{SYNC_PUSH_ABORTED_MSG}");
+            let refspec = format!("{tip_oid}:{norm_ref}");
             let push_out = build_host_git_cmd(
                 root,
                 &[
@@ -757,6 +797,12 @@ pub(crate) fn sync_review_ref(
             .output()
             .context("run git push for review sync ref")?;
             if push_out.status.success() {
+                let u = [
+                    OsStr::new("update-ref"),
+                    OsStr::new(&norm_ref),
+                    OsStr::new(&tip_oid),
+                ];
+                git_run(root, &u)?;
                 did_push = true;
                 last_err = None;
                 break;
@@ -796,6 +842,7 @@ pub(crate) fn sync_review_ref(
         published_files,
         total_files,
         scopes,
+        line_comments_warning,
     })
 }
 
@@ -1028,6 +1075,173 @@ pub(crate) fn load_scope_payload(
     Ok((latest_path, sarif_text, fb_combined))
 }
 
+#[allow(dead_code)] // used by STORY-HOME-924 PR 2b-2
+pub(crate) const MAX_SYNCED_LINE_COMMENT_BATCHES: usize = 256;
+#[cfg(test)]
+static SYNCED_LC_GIT_CALLS: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
+#[cfg(test)]
+static SYNCED_LC_TIMEOUT_MS: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(5000);
+
+// trace:STORY-b6b1278890774ef993d2ebc327862470-924 | ai:antigravity
+#[allow(dead_code)] // used by STORY-HOME-924 PR 2b-2
+pub(crate) fn read_scope_line_comments_from_blobs(
+    root: &Path,
+    scope: &str,
+    blobs: &BTreeMap<String, String>,
+) -> LineCommentsLoadResult {
+    use std::io::{BufRead, BufReader, Read};
+    use std::sync::atomic::{AtomicBool, Ordering};
+    let pfx = format!("reviews/{}/line-comments/", sanitize_scope_segment(scope));
+    let mut oids = Vec::new();
+    for (p, o) in blobs {
+        if p.strip_prefix(&pfx)
+            .is_some_and(|f| !f.contains('/') && f.ends_with(".jsonl"))
+        {
+            oids.push(o.as_str());
+        }
+    }
+    if oids.is_empty() {
+        return Default::default();
+    }
+    let cap = MAX_SYNCED_LINE_COMMENT_BATCHES;
+    let (mut cut, mut om) = (oids.len() > cap, oids.len().saturating_sub(cap));
+    let oids = &oids[..oids.len().min(cap)];
+    #[cfg(test)]
+    SYNCED_LC_GIT_CALLS.fetch_add(1, Ordering::SeqCst);
+    let mut cmd = build_host_git_cmd(root, &[OsStr::new("cat-file"), OsStr::new("--batch")]);
+    cmd.stdin(Stdio::piped())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::null());
+    let Ok(mut child) = cmd.spawn() else {
+        return LineCommentsLoadResult {
+            comments: Vec::new(),
+            omitted: oids.len() + om,
+            warning: Some("failed reading synced line comments".into()),
+            incomplete: true,
+        };
+    };
+    #[cfg(test)]
+    let dur = Duration::from_millis(SYNCED_LC_TIMEOUT_MS.load(Ordering::SeqCst));
+    #[cfg(not(test))]
+    let dur = Duration::from_secs(5);
+    let dl = std::time::Instant::now() + dur;
+    let (done, to) = (AtomicBool::new(false), AtomicBool::new(false));
+    let inp: String = oids.iter().map(|o| format!("{o}\n")).collect();
+    let (sin, sout) = (child.stdin.take(), child.stdout.take());
+    let (mut map, mut bad, mut used, mut rd) = (BTreeMap::new(), BTreeSet::new(), 0u64, 0);
+    std::thread::scope(|s| {
+        s.spawn(|| {
+            let _ = sin.map(|mut w| write_pipe_bytes(&mut w, inp.as_bytes()));
+        });
+        s.spawn(|| {
+            while !done.load(Ordering::Relaxed) {
+                let now = std::time::Instant::now();
+                if now >= dl {
+                    to.store(true, Ordering::SeqCst);
+                    break;
+                }
+                std::thread::sleep(Duration::from_millis(10).min(dl - now));
+            }
+            let _ = (child.kill(), child.wait());
+        });
+        if let Some(out) = sout {
+            let (mut rdr, mut hdr) = (BufReader::new(out), String::new());
+            while rd < oids.len() && std::time::Instant::now() < dl {
+                hdr.clear();
+                if rdr.read_line(&mut hdr).unwrap_or(0) == 0 {
+                    break;
+                }
+                let mut p = hdr.split_whitespace();
+                let (_, kind, sz_s) = (p.next(), p.next(), p.next());
+                let Ok(sz) = sz_s.unwrap_or("").parse::<u64>() else {
+                    cut = true;
+                    om += 1;
+                    rd += 1;
+                    continue;
+                };
+                if kind != Some("blob") || used.saturating_add(sz) > rlc::MAX_LINE_COMMENTS_BYTES {
+                    cut = true;
+                    break;
+                }
+                let mut buf = vec![0u8; sz as usize];
+                if rdr.read_exact(&mut buf).is_err() {
+                    break;
+                }
+                let _ = rdr.read_exact(&mut [0u8; 1]);
+                used += sz;
+                rd += 1;
+                let parsed = rlc::parse_line_comments_bytes(&buf);
+                om += parsed.omitted;
+                for c in parsed.comments {
+                    rlc::fold_synced_comment(&mut map, &mut bad, c, false);
+                }
+            }
+        }
+        done.store(true, Ordering::SeqCst);
+    });
+    if to.load(Ordering::SeqCst) || rd < oids.len() {
+        cut = true;
+        om += oids.len().saturating_sub(rd);
+    }
+    let mut comments: Vec<_> = map.into_values().collect();
+    comments.sort_by(|a, b| (&a.timestamp, &a.id).cmp(&(&b.timestamp, &b.id)));
+    let inc = cut || om > 0;
+    let mut w = Vec::new();
+    if inc {
+        w.push(format!("synced line comments incomplete; {om} omitted"));
+    }
+    if !bad.is_empty() {
+        let ids: Vec<_> = bad.into_iter().collect();
+        w.push(format!("conflicting synced batches ({})", ids.join(", ")));
+    }
+    LineCommentsLoadResult {
+        comments,
+        omitted: om,
+        warning: (!w.is_empty()).then(|| w.join("; ")),
+        incomplete: inc,
+    }
+}
+
+// trace:STORY-b6b1278890774ef993d2ebc327862470-924 | ai:antigravity
+#[allow(dead_code)] // used by STORY-HOME-924 PR 2b-2
+pub(crate) fn build_unpublished_line_comments_batch(
+    root: &Path,
+    scope: &str,
+    author: &str,
+    local: &[LineComment],
+    blobs: &BTreeMap<String, String>,
+    mut allow: impl FnMut(&LineComment) -> bool,
+) -> (BTreeMap<String, Vec<u8>>, Option<String>) {
+    if local.is_empty() {
+        return (BTreeMap::new(), None);
+    }
+    let synced = read_scope_line_comments_from_blobs(root, scope, blobs);
+    if synced.incomplete {
+        let m = synced.warning.unwrap_or_else(|| "incomplete".into());
+        let msg = format!("line comments not published: {m}");
+        return (BTreeMap::new(), Some(msg));
+    }
+    let seen: BTreeSet<&str> = synced.comments.iter().map(|c| c.id.as_str()).collect();
+    let mut keep = Vec::new();
+    for c in local {
+        if !seen.contains(c.id.as_str()) && allow(c) {
+            keep.push(c.clone());
+        }
+    }
+    let jsonl = rlc::serialize_line_comments_jsonl(&keep);
+    let mut files = BTreeMap::new();
+    if !jsonl.trim().is_empty() {
+        let sc = sanitize_scope_segment(scope);
+        let au = sanitize_scope_segment(author);
+        let ts = chrono::Utc::now().format("%Y%m%dT%H%M%SZ");
+        let k = format!(
+            "reviews/{sc}/line-comments/{ts}-{au}-{}.jsonl",
+            short_rand_hex()
+        );
+        files.insert(k, jsonl.into_bytes());
+    }
+    (files, None)
+}
 /// Build immutable path + bytes payload for publishing a SARIF run and optional feedback JSONL.
 // trace:STORY-b6b1278890774ef993d2ebc327862470-886 | ai:antigravity
 pub(crate) fn build_publish_payload(
@@ -2234,6 +2448,7 @@ pub(crate) fn handle_review_sync(args: &ReviewSyncArgs) -> Result<()> {
             published_files: 0,
             total_files,
             scopes,
+            line_comments_warning: None,
         };
         return print_sync_report(&report, args.json);
     }
@@ -2734,5 +2949,129 @@ mod tests {
                 "failed post-checkout hook must not leave a dangling worktree registration:\n{list_hook_txt}"
             );
         }
+    }
+
+    // trace:STORY-b6b1278890774ef993d2ebc327862470-924 | ai:antigravity
+    #[test]
+    fn story_home924_pr2b1_line_comment_sync_engine() {
+        use std::sync::atomic::{AtomicUsize, Ordering};
+        let tmp = tempfile::tempdir().unwrap();
+        let bare = tmp.path().join("r.git");
+        let (a, b) = (tmp.path().join("a"), tmp.path().join("b"));
+        let bstr = bare.to_str().unwrap();
+        run_git_test(tmp.path(), &["init", "--bare", bstr]);
+        for (d, n) in [(&a, "a"), (&b, "b")] {
+            run_git_test(tmp.path(), &["clone", "-q", bstr, n]);
+            run_git_test(d, &["config", "user.name", n]);
+            run_git_test(d, &["config", "user.email", "t@e.com"]);
+        }
+        std::fs::write(a.join("a.rs"), "fn main() {}\n").unwrap();
+        run_git_test(&a, &["add", "."]);
+        run_git_test(&a, &["commit", "-qm", "init"]);
+        run_git_test(&a, &["push", "-q", "origin", "HEAD"]);
+        let mk = |id: &str, p: &str, body: &str| {
+            let s = format!(
+                r#"{{"id":"{id}","path":"{p}","side":"new","line":1,"author":"A","timestamp":"2026-12-08T00:00:00Z","body":"{body}"}}"#
+            );
+            serde_json::from_str::<LineComment>(&s).unwrap()
+        };
+        let ser = |cs: &[LineComment]| rlc::serialize_line_comments_jsonl(cs);
+        let bl = |s: &str| hash_blob_object(&a, s.as_bytes()).unwrap();
+        let rd = |m: &BTreeMap<String, String>| read_scope_line_comments_from_blobs(&a, "pr-9", m);
+        let batch =
+            |cs: &[LineComment], m: &BTreeMap<String, String>, ok: fn(&LineComment) -> bool| {
+                build_unpublished_line_comments_batch(&a, "pr-9", "A", cs, m, ok)
+            };
+        let pfx = "reviews/pr-9/line-comments";
+        let (c1, c2) = (mk("lc-1", "a.rs", "1"), mk("lc-2", "a.rs", "2"));
+        let (c3, cex) = (mk("lc-3", "a.rs", "3"), mk("lc-x", ".env", "s"));
+        let oa = bl(&ser(&[mk("lc-k", ".env", "rA")]));
+        let ob = bl(&ser(&[mk("lc-k", "a.rs", "rB")]));
+        // 1. Conflicting IDs in both orders + local wins over conflicting excluded synced record.
+        let (k1, k2) = (format!("{pfx}/1.jsonl"), format!("{pfx}/2.jsonl"));
+        let ab = BTreeMap::from([(k1.clone(), oa.clone()), (k2.clone(), ob.clone())]);
+        let ba = BTreeMap::from([(k1, ob), (k2, oa.clone())]);
+        let (rab, rba) = (rd(&ab), rd(&ba));
+        let has_k =
+            |r: &LineCommentsLoadResult| r.warning.as_deref().unwrap_or("").contains("lc-k");
+        assert!(rab.comments == rba.comments && has_k(&rab) && has_k(&rba));
+        let loc = LineCommentsLoadResult {
+            comments: vec![mk("lc-k", "a.rs", "loc")],
+            ..Default::default()
+        };
+        let mrg = rlc::merge_line_comments(&rab, loc);
+        assert!(mrg.comments[0].body == "loc" && has_k(&mrg));
+        // 2. Empty scope = 0 git calls; excluded path never enters batch.
+        let g0 = SYNCED_LC_GIT_CALLS.load(Ordering::SeqCst);
+        let empty_m = BTreeMap::new();
+        assert!(
+            rd(&empty_m).comments.is_empty() && SYNCED_LC_GIT_CALLS.load(Ordering::SeqCst) == g0
+        );
+        let (bf, bw) = batch(&[c1.clone(), cex], &empty_m, |c| c.path != ".env");
+        let txt = String::from_utf8_lossy(bf.values().next().unwrap());
+        assert!(bw.is_none() && bf.len() == 1 && txt.contains("lc-1") && !txt.contains("lc-x"));
+        // 3. Incomplete (>256 batches, >2 MiB, timeout, Git error) publishes nothing.
+        let many = (0..257)
+            .map(|i| (format!("{pfx}/{i:03}.jsonl"), oa.clone()))
+            .collect();
+        let big_o = hash_blob_object(&a, &vec![b'x'; 800_000]).unwrap();
+        let big = (0..3)
+            .map(|i| (format!("{pfx}/b{i}.jsonl"), big_o.clone()))
+            .collect();
+        let bad = BTreeMap::from([(format!("{pfx}/m.jsonl"), "deadbeef".repeat(5))]);
+        for m in [&many, &big, &bad] {
+            let r = batch(&[c1.clone()], m, |_| true);
+            assert!(r.0.is_empty() && r.1.is_some());
+        }
+        SYNCED_LC_TIMEOUT_MS.store(0, Ordering::SeqCst);
+        let to = batch(&[c1.clone()], &ab, |_| true);
+        SYNCED_LC_TIMEOUT_MS.store(5000, Ordering::SeqCst);
+        assert!(to.0.is_empty() && to.1.is_some());
+        // 4. Remote moved: retry re-fetches & re-dedups, never pushes old c1 batch.
+        let rref = DEFAULT_REVIEW_SYNC_REF;
+        let seed = build_publish_payload("pr-9", "deadbee", Some("{}"), None, "A");
+        sync_review_ref(&a, "origin", rref, false, true, &seed, "seed").unwrap();
+        let tries = std::sync::Arc::new(AtomicUsize::new(0));
+        let (bp, c1b, tc) = (b.clone(), ser(&[c1.clone()]), tries.clone());
+        let hook = move |att| {
+            if att == 0 && tc.fetch_add(1, Ordering::SeqCst) == 0 {
+                let f = BTreeMap::from([(format!("{pfx}/bob.jsonl"), c1b.as_bytes().to_vec())]);
+                sync_review_ref(&bp, "origin", rref, false, true, &f, "bob").unwrap();
+            } else if att > 0 {
+                tc.fetch_add(1, Ordering::SeqCst);
+            }
+        };
+        *SYNC_BEFORE_PUSH_HOOK.lock().unwrap() = Some(std::sync::Arc::new(hook));
+        let empty = BTreeMap::new();
+        let push_h = |cs: &[LineComment], ok: bool| {
+            let mut df = |m: &BTreeMap<String, String>| batch(cs, m, |_| true);
+            sync_review_ref_with_hooks(&a, "origin", rref, false, true, &empty, "p", &mut df, || ok)
+        };
+        assert!(push_h(&[c1, c2], true).unwrap().pushed && tries.load(Ordering::SeqCst) >= 2);
+        *SYNC_BEFORE_PUSH_HOOK.lock().unwrap() = None;
+        let rb = list_ref_blobs(&bare, &git_resolve_ref_oid(&bare, rref).unwrap()).unwrap();
+        let f = |(p, _): &(&String, &String)| p.starts_with(pfx) && !p.ends_with("bob.jsonl");
+        let ao: Vec<_> = rb.iter().filter(f).collect();
+        let atxt = String::from_utf8(read_ref_blob(&bare, ao[0].1).unwrap()).unwrap();
+        assert!(ao.len() == 1 && atxt.contains("lc-2") && !atxt.contains("lc-1"));
+        // 5. can_push == false: nothing published and local ref unchanged.
+        let oid = |d: &Path| git_resolve_ref_oid(d, rref);
+        let (la0, lb0) = (oid(&a), oid(&bare));
+        let err = push_h(&[c3], false).unwrap_err().to_string();
+        assert!(err.contains(SYNC_PUSH_ABORTED_MSG) && oid(&a) == la0 && oid(&bare) == lb0);
+        // 6. CLI sync (with & without --push) never publishes local line comments.
+        let rdir = a.join(".aida/reviews");
+        std::fs::create_dir_all(&rdir).unwrap();
+        std::fs::write(rdir.join("r.sarif"), "{}").unwrap();
+        let lc_s = ser(&[mk("lc-cli", "a.rs", "c")]);
+        std::fs::write(rdir.join("r.sarif.line-comments.jsonl"), lc_s).unwrap();
+        let cli = collect_local_review_files_for_publish(&a, "pr-cli", "A");
+        assert!(!cli.keys().any(|k| k.contains("line-comments")));
+        sync_review_ref(&a, "origin", rref, true, false, &cli, "pull").unwrap();
+        sync_review_ref(&a, "origin", rref, false, true, &cli, "push").unwrap();
+        let b2 = list_ref_blobs(&bare, &oid(&bare).unwrap()).unwrap();
+        assert!(!b2
+            .keys()
+            .any(|k| k.starts_with("reviews/pr-cli/line-comments/")));
     }
 }
