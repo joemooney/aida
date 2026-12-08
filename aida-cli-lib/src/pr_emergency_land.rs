@@ -1,6 +1,12 @@
 //! Operator emergency merge; protection restoration precedes all success reporting.
 // trace:STORY-2732 | ai:codex
 use crate::forge::{emergency_land::Client, ForgeKind};
+use crate::gate::{
+    kernel_deps::{DEPUTY_JOB_ENV, DEPUTY_SHELL_JOB_ENV},
+    ledger::{self, ChangeForge, ChangeKey},
+    review_verdict::disposition_verdict,
+};
+use crate::merge_hold::HOLD_LABEL;
 use anyhow::{bail, ensure, Context, Result};
 use serde_json::{json, Value};
 use std::io::Write;
@@ -27,6 +33,7 @@ pub struct EmergencyLandArgs {
 
 pub(crate) trait Forge {
     fn api(&mut self, method: &str, endpoint: &str) -> Result<Value>;
+    fn live(&mut self, scope: &str, n: u64, budget: Duration) -> Result<Value>;
     fn needs_lift(&self, backup: &Value) -> Result<bool>;
     fn lift(&mut self, scope: &str) -> Result<()>;
     fn restore_protection(&mut self, scope: &str) -> Result<()>;
@@ -128,6 +135,140 @@ impl<F: Forge> Drop for Restore<'_, F> {
     }
 }
 
+// trace:TASK-4274 | ai:codex
+fn local_restriction(root: &Path, change: ChangeKey, head: &str) -> Result<Option<String>> {
+    let root = ledger::store_root(root).context("cannot resolve hold and verdict ledger")?;
+    let read = |key| {
+        ledger::checked::read_change_events(&root, key, &mut Default::default())
+            .map_err(|error| anyhow::anyhow!("cannot read hold or verdict ledger: {error}"))
+    };
+    let events = read(change)?;
+    // Local hold placement still uses PR keys on both forges.
+    let pr = ChangeKey::pr(change.number);
+    let hold_events = if change == pr { None } else { Some(read(pr)?) };
+    match std::fs::symlink_metadata(ledger::legacy::hold_marker_path(&root, change.number)) {
+        Ok(meta) => ensure!(meta.is_file(), "cannot read non-regular merge-hold marker"),
+        Err(error) if error.kind() == std::io::ErrorKind::NotFound => (),
+        Err(error) => return Err(error).context("cannot read merge-hold marker"),
+    }
+    let holds = ledger::hold::fold(hold_events.as_deref().unwrap_or(&events));
+    if holds.open.is_some()
+        || crate::gate::merge_hold_core::read_hold(&root, change.number).is_some()
+    {
+        return Ok(Some("local merge hold".into()));
+    }
+    let mut seen = std::collections::HashSet::new();
+    let verdicts = ledger::project::change_verdict_events(events, &change.as_key());
+    for event in verdicts.into_iter().rev() {
+        if event.head.as_deref() != Some(head) {
+            continue;
+        }
+        let key = event
+            .spec_key
+            .map(|key| key.0.to_string())
+            .or_else(|| event.spec.as_deref().map(str::to_ascii_uppercase));
+        if seen.insert(key) && !disposition_verdict(event.verdict_record().unwrap()).approves() {
+            let short: String = head.chars().take(12).collect();
+            return Ok(Some(format!("review refusal at {short}")));
+        }
+    }
+    Ok(None)
+}
+
+fn label_restriction(live: &Value) -> Result<Option<String>> {
+    let labels = live["labels"]
+        .as_array()
+        .context("cannot read forge labels")?;
+    for label in labels {
+        match label.as_str().or_else(|| label["name"].as_str()) {
+            Some(HOLD_LABEL) => return Ok(Some("forge merge-hold label".into())),
+            Some(name) if !name.is_empty() => (),
+            _ => bail!("incomplete forge label read"),
+        }
+    }
+    Ok(None)
+}
+
+struct Admission<'a> {
+    root: &'a Path,
+    change: ChangeKey,
+    reason: Option<String>,
+    confirmed: bool,
+    deputy: bool,
+}
+
+const TERMINAL_HELP: &str = "The operator can type aida pr emergency-land in their own terminal";
+
+impl Admission<'_> {
+    fn new(root: &Path, change: ChangeKey, deputy: bool) -> Admission<'_> {
+        Admission {
+            root,
+            change,
+            reason: None,
+            confirmed: false,
+            deputy,
+        }
+    }
+
+    fn read_evidence(&mut self, forge: &mut impl Forge, scope: &str, pr: &Value) -> Result<()> {
+        let deadline = Instant::now() + Duration::from_secs(30);
+        let remaining = || deadline.saturating_duration_since(Instant::now());
+        let (root, change) = (self.root.to_owned(), self.change);
+        let head = pr["headRefOid"].as_str().unwrap().to_owned();
+        // A stalled filesystem read must not stall protection restoration.
+        let (send, receive) = std::sync::mpsc::channel();
+        let local = (|| -> Result<Option<String>> {
+            std::thread::Builder::new()
+                .spawn(move || send.send(local_restriction(&root, change, &head)))?;
+            receive.recv_timeout(remaining())?
+        })()
+        .unwrap_or_else(|error| Some(format!("hold or verdict read failed: {error:#}")));
+        let live = (|| {
+            let budget = remaining();
+            ensure!(!budget.is_zero(), "30-second read budget exhausted");
+            let value = forge
+                .live(scope, change.number, budget)
+                .context("cannot read live target, head and labels")?;
+            ensure!(!remaining().is_zero(), "30-second read budget exhausted");
+            Ok(value)
+        })();
+        let labels = match &live {
+            Ok(value) => label_restriction(value).unwrap_or_else(|error| Some(error.to_string())),
+            Err(error) => Some(format!("{error:#}")),
+        };
+        self.reason = local.or(labels).or(self.reason.take());
+        let live = live?;
+        for (field, name) in [("baseRefName", "target"), ("headRefOid", "head")] {
+            let unchanged = live[field] == pr[field] && live[field] != "";
+            ensure!(unchanged, "live {name} changed or is unreadable");
+        }
+        Ok(())
+    }
+
+    fn admit(
+        &mut self,
+        forge: &mut impl Forge,
+        scope: &str,
+        pr: &Value,
+        dry_run: bool,
+        confirm: impl FnOnce(Option<&str>) -> Result<String>,
+    ) -> Result<()> {
+        let pin = self.read_evidence(forge, scope, pr);
+        if let Some(reason) = &self.reason {
+            println!("Restricted: {reason}");
+            if !dry_run {
+                confirm(Some("emergency-land"))
+                    .with_context(|| format!("{reason}. {TERMINAL_HELP}"))?;
+                self.confirmed = true;
+            }
+        } else {
+            pin?;
+            println!("Unrestricted: no local hold, forge hold label or current-head refusal.");
+        }
+        Ok(())
+    }
+}
+
 /// The finally boundary includes ambiguous policy-write failures and panics, not just merge errors.
 fn land<F: Forge>(
     forge: &mut F,
@@ -137,6 +278,7 @@ fn land<F: Forge>(
     backup: &Value,
     audit: &Path,
     operator: &str,
+    admission: &mut Admission,
 ) -> Result<String> {
     if args.dry_run {
         return Ok(String::new());
@@ -151,6 +293,10 @@ fn land<F: Forge>(
     let merged = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| -> Result<()> {
         if enabled {
             guard.forge.lift(endpoint)?;
+        }
+        admission.read_evidence(guard.forge, endpoint, pr)?;
+        if let Some(reason) = &admission.reason {
+            ensure!(admission.confirmed, "{reason}. {TERMINAL_HELP}");
         }
         guard.forge.merge(
             args.n,
@@ -168,6 +314,8 @@ fn land<F: Forge>(
     // Preserve actual merge evidence even after an ambiguous merge response.
     let sha = guard.forge.merge_sha(endpoint, args.n).unwrap_or_default();
     let record = json!({"ts": chrono::Utc::now().to_rfc3339(), "operator": operator,
+        "restricted": admission.reason.is_some(), "restriction_reason": admission.reason,
+        "caller": if admission.deputy { "deputy" } else { "terminal" },
         "pr": args.n, "head_sha": pr["headRefOid"], "merge_sha": sha,
         "skipped_required_checks": pr["required_checks"],
         "merge_result": merge_result.as_ref().err().map(ToString::to_string),
@@ -225,6 +373,26 @@ pub(crate) fn run(args: &EmergencyLandArgs) -> Result<()> {
         let base = pr["baseRefName"].as_str().unwrap().to_owned();
         (pr, endpoint, backup, base)
     };
+    let hold_root = crate::pr_service::pr_ship_hold_root(&root);
+    let deputy = [DEPUTY_JOB_ENV, DEPUTY_SHELL_JOB_ENV]
+        .into_iter()
+        .any(|key| env.get(key).is_some());
+    let change_forge = match kind {
+        ForgeKind::GitLab => ChangeForge::Mr,
+        _ => ChangeForge::Pr,
+    };
+    let change = ChangeKey {
+        forge: change_forge,
+        number: args.n,
+    };
+    let mut admission = Admission::new(&hold_root, change, deputy);
+    admission.admit(
+        &mut forge,
+        &endpoint,
+        &pr,
+        args.dry_run,
+        crate::gate::seat_authority::terminal_operator,
+    )?;
     println!("Preconditions passed for change {}. Plan: save policy backup; {}; ALWAYS restore and verify; append audit and spec comment; {}.", args.n,
         if kind == ForgeKind::GitLab { "PUT pipeline requirement off only if enabled; GitLab merge API with squash and auto-merge disabled" } else { "DELETE enforce_admins only if enabled; gh pr merge --squash --admin" },
         if args.no_watch { "skip watch" } else { "watch merge-commit CI for up to 30 minutes" });
@@ -263,6 +431,7 @@ pub(crate) fn run(args: &EmergencyLandArgs) -> Result<()> {
         &backup,
         &dir.join("audit.jsonl"),
         &operator,
+        &mut admission,
     );
     let outcome = match &landed {
         Ok(sha) => format!("merged at {sha}; protection restored and verified"),
@@ -627,7 +796,7 @@ mod tests {
                         "squash_commit_sha":if s.merged { json!("squash123") } else { Value::Null },
                         "merge_when_pipeline_succeeds":s.armed_pipeline.is_some(),
                         "head_pipeline":{"status":s.armed_pipeline},
-                        "target_project_id":42,"target_branch":"main","changes_count":"1",
+                        "target_project_id":42,"target_branch":"main","changes_count":"1","labels":[],
                         "detailed_merge_status":if s.armed_pipeline == Some("running") { "ci_still_running" } else { "ci_must_pass" },
                         "has_conflicts":false,"draft":false,"sha":"head","diff_refs":{"head_sha":"head"},
                         "title":pr()["title"]})
@@ -688,6 +857,7 @@ mod tests {
                 &backup,
                 &dir.path().join("audit.jsonl"),
                 "operator",
+                &mut Admission::new(dir.path(), ChangeKey::parse("MR-7").unwrap(), false),
             )
         });
         if !shared.borrow().calls.is_empty() {
@@ -738,7 +908,7 @@ mod tests {
                     "only_allow_merge_if_pipeline_succeeds=false"
                 );
                 assert_eq!(
-                    state.calls[2][5],
+                    state.calls[3][5],
                     "only_allow_merge_if_pipeline_succeeds=true"
                 );
             }
@@ -1049,6 +1219,9 @@ mod tests {
         mismatch: bool,
         panic_merge: bool,
         fail_lift: bool,
+        live: Option<Value>,
+        late_field: Option<&'static str>,
+        late_hold: Option<std::path::PathBuf>,
     }
     impl Forge for Fake {
         fn api(&mut self, method: &str, endpoint: &str) -> Result<Value> {
@@ -1071,12 +1244,24 @@ mod tests {
                 json!({"enforce_admins":{"enabled":self.enabled}, "extra":self.mismatch, "url":"different"}),
             )
         }
+        fn live(&mut self, _: &str, _: u64, budget: Duration) -> Result<Value> {
+            assert!(!budget.is_zero() && budget <= Duration::from_secs(30));
+            let mut live = self.live.clone().unwrap_or_else(pr);
+            ensure!(!live.is_null(), "forge label read failed");
+            if let Some(field) = self.late_field.filter(|_| !self.calls.is_empty()) {
+                live[field] = json!("other");
+            }
+            Ok(live)
+        }
         fn needs_lift(&self, backup: &Value) -> Result<bool> {
             backup["enforce_admins"]["enabled"]
                 .as_bool()
                 .context("missing enabled")
         }
         fn lift(&mut self, scope: &str) -> Result<()> {
+            if let Some(path) = &self.late_hold {
+                std::fs::write(path, "new hold")?;
+            }
             self.api("DELETE", &format!("{scope}/enforce_admins"))?;
             Ok(())
         }
@@ -1120,7 +1305,7 @@ mod tests {
         }
     }
     fn pr() -> Value {
-        json!({"state":"OPEN","baseRefName":"main","mergeable":"MERGEABLE","mergeStateStatus":"CLEAN","isDraft":false,"additions":1,"deletions":1,"changedFiles":1,"headRefOid":"head","title":"fix (STORY-2732)","required_checks":[{"name":"build","state":"pending"}]})
+        json!({"state":"OPEN","baseRefName":"main","mergeable":"MERGEABLE","mergeStateStatus":"CLEAN","isDraft":false,"additions":1,"deletions":1,"changedFiles":1,"headRefOid":"head","labels":[],"title":"fix (STORY-2732)","required_checks":[{"name":"build","state":"pending"}]})
     }
     fn exercise(
         fake: &mut Fake,
@@ -1140,6 +1325,7 @@ mod tests {
             &backup,
             &dir.path().join("audit.jsonl"),
             "operator",
+            &mut Admission::new(dir.path(), ChangeKey::pr(7), false),
         );
         if args.dry_run {
             assert!(!dir.path().join("audit.jsonl").exists());
@@ -1149,6 +1335,109 @@ mod tests {
             serde_json::from_str(std::fs::read_to_string(dir.path().join("audit.jsonl"))?.trim())?;
         assert_eq!(audit["skipped_required_checks"], pr["required_checks"]);
         result
+    }
+    #[test]
+    fn pr_emergency_land_restrictions_before_and_after_lift() {
+        for (case, refusal) in [
+            ("ordinary", ""),
+            ("marker", "local merge hold"),
+            ("label", "forge merge-hold label"),
+            ("pending", "review refusal at head"),
+            ("older", ""),
+            ("approved", ""),
+            ("damaged", "cannot read hold or verdict ledger"),
+            ("failed read", "forge label read failed"),
+            ("terminal", ""),
+            ("late hold", "local merge hold"),
+            ("late target", "live target changed"),
+            ("late head", "live head changed"),
+        ] {
+            let dir = tempfile::tempdir().unwrap();
+            let root = dir.path();
+            let marker = ledger::legacy::hold_marker_path(root, 7);
+            std::fs::create_dir_all(marker.parent().unwrap()).unwrap();
+            let ledger = ledger::ledger_dir(root);
+            std::fs::create_dir_all(&ledger).unwrap();
+            ledger::bindings::bootstrap(root).unwrap();
+            let verdict = |seq, head, kind, pending| {
+                json!({
+                    "v":1, "seq":seq, "at":"now", "change":"PR-7", "kind":"verdict",
+                    "head":head, "record":{"verdict":kind,"sweep_pending":pending}
+                })
+            };
+            let mut fake = Fake {
+                enabled: true,
+                ..Default::default()
+            };
+            let mut live = pr();
+            match case {
+                "marker" | "terminal" => std::fs::write(&marker, "manual hold").unwrap(),
+                "label" => live["labels"] = json!([{"name":HOLD_LABEL}]),
+                "failed read" => live = Value::Null,
+                "late hold" => fake.late_hold = Some(marker),
+                "late target" => fake.late_field = Some("baseRefName"),
+                "late head" => fake.late_field = Some("headRefOid"),
+                "damaged" => std::fs::write(ledger.join("PR-7.jsonl"), "{\n").unwrap(),
+                "pending" | "older" | "approved" => {
+                    let head = if case == "older" { "old" } else { "head" };
+                    let first = verdict(1, head, "request-changes", case == "pending");
+                    let mut body = format!("{first}\n");
+                    if case == "approved" {
+                        body.push_str(&format!("{}\n", verdict(2, head, "approved", false)));
+                    }
+                    std::fs::write(ledger.join("PR-7.jsonl"), body).unwrap();
+                }
+                _ => (),
+            }
+            fake.live = Some(live);
+            let terminal = case == "terminal";
+            let mut admission = Admission::new(root, ChangeKey::pr(7), !terminal);
+            let scope = "repos/o/r/branches/main/protection";
+            let late = case.starts_with("late");
+            let mut asked = 0;
+            let (a, p) = (args(), pr());
+            let admitted = admission.admit(&mut fake, scope, &p, false, |word| {
+                asked += 1;
+                assert_eq!(word, Some("emergency-land"));
+                ensure!(terminal, "deputy refused");
+                Ok("operator".into())
+            });
+            assert!(fake.calls.is_empty(), "{case}");
+            let denied = !refusal.is_empty() && !late;
+            assert_eq!(asked, usize::from(terminal || denied));
+            if denied {
+                let error = admitted.unwrap_err().to_string();
+                assert!(error.contains(refusal), "{case}: {error}");
+                continue;
+            }
+            admitted.unwrap();
+            let log = root.join("audit.jsonl");
+            let policy = json!({"enforce_admins":{"enabled":true},"extra":false});
+            let result = land(
+                &mut fake,
+                &a,
+                &p,
+                scope,
+                &policy,
+                &log,
+                "op",
+                &mut admission,
+            );
+            let body = std::fs::read_to_string(log).unwrap();
+            let record: Value = serde_json::from_str(&body).unwrap();
+            assert_eq!(record["caller"] == "terminal", terminal);
+            let held = terminal || case == "late hold";
+            assert_eq!(record["restricted"], held);
+            let why = held.then_some("local merge hold");
+            assert_eq!(record["restriction_reason"].as_str(), why);
+            assert_eq!(record["restore_result"], "verified");
+            assert!(fake.enabled && fake.calls.iter().any(|call| call.starts_with("POST")));
+            assert_eq!(fake.calls.iter().any(|call| call == "MERGE"), !late);
+            assert_eq!(result.is_err(), !refusal.is_empty(), "{case}: {result:?}");
+            if late {
+                assert!(record["merge_result"].as_str().unwrap().contains(refusal));
+            }
+        }
     }
     #[test]
     fn pr_emergency_land_operator_gate() {

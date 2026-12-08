@@ -8066,6 +8066,28 @@ pub(crate) mod emergency_land {
                 Ok(serde_json::from_str(&output)?)
             }
         }
+        // trace:TASK-4274 | ai:codex
+        fn live(&mut self, scope: &str, n: u64, budget: Duration) -> Result<Value> {
+            let endpoint = if self.kind == ForgeKind::GitLab {
+                format!("{scope}/merge_requests/{n}")
+            } else {
+                let (repo, _) = scope
+                    .split_once("/branches/")
+                    .context("missing protection scope")?;
+                format!("{repo}/pulls/{n}")
+            };
+            let change: Value = serde_json::from_str(
+                &self.command_with_budget(&["api", "-X", "GET", &endpoint], budget)?,
+            )?;
+            let (base, head) = if self.kind == ForgeKind::GitLab {
+                (&change["target_branch"], &change["sha"])
+            } else {
+                (&change["base"]["ref"], &change["head"]["sha"])
+            };
+            Ok(
+                serde_json::json!({"baseRefName":base, "headRefOid":head, "labels":change["labels"]}),
+            )
+        }
         fn needs_lift(&self, backup: &Value) -> Result<bool> {
             if self.kind == ForgeKind::GitLab {
                 return policy(backup)?["only_allow_merge_if_pipeline_succeeds"]
