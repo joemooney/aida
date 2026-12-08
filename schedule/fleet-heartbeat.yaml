@@ -1,10 +1,8 @@
 job: fleet-heartbeat
-last_run: 2026-12-08T20:03:54.493071971Z
+last_run: 2026-12-08T21:17:28.358738211Z
 last_by:
   seat: advisor
-  session: 01a25713-bcbd-7133-ae6f-6c511974a773
+  session: 01a2575e-5e7a-7732-b417-93854e14fdd5
   vendor: claude
 result: done
-note: Seats, lanes and reviews checked in the 13:04 sweep
-due_since: 2026-12-08T21:04:03.293889263Z
-due_reason: every 1h
+note: sweep.sh 14:16 MST.
