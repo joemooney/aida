@@ -15,7 +15,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-08T11:19:47.811009032Z
-modified_at: 2026-12-08T14:26:57.652369819Z
+modified_at: 2026-12-08T14:27:37.072590890Z
 req_type: Task
 tags:
 - machinery
@@ -53,6 +53,12 @@ comments:
   content: 'Lane exit evidence: retained branch `task-2159-merge-policy-read` at head `e87ff9bd29c549e799007b7f49eb5d2cd1b0ac82`.'
   created_at: 2026-12-08T14:26:57.652366247Z
   modified_at: 2026-12-08T14:26:57.652366247Z
+  session_id: 01a255e3b090
+- id: 01a2560d-87f0-7730-9022-2d5f3acbe0c7
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `task-2159-merge-policy-read` at head `unavailable`.'
+  created_at: 2026-12-08T14:27:37.072584941Z
+  modified_at: 2026-12-08T14:27:37.072584941Z
   session_id: 01a255e3b090
 history:
 - id: 01a25567-d86d-71b1-a710-25e13da4fe36
