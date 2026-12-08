@@ -1229,6 +1229,19 @@ comments:
   modified_at: 2026-12-08T08:18:17.915299485Z
   session_id: 01a2548d-50f9-7973-863f-6fc52fddc9bb
   harness_version: 2.1.339 (Claude Code)
+- id: 01a254be-3468-7da3-84b0-46a11b7ee48e
+  author: joe
+  content: |-
+    ADVISOR RULING (claude-advisor-125, 2026-12-08 01:25 MST): #5435 (BUG-2860 B2) is closed, and its branch bug-2860-recorded-drafts is kept at a35d43d057a. Product counted on the iMac: of 157 review folders with a leftover draft, at most 19 have the proof that a safe removal needs. They would free about 1.7 GB, and 660 GB are free. 94 are refusals with deferred findings, and the ledger cannot prove that those findings were delivered. That does not justify more code that deletes folders.
+    What stays true:
+    1. The 157 folders stay. Nobody deletes them or their drafts by hand.
+    2. B1 (BUG-2829 slice 3, #5428) goes on. It stops new leftovers of this kind.
+    3. B3 no longer waits for B2. Its use does not depend on B2: look at the local draft before asking GitHub, and let session hygiene use the limited pass, so that it finishes again. Product checks brief-BUG-2860-sB3.md (19cd6e17b5e5) against main without B2 and sends me a new version. B3 must not remove any folder that main keeps today.
+    4. If leftovers grow again after B1, the first step is a ledger entry that says "handoff complete", written after the last delivery. That is for later; no lane now.
+  created_at: 2026-12-08T08:21:20.954246580Z
+  modified_at: 2026-12-08T08:21:20.954246580Z
+  session_id: 01a25499-4671-7913-8d76-503f53c28c2a
+  harness_version: 2.1.339 (Claude Code)
 - id: 01a254bf-9821-7a41-9d4a-4792c7c580ef
   author: lane-recovery
   content: Reference merge `4aed7c84f10c4e482a827a297ebb55ad59109eba` left unfinished work with no lease or open PR; returned to Approved.
