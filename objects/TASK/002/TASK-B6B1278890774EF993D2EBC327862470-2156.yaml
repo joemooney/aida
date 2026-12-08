@@ -19,7 +19,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-08T11:10:40.452360780Z
-modified_at: 2026-12-08T19:32:15.688581784Z
+modified_at: 2026-12-08T19:36:28.973237637Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:735c13f0
@@ -126,6 +126,13 @@ comments:
     Product writes the brief, integration reads it before the start. Then a clean independent review; the hold stays until then.
   created_at: 2026-12-08T19:31:53.532847658Z
   modified_at: 2026-12-08T19:31:53.532847658Z
+  session_id: 01a25713-bcbd-7133-ae6f-6c511974a773
+  harness_version: 2.1.339 (Claude Code)
+- id: 01a25728-4ee3-7dd2-af04-5a638826185d
+  author: joe
+  content: 'ADVISOR RULING 2026-12-08 12:36 MST: for the #5498 fix round, 540 replaces the 480 in the 12:34 ruling and in the brief (brief-TASK-4360-r2.md, 8be9ebe60cc9). Everything else in the 12:34 ruling stands.'
+  created_at: 2026-12-08T19:36:28.973237637Z
+  modified_at: 2026-12-08T19:36:28.973237637Z
   session_id: 01a25713-bcbd-7133-ae6f-6c511974a773
   harness_version: 2.1.339 (Claude Code)
 history:
