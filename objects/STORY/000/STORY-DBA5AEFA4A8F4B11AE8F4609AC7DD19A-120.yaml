@@ -1,5 +1,6 @@
 id: 01a253d9-9f9e-7db3-b095-b97023602dfc
 spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-120
+agreed_id: STORY-3691
 title: 'Review PR-5419: [AI:codex] fix(landing): close gaps in the unused train CI decision (Refs TASK-4347)'
 description: |
   Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a253a8`) for branch `task-2148-proof-paths`.
@@ -36,6 +37,12 @@ history:
   author: dirtlab
   timestamp: 2026-12-08T04:12:00.132396991Z
   session_id: 01a253a80508
+  changes: []
+- id: 01a2540f-7d5b-7722-8268-cabd28ea5cf9
+  author: joe
+  timestamp: 2026-12-08T05:10:31.003221326Z
+  session_id: 01a253f8-dfdf-72b3-9229-d9a481f779a4
+  harness_version: 2.1.339 (Claude Code)
   changes: []
 filed_at:
   code_sha: 7031031ceb1f61e5e8d9e9abc945ddb69cb61cc4

@@ -1,5 +1,6 @@
 id: 01a2539b-179e-7611-82e3-9ad25b700e57
 spec_id: STORY-b6b1278890774ef993d2ebc327862470-938
+agreed_id: STORY-3685
 title: 'Review PR-5414: [AI:claude] chore(integration): the throughput guard reports new stalls from partial runs [promotion 113] (Refs TASK-4351)'
 description: |
   Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a1d5e4`) for branch `promote/integration-113`.
@@ -51,6 +52,12 @@ history:
   - field_name: status
     old_value: Draft
     new_value: Completed
+- id: 01a2540f-79e3-7133-b5b7-945da49a9dc3
+  author: joe
+  timestamp: 2026-12-08T05:10:30.115921416Z
+  session_id: 01a253f8-dfdf-72b3-9229-d9a481f779a4
+  harness_version: 2.1.339 (Claude Code)
+  changes: []
 filed_at:
   code_sha: 4e2ecb3911ac93f45640225075a565948600259b
   branch: integration

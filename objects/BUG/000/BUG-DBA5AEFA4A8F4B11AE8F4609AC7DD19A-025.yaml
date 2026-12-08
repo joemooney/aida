@@ -1,5 +1,6 @@
 id: 01a253c5-8c2b-7d12-933c-3d37e78a5a99
 spec_id: BUG-dba5aefa4a8f4b11ae8f4609ac7dd19a-025
+agreed_id: BUG-2898
 title: Use Rust item boundaries for the train CI caller guard
 description: |
   Discovered during implementer self-review of TASK-4347 slice 1. The train CI decision has no production caller. The guard currently removes test-only line ranges before parsing the source and uses Reach's normal handling of macro token strings.
@@ -20,6 +21,13 @@ feature: Uncategorized
 created_at: 2026-12-08T03:49:45.131244258Z
 modified_at: 2026-12-08T03:49:45.131244258Z
 req_type: Bug
+history:
+- id: 01a2540f-83cf-74f0-ac2e-8576f2b9fdc4
+  author: joe
+  timestamp: 2026-12-08T05:10:32.655353538Z
+  session_id: 01a253f8-dfdf-72b3-9229-d9a481f779a4
+  harness_version: 2.1.339 (Claude Code)
+  changes: []
 filed_at:
   aida_version: 0.17.0
   aida_build_sha: 9ce7f41ef5

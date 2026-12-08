@@ -1,5 +1,6 @@
 id: 01a253f4-8e70-7000-a928-a40e501f2b9b
 spec_id: STORY-b6b1278890774ef993d2ebc327862470-941
+agreed_id: STORY-3684
 title: 'Review Workbench: Structured Act/Dismiss dispositions, cross-agent/model/effort second opinion & tech-debt filing'
 description: |
   ## Problem
@@ -22,6 +23,13 @@ modified_at: 2026-12-08T04:41:05.904262063Z
 req_type: Story
 tags:
 - area:review-workbench
+history:
+- id: 01a2540f-7961-7220-bef2-cd5feb1d7940
+  author: joe
+  timestamp: 2026-12-08T05:10:29.985208506Z
+  session_id: 01a253f8-dfdf-72b3-9229-d9a481f779a4
+  harness_version: 2.1.339 (Claude Code)
+  changes: []
 filed_at:
   code_sha: 7031031ceb1f61e5e8d9e9abc945ddb69cb61cc4
   branch: main

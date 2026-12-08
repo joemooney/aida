@@ -1,5 +1,6 @@
 id: 01a253c9-4765-78e2-a9e5-e01a0a64fd50
 spec_id: STORY-b6b1278890774ef993d2ebc327862470-939
+agreed_id: STORY-3686
 title: 'Review PR-5417: [AI:claude] chore(integration): worktree dismiss refuses folders that must never be deleted [promotion 114] (Refs TASK-4348)'
 description: |
   Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a1d5e4`) for branch `promote/integration-114`.
@@ -37,6 +38,12 @@ history:
   author: joe
   timestamp: 2026-12-08T03:54:12.680048448Z
   session_id: 01a25389-96c4-7632-bbab-11c3ec18e315
+  harness_version: 2.1.339 (Claude Code)
+  changes: []
+- id: 01a2540f-7a6d-7952-a0f4-e3f88d568c7f
+  author: joe
+  timestamp: 2026-12-08T05:10:30.253683239Z
+  session_id: 01a253f8-dfdf-72b3-9229-d9a481f779a4
   harness_version: 2.1.339 (Claude Code)
   changes: []
 filed_at:

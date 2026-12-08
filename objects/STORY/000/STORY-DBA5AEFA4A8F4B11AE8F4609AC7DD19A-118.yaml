@@ -1,5 +1,6 @@
 id: 01a253c0-ef20-70f2-a046-cb28110bea60
 spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-118
+agreed_id: STORY-3683
 title: 'Review PR-5416: [AI:codex] fix(review): pin GitHub review commands to origin''s host (Refs BUG-2829)'
 description: |
   Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a2539a`) for branch `bug-2829-github-host`.
@@ -73,6 +74,12 @@ history:
   - field_name: implementation_info
     old_value: '{"implemented":false,"completed_at":"2026-12-08T04:27:54.621570198Z"}'
     new_value: '{"implemented":false,"completed_at":"2026-12-08T04:27:39.886071017Z"}'
+- id: 01a2540f-78df-72f3-8cb4-7ae6b8ffaf1b
+  author: joe
+  timestamp: 2026-12-08T05:10:29.855953479Z
+  session_id: 01a253f8-dfdf-72b3-9229-d9a481f779a4
+  harness_version: 2.1.339 (Claude Code)
+  changes: []
 filed_at:
   code_sha: 9ce7f41ef56c6337c07e0aee1071d9ba36f839f3
   branch: main

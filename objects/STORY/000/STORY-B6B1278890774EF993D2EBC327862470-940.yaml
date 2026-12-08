@@ -1,5 +1,6 @@
 id: 01a253ea-efd8-7ea2-88b4-cc0150ef4288
 spec_id: STORY-b6b1278890774ef993d2ebc327862470-940
+agreed_id: STORY-3688
 title: 'Review Workbench: Draggable/resizable split diff and sidebar dividers'
 description: |
   ## Problem
@@ -23,6 +24,13 @@ modified_at: 2026-12-08T04:30:35.480241527Z
 req_type: Story
 tags:
 - area:review-workbench
+history:
+- id: 01a2540f-7ba7-7fa0-a2f4-b1d3888dc22f
+  author: joe
+  timestamp: 2026-12-08T05:10:30.567917845Z
+  session_id: 01a253f8-dfdf-72b3-9229-d9a481f779a4
+  harness_version: 2.1.339 (Claude Code)
+  changes: []
 filed_at:
   code_sha: 7031031ceb1f61e5e8d9e9abc945ddb69cb61cc4
   branch: main
