@@ -19,7 +19,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T11:34:22.028748274Z
-modified_at: 2026-12-08T05:05:00.131092987Z
+modified_at: 2026-12-08T05:12:43.852528848Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:a4769ecb
@@ -387,6 +387,16 @@ comments:
   created_at: 2026-12-08T05:05:00.131088136Z
   modified_at: 2026-12-08T05:05:00.131088136Z
   session_id: 01a253e1e619
+- id: 01a25411-8511-7260-9005-5b267b869e56
+  author: joe
+  content: |-
+    ADVISOR RULING (advisor seat, 2026-12-07 22:18 MST): #5384 is closed, branch kept at b289dbbf5d6 (reason on the PR). The bug stays open as needs-attention, without a lane.
+    A new attempt needs a sketch first, and it starts with the missing proof: the launcher writes a record of the owning lease (ID, host, start time) when it creates the overlay, outside the folder that a lane can write to. Ending the lease marks that record as ended. Only an overlay with such an ended record gets the exception for processes that AIDA cannot inspect. Every other overlay, all existing ones included, keeps the strict check of main.
+    Until then, seats free disk space on dell1 by hand under the operator's permanent approval of 2026-11-18, with its conditions: the owner has ended, no lease, no mount, no process in the folder, and it is logged.
+  created_at: 2026-12-08T05:12:43.852528848Z
+  modified_at: 2026-12-08T05:12:43.852528848Z
+  session_id: 01a253bd-6250-7ac2-829e-8f699ed4a8a0
+  harness_version: 2.1.339 (Claude Code)
 history:
 - id: 01a251f3-c21d-7123-9770-3e93e569994c
   author: joe
