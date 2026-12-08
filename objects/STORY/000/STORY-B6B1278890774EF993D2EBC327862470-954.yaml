@@ -1,0 +1,37 @@
+id: 01a2555d-8879-78e0-a1df-4eab8d9873a7
+spec_id: STORY-b6b1278890774ef993d2ebc327862470-954
+title: 'Review PR-5451: [AI:claude] chore(integration): human gates read without the caller''s Git environment, reviews stop when the old worktree can''t be removed [promotion 121] (Refs BUG-2841 TASK-4340)'
+description: |
+  Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a1d5e4`) for branch `promote/integration-121`.
+
+  - PR: <https://github.com/joemooney/aida/pull/5451>
+  - Branch: `promote/integration-121` → `main`
+
+  ## Slice of (Refs only — not completed by this PR)
+
+  Commit subjects carry `(Refs SPEC-ID)`: this PR is one slice of a spec that a later PR completes. Review this slice against that spec's acceptance criteria.
+
+  - TASK-4340
+  - BUG-2841
+
+  ## Acceptance
+
+  - Generate a structured review prompt with `aida review prompt --pr 5451` and verify each spec's acceptance criteria.
+  - Approve and merge, or request changes by spec id.
+  - Mark this story `completed` once the PR is merged.
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-08T11:15:22.873971444Z
+modified_at: 2026-12-08T11:15:22.873971444Z
+req_type: Story
+filed_at:
+  code_sha: e24018d0d2afdabd39f4478d83a6d42b0d48d16e
+  branch: integration
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: 61e455148d0
+  vendor: claude
+  session: 01a25552-a9aa-7122-84a1-716473fdb176
+  harness_version: 2.1.339 (Claude Code)
