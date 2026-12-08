@@ -1,5 +1,6 @@
 id: 01a25359-859a-76a1-b129-1c34ab3c0342
 spec_id: TASK-b6b1278890774ef993d2ebc327862470-2151
+agreed_id: TASK-4354
 title: 'TASK-HOME-2142 slice 1b: an outer loop that runs one launch after the other'
 description: |
   Second part of TASK-HOME-2142. The SKETCH of 2026-12-07 18:37 and the ADVISOR SIGNOFF of 18:50 on that task are binding.
@@ -57,6 +58,12 @@ history:
   - field_name: status
     old_value: Draft
     new_value: Approved
+- id: 01a25391-7408-7d63-acad-c1b562d52360
+  author: joe
+  timestamp: 2026-12-08T02:52:51.080772968Z
+  session_id: 01a25372-48bb-7143-a737-3e2f382ed60e
+  harness_version: 2.1.339 (Claude Code)
+  changes: []
 filed_at:
   code_sha: 8ae360659b740297549df2f1593b88f85b632095
   branch: integration

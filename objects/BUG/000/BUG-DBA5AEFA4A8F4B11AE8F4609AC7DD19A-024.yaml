@@ -1,5 +1,6 @@
 id: 01a25361-3eec-7290-984f-4cef635d45ee
 spec_id: BUG-dba5aefa4a8f4b11ae8f4609ac7dd19a-024
+agreed_id: BUG-2897
 title: A refused queue work start can publish the claim it meant to drop, which blocks the spec until it expires
 description: |
   A refused `aida queue work` start can leave the claim it meant to drop in the shared store. The claim then blocks the spec for other starts until it expires (30 minutes) or somebody clears it.
@@ -31,6 +32,13 @@ req_type: Bug
 tags:
 - coordination
 - lanes
+history:
+- id: 01a25391-7800-7741-8d3f-4328ab68e3de
+  author: joe
+  timestamp: 2026-12-08T02:52:52.096976804Z
+  session_id: 01a25372-48bb-7143-a737-3e2f382ed60e
+  harness_version: 2.1.339 (Claude Code)
+  changes: []
 filed_at:
   code_sha: e479b63cc06e7e75aece55e5b8e2cd5473273480
   branch: main

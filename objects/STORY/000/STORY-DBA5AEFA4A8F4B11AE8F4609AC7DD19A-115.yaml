@@ -1,5 +1,6 @@
 id: 01a25366-d557-7273-9b9c-923e012aaf26
 spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-115
+agreed_id: STORY-3678
 title: 'Review PR-5410: [AI:codex] fix(session): resolve all session scopes in one walk of the store (Refs BUG-2860)'
 description: |
   Auto-filed by `aida session end` (backup trigger) (session `01a252fc`) for branch `bug-2860-shared-lookup`.
@@ -35,6 +36,12 @@ history:
 - id: 01a25367-050c-7c20-b1fa-e27bce2531d6
   author: dirtlab
   timestamp: 2026-12-08T02:06:30.156962064Z
+  changes: []
+- id: 01a25391-6e3f-75e3-934c-85a84a6c653f
+  author: joe
+  timestamp: 2026-12-08T02:52:49.599440581Z
+  session_id: 01a25372-48bb-7143-a737-3e2f382ed60e
+  harness_version: 2.1.339 (Claude Code)
   changes: []
 filed_at:
   code_sha: e479b63cc06e7e75aece55e5b8e2cd5473273480

@@ -1,5 +1,6 @@
 id: 01a2537b-1df0-7020-8f7b-74abf104b0cc
 spec_id: STORY-b6b1278890774ef993d2ebc327862470-937
+agreed_id: STORY-3680
 title: 'Review PR-5413: [AI:claude] chore(integration): Codex mail wake from the launcher, red-main report (off), watch hosts by label [promotion 112b] (Refs TASK-b6b1278890774ef993d2ebc327862470-2146 TASK-b6'
 description: |
   Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `(no-sess`) for branch `promote/integration-112b`.
@@ -99,6 +100,12 @@ history:
   - field_name: implementation_info
     old_value: '{"implemented":false,"completed_at":"2026-12-08T02:48:53.511347253Z"}'
     new_value: '{"implemented":false,"completed_at":"2026-12-08T02:46:47.028186049Z"}'
+- id: 01a25391-7006-78c0-86eb-07f0ab186ad5
+  author: joe
+  timestamp: 2026-12-08T02:52:50.054442873Z
+  session_id: 01a25372-48bb-7143-a737-3e2f382ed60e
+  harness_version: 2.1.339 (Claude Code)
+  changes: []
 filed_at:
   code_sha: 9ce7f41ef56c6337c07e0aee1071d9ba36f839f3
   branch: main

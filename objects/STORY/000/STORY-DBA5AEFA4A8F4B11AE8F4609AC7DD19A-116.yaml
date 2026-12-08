@@ -1,5 +1,6 @@
 id: 01a25369-4e45-7973-a078-db5357500cc5
 spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-116
+agreed_id: STORY-3682
 title: 'Review PR-5412: [AI:codex] fix(throughput-guard): tell a seat about new stalls when a run is partial (Refs TASK-4351)'
 description: |
   Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a25343`) for branch `task-2149-partial-route`.
@@ -69,6 +70,12 @@ history:
   - field_name: implementation_info
     old_value: '{"implemented":false,"completed_at":"2026-12-08T02:27:14.852035496Z"}'
     new_value: '{"implemented":false,"completed_at":"2026-12-08T02:26:38.896743694Z"}'
+- id: 01a25391-7199-7831-acee-ee7de9f28563
+  author: joe
+  timestamp: 2026-12-08T02:52:50.457029778Z
+  session_id: 01a25372-48bb-7143-a737-3e2f382ed60e
+  harness_version: 2.1.339 (Claude Code)
+  changes: []
 filed_at:
   code_sha: e479b63cc06e7e75aece55e5b8e2cd5473273480
   branch: main
