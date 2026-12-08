@@ -17,12 +17,25 @@ priority: High
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-08T22:25:50.366855860Z
-modified_at: 2026-12-08T22:25:50.366855860Z
+modified_at: 2026-12-08T22:30:34.008683875Z
 req_type: Task
 relationships:
 - rel_type: Child
   target_id: 01a248a5-5400-7a82-aa3f-453a7269caac
   created_at: 2026-12-08T22:26:58.458986002Z
+comments:
+- id: 01a257c7-aff1-7770-8491-a808068744f0
+  author: joe
+  content: |-
+    ADVISOR SIGNOFF 2026-12-08 15:35 MST: this task is approved as slice S5a of BUG-2841. The signed brief brief-BUG-2841-s5a.md, sha256 24c660941229, applies unchanged, with these points, which win over it:
+    - The spec is TASK-HOME-2164. Trace lines, commit subject and PR title name this task instead of BUG-2841, as (Refs ...). Its agreed number (TASK-NNNN) is fine too.
+    - Every sketch, signoff and ruling on BUG-2841 about S5a applies here. Read them there.
+    - At most 360 changed lines, tests included (the brief says 240). Base integration, branch as in the brief.
+    - One independent review, which must be clean.
+  created_at: 2026-12-08T22:30:34.008683875Z
+  modified_at: 2026-12-08T22:30:34.008683875Z
+  session_id: 01a257bb-0ba6-7d42-8077-3a8d5a609a41
+  harness_version: 2.1.340 (Claude Code)
 history:
 - id: 01a257c4-6ec5-7b90-8a96-22e598ea5e80
   author: joe
