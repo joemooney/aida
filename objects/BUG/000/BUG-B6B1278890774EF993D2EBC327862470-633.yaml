@@ -21,16 +21,23 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-08T10:52:16.661987613Z
-modified_at: 2026-12-08T14:11:23.709129372Z
+modified_at: 2026-12-08T14:17:06.136394118Z
 req_type: Bug
 tags:
 - coordination
+- deferred-comment:finding-hash:02c8b96b
+- deferred-comment:finding-hash:0dae48e7
+- deferred-comment:finding-hash:0fdea737
 - deferred-comment:finding-hash:16dea08d
 - deferred-comment:finding-hash:2f5d7256
+- deferred-comment:finding-hash:46a0fc8d
+- deferred-comment:finding-hash:8edf191d
 - deferred-comment:finding-hash:a9891df6
 - deferred-comment:finding-hash:bd749a9f
+- deferred-comment:finding-hash:c3d521a0
 - deferred-comment:finding-hash:c6d44be9
 - deferred-comment:finding-hash:f7ad1c87
+- deferred-comment:finding-hash:fc44bb95
 - safety
 comments:
 - id: 01a25549-be02-7082-a581-62ca1d5baa9c
@@ -252,6 +259,90 @@ comments:
   created_at: 2026-12-08T14:11:23.709110565Z
   modified_at: 2026-12-08T14:11:23.709110565Z
   session_id: 01a255cfc2af
+- id: 01a25603-e468-7372-bff7-b09a1a19d7c7
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:8edf191d
+
+    from-review:PR-5456
+    Reviewed sha: 4d0a7621050ce2834392396346ebfa36bc4cb2fa
+
+    AC2 follow-up already recorded on BUG-2902 (f7ad1c87). At leases.rs:2995–2998, an expired foreign implementer claim with the same absolute checkout path is filtered out before the retained listing can name its host. Include host identity in the own-checkout filter. Pinned main uses the same path-only filter.
+  created_at: 2026-12-08T14:17:05.384697789Z
+  modified_at: 2026-12-08T14:17:05.384697789Z
+  session_id: 01a256016585
+- id: 01a25603-e4e6-77d0-aaaf-508fe625ac99
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:46a0fc8d
+
+    from-review:PR-5456
+    Reviewed sha: 4d0a7621050ce2834392396346ebfa36bc4cb2fa
+
+    AC2 follow-up already recorded on BUG-2902 (c6d44be9). With an expired same-host bound claim and dead creator but missing exact worker-exit evidence, coordination.rs:1065–1067 gives a generic age-and-creator reason. Report the missing worker or lease evidence safely. Pinned main offered no retained listing in this scenario.
+  created_at: 2026-12-08T14:17:05.510034292Z
+  modified_at: 2026-12-08T14:17:05.510034292Z
+  session_id: 01a256016585
+- id: 01a25603-e562-7dd0-a382-727fb88d12df
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:fc44bb95
+
+    from-review:PR-5456
+    Reviewed sha: 4d0a7621050ce2834392396346ebfa36bc4cb2fa
+
+    AC3 follow-up already recorded on BUG-2902 (a9891df6). At coordination.rs:1812–1813, push_exact can report success from a configured alternate hub while origin still has the claim. Confirm origin before counting that release while preserving hub policy. Pinned main uses the same routing and ignores the push result.
+  created_at: 2026-12-08T14:17:05.634829419Z
+  modified_at: 2026-12-08T14:17:05.634829419Z
+  session_id: 01a256016585
+- id: 01a25603-e5de-7e32-9a22-a1d71a79a499
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:0fdea737
+
+    from-review:PR-5456
+    Reviewed sha: 4d0a7621050ce2834392396346ebfa36bc4cb2fa
+
+    AC3 follow-up already recorded on BUG-2902 (2f5d7256). With a selected stale claim and no origin, coordination.rs:1769–1770 returns Ok(false), so the command prints a change skip and succeeds. Report a configuration error for this case. Pinned main also returned Ok(false) without origin.
+  created_at: 2026-12-08T14:17:05.758927275Z
+  modified_at: 2026-12-08T14:17:05.758927275Z
+  session_id: 01a256016585
+- id: 01a25603-e65a-75f1-ad63-18896f159faf
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:02c8b96b
+
+    from-review:PR-5456
+    Reviewed sha: 4d0a7621050ce2834392396346ebfa36bc4cb2fa
+
+    AC3 follow-up already recorded on BUG-2902 (16dea08d). If a rejected deletion remains in local history because rollback cannot safely proceed, the loop at leases.rs:3088–3115 can publish that earlier deletion as an ancestor of a subsequent successful removal and count only the latter. Stop publication or reconcile all outcomes. Pinned main already lacked reliable accounting after push failure.
+  created_at: 2026-12-08T14:17:05.882737818Z
+  modified_at: 2026-12-08T14:17:05.882737818Z
+  session_id: 01a256016585
+- id: 01a25603-e6d9-7f11-975e-d6317529a66c
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:c3d521a0
+
+    from-review:PR-5456
+    Reviewed sha: 4d0a7621050ce2834392396346ebfa36bc4cb2fa
+
+    AC4 follow-up already recorded on BUG-2902 (bd749a9f). When shared refresh fails and the invocation also selected a stale local harness lease, leases.rs:3106–3120 still removes the local lease before returning nonzero. Preserve both in this case or clarify the intended scope with the spec owner. Pinned main also removed the local lease.
+  created_at: 2026-12-08T14:17:06.009672172Z
+  modified_at: 2026-12-08T14:17:06.009672172Z
+  session_id: 01a256016585
+- id: 01a25603-e758-7a71-bfc2-ba167bc8c9a9
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:0dae48e7
+
+    from-review:PR-5456
+    Reviewed sha: 4d0a7621050ce2834392396346ebfa36bc4cb2fa
+
+    AC2 follow-up. When a worker rebinds after selection and the stored claim is unchanged, coordination.rs:1792–1793 safely returns false, but leases.rs:3099–3105 says the claim changed on the store. Report that the release proof no longer holds, or use wording that covers both outcomes. Pinned main could delete the claim in this scenario.
+  created_at: 2026-12-08T14:17:06.136390358Z
+  modified_at: 2026-12-08T14:17:06.136390358Z
+  session_id: 01a256016585
 history:
 - id: 01a25549-c7ad-7142-bb63-d65a017963af
   author: joe
