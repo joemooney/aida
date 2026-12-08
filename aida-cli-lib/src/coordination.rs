@@ -586,9 +586,9 @@ pub(crate) fn sanitize_scope(scope: &str) -> String {
 /// publish (`Err`).
 // trace:BUG-2162 | ai:claude
 // trace:BUG-2017 | ai:claude
-fn refresh_store(store_root: &Path, branch: &str) -> Result<std::result::Result<(), String>> {
-    match aida_core::git_ops::pull_rebase(store_root, "origin", branch) {
-        Ok(()) => Ok(Ok(())),
+fn refresh_store(store_root: &Path, branch: &str) -> Result<std::result::Result<String, String>> {
+    match aida_core::git_ops::pull_rebase_with_tip(store_root, "origin", branch) {
+        Ok(tip) => Ok(Ok(tip)),
         Err(e)
             if aida_core::git_ops::is_sync_refusal(&e)
                 || aida_core::git_ops::is_dirty_store_refusal(&e) =>
@@ -651,17 +651,19 @@ pub(crate) fn claim_path(store_root: &Path, scope: &str) -> PathBuf {
 // existing CAS writer lock. Scan legacy spellings too: changing the filename
 // alone would let an origin ID bypass an existing friendly-ID reservation.
 // trace:BUG-2586 | ai:codex
-fn implementer_claims(store_root: &Path, scope: &str) -> Result<Vec<(PathBuf, Claim)>> {
-    use crate::gate::canon::{Resolution, Snapshot};
-    let snapshot = Snapshot::of_store(store_root).map_err(|error| anyhow::anyhow!("{error}"))?;
-    let identity = |label: &str| -> Result<String> {
-        match snapshot.resolve_one(label) {
-            Resolution::Hit(key) => Ok(key.0.to_string()),
-            Resolution::Unknown => Ok(label.trim().to_ascii_uppercase()),
-            Resolution::Ambiguous(reason) => anyhow::bail!("claim identity refused: {reason}"),
-        }
-    };
-    let wanted = identity(scope)?;
+fn claim_identity(snapshot: &crate::gate::canon::Snapshot, label: &str) -> Result<String> {
+    use crate::gate::canon::Resolution;
+    match snapshot.resolve_one(label) {
+        Resolution::Hit(key) => Ok(key.0.to_string()),
+        Resolution::Unknown => Ok(label.trim().to_ascii_uppercase()),
+        Resolution::Ambiguous(reason) => anyhow::bail!("claim identity refused: {reason}"),
+    }
+}
+
+fn implementer_claims(
+    store_root: &Path,
+    matches_scope: impl Fn(&str) -> Result<bool>,
+) -> Result<Vec<(PathBuf, Claim)>> {
     let entries = match std::fs::read_dir(leases_dir(store_root)) {
         Ok(entries) => entries,
         Err(error) if error.kind() == std::io::ErrorKind::NotFound => return Ok(Vec::new()),
@@ -678,11 +680,86 @@ fn implementer_claims(store_root: &Path, scope: &str) -> Result<Vec<(PathBuf, Cl
             .with_context(|| format!("could not read shared claim {}", path.display()))?;
         let claim: Claim = toml::from_str(&raw)
             .with_context(|| format!("invalid shared claim {}", path.display()))?;
-        if identity(&claim.scope)? == wanted {
+        if matches_scope(&claim.scope)? {
             holders.push((path, claim));
         }
     }
     Ok(holders)
+}
+
+// A claim push also publishes its unpublished ancestors.
+// trace:BUG-2897 | ai:codex
+fn check_unpublished_claim_changes(
+    store_root: &Path,
+    fetched: &str,
+    ours: &Claim,
+    clone_path: &Path,
+    matches_scope: impl Fn(&str) -> Result<bool>,
+) -> Result<()> {
+    use aida_core::git_ops::host_fetch_git_command;
+    use std::{ffi::OsStr, os::unix::ffi::OsStrExt};
+
+    let read_git = |args: &[&str], tail: &[&str]| -> Result<Vec<u8>> {
+        let output = host_fetch_git_command(store_root)
+            .env("GIT_NO_LAZY_FETCH", "1")
+            .args(["-c", "diff.ignoreSubmodules=none"])
+            .arg("--no-replace-objects")
+            .args(args)
+            .args(tail)
+            .output()?;
+        if !output.status.success() {
+            anyhow::bail!("{}", String::from_utf8_lossy(&output.stderr));
+        }
+        Ok(output.stdout)
+    };
+    let trees = ["--no-abbrev", fetched, "HEAD", "--", LEASES_SUBDIR];
+    let raw = read_git(&["diff-tree", "-r", "-z", "--raw", "--no-renames"], &trees)?;
+    let mut records = raw.split_inclusive(|byte| *byte == 0);
+    while let Some(header) = records.next() {
+        let Some(path) = records.next().and_then(|field| field.strip_suffix(&[0])) else {
+            anyhow::bail!("missing or unterminated path in shared claim diff");
+        };
+        let path = Path::new(OsStr::from_bytes(path));
+        let mut fields = std::str::from_utf8(header)?.split_ascii_whitespace();
+        let (Some(mode), Some(blob)) = (fields.next(), fields.nth(1)) else {
+            anyhow::bail!("invalid header in shared claim diff");
+        };
+        if mode == ":000000" || path.extension().is_none_or(|ext| ext != "toml") {
+            continue;
+        }
+        let regular = matches!(mode, ":100644" | ":100755");
+        let oid = matches!(blob.len(), 40 | 64) && blob.bytes().all(|b| b.is_ascii_hexdigit());
+        anyhow::ensure!(regular && oid, "invalid origin claim: {path:?}");
+        let raw = read_git(&["cat-file", "blob"], &[blob])
+            .with_context(|| format!("could not read origin shared claim {}", path.display()))?;
+        let holder: Claim = toml::from_str(std::str::from_utf8(&raw)?)
+            .with_context(|| format!("invalid shared claim on origin: {}", path.display()))?;
+        if !matches_scope(&holder.scope)? {
+            continue;
+        }
+        if holder.host == ours.host
+            && holder.clone_path == ours.clone_path
+            && holder.lease_id.as_deref().is_none_or(|id| {
+                matches!(crate::leases::read_exact_lease(clone_path, id), Ok(None))
+            })
+        {
+            continue;
+        }
+        let proven_dead = || {
+            bound_holder_is_dead(&holder, clone_path) || exited_holder_is_dead(&holder, Utc::now())
+        };
+        if proven_dead() {
+            salvage_exited_claim(&holder)?;
+            if proven_dead() {
+                continue;
+            }
+        }
+        anyhow::bail!(
+            "{} This clone's store has removed or changed that claim, but has not published it.",
+            implementer_refusal(&ours.scope, &holder, &store_root.join(path))
+        );
+    }
+    Ok(())
 }
 
 /// Floor on an unbound claim's heartbeat age before it can be released: 24
@@ -1332,15 +1409,18 @@ pub(crate) fn acquire_claim_bound(
                 // another lane cannot dirty the tree between commit and pull.
                 // trace:BUG-2658 | ai:codex
                 commit_pending_admission_writes(store_root)?;
-                if let Err(e) = refresh_store(store_root, &branch)? {
-                    return Ok((
-                        AcquireOutcome::Unavailable(format!("store unreachable ({e})")),
-                        false,
-                        None,
-                        false,
-                        None,
-                    ));
-                }
+                let fetched = match refresh_store(store_root, &branch)? {
+                    Ok(fetched) => fetched,
+                    Err(e) => {
+                        return Ok((
+                            AcquireOutcome::Unavailable(format!("store unreachable ({e})")),
+                            false,
+                            None,
+                            false,
+                            None,
+                        ))
+                    }
+                };
                 // Implementers never bypass admission via force, orchestration,
                 // clone equality or TTL alone. Exact local lease death remains
                 // sufficient; force also accepts expired claims with a dead
@@ -1349,7 +1429,19 @@ pub(crate) fn acquire_claim_bound(
                 // trace:BUG-2586 | ai:codex ai:claude
                 let mut replaced: Vec<(PathBuf, Claim)> = Vec::new();
                 if !review_verb {
-                    for (held_path, holder) in implementer_claims(store_root, scope)? {
+                    let snapshot = crate::gate::canon::Snapshot::of_store(store_root)
+                        .map_err(|error| anyhow::anyhow!("{error}"))?;
+                    let wanted = claim_identity(&snapshot, scope)?;
+                    let matches_scope =
+                        |label: &str| Ok(claim_identity(&snapshot, label)? == wanted);
+                    check_unpublished_claim_changes(
+                        store_root,
+                        &fetched,
+                        &ours,
+                        clone_path,
+                        matches_scope,
+                    )?;
+                    for (held_path, holder) in implementer_claims(store_root, matches_scope)? {
                         if !bound_holder_is_dead(&holder, clone_path)
                             && !(force && exited_holder_is_dead(&holder, Utc::now()))
                         {
@@ -1489,6 +1581,12 @@ pub(crate) fn acquire_claim_bound(
         let committed_sha = commit_sha
             .as_deref()
             .context("missing claim commit identity")?;
+        #[cfg(test)]
+        tests::BEFORE_CLAIM_PUSH.with(|hook| {
+            if let Some(callback) = hook.take() {
+                callback();
+            }
+        });
         match aida_core::git_ops::push_exact(store_root, "origin", committed_sha, &branch) {
             Ok(true) => {
                 return Ok((outcome, receipt));
@@ -2346,6 +2444,201 @@ pub(crate) fn release_lock_claim(store_root: &Path, kind: LockKind, clone_path: 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    thread_local! {
+        pub(super) static BEFORE_CLAIM_PUSH: std::cell::Cell<Option<Box<dyn FnOnce()>>> =
+            std::cell::Cell::new(None);
+    }
+
+    // trace:BUG-2897 | ai:codex
+    fn fixture_git(root: &Path, args: &[&str]) -> Vec<u8> {
+        let out = crate::test_git::git_command()
+            .current_dir(root)
+            .args(args)
+            .output()
+            .unwrap();
+        assert!(out.status.success(), "git {args:?}: {:?}", out.stderr);
+        out.stdout
+    }
+
+    fn origin_fixture(root: &Path) -> (PathBuf, PathBuf, PathBuf, String) {
+        use aida_core::git_ops as git;
+        let a = bug2586_store(root);
+        let b = root.join("peer");
+        let branch = git::current_branch(&a).unwrap();
+        fixture_git(root, &["clone", "--branch", &branch, "origin.git", "peer"]);
+        git::configure_user(&b, "Test", "test@example.com").unwrap();
+        (a, b, root.join("origin.git"), branch)
+    }
+
+    fn commit_origin_fixture(store: &Path) {
+        aida_core::git_ops::add(store, &[LEASES_SUBDIR]).unwrap();
+        assert!(aida_core::git_ops::commit(store, "fixture claim edit").unwrap());
+    }
+
+    fn origin_foreign_change(scope: &str, force: bool, change_scope: bool, stale_ref: bool) {
+        use aida_core::git_ops as git;
+        let dir = tempfile::tempdir().unwrap();
+        let (a, b, origin, branch) = origin_fixture(dir.path());
+        let seed = git::head_sha(&a).unwrap();
+        acquire_claim(&b, scope, &b, "peer-agent", false, false).unwrap();
+        let name = sanitize_scope(scope);
+        let rev = format!("{branch}:{LEASES_SUBDIR}/{name}.toml");
+        let bytes = fixture_git(&origin, &["show", &rev]);
+        git::pull_rebase(&a, "origin", &branch).unwrap();
+        let path = claim_path(&a, scope);
+        if change_scope {
+            let mut claim = read_claim(&path).unwrap();
+            claim.scope = "TASK-unrelated".into();
+            std::fs::write(path, toml::to_string(&claim).unwrap()).unwrap();
+        } else {
+            std::fs::remove_file(path).unwrap();
+        }
+        commit_origin_fixture(&a);
+        let head = git::head_sha(&a).unwrap();
+        if stale_ref {
+            let tracking = format!("refs/remotes/origin/{branch}");
+            fixture_git(&a, &["update-ref", &tracking, &seed]);
+        }
+        let error = acquire_claim(&a, "BUG-2586", &a, "starter", false, force)
+            .unwrap_err()
+            .to_string();
+        assert!(error.contains("peer-agent"), "{error}");
+        assert!(error.contains("has not published it"), "{error}");
+        assert_eq!(git::head_sha(&a).unwrap(), head);
+        assert_eq!(fixture_git(&origin, &["show", &rev]), bytes);
+    }
+
+    #[test]
+    fn bug_2897_origin_removed_holder() {
+        for scope in ["BUG-2586", "BUG-node-1"] {
+            for force in [false, true] {
+                origin_foreign_change(scope, force, false, false);
+            }
+        }
+    }
+
+    #[test]
+    fn bug_2897_origin_changed_holder() {
+        origin_foreign_change("BUG-node-1", false, true, false);
+    }
+
+    #[test]
+    fn bug_2897_origin_stale_tracking_ref() {
+        origin_foreign_change("BUG-node-1", false, false, true);
+    }
+
+    #[test]
+    fn bug_2897_origin_own_release_requires_absent_lease() {
+        use aida_core::git_ops as git;
+        use std::os::unix::fs::PermissionsExt;
+        for state in ["unbound", "absent", "live", "unreadable"] {
+            let dir = tempfile::tempdir().unwrap();
+            let (a, _, origin, branch) = origin_fixture(dir.path());
+            let scope = "BUG-2586";
+            let code = dir.path();
+            let id = (state != "unbound").then_some("lease");
+            acquire_claim_bound(&a, scope, code, "ending", false, false, id).unwrap();
+            if let Some(id) = id {
+                let path = crate::leases::lease_path(code, id);
+                std::fs::create_dir_all(path.parent().unwrap()).unwrap();
+                let lease: crate::leases::SessionLease = serde_json::from_value(serde_json::json!({
+                    "id": id, "scope": scope, "slug": "bug", "owner": "test", "worktree_path": code,
+                    "branch": "main", "started_at": Utc::now(), "hostname": hostname(),
+                    "active_pid": std::process::id(),
+                    "pid_namespace": crate::agent_registry::current_pid_namespace()
+                })).unwrap();
+                std::fs::write(&path, toml::to_string(&lease).unwrap()).unwrap();
+                match state {
+                    "absent" => std::fs::remove_file(path).unwrap(),
+                    "unreadable" => std::fs::write(path, "[").unwrap(),
+                    _ => {}
+                }
+            }
+            std::fs::remove_file(claim_path(&a, scope)).unwrap();
+            commit_origin_fixture(&a);
+            let hook = origin.join("hooks/pre-receive");
+            std::fs::write(&hook, "#!/bin/sh\nexit 1\n").unwrap();
+            std::fs::set_permissions(&hook, std::fs::Permissions::from_mode(0o700)).unwrap();
+            assert!(!git::push(&a, "origin", &branch).unwrap());
+            std::fs::remove_file(hook).unwrap();
+            let started = acquire_claim(&a, scope, code, "starter", false, false);
+            if matches!(state, "absent" | "unbound") {
+                assert_eq!(started.unwrap(), AcquireOutcome::Acquired, "{state}");
+                let claims = fixture_git(
+                    &origin,
+                    &["ls-tree", "-r", "--name-only", &branch, LEASES_SUBDIR],
+                );
+                assert_eq!(String::from_utf8(claims).unwrap().lines().count(), 1);
+            } else {
+                let error = started.unwrap_err().to_string();
+                assert!(error.contains("ending"), "{state}: {error}");
+            }
+        }
+    }
+
+    #[test]
+    fn bug_2897_origin_locally_healed_holder() {
+        let dir = tempfile::tempdir().unwrap();
+        let (a, holder) = bug2655_fixture(dir.path());
+        assert!(exited_holder_is_dead(&holder, Utc::now()));
+        std::fs::remove_file(claim_path(&a, &holder.scope)).unwrap();
+        commit_origin_fixture(&a);
+        let (outcome, receipt) =
+            acquire_claim_receipted(&a, &holder.scope, dir.path(), "starter", false, false)
+                .unwrap();
+        assert_eq!(outcome, AcquireOutcome::Acquired);
+        assert_ne!(receipt.unwrap().claim_id, holder.claim_id);
+    }
+
+    #[test]
+    fn bug_2897_origin_unrelated_malformed_and_reviewer() {
+        use aida_core::git_ops as git;
+        for (scope, malformed, remove, review) in [
+            ("TASK-unrelated", false, true, false),
+            ("BUG-2586", true, true, false),
+            ("BUG-2586", true, false, false),
+            ("BUG-2586", false, true, true),
+        ] {
+            let dir = tempfile::tempdir().unwrap();
+            let (a, b, _, branch) = origin_fixture(dir.path());
+            acquire_claim(&b, scope, &b, "peer-agent", false, false).unwrap();
+            if malformed {
+                std::fs::write(claim_path(&b, scope), "[").unwrap();
+                commit_origin_fixture(&b);
+                assert!(git::push(&b, "origin", &branch).unwrap());
+            }
+            git::pull_rebase(&a, "origin", &branch).unwrap();
+            if remove {
+                std::fs::remove_file(claim_path(&a, scope)).unwrap();
+                commit_origin_fixture(&a);
+            }
+            let started = acquire_claim(&a, "BUG-2586", &a, "starter", review, false);
+            if !malformed {
+                assert_eq!(started.unwrap(), AcquireOutcome::Acquired);
+            } else {
+                let error = started.unwrap_err().to_string();
+                assert!(error.contains("invalid shared claim"), "{error}");
+                assert_eq!(error.contains("on origin"), remove, "{error}");
+            }
+        }
+    }
+
+    #[test]
+    fn bug_2897_origin_push_race_still_checks_local_holder() {
+        let dir = tempfile::tempdir().unwrap();
+        let (a, b, _, _) = origin_fixture(dir.path());
+        BEFORE_CLAIM_PUSH.set(Some(Box::new(move || {
+            let winner = acquire_claim(&b, "BUG-node-1", &b, "peer-winner", false, false);
+            assert_eq!(winner.unwrap(), AcquireOutcome::Acquired);
+        })));
+        let error = acquire_claim(&a, "BUG-2586", &a, "starter", false, false)
+            .unwrap_err()
+            .to_string();
+        assert!(error.contains("peer-winner"), "{error}");
+        assert!(!error.contains("has not published it"), "{error}");
+        assert!(!claim_path(&a, "BUG-2586").exists());
+    }
 
     // trace:BUG-2586 | ai:codex
     fn bug2586_store(root: &Path) -> PathBuf {

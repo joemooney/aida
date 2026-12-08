@@ -2221,10 +2221,16 @@ pub use remote_credentials::{
 /// hypothesis evidence boundary ([`evidence`]): incompatible evidence refuses
 /// before Git runs, and success waits for the resulting graph to validate.
 pub fn pull_rebase(repo: &Path, remote: &str, branch: &str) -> Result<()> {
+    pull_rebase_with_tip(repo, remote, branch).map(|_| ())
+}
+
+/// Pull with rebase and return the exact fetched commit used as its base.
+// trace:BUG-2897 | ai:codex
+pub fn pull_rebase_with_tip(repo: &Path, remote: &str, branch: &str) -> Result<String> {
     // trace:TASK-1604 | ai:codex
     let target = fetch_rebase_target(repo, remote, branch)?;
     // trace:BUG-2162 | ai:claude
-    evidence::with_sync_lock(repo, || rebase_onto_pinned(repo, &target))
+    pull_rebase_fetched(repo, &target).map(|_| target)
 }
 
 /// The network half of [`pull_rebase`], for a caller that must not hold the
