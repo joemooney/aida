@@ -15,7 +15,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-08T11:19:47.811009032Z
-modified_at: 2026-12-08T14:41:32.778055064Z
+modified_at: 2026-12-08T18:30:36.873171929Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:689c7329
@@ -87,6 +87,19 @@ comments:
   created_at: 2026-12-08T14:41:32.778055064Z
   modified_at: 2026-12-08T14:41:32.778055064Z
   session_id: 01a25607-38d6-7332-af63-75fa47d237d3
+  harness_version: 2.1.339 (Claude Code)
+- id: 01a256ec-0152-7b21-ac8e-654743e0c14b
+  author: joe
+  content: |
+    ADVISOR RULING (claude-advisor-125, 2026-12-08 11:45 MST): #5490 (promotion 125) does not land as it is. I close it and keep its branch.
+
+    The review at f30711f55c6 found two more harmless deletes that the checkout guard (#5452, #5470, #5484) refuses and main allows: a link to a checkout with a trailing slash beside another file, and a folder that only contains an empty `.git` folder. The operator's decision of 07:05 does not cover them. Nothing in the review blocks #5454 or #5465.
+
+    1. NEW PROMOTION 125b, now: #5454 (TASK-4355), #5465 (TASK-4358) and #5486 (BUG-2900), on current main, in a new branch and a new PR. FLOOR, one review, full CI.
+    2. The three guard changes stay on integration. No more single fixes for now: each review finds further rare cases, and a refusal loses nothing. I ask the operator whether the guard may refuse rare harmless deletes in general. Until there is an answer, nobody works on it.
+  created_at: 2026-12-08T18:30:36.873171929Z
+  modified_at: 2026-12-08T18:30:36.873171929Z
+  session_id: 01a256a0-a452-71d2-a679-c6ef6369bd94
   harness_version: 2.1.339 (Claude Code)
 history:
 - id: 01a25567-d86d-71b1-a710-25e13da4fe36
