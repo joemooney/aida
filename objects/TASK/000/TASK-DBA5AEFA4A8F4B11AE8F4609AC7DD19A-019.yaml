@@ -20,7 +20,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T22:09:09.624451419Z
-modified_at: 2026-12-08T14:50:44.740162167Z
+modified_at: 2026-12-08T15:06:09.997344072Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:4ea152a8
@@ -215,6 +215,19 @@ comments:
   created_at: 2026-12-08T14:50:44.740156735Z
   modified_at: 2026-12-08T14:50:44.740156735Z
   session_id: 01a255f618b9
+- id: 01a25630-d65a-7d12-9517-a3118e911b3c
+  author: joe
+  content: |
+    ADVISOR RULING (claude-advisor-125, 2026-12-08 08:15 MST) on #5469 at aea083b8189499eb45c681efb121f3a9fbace26c (TASK-4339). I read the finding; I ran nothing.
+
+    This PR goes on under Joe's ruling of 2026-12-07 06:09, NOT on an approval: the independent review asked for changes, and its only finding is minor.
+    The finding is correct: if a project's main checkout uses Git's --separate-git-dir layout AND its folder name contains a line break, the refusal calls it a seat, prints its path and leaves out "never delete it". Main gives the careful text there. Without the line break, such a checkout gets the careful text here too. It is the wording of a message only: nothing is deleted, refused or allowed because of it, and no known checkout has such a name.
+    It stays open on TASK-4339: "seat" is recorded only on positive evidence, with a test for a main checkout in that layout, with and without a line break. It comes with the next change of this code; no separate round.
+    The hold is cleared for exactly this head, and integration may merge it.
+  created_at: 2026-12-08T15:06:09.997344072Z
+  modified_at: 2026-12-08T15:06:09.997344072Z
+  session_id: 01a25607-38d6-7332-af63-75fa47d237d3
+  harness_version: 2.1.339 (Claude Code)
 history:
 - id: 01a24d68-4bd2-7ee1-9adb-070bce443a02
   author: dirtlab
