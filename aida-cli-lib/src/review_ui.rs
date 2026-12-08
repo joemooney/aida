@@ -279,6 +279,7 @@ struct StateSnapshot {
     #[serde(skip_serializing_if = "Option::is_none")]
     active_scope: Option<String>,
     sarif_path: String,
+    dismiss_gate: String,
     #[serde(skip_serializing_if = "Option::is_none")]
     feedback_path: Option<String>,
     active_sarif_index: usize,
@@ -443,7 +444,30 @@ pub(crate) struct WorkbenchState {
     findings: Vec<UiFinding>,
     feedback_events: Vec<FeedbackEvent>,
     active_work_items: Vec<crate::review_work_items::WorkItem>,
+    dismiss_gate: String,
     token: String,
+}
+
+// Normalize the server-held dismiss rationale severity gate (`medium` | `high` | `off`).
+// trace:STORY-b6b1278890774ef993d2ebc327862470-936 | ai:antigravity
+fn normalize_dismiss_gate(raw: &str) -> Option<&'static str> {
+    match raw.trim().to_ascii_lowercase().as_str() {
+        "medium" => Some("medium"),
+        "high" => Some("high"),
+        "off" => Some("off"),
+        _ => None,
+    }
+}
+
+// True when dismissing a finding of `severity` requires a non-empty rationale under `gate`.
+// trace:STORY-b6b1278890774ef993d2ebc327862470-936 | ai:antigravity
+fn severity_requires_dismiss_rationale(gate: &str, severity: &str) -> bool {
+    let sev = severity.trim().to_ascii_lowercase();
+    match gate {
+        "off" => false,
+        "high" => matches!(sev.as_str(), "high" | "critical"),
+        _ => matches!(sev.as_str(), "medium" | "high" | "critical"),
+    }
 }
 
 fn default_true() -> bool {
@@ -1220,6 +1244,7 @@ impl WorkbenchState {
             findings,
             feedback_events,
             active_work_items: Vec::new(),
+            dismiss_gate: "medium".to_string(),
             token: generate_session_token()?,
         };
         state.filter_related_locations_for_scope();
@@ -2464,6 +2489,7 @@ impl WorkbenchState {
             has_active_review: self.has_active_review,
             active_scope: self.active_scope.clone(),
             sarif_path: self.sarif_path_display.clone(),
+            dismiss_gate: self.dismiss_gate.clone(),
             feedback_path: Some(feedback_rel.display().to_string()),
             active_sarif_index: self.active_sarif_index,
             discovered_sarifs: self.discovered_sarifs.clone(),
@@ -2996,25 +3022,41 @@ impl WorkbenchState {
         Ok(shifted)
     }
 
-    fn dismiss(&mut self, id: usize, reason: String) -> Result<()> {
+    fn dismiss(
+        &mut self,
+        id: usize,
+        reason: String,
+    ) -> std::result::Result<(), (&'static str, String)> {
         let f = self
             .findings
             .iter_mut()
             .find(|f| f.id == id)
-            .context("finding not found")?;
-        anyhow::ensure!(
-            f.status != "applied",
-            "undo applied fix before dismissing finding #{id}"
-        );
+            .ok_or(("422 Unprocessable Entity", "finding not found".to_string()))?;
+        if f.status == "applied" {
+            return Err((
+                "422 Unprocessable Entity",
+                format!("undo applied fix before dismissing finding #{id}"),
+            ));
+        }
         let clean = reason.trim();
+        if clean.is_empty() && severity_requires_dismiss_rationale(&self.dismiss_gate, &f.severity)
+        {
+            return Err((
+                "400 Bad Request",
+                format!(
+                    "a non-empty rationale is required to dismiss {} findings (current dismiss gate: {})",
+                    f.severity, self.dismiss_gate
+                ),
+            ));
+        }
         f.status = "dismissed".to_string();
         f.dismiss_reason = Some(if clean.is_empty() {
             "Dismissed in AIDA Review Workbench".to_string()
         } else {
             clean.to_string()
         });
-        self.auto_save_sarif_if_configured()?;
-        Ok(())
+        self.auto_save_sarif_if_configured()
+            .map_err(|e| ("422 Unprocessable Entity", format!("{e:#}")))
     }
 
     fn reopen(&mut self, id: usize) -> Result<()> {
@@ -5358,6 +5400,33 @@ fn handle_parsed_request(
                 Err(e) => send_error_json(stream, "422 Unprocessable Entity", &format!("{e:#}")),
             }
         }
+        ("POST", "/api/dismiss-gate") => {
+            #[derive(Deserialize)]
+            struct Req {
+                gate: String,
+            }
+            let parsed: Req = match serde_json::from_slice(&req.body) {
+                Ok(v) => v,
+                Err(e) => {
+                    send_error_json(stream, "400 Bad Request", &format!("invalid JSON: {e}"));
+                    return;
+                }
+            };
+            let Some(norm) = normalize_dismiss_gate(&parsed.gate) else {
+                send_error_json(
+                    stream,
+                    "400 Bad Request",
+                    "invalid dismiss gate: expected medium, high, or off",
+                );
+                return;
+            };
+            state.dismiss_gate = norm.to_string();
+            send_json(
+                stream,
+                "200 OK",
+                &serde_json::json!({ "dismiss_gate": state.dismiss_gate }),
+            );
+        }
         ("POST", "/api/dismiss") => {
             #[derive(Deserialize)]
             struct Req {
@@ -5378,7 +5447,7 @@ fn handle_parsed_request(
                     "200 OK",
                     &serde_json::json!({ "state": state.snapshot() }),
                 ),
-                Err(e) => send_error_json(stream, "422 Unprocessable Entity", &format!("{e:#}")),
+                Err((status, msg)) => send_error_json(stream, status, &msg),
             }
         }
         ("POST", "/api/reopen") => {
@@ -8102,5 +8171,97 @@ pub fn discount(price: u64, off: u64) -> u64 {
             fb_p.as_deref(),
             Some(".aida/reviews/home.sarif.feedback.jsonl")
         );
+    }
+
+    // trace:STORY-b6b1278890774ef993d2ebc327862470-936 | ai:antigravity
+    #[test]
+    fn story_home936_pra_server_dismiss_gate_enforces_rationale_without_length_cap() {
+        let tmp = tempfile::tempdir().unwrap();
+        let repo = tmp.path().join("repo");
+        std::fs::create_dir_all(repo.join(".aida/reviews")).unwrap();
+        let g = |a: &[&str]| {
+            let o = std::process::Command::new("git")
+                .current_dir(&repo)
+                .args(a)
+                .output()
+                .unwrap();
+            assert!(o.status.success(), "{a:?}");
+        };
+        g(&["init", "-b", "main", "-q"]);
+        std::fs::write(repo.join("a.rs"), "fn f() {}\n").unwrap();
+        g(&["add", "-A"]);
+        crate::test_git::commit_fixture(&repo);
+        let mk_res = |id: &str, sev: &str| {
+            serde_json::json!({
+                "ruleId": id, "level": "warning", "message": { "text": id },
+                "properties": { "severity": sev, "category": "bug" },
+                "locations": [{ "physicalLocation": { "artifactLocation": { "uri": "a.rs" }, "region": { "startLine": 1 } } }]
+            })
+        };
+        let sarif = repo.join(".aida/reviews/run.sarif");
+        std::fs::write(
+            &sarif,
+            serde_json::json!({
+                "version": "2.1.0",
+                "runs": [{ "results": [
+                    mk_res("r0", "critical"),
+                    mk_res("r1", "high"),
+                    mk_res("r2", "medium"),
+                    mk_res("r3", "low")
+                ] }]
+            })
+            .to_string(),
+        )
+        .unwrap();
+        let _guard = crate::test_env::AmbientGuard::hermetic_and(&repo, None, &[]);
+        let mut st = WorkbenchState::load(&ReviewUiArgs {
+            sarif: Some(sarif),
+            ..Default::default()
+        })
+        .unwrap();
+        assert_eq!(st.snapshot().dismiss_gate, "medium");
+        let tok = st.token.clone();
+        let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+        let addr = listener.local_addr().unwrap();
+        let port = addr.port();
+        let srv = std::thread::spawn(move || {
+            serve_workbench_concurrent(&listener, port, &mut st, Some(15))
+        });
+        let req = |m: &str, p: &str, b: &str| {
+            let hdr = format!("{m} {p} HTTP/1.1\r\nHost: 127.0.0.1:{port}\r\nX-Aida-Token: {tok}\r\nContent-Length: {}\r\n\r\n{b}", b.len());
+            http_roundtrip(addr, &hdr)
+        };
+        let post = |p: &str, b: &str| req("POST", p, b);
+        // Default gate = medium: blank/whitespace refused (400) for critical, high & medium, even if body asks gate="off"; low allowed.
+        assert_eq!(post("/api/dismiss", r#"{"id":1,"reason":""}"#).0, 400);
+        assert_eq!(
+            post("/api/dismiss", r#"{"id":2,"reason":"   ","gate":"off"}"#).0,
+            400
+        );
+        assert_eq!(post("/api/dismiss", r#"{"id":3,"reason":""}"#).0, 400);
+        assert_eq!(post("/api/dismiss", r#"{"id":4,"reason":""}"#).0, 200);
+        // Any non-empty length accepted (no artificial length cap).
+        let long_body = serde_json::json!({ "id": 2, "reason": "x".repeat(5000) }).to_string();
+        assert_eq!(post("/api/dismiss", &long_body).0, 200);
+        // Invalid gate returns 400 and leaves "medium" in force.
+        assert_eq!(post("/api/dismiss-gate", r#"{"gate":"bogus"}"#).0, 400);
+        let (st_code, _, st_body) = req("GET", "/api/state", "");
+        assert!(st_code == 200 && st_body.contains(r#""dismiss_gate":"medium""#));
+        assert_eq!(post("/api/dismiss", r#"{"id":3,"reason":""}"#).0, 400);
+        // Switch server gate to "high": blank medium succeeds; blank critical & high still 400.
+        let (hg_code, _, hg_body) = post("/api/dismiss-gate", r#"{"gate":"high"}"#);
+        assert!(
+            hg_code == 200
+                && hg_body.contains(r#""dismiss_gate":"high""#)
+                && !hg_body.contains(r#""findings""#)
+        );
+        assert_eq!(post("/api/dismiss", r#"{"id":3,"reason":""}"#).0, 200);
+        assert_eq!(post("/api/dismiss", r#"{"id":1,"reason":"  "}"#).0, 400);
+        assert_eq!(post("/api/dismiss", r#"{"id":2,"reason":"  "}"#).0, 400);
+        // Switch server gate to "off": blank critical & high now succeed.
+        assert_eq!(post("/api/dismiss-gate", r#"{"gate":"off"}"#).0, 200);
+        assert_eq!(post("/api/dismiss", r#"{"id":1,"reason":""}"#).0, 200);
+        assert_eq!(post("/api/dismiss", r#"{"id":2,"reason":""}"#).0, 200);
+        srv.join().unwrap();
     }
 }
