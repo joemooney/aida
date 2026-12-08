@@ -18,7 +18,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-08T22:25:50.366855860Z
-modified_at: 2026-12-08T22:41:41.218858332Z
+modified_at: 2026-12-08T23:14:18.240281779Z
 req_type: Task
 relationships:
 - rel_type: Child
@@ -41,6 +41,34 @@ comments:
   modified_at: 2026-12-08T22:30:34.008683875Z
   session_id: 01a257bb-0ba6-7d42-8077-3a8d5a609a41
   harness_version: 2.1.340 (Claude Code)
+- id: 01a257ef-bd24-7c23-a23d-0f2c9137ed27
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: 2c4205bf953e5a425fbd14e440882120bdae7df2; reviewed the origin/main merge-base diff for inherited integration context and the full TASK-4367 working-tree diff, including the untracked test file. HEAD equals origin/integration and the host will create the slice commit.
+
+    ### Acceptance evidence
+
+    - AC1: [evidence: behavioral-test] `gate/tests/bug_2841_other_repository_tests.rs:128` exercises land, recheck, behind-base, effective policy and bound policy with two local origins. The fixture checks both tracking refs, absence of the claim's persistent coordination lock, and zero forge merge attempts. The same-repository control refreshes the expected ref. The ship fixture at line 186 covers live and dry-run refusal before the admission directory is created.
+    - AC2: [evidence: behavioral-test] The same test module at lines 24 and 51 checks individual selectors, Git's missing-repository diagnostic, linked worktrees and symlinks, a relative selector, and a canonical object path whose spelling contains bytes outside UTF-8 and a final newline.
+    - AC3: [evidence: behavioral-test] The tests use Git in isolated child processes and local bare remotes. The test at line 87 checks blank and nonempty overlays, injected safe.directory and absence of a Git spawn when no selector applies.
+
+    ### Adversarial probes and fixes
+
+    - `gate/landing_merge.rs`: compared the selector sets used for detection and clean discovery, checked that only Git's output delimiter is removed, exercised zero, one and multiple relevant directories, and checked missing paths and symlink aliases. The new boundary only refuses and runs before the merge claim or freshness reads. The test fixture distinguishes the new refusal from a forge lookup error.
+    - `pr_cmd/mod.rs`, `pr_train.rs`, `pr_ship_batch.rs`: verified the checkout roots against the actual Git command working directories. Added checks for the distinct main checkout because the selector may be relative. Moved mutable forge resolution after the ship guard. Dry runs reach the guard before branching on dry-run mode.
+    - `land_run.rs`, `land_mode.rs`: the former uses the sanitized main-root resolver before admission. The latter checks the exact root passed to the refresh and preserves Git diagnostics while reporting that nothing changed.
+    - `phase_driver_trait.rs`, `burndown_run.rs`, `upgrade_release.rs`: the drain records its current phase and refuses before policy capture. The single-PR burndown merge refuses before its supervision-hold writer. Release checks the shared resolved root before the status preview or before entry capture. Each refusal terminates that entry point before it can grant merge authority. The wave caller retains its existing bookkeeping on a false merge result.
+    - `gate/tests/bug_2841_other_repository_tests.rs`: scoped PATH and selector mutation to an exact-test child. Fixed the fixture to use one multi-variable environment guard. Existing tests were kept intact.
+
+    Injected Git configuration can still change the origin URL. Canonical path checks sample Git at the named boundaries. PR-head CI and independent review follow host publication.
+
+    The targeted landing suite ran on the final source and passed all 171 tests, including the five new regressions. The Rust CI guard suite passed 56 tests. Formatting, the 380-test ratchet manifest, the seven structural-guard tests and the 19 ExecContext checks passed. The direct environment read found by the first fast gate was replaced with the canonical ExecContext snapshot before the passing landing run. The fast rerun, additional CLI guards and mutation run are tracked in the publication handoff.
+  created_at: 2026-12-08T23:14:18.240281779Z
+  modified_at: 2026-12-08T23:14:18.240281779Z
+  session_id: 01a257d17a86
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a257c4-6ec5-7b90-8a96-22e598ea5e80
   author: joe
