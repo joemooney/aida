@@ -22,7 +22,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T21:57:48.006192240Z
-modified_at: 2026-12-08T18:30:33.142017005Z
+modified_at: 2026-12-08T19:22:20.598893400Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:041bb06d
@@ -545,6 +545,23 @@ comments:
   created_at: 2026-12-08T18:30:33.142017005Z
   modified_at: 2026-12-08T18:30:33.142017005Z
   session_id: 01a256a0-a452-71d2-a679-c6ef6369bd94
+  harness_version: 2.1.339 (Claude Code)
+- id: 01a2571b-5cff-7761-b805-5dd882668543
+  author: joe
+  content: |-
+    OPERATOR DECISION (Joe, 2026-12-08 12:22 MST, in the advisor's terminal: "yes, go ahead with the delete guard as recommended")
+
+    The guard against deleting Git checkouts may refuse a rare delete that would have been harmless. Limits:
+    1. Ordinary cleanup always works.
+    2. The refusal message says that nothing was deleted.
+    3. A common command that gets blocked is a bug and is fixed.
+
+    What this means for reviews: a refusal of a rare harmless delete is not a blocking finding. These still block: a delete of a checkout that the guard should stop and does not, blocked ordinary cleanup, or a refusal that does not say that nothing was deleted. The promotion still needs a clean independent review and green full CI.
+
+    Next: the integration seat builds one promotion to main with only #5452, #5470 and #5484, and puts this decision in the PR text.
+  created_at: 2026-12-08T19:22:20.598893400Z
+  modified_at: 2026-12-08T19:22:20.598893400Z
+  session_id: 01a25713-bcbd-7133-ae6f-6c511974a773
   harness_version: 2.1.339 (Claude Code)
 history:
 - id: 01a24d6f-0e87-7060-b4e7-b931275ce50f
