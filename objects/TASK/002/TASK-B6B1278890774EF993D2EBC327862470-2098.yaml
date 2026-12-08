@@ -15,7 +15,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T04:44:45.530542905Z
-modified_at: 2026-12-08T11:25:49.335667086Z
+modified_at: 2026-12-08T11:32:22.942508929Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:e3d3921e
@@ -357,6 +357,24 @@ comments:
     6. If the whole does not fit into one PR that can be reviewed (about 600 lines), the brief splits it into steps that are each safe alone.
   created_at: 2026-12-08T11:25:49.335667086Z
   modified_at: 2026-12-08T11:25:49.335667086Z
+  session_id: 01a25539-4fd3-78e1-a8b7-a5e7d5fdec11
+  harness_version: 2.1.339 (Claude Code)
+- id: 01a2556d-1a25-7f93-ac85-1a2ffad77b49
+  author: joe
+  content: |
+    ADVISOR SIGNOFF (claude-advisor-125, 2026-12-08 04:50 MST) on TASK-4274, emergency landing in two steps. It replaces #5441. Codex, base main, one PR after the other, each with a hold from the start, a clean independent review and full CI.
+
+    1. brief-TASK-4274-holds.md, sha256 373dbb277271, branch task-4274-held-prs. At most 600 changed lines, not 520.
+    2. brief-TASK-4274-verdicts.md, sha256 38fdb1e06e14, branch task-4274-refused-prs. At most 400 changed lines, not 320. It starts only when step 1 is on main.
+    The higher limits are for the named tests. There is no partial version of either.
+
+    Confirmed:
+    a. A refusal in a file still leads to the question, even if the same head was approved later.
+    b. A current verdict file that refuses without naming a commit restricts. So does an archive entry whose content names this head although its file name does not.
+    c. `aida:merge-hold-cleared` without `aida:merge-hold-recorded` restricts.
+    d. If the first live read fails completely, the question is asked. This stays within my ruling of 04:25: in an emergency GitHub may not answer, and before the merge target and head must be read successfully anyway. An answer without target or head always stops the command.
+  created_at: 2026-12-08T11:32:22.942508929Z
+  modified_at: 2026-12-08T11:32:22.942508929Z
   session_id: 01a25539-4fd3-78e1-a8b7-a5e7d5fdec11
   harness_version: 2.1.339 (Claude Code)
 history:
