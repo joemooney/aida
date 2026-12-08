@@ -10,12 +10,12 @@ description: |
   - AC2: [evidence: behavioral-test] A Ctrl-C, SIGTERM or SIGHUP that reaches the loop after one launch has ended and before the next one runs starts no other launch.
   - AC3: [evidence: behavioral-test] The report pipe needs no fixed descriptor number: it works with a limit of 128 open files and leaves inherited descriptors alone.
   - AC4: [evidence: behavioral-test] A signal that the loop inherited as ignored stays ignored in the loop and in the launch.
-status: Approved
+status: InProgress
 priority: Medium
-owner: ''
+owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-08T05:19:17.686513391Z
-modified_at: 2026-12-08T05:22:19.201235147Z
+modified_at: 2026-12-08T06:32:05.579946175Z
 req_type: Task
 relationships:
 - rel_type: Child
@@ -51,6 +51,13 @@ history:
   session_id: 01a2543b-4695-7261-99a2-2f883ac8e63d
   harness_version: 2.1.339 (Claude Code)
   changes: []
+- id: 01a2545a-2ccb-75d1-bab3-10be5fcff075
+  author: aida-session-start
+  timestamp: 2026-12-08T06:32:05.579943818Z
+  changes:
+  - field_name: status
+    old_value: Approved
+    new_value: InProgress
 filed_at:
   code_sha: 29146955757afce888f7d726a057ca7d9b1dea4e
   branch: integration
