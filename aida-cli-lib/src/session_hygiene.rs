@@ -8,7 +8,7 @@
 //! `.aida/config.toml`):
 //!
 //! 1. **Reap** eligible exited sessions. This is the same per-lease reap as
-//!    `aida session reap --yes`, via [`session_reap::reap_quiet_outcomes`]. It
+//!    `aida session reap --yes`, via [`session_reap::reap_quiet`]. It
 //!    never releases a protected-checkout lease, which is an operator-typed
 //!    act (BUG-2197).
 //! 2. **Agent gc**: dead-PID registry rows. A row in a pid namespace this
@@ -56,6 +56,7 @@ pub(crate) const DEFAULT_IDLE_HOURS: u64 = 24;
 /// [`crate::maintenance_schedule`]'s hygiene timeout, well above this.
 pub(crate) const SOFT_BUDGET: Duration = Duration::from_secs(180);
 const DETECTION_BUDGET: Duration = Duration::from_secs(20);
+const REAP_BUDGET: Duration = Duration::from_secs(70);
 
 /// `aida session hygiene` options.
 // trace:STORY-2351 | ai:claude
@@ -392,7 +393,6 @@ pub(crate) fn run(opts: &HygieneOptions) -> Result<()> {
     let started = Instant::now();
     let project_root = crate::main_worktree_root_from(&crate::find_project_root()?);
     let mut outcome = HygieneOutcome::default();
-
     let report = if opts.dry_run {
         outcome.agent_gc = Some(
             crate::agent_registry::gc_dead_agents(&project_root, true, None)
@@ -412,11 +412,23 @@ pub(crate) fn run(opts: &HygieneOptions) -> Result<()> {
         outcome.reap = quiet.leases;
         report
     };
+    finish_hygiene(project_root, opts, started, outcome, report)
+}
+
+pub(super) fn finish_hygiene(
+    project_root: PathBuf,
+    opts: &HygieneOptions,
+    started: Instant,
+    mut outcome: HygieneOutcome,
+    report: ReapReport,
+) -> Result<()> {
     outcome.scan_skipped = report.skipped;
 
     outcome.salvageable = salvage_candidates(&project_root, &mut outcome.unknown);
 
-    if started.elapsed() >= SOFT_BUDGET {
+    if let Some(reason) = report.reclaim_skipped {
+        outcome.reclaim_skipped = Some(reason);
+    } else if started.elapsed() >= SOFT_BUDGET {
         outcome.reclaim_skipped = Some(format!(
             "the {}s budget was spent on reap; deferred to the next run",
             SOFT_BUDGET.as_secs()
@@ -453,7 +465,41 @@ pub(crate) fn apply_with_detection(
     } else {
         crate::session_reap::detect_unshipped_work(project_root, deadline);
     }
-    crate::session_reap::reap_quiet_with_report(project_root)
+    let deadline = Instant::now() + REAP_BUDGET;
+    crate::forge_lookup::with_forge_lookup_deadline_at(Some(deadline), || {
+        apply_bounded(project_root, || Instant::now() >= deadline)
+    })
+}
+
+// trace:BUG-2860 | ai:codex
+pub(super) fn apply_bounded(
+    project_root: &Path,
+    expired: impl Fn() -> bool,
+) -> (QuietReap, ReapReport) {
+    use crate::shift::{load_reap_cursor, save_reap_cursor, state_path, REAP_CURSOR_FILE};
+    let path = state_path(project_root).with_file_name(REAP_CURSOR_FILE);
+    let resume = load_reap_cursor(&path);
+    let protected = crate::session_reap::clone_cache_names(project_root);
+    let progress =
+        crate::session_reap::reap_quiet(project_root, resume.as_deref(), &expired, |next| {
+            save_reap_cursor(&path, next)
+        });
+    let saved = save_reap_cursor(&path, progress.next_session.as_deref());
+    if saved && (progress.next_session.is_some() || (progress.visited == 0 && expired())) {
+        let visited = progress.visited;
+        println!("  visited {visited} session(s); the next run continues there");
+    }
+    let report = ReapReport {
+        skipped: progress.skipped,
+        reclaim_skipped: protected.as_ref().err().cloned(),
+        clone_cache_names: protected.unwrap_or_default(),
+        ..Default::default()
+    };
+    let quiet = QuietReap {
+        agent_gc: progress.agent_gc.unwrap_or(Ok(0)),
+        leases: progress.outcomes,
+    };
+    (quiet, report)
 }
 
 #[cfg(test)]

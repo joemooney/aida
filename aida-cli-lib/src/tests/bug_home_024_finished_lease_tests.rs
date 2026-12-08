@@ -779,3 +779,83 @@ fn bug_2860_restarts_from_listed_group_checkpoint() {
         );
     }
 }
+
+#[test]
+fn bug_2860_review_drafts_skip_forge_and_are_rechecked_at_teardown() {
+    use super::{reap_one, reap_quiet_with, scan_reapable_with};
+    use crate::session_hygiene::{keep_items, HygieneOutcome};
+    use std::fs;
+    let (_tmp, root, tree, mut lease) = finished_review(28603);
+    let verdicts = tree.join(".aida/review-verdicts");
+    let draft = verdicts.join("draft-test/draft.json");
+    fs::create_dir_all(draft.parent().unwrap()).unwrap();
+    fs::write(&draft, "{}").unwrap();
+    let no_forge = |_| panic!("unexpected forge call");
+    let skip = || scan_reapable_with(&root, no_forge).skipped.remove(0).reason;
+    assert!(skip().contains("unrecorded reviewer draft"));
+    fs::rename(&draft, draft.with_file_name("recorded.json")).unwrap();
+    fs::write(verdicts.join("draft-unreadable"), "").unwrap();
+    assert!(skip().contains("could not be inspected"));
+    fs::remove_file(verdicts.join("draft-unreadable")).unwrap();
+    let failed = reap_quiet_with(
+        &root,
+        None,
+        || false,
+        |_| true,
+        |_, _, _| "failed — test removal".into(),
+        |pr| Some(pr == 28603),
+    );
+    let outcome = HygieneOutcome {
+        reap: failed.outcomes,
+        ..Default::default()
+    };
+    assert!(keep_items(&outcome, 24)[0].what.contains("test removal"));
+    fs::write(draft, "{}").unwrap();
+    let kept = reap_one(&root, &lease, lease.pr_head_sha.as_deref());
+    assert!(kept.contains("unrecorded reviewer draft"));
+    assert!(tree.is_dir());
+    lease.creator_pid = Some(std::process::id());
+    write_lease(&root, &lease);
+    assert!(skip().contains("process is still running"));
+}
+
+#[test]
+fn bug_2860_hygiene_resumes_and_protects_caches_after_yielding() {
+    use crate::session_hygiene::{apply_bounded, finish_hygiene, HygieneOptions};
+    use crate::shift::{load_reap_cursor, state_path, REAP_CURSOR_FILE};
+    use std::{fs, time::Instant};
+    let (_tmp, root, first_tree, first) = finished_review(28604);
+    fs::remove_dir_all(first_tree).unwrap();
+    let mut later = first.clone();
+    later.id = "later".into();
+    later.worktree_path = root.join("missing-clone");
+    later.tree_kind = crate::seat_clone::TreeKind::Clone;
+    write_lease(&root, &later);
+    let cursor = state_path(&root).with_file_name(REAP_CURSOR_FILE);
+    let owned = root.join("target/worktrees/missing-clone");
+    let orphan = owned.with_file_name("orphan");
+    for cache in [&owned, &orphan] {
+        fs::create_dir_all(cache).unwrap();
+    }
+    let opts = HygieneOptions {
+        dry_run: false,
+        idle_hours: 0,
+    };
+    let expired = || !lease_path(&root, &first.id).exists();
+    let started = Instant::now();
+    let run = || {
+        let (_, report) = apply_bounded(&root, expired);
+        finish_hygiene(root.clone(), &opts, started, Default::default(), report)
+    };
+    run().unwrap();
+    assert_eq!(load_reap_cursor(&cursor), Some(later.id.clone()));
+    assert!(owned.is_dir() && !orphan.exists());
+    fs::write(lease_path(&root, "damaged"), "invalid = [").unwrap();
+    fs::create_dir(&orphan).unwrap();
+    run().unwrap();
+    assert!(orphan.is_dir());
+    write_lease(&root, &first);
+    let (quiet, _) = apply_bounded(&root, || false);
+    assert_eq!(quiet.leases[0].0, later.id);
+    assert!(lease_path(&root, &first.id).exists());
+}
