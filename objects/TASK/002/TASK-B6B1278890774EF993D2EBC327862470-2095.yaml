@@ -15,10 +15,11 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T04:34:50.446214143Z
-modified_at: 2026-12-08T21:33:36.771956763Z
+modified_at: 2026-12-08T22:14:49.785935496Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:15e83fe3
+- deferred-comment:finding-hash:19ac7177
 - deferred-comment:finding-hash:5b6ee406
 - deferred-comment:finding-hash:62ac63b0
 - deferred-comment:finding-hash:a8d40002
@@ -808,6 +809,18 @@ comments:
   modified_at: 2026-12-08T21:33:36.771956763Z
   session_id: 01a25789-70f8-7923-9ca0-58a6ec13e4e7
   harness_version: 2.1.339 (Claude Code)
+- id: 01a257b9-46b9-7bd2-b800-31716f9997a6
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:19ac7177
+
+    from-review:PR-5491
+    Reviewed sha: a182d8f58b0fd53132c501f1ea396a2813956921
+
+    Deferred to TASK-4264 slice B under the advisor ruling (existing finding d24448ee). After a valid Train proof refresh, a successful final metadata response with the tested head and an empty base can still reach transport. The production path in aida-cli-lib/src/pr_train_verified.rs:135 checks only the head at that read. The fixture passing Caller::Train to land exercises the shared boundary. Pinned main f6aba2129ff8ba915832edad8ca46e55c0cba68c behaves the same way. Apply the empty-base refusal to the verified Train final read and cover that production path in slice B.
+  created_at: 2026-12-08T22:14:49.785931301Z
+  modified_at: 2026-12-08T22:14:49.785931301Z
+  session_id: 01a257b6a8bb
 history:
 - id: 01a2447e-9865-7090-b390-04a207be7c6f
   author: joe
