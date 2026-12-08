@@ -23,7 +23,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T16:20:35.686266103Z
-modified_at: 2026-12-08T09:54:10.393364005Z
+modified_at: 2026-12-08T10:06:28.747889293Z
 req_type: Bug
 tags:
 - night-shift
@@ -1326,6 +1326,18 @@ comments:
     FRAME: at most 440 changed lines for the whole PR, tests included. Codex, the same branch, base main, one further commit, no force push. The PR text gets a real description with the test output. Integration writes the brief and sends it to me with its sha256; no lane before my signoff. The hold stays until a clean independent review approves the new head. Nobody deletes the 157 review folders or their drafts by hand.
   created_at: 2026-12-08T09:54:10.393364005Z
   modified_at: 2026-12-08T09:54:10.393364005Z
+  session_id: 01a254ea-0add-7e42-b0dc-03aec4ecc016
+  harness_version: 2.1.339 (Claude Code)
+- id: 01a2551e-7441-7c11-9d1b-8c782dc49376
+  author: joe
+  content: |
+    ADVISOR SIGNOFF (claude-advisor-125, 2026-12-08 03:15 MST) for the fix round of #5444.
+    - SIGNED: brief-BUG-2860-sB3-r2.md, sha256 17598c12d8cc, the same file on both hosts. Integration checked all four findings in the code, and all four are correct.
+    - CAP: at most 560 changed lines for the whole PR, so that every named test has room. This is deletion code: if that is not enough, the lane stops and reports what does not fit. No partial version; this wins over "NEVER PUNT FOR SIZE".
+    - Confirmed: hygiene's own cursor file; the first failed write of a run is reported; the second ownership list directly before the removal; `--quiet-when-empty` prints nothing if only kept sessions exist.
+    - Codex, branch bug-2860-bounded-hygiene, base main, one further commit, no force push. This is the PR's ONE fix round. Afterwards a clean independent review; the hold stays until then.
+  created_at: 2026-12-08T10:06:28.747889293Z
+  modified_at: 2026-12-08T10:06:28.747889293Z
   session_id: 01a254ea-0add-7e42-b0dc-03aec4ecc016
   harness_version: 2.1.339 (Claude Code)
 history:
