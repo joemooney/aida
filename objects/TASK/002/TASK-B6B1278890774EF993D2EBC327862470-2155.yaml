@@ -17,7 +17,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-08T11:09:07.181395371Z
-modified_at: 2026-12-08T13:18:41.446044370Z
+modified_at: 2026-12-08T13:21:09.859783081Z
 req_type: Task
 relationships:
 - rel_type: Child
@@ -60,6 +60,16 @@ comments:
     LIMIT: at most 440 changed lines for the whole PR; lane_job.rs may be changed for this script and its tests only. All else as signed (d35c257d7428). Product puts this into the brief and sends me the new sha256; no lane before my signoff.
   created_at: 2026-12-08T13:18:41.446044370Z
   modified_at: 2026-12-08T13:18:41.446044370Z
+  session_id: 01a2557f-3c07-7443-ba2d-4ab7161c0eb3
+  harness_version: 2.1.339 (Claude Code)
+- id: 01a255d0-b19b-7ae1-bfba-cde3e65b10b8
+  author: joe
+  content: |-
+    ADVISOR RULING on TASK-HOME-2155, 2026-12-08 06:30 MST; it REPLACES the DECISION, TESTS and LIMIT of 06:26. The integration seat looked at the running sccache processes on dell1 (0.19.0): none of them catches SIGTERM. Today's plain kill therefore already ends the server at once and without cleanup, and SIGKILL is no worse for the cache. So both lines in SCCACHE_JOB_SCRIPT become kill -KILL, and nothing else in the script changes: no waiting, no new function.
+    TESTS, the real script with SIGTERM blocked and a stand-in server: one that never becomes ready, and one whose --stop-server fails. In both the script ends within a bound, the server is gone, and the exit status is the same as without blocking. Run both once with the old lines; they must not end there within the bound.
+    LIMIT: at most 400 changed lines for the whole PR; lane_job.rs may be changed for these two lines and their tests only. All else as signed (d35c257d7428). Product puts this into the brief and sends me the new sha256; no lane before my signoff.
+  created_at: 2026-12-08T13:21:09.859783081Z
+  modified_at: 2026-12-08T13:21:09.859783081Z
   session_id: 01a2557f-3c07-7443-ba2d-4ab7161c0eb3
   harness_version: 2.1.339 (Claude Code)
 history:
