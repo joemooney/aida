@@ -273,6 +273,53 @@ fn task_4346_lasting_watcher_confirms_only_while_serving() {
     assert!(confirm().is_err());
 }
 
+// The real loop: a single pass never opens `serve.lock`, a lasting one holds it.
+// trace:TASK-4346 | ai:claude
+#[test]
+fn task_4346_run_serves_only_as_a_lasting_watcher() {
+    if crate::test_env::run_path_isolated_test() {
+        return;
+    }
+    let dir = tempfile::tempdir().unwrap();
+    let project = dir.path();
+    let _env = crate::test_env::EnvVarsGuard::set(&[("XDG_STATE_HOME", project.to_str().unwrap())]);
+    let state = state_root(project);
+    let mut opts = RunOptions {
+        project: project.to_path_buf(),
+        store: project.join("store"),
+        state_root: state.clone(),
+        codex: "/nonexistent/codex".into(),
+        interval: Duration::from_secs(3600),
+        batch_seconds: 0.0,
+        once: true,
+    };
+    run(&opts).unwrap();
+    assert!(state.join("watch.lock").is_file());
+    assert!(!state.join("serve.lock").exists());
+
+    // The loop never returns; it ends with this test's own process.
+    opts.once = false;
+    let watcher = std::thread::spawn(move || run(&opts));
+    let deadline = std::time::Instant::now() + Duration::from_secs(20);
+    while !watcher_running(project) {
+        assert!(!watcher.is_finished(), "{:?}", watcher.join());
+        assert!(std::time::Instant::now() < deadline, "serve.lock not held");
+        std::thread::sleep(Duration::from_millis(20));
+    }
+}
+
+// trace:TASK-4346 | ai:claude
+#[test]
+fn task_4346_second_hard_link_does_not_stop_the_watcher() {
+    let dir = tempfile::tempdir().unwrap();
+    let state = dir.path();
+    let path = state.join("serve.lock");
+    drop(lock_file(&path).unwrap());
+    std::fs::hard_link(&path, state.join("backup")).unwrap();
+    let mut lock = WatchLock::acquire(state, state).unwrap();
+    lock.start_serving(state, Duration::from_secs(2)).unwrap();
+}
+
 // trace:TASK-4346 | ai:codex
 #[test]
 fn task_4346_serving_lock_retries_shared_probe_and_times_out() {
@@ -291,7 +338,8 @@ fn task_4346_serving_lock_retries_shared_probe_and_times_out() {
         std::thread::sleep(Duration::from_millis(100));
         drop(probe);
     });
-    lock.start_serving(state, Duration::from_secs(2)).unwrap();
+    // Only a guard against a hang: a busy machine may release late.
+    lock.start_serving(state, Duration::from_secs(10)).unwrap();
     release.join().unwrap();
     let probe = lock_file(&path).unwrap();
     assert_eq!(

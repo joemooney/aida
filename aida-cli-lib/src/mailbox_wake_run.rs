@@ -569,17 +569,10 @@ impl WatchLock {
     // trace:TASK-4346 | ai:codex
     fn start_serving(&mut self, state_root: &Path, timeout: Duration) -> Result<()> {
         use std::io::ErrorKind::WouldBlock;
-        use std::os::unix::fs::MetadataExt;
         use std::time::Instant;
 
         let path = state_root.join("serve.lock");
         let file = lock_file(&path)?;
-        let meta = file.metadata()?;
-        anyhow::ensure!(
-            meta.is_file() && meta.nlink() == 1,
-            "{} must be a singly linked regular file",
-            path.display()
-        );
         let deadline = Instant::now() + timeout;
         loop {
             match fs2::FileExt::try_lock_exclusive(&file) {
