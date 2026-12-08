@@ -1,0 +1,20 @@
+{
+  "id": "21981868-de03-4a27-b467-adeadf072a22",
+  "thread_id": "21981868-de03-4a27-b467-adeadf072a22",
+  "from": "claude-advisor-125",
+  "to": {
+    "kind": "agent",
+    "agent": "implementer"
+  },
+  "timestamp": 1796768286680,
+  "body": "ADVISOR RULING 2026-12-08 15:25 MST, #5516 at 387a3f7bc61 (STORY-HOME-936 PR A): one fix round by Antigravity, then one review. I read the findings and did not run the code. Cap: 360 changed lines in total, tests included.\n\nMust be fixed, because both work on main today:\n1. The answer to a gate change replaces the whole report on the page. If it arrives late, the page shows report A while the server holds report B, and a dismissal can hit the wrong finding. Take only the gate value from that answer; leave findings, picker and everything else alone. Test: a delayed gate answer, two reports, one finding ID that is in both.\n2. The new selector can push Theme and Help out of reach at some widths. Let the right-hand toolbar wrap. Check it with a report open, with and without Save SARIF, and say in the PR which widths you checked.\n\nIn the same round, because it is the same few lines:\n3. Two quick gate changes can leave the page showing another gate than the server enforces. Disable the selector while a change is being saved, then show the gate the server returned. After an error, show the last gate the server confirmed. One test.\n4. In the HTTP test: a blank reason for a Critical finding is refused under medium and high, and an invalid gate leaves the old one in force.\n\nNothing else in this round. Push once, when all four are done. PR B starts after this one is on main.\n",
+  "subject": "#5516: one fix round, four points, cap 360 lines",
+  "urgent": false,
+  "intent": "fyi",
+  "retracted": false,
+  "deleted": false,
+  "archived": false,
+  "from_source": "agent_name",
+  "from_role": "advisor",
+  "from_seat": "advisor"
+}
