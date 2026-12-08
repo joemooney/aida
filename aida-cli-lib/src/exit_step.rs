@@ -1,7 +1,7 @@
 //! Protect the foreground native session's pending-work commit.
 //! trace:TASK-HOME-2155 | ai:codex
 
-use crate::forwarded_signals::{Forwarding, SIGNALS};
+use crate::forwarded_signals::{take_since, Forwarding, SIGNALS};
 #[cfg(target_os = "linux")]
 use aida_core::proc_identity::{observe, ProcIdentity, Verdict};
 use std::io::{self, Write};
@@ -29,24 +29,21 @@ pub(crate) fn run<T>(grace: Duration, after_kill: Duration, step: impl FnOnce() 
         let _ = ready.send(());
         let mut first = None;
         let mut selected = None;
-        let mut killed: Option<Instant> = None;
         loop {
-            drain(&mut forwarding, &mut selected, tty);
-            if selected.is_some() {
-                first.get_or_insert_with(Instant::now);
-            }
-            if let (Some(first), Some(sig)) = (first, selected) {
-                if let Some(killed) = killed {
-                    if killed.elapsed() >= after_kill {
+            drain(&mut forwarding.seen, &mut selected, tty);
+            if let Some(sig) = selected {
+                let first = *first.get_or_insert_with(Instant::now);
+                if first.elapsed() >= grace {
+                    // Every round: the step can go on and start another command.
+                    #[cfg(target_os = "linux")]
+                    kill_new_descendants(&older);
+                    // The time a pass takes counts towards `after_kill`.
+                    if first.elapsed() >= grace + after_kill {
                         unsafe {
                             libc::signal(sig, libc::SIG_DFL);
                             libc::raise(sig);
                         }
                     }
-                } else if first.elapsed() >= grace {
-                    #[cfg(target_os = "linux")]
-                    kill_new_descendants(&older);
-                    killed = Some(Instant::now());
                 }
             }
             if !matches!(
@@ -62,7 +59,7 @@ pub(crate) fn run<T>(grace: Duration, after_kill: Duration, step: impl FnOnce() 
         Ok(watcher) if startup.recv().is_ok() => watcher,
         _ => {
             warn("could not start exit-step signal watcher");
-            drop(forwarding);
+            finish(forwarding, None, tty);
             return step();
         }
     };
@@ -80,18 +77,29 @@ pub(crate) fn run<T>(grace: Duration, after_kill: Duration, step: impl FnOnce() 
         selected = signal;
         forwarding.seen = seen;
     }
-    drain(&mut forwarding, &mut selected, tty);
-    drop(forwarding);
-    if let Some(sig) = selected {
-        unsafe { libc::raise(sig) };
-    }
+    finish(forwarding, selected, tty);
     result.unwrap_or_else(|panic| std::panic::resume_unwind(panic))
 }
 
-fn drain(forwarding: &mut Forwarding, selected: &mut Option<i32>, tty: [bool; 2]) {
+/// Restores the previous signal handling, then raises the signal that counts.
+// trace:TASK-HOME-2155 | ai:claude
+fn finish(mut forwarding: Forwarding, mut selected: Option<i32>, tty: [bool; 2]) {
+    drain(&mut forwarding.seen, &mut selected, tty);
+    #[cfg(test)]
+    crate::forwarded_signals::tests::raise_in_gap(1);
+    let mut seen = forwarding.seen;
+    drop(forwarding);
+    // A signal since the last look was counted but had no effect yet.
+    drain(&mut seen, &mut selected, tty);
+    if let Some(sig) = selected {
+        unsafe { libc::raise(sig) };
+    }
+}
+
+fn drain(seen: &mut [usize; 3], selected: &mut Option<i32>, tty: [bool; 2]) {
     use std::os::fd::AsRawFd;
     let had_signal = selected.is_some();
-    while let Some(sig) = forwarding.take() {
+    while let Some(sig) = take_since(seen) {
         if sig == libc::SIGHUP && *selected != Some(sig) {
             if let Ok(null) = std::fs::File::options().write(true).open("/dev/null") {
                 for (fd, was_tty) in [1, 2].into_iter().zip(tty) {
@@ -147,9 +155,16 @@ fn descendants() -> Vec<(u32, Option<ProcIdentity>)> {
         .collect()
 }
 
+#[cfg(all(test, target_os = "linux"))]
+static ON_PASS: std::sync::OnceLock<fn()> = std::sync::OnceLock::new();
+
 #[cfg(target_os = "linux")]
 fn kill_new_descendants(older: &[(u32, Option<ProcIdentity>)]) {
     use std::os::fd::{AsRawFd, FromRawFd, OwnedFd};
+    #[cfg(test)]
+    if let Some(hook) = ON_PASS.get() {
+        hook();
+    }
     let candidates: Vec<_> = descendants()
         .into_iter()
         .filter_map(|(pid, start)| {
@@ -210,11 +225,36 @@ fn task_2155_exit_step() {
             );
         }
         let before = snapshot();
+        let gap = |i: usize, signals: &[i32]| {
+            *crate::forwarded_signals::tests::GAPS[i].lock().unwrap() = signals.to_vec();
+        };
+        match mode {
+            "gap_start" => gap(0, &[libc::SIGHUP]),
+            "gap_start_both" => gap(0, &[libc::SIGINT, libc::SIGHUP]),
+            "gap_end" => gap(1, &[libc::SIGHUP]),
+            // The first pass alone takes longer than `after_kill`.
+            "hang_forever" => ON_PASS
+                .set(|| {
+                    use std::sync::atomic::{AtomicUsize, Ordering};
+                    static PASSES: AtomicUsize = AtomicUsize::new(1);
+                    let pass = PASSES.fetch_add(1, Ordering::SeqCst);
+                    std::fs::write("passes", pass.to_string()).unwrap();
+                    std::thread::sleep(Duration::from_millis(500));
+                })
+                .unwrap(),
+            _ => {}
+        }
         let short = Duration::from_millis(400);
         let grace = if mode.starts_with("hang") {
             short
         } else {
             Duration::from_secs(300)
+        };
+        // Short only where the step never returns: a busy machine may return late.
+        let after_kill = if mode == "hang_forever" {
+            short
+        } else {
+            Duration::from_secs(10)
         };
         let step = || {
             let mut git = crate::test_git::git_command()
@@ -223,6 +263,11 @@ fn task_2155_exit_step() {
                 .unwrap();
             std::fs::write("git-pid", git.id().to_string()).unwrap();
             let status = git.wait().unwrap();
+            if mode == "hang" {
+                // Started after the pass that ended Git, so a later one ends it.
+                let next = Command::new("sleep").arg("infinity").status().unwrap();
+                assert_eq!(next.code(), None);
+            }
             if mode == "hang_forever" {
                 loop {
                     std::thread::park();
@@ -235,7 +280,7 @@ fn task_2155_exit_step() {
             std::fs::write("returned", "").unwrap();
             status
         };
-        let result = std::panic::catch_unwind(|| run(grace, short, step));
+        let result = std::panic::catch_unwind(|| run(grace, after_kill, step));
         assert_eq!(snapshot(), before);
         if let Some(helper) = &mut helper {
             assert!(helper.try_wait().unwrap().is_none(), "helper was killed");
@@ -319,7 +364,7 @@ else:
                 for sig in signals:
                     os.kill(-proc.pid if group else proc.pid, sig)
                     time.sleep(.03)
-                    assert proc.poll() is None, (signals, group, mode, proc.returncode)
+                    assert hung or proc.poll() is None, (signals, group, mode, proc.returncode)
                     if sig == INT and terminal:
                         notice = bytearray()
                         def notified():
@@ -336,22 +381,29 @@ else:
                           os.path.realpath(f'/proc/{proc.pid}/fd/2') == '/dev/null')
                 if not hung:
                     (root / 'release').touch()
+                hangup = HUP in signals or terminal or mode.startswith('gap')
                 expected = (-INT if mode == 'hang_forever' else
-                            -HUP if (HUP in signals or terminal) and mode != 'ignore' else 7)
-                assert proc.wait(timeout=10) == expected, (signals, group, terminal, mode, proc.returncode)
+                            -HUP if hangup and mode != 'ignore' else 7)
+                assert proc.wait(timeout=20) == expected, (signals, group, terminal, mode, proc.returncode)
                 assert (git('rev-parse', '--verify', 'HEAD').returncode == 0) == (not hung)
                 if terminal:
                     assert (root / 'returned').exists(), 'step did not write after hangup'
                 if hung:
                     until(lambda: all(dead(int((root / f).read_text())) for f in files))
+                    if mode == 'hang_forever':
+                        assert (root / 'passes').read_text() == '1', 'a pass extended the limit'
                 elif not terminal and not signals and mode == 'commit':
                     log.seek(0)
                     assert log.read() == 'step returned\n'
-            finally:
-                (root / 'release').touch()
-                if proc.poll() is None:
+            except BaseException:
+                # The fixture may be gone while its commands still run.
+                try:
                     os.killpg(proc.pid, KILL)
-                    proc.wait(timeout=10)
+                except ProcessLookupError:
+                    pass
+                proc.wait(timeout=10)
+                raise
+            finally:
                 if master is not None:
                     os.close(master)
 
@@ -363,6 +415,10 @@ case((INT, HUP), terminal=True)
 case((HUP, INT))
 case(terminal=True)
 case((HUP,), mode='ignore')
+for mode in ('gap_start', 'gap_end'):
+    case(mode=mode)
+    case((INT,), mode=mode)
+case(mode='gap_start_both')
 case((TERM,), mode='hang')
 case((INT,), mode='hang_forever')
 case()

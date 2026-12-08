@@ -48,7 +48,14 @@ pub(crate) struct Forwarding {
 
 impl Forwarding {
     pub(crate) fn install() -> std::io::Result<Self> {
+        // Before the state lock: the test that holds the gate takes that lock too.
+        #[cfg(test)]
+        let _gate = (!tests::EXCLUSIVE.with(|c| c.get()))
+            .then(|| tests::GATE.read().unwrap_or_else(|e| e.into_inner()));
         let mut state = STATE.lock().unwrap_or_else(|e| e.into_inner());
+        // Before the handlers: a signal during the installation is reported.
+        // trace:TASK-HOME-2155 | ai:claude
+        let seen = std::array::from_fn(|i| COUNTS[i].load(Ordering::SeqCst));
         if state.0 == 0 {
             for (i, sig) in SIGNALS.iter().enumerate() {
                 // SAFETY: zeroed `sigaction` is a valid "default" value; the
@@ -72,13 +79,12 @@ impl Forwarding {
                     state.1[i] = Some(old);
                 }
             }
+            #[cfg(test)]
+            tests::raise_in_gap(0);
         }
         state.0 += 1;
-        #[cfg(test)]
-        let _gate = (!tests::EXCLUSIVE.with(|c| c.get()))
-            .then(|| tests::GATE.read().unwrap_or_else(|e| e.into_inner()));
         Ok(Self {
-            seen: std::array::from_fn(|i| COUNTS[i].load(Ordering::SeqCst)),
+            seen,
             #[cfg(test)]
             _gate,
         })
@@ -86,15 +92,20 @@ impl Forwarding {
 
     /// The next signal that arrived since the previous call, if any.
     pub(crate) fn take(&mut self) -> Option<libc::c_int> {
-        for (i, sig) in SIGNALS.iter().enumerate() {
-            let now = COUNTS[i].load(Ordering::SeqCst);
-            if now != self.seen[i] {
-                self.seen[i] = now;
-                return Some(*sig);
-            }
-        }
-        None
+        take_since(&mut self.seen)
     }
+}
+
+/// [`Forwarding::take`] for a caller that has already dropped it.
+pub(crate) fn take_since(seen: &mut [usize; 3]) -> Option<libc::c_int> {
+    for (i, sig) in SIGNALS.iter().enumerate() {
+        let now = COUNTS[i].load(Ordering::SeqCst);
+        if now != seen[i] {
+            seen[i] = now;
+            return Some(*sig);
+        }
+    }
+    None
 }
 
 impl Drop for Forwarding {
@@ -168,6 +179,19 @@ pub(crate) mod tests {
     pub(crate) static GATE: RwLock<()> = RwLock::new(());
     thread_local! {
         pub(crate) static EXCLUSIVE: Cell<bool> = const { Cell::new(false) };
+    }
+
+    /// Signals a fixture raises once the handlers are installed (0) and right
+    /// before they are restored (1).
+    // trace:TASK-HOME-2155 | ai:claude
+    pub(crate) static GAPS: [std::sync::Mutex<Vec<i32>>; 2] =
+        [const { std::sync::Mutex::new(Vec::new()) }; 2];
+
+    pub(crate) fn raise_in_gap(gap: usize) {
+        for sig in std::mem::take(&mut *GAPS[gap].lock().unwrap()) {
+            // SAFETY: signals this thread; only a fixture process fills `GAPS`.
+            unsafe { libc::raise(sig) };
+        }
     }
 
     #[cfg(target_os = "linux")]

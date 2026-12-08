@@ -295,7 +295,7 @@ ready=0
 while [ ! -S "$SCCACHE_SERVER_UDS" ]; do
     if ! kill -0 "$server" 2>/dev/null || [ "$ready" -ge 10 ]; then
         echo 'lane sccache: server startup failed; running without cache' >&2
-        kill -KILL "$server" 2>/dev/null
+        kill "$server" 2>/dev/null
         wait "$server"
         RUSTC_WRAPPER= AIDA_SCCACHE_PIDS= "$@"
         exit $?
@@ -310,7 +310,7 @@ echo 'lane sccache: final job statistics'
 "$RUSTC_WRAPPER" --show-stats || { [ "$rc" -ne 0 ] || rc=1; }
 if ! "$RUSTC_WRAPPER" --stop-server; then
     [ "$rc" -ne 0 ] || rc=1
-    kill -KILL "$server" 2>/dev/null
+    kill "$server" 2>/dev/null
 fi
 wait "$server" || { [ "$rc" -ne 0 ] || rc=1; }
 echo 'lane sccache: server exited before sandbox teardown'
@@ -2893,6 +2893,53 @@ mod fast_gate_job_tests {
         assert!(out.contains("gate-executed"), "{out}");
         assert!(out.contains("seed: warm"), "{out}");
         assert!(!out.contains("no target seed"));
+    }
+
+    /// A gate job started while the launcher holds SIGTERM back still ends on it.
+    // trace:TASK-HOME-2155 | ai:claude
+    #[test]
+    fn task_2155_fast_gate_job_ends_on_sigterm() {
+        let tmp = tempfile::tempdir().unwrap();
+        let bin = tmp.path().join("bin");
+        let seat = tmp.path().join("seat");
+        std::fs::create_dir_all(&bin).unwrap();
+        std::fs::create_dir_all(&seat).unwrap();
+        crate::test_exec::write_executable(
+            &bin.join("make"),
+            "#!/bin/sh\necho started\nkill -TERM $$\necho survived\n",
+        );
+        let lane = LaneJobs {
+            inbox: seat.join(INBOX_RELATIVE),
+            seat,
+            results: tmp.path().join("host-results"),
+            lease_id: "sigterm".into(),
+            build_env: Vec::new(),
+            host_env: vec![("PATH".into(), bin.display().to_string())],
+            program: "cargo".into(),
+            sandbox: Sandbox::TestUnwrapped,
+        };
+        lane.prepare().unwrap();
+        let job = JobRequest {
+            argv: vec!["make".into(), "check-ci-fast".into()],
+            env: BTreeMap::new(),
+        };
+        std::thread::scope(|scope| {
+            scope.spawn(|| {
+                // SAFETY: changes only the mask of this thread, which then ends.
+                unsafe {
+                    let mut mask = std::mem::zeroed();
+                    libc::sigemptyset(&mut mask);
+                    libc::sigaddset(&mut mask, libc::SIGTERM);
+                    let rc = libc::pthread_sigmask(libc::SIG_BLOCK, &mask, std::ptr::null_mut());
+                    assert_eq!(rc, 0);
+                }
+                run_seeded_fast_gate(&lane, "sigterm", job);
+            });
+        });
+        let out = std::fs::read_to_string(out_path(&lane.results, "sigterm")).unwrap();
+        assert!(out.contains("started"), "{out}");
+        assert!(!out.contains("survived"), "{out}");
+        assert_eq!(read_rc(&lane.results, "sigterm"), Some(STOPPED_RC), "{out}");
     }
 
     // The unwrapped fixture is test-only. Production run_fast_gate always
