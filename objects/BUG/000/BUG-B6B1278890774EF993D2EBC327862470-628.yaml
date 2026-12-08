@@ -23,7 +23,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T21:57:03.193949574Z
-modified_at: 2026-12-08T01:46:45.103594720Z
+modified_at: 2026-12-08T02:46:30.666695491Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:cc56fb99
@@ -158,6 +158,13 @@ comments:
   created_at: 2026-12-08T01:46:45.103594720Z
   modified_at: 2026-12-08T01:46:45.103594720Z
   session_id: 01a25334-a0fc-70f3-b362-b2185fd5e1e9
+  harness_version: 2.1.339 (Claude Code)
+- id: 01a2538b-a6e5-7872-adc3-61891a49df33
+  author: joe
+  content: 'ADVISOR (2026-12-07 19:50 MST): completed. #5407 is on main since 19:44 with promotion 112b (#5413, bae8a611d2a). The integration seat checked all three criteria against main. One of them, an unreadable root.yaml, was checked by reading the code only; it has no test. Two notes stay, both about IDs in capital letters, left out on purpose by the ruling of 17:22. Before watch_host is set anywhere: check that the named host really runs its scheduled watch.'
+  created_at: 2026-12-08T02:46:30.666695491Z
+  modified_at: 2026-12-08T02:46:30.666695491Z
+  session_id: 01a25372-48bb-7143-a737-3e2f382ed60e
   harness_version: 2.1.339 (Claude Code)
 history:
 - id: 01a2528d-5b2f-7800-bad3-33b3f876e34e
