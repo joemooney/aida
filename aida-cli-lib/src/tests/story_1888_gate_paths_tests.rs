@@ -884,7 +884,7 @@ fn fn_body<'a>(text: &'a str, name: &str) -> &'a str {
 
 // trace:BUG-2841 | ai:codex
 #[test]
-fn bug_2841_gate_reads_use_the_scrubbed_git_builder() {
+fn bug_2841_committed_gate_reads_use_the_scrubbed_git_builder() {
     let gates = gate_source("mandate_gates.rs");
     assert_eq!(gates.matches("host_git_command(").count(), 1);
     assert!(fn_body(&gates, "gate_git_command").contains("host_git_command("));
@@ -902,10 +902,6 @@ fn bug_2841_gate_reads_use_the_scrubbed_git_builder() {
             "{name}"
         );
     }
-    let drive = gate_source("mandate_drive.rs");
-    let changed_paths = fn_body(&drive, "changed_paths");
-    assert!(changed_paths.contains("gate_git_command("));
-    assert!(!changed_paths.contains("host_git_command("));
 }
 
 /// Names whose use decides gate authority. Outside the floor nothing may

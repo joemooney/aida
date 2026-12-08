@@ -206,7 +206,8 @@ pub(crate) fn union(committed: GateLayer, operator: GateLayer) -> HumanGates {
 pub(crate) const COMMITTED_REF: &str = "refs/remotes/origin/main";
 const CONFIG_PATH: &str = ".aida/config.toml";
 
-/// Gate reads use the project root and the builder's own Git settings.
+/// Reads of the committed gates use the project root and the builder's own Git
+/// settings. The diff of a held PR does not use this yet.
 // trace:BUG-2841 | ai:codex
 pub(in crate::gate) fn gate_git_command(root: &Path) -> Command {
     let mut cmd = aida_core::git_ops::host_git_command(root);
