@@ -1,5 +1,8 @@
 // trace:BUG-1800 | ai:antigravity
-use anyhow::{bail, Context, Result};
+use anyhow::{bail, ensure, Context, Result};
+use std::fs;
+use std::io::ErrorKind;
+use std::os::unix::ffi::OsStrExt;
 use std::path::{Path, PathBuf};
 use std::process::Command;
 
@@ -15,6 +18,13 @@ pub fn handle_dismiss(path: Option<&str>, category: Option<&str>) -> Result<()> 
         }
     }
 
+    let verified_main = match crate::seat_clone::main_for(&project_root) {
+        crate::seat_clone::MainFor::Verified(main) => Some(main),
+        crate::seat_clone::MainFor::NotAClone => None,
+        crate::seat_clone::MainFor::Unverified(clone) => {
+            return Err(crate::seat_clone::unverified_refusal(&clone));
+        }
+    };
     // Identify worktrees to dismiss
     let mut targets: Vec<PathBuf> = Vec::new();
 
@@ -39,17 +49,37 @@ pub fn handle_dismiss(path: Option<&str>, category: Option<&str>) -> Result<()> 
         return Ok(());
     }
 
+    let explicit = path.is_some();
     let actor = std::env::var("USER").unwrap_or_else(|_| "operator".to_string());
     let now = chrono::Utc::now().to_rfc3339();
 
     for target in targets {
+        // Compare the judged directory without changing the selected path.
+        let check = || judge_target(&target, &project_root, verified_main.as_deref());
+        let judged = match check() {
+            Ok(checked) => checked,
+            Err(error) => {
+                report_protected_target(&target, explicit, error)?;
+                continue;
+            }
+        };
+        let recheck = || {
+            #[cfg(test)]
+            if let Some(hook) = BEFORE_RECHECK.with(|hook| hook.borrow_mut().take()) {
+                hook();
+            }
+            ensure!(check()? == judged, "the directory changed before removal");
+            Ok(())
+        };
         // TASK-2053: a seat clone is not in `git worktree list` and host git
         // never runs in it; it has its own teardown.
         // trace:TASK-2053 | ai:claude
         if crate::seat_clone::seat_clone_root(&target).as_deref() == Some(target.as_path())
             || crate::seat_clone::is_seat_clone_location(&project_root, &target)
         {
-            dismiss_seat_clone(&project_root, &target, &actor, &now);
+            if let Err(error) = dismiss_seat_clone(&project_root, &target, &actor, &now, recheck) {
+                report_protected_target(&target, explicit, error)?;
+            }
             continue;
         }
         eprintln!("Dismissing worktree: {}", target.display());
@@ -113,6 +143,10 @@ pub fn handle_dismiss(path: Option<&str>, category: Option<&str>) -> Result<()> 
         // Remove worktree + branch. The tree's mail is retired first; a
         // refused retirement keeps the tree and its branch.
         // trace:STORY-1843 | ai:claude
+        if let Err(error) = recheck() {
+            report_protected_target(&target, explicit, error)?;
+            continue;
+        }
         if let Err(e) =
             crate::mail_retention::remove_worktree(&project_root, &target, true, "worktree dismiss")
         {
@@ -159,20 +193,162 @@ pub fn handle_dismiss(path: Option<&str>, category: Option<&str>) -> Result<()> 
     Ok(())
 }
 
+fn report_protected_target(target: &Path, explicit: bool, error: anyhow::Error) -> Result<()> {
+    if explicit {
+        bail!("Cannot dismiss {}: {error:#}", target.display());
+    }
+    eprintln!("  Skipping {}: {error:#}", target.display());
+    Ok(())
+}
+
+#[cfg(test)]
+thread_local! {
+    pub(crate) static BEFORE_RECHECK: std::cell::RefCell<Option<Box<dyn FnOnce()>>> =
+        const { std::cell::RefCell::new(None) };
+}
+
+type DirIdentity = (u64, u64);
+
+// trace:TASK-HOME-2145 | ai:codex
+fn judge_target(
+    path: &Path,
+    project_root: &Path,
+    verified_main: Option<&Path>,
+) -> Result<Option<(PathBuf, DirIdentity)>> {
+    let target = match path.canonicalize() {
+        Ok(resolved) => resolved,
+        Err(error) if error.kind() == ErrorKind::NotFound => return Ok(None),
+        Err(error) => return Err(error).context("Could not resolve the dismissal path"),
+    };
+    let root = verified_main
+        .unwrap_or(project_root)
+        .canonicalize()
+        .context("Could not resolve the project root")?;
+    let main = if verified_main.is_some() {
+        root.clone()
+    } else {
+        let mut git = aida_core::git_ops::host_git_command(&root);
+        crate::worktree_gc::scrub_inherited_git_env(&mut git);
+        let listing = git
+            .args(["worktree", "list", "--porcelain"])
+            .output()
+            .context("Could not list Git worktrees")?;
+        ensure!(listing.status.success(), "Git worktree list failed");
+        listing
+            .stdout
+            .split(|&byte| byte == b'\n')
+            .next()
+            .and_then(|field| field.strip_prefix(b"worktree "))
+            .map(|path| Path::new(std::ffi::OsStr::from_bytes(path)))
+            .filter(|path| path.is_absolute())
+            .context("Could not identify the main checkout")?
+            .canonicalize()
+            .context("Could not resolve the main checkout")?
+    };
+    let home = crate::home_dir()
+        .context("Could not identify the home folder")?
+        .canonicalize()
+        .context("Could not resolve the home folder")?;
+    for (protected, name) in [
+        (&main, "main checkout"),
+        (&root, "project root"),
+        (&home, "home folder"),
+    ] {
+        ensure!(!protected.starts_with(&target), "protected {name}");
+    }
+    match main.join(".aida-store").canonicalize() {
+        Ok(store) => ensure!(target != store, "this is the main checkout's .aida-store"),
+        Err(error) if error.kind() == ErrorKind::NotFound => {}
+        Err(error) => return Err(error).context("Could not resolve the main .aida-store"),
+    }
+    fs::read_dir(&target).context("Could not read the dismissal directory")?;
+    match fs::symlink_metadata(target.join(".aida-store")) {
+        Ok(meta) => ensure!(!meta.is_dir(), "this folder contains a real .aida-store"),
+        Err(error) if error.kind() == ErrorKind::NotFound => {}
+        Err(error) => return Err(error).context("Could not inspect the target's .aida-store"),
+    }
+    let identity = crate::seat_clone::dir_identity(&target)?;
+    Ok(Some((target, identity)))
+}
+
+#[cfg(test)]
+#[test]
+fn task_2145_dismiss_protects_resolved_directories() {
+    if crate::test_env::run_path_isolated_test() {
+        return;
+    }
+    let tmp = tempfile::tempdir().unwrap();
+    let root = tmp.path();
+    let main = root.join("project/main checkout");
+    let home = root.join("homes/test");
+    let store = main.join(".aida-store");
+    let other = root.join("other");
+    for dir in [&home, &store, &other.join(".aida-store")] {
+        fs::create_dir_all(dir).unwrap();
+    }
+    let git = |args: &[&str]| {
+        let out = crate::test_git::git_command()
+            .current_dir(&main)
+            .args(args)
+            .output()
+            .unwrap();
+        assert!(out.status.success(), "{:?}", out);
+        out.stdout
+    };
+    let _ambient =
+        crate::test_env::AmbientGuard::hermetic_and(&main, None, &[("HOME", home.to_str())]);
+    crate::test_git::commit_fixture(&main);
+    git(&["worktree", "add", "-b", "linked", "../../linked"]);
+    let refs = git(&["show-ref"]);
+    for (target, reason) in [
+        (main.as_path(), "main checkout"),
+        (main.parent().unwrap(), "main checkout"),
+        (&home, "home folder"),
+        (home.parent().unwrap(), "home folder"),
+        (&store, ".aida-store"),
+        (&other, "real .aida-store"),
+    ] {
+        let alias = root.join("alias");
+        std::os::unix::fs::symlink(target, &alias).unwrap();
+        for path in [target, &alias] {
+            let error = handle_dismiss(path.to_str(), None).unwrap_err();
+            assert!(error.to_string().contains(reason), "{error:#}");
+        }
+        fs::remove_file(alias).unwrap();
+        assert!(target.is_dir());
+    }
+    assert_eq!(git(&["show-ref"]), refs);
+    let linked = root.join("linked");
+    assert!(judge_target(&main, &linked, None).is_err());
+    std::os::unix::fs::symlink(&store, linked.join(".aida-store")).unwrap();
+    let identity = judge_target(&linked, &main, None).unwrap();
+    fs::rename(&linked, root.join("old")).unwrap();
+    fs::create_dir(&linked).unwrap();
+    assert_ne!(judge_target(&linked, &main, None).unwrap(), identity);
+    assert!(linked.is_dir());
+}
+
 /// Dismiss a contained seat's private clone: salvage whatever origin does not
 /// have, remove the clone, its cargo target directory and its base pin, then
 /// release any `clone` lease naming it. There is no archive ref: the clone's
 /// commits are not in main, so the salvage patch is the archive.
 // trace:TASK-2053 | ai:claude
-fn dismiss_seat_clone(project_root: &Path, target: &Path, actor: &str, now: &str) {
+fn dismiss_seat_clone(
+    project_root: &Path,
+    target: &Path,
+    actor: &str,
+    now: &str,
+    recheck: impl FnOnce() -> Result<()>,
+) -> Result<()> {
     eprintln!("Dismissing seat clone: {}", target.display());
     if let Err(in_use) = aida_core::worktree_holders::check_worktree_removal(target) {
         eprintln!(
             "  Skipping: {}. Stop those processes, then re-run.",
             in_use.summary()
         );
-        return;
+        return Ok(());
     }
+    recheck()?;
     let salvage = match crate::seat_clone::destroy(
         project_root,
         target,
@@ -182,11 +358,11 @@ fn dismiss_seat_clone(project_root: &Path, target: &Path, actor: &str, now: &str
         Ok(crate::seat_clone::Destroyed::Removed { salvage }) => salvage,
         Ok(crate::seat_clone::Destroyed::Kept { reason, .. }) => {
             eprintln!("  Skipping: {reason}");
-            return;
+            return Ok(());
         }
         Err(error) => {
             eprintln!("  Skipping: {error:#}");
-            return;
+            return Ok(());
         }
     };
     if let Some(path) = &salvage {
@@ -228,4 +404,5 @@ fn dismiss_seat_clone(project_root: &Path, target: &Path, actor: &str, now: &str
     {
         let _ = writeln!(f, "{ledger_line}");
     }
+    Ok(())
 }
