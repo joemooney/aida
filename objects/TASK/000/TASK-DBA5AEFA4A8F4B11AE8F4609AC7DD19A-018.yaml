@@ -14,12 +14,12 @@ description: |
   4. Tests: a removal that fails for a reason other than mail stops the launch (on main it continues); an already-gone worktree doesn't.
 
   Limits: at most 120 changed lines; gate/ code, so FLOOR review. Discarding uncommitted changes in reviewer worktrees stays as it is (advisor's answer on the sketch).
-status: InProgress
+status: Approved
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T22:07:31.534330947Z
-modified_at: 2026-12-08T10:53:50.495977274Z
+modified_at: 2026-12-08T11:49:49.487022354Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:099c4581
@@ -97,6 +97,13 @@ comments:
   modified_at: 2026-12-08T10:53:50.495977274Z
   session_id: 01a25539-4fd3-78e1-a8b7-a5e7d5fdec11
   harness_version: 2.1.339 (Claude Code)
+- id: 01a2557d-112f-7cc2-ad50-974a13e09715
+  author: lane-recovery
+  content: Reference merge `b55d9d2f61b0ac72aca4d0c283eda801be7cc494` left unfinished work with no lease or open PR; returned to Approved.
+  created_at: 2026-12-08T11:49:49.487007216Z
+  modified_at: 2026-12-08T11:49:49.487007216Z
+  session_id: 01a2556f-b657-79b0-8cf0-eddf2636fe56
+  harness_version: 2.1.339 (Claude Code)
 history:
 - id: 01a24d66-9b84-7530-af52-d6e475b0c2d5
   author: dirtlab
@@ -130,6 +137,15 @@ history:
   session_id: 01a255014faf
   harness_version: codex-cli 0.167.0
   changes: []
+- id: 01a2557d-112f-7cc2-ad50-9759388e53ed
+  author: lane-recovery
+  timestamp: 2026-12-08T11:49:49.487022236Z
+  session_id: 01a2556f-b657-79b0-8cf0-eddf2636fe56
+  harness_version: 2.1.339 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Approved
 filed_at:
   code_sha: ccd40f136b6e8f74f034f6866ad857a96a625d19
   branch: main
