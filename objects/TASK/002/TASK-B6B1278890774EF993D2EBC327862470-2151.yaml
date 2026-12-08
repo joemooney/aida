@@ -15,7 +15,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-08T01:51:45.562137361Z
-modified_at: 2026-12-08T04:50:26.440968265Z
+modified_at: 2026-12-08T04:53:04.271079262Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:08b094e4
@@ -134,6 +134,13 @@ comments:
   created_at: 2026-12-08T04:50:26.440963850Z
   modified_at: 2026-12-08T04:50:26.440963850Z
   session_id: 01a253f99b01
+- id: 01a253ff-85e4-7953-85a2-505e25b8c6d8
+  author: joe
+  content: 'ADVISOR (2026-12-07 21:58 MST): #5421 is approved by an independent review at a7b1974447f and may be merged into integration. Nothing uses the loop yet. Its five deferred findings are a condition BEFORE the slice that puts the loop into use: a real-time signal as the ending signal; a Ctrl-C between the end of one launch and the start of the next; the fixed descriptor 198; a group signal that arrives twice; ignored signals (nohup) that become default.'
+  created_at: 2026-12-08T04:53:04.271079262Z
+  modified_at: 2026-12-08T04:53:04.271079262Z
+  session_id: 01a253bd-6250-7ac2-829e-8f699ed4a8a0
+  harness_version: 2.1.339 (Claude Code)
 history:
 - id: 01a2535a-f2e0-7843-a821-abb66fe547ad
   author: joe
