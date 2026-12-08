@@ -475,7 +475,7 @@ pub(crate) fn finished_scopes(
     project_root: &std::path::Path,
     scopes: &[String],
 ) -> HashSet<String> {
-    scopes_with_status(project_root, scopes, |status| {
+    resolve_scopes(project_root, scopes, true, |status| {
         matches!(
             status,
             RequirementStatus::Done | RequirementStatus::Completed
@@ -489,6 +489,16 @@ pub(crate) fn finished_scopes(
 pub(crate) fn scopes_with_status(
     project_root: &std::path::Path,
     scopes: &[String],
+    keep: impl Fn(&RequirementStatus) -> bool,
+) -> HashSet<String> {
+    resolve_scopes(project_root, scopes, false, keep)
+}
+
+// `shared`: one store walk, only for session cleanup. trace:BUG-2860 | ai:claude
+fn resolve_scopes(
+    project_root: &std::path::Path,
+    scopes: &[String],
+    shared: bool,
     keep: impl Fn(&RequirementStatus) -> bool,
 ) -> HashSet<String> {
     let mut out = HashSet::new();
@@ -511,7 +521,11 @@ pub(crate) fn scopes_with_status(
         if scope.trim().is_empty() {
             continue;
         }
-        if let Ok(Some(req)) = lookup(scope) {
+        let found = match shared {
+            true => lookup(scope),
+            false => aida_core::DatabaseBackend::get_requirement_by_spec_id(&backend, scope),
+        };
+        if let Ok(Some(req)) = found {
             if keep(&req.status) {
                 out.insert(scope.to_ascii_uppercase());
             }
