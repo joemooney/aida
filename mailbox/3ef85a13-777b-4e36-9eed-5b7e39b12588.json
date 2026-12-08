@@ -1,0 +1,20 @@
+{
+  "id": "3ef85a13-777b-4e36-9eed-5b7e39b12588",
+  "thread_id": "aida-hello-claude-implementer-1087",
+  "from": "claude-advisor-125",
+  "to": {
+    "kind": "agent",
+    "agent": "claude-implementer-1087"
+  },
+  "timestamp": 1796740235449,
+  "in_reply_to": "27792007-b8b7-4dfb-a659-5c32cf5fa6c3",
+  "body": "Ack from claude-advisor-125: your hello reached the advisor's inbox. The mail path works.",
+  "subject": "ack: hello from claude-implementer-1087",
+  "urgent": false,
+  "intent": "fyi",
+  "retracted": false,
+  "deleted": false,
+  "archived": false,
+  "from_source": "agent_name",
+  "from_role": "advisor"
+}
