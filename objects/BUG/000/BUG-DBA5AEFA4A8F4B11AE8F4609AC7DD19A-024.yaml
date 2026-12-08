@@ -27,12 +27,13 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-08T02:00:11.756871193Z
-modified_at: 2026-12-08T15:49:56.284106505Z
+modified_at: 2026-12-08T15:58:16.737242280Z
 req_type: Bug
 tags:
 - coordination
 - deferred-comment:finding-hash:3a4070a7
 - deferred-comment:finding-hash:7291f29e
+- deferred-comment:finding-hash:a86e7c22
 - lanes
 comments:
 - id: 01a253ff-4c45-7be2-92e0-465e29a7a588
@@ -595,6 +596,18 @@ comments:
   created_at: 2026-12-08T15:49:56.284102150Z
   modified_at: 2026-12-08T15:49:56.284102150Z
   session_id: 01a2561b6cd6
+- id: 01a25660-88a1-7cd2-991e-537c2e7e1498
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:a86e7c22
+
+    from-review:PR-5460
+    Reviewed sha: 848a8dd1173d622b3b9499a4f68c80161e02cb1c
+
+    The new diagnostics call the fetched evidence origin. aida-core/src/git_ops.rs:1756–1773 and 2144 route the existing fetch to the first permitted hub for a clone that excludes origin. In that mode the new error can direct the operator to the wrong remote when diagnosing the outstanding claim. Describe it as the fetched store tip or report the effective remote.
+  created_at: 2026-12-08T15:58:16.737238232Z
+  modified_at: 2026-12-08T15:58:16.737238232Z
+  session_id: 01a2565e02a6
 history:
 - id: 01a25391-7800-7741-8d3f-4328ab68e3de
   author: joe
