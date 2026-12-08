@@ -15,8 +15,13 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-08T01:48:33.235610884Z
-modified_at: 2026-12-08T06:06:35.632400425Z
+modified_at: 2026-12-08T06:15:54.251387606Z
 req_type: Bug
+tags:
+- deferred-comment:finding-hash:4007cea4
+- deferred-comment:finding-hash:433a557d
+- deferred-comment:finding-hash:6e0f1132
+- deferred-comment:finding-hash:840f399c
 comments:
 - id: 01a2535d-45c1-7711-b2a1-c1630a5a016e
   author: joe
@@ -158,6 +163,54 @@ comments:
   created_at: 2026-12-08T06:06:35.632396885Z
   modified_at: 2026-12-08T06:06:35.632396885Z
   session_id: 01a254113957
+- id: 01a2544b-5926-7800-a6c3-190f113c4c4c
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:433a557d
+
+    from-review:PR-5420
+    Reviewed sha: 65a1012ae390fdcd4b0c07f9f88336c62566a7d4
+
+    BUG-2896 AC1 follow-up for terminal modes. The full criterion says the launcher “switches off the modes Codex had switched on.” If Codex sets its mouse pointer or publishes terminal program status before a signal, the reset at agent_terminal_restore.rs:6–9 leaves those settings in place. The reset also leaves alternate scroll and the alternate-screen keyboard stack as Codex left them. Cursor shape is now reset.
+  created_at: 2026-12-08T06:15:53.894741688Z
+  modified_at: 2026-12-08T06:15:53.894741688Z
+  session_id: 01a254490fc5
+- id: 01a2544b-599d-7fc0-b7e2-72f2f249be07
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:840f399c
+
+    from-review:PR-5420
+    Reviewed sha: 65a1012ae390fdcd4b0c07f9f88336c62566a7d4
+
+    BUG-2896 AC1 output-order follow-up. The full criterion says restoration occurs “before it prints anything or starts the countdown.” A child that dies during post-spawn setup can leave the terminal raw while the launcher emits the existing optional title or verbose registration output (agent_launch.rs:8068, 8298), before the new wait cleanup at line 8194.
+  created_at: 2026-12-08T06:15:54.013413905Z
+  modified_at: 2026-12-08T06:15:54.013413905Z
+  session_id: 01a254490fc5
+- id: 01a2544b-5a14-7060-9c6a-f67cda23db03
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:4007cea4
+
+    from-review:PR-5420
+    Reviewed sha: 65a1012ae390fdcd4b0c07f9f88336c62566a7d4
+
+    BUG-2896 launch-path coverage. The new PTY fixture calls TerminalRestore::after_exit directly and would pass if the native wait at agent_launch.rs:8194 stopped invoking it. Exercise a signal-ending fake child through foreground launch and assert restored settings and output order before countdown.
+  created_at: 2026-12-08T06:15:54.132060432Z
+  modified_at: 2026-12-08T06:15:54.132060432Z
+  session_id: 01a254490fc5
+- id: 01a2544b-5a8b-7090-aaae-5fe43b6032b0
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:6e0f1132
+
+    from-review:PR-5420
+    Reviewed sha: 65a1012ae390fdcd4b0c07f9f88336c62566a7d4
+
+    BUG-2896 AC2 background coverage. In bug_2896_terminal_restore_tests.rs:15–21 the background child captures its settings and immediately calls after_exit without a termios change. Removing the input foreground check at agent_terminal_restore.rs:35 still leaves the equal-settings return at line 51, so the probe would pass. Arrange different saved and current settings before the background call and keep the SIGTTOU watchdog.
+  created_at: 2026-12-08T06:15:54.251383875Z
+  modified_at: 2026-12-08T06:15:54.251383875Z
+  session_id: 01a254490fc5
 history:
 - id: 01a2535d-502e-7513-b5a8-5f1b96f59696
   author: joe
