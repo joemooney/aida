@@ -16,12 +16,12 @@ description: |
   Not part of this: a force option, and any change to `seat_clone::destroy`, the salvage or the sandbox command.
 
   About 120 changed lines, tests included. Base: integration. It deletes folders, so it needs a clean independent review before it lands.
-status: InProgress
+status: Approved
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T14:44:33.348417873Z
-modified_at: 2026-12-08T05:52:54.562428244Z
+modified_at: 2026-12-08T06:09:20.468594042Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:17ee2db9
@@ -657,6 +657,13 @@ comments:
   modified_at: 2026-12-08T05:52:54.562428244Z
   session_id: 01a25422-b691-78d0-b667-39eb7503639e
   harness_version: 2.1.339 (Claude Code)
+- id: 01a25445-5854-7941-a9ed-7d2f42b4b104
+  author: lane-recovery
+  content: Reference merge `62ea220c45c993931c197c2096c318cdb31ec3c8` left unfinished work with no lease or open PR; returned to Approved.
+  created_at: 2026-12-08T06:09:20.468585796Z
+  modified_at: 2026-12-08T06:09:20.468585796Z
+  session_id: 01a2543b-4695-7261-99a2-2f883ac8e63d
+  harness_version: 2.1.339 (Claude Code)
 history:
 - id: 01a250f8-a8e9-7881-9cc7-0491664ab6da
   author: joe
@@ -783,6 +790,15 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a25445-5854-7941-a9ed-7d3e123641bf
+  author: lane-recovery
+  timestamp: 2026-12-08T06:09:20.468593979Z
+  session_id: 01a2543b-4695-7261-99a2-2f883ac8e63d
+  harness_version: 2.1.339 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Approved
 filed_at:
   code_sha: 35cf1016def7800bd19874026078afb99eea4af5
   branch: main
