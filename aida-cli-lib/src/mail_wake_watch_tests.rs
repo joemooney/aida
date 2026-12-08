@@ -21,6 +21,81 @@ fn local_row(root: &Path) -> (ProcIdentity, AgentRegistryEntry) {
     (process, row)
 }
 
+fn check_race(at_read: usize, threaded: bool, state: Option<MailWake>, confirms: Option<bool>) {
+    let dir = tempfile::tempdir().unwrap();
+    let root = dir.path();
+    let (process, mut row) = local_row(root);
+    let thread = row.native_session_id.take();
+    row.native_session_id = thread.clone().filter(|_| threaded);
+    agent_registry::write_entry(root, &row).unwrap();
+    let reads = Cell::new(0);
+    let calls = Cell::new(0);
+    let read = || {
+        if reads.replace(reads.get() + 1) + 1 == at_read {
+            let mut updated = row.clone();
+            updated.native_session_id = thread.clone().filter(|_| threaded || at_read == 3);
+            updated.mail_wake = state.or(row.mail_wake);
+            updated.ended_at = state.is_none().then(chrono::Utc::now);
+            agent_registry::write_entry(root, &updated).unwrap();
+        }
+        read_row(root, &row.id, &process)
+    };
+    let mut watch = Watch::default();
+    let mut poll = || {
+        watch.poll(
+            root,
+            || if reads.get() < 3 { 117 } else { 120 },
+            &|| at_read == 0 && calls.get() > 0,
+            &read,
+            |pending, heartbeat| {
+                calls.set(calls.get() + 1);
+                assert_eq!(heartbeat(), state == Some(MailWake::Failed));
+                let ok = confirms?;
+                arm_pending(root, pending, |_| {
+                    anyhow::ensure!(ok, "activation failed");
+                    Ok(())
+                })
+            },
+            |_| panic!("unexpected log"),
+            |_| panic!("unexpected mail"),
+        )
+    };
+    if !threaded && at_read == 3 {
+        assert!(poll());
+    }
+    assert!(!poll());
+    assert_eq!(calls.get(), usize::from(threaded));
+    let current = read_row(root, &row.id, &process).unwrap();
+    let armed = (confirms == Some(true)).then_some(MailWake::Armed);
+    assert_eq!(current.mail_wake, armed.or(state).or(row.mail_wake));
+    assert_eq!(current.ended_at.is_some(), at_read != 0 && state.is_none());
+}
+
+// trace:TASK-HOME-2146.AC1 | ai:codex
+#[test]
+fn task_home_2146_hook_failure_before_or_during_attempt() {
+    for confirms in [Some(true), Some(false), None] {
+        check_race(3, true, Some(MailWake::Failed), confirms);
+    }
+    check_race(2, true, Some(MailWake::Failed), Some(true));
+    check_race(3, false, Some(MailWake::Failed), None);
+    use MailWake::{Armed, Off, Retired, Unsupported};
+    for state in [Armed, Retired, Off, Unsupported] {
+        check_race(3, true, Some(state), None);
+    }
+    check_race(3, true, None, None);
+    check_race(0, true, None, None);
+}
+
+// trace:TASK-HOME-2146.AC1 | ai:codex
+#[test]
+fn task_home_2146_first_failed_row_gets_one_attempt_if_threaded() {
+    for confirms in [Some(true), Some(false), None] {
+        check_race(1, true, Some(MailWake::Failed), confirms);
+    }
+    check_race(1, false, Some(MailWake::Failed), None);
+}
+
 #[test]
 fn task_home_2146_decision_table() {
     let (_, mut row) = local_row(Path::new("."));
