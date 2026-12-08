@@ -16,12 +16,12 @@ description: |
   - AC4: [evidence: behavioral-test] If the store can't be refreshed, nothing is removed.
   - AC5: [evidence: behavioral-test] Expired reviewer claims and old local harness leases are released as before.
   - AC6: [evidence: static-inspection] The help and the hints that recommend the command describe this.
-status: InProgress
+status: NeedsAttention
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-08T10:52:16.661987613Z
-modified_at: 2026-12-08T23:43:11.230268146Z
+modified_at: 2026-12-08T23:44:34.469842604Z
 req_type: Bug
 tags:
 - coordination
@@ -865,6 +865,15 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a2580b-7104-73c2-8aa8-9a6e10ae888a
+  author: dirtlab
+  timestamp: 2026-12-08T23:44:34.564858795Z
+  session_id: 01a25809d4d3
+  harness_version: codex-cli 0.167.0
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: NeedsAttention
 filed_at:
   code_sha: 19a44ab8470297c9d69349303a015f39be1eb96c
   branch: integration
@@ -874,3 +883,8 @@ filed_at:
   vendor: claude
   session: 01a2553f-03b3-7e13-866b-636ee6b4f1c8
   harness_version: 2.1.339 (Claude Code)
+attention_reason:
+  category: design-fork
+  detail: 'The signed brief requires a stop if another caller depends on the local deletion. aida pr ship --no-pull --no-cleanup directly calls lane_recovery::reconcile_reference for a Refs merge. With a matching stale foreign claim just released on origin, shared_claim_holds still sees the local TOML and suppresses In Progress -> Approved for an otherwise eligible spec. This path neither pulls nor ends a lane. The signed brief excludes changes to this caller. Checksum verified: e9a8c5cfdce92b5ce3d64d4ffb2e162885ab375af9d50be469651960f4ad32ba.'
+  raised_by: implementer
+  raised_at: 2026-12-08T23:44:34.469842604Z
