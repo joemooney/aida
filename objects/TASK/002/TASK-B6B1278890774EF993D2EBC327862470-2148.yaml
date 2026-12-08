@@ -18,7 +18,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T20:38:21.516672412Z
-modified_at: 2026-12-08T12:22:52.293230603Z
+modified_at: 2026-12-08T13:07:34.814125852Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:09fd862e
@@ -492,6 +492,29 @@ comments:
   modified_at: 2026-12-08T12:17:56.274967341Z
   session_id: 01a2557f-3c07-7443-ba2d-4ab7161c0eb3
   harness_version: 2.1.339 (Claude Code)
+- id: 01a255c4-41cb-77d1-9c65-b80b6d1d759b
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: 8b4bc41a9e with the native worktree edits applied. I inspected the merge-base diff against origin/main, the uncommitted layer, and untracked status. The entire PR is 737 changed lines. This round changes six files and leaves the previous commit's gate implementation intact.
+
+    - AC1: [evidence: behavioral-test] `pr_train_check.rs:1159` checks both final decisions in text and JSON for identical and disjoint changes. Two driver cases keep an eligible car while relocating the insertion to the second block. Both modes require a run at the tested base and at advanced main. An independent Git probe found identical verbatim patch IDs and divergent trees at both positions. `train_ci_display.rs:104` returns before consulting the decision kernel when the accepted and plain trees diverge.
+    - AC2: [evidence: behavioral-test] The command fixture checks two stage-specific unknown answers for each of the five read failures and the in-flight deadline. It compares the remaining rendered output byte for byte and checks the result against pre-display eligibility. `docs/cli/04-git-lifecycle.md:511` describes the same behavior.
+    - AC3: [evidence: behavioral-test] The command fixture counts API and Git calls for multiple PRs, all-open, and an ineligible row. The collect-only route uses an eligible fixture row and records zero Git calls, including the setting read that precedes display API traffic.
+    - AC4: [evidence: behavioral-test] The command fixture rejects proof for another head. `ci_tested.rs:183` retains the recorded-proof rejection table and `ci_tested.rs:339` exercises the real-Git comparison cases.
+    - AC5: [evidence: behavioral-test] The protected main change under aida-ci-guards produces two run answers in the command fixture. The existing kernel and workflow-path tests cover protected inputs on both sides.
+    - Finding 3: [evidence: behavioral-test] The shared-line alternate module load is covered by `story_1888_gate_paths_tests.rs:3740`. A separate Rust compiler probe rejected a sibling's direct call on the same line as its test function with E0603.
+
+    The adversarial pass checked SHA and output consistency, case-sensitive protected paths, NUL-delimited UTF-8 paths, zero and multiple candidates, malformed or wrong-head forge evidence, the Rust shared-line case, and the tested-base and advanced-main variants of local merge behavior. The sole production call to the decision is inside the private display, after finalized eligibility. Unreadable evidence produces an advisory unknown. Conflicts and divergent train trees produce run. The display confers no landing authority.
+
+    By inspection, forcing identity to either constant breaks the text/JSON cases, dropping the display breaks both formats, and swallowing or propagating a failed read breaks the unknown answers or parity checks. I did not run mutated Rust binaries. Before any landing caller uses the decision kernel, it still needs its own refusal for conflicts, unknown results, and divergence between the train and plain merge.
+
+    Validation on the reviewed patch: the targeted CLI suite passed 127 tests, including the gate-path and command-registry modules. The CI guard crate passed 56 tests. FAST passed all 48 gates. Formatting and whitespace checks passed, the ratchet manifest matched 375 tests, and the structural selection suite passed seven tests. The checkout's read-only Git index prevented three-way application in the native seat. The signed draft passed a direct apply check and applied without conflicts.
+  created_at: 2026-12-08T13:07:34.814125852Z
+  modified_at: 2026-12-08T13:07:34.814125852Z
+  session_id: 01a255af5059
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a2523c-d419-78d3-b393-de95fad48d35
   author: joe
