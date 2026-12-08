@@ -317,18 +317,21 @@ fn bare_id_tokens_skip_local_alias_and_legacy_node_forms() {
 }
 
 #[cfg(feature = "native")]
+fn run_git(repo: &Path, args: &[&str]) -> String {
+    let out = crate::test_git::git_command()
+        .arg("-C")
+        .arg(repo)
+        .args(args)
+        .output()
+        .unwrap();
+    assert!(out.status.success(), "git {args:?}: {out:?}");
+    String::from_utf8(out.stdout).unwrap().trim().to_owned()
+}
+
+#[cfg(feature = "native")]
 fn store_repo(origin_url: &str) -> tempfile::TempDir {
     let dir = tempfile::tempdir().unwrap();
-    let git = |args: &[&str]| {
-        let ok = crate::test_git::git_command()
-            .arg("-C")
-            .arg(dir.path())
-            .args(args)
-            .status()
-            .unwrap()
-            .success();
-        assert!(ok, "git {args:?} failed");
-    };
+    let git = |args: &[&str]| run_git(dir.path(), args);
     git(&["init", "-q", "-b", "aida-store"]);
     git(&["config", "user.email", "t@t.t"]);
     git(&["config", "user.name", "t"]);
@@ -384,4 +387,178 @@ fn node_alias_reachable_origin_reports_pushed() {
         ),
         "{outcome:?}"
     );
+}
+
+// trace:BUG-2876 | ai:codex
+#[cfg(feature = "native")]
+type Callback = Box<dyn FnOnce(&Path)>;
+
+#[cfg(feature = "native")]
+type TestHook = std::cell::Cell<Option<Callback>>;
+
+#[cfg(feature = "native")]
+thread_local! {
+    pub(super) static BEFORE_WRITE: TestHook = const { TestHook::new(None) };
+    pub(super) static BEFORE_ROLLBACK: TestHook = const { TestHook::new(None) };
+    pub(super) static AFTER_ROLLBACK: TestHook = const { TestHook::new(None) };
+}
+
+#[cfg(feature = "native")]
+pub(super) fn run_hook(hook: &'static std::thread::LocalKey<TestHook>, repo: &Path) {
+    if let Some(run) = hook.with(TestHook::take) {
+        run(repo);
+    }
+}
+
+#[cfg(feature = "native")]
+fn set_hook(
+    hook: &'static std::thread::LocalKey<TestHook>,
+    callback: impl FnOnce(&Path) + 'static,
+) {
+    hook.with(|slot| slot.set(Some(Box::new(callback))));
+}
+
+#[cfg(feature = "native")]
+fn bug_2876_diverged_origin() -> (tempfile::TempDir, tempfile::TempDir) {
+    let hub = tempfile::tempdir().unwrap();
+    run_git(hub.path(), &["init", "-q", "--bare", "-b", "aida-store"]);
+    let store = store_repo(hub.path().to_str().unwrap());
+    let repo = store.path();
+    run_git(repo, &["commit", "-qm", "origin advanced", "--allow-empty"]);
+    run_git(repo, &["push", "origin", "aida-store"]);
+    run_git(repo, &["reset", "--hard", "HEAD^"]);
+    (hub, store)
+}
+
+#[cfg(feature = "native")]
+fn bug_2876_failed_refresh(conflict: bool) {
+    use crate::git_ops;
+    let (hub, store) = bug_2876_diverged_origin();
+    let repo = store.path();
+    set_hook(&BEFORE_ROLLBACK, move |peer| {
+        crate::db::with_store_write_lock(peer, || {
+            if conflict {
+                let mut map = NodeAliasMap::load_strict(peer)?;
+                assert!(map.set("AWAY", NODE_B).unwrap());
+                map.save(peer)?;
+                run_git(peer, &["add", NODE_ALIASES_TOML_REL]);
+            } else {
+                std::fs::write(peer.join("README.md"), "peer change")?;
+                run_git(peer, &["add", "README.md"]);
+            }
+            run_git(peer, &["commit", "-qm", "peer change"]);
+            Ok(())
+        })
+        .unwrap();
+        run_git(
+            peer,
+            &[
+                "config",
+                "remote.origin.uploadpack",
+                "echo fetch offline >&2; exit 1",
+            ],
+        );
+    });
+    let set = |map: &mut NodeAliasMap| map.set("HOME", NODE_A);
+    let err = mutate_cas(repo, "label node test", set).unwrap_err();
+    let msg = err.to_string();
+    for detail in [
+        "non-fast-forward",
+        "fetch offline",
+        "mirrors were left unchanged",
+    ] {
+        assert!(msg.contains(detail), "{msg}");
+    }
+    assert_eq!(run_git(repo, &["log", "-1", "--format=%s"]), "peer change");
+    run_git(repo, &["config", "--unset", "remote.origin.uploadpack"]);
+    if conflict {
+        assert!(
+            msg.contains("saved locally") && msg.contains("aida db sync --pull --push"),
+            "{msg}"
+        );
+        git_ops::pull_rebase_auto_merge(repo, "origin", "aida-store").unwrap();
+        let sha = git_ops::head_sha(repo).unwrap();
+        assert!(git_ops::push_exact(repo, "origin", &sha, "aida-store").unwrap());
+    } else {
+        assert!(
+            msg.contains("label was not saved") && msg.contains("Run the same command again"),
+            "{msg}"
+        );
+        assert!(!msg.contains("aida db sync"), "{msg}");
+        assert_eq!(NodeAliasMap::load(repo), NodeAliasMap::default());
+        assert_eq!(run_git(repo, &["show", "HEAD:README.md"]), "peer change");
+        assert!(mutate_cas(repo, "label node test", set).unwrap().changed());
+    }
+    let alias_ref = format!("aida-store:{NODE_ALIASES_TOML_REL}");
+    assert!(run_git(hub.path(), &["show", &alias_ref]).contains("HOME"));
+}
+
+#[cfg(feature = "native")]
+#[test]
+fn bug_2876_conflicting_descendant_recovers_by_sync() {
+    bug_2876_failed_refresh(true);
+}
+
+#[cfg(feature = "native")]
+#[test]
+fn bug_2876_replayed_descendant_recovers_by_rerunning() {
+    bug_2876_failed_refresh(false);
+}
+
+#[cfg(feature = "native")]
+#[test]
+fn bug_2876_detached_head_reports_local_refusal() {
+    let (_hub, store) = bug_2876_diverged_origin();
+    let repo = store.path();
+    run_git(repo, &["checkout", "--detach", "HEAD"]);
+    // Reattach after branch capture so the write guard permits the commit.
+    // The push still has to refuse the captured detached branch.
+    set_hook(&BEFORE_WRITE, |peer| {
+        run_git(peer, &["checkout", "aida-store"]);
+    });
+    let msg = mutate_cas(repo, "label node test", |map| map.set("HOME", NODE_A))
+        .unwrap_err()
+        .to_string();
+    for detail in [
+        "checkout is detached",
+        "committed in this clone",
+        "was not pushed",
+        "mirrors were left unchanged",
+    ] {
+        assert!(msg.contains(detail), "{msg}");
+    }
+    assert!(
+        !msg.contains("may already have") && !msg.contains("aida db sync"),
+        "{msg}"
+    );
+    assert_eq!(NodeAliasMap::load(repo), home());
+}
+
+#[cfg(feature = "native")]
+#[test]
+fn bug_2876_dirty_retry_preserves_refusal_and_index() {
+    let (_hub, store) = bug_2876_diverged_origin();
+    let repo = store.path();
+    set_hook(&AFTER_ROLLBACK, |peer| {
+        crate::db::with_store_write_lock(peer, || {
+            std::fs::write(peer.join("README.md"), "pending peer change")?;
+            run_git(peer, &["add", "README.md"]);
+            Ok(())
+        })
+        .unwrap();
+    });
+    let seed = run_git(repo, &["rev-parse", "HEAD"]);
+    let err = mutate_cas(repo, "label node test", |map| map.set("HOME", NODE_A)).unwrap_err();
+    assert!(crate::git_ops::is_dirty_store_refusal(&err), "{err:#}");
+    let msg = err.to_string();
+    let instruction =
+        "Review and commit the pending store changes on the host, then retry the command";
+    assert!(msg.ends_with(instruction), "{msg}");
+    assert!(!msg.contains("Run the same command again"), "{msg}");
+    assert!(!msg.contains("aida db sync"), "{msg}");
+    assert_eq!(
+        run_git(repo, &["show", ":README.md"]),
+        "pending peer change"
+    );
+    assert_eq!(run_git(repo, &["rev-parse", "HEAD"]), seed);
 }
