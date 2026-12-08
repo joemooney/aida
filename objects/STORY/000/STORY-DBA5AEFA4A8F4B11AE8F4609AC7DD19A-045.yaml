@@ -34,7 +34,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-07T04:32:35.056930330Z
-modified_at: 2026-12-07T04:32:58.905220544Z
+modified_at: 2026-12-08T14:24:54.348141849Z
 req_type: Story
 tags:
 - containment
@@ -45,6 +45,17 @@ relationships:
   target_id: 01a249bb-9213-7052-bc88-12b72ccf6de3
   created_at: 2026-12-07T04:32:58.905187683Z
   created_by: dirtlab
+comments:
+- id: 01a2560b-0d14-74d1-a2e6-4f0e33b956ac
+  author: joe
+  content: |
+    JOE'S DECISION (2026-12-08 07:24 MST, "agreed", in answer to the product seat's question): contained Claude seats that a person starts in a terminal allow image paste by default, but only where sandboxed commands provably can't reach the display.
+
+    This settles the direction. It is not yet the yes to a finished design: the one-page design comes next, then advisor signoff, then Joe's yes to that page, and only then code.
+  created_at: 2026-12-08T14:24:54.348141849Z
+  modified_at: 2026-12-08T14:24:54.348141849Z
+  session_id: 01a2560a-3738-7be2-94ee-f73b5e3faf1b
+  harness_version: 2.1.339 (Claude Code)
 history:
 - id: 01a24ec6-d3a6-7601-9f7c-c53967dd9c16
   author: dirtlab
