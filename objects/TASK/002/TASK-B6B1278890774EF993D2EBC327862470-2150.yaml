@@ -15,7 +15,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-08T01:49:05.161578743Z
-modified_at: 2026-12-08T07:12:25.719178685Z
+modified_at: 2026-12-08T07:55:26.743986267Z
 req_type: Task
 relationships:
 - rel_type: Child
@@ -110,6 +110,29 @@ comments:
   modified_at: 2026-12-08T06:41:27.192119610Z
   session_id: 01a25461-65bb-7693-9f77-73f2401b6024
   harness_version: 2.1.339 (Claude Code)
+- id: 01a254a6-7d3f-7730-b7af-65226a526e6e
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+    Reviewed HEAD: fb705fdcf67a9c9ac9373202e834ceb6b965dcb1, the launcher integration merge, with the uncommitted 179-line fix (git diff HEAD SHA-256 9f5c28c5d7c7e9cf252141205f7152007711f5570023153fb3a0cf80280fc8bf). The origin/main merge-base includes inherited integration work. The original PR diff was checked using origin/integration and the fix was reviewed as git diff HEAD.
+
+    - AC1: [evidence: behavioral-test] aida-cli-lib/src/next_spec_request.rs:139, :164, :173 and :200 exercise valid and missing requests, a linked and dangling .aida in all three operations, unchanged target bytes, request-file link removal with its target intact, cleanup after successful and failed replacement, and a current-spec request during an ID remap. Existing malformed JSON, mismatched lease, hard link, FIFO and size assertions remain.
+    - AC2: [evidence: behavioral-test] aida-cli-lib/src/next_spec_request.rs:272 checks the complete argv and all three sandbox-option refusals.
+    - AC3: [evidence: behavioral-test] aida-cli-lib/src/next_spec_request.rs:306 checks exit status and clean-seat requirements for all four post-exit outcomes.
+
+    Deep pass
+    1. Both scope lookups use the same normalization and eligibility checks. UUID equality keeps agreed and origin labels from standing in for identity.
+    2. The closed JSON record still enforces UUID decoding, version, and exact lease comparison and suppresses read and parse details.
+    3. Missing paths are no-ops on read or remove. One match per label is required, and repeated writes replace only the fixed request name.
+    4. Linked and dangling folders refuse before request access. The write keeps its directory handle through rename and failed-rename cleanup. Final-entry links are refused on read and are unlinked without following their targets.
+    5. The module declaration remains its sole production reference. Reading uses the supplied seat and exact lease and does not grant a capability. Opening, reading, and unlinking stay below the pinned folder. No existing refusal assertion was removed. The caller-slice conditions for dash-prefixed values and completed specs remain.
+
+    The two folder-link regressions failed on the original request code from 05399e8a4cf (exit 101). Restoring the two-load comparison for a separate run accepted the original ID and caused the same-spec regression to fail (exit 101). The final source passed all 11 request and native-publication tests, 56 CI guard tests, and 75 gate-path and command-registry tests. Formatting, ratchet selection (371), and all seven structural checks passed.
+    FAST passed all 48 gates. The native seat retains the fix for host publication to #5426. The task stays open and the advisor dispatches the independent review after publication.
+  created_at: 2026-12-08T07:55:26.743986267Z
+  modified_at: 2026-12-08T07:55:26.743986267Z
+  session_id: 01a2547e3899
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a25359-2018-7531-8c2c-2e41a571c348
   author: joe
