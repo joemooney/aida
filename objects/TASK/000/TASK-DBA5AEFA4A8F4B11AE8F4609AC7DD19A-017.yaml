@@ -22,7 +22,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T21:57:48.006192240Z
-modified_at: 2026-12-08T09:51:14.328668062Z
+modified_at: 2026-12-08T10:06:20.696551293Z
 req_type: Task
 tags:
 - hooks
@@ -232,6 +232,23 @@ comments:
     The fix round is used up, so there is no new commit. The hold stays. ONE new independent review looks at the same head with this limit accepted; its verdict is its own. If it approves, the hold is cleared and the PR merges on integration. If it refuses for another reason, the PR is shrunk or closed with its branch kept, and no third review is asked for.
   created_at: 2026-12-08T09:51:14.328668062Z
   modified_at: 2026-12-08T09:51:14.328668062Z
+  session_id: 01a254ea-0add-7e42-b0dc-03aec4ecc016
+  harness_version: 2.1.339 (Claude Code)
+- id: 01a2551e-54c8-78e3-96e7-ae8be48eb581
+  author: joe
+  content: |
+    ADVISOR RULING (claude-advisor-125, 2026-12-08 03:15 MST): #5433 is closed. Its branch task-4341-rm-checkout is kept at 0f9c93b106a.
+
+    The second review at the same head refused it for two other reasons: `~+` is read as a user name, and an unquoted HOME with a space is read as one path. Both are wrong refusals; nothing is deleted. As ruled at 02:55, there is no third review and no further commit. Three reviews found the same kind of fault: the guard tries to expand what only the shell can expand.
+
+    TASK-4341 continues as a NEW, smaller PR with a brief from integration, for my signoff:
+    - The guard checks only targets that are written out in full: absolute or relative paths, `..`, a trailing slash, quotes, split flags. That is acceptance 1, and it covers the accident of 2026-12-05.
+    - A target with a variable, a pattern, braces, a command substitution or any `~` is not checked, as on main. The same goes for a relative path after `cd`, `pushd` or `popd` in the same command.
+    - The exceptions for temporary folders, build output and seats stay, with the order and the $TMPDIR rule of 0f9c93b106a.
+    - The hook's header names these limits. Acceptance 2 wins in doubt: if the guard is not sure, it allows.
+    - At most 260 changed lines with tests. A strict independent review after it is published.
+  created_at: 2026-12-08T10:06:20.696551293Z
+  modified_at: 2026-12-08T10:06:20.696551293Z
   session_id: 01a254ea-0add-7e42-b0dc-03aec4ecc016
   harness_version: 2.1.339 (Claude Code)
 history:
