@@ -24,7 +24,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T13:18:26.970047482Z
-modified_at: 2026-12-08T19:49:48.053146131Z
+modified_at: 2026-12-08T19:51:05.453347291Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:26e019fe
@@ -497,6 +497,19 @@ comments:
   created_at: 2026-12-08T19:49:48.053141973Z
   modified_at: 2026-12-08T19:49:48.053141973Z
   session_id: 01a257328325
+- id: 01a25735-aec4-7102-b95f-7ea987efe191
+  author: joe
+  content: |-
+    ADVISOR RULING 2026-12-08 12:51 MST, #5477 at ad7f8d973b8 (STORY-3665). This PR lands on the operator's ruling of 2026-12-07 06:09 (every finding at this head is minor), NOT on an approval. The last independent review asked for changes. I read both findings and the code of this head; I ran nothing myself. Full CI must be green at this head.
+
+    1. Marked blocking by the review, judged minor: if a session file is replaced by a named pipe (FIFO) between the check and the second read, the publish hint can hang. That needs someone to place a pipe in the user's own .aida/sessions folder within that instant. Nothing in AIDA creates one there. A pipe that is already there is caught, and a test covers it. No work is lost, and nothing about permissions or the sandbox changes: the PR only changes the text of a hint.
+    2. Deferred by the review: if two claims name the same worktree, a newer unsuitable one can hide an older suitable one. The hint then asks the person to go to the claimed worktree.
+
+    Follow-up for STORY-3665, for both: read each session file once, with the bounded reader, and choose among the suitable claims only.
+  created_at: 2026-12-08T19:51:05.453347291Z
+  modified_at: 2026-12-08T19:51:05.453347291Z
+  session_id: 01a25713-bcbd-7133-ae6f-6c511974a773
+  harness_version: 2.1.339 (Claude Code)
 history:
 - id: 01a250a8-7d73-70f1-ab86-2457dd62dcba
   author: joe
