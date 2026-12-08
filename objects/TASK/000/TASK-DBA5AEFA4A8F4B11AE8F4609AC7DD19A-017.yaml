@@ -22,7 +22,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T21:57:48.006192240Z
-modified_at: 2026-12-08T09:26:17.011164509Z
+modified_at: 2026-12-08T09:28:21.377033331Z
 req_type: Task
 tags:
 - hooks
@@ -213,6 +213,12 @@ comments:
   modified_at: 2026-12-08T09:26:17.011164509Z
   session_id: 01a254ea-0add-7e42-b0dc-03aec4ecc016
   harness_version: 2.1.339 (Claude Code)
+- id: 01a254fb-8c81-75b0-851e-0b9c9488f4a9
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `task-4341-rm-checkout` at head `d9946f5acd813e5ee5df0c4005e073e3a548b244`.'
+  created_at: 2026-12-08T09:28:21.377029363Z
+  modified_at: 2026-12-08T09:28:21.377029363Z
+  session_id: 01a254c3d022
 history:
 - id: 01a24d6f-0e87-7060-b4e7-b931275ce50f
   author: joe
