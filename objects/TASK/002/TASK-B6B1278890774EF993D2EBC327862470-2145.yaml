@@ -21,7 +21,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T14:44:33.348417873Z
-modified_at: 2026-12-08T00:22:58.693581569Z
+modified_at: 2026-12-08T00:49:26.207542611Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:243ddbb9
@@ -403,6 +403,21 @@ comments:
   modified_at: 2026-12-07T22:08:31.317465661Z
   session_id: 01a2524c-d51e-79b1-ad0c-f2e46ff3bc77
   harness_version: 2.1.337 (Claude Code)
+- id: 01a25320-7718-7973-bb6e-7c98c3e391e1
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: c8813cc4954c80449f47878b69527a6be8b54833 plus the uncommitted native-seat diff against integration, at 200 changed lines.
+
+    AC1: [evidence: behavioral-test] worktree_dismiss.rs covers the six protected path cases directly and through symbolic links, compares Git refs before and after the refusals, resolves the main checkout from a linked worktree, accepts a seat store symlink at preflight, and refuses a replacement directory at recheck. The test initially needed the repository HOME isolation guard. The corrected focused run passed all 77 selected tests, including the gate-path and registry suites.
+
+    AC2: [evidence: behavioral-test] The existing hand-removed-seat regression passed. Missing targets reach the original holder scan under the requested seat path. Lease and process policy changes are outside this slice.
+
+    Deep pass checked byte-preserving Git worktree records, component-aware ancestry, zero and multiple targets, both removal call sites, read failures, and directory replacement. The guard adds refusals and uses the existing removal authority. A broader run reached the existing linked-worktree removal call, then the sandbox mail writer scan refused because it could not read a host process executable. Dedicated category continuation, a live sibling beside the missing seat, successful removal of a seat with a store symlink, and explicit mail and lease state snapshots are still uncovered by the new fixture. Mail retirement and clone salvage occur between the call-site recheck and deletion.
+  created_at: 2026-12-08T00:49:26.207542611Z
+  modified_at: 2026-12-08T00:49:26.207542611Z
+  session_id: 01a25307cccc
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a250f8-a8e9-7881-9cc7-0491664ab6da
   author: joe
