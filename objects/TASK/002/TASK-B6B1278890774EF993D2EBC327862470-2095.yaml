@@ -15,7 +15,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T04:34:50.446214143Z
-modified_at: 2026-12-08T12:31:33.352084582Z
+modified_at: 2026-12-08T13:15:39.902045744Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:5b6ee406
@@ -586,6 +586,31 @@ comments:
   modified_at: 2026-12-08T11:55:32.777025186Z
   session_id: 01a2557f-3c07-7443-ba2d-4ab7161c0eb3
   harness_version: 2.1.339 (Claude Code)
+- id: 01a255cb-a852-7bc1-a204-c52237c505a9
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: 1268651087ba7a196838cf4dd3fc8d7a1d6e4408, the origin/main merge-base diff, and the final pending native worktree diff.
+
+    The PR changes 344 lines against pinned main b55d9d2f61b0ac72aca4d0c283eda801be7cc494. The round adds tests and a test-only forge error script across three files. There are no untracked additions.
+
+    AC1: [evidence: behavioral-test] The existing coverage at aida-cli-lib/src/gate/tests/story_2903_merge_boundary_tests.rs:289 exercises retarget refusals before send and a pure-Git landing to trunk. The A1 test changes preserve it.
+
+    AC2 (A1): [evidence: behavioral-test] aida-cli/tests/bug_1953_pr_ship_step5_head_branch.rs:469 drives the real Ship command. After exactly one send and a failed retry-time base read, the matching OPEN and unreadable confirmations both reach confirmation and fail before post-merge sync and cleanup. aida-cli-lib/src/gate/tests/story_2903_merge_boundary_tests.rs:379 drives the landing boundary through a successful live-base read and guard, then checks the ordinary Forge error and exact diagnostic after one recorded attempt. The existing first-read, positive confirmation, pin mismatch and ordinary recovery cases remain covered. A2 and persistent-unavailability reporting are outside this Refs-only slice.
+
+    Mutation results, each exit 101 with one executed test failing:
+    - Removing only the Merged comparison: assertion `left == right` failed: open: → aida pr ship — target branch: main
+    - Accepting an unreadable confirmation: assertion `left == right` failed: unreadable: → aida pr ship — target branch: main
+    - Reclassifying an ordinary transport error: expected an ordinary forge error, got Unavailable { error: merge response rejected, sent: true }
+
+    Deep pass. The fake uses the admitted head and base verbatim for OPEN and a nonzero forge exit for unreadable metadata. The call log distinguishes the first-read refusal with zero requests from the retry-read failure with one request. Terminal success, mismatched pins and the negative confirmations exercise the exact state and pin checks. The boundary case observes the transport only after the guard succeeds. The round adds no authority path or bypass and weakens no existing assertion. Git confirms both temporarily mutated production files match 5eee2ae39daf. The scope of the tests is the confirmations and error classification, with the existing independent review requirement at the published head.
+
+    Validation exited zero. The landing suite passed 43, the Ship integration suite passed 4, CI guards passed 56, and the gate-path and command-registry suite passed 79. After reverting the mutations, the focused library and Ship reruns passed 2 and 1 tests respectively. Formatting and Git whitespace checks passed. The structural guard suite passed 7, the ratchet-set manifest matched 375, and FAST passed 48 gates with no inventory edits.
+  created_at: 2026-12-08T13:15:39.902045744Z
+  modified_at: 2026-12-08T13:15:39.902045744Z
+  session_id: 01a255a2aa98
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a2447e-9865-7090-b390-04a207be7c6f
   author: joe
