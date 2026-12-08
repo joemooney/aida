@@ -14,12 +14,20 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-08T05:19:17.686513391Z
-modified_at: 2026-12-08T05:22:16.428094295Z
+modified_at: 2026-12-08T05:22:19.201235147Z
 req_type: Task
 relationships:
 - rel_type: Child
   target_id: 01a250ba-e9e9-7280-825d-ffed0dfc188d
   created_at: 2026-12-08T05:20:14.123906518Z
+comments:
+- id: 01a2541a-4c70-7940-bd32-0996449419a8
+  author: joe
+  content: 'ADVISOR SIGNOFF (advisor seat, 2026-12-07 22:26 MST): task approved; brief-TASK-HOME-2152.md, sha256 40ae705f12e0, may start on dell1. The cap is 220 changed lines, not 160, so that no named test is left out for size. Decision on the fifth finding of #5421: a signal to the whole process group may reach the launch twice, as the launcher already does today; a review must not block on it. Condition for slice 2 of TASK-HOME-2142: a test that a second SIGTERM during the exit step does not interrupt the commit. This task must be merged before that slice. Clean independent review after publish.'
+  created_at: 2026-12-08T05:22:19.201235147Z
+  modified_at: 2026-12-08T05:22:19.201235147Z
+  session_id: 01a253bd-6250-7ac2-829e-8f699ed4a8a0
+  harness_version: 2.1.339 (Claude Code)
 history:
 - id: 01a25418-6bfc-7ba3-bcae-f3eb048ad39f
   author: joe
