@@ -68,8 +68,10 @@ pub(crate) struct AgentMailRow {
     role: String,
     host: String,
     status: &'static str,
+    liveness: agent_registry::LivenessBasis,
 }
 
+// trace:TASK-4334 | ai:codex
 pub(crate) fn agent_mail_rows(
     project: &std::path::Path,
     ctx: &agent_registry::AgentClassifyContext,
@@ -79,9 +81,7 @@ pub(crate) fn agent_mail_rows(
     agent_registry::list_agent_views(project, ctx)
         .into_iter()
         .filter(|agent| {
-            agent.status != agent_registry::AgentStatus::Stale
-                && agent.liveness.is_process()
-                && agent.source != "role-enter"
+            agent.status != agent_registry::AgentStatus::Stale && agent.source != "role-enter"
         })
         .map(|agent| {
             let handle = ls_handle_cell(agent.name.as_deref());
@@ -89,7 +89,13 @@ pub(crate) fn agent_mail_rows(
                 .seat
                 .as_deref()
                 .and_then(aida_core::mailbox_identity::seat_address)
-                .filter(|seat| directory.resolve_send(seat, false).is_ok())
+                .filter(|seat| {
+                    directory.resolve_send(seat, false).is_ok_and(|resolved| {
+                        resolved.cohort.is_some_and(|cohort| {
+                            directory.cohort_contains_agent(&cohort, &agent.id)
+                        })
+                    })
+                })
                 .or_else(|| {
                     // Resolve both spellings so a reserved alias or ambiguous handle
                     // cannot be advertised as this agent's private inbox.
@@ -109,6 +115,7 @@ pub(crate) fn agent_mail_rows(
                 role: agent.role.unwrap_or_else(|| "-".to_string()),
                 host: host.to_string(),
                 status: agent.status.as_str(),
+                liveness: agent.liveness,
             }
         })
         .collect()
@@ -127,10 +134,16 @@ pub(crate) fn render_agent_mail_table(rows: &[AgentMailRow]) -> Result<String> {
             role,
             host,
             status,
+            liveness,
         } = row;
+        let status_note = if liveness.is_process() {
+            ""
+        } else {
+            " (unverified)"
+        };
         writeln!(
             table,
-            "{address:<24} {handle:<28} {role:<14} {host:<16} {status}"
+            "{address:<24} {handle:<28} {role:<14} {host:<16} {status}{status_note}"
         )?;
         if address.starts_with("seat:") {
             *seat_counts.entry(address.as_str()).or_insert(0) += 1;
@@ -139,7 +152,7 @@ pub(crate) fn render_agent_mail_table(rows: &[AgentMailRow]) -> Result<String> {
     for (seat, count) in seat_counts.into_iter().filter(|(_, count)| *count > 1) {
         writeln!(
             table,
-            "{seat} has {count} live holders. Mail reaches each holder with a registered inbox."
+            "Mail to {seat} reaches {count} holders shown with that address."
         )?;
     }
     table.push_str("Only agents on this host are listed.\n");
