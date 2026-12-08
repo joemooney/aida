@@ -1,14 +1,7 @@
 job: throughput-guard-route-advisor
-last_run: 2026-12-08T02:51:49.812458710Z
+last_run: 2026-12-08T05:13:17.919151304Z
 last_by:
   seat: advisor
-  session: 01a25372-48bb-7143-a737-3e2f382ed60e
+  session: 01a253bd-6250-7ac2-829e-8f699ed4a8a0
   vendor: claude
 result: done
-note: '[STUCK-REWORK] #5385 has changes requested at 7e1ed53c (round 2) and no lane or session on it for 360 min -> route rework of #5385 to a lane; [STUCK-REWORK] #5415 has changes requested at ff56da97 (round 1) and no lane or session on it for 82 min -> route rework of #5415 to a lane; [STUCK-REWORK] #5417 has changes requested at 6dfc943f (round 1) and no lane or session on it for 51 min -> rule on #5417: changes requested at this content (round 1); a promotion is never reworked by a lane: cut it again from integration; [STUCK-REWORK] #5418 has changes requested at 6aa28676 (round 1) and no lane or session on it for 46 min -> route rework of #5418 to a lane; [STUCK-REWORK] #5419 has changes requested at 49216e62 (round 1) and no lane or session on it for 45 min -> route rework of #5419 to a lane'
-due_since: 2026-12-08T05:03:52.524140782Z
-due_reason: on CronJobFired:throughput-guard-route-advisor
-due_failure:
-  trip_id: throughput-guard-route-advisor@2026-12-08T05:03:52Z
-  job: throughput-guard
-  error: '[STUCK-REWORK] #5385 has changes requested at 7e1ed53c (round 2) and no lane or session on it for 360 min -> route rework of #5385 to a lane; [STUCK-REWORK] #5415 has changes requested at ff56da97 (round 1) and no lane or session on it for 82 min -> route rework of #5415 to a lane; [STUCK-REWORK] #5417 has changes requested at 6dfc943f (round 1) and no lane or session on it for 51 min -> rule on #5417: changes requested at this content (round 1); a promotion is never reworked by a lane: cut it again from integration; [STUCK-REWORK] #5418 has changes requested at 6aa28676 (round 1) and no lane or session on it for 46 min -> route rework of #5418 to a lane; [STUCK-REWORK] #5419 has changes requested at 49216e62 (round 1) and no lane or session on it for 45 min -> route rework of #5419 to a lane'
