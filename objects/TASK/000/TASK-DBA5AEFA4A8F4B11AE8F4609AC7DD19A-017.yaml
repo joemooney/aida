@@ -22,7 +22,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T21:57:48.006192240Z
-modified_at: 2026-12-08T13:15:18.672413655Z
+modified_at: 2026-12-08T14:06:20.302982903Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:76a1948e
@@ -472,6 +472,16 @@ comments:
     WHAT REMAINS: in practice both examples are rare, nothing is lost by them, and the hook would have stopped the accident of 2026-12-05. I therefore put it to Joe as an open question: land this head as it is with the two limits named in the docs, or leave it closed. No lane, no commit and no further review until Joe answers.
   created_at: 2026-12-08T13:15:14.131125492Z
   modified_at: 2026-12-08T13:15:14.131125492Z
+  session_id: 01a2557f-3c07-7443-ba2d-4ab7161c0eb3
+  harness_version: 2.1.339 (Claude Code)
+- id: 01a255fa-0d51-7733-97dc-2c0237ab3124
+  author: joe
+  content: |-
+    OPERATOR DECISION (Joe, 2026-12-08, about 07:05 MST, in the advisor's terminal; asked whether #5452 should land despite its two rare rm edge cases, Joe answered 'I think so, do you agree it is best?', and the advisor agrees): #5452 LANDS at 16de9b8adf0, on Joe's decision and NOT on an approval. This replaces my ruling of 06:24.
+    Known and accepted, both p1 findings of the review at this head: the hook also refuses (1) an rm with an option after the path when rm would not read it as an option (POSIXLY_CORRECT=1, or the rm of macOS), and (2) an rm with a path that ends in /. or .., which rm itself skips. In both cases a second, harmless file in the same command is not deleted either; a separate command deletes it. Deferred and open: a delete followed by a <> redirection is not noticed; main does not notice it either.
+    Integration merges exactly this head into integration. Before a promotion carries it to main, a small PR names both limits in the docs, with no code change.
+  created_at: 2026-12-08T14:06:20.302982903Z
+  modified_at: 2026-12-08T14:06:20.302982903Z
   session_id: 01a2557f-3c07-7443-ba2d-4ab7161c0eb3
   harness_version: 2.1.339 (Claude Code)
 history:
