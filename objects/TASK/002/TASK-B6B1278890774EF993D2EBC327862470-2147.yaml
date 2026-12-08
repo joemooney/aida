@@ -19,7 +19,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T20:34:00.270328397Z
-modified_at: 2026-12-08T00:19:59.083967617Z
+modified_at: 2026-12-08T00:23:00.034392768Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:1cf7973e
@@ -207,6 +207,28 @@ comments:
     A reference merge (commit e479b63cc06e, `(Refs TASK-4344)`) landed while this spec was In Progress, so it stays open: a reference completes only a spec the implementer marked Done. If the merged work finished it, mark it Done or Completed; otherwise the remaining slices keep it open.
   created_at: 2026-12-08T00:19:59.083959161Z
   modified_at: 2026-12-08T00:19:59.083959161Z
+- id: 01a25308-436c-7d73-9afb-8d2130317089
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: e479b63cc06e7e75aece55e5b8e2cd5473273480. The native seat's origin/main...HEAD diff and untracked-file list were empty. Reviewed the pending 126-line diff in aida-cli-lib/src/main_ci_state.rs, the only changed file.
+
+    AC1: [evidence: behavioral-test] The task_home_2147_recorded_runs table checks that an incomplete ordinary workflow failure is passed over, that a real build always decides, and that skipped summary, action_required, and stale cases leave the older run unopened.
+
+    AC2: [evidence: behavioral-test] Cancelled and running tips with failed shards preserve the older green result, the newer-failure flag, and distance 1. Summary failures in cancelled or unfinished runs are excluded. Completed timeout and startup failures without jobs still set the flag. A failed shard in the deciding build yields non-green and no newer-failure flag. A failure before the docs step leaves the search open. A failed job without a deciding build errors.
+
+    AC3: [evidence: behavioral-test] The Git fixtures cover first-parent distance and ordering, including distance 201 and a second-parent-only SHA.
+
+    AC4: [evidence: behavioral-test] The table checks the 50-row page and ten opened runs, plus exact job attempts, missing and duplicate job IDs, malformed docs-only markers, and rejection without opening older fallback runs.
+
+    Deep pass checked exact marker and branch matching and consistent SHA case folding, forge JSON types and attempt coordinates, missing and repeated job and marker evidence, and fail-closed behavior on malformed opened runs and search exhaustion. Duplicate-summary and duplicate-tier fixtures use distinct job IDs so they still exercise marker uniqueness. The reader has no production callers and no authority changes. Residual coverage is fixture-based, with no live forge validation.
+
+    Pending patch ID f34facdfe391e21db9bdb83007d3cb1bab574450. The targeted reader test executed all 35 cases and reported 1 passed, 0 failed in 0.23s. The CI guard crate reported 56 passed. Workspace formatting, the 371-test ratchet manifest, and all 7 structural Python tests passed. The command registry, gate-path and fast checks are queued separately.
+  created_at: 2026-12-08T00:23:00.034392768Z
+  modified_at: 2026-12-08T00:23:00.034392768Z
+  session_id: 01a252fb8497
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a25239-25db-7fd2-a0be-c695ffeef172
   author: joe
