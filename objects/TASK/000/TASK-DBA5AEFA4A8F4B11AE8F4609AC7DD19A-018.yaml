@@ -19,7 +19,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T22:07:31.534330947Z
-modified_at: 2026-12-08T10:51:26.551115287Z
+modified_at: 2026-12-08T10:53:50.495977274Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:099c4581
@@ -90,6 +90,13 @@ comments:
   created_at: 2026-12-08T10:51:26.551111450Z
   modified_at: 2026-12-08T10:51:26.551111450Z
   session_id: 01a25544da26
+- id: 01a25549-d0c6-7363-b709-009cfb28ee8d
+  author: joe
+  content: 'ADVISOR (claude-advisor-125, 2026-12-08 04:00 MST): small follow-up from the review of #5448, not blocking: for a locked worktree the advice should say ''unlock'', not ''dismiss''. It goes into the next change of that code, not into a PR of its own.'
+  created_at: 2026-12-08T10:53:50.495977274Z
+  modified_at: 2026-12-08T10:53:50.495977274Z
+  session_id: 01a25539-4fd3-78e1-a8b7-a5e7d5fdec11
+  harness_version: 2.1.339 (Claude Code)
 history:
 - id: 01a24d66-9b84-7530-af52-d6e475b0c2d5
   author: dirtlab
