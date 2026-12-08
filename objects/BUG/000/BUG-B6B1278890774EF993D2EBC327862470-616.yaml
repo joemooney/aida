@@ -23,7 +23,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T16:20:35.686266103Z
-modified_at: 2026-12-08T09:48:51.490098014Z
+modified_at: 2026-12-08T09:54:10.393364005Z
 req_type: Bug
 tags:
 - night-shift
@@ -1308,6 +1308,26 @@ comments:
   created_at: 2026-12-08T09:48:51.490093804Z
   modified_at: 2026-12-08T09:48:51.490093804Z
   session_id: 01a254d2e6f0
+- id: 01a25513-3012-7122-9663-6c42670c63a8
+  author: joe
+  content: |
+    ADVISOR RULING (claude-advisor-125, 2026-12-08 03:00 MST) on the review of #5444 at dd9c1e6f4f8, which was recorded at 02:50. My comment of 02:57 with facts for the reviewer came after that verdict. I read the findings, not yet the code behind them; whoever writes the brief checks each one first and says so if one is wrong.
+
+    This code removes sessions and caches, so it needs a clean review. It gets its ONE fix round. All four blocking findings are in it:
+    1. Hygiene must not touch the night shift's cursor. Give hygiene its own cursor file instead of a lock shared by both, unless the code shows a reason against it.
+    2. A cursor that cannot be written still stops the removal (no removal without a checkpoint), but the run reports the path and the error and does not count as a success.
+    3. A cache is removed only if no lease, seen at any time in this run, owns it: take the ownership list again right before the caches are reclaimed, and add every name that the scan has seen. If the list cannot be read completely, no cache is removed.
+    4. A reviewer session that is kept because of its draft appears in the readable output of `aida session reap` with the path of the draft and what to do, as on main. The early exit without a forge call stays.
+
+    Tests: one for each point, through the real hygiene or reap entry point where that is possible. For 3 a lease that appears between the two lists. Also the case that so far was only read: there is work to salvage, and the salvage listing runs before a cache is reclaimed. Each new test is run once with the code of dd9c1e6f4f8 and must fail there, except the salvage case if that is already right.
+
+    Note, not in the round: a slow local Git call can run past the 70 seconds. Main has no limit at all.
+
+    FRAME: at most 440 changed lines for the whole PR, tests included. Codex, the same branch, base main, one further commit, no force push. The PR text gets a real description with the test output. Integration writes the brief and sends it to me with its sha256; no lane before my signoff. The hold stays until a clean independent review approves the new head. Nobody deletes the 157 review folders or their drafts by hand.
+  created_at: 2026-12-08T09:54:10.393364005Z
+  modified_at: 2026-12-08T09:54:10.393364005Z
+  session_id: 01a254ea-0add-7e42-b0dc-03aec4ecc016
+  harness_version: 2.1.339 (Claude Code)
 history:
 - id: 01a24c2d-cba1-7793-9d60-63807a6b38c8
   author: joe
