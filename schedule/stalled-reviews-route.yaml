@@ -6,3 +6,9 @@ last_by:
   vendor: claude
 result: done
 note: all named PRs have a known state
+due_since: 2026-12-08T22:15:30.081978949Z
+due_reason: on CronJobFailed:stalled-reviews
+due_failure:
+  trip_id: stalled-reviews@2026-12-08T22:09:18.127750661Z
+  job: stalled-reviews
+  error: 'exit 1: '
