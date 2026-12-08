@@ -19,7 +19,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-08T11:10:40.452360780Z
-modified_at: 2026-12-08T18:23:22.067283400Z
+modified_at: 2026-12-08T19:04:00.489258410Z
 req_type: Task
 relationships:
 - rel_type: Child
@@ -40,6 +40,33 @@ comments:
   modified_at: 2026-12-08T17:17:04.096654369Z
   session_id: 01a256a0-a452-71d2-a679-c6ef6369bd94
   harness_version: 2.1.339 (Claude Code)
+- id: 01a2570a-935c-7321-9713-f431dc555968
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: 2ebafd8b8181b9d269ed6fc2ed0c68f029b83ceb. I inspected the origin/main merge-base diff and reviewed the pending tracked and untracked changes against HEAD. HEAD matches origin/integration. The native host will create the task commit.
+
+    - AC1: [evidence: behavioral-test] **PASS** — The process fixture checks the person's PID and kernel start identity for both launches of one loop. The three paired consumers receive both fields from one call. See aida-cli-lib/src/launch_sequence_creator_tests.rs:95 and aida-cli-lib/src/session_start.rs:3699.
+    - AC2: [evidence: behavioral-test] **PASS** — The fixture covers a Python parent with the identical pipe and a close-on-exec mark, the same executable with no mark, an inherited mark, a different mark name, and a wrong pipe. See aida-cli-lib/src/launch_sequence_creator_tests.rs:209 and aida-cli-lib/src/launch_sequence.rs:179.
+    - AC3: [evidence: behavioral-test] **PASS** — The fixture checks reparenting after SIGKILL, missing pipe evidence, a changed second ancestry observation, and absent, init, or unreadable grandparents. See aida-cli-lib/src/launch_sequence_creator_tests.rs:66 and aida-cli-lib/src/launch_sequence_creator_tests.rs:225.
+    - AC4: [evidence: behavioral-test] **PASS** — The fixture writes a test lease with the sampled fields and reads its shell token through author_sessions_at without a ledger record. The source guard prevents the loop from setting child-subreaper status. See aida-cli-lib/src/launch_sequence_creator_tests.rs:34 and aida-cli-lib/src/launch_sequence_creator_tests.rs:232.
+
+    Deep pass in rubric order:
+
+    1. Cross-reference consistency. Pipe acceptance and procfs matching use the same device and inode pair. The memfd comparison uses the raw link text. The canonical process capture emits the established raw-tick lease format.
+    2. Format edge cases. fdinfo parsing handles octal flags and distinguishes a read endpoint from a write-only or O_PATH descriptor. The existing process reader parses stat and the fixture checks start ticks independently.
+    3. Multiplicity. Descriptor scanning looks for both required descriptors across the directory. Zero or incomplete matches refuse substitution. The same loop hands off two different report pipes in the positive fixture.
+    4. Adversarial cases. Matching memfd text without close-on-exec, a wrong-name close-on-exec mark, a write-only descriptor matching the reported pipe, death and reparenting, and a changed second parent observation all exercise the direct-parent fallback.
+    5. Authority. The accepted descriptor is the only way to enter the Linux proof. A successful proof is bounded by the caller's own parent chain and the second PID, start and PPID sample. The existing review gate reads the resulting shell token in the legacy fallback fixture. Session creation, worktree GC and coordination have no new authorization branch. Existing tests are intact. Production activation and grant-renewal evidence remain in slice 2c per the advisor ruling.
+
+    The CI liveness guard found the initial grandparent lookup used the legacy identity reader. I changed it to ProcIdentity::capture and kept legacy_ticks_start for the persisted format. The ratchet baseline was untouched.
+
+    Final-source focused run: 4 passed, including all 3 new tests. CI guards: 56 passed. Gate-path and command-registry tests: 80 passed. FAST source gate: 48 passed. Formatting, the ratchet inventory and all 7 structural guard tests passed. Independent review takes place after host publication.
+  created_at: 2026-12-08T19:04:00.489258410Z
+  modified_at: 2026-12-08T19:04:00.489258410Z
+  session_id: 01a256e503e0
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a2555a-259c-74c2-894f-ab0b19254c07
   author: joe
