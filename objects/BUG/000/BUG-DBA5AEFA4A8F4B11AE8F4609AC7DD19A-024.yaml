@@ -31,6 +31,8 @@ modified_at: 2026-12-08T13:42:50.575801646Z
 req_type: Bug
 tags:
 - coordination
+- deferred-comment:finding-hash:3a4070a7
+- deferred-comment:finding-hash:7291f29e
 - lanes
 comments:
 - id: 01a253ff-4c45-7be2-92e0-465e29a7a588
@@ -508,6 +510,30 @@ comments:
   created_at: 2026-12-08T13:42:50.575796826Z
   modified_at: 2026-12-08T13:42:50.575796826Z
   session_id: 01a255b1143f
+- id: 01a255e7-fdf3-7ba2-a30c-614d2541fa94
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:7291f29e
+
+    from-review:PR-5460
+    Reviewed sha: 8c6a856291c15bef5a33362688653a5666090f04
+
+    Deferred follow-up under the configured policy. The PR claims a holder blocks unless this clone owns the released claim and its lease is absent or unbound, or death is proven. At coordination.rs:723–745 the same-clone exception also applies to modifications. If a local commit rewrites this clone's origin claim to an unrelated scope while the original bound lease has yet to be written, the origin check treats it as released and the local check skips the new scope. The next start may publish a replacement while the first launch is still in flight. Main already admits when the original scope has disappeared locally. Distinguish a local release from a rewrite before accepting the absent-lease exception and add a same-clone changed-claim regression.
+  created_at: 2026-12-08T13:46:36.915095661Z
+  modified_at: 2026-12-08T13:46:36.915095661Z
+  session_id: 01a255e471ad
+- id: 01a255e7-fe6a-7f71-8021-0b49ad95f674
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:3a4070a7
+
+    from-review:PR-5460
+    Reviewed sha: 8c6a856291c15bef5a33362688653a5666090f04
+
+    Deferred follow-up under the configured policy. The new diagnostics at coordination.rs:732–759 call the fetched evidence origin. aida-core/src/git_ops.rs:1756–1773 and 2144 route the existing fetch to the first permitted hub for a clone that excludes origin. In that mode the new error can direct the operator to the wrong remote when diagnosing the outstanding claim. Describe it as the fetched store tip or report the effective remote.
+  created_at: 2026-12-08T13:46:37.034889810Z
+  modified_at: 2026-12-08T13:46:37.034889810Z
+  session_id: 01a255e471ad
 history:
 - id: 01a25391-7800-7741-8d3f-4328ab68e3de
   author: joe
