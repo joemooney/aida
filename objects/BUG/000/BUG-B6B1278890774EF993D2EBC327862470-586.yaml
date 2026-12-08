@@ -8,7 +8,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T12:52:32.418129549Z
-modified_at: 2026-12-08T07:44:05.815832279Z
+modified_at: 2026-12-08T08:10:37.776104542Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:5ca1fec1
@@ -315,6 +315,101 @@ comments:
   modified_at: 2026-12-08T07:14:38.961993622Z
   session_id: 01a2545b-7eeb-73c1-99a7-0b42a37ede9c
   harness_version: 2.1.339 (Claude Code)
+- id: 01a254b4-6399-7e30-a8d1-62bf33ccd84c
+  author: dirtlab
+  content: |
+    ## Implementer self-review — BUG-2829 refusal routing fix round
+
+    Reviewed HEAD: cf5ab321315d950fc9d8714cf6a272f7d0f92779 plus the pending native patch (SHA-256 a3acbd78a96447bea189eb203807cece7b5febb99be107ced09af6ebe4319773). The fix round reviewed by the advisor started at 6bde4aace734c4e7a60589b7494cbe8ceecf38b3. The lane already incorporated its integration merge, which left both files in this fix unchanged. The pending patch changes 64 lines in two files and has no untracked additions.
+
+    AC1: [evidence: behavioral-test] A mixed request-changes verdict under the existing requirement PR-59 gets one deferred comment on PR-59 even when same-head forge metadata names TASK-9821 in a Refs trailer. Recording twice preserves one note, both ledger findings, and RequestChanges. TASK-9821 gets no note and there is no sweep. See `bug_2829_refusal_prefers_requirement_over_refs` in `aida-cli-lib/src/tests/story_1421_carry_forward_findings_tests.rs`.
+
+    AC2: [evidence: behavioral-test] The same assertions hold for a completing title naming PR-59. See `bug_2829_refusal_keeps_completing_pr_requirement` in the same file.
+
+    AC3: [evidence: behavioral-test] The original approvals, linked and unlinked refusals, rejection, and pending collection retry remain exercised by the `bug_2829_` filter. The collection test injects a store-write refusal, then retries and verifies the merge hold.
+
+    Adversarial pass. Both the change-key parser and canonical lookup tolerate case and surrounding whitespace under existing rules. Raw verdict parsing keeps refusal classification through the synthetic approval used for the deferred subset. Canonical lookup inside the writer transaction distinguishes zero, one and multiple matching requirements. One match wins even if forge metadata resolves to another spec. Ambiguity takes the existing deferred-pending error path. With no direct match, the same-head metadata and unique Refs fallback continue to apply. The diff adds no authority path or gate bypass. Existing reviewer, ledger, and hold checks still guard collection. I reviewed the working and merge-base diffs and verified the other changed files in the latter are inherited integration work. The earlier PR text records the open metadata-retry and coverage limitations.
+
+    The host is to publish one fix commit on `bug-2829-refusal-refs` using this subject:
+
+    ```text
+    [AI:codex] fix(review): keep the spec of a refusal whose ID looks like a PR number (Refs BUG-2829)
+    ```
+
+    `git log --format=%s origin/integration..HEAD` in the native lane:
+
+    ```text
+    Merge commit 'a4f3f591f7833df36e97bac82d184e9a3cdd263c' into bug-2829-refusal-refs
+    [AI:codex] fix(review): collect Refs-only refusals with deferred findings (Refs BUG-2829)
+    ```
+
+    ### Tests-only baseline
+
+    Job `j20261208T074527432-2-0` ran the two new cases before the sink change, exit 101. The baseline used separate fixture setup for the same cases. The final tests share the existing setup.
+
+    ```text
+    running 6 tests
+    test review_draft::standalone_review_verdict_parent_tests::bug_2829_collects_refs_refusal_after_deferred_delivery ... ok
+    test findings_gate::story_1421_carry_forward_findings_tests::bug_2829_refusal_prefers_requirement_over_refs ... FAILED
+    test findings_gate::story_1421_carry_forward_findings_tests::bug_2829_github_review_uses_origin_host ... ok
+    test findings_gate::story_1421_carry_forward_findings_tests::bug_2829_refs_come_only_from_the_origin_repository ... ok
+    test findings_gate::story_1421_carry_forward_findings_tests::bug_2829_records_deferred_approval_with_refs_missing_refs_or_completion ... ok
+    test findings_gate::story_1421_carry_forward_findings_tests::bug_2829_refusal_keeps_completing_pr_requirement ... FAILED
+
+    failures:
+
+    ---- findings_gate::story_1421_carry_forward_findings_tests::bug_2829_refusal_prefers_requirement_over_refs stdout ----
+
+    thread 'findings_gate::story_1421_carry_forward_findings_tests::bug_2829_refusal_prefers_requirement_over_refs' (641796) panicked at aida-cli-lib/src/tests/story_1421_carry_forward_findings_tests.rs:1026:5:
+    assertion `left == right` failed: deferred note on PR-59
+      left: 0
+     right: 1
+    note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+    ---- findings_gate::story_1421_carry_forward_findings_tests::bug_2829_refusal_keeps_completing_pr_requirement stdout ----
+    warning: no unique canonical source spec for PR-59; recorded unlinked deferred findings in the findings sweep
+
+    thread 'findings_gate::story_1421_carry_forward_findings_tests::bug_2829_refusal_keeps_completing_pr_requirement' (641795) panicked at aida-cli-lib/src/tests/story_1421_carry_forward_findings_tests.rs:1026:5:
+    assertion `left == right` failed: deferred note on PR-59
+      left: 0
+     right: 1
+
+
+    failures:
+        findings_gate::story_1421_carry_forward_findings_tests::bug_2829_refusal_keeps_completing_pr_requirement
+        findings_gate::story_1421_carry_forward_findings_tests::bug_2829_refusal_prefers_requirement_over_refs
+
+    test result: FAILED. 4 passed; 2 failed; 0 ignored; 0 measured; 15750 filtered out; finished in 3.50s
+    ```
+
+    ### Validation on the pending fix
+
+    - `cargo fmt --all -- --check` and `git diff HEAD --check` exited 0.
+    - `python3 scripts/check-ratchets.py --only-set` exited 0. The manifest matches the 373 tests Cargo would run.
+    - `python3 -m unittest tests/test_ci_structural_guards.py` exited 0. Ran 7 tests, OK.
+    - `python3 scripts/check-store-writers.py` exited 0. It reconciled 4,065 sink sites.
+    - `cargo test --profile agent -p aida-ci-guards --lib` exited 0 in `j20261208T074534512-2-0`. `test result: ok. 56 passed; 0 failed`.
+    - `AIDA_CARGO_TIMEOUT=2400 cargo test --profile agent -p aida-cli-lib --lib -- bug_2829_` exited 0 in `j20261208T074700425-2-0`.
+
+    ```text
+    running 6 tests
+    test findings_gate::story_1421_carry_forward_findings_tests::bug_2829_github_review_uses_origin_host ... ok
+    test review_draft::standalone_review_verdict_parent_tests::bug_2829_collects_refs_refusal_after_deferred_delivery ... ok
+    test findings_gate::story_1421_carry_forward_findings_tests::bug_2829_refusal_keeps_completing_pr_requirement ... ok
+    test findings_gate::story_1421_carry_forward_findings_tests::bug_2829_refusal_prefers_requirement_over_refs ... ok
+    test findings_gate::story_1421_carry_forward_findings_tests::bug_2829_records_deferred_approval_with_refs_missing_refs_or_completion ... ok
+    test findings_gate::story_1421_carry_forward_findings_tests::bug_2829_refs_come_only_from_the_origin_repository ... ok
+
+    test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 15750 filtered out; finished in 3.34s
+    ```
+
+    - `cargo test --profile agent -p aida-cli-lib --lib -- story_1888_gate_paths_tests story_1728_command_registry_tests` exited 0 in `j20261208T074814959-2-0`. `test result: ok. 77 passed; 0 failed`. The runner recorded the executed result against frozen tree `a952557c5134e88e233b7478c9d9884616766676` and flagged the target overlay as stale after the run.
+
+    - `make check-ci-fast` exited 0 in `j20261208T074820919-2-0`. `check-ci-gates: 48 gate(s) passed (fast tier).`.
+  created_at: 2026-12-08T08:10:37.776104542Z
+  modified_at: 2026-12-08T08:10:37.776104542Z
+  session_id: 01a2549b9c59
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a24644-80ac-73e3-9b3a-bdd921b1b070
   author: joe
