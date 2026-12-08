@@ -19,7 +19,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T22:07:31.534330947Z
-modified_at: 2026-12-08T09:53:12.643736205Z
+modified_at: 2026-12-08T10:32:34.914759213Z
 req_type: Task
 tags:
 - machinery
@@ -53,16 +53,16 @@ comments:
   author: dirtlab
   content: |
     ## Implementer self-review
-    Reviewed HEAD: 334a833bce7190346002ab113f53cc4955ff12db. Reviewed origin/main...HEAD, then the two uncommitted files against HEAD and origin/integration. The branch has no commits ahead of origin/integration and no untracked additions.
+    Reviewed HEAD: 334a833bce7190346002ab113f53cc4955ff12db. Reviewed origin/main...HEAD and both pending files against HEAD and origin/integration. The branch has no commits ahead of origin/integration and no untracked additions.
 
-    - AC1: [evidence: behavioral-test] `task_4340_locked_worktree_refuses_review_until_unlocked` covers refusal with the Git cause, no launch, retained branch and registration, and successful launch after unlock. The origin/main implementation drops this Git error and continues to launch.
-    - AC2: [evidence: behavioral-test] The direct already-removed and missing-checkout-with-staged-work tests distinguish an absent registration from a retained one.
-    - AC3: [evidence: behavioral-test] The locked-worktree test checks that the hold is already on the ledger when dispatch refuses.
-    - AC4: [evidence: behavioral-test] The existing mailbox refusal test is untouched and queued separately. The first baseline run hit a sandbox-only mail writer scan refusal, so the lock fixture now uses a shared mailbox and reaches Git directly.
+    - AC1: [evidence: behavioral-test] `task_4340_locked_worktree_refuses_review_until_unlocked` passed. It verifies the Git cause, no launch, retained branch and registration, and a successful launch after unlock. Inspection of origin/main confirms it drops this Git error, so the regression would fail there by continuing to launch. The initial baseline run reached a sandbox mail writer-scan refusal before Git. The final fixture uses a shared mailbox to exercise Git directly.
+    - AC2: [evidence: behavioral-test] The already-removed and missing-checkout-with-staged-work tests passed. They distinguish an absent registration from a retained one through the removal helper.
+    - AC3: [evidence: behavioral-test] The locked-worktree test checks that the hold is on the ledger when dispatch refuses.
+    - AC4: [evidence: behavioral-test] All three TASK-4340 tests passed in the standalone run. The unchanged core mail refusal test passed. The combined dispatch run had 39 passes and two existing tests blocked by the sandbox's unreadable host mail-writer executable.
 
-    Adversarial pass checked unregistered folders, checkout absence with a staged index, shell quoting for paths, the two dispatch candidates, and unchanged mail refusal routing. Error propagation stops at the first failed cleanup before branch deletion or launch. The existing guarded removal call keeps its single force flag. No additional authority paths were added. Refined the recovery text to cover errors reported after the removal step, such as incomplete mail settlement. The registration check applies when the helper is invoked. Dispatch's existing absent-path candidate filter is outside this slice. Formatting, structural checks and the ratchet inventory passed. Launcher gates are in progress.
+    The adversarial pass checked unregistered folders, checkout absence with a staged index, shell quoting, the two dispatch candidates, and the mail refusal route. A failed cleanup returns before branch deletion or launch. The existing guard retains its single force flag. The registration check applies when the helper is invoked. Dispatch's existing absent-path candidate filter is outside this slice. The recovery text accounts for errors reported after the removal step, such as incomplete mail settlement. The gate-path guard caught use of a CLI-level quoting helper, so the patch uses the existing core helper and repeats the gate checks. Formatting, seven structural checks, the 373-test ratchet inventory, 56 CI guard tests and all 48 fast gates passed. The final gate-path and command-registry rerun is in progress.
   created_at: 2026-12-08T09:53:12.643736205Z
-  modified_at: 2026-12-08T09:53:12.643736205Z
+  modified_at: 2026-12-08T10:32:34.914758983Z
   session_id: 01a255014faf
   harness_version: codex-cli 0.167.0
 history:
@@ -92,6 +92,12 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a25536-9fae-7932-8d15-a371b741a700
+  author: dirtlab
+  timestamp: 2026-12-08T10:32:52.910796382Z
+  session_id: 01a255014faf
+  harness_version: codex-cli 0.167.0
+  changes: []
 filed_at:
   code_sha: ccd40f136b6e8f74f034f6866ad857a96a625d19
   branch: main
