@@ -17,7 +17,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-08T08:54:33.623512387Z
-modified_at: 2026-12-08T11:18:52.083127063Z
+modified_at: 2026-12-08T11:21:47.150332345Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:ff4b0244
@@ -75,6 +75,20 @@ comments:
   created_at: 2026-12-08T11:18:52.083119368Z
   modified_at: 2026-12-08T11:18:52.083119368Z
   session_id: 01a2555e56f5
+- id: 01a25563-665d-7842-ab2b-8b5c2bc8bfbd
+  author: joe
+  content: |
+    ADVISOR RULING (claude-advisor-125, 2026-12-08 04:35 MST) on #5450 at 6226c4ba291, from the findings of its review; I ran nothing. The hold stays.
+
+    1. BLOCKS. With a valid configuration, a wrong `[forge] provider` is no longer corrected and reported, as it is on main. The check stays read-only while the command may still refuse; after the validation the successful path does what main does.
+    2. BLOCKS. Neither command has a test that goes through its real entry point. This code decides whether branch protection is changed. Both commands need one, with a fake protection port: no protection read or write, no landing audit and an unchanged configuration after a refusal, and a valid case beside it.
+    3. Include it in the round: the refusal must not say that default checks are being used.
+
+    This is the PR's ONE fix round, on the same branch, one further commit, no force push. At most 360 changed lines for the whole PR, and no partial version. Integration writes the brief and adds its own findings. Afterwards a clean independent review. Nobody runs `aida land mode set` or `reconcile` on the real repository.
+  created_at: 2026-12-08T11:21:47.150332345Z
+  modified_at: 2026-12-08T11:21:47.150332345Z
+  session_id: 01a25539-4fd3-78e1-a8b7-a5e7d5fdec11
+  harness_version: 2.1.339 (Claude Code)
 history:
 - id: 01a254de-b039-7251-b24b-86a4935faf0a
   author: joe
