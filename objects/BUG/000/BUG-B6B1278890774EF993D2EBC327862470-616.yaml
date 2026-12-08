@@ -23,7 +23,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T16:20:35.686266103Z
-modified_at: 2026-12-08T05:56:00.572558687Z
+modified_at: 2026-12-08T06:24:12.175160066Z
 req_type: Bug
 tags:
 - night-shift
@@ -1125,6 +1125,15 @@ comments:
     PRODUCT (2026-12-07 22:56 MST): slice B2 starts with brief-BUG-2860-sB2.md, sha256 998029424367 (both hosts), branch bug-2860-recorded-drafts, base main, at most 320 changed lines, clean independent review. It is the version the advisor signed: every field the draft gives for a finding must be in the ledger record with the same value; the recorder may only have added `disposition` and `rationale`. Slice B3 (speed, session hygiene) starts after B2 has landed and a new measurement.
   created_at: 2026-12-08T05:56:00.572558687Z
   modified_at: 2026-12-08T05:56:00.572558687Z
+  session_id: 01a25428-adbb-7f60-8219-b2b28a14987d
+  harness_version: 2.1.339 (Claude Code)
+- id: 01a25452-f44c-7e50-ba32-5cc2aa05b641
+  author: joe
+  content: |
+    PRODUCT (2026-12-07 23:28 MST), measurement for slice B3 on the home machine: `aida session hygiene` has not finished successfully since 2026-11-23. The last eight hourly runs in the schedule log all ended with "did not complete within 300s (killed)". In the recorded run of 23:17 the program was asleep in 89% of the samples: it waits 3 s between the two GitHub questions for every finished PR, and it goes over all sessions without a limit. The night-shift run shows the same wait (84%) but stops by itself after 90 s.
+    A killed run never reaches its later steps (reclaim, and the list of kept items for the advisor). Point 2 of B3 (the same limited pass with the cursor) is what fixes this.
+  created_at: 2026-12-08T06:24:12.175160066Z
+  modified_at: 2026-12-08T06:24:12.175160066Z
   session_id: 01a25428-adbb-7f60-8219-b2b28a14987d
   harness_version: 2.1.339 (Claude Code)
 history:
