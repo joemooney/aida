@@ -15,7 +15,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-08T05:19:17.686513391Z
-modified_at: 2026-12-08T21:31:40.090909339Z
+modified_at: 2026-12-08T23:48:36.271669394Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:09069498
@@ -320,6 +320,13 @@ comments:
     A reference merge (commit 297174106ced, `(Refs TASK-4355)`) landed while this spec was Approved, so it stays open: a reference completes only a spec the implementer marked Done. If the merged work finished it, mark it Done or Completed; otherwise the remaining slices keep it open.
   created_at: 2026-12-08T21:32:01.064755855Z
   modified_at: 2026-12-08T21:32:01.064755855Z
+- id: 01a2580f-22df-71c2-a1ac-f859f77088a4
+  author: joe
+  content: 'ADVISOR 2026-12-08 16:55 MST: stays open for two missing test cases: SIGHUP between two launches, and inherited-ignored SIGINT and SIGTERM. Tests only, after #5498 has landed, because it changes the same file. Everything else is met on main.'
+  created_at: 2026-12-08T23:48:36.271669394Z
+  modified_at: 2026-12-08T23:48:36.271669394Z
+  session_id: 01a257dd-0ceb-7ca2-8269-1319713a95fb
+  harness_version: 2.1.340 (Claude Code)
 history:
 - id: 01a25418-6bfc-7ba3-bcae-f3eb048ad39f
   author: joe
