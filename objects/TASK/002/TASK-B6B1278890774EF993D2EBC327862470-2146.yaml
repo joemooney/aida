@@ -16,12 +16,12 @@ description: |
   - AC4: [evidence: behavioral-test] The 750 ms limit of the hook, `--no-mail-wake`, `unsupported` and background launches behave as before.
 
   At most 320 changed lines, tests included. Base: integration. It needs a clean independent review.
-status: Approved
+status: InProgress
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T19:44:05.519431629Z
-modified_at: 2026-12-08T02:55:05.887746612Z
+modified_at: 2026-12-08T05:26:48.833503170Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:36a02c76
@@ -595,6 +595,13 @@ history:
   - field_name: status
     old_value: InProgress
     new_value: Approved
+- id: 01a2541e-6901-78b3-b852-ca78a5d87b60
+  author: aida-session-start
+  timestamp: 2026-12-08T05:26:48.833499746Z
+  changes:
+  - field_name: status
+    old_value: Approved
+    new_value: InProgress
 filed_at:
   code_sha: 8728867f99c3945a94d02e57b5f9b6af31ae757e
   branch: integration
