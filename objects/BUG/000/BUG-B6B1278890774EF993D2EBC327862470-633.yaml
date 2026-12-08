@@ -21,7 +21,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-08T10:52:16.661987613Z
-modified_at: 2026-12-08T13:46:47.693036602Z
+modified_at: 2026-12-08T14:11:23.709129372Z
 req_type: Bug
 tags:
 - coordination
@@ -246,6 +246,12 @@ comments:
   modified_at: 2026-12-08T13:46:47.693036602Z
   session_id: 01a255cfc2af
   harness_version: codex-cli 0.167.0
+- id: 01a255fe-adbd-78b3-baae-033ee1077242
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `bug-2902-prune-proof` at head `4d0a7621050ce2834392396346ebfa36bc4cb2fa`.'
+  created_at: 2026-12-08T14:11:23.709110565Z
+  modified_at: 2026-12-08T14:11:23.709110565Z
+  session_id: 01a255cfc2af
 history:
 - id: 01a25549-c7ad-7142-bb63-d65a017963af
   author: joe
