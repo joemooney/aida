@@ -22,7 +22,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T21:57:48.006192240Z
-modified_at: 2026-12-08T12:11:44.842157073Z
+modified_at: 2026-12-08T12:40:16.294283254Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:95dc50b4
@@ -410,6 +410,27 @@ comments:
   modified_at: 2026-12-08T11:45:04.142582984Z
   session_id: 01a25539-4fd3-78e1-a8b7-a5e7d5fdec11
   harness_version: 2.1.339 (Claude Code)
+- id: 01a255ab-410c-7682-91c6-a21535b1e4ee
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: b174fd4edb plus the native working-tree patch (SHA-256 5cd340a8acecedb694f12131e8f6fc0bb2d81a5683f2f48ba970b64ae983e0e2). The reviewed PR head is a125e89c9bd. I reviewed the merge-base diff against origin/main and the native diff and untracked-file inventory. A temporary-index application against a125e89c9bd confirmed the projected integration diff is 333 changed lines.
+
+    - AC1: [evidence: behavioral-test] The real-hook table in tests/test_git_guardrails_parse.sh exercises absolute quoted and normalized operands, trailing slash, split and long flags, current/main/registered and nested checkouts, the brace group, expansion after --, and an expandable redirection destination. Refusal diagnostics say nothing was deleted and name aida worktree dismiss. The relative-target requirement is superseded by the signed ruling.
+    - AC2: [evidence: behavioral-test] The table allows build output, a regular file, temporary checkouts, relative targets, another checkout's explicit .git directory, unknown options, and ambiguous or unfinished shell input. The signed allow cases exited 2 at a125e89c9bd and 0 with this patch. The inline brace group changed from 0 to 2. Integration allowed both the relative checkout and the explicit .git operand.
+    - AC3: [evidence: behavioral-test] The Bash table passed through the hook on Linux with the default tools and with Bash 3.2.39 and BWK awk 20180827. None of the fixture commands ran. The 60-case legacy Git matrix, safe-allow suite and isolated advisor suite passed.
+    - [evidence: documentation-inspection] Both parity rows and the hook header describe the absolute-path scope, expansion and option limits, three-level search, shared one-second deadline, and advisory status.
+
+    The deep pass checked raw and cooked shell words, redirections, short clusters, --, normalized and symlink paths, and zero, one and multiple operands. Separate probes confirmed parenthesized command groups, ordinary cd arguments followed by an absolute delete, unfinished redirection, legacy arithmetic and case syntax. The existing whole-input tokenizer still allows malformed non-Git quoting before the advisory check. The advisor suite's direct invocation inherited the live seat's role; the same suite passed in a scratch fixture with the locally built CLI. The hook adds no authority or review verdict.
+
+    Template checks, Cargo formatting, structural guards (7 tests), ratchets (375 matches), scaffolding (209 tests in the first run), CI guards (56 tests), and CLI gate paths and command registry (79 tests) exited 0. At this comment snapshot, the launcher fast gate and the final scaffolding repeat were still running or queued.
+
+    The read-only seat starts at a local-only merge b174fd4edb with no Refs trailer. The host must apply the patch directly to a125e89c9bd for a single new Refs commit and ordinary fast-forward push. The existing PR hold remains for the independent review.
+  created_at: 2026-12-08T12:40:16.294283254Z
+  modified_at: 2026-12-08T12:40:16.294283254Z
+  session_id: 01a25590c078
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a24d6f-0e87-7060-b4e7-b931275ce50f
   author: joe

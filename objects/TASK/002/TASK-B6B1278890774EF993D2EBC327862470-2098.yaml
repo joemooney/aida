@@ -15,7 +15,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T04:44:45.530542905Z
-modified_at: 2026-12-08T11:52:48.319661061Z
+modified_at: 2026-12-08T12:40:02.025108349Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:e3d3921e
@@ -377,6 +377,29 @@ comments:
   modified_at: 2026-12-08T11:32:22.942508929Z
   session_id: 01a25539-4fd3-78e1-a8b7-a5e7d5fdec11
   harness_version: 2.1.339 (Claude Code)
+- id: 01a255ab-09b8-73b1-a057-02430312c86a
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+    Reviewed HEAD: b55d9d2f61b0ac72aca4d0c283eda801be7cc494
+    Reviewed pending patch SHA-256: d4ab3d4806d587476d515c6cf132b4abab011809d1ebddfd25c0e8f273a2ad8d
+
+    The managed native seat retains uncommitted edits. I checked the committed diff from merge base `b55d9d2f61b0ac72aca4d0c283eda801be7cc494`, the pending diff from HEAD, and the untracked-file inventory. The step 1 patch changes 579 lines.
+
+    - AC1: [evidence: behavioral-test] For the held-PR slice, `pr_emergency_land.rs:1357` checks local markers and PR/MR ledger evidence, damaged evidence, deputy refusal, the confirmation word, stderr ordering, audit caller/restriction fields and the late-hold restoration path. `pr_emergency_land.rs:1484` checks both real wire adapters, initial target/head refusal including dry run, continued admission after an unavailable first read, the five hold-label states, and audited verified restoration after post-lift read failures, invalid pins or malformed labels. Existing operator, deputy and dry-run tests exercise the authorization floor.
+    - AC2: N/A for the signed held-PR slice.
+
+    I traced the initial and post-lift decisions separately. The forge adapter supplies both pins to the same comparison, and exact label strings come from the existing constants. The label reader uses the payload form of each forge and scans through the final entry, including after an active hold. GitLab checks both numeric aliases, and strict ledger failures and non-regular markers become restrictions. Only the existing plain-terminal authority check can confirm a restriction. An unavailable live reply inside the restore boundary prevents merge even after confirmation. No existing test was removed or ignored.
+
+    The temporary-file read can outlast the 30-second budget, and hosts can only see remote-only holds through forge labels. The pre-lift attempt record remains a later slice.
+
+    Validation on the final source passed. Emergency land 20 tests, gate paths and registry 79 tests, CI guard library 56 tests, structural checks 7 tests, ratchet inventory 375 tests, formatting, and FAST 48 gates. The launcher reported a stale target seed, recompiled the CLI test binary, and ran all selected final cases. In a temporary snapshot each rule was removed independently. All 16 cases failed as expected across both adapters: invalid initial pins, unreadable labels after confirmation and lift, and asymmetric recorded/cleared hold labels. The reviewed patch was restored byte-for-byte before the final successful run.
+
+    The native publisher creates a ready PR without applying an initial hold. Host publication must use a path that holds the new change from the start, requests full CI and obtains a clean independent review. The PR body and evidence are in the seat handoff at `.aida/pr-task-4274-holds-body.md`.
+  created_at: 2026-12-08T12:40:02.025108349Z
+  modified_at: 2026-12-08T12:40:02.025108349Z
+  session_id: 01a2557e895e
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a24486-766f-7f80-b70d-105d4dc5da05
   author: joe
