@@ -17,12 +17,12 @@ description: |
   Not part of this: where a session starts (B2), publishing (D), and any change for other agents, reviewers, background or headless lanes.
 
   At most 300 changed lines, tests included. If it does not fit, the lane punts instead of publishing half a claim. It changes lease handling, so it needs a clean independent review before it lands. Base: integration.
-status: InProgress
+status: NeedsAttention
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T13:39:16.585199772Z
-modified_at: 2026-12-08T01:20:15.102575272Z
+modified_at: 2026-12-08T01:26:05.901984033Z
 req_type: Task
 relationships:
 - rel_type: Child
@@ -91,6 +91,15 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a25342-0798-7c41-a86c-4311e4c59a80
+  author: dirtlab
+  timestamp: 2026-12-08T01:26:05.976962485Z
+  session_id: 01a2533bc852
+  harness_version: codex-cli 0.167.0
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: NeedsAttention
 filed_at:
   code_sha: 5e77dee0b614a9eb7972477ec23d6221f8b83134
   branch: main
@@ -100,3 +109,9 @@ filed_at:
   vendor: claude
   session: 01a250b3-9acf-74b0-ac73-7dc90777b62f
   harness_version: 2.1.337 (Claude Code)
+attention_reason:
+  category: design-fork
+  detail: The B1 draft is 761 changed lines (733 additions, 28 deletions) against integration, above the 300-line cap before the full acceptance suite. Saved the unapplied draft at /tmp/TASK-4345-seat-claim-draft.patch. The checkout is clean and nothing was published. The latest ruling removes the TASK-HOME-2141 dependency.
+  lean: Keep the route disabled until the last slice. Split into shared admission and refusal tests, sandboxed checkout and pin rollback, lease transfer with strict authorship and publication binding, and the launcher protocol with replay protection and rotation. Split protocol from launcher activation again if the tests exceed 300 lines.
+  raised_by: implementer
+  raised_at: 2026-12-08T01:26:05.901984033Z
