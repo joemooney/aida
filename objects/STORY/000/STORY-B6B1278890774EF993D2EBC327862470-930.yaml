@@ -24,7 +24,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T13:18:26.970047482Z
-modified_at: 2026-12-08T15:01:14.727460705Z
+modified_at: 2026-12-08T15:47:59.439190699Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:67134b5d
@@ -310,6 +310,25 @@ comments:
   modified_at: 2026-12-08T14:26:38.020522093Z
   session_id: 01a25607-38d6-7332-af63-75fa47d237d3
   harness_version: 2.1.339 (Claude Code)
+- id: 01a25657-1dac-73c2-9c5b-a0d60fe77099
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: 8b377f7ee22557247a12f95c7d913a58dab125e8 plus the pending 121-line native-worktree diff (SHA-256 f8d2d00d4a45e83118caf23b9826e6a8a9efc18c42c2ef371e47ed17637e50f6). The origin/main merge-base diff was empty and there were no untracked additions.
+
+    - AC3: [evidence: behavioral-test] PASS for the approved claimed-worktree guidance slice. The renderer covers the launch context and both refusal paths. The matrix at aida-cli-lib/src/tests/bug_2169_contained_clone_bwrap_tests.rs:2115 checks the exact fallback for no lease, another worktree, its parent path, another branch, multiple IDs, a quoted scope, PR-1, a role, a free label and a stale lease. The positive test verifies a node-aware scope, and the existing refusal regression exercises guidance before and after a claim.
+    - AC3: [evidence: documentation-inspection] PASS for the terminal guidance in docs/agents/cross-agent-onboarding.md:194. The spec is filled in and the operator supplies the summary.
+    - Deep pass checked exact branch spelling and the built-in prefix inventory, canonical path equality beyond the lane lookup's ancestor match, shell quoting, malformed scopes and candidate selection. The existing selector supplies at most one candidate, and a missing or mismatched candidate falls back to guidance without a command. Ending-retained and stale candidates also fall back. The authority probe confirmed an advisory-only renderer that reads scope from local leases.
+    - Interactive publication and build wake-up remain open under the parent story. The advisor dispatches the independent review after host publication, followed by full CI.
+
+    The mutation control failed both publication tests at their expected fallback assertions. The final focused run passed 2 tests and the serial rerun passed all 4 tests, including both background-supervisor fixtures that failed in the initial broad run. The other broad-run failure, the malformed-role fixture's inherited-grant assertion, reproduced with the same filters on unmodified origin/main in this lane. The patch run was 162 passed and 3 failed. The baseline was 163 passed and 1 failed.
+
+    All 56 CI guard tests, 79 gate-path and registry tests, 48 fast gates, and seven structural tests passed. Formatting, whitespace, and the 375-test ratchet manifest passed. No reviewer verdict was recorded.
+  created_at: 2026-12-08T15:47:59.439190699Z
+  modified_at: 2026-12-08T15:47:59.439190699Z
+  session_id: 01a2562bea9b
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a250a8-7d73-70f1-ab86-2457dd62dcba
   author: joe
