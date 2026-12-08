@@ -15696,15 +15696,9 @@ Options:
           (stale leases included) but omits the cross-clone section
 
       --prune-stale
-          Release every CROSS-CLONE lease claim on the shared store that the staleness predicate
-          reports dead — past its own `ttl_secs`, or (for a process-backed claim on this host)
-          holding a pid whose identity no longer matches. Prints scope + reason per release and
-          never touches a claim it reports live, so there is no `--force`. This is the only
-          supported way to clear one: `aida session end --spec` cannot reach a foreign claim (it has
-          no local lease) and `aida session reap` requires the spec Done + the branch merged + the
-          process exited, so the alternative is deleting `.aida-store/coordination/leases/*.toml` by
-          hand. Opt-in by design — releasing another clone's claim is a cross-clone mutation, so it
-          is never automatic
+          Release expired cross-clone reviewer claims and stale cross-clone implementer claims whose
+          holder is proven gone on this host. Lists other stale implementer claims with the host
+          that can check them. Also removes stale pid-less local harness-worktree leases
 
   -y, --yes
           Skip the y/N confirmation for `--prune-stale`. Required to prune non-interactively — a
@@ -49490,7 +49484,7 @@ Working on aida itself
       {
         "name": "prune-stale",
         "takes_value": false,
-        "help": "Release every CROSS-CLONE lease claim on the shared store that the staleness predicate reports dead — past its own `ttl_secs`, or (for a process-backed claim on this host) holding a pid whose identity no longer matches. Prints scope + reason per release and never touches a claim it reports live, so there is no `--force`. This is the only supported way to clear one: `aida session end --spec` cannot reach a foreign claim (it has no local lease) and `aida session reap` requires the spec Done + the branch merged + the process exited, so the alternative is deleting `.aida-store/coordination/leases/*.toml` by hand. Opt-in by design — releasing another clone's claim is a cross-clone mutation, so it is never automatic"
+        "help": "Release expired cross-clone reviewer claims and stale cross-clone implementer claims whose holder is proven gone on this host. Lists other stale implementer claims with the host that can check them. Also removes stale pid-less local harness-worktree leases"
       },
       {
         "name": "verbose",
