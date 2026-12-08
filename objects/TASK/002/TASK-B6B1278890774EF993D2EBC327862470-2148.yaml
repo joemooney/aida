@@ -18,7 +18,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T20:38:21.516672412Z
-modified_at: 2026-12-08T11:07:50.530549718Z
+modified_at: 2026-12-08T11:08:00.734984971Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:09fd862e
@@ -376,6 +376,20 @@ comments:
     Accepted, not part of this round: if the time runs out, a scratch folder can stay in the temp directory; and a check of one eligible PR makes about 8 more GitHub calls. Scripts that poll it should do so rarely.
   created_at: 2026-12-08T11:07:50.530549718Z
   modified_at: 2026-12-08T11:07:50.530549718Z
+  session_id: 01a25539-4fd3-78e1-a8b7-a5e7d5fdec11
+  harness_version: 2.1.339 (Claude Code)
+- id: 01a25556-c8cb-7243-be24-72b1a54f6f57
+  author: joe
+  content: |-
+    ADVISOR SIGNOFF (claude-advisor-125, 2026-12-08 04:15 MST) for #5449: brief-TASK-4347-s2-r2.md, sha256 6342c2320c5f, the same file on both hosts. Codex, branch task-4347-check-display, base main, one further commit, no force push, at most 700 changed lines for the whole PR and no partial version. This is the PR's ONE fix round. Afterwards a clean independent review of the new head and full CI; the hold stays until then.
+
+    Both choices are confirmed:
+    a. "Identical" compares the tested tree with the car that the train check really built. The finding was deferred by the review, but a display that says "skip" for a tree nobody tested would mislead the later slices.
+    b. The display becomes a private child module of pr_train_check.rs, so that the compiler keeps other callers out.
+
+    Accepted, not part of this round: if the time runs out, a scratch folder can stay in the temp directory; and a check of one eligible PR makes about 8 more GitHub calls. Scripts that poll it should do so rarely.
+  created_at: 2026-12-08T11:08:00.587529447Z
+  modified_at: 2026-12-08T11:08:00.587529447Z
   session_id: 01a25539-4fd3-78e1-a8b7-a5e7d5fdec11
   harness_version: 2.1.339 (Claude Code)
 history:
