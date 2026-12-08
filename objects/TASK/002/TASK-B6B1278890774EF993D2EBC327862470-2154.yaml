@@ -89,12 +89,28 @@ description: |
   ### finding-hash:661e57dc
 
   TASK-4334 deferred heartbeat follow-up. The filter at agent_registry_root.rs:83–85 includes a row with an unobservable PID and a last_active_at ten minutes in the future. observer_liveness at agent_registry.rs:2892–2897 accepts negative age, and classify_status clamps elapsed time to zero. reader_liveness at mailbox_resolver.rs:138–142 excludes negative age from sending, so the row can show busy (unverified) with '-' even with an otherwise valid handle. Pinned main 4a406eb9ddab1e8e848b5db84ed5ebd10caafefb omitted heartbeat-only rows, and mailbox send already refused the skewed record. Use a consistent bounded heartbeat window for the mail view and resolver, and add a future-timestamp fixture.
+
+
+  ## Unlinked findings from PR-5482
+  Reviewed sha: 4616a9661fa0ed0bc71d951d949731d2ca3ea7b2
+
+  ### finding-hash:3115b788
+
+  Deferred follow-up already recorded on TASK-4341 as 76a1948e. The covered part of ac46e998 says a literal recursive delete of the primary checkout “is blocked with a plain message.” A completed command with that literal operand and a Bash read/write redirection to /dev/null should still be checked. Lines 611–618 read the two characters of the redirection separately, stop with a pending redirect and lose the delete. Main a8557bf1bc82cc307c3f6acd83af026768989582 also allows the command. Recognize the read/write redirect as one operator and add a real-hook fixture.
+
+  ### finding-hash:d0c1db39
+
+  Deferred follow-up already recorded on TASK-4337 as d468c273. Lines 1543–1544 and their prompt assertion describe p3 deferral as unconditional. A calibrated project with p3 in its trusted blocking list gets contradictory guidance because the canonical writer treats p3 as blocking there. Qualify the deferral by the effective blocking policy. The AIDA project list excludes p3.
+
+  ### finding-hash:f56e0119
+
+  Deferred follow-up already recorded on TASK-4337 as db3e9794. Lines 1540–1542 and their prompt assertion say any Refs landing completes a Done spec. db_reconcile.rs:2153–2161,2563–2573 excludes unfinished numbered slices, including a [1/2] squash, from Refs completion. Say that the landing can complete a Done spec and preserve the status check.
 status: Draft
 priority: Medium
 owner: joe
 feature: Uncategorized
 created_at: 2026-12-08T09:42:39.218543047Z
-modified_at: 2026-12-08T15:42:54.926455398Z
+modified_at: 2026-12-08T17:11:58.467480510Z
 req_type: Task
 tags:
 - carried-finding:PR-5443:531d841d
@@ -115,14 +131,19 @@ tags:
 - carried-finding:PR-5467:de8af0b4
 - carried-finding:PR-5473:661e57dc
 - carried-finding:PR-5473:c245e93b
+- carried-finding:PR-5482:3115b788
+- carried-finding:PR-5482:d0c1db39
+- carried-finding:PR-5482:f56e0119
 - carried-from:PR-5443
 - carried-from:PR-5451
 - carried-from:PR-5467
 - carried-from:PR-5473
+- carried-from:PR-5482
 - finding-hash:18a8e0e5
 - finding-hash:1c95b721
 - finding-hash:2449792b
 - finding-hash:29384c01
+- finding-hash:3115b788
 - finding-hash:412dcdc9
 - finding-hash:50970615
 - finding-hash:531d841d
@@ -135,12 +156,15 @@ tags:
 - finding-hash:a0d9c7c3
 - finding-hash:c245e93b
 - finding-hash:cb8f4201
+- finding-hash:d0c1db39
 - finding-hash:d7a73543
 - finding-hash:de8af0b4
+- finding-hash:f56e0119
 - from-review:PR-5443
 - from-review:PR-5451
 - from-review:PR-5467
 - from-review:PR-5473
+- from-review:PR-5482
 - kind:finding-sweep
 history:
 - id: 01a2551a-2d2f-7503-9bd8-b5554ab4ad82
@@ -163,6 +187,11 @@ history:
   author: joe
   timestamp: 2026-12-08T15:42:57.303328384Z
   session_id: 01a2564e6433
+  changes: []
+- id: 01a256a4-097a-7450-92f5-3a20e83527ea
+  author: joe
+  timestamp: 2026-12-08T17:12:00.634733947Z
+  session_id: 01a2569e84ae
   changes: []
 filed_at:
   code_sha: 7de4e4e6bc680fcff13cae4506c0ea5ace2a907b
