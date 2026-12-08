@@ -23,6 +23,9 @@ relationships:
   target_id: 01a2492e-4579-7062-8b98-68047630ca1c
   created_at: 2026-12-06T02:28:30.474191424Z
   created_by: dirtlab
+- rel_type: Parent
+  target_id: 01a25695-dda5-7811-8aed-26f6be03c160
+  created_at: 2026-12-08T16:57:56.539191892Z
 comments:
 - id: 01a24926-badf-7cf1-916d-d032d243ded3
   author: dirtlab
@@ -1224,6 +1227,12 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a25697-5eee-7da1-8e55-69991aa24950
+  author: joe
+  timestamp: 2026-12-08T16:58:10.542847845Z
+  session_id: 01a25680-5ccb-7dd2-94c0-212074f850cb
+  harness_version: 2.1.339 (Claude Code)
+  changes: []
 filed_at:
   code_sha: 002b885e5bde9c4328743a89f3406a0cd12be255
   branch: main
