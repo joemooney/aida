@@ -17,12 +17,12 @@ description: |
   Related: BUG-2844 (its sketch, question 3). The advisor agreed to file this as a separate Draft on 2026-12-06.
 
   Where to start: `aida-core/templates/hooks/aida-git-guardrails.sh` already inspects agents' commands and mentions recursive deletes. Extend it if it fits, and don't add a second hook. Check first which agent vendors actually run it.
-status: InProgress
+status: Approved
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T21:57:48.006192240Z
-modified_at: 2026-12-08T10:14:47.959056186Z
+modified_at: 2026-12-08T10:14:58.714262049Z
 req_type: Task
 tags:
 - hooks
@@ -328,6 +328,15 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a25526-3ca8-76a0-99a5-875a45704648
+  author: joe
+  timestamp: 2026-12-08T10:14:58.984737599Z
+  session_id: 01a254ea-0add-7e42-b0dc-03aec4ecc016
+  harness_version: 2.1.339 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Approved
 filed_at:
   code_sha: ccd40f136b6e8f74f034f6866ad857a96a625d19
   branch: main
