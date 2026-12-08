@@ -1,0 +1,29 @@
+id: 01a2555b-e849-7470-8cef-c301ed03e73f
+spec_id: TASK-b6b1278890774ef993d2ebc327862470-2158
+title: 'TASK-HOME-2142 slice 2c: a Codex session asks for its next spec, and the launch loop starts it'
+description: |
+  Part of TASK-HOME-2142 slice 2 (plan of 2026-12-08 04:05, slice 2c; signoff of 04:10, and conditions a to f of 2026-12-07 18:50). At most 400 changed lines; if that is not enough, stop and report.
+
+  ## Acceptance
+  - AC1: `aida agent new codex` with a spec runs through the launch loop. Without a request, everything the user sees and every exit status stay as today.
+  - AC2: `aida worktree add B` in such a session writes the request. The launcher reads it once, after the child is gone, and reports only a resolved spec ID.
+  - AC3: B passes every admission check of a fresh launch, and only the options on the fixed list carry over.
+  - AC4: a completed spec is refused as the next one, and a value that starts with "-" can't be taken for an option.
+  - AC5: Ctrl-C and a closed terminal start no B. If A's work can't be committed, B does not start.
+  - AC6: docs, and end-to-end tests with a fake Codex.
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-08T11:13:36.329604324Z
+modified_at: 2026-12-08T11:13:36.329604324Z
+req_type: Task
+filed_at:
+  code_sha: e24018d0d2afdabd39f4478d83a6d42b0d48d16e
+  branch: integration
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: 61e455148d0
+  vendor: claude
+  session: 01a25552-a9aa-7122-84a1-716473fdb176
+  harness_version: 2.1.339 (Claude Code)
