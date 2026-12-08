@@ -1281,10 +1281,12 @@ mod alias_publish_tests {
         String::from_utf8(out.stdout).unwrap().trim().into()
     }
 
-    fn alias_publish_origin_first(rejection: Option<&str>) {
+    // trace:BUG-dba5aefa4a8f4b11ae8f4609ac7dd19a-017 | ai:codex
+    fn alias_publish_origin_first(reason: &str) {
         use super::publish_alias_write;
-        use aida_core::node_alias::{mutate_cas, MutateCasOutcome, NodeAliasMap, OriginPublish};
-        use std::fs;
+        use aida_core::git_ops::set_locked_remote_test_deadline;
+        use aida_core::node_alias::{mutate_cas, NodeAliasMap};
+        use std::{fs, os::unix::fs::PermissionsExt, time::Duration};
         let dir = tempfile::tempdir().unwrap();
         let root = dir.path();
         let store = root.join(".aida-store");
@@ -1311,31 +1313,56 @@ mod alias_publish_tests {
             git(&store, &["push", "-q", name, branch]);
         }
         let seed = tip(&store);
-        fs::rename(&origin, &missing).unwrap();
-        let set = |map: &mut NodeAliasMap| map.set("HOME", "0123456789abcdef0123456789abcdef");
-        let mut outcome = mutate_cas(&store, "label node", set).unwrap();
-        if let Some(reason) = rejection {
-            let MutateCasOutcome::Committed { origin, .. } = &mut outcome else {
-                panic!("expected a committed label");
-            };
-            *origin = OriginPublish::Unreached(reason.into());
+        let config = |key, value| git(&store, &["config", key, value]);
+        match reason {
+            "origin.git" => fs::rename(&origin, &missing).unwrap(),
+            "policy denied" => {
+                let hook = origin.join("hooks/pre-receive");
+                fs::write(&hook, "#!/bin/sh\necho policy denied >&2\nexit 1\n").unwrap();
+                fs::set_permissions(hook, fs::Permissions::from_mode(0o755)).unwrap();
+            }
+            "timed out" => {
+                config("remote.origin.receivepack", "read -r ignored #");
+                set_locked_remote_test_deadline(Some(Duration::ZERO));
+            }
+            "fetch offline" => {
+                git(&store, &["commit", "-qm", "other writer", "--allow-empty"]);
+                git(&store, &["push", "origin", branch]);
+                git(&store, &["reset", "--hard", &seed]);
+                config("remote.origin.uploadpack", "echo fetch offline >&2; exit 1");
+            }
+            _ => unreachable!(),
         }
-        let result = publish_alias_write(&store, &outcome);
+        let set = |map: &mut NodeAliasMap| map.set("HOME", "0123456789abcdef0123456789abcdef");
+        let result = mutate_cas(&store, "label node", set)
+            .and_then(|outcome| publish_alias_write(&store, &outcome));
+        set_locked_remote_test_deadline(None);
         assert_eq!(tip(&mirror), seed);
         let msg = result.unwrap_err().to_string();
-        for detail in [
-            "committed in this clone",
-            "origin",
-            rejection.unwrap_or("origin.git"),
-            "mirrors were left unchanged",
-            "`aida db sync --push`",
-        ] {
+        for detail in [reason, "origin", "mirrors were left unchanged"] {
             assert!(msg.contains(detail), "{msg}");
         }
-        assert_eq!(tip(&missing), seed);
         let sha = tip(&store);
+        if reason == "fetch offline" {
+            for detail in ["non-fast-forward", "label was not saved", "same command"] {
+                assert!(msg.contains(detail), "{msg}");
+            }
+            assert!(!msg.contains("aida db sync --push"), "{msg}");
+            assert_eq!(sha, seed);
+            return;
+        }
+        let local = if reason == "timed out" {
+            assert!(msg.contains("origin did not confirm"), "{msg}");
+            "saved locally"
+        } else {
+            "committed in this clone"
+        };
+        for detail in [local, "`aida db sync --push`"] {
+            assert!(msg.contains(detail), "{msg}");
+        }
         assert_ne!(sha, seed);
-        if rejection.is_none() {
+        if reason == "origin.git" {
+            assert_eq!(tip(&missing), seed);
             fs::rename(&missing, &origin).unwrap();
             crate::db_cmd::db_sync_push_leg(&store, branch, Some(sha.clone())).unwrap();
             assert_eq!(tip(&origin), sha);
@@ -1364,11 +1391,21 @@ mod alias_publish_tests {
 
     #[test]
     fn unreachable_origin_leaves_mirror_unchanged_and_sync_can_retry() {
-        alias_publish_origin_first(None);
+        alias_publish_origin_first("origin.git");
     }
 
     #[test]
     fn rejected_origin_leaves_mirror_unchanged() {
-        alias_publish_origin_first(Some("! [rejected] (non-fast-forward)"));
+        alias_publish_origin_first("policy denied");
+    }
+
+    #[test]
+    fn origin_push_timeout_reports_saved_label() {
+        alias_publish_origin_first("timed out");
+    }
+
+    #[test]
+    fn origin_collision_then_failed_fetch_reports_unsaved_label() {
+        alias_publish_origin_first("fetch offline");
     }
 }

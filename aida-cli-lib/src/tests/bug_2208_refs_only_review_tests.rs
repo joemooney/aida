@@ -175,7 +175,7 @@ fn reviewer_fallback_that_cannot_resolve_says_why() {
 /// fakes; the commit range is a real repository's `main..feat`.
 // trace:TASK-1955 | ai:claude (TASK-2255)
 #[test]
-fn a_refs_only_range_files_a_story_that_covers_and_never_implements() {
+fn bug_2885_refs_only_range_respects_session_end_publications() {
     let dir = tempfile::tempdir().unwrap();
     let repo = dir.path().join("repo");
     std::fs::create_dir_all(&repo).unwrap();
@@ -211,7 +211,11 @@ fn a_refs_only_range_files_a_story_that_covers_and_never_implements() {
         "origin",
         "https://github.com/acme/widget.git",
     ]);
+    let mut specs = RequirementsStore::default();
+    specs.requirements.push(spec("BUG-77"));
+    specs.requirements[0].status = aida_core::RequirementStatus::Approved;
     let store = repo.join(".aida-store");
+    git(&["init", "-q", "-b", "aida-store", ".aida-store"]);
     std::fs::create_dir_all(repo.join(".aida")).unwrap();
     std::fs::write(
         repo.join(".aida/config.toml"),
@@ -220,7 +224,7 @@ fn a_refs_only_range_files_a_story_that_covers_and_never_implements() {
     .unwrap();
     crate::test_env::home_fixture_backend(&store)
         .unwrap()
-        .save(&RequirementsStore::default())
+        .save(&specs)
         .unwrap();
 
     let gh = dir.path().join("gh");
@@ -229,7 +233,7 @@ fn a_refs_only_range_files_a_story_that_covers_and_never_implements() {
         "#!/bin/sh\n\
          case \"$1 $2\" in\n\
          'pr list') printf '42\\tslice 1\\thttps://github.com/acme/widget/pull/42\\tfeat\\n' ;;\n\
-         'pr view') printf '{\"state\":\"OPEN\",\"title\":\"slice 1\",\"baseRefName\":\"main\",\"headRefName\":\"feat\"}\\n' ;;\n\
+         'pr view') printf '{\"state\":\"OPEN\",\"title\":\"slice 1\",\"baseRefName\":\"main\",\"headRefName\":\"feat\",\"headRefOid\":\"%s\"}\\n' \"$(cat live-head 2>/dev/null)\" ;;\n\
          *) exit 1 ;;\n\
          esac\n",
     );
@@ -281,4 +285,74 @@ fn a_refs_only_range_files_a_story_that_covers_and_never_implements() {
             .any(|l| l.starts_with("queue add STORY-900 --for reviewer")),
         "{calls}"
     );
+    // Committed receipts from a separate node; this checkout has no local verdict.
+    let mut fixture = include_str!("fixtures/bug_2885_publications.jsonl").lines();
+    let receipt = store.join("reviews/v1/changes/PR-42/publications/legacy-node/00000000-0000-0000-0000-000000000001.json");
+    std::fs::create_dir_all(receipt.parent().unwrap()).unwrap();
+    std::fs::write(store.join("reviews/v1/nodes.json"), fixture.next().unwrap()).unwrap();
+    let refusal = fixture.next().unwrap();
+    let approval = fixture.next().unwrap();
+    let fix = "CHANGES REQUESTED. Fix the review findings.";
+    let proceed = "APPROVED. Continue to the merge checks.";
+    let origin = AutoQueueOrigin::SessionEnd;
+    for (published, head, expected) in [
+        (Some(refusal), "1", Some(fix)),
+        (Some(approval), "1", Some(proceed)),
+        (Some(refusal), "2", None),
+        (None, "1", None),
+        (Some("{}"), "1", None),
+    ] {
+        match published {
+            Some(body) => std::fs::write(&receipt, body).unwrap(),
+            None => std::fs::remove_file(&receipt).unwrap(),
+        }
+        git(&["-C", ".aida-store", "add", "-A", "reviews"]);
+        git(&["-C", ".aida-store", "commit", "-qm", "publish verdict"]);
+        std::fs::write(repo.join("live-head"), head.repeat(40)).unwrap();
+        std::fs::write(&log, "").unwrap();
+        let outcome = try_auto_queue_pr_review_unbumped(&repo, "feat", "fixture", origin);
+        let calls = std::fs::read_to_string(&log).unwrap();
+        if let Some(expected) = expected {
+            let summary = format!("PR-42 at 111111111111: {expected}");
+            assert_eq!(outcome.summary, summary);
+            assert!(matches!(outcome.status, AutoQueueStatus::AlreadyReviewed));
+            assert!(outcome.review_spec.is_none() && calls.is_empty(), "{calls}");
+        } else {
+            assert!(calls.contains("queue add STORY-900"), "{calls}");
+        }
+    }
+    // A verdict at the head: the drain still needs a real review request.
+    std::fs::write(&receipt, refusal).unwrap();
+    git(&["-C", ".aida-store", "add", "-A", "reviews"]);
+    git(&["-C", ".aida-store", "commit", "-qm", "publish verdict"]);
+    std::fs::write(&log, "").unwrap();
+    let drain = AutoQueueOrigin::Drain;
+    let outcome = try_auto_queue_pr_review_unbumped(&repo, "feat", "fixture", drain);
+    assert_eq!(outcome.review_spec.as_deref(), Some("STORY-900"));
+    let calls = std::fs::read_to_string(&log).unwrap();
+    assert!(calls.contains("queue add STORY-900"), "{calls}");
+    // Session end moves the branch's spec only if the PR covers a spec.
+    git(&["branch", "bug-77-empty", "main"]);
+    git(&["branch", "bug-77-slice", "feat"]);
+    let script = std::fs::read_to_string(&gh).unwrap();
+    for (branch, message, moved) in [
+        ("bug-77-gone", "cannot read commits", false),
+        ("bug-77-empty", "trailers", false),
+        ("bug-77-slice", fix, true),
+    ] {
+        crate::test_exec::write_executable(&gh, script.replace("feat", branch));
+        let outcome = crate::live_work::try_auto_queue_pr_review(&repo, branch, "fixture", origin);
+        let specs = crate::test_env::home_fixture_storage(&store)
+            .load()
+            .unwrap();
+        let status = &specs.get_requirement_by_spec_id("BUG-77").unwrap().status;
+        let in_progress = *status == aida_core::RequirementStatus::InProgress;
+        assert_eq!(in_progress, moved, "{branch}: {}", outcome.summary);
+        assert!(outcome.summary.contains(message), "{}", outcome.summary);
+    }
+    let pending = r#"{"verdict":"approved","reviewed_sha":"1234","sweep_pending":true}"#;
+    assert!(reviewed_head_summary("PR-42", "1234", pending).is_none());
+    let rejected = r#"{"verdict":"rejected","reviewed_sha":"1234"}"#;
+    let summary = reviewed_head_summary("PR-42", "1234", rejected).unwrap();
+    assert!(summary.ends_with("REJECTED. Do not merge."), "{summary}");
 }

@@ -384,7 +384,6 @@ aida-cli-lib/src/mailbox_resolver.rs|impl(RecipientDirectory:)::resolve_address|
 aida-cli-lib/src/mailbox_resolver.rs|impl(RecipientDirectory:)::resolve_address|literal:antigravity	3
 aida-cli-lib/src/mailbox_resolver.rs|impl(RecipientDirectory:)::resolve_address|literal:claude	2
 aida-cli-lib/src/mailbox_resolver.rs|impl(RecipientDirectory:)::resolve_address|literal:codex	2
-aida-cli-lib/src/mailbox_wake_run.rs|ensure_service|literal:codex	1
 aida-cli-lib/src/mailbox_wake_run.rs|service|literal:codex	1
 aida-cli-lib/src/mailbox_wake_run.rs|watch_row|literal:codex	1
 aida-cli-lib/src/mandate_drive.rs|unowned_spec_launch|typed:HeadlessVendor	1

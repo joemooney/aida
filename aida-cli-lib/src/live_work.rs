@@ -246,10 +246,8 @@ pub(crate) fn bump_on_pr_open(
     branch: &str,
     outcome: &crate::AutoQueueOutcome,
 ) {
-    if matches!(
-        outcome.status,
-        crate::AutoQueueStatus::Filed | crate::AutoQueueStatus::AlreadyExists
-    ) {
+    use crate::AutoQueueStatus::{AlreadyExists, AlreadyReviewed, Filed};
+    if matches!(outcome.status, Filed | AlreadyExists | AlreadyReviewed) {
         bump_pr_specs(project_root, branch, &outcome.covered_specs);
     }
 }

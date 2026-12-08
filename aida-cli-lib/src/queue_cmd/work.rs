@@ -1018,13 +1018,36 @@ pub(crate) fn canonical_branch_lease_refusal(
     branch: &str,
     blockers: &[&crate::leases::LeaseRefusalEvidence],
 ) -> String {
+    // trace:TASK-3680 | ai:codex
+    fn needs_escape(ch: char) -> bool {
+        ch.is_control()
+            || matches!(ch, '\u{061c}' | '\u{200e}'..='\u{200f}' | '\u{2028}'..='\u{202e}' | '\u{2066}'..='\u{2069}')
+    }
+
+    fn escape_field(value: &str) -> String {
+        let mut safe = String::with_capacity(value.len());
+        for ch in value.chars() {
+            if needs_escape(ch) {
+                safe.extend(ch.escape_debug());
+            } else {
+                safe.push(ch);
+            }
+        }
+        safe
+    }
+
+    fn command_path(path: &std::path::Path) -> Option<&str> {
+        path.to_str().filter(|path| !path.chars().any(needs_escape))
+    }
+
     let count = match blockers.len() {
         1 => "a lease".to_string(),
         n => format!("{n} leases"),
     };
     let inspect = |(path, lease, is_claim): &crate::leases::LeaseRefusalEvidence| {
         let id = &lease.id;
-        *is_claim != Some(false)
+        command_path(path).is_none()
+            || *is_claim != Some(false)
             || !crate::lane_job::valid_id(id)
             || id.starts_with('-')
             || (crate::looks_like_spec_id(id)
@@ -1060,16 +1083,26 @@ pub(crate) fn canonical_branch_lease_refusal(
         };
         let role = lease.role.as_deref().unwrap_or("none");
         // trace:TASK-3678 TASK-3680 | ai:codex
-        let next = if inspect(evidence) {
-            format!("cat -- {}", shell_quote(&path.to_string_lossy()))
-        } else {
-            format!("aida session end {}", lease.id)
+        let (file, next) = match command_path(path) {
+            Some(file) if inspect(evidence) => {
+                (file.to_owned(), format!("cat -- {}", shell_quote(file)))
+            }
+            Some(file) => (file.to_owned(), format!("aida session end {}", lease.id)),
+            None => (
+                format!(
+                    "(escaped) {}",
+                    path.as_os_str().as_encoded_bytes().escape_ascii()
+                ),
+                "path cannot be shown as a command. Inspect the file by hand.".to_owned(),
+            ),
         };
         out.push_str(&format!(
             "\n  - {kind} lease {id} ({scope}), file {file}\n    holder: host {host}, pid {pid}, owner {owner}, role {role}; started {started}\n    next: {next}",
-            id = lease.id,
-            scope = lease.scope,
-            file = path.display(),
+            id = escape_field(&lease.id),
+            scope = escape_field(&lease.scope),
+            host = escape_field(host),
+            owner = escape_field(owner),
+            role = escape_field(role),
             started = lease.started_at.to_rfc3339(),
         ));
     }

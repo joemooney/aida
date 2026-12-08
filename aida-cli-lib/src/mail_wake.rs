@@ -161,9 +161,11 @@ fn version_within(binary: &Path, timeout: std::time::Duration) -> Option<String>
 
 /// The exact commands that arm `handle` by hand.
 pub(crate) fn manual_arm_commands(project_root: &Path, handle: &str) -> String {
+    use crate::cast_recording::shell_quote;
     format!(
-        "(cd {} && aida mailbox wake-service install) && aida agent wake arm {handle}",
-        project_root.display()
+        "(cd {} && aida mailbox wake-service install && aida agent wake arm {})",
+        shell_quote(&project_root.to_string_lossy()),
+        shell_quote(handle)
     )
 }
 
@@ -172,6 +174,7 @@ pub(crate) fn manual_arm_commands(project_root: &Path, handle: &str) -> String {
 pub(crate) struct Armed {
     pub(crate) state: MailWake,
     pub(crate) warning: Option<String>,
+    pub(crate) recorded: bool,
 }
 
 /// Arm a `pending` Codex row that now records its thread: make sure the
@@ -192,14 +195,17 @@ pub(crate) fn arm_pending(
         None => Armed {
             state: MailWake::Failed,
             warning: Some("mail wake not armed: the session has no handle to read mail as".into()),
+            recorded: false,
         },
         Some(handle) => match ensure_service(project_root) {
             Ok(()) => Armed {
                 state: MailWake::Armed,
                 warning: None,
+                recorded: false,
             },
             Err(why) => Armed {
                 state: MailWake::Failed,
+                recorded: false,
                 warning: Some(format!(
                     "mail wake not armed for {handle}: {why:#}. To arm it by hand, run: {}",
                     manual_arm_commands(project_root, handle)
@@ -221,10 +227,14 @@ pub(crate) fn arm_pending(
         from,
         outcome.state,
     ) {
-        Ok(row) if row.mail_wake == Some(outcome.state) => Some(outcome),
+        Ok((row, recorded)) if row.mail_wake == Some(outcome.state) => Some(Armed {
+            recorded,
+            ..outcome
+        }),
         Ok(_) => None,
         Err(why) => Some(Armed {
             state: MailWake::Failed,
+            recorded: false,
             warning: Some(format!("mail wake not recorded: {why:#}")),
         }),
     }
@@ -282,6 +292,7 @@ pub(crate) fn arm_session(
                     Err(why) => {
                         return Some(Armed {
                             state: MailWake::Failed,
+                            recorded: false,
                             warning: Some(format!("mail wake not recorded: {why:#}")),
                         })
                     }

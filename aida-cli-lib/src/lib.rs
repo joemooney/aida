@@ -222,6 +222,7 @@ mod land_bindings;
 pub(crate) mod land_mode;
 // trace:STORY-2897 | ai:claude
 pub(crate) mod main_watch;
+mod main_watch_fix_report;
 mod project_checks;
 
 // trace:TASK-3815 | ai:codex
@@ -531,6 +532,7 @@ mod full_tier;
 // trace:STORY-2401 | ai:codex
 mod ci_digest;
 mod ci_tested;
+mod main_ci_state;
 
 mod forge_profiles;
 mod gate_cmd;
@@ -633,6 +635,7 @@ mod mailbox_action;
 pub mod mailbox_view;
 // trace:TASK-2347 | ai:codex
 mod mail_wake;
+mod mail_wake_watch;
 mod mailbox_wake;
 mod mailbox_wake_run;
 // trace:STORY-1648 | ai:claude — read-only primary-checkout drift probe.

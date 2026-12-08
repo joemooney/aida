@@ -407,6 +407,41 @@ fn rules_sync_keeps_rule_for_spec_approved_after_snapshot() {
 
 // ------------------------------------------------------------ session reap
 
+#[test]
+fn bug2860_lane_scopes_use_single_lookups() {
+    let fx = Fixture::new();
+    let add = |spec_id, agreed_id: &str| {
+        let mut req = Fixture::new_req(spec_id, RequirementStatus::Completed);
+        req.agreed_id = Some(agreed_id.into());
+        fx.external_add(req);
+    };
+    add("TASK-11", "STORY-1");
+    let scopes = ["STORY-1".into(), "STORY-2".into()];
+    let first = std::cell::Cell::new(true);
+    let lane = crate::session_reap::scopes_with_status(fx.root(), &scopes, |_| {
+        if first.replace(false) {
+            add("TASK-12", "STORY-2");
+        }
+        true
+    });
+    assert_eq!(lane, scopes.clone().into_iter().collect());
+    let finished = crate::session_reap::finished_scopes(fx.root(), &scopes);
+    assert_eq!(finished, lane);
+}
+
+#[test]
+fn bug2860_unopenable_cache_keeps_finished_scope() {
+    let fx = Fixture::new();
+    fx.add("BUG-1", RequirementStatus::Completed);
+    let scopes = ["BUG-1".to_string()];
+    let finished = || crate::session_reap::finished_scopes(fx.root(), &scopes);
+    assert!(finished().contains("BUG-1"));
+    let cache_dir = fx.cache_path.parent().unwrap();
+    std::fs::remove_dir_all(cache_dir).unwrap();
+    std::fs::write(cache_dir, "").unwrap();
+    assert!(finished().is_empty());
+}
+
 // Session reap decides "spec finished" from the stored object, not from the
 // cache rows, so a spec reopened behind a stale cache never marks its lease
 // reapable.
