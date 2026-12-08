@@ -8,7 +8,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T23:58:44.224207788Z
-modified_at: 2026-12-08T12:08:37.635307266Z
+modified_at: 2026-12-08T12:13:12.204106770Z
 req_type: Bug
 tags:
 - adoption
@@ -882,6 +882,13 @@ comments:
   created_at: 2026-12-08T12:08:37.635301171Z
   modified_at: 2026-12-08T12:08:37.635301171Z
   session_id: 01a25558e596
+- id: 01a25592-793c-7e30-8d2c-aaefa64a73ac
+  author: joe
+  content: 'ADVISOR RULING for #5455 (BUG-2841 slice 1b), 2026-12-08 05:14 MST. Both findings of the review at 11f2cda40c7 are accepted as blocking; my acceptance of a Git 2.28 minimum is withdrawn. The integration seat makes the ONE fix round itself, as one commit, no lane: (1) replace --no-relative with the command-local option -c diff.relative=false and remove the Git 2.28 limit from the PR text; the subdirectory fixture stays. (2) Add a test in which a changed local commit-graph file hides a protected path from the list without core.commitGraph=false. The test must first show that the plain Git command really is misled, so that it can''t pass for nothing. If the changed file proves unreliable between Git versions, the form named in the review (assert the option on the actual Git call under core.commitGraph=true) is enough. LIMIT: at most 280 changed lines for the whole PR. No other production change; a failed Git command still means that a person decides. Evidence: the bug_2841_ and gate-path tests pass, one failing run without each of the two settings, then the fast gate. After that one clean independent review at the new head.'
+  created_at: 2026-12-08T12:13:12.204106770Z
+  modified_at: 2026-12-08T12:13:12.204106770Z
+  session_id: 01a2557f-3c07-7443-ba2d-4ab7161c0eb3
+  harness_version: 2.1.339 (Claude Code)
 history:
 - id: 01a248ba-eb82-73b3-9dbd-7881168c7545
   author: joe
