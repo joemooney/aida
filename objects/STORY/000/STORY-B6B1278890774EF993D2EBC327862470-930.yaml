@@ -24,9 +24,10 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T13:18:26.970047482Z
-modified_at: 2026-12-08T16:05:37.119901577Z
+modified_at: 2026-12-08T16:11:50.929626458Z
 req_type: Story
 tags:
+- deferred-comment:finding-hash:26e019fe
 - deferred-comment:finding-hash:67134b5d
 - vendor:codex
 relationships:
@@ -341,6 +342,18 @@ comments:
   created_at: 2026-12-08T16:05:37.119895997Z
   modified_at: 2026-12-08T16:05:37.119895997Z
   session_id: 01a2562bea9b
+- id: 01a2566c-f511-7061-961e-52607776cce2
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:26e019fe
+
+    from-review:PR-5477
+    Reviewed sha: 1dcd7d58d43564950133fd194f0800e4d151a08e
+
+    AC3 requires 'the exact command for a person in a normal terminal', and the approved scope says a free label counts as no claim. A normal linked worktree created by aida session start with a free label like STORY-cleanup (absent from the store) can have a matching, non-stale lease. session_start.rs:2764-2774 allows missing spec lookup results as free scopes. The new check at codex_native_sandbox.rs:377-387 tests spelling only and emits aida ship STORY-cleanup, although no spec was claimed. The pinned base fbf13db29b510fba2a52ed9817df0f6ba7583022 also prints a template for an unclaimed feature worktree, so this is an unmet guidance criterion. Resolve the lease's scope to one real spec before filling in the command, and cover a spec-shaped free label.
+  created_at: 2026-12-08T16:11:50.929622232Z
+  modified_at: 2026-12-08T16:11:50.929622232Z
+  session_id: 01a25668eaa2
 history:
 - id: 01a250a8-7d73-70f1-ab86-2457dd62dcba
   author: joe
