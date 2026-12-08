@@ -15,7 +15,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-08T01:48:33.235610884Z
-modified_at: 2026-12-08T04:52:51.697639766Z
+modified_at: 2026-12-08T04:58:29.285331817Z
 req_type: Bug
 comments:
 - id: 01a2535d-45c1-7711-b2a1-c1630a5a016e
@@ -109,6 +109,13 @@ comments:
     Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
   created_at: 2026-12-08T04:52:51.288522483Z
   modified_at: 2026-12-08T04:52:51.288522483Z
+  session_id: 01a253bd-6250-7ac2-829e-8f699ed4a8a0
+  harness_version: 2.1.339 (Claude Code)
+- id: 01a25404-7b54-7a52-961b-b2863500cba2
+  author: joe
+  content: 'ADVISOR SIGNOFF (advisor seat, 2026-12-07 22:02 MST): brief-BUG-2896-r2.md, sha256 5d0cb88c2383, for the one fix round of #5420. The shorter list of reset codes is accepted: one keyboard pop after the alternate screen was left, no change of alternate scroll, and the cursor shape is reset. The known limits named in the brief are accepted and do not block a review.'
+  created_at: 2026-12-08T04:58:29.285331817Z
+  modified_at: 2026-12-08T04:58:29.285331817Z
   session_id: 01a253bd-6250-7ac2-829e-8f699ed4a8a0
   harness_version: 2.1.339 (Claude Code)
 history:
