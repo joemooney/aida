@@ -237,6 +237,23 @@ class AutobuildTest(unittest.TestCase):
         self.assertEqual((self.home / "live").read_text(), self.head)
         self.assertFalse((self.home / "calls").exists())
 
+    # trace:TASK-HOME-2163 | ai:claude
+    def test_low_memory_waits_then_skips_and_the_next_run_promotes(self):
+        tip = self.advance("policy = 1", "policy = 2")
+        self.stub("sleep", 'echo "$1" >> "$HOME/sleeps"')
+        self.env["AIDA_AUTOBUILD_MIN_FREE_GB"] = "9999"
+        self.assertRegex(self.run_cron(), rf"skip: only \d+ GiB memory available, 9999 needed to build {tip}")
+        self.assertEqual((self.home / "sleeps").read_text(), "20\n" * 30)
+        self.assertEqual(self.git(self.repo, "rev-parse", "HEAD"), self.head)
+        self.assertEqual((self.home / "live").read_text(), self.head)
+        self.assertFalse((self.home / "calls").exists())
+        self.env["AIDA_AUTOBUILD_MIN_FREE_GB"] = "lots"
+        self.assertIn("must be a whole number of GiB", self.run_cron(code=1))
+        self.assertEqual(self.git(self.repo, "rev-parse", "HEAD"), self.head)
+        self.env["AIDA_AUTOBUILD_MIN_FREE_GB"] = "0"
+        self.assertIn(f"promoted and verified: {tip}", self.run_cron())
+        self.assertEqual((self.home / "calls").read_text(), "build\nlauncher\n")
+
     def test_hidden_symlink_is_refused(self):
         self.advance("policy = 1", "policy = 2")
         secret = self.home / "operator-config"
