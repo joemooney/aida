@@ -1,13 +1,7 @@
 job: session-hygiene-route
-last_run: 2026-12-08T11:03:35.191604867Z
+last_run: 2026-12-08T12:21:00.329654725Z
 last_by:
   seat: advisor
-  session: 01a25539-4fd3-78e1-a8b7-a5e7d5fdec11
+  session: 01a2557f-3c07-7443-ba2d-4ab7161c0eb3
   vendor: claude
 result: done
-due_since: 2026-12-08T12:15:52.781935851Z
-due_reason: on CronJobFailed:session-hygiene
-due_failure:
-  trip_id: session-hygiene@2026-12-08T12:04:08.120760652Z
-  job: session-hygiene
-  error: 'exit 124: timed out: session hygiene did not complete within 300s (killed)'
