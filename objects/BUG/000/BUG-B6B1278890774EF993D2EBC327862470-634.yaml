@@ -16,12 +16,12 @@ description: |
   AC1: [evidence: behavioral-test] The cache key changes at least once a day, and a run without an exact match restores the newest cache for the same image and package list.
   AC2: [evidence: behavioral-test] A run on main that restored an older cache saves a new one; a pull request never saves one.
   AC3: [evidence: manual-inspection] Once main has saved a new cache, a later run's log shows that the packages of this step come from the cache, apart from versions published since then.
-status: Approved
+status: InProgress
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-08T15:49:44.970970561Z
-modified_at: 2026-12-08T18:38:06.506269605Z
+modified_at: 2026-12-08T18:48:03.718502810Z
 req_type: Bug
 tags:
 - ci
@@ -150,6 +150,13 @@ history:
   - field_name: status
     old_value: InProgress
     new_value: Approved
+- id: 01a256fb-f986-7bb0-b57f-02ceb1313d2d
+  author: aida-session-start
+  timestamp: 2026-12-08T18:48:03.718498859Z
+  changes:
+  - field_name: status
+    old_value: Approved
+    new_value: InProgress
 filed_at:
   code_sha: 69550f8d7701dc64af50e3c47b7af3d539664765
   branch: main
