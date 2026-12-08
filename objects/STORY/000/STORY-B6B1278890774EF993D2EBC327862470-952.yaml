@@ -1,6 +1,5 @@
 id: 01a25501-c8fc-75f0-b206-704c49e7ac16
 spec_id: STORY-b6b1278890774ef993d2ebc327862470-952
-agreed_id: STORY-3709
 title: 'Review PR-5443: [AI:claude] chore(integration): collect refusals of Refs-only PRs with deferred findings, requests for the next spec (not used yet) [promotion 119] (Refs BUG-2829 TASK-4352)'
 description: |
   Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a1d5e4`) for branch `promote/integration-119`.
@@ -25,7 +24,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-08T09:35:10.076619467Z
-modified_at: 2026-12-08T10:00:11.561802406Z
+modified_at: 2026-12-08T10:01:23.008701037Z
 req_type: Story
 relationships:
 - rel_type:
@@ -39,11 +38,13 @@ relationships:
   created_at: 2026-12-08T09:35:36.088263766Z
   created_by: joe
 comments:
-- id: 01a25518-b22a-7151-8472-5bf412d0481a
+- id: 01a25519-c940-7360-ac44-b424e4c0d1c4
   author: aida-auto-bump
   content: 'Auto-completed: PR #5443 is merged on the forge (its merge commit was outside the local scan window).'
-  created_at: 2026-12-08T10:00:11.562436721Z
-  modified_at: 2026-12-08T10:00:11.562436721Z
+  created_at: 2026-12-08T10:01:23.008946158Z
+  modified_at: 2026-12-08T10:01:23.008946158Z
+  session_id: 01a254ea-0add-7e42-b0dc-03aec4ecc016
+  harness_version: 2.1.339 (Claude Code)
 history:
 - id: 01a25502-2752-78b3-b0ef-8af02abda867
   author: joe
@@ -57,9 +58,11 @@ history:
   session_id: 01a254f9-abe7-7f93-9fab-3be9024dd1d2
   harness_version: 2.1.339 (Claude Code)
   changes: []
-- id: 01a25518-b22a-7151-8472-5c08025e1b64
+- id: 01a25519-c940-7360-ac44-b431b0157731
   author: aida-auto-bump
-  timestamp: 2026-12-08T10:00:11.562444680Z
+  timestamp: 2026-12-08T10:01:23.008951548Z
+  session_id: 01a254ea-0add-7e42-b0dc-03aec4ecc016
+  harness_version: 2.1.339 (Claude Code)
   changes:
   - field_name: status
     old_value: Draft
@@ -81,4 +84,4 @@ filed_at:
   harness_version: 2.1.339 (Claude Code)
 implementation_info:
   implemented: false
-  completed_at: 2026-12-08T10:00:11.562434147Z
+  completed_at: 2026-12-08T10:01:23.008944776Z
