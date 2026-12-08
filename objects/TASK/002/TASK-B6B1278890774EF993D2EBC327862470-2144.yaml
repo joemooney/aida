@@ -21,7 +21,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T14:42:57.380689577Z
-modified_at: 2026-12-08T02:57:31.934184812Z
+modified_at: 2026-12-08T03:58:23.196616791Z
 req_type: Task
 tags:
 - landing
@@ -286,6 +286,27 @@ comments:
   modified_at: 2026-12-08T02:55:04.719596390Z
   session_id: 01a25372-48bb-7143-a737-3e2f382ed60e
   harness_version: 2.1.339 (Claude Code)
+- id: 01a253cd-748d-7691-a4f2-3b820bd3ec4b
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: b87abf76f958e3bab2545c0a8cd37eec971fa50a. Inspected the origin/main merge-base diff, the integration base, and the pending native-seat patch. The proposed patch is 250 changed lines across five files.
+
+    - AC1 [behavioral-test]: The early mode check in aida-cli-lib/src/main_watch_fix_report.rs:244 precedes the report lock and file reads. The existing isolation test exercises off, rejected queue mode, and ordinary-watch recovery with a report-side failure.
+    - AC2 [behavioral-test]: The report preflights the full two-round scan and samples the uncached budget before individual commit reads. Reserve refusal in both rounds and recovery from a replaced waiting tip are exercised in aida-cli-lib/src/tests/story_2897_fix_report_tests.rs:175 and :263. The existing repeated-failure and cancellation assertions remain.
+    - AC3 [behavioral-test]: Host, tip and saved episode checks remain in aida-cli-lib/src/main_watch_fix_report.rs:269. The report-specific parser attests required pending Actions runs, with workflow ID and commit checks before the pending classification. A clearance requires fresh closing CI or a recorded branch exit. The hold-only row verifies that an empty effective required set cannot clear the report.
+    - AC4 [behavioral-test]: The journal interruption fixture still exercises one due event and one clearance. Report mail and the earlier review findings are outside this slice.
+
+    The deep pass checked exact run identity and status strings, unsigned rate-limit fields, zero and duplicate closing-check rows, newest journal order, and replacement episodes. A previously recorded due event still permits tracking an active episode. Required pending checks without Actions proof and closing CI without usable proof fail closed at the report boundary. The report has no requirement-store or queue mutation and no CI rerun route. The report remains off pending advisor approval.
+
+    Validation passed: targeted report tests (3), main-watch suite (54), CI guards (56), gate-path and command-registry suites (75), and FAST (48 gates). Formatting, the 371-test ratchet manifest, seven structural guard tests, and diff whitespace checks passed. Rust emitted no visibility warning for WatchAttempt. The guard fixes reuse the read-only forge command constructor and name the report-state persistence closure independently of requirement-store saves.
+
+    A temporary verification matrix ran eight tests successfully against the final implementation, then the capped test file was restored byte for byte. It covered exact thresholds, the 1,005/5,000 recovery, closing-proof outcomes and replacement episodes, the five valid Actions statuses and the refusal rows, and tracking with an existing due event. A harness using integration's report step reproduced four CI reads at 1,005/5,000, a hold-only clearance, and repeated failure to reset a removed wait tip. The ordinary integration parser returned Pending for the report's refused status rows.
+  created_at: 2026-12-08T03:58:23.196616791Z
+  modified_at: 2026-12-08T03:58:23.196616791Z
+  session_id: 01a253958fad
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a250f6-2c6c-7c90-85fe-c6d6b66c080c
   author: joe
