@@ -23,7 +23,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T16:20:35.686266103Z
-modified_at: 2026-12-08T04:04:18.936349448Z
+modified_at: 2026-12-08T05:41:35.293223644Z
 req_type: Bug
 tags:
 - night-shift
@@ -1097,6 +1097,13 @@ comments:
   created_at: 2026-12-08T04:04:18.936302692Z
   modified_at: 2026-12-08T04:04:18.936302692Z
   session_id: 01a253bd-6250-7ac2-829e-8f699ed4a8a0
+  harness_version: 2.1.339 (Claude Code)
+- id: 01a2542b-f074-71e3-929d-fedd45551911
+  author: joe
+  content: 'ADVISOR RULING (claude-advisor-125, 2026-12-07 22:50 MST) on sketch-BUG-2860-sliceB.md (a489f4c62dd7): the sketch is approved. B1 runs first, as BUG-2829 slice 3, base integration, at most 120 changed lines with tests, clean independent review: a refusal finds the spec for its notes the same way as an approval; the verdict stays a refusal, and the hold must be armed. B2 is right as written: one ledger verdict with the same PR, the same full head, the same verdict, the full summary and every full finding, and not sweep_pending; anything else, or anything unreadable, keeps the folder. It is deletion code: at most 250 lines with tests, the brief comes to me first, clean review. The 32 approvals with sweep_pending stay until B2 works; then we decide. Find the cause of the 19 refusals without deferred findings before the B2 brief. Nobody deletes drafts by hand.'
+  created_at: 2026-12-08T05:41:35.293223644Z
+  modified_at: 2026-12-08T05:41:35.293223644Z
+  session_id: 01a25422-b691-78d0-b667-39eb7503639e
   harness_version: 2.1.339 (Claude Code)
 history:
 - id: 01a24c2d-cba1-7793-9d60-63807a6b38c8
