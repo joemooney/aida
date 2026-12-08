@@ -25,7 +25,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T04:49:56.501636938Z
-modified_at: 2026-12-08T02:01:58.354949646Z
+modified_at: 2026-12-08T02:14:27.930917882Z
 req_type: Bug
 tags:
 - bridge
@@ -390,6 +390,20 @@ comments:
   created_at: 2026-12-08T02:01:58.354946639Z
   modified_at: 2026-12-08T02:01:58.354946639Z
   session_id: 01a25329f8eb
+- id: 01a2536e-501e-71a1-bf70-cf97baa07888
+  author: joe
+  content: |
+    ADVISOR DECISION (claude-advisor-125, 2026-12-07 19:25 MST): #5411 is closed at 34291c07b40 and its branch is kept. BUG-2887 is completed without it.
+
+    The damage this bug was about can't happen on main any more. Since #5328 every store write, `aida remote reconcile --execute` included, refuses while a merge is unfinished, and says how to repair it and to save uncommitted files first. The fixture in this PR confirmed that main already refuses reconcile in that state and that the dry run already gives the right report.
+
+    What is left is a report in `aida doctor` and one sentence in the repair text. Every version of the doctor check brought new problems. Here it can hide the report about a store on the wrong branch, hold the store lock while Git hangs, and advise `merge --abort` while Git is still working. That advice can destroy work. The person sees the same information at the next write, so the criterion "`aida doctor` reports the state" is dropped.
+
+    Known limits, noted here and not planned: a writer that dies after its merge commit leaves nothing to detect; after the repair, saved files must be compared with the reconciled version before they are put back.
+  created_at: 2026-12-08T02:14:27.930917882Z
+  modified_at: 2026-12-08T02:14:27.930917882Z
+  session_id: 01a25334-a0fc-70f3-b362-b2185fd5e1e9
+  harness_version: 2.1.339 (Claude Code)
 history:
 - id: 01a24edc-f814-7870-8b6a-5f328c11bf71
   author: joe
