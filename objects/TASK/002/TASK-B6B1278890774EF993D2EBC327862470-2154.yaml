@@ -121,12 +121,32 @@ description: |
   ### finding-hash:eaedfdf4
 
   TASK-4337 — Cover intentionally partial Refs slices in the Done-status guidance at aida-core/templates/skills/aida-review.md:1539–1547 and its prompt assertion. An unnumbered Refs slice can satisfy every criterion it claims while the worksheet leaves other criteria open. When the spec was already Done and no completion guard applies, the new prose says Done is correct even though the landing can complete the unfinished spec under db_reconcile.rs:2765–2783. Pinned main a8557bf1bc82 also admitted this landing, so this is a wording follow-up. Ask reviewers to check status when known spec work remains, including explicitly deferred criteria.
+
+
+  ## Unlinked findings from PR-5490
+  Reviewed sha: f30711f55c695a2c6432d6aed7dc5b96a7fbd5b1
+
+  ### finding-hash:190a5fe7
+
+  TASK-4341 ac46e998, “rm -rf <primary> ... is blocked with a plain message.” A completed Bash command using an absolute literal primary checkout operand and a named file descriptor redirection after it, for example a trailing {fd}>/dev/null, uses supported rm options and the redirection is not an rm argument. At lines 613–620 and 630 the lexer marks the brace prefix expandable and feeds it through word() as an argument before it recognizes the redirection. This discards the entire delete instead of refusing it. Pinned main 9555b11c2b4473aabea901a596254aedf5083de5 also allows it. Distinguish Bash redirection prefixes from operand words and cover the case beside the numeric descriptor fixtures.
+
+  ### finding-hash:a2ce8c27
+
+  TASK-4341 ac46e998, “rm -rf <primary> ... is blocked with a plain message.” The claimed root exception applies to paths rm itself skips. Line 715 skips any operand equivalent to the filesystem root even when /bin/rm is BusyBox, which does not implement the default GNU root preservation assumed here. An enclosing deletion can therefore reach a protected checkout while the hook permits the command. Pinned main 9555b11c2b4473aabea901a596254aedf5083de5 also permits it. Restrict the exception to known root-preserving rm behavior. Existing follow-up 041bb06d.
+
+  ### finding-hash:8a5e4686
+
+  TASK-4341 documentation follow-up dc3c6af0. Line 52 in the parity guide and its template says there is one remaining harmless refusal, but the current hook also refuses a symlink with a trailing slash, including when the command would clean a separate file. Update both copies to describe the resolved behavior, or remove the exhaustive count if the symlink refusal remains.
+
+  ### finding-hash:cb6e5ba3
+
+  TASK-4358 ac1c25fb, “If the config exists at the default branch’s commit and can’t be read, or Git can’t say whether it exists, the last check refuses the merge and names the reason.” Without origin/HEAD, if origin/main exists but its commit is unreadable and origin/master resolves with no config, the legacy selector skips origin/main at trusted_config.rs:249–253. landing_policy.rs:580–584 accepts the lower result without its checked resolver, so paired defaults can still let the final check pass. Pinned main 9555b11c2b4473aabea901a596254aedf5083de5 also falls back this way. Use ordered selection that falls through only on proven absence. Existing follow-up 689c7329.
 status: Draft
 priority: Medium
 owner: joe
 feature: Uncategorized
 created_at: 2026-12-08T09:42:39.218543047Z
-modified_at: 2026-12-08T17:39:08.838557015Z
+modified_at: 2026-12-08T18:28:51.661653373Z
 req_type: Task
 tags:
 - carried-finding:PR-5443:531d841d
@@ -153,13 +173,19 @@ tags:
 - carried-finding:PR-5483:56303425
 - carried-finding:PR-5483:de4c1c93
 - carried-finding:PR-5483:eaedfdf4
+- carried-finding:PR-5490:190a5fe7
+- carried-finding:PR-5490:8a5e4686
+- carried-finding:PR-5490:a2ce8c27
+- carried-finding:PR-5490:cb6e5ba3
 - carried-from:PR-5443
 - carried-from:PR-5451
 - carried-from:PR-5467
 - carried-from:PR-5473
 - carried-from:PR-5482
 - carried-from:PR-5483
+- carried-from:PR-5490
 - finding-hash:18a8e0e5
+- finding-hash:190a5fe7
 - finding-hash:1c95b721
 - finding-hash:2449792b
 - finding-hash:29384c01
@@ -173,9 +199,12 @@ tags:
 - finding-hash:661e57dc
 - finding-hash:7e2e21f0
 - finding-hash:821e508b
+- finding-hash:8a5e4686
 - finding-hash:9773fac3
 - finding-hash:a0d9c7c3
+- finding-hash:a2ce8c27
 - finding-hash:c245e93b
+- finding-hash:cb6e5ba3
 - finding-hash:cb8f4201
 - finding-hash:d0c1db39
 - finding-hash:d7a73543
@@ -189,6 +218,7 @@ tags:
 - from-review:PR-5473
 - from-review:PR-5482
 - from-review:PR-5483
+- from-review:PR-5490
 - kind:finding-sweep
 history:
 - id: 01a2551a-2d2f-7503-9bd8-b5554ab4ad82
@@ -221,6 +251,11 @@ history:
   author: joe
   timestamp: 2026-12-08T17:39:11.696773657Z
   session_id: 01a256b8b644
+  changes: []
+- id: 01a256ea-7085-7723-ba3e-10c149fa5491
+  author: joe
+  timestamp: 2026-12-08T18:28:54.533325761Z
+  session_id: 01a256e6eb26
   changes: []
 filed_at:
   code_sha: 7de4e4e6bc680fcff13cae4506c0ea5ace2a907b
