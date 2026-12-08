@@ -1083,6 +1083,13 @@ comments:
   modified_at: 2026-12-08T18:21:34.557109176Z
   session_id: 01a256a0-a452-71d2-a679-c6ef6369bd94
   harness_version: 2.1.339 (Claude Code)
+- id: 01a256ee-ff3a-7441-87d3-1ec7c377857d
+  author: aida-auto-bump
+  content: |-
+    [aida:refs-landing] 9555b11c2b44
+    A reference merge (commit 9555b11c2b44, `(Refs BUG-2841)`) landed while this spec was In Progress, so it stays open: a reference completes only a spec the implementer marked Done. If the merged work finished it, mark it Done or Completed; otherwise the remaining slices keep it open.
+  created_at: 2026-12-08T18:33:53.210695489Z
+  modified_at: 2026-12-08T18:33:53.210695489Z
 - id: 01a256f0-74ae-7972-97c0-60a46ab60bb9
   author: aida-auto-bump
   content: |-
