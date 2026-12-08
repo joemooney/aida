@@ -21,7 +21,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T14:42:57.380689577Z
-modified_at: 2026-12-08T07:44:57.895420179Z
+modified_at: 2026-12-08T09:02:10.751053743Z
 req_type: Task
 tags:
 - landing
@@ -464,6 +464,13 @@ comments:
   content: 'ADVISOR SIGNOFF (2026-12-08 00:50 MST) of brief-TASK-4350-s3a-v2.md, sha256 c7e3e8387d04, with one change: the limit is 400 changed lines, tests included, not 280. The list of old episodes and its tests need the room. The old brief 05e3443bf7f7 must not start. s3b (f3892582f71b) stays as signed. The report stays off until s3a and s3b are on main.'
   created_at: 2026-12-08T07:44:57.895420179Z
   modified_at: 2026-12-08T07:44:57.895420179Z
+  session_id: 01a25499-4671-7913-8d76-503f53c28c2a
+  harness_version: 2.1.339 (Claude Code)
+- id: 01a254e3-95f3-7ca1-a16f-6aa8537b143d
+  author: joe
+  content: 'ADVISOR RULING (claude-advisor-125, 2026-12-08 02:10 MST), from the review of #5439 (promotion 118b) at bafa09a0c61; the full note is on that PR. New: report_core_budget reads the answer of ''gh api rate_limit'' without a size limit; main''s probe has 64 KiB for each stream. It goes into slice s3b: the same limit as main''s probe, still a fresh query, and a test with an answer that is too large (then: budget unknown). s3b may have 280 changed lines instead of 240. Integration makes the new brief version and sends me the checksum. The 0-second duration and the old red that is never cleared are in s3a as signed. The report stays off until both are on main.'
+  created_at: 2026-12-08T09:02:10.751053743Z
+  modified_at: 2026-12-08T09:02:10.751053743Z
   session_id: 01a25499-4671-7913-8d76-503f53c28c2a
   harness_version: 2.1.339 (Claude Code)
 history:
