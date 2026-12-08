@@ -148,6 +148,93 @@ fn bug2892_partial_inbox_process_exit() {
 
 // trace:BUG-2892 | ai:codex
 #[test]
+fn bug2892_inbox_groups_unchecked_receipts_without_marking() {
+    let fx = Fixture::new();
+    let run = |args: &[&str], code| {
+        let mut cmd = Command::new(env!("CARGO_BIN_EXE_aida"));
+        fx.env(&mut cmd);
+        let out = cmd.env("AIDA_USER", "reader").args(args).output().unwrap();
+        assert_eq!(out.status.code(), Some(code), "{}", text(&out));
+        String::from_utf8(out.stdout).unwrap()
+    };
+    let inbox = |flags: &[&str], code| {
+        let mut args = vec!["mailbox", "inbox"];
+        args.extend_from_slice(flags);
+        run(&args, code)
+    };
+    let local = fx.root.join(".aida/mailbox");
+    let receipts = local.join(".read-receipts/reader");
+    std::fs::create_dir_all(&receipts).unwrap();
+    let put = |id: &str, timestamp| {
+        let message = serde_json::json!({
+            "id": id, "thread_id": id, "from": "sender",
+            "to": {"kind": "agent", "agent": "reader"},
+            "timestamp": timestamp, "body": format!("fixture {id}"),
+        });
+        std::fs::write(local.join(format!("{id}.json")), message.to_string()).unwrap();
+    };
+    let heading = "May already be read (receipts could not be checked)";
+    put("mail00", 1);
+    let receipt = receipts.join("mail00.txt");
+    std::fs::write(&receipt, "bad receipt").unwrap();
+    for (flags, code) in [
+        (&[][..], 37),
+        (&["--unread"][..], 37),
+        (&["--peek"][..], 0),
+        (&["reader"][..], 37),
+    ] {
+        let output = inbox(flags, code);
+        let (summary, group) = output.split_once(&format!("{heading} (1)\n")).unwrap();
+        assert!(summary.contains("no mail confirmed unread for reader"));
+        assert!(summary.contains("mail view partial"));
+        assert!(group.contains("fixture mail00"));
+    }
+    for flags in [&["--archived"][..], &["--all"][..], &["other"][..]] {
+        assert!(!inbox(flags, 0).contains(heading));
+    }
+    assert!(!inbox(&["--archived"], 0).contains("mail00"));
+    assert!(!run(&["mailbox", "notice"], 0).contains("mail00"));
+
+    put("certain", 2);
+    let mixed = inbox(&["--unread"], 37);
+    let (normal, group) = mixed.split_once(&format!("{heading} (1)\n")).unwrap();
+    assert!(normal.lines().next().unwrap().ends_with(" (1)"));
+    assert!(normal.contains("fixture certain"));
+    assert!(!normal.contains("fixture mail00"));
+    let (rows, _) = group.split_once("not marked read").unwrap();
+    assert!(rows.contains("fixture mail00") && !rows.contains("fixture certain"));
+    std::fs::remove_file(receipt).unwrap();
+    let recovered = inbox(&["--unread"], 0);
+    assert!(recovered.lines().next().unwrap().ends_with(" (2)"));
+    assert!(recovered.contains("fixture mail00"));
+    assert!(!recovered.contains(heading));
+
+    for n in 1..=22 {
+        let id = format!("mail{n:02}");
+        put(&id, (n + 1) / 2);
+        std::fs::write(receipts.join(format!("{id}.txt")), "bad receipt").unwrap();
+    }
+    let capped = inbox(&["--peek", "--unread"], 0);
+    let (_, group) = capped.split_once(&format!("{heading} (22)\n")).unwrap();
+    let (rows, _) = group.split_once("  and 2 more\n").unwrap();
+    let shown: Vec<_> = rows
+        .lines()
+        .map(|row| row.split_once("fixture ").unwrap().1.to_string())
+        .collect();
+    let expected: Vec<_> = (2..=11)
+        .rev()
+        .flat_map(|pair| {
+            [
+                format!("mail{:02}", 2 * pair - 1),
+                format!("mail{:02}", 2 * pair),
+            ]
+        })
+        .collect();
+    assert_eq!(shown, expected);
+}
+
+// trace:BUG-2892 | ai:codex
+#[test]
 fn bug2892_empty_unread_with_truncated_history() {
     let fx = Fixture::new();
     let local = fx.root.join(".aida/mailbox");

@@ -33,6 +33,7 @@ struct Fake {
     /// 0-based indices of reads that fail.
     failing_reads: Vec<usize>,
     reads: usize,
+    on_first_read: Option<Box<dyn FnOnce()>>,
     /// Runs on every write (e.g. to break the config file mid-change).
     on_write: Option<Box<dyn FnMut()>>,
 }
@@ -41,6 +42,9 @@ impl Protection for Fake {
     fn read(&mut self) -> Result<Required> {
         let n = self.reads;
         self.reads += 1;
+        if let Some(hook) = self.on_first_read.take() {
+            hook();
+        }
         if self.failing_reads.contains(&n) {
             bail!("read {n} timed out");
         }
@@ -651,6 +655,214 @@ fn commit_landing(dir: &Path, body: &str) {
     std::fs::write(dir.join(".aida/config.toml"), body).unwrap();
     git(dir, &["add", "."]);
     git(dir, &["commit", "-q", "-m", "landing"]);
+}
+
+fn task_2153_repo(config: Option<&str>) -> (tempfile::TempDir, std::path::PathBuf) {
+    let temp = tempfile::tempdir().unwrap();
+    let root = temp.path().canonicalize().unwrap();
+    git(&root, &["init", "-q", "--bare", "-b", "main", "origin.git"]);
+    git(&root, &["init", "-q", "-b", "main", "source"]);
+    let source = root.join("source");
+    git(&source, &["config", "user.email", "t@example.com"]);
+    git(&source, &["config", "user.name", "T"]);
+    if let Some(body) = config {
+        commit_landing(&source, body);
+    } else {
+        git(&source, &["commit", "--allow-empty", "-m", "empty"]);
+    }
+    git(&source, &["push", "-q", "../origin.git", "main"]);
+    git(&root, &["clone", "-q", "origin.git", "repo"]);
+    (temp, root.join("repo"))
+}
+
+fn task_2153_assert_config_refusal(repo: &Path, mode: LandingMode, reason: &str) {
+    let path = repo.join(".aida/config.toml");
+    let before = std::fs::read(&path).unwrap();
+    for mode in [Some(mode), None] {
+        let mut fake = Fake::default();
+        let mut repaired = false;
+        let err = apply_bound_mode(
+            repo,
+            &actor(),
+            "main",
+            mode,
+            &mut fake,
+            || repaired = true,
+            &mut || Ok(()),
+        )
+        .expect_err(reason);
+        let message = format!("{err:#}");
+        assert!(message.contains(reason), "{mode:?}: {message}");
+        assert!(message.contains("default branch `main`"), "{message}");
+        assert!(message.contains("nothing was changed"), "{message}");
+        assert!(
+            message.to_lowercase().contains("repair .aida/config.toml"),
+            "{message}"
+        );
+        assert!(!message.contains("using"), "{message}");
+        assert!(!message.contains("merger"), "{message}");
+        assert_eq!(fake.reads, 0);
+        assert!(fake.writes.is_empty());
+        assert!(!repaired);
+        assert!(!repo.join(AUDIT).exists());
+        assert_eq!(std::fs::read(&path).unwrap(), before);
+    }
+}
+
+#[test]
+fn task_2153_unreadable_config_refuses() {
+    let (_temp, repo) = task_2153_repo(Some("[landing]\nmode = \"review-gated\"\n"));
+    let run = |args: &[&str]| {
+        crate::test_git::git_command()
+            .current_dir(&repo)
+            .args(args)
+            .output()
+            .unwrap()
+    };
+    let blob = run(&["rev-parse", "HEAD:.aida/config.toml"]);
+    assert!(blob.status.success(), "{blob:?}");
+    let blob = std::str::from_utf8(&blob.stdout).unwrap().trim();
+    std::fs::remove_file(repo.join(".git/objects").join(&blob[..2]).join(&blob[2..])).unwrap();
+    assert!(!run(&["cat-file", "-e", blob]).status.success());
+    let listed = run(&["ls-tree", "--name-only", "HEAD", "--", ".aida/config.toml"]);
+    assert!(listed.status.success(), "{listed:?}");
+    assert_eq!(listed.stdout, b".aida/config.toml\n");
+    task_2153_assert_config_refusal(&repo, LandingMode::ReviewGated, "cannot be read");
+}
+
+#[test]
+fn task_2153_malformed_config_refuses() {
+    let (_temp, repo) = task_2153_repo(Some("[landing\n"));
+    task_2153_assert_config_refusal(&repo, LandingMode::ReviewGated, "does not parse");
+}
+
+#[test]
+fn task_2153_invalid_mode_refuses() {
+    let (_temp, repo) = task_2153_repo(Some("[landing]\nmode = \"unknown\"\n"));
+    task_2153_assert_config_refusal(
+        &repo,
+        LandingMode::ReviewGated,
+        "`[landing] mode` is not valid",
+    );
+}
+
+#[test]
+fn task_2153_absent_config_uses_defaults() {
+    let (_temp, repo) = task_2153_repo(None);
+    let policy = bound_policy(&repo, "main").unwrap();
+    assert_eq!(policy.mode, LandingMode::CiGated);
+    assert_eq!(policy.ci_gated_checks, CI);
+    assert_eq!(policy.review_gated_checks, REVIEW);
+    assert!(policy.warnings.is_empty());
+}
+
+#[test]
+fn task_2153_forge_preflight_preserves_checkout_config() {
+    let body = "[forge]\nprovider = \"pure-git\"\n";
+    let (_temp, repo) = task_2153_repo(Some(body));
+    git(
+        &repo,
+        &["config", "remote.origin.url", "https://github.com/o/r"],
+    );
+    require_github(&repo).unwrap();
+    let path = repo.join(".aida/config.toml");
+    assert_eq!(std::fs::read_to_string(path).unwrap(), body);
+}
+
+fn task_2153_custom_checks_reach_the_forge(mode: Option<LandingMode>, selected: &str, other: &str) {
+    let body = format!(
+        "[forge]\nprovider = \"pure-git\"\n[landing]\nmode = \"review-gated\"\nmerger = false\n\
+         [landing.required_checks]\n{selected} = [\"merge-hold-gate\", \"project lint\"]\n{other} = []\n"
+    );
+    let (_temp, repo) = task_2153_repo(Some(&body));
+    let path = repo.join(".aida/config.toml");
+    let repaired_body = body.replace("pure-git", "github");
+    let mut repair_calls = 0;
+    let mut fake = forge(vec![], vec![]);
+    fake.now.push(Check::new("project lint", AppBinding::Any));
+    let read_path = path.clone();
+    let expected_before_read = repaired_body.clone();
+    fake.on_first_read = Some(Box::new(move || {
+        assert_eq!(
+            std::fs::read_to_string(read_path).unwrap(),
+            expected_before_read
+        );
+    }));
+    let (from, done) = apply_bound_mode(
+        &repo,
+        &actor(),
+        "main",
+        mode,
+        &mut fake,
+        || {
+            repair_calls += 1;
+            git(
+                &repo,
+                &["config", "remote.origin.url", "https://github.com/o/r"],
+            );
+            crate::forge::resolve_forge_kind(&repo);
+        },
+        &mut || Ok(()),
+    )
+    .unwrap();
+    assert_eq!(repair_calls, 1);
+    assert_eq!(from, LandingMode::ReviewGated);
+    assert_eq!(done.outcome, Outcome::Applied);
+    assert_eq!(fake.writes, [any(&["merge-hold-gate", "project lint"])]);
+    let lines = audit_lines(&repo);
+    assert_eq!(lines.len(), 2, "{lines:?}");
+    assert_eq!(lines[0]["phase"], "attempt");
+    assert_eq!(lines[1]["phase"], "outcome");
+    assert_eq!(lines[1]["outcome"], "applied");
+    let after = std::fs::read_to_string(path).unwrap();
+    match mode {
+        Some(mode) => {
+            assert_eq!(lines[0]["action"], "set");
+            let config: toml::Value = after.parse().unwrap();
+            assert_eq!(config["landing"]["mode"].as_str(), Some(mode.as_str()));
+            assert_eq!(config["forge"]["provider"].as_str(), Some("github"));
+        }
+        None => {
+            assert_eq!(lines[0]["action"], "reconcile");
+            assert_eq!(after, repaired_body);
+        }
+    }
+}
+
+#[test]
+fn task_2153_set_repairs_forge_and_uses_selected_checks() {
+    task_2153_custom_checks_reach_the_forge(Some(LandingMode::CiGated), "ci_gated", "review_gated");
+}
+
+#[test]
+fn task_2153_reconcile_repairs_forge_and_uses_selected_checks() {
+    task_2153_custom_checks_reach_the_forge(None, "review_gated", "ci_gated");
+}
+
+#[test]
+fn task_2153_invalid_selected_checks_refuse() {
+    for (mode, key) in [
+        (LandingMode::CiGated, "ci_gated"),
+        (LandingMode::ReviewGated, "review_gated"),
+    ] {
+        for (config, reason) in [
+            (
+                "required_checks = []".to_owned(),
+                "`[landing] required_checks`".to_owned(),
+            ),
+            (
+                format!("[landing.required_checks]\n{key} = []"),
+                format!("`[landing] required_checks.{key}`"),
+            ),
+        ] {
+            let body = format!(
+                "[landing]\nmode = \"{}\"\nmerger = false\n{config}\n",
+                mode.as_str()
+            );
+            let (_temp, repo) = task_2153_repo(Some(&body));
+            task_2153_assert_config_refusal(&repo, mode, &reason);
+        }
+    }
 }
 
 /// The policy a mutation decides under is fetched from the live default
