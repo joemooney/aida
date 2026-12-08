@@ -18,7 +18,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T20:38:21.516672412Z
-modified_at: 2026-12-08T03:43:10.127052844Z
+modified_at: 2026-12-08T03:50:46.745452409Z
 req_type: Task
 relationships:
 - rel_type: Child
@@ -61,8 +61,10 @@ comments:
     The adversarial pass checked case-sensitive Git path matches, raw Rust identifiers, comments and string literals, JSON step names, zero and multiple candidates, all runs on the final commit, unmatched SHAs, and cleanup on early stop. The changed gate path can only request train CI for more paths. The caller check is test-only, and the reader has no production entry point in this slice. No grant, lease, mandate or transport boundary is modified. The streaming process uses Linux coreutils timeout. Other CI inputs outside the approved path list include proto/aida.proto and aida-cli/tests/bug_1934_bwrap_presenter.rs.
 
     The first integrated run found invalid line-based stripping and unavailable Git index access in the lane. The patch now uses parsed test regions and a workspace-member fallback. The revised scanner passed the import table and all six candidate production sources in an isolated harness. The inventory harness passed with Git and with simulated Git failure. Formatting, the 372-test ratchet inventory, the seven structural selection tests, and the 56 dependency-light guards passed. Final lane verification is in progress.
+
+    The revised diff passed all 48 FAST gates. BUG-DELL1-025 records two reproduced edges for slice 2: an import on the same line as a test item can be excluded with that item, and a qualified path in a macro string can produce a false positive. Resolve both before widening the caller allowlist.
   created_at: 2026-12-08T03:43:10.127052844Z
-  modified_at: 2026-12-08T03:43:10.127052844Z
+  modified_at: 2026-12-08T03:50:46.745452271Z
   session_id: 01a253a80508
   harness_version: codex-cli 0.167.0
 history:
@@ -94,6 +96,12 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a253c6-9f51-7231-9dbc-20f6de81ec9b
+  author: dirtlab
+  timestamp: 2026-12-08T03:50:55.569725429Z
+  session_id: 01a253a80508
+  harness_version: codex-cli 0.167.0
+  changes: []
 filed_at:
   code_sha: c2bc8422e402933027153515462574c3fd21aac2
   branch: integration
