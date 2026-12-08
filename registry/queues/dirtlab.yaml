@@ -1330,5 +1330,6 @@
   requirement_id: 01a25356-9653-7960-8306-e9988b8b3ebf
   position: 2817000
   added_by: dirtlab
+  note: 'deferred: disk below floor at 2026-12-08T02:59:20Z'
   added_at: 2026-12-08T02:59:05.028563545Z
   for_role: implementer
