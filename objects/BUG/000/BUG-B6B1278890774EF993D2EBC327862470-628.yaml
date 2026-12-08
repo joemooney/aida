@@ -23,7 +23,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T21:57:03.193949574Z
-modified_at: 2026-12-08T01:10:25.861710908Z
+modified_at: 2026-12-08T01:40:24.782491137Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:cc56fb99
@@ -132,6 +132,12 @@ comments:
   modified_at: 2026-12-08T01:10:25.861710908Z
   session_id: 01a25328e19e
   harness_version: codex-cli 0.167.0
+- id: 01a2534f-224e-7b41-a196-d699fd963c11
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `bug-2894-watch-host-r3` at head `9ba9bd1f479550f14b3ea71b0eaf1e944e0b08cc`.'
+  created_at: 2026-12-08T01:40:24.782486373Z
+  modified_at: 2026-12-08T01:40:24.782486373Z
+  session_id: 01a25328e19e
 history:
 - id: 01a2528d-5b2f-7800-bad3-33b3f876e34e
   author: joe
