@@ -18,7 +18,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T20:38:21.516672412Z
-modified_at: 2026-12-08T03:50:46.745452409Z
+modified_at: 2026-12-08T03:59:45.018329603Z
 req_type: Task
 relationships:
 - rel_type: Child
@@ -60,11 +60,13 @@ comments:
 
     The adversarial pass checked case-sensitive Git path matches, raw Rust identifiers, comments and string literals, JSON step names, zero and multiple candidates, all runs on the final commit, unmatched SHAs, and cleanup on early stop. The changed gate path can only request train CI for more paths. The caller check is test-only, and the reader has no production entry point in this slice. No grant, lease, mandate or transport boundary is modified. The streaming process uses Linux coreutils timeout. Other CI inputs outside the approved path list include proto/aida.proto and aida-cli/tests/bug_1934_bwrap_presenter.rs.
 
-    The first integrated run found invalid line-based stripping and unavailable Git index access in the lane. The patch now uses parsed test regions and a workspace-member fallback. The revised scanner passed the import table and all six candidate production sources in an isolated harness. The inventory harness passed with Git and with simulated Git failure. Formatting, the 372-test ratchet inventory, the seven structural selection tests, and the 56 dependency-light guards passed. Final lane verification is in progress.
+    The first integrated run found invalid line-based stripping and unavailable Git index access in the lane. The patch now uses parsed test regions and a workspace-member fallback. The revised scanner passed the import table and all six candidate production sources in an isolated harness. The inventory harness passed with Git and with simulated Git failure. Formatting, the 372-test ratchet inventory, the seven structural selection tests, and the 56 dependency-light guards passed.
 
     The revised diff passed all 48 FAST gates. BUG-DELL1-025 records two reproduced edges for slice 2: an import on the same line as a test item can be excluded with that item, and a qualified path in a macro string can produce a false positive. Resolve both before widening the caller allowlist.
+
+    Final lane Cargo results on the reviewed patch: targeted suite 13 passed, CLI guard and targeted suite 88 passed, and aida-ci-guards 56 passed. All finished with exit 0.
   created_at: 2026-12-08T03:43:10.127052844Z
-  modified_at: 2026-12-08T03:50:46.745452271Z
+  modified_at: 2026-12-08T03:59:45.018329434Z
   session_id: 01a253a80508
   harness_version: codex-cli 0.167.0
 history:
@@ -99,6 +101,12 @@ history:
 - id: 01a253c6-9f51-7231-9dbc-20f6de81ec9b
   author: dirtlab
   timestamp: 2026-12-08T03:50:55.569725429Z
+  session_id: 01a253a80508
+  harness_version: codex-cli 0.167.0
+  changes: []
+- id: 01a253ce-b8c1-7f81-bdee-940f692cac1e
+  author: dirtlab
+  timestamp: 2026-12-08T03:59:46.369841777Z
   session_id: 01a253a80508
   harness_version: codex-cli 0.167.0
   changes: []
