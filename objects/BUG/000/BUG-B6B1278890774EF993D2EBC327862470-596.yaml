@@ -8,7 +8,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T23:28:11.640918614Z
-modified_at: 2026-12-08T20:26:32.909194599Z
+modified_at: 2026-12-08T21:38:54.422571760Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:02b956b6
@@ -632,6 +632,31 @@ comments:
   modified_at: 2026-12-08T19:32:23.862985459Z
   session_id: 01a25713-bcbd-7133-ae6f-6c511974a773
   harness_version: 2.1.339 (Claude Code)
+- id: 01a25798-63a5-7fa1-b80b-d3219c8e5c66
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD 2137222bab on bug-2839-a2-session-field. The merge-base diff is empty before native publication. Reviewed all 400 working-tree lines and checked that there were no untracked additions. The complete specification's addressing and reply-routing criteria belong to Part B.
+
+    - Source and history byte limits [evidence: behavioral-test]. The boundary fixture uses two stored stamps, derives the writer's 94-byte delta, charges the malformed stamp, and checks one added body byte in both totals. Retirement uses the same source reader. The mixed-version fixture checks preservation and verifies that a body difference still refuses (aida-core/src/mailbox_logical_tests.rs:562 and :632).
+    - Live row multiplicity [evidence: behavioral-test]. The CLI send fixture runs under a synthetic nearest harness, reads the stamp from a persisted message, and adds a live duplicate row without a handle. Sender stamping then returns no value (aida-cli-lib/src/mailbox_cmd.rs:2533).
+    - Native session binding [evidence: behavioral-test]. The same row yields different stamps across two matching native conversations. A missing or stale caller ID and an unrelated process yield no stamp (aida-core/src/mailbox_identity_tests.rs:185).
+    - Structural coverage [evidence: configuration-validation]. The source inventory names each newly added behavioral test that the structural guard requires (scripts/ci-structural-exclusions.json:502). The vendor literal inventory removes three entries because the existing profiles supply the same vendor spellings and ordering.
+
+    ### Deep-pass findings
+
+    1. The producer and decoder agree on the session prefix and the exact lowercase hexadecimal alphabet. The file cap is shared with the writer and the 94-byte wire delta is derived by the fixture.
+    2. Missing stamps decode as absent. Non-string and malformed values also decode as absent and spend the source byte budget. Invalid envelopes still report over-budget first when they exceed it.
+    3. The tests cover zero or multiple live rows, a duplicate with no handle, and three replicas in multiple orders. Distinct valid replica values leave the stamp absent.
+    4. Retirement compares all existing message fields and still verifies the exact canonical bytes before synchronizing them. Older aida binaries still count stamp bytes.
+    5. The metadata supplies no recipient or acknowledgment authority. The send fixture and the unowned-process case exercise refusal to stamp, and the reply fixture checks destination and threading with and without a parent stamp.
+
+    All four mutation probes failed at the expected assertions. The working-tree patch matched byte-for-byte after restoration. The final core suite passed 340 tests and the final CLI verified-send regression passed in both the parent and child. The broader CLI suite passed 488 tests, the CLI gate suite passed 79, and the source guards passed 56. The workspace all-targets check, all 48 FAST gates, the structural exclusions, formatting, diff hygiene and the 379-test ratchet manifest also passed.
+  created_at: 2026-12-08T21:38:54.422571760Z
+  modified_at: 2026-12-08T21:38:54.422571760Z
+  session_id: 01a25755777a
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a24892-de7b-7c52-986e-6e3ae99b116b
   author: joe
