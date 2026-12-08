@@ -6,3 +6,9 @@ last_by:
   vendor: claude
 result: done
 note: 'Open PRs checked 13:48 MST: each has a ruling, a lane or a reviewer.'
+due_since: 2026-12-08T21:11:28.204479478Z
+due_reason: on CronJobFailed:stalled-reviews
+due_failure:
+  trip_id: stalled-reviews@2026-12-08T21:05:14.981157055Z
+  job: stalled-reviews
+  error: 'exit 1: '
