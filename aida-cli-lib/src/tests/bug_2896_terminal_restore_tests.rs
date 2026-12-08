@@ -7,6 +7,33 @@ use std::os::unix::process::CommandExt;
 use std::process::Command;
 use std::ptr::null_mut;
 
+thread_local! {
+    static TAKEOVER: std::cell::Cell<Option<(bool, RawFd, libc::pid_t)>> = const { std::cell::Cell::new(None) };
+    static SHORT_WRITE: std::cell::Cell<Option<(usize, bool)>> = const { std::cell::Cell::new(None) };
+}
+
+pub(super) fn before_call(writing: bool) {
+    if let Some((at_write, fd, owner)) = TAKEOVER.get() {
+        if at_write == writing {
+            assert!(fd >= 0, "background restore attempted a terminal operation");
+            assert_eq!(unsafe { libc::tcsetpgrp(fd, owner) }, 0);
+            TAKEOVER.set(None);
+        }
+    }
+}
+
+pub(super) fn write_reset(fd: RawFd, bytes: &[u8]) -> Option<isize> {
+    let (calls, stalled) = SHORT_WRITE.get()?;
+    SHORT_WRITE.set(Some((calls + 1, stalled)));
+    Some(if calls == 1 || (stalled && calls > 1) {
+        unsafe { *libc::__errno_location() = libc::EAGAIN };
+        -1
+    } else {
+        let len = if calls == 0 { 2 } else { bytes.len() };
+        unsafe { libc::write(fd, bytes.as_ptr().cast(), len) }
+    })
+}
+
 #[cfg(target_os = "linux")]
 #[test]
 fn bug_2896_terminal_restore() -> io::Result<()> {
@@ -16,13 +43,22 @@ fn bug_2896_terminal_restore() -> io::Result<()> {
         assert_ne!(unsafe { libc::tcgetpgrp(0) }, unsafe { libc::getpgrp() });
         let previous = unsafe { libc::signal(libc::SIGTTOU, libc::SIG_DFL) };
         assert_ne!(previous, libc::SIG_ERR);
-        let guard = TerminalRestore::capture(codex, 0, 1).unwrap();
+        let mut guard = TerminalRestore::capture(codex, 0, 1).unwrap();
+        guard.saved.c_lflag ^= libc::ECHO;
+        TAKEOVER.set(Some((false, -1, 0)));
         guard.after_exit(ExitStatus::from_raw(libc::SIGTERM));
         return Ok(());
     }
+    if let Some(case) = env.get("BUG_2896_RACE") {
+        let master = env
+            .get("BUG_2896_MASTER")
+            .and_then(|fd| fd.to_str()?.parse().ok())
+            .unwrap();
+        return takeover(case.to_str().unwrap(), master);
+    }
     if env.get("BUG_2896_PTY").is_none() {
         let status = Command::new("timeout")
-            .args(["-s", "KILL", "2"])
+            .args(["-s", "KILL", "10"])
             .arg(format!("/proc/{}/exe", std::process::id()))
             .args([
                 "--exact",
@@ -109,6 +145,32 @@ fn bug_2896_terminal_restore() -> io::Result<()> {
             assert_eq!(unsafe { libc::tcflow(fd, libc::TCOON) }, 0);
         }
     }
+    let status = ExitStatus::from_raw(libc::SIGTERM);
+    for stalled in [false, true] {
+        let guard = TerminalRestore::capture(codex, fd, fd).unwrap();
+        let mut raw = guard.saved;
+        unsafe { libc::cfmakeraw(&mut raw) };
+        assert_eq!(unsafe { libc::tcsetattr(fd, libc::TCSANOW, &raw) }, 0);
+        SHORT_WRITE.set(Some((0, stalled)));
+        let start = Instant::now();
+        guard.after_exit(status);
+        SHORT_WRITE.set(None);
+        let len = if stalled { 2 } else { RESET.len() };
+        assert!(!stalled || start.elapsed() >= Duration::from_millis(240));
+        assert_eq!(state(), cooked);
+        assert_eq!(drain(&mut master), RESET.as_bytes()[..len]);
+    }
+    for case in ["setattr", "write", "ignored"] {
+        let result = Command::new("timeout")
+            .args(["-s", "KILL", "10"])
+            .arg(format!("/proc/{}/exe", std::process::id()))
+            .args(["--exact", std::thread::current().name().unwrap()])
+            .env("BUG_2896_RACE", case)
+            .env("BUG_2896_MASTER", master.as_raw_fd().to_string())
+            .stdin(tty())
+            .status()?;
+        assert!(result.success(), "{case} takeover: {result}");
+    }
     let enabled = "\x1b[?1049h\x1b[?2026h\x1b[?1000h\x1b[?2004h";
     let expected = b"\x1b[?2026l\x1b[?1006l\x1b[?1015l\x1b[?1003l\x1b[?1002l\x1b[?1000l\x1b[?1049l\x1b[<1u\x1b[>4;0m\x1b[?2004l\x1b[?1004l\x1b[0 q\x1b[?25h";
     let other = profile(LaunchVendor::Claude).restore_terminal_on_signal;
@@ -136,7 +198,7 @@ fn bug_2896_terminal_restore() -> io::Result<()> {
         assert_eq!(&state(), if restores { &cooked } else { &raw });
     }
     let status = Command::new("timeout")
-        .args(["-s", "KILL", "2"])
+        .args(["-s", "KILL", "10"])
         .arg(format!("/proc/{}/exe", std::process::id()))
         .args(["--exact", std::thread::current().name().unwrap()])
         .env("BUG_2896_BG", "1")
@@ -146,5 +208,51 @@ fn bug_2896_terminal_restore() -> io::Result<()> {
         .status()?;
     assert!(status.success(), "background restore probe: {status}");
     assert!(!drain(&mut master).windows(8).any(|b| b == b"\x1b[?2026l"));
+    Ok(())
+}
+
+fn takeover(case: &str, master: RawFd) -> io::Result<()> {
+    let owner = unsafe { libc::tcgetpgrp(0) };
+    let mut mask = unsafe { std::mem::zeroed() };
+    let blocked = case == "ignored";
+    let action = [libc::SIG_DFL, libc::SIG_IGN][usize::from(blocked)];
+    unsafe {
+        libc::sigemptyset(&mut mask);
+        libc::sigaddset(&mut mask, libc::SIGTTOU);
+    }
+    let set_mask = |how, old| unsafe { libc::pthread_sigmask(how, &mask, old) };
+    assert_eq!(set_mask(libc::SIG_BLOCK, null_mut()), 0);
+    assert_eq!(unsafe { libc::setpgid(0, 0) }, 0);
+    assert_eq!(unsafe { libc::tcsetpgrp(0, libc::getpgrp()) }, 0);
+    if !blocked {
+        assert_eq!(set_mask(libc::SIG_UNBLOCK, null_mut()), 0);
+    }
+    assert_ne!(
+        unsafe { libc::signal(libc::SIGTTOU, action) },
+        libc::SIG_ERR
+    );
+    let original = settings(0).unwrap();
+    let mut saved = original;
+    saved.c_lflag |= libc::TOSTOP;
+    assert_eq!(unsafe { libc::tcsetattr(0, libc::TCSANOW, &saved) }, 0);
+    let guard = TerminalRestore::capture(true, 0, 0).unwrap();
+    let mut raw = saved;
+    unsafe { libc::cfmakeraw(&mut raw) };
+    assert_eq!(unsafe { libc::tcsetattr(0, libc::TCSANOW, &raw) }, 0);
+    TAKEOVER.set(Some((case == "write", 0, owner)));
+    guard.after_exit(ExitStatus::from_raw(libc::SIGTERM));
+    assert!(TAKEOVER.get().is_none());
+    unsafe {
+        let (mut observed, mut current) = (std::mem::zeroed(), std::mem::zeroed());
+        assert_eq!(libc::sigaction(libc::SIGTTOU, null_mut(), &mut observed), 0);
+        assert_eq!(observed.sa_sigaction, action);
+        assert_eq!(set_mask(libc::SIG_BLOCK, &mut current), 0);
+        assert_eq!(libc::sigismember(&current, libc::SIGTTOU) == 1, blocked);
+        let expected = if case == "write" { saved } else { raw };
+        assert_eq!(settings(0).unwrap().c_lflag, expected.c_lflag);
+        let read = File::from_raw_fd(master).read(&mut [0]);
+        assert_eq!(read.unwrap_err().kind(), io::ErrorKind::WouldBlock);
+        assert_eq!(libc::tcsetattr(0, libc::TCSANOW, &original), 0);
+    }
     Ok(())
 }
