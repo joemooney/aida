@@ -15,7 +15,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T04:44:45.530542905Z
-modified_at: 2026-12-08T09:25:23.177133868Z
+modified_at: 2026-12-08T09:32:57.775044675Z
 req_type: Task
 relationships:
 - rel_type: Child
@@ -194,6 +194,27 @@ comments:
   created_at: 2026-12-08T09:25:23.177126339Z
   modified_at: 2026-12-08T09:25:23.177126339Z
   session_id: 01a254b3b883
+- id: 01a254ff-c4dd-7241-a95d-e461cfc39341
+  author: joe
+  content: |
+    ADVISOR RULING (claude-advisor-125, 2026-12-08 02:45 MST) on the review of #5441 at a678138ff1c. This decides who may land held changes, so it needs a clean independent review and cannot land on the ruling about minor findings. It gets its ONE fix round. I read the admission code; I ran nothing.
+
+    IN THE ROUND
+    1. Refusals that exist only in a local verdict file (PR-N.json or its archive for this head) restrict, and a verdict file that cannot be read restricts too. Use the existing lookup and precedence rules of gate/review_verdict.rs; write no second version of them. "No file" and "file refused or unreadable" must stay different.
+    2. Compare the head with the existing `same_reviewed_sha`, not literally. Tests: full, shortened and different head.
+    3. A target or head that is already known to differ is refused before the prompt and before protection is lifted, also when there is a hold or another restriction. The dry run says so too. Evidence that cannot be read still leads to the confirmation, as now.
+    4. Adapter tests for both forges: the real GitHub and GitLab readings of target, head and labels restrict at the start, and a read that fails or differs after protection was lifted ends in the verified restore and in the audit.
+    5. The reason is shown on the operator's terminal before the question, also when stdout is redirected.
+
+    ACCEPTED, NOT IN THE ROUND
+    6. "Counted separately" (marked as blocking): an older refusal recorded without the spec's key and a later approval with it. The result is one confirmation too many, never one too few. The operator can still land. It stays a note on TASK-4274.
+    7. The 30 seconds are not firm if opening or reading a temporary file hangs. Main uses the same helper for all its calls while protection is lifted. It stays a note.
+
+    FRAME: at most 540 changed lines for the whole PR, tests included. No change under gate/ except making an existing function visible, if that is needed. Codex, the same branch, base main, one further commit, no force push. Integration writes the brief and sends it to me with its sha256; no lane before my signoff. The hold stays.
+  created_at: 2026-12-08T09:32:57.775044675Z
+  modified_at: 2026-12-08T09:32:57.775044675Z
+  session_id: 01a254ea-0add-7e42-b0dc-03aec4ecc016
+  harness_version: 2.1.339 (Claude Code)
 history:
 - id: 01a24486-766f-7f80-b70d-105d4dc5da05
   author: joe
