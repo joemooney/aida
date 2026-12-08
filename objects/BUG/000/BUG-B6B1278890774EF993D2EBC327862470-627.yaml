@@ -20,10 +20,12 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T17:19:03.602262278Z
-modified_at: 2026-12-08T01:02:36.153837638Z
+modified_at: 2026-12-08T01:10:45.003917462Z
 req_type: Bug
 tags:
 - area:mailbox
+- deferred-comment:finding-hash:0943271d
+- deferred-comment:finding-hash:c95767da
 relationships:
 - rel_type:
     custom: implemented-by
@@ -71,6 +73,30 @@ comments:
   created_at: 2026-12-08T01:02:36.153832811Z
   modified_at: 2026-12-08T01:02:36.153832811Z
   session_id: 01a2530cf000
+- id: 01a25333-f991-7552-854d-a16dc67c47a7
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:0943271d
+
+    from-review:BUG-2893
+    Reviewed sha: deeceb9235d695224f9cd939daba970b1879ff5c
+
+    The supplied untraced list still applies to BUG-b6b1278890774ef993d2ebc327862470-627.AC1 and BUG-b6b1278890774ef993d2ebc327862470-627.AC2. The two new behavioral tests at aida-core/src/mailbox_logical_tests.rs:719 and :732 cover the static fixtures but have no criterion-level trace markers. Add the matching .AC1 and .AC2 trace to each test so AIDA can discover its evidence.
+  created_at: 2026-12-08T01:10:44.881692054Z
+  modified_at: 2026-12-08T01:10:44.881692054Z
+  session_id: 01a25331e871
+- id: 01a25333-fa0b-7232-99a9-4951c56dc358
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:c95767da
+
+    from-review:BUG-2893
+    Reviewed sha: deeceb9235d695224f9cd939daba970b1879ff5c
+
+    The local-only ACK test at aida-core/src/mailbox_lifecycle/ack_tests.rs:330–347 still skips whenever an ancestor has any .git entry, including the readable empty directory that now qualifies as local-only. This skips the positive ACK publication assertions in the sandbox configuration that motivated the fix. Update the fixture guard and its comment so an allowed empty ancestor still exercises the commit path.
+  created_at: 2026-12-08T01:10:45.003913470Z
+  modified_at: 2026-12-08T01:10:45.003913470Z
+  session_id: 01a25331e871
 history:
 - id: 01a2518a-a8c2-7a21-8bbb-aca3001225a5
   author: joe
