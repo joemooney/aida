@@ -1,9 +1,11 @@
 #!/bin/bash
 # Focused JSON parsing coverage for the git-guardrails hook. trace:BUG-1751
+export GIT_CONFIG_COUNT=2 GIT_CONFIG_KEY_0=maintenance.auto GIT_CONFIG_VALUE_0=false GIT_CONFIG_KEY_1=gc.auto GIT_CONFIG_VALUE_1=0
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 ROOT="$(cd "$SCRIPT_DIR/.." && pwd)"
 HOOK="$ROOT/aida-core/templates/hooks/aida-git-guardrails.sh"
 TMP=$(mktemp -d)
+trap 'rm -rf -- "$TMP" "${fixture:-}"' EXIT
 fail=0
 REAL_GREP=$(command -v grep)
 mkdir -p "$TMP/no-pcre"
@@ -204,6 +206,53 @@ assert_exit "write then run under ionice is blocked" 2 "$(run '{"tool_input":{"c
 assert_exit "write then run under taskset is blocked" 2 "$(run '{"tool_input":{"command":"printf '"'"'AIDA_CARGO_NO_SLOT=1 make'"'"' > x.sh; chmod +x x.sh; taskset -c 0 ./x.sh"}}')"
 assert_exit "typeset -p of the name is allowed" 0 "$(run '{"tool_input":{"command":"typeset -p AIDA_CARGO_NO_SLOT"}}')"
 assert_exit "export -p alone is allowed" 0 "$(run '{"tool_input":{"command":"export -p | grep CARGO"}}')"
-rm -rf "$TMP"
+case "$ROOT/" in # trace:TASK-dba5aefa4a8f4b11ae8f4609ac7dd19a-017 | ai:codex
+    /tmp/*|/var/tmp/*|/private/tmp/*|/private/var/tmp/*)
+    echo "SKIP - checkout deletion fixtures outside temporary paths ($ROOT)" ;;
+*)
+    fixture=$(mktemp -d "$ROOT/.guardrails.XXXXXX") || exit 1
+    checkout="$fixture/parent/two/repo space"
+    mkdir -p "$fixture"/{aida-seat-ok/{.aida,.git},aida-seat-fake/.git,target/repo/.git,near/a/b/c/.git,far/a/b/c/d/.git} "$TMP/repo/.git" &&
+        touch "$fixture/aida-seat-ok/.aida/seat-clone.toml" "$fixture/file" || exit 1
+    git init -q "$checkout" && git -C "$checkout" -c core.hooksPath=/dev/null -c user.name=Test \
+        -c user.email=test@example.invalid commit -q --allow-empty -m fixture &&
+        git -C "$checkout" worktree add -q --detach "$fixture/linked" &&
+        git -C "$checkout" worktree add -q --detach "$fixture/linked-other" &&
+        ln -s "$checkout" "$fixture/link" || exit 1
+    while IFS='|' read -r expected cmd; do
+        payload=$(python3 -c 'import json,sys; print(json.dumps(dict(cwd=sys.argv[1],tool_input=dict(command=sys.argv[2]))))' \
+            "$fixture/linked" "${cmd//<newline>/$'\n'}")
+        output=$(run_stderr "$payload"); actual=$?
+        if [ -n "${BASELINE_HOOK:-}" ] && [ "$expected" = 2 ]; then
+            assert_exit "baseline allows $cmd" 0 "$(HOOK=$BASELINE_HOOK run "$payload")"; fi
+        assert_exit "$cmd" "$expected" "$actual"
+        if [ "$expected" = 2 ]; then
+            [[ "$cmd" == */unknown/* ]] || assert_stderr "$cmd" 'aida worktree dismiss' "$output"
+            assert_stderr "$cmd" 'nothing was deleted' "$output"
+            if [[ "$output" == *'rm -'* || "$output" == *'show the user the exact command'* ]]; then fail=1; fi
+        fi
+    done <<EOF
+2|rm -rf "$checkout"
+2|rm -rf '../parent/two/repo space/'
+2|rm -rf ..
+2|rm -r -f "$checkout"
+2|/bin/rm --recursive "$checkout"
+2|/usr/bin/rm "$checkout" -R
+2|cd ../parent/two && sudo \rm -rf repo\ space
+2|rm -r "$fixture/parent"
+2|rm -r "$fixture/near"
+2|rm -rf "\$PWD"
+2|rm -rf /unknown/\$UNKNOWN/path
+2|rm -rf "$fixture/aida-seat-fake"
+2|command env X=y nohup time rm -rf "$fixture"/parent/two/r?po*
+0|rm -rf "$fixture/file" "$fixture/target" "$TMP/repo" "$fixture/aida-seat-ok" "$fixture/link"
+0|rm -rf "$fixture/linked-other" "$fixture/far"
+0|rm -rf "\$DIR"; pushd ./elsewhere; rm -rf ..
+0|git commit -m "rm -rf $fixture/parent"
+0|cat <<'END'<newline>rm -rf $fixture/parent<newline>END
+0|rm -f "$checkout"
+EOF
+    ;;
+esac
 [ "$fail" -eq 0 ] || exit 1
 echo "GIT GUARDRAILS PARSE: all checks passed"
