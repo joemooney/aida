@@ -8,7 +8,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T12:52:32.418129549Z
-modified_at: 2026-12-08T03:03:11.503459257Z
+modified_at: 2026-12-08T03:20:32.670868169Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:5ca1fec1
@@ -169,6 +169,26 @@ comments:
   modified_at: 2026-12-08T01:37:12.037939564Z
   session_id: 01a25334-a0fc-70f3-b362-b2185fd5e1e9
   harness_version: 2.1.339 (Claude Code)
+- id: 01a253aa-cf0f-7400-8028-16123deb22f9
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: b87abf76f958e3bab2545c0a8cd37eec971fa50a plus the native lane's pending diff. HEAD equals origin/integration. I checked the origin/main merge-base diff for overlapping changes, then reviewed the complete 60-line slice and checked for untracked additions.
+
+    AC1: [evidence: behavioral-test] The existing linked-approval case at aida-cli-lib/src/tests/story_1421_carry_forward_findings_tests.rs:847 exercises verdict recording at the reviewed head. The server-routing slice is covered at :935 and :977. Both destination assertions failed with the old selector for github.com, receiving TASK-2 instead of TASK-1 from the fixture.
+
+    AC2: [evidence: behavioral-test] The same approval test at :847 checks recording at the reviewed head with an unlinked sweep for an unresolved canonical target. The empty-evidence path from a failed metadata lookup is unchanged at aida-cli-lib/src/findings_gate.rs:2132 and :2137. The broader ambiguity requirement remains outside the slice.
+
+    Deep pass. The constructor at aida-cli-lib/src/forge.rs:2449 uses the existing normalized host and path. The repository selector stays one argv value. Metadata and review comments consume the same selector, with the comment command and its timeout exercised at aida-cli-lib/src/review_prepare.rs:12596. Missing or malformed origins still refuse construction. A valid named host carries its repository path, a dotless SSH alias carries the path alone, and the constructor adds no response-path comparison after a rename. The same-number, same-head fixture checks the wrong-destination branch. No caller authority or ledger decisions changed. Existing tests are retained.
+
+    Residual limits. Dotless SSH aliases still let the forge CLI select the server. A GitLab installation with different SSH and web hosts keeps its existing behavior. GITLAB_API_HOST can still select another server whose matching path, change number and head SHA let its title choose the notes destination. Verdicts are unaffected. Commit-log framing, multiple Refs targets and retries that switch destinations remain open.
+
+    Validation. The patched `bug_2829_` and `s5b_pinned_post_names_repo_and_hung_gh_times_out` run passed all four executed tests in launcher job j20261208T030447034-2-0. Formatting, whitespace, all seven Python structural guard tests, and the 371-test ratchet manifest check passed.
+  created_at: 2026-12-08T03:20:32.670868169Z
+  modified_at: 2026-12-08T03:20:32.670868169Z
+  session_id: 01a2539ab3ca
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a24644-80ac-73e3-9b3a-bdd921b1b070
   author: joe
