@@ -20,7 +20,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T21:31:19.741987942Z
-modified_at: 2026-12-08T00:48:53.395093644Z
+modified_at: 2026-12-08T00:55:03.286109108Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:1379c01d
@@ -282,6 +282,37 @@ comments:
   created_at: 2026-12-08T00:48:53.395093644Z
   modified_at: 2026-12-08T00:48:53.395093644Z
   session_id: 01a252d8-e878-7791-9f1f-af1f3aba5c2a
+  harness_version: 2.1.339 (Claude Code)
+- id: 01a25325-9c78-72d2-a30a-60c69b562917
+  author: joe
+  content: |-
+    DESIGN SKETCH for TASK-HOME-2149 (integration seat, 2026-12-07 18:00 MST), for the advisor's signoff. No lane before that. It follows the direction of the ruling of 18:00 on #5397 and starts from integration, not from the closed branch.
+
+    **Recommendation: do it, at most 150 changed lines.** I expected an open due job to block most of the benefit. The records say otherwise:
+    - The last 10 scheduled runs (2026-12-07 19:31 to 2026-12-08 00:28 UTC) were all partial. 8 of them saw 3 to 6 stuck PRs. The guard's memory holds no routed stall, so none of them was routed.
+    - From 08:33 UTC on 2026-12-07, 18 partial runs saw stuck PRs. By the store history of `throughput-guard-route-advisor`, no due job was open at any of the 18. The job is usually closed 2 to 25 minutes after it opens.
+    - There is time left to route. `aida land stalls` at about 17:55 MST was partial after 94 of 220 seconds (one sample). It skipped #5378, #5381 and #5384 and found #5390 without a reviewer for 43 minutes and #5385 without a lane for 109 minutes.
+
+    **A complete run** stays exactly as on main: `route_with`, its forgetting of old stalls, mail retries, reruns and the escalation are not changed.
+
+    **A partial run** with at least 30 seconds of its budget left gets its own short function. With less time it routes nothing, as today.
+    1. It looks only at stalls of PRs read in this run whose key is not in `memory.routed`.
+    2. It leaves out STUCK-MERGE-RED. The action for a red PR changes between inspect, rerun and fix-forward with what could be read, and that caused the double wakes in the first round. So `memory.reruns` is not written either.
+    3. It raises the seat's due job only if none is open. The check sits inside the ledger write, under the store lock: if `due_since` is set, nothing is changed and nothing counts as routed. A ledger file that exists but can't be read counts as open.
+    4. After a successful write it adds exactly the keys it named to `memory.routed` and sends the usual mail. If the mail fails, the keys go into `mail_pending`, and the next complete run handles them as on main.
+    5. It forgets nothing, sends no owed mail again, doesn't touch `escalated_at` and never raises the operator's job. No new field in the saved memory.
+    6. The due note and the mail each get one sentence: this run did not read every open change. No count.
+
+    **What changes for the acceptance criteria:** AC1 gets the two exceptions (an open due job, red approved PRs). AC2 and AC3 hold because a partial run only adds keys. AC4 shrinks to the sentence in point 6; text and JSON of `aida land stalls` already show the partial line. AC5: an unchanged stall keeps its key, so a later run of either kind doesn't route it again. If it is gone in a complete run and comes back, it is routed again, as on main.
+
+    **Known limits:** a PR that is skipped in every run is still never routed. A red approved PR still waits for a complete run. If the process is killed between the ledger write and saving the memory, a stall can be routed twice; complete runs on main have the same gap.
+
+    **Tests:** partial run, no open job: one job, one mail, the sentence in both. Open job: ledger unchanged byte for byte, key not routed, and the next complete run routes it. Unreadable ledger: unchanged. Red approved PR: not routed, `reruns` unchanged. Keys, owed mail and reruns of an unread PR survive. Landing drought: no operator job. 29 and 30 seconds left. Partial, then complete, then partial with the same stall: one wake. All existing guard tests stay unchanged, except one that asserts that a partial run with enough time routes nothing.
+
+    **Files:** aida-cli-lib/src/land_stalls.rs, its tests, one paragraph in docs/advanced/landing.md. Codex, base integration, (Refs ...), independent review after publish.
+  created_at: 2026-12-08T00:55:03.286109108Z
+  modified_at: 2026-12-08T00:55:03.286109108Z
+  session_id: 01a25322-2a0f-7362-a42b-715938edecf0
   harness_version: 2.1.339 (Claude Code)
 history:
 - id: 01a2526d-ef81-7121-9d46-a71ac1969b79
