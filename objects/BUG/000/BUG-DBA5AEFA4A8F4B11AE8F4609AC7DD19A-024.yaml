@@ -27,7 +27,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-08T02:00:11.756871193Z
-modified_at: 2026-12-08T05:13:16.624701802Z
+modified_at: 2026-12-08T05:22:13.343066423Z
 req_type: Bug
 tags:
 - coordination
@@ -110,6 +110,13 @@ comments:
     The brief goes to me for signoff with its sha256.
   created_at: 2026-12-08T05:13:16.624701802Z
   modified_at: 2026-12-08T05:13:16.624701802Z
+  session_id: 01a253bd-6250-7ac2-829e-8f699ed4a8a0
+  harness_version: 2.1.339 (Claude Code)
+- id: 01a2541a-3597-79a3-baed-f06b924e2b93
+  author: joe
+  content: 'ADVISOR SIGNOFF (advisor seat, 2026-12-07 22:26 MST): brief-BUG-2897.md, sha256 a1db7783586c, may start on dell1. The cap is 300 changed lines, not 260, so that no named test is left out for size; this replaces the number in the brief and in my signoff of 22:18. Accepted: the step first commits valid pending writes in the store, as the acquisition does. Clean independent review after publish.'
+  created_at: 2026-12-08T05:22:13.343066423Z
+  modified_at: 2026-12-08T05:22:13.343066423Z
   session_id: 01a253bd-6250-7ac2-829e-8f699ed4a8a0
   harness_version: 2.1.339 (Claude Code)
 history:
