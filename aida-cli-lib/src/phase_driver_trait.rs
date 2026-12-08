@@ -2809,17 +2809,23 @@ impl auto_complete::PhaseDriver for RealPhaseDriver {
             ));
         }
         use crate::gate::landing_merge::{admit_base, MergeError};
-        let base_unavailable = |error: MergeError| {
-            auto_complete::PhaseFailure::new(format!(
-                "Could not read the base ({error}). No merge request was sent. Try again."
-            ))
+        // trace:TASK-4264 | ai:codex
+        let base_unavailable = |error: &dyn std::fmt::Display, possible| {
+            let advice = if possible {
+                "An earlier merge request may have gone out. Check whether the change landed before trying again."
+            } else {
+                "No merge request was sent. Try again."
+            };
+            format!("Could not read the base ({error:#}). {advice}")
         };
         let lease_target = admit_base(
             &self.project_root,
             self.lifecycle_forge().as_ref(),
             pr as u64,
         )
-        .map_err(base_unavailable)?;
+        .map_err(|error| {
+            auto_complete::PhaseFailure::new(base_unavailable(&error, self.merge_request_possible))
+        })?;
         // STORY-1690: the drain's merge honours the same behind-base refusal
         // as `aida pr ship` (BUG-1468 only warned here): a head missing any
         // commit on its base was never tested with them, so it lands through
@@ -2970,12 +2976,14 @@ impl auto_complete::PhaseDriver for RealPhaseDriver {
             &opts,
             &crate::pr_train::pr_head_pin_journals,
         );
-        match crate::gate::landing_merge::land(
+        let landed = crate::gate::landing_merge::land(
             self.lifecycle_forge().as_ref(),
             &self.project_root,
             &attempt,
             &mut sink,
-        ) {
+        );
+        self.merge_request_possible |= attempt.sent.get();
+        match landed {
             Ok(_) => {}
             Err(crate::gate::landing_merge::MergeError::Refused(kind, why)) => {
                 return Err(auto_complete::PhaseFailure::of(
@@ -2988,10 +2996,21 @@ impl auto_complete::PhaseDriver for RealPhaseDriver {
                 ))
             }
             Err(error @ MergeError::Unavailable { sent: false, .. }) => {
-                return Err(base_unavailable(error));
+                return Err(auto_complete::PhaseFailure::new(base_unavailable(
+                    &error,
+                    self.merge_request_possible,
+                )));
             }
-            Err(MergeError::Forge(e) | MergeError::Unavailable { error: e, .. }) => {
-                return Err(classify_drain_merge_failure(self.lifecycle_forge, pr, &e));
+            Err(MergeError::Unavailable { error, sent: true }) => {
+                let mut failure = classify_drain_merge_failure(self.lifecycle_forge, pr, &error);
+                failure.reason = base_unavailable(&error, self.merge_request_possible);
+                return Err(failure);
+            }
+            Err(MergeError::Forge(error)) => {
+                let mut failure = classify_drain_merge_failure(self.lifecycle_forge, pr, &error);
+                failure.from_merge_request =
+                    attempt.sent.get() && failure.kind == auto_complete::FailureKind::Failed;
+                return Err(failure);
             }
         }
         println!(

@@ -301,6 +301,7 @@ fn task_home_2095_landing_bases() {
         spec_ids: &[],
         opts: &opts(),
         train_pins: &no_pins,
+        sent: Default::default(),
     };
     for caller in [Ship, Drain, Burndown, Release, Train] {
         attempt.caller = caller;
@@ -342,6 +343,7 @@ fn task_4264_unavailable_base_reports_prior_request() {
     use super::{merge_with_base_read, Attempt, Caller, Entry, MergeError};
     let temp = tempfile::tempdir().unwrap();
     let root = temp.path();
+    crate::test_git::commit_fixture(root);
     let attempt = Attempt {
         caller: Caller::Ship,
         entry: &Entry::capture(root),
@@ -350,6 +352,7 @@ fn task_4264_unavailable_base_reports_prior_request() {
         spec_ids: &[],
         opts: &opts(),
         train_pins: &no_pins,
+        sent: Default::default(),
     };
     for requests in [0, 1] {
         let mut forge = crate::forge::fake::RecordingForge::new();
@@ -378,6 +381,7 @@ fn task_4264_transport_error_preserves_forge_diagnostic() {
     use super::{land, Attempt, Caller, Entry, MergeError};
     let temp = tempfile::tempdir().unwrap();
     let root = temp.path();
+    crate::test_git::commit_fixture(root);
     let diagnostic = "merge response rejected";
     let mut forge = crate::forge::fake::RecordingForge::new();
     forge.merge_error = Some(diagnostic.into());
@@ -389,8 +393,10 @@ fn task_4264_transport_error_preserves_forge_diagnostic() {
         spec_ids: &[],
         opts: &opts(),
         train_pins: &no_pins,
+        sent: Default::default(),
     };
     let error = land(&forge, root, &attempt, &mut crate::network_retry::NoopSink).unwrap_err();
+    assert!(attempt.sent.get());
     assert_eq!(*forge.attempts.lock().unwrap(), 1);
     let MergeError::Forge(error) = error else {
         panic!("expected an ordinary forge error, got {error:?}");
@@ -677,6 +683,7 @@ fn task_4264_admit_and_live_base_refuse_then_recover() {
     use super::{admit_base, land, Attempt, Caller::*, Entry, MergeError};
     let temp = tempfile::tempdir().unwrap();
     let root = temp.path();
+    crate::test_git::commit_fixture(root);
     let mut forge = crate::forge::fake::RecordingForge::new();
     let merges = forge.merges.insert(Default::default()).clone();
     let (entry, change, opts) = (Entry::capture(root), change(), opts());

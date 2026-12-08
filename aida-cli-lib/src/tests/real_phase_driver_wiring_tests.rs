@@ -2917,6 +2917,7 @@ fn t1458_fixture() -> (
         tmp.path(),
         &["clone", "-q", "--bare", "repo", served.to_str().unwrap()],
     );
+    git(&served, &["branch", "task-1458", "main"]);
     // `insteadOf` rewrites the remote URL the forge is detected from, so
     // the forge is named in config, as in the ship fixtures.
     std::fs::create_dir_all(root.join(".aida")).unwrap();
@@ -2947,15 +2948,25 @@ if [[ "${{1:-}}" == "--version" ]]; then echo 'gh version test'; exit 0; fi
 if [[ "${{1:-}} ${{2:-}}" == "pr view" ]]; then
   if [[ "$*" == *state,mergeable* ]]; then printf 'OPEN\tMERGEABLE\t\t%s\n' '{head}'; exit 0; fi
   if [[ "$*" == *" -q "* ]]; then echo main; exit 0; fi
-  if [[ -f .fail-admission || ( -f .fail-live && -f .aida/land/claims/PR-77.json ) || -f .merge-sent ]]; then
+  if [[ -f .fail-once ]]; then rm .fail-once; echo 'metadata merge conflict' >&2; exit 1; fi
+  if [[ -f .merge-sent ]]; then
+    [[ -f .aida/land/claims/PR-77.json ]] || touch .retried-admission
+    echo 'metadata merge conflict' >&2; exit 1
+  fi
+  if [[ -f .fail-admission || ( -f .fail-live && -f .aida/land/claims/PR-77.json ) ]]; then
     echo 'fixture base unavailable' >&2; exit 1
   fi
-  printf '%s\n' '{{"state":"OPEN","title":"t (TASK-1458)","baseRefName":"main","headRefName":"task-1458","headRefOid":"{head}","isCrossRepository":false,"isDraft":false}}'
+  base=main
+  if [[ -f .base ]]; then base=$(cat .base); fi
+  printf '{{"state":"OPEN","title":"t (TASK-1458)","baseRefName":"%s","headRefName":"task-1458","headRefOid":"{head}","isCrossRepository":false,"isDraft":false}}\n' "$base"
   exit 0
 fi
 if [[ "${{1:-}} ${{2:-}}" == "pr checks" ]]; then echo '[{{"name":"Build","bucket":"pass"}}]'; exit 0; fi
 if [[ "${{1:-}} ${{2:-}}" == "pr merge" && -f .lose-response ]]; then
   touch .merge-sent; echo 'Connection reset by peer' >&2; exit 1
+fi
+if [[ "${{1:-}} ${{2:-}}" == "pr merge" && -f .merge-conflict ]]; then
+  echo 'is not mergeable: the merge commit cannot be cleanly created' >&2; exit 1
 fi
 if [[ "${{1:-}} ${{2:-}}" == "pr merge" ]]; then exit 0; fi
 echo "unexpected gh call: $*" >&2
@@ -3657,13 +3668,79 @@ fn task_4264_drain_checks_tool_then_reads_admitted_base() {
         assert_eq!(result.failure.unwrap().kind, FailureKind::MissingTool);
         assert!(result.shelved_reason.is_none());
     }
-    std::fs::write(root.join(".fail-admission"), "").unwrap();
-    let failure = t1458_run_merge(&root, &gh, &head).unwrap_err();
-    assert_eq!(failure.kind, FailureKind::Failed);
-    assert!(failure
-        .reason
-        .contains("No merge request was sent. Try again."));
-    assert_eq!(t1458_merge_argv(&calls), None);
+    for fault in [".fail-admission", ".fail-live"] {
+        std::fs::write(root.join(fault), "").unwrap();
+        let failure = t1458_run_merge(&root, &gh, &head).unwrap_err();
+        assert_eq!(failure.kind, FailureKind::Failed, "{fault}");
+        assert!(
+            failure
+                .reason
+                .contains("No merge request was sent. Try again."),
+            "{fault}: {failure:?}"
+        );
+        assert_eq!(t1458_merge_argv(&calls), None, "{fault}");
+        std::fs::remove_file(root.join(fault)).unwrap();
+    }
+}
+
+// trace:TASK-4264 | ai:codex
+#[test]
+fn task_4264_drain_phase_retries_and_rebases_only_transport_conflicts() {
+    use crate::auto_complete::{orchestrate_with_resume, AutoCompleteVariant, EscalateMode};
+    if crate::test_env::run_path_isolated_test() {
+        return;
+    }
+    for (fault, requests, rebases) in [
+        (".fail-once", 1, 0),
+        (".lose-response", 1, 0),
+        (".merge-conflict", 2, 1),
+    ] {
+        let (_tmp, root, gh, calls, head, _) = t1458_fixture();
+        let mut req = Requirement::new("drain member".into(), String::new());
+        req.spec_id = Some("TASK-1458".into());
+        req.execution_mode = Some(aida_core::ExecutionMode::Drain);
+        crate::test_env::home_fixture_backend(&root.join(".aida-store"))
+            .unwrap()
+            .add_requirement(req)
+            .unwrap();
+        let _env = t1458_approved_env(&root, &gh, &head, "reviewer");
+        let mut d = driver(&root, "TASK-1458");
+        d.pr_number = Some(77);
+        d.branch = Some("task-1458".into());
+        d.phase_done_head = Some(head);
+        d.drain_tuning.retry_transient = 1;
+        d.drain_tuning.ci_auto_fix = 1;
+        d.aida_exe = root.join("aida-fixture");
+        crate::test_exec::write_executable(
+            &d.aida_exe,
+            "#!/bin/sh\n[ \"$1 $2\" = 'pr rebase' ] || { echo '[]'; exit 0; }\necho \"$*\" >> rebase-calls\nrm -f .merge-conflict\n",
+        );
+        std::fs::write(root.join(fault), "").unwrap();
+        let result = orchestrate_with_resume(
+            &mut d,
+            "TASK-1458",
+            AutoCompleteVariant::ThroughMerge,
+            true,
+            EscalateMode::Blocks,
+            Default::default(),
+            true,
+            Phase::Merge,
+        );
+        assert_eq!(d.auto_rebase_events.len(), rebases, "{fault}: {result:?}");
+        let log = std::fs::read_to_string(root.join("rebase-calls")).unwrap_or_default();
+        assert_eq!(log.lines().count(), rebases, "{fault}: {log}");
+        let log = std::fs::read_to_string(calls).unwrap();
+        assert_eq!(log.matches("pr merge ").count(), requests, "{fault}: {log}");
+        if fault == ".lose-response" {
+            assert!(root.join(".retried-admission").exists(), "{log}");
+            let reason = result.failure.unwrap().reason;
+            let advice = "may have gone out. Check whether the change landed";
+            assert!(reason.contains(advice), "{reason}");
+            assert!(!reason.contains("No merge request was sent"), "{reason}");
+        } else {
+            assert_eq!(result.exit_code, 0, "{fault}: {result:?}");
+        }
+    }
 }
 
 // trace:TASK-4264 | ai:codex
@@ -3735,10 +3812,15 @@ fn task_4264_release_stops_when_base_is_unavailable() {
     }
     use crate::upgrade_release::handle_release;
     let cwd = std::env::current_dir().unwrap();
-    for fault in [".fail-admission", ".fail-live", ".lose-response"] {
+    for (fault, value) in [
+        (".fail-admission", ""),
+        (".fail-live", ""),
+        (".lose-response", ""),
+        (".base", ""),
+        (".base", "  "),
+    ] {
         let (_tmp, root, gh, calls, head, _) = t1458_fixture();
-        git(&root, &["push", "origin", "HEAD:refs/heads/task-1458"]);
-        std::fs::write(root.join(fault), "").unwrap();
+        std::fs::write(root.join(fault), value).unwrap();
         let _env = t1458_approved_env(&root, &gh, &head, "reviewer");
         std::env::set_current_dir(&root).unwrap();
         let result = handle_release(false, false, false, false, Some(77), false);
@@ -3746,11 +3828,17 @@ fn task_4264_release_stops_when_base_is_unavailable() {
         let error = result.unwrap_err().to_string();
         assert!(error.starts_with("Could not read the base"), "{error}");
         assert!(!error.contains("manually"), "{error}");
+        if fault == ".base" {
+            assert!(error.contains("base was empty"), "{value:?}: {error}");
+        }
         let sent = fault == ".lose-response";
         assert_eq!(error.contains("may have landed"), sent, "{fault}: {error}");
         assert_eq!(error.contains("Try again."), !sent, "{fault}: {error}");
         assert_eq!(t1458_merge_argv(&calls).is_some(), sent);
         let calls = std::fs::read_to_string(calls).unwrap();
-        assert_eq!(calls.contains("pr checks"), fault != ".fail-admission");
+        assert_eq!(
+            calls.contains("pr checks"),
+            matches!(fault, ".fail-live" | ".lose-response")
+        );
     }
 }

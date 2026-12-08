@@ -137,6 +137,7 @@ pub(crate) struct Attempt<'a> {
     pub(crate) entry: &'a Entry,
     pub(crate) change: &'a ChangeRef,
     pub(crate) admitted_base: String,
+    pub(crate) sent: std::cell::Cell<bool>,
     pub(crate) spec_ids: &'a [String],
     pub(crate) opts: &'a MergeOptions,
     pub(crate) train_pins: crate::gate::merge_claim::TrainPins<'a>,
@@ -157,6 +158,7 @@ impl<'a> Attempt<'a> {
             entry,
             change,
             admitted_base,
+            sent: std::cell::Cell::new(false),
             spec_ids,
             opts,
             train_pins,
@@ -190,6 +192,7 @@ pub(crate) fn land(
     attempt: &Attempt<'_>,
     sink: &mut dyn crate::network_retry::RetrySink,
 ) -> Result<MergeResult, MergeError> {
+    attempt.sent.set(false);
     let Attempt {
         caller,
         change,
@@ -256,7 +259,6 @@ fn merge_with_base_read(
     };
     let mut refusal: Option<(ShipRefusal, String)> = None;
     let mut unavailable = false;
-    let mut sent = false;
     let merged = {
         let mut guard = || -> anyhow::Result<()> {
             unavailable = false;
@@ -286,7 +288,7 @@ fn merge_with_base_read(
                 error
             })?;
             // The transport may send a request only after the entire guard succeeds.
-            sent = true;
+            attempt.sent.set(true);
             Ok(())
         };
         forge.merge_change_guarded(change, opts, sink, &mut guard)
@@ -294,7 +296,10 @@ fn merge_with_base_read(
     match (merged, refusal) {
         (Ok(result), _) => Ok(result),
         (Err(_), Some((kind, why))) => Err(MergeError::Refused(kind, why)),
-        (Err(error), None) if unavailable => Err(MergeError::Unavailable { error, sent }),
+        (Err(error), None) if unavailable => Err(MergeError::Unavailable {
+            error,
+            sent: attempt.sent.get(),
+        }),
         (Err(e), None) => Err(MergeError::Forge(e)),
     }
 }
