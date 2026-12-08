@@ -807,6 +807,60 @@ fn no_unprotected_file_reexports_gate_items() {
 
 // ── authority inputs bound inside the gate (STORY-1889 review F1-F3) ───────
 
+// trace:BUG-2841 | ai:codex
+#[test]
+fn bug_2841_git_command_keeps_builder_settings() {
+    use crate::test_env::{run_path_isolated_test, EnvVarsGuard};
+    use std::ffi::OsStr;
+    if run_path_isolated_test() {
+        return;
+    }
+    let root = tempfile::tempdir().unwrap();
+    let _env = EnvVarsGuard::set(&[
+        ("GIT_CONFIG_GLOBAL", "inherited"),
+        ("GIT_DIR", "inherited"),
+        ("GIT_TERMINAL_PROMPT", "1"),
+        ("GIT_ALLOW_PROTOCOL", ""),
+        ("GIT_NO_LAZY_FETCH", "1"),
+        ("GIT_PROTOCOL_FROM_USER", "0"),
+    ]);
+    let mut cmd = Command::new("git");
+    cmd.env("GIT_CONFIG_GLOBAL", "/dev/null");
+    cmd.env("GIT_ALLOW_PROTOCOL", "file");
+    scrub_inherited_git_env(&mut cmd);
+    let envs = cmd.get_envs().collect::<std::collections::BTreeMap<_, _>>();
+    assert_eq!(
+        envs[OsStr::new("GIT_CONFIG_GLOBAL")],
+        Some(OsStr::new("/dev/null"))
+    );
+    assert_eq!(envs[OsStr::new("GIT_DIR")], None);
+    assert_eq!(
+        envs[OsStr::new("GIT_ALLOW_PROTOCOL")],
+        Some(OsStr::new("file"))
+    );
+
+    let cmd = gate_git_command(root.path());
+    let envs = cmd.get_envs().collect::<std::collections::BTreeMap<_, _>>();
+    for name in [
+        "GIT_ALLOW_PROTOCOL",
+        "GIT_NO_LAZY_FETCH",
+        "GIT_PROTOCOL_FROM_USER",
+    ] {
+        assert!(
+            !envs.contains_key(OsStr::new(name)),
+            "{name} must be inherited"
+        );
+    }
+    assert_eq!(
+        envs[OsStr::new("GIT_NO_REPLACE_OBJECTS")],
+        Some(OsStr::new("1"))
+    );
+    assert_eq!(
+        envs[OsStr::new("GIT_TERMINAL_PROMPT")],
+        Some(OsStr::new("0"))
+    );
+}
+
 /// The non-test source of the gate file `name` (under `aida-cli-lib/src/gate/`).
 fn gate_source(name: &str) -> String {
     let text =
@@ -826,6 +880,28 @@ fn fn_body<'a>(text: &'a str, name: &str) -> &'a str {
         .or_else(|| rest[1..].find("\npub"))
         .unwrap_or(rest.len() - 1);
     &rest[..end + 1]
+}
+
+// trace:BUG-2841 | ai:codex
+#[test]
+fn bug_2841_committed_gate_reads_use_the_scrubbed_git_builder() {
+    let gates = gate_source("mandate_gates.rs");
+    assert_eq!(gates.matches("host_git_command(").count(), 1);
+    assert!(fn_body(&gates, "gate_git_command").contains("host_git_command("));
+    for bypass in ["Command::new", "git_show_blob", "history::run_git"] {
+        assert!(!gates.contains(bypass), "{bypass}");
+    }
+    for (name, expected) in [
+        ("committed_tip", 2),
+        ("committed_layer_at", 2),
+        ("load_human_gates_at", 1),
+    ] {
+        assert_eq!(
+            fn_body(&gates, name).matches("gate_git_command(").count(),
+            expected,
+            "{name}"
+        );
+    }
 }
 
 /// Names whose use decides gate authority. Outside the floor nothing may
