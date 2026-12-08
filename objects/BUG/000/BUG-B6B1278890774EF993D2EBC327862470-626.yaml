@@ -24,7 +24,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T16:28:00.527185139Z
-modified_at: 2026-12-08T01:16:49.371426591Z
+modified_at: 2026-12-08T01:16:53.730127475Z
 req_type: Bug
 tags:
 - area:mailbox
@@ -383,6 +383,21 @@ comments:
     Nothing else. Title and every commit subject stay (Refs BUG-2892). Merge origin/main only if there is a conflict, never force. The independent review follows after publish.
   created_at: 2026-12-08T01:16:40.962855386Z
   modified_at: 2026-12-08T01:16:40.962855386Z
+  session_id: 01a25334-a0fc-70f3-b362-b2185fd5e1e9
+  harness_version: 2.1.339 (Claude Code)
+- id: 01a25339-996d-76d2-9de3-1cb164c3d719
+  author: joe
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (PR #5403):
+    Verdict: CHANGES REQUESTED
+    Reviewed commit: 3dfff5bfbcd9
+    Recorded: 2026-12-08T01:11:50.026694269+00:00
+    Findings:
+    1. Exit 37 misclassifies a successfully completed unread scan when only read or archived history was truncated. With over 32 MiB of already acknowledged or archived messages, under the 128 MiB discovery budget, and no unread mail, `aida mailbox inbox --unread` has no rows because all unread candidates were discovered and none exist. `partial_note()` explicitly recognizes this history-only condition at aida-cli-lib/src/mailbox_view.rs:170–178, but aida-cli-lib/src/mailbox_cmd.rs:759 treats every partial note as evidence that the empty result was caused by an incomplete read. Protected main e479b63cc06e7e75aece55e5b8e2cd5473273480 exits 0 in this scenario. The landed change exits 37. The signed condition is 'if it showed nothing because the read was partial'. Apply the incomplete status only when the requested selection could actually be incomplete, and cover an empty unread selection with complete discovery and truncated history. The same distinction applies when the default read tail is set to zero.
+    2. The advertised 'shows unread mail but marks none' condition is underspecified for a retracted-only inbox. With a single retracted, non-archived message addressed to the reader and no receipt, `mailbox inbox --unread` displays its redacted row (aida-cli-lib/src/mailbox_cmd.rs:1830–1835). The ACK planner excludes retracted rows and returns Ok(None) (aida-core/src/mailbox_lifecycle/ack.rs:239–253), so the new predicate at aida-cli-lib/src/mailbox_cmd.rs:838–844 prints no refusal and exits 0. The new CLI help and approved slice say a marking read that shows unread mail and marks none reports the condition. Decide whether withdrawn rows are excluded from the unread selection or exempted explicitly from the status contract, and cover that case while preserving the planner's exclusion. The same output/exit behavior existed on protected main e479b63cc06e7e75aece55e5b8e2cd5473273480.
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-12-08T01:16:53.485092922Z
+  modified_at: 2026-12-08T01:16:53.485092922Z
   session_id: 01a25334-a0fc-70f3-b362-b2185fd5e1e9
   harness_version: 2.1.339 (Claude Code)
 history:
