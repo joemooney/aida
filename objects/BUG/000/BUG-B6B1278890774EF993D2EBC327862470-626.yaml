@@ -24,7 +24,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T16:28:00.527185139Z
-modified_at: 2026-12-08T01:35:33.528966336Z
+modified_at: 2026-12-08T02:04:33.213470010Z
 req_type: Bug
 tags:
 - area:mailbox
@@ -400,6 +400,24 @@ comments:
   modified_at: 2026-12-08T01:16:53.485092922Z
   session_id: 01a25334-a0fc-70f3-b362-b2185fd5e1e9
   harness_version: 2.1.339 (Claude Code)
+- id: 01a25365-3c85-7961-9f7d-0b32a0f37c5e
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: 3dfff5bfbcd9aa875a95e7e69ecfbe5be108f569 plus pending working-tree edits. The host-staged main parent is 3100553335119b42e112aa418b1a18c296f2e5c7. The working-tree diff against that parent has SHA-256 119ea60b9110daec78eef84ae2cc681bd140d93d346e3734538094eb106af129.
+
+    - AC1: [evidence: behavioral-test] Outside this Refs-only correction under the advisor's ruling.
+    - AC2: [evidence: behavioral-test] The detailed source notice remains deferred. The existing history notice text is at aida-cli-lib/src/mailbox_view.rs:181.
+    - AC3: [evidence: behavioral-test] The existing process test at aida-cli/tests/bug_2615_multinode_mail.rs:105 preserved exit 37 on incomplete discovery. The new process test at line 151 observed exit 37 before the fix and verified exit 0 after it for both unread-only forms with complete discovery and truncated history. The advisor's withdrawn-message exemption applies.
+
+    The two unread-only forms share the projection rule and use the same truncated-history evidence as the notice. I checked empty views, read-tail selection, and unavailable snapshot or receipt/delivery evidence. Unknown evidence cannot qualify for the new success path. The change adds no parsing or authority routing. The structural conflict preserves each parent's independent fixture entries, with no conflict markers or duplicate keys.
+
+    The fixed process run passed 2 tests. The CI source-guard run passed 56 tests, the gate-path and command-registry run passed 75 including the help snapshot, and all 48 fast gates passed. Formatting, the 371-test ratchet manifest, and 7 structural-selector tests passed. The portable skill mirror is read-only in the seat, so both template targets passed in a writable scratch checkout. Host publication and exact-head CI evidence follow the native seat exit.
+  created_at: 2026-12-08T02:04:33.213470010Z
+  modified_at: 2026-12-08T02:04:33.213470010Z
+  session_id: 01a2534a628e
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a25158-8e13-79b2-b861-9e3ccfb406f1
   author: joe
