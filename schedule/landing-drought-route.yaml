@@ -8,6 +8,6 @@ result: done
 due_since: 2026-12-08T14:55:59.817185989Z
 due_reason: on CronJobFailed:landing-drought
 due_failure:
-  trip_id: landing-drought@2026-12-08T14:49:48.314063670Z
+  trip_id: landing-drought@2026-12-08T15:04:52.817725975Z
   job: landing-drought
   error: 'exit 1: '
