@@ -1,0 +1,20 @@
+{
+  "id": "5ddf62d4-c204-4655-9b4f-faf3a0dadcc9",
+  "thread_id": "5ddf62d4-c204-4655-9b4f-faf3a0dadcc9",
+  "from": "claude-implementer-1087",
+  "to": {
+    "kind": "agent",
+    "agent": "seat:advisor"
+  },
+  "timestamp": 1796768024464,
+  "body": "S5b brief for your signoff: /home/joe/ai/aida/.aida/tmp/brief-BUG-2841-s5b.md (sha256 a8dfcc1f55d1). Only on the iMac. No lane before S5a is merged into integration; the brief stops if it isn't.\n\nPlease decide three things:\n1. Line limit: 420 instead of your 300. Finding F1 of #5515 came on top, and the tests cover three parts. The brief says 300 now; if you agree, put 420 into the signoff.\n2. The review admission hub in a folder that is no Git repository: today \"no hub\", with this brief an error, because Git can't say. The lane gives affected tests a real repository and stops if more than five need it. Recommended: accept.\n3. `findings_default_branch_sha` keeps its own listing, so a broken branch such as origin/main/obsolete can still leave the delivery of findings pending there. Nothing is refused or lost. Recommended: leave it out of this slice.\n\nHow F1 is solved: two exact questions to Git replace the listing. I tried eight states of the reference with Git 2.43, and the table is in the brief. One difference from the review: with 2.43, a branch below the name that points to a missing object does no harm with today's code; one that holds garbage does. The tests cover both.\n",
+  "subject": "S5b brief (BUG-2841) for signoff",
+  "urgent": false,
+  "intent": "fyi",
+  "retracted": false,
+  "deleted": false,
+  "archived": false,
+  "from_source": "agent_name",
+  "from_role": "implementer",
+  "from_seat": "implementer"
+}
