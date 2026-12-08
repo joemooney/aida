@@ -2018,8 +2018,8 @@ pub fn push_exact(repo: &Path, remote: &str, sha: &str, branch: &str) -> Result<
 }
 
 /// [`push_exact`] with the failure classified rather than collapsed to
-/// rejected-or-error. `Err` is reserved for not being able to run the push at
-/// all (a held store write lock, an option-like branch, git missing).
+/// rejected-or-error. `Err` covers refusals before push and failures to
+/// obtain a push result (for example, a deadline).
 // trace:BUG-1969 trace:TASK-1717 | ai:claude
 #[cfg(feature = "native")]
 pub fn push_exact_outcome(
@@ -2043,6 +2043,13 @@ pub fn push_exact_to_remote(
 ) -> Result<PushOutcome> {
     self::push_exact_with_route(repo, remote, sha, branch, false)
 }
+
+/// Git was started, but the caller could not obtain a push result.
+// trace:BUG-2876 | ai:codex
+#[cfg(feature = "native")]
+#[derive(Debug, thiserror::Error)]
+#[error(transparent)]
+pub(crate) struct PushStarted(anyhow::Error);
 
 #[cfg(feature = "native")]
 fn push_exact_with_route(
@@ -2099,7 +2106,20 @@ fn push_exact_with_route(
         &["push", "--end-of-options", remote, &refspec],
         &[("LC_ALL", "C"), ("LANGUAGE", "C")],
         locked_remote::deadline(),
-    )?;
+    )
+    .map_err(|err| {
+        // The deadline runner adds context to the spawn I/O error only.
+        // Its post-spawn errors are a bare wait I/O error or a deadline.
+        if err
+            .chain()
+            .nth(1)
+            .is_some_and(|cause| cause.is::<std::io::Error>())
+        {
+            err
+        } else {
+            PushStarted(err).into()
+        }
+    })?;
     if result.success {
         return Ok(PushOutcome::Pushed);
     }
