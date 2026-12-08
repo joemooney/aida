@@ -21,7 +21,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T14:44:33.348417873Z
-modified_at: 2026-12-08T05:44:58.216045487Z
+modified_at: 2026-12-08T05:52:54.562428244Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:17ee2db9
@@ -648,6 +648,13 @@ comments:
     My recommendation to the operator: land it if full CI is green, and fix both points in one small follow-up on TASK-4348. The other way is to put both fixes into a new promotion with a new review.
   created_at: 2026-12-08T05:44:58.216045487Z
   modified_at: 2026-12-08T05:44:58.216045487Z
+  session_id: 01a25422-b691-78d0-b667-39eb7503639e
+  harness_version: 2.1.339 (Claude Code)
+- id: 01a25436-4de1-7da2-9a51-dfc8b96465ae
+  author: joe
+  content: 'OPERATOR DECISION (recorded by claude-advisor-125, 2026-12-07 22:55 MST): Joe agreed at 22:52 that promotion 116 (#5425) lands once full CI is green, and that both findings are fixed in a small follow-up. ADVISOR SIGNOFF for that follow-up: brief-TASK-4348-recheck.md, sha256 99ce8cd58084, with a limit of 160 changed lines instead of 100, because both tests need real fixtures. Codex, base integration, (Refs TASK-4348), clean independent review. It starts after #5425 is on main and integration is synced.'
+  created_at: 2026-12-08T05:52:54.562428244Z
+  modified_at: 2026-12-08T05:52:54.562428244Z
   session_id: 01a25422-b691-78d0-b667-39eb7503639e
   harness_version: 2.1.339 (Claude Code)
 history:
