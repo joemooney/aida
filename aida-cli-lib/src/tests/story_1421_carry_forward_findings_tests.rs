@@ -948,7 +948,7 @@ fn bug_2829_refs_come_only_from_the_origin_repository() {
         (
             ChangeForge::Pr,
             "https://github.com/acme/aida.git",
-            "* -R acme/aida",
+            "* -R github.com/acme/aida",
         ),
         (
             ChangeForge::Mr,
@@ -969,6 +969,50 @@ fn bug_2829_refs_come_only_from_the_origin_repository() {
         crate::test_exec::write_executable(&cli, &script);
         let refs = deferred_refs_at_head(&root, ChangeKey { forge, number: 7 }, &head);
         assert_eq!(refs, ["TASK-1"], "{origin}");
+    }
+}
+
+// trace:BUG-2829 | ai:codex
+#[test]
+fn bug_2829_github_review_uses_origin_host() {
+    use crate::gate::ledger::{ChangeForge, ChangeKey};
+    let (_tmp, root, _store) = init_git_canonical_test_store();
+    let cli = root.join("gh");
+    let vars = [
+        ("AIDA_TEST_GH_BINARY", cli.to_str()),
+        ("GH_HOST", Some("other.example.com")),
+        ("GH_REPO", Some("other.example.com/acme/aida")),
+    ];
+    let _guard = crate::test_env::AmbientGuard::hermetic_and(&root, None, &vars);
+    let head = "a".repeat(40);
+    let reply = |spec: &str| {
+        serde_json::json!({"title": format!("Change (Refs {spec})"), "state": "OPEN",
+            "headRefOid": head})
+    };
+    let (ours, other) = (reply("TASK-1"), reply("TASK-2"));
+    let key = ChangeKey {
+        forge: ChangeForge::Pr,
+        number: 7,
+    };
+    run_git(&root, &["remote", "add", "origin", "unset"]);
+    for (origin, repo) in [
+        ("https://github.com/acme/aida.git", "github.com/acme/aida"),
+        (
+            "https://ghe.example.com/acme/aida.git",
+            "ghe.example.com/acme/aida",
+        ),
+        ("git@github-work:acme/aida.git", "acme/aida"),
+    ] {
+        run_git(&root, &["remote", "set-url", "origin", origin]);
+        let script = format!(
+            "#!/bin/sh\ncase \"$*\" in\n*\\ -R\\ {repo}) echo '{ours}';;\n*) echo '{other}';;\nesac\n"
+        );
+        crate::test_exec::write_executable(&cli, &script);
+        assert_eq!(
+            deferred_refs_at_head(&root, key, &head),
+            ["TASK-1"],
+            "{origin}"
+        );
     }
 }
 

@@ -12622,7 +12622,10 @@ echo '{"findings":[],"files":[{"path":"leaf","status":"reviewed"}]}'
         let forge = crate::forge::GitHubForge::for_review(root).unwrap();
         post_review_comment(&forge, 9, &bundle, "r.md").unwrap();
         let argv = std::fs::read_to_string(root.join("argv")).unwrap();
-        assert_eq!(argv.trim(), "pr comment 9 --body-file - -R acme/widgets");
+        assert_eq!(
+            argv.trim(),
+            "pr comment 9 --body-file - -R github.com/acme/widgets"
+        );
         let body = std::fs::read_to_string(root.join("body")).unwrap();
         assert!(body.starts_with("# AIDA Deterministic Review Preparation"));
         let pids = root.join("pids");
