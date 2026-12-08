@@ -21,7 +21,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-08T15:49:44.970970561Z
-modified_at: 2026-12-08T18:48:03.718502810Z
+modified_at: 2026-12-08T18:51:49.409507905Z
 req_type: Bug
 tags:
 - ci
@@ -124,6 +124,24 @@ comments:
   modified_at: 2026-12-08T18:38:06.506269605Z
   session_id: 01a256ab-9b9e-7e22-86d9-8807c0bbca6d
   harness_version: 2.1.339 (Claude Code)
+- id: 01a256ff-6b73-7f00-91f0-b64eb6985754
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: 9555b11c2b4473aabea901a596254aedf5083de5. The merge-base diff against origin/main was empty. I reviewed the native worktree diff against HEAD (SHA-256 374b95b7aa52d5d2e6aa50ee58c8661529da2c2d16050ebcb909e1c2db733fb1) and found no untracked additions.
+
+    - Slice 2 cache restore: PASS [evidence: behavioral-test]. Both real preparation scripts produce an image-only prefix that starts the real build key (tests/test_self_hosted_runner.py:671). Both jobs restore that output before installation, use build's archive glob, tolerate cache setup/restore errors, and contain a single restore-only cache action (tests/test_gdma_ci.py:243).
+    - Slice 2 ripgrep install: PASS [evidence: behavioral-test]. The real shell step omits update on an offline success, falls back to update then install on an offline failure, and propagates a failed fallback install (tests/test_self_hosted_runner.py:713). Removing the offline attempt failed all three cases before the workflow was restored byte for byte.
+    - Slice 2 compile install: PASS [evidence: behavioral-test]. The install passes --no-install-recommends (tests/test_self_hosted_runner.py:739). The existing APT guards verify fetch options and timeout bounds.
+    - Workflow scope: PASS [evidence: configuration-validation]. Parsed YAML comparison against origin/main verified the compile package list and update, install names and limits, both PyYAML commands, and all other jobs.
+    - Live archive reuse: pending [evidence: manual-inspection]. A hosted FAST run needs to show archive reuse. The original AC1 and AC2 behavior is supplied by the landed slice 1 and was outside this diff.
+
+    Cross-reference and format probes checked the quoted runner variables, trailing separator, output ID and cache path. The multiplicity probe found one restore per fast job and tested offline hit, offline miss and fallback install failure. The preparation failure probe used a sudo stand-in returning 17. Neither script emitted a prefix, so restore skips and dependency installation can proceed. The Acquire guard still covers each apt-get call, and no required test or CI check was weakened. No actionable defects remained. A runner index that cannot use the cached ripgrep falls back to the existing mirror path, and fast-compile still downloads the index.
+  created_at: 2026-12-08T18:51:49.409507905Z
+  modified_at: 2026-12-08T18:51:49.409507905Z
+  session_id: 01a256fb84e9
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a2565a-0c16-7160-a737-6acd5738c2cf
   author: joe
