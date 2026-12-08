@@ -1,0 +1,40 @@
+id: 01a25797-beb9-7343-8070-a508ce2d691e
+spec_id: BUG-b6b1278890774ef993d2ebc327862470-636
+agreed_id: BUG-2905
+title: 'Landing-mode tests fail at random under plain cargo test: they read the home folder without the environment lock'
+description: |
+  With plain `cargo test`, one or two tests in `aida-cli-lib/src/tests/story_2897_land_mode_tests.rs` fail at random when other tests run beside them. The error is "the check bindings could not be recorded before the change (installing <temporary folder>/home/.aida/land-bindings/...: No such file or directory)".
+
+  CI is not affected: it runs each test in its own process (cargo-nextest). Lanes and people who use `cargo test` are.
+
+  Measured on dell1 on 2026-12-08 with `cargo test --profile agent -p aida-cli-lib --lib -- task_4350 story_2897 report_`:
+  - at 0f6752a5758 (integration): 4 of 5 runs failed
+  - at d9537cbfdd8 (#5474): 3 of 4 runs failed
+  - the land_mode tests alone: 3 of 3 runs passed
+
+  Cause, from reading the code: `BindingStore::for_target` takes the home folder from the environment. These tests call it without the environment lock, so they can pick up the temporary home folder of another test, which is deleted when that test ends.
+
+  ## Acceptance
+  - Every test in the file that reaches `BindingStore::for_target` holds the environment lock for its whole duration.
+  - A new test that calls `store_for` or `fresh_store` without the lock fails with a clear message.
+  - The command above passes five times in a row.
+  - No production code changes.
+status: Draft
+priority: Low
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-08T21:38:12.281573592Z
+modified_at: 2026-12-08T21:38:12.281573592Z
+req_type: Bug
+tags:
+- flaky
+- tests
+filed_at:
+  code_sha: e05b695f12985480579d438fa44eac2173884258
+  branch: integration
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: 297174106ce
+  vendor: claude
+  session: 01a25786-5627-7cb0-ad9d-58f5c95f4d48
+  harness_version: 2.1.339 (Claude Code)
