@@ -160,6 +160,11 @@ comments:
     A reference merge (commit 819f1cf467b0, `(Refs TASK-4354)`) landed while this spec was Approved, so it stays open: a reference completes only a spec the implementer marked Done. If the merged work finished it, mark it Done or Completed; otherwise the remaining slices keep it open.
   created_at: 2026-12-08T08:02:54.335242481Z
   modified_at: 2026-12-08T08:02:54.335242481Z
+- id: 01a254ae-fb7e-7892-8be5-a06f9fde842d
+  author: lane-recovery
+  content: Reference merge `819f1cf467b0bea587ec324640adfeccafc3a3a8` left unfinished work with no lease or open PR; returned to Approved.
+  created_at: 2026-12-08T08:04:43.518470224Z
+  modified_at: 2026-12-08T08:04:43.518470224Z
 history:
 - id: 01a2535a-f2e0-7843-a821-abb66fe547ad
   author: joe
@@ -198,6 +203,13 @@ history:
 - id: 01a254ac-fa07-7693-9a6b-1428317a7658
   author: lane-recovery
   timestamp: 2026-12-08T08:02:32.071962017Z
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Approved
+- id: 01a254ae-fb7e-7892-8be5-a0738b737a2c
+  author: lane-recovery
+  timestamp: 2026-12-08T08:04:43.518475951Z
   changes:
   - field_name: status
     old_value: InProgress
