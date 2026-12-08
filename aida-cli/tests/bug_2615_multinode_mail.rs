@@ -146,6 +146,34 @@ fn bug2892_partial_inbox_process_exit() {
     inbox(&[], 0, &["receipt fixture"]);
 }
 
+// trace:BUG-2892 | ai:codex
+#[test]
+fn bug2892_empty_unread_with_truncated_history() {
+    let fx = Fixture::new();
+    let local = fx.root.join(".aida/mailbox");
+    std::fs::create_dir_all(&local).unwrap();
+    let body = "x".repeat(768 * 1024);
+    for id in 0..44 {
+        let message = serde_json::json!({
+            "id": format!("history-{id}"), "thread_id": "history", "from": "sender",
+            "to": {"kind": "agent", "agent": "reader"}, "timestamp": id,
+            "archived": true, "body": body, "subject": "archived fixture",
+        });
+        let path = local.join(format!("history-{id}.json"));
+        std::fs::write(path, message.to_string()).unwrap();
+    }
+    for flags in [&["--unread"][..], &["--recent-read-tail", "0"][..]] {
+        let mut cmd = Command::new(env!("CARGO_BIN_EXE_aida"));
+        fx.env(&mut cmd);
+        cmd.env("AIDA_USER", "reader").args(["mailbox", "inbox"]);
+        let out = cmd.args(flags).output().unwrap();
+        let diagnostic = text(&out);
+        let complete_discovery = diagnostic.contains("unread discovery complete");
+        assert!(complete_discovery, "{diagnostic}");
+        assert_eq!(out.status.code(), Some(0), "{diagnostic}");
+    }
+}
+
 impl Fixture {
     fn store(&self) -> PathBuf {
         self.root.join(".aida-store")

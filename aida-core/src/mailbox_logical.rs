@@ -167,7 +167,7 @@ impl MailboxContext {
     }
 
     /// [`Self::resolve`], except that a directory with no `.git` entry in it
-    /// or any ancestor (a local-only, non-Git project) still reads its own local
+    /// or any ancestor (ignoring readable empty real directories) reads its local
     /// mailbox. Such a context has no verified repository: no sibling is
     /// inventoried, no store is read (it could be another repository's), and
     /// every snapshot reports [`SourceErrorCode::NotAGitCheckout`] as its
@@ -183,10 +183,13 @@ impl MailboxContext {
                     .map_err(|_| SourceErrorCode::NotAGitCheckout)?;
                 // Inside a Git checkout (say a subdirectory of one) is a
                 // wrong root, not a local-only project.
-                if checkout
-                    .ancestors()
-                    .any(|dir| std::fs::symlink_metadata(dir.join(".git")).is_ok())
-                {
+                if checkout.ancestors().any(|dir| {
+                    let dotgit = dir.join(".git"); // trace:BUG-2893 | ai:codex
+                    dotgit.symlink_metadata().is_ok_and(|meta| {
+                        let empty = |mut entries: std::fs::ReadDir| entries.next().is_none();
+                        !(meta.is_dir() && dotgit.read_dir().is_ok_and(empty))
+                    })
+                }) {
                     return Err(SourceErrorCode::NotAGitCheckout);
                 }
                 Ok(Self {

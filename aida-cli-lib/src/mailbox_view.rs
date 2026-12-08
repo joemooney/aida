@@ -162,6 +162,14 @@ impl OwnMail {
         missing_seat_sidecar_note(ids, false)
     }
 
+    // trace:BUG-2892 | ai:codex
+    pub(crate) fn truncated_history(&self) -> Option<&LogicalSnapshot> {
+        self.ack_basis
+            .as_ref()
+            .map(|(_, snapshot)| snapshot)
+            .filter(|snapshot| snapshot.history_truncated && snapshot.ack_eligible())
+    }
+
     /// One line naming why the view is partial, or `None` when complete.
     pub fn partial_note(&self) -> Option<String> {
         let Coverage::Partial { codes, conflicts } = &self.coverage else {
@@ -170,11 +178,7 @@ impl OwnMail {
         // History projection is partial even though every unread candidate
         // and replica was discovered. Do not call that a failed source read.
         // trace:BUG-2641 | ai:codex
-        if self
-            .ack_basis
-            .as_ref()
-            .is_some_and(|(_, snapshot)| snapshot.history_truncated && snapshot.ack_eligible())
-        {
+        if self.truncated_history().is_some() {
             return Some("mail history partial (OverBudget): older read/archived bodies omitted; unread discovery complete; run `aida mailbox inbox --unread` to read and acknowledge unread mail".into());
         }
         let mut names: Vec<String> = codes.iter().map(|c| format!("{c:?}")).collect();

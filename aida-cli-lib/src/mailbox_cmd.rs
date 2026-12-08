@@ -756,7 +756,12 @@ pub(crate) fn handle_mailbox_command<'a>(
                         who_label.cyan()
                     ),
                 }
-                return finish(!archived && !peek && partial.is_some());
+                // trace:BUG-2892 | ai:codex
+                let complete_unread = (*unread || *recent_read_tail == 0)
+                    && view
+                        .truncated_history()
+                        .is_some_and(|s| s.inspection_unknown_ids.is_empty());
+                return finish(!archived && !peek && view.is_partial() && !complete_unread);
             }
             // Reading acknowledges what it displays (STORY-539) — UNLESS
             // `--peek`, which surfaces without consuming (STORY-585 #1/#4).
