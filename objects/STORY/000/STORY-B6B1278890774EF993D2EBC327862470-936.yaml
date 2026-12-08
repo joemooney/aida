@@ -19,10 +19,11 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-07T23:47:34.622147825Z
-modified_at: 2026-12-08T22:18:04.818793414Z
+modified_at: 2026-12-08T22:34:10.893199016Z
 req_type: Story
 tags:
 - area:review-workbench
+- deferred-comment:finding-hash:56806057
 - deferred-comment:finding-hash:6db7ba1e
 - deferred-comment:finding-hash:80c55a8a
 comments:
@@ -170,6 +171,18 @@ comments:
   modified_at: 2026-12-08T22:18:04.818793414Z
   session_id: 01a257bb-0ba6-7d42-8077-3a8d5a609a41
   harness_version: 2.1.340 (Claude Code)
+- id: 01a257ca-fe4d-7121-9625-4c9c23f7b22b
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:56806057
+
+    from-review:PR-5516
+    Reviewed sha: 29e9c3ab14277cd5ada7f12a9f8ffa7632d36542
+
+    Deferred follow-up. Keep the displayed threshold in sync when a report response arrives late. AC1 says the threshold is “configurable between `medium`, `high`, and `off` in the Workbench UI and enforced server-side.” Source-traced sequence on 29e9c3ab1427: start at Medium, switch reports, and delay the response body after the server has taken the new report snapshot at Medium. While the report switch is pending, select High. The selector is enabled during report loading and setDismissGate accepts the write (review_workbench.html:5171–5189, 5368–5375). Let the High response finish, then deliver the older report response. hydrateState unconditionally copies the old Medium setting and updates the selector, because dismissGateSaving is now false (lines 2136–2138). Expected: the selector remains at the confirmed High setting. Observed in the source trace: the selector shows Med+ while the server remains at High and permits a blank reason for a Medium finding. Serialize the selector with report loading or reject stale gate fields from snapshots, and cover this response order. Pinned main 6b9af38b1e19e4bd3d9582727ec27b433a24057f has no dismiss setting. The defect affects the new AC1 control.
+  created_at: 2026-12-08T22:34:10.893194333Z
+  modified_at: 2026-12-08T22:34:10.893194333Z
+  session_id: 01a257c8b583
 history:
 - id: 01a252e8-45b9-7b83-99b6-783bc2218519
   author: joe
