@@ -23,7 +23,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T16:20:35.686266103Z
-modified_at: 2026-12-08T18:09:41.691506508Z
+modified_at: 2026-12-08T20:00:38.119629Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:76503149
@@ -1567,6 +1567,26 @@ comments:
   modified_at: 2026-12-08T18:09:41.691506508Z
   session_id: 01a256a0-a452-71d2-a679-c6ef6369bd94
   harness_version: 2.1.339 (Claude Code)
+- id: 01a2573e-6b57-7d20-9dbd-772b1bebb8c6
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: `3e663fc7bd0cd57e11d978b4eb6def1854150219`. Also reviewed the pending native diff (SHA-256 `45d9b1171057c9f4686ab73c4f4cba286d4f2a7dbe13670c72e3d5255c615f5a`) and checked for untracked additions. The complete PR diff is 620 changed lines against `origin/main`.
+
+    - AC1: [evidence: behavioral-test] The MCP-only clone fixture covers reaping, replacement before the first re-read, replacement at the teardown checkpoint and the night shift's plain cursor. The fallback mutation made this fixture fail. See `aida-cli-lib/src/tests/bug_home_024_finished_lease_tests.rs:969`.
+    - AC2: [evidence: behavioral-test] Summary tests cover an early stop, reaching the end after resuming, a complete pass and a failed cursor write. Cache reclaim remains fenced to a complete pass. See `aida-cli-lib/src/tests/bug_home_024_finished_lease_tests.rs:877`.
+    - AC3: [evidence: behavioral-test] A clock that overruns scanner startup in every run checks one session per run and reaches the end. The pin timeout fixture verifies the sessions already made progress and the cursor is on disk. See `aida-cli-lib/src/tests/bug_home_024_finished_lease_tests.rs:950` and `aida-cli-lib/src/tests/bug_home_024_finished_lease_tests.rs:853`.
+
+    I checked scope casing against the existing claim-path helper, exact-read error handling, bounded regular-file parsing and identity checks, cursor handling for empty/complete/partial passes, and replacement after classification. The clone fixture supplies verified binding for the existing mail-retention gate. In-flight local commands can overrun admission deadlines, and the cursor is persisted before pin work. Unreadable-lease routing remains in part 2.
+
+    PR #5485 body with gate output and the mutation comparison is prepared at `/tmp/aida-bug-2860-pr-5485-body.md`.
+
+    Final targeted result: `test result: ok. 98 passed; 0 failed; 0 ignored; 0 measured; 15722 filtered out; finished in 17.09s` Fast gate: `check-ci-gates: 48 gate(s) passed (fast tier).` The gate-path and registry group passed 79 tests, and the CI guard crate passed 56.
+  created_at: 2026-12-08T20:00:38.119629Z
+  modified_at: 2026-12-08T20:00:38.119629Z
+  session_id: 01a25705f796
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a24c2d-cba1-7793-9d60-63807a6b38c8
   author: joe
