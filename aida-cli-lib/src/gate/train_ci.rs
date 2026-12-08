@@ -19,13 +19,25 @@ pub(crate) struct MainCi {
     pub first_parent_commits_since_green: Option<usize>,
 }
 
+#[derive(Clone, Copy, Debug)]
+pub(crate) enum Merge<'a> {
+    #[allow(dead_code)] // The display reports failed reads separately from decisions.
+    Unknown,
+    Conflicts,
+    Trees {
+        tested: &'a str,
+        plain: &'a str,
+        car: &'a str,
+    },
+}
+
 pub(crate) struct Evidence<'a> {
     // Slice 3 converts landing_policy::TrainCi with an exhaustive match and no catch-all arm.
     pub setting: TrainCi,
     pub prs: usize,
     // Slice 3 supplies Ok(()) only after ci_tested::read succeeds for the same PR and head.
     pub proof: Result<(), &'a str>,
-    pub identical_tree: bool,
+    pub merge: Merge<'a>,
     // Paths are repository-relative Git names, with renames split.
     pub pr_paths: Option<&'a [String]>,
     pub main_paths: Option<&'a [String]>,
@@ -51,6 +63,18 @@ pub(crate) fn decide(evidence: Evidence<'_>) -> Decision<'_> {
     if let Err(reason) = evidence.proof {
         return Run(reason);
     }
+    // trace:TASK-4347 | ai:codex
+    let (tested, plain, car) = match evidence.merge {
+        Merge::Unknown => return Run("merge result unknown"),
+        Merge::Conflicts => return Run("the merge has conflicts"),
+        Merge::Trees { tested, plain, car } => (tested, plain, car),
+    };
+    if [tested, plain, car].iter().any(|tree| tree.is_empty()) {
+        return Run("merge result unknown");
+    }
+    if car != plain {
+        return Run("the train's merge differs from a plain merge");
+    }
     let Some(checks) = evidence.required_checks else {
         return Run("required checks unreadable");
     };
@@ -72,7 +96,7 @@ pub(crate) fn decide(evidence: Evidence<'_>) -> Decision<'_> {
     if state.newer_red_job {
         return Run("newer red job on main");
     }
-    if evidence.identical_tree {
+    if car == tested {
         return Skip("identical");
     }
     if evidence.setting == TrainCi::SkipIdentical {
@@ -111,6 +135,8 @@ mod tests {
 
     #[test]
     fn train_ci_decisions() {
+        let trees = |tested, plain, car| Merge::Trees { tested, plain, car };
+        let identical = trees("same", "same", "same");
         let pr = ["src/pr.rs".into()];
         let main = ["src/main.rs".into()];
         let gate = [".github/workflows/ci.yml".into()];
@@ -125,7 +151,7 @@ mod tests {
             setting: SkipDisjoint,
             prs: 1,
             proof: Ok(()),
-            identical_tree: false,
+            merge: trees("tested", "same", "same"),
             pr_paths: Some(&pr),
             main_paths: Some(&main),
             required_checks: Some(&checks),
@@ -153,17 +179,38 @@ mod tests {
             case!(Run("CI proof path changed"), main: None, main_paths: Some(&gate)),
             case!(Run("main's newest finished FULL build is red or unknown"), main: None),
             case!(Run("main's newest finished FULL build is red or unknown"), main: Some(MainCi { newest_finished_build_green: false, ..green })),
-            case!(Run("newer red job on main"), main: Some(MainCi { newer_red_job: true, ..green }), identical_tree: true),
+            case!(Run("newer red job on main"), main: Some(MainCi { newer_red_job: true, ..green }), merge: identical),
             case!(Run("trees differ"), setting: SkipIdentical, main_paths: Some(&pr)),
             case!(Run("changed paths overlap"), main_paths: Some(&pr)),
             case!(Run("more than five commits since green main"), main: Some(MainCi { first_parent_commits_since_green: Some(6), ..green })),
             case!(Run("commits since green main unknown"), main: Some(MainCi { first_parent_commits_since_green: None, ..green })),
-            case!(Skip("identical"), main: Some(MainCi { first_parent_commits_since_green: None, ..green }), identical_tree: true),
-            case!(Skip("identical"), setting: SkipIdentical, identical_tree: true),
+            case!(Skip("identical"), main: Some(MainCi { first_parent_commits_since_green: None, ..green }), merge: identical),
+            case!(Skip("identical"), setting: SkipIdentical, merge: identical),
             case!(Skip("disjoint"), required_checks: Some(&[])),
         ];
         for (index, (expected, evidence)) in rows.into_iter().enumerate() {
             assert_eq!(decide(evidence), expected, "row {}", index + 1);
+        }
+
+        let pr_nested = ["a/b".into()];
+        let main_file = ["a".into()];
+        let unknown = "merge result unknown";
+        let differing = "the train's merge differs from a plain merge";
+        for setting in [SkipIdentical, SkipDisjoint] {
+            for (merge, expected) in [
+                (Merge::Conflicts, "the merge has conflicts"),
+                (Merge::Unknown, unknown),
+                (trees("car", "plain", "car"), differing),
+                (trees("plain", "plain", "car"), differing),
+                (trees("", "same", "same"), unknown),
+                (trees("same", "", "same"), unknown),
+                (trees("same", "same", ""), unknown),
+                (trees("", "", ""), unknown),
+            ] {
+                let (expected, evidence) = case!(Run(expected), setting: setting, merge: merge,
+                    pr_paths: Some(&pr_nested), main_paths: Some(&main_file));
+                assert_eq!(decide(evidence), expected, "{merge:?}");
+            }
         }
 
         let new_paths =
@@ -190,7 +237,7 @@ mod tests {
             for (side, (expected, evidence)) in [
                 (
                     "PR",
-                    case!(Run("CI proof path changed"), pr_paths: Some(&changed), setting: SkipIdentical, identical_tree: true),
+                    case!(Run("CI proof path changed"), pr_paths: Some(&changed), setting: SkipIdentical, merge: identical),
                 ),
                 (
                     "main",
