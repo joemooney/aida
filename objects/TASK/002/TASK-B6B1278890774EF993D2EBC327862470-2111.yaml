@@ -16,7 +16,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T05:03:51.761742825Z
-modified_at: 2026-12-08T03:10:43.961741210Z
+modified_at: 2026-12-08T03:10:50.638401023Z
 req_type: Task
 tags:
 - containment
@@ -824,6 +824,21 @@ comments:
     3. Show in the PR text that the test still fails if only the base name is compared.
   created_at: 2026-12-08T03:10:36.641023711Z
   modified_at: 2026-12-08T03:10:36.641023711Z
+  session_id: 01a25372-48bb-7143-a737-3e2f382ed60e
+  harness_version: 2.1.339 (Claude Code)
+- id: 01a253a1-de14-7830-b01d-eafa3cbc01c1
+  author: joe
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (PR #5381):
+    Verdict: CHANGES REQUESTED
+    Reviewed commit: 5245f1f60a3c
+    Recorded: 2026-12-07T23:23:29.503783807+00:00
+    Findings:
+    1. [p1; class unmet-claimed-ac] aida-cli-lib/src/gate/review_authority.rs:944-957: The required “deterministic test through the production observation” samples procfs immediately after spawn. On Linux 6.18/7.0, the fork/exec CLOEXEC notification can arrive before ELF argv setup, and the vfork-based spawn path on those kernels can release the parent even earlier. If observe_parent reads /proc/PID/cmdline during that gap, the kernel returns no argv and plain_terminal_ancestry returns false for the ordinary control, which expects true. This failure is independent of whether the full executable path reaches the gate. The new fixture is absent from pinned main 4ad3c77883104d58fff67694618f7918d124f340 and was added by the merge-base diff. Use a bounded readiness handshake from the executing shell before observing either child, keeping the basename-only mutation sensitive. Source evidence: https://github.com/torvalds/linux/blob/v6.18/fs/exec.c and https://github.com/torvalds/linux/blob/v6.18/fs/proc/base.c.
+    2. [p1; class unmet-claimed-ac] aida-cli-lib/src/gate/review_authority.rs:943-956: With a multi-applet BusyBox build providing /bin/sh, launching the copied binary with argv[0] set to worker selects a nonexistent applet. The child exits unsuccessfully and fails child.wait().success(), so the Linux-gated fixture fails before proving the advisor's required production observation. Pinned main 4ad3c77883104d58fff67694618f7918d124f340 has no such fixture or shell dependency. Set argv[0] to sh for both children while keeping the on-disk filename 2.1.310 and identical arguments. The ancestry gate can accept sh with no arguments, so the two controls still differ only in executable path and the basename-only mutation still loses the Claude signal. Source evidence: https://sources.debian.org/src/busybox/1:1.22.0-19/libbb/appletlib.c.
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-12-08T03:10:46.804025794Z
+  modified_at: 2026-12-08T03:10:46.804025794Z
   session_id: 01a25372-48bb-7143-a737-3e2f382ed60e
   harness_version: 2.1.339 (Claude Code)
 history:
