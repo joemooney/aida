@@ -1,0 +1,18 @@
+{
+  "id": "main-red-a84e0fc03144904474c6cf62bf3149ad7d76b5f6-advisor",
+  "thread_id": "main-red-a84e0fc03144904474c6cf62bf3149ad7d76b5f6",
+  "from": "red-main-watch",
+  "to": {
+    "kind": "agent",
+    "agent": "advisor"
+  },
+  "timestamp": 1796748850715,
+  "body": "Main is red at a84e0fc03144904474c6cf62bf3149ad7d76b5f6 ([AI:codex] fix(mailbox): name the places and limits that made an inbox read partial (Refs BUG-2892) (#5461)).\nPR: #5461\nSpecs: BUG-2892\nFailing:\n- Build (ubuntu-latest) (https://github.com/joemooney/aida/actions/runs/48105915186/job/147635347920)\n  failed steps: Require every CI lane\n  | (the job log could not be read yet: `/usr/bin/gh api repos/{owner}/{repo}/actions/jobs/147635347920/logs` failed (exit status: 1))\n- CI (gates) (https://github.com/joemooney/aida/actions/runs/48105915186/job/147617580127)\n  failed steps: Install Linux dependencies\n  | (the job log could not be read yet: `/usr/bin/gh api repos/{owner}/{repo}/actions/jobs/147617580127/logs` failed (exit status: 1))\nThe live binary stays on the last green commit, d709247438d0.\n\nIf the red survives an independent re-run or 30 minutes it is confirmed. Merging continues meanwhile.",
+  "subject": "main is red at a84e0fc03144: Build (ubuntu-latest)",
+  "urgent": true,
+  "intent": "request",
+  "retracted": false,
+  "deleted": false,
+  "archived": false,
+  "from_source": "explicit"
+}
