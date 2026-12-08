@@ -8,7 +8,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T12:52:32.418129549Z
-modified_at: 2026-12-08T01:27:52.977459367Z
+modified_at: 2026-12-08T01:29:11.261037148Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:5ca1fec1
@@ -143,6 +143,12 @@ comments:
   modified_at: 2026-12-08T00:53:39.237824829Z
   session_id: 01a252d8-e878-7791-9f1f-af1f3aba5c2a
   harness_version: 2.1.339 (Claude Code)
+- id: 01a25344-db5d-7210-b973-678efab7fd41
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `bug-2829-pin-host` at head `8ae360659b740297549df2f1593b88f85b632095`.'
+  created_at: 2026-12-08T01:29:11.261033846Z
+  modified_at: 2026-12-08T01:29:11.261033846Z
+  session_id: 01a25342624a
 history:
 - id: 01a24644-80ac-73e3-9b3a-bdd921b1b070
   author: joe
