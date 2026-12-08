@@ -20,12 +20,12 @@ description: |
   - A merge stopped before its commit, with and without conflicts, then `aida add`, a queue write and a pending-changes commit: all refuse, and HEAD, index and files are unchanged. These fail on main.
   - `reconcile` with a conflict that it resolves itself still works.
   - The repair command followed by `reconcile`, with a pending uncommitted spec file.
-status: InProgress
+status: Approved
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T04:49:56.501636938Z
-modified_at: 2026-12-08T00:42:42.514209360Z
+modified_at: 2026-12-08T00:47:00.659298227Z
 req_type: Bug
 tags:
 - bridge
@@ -352,6 +352,13 @@ comments:
   modified_at: 2026-12-08T00:42:42.514209360Z
   session_id: 01a252d8-e878-7791-9f1f-af1f3aba5c2a
   harness_version: 2.1.339 (Claude Code)
+- id: 01a2531e-3e33-7ca1-bcee-168c3eea5230
+  author: lane-recovery
+  content: Reference merge `0f83c0bd4294cd193f3e5315c71c7f3c5d899b5b` left unfinished work with no lease or open PR; returned to Approved.
+  created_at: 2026-12-08T00:47:00.659284542Z
+  modified_at: 2026-12-08T00:47:00.659284542Z
+  session_id: 01a252d8-e878-7791-9f1f-af1f3aba5c2a
+  harness_version: 2.1.339 (Claude Code)
 history:
 - id: 01a24edc-f814-7870-8b6a-5f328c11bf71
   author: joe
@@ -440,6 +447,15 @@ history:
   session_id: 01a252b31bb2
   harness_version: codex-cli 0.167.0
   changes: []
+- id: 01a2531e-3e33-7ca1-bcee-1692d1d541bf
+  author: lane-recovery
+  timestamp: 2026-12-08T00:47:00.659298169Z
+  session_id: 01a252d8-e878-7791-9f1f-af1f3aba5c2a
+  harness_version: 2.1.339 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Approved
 filed_at:
   code_sha: 29535c050608e6c9d7f25d43d81c06c32f976bfe
   branch: main
