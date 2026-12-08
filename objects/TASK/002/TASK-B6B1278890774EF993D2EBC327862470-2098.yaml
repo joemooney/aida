@@ -15,9 +15,10 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T04:44:45.530542905Z
-modified_at: 2026-12-08T14:54:09.671543871Z
+modified_at: 2026-12-08T15:06:44.145286575Z
 req_type: Task
 tags:
+- deferred-comment:finding-hash:3c3d6056
 - deferred-comment:finding-hash:e3d3921e
 - deferred-comment:finding-hash:f3555cf1
 - deferred-comment:finding-hash:f82ddf67
@@ -512,6 +513,18 @@ comments:
   created_at: 2026-12-08T14:54:09.671537333Z
   modified_at: 2026-12-08T14:54:09.671537333Z
   session_id: 01a255dc1c59
+- id: 01a25631-5831-7423-8469-55354f778322
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:3c3d6056
+
+    from-review:PR-5457
+    Reviewed sha: f094f7ffdb47357e47ba2e7d55f6bfe5f2cbd37b
+
+    TASK-4274 AC1, post-lift evidence. The PR claims, ‘If that check is interrupted, is too slow or fails, nothing is merged and protection is put back at once.’ Start with a forge hold label and a valid terminal confirmation, then make the local change ledger unreadable during the lift while the live target, head and labels remain readable. At aida-cli-lib/src/pr_emergency_land.rs:283–310, the worker turns the local read error into a successful result with a restriction reason. At lines 371–387, the earlier confirmation satisfies that restriction and the merge request is sent. Expected: skip the merge, restore and verify protection, and audit the local read refusal. Preserve the local read error through the final admission decision and cover a post-lift local read failure with prior confirmation. When collecting initial evidence, preserve the precedence of invalid live pins over the confirmation prompt. Pinned main 8b377f7ee22557247a12f95c7d913a58dab125e8 did not make a post-lift evidence read. This misses the PR’s claimed behavior and does not depend on a change among the four intervening base commits.
+  created_at: 2026-12-08T15:06:44.145282082Z
+  modified_at: 2026-12-08T15:06:44.145282082Z
+  session_id: 01a2562ccffa
 history:
 - id: 01a24486-766f-7f80-b70d-105d4dc5da05
   author: joe
