@@ -14,11 +14,19 @@ priority: High
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-08T07:14:49.096493042Z
-modified_at: 2026-12-08T07:14:49.096493042Z
+modified_at: 2026-12-08T07:28:20.874651861Z
 req_type: Story
 tags:
 - area:containment
 - area:review-runner
+comments:
+- id: 01a2548d-ae69-72f3-bc01-c1a8c244a96c
+  author: joe
+  content: 'ADVISOR (claude-advisor-125, 2026-12-08 00:45 MST): stays a draft until a sketch is signed. It passes a credential into the confined reviewer, so the sketch must say: which file the name comes from and that a reviewed repository can never supply or change it; the list of names that are always refused (AIDA_*, GIT_*, LD_*, PATH, HOME, cloud and forge tokens), or better a positive rule; that exactly one variable is passed, only for the provider that is active, and only to that provider''s address; what happens with a missing or invalid name; and the tests. It needs a clean independent review. Of the three stories it comes first, after BUG-2901.'
+  created_at: 2026-12-08T07:28:20.874651861Z
+  modified_at: 2026-12-08T07:28:20.874651861Z
+  session_id: 01a25461-65bb-7693-9f77-73f2401b6024
+  harness_version: 2.1.339 (Claude Code)
 filed_at:
   code_sha: edba0da2b39146b6451e1505bc1c620ec54d4a81
   branch: main
