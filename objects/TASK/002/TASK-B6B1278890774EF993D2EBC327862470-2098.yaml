@@ -15,7 +15,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T04:44:45.530542905Z
-modified_at: 2026-12-08T19:23:05.302538834Z
+modified_at: 2026-12-08T20:10:35.030946878Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:21f3015d
@@ -692,6 +692,21 @@ comments:
   modified_at: 2026-12-08T18:26:49.749996388Z
   session_id: 01a256a0-a452-71d2-a679-c6ef6369bd94
   harness_version: 2.1.339 (Claude Code)
+- id: 01a25747-874b-7571-9640-e669d2bf7f58
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: 0a8155d10142376181a833ea4502348d8d94eb0e. The review included the full merge-base PR diff and the native lane's pending edits. The patch has 599 changed lines against origin/main, including the prior round, and its SHA-256 is 298dfee7fe1176dd1fa8246f6bde4c62f4acab31631dfdf8ae2d8b7116ec1817. The host still owns the new commit.
+
+    - Emergency-land fix round [evidence: behavioral-test]. The fixtures at aida-cli-lib/src/pr_emergency_land.rs:1650, :1947 and :1982 cover a marker at the byte limit and one byte over it, unreadable marker-only evidence and restoration of that evidence, old and new markers around a PR ledger release, and legacy event and clearance precedence. Post-lift tests verify zero merges on hard marker errors and verified restoration for both a clean first check and a confirmed hold. They require the hard error in both audit fields. Overfull verdict archives require terminal confirmation and remain landable with it. The three rule-removal subprocesses each exited 101 on the intended regression.
+    - Deep pass. Compared timestamp and clearance semantics against the legacy hold fold, checked marker presence and byte boundaries, checked PR-only placement and release state on both forges, and checked multiple archive body sizes. The existing live-pin precedence, terminal/deputy distinction, restoration path and audit record shape are preserved.
+    - Scope. The missing-marker path still reads the full live and archived event log. The binding ruling defers review findings 3, 5 and 6 to the attempt-record slice. This round addresses findings 1, 2, 4 and 7. TASK-4274 stays open.
+    - Validation on the pending patch passed 27 emergency-land tests, 56 CI guard tests, 79 CLI gate-path and command-registry tests, 48 fast gates, formatting, the 379-test ratchet inventory and 7 structural guard tests. The mutation harness was removed byte-for-byte and a final emergency-land rerun was submitted as lane job j20261208T200744997-2-0.
+  created_at: 2026-12-08T20:10:35.030946878Z
+  modified_at: 2026-12-08T20:10:35.030946878Z
+  session_id: 01a2571bb861
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a24486-766f-7f80-b70d-105d4dc5da05
   author: joe
