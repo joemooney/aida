@@ -27,11 +27,23 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-08T02:00:11.756871193Z
-modified_at: 2026-12-08T02:00:11.756871193Z
+modified_at: 2026-12-08T04:52:49.617008124Z
 req_type: Bug
 tags:
 - coordination
 - lanes
+comments:
+- id: 01a253ff-4c45-7be2-92e0-465e29a7a588
+  author: joe
+  content: |
+    Seen again on dell1, 2026-12-07 21:51 MST, with 7031031ceb: the fix round of PR 5418 (TASK-4350).
+    - `aida queue work` started at 21:47 and was refused before the agent started (started=false, reason=admission-refused): "the unpushed claim commit 76c979afd7 ... was not dropped (a rebase rewrote it, or removing it conflicted with a later commit)".
+    - The claim is on origin as store commit 01180a24ae: claim_id 391aa31c-063e-4d95-b5c7-740dcec41904, pid 1971991 (gone), started 21:51:25, ttl 1800 s. No session file and no seat folder exist for it.
+    - Cost: no new lane for this spec until the claim expires at 22:21, about 30 minutes for a round that was next in line.
+  created_at: 2026-12-08T04:52:49.617008124Z
+  modified_at: 2026-12-08T04:52:49.617008124Z
+  session_id: 01a253bd-2dda-74e0-9e71-2d1a089f80b9
+  harness_version: 2.1.339 (Claude Code)
 history:
 - id: 01a25391-7800-7741-8d3f-4328ab68e3de
   author: joe
