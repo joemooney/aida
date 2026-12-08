@@ -24,10 +24,13 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T16:28:00.527185Z
-modified_at: 2026-12-08T10:44:52.740031486Z
+modified_at: 2026-12-08T10:47:59.081456492Z
 req_type: Bug
 tags:
 - area:mailbox
+- deferred-comment:finding-hash:452ddaea
+- deferred-comment:finding-hash:ac651c7d
+- deferred-comment:finding-hash:e1889461
 comments:
 - id: 01a25158-82f5-70c3-9639-fdb0a5fd8afc
   author: joe
@@ -511,6 +514,42 @@ comments:
   modified_at: 2026-12-08T10:44:52.740031486Z
   session_id: 01a25539-4fd3-78e1-a8b7-a5e7d5fdec11
   harness_version: 2.1.339 (Claude Code)
+- id: 01a25544-727c-7972-953f-8bd42d01702f
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:ac651c7d
+
+    from-review:PR-5447
+    Reviewed sha: 64569fe99e42c93592c3353b606ea2a244c68293
+
+    With a role message already owned through one delivery and an unreadable queued binding for a second delivery of the same message, delivery_gates adds the message ID to inspection_unknown_ids without recording a source error (aida-core/src/mailbox_logical.rs:2436–2455). With healthy receipt reads and no other rows, the new accessor selects it and the CLI prints 'no unread mail' (or 'inbox empty') directly above a group blaming receipts (aida-cli-lib/src/mailbox_view.rs:122–139 and aida-cli-lib/src/mailbox_cmd.rs:735–792). Distinguish receipt uncertainty from binding uncertainty in the display, and cover a known-owned message with a failed sibling binding.
+  created_at: 2026-12-08T10:47:58.844332202Z
+  modified_at: 2026-12-08T10:47:58.844332202Z
+  session_id: 01a25541a664
+- id: 01a25544-72f2-7fc1-90bd-77ce8848711a
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:e1889461
+
+    from-review:PR-5447
+    Reviewed sha: 64569fe99e42c93592c3353b606ea2a244c68293
+
+    The signed brief says at most 20 lines, but aida-cli-lib/src/mailbox_cmd.rs:747–748 caps messages and uses a formatter that prints full bodies and inserts a line break for subjects (aida-cli-lib/src/mailbox_root.rs:309–321). A single uncertain message with a subject and a 21-line body exceeds 20 printed lines with no overflow notice. Clarify whether the cap is on messages or physical output lines, and cover a multiline message if a physical limit is intended.
+  created_at: 2026-12-08T10:47:58.962815985Z
+  modified_at: 2026-12-08T10:47:58.962815985Z
+  session_id: 01a25541a664
+- id: 01a25544-7369-72f0-b0b6-57758d21cd33
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:452ddaea
+
+    from-review:PR-5447
+    Reviewed sha: 64569fe99e42c93592c3353b606ea2a244c68293
+
+    The updated skill still describes exit 37 as either showing unread mail or showing nothing (aida-core/templates/skills/aida-read-mail.md:82–83). The new process fixture shows a third visible state: a marking read with one corrupt receipt prints a message in the separate group and exits 37 while confirming zero unread messages. Document the exit in terms of zero confirmed rows or no acknowledgement so readers can reconcile visible output with the status.
+  created_at: 2026-12-08T10:47:59.081452505Z
+  modified_at: 2026-12-08T10:47:59.081452505Z
+  session_id: 01a25541a664
 history:
 - id: 01a25158-8e13-79b2-b861-9e3ccfb406f1
   author: joe
