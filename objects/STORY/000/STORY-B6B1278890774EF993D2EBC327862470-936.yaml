@@ -19,7 +19,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-07T23:47:34.622147825Z
-modified_at: 2026-12-08T22:34:10.893199016Z
+modified_at: 2026-12-08T22:38:13.837694135Z
 req_type: Story
 tags:
 - area:review-workbench
@@ -183,6 +183,16 @@ comments:
   created_at: 2026-12-08T22:34:10.893194333Z
   modified_at: 2026-12-08T22:34:10.893194333Z
   session_id: 01a257c8b583
+- id: 01a257ce-b478-7fd0-8566-e9fb8c7c0dfb
+  author: joe
+  content: |-
+    ADVISOR 2026-12-08 15:55 MST, #5516 at 29e9c3ab142 (STORY-HOME-936 PR A): lands on the independent approval at this head, after green full CI. All four points of my ruling were done in one round.
+
+    Goes into PR B as its first change: if a report is still loading while the gate is changed, the late answer can make the page show the old gate, although the server enforces the new one. Disable the gate selector while a report loads, or ignore the gate in an answer that is older than the last confirmed change. One test with this order.
+  created_at: 2026-12-08T22:38:13.837694135Z
+  modified_at: 2026-12-08T22:38:13.837694135Z
+  session_id: 01a257bb-0ba6-7d42-8077-3a8d5a609a41
+  harness_version: 2.1.340 (Claude Code)
 history:
 - id: 01a252e8-45b9-7b83-99b6-783bc2218519
   author: joe
