@@ -1,0 +1,28 @@
+id: 01a253c5-8c2b-7d12-933c-3d37e78a5a99
+spec_id: BUG-dba5aefa4a8f4b11ae8f4609ac7dd19a-025
+title: Use Rust item boundaries for the train CI caller guard
+description: |
+  Discovered during implementer self-review of TASK-4347 slice 1. The train CI decision has no production caller. The guard currently removes test-only line ranges before parsing the source and uses Reach's normal handling of macro token strings.
+
+  Two cases reproduced in an isolated harness with the repository scanner:
+
+  - In a rustfmt-skipped inline module, a production use on the same physical line as a test item is dropped with the test span. Example: `#[rustfmt::skip] mod inner { #[test] fn unit() {} use crate::gate::train_ci as policy; }`.
+  - A qualified name inside a macro string literal can be counted as a call. Example: `fn demo() { println!("train_ci::decide"); }`.
+
+  Before widening the caller allowlist, use item-level test exclusion and distinguish macro string literals from Rust paths in this scan.
+
+  AC1: [evidence: behavioral-test] Detect the production import when it shares a line with a test item. Continue ignoring imports owned by the test item.
+  AC2: [evidence: behavioral-test] Ignore plain and qualified train_ci names in string literals, including macro arguments. Continue detecting actual module paths.
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-08T03:49:45.131244258Z
+modified_at: 2026-12-08T03:49:45.131244258Z
+req_type: Bug
+filed_at:
+  aida_version: 0.17.0
+  aida_build_sha: 9ce7f41ef5
+  vendor: codex
+  session: 01a253a80508
+  harness_version: codex-cli 0.167.0
