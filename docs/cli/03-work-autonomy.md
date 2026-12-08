@@ -699,6 +699,8 @@ It is **strictly opt-in (default OFF)** and **fail-closed**: if `bwrap` is not o
 >
 > `aida session reap` removes a clone only when nothing in it is missing from origin and its PR is merged, and releases base pins left behind by clones that no longer exist. `aida worktree dismiss <clone>` salvages and removes one clone and releases its lease. That includes a clone already removed by hand.
 
+Dismiss resolves links and checks again before calling the removal function, keeping the main checkout, the home folder, their ancestors, the main checkout’s `.aida-store`, and targets that contain a real `.aida-store` directory.
+
 > **Host requirement: unprivileged user namespaces.** `bwrap` needs the kernel to allow unprivileged user namespaces. On recent Ubuntu (23.10+/24.04) AppArmor blocks this by default, so even with `bwrap` installed the sandbox fails-closed until you run `sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0` (persist it under `/etc/sysctl.d/`). **Discovery path:** `aida doctor` reports whether `bwrap` is available and confinement-capable on this host, and `aida config show` renders the resolved `[contained]` posture (including `os_wrap`) — start there before enabling it.
 
 The full mechanism, the bind list, and the host setup are documented in [`../agents/claude-bubblewrap-sandbox.md`](../internal/agents/claude-bubblewrap-sandbox.md).

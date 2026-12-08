@@ -212,6 +212,7 @@ pub enum MailboxCommand {
     /// handle or user, role and agent type) + broadcasts, from every worktree
     /// of this repository and the canonical store. Reading marks the shown
     /// unread mail seen; `--all` is the operator-wide read-only view.
+    /// Exit 37 if a marking read shows unread mail but marks none, or an incomplete selection shows nothing.
     // trace:STORY-1843 | ai:claude
     Inbox {
         /// Narrow to one of your own inboxes. Naming any other inbox is a

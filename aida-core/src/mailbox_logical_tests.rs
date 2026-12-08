@@ -1119,7 +1119,55 @@ fn bug2892_mailbox_read_profiles() {
         assert_eq!(limits.max_entries, 16_384);
         assert_eq!(limits.max_retained_entries, None);
         assert_eq!(limits.max_roots, 512);
+        assert_eq!(limits.receipt_reserve_bytes, 0);
     }
+}
+
+#[test]
+fn bug2892_receipt_reserve_with_shared_budget_fallback() {
+    let r = repo();
+    let local = message("direct", "t", "me", 1);
+    let stored = message("seen", "t", "other", 2);
+    put(&r.main, &local);
+    put_canonical(&r.store, &stored);
+    let ctx = MailboxContext::resolve(&r.main, Some(&r.store)).unwrap();
+    let audience =
+        ResolvedAudience::from_identity_policy(vec!["me".into(), "other".into()], vec![], vec![])
+            .unwrap();
+    let mut limits = ReadLimits::explicit_read();
+    let inventory = list_worktrees(&r.main, &mut Budget::new(&limits)).unwrap();
+    limits.max_discovery_bytes = (inventory.len()
+        + serde_json::to_vec(&local).unwrap().len()
+        + serde_json::to_vec(&stored).unwrap().len()) as u64;
+    let dir = RECEIPT_ANCHOR_PATH
+        .iter()
+        .fold(r.main.join(".git"), |p, c| p.join(c));
+    std::fs::create_dir_all(&dir).unwrap();
+    let mut ledger_bytes = 0;
+    for (key, id) in [("me", "previous"), ("other", "seen")] {
+        let bytes = serde_json::to_vec(&ReceiptLedger {
+            schema: RECEIPT_LEDGER_SCHEMA,
+            key: key.into(),
+            receipts: BTreeMap::from([(id.into(), 3)]),
+            ..Default::default()
+        })
+        .unwrap();
+        ledger_bytes += bytes.len() as u64;
+        std::fs::write(dir.join(receipt_ledger_name(key)), bytes).unwrap();
+    }
+    let snapshot = |limits| logical_snapshot(&ctx, &audience, &Query::Inbox, &limits);
+    let exhausted = snapshot(limits);
+    assert_eq!(exhausted.anchor_error, Some(SourceErrorCode::OverBudget));
+    assert!(exhausted.unread_ids().is_empty());
+    limits.receipt_reserve_bytes = ledger_bytes;
+    let reserved = snapshot(limits);
+    assert!(reserved.complete());
+    assert_eq!(reserved.unread_ids(), ["direct"]);
+    limits.receipt_reserve_bytes /= 2;
+    limits.max_discovery_bytes += ledger_bytes - limits.receipt_reserve_bytes;
+    let shared = snapshot(limits);
+    assert!(shared.complete());
+    assert_eq!(shared.unread_ids(), ["direct"]);
 }
 
 #[test]

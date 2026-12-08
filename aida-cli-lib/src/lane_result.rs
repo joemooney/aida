@@ -1,6 +1,7 @@
 //! Host-owned admission-through-publication receipts. An absent terminal result
 //! means interrupted/unfinished, never a claimed successful launch.
 // trace:STORY-2690 | ai:codex
+use crate::mailbox_cmd::{MailboxCaller, MailboxTarget};
 use anyhow::{Context, Result};
 use serde::{Deserialize, Serialize};
 use std::{
@@ -152,7 +153,7 @@ impl Attempt {
                 allow_second_person: true,
                 queue_for_role,
             },
-            crate::mailbox_cmd::MailboxTarget(&main.join(".aida-store"), true),
+            MailboxTarget(&main.join(".aida-store"), MailboxCaller::Lane),
         )
         .context(recovery)
     }

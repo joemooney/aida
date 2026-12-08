@@ -2454,8 +2454,15 @@ impl GitHubForge {
         let pin = crate::merge_hold::resolve_pinned_repo(root, ForgeKind::GitHub)
             .map_err(anyhow::Error::msg)?
             .context("missing origin")?;
+        // Pin the public host too, so gh cannot select a different server.
+        // trace:BUG-2829 | ai:codex
+        let repo = if pin.host_is_alias() {
+            pin.path
+        } else {
+            format!("{}/{}", pin.host, pin.path)
+        };
         Ok(Self {
-            metadata_repo: Some(pin.repo_arg()),
+            metadata_repo: Some(repo),
             ..Self::new(root)
         })
     }
