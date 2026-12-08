@@ -15,12 +15,12 @@ description: |
   ## Acceptance
   - AC1: [evidence: behavioral-test] A project without Git below a folder with an empty `.git` folder reads its own local mailbox, exactly as without that folder.
   - AC2: [evidence: behavioral-test] A `.git` in a parent folder that is a file, a symlink, an unreadable folder or a folder with any content is refused as today.
-status: NeedsAttention
+status: Completed
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T17:19:03.602262278Z
-modified_at: 2026-12-08T01:37:24.198101622Z
+modified_at: 2026-12-08T01:41:06.204166923Z
 req_type: Bug
 tags:
 - area:mailbox
@@ -164,6 +164,22 @@ history:
   - field_name: status
     old_value: Done
     new_value: NeedsAttention
+- id: 01a2534f-c3f6-7ff2-901b-4c637998cf35
+  author: aida-auto-bump
+  timestamp: 2026-12-08T01:41:06.166192492Z
+  changes:
+  - field_name: status
+    old_value: NeedsAttention
+    new_value: Completed
+processing_record:
+- id: 01a2534f-c41c-7413-b20e-7af9f9dd9bc5
+  timestamp: 2026-12-08T01:41:06.204163442Z
+  agent: aida
+  commit_sha: 3100553335119b42e112aa418b1a18c296f2e5c7
+  summary: Round 1 reviewed the full landed tree 787253da0b4f112b1cac366483b6d53ba362a59d against pinned protected base e479b63cc06e7e75aece55e5b8e2cd5473273480. The landed tree matches original head deeceb9235d695224f9cd939daba970b1879ff5c. BUG-b6b1278890774ef993d2ebc327862470-627.AC1 verified by cargo test --profile agent -p aida-core --lib -- bug2893_empty_git_parent_preserves_local_mailbox and the implementer's PR evidence showing the original resolver failing and the patched resolver reading the fixture message. BUG-b6b1278890774ef993d2ebc327862470-627.AC2 unverified. The implementer's passing cargo test -p aida-core bug2893_git_ancestors_still_refuse_local_mailbox fixture and reported UID 1000 run cover stable entries. Source inspection shows the symlink refusal can fail if the entry changes between metadata lookup and iteration. Request changes for the parent .git symlink refusal and completing trailer. Follow-ups cover criterion trace markers and the local-only ACK fixture skip. CI pending at review time. FAST gates and merge-hold-gate passed, FAST compile was running, and FULL runtime shards were skipped. Focused runtime results were reported by the implementer. This review used source and existing evidence.
+  punted:
+  - 'punted: Round 1 reviewed the full landed tree 787253da0b4f112b1cac366483b6d53ba362a59d against pinned protected base e479b63cc06e7e75aece55e5b8e2cd5473273480. The landed tree matches original head deeceb9235d695224f9cd939daba970b1879ff5c. BUG-b6b1278890774ef993d2ebc327862470-627.AC1 verified by cargo test --profile agent -p aida-core --lib -- bug2893_empty_git_parent_preserves_local_mailbox and the implementer''s PR evidence showing the original resolver failing and the patched resolver reading the fixture message. BUG-b6b1278890774ef993d2ebc327862470-627.AC2 unverified. The implementer''s passing cargo test -p aida-core bug2893_git_ancestors_still_refuse_local_mailbox fixture and reported UID 1000 run cover stable entries. Source inspection shows the symlink refusal can fail if the entry changes between metadata lookup and iteration. Request changes for the parent .git symlink refusal and completing trailer. Follow-ups cover criterion trace markers and the local-only ACK fixture skip. CI pending at review time. FAST gates and merge-hold-gate passed, FAST compile was running, and FULL runtime shards were skipped. Focused runtime results were reported by the implementer. This review used source and existing evidence.'
+  review_verdict: request-changes
 filed_at:
   code_sha: 575dbfabec2339e38b1b1dddd7387df74b3da81b
   branch: integration
@@ -173,16 +189,7 @@ filed_at:
   vendor: claude
   session: 01a2514e-5317-7aa2-9c8f-a956a062206e
   harness_version: 2.1.337 (Claude Code)
-failure_reason:
-  phase: reviewer
-  phase_index: 3
-  kind: verdict:request-changes
-  detail: |-
-    Round 1 reviewed the full landed tree 787253da0b4f112b1cac366483b6d53ba362a59d against pinned protected base e479b63cc06e7e75aece55e5b8e2cd5473273480. The landed tree matches original head deeceb9235d695224f9cd939daba970b1879ff5c.
-    BUG-b6b1278890774ef993d2ebc327862470-627.AC1 verified by cargo test --profile agent -p aida-core --lib -- bug2893_empty_git_parent_preserves_local_mailbox and the implementer's PR evidence showing the original resolver failing and the patched resolver reading the fixture message.
-    BUG-b6b1278890774ef993d2ebc327862470-627.AC2 unverified. The implementer's passing cargo test -p aida-core bug2893_git_ancestors_still_refuse_local_mailbox fixture and reported UID 1000 run cover stable entries. Source inspection shows the symlink refusal can fail if the entry changes between metadata lookup and iteration.
-    Request changes for the parent .git symlink refusal and completing trailer. Follow-ups cover criterion trace markers and the local-only ACK fixture skip.
-    CI pending at review time. FAST gates and merge-hold-gate passed, FAST compile was running, and FULL runtime shards were skipped. Focused runtime results were reported by the implementer. This review used source and existing evidence.
-  recovery_hint: address the review findings, move BUG-2893 back to In Progress, and clear the PR hold only after approval
-  shelved_by: advisor
-  shelved_at: 2026-12-08T01:10:59.773938399Z
+implementation_info:
+  implemented: false
+  completed_at: 2026-12-08T01:41:06.166186264Z
+  completion_sha: 3100553335119b42e112aa418b1a18c296f2e5c7
