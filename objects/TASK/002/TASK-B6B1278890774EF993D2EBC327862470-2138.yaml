@@ -21,7 +21,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T22:43:30.311333906Z
-modified_at: 2026-12-08T18:39:01.173300553Z
+modified_at: 2026-12-08T23:44:43.182114298Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:0b6a41fc
@@ -265,6 +265,13 @@ comments:
   content: Reference merge `9555b11c2b4473aabea901a596254aedf5083de5` left unfinished work with no lease or open PR; returned to Approved.
   created_at: 2026-12-08T18:39:01.173090487Z
   modified_at: 2026-12-08T18:39:01.173090487Z
+- id: 01a2580b-9414-77b2-a408-d37454fb7336
+  author: joe
+  content: 'ADVISOR SIGNOFF 2026-12-08 16:50 MST: brief-TASK-4337-wording.md, sha256 b3eb10f5c55c, is approved as written, at most 40 changed lines, base main. One independent review after publishing. I read the whole brief; I ran nothing.'
+  created_at: 2026-12-08T23:44:43.182114298Z
+  modified_at: 2026-12-08T23:44:43.182114298Z
+  session_id: 01a257dd-0ceb-7ca2-8269-1319713a95fb
+  harness_version: 2.1.340 (Claude Code)
 history:
 - id: 01a24d8f-b415-7d12-99e3-4a82e61252fd
   author: joe
