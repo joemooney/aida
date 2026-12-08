@@ -670,7 +670,7 @@ pub(crate) trait Evidence {
     /// Every check the forge reports on `sha` (`Err` when unreadable).
     fn checks(&mut self, sha: &str) -> Result<CommitChecks>;
     /// The checks every commit must pass (the CI-gated set).
-    fn required(&mut self) -> Vec<String>;
+    fn required(&mut self) -> Result<Vec<String>, String>;
     /// The `test-timings-<shard>` artifact of workflow run `run_id`.
     fn shard_artifact(&mut self, run_id: &str, shard: &str) -> Result<ShardArtifact>;
     /// The steps of job `job` in workflow run `run_id` that did not succeed.
@@ -710,7 +710,16 @@ fn read_ci(ev: &mut dyn Evidence, sha: &str) -> Read {
         Ok(c) => c,
         Err(e) => return Read::Unusable(format!("CI on {} could not be read: {e:#}", short(sha))),
     };
-    let required = ev.required();
+    let required = match ev.required() {
+        Ok(required) => required,
+        Err(why) => {
+            return Read::Unusable(format!(
+                "while checking {}: {}",
+                short(sha),
+                crate::dev_build::unreadable_promotion_policy(why)
+            ))
+        }
+    };
     let required: Vec<&str> = required
         .iter()
         .map(String::as_str)
@@ -1161,8 +1170,8 @@ impl Evidence for RealEvidence<'_> {
         crate::forge::forge_for(self.repo).commit_checks(sha)
     }
 
-    fn required(&mut self) -> Vec<String> {
-        crate::landing_policy::load(self.repo).ci_gated_checks
+    fn required(&mut self) -> Result<Vec<String>, String> {
+        crate::landing_policy::load_for_merge(self.repo).map(|policy| policy.ci_gated_checks)
     }
 
     fn shard_artifact(&mut self, run_id: &str, shard: &str) -> Result<ShardArtifact> {
