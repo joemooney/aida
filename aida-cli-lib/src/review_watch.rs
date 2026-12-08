@@ -3427,10 +3427,14 @@ pub(crate) fn run_with_program(
             // processes have exited, a lost dispatcher) become quiescent and
             // the waiting land/ship can get in. trace:BUG-2703 | ai:claude
             settle_while_yielded(&store)?;
+            // trace:TASK-3828 | ai:codex
             service::record_pass(
                 &root,
-                &service::PassCounts::default(),
-                &[format!("admission yielded: {reason}")],
+                &service::PassCounts {
+                    yielded: Some(reason),
+                    ..Default::default()
+                },
+                &[],
             );
             idle_yielding(&root, &store, args.interval, &mut admission)?;
             continue;

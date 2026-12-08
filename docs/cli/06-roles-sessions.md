@@ -1197,7 +1197,9 @@ takes it back while that train is still running.
 
 To keep the loops off admission for longer, for example during a long
 landing session, use `aida advisor loops drain --reason "<why>" --for 2h`
-(default 1h, maximum 24h). Do not signal the worker processes. An advisor
+(default 1h, maximum 24h). If a backward clock correction leaves more than
+24 hours and 5 minutes remaining, the drain ends permanently and the journal
+records its expiry. Do not signal the worker processes. An advisor
 with a valid grant can drain or resume, and so can an operator at an
 interactive terminal outside any agent session. A process without a grant
 that has no terminal, or that an agent identity, a session id or a headless

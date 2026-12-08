@@ -202,12 +202,22 @@ fn try_lock(root: &Path) -> Result<Locked> {
     Ok(Locked(file))
 }
 
-// Callers hold the drain lock. Expiry is recorded once, at its deadline.
+// trace:TASK-3828 | ai:codex
+fn expiry_at(receipt: &Receipt, now: DateTime<Utc>) -> Option<DateTime<Utc>> {
+    let remaining = receipt.expires_at - now;
+    if remaining <= Duration::zero() {
+        Some(receipt.expires_at)
+    } else if remaining > Duration::seconds(MAX_SECONDS as i64) + Duration::minutes(5) {
+        Some(now)
+    } else {
+        None
+    }
+}
+
+// Callers hold the drain lock. Expiry is recorded once.
 fn observe_locked(root: &Path, mut journal: Journal, now: DateTime<Utc>) -> Result<Journal> {
-    if let Some(receipt) = journal.active().filter(|r| r.expires_at <= now) {
-        journal.push(Event::Expired {
-            at: receipt.expires_at,
-        });
+    if let Some(at) = journal.active().and_then(|r| expiry_at(r, now)) {
+        journal.push(Event::Expired { at });
         save(root, &mut journal)?;
     }
     Ok(journal)
@@ -226,7 +236,7 @@ fn active_at(root: &Path, now: DateTime<Utc>) -> Result<Option<Drained>> {
     let Some(receipt) = journal.active() else {
         return Ok(None);
     };
-    if receipt.expires_at > now {
+    if expiry_at(receipt, now).is_none() {
         return Ok(Some(Drained {
             actor: receipt.actor.clone(),
             reason: receipt.reason.clone(),
@@ -381,7 +391,10 @@ mod tests {
         // It expires by itself, and the expiry is journaled once.
         assert_eq!(active_at(root, now + Duration::seconds(61)).unwrap(), None);
         let journal = load(root).unwrap();
-        assert!(matches!(journal.events.last(), Some(Event::Expired { .. })));
+        assert!(matches!(
+            journal.events.last(),
+            Some(Event::Expired { at }) if *at == now + Duration::seconds(60)
+        ));
         assert_eq!(journal.events.len(), 2);
         // Resume is audited with its actor.
         fixture_drain(root, "advisor-121", "again", 60, Utc::now()).unwrap();
@@ -391,6 +404,32 @@ mod tests {
             load(root).unwrap().events.last(),
             Some(Event::Resume { actor, .. }) if actor == "joe (uid 1)"
         ));
+    }
+
+    #[test]
+    fn task_3828_clock_rollback_ends_overlong_drain_permanently() {
+        let temp = tempfile::tempdir().unwrap();
+        let root = temp.path();
+        let now = Utc::now();
+        let rolled_back = now - Duration::hours(2);
+        fixture_drain(root, "operator", "maintenance", MAX_SECONDS, now).unwrap();
+        let before = |minutes| now - Duration::minutes(minutes);
+        assert!(active_at(root, before(4)).unwrap().is_some());
+        assert!(active_at(root, before(5)).unwrap().is_some());
+
+        let lock = try_lock(root).unwrap();
+        assert_eq!(active_at(root, rolled_back).unwrap(), None);
+        assert_eq!(load(root).unwrap().events.len(), 1);
+        drop(lock);
+        assert_eq!(active_at(root, rolled_back).unwrap(), None);
+        assert_eq!(active_at(root, now + Duration::hours(1)).unwrap(), None);
+        assert!(matches!(
+            load(root).unwrap().events.as_slice(),
+            [Event::Drain(_), Event::Expired { at }] if *at == rolled_back
+        ));
+
+        fixture_drain(root, "operator", "maintenance", 3600, now).unwrap();
+        assert!(active_at(root, rolled_back).unwrap().is_some());
     }
 
     // An unreadable journal is never "not drained".

@@ -2826,6 +2826,104 @@ mod loop_tests {
         CONTROLLER.with(|id| *id.borrow_mut() = None);
     }
 
+    #[test]
+    fn task_3828_drained_controller_pass_is_healthy() {
+        let temp = tempfile::tempdir().unwrap();
+        let root = temp.path();
+        crate::admission_drain::fixture_drain(root, "operator", "maintenance", 3600, Utc::now())
+            .unwrap();
+        let reason = super::super::hold_admission(root, &mut None, false)
+            .unwrap()
+            .unwrap();
+        CONTROLLER.with(|id| *id.borrow_mut() = Some("fixture".into()));
+        let line = controller_pass_report(
+            root,
+            &PassCounts {
+                yielded: Some(reason.clone()),
+                ..Default::default()
+            },
+            &[],
+        )
+        .unwrap()
+        .unwrap();
+        CONTROLLER.with(|id| *id.borrow_mut() = None);
+        let dir = directory(root, false).unwrap().unwrap();
+        let pass = pass_report(&dir).unwrap().unwrap();
+        assert_eq!(pass.refused, 0, "{pass:?}");
+        assert!(pass.errors.is_empty());
+        assert_eq!(pass.stopped, None);
+        assert_eq!(pass.stuck_since, None);
+        assert_eq!(pass.yielded.as_deref(), Some(reason.as_str()));
+        assert!(line.contains(&format!("admission yielded: {reason}")));
+        assert!(pass_degradation(&Ok(Some(pass)), None, Utc::now()).is_empty());
+    }
+
+    #[test]
+    fn task_3828_yield_preserves_stall_and_block_ages() {
+        let start = Utc::now();
+        let at = |minutes| start + chrono::Duration::minutes(minutes);
+        let blocked = Unadmitted {
+            key: "PR-1".into(),
+            head: "a".repeat(40),
+            cause: "needs attention".into(),
+        };
+        let mut counts = PassCounts {
+            unadmitted: vec![blocked.clone()],
+            retained: vec![blocked],
+            ..Default::default()
+        };
+        let earlier = next_pass_report(None, &counts, &[], at(-60));
+        counts.busy = 1;
+        let first = next_pass_report(Some(&earlier), &counts, &[], start);
+        let yielded = next_pass_report(
+            Some(&first),
+            &PassCounts {
+                yielded: Some("maintenance".into()),
+                ..Default::default()
+            },
+            &[],
+            at(10),
+        );
+        assert_eq!(yielded.stuck_since, Some(start));
+        assert_eq!(yielded.held, earlier.held);
+        assert_eq!(yielded.retained, earlier.retained);
+        let paused = Ok(Some(yielded.clone()));
+        let reasons = pass_degradation(&paused, None, at(16));
+        assert_eq!(reasons.len(), 2, "{reasons:?}");
+        assert!(reasons.iter().any(|r| r.contains("unadmitted for 76 min")));
+        assert!(reasons
+            .iter()
+            .any(|r| r.contains("retained reviewer worktree")));
+        assert!(pass_degradation(&paused, None, at(25))
+            .iter()
+            .any(|r| r == "no discovery pass for 15 min"));
+        let resumed = next_pass_report(Some(&yielded), &counts, &[], at(16));
+        assert!(pass_degradation(&Ok(Some(resumed)), None, at(16))
+            .iter()
+            .any(|r| r.starts_with("idle 16 min with eligible work")));
+    }
+
+    #[test]
+    fn task_3828_discovery_failure_still_degrades_and_legacy_report_loads() {
+        let temp = tempfile::tempdir().unwrap();
+        let root = temp.path();
+        CONTROLLER.with(|id| *id.borrow_mut() = Some("fixture".into()));
+        let error = "discovery refused: fixture failure";
+        controller_pass_report(root, &PassCounts::default(), &[error.into()]).unwrap();
+        CONTROLLER.with(|id| *id.borrow_mut() = None);
+        let dir = directory(root, false).unwrap().unwrap();
+        let bytes = dir.read(PASS_REPORT).unwrap().unwrap();
+        let json: serde_json::Value = serde_json::from_slice(&bytes).unwrap();
+        assert!(json.get("yielded").is_none());
+        let pass = pass_report(&dir).unwrap().unwrap();
+        assert_eq!(pass.yielded, None);
+        assert_eq!(pass.refused, 1);
+        assert_eq!(
+            pass_degradation(&Ok(Some(pass)), None, Utc::now()),
+            [format!("last pass: {error}")]
+        );
+    }
+
     // Every pass, quiet or not, writes its own timestamped service.log line
     // with the dispatch count. trace:BUG-2674 | ai:claude
     #[test]
@@ -3878,6 +3976,7 @@ pub(super) struct PassCounts {
     /// Changes that found watcher admission busy.
     pub(super) busy: usize,
     pub(super) stopped: Option<String>,
+    pub(super) yielded: Option<String>,
 }
 
 /// One eligible head a pass could not admit, and why.
@@ -3901,10 +4000,10 @@ struct Held {
     since: DateTime<Utc>,
 }
 
-/// The controller's latest completed (or stopped) discovery pass. Status uses
-/// it to report a running worker as degraded rather than healthy.
+/// The controller's latest pass outcome, including admission yields.
+/// Status uses it to report whether a running worker is degraded.
 // trace:BUG-2674 | ai:claude
-#[derive(Clone, Debug, Serialize, Deserialize, PartialEq)]
+#[derive(Clone, Debug, Default, Serialize, Deserialize, PartialEq)]
 struct PassReport {
     #[serde(default, skip_serializing_if = "std::collections::BTreeMap::is_empty")]
     skipped: std::collections::BTreeMap<String, Vec<String>>,
@@ -3917,6 +4016,8 @@ struct PassReport {
     busy: usize,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     stopped: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    yielded: Option<String>,
     /// Every refusal in the pass; `errors` keeps a bounded sample.
     #[serde(default)]
     refused: usize,
@@ -3958,6 +4059,18 @@ fn next_pass_report(
     errors: &[String],
     now: DateTime<Utc>,
 ) -> PassReport {
+    // A boundary yield never observes eligible work. Keep the prior ages.
+    // trace:TASK-3828 | ai:codex
+    if let Some(reason) = &counts.yielded {
+        return PassReport {
+            at: now,
+            yielded: Some(bounded_diagnostic(reason)),
+            stuck_since: previous.and_then(|p| p.stuck_since),
+            held: previous.map_or_else(Vec::new, |p| p.held.clone()),
+            retained: previous.map_or_else(Vec::new, |p| p.retained.clone()),
+            ..Default::default()
+        };
+    }
     let stuck = counts.busy > 0 || !errors.is_empty() || counts.stopped.is_some();
     let stuck_since = if counts.dispatched > 0 || !stuck {
         None
@@ -4002,6 +4115,7 @@ fn next_pass_report(
         busy: counts.busy,
         refused: errors.len(),
         stopped: counts.stopped.as_deref().map(bounded_diagnostic),
+        yielded: None,
         stuck_since,
         held,
         errors: errors
@@ -4031,6 +4145,12 @@ fn skipped_summary(report: &PassReport) -> String {
 /// The one bounded `service.log` line every pass writes.
 // trace:BUG-2674 | ai:claude
 fn pass_log_line(report: &PassReport) -> String {
+    if let Some(reason) = &report.yielded {
+        return format!(
+            "{} {NAME} pass: admission yielded: {reason}",
+            report.at.to_rfc3339_opts(chrono::SecondsFormat::Secs, true)
+        );
+    }
     format!(
         "{} {NAME} pass: {} open change(s), {} dispatched, {} not admitted, {} busy, {} refused{}",
         report.at.to_rfc3339_opts(chrono::SecondsFormat::Secs, true),
@@ -4134,7 +4254,7 @@ fn pass_degradation(
             report.refused
         ));
     }
-    if let Some(since) = report.stuck_since {
+    if let Some(since) = report.stuck_since.filter(|_| report.yielded.is_none()) {
         if minutes(since) >= PASS_STALE_MINUTES {
             reasons.push(format!(
                 "idle {} min with eligible work: no review dispatched while {} change(s) found admission busy and {} were refused",
