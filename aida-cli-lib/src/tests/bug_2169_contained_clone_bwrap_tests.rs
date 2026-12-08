@@ -2084,6 +2084,67 @@ true"#;
         assert!(add_dirs(&resume).contains(&ledger), "{resume:?}");
     }
 
+    fn write_publish_lease(fx: &Fixture, tree: &Path, branch: &str, scope: &str, expired: bool) {
+        use aida_core::toml_quote::toml_string;
+        let lease = crate::lease_path(&fx.main, "b21693665000");
+        std::fs::create_dir_all(lease.parent().unwrap()).unwrap();
+        let started_at = if expired {
+            chrono::Utc::now() - chrono::Duration::hours(25)
+        } else {
+            chrono::Utc::now()
+        }
+        .to_rfc3339();
+        std::fs::write(
+            lease,
+            format!(
+                "id = \"b21693665000\"\nslug = \"story-3665\"\nowner = \"t\"\nhostname = \"h\"\n\
+                 scope = {}\nworktree_path = {}\nbranch = {}\nstarted_at = \"{started_at}\"\n",
+                toml_string(scope),
+                toml_string(tree.canonicalize().unwrap().to_str().unwrap()),
+                toml_string(branch),
+            ),
+        )
+        .unwrap();
+    }
+
+    // trace:STORY-3665 | ai:codex
+    #[test]
+    fn native_publication_requires_matching_feature_worktree_claim() {
+        use crate::codex_native_sandbox::normal_terminal_publication;
+        let fx = fixture();
+        let unrelated = fx.root.join("unrelated-worktree");
+        std::fs::create_dir(&unrelated).unwrap();
+        let fallback = "Ask the operator to go to the claimed feature worktree to publish.";
+        let unclaimed = normal_terminal_publication(&fx.other_wt, false);
+        let mut unexpected = Vec::new();
+        for (tree, branch, scope, expired) in [
+            (&unrelated, "other", "STORY-3665", false),
+            (&fx.root, "other", "STORY-3665", false),
+            (&fx.other_wt, "different", "STORY-3665", false),
+            (&fx.other_wt, "other", "STORY-3665 TASK-1", false),
+            (&fx.other_wt, "other", "STORY-3665'", false),
+            (&fx.other_wt, "other", "PR-1", false),
+            (&fx.other_wt, "other", "implementer", false),
+            (&fx.other_wt, "other", "free-label", false),
+            (&fx.other_wt, "other", "STORY-3665", true),
+        ] {
+            write_publish_lease(&fx, tree, branch, scope, expired);
+            let text = normal_terminal_publication(&fx.other_wt, false);
+            if text != fallback {
+                unexpected.push((tree, branch, scope, expired, text));
+            }
+        }
+        assert!(
+            unclaimed == fallback && unexpected.is_empty(),
+            "unclaimed: {unclaimed}; mismatched or expired claims: {unexpected:?}"
+        );
+
+        write_publish_lease(&fx, &fx.other_wt, "other", "STORY-HOME-930", false);
+        let claimed = normal_terminal_publication(&fx.other_wt, false);
+        assert!(claimed.contains("aida ship STORY-HOME-930 -m '<type(scope): summary>' --no-merge"));
+        assert!(!claimed.contains("<SPEC>"), "{claimed}");
+    }
+
     /// TASK-2712 N1: in a linked worktree no `.git` of any kind is granted
     /// (its gitdir lives in main's common git directory), so the lane cannot
     /// commit, and `aida ship` refuses it with the named error. In a seat
@@ -2114,7 +2175,13 @@ true"#;
                 .unwrap_err()
                 .to_string();
         assert!(err.contains("native Codex sandbox"), "{err}");
-        assert!(err.contains("aida ship <SPEC> -m '<type(scope): summary>' --no-merge"));
+        assert!(err.ends_with("Ask the operator to go to the claimed feature worktree to publish."));
+        write_publish_lease(&fx, &fx.other_wt, "other", "STORY-3665", false);
+        let err =
+            crate::codex_native_sandbox::refuse_native_publication(Some("native"), &fx.other_wt)
+                .unwrap_err()
+                .to_string();
+        assert!(err.contains("aida ship STORY-3665 -m '<type(scope): summary>' --no-merge"));
         let err = crate::codex_native_sandbox::refuse_native_publication(Some("native"), &clone)
             .unwrap_err()
             .to_string();
