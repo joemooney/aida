@@ -55,20 +55,31 @@ pub(crate) struct Attempt {
     receipt: RefCell<Receipt>,
     start_error: RefCell<Option<String>>,
     seat_tree: RefCell<Option<PathBuf>>,
+    explicit_report_to: bool,
 }
 
 impl Attempt {
     pub(crate) fn begin(main: &Path, spec: &str, branch: Option<&str>) -> Result<Self> {
+        Self::begin_with_report_to(main, spec, branch, None)
+    }
+
+    // trace:TASK-3978 | ai:codex
+    pub(crate) fn begin_with_report_to(
+        main: &Path,
+        spec: &str,
+        branch: Option<&str>,
+        report_to: Option<String>,
+    ) -> Result<Self> {
         let id = uuid::Uuid::new_v4();
         let main = crate::main_worktree_root_from(main);
         let attempt = Self {
+            explicit_report_to: report_to.is_some(),
             path: main.join(".aida/lane-results").join(format!("{id}.json")),
             receipt: RefCell::new(Receipt {
                 version: 1,
-                dispatcher: dispatch_inbox(
-                    &main,
-                    &crate::collect_mail_identity_facts_in(Some(&main)),
-                ),
+                dispatcher: report_to.or_else(|| {
+                    dispatch_inbox(&main, &crate::collect_mail_identity_facts_in(Some(&main)))
+                }),
                 briefs: Vec::new(),
                 attempt: id,
                 spec: spec.into(),
@@ -153,7 +164,12 @@ impl Attempt {
                 allow_second_person: true,
                 queue_for_role,
             },
-            MailboxTarget(&main.join(".aida-store"), MailboxCaller::Lane),
+            MailboxTarget(
+                &main.join(".aida-store"),
+                MailboxCaller::Lane {
+                    explicit_report_to: self.explicit_report_to,
+                },
+            ),
         )
         .context(recovery)
     }
@@ -226,6 +242,9 @@ impl Attempt {
             let mut r = self.receipt.borrow_mut();
             r.started = true;
             r.child_pid = Some(pid);
+            if let Some(address) = r.dispatcher.as_ref().filter(|_| self.explicit_report_to) {
+                eprintln!("Lane no-work alerts will go to {address:?}");
+            }
         }
         if let Err(e) = self.persist() {
             *self.start_error.borrow_mut() = Some(format!("{e:#}"));
@@ -595,6 +614,112 @@ pub(crate) fn retained_work_line(line: String, tree: &Path) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    // trace:TASK-3978 | ai:codex
+    #[test]
+    fn task_3978_explicit_remote_seat_receives_one_no_work_alert() {
+        use crate::standalone_implementer::{finish_attempt, Outcome};
+        let tmp = tempfile::tempdir().unwrap();
+        let root = tmp.path();
+        let address = report_address(root, "seat:product").unwrap();
+        let attempt =
+            Attempt::begin_with_report_to(root, "TASK-3978", None, Some(address)).unwrap();
+        let brief = root.join("pickup brief.md");
+        attempt.set_briefs(vec![brief.clone()]);
+        attempt.started(123);
+        let quote = RefCell::new(Some("\"stopped at the brief\"".into()));
+        let finish = || {
+            finish_attempt(
+                &attempt,
+                root,
+                &Outcome::NoChange,
+                true,
+                false,
+                false,
+                &quote,
+            )
+        };
+        assert_eq!(finish().unwrap(), Kind::NoChangeWithReason);
+        assert!(finish().is_err());
+
+        let messages = crate::mailbox_store::read_local_messages(root).unwrap();
+        assert_eq!(messages.len(), 1, "{messages:?}");
+        let message = &messages[0];
+        assert_eq!(
+            message.to,
+            aida_core::mailbox::Recipient::Agent("seat:product".into())
+        );
+        for text in ["TASK-3978", brief.to_str().unwrap(), "stopped at the brief"] {
+            assert!(message.body.contains(text), "{}", message.body);
+        }
+        let persisted = crate::mailbox_store::mailbox_dir(root)
+            .join(".deliveries")
+            .join(format!("{}.json", message.id));
+        let sidecar = aida_core::mailbox_delivery::DeliverySidecar::parse(
+            &std::fs::read(persisted).unwrap(),
+            &message.id,
+        )
+        .unwrap();
+        assert_eq!(sidecar.queued_ids().count(), 1);
+    }
+
+    // trace:TASK-3978 | ai:codex
+    #[test]
+    fn task_3978_explicit_report_to_overrides_derived_dispatcher() {
+        let tmp = tempfile::tempdir().unwrap();
+        let root = tmp.path();
+        let registry = root.join(".aida-store/registry");
+        std::fs::create_dir_all(&registry).unwrap();
+        std::fs::write(
+            registry.join("team.toml"),
+            "[members]\noperator = []\nproduct = []\n",
+        )
+        .unwrap();
+        let _env =
+            crate::test_env::AgentSessionIsolation::apply(&[("AIDA_USER", Some("operator"))]);
+        let stored = |attempt: Attempt| {
+            serde_json::from_slice::<Receipt>(&std::fs::read(attempt.path).unwrap())
+                .unwrap()
+                .dispatcher
+        };
+        assert_eq!(
+            stored(Attempt::begin(root, "TASK-3978", None).unwrap()).as_deref(),
+            Some("person:operator")
+        );
+        let address = report_address(root, "person:Product").unwrap();
+        let explicit =
+            Attempt::begin_with_report_to(root, "TASK-3978", None, Some(address)).unwrap();
+        assert_eq!(stored(explicit).as_deref(), Some("person:product"));
+    }
+
+    // trace:TASK-3978 | ai:codex
+    #[test]
+    fn task_3978_invalid_report_to_refuses_before_setup_and_requires_no_human() {
+        let command = "aida queue work TASK-3978 --report-to";
+        let error = crate::TEST_CLI
+            .try_parse_from(command.split_whitespace().chain(["seat:product"]))
+            .unwrap_err();
+        assert!(error.to_string().contains("--no-human"));
+
+        let tmp = tempfile::tempdir().unwrap();
+        let store = tmp.path().join(".aida-store");
+        let storage = crate::Storage::new(&store);
+        for address in "product role:product * seat: seat:K person:missing".split_whitespace() {
+            let cli = crate::TEST_CLI
+                .try_parse_from(command.split_whitespace().chain([address, "--no-human"]))
+                .unwrap();
+            let args = cli.command.registered::<crate::queue_cmd::QueueArgs>();
+            let error =
+                crate::queue_cmd::handle_queue_command(&args.inner, &storage, &store).unwrap_err();
+            assert!(
+                error
+                    .to_string()
+                    .contains("seat:<name> or a known person:<name>"),
+                "{error:#}"
+            );
+            assert!(std::fs::read_dir(tmp.path()).unwrap().next().is_none());
+        }
+    }
 
     // trace:TASK-3978 | ai:codex
     #[test]
@@ -1094,6 +1219,26 @@ mod tests {
             assert_eq!(persisted.result, Some(expected));
         }
     }
+}
+
+// trace:TASK-3978 | ai:codex
+pub(crate) fn report_address(root: &Path, address: &str) -> Result<String> {
+    let invalid = "--report-to requires seat:<name> or a known person:<name>";
+    let address = address.trim();
+    let (kind, name) = address.split_once(':').context(invalid)?;
+    if kind.eq_ignore_ascii_case("seat") {
+        return aida_core::mailbox_identity::seat_address(name).context(invalid);
+    }
+    anyhow::ensure!(
+        kind.eq_ignore_ascii_case("person") && !name.is_empty(),
+        "{invalid}"
+    );
+    let address = address.to_lowercase();
+    let root = crate::main_worktree_root_from(root);
+    crate::mailbox_resolver::RecipientDirectory::load(&root, &root.join(".aida-store"))?
+        .resolve_send(&address, false)
+        .context(invalid)?;
+    Ok(address)
 }
 
 // trace:TASK-3978 | ai:codex

@@ -362,7 +362,12 @@ jobs:
           # This optional image hook deletes downloaded archives after install.
           sudo rm -f /etc/apt/apt.conf.d/docker-clean
           package_hash=$(printf '%s\n' "$APT_PACKAGES" | sha256sum)
-          printf 'cache-key=apt-v1-%s-%s-%s-%s\n' "$RUNNER_ARCH" "$ImageOS" "$ImageVersion" "${package_hash%% *}" >> "$GITHUB_OUTPUT"
+          # Saved caches are immutable. A UTC date lets main refresh the
+          # archives daily while the prefix can recover the last matching cache.
+          # trace:BUG-2903 | ai:codex
+          cache_prefix="apt-v2-$RUNNER_ARCH-$ImageOS-$ImageVersion-${package_hash%% *}-"
+          utc_day=$(date -u +%Y%m%d)
+          printf 'cache-prefix=%s\ncache-key=%s\n' "$cache_prefix" "$cache_prefix$utc_day" >> "$GITHUB_OUTPUT"
 
       - name: Restore Linux dependency archives
         id: linux-dependency-cache
@@ -371,6 +376,7 @@ jobs:
         with:
           path: /var/cache/apt/archives/*.deb
           key: ${{ steps.linux-dependencies.outputs.cache-key }}
+          restore-keys: ${{ steps.linux-dependencies.outputs.cache-prefix }}
 
       - name: Install Linux dependencies
         # Allow slow downloads to finish while preserving the short network
@@ -384,6 +390,8 @@ jobs:
           sudo apt-get -o Acquire::Retries=1 -o Acquire::http::Timeout=15 -o Acquire::https::Timeout=15 \
             -o Binary::apt-get::APT::Keep-Downloaded-Packages=true \
             install -y --no-install-recommends "${packages[@]}"
+          sudo apt-get -o Acquire::Retries=1 -o Acquire::http::Timeout=15 -o Acquire::https::Timeout=15 autoclean ||
+            echo '::warning::Could not remove obsolete APT archives before saving the cache'
           # The mandatory synthetic containment tracer runs in the lib shard,
           # too. Apply the existing live-gate userns preparation before any
           # test lane; it must exercise namespaces rather than skip/refuse on

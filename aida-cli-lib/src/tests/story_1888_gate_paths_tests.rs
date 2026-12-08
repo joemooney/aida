@@ -856,6 +856,10 @@ fn bug_2841_git_command_keeps_builder_settings() {
         Some(OsStr::new("1"))
     );
     assert_eq!(
+        envs[OsStr::new("GIT_GRAFT_FILE")],
+        Some(OsStr::new("/dev/null"))
+    );
+    assert_eq!(
         envs[OsStr::new("GIT_TERMINAL_PROMPT")],
         Some(OsStr::new("0"))
     );
@@ -902,6 +906,10 @@ fn bug_2841_committed_gate_reads_use_the_scrubbed_git_builder() {
             "{name}"
         );
     }
+    let drive = gate_source("mandate_drive.rs");
+    let changed_paths = fn_body(&drive, "changed_paths");
+    assert!(changed_paths.contains("gate_git_command("));
+    assert!(!changed_paths.contains("host_git_command("));
 }
 
 /// Names whose use decides gate authority. Outside the floor nothing may
