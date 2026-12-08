@@ -17,6 +17,7 @@ struct ReportFake {
     ci_reads: usize,
     extra_required: bool,
     only_hold: bool,
+    reachability_error: bool,
     budget: std::cell::RefCell<VecDeque<i64>>,
 }
 
@@ -37,6 +38,7 @@ impl ReportPorts for ReportFake {
         Ok(self.watch.commits.last().unwrap().sha.clone())
     }
     fn reachable(&self, commit: &str, tip: &str) -> Result<bool> {
+        anyhow::ensure!(!self.reachability_error, "Git failed");
         Ok(self
             .watch
             .commits
@@ -117,6 +119,7 @@ fn fixture() -> (tempfile::TempDir, ReportFake) {
             ci_reads: 0,
             extra_required: false,
             only_hold: false,
+            reachability_error: false,
             budget: Default::default(),
         },
     )
@@ -547,6 +550,130 @@ fn task_4350_rotates_unproven_closes_and_evicts_by_opening_time() {
     step(root, &enabled, &mut fake).unwrap();
     assert_eq!(report_events(root).len(), 2);
     assert_eq!(report_state(root)["closing"].as_array().unwrap().len(), 19);
+}
+
+// trace:TASK-4350 | ai:codex
+#[test]
+fn task_4350_branch_exit_needs_independent_proof() {
+    for case in ["unreachable", "no green", "older green", "git error"] {
+        let (root, mut fake) = fixture();
+        let root = root.path();
+        step(root, &policy(true), &mut fake).unwrap();
+        let land = root.join(".aida/land");
+        let mut watch = state(root);
+        watch.episode = None;
+        watch.last_green = (case == "older green").then(|| sha(1));
+        write_state_file(&land, STATE_FILE, &watch).unwrap();
+        let mut end = event(t0(), "red_end", &sha(2));
+        end.id = "cursor-left".into();
+        append_to(&land, JOURNAL_FILE, &end).unwrap();
+        fake.reachability_error = case == "git error";
+        if case == "unreachable" {
+            fake.watch.commits.pop();
+        }
+        let reads = fake.ci_reads;
+        let proven = case == "unreachable";
+        let result = step(root, &policy(true), &mut fake);
+        assert_eq!(result.is_ok(), proven, "{case}: {result:?}");
+        assert_eq!(fake.ci_reads, reads, "{case}");
+        assert_eq!(report_events(root).len(), usize::from(proven), "{case}");
+        if case == "no green" {
+            fake.watch.push(3, "green again", green("300"));
+            watch.last_green = Some(sha(3));
+            write_state_file(&land, STATE_FILE, &watch).unwrap();
+            step(root, &policy(true), &mut fake).unwrap();
+            assert_eq!(report_events(root).len(), 1);
+        }
+    }
+}
+
+// trace:TASK-4350 | ai:codex
+#[test]
+fn task_4350_live_reachability_in_full_and_shallow_clones() {
+    let dir = tempfile::tempdir().unwrap();
+    let source = dir.path().join("source");
+    std::fs::create_dir(&source).unwrap();
+    let git = |args: &[&str]| {
+        let mut command = crate::test_git::git_command();
+        let out = command.current_dir(&source).args(args).output().unwrap();
+        assert!(out.status.success(), "git {args:?}: {out:?}");
+        String::from_utf8(out.stdout).unwrap().trim().to_owned()
+    };
+    let base = crate::test_git::commit_fixture(&source);
+    // Different messages, so that the two commits can't get the same ID.
+    let commit = |message: &str| {
+        git(&["commit", "-q", "--allow-empty", "-m", message]);
+        git(&["rev-parse", "HEAD"])
+    };
+    git(&["config", "user.name", "fixture"]);
+    git(&["config", "user.email", "fixture@localhost"]);
+    git(&["branch", "side"]);
+    let head = commit("main");
+    git(&["checkout", "-q", "side"]);
+    let side = commit("side");
+    let shallow = dir.path().join("shallow");
+    let url = format!("file://{}", source.display());
+    let target = shallow.to_str().unwrap();
+    git(&[
+        "clone",
+        "-q",
+        "--no-single-branch",
+        "--depth=1",
+        &url,
+        target,
+    ]);
+    for (root, is_shallow) in [(&source, false), (&shallow, true)] {
+        let live = Live {
+            root: root.clone(),
+            forge: crate::forge::forge_for(root),
+            pinned_tip: None,
+            call_timeout: std::time::Duration::from_secs(10),
+        };
+        assert!(live.reachable(&head, &head).unwrap());
+        let proof = live.reachable(&side, &head);
+        if is_shallow {
+            assert!(proof.unwrap_err().to_string().contains("shallow"));
+        } else {
+            assert!(!proof.unwrap());
+            assert!(live.reachable(&base, &head).unwrap());
+        }
+        assert!(live.reachable(&sha(99), &head).is_err());
+    }
+}
+
+// trace:TASK-4350 | ai:codex
+#[test]
+fn task_4350_new_due_is_written_despite_old_ci_or_quota_failure() {
+    for low_budget in [false, true] {
+        let (root, mut fake) = fixture();
+        let root = root.path();
+        let enabled = policy(true);
+        fake.watch.at(10);
+        fake.watch.push(3, "second failure", red("300", 1));
+        step(root, &enabled, &mut fake).unwrap();
+        fake.watch.at(20);
+        fake.watch.push(4, "green", green("400"));
+        run(root, &mut fake.watch);
+        fake.watch.push(5, "new red", red("500", 1));
+        run(root, &mut fake.watch);
+        fake.watch.push(6, "new second failure", red("600", 1));
+        if low_budget {
+            *fake.budget.get_mut() = [1311].into();
+        } else {
+            fake.watch.checks.remove(&sha(4));
+        }
+        assert!(step(root, &enabled, &mut fake).is_err());
+        assert_eq!(report_events(root)[1].event, "fix_item_due");
+        fake.watch.at(30);
+        fake.watch.checks.insert(sha(4), green("400"));
+        for _ in 0..2 {
+            step(root, &enabled, &mut fake).unwrap();
+        }
+        let events = report_events(root);
+        assert_eq!(events.len(), 3);
+        let reason = events[2].reason.as_deref();
+        assert_eq!(reason, Some("fix item was due for 600 seconds"));
+    }
 }
 
 #[test]
