@@ -14,7 +14,7 @@
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::Mutex;
 
-const SIGNALS: [libc::c_int; 3] = [libc::SIGINT, libc::SIGTERM, libc::SIGHUP];
+pub(crate) const SIGNALS: [libc::c_int; 3] = [libc::SIGINT, libc::SIGTERM, libc::SIGHUP];
 
 /// Times each of [`SIGNALS`] arrived. Counters rather than a pending flag, so
 /// every live [`Forwarding`] sees every signal.
@@ -40,7 +40,7 @@ extern "C" fn on_signal(sig: libc::c_int) {
 /// Catches SIGINT/SIGTERM/SIGHUP while alive; [`Forwarding::take`] reports
 /// each one that arrived since the last call.
 pub(crate) struct Forwarding {
-    seen: [usize; 3],
+    pub(crate) seen: [usize; 3],
     // Tests raise real signals at this process; see `tests::exclusive`.
     #[cfg(test)]
     _gate: Option<std::sync::RwLockReadGuard<'static, ()>>,

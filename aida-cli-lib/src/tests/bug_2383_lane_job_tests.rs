@@ -2332,3 +2332,91 @@ fn story_2641_sccache_scopes_health_check_and_degrades_startup_failure() {
     assert_eq!(output.status.code(), Some(7), "{output:?}");
     assert!(String::from_utf8_lossy(&output.stderr).contains("running without cache"));
 }
+
+#[cfg(target_os = "linux")]
+#[test]
+fn task_2155_sccache_start_failure() {
+    task_2155_sccache_failure(false, 0);
+}
+
+#[cfg(target_os = "linux")]
+#[test]
+fn task_2155_sccache_stop_failure() {
+    task_2155_sccache_failure(true, 7);
+}
+
+#[cfg(target_os = "linux")]
+fn task_2155_sccache_failure(ready: bool, rc: i32) {
+    use std::os::unix::process::CommandExt;
+    let run = |how| {
+        let tmp = tempfile::tempdir().unwrap();
+        let wrapper = tmp.path().join("sccache");
+        crate::test_exec::write_executable(
+            &wrapper,
+            r#"#!/usr/bin/python3
+import os, signal, socket, sys
+from pathlib import Path
+if os.environ.get('SCCACHE_START_SERVER') == '1':
+    Path('pid').write_text(str(os.getpid()))
+    if os.environ['READY'] == 'true':
+        sock = socket.socket(socket.AF_UNIX)
+        sock.bind(os.environ['SCCACHE_SERVER_UDS'])
+    while True:
+        signal.pause()
+sys.exit(sys.argv[1] == '--stop-server')
+"#,
+        );
+        crate::test_exec::write_executable(
+            &tmp.path().join("sleep"),
+            "#!/bin/sh\nexec /bin/sleep 0.05\n",
+        );
+        let env = BTreeMap::from([
+            ("SCCACHE_DIR".into(), tmp.path().display().to_string()),
+            (
+                "SCCACHE_SERVER_UDS".into(),
+                tmp.path().join("sock").display().to_string(),
+            ),
+            ("RUSTC_WRAPPER".into(), wrapper.display().to_string()),
+        ]);
+        let (program, args) = cargo_with_cache_lifecycle(
+            Path::new("/bin/sh"),
+            vec!["-c".into(), format!("exit {rc}")],
+            &env,
+        );
+        let mut cmd = std::process::Command::new(program);
+        cmd.args(args)
+            .current_dir(tmp.path())
+            .env_clear()
+            .envs(env)
+            .env("READY", ready.to_string())
+            .env("PATH", format!("{}:/usr/bin:/bin", tmp.path().display()));
+        // SAFETY: this hook uses only signal syscalls and stack data.
+        unsafe {
+            cmd.pre_exec(move || {
+                let mut mask = std::mem::zeroed();
+                libc::sigemptyset(&mut mask);
+                libc::sigaddset(&mut mask, libc::SIGTERM);
+                if libc::sigprocmask(how, &mask, std::ptr::null_mut()) != 0 {
+                    return Err(std::io::Error::last_os_error());
+                }
+                Ok(())
+            });
+        }
+        use crate::BoundedCommandOutput::*;
+        let output = match crate::command_output_with_timeout_detail(cmd, Duration::from_secs(10)) {
+            Completed(output) => output,
+            TimedOut => panic!("sccache script timed out (ready={ready}, mask operation={how})"),
+            SpawnFailed => panic!("could not launch sccache script"),
+        };
+        let pid = std::fs::read_to_string(tmp.path().join("pid")).unwrap();
+        let proc_path = format!("/proc/{pid}");
+        assert!(!Path::new(&proc_path).exists(), "server {pid} survived");
+        assert_eq!(output.status.code(), Some(rc), "{output:?}");
+        assert_eq!(output.stdout.starts_with(b"lane sccache: final job"), ready);
+        // The shell can report the reaped job on stderr before or during wait.
+        let stderr = output.stderr;
+        let stderr = stderr.strip_suffix(b"Killed\n").unwrap_or(&stderr).to_vec();
+        (output.stdout, stderr)
+    };
+    assert_eq!(run(libc::SIG_UNBLOCK), run(libc::SIG_BLOCK));
+}

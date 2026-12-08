@@ -513,6 +513,8 @@ pub mod wiki;
 mod event_wait;
 mod events;
 mod exit_signal;
+#[cfg(unix)]
+mod exit_step;
 mod external_import_bleed;
 mod feature_cmd;
 pub mod findings;

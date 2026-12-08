@@ -295,7 +295,7 @@ ready=0
 while [ ! -S "$SCCACHE_SERVER_UDS" ]; do
     if ! kill -0 "$server" 2>/dev/null || [ "$ready" -ge 10 ]; then
         echo 'lane sccache: server startup failed; running without cache' >&2
-        kill "$server" 2>/dev/null
+        kill -KILL "$server" 2>/dev/null
         wait "$server"
         RUSTC_WRAPPER= AIDA_SCCACHE_PIDS= "$@"
         exit $?
@@ -310,7 +310,7 @@ echo 'lane sccache: final job statistics'
 "$RUSTC_WRAPPER" --show-stats || { [ "$rc" -ne 0 ] || rc=1; }
 if ! "$RUSTC_WRAPPER" --stop-server; then
     [ "$rc" -ne 0 ] || rc=1
-    kill "$server" 2>/dev/null
+    kill -KILL "$server" 2>/dev/null
 fi
 wait "$server" || { [ "$rc" -ne 0 ] || rc=1; }
 echo 'lane sccache: server exited before sandbox teardown'
