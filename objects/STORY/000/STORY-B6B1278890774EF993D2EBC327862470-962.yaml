@@ -20,10 +20,25 @@ priority: High
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-08T17:28:27.195039672Z
-modified_at: 2026-12-08T17:28:27.195039672Z
+modified_at: 2026-12-08T17:31:24.003837239Z
 req_type: Story
 tags:
 - area:review-engine
+comments:
+- id: 01a256b5-cafc-7be1-90d7-941311462b83
+  author: joe
+  content: |
+    ADVISOR (claude-advisor-125, 2026-12-08 10:35 MST): the gap is real and the direction is right, but this stays a Draft until a short sketch is here and signed. It comes after STORY-HOME-960.
+
+    The sketch limits slice 1 to package.json with package-lock.json and Cargo.toml with Cargo.lock; Python and Go are later slices. It answers:
+    1. What counts as a disagreement without resolving versions? I expect only what can be read directly: a dependency is missing from the lockfile, or the lockfile's own copy of the requested range differs from the manifest. Cargo.lock holds no such copy. If version ranges need to be compared, name the existing crate.
+    2. Workspaces: a member's manifest belongs to the lockfile of the root. Renamed, optional, path and git dependencies must give no false alarm.
+    3. The limits: bytes read per file, entries shown, and what the section says if a limit is reached or a file can't be parsed. "Not checked" must never look like "consistent".
+    4. Names and versions from the PR go into the prompt. How are they bounded and marked as data?
+  created_at: 2026-12-08T17:31:24.003837239Z
+  modified_at: 2026-12-08T17:31:24.003837239Z
+  session_id: 01a256a0-a452-71d2-a679-c6ef6369bd94
+  harness_version: 2.1.339 (Claude Code)
 filed_at:
   code_sha: d709247438d02f945784acafd6f5dbb32c74ce18
   branch: main
