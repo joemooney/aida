@@ -7,7 +7,7 @@
 //! `.aida/land/landing-audit.jsonl`.
 // trace:STORY-2897 | ai:claude
 
-use crate::landing_policy::{LandingMode, LandingPolicy};
+use crate::landing_policy::{LandingMode, LandingPolicy, Origin};
 use anyhow::{bail, Context, Result};
 use std::path::{Path, PathBuf};
 
@@ -163,7 +163,9 @@ fn live_default_branch(root: &Path) -> Result<String> {
 /// it changes: `branch` (the live default branch) is fetched from origin and
 /// the policy read from that exact fetched commit, never from a stale local
 /// ref or another branch. Anything that cannot be established refuses.
+/// A commit without a config file uses the defaults.
 // trace:STORY-2897 | ai:claude
+// trace:TASK-HOME-2153 | ai:codex
 pub(crate) fn bound_policy(root: &Path, branch: &str) -> Result<LandingPolicy> {
     crate::pr_cmd::fetch_ship_refs(root, branch, branch).map_err(|e| {
         anyhow::anyhow!(
@@ -179,13 +181,39 @@ pub(crate) fn bound_policy(root: &Path, branch: &str) -> Result<LandingPolicy> {
                  be established; nothing was changed"
             )
             })?;
-    let policy = crate::landing_policy::from_body(
-        crate::trusted_config::read_config_at_sha(root, &sha).as_deref(),
-    );
+    let policy = crate::landing_policy::load_checked_at(root, &sha).map_err(|reason| {
+        anyhow::anyhow!(
+            "cannot establish the landing policy on default branch `{branch}`: {reason}; \
+             nothing was changed. If the file is broken, repair .aida/config.toml on \
+             `{branch}` and run the command again"
+        )
+    })?;
     for w in &policy.warnings {
         eprintln!("  warning: {w}");
     }
     Ok(policy)
+}
+
+// trace:TASK-HOME-2153 | ai:codex
+fn checked_required_checks(
+    policy: &LandingPolicy,
+    mode: LandingMode,
+    branch: &str,
+) -> Result<Vec<String>> {
+    let (key, checks) = match mode {
+        LandingMode::CiGated => ("required_checks.ci_gated", &policy.ci_gated_checks),
+        LandingMode::ReviewGated => ("required_checks.review_gated", &policy.review_gated_checks),
+    };
+    for key in ["required_checks", key] {
+        if policy.origin(key) == Origin::Invalid {
+            let warnings = policy.warnings.join("; ");
+            bail!(
+                "`[landing] {key}` on default branch `{branch}` is invalid ({warnings}); \
+                 nothing was changed. Repair .aida/config.toml on `{branch}` and run the command again"
+            );
+        }
+    }
+    Ok(checks.clone())
 }
 
 /// PURE: the `required_status_checks` object GitHub returns. Its `checks`
@@ -595,7 +623,8 @@ pub(crate) fn recheck_caller(now: Result<Actor>, entry: &Actor) -> Result<()> {
 }
 
 fn require_github(root: &Path) -> Result<()> {
-    if crate::forge::resolve_forge_kind(root) != crate::forge::ForgeKind::GitHub {
+    // Forge detection must leave the checkout untouched before validation.
+    if crate::forge::resolve_forge_kind_readonly(root) != crate::forge::ForgeKind::GitHub {
         bail!(
             "`aida land mode` reconciles GitHub branch protection only; this project's forge is \
              not GitHub, so its required checks are left as they are"
@@ -879,10 +908,7 @@ pub(crate) fn set(root: &Path, mode: LandingMode) -> Result<()> {
     let branch = live_default_branch(root)?;
     let policy = bound_policy(root, &branch)?;
     let from = policy.mode;
-    let want = match mode {
-        LandingMode::CiGated => policy.ci_gated_checks.clone(),
-        LandingMode::ReviewGated => policy.review_gated_checks.clone(),
-    };
+    let want = checked_required_checks(&policy, mode, &branch)?;
     let path = root.join(".aida").join("config.toml");
     let done = apply_change(
         root,
@@ -920,6 +946,7 @@ pub(crate) fn reconcile_effective(root: &Path) -> Result<()> {
     require_github(root)?;
     let branch = live_default_branch(root)?;
     let policy = bound_policy(root, &branch)?;
+    let want = checked_required_checks(&policy, policy.mode, &branch)?;
     let done = apply_change(
         root,
         &mut GhProtection::for_branch(root, &branch),
@@ -928,7 +955,7 @@ pub(crate) fn reconcile_effective(root: &Path) -> Result<()> {
             action: "reconcile",
             from: None,
             to: policy.mode,
-            want: policy.required_checks().to_vec(),
+            want,
             config: None,
         },
         &crate::land_bindings::BindingStore::for_target(
