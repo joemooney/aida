@@ -1,0 +1,32 @@
+{
+  "schema_version": 1,
+  "spec": "STORY-B6B1278890774EF993D2EBC327862470-946",
+  "publishes": [
+    {
+      "at": "2026-12-08T07:11:09.635598442Z",
+      "closed_by": "auto-bump"
+    }
+  ],
+  "events": [
+    {
+      "ts": "2026-12-08T07:10:03.352712354Z",
+      "spec": "STORY-b6b1278890774ef993d2ebc327862470-946",
+      "kind": {
+        "event": "SpecCompleted",
+        "commit": "",
+        "pr": 5429,
+        "closed_by": "auto-bump"
+      }
+    },
+    {
+      "ts": "2026-12-08T07:10:08.441005970Z",
+      "spec": "STORY-b6b1278890774ef993d2ebc327862470-946",
+      "kind": {
+        "event": "SpecCompleted",
+        "commit": "",
+        "pr": 5429,
+        "closed_by": "auto-bump"
+      }
+    }
+  ]
+}
