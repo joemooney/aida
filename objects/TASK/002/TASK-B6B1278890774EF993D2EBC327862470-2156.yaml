@@ -1,0 +1,31 @@
+id: 01a25559-3944-7e32-9587-5f26263d0ace
+spec_id: TASK-b6b1278890774ef993d2ebc327862470-2156
+title: 'TASK-HOME-2142 slice 2a2: a launch started by the loop still records the person''s shell'
+description: |
+  Part of TASK-HOME-2142 slice 2 (plan of 2026-12-08 04:05, signoff of 04:10, conditions a to c for slice 2a).
+
+  A lease records the process that started the launch as its creator. Once the launch loop runs the launches, that would be the loop, which ends with the last session. The launch must keep recording the person's shell.
+
+  ## Acceptance
+  - AC1: a launch started by the loop records the parent of the loop, with process ID and start time of the same process.
+  - AC2: it does so only with proof that its parent is the loop. A pipe alone, or a pipe whose reader is the same AIDA program, is not enough.
+  - AC3: if the loop is gone, its parent can't be read or is process 1, or the system offers no such proof, the direct parent is recorded, as today.
+  - AC4: a session can't use this to give a lease another creator than today. A test covers it with the function that the review check uses.
+
+  Starts after the conditions lane of TASK-4355 is merged, because the proof needs a change in launch_sequence.rs.
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-08T11:10:40.452360780Z
+modified_at: 2026-12-08T11:10:40.452360780Z
+req_type: Task
+filed_at:
+  code_sha: e24018d0d2afdabd39f4478d83a6d42b0d48d16e
+  branch: integration
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: 61e455148d0
+  vendor: claude
+  session: 01a25552-a9aa-7122-84a1-716473fdb176
+  harness_version: 2.1.339 (Claude Code)
