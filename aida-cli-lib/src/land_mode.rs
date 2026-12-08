@@ -181,17 +181,18 @@ pub(crate) fn bound_policy(root: &Path, branch: &str) -> Result<LandingPolicy> {
                  be established; nothing was changed"
             )
             })?;
-    let policy = crate::landing_policy::load_checked_at(root, &sha).map_err(|reason| {
+    crate::landing_policy::load_checked_at(root, &sha).map_err(|reason| {
+        let reason = if reason.starts_with("the default branch's `[landing] mode` is not valid:") {
+            "the default branch's `[landing] mode` is not valid. Expected `ci-gated` or `review-gated`"
+        } else {
+            &reason
+        };
         anyhow::anyhow!(
             "cannot establish the landing policy on default branch `{branch}`: {reason}; \
              nothing was changed. If the file is broken, repair .aida/config.toml on \
              `{branch}` and run the command again"
         )
-    })?;
-    for w in &policy.warnings {
-        eprintln!("  warning: {w}");
-    }
-    Ok(policy)
+    })
 }
 
 // trace:TASK-HOME-2153 | ai:codex
@@ -206,9 +207,15 @@ fn checked_required_checks(
     };
     for key in ["required_checks", key] {
         if policy.origin(key) == Origin::Invalid {
-            let warnings = policy.warnings.join("; ");
+            let prefix = format!("`[landing] {key}` ");
+            let reason = policy
+                .warnings
+                .iter()
+                .find_map(|warning| warning.strip_prefix(&prefix))
+                .and_then(|warning| warning.rsplit_once("; using "))
+                .map_or("invalid value", |(reason, _)| reason);
             bail!(
-                "`[landing] {key}` on default branch `{branch}` is invalid ({warnings}); \
+                "`[landing] {key}` on default branch `{branch}` is invalid ({reason}); \
                  nothing was changed. Repair .aida/config.toml on `{branch}` and run the command again"
             );
         }
@@ -901,32 +908,62 @@ fn print_change(done: &Reconciled) {
     }
 }
 
+// trace:TASK-HOME-2153 | ai:codex
+fn apply_bound_mode(
+    root: &Path,
+    actor: &Actor,
+    branch: &str,
+    mode: Option<LandingMode>,
+    forge: &mut dyn Protection,
+    repair_forge: impl FnOnce(),
+    authority: &mut dyn FnMut() -> Result<()>,
+) -> Result<(LandingMode, Reconciled)> {
+    let policy = bound_policy(root, branch)?;
+    let to = mode.unwrap_or(policy.mode);
+    let want = checked_required_checks(&policy, to, branch)?;
+    for warning in &policy.warnings {
+        eprintln!("  warning: {warning}");
+    }
+    repair_forge();
+
+    let store = crate::land_bindings::BindingStore::for_target(
+        root,
+        branch,
+        &actor.user,
+        actor.grant_id.as_deref(),
+    )?;
+    let path = mode.map(|_| root.join(".aida").join("config.toml"));
+    let done = apply_change(
+        root,
+        forge,
+        actor,
+        &Change {
+            action: if mode.is_some() { "set" } else { "reconcile" },
+            from: mode.map(|_| policy.mode),
+            to,
+            want,
+            config: path.as_deref(),
+        },
+        &store,
+        authority,
+    )?;
+    Ok((policy.mode, done))
+}
+
 /// `aida land mode set <mode>`.
 pub(crate) fn set(root: &Path, mode: LandingMode) -> Result<()> {
     let actor = acting_caller(root)?;
     require_github(root)?;
     let branch = live_default_branch(root)?;
-    let policy = bound_policy(root, &branch)?;
-    let from = policy.mode;
-    let want = checked_required_checks(&policy, mode, &branch)?;
-    let path = root.join(".aida").join("config.toml");
-    let done = apply_change(
+    let (from, done) = apply_bound_mode(
         root,
-        &mut GhProtection::for_branch(root, &branch),
         &actor,
-        &Change {
-            action: "set",
-            from: Some(from),
-            to: mode,
-            want,
-            config: Some(&path),
+        &branch,
+        Some(mode),
+        &mut GhProtection::for_branch(root, &branch),
+        || {
+            crate::forge::resolve_forge_kind(root);
         },
-        &crate::land_bindings::BindingStore::for_target(
-            root,
-            &branch,
-            &actor.user,
-            actor.grant_id.as_deref(),
-        )?,
         &mut || recheck_caller(acting_caller(root), &actor),
     )?;
     println!("landing mode: {} -> {}", from.as_str(), mode.as_str());
@@ -945,28 +982,18 @@ pub(crate) fn reconcile_effective(root: &Path) -> Result<()> {
     let actor = acting_caller(root)?;
     require_github(root)?;
     let branch = live_default_branch(root)?;
-    let policy = bound_policy(root, &branch)?;
-    let want = checked_required_checks(&policy, policy.mode, &branch)?;
-    let done = apply_change(
+    let (mode, done) = apply_bound_mode(
         root,
-        &mut GhProtection::for_branch(root, &branch),
         &actor,
-        &Change {
-            action: "reconcile",
-            from: None,
-            to: policy.mode,
-            want,
-            config: None,
+        &branch,
+        None,
+        &mut GhProtection::for_branch(root, &branch),
+        || {
+            crate::forge::resolve_forge_kind(root);
         },
-        &crate::land_bindings::BindingStore::for_target(
-            root,
-            &branch,
-            &actor.user,
-            actor.grant_id.as_deref(),
-        )?,
         &mut || recheck_caller(acting_caller(root), &actor),
     )?;
-    println!("landing mode: {} (default branch)", policy.mode.as_str());
+    println!("landing mode: {} (default branch)", mode.as_str());
     print_change(&done);
     Ok(())
 }

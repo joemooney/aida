@@ -33,6 +33,7 @@ struct Fake {
     /// 0-based indices of reads that fail.
     failing_reads: Vec<usize>,
     reads: usize,
+    on_first_read: Option<Box<dyn FnOnce()>>,
     /// Runs on every write (e.g. to break the config file mid-change).
     on_write: Option<Box<dyn FnMut()>>,
 }
@@ -41,6 +42,9 @@ impl Protection for Fake {
     fn read(&mut self) -> Result<Required> {
         let n = self.reads;
         self.reads += 1;
+        if let Some(hook) = self.on_first_read.take() {
+            hook();
+        }
         if self.failing_reads.contains(&n) {
             bail!("read {n} timed out");
         }
@@ -671,13 +675,38 @@ fn task_2153_repo(config: Option<&str>) -> (tempfile::TempDir, std::path::PathBu
     (temp, root.join("repo"))
 }
 
-fn task_2153_assert_config_refusal(repo: &Path, reason: &str) {
-    let err = bound_policy(repo, "main").expect_err(reason);
-    let message = format!("{err:#}");
-    assert!(message.contains(reason), "{message}");
-    assert!(message.contains("default branch `main`"), "{message}");
-    assert!(message.contains("nothing was changed"), "{message}");
-    assert!(message.contains("repair .aida/config.toml"), "{message}");
+fn task_2153_assert_config_refusal(repo: &Path, mode: LandingMode, reason: &str) {
+    let path = repo.join(".aida/config.toml");
+    let before = std::fs::read(&path).unwrap();
+    for mode in [Some(mode), None] {
+        let mut fake = Fake::default();
+        let mut repaired = false;
+        let err = apply_bound_mode(
+            repo,
+            &actor(),
+            "main",
+            mode,
+            &mut fake,
+            || repaired = true,
+            &mut || Ok(()),
+        )
+        .expect_err(reason);
+        let message = format!("{err:#}");
+        assert!(message.contains(reason), "{mode:?}: {message}");
+        assert!(message.contains("default branch `main`"), "{message}");
+        assert!(message.contains("nothing was changed"), "{message}");
+        assert!(
+            message.to_lowercase().contains("repair .aida/config.toml"),
+            "{message}"
+        );
+        assert!(!message.contains("using"), "{message}");
+        assert!(!message.contains("merger"), "{message}");
+        assert_eq!(fake.reads, 0);
+        assert!(fake.writes.is_empty());
+        assert!(!repaired);
+        assert!(!repo.join(AUDIT).exists());
+        assert_eq!(std::fs::read(&path).unwrap(), before);
+    }
 }
 
 #[test]
@@ -698,19 +727,23 @@ fn task_2153_unreadable_config_refuses() {
     let listed = run(&["ls-tree", "--name-only", "HEAD", "--", ".aida/config.toml"]);
     assert!(listed.status.success(), "{listed:?}");
     assert_eq!(listed.stdout, b".aida/config.toml\n");
-    task_2153_assert_config_refusal(&repo, "cannot be read");
+    task_2153_assert_config_refusal(&repo, LandingMode::ReviewGated, "cannot be read");
 }
 
 #[test]
 fn task_2153_malformed_config_refuses() {
     let (_temp, repo) = task_2153_repo(Some("[landing\n"));
-    task_2153_assert_config_refusal(&repo, "does not parse");
+    task_2153_assert_config_refusal(&repo, LandingMode::ReviewGated, "does not parse");
 }
 
 #[test]
 fn task_2153_invalid_mode_refuses() {
     let (_temp, repo) = task_2153_repo(Some("[landing]\nmode = \"unknown\"\n"));
-    task_2153_assert_config_refusal(&repo, "`[landing] mode` is not valid");
+    task_2153_assert_config_refusal(
+        &repo,
+        LandingMode::ReviewGated,
+        "`[landing] mode` is not valid",
+    );
 }
 
 #[test]
@@ -736,65 +769,98 @@ fn task_2153_forge_preflight_preserves_checkout_config() {
     assert_eq!(std::fs::read_to_string(path).unwrap(), body);
 }
 
-#[test]
-fn task_2153_custom_checks_reach_the_forge() {
-    let (_temp, repo) = task_2153_repo(Some(
-        "[landing]\nmode = \"review-gated\"\nmerger = false\n\
-         [landing.required_checks]\nci_gated = [\"merge-hold-gate\", \"project lint\"]\n",
-    ));
-    let policy = bound_policy(&repo, "main").unwrap();
-    assert_eq!(policy.mode, LandingMode::ReviewGated);
-    assert!(policy.warnings.iter().any(|w| w.contains("merger")));
+fn task_2153_custom_checks_reach_the_forge(mode: Option<LandingMode>, selected: &str, other: &str) {
+    let body = format!(
+        "[forge]\nprovider = \"pure-git\"\n[landing]\nmode = \"review-gated\"\nmerger = false\n\
+         [landing.required_checks]\n{selected} = [\"merge-hold-gate\", \"project lint\"]\n{other} = []\n"
+    );
+    let (_temp, repo) = task_2153_repo(Some(&body));
+    let path = repo.join(".aida/config.toml");
+    let repaired_body = body.replace("pure-git", "github");
+    let mut repair_calls = 0;
     let mut fake = forge(vec![], vec![]);
     fake.now.push(Check::new("project lint", AppBinding::Any));
-    apply_change(
+    let read_path = path.clone();
+    let expected_before_read = repaired_body.clone();
+    fake.on_first_read = Some(Box::new(move || {
+        assert_eq!(
+            std::fs::read_to_string(read_path).unwrap(),
+            expected_before_read
+        );
+    }));
+    let (from, done) = apply_bound_mode(
         &repo,
-        &mut fake,
         &actor(),
-        &Change {
-            action: "set",
-            from: Some(policy.mode),
-            to: LandingMode::CiGated,
-            want: checked_required_checks(&policy, LandingMode::CiGated, "main").unwrap(),
-            config: None,
+        "main",
+        mode,
+        &mut fake,
+        || {
+            repair_calls += 1;
+            git(
+                &repo,
+                &["config", "remote.origin.url", "https://github.com/o/r"],
+            );
+            crate::forge::resolve_forge_kind(&repo);
         },
-        &store_for(&repo),
         &mut || Ok(()),
     )
     .unwrap();
+    assert_eq!(repair_calls, 1);
+    assert_eq!(from, LandingMode::ReviewGated);
+    assert_eq!(done.outcome, Outcome::Applied);
     assert_eq!(fake.writes, [any(&["merge-hold-gate", "project lint"])]);
+    let lines = audit_lines(&repo);
+    assert_eq!(lines.len(), 2, "{lines:?}");
+    assert_eq!(lines[0]["phase"], "attempt");
+    assert_eq!(lines[1]["phase"], "outcome");
+    assert_eq!(lines[1]["outcome"], "applied");
+    let after = std::fs::read_to_string(path).unwrap();
+    match mode {
+        Some(mode) => {
+            assert_eq!(lines[0]["action"], "set");
+            let config: toml::Value = after.parse().unwrap();
+            assert_eq!(config["landing"]["mode"].as_str(), Some(mode.as_str()));
+            assert_eq!(config["forge"]["provider"].as_str(), Some("github"));
+        }
+        None => {
+            assert_eq!(lines[0]["action"], "reconcile");
+            assert_eq!(after, repaired_body);
+        }
+    }
 }
 
 #[test]
-fn task_2153_only_invalid_selected_checks_refuse() {
-    for (config, invalid) in [
-        ("[landing]\nrequired_checks = []", "required_checks"),
-        ("[landing.required_checks]\nci_gated = []", "ci_gated"),
-        (
-            "[landing.required_checks]\nreview_gated = []",
-            "review_gated",
-        ),
+fn task_2153_set_repairs_forge_and_uses_selected_checks() {
+    task_2153_custom_checks_reach_the_forge(Some(LandingMode::CiGated), "ci_gated", "review_gated");
+}
+
+#[test]
+fn task_2153_reconcile_repairs_forge_and_uses_selected_checks() {
+    task_2153_custom_checks_reach_the_forge(None, "review_gated", "ci_gated");
+}
+
+#[test]
+fn task_2153_invalid_selected_checks_refuse() {
+    for (mode, key) in [
+        (LandingMode::CiGated, "ci_gated"),
+        (LandingMode::ReviewGated, "review_gated"),
     ] {
-        let (_temp, repo) = task_2153_repo(Some(config));
-        let policy = bound_policy(&repo, "main").unwrap();
-        for (mode, list, defaults) in [
-            (LandingMode::CiGated, "ci_gated", CI),
-            (LandingMode::ReviewGated, "review_gated", REVIEW),
+        for (config, reason) in [
+            (
+                "required_checks = []".to_owned(),
+                "`[landing] required_checks`".to_owned(),
+            ),
+            (
+                format!("[landing.required_checks]\n{key} = []"),
+                format!("`[landing] required_checks.{key}`"),
+            ),
         ] {
-            let checks = checked_required_checks(&policy, mode, "main");
-            if invalid == "required_checks" || invalid == list {
-                let key = if invalid == "required_checks" {
-                    invalid.to_owned()
-                } else {
-                    format!("required_checks.{invalid}")
-                };
-                let message = checks.unwrap_err().to_string();
-                assert!(message.contains(&format!("`[landing] {key}`")), "{message}");
-                assert!(message.contains("nothing was changed"), "{message}");
-                assert!(message.contains(&policy.warnings[0]), "{message}");
-            } else {
-                assert_eq!(checks.unwrap(), defaults);
-            }
+            let body = format!(
+                "[landing]\nmode = \"{}\"\nmerger = false\n{config}\n",
+                mode.as_str()
+            );
+            let (_temp, repo) = task_2153_repo(Some(&body));
+            task_2153_assert_config_refusal(&repo, mode, &reason);
         }
     }
 }
