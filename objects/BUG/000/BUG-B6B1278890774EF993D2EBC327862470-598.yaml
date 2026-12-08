@@ -8,7 +8,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T23:58:44.224207788Z
-modified_at: 2026-12-08T08:48:57.488530306Z
+modified_at: 2026-12-08T09:39:09.686593152Z
 req_type: Bug
 tags:
 - adoption
@@ -790,6 +790,27 @@ comments:
   modified_at: 2026-12-08T08:48:57.488530306Z
   session_id: 01a25499-4671-7913-8d76-503f53c28c2a
   harness_version: 2.1.339 (Claude Code)
+- id: 01a25505-71a3-7503-8035-6e45f7936f6d
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: 043d63fa921a2ec6954729f0688bdc33ffb0880d, plus the native seat's pending round-5 diff. Reviewed the merge-base diffs against origin/main and the PR base origin/integration, the pending diff, and the untracked inventory. This round covers the signed gate-environment slice of BUG-2841.
+
+    - F1 [evidence: behavioral-test] aida-cli-lib/src/gate/mandate_gates.rs:211 sets the replacement policy for all six reads. The replacement fixture at aida-cli-lib/src/gate/tests/story_1700_drive_mandate_tests.rs:670 checks both dispatch and held.txt. The cache key at aida-cli-lib/src/mandate_gates.rs:44 rejects v2 entries, exercised by bug_2841_gates_use_the_remote_branch_commit.
+    - F2 [evidence: behavioral-test] The builder settings test checks command-local precedence and inheritance, including an empty allowlist. At aida-cli-lib/src/gate/tests/story_1700_drive_mandate_tests.rs:706 the missing blob fetch is refused with no transport marker, then succeeds through the local fixture after removing the allowlist.
+    - F2 docs [evidence: documentation-inspection] docs/cli/04-git-lifecycle.md:1410 names the three inherited fetch limits and the safe.directory configuration location.
+    - F3 [evidence: behavioral-test] aida-cli-lib/src/gate/mandate_drive.rs:1085 includes gitlinks in the held-PR diff. The isolated fixture at aida-cli-lib/src/gate/tests/story_1700_drive_mandate_tests.rs:750 exercises both index and HEAD fallbacks under inherited repository routing.
+
+    Deep pass: All six call sites use the same builder. Exact environment names and empty values have consistent treatment, and an explicit builder setting takes precedence. The held diff compares committed trees, including the gitlink path if the checkout has no .gitmodules file. Unreadable gate input still yields a refusal, and a failed diff still yields unavailable held-path evidence. The cache revision affects display only. This round changes the held diff's option; other submodule reads remain in BUG-2900. The previous PR head 885938d6facf has a passing fast build and pending merge-hold clearance. Independent review and CI for this round follow host publication.
+
+    Test evidence: BUG-2841 and both required guard modules passed 88 tests, the CI guard crate passed 56 tests, and the corrected fast gate passed all 48 gates. Formatting, the 375-test ratchet inventory, and the seven-test structural guard suite also passed. The first fast-gate run identified a portability annotation needed for the shell fixture. Added cfg(unix) and reran the gate.
+
+    The separate fix-removal jobs exited 101 at assertions. Removing the replacement policy lost both dispatch and held.txt. Removing the fetch exceptions caused the denied read to run the local transport and return Dispatch. Removing the diff option lost nested under both the index and HEAD fallback fixtures. Using the old cache prefix returned the old cached description. Every fix was restored before the final positive suite.
+  created_at: 2026-12-08T09:39:09.686593152Z
+  modified_at: 2026-12-08T09:39:09.686593152Z
+  session_id: 01a254ce8416
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a248ba-eb82-73b3-9dbd-7881168c7545
   author: joe
