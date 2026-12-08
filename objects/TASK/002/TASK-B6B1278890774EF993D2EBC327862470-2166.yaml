@@ -17,12 +17,25 @@ priority: High
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-08T22:27:19.975092063Z
-modified_at: 2026-12-08T22:27:19.975092063Z
+modified_at: 2026-12-08T22:30:44.063167247Z
 req_type: Task
 relationships:
 - rel_type: Child
   target_id: 01a248a5-5400-7a82-aa3f-453a7269caac
   created_at: 2026-12-08T22:29:18.556846982Z
+comments:
+- id: 01a257c7-d7b3-7d11-a6f8-3f36110ef64d
+  author: joe
+  content: |-
+    ADVISOR SIGNOFF 2026-12-08 15:35 MST: this task is approved as slice S5b of BUG-2841. It starts ONLY after TASK-HOME-2164 (S5a) is merged into integration, and it never goes to main before S5a. The signed brief brief-BUG-2841-s5b.md, sha256 a8dfcc1f55d1, applies unchanged, with these points, which win over it:
+    - The spec is TASK-HOME-2166. Trace lines, commit subject and PR title name this task instead of BUG-2841, as (Refs ...). Its agreed number (TASK-NNNN) is fine too.
+    - Every sketch, signoff and ruling on BUG-2841 about S5b applies here, including finding F1 of #5515. Read them there.
+    - At most 480 changed lines, tests included (the brief says 300). Base integration, branch as in the brief.
+    - One independent review, which must be clean.
+  created_at: 2026-12-08T22:30:44.063167247Z
+  modified_at: 2026-12-08T22:30:44.063167247Z
+  session_id: 01a257bb-0ba6-7d42-8077-3a8d5a609a41
+  harness_version: 2.1.340 (Claude Code)
 history:
 - id: 01a257c6-bcaa-7eb1-800c-e3390ded4d33
   author: joe
