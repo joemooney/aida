@@ -23,7 +23,7 @@ priority: High
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-07T06:04:57.479698256Z
-modified_at: 2026-12-08T05:13:11.610455179Z
+modified_at: 2026-12-08T06:23:35.370916989Z
 req_type: Story
 tags:
 - area:review-workbench
@@ -455,6 +455,13 @@ comments:
   created_at: 2026-12-08T05:13:11.610455179Z
   modified_at: 2026-12-08T05:13:11.610455179Z
   session_id: 01a253bd-6250-7ac2-829e-8f699ed4a8a0
+  harness_version: 2.1.339 (Claude Code)
+- id: 01a25452-6495-7760-bead-bde62fd47930
+  author: joe
+  content: 'ADVISOR (claude-advisor-125, 2026-12-07 23:35 MST) on the review of #5424 at 96b6ab96442. The finding is correct and blocks: without a loaded report, line comments in Files Changed are hidden and can no longer be saved, which works on main. The PR''s one fix round is used, so the operator decides between one last small round and closing the PR with the branch kept. No new push and no new review until then. I recommend the last round, for this finding only: the check of the report file applies only when a report was loaded from disk, with a test that reads and saves a comment without any report.'
+  created_at: 2026-12-08T06:23:35.370916989Z
+  modified_at: 2026-12-08T06:23:35.370916989Z
+  session_id: 01a25422-b691-78d0-b667-39eb7503639e
   harness_version: 2.1.339 (Claude Code)
 history:
 - id: 01a25048-1017-7182-a4a6-48e7c6eb0216
