@@ -16,12 +16,12 @@ description: |
   1. The reviewer launch prompt says that a scenario that works on the trusted default branch and fails because of the PR has blocking_tier p1, however rare, unless data-loss or security-authority-bypass fits better.
   2. The prompt says that a PR approved with a claimed criterion unmet must reference its spec (Refs SPEC) and not complete it.
   3. A test fails if either rule leaves the prompt.
-status: InProgress
+status: Approved
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T22:43:30.311333906Z
-modified_at: 2026-12-08T18:35:47.738816501Z
+modified_at: 2026-12-08T18:39:01.173300553Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:0b6a41fc
@@ -260,6 +260,11 @@ comments:
     A reference merge (commit 9555b11c2b44, `(Refs TASK-4337)`) landed while this spec was In Progress, so it stays open: a reference completes only a spec the implementer marked Done. If the merged work finished it, mark it Done or Completed; otherwise the remaining slices keep it open.
   created_at: 2026-12-08T18:35:47.738807695Z
   modified_at: 2026-12-08T18:35:47.738807695Z
+- id: 01a256f3-b235-7470-bf0b-2904101df653
+  author: lane-recovery
+  content: Reference merge `9555b11c2b4473aabea901a596254aedf5083de5` left unfinished work with no lease or open PR; returned to Approved.
+  created_at: 2026-12-08T18:39:01.173090487Z
+  modified_at: 2026-12-08T18:39:01.173090487Z
 history:
 - id: 01a24d8f-b415-7d12-99e3-4a82e61252fd
   author: joe
@@ -330,6 +335,13 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a256f3-b235-7470-bf0b-2911bb958e8c
+  author: lane-recovery
+  timestamp: 2026-12-08T18:39:01.173300003Z
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Approved
 filed_at:
   code_sha: fb6dc0bb1ab79497500bf6ea53ae351e27c6a839
   branch: integration
