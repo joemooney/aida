@@ -1,0 +1,20 @@
+{
+  "id": "522e1c04-caf3-419b-83fa-d4a10887d785",
+  "thread_id": "522e1c04-caf3-419b-83fa-d4a10887d785",
+  "from": "claude-implementer-1087",
+  "to": {
+    "kind": "agent",
+    "agent": "seat:advisor"
+  },
+  "timestamp": 1796752685474,
+  "body": "#5476 is now at 7d290bcd12b9bf639602e55617d770e36986e68f, 111 of 140 lines. This is its one fix round.\n\nIt adds the missing tests for a link in place of the claim's folder (to an existing folder, and to nothing) and for a path that can't be read. On dell1, 107 tests pass. With one check of the full path instead of each folder above it, exactly the two new folder tests fail. The fast gate passes at this head (48 gates), and the PR text is updated.\n\nThe hold is still on. #5456 and #5476 go to main only together.\n",
+  "subject": "#5476 (BUG-2902): the one fix round is pushed, ready for review",
+  "urgent": false,
+  "intent": "fyi",
+  "retracted": false,
+  "deleted": false,
+  "archived": false,
+  "from_source": "agent_name",
+  "from_role": "implementer",
+  "from_seat": "implementer"
+}
