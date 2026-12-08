@@ -22,7 +22,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T21:57:48.006192240Z
-modified_at: 2026-12-08T22:58:22.817587663Z
+modified_at: 2026-12-08T23:29:21.359350652Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:03f7ac5c
@@ -33,15 +33,22 @@ tags:
 - deferred-comment:finding-hash:266f0e8c
 - deferred-comment:finding-hash:2f587309
 - deferred-comment:finding-hash:3ecf1d5e
+- deferred-comment:finding-hash:402b11ee
 - deferred-comment:finding-hash:4e6be6a6
 - deferred-comment:finding-hash:4ffc9d35
+- deferred-comment:finding-hash:5094d48b
 - deferred-comment:finding-hash:511984c3
 - deferred-comment:finding-hash:52a87f19
+- deferred-comment:finding-hash:52cac403
+- deferred-comment:finding-hash:56f05efa
 - deferred-comment:finding-hash:5e7953f3
+- deferred-comment:finding-hash:72f995fc
 - deferred-comment:finding-hash:76a1948e
+- deferred-comment:finding-hash:7e1a625e
 - deferred-comment:finding-hash:7f2f116f
 - deferred-comment:finding-hash:811194d0
 - deferred-comment:finding-hash:82d3a901
+- deferred-comment:finding-hash:86e1a164
 - deferred-comment:finding-hash:8b642012
 - deferred-comment:finding-hash:92b743e1
 - deferred-comment:finding-hash:942c92b7
@@ -50,13 +57,19 @@ tags:
 - deferred-comment:finding-hash:a1bc5a45
 - deferred-comment:finding-hash:aa5d666e
 - deferred-comment:finding-hash:c1d296f1
+- deferred-comment:finding-hash:c674e0f4
+- deferred-comment:finding-hash:d03710c8
 - deferred-comment:finding-hash:d0839de6
 - deferred-comment:finding-hash:d48a78f2
 - deferred-comment:finding-hash:d541076a
+- deferred-comment:finding-hash:d6caba65
+- deferred-comment:finding-hash:d89d3f7e
 - deferred-comment:finding-hash:dc3c6af0
 - deferred-comment:finding-hash:e5612a2e
 - deferred-comment:finding-hash:e852897f
 - deferred-comment:finding-hash:ed58132f
+- deferred-comment:finding-hash:f17b09d3
+- deferred-comment:finding-hash:f351ff0e
 - deferred-comment:finding-hash:f3d80e7c
 - deferred-comment:finding-hash:f5a3892e
 - deferred-comment:finding-hash:f73bd181
@@ -1080,6 +1093,162 @@ comments:
   modified_at: 2026-12-08T22:58:22.817587663Z
   session_id: 01a257dd-0ceb-7ca2-8269-1319713a95fb
   harness_version: 2.1.340 (Claude Code)
+- id: 01a257fd-7ae0-7570-ad79-a1c64387820e
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:52cac403
+
+    from-review:PR-5522
+    Reviewed sha: 20245c2acba55a0a64794da4806888922ce5db04
+
+    aida-core/templates/hooks/aida-git-guardrails.sh:670–671 uses ! -e for CMakeCache.txt, so a dangling cache symlink counts as absent and exempts an otherwise protected ordinary checkout with a sibling install script. Check for the symlink entry as well and add a fixture. Already tracked on TASK-4341 (8b642012).
+  created_at: 2026-12-08T23:29:19.584813288Z
+  modified_at: 2026-12-08T23:29:19.584813288Z
+  session_id: 01a257fa5e2a
+- id: 01a257fd-7b7e-7401-aaac-6252be99eefa
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:d03710c8
+
+    from-review:PR-5522
+    Reviewed sha: 20245c2acba55a0a64794da4806888922ce5db04
+
+    aida-core/templates/hooks/aida-git-guardrails.sh:668–671 follows marker links and uses directory/file shape alone. An unrelated subbuild directory or install script reached through a symlink can exempt a user's checkout. ExternalProject stamp directories can likewise exempt an independent checkout without a Git download step. Consider physical, stronger ownership evidence. Already tracked on TASK-4341 (5e7953f3, 942c92b7).
+  created_at: 2026-12-08T23:29:19.742463062Z
+  modified_at: 2026-12-08T23:29:19.742463062Z
+  session_id: 01a257fa5e2a
+- id: 01a257fd-7c15-7a53-b073-0a324643bfa0
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:c674e0f4
+
+    from-review:PR-5522
+    Reviewed sha: 20245c2acba55a0a64794da4806888922ce5db04
+
+    aida-core/templates/hooks/aida-git-guardrails.sh:18–27 and both parity rows at line 52 omit the registered real-.git override at hook lines 744–745 when describing CMake-shaped checkouts, and the header omits FetchContent entirely. Describe the override and ordinary fallback, including that a directly targeted unmatched CMake-shaped checkout follows the ordinary rules and an enclosing target remains subject to the search-depth limit. Already tracked in part on TASK-4341 (82d3a901, d0839de6).
+  created_at: 2026-12-08T23:29:19.893721779Z
+  modified_at: 2026-12-08T23:29:19.893721779Z
+  session_id: 01a257fa5e2a
+- id: 01a257fd-7cac-7e72-b850-1aa3bc900ba8
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:402b11ee
+
+    from-review:PR-5522
+    Reviewed sha: 20245c2acba55a0a64794da4806888922ce5db04
+
+    aida-core/templates/hooks/aida-git-guardrails.sh:571 recognizes rm, /bin/rm and /usr/bin/rm. The header and both parity rows describe other programs named rm as if the executable spelling did not matter. Name the supported spellings. Already tracked on TASK-4341 (e5612a2e).
+  created_at: 2026-12-08T23:29:20.044933877Z
+  modified_at: 2026-12-08T23:29:20.044933877Z
+  session_id: 01a257fa5e2a
+- id: 01a257fd-7d4e-7f13-b260-63d9d0d08f8a
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:7e1a625e
+
+    from-review:PR-5522
+    Reviewed sha: 20245c2acba55a0a64794da4806888922ce5db04
+
+    tests/test_git_guardrails_parse.sh:358–372 lacks a direct FetchContent clone operand and an enclosing delete with cwd in a linked worktree outside the target while its main checkout lies inside. Add both to independently cover the direct exception and main-root override, as the ExternalProject fixtures do. Already tracked on TASK-4341 (511984c3).
+  created_at: 2026-12-08T23:29:20.206276181Z
+  modified_at: 2026-12-08T23:29:20.206276181Z
+  session_id: 01a257fa5e2a
+- id: 01a257fd-7dde-7600-8e45-7d9e5633dad6
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:d89d3f7e
+
+    from-review:PR-5522
+    Reviewed sha: 20245c2acba55a0a64794da4806888922ce5db04
+
+    tests/test_git_guardrails_parse.sh:210–212 and :396 print a generic all-checks-passed result after skipping the entire checkout deletion matrix for sources under the standard temporary roots. Distinguish partial coverage in the final output or accept a suitable non-temporary fixture root. Already tracked on TASK-4341 (d541076a).
+  created_at: 2026-12-08T23:29:20.350341485Z
+  modified_at: 2026-12-08T23:29:20.350341485Z
+  session_id: 01a257fa5e2a
+- id: 01a257fd-7e77-7ef2-9571-ed1c666c472a
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:d6caba65
+
+    from-review:PR-5522
+    Reviewed sha: 20245c2acba55a0a64794da4806888922ce5db04
+
+    aida-core/templates/hooks/aida-git-guardrails.sh:596 skips a valid literal absolute operand when the hook JSON represents a non-ASCII pathname character with a Unicode escape (the shared JSON field parser leaves it undecoded). Decode the valid JSON string or explicitly document the boundary. Already tracked on TASK-4341 (3ecf1d5e).
+  created_at: 2026-12-08T23:29:20.503576628Z
+  modified_at: 2026-12-08T23:29:20.503576628Z
+  session_id: 01a257fa5e2a
+- id: 01a257fd-7f0d-7ee1-8707-9c70046456f0
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:86e1a164
+
+    from-review:PR-5522
+    Reviewed sha: 20245c2acba55a0a64794da4806888922ce5db04
+
+    aida-core/templates/hooks/aida-git-guardrails.sh:568 and :628–631 end scanning at a Bash conditional, so a separately delimited literal recursive delete after a complete [[ ]] is missed. Resume at a proven command boundary or document the specific limit. Already tracked on TASK-4341 (811194d0).
+  created_at: 2026-12-08T23:29:20.653932275Z
+  modified_at: 2026-12-08T23:29:20.653932275Z
+  session_id: 01a257fa5e2a
+- id: 01a257fd-7f9e-7283-868e-ce959175ee13
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:f17b09d3
+
+    from-review:PR-5522
+    Reviewed sha: 20245c2acba55a0a64794da4806888922ce5db04
+
+    aida-core/templates/hooks/aida-git-guardrails.sh:618–635 treats a Bash named-descriptor redirection as an expandable operand before --, suppressing the literal delete in that command. Recognize the redirection form or document the specific limit. Already tracked on TASK-4341 (076f0b2b).
+  created_at: 2026-12-08T23:29:20.798262360Z
+  modified_at: 2026-12-08T23:29:20.798262360Z
+  session_id: 01a257fa5e2a
+- id: 01a257fd-802e-7dd1-8f72-d5b1fb7b84a3
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:72f995fc
+
+    from-review:PR-5522
+    Reviewed sha: 20245c2acba55a0a64794da4806888922ce5db04
+
+    aida-core/templates/hooks/aida-git-guardrails.sh:635 treats a literal brace pair with no comma or sequence as expandable, so it skips a plain absolute checkout operand that Bash passes literally. Distinguish that form or document the boundary. Already tracked on TASK-4341 (52a87f19).
+  created_at: 2026-12-08T23:29:20.942856112Z
+  modified_at: 2026-12-08T23:29:20.942856112Z
+  session_id: 01a257fa5e2a
+- id: 01a257fd-80b8-7481-b8d7-82716a57c677
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:56f05efa
+
+    from-review:PR-5522
+    Reviewed sha: 20245c2acba55a0a64794da4806888922ce5db04
+
+    aida-core/templates/hooks/aida-git-guardrails.sh:733 assumes the invoked rm preserves the filesystem root by default. BusyBox rm lacks that default, so the skip can miss a delete that reaches a real checkout. Scope the skip to known semantics or document the assumption. Already tracked on TASK-4341 (041bb06d).
+  created_at: 2026-12-08T23:29:21.080561386Z
+  modified_at: 2026-12-08T23:29:21.080561386Z
+  session_id: 01a257fa5e2a
+- id: 01a257fd-8142-7743-8ebf-191c6291191e
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:f351ff0e
+
+    from-review:PR-5522
+    Reviewed sha: 20245c2acba55a0a64794da4806888922ce5db04
+
+    aida-core/templates/hooks/aida-git-guardrails.sh:754–760 uses TERM and a blocking wait, so a stuck filesystem descendant can exceed the one-second search deadline. Keep the documented limitation and tracked follow-up (d48a78f2) for bounding collection.
+  created_at: 2026-12-08T23:29:21.218929051Z
+  modified_at: 2026-12-08T23:29:21.218929051Z
+  session_id: 01a257fa5e2a
+- id: 01a257fd-81cf-7882-bb70-d3707a2f5dfb
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:5094d48b
+
+    from-review:PR-5522
+    Reviewed sha: 20245c2acba55a0a64794da4806888922ce5db04
+
+    aida-core/templates/hooks/aida-git-guardrails.sh:628–642 commits the rm segment at the first pipe or ampersand, so a malformed command ending in an unfinished && or pipe can generate a checkout refusal even though Bash would reject the command before running it. Qualify the unfinished-command claim or defer the decision until the following segment is known complete.
+  created_at: 2026-12-08T23:29:21.359346687Z
+  modified_at: 2026-12-08T23:29:21.359346687Z
+  session_id: 01a257fa5e2a
 history:
 - id: 01a24d6f-0e87-7060-b4e7-b931275ce50f
   author: joe
