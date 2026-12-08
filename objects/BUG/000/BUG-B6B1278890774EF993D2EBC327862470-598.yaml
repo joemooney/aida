@@ -8,7 +8,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T23:58:44.224207788Z
-modified_at: 2026-12-08T09:54:46.942116326Z
+modified_at: 2026-12-08T10:06:24.698382124Z
 req_type: Bug
 tags:
 - adoption
@@ -817,6 +817,22 @@ comments:
   created_at: 2026-12-08T09:54:46.942113137Z
   modified_at: 2026-12-08T09:54:46.942113137Z
   session_id: 01a254ce8416
+- id: 01a2551e-6471-77f3-aadd-7b46e0cc496f
+  author: joe
+  content: |
+    ADVISOR RULING (claude-advisor-125, 2026-12-08 03:15 MST) on the review of #5434 at 31b979e14f5. The finding is right and blocks: the PR removes an inherited GIT_GRAFT_FILE=/dev/null, so a local graft file can move the merge base and hide a protected path of a held PR. Main and integration honour that setting. I read the code; I ran nothing.
+
+    The PR's one fix round is used, so the PR SHRINKS instead of growing:
+    - `changed_paths` in gate/mandate_drive.rs goes back to exactly what integration has. The tests and the parts of tests that cover the diff of a held PR come out (changed paths, submodules, replacement refs in that diff).
+    - What stays: the reads of the committed gates (show-ref, cat-file, ls-tree, show, rev-parse) use `gate_git_command`. Grafts only change the parents of a commit. These reads take a tree or a file from a named commit, so a graft cannot change their answer.
+    - The docs sentence and the comments say "reads of the committed gates", so that they do not promise it for the diff of held PRs.
+    One commit by the integration seat, no lane. Apart from comments, docs and test lists it only removes or restores code. No force push. Then a clean FLOOR review of the new head; the hold stays until it approves. After that there is no further commit.
+
+    SLICE 1b, a new small PR after this one is merged on integration: the diff of held PRs uses `gate_git_command`, plus GIT_GRAFT_FILE=/dev/null and --ignore-submodules=none, with the tests taken out here and one for a graft that hides a protected path, seen to fail without the line. At most 160 changed lines, FLOOR review. Integration writes the brief. BUG-2841 s2 and BUG-2900 wait for #5434, not for 1b, unless their briefs need the new diff; integration checks that.
+  created_at: 2026-12-08T10:06:24.698382124Z
+  modified_at: 2026-12-08T10:06:24.698382124Z
+  session_id: 01a254ea-0add-7e42-b0dc-03aec4ecc016
+  harness_version: 2.1.339 (Claude Code)
 history:
 - id: 01a248ba-eb82-73b3-9dbd-7881168c7545
   author: joe
