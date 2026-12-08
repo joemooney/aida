@@ -19,12 +19,12 @@ description: |-
 
   ## Order
   Slice 1 is criterion 3: text and docs only, at most 120 changed lines. Slices for 1 and 2 cross the sandbox boundary: a one-page sketch on this spec and advisor signoff first, and a clean review.
-status: InProgress
+status: Approved
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T13:18:26.970047482Z
-modified_at: 2026-12-08T19:51:05.453347291Z
+modified_at: 2026-12-08T21:02:00.137410308Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:26e019fe
@@ -510,6 +510,11 @@ comments:
   modified_at: 2026-12-08T19:51:05.453347291Z
   session_id: 01a25713-bcbd-7133-ae6f-6c511974a773
   harness_version: 2.1.339 (Claude Code)
+- id: 01a25776-99c9-7493-9a90-90b6cdeb2599
+  author: lane-recovery
+  content: Reference merge `2137222bab05f54add4a65bf3b6a56c1a2e87eb9` left unfinished work with no lease or open PR; returned to Approved.
+  created_at: 2026-12-08T21:02:00.137398871Z
+  modified_at: 2026-12-08T21:02:00.137398871Z
 history:
 - id: 01a250a8-7d73-70f1-ab86-2457dd62dcba
   author: joe
@@ -618,6 +623,13 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a25776-99c9-7493-9a90-90c20ea39889
+  author: lane-recovery
+  timestamp: 2026-12-08T21:02:00.137409065Z
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Approved
 filed_at:
   code_sha: 5e77dee0b614a9eb7972477ec23d6221f8b83134
   branch: main
