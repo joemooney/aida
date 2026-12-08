@@ -249,7 +249,14 @@ case "$ROOT/" in
     while IFS='|' read -r expected label cmd; do HOME="$fixture" check_rm "$label" "$expected" "$cmd"; done <<EOF_TABLE
 2|absolute and double quoted|rm -rf "$main"
 2|absolute and single quoted|rm -rf '$main'
-2|operand ending in parent traversal|rm -rf '$main/.git/..'
+0|operand ending in parent traversal|rm -rf '$main/.git/..' '$fixture/file'
+0|operand ending in a dot|rm -rf '$main/.' '$main/./' '$fixture/file'
+2|checkout after an operand that rm skips|rm -rf '$main/.' / '$main'
+0|filesystem root beside a file|rm -rf / '$fixture/file'
+2|filesystem root without its protection|rm -rf --no-preserve-root /
+2|root protection removed after the path|rm -rf / --no-preserve-root
+0|root protection removed in another command|rm -rf --no-preserve-root '$fixture/file'; rm -rf / '$fixture/file'
+2|read-write redirection|rm -rf '$main' 3<>/dev/null
 2|unquoted and backslash-escaped space|rm -r ${main% *}\ space/
 2|split flags|rm -r -f '$main'
 2|absolute executable and long option|/bin/rm --recursive '$main'
@@ -314,6 +321,11 @@ case "$ROOT/" in
 EOF_TABLE
     check_rm "control character suppresses the check" 0 "rm -rf '$main'; echo "$'\b'
     check_rm "undecoded Unicode escape suppresses the check" 0 "rm -rf '$main'; echo '\u1234'"
+    mirror="$fixture/target/mirrors/repo"
+    git clone -q --bare "$main" "$mirror" && git -C "$mirror" worktree add -q --detach "$fixture/of-mirror" || exit 1
+    check_rm "bare mirror below a build folder" 0 "rm -rf '$mirror'" "$mirror"
+    check_rm "build folder around a bare mirror" 0 "rm -rf '$fixture/target'" "$mirror"
+    check_rm "current worktree of a bare mirror" 2 "rm -rf '$fixture/of-mirror'" "$fixture/of-mirror"
     check_rm "temporary checkout is current project" 0 "rm -rf '$temp_repo'" "$temp_repo"
     TMPDIR="$fixture/parent" check_rm "main checkout inside inherited TMPDIR" 2 "rm -rf '$main'"
     TMPDIR="$fixture/cleanup/scratch" check_rm "temporary checkout under operand" 0 "rm -rf '$fixture/cleanup'"
