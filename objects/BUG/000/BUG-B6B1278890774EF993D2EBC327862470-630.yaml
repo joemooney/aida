@@ -15,7 +15,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-08T01:48:33.235610Z
-modified_at: 2026-12-08T09:29:39.121965Z
+modified_at: 2026-12-08T09:31:50.841766783Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:4007cea4
@@ -310,6 +310,12 @@ comments:
   content: 'Lane exit evidence: retained branch `bug-2896-terminal-cleanup` at head `f9309e2d30a92214740faeb35384dabc35f3e22d`.'
   created_at: 2026-12-08T09:30:12.806579Z
   modified_at: 2026-12-08T09:30:12.806579Z
+  session_id: 01a254b98534
+- id: 01a254fe-beb9-7630-9860-5f122743c07c
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `bug-2896-terminal-cleanup` at head `unavailable`.'
+  created_at: 2026-12-08T09:31:50.841763315Z
+  modified_at: 2026-12-08T09:31:50.841763315Z
   session_id: 01a254b98534
 history:
 - id: 01a2535d-502e-7513-b5a8-5f1b96f59696
