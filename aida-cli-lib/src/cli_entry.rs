@@ -205,6 +205,11 @@ pub fn main_entry() {
     let mut refusal_to_stderr = false;
     let exit_code: i32 = match run(&mut refusal_to_stderr) {
         Ok(()) => 0,
+        Err(err) if err.is::<crate::mailbox_cmd::InboxReadIncomplete>() => {
+            crate::orchestrator_leases::named_exit_code(
+                crate::mailbox_cmd::INBOX_INCOMPLETE_EXIT_CODE,
+            )
+        }
         Err(err) if err.is::<aida_core::db::cache_refresh::AdvisoryCacheUnavailable>() => 0,
         Err(err) => {
             // trace:BUG-1940 | ai:claude

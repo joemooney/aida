@@ -20,7 +20,7 @@ use crate::{format_mail_age, format_mail_timestamp};
 use anyhow::{Context as _, Result};
 use clap::Parser;
 use colored::Colorize;
-use std::io::Read;
+use std::io::{Read, Write};
 
 // trace:STORY-1728 | ai:claude
 #[path = "mailbox_cmd_args.rs"]
@@ -197,11 +197,29 @@ fn view_read_latency_ms(view: &crate::mailbox_view::OwnMail, who: &str) -> Optio
     reads.into_iter().take(100).map(|(_, l)| l).max()
 }
 
-pub(crate) struct MailboxTarget<'a>(pub &'a std::path::Path, pub bool);
+// trace:BUG-2892 | ai:codex
+pub(crate) const INBOX_INCOMPLETE_EXIT_CODE: i32 = 37;
+
+#[derive(Debug)]
+pub(crate) struct InboxReadIncomplete;
+impl std::fmt::Display for InboxReadIncomplete {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str("inbox read incomplete")
+    }
+}
+impl std::error::Error for InboxReadIncomplete {}
+
+pub(crate) enum MailboxCaller {
+    Internal,
+    Lane,
+    Cli,
+}
+
+pub(crate) struct MailboxTarget<'a>(pub &'a std::path::Path, pub MailboxCaller);
 
 impl<'a, P: AsRef<std::path::Path> + ?Sized> From<&'a P> for MailboxTarget<'a> {
     fn from(path: &'a P) -> Self {
-        Self(path.as_ref(), false)
+        Self(path.as_ref(), MailboxCaller::Internal)
     }
 }
 
@@ -219,7 +237,8 @@ pub(crate) fn handle_mailbox_command<'a>(
     // store_path is the orphan-store worktree root (the canonical layer lives at
     // <store_root>/mailbox); its parent is the project root (the local layer at
     // <project_root>/.aida/mailbox).
-    let MailboxTarget(store_path, lane) = store_path.into();
+    let MailboxTarget(store_path, caller) = store_path.into();
+    let lane = matches!(caller, MailboxCaller::Lane);
     let store_root = store_path;
     let checkout_root = store_path
         .parent()
@@ -634,6 +653,14 @@ pub(crate) fn handle_mailbox_command<'a>(
             unread,
             recent_read_tail,
         } => {
+            // trace:BUG-2892 | ai:codex
+            let finish = |incomplete| {
+                if matches!(caller, MailboxCaller::Cli) && incomplete {
+                    std::io::stdout().flush().context("writing the inbox")?;
+                    return Err(InboxReadIncomplete.into());
+                }
+                Ok(())
+            };
             // Operator-wide read-only view: every message across all agents.
             // It and an inspection of another inbox read this checkout and
             // the store directly; the own-audience path below reads only the
@@ -729,7 +756,12 @@ pub(crate) fn handle_mailbox_command<'a>(
                         who_label.cyan()
                     ),
                 }
-                return Ok(());
+                // trace:BUG-2892 | ai:codex
+                let complete_unread = (*unread || *recent_read_tail == 0)
+                    && view
+                        .truncated_history()
+                        .is_some_and(|s| s.inspection_unknown_ids.is_empty());
+                return finish(!archived && !peek && view.is_partial() && !complete_unread);
             }
             // Reading acknowledges what it displays (STORY-539) — UNLESS
             // `--peek`, which surfaces without consuming (STORY-585 #1/#4).
@@ -808,7 +840,13 @@ pub(crate) fn handle_mailbox_command<'a>(
                     format!("acked the advisor-handshake hello from {handle}").dimmed()
                 );
             }
-            Ok(())
+            finish(
+                ack_note.is_some()
+                    && inbox.iter().any(|row| {
+                        crate::mailbox_view::ReadState::of(row)
+                            == crate::mailbox_view::ReadState::Unread
+                    }),
+            )
         }
         // trace:STORY-B6B1278890774EF993D2EBC327862470-100 | ai:claude
         MailboxCommand::Hello { hook } => {
@@ -3366,7 +3404,7 @@ fn run_mailbox(
                     // digest is a later slice. Needs only the project root.
                     return crate::cmdkit::returned(self::handle_mailbox_command(
                         mailbox_cmd,
-                        store_path,
+                        MailboxTarget(store_path, MailboxCaller::Cli),
                     ));
                 }
             }
