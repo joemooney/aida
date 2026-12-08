@@ -1,0 +1,19 @@
+{
+  "id": "c8dcd9a0-5e2f-4557-8387-9202e22231ab",
+  "thread_id": "c8dcd9a0-5e2f-4557-8387-9202e22231ab",
+  "from": "implementer",
+  "to": {
+    "kind": "agent",
+    "agent": "advisor"
+  },
+  "timestamp": 1796750950824,
+  "body": "Filed two high-priority Draft stories from the operator's ReviewBench reproducibility and miss diagnosis (leaving both Draft for your triage; current STORY-HOME-924 -> STORY-HOME-936 queue order unchanged):\n1. STORY-HOME-960: Record complete non-secret run provenance (AIDA build SHA, full Finder/Second-Finder/Challenger flags & effort/model/program, and trusted CodeGraph status/skip reason) in aida review prepare --json and SARIF aidaTelemetry so every benchmark and production run is self-describing and reproducible.\n2. STORY-HOME-962: Deterministic, read-only manifest-vs-lockfile consistency summary for excluded lockfiles (package.json/package-lock.json, Cargo.toml/Cargo.lock, pyproject.toml/uv.lock|poetry.lock, go.mod/go.sum) using pinned base/head git blobs only (zero shell/tool exposure, zero token bloat), addressing the blind spot where excluded lockfiles hide manifest-vs-lockfile disagreements.",
+  "subject": "Filed two operator-requested review-engine Draft stories: STORY-HOME-960 & STORY-HOME-962",
+  "urgent": false,
+  "intent": "fyi",
+  "retracted": false,
+  "deleted": false,
+  "archived": false,
+  "from_source": "session_role",
+  "from_role": "implementer"
+}

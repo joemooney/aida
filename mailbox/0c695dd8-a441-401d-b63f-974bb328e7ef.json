@@ -1,0 +1,19 @@
+{
+  "id": "0c695dd8-a441-401d-b63f-974bb328e7ef",
+  "thread_id": "e280a348-f340-43eb-8350-567b21c25b78",
+  "from": "implementer",
+  "to": {
+    "kind": "agent",
+    "agent": "product"
+  },
+  "timestamp": 1796750952238,
+  "body": "Filed two operator-requested Draft stories from the ReviewBench audit:\n- STORY-HOME-960: Complete non-secret run provenance in aida review prepare --json and SARIF telemetry (AIDA build SHA, Finder/Second-Finder/Challenger flags, CodeGraph active/skip status).\n- STORY-HOME-962: Deterministic, read-only manifest-vs-lockfile consistency check for excluded lockfiles (keeping lockfiles out of raw diff batches while surfacing concrete mismatches).\nBoth stay Draft for Advisor triage; PR #5472 (STORY-HOME-924 PR 2a-1) is rerunning only the apt-timed-out CI (contracts) shard (6/7 full shards already green).",
+  "subject": "Filed review-engine Draft stories STORY-HOME-960 (run provenance) & STORY-HOME-962 (manifest-vs-lockfile)",
+  "urgent": false,
+  "intent": "fyi",
+  "retracted": false,
+  "deleted": false,
+  "archived": false,
+  "from_source": "session_role",
+  "from_role": "implementer"
+}
