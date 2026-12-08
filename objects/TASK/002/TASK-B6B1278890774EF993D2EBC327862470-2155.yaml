@@ -17,8 +17,15 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-08T11:09:07.181395371Z
-modified_at: 2026-12-08T16:40:02.240755534Z
+modified_at: 2026-12-08T16:46:40.210426004Z
 req_type: Task
+tags:
+- deferred-comment:finding-hash:16c4ab0b
+- deferred-comment:finding-hash:31229f17
+- deferred-comment:finding-hash:391f41cb
+- deferred-comment:finding-hash:9437e756
+- deferred-comment:finding-hash:cc962f1b
+- deferred-comment:finding-hash:e0ef170d
 relationships:
 - rel_type: Child
   target_id: 01a250ba-e9e9-7280-825d-ffed0dfc188d
@@ -163,6 +170,78 @@ comments:
   modified_at: 2026-12-08T16:40:09.763263749Z
   session_id: 01a2565e-ea6e-7fa3-8b0a-4ff5e6d59b39
   harness_version: 2.1.339 (Claude Code)
+- id: 01a2568c-d3ea-74b1-8f26-69b6aba98c38
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:16c4ab0b
+
+    from-review:PR-5480
+    Reviewed sha: 03596a49a3f326ec7746b560dfb4d3f0ee5f6ac3
+
+    The terminal panic window extends past delivery of SIGHUP. AC1 says signals 'do not interrupt the commit step,' and the PR claims terminal output goes to /dev/null after SIGHUP. In aida-cli-lib/src/exit_step.rs:33–55 and :91–102, the handler can already have counted a PTY hangup while the watcher is still asleep in recv_timeout or has yet to call dup2. If the step reaches a terminal write then, production eprintln! can still panic on the dead PTY while unwinding the step. The signed exception covers writes between closure and signal delivery. The PTY fixture at :333–338 waits for fd 2 to point to /dev/null before letting the step write, so it cannot expose the post-delivery window. Make report writes on the protected path tolerate the hangup and test without that synchronization.
+  created_at: 2026-12-08T16:46:39.594515725Z
+  modified_at: 2026-12-08T16:46:39.594515725Z
+  session_id: 01a25688322e
+- id: 01a2568c-d468-7f03-8b87-1137facd30dd
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:9437e756
+
+    from-review:PR-5480
+    Reviewed sha: 03596a49a3f326ec7746b560dfb4d3f0ee5f6ac3
+
+    Timeout cleanup can leave step processes alive. AC3 says 'a step that hangs is ended within a fixed time after the first signal, and none of its processes stays behind.' aida-cli-lib/src/exit_step.rs:46–49 and :150–180 take one candidate snapshot, require continued ancestry, then never sweep or verify again. A worker that forks after the snapshot or is reparented before the second scan is missed. For example, a job parent can exit during the scan while a started child retains an output pipe, leaving the step stuck while the worker is no longer discoverable. A command started during the 10-second recovery interval is also absent from the snapshot. The forced-exit branch only raises the launcher signal. Track step-owned processes through exit and recovery, preserve identity checks and older children, and verify survivors are dealt with before returning or forcing exit.
+  created_at: 2026-12-08T16:46:39.720917297Z
+  modified_at: 2026-12-08T16:46:39.720917297Z
+  session_id: 01a25688322e
+- id: 01a2568c-d4e6-76a3-96c7-d3958508df8b
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:e0ef170d
+
+    from-review:PR-5480
+    Reviewed sha: 03596a49a3f326ec7746b560dfb4d3f0ee5f6ac3
+
+    Process cleanup work delays the claimed absolute deadline. AC3 requires a 'fixed time after the first signal.' At aida-cli-lib/src/exit_step.rs:38–49 the same watcher runs process-table enumeration and the full PID identity sweep synchronously, then starts the 10-second timer only when that work returns. If a busy host spends time in the sweep, the forced exit occurs after 300 seconds plus the sweep time plus 10 seconds. Bound cleanup against an absolute deadline and keep the final termination decision independent of the duration of the scan.
+  created_at: 2026-12-08T16:46:39.846587105Z
+  modified_at: 2026-12-08T16:46:39.846587105Z
+  session_id: 01a25688322e
+- id: 01a2568c-d562-72e2-b252-d9164f247a41
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:cc962f1b
+
+    from-review:PR-5480
+    Reviewed sha: 03596a49a3f326ec7746b560dfb4d3f0ee5f6ac3
+
+    The returning-hang fixture gives cleanup only 400 ms to resume the step. In aida-cli-lib/src/exit_step.rs:213–238 the same short interval controls both the intentional wait before killing Git and the watchdog that can kill the fixture before it writes its return marker. A loaded runner can miss the latter window even when the production behavior is correct. Give the returning case the advisor-required watchdog of at least 10 seconds and keep the intentional delay short. Also make fixture teardown at :350–355 kill surviving fixture children when the process leader has already exited, so a failing hang test cannot leave the hook or sleep behind.
+  created_at: 2026-12-08T16:46:39.970601364Z
+  modified_at: 2026-12-08T16:46:39.970601364Z
+  session_id: 01a25688322e
+- id: 01a2568c-d5db-78d3-9138-64ec4f501fba
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:31229f17
+
+    from-review:PR-5480
+    Reviewed sha: 03596a49a3f326ec7746b560dfb4d3f0ee5f6ac3
+
+    The sccache stop-failure test can take the startup-failure path under load. The sleep stub at aida-cli-lib/src/tests/bug_2383_lane_job_tests.rs:2369–2372 gives the ready Python server only about 500 ms to launch and bind its socket before the real script gives up. A delayed server makes the test fail without reaching --stop-server. Synchronize the ready variant on actual server readiness within the fixture watchdog, keeping the never-ready variant's accelerated polling.
+  created_at: 2026-12-08T16:46:40.091405250Z
+  modified_at: 2026-12-08T16:46:40.091405250Z
+  session_id: 01a25688322e
+- id: 01a2568c-d652-7ef1-8e55-280ef49a07d5
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:391f41cb
+
+    from-review:PR-5480
+    Reviewed sha: 03596a49a3f326ec7746b560dfb4d3f0ee5f6ac3
+
+    The tests do not prove protection runs through the foreground launch entry point. The new aida-cli-lib/src/exit_step.rs:186 fixture calls run directly, and the existing aida-cli-lib/src/tests/agent_launcher_tests.rs:3077 fixture checks commit and routing without a signal. Both could pass if the call at aida-cli-lib/src/agent_launch.rs:7370 were replaced with a direct step call. Exercise a signal at the actual foreground post-exit seam and assert the commit and launcher status, so bypassing the wrapper fails the test.
+  created_at: 2026-12-08T16:46:40.210422432Z
+  modified_at: 2026-12-08T16:46:40.210422432Z
+  session_id: 01a25688322e
 history:
 - id: 01a25558-b6d6-78a2-9b71-d67f695481b5
   author: joe
