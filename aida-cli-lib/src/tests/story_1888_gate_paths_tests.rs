@@ -897,7 +897,7 @@ fn bug_2841_committed_gate_reads_use_the_scrubbed_git_builder() {
     }
     for (name, expected) in [
         ("tracking_commit", 2),
-        ("main_checkout", 1),
+        ("git_directory", 1),
         ("branch_proposal", 1),
         ("committed_layer_at", 2),
         ("load_human_gates_at", 1),

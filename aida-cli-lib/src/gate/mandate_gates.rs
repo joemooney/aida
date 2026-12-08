@@ -262,13 +262,15 @@ fn scrub_inherited_git_env(cmd: &mut Command) {
     }
 }
 
-fn main_checkout(project_root: &Path) -> Result<std::path::PathBuf> {
+/// The repository's Git directory as Git reports it: the same from the main
+/// checkout and every linked worktree. Git does not record the main checkout's path.
+fn git_directory(project_root: &Path) -> Result<std::path::PathBuf> {
     let mut cmd = gate_git_command(project_root);
     cmd.args(["rev-parse", "--path-format=absolute", "--git-common-dir"]);
     let output = crate::gate::kernel_deps::local_output(cmd).context("git failed to run")?;
     if !output.status.success() {
         let detail = git_stderr_suffix(&output.stderr);
-        bail!("cannot locate main checkout{detail}");
+        bail!("cannot locate the Git directory{detail}");
     }
     let bytes = output.stdout.strip_suffix(b"\n");
     use std::os::unix::ffi::OsStrExt;
@@ -276,16 +278,11 @@ fn main_checkout(project_root: &Path) -> Result<std::path::PathBuf> {
         bytes.context("invalid Git directory")?,
     ));
     anyhow::ensure!(path.is_absolute(), "Git directory must be absolute");
-    anyhow::ensure!(
-        path.ends_with(".git"),
-        "cannot tell the main checkout for [gate_branches] in ~/.aida/config.toml: the Git directory {} is not a checkout's .git",
-        path.display()
-    );
-    Ok(path.with_file_name("").canonicalize()?)
+    Ok(path.canonicalize()?)
 }
 
 fn branch_proposal(project_root: &Path) -> Option<String> {
-    let checkout = main_checkout(project_root).ok()?;
+    let git_dir = git_directory(project_root).ok()?;
     let mut cmd = gate_git_command(project_root);
     cmd.args(["symbolic-ref", "--quiet", "refs/remotes/origin/HEAD"]);
     let output = crate::gate::kernel_deps::local_output(cmd).ok()?;
@@ -295,14 +292,14 @@ fn branch_proposal(project_root: &Path) -> Option<String> {
         return None;
     }
     tracking_commit(project_root, &format!("origin/{branch}"), false).ok()?;
-    let entry = branch_entry(checkout.to_str()?, branch).ok()?;
+    let entry = branch_entry(git_dir.to_str()?, branch).ok()?;
     Some(format!(". The operator can name the branch in [gate_branches] in ~/.aida/config.toml (create the table if missing):\n{entry}"))
 }
 
 /// One `[gate_branches]` line. The path is written as a TOML key, which can't
 /// use every form a TOML value can.
-fn branch_entry(checkout: &str, branch: &str) -> Result<String> {
-    let line = toml::to_string(&BTreeMap::from([(checkout, branch)]))?;
+fn branch_entry(git_dir: &str, branch: &str) -> Result<String> {
+    let line = toml::to_string(&BTreeMap::from([(git_dir, branch)]))?;
     Ok(line.trim_end().to_owned())
 }
 
@@ -324,6 +321,19 @@ pub(crate) struct CommittedTip {
     operator: GateLayer,
 }
 
+/// An entry for a checkout would match no Git directory and so do nothing.
+/// Refuse it for every project, also when its folder can't be checked.
+fn refuse_checkout_entry(entry: &str) -> Result<()> {
+    use std::io::ErrorKind::{NotADirectory, NotFound};
+    match std::fs::symlink_metadata(Path::new(entry).join(".git")) {
+        Ok(_) => bail!(
+            "[gate_branches] entry {entry:?} in ~/.aida/config.toml names a checkout. Use its Git directory, as printed there by `git rev-parse --path-format=absolute --git-common-dir`"
+        ),
+        Err(e) if matches!(e.kind(), NotFound | NotADirectory) => Ok(()),
+        Err(e) => bail!("cannot check [gate_branches] entry {entry:?} in ~/.aida/config.toml: {e}"),
+    }
+}
+
 pub(crate) fn committed_tip(project_root: &Path) -> Result<CommittedTip> {
     let mut operator = operator_layer()?;
     let branches = operator
@@ -333,17 +343,20 @@ pub(crate) fn committed_tip(project_root: &Path) -> Result<CommittedTip> {
         .map_err(anyhow::Error::msg)?;
     let mut named_ref = None;
     if let Some(branches) = branches.filter(|entries| !entries.is_empty()) {
-        let checkout = main_checkout(project_root)?;
-        let key = checkout.to_str();
+        for entry in branches.keys() {
+            refuse_checkout_entry(entry)?;
+        }
+        let git_dir = git_directory(project_root)?;
+        let key = git_dir.to_str();
         if let Some(branch) = key.and_then(|key| branches.get(key)) {
             named_ref = Some(format!("origin/{branch}"));
         } else if let Some((_, branch)) = branches.iter().find(|(alias, _)| {
             Path::new(alias)
                 .canonicalize()
-                .is_ok_and(|path| path == checkout)
+                .is_ok_and(|path| path == git_dir)
         }) {
-            let entry = branch_entry(key.context("non-UTF-8 checkout path")?, branch)?;
-            bail!("[gate_branches] must use the main checkout path:\n{entry}");
+            let entry = branch_entry(key.context("non-UTF-8 Git directory path")?, branch)?;
+            bail!("[gate_branches] must use the path of the Git directory:\n{entry}");
         }
     }
     let name = named_ref.as_deref().unwrap_or("origin/main");

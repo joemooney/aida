@@ -2595,7 +2595,7 @@ fn bug_2841_only_the_operators_entry_selects_the_gate_branch() {
     let config = home.path().join(".aida/config.toml");
     std::fs::create_dir(config.parent().unwrap()).unwrap();
     let _home = EnvVarGuard::set("AIDA_HOME", home.path());
-    let canonical = root.canonicalize().unwrap();
+    let canonical = root.join(".git").canonicalize().unwrap();
     let key = canonical.to_str().unwrap();
     // Every commit's own table names `other`, and so does origin/HEAD.
     for (op, branch) in [
@@ -2645,7 +2645,7 @@ fn bug_2841_only_the_operators_entry_selects_the_gate_branch() {
     set("relative", "'gates'");
     assert!(load().is_err());
     let alias = home.path().join("alias");
-    std::os::unix::fs::symlink(root, &alias).unwrap();
+    std::os::unix::fs::symlink(&canonical, &alias).unwrap();
     for spelling in [alias.to_str().unwrap(), &format!("{key}/")] {
         set(spelling, "'gates'");
         assert!(load().unwrap_err().to_string().contains(key));
@@ -2656,15 +2656,37 @@ fn bug_2841_only_the_operators_entry_selects_the_gate_branch() {
     assert!(load().unwrap_err().to_string().contains("[gate_branches]"));
     git(root, &["update-ref", "--no-deref", "-d", other]);
     assert!(!load().unwrap_err().to_string().contains("[gate_branches]"));
-    // A Git directory elsewhere: entries can't be matched, so they refuse.
     git(root, &["update-ref", "refs/remotes/origin/main", "HEAD"]);
-    let elsewhere = home.path().join("repo.git");
-    let elsewhere = format!("--separate-git-dir={}", elsewhere.display());
-    git(root, &["init", "-q", &elsewhere]);
-    assert_eq!(load().unwrap().describe(), "dispatch");
-    set(key, "'gates'");
-    let error = load().unwrap_err().to_string();
-    assert!(error.contains("repo.git") && error.contains("[gate_branches]"));
+    // A separate Git directory, whatever its name, is the key.
+    let separate = |name: &str| {
+        let dir = home.path().join(name);
+        let arg = format!("--separate-git-dir={}", dir.display());
+        git(root, &["init", "-q", &arg]);
+        dir.canonicalize().unwrap().to_str().unwrap().to_owned()
+    };
+    set(&separate("repo.git"), "'gates'");
+    assert_eq!(load().unwrap().describe(), named);
+    let parent = home.path().join("meta");
+    std::fs::create_dir(&parent).unwrap();
+    let key = separate("meta/.git");
+    let linked = home.path().join("linked");
+    let linked_arg = linked.to_str().unwrap();
+    git(root, &["worktree", "add", "-q", "--detach", linked_arg]);
+    let unrelated = home.path().join("unrelated");
+    std::fs::create_dir_all(unrelated.join(".git")).unwrap();
+    for from in [root, linked.as_path()] {
+        set(&key, "'gates'");
+        assert_eq!(load_human_gates(from).unwrap().describe(), named);
+        // A checkout's entry refuses: a stale one for the folder that holds the
+        // Git directory, the real checkout (.git is a file), another project.
+        for checkout in [parent.as_path(), root, unrelated.as_path()] {
+            let entry = checkout.to_str().unwrap();
+            set(entry, "'other'");
+            let error = load_human_gates(from).unwrap_err().to_string();
+            assert!(error.contains(&format!("{entry:?} in")), "{error}");
+            assert!(error.contains("Use its Git directory"), "{error}");
+        }
+    }
 }
 
 // trace:STORY-1700 | ai:claude
