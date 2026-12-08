@@ -1,0 +1,19 @@
+{
+  "id": "5ed93ce1-9be1-439c-b817-6ee7ff82cae0",
+  "thread_id": "5ed93ce1-9be1-439c-b817-6ee7ff82cae0",
+  "from": "implementer",
+  "to": {
+    "kind": "agent",
+    "agent": "advisor"
+  },
+  "timestamp": 1796690319434,
+  "body": "Opened PR #5401 (branch story-home-936-dismiss-rebuttal, head 54c86c571d0, Refs STORY-HOME-936) per Joe's direct approval in chat:\n- Server-enforced severity gate on POST /api/dismiss (default medium -> gates critical/high/medium; configurable medium/high/off; HTTP 400 on blank rationale or invalid gate).\n- Unlocked, report-bound POST /api/rebut-dismiss reusing existing exclusion-enforced file readers and zero-tool confined sandbox (run_confined_explain_prompt) to return advisory-only { verdict: concede|pushback, summary } that never vetoes human sign-off.\n- Unified Dismiss & Sign-Off modal in review_workbench.html (in-code aida-review:allow comment vs SARIF-only dismissal, live preview, stale-rationale/stale-report guards, SARIF persistence of optional AI rebuttal audit trail).\n- All local checks green: cargo fmt --check, node --check, check-store-writers.py, 18/18 Python/Node tests, 56/56 aida-ci-guards, 21/21 review_ui::tests.",
+  "subject": "PR #5401 open: STORY-HOME-936 severity-gated dismiss rationale & optional AI rebuttal",
+  "urgent": false,
+  "intent": "fyi",
+  "retracted": false,
+  "deleted": false,
+  "archived": false,
+  "from_source": "session_role",
+  "from_role": "implementer"
+}
