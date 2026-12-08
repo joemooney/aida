@@ -1113,7 +1113,24 @@ fn local_checkout_is_primary(root: &Path) -> Option<bool> {
     if git.is_dir() {
         return Some(true);
     }
-    (git.is_file() && !crate::store_local::is_primary_checkout(root)).then_some(false)
+    // A main checkout made with --separate-git-dir has a `.git` file too. Only
+    // a linked worktree's own Git folder proves that this is not the main one.
+    // trace:TASK-DBA5AEFA4A8F4B11AE8F4609AC7DD19A-019 | ai:claude
+    let gitdir = git.is_file().then(|| gitfile_target(&git)).flatten()?;
+    crate::contained_boundary::is_linked_worktree_gitdir(&root.join(gitdir)).then_some(false)
+}
+
+/// The folder a `.git` file names, byte for byte.
+// trace:TASK-DBA5AEFA4A8F4B11AE8F4609AC7DD19A-019 | ai:claude
+fn gitfile_target(git: &Path) -> Option<PathBuf> {
+    let raw = std::fs::read(git).ok()?;
+    let raw = raw.strip_prefix(b"gitdir: ")?;
+    let raw = raw.strip_suffix(b"\n").unwrap_or(raw);
+    #[cfg(unix)]
+    let target = <std::ffi::OsStr as std::os::unix::ffi::OsStrExt>::from_bytes(raw);
+    #[cfg(not(unix))]
+    let target = std::str::from_utf8(raw).ok()?.trim_end();
+    Some(PathBuf::from(target))
 }
 
 /// Read + parse a claim file, if present and well-formed. A missing file or a
@@ -3664,6 +3681,37 @@ mod tests {
         }
 
         // trace:TASK-DBA5AEFA4A8F4B11AE8F4609AC7DD19A-019 | ai:codex
+        // Git's worktree list breaks this name into two lines.
+        let separate = temp.path().join("separate\ncheckout");
+        let out = crate::test_git::git_command()
+            .args(["init", "-q", "--separate-git-dir"])
+            .args([&temp.path().join("git folder"), &separate])
+            .output()
+            .unwrap();
+        assert!(out.status.success(), "{out:?}");
+        assert!(separate.join(".git").is_file());
+        let holder = build_claim(temp.path(), "BUG-2845", &separate, "implementer", false);
+        let refusal = implementer_refusal("BUG-2845", &holder, &claim);
+        assert!(refusal.contains("kind unknown"), "{refusal}");
+        assert!(!refusal.contains(&holder.clone_path), "{refusal}");
+        // A worktree stays proven if its main checkout's path is not UTF-8.
+        #[cfg(target_os = "linux")]
+        {
+            use std::os::unix::ffi::OsStrExt;
+            let main = temp.path().join(std::ffi::OsStr::from_bytes(b"main-\xff"));
+            std::fs::create_dir(&main).unwrap();
+            crate::test_git::commit_fixture(&main);
+            let linked = temp.path().join("linked to bytes");
+            let out = crate::test_git::git_command()
+                .current_dir(&main)
+                .args(["worktree", "add", "--detach"])
+                .arg(&linked)
+                .output()
+                .unwrap();
+            assert!(out.status.success(), "{out:?}");
+            assert_eq!(local_checkout_is_primary(&linked), Some(false));
+        }
+
         let store = primary.join(".aida-store");
         let kind = LockKind::Drain;
         let path = lock_claim_path(&store, kind);
@@ -3672,6 +3720,7 @@ mod tests {
             (primary.as_path(), Some(true), "the primary checkout"),
             (worktree.as_path(), Some(false), "a seat"),
             (temp.path(), None, "a checkout"),
+            (separate.as_path(), None, "a checkout"),
         ] {
             let holder = build_lock_claim(&store, kind, checkout, "queue work", 1800);
             let raw = toml::to_string(&holder).unwrap();
