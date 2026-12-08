@@ -13,12 +13,13 @@ use super::{
     SessionLease, ShelveAttribution, ORCHESTRATED_LEASE_RECEIPT_ENV,
 };
 use crate::auto_complete::{FailureKind, Phase, PhaseDriver, PhaseFailure, PhaseReconcile};
+use crate::test_env::AmbientGuard;
 use aida_core::{
     DatabaseBackend, FieldChange, HistoryEntry, Requirement, RequirementStatus, RequirementType,
     RequirementsStore,
 };
 use chrono::{DateTime, Utc};
-use std::process::Command;
+use std::{path::Path, process::Command};
 use uuid::Uuid;
 
 fn phase2_metadata(head_ref: &str, head_sha: &str) -> crate::forge::ChangeMetadata {
@@ -2923,7 +2924,7 @@ fn t1458_fixture() -> (
     let existing = std::fs::read_to_string(&config).unwrap_or_default();
     std::fs::write(
         &config,
-        format!("[forge]\nprovider = \"github\"\n{existing}"),
+        format!("store_path = \".aida-store\"\n[orchestrator]\nretry_base_delay_ms = 0\n[forge]\nprovider = \"github\"\n{existing}"),
     )
     .unwrap();
     git(
@@ -2944,9 +2945,17 @@ fn t1458_fixture() -> (
 printf '%s\n' "$*" >> '{calls}'
 if [[ "${{1:-}}" == "--version" ]]; then echo 'gh version test'; exit 0; fi
 if [[ "${{1:-}} ${{2:-}}" == "pr view" ]]; then
+  if [[ "$*" == *state,mergeable* ]]; then printf 'OPEN\tMERGEABLE\t\t%s\n' '{head}'; exit 0; fi
   if [[ "$*" == *" -q "* ]]; then echo main; exit 0; fi
+  if [[ -f .fail-admission || ( -f .fail-live && -f .aida/land/claims/PR-77.json ) || -f .merge-sent ]]; then
+    echo 'fixture base unavailable' >&2; exit 1
+  fi
   printf '%s\n' '{{"state":"OPEN","title":"t (TASK-1458)","baseRefName":"main","headRefName":"task-1458","headRefOid":"{head}","isCrossRepository":false,"isDraft":false}}'
   exit 0
+fi
+if [[ "${{1:-}} ${{2:-}}" == "pr checks" ]]; then echo '[{{"name":"Build","bucket":"pass"}}]'; exit 0; fi
+if [[ "${{1:-}} ${{2:-}}" == "pr merge" && -f .lose-response ]]; then
+  touch .merge-sent; echo 'Connection reset by peer' >&2; exit 1
 fi
 if [[ "${{1:-}} ${{2:-}}" == "pr merge" ]]; then exit 0; fi
 echo "unexpected gh call: $*" >&2
@@ -2968,21 +2977,29 @@ fn t1458_run_merge(
     gh: &std::path::Path,
     reviewed_sha: &str,
 ) -> Result<(), PhaseFailure> {
-    let inherited = std::env::var_os("PATH").unwrap_or_default();
+    let _env = t1458_approved_env(root, gh, reviewed_sha, "reviewer");
+    let mut d = driver(root, "TASK-1458");
+    d.pr_number = Some(77);
+    d.merge()
+}
+#[cfg(unix)]
+fn t1458_approved_env(root: &Path, gh: &Path, reviewed_sha: &str, seat: &str) -> AmbientGuard {
+    let env = aida_core::exec_context::Environment::capture();
     let path = std::env::join_paths(
         std::iter::once(gh.parent().unwrap().to_path_buf())
-            .chain(std::env::split_paths(&inherited)),
+            .chain(std::env::split_paths(env.get("PATH").unwrap_or_default())),
     )
     .unwrap();
     let path = path.to_string_lossy().into_owned();
     let gh = gh.to_string_lossy().into_owned();
     let _env = crate::test_env::AmbientGuard::hermetic_with_seat_and(
         root,
-        "reviewer",
+        seat,
         &[],
         &[
             ("AIDA_TEST_GH_BINARY", Some(gh.as_str())),
             ("PATH", Some(path.as_str())),
+            ("AIDA_DEV_REPO", None),
         ],
     );
     let grant = crate::gate::seat_authority::current_grant(root).expect("reviewer seat");
@@ -3018,9 +3035,7 @@ fn t1458_run_merge(
         })
         .unwrap();
     crate::gate::ledger::record_verdict_at(&verdict, body.as_object().unwrap(), None).unwrap();
-    let mut d = driver(root, "TASK-1458");
-    d.pr_number = Some(77);
-    d.merge()
+    _env
 }
 
 #[cfg(unix)]
@@ -3613,4 +3628,129 @@ fn a_review_gated_drain_skips_ci_and_still_enters_review_at_the_exact_head() {
     );
     d.verify_ci_for_review()
         .expect("the review entry check passes at the bound head");
+}
+
+// trace:TASK-4264 | ai:codex
+#[test]
+fn task_4264_drain_checks_tool_then_reads_admitted_base() {
+    use crate::auto_complete::{orchestrate_with_resume, AutoCompleteVariant, EscalateMode};
+    if crate::test_env::run_path_isolated_test() {
+        return;
+    }
+    let (_tmp, root, gh, calls, head, _) = t1458_fixture();
+    let mut d = driver(&root, "TASK-1458");
+    d.pr_number = Some(77);
+    d.branch = Some("task-1458".into());
+    d.phase_done_head = Some(head.clone());
+    {
+        let _env = crate::test_env::EnvVarsGuard::apply(&[("PATH", Some(""))]);
+        let result = orchestrate_with_resume(
+            &mut d,
+            "TASK-1458",
+            AutoCompleteVariant::Full,
+            true,
+            EscalateMode::Blocks,
+            Default::default(),
+            true,
+            Phase::Merge,
+        );
+        assert_eq!(result.failure.unwrap().kind, FailureKind::MissingTool);
+        assert!(result.shelved_reason.is_none());
+    }
+    std::fs::write(root.join(".fail-admission"), "").unwrap();
+    let failure = t1458_run_merge(&root, &gh, &head).unwrap_err();
+    assert_eq!(failure.kind, FailureKind::Failed);
+    assert!(failure
+        .reason
+        .contains("No merge request was sent. Try again."));
+    assert_eq!(t1458_merge_argv(&calls), None);
+}
+
+// trace:TASK-4264 | ai:codex
+#[test]
+fn task_4264_burndown_skips_only_before_a_request() {
+    use crate::burndown::{render_integration_report, ResidualPr, ResidualWork};
+    use crate::burndown_run::integrate_wave_prs;
+    if crate::test_env::run_path_isolated_test() {
+        return;
+    }
+    for fault in [".fail-admission", ".fail-live", ".lose-response"] {
+        let (_tmp, root, gh, calls, old_head, _) = t1458_fixture();
+        let config = ".aida/config.toml";
+        let body = std::fs::read_to_string(root.join(config)).unwrap();
+        let policy = format!("{body}[landing]\nmode = \"review-gated\"\n");
+        write_commit(&root, config, &policy, "wave policy");
+        let branch_ref = "HEAD:refs/heads/task-1458";
+        git(&root, &["push", "origin", "main", branch_ref]);
+        let head = git(&root, &["rev-parse", "HEAD"]);
+        let script = std::fs::read_to_string(&gh).unwrap();
+        std::fs::write(&gh, script.replace(&old_head, &head)).unwrap();
+        let store = root.join(".aida-store");
+        let mut req = Requirement::new("wave member".into(), String::new());
+        req.spec_id = Some("TASK-1458".into());
+        req.status = RequirementStatus::Done;
+        req.execution_mode = Some(aida_core::ExecutionMode::Drain);
+        crate::test_env::home_fixture_backend(&store)
+            .unwrap()
+            .add_requirement(req)
+            .unwrap();
+        std::fs::write(root.join(".aida/review-authorship.jsonl"), "").unwrap();
+        let _env = t1458_approved_env(&root, &gh, &head, "advisor");
+        let _pull = crate::test_aida_exe::set("/bin/true".into());
+        let wave = ResidualWork {
+            unmerged_prs: vec![ResidualPr {
+                number: 77,
+                spec: "TASK-1458".into(),
+                branch: "task-1458".into(),
+                title: "t".into(),
+            }],
+            unstarted: vec![],
+        };
+        std::fs::write(root.join(fault), "").unwrap();
+        let before = git(&store, &["rev-parse", "HEAD"]);
+        let report = render_integration_report(&integrate_wave_prs(&root, &wave));
+        if fault == ".lose-response" {
+            assert!(t1458_merge_argv(&calls).is_some());
+            assert!(report.contains("1 parked, 0 skipped"), "{report}");
+            assert_ne!(git(&store, &["rev-parse", "HEAD"]), before);
+        } else {
+            assert!(
+                report.contains("0 parked, 1 skipped") && report.contains("will be tried again"),
+                "{fault}: {report}"
+            );
+            assert_eq!(git(&store, &["rev-parse", "HEAD"]), before);
+            assert_eq!(t1458_merge_argv(&calls), None);
+            std::fs::remove_file(root.join(fault)).unwrap();
+            assert!(integrate_wave_prs(&root, &wave)[0].succeeded);
+            assert!(t1458_merge_argv(&calls).is_some());
+        }
+    }
+}
+
+// trace:TASK-4264 | ai:codex
+#[test]
+fn task_4264_release_stops_when_base_is_unavailable() {
+    if crate::test_env::run_path_isolated_test() {
+        return;
+    }
+    use crate::upgrade_release::handle_release;
+    let cwd = std::env::current_dir().unwrap();
+    for fault in [".fail-admission", ".fail-live", ".lose-response"] {
+        let (_tmp, root, gh, calls, head, _) = t1458_fixture();
+        git(&root, &["push", "origin", "HEAD:refs/heads/task-1458"]);
+        std::fs::write(root.join(fault), "").unwrap();
+        let _env = t1458_approved_env(&root, &gh, &head, "reviewer");
+        std::env::set_current_dir(&root).unwrap();
+        let result = handle_release(false, false, false, false, Some(77), false);
+        std::env::set_current_dir(&cwd).unwrap();
+        let error = result.unwrap_err().to_string();
+        assert!(error.starts_with("Could not read the base"), "{error}");
+        assert!(!error.contains("manually"), "{error}");
+        let sent = fault == ".lose-response";
+        assert_eq!(error.contains("may have landed"), sent, "{fault}: {error}");
+        assert_eq!(error.contains("Try again."), !sent, "{fault}: {error}");
+        assert_eq!(t1458_merge_argv(&calls).is_some(), sent);
+        let calls = std::fs::read_to_string(calls).unwrap();
+        assert_eq!(calls.contains("pr checks"), fault != ".fail-admission");
+    }
 }

@@ -1477,6 +1477,16 @@ pub(crate) fn wait_after_pr_ci(
     )
 }
 
+// trace:TASK-4264 | ai:codex
+fn release_base_unavailable(error: impl std::fmt::Display, sent: bool) -> anyhow::Error {
+    let advice = if sent {
+        "The change may have landed. Check it before running `aida release` again."
+    } else {
+        "Nothing was merged or released by this run. Try again."
+    };
+    anyhow::anyhow!("Could not read the base ({error:#}). {advice}")
+}
+
 pub(crate) fn handle_release(
     patch: bool,
     minor: bool,
@@ -1565,8 +1575,13 @@ pub(crate) fn handle_release(
         // under. trace:STORY-2903 | ai:claude
         let release_landing_entry = crate::gate::landing_merge::Entry::capture(&merge_root);
         let forge = crate::forge::forge_for(&merge_root);
-        let mut metadata_sink = crate::network_retry::NoopSink;
-        let metadata = forge.change_metadata(n, &mut metadata_sink).ok();
+        let metadata = forge.change_metadata(n, &mut crate::network_retry::NoopSink);
+        let metadata = match metadata {
+            result if forge.kind().cli_name().is_empty() => result.ok(),
+            Ok(m) if !m.base_ref.trim().is_empty() => Some(m),
+            Ok(_) => return Err(release_base_unavailable("base was empty", false)),
+            Err(error) => return Err(release_base_unavailable(error, false)),
+        };
         let change_ref = crate::forge::ChangeRef {
             id: n,
             url: String::new(),
@@ -1660,10 +1675,10 @@ pub(crate) fn handle_release(
             Err(crate::gate::landing_merge::MergeError::Refused(kind, why)) => {
                 return Err(kind.error(format!("{why} Not merging or releasing.")))
             }
-            Err(
-                crate::gate::landing_merge::MergeError::Forge(e)
-                | crate::gate::landing_merge::MergeError::Unavailable { error: e, .. },
-            ) => {
+            Err(crate::gate::landing_merge::MergeError::Unavailable { error, sent }) => {
+                return Err(release_base_unavailable(error, sent));
+            }
+            Err(crate::gate::landing_merge::MergeError::Forge(e)) => {
                 let hint = crate::forge::resolve_forge_kind(&merge_root)
                     .merge_cmd(&n.to_string())
                     .unwrap_or_else(|| format!("merge change {n}"));

@@ -314,9 +314,7 @@ fn task_home_2095_landing_bases() {
 
     forge.metadata_base.clear();
     let error = land(&forge, root, &attempt, &mut crate::network_retry::NoopSink).unwrap_err();
-    assert!(error
-        .to_string()
-        .contains("live base is unreadable/empty; refusing"));
+    assert!(error.to_string().contains("base was empty"));
     assert!(merges.lock().unwrap().is_empty());
 
     let (_temp, repo, _) = repo_and_policy_pusher();
@@ -331,7 +329,7 @@ fn task_home_2095_landing_bases() {
     local_change.base.clear();
     attempt.caller = Drain;
     attempt.change = &local_change;
-    attempt.admitted_base = super::admit_base(&repo, &local, local_change.id);
+    attempt.admitted_base = super::admit_base(&repo, &local, local_change.id).unwrap();
     assert_eq!(attempt.admitted_base, "trunk");
     let landed = land(&local, &repo, &attempt, &mut crate::network_retry::NoopSink).unwrap();
     assert!(landed.merged);
@@ -669,6 +667,44 @@ esac
             got.expect("an unchanged landing merges");
             assert_eq!(puts, 1, "{calls}");
             assert_eq!(guarded, 1, "one guard per PUT");
+        }
+    }
+}
+
+// trace:TASK-4264 | ai:codex
+#[test]
+fn task_4264_admit_and_live_base_refuse_then_recover() {
+    use super::{admit_base, land, Attempt, Caller::*, Entry, MergeError};
+    let temp = tempfile::tempdir().unwrap();
+    let root = temp.path();
+    let mut forge = crate::forge::fake::RecordingForge::new();
+    let merges = forge.merges.insert(Default::default()).clone();
+    let (entry, change, opts) = (Entry::capture(root), change(), opts());
+    forge.metadata_base = "release".into();
+    assert_eq!(admit_base(root, &forge, change.id).unwrap(), "release");
+    let sink = &mut crate::network_retry::NoopSink;
+    for caller in [Ship, Drain, Burndown, Release, Train] {
+        let attempt = Attempt::new(caller, &entry, &change, "main".into(), &[], &opts, &no_pins);
+        for (base, diagnostic) in [("main", "read failed"), ("  ", "base was empty")] {
+            forge.metadata_base = base.into();
+            forge.metadata_error = (!base.trim().is_empty()).then(|| "read failed".into());
+            for refused in [
+                admit_base(root, &forge, change.id).map(|_| ()),
+                land(&forge, root, &attempt, sink).map(|_| ()),
+            ] {
+                let error = refused.unwrap_err();
+                assert!(
+                    matches!(error, MergeError::Unavailable { sent: false, .. }),
+                    "{caller:?}: {error:?}"
+                );
+                assert!(error.to_string().contains(diagnostic), "{error}");
+            }
+            assert!(merges.lock().unwrap().is_empty());
+            assert!(!crate::gate::merge_hold_core::hold_path(root, change.id).exists());
+            forge.metadata_error = None;
+            forge.metadata_base = "main".into();
+            assert!(land(&forge, root, &attempt, sink).unwrap().merged);
+            assert_eq!(merges.lock().unwrap().pop(), Some(change.id));
         }
     }
 }

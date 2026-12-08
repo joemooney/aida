@@ -164,12 +164,24 @@ impl<'a> Attempt<'a> {
     }
 }
 
-// trace:TASK-HOME-2095 | ai:codex
-pub(crate) fn admit_base(root: &std::path::Path, forge: &dyn Forge, id: u64) -> String {
-    let metadata = forge
+// trace:TASK-HOME-2095 trace:TASK-4264 | ai:codex
+pub(crate) fn admit_base(
+    root: &std::path::Path,
+    forge: &dyn Forge,
+    id: u64,
+) -> Result<String, MergeError> {
+    if forge.kind() == crate::forge::ForgeKind::None {
+        return Ok(super::ci_freshness::target_branch(root, ""));
+    }
+    forge
         .change_metadata(id, &mut crate::network_retry::NoopSink)
-        .ok();
-    super::ci_freshness::target_branch(root, metadata.as_ref().map_or("", |m| m.base_ref.as_str()))
+        .and_then(|metadata| require_base(id, metadata.base_ref))
+        .map_err(|error| MergeError::Unavailable { error, sent: false })
+}
+
+fn require_base(id: u64, base: String) -> anyhow::Result<String> {
+    anyhow::ensure!(!base.trim().is_empty(), "change #{id} base was empty");
+    Ok(base)
 }
 
 pub(crate) fn land(
@@ -251,13 +263,11 @@ fn merge_with_base_read(
             if let Some(reason) = crate::gate::merge_hold_core::read_hold(root, change.id) {
                 return Err(crate::forge::MergeHoldRefusal::new(change.id, &reason).into());
             }
-            let live_base = read_base().inspect_err(|_| unavailable = true)?;
-            if live_base.is_empty() || live_base != *admitted_base {
-                let why = if live_base.is_empty() {
-                    format!("PR-{} live base is unreadable/empty; refusing", change.id)
-                } else {
-                    format!("PR-{} was retargeted from {admitted_base} to {live_base} since admission; refusing", change.id)
-                };
+            let live_base = read_base()
+                .and_then(|base| require_base(change.id, base))
+                .inspect_err(|_| unavailable = true)?;
+            if live_base != *admitted_base {
+                let why = format!("PR-{} was retargeted from {admitted_base} to {live_base} since admission; refusing", change.id);
                 refusal = Some((ShipRefusal::Review, why.clone()));
                 anyhow::bail!("{why}");
             }
