@@ -1,0 +1,34 @@
+id: 01a25713-fcd9-7d82-8c99-6efa013ea915
+spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-166
+title: 'Review PR-5497: [AI:codex] fix(dev): promote no live binary when the landing policy can''t be read (Refs TASK-b6b1278890774ef993d2ebc327862470-2161)'
+description: |
+  Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a256d7`) for branch `task-2161-promotion-policy`.
+
+  - PR: <https://github.com/joemooney/aida/pull/5497>
+  - Branch: `task-2161-promotion-policy` → `integration`
+
+  ## Slice of (Refs only — not completed by this PR)
+
+  Commit subjects carry `(Refs SPEC-ID)`: this PR is one slice of a spec that a later PR completes. Review this slice against that spec's acceptance criteria.
+
+  - TASK-B6B1278890774EF993D2EBC327862470-2161
+
+  ## Acceptance
+
+  - Generate a structured review prompt with `aida review prompt --pr 5497` and verify each spec's acceptance criteria.
+  - Approve and merge, or request changes by spec id.
+  - Mark this story `completed` once the PR is merged.
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-08T19:14:17.433725320Z
+modified_at: 2026-12-08T19:14:17.433725320Z
+req_type: Story
+filed_at:
+  code_sha: 9555b11c2b4473aabea901a596254aedf5083de5
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: 9555b11c2b
+  session: 01a256d7e623
