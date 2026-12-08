@@ -6,3 +6,5 @@ last_by:
   vendor: claude
 result: done
 note: sweep.sh 14:16 MST.
+due_since: 2026-12-08T22:17:48.900713402Z
+due_reason: every 1h
