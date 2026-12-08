@@ -18,8 +18,13 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T20:38:21.516672412Z
-modified_at: 2026-12-08T06:23:32.831121247Z
+modified_at: 2026-12-08T06:54:34.200394477Z
 req_type: Task
+tags:
+- deferred-comment:finding-hash:09fd862e
+- deferred-comment:finding-hash:1e53bd96
+- deferred-comment:finding-hash:636c5b22
+- deferred-comment:finding-hash:8eda31bd
 relationships:
 - rel_type: Child
   target_id: 01a24e4e-9ba7-7781-855d-ce02edf1e415
@@ -177,6 +182,58 @@ comments:
   created_at: 2026-12-08T06:23:32.831121247Z
   modified_at: 2026-12-08T06:23:32.831121247Z
   session_id: 01a25422-b691-78d0-b667-39eb7503639e
+  harness_version: 2.1.339 (Claude Code)
+- id: 01a2546e-bf09-76c0-b23e-8964e287043b
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:636c5b22
+
+    from-review:PR-5419
+    Reviewed sha: e71e48b4ad3966e6a81e36e95a42d965ea3e4fdf
+
+    aida-cli-lib/src/tests/story_1888_gate_paths_tests.rs:3687 removes whole test lines before reparsing. In a rustfmt-skipped inline module, place the module opener, #[test] fn unit() {}, and a production function containing the plain "train_ci" string on one line, followed by the module closer on its own line. The legacy regex sees no reference. The structured scan removes the opener with the test and panics on the unmatched closer. Preserve item boundaries in the fixture filter.
+  created_at: 2026-12-08T06:54:33.737114360Z
+  modified_at: 2026-12-08T06:54:33.737114360Z
+  session_id: 01a2546b68d2
+  harness_version: 2.1.339 (Claude Code)
+- id: 01a2546e-bf90-7721-a892-20331a69b634
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:8eda31bd
+
+    from-review:PR-5419
+    Reviewed sha: e71e48b4ad3966e6a81e36e95a42d965ea3e4fdf
+
+    aida-cli-lib/src/tests/story_1888_gate_paths_tests.rs:3695 can flag fn demo() { println!("train_ci::decide"); } as a caller. Main sees no path here. Reach decodes the macro argument and treats the string payload as Rust path segments. Keep string literals out of the supplemental caller scan.
+  created_at: 2026-12-08T06:54:33.872593512Z
+  modified_at: 2026-12-08T06:54:33.872593512Z
+  session_id: 01a2546b68d2
+  harness_version: 2.1.339 (Claude Code)
+- id: 01a2546e-c037-7fd2-8f36-f01797f3222d
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:1e53bd96
+
+    from-review:PR-5419
+    Reviewed sha: e71e48b4ad3966e6a81e36e95a42d965ea3e4fdf
+
+    aida-cli-lib/src/main_ci_state.rs:147 uses bare Git spawn. If Git is transiently open for writing and exec returns ETXTBSY, this reader immediately returns an error. The pinned base uses bounded_process::run_bounded and its spawn_retrying_etxtbsy. Restore retry behavior within the shared deadline before adding a production caller.
+  created_at: 2026-12-08T06:54:34.039409824Z
+  modified_at: 2026-12-08T06:54:34.039409824Z
+  session_id: 01a2546b68d2
+  harness_version: 2.1.339 (Claude Code)
+- id: 01a2546e-c0d8-7d32-90aa-8d0cc684a794
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:09fd862e
+
+    from-review:PR-5419
+    Reviewed sha: e71e48b4ad3966e6a81e36e95a42d965ea3e4fdf
+
+    The CI proof path inventory still omits proto/aida.proto, consumed by aida-server/build.rs, and aida-cli/tests/bug_1934_bwrap_presenter.rs, directly compiled and run in FULL CI. A lone change to either falls through changes_proof at aida-cli-lib/src/gate/train_ci.rs:97, so the dormant disjoint decision could permit reuse. Extend the proof path inventory and cover both sides before using it for landing.
+  created_at: 2026-12-08T06:54:34.200383197Z
+  modified_at: 2026-12-08T06:54:34.200383197Z
+  session_id: 01a2546b68d2
   harness_version: 2.1.339 (Claude Code)
 history:
 - id: 01a2523c-d419-78d3-b393-de95fad48d35
