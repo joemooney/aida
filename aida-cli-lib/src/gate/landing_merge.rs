@@ -391,7 +391,16 @@ pub(crate) fn review_gated_behind_base(
     // The change's paths: its own diff from the fork point.
     // `--no-renames`: a rename reports both its source and its destination,
     // so moving a protected file out of its prefix still touches it.
-    let pr_files = paths(&["diff", "--no-renames", "--name-only", "-z", &fork, &head])?;
+    // trace:BUG-2900 | ai:codex
+    let pr_files = paths(&[
+        "diff",
+        "--no-renames",
+        "--ignore-submodules=none",
+        "--name-only",
+        "-z",
+        &fork,
+        &head,
+    ])?;
     // Every path any base commit since the fork touched, per commit, so an
     // edit later reverted still counts (STORY-2903 ruling S2).
     let range = format!("{fork}..{tip}");
@@ -401,6 +410,7 @@ pub(crate) fn review_gated_behind_base(
         "log",
         "-m",
         "--no-renames",
+        "--ignore-submodules=none",
         "--name-only",
         "-z",
         "--format=",
