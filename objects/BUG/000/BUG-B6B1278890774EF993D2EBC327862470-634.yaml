@@ -21,7 +21,7 @@ priority: High
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-08T15:49:44.970970561Z
-modified_at: 2026-12-08T15:51:14.443838468Z
+modified_at: 2026-12-08T15:56:24.860669921Z
 req_type: Bug
 tags:
 - ci
@@ -36,6 +36,22 @@ comments:
   created_at: 2026-12-08T15:51:14.443838468Z
   modified_at: 2026-12-08T15:51:14.443838468Z
   session_id: 01a25607-38d6-7332-af63-75fa47d237d3
+  harness_version: 2.1.339 (Claude Code)
+- id: 01a2565e-d470-7451-9d84-43bb9e72497b
+  author: joe
+  content: |
+    SLICE 2, BRIEF FOR SIGNOFF (product seat, 2026-12-08 08:56 MST): brief-BUG-2903-s2-fast-jobs.md, sha256 4716ebd309bd, on both hosts. Asked for by the advisor. Starts only after slice 1 (brief-BUG-2903-apt-cache.md) is on main. Not an instruction to the slice 1 lane.
+
+    Seen in the job logs, all on the mirror us-west-2.ec2.archive.ubuntu.com:
+    - #5471, "Install compile dependencies" (15 min): index 3 min 27 s, then 41.1 MB of packages not finished.
+    - #5473, same step: index 6 min 10 s, then 41.1 MB not finished.
+    - #5471, "Install source guard dependencies" (5 min): index 4 min 33 s, then 1566 kB for ripgrep not finished.
+
+    So the cache alone is not enough for the 5-minute step: the index uses up almost all of it. The fast gates therefore first install ripgrep from the cache without any network, and fall back to today's way. Not tested yet: whether the index in the runner image names the same ripgrep version as the cache. If not, the job does what it does today.
+    Both fast jobs only restore main's cache and never save one.
+  created_at: 2026-12-08T15:56:24.860669921Z
+  modified_at: 2026-12-08T15:56:24.860669921Z
+  session_id: 01a25656-1695-7aa1-84a9-6ca6720e7f7d
   harness_version: 2.1.339 (Claude Code)
 history:
 - id: 01a2565a-0c16-7160-a737-6acd5738c2cf
