@@ -18,7 +18,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T20:38:21.516672412Z
-modified_at: 2026-12-08T05:50:24.702511519Z
+modified_at: 2026-12-08T05:56:45.840439114Z
 req_type: Task
 relationships:
 - rel_type: Child
@@ -154,9 +154,9 @@ comments:
     - `python3 -m unittest tests/test_ci_structural_guards.py` exited 0. Seven tests passed.
     - The first FAST run caught a direct liveness call in the test fixture. The fixture now uses the existing ownership reader. The follow-up ownership and structural checks passed all nine tests.
     - The second FAST run caught temporary filesystem operations in the inline fixture. The fixture now lives in the dedicated test module and the ratchet manifest lists it. The store-writer inventory passed with no additions to its ledger.
-    - `make check-ci-fast` is running on the final patch.
+    - `make check-ci-fast` exited 0 with 48 checks passing. Two guards used the existing local base ref after optional GitHub fetches reported sandbox DNS errors.
   created_at: 2026-12-08T05:15:30.599709397Z
-  modified_at: 2026-12-08T05:50:24.702511415Z
+  modified_at: 2026-12-08T05:56:45.840438608Z
   session_id: 01a253ff853f
   harness_version: codex-cli 0.167.0
 history:
@@ -219,6 +219,12 @@ history:
 - id: 01a25434-235f-76d0-a554-eef45857fb19
   author: dirtlab
   timestamp: 2026-12-08T05:50:32.799050480Z
+  session_id: 01a253ff853f
+  harness_version: codex-cli 0.167.0
+  changes: []
+- id: 01a2543a-5390-7321-87a5-5e157fc8e072
+  author: dirtlab
+  timestamp: 2026-12-08T05:57:18.352122950Z
   session_id: 01a253ff853f
   harness_version: codex-cli 0.167.0
   changes: []
