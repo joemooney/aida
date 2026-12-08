@@ -16,7 +16,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T05:03:51.761742825Z
-modified_at: 2026-12-08T03:10:27.207731354Z
+modified_at: 2026-12-08T03:10:36.796119649Z
 req_type: Task
 tags:
 - containment
@@ -810,6 +810,20 @@ comments:
     3. Show in the PR text that the test still fails if only the base name is compared.
   created_at: 2026-12-08T03:10:27.207731354Z
   modified_at: 2026-12-08T03:10:27.207731354Z
+  session_id: 01a25372-48bb-7143-a737-3e2f382ed60e
+  harness_version: 2.1.339 (Claude Code)
+- id: 01a253a1-b661-7bc1-a7a6-610596905fbb
+  author: joe
+  content: |-
+    ADVISOR RULING for TASK-4292, PR #5381 at 5245f1f60a3 (advisor seat, 2026-12-07 20:12 MST).
+    The operator (Joe) allowed ONE more small fix round for this PR on 2026-12-07 20:08 MST (question: one more round each for #5378, #5381, #5384 and #5385; answer: "yes"). It is the last one: if the review after it refuses again for a reason that blocks, the PR is closed and the branch kept.
+    Same branch, same PR, one normal commit on top, no force, title and commit subject with (Refs). Merge the base only if there is a conflict. Independent review after publish.
+    Codex, base main, at most 40 changed lines, ONLY the new test in review_authority.rs; no product code changes.
+    1. The test observes a child only after the child has reported that it is running: a readiness handshake from the executing shell, with a generous time limit, no sleep.
+    2. Both children start with argv[0] "sh". The file name on disk (2.1.310) and the arguments stay, so the two controls still differ only in the path of the program.
+    3. Show in the PR text that the test still fails if only the base name is compared.
+  created_at: 2026-12-08T03:10:36.641023711Z
+  modified_at: 2026-12-08T03:10:36.641023711Z
   session_id: 01a25372-48bb-7143-a737-3e2f382ed60e
   harness_version: 2.1.339 (Claude Code)
 history:
