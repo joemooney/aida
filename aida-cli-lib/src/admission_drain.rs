@@ -223,31 +223,32 @@ fn observe_locked(root: &Path, mut journal: Journal, now: DateTime<Utc>) -> Resu
     Ok(journal)
 }
 
-/// The active drain, read without any lock (the journal is atomically
-/// replaced). An expired drain is inactive; its expiry is audited on the
-/// drain lock best-effort. An unreadable journal is an error: callers treat
+/// Read the active drain without waiting for a lock. Ordinary expiry is
+/// audited best-effort. Rollback expiry takes effect after it is recorded.
+/// An unreadable journal is an error: callers treat
 /// it as drained (refuse the claim, do not respawn).
 pub(crate) fn active(root: &Path) -> Result<Option<Drained>> {
     active_at(root, Utc::now())
 }
 
 fn active_at(root: &Path, now: DateTime<Utc>) -> Result<Option<Drained>> {
-    let journal = load(root)?;
+    let mut journal = load(root)?;
+    // trace:TASK-3828 | ai:codex
+    if journal.active().and_then(|r| expiry_at(r, now)).is_some() {
+        match try_lock(root).and_then(|_lock| observe_locked(root, load(root)?, now)) {
+            Ok(observed) => journal = observed,
+            Err(error) => eprintln!("advisor loops drain expiry not yet recorded: {error:#}"),
+        }
+    }
     let Some(receipt) = journal.active() else {
         return Ok(None);
     };
-    if expiry_at(receipt, now).is_none() {
+    if receipt.expires_at > now {
         return Ok(Some(Drained {
             actor: receipt.actor.clone(),
             reason: receipt.reason.clone(),
             expires_at: receipt.expires_at,
         }));
-    }
-    // Best effort and never a wait: admission callers carry a bound, so a
-    // busy drain lock defers the audit to a later reader (BUG-2703 round 2).
-    // trace:BUG-2703 | ai:claude
-    if let Err(error) = try_lock(root).and_then(|_lock| observe_locked(root, load(root)?, now)) {
-        eprintln!("advisor loops drain expiry not yet recorded: {error:#}");
     }
     Ok(None)
 }
@@ -418,9 +419,12 @@ mod tests {
         assert!(active_at(root, before(5)).unwrap().is_some());
 
         let lock = try_lock(root).unwrap();
-        assert_eq!(active_at(root, rolled_back).unwrap(), None);
+        let original = active_at(root, rolled_back).unwrap().unwrap();
         assert_eq!(load(root).unwrap().events.len(), 1);
         drop(lock);
+        assert_eq!(original.expires_at, now + Duration::hours(24));
+        assert_eq!(active_at(root, now).unwrap(), Some(original));
+        assert_eq!(load(root).unwrap().events.len(), 1);
         assert_eq!(active_at(root, rolled_back).unwrap(), None);
         assert_eq!(active_at(root, now + Duration::hours(1)).unwrap(), None);
         assert!(matches!(
@@ -430,6 +434,9 @@ mod tests {
 
         fixture_drain(root, "operator", "maintenance", 3600, now).unwrap();
         assert!(active_at(root, rolled_back).unwrap().is_some());
+        let _lock = try_lock(root).unwrap();
+        assert_eq!(active_at(root, now + Duration::hours(1)).unwrap(), None);
+        assert_eq!(load(root).unwrap().events.len(), 3);
     }
 
     // An unreadable journal is never "not drained".

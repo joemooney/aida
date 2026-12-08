@@ -2835,17 +2835,12 @@ mod loop_tests {
         let reason = super::super::hold_admission(root, &mut None, false)
             .unwrap()
             .unwrap();
+        let message = reason.to_string();
         CONTROLLER.with(|id| *id.borrow_mut() = Some("fixture".into()));
-        let line = controller_pass_report(
-            root,
-            &PassCounts {
-                yielded: Some(reason.clone()),
-                ..Default::default()
-            },
-            &[],
-        )
-        .unwrap()
-        .unwrap();
+        let (counts, errors) = admission_pass(reason);
+        let line = controller_pass_report(root, &counts, &errors)
+            .unwrap()
+            .unwrap();
         CONTROLLER.with(|id| *id.borrow_mut() = None);
         let dir = directory(root, false).unwrap().unwrap();
         let pass = pass_report(&dir).unwrap().unwrap();
@@ -2853,9 +2848,36 @@ mod loop_tests {
         assert!(pass.errors.is_empty());
         assert_eq!(pass.stopped, None);
         assert_eq!(pass.stuck_since, None);
-        assert_eq!(pass.yielded.as_deref(), Some(reason.as_str()));
-        assert!(line.contains(&format!("admission yielded: {reason}")));
+        assert_eq!(pass.yielded.as_deref(), Some(message.as_str()));
+        assert!(line.contains(&format!("admission yielded: {message}")));
         assert!(pass_degradation(&Ok(Some(pass)), None, Utc::now()).is_empty());
+    }
+
+    #[test]
+    fn task_3828_admission_failures_degrade_controller_pass() {
+        for (file, diagnostic) in [
+            (
+                "admission-owner/loops-drain.journal",
+                "invalid advisor loops",
+            ),
+            ("train/run.lock", "prior train is not quiescent"),
+            ("admission-owner/receipts.lock", "serializer is held"),
+        ] {
+            let temp = tempfile::tempdir().unwrap();
+            let root = temp.path();
+            let path = root.join(".aida").join(file);
+            std::fs::create_dir_all(path.parent().unwrap()).unwrap();
+            std::fs::write(&path, "{broken").unwrap();
+            let lock = std::fs::File::open(path).unwrap();
+            fs2::FileExt::try_lock_exclusive(&lock).unwrap();
+            let reason = super::super::hold_admission(root, &mut None, false)
+                .unwrap()
+                .unwrap();
+            assert!(reason.contains(diagnostic), "{reason}");
+            let error = format!("admission yielded: {reason}");
+            let (counts, errors) = admission_pass(reason);
+            assert_pass_error(root, &counts, &errors, &error);
+        }
     }
 
     #[test]
@@ -2907,9 +2929,13 @@ mod loop_tests {
     fn task_3828_discovery_failure_still_degrades_and_legacy_report_loads() {
         let temp = tempfile::tempdir().unwrap();
         let root = temp.path();
-        CONTROLLER.with(|id| *id.borrow_mut() = Some("fixture".into()));
         let error = "discovery refused: fixture failure";
-        controller_pass_report(root, &PassCounts::default(), &[error.into()]).unwrap();
+        assert_pass_error(root, &PassCounts::default(), &[error.into()], error);
+    }
+
+    fn assert_pass_error(root: &Path, counts: &PassCounts, errors: &[String], error: &str) {
+        CONTROLLER.with(|id| *id.borrow_mut() = Some("fixture".into()));
+        controller_pass_report(root, counts, errors).unwrap();
         CONTROLLER.with(|id| *id.borrow_mut() = None);
         let dir = directory(root, false).unwrap().unwrap();
         let bytes = dir.read(PASS_REPORT).unwrap().unwrap();
@@ -2917,6 +2943,7 @@ mod loop_tests {
         assert!(json.get("yielded").is_none());
         let pass = pass_report(&dir).unwrap().unwrap();
         assert_eq!(pass.yielded, None);
+        assert_eq!(pass.errors, [error]);
         assert_eq!(pass.refused, 1);
         assert_eq!(
             pass_degradation(&Ok(Some(pass)), None, Utc::now()),
@@ -4183,6 +4210,23 @@ pub(super) fn controller_pass_report(
     eprintln!("{line}");
     dir.write(PASS_REPORT, &serde_json::to_vec_pretty(&report)?)?;
     Ok(Some(line))
+}
+
+// trace:TASK-3828 | ai:codex
+pub(super) fn admission_pass(
+    reason: crate::admission_owner::YieldReason,
+) -> (PassCounts, Vec<String>) {
+    use crate::admission_owner::YieldReason;
+
+    let mut counts = PassCounts::default();
+    let errors = match reason {
+        YieldReason::Pause(reason) => {
+            counts.yielded = Some(reason);
+            Vec::new()
+        }
+        YieldReason::Failure(reason) => vec![format!("admission yielded: {reason}")],
+    };
+    (counts, errors)
 }
 
 /// A report is diagnostics: failing to write it must not stop dispatch.

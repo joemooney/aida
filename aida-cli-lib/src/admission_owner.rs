@@ -1142,11 +1142,34 @@ fn gave_up(error: anyhow::Error, deadline: Deadline) -> anyhow::Error {
     .into()
 }
 
+// trace:TASK-3828 | ai:codex
+#[derive(Debug, PartialEq, Eq)]
+pub(crate) enum YieldReason {
+    Pause(String),
+    Failure(String),
+}
+
+impl std::ops::Deref for YieldReason {
+    type Target = str;
+
+    fn deref(&self) -> &str {
+        match self {
+            Self::Pause(reason) | Self::Failure(reason) => reason,
+        }
+    }
+}
+
+impl std::fmt::Display for YieldReason {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str(self)
+    }
+}
+
 /// Why a loop controller holding (or about to take) a shared claim for
 /// `purpose` must give it up at its next tick boundary: an active drain, or
 /// a waiting requester it defers to. Unreadable evidence is a reason too.
 // trace:BUG-2703 | ai:claude
-pub(crate) fn yield_reason(root: &Path, purpose: &str) -> Option<String> {
+pub(crate) fn yield_reason(root: &Path, purpose: &str) -> Option<YieldReason> {
     let inner = || -> Result<Option<String>> {
         if let Some(drain) = crate::admission_drain::active(root)? {
             return Ok(Some(drain.to_string()));
@@ -1173,8 +1196,10 @@ pub(crate) fn yield_reason(root: &Path, purpose: &str) -> Option<String> {
             .map(|waiter| waiter.describe()))
     };
     match inner() {
-        Ok(reason) => reason,
-        Err(error) => Some(format!("admission evidence unreadable: {error:#}")),
+        Ok(reason) => reason.map(YieldReason::Pause),
+        Err(error) => Some(YieldReason::Failure(format!(
+            "admission evidence unreadable: {error:#}"
+        ))),
     }
 }
 
