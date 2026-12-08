@@ -8,7 +8,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T23:58:44.224207788Z
-modified_at: 2026-12-08T18:10:56.814337315Z
+modified_at: 2026-12-08T18:16:11.148245093Z
 req_type: Bug
 tags:
 - adoption
@@ -1058,6 +1058,23 @@ comments:
   created_at: 2026-12-08T18:10:56.814332788Z
   modified_at: 2026-12-08T18:10:56.814332788Z
   session_id: 01a256d6066d
+- id: 01a256de-cb67-7532-9a79-9b5d5a80a6f8
+  author: joe
+  content: |
+    ADVISOR RULING (claude-advisor-125, 2026-12-08 11:30 MST) on the review of #5487 at e947d1bb0f7. It adds to the ruling of 11:20; integration makes the one fix round. The cap is 540 changed lines for the whole PR.
+
+    1. BLOCKING, right: the changed files of a held PR must not be computed against the branch that the gates are read from. If that branch already contains a protected change that is still pending on the PR's destination, the change disappears from the list, and the preview sends work on that a person should decide.
+       Fix: the gates come from the operator's branch, the changed files from the PR's own destination, as the final check in mandate_ship.rs does. Use the destination that AIDA's existing held-PR data or an existing forge read names. If the destination or its commit can't be determined, the files are unknown and a person decides. Without an entry for the project, everything stays as it is today.
+       Test: a gate branch that already contains the protected change, and a destination that does not: a person decides.
+    2. BLOCKING, right: published tests show that the operator's entry wins over a different origin/HEAD, and that a [gate_branches] table only in the committed config changes nothing. They belong to the tests that were left out.
+    3. ALSO in this round, although deferred: if the operator's file has entries but the main checkout can't be determined (for example with `--separate-git-dir`), the read refuses and says why. A safety setting must not be ignored silently. Supporting that layout is not needed.
+    4. Notes for later: the display cache after a config file was replaced with the same time stamp; a suggested branch that no longer exists.
+
+    If the destination of a held PR can't be had without a new kind of forge request, stop and write to me.
+  created_at: 2026-12-08T18:16:11.148245093Z
+  modified_at: 2026-12-08T18:16:11.148245093Z
+  session_id: 01a256a0-a452-71d2-a679-c6ef6369bd94
+  harness_version: 2.1.339 (Claude Code)
 history:
 - id: 01a248ba-eb82-73b3-9dbd-7881168c7545
   author: joe
