@@ -22,12 +22,12 @@ description: |
   1. After a refused start, its own claim is gone from the local store and from origin, also if another writer has rebased or pushed the claim commit in between.
   2. Only the claim with this start's claim_id is removed, never one that somebody else took meanwhile.
   3. If the removal fails, the message names the claim_id and the one command that clears it.
-status: InProgress
+status: NeedsAttention
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-08T02:00:11.756871193Z
-modified_at: 2026-12-08T06:51:29.134119648Z
+modified_at: 2026-12-08T06:52:13.731938585Z
 req_type: Bug
 tags:
 - coordination
@@ -172,9 +172,23 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a2546c-9d83-7b60-a281-adab730e9135
+  author: dirtlab
+  timestamp: 2026-12-08T06:52:14.083173482Z
+  session_id: 01a2544817f2
+  harness_version: codex-cli 0.167.0
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: NeedsAttention
 filed_at:
   code_sha: e479b63cc06e7e75aece55e5b8e2cd5473273480
   branch: main
   dirty: false
   aida_version: 0.17.0
   aida_build_sha: e479b63cc0
+attention_reason:
+  category: blocked-dependency
+  detail: The BUG-2897 Rust patch and all 171 targeted tests pass. make check-ci-fast exits 2 at the exact store-writer inventory. It requires three settle_claim entries for pull_rebase_fetched, push_exact, and with_store_write_lock_bounded, and removal of four stale release_claim_receipt entries. The required scripts/store-writers.toml edit is outside the signed two-file scope and named test-list exceptions. A seven-line candidate passes the inventory check outside the checkout. Publication requires scope authorization and a passing FAST rerun.
+  raised_by: implementer
+  raised_at: 2026-12-08T06:52:13.731938585Z
