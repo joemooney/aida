@@ -139,3 +139,28 @@ pub(crate) fn interrupt_sequence_fixture(cmd: &mut Command, signal: i32, child: 
         });
     }
 }
+
+#[cfg(all(test, target_os = "linux"))]
+pub(crate) fn mask_reserved_sequence_fixture(how: libc::c_int, signal: i32) -> io::Result<()> {
+    const WORD_BITS: usize = libc::c_ulong::BITS as usize;
+    let mut set = [0 as libc::c_ulong; 128 / WORD_BITS];
+    let bit = (signal - 1) as usize;
+    set[bit / WORD_BITS] = 1 << (bit % WORD_BITS);
+    let rc = unsafe {
+        libc::syscall(
+            libc::SYS_rt_sigprocmask,
+            how,
+            set.as_ptr(),
+            std::ptr::null_mut::<libc::c_void>(),
+            (libc::SIGRTMAX() as usize).div_ceil(64) * 8,
+        )
+    };
+    (rc == 0).then_some(()).ok_or_else(io::Error::last_os_error)
+}
+
+#[cfg(all(test, target_os = "linux"))]
+pub(crate) fn unblock_reserved_sequence_fixture(cmd: &mut Command, signal: i32) {
+    use std::os::unix::process::CommandExt;
+    // SAFETY: the hook only builds a stack mask and invokes the raw syscall.
+    unsafe { cmd.pre_exec(move || mask_reserved_sequence_fixture(libc::SIG_UNBLOCK, signal)) };
+}

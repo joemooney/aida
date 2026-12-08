@@ -24,16 +24,18 @@ fn block(set: &libc::sigset_t) -> io::Result<()> {
         error => Err(io::Error::from_raw_os_error(error)),
     }
 }
+// trace:TASK-4355 | ai:codex
 fn pending(set: &libc::sigset_t, tv_nsec: libc::c_long) -> Option<(libc::c_int, bool)> {
     let mut timeout: libc::timespec = unsafe { std::mem::zeroed() };
     timeout.tv_nsec = tv_nsec;
-    // kill(2) reports the same origin for a PID and a group. Forwarding
-    // PID-only termination can therefore deliver a group signal twice.
+    // Terminal SIGINT already reaches the child through the process group.
+    // kill(2) reports the same origin for a PID and a group, so forwarding a
+    // user-sent signal may deliver it to the child twice.
     unsafe {
         let mut info: libc::siginfo_t = std::mem::zeroed();
         let signal = libc::sigtimedwait(set, &mut info, &timeout);
         let leader_hangup = signal == libc::SIGHUP && libc::getsid(0) == libc::getpid();
-        let sent = info.si_code <= 0 && signal != libc::SIGINT;
+        let sent = info.si_code <= 0;
         (signal > 0).then_some((signal, leader_hangup || sent))
     }
 }
@@ -119,6 +121,11 @@ pub(crate) fn run(mut command: impl FnMut(Option<&str>) -> Command) -> io::Resul
         if interrupted {
             return Ok(last);
         }
+        if let Some(id) = next.filter(|_| last.signal().is_some()) {
+            let warning = format!("warning: the launch ended by a signal; {id} was not started");
+            let _ = writeln!(io::stderr(), "{warning}");
+            return Ok(last);
+        }
     }
 }
 fn valid(id: &[u8]) -> bool {
@@ -161,27 +168,44 @@ pub(crate) fn report(pipe: &mut File, id: &str) -> io::Result<()> {
 pub(crate) fn exit(status: ExitStatus) -> ! {
     if let Some(signal) = status.signal() {
         unsafe {
-            if libc::signal(signal, libc::SIG_DFL) == libc::SIG_ERR && matches!(signal, 32 | 33) {
+            match signal {
                 #[cfg(target_os = "linux")]
-                {
-                    // glibc also refuses to reset these signals. A zeroed kernel
-                    // action encodes SIG_DFL with no flags, restorer or mask.
-                    let action = [0_u64; 8];
+                32 | 33 => {
                     let mask_bytes = (libc::SIGRTMAX() as usize).div_ceil(64) * 8;
+                    if libc::signal(signal, libc::SIG_DFL) == libc::SIG_ERR {
+                        // A zeroed kernel action encodes SIG_DFL with no flags,
+                        // restorer or mask.
+                        let action = [0_u64; 8];
+                        libc::syscall(
+                            libc::SYS_rt_sigaction,
+                            signal,
+                            action.as_ptr(),
+                            std::ptr::null_mut::<libc::c_void>(),
+                            mask_bytes,
+                        );
+                    }
+                    // glibc filters these signals out of pthread_sigmask.
+                    const WORD_BITS: usize = libc::c_ulong::BITS as usize;
+                    let mut mask = [0 as libc::c_ulong; 128 / WORD_BITS];
+                    let bit = (signal - 1) as usize;
+                    mask[bit / WORD_BITS] = 1 << (bit % WORD_BITS);
                     libc::syscall(
-                        libc::SYS_rt_sigaction,
-                        signal,
-                        action.as_ptr(),
+                        libc::SYS_rt_sigprocmask,
+                        libc::SIG_UNBLOCK,
+                        mask.as_ptr(),
                         std::ptr::null_mut::<libc::c_void>(),
                         mask_bytes,
                     );
                 }
+                _ => {
+                    libc::signal(signal, libc::SIG_DFL);
+                    libc::pthread_sigmask(
+                        libc::SIG_UNBLOCK,
+                        &signal_set(&[signal]),
+                        std::ptr::null_mut(),
+                    );
+                }
             }
-            libc::pthread_sigmask(
-                libc::SIG_UNBLOCK,
-                &signal_set(&[signal]),
-                std::ptr::null_mut(),
-            );
             // glibc's raise refuses its reserved signals 32 and 33. trace:TASK-4355 | ai:codex
             #[cfg(target_os = "linux")]
             libc::syscall(
@@ -228,11 +252,16 @@ fn task_home_2151_sequence() {
                 libc::SIG_ERR
             );
         }
+        if let Some(("blocked", signal)) = injection {
+            crate::launch::parent::mask_reserved_sequence_fixture(libc::SIG_BLOCK, signal).unwrap();
+        }
         let status = run(|id| {
             let mut cmd = Command::new("bash");
             cmd.args(["-c", script, "fixture", id.unwrap_or("")]);
             if let Some((phase, signal)) = injection {
-                if (phase == "first") == id.is_none() {
+                if phase == "blocked" {
+                    crate::launch::parent::unblock_reserved_sequence_fixture(&mut cmd, signal);
+                } else if (phase == "first") == id.is_none() {
                     crate::launch::parent::interrupt_sequence_fixture(
                         &mut cmd,
                         signal,
@@ -249,7 +278,7 @@ import fcntl, os, pty, resource, select, shlex, signal as s, subprocess as sp, s
 cmd = [sys.argv[1], '--exact', sys.argv[2], '--nocapture']
 signals = [s.SIGINT, s.SIGTERM, s.SIGHUP]
 guard = 20 # Seconds for each wait of one launch, only against a hang. trace:TASK-4355 | ai:claude
-def launch(script, expected, sig=None, warnings=0, *, interrupt='', limit=None, inherited=(), ignore_hup=False):
+def launch(script, expected, sig=None, warnings=0, *, interrupt='', limit=None, inherited=(), ignore_hup=False, pid_only=False, skipped=None):
     master_fd, slave = pty.openpty()
     master = os.fdopen(master_fd, "wb", buffering=0)
     def setup():
@@ -268,11 +297,15 @@ def launch(script, expected, sig=None, warnings=0, *, interrupt='', limit=None, 
             assert select.select([p.stderr], [], [], guard)[0] and os.read(p.stderr.fileno(), 128) == b'READY\n'
             if sig == -s.SIGINT: master.write(b'\x03')
             elif sig == -s.SIGHUP: master.close()
-            elif sig != s.SIGTERM: os.killpg(p.pid, sig)
-            else: p.send_signal(sig)
+            elif pid_only or sig == s.SIGTERM: p.send_signal(sig)
+            else: os.killpg(p.pid, sig)
         out, err = p.communicate(timeout=guard)
         assert not os.path.exists(marker), ('cancelled launch ran', interrupt)
         assert p.returncode == expected and err.count(b'invalid next-launch report') == warnings, (sig, out, err, p.returncode)
+        skip_warnings = [line for line in err.splitlines() if b'the launch ended by a signal' in line]
+        assert skip_warnings == ([] if skipped is None else [
+            f'warning: the launch ended by a signal; {skipped} was not started'.encode()
+        ]), err
         if script.startswith('kill -KILL "$PPID";'): assert b'test result: ok' in out
         if script.startswith('echo START;'): assert out.count(b'START\n') == 1
     finally:
@@ -314,7 +347,29 @@ for sig in (s.SIGINT, s.SIGTERM):
     regression(f'caught {sig.name}', f'if [[ -z $1 ]]; then echo B {fd}; exit 17; fi; {touch}',
                -sig, interrupt=f'child:{int(sig)}')
 for sig in (32, 33):
-    regression(f'Linux signal {sig}', f"""exec python3 -c 'import os; os.kill(os.getpid(), {sig})'""", -sig)
+    die = f"""exec python3 -c 'import os; os.kill(os.getpid(), {sig})'"""
+    regression(f'Linux signal {sig}', die, -sig)
+    regression(f'blocked Linux signal {sig}', die, -sig, interrupt=f'blocked:{sig}')
+regression('PID-only SIGINT', f"""
+if [[ -n $1 ]]; then {touch}; exit 3; fi
+trap 'echo B {fd}; exit 17' INT
+echo READY >&2
+sleep 1 </dev/null >/dev/null 2>&1 & wait
+exit 3
+""", 17, s.SIGINT, pid_only=True)
+count_int = """
+import signal, sys, time
+received = []
+signal.signal(signal.SIGINT, lambda *_: received.append(1))
+print('READY', file=sys.stderr, flush=True)
+time.sleep(.5)
+assert len(received) == 1, received
+"""
+regression('one terminal Ctrl-C', 'exec python3 -c ' + shlex.quote(count_int), 0, -s.SIGINT)
+for sig in (s.SIGKILL, s.SIGTERM):
+    regression(f'report then {sig.name}',
+               f'if [[ -z $1 ]]; then echo B {fd}; kill -{int(sig)} $$; fi; {touch}',
+               -sig, skipped='B')
 assert not failures, failures
 "#]).arg(crate::test_exec::current_test_runner()).arg("launch_sequence::task_home_2151_sequence").status().unwrap().success());
 }
