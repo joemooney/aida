@@ -19,7 +19,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-08T11:10:40.452360780Z
-modified_at: 2026-12-08T19:31:04.648985954Z
+modified_at: 2026-12-08T19:31:37.469184523Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:735c13f0
@@ -102,6 +102,18 @@ comments:
     FIRST a sketch of at most 15 lines from the integration seat, to the advisor: how the original shell is proven, also when it exits before the loop first looks, and how F1 falls back. The cap is set with the sketch. No lane before that.
   created_at: 2026-12-08T19:31:04.648985954Z
   modified_at: 2026-12-08T19:31:04.648985954Z
+  session_id: 01a25713-bcbd-7133-ae6f-6c511974a773
+  harness_version: 2.1.339 (Claude Code)
+- id: 01a25723-dc79-7521-8a8b-e7245462bdca
+  author: joe
+  content: |-
+    ADVISOR RULING 2026-12-08 12:34 MST, second ruling for #5498 at 7df7bb4b933 (TASK-4360): the integration seat's sketch is signed. One fix round, codex, same branch, at most 480 changed lines for the whole PR, base integration.
+    F2: when `run` starts, it puts its parent's process ID and start time into the memfd's name. It does so only if that parent is in the same Unix session (getsid) as the loop and the parent ID is unchanged when read again afterwards; otherwise it records no parent. The launch accepts the loop's parent only if it matches the recorded one. In every other case the direct parent is the creator, as on main. Tests through the review-authority reader: the starting shell ends and another process adopts the loop (a) before the launch asks, (b) before `run` looks.
+    F1: if starting the launch fails with EMFILE or ENFILE, close the mark and try exactly once more without it. Test at four free descriptors in the existing loop fixture.
+    Note for slice 2c: if the aida binary is replaced while the loop runs, the fallback applies; that is accepted.
+    Product writes the brief, integration reads it before the start. Then a clean independent review; the hold stays until then.
+  created_at: 2026-12-08T19:31:37.469184523Z
+  modified_at: 2026-12-08T19:31:37.469184523Z
   session_id: 01a25713-bcbd-7133-ae6f-6c511974a773
   harness_version: 2.1.339 (Claude Code)
 history:
