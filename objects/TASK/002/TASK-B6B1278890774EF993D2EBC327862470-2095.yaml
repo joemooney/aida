@@ -15,7 +15,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T04:34:50.446214143Z
-modified_at: 2026-12-08T21:14:07.192472623Z
+modified_at: 2026-12-08T21:33:36.771956763Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:15e83fe3
@@ -796,6 +796,18 @@ comments:
   created_at: 2026-12-08T21:14:07.192466284Z
   modified_at: 2026-12-08T21:14:07.192466284Z
   session_id: 01a2577ee139
+- id: 01a25793-8b91-7050-83c0-65db07922480
+  author: joe
+  content: |-
+    ADVISOR RULING 2026-12-08 14:36 MST, #5491 (TASK-4264 A2). Full CI at 2b3d3232e6b is red on this PR's own change: adr9_one_engine_guardrail (job "CI (rest)"). The two new tests in aida-cli-lib/src/tests/real_phase_driver_wiring_tests.rs call orchestrate_with_resume, and the guard counts them as production calls because the file itself doesn't say that it is test code.
+
+    Fix: add `#![cfg(test)]` at the top of that file, as auto_complete_tests.rs does. Don't change the guard or its allow-list. Nothing else goes into this commit, unless another job of run 48163284587 is red too.
+
+    The product seat makes this one-line fix by hand; no lane. Push only after that run has finished, since a push cancels it. This is a CI repair, not another fix round, but the approval covers only 2b3d3232e6b: the new head needs an independent review of the difference, then full CI.
+  created_at: 2026-12-08T21:33:36.771956763Z
+  modified_at: 2026-12-08T21:33:36.771956763Z
+  session_id: 01a25789-70f8-7923-9ca0-58a6ec13e4e7
+  harness_version: 2.1.339 (Claude Code)
 history:
 - id: 01a2447e-9865-7090-b390-04a207be7c6f
   author: joe
