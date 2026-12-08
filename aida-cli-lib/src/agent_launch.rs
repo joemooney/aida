@@ -8192,11 +8192,8 @@ pub(crate) fn run_agent_generation_with_io(
                     .map_err(std::io::Error::other)
             } else {
                 let status = native.as_mut().expect("native child").wait()?;
-                if let Some(Err(err)) = terminal_restore
-                    .map(|terminal| terminal.after_exit(status, std::io::stdout().lock()))
-                {
-                    use std::io::Write as _;
-                    let _ = writeln!(std::io::stderr(), "warning: terminal restore failed: {err}");
+                if let Some(terminal) = terminal_restore {
+                    terminal.after_exit(status);
                 }
                 Ok(status)
             }
