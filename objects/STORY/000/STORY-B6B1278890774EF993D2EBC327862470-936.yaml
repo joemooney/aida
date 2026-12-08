@@ -18,7 +18,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-07T23:47:34.622147825Z
-modified_at: 2026-12-08T00:49:52.354558400Z
+modified_at: 2026-12-08T00:57:36.632442761Z
 req_type: Story
 tags:
 - area:review-workbench
@@ -95,6 +95,36 @@ comments:
     3. **PR 3 (Optional AI rebuttal, ~200 lines):** unlocked report-bound `POST /api/rebut-dismiss` with a tight 60s deadline, exclusion checks, non-veto advisory banner, and SARIF audit record.
   created_at: 2026-12-08T00:49:52.354558400Z
   modified_at: 2026-12-08T00:49:52.354558400Z
+- id: 01a25327-f278-7301-96be-5b96eca49c63
+  author: joe
+  content: |-
+    ## PR C (Optional AI Rebuttal) Design Sketch — awaiting Advisor signoff (queued after PR A & PR B)
+
+    Per the 2026-12-07 18:00 MST ruling, here is the design sketch for **PR C (<= 300 changed lines, base main, after PR A and PR B land)**:
+
+    ### 1. Bounded reads, bounded total prompt, and tight deadline
+    - Server re-applies exclusions for the active report before reading the target file (refusing excluded paths with HTTP 422 before building any prompt or launching a runner).
+    - File context is read with a bounded cap (`<= 16 KiB` / `±40` lines around the finding), human rationale is bounded (`<= 1,000` chars for rebuttal input), and the **entire assembled prompt is hard-capped at `<= 24 KiB`** (cut cleanly on a UTF-8 char boundary).
+    - Runs in the existing zero-tool confined sandbox (`RunnerCall`) with a dedicated **60-second deadline** (not the 15-minute review deadline) and bounded output caps (`STDOUT_CAP = 1 MiB`, `STDERR_CAP = 256 KiB`).
+
+    ### 2. Single-flight execution outside the shared HTTP lock
+    - `POST /api/rebut-dismiss?report=<...>&run_id=<...>` uses an atomic `rebut_in_flight` flag with an RAII drop guard so **at most one** rebuttal check runs at a time; concurrent requests immediately receive **HTTP 429** without spawning a runner.
+    - Snapshot finding + exclusion context under the HTTP mutex, drop the mutex while the confined runner executes (so `GET /api/state` and all other routes never stall), then re-acquire the mutex briefly to store the result **only if** `(report_run_id, sarif_path_display)` still matches.
+
+    ### 3. Empty or invalid answers map to "not available", never "pushback"
+    - Only a valid JSON object containing allowlisted `verdict` (`"concede"` or `"pushback"`) and a non-empty `summary` (capped at 600 chars) is accepted as a verdict.
+    - Empty stdout, non-JSON prose, unknown verdict values, timeout, or runner error return `{ "status": "unavailable", "message": "AI rebuttal not available ..." }` — **never** `"pushback"` — and never disable human sign-off.
+
+    ### 4. Server-held rebuttal binding to report, finding, and rationale
+    - The server stores valid rebuttal results in an in-memory map (cleared on every report load/switch) keyed by `(report_run_id, finding_id, finding_fingerprint, sha256(trimmed_rationale))`.
+    - `POST /api/dismiss` and `POST /api/acknowledge` do **not** trust client-supplied verdict/summary fields; on human sign-off, the server looks up its own stored rebuttal matching the exact active `(report_run_id, finding_id, finding_fingerprint, sha256(trimmed_rationale))` and appends `[AI rebuttal (<verdict>): <summary>]` to the SARIF suppression justification (leaving in-code `aida-review:allow(...)` comments clean). If the rationale was edited after the check, or the check was skipped/unavailable, only the human rationale is recorded.
+    - Human sign-off always remains enabled regardless of `concede`, `pushback`, or `unavailable`.
+
+    ### Tests
+    - Rust: concurrent 429 single-flight check, excluded-file 422 refusal without spawning, prompt-size cap, empty/invalid runner output -> `unavailable` (never `pushback`), server-bound lookup matching exact `(report_run_id, finding_id, fingerprint, rationale)` and ignoring mismatches when rationale changes or report reloads.
+    - JS/Node: advisory banner rendering with `escapeHtml`, `unavailable` state never shown as pushback, human sign-off always enabled.
+  created_at: 2026-12-08T00:57:36.632442761Z
+  modified_at: 2026-12-08T00:57:36.632442761Z
 history:
 - id: 01a252e8-45b9-7b83-99b6-783bc2218519
   author: joe
