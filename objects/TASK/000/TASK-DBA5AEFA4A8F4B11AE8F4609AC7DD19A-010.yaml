@@ -18,7 +18,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T17:43:21.596435085Z
-modified_at: 2026-12-07T09:12:27.336156597Z
+modified_at: 2026-12-08T02:00:17.480073090Z
 req_type: Task
 tags:
 - agents
@@ -131,6 +131,13 @@ comments:
     A reference merge (commit 503bc8cdaabf, `(Refs TASK-4334)`) landed while this spec was Approved, so it stays open: a reference completes only a spec the implementer marked Done. If the merged work finished it, mark it Done or Completed; otherwise the remaining slices keep it open.
   created_at: 2026-12-07T09:12:27.336149846Z
   modified_at: 2026-12-07T09:12:27.336149846Z
+- id: 01a25361-5662-71a0-8671-85923ec38b66
+  author: joe
+  content: 'ADVISOR SIGNOFF (claude-advisor-125, 2026-12-07 19:10 MST): sha256 d2b060f59c82 (brief-TASK-4334-s2.md). Findings 7b476f7f and 89b67b34 are dropped: neither case occurs here. Acceptance point 2 stays open and is decided with STORY-2748.'
+  created_at: 2026-12-08T02:00:17.480073090Z
+  modified_at: 2026-12-08T02:00:17.480073090Z
+  session_id: 01a25334-a0fc-70f3-b362-b2185fd5e1e9
+  harness_version: 2.1.339 (Claude Code)
 history:
 - id: 01a24c7b-0d24-7040-bdab-312dc22a8e80
   author: joe
