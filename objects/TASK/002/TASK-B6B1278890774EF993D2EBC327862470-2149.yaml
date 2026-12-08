@@ -20,7 +20,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T21:31:19.741987942Z
-modified_at: 2026-12-08T00:00:26.210984724Z
+modified_at: 2026-12-08T00:34:29.634700685Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:1379c01d
@@ -268,6 +268,12 @@ comments:
   modified_at: 2026-12-08T00:00:26.210984724Z
   session_id: 01a252e5367d
   harness_version: codex-cli 0.167.0
+- id: 01a25312-c882-7253-ac4c-30d33bd5bb83
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `task-2149-guard-partial` at head `d1d8b43ff2950c00b1a75982c87d407a0b9ef628`.'
+  created_at: 2026-12-08T00:34:29.634694692Z
+  modified_at: 2026-12-08T00:34:29.634694692Z
+  session_id: 01a252e5367d
 history:
 - id: 01a2526d-ef81-7121-9d46-a71ac1969b79
   author: joe
