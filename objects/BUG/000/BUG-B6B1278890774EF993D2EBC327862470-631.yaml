@@ -18,7 +18,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-08T06:47:51.101624605Z
-modified_at: 2026-12-08T07:02:05.061803097Z
+modified_at: 2026-12-08T07:06:43.203392726Z
 req_type: Bug
 tags:
 - machinery
@@ -45,6 +45,12 @@ comments:
   modified_at: 2026-12-08T07:02:05.061803097Z
   session_id: 01a25461-65bb-7693-9f77-73f2401b6024
   harness_version: 2.1.339 (Claude Code)
+- id: 01a25479-e083-7f83-bce7-afcaa388e517
+  author: dirtlab
+  content: |
+    PRODUCT (2026-12-08 00:05 MST): new checksum of the signed brief brief-BUG-2900-v2.md: sha256 f11f807b8dd38b287390042eb47c5aeb4ad1a2aced113c057f4b6a9903033e03 (before: 420b13326059). By the advisor's word of 00:02 MST only one paragraph was appended: scripts/store-writers.toml may be updated when the fast gate asks for it, even where the brief limits the files. It starts only after BUG-2841 slice 1 is merged on integration.
+  created_at: 2026-12-08T07:06:43.203392726Z
+  modified_at: 2026-12-08T07:06:43.203392726Z
 history:
 - id: 01a2546c-0d3f-7212-8db0-41f8fdeefa86
   author: joe
