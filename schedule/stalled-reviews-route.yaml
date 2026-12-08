@@ -1,14 +1,8 @@
 job: stalled-reviews-route
-last_run: 2026-12-08T19:47:26.050821699Z
+last_run: 2026-12-08T19:54:10.188600926Z
 last_by:
   seat: advisor
   session: 01a25713-bcbd-7133-ae6f-6c511974a773
   vendor: claude
 result: done
-note: All named PRs are refused, with a ruling and a next step
-due_since: 2026-12-08T19:53:44.157249657Z
-due_reason: on CronJobFailed:stalled-reviews
-due_failure:
-  trip_id: stalled-reviews@2026-12-08T19:46:45.139983656Z
-  job: stalled-reviews
-  error: 'exit 1: '
+note: 'No review is missing: every open PR has a verdict at its head'
