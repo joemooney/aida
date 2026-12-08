@@ -16,12 +16,12 @@ description: |
   - AC4: [evidence: behavioral-test] If the store can't be refreshed, nothing is removed.
   - AC5: [evidence: behavioral-test] Expired reviewer claims and old local harness leases are released as before.
   - AC6: [evidence: static-inspection] The help and the hints that recommend the command describe this.
-status: InProgress
+status: NeedsAttention
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-08T10:52:16.661987613Z
-modified_at: 2026-12-08T20:51:21.763992766Z
+modified_at: 2026-12-08T21:29:19.552736648Z
 req_type: Bug
 tags:
 - coordination
@@ -720,6 +720,15 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a2578f-9e0d-7ec3-b45b-cf65b8da5455
+  author: dirtlab
+  timestamp: 2026-12-08T21:29:19.629911495Z
+  session_id: 01a2576c4030
+  harness_version: codex-cli 0.167.0
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: NeedsAttention
 filed_at:
   code_sha: 19a44ab8470297c9d69349303a015f39be1eb96c
   branch: integration
@@ -729,3 +738,8 @@ filed_at:
   vendor: claude
   session: 01a2553f-03b3-7e13-866b-636ee6b4f1c8
   harness_version: 2.1.339 (Claude Code)
+attention_reason:
+  category: design-fork
+  detail: 'PR #5507 round 3, finding 1: the prescribed evidence::with_sync_lock closure runs after store-lock acquisition has created a worktree lock file and can replay pending redo records into canonical files. The existing ensure_store_write_safe admission also rejects detached HEAD before that closure can name the expected branch. The accepted-push regression therefore remains red (15 passed, 1 failed). A branch validation hook after locking and before redo/admission is needed in aida-core/src/db/store_lock.rs, outside the signed file scope. Findings 2–4 remain deferred by the ruling.'
+  raised_by: implementer
+  raised_at: 2026-12-08T21:29:19.552736648Z
