@@ -21,10 +21,16 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-08T10:52:16.661987613Z
-modified_at: 2026-12-08T12:52:44.798778081Z
+modified_at: 2026-12-08T12:57:07.478288170Z
 req_type: Bug
 tags:
 - coordination
+- deferred-comment:finding-hash:16dea08d
+- deferred-comment:finding-hash:2f5d7256
+- deferred-comment:finding-hash:a9891df6
+- deferred-comment:finding-hash:bd749a9f
+- deferred-comment:finding-hash:c6d44be9
+- deferred-comment:finding-hash:f7ad1c87
 - safety
 comments:
 - id: 01a25549-be02-7082-a581-62ca1d5baa9c
@@ -80,6 +86,78 @@ comments:
   created_at: 2026-12-08T12:52:44.798774169Z
   modified_at: 2026-12-08T12:52:44.798774169Z
   session_id: 01a25570977d
+- id: 01a255ba-ac10-78c1-8866-53513e2d2439
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:a9891df6
+
+    from-review:PR-5456
+    Reviewed sha: caf1ede9124309cb0985ed4d56310b0b9eee3d1d
+
+    AC3 says “A claim counts as released only after origin accepted the removal.” With push_hubs configured to exclude origin and use another hub, coordination.rs:1803 calls push_exact, which reports the designated hub’s success as Ok(true). The CLI then counts the release while origin still contains the claim, until an independent bridge run. Use named-origin confirmation with the existing no-redirect API or otherwise verify origin before reporting success, preserving hub policy, and cover the two-remote case. Main b55d9d2f61b0 already misreports this scenario because it ignored the push outcome. The PR claims to fix that accounting.
+  created_at: 2026-12-08T12:57:06.832241705Z
+  modified_at: 2026-12-08T12:57:06.832241705Z
+  session_id: 01a255b7214e
+- id: 01a255ba-ac8c-7f51-908a-45ec7c2a4dfd
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:2f5d7256
+
+    from-review:PR-5456
+    Reviewed sha: caf1ede9124309cb0985ed4d56310b0b9eee3d1d
+
+    AC3 says “Otherwise the command says so and ends with an error.” With an eligible stale shared claim in a store whose origin remote is absent, coordination.rs:1764 returns Ok(false). The caller prints that the record changed, reports zero released and exits successfully despite never reaching origin. Return an explicit configuration/refresh failure for a selected claim when there is no origin. Keep a missing origin separate from a genuine refresh-and-compare skip. Main b55d9d2f61b0 has the same fail-open reporting in this scenario.
+  created_at: 2026-12-08T12:57:06.956432232Z
+  modified_at: 2026-12-08T12:57:06.956432232Z
+  session_id: 01a255b7214e
+- id: 01a255ba-ad09-7aa2-9b15-bd5b9d834056
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:16dea08d
+
+    from-review:PR-5456
+    Reviewed sha: caf1ede9124309cb0985ed4d56310b0b9eee3d1d
+
+    AC3 requires release accounting based on origin acceptance. At coordination.rs:1808 and leases.rs:3088, if the first deletion’s push fails and an unrelated local commit or dirty file prevents rollback, prune continues. A subsequent candidate can refresh while preserving the earlier deletion as a local ancestor. If its push succeeds, both deletions reach origin while the earlier diagnostic says that deletion exists only locally and the summary counts only the second one. This is distinct from the existing mixed-result test, which rolls back the first deletion cleanly. Stop further publication when rollback cannot isolate the failed deletion, or reconcile actual origin outcomes for every pending deletion before summarizing. Main b55d9d2f61b0 already lacked reliable accounting after push failure.
+  created_at: 2026-12-08T12:57:07.081862597Z
+  modified_at: 2026-12-08T12:57:07.081862597Z
+  session_id: 01a255b7214e
+- id: 01a255ba-ad95-7ae3-a5c5-12cf59012059
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:f7ad1c87
+
+    from-review:PR-5456
+    Reviewed sha: caf1ede9124309cb0985ed4d56310b0b9eee3d1d
+
+    AC2 says “If only another host can check it, the command names that host.” At leases.rs:2995–2998, a stale implementer claim from a different host with the same absolute checkout path as this clone is discarded before the new retained-claim listing. Two hosts commonly use identical paths. The command can print “No stale leases to release” without naming the holder. Make own-checkout filtering consider host as well as pathname and cover an identical-path foreign holder. Main b55d9d2f61b0 already filters by pathname alone.
+  created_at: 2026-12-08T12:57:07.221963200Z
+  modified_at: 2026-12-08T12:57:07.221963200Z
+  session_id: 01a255b7214e
+- id: 01a255ba-ae15-7731-9656-fae58d69a840
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:c6d44be9
+
+    from-review:PR-5456
+    Reviewed sha: caf1ede9124309cb0985ed4d56310b0b9eee3d1d
+
+    AC2 says “A claim that is kept is listed with the reason.” For a bound same-host claim with an expired heartbeat and provably dead creator, but missing exact worker-exit evidence, leases.rs:3064 surfaces coordination.rs:1065’s generic “it needs an expired heartbeat and a dead creator.” Both conditions already hold. Report the actual missing worker or lease evidence using a safe summary, and check it in a behavioral fixture. Main b55d9d2f61b0 did not report a retained reason for this scenario.
+  created_at: 2026-12-08T12:57:07.349364876Z
+  modified_at: 2026-12-08T12:57:07.349364876Z
+  session_id: 01a255b7214e
+- id: 01a255ba-ae96-7a31-8d8c-2733e44e7c08
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:bd749a9f
+
+    from-review:PR-5456
+    Reviewed sha: caf1ede9124309cb0985ed4d56310b0b9eee3d1d
+
+    AC4 says “If the store can't be refreshed, nothing is removed.” With a selected shared claim, an unreachable origin and an eligible old local harness lease in the same invocation, leases.rs:3106 records the shared refresh error and still deletes the local lease at line 3120 before exiting nonzero. Defer local deletion on a shared refresh failure, or narrow the stated AC with the spec owner if independent local cleanup is intended. Add a mixed fixture that checks both files. Main b55d9d2f61b0 already deleted local harness leases in that mixed scenario.
+  created_at: 2026-12-08T12:57:07.478283730Z
+  modified_at: 2026-12-08T12:57:07.478283730Z
+  session_id: 01a255b7214e
 history:
 - id: 01a25549-c7ad-7142-bb63-d65a017963af
   author: joe
