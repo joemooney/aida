@@ -1562,7 +1562,7 @@ pub(crate) fn acquire_claim_bound(
 fn drop_unpushed_claim_commit(store_root: &Path, claim_sha: &str, expected: &Claim) -> Result<()> {
     aida_core::db::with_store_write_lock(store_root, || {
         if aida_core::git_ops::head_sha(store_root)? == claim_sha {
-            return rollback_claim_commit(store_root, claim_sha, Some(expected));
+            return rollback_claim_commit(store_root, claim_sha, &expected.scope, Some(expected));
         }
         aida_core::git_ops::rollback_commit_if_head_matches(store_root, claim_sha)?;
         // `Ok(false)` also covers "nothing removed": the claim commit was
@@ -1581,10 +1581,33 @@ fn drop_unpushed_claim_commit(store_root: &Path, claim_sha: &str, expected: &Cla
     })
 }
 
+// True only if nothing is at `rel`. Links aren't followed, and a path that
+// can't be checked counts as occupied.
+// trace:BUG-2902 | ai:claude
+fn store_path_is_vacant(store_root: &Path, rel: &str) -> bool {
+    let mut path = store_root.to_path_buf();
+    let mut parts = Path::new(rel).components().peekable();
+    while let Some(part) = parts.next() {
+        path.push(part);
+        match std::fs::symlink_metadata(&path) {
+            Ok(found) if found.is_dir() && parts.peek().is_some() => {}
+            Err(error) if error.kind() == std::io::ErrorKind::NotFound => return true,
+            _ => return false,
+        }
+    }
+    false
+}
+
 // Drop only the exact clean claim commit. A concurrent
 // local writer or changed claim requires recovery, never a blanket HEAD~1 reset.
 // trace:BUG-2188 | ai:codex
-fn rollback_claim_commit(store_root: &Path, sha: &str, expected: Option<&Claim>) -> Result<()> {
+// `expected` is the claim that the commit added; `None` means it removed one.
+fn rollback_claim_commit(
+    store_root: &Path,
+    sha: &str,
+    scope: &str,
+    expected: Option<&Claim>,
+) -> Result<()> {
     aida_core::db::with_store_write_lock(store_root, || {
         anyhow::ensure!(aida_core::git_ops::head_sha(store_root)? == sha
             && expected.is_none_or(|expected| read_claim(&claim_path(store_root, &expected.scope)).as_ref() == Some(expected)),
@@ -1596,6 +1619,13 @@ fn rollback_claim_commit(store_root: &Path, sha: &str, expected: Option<&Claim>)
         anyhow::ensure!(
             status.status.success() && status.stdout.is_empty(),
             "claim rollback kept concurrent store changes; inspect the store history"
+        );
+        // Status doesn't list ignored files, but the reset would overwrite one.
+        // trace:BUG-2902 | ai:claude
+        let rel = format!("{LEASES_SUBDIR}/{}.toml", sanitize_scope(scope));
+        anyhow::ensure!(
+            expected.is_some() || store_path_is_vacant(store_root, &rel),
+            "{rel} exists again or can't be checked, so it was left as it is; inspect it and the store history"
         );
         let output = aida_core::git_ops::host_git_command(store_root)
             .args(["reset", "--hard", "HEAD~1"])
@@ -1833,7 +1863,7 @@ pub(crate) fn release_stale_foreign_claim(store_root: &Path, expected: &Claim) -
         Ok(false) => "push rejected".into(),
         Err(error) => format!("{error:#}"),
     };
-    match rollback_claim_commit(store_root, &sha, None) {
+    match rollback_claim_commit(store_root, &sha, scope, None) {
         Ok(()) => anyhow::bail!(
             "origin has not confirmed the removal ({error}); the claim was not released; run the command again"
         ),
@@ -2638,7 +2668,8 @@ mod tests {
         let tip = git::head_sha(&store).unwrap();
         let pending = store.join("pending");
         std::fs::write(&pending, b"pending").unwrap();
-        assert!(rollback_claim_commit(&store, &tip, None).is_err());
+        let error = rollback_claim_commit(&store, &tip, "no-claim", None).unwrap_err();
+        assert!(error.to_string().contains("concurrent store changes"));
         std::fs::remove_file(pending).unwrap();
         let error = release_stale_foreign_claim(&store, &holder).unwrap_err();
         let message = error.to_string();
@@ -2648,6 +2679,78 @@ mod tests {
         assert_eq!(subject, b"peer\n");
         assert_eq!(bug_2902_origin_tip(dir.path(), &store), tip);
         assert!(list_claims(&store).is_empty());
+    }
+
+    // A rejected push, and at that moment an ignored file or link appears at the
+    // claim's path, or a link in place of its folder. trace:BUG-2902 | ai:claude
+    fn bug_2902_check_kept_replacement(at_folder: bool, link: Option<&str>) {
+        let (dir, store, holder) = bug_2902_fixture();
+        let claim = claim_path(&store, &holder.scope);
+        let place = if at_folder {
+            claim.parent().unwrap()
+        } else {
+            &claim
+        };
+        let rel = place.strip_prefix(&store).unwrap().to_str().unwrap();
+        let outside = dir.path().join("outside");
+        std::fs::create_dir(&outside).unwrap();
+        std::fs::write(outside.join("kept"), b"kept").unwrap();
+        let ignore = dir.path().join("ignore");
+        std::fs::write(&ignore, format!("/{rel}\n")).unwrap();
+        let ignore = ignore.to_str().unwrap();
+        bug_2902_git(&store, &["config", "core.excludesFile", ignore]);
+        let target = link.map(|name| dir.path().join(name));
+        let at = place.display();
+        let create = match &target {
+            Some(target) => format!("ln -s '{}' '{at}'", target.display()),
+            None => format!("printf replacement > '{at}'"),
+        };
+        let clear = if at_folder {
+            format!("mkdir -p '{at}' && rmdir '{at}' || exit 1\n")
+        } else {
+            String::new()
+        };
+        bug_2902_hook(dir.path(), &format!("#!/bin/sh\n{clear}{create}\nexit 1\n"));
+        let tip = git::head_sha(&store).unwrap();
+
+        let error = release_stale_foreign_claim(&store, &holder).unwrap_err();
+        match &target {
+            Some(target) => assert_eq!(&std::fs::read_link(place).unwrap(), target),
+            None => assert_eq!(std::fs::read(place).unwrap(), b"replacement"),
+        }
+        assert_eq!(std::fs::read(outside.join("kept")).unwrap(), b"kept");
+        assert_eq!(std::fs::read_dir(&outside).unwrap().count(), 1);
+        assert!(!dir.path().join("absent").exists());
+        let message = error.to_string();
+        assert!(message.contains("removed only in this clone's store"));
+        assert!(message.contains("exists again"), "{message}");
+        assert!(bug_2902_git(&store, &["status", "--porcelain"]).is_empty());
+        assert_eq!(bug_2902_origin_tip(dir.path(), &store), tip);
+        assert_ne!(git::head_sha(&store).unwrap(), tip);
+    }
+
+    #[test]
+    fn bug_2902_rejected_push_keeps_an_ignored_replacement() {
+        bug_2902_check_kept_replacement(false, None);
+        bug_2902_check_kept_replacement(false, Some("absent"));
+    }
+
+    #[test]
+    fn bug_2902_rejected_push_keeps_a_linked_claim_folder() {
+        bug_2902_check_kept_replacement(true, Some("outside"));
+    }
+
+    #[test]
+    fn bug_2902_rejected_push_keeps_a_dangling_claim_folder() {
+        bug_2902_check_kept_replacement(true, Some("absent"));
+    }
+
+    #[test]
+    fn bug_2902_path_that_cannot_be_checked_is_not_vacant() {
+        let dir = tempfile::tempdir().unwrap();
+        assert!(store_path_is_vacant(dir.path(), "missing/claim.toml"));
+        // Longer than a file name may be, so reading it fails, also as root.
+        assert!(!store_path_is_vacant(dir.path(), &"x".repeat(300)));
     }
 
     #[test]
