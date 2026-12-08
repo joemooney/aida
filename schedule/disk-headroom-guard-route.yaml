@@ -6,3 +6,9 @@ last_by:
   vendor: claude
 result: done
 note: Stale (04:19Z). iMac /home/joe/ai has 671G free; dell1 freed to 87 GiB by integration at 15:20 MST.
+due_since: 2026-12-08T14:55:59.817185989Z
+due_reason: on CronJobFailed:disk-headroom-guard
+due_failure:
+  trip_id: disk-headroom-guard@2026-12-08T14:49:48.314063670Z
+  job: disk-headroom-guard
+  error: 'exit 1: 24h disk growth is 80.3 GiB/day, above the 30 GiB/day threshold — 1 finding(s) in disk-headroom — failing because --fail-on-findings was requested'
