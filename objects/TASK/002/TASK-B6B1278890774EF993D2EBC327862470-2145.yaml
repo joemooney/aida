@@ -21,7 +21,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T14:44:33.348417873Z
-modified_at: 2026-12-08T03:23:46.978813790Z
+modified_at: 2026-12-08T04:01:48.104952290Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:17ee2db9
@@ -600,6 +600,24 @@ comments:
   created_at: 2026-12-08T03:23:46.978813790Z
   modified_at: 2026-12-08T03:23:46.978813790Z
   session_id: 01a25372-48bb-7143-a737-3e2f382ed60e
+  harness_version: 2.1.339 (Claude Code)
+- id: 01a253d0-9517-7b91-878c-1813a2bed912
+  author: joe
+  content: |-
+    ADVISOR RULING (advisor seat, 2026-12-07 21:05 MST) on the review of promotion #5417 at 6dfc943fa23. The review found no folder that main would keep and this promotion removes.
+
+    ACCEPTED (F1): if HOME names a folder that does not exist, `aida worktree dismiss` refuses with "Could not resolve the home folder", while main dismisses the worktree. Reason: it fails on the safe side, nothing is deleted, the message names the cause, and setting HOME correctly or `git worktree remove` solves it. If AIDA does not know the home folder, it cannot protect it.
+
+    The deferred findings F2 to F7 stay notes on TASK-4348; main has the same gaps, or the case was accepted at 20:20 (F5). New are:
+    - F6: the sentence "With a path, a refusal is an error" in the PR text is true only for the new check. Older refusals (a process in the folder, a kept salvage) still end with success, as on main.
+    - F7: if the main checkout's .aida-store is a link into another worktree, dismissing that worktree can delete the store, as on main.
+
+    What still blocks: a folder that main would keep and this promotion removes; a protected folder that the new check lets through, outside the named notes; a removal with another target or root than on main.
+
+    This is code that deletes folders, so it lands only with an approval of an independent review at this head. A new review judges it by this ruling.
+  created_at: 2026-12-08T04:01:48.104952290Z
+  modified_at: 2026-12-08T04:01:48.104952290Z
+  session_id: 01a253bd-6250-7ac2-829e-8f699ed4a8a0
   harness_version: 2.1.339 (Claude Code)
 history:
 - id: 01a250f8-a8e9-7881-9cc7-0491664ab6da
