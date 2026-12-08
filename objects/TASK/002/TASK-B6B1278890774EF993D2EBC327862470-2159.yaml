@@ -15,9 +15,10 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-08T11:19:47.811009032Z
-modified_at: 2026-12-08T14:27:37.072590890Z
+modified_at: 2026-12-08T14:40:34.081011381Z
 req_type: Task
 tags:
+- deferred-comment:finding-hash:689c7329
 - machinery
 comments:
 - id: 01a25567-cd50-7b10-8e9f-36fa8d426fcd
@@ -60,6 +61,18 @@ comments:
   created_at: 2026-12-08T14:27:37.072584941Z
   modified_at: 2026-12-08T14:27:37.072584941Z
   session_id: 01a255e3b090
+- id: 01a25619-6321-7523-a8dc-97efe585b133
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:689c7329
+
+    from-review:PR-5465
+    Reviewed sha: e87ff9bd29c549e799007b7f49eb5d2cd1b0ac82
+
+    F2 — Check higher-priority default-ref failures even when a lower-priority ref resolves. AC ac1c25fb says “If the config exists at the default branch's commit and can't be read, or Git can't say whether it exists, the last check refuses the merge and names the reason.” In a project with no origin/HEAD, a present origin/main whose target commit is unreadable, and a readable origin/master with no config, the conventional selector at aida-cli-lib/src/trusted_config.rs:223–227 skips origin/main. On a PR to integration, recheck refreshes the selected master and then load_for_merge at aida-cli-lib/src/landing_policy.rs:580–584 returns its defaults before consulting the checked resolver. If the entry also used those defaults, the final policy gate can pass even though Git could not establish the config at origin/main. The same scenario already falls back on trusted main 69550f8d7701dc64af50e3c47b7af3d539664765, so this is a remaining gap in the PR's claimed refusal, with no net regression. Use ordered checked selection that falls through only on proven ref absence, and cover this case alongside the existing isolated broken-ref test.
+  created_at: 2026-12-08T14:40:34.081005724Z
+  modified_at: 2026-12-08T14:40:34.081005724Z
+  session_id: 01a25615f094
 history:
 - id: 01a25567-d86d-71b1-a710-25e13da4fe36
   author: joe
