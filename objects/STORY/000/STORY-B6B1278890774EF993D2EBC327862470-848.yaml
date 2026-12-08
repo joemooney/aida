@@ -16,7 +16,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-01T12:30:43.367608591Z
-modified_at: 2026-12-05T18:40:12.758230576Z
+modified_at: 2026-12-08T20:46:40.337173546Z
 req_type: Story
 relationships:
 - rel_type:
@@ -150,6 +150,13 @@ comments:
   modified_at: 2026-12-05T18:40:12.758230576Z
   session_id: 01a24459-c099-7012-aec1-290732dc800f
   harness_version: 2.1.337 (Claude Code)
+- id: 01a25768-91ab-7940-973c-e6538ee9320a
+  author: joe
+  content: 'Finding kept from TASK-4185 (closed 2026-12-08): it is about the route mail code of #5055, which was closed unmerged. If that code is used again: one mail that can''t be sent must not hold back the event position of unrelated jobs, or they run twice.'
+  created_at: 2026-12-08T20:46:40.337173546Z
+  modified_at: 2026-12-08T20:46:40.337173546Z
+  session_id: 01a2575e-5e7a-7732-b417-93854e14fdd5
+  harness_version: 2.1.339 (Claude Code)
 history:
 - id: 01a2319b-264c-7780-a156-5e574a885790
   author: joe
