@@ -15,7 +15,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-08T01:48:33.235610884Z
-modified_at: 2026-12-08T05:12:51.393088981Z
+modified_at: 2026-12-08T05:27:36.079550586Z
 req_type: Bug
 comments:
 - id: 01a2535d-45c1-7711-b2a1-c1630a5a016e
@@ -135,6 +135,23 @@ comments:
   modified_at: 2026-12-08T04:58:39.849260500Z
   session_id: 01a253bd-6250-7ac2-829e-8f699ed4a8a0
   harness_version: 2.1.339 (Claude Code)
+- id: 01a2541f-2228-70c0-b424-2173a46b3944
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: 04bc9d5f627e (the launcher’s integration merge) and the pending 150-line round-two diff. Reviewed the merge-base diff against origin/main and checked the integration-base diff for inherited files. The worktree has three tracked edits.
+
+    - AC1: [evidence: behavioral-test] The private PTY fixture at aida-cli-lib/src/tests/bug_2896_terminal_restore_tests.rs:78 verifies that startup death preserves queued input and that stopped output does not prevent immediate settings restoration. It also checks the shortened reset sequence, including the cursor shape. The native wait at aida-cli-lib/src/agent_launch.rs:8194 calls cleanup before returning the original status to the supervisor. The advisor deferred the verbose registration ordering and full launch-path fixture.
+    - AC2: [evidence: behavioral-test] The same fixture verifies that stdout on a different PTY gets no reset bytes. The existing tests exercise ordinary exits, redirected stdio, an unflagged vendor, and a process outside the terminal's foreground group.
+
+    Checked reset-sequence order and termios fields, absent and foreign terminals, ordinary and signaled exits, stopped output, and foreground checks on both output descriptors. The three new probes failed individually with the helper from 3f800129ffa. Startup wrote reset bytes and discarded the line, foreign stdout received reset bytes, and stopped output hit the two-second watchdog. The reset remains best effort. The accepted keyboard, alternate scroll, pointer, program status, and queued-input limits remain on the bug. Independent review and a real rotation are pending.
+
+    The first lane run found that the background libtest writes its own status text to the PTY. The fixture now watches for the reset sequence prefix. The rerun on the final diff exited 0 with one passing test. Rustfmt, the 371-test ratchet manifest, the seven Python structural checks, and the store-writer inventory also passed. CI guards and the fast gate were queued when this comment was recorded.
+  created_at: 2026-12-08T05:27:36.079550586Z
+  modified_at: 2026-12-08T05:27:36.079550586Z
+  session_id: 01a254113957
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a2535d-502e-7513-b5a8-5f1b96f59696
   author: joe
