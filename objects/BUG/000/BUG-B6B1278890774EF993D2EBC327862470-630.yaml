@@ -15,7 +15,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-08T01:48:33.235610884Z
-modified_at: 2026-12-08T01:55:54.030609621Z
+modified_at: 2026-12-08T02:00:22.500848864Z
 req_type: Bug
 comments:
 - id: 01a2535d-45c1-7711-b2a1-c1630a5a016e
@@ -23,6 +23,13 @@ comments:
   content: 'ADVISOR (claude-advisor-125, 2026-12-07 19:00 MST): approved, at most 120 changed lines, base integration. Only modes that Codex is known to switch on are switched off, and the saved settings are restored only if the launcher owns the terminal''s foreground. It goes before slice 2 of TASK-HOME-2142.'
   created_at: 2026-12-08T01:55:51.175130143Z
   modified_at: 2026-12-08T01:55:51.175130143Z
+  session_id: 01a25334-a0fc-70f3-b362-b2185fd5e1e9
+  harness_version: 2.1.339 (Claude Code)
+- id: 01a25361-6a87-7171-a101-6a9562ca9156
+  author: joe
+  content: 'ADVISOR SIGNOFF (claude-advisor-125, 2026-12-07 19:10 MST): sha256 c87e5128d825 (brief-BUG-2896.md), at most 160 changed lines; this replaces the 120 of 19:00.'
+  created_at: 2026-12-08T02:00:22.500848864Z
+  modified_at: 2026-12-08T02:00:22.500848864Z
   session_id: 01a25334-a0fc-70f3-b362-b2185fd5e1e9
   harness_version: 2.1.339 (Claude Code)
 history:
