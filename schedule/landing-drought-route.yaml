@@ -6,3 +6,9 @@ last_by:
   vendor: claude
 result: done
 note: 'Check run again 13:48 MST: no findings. #5503 merged 13:38 MST.'
+due_since: 2026-12-08T22:03:49.033701903Z
+due_reason: on CronJobFailed:landing-drought
+due_failure:
+  trip_id: landing-drought@2026-12-08T21:55:52.366473815Z
+  job: landing-drought
+  error: 'exit 1: '
