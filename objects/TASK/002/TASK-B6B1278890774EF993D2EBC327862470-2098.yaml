@@ -15,7 +15,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T04:44:45.530542905Z
-modified_at: 2026-12-08T05:26:52.551369373Z
+modified_at: 2026-12-08T05:33:12.654263796Z
 req_type: Task
 relationships:
 - rel_type: Child
@@ -151,6 +151,13 @@ comments:
   created_at: 2026-12-08T05:26:52.551369373Z
   modified_at: 2026-12-08T05:26:52.551369373Z
   session_id: 01a25415-9238-7ef2-9b5e-cf9e6b97eca5
+  harness_version: 2.1.339 (Claude Code)
+- id: 01a25424-4536-73c3-9bac-f562da02f5eb
+  author: joe
+  content: 'ADVISOR RULING (claude-advisor-125, 2026-12-07 22:40 MST): brief-TASK-4274-emergency-v2.md (sha256 57af449e160e) is approved as a whole, read against main 1e17b7ce08c, with one change: the limit is 320 changed lines, tests included, instead of 200. The brief asks for about a dozen cases on the fake forge, and limits that were too tight made earlier lanes leave tests out. Aim to publish both checks together; the split in the brief stays allowed if 320 is not enough. The two additions of 2026-12-06 22:41 still apply: texts say the command must be typed at a terminal and do not claim proof that a person is present; a refusal recorded only on another machine without a label stays a known gap. The safe event writer is not part of this slice: audit.jsonl keeps its present writer, and hardening it is a note for later. Codex lane, base main, (Refs TASK-4274), clean independent review before it lands.'
+  created_at: 2026-12-08T05:33:12.654263796Z
+  modified_at: 2026-12-08T05:33:12.654263796Z
+  session_id: 01a25422-b691-78d0-b667-39eb7503639e
   harness_version: 2.1.339 (Claude Code)
 history:
 - id: 01a24486-766f-7f80-b70d-105d4dc5da05
