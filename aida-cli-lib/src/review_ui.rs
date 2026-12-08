@@ -563,8 +563,29 @@ fn summarize_feedback_for_fingerprint(
     }
 }
 
-// Resolve a disk report's parent folder once for line-comment sidecars while keeping the
-// final file or link name intact. Falls back to `raw` when the parent cannot be resolved.
+fn normalize_lexical_path(path: &Path) -> Option<PathBuf> {
+    use std::path::Component;
+    let mut out = PathBuf::new();
+    for comp in path.components() {
+        match comp {
+            Component::Prefix(p) => out.push(p.as_os_str()),
+            Component::RootDir => out.push(comp.as_os_str()),
+            Component::CurDir => {}
+            Component::ParentDir => {
+                if !out.pop() {
+                    return None;
+                }
+            }
+            Component::Normal(s) => out.push(s),
+        }
+    }
+    Some(out)
+}
+
+// Resolve a disk report path lexically against `cwd` without following folder links,
+// keeping `raw` when lexical normalization changes the real parent (e.g. `link/../run.sarif`),
+// and preserving inner folder names below `project_root` so `open_confined_output_dir`
+// still sees and refuses linked folders as on `main`.
 // trace:STORY-b6b1278890774ef993d2ebc327862470-924 | ai:antigravity
 fn resolve_line_comments_sarif_path(project_root: &Path, cwd: &Path, raw: &Path) -> PathBuf {
     let abs = if raw.is_absolute() {
@@ -572,20 +593,30 @@ fn resolve_line_comments_sarif_path(project_root: &Path, cwd: &Path, raw: &Path)
     } else {
         cwd.join(raw)
     };
-    let (Some(parent), Some(name)) = (abs.parent(), abs.file_name()) else {
+    let Some(norm) = normalize_lexical_path(&abs) else {
         return raw.to_path_buf();
     };
-    let Ok(canon_parent) = parent.canonicalize() else {
+    let (Some(orig_parent), Some(norm_parent), Some(_)) =
+        (abs.parent(), norm.parent(), norm.file_name())
+    else {
         return raw.to_path_buf();
     };
-    let resolved_parent = match project_root.canonicalize() {
-        Ok(canon_root) => match canon_parent.strip_prefix(&canon_root) {
-            Ok(rel) => project_root.join(rel),
-            Err(_) => canon_parent,
-        },
-        Err(_) => canon_parent,
+    let (Ok(orig_real), Ok(norm_real)) = (orig_parent.canonicalize(), norm_parent.canonicalize())
+    else {
+        return raw.to_path_buf();
     };
-    resolved_parent.join(name)
+    if orig_real != norm_real {
+        return raw.to_path_buf();
+    }
+    if let Ok(rel) = norm.strip_prefix(project_root) {
+        return project_root.join(rel);
+    }
+    if let Ok(canon_root) = project_root.canonicalize() {
+        if let Ok(rel) = norm.strip_prefix(&canon_root) {
+            return project_root.join(rel);
+        }
+    }
+    norm
 }
 
 fn compute_line_comments_sarif_path(
@@ -7693,6 +7724,7 @@ pub fn discount(price: u64, off: u64) -> u64 {
             String::from_utf8(o.stdout).unwrap().trim().to_string()
         };
         let wr = |p: &str, s: &str| fs::write(repo.join(p), s).unwrap();
+        let rd = |p: &str| fs::read(repo.join(p)).unwrap();
         let wl = |p: &str, s: &str| wr(p, &format!("{s}\n"));
         let ci = |a: &[&str]| {
             g(a);
@@ -7781,6 +7813,10 @@ pub fn discount(price: u64, off: u64) -> u64 {
         let st_root = load(Some("run.sarif".into()), &repo);
         let st_parent = load(Some("../run.sarif".into()), &repo.join("sub"));
         assert_eq!(bodies(&st_sub), vec!["SUB-A"]);
+        let root_lc_bytes = rd("run.sarif.line-comments.jsonl");
+        assert_eq!(add(&st_sub, "SUB-NEW").unwrap().comments.len(), 2);
+        let sub_lc = String::from_utf8(rd("sub/run.sarif.line-comments.jsonl")).unwrap();
+        assert!(sub_lc.contains("SUB-NEW") && rd("run.sarif.line-comments.jsonl") == root_lc_bytes);
         assert_eq!(bodies(&st_root), vec!["ROOT-A", "ROOT-B"]);
         assert_eq!(bodies(&st_parent), vec!["ROOT-A", "ROOT-B"]);
         assert_eq!(fb_bodies(&st_root), vec!["FB-ROOT"]);
@@ -7822,6 +7858,24 @@ pub fn discount(price: u64, off: u64) -> u64 {
             let st_esc = load(Some("escape.sarif".into()), &repo);
             assert_eq!(bodies(&st_esc), vec!["ESC-OLD"]);
             assert_eq!(add(&st_esc, "ESC-NEW").unwrap().comments.len(), 2);
+
+            // Linked folder inside project (and link/../ traversal) must be refused, leaving target untouched.
+            symlink(repo.join("sub"), repo.join("dirlink")).unwrap();
+            fs::create_dir_all(repo.join("sub/nested")).unwrap();
+            symlink(repo.join("sub/nested"), repo.join("deeplink")).unwrap();
+            let sub_bytes = rd("sub/run.sarif.line-comments.jsonl");
+            let dl_raw = PathBuf::from("deeplink/../run.sarif");
+            assert_eq!(
+                resolve_line_comments_sarif_path(&repo, &repo, &dl_raw),
+                dl_raw
+            );
+            let st_dirlink = load(Some("dirlink/run.sarif".into()), &repo);
+            let st_dl = load(Some(dl_raw), &repo);
+            for st in [&st_dirlink, &st_dl] {
+                let err = add(st, "no").unwrap_err().0;
+                assert!(bodies(st).is_empty() && err == "422 Unprocessable Entity");
+            }
+            assert_eq!(rd("sub/run.sarif.line-comments.jsonl"), sub_bytes);
         }
 
         // 4. Synced scope (with colliding local dir) + switch disk -> synced -> disk isolates each.
