@@ -1,14 +1,8 @@
 job: session-hygiene-route
-last_run: 2026-12-08T21:32:44.239941690Z
+last_run: 2026-12-08T22:40:56.615192015Z
 last_by:
   seat: advisor
-  session: 01a25789-70f8-7923-9ca0-58a6ec13e4e7
+  session: 01a257bb-0ba6-7d42-8077-3a8d5a609a41
   vendor: claude
 result: done
-note: timeout/known failure, no finding
-due_since: 2026-12-08T22:35:58.870284951Z
-due_reason: on CronJobFailed:session-hygiene
-due_failure:
-  trip_id: session-hygiene@2026-12-08T22:24:44.906749768Z
-  job: session-hygiene
-  error: 'exit 124: timed out: session hygiene did not complete within 300s (killed)'
+note: 'Timeout only, no finding. #5485 (BUG-2860) makes the pass work in portions; it waits for Joe''s decision.'
