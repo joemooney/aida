@@ -13,12 +13,12 @@ description: |
   - AC5: [evidence: behavioral-test] A change under aida-ci-guards/ on either side needs the train run.
 
   At most 200 changed lines, base main.
-status: InProgress
+status: Approved
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T20:38:21.516672412Z
-modified_at: 2026-12-08T22:49:26.354880212Z
+modified_at: 2026-12-08T23:26:36.343698956Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:09fd862e
@@ -647,6 +647,11 @@ comments:
   modified_at: 2026-12-08T22:49:26.354880212Z
   session_id: 01a257bb-0ba6-7d42-8077-3a8d5a609a41
   harness_version: 2.1.340 (Claude Code)
+- id: 01a257fa-fd37-77c2-8112-a1613a037e0f
+  author: lane-recovery
+  content: Reference merge `4a406eb9ddab1e8e848b5db84ed5ebd10caafefb` left unfinished work with no lease or open PR; returned to Approved.
+  created_at: 2026-12-08T23:26:36.343693371Z
+  modified_at: 2026-12-08T23:26:36.343693371Z
 history:
 - id: 01a2523c-d419-78d3-b393-de95fad48d35
   author: joe
@@ -801,6 +806,13 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a257fa-fd37-77c2-8112-a1789ed27c0b
+  author: lane-recovery
+  timestamp: 2026-12-08T23:26:36.343698909Z
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Approved
 filed_at:
   code_sha: c2bc8422e402933027153515462574c3fd21aac2
   branch: integration
