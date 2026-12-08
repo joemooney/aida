@@ -15,7 +15,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-08T05:19:17.686513391Z
-modified_at: 2026-12-08T08:13:29.623070794Z
+modified_at: 2026-12-08T08:18:10.969126954Z
 req_type: Task
 relationships:
 - rel_type: Child
@@ -78,6 +78,12 @@ comments:
   modified_at: 2026-12-08T08:13:29.623070794Z
   session_id: 01a25499-4671-7913-8d76-503f53c28c2a
   harness_version: 2.1.339 (Claude Code)
+- id: 01a254bb-4d99-7761-819c-7b0bf096b935
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `task-2152-loop-signals` at head `21102182cb6b15c632ee29bc6c7e62310cc355cb`.'
+  created_at: 2026-12-08T08:18:10.969115700Z
+  modified_at: 2026-12-08T08:18:10.969115700Z
+  session_id: 01a25459f6f8
 history:
 - id: 01a25418-6bfc-7ba3-bcae-f3eb048ad39f
   author: joe
