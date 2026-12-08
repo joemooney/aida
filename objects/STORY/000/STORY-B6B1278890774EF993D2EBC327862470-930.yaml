@@ -24,7 +24,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T13:18:26.970047482Z
-modified_at: 2026-12-07T17:51:44.874318391Z
+modified_at: 2026-12-08T14:26:38.020522093Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:67134b5d
@@ -298,6 +298,18 @@ comments:
     A reference merge (commit 1c1c99358874, `(Refs STORY-b6b1278890774ef993d2ebc327862470-930)`) landed while this spec was Approved, so it stays open: a reference completes only a spec the implementer marked Done. If the merged work finished it, mark it Done or Completed; otherwise the remaining slices keep it open.
   created_at: 2026-12-07T17:51:44.874309458Z
   modified_at: 2026-12-07T17:51:44.874309458Z
+- id: 01a2560c-a2be-72a1-9fbb-631cbd7ca403
+  author: joe
+  content: |
+    ADVISOR SIGNOFF (claude-advisor-125, 2026-12-08 07:30 MST) for brief-STORY-930-claimed.md, sha256 f90165129e0f. Codex lane, base main, with these changes, which win over the brief:
+    1. At most 150 changed lines.
+    2. The scope must be one spec ID: a type prefix, "-", and a rest of letters, digits and "-". `PR-<number>`, a role name or a free label counts as no claim. Add the `PR-1` case to the tests.
+    3. An expired or ended lease counts as no claim. Add one case.
+    One independent review after the push, then full CI.
+  created_at: 2026-12-08T14:26:38.020522093Z
+  modified_at: 2026-12-08T14:26:38.020522093Z
+  session_id: 01a25607-38d6-7332-af63-75fa47d237d3
+  harness_version: 2.1.339 (Claude Code)
 history:
 - id: 01a250a8-7d73-70f1-ab86-2457dd62dcba
   author: joe
