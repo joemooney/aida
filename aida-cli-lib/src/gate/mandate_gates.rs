@@ -212,12 +212,18 @@ pub(in crate::gate) fn gate_git_command(root: &Path) -> Command {
     let mut cmd = aida_core::git_ops::host_git_command(root);
     scrub_inherited_git_env(&mut cmd);
     cmd.env("GIT_TERMINAL_PROMPT", "0");
+    cmd.env("GIT_NO_REPLACE_OBJECTS", "1");
     cmd
 }
 
 fn scrub_inherited_git_env(cmd: &mut Command) {
+    // Keep fetch limits. Git verifies fetched objects against their hashes.
     for (key, _) in aida_core::exec_context::Environment::capture().to_pairs() {
         if key.as_encoded_bytes().starts_with(b"GIT_")
+            && !matches!(
+                key.as_encoded_bytes(),
+                b"GIT_ALLOW_PROTOCOL" | b"GIT_NO_LAZY_FETCH" | b"GIT_PROTOCOL_FROM_USER"
+            )
             && !cmd.get_envs().any(|(name, _)| name == key)
         {
             cmd.env_remove(key);

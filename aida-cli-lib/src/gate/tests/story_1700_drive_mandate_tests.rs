@@ -667,6 +667,130 @@ fn bug_2841_git_config_environment_cannot_hide_a_held_submodule_change() {
 
 // trace:BUG-2841 | ai:codex
 #[test]
+fn bug_2841_replacement_refs_cannot_change_gate_evidence() {
+    if run_path_isolated_test() {
+        return;
+    }
+    let repo = repo_with_committed_gates(r#"["dispatch"]"#);
+    let root = repo.path();
+    git(root, &["rm", "-q", ".aida/config.toml"]);
+    git(root, &["commit", "-qm", "replacement"]);
+    git(root, &["replace", "origin/main", "HEAD"]);
+
+    let held = repo_with_committed_gates("[]");
+    let held_root = held.path();
+    std::fs::write(held_root.join("held.txt"), "held change").unwrap();
+    git(held_root, &["add", "held.txt"]);
+    git(held_root, &["commit", "-qm", "held"]);
+    git(held_root, &["branch", "held"]);
+    git(held_root, &["switch", "--detach", "origin/main"]);
+    git(
+        held_root,
+        &["commit", "--allow-empty", "-qm", "replacement"],
+    );
+    git(held_root, &["replace", "held", "HEAD"]);
+
+    let _env = EnvVarsGuard::apply(&[("GIT_NO_REPLACE_OBJECTS", None)]);
+    let ops = crate::gate::mandate_gates::committed_layer(root)
+        .unwrap()
+        .ops;
+    let paths = changed_paths(held_root, "origin/main", "held");
+    assert_eq!(
+        (ops, paths),
+        ([GateOp::Dispatch].into(), Some(vec!["held.txt".into()]))
+    );
+}
+
+// trace:BUG-2841 | ai:codex
+#[cfg(unix)]
+#[test]
+fn bug_2841_partial_clone_respects_transport_allowlist() {
+    use crate::gate::mandate_gates::committed_layer;
+    if run_path_isolated_test() {
+        return;
+    }
+    let source = repo_with_committed_gates(r#"["dispatch"]"#);
+    let script = r#"
+git config uploadpack.allowFilter true
+git config uploadpack.allowAnySHA1InWant true
+git clone -q --no-checkout --filter=blob:none "file://$PWD" partial
+git -C partial remote set-url origin ssh://fixture.invalid/source
+git -C partial config ssh.variant ssh
+git -C partial config core.sshCommand "$PWD/fixture-ssh"
+printf '#!/bin/sh\ntouch "%s/transport"\nexec git-upload-pack "%s"\n' "$PWD" "$PWD" >fixture-ssh
+chmod +x fixture-ssh
+blob=$(git rev-parse HEAD:.aida/config.toml)
+git -C partial rev-list --objects --missing=print HEAD | grep -Fx "?$blob"
+"#;
+    let fixture = std::process::Command::new("/bin/sh")
+        .args(["-ec", script])
+        .current_dir(source.path())
+        .output()
+        .unwrap();
+    assert!(fixture.status.success(), "{fixture:?}");
+    let partial = source.path().join("partial");
+    let marker = source.path().join("transport");
+    let mut env = EnvVarsGuard::apply(&[
+        ("GIT_ALLOW_PROTOCOL", Some("")),
+        ("GIT_NO_LAZY_FETCH", None),
+        ("GIT_PROTOCOL_FROM_USER", None),
+    ]);
+    let denied = committed_layer(&partial);
+    assert!(!marker.exists(), "denied transport ran: {denied:?}");
+    assert!(denied.is_err());
+    env.unset_key("GIT_ALLOW_PROTOCOL");
+    assert_eq!(
+        committed_layer(&partial).unwrap().ops,
+        [GateOp::Dispatch].into()
+    );
+    assert!(marker.exists());
+}
+
+// trace:BUG-2841 | ai:codex
+#[test]
+fn bug_2841_linked_worktree_gitlinks_survive_gitmodules_fallback() {
+    if run_path_isolated_test() {
+        return;
+    }
+    let repo = repo_with_committed_gates("[]");
+    let other = repo_with_committed_gates("[]");
+    let root = repo.path();
+    let oid = crate::gate::mandate_gates::committed_tip(root).unwrap();
+    std::fs::write(
+        root.join(".gitmodules"),
+        "[submodule \"nested\"]\n path = nested\n url = ../nested\n ignore = all\n",
+    )
+    .unwrap();
+    git(root, &["add", ".gitmodules"]);
+    git(root, &["commit", "-qm", "register submodule"]);
+    let base = "refs/heads/main";
+    let mut paths = Vec::new();
+    for fallback in ["index", "HEAD"] {
+        git(root, &["worktree", "add", "--detach", fallback, base]);
+        let linked = root.join(fallback);
+        git(
+            &linked,
+            &[
+                "update-index",
+                "--add",
+                "--cacheinfo",
+                &format!("160000,{oid},nested"),
+            ],
+        );
+        git(&linked, &["commit", "-qm", "add gitlink"]);
+        std::fs::remove_file(linked.join(".gitmodules")).unwrap();
+        if fallback == "HEAD" {
+            git(&linked, &["rm", "--cached", "-q", ".gitmodules"]);
+        }
+        let git_dir = other.path().join(".git");
+        let _env = EnvVarsGuard::set(&[("GIT_DIR", git_dir.to_str().unwrap())]);
+        paths.push(changed_paths(&linked, base, "HEAD"));
+    }
+    assert_eq!(paths, vec![Some(vec!["nested".into()]); 2], "index, HEAD");
+}
+
+// trace:BUG-2841 | ai:codex
+#[test]
 fn bug_2841_missing_origin_main_reports_git_error() {
     use crate::gate::mandate_gates::{committed_tip, COMMITTED_REF};
     let repo = repo_with_committed_gates("[]");
@@ -2087,12 +2211,22 @@ fn bug_2841_gates_use_the_remote_branch_commit() {
     );
     let cache = repo.path().join(".aida/mandate-gates-cache.json");
     assert!(cache.exists());
+    let mut old: serde_json::Value =
+        serde_json::from_slice(&std::fs::read(&cache).unwrap()).unwrap();
+    let (_, suffix) = old["key"].as_str().unwrap().split_once(':').unwrap();
+    old["key"] = format!("v2:{suffix}").into();
+    old["describe"] = "old description".into();
+    std::fs::write(&cache, old.to_string()).unwrap();
+    assert_eq!(
+        crate::mandate_gates::describe(Some(repo.path())),
+        "dispatch"
+    );
     // A new origin/main commit invalidates this cached description.
     let mut v: serde_json::Value = serde_json::from_slice(&std::fs::read(&cache).unwrap()).unwrap();
     assert!(v["key"]
         .as_str()
         .unwrap()
-        .starts_with(&format!("v2:{oid}:")));
+        .starts_with(&format!("v3:{oid}:")));
     v["describe"] = "cached".into();
     std::fs::write(&cache, v.to_string()).unwrap();
     let describe_without_git = |root| {

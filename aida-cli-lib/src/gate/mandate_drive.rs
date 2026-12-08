@@ -1076,10 +1076,12 @@ pub(crate) fn collect_evidence(
 
 /// Paths `head` changes against its merge base with `origin/main`, through a
 /// scrubbed git child. `None` when git cannot say. This list decides whether
-/// a held PR touches the gates, so it is built here, in the gate. Inherited
-/// Git settings and session variables are removed before running the diff.
+/// a held PR touches the gates, so it is built here, in the gate. The diff uses
+/// the gate Git policy and drops inherited session variables.
+/// This commit-to-commit diff includes gitlinks regardless of submodule config.
 // trace:STORY-1700 | ai:claude
 // trace:STORY-1889 | ai:claude
+// trace:BUG-2841 | ai:codex
 fn changed_paths(main_root: &Path, commit: &str, head: &str) -> Option<Vec<String>> {
     let mut cmd = crate::gate::mandate_gates::gate_git_command(main_root);
     for var in crate::mandate_drive::SESSION_ENV {
@@ -1088,6 +1090,7 @@ fn changed_paths(main_root: &Path, commit: &str, head: &str) -> Option<Vec<Strin
     cmd.env("AIDA_SCHEDULE_CHILD", "1");
     let out = cmd
         .args(["diff", "--name-only", "-z", "--no-renames"])
+        .arg("--ignore-submodules=none")
         .arg(format!("{commit}...{head}"))
         .arg("--")
         .output()

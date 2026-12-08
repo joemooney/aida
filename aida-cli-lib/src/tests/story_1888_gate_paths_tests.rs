@@ -820,9 +820,13 @@ fn bug_2841_git_command_keeps_builder_settings() {
         ("GIT_CONFIG_GLOBAL", "inherited"),
         ("GIT_DIR", "inherited"),
         ("GIT_TERMINAL_PROMPT", "1"),
+        ("GIT_ALLOW_PROTOCOL", ""),
+        ("GIT_NO_LAZY_FETCH", "1"),
+        ("GIT_PROTOCOL_FROM_USER", "0"),
     ]);
     let mut cmd = Command::new("git");
     cmd.env("GIT_CONFIG_GLOBAL", "/dev/null");
+    cmd.env("GIT_ALLOW_PROTOCOL", "file");
     scrub_inherited_git_env(&mut cmd);
     let envs = cmd.get_envs().collect::<std::collections::BTreeMap<_, _>>();
     assert_eq!(
@@ -830,9 +834,27 @@ fn bug_2841_git_command_keeps_builder_settings() {
         Some(OsStr::new("/dev/null"))
     );
     assert_eq!(envs[OsStr::new("GIT_DIR")], None);
+    assert_eq!(
+        envs[OsStr::new("GIT_ALLOW_PROTOCOL")],
+        Some(OsStr::new("file"))
+    );
 
     let cmd = gate_git_command(root.path());
     let envs = cmd.get_envs().collect::<std::collections::BTreeMap<_, _>>();
+    for name in [
+        "GIT_ALLOW_PROTOCOL",
+        "GIT_NO_LAZY_FETCH",
+        "GIT_PROTOCOL_FROM_USER",
+    ] {
+        assert!(
+            !envs.contains_key(OsStr::new(name)),
+            "{name} must be inherited"
+        );
+    }
+    assert_eq!(
+        envs[OsStr::new("GIT_NO_REPLACE_OBJECTS")],
+        Some(OsStr::new("1"))
+    );
     assert_eq!(
         envs[OsStr::new("GIT_TERMINAL_PROMPT")],
         Some(OsStr::new("0"))
