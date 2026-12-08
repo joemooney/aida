@@ -17,7 +17,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-08T07:14:16.059998989Z
-modified_at: 2026-12-08T19:31:09.294504869Z
+modified_at: 2026-12-08T19:40:36.343187412Z
 req_type: Bug
 tags:
 - area:review-runner
@@ -162,6 +162,13 @@ comments:
     Out of scope for this 150-line slice (unless you prefer including either): PATH preflight candidate error retention (finding-hash:c085dbb5) and codex_auth.rs non-executable native-binary mode/uid formatting (finding-hash:d28f85a7).
   created_at: 2026-12-08T19:31:09.294504869Z
   modified_at: 2026-12-08T19:31:09.294504869Z
+- id: 01a2572c-153f-7710-a4f0-e163d7de15a0
+  author: joe
+  content: 'ADVISOR SIGNOFF 2026-12-08 12:40 MST (BUG-2901, last PR): the sketch of 12:31 is signed, with both open findings included so that the bug can be closed: c085dbb5 (if no candidate is accepted, show why the first one was refused instead of "missing"; unsafe candidates are still skipped) and d28f85a7 (mode, owner and effective UID in the refusal in codex_auth.rs). No accept or refuse decision changes. At most 220 changed lines, tests included, base main, one commit. If it does not fit, leave out c085dbb5, say so in the PR text and use (Refs BUG-2901).'
+  created_at: 2026-12-08T19:40:36.343187412Z
+  modified_at: 2026-12-08T19:40:36.343187412Z
+  session_id: 01a25713-bcbd-7133-ae6f-6c511974a773
+  harness_version: 2.1.339 (Claude Code)
 history:
 - id: 01a2548d-96af-78d1-8afc-76b1c4f571fa
   author: joe
