@@ -15,7 +15,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T04:34:50.446214143Z
-modified_at: 2026-12-08T11:55:06.822779496Z
+modified_at: 2026-12-08T11:55:22.565231400Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:5b6ee406
@@ -562,6 +562,13 @@ comments:
   content: 'ADVISOR SIGNOFF for #5453 (TASK-4264 A1), 2026-12-08 04:57 MST: one fix round, tests only, brief-TASK-4264-A1-r2.md sha256 0e8aa2fbdc68. Both findings of the review at 5eee2ae39da are accepted as blocking: this code decides whether ship claims a landing, so it needs a clean review. LIMIT: at most 400 changed lines for the whole PR against main (this replaces the 360 in the brief, so that no test is left out). Existing branch task-4264-base-unavailable, base main, one further commit, no force push, no production code. All three cases are required, each shown to fail once with the matching mistake put in. The test counts and inventories under scripts/ may change where a check asks for it because of the new tests. After publishing: one clean independent review at the new head, then full CI.'
   created_at: 2026-12-08T11:55:06.822779496Z
   modified_at: 2026-12-08T11:55:06.822779496Z
+  session_id: 01a2557f-3c07-7443-ba2d-4ab7161c0eb3
+  harness_version: 2.1.339 (Claude Code)
+- id: 01a25582-25b3-7130-a08d-e21f9afa96da
+  author: joe
+  content: 'ADVISOR SIGNOFF for #5453 (TASK-4264 A1), 2026-12-08 04:57 MST: one fix round, tests only, brief-TASK-4264-A1-r2.md sha256 0e8aa2fbdc68. Both findings of the review at 5eee2ae39da are accepted as blocking: this code decides whether ship claims a landing, so it needs a clean review. LIMIT: at most 400 changed lines for the whole PR against main (this replaces the 360 in the brief, so that no test is left out). Existing branch task-4264-base-unavailable, base main, one further commit, no force push, no production code. All three cases are required, each shown to fail once with the matching mistake put in. The test counts and inventories under scripts/ may change where a check asks for it because of the new tests. After publishing: one clean independent review at the new head, then full CI.'
+  created_at: 2026-12-08T11:55:22.419631236Z
+  modified_at: 2026-12-08T11:55:22.419631236Z
   session_id: 01a2557f-3c07-7443-ba2d-4ab7161c0eb3
   harness_version: 2.1.339 (Claude Code)
 history:
