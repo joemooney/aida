@@ -8,7 +8,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T23:58:44.224207788Z
-modified_at: 2026-12-08T04:45:00.893309315Z
+modified_at: 2026-12-08T05:07:28.936826715Z
 req_type: Bug
 tags:
 - adoption
@@ -519,6 +519,27 @@ comments:
   modified_at: 2026-12-08T03:47:11.386720668Z
   session_id: 01a253bd-6250-7ac2-829e-8f699ed4a8a0
   harness_version: 2.1.339 (Claude Code)
+- id: 01a2540c-b7f1-7773-b733-a7ba25c0b134
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: 8ffe11f034 plus the pending native diff. Inspected `git diff origin/main...HEAD`, `git diff HEAD`, and untracked files. The PR delta against origin/integration is three files. This fix round adds 89 lines and removes 11.
+
+    - AC1: [evidence: behavioral-test] The existing origin/main path retains precedence. The fallback requires a locally readable origin/HEAD tracking commit and checks for origin/main again after pinning it. The fixture at aida-cli-lib/src/gate/tests/story_1700_drive_mandate_tests.rs:2208 covers ref creation, all three partial-clone settings with origin/main absent and present, and an expired scoped deadline during symbolic-ref.
+    - AC2: Display provenance is deferred to slice 3 under the signed ruling, along with the changed_paths comment.
+    - AC3: [evidence: behavioral-test] The exact-remote-ref fixture at aida-cli-lib/src/gate/tests/story_1700_drive_mandate_tests.rs:657 verifies the committed gates from origin/aida-main, including local ref collisions.
+    - Finding 3: [evidence: documentation-inspection] docs/cli/04-git-lifecycle.md:1411 names Git 2.43 and a full clone. Ambiguous show-ref status refuses and names the minimum Git version.
+
+    Adversarial pass: Git receives the full tracking-ref name and validates it using show-ref --verify. Foreign, missing, dangling and non-commit targets refuse. Any of the three configuration keys is sufficient to refuse the fallback, including a false value. The race fixture creates a gate-bearing origin/main and advances the tracking branch to a commit with no gates. An isolated execution with the same fake Git selected that weaker commit when only the final absence check was removed. With the check it refused. All prior fixture assertions remain.
+
+    Validation so far: BUG-2841 targeted suite passed with 5 executed tests and exit 0. Formatting and diff checks passed, the ratchet manifest matched 371 tests, and the structural guard suite passed 7 tests. The fast gate and Rust guard jobs were submitted through the native lane runner. Final gate output belongs with the publication handoff.
+
+    Residual scope under the signed ruling: local remote-tracking ref writers still control the fallback. Full-clone reads use the existing scoped deadline when supplied. Slice 3 and the independent FLOOR review follow the host's publication of this fix.
+  created_at: 2026-12-08T05:07:28.936826715Z
+  modified_at: 2026-12-08T05:07:28.936826715Z
+  session_id: 01a253f7e68f
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a248ba-eb82-73b3-9dbd-7881168c7545
   author: joe
