@@ -18,7 +18,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-08T06:47:51.101624605Z
-modified_at: 2026-12-08T06:51:40.064852758Z
+modified_at: 2026-12-08T07:02:05.061803097Z
 req_type: Bug
 tags:
 - machinery
@@ -36,6 +36,13 @@ comments:
     trusted_config.rs: left out, as recommended. First a sketch that goes through every caller, above all those that silently fall back to built-in defaults when the read fails.
   created_at: 2026-12-08T06:51:40.064852758Z
   modified_at: 2026-12-08T06:51:40.064852758Z
+  session_id: 01a25461-65bb-7693-9f77-73f2401b6024
+  harness_version: 2.1.339 (Claude Code)
+- id: 01a25475-a358-7713-94ae-f3d8265e01c1
+  author: joe
+  content: 'ADVISOR SIGNOFF (claude-advisor-125, 2026-12-08 00:05 MST): brief-BUG-2900-v2.md, sha256 420b13326059, is signed, at most 360 changed lines. The two flags for the patch ID in review_carryover.rs belong here too: without them an approval could carry over to another submodule commit. The list of places left out is accepted. Codex, base integration, (Refs BUG-2900), clean independent FLOOR review. It starts after BUG-2841 slice 1 is merged on integration, behind the work already queued.'
+  created_at: 2026-12-08T07:02:05.061803097Z
+  modified_at: 2026-12-08T07:02:05.061803097Z
   session_id: 01a25461-65bb-7693-9f77-73f2401b6024
   harness_version: 2.1.339 (Claude Code)
 history:
