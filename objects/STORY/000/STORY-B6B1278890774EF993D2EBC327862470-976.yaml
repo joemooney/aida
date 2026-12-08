@@ -1,0 +1,37 @@
+id: 01a257ad-60b6-7103-900d-8667a98f219a
+spec_id: STORY-b6b1278890774ef993d2ebc327862470-976
+title: 'Review PR-5515: [AI:claude] chore(integration): an unreadable project config no longer counts as no setting [promotion 128b] (Refs TASK-b6b1278890774ef993d2ebc327862470-2161 TASK-b6b1278890774ef993d2e'
+description: |
+  Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a1d5e4`) for branch `promote/integration-128b`.
+
+  - PR: <https://github.com/joemooney/aida/pull/5515>
+  - Branch: `promote/integration-128b` → `main`
+
+  ## Slice of (Refs only — not completed by this PR)
+
+  Commit subjects carry `(Refs SPEC-ID)`: this PR is one slice of a spec that a later PR completes. Review this slice against that spec's acceptance criteria.
+
+  - TASK-B6B1278890774EF993D2EBC327862470-2162
+  - TASK-B6B1278890774EF993D2EBC327862470-2161
+
+  ## Acceptance
+
+  - Generate a structured review prompt with `aida review prompt --pr 5515` and verify each spec's acceptance criteria.
+  - Approve and merge, or request changes by spec id.
+  - Mark this story `completed` once the PR is merged.
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-08T22:01:50.006707742Z
+modified_at: 2026-12-08T22:01:50.006707742Z
+req_type: Story
+filed_at:
+  code_sha: 41f8b14feb354e55bcbca6d0b811105141b0375f
+  branch: integration
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: 297174106ce
+  vendor: claude
+  session: 01a257a6-542d-74d2-a6b9-8dddd54cbb21
+  harness_version: 2.1.339 (Claude Code)
