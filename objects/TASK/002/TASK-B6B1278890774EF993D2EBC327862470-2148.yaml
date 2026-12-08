@@ -18,7 +18,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T20:38:21.516672412Z
-modified_at: 2026-12-08T04:23:47.033113531Z
+modified_at: 2026-12-08T04:25:01.830392035Z
 req_type: Task
 relationships:
 - rel_type: Child
@@ -92,6 +92,19 @@ comments:
     Then a clean independent FLOOR review at the new head.
   created_at: 2026-12-08T04:23:47.033113531Z
   modified_at: 2026-12-08T04:23:47.033113531Z
+  session_id: 01a253bd-6250-7ac2-829e-8f699ed4a8a0
+  harness_version: 2.1.339 (Claude Code)
+- id: 01a253e5-d7ef-7911-b802-afb847690886
+  author: joe
+  content: |-
+    ADVISOR RULING (advisor seat, 2026-12-07 21:28 MST) on the review of #5419 at 49216e62f80. This PR changes landing gate code and the guard around it, so the three blocking findings are fixed in the PR's one fix round. One commit, at most 100 changed lines, (Refs TASK-4347).
+    1. F1 and F2, the guard misses uses that main finds: keep main's scan (the regular expression over non_test_lines) exactly as it is on main and run it IN ADDITION to the new one. A file counts as a user if either scan finds a use. So the guard is never weaker than on main. Add both examples of the review as tests; they must fail at 49216e62f80. Do not extend the new scanner for macros.
+    2. F3, the history reader needs the program `timeout`: start git directly. A helper thread reads the lines and passes them through a channel; the calling thread waits with the remaining time, and it alone ends the process group and then waits for the child. The early stop after enough runs stays, and so do the 15 seconds and the shared call budget. Test: a PATH with git but without `timeout` gives the same result as before, and a git that hangs gives an error within the limit, with no process left behind.
+    3. F4, the PR text: already filled in by the product seat; the lane brings it up to date.
+    BUG-DELL1-025 describes the cases of F1 and F2. It is settled when this lands, unless the new review names another case that main finds and the PR does not.
+    Then a clean independent FLOOR review at the new head.
+  created_at: 2026-12-08T04:25:01.679728614Z
+  modified_at: 2026-12-08T04:25:01.679728614Z
   session_id: 01a253bd-6250-7ac2-829e-8f699ed4a8a0
   harness_version: 2.1.339 (Claude Code)
 history:
