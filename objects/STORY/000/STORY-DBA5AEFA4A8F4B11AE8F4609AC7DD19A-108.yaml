@@ -1,0 +1,34 @@
+id: 01a2532a-bd9e-7470-86fc-9f7bf73f6fe4
+spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-108
+title: 'Review PR-5403: [AI:codex] fix(mailbox): keep receipts readable and report an inbox read that marked nothing (Refs BUG-2892)'
+description: |
+  Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a252ef`) for branch `bug-2892-partial-read`.
+
+  - PR: <https://github.com/joemooney/aida/pull/5403>
+  - Branch: `bug-2892-partial-read` → `main`
+
+  ## Slice of (Refs only — not completed by this PR)
+
+  Commit subjects carry `(Refs SPEC-ID)`: this PR is one slice of a spec that a later PR completes. Review this slice against that spec's acceptance criteria.
+
+  - BUG-2892
+
+  ## Acceptance
+
+  - Generate a structured review prompt with `aida review prompt --pr 5403` and verify each spec's acceptance criteria.
+  - Approve and merge, or request changes by spec id.
+  - Mark this story `completed` once the PR is merged.
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-08T01:00:39.710232076Z
+modified_at: 2026-12-08T01:00:39.710232076Z
+req_type: Story
+filed_at:
+  code_sha: e479b63cc06e7e75aece55e5b8e2cd5473273480
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: e479b63cc0
+  session: 01a252ef5451
