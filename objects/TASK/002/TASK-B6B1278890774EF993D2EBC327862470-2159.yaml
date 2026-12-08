@@ -15,7 +15,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-08T11:19:47.811009032Z
-modified_at: 2026-12-08T13:43:14.278547810Z
+modified_at: 2026-12-08T14:07:42.232828330Z
 req_type: Task
 tags:
 - machinery
@@ -30,6 +30,24 @@ comments:
   modified_at: 2026-12-08T11:26:35.685600268Z
   session_id: 01a25539-4fd3-78e1-a8b7-a5e7d5fdec11
   harness_version: 2.1.339 (Claude Code)
+- id: 01a255fb-4cee-7671-bbe4-752269aca46d
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: 3adc3ca8ed298aa89ed7376559fd8d2baa7a00b4 and the pending native-seat diff. Checked the origin/main merge-base diff, the pending diff against HEAD, and the untracked-file list. The task delta is 268 changed lines across six files. The untracked-file list was empty.
+
+    AC1: [evidence: behavioral-test] `task_2159_both_policy_reads_fail` and `task_2159_cannot_establish_config_presence` exercise the refusal after fetch and preserve Git's reason (aida-cli-lib/src/gate/tests/story_2897_final_recheck_tests.rs:95 and :127). The missing-blob test failed with the old loader because recheck returned Ok(()), then passed with the replacement at aida-cli-lib/src/gate/landing_merge.rs:688.
+
+    AC2: [evidence: behavioral-test] The no-config, malformed TOML, trunk-only, broken-ref, and subfolder tests at aida-cli-lib/src/gate/tests/story_2897_final_recheck_tests.rs:151, :173, :199, :210, and :220 separate compatibility defaults from a read failure. The malformed case asserts the updated warning. The landing guide matches those defaults at docs/advanced/landing.md:31.
+
+    Probes, in order. (1) The object read and absence probe use the same pinned commit and repository-root config path. (2) The existing TOML parser still decides malformed input, and the probe needs a successful empty result before falling back. (3) Local ref lookup distinguishes absence from present but unresolved evidence, including a later successful probe. (4) Missing blob, missing tree, broken ref, and a same-name config in a subfolder are exercised. (5) The shared final check adds a Review refusal before the policy comparison. Existing floor, advisor, authorship, base, and train checks still run on their prior paths. Existing assertions are intact. The inherited Git environment remains part of S5. Malformed TOML intentionally uses defaults so a repair can land.
+
+    Executed checks passed for the seven new tests, 59 neighboring tests, 56 CI guard tests, and 79 gate-path and command-registry tests. Formatting, the 375-test ratchet manifest, and the seven structural checks passed. Source-only fast gates are running separately. Hosted CI and independent FLOOR review follow publication.
+  created_at: 2026-12-08T14:07:42.232828330Z
+  modified_at: 2026-12-08T14:07:42.232828330Z
+  session_id: 01a255e3b090
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a25567-d86d-71b1-a710-25e13da4fe36
   author: joe
