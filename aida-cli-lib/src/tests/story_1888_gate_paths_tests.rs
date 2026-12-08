@@ -4085,3 +4085,25 @@ fn every_gate_module_class_refuses_new_outside_reach() {
         ]
     );
 }
+
+// trace:BUG-2900 | ai:codex
+#[test]
+fn bug_2900_unset_mode_git_reads_use_the_gate_builder() {
+    let src = gate_source("unset_mode.rs");
+    for bypass in [
+        "host_git_command(",
+        "Command::new",
+        "git_show_blob",
+        "history::run_git",
+    ] {
+        assert!(!src.contains(bypass), "{bypass}");
+    }
+    assert_eq!(src.matches("gate_git_command(").count(), 3);
+    for name in ["changed_paths", "preview_paths", "show_label"] {
+        assert_eq!(
+            fn_body(&src, name).matches("gate_git_command(").count(),
+            1,
+            "{name}"
+        );
+    }
+}
