@@ -22,8 +22,14 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-08T21:08:58.186483700Z
-modified_at: 2026-12-08T21:21:34.495579701Z
+modified_at: 2026-12-08T21:26:23.985973580Z
 req_type: Task
+tags:
+- deferred-comment:finding-hash:1108835b
+- deferred-comment:finding-hash:1dd4c916
+- deferred-comment:finding-hash:574285b8
+- deferred-comment:finding-hash:6e522df4
+- deferred-comment:finding-hash:7300b612
 relationships:
 - rel_type:
     custom: implemented-by
@@ -38,6 +44,66 @@ comments:
   modified_at: 2026-12-08T21:13:15.620164379Z
   session_id: 01a2575e-5e7a-7732-b417-93854e14fdd5
   harness_version: 2.1.339 (Claude Code)
+- id: 01a2578c-edfd-7a62-99fb-025df9c96f09
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:1dd4c916
+
+    from-review:TASK-B6B1278890774EF993D2EBC327862470-2163
+    Reviewed sha: a650decd6013b37595c3589168a9eb61c866f798
+
+    TASK-HOME-2163.ac35dc28, “A value that is not a whole number is refused before anything changes.” In scripts/aida-autobuild.sh:126–127,146–149,206–207, start with clean main at A, origin/main at A, upstream at B, and AIDA_AUTOBUILD_MIN_FREE_GB=lots. The new refusal happens after fetch advances origin/main to B. Runs that return before finding an eligible target can also skip without flagging the invalid value. Validate the setting before fetch and before no-target exits.
+  created_at: 2026-12-08T21:26:23.485800025Z
+  modified_at: 2026-12-08T21:26:23.485800025Z
+  session_id: 01a2578ae8a8
+- id: 01a2578c-ee7a-7c52-81bb-51696698c728
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:6e522df4
+
+    from-review:TASK-B6B1278890774EF993D2EBC327862470-2163
+    Reviewed sha: a650decd6013b37595c3589168a9eb61c866f798
+
+    TASK-HOME-2163.aca08ffb, “The next run with enough memory builds and promotes the same commit.” In scripts/aida-autobuild.sh:149–189,208–214, let the low-memory run select green commit B and skip it. If descendant C becomes green before the next run and there is ample memory, the fresh newest-first scan chooses C while B is still eligible. Keep the skipped target for a validated retry if exact-target retry is required, or clarify the criterion to allow normal newest-green selection before claiming completion. Protected main already selected the newest green commit per invocation and had no low-memory retry.
+  created_at: 2026-12-08T21:26:23.610455654Z
+  modified_at: 2026-12-08T21:26:23.610455654Z
+  session_id: 01a2578ae8a8
+- id: 01a2578c-eef7-7ed2-a807-fc636b46b910
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:7300b612
+
+    from-review:TASK-B6B1278890774EF993D2EBC327862470-2163
+    Reviewed sha: a650decd6013b37595c3589168a9eb61c866f798
+
+    TASK-HOME-2163.ac0cfa73, “A test in tests/test_lane_autobuild.py covers 2 to 4, and docs/environment-variables.md lists the setting.” The new fixture at tests/test_lane_autobuild.py:241–255 gets the low-memory case from the real host's /proc/meminfo, exercises the retry with the guard disabled at 0, and attempts invalid input only after the low-memory run has already fetched the new ref. Even a guard that always treats enabled thresholds as insufficient would pass the retry assertion. Stub the memory read, hold a positive floor across a low-to-sufficient retry, and give invalid input a fresh pending upstream advance with assertions for the ref, checkout and live binary.
+  created_at: 2026-12-08T21:26:23.735502281Z
+  modified_at: 2026-12-08T21:26:23.735502281Z
+  session_id: 01a2578ae8a8
+- id: 01a2578c-ef74-7f11-954f-fe8b3aaaa75a
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:574285b8
+
+    from-review:TASK-B6B1278890774EF993D2EBC327862470-2163
+    Reviewed sha: a650decd6013b37595c3589168a9eb61c866f798
+
+    scripts/aida-autobuild.sh:206–207 rejects values such as 024 and 10000 with a message requiring a whole number even though both are whole decimal amounts. The entry at docs/environment-variables.md:492 states no formatting or range restriction. Accept and normalize decimal input safely or document the supported range and format and report it in the diagnostic.
+  created_at: 2026-12-08T21:26:23.860451845Z
+  modified_at: 2026-12-08T21:26:23.860451845Z
+  session_id: 01a2578ae8a8
+- id: 01a2578c-eff1-7b52-8b30-088b623a2244
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:1108835b
+
+    from-review:TASK-B6B1278890774EF993D2EBC327862470-2163
+    Reviewed sha: a650decd6013b37595c3589168a9eb61c866f798
+
+    scripts/aida-autobuild.sh:208,311–315 decides whether to check memory from the first live SHA but decides whether to build from a later SHA. If live initially equals target and a concurrent aida dev rollback changes it before the second read, cron can build below a positive floor without ever sampling memory. Rollback takes the separate live-directory lock (aida-cli-lib/src/dev_build.rs:1949–1961,2646–2666). Tie build admission to the final build decision or defer when that decision changes after the early check.
+  created_at: 2026-12-08T21:26:23.985969646Z
+  modified_at: 2026-12-08T21:26:23.985969646Z
+  session_id: 01a2578ae8a8
 history:
 - id: 01a25780-e3be-7220-830a-774ed487ca37
   author: joe
