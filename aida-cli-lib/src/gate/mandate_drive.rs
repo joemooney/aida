@@ -1074,21 +1074,28 @@ pub(crate) fn collect_evidence(
     (gates, held_prs)
 }
 
-/// Paths `head` changes against its merge base with `origin/main`, through a
-/// scrubbed git child. `None` when git cannot say. This list decides whether
-/// a held PR touches the gates, so it is built here, in the gate. The child
-/// only has the session variables removed (never added), so the unprotected
-/// list of their names cannot point git anywhere else.
+/// Paths `head` changes against its merge base with the pinned gate commit.
+/// Use the scrubbed gate Git builder and list paths from the repository root,
+/// including submodules. Return `None` if Git cannot determine the paths.
 // trace:STORY-1700 | ai:claude
 // trace:STORY-1889 | ai:claude
+// trace:BUG-2841 | ai:codex
 fn changed_paths(main_root: &Path, commit: &str, head: &str) -> Option<Vec<String>> {
-    let mut cmd = aida_core::git_ops::host_git_command(main_root);
+    let mut cmd = crate::gate::mandate_gates::gate_git_command(main_root);
     for var in crate::mandate_drive::SESSION_ENV {
         cmd.env_remove(var);
     }
     cmd.env("AIDA_SCHEDULE_CHILD", "1");
     let out = cmd
-        .args(["diff", "--name-only", "-z", "--no-renames"])
+        .args(["-c", "core.commitGraph=false"])
+        .args([
+            "diff",
+            "--name-only",
+            "-z",
+            "--no-renames",
+            "--ignore-submodules=none",
+            "--no-relative",
+        ])
         .arg(format!("{commit}...{head}"))
         .arg("--")
         .output()

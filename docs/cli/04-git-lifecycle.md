@@ -1407,8 +1407,10 @@ ops = ["ship"]   # any of: ship, sketch-signoff, dispatch, hold-clear, relay-res
   `~/.aida/config.toml`, never from the working tree. Each layer can only add
   gates, so a branch cannot remove one.
 - If the committed layer cannot be read, every action is gated.
-- Reads of the committed gates ignore inherited `GIT_*` variables except for the fetch limits
-  `GIT_ALLOW_PROTOCOL`, `GIT_NO_LAZY_FETCH`, and `GIT_PROTOCOL_FROM_USER`.
+- Committed gate reads and held-PR path diffs ignore inherited `GIT_*` variables
+  except for the fetch limits `GIT_ALLOW_PROTOCOL`, `GIT_NO_LAZY_FETCH`, and
+  `GIT_PROTOCOL_FROM_USER`. Held-PR diffs ignore local grafts, replacement refs
+  and the commit graph, and report repository-root-relative paths including submodules.
   Set `safe.directory` in a Git config file if the checkout requires it.
 - A PR that changes `.aida/config.toml`, anything under
   `aida-cli-lib/src/gate/`, or the gate-path ratchet

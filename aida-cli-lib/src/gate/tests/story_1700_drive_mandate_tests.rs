@@ -599,6 +599,10 @@ fn bug_2841_git_repository_environment_cannot_redirect_gate_reads() {
     let repo = repo_with_committed_gates(r#"["dispatch"]"#);
     let other = repo_with_committed_gates("[]");
     let root = repo.path();
+    let base = committed_tip(root).unwrap();
+    std::fs::write(root.join("held.txt"), "held change").unwrap();
+    git(root, &["add", "held.txt"]);
+    git(root, &["commit", "-qm", "held change"]);
     let home = tempfile::tempdir().unwrap();
     let git_dir = other.path().join(".git");
     let objects = git_dir.join("objects");
@@ -622,7 +626,147 @@ fn bug_2841_git_repository_environment_cannot_redirect_gate_reads() {
                 .gates(GateOp::Dispatch),
             "{key}"
         );
+        assert_eq!(
+            changed_paths(root, &base, "HEAD"),
+            Some(vec!["held.txt".into()]),
+            "{key}"
+        );
     }
+}
+
+// trace:BUG-2841 | ai:codex
+#[test]
+fn bug_2841_repository_config_cannot_hide_a_held_submodule_change() {
+    let repo = repo_with_committed_gates("[]");
+    let root = repo.path();
+    let base = committed_tip(root).unwrap();
+    git(root, &["config", "--local", "diff.ignoreSubmodules", "all"]);
+    git(
+        root,
+        &[
+            "update-index",
+            "--add",
+            "--cacheinfo",
+            &format!("160000,{base},nested"),
+        ],
+    );
+    git(root, &["commit", "-qm", "add submodule"]);
+    assert_eq!(
+        changed_paths(root, &base, "HEAD"),
+        Some(vec!["nested".into()])
+    );
+}
+
+// trace:BUG-2841 | ai:codex
+#[test]
+fn bug_2841_replacement_refs_cannot_change_held_paths() {
+    if run_path_isolated_test() {
+        return;
+    }
+    let repo = repo_with_committed_gates("[]");
+    let root = repo.path();
+    let base = committed_tip(root).unwrap();
+    std::fs::write(root.join("held.txt"), "held change").unwrap();
+    git(root, &["add", "held.txt"]);
+    git(root, &["commit", "-qm", "held"]);
+    git(root, &["switch", "--detach", &base]);
+    git(root, &["commit", "--allow-empty", "-qm", "replacement"]);
+    git(root, &["replace", "main", "HEAD"]);
+
+    let _env = EnvVarsGuard::apply(&[("GIT_NO_REPLACE_OBJECTS", None)]);
+    assert_eq!(
+        changed_paths(root, &base, "main"),
+        Some(vec!["held.txt".into()])
+    );
+}
+
+// trace:BUG-2841 | ai:codex
+#[test]
+fn bug_2841_linked_worktree_gitlinks_survive_gitmodules_fallback() {
+    let repo = repo_with_committed_gates("[]");
+    let root = repo.path();
+    let oid = committed_tip(root).unwrap();
+    std::fs::write(
+        root.join(".gitmodules"),
+        "[submodule \"nested\"]\n path = nested\n url = ../nested\n ignore = all\n",
+    )
+    .unwrap();
+    git(root, &["add", ".gitmodules"]);
+    git(root, &["commit", "-qm", "register submodule"]);
+    let base = "refs/heads/main";
+    for fallback in ["index", "HEAD"] {
+        git(root, &["worktree", "add", "--detach", fallback, base]);
+        let linked = root.join(fallback);
+        git(
+            &linked,
+            &[
+                "update-index",
+                "--add",
+                "--cacheinfo",
+                &format!("160000,{oid},nested"),
+            ],
+        );
+        git(&linked, &["commit", "-qm", "add gitlink"]);
+        std::fs::remove_file(linked.join(".gitmodules")).unwrap();
+        if fallback == "HEAD" {
+            git(&linked, &["rm", "--cached", "-q", ".gitmodules"]);
+        }
+        assert_eq!(
+            changed_paths(&linked, base, "HEAD"),
+            Some(vec!["nested".into()]),
+            "{fallback}"
+        );
+    }
+}
+
+// trace:BUG-2841 | ai:codex
+#[test]
+fn bug_2841_grafts_cannot_hide_held_paths() {
+    if run_path_isolated_test() {
+        return;
+    }
+    let repo = repo_with_committed_gates("[]");
+    let root = repo.path();
+    let base = committed_tip(root).unwrap();
+    std::fs::write(root.join(".aida/config.toml"), "[mandate.human_gates]\n").unwrap();
+    git(root, &["commit", "-qam", "change protected path"]);
+    let middle = std::fs::read_to_string(root.join(".git/refs/heads/main")).unwrap();
+    std::fs::write(root.join("held.txt"), "held change").unwrap();
+    git(root, &["add", "held.txt"]);
+    git(root, &["commit", "-qm", "held"]);
+    let default_grafts = root.join(".git/info/grafts");
+    let inherited_grafts = root.join(".git/inherited-grafts");
+    for path in [&default_grafts, &inherited_grafts] {
+        std::fs::write(path, format!("{base} {middle}")).unwrap();
+    }
+    for value in [None, inherited_grafts.to_str()] {
+        let _env = EnvVarsGuard::apply(&[("GIT_GRAFT_FILE", value)]);
+        assert_eq!(
+            changed_paths(root, &base, "HEAD"),
+            Some(vec![".aida/config.toml".into(), "held.txt".into()]),
+            "{value:?}"
+        );
+    }
+}
+
+// trace:BUG-2841 | ai:codex
+#[test]
+fn bug_2841_relative_config_cannot_hide_paths_outside_the_project() {
+    let repo = repo_with_committed_gates("[]");
+    let root = repo.path();
+    let base = committed_tip(root).unwrap();
+    let project = root.join("project");
+    std::fs::create_dir(&project).unwrap();
+    std::fs::write(project.join("inside.txt"), "inside").unwrap();
+    std::fs::write(root.join("outside.txt"), "outside").unwrap();
+    git(root, &["add", "."]);
+    git(root, &["commit", "-qm", "held"]);
+    git(root, &["config", "--local", "diff.relative", "true"]);
+    assert_eq!(
+        changed_paths(&project, &base, "HEAD"),
+        Some(vec!["outside.txt".into(), "project/inside.txt".into()])
+    );
+    assert_eq!(changed_paths(&project, &base, "missing-head"), None);
 }
 
 // trace:BUG-2841 | ai:codex
