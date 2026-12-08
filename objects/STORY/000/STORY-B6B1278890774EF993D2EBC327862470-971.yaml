@@ -1,0 +1,36 @@
+id: 01a25747-f8d7-7462-b2b3-4917800c10a9
+spec_id: STORY-b6b1278890774ef993d2ebc327862470-971
+title: 'Review PR-5505: [AI:claude] chore(integration): refuse recursive deletes of Git checkouts by their full path [promotion 127] (Refs TASK-4341)'
+description: |
+  Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a1d5e4`) for branch `promote/integration-127`.
+
+  - PR: <https://github.com/joemooney/aida/pull/5505>
+  - Branch: `promote/integration-127` → `main`
+
+  ## Slice of (Refs only — not completed by this PR)
+
+  Commit subjects carry `(Refs SPEC-ID)`: this PR is one slice of a spec that a later PR completes. Review this slice against that spec's acceptance criteria.
+
+  - TASK-4341
+
+  ## Acceptance
+
+  - Generate a structured review prompt with `aida review prompt --pr 5505` and verify each spec's acceptance criteria.
+  - Approve and merge, or request changes by spec id.
+  - Mark this story `completed` once the PR is merged.
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-08T20:11:04.279438282Z
+modified_at: 2026-12-08T20:11:04.279438282Z
+req_type: Story
+filed_at:
+  code_sha: 08d49777e8f9107d6346040fb00186a1c71ebddc
+  branch: integration
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: 9555b11c2b4
+  vendor: claude
+  session: 01a2572f-770c-7290-9b75-95ef1514e0ea
+  harness_version: 2.1.339 (Claude Code)
