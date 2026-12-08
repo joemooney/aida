@@ -25,7 +25,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T04:49:56.501636938Z
-modified_at: 2026-12-08T00:14:15.104538307Z
+modified_at: 2026-12-08T00:14:31.016209158Z
 req_type: Bug
 tags:
 - bridge
@@ -330,6 +330,12 @@ comments:
   content: 'Lane exit evidence: retained branch `bug-store-merge-remainder` at head `be15e002283f9014aba63809455e31db4f29c0c6`.'
   created_at: 2026-12-08T00:14:15.104534059Z
   modified_at: 2026-12-08T00:14:15.104534059Z
+  session_id: 01a252b31bb2
+- id: 01a25300-7e68-7992-b2b3-1731e69a7f9a
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `bug-store-merge-remainder` at head `unavailable`.'
+  created_at: 2026-12-08T00:14:31.016202461Z
+  modified_at: 2026-12-08T00:14:31.016202461Z
   session_id: 01a252b31bb2
 history:
 - id: 01a24edc-f814-7870-8b6a-5f328c11bf71
