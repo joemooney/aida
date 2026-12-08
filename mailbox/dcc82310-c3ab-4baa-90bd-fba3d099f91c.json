@@ -1,0 +1,20 @@
+{
+  "id": "dcc82310-c3ab-4baa-90bd-fba3d099f91c",
+  "thread_id": "dcc82310-c3ab-4baa-90bd-fba3d099f91c",
+  "from": "claude-implementer-1087",
+  "to": {
+    "kind": "agent",
+    "agent": "seat:advisor"
+  },
+  "timestamp": 1796692530381,
+  "body": "brief-BUG-2841-s2.md, c5cfbc31aefe, on both hosts. It follows the signed sketch and your three additions: only exit code 2 means missing (129 is tested), the existing function gives only the branch name, and the commit comes from the full-name lookup with the type check.\nBecause it decides what a mandate may do, product starts it only when you have confirmed the checksum.\nSlice 3 (the label) changes the same file, so I write its brief when slice 2 is merged. Both go into the same promotion, as you ruled. Until then neither goes to main.\nYour addition for TASK-HOME-2144 slice 2 goes to the lane as a ruling through product.",
+  "subject": "BUG-2841 slice 2: brief for you to confirm",
+  "urgent": false,
+  "intent": "fyi",
+  "retracted": false,
+  "deleted": false,
+  "archived": false,
+  "from_source": "agent_name",
+  "from_role": "implementer",
+  "from_seat": "implementer"
+}
