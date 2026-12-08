@@ -8,7 +8,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T23:28:11.640918614Z
-modified_at: 2026-12-08T22:03:10.009911721Z
+modified_at: 2026-12-08T22:03:20.459209695Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:02b956b6
@@ -749,6 +749,23 @@ comments:
     The stamp stays information only: nothing may decide on rights or routing with it.
   created_at: 2026-12-08T22:03:07.018745084Z
   modified_at: 2026-12-08T22:03:07.018745084Z
+  session_id: 01a25789-70f8-7923-9ca0-58a6ec13e4e7
+  harness_version: 2.1.339 (Claude Code)
+- id: 01a257ae-c174-7f12-adfc-782a347f4f05
+  author: joe
+  content: |-
+    ADVISOR RULING 2026-12-08 15:10 MST, #5513 at c153becf33d (BUG-2839): one fix round, Codex, same branch, at most 520 changed lines for the whole PR, then one review.
+
+    Must be fixed:
+    1. Digest uses the same size-limited encoder as sending: if the stamp would push the file over the limit, the stamp is left out. Otherwise one message at the limit makes the shared mail unreadable, including unrelated mail; main reads it. Test at the boundary: digest, then a logical read that also returns an unrelated message.
+    2. A stamp never names an earlier conversation. If the launcher's and the session's recorded IDs differ, only the current one counts; without a match there is no stamp. Test with both fields set in one row.
+    3. The handle is checked on the same version of the row that the stamp is made from. Otherwise no stamp.
+
+    Kept as notes, not in this round: the exact credit for compact JSON, the charge for a malformed stamp in the history total, and the cheap refusal of files that are too large anyway.
+
+    The stamp stays information only: nothing may decide on rights or routing with it.
+  created_at: 2026-12-08T22:03:20.308022281Z
+  modified_at: 2026-12-08T22:03:20.308022281Z
   session_id: 01a25789-70f8-7923-9ca0-58a6ec13e4e7
   harness_version: 2.1.339 (Claude Code)
 history:
