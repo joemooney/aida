@@ -15,7 +15,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T04:44:45.530542905Z
-modified_at: 2026-12-08T13:34:08.161790615Z
+modified_at: 2026-12-08T14:34:47.295688463Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:e3d3921e
@@ -471,6 +471,35 @@ comments:
   modified_at: 2026-12-08T13:14:59.268003939Z
   session_id: 01a2557f-3c07-7443-ba2d-4ab7161c0eb3
   harness_version: 2.1.339 (Claude Code)
+- id: 01a25614-192d-7a12-b108-3326c961c087
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: 52b56b6ec468f17e0eb1ca7e7f91d4476facaba0. The native lane retains the reviewed fix as pending edits. I checked the committed merge-base diff from b55d9d2f61b0ac72aca4d0c283eda801be7cc494, the pending diff against HEAD, and the untracked-file inventory. The cumulative PR has 898 changed lines.
+
+    - AC1: [evidence: behavioral-test] For the held-PR slice, `pr_emergency_land_restrictions_before_and_after_lift` and `pr_emergency_land_live_adapters` cover local and forge holds, existing operator and deputy restrictions, confirmation, target and head pins, and the restoration audit. `pr_emergency_land_pending_reads_restore` runs both forge adapters through real stand-in subprocesses and checks SIGINT, SIGTERM, deadline expiry, and cancellation during a blocked local read. It asserts the exact lift, read, restore, verify, and merge-result sequence, with no merge, plus verified restoration in the audit and exit of the live subprocess. `pr_emergency_land_wait_leaves_blocked_worker` exercises returning while work is still blocked. `pr_emergency_land_first_and_last_evidence_decisions` checks pre-confirmation refusal including dry runs, complete replies arriving late, and expiry during label validation.
+    - AC2: N/A for this slice. The release guard and the later refusal-verdict slice are outside this round.
+
+    I compared the GitHub and GitLab request arguments and response fields with their consumers. Target and head comparisons retain exact matching and reject missing or invalid fields. Labels retain each forge's JSON shape and cover empty sets, asymmetric recorded and cleared labels, and malformed entries even after a hold was found. I checked local marker and ledger alias handling for both forges. The operator and script-deputy entry checks are unchanged. The only new forge call path issues a GET, and a signal before confirmation or failed post-lift evidence confers no merge authority. The existing restore, verification, and merge-result reads keep main's signal exemptions. I checked the two existing runner functions byte-for-byte against pinned main. Every prior assertion remains.
+
+    The blocked-worker test models delayed cleanup. It does not exercise an actual uninterruptible subprocess. A remote-only hold needs a visible forge label. Pre-lift attempt recording remains outside this slice.
+
+    Reviewed pending patch SHA-256: 39e7d223f172119b653a2f4fe07cc876a29fa9a68c96990ae895bd4e1408b419.
+
+    - `cargo fmt --all -- --check` and `git diff --check origin/main` exited 0.
+    - `python3 -m unittest tests/test_ci_structural_guards.py` ran 7 tests. Result: `OK`.
+    - `python3 scripts/check-ratchets.py --only-set` exited 0. `ratchets: --only-set: the manifest matches the 375 tests cargo would run (no build)`.
+    - `AIDA_CARGO_TIMEOUT=2400 cargo test --profile agent -p aida-cli-lib --lib -- pr_emergency_land` exited 0. `test result: ok. 23 passed; 0 failed; 0 ignored; 0 measured; 15760 filtered out; finished in 2.77s`
+    - `cargo test --profile agent -p aida-ci-guards --lib` exited 0. `test result: ok. 56 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 8.50s`
+    - `cargo test --profile agent -p aida-cli-lib --lib -- story_1888_gate_paths_tests story_1728_command_registry_tests` exited 0. `test result: ok. 79 passed; 0 failed; 0 ignored; 0 measured; 15704 filtered out; finished in 5.21s`
+    - `make check-ci-fast` exited 0. `check-ci-gates: 48 gate(s) passed (fast tier).`
+
+    Each of the five independently disabled rules triggered its regression. The restored source passed the final emergency-land suite. The publication handoff with the full evidence is at `.aida/pr-task-4274-holds-r2-body.md`.
+  created_at: 2026-12-08T14:34:47.295688463Z
+  modified_at: 2026-12-08T14:34:47.295688463Z
+  session_id: 01a255dc1c59
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a24486-766f-7f80-b70d-105d4dc5da05
   author: joe
