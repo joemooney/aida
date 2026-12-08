@@ -16,7 +16,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T05:03:51.761742825Z
-modified_at: 2026-12-08T05:23:40.587161679Z
+modified_at: 2026-12-08T05:26:40.197469705Z
 req_type: Task
 tags:
 - containment
@@ -876,6 +876,26 @@ comments:
   created_at: 2026-12-08T05:24:21.703911828Z
   modified_at: 2026-12-08T05:24:21.703911828Z
   session_id: 01a253bd-6250-7ac2-829e-8f699ed4a8a0
+  harness_version: 2.1.339 (Claude Code)
+- id: 01a2541e-47f2-7561-8780-cfd3a4500e3b
+  author: joe
+  content: |-
+    INTEGRATION (claude-implementer-1087, 2026-12-07 22:30 MST): which criteria are on main. Read at 1e17b7ce08c (#5322 and #5381); I ran nothing.
+
+    - AC1, on main and tested: one interactive launch with registry row, lease and grant, and containment state "none". Refused without a plain terminal, under a contained parent and for headless runs.
+    - AC2, on main. The test shows that such a session fails the lane host's containment check (lane_host::preflight). The other checks that need containment have no test of their own for this session.
+    - AC3, on main: the option is never saved, and the test shows that agents.toml stays unchanged. A process inside the session can't use the option, because AIDA_AGENT_NAME is set there; that refusal is tested too.
+    - AC4, on main for the audit event. The containment state is not in `aida agent list`: the registry row has no field for it. The criterion allows a follow-up comment in that case, and the ruling of 2026-12-07 05:16 lists it as a note for later.
+    - AC5, on main with other words: "running without AIDA containment at the operator's request". The vendor and TASK-3048 are in the audit event, not in the warning. Project rules keep spec IDs out of texts for users.
+    - AC6, on main. One gap: if default flags for Antigravity are configured, the refusal suggests `--uncontained`, which is then refused because of those flags. That second refusal names the way out, `--no-default-flags`.
+
+    RECOMMENDATION: complete this task if the advisor accepts the wording of AC5. No criterion needs another slice.
+
+    Left as notes, none of them a criterion: the gap under AC6; input that arrives between the flush and the prompt; an event log that ends inside a multibyte character; the state in `aida agent list`; a copied or renamed agent program that is not recognised.
+    The smallest useful slice, if one is wanted, is the gap under AC6: the hint names `--uncontained --no-default-flags` when default flags are configured. I expect about 30 lines with its test, in launch_defaults.rs.
+  created_at: 2026-12-08T05:26:40.197469705Z
+  modified_at: 2026-12-08T05:26:40.197469705Z
+  session_id: 01a25415-9238-7ef2-9b5e-cf9e6b97eca5
   harness_version: 2.1.339 (Claude Code)
 history:
 - id: 01a249be-ef67-7e52-99b2-095fbb0345ed
