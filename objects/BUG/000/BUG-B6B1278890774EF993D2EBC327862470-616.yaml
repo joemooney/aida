@@ -23,7 +23,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T16:20:35.686266103Z
-modified_at: 2026-12-08T00:17:44.620342461Z
+modified_at: 2026-12-08T00:18:56.959872866Z
 req_type: Bug
 tags:
 - night-shift
@@ -941,6 +941,23 @@ comments:
   modified_at: 2026-12-07T23:57:05.280597710Z
   session_id: 01a252d8-e878-7791-9f1f-af1f3aba5c2a
   harness_version: 2.1.339 (Claude Code)
+- id: 01a25304-8db3-7931-b414-353d1c3e1d96
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: e479b63cc06e7e75aece55e5b8e2cd5473273480. The merge-base diff to origin/main is empty. I reviewed the complete native pending diff and checked that there were no untracked additions. The pending patch has 119 changed lines (117 additions and 2 deletions).
+
+    - Slice A shared walk: [evidence: behavioral-test] The 600-scope regression in aida-core/src/db/git_backend.rs:4089 exercises first-match stopping, one walk, remembered reads by real path, ID parity, and failed rereads. Substituting main's single resolver ran one test and failed at the listing assertion with 600 observed and 1 expected (job j20261208T001355730-2-0, exit 101).
+    - Slice A cache refusal: [evidence: behavioral-test] aida-cli-lib/src/tests/bug_1670_stale_cache_callers_tests.rs:411 verifies that a known completed scope disappears from the finished set when the SQLite cache path cannot be opened. Candidate jobs are pending. Formatting, ratchet-set agreement, whitespace, and the seven Python structural guard tests passed.
+    - Slice A removal equivalence: [evidence: manual-inspection] FAIL. After a successful walk caches the path of a single finished object, replace its shard with a symlink to the original directory. Main skips that shard at aida-core/src/object_store.rs:377 and finds no agreed match. The shared lookup can still read the remembered YAML at aida-core/src/db/git_backend.rs:543 and aida-cli-lib/src/session_reap.rs:514 can accept its completed status. A search-only directory independently produces a fresh listing error while leaving the remembered file readable. Both filesystem behaviors were confirmed in a temporary store-shaped fixture. The Rust comparison probe is saved separately for direct confirmation.
+    - Other work: N/A for slice A. The original tick deadline and cursor acceptance and slice B are outside this draft.
+
+    Adversarial sweep: the exact-file lookup, format validation, same-ID comparison, and node-alias resolver retain main's precedence. Empty and malformed scopes produce no finished evidence. Remembered matches preserve the first path, and a changed agreed ID or failed YAML read keeps the session. The fail-open inventory drift above needs a design decision. The sole agreed ID in the fixture rules out the approved duplicate-ID exception. The scanner, ReapRow, and removal code are untouched. I did not declare publication. The draft and probe are under /tmp/bug2860-validation.zG50MC.
+  created_at: 2026-12-08T00:18:56.959872866Z
+  modified_at: 2026-12-08T00:18:56.959872866Z
+  session_id: 01a252fcf15f
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a24c2d-cba1-7793-9d60-63807a6b38c8
   author: joe
