@@ -7,6 +7,7 @@ use std::os::unix::process::CommandExt;
 use std::process::Command;
 use std::ptr::null_mut;
 
+#[cfg(target_os = "linux")]
 #[test]
 fn bug_2896_terminal_restore() -> io::Result<()> {
     let codex = profile(LaunchVendor::Codex).restore_terminal_on_signal;
