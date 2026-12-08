@@ -15,7 +15,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T04:34:50.446214143Z
-modified_at: 2026-12-08T18:23:31.883133545Z
+modified_at: 2026-12-08T18:33:36.783165615Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:5b6ee406
@@ -24,6 +24,7 @@ tags:
 - deferred-comment:finding-hash:b2ce7bcb
 - deferred-comment:finding-hash:bd0e8d32
 - deferred-comment:finding-hash:cbeb55ae
+- deferred-comment:finding-hash:d24448ee
 - deferred-comment:finding-hash:dbbdad1b
 - deferred-comment:finding-hash:ffda0702
 relationships:
@@ -699,6 +700,18 @@ comments:
   created_at: 2026-12-08T18:23:31.883129402Z
   modified_at: 2026-12-08T18:23:31.883129402Z
   session_id: 01a25698d4ee
+- id: 01a256ee-bf0f-7ce1-b459-2e099b4a52af
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:d24448ee
+
+    from-review:PR-5491
+    Reviewed sha: 26de0f571a32b6b2331bfa221c88aed15cae7da1
+
+    The A2 signoff says 'an empty base at the merge counts as unavailable, also for Ship and the train.' The changed validation at landing_merge.rs:266 applies to land(Attempt). Production Train uses pr_train.rs:4726 and VerifiedTrainMerge::enforce at pr_train_verified.rs:136. After a valid proof refresh, let the final metadata response keep the tested head but omit the base. The final check examines only the head and can reach the transport. An error from that same read would stop it. Pinned main 9555b11c2b4473aabea901a596254aedf5083de5 has the same behavior. The test that loops over Caller::Train covers the shared-boundary path only. Cover the real per-attempt Train read when wiring in the empty-base refusal.
+  created_at: 2026-12-08T18:33:36.783161019Z
+  modified_at: 2026-12-08T18:33:36.783161019Z
+  session_id: 01a256e93ddf
 history:
 - id: 01a2447e-9865-7090-b390-04a207be7c6f
   author: joe
