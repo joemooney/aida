@@ -17,12 +17,12 @@ description: |
   Related: BUG-2844 (its sketch, question 3). The advisor agreed to file this as a separate Draft on 2026-12-06.
 
   Where to start: `aida-core/templates/hooks/aida-git-guardrails.sh` already inspects agents' commands and mentions recursive deletes. Extend it if it fits, and don't add a second hook. Check first which agent vendors actually run it.
-status: InProgress
+status: NeedsAttention
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T21:57:48.006192240Z
-modified_at: 2026-12-08T12:40:16.294283254Z
+modified_at: 2026-12-08T12:45:51.274637069Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:95dc50b4
@@ -508,9 +508,24 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a255b0-5da9-7852-b4c0-6a391575e8fe
+  author: dirtlab
+  timestamp: 2026-12-08T12:45:51.401268683Z
+  session_id: 01a25590c078
+  harness_version: codex-cli 0.167.0
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: NeedsAttention
 filed_at:
   code_sha: ccd40f136b6e8f74f034f6866ad857a96a625d19
   branch: main
   dirty: false
   aida_version: 0.17.0
   aida_build_sha: ccd40f136b
+attention_reason:
+  category: blocked-dependency
+  detail: Native Git metadata is read-only. The seat starts at local-only merge b174fd4edb, whose subject has no Refs trailer. Publishing the seat branch as-is would add that merge alongside the one signed fix commit. The complete, tested patch applies directly to published head a125e89c9bd and projects to 333 changed lines against integration.
+  lean: Apply /tmp/task4341-r3.1031WQ/TASK-4341-r3.patch to a125e89c9bd on the host, publish one fast-forward Refs commit, and retain the PR hold for independent review.
+  raised_by: implementer
+  raised_at: 2026-12-08T12:45:51.274637069Z
