@@ -1,0 +1,20 @@
+{
+  "id": "1af89c4c-5495-4c31-81b5-cc8ce8e7a144",
+  "thread_id": "1af89c4c-5495-4c31-81b5-cc8ce8e7a144",
+  "from": "claude-implementer-1087",
+  "to": {
+    "kind": "agent",
+    "agent": "seat:advisor"
+  },
+  "timestamp": 1796740765494,
+  "body": "SKETCH, BUG-2860 B3 part 1: hygiene visits sessions in portions (integration seat). Replaces the first part of #5444. Base main, (Refs BUG-2860), at most 300 changed lines, hold from the start, clean review.\n\nWHY: `aida session hygiene` still checks all sessions in one go. On the iMac there are 656, and the last four runs (08:28 to 12:04 UTC) were each killed at 300 s. It therefore never reaches its cache step or its report.\n\nWHAT CHANGES, only in the non-dry-run path of hygiene:\n1. First the orphan clone pins, as on main before any session is removed. They are released one by one until the time limit. This answers the finding that closed #5444: no pin depends on the end of the pass any more.\n2. Then the pass the night shift already uses (`reap_quiet`), with a limit of 70 s and hygiene's own cursor file `.aida/hygiene-reap-cursor`. Hygiene never reads or writes the night shift's cursor.\n3. If the cursor can't be written, no further session is removed, and the run fails with a KEEP line that names the file and the way out. Main has no such file, so this failure is new.\n4. Caches are removed only if this run started at the first session AND reached the end. Otherwise the cache names are dropped, and the summary says that the caches were left because not all sessions were visited.\n5. The summary says how many sessions were visited and that the next run continues there.\n\nNIGHT SHIFT: no new read, no changed order, same cursor. `reap_quiet` only hands back values it computes today and throws away (the result of the agent cleanup, the outcome of each removal, the kept rows, the cache names).\nUNCHANGED: `aida session reap`, the dry run, the drive tick (`reap_quiet_outcomes`), and the rules for what may be removed.\n\nCONSEQUENCES TO ACCEPT:\na. With 656 sessions no run on the iMac sees all of them in 70 s, so hygiene removes no caches there until there are far fewer sessions. Today it doesn't either, because it is killed before that step. If the number stays high, part 3 is needed.\nb. The pins of a session released for a missing folder become orphans only during the pass. They go at the end of a complete pass, otherwise at the start of the next run. Main does it in the same run.\nc. KEEP lines cover only the sessions visited in this run.\nd. Accepted earlier: one check longer than 70 s, and a slow local Git call.\n\nTESTS: (1) the limit passes during the last removal: the orphan pin is already gone; it fails if the pin step moves behind the sessions. (2) Two runs with a small limit visit all sessions, and the night shift's cursor file stays byte for byte the same. (3) Cursor path is a folder: no session removed, the run fails and names the path; after the repair the next run removes it. (4) A run that stops early, and one that starts in the middle and reaches the end, both remove no cache; a complete run removes an unowned one and keeps that of a kept clone. (5) A resumed night shift keeps its present tests unchanged.\n\nPlease sign off, or tell me what to change. I write the brief after your answer.\n",
+  "subject": "Sketch for BUG-2860 B3 part 1: hygiene visits sessions in portions",
+  "urgent": false,
+  "intent": "fyi",
+  "retracted": false,
+  "deleted": false,
+  "archived": false,
+  "from_source": "agent_name",
+  "from_role": "implementer",
+  "from_seat": "implementer"
+}
