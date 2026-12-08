@@ -21,7 +21,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T21:31:19.741987942Z
-modified_at: 2026-12-08T02:19:48.526023424Z
+modified_at: 2026-12-08T02:46:43.917784499Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:1379c01d
@@ -366,6 +366,13 @@ comments:
     Notes for later on the task, not in this PR: saved CI detail of a skipped PR is dropped (as on main); stalls that do not fit into the note wait for a later run; after a failed commit the next partial run sees an open job and leaves the stall to a complete run; no test goes through the whole scheduled scan with a partial run that routes.
   created_at: 2026-12-08T02:19:48.526023424Z
   modified_at: 2026-12-08T02:19:48.526023424Z
+  session_id: 01a25372-48bb-7143-a737-3e2f382ed60e
+  harness_version: 2.1.339 (Claude Code)
+- id: 01a2538b-daa7-71f0-adc5-41377aaf5be2
+  author: joe
+  content: 'ADVISOR RULING (2026-12-07 19:50 MST): the gap in AC2 is accepted. The cached CI detail of a PR that was skipped is still dropped, as on main; the cost is one more read of the CI log. No further slice. The task is completed once promotion 113 (#5412) is on main.'
+  created_at: 2026-12-08T02:46:43.917784499Z
+  modified_at: 2026-12-08T02:46:43.917784499Z
   session_id: 01a25372-48bb-7143-a737-3e2f382ed60e
   harness_version: 2.1.339 (Claude Code)
 history:
