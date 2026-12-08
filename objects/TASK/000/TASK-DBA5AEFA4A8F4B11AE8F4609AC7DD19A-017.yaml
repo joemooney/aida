@@ -22,7 +22,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T21:57:48.006192240Z
-modified_at: 2026-12-08T07:00:12.997569189Z
+modified_at: 2026-12-08T07:15:55.931544297Z
 req_type: Task
 tags:
 - hooks
@@ -42,6 +42,25 @@ comments:
   modified_at: 2026-12-08T01:20:14.628142969Z
   session_id: 01a25334-a0fc-70f3-b362-b2185fd5e1e9
   harness_version: 2.1.339 (Claude Code)
+- id: 01a25482-512b-79a0-861c-15e80ca115a0
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: 6b51f63be4915b31177571a861577a4eec6f701e. Checked the merge-base diff for inherited integration context and reviewed the native patch in `git diff HEAD` plus the untracked-file inventory. The patch changes three allowed files, with 258 additions and two deletions.
+
+    - AC1: [evidence: behavioral-test] PASS. The new check in `aida-core/templates/hooks/aida-git-guardrails.sh` refuses direct and enclosing recursive targets and gives its own stderr diagnostic. The table in `tests/test_git_guardrails_parse.sh` covers absolute and relative paths, quoting, path traversal and trailing slashes, flag forms, linked worktrees and seat markers. All 13 refusal cases exited zero with the origin/main hook.
+    - AC2: [evidence: behavioral-test] PASS. Through the same hook entry point the test allows a file, build output, a temporary checkout, a marked seat, another linked worktree and a symbolic link. It also verifies the three-level traversal limit and quoted or heredoc prose.
+    - AC3: [evidence: behavioral-test] PASS. The focused parser test, existing 60-case Git matrix, safe-allows test and isolated advisor hook test passed. The advisor fixture uses the installed CLI in a scratch checkout because this seat's actual lease changes the advisor test's role lookup.
+    - [evidence: documentation-inspection] The hook header and parity row state the limits. Shipped Claude and Codex configurations both invoke this hook. The Antigravity scaffold has no registration for it.
+
+    Cross-reference and format probes checked the unchanged JSON helper, word and option boundaries, quoting, mixed glob patterns, malformed input, and heredoc sequencing. Multiplicity probes covered zero, one and multiple operands and the 200-match cutoff. Adversarial probes found and fixed logical cd traversal through a symlink, quoted numeric operands adjacent to redirection, and fixed build prefixes whose intermediate directories do not exist. Sixteen final adversarial hook probes passed. The protected current/main roots precede build and seat exceptions. Only a matching seat name with a regular, non-symlink marker under its own directory gets the seat exception. No authority, grant, lease or gate code changed. The original .git refusal still passes the old matrix.
+
+    The scanner is bounded and advisory. It does not execute the input. Linux runtime checks do not establish macOS conformance. Full template sync encountered the seat's read-only .agents directory; hook-specific sync and make check-templates passed. The launcher was still running the remaining Rust and fast source gates at the time of this comment. Independent review belongs to the advisor after host publication.
+  created_at: 2026-12-08T07:15:55.931544297Z
+  modified_at: 2026-12-08T07:15:55.931544297Z
+  session_id: 01a25472dbd4
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a24d6f-0e87-7060-b4e7-b931275ce50f
   author: joe
