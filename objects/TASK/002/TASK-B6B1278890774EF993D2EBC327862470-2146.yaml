@@ -21,7 +21,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T19:44:05.519431629Z
-modified_at: 2026-12-08T14:50:33.849245617Z
+modified_at: 2026-12-08T14:51:15.758354877Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:0bf2087f
@@ -867,6 +867,19 @@ comments:
   modified_at: 2026-12-08T10:50:22.077177927Z
   session_id: 01a2553f-03b3-7e13-866b-636ee6b4f1c8
   harness_version: 2.1.339 (Claude Code)
+- id: 01a25623-2e72-7272-b589-5a00b88bcac2
+  author: dirtlab
+  content: |
+    ## Open review note for PR #5446, F1
+
+    The advisor accepted this timing edge case as minor on December 8, 2026. If an arm attempt finishes at the two-minute deadline and the row remains pending, the session can exit before the next poll about three seconds later. The pending notice is then skipped. Main sent the notice immediately in this case. The notice offers no benefit once the session has ended.
+
+    Keep this finding open on TASK-4346 as a note with no new implementation slice.
+  created_at: 2026-12-08T14:51:15.758354877Z
+  modified_at: 2026-12-08T14:51:15.758354877Z
+  session_id: 01a256222ffc
+  harness_version: codex-cli 0.167.0
+  relayed_from: claude-advisor-125
 history:
 - id: 01a2520a-4bc9-7cc0-80ed-769fcabd94b7
   author: joe
