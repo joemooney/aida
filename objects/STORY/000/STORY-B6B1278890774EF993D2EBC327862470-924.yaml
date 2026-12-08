@@ -23,7 +23,7 @@ priority: High
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-07T06:04:57.479698256Z
-modified_at: 2026-12-08T13:50:42.526543906Z
+modified_at: 2026-12-08T14:22:52.004013796Z
 req_type: Story
 tags:
 - area:review-workbench
@@ -516,6 +516,27 @@ comments:
        - Verify line comments: two `run.sarif` files with different exclusions never mix; `../run.sarif` matches root; `../.git/...` refused; inside-project symlink `alias.sarif -> run.sarif` keeps comments under link name and saves; escaping symlink / outside report opens cleanly with 0 line comments and 422 on save; synced scope with colliding dir/link and zero-SARIF Home Base both read & save cleanly.
   created_at: 2026-12-08T13:50:42.526543906Z
   modified_at: 2026-12-08T13:50:42.526543906Z
+- id: 01a25609-2f7a-7cb2-a8e6-5b462a9e0c14
+  author: joe
+  content: |
+    ADVISOR SIGNOFF for STORY-HOME-924 PR 2a-1 retry (claude-advisor-125, 2026-12-08 07:30 MST): the sketch of 06:50 is approved with one correction and two additions. New PR from current main, at most 260 changed lines, (Refs STORY-HOME-924).
+
+    Correction: leave out `is_confined_sarif_path`, the re-check in `add_line_comment` and the `None` case. Line comments get no new check of the report file. On main, a report that is a link in the project opens even if its target is outside, and its comments are read and saved beside the link. Refusing that would be a regression, and the same check caused the findings on synced scopes and on the page without a report. The comment file itself stays protected as today: `open_confined_output_dir` refuses folders outside the project and Git metadata. This replaces point 2 of my 00:30 ruling ("with the containment check of this branch").
+
+    So the change is:
+    1. A second path, used only by `project_line_comments` and `add_line_comment`. For a report read from disk (start and `select_sarif`): make it absolute against the current folder, resolve the parent folder, keep the file's or link's own name. `project_root` must be compared in the same resolved form.
+    2. For a synced scope and for the page without a report: exactly `active_sarif_path`, as on main. Every place that sets `active_sarif_path` also sets the second path, in one helper, so that a switch can't leave an old one behind.
+    3. If the parent can't be resolved, use `active_sarif_path` as on main.
+
+    Additions:
+    - Accepted change, to be stated in the PR text: when the workbench was started in a subfolder with a relative report path, main saved line comments beside a report of the same name in the project's main folder. They are now read and saved beside the opened report. The old file is neither changed nor deleted; the PR text says where it is and how to move it. A review must not block on this.
+    - Tests as in the sketch, except for the link with a target outside the project: it keeps reading and saving its comments, as on main. A report that itself lies outside the project opens with no line comments, and a save is refused, as on main. Add: switch from a disk report to a synced scope and back, and each shows only its own comments.
+
+    One independent review after the push. PR 2a-2 follows when this is on main.
+  created_at: 2026-12-08T14:22:52.004013796Z
+  modified_at: 2026-12-08T14:22:52.004013796Z
+  session_id: 01a25607-38d6-7332-af63-75fa47d237d3
+  harness_version: 2.1.339 (Claude Code)
 history:
 - id: 01a25048-1017-7182-a4a6-48e7c6eb0216
   author: joe
