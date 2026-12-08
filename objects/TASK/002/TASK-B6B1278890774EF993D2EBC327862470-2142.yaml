@@ -17,12 +17,12 @@ description: |
   Not part of this: where a session starts (B2), publishing (D), and any change for other agents, reviewers, background or headless lanes.
 
   At most 300 changed lines, tests included. If it does not fit, the lane punts instead of publishing half a claim. It changes lease handling, so it needs a clean independent review before it lands. Base: integration.
-status: NeedsAttention
+status: Approved
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T13:39:16.585199772Z
-modified_at: 2026-12-08T01:42:53.060920393Z
+modified_at: 2026-12-08T01:42:58.130024648Z
 req_type: Task
 relationships:
 - rel_type: Child
@@ -166,6 +166,13 @@ comments:
   modified_at: 2026-12-08T01:42:53.060920393Z
   session_id: 01a25334-a0fc-70f3-b362-b2185fd5e1e9
   harness_version: 2.1.339 (Claude Code)
+- id: 01a25351-7952-7712-a722-280a088e75fc
+  author: joe
+  content: 'Returned from NeedsAttention to Approved via `aida edit --status`. It was punted on: design-fork: The B1 draft is 761 changed lines (733 additions, 28 deletions) against integration, above the 300-line cap before the full acceptance suite. Saved the unapplied draft at /tmp/TASK-4345-seat-claim-draft.patch. The checkout is clean and nothing was published. The latest ruling removes the TASK-HOME-2141 dependency.. No triage reason was given.'
+  created_at: 2026-12-08T01:42:58.130019635Z
+  modified_at: 2026-12-08T01:42:58.130019635Z
+  session_id: 01a25334-a0fc-70f3-b362-b2185fd5e1e9
+  harness_version: 2.1.339 (Claude Code)
 history:
 - id: 01a250bd-72e8-7360-97b0-d1ab41a77576
   author: joe
@@ -216,6 +223,15 @@ history:
   - field_name: status
     old_value: InProgress
     new_value: NeedsAttention
+- id: 01a25351-7951-7253-b988-c7944f44aaaf
+  author: joe
+  timestamp: 2026-12-08T01:42:58.129995912Z
+  session_id: 01a25334-a0fc-70f3-b362-b2185fd5e1e9
+  harness_version: 2.1.339 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: NeedsAttention
+    new_value: Approved
 filed_at:
   code_sha: 5e77dee0b614a9eb7972477ec23d6221f8b83134
   branch: main
@@ -225,9 +241,3 @@ filed_at:
   vendor: claude
   session: 01a250b3-9acf-74b0-ac73-7dc90777b62f
   harness_version: 2.1.337 (Claude Code)
-attention_reason:
-  category: design-fork
-  detail: The B1 draft is 761 changed lines (733 additions, 28 deletions) against integration, above the 300-line cap before the full acceptance suite. Saved the unapplied draft at /tmp/TASK-4345-seat-claim-draft.patch. The checkout is clean and nothing was published. The latest ruling removes the TASK-HOME-2141 dependency.
-  lean: Keep the route disabled until the last slice. Split into shared admission and refusal tests, sandboxed checkout and pin rollback, lease transfer with strict authorship and publication binding, and the launcher protocol with replay protection and rotation. Split protocol from launcher activation again if the tests exceed 300 lines.
-  raised_by: implementer
-  raised_at: 2026-12-08T01:26:05.901984033Z
