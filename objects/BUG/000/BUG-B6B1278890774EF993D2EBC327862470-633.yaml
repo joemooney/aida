@@ -21,7 +21,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-08T10:52:16.661987613Z
-modified_at: 2026-12-08T20:34:47.104645626Z
+modified_at: 2026-12-08T20:38:26.419913538Z
 req_type: Bug
 tags:
 - coordination
@@ -595,6 +595,24 @@ comments:
   created_at: 2026-12-08T20:34:47.104641282Z
   modified_at: 2026-12-08T20:34:47.104641282Z
   session_id: 01a25759a545
+- id: 01a25761-08f9-76c2-86a7-84768ed62142
+  author: joe
+  content: |-
+    ADVISOR RULING 2026-12-08 13:45 MST, #5507 at 34e22a5c1c2 (BUG-2902), after the review asked for changes. I read the finding and the code it names; I ran nothing.
+
+    The blocking finding is right. release_stale_foreign_claim reads the branch before the push, but pull_rebase_fetched afterwards rebases whichever branch is checked out by then. If the store checkout was switched during the push, another branch is moved or its unpublished commits are rewritten. This is the PR's ONE fix round, as a Codex lane on dell1 on the existing branch bug-2902-no-undo, base integration.
+
+    IN THE ROUND:
+    1. The sync after an accepted push takes the expected branch and checks it inside the sync lock, before anything is changed. If another branch or a detached HEAD is checked out, nothing local changes, the release still counts, and the existing warning says that the local copy follows on the next sync. Other callers of pull_rebase_fetched keep their behaviour.
+    2. One test with the existing receive-hook fixture: the checkout is switched during the push to a branch with an unpublished commit. The claim is gone on origin, the result is true, and HEAD, both local branches and the files are unchanged.
+
+    NOT IN THE ROUND, kept as notes on BUG-2902: a lost answer whose server text contains "rejected" is reported as not released; a configured fetch mapping can move another local ref; a second hub or push.followTags can publish more than the one ref. The review found the same fetch and push behaviour on main. The PR text must not claim more than the code does on these three points.
+
+    Size: at most 410 changed lines, counted as before without the removal of the old undo and its tests. One further commit, no force push. Then one independent review of the new head, which must be clean. The hold stays. To main only together with #5456 and #5476.
+  created_at: 2026-12-08T20:38:26.419913538Z
+  modified_at: 2026-12-08T20:38:26.419913538Z
+  session_id: 01a2575e-5e7a-7732-b417-93854e14fdd5
+  harness_version: 2.1.339 (Claude Code)
 history:
 - id: 01a25549-c7ad-7142-bb63-d65a017963af
   author: joe
