@@ -2661,34 +2661,76 @@ mod tests {
         assert!(list_claims(&store).is_empty());
     }
 
-    // trace:BUG-2902 | ai:claude
+    // A rejected push, and at that moment an ignored file or link appears at the
+    // claim's path, or a link in place of its folder. trace:BUG-2902 | ai:claude
+    fn bug_2902_check_kept_replacement(at_folder: bool, link: Option<&str>) {
+        let (dir, store, holder) = bug_2902_fixture();
+        let claim = claim_path(&store, &holder.scope);
+        let place = if at_folder {
+            claim.parent().unwrap()
+        } else {
+            &claim
+        };
+        let rel = place.strip_prefix(&store).unwrap().to_str().unwrap();
+        let outside = dir.path().join("outside");
+        std::fs::create_dir(&outside).unwrap();
+        std::fs::write(outside.join("kept"), b"kept").unwrap();
+        let ignore = dir.path().join("ignore");
+        std::fs::write(&ignore, format!("/{rel}\n")).unwrap();
+        let ignore = ignore.to_str().unwrap();
+        bug_2902_git(&store, &["config", "core.excludesFile", ignore]);
+        let target = link.map(|name| dir.path().join(name));
+        let at = place.display();
+        let create = match &target {
+            Some(target) => format!("ln -s '{}' '{at}'", target.display()),
+            None => format!("printf replacement > '{at}'"),
+        };
+        let clear = if at_folder {
+            format!("mkdir -p '{at}' && rmdir '{at}' || exit 1\n")
+        } else {
+            String::new()
+        };
+        bug_2902_hook(dir.path(), &format!("#!/bin/sh\n{clear}{create}\nexit 1\n"));
+        let tip = git::head_sha(&store).unwrap();
+
+        let error = release_stale_foreign_claim(&store, &holder).unwrap_err();
+        match &target {
+            Some(target) => assert_eq!(&std::fs::read_link(place).unwrap(), target),
+            None => assert_eq!(std::fs::read(place).unwrap(), b"replacement"),
+        }
+        assert_eq!(std::fs::read(outside.join("kept")).unwrap(), b"kept");
+        assert_eq!(std::fs::read_dir(&outside).unwrap().count(), 1);
+        assert!(!dir.path().join("absent").exists());
+        let message = error.to_string();
+        assert!(message.contains("removed only in this clone's store"));
+        assert!(message.contains("exists again"), "{message}");
+        assert!(bug_2902_git(&store, &["status", "--porcelain"]).is_empty());
+        assert_eq!(bug_2902_origin_tip(dir.path(), &store), tip);
+        assert_ne!(git::head_sha(&store).unwrap(), tip);
+    }
+
     #[test]
     fn bug_2902_rejected_push_keeps_an_ignored_replacement() {
-        for (create, link) in [("printf replacement >", false), ("ln -s absent", true)] {
-            let (dir, store, holder) = bug_2902_fixture();
-            let path = claim_path(&store, &holder.scope);
-            let rel = path.strip_prefix(&store).unwrap().to_str().unwrap();
-            let ignore = dir.path().join("ignore");
-            std::fs::write(&ignore, format!("/{rel}\n")).unwrap();
-            let ignore = ignore.to_str().unwrap();
-            bug_2902_git(&store, &["config", "core.excludesFile", ignore]);
-            let script = format!("#!/bin/sh\n{create} '{}'\nexit 1\n", path.display());
-            bug_2902_hook(dir.path(), &script);
-            let tip = git::head_sha(&store).unwrap();
+        bug_2902_check_kept_replacement(false, None);
+        bug_2902_check_kept_replacement(false, Some("absent"));
+    }
 
-            let error = release_stale_foreign_claim(&store, &holder).unwrap_err();
-            if link {
-                assert_eq!(std::fs::read_link(&path).unwrap(), Path::new("absent"));
-            } else {
-                assert_eq!(std::fs::read(&path).unwrap(), b"replacement");
-            }
-            let message = error.to_string();
-            assert!(message.contains("removed only in this clone's store"));
-            assert!(message.contains("exists again"), "{message}");
-            assert!(bug_2902_git(&store, &["status", "--porcelain"]).is_empty());
-            assert_eq!(bug_2902_origin_tip(dir.path(), &store), tip);
-            assert_ne!(git::head_sha(&store).unwrap(), tip);
-        }
+    #[test]
+    fn bug_2902_rejected_push_keeps_a_linked_claim_folder() {
+        bug_2902_check_kept_replacement(true, Some("outside"));
+    }
+
+    #[test]
+    fn bug_2902_rejected_push_keeps_a_dangling_claim_folder() {
+        bug_2902_check_kept_replacement(true, Some("absent"));
+    }
+
+    #[test]
+    fn bug_2902_path_that_cannot_be_checked_is_not_vacant() {
+        let dir = tempfile::tempdir().unwrap();
+        assert!(store_path_is_vacant(dir.path(), "missing/claim.toml"));
+        // Longer than a file name may be, so reading it fails, also as root.
+        assert!(!store_path_is_vacant(dir.path(), &"x".repeat(300)));
     }
 
     #[test]
