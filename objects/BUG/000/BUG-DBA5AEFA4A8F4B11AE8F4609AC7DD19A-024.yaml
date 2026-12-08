@@ -22,12 +22,12 @@ description: |
   1. After a refused start, its own claim is gone from the local store and from origin, also if another writer has rebased or pushed the claim commit in between.
   2. Only the claim with this start's claim_id is removed, never one that somebody else took meanwhile.
   3. If the removal fails, the message names the claim_id and the one command that clears it.
-status: InProgress
+status: Approved
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-08T02:00:11.756871193Z
-modified_at: 2026-12-08T14:02:15.053002990Z
+modified_at: 2026-12-08T14:02:23.230313368Z
 req_type: Bug
 tags:
 - coordination
@@ -621,6 +621,15 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a255f6-6e7e-7293-be59-80ed8d12b3c2
+  author: joe
+  timestamp: 2026-12-08T14:02:23.230303758Z
+  session_id: 01a2557f-3c07-7443-ba2d-4ab7161c0eb3
+  harness_version: 2.1.339 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Approved
 filed_at:
   code_sha: e479b63cc06e7e75aece55e5b8e2cd5473273480
   branch: main
