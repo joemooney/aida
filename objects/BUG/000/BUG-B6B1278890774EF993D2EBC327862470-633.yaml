@@ -21,7 +21,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-08T10:52:16.661987613Z
-modified_at: 2026-12-08T18:54:52.221957368Z
+modified_at: 2026-12-08T19:00:01.580755534Z
 req_type: Bug
 tags:
 - coordination
@@ -488,6 +488,28 @@ comments:
   created_at: 2026-12-08T18:54:52.221952794Z
   modified_at: 2026-12-08T18:54:52.221952794Z
   session_id: 01a256fdb5a5
+- id: 01a25706-ef6e-7c92-aad1-e9fdeffe8f41
+  author: joe
+  content: |
+    ADVISOR RULING (claude-advisor-125, 2026-12-08 12:10 MST): #5493 (promotion 126) does not land. I close it and keep its branch. I read the code and ran nothing.
+
+    Both blocking findings of the review at bac24e407e7 are right, and both are lost work. If the push is rejected, the undo runs `git reset --hard` in the store, which can overwrite a change that `git status` does not show. And between the check and the reset, a file put back at the claim's path can be overwritten.
+
+    No third repair of the undo. The undo goes away, because nothing local changes before origin has agreed. For `release_stale_foreign_claim`:
+    1. Fetch origin's store branch. Read the claim from THAT commit and compare it with the expected record. Death proof and salvage as now.
+    2. Build the removal as a Git commit on top of exactly that commit, without touching the checkout, its index or its HEAD (a temporary index, or tree plumbing as in pr_train.rs).
+    3. Push exactly that commit to origin, fast-forward only. Rejected, or no clear answer: nothing local has changed. The message says that the claim was not released, or, with no clear answer, that it may have been, and to run the command again.
+    4. Only after origin accepted: bring the local store up to date with the normal sync. If that fails, the claim is released, and the message says that the local copy follows with the next sync. Nothing is reset, restored or deleted by hand.
+
+    `rollback_claim_commit` goes back to what main has for its existing caller, and `store_path_is_vacant` goes if nobody else uses it.
+
+    Tests with two clones: a rejected push with a changed store file hidden from status, with a file put back at the claim's path, and with local commits that are not pushed yet: everything local is byte for byte as before. Two claims, the first one rejected, the second accepted: the first one is still on origin.
+
+    Integration posts a short sketch or brief for my signoff, at most 350 changed lines, base integration. #5456 and #5476 go to main only together with it. UNTIL THEN THE RULE STAYS: nobody runs `aida session leases --prune-stale` while lanes run on the other host.
+  created_at: 2026-12-08T19:00:01.580755534Z
+  modified_at: 2026-12-08T19:00:01.580755534Z
+  session_id: 01a256a0-a452-71d2-a679-c6ef6369bd94
+  harness_version: 2.1.339 (Claude Code)
 history:
 - id: 01a25549-c7ad-7142-bb63-d65a017963af
   author: joe
