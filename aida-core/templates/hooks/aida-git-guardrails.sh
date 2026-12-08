@@ -572,7 +572,8 @@ literal_rm_targets() {
             else if (!paths && value == "--") paths = 1
             else if (!paths && value ~ /^--/) {
                 if (value == "--recursive") recursive = 1
-                else if (value !~ /^--(force|verbose|dir|no-preserve-root)$/) state = "other"
+                else if (value == "--no-preserve-root") root = 1
+                else if (value !~ /^--(force|verbose|dir)$/) state = "other"
             } else if (!paths && value ~ /^-./) {
                 if (value !~ /^-[rRfvd]+$/) state = "other"
                 else if (value ~ /[rR]/) recursive = 1
@@ -581,8 +582,9 @@ literal_rm_targets() {
         start = expand = 0; token = ""
     }
     function segment() {
-        if (state == "rm" && recursive) result = result targets
-        state = targets = ""; recursive = paths = nongroup = 0
+        # "!" or "-" comes first: whether this rm also deletes the filesystem root.
+        if (state == "rm" && recursive && targets) result = result (root ? "!" : "-") sep targets
+        state = targets = ""; recursive = paths = nongroup = root = 0
     }
     { text = text (NR == 1 ? "" : "\n") $0 }
     END {
@@ -639,7 +641,7 @@ literal_rm_targets() {
 
 check_recursive_checkout_delete() (
     set +u  # Bash 3.2 treats empty arrays as unset.
-    local words sep=$'\034' cwd project= main_root= record repo path candidate temp home worker timer evidence first=1
+    local words sep=$'\034' cwd project= main_root= record repo path candidate temp home worker timer evidence first=1 root=- last
     local -a temps=() registered=() searches=()
     physical_dir() { CDPATH= cd -P -- "$1" 2>/dev/null && printf '%s\034' "$PWD"; }
     inside() { [[ "$1" == "$2" || "$1" == "${2%/}/"* ]]; }
@@ -683,6 +685,8 @@ check_recursive_checkout_delete() (
         project=$(git -C "$cwd" rev-parse --show-toplevel 2>/dev/null && printf '%s' "$sep") || project=
         project=${project%$'\n'"$sep"}
         while IFS= read -r -d '' record; do
+            # Only the first record can be bare: a repository without checked-out files.
+            [[ "$record" == bare ]] && main_root=
             [[ "$record" == 'worktree '* ]] || continue
             repo=${record#worktree }
             if (( first )); then
@@ -702,9 +706,16 @@ check_recursive_checkout_delete() (
             ! inside "${home%"$sep"}" "$temp"; then temps+=("$temp"); fi
     fi
     while IFS= read -r -d "$sep" path; do
+        [[ "$path" == [-!] ]] && { root=$path; continue; }
+        # rm skips a path ending in . or .., and normally the filesystem root. It
+        # still deletes the other paths. trace:TASK-4341 | ai:claude
+        last=$path
+        while [[ "$last" == */ ]]; do last=${last%/}; done
+        [[ "${last##*/}" == . || "${last##*/}" == .. ]] && continue
+        [[ "$root" == - && "$path" -ef / ]] && continue
         [[ -d "$path" && ! -L "$path" ]] || continue
         case ${path##*/} in
-            ""|.|..) candidate=$(physical_dir "$path") || continue; candidate=${candidate%"$sep"} ;;
+            "") candidate=$(physical_dir "$path") || continue; candidate=${candidate%"$sep"} ;;
             *) candidate=$(physical_dir "${path%/*}/") || continue
                candidate=${candidate%"$sep"}; candidate=${candidate%/}/${path##*/} ;;
         esac
