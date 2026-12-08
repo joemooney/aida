@@ -18,7 +18,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T20:38:21.516672412Z
-modified_at: 2026-12-08T03:19:35.259984535Z
+modified_at: 2026-12-08T03:43:10.127052844Z
 req_type: Task
 relationships:
 - rel_type: Child
@@ -46,6 +46,25 @@ comments:
   modified_at: 2026-12-08T02:08:51.112489720Z
   session_id: 01a25334-a0fc-70f3-b362-b2185fd5e1e9
   harness_version: 2.1.339 (Claude Code)
+- id: 01a253bf-8577-7932-a0ad-96d63337747e
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: f4f967067e7b58b6cee3b88e60532c0f8fc0ad7b. The merge-base diff is empty in this native seat. I reviewed the uncommitted 200-line patch and checked for untracked additions.
+
+    - Proof paths (story AC5) [evidence: behavioral-test]. aida-cli-lib/src/gate/train_ci.rs:97 classifies exact basenames, the guard crate prefix and docs script extensions. The table at :113 exercises both sides and the near-miss names. Disabling each of the 12 added classes separately failed the isolated test. aida-cli-lib/src/tests/story_1888_gate_paths_tests.rs:3695 covers the workflow inventory and tracked manifests.
+    - Caller guard [evidence: behavioral-test]. aida-cli-lib/src/tests/story_1888_gate_paths_tests.rs:3610 exercises renamed imports, restricted visibility, groups, raw identifiers, trivia, and false-positive spellings. The production scan starts with an empty caller allowlist at :3658.
+    - Main CI reader [evidence: behavioral-test]. aida-cli-lib/src/main_ci_state.rs:97 and :114 fail closed on contradictory Build status and nameless shard steps. The recorded fixtures at :176 cover both errors and keep their existing call counts. The walk at :151 consumes only the required first-parent commits and the fixture includes a run 201 commits back. The manual process-group probe stopped a long-running producer.
+    - Slice 2 display and later train use are outside the signed-off slice.
+
+    The adversarial pass checked case-sensitive Git path matches, raw Rust identifiers, comments and string literals, JSON step names, zero and multiple candidates, all runs on the final commit, unmatched SHAs, and cleanup on early stop. The changed gate path can only request train CI for more paths. The caller check is test-only, and the reader has no production entry point in this slice. No grant, lease, mandate or transport boundary is modified. The streaming process uses Linux coreutils timeout. Other CI inputs outside the approved path list include proto/aida.proto and aida-cli/tests/bug_1934_bwrap_presenter.rs.
+
+    The first integrated run found invalid line-based stripping and unavailable Git index access in the lane. The patch now uses parsed test regions and a workspace-member fallback. The revised scanner passed the import table and all six candidate production sources in an isolated harness. The inventory harness passed with Git and with simulated Git failure. Formatting, the 372-test ratchet inventory, the seven structural selection tests, and the 56 dependency-light guards passed. Final lane verification is in progress.
+  created_at: 2026-12-08T03:43:10.127052844Z
+  modified_at: 2026-12-08T03:43:10.127052844Z
+  session_id: 01a253a80508
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a2523c-d419-78d3-b393-de95fad48d35
   author: joe
