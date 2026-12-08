@@ -21,10 +21,11 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T19:44:05.519431629Z
-modified_at: 2026-12-08T18:29:03.122894334Z
+modified_at: 2026-12-08T18:43:17.710847639Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:0bf2087f
+- deferred-comment:finding-hash:33022d41
 - deferred-comment:finding-hash:36a02c76
 - deferred-comment:finding-hash:36e15833
 - deferred-comment:finding-hash:52e94837
@@ -960,6 +961,18 @@ comments:
   content: Reference merge `6d73d50607cc2e0505adbcf861166a53bf98ff52` left unfinished work with no lease or open PR; returned to Approved.
   created_at: 2026-12-08T16:58:19.472948086Z
   modified_at: 2026-12-08T16:58:19.472948086Z
+- id: 01a256f7-9c4e-7300-ade2-d27a72fe32b7
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:33022d41
+
+    from-review:PR-5492
+    Reviewed sha: fb7292fa26e927aec31a49e1f53385ffd1ad093d
+
+    F2. aida-cli-lib/src/mailbox_wake_run_tests.rs:296–308. The new one-shot call runs synchronously before the 20-second deadline is set. If one-shot mode stops returning, such as after a regression that bypasses the once return at mailbox_wake_run.rs:654–656, the isolated runner waits in Command::output with no timeout and this fixture hangs instead of failing. Put the one-shot phase under a parent-enforced child deadline as well.
+  created_at: 2026-12-08T18:43:17.710843489Z
+  modified_at: 2026-12-08T18:43:17.710843489Z
+  session_id: 01a256f50ab9
 history:
 - id: 01a2520a-4bc9-7cc0-80ed-769fcabd94b7
   author: joe
