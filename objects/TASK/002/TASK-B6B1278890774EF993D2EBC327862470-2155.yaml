@@ -17,7 +17,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-08T11:09:07.181395371Z
-modified_at: 2026-12-08T20:29:54.773703920Z
+modified_at: 2026-12-08T20:37:54.953955265Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:16c4ab0b
@@ -279,6 +279,18 @@ comments:
   created_at: 2026-12-08T20:29:54.773703920Z
   modified_at: 2026-12-08T20:29:54.773703920Z
   session_id: 01a25713-bcbd-7133-ae6f-6c511974a773
+  harness_version: 2.1.339 (Claude Code)
+- id: 01a25760-8db1-7c93-ab5a-7ae24f4035e6
+  author: joe
+  content: |-
+    ADVISOR CORRECTION 2026-12-08 13:40 MST, #5480 at c146eaffe48 (TASK-4363). This replaces my ruling of 13:29.
+
+    I cleared the hold at 13:36 and put it back minutes later; nothing was merged. The clear was a mistake. The operator's ruling of 2026-12-07 06:09 covers only PRs whose findings are all minor. The second finding is a regression against main: the repair job inherits a blocked SIGHUP, so a repair check whose own child must react to SIGHUP fails and the repair stays uncommitted.
+
+    The PR does not go into integration over the refusal. Its one fix round is used, so the operator decides whether it gets one more small correction (at most 80 lines, two tests), followed by an independent review. Until then: prepare locally, push nothing.
+  created_at: 2026-12-08T20:37:54.953955265Z
+  modified_at: 2026-12-08T20:37:54.953955265Z
+  session_id: 01a2575e-5e7a-7732-b417-93854e14fdd5
   harness_version: 2.1.339 (Claude Code)
 history:
 - id: 01a25558-b6d6-78a2-9b71-d67f695481b5
