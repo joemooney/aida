@@ -1,0 +1,35 @@
+id: 01a256b2-b643-73b3-aa6c-5ab296e0c74d
+spec_id: STORY-b6b1278890774ef993d2ebc327862470-960
+title: 'Review engine: Record complete run provenance (AIDA build SHA, Finder/Challenger flags & CodeGraph status) in JSON and SARIF outputs'
+description: |-
+  ## Problem
+  `aida review prepare --json` and SARIF `runs[0].properties.aidaTelemetry` currently omit the AIDA build/git SHA, full resolved invocation configuration (`--effort`, `--model`, `--second-finder`, `--second-finder-effort`, `--follow-up`, `--challenger-effort`, `--challenger-model`), and whether trusted CodeGraph AST enrichment was active or why it was skipped (e.g. same checkout vs. detached worktree). As a result, benchmark and production review artifacts are not self-describing and cannot be reliably reproduced from the saved output alone.
+
+  ## Acceptance
+  1. `aida review prepare --json` includes an additive `run_provenance` object containing:
+     - `aida_version` and `aida_git_sha` (compiled build identity)
+     - `confinement_mode` (e.g. `bwrap-zero-tool` vs custom runner)
+     - `finder`: `{ agent, effort, model, program }`
+     - `second_finder`: optional `{ agent, effort, model, program }`
+     - `follow_up`: boolean
+     - `adversarial`: `{ enabled, challenger_agent, challenger_effort, challenger_model, challenger_program }`
+     - `codegraph`: `{ active, status }` where `status` distinguishes `trusted_primary_worktree`, `trusted_user_config`, `disabled_flag`, `skipped_same_checkout`, and `not_found` (never leaking credentials or raw ambient env vars).
+  2. SARIF `runs[0].properties.aidaTelemetry` mirrors the non-secret `run_provenance` summary while preserving backward compatibility with existing `agent` / `finder_agent` fields.
+  3. Unit tests verify `run_provenance` across single-finder, dual-finder, adversarial, `--follow-up`, `--no-codegraph`, and same-checkout vs. linked-worktree CodeGraph runs, and confirm no secret or env-var leakage.
+status: Draft
+priority: High
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-08T17:28:02.371748446Z
+modified_at: 2026-12-08T17:28:02.371748446Z
+req_type: Story
+tags:
+- area:review-engine
+- area:review-workbench
+filed_at:
+  code_sha: d709247438d02f945784acafd6f5dbb32c74ce18
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: d709247438d
+  vendor: antigravity
