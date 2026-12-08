@@ -21,7 +21,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T14:42:57.380689577Z
-modified_at: 2026-12-08T21:46:15.690759932Z
+modified_at: 2026-12-08T21:47:24.520396250Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:03ae450d
@@ -591,6 +591,24 @@ comments:
   created_at: 2026-12-08T21:46:15.690756648Z
   modified_at: 2026-12-08T21:46:15.690756648Z
   session_id: 01a2579c6cc5
+- id: 01a257a0-2ca6-7532-ac91-2ee81fda559b
+  author: joe
+  content: |-
+    ADVISOR RULING 2026-12-08 14:58 MST, #5474 at d9537cbfdd8 (TASK-4350 slice 3a). It may be merged into integration on the operator's ruling of 2026-12-07 06:09 (every finding at this head is minor), NOT on an approval: the independent review asked for changes. I read the findings and the code they name; I ran nothing myself.
+
+    The blocking finding: if the main watch's own journal can't be read, the report stops before it looks at the current red, although it needs that journal only to close an old one. On main the current red would still be reported. That is right. It is minor because the report is off by default (fix_item = "off"), it is switched on on neither of our hosts, and nothing acts on it: no landing, fix or deletion depends on it.
+
+    Binding for slice 3b, which must be on main before anyone sets fix_item = "report" or watch_host:
+    1. An unreadable watch journal does not stop the report on the current red. "Count unknown" is kept apart from zero and from an old state file. Test: journal unreadable, malformed and over the limit, with two failures of the same check.
+    2. Without a usable commit time, the duration ends when the report first noticed the end, not when it proved it.
+    3. The message says whether the current red was reported and only an old one could not be closed.
+    The cap of slice 3b rises from 280 to 360 lines for this.
+
+    Deferred: Git grafts can make a commit look unreachable. Main accepts such an end with no proof at all.
+  created_at: 2026-12-08T21:47:24.520396250Z
+  modified_at: 2026-12-08T21:47:24.520396250Z
+  session_id: 01a25789-70f8-7923-9ca0-58a6ec13e4e7
+  harness_version: 2.1.339 (Claude Code)
 history:
 - id: 01a250f6-2c6c-7c90-85fe-c6d6b66c080c
   author: joe
