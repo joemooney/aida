@@ -1,5 +1,6 @@
 id: 01a25788-20af-7600-aa1d-082694ba90f3
 spec_id: STORY-b6b1278890774ef993d2ebc327862470-973
+agreed_id: STORY-3760
 title: 'Review PR-5509: [AI:claude] fix(autobuild): wait for free memory before building (TASK-HOME-2163)'
 description: |
   Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `(no-sess`) for branch `task-2163-autobuild-memory`.
@@ -34,6 +35,12 @@ history:
   author: joe
   timestamp: 2026-12-08T21:21:33.120800094Z
   session_id: 01a2575e-5e7a-7732-b417-93854e14fdd5
+  harness_version: 2.1.339 (Claude Code)
+  changes: []
+- id: 01a2579f-90a9-7561-9c5e-a349e0ab17d6
+  author: joe
+  timestamp: 2026-12-08T21:46:44.777406174Z
+  session_id: 01a25789-70f8-7923-9ca0-58a6ec13e4e7
   harness_version: 2.1.339 (Claude Code)
   changes: []
 filed_at:

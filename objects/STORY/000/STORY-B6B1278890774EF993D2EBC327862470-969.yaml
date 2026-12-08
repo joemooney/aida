@@ -1,5 +1,6 @@
 id: 01a2572e-562a-7fe2-ac4a-d7511e685634
 spec_id: STORY-b6b1278890774ef993d2ebc327862470-969
+agreed_id: STORY-3776
 title: 'Review PR-5501: [AI:claude] fix(hooks): the checkout guard allows folders that build tools fill with clones (Refs TASK-4341)'
 description: |
   Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `(no-sess`) for branch `task-4341-tool-folders`.
@@ -70,6 +71,12 @@ history:
   - field_name: implementation_info
     old_value: '{"implemented":false,"completed_at":"2026-12-08T20:02:38.955953891Z"}'
     new_value: '{"implemented":false,"completed_at":"2026-12-08T20:01:16.013471756Z"}'
+- id: 01a2579f-9a45-75f3-ba80-041e1b66b3aa
+  author: joe
+  timestamp: 2026-12-08T21:46:47.237688373Z
+  session_id: 01a25789-70f8-7923-9ca0-58a6ec13e4e7
+  harness_version: 2.1.339 (Claude Code)
+  changes: []
 filed_at:
   code_sha: c27a7860952452dbb0656691ab5c4579042a0bf4
   branch: task-4341-tool-folders

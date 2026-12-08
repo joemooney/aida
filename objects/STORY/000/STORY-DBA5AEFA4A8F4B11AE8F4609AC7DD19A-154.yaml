@@ -1,5 +1,6 @@
 id: 01a25663-7b93-7823-86fb-fb0d931703cd
 spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-154
+agreed_id: STORY-3771
 title: 'Review PR-5477: [AI:codex] fix(codex): show the publish command only for a claimed worktree, with its spec (Refs STORY-3665)'
 description: |
   Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a2562b`) for branch `story-930-claimed-publish`.
@@ -54,6 +55,12 @@ history:
   - field_name: status
     old_value: Draft
     new_value: Completed
+- id: 01a2579f-975b-7ba3-a39c-a22ef5d1af59
+  author: joe
+  timestamp: 2026-12-08T21:46:46.491243883Z
+  session_id: 01a25789-70f8-7923-9ca0-58a6ec13e4e7
+  harness_version: 2.1.339 (Claude Code)
+  changes: []
 filed_at:
   code_sha: 4a406eb9ddab1e8e848b5db84ed5ebd10caafefb
   branch: main

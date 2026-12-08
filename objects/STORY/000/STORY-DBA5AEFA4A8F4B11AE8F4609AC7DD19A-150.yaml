@@ -1,5 +1,6 @@
 id: 01a2561c-27ea-7872-830e-e66db2358200
 spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-150
+agreed_id: STORY-3766
 title: 'Review PR-5468: [AI:codex] docs(review): check a partial PR''s spec status and name both ways findings are deferred (Refs TASK-4337)'
 description: |
   Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a255f3`) for branch `task-4337-reviewer-wording`.
@@ -69,6 +70,12 @@ history:
   - field_name: implementation_info
     old_value: '{"implemented":false,"completed_at":"2026-12-08T15:31:30.484666524Z"}'
     new_value: '{"implemented":false,"completed_at":"2026-12-08T15:30:44.021420678Z"}'
+- id: 01a2579f-9443-7ff0-a05a-ecf45c019cab
+  author: joe
+  timestamp: 2026-12-08T21:46:45.699807820Z
+  session_id: 01a25789-70f8-7923-9ca0-58a6ec13e4e7
+  harness_version: 2.1.339 (Claude Code)
+  changes: []
 filed_at:
   code_sha: 69550f8d7701dc64af50e3c47b7af3d539664765
   branch: main

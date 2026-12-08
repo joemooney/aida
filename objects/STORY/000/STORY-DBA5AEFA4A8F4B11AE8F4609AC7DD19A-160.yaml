@@ -1,5 +1,6 @@
 id: 01a256cb-cc47-7d53-abef-78a4e7efcdc5
 spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-160
+agreed_id: STORY-3777
 title: 'Review PR-5486: [AI:codex] fix(gate): never leave a changed submodule out of protected-path checks (Refs BUG-2900)'
 description: |
   Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a25683`) for branch `bug-2900-submodule-paths`.
@@ -50,6 +51,12 @@ history:
   - field_name: status
     old_value: Draft
     new_value: Completed
+- id: 01a2579f-9adc-7021-8aa6-4cdd657033b1
+  author: joe
+  timestamp: 2026-12-08T21:46:47.388887288Z
+  session_id: 01a25789-70f8-7923-9ca0-58a6ec13e4e7
+  harness_version: 2.1.339 (Claude Code)
+  changes: []
 filed_at:
   code_sha: a8557bf1bc82cc307c3f6acd83af026768989582
   branch: main

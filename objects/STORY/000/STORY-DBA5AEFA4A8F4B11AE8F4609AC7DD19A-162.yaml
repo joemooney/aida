@@ -1,5 +1,6 @@
 id: 01a256dd-eaf4-7192-a703-3f832406b021
 spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-162
+agreed_id: STORY-3769
 title: 'Review PR-5488: [AI:codex] fix(pr): emergency land of a refused PR needs the operator at a terminal (Refs TASK-4274)'
 description: |
   Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a25691`) for branch `task-4274-refused-prs`.
@@ -36,6 +37,12 @@ history:
   author: dirtlab
   timestamp: 2026-12-08T18:16:12.113726229Z
   session_id: 01a25691aca8
+  changes: []
+- id: 01a2579f-960e-7753-a7d7-2bf81cd79f0c
+  author: joe
+  timestamp: 2026-12-08T21:46:46.158808321Z
+  session_id: 01a25789-70f8-7923-9ca0-58a6ec13e4e7
+  harness_version: 2.1.339 (Claude Code)
   changes: []
 filed_at:
   code_sha: 89b008afb501b50c8e61e7fd5e15de0df1121f84

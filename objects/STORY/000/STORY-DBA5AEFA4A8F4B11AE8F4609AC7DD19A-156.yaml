@@ -1,5 +1,6 @@
 id: 01a25684-3dc2-7db0-acd2-f486e00d68ce
 spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-156
+agreed_id: STORY-3779
 title: 'Review PR-5479: [AI:codex] feat(lane): name who is told when a lane produces no work (Refs TASK-3978)'
 description: |
   Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a2564d`) for branch `task-3978-no-work-recipient`.
@@ -50,6 +51,12 @@ history:
   - field_name: status
     old_value: Draft
     new_value: Completed
+- id: 01a2579f-9bea-7ed2-8da9-a68ffa17f676
+  author: joe
+  timestamp: 2026-12-08T21:46:47.658622597Z
+  session_id: 01a25789-70f8-7923-9ca0-58a6ec13e4e7
+  harness_version: 2.1.339 (Claude Code)
+  changes: []
 filed_at:
   code_sha: fbf13db29b510fba2a52ed9817df0f6ba7583022
   branch: main

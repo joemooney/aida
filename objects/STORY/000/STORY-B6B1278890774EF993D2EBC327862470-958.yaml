@@ -1,5 +1,6 @@
 id: 01a25644-787c-71e0-a9a4-7ac658dec165
 spec_id: STORY-b6b1278890774ef993d2ebc327862470-958
+agreed_id: STORY-3740
 title: 'Review PR-5473: [AI:claude] chore(integration): mail addresses that reach the agent, gate checks without a shallow file [promotion 123b] (Refs TASK-4334 BUG-2841)'
 description: |
   Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a1d5e4`) for branch `promote/integration-123b`.
@@ -67,6 +68,12 @@ history:
   - field_name: status
     old_value: Draft
     new_value: Completed
+- id: 01a2579f-84d7-7070-8d14-9829035188ac
+  author: joe
+  timestamp: 2026-12-08T21:46:41.751629688Z
+  session_id: 01a25789-70f8-7923-9ca0-58a6ec13e4e7
+  harness_version: 2.1.339 (Claude Code)
+  changes: []
 filed_at:
   code_sha: 74e9bc25d408a2a50b37f4fac1683e5229a2b890
   branch: integration

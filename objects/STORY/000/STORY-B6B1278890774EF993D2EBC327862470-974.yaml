@@ -1,5 +1,6 @@
 id: 01a2578e-6262-7d91-951c-ba51cbccc844
 spec_id: STORY-b6b1278890774ef993d2ebc327862470-974
+agreed_id: STORY-3753
 title: 'Review PR-5510: [AI:claude] chore(integration): agents can''t delete a Git checkout by its full path [promotion 127b] (Refs TASK-4341)'
 description: |
   Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a1d5e4`) for branch `promote/integration-127b`.
@@ -51,6 +52,12 @@ history:
   - field_name: status
     old_value: Draft
     new_value: Rejected
+- id: 01a2579f-8c90-7b20-a35a-8529848f72b8
+  author: joe
+  timestamp: 2026-12-08T21:46:43.728701972Z
+  session_id: 01a25789-70f8-7923-9ca0-58a6ec13e4e7
+  harness_version: 2.1.339 (Claude Code)
+  changes: []
 filed_at:
   code_sha: eb75f464540c7a2db0f94d40f3d462af624a3d39
   branch: integration

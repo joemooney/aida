@@ -1,5 +1,6 @@
 id: 01a256b2-cd0c-7541-9f99-3fb064138a38
 spec_id: STORY-b6b1278890774ef993d2ebc327862470-961
+agreed_id: STORY-3761
 title: 'Review PR-5483: [AI:claude] chore(integration): held PRs'' file lists can''t be shortened, clearer reviewer instructions [promotion 124b] (Refs BUG-2841 TASK-4337)'
 description: |
   Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a1d5e4`) for branch `promote/integration-124b`.
@@ -82,6 +83,12 @@ history:
   - field_name: implementation_info
     old_value: '{"implemented":false,"completed_at":"2026-12-08T18:03:14.431763400Z"}'
     new_value: '{"implemented":false,"completed_at":"2026-12-08T18:02:46.076499664Z"}'
+- id: 01a2579f-9137-7133-9df7-59ecc6d0ec04
+  author: joe
+  timestamp: 2026-12-08T21:46:44.919073645Z
+  session_id: 01a25789-70f8-7923-9ca0-58a6ec13e4e7
+  harness_version: 2.1.339 (Claude Code)
+  changes: []
 filed_at:
   code_sha: 71be2afcb00f8b733ad6d32f7ccbbc74b968fd81
   branch: integration

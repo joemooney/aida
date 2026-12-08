@@ -1,5 +1,6 @@
 id: 01a2561e-56fc-7460-ad73-312f65329be0
 spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-151
+agreed_id: STORY-3774
 title: 'Review PR-5469: [AI:codex] fix(coordination): keep checkout paths out of lock refusals (Refs TASK-4339)'
 description: |
   Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a255f6`) for branch `task-4339-lock-kind`.
@@ -50,6 +51,12 @@ history:
   - field_name: status
     old_value: Draft
     new_value: Completed
+- id: 01a2579f-9932-79d2-abcf-11b39560cbca
+  author: joe
+  timestamp: 2026-12-08T21:46:46.962886119Z
+  session_id: 01a25789-70f8-7923-9ca0-58a6ec13e4e7
+  harness_version: 2.1.339 (Claude Code)
+  changes: []
 filed_at:
   code_sha: 69550f8d7701dc64af50e3c47b7af3d539664765
   branch: main

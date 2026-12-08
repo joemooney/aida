@@ -1,5 +1,6 @@
 id: 01a2579a-5b42-7cd1-83b6-fda01881421a
 spec_id: STORY-b6b1278890774ef993d2ebc327862470-975
+agreed_id: STORY-3754
 title: 'Review PR-5512: [AI:claude] chore(integration): no live binary when the landing policy can''t be read, lock refusals keep checkout paths private [promotion 128] (Refs TASK-4339 TASK-b6b1278890774ef993d'
 description: |
   Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a1d5e4`) for branch `promote/integration-128`.
@@ -48,6 +49,12 @@ history:
   author: joe
   timestamp: 2026-12-08T21:41:54.833912813Z
   session_id: 01a25786-5627-7cb0-ad9d-58f5c95f4d48
+  harness_version: 2.1.339 (Claude Code)
+  changes: []
+- id: 01a2579f-8d4d-7681-ba2a-fbe37b7b53b3
+  author: joe
+  timestamp: 2026-12-08T21:46:43.917814273Z
+  session_id: 01a25789-70f8-7923-9ca0-58a6ec13e4e7
   harness_version: 2.1.339 (Claude Code)
   changes: []
 filed_at:

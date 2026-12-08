@@ -1,5 +1,6 @@
 id: 01a256b2-b643-73b3-aa6c-5ab296e0c74d
 spec_id: STORY-b6b1278890774ef993d2ebc327862470-960
+agreed_id: STORY-3765
 title: 'Review engine: Record complete run provenance (AIDA build SHA, Finder/Challenger flags & CodeGraph status) in JSON and SARIF outputs'
 description: |-
   ## Problem
@@ -49,6 +50,12 @@ history:
   - field_name: status
     old_value: Draft
     new_value: Approved
+- id: 01a2579f-93a2-7892-b74d-db24c5cddae2
+  author: joe
+  timestamp: 2026-12-08T21:46:45.538249417Z
+  session_id: 01a25789-70f8-7923-9ca0-58a6ec13e4e7
+  harness_version: 2.1.339 (Claude Code)
+  changes: []
 filed_at:
   code_sha: d709247438d02f945784acafd6f5dbb32c74ce18
   branch: main

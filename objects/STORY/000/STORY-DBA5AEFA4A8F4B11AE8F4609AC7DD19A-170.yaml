@@ -1,5 +1,6 @@
 id: 01a25790-2b86-7842-a488-659ee3b90f93
 spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-170
+agreed_id: STORY-3759
 title: 'Review PR-5511: [AI:codex] fix(launch): an unreadable project config no longer counts as no setting (Refs TASK-b6b1278890774ef993d2ebc327862470-2162)'
 description: |
   Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a25760`) for branch `task-2162-unreadable-config`.
@@ -36,6 +37,12 @@ history:
   author: dirtlab
   timestamp: 2026-12-08T21:30:48.904143707Z
   session_id: 01a25760aa6b
+  changes: []
+- id: 01a2579f-9027-7a12-9247-2a3b6a7952fd
+  author: joe
+  timestamp: 2026-12-08T21:46:44.647029616Z
+  session_id: 01a25789-70f8-7923-9ca0-58a6ec13e4e7
+  harness_version: 2.1.339 (Claude Code)
   changes: []
 filed_at:
   code_sha: 9e15aa8b27e23e6d37a0e0b6f5de1d8be0c763da

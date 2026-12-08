@@ -1,5 +1,6 @@
 id: 01a25747-f8d7-7462-b2b3-4917800c10a9
 spec_id: STORY-b6b1278890774ef993d2ebc327862470-971
+agreed_id: STORY-3743
 title: 'Review PR-5505: [AI:claude] chore(integration): refuse recursive deletes of Git checkouts by their full path [promotion 127] (Refs TASK-4341)'
 description: |
   Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a1d5e4`) for branch `promote/integration-127`.
@@ -67,6 +68,12 @@ history:
   - field_name: status
     old_value: Draft
     new_value: Rejected
+- id: 01a2579f-86b0-7ce0-a361-d9bd9b6181a4
+  author: joe
+  timestamp: 2026-12-08T21:46:42.224921303Z
+  session_id: 01a25789-70f8-7923-9ca0-58a6ec13e4e7
+  harness_version: 2.1.339 (Claude Code)
+  changes: []
 filed_at:
   code_sha: 08d49777e8f9107d6346040fb00186a1c71ebddc
   branch: integration

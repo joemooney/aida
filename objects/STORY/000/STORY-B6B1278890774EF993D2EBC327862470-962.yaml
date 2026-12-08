@@ -1,5 +1,6 @@
 id: 01a256b3-173b-77a1-9152-eaea76dcc4f7
 spec_id: STORY-b6b1278890774ef993d2ebc327862470-962
+agreed_id: STORY-3758
 title: 'Review engine: Deterministic manifest-vs-lockfile consistency summary for excluded lockfiles'
 description: |-
   ## Problem
@@ -39,6 +40,13 @@ comments:
   modified_at: 2026-12-08T17:31:24.003837239Z
   session_id: 01a256a0-a452-71d2-a679-c6ef6369bd94
   harness_version: 2.1.339 (Claude Code)
+history:
+- id: 01a2579f-8f9b-7493-a3d6-16b68317404b
+  author: joe
+  timestamp: 2026-12-08T21:46:44.507575186Z
+  session_id: 01a25789-70f8-7923-9ca0-58a6ec13e4e7
+  harness_version: 2.1.339 (Claude Code)
+  changes: []
 filed_at:
   code_sha: d709247438d02f945784acafd6f5dbb32c74ce18
   branch: main

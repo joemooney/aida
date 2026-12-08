@@ -1,5 +1,6 @@
 id: 01a25705-faf5-79a2-b633-882e7c0cfdd0
 spec_id: STORY-b6b1278890774ef993d2ebc327862470-966
+agreed_id: STORY-3755
 title: 'Review PR-5495: [AI:claude] chore(integration): merges need a readable landing policy, submodule changes stay visible [promotion 125b] (Refs TASK-4355 TASK-4358 BUG-2900)'
 description: |
   Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a1d5e4`) for branch `promote/integration-125b`.
@@ -75,6 +76,12 @@ history:
   - field_name: status
     old_value: Draft
     new_value: Rejected
+- id: 01a2579f-8dfb-73b2-8b9b-e098c7f9fadf
+  author: joe
+  timestamp: 2026-12-08T21:46:44.091070543Z
+  session_id: 01a25789-70f8-7923-9ca0-58a6ec13e4e7
+  harness_version: 2.1.339 (Claude Code)
+  changes: []
 filed_at:
   code_sha: 2ebafd8b8181b9d269ed6fc2ed0c68f029b83ceb
   branch: integration

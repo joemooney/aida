@@ -1,5 +1,6 @@
 id: 01a2574f-b2f3-7ff0-8ff2-c83e47159264
 spec_id: TASK-b6b1278890774ef993d2ebc327862470-2162
+agreed_id: TASK-4366
 title: 'Trusted config S4: launches don''t treat an unreadable project config as no setting'
 description: |
   Slice S4 of the trusted-config sketch on BUG-2841 (sketch of 2026-12-08 01:46, ruling of 01:55, Q4).
@@ -118,6 +119,12 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a2579f-9f08-7e71-b6f6-69417e97c42b
+  author: joe
+  timestamp: 2026-12-08T21:46:48.456935619Z
+  session_id: 01a25789-70f8-7923-9ca0-58a6ec13e4e7
+  harness_version: 2.1.339 (Claude Code)
+  changes: []
 filed_at:
   code_sha: 7e529fa4a2aa60421157b131fbb208bc57cc83ad
   branch: integration

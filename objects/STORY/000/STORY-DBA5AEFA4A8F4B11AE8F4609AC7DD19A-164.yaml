@@ -1,5 +1,6 @@
 id: 01a256fb-4b38-77e2-a025-25088678ab66
 spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-164
+agreed_id: STORY-3770
 title: 'Review PR-5494: [AI:codex] fix(node): give recovery advice that works after a failed label push (Refs BUG-2876)'
 description: |
   Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a256d4`) for branch `bug-2876-recovery-advice`.
@@ -54,6 +55,12 @@ history:
   - field_name: status
     old_value: Draft
     new_value: Completed
+- id: 01a2579f-96bf-75d2-9a3e-32152cd1d464
+  author: joe
+  timestamp: 2026-12-08T21:46:46.335301163Z
+  session_id: 01a25789-70f8-7923-9ca0-58a6ec13e4e7
+  harness_version: 2.1.339 (Claude Code)
+  changes: []
 filed_at:
   code_sha: 9555b11c2b4473aabea901a596254aedf5083de5
   branch: main

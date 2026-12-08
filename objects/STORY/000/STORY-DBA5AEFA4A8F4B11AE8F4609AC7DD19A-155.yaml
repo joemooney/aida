@@ -1,5 +1,6 @@
 id: 01a2566d-bc60-7ef2-a129-e65267c96e08
 spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-155
+agreed_id: STORY-3750
 title: 'Review PR-5478: [AI:codex] fix(launch): a single wake-run pass does not count as the mail watcher (Refs TASK-4346)'
 description: |
   Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a25643`) for branch `task-4346-lasting-watcher`.
@@ -73,6 +74,12 @@ history:
   - field_name: implementation_info
     old_value: '{"implemented":false,"completed_at":"2026-12-08T16:54:46.973356816Z"}'
     new_value: '{"implemented":false,"completed_at":"2026-12-08T16:54:27.657238906Z"}'
+- id: 01a2579f-8adb-7592-8136-5e97340fedc1
+  author: joe
+  timestamp: 2026-12-08T21:46:43.291092745Z
+  session_id: 01a25789-70f8-7923-9ca0-58a6ec13e4e7
+  harness_version: 2.1.339 (Claude Code)
+  changes: []
 filed_at:
   code_sha: 4a406eb9ddab1e8e848b5db84ed5ebd10caafefb
   branch: main

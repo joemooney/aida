@@ -1,5 +1,6 @@
 id: 01a25619-b2e7-7590-827b-60e9688b65af
 spec_id: STORY-b6b1278890774ef993d2ebc327862470-957
+agreed_id: STORY-3748
 title: 'Review PR-5467: [AI:claude] chore(integration): mail addresses that reach the agent, gate checks without a shallow file, prune-stale only with proof [promotion 123] (Refs TASK-4334 BUG-2841 BUG-2902)'
 description: |
   Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a1d5e4`) for branch `promote/integration-123`.
@@ -87,6 +88,12 @@ history:
   - field_name: status
     old_value: Draft
     new_value: Rejected
+- id: 01a2579f-89a7-7c52-a8be-fddd03beb463
+  author: joe
+  timestamp: 2026-12-08T21:46:42.983216312Z
+  session_id: 01a25789-70f8-7923-9ca0-58a6ec13e4e7
+  harness_version: 2.1.339 (Claude Code)
+  changes: []
 filed_at:
   code_sha: 0f6752a5758c75cd24718e68dd03c2d4bacce470
   branch: integration

@@ -1,5 +1,6 @@
 id: 01a25695-dda5-7811-8aed-26f6be03c160
 spec_id: TASK-b6b1278890774ef993d2ebc327862470-2161
+agreed_id: TASK-4364
 title: 'Trusted config S3: no live binary promotion when the landing policy can''t be read'
 description: |
   Slice S3 of the trusted-config sketch on BUG-2841 (sketch of 2026-12-08 01:46, ruling of 01:55), plus the deferred finding F2 of #5465.
@@ -132,6 +133,12 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a2579f-9dda-7903-b34c-b84a71dfec4c
+  author: joe
+  timestamp: 2026-12-08T21:46:48.154094783Z
+  session_id: 01a25789-70f8-7923-9ca0-58a6ec13e4e7
+  harness_version: 2.1.339 (Claude Code)
+  changes: []
 filed_at:
   code_sha: 7817aa206aab5b9520187f3243f88ae4271b23d5
   branch: integration

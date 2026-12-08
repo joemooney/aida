@@ -1,5 +1,6 @@
 id: 01a25718-e480-7a53-9322-c58cc388c4d9
 spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-167
+agreed_id: STORY-3768
 title: 'Review PR-5498: [AI:codex] feat(launch): a launch started by the launch loop records the person''s shell (Refs TASK-4360)'
 description: |
   Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a256e5`) for branch `task-2156-loop-creator`.
@@ -36,6 +37,12 @@ history:
   author: dirtlab
   timestamp: 2026-12-08T19:20:13.086258760Z
   session_id: 01a256e503e0
+  changes: []
+- id: 01a2579f-955b-74d0-8d01-07f8eef38558
+  author: joe
+  timestamp: 2026-12-08T21:46:45.979818405Z
+  session_id: 01a25789-70f8-7923-9ca0-58a6ec13e4e7
+  harness_version: 2.1.339 (Claude Code)
   changes: []
 filed_at:
   code_sha: 9555b11c2b4473aabea901a596254aedf5083de5

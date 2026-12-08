@@ -1,5 +1,6 @@
 id: 01a25715-317b-76c1-bfef-0d7854fdda08
 spec_id: STORY-b6b1278890774ef993d2ebc327862470-967
+agreed_id: STORY-3757
 title: 'Review PR-5489: [AI:antigravity] feat(review-ui): add line comments to PR preview, report_run_id Copy guard, and second-tab Save settlement (Refs STORY-HOME-924)'
 description: |
   Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `(no-sess`) for branch `story-home-924-pr2a2-preview`.
@@ -51,6 +52,12 @@ history:
   - field_name: status
     old_value: Approved
     new_value: Rejected
+- id: 01a2579f-8f15-70a3-a7ad-2c72d2812f20
+  author: joe
+  timestamp: 2026-12-08T21:46:44.373490769Z
+  session_id: 01a25789-70f8-7923-9ca0-58a6ec13e4e7
+  harness_version: 2.1.339 (Claude Code)
+  changes: []
 filed_at:
   code_sha: 9555b11c2b4473aabea901a596254aedf5083de5
   branch: main

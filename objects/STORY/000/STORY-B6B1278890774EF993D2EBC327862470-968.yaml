@@ -1,5 +1,6 @@
 id: 01a25722-9b23-7aa0-b4a5-a3691174fa06
 spec_id: STORY-b6b1278890774ef993d2ebc327862470-968
+agreed_id: STORY-3752
 title: 'Review PR-5500: [AI:claude] fix(coordination): call a checkout a seat only with proof of a linked worktree (Refs TASK-4339)'
 description: |
   Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `(no-sess`) for branch `task-4339-kind-proof`.
@@ -51,6 +52,12 @@ history:
   - field_name: status
     old_value: Draft
     new_value: Completed
+- id: 01a2579f-8bfe-7e80-ac73-04b9738dc464
+  author: joe
+  timestamp: 2026-12-08T21:46:43.582884227Z
+  session_id: 01a25789-70f8-7923-9ca0-58a6ec13e4e7
+  harness_version: 2.1.339 (Claude Code)
+  changes: []
 filed_at:
   code_sha: c2e3b91b4512d7f79f594477624fbbc3642ed610
   branch: task-4339-kind-proof

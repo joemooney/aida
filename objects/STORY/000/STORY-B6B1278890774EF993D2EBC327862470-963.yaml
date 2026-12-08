@@ -1,5 +1,6 @@
 id: 01a256df-09b6-78d0-bb85-f615d7aca7dd
 spec_id: STORY-b6b1278890774ef993d2ebc327862470-963
+agreed_id: STORY-3762
 title: 'Review PR-5490: [AI:claude] chore(integration): deletes of Git checkouts are blocked, merges need a readable landing policy [promotion 125] (Refs TASK-4341 TASK-4355 TASK-4358)'
 description: |
   Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a1d5e4`) for branch `promote/integration-125`.
@@ -87,6 +88,12 @@ history:
   - field_name: status
     old_value: Draft
     new_value: Rejected
+- id: 01a2579f-91d0-72e2-b472-a1e7ec0b2999
+  author: joe
+  timestamp: 2026-12-08T21:46:45.072551965Z
+  session_id: 01a25789-70f8-7923-9ca0-58a6ec13e4e7
+  harness_version: 2.1.339 (Claude Code)
+  changes: []
 filed_at:
   code_sha: f9d75f5d0566e992e4a91cc8f341d36f45b30cea
   branch: integration

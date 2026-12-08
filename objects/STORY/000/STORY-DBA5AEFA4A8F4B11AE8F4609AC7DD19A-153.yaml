@@ -1,5 +1,6 @@
 id: 01a25648-18f7-73f2-800a-2137659fbdf8
 spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-153
+agreed_id: STORY-3742
 title: 'Review PR-5471: [AI:antigravity] fix(review-runner): report exact path, mode, and owner in permission errors (Refs BUG-2901)'
 description: |
   Auto-filed by `aida session end` (backup trigger) (session `01a2563f`) for branch `bug-2901-runner-perm-diag`.
@@ -49,6 +50,12 @@ history:
   - field_name: status
     old_value: Draft
     new_value: Completed
+- id: 01a2579f-8621-7aa0-bb02-673f38f729fe
+  author: joe
+  timestamp: 2026-12-08T21:46:42.081645055Z
+  session_id: 01a25789-70f8-7923-9ca0-58a6ec13e4e7
+  harness_version: 2.1.339 (Claude Code)
+  changes: []
 filed_at:
   code_sha: 8b377f7ee22557247a12f95c7d913a58dab125e8
   branch: main

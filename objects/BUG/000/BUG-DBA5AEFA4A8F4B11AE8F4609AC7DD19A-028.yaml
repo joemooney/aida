@@ -1,5 +1,6 @@
 id: 01a25753-147c-7de0-a449-ab65de1a754f
 spec_id: BUG-dba5aefa4a8f4b11ae8f4609ac7dd19a-028
+agreed_id: BUG-2906
 title: Launch-loop starter sampling admits a same-session adopter before entry
 description: |
   During TASK-4360's implementer self-review for PR #5498, a process probe on Linux verified that a child subreaper can adopt an orphan while remaining in the same Unix session as that orphan. The probe reported `adopted=True same_session=True`.
@@ -14,6 +15,13 @@ feature: Uncategorized
 created_at: 2026-12-08T20:23:12.252577610Z
 modified_at: 2026-12-08T20:23:12.252577610Z
 req_type: Bug
+history:
+- id: 01a2579f-a1dc-7510-bbec-814d3bf59a6b
+  author: joe
+  timestamp: 2026-12-08T21:46:49.180495155Z
+  session_id: 01a25789-70f8-7923-9ca0-58a6ec13e4e7
+  harness_version: 2.1.339 (Claude Code)
+  changes: []
 filed_at:
   aida_version: 0.17.0
   aida_build_sha: 9555b11c2b

@@ -1,5 +1,6 @@
 id: 01a25773-6dde-7b61-9930-972d71b8e16e
 spec_id: STORY-b6b1278890774ef993d2ebc327862470-972
+agreed_id: STORY-3739
 title: 'Review PR-5506: [AI:antigravity] feat(review-ui): show line comments in the PR comment preview (Refs STORY-HOME-924)'
 description: |
   Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `(no-sess`) for branch `story-home-924-pr2a2-preview-v2`.
@@ -51,6 +52,12 @@ history:
   - field_name: status
     old_value: Approved
     new_value: Completed
+- id: 01a2579f-8452-7650-8ddf-6231be228305
+  author: joe
+  timestamp: 2026-12-08T21:46:41.618551195Z
+  session_id: 01a25789-70f8-7923-9ca0-58a6ec13e4e7
+  harness_version: 2.1.339 (Claude Code)
+  changes: []
 filed_at:
   code_sha: 23580d26e323a50f2ff29c7028fa42455daa6077
   branch: main
