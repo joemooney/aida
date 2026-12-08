@@ -1,5 +1,6 @@
 id: 01a255bd-82f8-76b2-a13e-905857fc9671
 spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-145
+agreed_id: STORY-3732
 title: 'Review PR-5457: [AI:codex] fix(pr): emergency land of a held PR needs the operator at a terminal (Refs TASK-4274)'
 description: |
   Auto-filed by `aida session end` (backup trigger) (session `01a2557e`) for branch `task-4274-held-prs`.
@@ -35,6 +36,12 @@ history:
 - id: 01a255bd-cd86-75c3-96aa-de450992fb3f
   author: dirtlab
   timestamp: 2026-12-08T13:00:32.006016558Z
+  changes: []
+- id: 01a255e7-22d0-7f00-b596-b7800e6b4930
+  author: joe
+  timestamp: 2026-12-08T13:45:40.816654203Z
+  session_id: 01a255e6-6e92-7281-a5a0-9759fc3b4108
+  harness_version: 2.1.339 (Claude Code)
   changes: []
 filed_at:
   code_sha: b55d9d2f61b0ac72aca4d0c283eda801be7cc494

@@ -1,5 +1,6 @@
 id: 01a255d5-c32d-7912-9084-af595ba0d663
 spec_id: STORY-b6b1278890774ef993d2ebc327862470-956
+agreed_id: STORY-3728
 title: 'Review PR-5459: [AI:claude] fix(mandate): a shallow file can''t shorten the history that gate checks read (Refs BUG-2841)'
 description: |
   Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `(no-sess`) for branch `bug-2841-shallow`.
@@ -36,6 +37,12 @@ history:
   author: joe
   timestamp: 2026-12-08T13:27:02.602912609Z
   session_id: 01a255c1-03e7-7d12-a40b-94d863d9e2f2
+  harness_version: 2.1.339 (Claude Code)
+  changes: []
+- id: 01a255e7-202a-7932-b4d2-d5297516c765
+  author: joe
+  timestamp: 2026-12-08T13:45:40.138807861Z
+  session_id: 01a255e6-6e92-7281-a5a0-9759fc3b4108
   harness_version: 2.1.339 (Claude Code)
   changes: []
 filed_at:
