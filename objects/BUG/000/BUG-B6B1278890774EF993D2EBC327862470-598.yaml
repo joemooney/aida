@@ -8,7 +8,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T23:58:44.224207788Z
-modified_at: 2026-12-08T03:32:38.327738328Z
+modified_at: 2026-12-08T03:37:19.799725592Z
 req_type: Bug
 tags:
 - adoption
@@ -433,6 +433,13 @@ comments:
   created_at: 2026-12-08T03:32:38.327725559Z
   modified_at: 2026-12-08T03:32:38.327725559Z
   session_id: 01a253933826
+- id: 01a253ba-2da6-7a22-a34f-38c5456f569f
+  author: joe
+  content: 'ADVISOR SIGNOFF (advisor seat, 2026-12-07 20:45 MST) for slice 3: brief-BUG-2841-s3.md, sha256 b5f3bf137df7, as a SECOND COMMIT on #5415, at most 120 changed lines, the whole PR at most 270. The version v2 (62464d97001b, its own PR) is void. Accepted: the new JSON field committed_gates_ref in ''aida mandate status --json'', and that the display cache is written only for gates read from origin/main. The lane starts only after the review of slice 2 at ff56da97b68 is clean. #5415 is not merged before one clean FLOOR review at the new head covers the whole PR. So both slices reach main together, and integration stays free for other promotions. This commit is the planned slice and does not use up the PR''s one fix round.'
+  created_at: 2026-12-08T03:37:19.799725592Z
+  modified_at: 2026-12-08T03:37:19.799725592Z
+  session_id: 01a25372-48bb-7143-a737-3e2f382ed60e
+  harness_version: 2.1.339 (Claude Code)
 history:
 - id: 01a248ba-eb82-73b3-9dbd-7881168c7545
   author: joe
