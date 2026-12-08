@@ -17,7 +17,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-08T11:09:07.181395371Z
-modified_at: 2026-12-08T16:25:01.717910622Z
+modified_at: 2026-12-08T16:38:42.177520433Z
 req_type: Task
 relationships:
 - rel_type: Child
@@ -144,6 +144,12 @@ comments:
   modified_at: 2026-12-08T16:25:01.717910622Z
   session_id: 01a256344cc0
   harness_version: codex-cli 0.167.0
+- id: 01a25685-8b01-7651-b6fd-b26ed87468d0
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `task-2155-exit-step` at head `03596a49a3f326ec7746b560dfb4d3f0ee5f6ac3`.'
+  created_at: 2026-12-08T16:38:42.177517120Z
+  modified_at: 2026-12-08T16:38:42.177517120Z
+  session_id: 01a256344cc0
 history:
 - id: 01a25558-b6d6-78a2-9b71-d67f695481b5
   author: joe
