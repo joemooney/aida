@@ -17,12 +17,12 @@ description: |
   Related: BUG-2844 (its sketch, question 3). The advisor agreed to file this as a separate Draft on 2026-12-06.
 
   Where to start: `aida-core/templates/hooks/aida-git-guardrails.sh` already inspects agents' commands and mentions recursive deletes. Extend it if it fits, and don't add a second hook. Check first which agent vendors actually run it.
-status: NeedsAttention
+status: Approved
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T21:57:48.006192240Z
-modified_at: 2026-12-08T12:47:40.477854667Z
+modified_at: 2026-12-08T12:56:29.438018921Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:95dc50b4
@@ -437,6 +437,13 @@ comments:
   created_at: 2026-12-08T12:47:40.477849099Z
   modified_at: 2026-12-08T12:47:40.477849099Z
   session_id: 01a25590c078
+- id: 01a255ba-19fe-7660-b82c-68ea39c42cde
+  author: joe
+  content: 'Returned from NeedsAttention to Approved via `aida edit --status`. It was punted on: blocked-dependency: Native Git metadata is read-only. The seat starts at local-only merge b174fd4edb, whose subject has no Refs trailer. Publishing the seat branch as-is would add that merge alongside the one signed fix commit. The complete, tested patch applies directly to published head a125e89c9bd and projects to 333 changed lines against integration.. No triage reason was given.'
+  created_at: 2026-12-08T12:56:29.438014189Z
+  modified_at: 2026-12-08T12:56:29.438014189Z
+  session_id: 01a2557f-3c07-7443-ba2d-4ab7161c0eb3
+  harness_version: 2.1.339 (Claude Code)
 history:
 - id: 01a24d6f-0e87-7060-b4e7-b931275ce50f
   author: joe
@@ -523,15 +530,18 @@ history:
   - field_name: status
     old_value: InProgress
     new_value: NeedsAttention
+- id: 01a255ba-19fd-7f72-a5a7-5e24ef60f4cc
+  author: joe
+  timestamp: 2026-12-08T12:56:29.438003409Z
+  session_id: 01a2557f-3c07-7443-ba2d-4ab7161c0eb3
+  harness_version: 2.1.339 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: NeedsAttention
+    new_value: Approved
 filed_at:
   code_sha: ccd40f136b6e8f74f034f6866ad857a96a625d19
   branch: main
   dirty: false
   aida_version: 0.17.0
   aida_build_sha: ccd40f136b
-attention_reason:
-  category: blocked-dependency
-  detail: Native Git metadata is read-only. The seat starts at local-only merge b174fd4edb, whose subject has no Refs trailer. Publishing the seat branch as-is would add that merge alongside the one signed fix commit. The complete, tested patch applies directly to published head a125e89c9bd and projects to 333 changed lines against integration.
-  lean: Apply /tmp/task4341-r3.1031WQ/TASK-4341-r3.patch to a125e89c9bd on the host, publish one fast-forward Refs commit, and retain the PR hold for independent review.
-  raised_by: implementer
-  raised_at: 2026-12-08T12:45:51.274637069Z
