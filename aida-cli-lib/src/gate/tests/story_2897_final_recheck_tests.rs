@@ -330,3 +330,65 @@ fn a_policy_change_on_the_remote_default_branch_refuses_a_non_default_base_ship(
         "{why}"
     );
 }
+
+fn task_2161_recheck(repo: &Path) -> Result<(), (ShipRefusal, String)> {
+    final_landing_recheck(
+        repo,
+        &change_into_integration(),
+        "integration".into(),
+        &crate::landing_policy::load(repo),
+        &[],
+        false,
+        || false,
+    )
+}
+
+// trace:TASK-HOME-2161 | ai:codex
+#[test]
+fn task_2161_broken_origin_main_does_not_fall_through_to_master() {
+    let temp = repo_without_origin("main");
+    let repo = temp.path();
+    commit_config(repo, "[landing]\nmerger = 'advisor'\n", "main policy");
+    git(repo, &["update-ref", "refs/remotes/origin/main", "HEAD"]);
+    git(repo, &["rm", ".aida/config.toml"]);
+    git(repo, &["commit", "-qm", "no policy"]);
+    git(repo, &["update-ref", "refs/remotes/origin/master", "HEAD"]);
+    remove_loose_object(repo, "refs/remotes/origin/main");
+    let (kind, why) = task_2161_recheck(repo).unwrap_err();
+    assert_eq!(kind, ShipRefusal::Review);
+    let reason = "could not resolve refs/remotes/origin/main";
+    assert!(why.contains(reason), "{why}");
+}
+
+#[test]
+fn task_2161_absent_origin_main_uses_master_even_under_git_trace() {
+    if crate::test_env::run_path_isolated_test() {
+        return;
+    }
+    let temp = repo_without_origin("trunk");
+    let repo = temp.path();
+    let body = "[landing]\npromote_live_binary_from = 'green-main'\n";
+    commit_config(repo, body, "master policy");
+    git(repo, &["update-ref", "refs/remotes/origin/master", "HEAD"]);
+    for trace in [None, Some("1")] {
+        let _env = crate::test_env::EnvVarsGuard::apply(&[("GIT_TRACE", trace)]);
+        assert_eq!(
+            crate::landing_policy::load_for_merge(repo),
+            Ok(crate::landing_policy::from_body(Some(body)))
+        );
+        assert_eq!(task_2161_recheck(repo), Ok(()));
+    }
+}
+
+#[test]
+fn task_2161_unusable_origin_head_keeps_conventional_fallback() {
+    let temp = repo_without_origin("main");
+    let repo = temp.path();
+    let body = "[landing]\npromote_live_binary_from = 'green-main'\n";
+    commit_config(repo, body, "policy");
+    let head = "refs/remotes/origin/HEAD";
+    git(repo, &["update-ref", head, "HEAD"]);
+    assert_eq!(task_2161_recheck(repo), Ok(()));
+    git(repo, &["symbolic-ref", head, "refs/heads/main"]);
+    assert_eq!(task_2161_recheck(repo), Ok(()));
+}

@@ -182,21 +182,36 @@ pub(crate) fn findings_default_branch_sha(project_root: &Path) -> anyhow::Result
     Ok(None)
 }
 
-/// Whether `origin/HEAD` names a branch that has no local ref. Git follows a
-/// chain of symbolic refs to its end. A broken ref and a failed Git call are not
-/// proof of absence.
-// trace:TASK-HOME-2159 | ai:claude
-pub(crate) fn origin_head_target_is_absent(project_root: &Path) -> bool {
-    let Ok(Some(target)) = findings_symref(project_root, "refs/remotes/origin/HEAD") else {
-        return false;
-    };
-    if !target.starts_with("refs/remotes/origin/") {
-        return false;
+/// Pin a default branch for the final merge and live promotion checks.
+// trace:TASK-HOME-2161 | ai:codex
+pub(crate) fn merge_default_branch_sha(project_root: &Path) -> Result<Option<String>, String> {
+    if let Some(target) = origin_head_ref(project_root) {
+        return match exact_commit(project_root, &target) {
+            Some(sha) => Ok(Some(sha)),
+            None if ref_is_absent(project_root, &target) => Ok(None),
+            None => Err(format!(
+                "could not resolve origin/HEAD target {target} to a commit"
+            )),
+        };
     }
+    for reference in CONVENTIONAL_DEFAULT_REFS {
+        if let Some(sha) = exact_commit(project_root, reference) {
+            return Ok(Some(sha));
+        }
+        if !ref_is_absent(project_root, reference) {
+            return Err(format!("could not resolve {reference} to a commit"));
+        }
+    }
+    Ok(None)
+}
+
+/// A broken ref or a failed Git call is not proof of absence.
+fn ref_is_absent(project_root: &Path, reference: &str) -> bool {
     let mut refs = Command::new("git");
     refs.arg("-C")
         .arg(project_root)
-        .args(["for-each-ref", "--format=%(refname)", &target]);
+        .args(["for-each-ref", "--format=%(refname)", reference])
+        .env_remove("GIT_TRACE");
     // The pattern also lists branches below the name, such as `trunk/next`.
     scoped_output(refs).is_some_and(|out| {
         out.status.success()
@@ -204,8 +219,17 @@ pub(crate) fn origin_head_target_is_absent(project_root: &Path) -> bool {
             && !out
                 .stdout
                 .split(|b| *b == b'\n')
-                .any(|name| name == target.as_bytes())
-    }) && matches!(findings_symref(project_root, &target), Ok(None))
+                .any(|name| name == reference.as_bytes())
+    }) && {
+        let mut symref = Command::new("git");
+        symref
+            .arg("-C")
+            .arg(project_root)
+            .args(["symbolic-ref", "--quiet", reference])
+            .env_remove("GIT_TRACE");
+        scoped_output(symref)
+            .is_some_and(|out| out.status.code() == Some(1) && out.stderr.is_empty())
+    }
 }
 
 // Unlike the display probe, an unexpected Git exit cannot mean "absent".
@@ -502,5 +526,35 @@ mod tests {
         r.git(&["update-ref", "refs/remotes/origin/main", head.trim()]);
         // File absent at the trusted SHA → None, not a panic or branch read.
         assert!(read_trusted_config_toml(r.path()).is_none());
+    }
+}
+
+#[cfg(test)]
+pub(crate) fn task_2161_commit_policy(repo: &Path, body: &str) -> impl Fn() {
+    crate::test_git::commit_fixture(repo);
+    let dir = repo.to_owned();
+    let git = move |args: &[&str]| {
+        crate::test_git::git_command()
+            .current_dir(&dir)
+            .args(["-c", "user.name=T", "-c", "user.email=t@example.com"])
+            .args(args)
+            .output()
+            .unwrap()
+    };
+    std::fs::create_dir_all(repo.join(".aida")).unwrap();
+    std::fs::write(repo.join(CONFIG_RELPATH), body).unwrap();
+    for args in [&["add", CONFIG_RELPATH][..], &["commit", "-qm", "policy"]] {
+        let out = git(args);
+        assert!(out.status.success(), "{out:?}");
+    }
+    let out = git(&["rev-parse", "HEAD:.aida/config.toml"]);
+    assert!(out.status.success(), "{out:?}");
+    let hash = String::from_utf8(out.stdout).unwrap();
+    let hash = hash.trim().to_owned();
+    let object = repo.join(".git/objects").join(&hash[..2]).join(&hash[2..]);
+    move || {
+        assert!(git(&["cat-file", "-e", &hash]).status.success());
+        std::fs::remove_file(&object).unwrap();
+        assert!(!git(&["cat-file", "-e", &hash]).status.success());
     }
 }
