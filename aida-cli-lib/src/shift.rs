@@ -623,7 +623,11 @@ pub(crate) fn load_reap_cursor(path: &Path) -> Option<String> {
     (!id.is_empty()).then_some(id)
 }
 pub(crate) fn save_reap_cursor(path: &Path, next: Option<&str>) -> bool {
-    aida_core::write_atomic(path, next.unwrap_or_default()).is_ok()
+    write_reap_cursor(path, next).is_ok()
+}
+
+pub(crate) fn write_reap_cursor(path: &Path, next: Option<&str>) -> std::io::Result<()> {
+    aida_core::write_atomic(path, next.unwrap_or_default())
 }
 
 #[cfg(all(test, unix))]

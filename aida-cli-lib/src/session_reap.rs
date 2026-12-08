@@ -61,7 +61,7 @@ use crate::{
 use aida_core::liveness::{LeaseState, StaleLeaseRecovery};
 use aida_core::{RequirementStatus, Storage};
 use std::collections::HashSet;
-use std::{ffi::OsString, io::IsTerminal, path::Path, time::Instant};
+use std::{ffi::OsString, fmt::Write, io::IsTerminal, path::Path, time::Instant};
 
 /// The reap verdict for one session lease. `Reap` carries the reason the pass
 /// judged it finished; `Skip` carries the strongest objection.
@@ -428,6 +428,10 @@ pub(crate) struct ReapReport {
     pub clone_cache_names: std::collections::HashSet<std::ffi::OsString>,
     #[serde(skip)]
     pub(crate) reclaim_skipped: Option<String>,
+    #[serde(skip)]
+    pub(crate) checkpoint_failure: Option<(std::path::PathBuf, String)>,
+    #[serde(skip)]
+    pub(crate) draft_holds: HashSet<String>,
     /// Spec-linked branches ahead of main with no open PR and no live lease.
     /// Reported alongside reap state so `aida session reap` never removes or
     /// ignores work that still needs a PR/recovery drive.
@@ -999,15 +1003,19 @@ fn is_seat_clone(lease: &SessionLease) -> bool {
 }
 
 // trace:BUG-2860 | ai:codex
+fn clone_cache_name(lease: &SessionLease) -> Option<OsString> {
+    let name = lease.worktree_path.file_name()?;
+    is_seat_clone(lease).then(|| name.to_owned())
+}
+
 pub(crate) fn clone_cache_names(project_root: &Path) -> Result<HashSet<OsString>, String> {
     leases::leases_dir(project_root)
+        .join(".")
         .try_exists()
         .map_err(|e| format!("could not inspect session leases: {e}"))?;
     Ok(leases::list_leases_strict_all(project_root)?
         .iter()
-        .map(|lease| reap_view(lease, project_root))
-        .filter(is_seat_clone)
-        .filter_map(|lease| lease.worktree_path.file_name().map(ToOwned::to_owned))
+        .filter_map(clone_cache_name)
         .collect())
 }
 
@@ -1164,6 +1172,9 @@ fn lease_scanner<'a>(
             worktree,
         };
 
+        if retained.is_some() {
+            report.draft_holds.insert(lease.id.clone());
+        }
         let verdict = retained.map_or_else(|| classify_session_reap(&facts), ReapVerdict::Skip);
         let row = ReapRow {
             session: lease.id.clone(),
@@ -2250,6 +2261,30 @@ fn resolve_next_queued_spec(project_root: &std::path::Path) -> Option<String> {
         .map(|(spec, _skipped)| spec)
 }
 
+fn render_kept(report: &ReapReport, quiet_when_empty: bool) -> String {
+    if quiet_when_empty && report.reapable.is_empty() {
+        return String::new();
+    }
+    let mut text = String::new();
+    let (named, routine): (Vec<_>, Vec<_>) = report
+        .skipped
+        .iter()
+        .partition(|row| row.spec_finished || report.draft_holds.contains(&row.session));
+    if !named.is_empty() {
+        writeln!(text, "Left in place ({}):", named.len()).unwrap();
+        let keep = "keep".yellow();
+        for row in named {
+            writeln!(text, "  {keep} {} — {}", row.scope.cyan(), row.reason).unwrap();
+        }
+    }
+    let count = routine.len();
+    if count != 0 {
+        let summary = format!("({count} session(s) whose spec is not finished — not shown)");
+        writeln!(text, "  {}", summary.dimmed()).unwrap();
+    }
+    text
+}
+
 /// `aida session reap` — the supervisor pass. Scans every session lease,
 /// reports the verdict for each, and reaps the ones the predicate proved
 /// finished. Never prompts when there is nothing to confirm; without `--yes`
@@ -2353,32 +2388,7 @@ pub(crate) fn run_session_reap(opts: ReapOptions) -> Result<()> {
         }
     }
     if !opts.json && !stay_silent {
-        // Only the NEAR-MISSES are named: a session whose spec is finished but
-        // that something else held back is worth a line. An ordinary in-flight
-        // session is not news, so it is summarized as a count.
-        let (near_miss, routine): (Vec<&ReapRow>, Vec<&ReapRow>) =
-            report.skipped.iter().partition(|r| r.spec_finished);
-        if !near_miss.is_empty() {
-            println!("Left in place ({}):", near_miss.len());
-            for row in &near_miss {
-                println!(
-                    "  {} {} — {}",
-                    "keep".yellow(),
-                    row.scope.cyan(),
-                    row.reason
-                );
-            }
-        }
-        if !routine.is_empty() {
-            println!(
-                "  {}",
-                format!(
-                    "({} session(s) whose spec is not finished — not shown)",
-                    routine.len()
-                )
-                .dimmed()
-            );
-        }
+        print!("{}", render_kept(&report, opts.quiet_when_empty));
         println!("{}", reapable_summary(report.reapable.len()));
         for row in &report.reapable {
             println!("  {} {} — {}", "reap".cyan(), row.scope.cyan(), row.reason);
@@ -2680,6 +2690,9 @@ fn reap_quiet_with(
     }
     let started = Instant::now();
     let mut leases = list_leases(project_root);
+    progress
+        .clone_cache_names
+        .extend(leases.iter().filter_map(clone_cache_name));
     leases.sort_by(|a, b| a.id.cmp(&b.id));
     let start = resume.map_or(0, |id| leases.partition_point(|l| l.id.as_str() < id));
     let mut scan = None;
@@ -2707,18 +2720,22 @@ fn reap_quiet_with(
         progress.next_session = next.map(str::to_owned);
         (!expired()).then_some(())
     };
+    let read_observed_lease = |id: &str, progress: &mut ReapProgress| {
+        leases::read_exact_lease(project_root, id).inspect(|lease| {
+            let names = lease.iter().filter_map(clone_cache_name);
+            progress.clone_cache_names.extend(names);
+        })
+    };
     let visit = |listed: &SessionLease, progress: &mut ReapProgress| {
-        let Ok(Some(lease)) = leases::read_exact_lease(project_root, &listed.id) else {
+        let Ok(Some(lease)) = read_observed_lease(&listed.id, progress) else {
             return Some(false);
         };
         if !expired() && initially_missing.contains(&lease.worktree_path) && {
             admit(Some(&lease.id), progress)?;
             progress.time("teardown", || release_gone(&lease))
         } {
-            progress.outcomes.push((
-                lease.id,
-                "reaped — its worktree is gone, owner exited".into(),
-            ));
+            let outcome = "reaped — its worktree is gone, owner exited".into();
+            progress.outcomes.push((lease.id, outcome));
             return Some(true);
         }
         if expired() {
@@ -2747,9 +2764,11 @@ fn reap_quiet_with(
                     break;
                 }
                 if classified.insert(sibling.id.clone()) {
-                    if let Ok(Some(current)) = leases::read_exact_lease(project_root, &sibling.id) {
+                    if let Ok(Some(current)) = read_observed_lease(&sibling.id, progress) {
                         admit(next, progress)?;
                         classify(&current, &mut report);
+                        let names = report.clone_cache_names.drain();
+                        progress.clone_cache_names.extend(names);
                         if expired() {
                             break;
                         }
@@ -2771,7 +2790,7 @@ fn reap_quiet_with(
         let Some(tip) = reapable.remove(&lease.id) else {
             return Some(false);
         };
-        let Ok(Some(current)) = leases::read_exact_lease(project_root, &lease.id) else {
+        let Ok(Some(current)) = read_observed_lease(&lease.id, progress) else {
             return Some(false);
         };
         progress.next_session = Some(listed.id.clone());
@@ -2806,6 +2825,7 @@ pub(crate) struct ReapProgress {
     pub(crate) agent_gc: Option<Result<usize, String>>,
     pub(crate) outcomes: Vec<(String, String)>,
     pub(crate) skipped: Vec<ReapRow>,
+    pub(crate) clone_cache_names: HashSet<OsString>,
     pub(crate) sub_phases: Vec<(&'static str, std::time::Duration)>,
 }
 

@@ -344,7 +344,8 @@ fn reclaim(
     opts: &HygieneOptions,
     deadline: Instant,
     outcome: &mut HygieneOutcome,
-    clone_cache_names: &std::collections::HashSet<std::ffi::OsString>,
+    mut clone_cache_names: std::collections::HashSet<std::ffi::OsString>,
+    remove: impl Fn(&Path) -> std::io::Result<()>,
 ) {
     let ropts = reclaim_options(opts);
     let survey = match worktree_reclaim::survey_from_env(project_root, &ropts) {
@@ -355,6 +356,16 @@ fn reclaim(
         }
     };
     let mut plan = worktree_reclaim::plan(&survey);
+    // trace:BUG-2860 | ai:codex
+    if !opts.dry_run {
+        match crate::session_reap::clone_cache_names(project_root) {
+            Ok(current) => clone_cache_names.extend(current),
+            Err(error) => {
+                outcome.reclaim_skipped = Some(error);
+                return;
+            }
+        }
+    }
     // Private clones do not appear in git worktree list. A retained lease
     // still owns its shared cargo cache even after the owner process exits.
     // trace:STORY-3059 | ai:codex
@@ -375,7 +386,7 @@ fn reclaim(
             .collect();
         return;
     }
-    match worktree_reclaim::apply_until(&plan, deadline, |p| std::fs::remove_dir_all(p)) {
+    match worktree_reclaim::apply_until(&plan, deadline, remove) {
         Ok(done) => {
             outcome.reclaimed = done.deleted;
             outcome.reclaim_failed = done.failed;
@@ -393,6 +404,7 @@ pub(crate) fn run(opts: &HygieneOptions) -> Result<()> {
     let started = Instant::now();
     let project_root = crate::main_worktree_root_from(&crate::find_project_root()?);
     let mut outcome = HygieneOutcome::default();
+
     let report = if opts.dry_run {
         outcome.agent_gc = Some(
             crate::agent_registry::gc_dead_agents(&project_root, true, None)
@@ -412,17 +424,35 @@ pub(crate) fn run(opts: &HygieneOptions) -> Result<()> {
         outcome.reap = quiet.leases;
         report
     };
-    finish_hygiene(project_root, opts, started, outcome, report)
+    finish_hygiene(project_root, opts, started, outcome, report).map(drop)
 }
 
 pub(super) fn finish_hygiene(
     project_root: PathBuf,
     opts: &HygieneOptions,
     started: Instant,
+    outcome: HygieneOutcome,
+    report: ReapReport,
+) -> Result<HygieneOutcome> {
+    let remove = |path: &Path| std::fs::remove_dir_all(path);
+    finish_hygiene_with(project_root, opts, started, outcome, report, remove)
+}
+
+pub(super) fn finish_hygiene_with(
+    project_root: PathBuf,
+    opts: &HygieneOptions,
+    started: Instant,
     mut outcome: HygieneOutcome,
     report: ReapReport,
-) -> Result<()> {
+    remove: impl Fn(&Path) -> std::io::Result<()>,
+) -> Result<HygieneOutcome> {
     outcome.scan_skipped = report.skipped;
+    if let Some((path, error)) = report.checkpoint_failure {
+        outcome.unknown.push(KeepItem {
+            what: format!("session removal stopped at checkpoint {}: {error}", path.display()),
+            act: "make the checkpoint path a writable regular file, then run `aida session hygiene` again".into(),
+        });
+    }
 
     outcome.salvageable = salvage_candidates(&project_root, &mut outcome.unknown);
 
@@ -439,14 +469,15 @@ pub(super) fn finish_hygiene(
             opts,
             started + SOFT_BUDGET,
             &mut outcome,
-            &report.clone_cache_names,
+            report.clone_cache_names,
+            remove,
         );
     }
 
     print!("{}", render_summary(&outcome, opts.dry_run));
     let items = keep_items(&outcome, opts.idle_hours);
     if items.is_empty() {
-        return Ok(());
+        return Ok(outcome);
     }
     for item in &items {
         println!("KEEP  {} — {}", item.what, item.act);
@@ -476,23 +507,42 @@ pub(super) fn apply_bounded(
     project_root: &Path,
     expired: impl Fn() -> bool,
 ) -> (QuietReap, ReapReport) {
-    use crate::shift::{load_reap_cursor, save_reap_cursor, state_path, REAP_CURSOR_FILE};
-    let path = state_path(project_root).with_file_name(REAP_CURSOR_FILE);
-    let resume = load_reap_cursor(&path);
+    apply_bounded_with(project_root, expired, crate::shift::write_reap_cursor)
+}
+
+pub(super) fn apply_bounded_with(
+    project_root: &Path,
+    expired: impl Fn() -> bool,
+    mut write: impl FnMut(&Path, Option<&str>) -> std::io::Result<()>,
+) -> (QuietReap, ReapReport) {
+    let path = project_root.join(".aida/hygiene-reap-cursor");
+    let resume = crate::shift::load_reap_cursor(&path);
     let protected = crate::session_reap::clone_cache_names(project_root);
-    let progress =
-        crate::session_reap::reap_quiet(project_root, resume.as_deref(), &expired, |next| {
-            save_reap_cursor(&path, next)
-        });
-    let saved = save_reap_cursor(&path, progress.next_session.as_deref());
-    if saved && (progress.next_session.is_some() || (progress.visited == 0 && expired())) {
+    let mut first_error = None;
+    let mut checkpoint = |next: Option<&str>| match write(&path, next) {
+        Ok(()) => true,
+        Err(error) => {
+            first_error.get_or_insert(error);
+            false
+        }
+    };
+    let mut progress =
+        crate::session_reap::reap_quiet(project_root, resume.as_deref(), &expired, &mut checkpoint);
+    checkpoint(progress.next_session.as_deref());
+    if first_error.is_none()
+        && (progress.next_session.is_some() || (progress.visited == 0 && expired()))
+    {
         let visited = progress.visited;
         println!("  visited {visited} session(s); the next run continues there");
     }
+    let reclaim_skipped = protected
+        .map(|names| progress.clone_cache_names.extend(names))
+        .err();
     let report = ReapReport {
         skipped: progress.skipped,
-        reclaim_skipped: protected.as_ref().err().cloned(),
-        clone_cache_names: protected.unwrap_or_default(),
+        reclaim_skipped,
+        clone_cache_names: progress.clone_cache_names,
+        checkpoint_failure: first_error.map(|error| (path, error.to_string())),
         ..Default::default()
     };
     let quiet = QuietReap {
