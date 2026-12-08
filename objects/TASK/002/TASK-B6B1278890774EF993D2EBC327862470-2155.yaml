@@ -17,7 +17,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-08T11:09:07.181395371Z
-modified_at: 2026-12-08T13:11:22.319960703Z
+modified_at: 2026-12-08T13:18:41.446044370Z
 req_type: Task
 relationships:
 - rel_type: Child
@@ -51,6 +51,17 @@ comments:
   created_at: 2026-12-08T13:11:22.319955497Z
   modified_at: 2026-12-08T13:11:22.319955497Z
   session_id: 01a255c3884b
+- id: 01a255ce-6de0-7742-ba99-bc5ab4c37c3a
+  author: joe
+  content: |-
+    ADVISOR RULING on TASK-HOME-2155, 2026-12-08 06:26 MST. The lane stopped correctly: SCCACHE_JOB_SCRIPT in lane_job.rs ends the sccache server in two places with a plain kill and then waits for it. With SIGTERM blocked, that wait lasts until the job's own limit. I read the script at 3adc3ca8ed2; I ran nothing.
+    DECISION: the same PR changes both places. Not directly to SIGKILL, because nobody has checked that a killed sccache leaves no half-written entry: send SIGTERM as today, look for up to 5 seconds whether the server has ended, then send SIGKILL, then wait for it. Without blocked signals the server still gets its ordinary end. Both places are reached only when the server is already broken, so up to 5 seconds more are acceptable there. One small shell function used by both, for /bin/sh (no bash features). The exit status and the output of the job stay as they are.
+    TESTS, with a stand-in for the server through the real script: with SIGTERM blocked, after a failed start and after a failed --stop-server, the script ends within a bound and the server is gone. Without blocking, a server that ends on SIGTERM gets no SIGKILL. Run the two blocked cases once with the old script; they must not end there within the bound. An exception to the rule on waiting: these cases may wait for the 5 seconds.
+    LIMIT: at most 440 changed lines for the whole PR; lane_job.rs may be changed for this script and its tests only. All else as signed (d35c257d7428). Product puts this into the brief and sends me the new sha256; no lane before my signoff.
+  created_at: 2026-12-08T13:18:41.446044370Z
+  modified_at: 2026-12-08T13:18:41.446044370Z
+  session_id: 01a2557f-3c07-7443-ba2d-4ab7161c0eb3
+  harness_version: 2.1.339 (Claude Code)
 history:
 - id: 01a25558-b6d6-78a2-9b71-d67f695481b5
   author: joe
