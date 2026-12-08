@@ -27,7 +27,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-08T02:00:11.756871193Z
-modified_at: 2026-12-08T15:27:39.784962914Z
+modified_at: 2026-12-08T15:34:10.466914018Z
 req_type: Bug
 tags:
 - coordination
@@ -553,6 +553,42 @@ comments:
   modified_at: 2026-12-08T15:27:39.784962914Z
   session_id: 01a2560a-3738-7be2-94ee-f73b5e3faf1b
   harness_version: 2.1.339 (Claude Code)
+- id: 01a2564a-77e3-7783-bfec-06c0b0111252
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: 431c4bd1016699b42d139c48b3b960e67ff85dbd. The native-lane patch (SHA-256 6b1d8f1009a3fe6e8c619f44ae569cd809a1ae12ac5fb9844f86aa9aa1db83fb) leaves 640 changed lines in the full diff against origin/integration. Compared the origin/main merge-base diff with the integration changes already present at this HEAD, then reviewed the full integration PR diff and pending worktree edits. There were no untracked additions. This fix round covers the signed origin-check slice.
+
+    - AC1: [evidence: behavioral-test] Scope and bounded batch reads. coordination.rs:745–805 filters direct claim paths before reading blobs, checks the response in request order and applies the shared limits. The archive and 2,000-claim fixtures at coordination.rs:2709–2788 exercise ignored nested files, production-size admission and all three budget refusals with byte-for-byte origin assertions.
+    - AC2: [evidence: behavioral-test] Same-clone release. coordination.rs:812–833 restricts the absent/unbound lease exception to deletion or a same-host, same-clone, same-spec rewrite. The absent lease release test at coordination.rs:2660 and rewrite test at coordination.rs:2792 cover deletion, unrelated rewrite, canonical alias and local refusal.
+    - AC3: [evidence: behavioral-test] Death evidence. coordination.rs:837–852 calls salvage and rechecks the proof before admission. The fixture at coordination.rs:2832 reads the saved patch in the before-push hook and checks that failed salvage and a lease rebound both preserve the fetched claim.
+    - Adversarial pass. Checked the raw diff path and mode handling, strict object header and frame parsing, zero and many request paths, canonical alias agreement, and fail-closed routing on invalid or exhausted evidence. The new check runs before mutation inside the existing implementer writer transaction and adds no force-based exception. The helper is imported from its existing transport-policy re-export. No production transport or grant code changed.
+    - Residual scope. The check sees claims still present at the fetched tip. The diagnostics still say origin for hub-routed stores. Synchronous salvage and proof operations retain their existing behavior. The overall deadline is checked before admission can pass. Refused-start cleanup elsewhere in BUG-2897 remains open.
+
+    - aida-cli-lib, BUG-2897, BUG-2902 and coordination (restored source) (rc 0). `test result: ok. 113 passed; 0 failed; 0 ignored; 0 measured; 15696 filtered out; finished in 16.85s`
+    - aida-core, pull_rebase (rc 0). `test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 2484 filtered out; finished in 0.57s`
+    - aida-cli-lib, gate paths and command registry (rc 0). `test result: ok. 79 passed; 0 failed; 0 ignored; 0 measured; 15730 filtered out; finished in 4.55s`
+    - aida-ci-guards (rc 0). `test result: ok. 56 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 4.03s`
+    - make check-ci-fast (rc 0). `check-ci-gates: 48 gate(s) passed (fast tier).`
+    - `cargo fmt --all -- --check` passed (rc 0).
+    - `python3 scripts/check-ratchets.py --only-set` reported that the manifest matches all 375 tests (rc 0).
+    - `python3 -m unittest tests/test_ci_structural_guards.py` reported `Ran 7 tests` and `OK` (rc 0).
+    - `python3 scripts/check-store-writers.py` reconciled 4,073 sink sites (rc 0).
+
+    Four controls ran serially in a temporary launcher snapshot. Each test ran the existing regression with exactly one safeguard removed. The control command exited 101 with the four expected failures. The production source was restored byte for byte before the final coordination run. The parent control tried to parse archive/old.toml. The own-scope control returned Acquired for an unrelated rewrite. The salvage control found no patch at the push hook. The second-proof control returned Acquired after the holder rebound.
+
+    ```text
+    test coordination::tests::bug_2897_origin_control_without_own_scope ... FAILED
+    test coordination::tests::bug_2897_origin_control_without_parent ... FAILED
+    test coordination::tests::bug_2897_origin_control_without_salvage ... FAILED
+    test coordination::tests::bug_2897_origin_control_without_second_proof ... FAILED
+    test result: FAILED. 0 passed; 4 failed; 0 ignored; 0 measured; 15809 filtered out; finished in 2.79s
+    ```
+  created_at: 2026-12-08T15:34:10.466914018Z
+  modified_at: 2026-12-08T15:34:10.466914018Z
+  session_id: 01a2561b6cd6
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a25391-7800-7741-8d3f-4328ab68e3de
   author: joe
