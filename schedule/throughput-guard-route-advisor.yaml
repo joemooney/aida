@@ -1,22 +1,8 @@
 job: throughput-guard-route-advisor
-last_run: 2026-12-08T19:47:39.442615729Z
+last_run: 2026-12-08T20:44:24.455247155Z
 last_by:
   seat: advisor
-  session: 01a25713-bcbd-7133-ae6f-6c511974a773
+  session: 01a2575e-5e7a-7732-b417-93854e14fdd5
   vendor: claude
 result: done
-note: |
-  This run did not read every open change.
-
-  route rework of #5498 to a lane (#5498 has changes requested at 7df7bb4b (round 1) and no lane or session on it for 55 min)
-  route rework of #5499 to a lane (#5499 has changes requested at 5b333c64 (round 1) and no lane or session on it for 47 min)
-due_since: 2026-12-08T20:21:14.370046986Z
-due_reason: on CronJobFired:throughput-guard-route-advisor
-due_failure:
-  trip_id: throughput-guard-route-advisor@2026-12-08T20:21:14Z
-  job: throughput-guard
-  error: |
-    This run did not read every open change.
-
-    route rework of #5498 to a lane (#5498 has changes requested at 7df7bb4b (round 1) and no lane or session on it for 55 min)
-    route rework of #5499 to a lane (#5499 has changes requested at 5b333c64 (round 1) and no lane or session on it for 47 min)
+note: '#5498 is being finished by the product seat; #5499 has a lane on dell1.'
