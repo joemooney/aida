@@ -167,6 +167,9 @@ fn live_default_branch(root: &Path) -> Result<String> {
 // trace:STORY-2897 | ai:claude
 // trace:TASK-HOME-2153 | ai:codex
 pub(crate) fn bound_policy(root: &Path, branch: &str) -> Result<LandingPolicy> {
+    if let Some(why) = crate::gate::landing_merge::other_repository_refusal(root) {
+        anyhow::bail!("{why} Nothing was changed.");
+    }
     crate::pr_cmd::fetch_ship_refs(root, branch, branch).map_err(|e| {
         anyhow::anyhow!(
             "the default branch `{branch}` could not be fetched ({e}), so its landing policy \

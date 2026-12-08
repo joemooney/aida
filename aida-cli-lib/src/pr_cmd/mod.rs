@@ -449,8 +449,13 @@ pub(crate) fn pr_ship_with_method_and_dispatch_ctx(
     // main worktree (where `.aida-store` lives and `aida pull` must
     // run) may be a different path; we resolve it explicitly.
     let project_root = find_project_root()?;
-    let forge_kind = crate::forge::resolve_forge_kind(&project_root);
     let main_worktree = main_worktree_root_from(&project_root);
+    if let Some(why) =
+        crate::gate::landing_merge::landing_worktree_refusal(&project_root, &main_worktree)
+    {
+        return Err(crate::gate::ship::ShipRefusal::Review.error(why));
+    }
+    let forge_kind = crate::forge::resolve_forge_kind(&project_root);
     // Waits a bounded time while loop controllers yield (BUG-2703).
     // trace:STORY-2857 | ai:codex
     // trace:BUG-2703 | ai:claude

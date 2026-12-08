@@ -2782,6 +2782,13 @@ impl auto_complete::PhaseDriver for RealPhaseDriver {
 
     fn merge(&mut self) -> Result<(), auto_complete::PhaseFailure> {
         self.mark_drain_phase(auto_complete::Phase::Merge);
+        if let Some(why) = crate::gate::landing_merge::other_repository_refusal(&self.project_root)
+        {
+            return Err(auto_complete::PhaseFailure::of(
+                auto_complete::FailureKind::Failed,
+                why,
+            ));
+        }
         // The landing policy and floor authority this merge phase starts
         // under; the merge boundary re-checks both at the merge.
         // trace:STORY-2903 | ai:claude

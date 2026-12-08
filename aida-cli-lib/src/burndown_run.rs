@@ -1351,6 +1351,10 @@ pub(crate) fn merge_wave_pr(
         eprintln!("  {e:#}");
         return false;
     }
+    if let Some(why) = crate::gate::landing_merge::other_repository_refusal(project_root) {
+        eprintln!("  {why}");
+        return false;
+    }
     // BUG-1163: the merge-EXECUTION chokepoint self-guards. Even though the wave
     // loop already gates on `wave_pr_supervision_label` via `wave_pr_action`,
     // this second check at the point the merge actually runs means no caller

@@ -15,6 +15,77 @@
 
 use crate::forge::{ChangeRef, Forge, MergeOptions, MergeResult};
 use crate::gate::ship::ShipRefusal;
+use std::os::unix::ffi::OsStrExt;
+use std::path::Path;
+
+/// Verify the inherited Git environment selects the project's repository.
+// trace:TASK-4367 | ai:codex
+pub(crate) fn other_repository_refusal(root: &Path) -> Option<String> {
+    let selectors = ["GIT_DIR", "GIT_COMMON_DIR", "GIT_OBJECT_DIRECTORY"];
+    let overlays = ["GIT_NAMESPACE", "GIT_ALTERNATE_OBJECT_DIRECTORIES"];
+    let env = aida_core::exec_context::Environment::capture();
+    let active: Vec<_> = selectors
+        .into_iter()
+        .chain(overlays)
+        .filter(|name| {
+            env.get(name)
+                .is_some_and(|value| selectors.contains(name) || !value.is_empty())
+        })
+        .collect();
+    if active.is_empty() {
+        return None;
+    }
+    let names = active.join(", ");
+    let refuse = |reason: &str| {
+        Some(format!(
+            "{names}: {reason} the project at {}. Nothing was fetched or merged. \
+             Unset {names} and run the command again.",
+            root.display()
+        ))
+    };
+    if active.iter().any(|name| overlays.contains(name)) {
+        return refuse("the environment selects another repository than");
+    }
+    let read_path = |args: &[&str], clean: bool| -> anyhow::Result<_> {
+        let mut cmd = aida_core::git_ops::host_fetch_git_command(root);
+        cmd.arg("rev-parse").args(args);
+        if clean {
+            for name in selectors.into_iter().chain(overlays) {
+                cmd.env_remove(name);
+            }
+        }
+        let out = crate::forge_lookup::deadline_output(cmd, std::process::Command::output)?;
+        anyhow::ensure!(
+            out.status.success(),
+            "Git exited with {}: {}",
+            out.status,
+            String::from_utf8_lossy(&out.stderr).trim_end()
+        );
+        let path = out.stdout.strip_suffix(b"\n").unwrap_or(&out.stdout);
+        anyhow::ensure!(!path.is_empty(), "Git returned an empty path");
+        let path = root.join(std::ffi::OsStr::from_bytes(path));
+        path.canonicalize()
+            .map_err(|err| anyhow::anyhow!("cannot resolve {}: {err}", path.display()))
+    };
+    for args in [&["--git-common-dir"][..], &["--git-path", "objects"][..]] {
+        match read_path(args, false).and_then(|path| Ok(path == read_path(args, true)?)) {
+            Ok(true) => {}
+            Ok(false) => return refuse("the environment selects another repository than"),
+            Err(err) => {
+                return refuse(&format!(
+                    "Git could not identify the repository ({err}) for"
+                ))
+            }
+        }
+    }
+    None
+}
+
+pub(crate) fn landing_worktree_refusal(root: &Path, main: &Path) -> Option<String> {
+    std::iter::once(root)
+        .chain((root != main).then_some(main))
+        .find_map(other_repository_refusal)
+}
 
 /// Which merge path is merging.
 // trace:STORY-2903 | ai:claude
@@ -193,6 +264,9 @@ pub(crate) fn land(
     sink: &mut dyn crate::network_retry::RetrySink,
 ) -> Result<MergeResult, MergeError> {
     attempt.sent.set(false);
+    if let Some(why) = other_repository_refusal(root) {
+        return Err(MergeError::Refused(ShipRefusal::Review, why));
+    }
     let Attempt {
         caller,
         change,
@@ -364,6 +438,9 @@ pub(crate) fn behind_base_gate(
     base: &str,
     override_stale_check: bool,
 ) -> Result<(), (ShipRefusal, String)> {
+    if let Some(why) = other_repository_refusal(project_root) {
+        return Err((ShipRefusal::Review, why));
+    }
     let policy = crate::landing_policy::load(project_root);
     if policy.mode != crate::landing_policy::LandingMode::ReviewGated {
         return crate::gate::ci_freshness::behind_base_gate_on(
@@ -624,6 +701,9 @@ pub(crate) const TRAIN_STAND_DOWN: &str = "standing down: landing.mode=review-ga
 /// change takes effect without a restart.
 // trace:STORY-2903 trace:STORY-2905 | ai:claude
 pub(crate) fn effective_review_gated(root: &std::path::Path) -> Result<bool, String> {
+    if let Some(why) = other_repository_refusal(root) {
+        return Err(why);
+    }
     if has_origin(root) {
         let default = crate::trusted_config::local_default_branch_name(root)
             .ok_or_else(|| "the default branch cannot be resolved".to_string())?;
@@ -707,7 +787,9 @@ pub(crate) fn recheck(
     floor_at_entry: bool,
     floor_now: impl Fn() -> bool,
 ) -> std::result::Result<(), (crate::gate::ship::ShipRefusal, String)> {
-    use crate::gate::ship::ShipRefusal;
+    if let Some(why) = other_repository_refusal(project_root) {
+        return Err((ShipRefusal::Review, why));
+    }
     let subject = format!("PR-{}", change.id);
     // Refresh the refs first: the trusted policy is read from the default
     // branch as it is now.
@@ -801,3 +883,7 @@ mod story_2903_review_gated_base_tests;
 #[cfg(test)]
 #[path = "tests/story_2905_train_recheck_tests.rs"]
 mod story_2905_train_recheck_tests;
+
+#[cfg(test)]
+#[path = "tests/bug_2841_other_repository_tests.rs"]
+mod bug_2841_other_repository_tests;
