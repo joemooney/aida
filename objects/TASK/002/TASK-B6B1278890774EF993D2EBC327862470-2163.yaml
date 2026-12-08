@@ -1,0 +1,35 @@
+id: 01a2577c-faca-7513-bbb2-34bc54c0c591
+spec_id: TASK-b6b1278890774ef993d2ebc327862470-2163
+title: The lane host's autobuild waits for free memory before it builds
+description: |
+  ## What happened
+  On 2026-12-08 at 14:00 MST the lane host (62 GB of memory) started its scheduled autobuild while four large `aida_cli_lib` compiles were already running. Available memory fell to 7 GB and swap was almost full. Fifteen minutes earlier the same kind of overlap had made the kernel kill processes of another service on that host. `scripts/aida-autobuild.sh` never looks at memory before it builds.
+
+  ## Change
+  A new setting `AIDA_AUTOBUILD_MIN_FREE_GB` (whole GiB, default 0 = off, today's behaviour). When a new commit is due, the script waits up to ten minutes for that much available memory, then skips this run.
+
+  ## Acceptance
+  1. Unset or 0: behaviour is unchanged.
+  2. Too little memory: the run logs a `skip:` line with the available and the needed amount, exits 0, and leaves the checkout and the live binary unchanged.
+  3. The next run with enough memory builds and promotes the same commit.
+  4. A value that is not a whole number is refused before anything changes.
+  5. A test in `tests/test_lane_autobuild.py` covers 2 to 4, and `docs/environment-variables.md` lists the setting.
+
+  ## Limits
+  Base main, at most 80 changed lines. Other compiles can still start after the check. The same script is installed on the lane host since 2026-12-08 14:08 with the value 24; until this is on main, nobody reinstalls it there from the repository.
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-08T21:08:58.186483700Z
+modified_at: 2026-12-08T21:08:58.186483700Z
+req_type: Task
+filed_at:
+  code_sha: 9e15aa8b27e23e6d37a0e0b6f5de1d8be0c763da
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: 9e15aa8b27e
+  vendor: claude
+  session: 01a25775-4952-7331-a164-4ac1db3718a4
+  harness_version: 2.1.339 (Claude Code)
