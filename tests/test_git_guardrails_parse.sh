@@ -256,6 +256,7 @@ case "$ROOT/" in
 2|filesystem root without its protection|rm -rf --no-preserve-root /
 2|root protection removed after the path|rm -rf / --no-preserve-root
 0|root protection removed in another command|rm -rf --no-preserve-root '$fixture/file'; rm -rf / '$fixture/file'
+2|parent traversal inside the path|rm -rf '$fixture/parent/../parent/two/../two/${main##*/}'
 2|read-write redirection|rm -rf '$main' 3<>/dev/null
 2|unquoted and backslash-escaped space|rm -r ${main% *}\ space/
 2|split flags|rm -r -f '$main'
@@ -338,6 +339,18 @@ EOF_TABLE
         check_rm "checkout next to $name" 2 "rm -rf '$tool'"
         check_rm "checkout whose name only ends in $name" 2 "rm -rf '$tool/my$name'"
     done
+    cmake="$fixture/cmake/build"
+    dep="$cmake/dep-prefix/src/dep"
+    mkdir -p "$dep-stamp" && git init -q "$dep" || exit 1
+    check_rm "CMake build folder with a cloned dependency" 0 "rm -rf '$cmake'"
+    check_rm "CMake's cloned dependency" 0 "rm -rf '$dep'"
+    check_rm "current project is CMake's clone" 2 "rm -rf '$cmake'" "$dep"
+    mkdir -p "$cmake/dep-prefix/src/own/.git" || exit 1
+    check_rm "another checkout beside CMake's clone" 2 "rm -rf '$cmake'"
+    rm -r "$cmake/dep-prefix/src/own" && mkdir -p "$cmake/app/.git" || exit 1
+    check_rm "checkout in a CMake build folder" 2 "rm -rf '$cmake'"
+    rm -r "$cmake/app" "$dep-stamp" || exit 1
+    check_rm "CMake's layout without its stamp folder" 2 "rm -rf '$cmake'"
     check_rm "temporary checkout is current project" 0 "rm -rf '$temp_repo'" "$temp_repo"
     TMPDIR="$fixture/parent" check_rm "main checkout inside inherited TMPDIR" 2 "rm -rf '$main'"
     TMPDIR="$fixture/cleanup/scratch" check_rm "temporary checkout under operand" 0 "rm -rf '$fixture/cleanup'"
