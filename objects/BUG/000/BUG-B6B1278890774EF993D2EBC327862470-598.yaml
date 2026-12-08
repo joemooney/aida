@@ -8,7 +8,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T23:58:44.224207788Z
-modified_at: 2026-12-08T11:50:36.321376156Z
+modified_at: 2026-12-08T11:53:42.446671349Z
 req_type: Bug
 tags:
 - adoption
@@ -855,6 +855,21 @@ comments:
   modified_at: 2026-12-08T11:50:36.321365158Z
   session_id: 01a2556f-b657-79b0-8cf0-eddf2636fe56
   harness_version: 2.1.339 (Claude Code)
+- id: 01a25580-9f8f-7ea2-ae30-ab1e4b9b93b5
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+    Reviewed HEAD: e24018d0d2afdabd39f4478d83a6d42b0d48d16e, the integration baseline. Reviewed the pending native-lane patch with diff SHA-256 `4f4a9d5704b7e3c381f10b53faf42735fa5a06d55ab7d12968e0b135012542f9` and frozen test tree `bd93f0151f2da3cdb5f1c76d0e2d198abfde29d2`. The patch is 184 changed lines across five files, within the signed 220-line cap.
+
+    Slice 1b [evidence: behavioral-test]. The shared builder in `gate/mandate_gates.rs:217` pins the graft override. `gate/mandate_drive.rs:1083` uses it for the held-PR diff against the pinned gate commit and includes repository-root paths and gitlinks. The tests in `gate/tests/story_1700_drive_mandate_tests.rs:594` cover inherited repository settings, repository submodule and relative settings, replacement refs, both linked-worktree .gitmodules fallbacks, both graft-file settings, and Git failure. The two checks in `tests/story_1888_gate_paths_tests.rs:812` and `:891` bind the environment and builder choice. Documentation at `docs/cli/04-git-lifecycle.md:1410` describes the shared Git policy.
+
+    Deep pass. The NUL-separated path parser and the option overrides agree with the fixture outputs for no paths and multiple paths. Only a releasable hold with an attested head approval reaches this diff through `collect_held_prs_with`. Missing path evidence still gives `plan_held_pr` a forced human gate. All existing assertions were retained. The four one-at-a-time removals failed for the expected path list or source assertion (exit 101 each), and all four were restored before the final 14-test pass.
+
+    Validation exited 0 for the targeted suite, the 56 CI guards, the 79 gate-path and command-registry checks, formatting, the 375-test ratchet manifest, the seven structural guards and all 48 fast gates. No remaining findings in this slice. Default-branch resolution and reporting remain open under BUG-2841. Independent FLOOR review follows host publication.
+  created_at: 2026-12-08T11:53:42.446671349Z
+  modified_at: 2026-12-08T11:53:42.446671349Z
+  session_id: 01a25558e596
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a248ba-eb82-73b3-9dbd-7881168c7545
   author: joe
