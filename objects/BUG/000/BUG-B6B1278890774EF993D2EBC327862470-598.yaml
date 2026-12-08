@@ -8,7 +8,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T23:58:44.224207788Z
-modified_at: 2026-12-08T22:11:42.194122794Z
+modified_at: 2026-12-08T22:14:52.012569836Z
 req_type: Bug
 tags:
 - adoption
@@ -1216,6 +1216,13 @@ comments:
     F2 stays with TASK-4364, F3 and F4 with TASK-4366, as before.
   created_at: 2026-12-08T22:11:42.194122794Z
   modified_at: 2026-12-08T22:11:42.194122794Z
+  session_id: 01a25789-70f8-7923-9ca0-58a6ec13e4e7
+  harness_version: 2.1.339 (Claude Code)
+- id: 01a257b9-504f-7d22-85a0-37a8a3f10478
+  author: joe
+  content: 'ADVISOR SIGNOFF 2026-12-08 15:28 MST, slice S5b: brief-BUG-2841-s5b.md, sha256 a8dfcc1f55d1, base integration, only after S5a is merged there. This signoff changes one number in the brief: the cap is 480 changed lines, not 300. Accepted: a folder that is no Git repository is an error at the review admission hub; findings_default_branch_sha keeps its own listing, and the PR text names it. The two exact questions to Git settle finding F1 of #5515. Clean independent review.'
+  created_at: 2026-12-08T22:14:52.012569836Z
+  modified_at: 2026-12-08T22:14:52.012569836Z
   session_id: 01a25789-70f8-7923-9ca0-58a6ec13e4e7
   harness_version: 2.1.339 (Claude Code)
 history:
