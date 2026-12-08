@@ -4,7 +4,7 @@
 //! even under a mandate; it is empty by default (gates are opt-in). Agents
 //! must not be able to loosen them (R1), so the layers are:
 //!
-//! - the COMMITTED layer, read from the `origin/main` blob of
+//! - the COMMITTED layer, read from the `origin/main` blob (or an operator-selected ref) of
 //!   `.aida/config.toml` — never the working tree, so an edit on a branch or
 //!   an uncommitted edit in the main checkout changes nothing;
 //! - the OPERATOR layer, `~/.aida/config.toml`.
@@ -19,7 +19,7 @@
 
 use anyhow::{bail, Context, Result};
 use serde::{Deserialize, Serialize};
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
 use std::process::Command;
 
@@ -72,6 +72,7 @@ pub(crate) struct HumanGates {
     pub max_actions_per_tick: Option<usize>,
     /// The floor plus both layers' `protected_paths` (STORY-1888).
     pub protected: ProtectedPaths,
+    pub named_ref: Option<String>,
 }
 
 impl HumanGates {
@@ -80,7 +81,7 @@ impl HumanGates {
     }
 
     pub(crate) fn describe(&self) -> String {
-        if self.ops.is_empty() {
+        let ops = if self.ops.is_empty() {
             "none".into()
         } else {
             self.ops
@@ -88,7 +89,15 @@ impl HumanGates {
                 .map(|op| op.as_str())
                 .collect::<Vec<_>>()
                 .join(", ")
-        }
+        };
+        format!("{ops}{}", self.committed_ref_note())
+    }
+
+    pub(crate) fn committed_ref_note(&self) -> String {
+        self.named_ref
+            .as_ref()
+            .map(|name| format!(" (committed gates from {name})"))
+            .unwrap_or_default()
     }
 }
 
@@ -100,6 +109,8 @@ pub(crate) struct GateLayer {
     /// `[mandate.human_gates] protected_paths`, validated by
     /// [`parse_protected_entry`].
     pub protected_paths: BTreeSet<String>,
+    // Only mandate branch selection consumes this setting.
+    gate_branches: Option<std::result::Result<BTreeMap<String, String>, String>>,
 }
 
 /// Parse the `[mandate]` table of one config layer. An unknown op, an
@@ -109,6 +120,10 @@ pub(crate) struct GateLayer {
 pub(crate) fn parse_layer(text: &str, source: &str) -> Result<GateLayer> {
     let value: toml::Value =
         toml::from_str(text).with_context(|| format!("{source} is not valid TOML"))?;
+    parse_mandate(&value, source)
+}
+
+fn parse_mandate(value: &toml::Value, source: &str) -> Result<GateLayer> {
     let mut layer = GateLayer::default();
     let Some(mandate) = value.get("mandate") else {
         return Ok(layer);
@@ -191,15 +206,27 @@ pub(crate) fn parse_layer(text: &str, source: &str) -> Result<GateLayer> {
 /// The union of the two layers. Only the operator layer sets the budget.
 // trace:STORY-1700 | ai:claude
 pub(crate) fn union(committed: GateLayer, operator: GateLayer) -> HumanGates {
+    union_at_ref(committed, operator, None)
+}
+
+fn union_at_ref(
+    committed: GateLayer,
+    operator: GateLayer,
+    named_ref: Option<String>,
+) -> HumanGates {
     let mut ops = committed.ops;
     ops.extend(operator.ops);
     let mut protected = ProtectedPaths::floor();
-    protected.extend(PathSource::Committed, committed.protected_paths);
+    let source = named_ref.as_ref().map_or(PathSource::Committed, |name| {
+        PathSource::NamedCommitted(format!("{name}:{CONFIG_PATH}"))
+    });
+    protected.extend(source, committed.protected_paths);
     protected.extend(PathSource::Operator, operator.protected_paths);
     HumanGates {
         ops,
         max_actions_per_tick: operator.max_actions_per_tick,
         protected,
+        named_ref,
     }
 }
 
@@ -235,6 +262,41 @@ fn scrub_inherited_git_env(cmd: &mut Command) {
     }
 }
 
+fn main_checkout(project_root: &Path) -> Result<Option<std::path::PathBuf>> {
+    let mut cmd = gate_git_command(project_root);
+    cmd.args(["rev-parse", "--path-format=absolute", "--git-common-dir"]);
+    let output = crate::gate::kernel_deps::local_output(cmd).context("git failed to run")?;
+    if !output.status.success() {
+        let detail = git_stderr_suffix(&output.stderr);
+        bail!("cannot locate main checkout{detail}");
+    }
+    let bytes = output.stdout.strip_suffix(b"\n");
+    use std::os::unix::ffi::OsStrExt;
+    let path = Path::new(std::ffi::OsStr::from_bytes(
+        bytes.context("invalid Git directory")?,
+    ));
+    anyhow::ensure!(path.is_absolute(), "Git directory must be absolute");
+    if !path.ends_with(".git") {
+        return Ok(None);
+    }
+    Ok(Some(path.with_file_name("").canonicalize()?))
+}
+
+fn branch_proposal(project_root: &Path) -> Option<String> {
+    let checkout = main_checkout(project_root).ok()??;
+    let mut cmd = gate_git_command(project_root);
+    cmd.args(["symbolic-ref", "--quiet", "refs/remotes/origin/HEAD"]);
+    let output = crate::gate::kernel_deps::local_output(cmd).ok()?;
+    let target = std::str::from_utf8(output.stdout.strip_suffix(b"\n")?).ok()?;
+    let branch = target.strip_prefix("refs/remotes/origin/")?;
+    if !output.status.success() || matches!(branch, "" | "HEAD" | "main") {
+        return None;
+    }
+    let path = toml::Value::String(checkout.to_str()?.into());
+    let branch = toml::Value::String(branch.into());
+    Some(format!(". The operator can name the branch in [gate_branches] in ~/.aida/config.toml (create the table if missing):\n{path} = {branch}"))
+}
+
 fn git_stderr_suffix(stderr: &[u8]) -> String {
     let stderr = String::from_utf8_lossy(stderr);
     let stderr = stderr.trim();
@@ -246,13 +308,49 @@ fn git_stderr_suffix(stderr: &[u8]) -> String {
 }
 
 // trace:BUG-2841 | ai:codex
-pub(crate) fn committed_tip(project_root: &Path) -> Result<String> {
+#[derive(Debug)]
+pub(crate) struct CommittedTip {
+    pub commit: String,
+    named_ref: Option<String>,
+    operator: GateLayer,
+}
+
+pub(crate) fn committed_tip(project_root: &Path) -> Result<CommittedTip> {
+    let mut operator = operator_layer()?;
+    let branches = operator
+        .gate_branches
+        .take()
+        .transpose()
+        .map_err(anyhow::Error::msg)?;
+    let mut named_ref = None;
+    if let Some(branches) = branches.filter(|entries| !entries.is_empty()) {
+        if let Some(checkout) = main_checkout(project_root)? {
+            let key = checkout.to_str();
+            if let Some(branch) = key.and_then(|key| branches.get(key)) {
+                named_ref = Some(format!("origin/{branch}"));
+            } else if branches.keys().any(|alias| {
+                Path::new(alias)
+                    .canonicalize()
+                    .is_ok_and(|path| path == checkout)
+            }) {
+                let key = toml::Value::String(key.context("non-UTF-8 checkout path")?.into());
+                bail!("[gate_branches] must use the main checkout path {key}");
+            }
+        }
+    }
+    let name = named_ref.as_deref().unwrap_or("origin/main");
+    let reference = format!("refs/remotes/{name}");
     let mut cmd = gate_git_command(project_root);
-    cmd.args(["show-ref", "--verify", "--hash", "--", COMMITTED_REF]);
-    let found = crate::gate::kernel_deps::local_output(cmd).context("git failed to run")?;
+    cmd.args(["show-ref", "--verify", "--hash", "--", &reference]);
+    let found = crate::gate::kernel_deps::local_output(cmd).with_context(|| name.to_owned())?;
     if !found.status.success() {
+        let proposal = if named_ref.is_none() {
+            branch_proposal(project_root).unwrap_or_default()
+        } else {
+            String::new()
+        };
         bail!(
-            "no origin/main ref to read the committed gate layer from{}",
+            "no {name} ref to read the committed gate layer from{}{proposal}",
             git_stderr_suffix(&found.stderr)
         );
     }
@@ -262,18 +360,24 @@ pub(crate) fn committed_tip(project_root: &Path) -> Result<String> {
     let object = crate::gate::kernel_deps::local_output(cmd).context("git failed to run")?;
     if !object.status.success() || object.stdout != b"commit\n" {
         bail!(
-            "origin/main does not name an available commit{}",
+            "{name} does not name an available commit{}",
             git_stderr_suffix(&object.stderr)
         );
     }
-    Ok(commit.to_owned())
+    let commit = commit.to_owned();
+    Ok(CommittedTip {
+        commit,
+        named_ref,
+        operator,
+    })
 }
 
 /// The committed layer: `origin/main:.aida/config.toml`. `Err` when the ref
 /// cannot be read; a ref whose tree has no config file is an empty layer.
 // trace:STORY-1700 | ai:claude
+#[cfg(test)]
 pub(crate) fn committed_layer(project_root: &Path) -> Result<GateLayer> {
-    committed_layer_at(project_root, &committed_tip(project_root)?)
+    committed_layer_at(project_root, &committed_tip(project_root)?.commit)
 }
 
 // trace:TASK-3653 | ai:codex
@@ -361,7 +465,26 @@ fn operator_layer_at(path: &Path, euid: u32) -> Result<GateLayer> {
         .read_to_string(&mut text)
         .map_err(|e| anyhow::anyhow!("{source}: {e}"))?;
     anyhow::ensure!(text.len() as u64 <= LIMIT, "{source}: exceeds 1 MiB");
-    parse_layer(&text, &source)
+    let value: toml::Value =
+        toml::from_str(&text).with_context(|| format!("{source} is not valid TOML"))?;
+    let mut layer = parse_mandate(&value, &source)?;
+    layer.gate_branches = value
+        .get("gate_branches")
+        .map(|table| parse_gate_branches(table).map_err(|e| format!("{e:#}")));
+    Ok(layer)
+}
+
+fn parse_gate_branches(value: &toml::Value) -> Result<BTreeMap<String, String>> {
+    let branches: BTreeMap<String, String> = value
+        .clone()
+        .try_into()
+        .context("invalid [gate_branches]")?;
+    for (key, branch) in &branches {
+        if !Path::new(key).is_absolute() || matches!(branch.as_str(), "" | "HEAD") {
+            bail!("invalid [gate_branches] entry for {key:?}: {branch:?}");
+        }
+    }
+    Ok(branches)
 }
 
 #[cfg(test)]
@@ -442,7 +565,7 @@ fn task3653_operator_symlink_validates_opened_target() {
 /// Both layers, unioned. `Err` = treat every op as gated.
 // trace:STORY-1700 | ai:claude
 pub(crate) fn load_human_gates(project_root: &Path) -> Result<HumanGates> {
-    Ok(union(committed_layer(project_root)?, operator_layer()?))
+    human_gates_from_commit(project_root, committed_tip(project_root)?)
 }
 
 // trace:TASK-3653 | ai:codex
@@ -457,12 +580,13 @@ pub(crate) fn load_human_gates_at(repo: &Path, tip: &str) -> Result<HumanGates> 
             git_stderr_suffix(&has_ref.stderr)
         );
     }
-    human_gates_from_commit(repo, tip)
+    Ok(union(committed_layer_at(repo, tip)?, operator_layer()?))
 }
 
 // trace:BUG-2841 | ai:codex
-pub(crate) fn human_gates_from_commit(repo: &Path, tip: &str) -> Result<HumanGates> {
-    Ok(union(committed_layer_at(repo, tip)?, operator_layer()?))
+pub(crate) fn human_gates_from_commit(repo: &Path, tip: CommittedTip) -> Result<HumanGates> {
+    let committed = committed_layer_at(repo, &tip.commit)?;
+    Ok(union_at_ref(committed, tip.operator, tip.named_ref))
 }
 
 /// Why `op` is gated, if it is. `Err` gates everything.
@@ -540,18 +664,20 @@ pub(crate) const NOT_GATE_AUTHORITY: &[(&str, &str, &str)] = &[
 
 /// Where a protected path comes from, strongest first.
 // trace:STORY-1888 | ai:claude
-#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
+#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord)]
 pub(crate) enum PathSource {
     BuiltIn,
     Committed,
+    NamedCommitted(String),
     Operator,
 }
 
 impl PathSource {
-    pub(crate) fn as_str(self) -> &'static str {
+    pub(crate) fn as_str(&self) -> &str {
         match self {
             Self::BuiltIn => "built-in",
             Self::Committed => "origin/main:.aida/config.toml",
+            Self::NamedCommitted(source) => source,
             Self::Operator => "~/.aida/config.toml",
         }
     }
@@ -624,6 +750,7 @@ impl ProtectedPaths {
     ) {
         for pattern in patterns {
             if !self.entries.iter().any(|e| e.pattern == pattern) {
+                let source = source.clone();
                 self.entries.push(ProtectedEntry { pattern, source });
             }
         }
@@ -721,7 +848,7 @@ pub(crate) fn touches_gates(paths: &[String], protected: &ProtectedPaths) -> Opt
                 .map(|e| GateMatch {
                     path: p.to_string(),
                     entry: e.pattern.clone(),
-                    source: e.source,
+                    source: e.source.clone(),
                 })
         })
 }

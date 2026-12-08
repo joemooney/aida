@@ -140,7 +140,7 @@ fn no_layer_can_shrink_the_floor() {
         .entries()
         .iter()
         .skip(GATE_PROTECTED_PATHS.len())
-        .map(|e| (e.pattern.as_str(), e.source))
+        .map(|e| (e.pattern.as_str(), e.source.clone()))
         .collect();
     assert_eq!(
         sources,
@@ -897,6 +897,8 @@ fn bug_2841_committed_gate_reads_use_the_scrubbed_git_builder() {
     }
     for (name, expected) in [
         ("committed_tip", 2),
+        ("main_checkout", 1),
+        ("branch_proposal", 1),
         ("committed_layer_at", 2),
         ("load_human_gates_at", 1),
     ] {

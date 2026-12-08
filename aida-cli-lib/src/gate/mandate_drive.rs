@@ -1057,7 +1057,7 @@ pub(crate) fn with_live_tick_inputs<R>(
     Ok(Some(run(&inputs)))
 }
 
-/// Human gates and held-PR paths from one pinned commit.
+/// Human gates and held-PR paths from one pinned commit and operator reading.
 // trace:STORY-1700 | ai:claude
 // trace:STORY-1889 | ai:claude
 // trace:BUG-2841 | ai:codex
@@ -1066,10 +1066,10 @@ pub(crate) fn collect_evidence(
 ) -> (std::result::Result<HumanGates, String>, Vec<HeldPr>) {
     let tip = committed_tip(main_root);
     let held_prs = collect_held_prs_with(main_root, &|root, head| {
-        changed_paths(root, tip.as_deref().ok()?, head)
+        changed_paths(root, &tip.as_ref().ok()?.commit, head)
     });
     let gates = tip
-        .and_then(|commit| human_gates_from_commit(main_root, &commit))
+        .and_then(|commit| human_gates_from_commit(main_root, commit))
         .map_err(|e| format!("{e:#}"));
     (gates, held_prs)
 }
