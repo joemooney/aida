@@ -11,12 +11,12 @@ description: |-
   AC5: a launch warning: 'agy is running UNCONTAINED by operator opt-in; AIDA containment for agy is tracked as debt in TASK-3048'.
   AC6: without --uncontained, the refusal names `--uncontained` for interactive agy instead of steering to --vendor claude; headless guidance unchanged.
   Tests through the real `aida agent new` entry point with a fake agy executable. Claude, slow lane, ≤200 lines.
-status: Approved
+status: Completed
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T05:03:51.761742825Z
-modified_at: 2026-12-08T05:33:15.499227043Z
+modified_at: 2026-12-08T05:33:18.693359537Z
 req_type: Task
 tags:
 - containment
@@ -1166,6 +1166,15 @@ history:
   - field_name: status
     old_value: InProgress
     new_value: Approved
+- id: 01a25424-5be5-71a1-9291-10fe38fc3113
+  author: joe
+  timestamp: 2026-12-08T05:33:18.693355847Z
+  session_id: 01a25422-b691-78d0-b667-39eb7503639e
+  harness_version: 2.1.339 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: Approved
+    new_value: Completed
 filed_at:
   code_sha: 4f34af082874f156e57f26630887466dfc04c819
   branch: main
@@ -1175,3 +1184,6 @@ filed_at:
   vendor: claude
   session: 01a2445a-dc4d-7440-a2cf-e5ad10c18659
   harness_version: 2.1.337 (Claude Code)
+implementation_info:
+  implemented: false
+  completed_at: 2026-12-08T05:33:18.500507396Z
