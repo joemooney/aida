@@ -2251,6 +2251,28 @@ pub fn pull_rebase_fetched(repo: &Path, target: &str) -> Result<()> {
     evidence::with_sync_lock(repo, || rebase_onto_pinned(repo, target))
 }
 
+/// [`pull_rebase_fetched`], only while `branch` is checked out. Taking the
+/// store lock can already write to the checkout (lock file, redo replay), so
+/// HEAD is checked before it, and again under it before the rebase.
+// trace:BUG-2902 | ai:claude
+pub fn pull_rebase_fetched_on_branch(repo: &Path, target: &str, branch: &str) -> Result<()> {
+    let on_branch = || -> Result<()> {
+        let expected = format!("refs/heads/{branch}");
+        let head = git(repo, &["symbolic-ref", "-q", "HEAD"])
+            .with_context(|| format!("cannot read store HEAD (expected {expected})"))?;
+        anyhow::ensure!(
+            head.success && head.stdout == expected,
+            "store HEAD changed or is unreadable (expected {expected})"
+        );
+        Ok(())
+    };
+    on_branch()?;
+    evidence::with_sync_lock(repo, || {
+        on_branch()?;
+        rebase_onto_pinned(repo, target)
+    })
+}
+
 /// The admission, evidence gate and rebase both halves share; the caller
 /// holds the sync lock.
 fn rebase_onto_pinned(repo: &Path, target: &str) -> Result<()> {

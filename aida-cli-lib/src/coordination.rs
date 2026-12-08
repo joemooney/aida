@@ -1815,7 +1815,7 @@ pub(crate) fn release_stale_foreign_claim(store_root: &Path, expected: &Claim) -
     }
     let (refused, reason) = match git::push_exact_outcome(store_root, "origin", &commit, &branch) {
         Ok(PushOutcome::Pushed) => {
-            if let Err(error) = git::pull_rebase_fetched(store_root, &commit) {
+            if let Err(error) = git::pull_rebase_fetched_on_branch(store_root, &commit, &branch) {
                 eprintln!(
                     "warning: the claim was released; the local copy will follow on the next sync ({error:#})"
                 );
@@ -2757,6 +2757,51 @@ mod tests {
         assert_eq!(commit, format!("{parent}\n\nD\t{rel}\n").as_bytes());
         let local = bug_2902_git(&store, &["log", "-1", "--format=%P%n%s"]);
         assert_eq!(local, format!("{tip}\noffline\n").as_bytes());
+    }
+
+    #[test]
+    fn bug_2902_accepted_push_preserves_switched_checkout() {
+        let mut failures = Vec::new();
+        for (case, switch) in [("branch", "offline"), ("detached", "--detach offline")] {
+            let (dir, store, holder) = bug_2902_fixture();
+            let root = dir.path();
+            let branch = git::current_branch(&store).unwrap();
+            let origin = root.join("origin.git");
+            let parent = bug_2902_origin_tip(root, &store);
+            bug_2902_git(&store, &["switch", "-c", "offline"]);
+            bug_2902_local_commit(&store, "local-only");
+            if case == "detached" {
+                bug_2902_git(&store, &["switch", "--detach", "offline"]);
+            }
+            let before = bug_2902_store_snapshot(&store);
+            let expected_head = git::current_branch(&store).unwrap();
+            bug_2902_git(&store, &["switch", &branch]);
+            let quoted_store = aida_core::work_binding::shell_quote(store.to_str().unwrap());
+            bug_2902_hook(root, &format!(
+                "#!/bin/sh\nset -e\ngit_vars=$(git rev-parse --local-env-vars)\nunset GIT_QUARANTINE_PATH $git_vars\nexec git -C {quoted_store} switch {switch}\n",
+            ));
+
+            let (ok, report) = bug_2902_prune(root, true);
+            assert!(ok && report.contains("Released 1 of 1"), "{case}: {report}");
+            let rel = format!("{LEASES_SUBDIR}/{}.toml", sanitize_scope(&holder.scope));
+            let commit = bug_2902_git(&origin, &["show", "--format=%P", "--name-status", &branch]);
+            assert_eq!(commit, format!("{parent}\n\nD\t{rel}\n").as_bytes());
+            assert_eq!(
+                git::current_branch(&store).unwrap(),
+                expected_head,
+                "{case}"
+            );
+            if bug_2902_store_snapshot(&store) != before {
+                failures.push(format!("{case}: switched checkout changed"));
+            }
+            if !report
+                .contains("the claim was released; the local copy will follow on the next sync")
+                || !report.contains(&format!("expected refs/heads/{branch}"))
+            {
+                failures.push(format!("{case}: missing branch warning"));
+            }
+        }
+        assert!(failures.is_empty(), "{}", failures.join("\n"));
     }
 
     #[test]
