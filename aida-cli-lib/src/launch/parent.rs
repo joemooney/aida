@@ -26,22 +26,116 @@ pub(crate) fn bind_child_to_parent(cmd: &mut std::process::Command) {
 }
 
 // trace:TASK-HOME-2151 | ai:codex
+// trace:TASK-HOME-2152 | ai:codex
 #[cfg(target_os = "linux")]
 #[cfg_attr(not(test), allow(dead_code))]
-pub(crate) fn spawn_next(mut cmd: Command, writer: i32, set: libc::sigset_t) -> io::Result<Child> {
-    use crate::launch_sequence::{FD, SIGNALS};
+pub(crate) fn spawn_next(
+    mut cmd: Command,
+    writer: i32,
+    set: libc::sigset_t,
+    successor: bool,
+) -> io::Result<Option<Child>> {
+    use crate::launch_sequence::SIGNALS;
+    use std::ffi::CString;
     use std::os::unix::process::CommandExt;
+    // Outside Linux's errno range, so an unrelated spawn error passes through.
+    const STATUS_UNAVAILABLE: i32 = 4096;
+    let path = CString::new(format!("/proc/{}/status", std::process::id())).unwrap();
+    let mask = SIGNALS
+        .into_iter()
+        .filter(|&signal| unsafe { libc::sigismember(&set, signal) == 1 })
+        .fold(0, |mask, signal| mask | (1_u64 << (signal - 1)));
     // SAFETY: the child hook calls only async-signal-safe operations.
     unsafe {
         cmd.pre_exec(move || {
-            for signal in SIGNALS {
-                libc::signal(signal, libc::SIG_DFL);
+            // The parent stays blocked inside spawn while we inspect its pending signals.
+            // A later parent-PID signal belongs to this launch and is handled after spawn.
+            match parent_pending(&path) {
+                Some(pending) if pending & mask != 0 => {
+                    return Err(io::Error::from_raw_os_error(libc::ECANCELED));
+                }
+                None if successor => return Err(io::Error::from_raw_os_error(STATUS_UNAVAILABLE)),
+                _ => {}
             }
-            let ready = libc::dup2(writer, FD) >= 0
-                && libc::fcntl(FD, libc::F_SETFD, 0) >= 0
+            // trace:TASK-4355 | ai:codex
+            for signal in SIGNALS {
+                if libc::sigismember(&set, signal) == 1
+                    && libc::signal(signal, libc::SIG_DFL) == libc::SIG_ERR
+                {
+                    return Err(io::Error::last_os_error());
+                }
+            }
+            let ready = libc::fcntl(writer, libc::F_SETFD, 0) >= 0
                 && libc::sigprocmask(libc::SIG_UNBLOCK, &set, std::ptr::null_mut()) >= 0;
             ready.then_some(()).ok_or_else(io::Error::last_os_error)
         });
     }
-    cmd.spawn()
+    match cmd.spawn() {
+        Err(error) if error.raw_os_error() == Some(STATUS_UNAVAILABLE) => Ok(None),
+        result => result.map(Some),
+    }
+}
+
+#[cfg(target_os = "linux")]
+fn parent_pending(path: &std::ffi::CStr) -> Option<u64> {
+    let flags = libc::O_RDONLY | libc::O_CLOEXEC | libc::O_NONBLOCK;
+    let fd = unsafe { libc::open(path.as_ptr(), flags) };
+    if fd < 0 {
+        return None;
+    }
+    let pending = read_pending(fd);
+    unsafe { libc::close(fd) };
+    pending
+}
+
+#[cfg(target_os = "linux")]
+fn read_pending(fd: i32) -> Option<u64> {
+    let mut chunk = [0_u8; 512];
+    let mut line = [0_u8; 24]; // Eight-byte field name and separator, then 16 hex digits.
+    let (mut len, mut thread_pending) = (0, None);
+    loop {
+        let n = unsafe { libc::read(fd, chunk.as_mut_ptr().cast(), chunk.len()) };
+        if n < 0 && io::Error::last_os_error().kind() == io::ErrorKind::Interrupted {
+            continue;
+        }
+        if n <= 0 {
+            return None;
+        }
+        for &byte in &chunk[..n as usize] {
+            if byte == b'\n' {
+                if len == line.len() && line[8..].iter().all(u8::is_ascii_hexdigit) {
+                    let parse =
+                        || u64::from_str_radix(std::str::from_utf8(&line[8..]).ok()?, 16).ok();
+                    match &line[..8] {
+                        b"SigPnd:\t" => thread_pending = parse(),
+                        b"ShdPnd:\t" => return Some(thread_pending? | parse()?),
+                        _ => {}
+                    }
+                }
+                len = 0;
+            } else {
+                if let Some(slot) = line.get_mut(len) {
+                    *slot = byte;
+                }
+                len = (len + 1).min(line.len() + 1);
+            }
+        }
+    }
+}
+
+#[cfg(all(test, target_os = "linux"))]
+pub(crate) fn interrupt_sequence_fixture(cmd: &mut Command, signal: i32, child: bool) {
+    use std::os::unix::process::CommandExt;
+    let pid = std::process::id() as libc::pid_t;
+    unsafe {
+        cmd.pre_exec(move || {
+            if libc::getppid() != pid {
+                return Err(io::Error::from_raw_os_error(libc::ECHILD));
+            }
+            let target = if child { libc::getpid() } else { pid };
+            (libc::kill(target, signal) == 0)
+                .then_some(())
+                .ok_or_else(io::Error::last_os_error)
+        });
+    }
 }
