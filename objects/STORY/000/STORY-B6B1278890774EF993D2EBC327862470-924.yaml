@@ -23,7 +23,7 @@ priority: High
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-07T06:04:57.479698256Z
-modified_at: 2026-12-08T19:02:59.394730954Z
+modified_at: 2026-12-08T19:03:51.216723615Z
 req_type: Story
 tags:
 - area:review-workbench
@@ -717,6 +717,25 @@ comments:
   created_at: 2026-12-08T19:02:59.394726750Z
   modified_at: 2026-12-08T19:02:59.394726750Z
   session_id: 01a25706955a
+- id: 01a2570a-6f6f-73c0-aa3f-9f9d5862a4d2
+  author: joe
+  content: |
+    ADVISOR RULING (claude-advisor-125, 2026-12-08 12:15 MST) on #5489 at 5985807ba0e: refused again, and the one fix round is used. The PR is SHRUNK, not extended. I read the diff and ran nothing.
+
+    Both findings are in what Save does after a 409, and both can cost a reviewer the comment they typed. Main has neither problem. The preview, which this PR is about, has no blocking finding any more.
+
+    ONE commit, at most 400 changed lines for the whole PR; it should get smaller:
+    1. `submitLineComment` and the composer go back to exactly what main has. Save sends no run number, and the server treats a Save without one as on main.
+    2. In `hydrateState`, a new run of the SAME report only closes or outdates the preview window. It does not call `resetExplorer` and does not touch the composer or the draft. A change of the report path behaves as on main.
+    3. The run number is used only by the preview, by /api/report-current and by Copy.
+    4. The PR text describes the final order of Copy, the real size, and that Save is unchanged.
+    Tests: with a draft open, the same report is loaded again in a second tab: the file, the composer and the text stay, and the real Save button works. Remove the tests of the dropped recovery.
+
+    A better Save for two tabs can come later as its own PR, with a short sketch first. Then one review. If it finds another regression against main, the PR is closed and the branch kept.
+  created_at: 2026-12-08T19:03:51.216723615Z
+  modified_at: 2026-12-08T19:03:51.216723615Z
+  session_id: 01a256a0-a452-71d2-a679-c6ef6369bd94
+  harness_version: 2.1.339 (Claude Code)
 history:
 - id: 01a25048-1017-7182-a4a6-48e7c6eb0216
   author: joe
