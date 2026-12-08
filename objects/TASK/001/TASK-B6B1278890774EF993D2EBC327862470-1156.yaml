@@ -13,7 +13,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-20T20:55:07.495815470Z
-modified_at: 2026-11-26T07:34:13.603007914Z
+modified_at: 2026-12-08T20:46:36.787341831Z
 req_type: Task
 tags:
 - admission
@@ -70,6 +70,15 @@ comments:
   content: 'STALE CLAIM RELEASED (product-15, 2026-11-25 14:05, under Joe''s full authorization; advisor-122 pre-read 14:02): InProgress with an idle driver for 2 or more days, and no open PR or live lease on the imac or dell1, so reset to Approved so it no longer blocks dispatch or counts as in flight. Epics stay Approved; only their children run.'
   created_at: 2026-11-25T21:01:04.832933353Z
   modified_at: 2026-11-25T21:01:04.832933353Z
+- id: 01a25768-8402-7563-ac20-b7c470313e68
+  author: joe
+  content: |-
+    ADVISOR SIGNOFF 2026-12-08 13:50 MST: brief-TASK-3828-yield.md, sha256 aa663e073f23, is signed. Codex lane on dell1, new branch task-3828-yield, base integration, at most 260 changed lines, one independent review. It replaces the brief in the comment of 2026-11-21. I read the brief and admission_drain.rs on integration; I ran nothing.
+    Decision on part 2: a drain with more than 24 hours and 5 minutes left ends for good, and the journal records it. A pause that comes back days later would surprise people more than one that ends early; whoever still needs it sets it again. The docs or help text for the drain say this in one sentence if they describe its maximum.
+  created_at: 2026-12-08T20:46:36.787341831Z
+  modified_at: 2026-12-08T20:46:36.787341831Z
+  session_id: 01a2575e-5e7a-7732-b417-93854e14fdd5
+  harness_version: 2.1.339 (Claude Code)
 history:
 - id: 01a1fabe-87ba-7a40-a129-42ec48c4fd58
   author: joe
