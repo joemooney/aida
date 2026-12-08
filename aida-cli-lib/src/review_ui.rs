@@ -457,6 +457,8 @@ struct PrCommentPreviewRequest {
     #[serde(default)]
     include_dismissed: bool,
     #[serde(default)]
+    include_outdated_line_comments: bool,
+    #[serde(default)]
     finding_ids: Option<Vec<usize>>,
 }
 
@@ -478,6 +480,8 @@ struct PrCommentPreviewResponse {
     truncated: bool,
     finding_count: usize,
     waiver_count: usize,
+    line_comment_count: usize,
+    outdated_line_comment_count: usize,
     finding_options: Vec<PrCommentFindingOption>,
 }
 
@@ -3359,6 +3363,50 @@ impl WorkbenchState {
             pieces.push((wblock, 0));
         }
 
+        // Local line comments for the active report, honoring exclusions and outdated toggle.
+        // trace:STORY-b6b1278890774ef993d2ebc327862470-924 | ai:antigravity
+        #[cfg(test)]
+        if let Some((tx, rx)) = TEST_PREVIEW_HOLD.lock().ok().and_then(|mut g| g.take()) {
+            let _ = tx.send(());
+            let _ = rx.recv();
+        }
+        let lc_all = self.project_line_comments().comments;
+        let outdated_line_comment_count = lc_all.iter().filter(|c| c.outdated).count();
+        let chosen_lc: Vec<_> = lc_all
+            .into_iter()
+            .filter(|c| !c.outdated || req.include_outdated_line_comments)
+            .collect();
+        if !chosen_lc.is_empty() {
+            pieces.push(("\n### Line Comments\n\n".to_string(), 0));
+            for c in &chosen_lc {
+                let loc = code_span(&format!(
+                    "{}line {}",
+                    if c.side == "old" { "base " } else { "" },
+                    c.line
+                ));
+                let tag = if c.outdated {
+                    format!(
+                        " ({})",
+                        code_span(&format!(
+                            "outdated: {}",
+                            c.outdated_reason.as_deref().unwrap_or("outdated")
+                        ))
+                    )
+                } else {
+                    String::new()
+                };
+                pieces.push((
+                    format!(
+                        "- {} in {} ({loc}){tag}\n{}",
+                        code_span(&c.author),
+                        code_span(&c.path),
+                        fenced(c.body.trim())
+                    ),
+                    0,
+                ));
+            }
+        }
+
         let total_len: usize = pieces.iter().map(|(s, _)| s.len()).sum();
         let (markdown, truncated) = if total_len <= COMMENT_CAP {
             (
@@ -3401,6 +3449,8 @@ impl WorkbenchState {
             truncated,
             finding_count: chosen.len(),
             waiver_count: waived_items.len(),
+            line_comment_count: chosen_lc.len(),
+            outdated_line_comment_count,
             finding_options,
             markdown,
         }
@@ -4310,6 +4360,16 @@ fn serve_workbench_concurrent(
                             );
                             return;
                         };
+                        if req.method == "POST" && req.path == "/api/pr-comment-preview" {
+                            drop(guard);
+                            handle_pr_comment_preview_unlocked(
+                                &mut stream,
+                                bound_port,
+                                &req,
+                                shared,
+                            );
+                            return;
+                        }
                         // Explorer diffs and dedicated line-comment I/O run on a cloned
                         // state after dropping the mutex so no other request stalls.
                         // trace:STORY-3559 STORY-b6b1278890774ef993d2ebc327862470-924 | ai:antigravity
@@ -4689,6 +4749,64 @@ fn try_handle_unlocked_hub_request(
         _ => return false,
     }
     true
+}
+
+// Build PR comment preview outside the HTTP mutex; reject if the active report changed.
+// trace:STORY-b6b1278890774ef993d2ebc327862470-924 | ai:antigravity
+fn handle_pr_comment_preview_unlocked(
+    stream: &mut TcpStream,
+    port: u16,
+    req: &ParsedHttpRequest,
+    shared: &std::sync::Mutex<&mut WorkbenchState>,
+) {
+    let err = |s: &mut TcpStream, st, msg| send_error_json(s, st, msg);
+    if !host_is_valid(&req.headers, port) {
+        return err(stream, "403 Forbidden", "Host header must match loopback");
+    }
+    let (copy, id0, parsed) = {
+        let Ok(g) = shared.lock() else {
+            return err(stream, "500 Internal Server Error", "state lock poisoned");
+        };
+        let q = req
+            .query
+            .as_deref()
+            .and_then(|q| extract_query_param(q, "report"));
+        if !request_is_authenticated(req, &g.token) {
+            return err(stream, "401 Unauthorized", "missing or invalid token");
+        }
+        if !origin_is_valid_for_post(&req.headers, port) {
+            return err(stream, "403 Forbidden", "Origin header refused");
+        }
+        if q.is_some_and(|r| aida_core::git_ops::percent_decode(r) != g.sarif_path_display) {
+            return err(stream, "409 Conflict", "this report is no longer loaded");
+        }
+        let Ok(parsed) = (if req.body.is_empty() {
+            Ok(PrCommentPreviewRequest::default())
+        } else {
+            serde_json::from_slice(&req.body)
+        }) else {
+            return err(stream, "400 Bad Request", "invalid JSON");
+        };
+        let id = (
+            g.active_sarif_path.clone(),
+            g.sarif_path_display.clone(),
+            g.active_scope.clone(),
+        );
+        (WorkbenchState::clone(&g), id, parsed)
+    };
+    let preview = copy.build_pr_comment_preview(&parsed);
+    let Ok(g) = shared.lock() else {
+        return err(stream, "500 Internal Server Error", "state lock poisoned");
+    };
+    let id1 = (&g.active_sarif_path, &g.sarif_path_display, &g.active_scope);
+    if id1 != (&id0.0, &id0.1, &id0.2) {
+        let msg = "the active report changed while building the preview; open the preview again";
+        return err(stream, "409 Conflict", msg);
+    }
+    match serde_json::to_value(&preview) {
+        Ok(val) => send_json(stream, "200 OK", &val),
+        Err(e) => err(stream, "500 Internal Server Error", &e.to_string()),
+    }
 }
 
 fn handle_http_connection(stream: &mut TcpStream, bound_port: u16, state: &mut WorkbenchState) {
@@ -5494,6 +5612,12 @@ fn parse_hunk_header_starts(header: &str) -> Option<(usize, usize)> {
     let new_start = new_part.split(',').next()?.parse::<usize>().ok()?;
     Some((old_start, new_start))
 }
+
+#[cfg(test)]
+type PreviewHoldPair = (std::sync::mpsc::Sender<()>, std::sync::mpsc::Receiver<()>);
+
+#[cfg(test)]
+static TEST_PREVIEW_HOLD: std::sync::Mutex<Option<PreviewHoldPair>> = std::sync::Mutex::new(None);
 
 #[cfg(test)]
 mod tests {
@@ -7898,6 +8022,61 @@ pub fn discount(price: u64, off: u64) -> u64 {
         assert_eq!(bodies(&st_sw), vec!["SYNC-NOTE"]);
         st_sw.select_sarif(0).unwrap();
         assert_eq!(bodies(&st_sw), vec!["ROOT-A", "ROOT-B"]);
+
+        // 4b. PR comment preview: sanitized line comments, exclusions, outdated, unlocked + switch recheck.
+        let r1 = lc(
+            "p1",
+            "src/a.rs",
+            "hostile ```\n@org-admins <img src=x>",
+            &head_r,
+        );
+        let r2 = lc("p2", "src/a.rs", "old note", &"0".repeat(40));
+        let r3 = lc("p3", "src/sec.rs", "SECRET-LEAK", &head_r);
+        wr(
+            "run.sarif.line-comments.jsonl",
+            &format!("{r1}\n{r2}\n{r3}\n"),
+        );
+        let p0 = st_sw.build_pr_comment_preview(&PrCommentPreviewRequest::default());
+        let c0 = (p0.line_comment_count, p0.outdated_line_comment_count);
+        assert!(c0 == (1, 1) && p0.markdown.contains("### Line Comments"));
+        assert!(p0.markdown.contains("  ````text\n") && !p0.markdown.contains("old note"));
+        assert!(!p0.markdown.contains("SECRET-LEAK"));
+        let mut req1 = PrCommentPreviewRequest::default();
+        req1.include_outdated_line_comments = true;
+        let p1 = st_sw.build_pr_comment_preview(&req1);
+        assert!(p1.line_comment_count == 2 && p1.markdown.contains("outdated:"));
+        let (tok, listener) = (
+            st_sw.token.clone(),
+            TcpListener::bind("127.0.0.1:0").unwrap(),
+        );
+        let addr = listener.local_addr().unwrap();
+        let port = addr.port();
+        let mut st_srv = st_sw;
+        let srv_th = std::thread::spawn(move || {
+            serve_workbench_concurrent(&listener, port, &mut st_srv, Some(4))
+        });
+        let mk = |m: &str, p: &str, b: &str| {
+            format!("{m} {p} HTTP/1.1\r\nHost: 127.0.0.1:{port}\r\nX-Aida-Token: {tok}\r\nContent-Length: {}\r\n\r\n{b}", b.len())
+        };
+        let (en_tx, en_rx) = std::sync::mpsc::channel();
+        let (rel_tx, rel_rx) = std::sync::mpsc::channel();
+        *TEST_PREVIEW_HOLD.lock().unwrap() = Some((en_tx, rel_rx));
+        let pv_hdr = mk("POST", "/api/pr-comment-preview", "{}");
+        let pv_th = std::thread::spawn(move || http_roundtrip(addr, &pv_hdr));
+        en_rx.recv_timeout(Duration::from_secs(5)).unwrap();
+        assert_eq!(http_roundtrip(addr, &mk("GET", "/api/state", "")).0, 200);
+        let sw_hdr = mk("POST", "/api/hub/open-scope", r#"{"scope":"pr-1"}"#);
+        assert_eq!(http_roundtrip(addr, &sw_hdr).0, 200);
+        rel_tx.send(()).unwrap();
+        let (pv_st, _, pv_b) = pv_th.join().unwrap();
+        assert!(
+            pv_st == 409 && pv_b.contains("open the preview again"),
+            "{pv_st} {pv_b}"
+        );
+        assert!(!pv_b.contains("markdown") && !pv_b.contains("hostile"));
+        let (re_st, _, re_b) = http_roundtrip(addr, &mk("POST", "/api/pr-comment-preview", "{}"));
+        assert!(re_st == 200 && re_b.contains("SYNC-NOTE") && !re_b.contains("hostile"));
+        srv_th.join().unwrap();
 
         // 5. Unresolvable parent falls back to active_sarif_path; zero-SARIF Home Base reads & saves.
         let miss = PathBuf::from("no-such-dir/run.sarif");
