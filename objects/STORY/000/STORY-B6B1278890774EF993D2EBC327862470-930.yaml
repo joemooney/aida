@@ -24,7 +24,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T13:18:26.970047482Z
-modified_at: 2026-12-08T18:15:54.565938281Z
+modified_at: 2026-12-08T18:16:35.353639216Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:26e019fe
@@ -450,6 +450,13 @@ comments:
     Then one review. If it finds another regression against main, the PR is closed and the branch kept.
   created_at: 2026-12-08T18:15:54.565938281Z
   modified_at: 2026-12-08T18:15:54.565938281Z
+  session_id: 01a256a0-a452-71d2-a679-c6ef6369bd94
+  harness_version: 2.1.339 (Claude Code)
+- id: 01a256df-1353-7473-8487-6ce354232f42
+  author: joe
+  content: 'Advisor ruling: Shrink round of #5477: follow the ADVISOR RULING of 2026-12-08 11:30 MST on STORY-3665. One commit, at most 90 changed lines.'
+  created_at: 2026-12-08T18:16:29.779734775Z
+  modified_at: 2026-12-08T18:16:29.779734775Z
   session_id: 01a256a0-a452-71d2-a679-c6ef6369bd94
   harness_version: 2.1.339 (Claude Code)
 history:
