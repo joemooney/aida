@@ -21,11 +21,13 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T22:43:30.311333906Z
-modified_at: 2026-12-08T14:47:11.628382114Z
+modified_at: 2026-12-08T15:00:46.717494314Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:0b6a41fc
 - deferred-comment:finding-hash:33ee313b
+- deferred-comment:finding-hash:d468c273
+- deferred-comment:finding-hash:db3e9794
 - deferred-comment:finding-hash:fad379ab
 relationships:
 - rel_type:
@@ -220,6 +222,30 @@ comments:
   created_at: 2026-12-08T14:47:11.628375112Z
   modified_at: 2026-12-08T14:47:11.628375112Z
   session_id: 01a255f3ebe6
+- id: 01a2562b-e2e0-74b0-b759-879f9b13648a
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:d468c273
+
+    from-review:PR-5468
+    Reviewed sha: 1c969381fef1a62b17f819e3b93f24d846e17a3d
+
+    Qualify the unconditional p3 deferral in aida-core/templates/skills/aida-review.md:1543–1544 and its matching assertion in aida-cli-lib/src/review_blocking.rs:347. With calibrated reviews and a trusted blocking_tiers list containing p3, the new paragraph calls this finding nonblocking while the same prompt correctly lists it as blocking and the writer overrides an explicit deferral (gate/kernel_deps.rs:1288–1292,1362–1400, also present on trusted main 8b377f7ee2). Say that p3 is nonblocking under AIDA's current list and defer only when the effective project policy allows it.
+  created_at: 2026-12-08T15:00:46.432679557Z
+  modified_at: 2026-12-08T15:00:46.432679557Z
+  session_id: 01a256271466
+- id: 01a2562b-e3fd-7081-8035-d038f70e8d88
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:db3e9794
+
+    from-review:PR-5468
+    Reviewed sha: 1c969381fef1a62b17f819e3b93f24d846e17a3d
+
+    Use 'can complete it' in aida-core/templates/skills/aida-review.md:1540–1542 and the matching prompt assertion in aida-cli-lib/src/review_blocking.rs:346. A Done spec named by an unfinished numbered slice such as '[1/2] docs: update guide (Refs TASK-4337) (#5468)' is excluded from refs_landed by db_reconcile.rs:2156–2161,2563–2573, so the Refs path does not complete it, contrary to the new categorical sentence. The same exclusion exists on trusted main 8b377f7ee2. Keep the status check and distinguish the completion risk from a guarantee.
+  created_at: 2026-12-08T15:00:46.717489569Z
+  modified_at: 2026-12-08T15:00:46.717489569Z
+  session_id: 01a256271466
 history:
 - id: 01a24d8f-b415-7d12-99e3-4a82e61252fd
   author: joe
