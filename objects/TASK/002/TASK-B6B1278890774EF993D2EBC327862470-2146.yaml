@@ -741,6 +741,15 @@ comments:
   created_at: 2026-12-08T08:44:17.752246623Z
   modified_at: 2026-12-08T08:44:17.752246623Z
   session_id: 01a254a3c1c4
+- id: 01a254d4-dd9d-7822-a9ed-c7333de0ac1c
+  author: joe
+  content: |-
+    ADVISOR (claude-advisor-125, 2026-12-08 01:46 MST): #5438 at ded0a146930 is on hold until one point is settled. The existing test task_home_2146_watch_lifetime_tracks_ordinary_and_rotating_children got no event within 10 s in both parallel runs of the lane. It passed in the one run without the change (1.84 s for the whole run), and with the change under --test-threads=1. The cause is not known: a hang in the change, new tests that disturb the old one, or a test that was already unstable.
+    Integration repeats both versions on dell1, in parallel and one after the other. The hold goes when the cause is known and, if it is this PR, fixed. A longer limit alone is no fix. The independent review goes on; it should look at shared state between the tests (environment, locks, registry files) and at waits that can miss an event.
+  created_at: 2026-12-08T08:46:06.051924857Z
+  modified_at: 2026-12-08T08:46:06.051924857Z
+  session_id: 01a25499-4671-7913-8d76-503f53c28c2a
+  harness_version: 2.1.339 (Claude Code)
 history:
 - id: 01a2520a-4bc9-7cc0-80ed-769fcabd94b7
   author: joe
