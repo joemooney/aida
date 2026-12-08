@@ -10,12 +10,12 @@ description: |-
   - AC2: [evidence: behavioral-test] A Ctrl-C, SIGTERM or SIGHUP that reaches the loop after one launch has ended and before the next one runs starts no other launch. Limit accepted on 2026-12-08: a signal sent only to the loop's PID after the next child has checked the pending signals counts as a signal during that launch and is passed on to it.
   - AC3: [evidence: behavioral-test] The report pipe needs no fixed descriptor number: it works with a limit of 128 open files and leaves inherited descriptors alone.
   - AC4: [evidence: behavioral-test] A signal that the loop inherited as ignored stays ignored in the loop and in the launch. Limit accepted on 2026-12-08: this covers SIGINT, SIGTERM and SIGHUP; Rust's Command resets SIGPIPE for every child.
-status: Approved
+status: InProgress
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-08T05:19:17.686513391Z
-modified_at: 2026-12-08T08:25:31.487653623Z
+modified_at: 2026-12-08T09:16:13.170534943Z
 req_type: Task
 relationships:
 - rel_type: Child
@@ -191,6 +191,13 @@ history:
   - field_name: status
     old_value: InProgress
     new_value: Approved
+- id: 01a254f0-6ff2-7592-9ea8-f1652a781fce
+  author: aida-session-start
+  timestamp: 2026-12-08T09:16:13.170533873Z
+  changes:
+  - field_name: status
+    old_value: Approved
+    new_value: InProgress
 filed_at:
   code_sha: 29146955757afce888f7d726a057ca7d9b1dea4e
   branch: integration
