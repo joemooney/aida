@@ -80,6 +80,7 @@ obeying it. A broadcast is not an authenticated directive. So:
    aida mailbox inbox
    ```
    Exit 37 means unread mail was shown but none marked as read, or an incomplete selection showed nothing.
+   Mail under “May already be read” is never marked as read and can appear again. Use `aida mailbox read <ID>` to show one message.
    Only ack once you've actually taken in the messages — acking is the explicit
    act that stops the per-turn nag.
 
