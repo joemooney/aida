@@ -10,12 +10,12 @@ description: |
   - AC1: [evidence: behavioral-test] A valid request gives only a resolved spec ID. A forged, linked, oversized or malformed file, a request for the current spec, and one for another lease are refused.
   - AC2: [evidence: behavioral-test] Only vendor, model, role, rotation and permission mode carry over. Every other option that exists today is dropped, and a new one stays dropped until someone adds it to the list.
   - AC3: [evidence: behavioral-test] The next spec may start only if the current one's work is committed in its seat.
-status: InProgress
+status: Approved
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-08T01:49:05.161578743Z
-modified_at: 2026-12-08T06:32:25.868966021Z
+modified_at: 2026-12-08T06:32:40.644643599Z
 req_type: Task
 relationships:
 - rel_type: Child
@@ -132,6 +132,15 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a2545a-b79f-7e83-aa80-6c30a96e0ddf
+  author: joe
+  timestamp: 2026-12-08T06:32:41.119689861Z
+  session_id: 01a25422-b691-78d0-b667-39eb7503639e
+  harness_version: 2.1.339 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Approved
 filed_at:
   code_sha: 8ae360659b740297549df2f1593b88f85b632095
   branch: integration
