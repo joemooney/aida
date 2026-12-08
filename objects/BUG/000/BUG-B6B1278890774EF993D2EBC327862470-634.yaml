@@ -1,0 +1,38 @@
+id: 01a25658-b98a-71d2-9929-35ebe08271da
+spec_id: BUG-b6b1278890774ef993d2ebc327862470-634
+agreed_id: BUG-2903
+title: CI package cache is never refreshed, so slow Ubuntu mirrors still time out 'Install Linux dependencies' (3x on 2026-12-08)
+description: |
+  Observed 2026-12-08 in the "Install Linux dependencies" step of .github/workflows/ci.yml, job build.
+
+  Three jobs hit the 12-minute limit of the step, and no test ran in them: CI (cli-1) at 336b6500d47, CI (lib-1) at 8b377f7ee22, both on main, and CI (cli-0) of PR #5461 at 469b7ce1634.
+
+  Cause, from the job logs:
+  - The package cache (key apt-v1-...) was saved on 2026-12-01. Its key contains only the runner image version and the package list, and a saved GitHub cache is never overwritten. So it keeps the versions of 12-01 until the image changes.
+  - Ubuntu has published newer versions since. Runs that restore this cache still say "Need to get 22.5 MB/40.6 MB of archives".
+  - All three failed jobs used an ec2.archive.ubuntu.com mirror (us-east-1 or us-west-2) and were very slow there. The jobs I could read that used azure.archive.ubuntu.com finished the step in 15 to 99 seconds.
+
+  Acceptance:
+  AC1: [evidence: behavioral-test] The cache key changes at least once a day, and a run without an exact match restores the newest cache for the same image and package list.
+  AC2: [evidence: behavioral-test] A run on main that restored an older cache saves a new one; a pull request never saves one.
+  AC3: [evidence: manual-inspection] Once main has saved a new cache, a later run's log shows that the packages of this step come from the cache, apart from versions published since then.
+status: Draft
+priority: High
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-08T15:49:44.970970561Z
+modified_at: 2026-12-08T15:49:44.970970561Z
+req_type: Bug
+tags:
+- ci
+- landing
+- linked:BUG-2668
+filed_at:
+  code_sha: 69550f8d7701dc64af50e3c47b7af3d539664765
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: 69550f8d770
+  vendor: claude
+  session: 01a25656-1695-7aa1-84a9-6ca6720e7f7d
+  harness_version: 2.1.339 (Claude Code)
