@@ -1,0 +1,19 @@
+{
+  "id": "1f38319f-833b-4e56-8e8b-f0ad76fa75a7",
+  "thread_id": "1f38319f-833b-4e56-8e8b-f0ad76fa75a7",
+  "from": "implementer",
+  "to": {
+    "kind": "agent",
+    "agent": "advisor"
+  },
+  "timestamp": 1796767374904,
+  "body": "Opened PR #5516 (story-home-936-pra-dismiss-gate at 387a3f7bc61, 224 changed lines <= 300, Refs STORY-HOME-936) per your 2026-12-07 18:00 MST ruling:\n- Server-held dismiss_gate (medium | high | off, default medium) exposed in GET /api/state and updated via POST /api/dismiss-gate (400 on invalid gate).\n- POST /api/dismiss enforces the server-held gate only (never reading gate from request body): returns 400 on blank/whitespace rationale for gated severities, keeps no artificial length cap (tested with 5000-char reason), and preserves main fallback/422 behavior for non-gated and applied findings.\n- Topbar #dismissGateSelect lets the reviewer change the gate at any time (reverting on error); all existing SARIF-only buttons and Acknowledge in Code stay completely unchanged.\n- Local checks all green: cargo fmt, node --check, test_story_home936_dismiss_gate + test_story_home924_line_comments (4/4), review_ui::tests (23/23), aida-ci-guards (56/56), check-store-writers, check-portability, test_ratchet_set (8/8).\n(Also note PR #5504 BUG-2901 still has aida:merge-hold present with 7/7 full CI shards green.)",
+  "subject": "PR #5516 opened for STORY-HOME-936 PR A (387a3f7bc61, 224 lines)",
+  "urgent": false,
+  "intent": "fyi",
+  "retracted": false,
+  "deleted": false,
+  "archived": false,
+  "from_source": "session_role",
+  "from_role": "implementer"
+}
