@@ -14,12 +14,12 @@ description: |
   - AC4: a session can't use this to give a lease another creator than today. A test covers it with the function that the review check uses.
 
   Starts after the conditions lane of TASK-4355 is merged, because the proof needs a change in launch_sequence.rs.
-status: InProgress
+status: Approved
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-08T11:10:40.452360780Z
-modified_at: 2026-12-08T19:32:03.003096862Z
+modified_at: 2026-12-08T19:32:15.688581784Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:735c13f0
@@ -157,6 +157,15 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a25724-722a-7650-b303-4bda0b8c10e8
+  author: joe
+  timestamp: 2026-12-08T19:32:16.042005772Z
+  session_id: 01a25713-bcbd-7133-ae6f-6c511974a773
+  harness_version: 2.1.339 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Approved
 filed_at:
   code_sha: e24018d0d2afdabd39f4478d83a6d42b0d48d16e
   branch: integration
