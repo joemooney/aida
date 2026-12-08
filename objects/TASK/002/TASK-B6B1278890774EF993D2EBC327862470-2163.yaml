@@ -23,7 +23,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-08T21:08:58.186483700Z
-modified_at: 2026-12-08T23:49:59.928009765Z
+modified_at: 2026-12-08T23:52:25.974835035Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:1108835b
@@ -139,6 +139,23 @@ comments:
   modified_at: 2026-12-08T23:44:34.260864624Z
   session_id: 01a257dd-0ceb-7ca2-8269-1319713a95fb
   harness_version: 2.1.340 (Claude Code)
+- id: 01a25812-a2ce-7801-bae7-e08b9cc2c4fb
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: 1b07c15ba9c5da45e3ceb8609ea5d86e7868c07d, plus the native seat’s pending diff. The merge-base diff and untracked inventory were empty.
+
+    - AC1 (behavioral) PASS. The default remains zero and the dry-run exits before build. The existing dry-run test and disposable probes with an unreadable memory stub verified enabled dry-run and empty-floor behavior.
+    - AC2–AC3 (behavioral) PASS. tests/test_lane_autobuild.py:254 checks all 30 waits, the skip log, unchanged HEAD and live SHA, and a successful retry at the same floor that promotes a newer green commit.
+    - AC4 (behavioral) PASS. scripts/aida-autobuild.sh:102 validates before fetch with decimal normalization. tests/test_lane_autobuild.py:267–297 verifies 024 and invalid settings against a pending upstream change, plus a dry-run without a green target.
+    - AC5 (behavioral and documentation) PASS. All 29 autobuild tests and 7 structural guards passed. docs/environment-variables.md:492 records the range, leading zeros, and default.
+    - Rollback regression PASS. tests/test_lane_autobuild.py:299 exercises the second live read after a CI-time rollback. scripts/aida-autobuild.sh:319 admits the sole build call at a positive floor only after a successful early check.
+
+    Adversarial pass covered consistent thresholds and log values, decimal syntax, repeated samples and retries, missing or invalid memory, padded limits, full-width digits, whitespace, and embedded newlines. Missing memory fails closed. No existing refusal coverage was weakened. No actionable defects remained. Available memory can still fall after sampling.
+  created_at: 2026-12-08T23:52:25.974835035Z
+  modified_at: 2026-12-08T23:52:25.974835035Z
+  session_id: 01a258103371
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a25780-e3be-7220-830a-774ed487ca37
   author: joe
