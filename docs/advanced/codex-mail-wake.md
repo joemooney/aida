@@ -89,7 +89,9 @@ watcher takes the audience from the agent's registry row, not from the service's
 environment. A row is watched only while it is armed, has not ended, and its
 process is still the one it recorded. Each notice names the inbox it read.
 Only the running watcher, which holds the project's `watch.lock`, reads another
-agent's inbox. `aida mailbox wake-snapshot --recipient <handle>` only narrows the
+agent's inbox. A lasting watcher also holds `serve.lock`, so a single
+`wake-run --once` pass does not count as a running watcher.
+`aida mailbox wake-snapshot --recipient <handle>` only narrows the
 caller's own inboxes, so an agent can name its own handle but never another's.
 Only the agent itself, or the operator at a terminal, can arm or retire its wake.
 

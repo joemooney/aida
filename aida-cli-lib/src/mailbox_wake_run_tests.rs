@@ -228,6 +228,78 @@ fn options(r: &crate::mailbox_view::tests::MailRepo, state: &Path) -> RunOptions
     }
 }
 
+// trace:TASK-4346 | ai:codex
+#[test]
+fn task_4346_one_shot_does_not_confirm_service() {
+    if crate::test_env::run_path_isolated_test() {
+        return;
+    }
+    let dir = tempfile::tempdir().unwrap();
+    let project = dir.path();
+    let mut env = crate::test_env::EnvVarsGuard::snapshot(&["PATH"]);
+    for key in ["PATH", "XDG_CONFIG_HOME", "XDG_STATE_HOME"] {
+        env.set_key(key, project);
+    }
+    write_managed_test_unit(project);
+    let state = state_root(project);
+    let _lock = WatchLock::acquire(&state, project).unwrap();
+    assert!(
+        confirm_service(project, &mut || true, &mut false).is_err(),
+        "a one-shot pass must not confirm an ongoing watcher"
+    );
+    assert!(!state.join("serve.lock").exists());
+}
+
+// trace:TASK-4346 | ai:codex
+#[test]
+fn task_4346_lasting_watcher_confirms_only_while_serving() {
+    if crate::test_env::run_path_isolated_test() {
+        return;
+    }
+    let dir = tempfile::tempdir().unwrap();
+    let project = dir.path();
+    let mut env = crate::test_env::EnvVarsGuard::snapshot(&["PATH"]);
+    for key in ["PATH", "XDG_CONFIG_HOME", "XDG_STATE_HOME"] {
+        env.set_key(key, project);
+    }
+    write_managed_test_unit(project);
+    let state = state_root(project);
+    let mut lock = WatchLock::acquire(&state, project).unwrap();
+    lock.start_serving(&state, Duration::from_secs(2)).unwrap();
+    let confirm = || confirm_service(project, &mut || true, &mut false);
+    assert!(matches!(confirm(), Ok(Ok(()))));
+    drop(lock);
+    assert!(state.join("serve.lock").is_file());
+    assert!(confirm().is_err());
+}
+
+// trace:TASK-4346 | ai:codex
+#[test]
+fn task_4346_serving_lock_retries_shared_probe_and_times_out() {
+    let dir = tempfile::tempdir().unwrap();
+    let state = dir.path();
+    let path = state.join("serve.lock");
+    let mut lock = WatchLock::acquire(state, state).unwrap();
+    let probe = lock_file(&path).unwrap();
+    fs2::FileExt::try_lock_shared(&probe).unwrap();
+    let err = lock
+        .start_serving(state, Duration::from_millis(25))
+        .unwrap_err();
+    assert!(err.to_string().contains(path.to_str().unwrap()), "{err}");
+    assert!(err.to_string().contains("timed out"), "{err}");
+    let release = std::thread::spawn(move || {
+        std::thread::sleep(Duration::from_millis(100));
+        drop(probe);
+    });
+    lock.start_serving(state, Duration::from_secs(2)).unwrap();
+    release.join().unwrap();
+    let probe = lock_file(&path).unwrap();
+    assert_eq!(
+        fs2::FileExt::try_lock_shared(&probe).unwrap_err().kind(),
+        std::io::ErrorKind::WouldBlock
+    );
+}
+
 // The watcher wakes an armed session for its own handle and role mail only,
 // never advisor mail, and never a session that is not armed.
 // trace:TASK-HOME-2146.AC1 trace:TASK-HOME-2146.AC3 | ai:codex
@@ -266,9 +338,10 @@ fn check_running_watcher_delivery(stub: Option<&str>) {
     }
     env.set_key("PATH", bin);
     let confirm = || confirm_service(&r.main, &mut || true, &mut false);
-    let path_lock = state.join("watch.lock");
+    let path_lock = state.join("serve.lock");
     assert!(confirm().is_err() && !state.exists());
-    let lock = WatchLock::acquire(&state, &r.main).unwrap();
+    let mut lock = WatchLock::acquire(&state, &r.main).unwrap();
+    lock.start_serving(&state, Duration::from_secs(2)).unwrap();
     let moved = state.join("other.lock");
     std::fs::rename(&path_lock, &moved).unwrap();
     std::os::unix::fs::symlink(&moved, &path_lock).unwrap();
@@ -329,8 +402,10 @@ fn check_running_watcher_delivery(stub: Option<&str>) {
         "retiring keeps the ledger"
     );
     let _env = crate::test_env::EnvVarsGuard::set(&[("XDG_STATE_HOME", bin.to_str().unwrap())]);
-    fs2::FileExt::try_lock_shared(&lock._file).unwrap();
+    let serve = lock.serve.take().unwrap();
+    fs2::FileExt::try_lock_shared(&serve).unwrap();
     assert!(!watcher_running(&r.main));
+    drop(serve);
     drop(lock);
     assert!(path_lock.is_file());
     assert!(!watcher_running(&r.main));
@@ -362,16 +437,17 @@ fn check_linked_watcher_lock(link_state: bool) {
     }
     write_managed_test_unit(project);
     let state = state_root(project);
-    let path = state.join("watch.lock");
-    let _lock = WatchLock::acquire(&state, project).unwrap();
+    let path = state.join("serve.lock");
+    let mut lock = WatchLock::acquire(&state, project).unwrap();
+    lock.start_serving(&state, Duration::from_secs(2)).unwrap();
     let expected_entries = if link_state {
         let moved = state.with_extension("moved");
         std::fs::rename(&state, &moved).unwrap();
         std::os::unix::fs::symlink(&moved, &state).unwrap();
-        1
+        2
     } else {
         std::fs::hard_link(&path, state.join("other.lock")).unwrap();
-        2
+        3
     };
     let before = std::fs::read(&row).unwrap();
     let entry = toml::from_str(std::str::from_utf8(&before).unwrap()).unwrap();
