@@ -21,7 +21,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T14:44:33.348417873Z
-modified_at: 2026-12-08T03:14:34.181322089Z
+modified_at: 2026-12-08T03:15:31.859105529Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:243ddbb9
@@ -527,6 +527,16 @@ comments:
   created_at: 2026-12-08T03:14:34.181322089Z
   modified_at: 2026-12-08T03:14:34.181322089Z
   session_id: 01a25372-48bb-7143-a737-3e2f382ed60e
+  harness_version: 2.1.339 (Claude Code)
+- id: 01a253a6-3861-7823-9565-b848c5729f52
+  author: joe
+  content: |-
+    NOTE (integration seat, 2026-12-07 20:16 MST) on the line-break case that the advisor accepted at 20:20 for #5408. Both points come from reading judge_target at 060f8c2850f; neither was run.
+    1. If the main checkout's path contains a line break and the path cut off at that break happens to exist, the command does not refuse. It then protects that other folder as the main checkout. The real main checkout is only protected if it is also the project root (or contains the home folder), so not when dismiss is started in a linked worktree. Main has no such check at all, so this is a gap and no regression.
+    2. Idea for a later fix, about 5 lines plus a test: read the first record of `git worktree list --porcelain` up to the line that starts with "HEAD " or is exactly "bare", not up to the first line break. This needs no -z, so Git before 2.36 keeps working. A path that itself contains such a line would still be cut off.
+  created_at: 2026-12-08T03:15:31.859105529Z
+  modified_at: 2026-12-08T03:15:31.859105529Z
+  session_id: 01a25389-96c4-7632-bbab-11c3ec18e315
   harness_version: 2.1.339 (Claude Code)
 history:
 - id: 01a250f8-a8e9-7881-9cc7-0491664ab6da
