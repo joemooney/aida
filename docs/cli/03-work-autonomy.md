@@ -131,11 +131,15 @@ no local test to completion, so its push reached CI untested.
 Its local tests run through `aida lane job` (below).
 
 Use `aida queue work <SPEC> --no-human --report-to seat:product` to choose
-who gets the no-work alert, including when you start the lane over SSH.
-A `person:<name>` must be enrolled. A `seat:<name>` can be on another host,
-so AIDA checks its spelling rules and queues the alert if no local reader
-is available. Check the printed address at startup for typos.
-Normal mailbox sync carries queued alerts across hosts.
+who gets a standalone implementer lane's no-work alert, including over SSH.
+A `person:<name>` must be enrolled. A `seat:<name>` must have a local
+holder or name a non-pool role in this machine's role catalog.
+`aida role scaffold` installs the standard roles. Startup prints the
+destination, and the lane checks again at exit. If it can no longer
+resolve either destination, it queues for the seat and warns.
+Role mail arrives after both hosts sync and is visible to every reader of
+that role on the other host, subject to a complete local delivery-record
+scan (including the default 512-worktree limit).
 <!-- trace:TASK-3978 | ai:codex -->
 
 The child runs in its own lease and worktree as `implementer`. If the

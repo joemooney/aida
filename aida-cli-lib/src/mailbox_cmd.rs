@@ -436,9 +436,11 @@ pub(crate) fn handle_mailbox_command<'a>(
                 let directory = crate::mailbox_resolver::RecipientDirectory::load_for_send(
                     project_root,
                     store_root,
-                )?;
-                for warning in directory.warnings() {
-                    eprintln!("{warning}");
+                );
+                if let Ok(directory) = &directory {
+                    for warning in directory.warnings() {
+                        eprintln!("{warning}");
+                    }
                 }
                 match (to.as_deref(), in_reply_to.as_deref()) {
                     // trace:TASK-3978 | ai:codex
@@ -450,14 +452,18 @@ pub(crate) fn handle_mailbox_command<'a>(
                             }
                         ) && seat.starts_with("seat:") =>
                     {
-                        Some(directory.resolve_send(seat, true).unwrap_or_else(|_| {
-                            crate::mailbox_resolver::RecipientDirectory::queued_for_seat(seat)
-                        }))
+                        Some(directory.and_then(|d| d.resolve_report_seat(seat)).unwrap_or_else(
+                            |error| {
+                                eprintln!("Lane no-work alert queued for {seat}; nobody may read it: {error:#}");
+                                crate::mailbox_resolver::RecipientDirectory::queued_for_seat(seat)
+                            },
+                        ))
                     }
-                    (Some(target), _) => Some(directory.resolve_send(target, *queue_for_role)?),
+                    (Some(target), _) => Some(directory?.resolve_send(target, *queue_for_role)?),
                     // A reply without --to goes back to the parent's sender:
                     // its seat, else its role, else its id. trace:STORY-2745 | ai:claude
                     (None, Some(reply_target)) => {
+                        let directory = directory?;
                         let merged = crate::mailbox_view::addressable(project_root, store_root)
                             .messages()
                             .to_vec();
@@ -470,9 +476,12 @@ pub(crate) fn handle_mailbox_command<'a>(
                         eprintln!("replying to {target}");
                         Some(resolved)
                     }
-                    (None, None) => anyhow::bail!(
-                        "specify --to <agent>, --to seat:<name>, --in-reply-to <id> or --broadcast"
-                    ),
+                    (None, None) => {
+                        directory?;
+                        anyhow::bail!(
+                            "specify --to <agent>, --to seat:<name>, --in-reply-to <id> or --broadcast"
+                        )
+                    }
                 }
             };
             let personal = to.as_deref().filter(|s| lane && s.starts_with("person:"));
