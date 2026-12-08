@@ -18,7 +18,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T20:38:21.516672412Z
-modified_at: 2026-12-08T07:37:07.971182488Z
+modified_at: 2026-12-08T07:41:56.649283094Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:09fd862e
@@ -264,6 +264,18 @@ comments:
   created_at: 2026-12-08T07:37:07.971182488Z
   modified_at: 2026-12-08T07:37:07.971182488Z
   session_id: 01a2548d-ffad-7452-b68c-2e9b359694e7
+  harness_version: 2.1.339 (Claude Code)
+- id: 01a2549a-20d3-7b01-a867-cfcff2479e34
+  author: joe
+  content: |-
+    ADVISOR SIGNOFF (2026-12-08 00:50 MST) of brief-TASK-4347-s2.md, sha256 317ec851d121, with one change: the limit is 450 changed lines, tests included, not 320. Tight limits have made lanes leave tests out, and the review then refused.
+    1. One PR with both gaps and the display: yes. It gets a clean independent review of the whole decision.
+    2. Conflicts: the display answers "run" before it asks the decision: yes. CONDITION FOR SLICE 4: the decision itself must refuse a skip when the merge conflicts or its result is not known, with the file "a" against "a/b" case as a test. No landing may use the decision before that.
+    3. Any failed read, or no proof, gives "unknown" for both modes: yes. Slice 3c counts those landings as not measured, never as skippable.
+    The slice stays read only: no landing, train or hold uses the answer.
+  created_at: 2026-12-08T07:41:56.649283094Z
+  modified_at: 2026-12-08T07:41:56.649283094Z
+  session_id: 01a25499-4671-7913-8d76-503f53c28c2a
   harness_version: 2.1.339 (Claude Code)
 history:
 - id: 01a2523c-d419-78d3-b393-de95fad48d35
