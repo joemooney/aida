@@ -21,7 +21,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T14:42:57.380689577Z
-modified_at: 2026-12-08T22:24:11.978773558Z
+modified_at: 2026-12-08T23:10:12.810083879Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:03ae450d
@@ -621,6 +621,27 @@ comments:
   content: Reference merge `0c44b7df396e587028633061d54cc9dc6ca5abf2` left unfinished work with no lease or open PR; returned to Approved.
   created_at: 2026-12-08T22:05:12.175562979Z
   modified_at: 2026-12-08T22:05:12.175562979Z
+- id: 01a257eb-fb9d-7e91-8915-e476470a81a3
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: 2c4205bf953e5a425fbd14e440882120bdae7df2. Checked the origin/main merge-base inventory, reviewed all five pending integration-relative files, and checked untracked files. Pending patch SHA-256 e1322ea121b8fe2f84379512d0f326386203720b1ccbc2ee2ac1a317367a558d.
+
+    - AC1: [evidence: behavioral-test] The report returns before opening its files when off. The isolation and early-error checks are in story_2897_fix_report_tests.rs:149.
+    - AC2: [evidence: behavioral-test] The existing wait and repeat-failure evidence remains required. Unknown required-row statuses are refused at forge_commit_ci.rs:380 and exercised at story_2897_fix_report_tests.rs:782. The request allowance and quota output limits are exercised at story_2897_fix_report_tests.rs:900 and :945.
+    - AC3: [evidence: behavioral-test] The registered host, pinned policy and fresh deciding CI checks still gate events. The fresh-host and changed-CI tests remain in the report module. Read failures in the ordinary watch journal defer the opening count and still allow the independently checked active red at story_2897_fix_report_tests.rs:1023. Report journal failures still stop the pass at :149.
+    - AC4: [evidence: behavioral-test] The report still writes one due event across retries. Journaled end selection covers one, duplicate, and pending-only ends at story_2897_fix_report_tests.rs:549, and the delayed green proof uses the initial notice at :642. The signed slice defers report mail.
+
+    The adversarial pass covered exact check-name and status comparisons, legacy and unknown count representations, repeated read and close evidence, a directory and malformed or oversized journals, and valid JSON prefixes with oversized quota output. The request guard restores the previous allowance at the end of each synchronous commit scan. The report adds no authority or store writes. The policy remains off, and the local-graft ancestry finding stays deferred under the advisor ruling.
+
+    The self-review restored the original no-host return before final validation. After the first Rust guard build found a missing Debug implementation on the note context, I added the derive and reran validation.
+
+    The targeted app run passed 205 tests, including the 19 report tests. The same report module against the old implementation failed nine regression-bearing tests as expected. Formatting, whitespace, seven structural guards and the 380-test ratchet inventory passed after the correction. The final gate-path, command-registry, and source guard jobs are recorded in the publication handoff.
+  created_at: 2026-12-08T23:10:12.810083879Z
+  modified_at: 2026-12-08T23:10:12.810083879Z
+  session_id: 01a257c1833a
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a250f6-2c6c-7c90-85fe-c6d6b66c080c
   author: joe
