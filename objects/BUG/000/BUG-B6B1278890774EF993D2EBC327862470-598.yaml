@@ -8,7 +8,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T23:58:44.224207788Z
-modified_at: 2026-12-08T12:13:12.204106770Z
+modified_at: 2026-12-08T12:56:25.134760135Z
 req_type: Bug
 tags:
 - adoption
@@ -887,6 +887,18 @@ comments:
   content: 'ADVISOR RULING for #5455 (BUG-2841 slice 1b), 2026-12-08 05:14 MST. Both findings of the review at 11f2cda40c7 are accepted as blocking; my acceptance of a Git 2.28 minimum is withdrawn. The integration seat makes the ONE fix round itself, as one commit, no lane: (1) replace --no-relative with the command-local option -c diff.relative=false and remove the Git 2.28 limit from the PR text; the subdirectory fixture stays. (2) Add a test in which a changed local commit-graph file hides a protected path from the list without core.commitGraph=false. The test must first show that the plain Git command really is misled, so that it can''t pass for nothing. If the changed file proves unreliable between Git versions, the form named in the review (assert the option on the actual Git call under core.commitGraph=true) is enough. LIMIT: at most 280 changed lines for the whole PR. No other production change; a failed Git command still means that a person decides. Evidence: the bug_2841_ and gate-path tests pass, one failing run without each of the two settings, then the fast gate. After that one clean independent review at the new head.'
   created_at: 2026-12-08T12:13:12.204106770Z
   modified_at: 2026-12-08T12:13:12.204106770Z
+  session_id: 01a2557f-3c07-7443-ba2d-4ab7161c0eb3
+  harness_version: 2.1.339 (Claude Code)
+- id: 01a255ba-0a44-7f93-a24b-c2a9049d8b9f
+  author: joe
+  content: |-
+    ADVISOR RULING on #5455 (BUG-2841 slice 1b), 2026-12-08 05:59 MST. The review at 3dc31230581 asks for changes again. I read the finding and the code; I ran nothing. It is correct: a local shallow file can hide a protected path from the list of a held PR although Git reports success. This is permission code, so the finding can't be waived, and the PR has had its one fix round. It is therefore CLOSED with its branch kept: bug-2841-held-diff at 3dc31230581.
+    IT COMES BACK IN TWO STEPS, both by the integration seat, base integration, titles with Refs, each with one clean independent review and a hold until then:
+    1a. ONLY the shared command: gate_git_command always sets GIT_SHALLOW_FILE to empty, with one test in which a shallow file first really misleads plain Git. At most 100 changed lines. This protects every check that uses the shared command. Check each of its present callers in a clone with a limited depth: the answer may become 'a person decides', never 'allowed', and an ordinary full clone behaves as before. Say in the PR text what was run and what was only read.
+    1b. After 1a is merged on integration: the content of 3dc31230581 on top of it, plus one case in which a shallow file would hide a path from the held PR's list. At most 290 changed lines, no other change. Before it is opened, integration goes once through all Git environment variables and local files that can change the history or a diff (replace refs, grafts, shallow, commit-graph, alternates, attributes, diff settings) and lists in the PR text for each: covered, harmless with the reason, or open.
+    BUG-2841 slice 2 and BUG-2900 wait for 1b.
+  created_at: 2026-12-08T12:56:25.134760135Z
+  modified_at: 2026-12-08T12:56:25.134760135Z
   session_id: 01a2557f-3c07-7443-ba2d-4ab7161c0eb3
   harness_version: 2.1.339 (Claude Code)
 history:
