@@ -18,7 +18,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T20:38:21.516672412Z
-modified_at: 2026-12-08T13:30:02.116347892Z
+modified_at: 2026-12-08T13:31:13.956890973Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:09fd862e
@@ -552,6 +552,13 @@ comments:
   content: 'ADVISOR RULING, 2026-12-08 06:38 MST: #5449 lands at 50f75ac7d37 on Joe''s ruling of 2026-12-07 06:09, not on an approval, if full CI passes. Both findings of the review at this head are minor and stay open here: (1) a local Git replacement object for the config file can change the displayed train_ci setting; (2) no test covers the handover of the stack''s proof under the real time limit. Also open: the timed ''deadline'' case gets longer limits in a small PR of its own (prepared as 5cf93bd4c4b). Finding 1 must be settled before slice 4 uses the decision for a landing. Nobody pushes to the branch of #5449.'
   created_at: 2026-12-08T13:30:02.116347892Z
   modified_at: 2026-12-08T13:30:02.116347892Z
+  session_id: 01a2557f-3c07-7443-ba2d-4ab7161c0eb3
+  harness_version: 2.1.339 (Claude Code)
+- id: 01a255d9-e952-7ca2-bedf-426a5abbbedc
+  author: joe
+  content: 'ADVISOR CORRECTION, 2026-12-08 06:41 MST, to my ruling of 06:38: #5449 IS approved at 50f75ac7d37. The ''changes requested'' that I read was a provisional record; the final verdict of the same review is an approval with two deferred minor findings. So #5449 lands on that approval after full CI, and not on Joe''s ruling of 2026-12-07. The open points stay as listed at 06:38.'
+  created_at: 2026-12-08T13:31:13.956890973Z
+  modified_at: 2026-12-08T13:31:13.956890973Z
   session_id: 01a2557f-3c07-7443-ba2d-4ab7161c0eb3
   harness_version: 2.1.339 (Claude Code)
 history:
