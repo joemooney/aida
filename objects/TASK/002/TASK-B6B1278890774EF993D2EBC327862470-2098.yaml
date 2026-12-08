@@ -15,8 +15,11 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T04:44:45.530542905Z
-modified_at: 2026-12-08T11:04:02.863154029Z
+modified_at: 2026-12-08T11:10:15.416854903Z
 req_type: Task
+tags:
+- deferred-comment:finding-hash:f3555cf1
+- deferred-comment:finding-hash:f82ddf67
 relationships:
 - rel_type: Child
   target_id: 01a22737-248e-7180-95be-01a434fc5b3c
@@ -285,6 +288,30 @@ comments:
   created_at: 2026-12-08T11:04:02.863150762Z
   modified_at: 2026-12-08T11:04:02.863150762Z
   session_id: 01a2551238bd
+- id: 01a25558-d6fe-7f73-a95e-29c43fa57ba3
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:f82ddf67
+
+    from-review:PR-5441
+    Reviewed sha: 4426f7f7c844a01cbc71e731ad79e60960ab0348
+
+    At pr_emergency_land.rs:292–318 and :377–389, an incomplete labels payload after the lift can still merge after the operator confirms. The PR claims 'After protection is lifted, a failed live read ... stops the merge even after confirmation and goes through restore, verification, and audit.' For either adapter, start with a confirmed hold and return the same target and head with absent or malformed labels after the lift. label_restriction errors, but read_evidence converts that error to a reason and returns Ok. The confirmed path calls merge and audits its result instead of the read refusal. The adapter matrix covers a failed command and changed pins only. Preserve the label-read error for the post-lift decision and assert restoration, a refusal in the audit, and no merge request. Pinned main 6d73d50607cc2e0505adbcf861166a53bf98ff52 had no post-lift live read, so this misses the claimed fix-round behavior.
+  created_at: 2026-12-08T11:10:15.294017588Z
+  modified_at: 2026-12-08T11:10:15.294017588Z
+  session_id: 01a255554273
+- id: 01a25558-d778-7590-96cb-8442c63e6448
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:f3555cf1
+
+    from-review:PR-5441
+    Reviewed sha: 4426f7f7c844a01cbc71e731ad79e60960ab0348
+
+    At pr_emergency_land.rs:227–238, a forge hold that is visible only as aida:merge-hold-recorded without aida:merge-hold-cleared is reported unrestricted when the local checkout has no matching hold evidence. TASK-4274's operator decision says 'a pull request that has a merge hold ... may be emergency-landed only by the operator at a plain terminal.' The existing merge-hold workflow at .github/workflows/merge-hold-gate.yml:113 treats this exact label state as held, even with the active label absent. The new label classifier matches only aida:merge-hold, so an attributed script deputy reaches the emergency merge with no prompt. Exercise the recorded-only and recorded-plus-cleared label states. Pinned main 6d73d50607cc2e0505adbcf861166a53bf98ff52 had no emergency hold check, so the defect is an uncovered case of the new operator-only rule.
+  created_at: 2026-12-08T11:10:15.416851002Z
+  modified_at: 2026-12-08T11:10:15.416851002Z
+  session_id: 01a255554273
 history:
 - id: 01a24486-766f-7f80-b70d-105d4dc5da05
   author: joe
