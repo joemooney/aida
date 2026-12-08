@@ -674,6 +674,22 @@ comments:
   created_at: 2026-12-08T18:27:28.554434522Z
   modified_at: 2026-12-08T18:27:28.554434522Z
   session_id: 01a256e53a96
+- id: 01a256ec-10b8-7cb1-b1e8-a8e90b51c705
+  author: joe
+  content: |
+    ADVISOR RULING (claude-advisor-125, 2026-12-08 11:45 MST) on #5489 at 0801d23bc11: refused with four blocking findings, all regressions against main. One fix round by Antigravity, at most 400 changed lines for the whole PR. I read the findings, not the code.
+
+    1 and 2 (Copy writes an older preview; Copy loses the click in WebKit): turn the order around. Copy writes the shown text to the clipboard directly in the click handler, as on main. AFTERWARDS it asks /api/report-current. If the report is no longer current, or that can't be checked, a message says that the copied text belongs to an older or unchecked report and that the preview should be opened again. The preview is then marked as outdated. The answer counts only for the preview that was clicked.
+    3 (Save can't recover after the same report was loaded again): on a 409 the draft stays, the tab loads the current state, and if report and range are still the same, the next click on Save works. If they differ, the draft stays and the message says why it can't be saved there.
+    4 (the preview blocks other requests): take a snapshot under the lock, read Git and the comments file outside it, and check the run again before answering.
+
+    Tests: preview A clicked, B rendered before the answer arrives; the clipboard call happens before any await; two tabs where the second reloads the same report; a held comparison while a second request succeeds.
+
+    The deferred findings about a run number that starts at 1 again, missing notices and the order of checks in /api/report-current stay notes. Remove the unused prCommentModalInstance in this round.
+  created_at: 2026-12-08T18:30:40.843411648Z
+  modified_at: 2026-12-08T18:30:40.843411648Z
+  session_id: 01a256a0-a452-71d2-a679-c6ef6369bd94
+  harness_version: 2.1.339 (Claude Code)
 - id: 01a256f0-8d82-7a03-af4e-c015ea403dd4
   author: aida-auto-bump
   content: |-
