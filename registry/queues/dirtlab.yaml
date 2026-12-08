@@ -1706,3 +1706,11 @@
   added_at: 2026-12-08T17:53:16.589087690Z
   for_role: reviewer
   added_by_machine: disrad-dvp98b3puw
+- user_id: dirtlab
+  requirement_id: 01a256cb-cc47-7d53-abef-78a4e7efcdc5
+  position: 2916000
+  added_by: dirtlab
+  note: auto-queued by `aida pr` (01a25683); covers 0 specs
+  added_at: 2026-12-08T17:56:10.925632928Z
+  for_role: reviewer
+  added_by_machine: disrad-dvp98b3puw
