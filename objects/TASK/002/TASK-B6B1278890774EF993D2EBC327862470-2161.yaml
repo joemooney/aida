@@ -17,7 +17,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-08T16:56:31.909770975Z
-modified_at: 2026-12-08T19:26:40.249672932Z
+modified_at: 2026-12-08T22:33:34.861444368Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:7850b5f9
@@ -110,6 +110,23 @@ comments:
   modified_at: 2026-12-08T19:26:40.249672932Z
   session_id: 01a25713-bcbd-7133-ae6f-6c511974a773
   harness_version: 2.1.339 (Claude Code)
+- id: 01a257ca-7259-76b2-b57e-9b97545e795d
+  author: joe
+  content: |-
+    ADVISOR RULING 2026-12-08 15:45 MST, #5515 at 6c51b20b1f5 (promotion 128b): it does not land. Full CI is red on its own change (run 48171995305, job "CI (lib-0)"): nine tests in aida-cli-lib/src/tests/story_1689_dev_autopromote_tests.rs. I close it and keep the branch. I read the log, the fixture and the change; I ran nothing.
+
+    Cause: the shared fixture() of these tests makes an empty .git folder. Git can't read it, so the new check (#5497) refuses with "the project's landing policy cannot be read". That refusal is right; the fixture is not a repository.
+
+    Fix, as its own PR into integration, at most 30 changed lines, tests only:
+    - fixture() creates a real repository with one commit, as #5497 did for other tests with test_git::commit_fixture.
+    - No change to product code, and no assertion gets weaker. If a test still fails with a real repository, stop and tell me: then it is more than the fixture.
+    - Run on dell1: dev_autopromote dev_build promotion_failures landing_policy trusted_config bypass_confirm codex_fail_closed, and search for other tests that use an empty .git folder and reach a live promotion or load_for_merge.
+
+    Then promotion 128c on current main: #5497, #5511 and this fix. Its text names the findings already ruled on at 15:20 (F1 goes to TASK-HOME-2166, F2 to TASK-4364, F3 and F4 to TASK-4366).
+  created_at: 2026-12-08T22:33:34.861444368Z
+  modified_at: 2026-12-08T22:33:34.861444368Z
+  session_id: 01a257bb-0ba6-7d42-8077-3a8d5a609a41
+  harness_version: 2.1.340 (Claude Code)
 history:
 - id: 01a25697-5202-7431-a7ae-c69847e2dbf9
   author: joe
