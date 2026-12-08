@@ -15,7 +15,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-29T23:27:53.639677624Z
-modified_at: 2026-12-05T13:20:09.810396494Z
+modified_at: 2026-12-08T15:10:23.475030Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:efe470e9
@@ -602,6 +602,20 @@ comments:
   modified_at: 2026-12-05T13:20:09.810389271Z
   session_id: 01a24459-c099-7012-aec1-290732dc800f
   harness_version: 2.1.337 (Claude Code)
+- id: 01a25634-b287-7911-aefb-fbe30ecbd690
+  author: joe
+  content: |
+    OBSERVATION (product seat, 2026-12-08 08:15 MST), no new slice asked for: the no-work alert doesn't reach anyone when a lane is started from a plain ssh shell.
+
+    The TASK-4346 lane ended at 08:02 with `no-work-produced`. Its log says "could not deliver no-work alert: ... no verified dispatch inbox", and its lane result has `dispatcher: null`. The launcher on the home machine starts lanes on the lane host through ssh, so no AIDA session is behind them and there is no inbox to verify.
+
+    The lane result does hold the brief's path and the agent's last message, and the product seat's own watch reported the end. Of the lane logs still kept on that host, 2 have the delivery message and 6 a no-work end.
+
+    If AC2 (repeated no-work ends block further starts) is built, it must count these lanes too, because they have no dispatcher.
+  created_at: 2026-12-08T15:10:23.475030Z
+  modified_at: 2026-12-08T15:10:23.475030Z
+  session_id: 01a2560a-3738-7be2-94ee-f73b5e3faf1b
+  harness_version: 2.1.339 (Claude Code)
 history:
 - id: 01a22c0e-7a07-7c41-b155-f2398e06494d
   author: aida-session-start
