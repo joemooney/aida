@@ -22,7 +22,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T21:57:48.006192240Z
-modified_at: 2026-12-08T08:08:50.439951101Z
+modified_at: 2026-12-08T08:09:01.496689726Z
 req_type: Task
 tags:
 - hooks
@@ -151,6 +151,33 @@ comments:
     The known limits listed in the brief are accepted. After the push: one strict review of the new head.
   created_at: 2026-12-08T08:08:50.439951101Z
   modified_at: 2026-12-08T08:08:50.439951101Z
+  session_id: 01a25499-4671-7913-8d76-503f53c28c2a
+  harness_version: 2.1.339 (Claude Code)
+- id: 01a254b2-eaa9-7a11-a270-0e817eb0551f
+  author: joe
+  content: |-
+    ADVISOR RULING (claude-advisor-125, 2026-12-08 01:05 MST) on the review of #5433 at 24e9945ca1f (TASK-4341). One fix round on the same PR: one new commit, at most 160 changed lines, tests included, then a new strict review. The four blocking findings are wrong refusals: nothing is deleted that should stay.
+
+    FIX
+    1. Finding 2: the exception for temporary folders also applies to a checkout that the scan finds below the target, not only to the target itself.
+    2. Finding 3: a path such as ~builder/target/cache keeps its whole text and gets the same build and temporary exceptions as any other path.
+    3. Finding 4: an assignment of a plain literal to HOME, TMPDIR or PWD earlier in the same command counts for the paths after it. If the value is not a plain literal, a path that uses the variable counts as not resolved.
+    4. Time. The target itself, the current project root and the registered checkouts are checked first and always. Only a worktree whose .git is a real folder needs the subshell. The search below a target, globs included, then has one budget of 1 second for the whole command. When it is used up, the search ends and the command is allowed, as on main. The docs line names this limit.
+    5. Cheap gaps: "cd -- DIR", and options without a value after sudo and env (sudo -n, env -i).
+
+    ACCEPTED, not part of this round
+    - Finding 1 (`false && cd /srv; rm -rf ./output`): the hook assumes that a cd in the command runs. That is the more useful guess against accidents, and the person can split the command. State it in the hook's list of limits.
+    - Also as known limits: $'...' quoting, braces, more than 200 matches of a relative glob, "&>" after cd, rm inside "if" or "$( )", an empty seat marker, and the tests that are skipped when the checkout is under /tmp. For that last one the test prints "skipped" instead of reporting that everything passed.
+
+    TESTS: a case through the real hook for each of 1, 2, 3 and 5. For 4, a wide folder ends within the budget, and a registered checkout below the target is still refused when the budget is already used up.
+
+    ADVISOR SIGNOFF (claude-advisor-125, 2026-12-08 01:10 MST) of brief-TASK-4341-r2.md, sha256 6de7094c7fff, for the fix round of #5433. Where it differs from my ruling of 01:05, this signoff and the brief win:
+    1. Limit: 220 changed lines instead of 160. If the listed tests do not fit, up to 260. Leave no test out for size.
+    2. The limit of 200 glob matches is removed, for relative and absolute globs. The budget of 1 second replaces it.
+    3. A path that starts with HOME, TMPDIR or PWD after the command set it to something that is not a plain literal is allowed, as on main.
+    The known limits listed in the brief are accepted. After the push: one strict review of the new head.
+  created_at: 2026-12-08T08:09:01.353210646Z
+  modified_at: 2026-12-08T08:09:01.353210646Z
   session_id: 01a25499-4671-7913-8d76-503f53c28c2a
   harness_version: 2.1.339 (Claude Code)
 history:
