@@ -230,6 +230,9 @@ mod implementer_self_review;
 
 // One agent launcher. trace:STORY-2326 | ai:claude
 mod launch;
+#[cfg(target_os = "linux")]
+#[cfg_attr(not(test), allow(dead_code))]
+mod launch_sequence;
 pub mod leases;
 mod live_work;
 #[allow(dead_code)] // Foundation only; launch/ownership integration is a later slice.

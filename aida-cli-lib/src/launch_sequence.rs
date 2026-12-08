@@ -1,0 +1,192 @@
+// trace:TASK-HOME-2151 | ai:codex
+use std::fs::File;
+use std::io::{self, ErrorKind, Read, Write};
+use std::os::fd::{AsRawFd, BorrowedFd, FromRawFd};
+use std::os::unix::process::ExitStatusExt;
+use std::process::{Command, ExitStatus};
+const KEY: &str = "AIDA_LAUNCH_SEQUENCE_FD";
+pub(crate) const FD: libc::c_int = 198;
+const LIMIT: usize = 200;
+pub(crate) const SIGNALS: [libc::c_int; 3] = [libc::SIGINT, libc::SIGTERM, libc::SIGHUP];
+
+fn signal_set(signals: &[libc::c_int]) -> libc::sigset_t {
+    unsafe {
+        let mut set = std::mem::zeroed();
+        libc::sigemptyset(&mut set);
+        for &signal in signals {
+            libc::sigaddset(&mut set, signal);
+        }
+        set
+    }
+}
+fn block(set: &libc::sigset_t) -> io::Result<()> {
+    match unsafe { libc::pthread_sigmask(libc::SIG_BLOCK, set, std::ptr::null_mut()) } {
+        0 => Ok(()),
+        error => Err(io::Error::from_raw_os_error(error)),
+    }
+}
+fn pending(set: &libc::sigset_t, tv_nsec: libc::c_long) -> Option<(libc::c_int, bool)> {
+    let mut timeout: libc::timespec = unsafe { std::mem::zeroed() };
+    timeout.tv_nsec = tv_nsec;
+    // kill(2) carries the same origin for a PID and a process group.
+    unsafe {
+        let mut info: libc::siginfo_t = std::mem::zeroed();
+        let signal = libc::sigtimedwait(set, &mut info, &timeout);
+        let leader_hangup = signal == libc::SIGHUP && libc::getsid(0) == libc::getpid();
+        let sent = info.si_code <= 0 && signal != libc::SIGINT;
+        (signal > 0).then_some((signal, leader_hangup || sent))
+    }
+}
+
+// Run in a dedicated single-threaded process, then call exit. The mask stays
+// set until exit. Build fresh commands with inherited stdio and process group.
+pub(crate) fn run(mut command: impl FnMut(Option<&str>) -> Command) -> io::Result<ExitStatus> {
+    let signals = signal_set(&SIGNALS);
+    block(&signals)?;
+    let mut next = None;
+    let mut data = [0; LIMIT + 1];
+    let mut last = ExitStatus::from_raw(0);
+    loop {
+        let mut launch = command(next);
+        let (mut reader, writer) = io::pipe()?;
+        rustix::fs::fcntl_setfl(&reader, rustix::fs::OFlags::NONBLOCK)?;
+        launch.env(KEY, FD.to_string());
+        if pending(&signals, 0).is_some() {
+            return Ok(last);
+        }
+        let mut child = crate::launch::parent::spawn_next(launch, writer.as_raw_fd(), signals)?;
+        drop(writer);
+        let mut interrupted = false;
+        last = loop {
+            if let Some(status) = child.try_wait()? {
+                break status;
+            }
+            if let Some((signal, forward)) = pending(&signals, 20_000_000) {
+                interrupted = true;
+                // This unreaped child's PID cannot have been recycled.
+                if forward {
+                    unsafe { libc::kill(child.id() as libc::pid_t, signal) };
+                }
+            }
+        };
+        next = match reader.read(&mut data) {
+            Ok(0) => return Ok(last),
+            Err(error) if error.kind() == io::ErrorKind::WouldBlock => return Ok(last),
+            Ok(n) if n <= LIMIT && data[n - 1] == b'\n' && valid(&data[..n - 1]) => {
+                std::str::from_utf8(&data[..n - 1]).ok()
+            }
+            _ => {
+                let _ = writeln!(io::stderr(), "warning: invalid next-launch report");
+                return Ok(last);
+            }
+        };
+        if interrupted {
+            return Ok(last);
+        }
+    }
+}
+fn valid(id: &[u8]) -> bool {
+    let allowed = |b: &u8| b.is_ascii_alphanumeric() || *b == b'-';
+    !id.is_empty() && id.iter().all(allowed)
+}
+// Call at process startup, before any other threads or child processes.
+pub(crate) fn take_report_pipe() -> Option<File> {
+    let fd = std::env::var(KEY);
+    std::env::remove_var(KEY);
+    (fd.ok()?.parse::<libc::c_int>().ok()? == FD).then_some(())?;
+    use rustix::fs::{fcntl_getfl, fstat, FileType, OFlags};
+    // SAFETY: fcntl checks that the raw descriptor is live before we borrow it.
+    unsafe {
+        (libc::fcntl(FD, libc::F_GETFD) >= 0).then_some(())?;
+        let fd = BorrowedFd::borrow_raw(FD);
+        if (fcntl_getfl(fd).ok()? & OFlags::ACCMODE) != OFlags::WRONLY
+            || FileType::from_raw_mode(fstat(fd).ok()?.st_mode) != FileType::Fifo
+        {
+            return None;
+        }
+        (libc::fcntl(FD, libc::F_SETFD, libc::FD_CLOEXEC) == 0).then(|| File::from_raw_fd(FD))
+    }
+}
+pub(crate) fn report(pipe: &mut File, id: &str) -> io::Result<()> {
+    if id.len() >= LIMIT || !valid(id.as_bytes()) {
+        return Err(io::ErrorKind::InvalidInput.into());
+    }
+    // Any write-generated SIGPIPE is thread-directed and expires with the writer.
+    std::thread::scope(|scope| {
+        let writer = std::thread::Builder::new().spawn_scoped(scope, || {
+            block(&signal_set(&[libc::SIGPIPE]))?;
+            let line = format!("{id}\n");
+            let complete = pipe.write(line.as_bytes())? == line.len();
+            complete.then_some(()).ok_or(ErrorKind::WriteZero.into())
+        })?;
+        writer.join().expect("report writer")
+    })
+}
+pub(crate) fn exit(status: ExitStatus) -> ! {
+    if let Some(signal) = status.signal() {
+        let _ = signal_hook::low_level::emulate_default_handler(signal);
+        std::process::exit(128 + signal);
+    }
+    std::process::exit(status.code().expect("terminated child"))
+}
+
+#[cfg(test)]
+#[test]
+fn task_home_2151_sequence() {
+    if let Ok(script) = std::env::var("SEQUENCE_FIXTURE") {
+        if script == "report" {
+            let mut pipe = take_report_pipe().unwrap();
+            let mut grandchild = Command::new("bash");
+            grandchild.args(["-c", "test ! -e /proc/self/fd/198"]);
+            assert!(std::env::var_os(KEY).is_none());
+            assert!(grandchild.status().unwrap().success());
+            unsafe { libc::signal(libc::SIGPIPE, libc::SIG_DFL) };
+            let error = report(&mut pipe, "NEXT").unwrap_err();
+            assert_eq!(error.kind(), io::ErrorKind::BrokenPipe);
+            return;
+        }
+        let status = run(|id| {
+            let mut cmd = Command::new("bash");
+            cmd.args(["-c", &script, "fixture", id.unwrap_or("")]);
+            cmd
+        });
+        exit(status.unwrap());
+    }
+    assert!(Command::new("python3").args(["-c", r#"
+import fcntl, os, pty, select, shlex, signal as s, subprocess as sp, sys, termios, time
+cmd = [sys.argv[1], '--exact', sys.argv[2], '--nocapture']
+signals = [s.SIGINT, s.SIGTERM, s.SIGHUP]
+deadline = time.monotonic() + 5
+def launch(script, expected, sig=None, warnings=0):
+    master_fd, slave = pty.openpty()
+    master = os.fdopen(master_fd, "wb", buffering=0)
+    def setup():
+        if sig: fcntl.ioctl(slave, termios.TIOCSCTTY)
+        s.pthread_sigmask(s.SIG_BLOCK, signals)
+    p = sp.Popen(cmd, env=dict(os.environ, SEQUENCE_FIXTURE=script), stdin=slave,
+                 stdout=sp.PIPE, stderr=sp.PIPE, start_new_session=True, preexec_fn=setup)
+    os.close(slave)
+    try:
+        if sig:
+            assert select.select([p.stderr], [], [], max(0, min(1, deadline - time.monotonic())))[0] and os.read(p.stderr.fileno(), 128) == b'READY\n'
+            if sig == -s.SIGINT: master.write(b'\x03')
+            elif sig == -s.SIGHUP: master.close()
+            elif sig != s.SIGTERM: os.killpg(p.pid, sig)
+            else: p.send_signal(sig)
+        out, err = p.communicate(timeout=max(0, min(2, deadline - time.monotonic())))
+        assert p.returncode == expected and err.count(b'invalid next-launch report') == warnings, (out, err, p.returncode)
+        if expected == -s.SIGKILL: assert b'test result: ok' in out
+        if script.startswith('echo START;'): assert out.count(b'START\n') == 1
+    finally:
+        master.close()
+        if p.poll() is None: os.killpg(p.pid, s.SIGKILL)
+for code in [0, 1, 130]: launch(f'echo START; exit {code}', code)
+launch('echo START; kill -TERM $$', -s.SIGTERM)
+launch('case "$1" in "") echo A >&198;; A) echo B >&198;; B) exit 42;; *) exit 3;; esac', 42)
+for bad in ['A\nB', 'A B', 'A'*200, '../A']: launch(f"echo '{bad}' >&198", 0, warnings=1)
+for sig in [*signals, -s.SIGINT, -s.SIGHUP]:
+    launch("[[ -z $1 ]] || exit 3; late() { trap '' INT TERM HUP; sleep .1; echo NEXT >&198; exit 17; }; trap late INT TERM HUP; echo READY >&2; sleep 1", 17, sig)
+launch('sleep 4 >/dev/null 2>&1 & exit 0', 0)
+launch('kill -KILL "$PPID"; sleep .1; exec env SEQUENCE_FIXTURE=report ' + shlex.join(cmd), -s.SIGKILL)
+"#]).arg(crate::test_exec::current_test_runner()).arg("launch_sequence::task_home_2151_sequence").status().unwrap().success());
+}
