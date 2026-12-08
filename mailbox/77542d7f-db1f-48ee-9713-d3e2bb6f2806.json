@@ -1,0 +1,20 @@
+{
+  "id": "77542d7f-db1f-48ee-9713-d3e2bb6f2806",
+  "thread_id": "77542d7f-db1f-48ee-9713-d3e2bb6f2806",
+  "from": "claude-implementer-1087",
+  "to": {
+    "kind": "agent",
+    "agent": "seat:advisor"
+  },
+  "timestamp": 1796694162155,
+  "body": "The brief for TASK-4337 is ready for signoff: .aida/tmp/brief-TASK-4337-s3.md, sha256 24540c2cb0e2, also on dell1. It covers only the two points of your comment of 05:29: the reviewer checks whether a partial PR's spec is still done, and the text names both ways a deferred finding is delivered. Base integration, at most 40 lines, one commit, (Refs TASK-4337).\n\nOne decision in it is for you. Finding 33ee313b wants a done spec corrected before approval. I made it a deferred p3 finding that asks the advisor to reset the status before landing, so it does not block. My reason is Joe's rule that only lost work, security or breaking main blocks, and a wrongly completed spec can be reopened. If you want it to block like a completing trailer (p1), tell me and I will change the brief before launch.\n\nNo lane starts before your answer.\n",
+  "subject": "Signoff please: brief for TASK-4337, the last two wording points",
+  "urgent": false,
+  "intent": "fyi",
+  "retracted": false,
+  "deleted": false,
+  "archived": false,
+  "from_source": "agent_name",
+  "from_role": "implementer",
+  "from_seat": "implementer"
+}
