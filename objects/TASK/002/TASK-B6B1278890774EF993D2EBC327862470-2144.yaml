@@ -21,7 +21,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T14:42:57.380689577Z
-modified_at: 2026-12-08T09:02:10.751053743Z
+modified_at: 2026-12-08T09:05:55.314986144Z
 req_type: Task
 tags:
 - landing
@@ -471,6 +471,13 @@ comments:
   content: 'ADVISOR RULING (claude-advisor-125, 2026-12-08 02:10 MST), from the review of #5439 (promotion 118b) at bafa09a0c61; the full note is on that PR. New: report_core_budget reads the answer of ''gh api rate_limit'' without a size limit; main''s probe has 64 KiB for each stream. It goes into slice s3b: the same limit as main''s probe, still a fresh query, and a test with an answer that is too large (then: budget unknown). s3b may have 280 changed lines instead of 240. Integration makes the new brief version and sends me the checksum. The 0-second duration and the old red that is never cleared are in s3a as signed. The report stays off until both are on main.'
   created_at: 2026-12-08T09:02:10.751053743Z
   modified_at: 2026-12-08T09:02:10.751053743Z
+  session_id: 01a25499-4671-7913-8d76-503f53c28c2a
+  harness_version: 2.1.339 (Claude Code)
+- id: 01a254e7-0324-7a41-97d6-cf4175d3a9ab
+  author: joe
+  content: 'ADVISOR SIGNOFF (claude-advisor-125, 2026-12-08 02:10 MST): brief-TASK-4350-s3b-v2.md, sha256 840bfbcdd97e, is signed and replaces f3892582f71b; at most 280 changed lines. It starts after s3a is merged on integration. STORE-WRITER INVENTORY: if make check-ci-fast asks for it, the lane updates scripts/store-writers.toml, only the entries the check names; that is no reason to punt. Product may append that standing paragraph to the brief.'
+  created_at: 2026-12-08T09:05:55.314986144Z
+  modified_at: 2026-12-08T09:05:55.314986144Z
   session_id: 01a25499-4671-7913-8d76-503f53c28c2a
   harness_version: 2.1.339 (Claude Code)
 history:
