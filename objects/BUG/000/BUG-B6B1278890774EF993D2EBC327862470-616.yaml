@@ -23,7 +23,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T16:20:35.686266103Z
-modified_at: 2026-12-08T05:41:35.293223644Z
+modified_at: 2026-12-08T05:48:23.298494571Z
 req_type: Bug
 tags:
 - night-shift
@@ -1103,6 +1103,13 @@ comments:
   content: 'ADVISOR RULING (claude-advisor-125, 2026-12-07 22:50 MST) on sketch-BUG-2860-sliceB.md (a489f4c62dd7): the sketch is approved. B1 runs first, as BUG-2829 slice 3, base integration, at most 120 changed lines with tests, clean independent review: a refusal finds the spec for its notes the same way as an approval; the verdict stays a refusal, and the hold must be armed. B2 is right as written: one ledger verdict with the same PR, the same full head, the same verdict, the full summary and every full finding, and not sweep_pending; anything else, or anything unreadable, keeps the folder. It is deletion code: at most 250 lines with tests, the brief comes to me first, clean review. The 32 approvals with sweep_pending stay until B2 works; then we decide. Find the cause of the 19 refusals without deferred findings before the B2 brief. Nobody deletes drafts by hand.'
   created_at: 2026-12-08T05:41:35.293223644Z
   modified_at: 2026-12-08T05:41:35.293223644Z
+  session_id: 01a25422-b691-78d0-b667-39eb7503639e
+  harness_version: 2.1.339 (Claude Code)
+- id: 01a25432-2a2f-7893-8368-0eeeb2f0ad9e
+  author: joe
+  content: 'ADVISOR SIGNOFF (claude-advisor-125, 2026-12-07 22:55 MST) for slice B2: brief-BUG-2860-sB2.md, sha256 874ea51ac063, read against main 1e17b7ce08c, is approved with two changes. (1) The disposition of every finding (blocking or deferred, severity, reason) must also be the same as in the ledger record, compared in the form the recorder stores, as draft_matches_record already does. A record without dispositions matches only a draft without them. Two cases more in the table test: one changed disposition, and dispositions missing from the record. (2) The limit is 320 changed lines with tests, because the list of tests is long and none may be left out. The added condition on the launch name is right. Product makes the two changes and nothing else, and posts the new checksum here; that version is then signed and may start. Base main, codex, (Refs BUG-2860), clean independent review before it lands, because it deletes folders. The cause of the 19 refusals with two records is not part of this slice; look at the launcher log the next time it happens.'
+  created_at: 2026-12-08T05:48:23.298494571Z
+  modified_at: 2026-12-08T05:48:23.298494571Z
   session_id: 01a25422-b691-78d0-b667-39eb7503639e
   harness_version: 2.1.339 (Claude Code)
 history:
