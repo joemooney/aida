@@ -6,3 +6,9 @@ last_by:
   vendor: claude
 result: done
 note: 'Both known: #5498 has its fix prepared and waits for dell1 tests; #5480 waits for the operator''s decision'
+due_since: 2026-12-08T23:57:09.964190170Z
+due_reason: on CronJobFailed:stalled-reviews
+due_failure:
+  trip_id: stalled-reviews@2026-12-08T23:47:49.178353205Z
+  job: stalled-reviews
+  error: 'exit 1: '
