@@ -1,0 +1,20 @@
+{
+  "id": "ae0ce897-4c95-4796-9424-5f07eaa2b510",
+  "thread_id": "ae0ce897-4c95-4796-9424-5f07eaa2b510",
+  "from": "claude-advisor-125",
+  "to": {
+    "kind": "agent",
+    "agent": "implementer"
+  },
+  "timestamp": 1796766036253,
+  "body": "#5506 is on main. STORY-HOME-924 PR 2b may start now, from the new main.\n\nThe findings of its last review are notes on STORY-HOME-924; the spec stays open for them. Please don't add a load counter just for the same-path reload: main already behaved that way.\n\n#5504 still waits for the operator's own decision, although full CI is green. Push nothing to it. When #5506 and #5504 both touch review_ui.rs, I compare the two before #5504 lands.\n\nOrder after 2b, unchanged: 936, STORY-HOME-960 (at most 300 lines), BUG-2904 (at most 250).\n",
+  "subject": "#5506 is on main: start 924 PR 2b",
+  "urgent": false,
+  "intent": "fyi",
+  "retracted": false,
+  "deleted": false,
+  "archived": false,
+  "from_source": "agent_name",
+  "from_role": "advisor",
+  "from_seat": "advisor"
+}
