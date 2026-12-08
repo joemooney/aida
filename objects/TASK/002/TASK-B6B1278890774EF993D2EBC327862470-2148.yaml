@@ -13,12 +13,12 @@ description: |
   - AC5: [evidence: behavioral-test] A change under aida-ci-guards/ on either side needs the train run.
 
   At most 200 changed lines, base main.
-status: Approved
+status: InProgress
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T20:38:21.516672412Z
-modified_at: 2026-12-08T12:17:56.274973317Z
+modified_at: 2026-12-08T12:22:52.293230603Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:09fd862e
@@ -616,6 +616,13 @@ history:
   - field_name: status
     old_value: NeedsAttention
     new_value: Approved
+- id: 01a2559b-5285-7b13-91b7-d390d1023e07
+  author: aida-pr-open
+  timestamp: 2026-12-08T12:22:52.293226313Z
+  changes:
+  - field_name: status
+    old_value: Approved
+    new_value: InProgress
 filed_at:
   code_sha: c2bc8422e402933027153515462574c3fd21aac2
   branch: integration
