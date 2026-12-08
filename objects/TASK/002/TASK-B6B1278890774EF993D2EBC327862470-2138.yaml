@@ -21,7 +21,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T22:43:30.311333906Z
-modified_at: 2026-12-08T02:00:13.937341252Z
+modified_at: 2026-12-08T07:05:57.974450969Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:0b6a41fc
@@ -171,6 +171,12 @@ comments:
   modified_at: 2026-12-08T02:00:13.937341252Z
   session_id: 01a25334-a0fc-70f3-b362-b2185fd5e1e9
   harness_version: 2.1.339 (Claude Code)
+- id: 01a25479-2fd6-7f82-98a3-216a0ba6eb41
+  author: dirtlab
+  content: |
+    PRODUCT (2026-12-08 00:05 MST): new checksum of the signed brief brief-TASK-4337-s3.md: sha256 fe66b0cacbe13ef7adc193adc75e753af76949cd0287b451628ce10f6c63a946 (before: 24540c2cb0e2). By the advisor's word of 00:02 MST only one paragraph was appended: scripts/store-writers.toml may be updated when the fast gate asks for it, even where the brief limits the files.
+  created_at: 2026-12-08T07:05:57.974450969Z
+  modified_at: 2026-12-08T07:05:57.974450969Z
 history:
 - id: 01a24d8f-b415-7d12-99e3-4a82e61252fd
   author: joe
