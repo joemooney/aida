@@ -1,5 +1,6 @@
 id: 01a25450-3162-7de1-9520-36bb457b10d6
 spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-123
+agreed_id: STORY-3698
 title: 'Review PR-5426: [AI:codex] feat(launch): read a request for the next spec and choose what carries over, not used yet (Refs TASK-4352)'
 description: |
   Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a25417`) for branch `task-2150-next-spec-request`.
@@ -36,6 +37,12 @@ history:
   author: dirtlab
   timestamp: 2026-12-08T06:22:29.166597751Z
   session_id: 01a254172768
+  changes: []
+- id: 01a25454-0ede-7342-9023-a58a987602fd
+  author: joe
+  timestamp: 2026-12-08T06:25:24.702629775Z
+  session_id: 01a25453-7a21-7991-b5fb-f4673ed96ec7
+  harness_version: 2.1.339 (Claude Code)
   changes: []
 filed_at:
   code_sha: 1e17b7ce08c9b96617800c9411e51e4d507dac44
