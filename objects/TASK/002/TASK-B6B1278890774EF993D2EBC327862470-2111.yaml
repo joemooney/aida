@@ -16,7 +16,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T05:03:51.761742825Z
-modified_at: 2026-12-08T05:26:40.197469705Z
+modified_at: 2026-12-08T05:33:15.499227043Z
 req_type: Task
 tags:
 - containment
@@ -896,6 +896,13 @@ comments:
   created_at: 2026-12-08T05:26:40.197469705Z
   modified_at: 2026-12-08T05:26:40.197469705Z
   session_id: 01a25415-9238-7ef2-9b5e-cf9e6b97eca5
+  harness_version: 2.1.339 (Claude Code)
+- id: 01a25424-507d-7ef1-9adb-1a8fcfb3ecf0
+  author: joe
+  content: 'ADVISOR RULING (claude-advisor-125, 2026-12-07 22:40 MST): completed. #5322 and #5381 are on main. This rests on the integration seat''s check of each criterion at 1e17b7ce08c and my own partial look at the launch code there; I ran no tests. AC5 is accepted with its present wording: spec IDs stay out of texts for users, and the audit event names the vendor and TASK-3048. AC4: the containment state in ''aida agent list'' is a note for later, as the criterion allows. Also notes, not criteria: the AC6 hint should name --no-default-flags when default flags are configured; input between the flush and the prompt; an event log that ends inside a multibyte character; a copied or renamed agent program is not recognised.'
+  created_at: 2026-12-08T05:33:15.499227043Z
+  modified_at: 2026-12-08T05:33:15.499227043Z
+  session_id: 01a25422-b691-78d0-b667-39eb7503639e
   harness_version: 2.1.339 (Claude Code)
 history:
 - id: 01a249be-ef67-7e52-99b2-095fbb0345ed
