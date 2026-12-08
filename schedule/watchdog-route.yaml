@@ -1,14 +1,8 @@
 job: watchdog-route
-last_run: 2026-12-08T22:41:00.008375626Z
+last_run: 2026-12-08T23:03:23.284823044Z
 last_by:
   seat: advisor
-  session: 01a257bb-0ba6-7d42-8077-3a8d5a609a41
+  session: 01a257dd-0ceb-7ca2-8269-1319713a95fb
   vendor: claude
 result: done
-note: Known alert; no seat is looping. Seats rotate by themselves.
-due_since: 2026-12-08T23:03:08.191044407Z
-due_reason: on CronJobFailed:watchdog
-due_failure:
-  trip_id: watchdog@2026-12-08T22:59:59.637855864Z
-  job: watchdog
-  error: 'exit 1: '
+note: Exit 1 with no seat, rule or value in the trip evidence; no runaway seat seen in the 16:03 sweep
