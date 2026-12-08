@@ -1,14 +1,8 @@
 job: stalled-reviews-route
-last_run: 2026-12-08T19:54:10.188600926Z
+last_run: 2026-12-08T20:44:37.371203798Z
 last_by:
   seat: advisor
-  session: 01a25713-bcbd-7133-ae6f-6c511974a773
+  session: 01a2575e-5e7a-7732-b417-93854e14fdd5
   vendor: claude
 result: done
-note: 'No review is missing: every open PR has a verdict at its head'
-due_since: 2026-12-08T20:27:49.164133449Z
-due_reason: on CronJobFailed:stalled-reviews
-due_failure:
-  trip_id: stalled-reviews@2026-12-08T20:35:07.887841273Z
-  job: stalled-reviews
-  error: 'exit 1: '
+note: 'Open PRs checked 13:48 MST: each has a ruling, a lane or a reviewer.'
