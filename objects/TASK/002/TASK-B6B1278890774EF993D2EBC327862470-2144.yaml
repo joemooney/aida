@@ -21,7 +21,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T14:42:57.380689577Z
-modified_at: 2026-12-08T23:49:52.944219790Z
+modified_at: 2026-12-08T23:52:21.631725555Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:03ae450d
@@ -693,6 +693,17 @@ comments:
   created_at: 2026-12-08T23:49:52.944215585Z
   modified_at: 2026-12-08T23:49:52.944215585Z
   session_id: 01a2580c9b4b
+- id: 01a25812-9274-7e51-aa3e-cdddcef87353
+  author: joe
+  content: |-
+    ADVISOR RULING 2026-12-08 17:00 MST, #5526 at 1fcf641700a (TASK-4350 slice 3b): approved at this head; the integration seat may merge it after 128c is open. The three deferred findings are no worse than main, but all three must be fixed before fix_item = "report" is switched on, so they are work for the next slice, not notes:
+    F1: an unreadable ordinary watch journal still stops the pass before the report step (main_watch.rs:1848). Test the whole pass, not only the step.
+    F2: an end without a commit still uses its own time instead of the time it was first noticed (main_watch_fix_report.rs:382).
+    F3: if the journal was written but the folder sync failed, the note says "could not be checked" or "not proven". Name the saving problem separately.
+  created_at: 2026-12-08T23:52:21.631725555Z
+  modified_at: 2026-12-08T23:52:21.631725555Z
+  session_id: 01a257dd-0ceb-7ca2-8269-1319713a95fb
+  harness_version: 2.1.340 (Claude Code)
 history:
 - id: 01a250f6-2c6c-7c90-85fe-c6d6b66c080c
   author: joe
