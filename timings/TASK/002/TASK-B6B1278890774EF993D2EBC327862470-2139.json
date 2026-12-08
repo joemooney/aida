@@ -1,0 +1,131 @@
+{
+  "schema_version": 1,
+  "spec": "TASK-B6B1278890774EF993D2EBC327862470-2139",
+  "publishes": [
+    {
+      "at": "2026-12-08T01:20:24.341170410Z",
+      "closed_by": "edit"
+    }
+  ],
+  "events": [
+    {
+      "ts": "2026-12-07T08:05:05.500176046Z",
+      "spec": "TASK-B6B1278890774EF993D2EBC327862470-2139",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 5335,
+        "verdict": "CHANGES REQUESTED",
+        "reviewed_sha": "dd22405c153c595572f6718fbc293d974198e3b5"
+      }
+    },
+    {
+      "ts": "2026-12-07T08:05:15.867974427Z",
+      "spec": "TASK-b6b1278890774ef993d2ebc327862470-2139",
+      "kind": {
+        "event": "SpecShelved",
+        "phase": "reviewer",
+        "kind": "verdict:request-changes",
+        "detail": "Round 1 full sweep for PR #5335 at dd22405c153c595572f6718fbc293d974198e3b5, against protected main 514787ea6c5177ace8ab6ba116874a68e9e4084e and landed tree bbf62939017ec1d2c4442e3ffe3631fc52a652e4. All 200 changed lines and the merge-base diff were reviewed. The findings concern the new reader and the completion claim. None depends on code that changed across the three intervening base commits.\n\nTASK-b6b1278890774ef993d2ebc327862470-2139.AC1 — verified by the advisor-amended hosted FULL marker at .github/workflows/ci.yml:94 and the existing tests/test_ci_tiers.py:57 fixture on pinned main. The actual FAST run 47775528546 shows the marker step with conclusion skipped, the already-deferred #5315 wording issue (finding-hash:4d159a32). The pinned workflow excludes the dell1 route, which tests the PR head. Hosted FULL execution at this PR head remains unobserved.\nTASK-b6b1278890774ef993d2ebc327862470-2139.AC2 — unverified. The recorded-response matrix at aida-cli-lib/src/ci_tested.rs:100 covers the positive parent/tree result and several refusals. The PR body reports a passing isolated matrix and second-parent and tree-equality mutation checks. Source inspection identifies the uncovered failure cases in the findings. The relevant test command is cargo test -p aida-cli-lib ci_tested_recorded_responses.\nTASK-b6b1278890774ef993d2ebc327862470-2139.AC3 — verified by landed-diff inspection and the existing cancelled/untiered-run cases in bug2723_train_replaces_cancelled_fast_only_with_verified_full and bug2723_land_and_exact_tip_judge_both_tier_orders. The selector additions are observational, the reader has no production caller, and the workflow and aggregate check match the pinned base.\n\nBoth the PR title and its sole commit subject complete the task. They need Refs trailers while AC2 remains unmet. FAST CI run 47775528546 was in progress at the review check. Local test and build commands were skipped per reviewer policy.",
+        "recovery_hint": "address the review findings, move TASK-B6B1278890774EF993D2EBC327862470-2139 back to In Progress, and clear the PR hold only after approval"
+      }
+    },
+    {
+      "ts": "2026-12-07T08:09:33.290393549Z",
+      "spec": "TASK-b6b1278890774ef993d2ebc327862470-2139",
+      "seat": "advisor",
+      "kind": {
+        "event": "SpecRequeued",
+        "via": "edit",
+        "actor": "joe",
+        "from": "Needs Attention",
+        "to": "Approved"
+      }
+    },
+    {
+      "ts": "2026-12-07T08:09:33.325213729Z",
+      "spec": "TASK-b6b1278890774ef993d2ebc327862470-2139",
+      "seat": "advisor",
+      "kind": {
+        "event": "DispositionChanged",
+        "before": "Needs Attention",
+        "after": "Approved"
+      }
+    },
+    {
+      "ts": "2026-12-07T10:13:31.834944461Z",
+      "spec": "TASK-B6B1278890774EF993D2EBC327862470-2139",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 5342,
+        "verdict": "CHANGES REQUESTED",
+        "reviewed_sha": "6598bfc673bb776ed57e0279d1d467dadad16ee1"
+      }
+    },
+    {
+      "ts": "2026-12-07T10:13:51.316572141Z",
+      "spec": "TASK-b6b1278890774ef993d2ebc327862470-2139",
+      "kind": {
+        "event": "SpecShelved",
+        "phase": "reviewer",
+        "kind": "verdict:request-changes",
+        "detail": "Round 1 full sweep for PR #5342 at 6598bfc673bb776ed57e0279d1d467dadad16ee1. Reviewed the complete 115-line landed diff against protected main 24f764019f5de33f711be4dbea718164cad7a8ab, landed tree b1f9efe88e8a6794e98b99419088c2e67ceb9114, and the merge-base diff. The two intervening base commits do not change the code or behavior on which the findings depend. Checked the PR title and sole PR commit subject. Both carry a completing trailer. Used the generated worksheet, the supplied untraced-criteria list, and the task's advisor amendments.\n\nTASK-b6b1278890774ef993d2ebc327862470-2139.AC1 — unverified\nThe amended STEP is verified for hosted FULL by tests/test_ci_tiers.py:57 on pinned main, Actions job 146390984380, and the forge commit record for ab3d35ffc27fe9ffe1f16a97e0eabb98c27b541d (PR head as second parent and first parent on protected main). FAST job 146382515354 exposes a skipped step. The workflow also skips the step for dell1 FULL train routing, which tests the PR head. The literal all-FULL/absent-on-FAST wording remains broader than the previously landed scope.\n\nTASK-b6b1278890774ef993d2ebc327862470-2139.AC2 — unverified\nSource inspection of the network-free response table named by cargo test -p aida-cli-lib --lib ci_tested_recorded_responses confirms cases for all four advisor corrections, positive commit/base/tree proof, and newer failed, cancelled and unfinished attempts. Successful duplicate Build jobs and a sole zero workflow ID still produce proof. The table does not cover either input.\n\nTASK-b6b1278890774ef993d2ebc327862470-2139.AC3 — verified by the pinned two-file diff, caller search, and existing bug2723 train and exact-tip selection tests cited in the PR\nThe workflow and required check composition match protected main. The only selector change records workflow IDs in returned metadata. The proof reader is still uncalled in production and the selection, check and decision branches are identical. The diff adds no direct AC3 regression assertion.\n\nCI pending at the reviewed head. FAST compile and FAST gates were running, with no failing checks reported. The PR reports passing focused tests and a separate earlier host attempt that exited 137. No local tests or builds were run during this review. Neither pending CI nor the earlier process exit is the basis of this verdict.",
+        "recovery_hint": "address the review findings, move TASK-B6B1278890774EF993D2EBC327862470-2139 back to In Progress, and clear the PR hold only after approval"
+      }
+    },
+    {
+      "ts": "2026-12-07T10:42:29.058600158Z",
+      "spec": "TASK-b6b1278890774ef993d2ebc327862470-2139",
+      "seat": "advisor",
+      "kind": {
+        "event": "SpecRequeued",
+        "via": "queue-rework",
+        "actor": "joe",
+        "from": "Needs Attention",
+        "to": "Approved"
+      }
+    },
+    {
+      "ts": "2026-12-07T12:24:50.890728059Z",
+      "spec": "TASK-b6b1278890774ef993d2ebc327862470-2139",
+      "seat": "advisor",
+      "kind": {
+        "event": "SpecRequeued",
+        "via": "edit",
+        "actor": "joe",
+        "from": "Needs Attention",
+        "to": "Approved"
+      }
+    },
+    {
+      "ts": "2026-12-07T12:24:50.952713369Z",
+      "spec": "TASK-b6b1278890774ef993d2ebc327862470-2139",
+      "seat": "advisor",
+      "kind": {
+        "event": "DispositionChanged",
+        "before": "Needs Attention",
+        "after": "Approved"
+      }
+    },
+    {
+      "ts": "2026-12-08T01:20:24.072427395Z",
+      "spec": "TASK-b6b1278890774ef993d2ebc327862470-2139",
+      "seat": "advisor",
+      "kind": {
+        "event": "DispositionChanged",
+        "before": "Approved",
+        "after": "Completed"
+      }
+    },
+    {
+      "ts": "2026-12-08T01:20:24.095504284Z",
+      "spec": "TASK-b6b1278890774ef993d2ebc327862470-2139",
+      "kind": {
+        "event": "SpecCompleted",
+        "commit": "",
+        "closed_by": "edit"
+      }
+    }
+  ]
+}
