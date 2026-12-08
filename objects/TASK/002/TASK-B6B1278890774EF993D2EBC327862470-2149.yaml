@@ -20,7 +20,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T21:31:19.741987942Z
-modified_at: 2026-12-08T01:29:02.692078041Z
+modified_at: 2026-12-08T01:38:12.956340385Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:1379c01d
@@ -321,6 +321,26 @@ comments:
   modified_at: 2026-12-08T00:57:44.745665254Z
   session_id: 01a252d8-e878-7791-9f1f-af1f3aba5c2a
   harness_version: 2.1.339 (Claude Code)
+- id: 01a2534d-1faf-7140-8b19-d81b03c18f73
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: 8ae360659b740297549df2f1593b88f85b632095 (integration base). Compared the origin/main merge-base diff and the pending native diff. This slice is 145 changed lines across three files. No untracked additions.
+
+    - AC1: [evidence: behavioral-test] The new fixture checks 29 and 30 seconds, a writable due job, open and malformed ledgers, and exclusion of the red-CI class. The existing slow-forge fixture covers production deadline refusal. See land_stalls.rs:1743 and story_2906_throughput_guard_tests.rs:1180.
+    - AC2: [evidence: behavioral-test] The table compares the entire routing memory after partial routing, including prior keys, owed mail and reruns. The existing observation path handles the cache.
+    - AC3: [evidence: behavioral-test] The fixture requests escalation and checks both the operator ledger and the prior escalation timestamp.
+    - AC4: [evidence: behavioral-test] The fixture checks the signed-off notice in due and wake evidence. The notice precedes the listed actions and the existing report formats retain their coverage behavior.
+    - AC5: [evidence: behavioral-test] The table exercises partial, complete and partial routing in order, including failed mail followed by a retry with unchanged due evidence.
+
+    I checked the existing normalized job-name inputs and class/key comparisons, YAML no-op behavior for an open or unparseable document, the empty and multiple-item routing cases, and character-cap handling before marking keys. Corrected the open-ledger fixture to use the full persistent job name so the subsequent complete pass verifies the same path. No change to routing authority or writer policy. The partial ledger check runs inside the existing writer closure. A never-read change can still wait indefinitely, approved red changes wait for a complete pass, and a kill after the ledger write and before the memory save can still allow a repeat.
+
+    Formatting and diff checks passed. The 371-test ratchet inventory matched and all seven structural tests passed. The launcher is running the Rust tests and FAST gate.
+  created_at: 2026-12-08T01:38:12.956340385Z
+  modified_at: 2026-12-08T01:38:12.956340385Z
+  session_id: 01a25343cd47
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a2526d-ef81-7121-9d46-a71ac1969b79
   author: joe

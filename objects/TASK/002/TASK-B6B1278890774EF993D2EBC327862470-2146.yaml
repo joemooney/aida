@@ -21,7 +21,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T19:44:05.519431629Z
-modified_at: 2026-12-08T01:14:01.856957213Z
+modified_at: 2026-12-08T01:38:37.285471451Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:36a02c76
@@ -424,6 +424,24 @@ comments:
   modified_at: 2026-12-08T00:53:21.294049584Z
   session_id: 01a252d8-e878-7791-9f1f-af1f3aba5c2a
   harness_version: 2.1.339 (Claude Code)
+- id: 01a2534d-7eb9-7e30-8ead-4c1f876ed89a
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: 8ae360659b740297549df2f1593b88f85b632095; worktree diff SHA-256: c8127551f25a9b1d36a8dce8255b51a26c88ab4cdee74f758afb5ca1fe0eafb7. Reviewed the main merge-base context, native diff against HEAD, and untracked list (empty). HEAD matches origin/integration. The scoped change is 100 lines in the two watch files.
+
+    AC1: [evidence: behavioral-test] The Refs slice covers the launcher's confirmed success over a hook failure in aida-cli-lib/src/mail_wake_watch_tests.rs:76 and :92. The fixture verifies the persisted state and panics on any log or mail. It exercises first-read eligibility, both race windows, definite and unavailable outcomes, a later idle failure, and the terminal state and child stop signals. Remaining task criteria are outside this publication slice.
+
+    Adversarial probes: Watch and registry share the typed MailWake state, row_thread UUID parser and existing transition. An unreadable row does not consume first-read eligibility; a readable row without a thread does. The tests distinguish zero attempts, one attempt, and termination after that attempt. No new filesystem, format, identity, or authority path was added. Process identity is pinned by read_row and checked again by arm_pending's existing locked transition. Cancellation is sampled by the existing heartbeat; the registry write after its last check remains the existing transition boundary. No existing test changed.
+
+    Baseline job j20261208T011541720-2-0 exited 101 as expected. Both regressions failed before the fix: the attempted heartbeat stopped on the hook's Failed, and the first Failed row made zero attempts. Formatting and whitespace checks exited 0. The structural suite passed 7 tests and the ratchet set matched 371.
+    Patched target job j20261208T011902358-2-0 exited 0 with 14 passed and 0 failed, including both regressions and the existing decision table. CI-guard job j20261208T011756064-2-0 exited 0 with 56 passed and 0 failed.
+    Gate-path and command-registry job j20261208T011911577-2-0 exited 0 with 75 passed and 0 failed. Fast-gate job j20261208T011915889-2-0 is running as this self-review is recorded; the publication handoff will carry its final result.
+  created_at: 2026-12-08T01:38:37.285471451Z
+  modified_at: 2026-12-08T01:38:37.285471451Z
+  session_id: 01a25336c5ce
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a2520a-4bc9-7cc0-80ed-769fcabd94b7
   author: joe
