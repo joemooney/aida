@@ -13,12 +13,12 @@ description: |
   - AC5: [evidence: behavioral-test] A change under aida-ci-guards/ on either side needs the train run.
 
   At most 200 changed lines, base main.
-status: InProgress
+status: NeedsAttention
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T20:38:21.516672412Z
-modified_at: 2026-12-08T11:35:01.540873857Z
+modified_at: 2026-12-08T12:12:09.078021893Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:09fd862e
@@ -439,6 +439,32 @@ comments:
   modified_at: 2026-12-08T11:11:47.631847750Z
   session_id: 01a25539-4fd3-78e1-a8b7-a5e7d5fdec11
   harness_version: 2.1.339 (Claude Code)
+- id: 01a25590-da1c-7d30-80f8-f2d03b990597
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: 961a5d0a32 with the native worktree patch against origin/main. The branch already contains the reviewed 3a90229cf6 change and the launcher's merge. I inspected the merge-base diff, uncommitted layer, and untracked status. The full patch is 699 changed lines.
+
+    - AC1: [evidence: behavioral-test] The command fixture in `aida-cli-lib/src/pr_train_check.rs` exercises both text and JSON for identical and disjoint changes. Blocked on finding 1 and fixture 2(c). The real stack builder refuses the driver-mutated car because verbatim patch identity changes. The standalone probe used stable patch IDs and therefore did not establish eligibility.
+    - AC2: [evidence: behavioral-test] The command fixture compares the report with the display removed to its byte-for-byte baseline and checks exit status. It covers individual setting, proof, required checks, main CI and comparison reads and an API read held past an active deadline.
+    - AC3: [evidence: behavioral-test] The fixture covers multiple PRs, all-open and an ineligible row with zero display API and Git calls. The collect-only route runs against already eligible rows and records zero Git calls, including the config read that precedes all display API traffic.
+    - AC4: [evidence: behavioral-test] Pinned PR evidence flows through `ci_tested::read`; another tested second parent yields two unknown answers.
+    - AC5: [evidence: behavioral-test] The recorded command fixture covers a changed path under `aida-ci-guards/`. The existing kernel fixture checks protected paths on both sides.
+    - Finding 3 [evidence: behavioral-test] The private child and the whole-source declaration/visibility check close the display route. The regression puts the forbidden display load on the same line as a test function.
+    - Finding 4 [evidence: documentation-inspection] The CLI manual separates eligibility reads from display reads and describes both unknown answers and exit parity.
+
+    Deep pass covered pinned SHA consistency, JSON and text formatting, zero and multiple candidates, shared-line Rust declarations, immutable Git object reads, and an active timeout. The first run exposed the fixture's mistaken seven-call assertion; the proof run-list recheck makes eight calls. A separate Git probe confirmed driver divergence and stable patch identity for both base positions under `--stable`. The production train uses `--verbatim` on both PR head 3a90229cf6dd and main. A direct patch-ID probe confirmed that appending the trailing space changes the verbatim ID. The focused rerun reached the driver fixture and exited 101 with a stacked-build ejection. The bound brief forbids changing gate code and publishing a partial round.
+
+    This slice only reports evidence. Before landing can depend on the kernel, the kernel must refuse skip on train/plain divergence, conflicts, and unknown results. The PR hold remains subject to independent review and full CI.
+
+    Formatting and diff checks passed. The ratchet manifest matched 373 tests, the seven structural selection tests passed, and the lane job for make check-ci-fast passed all 48 gates.
+
+    The broad Rust run passed 124 tests and the CI guard crate passed 56. The publication declaration is withheld.
+  created_at: 2026-12-08T12:11:25.918769660Z
+  modified_at: 2026-12-08T12:11:25.918769660Z
+  session_id: 01a2556f2312
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a2523c-d419-78d3-b393-de95fad48d35
   author: joe
@@ -545,6 +571,15 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a25591-82a2-7a91-8d21-4dc48407e9c0
+  author: dirtlab
+  timestamp: 2026-12-08T12:12:09.250590247Z
+  session_id: 01a2556f2312
+  harness_version: codex-cli 0.167.0
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: NeedsAttention
 filed_at:
   code_sha: c2bc8422e402933027153515462574c3fd21aac2
   branch: integration
@@ -554,3 +589,9 @@ filed_at:
   vendor: claude
   session: 01a25210-9aac-79e0-91de-9c50964bfec6
   harness_version: 2.1.337 (Claude Code)
+attention_reason:
+  category: design-fork
+  detail: 'PR #5449 finding 1 and mandatory fixture 2(c) conflict with the current train gate. Both reviewed 3a90229cf6dd and main compute the approval and car IDs with git patch-id --verbatim. The real stack ejected the requested trailing-space-only car (approved cd738e51e5, car 8a351bbde3) before the display ran. A direct probe confirmed that --stable discards the added space and --verbatim preserves it. This fix round forbids gate changes and partial publication. No commit or host publication declaration is requested.'
+  lean: Keep verbatim patch identity and authorize a different fixture with an eligible car whose tree differs from the plain merge.
+  raised_by: implementer
+  raised_at: 2026-12-08T12:12:09.078021893Z
