@@ -5,4 +5,16 @@ last_by:
   session: 01a257bb-0ba6-7d42-8077-3a8d5a609a41
   vendor: claude
 result: done
-note: '#5513''s fix round has been running on dell1 since 15:19 (lane BUG-2839); the guard does not see lanes on the other host.'
+note: |
+  This run did not read every open change.
+
+  launch a reviewer for #5498 at 3bbe9da0 (#5498 at 3bbe9da0 has had no verdict and no reviewer for 98 min)
+due_since: 2026-12-08T23:51:25.864667822Z
+due_reason: on CronJobFired:throughput-guard-route-advisor
+due_failure:
+  trip_id: throughput-guard-route-advisor@2026-12-08T23:51:25Z
+  job: throughput-guard
+  error: |
+    This run did not read every open change.
+
+    launch a reviewer for #5498 at 3bbe9da0 (#5498 at 3bbe9da0 has had no verdict and no reviewer for 98 min)
