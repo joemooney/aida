@@ -23,7 +23,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T16:20:35.686266103Z
-modified_at: 2026-12-08T09:03:24.686606267Z
+modified_at: 2026-12-08T09:31:19.567050784Z
 req_type: Bug
 tags:
 - night-shift
@@ -1272,6 +1272,28 @@ comments:
     Formatting, whitespace, structural guards (7 tests), ratchets (373), and the store-writer inventory passed. The targeted Rust tests, guard suites, and FAST gate are running through the lane launcher. Independent review is due at the published head.
   created_at: 2026-12-08T09:03:24.686606267Z
   modified_at: 2026-12-08T09:03:24.686606267Z
+  session_id: 01a254d2e6f0
+  harness_version: codex-cli 0.167.0
+- id: 01a254fe-44da-7062-b360-2e5614e0d69c
+  author: dirtlab
+  content: |
+    ## Implementer self-review update
+
+    Reviewed HEAD: 0f4d5fff49e7856b5961463c2bf5ace6062065a0. Final native working diff reviewed against HEAD and origin/main, with no untracked additions. Patch SHA-256 74cda7e0ed2545cce436b26295bde0ff30784a9a9b3b38f3d1e3e79f74330a63, 197 insertions and 23 deletions. The final tightening explicitly refuses a filesystem lookup error at the lease directory before the strict inventory can treat the directory as absent. No lease or gate code changed.
+
+    Baseline behavioral reproduction on the installed 0f4d5fff49 CLI, in disposable local repositories with a paired merged-PR forge stub: dry-run called the forge twice and reported the drafted review reapable. The real reap kept the checkout and emitted the draft reason. Baseline hygiene ignored cursor `later`, released both leases, and deleted the orphan cache with a malformed lease present. The new regressions cover the opposite expectations.
+
+    Validation on the final patch:
+    - `AIDA_CARGO_TIMEOUT=2400 cargo test --profile agent -p aida-cli-lib --lib -- bug_2860_` rc=0, test result: ok. 5 passed, 0 failed. Job j20261208T085542616-2-0.
+    - Reap and hygiene compatibility tests rc=0, test result: ok. 29 passed, 0 failed. Job j20261208T085722474-2-0.
+    - `cargo test --profile agent -p aida-ci-guards --lib` rc=0, test result: ok. 56 passed, 0 failed. Job j20261208T085151162-2-0.
+    - Gate-path and command-registry suites rc=0, test result: ok. 77 passed, 0 failed. Job j20261208T085212711-2-0.
+    - `make check-ci-fast` rc=0, check-ci-gates: 48 gate(s) passed (fast tier). Job j20261208T090535995-2-0.
+    - `cargo fmt --all -- --check` and `git diff --check` rc=0. Ratchet manifest matches 373 tests. Structural guards rc=0, 7 tests. Writer inventory reconciled 4065 sink sites.
+
+    The native `git log --format=%s origin/main..HEAD` has no output. The host's single commit and PR title use the Refs BUG-2860 trailer. The bounded path allows a teardown admitted before the deadline to finish. Independent review is due on the published head.
+  created_at: 2026-12-08T09:31:19.567050784Z
+  modified_at: 2026-12-08T09:31:19.567050784Z
   session_id: 01a254d2e6f0
   harness_version: codex-cli 0.167.0
 history:
