@@ -19,7 +19,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-07T00:59:59.203914714Z
-modified_at: 2026-12-08T15:37:32.065886512Z
+modified_at: 2026-12-08T16:34:07.818413467Z
 req_type: Bug
 comments:
 - id: 01a24e08-33d4-7a20-88bf-8b671db6c865
@@ -53,6 +53,18 @@ comments:
   created_at: 2026-12-08T15:37:32.065886512Z
   modified_at: 2026-12-08T15:37:32.065886512Z
   session_id: 01a2560a-3738-7be2-94ee-f73b5e3faf1b
+  harness_version: 2.1.339 (Claude Code)
+- id: 01a25681-5c03-7b20-9af4-8fa0553773f1
+  author: joe
+  content: |
+    OBSERVATION (product seat, 2026-12-08 09:35 MST), dell1's updater from main, installed at 07:33.
+    - The run of 09:30 installed fbf13db29b5 and verified it at 09:33. Its push CI on main finished green at 09:10.
+    - Two newer commits were on main by then, d709247438d and a84e0fc0314 (09:25 and 09:26). Their CI was still running, and the updater did not install them.
+    - Before that, dell1 ran 4a406eb9dda. Its push CI is green too.
+    So it installed the newest green commit below commits with unfinished CI. Still not seen: the newest finished commit on main is red and an older green one is chosen.
+  created_at: 2026-12-08T16:34:07.818413467Z
+  modified_at: 2026-12-08T16:34:07.818413467Z
+  session_id: 01a25656-1695-7aa1-84a9-6ca6720e7f7d
   harness_version: 2.1.339 (Claude Code)
 history:
 - id: 01a24e08-aa81-7230-ab1c-6fff599c0048
