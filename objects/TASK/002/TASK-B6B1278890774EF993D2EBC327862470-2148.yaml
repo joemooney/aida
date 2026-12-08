@@ -18,7 +18,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T20:38:21.516672412Z
-modified_at: 2026-12-08T10:25:04.148982673Z
+modified_at: 2026-12-08T11:01:23.634742559Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:09fd862e
@@ -316,6 +316,12 @@ comments:
   modified_at: 2026-12-08T10:25:04.148982673Z
   session_id: 01a2551d740b
   harness_version: codex-cli 0.167.0
+- id: 01a25550-ba32-7322-827e-44734c094c66
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `task-4347-check-display` at head `3a90229cf6ddf301d6c4fffe30424bc752bc6e62`.'
+  created_at: 2026-12-08T11:01:23.634738880Z
+  modified_at: 2026-12-08T11:01:23.634738880Z
+  session_id: 01a2551d740b
 history:
 - id: 01a2523c-d419-78d3-b393-de95fad48d35
   author: joe
