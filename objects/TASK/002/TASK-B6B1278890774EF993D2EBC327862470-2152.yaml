@@ -1,5 +1,6 @@
 id: 01a25417-86b6-7d82-a496-aaf4a08a1eb3
 spec_id: TASK-b6b1278890774ef993d2ebc327862470-2152
+agreed_id: TASK-4355
 title: 'TASK-HOME-2142 slice 1c: signals and descriptors of the launch loop, before it is used'
 description: |
   Follow-up of TASK-HOME-2151 (#5421), required before TASK-HOME-2142 slice 2 puts the loop into use (advisor, 2026-12-07 21:58). It fixes the deferred findings of that review in launch_sequence.rs and launch/parent.rs. The loop still has no caller.
@@ -44,6 +45,12 @@ history:
   - field_name: status
     old_value: Draft
     new_value: Approved
+- id: 01a25443-b79f-7e12-bb1f-ddb67f1d39ea
+  author: joe
+  timestamp: 2026-12-08T06:07:33.791756531Z
+  session_id: 01a2543b-4695-7261-99a2-2f883ac8e63d
+  harness_version: 2.1.339 (Claude Code)
+  changes: []
 filed_at:
   code_sha: 29146955757afce888f7d726a057ca7d9b1dea4e
   branch: integration

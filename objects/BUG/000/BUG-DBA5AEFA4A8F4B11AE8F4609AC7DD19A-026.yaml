@@ -1,5 +1,6 @@
 id: 01a2542a-f2f3-7732-bcb4-23766f5b4a4a
 spec_id: BUG-dba5aefa4a8f4b11ae8f4609ac7dd19a-026
+agreed_id: BUG-2899
 title: Handle dash-prefixed option values when wiring next-spec launches
 description: |
   TASK-4352 requires the dormant next-spec helper to emit a separate argument for every value. Clap accepts an opaque value in attached form, such as --model=--example, but rejects the equivalent two-argument invocation. The same parsing difference applies to permission mode. There is currently no caller of the helper.
@@ -12,6 +13,13 @@ feature: Uncategorized
 created_at: 2026-12-08T05:40:30.579563071Z
 modified_at: 2026-12-08T05:40:30.579563071Z
 req_type: Bug
+history:
+- id: 01a25443-ba2d-7713-998c-c375597626c7
+  author: joe
+  timestamp: 2026-12-08T06:07:34.445812249Z
+  session_id: 01a2543b-4695-7261-99a2-2f883ac8e63d
+  harness_version: 2.1.339 (Claude Code)
+  changes: []
 filed_at:
   aida_version: 0.17.0
   aida_build_sha: 7031031ceb
