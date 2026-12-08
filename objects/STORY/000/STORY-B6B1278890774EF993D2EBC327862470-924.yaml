@@ -23,7 +23,7 @@ priority: High
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-07T06:04:57.479698256Z
-modified_at: 2026-12-08T15:38:39.396076692Z
+modified_at: 2026-12-08T15:57:51.833553147Z
 req_type: Story
 tags:
 - area:review-workbench
@@ -41,6 +41,7 @@ tags:
 - deferred-comment:finding-hash:d8564b78
 - deferred-comment:finding-hash:f4ce6de3
 - deferred-comment:finding-hash:f546ebe5
+- deferred-comment:finding-hash:f7f0b2c8
 - review-adoption
 comments:
 - id: 01a25048-1c5c-79e2-81e1-e7ecbf14310c
@@ -568,6 +569,18 @@ comments:
   modified_at: 2026-12-08T15:38:39.396076692Z
   session_id: 01a25607-38d6-7332-af63-75fa47d237d3
   harness_version: 2.1.339 (Claude Code)
+- id: 01a25660-2759-75d0-8382-e579747f901e
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:f7f0b2c8
+
+    from-review:PR-5472
+    Reviewed sha: 9ccac880a3a55848057896df088d4d154a70feba
+
+    Deferred follow-up. PR #5472 Accepted Migration Note: if both the root and subfolder have a run.sarif, the root sidecar can contain comments for the root report as well as comments previously routed there from the subfolder. When the destination is absent, the suggested mv -n can move both sets into the subfolder and hide the root report's comments from its normal view. Explain how to verify which report owns the entries before moving or copying them, and preserve the root sidecar when ownership is mixed or unclear.
+  created_at: 2026-12-08T15:57:51.833523785Z
+  modified_at: 2026-12-08T15:57:51.833523785Z
+  session_id: 01a2565e1710
 history:
 - id: 01a25048-1017-7182-a4a6-48e7c6eb0216
   author: joe
