@@ -14,12 +14,12 @@ description: |
   - AC4: [evidence: behavioral-test] One page of runs and at most 10 opened runs. Unreadable, malformed or not found within that is an error, never green.
 
   At most 200 changed lines, base main, no file under gate/.
-status: InProgress
+status: NeedsAttention
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T20:34:00.270328397Z
-modified_at: 2026-12-08T00:23:00.034392768Z
+modified_at: 2026-12-08T00:33:44.550889226Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:1cf7973e
@@ -301,6 +301,15 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a25312-18b1-7621-bf3d-a962a96be341
+  author: dirtlab
+  timestamp: 2026-12-08T00:33:44.625767998Z
+  session_id: 01a252fb8497
+  harness_version: codex-cli 0.167.0
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: NeedsAttention
 filed_at:
   code_sha: c2bc8422e402933027153515462574c3fd21aac2
   branch: integration
@@ -310,3 +319,9 @@ filed_at:
   vendor: claude
   session: 01a25210-9aac-79e0-91de-9c50964bfec6
   harness_version: 2.1.337 (Claude Code)
+attention_reason:
+  category: blocked-dependency
+  detail: F1-F6 are implemented and all required local gates passed. Publication is blocked on the exact Refs trailer required by the binding ruling. The native declaration dry run rewrites (Refs TASK-b6b1278890774ef993d2ebc327862470-2147) to (Refs TASK-4344), which the host would use for the commit subject and PR title. Git metadata is read-only here. The tested edits are retained on task-2147-main-ci-s2 and the PR body is at /tmp/task-2147-main-ci-s2-pr.md.
+  lean: Use the explicit host pending-commit path with the exact origin-ID subject and main as the PR base.
+  raised_by: implementer
+  raised_at: 2026-12-08T00:33:44.550889226Z
