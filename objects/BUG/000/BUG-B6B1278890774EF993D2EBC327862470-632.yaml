@@ -17,7 +17,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-08T07:14:16.059998989Z
-modified_at: 2026-12-08T20:14:42.755155196Z
+modified_at: 2026-12-08T20:16:28.088075786Z
 req_type: Bug
 tags:
 - area:review-runner
@@ -195,6 +195,22 @@ comments:
   created_at: 2026-12-08T20:14:42.755145288Z
   modified_at: 2026-12-08T20:14:42.755145288Z
   session_id: 01a257488fd1
+- id: 01a2574c-ea7e-7ed3-a9ba-fa5eeec2ba77
+  author: joe
+  content: |-
+    ADVISOR RULING 2026-12-08 13:16 MST, #5504 at 2f07a4cd5a3 (BUG-2901). This PR lands on the operator's ruling of 2026-12-07 06:09 (every finding at this head is minor), NOT on an approval. The independent review asked for changes. I read the diff and the findings; I ran nothing myself. Full CI must be green at this head.
+
+    review_runner.rs also decides which programs may run, so I checked that part on its own: no condition for accepting or refusing a program changes, only the text of the refusals. If only unsafe candidates exist, callers now get the reason instead of "missing". All callers refused in that case before, and still do.
+
+    Findings, kept as follow-ups on BUG-2901:
+    1. Marked blocking: no test covers an unsafe candidate followed by a trusted one that fails. The code prefers the trusted error, as it should.
+    2. Marked blocking: the test for the npm refusal checks the labels, but not the numbers or the exact path.
+    3. Deferred: if the recorded agent is null or unknown, the Workbench falls back to Claude without trying the second field. Main does the same.
+    4. Deferred: the archive test sets the second field itself and does not run review prepare.
+  created_at: 2026-12-08T20:16:28.088075786Z
+  modified_at: 2026-12-08T20:16:28.088075786Z
+  session_id: 01a25713-bcbd-7133-ae6f-6c511974a773
+  harness_version: 2.1.339 (Claude Code)
 history:
 - id: 01a2548d-96af-78d1-8afc-76b1c4f571fa
   author: joe
