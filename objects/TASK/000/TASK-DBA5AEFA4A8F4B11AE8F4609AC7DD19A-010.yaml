@@ -13,12 +13,12 @@ description: |-
   - Fixture with a local agent, a seat-holding agent and a remote-host agent: all three rows appear with the right address column; a stale remote is marked stale.
 
   Size estimate: ~200 lines. Vendor: codex.
-status: InProgress
+status: Approved
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T17:43:21.596435085Z
-modified_at: 2026-12-08T13:59:32.687638613Z
+modified_at: 2026-12-08T17:32:03.338536363Z
 req_type: Task
 tags:
 - agents
@@ -185,6 +185,11 @@ comments:
   created_at: 2026-12-08T14:01:54.459746732Z
   modified_at: 2026-12-08T14:01:54.459746732Z
   session_id: 01a255f352d9
+- id: 01a256b6-638a-7bf1-a194-d7d7f80b437e
+  author: lane-recovery
+  content: Reference merge `a8557bf1bc82cc307c3f6acd83af026768989582` left unfinished work with no lease or open PR; returned to Approved.
+  created_at: 2026-12-08T17:32:03.338517170Z
+  modified_at: 2026-12-08T17:32:03.338517170Z
 history:
 - id: 01a24c7b-0d24-7040-bdab-312dc22a8e80
   author: joe
@@ -235,6 +240,13 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a256b6-638a-7bf1-a194-d7e548f5961c
+  author: lane-recovery
+  timestamp: 2026-12-08T17:32:03.338536232Z
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Approved
 filed_at:
   code_sha: acbf3d6368a2fdcf5fa957475a6ca5bc575e375d
   branch: main
