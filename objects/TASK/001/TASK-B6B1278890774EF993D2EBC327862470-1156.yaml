@@ -8,12 +8,12 @@ description: |
   - admission_drain.rs:226: a drain's effective expiry is bounded relative to OBSERVATION time (a backward clock step cannot extend it past the documented maximum).
   - admission_owner.rs:740: an intent file with invalid UTF-8 (bounded, regular) follows the same stale-record policy as other malformed intents; it never blocks admission indefinitely.
   Each with a regression. Claude lane, standard review.
-status: InProgress
+status: Done
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-20T20:55:07.495815470Z
-modified_at: 2026-12-08T21:40:14.477234378Z
+modified_at: 2026-12-08T22:06:56.056579583Z
 req_type: Task
 tags:
 - admission
@@ -103,6 +103,12 @@ comments:
   modified_at: 2026-12-08T21:40:14.477234378Z
   session_id: 01a257811a94
   harness_version: codex-cli 0.167.0
+- id: 01a257b2-0c38-78d1-805b-fa5b429452a0
+  author: aida-publication-done
+  content: Implementer push c91b6ded1823 declared this spec complete for its scope; Done until it lands.
+  created_at: 2026-12-08T22:06:56.056578823Z
+  modified_at: 2026-12-08T22:06:56.056578823Z
+  session_id: 01a257811a94
 history:
 - id: 01a1fabe-87ba-7a40-a129-42ec48c4fd58
   author: joe
@@ -156,6 +162,14 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a257b2-0c38-78d1-805b-fa4ad2f65751
+  author: aida-publication-done
+  timestamp: 2026-12-08T22:06:56.056576585Z
+  session_id: 01a257811a94
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Done
 execution_mode: drain
 filed_at:
   code_sha: 719aa4947d0673e6507e823e43e47b20b07422c8
