@@ -1,0 +1,32 @@
+id: 01a2532b-17e5-7dd1-bd2a-8956added1ff
+spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-109
+title: 'Review PR-5404: [AI:codex] fix(mailbox): ignore an empty .git folder above a project without Git (BUG-2893)'
+description: |
+  Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a2530c`) for branch `bug-2893-empty-git-parent`.
+
+  - PR: <https://github.com/joemooney/aida/pull/5404>
+  - Branch: `bug-2893-empty-git-parent` → `main`
+
+  ## Covers
+
+  - BUG-2893
+
+  ## Acceptance
+
+  - Generate a structured review prompt with `aida review prompt --pr 5404` and verify each spec's acceptance criteria.
+  - Approve and merge, or request changes by spec id.
+  - Mark this story `completed` once the PR is merged.
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-08T01:01:02.821343138Z
+modified_at: 2026-12-08T01:01:02.821343138Z
+req_type: Story
+filed_at:
+  code_sha: e479b63cc06e7e75aece55e5b8e2cd5473273480
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: e479b63cc0
+  session: 01a2530cf000
