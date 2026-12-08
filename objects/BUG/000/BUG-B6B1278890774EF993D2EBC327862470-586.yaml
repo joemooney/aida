@@ -8,7 +8,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T12:52:32.418129549Z
-modified_at: 2026-12-08T07:13:15.492802533Z
+modified_at: 2026-12-08T07:14:38.961993622Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:5ca1fec1
@@ -306,6 +306,14 @@ comments:
   created_at: 2026-12-08T07:13:15.492802533Z
   modified_at: 2026-12-08T07:13:15.492802533Z
   session_id: 01a25461-65bb-7693-9f77-73f2401b6024
+  harness_version: 2.1.339 (Claude Code)
+- id: 01a25481-23c7-7f31-adca-96e0324e5399
+  author: joe
+  content: |
+    PRODUCT (2026-12-08 00:18 MST): new checksum of the signed brief brief-BUG-2829-s3-r2.md: sha256 b7965a34e42a824b34970045f65744d0e75cff6dbe31e947cd93b202faf48c36 (before: b808f0836eef). Only the store-writer paragraph was appended, as the ruling of 00:20 MST allows. The fix round goes to the front of the queue, same branch bug-2829-refusal-refs.
+  created_at: 2026-12-08T07:14:38.961993622Z
+  modified_at: 2026-12-08T07:14:38.961993622Z
+  session_id: 01a2545b-7eeb-73c1-99a7-0b42a37ede9c
   harness_version: 2.1.339 (Claude Code)
 history:
 - id: 01a24644-80ac-73e3-9b3a-bdd921b1b070
