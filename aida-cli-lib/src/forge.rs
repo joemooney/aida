@@ -1100,6 +1100,10 @@ pub trait Forge {
         self.commit_checks(sha)
     }
 
+    fn report_commit_checks(&self, sha: &str, _required: &[String]) -> Result<CommitChecks> {
+        self.watch_commit_checks(sha)
+    }
+
     /// Download artifact `name` of CI run `run_id` into `dest`. Forges
     /// without run artifacts always err, so a caller never reads a missing
     /// report as an empty one.
@@ -2704,6 +2708,28 @@ pub(crate) fn main_watch_backoff(root: &Path, kind: ForgeKind) -> Option<String>
     watcher_api_backoff(root, kind, || crate::resolve_gh_binary().map(Command::new))
 }
 
+pub(crate) fn report_core_budget(root: &Path, kind: ForgeKind) -> Result<Option<(u64, u64)>> {
+    if kind != ForgeKind::GitHub {
+        return Ok(None);
+    }
+    crate::forge_lookup::with_forge_lookup_deadline(std::time::Duration::from_secs(5), || {
+        let unknown = "GitHub core budget unknown (remaining and limit unavailable)";
+        let mut command = forge_read_command(&crate::resolve_gh_binary().context(unknown)?);
+        command
+            .current_dir(root)
+            .args(["api", "rate_limit"])
+            .stdin(std::process::Stdio::null());
+        let timeout = crate::forge_lookup::remaining_call_budget(std::time::Duration::MAX)?;
+        let out = crate::command_output_with_timeout(command, timeout).context(unknown)?;
+        anyhow::ensure!(out.status.success(), "{unknown}");
+        let value: serde_json::Value = serde_json::from_slice(&out.stdout).context(unknown)?;
+        let core = &value["resources"]["core"];
+        let remaining = core["remaining"].as_u64().context(unknown)?;
+        let limit = core["limit"].as_u64().context(unknown)?;
+        Ok(Some((remaining, limit)))
+    })
+}
+
 pub(crate) fn watcher_api_backoff(
     root: &Path,
     kind: ForgeKind,
@@ -3717,6 +3743,18 @@ impl Forge for GitHubForge {
 
     fn watch_commit_checks(&self, sha: &str) -> Result<CommitChecks> {
         self.commit_checks_for(sha, true)
+    }
+
+    fn report_commit_checks(&self, sha: &str, required: &[String]) -> Result<CommitChecks> {
+        let gh = crate::resolve_gh_binary().context("GitHub CLI unavailable")?;
+        anyhow::ensure!(is_full_commit_sha(sha), "invalid CI commit {sha}");
+        github_checks(
+            "{owner}/{repo}",
+            sha,
+            &mut |endpoint| commit_ci_api_read(&gh, &self.project_root, endpoint, true),
+            true,
+            required,
+        )
     }
 
     fn watch_attempt(&self, sha: &str, check: &CommitCheck, attempt: u64) -> Result<WatchAttempt> {
