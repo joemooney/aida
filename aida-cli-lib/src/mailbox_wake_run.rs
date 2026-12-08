@@ -430,27 +430,35 @@ pub(crate) struct ThreadState {
 
 impl ThreadState {
     pub(crate) fn open(state_root: &Path, thread: &str) -> Result<Self> {
+        let at = |name| std::fs::symlink_metadata(state_root.join(name)).ok();
+        Self::open_beside(state_root, thread, [at("watch.lock"), at("serve.lock")])
+    }
+
+    /// Wait for `thread.lock`, unless it is busy and one of the `watcher`'s own
+    /// locks: those are held for its lifetime, so the wait would not end.
+    // trace:TASK-4346 | ai:claude
+    fn open_beside(
+        root: &Path,
+        thread: &str,
+        watcher: [Option<std::fs::Metadata>; 2],
+    ) -> Result<Self> {
         use fs2::FileExt;
         use std::os::unix::fs::MetadataExt;
-        let dir = state_root.join(thread);
+        let dir = root.join(thread);
         private_dir(&dir)?;
         let lock = lock_file(&dir.join("thread.lock"))?;
-        // A watcher holds these for its lifetime: waiting for the same file never ends.
-        // trace:TASK-4346 | ai:claude
-        let own = lock.metadata()?;
-        for name in ["watch.lock", "serve.lock"] {
-            match std::fs::symlink_metadata(state_root.join(name)) {
-                Ok(held) => anyhow::ensure!(
-                    (held.dev(), held.ino()) != (own.dev(), own.ino()),
-                    "thread.lock is a hard link to {name}; remove {}/thread.lock",
+        if lock.try_lock_exclusive().is_err() {
+            let own = lock.metadata()?;
+            for (name, held) in ["watch.lock", "serve.lock"].into_iter().zip(watcher) {
+                anyhow::ensure!(
+                    held.is_none_or(|h| (h.dev(), h.ino()) != (own.dev(), own.ino())),
+                    "thread.lock is a hard link to the watcher's {name}; remove {}/thread.lock",
                     dir.display()
-                ),
-                Err(e) if e.kind() == std::io::ErrorKind::NotFound => {}
-                Err(e) => return Err(e).with_context(|| format!("checking {name}")),
+                );
             }
+            lock.lock_exclusive()
+                .context("locking the thread's mail-wake state")?;
         }
-        lock.lock_exclusive()
-            .context("locking the thread's mail-wake state")?;
         Ok(Self { dir, _lock: lock })
     }
 
@@ -588,6 +596,8 @@ impl WatchLock {
 
         let path = state_root.join("serve.lock");
         let file = lock_file(&path)?;
+        let regular = file.metadata()?.is_file();
+        anyhow::ensure!(regular, "{} must be a regular file", path.display());
         let deadline = Instant::now() + timeout;
         loop {
             match fs2::FileExt::try_lock_exclusive(&file) {
@@ -750,7 +760,10 @@ fn watch_row(
     }
     drop(_namespace);
     let inbox = Inbox::from_audience(&handle, &audience, entry.role.as_deref());
-    let state = ThreadState::open(&opts.state_root, &thread)?;
+    // The files this watcher holds open, whatever their names point to now.
+    let serve = lock.serve.as_ref().map(|f| f.metadata()).transpose()?;
+    let held = [Some(lock._file.metadata()?), serve];
+    let state = ThreadState::open_beside(&opts.state_root, &thread, held)?;
     let mut ledger = match state.load()? {
         Some(ledger) => ledger,
         None => Ledger::new(&opts.project, &thread, &handle),

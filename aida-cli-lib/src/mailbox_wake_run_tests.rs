@@ -326,7 +326,8 @@ fn task_4346_second_hard_link_does_not_stop_the_watcher() {
     lock.start_serving(state, Duration::from_secs(2)).unwrap();
 }
 
-// A session whose lock is the watcher's own file is skipped; the next one is served.
+// A session whose lock is the watcher's own file is skipped, also after that file
+// was renamed. Mail for another session is delivered after the skip.
 // trace:TASK-4346 | ai:claude
 #[test]
 fn task_4346_thread_lock_linked_to_a_watcher_lock_skips_only_that_session() {
@@ -346,22 +347,63 @@ fn task_4346_thread_lock_linked_to_a_watcher_lock_skips_only_that_session() {
         lock.start_serving(&state, Duration::from_secs(2)).unwrap();
         std::fs::create_dir(state.join(&linked)).unwrap();
         std::fs::hard_link(state.join(name), state.join(&linked).join("thread.lock")).unwrap();
-        let opts = options(&r, &state);
+        if name == "serve.lock" {
+            std::fs::rename(state.join(name), state.join("backup")).unwrap();
+            drop(lock_file(&state.join(name)).unwrap());
+        }
         let (done, finished) = std::sync::mpsc::channel();
         std::thread::spawn(move || {
-            let pass = run_once(&opts, &lock, &own("operator", None), &FakeQueue::ok());
-            let _ = done.send(pass);
+            let (opts, queue) = (options(&r, &state), FakeQueue::ok());
+            let pass = || run_once(&opts, &lock, &own("operator", None), &queue);
+            let mut reports = pass();
+            let wake = mail("wake", "codex-agent-02", 10, false);
+            crate::mailbox_store::write_message(&r.sib, &wake).unwrap();
+            reports.extend(pass());
+            let _ = done.send((reports, queue.sent.borrow().len()));
         });
-        let pass = finished
-            .recv_timeout(Duration::from_secs(20))
-            .expect("no hang");
-        assert_eq!(pass.len(), 2, "{pass:?}");
-        for report in pass {
+        let limit = Duration::from_secs(20);
+        let (reports, sent) = finished.recv_timeout(limit).expect("no hang");
+        assert_eq!((reports.len(), sent), (4, 1), "{reports:?}");
+        for report in reports {
             let why = report.skipped.unwrap_or_default();
             let skipped = report.handle == "codex-agent-03";
             assert_eq!(why.contains(name), skipped, "{why}");
             assert_eq!(report.tick.is_none(), skipped, "{why}");
         }
+    }
+}
+
+// Such a link stops nobody while no watcher holds the file.
+// trace:TASK-4346 | ai:claude
+#[test]
+fn task_4346_linked_thread_lock_works_while_its_file_is_free() {
+    for name in ["watch.lock", "serve.lock"] {
+        let r = mail_repo();
+        let dir = tempfile::tempdir().unwrap();
+        let state = dir.path();
+        register_self(&r.main, "codex-agent-02", Some("armed"));
+        drop(lock_file(&state.join(name)).unwrap());
+        std::fs::create_dir(state.join(THREAD)).unwrap();
+        std::fs::hard_link(state.join(name), state.join(THREAD).join("thread.lock")).unwrap();
+        let mut held = Ledger::new(&r.main, THREAD, "codex-agent-02");
+        let ids = vec!["m1".into()];
+        held.inflight = Some(Receipt { ids, at: 1.0 });
+        let thread = ThreadState::open(state, THREAD).unwrap();
+        thread.write(&held, 1.0).unwrap();
+        drop(thread);
+
+        let mut lock = WatchLock::acquire(state, &r.main).unwrap();
+        lock.start_serving(state, Duration::from_secs(2)).unwrap();
+        let busy = recover_thread(state, THREAD, true).unwrap_err();
+        assert!(busy.to_string().contains(name), "{busy}");
+        drop(lock);
+        assert!(recover_thread(state, THREAD, true).unwrap());
+
+        // A single pass holds watch.lock, but not serve.lock.
+        let lock = WatchLock::acquire(state, &r.main).unwrap();
+        let own = own("operator", None);
+        let pass = run_once(&options(&r, state), &lock, &own, &FakeQueue::ok());
+        assert_eq!(pass[0].tick.is_some(), name == "serve.lock", "{pass:?}");
     }
 }
 
