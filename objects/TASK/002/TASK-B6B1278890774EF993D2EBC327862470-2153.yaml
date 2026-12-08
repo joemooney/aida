@@ -17,9 +17,10 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-08T08:54:33.623512387Z
-modified_at: 2026-12-08T11:15:55.925672896Z
+modified_at: 2026-12-08T11:18:52.083127063Z
 req_type: Task
 tags:
+- deferred-comment:finding-hash:ff4b0244
 - machinery
 comments:
 - id: 01a254de-a4aa-7081-af53-155fdec03f7c
@@ -62,6 +63,18 @@ comments:
   created_at: 2026-12-08T11:15:55.925669778Z
   modified_at: 2026-12-08T11:15:55.925669778Z
   session_id: 01a25526e2ee
+- id: 01a25560-b9b3-7d90-ab1b-a91292b4324b
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:ff4b0244
+
+    from-review:PR-5450
+    Reviewed sha: 6226c4ba29184038a644d12adaa2a601cadad37b
+
+    The selected-list refusal repeats misleading fallback text. For `[landing.required_checks] ci_gated = []`, `bound_policy` prints that it is `using` the default checks and `checked_required_checks` repeats that warning while refusing and saying nothing was changed (land_mode.rs:191–193,207–212). On trusted main 6d73d50607cc2e0505adbcf861166a53bf98ff52 the old fallback wording describes the old behavior because that command actually selected defaults. For the new refusal, report the offending key and reason without saying it will apply defaults. Preserve fallback warnings where fallback is allowed.
+  created_at: 2026-12-08T11:18:52.083119368Z
+  modified_at: 2026-12-08T11:18:52.083119368Z
+  session_id: 01a2555e56f5
 history:
 - id: 01a254de-b039-7251-b24b-86a4935faf0a
   author: joe
