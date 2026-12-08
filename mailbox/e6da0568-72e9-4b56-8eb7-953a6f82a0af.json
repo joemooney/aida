@@ -1,0 +1,18 @@
+{
+  "id": "e6da0568-72e9-4b56-8eb7-953a6f82a0af",
+  "thread_id": "e6da0568-72e9-4b56-8eb7-953a6f82a0af",
+  "from": "aida-throughput-guard",
+  "to": {
+    "kind": "agent",
+    "agent": "advisor"
+  },
+  "timestamp": 1796722171110,
+  "body": "This run did not read every open change.\n\n- [STUCK-MERGE] #5438 is approved at ded0a146 but held, and has not landed for 41 min: supervision hold: An existing watch-lifetime test timed out in both parallel runs with this change (hold has no arming verdict reference)\n  -> rule on the hold on #5438, then land it\n- [STUCK-REVIEW] #5436 at a01329d2 has had no verdict and no reviewer for 47 min\n  -> launch a reviewer for #5436 at a01329d2\n\n2 stall(s) in all are listed in `aida schedule due --seat advisor`; `aida land stalls` prints the current picture. When done: `aida schedule done throughput-guard-route-advisor`.",
+  "subject": "Throughput guard: 2 new stall(s) for the advisor seat",
+  "urgent": false,
+  "intent": "fyi",
+  "retracted": false,
+  "deleted": false,
+  "archived": false,
+  "from_source": "explicit"
+}
