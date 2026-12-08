@@ -14,6 +14,22 @@ use crate::main_watch::{
 
 const STATE: &str = "fix-report.json";
 const JOURNAL: &str = "fix-report.jsonl";
+const WATCH_RESERVE: u128 = 300;
+const CALLS_PER_COMMIT: u128 = 12;
+
+fn call_shortfall(remaining: u64, limit: u64, reads: usize) -> Option<u128> {
+    let needed = u128::from(limit).div_ceil(5) + WATCH_RESERVE + reads as u128 * CALLS_PER_COMMIT;
+    (remaining > limit || u128::from(remaining) < needed).then_some(needed)
+}
+
+fn check_budget(ports: &impl ReportPorts, reads: usize) -> Result<()> {
+    if let Some((remaining, limit)) = ports.core_budget()? {
+        if let Some(needed) = call_shortfall(remaining, limit, reads) {
+            anyhow::bail!("GitHub core budget {remaining}/{limit} remaining; need {needed}");
+        }
+    }
+    Ok(())
+}
 
 type EpisodeId = (String, DateTime<Utc>);
 
@@ -25,10 +41,10 @@ struct ReportState {
 
 pub(crate) trait ReportPorts {
     fn now(&self) -> DateTime<Utc>;
-    fn in_backoff(&self) -> bool;
+    fn core_budget(&self) -> Result<Option<(u64, u64)>>;
     fn tip(&mut self) -> Result<String>;
     fn history(&mut self, tip: &str) -> Result<Vec<Commit>>;
-    fn checks(&mut self, sha: &str) -> Result<CommitChecks>;
+    fn checks(&mut self, sha: &str, required: &[String]) -> Result<CommitChecks>;
     fn policy_at(&mut self, sha: &str) -> Result<LandingPolicy>;
     fn is_host(&self, host: &str) -> Result<bool>;
     fn attempt(&self, sha: &str, check: &CommitCheck, attempt: u64) -> Result<WatchAttempt>;
@@ -39,8 +55,8 @@ impl ReportPorts for Live {
         Ports::now(self)
     }
 
-    fn in_backoff(&self) -> bool {
-        self.watcher_backoff().is_some()
+    fn core_budget(&self) -> Result<Option<(u64, u64)>> {
+        crate::forge::report_core_budget(&self.root, self.forge.kind())
     }
 
     fn tip(&mut self) -> Result<String> {
@@ -54,8 +70,8 @@ impl ReportPorts for Live {
         self.log(&[&format!("--max-count={BATCH}"), tip])
     }
 
-    fn checks(&mut self, sha: &str) -> Result<CommitChecks> {
-        Ports::checks(self, sha)
+    fn checks(&mut self, sha: &str, required: &[String]) -> Result<CommitChecks> {
+        self.forge.report_commit_checks(sha, required)
     }
 
     fn policy_at(&mut self, sha: &str) -> Result<LandingPolicy> {
@@ -132,8 +148,9 @@ fn inspect(
     let mut repeat = None;
     for commit in commits.iter().rev() {
         let sha = &commit.sha;
+        check_budget(ports, 1)?;
         let response = ports
-            .checks(sha)
+            .checks(sha, required)
             .with_context(|| format!("reading CI on {sha}"))?;
         ensure!(response.sha == *sha, "CI response names a different commit");
         let latest = latest_per_name(&response.checks);
@@ -150,6 +167,10 @@ fn inspect(
             ensure!(
                 check.run_id.is_none() || check.run_attempt.is_some_and(|n| n > 0),
                 "unknown workflow attempt for {name} on {sha}"
+            );
+            ensure!(
+                check.run_id.is_some() || check.outcome != CheckOutcome::Pending,
+                "unverified pending check {name} on {sha}"
             );
             checks.push((*check).clone());
         }
@@ -231,7 +252,7 @@ pub(crate) fn step(root: &Path, local: &LandingPolicy, ports: &mut impl ReportPo
         }
         return Ok(());
     }
-    if pass_budget_spent() || ports.in_backoff() {
+    if pass_budget_spent() {
         return Ok(());
     }
     let tip = ports.tip()?;
@@ -257,22 +278,50 @@ pub(crate) fn step(root: &Path, local: &LandingPolicy, ports: &mut impl ReportPo
         );
         Ok(())
     };
-    if let Some((red, opened)) = state
-        .episode
-        .as_ref()
-        .filter(|id| Some(*id) != active.as_ref())
-    {
-        let mut cleared = event(now, "fix_item_cleared", red);
+    let new_episode = state.episode != active;
+    let previous = std::mem::replace(&mut state.episode, active);
+    if let Some((red, opened)) = previous.filter(|_| new_episode) {
+        state.wait = None;
+        let mut cleared = event(now, "fix_item_cleared", &red);
         cleared.id = format!("fix-item-cleared-{red}-{}", opened.to_rfc3339());
         if !events.iter().any(|e| e.id == cleared.id) {
-            let ended = journal_file(&land, JOURNAL_FILE)?
-                .into_iter()
-                .find(|e| e.event == "red_end" && e.red_sha == *red && e.at >= *opened)
-                .map_or(now, |e| e.at);
+            let ended = journal_file(&land, JOURNAL_FILE).and_then(|events| {
+                events
+                    .into_iter()
+                    .rfind(|e| e.event == "red_end" && e.red_sha == red)
+                    .context("missing red_end")
+            });
+            let proof = ended.and_then(|e| {
+                if let Some(sha) = e.sha.as_deref() {
+                    check_budget(ports, 1)?;
+                    let names = &policy.ci_gated_checks;
+                    let ci = ports.checks(sha, names)?;
+                    let latest = latest_per_name(&ci.checks);
+                    let mut required = names
+                        .iter()
+                        .filter(|name| name.as_str() != MERGE_HOLD_GATE)
+                        .peekable();
+                    ensure!(
+                        ci.sha == sha
+                            && required.peek().is_some()
+                            && required.all(|name| latest
+                                .iter()
+                                .filter(|c| c.name == *name)
+                                .map(|c| c.outcome == CheckOutcome::Passed && !c.run_in_progress)
+                                .eq([true])),
+                        "closing CI on {sha} is not proven green"
+                    );
+                }
+                Ok(e.at)
+            });
+            if proof.is_err() && state.episode.is_some() {
+                write_state_file(&land, STATE, &state)?;
+            }
+            let ended = proof?;
             cleared.reason = Some(
                 match events
                     .iter()
-                    .find(|e| e.id == format!("fix-item-due-{red}") && e.at >= *opened)
+                    .find(|e| e.id == format!("fix-item-due-{red}") && e.at >= opened)
                 {
                     Some(due) => format!(
                         "fix item was due for {} seconds",
@@ -285,16 +334,13 @@ pub(crate) fn step(root: &Path, local: &LandingPolicy, ports: &mut impl ReportPo
             append_to(&land, JOURNAL, &cleared)?;
             sync_state_dir(&land)?;
         }
-        state = ReportState::default();
-        write_state_file(&land, STATE, &state)?;
         // The next pass starts tracking a replacement episode with fresh evidence.
-        return Ok(());
+        return write_state_file(&land, STATE, &state);
     }
     let Some(episode) = watch.episode.as_ref() else {
         return Ok(());
     };
-    if state.episode != active {
-        state.episode = active;
+    if new_episode {
         write_state_file(&land, STATE, &state)?;
     }
     let red = &episode.red_sha;
@@ -312,6 +358,17 @@ pub(crate) fn step(root: &Path, local: &LandingPolicy, ports: &mut impl ReportPo
         .position(|c| &c.sha == red)
         .context("red commit absent from bounded history")?;
     let commits = &commits[..=end];
+    let pin = if let Some((pin, _)) = &state.wait {
+        let Some(index) = commits.iter().rev().position(|c| c.sha == *pin) else {
+            state.wait = None;
+            write_state_file(&land, STATE, &state)?;
+            anyhow::bail!("tip pinned for report wait left branch; reset wait");
+        };
+        index
+    } else {
+        commits.len() - 1
+    };
+    check_budget(ports, 2 * commits.len())?;
     let (readings, repeat) = inspect(ports, commits, &policy.ci_gated_checks, episode)?;
     if readings.iter().any(|r| r.kind == ResultKind::Green) {
         if state.wait.take().is_some() {
@@ -326,12 +383,7 @@ pub(crate) fn step(root: &Path, local: &LandingPolicy, ports: &mut impl ReportPo
         state.wait = Some((tip.clone(), now));
         write_state_file(&land, STATE, &state)?;
     }
-    let (pin, since) = state.wait.as_ref().context("missing report wait")?;
-    let pin = commits
-        .iter()
-        .rev()
-        .position(|c| &c.sha == pin)
-        .context("tip pinned for report wait left branch")?;
+    let (_, since) = state.wait.as_ref().context("missing report wait")?;
     if readings
         .iter()
         .rev()

@@ -153,10 +153,10 @@ fn task_home_2151_sequence() {
         exit(status.unwrap());
     }
     assert!(Command::new("python3").args(["-c", r#"
-import fcntl, os, pty, select, shlex, signal as s, subprocess as sp, sys, termios, time
+import fcntl, os, pty, select, shlex, signal as s, subprocess as sp, sys, termios
 cmd = [sys.argv[1], '--exact', sys.argv[2], '--nocapture']
 signals = [s.SIGINT, s.SIGTERM, s.SIGHUP]
-deadline = time.monotonic() + 5
+guard = 20 # Seconds for each wait of one launch, only against a hang. trace:TASK-4355 | ai:claude
 def launch(script, expected, sig=None, warnings=0):
     master_fd, slave = pty.openpty()
     master = os.fdopen(master_fd, "wb", buffering=0)
@@ -168,25 +168,25 @@ def launch(script, expected, sig=None, warnings=0):
     os.close(slave)
     try:
         if sig:
-            assert select.select([p.stderr], [], [], max(0, min(1, deadline - time.monotonic())))[0] and os.read(p.stderr.fileno(), 128) == b'READY\n'
+            assert select.select([p.stderr], [], [], guard)[0] and os.read(p.stderr.fileno(), 128) == b'READY\n'
             if sig == -s.SIGINT: master.write(b'\x03')
             elif sig == -s.SIGHUP: master.close()
             elif sig != s.SIGTERM: os.killpg(p.pid, sig)
             else: p.send_signal(sig)
-        out, err = p.communicate(timeout=max(0, min(2, deadline - time.monotonic())))
+        out, err = p.communicate(timeout=guard)
         assert p.returncode == expected and err.count(b'invalid next-launch report') == warnings, (out, err, p.returncode)
         if expected == -s.SIGKILL: assert b'test result: ok' in out
         if script.startswith('echo START;'): assert out.count(b'START\n') == 1
     finally:
         master.close()
-        if p.poll() is None: os.killpg(p.pid, s.SIGKILL)
+        if p.poll() is None or script.startswith('sleep 60 '): os.killpg(p.pid, s.SIGKILL)
 for code in [0, 1, 130]: launch(f'echo START; exit {code}', code)
 launch('echo START; kill -TERM $$', -s.SIGTERM)
 launch('case "$1" in "") echo A >&198;; A) echo B >&198;; B) exit 42;; *) exit 3;; esac', 42)
 for bad in ['A\nB', 'A B', 'A'*200, '../A']: launch(f"echo '{bad}' >&198", 0, warnings=1)
 for sig in [*signals, -s.SIGINT, -s.SIGHUP]:
     launch("[[ -z $1 ]] || exit 3; late() { trap '' INT TERM HUP; sleep .1; echo NEXT >&198; exit 17; }; trap late INT TERM HUP; echo READY >&2; sleep 1", 17, sig)
-launch('sleep 4 >/dev/null 2>&1 & exit 0', 0)
+launch('sleep 60 >/dev/null 2>&1 & exit 0', 0) # Longer than the guard: run must not wait for it.
 launch('kill -KILL "$PPID"; sleep .1; exec env SEQUENCE_FIXTURE=report ' + shlex.join(cmd), -s.SIGKILL)
 "#]).arg(crate::test_exec::current_test_runner()).arg("launch_sequence::task_home_2151_sequence").status().unwrap().success());
 }
