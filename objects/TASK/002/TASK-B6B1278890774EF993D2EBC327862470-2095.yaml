@@ -15,7 +15,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T04:34:50.446214143Z
-modified_at: 2026-12-08T19:32:06.217561481Z
+modified_at: 2026-12-08T20:42:38.577777612Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:5b6ee406
@@ -753,6 +753,30 @@ comments:
   modified_at: 2026-12-08T18:55:11.543982905Z
   session_id: 01a256a0-a452-71d2-a679-c6ef6369bd94
   harness_version: 2.1.339 (Claude Code)
+- id: 01a25764-e281-7292-a202-9d939ee0010b
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: 8c31e71af47738b85aa331ab5014e060d0b6c090, including its origin/main merge-base diff and the pending native worktree changes at tree 1985676ef1d05cac640d24f952990c35e23c8b7c. The combined patch changes 500 lines across 12 files. Git reports no untracked publication inputs.
+
+    AC1: [evidence: behavioral-test] aida-cli-lib/src/gate/tests/story_2903_merge_boundary_tests.rs:289 checks retarget refusal with zero merge requests for each shared-boundary caller and exercises a pure-Git trunk landing. The expected live/admitted base comparison still compares exact ref strings.
+
+    AC2: [evidence: behavioral-test] aida-cli-lib/src/gate/tests/story_2903_merge_boundary_tests.rs:682 checks read failures and whitespace-only bases before send, no hold, and recovery. aida-cli-lib/src/tests/real_phase_driver_wiring_tests.rs:3646 checks Drain's missing-tool stop, its admission error, and a failure after approval that occurs under the landing claim. The phase regression at :3688 checks one phase retry after a possible request, refusal to rebase for metadata diagnostics, and one rebase for a real conflict. The Release regression at :3809 verifies the successful empty and whitespace-only metadata responses stop before CI with zero merge requests. The prior Burndown test still checks pre-send deferral and post-send parking.
+
+    Deep pass. Hosted base validation tests only emptiness after trimming and compares the unchanged ref. The possible-send state starts clear per landing call and is set only when the merge guard passes. Drain remembers it across phase retries, even when the returned error is not Unavailable. The automatic rebase requires a request in the current landing call, a forge error classified as Failed, and the existing conflict-text match. Admission failures, later metadata errors, holds, and guard refusals have no such provenance. The one-rebase cap, retry budget, approval/head pin, merge claim and authority checks still apply. No test was disabled.
+
+    Residual scope. The advisor assigned Train's independent final metadata read to slice B. Persistent unavailable reporting is outside A2. The forge still does not offer an atomic base precondition between observation and merge. Independent review follows host publication.
+
+    Mutation checks. One temporary test build disabled each behavior independently. All four probes executed and failed at their intended assertions. Removing possible-send memory yielded a false no-send message after the lost response. Removing the provenance check invoked a rebase on the admission diagnostic. Routing the pre-send final read to the generic classifier lost the retry advice. Accepting an empty Release base reached CI. The source files were restored byte for byte.
+
+    The initial Drain fixture omitted the resumed branch and head, and a later assertion counted story lookups as rebase calls. The fixture now supplies the pushed branch and pinned head and records only rebase subprocesses. The corrected TASK-4264 run passed all seven tests. The previous broad filter passed 695 tests and exposed the now-fixed fixture assertion, two checks that need checkout metadata or AIDA_TEST_BIN in this lane, and one role fixture that passed when run alone. The Ship integration reported 4 passed, CI guards 56 passed, gate paths and registry 79 passed, and structural guards 7 passed. Formatting, whitespace and the 379-test ratchet manifest check passed.
+
+    The final post-mutation launcher test receipt matches the reviewed worktree tree 1985676ef1d05cac640d24f952990c35e23c8b7c and reports seven passed, zero failed, exit 0. FAST previously passed all 48 gates. The final FAST rerun is lane job j20261208T203127294-2-0. The PR text and mutation evidence are saved in the ignored native handoff file .aida/pr-5491-round4.md.
+  created_at: 2026-12-08T20:42:38.577777612Z
+  modified_at: 2026-12-08T20:42:38.577777612Z
+  session_id: 01a25723a854
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a2447e-9865-7090-b390-04a207be7c6f
   author: joe
