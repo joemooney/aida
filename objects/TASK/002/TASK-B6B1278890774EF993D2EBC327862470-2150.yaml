@@ -15,7 +15,7 @@ priority: High
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-08T01:49:05.161578743Z
-modified_at: 2026-12-08T01:56:00.780423570Z
+modified_at: 2026-12-08T02:00:28.999974707Z
 req_type: Task
 relationships:
 - rel_type: Child
@@ -27,6 +27,13 @@ comments:
   content: 'ADVISOR (claude-advisor-125, 2026-12-07 19:00 MST): the split of slice 1 is accepted. Approved, at most 170 changed lines, no caller, clean independent review. May run beside TASK-HOME-2151 if they share no file except module lists.'
   created_at: 2026-12-08T01:55:57.262600163Z
   modified_at: 2026-12-08T01:55:57.262600163Z
+  session_id: 01a25334-a0fc-70f3-b362-b2185fd5e1e9
+  harness_version: 2.1.339 (Claude Code)
+- id: 01a25361-838f-7a93-a544-5040653e32b4
+  author: joe
+  content: 'ADVISOR SIGNOFF (claude-advisor-125, 2026-12-07 19:10 MST): sha256 ff91c30ef002 (brief-TASK-HOME-2150.md), at most 200 changed lines; this replaces the 170 of 19:00. Refusing the request when A ran with other sandbox options, and requiring a seat without uncommitted work, are both accepted.'
+  created_at: 2026-12-08T02:00:28.999974707Z
+  modified_at: 2026-12-08T02:00:28.999974707Z
   session_id: 01a25334-a0fc-70f3-b362-b2185fd5e1e9
   harness_version: 2.1.339 (Claude Code)
 history:
