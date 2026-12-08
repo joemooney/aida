@@ -8,7 +8,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T12:52:32.418129549Z
-modified_at: 2026-12-08T06:00:23.733118123Z
+modified_at: 2026-12-08T06:30:23.268925496Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:5ca1fec1
@@ -224,6 +224,39 @@ comments:
   modified_at: 2026-12-08T05:41:37.794405818Z
   session_id: 01a25422-b691-78d0-b667-39eb7503639e
   harness_version: 2.1.339 (Claude Code)
+- id: 01a25458-9d72-78c1-81b6-34e079b924e1
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: 3e6bc4ca3ddb18e610494e042df6ee8b7eb50ffa plus the native pending patch, SHA-256 331557e2f2c994f880adcaf157d391bbff6d9f80e72967464737910bab17166a. I inspected the origin/main merge-base diff for integration context and reviewed the complete B1 diff against origin/integration. The patch is 120 changed lines in three allowed files. There are no untracked additions.
+
+    AC1: [evidence: behavioral-test] The existing approval and completing-spec controls still run. The table at aida-cli-lib/src/tests/story_1421_carry_forward_findings_tests.rs:919 exercises a same-head request-changes and rejection, then repeats both records. Each linked refusal contributes one deferred note and retains both findings in the ledger. The note omits the blocking finding.
+
+    AC2: [evidence: behavioral-test] The same table exercises an unresolved Refs target. The request-changes verdict and both findings stay at the reviewed head, and the single sweep contains one deferred note under the unlinked heading. The launch fixture at aida-cli-lib/src/review_draft.rs:1871 exercises the unlinked route with an injected store-lock failure, then retries the same draft, checks the recorded.json rename and arms the local hold from the collected refusal. That fixture injects the verified head and checks the local hold.
+
+    Deep pass. The sink uses the shared raw-verdict parser and its substantive-refusal classifier. Its policy and full-commit predicates still apply, and the existing trusted repository lookup compares metadata at that full commit. Zero resolvable destinations follow the sweep route and a uniquely resolved destination follows the existing comment or linked-spec path. The change affects destination selection inside the authorized writer. The reviewer grant, head verification, refusal recording and hold-placement checks apply before the same transitions as on integration. The store-lock regression exercises the write-refusal path and retained draft. The PR-44 assertion now checks successful delivery in place of the superseded refusal expectation.
+
+    Scope and residuals. The approved B1 slice reuses the approval resolver. Finding 1's repository pin is already in the integration base and has same-number/same-head coverage at aida-cli-lib/src/tests/story_1421_carry_forward_findings_tests.rs:964. The commit-log framing, simultaneous title/commit targets and changed-lookup retry gaps from findings 2–4 remain outside B1. The prior ruling still covers the GitLab split-host and SSH-alias limits.
+
+    Baseline. Launcher job j20261208T060304007-2-0 exited 101 with 2 passed and 2 failed. Both new refusal paths reported "deferred findings pending: deferred findings require a canonical source spec" on integration's old routing, for PR-44 and PR-59 respectively.
+
+    Validation on the patch
+
+    - cargo fmt --all -- --check, rc=0
+    - git diff HEAD --check, rc=0
+    - python3 scripts/check-ratchets.py --only-set, rc=0, 371 tests matched
+    - python3 -m unittest tests/test_ci_structural_guards.py, rc=0, 7 passed
+    - cargo test --profile agent -p aida-ci-guards --lib, rc=0, test result: ok. 56 passed (j20261208T060336259-2-0)
+    - cargo test --profile agent -p aida-cli-lib --lib -- story_1888_gate_paths_tests story_1728_command_registry_tests, rc=0, test result: ok. 75 passed (j20261208T060427470-2-0)
+    - make check-ci-fast, rc=0, 48 gate(s) passed (fast tier) (j20261208T060701501-2-0)
+    - AIDA_CARGO_TIMEOUT=2400 cargo test --profile agent -p aida-cli-lib --lib -- bug_2829_, rc=0, test result: ok. 4 passed, 0 failed (j20261208T060720531-2-0)
+
+    Publication target is integration. The output of git log --format=%s origin/integration..HEAD is empty in the native lane. The host adds this slice as one commit with the Refs trailer.
+  created_at: 2026-12-08T06:30:23.268925496Z
+  modified_at: 2026-12-08T06:30:23.268925496Z
+  session_id: 01a2543cd7fd
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a24644-80ac-73e3-9b3a-bdd921b1b070
   author: joe
