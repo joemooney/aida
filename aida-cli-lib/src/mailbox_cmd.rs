@@ -430,15 +430,18 @@ pub(crate) fn handle_mailbox_command<'a>(
         } => {
             // Resolve before any message write; historical registry rows are not readers.
             // trace:STORY-1843 | ai:codex
+            let mut seat_fallback = None;
             let resolution = if *broadcast {
                 None
             } else {
                 let directory = crate::mailbox_resolver::RecipientDirectory::load_for_send(
                     project_root,
                     store_root,
-                )?;
-                for warning in directory.warnings() {
-                    eprintln!("{warning}");
+                );
+                if let Ok(directory) = &directory {
+                    for warning in directory.warnings() {
+                        eprintln!("{warning}");
+                    }
                 }
                 match (to.as_deref(), in_reply_to.as_deref()) {
                     // trace:TASK-3978 | ai:codex
@@ -450,14 +453,22 @@ pub(crate) fn handle_mailbox_command<'a>(
                             }
                         ) && seat.starts_with("seat:") =>
                     {
-                        Some(directory.resolve_send(seat, true).unwrap_or_else(|_| {
-                            crate::mailbox_resolver::RecipientDirectory::queued_for_seat(seat)
-                        }))
+                        Some(
+                            directory
+                                .and_then(|d| d.resolve_report_seat(seat))
+                                .unwrap_or_else(|error| {
+                                    seat_fallback = Some((seat, error));
+                                    crate::mailbox_resolver::RecipientDirectory::queued_for_seat(
+                                        seat,
+                                    )
+                                }),
+                        )
                     }
-                    (Some(target), _) => Some(directory.resolve_send(target, *queue_for_role)?),
+                    (Some(target), _) => Some(directory?.resolve_send(target, *queue_for_role)?),
                     // A reply without --to goes back to the parent's sender:
                     // its seat, else its role, else its id. trace:STORY-2745 | ai:claude
                     (None, Some(reply_target)) => {
+                        let directory = directory?;
                         let merged = crate::mailbox_view::addressable(project_root, store_root)
                             .messages()
                             .to_vec();
@@ -470,9 +481,12 @@ pub(crate) fn handle_mailbox_command<'a>(
                         eprintln!("replying to {target}");
                         Some(resolved)
                     }
-                    (None, None) => anyhow::bail!(
-                        "specify --to <agent>, --to seat:<name>, --in-reply-to <id> or --broadcast"
-                    ),
+                    (None, None) => {
+                        directory?;
+                        anyhow::bail!(
+                            "specify --to <agent>, --to seat:<name>, --in-reply-to <id> or --broadcast"
+                        )
+                    }
                 }
             };
             let personal = to.as_deref().filter(|s| lane && s.starts_with("person:"));
@@ -512,9 +526,6 @@ pub(crate) fn handle_mailbox_command<'a>(
                 )?,
                 None => (None, Vec::new()),
             };
-            for warning in &delivery_warnings {
-                eprintln!("{warning}");
-            }
             let body = read_send_body(body.as_deref(), body_file.as_deref(), *stdin)?;
             // BUG-557: a reply must attach to the ORIGINAL message's thread, not
             // open a new one. Precedence: an explicit `--thread` wins; else
@@ -617,6 +628,12 @@ pub(crate) fn handle_mailbox_command<'a>(
                 relayed_from,
             };
             mailbox_store::write_message_with_deliveries(project_root, &msg, deliveries.as_ref())?;
+            if let Some((seat, error)) = seat_fallback {
+                eprintln!("Lane no-work alert queued for {seat}; nobody may read it: {error:#}");
+            }
+            for warning in &delivery_warnings {
+                eprintln!("{warning}");
+            }
             // STORY-1226: the event fast-path for `on = ["MailReceived"]`
             // schedule jobs (mailbox-triage). Best-effort, never fails the send.
             // trace:STORY-1226 | ai:claude

@@ -5315,6 +5315,13 @@ pub(crate) fn handle_queue_work(
             )?)
         };
 
+        if matches!(launch, Some(QueueWorkLaunch::Resume(_))) {
+            if let Some(provisional) = attempt.take_if(|attempt| attempt.has_report_destination()) {
+                provisional.discard()?;
+                anyhow::bail!("{REPORT_TO_ROUTE}");
+            }
+        }
+
         if let Some((scope, _, _)) = &reserved {
             anyhow::ensure!(
                 scope == &plan.scope
@@ -7846,7 +7853,9 @@ pub(crate) fn resolve_pickup_attempt(
     );
     if !implementer_route {
         if let Some(provisional) = attempt.take() {
+            let explicit_report = provisional.has_report_destination();
             provisional.discard()?;
+            anyhow::ensure!(!explicit_report, "{REPORT_TO_ROUTE}");
         }
     }
     if let Some(attempt) = attempt {
@@ -7854,6 +7863,9 @@ pub(crate) fn resolve_pickup_attempt(
     }
     Ok(implementer_route)
 }
+
+// trace:TASK-3978 | ai:codex
+const REPORT_TO_ROUTE: &str = "--report-to requires a fresh standalone headless implementer lane";
 
 /// Advisor comment 35: release the lease `lease_id` a failed pickup minted
 /// when [`refused_review_launch_releases_lease`] says so. Returns whether it
@@ -10002,6 +10014,13 @@ pub(super) fn handle_queue_command(
             panes,
             strict,
         } => {
+            if report_to.is_some() {
+                anyhow::ensure!(
+                    role.as_deref()
+                        .is_none_or(|role| role.eq_ignore_ascii_case("implementer")),
+                    "{REPORT_TO_ROUTE}"
+                );
+            }
             let report_to = report_to
                 .as_deref()
                 .map(|address| {
