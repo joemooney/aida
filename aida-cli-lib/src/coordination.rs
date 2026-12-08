@@ -687,6 +687,21 @@ fn implementer_claims(
     Ok(holders)
 }
 
+struct RemovedClaimLimits {
+    time: std::time::Duration,
+    list_bytes: usize,
+    claim_bytes: usize,
+}
+impl Default for RemovedClaimLimits {
+    fn default() -> Self {
+        Self {
+            time: std::time::Duration::from_secs(30),
+            list_bytes: 4 * 1024 * 1024,
+            claim_bytes: 16 * 1024 * 1024,
+        }
+    }
+}
+
 // A claim push also publishes its unpublished ancestors.
 // trace:BUG-2897 | ai:codex
 fn check_unpublished_claim_changes(
@@ -695,33 +710,68 @@ fn check_unpublished_claim_changes(
     ours: &Claim,
     clone_path: &Path,
     matches_scope: impl Fn(&str) -> Result<bool>,
+    limits: RemovedClaimLimits,
 ) -> Result<()> {
-    use aida_core::git_ops::host_fetch_git_command;
-    use std::{ffi::OsStr, os::unix::ffi::OsStrExt};
+    use aida_core::{git_ops::host_fetch_git_command, transport_policy::bounded_with_stderr};
+    use std::{ffi::OsStr, os::unix::ffi::OsStrExt, time::Instant};
 
-    let read_git = |args: &[&str], tail: &[&str]| -> Result<Vec<u8>> {
-        let output = host_fetch_git_command(store_root)
+    let deadline = Instant::now() + limits.time;
+    let check_time = || -> Result<()> {
+        anyhow::ensure!(
+            Instant::now() < deadline,
+            "check for removed claims did not finish: deadline exceeded"
+        );
+        Ok(())
+    };
+    let read_git = |args: &[&str], input: &[u8], cap, label| -> Result<Vec<u8>> {
+        check_time()?;
+        let mut command = host_fetch_git_command(store_root);
+        command
             .env("GIT_NO_LAZY_FETCH", "1")
             .args(["-c", "diff.ignoreSubmodules=none"])
             .arg("--no-replace-objects")
-            .args(args)
-            .args(tail)
-            .output()?;
-        if !output.status.success() {
-            anyhow::bail!("{}", String::from_utf8_lossy(&output.stderr));
-        }
-        Ok(output.stdout)
+            .args(args);
+        let (status, stdout, stderr) = bounded_with_stderr(command, input, cap, deadline)
+            .map_err(|error| anyhow::anyhow!("check for removed claims did not finish: {label} (limit {cap} bytes): {error:#}"))?;
+        anyhow::ensure!(
+            status.success(),
+            "check for removed claims did not finish: {label}: Git {status}: {}",
+            String::from_utf8_lossy(&stderr)
+        );
+        Ok(stdout)
     };
-    let trees = ["--no-abbrev", fetched, "HEAD", "--", LEASES_SUBDIR];
-    let raw = read_git(&["diff-tree", "-r", "-z", "--raw", "--no-renames"], &trees)?;
+    let raw = read_git(
+        &[
+            "diff-tree",
+            "-r",
+            "-z",
+            "--raw",
+            "--no-renames",
+            "--no-abbrev",
+            fetched,
+            "HEAD",
+            "--",
+            LEASES_SUBDIR,
+        ],
+        &[],
+        limits.list_bytes,
+        "change list",
+    )?;
     let mut records = raw.split_inclusive(|byte| *byte == 0);
+    let mut claims = Vec::new();
+    let mut input = Vec::new();
     while let Some(header) = records.next() {
         let Some(path) = records.next().and_then(|field| field.strip_suffix(&[0])) else {
             anyhow::bail!("missing or unterminated path in shared claim diff");
         };
         let path = Path::new(OsStr::from_bytes(path));
+        if path.parent() != Some(Path::new(LEASES_SUBDIR)) {
+            continue;
+        }
         let mut fields = std::str::from_utf8(header)?.split_ascii_whitespace();
-        let (Some(mode), Some(blob)) = (fields.next(), fields.nth(1)) else {
+        let (Some(mode), Some(new_mode), Some(blob)) =
+            (fields.next(), fields.next(), fields.next())
+        else {
             anyhow::bail!("invalid header in shared claim diff");
         };
         if mode == ":000000" || path.extension().is_none_or(|ext| ext != "toml") {
@@ -730,9 +780,31 @@ fn check_unpublished_claim_changes(
         let regular = matches!(mode, ":100644" | ":100755");
         let oid = matches!(blob.len(), 40 | 64) && blob.bytes().all(|b| b.is_ascii_hexdigit());
         anyhow::ensure!(regular && oid, "invalid origin claim: {path:?}");
-        let raw = read_git(&["cat-file", "blob"], &[blob])
-            .with_context(|| format!("could not read origin shared claim {}", path.display()))?;
-        let holder: Claim = toml::from_str(std::str::from_utf8(&raw)?)
+        claims.push((path, new_mode, blob));
+        input.extend_from_slice(blob.as_bytes());
+        input.push(b'\n');
+    }
+    if input.is_empty() {
+        return check_time();
+    }
+    let output = read_git(
+        &["cat-file", "--batch"],
+        &input,
+        limits.claim_bytes,
+        "claim batch",
+    )?;
+    let mut remaining = output.as_slice();
+    let mut blobs = Vec::with_capacity(claims.len());
+    for (path, new_mode, blob) in claims {
+        let raw = take_claim_blob(&mut remaining, blob)
+            .with_context(|| format!("invalid origin claim batch for {}", path.display()))?;
+        blobs.push((path, new_mode, raw));
+    }
+    anyhow::ensure!(remaining.is_empty(), "extra data in origin claim batch");
+    let mut local_bytes = (limits.claim_bytes - output.len()) as u64;
+    for (path, new_mode, raw) in blobs {
+        check_time()?;
+        let holder: Claim = toml::from_str(std::str::from_utf8(raw)?)
             .with_context(|| format!("invalid shared claim on origin: {}", path.display()))?;
         if !matches_scope(&holder.scope)? {
             continue;
@@ -742,6 +814,22 @@ fn check_unpublished_claim_changes(
             && holder.lease_id.as_deref().is_none_or(|id| {
                 matches!(crate::leases::read_exact_lease(clone_path, id), Ok(None))
             })
+            && (new_mode == "000000"
+                || (matches!(new_mode, "100644" | "100755")
+                    && aida_core::seat_clone_detect::read_regular_file_result_with_limit(
+                        &store_root.join(path),
+                        local_bytes,
+                    )
+                    .ok()
+                    .and_then(|text| {
+                        local_bytes -= text.len() as u64;
+                        toml::from_str::<Claim>(&text).ok()
+                    })
+                    .is_some_and(|local| {
+                        local.host == ours.host
+                            && local.clone_path == ours.clone_path
+                            && matches_scope(&local.scope).unwrap_or(false)
+                    })))
         {
             continue;
         }
@@ -750,6 +838,10 @@ fn check_unpublished_claim_changes(
         };
         if proven_dead() {
             salvage_exited_claim(&holder)?;
+            #[cfg(test)]
+            if let Some(rebind) = AFTER_CLAIM_SALVAGE.take() {
+                rebind(&holder);
+            }
             if proven_dead() {
                 continue;
             }
@@ -759,7 +851,28 @@ fn check_unpublished_claim_changes(
             implementer_refusal(&ours.scope, &holder, &store_root.join(path))
         );
     }
-    Ok(())
+    check_time()
+}
+
+fn take_claim_blob<'a>(remaining: &mut &'a [u8], blob: &str) -> Result<&'a [u8]> {
+    let end = remaining
+        .iter()
+        .position(|byte| *byte == b'\n')
+        .context("missing batch header")?;
+    let (header, content) = (&remaining[..end], &remaining[end + 1..]);
+    let size = std::str::from_utf8(header)?
+        .strip_prefix(blob)
+        .and_then(|tail| tail.strip_prefix(" blob "))
+        .filter(|size| size.bytes().all(|b| b.is_ascii_digit()))
+        .context("unexpected batch header")?
+        .parse::<usize>()?;
+    let (body, rest) = content
+        .split_at_checked(size)
+        .context("truncated batch blob")?;
+    *remaining = rest
+        .strip_prefix(b"\n")
+        .context("missing batch blob terminator")?;
+    Ok(body)
 }
 
 /// Floor on an unbound claim's heartbeat age before it can be released: 24
@@ -1444,6 +1557,7 @@ pub(crate) fn acquire_claim_bound(
                         &ours,
                         clone_path,
                         matches_scope,
+                        RemovedClaimLimits::default(),
                     )?;
                     for (held_path, holder) in implementer_claims(store_root, matches_scope)? {
                         if !bound_holder_is_dead(&holder, clone_path)
@@ -1850,7 +1964,7 @@ pub(crate) fn release_claim(
 
 #[cfg(test)]
 thread_local! {
-    static AFTER_PRUNE_SALVAGE: std::cell::Cell<Option<Box<dyn FnOnce(&Claim)>>> = const { std::cell::Cell::new(None) };
+    static AFTER_CLAIM_SALVAGE: std::cell::Cell<Option<Box<dyn FnOnce(&Claim)>>> = const { std::cell::Cell::new(None) };
 }
 
 /// Release a selected stale foreign claim after refreshing and matching every
@@ -1884,7 +1998,7 @@ pub(crate) fn release_stale_foreign_claim(store_root: &Path, expected: &Claim) -
             }
             salvage_exited_claim(expected)?;
             #[cfg(test)]
-            if let Some(rebind) = AFTER_PRUNE_SALVAGE.take() {
+            if let Some(rebind) = AFTER_CLAIM_SALVAGE.take() {
                 rebind(expected);
             }
             if !exited_holder_is_dead(expected, Utc::now()) {
@@ -2591,17 +2705,176 @@ mod tests {
     }
 
     #[test]
-    fn bug_2897_origin_locally_healed_holder() {
+    fn bug_2897_origin_archive_is_ignored() {
+        for malformed in [true, false] {
+            let dir = tempfile::tempdir().unwrap();
+            let (a, b, _, branch) = origin_fixture(dir.path());
+            acquire_claim(&b, "BUG-2586", &b, "peer", false, false).unwrap();
+            let archive = Path::new(LEASES_SUBDIR).join("archive/old.toml");
+            std::fs::create_dir(b.join(archive.parent().unwrap())).unwrap();
+            std::fs::rename(claim_path(&b, "BUG-2586"), b.join(&archive)).unwrap();
+            if malformed {
+                std::fs::write(b.join(&archive), "[").unwrap();
+            }
+            commit_origin_fixture(&b);
+            assert!(git::push(&b, "origin", &branch).unwrap());
+            git::pull_rebase(&a, "origin", &branch).unwrap();
+            std::fs::remove_file(a.join(&archive)).unwrap();
+            commit_origin_fixture(&a);
+            assert_eq!(
+                acquire_claim(&a, "BUG-2586", &a, "starter", false, false).unwrap(),
+                AcquireOutcome::Acquired
+            );
+        }
+    }
+
+    #[test]
+    fn bug_2897_origin_batch_limits() {
         let dir = tempfile::tempdir().unwrap();
-        let (a, holder) = bug2655_fixture(dir.path());
-        assert!(exited_holder_is_dead(&holder, Utc::now()));
-        std::fs::remove_file(claim_path(&a, &holder.scope)).unwrap();
+        let (a, b, origin, branch) = origin_fixture(dir.path());
+        let mut holder = session_claim("peer", &hostname(), u32::MAX, "2000-01-01T00:00:00Z");
+        let leases = b.join(LEASES_SUBDIR);
+        std::fs::create_dir_all(&leases).unwrap();
+        for number in 0..2000 {
+            holder.scope = format!("TASK-{number}");
+            std::fs::write(
+                claim_path(&b, &holder.scope),
+                toml::to_string(&holder).unwrap(),
+            )
+            .unwrap();
+        }
+        commit_origin_fixture(&b);
+        assert!(git::push(&b, "origin", &branch).unwrap());
+        git::pull_rebase(&a, "origin", &branch).unwrap();
+        let fetched = git::head_sha(&a).unwrap();
+        let rev = format!(
+            "{branch}:{}",
+            claim_path(Path::new(""), &holder.scope).display()
+        );
+        let bytes = fixture_git(&origin, &["show", &rev]);
+        std::fs::remove_dir_all(a.join(LEASES_SUBDIR)).unwrap();
         commit_origin_fixture(&a);
-        let (outcome, receipt) =
-            acquire_claim_receipted(&a, &holder.scope, dir.path(), "starter", false, false)
-                .unwrap();
-        assert_eq!(outcome, AcquireOutcome::Acquired);
-        assert_ne!(receipt.unwrap().claim_id, holder.claim_id);
+        for reason in [
+            "deadline exceeded",
+            "change list (limit 1 bytes)",
+            "claim batch (limit 1 bytes)",
+        ] {
+            let mut limits = RemovedClaimLimits::default();
+            match reason {
+                "deadline exceeded" => limits.time = std::time::Duration::ZERO,
+                "change list (limit 1 bytes)" => limits.list_bytes = 1,
+                _ => limits.claim_bytes = 1,
+            }
+            let error = check_unpublished_claim_changes(
+                &a,
+                &fetched,
+                &holder,
+                &a,
+                |label| Ok(label == holder.scope),
+                limits,
+            )
+            .unwrap_err()
+            .to_string();
+            assert!(
+                error.contains("check for removed claims did not finish") && error.contains(reason),
+                "{error}"
+            );
+            assert_eq!(fixture_git(&origin, &["show", &rev]), bytes);
+        }
+        assert_eq!(
+            acquire_claim(&a, "BUG-2586", &a, "starter", false, false).unwrap(),
+            AcquireOutcome::Acquired
+        );
+    }
+
+    #[test]
+    fn bug_2897_origin_own_rewrite_requires_same_scope() {
+        let dir = tempfile::tempdir().unwrap();
+        let (a, _, origin, branch) = origin_fixture(dir.path());
+        let scope = "BUG-2586";
+        acquire_claim_bound(&a, scope, &a, "ending", false, false, Some("absent")).unwrap();
+        let fetched = git::head_sha(&a).unwrap();
+        let path = claim_path(&a, scope);
+        let rev = format!("{branch}:{LEASES_SUBDIR}/{}.toml", sanitize_scope(scope));
+        let bytes = fixture_git(&origin, &["show", &rev]);
+        let original = read_claim(&path).unwrap();
+        let mut edited = original.clone();
+        edited.scope = "TASK-unrelated".into();
+        std::fs::write(&path, toml::to_string(&edited).unwrap()).unwrap();
+        commit_origin_fixture(&a);
+        let error = acquire_claim(&a, scope, &a, "starter", false, false).unwrap_err();
+        assert!(
+            error.to_string().contains("has not published it"),
+            "{error:#}"
+        );
+        assert_eq!(fixture_git(&origin, &["show", &rev]), bytes);
+
+        edited.scope = "BUG-node-1".into();
+        std::fs::write(&path, toml::to_string(&edited).unwrap()).unwrap();
+        commit_origin_fixture(&a);
+        let snapshot = crate::gate::canon::Snapshot::of_store(&a).unwrap();
+        let wanted = claim_identity(&snapshot, scope).unwrap();
+        check_unpublished_claim_changes(
+            &a,
+            &fetched,
+            &original,
+            &a,
+            |label| Ok(claim_identity(&snapshot, label)? == wanted),
+            Default::default(),
+        )
+        .unwrap();
+        let error = acquire_claim(&a, scope, &a, "starter", false, false).unwrap_err();
+        assert!(error.to_string().contains("ending"), "{error:#}");
+    }
+
+    #[test]
+    fn bug_2897_origin_locally_healed_holder() {
+        for state in ["saved", "blocked", "rebound"] {
+            let dir = tempfile::tempdir().unwrap();
+            let (a, holder) = bug2655_fixture(dir.path());
+            let code = PathBuf::from(&holder.clone_path);
+            let salvage = code.join(".aida/salvage");
+            let branch = git::current_branch(&a).unwrap();
+            let rev = format!(
+                "{branch}:{}",
+                claim_path(Path::new(""), &holder.scope).display()
+            );
+            let origin = dir.path().join("origin.git");
+            let bytes = fixture_git(&origin, &["show", &rev]);
+            std::fs::write(code.join("source"), "origin salvage proof\n").unwrap();
+            assert!(exited_holder_is_dead(&holder, Utc::now()));
+            std::fs::remove_file(claim_path(&a, &holder.scope)).unwrap();
+            commit_origin_fixture(&a);
+            let saved = move || {
+                assert!(std::fs::read_dir(salvage).unwrap().any(|entry| {
+                    let path = entry.unwrap().path();
+                    path.extension().is_some_and(|ext| ext == "patch")
+                        && std::fs::read_to_string(path)
+                            .unwrap()
+                            .contains("+origin salvage proof")
+                }));
+            };
+            match state {
+                "saved" => BEFORE_CLAIM_PUSH.set(Some(Box::new(saved.clone()))),
+                "blocked" => std::fs::write(code.join(".aida/salvage"), "blocked").unwrap(),
+                _ => AFTER_CLAIM_SALVAGE.set(Some(Box::new(bug_2902_rebind))),
+            }
+            let result =
+                acquire_claim_receipted(&a, &holder.scope, dir.path(), "starter", false, false);
+            if state == "saved" {
+                let (outcome, receipt) = result.unwrap();
+                assert_eq!(outcome, AcquireOutcome::Acquired);
+                assert_ne!(receipt.unwrap().claim_id, holder.claim_id);
+                assert!(BEFORE_CLAIM_PUSH.take().is_none());
+            } else {
+                assert!(result.is_err(), "{state}: {result:?}");
+                assert_eq!(fixture_git(&origin, &["show", &rev]), bytes);
+                if state == "rebound" {
+                    saved();
+                    assert!(AFTER_CLAIM_SALVAGE.take().is_none());
+                }
+            }
+        }
     }
 
     #[test]
@@ -2819,7 +3092,7 @@ mod tests {
         let hook_calls = calls.clone();
         bug_2902_check_rebound_claim(
             |_| {
-                AFTER_PRUNE_SALVAGE.set(Some(Box::new(move |holder| {
+                AFTER_CLAIM_SALVAGE.set(Some(Box::new(move |holder| {
                     hook_calls.set(hook_calls.get() + 1);
                     bug_2902_rebind(holder);
                 })));
