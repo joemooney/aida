@@ -16,12 +16,12 @@ description: |
   Not part of this: a force option, and any change to `seat_clone::destroy`, the salvage or the sandbox command.
 
   About 120 changed lines, tests included. Base: integration. It deletes folders, so it needs a clean independent review before it lands.
-status: Approved
+status: InProgress
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T14:44:33.348417873Z
-modified_at: 2026-12-08T02:08:35.581264569Z
+modified_at: 2026-12-08T02:21:00.054963207Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:243ddbb9
@@ -586,6 +586,13 @@ history:
   - field_name: status
     old_value: NeedsAttention
     new_value: Approved
+- id: 01a25374-4b16-7e11-843a-226196482e94
+  author: aida-session-start
+  timestamp: 2026-12-08T02:21:00.054962553Z
+  changes:
+  - field_name: status
+    old_value: Approved
+    new_value: InProgress
 filed_at:
   code_sha: 35cf1016def7800bd19874026078afb99eea4af5
   branch: main
