@@ -15,7 +15,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T04:44:45.530542905Z
-modified_at: 2026-12-08T13:09:23.564512187Z
+modified_at: 2026-12-08T13:14:59.268003939Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:e3d3921e
@@ -462,6 +462,13 @@ comments:
     Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
   created_at: 2026-12-08T13:09:23.355444319Z
   modified_at: 2026-12-08T13:09:23.355444319Z
+  session_id: 01a2557f-3c07-7443-ba2d-4ab7161c0eb3
+  harness_version: 2.1.339 (Claude Code)
+- id: 01a255cb-0a08-7ce0-ab3a-75af72f03a00
+  author: joe
+  content: 'ADVISOR SIGNOFF for the fix round of #5457 (TASK-4274 step 1), 2026-12-08 06:20 MST: brief-TASK-4274-holds-r2.md, sha256 6c7e0561948e. I read it against the ruling of 06:15 and the code at 52b56b6ec46. Confirmed: both reads run on a worker thread and one helper waits for them; command and command_with_budget stay as on main; a signal is its own kind of error and also stops the first check without asking the question; the uninterruptible child is shown through the helper, and the PR text says that a real one was not tested. LIMIT: at most 900 changed lines for the whole PR; this replaces the 800, so that no test is left out. Branch task-4274-held-prs, base main, one further commit, no force push, no partial version. Afterwards one clean independent review, then full CI; the hold stays until then.'
+  created_at: 2026-12-08T13:14:59.268003939Z
+  modified_at: 2026-12-08T13:14:59.268003939Z
   session_id: 01a2557f-3c07-7443-ba2d-4ab7161c0eb3
   harness_version: 2.1.339 (Claude Code)
 history:
