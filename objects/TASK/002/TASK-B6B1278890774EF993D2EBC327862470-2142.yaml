@@ -36,6 +36,9 @@ relationships:
 - rel_type: Parent
   target_id: 01a25359-859a-76a1-b129-1c34ab3c0342
   created_at: 2026-12-08T01:53:07.745201283Z
+- rel_type: Parent
+  target_id: 01a25417-86b6-7d82-a496-aaf4a08a1eb3
+  created_at: 2026-12-08T05:20:14.123906518Z
 comments:
 - id: 01a250c8-d462-76f1-b69a-25072e9191f0
   author: joe
@@ -291,6 +294,12 @@ history:
       Slices: TASK-HOME-2150 (request, options, start rule), TASK-HOME-2151 (loop, pipe, signals), then the callers. BUG-2896 (terminal after a signal) comes before the callers.
 
       Not part of this: where a session starts (B2), publishing (D), and any change for other agents, reviewers, background or headless lanes. Each slice needs a clean independent review. Base: integration.
+- id: 01a25418-7879-7b02-b2cb-416b113c59b5
+  author: joe
+  timestamp: 2026-12-08T05:20:19.577292709Z
+  session_id: 01a25415-9238-7ef2-9b5e-cf9e6b97eca5
+  harness_version: 2.1.339 (Claude Code)
+  changes: []
 filed_at:
   code_sha: 5e77dee0b614a9eb7972477ec23d6221f8b83134
   branch: main
