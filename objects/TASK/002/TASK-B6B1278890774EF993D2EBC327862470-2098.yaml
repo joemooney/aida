@@ -15,11 +15,15 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T04:44:45.530542905Z
-modified_at: 2026-12-08T18:18:56.133287704Z
+modified_at: 2026-12-08T18:24:44.817561128Z
 req_type: Task
 tags:
+- deferred-comment:finding-hash:21f3015d
 - deferred-comment:finding-hash:3c3d6056
+- deferred-comment:finding-hash:d9cbbbef
+- deferred-comment:finding-hash:dcb94feb
 - deferred-comment:finding-hash:e3d3921e
+- deferred-comment:finding-hash:e9251a49
 - deferred-comment:finding-hash:f3555cf1
 - deferred-comment:finding-hash:f82ddf67
 relationships:
@@ -595,6 +599,54 @@ comments:
   created_at: 2026-12-08T18:18:56.133281646Z
   modified_at: 2026-12-08T18:18:56.133281646Z
   session_id: 01a25691aca8
+- id: 01a256e6-9f35-74d2-9999-6f8ea5e5b3b6
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:d9cbbbef
+
+    from-review:PR-5488
+    Reviewed sha: bc62fadfda444cabdb71a6aa1305b304be3380dc
+
+    The first-check hard refusal misses a local read that never returns within the evidence deadline. TASK-4274 step 2 claims that “Unreadable local ledger or hold-marker evidence stops admission, including on dry runs.” At aida-cli-lib/src/pr_emergency_land.rs:404-414, a stalled local marker or ledger read exits wait_for_evidence as generic Unreadable before LocalHold can be assigned. At :451-467 a plain-terminal operator is then asked to confirm, and the command can enter the protection lift before the next read. A dry run can report that preconditions passed. Keep failure to obtain the local hold snapshot separate from a failed forge read, preserve interruption, and test a first-check local timeout with no prompt or protection write. Pinned main 9555b11c2b4473aabea901a596254aedf5083de5 also treated this timeout as confirmable.
+  created_at: 2026-12-08T18:24:44.341952247Z
+  modified_at: 2026-12-08T18:24:44.341952247Z
+  session_id: 01a256e26da3
+- id: 01a256e6-9fe0-7942-9659-51ff263c4bc6
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:e9251a49
+
+    from-review:PR-5488
+    Reviewed sha: bc62fadfda444cabdb71a6aa1305b304be3380dc
+
+    The marker can become unreadable between the strict check and the read that decides the hold. TASK-4274 step 2 claims that after lift “the same local error … stops the merge even after a valid confirmation.” aida-cli-lib/src/pr_emergency_land.rs:161-166 discards the checked marker's contents and then calls merge_hold_core::read_hold, which reopens the path through gate/ledger/hold.rs:127-147 and folds I/O errors into a confirmable hold. If the marker becomes unreadable between those two reads, an earlier terminal confirmation still satisfies :512-519. Use the result of one bounded handle read to decide the marker state, preserve the hard error, and add a post-lift test that asserts no merge and verified restoration. Pinned main 9555b11c2b4473aabea901a596254aedf5083de5 used the same lossy decision reader and did not promise a hard refusal.
+  created_at: 2026-12-08T18:24:44.512400408Z
+  modified_at: 2026-12-08T18:24:44.512400408Z
+  session_id: 01a256e26da3
+- id: 01a256e6-a081-76b0-a0fb-fdd6cc49c540
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:dcb94feb
+
+    from-review:PR-5488
+    Reviewed sha: bc62fadfda444cabdb71a6aa1305b304be3380dc
+
+    Archive enumeration and body reads use different directory handles. TASK-4274 step 2 claims that “a readable archived verdict that names this head under a different filename restricts.” At aida-cli-lib/src/pr_emergency_land.rs:235-269, names come from the pinned archive but each body is reopened by pathname. If a transient directory replacement causes a body read under a nonmatching filename to fail and the original directory is in place again at the final inode comparison, .ok() and the filename test let the current-head refusal disappear. Read each entry relative to the already pinned directory using the bounded entry reader demonstrated in gate/review_verdict.rs:2790-2817, and exercise directory replacement while reviewing a misnamed entry. Pinned main 9555b11c2b4473aabea901a596254aedf5083de5 did not consult verdict archives.
+  created_at: 2026-12-08T18:24:44.673251141Z
+  modified_at: 2026-12-08T18:24:44.673251141Z
+  session_id: 01a256e26da3
+- id: 01a256e6-a111-7f61-b1ff-e34c8cf4e7ce
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:21f3015d
+
+    from-review:PR-5488
+    Reviewed sha: bc62fadfda444cabdb71a6aa1305b304be3380dc
+
+    The current-file filter treats invalid or conflicting SHA data as proof that a refusal belongs elsewhere. TASK-4274 step 2 says that “A current file that explicitly names another head is ignored” and that a damaged verdict file is confirmable. At aida-cli-lib/src/pr_emergency_land.rs:221-232 a current request-changes file with an invalid nonempty reviewed_sha is still parseable, and same_reviewed_sha returns false, making it unrestricted. The same test can discard a current-head binding in a conflicting secondary SHA alias because the parser takes the first nonempty alias. The archive code at :248-266 has the same first-alias blind spot for misnamed entries. Distinguish a valid binding to a different head from invalid or contradictory binding data and test both current and archived artifacts. Pinned main 9555b11c2b4473aabea901a596254aedf5083de5 did not consult verdict files.
+  created_at: 2026-12-08T18:24:44.817556946Z
+  modified_at: 2026-12-08T18:24:44.817556946Z
+  session_id: 01a256e26da3
 history:
 - id: 01a24486-766f-7f80-b70d-105d4dc5da05
   author: joe
