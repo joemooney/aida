@@ -1750,6 +1750,11 @@ pub(crate) fn release_claim(
     outcome
 }
 
+#[cfg(test)]
+thread_local! {
+    static AFTER_PRUNE_SALVAGE: std::cell::Cell<Option<Box<dyn FnOnce(&Claim)>>> = const { std::cell::Cell::new(None) };
+}
+
 /// Release a selected stale foreign claim after refreshing and matching every
 /// recorded field. Implementers also require death proof before and after
 /// salvage. True means origin confirmed the deletion; false means
@@ -1780,6 +1785,10 @@ pub(crate) fn release_stale_foreign_claim(store_root: &Path, expected: &Claim) -
                 return Ok(None);
             }
             salvage_exited_claim(expected)?;
+            #[cfg(test)]
+            if let Some(rebind) = AFTER_PRUNE_SALVAGE.take() {
+                rebind(expected);
+            }
             if !exited_holder_is_dead(expected, Utc::now()) {
                 return Ok(None);
             }
@@ -2422,7 +2431,7 @@ mod tests {
 
     fn bug_2902_prune(root: &Path, yes: bool) -> (bool, String) {
         std::fs::write(root.join(".aida/bug_2902_prune_test"), [u8::from(yes)]).unwrap();
-        let output = std::process::Command::new(std::env::current_exe().unwrap())
+        let output = std::process::Command::new(crate::test_exec::current_test_runner())
             .args(["bug_2902_prune_child", "--nocapture"])
             .current_dir(root)
             .output()
@@ -2454,6 +2463,77 @@ mod tests {
         let path = claim_path(&store, &holder.scope);
         assert_eq!(std::fs::read(path).unwrap(), bytes);
         assert_eq!(bug_2902_origin_tip(root, &store), tip);
+    }
+
+    fn bug_2902_rebind(holder: &Claim) {
+        let root = Path::new(&holder.clone_path);
+        let path = crate::leases::lease_path(root, "old-lease");
+        std::fs::create_dir_all(path.parent().unwrap()).unwrap();
+        let pid = std::process::id();
+        let lease = serde_json::json!({
+            "id": "old-lease", "scope": holder.scope, "slug": "bug", "owner": "test",
+            "worktree_path": root, "branch": "main", "started_at": Utc::now(),
+            "hostname": hostname(), "active_pid": pid,
+            "active_pid_start_time": crate::process_probe::process_start_identity(pid),
+            "pid_namespace": crate::agent_registry::current_pid_namespace()
+        });
+        let lease: crate::leases::SessionLease = serde_json::from_value(lease).unwrap();
+        std::fs::write(path, toml::to_string(&lease).unwrap()).unwrap();
+        assert!(!exited_holder_is_dead(holder, Utc::now()));
+    }
+
+    fn bug_2902_check_rebound_claim(prepare: impl FnOnce(&Claim), expect_salvage: bool) {
+        let (dir, store, holder) = bug_2902_fixture();
+        let root = Path::new(&holder.clone_path);
+        std::fs::write(root.join("source"), "prune salvage proof\n").unwrap();
+        assert!(exited_holder_is_dead(&holder, Utc::now()));
+        let path = claim_path(&store, &holder.scope);
+        let bytes = std::fs::read(&path).unwrap();
+        let head = git::head_sha(&store).unwrap();
+        let tip = bug_2902_origin_tip(dir.path(), &store);
+
+        prepare(&holder);
+        assert!(
+            !release_stale_foreign_claim(&store, &holder).unwrap(),
+            "prune released a rebound claim"
+        );
+        assert_eq!(std::fs::read(path).unwrap(), bytes);
+        assert_eq!(git::head_sha(&store).unwrap(), head);
+        assert_eq!(bug_2902_origin_tip(dir.path(), &store), tip);
+        let saved = match std::fs::read_dir(root.join(".aida/salvage")) {
+            Ok(mut entries) => entries.any(|entry| {
+                let path = entry.unwrap().path();
+                path.extension().is_some_and(|ext| ext == "patch")
+                    && std::fs::read_to_string(path)
+                        .unwrap()
+                        .lines()
+                        .any(|line| line == "+prune salvage proof")
+            }),
+            Err(error) if error.kind() == std::io::ErrorKind::NotFound => false,
+            Err(error) => panic!("cannot inspect salvage: {error}"),
+        };
+        assert_eq!(saved, expect_salvage, "unexpected salvage patch state");
+    }
+
+    #[test]
+    fn bug_2902_rebound_before_locked_check_keeps_claim() {
+        bug_2902_check_rebound_claim(bug_2902_rebind, false);
+    }
+
+    #[test]
+    fn bug_2902_rebound_during_salvage_keeps_claim() {
+        let calls = std::rc::Rc::new(std::cell::Cell::new(0));
+        let hook_calls = calls.clone();
+        bug_2902_check_rebound_claim(
+            |_| {
+                AFTER_PRUNE_SALVAGE.set(Some(Box::new(move |holder| {
+                    hook_calls.set(hook_calls.get() + 1);
+                    bug_2902_rebind(holder);
+                })));
+            },
+            true,
+        );
+        assert_eq!(calls.get(), 1);
     }
 
     fn bug_2902_hook(root: &Path, script: &str) -> PathBuf {
