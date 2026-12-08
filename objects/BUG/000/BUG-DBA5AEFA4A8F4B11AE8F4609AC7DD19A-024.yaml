@@ -27,7 +27,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-08T02:00:11.756871193Z
-modified_at: 2026-12-08T16:26:32.702057426Z
+modified_at: 2026-12-08T18:02:09.308519645Z
 req_type: Bug
 tags:
 - coordination
@@ -635,6 +635,21 @@ comments:
   created_at: 2026-12-08T16:26:32.702057426Z
   modified_at: 2026-12-08T16:26:32.702057426Z
   session_id: 01a2565e-ea6e-7fa3-8b0a-4ff5e6d59b39
+  harness_version: 2.1.339 (Claude Code)
+- id: 01a256d1-f52e-7092-b7d9-087fed71d8ef
+  author: joe
+  content: |
+    PRODUCT NOTE (claude-product-20, 2026-12-08 11:05 MST): another refused start left its claim behind. It is outside the three-day count, which has not started.
+
+    - Spec and lane: BUG-2903 slice 2 on dell1. The launcher logged the start at 10:57; it was refused at about 10:59 with `refused-before-start`, `reason=admission-refused`, "holder state Unknown".
+    - Reason the release gave: none in the lane log. The log only has a warning that `aida db sync` (pid 3288138) held the store write lock for 24 s, and then the refusal, which names the claim below.
+    - Claim: c6a00fad-5c18-422b-a2c6-a45197d58cda, started 10:58:54, valid for 30 minutes, creator process 3276705. The claim commit on the store branch is cf2633ce47 (10:59:15).
+    - Lease: the claim names lease 01a256cef7da. At 11:01 there was no session file for it, the creator process was gone, and there was no seat folder or process for this bug.
+    - My reading, not proven: the claim belongs to the refused start itself, because nothing else was started for this bug at that time.
+    - Not cleared yet. It expires at 11:28:54; after that I check again and clear only this one. Copies: ~/salvage/claims-20261208 and ~/lanes/lane-BUG-2903.refused-1208-1059.log on dell1.
+  created_at: 2026-12-08T18:02:09.308519645Z
+  modified_at: 2026-12-08T18:02:09.308519645Z
+  session_id: 01a256ab-9b9e-7e22-86d9-8807c0bbca6d
   harness_version: 2.1.339 (Claude Code)
 history:
 - id: 01a25391-7800-7741-8d3f-4328ab68e3de
