@@ -115,7 +115,8 @@ fn bug_2162_best_effort_callers_stop_on_evidence_refusal() {
     let err =
         acquire_lock_claim(&b, LockKind::Drain, dir.path(), "drain", 1800, false).unwrap_err();
     assert!(is_evidence_refusal(&err), "{err:#}");
-    assert!(release_stale_foreign_claim(&b, "FR-1", "x", "y").is_err());
+    let expected = read_claim(&claim_path(&b, "FR-1")).unwrap();
+    assert!(release_stale_foreign_claim(&b, &expected).is_err());
     assert!(
         !lock_claim_path(&b, LockKind::Drain).exists(),
         "no claim may be written after a refusal"
