@@ -2745,16 +2745,25 @@ fn reap_quiet_with<'a>(
         if deadline.get().is_none() {
             start_budget();
         }
-        let Some(lease) = read(listed, progress) else {
+        let Some(mut lease) = read(listed, progress) else {
             return Some(false);
         };
-        if !expired() && initially_missing.contains(&lease.worktree_path) && {
-            admit(Some(&lease.id), progress, false)?;
-            progress.time("teardown", || release_gone(&lease))
-        } {
-            let outcome = "reaped — its worktree is gone, owner exited";
-            progress.outcomes.push((lease.id, outcome.into()));
-            return Some(true);
+        if !expired() && initially_missing.contains(&lease.worktree_path) {
+            admit(Some(&lease.id), progress, first)?;
+            // The save takes time, and the claim can change. trace:BUG-2860 | ai:claude
+            if hygiene_clock.is_some() {
+                let Some(current) = read(listed, progress) else {
+                    return Some(false);
+                };
+                lease = current;
+            }
+            if (hygiene_clock.is_none() || !expired())
+                && progress.time("teardown", || release_gone(&lease))
+            {
+                let outcome = "reaped — its worktree is gone, owner exited";
+                progress.outcomes.push((lease.id, outcome.into()));
+                return Some(true);
+            }
         }
         if !first && expired() {
             return None;

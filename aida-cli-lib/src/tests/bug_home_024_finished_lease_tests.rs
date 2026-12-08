@@ -966,6 +966,29 @@ fn bug_2860_hygiene_slow_scanner_still_checks_one_session_per_run() {
 }
 
 #[test]
+fn bug_2860_hygiene_slow_save_for_a_gone_worktree_still_moves_on() {
+    let (repo, [a, b]) = hygiene_fixture(["a", "b"]);
+    for next in [Some("b"), None] {
+        let (start, spent) = (Instant::now(), Cell::new(0));
+        let now = || start + Duration::from_secs(spent.get());
+        apply_bounded(repo.path(), now, |path, id| {
+            spent.set(171);
+            save_reap_cursor(path, id)
+        });
+        assert!(a.exists() && b.exists(), "removed after the time was up");
+        assert_eq!(load_reap_cursor(&repo.path().join(CURSOR)).as_deref(), next);
+    }
+    // An MCP claim that goes away during the save is left alone.
+    let claim = crate::mcp_claim::mcp_claim_path(&leases_dir(repo.path()), "TASK-999");
+    fs::rename(&a, &claim).unwrap();
+    let outcome = apply_bounded(repo.path(), Instant::now, |path, id| {
+        let _ = fs::remove_file(&claim);
+        save_reap_cursor(path, id)
+    });
+    assert!(outcome.reap.iter().all(|row| row.0 == "b"), "{outcome:?}");
+}
+
+#[test]
 fn bug_2860_hygiene_checks_mcp_claim_and_refuses_replacements() {
     if crate::test_env::run_path_isolated_test() {
         return;
