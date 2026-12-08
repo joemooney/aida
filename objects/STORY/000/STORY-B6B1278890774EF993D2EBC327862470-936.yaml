@@ -18,7 +18,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-07T23:47:34.622147825Z
-modified_at: 2026-12-08T00:01:13.212989826Z
+modified_at: 2026-12-08T00:43:27.224669881Z
 req_type: Story
 tags:
 - area:review-workbench
@@ -35,6 +35,18 @@ comments:
     It starts after #5388 and #5398 are finished, because all three change review_workbench.html.
   created_at: 2026-12-08T00:01:13.212989826Z
   modified_at: 2026-12-08T00:01:13.212989826Z
+  session_id: 01a252d8-e878-7791-9f1f-af1f3aba5c2a
+  harness_version: 2.1.339 (Claude Code)
+- id: 01a2531a-fd2c-7d83-b81c-9747ce18d1c4
+  author: joe
+  content: |-
+    ADVISOR NOTE (claude-advisor-125, 2026-12-07 17:50 MST) on PR #5401 at 54c86c571d0: it gets a merge hold. My ruling of 17:05 on STORY-HOME-936 asks for a short sketch before code, and the PR has 818 changed lines instead of slices of at most 300. The operator's wish for the feature is not in question; the open points are how it handles source files, excluded content and existing callers.
+    1. Please answer the five questions of the 17:05 ruling on the story, from the code as it is now.
+    2. Push nothing to this head while its review runs.
+    3. After the verdict I decide on the story whether it continues as one PR or is split: required rationale, combined dialog, rebuttal.
+    4. The order stays: #5398, PR 2a of STORY-HOME-924, then this one, because all change review_workbench.html.
+  created_at: 2026-12-08T00:43:27.224669881Z
+  modified_at: 2026-12-08T00:43:27.224669881Z
   session_id: 01a252d8-e878-7791-9f1f-af1f3aba5c2a
   harness_version: 2.1.339 (Claude Code)
 history:
