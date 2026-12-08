@@ -25,7 +25,8 @@ pub(crate) fn run<T>(grace: Duration, after_kill: Duration, step: impl FnOnce() 
         crate::forwarded_signals::tests::EXCLUSIVE.with(|flag| flag.set(true));
         let mut forwarding = Forwarding::install()?;
         forwarding.seen = seen;
-        signal_mask(libc::SIG_UNBLOCK, &signal_set())?;
+        // This thread keeps the caller's mask from before the block below: a
+        // signal the caller held back stays pending. trace:TASK-HOME-2155 | ai:claude
         let _ = ready.send(());
         let mut first = None;
         let mut selected = None;
@@ -347,6 +348,8 @@ else:
             os.setsid()
             if terminal:
                 fcntl.ioctl(2, termios.TIOCSCTTY, 0)
+            if mode == 'blocked':
+                signal.pthread_sigmask(signal.SIG_BLOCK, [HUP])
 
         with (root / 'stderr').open('w+') as log:
             proc = subprocess.Popen(
@@ -374,7 +377,10 @@ else:
                                 pass
                             return b'work is still being saved' in notice
                         until(notified)
-                if terminal:
+                if mode == 'blocked':
+                    time.sleep(.2)
+                    assert os.path.realpath(f'/proc/{proc.pid}/fd/2') != '/dev/null'
+                elif terminal:
                     os.close(master)
                     master = None
                     until(lambda: proc.poll() is not None or
@@ -383,11 +389,13 @@ else:
                     (root / 'release').touch()
                 hangup = HUP in signals or terminal or mode.startswith('gap')
                 expected = (-INT if mode == 'hang_forever' else
-                            -HUP if hangup and mode != 'ignore' else 7)
+                            -HUP if hangup and mode not in ('ignore', 'blocked') else 7)
                 assert proc.wait(timeout=20) == expected, (signals, group, terminal, mode, proc.returncode)
                 assert (git('rev-parse', '--verify', 'HEAD').returncode == 0) == (not hung)
                 if terminal:
                     assert (root / 'returned').exists(), 'step did not write after hangup'
+                if mode == 'blocked':
+                    assert b'step returned' in os.read(master, 65536), 'output was lost'
                 if hung:
                     until(lambda: all(dead(int((root / f).read_text())) for f in files))
                     if mode == 'hang_forever':
@@ -415,6 +423,7 @@ case((INT, HUP), terminal=True)
 case((HUP, INT))
 case(terminal=True)
 case((HUP,), mode='ignore')
+case((HUP,), terminal=True, mode='blocked')
 for mode in ('gap_start', 'gap_end'):
     case(mode=mode)
     case((INT,), mode=mode)

@@ -2895,10 +2895,16 @@ mod fast_gate_job_tests {
         assert!(!out.contains("no target seed"));
     }
 
-    /// A gate job started while the launcher holds SIGTERM back still ends on it.
+    /// A gate job started while the launcher holds these back still ends on them.
     // trace:TASK-HOME-2155 | ai:claude
     #[test]
-    fn task_2155_fast_gate_job_ends_on_sigterm() {
+    fn task_2155_fast_gate_job_ends_on_blocked_signals() {
+        for (signal, name) in [(libc::SIGTERM, "TERM"), (libc::SIGHUP, "HUP")] {
+            fast_gate_job_ends_on(signal, name);
+        }
+    }
+
+    fn fast_gate_job_ends_on(signal: i32, name: &str) {
         let tmp = tempfile::tempdir().unwrap();
         let bin = tmp.path().join("bin");
         let seat = tmp.path().join("seat");
@@ -2906,7 +2912,7 @@ mod fast_gate_job_tests {
         std::fs::create_dir_all(&seat).unwrap();
         crate::test_exec::write_executable(
             &bin.join("make"),
-            "#!/bin/sh\necho started\nkill -TERM $$\necho survived\n",
+            &format!("#!/bin/sh\necho started\nkill -{name} $$\necho survived\n"),
         );
         let lane = LaneJobs {
             inbox: seat.join(INBOX_RELATIVE),
@@ -2929,7 +2935,7 @@ mod fast_gate_job_tests {
                 unsafe {
                     let mut mask = std::mem::zeroed();
                     libc::sigemptyset(&mut mask);
-                    libc::sigaddset(&mut mask, libc::SIGTERM);
+                    libc::sigaddset(&mut mask, signal);
                     let rc = libc::pthread_sigmask(libc::SIG_BLOCK, &mask, std::ptr::null_mut());
                     assert_eq!(rc, 0);
                 }
