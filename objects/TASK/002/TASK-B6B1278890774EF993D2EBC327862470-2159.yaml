@@ -15,7 +15,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-08T11:19:47.811009032Z
-modified_at: 2026-12-08T14:07:42.232828330Z
+modified_at: 2026-12-08T14:26:57.652369819Z
 req_type: Task
 tags:
 - machinery
@@ -48,6 +48,12 @@ comments:
   modified_at: 2026-12-08T14:07:42.232828330Z
   session_id: 01a255e3b090
   harness_version: codex-cli 0.167.0
+- id: 01a2560c-edf4-7703-bd75-5ad40dcbc176
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `task-2159-merge-policy-read` at head `e87ff9bd29c549e799007b7f49eb5d2cd1b0ac82`.'
+  created_at: 2026-12-08T14:26:57.652366247Z
+  modified_at: 2026-12-08T14:26:57.652366247Z
+  session_id: 01a255e3b090
 history:
 - id: 01a25567-d86d-71b1-a710-25e13da4fe36
   author: joe
