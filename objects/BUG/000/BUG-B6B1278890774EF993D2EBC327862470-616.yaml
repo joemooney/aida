@@ -23,7 +23,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T16:20:35.686266103Z
-modified_at: 2026-12-08T10:41:10.000370869Z
+modified_at: 2026-12-08T11:15:29.310950484Z
 req_type: Bug
 tags:
 - night-shift
@@ -1384,6 +1384,28 @@ comments:
   modified_at: 2026-12-08T10:06:57.334739294Z
   session_id: 01a254ea-0add-7e42-b0dc-03aec4ecc016
   harness_version: 2.1.339 (Claude Code)
+- id: 01a2555d-a1f3-7902-87be-ece3a49e8844
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: f476eacf988be2aeafbd7447250c6a9879f8c8b3, with the native seat's pending BUG-2860 changes. The host assigns the publication SHA. Reviewed the merge-base comparison against origin/main and the unstaged patch.
+
+    - Finding 1 [evidence: behavioral-test] `session_hygiene.rs:518` and `bug_home_024_finished_lease_tests.rs:885`. The expiry callback writes a night-shift checkpoint between hygiene's initial read and final save. Hygiene yields and resumes through its own cursor while the shift checkpoint is preserved.
+    - Finding 2 [evidence: behavioral-test] `session_hygiene.rs:450` and `bug_home_024_finished_lease_tests.rs:911`. A directory at the cursor path blocks session release and fails the run with an actionable route. A successful final save preserves the first error from a failed checkpoint. Repair permits release on a later pass. Cache cleanup still runs on the refused pass.
+    - Finding 3 [evidence: behavioral-test] `session_hygiene.rs:359`, `session_reap.rs:2692`, and `bug_home_024_finished_lease_tests.rs:957`. Exercised leases arriving before the bounded scan and after it, plus a lease present only during the scan. An unrelated orphan remains reclaimable. A damaged lease appearing before reclaim blocks the whole cache plan. A dirty tree enters the salvage report before a temporary cache is deleted.
+    - Finding 4 [evidence: behavioral-test] `session_reap.rs:2264` and `bug_home_024_finished_lease_tests.rs:1011`. A stopped review on its recorded head stays visible with the draft path and recovery instruction. The forge callback must remain unused. Routine unfinished sessions stay counted, quiet output stays empty and serialized fields are unchanged.
+    - Finding 5 [evidence: manual-inspection] The 70-second reap deadline is cooperative. Synchronous local Git can overrun it, as allowed by the signed brief.
+
+    Cross-reference and format probes exercised both cursor basenames, an unwritable cursor target, and malformed late lease TOML. Multiplicity probes exercised two sessions, overlapping and disappearing lease observations, and a cache with no owner. The independent snapshots cannot see a lease created after the final refresh. No gate or lease authority changed. Tests used disposable projects.
+
+    A temporary directory with read permission but without search permission confirmed that a plain metadata check can succeed while traversal fails. The inventory now checks traversal through the directory before calling the strict reader.
+
+    Executed evidence: the reviewed implementation with test seams returned six expected defect failures, with salvage ordering and five existing tests passing. The final source passed 12 BUG-2860 tests, 56 CI guards and 77 gate-path and command registry tests. The FAST gate identified the two writer names moved by the test seams. Their inventory entries now reconcile with the source while retaining their prior classifications. The full FAST rerun was queued after updating those entries. The full merge-base comparison is 560 changed lines.
+  created_at: 2026-12-08T11:15:29.310950484Z
+  modified_at: 2026-12-08T11:15:29.310950484Z
+  session_id: 01a2553dd88f
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a24c2d-cba1-7793-9d60-63807a6b38c8
   author: joe
