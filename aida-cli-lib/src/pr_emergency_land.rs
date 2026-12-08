@@ -1,6 +1,11 @@
 //! Operator emergency merge; protection restoration precedes all success reporting.
 // trace:STORY-2732 | ai:codex
 use crate::forge::{emergency_land::Client, ForgeKind};
+use crate::gate::{
+    kernel_deps::{DEPUTY_JOB_ENV, DEPUTY_SHELL_JOB_ENV},
+    ledger::{self, ChangeForge, ChangeKey},
+};
+use crate::merge_hold::{HOLD_CLEARED_LABEL, HOLD_LABEL, HOLD_RECORDED_LABEL};
 use anyhow::{bail, ensure, Context, Result};
 use serde_json::{json, Value};
 use std::io::Write;
@@ -27,6 +32,7 @@ pub struct EmergencyLandArgs {
 
 pub(crate) trait Forge {
     fn api(&mut self, method: &str, endpoint: &str) -> Result<Value>;
+    fn live(&mut self, scope: &str, n: u64, budget: Duration) -> Result<Value>;
     fn needs_lift(&self, backup: &Value) -> Result<bool>;
     fn lift(&mut self, scope: &str) -> Result<()>;
     fn restore_protection(&mut self, scope: &str) -> Result<()>;
@@ -128,6 +134,149 @@ impl<F: Forge> Drop for Restore<'_, F> {
     }
 }
 
+// trace:TASK-4274 | ai:codex
+fn local_restriction(root: &Path, change: ChangeKey) -> Result<Option<String>> {
+    let root = ledger::store_root(root).context("cannot resolve hold ledger")?;
+    let read = |key| {
+        ledger::checked::read_change_events(&root, key, &mut Default::default())
+            .map_err(|error| anyhow::anyhow!("cannot read hold ledger: {error}"))
+    };
+    let events = read(change)?;
+    // Local hold placement still uses PR keys on both forges.
+    let pr = ChangeKey::pr(change.number);
+    let hold_events = if change == pr { None } else { Some(read(pr)?) };
+    match std::fs::symlink_metadata(ledger::legacy::hold_marker_path(&root, change.number)) {
+        Ok(meta) => ensure!(meta.is_file(), "cannot read non-regular merge-hold marker"),
+        Err(error) if error.kind() == std::io::ErrorKind::NotFound => (),
+        Err(error) => return Err(error).context("cannot read merge-hold marker"),
+    }
+    Ok((ledger::hold::fold(&events).open.is_some()
+        || hold_events.is_some_and(|events| ledger::hold::fold(&events).open.is_some())
+        || crate::gate::merge_hold_core::read_hold(&root, change.number).is_some())
+    .then(|| "local merge hold".into()))
+}
+
+fn label_restriction(live: &Value, forge: ChangeForge) -> Result<Option<String>> {
+    let labels = live["labels"]
+        .as_array()
+        .context("cannot read forge labels")?;
+    let (mut active, mut recorded, mut cleared) = (false, false, false);
+    for label in labels {
+        let name = match forge {
+            ChangeForge::Pr => label["name"].as_str(),
+            ChangeForge::Mr => label.as_str(),
+        };
+        match name {
+            Some(HOLD_LABEL) => active = true,
+            Some(HOLD_RECORDED_LABEL) => recorded = true,
+            Some(HOLD_CLEARED_LABEL) => cleared = true,
+            Some(name) if !name.is_empty() => (),
+            _ => bail!("incomplete forge label read"),
+        }
+    }
+    Ok((active || recorded != cleared).then(|| "forge merge-hold label".into()))
+}
+
+struct Admission<'a> {
+    root: &'a Path,
+    change: ChangeKey,
+    reason: Option<String>,
+    confirmed: bool,
+    deputy: bool,
+}
+
+const TERMINAL_HELP: &str = "The operator can type aida pr emergency-land in their own terminal";
+
+enum EvidenceError {
+    Unreadable(anyhow::Error),
+    InvalidPin(anyhow::Error),
+}
+
+impl Admission<'_> {
+    fn new(root: &Path, change: ChangeKey, deputy: bool) -> Admission<'_> {
+        Admission {
+            root,
+            change,
+            reason: None,
+            confirmed: false,
+            deputy,
+        }
+    }
+
+    fn read_evidence(
+        &mut self,
+        forge: &mut impl Forge,
+        scope: &str,
+        pr: &Value,
+    ) -> Result<(), EvidenceError> {
+        let deadline = Instant::now() + Duration::from_secs(30);
+        let remaining = || deadline.saturating_duration_since(Instant::now());
+        let (root, change) = (self.root.to_owned(), self.change);
+        // A stalled filesystem read must not stall protection restoration.
+        let (send, receive) = std::sync::mpsc::channel();
+        let local = (|| -> Result<Option<String>> {
+            std::thread::Builder::new()
+                .spawn(move || send.send(local_restriction(&root, change)))?;
+            receive.recv_timeout(remaining())?
+        })()
+        .unwrap_or_else(|error| Some(format!("hold read failed: {error:#}")));
+        let live = (|| -> Result<Value> {
+            let budget = remaining();
+            ensure!(!budget.is_zero(), "30-second read budget exhausted");
+            forge
+                .live(scope, change.number, budget)
+                .context("cannot read live target, head and labels")
+        })()
+        .map_err(EvidenceError::Unreadable)?;
+        for (field, name) in [("baseRefName", "target"), ("headRefOid", "head")] {
+            let pin = live[field].as_str().filter(|value| !value.is_empty());
+            let result = match pin {
+                None => Err(anyhow::anyhow!("live {name} is unreadable")),
+                Some(_) if live[field] != pr[field] => Err(anyhow::anyhow!("live {name} changed")),
+                Some(_) => Ok(()),
+            };
+            result.map_err(EvidenceError::InvalidPin)?;
+        }
+        if remaining().is_zero() {
+            return Err(EvidenceError::Unreadable(anyhow::anyhow!(
+                "30-second read budget exhausted"
+            )));
+        }
+        let labels = label_restriction(&live, change.forge).map_err(EvidenceError::Unreadable)?;
+        self.reason = local.or(labels).or(self.reason.take());
+        Ok(())
+    }
+
+    fn admit(
+        &mut self,
+        forge: &mut impl Forge,
+        scope: &str,
+        pr: &Value,
+        dry_run: bool,
+        mut reason_output: impl Write,
+        confirm: impl FnOnce(Option<&str>) -> Result<String>,
+    ) -> Result<()> {
+        match self.read_evidence(forge, scope, pr) {
+            Err(EvidenceError::InvalidPin(error)) => return Err(error),
+            Err(EvidenceError::Unreadable(error)) => self.reason = Some(format!("{error:#}")),
+            Ok(()) => (),
+        }
+        if let Some(reason) = &self.reason {
+            if dry_run {
+                println!("Restricted: {reason}");
+            } else {
+                writeln!(reason_output, "Restricted: {reason}")?;
+                confirm(Some("emergency-land"))
+                    .with_context(|| format!("{reason}. {TERMINAL_HELP}"))?;
+                self.confirmed = true;
+            }
+        } else {
+            println!("Unrestricted: no local hold and no hold label on the forge.");
+        }
+        Ok(())
+    }
+}
+
 /// The finally boundary includes ambiguous policy-write failures and panics, not just merge errors.
 fn land<F: Forge>(
     forge: &mut F,
@@ -137,6 +286,7 @@ fn land<F: Forge>(
     backup: &Value,
     audit: &Path,
     operator: &str,
+    admission: &mut Admission,
 ) -> Result<String> {
     if args.dry_run {
         return Ok(String::new());
@@ -151,6 +301,18 @@ fn land<F: Forge>(
     let merged = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| -> Result<()> {
         if enabled {
             guard.forge.lift(endpoint)?;
+        }
+        admission
+            .read_evidence(guard.forge, endpoint, pr)
+            .map_err(|error| match error {
+                EvidenceError::Unreadable(error) => {
+                    admission.reason.get_or_insert_with(|| format!("{error:#}"));
+                    error
+                }
+                EvidenceError::InvalidPin(error) => error,
+            })?;
+        if let Some(reason) = &admission.reason {
+            ensure!(admission.confirmed, "{reason}. {TERMINAL_HELP}");
         }
         guard.forge.merge(
             args.n,
@@ -168,6 +330,8 @@ fn land<F: Forge>(
     // Preserve actual merge evidence even after an ambiguous merge response.
     let sha = guard.forge.merge_sha(endpoint, args.n).unwrap_or_default();
     let record = json!({"ts": chrono::Utc::now().to_rfc3339(), "operator": operator,
+        "restricted": admission.reason.is_some(), "restriction_reason": admission.reason,
+        "caller": if admission.deputy { "deputy" } else { "terminal" },
         "pr": args.n, "head_sha": pr["headRefOid"], "merge_sha": sha,
         "skipped_required_checks": pr["required_checks"],
         "merge_result": merge_result.as_ref().err().map(ToString::to_string),
@@ -225,6 +389,27 @@ pub(crate) fn run(args: &EmergencyLandArgs) -> Result<()> {
         let base = pr["baseRefName"].as_str().unwrap().to_owned();
         (pr, endpoint, backup, base)
     };
+    let hold_root = crate::pr_service::pr_ship_hold_root(&root);
+    let deputy = [DEPUTY_JOB_ENV, DEPUTY_SHELL_JOB_ENV]
+        .into_iter()
+        .any(|key| env.get(key).is_some());
+    let change_forge = match kind {
+        ForgeKind::GitLab => ChangeForge::Mr,
+        _ => ChangeForge::Pr,
+    };
+    let change = ChangeKey {
+        forge: change_forge,
+        number: args.n,
+    };
+    let mut admission = Admission::new(&hold_root, change, deputy);
+    admission.admit(
+        &mut forge,
+        &endpoint,
+        &pr,
+        args.dry_run,
+        std::io::stderr(),
+        crate::gate::seat_authority::terminal_operator,
+    )?;
     println!("Preconditions passed for change {}. Plan: save policy backup; {}; ALWAYS restore and verify; append audit and spec comment; {}.", args.n,
         if kind == ForgeKind::GitLab { "PUT pipeline requirement off only if enabled; GitLab merge API with squash and auto-merge disabled" } else { "DELETE enforce_admins only if enabled; gh pr merge --squash --admin" },
         if args.no_watch { "skip watch" } else { "watch merge-commit CI for up to 30 minutes" });
@@ -263,6 +448,7 @@ pub(crate) fn run(args: &EmergencyLandArgs) -> Result<()> {
         &backup,
         &dir.join("audit.jsonl"),
         &operator,
+        &mut admission,
     );
     let outcome = match &landed {
         Ok(sha) => format!("merged at {sha}; protection restored and verified"),
@@ -627,7 +813,7 @@ mod tests {
                         "squash_commit_sha":if s.merged { json!("squash123") } else { Value::Null },
                         "merge_when_pipeline_succeeds":s.armed_pipeline.is_some(),
                         "head_pipeline":{"status":s.armed_pipeline},
-                        "target_project_id":42,"target_branch":"main","changes_count":"1",
+                        "target_project_id":42,"target_branch":"main","changes_count":"1","labels":[],
                         "detailed_merge_status":if s.armed_pipeline == Some("running") { "ci_still_running" } else { "ci_must_pass" },
                         "has_conflicts":false,"draft":false,"sha":"head","diff_refs":{"head_sha":"head"},
                         "title":pr()["title"]})
@@ -688,6 +874,7 @@ mod tests {
                 &backup,
                 &dir.path().join("audit.jsonl"),
                 "operator",
+                &mut Admission::new(dir.path(), ChangeKey::parse("MR-7").unwrap(), false),
             )
         });
         if !shared.borrow().calls.is_empty() {
@@ -738,7 +925,7 @@ mod tests {
                     "only_allow_merge_if_pipeline_succeeds=false"
                 );
                 assert_eq!(
-                    state.calls[2][5],
+                    state.calls[3][5],
                     "only_allow_merge_if_pipeline_succeeds=true"
                 );
             }
@@ -1049,6 +1236,9 @@ mod tests {
         mismatch: bool,
         panic_merge: bool,
         fail_lift: bool,
+        live: Option<Value>,
+        late_field: Option<&'static str>,
+        late_hold: Option<std::path::PathBuf>,
     }
     impl Forge for Fake {
         fn api(&mut self, method: &str, endpoint: &str) -> Result<Value> {
@@ -1071,12 +1261,24 @@ mod tests {
                 json!({"enforce_admins":{"enabled":self.enabled}, "extra":self.mismatch, "url":"different"}),
             )
         }
+        fn live(&mut self, _: &str, _: u64, budget: Duration) -> Result<Value> {
+            assert!(!budget.is_zero() && budget <= Duration::from_secs(30));
+            let mut live = self.live.clone().unwrap_or_else(pr);
+            ensure!(!live.is_null(), "forge label read failed");
+            if let Some(field) = self.late_field.filter(|_| !self.calls.is_empty()) {
+                live[field] = json!("other");
+            }
+            Ok(live)
+        }
         fn needs_lift(&self, backup: &Value) -> Result<bool> {
             backup["enforce_admins"]["enabled"]
                 .as_bool()
                 .context("missing enabled")
         }
         fn lift(&mut self, scope: &str) -> Result<()> {
+            if let Some(path) = &self.late_hold {
+                std::fs::write(path, "new hold")?;
+            }
             self.api("DELETE", &format!("{scope}/enforce_admins"))?;
             Ok(())
         }
@@ -1120,7 +1322,7 @@ mod tests {
         }
     }
     fn pr() -> Value {
-        json!({"state":"OPEN","baseRefName":"main","mergeable":"MERGEABLE","mergeStateStatus":"CLEAN","isDraft":false,"additions":1,"deletions":1,"changedFiles":1,"headRefOid":"head","title":"fix (STORY-2732)","required_checks":[{"name":"build","state":"pending"}]})
+        json!({"state":"OPEN","baseRefName":"main","mergeable":"MERGEABLE","mergeStateStatus":"CLEAN","isDraft":false,"additions":1,"deletions":1,"changedFiles":1,"headRefOid":"head","labels":[],"title":"fix (STORY-2732)","required_checks":[{"name":"build","state":"pending"}]})
     }
     fn exercise(
         fake: &mut Fake,
@@ -1140,6 +1342,7 @@ mod tests {
             &backup,
             &dir.path().join("audit.jsonl"),
             "operator",
+            &mut Admission::new(dir.path(), ChangeKey::pr(7), false),
         );
         if args.dry_run {
             assert!(!dir.path().join("audit.jsonl").exists());
@@ -1149,6 +1352,350 @@ mod tests {
             serde_json::from_str(std::fs::read_to_string(dir.path().join("audit.jsonl"))?.trim())?;
         assert_eq!(audit["skipped_required_checks"], pr["required_checks"]);
         result
+    }
+    #[test]
+    fn pr_emergency_land_restrictions_before_and_after_lift() {
+        for (case, refusal) in [
+            ("ordinary", ""),
+            ("marker", "local merge hold"),
+            ("GitLab PR hold", "local merge hold"),
+            ("GitLab MR hold", "local merge hold"),
+            ("label", "forge merge-hold label"),
+            ("damaged", "cannot read hold ledger"),
+            ("directory marker", "non-regular merge-hold marker"),
+            ("failed read", "forge label read failed"),
+            ("terminal", ""),
+            ("late hold", "local merge hold"),
+            ("late target", "live target changed"),
+            ("late head", "live head changed"),
+        ] {
+            let dir = tempfile::tempdir().unwrap();
+            let root = dir.path();
+            let marker = ledger::legacy::hold_marker_path(root, 7);
+            std::fs::create_dir_all(marker.parent().unwrap()).unwrap();
+            let ledger_dir = ledger::ledger_dir(root);
+            std::fs::create_dir_all(&ledger_dir).unwrap();
+            ledger::bindings::bootstrap(root).unwrap();
+            let mut fake = Fake {
+                enabled: true,
+                ..Default::default()
+            };
+            let (a, p) = (args(), pr());
+            let mut live = p.clone();
+            let change = if case.starts_with("GitLab") {
+                ChangeKey::parse("MR-7").unwrap()
+            } else {
+                ChangeKey::pr(7)
+            };
+            match case {
+                "marker" | "terminal" => std::fs::write(&marker, "manual hold").unwrap(),
+                "GitLab PR hold" | "GitLab MR hold" => {
+                    let key = if case == "GitLab PR hold" {
+                        "PR-7"
+                    } else {
+                        "MR-7"
+                    };
+                    let hold = crate::gate::merge_hold_core::parse_hold_marker(
+                        Ok("manual hold".into()),
+                        7,
+                    )
+                    .unwrap();
+                    let event = json!({"v":1,"seq":1,"at":"2026-12-08T02:00:00Z",
+                        "change":key,"kind":"hold","hold":hold});
+                    std::fs::write(
+                        ledger_dir.join(format!("{key}.jsonl")),
+                        format!("{event}\n"),
+                    )
+                    .unwrap();
+                }
+                "label" => live["labels"] = json!([{"name":HOLD_LABEL}]),
+                "failed read" => live = Value::Null,
+                "late hold" => fake.late_hold = Some(marker),
+                "late target" => fake.late_field = Some("baseRefName"),
+                "late head" => fake.late_field = Some("headRefOid"),
+                "damaged" => std::fs::write(ledger_dir.join("PR-7.jsonl"), "{\n").unwrap(),
+                "directory marker" => std::fs::create_dir(marker).unwrap(),
+                _ => (),
+            }
+            fake.live = Some(live);
+            let terminal = case == "terminal";
+            let mut admission = Admission::new(root, change, !terminal);
+            let scope = "repos/o/r/branches/main/protection";
+            let late = case.starts_with("late");
+            let mut asked = 0;
+            let output = root.join("stderr");
+            let admitted = admission.admit(
+                &mut fake,
+                scope,
+                &p,
+                false,
+                std::fs::File::create(&output).unwrap(),
+                |word| {
+                    asked += 1;
+                    assert_eq!(word, Some("emergency-land"));
+                    let reason = terminal.then_some("local merge hold").unwrap_or(refusal);
+                    let written = std::fs::read_to_string(&output).unwrap();
+                    assert!(
+                        written.starts_with("Restricted: ") && written.contains(reason),
+                        "{case}: {written}"
+                    );
+                    ensure!(terminal, "deputy refused");
+                    Ok("operator".into())
+                },
+            );
+            assert!(fake.calls.is_empty(), "{case}");
+            let denied = !refusal.is_empty() && !late;
+            assert_eq!(asked, usize::from(terminal || denied));
+            if denied {
+                let error = admitted.unwrap_err().to_string();
+                assert!(error.contains(refusal), "{case}: {error}");
+                continue;
+            }
+            admitted.unwrap();
+            let log = root.join("audit.jsonl");
+            let policy = json!({"enforce_admins":{"enabled":true},"extra":false});
+            let result = land(
+                &mut fake,
+                &a,
+                &p,
+                scope,
+                &policy,
+                &log,
+                "op",
+                &mut admission,
+            );
+            let body = std::fs::read_to_string(log).unwrap();
+            let record: Value = serde_json::from_str(&body).unwrap();
+            assert_eq!(record["caller"] == "terminal", terminal);
+            let held = terminal || case == "late hold";
+            assert_eq!(record["restricted"], held);
+            let why = held.then_some("local merge hold");
+            assert_eq!(record["restriction_reason"].as_str(), why);
+            assert_eq!(record["restore_result"], "verified");
+            assert!(fake.enabled && fake.calls.iter().any(|call| call.starts_with("POST")));
+            assert_eq!(fake.calls.iter().any(|call| call == "MERGE"), !late);
+            assert_eq!(result.is_err(), !refusal.is_empty(), "{case}: {result:?}");
+            if late {
+                assert!(record["merge_result"].as_str().unwrap().contains(refusal));
+            }
+        }
+    }
+    #[test]
+    fn pr_emergency_land_live_adapters() {
+        use std::{cell::RefCell, collections::VecDeque, rc::Rc};
+        for kind in [ForgeKind::GitHub, ForgeKind::GitLab] {
+            let gitlab = kind == ForgeKind::GitLab;
+            let (scope, endpoint, protection, change, backup) = if gitlab {
+                (
+                    "projects/o%2Fr",
+                    "projects/o%2Fr/merge_requests/7",
+                    "projects/o%2Fr",
+                    "MR-7",
+                    json!({"only_allow_merge_if_pipeline_succeeds":true,"allow_merge_on_skipped_pipeline":false,
+                        "only_allow_merge_if_all_discussions_are_resolved":true}),
+                )
+            } else {
+                (
+                    "repos/o/r/branches/main/protection",
+                    "repos/o/r/pulls/7",
+                    "repos/o/r/branches/main/protection/enforce_admins",
+                    "PR-7",
+                    json!({"enforce_admins":{"enabled":true}}),
+                )
+            };
+            let label = |name: &str| {
+                if gitlab {
+                    json!(name)
+                } else {
+                    json!({"name":name})
+                }
+            };
+            let wire = |labels: Option<Value>| {
+                let mut reply = if gitlab {
+                    json!({"target_branch":"main","sha":"head"})
+                } else {
+                    json!({"base":{"ref":"main"},"head":{"sha":"head"}})
+                };
+                if let Some(labels) = labels {
+                    reply["labels"] = labels;
+                }
+                reply
+            };
+            let held = || json!([label(HOLD_LABEL)]);
+            let policy_write = |enabled| {
+                if gitlab {
+                    let field = if enabled {
+                        "only_allow_merge_if_pipeline_succeeds=true"
+                    } else {
+                        "only_allow_merge_if_pipeline_succeeds=false"
+                    };
+                    vec!["api", "-X", "PUT", protection, "-f", field]
+                } else {
+                    vec![
+                        "api",
+                        "-X",
+                        if enabled { "POST" } else { "DELETE" },
+                        protection,
+                    ]
+                }
+            };
+            let unavailable = "cannot read live target, head and labels";
+            let hold = "forge merge-hold label";
+            let mut cases = vec![
+                (false, false, None, true, unavailable),
+                (
+                    false,
+                    false,
+                    Some(wire(None)),
+                    true,
+                    "cannot read forge labels",
+                ),
+                (true, false, None, true, unavailable),
+                (
+                    true,
+                    false,
+                    Some(wire(None)),
+                    true,
+                    "cannot read forge labels",
+                ),
+                (
+                    true,
+                    false,
+                    Some(wire(Some(json!([label(HOLD_LABEL), 7])))),
+                    true,
+                    "incomplete forge label read",
+                ),
+            ];
+            for (names, restricted) in [
+                (vec![HOLD_LABEL], true),
+                (vec![HOLD_RECORDED_LABEL], true),
+                (vec![HOLD_CLEARED_LABEL], true),
+                (vec![HOLD_RECORDED_LABEL, HOLD_CLEARED_LABEL], false),
+                (
+                    vec![HOLD_LABEL, HOLD_RECORDED_LABEL, HOLD_CLEARED_LABEL],
+                    true,
+                ),
+            ] {
+                let labels = Value::Array(names.into_iter().map(label).collect());
+                cases.push((
+                    false,
+                    false,
+                    Some(wire(Some(labels))),
+                    restricted,
+                    if restricted { hold } else { "" },
+                ));
+            }
+            for (name, object, key) in if gitlab {
+                [("target", "", "target_branch"), ("head", "", "sha")]
+            } else {
+                [("target", "/base", "ref"), ("head", "/head", "sha")]
+            } {
+                let changed = if name == "target" {
+                    "live target changed"
+                } else {
+                    "live head changed"
+                };
+                let unreadable = if name == "target" {
+                    "live target is unreadable"
+                } else {
+                    "live head is unreadable"
+                };
+                for (replacement, expected) in [
+                    (None, unreadable),
+                    (Some(json!("")), unreadable),
+                    (Some(json!(7)), unreadable),
+                    (Some(json!("other")), changed),
+                ] {
+                    let reply = |labels| {
+                        let mut live = wire(labels);
+                        let fields = live.pointer_mut(object).unwrap().as_object_mut().unwrap();
+                        fields.remove(key);
+                        if let Some(value) = &replacement {
+                            fields.insert(key.into(), value.clone());
+                        }
+                        live
+                    };
+                    for dry in [false, true] {
+                        for labels in [None, Some(held())] {
+                            cases.push((false, dry, Some(reply(labels)), false, expected));
+                        }
+                    }
+                    cases.push((true, false, Some(reply(Some(json!([])))), true, expected));
+                }
+            }
+            for (late, dry, reply, should_ask, expected) in cases {
+                let case =
+                    format!("{kind:?}, after lift: {late}, dry run: {dry}, reply: {reply:?}");
+                let mut calls = VecDeque::new();
+                let mut expect =
+                    |args: &[&'static str], reply| calls.push_back((args.to_vec(), reply));
+                let read = ["api", "-X", "GET", endpoint];
+                if late {
+                    expect(&read, Some(wire(Some(held()))));
+                    expect(&policy_write(false), Some(Value::Null));
+                    expect(&read, reply);
+                    expect(&policy_write(true), Some(Value::Null));
+                    expect(&["api", "-X", "GET", scope], Some(backup.clone()));
+                    expect(&read, Some(wire(Some(json!([])))));
+                } else {
+                    expect(&read, reply);
+                }
+                let calls = Rc::new(RefCell::new(calls));
+                let replies = calls.clone();
+                let mut client = Client::fake(kind, move |args| {
+                    let (wanted, reply) = replies
+                        .borrow_mut()
+                        .pop_front()
+                        .expect("unexpected forge call");
+                    assert_eq!(args, wanted);
+                    Ok(reply.context("forge unavailable")?.to_string())
+                });
+                let dir = tempfile::tempdir().unwrap();
+                let mut admission =
+                    Admission::new(dir.path(), ChangeKey::parse(change).unwrap(), false);
+                let mut asked = false;
+                let admitted =
+                    admission.admit(&mut client, scope, &pr(), dry, std::io::sink(), |_| {
+                        asked = true;
+                        Ok("operator".into())
+                    });
+                let log = dir.path().join("audit.jsonl");
+                if late {
+                    admitted.unwrap();
+                    let result = land(
+                        &mut client,
+                        &args(),
+                        &pr(),
+                        scope,
+                        &backup,
+                        &log,
+                        "operator",
+                        &mut admission,
+                    );
+                    assert!(result.unwrap_err().to_string().contains(expected), "{case}");
+                    let record: Value =
+                        serde_json::from_slice(&std::fs::read(log).unwrap()).unwrap();
+                    assert_eq!(record["restore_result"], "verified");
+                    assert_eq!(record["merge_result"], expected, "{case}");
+                } else if should_ask || expected.is_empty() {
+                    assert!(admitted.is_ok(), "{kind:?}: {expected}: {admitted:?}");
+                    match &admission.reason {
+                        Some(reason) => assert!(!expected.is_empty() && reason.contains(expected)),
+                        None => assert!(expected.is_empty(), "{case}: expected {expected}"),
+                    }
+                } else {
+                    assert_eq!(
+                        admitted
+                            .expect_err("invalid target or head was admitted")
+                            .to_string(),
+                        expected,
+                        "{case}, asked: {asked}"
+                    );
+                }
+                assert_eq!(asked, should_ask, "{case}: {expected}");
+                assert!(calls.borrow().is_empty(), "{kind:?}: {expected}");
+            }
+        }
     }
     #[test]
     fn pr_emergency_land_operator_gate() {
