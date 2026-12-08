@@ -8,7 +8,7 @@
 //! `.aida/config.toml`):
 //!
 //! 1. **Reap** eligible exited sessions. This is the same per-lease reap as
-//!    `aida session reap --yes`, via [`session_reap::reap_quiet_outcomes`]. It
+//!    `aida session reap --yes`, via [`session_reap::reap_quiet`]. It
 //!    never releases a protected-checkout lease, which is an operator-typed
 //!    act (BUG-2197).
 //! 2. **Agent gc**: dead-PID registry rows. A row in a pid namespace this
@@ -40,11 +40,12 @@
 
 use std::path::{Path, PathBuf};
 use std::time::{Duration, Instant};
+use std::{collections::HashSet, ffi::OsString};
 
 use anyhow::Result;
 
 use crate::dispatch_health_ps::{self, DispatchState};
-use crate::session_reap::{QuietReap, ReapReport};
+use crate::session_reap::{self, clone_cache_name};
 use crate::worktree_reclaim::{self, human_bytes, ReclaimOptions};
 
 /// Default idle threshold for reclaiming a cache and for routing
@@ -56,6 +57,9 @@ pub(crate) const DEFAULT_IDLE_HOURS: u64 = 24;
 /// [`crate::maintenance_schedule`]'s hygiene timeout, well above this.
 pub(crate) const SOFT_BUDGET: Duration = Duration::from_secs(180);
 const DETECTION_BUDGET: Duration = Duration::from_secs(20);
+const PIN_BUDGET: Duration = Duration::from_secs(30);
+const REAP_BUDGET: Duration = Duration::from_secs(70);
+pub(super) const CURSOR: &str = ".aida/hygiene-reap-cursor";
 
 /// `aida session hygiene` options.
 // trace:STORY-2351 | ai:claude
@@ -112,6 +116,9 @@ pub(crate) struct KeepItem {
 pub(crate) struct HygieneOutcome {
     /// `(session, outcome)` per lease the reap touched, as `reap_one` words it.
     pub reap: Vec<(String, String)>,
+    pub(crate) visited: Option<(usize, bool)>,
+    pub(crate) pins: Option<(usize, usize, usize)>,
+    pub(crate) cache_names: HashSet<OsString>,
     // trace:TASK-3858 | ai:codex
     pub scan_skipped: Vec<crate::session_reap::ReapRow>,
     /// Agent-registry rows removed, or why gc failed.
@@ -222,6 +229,18 @@ pub(crate) fn render_summary(outcome: &HygieneOutcome, dry_run: bool) -> String 
     }
     for row in &outcome.scan_skipped {
         out.push_str(&format!("  {}  skipped — {}\n", row.session, row.reason));
+    }
+    if let Some((visited, complete)) = outcome.visited {
+        out.push_str(&format!("  visited {visited} session(s)"));
+        if !complete {
+            out.push_str("; the next run continues there");
+        }
+        out.push('\n');
+    }
+    if let Some((released, left, unreached)) = outcome.pins {
+        out.push_str(&format!(
+            "pins      : released {released}; {left} left ({unreached} not reached in time)\n"
+        ));
     }
     match &outcome.agent_gc {
         Some(Ok(n)) => out.push_str(&format!(
@@ -338,13 +357,16 @@ pub(crate) fn activity_paths(project_root: &Path, lease_id: &str, worktree: &Pat
 /// The reclaim step, in-process, worktree caches only, stopping between
 /// deletions once `deadline` passes.
 // trace:STORY-2351 | ai:claude
-fn reclaim(
+pub(super) fn reclaim(
     project_root: &Path,
     opts: &HygieneOptions,
     deadline: Instant,
     outcome: &mut HygieneOutcome,
-    clone_cache_names: &std::collections::HashSet<std::ffi::OsString>,
 ) {
+    if outcome.visited.is_some_and(|(_, complete)| !complete) {
+        outcome.reclaim_skipped = Some("kept caches until all sessions are visited".into());
+        return;
+    }
     let ropts = reclaim_options(opts);
     let survey = match worktree_reclaim::survey_from_env(project_root, &ropts) {
         Ok(s) => s,
@@ -354,6 +376,23 @@ fn reclaim(
         }
     };
     let mut plan = worktree_reclaim::plan(&survey);
+    if !opts.dry_run {
+        let dir = crate::leases::leases_dir(project_root);
+        let fresh = match dir.join(".").try_exists() {
+            Ok(true) => crate::leases::list_leases_strict_all(project_root),
+            Ok(false) => Ok(Vec::new()),
+            Err(error) => Err(format!("could not inspect {}: {error}", dir.display())),
+        };
+        match fresh {
+            Ok(leases) => outcome
+                .cache_names
+                .extend(leases.iter().filter_map(clone_cache_name)),
+            Err(error) => {
+                outcome.reclaim_skipped = Some(error);
+                return;
+            }
+        }
+    }
     // Private clones do not appear in git worktree list. A retained lease
     // still owns its shared cargo cache even after the owner process exits.
     // trace:STORY-3059 | ai:codex
@@ -363,7 +402,7 @@ fn reclaim(
                 || !entry
                     .target
                     .file_name()
-                    .is_some_and(|name| clone_cache_names.contains(name))
+                    .is_some_and(|name| outcome.cache_names.contains(name))
         });
     }
     if opts.dry_run {
@@ -407,30 +446,29 @@ pub(crate) fn run(opts: &HygieneOptions) -> Result<()> {
             .collect();
         report
     } else {
-        let (quiet, report) = apply_with_detection(&project_root, started + DETECTION_BUDGET);
-        outcome.agent_gc = Some(quiet.agent_gc);
-        outcome.reap = quiet.leases;
-        report
+        let outcome = apply_with_detection(&project_root, started + DETECTION_BUDGET);
+        return finish_hygiene(&project_root, opts, started, outcome);
     };
     outcome.scan_skipped = report.skipped;
+    outcome.cache_names = report.clone_cache_names;
+    finish_hygiene(&project_root, opts, started, outcome)
+}
 
-    outcome.salvageable = salvage_candidates(&project_root, &mut outcome.unknown);
-
-    if started.elapsed() >= SOFT_BUDGET {
+pub(super) fn finish_hygiene(
+    root: &Path,
+    opts: &HygieneOptions,
+    started: Instant,
+    mut outcome: HygieneOutcome,
+) -> Result<()> {
+    outcome.salvageable = salvage_candidates(root, &mut outcome.unknown);
+    if started.elapsed() >= SOFT_BUDGET && outcome.visited.is_none_or(|(_, complete)| complete) {
         outcome.reclaim_skipped = Some(format!(
             "the {}s budget was spent on reap; deferred to the next run",
             SOFT_BUDGET.as_secs()
         ));
     } else {
-        reclaim(
-            &project_root,
-            opts,
-            started + SOFT_BUDGET,
-            &mut outcome,
-            &report.clone_cache_names,
-        );
+        reclaim(root, opts, started + SOFT_BUDGET, &mut outcome);
     }
-
     print!("{}", render_summary(&outcome, opts.dry_run));
     let items = keep_items(&outcome, opts.idle_hours);
     if items.is_empty() {
@@ -444,16 +482,80 @@ pub(crate) fn run(opts: &HygieneOptions) -> Result<()> {
 }
 
 // trace:TASK-3902 | ai:codex
-pub(crate) fn apply_with_detection(
-    project_root: &Path,
-    deadline: Instant,
-) -> (QuietReap, ReapReport) {
+pub(crate) fn apply_with_detection(project_root: &Path, deadline: Instant) -> HygieneOutcome {
     if Instant::now() >= deadline {
         println!("Unshipped-work detection skipped (deadline elapsed); continuing cleanup.");
     } else {
         crate::session_reap::detect_unshipped_work(project_root, deadline);
     }
-    crate::session_reap::reap_quiet_with_report(project_root)
+    apply_bounded(project_root, Instant::now, crate::shift::save_reap_cursor)
+}
+
+// trace:BUG-2860 | ai:codex
+pub(super) fn apply_bounded(
+    root: &Path,
+    now: impl Fn() -> Instant,
+    mut write: impl FnMut(&Path, Option<&str>) -> bool,
+) -> HygieneOutcome {
+    let pin_deadline = now() + PIN_BUDGET;
+    let pins = crate::seat_clone::orphan_pins(root);
+    let (mut released, mut total, mut unreached) = (0, 0, 0);
+    let mut release = |pin: &crate::seat_clone::OrphanPin, deadline| {
+        total += 1;
+        if now() >= deadline {
+            unreached += 1;
+        } else {
+            let lines = session_reap::release_orphan_pins(root, std::slice::from_ref(pin));
+            released += usize::from(lines[0].starts_with("released "));
+        }
+    };
+    for pin in &pins {
+        release(pin, pin_deadline);
+    }
+    let session_start = now();
+    let deadline = session_start + REAP_BUDGET;
+    let path = root.join(CURSOR);
+    let id = crate::shift::load_reap_cursor(&path)
+        .filter(|id| id.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'-'));
+    let wrap = |start, len| if start == len { 0 } else { start };
+    let cursor = session_reap::ReapCursor::Hygiene(id.as_deref(), wrap);
+    let mut failed = false;
+    let mut save = |next: Option<&str>| {
+        let written = write(&path, next);
+        failed |= !written;
+        written
+    };
+    let progress = crate::forge_lookup::with_forge_lookup_deadline_at(Some(deadline), || {
+        session_reap::reap_quiet(root, cursor, || now() >= deadline, &mut save)
+    });
+    save(progress.next_session.as_deref());
+    let complete = progress.started_at_first && progress.reached_end && !failed;
+    if complete && progress.reaped != 0 && session_start < pin_deadline {
+        let pin_end = now() + (pin_deadline - session_start);
+        for pin in crate::seat_clone::orphan_pins(root) {
+            if pins.iter().all(|old| old.pin != pin.pin) {
+                release(&pin, pin_end);
+            }
+        }
+    }
+    let mut cache_names = progress.clone_cache_names;
+    if complete {
+        cache_names.extend(progress.observed_leases.iter().filter_map(clone_cache_name));
+    }
+    let failure = failed.then(|| KeepItem {
+        what: format!("session reap could not write cursor {}", path.display()),
+        act: "make sure .aida is writable and has free space, remove anything at the cursor path if it is not a regular file, then run `aida session hygiene` again".into(),
+    });
+    HygieneOutcome {
+        cache_names,
+        agent_gc: progress.agent_gc,
+        reap: progress.outcomes,
+        scan_skipped: progress.skipped,
+        visited: Some((progress.visited, complete)),
+        pins: (total != 0).then_some((released, total - released, unreached)),
+        unknown: failure.into_iter().collect(),
+        ..Default::default()
+    }
 }
 
 #[cfg(test)]

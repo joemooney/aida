@@ -779,3 +779,172 @@ fn bug_2860_restarts_from_listed_group_checkpoint() {
         );
     }
 }
+
+use crate::session_hygiene::{
+    apply_bounded, finish_hygiene, reclaim, render_summary, HygieneOptions, CURSOR,
+};
+use crate::shift::{load_reap_cursor, save_reap_cursor};
+use std::time::{Duration, Instant};
+use std::{cell::Cell, fs, path::Path};
+
+const PIN: &str = "refs/aida/seats/hygiene-orphan";
+const APPLY: HygieneOptions = HygieneOptions {
+    dry_run: false,
+    idle_hours: 0,
+};
+
+fn gone(root: &Path, id: &str) -> std::path::PathBuf {
+    write_lease(
+        root,
+        &lease_at(id, "TASK-999", &root.join(id), id, Some(reaped_pid())),
+    );
+    lease_path(root, id)
+}
+
+fn hygiene_fixture<const N: usize>(ids: [&str; N]) -> (tempfile::TempDir, [std::path::PathBuf; N]) {
+    let repo = committed_repo();
+    let paths = ids.map(|id| gone(repo.path(), id));
+    (repo, paths)
+}
+
+fn cache(root: &Path, name: &str) -> std::path::PathBuf {
+    let path = root.join("target/worktrees").join(name);
+    fs::create_dir_all(&path).unwrap();
+    path
+}
+
+fn kept_clone(root: &Path, creator_pid: Option<u32>) -> SessionLease {
+    let mut lease = lease_at("0", "TASK-999", &root.join("owned"), "c", creator_pid);
+    lease.tree_kind = crate::seat_clone::TreeKind::Clone;
+    lease
+}
+
+fn after_removal(path: &Path) -> impl Fn() -> Instant + '_ {
+    let start = Instant::now();
+    move || start + Duration::from_secs(if path.exists() { 0 } else { 71 })
+}
+
+fn clock_jump(after: usize, seconds: u64) -> impl Fn() -> Instant {
+    let (start, calls) = (Instant::now(), Cell::new(0));
+    move || {
+        let count = calls.replace(calls.get() + 1);
+        start + Duration::from_secs(if count < after { 0 } else { seconds })
+    }
+}
+
+fn pin_exists(root: &Path) -> bool {
+    git(root, &["rev-parse", "--verify", PIN]).status.success()
+}
+
+#[test]
+fn bug_2860_hygiene_releases_pins_before_last_removal() {
+    let (repo, [lease]) = hygiene_fixture(["a"]);
+    let root = repo.path();
+    assert!(git(root, &["update-ref", PIN, "HEAD"]).status.success());
+    let outcome = apply_bounded(root, after_removal(&lease), |path, next| {
+        assert!(next.is_none() || !pin_exists(root), "pin still present");
+        save_reap_cursor(path, next)
+    });
+    assert!(!lease.exists());
+    assert!(render_summary(&outcome, false).contains("released 1; 0 left"));
+}
+
+#[test]
+fn bug_2860_hygiene_pin_timeout_leaves_sessions_their_budget() {
+    let (repo, [lease]) = hygiene_fixture(["a"]);
+    let root = repo.path();
+    assert!(git(root, &["update-ref", PIN, "HEAD"]).status.success());
+    let outcome = apply_bounded(root, clock_jump(1, 31), save_reap_cursor);
+    assert!(pin_exists(root) && !lease.exists());
+    assert!(render_summary(&outcome, false).contains("1 left (1 not reached in time)"));
+}
+
+#[test]
+fn bug_2860_hygiene_resumes_without_touching_shift_cursor() {
+    let (repo, [a, b]) = hygiene_fixture(["a", "b"]);
+    let root = repo.path();
+    let shift = root.join(".aida/shift-reap-cursor");
+    fs::write(&shift, b"unchanged\n").unwrap();
+    apply_bounded(root, after_removal(&a), save_reap_cursor);
+    assert!(!a.exists() && b.exists());
+    assert_eq!(load_reap_cursor(&root.join(CURSOR)).as_deref(), Some("b"));
+    apply_bounded(root, Instant::now, save_reap_cursor);
+    assert!(!b.exists());
+    assert_eq!(fs::read(shift).unwrap(), b"unchanged\n");
+}
+
+#[test]
+fn bug_2860_hygiene_cursor_handles_changed_session_ids() {
+    let (repo, [a, b, c]) = hygiene_fixture(["a", "b", "c"]);
+    let root = repo.path();
+    apply_bounded(root, after_removal(&a), save_reap_cursor);
+    fs::remove_file(b).unwrap();
+    let added = gone(root, "aa");
+    apply_bounded(root, Instant::now, save_reap_cursor);
+    assert!(added.exists() && !c.exists());
+    for cursor in ["z", "bad\n"] {
+        let a = gone(root, "a");
+        fs::write(root.join(CURSOR), cursor).unwrap();
+        apply_bounded(root, Instant::now, save_reap_cursor);
+        assert!(!a.exists(), "{cursor:?}");
+    }
+}
+
+#[test]
+fn bug_2860_hygiene_reports_cursor_failure_and_recovers() {
+    let (repo, [lease]) = hygiene_fixture(["a"]);
+    let root = repo.path();
+    let cursor = root.join(CURSOR);
+    fs::create_dir(&cursor).unwrap();
+    let outcome = apply_bounded(root, Instant::now, save_reap_cursor);
+    let err = finish_hygiene(root, &APPLY, Instant::now(), outcome).unwrap_err();
+    assert!(err.to_string().contains(cursor.to_str().unwrap()) && lease.exists());
+    fs::remove_dir(cursor).unwrap();
+    apply_bounded(root, Instant::now, save_reap_cursor);
+    assert!(!lease.exists());
+}
+
+#[test]
+fn bug_2860_hygiene_keeps_caches_until_a_complete_pass() {
+    let (repo, [a, _]) = hygiene_fixture(["a", "b"]);
+    let root = repo.path();
+    write_lease(root, &kept_clone(root, None));
+    let owned = cache(root, "owned");
+    let orphan = cache(root, "orphan");
+    let clocks: [&dyn Fn() -> Instant; 4] = [
+        &clock_jump(2, 71),
+        &after_removal(&a),
+        &Instant::now,
+        &Instant::now,
+    ];
+    let deadline = Instant::now() + Duration::from_secs(10);
+    for (round, now) in clocks.into_iter().enumerate() {
+        let mut outcome = apply_bounded(root, now, save_reap_cursor);
+        reclaim(root, &APPLY, deadline, &mut outcome);
+        assert_eq!(orphan.exists(), round < 3);
+        assert!(owned.exists());
+    }
+}
+
+#[test]
+fn bug_2860_hygiene_rechecks_late_and_damaged_leases_before_reclaim() {
+    let (repo, _) = hygiene_fixture(["a"]);
+    let root = repo.path();
+    let path = lease_path(root, "0");
+    let valid = toml::to_string(&kept_clone(root, Some(reaped_pid()))).unwrap();
+    let observed = [valid.as_str(), "["].map(|body| {
+        let owned = cache(root, "owned");
+        let orphan = cache(root, "orphan");
+        let mut outcome = apply_bounded(root, Instant::now, |cursor, next| {
+            if next.is_none() {
+                fs::write(&path, body).unwrap();
+            }
+            save_reap_cursor(cursor, next)
+        });
+        let deadline = Instant::now() + Duration::from_secs(10);
+        reclaim(root, &APPLY, deadline, &mut outcome);
+        let named_damage = render_summary(&outcome, false).contains("0.toml");
+        (owned.is_dir(), orphan.is_dir(), named_damage)
+    });
+    assert_eq!(observed, [(true, false, false), (true, true, true)]);
+}

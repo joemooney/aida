@@ -980,6 +980,17 @@ pub(crate) fn scan_reapable_with(
     report
 }
 
+// trace:BUG-2860 | ai:codex
+fn clone_path(lease: &SessionLease) -> Option<&std::path::Path> {
+    (lease.tree_kind == crate::seat_clone::TreeKind::Clone
+        || crate::seat_clone::seat_clone_root(&lease.worktree_path).is_some())
+    .then_some(&lease.worktree_path)
+}
+
+pub(crate) fn clone_cache_name(lease: &SessionLease) -> Option<std::ffi::OsString> {
+    Some(clone_path(lease)?.file_name()?.to_owned())
+}
+
 // trace:BUG-2710 | ai:codex
 fn lease_scanner<'a>(
     project_root: &'a std::path::Path,
@@ -1054,10 +1065,8 @@ fn lease_scanner<'a>(
         // Legacy MCP leases may default to Worktree for a physical clone.
         // trace:BUG-2473 | ai:codex
         // trace:TASK-2053 | ai:claude
-        if lease.tree_kind == crate::seat_clone::TreeKind::Clone
-            || crate::seat_clone::seat_clone_root(&lease.worktree_path).is_some()
-        {
-            if let Some(name) = lease.worktree_path.file_name() {
+        if let Some(path) = clone_path(lease) {
+            if let Some(name) = path.file_name() {
                 report.clone_cache_names.insert(name.to_owned());
             }
             let row = scan_clone_lease(project_root, lease, spec_finished, &live, &active, now);
@@ -2599,6 +2608,18 @@ fn short_id(id: &str) -> &str {
     &id[..id.len().min(8)]
 }
 
+// trace:BUG-2860 | ai:codex
+pub(crate) enum ReapCursor<'a> {
+    Shift(Option<&'a str>),
+    Hygiene(Option<&'a str>, fn(usize, usize) -> usize),
+}
+
+impl<'a> From<Option<&'a str>> for ReapCursor<'a> {
+    fn from(id: Option<&'a str>) -> Self {
+        Self::Shift(id)
+    }
+}
+
 /// STORY-1218: the night-shift tick's reap — the same scan and the same
 /// per-lease reap as `aida session reap --yes`, returning the reaped count and
 /// printing nothing. A live process is never touched (the predicate requires
@@ -2606,9 +2627,9 @@ fn short_id(id: &str) -> &str {
 // trace:STORY-1218 | ai:claude
 // trace:BUG-2710 | ai:codex
 // trace:BUG-2667 | ai:codex
-pub(crate) fn reap_quiet(
+pub(crate) fn reap_quiet<'a>(
     project_root: &std::path::Path,
-    resume: Option<&str>,
+    resume: impl Into<ReapCursor<'a>>,
     expired: impl Fn() -> bool,
     checkpoint: impl FnMut(Option<&str>) -> bool,
 ) -> ReapProgress {
@@ -2617,14 +2638,18 @@ pub(crate) fn reap_quiet(
     })
 }
 
-fn reap_quiet_with(
+fn reap_quiet_with<'a>(
     project_root: &std::path::Path,
-    resume: Option<&str>,
+    resume: impl Into<ReapCursor<'a>>,
     expired: impl Fn() -> bool,
     mut checkpoint: impl FnMut(Option<&str>) -> bool,
     teardown: impl Fn(&std::path::Path, &SessionLease, Option<&str>) -> String,
     pr_terminal: impl Fn(u32) -> Option<bool>,
 ) -> ReapProgress {
+    let (resume, hygiene_start) = match resume.into() {
+        ReapCursor::Shift(id) => (id, None),
+        ReapCursor::Hygiene(id, start) => (id, Some(start)),
+    };
     let mut progress = ReapProgress {
         next_session: resume.map(str::to_owned),
         ..Default::default()
@@ -2634,7 +2659,11 @@ fn reap_quiet_with(
     }
     let _sweep = crate::forge_confirmation::Sweep::new();
     let started = Instant::now();
-    let _ = agent_registry::gc_dead_agents(project_root, false, None);
+    progress.agent_gc = Some(
+        agent_registry::gc_dead_agents(project_root, false, None)
+            .map(|r| r.removed_count())
+            .map_err(|e| format!("{e:#}")),
+    );
     progress.finish("gc", started);
     if expired() {
         return progress;
@@ -2643,6 +2672,16 @@ fn reap_quiet_with(
     let mut leases = list_leases(project_root);
     leases.sort_by(|a, b| a.id.cmp(&b.id));
     let start = resume.map_or(0, |id| leases.partition_point(|l| l.id.as_str() < id));
+    let start = hygiene_start.map_or(start, |select| select(start, leases.len()));
+    progress.started_at_first = start == 0;
+    let protect_caches = hygiene_start.is_some() && progress.started_at_first;
+    let read = |id: &str, progress: &mut ReapProgress| {
+        let lease = leases::read_exact_lease(project_root, id).ok().flatten()?;
+        if protect_caches {
+            progress.observed_leases.push(lease.clone());
+        }
+        Some(lease)
+    };
     let mut scan = None;
     // The unbounded pass checks for gone trees before any session teardown.
     // A sibling lease must still pass classification if we remove its tree.
@@ -2669,13 +2708,15 @@ fn reap_quiet_with(
         (!expired()).then_some(())
     };
     let visit = |listed: &SessionLease, progress: &mut ReapProgress| {
-        let Ok(Some(lease)) = leases::read_exact_lease(project_root, &listed.id) else {
+        let Some(lease) = read(&listed.id, progress) else {
             return Some(false);
         };
         if !expired() && initially_missing.contains(&lease.worktree_path) && {
             admit(Some(&lease.id), progress)?;
             progress.time("teardown", || release_gone(&lease))
         } {
+            let outcome = "reaped — its worktree is gone, owner exited";
+            progress.outcomes.push((lease.id, outcome.into()));
             return Some(true);
         }
         if expired() {
@@ -2704,7 +2745,7 @@ fn reap_quiet_with(
                     break;
                 }
                 if classified.insert(sibling.id.clone()) {
-                    if let Ok(Some(current)) = leases::read_exact_lease(project_root, &sibling.id) {
+                    if let Some(current) = read(&sibling.id, progress) {
                         admit(next, progress)?;
                         classify(&current, &mut report);
                         if expired() {
@@ -2713,6 +2754,10 @@ fn reap_quiet_with(
                     }
                 }
             }
+            if protect_caches {
+                progress.clone_cache_names.extend(report.clone_cache_names);
+            }
+            progress.skipped.extend(report.skipped);
             reapable.extend(
                 report
                     .reapable
@@ -2727,20 +2772,28 @@ fn reap_quiet_with(
         let Some(tip) = reapable.remove(&lease.id) else {
             return Some(false);
         };
-        let Ok(Some(current)) = leases::read_exact_lease(project_root, &lease.id) else {
+        let Some(current) = read(&lease.id, progress) else {
             return Some(false);
         };
         progress.next_session = Some(listed.id.clone());
         admit(Some(&current.id), progress).map(|()| {
-            progress
-                .time("teardown", || {
-                    teardown(project_root, &current, tip.as_deref())
-                })
-                .starts_with("reaped")
+            let outcome = progress.time("teardown", || {
+                teardown(project_root, &current, tip.as_deref())
+            });
+            let reaped = outcome.starts_with("reaped");
+            progress.outcomes.push((current.id, outcome));
+            reaped
         })
     };
     visit_sessions(&leases[start..], &mut progress, expired, visit);
-    if progress.next_session.is_none() && checkpoint(None) && !expired() {
+    let visited = &leases[start..start + progress.visited];
+    let was_visited = |id: &str| visited.binary_search_by(|l| l.id.as_str().cmp(id)).is_ok();
+    progress.skipped.retain(|row| was_visited(&row.session));
+    if progress.reached_end && protect_caches {
+        progress.observed_leases.extend(leases);
+    }
+    if progress.next_session.is_none() && hygiene_start.is_none() && checkpoint(None) && !expired()
+    {
         let started = Instant::now();
         for pin in crate::seat_clone::orphan_pins(project_root)
             .iter()
@@ -2758,6 +2811,13 @@ pub(crate) struct ReapProgress {
     pub visited: usize,
     pub reaped: usize,
     pub next_session: Option<String>,
+    pub started_at_first: bool,
+    pub reached_end: bool,
+    pub agent_gc: Option<Result<usize, String>>,
+    pub outcomes: Vec<(String, String)>,
+    pub skipped: Vec<ReapRow>,
+    pub clone_cache_names: HashSet<std::ffi::OsString>,
+    pub observed_leases: Vec<SessionLease>,
     pub(crate) sub_phases: Vec<(&'static str, std::time::Duration)>,
 }
 
@@ -2793,6 +2853,7 @@ fn visit_sessions(
         progress.visited += 1;
     }
     progress.next_session = None;
+    progress.reached_end = true;
 }
 
 /// What one quiet reap did: the agent-registry GC (removed count, or why it
