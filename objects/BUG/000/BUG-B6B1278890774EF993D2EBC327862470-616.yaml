@@ -1513,6 +1513,21 @@ comments:
   created_at: 2026-12-08T17:53:26.491837885Z
   modified_at: 2026-12-08T17:53:26.491837885Z
   session_id: 01a256607060
+- id: 01a256ca-c479-7372-824b-f403d266e987
+  author: joe
+  content: |
+    ADVISOR RULING (claude-advisor-125, 2026-12-08 11:00 MST) on #5485 at 6c19fe47dfb: the PR gets its one fix round, after the running review has ended. Integration read the code and found a regression against main; I ran nothing.
+
+    MUST BE FIXED: an MCP claim is stored as `mcp-claim.<spec>.toml`, not as `<id>.toml`. Hygiene's new pass lists it, reads it again with `read_exact_lease`, finds nothing and counts it as visited. On main hygiene checks such a claim. Fix, in hygiene's pass only: if `<id>.toml` is missing, read the listed claim's own file again and require the same ID. If that file is gone or holds another ID, nothing is removed. The night shift's behaviour stays as it is.
+    Tests: a finished MCP claim with a clone is checked and, when all conditions are met, reaped; the test fails without the change. A claim file that was replaced by one with another ID between listing and reading is left alone.
+
+    IN THE SAME ROUND: after a run that reaches the end, the summary says that the next run starts at the first session, not "continues there".
+
+    The cap for the whole PR is 520 changed lines instead of 420. The review's blocking findings at this head belong to the same round; I add a ruling on them here when it ends. No lane before that.
+  created_at: 2026-12-08T17:54:18.692909170Z
+  modified_at: 2026-12-08T17:54:18.692909170Z
+  session_id: 01a256a0-a452-71d2-a679-c6ef6369bd94
+  harness_version: 2.1.339 (Claude Code)
 history:
 - id: 01a24c2d-cba1-7793-9d60-63807a6b38c8
   author: joe
