@@ -21,7 +21,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T14:44:33.348417873Z
-modified_at: 2026-12-08T03:04:11.539956082Z
+modified_at: 2026-12-08T03:14:34.181322089Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:243ddbb9
@@ -511,6 +511,22 @@ comments:
   created_at: 2026-12-08T03:04:11.539956082Z
   modified_at: 2026-12-08T03:04:11.539956082Z
   session_id: 01a25389-96c4-7632-bbab-11c3ec18e315
+  harness_version: 2.1.339 (Claude Code)
+- id: 01a253a5-572c-7f53-ba5d-67eb9d12c364
+  author: joe
+  content: |-
+    ADVISOR RULING for TASK-HOME-2145 (TASK-4348) slice 2, on the review of #5408 at 060f8c2850f (advisor seat, 2026-12-07 20:20 MST). The review found no folder that main would keep and this PR removes.
+
+    ACCEPTED: if the path of the main checkout contains a line break, dismissing a worktree is refused with "Could not resolve the main checkout", while main dismisses it. Reason: it fails on the safe side, nothing is deleted, the message names the cause, `git worktree remove` still works by hand, and no checkout of this project has such a path. Git versions before 2.36 offer no form of the list without this problem. It stays a note on the task.
+
+    The three deferred findings stay notes on the task, as the review says; main has the same gaps.
+
+    No further fix round. What still blocks: a folder that main would keep and this PR removes; a protected folder that the new check lets through, outside the named notes; a removal with another target or root than on main.
+
+    This PR changes code that deletes folders, so it is merged only with an approval of an independent review at this head. A new review judges it by this ruling.
+  created_at: 2026-12-08T03:14:34.181322089Z
+  modified_at: 2026-12-08T03:14:34.181322089Z
+  session_id: 01a25372-48bb-7143-a737-3e2f382ed60e
   harness_version: 2.1.339 (Claude Code)
 history:
 - id: 01a250f8-a8e9-7881-9cc7-0491664ab6da
