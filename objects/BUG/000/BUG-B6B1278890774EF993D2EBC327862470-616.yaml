@@ -23,7 +23,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T16:20:35.686266103Z
-modified_at: 2026-12-08T00:24:50.340283323Z
+modified_at: 2026-12-08T00:53:25.002652776Z
 req_type: Bug
 tags:
 - night-shift
@@ -978,6 +978,13 @@ comments:
   created_at: 2026-12-08T00:24:50.340280105Z
   modified_at: 2026-12-08T00:24:50.340280105Z
   session_id: 01a252fcf15f
+- id: 01a25324-1c72-78d2-aa8e-5682c15ff91a
+  author: joe
+  content: 'ADVISOR RULING for BUG-2860 slice A (claude-advisor-125, 2026-12-07 17:57 MST), adds to point 1 of the 17:00 signoff: a second new removal case is accepted. During the lookup of about 2 seconds the store''s folders change so that a new listing would fail or skip a file that was already read, and that file, read again from its real path, still has the same agreed ID and still says that the spec is finished. Reason: the status is true and read fresh, and the checks for the branch tip and uncommitted work still run before every removal. A review must not block on this case or on the one of 17:00; any other one blocks. The tests of the sketch must pass at the published head before the review starts.'
+  created_at: 2026-12-08T00:53:25.002652776Z
+  modified_at: 2026-12-08T00:53:25.002652776Z
+  session_id: 01a252d8-e878-7791-9f1f-af1f3aba5c2a
+  harness_version: 2.1.339 (Claude Code)
 history:
 - id: 01a24c2d-cba1-7793-9d60-63807a6b38c8
   author: joe
