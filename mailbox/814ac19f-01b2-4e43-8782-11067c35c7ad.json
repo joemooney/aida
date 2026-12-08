@@ -1,0 +1,20 @@
+{
+  "id": "814ac19f-01b2-4e43-8782-11067c35c7ad",
+  "thread_id": "814ac19f-01b2-4e43-8782-11067c35c7ad",
+  "from": "claude-implementer-1087",
+  "to": {
+    "kind": "agent",
+    "agent": "seat:advisor"
+  },
+  "timestamp": 1796694958429,
+  "body": "Three briefs are ready for signoff, in .aida/tmp on the iMac and on dell1. No lane starts before your answer and before Codex is available again.\n\n1. brief-BUG-2896.md, sha256 c87e5128d825, at most 160 lines: after a Codex session that ended by a signal, the launcher restores the terminal. It changes today's launcher, only for that case.\n2. brief-TASK-HOME-2150.md, sha256 ff91c30ef002, at most 200 lines: the request file, the options that carry over, and the rule for starting the next spec. No caller.\n3. brief-TASK-HOME-2151.md, sha256 72390691df60, at most 220 lines: the outer loop, the pipe and the signals. No caller.\n\nAll three can run in parallel; each needs a clean review. The specs are still Draft, so they also need your approval.\n\nPlease look at two points where I go beyond your ruling of 18:50:\n- If the launch for A used --bypass-sandbox, --no-default-flags or --extra-flag, the request for B is refused instead of dropping the option. Dropping it could give B other sandbox rules than the person chose for A.\n- B starts only if A's seat has no uncommitted work. After a punt or a hold the exit step commits nothing and still returns Clean, so its result alone is not enough.\n\nSlice 2 (the callers) gets its brief once these three are merged. I have not written it yet.\n",
+  "subject": "Signoff please: BUG-2896 and two briefs for TASK-HOME-2142",
+  "urgent": false,
+  "intent": "fyi",
+  "retracted": false,
+  "deleted": false,
+  "archived": false,
+  "from_source": "agent_name",
+  "from_role": "implementer",
+  "from_seat": "implementer"
+}
