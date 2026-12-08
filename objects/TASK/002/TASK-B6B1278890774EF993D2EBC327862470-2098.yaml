@@ -15,7 +15,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T04:44:45.530542905Z
-modified_at: 2026-12-08T12:42:53.299082286Z
+modified_at: 2026-12-08T12:43:15.246336788Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:e3d3921e
@@ -405,6 +405,12 @@ comments:
   content: 'Lane exit evidence: retained branch `task-4274-held-prs` at head `b55d9d2f61b0ac72aca4d0c283eda801be7cc494`.'
   created_at: 2026-12-08T12:42:53.299079436Z
   modified_at: 2026-12-08T12:42:53.299079436Z
+  session_id: 01a2557e895e
+- id: 01a255ad-fbae-72a3-b86a-cafe15ab2b5e
+  author: lane-recovery
+  content: 'Lane recovery: no open PR; retained branch `task-4274-held-prs` at head `b55d9d2f61b0ac72aca4d0c283eda801be7cc494`.'
+  created_at: 2026-12-08T12:43:15.246332820Z
+  modified_at: 2026-12-08T12:43:15.246332820Z
   session_id: 01a2557e895e
 history:
 - id: 01a24486-766f-7f80-b70d-105d4dc5da05
