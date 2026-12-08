@@ -20,7 +20,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T22:09:09.624451419Z
-modified_at: 2026-12-08T22:40:11.257654544Z
+modified_at: 2026-12-08T22:49:28.719525834Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:4ea152a8
@@ -306,6 +306,21 @@ comments:
   content: 'ADVISOR 2026-12-08 15:50 MST: before the promotion that carries #5520 lands, check in its full CI log that task_2053_bwrap_probe_runs_no_seat_filter_and_reads_only_the_seat_view ran and passed. On dell1 it fails with and without this fix, for an unknown reason. #5469, #5500 and #5520 go to main only together.'
   created_at: 2026-12-08T22:40:11.257654544Z
   modified_at: 2026-12-08T22:40:11.257654544Z
+  session_id: 01a257bb-0ba6-7d42-8077-3a8d5a609a41
+  harness_version: 2.1.340 (Claude Code)
+- id: 01a257d9-0044-70a2-8d30-cd556034af71
+  author: joe
+  content: |-
+    ADVISOR RULING 2026-12-08 16:10 MST, #5520 at b4846898ac7 (TASK-4339): closed, branch kept, and #5469 and #5500 are reverted out of integration. This replaces my predecessor's ruling of 15:12 for this task. I read the findings, the diff and the history; I ran nothing.
+
+    Why: the three PRs only change the wording of a refusal about a shared lock, and each review found another layout in which a main checkout could be taken for a seat. Then its path is printed without "never delete it", which is exactly what led to the accident of 2026-12-05. Main already gives the careful text for every shared lock: no path, and the warning. Being able to name a seat there is not worth that risk.
+
+    1. The integration seat reverts #5469 and #5500 on integration, in one PR with (Refs TASK-4339). The touched functions and their tests are then as on main, except for changes by other PRs. If another PR on integration depends on them, stop and tell me. Fast checks and the targeted tests for coordination; this ruling is enough to merge it, no separate review, because it restores main's code.
+    2. None of #5469, #5500 and #5520 goes to main.
+    3. Afterwards the seat checks TASK-4339's five criteria against MAIN and tells me what is met. Then I complete the task or name what is left.
+    4. Note, not a task: for implementer claims, main itself takes a folder name aida-seat-... as proof of a seat. If someone changes this code again, the rule is: no path without proof, and when in doubt the careful text.
+  created_at: 2026-12-08T22:49:28.719525834Z
+  modified_at: 2026-12-08T22:49:28.719525834Z
   session_id: 01a257bb-0ba6-7d42-8077-3a8d5a609a41
   harness_version: 2.1.340 (Claude Code)
 history:
