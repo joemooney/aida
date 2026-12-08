@@ -1,0 +1,31 @@
+id: 01a25480-c97c-7a71-9f2d-e9527b2eb458
+spec_id: BUG-b6b1278890774ef993d2ebc327862470-632
+agreed_id: BUG-2901
+title: 'Review runner & UI: Accurate rejected-executable permission diagnostics and retain SARIF agent for UI proposals/explanations'
+description: |
+  ## Problem
+  Two field-reported defects from running `aida review prepare --run-review --agent codex` and reviewing in `aida review ui`:
+  1. When `review_runner` rejects an executable or ancestor directory on permission/ownership checks, diagnostics do not always accurately report the failing path, octal mode, and owner UID (e.g. on shared enterprise tool installs).
+  2. In `aida review ui`, **Propose Fix** and **Explain** (`review_ui.rs`) check only `self.agent_flag` (CLI `--agent` passed to `aida review ui`) and ignore the agent recorded in the loaded SARIF report (`runs[0].tool.driver.name` / `aidaTelemetry.agent`), silently falling back to Claude when a review was run with `--agent codex`.
+
+  ## Acceptance Criteria
+  1. Rejected runner executable/ancestor checks report the exact failing path, octal mode (`0o...`), and owner/effective UID accurately.
+  2. When `aida review ui` is launched without an explicit `--agent`, Propose Fix and Explain default to the agent recorded in the active SARIF run (falling back to Claude only when absent/unknown); explicit `--agent` still overrides.
+  3. Unit tests cover both permission-diagnostic formatting and SARIF-recorded agent retention.
+status: Draft
+priority: High
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-08T07:14:16.059998989Z
+modified_at: 2026-12-08T07:14:16.059998989Z
+req_type: Bug
+tags:
+- area:review-runner
+- area:review-workbench
+filed_at:
+  code_sha: edba0da2b39146b6451e1505bc1c620ec54d4a81
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: edba0da2b39
+  vendor: antigravity
