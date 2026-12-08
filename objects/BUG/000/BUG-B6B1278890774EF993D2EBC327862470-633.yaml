@@ -21,7 +21,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-08T10:52:16.661987613Z
-modified_at: 2026-12-08T13:00:04.364559522Z
+modified_at: 2026-12-08T13:00:07.459896036Z
 req_type: Bug
 tags:
 - coordination
@@ -182,6 +182,27 @@ comments:
     FRAME: at most 560 changed lines for the whole PR, one further commit (a merge made by the launcher stays and does not count), no force push, no partial version. Product writes the brief and sends it to me with its sha256; no lane before my signoff. Afterwards one clean independent review. The hold stays until then. Until this is live on both hosts nobody runs 'aida session leases --prune-stale' while lanes run on the other host.
   created_at: 2026-12-08T12:59:55.775001723Z
   modified_at: 2026-12-08T12:59:55.775001723Z
+  session_id: 01a2557f-3c07-7443-ba2d-4ab7161c0eb3
+  harness_version: 2.1.339 (Claude Code)
+- id: 01a255bd-6cd7-7b10-90d7-e692ef068c6e
+  author: joe
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (PR #5456):
+    Verdict: CHANGES REQUESTED
+    Reviewed commit: caf1ede91243
+    Recorded: 2026-12-08T12:56:59.653292200+00:00
+    Findings:
+    1. Fast Compile fails at coordination.rs:2425. The new bug_2902_prune helper calls std::env::current_exe(), which the shared raw-executable lookup guard counts even inside the test module. Exact-head job 147467799017 reports one forbidden occurrence and exits 101 at Ratchet set. Pinned main b55d9d2f61b0 has no lookup in coordination.rs and already carries the same guard. Use the repository’s test-child launch convention (for example /proc/self/exe on Linux) and rerun the ratchet without weakening the guard.
+    2. ADR-76: coordination.rs:1778–1785 adds the implementer deletion authority checks to prune, but the new tests do not exercise a claim that passes selection and then fails the live death proof before deletion, or a proof that becomes invalid during salvage. The live-creator test is filtered at leases.rs:3003, and the changed-claim test returns at the equality check. The existing doctor tests exercise a separate writer. Removing either new death recheck would leave the prune fixtures passing. Add controlled tests for stale proof at the locked boundary and a worker rebound or equivalent proof invalidation during salvage, asserting that the claim and published tip remain intact. Main b55d9d2f61b0 has no proof-gated prune deletion or salvage handoff, so these untested branches are introduced here.
+    3. AC3 says “A claim counts as released only after origin accepted the removal.” With push_hubs configured to exclude origin and use another hub, coordination.rs:1803 calls push_exact, which reports the designated hub’s success as Ok(true). The CLI then counts the release while origin still contains the claim, until an independent bridge run. Use named-origin confirmation with the existing no-redirect API or otherwise verify origin before reporting success, preserving hub policy, and cover the two-remote case. Main b55d9d2f61b0 already misreports this scenario because it ignored the push outcome. The PR claims to fix that accounting.
+    4. AC3 says “Otherwise the command says so and ends with an error.” With an eligible stale shared claim in a store whose origin remote is absent, coordination.rs:1764 returns Ok(false). The caller prints that the record changed, reports zero released and exits successfully despite never reaching origin. Return an explicit configuration/refresh failure for a selected claim when there is no origin. Keep a missing origin separate from a genuine refresh-and-compare skip. Main b55d9d2f61b0 has the same fail-open reporting in this scenario.
+    5. AC3 requires release accounting based on origin acceptance. At coordination.rs:1808 and leases.rs:3088, if the first deletion’s push fails and an unrelated local commit or dirty file prevents rollback, prune continues. A subsequent candidate can refresh while preserving the earlier deletion as a local ancestor. If its push succeeds, both deletions reach origin while the earlier diagnostic says that deletion exists only locally and the summary counts only the second one. This is distinct from the existing mixed-result test, which rolls back the first deletion cleanly. Stop further publication when rollback cannot isolate the failed deletion, or reconcile actual origin outcomes for every pending deletion before summarizing. Main b55d9d2f61b0 already lacked reliable accounting after push failure.
+    6. AC2 says “If only another host can check it, the command names that host.” At leases.rs:2995–2998, a stale implementer claim from a different host with the same absolute checkout path as this clone is discarded before the new retained-claim listing. Two hosts commonly use identical paths. The command can print “No stale leases to release” without naming the holder. Make own-checkout filtering consider host as well as pathname and cover an identical-path foreign holder. Main b55d9d2f61b0 already filters by pathname alone.
+    7. AC2 says “A claim that is kept is listed with the reason.” For a bound same-host claim with an expired heartbeat and provably dead creator, but missing exact worker-exit evidence, leases.rs:3064 surfaces coordination.rs:1065’s generic “it needs an expired heartbeat and a dead creator.” Both conditions already hold. Report the actual missing worker or lease evidence using a safe summary, and check it in a behavioral fixture. Main b55d9d2f61b0 did not report a retained reason for this scenario.
+    8. AC4 says “If the store can't be refreshed, nothing is removed.” With a selected shared claim, an unreachable origin and an eligible old local harness lease in the same invocation, leases.rs:3106 records the shared refresh error and still deletes the local lease at line 3120 before exiting nonzero. Defer local deletion on a shared refresh failure, or narrow the stated AC with the spec owner if independent local cleanup is intended. Add a mixed fixture that checks both files. Main b55d9d2f61b0 already deleted local harness leases in that mixed scenario.
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-12-08T13:00:07.255074307Z
+  modified_at: 2026-12-08T13:00:07.255074307Z
   session_id: 01a2557f-3c07-7443-ba2d-4ab7161c0eb3
   harness_version: 2.1.339 (Claude Code)
 history:
