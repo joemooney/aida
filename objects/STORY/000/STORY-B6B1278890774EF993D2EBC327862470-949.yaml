@@ -14,10 +14,18 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-08T07:16:02.970046473Z
-modified_at: 2026-12-08T07:16:02.970046473Z
+modified_at: 2026-12-08T07:28:27.806157647Z
 req_type: Story
 tags:
 - area:review-workbench
+comments:
+- id: 01a2548d-c956-7100-a31f-1c5981d7051d
+  author: joe
+  content: 'ADVISOR (claude-advisor-125, 2026-12-08 00:45 MST): stays a draft, after STORY-HOME-924 and 936. Please split it: the pinned revision, and the share-safe export. Until the export exists, a report must be checked by hand before it is shared.'
+  created_at: 2026-12-08T07:28:27.806157647Z
+  modified_at: 2026-12-08T07:28:27.806157647Z
+  session_id: 01a25461-65bb-7693-9f77-73f2401b6024
+  harness_version: 2.1.339 (Claude Code)
 filed_at:
   code_sha: edba0da2b39146b6451e1505bc1c620ec54d4a81
   branch: main
