@@ -4,6 +4,11 @@ use crate::forge::{emergency_land::Client, ForgeKind};
 use crate::gate::{
     kernel_deps::{DEPUTY_JOB_ENV, DEPUTY_SHELL_JOB_ENV},
     ledger::{self, ChangeForge, ChangeKey},
+    review_verdict::{
+        checked_legacy_verdict, disposition_verdict, list_verdict_directory,
+        open_verdict_directory, parse_recorded_verdict, read_verdict_body, same_reviewed_sha,
+        verdict_archive_dir, verdict_path, SHA_KEYS,
+    },
 };
 use crate::merge_hold::{HOLD_CLEARED_LABEL, HOLD_LABEL, HOLD_RECORDED_LABEL};
 use anyhow::{bail, ensure, Context, Result};
@@ -140,25 +145,139 @@ impl<F: Forge> Drop for Restore<'_, F> {
 }
 
 // trace:TASK-4274 | ai:codex
-fn local_restriction(root: &Path, change: ChangeKey) -> Result<Option<String>> {
-    let root = ledger::store_root(root).context("cannot resolve hold ledger")?;
-    let read = |key| {
-        ledger::checked::read_change_events(&root, key, &mut Default::default())
-            .map_err(|error| anyhow::anyhow!("cannot read hold ledger: {error}"))
+fn local_restriction(root: &Path, change: ChangeKey, head: &str) -> Result<Option<String>> {
+    let root = ledger::store_root(root)
+        .with_context(|| format!("cannot resolve hold ledger at {}", root.display()))?;
+    let read = |key: ChangeKey| {
+        ledger::checked::read_change_events(&root, key, &mut Default::default()).map_err(|error| {
+            let path = ledger::ledger_dir(&root).join(format!("{}.jsonl", key.as_key()));
+            anyhow::anyhow!("cannot read hold ledger {}: {error}", path.display())
+        })
     };
     let events = read(change)?;
     // Local hold placement still uses PR keys on both forges.
     let pr = ChangeKey::pr(change.number);
     let hold_events = if change == pr { None } else { Some(read(pr)?) };
-    match std::fs::symlink_metadata(ledger::legacy::hold_marker_path(&root, change.number)) {
-        Ok(meta) => ensure!(meta.is_file(), "cannot read non-regular merge-hold marker"),
-        Err(error) if error.kind() == std::io::ErrorKind::NotFound => (),
-        Err(error) => return Err(error).context("cannot read merge-hold marker"),
-    }
-    Ok((ledger::hold::fold(&events).open.is_some()
+    let marker = ledger::legacy::hold_marker_path(&root, change.number);
+    check_hold_marker(&marker)
+        .with_context(|| format!("cannot read merge-hold marker {}", marker.display()))?;
+    if ledger::hold::fold(&events).open.is_some()
         || hold_events.is_some_and(|events| ledger::hold::fold(&events).open.is_some())
-        || crate::gate::merge_hold_core::read_hold(&root, change.number).is_some())
-    .then(|| "local merge hold".into()))
+        || crate::gate::merge_hold_core::read_hold(&root, change.number).is_some()
+    {
+        return Ok(Some("local merge hold".into()));
+    }
+
+    let short: String = head.chars().take(12).collect();
+    let refusal = || format!("review refusal at {short}");
+    let mut seen = std::collections::HashSet::new();
+    let verdicts = ledger::project::change_verdict_events(events, &change.as_key());
+    for event in verdicts.into_iter().rev() {
+        if !event
+            .head
+            .as_deref()
+            .is_some_and(|sha| same_reviewed_sha(sha, head))
+        {
+            continue;
+        }
+        let key = event
+            .spec_key
+            .map(|key| key.0.to_string())
+            .or_else(|| event.spec.as_deref().map(str::to_ascii_uppercase));
+        if seen.insert(key) && !disposition_verdict(event.verdict_record().unwrap()).approves() {
+            return Ok(Some(refusal()));
+        }
+    }
+    let mut refused = false;
+    for key in std::iter::once(change).chain((change != pr).then_some(pr)) {
+        match verdict_files_refuse(&root, &key.as_key(), head) {
+            Ok(value) => refused |= value,
+            Err(error) => {
+                return Ok(Some(format!(
+                    "cannot read local verdict files or they contradict: {error:#}"
+                )));
+            }
+        }
+    }
+    Ok(refused.then(refusal))
+}
+
+fn check_hold_marker(path: &Path) -> Result<()> {
+    use std::{io::Read, os::unix::fs::OpenOptionsExt};
+    let mut file = match std::fs::OpenOptions::new()
+        .read(true)
+        .custom_flags(libc::O_NOFOLLOW | libc::O_NONBLOCK)
+        .open(path)
+    {
+        Ok(file) => file,
+        Err(error) if error.kind() == std::io::ErrorKind::NotFound => return Ok(()),
+        Err(error) => return Err(error.into()),
+    };
+    ensure!(file.metadata()?.is_file(), "non-regular merge-hold marker");
+    file.read_to_string(&mut String::new())?;
+    Ok(())
+}
+
+fn verdict_files_refuse(root: &Path, key: &str, head: &str) -> Result<bool> {
+    let path = verdict_path(root, key);
+    let current = checked_legacy_verdict(root, key).with_context(|| path.display().to_string());
+    let archive = verdict_archive_dir(&path).context("invalid verdict archive path")?;
+    let archived =
+        archived_verdicts_refuse(&archive, head).with_context(|| archive.display().to_string());
+    Ok(current?.is_some_and(|v| {
+        !v.kind.approves()
+            && v.reviewed_sha
+                .as_ref()
+                .is_none_or(|sha| same_reviewed_sha(sha, head))
+    }) | archived?)
+}
+
+fn archived_verdicts_refuse(dir: &Path, head: &str) -> Result<bool> {
+    use std::os::unix::fs::MetadataExt;
+    let anchor = match open_verdict_directory(dir) {
+        Ok(anchor) => anchor,
+        Err(error) if error.kind() == std::io::ErrorKind::NotFound => return Ok(false),
+        Err(error) => return Err(error.into()),
+    };
+    let mut refused = false;
+    for name in list_verdict_directory(&anchor, usize::MAX)? {
+        let path = Path::new(&name);
+        if path.extension().is_none_or(|ext| ext != "json") {
+            continue;
+        }
+        let name_matches = path
+            .file_stem()
+            .and_then(|stem| stem.to_str())
+            .is_some_and(|sha| same_reviewed_sha(sha, head));
+        let body = read_verdict_body(dir.join(path)).ok();
+        let verdict = body.as_deref().and_then(parse_recorded_verdict);
+        let content_matches = verdict
+            .as_ref()
+            .and_then(|v| v.reviewed_sha.as_deref())
+            .is_some_and(|sha| same_reviewed_sha(sha, head));
+        let malformed_match = verdict.is_none()
+            && body.is_some_and(|body| {
+                let value: Value = serde_json::from_str(&body).unwrap_or_default();
+                let sha = |key: &&str| value[key].as_str().filter(|sha| !sha.trim().is_empty());
+                value["unverifiable"] != true
+                    && SHA_KEYS
+                        .iter()
+                        .find_map(sha)
+                        .is_some_and(|sha| same_reviewed_sha(sha, head))
+            });
+        ensure!(
+            name_matches == content_matches && !malformed_match,
+            "invalid entry {name:?}"
+        );
+        refused |= name_matches && verdict.is_some_and(|v| !v.kind.approves());
+    }
+    let original = anchor.metadata()?;
+    let current = open_verdict_directory(dir)?.metadata()?;
+    ensure!(
+        (original.dev(), original.ino()) == (current.dev(), current.ino()),
+        "archive directory replaced"
+    );
+    Ok(refused)
 }
 
 fn label_restriction(
@@ -208,6 +327,7 @@ pub(crate) enum EvidenceError {
     Interrupted(anyhow::Error),
     Unreadable(anyhow::Error),
     InvalidPin(anyhow::Error),
+    LocalHold(anyhow::Error),
 }
 
 fn evidence_remaining(deadline: Instant, interrupted: bool) -> Result<Duration, EvidenceError> {
@@ -280,16 +400,22 @@ impl Admission<'_> {
         let (root, change) = (self.root.to_owned(), self.change);
         #[cfg(test)]
         let before_local = self.before_local.take();
+        let head = pr["headRefOid"].as_str().unwrap().to_owned();
         let read = move |_| {
             #[cfg(test)]
             if let Some(before_local) = before_local {
                 before_local();
             }
-            Ok(local_restriction(&root, change)
-                .unwrap_or_else(|error| Some(format!("hold read failed: {error:#}"))))
+            Ok(local_restriction(&root, change, &head))
         };
         let local = wait_for_evidence(deadline, || forge.interrupted(), read)?;
-        let live = forge.live(scope, change.number, deadline)?;
+        let local = local.map_err(|error| EvidenceError::LocalHold(anyhow::anyhow!(
+            "hold read failed: {error:#}. Follow any repair command shown. Otherwise, restore or move away the unreadable file, then check the PR's holds before retrying."
+        )));
+        let live = match forge.live(scope, change.number, deadline) {
+            Err(error) => return Err(local.err().unwrap_or(error)),
+            Ok(live) => live,
+        };
         for (field, name) in [("baseRefName", "target"), ("headRefOid", "head")] {
             let pin = live[field].as_str().filter(|value| !value.is_empty());
             let result = match pin {
@@ -305,7 +431,9 @@ impl Admission<'_> {
             #[cfg(test)]
             self.label_delay,
         );
-        evidence_remaining(deadline, forge.interrupted())?;
+        let budget = evidence_remaining(deadline, forge.interrupted());
+        let local = local?;
+        budget?;
         let labels = labels.map_err(EvidenceError::Unreadable)?;
         self.reason = local.or(labels).or(self.reason.take());
         Ok(())
@@ -321,9 +449,11 @@ impl Admission<'_> {
         confirm: impl FnOnce(Option<&str>) -> Result<String>,
     ) -> Result<()> {
         match self.read_evidence(forge, scope, pr) {
-            Err(EvidenceError::InvalidPin(error) | EvidenceError::Interrupted(error)) => {
-                return Err(error)
-            }
+            Err(
+                EvidenceError::InvalidPin(error)
+                | EvidenceError::Interrupted(error)
+                | EvidenceError::LocalHold(error),
+            ) => return Err(error),
             Err(EvidenceError::Unreadable(error)) => self.reason = Some(format!("{error:#}")),
             Ok(()) => (),
         }
@@ -337,7 +467,7 @@ impl Admission<'_> {
                 self.confirmed = true;
             }
         } else {
-            println!("Unrestricted: no local hold and no hold label on the forge.");
+            println!("Unrestricted: no local hold, local review refusal or forge hold label.");
         }
         Ok(())
     }
@@ -375,7 +505,9 @@ fn land<F: Forge>(
                     admission.reason.get_or_insert_with(|| format!("{error:#}"));
                     error
                 }
-                EvidenceError::InvalidPin(error) | EvidenceError::Interrupted(error) => error,
+                EvidenceError::InvalidPin(error)
+                | EvidenceError::Interrupted(error)
+                | EvidenceError::LocalHold(error) => error,
             })?;
         if let Some(reason) = &admission.reason {
             ensure!(admission.confirmed, "{reason}. {TERMINAL_HELP}");
@@ -1307,6 +1439,7 @@ mod tests {
         live_delay: Duration,
         late_field: Option<&'static str>,
         late_hold: Option<std::path::PathBuf>,
+        after_lift: Option<Box<dyn FnOnce() -> Result<()>>>,
     }
     impl Forge for Fake {
         fn api(&mut self, method: &str, endpoint: &str) -> Result<Value> {
@@ -1358,6 +1491,9 @@ mod tests {
                 std::fs::write(path, "new hold")?;
             }
             self.api("DELETE", &format!("{scope}/enforce_admins"))?;
+            if let Some(edit) = self.after_lift.take() {
+                edit()?;
+            }
             Ok(())
         }
         fn restore_protection(&mut self, scope: &str) -> Result<()> {
@@ -1542,7 +1678,8 @@ mod tests {
             );
             assert!(fake.calls.is_empty(), "{case}");
             let denied = !refusal.is_empty() && !late;
-            assert_eq!(asked, usize::from(terminal || denied));
+            let local_error = matches!(case, "damaged" | "directory marker");
+            assert_eq!(asked, usize::from(terminal || (denied && !local_error)));
             if denied {
                 let error = admitted.unwrap_err().to_string();
                 assert!(error.contains(refusal), "{case}: {error}");
@@ -1568,6 +1705,258 @@ mod tests {
             }
         }
     }
+    const REVIEWED_HEAD: &str = "a123456789012345678901234567890123456789";
+    const OTHER_HEAD: &str = "b123456789012345678901234567890123456789";
+
+    fn write_evidence(path: &Path, body: &str) {
+        std::fs::create_dir_all(path.parent().unwrap()).unwrap();
+        std::fs::write(path, body).unwrap();
+    }
+
+    #[test]
+    fn pr_emergency_land_verdict_sources() {
+        let head = REVIEWED_HEAD;
+        let short = &head[..12];
+        let other = OTHER_HEAD;
+        let file = |kind, reviewed_sha: Option<&str>, pending, hour| {
+            json!({"verdict":kind,"sweep_pending":pending,"reviewed_sha":reviewed_sha,
+                "recorded_at":format!("2026-12-08T0{hour}:00:00Z")})
+            .to_string()
+        };
+        let refuse = file("request-changes", Some(head), false, 1);
+        let approve = file("approved", Some(head), false, 2);
+        let pending = file("approved", Some(head), true, 2);
+        let wrong = file("approved", Some(other), false, 3);
+        let no_sha = file("approved", None, false, 3);
+        let unknown = file("request-changes", None, false, 1);
+        let old = file("request-changes", Some(other), false, 1);
+        let refusal = "review refusal at a12345678901";
+        let damaged = "cannot read local verdict files";
+        let refused = [(head, refuse.as_str())];
+        let approved = [(head, approve.as_str())];
+        let rounds = [(head, refuse.as_str()), (head, approve.as_str())];
+        let conflict = [(head, refuse.as_str()), (short, wrong.as_str())];
+        let bad_record = json!({"reviewed_sha":head}).to_string();
+        let cases: &[(_, _, &[(&str, &str)], &[(&str, &str)], _)] = &[
+            ("ledger full", "", &[(head, &refuse)], &[], refusal),
+            ("ledger short", "", &[(short, &refuse)], &[], refusal),
+            ("ledger other", "", &[(other, &old)], &[], ""),
+            ("superseded", "", &rounds, &[], ""),
+            ("ledger provisional", "", &[(head, &pending)], &[], refusal),
+            ("ledger final", "", &[(head, &approve)], &[], ""),
+            ("current refusal", &refuse, &[], &[], refusal),
+            ("current damaged", "{", &[], &[], damaged),
+            ("current no hash", &unknown, &[], &[], refusal),
+            ("current final", &approve, &[], &[], ""),
+            ("current provisional", &pending, &[], &[], refusal),
+            ("current other", &old, &[], &[], ""),
+            ("archive refusal", "", &[], &[(head, &refuse)], refusal),
+            ("archive damaged", "", &[], &[(head, "{")], damaged),
+            ("archive wrong hash", "", &[], &[(head, &wrong)], damaged),
+            ("archive no hash", "", &[], &[(head, &no_sha)], damaged),
+            ("archive misnamed", "", &[], &[(other, &approve)], damaged),
+            ("missing verdict", "", &[], &[(other, &bad_record)], damaged),
+            ("other damage", "", &[], &[(other, "{")], ""),
+            ("archive provisional", "", &[], &[(head, &pending)], refusal),
+            ("archive final", "", &[], &[(head, &approve)], ""),
+            ("conflict", "", &[], &conflict, damaged),
+            ("archive + current", &approve, &[], &refused, refusal),
+            ("archive + ledger", "", &approved, &refused, refusal),
+            ("ledger + current", &approve, &refused, &[], refusal),
+            ("MR-7", &refuse, &[], &[], refusal),
+            ("PR-7 on GitLab", &refuse, &[], &[], refusal),
+        ];
+        for &(case, current, events, archive, expected) in cases {
+            let dir = tempfile::tempdir().unwrap();
+            let root = dir.path();
+            let change = ChangeKey::parse(if case.contains("GitLab") || case == "MR-7" {
+                "MR-7"
+            } else {
+                "PR-7"
+            })
+            .unwrap();
+            let path = verdict_path(root, if case == "MR-7" { "MR-7" } else { "PR-7" });
+            if !current.is_empty() {
+                write_evidence(&path, current);
+            }
+            for (name, body) in archive {
+                write_evidence(&path.with_extension("").join(format!("{name}.json")), body);
+            }
+            if !events.is_empty() {
+                let body: String = events
+                    .iter()
+                    .enumerate()
+                    .map(|(i, (sha, body))| {
+                        let record: Value = serde_json::from_str(body).unwrap();
+                        let event = json!({"v":1,"seq":i+1,"at":record["recorded_at"],
+                        "change":"PR-7","kind":"verdict","head":sha,"record":record});
+                        format!("{event}\n")
+                    })
+                    .collect();
+                write_evidence(&ledger::ledger_dir(root).join("PR-7.jsonl"), &body);
+                ledger::bindings::bootstrap(root).unwrap();
+            }
+            let mut p = pr();
+            p["headRefOid"] = json!(head);
+            let mut forge = Fake {
+                enabled: true,
+                live: Some(p.clone()),
+                ..Fake::default()
+            };
+            let mut admission = Admission::new(root, change, true);
+            let mut asked = false;
+            let result =
+                admission.admit(&mut forge, "policy", &p, false, std::io::sink(), |word| {
+                    assert_eq!(word, Some("emergency-land"));
+                    asked = true;
+                    bail!("deputy refused")
+                });
+            assert!(forge.calls.is_empty(), "{case}");
+            assert_eq!(asked, !expected.is_empty(), "{case}: {result:?}");
+            if asked {
+                assert!(result.unwrap_err().to_string().contains(expected), "{case}");
+            } else {
+                result.unwrap();
+                let backup = json!({"enforce_admins":{"enabled":true},"extra":false});
+                land_fixture(&mut forge, &p, "policy", &backup, &mut admission).unwrap();
+                assert!(forge.calls.iter().any(|call| call == "MERGE"), "{case}");
+            }
+        }
+    }
+
+    #[test]
+    fn pr_emergency_land_local_hold_read_errors() {
+        for marker in [false, true] {
+            for dry in [false, true] {
+                for live in [
+                    pr(),
+                    Value::Null,
+                    json!({"baseRefName":"main","headRefOid":"wrong"}),
+                ] {
+                    let dir = tempfile::tempdir().unwrap();
+                    let root = dir.path();
+                    std::fs::create_dir_all(ledger::ledger_dir(root)).unwrap();
+                    ledger::bindings::bootstrap(root).unwrap();
+                    let path = if marker {
+                        ledger::legacy::hold_marker_path(root, 7)
+                    } else {
+                        ledger::ledger_dir(root).join("PR-7.jsonl")
+                    };
+                    std::fs::create_dir_all(&path).unwrap();
+                    let changed = live["headRefOid"] == "wrong";
+                    let mut forge = Fake {
+                        live: Some(live),
+                        ..Fake::default()
+                    };
+                    let error = Admission::new(root, ChangeKey::pr(7), true)
+                        .admit(&mut forge, "policy", &pr(), dry, std::io::sink(), |_| {
+                            panic!("asked")
+                        })
+                        .unwrap_err()
+                        .to_string();
+                    if changed {
+                        assert_eq!(error, "live head changed");
+                    } else {
+                        assert!(
+                            error.contains("hold read failed")
+                                && error.contains(path.to_str().unwrap()),
+                            "{error}"
+                        );
+                        assert!(error.contains("then check the PR's holds"), "{error}");
+                    }
+                    assert!(forge.calls.is_empty());
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn pr_emergency_land_post_lift_verdicts_and_hold_read_errors() {
+        for key in ["PR-7", "MR-7"] {
+            for case in [
+                "late refusal",
+                "damaged verdict",
+                "label then error",
+                "hold then error",
+            ] {
+                let dir = tempfile::tempdir().unwrap();
+                let root = dir.path();
+                let ledger_path = ledger::ledger_dir(root).join(format!("{key}.jsonl"));
+                std::fs::create_dir_all(ledger_path.parent().unwrap()).unwrap();
+                ledger::bindings::bootstrap(root).unwrap();
+                let file = verdict_path(root, key);
+                let mut p = pr();
+                p["headRefOid"] = json!(REVIEWED_HEAD);
+                let mut live = p.clone();
+                if case == "label then error" {
+                    live["labels"] = if key == "PR-7" {
+                        json!([{"name":HOLD_LABEL}])
+                    } else {
+                        json!([HOLD_LABEL])
+                    };
+                }
+                if case == "hold then error" {
+                    write_evidence(&ledger::legacy::hold_marker_path(root, 7), "manual hold");
+                }
+                if case == "damaged verdict" {
+                    write_evidence(&file, "{");
+                }
+                let path = ledger_path.clone();
+                let mut forge = Fake {
+                    enabled: true,
+                    live: Some(live),
+                    after_lift: Some(Box::new(move || {
+                        if case.ends_with("error") {
+                            std::fs::create_dir_all(path)?;
+                        } else if case == "late refusal" {
+                            let body =
+                                json!({"verdict":"request-changes","reviewed_sha":REVIEWED_HEAD});
+                            write_evidence(&file, &body.to_string());
+                        }
+                        Ok(())
+                    })),
+                    ..Fake::default()
+                };
+                let mut admission = Admission::new(root, ChangeKey::parse(key).unwrap(), false);
+                let mut asked = false;
+                admission
+                    .admit(&mut forge, "policy", &p, false, std::io::sink(), |word| {
+                        assert_eq!(word, Some("emergency-land"));
+                        asked = true;
+                        Ok("operator".into())
+                    })
+                    .unwrap();
+                assert_eq!(asked, case != "late refusal");
+                let backup = json!({"enforce_admins":{"enabled":true},"extra":false});
+                let result = land_fixture(&mut forge, &p, "policy", &backup, &mut admission);
+                let merged = case == "damaged verdict";
+                assert_eq!(result.is_ok(), merged, "{key} {case}: {result:?}");
+                assert_eq!(forge.calls.iter().any(|call| call == "MERGE"), merged);
+                let audit: Value =
+                    serde_json::from_slice(&std::fs::read(root.join("audit.jsonl")).unwrap())
+                        .unwrap();
+                assert!(forge.enabled && audit["restore_result"] == "verified");
+                if !merged {
+                    let error = result.unwrap_err().to_string();
+                    if case == "late refusal" {
+                        assert!(error.contains("review refusal at a12345678901"), "{error}");
+                        assert_eq!(
+                            audit["restriction_reason"],
+                            "review refusal at a12345678901"
+                        );
+                    } else {
+                        assert!(
+                            error.contains("hold read failed")
+                                && error.contains(ledger_path.to_str().unwrap()),
+                            "{error}"
+                        );
+                    }
+                    assert_eq!(audit["merge_result"], error);
+                }
+            }
+        }
+    }
+
     type WireFixture = (
         &'static str,
         &'static str,

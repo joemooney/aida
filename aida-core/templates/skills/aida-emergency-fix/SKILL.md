@@ -26,7 +26,7 @@ a TTY to pass a human-only gate.
    have started the script deputy at their terminal; if it is absent or
    submission refuses, report the refusal and stop. Do not bypass it by
    running the emergency command directly from an agent shell.
-   Report the refusal and stop for held PRs. The operator must type it at their terminal.
+   Report the refusal and stop for held PRs and PRs with review refusals. The operator must type it at their terminal.
 5. Branch on the submission/job exit code. Zero means the landing, protection
    restoration and requested CI watch succeeded. Exit 75 means the job is
    pending: inspect its returned job id and continue bounded status/wait
