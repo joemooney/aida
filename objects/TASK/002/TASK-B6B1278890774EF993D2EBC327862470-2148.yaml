@@ -18,7 +18,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T20:38:21.516672412Z
-modified_at: 2026-12-08T22:18:43.804270258Z
+modified_at: 2026-12-08T22:33:50.320214309Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:09fd862e
@@ -621,6 +621,12 @@ comments:
   modified_at: 2026-12-08T22:18:43.804270258Z
   session_id: 01a2579a9293
   harness_version: codex-cli 0.167.0
+- id: 01a257ca-adf0-70b3-b55f-b10359d493b4
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `task-4347-decision-merge` at head `df849687d971f941c4be680286eeb2cdb3b2e1fd`.'
+  created_at: 2026-12-08T22:33:50.320209899Z
+  modified_at: 2026-12-08T22:33:50.320209899Z
+  session_id: 01a2579a9293
 history:
 - id: 01a2523c-d419-78d3-b393-de95fad48d35
   author: joe
