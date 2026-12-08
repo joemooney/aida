@@ -17,11 +17,13 @@ priority: High
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-08T07:14:16.059998989Z
-modified_at: 2026-12-08T07:28:17.747544199Z
+modified_at: 2026-12-08T14:09:27.367003205Z
 req_type: Bug
 tags:
 - area:review-runner
 - area:review-workbench
+- deferred-comment:finding-hash:0df37731
+- deferred-comment:finding-hash:157c2746
 comments:
 - id: 01a2548d-a217-7152-836a-e0a54f3c5b75
   author: joe
@@ -30,6 +32,30 @@ comments:
   modified_at: 2026-12-08T07:28:17.747544199Z
   session_id: 01a25461-65bb-7693-9f77-73f2401b6024
   harness_version: 2.1.339 (Claude Code)
+- id: 01a255fc-e6c2-74c2-a986-4c2a5ea03aa8
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:0df37731
+
+    from-review:PR-5463
+    Reviewed sha: e79abcde4e3f695edfd0423301fa330c21a23b47
+
+    Deferred follow-up — BUG-2901 AC2: “When `aida review ui` is launched without an explicit `--agent`, Propose Fix and Explain default to the agent recorded in the active SARIF run (falling back to Claude only when absent/unknown); explicit `--agent` still overrides.” Run `aida review prepare --run-review --agent codex --record-telemetry --no-save-sarif` on a reviewable diff with findings, then load its telemetry SARIF in the workbench without `--agent` or a custom runner. The discoverable archive records `aidaTelemetry.finder_agent = "codex"` (review_prepare.rs:1221,8060 and aida-core/src/review_engine.rs:2148,2742), but the new reader at review_ui.rs:2953 looks only at `aidaTelemetry.agent`. Both actions fall back to Claude in a repo with default settings even though the active report identifies Codex. Read the existing archive field through the same allowlist or use a common metadata schema. Pinned main 69550f8d7701dc64af50e3c47b7af3d539664765 also chose the normal default in this scenario, so this is an incomplete fix rather than a main regression.
+  created_at: 2026-12-08T14:09:27.234861727Z
+  modified_at: 2026-12-08T14:09:27.234861727Z
+  session_id: 01a255fa0125
+- id: 01a255fc-e747-71b0-b03c-728d3fb676e9
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:157c2746
+
+    from-review:PR-5463
+    Reviewed sha: e79abcde4e3f695edfd0423301fa330c21a23b47
+
+    Deferred follow-up — The new resolver test hand-writes a minimal report with the expected key (review_ui.rs:7565). It would pass if review prepare stopped emitting the agent entirely. Add a producer-to-consumer SARIF assertion for the standard report and telemetry archive so the test catches disagreement about the field name. This gap is in SARIF serialization and compatibility coverage.
+  created_at: 2026-12-08T14:09:27.366999691Z
+  modified_at: 2026-12-08T14:09:27.366999691Z
+  session_id: 01a255fa0125
 history:
 - id: 01a2548d-96af-78d1-8afc-76b1c4f571fa
   author: joe
