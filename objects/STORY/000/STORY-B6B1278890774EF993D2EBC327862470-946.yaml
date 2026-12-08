@@ -1,5 +1,6 @@
 id: 01a25461-bb61-7eb0-9a72-da7d5bcb8a63
 spec_id: STORY-b6b1278890774ef993d2ebc327862470-946
+agreed_id: STORY-3717
 title: 'Review PR-5429: [AI:claude] chore(integration): restore the terminal after a Codex rotation, launch loop (not used yet) [promotion 117] (Refs TASK-4354 BUG-2896)'
 description: |
   Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a1d5e4`) for branch `promote/integration-117`.
@@ -86,6 +87,12 @@ history:
   - field_name: implementation_info
     old_value: '{"implemented":false,"completed_at":"2026-12-08T07:11:04.709094577Z"}'
     new_value: '{"implemented":false,"completed_at":"2026-12-08T07:08:49.058924863Z"}'
+- id: 01a2551a-2ace-7091-9fd1-7d1c1101db9e
+  author: joe
+  timestamp: 2026-12-08T10:01:47.982210264Z
+  session_id: 01a25519-350e-79b1-929e-17aa84e4f0cf
+  harness_version: 2.1.339 (Claude Code)
+  changes: []
 filed_at:
   code_sha: 6b51f63be4915b31177571a861577a4eec6f701e
   branch: integration

@@ -1,5 +1,6 @@
 id: 01a254d9-2063-76f1-94fd-2f738f98dd67
 spec_id: STORY-b6b1278890774ef993d2ebc327862470-951
+agreed_id: STORY-3715
 title: 'Review PR-5439: [AI:claude] chore(integration): mail-wake watch gaps, red-main report spares GitHub calls (still off), dismiss check without hook files, launch test limits [promotion 118b] (Refs TASK-'
 description: |
   Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a1d5e4`) for branch `promote/integration-118b`.
@@ -110,6 +111,12 @@ history:
   - field_name: implementation_info
     old_value: '{"implemented":false,"completed_at":"2026-12-08T09:22:11.588238111Z"}'
     new_value: '{"implemented":false,"completed_at":"2026-12-08T09:20:56.649804922Z"}'
+- id: 01a2551a-299b-7c03-967d-2c362e3ae589
+  author: joe
+  timestamp: 2026-12-08T10:01:47.675159229Z
+  session_id: 01a25519-350e-79b1-929e-17aa84e4f0cf
+  harness_version: 2.1.339 (Claude Code)
+  changes: []
 filed_at:
   code_sha: d4ab6ff45dac465ee20a8a8c514a0a6f068766c2
   branch: integration

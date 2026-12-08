@@ -1,5 +1,6 @@
 id: 01a254aa-9c7e-7290-8d9b-5e75070992c4
 spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-129
+agreed_id: STORY-3712
 title: 'Review PR-5435: [AI:codex] fix(session): reap review folders with fully recorded drafts (Refs BUG-2860)'
 description: |
   Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a25471`) for branch `bug-2860-recorded-drafts`.
@@ -66,6 +67,12 @@ history:
   - field_name: status
     old_value: Draft
     new_value: Rejected
+- id: 01a2551a-27d6-75b2-a225-ed43e26fd44e
+  author: joe
+  timestamp: 2026-12-08T10:01:47.222291374Z
+  session_id: 01a25519-350e-79b1-929e-17aa84e4f0cf
+  harness_version: 2.1.339 (Claude Code)
+  changes: []
 filed_at:
   code_sha: 0f4d5fff49e7856b5961463c2bf5ace6062065a0
   branch: main

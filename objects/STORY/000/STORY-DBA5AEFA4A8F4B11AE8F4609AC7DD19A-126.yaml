@@ -1,5 +1,6 @@
 id: 01a25490-aaac-7091-9cb8-67f4b1451c45
 spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-126
+agreed_id: STORY-3707
 title: 'Review PR-5432: [AI:codex] fix(worktree): the dismiss check installs no hook files, and its second run is tested (Refs TASK-4348)'
 description: |
   Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a25464`) for branch `task-4348-recheck`.
@@ -69,6 +70,12 @@ history:
   - field_name: implementation_info
     old_value: '{"implemented":false,"completed_at":"2026-12-08T07:55:54.092544309Z"}'
     new_value: '{"implemented":false,"completed_at":"2026-12-08T07:55:01.324418933Z"}'
+- id: 01a2551a-24f5-7dd3-8ae3-8e1d6d251434
+  author: joe
+  timestamp: 2026-12-08T10:01:46.485887057Z
+  session_id: 01a25519-350e-79b1-929e-17aa84e4f0cf
+  harness_version: 2.1.339 (Claude Code)
+  changes: []
 filed_at:
   code_sha: edba0da2b39146b6451e1505bc1c620ec54d4a81
   branch: main

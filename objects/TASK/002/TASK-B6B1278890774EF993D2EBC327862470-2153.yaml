@@ -1,5 +1,6 @@
 id: 01a254dc-9b97-71b2-ab29-942fe3bb16ff
 spec_id: TASK-b6b1278890774ef993d2ebc327862470-2153
+agreed_id: TASK-4357
 title: 'aida land mode set/reconcile: refuse when the default branch''s config can''t be read, instead of writing the default checks'
 description: |
   Slice S1 of the trusted_config.rs sketch on BUG-2841 (advisor ruling 2026-12-08 01:55 MST), as its own task so that it does not wait for the lane on BUG-2841.
@@ -38,6 +39,12 @@ history:
   - field_name: status
     old_value: Draft
     new_value: Approved
+- id: 01a2551a-2dd3-7ba1-943d-b4fe1b0641f7
+  author: joe
+  timestamp: 2026-12-08T10:01:48.755895707Z
+  session_id: 01a25519-350e-79b1-929e-17aa84e4f0cf
+  harness_version: 2.1.339 (Claude Code)
+  changes: []
 filed_at:
   code_sha: 1c89e308d0c2b1c66fdc6d90e00a1a929f4f207e
   branch: integration

@@ -1,5 +1,6 @@
 id: 01a25481-4a88-7821-824d-217f2920f278
 spec_id: STORY-b6b1278890774ef993d2ebc327862470-948
+agreed_id: STORY-3710
 title: 'Confined Reviewer: Support custom OpenAI-compatible provider env_key (e.g. GAIAA_API_KEY) without manual env workarounds'
 description: |
   ## Problem
@@ -27,6 +28,13 @@ comments:
   modified_at: 2026-12-08T07:28:20.874651861Z
   session_id: 01a25461-65bb-7693-9f77-73f2401b6024
   harness_version: 2.1.339 (Claude Code)
+history:
+- id: 01a2551a-26a9-7cb1-98c5-fd73705bcb30
+  author: joe
+  timestamp: 2026-12-08T10:01:46.921202210Z
+  session_id: 01a25519-350e-79b1-929e-17aa84e4f0cf
+  harness_version: 2.1.339 (Claude Code)
+  changes: []
 filed_at:
   code_sha: edba0da2b39146b6451e1505bc1c620ec54d4a81
   branch: main

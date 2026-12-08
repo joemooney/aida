@@ -1,5 +1,6 @@
 id: 01a254a9-6d36-72f2-ab51-11b4778f6f99
 spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-128
+agreed_id: STORY-3714
 title: 'Review PR-5434: [AI:codex] fix(mandate): read human gates without the caller''s Git environment (Refs BUG-2841)'
 description: |
   Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a25466`) for branch `bug-2841-gate-env`.
@@ -36,6 +37,12 @@ history:
   author: dirtlab
   timestamp: 2026-12-08T07:59:30.119419967Z
   session_id: 01a254669f02
+  changes: []
+- id: 01a2551a-28f1-7e10-95e4-1b3c1bb5dd1c
+  author: joe
+  timestamp: 2026-12-08T10:01:47.505729624Z
+  session_id: 01a25519-350e-79b1-929e-17aa84e4f0cf
+  harness_version: 2.1.339 (Claude Code)
   changes: []
 filed_at:
   code_sha: edba0da2b39146b6451e1505bc1c620ec54d4a81

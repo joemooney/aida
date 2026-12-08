@@ -1,5 +1,6 @@
 id: 01a25460-27de-7562-bf22-5fcfcdd26cf4
 spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-124
+agreed_id: STORY-3701
 title: 'Review PR-5427: [AI:codex] fix(launch): close the gaps in the launcher''s mail-wake watch (Refs TASK-4346)'
 description: |
   Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a2541d`) for branch `task-2146-watch-gaps`.
@@ -73,6 +74,12 @@ history:
   - field_name: implementation_info
     old_value: '{"implemented":false,"completed_at":"2026-12-08T07:05:45.015750286Z"}'
     new_value: '{"implemented":false,"completed_at":"2026-12-08T07:06:03.458062089Z"}'
+- id: 01a2551a-211c-7fe0-ab8c-a7e14ea8194d
+  author: joe
+  timestamp: 2026-12-08T10:01:45.500274142Z
+  session_id: 01a25519-350e-79b1-929e-17aa84e4f0cf
+  harness_version: 2.1.339 (Claude Code)
+  changes: []
 filed_at:
   code_sha: 1e17b7ce08c9b96617800c9411e51e4d507dac44
   branch: main

@@ -1,5 +1,6 @@
 id: 01a25460-dde2-77e3-a8fe-423faa92d8a1
 spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-125
+agreed_id: STORY-3708
 title: 'Review PR-5428: [AI:codex] fix(review): collect Refs-only refusals with deferred findings (Refs BUG-2829)'
 description: |
   Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a2543c`) for branch `bug-2829-refusal-refs`.
@@ -50,6 +51,12 @@ history:
   - field_name: status
     old_value: Draft
     new_value: Completed
+- id: 01a2551a-2585-7b93-af4a-5c0fcb4fbca2
+  author: joe
+  timestamp: 2026-12-08T10:01:46.629930034Z
+  session_id: 01a25519-350e-79b1-929e-17aa84e4f0cf
+  harness_version: 2.1.339 (Claude Code)
+  changes: []
 filed_at:
   code_sha: 1e17b7ce08c9b96617800c9411e51e4d507dac44
   branch: main
