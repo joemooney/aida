@@ -10,12 +10,12 @@ description: |
   ## Acceptance
   - AC1: [evidence: behavioral-test] If a foreground Codex session ends by a signal, the launcher puts back the terminal settings it saved before the start and switches off the modes Codex had switched on, before it prints anything or starts the countdown.
   - AC2: [evidence: behavioral-test] After an ordinary exit, without a terminal, or when the launcher is not in the terminal's foreground, it writes nothing to the terminal.
-status: InProgress
+status: Approved
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-08T01:48:33.235610884Z
-modified_at: 2026-12-08T04:52:38.224435944Z
+modified_at: 2026-12-08T04:52:46.769052921Z
 req_type: Bug
 comments:
 - id: 01a2535d-45c1-7711-b2a1-c1630a5a016e
@@ -114,6 +114,15 @@ history:
   session_id: 01a253a67d9f
   harness_version: codex-cli 0.167.0
   changes: []
+- id: 01a253ff-4218-7871-97ce-3ae0bdfc6e07
+  author: joe
+  timestamp: 2026-12-08T04:52:47.256906933Z
+  session_id: 01a253bd-6250-7ac2-829e-8f699ed4a8a0
+  harness_version: 2.1.339 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Approved
 filed_at:
   code_sha: 8ae360659b740297549df2f1593b88f85b632095
   branch: integration
