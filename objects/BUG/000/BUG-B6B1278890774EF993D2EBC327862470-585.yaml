@@ -19,7 +19,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T11:34:22.028748274Z
-modified_at: 2026-12-07T23:11:42.290598638Z
+modified_at: 2026-12-08T03:10:55.716400870Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:a4769ecb
@@ -309,6 +309,21 @@ comments:
   created_at: 2026-12-07T23:11:42.290591444Z
   modified_at: 2026-12-07T23:11:42.290591444Z
   session_id: 01a25285f93a
+- id: 01a253a2-01a6-7311-8771-e240f9cb6734
+  author: joe
+  content: |-
+    ADVISOR RULING for BUG-2828, PR #5384 at 9daa18853dc (advisor seat, 2026-12-07 20:12 MST).
+    The operator (Joe) allowed ONE more small fix round for this PR on 2026-12-07 20:08 MST (question: one more round each for #5378, #5381, #5384 and #5385; answer: "yes"). It is the last one: if the review after it refuses again for a reason that blocks, the PR is closed and the branch kept.
+    Same branch, same PR, one normal commit on top, no force, title and commit subject with (Refs). Merge the base only if there is a conflict. Independent review after publish.
+    Codex, base main, at most 120 changed lines. The review must be clean, because this code deletes folders.
+    1. The exception for a process that cannot be inspected applies only to a lease that is known to have ended. An old folder whose owner is unknown keeps main's strict check. Joe's decision of 16:07 covers nothing else.
+    2. Test: an old folder with an unknown owner and the same refused read is kept, with --apply and in the scheduled cleanup.
+    3. Tests for the two permission errors in the FD scan, listing /proc/PID/fd and reading one link: refused with a private or unavailable mount list, cleared with a matching clear one, and the ordinary strict caller still refuses.
+    After landing, product checks the dry run on dell1 before the first --apply.
+  created_at: 2026-12-08T03:10:55.716400870Z
+  modified_at: 2026-12-08T03:10:55.716400870Z
+  session_id: 01a25372-48bb-7143-a737-3e2f382ed60e
+  harness_version: 2.1.339 (Claude Code)
 history:
 - id: 01a251f3-c21d-7123-9770-3e93e569994c
   author: joe
