@@ -15,7 +15,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-08T05:19:17.686513391Z
-modified_at: 2026-12-08T11:16:01.195986036Z
+modified_at: 2026-12-08T11:32:10.357042226Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:1dbd41a7
@@ -227,6 +227,30 @@ comments:
   modified_at: 2026-12-08T10:56:11.013924117Z
   session_id: 01a25539-4fd3-78e1-a8b7-a5e7d5fdec11
   harness_version: 2.1.339 (Claude Code)
+- id: 01a2556c-e90d-7802-b831-b6cb76654ce6
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: e24018d0d2afdabd39f4478d83a6d42b0d48d16e (integration base), plus the pending working diff (SHA-256 813338c8f0bbaae44d35af331fb0bca3a72c1361dfe58898e9b52dffce3cc157). Inspected `git diff origin/main...HEAD`, `git diff HEAD`, and all untracked paths. The integration-relative diff is two files and 122 changed lines.
+
+    AC1: [evidence: behavioral-test] `launch_sequence.rs:168` restores the default signal disposition, unblocks the signal, and re-raises it. Cases at lines 348–372 check initially blocked Linux signals 32 and 33 and valid reports followed by SIGKILL or SIGTERM. Each latter case checks the raw signal wait result, absence of the successor marker, and exactly one warning naming B.
+
+    AC2: [evidence: behavioral-test] `launch_sequence.rs:28` forwards a PID-only SIGINT during the launch. The fixture at lines 353–368 checks the launch's own exit 17 after a report, no successor, silence, and a single terminal Ctrl-C delivery. Existing first and successor pre-exec cancellation cases remain at lines 328–331. A SIGINT sent with kill to the whole group can reach the launch twice, as accepted by the advisor.
+
+    AC3: [evidence: behavioral-test] `launch_sequence.rs:332` covers the descriptor limit of 128 with and without a successor report. Line 334 checks inherited FD 198 against its source.
+
+    AC4: [evidence: behavioral-test] `launch_sequence.rs:338` exercises inherited ignored SIGHUP in both the parent and launch and observes successor exit 42. The existing handling of ignored SIGINT, SIGTERM and SIGHUP is preserved.
+
+    Cross-reference and format probes checked that the raw unblock uses the existing kernel sigaction mask size and native word order, the syscall arm is Linux-only, and the warning names an ID after the existing ASCII report validation. The fixture covers no report, malformed and oversized reports, successive valid reports, ordinary exit 17 followed by a successor, a signal death with a report, and an interruption while the child is running. Each new signaling subprocess starts in a separate session. The report cannot insert another log line, and a reaped child cannot receive a forwarded signal through the current wait loop. The implementation adds no caller or authority path. The macOS path was inspected, with only a Linux Rust target installed.
+
+    The original production code failed all five required negative controls. It returned normal exits 160 and 161 for the blocked signals, returned exit 3 for the PID-only SIGINT, and ran B after both SIGKILL and SIGTERM. The terminal Ctrl-C count passed on the original code. With terminal forwarding deliberately enabled, the count test observed two signals and failed. The final source passed ten consecutive full-fixture runs in an isolated build.
+
+    The lane's Cargo baseline independently confirmed the same five expected failures (exit 101). Formatting passed, the ratchet manifest matched 375 tests, the seven Python structural checks passed, and the store-writer checker reconciled 4,072 sites. The final Cargo fixture and publication guards were still running when I recorded this review.
+  created_at: 2026-12-08T11:32:10.357042226Z
+  modified_at: 2026-12-08T11:32:10.357042226Z
+  session_id: 01a2555dd429
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a25418-6bfc-7ba3-bcae-f3eb048ad39f
   author: joe
