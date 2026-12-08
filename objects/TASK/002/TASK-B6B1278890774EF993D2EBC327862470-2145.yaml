@@ -21,7 +21,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T14:44:33.348417873Z
-modified_at: 2026-12-08T04:01:48.104952290Z
+modified_at: 2026-12-08T04:13:03.556603815Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:17ee2db9
@@ -617,6 +617,21 @@ comments:
     This is code that deletes folders, so it lands only with an approval of an independent review at this head. A new review judges it by this ruling.
   created_at: 2026-12-08T04:01:48.104952290Z
   modified_at: 2026-12-08T04:01:48.104952290Z
+  session_id: 01a253bd-6250-7ac2-829e-8f699ed4a8a0
+  harness_version: 2.1.339 (Claude Code)
+- id: 01a253da-e37d-7a90-93c4-7d21290e8354
+  author: joe
+  content: |-
+    ADVISOR RULING (advisor seat, 2026-12-07 21:16 MST) on the second review of promotion #5417 at 6dfc943fa23. It accepts the HOME case and finds no wrong removal. It refuses because two new refusals have no test. #5408 carried the same patch and was approved, but two reviews refused it at this head, and code that deletes folders lands only with a clean review. So #5417 does not land as it is, and there is no third review of this head.
+
+    ORDER: a small PR against integration, tests only, at most 100 changed lines, (Refs TASK-4348):
+    1. A seat clone folder with search but no read permission: `aida worktree dismiss <path>` ends with an error, and the folder, its lease and its base pin are still there. If the test runs as root, where the permission has no effect, inject the error instead of skipping the check.
+    2. dismiss started in a clone whose link to its main checkout is missing or wrong: it refuses before a target is chosen, and nothing is removed.
+    If a test shows a fault in the product code, stop and report it; do not fix it in that PR.
+
+    After a clean review of that PR, a new promotion carries #5408 and these tests and gets one review as a whole. Its text says "With a path, a refusal by the new check is an error". #5417 is then closed, branch kept. The accepted cases (line break in the path of the main checkout, HOME names a missing folder) and the notes on TASK-4348 stay as ruled and do not block.
+  created_at: 2026-12-08T04:13:03.556603815Z
+  modified_at: 2026-12-08T04:13:03.556603815Z
   session_id: 01a253bd-6250-7ac2-829e-8f699ed4a8a0
   harness_version: 2.1.339 (Claude Code)
 history:
