@@ -12372,6 +12372,11 @@ Options:
           
           [possible values: producer, processor]
 
+      --inbox
+          Mark a fresh processor clone for create/comment. The post-write check only gates the
+          receipt: a child push can precede it and miss a URL change. Plain aida push, aida db sync
+          and other writes are unchecked
+
       --writer-id <WRITER_ID>
           Stable opaque writer ID; defaults to WORK binding or a clone-local UUID
 
@@ -12397,12 +12402,12 @@ Options:
           - toon:  Token-efficient TOON — the compact agent default when piped/captured
           - json:  Machine JSON, for commands that support a JSON projection
 
-      --json
-          Emit machine-readable JSON
-
       --canonical-ids
           Show node-local spec IDs in their canonical form instead of the node's friendly label (for
           scripts). Also settable via AIDA_CANONICAL_IDS=1
+
+      --json
+          Emit machine-readable JSON
 
   -h, --help
           Print help (see a summary with '-h')
@@ -46041,6 +46046,11 @@ Working on aida itself
         "name": "help",
         "takes_value": false,
         "help": "Print help (see more with '--help')"
+      },
+      {
+        "name": "inbox",
+        "takes_value": false,
+        "help": "Mark a fresh processor clone for create/comment. The post-write check only gates the receipt: a child push can precede it and miss a URL change. Plain aida push, aida db sync and other writes are unchecked"
       },
       {
         "name": "json",
