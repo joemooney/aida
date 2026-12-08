@@ -13,7 +13,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-20T20:55:07.495815470Z
-modified_at: 2026-12-08T22:07:58.104117100Z
+modified_at: 2026-12-08T22:09:00.407929459Z
 req_type: Task
 tags:
 - admission
@@ -113,6 +113,12 @@ comments:
   content: Implementer push c91b6ded1823 declared this spec complete for its scope; Done until it lands.
   created_at: 2026-12-08T22:06:56.056578823Z
   modified_at: 2026-12-08T22:06:56.056578823Z
+  session_id: 01a257811a94
+- id: 01a257b3-f1f7-79f2-b8e3-c50dff80c222
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `task-3828-yield` at head `c91b6ded1823a199574dc3e4e4210d018534dc41`.'
+  created_at: 2026-12-08T22:09:00.407924602Z
+  modified_at: 2026-12-08T22:09:00.407924602Z
   session_id: 01a257811a94
 history:
 - id: 01a1fabe-87ba-7a40-a129-42ec48c4fd58
