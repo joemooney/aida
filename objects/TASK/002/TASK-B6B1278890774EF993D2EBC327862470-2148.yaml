@@ -18,7 +18,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T20:38:21.516672412Z
-modified_at: 2026-12-08T13:23:13.334786079Z
+modified_at: 2026-12-08T13:29:16.016011973Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:09fd862e
@@ -26,7 +26,9 @@ tags:
 - deferred-comment:finding-hash:1b2b6538
 - deferred-comment:finding-hash:1e53bd96
 - deferred-comment:finding-hash:636c5b22
+- deferred-comment:finding-hash:79bb0d33
 - deferred-comment:finding-hash:8eda31bd
+- deferred-comment:finding-hash:da3c5b6b
 relationships:
 - rel_type: Child
   target_id: 01a24e4e-9ba7-7781-855d-ce02edf1e415
@@ -521,6 +523,30 @@ comments:
   created_at: 2026-12-08T13:23:13.334781658Z
   modified_at: 2026-12-08T13:23:13.334781658Z
   session_id: 01a255af5059
+- id: 01a255d8-1b74-7993-ad6d-a0e1994f4eac
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:79bb0d33
+
+    from-review:PR-5449
+    Reviewed sha: 50f75ac7d37302da10bb77aa8b8b95796ea6e482
+
+    TASK-4347 AC1 says the command “shows the train_ci setting.” For an eligible PR, use a checkout with a local Git replacement for the pinned main tip's .aida/config.toml blob. If the committed blob defaults to always and the replacement sets skip-disjoint, train_ci_display.rs:77–81 reports skip-disjoint in text and JSON. The new call to landing_policy::load_checked_at passes the correct SHA, but that reader invokes ls-tree and show with replacement objects enabled (landing_policy.rs:602–619). Read the immutable config blob with replacements disabled. Pinned main b55d9d2f61b0 had no corresponding display, and the field never feeds a landing decision.
+  created_at: 2026-12-08T13:29:15.892615244Z
+  modified_at: 2026-12-08T13:29:15.892615244Z
+  session_id: 01a255d49409
+- id: 01a255d8-1bf0-72b1-a2f5-6d3ebaf7a9e9
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:da3c5b6b
+
+    from-review:PR-5449
+    Reviewed sha: 50f75ac7d37302da10bb77aa8b8b95796ea6e482
+
+    TASK-4347 reporting coverage misses the successful deadline-scoped stack proof handoff at pr_train_check.rs:832–855. The recorded fixture calls stack_report without a deadline at line 1250 and injects its proof via TEST_CHECK_ROWS at lines 1308–1312, bypassing collect_checks. By inspection, dropping proof_tx.send(proof) would leave those assertions and the existing stack row assertions green while making real eligible CLI calls report unknown. Run the recorded stack setup under the production deadline scope and assert the returned tip and car reach a known display result. Pinned main b55d9d2f61b0 returned stack eligibility rows only.
+  created_at: 2026-12-08T13:29:16.016008345Z
+  modified_at: 2026-12-08T13:29:16.016008345Z
+  session_id: 01a255d49409
 history:
 - id: 01a2523c-d419-78d3-b393-de95fad48d35
   author: joe
