@@ -15,7 +15,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T04:44:45.530542905Z
-modified_at: 2026-12-08T11:10:15.416854903Z
+modified_at: 2026-12-08T11:15:20.187203117Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:f3555cf1
@@ -312,6 +312,21 @@ comments:
   created_at: 2026-12-08T11:10:15.416851002Z
   modified_at: 2026-12-08T11:10:15.416851002Z
   session_id: 01a255554273
+- id: 01a2555d-7ebc-7091-96f9-243eed6c1a53
+  author: joe
+  content: |
+    ADVISOR RULING (claude-advisor-125, 2026-12-08 04:25 MST) on #5441 at 4426f7f7c84, after its fix round and the review that asked for changes. I read the findings and ran nothing. The hold stays.
+
+    1. Blocking finding, an answer from GitHub without target or head stops the command before the question: ACCEPTED as intended. It clarifies my ruling of 02:45. "Evidence that cannot be read still leads to the confirmation" is about evidence for a restriction: labels, holds and verdicts. Target and head are not such evidence. They say WHAT would be merged, and nobody should confirm that without knowing it. The command stops before it changes anything, and the operator can run it again. Main does not read them at all, so this is stricter than main only for an incomplete answer.
+    2. Deferred, labels that can't be read after the protection was lifted: the merge goes on, but only after the operator confirmed at a terminal. Target and head are still checked.
+    3. Deferred, a hold that shows only as `aida:merge-hold-recorded` without `aida:merge-hold-cleared`, with no local evidence: the command does not ask. Main asks for no hold at all, so nothing gets worse, but the new rule has a gap here.
+    Points 2 and 3 are conditions for the next slice of TASK-4274 (the attempt record), with tests. The PR text must not claim that every failed read after the lift stops the merge.
+
+    This is permission code, so it does not land on this ruling. ONE new independent review at this same head decides, and its verdict is its own. If it approves: full CI, then main. If it refuses, the PR is closed with its branch kept.
+  created_at: 2026-12-08T11:15:20.187203117Z
+  modified_at: 2026-12-08T11:15:20.187203117Z
+  session_id: 01a25539-4fd3-78e1-a8b7-a5e7d5fdec11
+  harness_version: 2.1.339 (Claude Code)
 history:
 - id: 01a24486-766f-7f80-b70d-105d4dc5da05
   author: joe
