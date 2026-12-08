@@ -1087,14 +1087,14 @@ fn changed_paths(main_root: &Path, commit: &str, head: &str) -> Option<Vec<Strin
     }
     cmd.env("AIDA_SCHEDULE_CHILD", "1");
     let out = cmd
-        .args(["-c", "core.commitGraph=false"])
+        // Older Git has no `--no-relative`; it ignores the unknown setting.
+        .args(["-c", "core.commitGraph=false", "-c", "diff.relative=false"])
         .args([
             "diff",
             "--name-only",
             "-z",
             "--no-renames",
             "--ignore-submodules=none",
-            "--no-relative",
         ])
         .arg(format!("{commit}...{head}"))
         .arg("--")

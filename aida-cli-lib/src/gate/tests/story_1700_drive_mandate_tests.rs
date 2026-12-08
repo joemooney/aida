@@ -749,6 +749,57 @@ fn bug_2841_grafts_cannot_hide_held_paths() {
     }
 }
 
+/// The graph file claims that a commit behind origin/main descends from the
+/// held PR's protected change, which moves the merge base past that change.
+// trace:BUG-2841 | ai:claude
+#[test]
+fn bug_2841_commit_graph_cannot_hide_held_paths() {
+    let repo = repo_with_committed_gates("[]");
+    let root = repo.path();
+    let read = |args: &[&str]| {
+        let mut cmd = crate::gate::mandate_gates::gate_git_command(root);
+        let out = cmd.args(args).output().unwrap();
+        assert!(out.status.success(), "{args:?}: {out:?}");
+        String::from_utf8(out.stdout).unwrap().trim().to_string()
+    };
+    let commit = |file: &str| {
+        std::fs::write(root.join(file), "changed").unwrap();
+        git(root, &["add", file]);
+        git(root, &["commit", "-qm", file]);
+        read(&["rev-parse", "HEAD"])
+    };
+    let fork = read(&["rev-parse", "HEAD"]);
+    let behind = commit("behind.txt");
+    let tip = commit("tip.txt");
+    git(root, &["switch", "-qc", "held", &fork]);
+    let protected = commit("protected.txt");
+    commit("held.txt");
+    git(root, &["commit-graph", "write", "--reachable"]);
+
+    // A graph row is the commit's tree, then the sorted position of its parent.
+    let path = root.join(".git/objects/info/commit-graph");
+    let mut graph = std::fs::read(&path).unwrap();
+    let all = read(&["rev-list", "--all"]);
+    let parent = all.lines().filter(|id| *id < protected.as_str()).count() as u32;
+    let tree = read(&["rev-parse", &format!("{behind}^{{tree}}")]);
+    let tree: Vec<u8> = (0..tree.len())
+        .step_by(2)
+        .map(|i| u8::from_str_radix(&tree[i..i + 2], 16).unwrap())
+        .collect();
+    let row = graph.windows(tree.len()).position(|w| w == tree).unwrap() + tree.len();
+    graph[row..row + 4].copy_from_slice(&parent.to_be_bytes());
+    std::fs::remove_file(&path).unwrap();
+    std::fs::write(&path, graph).unwrap();
+
+    let range = format!("{tip}...held");
+    let misled = ["-c", "core.commitGraph=true", "diff", "--name-only", &range];
+    assert_eq!(read(&misled), "held.txt", "the graph misleads plain Git");
+    assert_eq!(
+        changed_paths(root, &tip, "held"),
+        Some(vec!["held.txt".into(), "protected.txt".into()])
+    );
+}
+
 // trace:BUG-2841 | ai:codex
 #[test]
 fn bug_2841_relative_config_cannot_hide_paths_outside_the_project() {
