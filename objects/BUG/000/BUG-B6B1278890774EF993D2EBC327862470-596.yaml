@@ -8,19 +8,24 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T23:28:11.640918614Z
-modified_at: 2026-12-08T21:49:33.012066245Z
+modified_at: 2026-12-08T21:55:57.397765611Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:02b956b6
 - deferred-comment:finding-hash:0630a8d6
 - deferred-comment:finding-hash:126c7a10
 - deferred-comment:finding-hash:1e5b174c
+- deferred-comment:finding-hash:3bf9bd97
 - deferred-comment:finding-hash:48555c98
 - deferred-comment:finding-hash:57855cb7
+- deferred-comment:finding-hash:5fade1ee
 - deferred-comment:finding-hash:6252cdbb
+- deferred-comment:finding-hash:74960ba4
 - deferred-comment:finding-hash:862e27f2
 - deferred-comment:finding-hash:aa71749e
 - deferred-comment:finding-hash:bc5d5b59
+- deferred-comment:finding-hash:c41df60e
+- deferred-comment:finding-hash:de524692
 - deferred-comment:finding-hash:fd86f276
 - fast-lane
 - usability
@@ -669,6 +674,66 @@ comments:
   created_at: 2026-12-08T21:49:33.012061859Z
   modified_at: 2026-12-08T21:49:33.012061859Z
   session_id: 01a25755777a
+- id: 01a257a7-fd47-7d83-a39e-ca68dc6c5fa4
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:c41df60e
+
+    from-review:PR-5513
+    Reviewed sha: c153becf33d77e9275fa0dda22acbfc20e708100
+
+    Deferred follow-up under the project policy. The Part A requirement says 'the new session after /clear in the same process gets no stamp or its own'. A resumed process can have native_session_id=old recorded by its launcher. SessionStart can then set claude_session_id=new without clearing the launcher field (aida-cli-lib/src/agent_registry.rs:1086–1088,1554–1575). With a stale caller environment still reporting only old, aida-core/src/mailbox_identity.rs:649–654 scans for any matching field and reuses the previous conversation’s stamp. Expected no stamp for that input. Resolve the current row ID before matching caller evidence, or refuse disagreement, and add a test with both fields set on one row. Main emits no session metadata and this head adds no read or routing authority.
+  created_at: 2026-12-08T21:55:56.871840239Z
+  modified_at: 2026-12-08T21:55:56.871840239Z
+  session_id: 01a257a438e1
+- id: 01a257a7-fdc9-7983-8b5a-eaf03c58a90b
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:de524692
+
+    from-review:PR-5513
+    Reviewed sha: c153becf33d77e9275fa0dda22acbfc20e708100
+
+    Deferred follow-up under the project policy. 'A valid stamp is free in both byte totals' should preserve the charge for the rest of the file. Compact JSON adds 90 bytes for the field, but aida-core/src/mailbox_logical.rs:2187–2189,2238–2239 subtracts the pretty-writer delta of 94 from any syntactically valid stamp. With a source budget one byte short of the same compact envelope without a stamp, the stamped source passes and the unstamped source fails. The same over-credit is applied to a fingerprint-matched compact canonical file at lines 2018–2020. Account for the actual serialized field bytes or restrict the discount to a verified writer representation, and cover compact input in the boundary fixture.
+  created_at: 2026-12-08T21:55:57.001019675Z
+  modified_at: 2026-12-08T21:55:57.001019675Z
+  session_id: 01a257a438e1
+- id: 01a257a7-fe4b-7701-acbd-e0cb77af7cbc
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:5fade1ee
+
+    from-review:PR-5513
+    Reviewed sha: c153becf33d77e9275fa0dda22acbfc20e708100
+
+    Deferred follow-up under the project policy. The Part A signoff says 'A valid stamp is free in both byte totals, a malformed one is charged'. A readable archived record with a malformed stamp spends raw discovery bytes, but decode_session_stamp discards the field and the history calculation at aida-core/src/mailbox_logical.rs:1321–1324 serializes that normalized message. With a history budget equal to the unstamped serialized size, the archived message still fits even if its malformed value was large. The PR text explicitly promises the malformed charge for the source total only. Make the narrower policy explicit in the scope or account for malformed metadata in the history total and cover that budget separately.
+  created_at: 2026-12-08T21:55:57.131823184Z
+  modified_at: 2026-12-08T21:55:57.131823184Z
+  session_id: 01a257a438e1
+- id: 01a257a7-fed0-7210-84ca-07a0e39dafc0
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:3bf9bd97
+
+    from-review:PR-5513
+    Reviewed sha: c153becf33d77e9275fa0dda22acbfc20e708100
+
+    Deferred follow-up under the project policy. The PR says 'The field is omitted when the nearest harness lacks exactly one live registry row with a valid handle'. aida-cli-lib/src/agent_handle.rs:1371–1375 checks the handle on the scanned version of the row, then aida-core/src/mailbox_identity.rs:640–652 opens it again and omits that check. If a same-process row is replaced between those reads and its handle is removed while its session and PID stay the same, the verifier stamps based on a freshly read row without a valid handle. Verify the handle on the same row version used to produce the stamp or refuse a changed row. Exercise replacement in a focused fixture.
+  created_at: 2026-12-08T21:55:57.264535391Z
+  modified_at: 2026-12-08T21:55:57.264535391Z
+  session_id: 01a257a438e1
+- id: 01a257a7-ff55-77a0-86ae-7346c2309f9c
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:74960ba4
+
+    from-review:PR-5513
+    Reviewed sha: c153becf33d77e9275fa0dda22acbfc20e708100
+
+    Deferred follow-up under the project policy. Preserve the cheap budget refusal for files too large to fit even after the maximum possible stamp discount. Pinned main 991c4ca288de3705020d14fc3342ec3695ce1deb charges the bytes before decoding. aida-core/src/mailbox_logical.rs:2226–2239 now parses and decodes first even if the remaining byte allowance is zero. Because discovery proceeds to the next worktree after an over-budget source, each additional source can incur a full per-file JSON parse that can never contribute mail. A precheck against remaining bytes plus the maximum possible credit would retain the current bounds and avoid spending the read deadline on known refusals.
+  created_at: 2026-12-08T21:55:57.397761910Z
+  modified_at: 2026-12-08T21:55:57.397761910Z
+  session_id: 01a257a438e1
 history:
 - id: 01a24892-de7b-7c52-986e-6e3ae99b116b
   author: joe
