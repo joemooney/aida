@@ -207,13 +207,15 @@ pub(crate) const COMMITTED_REF: &str = "refs/remotes/origin/main";
 const CONFIG_PATH: &str = ".aida/config.toml";
 
 /// Reads of the committed gates use the project root and the builder's own Git
-/// settings. The diff of a held PR does not use this yet.
+/// settings. The diff of a held PR does not use this yet. A shallow file can't
+/// shorten the history; Git fails if a commit it needs is really missing.
 // trace:BUG-2841 | ai:codex
 pub(in crate::gate) fn gate_git_command(root: &Path) -> Command {
     let mut cmd = aida_core::git_ops::host_git_command(root);
     scrub_inherited_git_env(&mut cmd);
     cmd.env("GIT_TERMINAL_PROMPT", "0");
     cmd.env("GIT_NO_REPLACE_OBJECTS", "1");
+    cmd.env("GIT_SHALLOW_FILE", ""); // Empty: use no shallow file.
     cmd
 }
 
