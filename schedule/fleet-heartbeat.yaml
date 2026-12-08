@@ -1,10 +1,8 @@
 job: fleet-heartbeat
-last_run: 2026-12-08T21:17:28.358738211Z
+last_run: 2026-12-08T22:24:06.474742579Z
 last_by:
   seat: advisor
-  session: 01a2575e-5e7a-7732-b417-93854e14fdd5
+  session: 01a257bb-0ba6-7d42-8077-3a8d5a609a41
   vendor: claude
 result: done
-note: sweep.sh 14:16 MST.
-due_since: 2026-12-08T22:17:48.900713402Z
-due_reason: every 1h
+note: 'Swept 15:25: 15 open PRs; #5491, #5499, #5515, #5518 have landing jobs; 3 dell1 lanes; #5518 in review; no blocked seat.'
