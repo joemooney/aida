@@ -22,7 +22,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T21:57:48.006192240Z
-modified_at: 2026-12-08T22:56:39.938226812Z
+modified_at: 2026-12-08T22:58:22.817587663Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:03f7ac5c
@@ -1073,6 +1073,13 @@ comments:
   created_at: 2026-12-08T22:56:39.938221688Z
   modified_at: 2026-12-08T22:56:39.938221688Z
   session_id: 01a257dd1dc1
+- id: 01a257e1-26c2-7f02-aa31-9bd5046df40f
+  author: joe
+  content: 'RULING (advisor, 2026-12-08 16:00 MST): #5521 is approved at 8bd01b1c909 and may merge into integration when its fast compile is green. Four deferred findings are follow-ups here, none worse than main: (1) a dangling CMakeCache.txt symlink counts as absent, so the checkout can be deleted; (2) a symlink to an unrelated subbuild folder or install script satisfies the FetchContent marker rule; (3) the docs do not say that a path in the project''s git worktree list stays protected; (4) missing tests: the clone as the direct target, and a linked worktree as the current folder. Promotion 127d names all four and needs its own clean independent review.'
+  created_at: 2026-12-08T22:58:22.817587663Z
+  modified_at: 2026-12-08T22:58:22.817587663Z
+  session_id: 01a257dd-0ceb-7ca2-8269-1319713a95fb
+  harness_version: 2.1.340 (Claude Code)
 history:
 - id: 01a24d6f-0e87-7060-b4e7-b931275ce50f
   author: joe
