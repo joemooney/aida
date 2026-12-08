@@ -810,7 +810,15 @@ pub(crate) fn changed_paths(
     head: &str,
 ) -> std::result::Result<Vec<String>, String> {
     let range = format!("{base}...{head}");
-    let args = ["diff", "--name-only", "--no-renames", "-z", &range];
+    // trace:BUG-2900 | ai:codex
+    let args = [
+        "diff",
+        "--name-only",
+        "--no-renames",
+        "--ignore-submodules=none",
+        "-z",
+        &range,
+    ];
     let out = git(root, &args, 30).map_err(|error| format!("{error:#}"))?;
     if !out.status.success() {
         return Err(format!(

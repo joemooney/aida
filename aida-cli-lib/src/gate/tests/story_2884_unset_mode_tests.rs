@@ -683,3 +683,44 @@ fn approved_small_approval_and_show_label_use_unique_work_branch() {
     git_in(root, &["branch", "story-42-alternate"]);
     assert!(label().starts_with("unset (supervised"));
 }
+
+#[test]
+fn bug_2900_unset_mode_lists_ignored_gitlinks() {
+    let path = "docs/vendor";
+    assert_eq!(
+        crate::test_git::submodule::ignored_changes(path, |repo, head| {
+            changed_paths(repo, "HEAD^", head)
+        }),
+        [paths(&[path]), paths(&[path])],
+        "repository config, then .gitmodules"
+    );
+}
+
+#[test]
+fn bug_2900_unset_mode_uses_the_project_repository() {
+    use crate::test_env::{run_path_isolated_test, EnvVarsGuard};
+    use crate::test_git::submodule::{commit, git, repo};
+
+    if run_path_isolated_test() {
+        return;
+    }
+    let a = repo();
+    let b = repo();
+    for (repo, path) in [(a.path(), "docs/a.md"), (b.path(), "docs/b.md")] {
+        git(repo, &["checkout", "-qb", "topic"]);
+        std::fs::create_dir(repo.join("docs")).unwrap();
+        std::fs::write(repo.join(path), "change\n").unwrap();
+        git(repo, &["add", path]);
+        commit(repo, "document change");
+    }
+
+    let git_dir = b.path().join(".git");
+    let actual = {
+        let _env = EnvVarsGuard::apply(&[("GIT_DIR", git_dir.to_str())]);
+        (
+            changed_paths(a.path(), "main", "topic"),
+            preview_paths(a.path(), "main", "topic"),
+        )
+    };
+    assert_eq!(actual, (paths(&["docs/a.md"]), paths(&["docs/a.md"])));
+}
