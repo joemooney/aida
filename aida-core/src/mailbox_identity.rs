@@ -630,6 +630,31 @@ fn is_self_or_ancestor(row: &RegistryRow) -> bool {
     )
 }
 
+// trace:BUG-2839 | ai:codex
+pub fn verified_sender_session(
+    path: &Path,
+    (pid, vendor): (u32, &str),
+    env: &IdentityEnv,
+) -> Option<String> {
+    use sha2::{Digest, Sha256};
+    let row: RegistryRow = toml::from_str(&read_bounded_regular(path)?).ok()?;
+    if path.file_stem()?.to_str()? != row.id
+        || row.ended_at.is_some()
+        || row.pid != pid
+        || row.agent_type != vendor
+        || !is_self_or_ancestor(&row)
+    {
+        return None;
+    }
+    let sid = [row.claude_session_id, row.native_session_id]
+        .into_iter()
+        .flatten()
+        .find(|sid| !sid.trim().is_empty() && env.owns_session(vendor, sid))?;
+    let (id, namespace, start) = (row.id, row.pid_namespace, row.pid_start?);
+    let digest = Sha256::digest(format!("registry:{id}:{namespace:?}:{start}:{sid}"));
+    Some(format!("session:{digest:x}"))
+}
+
 // Positively capture only a self/ancestor selected by the local process chain.
 // Both legacy ticks and boot-qualified starts must match; a foreign namespace
 // or a missing/unknown start can never borrow the current numeric PID.

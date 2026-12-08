@@ -186,7 +186,21 @@ fn binding_verifies_only_rows_this_process_owns() {
     let dir = tempfile::tempdir().unwrap();
     let env = IdentityEnv::fixture("u", &[], None);
     // This process's own pid: bound by ancestry (depth 0).
-    let own = row(dir.path(), "own", &row_body("own", std::process::id(), ""));
+    let pid = std::process::id();
+    let own = row(dir.path(), "own", &row_body("own", pid, ""));
+    let stamp = |pid, env: &IdentityEnv| verified_sender_session(&own, (pid, "claude"), env);
+    let mut session = env.clone();
+    let record = |field| std::fs::write(&own, row_body("own", pid, field)).unwrap();
+    record("claude_session_id = 'first'");
+    assert_eq!(stamp(pid, &session), None);
+    session.payload_session = Some("first".into());
+    let address = stamp(pid, &session).unwrap();
+    assert_eq!(address.strip_prefix("session:").unwrap().len(), 64);
+    assert_eq!(stamp(pid + 1, &session), None);
+    session.payload_session = Some("second".into());
+    assert_eq!(stamp(pid, &session), None);
+    record("claude_session_id = 'second'");
+    assert_ne!(address, stamp(pid, &session).unwrap());
     assert_eq!(
         SessionBindingFacts::verify(&own, &env),
         Ok(SessionBindingFacts::fixture("seat-a", "claude"))
@@ -205,6 +219,8 @@ fn binding_verifies_only_rows_this_process_owns() {
         "sid",
         &row_body("sid", u32::MAX - 7, "native_session_id = \"sid-1\"\n"),
     );
+    let owner = (u32::MAX - 7, "claude");
+    assert_eq!(verified_sender_session(&by_sid, owner, &with_payload), None);
     assert_eq!(
         SessionBindingFacts::verify(&by_sid, &with_payload),
         Err(BindingRefusal::NotLive)
