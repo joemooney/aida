@@ -3,7 +3,7 @@ use aida_core::exec_context::Environment;
 use aida_core::process_probe::ProbeSource;
 use std::fs::File;
 use std::io::{self, ErrorKind, Read, Write};
-use std::os::fd::{AsRawFd, BorrowedFd, FromRawFd};
+use std::os::fd::{AsRawFd, BorrowedFd, FromRawFd, OwnedFd};
 use std::os::unix::fs::MetadataExt;
 use std::os::unix::process::ExitStatusExt;
 use std::process::{Command, ExitStatus};
@@ -47,7 +47,7 @@ fn pending(set: &libc::sigset_t, tv_nsec: libc::c_long) -> Option<(libc::c_int, 
 // This preserves ignored INT, TERM and HUP. Command resets SIGPIPE for every child.
 // trace:TASK-HOME-2152 | ai:codex
 pub(crate) fn run(mut command: impl FnMut(Option<&str>) -> Command) -> io::Result<ExitStatus> {
-    let _mark = rustix::fs::memfd_create(MARK, rustix::fs::MemfdFlags::CLOEXEC).ok();
+    let mut mark = starter_mark();
     let mut signals = signal_set(&[]);
     for signal in SIGNALS {
         unsafe {
@@ -65,11 +65,6 @@ pub(crate) fn run(mut command: impl FnMut(Option<&str>) -> Command) -> io::Resul
     let mut data = [0; LIMIT + 1];
     let mut last = ExitStatus::from_raw(0);
     loop {
-        let mut launch = command(next);
-        let (mut reader, writer) = io::pipe()?;
-        rustix::fs::fcntl_setfl(&reader, rustix::fs::OFlags::NONBLOCK)?;
-        let fd = writer.as_raw_fd();
-        launch.env(KEY.to_str().expect("ASCII key"), fd.to_string());
         let successor = next.is_some();
         let cancelled = |signal| {
             if successor {
@@ -78,6 +73,20 @@ pub(crate) fn run(mut command: impl FnMut(Option<&str>) -> Command) -> io::Resul
                 ExitStatus::from_raw(signal)
             }
         };
+        let mut launch = command(next);
+        let (mut reader, writer) = match io::pipe() {
+            Ok(pipe) => pipe,
+            Err(error) if retry_without_mark(&error, &mut mark) => {
+                if let Some((signal, _)) = pending(&signals, 0) {
+                    return Ok(cancelled(signal));
+                }
+                continue;
+            }
+            Err(error) => return Err(error),
+        };
+        rustix::fs::fcntl_setfl(&reader, rustix::fs::OFlags::NONBLOCK)?;
+        let fd = writer.as_raw_fd();
+        launch.env(KEY.to_str().expect("ASCII key"), fd.to_string());
         if let Some((signal, _)) = pending(&signals, 0) {
             return Ok(cancelled(signal));
         }
@@ -87,6 +96,12 @@ pub(crate) fn run(mut command: impl FnMut(Option<&str>) -> Command) -> io::Resul
                 let warning = "warning: cannot check signals for next launch";
                 let _ = writeln!(io::stderr(), "{warning}");
                 return Ok(last);
+            }
+            Err(error) if retry_without_mark(&error, &mut mark) => {
+                if let Some((signal, _)) = pending(&signals, 0) {
+                    return Ok(cancelled(signal));
+                }
+                continue;
             }
             Err(error) => {
                 if error.raw_os_error() == Some(libc::ECANCELED) {
@@ -162,6 +177,26 @@ pub(crate) unsafe fn take_report_pipe(env: &Environment) -> Option<File> {
 const MARK: &str = "aida-launch-loop";
 static REPORT_PIPE: OnceLock<(u64, u64)> = OnceLock::new();
 
+fn mark_name(pid: u32, start: &str) -> String {
+    format!("{MARK}:{pid}:{start}")
+}
+
+fn starter_mark() -> Option<OwnedFd> {
+    let parent = unsafe { libc::getppid() };
+    let (pid, start) = loop_creator_identity(Some(parent as u32))?;
+    let session = unsafe { libc::getsid(parent) };
+    (session >= 0 && session == unsafe { libc::getsid(0) }).then_some(())?;
+    let observed = unsafe { libc::getppid() };
+    #[cfg(test)]
+    let observed = if CHANGE_STARTER.get() { 1 } else { observed };
+    (observed == parent).then_some(())?;
+    rustix::fs::memfd_create(mark_name(pid, &start), rustix::fs::MemfdFlags::CLOEXEC).ok()
+}
+
+fn retry_without_mark(error: &io::Error, mark: &mut Option<OwnedFd>) -> bool {
+    matches!(error.raw_os_error(), Some(libc::EMFILE | libc::ENFILE)) && mark.take().is_some()
+}
+
 pub(crate) fn has_report_pipe() -> bool {
     REPORT_PIPE.get().is_some()
 }
@@ -176,8 +211,8 @@ fn descriptor_flags(proc: &std::path::Path, fd: &std::ffi::OsStr) -> Option<i32>
     i32::from_str_radix(flags.trim(), 8).ok()
 }
 
-fn loop_has_descriptors(proc: &std::path::Path, pipe: (u64, u64)) -> Option<()> {
-    let mark_path = format!("/memfd:{MARK} (deleted)");
+fn loop_has_descriptors(proc: &std::path::Path, pipe: (u64, u64), mark_name: &str) -> Option<()> {
+    let mark_path = format!("/memfd:{mark_name} (deleted)");
     let (mut reader, mut mark) = (false, false);
     for entry in std::fs::read_dir(proc.join("fd")).ok()?.flatten() {
         if !reader && std::fs::metadata(entry.path()).ok().map(file_id) == Some(pipe) {
@@ -200,15 +235,18 @@ fn loop_has_descriptors(proc: &std::path::Path, pipe: (u64, u64)) -> Option<()> 
 
 fn loop_creator_identity(parent: Option<u32>) -> Option<(u32, String)> {
     let pid = parent.filter(|&pid| pid > 1)?;
-    let identity = aida_core::proc_identity::ProcIdentity::capture(pid).ok()?;
-    Some((pid, identity.legacy_ticks_start()))
+    let identity = ProbeSource::system().capture(pid).ok()?;
+    Some((pid, identity.legacy_ticks_start()?))
 }
 
 #[cfg(test)]
 thread_local! {
     static CHANGE_SECOND_PARENT: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
+    static CHANGE_STARTER: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
 }
 
+// Record the starter at entry so a later adopter cannot supply its identity.
+// The same-session check rejects an adopter outside the starter's session at entry.
 // A session can supply descriptors, but this can only report our parent's parent,
 // which it could already record by launching AIDA in our parent's place.
 // The real loop only parents launches it starts itself and must never become a child subreaper.
@@ -222,8 +260,10 @@ pub(crate) fn loop_creator() -> Option<(u32, String)> {
     let parent_exe = File::open(proc.join("exe")).ok()?.metadata().ok()?;
     let own_exe = File::open("/proc/self/exe").ok()?.metadata().ok()?;
     (file_id(parent_exe) == file_id(own_exe)).then_some(())?;
-    loop_has_descriptors(&proc, pipe)?;
     let creator = loop_creator_identity(Some(first.ppid))?;
+    loop_has_descriptors(&proc, pipe, &mark_name(creator.0, &creator.1))?;
+    let verified = aida_core::proc_identity::ProcIdentity::capture(creator.0).ok()?;
+    (verified.legacy_ticks_start() == creator.1).then_some(())?;
     let second = probe.facts(parent).ok()?;
     let second_parent = second.ppid;
     #[cfg(test)]
@@ -346,6 +386,19 @@ fn task_home_2151_sequence() {
         if let Some(("blocked", signal)) = injection {
             crate::launch::parent::mask_reserved_sequence_fixture(libc::SIG_BLOCK, signal).unwrap();
         }
+        let mut held = Vec::new();
+        if let Ok(free) = env.var("SEQUENCE_FREE_FDS") {
+            loop {
+                match File::open("/dev/null") {
+                    Ok(file) => held.push(file),
+                    Err(error) => {
+                        assert_eq!(error.raw_os_error(), Some(libc::EMFILE));
+                        break;
+                    }
+                }
+            }
+            held.truncate(held.len() - free.parse::<usize>().unwrap());
+        }
         let status = run(|id| {
             let mut cmd = Command::new("bash");
             cmd.args(["-c", script, "fixture", id.unwrap_or("")]);
@@ -369,7 +422,7 @@ import fcntl, os, pty, resource, select, shlex, signal as s, subprocess as sp, s
 cmd = [sys.argv[1], '--exact', sys.argv[2], '--nocapture']
 signals = [s.SIGINT, s.SIGTERM, s.SIGHUP]
 guard = 20 # Seconds for each wait of one launch, only against a hang. trace:TASK-4355 | ai:claude
-def launch(script, expected, sig=None, warnings=0, *, interrupt='', limit=None, inherited=(), ignore_hup=False, pid_only=False, skipped=None):
+def launch(script, expected, sig=None, warnings=0, *, interrupt='', limit=None, inherited=(), ignore_hup=False, pid_only=False, skipped=None, free=None):
     master_fd, slave = pty.openpty()
     master = os.fdopen(master_fd, "wb", buffering=0)
     def setup():
@@ -380,8 +433,10 @@ def launch(script, expected, sig=None, warnings=0, *, interrupt='', limit=None, 
         s.pthread_sigmask(s.SIG_BLOCK, signals if not ignore_hup else signals[:2])
     env = dict(os.environ, SEQUENCE_FIXTURE=script, SEQUENCE_MARKER=marker)
     if interrupt: env['SEQUENCE_INTERRUPT'] = interrupt
+    if free is not None: env['SEQUENCE_FREE_FDS'] = str(free)
     p = sp.Popen(cmd, env=env, stdin=slave, pass_fds=inherited,
-                 stdout=sp.PIPE, stderr=sp.PIPE, start_new_session=True, preexec_fn=setup)
+                 stdout=sp.PIPE, stderr=sp.PIPE, preexec_fn=setup,
+                 start_new_session=free is None, process_group=-1 if free is None else 0)
     os.close(slave)
     try:
         if sig:
@@ -398,10 +453,16 @@ def launch(script, expected, sig=None, warnings=0, *, interrupt='', limit=None, 
             f'warning: the launch ended by a signal; {skipped} was not started'.encode()
         ]), err
         if script.startswith('kill -KILL "$PPID";'): assert b'test result: ok' in out
-        if script.startswith('echo START;'): assert out.count(b'START\n') == 1
+        if free == 3:
+            assert b'START\n' not in out and b'code: 24' in err, (out, err)
+        elif script.startswith('echo START;'): assert out.count(b'START\n') == 1
     finally:
         master.close()
-        if p.poll() is None or script.startswith('sleep 60 '): os.killpg(p.pid, s.SIGKILL)
+        try:
+            os.killpg(p.pid, s.SIGKILL)
+        except ProcessLookupError:
+            pass
+        p.wait(timeout=guard)
 marker_dir = tempfile.TemporaryDirectory()
 marker = os.path.join(marker_dir.name, 'executed')
 for code in [0, 1, 130]: launch(f'echo START; exit {code}', code)
@@ -434,6 +495,9 @@ def regression(name, *args, **kwargs):
     except (AssertionError, sp.TimeoutExpired) as error:
         failures.append((name, error.args))
         if os.path.exists(marker): os.unlink(marker)
+regression('four free descriptors', 'echo START; exit 42', 42, limit=128, free=4)
+regression('four free descriptors with successor', f'if [[ -z $1 ]]; then echo B {fd}; exit 17; fi; exit 42', 42, limit=128, free=4)
+regression('three free descriptors', 'echo START; exit 42', 101, limit=128, free=3)
 for sig in (s.SIGINT, s.SIGTERM):
     regression(f'caught {sig.name}', f'if [[ -z $1 ]]; then echo B {fd}; exit 17; fi; {touch}',
                -sig, interrupt=f'child:{int(sig)}')

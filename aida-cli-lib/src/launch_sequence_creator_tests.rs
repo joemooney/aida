@@ -11,6 +11,14 @@ fn ppid() -> u32 {
     unsafe { libc::getppid() as u32 }
 }
 
+fn wait_for_parent(ready: impl Fn(u32) -> bool) {
+    let deadline = Instant::now() + Duration::from_secs(12);
+    while !ready(ppid()) {
+        assert!(Instant::now() < deadline, "process was never reparented");
+        std::thread::sleep(Duration::from_millis(5));
+    }
+}
+
 fn fixture(mode: &str) -> Command {
     let mut cmd = Command::new(crate::test_exec::current_test_runner());
     cmd.args([
@@ -69,9 +77,20 @@ fn launch(mode: &str, mut env: Environment) {
         let before = ppid();
         assert_eq!(before, unsafe { libc::getpgrp() } as u32);
         assert_eq!(unsafe { libc::kill(before as i32, libc::SIGKILL) }, 0);
+        wait_for_parent(|parent| parent != before);
+    }
+    if mode == "adopt-after" {
+        let starter = env.var("LOOP_STARTER").unwrap().parse::<i32>().unwrap();
+        let adopter = env.var("LOOP_ADOPTER").unwrap().parse::<u32>().unwrap();
+        assert_eq!(
+            ProbeSource::system().facts(ppid()).unwrap().ppid,
+            starter as u32
+        );
+        assert_eq!(unsafe { libc::kill(starter, libc::SIGKILL) }, 0);
+        let loop_pid = ppid();
         let deadline = Instant::now() + Duration::from_secs(12);
-        while ppid() == before {
-            assert!(Instant::now() < deadline, "launch was never reparented");
+        while ProbeSource::system().facts(loop_pid).unwrap().ppid != adopter {
+            assert!(Instant::now() < deadline, "loop was never adopted");
             std::thread::sleep(Duration::from_millis(5));
         }
     }
@@ -84,7 +103,10 @@ fn launch(mode: &str, mut env: Environment) {
         pid.unwrap(),
         start.as_deref().unwrap_or("missing")
     );
-    if matches!(mode, "first" | "plain-child") {
+    if matches!(
+        mode,
+        "first" | "plain-child" | "adopt-after" | "adopt-before" | "changed-starter"
+    ) {
         shell_token(pid, start.as_deref());
     }
     if matches!(mode, "first" | "plain-child" | "ordinary") {
@@ -97,6 +119,23 @@ fn task_2156_creator_processes() {
     let env = Environment::capture();
     if let Ok(mode) = env.var(FIXTURE) {
         match mode {
+            "adopt-before" | "adopt-after" | "changing-starter"
+                if env.get(KEY.to_str().unwrap()).is_none() =>
+            {
+                if mode == "adopt-before" {
+                    let adopter = env.var("LOOP_ADOPTER").unwrap().parse::<u32>().unwrap();
+                    wait_for_parent(|parent| parent == adopter);
+                } else if mode == "adopt-after" {
+                    assert_eq!(io::stdin().read_line(&mut String::new()).unwrap(), 0);
+                }
+                CHANGE_STARTER.set(mode == "changing-starter");
+                let mode = if mode == "changing-starter" {
+                    "changed-starter"
+                } else {
+                    mode
+                };
+                exit(run(|_| fixture(mode)).unwrap());
+            }
             "loop" | "wrong-reader" | "no-pipe-loop" | "dying-loop" | "changing-loop" => {
                 let (wrong_reader, wrong_writer) = io::pipe().unwrap();
                 drop(wrong_reader);
@@ -119,8 +158,12 @@ fn task_2156_creator_processes() {
             }
             "plain" | "inherited-mark" | "wrong-mark" => {
                 let _mark = (mode == "wrong-mark").then(|| {
-                    rustix::fs::memfd_create("wrong-loop-mark", rustix::fs::MemfdFlags::CLOEXEC)
-                        .unwrap()
+                    let (pid, start) = loop_creator_identity(Some(ppid())).unwrap();
+                    rustix::fs::memfd_create(
+                        mark_name(pid, &format!("{start}0")),
+                        rustix::fs::MemfdFlags::CLOEXEC,
+                    )
+                    .unwrap()
                 });
                 let (mut reader, writer) = io::pipe().unwrap();
                 let mut cmd = fixture("plain-child");
@@ -144,7 +187,7 @@ fn task_2156_creator_processes() {
         .args([
             "-c",
             r#"
-import os, signal, subprocess as sp, sys
+import ctypes, os, signal, subprocess as sp, sys
 
 exe, test, mark, mode_key = sys.argv[1:]
 cmd = [exe, '--exact', test, '--nocapture']
@@ -155,7 +198,17 @@ def start(pid):
     except FileNotFoundError:
         return 'missing'
 
-def launch(mode, expected, count=1, *, pipe=False, flags=None, shells=0, code=0):
+starter = '''
+import os, subprocess as sp, sys
+mode, *cmd = sys.argv[1:]
+loop = sp.Popen(cmd, stdin=sp.PIPE, env=dict(os.environ, LOOP_STARTER=str(os.getpid())))
+with open(f'/proc/{loop.pid}/stat') as stat:
+    print('LOOP', loop.pid, 'linux-starttime:' + stat.read().rsplit(')', 1)[1].split()[19], flush=True)
+loop.stdin.close()
+if mode == 'adopt-after': sys.exit(loop.wait(timeout=15))
+'''
+
+def check(mode, expected, count=1, *, pipe=False, flags=None, shells=0, code=0):
     env = dict(os.environ, **{mode_key: mode})
     fds = []
     try:
@@ -164,17 +217,29 @@ def launch(mode, expected, count=1, *, pipe=False, flags=None, shells=0, code=0)
             fds.extend([reader, writer])
             env['AIDA_LAUNCH_SEQUENCE_FD'] = str(writer)
         if flags is not None:
-            fds.append(os.memfd_create(mark, flags))
+            pid = os.getppid() if mode == 'ordinary' else os.getpid()
+            fds.append(os.memfd_create(f'{mark}:{pid}:{start(pid)}', flags))
         inherited = ([writer] if pipe else []) + (fds[-1:] if flags == 0 else [])
-        p = sp.Popen(cmd, env=env, pass_fds=inherited, start_new_session=True,
+        adoption = mode.startswith('adopt-')
+        if adoption:
+            env['LOOP_ADOPTER'] = str(os.getpid())
+        argv = [sys.executable, '-c', starter, mode, *cmd] if adoption else cmd
+        p = sp.Popen(argv, env=env, pass_fds=inherited,
+                     start_new_session=adoption, process_group=-1 if adoption else 0,
                      stdout=sp.PIPE, stderr=sp.PIPE, text=True)
         if pipe:
             os.close(writer)
             fds.remove(writer)
         parent_start = start(p.pid)
+        fixture_pid = p.pid
         try:
             out, err = p.communicate(timeout=15)
             assert p.returncode == code, (mode, out, err, p.returncode)
+            if adoption:
+                [record] = [line.split() for line in out.splitlines() if line.startswith('LOOP ')]
+                _, fixture_pid, parent_start = record
+                fixture_pid = int(fixture_pid)
+                assert os.waitpid(fixture_pid, 0) == (fixture_pid, 0), (mode, out, err)
         finally:
             try:
                 os.killpg(p.pid, signal.SIGKILL)
@@ -186,10 +251,10 @@ def launch(mode, expected, count=1, *, pipe=False, flags=None, shells=0, code=0)
         records = [line.split() for line in err.splitlines() if line.startswith('CREATOR ')]
         assert len(records) == count, (mode, out, err)
         for _, parent, pid, ticks in records:
-            wanted = {'shell': os.getpid(), 'fixture': p.pid, 'reaper': int(parent)}[expected]
+            wanted = {'shell': os.getpid(), 'fixture': fixture_pid, 'reaper': int(parent)}[expected]
             if expected == 'reaper':
                 assert wanted != p.pid, (mode, err)
-            identity = parent_start if wanted == p.pid else start(wanted)
+            identity = parent_start if wanted == fixture_pid else start(wanted)
             assert identity != 'missing', (mode, wanted, err)
             assert (int(pid), ticks) == (wanted, identity), (mode, wanted, identity, err)
         ns = os.stat('/proc/self/ns/pid').st_ino
@@ -199,6 +264,13 @@ def launch(mode, expected, count=1, *, pipe=False, flags=None, shells=0, code=0)
     finally:
         for fd in fds:
             os.close(fd)
+
+failures = []
+def launch(mode, *args, **kwargs):
+    try:
+        check(mode, *args, **kwargs)
+    except (AssertionError, sp.TimeoutExpired) as error:
+        failures.append((mode, error.args))
 
 launch('loop', 'shell', 2, shells=1)
 # The Python parent holds the exact pipe and the valid mark. Only its image differs.
@@ -210,6 +282,11 @@ launch('wrong-reader', 'fixture')
 launch('dying-loop', 'reaper', code=-signal.SIGKILL)
 launch('no-pipe-loop', 'fixture')
 launch('changing-loop', 'fixture')
+launch('changing-starter', 'fixture', shells=1)
+assert ctypes.CDLL(None, use_errno=True).prctl(36, 1, 0, 0, 0) == 0
+launch('adopt-after', 'fixture', shells=1, code=-signal.SIGKILL)
+launch('adopt-before', 'fixture', shells=1)
+assert not failures, failures
 "#
         ])
         .arg(crate::test_exec::current_test_runner())
