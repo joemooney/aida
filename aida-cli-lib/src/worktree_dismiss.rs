@@ -25,16 +25,16 @@ pub fn handle_dismiss(path: Option<&str>, category: Option<&str>) -> Result<()> 
             return Err(crate::seat_clone::unverified_refusal(&clone));
         }
     };
-    let root = verified_main.as_deref().unwrap_or(&project_root);
-
     // Identify worktrees to dismiss
     let mut targets: Vec<PathBuf> = Vec::new();
 
     if let Some(p) = path {
-        targets.push(project_root.join(p));
+        let full = project_root.join(p);
+        let canon = full.canonicalize().unwrap_or(full);
+        targets.push(canon);
     } else if let Some(_) = category {
         // Run the scan
-        let scan = crate::worktree_gc::scan_merged_agent_worktrees(root);
+        let scan = crate::worktree_gc::scan_merged_agent_worktrees(&project_root);
         for finding in scan {
             if finding.action.contains("batched content is undecidable")
                 || finding.summary.contains("batched content is undecidable")
@@ -50,20 +50,27 @@ pub fn handle_dismiss(path: Option<&str>, category: Option<&str>) -> Result<()> 
     }
 
     let explicit = path.is_some();
-    let verified = verified_main.is_some();
-    let project_root = verified_main.unwrap_or(project_root);
     let actor = std::env::var("USER").unwrap_or_else(|_| "operator".to_string());
     let now = chrono::Utc::now().to_rfc3339();
 
     for target in targets {
-        let (target, identity) = match judge_target(&target, &project_root, verified) {
+        // Compare the judged directory without changing the selected path.
+        let check = || judge_target(&target, &project_root, verified_main.as_deref());
+        let judged = match check() {
             Ok(checked) => checked,
             Err(error) => {
                 report_protected_target(&target, explicit, error)?;
                 continue;
             }
         };
-        let recheck = || recheck_target(&target, &project_root, verified, identity);
+        let recheck = || {
+            #[cfg(test)]
+            if let Some(hook) = BEFORE_RECHECK.with(|hook| hook.borrow_mut().take()) {
+                hook();
+            }
+            ensure!(check()? == judged, "the directory changed before removal");
+            Ok(())
+        };
         // TASK-2053: a seat clone is not in `git worktree list` and host git
         // never runs in it; it has its own teardown.
         // trace:TASK-2053 | ai:claude
@@ -194,18 +201,10 @@ fn report_protected_target(target: &Path, explicit: bool, error: anyhow::Error) 
     Ok(())
 }
 
-fn recheck_target(
-    target: &Path,
-    root: &Path,
-    verified: bool,
-    identity: Option<DirIdentity>,
-) -> Result<()> {
-    let (resolved, current) = judge_target(target, root, verified)?;
-    ensure!(
-        resolved == target && (identity.is_none() || identity == current),
-        "the directory changed before removal"
-    );
-    Ok(())
+#[cfg(test)]
+thread_local! {
+    pub(crate) static BEFORE_RECHECK: std::cell::RefCell<Option<Box<dyn FnOnce()>>> =
+        const { std::cell::RefCell::new(None) };
 }
 
 type DirIdentity = (u64, u64);
@@ -214,29 +213,30 @@ type DirIdentity = (u64, u64);
 fn judge_target(
     path: &Path,
     project_root: &Path,
-    verified_main: bool,
-) -> Result<(PathBuf, Option<DirIdentity>)> {
+    verified_main: Option<&Path>,
+) -> Result<Option<(PathBuf, DirIdentity)>> {
     let target = match path.canonicalize() {
         Ok(resolved) => resolved,
-        Err(error) if error.kind() == ErrorKind::NotFound => return Ok((path.to_owned(), None)),
+        Err(error) if error.kind() == ErrorKind::NotFound => return Ok(None),
         Err(error) => return Err(error).context("Could not resolve the dismissal path"),
     };
-    let root = project_root
+    let root = verified_main
+        .unwrap_or(project_root)
         .canonicalize()
         .context("Could not resolve the project root")?;
-    let main = if verified_main {
+    let main = if verified_main.is_some() {
         root.clone()
     } else {
         let mut git = aida_core::git_ops::host_git_command(&root);
         crate::worktree_gc::scrub_inherited_git_env(&mut git);
         let listing = git
-            .args(["worktree", "list", "--porcelain", "-z"])
+            .args(["worktree", "list", "--porcelain"])
             .output()
             .context("Could not list Git worktrees")?;
         ensure!(listing.status.success(), "Git worktree list failed");
         listing
             .stdout
-            .split(|&byte| byte == 0)
+            .split(|&byte| byte == b'\n')
             .next()
             .and_then(|field| field.strip_prefix(b"worktree "))
             .map(|path| Path::new(std::ffi::OsStr::from_bytes(path)))
@@ -268,7 +268,7 @@ fn judge_target(
         Err(error) => return Err(error).context("Could not inspect the target's .aida-store"),
     }
     let identity = crate::seat_clone::dir_identity(&target)?;
-    Ok((target, Some(identity)))
+    Ok(Some((target, identity)))
 }
 
 #[cfg(test)]
@@ -279,7 +279,7 @@ fn task_2145_dismiss_protects_resolved_directories() {
     }
     let tmp = tempfile::tempdir().unwrap();
     let root = tmp.path();
-    let main = root.join("project/main");
+    let main = root.join("project/main checkout");
     let home = root.join("homes/test");
     let store = main.join(".aida-store");
     let other = root.join("other");
@@ -319,12 +319,12 @@ fn task_2145_dismiss_protects_resolved_directories() {
     }
     assert_eq!(git(&["show-ref"]), refs);
     let linked = root.join("linked");
-    assert!(judge_target(&main, &linked, false).is_err());
+    assert!(judge_target(&main, &linked, None).is_err());
     std::os::unix::fs::symlink(&store, linked.join(".aida-store")).unwrap();
-    let (_, identity) = judge_target(&linked, &main, false).unwrap();
+    let identity = judge_target(&linked, &main, None).unwrap();
     fs::rename(&linked, root.join("old")).unwrap();
     fs::create_dir(&linked).unwrap();
-    assert!(recheck_target(&linked, &main, false, identity).is_err());
+    assert_ne!(judge_target(&linked, &main, None).unwrap(), identity);
     assert!(linked.is_dir());
 }
 
