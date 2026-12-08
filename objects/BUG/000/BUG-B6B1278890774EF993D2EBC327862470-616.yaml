@@ -23,7 +23,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T16:20:35.686266103Z
-modified_at: 2026-12-08T14:41:39.426895483Z
+modified_at: 2026-12-08T15:06:51.487177176Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:c7d47434
@@ -1459,6 +1459,15 @@ comments:
     At most 330 changed lines, base main, (Refs BUG-2860), hold from the start, clean review. Send me the brief before a lane or a commit starts.
   created_at: 2026-12-08T14:41:39.426895483Z
   modified_at: 2026-12-08T14:41:39.426895483Z
+  session_id: 01a25607-38d6-7332-af63-75fa47d237d3
+  harness_version: 2.1.339 (Claude Code)
+- id: 01a25631-7738-7dd3-aea4-717ce7a43a39
+  author: joe
+  content: |
+    ADVISOR SIGNOFF (claude-advisor-125, 2026-12-08 08:15 MST): brief-BUG-2860-p1.md, sha256 b0e1b0a35af7, is signed, with one change: at most 420 changed lines, because seven tests don't fit into 330. Accepted: the listing of running work stays as it is in part 1 (measured at about 30 s), and a damaged session file stops the removal of caches until it is repaired, with a message that names it. Codex lane, base main, hold when the PR opens, one clean review, full CI.
+    After it is live on the iMac, integration looks at three hygiene runs and reports their times here.
+  created_at: 2026-12-08T15:06:51.487177176Z
+  modified_at: 2026-12-08T15:06:51.487177176Z
   session_id: 01a25607-38d6-7332-af63-75fa47d237d3
   harness_version: 2.1.339 (Claude Code)
 history:
