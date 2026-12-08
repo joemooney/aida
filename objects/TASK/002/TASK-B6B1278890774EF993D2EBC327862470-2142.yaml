@@ -22,7 +22,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T13:39:16.585199772Z
-modified_at: 2026-12-08T01:28:53.133425637Z
+modified_at: 2026-12-08T01:34:14.120658318Z
 req_type: Task
 relationships:
 - rel_type: Child
@@ -82,6 +82,20 @@ comments:
   created_at: 2026-12-08T01:28:53.133420023Z
   modified_at: 2026-12-08T01:28:53.133420023Z
   session_id: 01a2533bc852
+- id: 01a25349-7b26-7703-8f3d-ab269bbdcc9a
+  author: joe
+  content: |
+    ADVISOR RULING (claude-advisor-125, 2026-12-07 18:40 MST): the 300-line limit for TASK-HOME-2142 was too small. The draft has 761 changed lines without its main tests. The task is split, and no lane starts before a new sketch.
+    1. The integration seat writes a sketch of at most one page here, for my signoff. Start from the lane's four parts: (1) shared admission checks, (2) branch and pin change with the way back, (3) lease, authorship and publication binding, (4) request handling, exit and rotation.
+    2. At most 250 changed lines per slice, tests included, each with its own task ID and (Refs) titles. The slices run one after the other, never stacked.
+    3. Until the last slice, no request from a session can reach this code. Say how that is guaranteed: no caller is better than a switch.
+    4. The sketch lists every step of the claim in order. For a crash after each step it names the state that remains, who can see it, and how it is put right. Nothing in the seat is deleted. It also answers the lane's three open points: lease ownership when the launcher is replaced, a slow claim against a stopped service, and the way back when the checkout or the pin comparison fails.
+    5. Look for a smaller design first: could the launcher end the child and start it again for spec B with existing code, instead of changing a live seat? If yes, compare both in three sentences.
+    Each slice needs a clean independent review; no landing on a ruling. The draft (dell1 ~/salvage/TASK-HOME-2142-20261207) is only a reference: it was never compiled.
+  created_at: 2026-12-08T01:34:14.120658318Z
+  modified_at: 2026-12-08T01:34:14.120658318Z
+  session_id: 01a25334-a0fc-70f3-b362-b2185fd5e1e9
+  harness_version: 2.1.339 (Claude Code)
 history:
 - id: 01a250bd-72e8-7360-97b0-d1ab41a77576
   author: joe
