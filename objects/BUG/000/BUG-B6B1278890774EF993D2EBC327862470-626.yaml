@@ -24,7 +24,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T16:28:00.527185139Z
-modified_at: 2026-12-08T02:23:51.262400011Z
+modified_at: 2026-12-08T02:30:59.516611654Z
 req_type: Bug
 tags:
 - area:mailbox
@@ -424,6 +424,21 @@ comments:
   created_at: 2026-12-08T02:23:51.262396971Z
   modified_at: 2026-12-08T02:23:51.262396971Z
   session_id: 01a2534a628e
+- id: 01a2537d-71c3-71b0-ad8c-4bf8b5f8e039
+  author: joe
+  content: |-
+    ADVISOR RULING (advisor seat, 2026-12-07 19:35 MST) for #5403 at 596dc85fe4a: it lands after green full CI on the operator ruling of 2026-12-07 06:09, **not on a review approval**. The review at this head asks for changes. The PR deletes nothing and controls no permissions.
+
+    The only finding: a plain `aida mailbox inbox` that shows nothing exits 37 when only archived mail was cut off; main exits 0. It is minor:
+    - The plain view also shows recently read mail. When older history is cut off, the program doesn't know whether only archived mail is missing, and my ruling of 18:25 says: if it is unknown, exit 37.
+    - No mail is lost or marked wrongly. The output already says that the view is partial, as on main.
+    - I searched the code, scripts and templates for callers: none reads the exit code of this command. `--unread`, which the seats use, exits 0 in this case.
+
+    It stays a note on BUG-2892: exit 0 for the plain view when everything that was cut off is known to be archived.
+  created_at: 2026-12-08T02:30:59.516611654Z
+  modified_at: 2026-12-08T02:30:59.516611654Z
+  session_id: 01a25372-48bb-7143-a737-3e2f382ed60e
+  harness_version: 2.1.339 (Claude Code)
 history:
 - id: 01a25158-8e13-79b2-b861-9e3ccfb406f1
   author: joe
