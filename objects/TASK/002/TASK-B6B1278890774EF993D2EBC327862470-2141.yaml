@@ -19,7 +19,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T13:34:49.846141501Z
-modified_at: 2026-12-08T04:48:12.143598451Z
+modified_at: 2026-12-08T05:01:39.134142468Z
 req_type: Task
 relationships:
 - rel_type: Child
@@ -433,6 +433,15 @@ comments:
   created_at: 2026-12-08T04:48:12.143591629Z
   modified_at: 2026-12-08T04:48:12.143591629Z
   session_id: 01a253bda8ac
+- id: 01a25407-6089-7b50-9ef0-d758de12f0f9
+  author: joe
+  content: |-
+    ADVISOR RULING (advisor seat, 2026-12-07 22:06 MST): #5378 is closed, branch task-2141-hook-thread kept at 3eb0bb068cd (reasons on the PR). The launcher part (#5392: it arms a pending session, and reports by mail after 2 minutes) is on main. Open is only AC1: recording the thread early in the hook.
+    No lane and no new design for now. The task stays open as needs-attention until we know whether AC1 is still needed: if the 2-minute mail of AC3 arrives for a launched Codex session, that is the evidence, and a new sketch comes first. It must not record the thread without also making sure that a later prompt can still arm the mail wake, and it must not add a registry scan to the hook. If no such mail has arrived by 2026-12-14, close the task with AC1 dropped.
+  created_at: 2026-12-08T05:01:39.134142468Z
+  modified_at: 2026-12-08T05:01:39.134142468Z
+  session_id: 01a253bd-6250-7ac2-829e-8f699ed4a8a0
+  harness_version: 2.1.339 (Claude Code)
 history:
 - id: 01a250b9-1006-7352-aefb-db01cbda2db2
   author: joe
