@@ -15,12 +15,20 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-08T20:19:30.675524133Z
-modified_at: 2026-12-08T20:19:30.675524133Z
+modified_at: 2026-12-08T20:24:03.525840882Z
 req_type: Task
 relationships:
 - rel_type: Child
   target_id: 01a248a5-5400-7a82-aa3f-453a7269caac
   created_at: 2026-12-08T20:20:33.994629703Z
+comments:
+- id: 01a25753-dd89-7e71-955c-d8960af582da
+  author: joe
+  content: 'ADVISOR SIGNOFF 2026-12-08 13:23 MST (TASK-HOME-2162, S4 of BUG-2841): brief-TASK-HOME-2162.md, sha256 1953d03974bd, is signed. 320 changed lines replace the 240 in the brief. The stricter rule is accepted: a committed config that can''t be read refuses a Codex launch outside AIDA containment whatever the mark says, as one that does not parse does today. If the trusted commit can''t be resolved at all, both checks stay as they are. A clean independent review is needed.'
+  created_at: 2026-12-08T20:24:03.525840882Z
+  modified_at: 2026-12-08T20:24:03.525840882Z
+  session_id: 01a25713-bcbd-7133-ae6f-6c511974a773
+  harness_version: 2.1.339 (Claude Code)
 history:
 - id: 01a25750-b37a-7ef0-94ce-ffed70815e3e
   author: joe
