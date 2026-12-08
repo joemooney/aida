@@ -911,6 +911,7 @@ pub(crate) struct Report {
     pub not_read: BTreeSet<u64>,
     pub not_read_count: usize,
     pub discovery_cut: bool,
+    pub cut_short: bool,
     pub stuck: Vec<Item>,
     pub landings: Landings,
     pub hosts: Vec<HostLine>,
@@ -936,20 +937,10 @@ impl Report {
     }
 
     fn partial_note(&self) -> String {
-        if self.partial.is_none() {
-            return String::new();
-        }
-        let bound = if self.discovery_cut { "at least " } else { "" };
         let count = self.not_read_count;
-        let noun = if count == 1 { "change" } else { "changes" };
-        format!("Partial run: {bound}{count} open {noun} not read.\n")
-    }
-
-    fn restore_unread_detail(&self, memory: &mut Memory, previous: BTreeMap<String, RedDetail>) {
-        let unread = previous
-            .into_iter()
-            .filter(|(key, _)| self.keeps_unread(key));
-        memory.red_detail.extend(unread);
+        let plural = if count == 1 { "" } else { "s" };
+        let label = self.partial.as_ref().map_or("", |_| "Partial run: ");
+        format!("{label}{count} open change{plural} not read.\n")
     }
 }
 
@@ -970,6 +961,8 @@ pub(crate) struct Memory {
     /// Stall key -> when its due job was raised.
     #[serde(default)]
     pub routed: BTreeMap<String, DateTime<Utc>>,
+    #[serde(default)]
+    pub instructions: BTreeMap<String, String>,
     /// Routed stalls whose mail wake failed; the next run sends it again.
     #[serde(default)]
     pub mail_pending: BTreeSet<String>,
@@ -1065,7 +1058,9 @@ pub(crate) fn build_report(
     let escalate = dry && !stuck.is_empty();
     Report {
         at: now,
-        partial: None,
+        partial: (!not_read.is_empty())
+            .then(|| format!("PARTIAL: could not read PRs {not_read:?}")),
+        cut_short: false,
         not_read_count: not_read.len(),
         not_read,
         discovery_cut: false,
@@ -1155,10 +1150,10 @@ pub(crate) fn render(report: &Report) -> String {
     if let Some(partial) = &report.partial {
         out.push_str(partial);
         out.push('\n');
-        out.push_str(&report.partial_note());
     } else if report.changes.is_empty() {
         out.push_str("(no open changes)\n");
     }
+    out.push_str(&report.partial_note());
     out.push('\n');
     if report.stuck.is_empty() {
         out.push_str(if report.partial.is_some() {
@@ -1713,11 +1708,19 @@ fn observe(
     // Keep proposed reruns separate until this tick admits routing.
     let mut proposed = Memory::default();
     let mut report = build_report(&facts, policy, &mut proposed, now);
-    report.partial = partial;
+    report.cut_short = !skipped.is_empty() || pass.discovery_cut;
+    report.partial = match (partial, report.partial) {
+        (Some(deadline), Some(unread)) => Some(format!("{deadline}; {unread}")),
+        (deadline, unread) => deadline.or(unread),
+    };
     report.discovery_cut = pass.discovery_cut;
     report.not_read.extend(skipped);
     report.not_read_count = report.not_read.len();
-    report.restore_unread_detail(&mut memory, previous_details);
+    memory.red_detail.extend(
+        previous_details
+            .into_iter()
+            .filter(|(key, _)| report.keeps_unread(key)),
+    );
     eprintln!(
         "throughput-guard timings: setup={setup_time:?} observations={:?} details/report={:?}",
         observed.duration_since(started).saturating_sub(setup_time),
@@ -1905,12 +1908,110 @@ pub(crate) struct RoutePlan {
     pub escalate: bool,
 }
 
-fn partial_inspect_matches(report: &Report, item: &Item, key: &str) -> bool {
-    report.partial.is_some()
-        && item.key.rsplit_once(':').is_some_and(|(head, action)| {
-            matches!(action, "inspect" | "inspect+base-red")
-                && key.rsplit_once(':').is_some_and(|(prior, _)| prior == head)
-        })
+fn red_action(key: &str) -> Option<(&str, &str, bool)> {
+    let (head, action) = key.strip_prefix("STUCK-MERGE-RED:")?.rsplit_once(':')?;
+    let (remedy, extra) = action.split_once('+').unwrap_or((action, ""));
+    Some((head, remedy, remedy == "base-red" || extra == "base-red"))
+}
+
+fn concrete(action: &str) -> bool {
+    matches!(action, "rerun" | "rework" | "fix-forward")
+}
+
+// trace:TASK-HOME-2149 | ai:codex
+fn new_parts(key: &str, memory: &Memory) -> (bool, bool) {
+    let Some((head, action, base)) = red_action(key) else {
+        let new = !memory.routed.contains_key(key);
+        return (new, new);
+    };
+    let mut fresh = (action != "base-red", base);
+    let sent_at = memory.routed.get(key);
+    let earlier = memory
+        .routed
+        .iter()
+        .filter(|(_, at)| sent_at.is_none_or(|sent| *at < sent));
+    for (prior, old, repair) in earlier.filter_map(|(key, _)| red_action(key)) {
+        if prior == head {
+            fresh.0 &= old != action && !(action == "inspect" && concrete(old));
+            fresh.1 &= !repair;
+        }
+    }
+    fresh
+}
+
+fn action_text(text: &str, remedy: bool, repair: bool) -> String {
+    let separator = "; also fix the base branch forward";
+    match text.rsplit_once(separator) {
+        Some((_, fix)) if !remedy => format!("fix the base branch forward{fix}"),
+        Some((main, _)) if !repair => main.to_string(),
+        _ => text.to_string(),
+    }
+}
+
+fn instruction(item: &Item) -> String {
+    let (class, summary, action) = (item.class.label(), &item.summary, &item.action);
+    format!("[{class}] {summary} -> {action}")
+}
+
+fn due_evidence(report: &Report, plan: &SeatPlan, memory: &Memory) -> String {
+    let mut keys: Vec<_> = memory.routed.iter().collect();
+    keys.sort_by_key(|(key, at)| (report.keeps_unread(key), std::cmp::Reverse(**at)));
+    keys.splice(..0, plan.new.iter().map(|item| (&item.key, &report.at)));
+    let mut shown = BTreeSet::new();
+    let mut lines = Vec::new();
+    for &(key, _) in &keys {
+        let unread = report.keeps_unread(key);
+        let current = plan.all.iter().find(|item| &item.key == key);
+        let mut line = current
+            .map(instruction)
+            .unwrap_or_else(|| memory.instructions.get(key).unwrap_or(key).clone());
+        if let Some((head, action, base)) = red_action(key) {
+            let shadowed = action == "inspect"
+                && keys
+                    .iter()
+                    .filter_map(|(key, _)| red_action(key))
+                    .any(|(prior, action, _)| prior == head && concrete(action));
+            let remedy = action != "base-red" && !shadowed && shown.insert((head, false));
+            let repair = base && shown.insert((head, true));
+            if !remedy && !repair {
+                continue;
+            }
+            if let Some((summary, action)) = line.rsplit_once(" -> ") {
+                line = format!("{summary} -> {}", action_text(action, remedy, repair));
+            }
+        } else if current.is_none() && !unread {
+            continue;
+        }
+        lines.push(if unread {
+            format!("not read again: {line}")
+        } else {
+            line
+        });
+    }
+    let prefix = report.partial_note();
+    let mut kept = lines.len();
+    let line_len = |line: &String| line.chars().count() + 1;
+    let mut used: usize = lines.iter().map(line_len).sum();
+    loop {
+        let tail = if kept == lines.len() {
+            String::new()
+        } else {
+            format!(
+                "\n{} more not shown; run `aida land stalls`",
+                lines.len() - kept
+            )
+        };
+        let room = MAX_EVIDENCE_CHARS - prefix.chars().count() - tail.chars().count();
+        if used <= room + 1 {
+            return format!("{prefix}{}{tail}", lines[..kept].join("\n"));
+        }
+        if kept == 1 {
+            let clipped: String = lines[0].chars().take(room - 1).collect();
+            return format!("{prefix}{clipped}…{tail}");
+        }
+        kept -= 1;
+        used -= line_len(&lines[kept]);
+    }
 }
 
 /// Which seats to wake: a seat is woken only when it has a stall not routed
@@ -1925,24 +2026,19 @@ pub(crate) fn plan_routes(
 ) -> RoutePlan {
     let mut seats: BTreeMap<String, SeatPlan> = BTreeMap::new();
     for item in &report.stuck {
-        if report.partial.is_some()
-            && memory
-                .routed
-                .keys()
-                .any(|key| key != &item.key && partial_inspect_matches(report, item, key))
-        {
-            continue;
-        }
         let plan = seats.entry(item.seat.clone()).or_default();
         plan.all.push(item.clone());
-        if !memory.routed.contains_key(&item.key) {
-            plan.new.push(item.clone());
+        let (remedy, repair) = new_parts(&item.key, memory);
+        let mut wake = item.clone();
+        wake.action = action_text(&item.action, remedy, repair);
+        if (remedy || repair) && !memory.routed.contains_key(&item.key) {
+            plan.new.push(wake);
         } else if memory.mail_pending.contains(&item.key) {
-            plan.remail.push(item.clone());
+            plan.remail.push(wake);
         }
     }
     seats.retain(|_, plan| !plan.new.is_empty() || !plan.remail.is_empty());
-    let escalate = report.partial.is_none()
+    let escalate = !report.cut_short
         && report.escalate
         && memory
             .escalated_at
@@ -1969,13 +2065,16 @@ pub(crate) fn route_with(
     // A stall that is gone is forgotten, so its return routes again.
     let current = |key: &String| {
         report.keeps_unread(key)
-            || report
-                .stuck
-                .iter()
-                .any(|item| &item.key == key || partial_inspect_matches(report, item, key))
+            || report.stuck.iter().any(|item| {
+                &item.key == key
+                    || red_action(key)
+                        .zip(red_action(&item.key))
+                        .is_some_and(|((head, _, _), (current, _, _))| head == current)
+            })
     };
     memory.routed.retain(|key, _| current(key));
-    memory.mail_pending.retain(current);
+    memory.mail_pending.retain(&current);
+    memory.instructions.retain(|key, _| current(key));
     let plan = plan_routes(report, memory, policy, now);
     let open: BTreeSet<String> = report
         .changes
@@ -1990,32 +2089,19 @@ pub(crate) fn route_with(
         // The due job is raised for a new stall only; a failed mail alone
         // never raises it a second time.
         if !plan.new.is_empty() {
-            let mut prefix = note.clone();
-            if seat == ADVISOR_SEAT {
-                for key in memory.routed.keys().filter(|key| report.keeps_unread(key)) {
-                    prefix.push_str(&format!("not read again: {key}\n"));
-                }
-            }
-            let evidence = clip(format!(
-                "{prefix}{}",
-                plan.all
-                    .iter()
-                    .map(|item| {
-                        format!(
-                            "[{}] {} -> {}",
-                            item.class.label(),
-                            item.summary,
-                            item.action
-                        )
-                    })
-                    .collect::<Vec<_>>()
-                    .join("; "),
-            ));
+            let evidence = due_evidence(report, plan, memory);
             if !raise_due(root, &store, seat, &evidence, now) {
                 continue;
             }
-            for item in &plan.all {
-                memory.routed.entry(item.key.clone()).or_insert(now);
+            for item in plan
+                .all
+                .iter()
+                .filter(|item| plan.new.iter().any(|new| new.key == item.key))
+            {
+                memory.routed.insert(item.key.clone(), now);
+                memory
+                    .instructions
+                    .insert(item.key.clone(), instruction(item));
             }
         }
         let wake: Vec<&Item> = plan.new.iter().chain(&plan.remail).collect();
@@ -2044,7 +2130,7 @@ pub(crate) fn route_with(
             .map(|item| format!("[{}] {}", item.class.label(), item.summary))
             .collect::<Vec<_>>();
         let evidence = clip(format!(
-            "no landing for {} min with {} stall(s): {}",
+            "{note}no landing for {} min with {} stall(s): {}",
             report.landings.dry_after_mins,
             list.len(),
             list.join("; ")
@@ -2099,8 +2185,8 @@ fn scan_with_budgets(
         observe(project_root, &policy, now, run_budget, per_pr)?;
     if let Some(partial) = &report.partial {
         eprintln!("throughput-guard: {partial}");
-        eprint!("{}", report.partial_note());
     }
+    eprint!("{}", report.partial_note());
     if route_findings {
         record_run(&mut memory, &report);
         save_memory(&root, &memory);
@@ -2135,9 +2221,10 @@ fn scan_with_budgets(
 }
 
 fn routing_time_left(report: &Report, remaining: std::time::Duration) -> bool {
-    match report.partial {
-        Some(_) => remaining >= PARTIAL_ROUTE_RESERVE,
-        None => remaining > std::time::Duration::from_secs(5),
+    if report.cut_short {
+        remaining >= PARTIAL_ROUTE_RESERVE
+    } else {
+        remaining > std::time::Duration::from_secs(5)
     }
 }
 

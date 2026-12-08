@@ -275,15 +275,15 @@ which computes the same report. On the scheduler's tick each stall not routed
 before goes out once: one `throughput-guard-route-<seat>` due job per seat,
 carrying all of that seat's current stalls, and a short mail to the seat. If
 the mail cannot be written, the next run sends it again without raising the due
-job a second time. A change with a new head, or a red whose remedy changed, is
-a new stall. When nothing has landed for `escalate_after_mins` while something
+job a second time. Each red head's action routes once while it stays stuck.
+When nothing has landed for `escalate_after_mins` while something
 is stuck, the operator gets `throughput-guard-route-operator` in `aida awaiting`
 (at most once per window) and a push if `[notify]` is configured. No model
 runs, and the guard never launches, merges or releases anything.
 
-A partial run reports how many changes it could not read and routes the stalls
-it found with at least 30 seconds left. Unread changes keep their routing and
-CI detail, and only complete runs can escalate to the operator.
+The report counts unread changes. Deadline skips and cut listings require at
+least 30 seconds to route and suppress operator escalation. Probe failures
+alone leave ordinary routing and escalation in effect.
 
 Every scheduled run, including one that finds nothing stuck, saves what it
 observed in `.aida/throughput-guard/state.json` under `runs`: the time, the
