@@ -22,9 +22,10 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T21:57:48.006192240Z
-modified_at: 2026-12-08T13:07:31.923037582Z
+modified_at: 2026-12-08T13:11:31.601167429Z
 req_type: Task
 tags:
+- deferred-comment:finding-hash:76a1948e
 - deferred-comment:finding-hash:95dc50b4
 - deferred-comment:finding-hash:f89d4e91
 - hooks
@@ -444,6 +445,18 @@ comments:
   modified_at: 2026-12-08T12:56:29.438014189Z
   session_id: 01a2557f-3c07-7443-ba2d-4ab7161c0eb3
   harness_version: 2.1.339 (Claude Code)
+- id: 01a255c7-de11-7bb0-8d3d-14dc2c7439e2
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:76a1948e
+
+    from-review:PR-5452
+    Reviewed sha: 16de9b8adf0f4d0463fc9bdaa2acda26a41cef2c
+
+    Deferred follow-up for ac46e998, “rm -rf <primary> ... is blocked with a plain message,” within the PR's claim that completed literal recursive deletes are checked and redirection destinations do not count as operands. In rm -rf '/srv/primary' 3<>/dev/null, the supported recursion flag and absolute checkout path are literal, and 3<>/dev/null is a complete Bash read/write file-descriptor redirection. At aida-core/templates/hooks/aida-git-guardrails.sh:611–619 the scanner handles < and > separately, sees a pending redirect on the second character, and drops the delete. Expected refusal, source walk gives allow at line 678. Main b55d9d2f61b0ac72aca4d0c283eda801be7cc494 also allows it. Recognize <> as a single redirection operator and add a real-hook case.
+  created_at: 2026-12-08T13:11:31.601163850Z
+  modified_at: 2026-12-08T13:11:31.601163850Z
+  session_id: 01a255c52b11
 history:
 - id: 01a24d6f-0e87-7060-b4e7-b931275ce50f
   author: joe
