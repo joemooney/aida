@@ -518,6 +518,49 @@ fn queue_relative_path_for_file(store_root: &Path, path: &Path, user_id: &str) -
 }
 
 impl GitBackend {
+    /// Resolve scopes in one pass, sharing the agreed-ID walk between exact misses.
+    // trace:BUG-2860 | ai:codex
+    pub fn shared_spec_lookup(&self) -> impl FnMut(&str) -> Result<Option<Requirement>> + '_ {
+        use crate::id_identity::{id_key, same_id};
+        let mut files = None;
+        let mut seen = std::collections::HashMap::<String, PathBuf>::new();
+        move |id| {
+            if crate::node_alias::expand_spec_id(id).is_some() {
+                return self.get_requirement_by_spec_id(id);
+            }
+            if let Some(req) = self.get_requirement_by_object_file(id)? {
+                return Ok(Some(req));
+            }
+            let id = object_store::canonical_spec_id(id);
+            if !object_store::valid_spec_id_format(&id) {
+                return Ok(None);
+            }
+            let matches =
+                |req: &Requirement| req.agreed_id.as_deref().is_some_and(|a| same_id(a, &id));
+            if let Some(path) = seen.get(&id_key(&id)) {
+                #[cfg(test)]
+                super::cache_refresh::test_count("shared_agreed_read");
+                return Ok(Some(object_store::read_object_from_path(path)?).filter(matches));
+            }
+            if files.is_none() {
+                files = Some(object_store::list_objects(&self.objects_root)?.into_iter());
+            }
+            for (_, path) in files.iter_mut().flatten() {
+                #[cfg(test)]
+                super::cache_refresh::test_count("shared_agreed_read");
+                if let Ok(req) = object_store::read_object_from_path(&path) {
+                    if let Some(agreed) = &req.agreed_id {
+                        seen.entry(id_key(agreed)).or_insert(path);
+                    }
+                    if matches(&req) {
+                        return Ok(Some(req));
+                    }
+                }
+            }
+            Ok(None)
+        }
+    }
+
     /// [`DatabaseBackend::get_requirement_by_spec_id`] for the id exactly
     /// as given (no node-alias expansion).
     fn get_requirement_by_exact_spec_id(&self, spec_id: &str) -> Result<Option<Requirement>> {
@@ -4041,6 +4084,66 @@ mod tests {
         crate::allocation_authority::home_fixture_backend(root)
     }
     use super::*;
+
+    #[test]
+    fn bug2860_shared_walk() {
+        use super::super::cache_refresh::test_counts;
+        use crate::object_store::OBJECT_LIST_COUNT;
+        let dir = tempfile::tempdir().unwrap();
+        let backend = home_fixture_backend(dir.path()).unwrap();
+        let node = "0123456789abcdef0123456789abcdef";
+        let mut aliases = crate::node_alias::NodeAliasMap::default();
+        aliases.set("HOME", node).unwrap();
+        let _aliases = crate::node_alias::install_for_thread(aliases);
+        let canonical = format!("TASK-{node}-001").to_ascii_uppercase();
+        for id in ["BUG-7", "PR-1", "TASK-1", &canonical] {
+            let mut req = bug_046_plant(&backend, id, id);
+            req.agreed_id = (id != "BUG-7").then(|| "BUG-7".into());
+            object_store::write_object(&backend.objects_root, &req).unwrap();
+        }
+        let files = object_store::list_objects(&backend.objects_root).unwrap();
+        let last = &files.last().unwrap().1;
+        let mut tail = object_store::read_object_from_path(last).unwrap();
+        tail.spec_id = Some("TASK-42".into());
+        tail.agreed_id = Some("STORY-599".into());
+        std::fs::write(last, serde_yaml::to_string(&tail).unwrap()).unwrap();
+        let path = &files[0].1;
+        let mut req = object_store::read_object_from_path(path).unwrap();
+        req.spec_id = None;
+        req.agreed_id = Some("STORY-1".into());
+        req.status = RequirementStatus::Completed;
+        std::fs::write(path, serde_yaml::to_string(&req).unwrap()).unwrap();
+        OBJECT_LIST_COUNT.with(|count| count.set(0));
+        let mut lookup = backend.shared_spec_lookup();
+        assert_eq!(lookup("STORY-1").unwrap().unwrap().id, req.id);
+        let first_reads = test_counts().get("shared_agreed_read").copied();
+        for n in 2..599 {
+            assert!(lookup(&format!("STORY-{n}")).unwrap().is_none());
+        }
+        assert_eq!(lookup("STORY-599").unwrap().unwrap().id, tail.id);
+        assert_eq!(lookup("story-001").unwrap().unwrap().id, req.id);
+        assert_eq!(OBJECT_LIST_COUNT.with(|count| count.get()), 1);
+        assert_eq!(first_reads, Some(1));
+        assert_eq!(test_counts().get("shared_agreed_read"), Some(&5));
+        let result = |r: Requirement| (r.id, r.status);
+        for id in [
+            "story-001",
+            "STORY-599",
+            "BUG-7",
+            "PR-1",
+            "TASK-HOME-1",
+            "TASK-9",
+            "bad",
+        ] {
+            let single = backend.get_requirement_by_spec_id(id).unwrap().map(result);
+            assert_eq!(lookup(id).unwrap().map(result), single, "{id}");
+        }
+        req.agreed_id = Some("STORY-2".into());
+        std::fs::write(path, serde_yaml::to_string(&req).unwrap()).unwrap();
+        assert!(lookup("STORY-1").unwrap().is_none());
+        std::fs::remove_file(path).unwrap();
+        assert!(lookup("STORY-1").is_err());
+    }
 
     // trace:BUG-2490 | ai:codex
     #[test]
