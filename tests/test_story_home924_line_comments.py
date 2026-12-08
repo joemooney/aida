@@ -54,7 +54,10 @@ async function explorerApi(method, url, body) {{
   if (method === "GET" && url === "/api/line-comments") {{
     return new Promise(res => {{ getResolvers.push(res); }});
   }}
-  if (method === "POST" && url === "/api/line-comment") {{
+  throw new Error("unexpected explorerApi call");
+}}
+async function apiJson(method, url, body) {{
+  if (method === "POST" && url.startsWith("/api/line-comment?")) {{
     capturedPostBody = body;
     if (holdNextPost) {{
       holdNextPost = false;
@@ -63,7 +66,7 @@ async function explorerApi(method, url, body) {{
     if (failNextPost) throw new Error("the reviewed head commit changed");
     return {{ comments: [{{ id: "lc-new", path: body.path, side: body.side, line: body.line, body: body.body, author: body.author, outdated: false }}], warning: null }};
   }}
-  throw new Error("unexpected call");
+  throw new Error("unexpected apiJson call: " + url);
 }}
 
 {esc_src}
@@ -236,6 +239,39 @@ function wire() {{\n{handlers}\n}}
             self.assertIn("PASS", proc.stdout)
         finally:
             pathlib.Path(js_path).unlink(missing_ok=True)
+
+    def test_pr_preview_copy_report_current_and_second_tab_save_settlement(self):
+        script = re.search(r"<script>([\s\S]*?)</script>", HTML_PATH.read_text(encoding="utf-8")).group(1)
+        fn = lambda n, a=False: re.search(rf"{'async ' if a else ''}function {n}\([^)]*\)\s*\{{[\s\S]*?\n\}}", script).group(0)
+        js = "\n".join([
+            'let holdPreview = null, holdSave = null, modalOpen = false, modalCloses = 0, lastBodyHtml = "", curMode = "ok", loads = 0;',
+            'const urls = [], previewBodies = [], cbHandlers = {}, copied = [], toasts = [];',
+            'global.fetch = (u, o) => { urls.push(u); if (u.startsWith("/api/report-current?")) { if (curMode === "offline") return Promise.reject(new Error("server unreachable")); if (curMode === "409") return Promise.resolve({ ok: false, status: 409, text: async () => JSON.stringify({ error: "a newer report run is loaded" }) }); return Promise.resolve({ ok: true, status: 200, text: async () => JSON.stringify({ ok: true, report_run_id: app.reportRunId }) }); } if (u.startsWith("/api/line-comment?")) { return new Promise((res, rej) => { holdSave = { res, rej }; }); } previewBodies.push(JSON.parse(o.body)); const ok = () => ({ ok: true, status: 200, text: async () => JSON.stringify({ markdown: "md-" + previewBodies.length, markdown_bytes: 4, max_bytes: 60000, truncated: false, finding_count: 0, waiver_count: 0, line_comment_count: 1, outdated_line_comment_count: 2, finding_options: [] }) }); return holdPreview ? new Promise(res => { holdPreview = () => res(ok()); }) : Promise.resolve(ok()); };',
+            'const cbOutdated = { checked: false, addEventListener: (_, h) => { cbHandlers.outdated = h; } }, copyBtn = { disabled: false, addEventListener: (_, h) => { cbHandlers.copy = h; } }, dummy = () => ({ textContent: "", value: "", style: {}, disabled: false, addEventListener() {} });',
+            'Object.defineProperty(global, "navigator", { value: { clipboard: { writeText: async t => { copied.push(t); } } }, configurable: true });',
+            'global.document = { getElementById: id => id === "pubIncludeOutdatedLc" ? cbOutdated : id === "mCopyPrComment" ? copyBtn : id === "modalBackdrop" ? { classList: { contains: () => modalOpen } } : id === "modalTitle" ? { textContent: modalOpen ? "PR comment preview" : "" } : dummy(), querySelectorAll: () => [] };',
+            'const app = { page: "files", sarifPath: "run.sarif", reportRunId: 1, reportGen: 0, prCommentModalInstance: 0, lineCommentsSeq: 0, lineComments: [], lineCommentsLoaded: false, lineCommentsWarning: null, lineCommentComposer: { draftId: 1, path: "src/a.rs", side: "new", line: 2, saving: false }, lineCommentDraft: "keep draft", fileDiffCache: new Map(), fileDiffErrors: new Map() };',
+            'const PR_COMMENT_MODAL_TITLE = "PR comment preview"; function renderFilesView() {} function renderAll() {} function loadPrDiff() {} function loadLineComments() { loads += 1; } function openModal(t, b) { modalOpen = true; lastBodyHtml = b; } function closeModal() { modalOpen = false; modalCloses += 1; } function showToast(m, _, err) { toasts.push({ m, err: !!err }); }',
+            fn("escapeHtml"), fn("apiJson", True), fn("resetExplorer"), fn("hydrateState"), fn("submitLineComment", True), fn("openPrCommentModal", True),
+            '(async () => { await openPrCommentModal(); if (!modalOpen || !urls[0].includes("report=run.sarif&run_id=1") || previewBodies[0].include_outdated_line_comments !== false) throw new Error("init");',
+            '  cbOutdated.checked = true; cbHandlers.outdated(); await new Promise(r => setTimeout(r, 0)); if (previewBodies.length !== 2 || !previewBodies[1].include_outdated_line_comments || !lastBodyHtml.includes("md-2")) throw new Error("outdated");',
+            '  await cbHandlers.copy(); if (copied.join() !== "md-2" || !urls.some(u => u.includes("/api/report-current?report=run.sarif&run_id=1"))) throw new Error("copy 200"); curMode = "409"; await cbHandlers.copy(); if (copied.length !== 1 || !toasts.some(t => t.err && t.m.includes("newer report run"))) throw new Error("copy 409");',
+            '  await openPrCommentModal(); curMode = "offline"; await cbHandlers.copy(); if (copied.length !== 1 || !toasts.some(t => t.err && t.m.includes("server unreachable"))) throw new Error("copy offline");',
+            '  const saveErr = submitLineComment(app.lineCommentComposer, "keep draft"); hydrateState({ sarif_path: "run.sarif", report_run_id: 2, repo_name: "r", git_ref: "HEAD", findings: [], discovered_sarifs: [] });',
+            '  if (modalOpen || modalCloses < 1 || !app.lineCommentComposer || app.lineCommentDraft !== "keep draft" || !app.lineCommentComposer.saving) throw new Error("reload mid-save");',
+            '  holdSave.res({ ok: false, status: 409, text: async () => JSON.stringify({ error: "a newer report run is loaded" }) }); let gotErr = ""; try { await saveErr; } catch (e) { gotErr = e.message; }',
+            '  if (!gotErr.includes("newer report run") || app.lineCommentComposer.saving || app.lineCommentDraft !== "keep draft") throw new Error("409 save stuck");',
+            '  const saveOk = submitLineComment(app.lineCommentComposer, "keep draft"); hydrateState({ sarif_path: "run.sarif", report_run_id: 3, repo_name: "r", git_ref: "HEAD", findings: [], discovered_sarifs: [] });',
+            '  holdSave.res({ ok: true, status: 200, text: async () => JSON.stringify({ comments: [{ id: "c1" }] }) }); await saveOk;',
+            '  if (app.lineCommentComposer !== null || app.lineCommentDraft !== "" || loads < 1 || app.lineComments.length !== 0) throw new Error("200 reload settle");',
+            '  app.lineCommentComposer = { draftId: 9, path: "src/a.rs", side: "new", line: 2, saving: false }; app.lineCommentDraft = "old"; const saveCross = submitLineComment(app.lineCommentComposer, "old");',
+            '  hydrateState({ sarif_path: "other.sarif", report_run_id: 4, repo_name: "r", git_ref: "HEAD", findings: [], discovered_sarifs: [] }); app.lineComments = [{ id: "other-keep" }]; const loadsBefore = loads;',
+            '  holdSave.res({ ok: true, status: 200, text: async () => JSON.stringify({ comments: [{ id: "stale-old" }] }) }); await saveCross;',
+            '  if (app.lineComments.length !== 1 || app.lineComments[0].id !== "other-keep" || loads !== loadsBefore) throw new Error("cross-report corrupt"); console.log("PASS"); })().catch(e => { console.error(e); process.exit(1); });',
+        ])
+        proc = subprocess.run(["node", "-e", js], capture_output=True, text=True, check=False)
+        self.assertEqual(proc.returncode, 0, f"{proc.stdout}\n{proc.stderr}")
+        self.assertIn("PASS", proc.stdout)
 
 
 if __name__ == "__main__":

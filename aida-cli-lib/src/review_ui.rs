@@ -279,6 +279,7 @@ struct StateSnapshot {
     #[serde(skip_serializing_if = "Option::is_none")]
     active_scope: Option<String>,
     sarif_path: String,
+    report_run_id: u64,
     #[serde(skip_serializing_if = "Option::is_none")]
     feedback_path: Option<String>,
     active_sarif_index: usize,
@@ -423,6 +424,7 @@ pub(crate) struct WorkbenchState {
     active_sarif_path: PathBuf,
     line_comments_sarif_path: PathBuf,
     sarif_path_display: String,
+    report_run_id: u64,
     active_sarif_index: usize,
     discovered_sarifs: Vec<DiscoveredSarif>,
     out_sarif: Option<PathBuf>,
@@ -457,6 +459,8 @@ struct PrCommentPreviewRequest {
     #[serde(default)]
     include_dismissed: bool,
     #[serde(default)]
+    include_outdated_line_comments: bool,
+    #[serde(default)]
     finding_ids: Option<Vec<usize>>,
 }
 
@@ -478,6 +482,8 @@ struct PrCommentPreviewResponse {
     truncated: bool,
     finding_count: usize,
     waiver_count: usize,
+    line_comment_count: usize,
+    outdated_line_comment_count: usize,
     finding_options: Vec<PrCommentFindingOption>,
 }
 
@@ -1201,6 +1207,7 @@ impl WorkbenchState {
             active_sarif_path,
             line_comments_sarif_path,
             sarif_path_display,
+            report_run_id: 1,
             active_sarif_index: 0,
             discovered_sarifs,
             out_sarif: args.out.clone(),
@@ -1286,6 +1293,7 @@ impl WorkbenchState {
         self.line_comments_sarif_path =
             compute_line_comments_sarif_path(&self.project_root, &path, disk_cwd);
         self.active_sarif_path = path;
+        self.report_run_id = self.report_run_id.saturating_add(1);
     }
 
     fn select_sarif(&mut self, index: usize) -> Result<()> {
@@ -2460,6 +2468,7 @@ impl WorkbenchState {
             has_active_review: self.has_active_review,
             active_scope: self.active_scope.clone(),
             sarif_path: self.sarif_path_display.clone(),
+            report_run_id: self.report_run_id,
             feedback_path: Some(feedback_rel.display().to_string()),
             active_sarif_index: self.active_sarif_index,
             discovered_sarifs: self.discovered_sarifs.clone(),
@@ -3359,6 +3368,35 @@ impl WorkbenchState {
             pieces.push((wblock, 0));
         }
 
+        // Local line comments for the active report, honoring exclusions and outdated toggle.
+        // trace:STORY-b6b1278890774ef993d2ebc327862470-924 | ai:antigravity
+        let lc_all = self.project_line_comments().comments;
+        let outdated_line_comment_count = lc_all.iter().filter(|c| c.outdated).count();
+        let chosen_lc: Vec<_> = lc_all
+            .into_iter()
+            .filter(|c| !c.outdated || req.include_outdated_line_comments)
+            .collect();
+        if !chosen_lc.is_empty() {
+            pieces.push(("\n### Line Comments\n\n".to_string(), 0));
+            for c in &chosen_lc {
+                let side = if c.side == "old" { "base " } else { "" };
+                let loc = code_span(&format!("{side}line {}", c.line));
+                let tag = if c.outdated {
+                    let r = c.outdated_reason.as_deref().unwrap_or("outdated");
+                    format!(" ({})", code_span(&format!("outdated: {r}")))
+                } else {
+                    String::new()
+                };
+                let item = format!(
+                    "- {} in {} ({loc}){tag}\n{}",
+                    code_span(&c.author),
+                    code_span(&c.path),
+                    fenced(c.body.trim()),
+                );
+                pieces.push((item, 0));
+            }
+        }
+
         let total_len: usize = pieces.iter().map(|(s, _)| s.len()).sum();
         let (markdown, truncated) = if total_len <= COMMENT_CAP {
             (
@@ -3401,6 +3439,8 @@ impl WorkbenchState {
             truncated,
             finding_count: chosen.len(),
             waiver_count: waived_items.len(),
+            line_comment_count: chosen_lc.len(),
+            outdated_line_comment_count,
             finding_options,
             markdown,
         }
@@ -4691,6 +4731,27 @@ fn try_handle_unlocked_hub_request(
     true
 }
 
+// Reject requests whose `report` or `run_id` query parameter no longer matches the active run.
+// trace:STORY-b6b1278890774ef993d2ebc327862470-924 | ai:antigravity
+fn stale_report_or_run_error(
+    req: &ParsedHttpRequest,
+    state: &WorkbenchState,
+) -> Option<&'static str> {
+    let q = req.query.as_deref()?;
+    if let Some(r) = extract_query_param(q, "report") {
+        if aida_core::git_ops::percent_decode(r) != state.sarif_path_display {
+            return Some("this report is no longer loaded");
+        }
+    }
+    if let Some(raw_id) = extract_query_param(q, "run_id") {
+        let dec = aida_core::git_ops::percent_decode(raw_id);
+        if dec.parse::<u64>().ok() != Some(state.report_run_id) {
+            return Some("a newer report run is loaded");
+        }
+    }
+    None
+}
+
 fn handle_http_connection(stream: &mut TcpStream, bound_port: u16, state: &mut WorkbenchState) {
     let req = match read_http_request(stream) {
         Ok(r) => r,
@@ -4762,12 +4823,28 @@ fn handle_parsed_request(
         return;
     }
 
-    // A page still on another report gets no answer. trace:STORY-3559 | ai:claude
-    let named = (req.query.as_deref()).and_then(|q| extract_query_param(q, "report"));
-    if named.is_some_and(|r| aida_core::git_ops::percent_decode(r) != state.sarif_path_display) {
-        return send_error_json(stream, "409 Conflict", "this report is no longer loaded");
+    // A page still on another report or older run gets no answer. trace:STORY-3559 | ai:claude
+    if let Some(msg) = stale_report_or_run_error(req, state) {
+        return send_error_json(stream, "409 Conflict", msg);
     }
     match (req.method.as_str(), req.path.as_str()) {
+        ("GET", "/api/report-current") => {
+            let q = req.query.as_deref().unwrap_or("");
+            if extract_query_param(q, "report").is_none()
+                || extract_query_param(q, "run_id").is_none()
+            {
+                return send_error_json(
+                    stream,
+                    "400 Bad Request",
+                    "report and run_id are required",
+                );
+            }
+            send_json(
+                stream,
+                "200 OK",
+                &serde_json::json!({ "ok": true, "report_run_id": state.report_run_id }),
+            );
+        }
         ("GET", "/") => {
             if let Some(ref dev_path) = state.dev_html {
                 if let Ok(bytes) = std::fs::read(dev_path) {
@@ -7898,6 +7975,70 @@ pub fn discount(price: u64, off: u64) -> u64 {
         assert_eq!(bodies(&st_sw), vec!["SYNC-NOTE"]);
         st_sw.select_sarif(0).unwrap();
         assert_eq!(bodies(&st_sw), vec!["ROOT-A", "ROOT-B"]);
+        assert_eq!(st_sw.snapshot().report_run_id, 3);
+
+        // 4b. PR comment preview (sanitized line comments, exclusions, outdated toggle) & /api/report-current.
+        let r1 = lc(
+            "p1",
+            "src/a.rs",
+            "hostile ```\n@org-admins <img src=x>",
+            &head_r,
+        );
+        let r2 = lc("p2", "src/a.rs", "old note", &"0".repeat(40));
+        let r3 = lc("p3", "src/sec.rs", "SECRET-LEAK", &head_r);
+        wr(
+            "run.sarif.line-comments.jsonl",
+            &format!("{r1}\n{r2}\n{r3}\n"),
+        );
+        let p0 = st_sw.build_pr_comment_preview(&PrCommentPreviewRequest::default());
+        assert_eq!(
+            (p0.line_comment_count, p0.outdated_line_comment_count),
+            (1, 1)
+        );
+        assert!(p0.markdown.contains("### Line Comments") && p0.markdown.contains("  ````text\n"));
+        assert!(!p0.markdown.contains("old note") && !p0.markdown.contains("SECRET-LEAK"));
+        let mut req1 = PrCommentPreviewRequest::default();
+        req1.include_outdated_line_comments = true;
+        let p1 = st_sw.build_pr_comment_preview(&req1);
+        assert!(
+            p1.line_comment_count == 2
+                && p1.markdown.contains("old note")
+                && p1.markdown.contains("outdated:")
+        );
+        let (tok, disp) = (st_sw.token.clone(), st_sw.sarif_path_display.clone());
+        let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+        let addr = listener.local_addr().unwrap();
+        let port = addr.port();
+        let shared = std::sync::Arc::new(std::sync::Mutex::new(st_sw));
+        let srv = std::sync::Arc::clone(&shared);
+        std::thread::spawn(move || {
+            for mut s in listener.incoming().flatten().take(6) {
+                if let Ok(req) = read_http_request(&mut s) {
+                    handle_parsed_request(&mut s, port, &req, &mut srv.lock().unwrap());
+                }
+            }
+        });
+        let code = |m: &str, ep: &str, body: &str| {
+            http_roundtrip(addr, &format!("{m} {ep} HTTP/1.1\r\nHost: 127.0.0.1:{port}\r\nX-Aida-Token: {tok}\r\nContent-Length: {}\r\n\r\n{body}", body.len())).0
+        };
+        let (q3, q4) = (
+            format!("report={disp}&run_id=3"),
+            format!("report={disp}&run_id=4"),
+        );
+        assert_eq!(code("GET", "/api/report-current", ""), 400);
+        assert_eq!(code("GET", &format!("/api/report-current?{q3}"), ""), 200);
+        shared.lock().unwrap().select_sarif(0).unwrap();
+        assert_eq!(code("GET", &format!("/api/report-current?{q3}"), ""), 409);
+        assert_eq!(
+            code("POST", &format!("/api/pr-comment-preview?{q3}"), "{}"),
+            409
+        );
+        let lc_b = r#"{"path":"src/a.rs","line":2,"body":"x"}"#;
+        assert_eq!(code("POST", &format!("/api/line-comment?{q3}"), lc_b), 409);
+        assert_eq!(
+            code("POST", &format!("/api/pr-comment-preview?{q4}"), "{}"),
+            200
+        );
 
         // 5. Unresolvable parent falls back to active_sarif_path; zero-SARIF Home Base reads & saves.
         let miss = PathBuf::from("no-such-dir/run.sarif");

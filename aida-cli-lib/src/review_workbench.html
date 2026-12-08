@@ -2019,6 +2019,7 @@ let app = {
   lineCommentDraftSeq: 0,
   lineCommentsSeq: 0,
   reportGen: 0,             // grows on every report switch
+  reportRunId: null,        // server monotonic run id for active report
   hubTab: "auto",           // "auto" | "work-items" | "prs" | "local" | "synced"
   hubSelectedWorkItem: null,
   hubFetchingWorkItemKey: null,
@@ -2104,11 +2105,19 @@ async function explorerApi(method, url, body) {
 }
 
 function hydrateState(snap) {
-  if (snap.sarif_path !== app.sarifPath) {
+  const reportChanged = snap.sarif_path !== app.sarifPath;
+  const runChanged = reportChanged
+    || (snap.report_run_id != null && app.reportRunId != null && snap.report_run_id !== app.reportRunId);
+  if (reportChanged) {
     app.lineCommentComposer = null;
     app.lineCommentDraft = "";
+  }
+  if (runChanged) {
+    app.prCommentModalInstance = (app.prCommentModalInstance || 0) + 1;
+    if (document.getElementById("modalTitle")?.textContent === "PR comment preview" && typeof closeModal === "function") closeModal();
     resetExplorer();
   }
+  if (snap.report_run_id != null) app.reportRunId = snap.report_run_id;
   app.repoName = snap.repo_name;
   app.projectRoot = snap.project_root || "";
   app.gitRef = snap.git_ref;
@@ -3326,6 +3335,9 @@ async function loadLineComments(forceReload) {
 async function submitLineComment(composer, body) {
   const { draftId, path, side, line, baseRef, headRef } = composer;
   const seq = ++app.lineCommentsSeq;
+  const savedReport = app.sarifPath || "";
+  const savedRunId = app.reportRunId;
+  const qs = `report=${encodeURIComponent(savedReport)}${savedRunId != null ? `&run_id=${encodeURIComponent(savedRunId)}` : ""}`;
   const author = (app.reviewerName || app.defaultAuthor || "reviewer").trim();
   const base_sha = baseRef || (app.prDiff && app.prDiff.base_ref) || undefined;
   const head_sha = headRef || (app.prDiff && app.prDiff.head_ref) || undefined;
@@ -3334,19 +3346,21 @@ async function submitLineComment(composer, body) {
     if (app.page === "files") renderFilesView();
   }
   try {
-    const res = await explorerApi("POST", "/api/line-comment", { path, side, line, body, author, base_sha, head_sha });
-    if (seq === app.lineCommentsSeq) {
+    const res = await apiJson("POST", `/api/line-comment?${qs}`, { path, side, line, body, author, base_sha, head_sha });
+    const sameReport = (app.sarifPath || "") === savedReport;
+    const sameRun = sameReport && app.reportRunId === savedRunId;
+    if (sameRun && seq === app.lineCommentsSeq) {
       app.lineComments = Array.isArray(res.comments) ? res.comments : [];
       app.lineCommentsWarning = res.warning || null;
       app.lineCommentsLoaded = true;
-    } else {
+    } else if (sameReport) {
       loadLineComments(true);
     }
     if (app.lineCommentComposer && app.lineCommentComposer.draftId === draftId) {
       app.lineCommentComposer = null;
       app.lineCommentDraft = "";
     }
-    if (app.page === "files") renderFilesView();
+    if (sameReport && app.page === "files") renderFilesView();
   } catch (err) {
     if (app.lineCommentComposer && app.lineCommentComposer.draftId === draftId) {
       app.lineCommentComposer.saving = false;
@@ -5478,10 +5492,12 @@ let prCommentModalInstance = 0;
 const PR_COMMENT_MODAL_TITLE = "PR comment preview";
 
 async function openPrCommentModal() {
-  const instance = ++prCommentModalInstance;
+  const instance = app.prCommentModalInstance = (app.prCommentModalInstance || 0) + 1;
+  const shownRun = app.sarifPath, shownRunId = app.reportRunId, shownGen = app.reportGen;
   const pubState = {
     includeWaivers: true,
     includeDismissed: false,
+    includeOutdatedLineComments: false,
     findingIds: null,
     preview: null,
     // Copy is enabled only while `fresh`: the preview shown is the newest
@@ -5492,7 +5508,7 @@ async function openPrCommentModal() {
   };
 
   function isLive() {
-    return instance === prCommentModalInstance && (!pubState.preview || (
+    return instance === app.prCommentModalInstance && app.sarifPath === shownRun && app.reportRunId === shownRunId && app.reportGen === shownGen && (!pubState.preview || (
       document.getElementById("modalBackdrop").classList.contains("open") &&
       document.getElementById("modalTitle").textContent === PR_COMMENT_MODAL_TITLE));
   }
@@ -5519,13 +5535,16 @@ async function openPrCommentModal() {
     }
   }
 
+  const previewQuery = () => `report=${encodeURIComponent(shownRun || "")}${shownRunId != null ? `&run_id=${encodeURIComponent(shownRunId)}` : ""}`;
+
   async function refreshPreview(seq) {
     const payload = {
       include_waivers: pubState.includeWaivers,
       include_dismissed: pubState.includeDismissed,
+      include_outdated_line_comments: pubState.includeOutdatedLineComments,
       finding_ids: pubState.findingIds
     };
-    const data = await apiJson("POST", "/api/pr-comment-preview", payload);
+    const data = await apiJson("POST", `/api/pr-comment-preview?${previewQuery()}`, payload);
     if (seq !== pubState.seq || !isLive()) return;
     pubState.preview = data;
     pubState.fresh = true;
@@ -5556,10 +5575,11 @@ async function openPrCommentModal() {
           <input type="checkbox" id="pubIncludeDismissed" ${pubState.includeDismissed ? "checked" : ""} />
           <span>Include dismissed</span>
         </label>
+        ${p.outdated_line_comment_count > 0 ? `<label class="pr-comment-check"><input type="checkbox" id="pubIncludeOutdatedLc" ${pubState.includeOutdatedLineComments ? "checked" : ""} /><span>Include outdated line comments (${p.outdated_line_comment_count})</span></label>` : ""}
       </div>
       ${findingChipsHtml}
       <div class="pr-comment-meta">
-        <span>Markdown comment (${p.finding_count} finding${p.finding_count === 1 ? "" : "s"}${p.waiver_count ? ` · ${p.waiver_count} waiver${p.waiver_count === 1 ? "" : "s"}` : ""})</span>
+        <span>Markdown comment (${p.finding_count} finding${p.finding_count === 1 ? "" : "s"}${p.waiver_count ? ` · ${p.waiver_count} waiver${p.waiver_count === 1 ? "" : "s"}` : ""}${p.line_comment_count ? ` · ${p.line_comment_count} line comment${p.line_comment_count === 1 ? "" : "s"}` : ""})</span>
         <span>${p.markdown_bytes.toLocaleString()} / ${p.max_bytes.toLocaleString()} bytes${p.truncated ? " · truncated" : ""}</span>
       </div>
       <pre class="code-export" style="max-height:42vh;">${escapeHtml(p.markdown)}</pre>
@@ -5596,6 +5616,14 @@ async function openPrCommentModal() {
       });
     }
 
+    const cbOutdatedLc = document.getElementById("pubIncludeOutdatedLc");
+    if (cbOutdatedLc) {
+      cbOutdatedLc.addEventListener("change", () => {
+        pubState.includeOutdatedLineComments = cbOutdatedLc.checked;
+        updatePreview();
+      });
+    }
+
     document.querySelectorAll(".pub-finding-cb").forEach(cb => {
       cb.addEventListener("change", () => {
         const selected = [];
@@ -5612,6 +5640,9 @@ async function openPrCommentModal() {
       // trace:STORY-3557 | ai:claude
       copyBtn.addEventListener("click", async () => {
         try {
+          if (!isLive() || !pubState.fresh) throw new Error("preview is no longer current");
+          await apiJson("GET", `/api/report-current?${previewQuery()}`);
+          if (!isLive() || !pubState.fresh) throw new Error("preview is no longer current");
           if (!navigator.clipboard) throw new Error("this browser gives the page no clipboard access");
           await navigator.clipboard.writeText(p.markdown);
           showToast("Copied the comment. Paste it into the PR.", null);
