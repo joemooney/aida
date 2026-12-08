@@ -2096,7 +2096,9 @@ pub(crate) fn pr_ship_with_method_and_dispatch_ctx(
                     false,
                     true,
                 ),
-                MergeError::Refused(kind, why) => return Err(kind.error(why)),
+                // Handled above. Not an exit of its own, so that a mandate ship
+                // always gets its ledger row. trace:TASK-4264 | ai:claude
+                MergeError::Refused(kind, why) => (kind.error(why), false, true),
             };
             let stderr_text = format!("{e:#}");
             if landed {
