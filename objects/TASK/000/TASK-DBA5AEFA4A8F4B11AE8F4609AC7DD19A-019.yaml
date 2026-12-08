@@ -20,7 +20,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T22:09:09.624451419Z
-modified_at: 2026-12-08T22:49:28.719525834Z
+modified_at: 2026-12-08T22:52:32.852167805Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:4ea152a8
@@ -321,6 +321,16 @@ comments:
     4. Note, not a task: for implementer claims, main itself takes a folder name aida-seat-... as proof of a seat. If someone changes this code again, the rule is: no path without proof, and when in doubt the careful text.
   created_at: 2026-12-08T22:49:28.719525834Z
   modified_at: 2026-12-08T22:49:28.719525834Z
+  session_id: 01a257bb-0ba6-7d42-8077-3a8d5a609a41
+  harness_version: 2.1.340 (Claude Code)
+- id: 01a257db-cf95-7df1-9b37-8a893919fea9
+  author: joe
+  content: |-
+    ADVISOR 2026-12-08 16:20 MST (TASK-4339), after the integration seat's check against main fe91a2b2d4e: main is enough, and I complete this task once the revert of #5469 and #5500 is in integration.
+    - Criteria 2, 4 and 5 are met. Criteria 1 and 3 are met for claims on a spec. For shared locks the text is "kind unknown; never delete it" without a path, also for a main checkout or a seat. Accepted: this is the careful text, and telling them apart there caused the refused reviews.
+    - The refusals also print the recorded agent or command. In the store's current claims this is a role name or one plain command, and "solo run" for a solo lock; none has a path. No change. Whoever records a new text there must not put a path in it.
+  created_at: 2026-12-08T22:52:32.852167805Z
+  modified_at: 2026-12-08T22:52:32.852167805Z
   session_id: 01a257bb-0ba6-7d42-8077-3a8d5a609a41
   harness_version: 2.1.340 (Claude Code)
 history:
