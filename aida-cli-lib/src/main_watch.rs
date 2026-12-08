@@ -1665,6 +1665,27 @@ impl Live {
         }
     }
 
+    pub(crate) fn report_reachable(&self, commit: &str, tip: &str) -> Result<bool> {
+        let is_full_sha = crate::forge::is_full_commit_sha;
+        anyhow::ensure!(
+            commit.len() == tip.len() && is_full_sha(commit) && is_full_sha(tip),
+            "invalid commit in report reachability check"
+        );
+        let full_history = || {
+            self.git(&["rev-parse", "--is-shallow-repository"])
+                .map(|answer| answer.trim() == "false")
+        };
+        let full_before = full_history()?;
+        let exclude = format!("^{tip}");
+        let args = ["--no-replace-objects", "rev-list", "-1", commit, &exclude];
+        let reachable = self.git(&args)?.trim().is_empty();
+        anyhow::ensure!(
+            reachable || (full_before && full_history()?),
+            "report cannot prove non-reachability in a shallow repository"
+        );
+        Ok(reachable)
+    }
+
     pub(crate) fn log(&self, args: &[&str]) -> Result<Vec<Commit>> {
         let mut full = vec![
             "log",
