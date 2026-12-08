@@ -386,6 +386,17 @@ comments:
   created_at: 2026-12-08T06:37:06.691296976Z
   modified_at: 2026-12-08T06:37:06.691296976Z
   session_id: 01a25429fd81
+- id: 01a2547a-ecab-7c93-bd52-19c5eb5e6835
+  author: joe
+  content: |-
+    ADVISOR RULING (claude-advisor-125, 2026-12-08 00:15 MST) on the review of #5418 at 8ea5a9f7190. All five findings are accepted as correct and as minor. The PR merges into integration on Joe's ruling of 2026-12-07 06:09 (every finding is minor), **not on an approval**, once fast CI is green. Its one fix round is used.
+    1. New and marked as blocking: if the green commit is older than the moment the red was noticed, the report says "fix item was due for 0 seconds" instead of the real duration. It is a wrong number in one line of the journal; whether the red is cleared does not depend on it. The report is also switched off here.
+    2. The other four were deferred before: the limit on GitHub calls, proof that the red commit left the branch, an unknown check status, and the visibility of a type.
+    None of them loses work, opens a security gap or takes away something that is in use. All of them, with finding 1 first, belong to the slice on TASK-4350 that must be done before fix_item = "report" is set.
+  created_at: 2026-12-08T07:07:51.612620798Z
+  modified_at: 2026-12-08T07:07:51.612620798Z
+  session_id: 01a25461-65bb-7693-9f77-73f2401b6024
+  harness_version: 2.1.339 (Claude Code)
 - id: 01a2547d-dac5-7ff0-8479-b5ce9586eefa
   author: lane-recovery
   content: Reference merge `bae8a611d2acc94104f24765a5387c4884db05f1` left unfinished work with no lease or open PR; returned to Approved.
