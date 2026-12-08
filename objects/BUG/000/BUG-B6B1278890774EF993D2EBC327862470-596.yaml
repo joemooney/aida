@@ -8,19 +8,22 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T23:28:11.640918614Z
-modified_at: 2026-12-08T23:35:47.831634610Z
+modified_at: 2026-12-08T23:45:39.779450110Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:02b956b6
 - deferred-comment:finding-hash:0630a8d6
+- deferred-comment:finding-hash:0b97df0d
 - deferred-comment:finding-hash:126c7a10
 - deferred-comment:finding-hash:1e5b174c
 - deferred-comment:finding-hash:3bf9bd97
+- deferred-comment:finding-hash:40f7c603
 - deferred-comment:finding-hash:48555c98
 - deferred-comment:finding-hash:57855cb7
 - deferred-comment:finding-hash:5fade1ee
 - deferred-comment:finding-hash:6252cdbb
 - deferred-comment:finding-hash:74960ba4
+- deferred-comment:finding-hash:78259670
 - deferred-comment:finding-hash:862e27f2
 - deferred-comment:finding-hash:aa71749e
 - deferred-comment:finding-hash:bc5d5b59
@@ -824,6 +827,42 @@ comments:
   created_at: 2026-12-08T23:35:47.831631444Z
   modified_at: 2026-12-08T23:35:47.831631444Z
   session_id: 01a257bd19c4
+- id: 01a2580c-6e86-7b73-abde-a97cb92461d8
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:0b97df0d
+
+    from-review:PR-5513
+    Reviewed sha: 740489cfa6eb2848059c4e9c3ccecae3721bc842
+
+    Deferred follow-up from the advisor's round-5 scope. Compact JSON adds 90 bytes for a valid stamp, but mailbox_logical.rs:2189,2238–2239 subtracts the 94-byte pretty-writer delta. A compact stamped source can fit a budget below the unstamped envelope size. The matching canonical re-read at lines 2018–2020 uses the same credit. Account for the serialized representation when applying the discount.
+  created_at: 2026-12-08T23:45:39.462359377Z
+  modified_at: 2026-12-08T23:45:39.462359377Z
+  session_id: 01a25809a762
+- id: 01a2580c-6f21-7a63-817c-79fc2f8d8281
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:78259670
+
+    from-review:PR-5513
+    Reviewed sha: 740489cfa6eb2848059c4e9c3ccecae3721bc842
+
+    Deferred follow-up from the advisor's round-5 scope. A malformed stamp still spends raw discovery bytes. The retained-history calculation at mailbox_logical.rs:1320–1324 charges the normalized envelope after the malformed field has been discarded, so an archived message fits a history budget equal to its unstamped size. Track the malformed-field history charge separately if that policy is restored.
+  created_at: 2026-12-08T23:45:39.617488479Z
+  modified_at: 2026-12-08T23:45:39.617488479Z
+  session_id: 01a25809a762
+- id: 01a2580c-6fc3-7042-84b2-204af5919eef
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:40f7c603
+
+    from-review:PR-5513
+    Reviewed sha: 740489cfa6eb2848059c4e9c3ccecae3721bc842
+
+    Deferred follow-up from the advisor's round-5 scope. Pinned main 1b07c15ba9c5 checks the remaining byte allowance before decoding. mailbox_logical.rs:2223–2240 now decodes before charging, even when the file cannot fit with the maximum stamp discount. Precheck the raw length against the remaining allowance plus the maximum credit to avoid unnecessary parsing at exhaustion.
+  created_at: 2026-12-08T23:45:39.779436925Z
+  modified_at: 2026-12-08T23:45:39.779436925Z
+  session_id: 01a25809a762
 history:
 - id: 01a24892-de7b-7c52-986e-6e3ae99b116b
   author: joe
