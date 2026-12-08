@@ -18,12 +18,12 @@ description: |
   - Generate a structured review prompt with `aida review prompt --pr 5501` and verify each spec's acceptance criteria.
   - Approve and merge, or request changes by spec id.
   - Mark this story `completed` once the PR is merged.
-status: Draft
+status: Completed
 priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-08T19:43:04.234079993Z
-modified_at: 2026-12-08T19:43:45.302048098Z
+modified_at: 2026-12-08T20:01:16.006063888Z
 req_type: Story
 relationships:
 - rel_type:
@@ -31,6 +31,12 @@ relationships:
   target_id: 01a24d5c-f766-76c3-b93f-f21e8c9bbf4c
   created_at: 2026-12-08T19:43:45.113104719Z
   created_by: joe
+comments:
+- id: 01a2573e-feed-7061-8e92-f1794814f73a
+  author: aida-auto-bump
+  content: 'Auto-completed: PR #5501 is merged on the forge (its merge commit was outside the local scan window).'
+  created_at: 2026-12-08T20:01:16.013475190Z
+  modified_at: 2026-12-08T20:01:16.013475190Z
 history:
 - id: 01a2572e-ff01-70a0-9789-2e241866a974
   author: joe
@@ -38,6 +44,13 @@ history:
   session_id: 01a25715-e12d-7121-b79c-490fc9ebe119
   harness_version: 2.1.339 (Claude Code)
   changes: []
+- id: 01a2573e-feed-7061-8e92-f18ee489471f
+  author: aida-auto-bump
+  timestamp: 2026-12-08T20:01:16.013481902Z
+  changes:
+  - field_name: status
+    old_value: Draft
+    new_value: Completed
 filed_at:
   code_sha: c27a7860952452dbb0656691ab5c4579042a0bf4
   branch: task-4341-tool-folders
@@ -47,3 +60,6 @@ filed_at:
   vendor: claude
   session: 01a25715-e12d-7121-b79c-490fc9ebe119
   harness_version: 2.1.339 (Claude Code)
+implementation_info:
+  implemented: false
+  completed_at: 2026-12-08T20:01:16.013471756Z
