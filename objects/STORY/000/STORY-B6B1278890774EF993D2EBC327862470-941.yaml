@@ -1,0 +1,31 @@
+id: 01a253f4-8e70-7000-a928-a40e501f2b9b
+spec_id: STORY-b6b1278890774ef993d2ebc327862470-941
+title: 'Review Workbench: Structured Act/Dismiss dispositions, cross-agent/model/effort second opinion & tech-debt filing'
+description: |
+  ## Problem
+  Findings currently expose flat Apply / Dismiss / Acknowledge actions with free-text dismissal reasons only, no structured taxonomy (false positive vs acceptable risk vs unreachable vs mitigated vs nit vs tech debt), no one-click "File as tech debt" linked to an AIDA spec + waiver, and no way to request a second opinion or re-analysis from a different agent, model, or reasoning effort.
+
+  ## Goal
+  Provide industry-standard structured finding dispositions and cross-model/effort second-opinion & re-analysis controls while keeping the human firmly in control.
+
+  ## Acceptance Criteria
+  1. **Dismiss reason taxonomy (`Dismiss ▾`):** Structured `reason_kind` enum (`false_positive`, `acceptable_risk`, `unreachable`, `mitigated`, `nit`, `tech_debt`) persisted in SARIF 2.1.0 suppression properties and surfaced in PR comment summaries and review metrics.
+  2. **Action dispositions (`Act ▾`):** Split-button dropdown offering `Apply proposed fix` (when anchored), `Request rework`, `Mark fixed externally`, and `File as tech debt` (creates a linked AIDA spec with `tech-debt` tag and records a traceable waiver/suppression citing the new spec ID).
+  3. **Cross-agent / model / effort second opinion & re-analysis:** Compact selector (`agent`, optional `model`, `effort` `low|medium|high|max`, defaulting to an alternate configured vendor when available) for both optional dismiss rebuttal ("Second Opinion" testing the reviewer's explanation) and finding re-analysis/deep-dive, recording `(agent, model, effort, verdict)` in SARIF metadata. Human sign-off is always non-veto.
+  4. Queued cleanly in small PRs (<= 300 lines each) after `STORY-HOME-924` and `STORY-HOME-936`.
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-08T04:41:05.904262063Z
+modified_at: 2026-12-08T04:41:05.904262063Z
+req_type: Story
+tags:
+- area:review-workbench
+filed_at:
+  code_sha: 7031031ceb1f61e5e8d9e9abc945ddb69cb61cc4
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: 7031031ceb1
+  vendor: antigravity
