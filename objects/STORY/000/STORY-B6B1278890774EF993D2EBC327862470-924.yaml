@@ -23,10 +23,11 @@ priority: High
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-07T06:04:57.479698256Z
-modified_at: 2026-12-08T16:36:21.593827619Z
+modified_at: 2026-12-08T18:27:28.554438308Z
 req_type: Story
 tags:
 - area:review-workbench
+- deferred-comment:finding-hash:107e0d0c
 - deferred-comment:finding-hash:15d96a04
 - deferred-comment:finding-hash:174044f1
 - deferred-comment:finding-hash:1b9c2325
@@ -34,11 +35,15 @@ tags:
 - deferred-comment:finding-hash:34ba3081
 - deferred-comment:finding-hash:3cb57f4b
 - deferred-comment:finding-hash:486bb4ba
+- deferred-comment:finding-hash:4d0cced1
 - deferred-comment:finding-hash:5c93cacb
+- deferred-comment:finding-hash:93406567
 - deferred-comment:finding-hash:95901f41
 - deferred-comment:finding-hash:9b336649
 - deferred-comment:finding-hash:a3b4e815
+- deferred-comment:finding-hash:b0a99002
 - deferred-comment:finding-hash:bbc95432
+- deferred-comment:finding-hash:cb29b948
 - deferred-comment:finding-hash:d8564b78
 - deferred-comment:finding-hash:f4ce6de3
 - deferred-comment:finding-hash:f546ebe5
@@ -609,6 +614,66 @@ comments:
   modified_at: 2026-12-08T16:36:21.593823524Z
   session_id: 01a25680bb39
   harness_version: 2.1.339 (Claude Code)
+- id: 01a256e9-1e1b-7530-8564-cacfa75bc96f
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:cb29b948
+
+    from-review:PR-5489
+    Reviewed sha: 0801d23bc1174463701ee02529d107e923ef3239
+
+    Deferred follow-up. aida-cli-lib/src/review_workbench.html:5650: A stale-run 409 or failed freshness request leaves the preview selectable and the toast explicitly tells the reviewer to copy that same unverified text by hand. Close or mark the preview stale and tell the reviewer to reopen it. Keep manual copy guidance for a clipboard failure after a successful freshness check.
+  created_at: 2026-12-08T18:27:27.899176107Z
+  modified_at: 2026-12-08T18:27:27.899176107Z
+  session_id: 01a256e53a96
+- id: 01a256e9-1eab-78c0-af80-6f4d1936238c
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:93406567
+
+    from-review:PR-5489
+    Reviewed sha: 0801d23bc1174463701ee02529d107e923ef3239
+
+    Deferred follow-up. aida-cli-lib/src/review_ui.rs:1210 and :4831: The run counter restarts at 1. If the server restarts on the same explicit port, loads a replaced SARIF at the same path, and a new tab opens the authenticated URL, the browser shares the new cookie with an old tab. Its preview for run 1 can then pass the new server's run 1 check. Bind the run identity to a server instance as well as a counter.
+  created_at: 2026-12-08T18:27:28.043019959Z
+  modified_at: 2026-12-08T18:27:28.043019959Z
+  session_id: 01a256e53a96
+- id: 01a256e9-1f4e-7742-86a2-cbc9115d96e0
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:107e0d0c
+
+    from-review:PR-5489
+    Reviewed sha: 0801d23bc1174463701ee02529d107e923ef3239
+
+    Deferred follow-up. aida-cli-lib/src/review_ui.rs:3373 and :3400: A damaged or unreadable sidecar can silently leave the preview incomplete because the projection warning is discarded. The line-comment count also reports all chosen comments even when the byte cap leaves some out, and the truncation notice only counts findings. Surface omitted comments and distinguish selected from included counts. The advisor previously deferred these display issues.
+  created_at: 2026-12-08T18:27:28.206851131Z
+  modified_at: 2026-12-08T18:27:28.206851131Z
+  session_id: 01a256e53a96
+- id: 01a256e9-2001-7150-bdb4-3f15f79e2396
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:4d0cced1
+
+    from-review:PR-5489
+    Reviewed sha: 0801d23bc1174463701ee02529d107e923ef3239
+
+    Deferred follow-up. aida-cli-lib/src/review_ui.rs:4827: /api/report-current checks freshness before checking for both required parameters. A request with a stale run_id and no report gets 409 instead of the documented 400 for a missing field. Validate required fields first and add coverage for each partially specified query.
+  created_at: 2026-12-08T18:27:28.385894499Z
+  modified_at: 2026-12-08T18:27:28.385894499Z
+  session_id: 01a256e53a96
+- id: 01a256e9-20aa-7713-9d38-a256f3bddb31
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:b0a99002
+
+    from-review:PR-5489
+    Reviewed sha: 0801d23bc1174463701ee02529d107e923ef3239
+
+    Deferred follow-up. aida-cli-lib/src/review_workbench.html:5493: The lexical prCommentModalInstance is unused after state moved to app.prCommentModalInstance. Remove it and initialize the state counter in app.
+  created_at: 2026-12-08T18:27:28.554434522Z
+  modified_at: 2026-12-08T18:27:28.554434522Z
+  session_id: 01a256e53a96
 history:
 - id: 01a25048-1017-7182-a4a6-48e7c6eb0216
   author: joe
