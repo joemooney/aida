@@ -16,6 +16,7 @@ use crate::gate::dispatch_io::{read_bounded_regular_file, MAX_BRIEF_BYTES};
 /// worktree, then remove `rev_wt` with `git worktree remove --force`. Any preservation failure aborts before the
 /// removal, so a hold is never lost.
 // trace:STORY-1889 trace:STORY-1917 | ai:claude
+// trace:TASK-dba5aefa4a8f4b11ae8f4609ac7dd19a-018 | ai:codex
 pub(crate) fn remove_reviewer_worktree_preserving_hold(
     main_worktree: &Path,
     rev_wt: &Path,
@@ -30,12 +31,22 @@ pub(crate) fn remove_reviewer_worktree_preserving_hold(
         true,
         "reviewer cleanup",
     );
-    if let Err(e) = &removed {
+    if let Err(e) = removed {
         if e.downcast_ref::<aida_core::mailbox_lifecycle::guard::RetentionRefusal>()
             .is_some()
         {
             bail!("refusing to clean up reviewer worktree: {e:#}");
         }
+        let dismiss_path = aida_core::work_binding::shell_quote(&rev_wt.to_string_lossy());
+        return Err(e).with_context(|| {
+            format!(
+                "Could not complete cleanup of reviewer worktree {}. The review was not started. \
+                 Nothing was forced after the failure. Inspect the folder and save any work you need. \
+                 If it is registered, run `aida worktree dismiss {dismiss_path}`. \
+                 If it is unregistered and still exists, move it aside. Then request the review again",
+                rev_wt.display()
+            )
+        });
     }
     Ok(())
 }
