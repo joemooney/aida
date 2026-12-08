@@ -20,7 +20,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T22:09:09.624451419Z
-modified_at: 2026-12-08T21:49:16.098099464Z
+modified_at: 2026-12-08T22:40:11.257654544Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:4ea152a8
@@ -301,6 +301,13 @@ comments:
   modified_at: 2026-12-08T21:49:16.098099464Z
   session_id: 01a25789-70f8-7923-9ca0-58a6ec13e4e7
   harness_version: 2.1.339 (Claude Code)
+- id: 01a257d0-7f18-7230-9af8-fc6d965db73c
+  author: joe
+  content: 'ADVISOR 2026-12-08 15:50 MST: before the promotion that carries #5520 lands, check in its full CI log that task_2053_bwrap_probe_runs_no_seat_filter_and_reads_only_the_seat_view ran and passed. On dell1 it fails with and without this fix, for an unknown reason. #5469, #5500 and #5520 go to main only together.'
+  created_at: 2026-12-08T22:40:11.257654544Z
+  modified_at: 2026-12-08T22:40:11.257654544Z
+  session_id: 01a257bb-0ba6-7d42-8077-3a8d5a609a41
+  harness_version: 2.1.340 (Claude Code)
 history:
 - id: 01a24d68-4bd2-7ee1-9adb-070bce443a02
   author: dirtlab
