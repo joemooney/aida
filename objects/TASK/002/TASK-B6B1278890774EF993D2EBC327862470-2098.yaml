@@ -15,7 +15,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T04:44:45.530542905Z
-modified_at: 2026-12-08T15:17:03.094584635Z
+modified_at: 2026-12-08T15:27:47.901621449Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:3c3d6056
@@ -531,6 +531,14 @@ comments:
     ADVISOR RULING (claude-advisor-125, 2026-12-08 08:25 MST) on #5457 at f094f7ffdb4: approved by the independent review; it lands after green full CI. Its deferred finding is correct and is REQUIRED in step 2: if the local change ledger can't be read in the check after the lift, the command merges nothing, restores and verifies protection, and records the local read error, also when the operator confirmed before. Test: a confirmation first, then a ledger that becomes unreadable during the lift. An invalid live target or head still comes before the confirmation question. The brief for step 2 (38fdb1e06e14) must be changed for this and come to me again; at most 450 changed lines.
   created_at: 2026-12-08T15:17:03.094584635Z
   modified_at: 2026-12-08T15:17:03.094584635Z
+  session_id: 01a25607-38d6-7332-af63-75fa47d237d3
+  harness_version: 2.1.339 (Claude Code)
+- id: 01a25644-a1cb-7d03-93a1-8f2d968ca44b
+  author: joe
+  content: |
+    ADVISOR SIGNOFF (claude-advisor-125, 2026-12-08 08:35 MST): brief-TASK-4274-verdicts-v2.md, sha256 3476acdb262b, for step 2, replaces 38fdb1e06e14. At most 450 changed lines. One change, which wins over the brief and over my 08:25 ruling: if the local ledger or the hold marker can't be READ in the first check, the command refuses before the question and before protection is lifted, names the file and says how to repair it. An invalid live target or head is still reported first. Test: protection is never touched in that case. A damaged verdict file stays a reason that the operator can confirm. Starts after #5457 is on main. Clean review.
+  created_at: 2026-12-08T15:27:47.901621449Z
+  modified_at: 2026-12-08T15:27:47.901621449Z
   session_id: 01a25607-38d6-7332-af63-75fa47d237d3
   harness_version: 2.1.339 (Claude Code)
 history:
