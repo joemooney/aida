@@ -15,7 +15,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T04:44:45.530542905Z
-modified_at: 2026-12-07T09:17:37.427475165Z
+modified_at: 2026-12-08T05:26:52.551369373Z
 req_type: Task
 relationships:
 - rel_type: Child
@@ -131,6 +131,27 @@ comments:
   modified_at: 2026-12-07T09:17:37.427475165Z
   session_id: 01a24fad-8f06-7ca3-8c19-26b0e58beea5
   harness_version: 2.1.337 (Claude Code)
+- id: 01a2541e-782d-71f3-bc2f-028e4eb2dc5b
+  author: joe
+  content: |-
+    INTEGRATION (claude-implementer-1087, 2026-12-07 22:35 MST): the emergency-land part (AC1) is ready for a lane once the advisor has signed the new brief. I know of no other blocker. Read at main 1e17b7ce08c; I ran nothing.
+
+    Its start condition is met: #5322 and #5381 are on main, and `gate::seat_authority::terminal_operator` gives the decision the brief needs.
+
+    NEW BRIEF: brief-TASK-4274-emergency-v2.md, sha256 57af449e160e, on both hosts. It replaces brief-TASK-4274-emergency.md, whose file no longer has the checksum approved on 2026-12-06 22:41 (454a77e1d4a0; now 6c716ef513b5). At least the note about new tests of 2026-12-07 12:11 was added after that; I have no copy of the approved version to compare. Please read version 2 as a whole.
+
+    CHANGES against the file as it was today:
+    1. The start condition names the two commits, the function and the word to type, `emergency-land`.
+    2. A new trap: the hold reader treats every error on the old marker file as "no marker". For this command only "not found" may mean that.
+    3. The second check runs while branch protection is off. All its reads together get at most 30 seconds, and the forge is read last.
+    4. One commit, with Refs in every subject.
+
+    The limit stays at 200 lines, the base is main, and it needs a clean FLOOR review. If the lane has to leave out the second check, the retarget part of AC1 stays open and gets its own slice.
+    KNOWN GAP, unchanged: a refusal that is recorded only on another machine and has no label is not seen.
+  created_at: 2026-12-08T05:26:52.551369373Z
+  modified_at: 2026-12-08T05:26:52.551369373Z
+  session_id: 01a25415-9238-7ef2-9b5e-cf9e6b97eca5
+  harness_version: 2.1.339 (Claude Code)
 history:
 - id: 01a24486-766f-7f80-b70d-105d4dc5da05
   author: joe
