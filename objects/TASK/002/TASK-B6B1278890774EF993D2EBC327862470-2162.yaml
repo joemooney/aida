@@ -17,6 +17,17 @@ feature: Uncategorized
 created_at: 2026-12-08T20:19:30.675524133Z
 modified_at: 2026-12-08T20:19:30.675524133Z
 req_type: Task
+relationships:
+- rel_type: Child
+  target_id: 01a248a5-5400-7a82-aa3f-453a7269caac
+  created_at: 2026-12-08T20:20:33.994629703Z
+history:
+- id: 01a25750-b37a-7ef0-94ce-ffed70815e3e
+  author: joe
+  timestamp: 2026-12-08T20:20:36.346322173Z
+  session_id: 01a2572f-770c-7290-9b75-95ef1514e0ea
+  harness_version: 2.1.339 (Claude Code)
+  changes: []
 filed_at:
   code_sha: 7e529fa4a2aa60421157b131fbb208bc57cc83ad
   branch: integration
