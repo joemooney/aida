@@ -3,26 +3,28 @@ spec_id: TASK-b6b1278890774ef993d2ebc327862470-2142
 agreed_id: TASK-4345
 title: 'STORY-HOME-930 slice B1: a Codex session in a seat clone can claim its next spec'
 description: |
-  Part of STORY-HOME-930 (first half of slice B, "B1"). The SKETCH and the ADVISOR SIGNOFF of 2026-12-07 on that story are binding. It has its own ID so that it does not wait for the story's other pull requests. It starts after slice A (TASK-HOME-2141) is merged into integration, because both change the launcher.
+  Part of STORY-HOME-930 (first half of slice B, "B1"). The SKETCH of 2026-12-07 18:37 and the ADVISOR SIGNOFF of 18:50 on this task are binding; they replace the claim in a live seat.
 
-  Problem: a native Codex session in a seat clone cannot take its next spec after publishing the first one. `aida worktree add` needs Git metadata and the lease, and both belong to the host. The launcher, which runs outside the sandbox, does the claim on request.
+  Problem: a native Codex session in a seat clone cannot take its next spec after the first one. `aida worktree add` needs Git metadata and the lease, and both belong to the host.
+
+  Solution: the session asks for spec B and ends its turn. The launcher ends the session and commits A's work in A's seat. A small outer loop then starts a new launch for B.
 
   ## Acceptance
-  - AC1: [evidence: behavioral-test] After spec A is published, the claim of spec B sets branch, base, the lease's spec (same lease ID), pin, publication binding and status.
-  - AC2: [evidence: behavioral-test] The running child counts as an author of both A and B, shown through the function the review check uses.
-  - AC3: [evidence: behavioral-test] A refused or failed claim leaves the old state, or names the exact state and the command for a person. Nothing in the seat is deleted.
-  - AC4: [evidence: behavioral-test] The step after the session ends, and a rotation, use the claimed spec.
-  - AC5: [evidence: behavioral-test] The lease, the binding, the answers and the used request IDs cannot be written from the session's sandbox.
+  - AC1: [evidence: behavioral-test] B has its own seat, branch, base, lease, pin, publication binding and status, and A's are unchanged.
+  - AC2: [evidence: behavioral-test] Each session is recorded as the author of its own spec, shown through the function the review check uses, and A's record stays.
+  - AC3: [evidence: behavioral-test] A refused or failed start of B leaves A's state as it is and names the command for a person. Nothing in a seat is deleted except the request file.
+  - AC4: [evidence: behavioral-test] The step after a session ends, and a rotation, use the spec of that session.
+  - AC5: [evidence: behavioral-test] The lease, the binding and the report to the loop cannot be written from the session's sandbox. The request gives no authority: B passes every check of a fresh launch.
 
-  Not part of this: where a session starts (B2), publishing (D), and any change for other agents, reviewers, background or headless lanes.
+  Slices: TASK-HOME-2150 (request, options, start rule), TASK-HOME-2151 (loop, pipe, signals), then the callers. BUG-2896 (terminal after a signal) comes before the callers.
 
-  At most 300 changed lines, tests included. If it does not fit, the lane punts instead of publishing half a claim. It changes lease handling, so it needs a clean independent review before it lands. Base: integration.
+  Not part of this: where a session starts (B2), publishing (D), and any change for other agents, reviewers, background or headless lanes. Each slice needs a clean independent review. Base: integration.
 status: Approved
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T13:39:16.585199772Z
-modified_at: 2026-12-08T01:42:58.130024648Z
+modified_at: 2026-12-08T01:55:57.058782620Z
 req_type: Task
 relationships:
 - rel_type: Child
@@ -250,6 +252,45 @@ history:
   session_id: 01a2534f-f7d1-7e40-8c09-dca1bbce59ca
   harness_version: 2.1.339 (Claude Code)
   changes: []
+- id: 01a2535d-5c02-7112-9535-37c8146b3b2e
+  author: joe
+  timestamp: 2026-12-08T01:55:57.058775415Z
+  session_id: 01a2534f-f7d1-7e40-8c09-dca1bbce59ca
+  harness_version: 2.1.339 (Claude Code)
+  changes:
+  - field_name: description
+    old_value: |
+      Part of STORY-HOME-930 (first half of slice B, "B1"). The SKETCH and the ADVISOR SIGNOFF of 2026-12-07 on that story are binding. It has its own ID so that it does not wait for the story's other pull requests. It starts after slice A (TASK-HOME-2141) is merged into integration, because both change the launcher.
+
+      Problem: a native Codex session in a seat clone cannot take its next spec after publishing the first one. `aida worktree add` needs Git metadata and the lease, and both belong to the host. The launcher, which runs outside the sandbox, does the claim on request.
+
+      ## Acceptance
+      - AC1: [evidence: behavioral-test] After spec A is published, the claim of spec B sets branch, base, the lease's spec (same lease ID), pin, publication binding and status.
+      - AC2: [evidence: behavioral-test] The running child counts as an author of both A and B, shown through the function the review check uses.
+      - AC3: [evidence: behavioral-test] A refused or failed claim leaves the old state, or names the exact state and the command for a person. Nothing in the seat is deleted.
+      - AC4: [evidence: behavioral-test] The step after the session ends, and a rotation, use the claimed spec.
+      - AC5: [evidence: behavioral-test] The lease, the binding, the answers and the used request IDs cannot be written from the session's sandbox.
+
+      Not part of this: where a session starts (B2), publishing (D), and any change for other agents, reviewers, background or headless lanes.
+
+      At most 300 changed lines, tests included. If it does not fit, the lane punts instead of publishing half a claim. It changes lease handling, so it needs a clean independent review before it lands. Base: integration.
+    new_value: |
+      Part of STORY-HOME-930 (first half of slice B, "B1"). The SKETCH of 2026-12-07 18:37 and the ADVISOR SIGNOFF of 18:50 on this task are binding; they replace the claim in a live seat.
+
+      Problem: a native Codex session in a seat clone cannot take its next spec after the first one. `aida worktree add` needs Git metadata and the lease, and both belong to the host.
+
+      Solution: the session asks for spec B and ends its turn. The launcher ends the session and commits A's work in A's seat. A small outer loop then starts a new launch for B.
+
+      ## Acceptance
+      - AC1: [evidence: behavioral-test] B has its own seat, branch, base, lease, pin, publication binding and status, and A's are unchanged.
+      - AC2: [evidence: behavioral-test] Each session is recorded as the author of its own spec, shown through the function the review check uses, and A's record stays.
+      - AC3: [evidence: behavioral-test] A refused or failed start of B leaves A's state as it is and names the command for a person. Nothing in a seat is deleted except the request file.
+      - AC4: [evidence: behavioral-test] The step after a session ends, and a rotation, use the spec of that session.
+      - AC5: [evidence: behavioral-test] The lease, the binding and the report to the loop cannot be written from the session's sandbox. The request gives no authority: B passes every check of a fresh launch.
+
+      Slices: TASK-HOME-2150 (request, options, start rule), TASK-HOME-2151 (loop, pipe, signals), then the callers. BUG-2896 (terminal after a signal) comes before the callers.
+
+      Not part of this: where a session starts (B2), publishing (D), and any change for other agents, reviewers, background or headless lanes. Each slice needs a clean independent review. Base: integration.
 filed_at:
   code_sha: 5e77dee0b614a9eb7972477ec23d6221f8b83134
   branch: main
