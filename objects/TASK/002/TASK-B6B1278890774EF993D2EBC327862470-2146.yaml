@@ -21,7 +21,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T19:44:05.519431629Z
-modified_at: 2026-12-08T08:11:55.380822418Z
+modified_at: 2026-12-08T08:43:51.389363851Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:36a02c76
@@ -729,6 +729,12 @@ comments:
   modified_at: 2026-12-08T08:11:55.380822418Z
   session_id: 01a254a3c1c4
   harness_version: codex-cli 0.167.0
+- id: 01a254d2-cedd-76b2-9a97-3a206936ff45
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `task-4346-watch-lock` at head `ded0a146930a1f5f9207fac3d93320bc0537ea06`.'
+  created_at: 2026-12-08T08:43:51.389360495Z
+  modified_at: 2026-12-08T08:43:51.389360495Z
+  session_id: 01a254a3c1c4
 history:
 - id: 01a2520a-4bc9-7cc0-80ed-769fcabd94b7
   author: joe
