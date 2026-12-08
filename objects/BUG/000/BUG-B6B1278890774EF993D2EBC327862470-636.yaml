@@ -24,7 +24,7 @@ priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-08T21:38:12.281573592Z
-modified_at: 2026-12-08T22:27:03.129855620Z
+modified_at: 2026-12-08T23:23:25.750042504Z
 req_type: Bug
 tags:
 - flaky
@@ -37,6 +37,36 @@ comments:
   modified_at: 2026-12-08T21:46:11.465497064Z
   session_id: 01a25789-70f8-7923-9ca0-58a6ec13e4e7
   harness_version: 2.1.339 (Claude Code)
+- id: 01a257f8-1561-73d1-a2fd-11ed57c6ef2f
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: 6b9af38b1e19e4bd3d9582727ec27b433a24057f plus the pending native-lane diff (SHA-256 be3253301658966e007f252f16f8a64ea04e49748d25c86e3364174ed66e073f). The committed branch diff against origin/main is empty.
+
+    AC1: [evidence: behavioral-test] PASS. The mixed-filter run exercises the landing-mode callers. Each direct caller holds its first-statement guard or an existing AmbientGuard. Both successful apply_bound_mode callers share the guard in aida-cli-lib/src/tests/story_2897_land_mode_tests.rs:787. The config refusal helper exits before store creation.
+
+    AC2: [evidence: behavioral-test] PASS. Removing the guard from reconcile_sets_reads_back_and_reports_before_and_after made the isolated test fail at aida-cli-lib/src/tests/story_2897_land_mode_tests.rs:93 with exit 101. The assertion said “The binding store reads the home folder. The test must hold test_env::env_lock() or an AmbientGuard for its whole duration.” The guard was restored and the reviewed diff hash matched.
+
+    AC3: [evidence: behavioral-test] PASS. Five consecutive post-restore runs of `AIDA_CARGO_TIMEOUT=2400 cargo test --profile agent -p aida-cli-lib --lib -- task_4350 story_2897 report_` exited 0.
+
+    ```text
+    j20261208T225808230-2-0  test result: ok. 194 passed; 0 failed; 0 ignored; 0 measured; 15639 filtered out; finished in 9.32s
+    j20261208T230507419-2-0  test result: ok. 194 passed; 0 failed; 0 ignored; 0 measured; 15639 filtered out; finished in 8.78s
+    j20261208T230931134-2-0  test result: ok. 194 passed; 0 failed; 0 ignored; 0 measured; 15639 filtered out; finished in 4.60s
+    j20261208T231352297-2-0  test result: ok. 194 passed; 0 failed; 0 ignored; 0 measured; 15639 filtered out; finished in 8.86s
+    j20261208T231741258-2-0  test result: ok. 194 passed; 0 failed; 0 ignored; 0 measured; 15639 filtered out; finished in 9.32s
+    ```
+
+    AC4: [evidence: manual-inspection] PASS. git diff HEAD and the untracked-file check found 18 inserted lines in one test file, aida-cli-lib/src/tests/story_2897_land_mode_tests.rs:91.
+
+    Adversarial sweep. Cross-references use the same thread-owner predicate for both guard types. No parser, normalization, or input format changes. Repeated store use stays under the same guard, including both iterations of the audit failure test at line 354. A competing test with a temporary home must acquire the same lock, and a missing guard fails before store construction. The scope introduces no authority change. The existing refusal tests, including an_authority_lapse_before_the_patch_writes_nothing and task_2153_invalid_selected_checks_refuse, ran in the mixed filter. No actionable defects or review fixes.
+
+    Cargo formatting, the 381-test ratchet manifest, all 48 FAST source gates, the 56 CI guard tests, and the 80 gate-path and registry tests passed. The launcher reported a stale build overlay and GitHub DNS lookups failed inside the fast-gate sandbox. The jobs still reported exit 0. Hosted CI evidence awaits the host publication.
+  created_at: 2026-12-08T23:23:25.750042504Z
+  modified_at: 2026-12-08T23:23:25.750042504Z
+  session_id: 01a257c43d59
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a2579f-03bf-7973-a41c-681ec62134cf
   author: joe
