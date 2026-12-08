@@ -8,7 +8,7 @@
 //! `.aida/config.toml`):
 //!
 //! 1. **Reap** eligible exited sessions. This is the same per-lease reap as
-//!    `aida session reap --yes`, via [`session_reap::reap_quiet`]. It
+//!    `aida session reap --yes`, via [`session_reap::reap_for_hygiene`]. It
 //!    never releases a protected-checkout lease, which is an operator-typed
 //!    act (BUG-2197).
 //! 2. **Agent gc**: dead-PID registry rows. A row in a pid namespace this
@@ -526,8 +526,9 @@ pub(super) fn apply_bounded_with(
             false
         }
     };
+    let resume = resume.as_deref();
     let mut progress =
-        crate::session_reap::reap_quiet(project_root, resume.as_deref(), &expired, &mut checkpoint);
+        crate::session_reap::reap_for_hygiene(project_root, resume, &expired, &mut checkpoint);
     checkpoint(progress.next_session.as_deref());
     if first_error.is_none()
         && (progress.next_session.is_some() || (progress.visited == 0 && expired()))

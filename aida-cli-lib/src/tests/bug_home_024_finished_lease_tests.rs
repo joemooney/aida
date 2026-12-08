@@ -1055,3 +1055,16 @@ fn bug_2860_hygiene_lists_salvage_before_reclaim() {
     let error = result.unwrap_err().to_string();
     assert!(error.contains("salvageable work") && error.contains(&lease.id[..8]));
 }
+
+#[test]
+fn bug_2860_resumed_night_shift_looks_up_no_cache_names() {
+    let (_tmp, root, _, mut lease) = finished_review(28611);
+    lease.tree_kind = crate::seat_clone::TreeKind::Clone;
+    for id in ["earlier", "later"] {
+        lease.id = id.into();
+        write_lease(&root, &lease);
+    }
+    let shift = super::reap_quiet(&root, Some("later"), || false, |_| true);
+    assert!(shift.visited > 0 && !shift.skipped.is_empty());
+    assert!(shift.clone_cache_names.is_empty());
+}

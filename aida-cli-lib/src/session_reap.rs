@@ -2665,9 +2665,33 @@ pub(crate) fn reap_quiet(
     })
 }
 
+/// [`reap_quiet`] that also collects the cache names of seat clones.
+// trace:BUG-2860 | ai:claude
+pub(crate) fn reap_for_hygiene(
+    root: &Path,
+    resume: Option<&str>,
+    expired: impl Fn() -> bool,
+    save: impl FnMut(Option<&str>) -> bool,
+) -> ReapProgress {
+    let terminal = |pr| reap_pr_terminal(root, pr);
+    reap_leases(root, resume, true, expired, save, reap_one, terminal)
+}
+
 fn reap_quiet_with(
+    root: &Path,
+    resume: Option<&str>,
+    expired: impl Fn() -> bool,
+    save: impl FnMut(Option<&str>) -> bool,
+    teardown: impl Fn(&Path, &SessionLease, Option<&str>) -> String,
+    terminal: impl Fn(u32) -> Option<bool>,
+) -> ReapProgress {
+    reap_leases(root, resume, false, expired, save, teardown, terminal)
+}
+
+fn reap_leases(
     project_root: &std::path::Path,
     resume: Option<&str>,
+    cache_names: bool,
     expired: impl Fn() -> bool,
     mut checkpoint: impl FnMut(Option<&str>) -> bool,
     teardown: impl Fn(&std::path::Path, &SessionLease, Option<&str>) -> String,
@@ -2690,9 +2714,9 @@ fn reap_quiet_with(
     }
     let started = Instant::now();
     let mut leases = list_leases(project_root);
-    progress
-        .clone_cache_names
-        .extend(leases.iter().filter_map(clone_cache_name));
+    let cache_name = |l: &SessionLease| cache_names.then(|| clone_cache_name(l)).flatten();
+    let names = leases.iter().filter_map(cache_name);
+    progress.clone_cache_names.extend(names);
     leases.sort_by(|a, b| a.id.cmp(&b.id));
     let start = resume.map_or(0, |id| leases.partition_point(|l| l.id.as_str() < id));
     let mut scan = None;
@@ -2722,7 +2746,7 @@ fn reap_quiet_with(
     };
     let read_observed_lease = |id: &str, progress: &mut ReapProgress| {
         leases::read_exact_lease(project_root, id).inspect(|lease| {
-            let names = lease.iter().filter_map(clone_cache_name);
+            let names = lease.iter().filter_map(cache_name);
             progress.clone_cache_names.extend(names);
         })
     };
@@ -2767,7 +2791,7 @@ fn reap_quiet_with(
                     if let Ok(Some(current)) = read_observed_lease(&sibling.id, progress) {
                         admit(next, progress)?;
                         classify(&current, &mut report);
-                        let names = report.clone_cache_names.drain();
+                        let names = report.clone_cache_names.drain().filter(|_| cache_names);
                         progress.clone_cache_names.extend(names);
                         if expired() {
                             break;
