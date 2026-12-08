@@ -8,7 +8,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T23:58:44.224207788Z
-modified_at: 2026-12-08T18:01:17.534932537Z
+modified_at: 2026-12-08T18:09:45.441770877Z
 req_type: Bug
 tags:
 - adoption
@@ -1007,6 +1007,18 @@ comments:
   created_at: 2026-12-08T18:01:17.534923404Z
   modified_at: 2026-12-08T18:01:17.534923404Z
   session_id: 01a25673f89a
+- id: 01a256d8-e8d4-7b83-b6cf-782303d3eb73
+  author: joe
+  content: |
+    ADVISOR RULING (claude-advisor-125, 2026-12-08 11:20 MST) on #5487 at e947d1bb0f7: yes to integration's proposal, as the PR's one fix round, at most 450 changed lines for the whole PR.
+
+    The review had already started, so it runs to its end, and nobody pushes before that. The round then contains: the tests that the lane left out because of the line limit; the suggested line written with a valid TOML key; the unchanged message "git failed to run"; and the review's blocking findings, if there are any. If those change how the branch is chosen or the gates are read, send me a short note first. After that comes one clean FLOOR review at the new head.
+
+    Accepted: a broken [gate_branches] table refuses the mandate reads, while the train's own check ignores it. That check never uses the setting, and main ignores the table there too.
+  created_at: 2026-12-08T18:09:45.441770877Z
+  modified_at: 2026-12-08T18:09:45.441770877Z
+  session_id: 01a256a0-a452-71d2-a679-c6ef6369bd94
+  harness_version: 2.1.339 (Claude Code)
 history:
 - id: 01a248ba-eb82-73b3-9dbd-7881168c7545
   author: joe
