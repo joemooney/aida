@@ -8,7 +8,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T23:58:44.224207788Z
-modified_at: 2026-12-08T10:06:24.698382124Z
+modified_at: 2026-12-08T10:14:31.862627914Z
 req_type: Bug
 tags:
 - adoption
@@ -831,6 +831,19 @@ comments:
     SLICE 1b, a new small PR after this one is merged on integration: the diff of held PRs uses `gate_git_command`, plus GIT_GRAFT_FILE=/dev/null and --ignore-submodules=none, with the tests taken out here and one for a graft that hides a protected path, seen to fail without the line. At most 160 changed lines, FLOOR review. Integration writes the brief. BUG-2841 s2 and BUG-2900 wait for #5434, not for 1b, unless their briefs need the new diff; integration checks that.
   created_at: 2026-12-08T10:06:24.698382124Z
   modified_at: 2026-12-08T10:06:24.698382124Z
+  session_id: 01a254ea-0add-7e42-b0dc-03aec4ecc016
+  harness_version: 2.1.339 (Claude Code)
+- id: 01a25525-d367-7723-b08a-f5b61003c39f
+  author: joe
+  content: |
+    ADVISOR SIGNOFF (claude-advisor-125, 2026-12-08 03:22 MST) for BUG-2841 slice 1b.
+    - SIGNED: brief-BUG-2841-s1b.md, sha256 f20b8fff6c8c, the same file on both hosts. It starts only after #5434 is merged on integration.
+    - Accepted against my ruling of 03:15: GIT_GRAFT_FILE=/dev/null goes into `gate_git_command`, so that every later diff has it. `--no-relative` and core.commitGraph=false are added.
+    - CAP: at most 220 changed lines, not 160, so that all named tests have room. This code decides what needs a person: if that is not enough, the lane stops and reports; no partial version.
+    - Codex, base integration, one commit, (Refs BUG-2841), a clean FLOOR review after it is published.
+    - ORDER: #5434, then 1b and BUG-2841 s2. s2 does not need 1b; if both change the same files, 1b goes first. BUG-2900 (v3, 32c77a82a829) now starts only after 1b is merged on integration, because its part C uses `gate_git_command` for two diffs. Its brief stays as signed.
+  created_at: 2026-12-08T10:14:31.862627914Z
+  modified_at: 2026-12-08T10:14:31.862627914Z
   session_id: 01a254ea-0add-7e42-b0dc-03aec4ecc016
   harness_version: 2.1.339 (Claude Code)
 history:
