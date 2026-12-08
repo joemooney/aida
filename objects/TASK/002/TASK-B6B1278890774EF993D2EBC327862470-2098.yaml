@@ -15,7 +15,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T04:44:45.530542905Z
-modified_at: 2026-12-08T16:54:28.099502258Z
+modified_at: 2026-12-08T18:05:31.825920100Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:3c3d6056
@@ -556,6 +556,33 @@ comments:
     A reference merge (commit fbf13db29b51, `(Refs TASK-4274)`) landed while this spec was Approved, so it stays open: a reference completes only a spec the implementer marked Done. If the merged work finished it, mark it Done or Completed; otherwise the remaining slices keep it open.
   created_at: 2026-12-08T16:31:40.517640787Z
   modified_at: 2026-12-08T16:31:40.517640787Z
+- id: 01a256d5-098e-7ac0-95c6-22ccdc208e7d
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: a8557bf1bc82cc307c3f6acd83af026768989582. Reviewed the merge-base diff, the native changes against HEAD, and the empty untracked-file inventory. Pending patch SHA-256 is `84ef2b5fc0702383460b21eeb8119691d68b331a0c43c307fc13640f8e8177ee`.
+
+    - AC1: [evidence: behavioral-test] For step 2, `pr_emergency_land_verdict_sources` at aida-cli-lib/src/pr_emergency_land.rs:1717 checks current, archived, and ledger verdicts through a deputy's admission and the merge path. `pr_emergency_land_local_hold_read_errors` at aida-cli-lib/src/pr_emergency_land.rs:1828 checks hard refusals with valid, invalid, and unavailable live evidence and repeats them in dry runs. `pr_emergency_land_post_lift_verdicts_and_hold_read_errors` at aida-cli-lib/src/pr_emergency_land.rs:1874 checks both forges' label shapes, late unreadable ledgers after a valid confirmation, late refusal, verified restoration, and the audit result.
+    - AC2: The release scan was handled separately and is outside step 2.
+
+    I compared the ledger, current-file, and archive SHA and disposition handling across full and shortened SHAs, legacy aliases, missing fields, and provisional approvals. The fixtures cover absent evidence, single files, and concurrent sources with conflicting records. I checked the strict file readers, mismatched archive names, the invalid-pin priority, and the new error before and after lifting protection. Both admission checks use the same bounded evidence path. The script deputy cannot enter terminal confirmation. The existing restore and verify hooks still run after the second check. The store-writer inventory classifies the new marker open as read-only.
+
+    The known limits remain a possible extra confirmation with conflicting local evidence, refusal evidence visible only on another machine, and pre-lift attempt recording in a later slice.
+
+    - `cargo fmt --all -- --check` and `git diff --check origin/main` exited 0.
+    - `python3 -m unittest tests/test_ci_structural_guards.py` ran 7 tests and returned `OK`.
+    - `python3 scripts/check-ratchets.py --only-set` exited 0. `ratchets: --only-set: the manifest matches the 376 tests cargo would run (no build)`.
+    - `AIDA_CARGO_TIMEOUT=2400 cargo test --profile agent -p aida-cli-lib --lib -- pr_emergency_land` exited 0. `test result: ok. 26 passed; 0 failed; 0 ignored; 0 measured; 15778 filtered out; finished in 2.77s`
+    - `cargo test --profile agent -p aida-ci-guards --lib` exited 0. `test result: ok. 56 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 7.59s`
+    - `cargo test --profile agent -p aida-cli-lib --lib -- story_1888_gate_paths_tests story_1728_command_registry_tests` exited 0. `test result: ok. 79 passed; 0 failed; 0 ignored; 0 measured; 15725 filtered out; finished in 11.20s`
+    - `make check-ci-fast` exited 0. `check-ci-gates: 48 gate(s) passed (fast tier).`
+
+    The six rule-removal checks failed as expected. The clean suite passed. The publication body is in .aida/pr-task-4274-verdicts-body.md.
+  created_at: 2026-12-08T18:05:31.825920100Z
+  modified_at: 2026-12-08T18:05:31.825920100Z
+  session_id: 01a25691aca8
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a24486-766f-7f80-b70d-105d4dc5da05
   author: joe
