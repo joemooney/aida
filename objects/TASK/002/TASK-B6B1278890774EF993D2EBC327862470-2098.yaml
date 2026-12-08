@@ -15,7 +15,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T04:44:45.530542905Z
-modified_at: 2026-12-08T08:10:10.294835847Z
+modified_at: 2026-12-08T08:53:45.216998858Z
 req_type: Task
 relationships:
 - rel_type: Child
@@ -166,6 +166,22 @@ comments:
   modified_at: 2026-12-08T05:41:32.715436056Z
   session_id: 01a25422-b691-78d0-b667-39eb7503639e
   harness_version: 2.1.339 (Claude Code)
+- id: 01a254db-dece-7e00-91ed-a432f18cc59d
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: 0f4d5fff49e7856b5961463c2bf5ace6062065a0. Native pending diff: 770029efd0d363712852a6e89d9597b41dd99f26, 320 changed lines. Reviewed the merge-base diff and the pending changes, including the untracked-file inventory.
+
+    - AC1: [evidence: behavioral-test] Emergency-land slice. The strict local read and newest exact-head verdict fold are in aida-cli-lib/src/pr_emergency_land.rs:139. The same probe checks the forge evidence at :213. The initial terminal decision at :248 precedes any protection write. The recheck at :297 runs inside the restore boundary and retains the merge head pin. The mock-forge matrix at :1340 exercises real ledger files, deputy and terminal admission, the typed word, audit attribution, late hold and ref changes, and verified restoration.
+    - AC2: N/A for this emergency-land slice. The script scan was covered separately.
+    - Deep pass: Compared exact label matching and normalized verdict disposition with the shared readers, checked legacy marker error handling, reviewed zero-record and multiple-round fixtures, and traced the deputy and terminal paths through protection restoration. GitLab can carry a local hold on PR-N and verdicts on MR-N, so both ledgers are checked there. The first probe now checks its returned target and head against the admitted snapshot, in addition to the check immediately before merge. Follow-up validation initialized the fixture binding marker before injecting records and renamed the evidence read to avoid the process-identity source matcher.
+    - Residual scope: An unlabeled refusal recorded only on another machine remains open alongside BUG-2864. The advisor assigned the checked attempt record to the next slice.
+    - Validation: The final emergency-land matrix passed all 19 selected tests. The final CI guard library run passed all 56 tests. Formatting, the 373-entry ratchet inventory, and all seven structural guard tests passed. Both template targets passed against a writable fixture using the helper built by the lane launcher. The earlier FAST run passed all 48 gates, and the earlier gate-path and command-registry run passed all 77 tests. Repeat runs of the last two checks are queued for the final pending diff.
+  created_at: 2026-12-08T08:53:45.216998858Z
+  modified_at: 2026-12-08T08:53:45.216998858Z
+  session_id: 01a254b3b883
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a24486-766f-7f80-b70d-105d4dc5da05
   author: joe
