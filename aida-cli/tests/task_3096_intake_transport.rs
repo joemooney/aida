@@ -198,23 +198,25 @@ fn round_trip_receipts_duplicates_and_product_store_index_isolation() {
     let remote = remote(&temp);
     let sender = Fixture::new();
     let receiver = Fixture::new();
+    init_fixture_store(&receiver);
     let before = sender.snapshot();
     let other_before = receiver.snapshot();
     bad(&sender.run(&["intent", "publish"]), "not enrolled");
-    sender.enroll(&remote);
-    receiver.enroll(&remote);
+    good(&enroll_writer(&sender, &remote, false));
+    good(&enroll_with_inbox(&receiver, &remote, true, true));
     let checksum = sender.note("Review this");
     bad(
         &sender.run(&["intent", "publish", "--file", "envelope.json"]),
         "--reviewed",
     );
     good(&sender.publish());
-    let tip = git(&sender.intake(), &["rev-parse", "HEAD"]);
+    let branch = format!("refs/heads/aida-feedback-{PRODUCER}");
+    let tip = git(&sender.intake(), &["rev-parse", &branch]);
     good(&sender.publish());
-    assert_eq!(tip, git(&sender.intake(), &["rev-parse", "HEAD"]));
+    assert_eq!(tip, git(&sender.intake(), &["rev-parse", &branch]));
     assert_eq!(
         git(&remote, &["for-each-ref", "--format=%(refname)"]),
-        "refs/heads/aida-intent"
+        branch
     );
     good(&receiver.run(&["intent", "pull"]));
     let out = receiver.run(&["--format", "json", "intent", "list"]);
@@ -245,7 +247,6 @@ fn round_trip_receipts_duplicates_and_product_store_index_isolation() {
         serde_json::from_slice::<Value>(&out.stdout).unwrap()[0]["state"],
         "processed"
     );
-    good(&receiver.run(&["intent", "publish"]));
     good(&sender.run(&["intent", "pull"]));
     assert_eq!(sender.snapshot(), before);
     assert_eq!(receiver.snapshot(), other_before);
@@ -331,8 +332,7 @@ fn two_site_process_and_publication_interleave_without_divergence() {
     let remote = remote(&temp);
     let work = Fixture::new();
     let home = Fixture::new();
-    work.enroll(&remote);
-    home.enroll(&remote);
+    good(&enroll_writer(&work, &remote, false));
     home.git(&["branch", "-D", "aida-store"]);
     good(&home.run(&[
         "init",
@@ -341,6 +341,7 @@ fn two_site_process_and_publication_interleave_without_divergence() {
         "--no-agent-config",
         "--no-roles",
     ]));
+    good(&enroll_with_inbox(&home, &remote, true, true));
     let first = work.note("First observation");
     good(&work.publish());
     // Home never ran pull: process synchronizes, writes, and publishes the receipt.
@@ -348,7 +349,6 @@ fn two_site_process_and_publication_interleave_without_divergence() {
     // Work is stale (no receipt) and publishes between home's process and publish.
     let second = work.note("Second observation");
     good(&work.publish());
-    good(&home.run(&["intent", "publish"]));
     good(&home.run(&["intent", "pull"]));
     let out = home.run(&["intent", "list", "--json"]);
     good(&out);
@@ -365,7 +365,12 @@ fn two_site_process_and_publication_interleave_without_divergence() {
     }
     let published = git(
         &remote,
-        &["ls-tree", "-r", "--name-only", "refs/heads/aida-intent"],
+        &[
+            "ls-tree",
+            "-r",
+            "--name-only",
+            &format!("refs/heads/aida-feedback-receipts-{PROCESSOR}"),
+        ],
     );
     assert!(published.contains(&format!("receipts/{first}.json")));
     assert!(published.contains(&format!("receipts/{second}.json")));
@@ -394,8 +399,7 @@ fn unpublishable_receipt_retries_without_a_second_spec_write() {
     let remote = remote(&temp);
     let work = Fixture::new();
     let home = Fixture::new();
-    work.enroll(&remote);
-    home.enroll(&remote);
+    good(&enroll_writer(&work, &remote, false));
     home.git(&["branch", "-D", "aida-store"]);
     good(&home.run(&[
         "init",
@@ -404,6 +408,7 @@ fn unpublishable_receipt_retries_without_a_second_spec_write() {
         "--no-agent-config",
         "--no-roles",
     ]));
+    good(&enroll_with_inbox(&home, &remote, true, true));
     let checksum = work.note("Receipt retry");
     good(&work.publish());
     // Fetch still works from a read-only object database; push cannot write.
@@ -572,7 +577,8 @@ fn explicit_create_comment_and_recovery_do_not_repeat_spec_writes() {
     let temp = tempfile::tempdir().unwrap();
     let remote = remote(&temp);
     let f = Fixture::new();
-    f.enroll(&remote);
+    let work = Fixture::new();
+    good(&enroll_writer(&work, &remote, false));
     f.git(&["branch", "-D", "aida-store"]);
     good(&f.run(&[
         "init",
@@ -581,15 +587,17 @@ fn explicit_create_comment_and_recovery_do_not_repeat_spec_writes() {
         "--no-agent-config",
         "--no-roles",
     ]));
+    good(&enroll_with_inbox(&f, &remote, true, true));
     let store_before_publication = f.snapshot();
-    let checksum = f.note("--an-untrusted-title");
-    good(&f.publish());
+    let checksum = work.note("--an-untrusted-title");
+    good(&work.publish());
     assert_eq!(f.snapshot(), store_before_publication);
     let out = f.run(&[
         "intent", "process", &checksum, "--action", "create", "--json",
     ]);
     good(&out);
     let receipt: Value = serde_json::from_slice(&out.stdout).unwrap();
+    let create_output = out.stdout;
     let receipt_bytes = fs::read(f.intake().join(format!("receipts/{checksum}.json"))).unwrap();
     let wire_receipt: Value = serde_json::from_slice(&receipt_bytes).unwrap();
     let destination = wire_receipt["destination"].as_str().unwrap();
@@ -609,8 +617,8 @@ fn explicit_create_comment_and_recovery_do_not_repeat_spec_writes() {
     let count = first.requirements.len();
     good(&f.run(&["intent", "process", &checksum, "--action", "create"]));
     assert_eq!(load().requirements.len(), count);
-    let comment_checksum = f.note("Comment title");
-    good(&f.publish());
+    let comment_checksum = work.note("Comment title");
+    good(&work.publish());
     let out = f.run(&[
         "intent",
         "process",
@@ -619,8 +627,10 @@ fn explicit_create_comment_and_recovery_do_not_repeat_spec_writes() {
         "comment",
         "--target",
         destination,
+        "--json",
     ]);
     good(&out);
+    let comment_output = out.stdout;
     let comments = load()
         .get_requirement_unambiguous(destination)
         .unwrap()
@@ -648,8 +658,8 @@ fn explicit_create_comment_and_recovery_do_not_repeat_spec_writes() {
 
     // Simulate crash after a canonical comment write, before receipt persistence:
     // a durable journal plus exact operation marker recovers without re-execution.
-    let recover = f.note("Recover a confirmed operation");
-    good(&f.publish());
+    let recover = work.note("Recover a confirmed operation");
+    good(&work.publish());
     let operation = uuid::Uuid::new_v4().to_string();
     let journal = json!({"version":1,"checksum":recover,"action":"comment","target":destination,"operation":operation,"store":store_path.canonicalize().unwrap()});
     let private =
@@ -660,6 +670,57 @@ fn explicit_create_comment_and_recovery_do_not_repeat_spec_writes() {
             &serde_json::to_vec(&journal).unwrap(),
         )
         .unwrap();
+    let current_profile = private.read("profile.json").unwrap().unwrap();
+    let mut legacy: Value = serde_json::from_slice(&current_profile).unwrap();
+    legacy.as_object_mut().unwrap().remove("inbox").unwrap();
+    private
+        .write("profile.json", &serde_json::to_vec(&legacy).unwrap())
+        .unwrap();
+    let writer = temp.path().join("unexpected-writer");
+    let started = temp.path().join("writer-started");
+    use std::os::unix::fs::PermissionsExt;
+    fs::write(&writer, "#!/bin/sh\ntouch \"$WRITER_STARTED\"\nexit 1\n").unwrap();
+    fs::set_permissions(&writer, fs::Permissions::from_mode(0o700)).unwrap();
+    let before_replay = f.snapshot();
+    for (digest, action, expected) in [
+        (checksum.as_str(), "create", create_output),
+        (comment_checksum.as_str(), "comment", comment_output),
+    ] {
+        let mut args = vec!["intent", "process", digest, "--action", action, "--json"];
+        if action == "comment" {
+            args.extend(["--target", destination]);
+        }
+        let replay = f
+            .cmd(&args)
+            .env("AIDA_BIN", &writer)
+            .env("WRITER_STARTED", &started)
+            .output()
+            .unwrap();
+        good(&replay);
+        assert_eq!(replay.stdout, expected);
+        assert!(private
+            .read(&format!("operation-{digest}.json"))
+            .unwrap()
+            .is_none());
+    }
+    assert!(!started.exists());
+    assert_eq!(f.snapshot(), before_replay);
+    let retry = [
+        "intent",
+        "process",
+        &recover,
+        "--action",
+        "comment",
+        "--target",
+        destination,
+    ];
+    let before_unconfirmed = f.snapshot();
+    bad(&f.run(&retry), "requires a marked inbox");
+    assert_eq!(before_unconfirmed, f.snapshot());
+    assert!(private
+        .read(&format!("operation-{recover}.json"))
+        .unwrap()
+        .is_some());
     let backend = aida_core::GitBackend::new(&store_path).unwrap();
     aida_core::DatabaseBackend::update_atomically(&backend, |store| {
         store
@@ -678,15 +739,7 @@ fn explicit_create_comment_and_recovery_do_not_repeat_spec_writes() {
         .unwrap()
         .comments
         .len();
-    good(&f.run(&[
-        "intent",
-        "process",
-        &recover,
-        "--action",
-        "comment",
-        "--target",
-        destination,
-    ]));
+    good(&f.run(&retry));
     assert_eq!(
         load()
             .get_requirement_unambiguous(destination)
@@ -711,15 +764,7 @@ fn explicit_create_comment_and_recovery_do_not_repeat_spec_writes() {
             &serde_json::to_vec(&recovered_journal).unwrap(),
         )
         .unwrap();
-    good(&f.run(&[
-        "intent",
-        "process",
-        &recover,
-        "--action",
-        "comment",
-        "--target",
-        destination,
-    ]));
+    good(&f.run(&retry));
     assert!(private
         .read(&format!("operation-{recover}.json"))
         .unwrap()
@@ -734,10 +779,12 @@ fn explicit_create_comment_and_recovery_do_not_repeat_spec_writes() {
         before
     );
 
+    private.write("profile.json", &current_profile).unwrap();
+
     // Another clone won receipt publication after our separate create write.
     // Retrying must identify the orphan instead of silently returning its receipt.
-    let duplicate = f.note("Concurrent duplicate create");
-    good(&f.publish());
+    let duplicate = work.note("Concurrent duplicate create");
+    good(&work.publish());
     good(&f.run(&["intent", "process", &duplicate, "--action", "create"]));
     let out = f.run(&[
         "add",
@@ -773,8 +820,8 @@ fn explicit_create_comment_and_recovery_do_not_repeat_spec_writes() {
 
     // Crash-before-write is indistinguishable from lost evidence: retain the
     // journal and refuse rather than issuing a second potentially duplicate write.
-    let ambiguous = f.note("Ambiguous operation");
-    good(&f.publish());
+    let ambiguous = work.note("Ambiguous operation");
+    good(&work.publish());
     let journal = json!({"version":1,"checksum":ambiguous,"action":"create","target":null,"operation":uuid::Uuid::new_v4().to_string(),"store":store_path.canonicalize().unwrap()});
     private
         .write(
@@ -1056,7 +1103,8 @@ fn writer_refusal_is_diagnostic_and_successful_retry_does_not_duplicate() {
     let temp = tempfile::tempdir().unwrap();
     let remote = remote(&temp);
     let f = Fixture::new();
-    f.enroll(&remote);
+    let work = Fixture::new();
+    good(&enroll_writer(&work, &remote, false));
     f.git(&["branch", "-D", "aida-store"]);
     good(&f.run(&[
         "init",
@@ -1065,8 +1113,9 @@ fn writer_refusal_is_diagnostic_and_successful_retry_does_not_duplicate() {
         "--no-agent-config",
         "--no-roles",
     ]));
-    let refused = f.note("Retry after a refused writer");
-    good(&f.publish());
+    good(&enroll_with_inbox(&f, &remote, true, true));
+    let refused = work.note("Retry after a refused writer");
+    good(&work.publish());
     // A definite ordinary-writer policy refusal; local intake reads stay available.
     let common = aida_core::transport_policy::Private::open(&f.root.join(".git")).unwrap();
     common.write("aida-transport.json", b"{}").unwrap();
@@ -1083,7 +1132,6 @@ fn writer_refusal_is_diagnostic_and_successful_retry_does_not_duplicate() {
         .exists());
     common.remove("aida-transport.json").unwrap();
     good(&f.run(&["intent", "process", &refused, "--action", "create"]));
-    good(&f.run(&["intent", "publish"]));
     let out = f.run(&["intent", "list", "--all", "--json"]);
     good(&out);
     let rows: Value = serde_json::from_slice(&out.stdout).unwrap();
@@ -1106,12 +1154,15 @@ fn writer_refusal_is_diagnostic_and_successful_retry_does_not_duplicate() {
 fn writer_recovery(script: &str, spawn_failure: bool) {
     use std::os::unix::fs::PermissionsExt;
     let f = Fixture::new();
-    f.enroll(&remote(&f._temp));
+    let remote = remote(&f._temp);
+    let work = Fixture::new();
+    good(&enroll_writer(&work, &remote, false));
     f.git(&["branch", "-D", "aida-store"]);
     let init = "init --no-skills --no-hooks --no-agent-config --no-roles";
     good(&f.run(&init.split_whitespace().collect::<Vec<_>>()));
-    let checksum = f.note("Writer recovery");
-    good(&f.publish());
+    good(&enroll_with_inbox(&f, &remote, true, true));
+    let checksum = work.note("Writer recovery");
+    good(&work.publish());
     let writer = f._temp.path().join("writer");
     fs::write(&writer, script).unwrap();
     fs::set_permissions(&writer, fs::Permissions::from_mode(0o700)).unwrap();
@@ -1177,7 +1228,9 @@ fn intake_reconcile_refuses_orphaned_create_and_comment_writers() {
     );
     let temp = tempfile::tempdir().unwrap();
     let f = Fixture::new();
-    f.enroll(&remote(&temp));
+    let remote = remote(&temp);
+    let work = Fixture::new();
+    good(&enroll_writer(&work, &remote, false));
     f.git(&["branch", "-D", "aida-store"]);
     good(&f.run(&[
         "init",
@@ -1186,6 +1239,7 @@ fn intake_reconcile_refuses_orphaned_create_and_comment_writers() {
         "--no-agent-config",
         "--no-roles",
     ]));
+    good(&enroll_with_inbox(&f, &remote, true, true));
     let store_path = aida_core::store_locate::detect_distributed_store_from(&f.root).unwrap();
     let backend = aida_core::GitBackend::new(&store_path).unwrap();
     let load = || aida_core::DatabaseBackend::load(&backend).unwrap();
@@ -1213,8 +1267,8 @@ exec "$REAL_AIDA" "$@"
     )
     .unwrap();
     fs::set_permissions(&writer, fs::Permissions::from_mode(0o700)).unwrap();
-    let pending = f.note("different message");
-    good(&f.publish());
+    let pending = work.note("different message");
+    good(&work.publish());
     let mut target = String::new();
     for case in ["create", "comment", "after", "dead", "concurrent"] {
         let action = if case == "comment" {
@@ -1222,8 +1276,8 @@ exec "$REAL_AIDA" "$@"
         } else {
             "create"
         };
-        let checksum = f.note(case);
-        good(&f.publish());
+        let checksum = work.note(case);
+        good(&work.publish());
         let mut args = vec!["intent", "process", &checksum, "--action", action];
         if action == "comment" {
             args.extend(["--target", &target]);
@@ -1323,7 +1377,8 @@ fn escaped_nul_spawn_failure_leaves_pending_and_dismiss_available() {
     let temp = tempfile::tempdir().unwrap();
     let remote = remote(&temp);
     let f = Fixture::new();
-    f.enroll(&remote);
+    let work = Fixture::new();
+    good(&enroll_writer(&work, &remote, false));
     f.git(&["branch", "-D", "aida-store"]);
     good(&f.run(&[
         "init",
@@ -1332,16 +1387,17 @@ fn escaped_nul_spawn_failure_leaves_pending_and_dismiss_available() {
         "--no-agent-config",
         "--no-roles",
     ]));
+    good(&enroll_with_inbox(&f, &remote, true, true));
     // A valid escaped NUL is data in an envelope, but cannot be an argv value.
     // A spawn failure must leave pending/dismiss and subsequent work usable.
     let nul = "34663d4588bf11840f31087f115be131de11a7a27dfdf71e8de08ce456a748ce";
     let wire = json!({"version":1,"kind":"observation","category":"observation","title":"NUL\0title","body":"body","checksum":nul});
     fs::write(
-        f.root.join("envelope.json"),
+        work.root.join("envelope.json"),
         serde_json::to_vec(&wire).unwrap(),
     )
     .unwrap();
-    good(&f.publish());
+    good(&work.publish());
     bad(
         &f.run(&["intent", "process", nul, "--action", "create"]),
         "retry is available",
@@ -1352,7 +1408,6 @@ fn escaped_nul_spawn_failure_leaves_pending_and_dismiss_available() {
         .exists());
     good(&f.run(&["intent", "process", nul, "--action", "pending"]));
     good(&f.run(&["intent", "process", nul, "--action", "dismiss"]));
-    good(&f.run(&["intent", "publish"]));
 }
 
 // trace:TASK-3096 | ai:codex
@@ -1545,8 +1600,9 @@ fn concurrent_comments_on_one_target_report_the_losing_operation() {
     let remote = remote(&temp);
     let a = Fixture::new();
     let b = Fixture::new();
+    let work = Fixture::new();
+    good(&enroll_writer(&work, &remote, false));
     for f in [&a, &b] {
-        f.enroll(&remote);
         f.git(&["branch", "-D", "aida-store"]);
         good(&f.run(&[
             "init",
@@ -1555,6 +1611,7 @@ fn concurrent_comments_on_one_target_report_the_losing_operation() {
             "--no-agent-config",
             "--no-roles",
         ]));
+        good(&enroll_with_inbox(f, &remote, true, true));
     }
     good(&a.run(&[
         "add",
@@ -1579,8 +1636,8 @@ fn concurrent_comments_on_one_target_report_the_losing_operation() {
     // via Git preserves allocation provenance instead of minting a foreign ID.
     git(&b_path, &["fetch", a_path.to_str().unwrap(), "HEAD"]);
     git(&b_path, &["reset", "--hard", "FETCH_HEAD"]);
-    let checksum = a.note("Concurrent comment");
-    good(&a.publish());
+    let checksum = work.note("Concurrent comment");
+    good(&work.publish());
     good(&b.run(&["intent", "pull"]));
     let hook = remote.join("hooks/pre-receive");
     fs::write(&hook, "#!/bin/sh\nif mkdir comment-first 2>/dev/null; then\n i=0\n while [ ! -f comment-release ]; do\n  i=$((i+1)); [ \"$i\" -le 200 ] || exit 1; sleep 0.1\n done\nfi\n").unwrap();
@@ -1760,7 +1817,212 @@ fn sync_failures_preserve_git_stderr_and_local_ahead_push_keeps_policy_error() {
 const PRODUCER: &str = "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa";
 const PROCESSOR: &str = "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb";
 
+// trace:STORY-b6b1278890774ef993d2ebc327862470-926 | ai:codex
+#[test]
+fn tracked_inbox_mark_cannot_admit_a_store_write() {
+    let temp = tempfile::tempdir().unwrap();
+    let hub = remote(&temp);
+    let sender = Fixture::new();
+    let home = Fixture::new();
+    good(&enroll_writer(&sender, &hub, false));
+    let enrollment = enroll_writer(&home, &hub, true);
+    good(&enrollment);
+    bad(
+        &enroll_with_inbox(&home, &hub, true, true),
+        "already enrolled",
+    );
+    let mut profile: Value = serde_json::from_slice(&enrollment.stdout).unwrap();
+    profile["profile"]["inbox"] = true.into();
+    let tracked = home.root.join("aida-intake");
+    fs::create_dir(&tracked).unwrap();
+    fs::write(tracked.join("profile.json"), profile["profile"].to_string()).unwrap();
+    home.git(&["add", "aida-intake/profile.json"]);
+    home.git(&["commit", "-qm", "Synthetic tracked profile"]);
+    let checksum = sender.note("Synthetic request");
+    good(&sender.publish());
+    let before = home.snapshot();
+    let refs = git(&hub, &["for-each-ref"]);
+    let mut args = vec!["intent", "process", &checksum, "--action", "create"];
+    bad(&home.run(&args), "requires a marked inbox");
+    args[4] = "comment";
+    args.extend(["--target", "TASK-1"]);
+    bad(&home.run(&args), "requires a marked inbox");
+    assert_eq!(before, home.snapshot());
+    assert_eq!(refs, git(&hub, &["for-each-ref"]));
+    let journal = format!(".git/aida-intake/operation-{checksum}.json");
+    assert!(!home.root.join(journal).exists());
+    good(&home.run(&["intent", "pull"]));
+    good(&home.run(&["intent", "process", &checksum, "--action", "pending"]));
+    good(&home.run(&["intent", "process", &checksum, "--action", "dismiss"]));
+}
+
+#[test]
+fn inbox_writer_uses_the_checked_store_with_a_trailing_space() {
+    let home = Fixture::new();
+    let sender = Fixture::new();
+    let hub = remote(&home._temp);
+    init_fixture_store(&home);
+    home.git(&["worktree", "move", ".aida-store", ".aida-store "]);
+    home.git(&["clone", "-ox", "-b", "aida-store", ".", ".aida-store"]);
+    let checked = home.root.join(".aida-store ");
+    let decoy = home.root.join(".aida-store");
+    aida_core::work_binding::bootstrap(&decoy).unwrap();
+    let config = home.root.join(".aida/config.toml");
+    let body = fs::read_to_string(&config).unwrap();
+    let key = r#"store_path = ".aida-store""#;
+    fs::write(config, body.replace(key, r#"store_path = ".aida-store ""#)).unwrap();
+    good(&enroll_with_inbox(&home, &hub, true, true));
+    good(&enroll_writer(&sender, &hub, false));
+    let checksum = sender.note("Synthetic path check");
+    good(&sender.publish());
+    good(
+        &home
+            .cmd(&["add", "--title", "Synthetic baseline", "--status", "draft"])
+            .env("AIDA_STORE", &decoy)
+            .output()
+            .unwrap(),
+    );
+    let tip = git(&checked, &["rev-parse", "HEAD"]);
+    let decoy_tip = git(&decoy, &["rev-parse", "HEAD"]);
+    let decoy_status = git(&decoy, &["status", "--short"]);
+    good(&home.run(&["intent", "process", &checksum, "--action", "create"]));
+    assert_ne!(git(&checked, &["rev-parse", "HEAD"]), tip);
+    assert_eq!(git(&decoy, &["rev-parse", "HEAD"]), decoy_tip);
+    assert_eq!(git(&decoy, &["status", "--short"]), decoy_status);
+    let after = home.snapshot();
+    let refused = home
+        .cmd(&["add", "--title", "Synthetic refusal", "--status", "draft"])
+        .env("AIDA_INTENT_WRITER_STORE", checked.join("missing"))
+        .output()
+        .unwrap();
+    bad(&refused, "cannot use the exact checked store path");
+    assert_eq!(home.snapshot(), after);
+}
+
+#[test]
+fn inbox_checks_normal_git_push_routes_before_the_writer() {
+    let temp = tempfile::tempdir().unwrap();
+    let hub = remote(&temp);
+    let wrong = temp.path().join("wrong.git");
+    let wrong_url = wrong.to_str().unwrap();
+    git(temp.path(), &["init", "--bare", wrong_url]);
+    git(&wrong, &["remote", "add", "origin", wrong_url]);
+    let sender = Fixture::new();
+    let home = Fixture::new();
+    good(&enroll_writer(&sender, &hub, false));
+    init_fixture_store(&home);
+    let store = aida_core::store_locate::detect_distributed_store_from(&home.root).unwrap();
+    let tip = git(&store, &["rev-parse", "HEAD"]);
+    let enrolled = hub.to_str().unwrap();
+    home.git(&["remote", "add", "origin", enrolled]);
+    home.git(&["config", "extensions.worktreeConfig", "true"]);
+    home.git(&["config", "--add", "remote.origin.pushurl", enrolled]);
+    home.git(&["config", "--add", "remote.origin.pushurl", wrong_url]);
+    bad(&enroll_with_inbox(&home, &hub, true, true), "Inbox refused");
+    assert!(git(&wrong, &["for-each-ref"]).is_empty());
+    home.git(&["config", "--unset-all", "remote.origin.pushurl"]);
+    good(&enroll_with_inbox(&home, &hub, true, true));
+    let checksum = sender.note("Synthetic request");
+    good(&sender.publish());
+    let args = ["intent", "process", &checksum, "--action", "create"];
+    let journal = format!(".git/aida-intake/operation-{checksum}.json");
+    let refused = |out: Output| {
+        bad(&out, "Inbox refused");
+        assert_eq!(git(&store, &["rev-parse", "HEAD"]), tip);
+        assert!(git(&wrong, &["for-each-ref"]).is_empty());
+        assert!(!home.root.join(&journal).exists());
+    };
+    home.git(&["config", "--add", "remote.origin.pushurl", enrolled]);
+    home.git(&["config", "--add", "remote.origin.pushurl", wrong_url]);
+    refused(home.run(&args));
+    home.git(&["config", "--unset-all", "remote.origin.pushurl"]);
+    let local = format!("url.{wrong_url}.pushInsteadOf");
+    git(&store, &["config", "--worktree", &local, enrolled]);
+    refused(home.run(&args));
+    git(&store, &["config", "--worktree", "--unset", &local]);
+    let global = home.home.join(".gitconfig");
+    let rewrite = format!("[url \"{wrong_url}\"]\n insteadOf = {enrolled}\n");
+    fs::write(&global, rewrite).unwrap();
+    let mut command = home.cmd(&args);
+    command.env("GIT_CONFIG_GLOBAL", global);
+    refused(command.output().unwrap());
+    let config = home.root.join(".aida/config.toml");
+    let manual = fs::read_to_string(&config).unwrap();
+    let with_mirror = manual.replace("auto_push =", "mirror_remotes = 'missing'\nauto_push =");
+    fs::write(&config, with_mirror).unwrap();
+    refused(home.run(&args));
+    let foreign = Fixture::new();
+    init_fixture_store(&foreign);
+    let foreign_store = foreign.root.join(".aida-store");
+    assert!(foreign.git(&["remote"]).is_empty());
+    let redirected = manual.replace(
+        "store_path = \".aida-store\"",
+        &format!("store_path = {:?}", foreign_store),
+    );
+    assert_ne!(redirected, manual);
+    fs::write(&config, redirected).unwrap();
+    bad(
+        &home.run(&args),
+        "store must belong to the inbox repository",
+    );
+    assert!(!home.root.join(&journal).exists());
+    let per_write = manual.replace("auto_push = \"manual\"", "auto_push = \"per-write\"");
+    fs::write(&config, &per_write).unwrap();
+    let linked = temp.path().join("linked");
+    home.git(&["worktree", "add", "--detach", linked.to_str().unwrap()]);
+    fs::create_dir_all(linked.join(".aida")).unwrap();
+    fs::copy(config, linked.join(".aida/config.toml")).unwrap();
+    assert!(!linked.join(".aida-store").exists());
+    use std::os::unix::fs::PermissionsExt;
+    let writer = temp.path().join("writer");
+    fs::write(
+        &writer,
+        "#!/bin/sh\nunset AIDA_BIN\ntest \"$(git remote get-url --push origin)\" != \"$WRONG_URL\" || exit 1\n\"$REAL_AIDA\" \"$@\" && git config remote.origin.pushurl \"$WRONG_URL\"\n",
+    )
+    .unwrap();
+    fs::set_permissions(&writer, fs::Permissions::from_mode(0o700)).unwrap();
+    let first = home
+        .cmd(&args)
+        .env("AIDA_BIN", writer)
+        .env("REAL_AIDA", env!("CARGO_BIN_EXE_aida"))
+        .env("WRONG_URL", wrong_url)
+        .env("GIT_DIR", &wrong)
+        .current_dir(&linked)
+        .output()
+        .unwrap();
+    bad(&first, "Inbox refused");
+    let written = git(&store, &["rev-parse", "HEAD"]);
+    assert_ne!(written, tip);
+    assert!(git(&wrong, &["for-each-ref"]).is_empty());
+    let receipt_path = home.intake().join(format!("receipts/{checksum}.json"));
+    assert!(!receipt_path.exists());
+    let receipts = "refs/heads/aida-feedback-receipts-*";
+    assert!(git(&hub, &["for-each-ref", receipts]).is_empty());
+    home.git(&["config", "--unset", "remote.origin.pushurl"]);
+    good(&home.run(&args));
+    assert_eq!(git(&store, &["rev-parse", "HEAD"]), written);
+    assert_eq!(written, git(&hub, &["rev-parse", "refs/heads/aida-store"]));
+    let receipt: Value = serde_json::from_slice(&fs::read(receipt_path).unwrap()).unwrap();
+    let target = receipt["destination"].as_str().unwrap();
+    let comment = sender.note("Synthetic comment");
+    good(&sender.publish());
+    good(&home.run(&[
+        "intent", "process", &comment, "--action", "comment", "--target", target,
+    ]));
+    assert_ne!(written, git(&hub, &["rev-parse", "refs/heads/aida-store"]));
+}
+
+fn init_fixture_store(home: &Fixture) {
+    home.git(&["branch", "-D", "aida-store"]);
+    let init = "init --no-skills --no-hooks --no-agent-config --no-roles";
+    good(&home.run(&init.split_whitespace().collect::<Vec<_>>()));
+}
+
 fn enroll_writer(f: &Fixture, remote: &Path, processor: bool) -> Output {
+    enroll_with_inbox(f, remote, processor, false)
+}
+
+fn enroll_with_inbox(f: &Fixture, remote: &Path, processor: bool, inbox: bool) -> Output {
     let mut args = vec![
         "intent",
         "enroll",
@@ -1777,6 +2039,9 @@ fn enroll_writer(f: &Fixture, remote: &Path, processor: bool) -> Output {
     ];
     if !processor {
         args.extend(["--receipt-writer", PROCESSOR]);
+    }
+    if inbox {
+        args.push("--inbox");
     }
     f.run(&args)
 }
@@ -1927,7 +2192,6 @@ fn per_writer_receipt_retry(hold_store_lock: bool) {
     let work = Fixture::new();
     let home = Fixture::new();
     good(&enroll_writer(&work, &remote, false));
-    good(&enroll_writer(&home, &remote, true));
     home.git(&["branch", "-D", "aida-store"]);
     good(&home.run(&[
         "init",
@@ -1936,6 +2200,7 @@ fn per_writer_receipt_retry(hold_store_lock: bool) {
         "--no-agent-config",
         "--no-roles",
     ]));
+    good(&enroll_with_inbox(&home, &remote, true, true));
     let checksum = work.note("Separated receipt retry");
     good(&work.publish());
     let hook = remote.join("hooks/pre-receive");
@@ -2048,8 +2313,7 @@ fn untrusted_review_finding_round_trip_and_duplicate_receipt() {
     let hub = remote(&temp);
     let work = Fixture::new();
     let home = Fixture::new();
-    work.enroll(&hub);
-    home.enroll(&hub);
+    good(&enroll_writer(&work, &hub, false));
     let work_refs = work.snapshot();
     home.git(&["branch", "-D", "aida-store"]);
     good(&home.run(&[
@@ -2059,6 +2323,7 @@ fn untrusted_review_finding_round_trip_and_duplicate_receipt() {
         "--no-agent-config",
         "--no-roles",
     ]));
+    good(&enroll_with_inbox(&home, &hub, true, true));
     let checksum = review_return(&work, "finding", review_finding());
     bad(
         &work.run(&["intent", "publish", "--file", "envelope.json"]),
@@ -2139,7 +2404,8 @@ fn untrusted_review_verdict_is_pending_data_and_node_bound() {
     let work = Fixture::new();
     let home = Fixture::new();
     good(&enroll_writer(&work, &hub, false));
-    good(&enroll_writer(&home, &hub, true));
+    init_fixture_store(&home);
+    good(&enroll_with_inbox(&home, &hub, true, true));
     // Match the explicitly enrolled producer, not an identity inferred from prose.
     let profile: Value =
         serde_json::from_slice(&fs::read(work.root.join(".git/aida-intake/profile.json")).unwrap())
@@ -2199,8 +2465,7 @@ fn untrusted_review_receipt_retry_recovers_same_finding() {
     let hub = remote(&temp);
     let work = Fixture::new();
     let home = Fixture::new();
-    work.enroll(&hub);
-    home.enroll(&hub);
+    good(&enroll_writer(&work, &hub, false));
     home.git(&["branch", "-D", "aida-store"]);
     good(&home.run(&[
         "init",
@@ -2209,6 +2474,7 @@ fn untrusted_review_receipt_retry_recovers_same_finding() {
         "--no-agent-config",
         "--no-roles",
     ]));
+    good(&enroll_with_inbox(&home, &hub, true, true));
     let checksum = review_return(&work, "finding", review_finding());
     good(&work.publish());
     good(&home.run(&["intent", "pull"]));

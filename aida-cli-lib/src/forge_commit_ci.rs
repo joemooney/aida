@@ -322,7 +322,18 @@ pub(crate) fn github_checks_with_attempts(
     api: &mut dyn FnMut(&str) -> Result<Vec<u8>>,
     verify_jobs: bool,
 ) -> Result<CommitChecks> {
+    github_checks(repo, sha, api, verify_jobs, &[])
+}
+
+pub(crate) fn github_checks(
+    repo: &str,
+    sha: &str,
+    api: &mut dyn FnMut(&str) -> Result<Vec<u8>>,
+    verify_jobs: bool,
+    report_required: &[String],
+) -> Result<CommitChecks> {
     let mut checks = Vec::new();
+    let mut running = std::collections::HashSet::new();
     // run id -> (workflow, attempt, in progress, when the latest attempt started)
     #[allow(clippy::type_complexity)]
     let mut workflows = std::collections::HashMap::<
@@ -389,6 +400,14 @@ pub(crate) fn github_checks_with_attempts(
                         .and_then(|v| v.as_u64())
                         .context("workflow run has no workflow_id")?;
                     let attempt = value.get("run_attempt").and_then(|v| v.as_u64());
+                    if !report_required.is_empty()
+                        && matches!(
+                            value["status"].as_str(),
+                            Some("queued" | "in_progress" | "requested" | "waiting" | "pending")
+                        )
+                    {
+                        running.insert(run.to_owned());
+                    }
                     let in_progress =
                         value.get("status").and_then(|v| v.as_str()) != Some("completed");
                     let started = value
@@ -442,6 +461,20 @@ pub(crate) fn github_checks_with_attempts(
                 &json(&status, "commit status")?,
                 sha,
             )?);
+            if !report_required.is_empty() {
+                for check in latest_per_name(&checks) {
+                    if report_required.contains(&check.name)
+                        && check.name != crate::landing_policy::MERGE_HOLD_GATE
+                        && (check.run_in_progress || check.outcome == CheckOutcome::Pending)
+                    {
+                        anyhow::ensure!(
+                            check.run_id.as_ref().is_some_and(|id| running.contains(id)),
+                            "unverified pending check {} on {sha}",
+                            check.name
+                        );
+                    }
+                }
+            }
             return Ok(CommitChecks {
                 sha: sha.to_string(),
                 checks,

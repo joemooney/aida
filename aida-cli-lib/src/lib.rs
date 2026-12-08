@@ -48,6 +48,7 @@ mod agent_launch;
 mod agent_launch_prompt;
 pub mod agent_registry;
 mod agent_registry_root;
+mod agent_terminal_restore;
 mod aida_bin;
 mod alias;
 mod approvals_cmd;

@@ -227,6 +227,10 @@ fn main_worktree_store(current: &Path, rel_store: &str) -> Option<PathBuf> {
     main_worktree_candidate(current, rel_store).filter(|store| store.exists() && store.is_dir())
 }
 
+/// Git selectors that must not redirect filesystem-rooted store discovery.
+pub const GIT_DIRECTORY_SELECTORS: [&str; 4] =
+    ["GIT_DIR", "GIT_COMMON_DIR", "GIT_WORK_TREE", "GIT_CONFIG"];
+
 /// Where [`main_worktree_store`] looks for `rel_store`, whether or not it
 /// exists there: `rel_store` under the main worktree of the repo holding
 /// `current`, or `None` outside a git repo.
@@ -239,6 +243,9 @@ fn main_worktree_candidate(current: &Path, rel_store: &str) -> Option<PathBuf> {
     cmd.arg("-C")
         .arg(current)
         .args(["rev-parse", "--git-common-dir"]);
+    for key in GIT_DIRECTORY_SELECTORS {
+        cmd.env_remove(key);
+    }
     let out = crate::store_hooks::probe_output(cmd).ok()?;
     if !out.status.success() {
         return None;
@@ -492,11 +499,34 @@ fn parsed_store_path_from_line(line: &str) -> Option<String> {
 /// the env var itself via [`classify_store_path`].
 // trace:SPIKE-48 | ai:claude
 pub fn detect_distributed_store() -> Option<PathBuf> {
+    if let Some(path) = intent_writer_store() {
+        return Some(path);
+    }
     if let Some(p) = env_store_override() {
         return Some(p);
     }
     let cwd = std::env::current_dir().ok()?;
     detect_distributed_store_from(&cwd)
+}
+
+// trace:STORY-b6b1278890774ef993d2ebc327862470-926 | ai:codex
+pub const INTENT_WRITER_STORE_ENV: &str = "AIDA_INTENT_WRITER_STORE";
+static INTENT_WRITER_STORE: std::sync::OnceLock<PathBuf> = std::sync::OnceLock::new();
+
+/// Validate the intake parent's exact path before the child opens the store.
+pub fn pin_intent_writer_store(raw: &std::ffi::OsStr) -> anyhow::Result<()> {
+    let path = PathBuf::from(raw);
+    anyhow::ensure!(
+        path.canonicalize().is_ok_and(|p| p.as_os_str() == raw) && path.join("objects").is_dir(),
+        "Intake writer cannot use the exact checked store path"
+    );
+    INTENT_WRITER_STORE
+        .set(path)
+        .map_err(|_| anyhow::anyhow!("Intake writer store was already selected"))
+}
+
+pub fn intent_writer_store() -> Option<PathBuf> {
+    INTENT_WRITER_STORE.get().cloned()
 }
 
 /// `AIDA_STORE`, classified and unwrapped to `Some(path)` only when usable —
@@ -539,6 +569,9 @@ pub fn resolve_project_root() -> Option<PathBuf> {
 /// cwd-dependent), then the walk starts from `start`.
 // trace:TASK-1141 | ai:claude
 pub fn resolve_project_root_from(start: &Path) -> Option<PathBuf> {
+    if let Some(path) = intent_writer_store() {
+        return Some(path.parent()?.to_path_buf());
+    }
     if let Some(p) = env_store_override() {
         return p.parent().map(|p| p.to_path_buf());
     }

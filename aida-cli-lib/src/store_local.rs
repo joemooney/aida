@@ -174,7 +174,7 @@ pub(crate) fn load(project_root: &Path) -> Result<StoreLocal> {
     let Some(path) = layer_path() else {
         return Ok(StoreLocal::default());
     };
-    if !path.exists() {
+    if !path.try_exists()? {
         return Ok(StoreLocal::default());
     }
     load_from(&path, &clone_key(project_root))
