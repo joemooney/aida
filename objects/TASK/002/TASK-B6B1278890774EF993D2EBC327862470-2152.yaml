@@ -15,7 +15,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-08T05:19:17.686513391Z
-modified_at: 2026-12-08T07:00:58.723966331Z
+modified_at: 2026-12-08T07:03:54.095975701Z
 req_type: Task
 relationships:
 - rel_type: Child
@@ -34,15 +34,15 @@ comments:
   content: |
     ## Implementer self-review
 
-    Reviewed HEAD: 6b51f63be4915b31177571a861577a4eec6f701e, the pinned integration base. Reviewed `git diff origin/main...HEAD`, the working diff against HEAD, and the untracked-file inventory. The task changes 218 lines across two files. The working diff SHA-256 is 6242edb88c284837b909824229216fdc9833341355e35df68ebe67734aba3823.
+    Reviewed HEAD: 6b51f63be4915b31177571a861577a4eec6f701e, the pinned integration base. Reviewed `git diff origin/main...HEAD`, the working diff against HEAD, and the untracked-file inventory. The task changes 219 lines across two files. The working diff SHA-256 is 774c12363ff7fa287c8a683c7aea755dfc17679e1225113d2d5d8ad88ab03e1a.
 
-    AC1: [evidence: behavioral-test] `launch_sequence.rs:254` checks that SIGKILL and SIGRTMIN terminate the loop by signal. `launch_sequence.rs:162` restores the default, unblocks the signal and raises it independently of the setup calls.
+    AC1: [evidence: behavioral-test] `launch_sequence.rs:255` checks that SIGKILL and SIGRTMIN terminate the loop by signal. `launch_sequence.rs:159` restores the default, unblocks the signal and raises it independently of the setup calls.
 
-    AC2: [evidence: behavioral-test] `launch_sequence.rs:256` uses the launch's first pre-exec hook to send SIGINT or SIGTERM to the loop PID. A marker detects execution. The first launch preserves the signal and a cancelled successor preserves exit 17 from the prior launch. The existing terminal and group-signal cases remain at line 250.
+    AC2: [evidence: behavioral-test] `launch_sequence.rs:257` uses the launch's first pre-exec hook to send SIGINT or SIGTERM to the loop PID. A marker detects execution. The first launch preserves the signal and a cancelled successor preserves exit 17 from the prior launch. The existing terminal and group-signal cases remain at line 251.
 
-    AC3: [evidence: behavioral-test] `launch_sequence.rs:260` covers exit 42 and pipe reports with the open-file limit set to 128, plus the identity of inherited descriptor 198. Line 182 checks report-key removal and close-on-exec in the reporter's grandchild.
+    AC3: [evidence: behavioral-test] `launch_sequence.rs:261` covers exit 42 and pipe reports with the open-file limit set to 128, plus the identity of inherited descriptor 198. Line 182 checks report-key removal and close-on-exec in the reporter's grandchild.
 
-    AC4: [evidence: behavioral-test] `launch_sequence.rs:266` sends SIGHUP to a launch and to the loop when SIGHUP starts ignored. Exit 42 proves the reported successor starts.
+    AC4: [evidence: behavioral-test] `launch_sequence.rs:267` sends SIGHUP to a launch and to the loop when SIGHUP starts ignored. Exit 42 proves the reported successor starts.
 
     Cross-reference and format probes covered the shared report descriptor, the unchanged 200-byte ID contract, and the two complete Linux pending-mask fields. The pre-exec parser keeps a bounded line across short reads, ignores unrelated lines, and handles malformed or missing masks as unavailable. The first spawn may proceed in that case. A successor returns the earlier status and emits one warning. That fallback was inspected in code. The fixture exercises no report, multiple sequential reports, invalid reports and an orphaned writer. Pending signals use the same filtered set in the loop and before exec. The launch hook keeps signals blocked until it finishes the parent check. Forwarding can deliver a group signal twice as the advisor ruled, and the second-SIGTERM exit-step commit regression belongs to slice 2. The change adds no production caller or authority path.
 
@@ -51,8 +51,10 @@ comments:
     The initial Cargo pass exposed inherited ignored SIGINT in the legacy fixture. Reproduced the same wait-status failure by launching the fixture under SIG_IGN and fixed it by giving each fixture process explicit starting dispositions. Also moved the test-only pre-exec hook into launch/parent.rs after the launch-site ratchet flagged it. The ratchet baseline is unchanged.
 
     The final-source isolated fixture passed with SIGINT ignored in its parent. The prebuilt launch-site guard also passed against the final working diff. The lane Cargo jobs provide the publication-gate results separately.
+
+    A repeat probe found that the legacy Bash trap could defer until its foreground sleep ended, exhausting the fixture's five-second budget. Waiting on the redirected sleep with Bash's wait builtin keeps the same signal assertions and dispatches the trap promptly. The final-source fixture passed ten standalone repetitions in 1.25–1.52 seconds per run. The lane's registry and gate-path test command passed 75 tests.
   created_at: 2026-12-08T07:00:58.723966331Z
-  modified_at: 2026-12-08T07:00:58.723966331Z
+  modified_at: 2026-12-08T07:03:54.095975450Z
   session_id: 01a25459f6f8
   harness_version: codex-cli 0.167.0
 history:
@@ -84,6 +86,12 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a25478-fa18-7c42-ae55-1ecb1432a3f5
+  author: dirtlab
+  timestamp: 2026-12-08T07:05:44.216485945Z
+  session_id: 01a25459f6f8
+  harness_version: codex-cli 0.167.0
+  changes: []
 filed_at:
   code_sha: 29146955757afce888f7d726a057ca7d9b1dea4e
   branch: integration
