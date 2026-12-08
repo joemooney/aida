@@ -663,7 +663,8 @@ fn has_origin(root: &std::path::Path) -> bool {
 /// after every wait: the effective `[landing]` policy is re-read (after the
 /// change's refs AND the trusted default branch are refreshed: a ship to a
 /// non-default base would otherwise read a stale default-branch policy) and
-/// must match the one this ship started under; the integrity-floor
+/// must match the one this ship started under. An unreadable policy refuses
+/// before the comparison. The integrity-floor
 /// authority is re-read (a deputy marker can expire while the ship waits)
 /// and decides both the advisor-merger rule and, when the policy opts into
 /// review-gated landing or the advisor merger, C2 (the session merging
@@ -671,6 +672,7 @@ fn has_origin(root: &std::path::Path) -> bool {
 /// that cannot be fetched is `BehindBase`; authority and policy are
 /// `Review`.
 // trace:STORY-2897 | ai:claude
+// trace:TASK-HOME-2159 | ai:codex
 pub(crate) fn recheck(
     project_root: &std::path::Path,
     change: &crate::forge::ChangeRef,
@@ -711,7 +713,18 @@ pub(crate) fn recheck(
             )
         })?;
     }
-    let policy = crate::landing_policy::load(project_root);
+    let policy = crate::landing_policy::load_for_merge(project_root).map_err(|why| {
+        (
+            ShipRefusal::Review,
+            format!(
+                "{subject} is not merged here: the landing policy on the default branch \
+                 could not be read ({why})"
+            ),
+        )
+    })?;
+    for warning in &policy.warnings {
+        eprintln!("  warning: {warning}");
+    }
     if let Some(why) = crate::landing_policy::policy_change_refusal(entry, &policy, &subject) {
         return Err((ShipRefusal::Review, why));
     }
