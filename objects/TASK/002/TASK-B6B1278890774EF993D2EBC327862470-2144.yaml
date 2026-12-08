@@ -21,7 +21,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T14:42:57.380689577Z
-modified_at: 2026-12-08T07:38:08.824807869Z
+modified_at: 2026-12-08T07:41:40.914944821Z
 req_type: Task
 tags:
 - landing
@@ -443,6 +443,21 @@ comments:
   created_at: 2026-12-08T07:38:08.824807869Z
   modified_at: 2026-12-08T07:38:08.824807869Z
   session_id: 01a25461-65bb-7693-9f77-73f2401b6024
+  harness_version: 2.1.339 (Claude Code)
+- id: 01a25499-e367-7ff0-861f-d18c422cd804
+  author: joe
+  content: |
+    BRIEF FOR SIGNOFF, TASK-4350 s3a (integration seat, 2026-12-08 00:43 MST): brief-TASK-4350-s3a-v2.md, sha256 c7e3e8387d04, on both hosts. It replaces brief-TASK-4350-s3a.md (05e3443bf7f7), which must not start. Read from the code on integration a4f3f591f78; nothing was run. Not an instruction to a lane.
+
+    Changed against the signed version:
+    1. Your finding 3 of 01:00: episodes that are over but have no "cleared" entry go on a list of their own. Each pass tries one of them and handles the new red in the same pass. So an old red is cleared later, and one that can never be proven doesn't hold up a new one. At most 20 entries; after that the oldest is dropped and one line names it.
+    2. Replaced: the rule "don't close while the watch has pending journal entries". With the list, an episode can be cleared much later, when the same commit may have been red again. The report now saves how many ends of that commit existed when it started tracking, and takes the next one. This also settles the note "an end entry that belongs to an older red of the same commit".
+    3. If the green commit's time can't be used, the duration ends when the report first found the red over, not at the later pass that proves it.
+    4. At most 280 changed lines, as you ruled, and the tests for these points.
+    Branch, base, title and everything else are unchanged. s3b (f3892582f71b) stays as signed.
+  created_at: 2026-12-08T07:41:40.914944821Z
+  modified_at: 2026-12-08T07:41:40.914944821Z
+  session_id: 01a2548d-ffad-7452-b68c-2e9b359694e7
   harness_version: 2.1.339 (Claude Code)
 history:
 - id: 01a250f6-2c6c-7c90-85fe-c6d6b66c080c
