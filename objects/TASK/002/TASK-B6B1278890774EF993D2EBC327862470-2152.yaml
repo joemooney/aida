@@ -15,7 +15,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-08T05:19:17.686513391Z
-modified_at: 2026-12-08T11:32:10.357042226Z
+modified_at: 2026-12-08T11:58:54.262004381Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:1dbd41a7
@@ -251,6 +251,12 @@ comments:
   modified_at: 2026-12-08T11:32:10.357042226Z
   session_id: 01a2555dd429
   harness_version: codex-cli 0.167.0
+- id: 01a25585-6135-7ea0-95f6-1872a5ed5f8a
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `task-4355-loop-conditions` at head `14d2b32d6548b48ae6113553e554b8e426be2791`.'
+  created_at: 2026-12-08T11:58:54.261997519Z
+  modified_at: 2026-12-08T11:58:54.261997519Z
+  session_id: 01a2555dd429
 history:
 - id: 01a25418-6bfc-7ba3-bcae-f3eb048ad39f
   author: joe
