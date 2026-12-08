@@ -753,7 +753,7 @@ pub(crate) fn handle_mailbox_command<'a>(
                 }
             };
             let who_label = audience.keys().collect::<Vec<_>>().join(" + ");
-            let partial = view.partial_note();
+            let partial = view.inbox_partial_note();
             if inbox.is_empty() {
                 let label = if *archived {
                     "no archived mail for"
@@ -785,10 +785,10 @@ pub(crate) fn handle_mailbox_command<'a>(
                 }
                 print_unchecked();
                 // trace:BUG-2892 | ai:codex
-                let complete_unread = (*unread || *recent_read_tail == 0)
-                    && view
-                        .truncated_history()
-                        .is_some_and(|s| s.inspection_unknown_ids.is_empty());
+                let complete_unread = view.truncated_history().is_some_and(|s| {
+                    s.inspection_unknown_ids.is_empty()
+                        && (*unread || *recent_read_tail == 0 || !s.non_archived_history_truncated)
+                });
                 return finish(!archived && !peek && view.is_partial() && !complete_unread);
             }
             // Reading acknowledges what it displays (STORY-539) — UNLESS

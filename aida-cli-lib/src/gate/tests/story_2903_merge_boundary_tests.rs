@@ -338,6 +338,68 @@ fn task_home_2095_landing_bases() {
     git(&repo, &["diff", "--exit-code", "feat", "trunk"]);
 }
 
+// trace:TASK-4264 | ai:codex
+#[test]
+fn task_4264_unavailable_base_reports_prior_request() {
+    use super::{merge_with_base_read, Attempt, Caller, Entry, MergeError};
+    let temp = tempfile::tempdir().unwrap();
+    let root = temp.path();
+    let attempt = Attempt {
+        caller: Caller::Ship,
+        entry: &Entry::capture(root),
+        change: &change(),
+        admitted_base: "main".into(),
+        spec_ids: &[],
+        opts: &opts(),
+        train_pins: &no_pins,
+    };
+    for requests in [0, 1] {
+        let mut forge = crate::forge::fake::RecordingForge::new();
+        forge.transient_attempts = requests;
+        let error = merge_with_base_read(
+            &forge,
+            root,
+            &attempt,
+            attempt.change,
+            &mut crate::network_retry::NoopSink,
+            || {
+                anyhow::ensure!(*forge.attempts.lock().unwrap() < requests, "read failed");
+                Ok("main".into())
+            },
+        )
+        .unwrap_err();
+        assert!(matches!(error, MergeError::Unavailable { sent, .. } if sent == (requests > 0)));
+        assert_eq!(error.into_anyhow().to_string(), "read failed");
+        assert_eq!(*forge.attempts.lock().unwrap(), requests);
+    }
+}
+
+// trace:TASK-4264 | ai:codex
+#[test]
+fn task_4264_transport_error_preserves_forge_diagnostic() {
+    use super::{land, Attempt, Caller, Entry, MergeError};
+    let temp = tempfile::tempdir().unwrap();
+    let root = temp.path();
+    let diagnostic = "merge response rejected";
+    let mut forge = crate::forge::fake::RecordingForge::new();
+    forge.merge_error = Some(diagnostic.into());
+    let attempt = Attempt {
+        caller: Caller::Ship,
+        entry: &Entry::capture(root),
+        change: &change(),
+        admitted_base: "main".into(),
+        spec_ids: &[],
+        opts: &opts(),
+        train_pins: &no_pins,
+    };
+    let error = land(&forge, root, &attempt, &mut crate::network_retry::NoopSink).unwrap_err();
+    assert_eq!(*forge.attempts.lock().unwrap(), 1);
+    let MergeError::Forge(error) = error else {
+        panic!("expected an ordinary forge error, got {error:?}");
+    };
+    assert_eq!(error.to_string(), diagnostic);
+}
+
 /// Every non-train caller is refused at the boundary when the policy
 /// changed under it, before the forge is asked to merge (the recording
 /// forge errors if it is). The refusal is a review refusal (exit 23).
