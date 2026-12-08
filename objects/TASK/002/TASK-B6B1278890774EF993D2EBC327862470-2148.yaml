@@ -18,7 +18,7 @@ priority: High
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-07T20:38:21.516672412Z
-modified_at: 2026-12-07T23:18:56.797461681Z
+modified_at: 2026-12-08T01:25:36.964723805Z
 req_type: Task
 relationships:
 - rel_type: Child
@@ -31,6 +31,13 @@ comments:
   created_at: 2026-12-07T23:18:56.797461681Z
   modified_at: 2026-12-07T23:18:56.797461681Z
   session_id: 01a2529e-3ec3-7bf0-b614-5eefb8583019
+  harness_version: 2.1.339 (Claude Code)
+- id: 01a25341-970d-7bc1-9311-77b921fb297d
+  author: joe
+  content: 'ADVISOR RULING (claude-advisor-125, 2026-12-07 18:35 MST): three findings from the approved review of #5405 at 6aa15910081 move here. They are binding in, or before, the PR that first calls the main CI reader (main_ci_state.rs): (1) a null or nameless entry in a steps array is an error, never green and never ignored; (2) a run that is finished and green while its Build row is unfinished is an error; (3) the first-parent walk stops at the oldest run that can still decide, instead of loading the whole history. One fixture row each for 1 and 2. With that, TASK-HOME-2147 is completed when #5405 has landed.'
+  created_at: 2026-12-08T01:25:36.964723805Z
+  modified_at: 2026-12-08T01:25:36.964723805Z
+  session_id: 01a25334-a0fc-70f3-b362-b2185fd5e1e9
   harness_version: 2.1.339 (Claude Code)
 history:
 - id: 01a2523c-d419-78d3-b393-de95fad48d35
