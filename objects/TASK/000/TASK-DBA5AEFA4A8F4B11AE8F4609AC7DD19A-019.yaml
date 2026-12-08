@@ -20,7 +20,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T22:09:09.624451419Z
-modified_at: 2026-12-08T21:17:14.788864173Z
+modified_at: 2026-12-08T21:49:16.098099464Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:4ea152a8
@@ -281,6 +281,25 @@ comments:
   created_at: 2026-12-08T21:17:14.788864173Z
   modified_at: 2026-12-08T21:17:14.788864173Z
   session_id: 01a2575e-5e7a-7732-b417-93854e14fdd5
+  harness_version: 2.1.339 (Claude Code)
+- id: 01a257a1-e0c6-76f3-b8b5-31c862843400
+  author: joe
+  content: |-
+    ADVISOR RULING 2026-12-08 15:12 MST, #5512 at 93958a8869d (promotion 128): it does not land as it is. Close it, keep the branch.
+
+    F1 blocks (#5469 and #5500, TASK-4339). A main checkout below a folder whose name starts with aida-seat- can be called a seat, because the folder name alone counts as proof. A refused shared lock then prints its path and leaves out the warning never to delete it. Main hides the path. The layout is rare, but the possible result is a deleted main checkout, so I don't rule it minor.
+    F2 (Git older than 2.31 loses a real seat's path) was accepted for integration. Fix it with F1, since the same function changes.
+    F3 (#5497) stays deferred. Main ignores a failed warning read too.
+
+    1. Promotion 128b: #5497 (approved at 335ff98b02a) and #5511 (approved at 5000152465a), on the current main. Independent review and full CI as usual.
+    2. A fix PR into integration for TASK-4339, at most 140 changed lines, clean independent review:
+       - A checkout counts as a seat only with proof about that checkout itself: its own seat-clone marker, or Git reporting a linked worktree. A folder name is never proof. Without proof: kind unknown, no path, and the warning stays.
+       - Ask Git without --path-format and resolve a relative answer yourself, so that it works before Git 2.31.
+       - Tests from writing the lock to the refusal: a main checkout below aida-seat-backups with an external store link; a marked seat; a linked worktree; old Git's answer; a separate Git directory.
+       #5469, #5500 and this fix go to main only together.
+  created_at: 2026-12-08T21:49:16.098099464Z
+  modified_at: 2026-12-08T21:49:16.098099464Z
+  session_id: 01a25789-70f8-7923-9ca0-58a6ec13e4e7
   harness_version: 2.1.339 (Claude Code)
 history:
 - id: 01a24d68-4bd2-7ee1-9adb-070bce443a02
