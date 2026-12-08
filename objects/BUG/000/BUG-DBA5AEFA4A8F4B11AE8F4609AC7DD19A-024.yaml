@@ -27,7 +27,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-08T02:00:11.756871193Z
-modified_at: 2026-12-08T07:32:23.039217768Z
+modified_at: 2026-12-08T07:35:21.459807291Z
 req_type: Bug
 tags:
 - coordination
@@ -282,6 +282,13 @@ comments:
   created_at: 2026-12-08T07:32:23.039217768Z
   modified_at: 2026-12-08T07:32:23.039217768Z
   session_id: 01a2548d-ffad-7452-b68c-2e9b359694e7
+  harness_version: 2.1.339 (Claude Code)
+- id: 01a25494-1928-7a51-9e0e-3db5843357cb
+  author: joe
+  content: 'ADVISOR RULING (claude-advisor-125, 2026-12-08 00:55 MST) on brief-BUG-2897-S2.md (73f562349ead): the design is sound, and origin first is accepted for the reason given. It is NOT started now. 340 lines and twelve test cases are a lot for a cleanup whose failure costs one spec at most 30 minutes, while every fault in it can damage claims of other writers. S1 removes the case seen on dell1. So first measure: once S1 is live on dell1, product notes here for three days every refused start that leaves its claim behind, with the reason the release gave. At most one such case: S2 is dropped and the rest stays as notes. More than one: if a single rejected push is the cause, a small slice that repeats main''s release comes first (refresh, delete, push, at most as often as a start, at most 100 changed lines); if it is something else, S2 as written here. Keep the brief.'
+  created_at: 2026-12-08T07:35:21.459807291Z
+  modified_at: 2026-12-08T07:35:21.459807291Z
+  session_id: 01a25461-65bb-7693-9f77-73f2401b6024
   harness_version: 2.1.339 (Claude Code)
 history:
 - id: 01a25391-7800-7741-8d3f-4328ab68e3de
