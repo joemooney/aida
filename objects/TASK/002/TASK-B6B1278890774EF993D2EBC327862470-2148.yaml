@@ -18,7 +18,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T20:38:21.516672412Z
-modified_at: 2026-12-08T22:34:25.923618875Z
+modified_at: 2026-12-08T22:49:26.354880212Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:09fd862e
@@ -633,6 +633,20 @@ comments:
   created_at: 2026-12-08T22:34:25.923614120Z
   modified_at: 2026-12-08T22:34:25.923614120Z
   session_id: 01a2579a9293
+- id: 01a257d8-f730-74e1-b954-e72dec80329a
+  author: joe
+  content: |-
+    ADVISOR RULING 2026-12-08 16:10 MST, #5519 at df849687d97 (TASK-4347 slice 4a): one small fix, then one clean independent review and full CI. I read the finding and the diff of the test; I ran nothing. The review found nothing in the product code.
+
+    The finding is right: the "deadline" case in pr_train_check.rs got shorter limits. With 1 second, a slow machine can fail it, and with a fallback of 2 seconds it no longer notices a caller that waits for the worker.
+
+    Fix: put both lines back exactly as they are on main: 3 seconds for the deadline case, and recv_timeout of 60 seconds as the fallback. The 60 seconds only guard against a hang; the test releases the worker itself. The rule "no test waits on purpose for more than 2 seconds" does not apply to these two existing values. Nothing else changes.
+
+    The product seat makes this by hand, no lane: one commit with (Refs TASK-4347) and `make check-ci-fast`. A dell1 run is not needed, because both lines are main's and full CI runs the test. In the same step, update the PR text with the fast gate that passed. The hold stays.
+  created_at: 2026-12-08T22:49:26.354880212Z
+  modified_at: 2026-12-08T22:49:26.354880212Z
+  session_id: 01a257bb-0ba6-7d42-8077-3a8d5a609a41
+  harness_version: 2.1.340 (Claude Code)
 history:
 - id: 01a2523c-d419-78d3-b393-de95fad48d35
   author: joe
