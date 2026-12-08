@@ -15,9 +15,10 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T04:34:50.446214143Z
-modified_at: 2026-12-08T21:06:01.672708092Z
+modified_at: 2026-12-08T21:14:07.192472623Z
 req_type: Task
 tags:
+- deferred-comment:finding-hash:15e83fe3
 - deferred-comment:finding-hash:5b6ee406
 - deferred-comment:finding-hash:62ac63b0
 - deferred-comment:finding-hash:a8d40002
@@ -783,6 +784,18 @@ comments:
   created_at: 2026-12-08T21:06:01.672700693Z
   modified_at: 2026-12-08T21:06:01.672700693Z
   session_id: 01a25723a854
+- id: 01a25781-b1d8-7962-ae52-df9535a79880
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:15e83fe3
+
+    from-review:PR-5491
+    Reviewed sha: 2b3d3232e6b699fccf6ec23d3a074f442d8475fa
+
+    Deferred to TASK-4264 slice B under the round-2 advisor ruling (existing finding d24448ee). After a valid Train proof refresh, a successful final metadata response with the tested head and an empty base can still reach transport. The production path in pr_train_verified.rs:135–149 checks only the head at that read, and the fixture passing Caller::Train to land exercises the shared path instead. Pinned main 297174106cedf495760e300e2ebd725a2da2316e has the same behavior. Apply the empty-base refusal to the production final read and exercise that path in slice B.
+  created_at: 2026-12-08T21:14:07.192466284Z
+  modified_at: 2026-12-08T21:14:07.192466284Z
+  session_id: 01a2577ee139
 history:
 - id: 01a2447e-9865-7090-b390-04a207be7c6f
   author: joe
