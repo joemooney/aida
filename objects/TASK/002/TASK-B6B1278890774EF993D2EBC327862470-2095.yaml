@@ -15,7 +15,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T04:34:50.446214143Z
-modified_at: 2026-12-08T18:54:02.709862852Z
+modified_at: 2026-12-08T18:54:57.509057045Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:5b6ee406
@@ -726,6 +726,13 @@ comments:
     Product writes the brief from this. No further signoff if the scope does not grow. Then one clean review.
   created_at: 2026-12-08T18:54:02.709862852Z
   modified_at: 2026-12-08T18:54:02.709862852Z
+  session_id: 01a256a0-a452-71d2-a679-c6ef6369bd94
+  harness_version: 2.1.339 (Claude Code)
+- id: 01a25702-460e-7951-ace4-ccbc68b1f126
+  author: joe
+  content: 'Advisor ruling: Fix round of #5491: follow the ADVISOR RULING of 2026-12-08 12:00 MST on TASK-4264. At most 500 changed lines for the whole PR.'
+  created_at: 2026-12-08T18:54:56.526237422Z
+  modified_at: 2026-12-08T18:54:56.526237422Z
   session_id: 01a256a0-a452-71d2-a679-c6ef6369bd94
   harness_version: 2.1.339 (Claude Code)
 history:
