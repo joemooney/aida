@@ -1,14 +1,8 @@
 job: stalled-reviews-route
-last_run: 2026-12-08T21:17:23.696236698Z
+last_run: 2026-12-08T21:52:37.719115895Z
 last_by:
   seat: advisor
-  session: 01a2575e-5e7a-7732-b417-93854e14fdd5
+  session: 01a25789-70f8-7923-9ca0-58a6ec13e4e7
   vendor: claude
 result: done
-note: Every open PR has a verdict, a lane or a ruling.
-due_since: 2026-12-08T21:48:40.597568323Z
-due_reason: on CronJobFailed:stalled-reviews
-due_failure:
-  trip_id: stalled-reviews@2026-12-08T21:39:09.750213155Z
-  job: stalled-reviews
-  error: 'exit 1: '
+note: all named PRs have a known state
