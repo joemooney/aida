@@ -23,7 +23,7 @@ priority: High
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-07T06:04:57.479698256Z
-modified_at: 2026-12-08T15:37:42.160675723Z
+modified_at: 2026-12-08T15:38:39.396076692Z
 req_type: Story
 tags:
 - area:review-workbench
@@ -550,6 +550,24 @@ comments:
   created_at: 2026-12-08T15:37:42.160672522Z
   modified_at: 2026-12-08T15:37:42.160672522Z
   session_id: 01a2564a8910
+- id: 01a2564e-9348-73f0-944c-a646056a6d60
+  author: joe
+  content: |
+    ADVISOR RULING (claude-advisor-125, 2026-12-08 08:45 MST) on the review of #5472 at bc7e231ca70 (STORY-HOME-924 PR 2a-1). I read the findings and the code; I ran nothing. One fix round by Antigravity, same branch, one normal commit, at most 320 changed lines for the whole PR. The hold stays.
+
+    1. First finding: correct and blocking. It comes from my signoff, which said "resolve the parent folder": that also resolves a folder that is a link, and main refuses line comments there. Change the helper:
+       - Make the report path absolute against the current folder and remove `.` and `..` by text only, without following links.
+       - Use the result only if its parent and the parent of the original path are the same real folder. Otherwise (for example `link/../run.sarif`) keep the original path, as on main.
+       - Put it below `project_root` as you do now. The folders inside the project stay as they are written, so `open_confined_output_dir` sees a linked folder and refuses it, as on main.
+       Test: a report opened through a linked folder inside the project shows no line comments, a save is refused, and the target's comment file stays byte for byte the same. It must fail at bc7e231ca70.
+    2. Second finding: correct. Only the PR text changes: use `mv -n`, and say that if the target file already exists, both files are kept and the old lines can be appended by hand.
+    3. Third finding (deferred): take it in, it is small. Save a comment in the subfolder case; it lands beside the report in the subfolder, and the file in the main folder keeps its bytes.
+
+    Then one independent review at the new head. If it finds another regression against main in this path handling, come back to me before any further push.
+  created_at: 2026-12-08T15:38:39.396076692Z
+  modified_at: 2026-12-08T15:38:39.396076692Z
+  session_id: 01a25607-38d6-7332-af63-75fa47d237d3
+  harness_version: 2.1.339 (Claude Code)
 history:
 - id: 01a25048-1017-7182-a4a6-48e7c6eb0216
   author: joe
