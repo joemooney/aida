@@ -4,9 +4,9 @@
 //! even under a mandate; it is empty by default (gates are opt-in). Agents
 //! must not be able to loosen them (R1), so the layers are:
 //!
-//! - the COMMITTED layer, read from the `origin/main` blob of
-//!   `.aida/config.toml` — never the working tree, so an edit on a branch or
-//!   an uncommitted edit in the main checkout changes nothing;
+//! - the COMMITTED layer, read from `.aida/config.toml` at `origin/main`.
+//!   Only confirmed absence permits fallback to the tracking branch named
+//!   by `origin/HEAD`, which local remote-tracking ref writers control;
 //! - the OPERATOR layer, `~/.aida/config.toml`.
 //!
 //! The result is their union: a layer can only add gates. An unreadable
@@ -207,23 +207,54 @@ const CONFIG_PATH: &str = ".aida/config.toml";
 
 // trace:BUG-2841 | ai:codex
 pub(crate) fn committed_tip(project_root: &Path) -> Result<String> {
+    if let Some(commit) = checked_commit(project_root, COMMITTED_REF)? {
+        return Ok(commit);
+    }
     let mut cmd = aida_core::git_ops::host_git_command(project_root);
-    cmd.args(["show-ref", "--verify", "--hash", "--", COMMITTED_REF]);
+    cmd.args(["show-ref", "--exists", COMMITTED_REF]);
+    let exists = crate::gate::kernel_deps::local_output(cmd).context("git failed to run")?;
+    if !confirmed_missing(exists.status.code()) {
+        bail!("cannot prove origin/main is missing ({})", exists.status);
+    }
+
+    let default_tip = || {
+        let branch =
+            crate::gate::dispatch_authority::resolve_verified_local_default_branch(project_root)?;
+        let reference = format!("refs/remotes/origin/{branch}");
+        checked_commit(project_root, &reference)?
+            .with_context(|| format!("cannot verify {reference}"))
+    };
+    default_tip().map_err(|err| anyhow::anyhow!(
+        "origin/main is missing and the default branch could not be used: {err}; refresh with `git remote set-head origin -a`"
+    ))
+}
+
+pub(super) fn confirmed_missing(code: Option<i32>) -> bool {
+    code == Some(2)
+}
+
+fn checked_commit(project_root: &Path, reference: &str) -> Result<Option<String>> {
+    let mut cmd = aida_core::git_ops::host_git_command(project_root);
+    cmd.args(["show-ref", "--verify", "--hash", "--", reference]);
     let found = crate::gate::kernel_deps::local_output(cmd).context("git failed to run")?;
+    // --verify uses 128 for both missing and broken refs.
+    if found.status.code() == Some(128) {
+        return Ok(None);
+    }
     if !found.status.success() {
-        bail!("no origin/main ref to read the committed gate layer from");
+        bail!("cannot verify {reference} ({})", found.status);
     }
     let commit = std::str::from_utf8(&found.stdout)?.trim_end_matches('\n');
     let mut cmd = aida_core::git_ops::host_git_command(project_root);
     cmd.args(["cat-file", "-t", commit]);
     let object = crate::gate::kernel_deps::local_output(cmd).context("git failed to run")?;
     if !object.status.success() || object.stdout != b"commit\n" {
-        bail!("origin/main does not name an available commit");
+        bail!("{reference} does not name an available commit");
     }
-    Ok(commit.to_owned())
+    Ok(Some(commit.to_owned()))
 }
 
-/// The committed layer: `origin/main:.aida/config.toml`. `Err` when the ref
+/// The committed layer at the checked tip. `Err` when the ref
 /// cannot be read; a ref whose tree has no config file is an empty layer.
 // trace:STORY-1700 | ai:claude
 pub(crate) fn committed_layer(project_root: &Path) -> Result<GateLayer> {

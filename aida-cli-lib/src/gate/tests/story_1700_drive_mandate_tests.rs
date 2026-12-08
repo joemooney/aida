@@ -8,6 +8,7 @@ use super::*;
 use crate::gate::dispatch_deps::emit_action;
 use crate::gate::dispatch_types::{ActionRow, Outcome};
 use crate::gate::fleet_lanes::{LaneEvidence, SeatKind};
+use crate::gate::mandate_gates::COMMITTED_REF;
 use crate::mandate_drive::*;
 use crate::test_env::{run_path_isolated_test, EnvVarGuard};
 use anyhow::Result;
@@ -649,6 +650,81 @@ fn a_tree_without_config_is_an_empty_committed_layer() {
         crate::gate::mandate_gates::committed_layer(repo.path()).unwrap(),
         Default::default()
     );
+}
+
+// trace:BUG-2841 | ai:codex
+#[test]
+fn bug_2841_default_gates_use_the_exact_remote_ref() {
+    use crate::gate::mandate_gates::committed_layer;
+    let repo = repo_with_committed_gates("[]");
+    let root = repo.path();
+    std::fs::write(
+        root.join(".aida/config.toml"),
+        "[mandate.human_gates]\nops = [\"dispatch\"]\nprotected_paths = [\"release/\"]\n",
+    )
+    .unwrap();
+    git(root, &["commit", "-qam", "strong gates"]);
+    git(root, &["update-ref", "-d", COMMITTED_REF]);
+    point_gate_default(root, "HEAD");
+    for local_ref in ["refs/tags/origin/aida-main", "refs/heads/origin/aida-main"] {
+        git(root, &["update-ref", local_ref, "HEAD^"]);
+    }
+    let layer = committed_layer(root).unwrap();
+    assert_eq!(layer.ops, [GateOp::Dispatch].into());
+    assert_eq!(layer.protected_paths, ["release/".into()].into());
+
+    git(root, &["update-ref", COMMITTED_REF, "HEAD"]);
+    point_gate_default(root, "HEAD^");
+    assert_eq!(committed_layer(root).unwrap(), layer);
+}
+
+const GATE_DEFAULT: &str = "refs/remotes/origin/aida-main";
+const ORIGIN_HEAD: &str = "refs/remotes/origin/HEAD";
+
+fn point_gate_default(root: &Path, commit: &str) {
+    git(root, &["update-ref", GATE_DEFAULT, commit]);
+    git(root, &["symbolic-ref", ORIGIN_HEAD, GATE_DEFAULT]);
+}
+
+// trace:BUG-2841 | ai:codex
+#[test]
+fn bug_2841_uncertain_refs_refuse_gates() {
+    use crate::gate::mandate_gates::{committed_tip, confirmed_missing};
+    use std::{fs, os::unix::fs::PermissionsExt};
+    assert!(confirmed_missing(Some(2)));
+    for code in [Some(0), Some(1), Some(128), Some(129), None] {
+        assert!(!confirmed_missing(code), "{code:?}");
+    }
+
+    let repo = repo_with_committed_gates("[]");
+    let root = repo.path();
+    point_gate_default(root, "HEAD");
+    let main = root.join(".git").join(COMMITTED_REF);
+    let head = root.join(".git").join(ORIGIN_HEAD);
+    for content in ["broken\n", "", "ref: refs/remotes/origin/dangling\n"] {
+        fs::write(&main, content).unwrap();
+        assert!(committed_tip(root).is_err(), "{content:?}");
+    }
+    // SAFETY: geteuid only reads the current process credentials.
+    if unsafe { libc::geteuid() } != 0 {
+        fs::copy(root.join(".git/refs/heads/main"), &main).unwrap();
+        fs::set_permissions(&main, fs::Permissions::from_mode(0o000)).unwrap();
+        assert!(committed_tip(root).is_err(), "unreadable origin/main");
+    }
+    fs::remove_file(main).unwrap();
+    fs::remove_file(&head).unwrap();
+    let refuses_default = || {
+        let err = committed_tip(root).unwrap_err().to_string();
+        assert!(err.contains("origin/main is missing"), "{err}");
+        assert!(err.contains("git remote set-head origin -a"), "{err}");
+    };
+    refuses_default();
+    for target in ["refs/remotes/origin/dangling", "refs/heads/main"] {
+        git(root, &["symbolic-ref", ORIGIN_HEAD, target]);
+        refuses_default();
+    }
+    point_gate_default(root, "HEAD^{tree}");
+    refuses_default();
 }
 
 // trace:BUG-2841 | ai:codex
@@ -2054,12 +2130,22 @@ fn bug_2841_gates_use_the_remote_branch_commit() {
 // trace:BUG-2841 | ai:codex
 #[test]
 fn bug_2841_collects_gates_and_held_paths_from_one_pinned_commit() {
-    use crate::gate::merge_hold_core::{place_hold, typed_hold, HoldReasonKind};
     if run_path_isolated_test() {
         return;
     }
+    for tracking_ref in [COMMITTED_REF, GATE_DEFAULT] {
+        check_pinned_evidence(tracking_ref);
+    }
+}
+
+fn check_pinned_evidence(tracking_ref: &str) {
+    use crate::gate::merge_hold_core::{place_hold, typed_hold, HoldReasonKind};
     let repo = repo_with_committed_gates("[\"dispatch\"]");
     let root = repo.path();
+    if tracking_ref == GATE_DEFAULT {
+        git(root, &["update-ref", "-d", COMMITTED_REF]);
+        point_gate_default(root, "HEAD");
+    }
     std::fs::write(
         root.join(".aida/config.toml"),
         "[mandate.human_gates]\nops = [\"ship\"]\n",
@@ -2093,14 +2179,15 @@ case " $* " in
     *" cat-file -t "*) "$real" update-ref refs/remotes/origin/main HEAD^ ;;
     *" diff --name-only "*) "$real" update-ref refs/remotes/origin/main HEAD ;;
 esac
-"#,
+"#
+        .replace(COMMITTED_REF, tracking_ref),
     );
     let _path = EnvVarGuard::prepend_path(root);
     let (gates, held) = collect_evidence(root);
     assert_eq!(gates.unwrap().describe(), "dispatch");
     let paths = held[0].changed_paths.as_ref().unwrap();
     assert_eq!(paths, &[".aida/config.toml"]);
-    let moved = std::fs::read_to_string(root.join(".git/refs/remotes/origin/main")).unwrap();
+    let moved = std::fs::read_to_string(root.join(".git").join(tracking_ref)).unwrap();
     assert_eq!(moved, head);
 }
 

@@ -1403,9 +1403,11 @@ ops = ["ship"]   # any of: ship, sketch-signoff, dispatch, hold-clear, relay-res
 ```
 
 - The list is empty by default. An unknown op is a configuration error.
-- It is read from `origin/main:.aida/config.toml` and from
-  `~/.aida/config.toml`, never from the working tree. Each layer can only add
-  gates, so a branch cannot remove one.
+- It is read from the committed `.aida/config.toml` at the local `origin/main`
+  tracking ref and from `~/.aida/config.toml`. Each layer can only add gates.
+  Only when Git proves `origin/main` is missing does the committed layer come
+  from the local tracking branch named by `origin/HEAD`. In that case, anyone
+  who can change the local remote-tracking refs can choose the gate branch.
 - If the committed layer cannot be read, every action is gated.
 - A PR that changes `.aida/config.toml`, anything under
   `aida-cli-lib/src/gate/`, or the gate-path ratchet
