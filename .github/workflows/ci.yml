@@ -119,6 +119,7 @@ jobs:
       - name: Restore Linux dependency archives
         if: steps.linux-dependencies.outputs.cache-prefix != ''
         continue-on-error: true
+        timeout-minutes: 2
         uses: actions/cache/restore@v4
         with:
           path: /var/cache/apt/archives/*.deb
@@ -188,6 +189,7 @@ jobs:
       - name: Restore Linux dependency archives
         if: steps.linux-dependencies.outputs.cache-prefix != ''
         continue-on-error: true
+        timeout-minutes: 2
         uses: actions/cache/restore@v4
         with:
           path: /var/cache/apt/archives/*.deb

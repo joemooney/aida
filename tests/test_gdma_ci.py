@@ -261,6 +261,9 @@ class ExecutionTests(unittest.TestCase):
                                                    "key": prefix, "restore-keys": prefix})
                 self.assertIs(prepare["continue-on-error"], True)
                 self.assertIs(restore["continue-on-error"], True)
+                self.assertEqual(restore.get("timeout-minutes"), 2)
+                # The GitLab adapter rejects continue-on-error, so check routing in YAML.
+                self.assertNotIn("if", install)
 
     def test_failed_command_skips_ordinary_steps_but_runs_cleanup_and_collects_junit(self):
         code, root = self.run_workflow([
