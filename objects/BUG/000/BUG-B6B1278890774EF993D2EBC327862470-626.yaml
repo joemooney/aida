@@ -24,7 +24,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T16:28:00.527185Z
-modified_at: 2026-12-08T13:48:43.805044735Z
+modified_at: 2026-12-08T13:50:44.542394579Z
 req_type: Bug
 tags:
 - area:mailbox
@@ -615,6 +615,12 @@ comments:
   content: 'Lane exit evidence: retained branch `bug-2892-name-limits` at head `6c3fec3e529c6bb30f28f3c87d4e7a6b809e5e4a`.'
   created_at: 2026-12-08T13:48:43.805038831Z
   modified_at: 2026-12-08T13:48:43.805038831Z
+  session_id: 01a255bad748
+- id: 01a255eb-c53e-7fd2-97a9-b485e6e16864
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `bug-2892-name-limits` at head `unavailable`.'
+  created_at: 2026-12-08T13:50:44.542389362Z
+  modified_at: 2026-12-08T13:50:44.542389362Z
   session_id: 01a255bad748
 history:
 - id: 01a25158-8e13-79b2-b861-9e3ccfb406f1
