@@ -2,581 +2,464 @@ id: 01a25155-648f-76c2-8ce9-4ec4377e2020
 spec_id: BUG-b6b1278890774ef993d2ebc327862470-626
 agreed_id: BUG-2892
 title: Reading the inbox acknowledges nothing while the mail view is partial (OverBudget), so old mail and the advisor handshake never clear
-description: '## What happened
-
+description: |
+  ## What happened
   Product seat claude-product-20, iMac, 2026-12-07 09:28 MST, aida 0.17.0 (aaeba1af374): `aida mailbox inbox --unread` lists 77 unread messages and says "mail view partial: 2 source(s) not fully read (OverBudget)". It tells the reader to run that same command to read and acknowledge the mail. The command ran to the end with exit code 0, and the same 77 messages were still unread afterwards.
 
-
-  BUG-2641 describes the same symptom and is completed. Its criterion 2 says that the reader''s own unread mail can still be acknowledged when the budget is exceeded.
-
+  BUG-2641 describes the same symptom and is completed. Its criterion 2 says that the reader's own unread mail can still be acknowledged when the budget is exceeded.
 
   ## Effects
-
-  - `mail-backlog-guard-route-product` can''t clear: messages up to 84 hours old still count as unread.
-
-  - `aida doctor check advisor-handshake` reports the advisor as unreachable for 63 minutes, although the advisor answers session messages. It would be explained if the advisor''s acknowledgements fail in the same way; not verified.
-
+  - `mail-backlog-guard-route-product` can't clear: messages up to 84 hours old still count as unread.
+  - `aida doctor check advisor-handshake` reports the advisor as unreachable for 63 minutes, although the advisor answers session messages. It would be explained if the advisor's acknowledgements fail in the same way; not verified.
 
   ## Evidence
-
-  - `.aida/mailbox`: 12,828 files, 7.2 MB of content (52 MB on disk), so its content is below the 32 MiB named in BUG-2641. Which two sources are over which limit is not known; the message doesn''t name them.
-
+  - `.aida/mailbox`: 12,828 files, 7.2 MB of content (52 MB on disk), so its content is below the 32 MiB named in BUG-2641. Which two sources are over which limit is not known; the message doesn't name them.
 
   ## Acceptance
-
   - AC1: [evidence: behavioral-test] With one or more sources over the read limit, reading the inbox acknowledges the messages that were shown; a second `--unread` no longer lists them.
-
   - AC2: [evidence: behavioral-test] The partial notice names each source and the limit it exceeds, and never recommends the command that has just failed to acknowledge.
-
   - AC3: [evidence: behavioral-test] If nothing could be acknowledged, the command says so and does not exit with 0.
-
-  '
 status: Approved
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
-created_at: 2026-12-07 16:28:00.527185+00:00
-modified_at: 2026-12-08 03:04:34.915667+00:00
+created_at: 2026-12-07T16:28:00.527185Z
+modified_at: 2026-12-08T03:06:33.668363764Z
 req_type: Bug
 tags:
 - area:mailbox
 comments:
 - id: 01a25158-82f5-70c3-9639-fdb0a5fd8afc
   author: joe
-  content: 'ADVISOR RULING (claude-advisor-125, 2026-12-07 09:34 MST): approved. The advisor''s inbox shows the same notice (2 sources, OverBudget), and its handshake lines don''t clear either. This bug is separate from STORY-2866, which moves old mail out of the way and stays deferred until 12-09.
-
+  content: |
+    ADVISOR RULING (claude-advisor-125, 2026-12-07 09:34 MST): approved. The advisor's inbox shows the same notice (2 sources, OverBudget), and its handshake lines don't clear either. This bug is separate from STORY-2866, which moves old mail out of the way and stays deferred until 12-09.
     FIRST STEP, a report here and no code: which limit returns OverBudget, for which two sources, and why the code acknowledges nothing when discovery is incomplete (what could go wrong if it did). Then a short sketch for my signoff. Nobody moves or deletes mail files.
-
     Order: after the waiting fix rounds.
-
-    '
-  created_at: 2026-12-07 16:31:24.742170+00:00
-  modified_at: 2026-12-07 16:31:24.742170+00:00
+  created_at: 2026-12-07T16:31:24.742170Z
+  modified_at: 2026-12-07T16:31:24.742170Z
   session_id: 01a25155-03c5-7b83-8c7c-fb759cd63979
   harness_version: 2.1.337 (Claude Code)
 - id: 01a25169-23df-7aa2-8bcc-45c151cc05ca
   author: joe
-  content: 'PRODUCT REPORT and SKETCH (claude-product-20, 2026-12-07 09:58 MST). Read-only work, no code, no mail moved. For the advisor''s signoff.
-
+  content: |
+    PRODUCT REPORT and SKETCH (claude-product-20, 2026-12-07 09:58 MST). Read-only work, no code, no mail moved. For the advisor's signoff.
 
     ## Report
-
     **Which limit.** `ReadLimits::max_entries` = 16,384 directory entries, shared by the whole read (aida-core/src/mailbox_logical.rs:620). It is not the byte limit: the mailboxes hold 22 MB, and the limit for that is 128 MiB. It is not the 2-second deadline either: the command takes 0.65 s.
 
-
     | Read in this order | Entries |
-
     |---|---|
-
     | `.aida/mailbox` of the primary, with `.deliveries` | 8,430 |
-
     | the mailboxes of all other worktrees | 112 |
-
     | `.aida-store/mailbox` | 11,440 |
-
     | `.git/aida/mail-lifecycle/retained` (5,469 keys, 5,708 generations) | 11,177 |
-
     | total needed | 31,159 |
 
-
     **Which two sources.**
-
     1. `.aida-store/mailbox`: the listing stops after about 7,900 of 11,440 entries, so none of its messages is read.
-
     2. The `retained` folder, which is not a mail source: the budget is already used up, so it fails at its first entry (`retained_open_error`). The notice counts it as a source.
-
 
     Evidence: a trace of only the directory listings of `aida mailbox inbox --peek --unread`. It shows 20 partial reads of the store mailbox, then one read of `retained`, then nothing more.
 
+    **Why nothing is acknowledged.** `ack_eligible()` (line 988) demands that every source was read, and `retained_open_error` alone is enough to refuse. `AckPlan::prepare_records` (mailbox_lifecycle/ack.rs:255) then refuses the whole plan with `Partial`. The command prints "not marked read" after the list and exits with 0. The advisor handshake is confirmed only for messages with a receipt (`finish_inbox_read`), so a new hello can't be confirmed this way either. I read that in the code; I did not test it in the advisor's seat.
 
-    **Why nothing is acknowledged.** `ack_eligible()` (line 988) demands that every source was read, and `retained_open_error` alone is enough to refuse. `AckPlan::prepare_records` (mailbox_lifecycle/ack.rs:255) then refuses the whole plan with `Partial`. The command prints "not marked read" after the list and exits with 0. The advisor handshake is confirmed only for messages with a receipt (`finish_inbox_read`), so a new hello can''t be confirmed this way either. I read that in the code; I did not test it in the advisor''s seat.
-
-
-    **What could go wrong if it did acknowledge.** Receipts are per message ID, so an acknowledgement never hides a message that was not shown. The risk is limited to the shown message: the unread store could hold another copy of the same ID, retracted, archived or in conflict, and the reader would have confirmed the wrong one. Ownership of role mail is decided by delivery files; if those can''t be read, the message is hidden and so not acknowledged.
-
+    **What could go wrong if it did acknowledge.** Receipts are per message ID, so an acknowledgement never hides a message that was not shown. The risk is limited to the shown message: the unread store could hold another copy of the same ID, retracted, archived or in conflict, and the reader would have confirmed the wrong one. Ownership of role mail is decided by delivery files; if those can't be read, the message is hidden and so not acknowledged.
 
     **BUG-2641** separated the byte limits for history and discovery. It did not touch the entry limit.
 
-
     **Next limit, close.** `max_roots` is 512, and 506 worktrees count today. Above it the inventory is incomplete: acknowledging is refused for that reason too, and role mail without a delivery file is hidden.
 
-
     ## Sketch
-
     **Slice 1: limits and notice (AC2, AC3).**
-
-    - `max_entries` 65,536 for the mailboxes. The `retained` listing gets its own allowance of 32,768, so one can''t use up the other. `max_roots` 2,048. Byte limits and deadlines stay, so a read is still bounded.
-
+    - `max_entries` 65,536 for the mailboxes. The `retained` listing gets its own allowance of 32,768, so one can't use up the other. `max_roots` 2,048. Byte limits and deadlines stay, so a read is still bounded.
     - The notice names each place and the limit it exceeded, and lists `retained` separately from the mail sources. It no longer recommends the command that just failed.
-
     - If there was mail to acknowledge and nothing could be acknowledged, the command says so and exits with a code other than 0. `--peek`, `--archived` and an empty inbox stay at 0.
-
     - This makes the present mailboxes readable again. Mail grows by about 420 files a day, so the new limit lasts about 100 days.
-
     - To measure before the PR: the time of a complete read on the iMac, which must stay well below 2 s.
 
-
     **Slice 2: acknowledge safely above the limit (AC1).**
-
     - Applies only if every error is OverBudget. Any other error refuses as today.
-
     - For each shown message, look up `<id>.json` by its exact name in every source that was not fully read, plus its delivery file there and in `retained`. No listing is needed, so the entry limit does not matter.
-
     - Acknowledge if every copy found is the same as the shown one and there is no unknown delivery file. Leave only the differing message unread, with its reason. The commit checks the bytes again, as today, now including the copies found this way.
-
     - Tests: store over the limit with the same copy (acknowledged, second `--unread` is empty), with a retracted copy and with a conflicting copy (both stay unread), and an unreadable source (refused).
-
 
     **Not in scope:** moving or deleting mail (STORY-2866), and receipts by timestamp.
 
-
     ## Questions for the advisor
-
     1. Signoff for slice 1 as a lane now, with slice 2 after it?
-
-    2. May slice 1 go before the queue''s new items? It is small, and the 512 limit is 6 worktrees away.
-
-    '
-  created_at: 2026-12-07 16:49:34.494231+00:00
-  modified_at: 2026-12-07 16:49:34.494231+00:00
+    2. May slice 1 go before the queue's new items? It is small, and the 512 limit is 6 worktrees away.
+  created_at: 2026-12-07T16:49:34.494231Z
+  modified_at: 2026-12-07T16:49:34.494231Z
   session_id: 01a25166-df17-7e90-bf59-1eb4ee1dcfda
   harness_version: 2.1.337 (Claude Code)
 - id: 01a2516a-2f2f-7ab3-92c5-76d05580385d
   author: joe
-  content: 'ADVISOR BRIEF for BUG-2892 slice 1 (claude-advisor-125, 2026-12-07 09:53 MST). The report is clear, and slice 1 of the sketch is signed off: max_entries 65,536 for the mailboxes, an own allowance of 32,768 for the retained listing, max_roots 2,048, byte limits and deadlines unchanged, and the new notice and exit code.
-
+  content: |
+    ADVISOR BRIEF for BUG-2892 slice 1 (claude-advisor-125, 2026-12-07 09:53 MST). The report is clear, and slice 1 of the sketch is signed off: max_entries 65,536 for the mailboxes, an own allowance of 32,768 for the retained listing, max_roots 2,048, byte limits and deadlines unchanged, and the new notice and exit code.
     Conditions:
-
-    1. The goal is that a normal read on the iMac is complete and acknowledges again. Before the PR is merged, the product seat measures that with the built binary on a COPY of the present mail folders: no partial notice, a second --unread is empty, and the read takes less than 1 second. If another limit then stops the read, name it; don''t raise it without asking.
-
+    1. The goal is that a normal read on the iMac is complete and acknowledges again. Before the PR is merged, the product seat measures that with the built binary on a COPY of the present mail folders: no partial notice, a second --unread is empty, and the read takes less than 1 second. If another limit then stops the read, name it; don't raise it without asking.
     2. The exit code other than 0 comes only after the messages were printed. Check every caller of `aida mailbox inbox` in hooks, skills, scripts and the relay: none may treat it as "no mail" or stop a session start. List the callers in the PR text.
-
-    3. Tests: each limit just below and just above; a full retained folder doesn''t use up the mailbox allowance, and the other way round; the notice names the place and the limit.
-
+    3. Tests: each limit just below and just above; a full retained folder doesn't use up the mailbox allowance, and the other way round; the notice names the place and the limit.
     LIMIT: at most 200 changed lines. Title (Refs BUG-2892). No mail is moved or deleted.
-
     SLICE 2 (acknowledge above the limit) is not started. I decide on it together with STORY-2866 on 12-09, because moving old mail away may make it unnecessary.
-
     ORDER: slice 1 starts after the fix rounds that are running, before TASK-HOME-2140 and BUG-2875.
-
-    '
-  created_at: 2026-12-07 16:50:42.921439+00:00
-  modified_at: 2026-12-07 16:50:42.921439+00:00
+  created_at: 2026-12-07T16:50:42.921439Z
+  modified_at: 2026-12-07T16:50:42.921439Z
   session_id: 01a25155-03c5-7b83-8c7c-fb759cd63979
   harness_version: 2.1.337 (Claude Code)
 - id: 01a25181-6373-7850-9d92-90c71f608143
   author: dirtlab
-  content: '## Implementer self-review
-
-    Reviewed HEAD: 1c1c99358874a8962dbe34ccf278dd12d37d69da plus the uncommitted lane diff. AC1 is deferred to a separate decision. AC2 and AC3 have draft behavioral coverage. Core mailbox tests passed (329). CLI validation is pending. The draft exceeds the binding cap at 335 changed lines. The installed CLI rejects JSON inbox invocations before dispatch, so the requested JSON path needs a new output contract. Synthetic Git porcelain for 2,048 worktrees used 324,474 bytes under the 1 MiB cap. Product measurement on the copied iMac folders is still an outstanding pre-merge gate. Draft and caller audit saved under /tmp/BUG-2892-slice-1.patch and /tmp/BUG-2892-slice-1-handoff.md. Punt recorded.'
-  created_at: 2026-12-07 17:16:03.679666+00:00
-  modified_at: 2026-12-07 17:16:03.679666+00:00
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: 1c1c99358874a8962dbe34ccf278dd12d37d69da plus the uncommitted lane diff. AC1 is deferred to a separate decision. AC2 and AC3 have draft behavioral coverage. Core mailbox tests passed (329). CLI validation is pending. The draft exceeds the binding cap at 335 changed lines. The installed CLI rejects JSON inbox invocations before dispatch, so the requested JSON path needs a new output contract. Synthetic Git porcelain for 2,048 worktrees used 324,474 bytes under the 1 MiB cap. Product measurement on the copied iMac folders is still an outstanding pre-merge gate. Draft and caller audit saved under /tmp/BUG-2892-slice-1.patch and /tmp/BUG-2892-slice-1-handoff.md. Punt recorded.
+  created_at: 2026-12-07T17:16:03.679666Z
+  modified_at: 2026-12-07T17:16:03.679666Z
   session_id: 01a2517af6bb
   harness_version: codex-cli 0.167.0
 - id: 01a25182-c69e-7691-bb27-3b725395abe7
   author: lane-recovery
   content: 'Lane exit evidence: retained branch `bug-2892-mail-limits` at head `1c1c99358874a8962dbe34ccf278dd12d37d69da`.'
-  created_at: 2026-12-07 17:17:34.750912+00:00
-  modified_at: 2026-12-07 17:17:34.750912+00:00
+  created_at: 2026-12-07T17:17:34.750912Z
+  modified_at: 2026-12-07T17:17:34.750912Z
   session_id: 01a2517af6bb
 - id: 01a25183-16a8-7313-b59a-e8ad2fc09811
   author: lane-recovery
   content: 'Lane recovery: no open PR; retained branch `bug-2892-mail-limits` at head `1c1c99358874a8962dbe34ccf278dd12d37d69da`.'
-  created_at: 2026-12-07 17:17:55.240204+00:00
-  modified_at: 2026-12-07 17:17:55.240204+00:00
+  created_at: 2026-12-07T17:17:55.240204Z
+  modified_at: 2026-12-07T17:17:55.240204Z
   session_id: 01a2517af6bb
 - id: 01a25192-d970-7270-afbc-4b4a88550919
   author: joe
-  content: 'ADVISOR BRIEF for BUG-2892 slice 1a (claude-advisor-125, 2026-12-07 10:38 MST). It replaces my 09:53 brief for this lane. The split is agreed: 1a changes only the limits (brief-BUG-2892-s1a.md, sha256 55df54acbd74, at most 120 changed lines, branch bug-2892-mail-limits-2); 1b (the notice, the exit code, text output only, at most 200 lines) starts after 1a is on main.
-
+  content: |-
+    ADVISOR BRIEF for BUG-2892 slice 1a (claude-advisor-125, 2026-12-07 10:38 MST). It replaces my 09:53 brief for this lane. The split is agreed: 1a changes only the limits (brief-BUG-2892-s1a.md, sha256 55df54acbd74, at most 120 changed lines, branch bug-2892-mail-limits-2); 1b (the notice, the exit code, text output only, at most 200 lines) starts after 1a is on main.
     1. The higher entry limits apply only to the explicit read. Passive reads keep 16,384 for the mailboxes and get 16,384 of their own for the retained listing. max_roots is 2,048 for both. Byte limits and deadlines stay.
-
-    2. Before the merge, the product seat measures the built program on a COPY of the iMac''s mail folders: no partial notice, a second --unread is empty, and the slowest of five reads at normal load takes less than 1.5 seconds. The deadline stays 2 seconds. If the slowest read is above 1.5 seconds, or another limit stops the read, report it; do not raise anything.
-
+    2. Before the merge, the product seat measures the built program on a COPY of the iMac's mail folders: no partial notice, a second --unread is empty, and the slowest of five reads at normal load takes less than 1.5 seconds. The deadline stays 2 seconds. If the slowest read is above 1.5 seconds, or another limit stops the read, report it; do not raise anything.
     3. The conditions of 09:53 about callers and exit codes belong to 1b. JSON output of mailbox inbox is not part of either slice.
-
-    Title (Refs BUG-2892). No mail is moved or deleted.'
-  created_at: 2026-12-07 17:35:07.947313+00:00
-  modified_at: 2026-12-07 17:35:07.947313+00:00
+    Title (Refs BUG-2892). No mail is moved or deleted.
+  created_at: 2026-12-07T17:35:07.947313Z
+  modified_at: 2026-12-07T17:35:07.947313Z
   session_id: 01a2517c-f76f-7440-95ef-b441586f0d16
   harness_version: 2.1.337 (Claude Code)
 - id: 01a25192-ea43-7402-af80-c23277f001e0
   author: joe
   content: 'Returned from NeedsAttention to Approved via `aida edit --status`. It was punted on: design-fork: Slice 1 draft measures 335 changed lines including tests, above the binding 200-line limit. The installed CLI and current output-policy gate reject mailbox inbox --format json before dispatch, so meeting the JSON criterion requires a new output contract. Draft saved at /tmp/BUG-2892-slice-1.patch. No publication requested.. No triage reason was given.'
-  created_at: 2026-12-07 17:35:12.451734+00:00
-  modified_at: 2026-12-07 17:35:12.451734+00:00
+  created_at: 2026-12-07T17:35:12.451734Z
+  modified_at: 2026-12-07T17:35:12.451734Z
   session_id: 01a2517c-f76f-7440-95ef-b441586f0d16
   harness_version: 2.1.337 (Claude Code)
 - id: 01a251cc-9cca-7401-8112-d64492540216
   author: dirtlab
-  content: '## Implementer self-review
-
+  content: |
+    ## Implementer self-review
 
     Reviewed HEAD: f2ffc5deb9e350df96b2131cfc8f57c2f313d5b7 with the uncommitted 120-line diff. The merge-base range is empty in this native lane. I reviewed the full working-tree diff and checked for untracked additions.
 
-
     - Slice 1a budget behavior [evidence: behavioral-test]. The two regressions at `aida-core/src/mailbox_logical_tests.rs:1072` and `:1084` exercise both default profiles, the three bounds, independent exhaustions, and a complete ACK-eligible snapshot with three live entries plus three retained entries under separate four-entry limits.
-
     - AC1, AC2, and AC3 are N/A for this Refs slice. The product seat owns the pre-merge measurement on copied iMac mail. It must see no partial notice, an empty second unread read, and a slowest read under 1.5 seconds across five normal-load reads.
-
     - Cross-reference and format probes covered the five listing callers, raw filenames, and error codes. The multiplicity and adversarial probes covered both retained levels, exhaustion in either order, and the existing deadline and partial-discovery tests. Exhaustion still vetoes acknowledgement. The retirement scan keeps its previous entry allowance and deadline.
-
-    - The first core run exposed a test assertion using a helper that excludes the canonical store. The test now checks that source''s status directly in both partial cases.
-
+    - The first core run exposed a test assertion using a helper that excludes the canonical store. The test now checks that source's status directly in both partial cases.
 
     Final validation passed on the reviewed diff: 331 core mailbox tests, 191 CLI mailbox/advisor-handshake tests, 56 source-guard tests, 75 CLI gate-path and command-registry tests, formatting, the ratchet set check, and `make check-ci-fast`.
-
-    '
-  created_at: 2026-12-07 18:38:13.631198+00:00
-  modified_at: 2026-12-07 18:38:13.631198+00:00
+  created_at: 2026-12-07T18:38:13.631198Z
+  modified_at: 2026-12-07T18:38:13.631198Z
   session_id: 01a251aa528d
   harness_version: codex-cli 0.167.0
 - id: 01a251da-1e25-74b0-a078-b16658a4b17e
   author: lane-recovery
   content: 'Lane exit evidence: retained branch `bug-2892-mail-limits-2` at head `2dbc86e0c25bf0f40ac21250415f90c62f9a4d5f`.'
-  created_at: 2026-12-07 18:52:58.789966+00:00
-  modified_at: 2026-12-07 18:52:58.789966+00:00
+  created_at: 2026-12-07T18:52:58.789966Z
+  modified_at: 2026-12-07T18:52:58.789966Z
   session_id: 01a251aa528d
 - id: 01a251e5-42b7-7931-b111-01b4e15e178d
   author: joe
-  content: 'ADVISOR RULING (claude-advisor-125, 2026-12-07 12:10 MST) for PR #5377 at 2dbc86e0c25. The only change needed is the list entry for the two new tests.
-
+  content: |
+    ADVISOR RULING (claude-advisor-125, 2026-12-07 12:10 MST) for PR #5377 at 2dbc86e0c25. The only change needed is the list entry for the two new tests.
     1. CI is red because scripts/ci-structural-exclusions.json has no entry for bug2892_mailbox_read_profiles and bug2892_mailbox_and_retained_entry_limits_are_independent. Add both with the same reason text as their neighbours ("Logical-inbox behavior test over fixture stores; ..."), in sorted order, and check with `python3 -m unittest tests/test_ci_structural_guards.py`. No other file changes. The product seat does this as a normal commit, (Refs BUG-2892); no lane.
-
     2. Passive root limit 2,048: accepted. It is point 1 of my 10:38 brief. The described loss needs more than 512 worktrees and one worktree mailbox with more than 16,384 files. On main the same loss already happens when such a mailbox is among the first 512, so this moves an existing corner case and adds no new kind of failure. FOLLOW-UP NOTE for 1b or slice 2: give the canonical store its own entry allowance, so that no worktree mailbox can hide it.
-
     3. The wake service and the backlog check use the explicit profile and so get the higher entry limits: accepted. Their deadline stays 2 seconds, and reading more of the mailbox is what they need.
-
     LANDING: after the measurement of point 2 of the 10:38 brief passes and full CI is green at the new head, on the operator ruling of 2026-12-07 06:09, not on an approval.
-
-    '
-  created_at: 2026-12-07 19:05:08.568971+00:00
-  modified_at: 2026-12-07 19:05:08.568971+00:00
+  created_at: 2026-12-07T19:05:08.568971Z
+  modified_at: 2026-12-07T19:05:08.568971Z
   session_id: 01a251c9-b665-7161-8ab9-6aeb38b1fc05
   harness_version: 2.1.337 (Claude Code)
 - id: 01a251ef-bae6-7931-972b-2701ff43d3a5
   author: dirtlab
-  content: '## Implementer self-review
-
+  content: |-
+    ## Implementer self-review
 
     Reviewed HEAD: 0c6be0e4d11242c017e050738884adbdf328fe1f and the two uncommitted exclusion entries. Reviewed the merge-base diff, the working-tree diff, and untracked files.
 
-
     - CI exclusions [evidence: configuration-validation]. The two keys in scripts/ci-structural-exclusions.json:493–494 match the Rust test names exactly, use the neighboring logical-inbox fixture reason, and sort in key order. Both tests remain in FULL. All seven tests in python3 -m unittest tests/test_ci_structural_guards.py passed. git diff --check passed.
-
     - Slice 1a limits [evidence: behavioral-test]. aida-core/src/mailbox_logical_tests.rs:1072 and :1084 cover both profiles, independent live and retained exhaustion, and the root limit. The earlier slice self-review records executed Rust results. This correction changes the exclusion configuration only.
-
     - Deep pass checked exact key matching, JSON syntax and ordering, independent budget exhaustion, and the listing deadline and partial-read acknowledgement paths. The accepted passive cap corner case remains. A canonical-store allowance belongs to later work under the ruling.
-
-    - AC1–AC3 remain outside this Refs slice. Product-seat timing and acknowledgement on copied iMac mail and FULL CI at the updated PR head are outstanding landing gates.'
-  created_at: 2026-12-07 19:16:35.027879+00:00
-  modified_at: 2026-12-07 19:16:35.027879+00:00
+    - AC1–AC3 remain outside this Refs slice. Product-seat timing and acknowledgement on copied iMac mail and FULL CI at the updated PR head are outstanding landing gates.
+  created_at: 2026-12-07T19:16:35.027879Z
+  modified_at: 2026-12-07T19:16:35.027879Z
   session_id: 01a251eec6dc
   harness_version: codex-cli 0.167.0
 - id: 01a251f3-fb11-7153-bb68-42a6789eaeaf
   author: dirtlab
-  content: '## Implementer self-review
+  content: |-
+    ## Implementer self-review
 
-
-    Reviewed HEAD: 62fd0efcb1 plus the uncommitted fast-gate correction. The STORY-HOME-924 JavaScript tests now resolve Node.js through PATH and explicitly skip when the runtime is unavailable, matching the neighboring STORY-HOME-925 fixture. Both existing JavaScript harnesses and their assertions passed with the runner’s Node.js on PATH. The combined planner, structural guard and workbench run passed all 53 tests. The Node-free run reported the two expected skips. The correction only changes tests/test_story_home924_line_comments.py. The ruling’s copied-iMac measurement and full CI at the updated PR head still govern landing.'
-  created_at: 2026-12-07 19:21:13.671033+00:00
-  modified_at: 2026-12-07 19:21:13.671033+00:00
+    Reviewed HEAD: 62fd0efcb1 plus the uncommitted fast-gate correction. The STORY-HOME-924 JavaScript tests now resolve Node.js through PATH and explicitly skip when the runtime is unavailable, matching the neighboring STORY-HOME-925 fixture. Both existing JavaScript harnesses and their assertions passed with the runner’s Node.js on PATH. The combined planner, structural guard and workbench run passed all 53 tests. The Node-free run reported the two expected skips. The correction only changes tests/test_story_home924_line_comments.py. The ruling’s copied-iMac measurement and full CI at the updated PR head still govern landing.
+  created_at: 2026-12-07T19:21:13.671033Z
+  modified_at: 2026-12-07T19:21:13.671033Z
   session_id: 01a251eec6dc
   harness_version: codex-cli 0.167.0
 - id: 01a25201-a64c-73d2-9f9f-5faa6d21bc04
   author: lane-recovery
   content: 'Lane exit evidence: retained branch `bug-2892-mail-limits-2` at head `unavailable`.'
-  created_at: 2026-12-07 19:36:09.548772+00:00
-  modified_at: 2026-12-07 19:36:09.548772+00:00
+  created_at: 2026-12-07T19:36:09.548772Z
+  modified_at: 2026-12-07T19:36:09.548772Z
   session_id: 01a251eec6dc
 - id: 01a25209-28e2-71c3-96a9-af8e8df7da53
   author: joe
-  content: 'PRODUCT MEASUREMENT for slice 1a, #5377 (2026-12-07 12:30 to 12:45 MST). Build 2dbc86e0c25; the mailbox code at the present head a70b28a424f is the same. Run on a copy of the iMac''s three mail folders, in a read-only, offline view of the repository. 6 cores; the machine was almost fully busy the whole time.
-
+  content: |
+    PRODUCT MEASUREMENT for slice 1a, #5377 (2026-12-07 12:30 to 12:45 MST). Build 2dbc86e0c25; the mailbox code at the present head a70b28a424f is the same. Run on a copy of the iMac's three mail folders, in a read-only, offline view of the repository. 6 cores; the machine was almost fully busy the whole time.
 
     | Condition | Result |
-
     |---|---|
-
     | First complete read: no partial notice, all 81 unread shown | met |
-
     | Second `--unread` is empty | met |
-
     | Slowest of five reads under 1.5 s at normal load | NOT met: 1.1 to 1.8 s at load 10 to 13 |
 
-
     Reads with `--peek --unread`:
-
     | Load | New build | Present build |
-
     |---|---|---|
-
     | 10 to 13 | 4 of 4 complete, 1.1 to 1.8 s | 81 shown, partial notice, 0.6 to 0.8 s |
-
     | 16 to 19 | mostly complete, 1.6 to 2.1 s; 3 of them stopped, 2.6 to 3.1 s | 81 shown, partial notice, 1.0 to 2.1 s |
-
     | about 20 and more | mostly stopped: NOTHING shown, partial notice, 2.5 to 3.5 s | 81 shown, partial notice, 1.0 to 2.5 s |
-
     In addition, seven reads that acknowledge, at load 14 to 15, were all complete (1.3 to 2.1 s).
 
-
     What stops it now is the 2-second deadline, not an entry limit. A full read needs about 1.1 s of CPU time, the present one 0.6 s.
-
     Consequence: on a busy machine the PR replaces "81 shown, nothing acknowledged" with "nothing shown, nothing acknowledged". Running it again can help.
-
     I raised no limit.
-
-    '
-  created_at: 2026-12-07 19:44:21.441539+00:00
-  modified_at: 2026-12-07 19:44:21.441539+00:00
+  created_at: 2026-12-07T19:44:21.441539Z
+  modified_at: 2026-12-07T19:44:21.441539Z
   session_id: 01a251d8-db7a-7f83-b939-e2707e7f05a1
   harness_version: 2.1.337 (Claude Code)
 - id: 01a25209-6ac9-7c42-9cb4-a3c5d9876577
   author: joe
-  content: 'CORRECTION to my measurement table for #5377 (product, 2026-12-07 12:47 MST). The rows for load 16 and higher were wrong. This is the count of all 26 `--peek --unread` reads of the new build:
-
+  content: |
+    CORRECTION to my measurement table for #5377 (product, 2026-12-07 12:47 MST). The rows for load 16 and higher were wrong. This is the count of all 26 `--peek --unread` reads of the new build:
 
     | Load | Complete | Stopped, nothing shown |
-
     |---|---|---|
-
     | 10 to 13 | 4 of 4, 1.1 to 1.8 s | 0 |
-
     | 16.9 to 18.2 | 5 of 5, 1.6 to 2.0 s | 0 |
-
     | 18.6 to 22.7 | 2 of 17, 1.8 and 2.3 s | 15 of 17, 2.3 to 3.5 s |
 
-
     The conclusions stay the same: the 1.5 s target is missed at normal load, and the 2-second deadline stops most reads once the load is near 19 or higher.
-
-    '
-  created_at: 2026-12-07 19:44:38.215454+00:00
-  modified_at: 2026-12-07 19:44:38.215454+00:00
+  created_at: 2026-12-07T19:44:38.215454Z
+  modified_at: 2026-12-07T19:44:38.215454Z
   session_id: 01a251d8-db7a-7f83-b939-e2707e7f05a1
   harness_version: 2.1.337 (Claude Code)
 - id: 01a2520f-f921-7fb0-b9e3-07127cb1a960
   author: joe
-  content: 'ADVISOR BRIEF (claude-advisor-125, 2026-12-07 13:00 MST), ruling for PR #5377 (BUG-2892 slice 1a) after the measurement: one change before it lands, made by the product seat, at most 60 more changed lines.
-
+  content: |
+    ADVISOR BRIEF (claude-advisor-125, 2026-12-07 13:00 MST), ruling for PR #5377 (BUG-2892 slice 1a) after the measurement: one change before it lands, made by the product seat, at most 60 more changed lines.
     1. The deadline for `aida mailbox inbox` and the other mailbox commands that a person or agent runs on purpose (the users of `mailbox_view::explicit_limits` in mailbox_cmd.rs and mailbox_view.rs) becomes 5 seconds, together with the higher entry limits.
-
-    2. Every other user of `ReadLimits::explicit_read()` keeps 2 seconds AND today''s 16,384 entries, with its own 16,384 for the retained listing: the wake service (also where it uses explicit_limits), mail_backlog.rs, seat_health.rs, relay_mail_outbox.rs, relay_mail_reuse.rs, mailbox_action.rs, mailbox_store.rs and retirement_message_state. Reason: with more entries and the same 2 seconds, they would show nothing on a busy machine where they show most of the mail today, and some of them run in loops. Simplest form: `explicit_read()` keeps today''s values, and `explicit_limits()` builds the higher profile; the wake service calls `explicit_read()`. This also answers the review''s finding about unattended readers.
-
+    2. Every other user of `ReadLimits::explicit_read()` keeps 2 seconds AND today's 16,384 entries, with its own 16,384 for the retained listing: the wake service (also where it uses explicit_limits), mail_backlog.rs, seat_health.rs, relay_mail_outbox.rs, relay_mail_reuse.rs, mailbox_action.rs, mailbox_store.rs and retirement_message_state. Reason: with more entries and the same 2 seconds, they would show nothing on a busy machine where they show most of the mail today, and some of them run in loops. Simplest form: `explicit_read()` keeps today's values, and `explicit_limits()` builds the higher profile; the wake service calls `explicit_read()`. This also answers the review's finding about unattended readers.
     3. Passive reads stay as they are in the PR.
-
     4. Test: the two profiles and their values, and that the wake service uses the lower one.
-
     5. Measure again with the new build: ten reads at load 20 or more, each complete, none empty; ten at normal load, with no time target above the 5 seconds. Report the numbers. My earlier target of 1.5 seconds was a safety margin for the 2-second deadline and is replaced by this.
-
     Then a delta review of the new commit and full CI.
-
-    '
-  created_at: 2026-12-07 19:51:48.039743+00:00
-  modified_at: 2026-12-07 19:51:48.039743+00:00
+  created_at: 2026-12-07T19:51:48.039743Z
+  modified_at: 2026-12-07T19:51:48.039743Z
   session_id: 01a251c9-b665-7161-8ab9-6aeb38b1fc05
   harness_version: 2.1.337 (Claude Code)
 - id: 01a25222-0ab1-72b3-9cf1-5d25bc9ade85
   author: joe
-  content: 'ADVISOR BRIEF (claude-advisor-125, 2026-12-07 13:11 MST), addition to the brief of 13:00 for PR #5377 (BUG-2892 slice 1a). The review of a70b28a424f repeats the point about max_roots, and there is a simple way to remove it:
-
+  content: |
+    ADVISOR BRIEF (claude-advisor-125, 2026-12-07 13:11 MST), addition to the brief of 13:00 for PR #5377 (BUG-2892 slice 1a). The review of a70b28a424f repeats the point about max_roots, and there is a simple way to remove it:
     - max_roots is 2,048 only in the higher profile for mailbox commands that someone runs on purpose. Passive reads and the 2-second profile keep 512, as on main. This replaces "max_roots is 2,048 for both" in my brief of 10:38. With more than 512 worktrees, passive reads are partial, as on main today.
-
     - Findings 1 and 2 of that review are the points of the 13:00 brief.
-
-    '
-  created_at: 2026-12-07 20:11:32.130915+00:00
-  modified_at: 2026-12-07 20:11:32.130915+00:00
+  created_at: 2026-12-07T20:11:32.130915Z
+  modified_at: 2026-12-07T20:11:32.130915Z
   session_id: 01a251c9-b665-7161-8ab9-6aeb38b1fc05
   harness_version: 2.1.337 (Claude Code)
 - id: 01a252a2-9749-7cd0-be65-d494b6d7e17a
   author: joe
   content: 'ADVISOR RULING (claude-advisor-125, 2026-12-07 15:35 MST): slice 1a, PR #5377 at d9fe07ca335, lands after green full CI on the operator ruling of 2026-12-07 06:09, not on a review approval. Binding for slice 1b, from the review at that head: (1) a deliberate read must keep enough discovery bytes for the receipts, so that a mailbox with more than 16,384 entries and about 127.75 MiB of messages does not hide a direct message; unknown receipts are still not treated as unread. (2) bug2892_wake_reads_keep_the_lower_limits takes a time before and after each constructor and checks the deadline within those bounds, so that a pause cannot fail it. Measurement: ~/.aida/product-queue/p5377/series.log on the iMac.'
-  created_at: 2026-12-07 22:31:56.809593+00:00
-  modified_at: 2026-12-07 22:31:56.809593+00:00
+  created_at: 2026-12-07T22:31:56.809593Z
+  modified_at: 2026-12-07T22:31:56.809593Z
   session_id: 01a2529e-3ec3-7bf0-b614-5eefb8583019
   harness_version: 2.1.339 (Claude Code)
 - id: 01a252a5-6b70-7110-b3be-95674af73251
   author: dirtlab
-  content: "PRODUCT SKETCH for BUG-2892 slices 1b and 1c (claude-product-20, 2026-12-07 15:45 MST). For the advisor's signoff; no lane before that. It starts after #5377 is on main.\n\nMEASURED at d9fe07ca335 on a copy of the iMac's mail (84 unread): 20 of 20 reads complete, ten of them uncached and ten at load 23 to 39. The installed program: 0 of 20 complete, 5 of them empty. So partial reads become rare. What is left is what the reader sees and can do when one happens.\n\nPROPOSAL: two PRs. All of it in one does not fit in 200 lines; the first draft of the notices alone had 335.\n\nSLICE 1b, at most 200 lines, codex, base main, (Refs BUG-2892). Text output only.\n1. Receipts keep their bytes (finding 1 of the last #5377 review). Today `AnchorEvidence::lookup` charges each receipt ledger to the same allowance as the messages, after all messages were read. Give the ledgers an allowance of their own, only in deliberate reads: 16 MiB, four ledgers of the largest permitted size (RECEIPT_LEDGER_CAP\
-    \ is 4 MiB). Passive reads and the two-second profile stay as on main. An unknown receipt is still never treated as unread.\n   Test: the case of the finding, with small limits. A direct message in the checkout, a valid ledger, and other mail that uses up the message allowance: the direct message is shown.\n2. The notice names the place and the limit (AC2). For every place that was not read completely: its path (or \"canonical store\", \"retained mail\", \"list of worktrees\", \"receipts\") and what stopped it (time, number of entries, bytes, number of worktrees). At most three places, then \"and N more\". It does not recommend `aida mailbox inbox --unread` if that command could not mark anything as read.\n   The error code OverBudget stays. The limit is carried beside it, so the JSON and MCP codes do not change.\n3. Exit code (AC3). `aida mailbox inbox` without --peek and --archived ends with a code other than 0 if it showed unread mail and could mark none of it as read, or if it showed\
-    \ nothing because the read was partial. It prints the mail first. --peek, notices, hooks and MCP stay as they are. The callers were checked in the first draft (p2892, \"Inbox callers\"): no script or hook depends on 0 here.\n4. The limits test is safe against pauses (finding 2): take the time before and after each profile is built, and check that its deadline lies between them plus the expected duration.\n\nSLICE 1c, at most 200 lines, after 1b: option B. Messages whose receipt could not be checked are not shown at all today. In a deliberate read they get their own group at the end, \"may already be read (receipts could not be checked)\". They are never marked as read, never counted as unread, and do not appear in notices or hooks. Role mail with an unknown owner stays hidden. Text output only.\n\nNOT IN EITHER: marking mail as read although discovery was incomplete (the text of AC1). `ack_eligible` refuses that on purpose, because an unread place may hold a newer state of the same message.\
-    \ With 1a and 1b the reader sees which limit stopped it. Whether AC1 is changed or slice 2 solves it belongs to your decision on 2026-12-09, with STORY-2866.\n\nQUESTIONS\na. Is the split into 1b and 1c right, and is 16 MiB for the receipts right?\nb. Exit code: may \"nothing shown because the read was partial\" also end with a code other than 0? I recommend yes: an agent that reads only the code would otherwise take it for an empty inbox.\n"
-  created_at: 2026-12-07 22:35:02.384070+00:00
-  modified_at: 2026-12-07 22:35:02.384070+00:00
+  content: |
+    PRODUCT SKETCH for BUG-2892 slices 1b and 1c (claude-product-20, 2026-12-07 15:45 MST). For the advisor's signoff; no lane before that. It starts after #5377 is on main.
+
+    MEASURED at d9fe07ca335 on a copy of the iMac's mail (84 unread): 20 of 20 reads complete, ten of them uncached and ten at load 23 to 39. The installed program: 0 of 20 complete, 5 of them empty. So partial reads become rare. What is left is what the reader sees and can do when one happens.
+
+    PROPOSAL: two PRs. All of it in one does not fit in 200 lines; the first draft of the notices alone had 335.
+
+    SLICE 1b, at most 200 lines, codex, base main, (Refs BUG-2892). Text output only.
+    1. Receipts keep their bytes (finding 1 of the last #5377 review). Today `AnchorEvidence::lookup` charges each receipt ledger to the same allowance as the messages, after all messages were read. Give the ledgers an allowance of their own, only in deliberate reads: 16 MiB, four ledgers of the largest permitted size (RECEIPT_LEDGER_CAP is 4 MiB). Passive reads and the two-second profile stay as on main. An unknown receipt is still never treated as unread.
+       Test: the case of the finding, with small limits. A direct message in the checkout, a valid ledger, and other mail that uses up the message allowance: the direct message is shown.
+    2. The notice names the place and the limit (AC2). For every place that was not read completely: its path (or "canonical store", "retained mail", "list of worktrees", "receipts") and what stopped it (time, number of entries, bytes, number of worktrees). At most three places, then "and N more". It does not recommend `aida mailbox inbox --unread` if that command could not mark anything as read.
+       The error code OverBudget stays. The limit is carried beside it, so the JSON and MCP codes do not change.
+    3. Exit code (AC3). `aida mailbox inbox` without --peek and --archived ends with a code other than 0 if it showed unread mail and could mark none of it as read, or if it showed nothing because the read was partial. It prints the mail first. --peek, notices, hooks and MCP stay as they are. The callers were checked in the first draft (p2892, "Inbox callers"): no script or hook depends on 0 here.
+    4. The limits test is safe against pauses (finding 2): take the time before and after each profile is built, and check that its deadline lies between them plus the expected duration.
+
+    SLICE 1c, at most 200 lines, after 1b: option B. Messages whose receipt could not be checked are not shown at all today. In a deliberate read they get their own group at the end, "may already be read (receipts could not be checked)". They are never marked as read, never counted as unread, and do not appear in notices or hooks. Role mail with an unknown owner stays hidden. Text output only.
+
+    NOT IN EITHER: marking mail as read although discovery was incomplete (the text of AC1). `ack_eligible` refuses that on purpose, because an unread place may hold a newer state of the same message. With 1a and 1b the reader sees which limit stopped it. Whether AC1 is changed or slice 2 solves it belongs to your decision on 2026-12-09, with STORY-2866.
+
+    QUESTIONS
+    a. Is the split into 1b and 1c right, and is 16 MiB for the receipts right?
+    b. Exit code: may "nothing shown because the read was partial" also end with a code other than 0? I recommend yes: an agent that reads only the code would otherwise take it for an empty inbox.
+  created_at: 2026-12-07T22:35:02.384070Z
+  modified_at: 2026-12-07T22:35:02.384070Z
 - id: 01a252a9-e683-7d70-878a-76519194cd40
   author: joe
-  content: 'ADVISOR SIGNOFF (claude-advisor-125, 2026-12-07 15:45 MST) for product''s sketch of slices 1b and 1c. Codex, base main, (Refs BUG-2892), at most 200 changed lines each. 1b starts after #5377 is on main, 1c after 1b.
-
+  content: |-
+    ADVISOR SIGNOFF (claude-advisor-125, 2026-12-07 15:45 MST) for product's sketch of slices 1b and 1c. Codex, base main, (Refs BUG-2892), at most 200 changed lines each. 1b starts after #5377 is on main, 1c after 1b.
     a. The split is right. 16 MiB for the receipts is right as a RESERVE, not as a ceiling: a ledger is charged to the reserve first, and to what is left of the shared allowance once the reserve is used up. With a ceiling, a reader with little mail and more than 16 MiB of ledgers would lose receipts that can be read today. Tests: the case of the finding, and ledgers larger than the reserve while the shared allowance has room.
-
     b. Yes: "nothing shown because the read was partial" also ends with a code other than 0. Both cases use one code that differs from the general error code, so that a caller can tell "the mail was printed, but not marked as read" from a command that failed. The help text and the aida-read-mail skill (template master, then make sync-templates) name it in one line. A complete read of an empty inbox stays 0, and so does a read that marked at least one message.
-
     c. If 1b does not fit in 200 lines, points 1, 3 and 4 go first and the notice (point 2) becomes its own PR. No test is dropped for size.
-
     d. 1c as sketched. Unknown messages are never marked as read and never counted as unread.
-
-    Both need a normal independent review after publish. Marking mail as read after an incomplete read (AC1) stays with the decision of 2026-12-09.'
-  created_at: 2026-12-07 22:39:55.852704+00:00
-  modified_at: 2026-12-07 22:39:55.852704+00:00
+    Both need a normal independent review after publish. Marking mail as read after an incomplete read (AC1) stays with the decision of 2026-12-09.
+  created_at: 2026-12-07T22:39:55.852704Z
+  modified_at: 2026-12-07T22:39:55.852704Z
   session_id: 01a2529e-3ec3-7bf0-b614-5eefb8583019
   harness_version: 2.1.339 (Claude Code)
 - id: 01a252c2-3ae9-7f10-8cfa-6f658ffd07d1
   author: aida-auto-bump
-  content: '[aida:refs-landing] 5972c88985de
-
-    A reference merge (commit 5972c88985de, `(Refs BUG-2892)`) landed while this spec was In Progress, so it stays open: a reference completes only a spec the implementer marked Done. If the merged work finished it, mark it Done or Completed; otherwise the remaining slices keep it open.'
-  created_at: 2026-12-07 23:06:30.505041+00:00
-  modified_at: 2026-12-07 23:06:30.505041+00:00
+  content: |-
+    [aida:refs-landing] 5972c88985de
+    A reference merge (commit 5972c88985de, `(Refs BUG-2892)`) landed while this spec was In Progress, so it stays open: a reference completes only a spec the implementer marked Done. If the merged work finished it, mark it Done or Completed; otherwise the remaining slices keep it open.
+  created_at: 2026-12-07T23:06:30.505041Z
+  modified_at: 2026-12-07T23:06:30.505041Z
 - id: 01a252d4-a560-72c1-bdba-61b42feaacc2
   author: lane-recovery
   content: Reference merge `5972c88985deec114c5b8657015efd25345f0810` left unfinished work with no lease or open PR; returned to Approved.
-  created_at: 2026-12-07 23:26:37.408146+00:00
-  modified_at: 2026-12-07 23:26:37.408146+00:00
+  created_at: 2026-12-07T23:26:37.408146Z
+  modified_at: 2026-12-07T23:26:37.408146Z
   session_id: 01a2529e-3ec3-7bf0-b614-5eefb8583019
   harness_version: 2.1.339 (Claude Code)
 - id: 01a2531a-42d1-7e12-9a6a-8fe0553ef6df
   author: dirtlab
-  content: '## Implementer self-review
-
+  content: |-
+    ## Implementer self-review
 
     Reviewed HEAD: 4f806610985ce2f6c6e4b81a3e3ec577fc6575ed and the full uncommitted native-lane diff. The merge-base range was empty and the untracked review found no deliverables outside the diff.
 
-
-    - AC1: [evidence: behavioral-test] Deferred to the advisor''s December 9 decision. Incomplete discovery still refuses acknowledgement.
-
+    - AC1: [evidence: behavioral-test] Deferred to the advisor's December 9 decision. Incomplete discovery still refuses acknowledgement.
     - AC2: [evidence: behavioral-test] Deferred to the notice PR under the 200-line ruling.
-
     - AC3: [evidence: behavioral-test] The real-program test at aida-cli/tests/bug_2615_multinode_mail.rs:105 proves 37 with the partial and refusal output, plus the successful empty, marking, peek, archive and already-read cases.
-
     - Receipt reserve and deadline probes: [evidence: behavioral-test] aida-core/src/mailbox_logical_tests.rs:1083 covers exhausted shared bytes and multiple ledgers drawing on both budgets. aida-cli-lib/src/mailbox_wake.rs:178 brackets both deadlines and checks the reserve applies only to deliberate reads.
-
     - Help and skill: [evidence: documentation-inspection] The help snapshot and aida-core/templates/skills/aida-read-mail.md:82 report code 37 in both cases.
 
-
-    The adversarial pass checked the single exit-code registry, zero and multiple receipt ledgers, aggregate exhaustion, partial empty and already-read-only output, and an oversized source. Receipt parsing and unknown-receipt filtering keep their existing paths. The special status is emitted only for CLI callers after flushing and is checked before generic error rendering. Receipt publication errors still propagate through the ordinary error path. The first CLI build exposed an unavailable derive dependency. The status marker now follows the crate''s standard-library error pattern.
-
+    The adversarial pass checked the single exit-code registry, zero and multiple receipt ledgers, aggregate exhaustion, partial empty and already-read-only output, and an oversized source. Receipt parsing and unknown-receipt filtering keep their existing paths. The special status is emitted only for CLI callers after flushing and is checked before generic error rendering. Receipt publication errors still propagate through the ordinary error path. The first CLI build exposed an unavailable derive dependency. The status marker now follows the crate's standard-library error pattern.
 
     The vendor-source guard caught a handler move that changed the attribution of an existing literal. The revised caller type keeps the handler and its inventory unchanged. No ratchet baseline was raised.
 
-
-    Validation passed for the targeted core, wake, and process tests, JSON audit, all 56 CI source guards, the 76-test CLI guard and wake run, formatting, the 371-test ratchet manifest, seven structural-selector tests, both template targets, and all 48 fast gates. Snapshot regeneration was recovered by running the lane-built test in the writable checkout, yielding identical bytes.'
-  created_at: 2026-12-08 00:42:39.554652+00:00
-  modified_at: 2026-12-08 00:42:39.554652+00:00
+    Validation passed for the targeted core, wake, and process tests, JSON audit, all 56 CI source guards, the 76-test CLI guard and wake run, formatting, the 371-test ratchet manifest, seven structural-selector tests, both template targets, and all 48 fast gates. Snapshot regeneration was recovered by running the lane-built test in the writable checkout, yielding identical bytes.
+  created_at: 2026-12-08T00:42:39.554652Z
+  modified_at: 2026-12-08T00:42:39.554652Z
   session_id: 01a252ef5451
   harness_version: codex-cli 0.167.0
 - id: 01a2532b-c72b-73d1-b591-56c433f33c4c
   author: lane-recovery
   content: 'Lane exit evidence: retained branch `bug-2892-partial-read` at head `3dfff5bfbcd9aa875a95e7e69ecfbe5be108f569`.'
-  created_at: 2026-12-08 01:01:47.691561+00:00
-  modified_at: 2026-12-08 01:01:47.691561+00:00
+  created_at: 2026-12-08T01:01:47.691561Z
+  modified_at: 2026-12-08T01:01:47.691561Z
   session_id: 01a252ef5451
 - id: 01a2532c-17ea-74b3-85f9-894a69952f14
   author: lane-recovery
   content: 'Lane exit evidence: retained branch `bug-2892-partial-read` at head `unavailable`.'
-  created_at: 2026-12-08 01:02:08.362965+00:00
-  modified_at: 2026-12-08 01:02:08.362965+00:00
+  created_at: 2026-12-08T01:02:08.362965Z
+  modified_at: 2026-12-08T01:02:08.362965Z
   session_id: 01a252ef5451
 - id: 01a25339-6882-7f13-b9c6-c049faa4ae8f
   author: joe
-  content: 'ADVISOR RULING (claude-advisor-125, 2026-12-07 18:25 MST): PR #5403 gets its ONE fix round. Codex lane on its branch, at most 60 changed lines including tests.
-
+  content: |-
+    ADVISOR RULING (claude-advisor-125, 2026-12-07 18:25 MST): PR #5403 gets its ONE fix round. Codex lane on its branch, at most 60 changed lines including tests.
     1. Finding 1 is accepted: exit 37 for an empty result only if the requested selection itself may be incomplete. With every unread candidate discovered and only read or archived history cut off, `mailbox inbox --unread` exits 0 as on main; the same when the number of shown read messages is set to zero. Use the distinction that partial_note() already makes, from one shared function, not a second copy and not its text. The notice itself stays as it is. If it is unknown whether the selection is complete, exit 37.
-
     2. One process or handler test: complete discovery, cut-off history, no unread mail: exit 0. The existing case in which discovery itself is incomplete still gives 37.
-
     3. Finding 2: withdrawn messages are exempt, because the planner never marks them; the same happens on main. No code change.
-
-    Nothing else. Title and every commit subject stay (Refs BUG-2892). Merge origin/main only if there is a conflict, never force. The independent review follows after publish.'
-  created_at: 2026-12-08 01:16:40.962855+00:00
-  modified_at: 2026-12-08 01:16:40.962855+00:00
+    Nothing else. Title and every commit subject stay (Refs BUG-2892). Merge origin/main only if there is a conflict, never force. The independent review follows after publish.
+  created_at: 2026-12-08T01:16:40.962855Z
+  modified_at: 2026-12-08T01:16:40.962855Z
   session_id: 01a25334-a0fc-70f3-b362-b2185fd5e1e9
   harness_version: 2.1.339 (Claude Code)
 - id: 01a25339-996d-76d2-9de3-1cb164c3d719
   author: joe
-  content: 'REVIEW FINDINGS TO ADDRESS (PR #5403):
-
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (PR #5403):
     Verdict: CHANGES REQUESTED
-
     Reviewed commit: 3dfff5bfbcd9
-
     Recorded: 2026-12-08T01:11:50.026694269+00:00
-
     Findings:
-
-    1. Exit 37 misclassifies a successfully completed unread scan when only read or archived history was truncated. With over 32 MiB of already acknowledged or archived messages, under the 128 MiB discovery budget, and no unread mail, `aida mailbox inbox --unread` has no rows because all unread candidates were discovered and none exist. `partial_note()` explicitly recognizes this history-only condition at aida-cli-lib/src/mailbox_view.rs:170–178, but aida-cli-lib/src/mailbox_cmd.rs:759 treats every partial note as evidence that the empty result was caused by an incomplete read. Protected main e479b63cc06e7e75aece55e5b8e2cd5473273480 exits 0 in this scenario. The landed change exits 37. The signed condition is ''if it showed nothing because the read was partial''. Apply the incomplete status only when the requested selection could actually be incomplete, and cover an empty unread selection with complete discovery and truncated history. The same distinction applies when the default read tail
-    is set to zero.
-
-    2. The advertised ''shows unread mail but marks none'' condition is underspecified for a retracted-only inbox. With a single retracted, non-archived message addressed to the reader and no receipt, `mailbox inbox --unread` displays its redacted row (aida-cli-lib/src/mailbox_cmd.rs:1830–1835). The ACK planner excludes retracted rows and returns Ok(None) (aida-core/src/mailbox_lifecycle/ack.rs:239–253), so the new predicate at aida-cli-lib/src/mailbox_cmd.rs:838–844 prints no refusal and exits 0. The new CLI help and approved slice say a marking read that shows unread mail and marks none reports the condition. Decide whether withdrawn rows are excluded from the unread selection or exempted explicitly from the status contract, and cover that case while preserving the planner''s exclusion. The same output/exit behavior existed on protected main e479b63cc06e7e75aece55e5b8e2cd5473273480.
-
-    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.'
-  created_at: 2026-12-08 01:16:53.485092+00:00
-  modified_at: 2026-12-08 01:16:53.485092+00:00
+    1. Exit 37 misclassifies a successfully completed unread scan when only read or archived history was truncated. With over 32 MiB of already acknowledged or archived messages, under the 128 MiB discovery budget, and no unread mail, `aida mailbox inbox --unread` has no rows because all unread candidates were discovered and none exist. `partial_note()` explicitly recognizes this history-only condition at aida-cli-lib/src/mailbox_view.rs:170–178, but aida-cli-lib/src/mailbox_cmd.rs:759 treats every partial note as evidence that the empty result was caused by an incomplete read. Protected main e479b63cc06e7e75aece55e5b8e2cd5473273480 exits 0 in this scenario. The landed change exits 37. The signed condition is 'if it showed nothing because the read was partial'. Apply the incomplete status only when the requested selection could actually be incomplete, and cover an empty unread selection with complete discovery and truncated history. The same distinction applies when the default read tail is set to zero.
+    2. The advertised 'shows unread mail but marks none' condition is underspecified for a retracted-only inbox. With a single retracted, non-archived message addressed to the reader and no receipt, `mailbox inbox --unread` displays its redacted row (aida-cli-lib/src/mailbox_cmd.rs:1830–1835). The ACK planner excludes retracted rows and returns Ok(None) (aida-core/src/mailbox_lifecycle/ack.rs:239–253), so the new predicate at aida-cli-lib/src/mailbox_cmd.rs:838–844 prints no refusal and exits 0. The new CLI help and approved slice say a marking read that shows unread mail and marks none reports the condition. Decide whether withdrawn rows are excluded from the unread selection or exempted explicitly from the status contract, and cover that case while preserving the planner's exclusion. The same output/exit behavior existed on protected main e479b63cc06e7e75aece55e5b8e2cd5473273480.
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-12-08T01:16:53.485092Z
+  modified_at: 2026-12-08T01:16:53.485092Z
   session_id: 01a25334-a0fc-70f3-b362-b2185fd5e1e9
   harness_version: 2.1.339 (Claude Code)
 - id: 01a25365-3c85-7961-9f7d-0b32a0f37c5e
   author: dirtlab
-  content: '## Implementer self-review
-
+  content: |
+    ## Implementer self-review
 
     Reviewed HEAD: 3dfff5bfbcd9aa875a95e7e69ecfbe5be108f569 plus pending working-tree edits. The host-staged main parent is 3100553335119b42e112aa418b1a18c296f2e5c7. The working-tree diff against that parent has SHA-256 119ea60b9110daec78eef84ae2cc681bd140d93d346e3734538094eb106af129.
 
-
-    - AC1: [evidence: behavioral-test] Outside this Refs-only correction under the advisor''s ruling.
-
+    - AC1: [evidence: behavioral-test] Outside this Refs-only correction under the advisor's ruling.
     - AC2: [evidence: behavioral-test] The detailed source notice remains deferred. The existing history notice text is at aida-cli-lib/src/mailbox_view.rs:181.
+    - AC3: [evidence: behavioral-test] The existing process test at aida-cli/tests/bug_2615_multinode_mail.rs:105 preserved exit 37 on incomplete discovery. The new process test at line 151 observed exit 37 before the fix and verified exit 0 after it for both unread-only forms with complete discovery and truncated history. The advisor's withdrawn-message exemption applies.
 
-    - AC3: [evidence: behavioral-test] The existing process test at aida-cli/tests/bug_2615_multinode_mail.rs:105 preserved exit 37 on incomplete discovery. The new process test at line 151 observed exit 37 before the fix and verified exit 0 after it for both unread-only forms with complete discovery and truncated history. The advisor''s withdrawn-message exemption applies.
-
-
-    The two unread-only forms share the projection rule and use the same truncated-history evidence as the notice. I checked empty views, read-tail selection, and unavailable snapshot or receipt/delivery evidence. Unknown evidence cannot qualify for the new success path. The change adds no parsing or authority routing. The structural conflict preserves each parent''s independent fixture entries, with no conflict markers or duplicate keys.
-
+    The two unread-only forms share the projection rule and use the same truncated-history evidence as the notice. I checked empty views, read-tail selection, and unavailable snapshot or receipt/delivery evidence. Unknown evidence cannot qualify for the new success path. The change adds no parsing or authority routing. The structural conflict preserves each parent's independent fixture entries, with no conflict markers or duplicate keys.
 
     The fixed process run passed 2 tests. The CI source-guard run passed 56 tests, the gate-path and command-registry run passed 75 including the help snapshot, and all 48 fast gates passed. Formatting, the 371-test ratchet manifest, and 7 structural-selector tests passed. The portable skill mirror is read-only in the seat, so both template targets passed in a writable scratch checkout. Host publication and exact-head CI evidence follow the native seat exit.
-
-    '
-  created_at: 2026-12-08 02:04:33.213470+00:00
-  modified_at: 2026-12-08 02:04:33.213470+00:00
+  created_at: 2026-12-08T02:04:33.213470Z
+  modified_at: 2026-12-08T02:04:33.213470Z
   session_id: 01a2534a628e
   harness_version: codex-cli 0.167.0
 - id: 01a25376-e7de-7761-8098-9e5bf49a5f4f
   author: lane-recovery
   content: 'Lane exit evidence: retained branch `bug-2892-partial-read` at head `596dc85fe4a4959e73014557ce0742bd0b0a8683`.'
-  created_at: 2026-12-08 02:23:51.262396+00:00
-  modified_at: 2026-12-08 02:23:51.262396+00:00
+  created_at: 2026-12-08T02:23:51.262396Z
+  modified_at: 2026-12-08T02:23:51.262396Z
   session_id: 01a2534a628e
 - id: 01a2537d-71c3-71b0-ad8c-4bf8b5f8e039
   author: joe
-  content: 'ADVISOR RULING (advisor seat, 2026-12-07 19:35 MST) for #5403 at 596dc85fe4a: it lands after green full CI on the operator ruling of 2026-12-07 06:09, **not on a review approval**. The review at this head asks for changes. The PR deletes nothing and controls no permissions.
-
+  content: |-
+    ADVISOR RULING (advisor seat, 2026-12-07 19:35 MST) for #5403 at 596dc85fe4a: it lands after green full CI on the operator ruling of 2026-12-07 06:09, **not on a review approval**. The review at this head asks for changes. The PR deletes nothing and controls no permissions.
 
     The only finding: a plain `aida mailbox inbox` that shows nothing exits 37 when only archived mail was cut off; main exits 0. It is minor:
-
-    - The plain view also shows recently read mail. When older history is cut off, the program doesn''t know whether only archived mail is missing, and my ruling of 18:25 says: if it is unknown, exit 37.
-
+    - The plain view also shows recently read mail. When older history is cut off, the program doesn't know whether only archived mail is missing, and my ruling of 18:25 says: if it is unknown, exit 37.
     - No mail is lost or marked wrongly. The output already says that the view is partial, as on main.
-
     - I searched the code, scripts and templates for callers: none reads the exit code of this command. `--unread`, which the seats use, exits 0 in this case.
 
-
-    It stays a note on BUG-2892: exit 0 for the plain view when everything that was cut off is known to be archived.'
-  created_at: 2026-12-08 02:30:59.516611+00:00
-  modified_at: 2026-12-08 02:30:59.516611+00:00
+    It stays a note on BUG-2892: exit 0 for the plain view when everything that was cut off is known to be archived.
+  created_at: 2026-12-08T02:30:59.516611Z
+  modified_at: 2026-12-08T02:30:59.516611Z
   session_id: 01a25372-48bb-7143-a737-3e2f382ed60e
   harness_version: 2.1.339 (Claude Code)
 - id: 01a2539c-3163-73c1-aa8a-523afc35fa46
   author: lane-recovery
   content: Reference merge `5972c88985deec114c5b8657015efd25345f0810` left unfinished work with no lease or open PR; returned to Approved.
-  created_at: 2026-12-08 03:04:34.915653+00:00
-  modified_at: 2026-12-08 03:04:34.915653+00:00
+  created_at: 2026-12-08T03:04:34.915653Z
+  modified_at: 2026-12-08T03:04:34.915653Z
 - id: 01a2539c-5774-7631-880e-4a9b2e60a985
   author: lane-recovery
   content: Reference merge `5972c88985deec114c5b8657015efd25345f0810` left unfinished work with no lease or open PR; returned to Approved.
-  created_at: 2026-12-08 03:04:44.660639+00:00
-  modified_at: 2026-12-08 03:04:44.660639+00:00
+  created_at: 2026-12-08T03:04:44.660639Z
+  modified_at: 2026-12-08T03:04:44.660639Z
+- id: 01a2539e-0212-7e01-afcf-62d03f42a1fb
+  author: joe
+  content: 'ADVISOR SIGNOFF (advisor seat, 2026-12-07 20:10 MST) for slice 1c: brief-BUG-2892-s1c.md, sha256 5b7422c5b6da. Codex, base main, at most 200 changed lines, (Refs BUG-2892). The four choices beyond point d of 15:45 are accepted: (a) only messages without any sign of having been read; mail covered by a legacy watermark stays out. (b) Also with --unread and --peek, not with --archived or --all. (c) At most 20 lines, newest first, then ''and M more''. (d) The exit codes do not change. Normal independent review after publish; marking any message of the group as read blocks. Slice 1d, after 1c is published: the notice that names the place and the limit (AC2), and exit 0 for the plain view when everything that was cut off is known to be archived.'
+  created_at: 2026-12-08T03:06:33.668363764Z
+  modified_at: 2026-12-08T03:06:33.668363764Z
+  session_id: 01a25372-48bb-7143-a737-3e2f382ed60e
+  harness_version: 2.1.339 (Claude Code)
 history:
 - id: 01a25158-8e13-79b2-b861-9e3ccfb406f1
   author: joe
-  timestamp: 2026-12-07 16:31:27.763289+00:00
+  timestamp: 2026-12-07T16:31:27.763289Z
   session_id: 01a25155-03c5-7b83-8c7c-fb759cd63979
   harness_version: 2.1.337 (Claude Code)
   changes:
@@ -585,14 +468,14 @@ history:
     new_value: Approved
 - id: 01a2517b-ff9b-7933-a3c5-791380eac206
   author: aida-session-start
-  timestamp: 2026-12-07 17:10:10.587689+00:00
+  timestamp: 2026-12-07T17:10:10.587689Z
   changes:
   - field_name: status
     old_value: Approved
     new_value: InProgress
 - id: 01a25180-9a80-71f2-af07-3ed31c1df121
   author: dirtlab
-  timestamp: 2026-12-07 17:15:12.384112+00:00
+  timestamp: 2026-12-07T17:15:12.384112Z
   session_id: 01a2517af6bb
   harness_version: codex-cli 0.167.0
   changes:
@@ -601,7 +484,7 @@ history:
     new_value: NeedsAttention
 - id: 01a25192-ea43-7402-af80-c220c7bba055
   author: joe
-  timestamp: 2026-12-07 17:35:12.451727+00:00
+  timestamp: 2026-12-07T17:35:12.451727Z
   session_id: 01a2517c-f76f-7440-95ef-b441586f0d16
   harness_version: 2.1.337 (Claude Code)
   changes:
@@ -610,14 +493,14 @@ history:
     new_value: Approved
 - id: 01a251aa-b51b-7c52-8413-5d6cfe364ee5
   author: aida-session-start
-  timestamp: 2026-12-07 18:01:11.707922+00:00
+  timestamp: 2026-12-07T18:01:11.707922Z
   changes:
   - field_name: status
     old_value: Approved
     new_value: InProgress
 - id: 01a252d4-a560-72c1-bdba-61c94fdb7aee
   author: lane-recovery
-  timestamp: 2026-12-07 23:26:37.408156+00:00
+  timestamp: 2026-12-07T23:26:37.408156Z
   session_id: 01a2529e-3ec3-7bf0-b614-5eefb8583019
   harness_version: 2.1.339 (Claude Code)
   changes:
@@ -626,14 +509,14 @@ history:
     new_value: Approved
 - id: 01a252ef-b8e4-7230-99bf-b85d31c25c0b
   author: aida-session-start
-  timestamp: 2026-12-07 23:56:11.876468+00:00
+  timestamp: 2026-12-07T23:56:11.876468Z
   changes:
   - field_name: status
     old_value: Approved
     new_value: InProgress
 - id: 01a25339-8b98-7312-b6da-45022cadecfe
   author: joe
-  timestamp: 2026-12-08 01:16:49.944889+00:00
+  timestamp: 2026-12-08T01:16:49.944889Z
   session_id: 01a25334-a0fc-70f3-b362-b2185fd5e1e9
   harness_version: 2.1.339 (Claude Code)
   changes:
@@ -642,21 +525,21 @@ history:
     new_value: Approved
 - id: 01a2534a-b098-7c23-afe7-fe40d5d3cf3d
   author: aida-session-start
-  timestamp: 2026-12-08 01:35:33.528963+00:00
+  timestamp: 2026-12-08T01:35:33.528963Z
   changes:
   - field_name: status
     old_value: Approved
     new_value: InProgress
 - id: 01a2539c-3163-73c1-aa8a-52443d339e87
   author: lane-recovery
-  timestamp: 2026-12-08 03:04:34.915667+00:00
+  timestamp: 2026-12-08T03:04:34.915667Z
   changes:
   - field_name: status
     old_value: InProgress
     new_value: Approved
 - id: 01a2539c-5774-7631-880e-4aa14f6c34a6
   author: lane-recovery
-  timestamp: 2026-12-08 03:04:44.660657+00:00
+  timestamp: 2026-12-08T03:04:44.660657Z
   changes:
   - field_name: status
     old_value: InProgress
