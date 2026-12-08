@@ -15,7 +15,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T04:34:50.446214143Z
-modified_at: 2026-12-08T18:55:07.963478059Z
+modified_at: 2026-12-08T18:55:11.785488361Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:5b6ee406
@@ -733,6 +733,24 @@ comments:
   content: 'Advisor ruling: Fix round of #5491: follow the ADVISOR RULING of 2026-12-08 12:00 MST on TASK-4264. At most 500 changed lines for the whole PR.'
   created_at: 2026-12-08T18:54:56.526237422Z
   modified_at: 2026-12-08T18:54:56.526237422Z
+  session_id: 01a256a0-a452-71d2-a679-c6ef6369bd94
+  harness_version: 2.1.339 (Claude Code)
+- id: 01a25702-80b7-7d42-a3d1-e6129aea58f1
+  author: joe
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (PR #5491):
+    Verdict: CHANGES REQUESTED
+    Reviewed commit: 26de0f571a32
+    Recorded: 2026-12-08T18:32:34.261574731+00:00
+    Findings:
+    1. Drain loses possible-send history across a phase retry. The A2 signoff says that a possible landing is never reported as though nothing happened. Enable one transient phase retry, have the first merge request lose its response, and keep the base unreadable. The first driver invocation returns a Failed/tool-exit after a possible send. The merge loop in auto_complete.rs:4834 then invokes the driver again, and the admission failure at phase_driver_trait.rs:2812–2822 says 'No merge request was sent. Try again.' even though the same drain phase already sent one. Pinned main 9555b11c2b4473aabea901a596254aedf5083de5 kept the generic failure in this sequence and gave no false assurance. Carry possible-send history across phase retries or qualify the advice to preserve the earlier uncertainty. Exercise the whole merge phase with the existing lost-response fixture adapted to Drain.
+    2. A failed admission metadata read can trigger an automatic conflict rebase before Drain checks merge approval. With ci_auto_fix enabled, let the first metadata read fail with a diagnostic containing 'merge conflict' and subsequent reads recover. The new early failure at phase_driver_trait.rs:2812–2822 puts the forge read diagnostic into the reason consumed by auto_complete.rs:4823, which dispatches the conflict-rebase path without a merge attempt. Pinned main 9555b11c2b4473aabea901a596254aedf5083de5 discarded that admission diagnostic, then ran its ordinary approval and merge checks when the later reads recovered. Keep the read diagnostic visible while restricting conflict recovery to an actual merge conflict.
+    3. Drain’s new pre-send final-read handling at phase_driver_trait.rs:2990–2993 has no caller-level coverage. The Drain fixture at real_phase_driver_wiring_tests.rs:3635 forces admission failure, while the recording-forge test stops at the shared boundary. Routing a failed final read back to pinned main 9555b11c2b4473aabea901a596254aedf5083de5’s generic classifier would leave those assertions intact and lose the promised retry diagnostic. Drive Drain with successful admission and approval and fail the read under the landing claim. Assert the retry diagnostic and zero merge requests.
+    4. Release has an independent empty-base admission gate at upgrade_release.rs:1580–1583. Every Release fixture case at real_phase_driver_wiring_tests.rs:3732 uses a failed CLI call for unavailable metadata. The shared whitespace test never invokes Release admission. Removing Release’s trim/empty guard would leave those tests intact and restore pinned main 9555b11c2b4473aabea901a596254aedf5083de5’s fallback on an empty successful read. Add a successful metadata response with an empty or whitespace-only base and assert refusal before CI and zero merge requests.
+    5. The A2 signoff says 'an empty base at the merge counts as unavailable, also for Ship and the train.' The changed validation at landing_merge.rs:266 applies to land(Attempt). Production Train uses pr_train.rs:4726 and VerifiedTrainMerge::enforce at pr_train_verified.rs:136. After a valid proof refresh, let the final metadata response keep the tested head but omit the base. The final check examines only the head and can reach the transport. An error from that same read would stop it. Pinned main 9555b11c2b4473aabea901a596254aedf5083de5 has the same behavior. The test that loops over Caller::Train covers the shared-boundary path only. Cover the real per-attempt Train read when wiring in the empty-base refusal.
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-12-08T18:55:11.543982905Z
+  modified_at: 2026-12-08T18:55:11.543982905Z
   session_id: 01a256a0-a452-71d2-a679-c6ef6369bd94
   harness_version: 2.1.339 (Claude Code)
 history:
