@@ -241,18 +241,20 @@ function wire() {{\n{handlers}\n}}
         script = re.search(r"<script>([\s\S]*?)</script>", HTML_PATH.read_text(encoding="utf-8")).group(1)
         fn = lambda n, a=False: re.search(rf"{'async ' if a else ''}function {n}\([^)]*\)\s*\{{[\s\S]*?\n\}}", script).group(0)
         js = "\n".join([
-            'let prCommentModalInstance = 0, modalOpen = false, lastBody = "";',
-            'const PR_COMMENT_MODAL_TITLE = "PR comment preview", bodies = [], copied = [], handlers = {};',
+            'let prCommentModalInstance = 0, modalOpen = false, lastBody = "", failNext = false;',
+            'const PR_COMMENT_MODAL_TITLE = "PR comment preview", bodies = [], copied = [], toasts = [], handlers = {};',
             'const cbOutdated = { checked: false, addEventListener: (_, h) => { handlers.outdated = h; } }, copyBtn = { disabled: false, addEventListener: (_, h) => { handlers.copy = h; } }, dummy = () => ({ textContent: "", addEventListener() {} });',
             'Object.defineProperty(global, "navigator", { value: { clipboard: { writeText: async t => { copied.push(t); } } }, configurable: true });',
             'global.document = { getElementById: id => id === "pubIncludeOutdatedLc" ? cbOutdated : id === "mCopyPrComment" ? copyBtn : id === "modalBackdrop" ? { classList: { contains: () => modalOpen } } : id === "modalTitle" ? { textContent: modalOpen ? PR_COMMENT_MODAL_TITLE : "" } : dummy(), querySelectorAll: () => [] };',
-            'async function apiJson(m, u, b) { if (m !== "POST" || u !== "/api/pr-comment-preview") throw new Error(m + " " + u); bodies.push(b); return { markdown: "md-" + bodies.length, markdown_bytes: 4, max_bytes: 60000, truncated: false, finding_count: 0, waiver_count: 0, line_comment_count: b.include_outdated_line_comments ? 3 : 1, outdated_line_comment_count: 2, finding_options: [] }; }',
-            'function openModal(t, b) { modalOpen = true; lastBody = b; } function closeModal() { modalOpen = false; } function showToast() {}',
+            'async function apiJson(m, u, b) { if (m !== "POST" || u !== "/api/pr-comment-preview") throw new Error(m + " " + u); if (failNext) { failNext = false; throw new Error("the active report changed while building the preview; open the preview again"); } bodies.push(b); return { markdown: "md-" + bodies.length, markdown_bytes: 4, max_bytes: 60000, truncated: false, finding_count: 0, waiver_count: 0, line_comment_count: b.include_outdated_line_comments ? 3 : 1, outdated_line_comment_count: 2, finding_options: [] }; }',
+            'function openModal(t, b, f) { modalOpen = true; lastBody = b; copyBtn.disabled = String(f || "").includes("disabled"); } function closeModal() { modalOpen = false; } function showToast(m, _, err) { toasts.push({ m, err: !!err }); }',
             fn("escapeHtml"), fn("openPrCommentModal", True),
-            '(async () => { await openPrCommentModal(); if (bodies[0].include_outdated_line_comments !== false || !lastBody.includes("Include outdated line comments (2)") || !lastBody.includes("1 line comment")) throw new Error("init");',
-            '  cbOutdated.checked = true; handlers.outdated(); await new Promise(r => setTimeout(r, 0));',
-            '  if (bodies.length !== 2 || bodies[1].include_outdated_line_comments !== true || !lastBody.includes("3 line comments")) throw new Error("toggle");',
-            '  await handlers.copy(); if (copied.length !== 1 || copied[0] !== "md-2") throw new Error("copy"); console.log("PASS"); })().catch(e => { console.error(e); process.exit(1); });',
+            '(async () => { failNext = true; await openPrCommentModal(); if (modalOpen || !toasts.some(t => t.err && t.m.includes("open the preview again"))) throw new Error("409 init");',
+            '  await openPrCommentModal(); if (!modalOpen || copyBtn.disabled || bodies[0].include_outdated_line_comments !== false || !lastBody.includes("Include outdated line comments (2)") || !lastBody.includes("1 line comment")) throw new Error("reopen");',
+            '  failNext = true; cbOutdated.checked = true; handlers.outdated(); await new Promise(r => setTimeout(r, 0)); if (!copyBtn.disabled || !lastBody.includes("open the preview again")) throw new Error("409 toggle");',
+            '  await openPrCommentModal(); if (copyBtn.disabled) throw new Error("reopen2"); cbOutdated.checked = true; handlers.outdated(); await new Promise(r => setTimeout(r, 0));',
+            '  if (bodies[bodies.length - 1].include_outdated_line_comments !== true || !lastBody.includes("3 line comments")) throw new Error("toggle");',
+            '  await handlers.copy(); if (copied.length !== 1 || copied[0] !== "md-3") throw new Error("copy"); console.log("PASS"); })().catch(e => { console.error(e); process.exit(1); });',
         ])
         proc = subprocess.run(["node", "-e", js], capture_output=True, text=True, check=False)
         self.assertEqual(proc.returncode, 0, f"{proc.stdout}\n{proc.stderr}")
