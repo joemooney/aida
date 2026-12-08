@@ -16,7 +16,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-08T16:56:31.909770975Z
-modified_at: 2026-12-08T18:08:59.608978225Z
+modified_at: 2026-12-08T18:54:51.438709269Z
 req_type: Task
 relationships:
 - rel_type: Child
@@ -30,6 +30,28 @@ comments:
   modified_at: 2026-12-08T17:03:17.210780296Z
   session_id: 01a2565e-ea6e-7fa3-8b0a-4ff5e6d59b39
   harness_version: 2.1.339 (Claude Code)
+- id: 01a25702-3284-79d0-8161-16097a817a25
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: fb275460dfae1706df13982dfedcefef7486d3ff and the pending native-seat diff. Checked the origin/main merge-base diff, the diff against HEAD, and the untracked-file list. The pending task delta is 438 changed lines across nine files, with no untracked additions.
+
+    AC1: [evidence: behavioral-test] The two real default trait methods refuse a missing committed config blob with Git's reason (aida-cli-lib/src/tests/dev_build_tests.rs:3028 and :3036). The pipeline test covers the refusal before any build and cleanup after staging even with --allow-dirty (line 3046). The real and fake comparison evidence test covers a required-check read failure on both CI inputs (aida-cli-lib/src/tests/promotion_failures_tests.rs:956).
+
+    AC2: [evidence: behavioral-test] The recovery test verifies both build-only entry paths, one provisional warning, a successful provisional swap, and rollback with the blob still missing (aida-cli-lib/src/tests/dev_build_tests.rs:3073). The existing staged-commit guard tests stay in the validation set.
+
+    AC3: [evidence: behavioral-test] Absent and malformed config select clean-main (aida-cli-lib/src/tests/dev_build_tests.rs:3102). The neighboring TASK-HOME-2159 merge tests cover the parse warning and defaults in a repository without a local conventional default.
+
+    AC4: [evidence: behavioral-test] The final merge recheck refuses a missing origin/main commit ahead of a readable origin/master, selects master when main is absent with and without GIT_TRACE, and keeps conventional fallback for direct origin/HEAD and a symbolic target outside refs/remotes/origin (aida-cli-lib/src/gate/tests/story_2897_final_recheck_tests.rs:348, :364, :384).
+
+    Probes in rubric order. (1) Both consumers share load_for_merge, check the same exact ref names in the same order, and read config at the pinned commit. (2) The TOML parser keeps its handling of quotes, inline comments, and malformed input, and the absence probe interprets Git status, output, and stderr together. (3) An origin/HEAD target wins when it resolves. In the conventional list, proven absence advances to the next ref and a present unresolved name stops selection. (4) Missing blob and commit objects, dangling symbolic refs, a branch below the probed name, direct origin/HEAD, and trace noise have fixture coverage. (5) Normal promotion policy errors refuse at preflight and before the swap. Provisional promotion retains its existing authority and staged-commit checks, and the rollback gate is independent of the policy. Existing refusal tests remain enabled. Match and parse decisions still use the existing loader rules, and inherited Git settings beyond the trace suppression remain in S5.
+
+    The three negative controls returned the expected legacy values of CleanMain, None, and Ok(()) and each failed its intended assertion. The first neighboring run caught a changed headline for a proven new CI failure. The corrected code retains the headline for that case and reports an unusable comparison's reason directly. The final combined run passed 251 tests, including the nine task regressions and the two guard suites. Formatting, the 376-test manifest check, and seven structural tests passed on the final diff. The fast source gate passed before the diagnostic fix and is being rerun on the final diff. Hosted CI and independent review follow publication.
+  created_at: 2026-12-08T18:54:51.438709269Z
+  modified_at: 2026-12-08T18:54:51.438709269Z
+  session_id: 01a256d7e623
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a25697-5202-7431-a7ae-c69847e2dbf9
   author: joe
