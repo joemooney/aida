@@ -21,6 +21,7 @@ use anyhow::{bail, Context, Result};
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeSet;
 use std::path::Path;
+use std::process::Command;
 
 /// An action a human gate can keep human.
 // trace:STORY-1700 | ai:claude
@@ -205,20 +206,62 @@ pub(crate) fn union(committed: GateLayer, operator: GateLayer) -> HumanGates {
 pub(crate) const COMMITTED_REF: &str = "refs/remotes/origin/main";
 const CONFIG_PATH: &str = ".aida/config.toml";
 
+/// Reads of the committed gates use the project root and the builder's own Git
+/// settings. The diff of a held PR does not use this yet.
+// trace:BUG-2841 | ai:codex
+pub(in crate::gate) fn gate_git_command(root: &Path) -> Command {
+    let mut cmd = aida_core::git_ops::host_git_command(root);
+    scrub_inherited_git_env(&mut cmd);
+    cmd.env("GIT_TERMINAL_PROMPT", "0");
+    cmd.env("GIT_NO_REPLACE_OBJECTS", "1");
+    cmd
+}
+
+fn scrub_inherited_git_env(cmd: &mut Command) {
+    // Keep fetch limits. Git verifies fetched objects against their hashes.
+    for (key, _) in aida_core::exec_context::Environment::capture().to_pairs() {
+        if key.as_encoded_bytes().starts_with(b"GIT_")
+            && !matches!(
+                key.as_encoded_bytes(),
+                b"GIT_ALLOW_PROTOCOL" | b"GIT_NO_LAZY_FETCH" | b"GIT_PROTOCOL_FROM_USER"
+            )
+            && !cmd.get_envs().any(|(name, _)| name == key)
+        {
+            cmd.env_remove(key);
+        }
+    }
+}
+
+fn git_stderr_suffix(stderr: &[u8]) -> String {
+    let stderr = String::from_utf8_lossy(stderr);
+    let stderr = stderr.trim();
+    if stderr.is_empty() {
+        String::new()
+    } else {
+        format!(": {stderr}")
+    }
+}
+
 // trace:BUG-2841 | ai:codex
 pub(crate) fn committed_tip(project_root: &Path) -> Result<String> {
-    let mut cmd = aida_core::git_ops::host_git_command(project_root);
+    let mut cmd = gate_git_command(project_root);
     cmd.args(["show-ref", "--verify", "--hash", "--", COMMITTED_REF]);
     let found = crate::gate::kernel_deps::local_output(cmd).context("git failed to run")?;
     if !found.status.success() {
-        bail!("no origin/main ref to read the committed gate layer from");
+        bail!(
+            "no origin/main ref to read the committed gate layer from{}",
+            git_stderr_suffix(&found.stderr)
+        );
     }
     let commit = std::str::from_utf8(&found.stdout)?.trim_end_matches('\n');
-    let mut cmd = aida_core::git_ops::host_git_command(project_root);
+    let mut cmd = gate_git_command(project_root);
     cmd.args(["cat-file", "-t", commit]);
     let object = crate::gate::kernel_deps::local_output(cmd).context("git failed to run")?;
     if !object.status.success() || object.stdout != b"commit\n" {
-        bail!("origin/main does not name an available commit");
+        bail!(
+            "origin/main does not name an available commit{}",
+            git_stderr_suffix(&object.stderr)
+        );
     }
     Ok(commit.to_owned())
 }
@@ -232,7 +275,7 @@ pub(crate) fn committed_layer(project_root: &Path) -> Result<GateLayer> {
 
 // trace:TASK-3653 | ai:codex
 fn committed_layer_at(project_root: &Path, revision: &str) -> Result<GateLayer> {
-    let mut cmd = aida_core::git_ops::host_git_command(project_root);
+    let mut cmd = gate_git_command(project_root);
     cmd.args(["ls-tree", "--name-only", revision, "--", CONFIG_PATH]);
     let listed = crate::gate::kernel_deps::local_output(cmd).context("git failed to run")?;
     if !listed.status.success() {
@@ -244,8 +287,19 @@ fn committed_layer_at(project_root: &Path, revision: &str) -> Result<GateLayer> 
     if String::from_utf8_lossy(&listed.stdout).trim().is_empty() {
         return Ok(GateLayer::default());
     }
-    let text = crate::history::git_show_blob(project_root, revision, CONFIG_PATH)?;
-    parse_layer(&text, &format!("{revision}:{CONFIG_PATH}"))
+    let blob = format!("{revision}:{CONFIG_PATH}");
+    let mut cmd = gate_git_command(project_root);
+    cmd.args(["show", &blob]);
+    let out = crate::forge_lookup::deadline_output(cmd, std::process::Command::output)
+        .with_context(|| format!("failed to run git in {}", project_root.display()))?;
+    if !out.status.success() {
+        bail!(
+            "git show {blob} failed: {}",
+            String::from_utf8_lossy(&out.stderr).trim()
+        );
+    }
+    let text = String::from_utf8_lossy(&out.stdout);
+    parse_layer(&text, &blob)
 }
 
 /// The operator layer: `~/.aida/config.toml`; absent = empty.
@@ -390,12 +444,15 @@ pub(crate) fn load_human_gates(project_root: &Path) -> Result<HumanGates> {
 
 // trace:TASK-3653 | ai:codex
 pub(crate) fn load_human_gates_at(repo: &Path, tip: &str) -> Result<HumanGates> {
-    let mut cmd = aida_core::git_ops::host_git_command(repo);
+    let mut cmd = gate_git_command(repo);
     cmd.args(["rev-parse", "--verify", "--quiet"])
         .arg(format!("{tip}^{{commit}}"));
     let has_ref = crate::gate::kernel_deps::local_output(cmd).context("git failed to run")?;
     if !has_ref.status.success() {
-        bail!("no {tip} ref to read the committed gate layer from");
+        bail!(
+            "no {tip} ref to read the committed gate layer from{}",
+            git_stderr_suffix(&has_ref.stderr)
+        );
     }
     human_gates_from_commit(repo, tip)
 }
