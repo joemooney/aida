@@ -14,12 +14,12 @@ description: |
   4. Tests: a removal that fails for a reason other than mail stops the launch (on main it continues); an already-gone worktree doesn't.
 
   Limits: at most 120 changed lines; gate/ code, so FLOOR review. Discarding uncommitted changes in reviewer worktrees stays as it is (advisor's answer on the sketch).
-status: Approved
+status: Completed
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T22:07:31.534330947Z
-modified_at: 2026-12-08T23:47:41.236467011Z
+modified_at: 2026-12-08T23:49:55.317509499Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:099c4581
@@ -162,9 +162,21 @@ history:
   - field_name: status
     old_value: InProgress
     new_value: Approved
+- id: 01a25810-55f5-7f41-a95f-3ddaa8e8e3c5
+  author: joe
+  timestamp: 2026-12-08T23:49:55.317505624Z
+  session_id: 01a257dd-0ceb-7ca2-8269-1319713a95fb
+  harness_version: 2.1.340 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: Approved
+    new_value: Completed
 filed_at:
   code_sha: ccd40f136b6e8f74f034f6866ad857a96a625d19
   branch: main
   dirty: false
   aida_version: 0.17.0
   aida_build_sha: ccd40f136b
+implementation_info:
+  implemented: false
+  completed_at: 2026-12-08T23:49:55.094758220Z
