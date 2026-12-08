@@ -27,7 +27,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-08T02:00:11.756871193Z
-modified_at: 2026-12-08T11:07:48.920697183Z
+modified_at: 2026-12-08T11:54:05.165859271Z
 req_type: Bug
 tags:
 - coordination
@@ -462,6 +462,19 @@ comments:
   created_at: 2026-12-08T11:07:48.920697183Z
   modified_at: 2026-12-08T11:07:48.920697183Z
   session_id: 01a25540-4d9f-7330-b34d-9e9aea8d609f
+  harness_version: 2.1.339 (Claude Code)
+- id: 01a25580-f8a6-7992-8029-5c3ff4bf565f
+  author: joe
+  content: |
+    PRODUCT (2026-12-08 04:55 MST): the claim that the refused start of 04:03 left behind is cleared.
+    - Claim 082d0fa6-7218-4df9-b686-b41f0709ed2a on dell1, lease 01a2555129b3. It expired at 04:31:52.
+    - Checked directly before clearing: the claim was unchanged since 04:04, its creator process 2978625 was gone, and there was no session record, seat folder or lane for this bug.
+    - Cleared by hand at 04:53 with `aida doctor heal stale-leases --id shared-082d0fa6-7218-4df9-b686-b41f0709ed2a --yes`, only this claim. Nothing had removed it by itself in the 21 minutes after it expired.
+    - Two earlier attempts at 04:37 were refused: one timed out on the store write lock, one found uncommitted changes in the store. Neither changed anything.
+    A copy of the claim is in ~/salvage/claims-20261207/BUG-2897-0404.toml on dell1. The origin check can start now. The three-day count has not started.
+  created_at: 2026-12-08T11:54:05.165859271Z
+  modified_at: 2026-12-08T11:54:05.165859271Z
+  session_id: 01a25561-9b76-7661-9529-4220d0dd6a15
   harness_version: 2.1.339 (Claude Code)
 history:
 - id: 01a25391-7800-7741-8d3f-4328ab68e3de
