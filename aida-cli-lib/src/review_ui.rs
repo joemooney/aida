@@ -350,7 +350,7 @@ struct ProjectedLineComment {
     outdated_reason: Option<String>,
 }
 
-#[derive(Debug, Clone, Serialize)]
+#[derive(Debug, Clone, Default, Serialize)]
 struct LineCommentsResponse {
     comments: Vec<ProjectedLineComment>,
     omitted: usize,
@@ -421,6 +421,7 @@ pub(crate) struct WorkbenchState {
     has_active_review: bool,
     active_scope: Option<String>,
     active_sarif_path: PathBuf,
+    line_comments_confined: bool,
     sarif_path_display: String,
     active_sarif_index: usize,
     discovered_sarifs: Vec<DiscoveredSarif>,
@@ -559,6 +560,39 @@ fn summarize_feedback_for_fingerprint(
         approved_by,
         down_tags,
         comments,
+    }
+}
+
+// Check whether a report path stays inside the repository for line-comment sidecars.
+// A symlink inside the project whose target is also inside the project stays allowed
+// under its link name; symlinks escaping the project or pointing into Git metadata fail closed.
+// trace:STORY-b6b1278890774ef993d2ebc327862470-924 | ai:antigravity
+fn is_confined_sarif_path(root: &Path, path: &Path) -> bool {
+    use rustix::fs::{openat, Mode, OFlags};
+    let Ok(dir) = crate::review_prepare::open_confined_output_dir(root, path) else {
+        return false;
+    };
+    let (Ok(()), Some(name)) = (dir.verify_confined(), path.file_name()) else {
+        return false;
+    };
+    let fl = OFlags::RDONLY | OFlags::NOFOLLOW | OFlags::NONBLOCK | OFlags::CLOEXEC;
+    match openat(&dir, name, fl, Mode::empty()) {
+        Ok(fd) => std::fs::File::from(fd)
+            .metadata()
+            .is_ok_and(|m| m.file_type().is_file()),
+        Err(rustix::io::Errno::NOENT) => true,
+        Err(rustix::io::Errno::LOOP) => {
+            let (Ok(c_root), Ok(c_tgt)) = (root.canonicalize(), path.canonicalize()) else {
+                return false;
+            };
+            let Ok(rel) = c_tgt.strip_prefix(&c_root) else {
+                return false;
+            };
+            c_tgt.metadata().is_ok_and(|m| m.is_file())
+                && crate::review_prepare::open_confined_output_dir(&c_root, rel)
+                    .is_ok_and(|d| d.verify_confined().is_ok())
+        }
+        Err(_) => false,
     }
 }
 
@@ -1031,18 +1065,29 @@ impl WorkbenchState {
     }
 
     pub(crate) fn load(args: &ReviewUiArgs) -> Result<Self> {
-        let project_root = find_project_root()?;
+        let root = find_project_root()?;
+        Self::load_in(args, root.clone(), std::env::current_dir().unwrap_or(root))
+    }
+
+    // Resolve the report path once at load time so report, exclusions, and line comments agree.
+    // trace:STORY-b6b1278890774ef993d2ebc327862470-924 | ai:antigravity
+    fn load_in(args: &ReviewUiArgs, project_root: PathBuf, cwd: PathBuf) -> Result<Self> {
         let parent_env = Environment::capture().to_pairs();
+        let resolved_explicit = args.sarif.as_deref().map(|p| {
+            if p.is_absolute() {
+                p.into()
+            } else {
+                cwd.join(p)
+            }
+        });
         let discovered_sarifs = discover_sarif_files(
             &project_root,
-            args.sarif.as_deref(),
+            resolved_explicit.as_deref(),
             args.sarif_dir.as_deref(),
             &parent_env,
         );
-        let active_path_opt = match &args.sarif {
-            Some(p) => Some(p.clone()),
-            None => discovered_sarifs.first().map(|d| d.path.clone()),
-        };
+        let active_path_opt =
+            resolved_explicit.or_else(|| discovered_sarifs.first().map(|d| d.path.clone()));
 
         let git_ref = args.git_ref.as_deref().unwrap_or("HEAD").to_string();
         let remote = args
@@ -1115,6 +1160,8 @@ impl WorkbenchState {
             .unwrap_or("repository")
             .to_string();
 
+        let line_comments_confined =
+            has_active_review && is_confined_sarif_path(&project_root, &active_sarif_path);
         let mut state = Self {
             project_root,
             repo_name,
@@ -1125,6 +1172,7 @@ impl WorkbenchState {
             has_active_review,
             active_scope: None,
             active_sarif_path,
+            line_comments_confined,
             sarif_path_display,
             active_sarif_index: 0,
             discovered_sarifs,
@@ -1215,10 +1263,12 @@ impl WorkbenchState {
             Self::load_sarif_findings(&self.project_root, &self.git_ref, &entry.path, &excludes)?;
         let feedback_events =
             Self::load_feedback_events(&self.project_root, &entry.path, &sarif_doc);
+        let confined = is_confined_sarif_path(&self.project_root, &entry.path);
         self.sarif_doc = sarif_doc;
         self.findings = findings;
         self.feedback_events = feedback_events;
         self.active_sarif_path = entry.path;
+        self.line_comments_confined = confined;
         self.active_sarif_index = index;
         self.sarif_path_display = entry.display_path;
         self.has_active_review = true;
@@ -1599,6 +1649,9 @@ impl WorkbenchState {
     ///   are marked `outdated: true` rather than dropped silently.
     // trace:STORY-b6b1278890774ef993d2ebc327862470-924 | ai:antigravity
     fn project_line_comments(&self) -> LineCommentsResponse {
+        if !self.line_comments_confined {
+            return LineCommentsResponse::default();
+        }
         let loaded = crate::review_line_comments::load_line_comments(
             &self.project_root,
             &self.active_sarif_path,
@@ -1713,6 +1766,14 @@ impl WorkbenchState {
         expected_head: Option<String>,
         lock_timeout: Duration,
     ) -> std::result::Result<LineCommentsResponse, (&'static str, String)> {
+        if !self.line_comments_confined
+            || !is_confined_sarif_path(&self.project_root, &self.active_sarif_path)
+        {
+            return Err((
+                "422 Unprocessable Entity",
+                "line comments require a report inside the project".into(),
+            ));
+        }
         if path.is_empty() || !is_safe_repo_rel_path(&path) {
             return Err(("400 Bad Request", "invalid repository file path".into()));
         }
@@ -2249,6 +2310,7 @@ impl WorkbenchState {
         self.findings = findings;
         self.feedback_events = events;
         self.active_sarif_path = virtual_sarif;
+        self.line_comments_confined = true;
         self.sarif_path_display = format!("{} · {scope_clean}", self.sync_ref);
         self.has_active_review = true;
         self.active_scope = Some(scope_clean);
@@ -7509,5 +7571,114 @@ pub fn discount(price: u64, off: u64) -> u64 {
             )
             .unwrap_err();
         assert_eq!(fc_st, "422 Unprocessable Entity", "{fc_msg}");
+    }
+
+    // trace:STORY-b6b1278890774ef993d2ebc327862470-924 | ai:antigravity
+    #[test]
+    fn story_home924_pr2a1_single_resolved_report_path_and_symlink_confinement() {
+        use std::fs;
+        let tmp = tempfile::tempdir().unwrap();
+        let repo = tmp.path().join("repo");
+        for d in ["src", ".aida", "sub"] {
+            fs::create_dir_all(repo.join(d)).unwrap();
+        }
+        let g = |a: &[&str]| {
+            let mut c = std::process::Command::new("git");
+            let o = c.current_dir(&repo).args(a).output().unwrap();
+            assert!(o.status.success(), "{a:?}");
+            String::from_utf8(o.stdout).unwrap().trim().to_string()
+        };
+        let wr = |p: &str, s: &str| fs::write(repo.join(p), s).unwrap();
+        let ci = |a: &[&str]| {
+            g(a);
+            crate::test_git::commit_fixture(&repo);
+            g(&["rev-parse", "HEAD"])
+        };
+        let ab = |n: u8| {
+            wr("src/a.rs", &format!("fn main() {{\n    let _ = {n};\n}}\n"));
+            wr("src/b.rs", &format!("pub fn f() -> u8 {{\n    {n}\n}}\n"));
+        };
+        g(&["init", "-b", "main", "-q"]);
+        wr(".aida/review-rules.toml", "exclude=[\"src/sec.rs\"]\n");
+        ab(1);
+        let base_r = ci(&["add", "-A"]);
+        g(&["checkout", "-q", "-b", "feat/root"]);
+        ab(2);
+        let head_r = ci(&["add", "src/a.rs", "src/b.rs"]);
+        g(&["checkout", "-q", "-b", "base-sub", "main"]);
+        let ex_sub = "exclude=[\"src/sec.rs\",\"src/b.rs\"]\n";
+        wr(".aida/review-rules.toml", ex_sub);
+        let base_s = ci(&["add", ".aida/review-rules.toml"]);
+        g(&["checkout", "-q", "-b", "feat/sub"]);
+        ab(3);
+        let head_s = ci(&["add", "src/a.rs", "src/b.rs"]);
+        g(&["checkout", "-q", "feat/root"]);
+
+        let mk_s = |b: &str, h: &str| {
+            serde_json::json!({"version":"2.1.0","runs":[{"versionControlProvenance":[{"revisionId":h}],"properties":{"aidaTelemetry":{"merge_base":b}},"results":[]}]}).to_string()
+        };
+        let lc = |id: &str, p: &str, body: &str, h: &str| {
+            serde_json::json!({"id":id,"path":p,"side":"new","line":2,"author":"A","timestamp":"2026-12-07T10:00:00Z","body":body,"head_sha":h}).to_string()
+        };
+        let load = |p: PathBuf, cwd: PathBuf| {
+            let mut a = ReviewUiArgs::default();
+            a.sarif = Some(p);
+            WorkbenchState::load_in(&a, repo.clone(), cwd).unwrap()
+        };
+        let bodies = |s: &WorkbenchState| -> Vec<String> {
+            let cs = s.project_line_comments().comments;
+            cs.into_iter().map(|c| c.body).collect()
+        };
+        let add = |s: &WorkbenchState, b: &str| {
+            let (p, sd, a, d) = ("src/a.rs", "new", Some("A".into()), Duration::from_secs(1));
+            s.add_line_comment(p.into(), sd.into(), 2, b.into(), a, None, None, d)
+        };
+        wr("run.sarif", &mk_s(&base_r, &head_r));
+        wr("sub/run.sarif", &mk_s(&base_s, &head_s));
+        let ra = lc("r1", "src/a.rs", "ROOT-A", &head_r);
+        let rb = lc("r2", "src/b.rs", "ROOT-B", &head_r);
+        let sa = lc("s1", "src/a.rs", "SUB-A", &head_s);
+        let sh = lc("s2", "src/b.rs", "SUB-HID", &head_s);
+        wr("run.sarif.line-comments.jsonl", &format!("{ra}\n{rb}\n"));
+        let sub_lc = format!("{sa}\n{sh}\n");
+        wr("sub/run.sarif.line-comments.jsonl", &sub_lc);
+
+        // 1. Two `run.sarif` files (root vs sub/) with different exclusions never mix comments.
+        let _guard = crate::test_env::AmbientGuard::hermetic_and(&repo, None, &[]);
+        let sub_b = bodies(&load("run.sarif".into(), repo.join("sub")));
+        let root_b = bodies(&load("run.sarif".into(), repo.clone()));
+        assert_eq!(sub_b, vec!["SUB-A"]);
+        assert_eq!(root_b, vec!["ROOT-A", "ROOT-B"]);
+
+        // 2. Inside-project symlink keeps comments under link name and allows saves;
+        //    outside-target symlink and outside report open with 0 comments and refuse saves.
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::symlink;
+            symlink(repo.join("run.sarif"), repo.join("alias.sarif")).unwrap();
+            let a_line = format!("{}\n", lc("a1", "src/a.rs", "ALIAS-OLD", &head_r));
+            wr("alias.sarif.line-comments.jsonl", &a_line);
+            let st_alias = load("alias.sarif".into(), repo.clone());
+            assert_eq!(bodies(&st_alias), vec!["ALIAS-OLD"]);
+            assert_eq!(add(&st_alias, "ALIAS-NEW").unwrap().comments.len(), 2);
+            let disk = fs::read_to_string(repo.join("alias.sarif.line-comments.jsonl")).unwrap();
+            assert!(disk.contains("ALIAS-NEW"));
+
+            let outside = tmp.path().join("outside");
+            fs::create_dir_all(&outside).unwrap();
+            let out_sarif = outside.join("run.sarif");
+            fs::write(&out_sarif, mk_s(&base_r, &head_r)).unwrap();
+            let o_line = format!("{}\n", lc("o1", "src/a.rs", "OUT-NOTE", &head_r));
+            fs::write(outside.join("run.sarif.line-comments.jsonl"), o_line).unwrap();
+            symlink(&out_sarif, repo.join("escape.sarif")).unwrap();
+            let e_line = format!("{}\n", lc("e1", "src/a.rs", "ESC-NOTE", &head_r));
+            wr("escape.sarif.line-comments.jsonl", &e_line);
+            for target in [PathBuf::from("escape.sarif"), out_sarif] {
+                let st_ext = load(target, repo.clone());
+                assert!(st_ext.has_active_review && bodies(&st_ext).is_empty());
+                let (code, _) = add(&st_ext, "no").unwrap_err();
+                assert_eq!(code, "422 Unprocessable Entity");
+            }
+        }
     }
 }
