@@ -2417,6 +2417,7 @@ pub(crate) enum WavePrAction {
     /// Deliberately held for a human/advisor; NOT a defect, NOT parked. The
     /// string is the human-facing reason.
     Hold(String),
+    Skip(String),
     /// Park the spec `NeedsAttention` with this reason and continue the drain
     /// (EPIC-28 punt-and-continue). The PR is left open and untouched.
     Park(String),
@@ -2492,10 +2493,11 @@ pub(crate) fn render_integration_report(rows: &[IntegrationOutcome]) -> String {
         .iter()
         .filter(|r| matches!(r.action, WavePrAction::Hold(_)))
         .count();
-    let parked = rows.len() - merged - held;
+    use WavePrAction::Skip;
+    let skipped = rows.iter().filter(|r| matches!(r.action, Skip(_))).count();
+    let parked = rows.len() - merged - held - skipped;
     let mut s = format!(
-        "\nIntegration (launcher-owned CI wait): {} merged, {} held, {} parked\n",
-        merged, held, parked
+        "\nIntegration (launcher-owned CI wait): {merged} merged, {held} held, {parked} parked, {skipped} skipped\n"
     );
     for row in rows {
         let (glyph, detail) = match (&row.action, row.succeeded) {
@@ -2508,6 +2510,7 @@ pub(crate) fn render_integration_report(rows: &[IntegrationOutcome]) -> String {
                 "the merge call failed — parked for triage".to_string(),
             ),
             (WavePrAction::Hold(why), _) => ("held", why.clone()),
+            (Skip(why), _) => ("skipped this wave, will be tried again", why.clone()),
             (WavePrAction::Park(why), _) => ("PARKED", why.clone()),
         };
         s.push_str(&format!(

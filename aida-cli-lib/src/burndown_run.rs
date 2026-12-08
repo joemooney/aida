@@ -918,7 +918,7 @@ pub(crate) fn integrate_wave_prs(
         let local_review =
             local_wave_review(project_root, pr.number, &pr.spec, forge_head.as_deref());
 
-        let action = burndown::wave_pr_action(&burndown::WavePrFacts {
+        let mut action = burndown::wave_pr_action(&burndown::WavePrFacts {
             supervision_label,
             wait_expired,
             ci,
@@ -928,7 +928,10 @@ pub(crate) fn integrate_wave_prs(
         });
 
         let succeeded = match &action {
-            burndown::WavePrAction::Merge => merge_wave_pr(project_root, pr, &landing_entry),
+            burndown::WavePrAction::Merge => {
+                merge_wave_pr(project_root, pr, &landing_entry, &mut action)
+            }
+            burndown::WavePrAction::Skip(_) => false,
             burndown::WavePrAction::Hold(why) => {
                 println!(
                     "  {} PR-{} held — {}",
@@ -1341,6 +1344,7 @@ pub(crate) fn merge_wave_pr(
     project_root: &std::path::Path,
     pr: &burndown::ResidualPr,
     landing_entry: &crate::gate::landing_merge::Entry,
+    action: &mut burndown::WavePrAction,
 ) -> bool {
     // A standalone implementer stops at an open PR. trace:STORY-1662 | ai:claude
     if let Err(e) = crate::standalone_implementer::refuse_under_marker("burndown merge") {
@@ -1405,8 +1409,15 @@ pub(crate) fn merge_wave_pr(
     // trace:TASK-1244 | ai:claude
     let lease_root = main_worktree_root_from(project_root);
     let forge = forge::forge_for(project_root);
+    // trace:TASK-4264 | ai:codex
     let lease_target =
-        crate::gate::landing_merge::admit_base(project_root, forge.as_ref(), pr.number);
+        match crate::gate::landing_merge::admit_base(project_root, forge.as_ref(), pr.number) {
+            Ok(base) => base,
+            Err(error) => {
+                *action = burndown::WavePrAction::Skip(error.to_string());
+                return false;
+            }
+        };
     let _merge_lease = match crate::merge_lock::acquire(
         &lease_root,
         &lease_target,
@@ -1505,6 +1516,10 @@ pub(crate) fn merge_wave_pr(
                 );
             }
             true
+        }
+        Err(crate::gate::landing_merge::MergeError::Unavailable { error, sent: false }) => {
+            *action = burndown::WavePrAction::Skip(format!("{error:#}"));
+            false
         }
         Err(e) => {
             eprintln!(

@@ -817,6 +817,7 @@ impl Verdict {
 // trace:BUG-1299 | ai:claude
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) struct PhaseFailure {
+    pub(crate) from_merge_request: bool,
     pub(crate) reason: String,
     pub(crate) kind: FailureKind,
     pub(crate) hint_override: Option<String>,
@@ -827,11 +828,7 @@ impl PhaseFailure {
     /// spawned work ran and reported failure. The common case, so it keeps
     /// the terse constructor name.
     pub(crate) fn new(reason: impl Into<String>) -> Self {
-        Self {
-            reason: reason.into(),
-            kind: FailureKind::Failed,
-            hint_override: None,
-        }
+        Self::of(FailureKind::Failed, reason)
     }
 
     /// A failure of a specific [`FailureKind`] — used where the driver can
@@ -843,6 +840,7 @@ impl PhaseFailure {
             reason: reason.into(),
             kind,
             hint_override: None,
+            from_merge_request: false,
         }
     }
 
@@ -4820,11 +4818,13 @@ pub(crate) fn orchestrate_with_resume(
             match driver.merge() {
                 Ok(()) => break,
                 Err(f) => {
-                    if should_attempt_conflict_rebase(
-                        driver.ci_fix_budget(),
-                        conflict_rebase_attempted,
-                        &f.reason,
-                    ) {
+                    if f.from_merge_request
+                        && should_attempt_conflict_rebase(
+                            driver.ci_fix_budget(),
+                            conflict_rebase_attempted,
+                            &f.reason,
+                        )
+                    {
                         conflict_rebase_attempted = true;
                         if driver.attempt_merge_conflict_rebase(&f) {
                             // Rebased clean — retry the merge once.
