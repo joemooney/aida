@@ -8,7 +8,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T23:58:44.224207788Z
-modified_at: 2026-12-08T08:39:34.270454669Z
+modified_at: 2026-12-08T08:46:10.039447178Z
 req_type: Bug
 tags:
 - adoption
@@ -735,6 +735,46 @@ comments:
   created_at: 2026-12-08T08:18:18.293984961Z
   modified_at: 2026-12-08T08:18:18.293984961Z
   session_id: 01a25499-4671-7913-8d76-503f53c28c2a
+  harness_version: 2.1.339 (Claude Code)
+- id: 01a254d4-ed2b-7c40-adca-8071cc19ac40
+  author: joe
+  content: |
+    SKETCH (integration, 2026-12-08, for advisor signoff): trusted_config.rs, the part of BUG-2841 that was set aside on 2026-12-07 23:20. Read at integration d4ab6ff45da. No code yet.
+
+    THE ORDER MATTERS. trusted_config.rs runs plain `git -C <root>` with the caller's environment, so an inherited GIT_DIR makes it read another repository's config. If we only remove those variables, reads that depend on them today (safe.directory from the environment) start to fail. Most callers treat a failed read as "no config" and use the built-in defaults. Some of those defaults are LOOSER than what a project can set. So the callers come first, the environment last.
+
+    A. CALLERS WHERE A FAILED READ LOOSENS SOMETHING
+    1. land_mode::bound_policy (`aida land mode set` and `reconcile`). It fetches and pins the commit, then takes an unreadable or broken config as the defaults and writes the default list of required checks to GitHub's branch protection. A project's own extra checks would be dropped. Its comment says that anything that can't be established refuses; the code does not do that.
+    2. gate/landing_merge.rs, Entry::capture and the last check before a merge (landing_policy::load). If only one of the two reads fails, the policy looks changed and the merge is refused. If both fail, `merger = "advisor"` and review-gated mode are lost. The train is not affected at its last check; it uses load_checked.
+    3. dev_build::green_main_refusal and promote_from: "green-main" and "no-new-failures" become "clean-main", so a red commit can be installed as the live binary. promotion_failures::required falls back to the default check list in the same way.
+    4. codex_tool_env: an unresolved commit is refused, but an unreadable config at a resolved commit counts as "no policy". A project that demands AIDA containment for Codex then gets a launch without it.
+    5. bypass_confirm: a project's demand for confirmation is lost. It only matters if the user has switched the confirmation off for themselves.
+    Our own config sets none of these, so this repository is not affected today, with one exception to check in the brief: which check list GitHub has now compared with the defaults (1).
+
+    B. CALLERS WHERE A FAILED READ IS SAFE (no change)
+    Review blocking classes (everything blocks), review freshness (strict), review after merge (off), the default for an unset mode (no drain), Claude's folder trust (off), the CI wait of a ship (waits), contained vendors (refused as without a policy), deferred findings (stays pending).
+
+    C. NOT DECIDED, to be read for the brief
+    review_publication/admission Hub::load (unreadable = no hub), project_checks (unreadable = no commands), docs_sweep, and the alerts in notify.rs and ci_startup_monitor.rs, which are silently off when the read fails.
+
+    PROPOSED SLICES, each its own PR with (Refs BUG-2841)
+    S1. bound_policy reads with load_checked_at at the commit it has pinned. Unreadable, not parseable or an invalid mode: refuse, nothing changed. No config file at that commit: the defaults, as today. Small, and it guards a live GitHub setting, so it goes first.
+    S2. The merge path (FLOOR, clean review). Only a READ failure refuses: the file exists at the commit or git can't say, and it can't be read. Three things stay as today:
+       - no config file: the defaults;
+       - a config that does not parse: warning and defaults. Otherwise the PR that repairs the config could not land;
+       - a project whose default branch is known only to the forge. `load` finds no local ref there and uses the defaults; load_checked would refuse every merge. The last check already knows that branch's name and has fetched it, so it can read the policy there.
+    S3. Live binary: an unreadable policy means no promotion, with the reason in the output. The build itself succeeds.
+    S4. codex_tool_env: an unreadable config gets the rule that an unresolved commit has today (refused unless the launch is already marked native or none).
+    S5. After S1 to S4: one function in trusted_config.rs builds all its Git commands, with the rules of #5434 (inherited GIT_ variables removed, the three fetch limits kept, GIT_NO_REPLACE_OBJECTS=1, GIT_TERMINAL_PROMPT=0). trusted_config.rs is outside gate/, and the function of #5434 is visible only inside it.
+
+    QUESTIONS
+    Q1. Is the order S1 to S5 right, and may S1 start after #5434 has landed? Recommended: yes.
+    Q2. S2: should a config that does not parse keep today's behaviour? Recommended: yes, because of the repair. The cost is that a broken config on the default branch also loses `merger = "advisor"`.
+    Q3. S5: should gate/ keep its own copy of the function, or may trusted_config.rs move under gate/? Recommended: two copies and a test that compares what they set, because moving the file touches about 30 callers.
+    Q4. bypass_confirm (5): treat an unreadable project config like a broken one (ask for confirmation)? Recommended: yes, together with S4.
+  created_at: 2026-12-08T08:46:10.039447178Z
+  modified_at: 2026-12-08T08:46:10.039447178Z
+  session_id: 01a254b7-1b21-7d62-a66b-ed8cde14d9d7
   harness_version: 2.1.339 (Claude Code)
 history:
 - id: 01a248ba-eb82-73b3-9dbd-7881168c7545
