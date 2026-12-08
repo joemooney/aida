@@ -1,0 +1,30 @@
+id: 01a25701-8590-7d51-8fec-422ff9addee6
+spec_id: BUG-b6b1278890774ef993d2ebc327862470-635
+agreed_id: BUG-2904
+title: 'Review challenger: Retry/bisect malformed Challenger JSON chunks and support Challenger-only resume'
+description: |-
+  ## Problem
+  On large PRs (e.g. 173 changed files taking ~46m across Finder passes), if the Challenger LLM returns malformed verdict JSON for a batch/chunk, `review_challenger` currently leaves the entire batch of findings (e.g. 79 findings) unchallenged with no chunk-level retry/bisect and no way to resume Challenger verification from already-collected Finder output. This drops High-severity verification coverage on mega-PRs and wastes the Finder pass.
+
+  ## Acceptance
+  1. When Challenger output fails strict JSON verdict parsing on a chunk of `N` findings:
+     - Retry that chunk once with an explicit strict-JSON repair reminder (bounded within the existing per-chunk timeout/attempt budget).
+     - If the retry also returns malformed JSON and `N > 1`, bisect the chunk in half (bounded recursion depth, e.g. down to a minimum chunk size of 1–2 findings) so one malformed item never abandons 79 sibling findings.
+  2. Add an explicit `--resume-challenger <finder-json>` (or equivalent) mode on `aida review prepare` that runs Pass-2 Challenger against a previously saved Finder JSON bundle without re-running Pass-1 Finder (preserving exact base/head/exclusion/confinement checks).
+  3. Unit tests cover: (a) malformed JSON chunk recovered on single retry, (b) persistently malformed chunk bisected so valid half is confirmed/refuted while only the failing sub-chunk stays unchallenged, and (c) Challenger-only resume preserving all confinement and exclusion guarantees.
+status: Draft
+priority: High
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-08T18:54:07.248295880Z
+modified_at: 2026-12-08T18:54:07.248295880Z
+req_type: Bug
+tags:
+- area:review-engine
+filed_at:
+  code_sha: 9555b11c2b4473aabea901a596254aedf5083de5
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: 9555b11c2b4
+  vendor: antigravity
