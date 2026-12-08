@@ -17,7 +17,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T04:47:12.378557077Z
-modified_at: 2026-12-08T00:19:52.778424566Z
+modified_at: 2026-12-08T16:59:01.981074883Z
 req_type: Bug
 tags:
 - bridge
@@ -264,6 +264,13 @@ comments:
     A reference merge (commit 4f806610985c, `(Refs BUG-2876)`) landed while this spec was Approved, so it stays open: a reference completes only a spec the implementer marked Done. If the merged work finished it, mark it Done or Completed; otherwise the remaining slices keep it open.
   created_at: 2026-12-08T00:19:52.778415847Z
   modified_at: 2026-12-08T00:19:52.778415847Z
+- id: 01a25698-291f-7a43-951b-3ad1cdb7330d
+  author: joe
+  content: 'ADVISOR SIGNOFF 2026-12-08 10:15 MST: brief-BUG-2876-advice.md, sha256 d53f2b2d5590, is approved with one change: at most 260 changed lines instead of 200, so that no listed test is left out. The typed marker in git_ops.rs only says that git push was started; it changes no decision in other callers. Codex, fresh branch bug-2876-recovery-advice, base main, (Refs BUG-2876). No merge hold; one independent review, then full CI.'
+  created_at: 2026-12-08T16:59:01.981074883Z
+  modified_at: 2026-12-08T16:59:01.981074883Z
+  session_id: 01a2565e-ea6e-7fa3-8b0a-4ff5e6d59b39
+  harness_version: 2.1.339 (Claude Code)
 history:
 - id: 01a24ed8-f36b-72a0-ad7e-a9430075b54f
   author: joe
