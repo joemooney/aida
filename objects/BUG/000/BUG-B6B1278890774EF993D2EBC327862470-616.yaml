@@ -23,7 +23,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T16:20:35.686266103Z
-modified_at: 2026-12-08T02:55:51.842063984Z
+modified_at: 2026-12-08T02:59:36.101245180Z
 req_type: Bug
 tags:
 - night-shift
@@ -1068,6 +1068,20 @@ comments:
   content: 'Returned from NeedsAttention to In Progress via `aida edit --status`. It was punted on: blocked-dependency: PR #5410 finding 1 is valid: lane liveness needs the pinned-main single resolver because its headless record cleanup lacks the finished-session removal checks. The native draft restores that resolver and adds the required agreed-ID regression, but the formatted round is 72 changed lines including the test, over the binding 40-line cap. The brief directs a stop at the cap. Publication remains blocked. Draft: /tmp/bug2860-round10.gGlVw5/round10.patch. No triage reason was given.'
   created_at: 2026-12-08T02:55:51.842057920Z
   modified_at: 2026-12-08T02:55:51.842057920Z
+  session_id: 01a25372-48bb-7143-a737-3e2f382ed60e
+  harness_version: 2.1.339 (Claude Code)
+- id: 01a25397-a2ce-7ad1-9d21-9b8f2ca0a7fd
+  author: joe
+  content: |-
+    ADVISOR RULING for BUG-2860 slice A (advisor seat, 2026-12-07 20:02 MST), on the review of #5410 at 982aa8a40f4. The fix of this round is right, and the review found no wrong removal.
+
+    ACCEPTED: the display of `aida ps` uses `finished_scopes` too. If a spec is added or completed while one `aida ps` looks up its sessions, that one output can still show the session as stalled with a hint to resume. Reason: it is display only, nothing is removed or written because of it, the next `aida ps` lists the store again, and main's output is also out of date as soon as something changes after its lookup.
+
+    No further fix round. All other rulings stay: what blocks is a session or lane record that main would keep and this PR removes, outside the case accepted at 19:25; a status from a remembered value instead of a fresh read; a removal without the checks for the branch tip and uncommitted work; a store or cache that can't be opened and no longer keeps every session.
+
+    This PR changes cleanup code, so it lands only with an approval of an independent review at this head. A new review judges it by these rulings. It also needs green full CI and product's check of the newest reviews.
+  created_at: 2026-12-08T02:59:36.101245180Z
+  modified_at: 2026-12-08T02:59:36.101245180Z
   session_id: 01a25372-48bb-7143-a737-3e2f382ed60e
   harness_version: 2.1.339 (Claude Code)
 history:
