@@ -774,6 +774,8 @@ fn task_2053_bwrap_dismiss_removes_a_seat_clone_and_its_lease() {
     let fx = fixture();
     let id = "c0ffee000006";
     let clone = seat(&fx, "dismiss", id);
+    std::fs::create_dir(fx.main.join(".aida-store")).unwrap();
+    std::os::unix::fs::symlink(fx.main.join(".aida-store"), clone.join(".aida-store")).unwrap();
     let pin = pin_ref(&clone).unwrap();
     std::fs::write(clone.join("loose.txt"), "loose\n").unwrap();
     let _ambient = crate::test_env::AmbientGuard::hermetic(&fx.main, None);
@@ -3740,4 +3742,141 @@ fn task_2053_bwrap_task_3858_stash_only_clone_hygiene_summary() {
         assert!(summary.contains("commit(s) on refs/stash"), "{summary}");
         assert!(!summary.contains("git "), "{summary}");
     }
+}
+
+fn dismiss_batch_worktrees(fx: &Fixture) -> [PathBuf; 3] {
+    // TASK-1534 fixture pattern: a batched landing with an unshipped follow-up.
+    let trees = ["a", "b", "c"].map(|name| format!("worktree-agent-{name}-9002"));
+    let [first, ..] = &trees;
+    let base = &fx.main;
+    git_ok(base, &["worktree", "add", "-q", &format!("../{first}")]);
+    let branch = fx.root.join(first);
+    for (tree, subject) in [(&branch, "Initial change"), (base, "Batch integration")] {
+        std::fs::write(tree.join("shipped"), "landed\n").unwrap();
+        git_ok(tree, &["add", "shipped"]);
+        seat_git(tree, &["commit", "-qm", &format!("{subject} (TASK-9002)")]);
+    }
+    seat_commit(&branch, "unshipped");
+    for name in &trees[1..] {
+        git_ok(
+            base,
+            &["worktree", "add", "-qb", name, &format!("../{name}"), first],
+        );
+    }
+    git_ok(base, &["update-ref", "refs/remotes/origin/main", "HEAD"]);
+    std::fs::write(
+        base.join(".git/info/exclude"),
+        ".aida\n.aida-store/\nignored\n",
+    )
+    .unwrap();
+    trees.map(|name| fx.root.join(name))
+}
+
+#[test]
+fn task_2145_dismiss_category_started_in_a_clone_keeps_main_worktrees() {
+    let fx = fixture();
+    let [_, _, ordinary] = dismiss_batch_worktrees(&fx);
+    let clone = seat(&fx, "dismiss-category", "c0ffee002145");
+    let ignored = ordinary.join("ignored");
+    std::fs::write(&ignored, "local work").unwrap();
+    let _ambient = crate::test_env::AmbientGuard::hermetic(&clone, None);
+    assert_eq!(main_for(&clone), MainFor::Verified(fx.main.clone()));
+    crate::worktree_dismiss::handle_dismiss(None, Some("batched-undecidable")).unwrap();
+    assert_eq!(std::fs::read_to_string(&ignored).unwrap(), "local work");
+}
+
+#[test]
+fn task_2145_dismiss_category_preserves_the_scan_targets() {
+    let fx = fixture();
+    let [protected, stale, ordinary] = dismiss_batch_worktrees(&fx);
+    let other = fx.root.join("other");
+    git_ok(&fx.main, &["worktree", "add", "-q", "../other"]);
+    let mail = fx.root.join("mail");
+    std::fs::create_dir_all(mail.join("mailbox")).unwrap();
+    std::fs::write(mail.join("mailbox/message"), "keep me").unwrap();
+    std::os::unix::fs::symlink(&mail, other.join(".aida")).unwrap();
+    let id = "c0ffee002148";
+    write_clone_lease(&fx.main, &other, id);
+    let lease = crate::lease_path(&fx.main, id);
+    let linked_lease = std::fs::read_to_string(&lease)
+        .unwrap()
+        .replace("tree_kind = \"clone\"", "tree_kind = \"worktree\"");
+    std::fs::write(&lease, &linked_lease).unwrap();
+    std::fs::remove_dir_all(&stale).unwrap();
+    std::os::unix::fs::symlink(&other, &stale).unwrap();
+    std::fs::create_dir(protected.join(".aida-store")).unwrap();
+    let _ambient = crate::test_env::AmbientGuard::hermetic(&fx.main, None);
+    let chosen = crate::worktree_gc::scan_merged_agent_worktrees(&fx.main);
+    let paths: Vec<_> = chosen
+        .iter()
+        .filter(|item| item.action.contains("batched content is undecidable"))
+        .map(|item| Path::new(&item.id))
+        .collect();
+    assert_eq!(paths, [&protected, &stale, &ordinary]);
+    crate::worktree_dismiss::handle_dismiss(None, Some("batched-undecidable")).unwrap();
+    assert!(protected.join(".aida-store").is_dir());
+    assert!(!ref_exists(&fx.main, "refs/archive/worktree-agent-a-9002"));
+    assert!(other.is_dir(), "dismiss removed the unselected worktree");
+    assert!(ref_exists(&fx.main, "refs/heads/other"));
+    assert_eq!(
+        std::fs::read_to_string(other.join(".aida/mailbox/message")).unwrap(),
+        "keep me"
+    );
+    assert_eq!(std::fs::read_to_string(lease).unwrap(), linked_lease);
+    assert!(!ordinary.exists());
+    assert!(!ref_exists(&fx.main, "refs/heads/worktree-agent-c-9002"));
+}
+
+fn before_dismiss_recheck(run: impl FnOnce() + 'static) {
+    crate::worktree_dismiss::BEFORE_RECHECK.with(|hook| *hook.borrow_mut() = Some(Box::new(run)));
+}
+
+#[test]
+fn task_2145_dismiss_refuses_linked_and_clone_replacements() {
+    let fx = fixture();
+    let linked = fx.root.join("linked");
+    git_ok(
+        &fx.main,
+        &["worktree", "add", "-qb", "linked", linked.to_str().unwrap()],
+    );
+    let id = "c0ffee002146";
+    let clone = seat(&fx, "dismiss-replaced", id);
+    let pin = pin_ref(&clone).unwrap();
+    let lease = crate::lease_path(&fx.main, id);
+    let lease_before = std::fs::read(&lease).unwrap();
+    let _ambient = crate::test_env::AmbientGuard::hermetic(&fx.main, None);
+    for tree in [&linked, &clone] {
+        let replacement = tree.clone();
+        before_dismiss_recheck(move || {
+            std::fs::rename(&replacement, replacement.with_extension("old")).unwrap();
+            let mail = replacement.join(".aida/mailbox");
+            std::fs::create_dir_all(&mail).unwrap();
+            std::fs::write(mail.join("message"), "replacement mail").unwrap();
+        });
+        let error = crate::worktree_dismiss::handle_dismiss(tree.to_str(), None).unwrap_err();
+        assert!(error.to_string().contains("directory changed"));
+        assert_eq!(
+            std::fs::read_to_string(tree.join(".aida/mailbox/message")).unwrap(),
+            "replacement mail"
+        );
+    }
+    assert!(ref_exists(&fx.main, "refs/heads/linked"));
+    assert!(ref_exists(&fx.main, &pin));
+    assert_eq!(std::fs::read(&lease).unwrap(), lease_before);
+}
+
+#[test]
+fn task_2145_dismiss_refuses_a_seat_that_appears_after_the_first_check() {
+    let fx = fixture();
+    let id = "c0ffee002147";
+    let clone = seat(&fx, "dismiss-appears", id);
+    let moved = clone.with_extension("old");
+    std::fs::rename(&clone, &moved).unwrap();
+    let replacement = clone.clone();
+    before_dismiss_recheck(move || std::fs::rename(moved, replacement).unwrap());
+    let _ambient = crate::test_env::AmbientGuard::hermetic(&fx.main, None);
+    let error = crate::worktree_dismiss::handle_dismiss(clone.to_str(), None).unwrap_err();
+    assert!(error.to_string().contains("directory changed"));
+    assert!(clone.is_dir());
+    assert!(crate::lease_path(&fx.main, id).is_file());
 }
