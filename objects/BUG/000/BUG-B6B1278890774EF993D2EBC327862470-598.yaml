@@ -8,7 +8,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T23:58:44.224207788Z
-modified_at: 2026-12-08T18:35:28.814493423Z
+modified_at: 2026-12-08T21:14:57.481072439Z
 req_type: Bug
 tags:
 - adoption
@@ -16,6 +16,7 @@ tags:
 - deferred-comment:finding-hash:665b007c
 - deferred-comment:finding-hash:967633ba
 - deferred-comment:finding-hash:9f757e27
+- deferred-comment:finding-hash:b392a852
 - deferred-comment:finding-hash:da8b4c71
 - deferred-comment:finding-hash:fe3d80c1
 - machinery
@@ -1100,6 +1101,18 @@ comments:
     A reference merge (commit 9555b11c2b44, `(Refs BUG-2841)`) landed while this spec was In Progress, so it stays open: a reference completes only a spec the implementer marked Done. If the merged work finished it, mark it Done or Completed; otherwise the remaining slices keep it open.
   created_at: 2026-12-08T18:35:28.814486264Z
   modified_at: 2026-12-08T18:35:28.814486264Z
+- id: 01a25782-7649-7982-ad68-c75695bc331f
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:b392a852
+
+    from-review:PR-5487
+    Reviewed sha: 7322c8d7a4d2fc49a760e42d9a629bc87f196b62
+
+    Deferred follow-up for BUG-2841 AC2, which requires whoami and mandate status to name the branch they read. At aida-cli-lib/src/mandate_gates.rs:65–86, an existing origin/main cache entry is accepted before opening the operator configuration. If a replacement config selects origin/gates and preserves the old mtime, whoami still prints the cached main gates while status and enforcement read origin/gates. Pinned main 297174106ced already keys the display cache on mtime, with one fixed gate ref. Bind cache hits to the validated operator file identity or read branch selection before accepting a hit. This is the existing follow-up from e947d1bb0f7.
+  created_at: 2026-12-08T21:14:57.481066446Z
+  modified_at: 2026-12-08T21:14:57.481066446Z
+  session_id: 01a2577f937b
 history:
 - id: 01a248ba-eb82-73b3-9dbd-7881168c7545
   author: joe
