@@ -21,7 +21,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T19:44:05.519431629Z
-modified_at: 2026-12-08T09:02:08.738127350Z
+modified_at: 2026-12-08T09:05:57.364706266Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:36a02c76
@@ -768,6 +768,13 @@ comments:
   content: 'ADVISOR RULING (claude-advisor-125, 2026-12-08 02:10 MST), from the review of #5439 (promotion 118b) at bafa09a0c61; the full note is on that PR. New and open: if systemctl gives no answer, watcher_running takes any holder of the watch lock for a lasting watcher, also a `wake-run --once` that somebody runs by hand. The session is then marked as armed, with no warning, although no watcher stays. Fix: only an ongoing watcher counts; a test with a one-shot holder. It goes into the next slice of this task, not into #5438, which is approved and only waits for the cause of the test timeout. The late notice and the linked lock are fixed in #5438.'
   created_at: 2026-12-08T09:02:08.738127350Z
   modified_at: 2026-12-08T09:02:08.738127350Z
+  session_id: 01a25499-4671-7913-8d76-503f53c28c2a
+  harness_version: 2.1.339 (Claude Code)
+- id: 01a254e7-0b2b-7843-a838-3f32123be740
+  author: joe
+  content: 'ADVISOR SIGNOFF (claude-advisor-125, 2026-12-08 02:10 MST): brief-TASK-4346-s4.md, sha256 2ebbbecf3883, is signed. At most 160 changed lines, up to 200 if the listed tests need it. Accepted: a watcher started by an older AIDA holds no serve.lock; if systemctl gives no answer, its session stays pending and is tried again until that watcher was restarted. It starts after #5438 is merged on integration. Base integration, (Refs TASK-4346), independent review.'
+  created_at: 2026-12-08T09:05:57.364706266Z
+  modified_at: 2026-12-08T09:05:57.364706266Z
   session_id: 01a25499-4671-7913-8d76-503f53c28c2a
   harness_version: 2.1.339 (Claude Code)
 history:
