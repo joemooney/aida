@@ -13,12 +13,12 @@ description: |
   - AC5: [evidence: behavioral-test] A change under aida-ci-guards/ on either side needs the train run.
 
   At most 200 changed lines, base main.
-status: NeedsAttention
+status: Approved
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T20:38:21.516672412Z
-modified_at: 2026-12-08T12:17:43.400913229Z
+modified_at: 2026-12-08T12:17:56.274973317Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:09fd862e
@@ -485,6 +485,13 @@ comments:
   modified_at: 2026-12-08T12:17:43.258882841Z
   session_id: 01a2557f-3c07-7443-ba2d-4ab7161c0eb3
   harness_version: 2.1.339 (Claude Code)
+- id: 01a25596-ce32-74f3-bb7b-ff311d28d78d
+  author: joe
+  content: 'Returned from NeedsAttention to Approved via `aida queue rework`. It was punted on: design-fork: PR #5449 finding 1 and mandatory fixture 2(c) conflict with the current train gate. Both reviewed 3a90229cf6dd and main compute the approval and car IDs with git patch-id --verbatim. The real stack ejected the requested trailing-space-only car (approved cd738e51e5, car 8a351bbde3) before the display ran. A direct probe confirmed that --stable discards the added space and --verbatim preserves it. This fix round forbids gate changes and partial publication. No commit or host publication declaration is requested.. No triage reason was given.'
+  created_at: 2026-12-08T12:17:56.274967341Z
+  modified_at: 2026-12-08T12:17:56.274967341Z
+  session_id: 01a2557f-3c07-7443-ba2d-4ab7161c0eb3
+  harness_version: 2.1.339 (Claude Code)
 history:
 - id: 01a2523c-d419-78d3-b393-de95fad48d35
   author: joe
@@ -600,6 +607,15 @@ history:
   - field_name: status
     old_value: InProgress
     new_value: NeedsAttention
+- id: 01a25596-ce32-74f3-bb7b-ff2369645bbf
+  author: joe
+  timestamp: 2026-12-08T12:17:56.274954911Z
+  session_id: 01a2557f-3c07-7443-ba2d-4ab7161c0eb3
+  harness_version: 2.1.339 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: NeedsAttention
+    new_value: Approved
 filed_at:
   code_sha: c2bc8422e402933027153515462574c3fd21aac2
   branch: integration
@@ -609,9 +625,3 @@ filed_at:
   vendor: claude
   session: 01a25210-9aac-79e0-91de-9c50964bfec6
   harness_version: 2.1.337 (Claude Code)
-attention_reason:
-  category: design-fork
-  detail: 'PR #5449 finding 1 and mandatory fixture 2(c) conflict with the current train gate. Both reviewed 3a90229cf6dd and main compute the approval and car IDs with git patch-id --verbatim. The real stack ejected the requested trailing-space-only car (approved cd738e51e5, car 8a351bbde3) before the display ran. A direct probe confirmed that --stable discards the added space and --verbatim preserves it. This fix round forbids gate changes and partial publication. No commit or host publication declaration is requested.'
-  lean: Keep verbatim patch identity and authorize a different fixture with an eligible car whose tree differs from the plain merge.
-  raised_by: implementer
-  raised_at: 2026-12-08T12:12:09.078021893Z
