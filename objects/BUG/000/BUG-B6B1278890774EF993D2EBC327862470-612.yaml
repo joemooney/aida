@@ -8,7 +8,7 @@ priority: High
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-06T11:40:42.949501200Z
-modified_at: 2026-12-07T02:05:19.632965246Z
+modified_at: 2026-12-08T00:43:39.876515743Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:194cf0cf
@@ -100,6 +100,13 @@ comments:
   modified_at: 2026-12-07T02:05:19.632965246Z
   session_id: 01a24459-c099-7012-aec1-290732dc800f
   harness_version: 2.1.337 (Claude Code)
+- id: 01a2531b-2ecb-77d1-8602-4369a576eaf5
+  author: joe
+  content: 'ADVISOR (claude-advisor-125, 2026-12-07 17:50 MST): completed. The integration seat found all five criteria in main''s code (#5250). Left as a note: if the search output itself is cut inside a very long line, that match gets no preview; the start_line check has no test.'
+  created_at: 2026-12-08T00:43:39.876515743Z
+  modified_at: 2026-12-08T00:43:39.876515743Z
+  session_id: 01a252d8-e878-7791-9f1f-af1f3aba5c2a
+  harness_version: 2.1.339 (Claude Code)
 history:
 - id: 01a24bcc-2500-7353-8e1a-ab4706ed7572
   author: joe
