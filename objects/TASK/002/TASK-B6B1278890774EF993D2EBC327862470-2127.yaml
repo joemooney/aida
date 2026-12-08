@@ -15,7 +15,7 @@ priority: Medium
 owner: codex-implementer-777
 feature: Uncategorized
 created_at: 2026-12-06T16:26:26.892923936Z
-modified_at: 2026-12-08T17:03:14.994529688Z
+modified_at: 2026-12-08T17:28:48.558983575Z
 req_type: Task
 tags:
 - review-engine
@@ -297,6 +297,30 @@ comments:
     Next compare these same four cases using a source-pinned rebuild of c498a4c43e4 and host-prepared CodeGraph indexes. Record actual resolved models and newly built binary digest. Use the same local judge for the paired comparison. No original binary-level or model-level identity claim is supported.
   created_at: 2026-12-08T17:03:14.994529688Z
   modified_at: 2026-12-08T17:03:14.994529688Z
+- id: 01a256b3-6b2b-7320-b845-a828c3671db3
+  author: joe
+  content: |-
+    ## Historical ReviewBench showcase roster and scoring provenance
+
+    Recovered 32 pinned review artifacts. Their benchmark manifest and golden files agree with the published footprint of 12 languages, 659 changed files and 699 annotations. Successful progress output in the December transcript accounts for 31 PRs. The remaining PR was inferred from the Stage 2 queue and the only additional saved Stage 2 result. All 32 saved bundles match the pinned base and head, and their hashes and golden-file hashes are in `historical-showcase-roster.reconstructed.json`. Its SHA-256 is `958e3b585548a6da4f906b1add0e00374ba331256ab0226a02c5c3b729404a5a`.
+
+    ### Executable provenance
+
+    The three runner scripts used the same launch flags and executable path. The transcript shows successful builds overwriting that path during the run. The historical scoring scripts selected four later override bundles.
+
+    | Saved artifacts selected | Count | Source commit from the transcript | Evidence |
+    | --- | ---: | --- | --- |
+    | Initial frozen output | 22 | `a19127c61d57a1fc0fb4914d24f49f9a02533377` | Commit at step 1551 and overnight runner at step 1594 |
+    | First rebuild override | 4 | `714a0dde5b8e9c05214990b401c0a2675c91bca6` | Build at 1649, commit at 1655, runner at 1658 |
+    | Second rebuild intake | 6 | `6784201a476a98a5a5a9a922643b39cda20cea39` | Build and commit at 1681, Stage 2 runner at 1689 |
+
+    The archived December 8 four-case replay uses the rebased initial commit `c498a4c43e4ce586774a4d7dba5b00d840169961`. The compared review engine, runner and Challenger source files match across the two initial commit objects except for `review_prepare.rs` output handling for file writes and the telemetry subcommand. The replay used explicit JSON on stdout. The broader tree differs. Original binary digests and model IDs remain unknown.
+
+    ### Published score provenance
+
+    Transcript step 1854 calculates the published metrics from previously tallied inputs, with the 87.1% adjusted and 81.8% raw High F1 printed at step 1855. Earlier steps include lexical and proximity matching audits. The 87.1% comes from 27 High matches, zero High FP matches and 35 High golden positives after four exclusions. With all 39 High golden positives the published calculation is 81.8%. A saved strict official-judge output for this historical cohort has not been verified. The reconstructed roster can support a strict rescore of the archived outputs on the same pins.
+  created_at: 2026-12-08T17:28:48.558983575Z
+  modified_at: 2026-12-08T17:28:48.558983575Z
 history:
 - id: 01a24c6b-2665-75e2-a1ad-1496373a1049
   author: joe
