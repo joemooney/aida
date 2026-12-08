@@ -15,7 +15,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T04:44:45.530542905Z
-modified_at: 2026-12-08T09:53:31.563777060Z
+modified_at: 2026-12-08T10:48:01.701861362Z
 req_type: Task
 relationships:
 - rel_type: Child
@@ -258,6 +258,27 @@ comments:
   modified_at: 2026-12-08T09:38:42.362175371Z
   session_id: 01a254ea-0add-7e42-b0dc-03aec4ecc016
   harness_version: 2.1.339 (Claude Code)
+- id: 01a25544-7e52-79c2-a144-42932733f362
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: 25bd549dfe9a6e090987759285ee1b34a6e2a780
+    Reviewed pending patch SHA-256: c08d0a86ed5868dd08bbb801f10fdca83c7190fe105cc6b22c398a0dc4c42fa5
+
+    I reviewed the merge-base diff from origin/main and the native workspace diff from HEAD. There are no untracked additions. The full PR covers 617 changed lines (613 additions and 4 deletions). The sole gate/ edit makes list_verdict_directory visible at gate/review_verdict.rs:3145.
+
+    - AC1 [evidence: behavioral-test] The emergency-land restriction matrix at pr_emergency_land.rs:1425 covers current and archive refusals, missing and damaged files, verdict precedence, both GitLab keys, and full, shortened, and different ledger heads. It reads stderr output inside the confirmation callback. The adapter matrix at pr_emergency_land.rs:1608 covers the wire formats, admission and dry-run target/head mismatches, and verified restoration and audit after a late refusal even after operator confirmation.
+    - AC2 covers the separate script scan. This fix round is the emergency-land slice.
+    - Deep pass checked canonical keys, prefix tolerance, absent and malformed data, multiple matching archive entries, and terminal versus deputy admission. The gate checks the live target and head before prompting, then verifies them again inside the lift/restore window. A file approval cannot clear a ledger restriction. I corrected the reason assertion to allow read-error context while requiring the restriction line before confirmation. The rule-removal sensitivity review was by inspection of the fixtures and assertions.
+    - Open notes are the extra confirmation across keyed and unkeyed spec records, the extra confirmation across PR/MR aliases, and the temporary-file limit on the 30-second live read. Independent review is pending on the host-published head.
+
+    Validation passed. Emergency land 20 tests, CI guards 56 tests, gate paths and command registration 77 tests, structure 7 tests, ratchet manifest 373 tests, formatting, and 48 fast CI gates.
+
+    Host publication handoff for PR #5441 is in the ignored workspace file .aida/pr-5441-fix-round-body.md. The publication is Refs-only and the PR remains held for independent review.
+  created_at: 2026-12-08T10:48:01.701861362Z
+  modified_at: 2026-12-08T10:48:01.701861362Z
+  session_id: 01a2551238bd
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a24486-766f-7f80-b70d-105d4dc5da05
   author: joe
