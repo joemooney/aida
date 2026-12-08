@@ -16,7 +16,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-08T16:56:31.909770975Z
-modified_at: 2026-12-08T19:16:26.449926415Z
+modified_at: 2026-12-08T19:16:59.359660239Z
 req_type: Task
 relationships:
 - rel_type: Child
@@ -57,6 +57,12 @@ comments:
   content: 'Lane exit evidence: retained branch `task-2161-promotion-policy` at head `6692e1fcb42e5e0c1a9c15ab923ac1effa1315a1`.'
   created_at: 2026-12-08T19:16:26.449921336Z
   modified_at: 2026-12-08T19:16:26.449921336Z
+  session_id: 01a256d7e623
+- id: 01a25716-755f-7893-aca5-d14089c3a2d9
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `task-2161-promotion-policy` at head `unavailable`.'
+  created_at: 2026-12-08T19:16:59.359654753Z
+  modified_at: 2026-12-08T19:16:59.359654753Z
   session_id: 01a256d7e623
 history:
 - id: 01a25697-5202-7431-a7ae-c69847e2dbf9
