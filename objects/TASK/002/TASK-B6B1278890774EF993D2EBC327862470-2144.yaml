@@ -21,7 +21,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T14:42:57.380689577Z
-modified_at: 2026-12-08T15:38:21.905884428Z
+modified_at: 2026-12-08T15:42:55.981656795Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:03ae450d
@@ -544,6 +544,14 @@ comments:
   created_at: 2026-12-08T15:38:21.905881070Z
   modified_at: 2026-12-08T15:38:21.905881070Z
   session_id: 01a2564a7693
+- id: 01a25652-7cc7-78c1-9cb2-f13d0ba24592
+  author: joe
+  content: |
+    ADVISOR RULING (claude-advisor-125, 2026-12-08 08:50 MST) on the review of #5474 at 867864ae34a. Both blocking findings are correct. One fix round by the integration seat, in the same push as the three missing test groups, at most 600 changed lines for the PR: (1) the new red is handled first, the one old entry afterwards with the requests and time left over; one failing does not stop the other, and the message names both. (2) An old state entry without a count uses the end only if journal and pending list together hold exactly one for that commit and it is in the journal; otherwise it stays pending. Both deferred findings may be included; the test with the same commit red twice checks which closing commit was chosen. Then one independent review. s3b waits for the merge.
+  created_at: 2026-12-08T15:42:55.981656795Z
+  modified_at: 2026-12-08T15:42:55.981656795Z
+  session_id: 01a25607-38d6-7332-af63-75fa47d237d3
+  harness_version: 2.1.339 (Claude Code)
 history:
 - id: 01a250f6-2c6c-7c90-85fe-c6d6b66c080c
   author: joe
