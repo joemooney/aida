@@ -23,14 +23,16 @@ priority: High
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-07T06:04:57.479698256Z
-modified_at: 2026-12-08T20:30:00.578684421Z
+modified_at: 2026-12-08T21:05:45.548482120Z
 req_type: Story
 tags:
 - area:review-workbench
+- deferred-comment:finding-hash:0bf3572a
 - deferred-comment:finding-hash:107e0d0c
 - deferred-comment:finding-hash:15d96a04
 - deferred-comment:finding-hash:174044f1
 - deferred-comment:finding-hash:1b9c2325
+- deferred-comment:finding-hash:1be1ec0d
 - deferred-comment:finding-hash:269135f2
 - deferred-comment:finding-hash:2a79f8ba
 - deferred-comment:finding-hash:34ba3081
@@ -44,6 +46,7 @@ tags:
 - deferred-comment:finding-hash:97a78440
 - deferred-comment:finding-hash:9b336649
 - deferred-comment:finding-hash:a3b4e815
+- deferred-comment:finding-hash:ac1240f1
 - deferred-comment:finding-hash:b0a99002
 - deferred-comment:finding-hash:bbc95432
 - deferred-comment:finding-hash:cb29b948
@@ -852,6 +855,42 @@ comments:
   modified_at: 2026-12-08T20:30:00.578684421Z
   session_id: 01a25713-bcbd-7133-ae6f-6c511974a773
   harness_version: 2.1.339 (Claude Code)
+- id: 01a2577a-0916-7b00-b6ee-57897562ab0f
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:0bf3572a
+
+    from-review:PR-5506
+    Reviewed sha: 6e58ecf0dd418ae878118e70a0a96aaa1ecd5f18
+
+    Deferred follow-up already tracked on STORY-HOME-924 as fefb71db. aida-cli-lib/src/review_ui.rs:3373 and 1752. The preview repeats comparison-wide work for each distinct current commented path before applying the byte cap. Reuse the comparison summary across files and bound total preview work.
+  created_at: 2026-12-08T21:05:45.238711690Z
+  modified_at: 2026-12-08T21:05:45.238711690Z
+  session_id: 01a2577751dd
+- id: 01a2577a-09b4-7f32-9c1a-d54849de86d7
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:ac1240f1
+
+    from-review:PR-5506
+    Reviewed sha: 6e58ecf0dd418ae878118e70a0a96aaa1ecd5f18
+
+    Deferred follow-up already tracked on STORY-HOME-924 as 40177839. aida-cli-lib/src/review_ui.rs:3373 and 3415–3452. Surface projection warnings and distinguish comments included in the Markdown from comments selected when the 60 KB cap drops or shortens them. The current note can report zero findings omitted while dropping line comments.
+  created_at: 2026-12-08T21:05:45.396714481Z
+  modified_at: 2026-12-08T21:05:45.396714481Z
+  session_id: 01a2577751dd
+- id: 01a2577a-0a4c-7d00-818a-1fd302978b75
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:1be1ec0d
+
+    from-review:PR-5506
+    Reviewed sha: 6e58ecf0dd418ae878118e70a0a96aaa1ecd5f18
+
+    Deferred follow-up already tracked on STORY-HOME-924 as e452101f. aida-cli-lib/src/review_ui.rs:8026–8048. The preview fixture checks hostile body fencing with a plain author and path. Add fixture values and assertions that would catch a regression in metadata code spans.
+  created_at: 2026-12-08T21:05:45.548478166Z
+  modified_at: 2026-12-08T21:05:45.548478166Z
+  session_id: 01a2577751dd
 history:
 - id: 01a25048-1017-7182-a4a6-48e7c6eb0216
   author: joe
