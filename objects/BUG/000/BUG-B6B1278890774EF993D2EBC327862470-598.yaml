@@ -8,7 +8,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T23:58:44.224207788Z
-modified_at: 2026-12-08T22:14:52.012569836Z
+modified_at: 2026-12-08T23:48:31.119233869Z
 req_type: Bug
 tags:
 - adoption
@@ -1231,6 +1231,13 @@ comments:
   modified_at: 2026-12-08T22:14:52.012569836Z
   session_id: 01a25789-70f8-7923-9ca0-58a6ec13e4e7
   harness_version: 2.1.339 (Claude Code)
+- id: 01a2580f-0e89-7a23-8c76-37ab329b2e3f
+  author: joe
+  content: 'ADVISOR 2026-12-08 16:55 MST, for slice S3 of trusted_config.rs, taken over from TASK-4358 (finding F2): choose the default branch in order, and use a lower one only if the higher one is proven absent. Today an unreadable origin/main is skipped for a readable origin/master if origin/HEAD is missing (trusted_config.rs:249). With a test.'
+  created_at: 2026-12-08T23:48:31.119233869Z
+  modified_at: 2026-12-08T23:48:31.119233869Z
+  session_id: 01a257dd-0ceb-7ca2-8269-1319713a95fb
+  harness_version: 2.1.340 (Claude Code)
 history:
 - id: 01a248ba-eb82-73b3-9dbd-7881168c7545
   author: joe
