@@ -1,0 +1,55 @@
+{
+  "schema_version": 1,
+  "spec": "BUG-2895",
+  "publishes": [
+    {
+      "at": "2026-12-08T02:55:25.789755854Z",
+      "closed_by": "auto-bump"
+    }
+  ],
+  "events": [
+    {
+      "ts": "2026-12-08T01:31:14.007165589Z",
+      "spec": "BUG-2895",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 5406,
+        "verdict": "CHANGES REQUESTED",
+        "reviewed_sha": "92e115b0d211b4ef9670f02ccfeebd210543ce61"
+      }
+    },
+    {
+      "ts": "2026-12-08T01:31:27.952138231Z",
+      "spec": "BUG-2895",
+      "kind": {
+        "event": "SpecShelved",
+        "phase": "reviewer",
+        "kind": "verdict:request-changes",
+        "detail": "Round 1 full-sweep worksheet for BUG-2895. REQUEST CHANGES.\n\nAcceptance and superseding advisor ruling\n- “The test proves that exactly one probe is started and cut at the deadline, without depending on how fast a process starts.” — unverified. The first nonempty per-attempt marker checks the start count, and empty markers retry. Finding 1 shows that the test accepts a probe killed well after the deadline.\n- Start with 100 ms, double after a missed start, and check the first started attempt using a fresh marker — verified by lines 515–528. Eight attempts have nominal budgets totaling 25.5 s.\n- The fake probe sleeps longer than the largest retry deadline — verified by lines 520–523. The fake sleeps 60 s and the biggest nominal budget is 12.8 s.\n- Fail with a diagnostic if no probe starts within 30 s — unverified. The exhaustion diagnostic exists, but finding 2 shows that accumulated wall time has no 30 s guard.\n- A stopped attempt leaves no live process and cannot write into the next marker — verified by source. The bounded runner starts a fresh process group, kills the group on timeout and waits for the direct child. The shell and its sleep share that group and the marker is specific to the attempt directory.\n- PR text shows failures for a second probe and for a scan waiting for probe completion — verified by the PR author's two mutation outputs. The wait-to-completion mutation does not exercise a late kill before completion.\n- PR text shows 50 runs under load — verified by the author's report of 50/50 passes with 18 busy loops on six CPUs.\n- Test-only scope, one specified file, at most 40 changed lines, base main — verified by the landed diff (17 insertions and 18 deletions in the named test file) and PR metadata.\n- Completing title and commit subject — verified as present. Finding 3 covers why they cannot stand with the unmet acceptance at this head.\n- BUG-2895 (bug protocol): met. The PR touches one test file.\n\nReviewed original head 92e115b0d211b4ef9670f02ccfeebd210543ce61 as landed on main e11fdafcfa87641dfaadb49791adeee90e19f994, tree 64e3cf0ac04a0289bb854cc8815b7537351fcf9c. The head is two commits behind the pinned base. The merge-base comparison attributes all findings to the PR, and neither intervening commit changes the test, scan, or timeout runner. Fast gates and fast compile were pending at review time. Findings are based on source and existing evidence. No local tests were run.",
+        "recovery_hint": "address the review findings, move BUG-2895 back to In Progress, and clear the PR hold only after approval"
+      }
+    },
+    {
+      "ts": "2026-12-08T02:27:51.284972992Z",
+      "spec": "BUG-2895",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 5406,
+        "verdict": "APPROVED",
+        "reviewed_sha": "d07246f0a91970b6f0df1cc9a3d4f45c56584b83"
+      }
+    },
+    {
+      "ts": "2026-12-08T02:55:21.890319157Z",
+      "spec": "BUG-2895",
+      "kind": {
+        "event": "SpecCompleted",
+        "commit": "bd4e5380d1e65c3c5fe36885c1215ab9c50b8025",
+        "pr": 5406,
+        "closed_by": "auto-bump"
+      }
+    }
+  ]
+}
