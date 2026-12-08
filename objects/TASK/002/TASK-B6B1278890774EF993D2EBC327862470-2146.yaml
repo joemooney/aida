@@ -21,7 +21,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T19:44:05.519431629Z
-modified_at: 2026-12-08T15:27:39.527874818Z
+modified_at: 2026-12-08T16:01:10.918611591Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:0bf2087f
@@ -912,6 +912,23 @@ comments:
   modified_at: 2026-12-08T15:11:56.840197290Z
   session_id: 01a25607-38d6-7332-af63-75fa47d237d3
   harness_version: 2.1.339 (Claude Code)
+- id: 01a25663-3196-7c50-af32-d39a0d585391
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: 74e9bc25d408a2a50b37f4fac1683e5229a2b890, with the native seat's uncommitted diff. This matches origin/integration and includes #5438. The slice covers only lasting-watcher service confirmation.
+
+    - The one-shot holder failed the new regression before the fix. After the fix the same probe returns an error and leaves no serve.lock file. The lasting-watcher test confirms only while it holds serve.lock, even though the file persists after exit.
+    - The startup test covers shared-probe release and a bounded timeout that names serve.lock. The delivery fixture still wakes only the armed session's handle and role. The link fixtures confirm that symbolic-link files, symbolic-link state directories, and a second hard link do not establish service evidence.
+    - The serving descriptor drops before watch.lock. The confirmation probe uses the existing pinned, read-only lookup and accepts only exclusive contention on a singly linked regular file. No path changed inbox access or systemctl precedence.
+    - An older watcher with an unavailable systemctl query leaves the session pending until the launcher can confirm service. Independent review follows host publication.
+
+    Validation passed: 43 targeted mail-wake tests, 56 CI guard tests, 79 gate-path and command-registry tests, 48 FAST gates, formatting, the ratchet manifest, and all seven structural guard tests. The native patch is 140 changed lines in three files.
+  created_at: 2026-12-08T16:01:10.918611591Z
+  modified_at: 2026-12-08T16:01:10.918611591Z
+  session_id: 01a256435f62
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a2520a-4bc9-7cc0-80ed-769fcabd94b7
   author: joe
