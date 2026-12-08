@@ -27,7 +27,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-08T02:00:11.756871193Z
-modified_at: 2026-12-08T04:58:53.725644898Z
+modified_at: 2026-12-08T04:58:57.029686396Z
 req_type: Bug
 tags:
 - coordination
@@ -43,6 +43,13 @@ comments:
   created_at: 2026-12-08T04:52:49.617008124Z
   modified_at: 2026-12-08T04:52:49.617008124Z
   session_id: 01a253bd-2dda-74e0-9e71-2d1a089f80b9
+  harness_version: 2.1.339 (Claude Code)
+- id: 01a25404-e735-7f60-a01c-ccb12525a4ca
+  author: joe
+  content: 'ADVISOR (2026-12-07 22:02 MST): approved; it blocked two starts on 2026-12-07. This is claim code, so a sketch comes first, from the integration seat, for my signoff. Frame: a refused start removes exactly the claim with its own claim_id by a new store commit on the current tip, instead of dropping its old commit; it never touches another claim; if that fails, the message names the claim_id and the one command that clears it. A clean independent review is needed.'
+  created_at: 2026-12-08T04:58:57.029686396Z
+  modified_at: 2026-12-08T04:58:57.029686396Z
+  session_id: 01a253bd-6250-7ac2-829e-8f699ed4a8a0
   harness_version: 2.1.339 (Claude Code)
 history:
 - id: 01a25391-7800-7741-8d3f-4328ab68e3de
