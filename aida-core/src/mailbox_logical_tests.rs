@@ -715,6 +715,50 @@ fn story1843_readdir_error_is_never_a_complete_listing() {
     );
 }
 
+#[test]
+fn bug2893_empty_git_parent_preserves_local_mailbox() {
+    let dir = tempfile::tempdir().unwrap();
+    std::fs::create_dir(dir.path().join(".git")).unwrap();
+    let root = dir.path().join("project");
+    put(&root, &message("local-1", "t", "advisor", 1));
+    let ctx = MailboxContext::resolve_or_local(&root, None).unwrap();
+    assert!(ctx.repository().is_none());
+    let limits = ReadLimits::explicit_read();
+    let snap = logical_snapshot(&ctx, &advisor(), &Query::Inbox, &limits);
+    assert_eq!(ids(&snap), ["local-1"]);
+}
+
+#[test]
+fn bug2893_git_ancestors_still_refuse_local_mailbox() {
+    use std::fs::{self, Permissions};
+    use std::os::unix::fs::{symlink, PermissionsExt};
+    for case in ["file", "symlink", "nonempty", "unreadable", "repository"] {
+        if case == "unreadable" && unsafe { libc::geteuid() } == 0 {
+            continue;
+        }
+        let dir = tempfile::tempdir().unwrap();
+        let root = dir.path().join("parent/project");
+        fs::create_dir_all(&root).unwrap();
+        let dotgit = dir.path().join("parent/.git");
+        if !matches!(case, "file" | "symlink") {
+            fs::create_dir(&dotgit).unwrap();
+        }
+        match case {
+            "file" => fs::write(&dotgit, "").unwrap(),
+            "symlink" => symlink(&root, &dotgit).unwrap(),
+            "nonempty" => fs::write(dotgit.join("marker"), "").unwrap(),
+            "unreadable" => fs::set_permissions(&dotgit, Permissions::from_mode(0o000)).unwrap(),
+            "repository" => git(dir.path(), &["init", "-q"]),
+            _ => unreachable!(),
+        }
+        let result = MailboxContext::resolve_or_local(&root, None);
+        if case == "unreadable" {
+            fs::set_permissions(&dotgit, Permissions::from_mode(0o700)).unwrap();
+        }
+        assert_eq!(result, Err(SourceErrorCode::NotAGitCheckout), "{case}");
+    }
+}
+
 /// A non-Git project still reads its own local mailbox, but the view is
 /// typed partial: no siblings, no store (it could belong to any repository),
 /// never complete or caught up. A path inside a Git checkout is not
