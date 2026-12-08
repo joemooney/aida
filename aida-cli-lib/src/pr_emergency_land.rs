@@ -10,6 +10,10 @@ use anyhow::{bail, ensure, Context, Result};
 use serde_json::{json, Value};
 use std::io::Write;
 use std::path::Path;
+use std::sync::{
+    atomic::{AtomicBool, Ordering},
+    mpsc, Arc,
+};
 use std::time::{Duration, Instant};
 
 #[derive(clap::Args, Debug)]
@@ -32,7 +36,8 @@ pub struct EmergencyLandArgs {
 
 pub(crate) trait Forge {
     fn api(&mut self, method: &str, endpoint: &str) -> Result<Value>;
-    fn live(&mut self, scope: &str, n: u64, budget: Duration) -> Result<Value>;
+    fn live(&mut self, scope: &str, n: u64, deadline: Instant) -> Result<Value, EvidenceError>;
+    fn interrupted(&self) -> bool;
     fn needs_lift(&self, backup: &Value) -> Result<bool>;
     fn lift(&mut self, scope: &str) -> Result<()>;
     fn restore_protection(&mut self, scope: &str) -> Result<()>;
@@ -156,7 +161,11 @@ fn local_restriction(root: &Path, change: ChangeKey) -> Result<Option<String>> {
     .then(|| "local merge hold".into()))
 }
 
-fn label_restriction(live: &Value, forge: ChangeForge) -> Result<Option<String>> {
+fn label_restriction(
+    live: &Value,
+    forge: ChangeForge,
+    #[cfg(test)] delay: Duration,
+) -> Result<Option<String>> {
     let labels = live["labels"]
         .as_array()
         .context("cannot read forge labels")?;
@@ -174,6 +183,8 @@ fn label_restriction(live: &Value, forge: ChangeForge) -> Result<Option<String>>
             _ => bail!("incomplete forge label read"),
         }
     }
+    #[cfg(test)]
+    std::thread::sleep(delay);
     Ok((active || recorded != cleared).then(|| "forge merge-hold label".into()))
 }
 
@@ -183,13 +194,64 @@ struct Admission<'a> {
     reason: Option<String>,
     confirmed: bool,
     deputy: bool,
+    limit: Duration,
+    #[cfg(test)]
+    before_local: Option<Box<dyn FnOnce() + Send>>,
+    #[cfg(test)]
+    label_delay: Duration,
 }
 
 const TERMINAL_HELP: &str = "The operator can type aida pr emergency-land in their own terminal";
 
-enum EvidenceError {
+#[derive(Debug)]
+pub(crate) enum EvidenceError {
+    Interrupted(anyhow::Error),
     Unreadable(anyhow::Error),
     InvalidPin(anyhow::Error),
+}
+
+fn evidence_remaining(deadline: Instant, interrupted: bool) -> Result<Duration, EvidenceError> {
+    if interrupted {
+        return Err(EvidenceError::Interrupted(anyhow::anyhow!(
+            "emergency evidence read interrupted"
+        )));
+    }
+    deadline
+        .checked_duration_since(Instant::now())
+        .filter(|remaining| !remaining.is_zero())
+        .context("emergency evidence read budget exhausted")
+        .map_err(EvidenceError::Unreadable)
+}
+
+// trace:TASK-4274 | ai:codex
+pub(crate) fn wait_for_evidence<T: Send + 'static>(
+    deadline: Instant,
+    interrupted: impl Fn() -> bool,
+    work: impl FnOnce(Arc<AtomicBool>) -> Result<T> + Send + 'static,
+) -> Result<T, EvidenceError> {
+    let stop = Arc::new(AtomicBool::new(false));
+    let result = (|| {
+        evidence_remaining(deadline, interrupted())?;
+        let (send, receive) = mpsc::channel();
+        let worker_stop = Arc::clone(&stop);
+        std::thread::Builder::new()
+            .spawn(move || {
+                let _ = send.send(work(worker_stop));
+            })
+            .map_err(|error| EvidenceError::Unreadable(error.into()))?;
+        loop {
+            let remaining = evidence_remaining(deadline, interrupted())?;
+            let reply = receive.recv_timeout(remaining.min(Duration::from_millis(50)));
+            evidence_remaining(deadline, interrupted())?;
+            match reply {
+                Ok(result) => return result.map_err(EvidenceError::Unreadable),
+                Err(mpsc::RecvTimeoutError::Timeout) => (),
+                Err(error) => return Err(EvidenceError::Unreadable(error.into())),
+            }
+        }
+    })();
+    stop.store(true, Ordering::Relaxed);
+    result
 }
 
 impl Admission<'_> {
@@ -200,6 +262,11 @@ impl Admission<'_> {
             reason: None,
             confirmed: false,
             deputy,
+            limit: Duration::from_secs(30),
+            #[cfg(test)]
+            before_local: None,
+            #[cfg(test)]
+            label_delay: Duration::ZERO,
         }
     }
 
@@ -209,25 +276,20 @@ impl Admission<'_> {
         scope: &str,
         pr: &Value,
     ) -> Result<(), EvidenceError> {
-        let deadline = Instant::now() + Duration::from_secs(30);
-        let remaining = || deadline.saturating_duration_since(Instant::now());
+        let deadline = Instant::now() + self.limit;
         let (root, change) = (self.root.to_owned(), self.change);
-        // A stalled filesystem read must not stall protection restoration.
-        let (send, receive) = std::sync::mpsc::channel();
-        let local = (|| -> Result<Option<String>> {
-            std::thread::Builder::new()
-                .spawn(move || send.send(local_restriction(&root, change)))?;
-            receive.recv_timeout(remaining())?
-        })()
-        .unwrap_or_else(|error| Some(format!("hold read failed: {error:#}")));
-        let live = (|| -> Result<Value> {
-            let budget = remaining();
-            ensure!(!budget.is_zero(), "30-second read budget exhausted");
-            forge
-                .live(scope, change.number, budget)
-                .context("cannot read live target, head and labels")
-        })()
-        .map_err(EvidenceError::Unreadable)?;
+        #[cfg(test)]
+        let before_local = self.before_local.take();
+        let read = move |_| {
+            #[cfg(test)]
+            if let Some(before_local) = before_local {
+                before_local();
+            }
+            Ok(local_restriction(&root, change)
+                .unwrap_or_else(|error| Some(format!("hold read failed: {error:#}"))))
+        };
+        let local = wait_for_evidence(deadline, || forge.interrupted(), read)?;
+        let live = forge.live(scope, change.number, deadline)?;
         for (field, name) in [("baseRefName", "target"), ("headRefOid", "head")] {
             let pin = live[field].as_str().filter(|value| !value.is_empty());
             let result = match pin {
@@ -237,12 +299,14 @@ impl Admission<'_> {
             };
             result.map_err(EvidenceError::InvalidPin)?;
         }
-        if remaining().is_zero() {
-            return Err(EvidenceError::Unreadable(anyhow::anyhow!(
-                "30-second read budget exhausted"
-            )));
-        }
-        let labels = label_restriction(&live, change.forge).map_err(EvidenceError::Unreadable)?;
+        let labels = label_restriction(
+            &live,
+            change.forge,
+            #[cfg(test)]
+            self.label_delay,
+        );
+        evidence_remaining(deadline, forge.interrupted())?;
+        let labels = labels.map_err(EvidenceError::Unreadable)?;
         self.reason = local.or(labels).or(self.reason.take());
         Ok(())
     }
@@ -257,7 +321,9 @@ impl Admission<'_> {
         confirm: impl FnOnce(Option<&str>) -> Result<String>,
     ) -> Result<()> {
         match self.read_evidence(forge, scope, pr) {
-            Err(EvidenceError::InvalidPin(error)) => return Err(error),
+            Err(EvidenceError::InvalidPin(error) | EvidenceError::Interrupted(error)) => {
+                return Err(error)
+            }
             Err(EvidenceError::Unreadable(error)) => self.reason = Some(format!("{error:#}")),
             Ok(()) => (),
         }
@@ -309,7 +375,7 @@ fn land<F: Forge>(
                     admission.reason.get_or_insert_with(|| format!("{error:#}"));
                     error
                 }
-                EvidenceError::InvalidPin(error) => error,
+                EvidenceError::InvalidPin(error) | EvidenceError::Interrupted(error) => error,
             })?;
         if let Some(reason) = &admission.reason {
             ensure!(admission.confirmed, "{reason}. {TERMINAL_HELP}");
@@ -1237,6 +1303,8 @@ mod tests {
         panic_merge: bool,
         fail_lift: bool,
         live: Option<Value>,
+        interrupted: bool,
+        live_delay: Duration,
         late_field: Option<&'static str>,
         late_hold: Option<std::path::PathBuf>,
     }
@@ -1261,14 +1329,24 @@ mod tests {
                 json!({"enforce_admins":{"enabled":self.enabled}, "extra":self.mismatch, "url":"different"}),
             )
         }
-        fn live(&mut self, _: &str, _: u64, budget: Duration) -> Result<Value> {
-            assert!(!budget.is_zero() && budget <= Duration::from_secs(30));
+        fn live(&mut self, _: &str, _: u64, deadline: Instant) -> Result<Value, EvidenceError> {
+            assert!(
+                deadline > Instant::now() && deadline - Instant::now() <= Duration::from_secs(30)
+            );
+            std::thread::sleep(self.live_delay);
             let mut live = self.live.clone().unwrap_or_else(pr);
-            ensure!(!live.is_null(), "forge label read failed");
+            if live.is_null() {
+                return Err(EvidenceError::Unreadable(anyhow::anyhow!(
+                    "forge label read failed"
+                )));
+            }
             if let Some(field) = self.late_field.filter(|_| !self.calls.is_empty()) {
                 live[field] = json!("other");
             }
             Ok(live)
+        }
+        fn interrupted(&self) -> bool {
+            self.interrupted
         }
         fn needs_lift(&self, backup: &Value) -> Result<bool> {
             backup["enforce_admins"]["enabled"]
@@ -1323,6 +1401,25 @@ mod tests {
     }
     fn pr() -> Value {
         json!({"state":"OPEN","baseRefName":"main","mergeable":"MERGEABLE","mergeStateStatus":"CLEAN","isDraft":false,"additions":1,"deletions":1,"changedFiles":1,"headRefOid":"head","labels":[],"title":"fix (STORY-2732)","required_checks":[{"name":"build","state":"pending"}]})
+    }
+    fn land_fixture(
+        client: &mut impl Forge,
+        pr: &Value,
+        scope: &str,
+        backup: &Value,
+        admission: &mut Admission,
+    ) -> Result<String> {
+        let audit = admission.root.join("audit.jsonl");
+        land(
+            client,
+            &args(),
+            pr,
+            scope,
+            backup,
+            &audit,
+            "operator",
+            admission,
+        )
     }
     fn exercise(
         fake: &mut Fake,
@@ -1380,7 +1477,7 @@ mod tests {
                 enabled: true,
                 ..Default::default()
             };
-            let (a, p) = (args(), pr());
+            let p = pr();
             let mut live = p.clone();
             let change = if case.starts_with("GitLab") {
                 ChangeKey::parse("MR-7").unwrap()
@@ -1454,16 +1551,7 @@ mod tests {
             admitted.unwrap();
             let log = root.join("audit.jsonl");
             let policy = json!({"enforce_admins":{"enabled":true},"extra":false});
-            let result = land(
-                &mut fake,
-                &a,
-                &p,
-                scope,
-                &policy,
-                &log,
-                "op",
-                &mut admission,
-            );
+            let result = land_fixture(&mut fake, &p, scope, &policy, &mut admission);
             let body = std::fs::read_to_string(log).unwrap();
             let record: Value = serde_json::from_str(&body).unwrap();
             assert_eq!(record["caller"] == "terminal", terminal);
@@ -1480,29 +1568,251 @@ mod tests {
             }
         }
     }
+    type WireFixture = (
+        &'static str,
+        &'static str,
+        &'static str,
+        &'static str,
+        Value,
+    );
+
+    fn wire_fixture(gitlab: bool) -> WireFixture {
+        if gitlab {
+            (
+                "projects/o%2Fr",
+                "projects/o%2Fr/merge_requests/7",
+                "projects/o%2Fr",
+                "MR-7",
+                json!({"only_allow_merge_if_pipeline_succeeds":true,"allow_merge_on_skipped_pipeline":false,
+                        "only_allow_merge_if_all_discussions_are_resolved":true}),
+            )
+        } else {
+            (
+                "repos/o/r/branches/main/protection",
+                "repos/o/r/pulls/7",
+                "repos/o/r/branches/main/protection/enforce_admins",
+                "PR-7",
+                json!({"enforce_admins":{"enabled":true}}),
+            )
+        }
+    }
+
+    fn policy_args(gitlab: bool, protection: &'static str, enabled: bool) -> Vec<&'static str> {
+        if gitlab {
+            let field = if enabled {
+                "only_allow_merge_if_pipeline_succeeds=true"
+            } else {
+                "only_allow_merge_if_pipeline_succeeds=false"
+            };
+            vec!["api", "-X", "PUT", protection, "-f", field]
+        } else {
+            vec![
+                "api",
+                "-X",
+                if enabled { "POST" } else { "DELETE" },
+                protection,
+            ]
+        }
+    }
+
+    fn within(mut ready: impl FnMut() -> bool) {
+        let deadline = Instant::now() + Duration::from_secs(10);
+        while !ready() {
+            assert!(Instant::now() < deadline, "watchdog expired");
+            std::thread::sleep(Duration::from_millis(10));
+        }
+    }
+
+    #[test]
+    fn pr_emergency_land_pending_reads_restore() {
+        if crate::test_env::run_path_isolated_test() {
+            return;
+        }
+        use crate::forwarded_signals::tests::{EXCLUSIVE, GATE};
+        let _gate = GATE.write().unwrap_or_else(|error| error.into_inner());
+        EXCLUSIVE.with(|flag| flag.set(true));
+        struct Reset;
+        impl Drop for Reset {
+            fn drop(&mut self) {
+                EXCLUSIVE.with(|flag| flag.set(false));
+            }
+        }
+        let _reset = Reset;
+        // The exact-test subprocess may inherit ignored signals from the launcher.
+        for signal in [libc::SIGINT, libc::SIGTERM] {
+            assert_ne!(
+                unsafe { libc::signal(signal, libc::SIG_DFL) },
+                libc::SIG_ERR
+            );
+        }
+        let (finished, done) = mpsc::channel::<()>();
+        std::thread::spawn(move || {
+            if done.recv_timeout(Duration::from_secs(10)) == Err(mpsc::RecvTimeoutError::Timeout) {
+                eprintln!("land watchdog expired");
+                std::process::exit(101);
+            }
+        });
+        for (kind, signal, local) in [
+            (ForgeKind::GitHub, Some(libc::SIGINT), false),
+            (ForgeKind::GitLab, Some(libc::SIGTERM), false),
+            (ForgeKind::GitHub, None, false),
+            (ForgeKind::GitLab, None, false),
+            (ForgeKind::GitHub, Some(libc::SIGINT), true),
+        ] {
+            eprintln!("testing {kind:?}, signal {signal:?}, local {local}");
+            let dir = tempfile::tempdir().unwrap();
+            let root = dir.path();
+            let gitlab = kind == ForgeKind::GitLab;
+            let (scope, endpoint, protection, change, backup) = wire_fixture(gitlab);
+            let [lift, restore] =
+                [false, true].map(|on| policy_args(gitlab, protection, on).join(" "));
+            let cli = root.join("forge");
+            crate::test_exec::write_executable(
+                &cli,
+                format!(
+                    r#"#!/bin/sh
+printf '%s\n' "$*" >> calls
+case "$*" in
+  '{lift}') ;;
+  '{restore}') touch restored ;;
+  'api -X GET {scope}') echo '{backup}' ;;
+  'api -X GET {endpoint}')
+    if test -f restored; then echo '{{}}'; else echo $$ > pid; exec sleep 60; fi ;;
+  *) exit 1 ;;
+esac
+"#
+                ),
+            );
+            let mut client = Client::with_cli(root.to_owned(), kind, cli).unwrap();
+            let mut admission = Admission::new(root, ChangeKey::parse(change).unwrap(), false);
+            admission.confirmed = true;
+            if signal.is_none() {
+                admission.limit = Duration::from_millis(300);
+            }
+            let (release, blocked) = mpsc::channel::<()>();
+            let pid_path = root.join("pid");
+            let signaller = signal.filter(|_| !local).map(|signal| {
+                let path = pid_path.clone();
+                std::thread::spawn(move || {
+                    within(|| std::fs::read_to_string(&path).is_ok_and(|pid| pid.ends_with('\n')));
+                    assert_eq!(unsafe { libc::kill(libc::getpid(), signal) }, 0);
+                })
+            });
+            if local {
+                admission.before_local = Some(Box::new(move || {
+                    assert_eq!(unsafe { libc::kill(libc::getpid(), libc::SIGINT) }, 0);
+                    let _ = blocked.recv();
+                }));
+            }
+            let error =
+                land_fixture(&mut client, &pr(), scope, &backup, &mut admission).unwrap_err();
+            let reason = signal.map_or("budget exhausted", |_| "interrupted");
+            assert!(error.to_string().contains(reason), "{error:#}");
+            if let Some(signaller) = signaller {
+                signaller.join().unwrap();
+            }
+            drop(release);
+            let audit = std::fs::read(root.join("audit.jsonl")).unwrap();
+            let row: Value = serde_json::from_slice(&audit).unwrap();
+            assert_eq!(row["restore_result"], "verified");
+            assert!(row["merge_result"].as_str().unwrap().contains(reason));
+            let read = format!("api -X GET {endpoint}\n");
+            let live_call = if local { "" } else { &read };
+            let expected = format!(
+                "{lift}\n{live_call}{restore}\napi -X GET {scope}\napi -X GET {endpoint}\n"
+            );
+            assert_eq!(
+                std::fs::read_to_string(root.join("calls")).unwrap(),
+                expected
+            );
+            if !local {
+                let pid = std::fs::read_to_string(pid_path).unwrap();
+                let pid: libc::pid_t = pid.trim().parse().unwrap();
+                within(|| unsafe { libc::kill(pid, 0) } == -1);
+            }
+        }
+        finished.send(()).unwrap();
+    }
+
+    #[test]
+    fn pr_emergency_land_wait_leaves_blocked_worker() {
+        for signal in [false, true] {
+            let (release, blocked) = mpsc::channel::<()>();
+            let (started, running) = mpsc::channel();
+            let (send, recv) = mpsc::channel();
+            std::thread::spawn(move || {
+                send.send(wait_for_evidence(
+                    Instant::now() + Duration::from_millis(300),
+                    || signal && running.try_recv().is_ok(),
+                    move |stop| {
+                        started.send(()).unwrap();
+                        let _ = blocked.recv();
+                        assert!(stop.load(Ordering::Relaxed));
+                        Ok(())
+                    },
+                ))
+                .unwrap();
+            });
+            let result = recv
+                .recv_timeout(Duration::from_secs(10))
+                .expect("wait joined its worker");
+            assert_eq!(matches!(result, Err(EvidenceError::Interrupted(_))), signal);
+            assert!(result.is_err());
+            release.send(()).unwrap();
+        }
+    }
+
+    #[test]
+    fn pr_emergency_land_first_and_last_evidence_decisions() {
+        let dir = tempfile::tempdir().unwrap();
+        let scope = "protection";
+        let mut fake = Fake {
+            interrupted: true,
+            ..Fake::default()
+        };
+        for dry_run in [false, true] {
+            let mut admission = Admission::new(dir.path(), ChangeKey::pr(7), false);
+            let error = admission
+                .admit(&mut fake, scope, &pr(), dry_run, std::io::sink(), |_| {
+                    panic!("asked after interruption")
+                })
+                .unwrap_err();
+            assert!(error.to_string().contains("interrupted"));
+        }
+        for late_labels in [false, true] {
+            let dir = tempfile::tempdir().unwrap();
+            let mut admission = Admission::new(dir.path(), ChangeKey::pr(7), false);
+            admission.limit = Duration::from_millis(300);
+            let delay = Duration::from_millis(350);
+            let mut fake = Fake {
+                enabled: true,
+                ..Fake::default()
+            };
+            if late_labels {
+                admission.label_delay = delay;
+            } else {
+                fake.live_delay = delay;
+            }
+            admission
+                .admit(&mut fake, scope, &pr(), false, std::io::sink(), |_| {
+                    Ok("operator".into())
+                })
+                .unwrap();
+            assert!(admission.confirmed);
+            let backup = json!({"enforce_admins":{"enabled":true},"extra":false});
+            let result = land_fixture(&mut fake, &pr(), scope, &backup, &mut admission);
+            assert!(result.unwrap_err().to_string().contains("budget exhausted"));
+            assert!(fake.enabled && !fake.calls.iter().any(|call| call == "MERGE"));
+        }
+    }
+
     #[test]
     fn pr_emergency_land_live_adapters() {
         use std::{cell::RefCell, collections::VecDeque, rc::Rc};
         for kind in [ForgeKind::GitHub, ForgeKind::GitLab] {
             let gitlab = kind == ForgeKind::GitLab;
-            let (scope, endpoint, protection, change, backup) = if gitlab {
-                (
-                    "projects/o%2Fr",
-                    "projects/o%2Fr/merge_requests/7",
-                    "projects/o%2Fr",
-                    "MR-7",
-                    json!({"only_allow_merge_if_pipeline_succeeds":true,"allow_merge_on_skipped_pipeline":false,
-                        "only_allow_merge_if_all_discussions_are_resolved":true}),
-                )
-            } else {
-                (
-                    "repos/o/r/branches/main/protection",
-                    "repos/o/r/pulls/7",
-                    "repos/o/r/branches/main/protection/enforce_admins",
-                    "PR-7",
-                    json!({"enforce_admins":{"enabled":true}}),
-                )
-            };
+            let (scope, endpoint, protection, change, backup) = wire_fixture(gitlab);
+            let policy_write = |enabled| policy_args(gitlab, protection, enabled);
             let label = |name: &str| {
                 if gitlab {
                     json!(name)
@@ -1522,50 +1832,15 @@ mod tests {
                 reply
             };
             let held = || json!([label(HOLD_LABEL)]);
-            let policy_write = |enabled| {
-                if gitlab {
-                    let field = if enabled {
-                        "only_allow_merge_if_pipeline_succeeds=true"
-                    } else {
-                        "only_allow_merge_if_pipeline_succeeds=false"
-                    };
-                    vec!["api", "-X", "PUT", protection, "-f", field]
-                } else {
-                    vec![
-                        "api",
-                        "-X",
-                        if enabled { "POST" } else { "DELETE" },
-                        protection,
-                    ]
-                }
-            };
             let unavailable = "cannot read live target, head and labels";
             let hold = "forge merge-hold label";
-            let mut cases = vec![
-                (false, false, None, true, unavailable),
-                (
-                    false,
-                    false,
-                    Some(wire(None)),
-                    true,
-                    "cannot read forge labels",
-                ),
-                (true, false, None, true, unavailable),
-                (
-                    true,
-                    false,
-                    Some(wire(None)),
-                    true,
-                    "cannot read forge labels",
-                ),
-                (
-                    true,
-                    false,
-                    Some(wire(Some(json!([label(HOLD_LABEL), 7])))),
-                    true,
-                    "incomplete forge label read",
-                ),
-            ];
+            let malformed = Some(wire(Some(json!([label(HOLD_LABEL), 7]))));
+            let mut cases = vec![(true, false, malformed, true, "incomplete forge label read")];
+            for late in [false, true] {
+                cases.push((late, false, None, true, unavailable));
+                let missing = Some(wire(None));
+                cases.push((late, false, missing, true, "cannot read forge labels"));
+            }
             for (names, restricted) in [
                 (vec![HOLD_LABEL], true),
                 (vec![HOLD_RECORDED_LABEL], true),
@@ -1577,28 +1852,18 @@ mod tests {
                 ),
             ] {
                 let labels = Value::Array(names.into_iter().map(label).collect());
-                cases.push((
-                    false,
-                    false,
-                    Some(wire(Some(labels))),
-                    restricted,
-                    if restricted { hold } else { "" },
-                ));
+                let reply = Some(wire(Some(labels)));
+                let reason = if restricted { hold } else { "" };
+                cases.push((false, false, reply, restricted, reason));
             }
             for (name, object, key) in if gitlab {
                 [("target", "", "target_branch"), ("head", "", "sha")]
             } else {
                 [("target", "/base", "ref"), ("head", "/head", "sha")]
             } {
-                let changed = if name == "target" {
-                    "live target changed"
-                } else {
-                    "live head changed"
-                };
-                let unreadable = if name == "target" {
-                    "live target is unreadable"
-                } else {
-                    "live head is unreadable"
+                let (changed, unreadable) = match name {
+                    "target" => ("live target changed", "live target is unreadable"),
+                    _ => ("live head changed", "live head is unreadable"),
                 };
                 for (replacement, expected) in [
                     (None, unreadable),
@@ -1662,16 +1927,7 @@ mod tests {
                 let log = dir.path().join("audit.jsonl");
                 if late {
                     admitted.unwrap();
-                    let result = land(
-                        &mut client,
-                        &args(),
-                        &pr(),
-                        scope,
-                        &backup,
-                        &log,
-                        "operator",
-                        &mut admission,
-                    );
+                    let result = land_fixture(&mut client, &pr(), scope, &backup, &mut admission);
                     assert!(result.unwrap_err().to_string().contains(expected), "{case}");
                     let record: Value =
                         serde_json::from_slice(&std::fs::read(log).unwrap()).unwrap();
