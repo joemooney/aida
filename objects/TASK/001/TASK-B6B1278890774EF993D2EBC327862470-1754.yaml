@@ -15,7 +15,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-29T23:27:53.639677624Z
-modified_at: 2026-12-08T16:46:58.224632635Z
+modified_at: 2026-12-08T16:52:02.033508095Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:4cedc6f8
@@ -705,6 +705,59 @@ comments:
   created_at: 2026-12-08T16:46:58.224632635Z
   modified_at: 2026-12-08T16:46:58.224632635Z
   session_id: 01a2565e-ea6e-7fa3-8b0a-4ff5e6d59b39
+  harness_version: 2.1.339 (Claude Code)
+- id: 01a25691-c06b-76f3-b990-b6728bd65135
+  author: joe
+  content: |
+    SKETCH (product seat, 2026-12-08), for the advisor's ruling; no lane yet: a lane's no-work alert reaches a seat on another host.
+
+    It changes the mail format (one optional field) and who may claim such a mail, so the sketch comes before the brief. Read at d59936bca57 (#5479); nothing was built or run.
+
+    ## Why it fails today
+    A send to a seat writes two files on the sending host: the message, and a delivery record beside it in `.deliveries/`. The sync publishes only the message. On the other host `delivery_gates` (aida-core/src/mailbox_logical.rs) finds a seat message without a record and marks it as not owned. That is deliberate: records can hold the IDs of readers, and those must not go into the shared store (docs/advanced/mailbox.md).
+
+    ## Proposal
+    1. `Message` gets one optional field, `seat_queue`: a random delivery ID. It is left out of the JSON when empty, like `from_seat`.
+    2. Only the alert of a lane started with `--report-to seat:<name>` sets it, also when the sending host knows a holder of that seat. No other sender and no CLI or MCP option can set it.
+    3. The sending host works as today: its delivery record decides.
+    4. On a host without a record for the message, a seat message with a valid `seat_queue` counts as queued for that seat under this delivery ID. The existing claim code then gives it to the first reader who holds the seat there. If the local records could not be read completely, the message stays "unknown", as today.
+    5. Messages without the field behave as today. The seat mail already in the shared store (342 messages in the iMac's copy) does not reappear.
+
+    ## What changes in who may claim
+    A holder of the named seat can claim the alert once PER CLONE, not once overall, because claims stay local. If the same seat is held on two hosts, both see the alert. I think that is right for an alert that only informs. It is also why other queued mail must not get the field: two readers could act on one request.
+    Whoever can write to the shared store could put a message in front of a seat this way. They can already do that with mail to a role, which needs no record on another host. Mail gives no permission.
+
+    ## Rejected
+    - Publishing the delivery records of queued mail. It needs a new path, `mailbox/.deliveries/`. The path list in transport_sanitization.rs does not know it, so a clone with the strict transport profile would refuse the incoming history until it is updated. An extra field passes the path check, and that scan has no fixed list of JSON fields.
+    - Treating every seat message without a record as queued. Old mail would come back, and mail already read on the sending host could be claimed again.
+
+    ## Limits
+    - Older versions ignore the field: the alert stays invisible there, as today. The receiving host needs the new version, and so does the sending one.
+    - The alert arrives after the next sync of both hosts. I propose no extra push at the end of a lane.
+
+    ## The two minor findings, same slice
+    - `--report-to` is refused if the pickup is not a standalone implementer lane, before it makes a claim or a seat. The help names the supported kind of lane. Where the route is only known later (`resolve_pickup_attempt`), the refusal must leave nothing behind.
+    - The `Attempt::alert_no_work` entry in scripts/store-writers.toml describes the exception for a named seat and cites its test.
+    docs/advanced/mailbox.md gets the new rule and the "once per clone" limit.
+
+    ## Tests
+    - Two clones with one bare remote: the alert is sent in A, both sync, and the holder of `seat:product` in B sees it once and can mark it read. A holder of another seat in B never sees it.
+    - The same message without the field stays invisible in B.
+    - In A the existing record still decides.
+    - An invalid `seat_queue` (empty, or with a path separator) is ignored.
+    - Local records that can't be read: nothing is claimed.
+    - `--report-to` with a reviewer pickup is refused, and no claim, lease or receipt is left.
+
+    ## Size
+    A new field needs one added line wherever the code builds a full `Message`: up to 89 places in 57 files, nearly all `seat_queue: None`. The rest is about 150 to 200 lines by my estimate.
+
+    ## Questions for the advisor
+    1. Is the field right, with claims once per clone?
+    2. May the cap be 250 changed lines WITHOUT those mechanical `None` lines? Otherwise I split it: first the two minor findings, then the field.
+    3. Is "no extra push at the end of a lane" right?
+  created_at: 2026-12-08T16:52:02.033508095Z
+  modified_at: 2026-12-08T16:52:02.033508095Z
+  session_id: 01a25687-af35-73c1-88e8-2ed1ef818786
   harness_version: 2.1.339 (Claude Code)
 history:
 - id: 01a22c0e-7a07-7c41-b155-f2398e06494d
