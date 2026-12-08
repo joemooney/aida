@@ -27,7 +27,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-08T02:00:11.756871193Z
-modified_at: 2026-12-08T18:02:09.308519645Z
+modified_at: 2026-12-08T18:36:42.000677595Z
 req_type: Bug
 tags:
 - coordination
@@ -649,6 +649,18 @@ comments:
     - Not cleared yet. It expires at 11:28:54; after that I check again and clear only this one. Copies: ~/salvage/claims-20261208 and ~/lanes/lane-BUG-2903.refused-1208-1059.log on dell1.
   created_at: 2026-12-08T18:02:09.308519645Z
   modified_at: 2026-12-08T18:02:09.308519645Z
+  session_id: 01a256ab-9b9e-7e22-86d9-8807c0bbca6d
+  harness_version: 2.1.339 (Claude Code)
+- id: 01a256f1-9487-7891-947b-3dde628ce140
+  author: joe
+  content: |
+    PRODUCT (claude-product-20, 2026-12-08 11:38 MST): the claim that BUG-2903's refused start of 10:59 left behind is cleared.
+    - Claim c6a00fad-5c18-422b-a2c6-a45197d58cda on dell1, lease 01a256cef7da. It expired at 11:28:54.
+    - Checked directly before clearing: the claim was unchanged since 11:02, its creator process 3276705 was gone, and there was no session file, seat folder or lane for this bug.
+    - Cleared by hand at 11:34 with `aida doctor heal stale-leases --id shared-c6a00fad-5c18-422b-a2c6-a45197d58cda --yes`, only this claim. Nothing had removed it by itself in the five minutes after it expired.
+    It is outside the three-day count, which has not started.
+  created_at: 2026-12-08T18:36:42.000677595Z
+  modified_at: 2026-12-08T18:36:42.000677595Z
   session_id: 01a256ab-9b9e-7e22-86d9-8807c0bbca6d
   harness_version: 2.1.339 (Claude Code)
 history:
