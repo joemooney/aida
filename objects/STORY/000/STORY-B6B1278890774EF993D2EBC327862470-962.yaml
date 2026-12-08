@@ -1,0 +1,33 @@
+id: 01a256b3-173b-77a1-9152-eaea76dcc4f7
+spec_id: STORY-b6b1278890774ef993d2ebc327862470-962
+title: 'Review engine: Deterministic manifest-vs-lockfile consistency summary for excluded lockfiles'
+description: |-
+  ## Problem
+  `classify_path` in `aida-core/src/review_engine.rs` excludes lockfiles (`Cargo.lock`, `package-lock.json`, `pnpm-lock.yaml`, `yarn.lock`, `go.sum`, `uv.lock`, `poetry.lock`, etc.) as `GeneratedOrLockfile` to keep review batches focused and within token budgets. However, when a PR modifies a dependency manifest (`package.json`, `Cargo.toml`, `pyproject.toml`, `go.mod`) in a way that disagrees with its companion lockfile (or omits updating the lockfile), the review engine currently gives Finders and Challengers zero visibility into that mismatch under zero-tool confinement, leading to missed High-severity dependency/build bugs.
+
+  ## Acceptance
+  1. Keep lockfiles excluded from raw diff batches (no token bloat), and add a bounded, deterministic, read-only manifest-vs-lockfile check in `aida review prepare` using only pinned git blobs from `base` and `head` (zero shell/network/external tool execution, honoring repo exclusions and size caps).
+  2. When a PR changes a supported manifest (`package.json` / `package-lock.json`, `Cargo.toml` / `Cargo.lock`, `pyproject.toml` / `uv.lock` or `poetry.lock`, `go.mod` / `go.sum`), inject a compact **Manifest vs. Lockfile Check** section into the review prompt (and structured JSON output) reporting:
+     - whether the companion lockfile was modified in the PR, and
+     - any concrete dependency additions, removals, or version/spec disagreements between the head manifest and head lockfile (bounded to a fixed cap).
+  3. Unit tests cover:
+     - `package.json` vs `package-lock.json` mismatch (added/changed dependency disagreeing with lockfile),
+     - `Cargo.toml` vs `Cargo.lock` mismatch,
+     - consistent manifest + lockfile producing no false alarm, and
+     - excluded or oversized lockfiles failing closed safely without leaking excluded content.
+status: Draft
+priority: High
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-08T17:28:27.195039672Z
+modified_at: 2026-12-08T17:28:27.195039672Z
+req_type: Story
+tags:
+- area:review-engine
+filed_at:
+  code_sha: d709247438d02f945784acafd6f5dbb32c74ce18
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: d709247438d
+  vendor: antigravity
