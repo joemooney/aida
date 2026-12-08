@@ -23,7 +23,7 @@ priority: High
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-07T06:04:57.479698256Z
-modified_at: 2026-12-08T15:57:51.833553147Z
+modified_at: 2026-12-08T16:05:27.350962629Z
 req_type: Story
 tags:
 - area:review-workbench
@@ -581,6 +581,20 @@ comments:
   created_at: 2026-12-08T15:57:51.833523785Z
   modified_at: 2026-12-08T15:57:51.833523785Z
   session_id: 01a2565e1710
+- id: 01a25667-1bc7-7b31-aa61-6240b4b7e882
+  author: joe
+  content: |-
+    ADVISOR RULING (2026-12-08 09:12 MST) on #5472 at 9ccac880a3a, after the review asked for changes. I read the code and ran nothing. No push; the hold stays.
+
+    1. The case `dirlink/../run.sarif`, where `dirlink` points to a direct subfolder, is accepted as it is. Both spellings name the same real folder, the repository root, so the comments go beside the report that is really open. Main refuses this spelling; here it works, on the right file and inside the checkout. `open_confined_output_dir` is unchanged and still checks the folder that is used. No work is lost, nothing outside the checkout is reached, and nothing that works on main breaks.
+    2. The PR text is wrong where it says that linked folders are refused "exactly as on main". It must name this exception. Antigravity changes only the PR text, not the code.
+    3. The deferred finding is also fixed in the PR text: before moving the old comments file, check which report its lines belong to. If the repository root has a report of the same name, or it is unclear, leave the old file where it is and copy only the lines of the subfolder's report.
+
+    The PR has had its one fix round. ONE new independent review at this same head decides, after the PR text is corrected, with point 1 as the requirement. It judges everything else freely. If it finds another blocking problem, the PR is closed and its branch kept.
+  created_at: 2026-12-08T16:05:27.350962629Z
+  modified_at: 2026-12-08T16:05:27.350962629Z
+  session_id: 01a2565e-ea6e-7fa3-8b0a-4ff5e6d59b39
+  harness_version: 2.1.339 (Claude Code)
 history:
 - id: 01a25048-1017-7182-a4a6-48e7c6eb0216
   author: joe
