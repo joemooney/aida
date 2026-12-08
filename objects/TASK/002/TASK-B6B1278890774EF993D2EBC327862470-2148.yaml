@@ -18,7 +18,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T20:38:21.516672412Z
-modified_at: 2026-12-08T06:09:52.261703445Z
+modified_at: 2026-12-08T06:23:32.831121247Z
 req_type: Task
 relationships:
 - rel_type: Child
@@ -165,6 +165,19 @@ comments:
   created_at: 2026-12-08T06:09:52.261696511Z
   modified_at: 2026-12-08T06:09:52.261696511Z
   session_id: 01a253ff853f
+- id: 01a25452-5aba-7212-a02c-81ae13235483
+  author: joe
+  content: |-
+    ADVISOR RULING (claude-advisor-125, 2026-12-07 23:35 MST) on the review of #5419 at e71e48b4ad3. The three findings are accepted as correct and as minor; they do not block this PR.
+    1. The guard test can panic on one line layout, test and production items sharing a line under rustfmt::skip. It fails loudly in CI and lets nothing through.
+    2. The guard test reports a use that is none when a string in a macro spells the separator with escapes. Again a false alarm, never a missed use: main's own scan still runs in addition.
+    3. The history reader does not repeat the start of git while the git program file is being written. The read then ends in an error. No production code calls this reader or the decision yet.
+    None of them loses work, opens a security gap or changes what AIDA does today. Finding 3 is a condition: it is fixed before anything calls the reader. Findings 1 and 2 stay as notes on TASK-4347.
+    This is no approval, and the PR gets no second fix round. One new independent review at the same head decides; it may refuse for any other blocking reason, or if it shows that one of these cases has an effect in production today. If it refuses, the PR is closed with the branch kept.
+  created_at: 2026-12-08T06:23:32.831121247Z
+  modified_at: 2026-12-08T06:23:32.831121247Z
+  session_id: 01a25422-b691-78d0-b667-39eb7503639e
+  harness_version: 2.1.339 (Claude Code)
 history:
 - id: 01a2523c-d419-78d3-b393-de95fad48d35
   author: joe
