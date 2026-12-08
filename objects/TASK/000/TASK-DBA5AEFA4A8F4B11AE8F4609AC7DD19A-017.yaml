@@ -22,7 +22,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T21:57:48.006192240Z
-modified_at: 2026-12-08T08:28:28.388340840Z
+modified_at: 2026-12-08T08:39:14.556741556Z
 req_type: Task
 tags:
 - hooks
@@ -180,6 +180,22 @@ comments:
   modified_at: 2026-12-08T08:09:01.353210646Z
   session_id: 01a25499-4671-7913-8d76-503f53c28c2a
   harness_version: 2.1.339 (Claude Code)
+- id: 01a254ce-960f-7e22-90b6-572cfa305054
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: 1c0f38e55209832a77884244b34d3288765d8bdf and the native seat's pending round-two diff. The host will create the Refs commit.
+
+    - AC1 [evidence: behavioral-test] The real-hook matrix covers direct, relative, parent, trailing-slash, quoted, split-flag, named-home, wrapper and glob refusals. The slow-find fixtures cover main and deep registered checkout checks ahead of the optional walk. The matrix checks refusal wording and the existing dismissal guidance.
+    - AC2 [evidence: behavioral-test] The original file, build, linked-worktree and temporary fixtures pass with the new temporary descendant and command-assignment cases. The custom TMPDIR exception stays based on the hook environment. The shell matrix passed on Bash 3.2.39 with an older awk and on the system Bash. The old hook failed 15 added assertions.
+    - AC3 [evidence: behavioral-test] The test payload is passed as JSON to the hook. The suites exercise zero, one and more than 200 glob matches, as well as direct and far descendants. No deletion payload is executed.
+    - [evidence: documentation-inspection] The hook header and parity row match the signed-off one-second shared deadline and supported shell syntax. The accepted conditional-cd, quoting, brace, redirection and seat-marker limits remain.
+    - Deep pass: checked raw and cooked operand boundaries, known and unknown home paths, checkout/temporary prefix comparisons, missing Git metadata, and the timeout fail-open permitted by the ruling. Fixed an empty regex alternative rejected by older awk. The worker publishes the refusal before exit so a concurrent deadline can still preserve it. Existing refusal tests remain in the matrix. The hook remains advisory and grants no repository or publication authority.
+  created_at: 2026-12-08T08:39:14.556741556Z
+  modified_at: 2026-12-08T08:39:14.556741556Z
+  session_id: 01a254c3d022
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a24d6f-0e87-7060-b4e7-b931275ce50f
   author: joe
