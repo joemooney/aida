@@ -1,0 +1,29 @@
+id: 01a25557-cced-76a1-b5be-c441d273f5fe
+spec_id: TASK-b6b1278890774ef993d2ebc327862470-2155
+title: 'TASK-HOME-2142 slice 2a: signals can''t interrupt the commit after a Codex session'
+description: |
+  Part of TASK-HOME-2142 slice 2 (plan of 2026-12-08 04:05 and the advisor's signoff of 04:10 on that task).
+
+  When a foreground Codex implementer session with a spec ends, the launcher commits the work that the session left uncommitted in its seat. A closed terminal or a signal during that step can end the launcher before the work is committed.
+
+  ## Acceptance
+  - AC1: SIGINT, SIGTERM and SIGHUP, sent once or twice, to the launcher or to its process group, do not interrupt the commit step.
+  - AC2: after the step the signal takes the effect and gives the exit status it has today.
+  - AC3: a step that hangs is ended within a fixed time after the first signal, and none of its processes stays behind.
+  - AC4: without a signal nothing changes.
+status: Draft
+priority: High
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-08T11:09:07.181395371Z
+modified_at: 2026-12-08T11:09:07.181395371Z
+req_type: Task
+filed_at:
+  code_sha: e24018d0d2afdabd39f4478d83a6d42b0d48d16e
+  branch: integration
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: 61e455148d0
+  vendor: claude
+  session: 01a25552-a9aa-7122-84a1-716473fdb176
+  harness_version: 2.1.339 (Claude Code)
