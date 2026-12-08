@@ -30,6 +30,8 @@ Every AIDA command that merges follows the mode, and each re-checks it immediate
 
 The final merge check refuses when Git can neither read the default branch's config nor confirm that the file is absent. It uses the defaults when the file is absent, the local default-branch ref is absent, or the config fails to parse, in which case it warns that the project's merge settings are not in force.
 
+A normal `aida dev build` promotion refuses before building if it cannot read the landing policy or establish its absence, and checks again before replacing the live binary. Absent config or local default-branch refs use the defaults, and malformed config warns and uses the defaults. Build-only runs and rollback need no policy, and provisional promotion warns if the policy is unreadable and still checks the staged commit.
+
 | Command | `ci-gated` | `review-gated` |
 |---|---|---|
 | `aida pr ship` | waits for CI on the head | merges on the approval; the advisor or the operator only |
