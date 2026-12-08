@@ -153,6 +153,10 @@ pub(crate) fn claude_profile() -> &'static VendorProfile {
     aida_core::vendors::profile(aida_core::vendors::LaunchVendor::Claude)
 }
 
+pub(crate) fn codex_profile() -> &'static VendorProfile {
+    aida_core::vendors::profile(aida_core::vendors::LaunchVendor::Codex)
+}
+
 // trace:TASK-3219 | ai:codex
 pub(crate) fn supervised_background_name() -> &'static str {
     claude_profile().launch_name

@@ -37,8 +37,8 @@ use std::path::{Path, PathBuf};
 
 use crate::forge::{CheckOutcome, CommitChecks};
 
-const STATE_FILE: &str = "main-watch.json";
-const JOURNAL_FILE: &str = "main-watch.jsonl";
+pub(crate) const STATE_FILE: &str = "main-watch.json";
+pub(crate) const JOURNAL_FILE: &str = "main-watch.jsonl";
 const LOCK_FILE: &str = "main-watch.lock";
 /// The watch's state, relative to the project root.
 pub(crate) const STATE: &str = ".aida/land/main-watch.json";
@@ -392,7 +392,7 @@ pub(crate) fn failpoint(_name: &str) -> Result<()> {
     Ok(())
 }
 
-struct PinnedDir {
+pub(crate) struct PinnedDir {
     _handle: std::fs::File,
     path: PathBuf,
 }
@@ -431,7 +431,7 @@ fn watch_directory(root: &Path, create: bool) -> std::io::Result<PinnedDir> {
     Ok(dir)
 }
 
-fn land_dir(root: &Path) -> Result<PinnedDir> {
+pub(crate) fn land_dir(root: &Path) -> Result<PinnedDir> {
     Ok(watch_directory(root, true)?)
 }
 
@@ -476,15 +476,22 @@ fn open_plain(path: &Path, options: &mut std::fs::OpenOptions) -> Result<std::fs
 }
 
 fn read_state(land: &Path) -> Result<State> {
-    let path = land.join(STATE_FILE);
+    read_state_file(land, STATE_FILE)
+}
+
+pub(crate) fn read_state_file<T: Default + serde::de::DeserializeOwned>(
+    land: &Path,
+    name: &str,
+) -> Result<T> {
+    let path = land.join(name);
     if matches!(std::fs::symlink_metadata(&path), Err(e) if e.kind() == std::io::ErrorKind::NotFound)
     {
-        return Ok(State::default());
+        return Ok(T::default());
     }
     let mut file = open_plain(&path, std::fs::OpenOptions::new().read(true))?;
     let bytes = read_bounded(&mut file)?;
     serde_json::from_slice(&bytes)
-        .with_context(|| format!("{STATE} is not valid; fix or remove it"))
+        .with_context(|| format!(".aida/land/{name} is not valid; fix or remove it"))
 }
 
 // trace:STORY-2897 | ai:codex
@@ -516,6 +523,10 @@ fn open_episode_at(watch_root: &Path) -> Option<(String, Vec<String>)> {
 }
 
 fn write_state(land: &Path, state: &State) -> Result<()> {
+    write_state_file(land, STATE_FILE, state)
+}
+
+pub(crate) fn write_state_file(land: &Path, name: &str, state: &impl Serialize) -> Result<()> {
     failpoint("state")?;
     let bytes = serde_json::to_vec_pretty(state)?;
     anyhow::ensure!(
@@ -523,7 +534,7 @@ fn write_state(land: &Path, state: &State) -> Result<()> {
         "watch state exceeds 64 MiB"
     );
     let temp = land.join(format!(
-        "{STATE_FILE}.{}.{}.tmp",
+        "{name}.{}.{}.tmp",
         std::process::id(),
         Utc::now().timestamp_nanos_opt().unwrap_or_default()
     ));
@@ -535,21 +546,26 @@ fn write_state(land: &Path, state: &State) -> Result<()> {
     file.sync_data()?;
     drop(file);
     // rename replaces whatever is at the target; it never follows a link.
-    std::fs::rename(&temp, land.join(STATE_FILE)).with_context(|| format!("writing {STATE}"))?;
+    std::fs::rename(&temp, land.join(name))
+        .with_context(|| format!("writing .aida/land/{name}"))?;
     sync_state_dir(land)
 }
 
 // trace:TASK-3195 | ai:codex
-fn sync_state_dir(land: &Path) -> Result<()> {
+pub(crate) fn sync_state_dir(land: &Path) -> Result<()> {
     failpoint("state_dir_sync")?;
     std::fs::File::open(land)?.sync_all()?;
     Ok(())
 }
 
 fn append(land: &Path, event: &Event) -> Result<()> {
+    append_to(land, JOURNAL_FILE, event)
+}
+
+pub(crate) fn append_to(land: &Path, name: &str, event: &Event) -> Result<()> {
     failpoint("journal")?;
     let mut file = open_plain(
-        &land.join(JOURNAL_FILE),
+        &land.join(name),
         std::fs::OpenOptions::new()
             .create(true)
             .truncate(false)
@@ -600,7 +616,11 @@ pub(crate) fn read_journal(root: &Path) -> Result<Vec<Event>> {
 }
 
 fn journal_in(land: &Path) -> Result<Vec<Event>> {
-    let path = land.join(JOURNAL_FILE);
+    journal_file(land, JOURNAL_FILE)
+}
+
+pub(crate) fn journal_file(land: &Path, name: &str) -> Result<Vec<Event>> {
+    let path = land.join(name);
     if matches!(std::fs::symlink_metadata(&path), Err(e) if e.kind() == std::io::ErrorKind::NotFound)
     {
         return Ok(Vec::new());
@@ -613,12 +633,13 @@ fn journal_in(land: &Path) -> Result<Vec<Event>> {
         .iter()
         .rposition(|b| *b == b'\n')
         .map_or(&bytes[..0], |end| &bytes[..=end]);
-    let text = std::str::from_utf8(committed).with_context(|| format!("{JOURNAL} is not UTF-8"))?;
+    let text = std::str::from_utf8(committed)
+        .with_context(|| format!(".aida/land/{name} is not UTF-8"))?;
     let mut seen = BTreeSet::new();
     let mut events = Vec::new();
     for line in text.lines().filter(|l| !l.trim().is_empty()) {
-        let event: Event =
-            serde_json::from_str(line).with_context(|| format!("invalid line in {JOURNAL}"))?;
+        let event: Event = serde_json::from_str(line)
+            .with_context(|| format!("invalid line in .aida/land/{name}"))?;
         if event.id.is_empty() || seen.insert(event.id.clone()) {
             events.push(event);
         }
@@ -652,7 +673,7 @@ fn record(land: &Path, state: &mut State, mut event: Event) -> Result<()> {
     flush(land, state)
 }
 
-fn event(at: DateTime<Utc>, kind: &str, red_sha: &str) -> Event {
+pub(crate) fn event(at: DateTime<Utc>, kind: &str, red_sha: &str) -> Event {
     Event {
         id: String::new(),
         at,
@@ -682,7 +703,7 @@ impl std::fmt::Display for PassDeadline {
 
 impl std::error::Error for PassDeadline {}
 
-fn pass_budget_spent() -> bool {
+pub(crate) fn pass_budget_spent() -> bool {
     crate::forge_lookup::forge_lookup_deadline().is_some_and(|d| std::time::Instant::now() >= d)
 }
 
@@ -714,7 +735,7 @@ fn deliver(
     write_state(land, state)
 }
 
-struct WatchLock(std::fs::File);
+pub(crate) struct WatchLock(std::fs::File);
 impl Drop for WatchLock {
     fn drop(&mut self) {
         let _ = fs2::FileExt::unlock(&self.0);
@@ -724,9 +745,13 @@ impl Drop for WatchLock {
 /// Take the watch lock without waiting: `None` only when another pass holds
 /// it; any other failure is an error, never a quiet "skipped".
 fn try_lock(land: &Path) -> Result<Option<WatchLock>> {
+    try_lock_file(land, LOCK_FILE)
+}
+
+pub(crate) fn try_lock_file(land: &Path, name: &str) -> Result<Option<WatchLock>> {
     use fs2::FileExt;
     let lock = open_plain(
-        &land.join(LOCK_FILE),
+        &land.join(name),
         std::fs::OpenOptions::new()
             .create(true)
             .truncate(false)
@@ -1640,7 +1665,7 @@ impl Live {
         }
     }
 
-    fn log(&self, args: &[&str]) -> Result<Vec<Commit>> {
+    pub(crate) fn log(&self, args: &[&str]) -> Result<Vec<Commit>> {
         let mut full = vec![
             "log",
             "-z",
@@ -1799,12 +1824,16 @@ pub(crate) fn live_pass(root: &Path) -> Result<Vec<String>> {
             pinned_tip: None,
             call_timeout: CALL_TIMEOUT,
         };
-        pass(
+        let mut notes = pass(
             root,
             &policy.ci_gated_checks,
             policy.red_main_fix_window,
             &mut ports,
-        )
+        )?;
+        if let Err(error) = crate::main_watch_fix_report::step(root, &policy, &mut ports) {
+            notes.push(format!("red-main watch: fix item not reported: {error:#}"));
+        }
+        Ok(notes)
     })
 }
 

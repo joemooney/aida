@@ -1176,6 +1176,64 @@ fn guard_mail(root: &Path) -> Vec<aida_core::mailbox::Message> {
         .collect()
 }
 
+#[test]
+fn task_2149_partial_routes_and_retries() {
+    let secs = std::time::Duration::from_secs;
+    assert!(!partial_routing_time_left(secs(29)));
+    assert!(partial_routing_time_left(secs(30)));
+    let policy = Policy::default();
+    let mut report = build_report(&facts(two_stalls()), &policy, &mut Memory::default(), now());
+    let mut complete = report.clone();
+    complete.stuck.truncate(1);
+    report.stuck[1].class = Class::StuckMergeRed;
+    report.escalate = true;
+    report.partial = Some("fixture with unread changes".into());
+    let key = &complete.stuck[0].key;
+    let open = "job: throughput-guard-route-advisor\ndue_since: 2026-01-01T00:00:00Z\n";
+    for (yaml, mail_fails) in [("", false), (open, false), ("[", false), ("", true)] {
+        let tmp = tempfile::tempdir().unwrap();
+        let root = tmp.path();
+        let store = root.join(".aida-store");
+        let path = schedule_ledger::ledger_path(&store, &route_job_name("advisor"));
+        std::fs::create_dir_all(path.parent().unwrap()).unwrap();
+        if !yaml.is_empty() {
+            std::fs::write(&path, yaml).unwrap();
+        }
+        let mut memory = Memory::default();
+        memory.routed.insert("unread".into(), now());
+        memory.mail_pending.insert("unread".into());
+        memory.reruns.insert("PR-9@unread".into(), vec![99]);
+        memory.escalated_at = Some(ago(300));
+        let mut expected = memory.clone();
+        let mut mailer: Mailer = &crate::mailbox_store::write_message;
+        if mail_fails {
+            mailer = &|_, _| anyhow::bail!("mailbox unavailable");
+        }
+        route_partial(root, &report, &mut memory, mailer);
+        assert!(!schedule_ledger::ledger_path(&store, &route_job_name(OPERATOR_SEAT)).exists());
+        let due = std::fs::read_to_string(&path).unwrap();
+        let routed = yaml.is_empty();
+        if routed {
+            expected.routed.insert(key.clone(), now());
+            assert!(due.contains(PARTIAL_NOTICE.trim()));
+        } else {
+            assert_eq!(due, yaml);
+        }
+        expected
+            .mail_pending
+            .extend(mail_fails.then(|| key.clone()));
+        assert_eq!(memory, expected);
+        let sent = guard_mail(root);
+        assert_eq!(sent.len(), usize::from(routed && !mail_fails));
+        assert!(sent.iter().all(|msg| msg.body.starts_with(PARTIAL_NOTICE)));
+        route(root, &complete, &mut memory, &policy, now());
+        assert_eq!(std::fs::read_to_string(&path).unwrap() == due, routed);
+        route_partial(root, &report, &mut memory, mailer);
+        assert!(memory.routed.contains_key(key) && memory.mail_pending.is_empty());
+        assert_eq!(guard_mail(root).len(), 1);
+    }
+}
+
 // The I/O layer: a due job per seat with the consolidated evidence, a mail
 // wake to the seat, the operator escalation, and no repeat on the next run.
 #[test]

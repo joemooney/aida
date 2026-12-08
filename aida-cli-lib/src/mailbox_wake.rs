@@ -95,14 +95,15 @@ pub(crate) fn audience_for_recipient(
 
 /// Read `audience`'s logical view from `root` and project it to IDs.
 /// Never binds: see the module docs.
-pub(crate) fn snapshot(
-    root: &Path,
-    store: &Path,
-    audience: &ResolvedAudience,
-    limits: &ReadLimits,
-) -> Result<Snapshot> {
-    let view = read_own_mail(root, store, audience, limits);
+pub(crate) fn snapshot(root: &Path, store: &Path, audience: &ResolvedAudience) -> Result<Snapshot> {
+    let view = read_own_mail(root, store, audience, &wake_limits());
     envelope(&view)
+}
+
+/// A watcher repeats this read, so every wake caller gets the lower limits.
+// trace:BUG-2892 | ai:claude
+fn wake_limits() -> ReadLimits {
+    ReadLimits::explicit_read()
 }
 
 impl Snapshot {
@@ -170,7 +171,32 @@ mod tests {
     }
 
     fn wake(root: &Path, store: &Path, audience: &ResolvedAudience) -> serde_json::Value {
-        serde_json::to_value(snapshot(root, store, audience, &explicit_limits()).unwrap()).unwrap()
+        serde_json::to_value(snapshot(root, store, audience).unwrap()).unwrap()
+    }
+
+    #[test]
+    fn bug2892_wake_reads_keep_the_lower_limits() {
+        let check_deadline = |profile: fn() -> ReadLimits, seconds| {
+            let duration = std::time::Duration::from_secs(seconds);
+            let before = std::time::Instant::now();
+            let limits = profile();
+            let after = std::time::Instant::now();
+            assert!((before + duration..=after + duration).contains(&limits.deadline));
+            limits
+        };
+        let wake = check_deadline(wake_limits, 2);
+        let explicit = check_deadline(explicit_limits, 15);
+        assert_eq!(
+            (wake.max_entries, wake.max_retained_entries),
+            (16_384, None)
+        );
+        assert_eq!(
+            (explicit.max_entries, explicit.max_retained_entries),
+            (65_536, Some(32_768))
+        );
+        assert_eq!((wake.max_roots, explicit.max_roots), (512, 2_048));
+        assert_eq!(wake.receipt_reserve_bytes, 0);
+        assert_eq!(explicit.receipt_reserve_bytes, 16 * 1024 * 1024);
     }
 
     fn unread(value: &serde_json::Value) -> Vec<String> {

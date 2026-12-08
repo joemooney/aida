@@ -1212,6 +1212,17 @@ pub fn write_local_message(project_root: &Path, msg: &Message) -> std::io::Resul
     write_local_message_with_deliveries(project_root, msg, None)
 }
 
+/// Write a local notice while an interactive child owns the terminal.
+// trace:TASK-HOME-2146 | ai:codex
+pub fn write_local_message_quiet(project_root: &Path, msg: &Message) -> std::io::Result<()> {
+    #[cfg(all(unix, feature = "native"))]
+    return crate::mailbox_lifecycle::without_local_writer_warnings(|| {
+        write_local_message(project_root, msg)
+    });
+    #[cfg(not(all(unix, feature = "native")))]
+    write_local_message(project_root, msg)
+}
+
 /// [`write_local_message`] plus the message's delivery sidecar (slice D1),
 /// written first under the same admission so the message is never visible
 /// without its ownership. A sidecar for another message is refused.

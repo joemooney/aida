@@ -320,3 +320,117 @@ exit 0
         assert_eq!(entry.mail_wake, Some(agent_registry::MailWake::Retired));
     }
 }
+
+// trace:TASK-HOME-2146.AC1 trace:TASK-HOME-2146.AC4 | ai:codex
+#[test]
+fn task_home_2146_watch_lifetime_tracks_ordinary_and_rotating_children() {
+    use crate::mail_wake_watch::TEST_EVENTS;
+    use agent_registry::MailWake;
+    use std::sync::mpsc::{channel, TryRecvError};
+    use std::time::Duration;
+
+    if crate::test_env::run_path_isolated_test() {
+        return;
+    }
+    let manager = tempfile::tempdir().unwrap();
+    let bin = manager.path();
+    let _env = crate::mailbox_wake_run::tests::stub_manager_path(bin);
+    crate::test_exec::write_executable(
+        &bin.join("systemctl"),
+        r#"#!/bin/sh
+cd "$XDG_CONFIG_HOME" || exit 9
+if [ -f stall ]; then echo $$ > stalled; exec sleep 30; fi
+printf '%s\n' "$2" >> calls
+test "$2" = is-active
+"#,
+    );
+    let fx = fixture(
+        r#"
+if [ -f "$XDG_CONFIG_HOME/stall" ]; then
+  [ "$gen" = 1 ] || exit 0
+  for i in $(seq 1 1000); do [ -s "$XDG_CONFIG_HOME/stalled" ] && break; sleep 0.01; done
+  test -s "$XDG_CONFIG_HOME/stalled" || exit 5
+  handoff 'rotate during query' "$thread"
+  exit 0
+fi
+if [ "$wake" = pending ] && [ -f "$AIDA_PROJECT_ROOT/allow-thread" ]; then
+  [ -n "$gen" ] || thread="019a0000-0000-7000-8000-000000000000"
+  bind_thread
+  i=0
+  while ! grep -q '^mail_wake = "armed"' "$row"; do
+    i=$((i + 1))
+    [ "$i" -lt 1000 ] || exit 5
+    sleep 0.01
+  done
+fi
+[ "$gen" = 1 ] && handoff 'rotate once' "$thread"
+exit 0
+"#,
+    );
+    crate::mailbox_wake_run::tests::write_managed_test_unit(&fx.project);
+    let (events, observed) = channel();
+    TEST_EVENTS.with(|slot| slot.replace(Some(events)));
+    let event = || observed.recv_timeout(Duration::from_secs(10)).unwrap();
+    let pair = || {
+        let (pid, started) = event();
+        assert!(started);
+        assert_eq!(event(), (pid, false));
+        pid
+    };
+    for (opted_out, version, late_thread) in [
+        (false, "0.164.0", false),
+        (false, "0.164.0", true),
+        (true, "0.164.0", false),
+        (false, "0.163.0", false),
+    ] {
+        if late_thread {
+            std::fs::write(fx.project.join("allow-thread"), "").unwrap();
+        }
+        let wake = crate::mail_wake::launch_wake("codex", opted_out, None, Some(version)).state;
+        let exit = run_agent_generation(
+            &fx.binary,
+            &codex_config(),
+            &plan(&fx.project, None),
+            None,
+            &[],
+            None,
+            false,
+            false,
+            wake,
+            None,
+            || {},
+        )
+        .unwrap();
+        assert!(exit.status.success());
+        if wake == Some(MailWake::Pending) {
+            pair();
+        } else {
+            assert_eq!(observed.try_recv(), Err(TryRecvError::Empty));
+        }
+    }
+    let mut first_pid = None;
+    let outcome = supervise(&fx, plan(&fx.project, None), &mut |_| {
+        first_pid = Some(pair())
+    });
+    assert!(matches!(outcome, RotationOutcome::Exited(s) if s.success()));
+    assert_ne!(first_pid.unwrap(), pair());
+    assert_eq!(
+        std::fs::read_to_string(bin.join("calls")).unwrap(),
+        "is-active\nis-active\nis-active\n"
+    );
+
+    let stalled = bin.join("stalled");
+    std::fs::write(bin.join("stall"), "").unwrap();
+    let mut seeded = plan(&fx.project, None);
+    seeded.native_session_id = Some("019a0000-0000-7000-8000-000000000001".into());
+    let outcome = supervise(&fx, seeded, &mut |_| {
+        pair();
+        let called_at = stalled.metadata().unwrap().modified().unwrap();
+        assert!(called_at.elapsed().unwrap() < Duration::from_secs(10));
+        let pid = std::fs::read_to_string(&stalled).unwrap();
+        assert!(!std::path::Path::new("/proc").join(pid.trim()).exists());
+    });
+    assert!(matches!(outcome, RotationOutcome::Exited(s) if s.success()));
+    assert_eq!(generations(&fx).len(), 8);
+    TEST_EVENTS.with(|slot| slot.replace(None));
+}

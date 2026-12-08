@@ -972,6 +972,10 @@ pub(crate) const EXIT_CODES: &[(i32, &str)] = &[
         "implementer launch deferred: disk below floor",
     ),
     (
+        crate::mailbox_cmd::INBOX_INCOMPLETE_EXIT_CODE,
+        "mailbox inbox: incomplete read",
+    ),
+    (
         crate::maintenance_schedule::TIMEOUT_EXIT_STATUS,
         "scheduled job timed out",
     ),
