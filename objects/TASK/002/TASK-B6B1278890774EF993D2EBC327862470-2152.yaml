@@ -15,8 +15,12 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-08T05:19:17.686513391Z
-modified_at: 2026-12-08T09:55:53.907112152Z
+modified_at: 2026-12-08T10:05:07.770052090Z
 req_type: Task
+tags:
+- deferred-comment:finding-hash:1dbd41a7
+- deferred-comment:finding-hash:6cb26b9f
+- deferred-comment:finding-hash:ee1c9540
 relationships:
 - rel_type: Child
   target_id: 01a250ba-e9e9-7280-825d-ffed0dfc188d
@@ -152,6 +156,42 @@ comments:
   created_at: 2026-12-08T09:55:53.907108686Z
   modified_at: 2026-12-08T09:55:53.907108686Z
   session_id: 01a254f00768
+- id: 01a2551d-3648-7a03-8f01-81cd8b898526
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:6cb26b9f
+
+    from-review:PR-5436
+    Reviewed sha: 29cc8196582695195643fa80cbb68db3f15667c7
+
+    TASK-4355 AC1 says a launch that ends by any signal makes the loop end by the same signal. If the Linux/glibc loop starts with kernel signal 32 or 33 blocked and the launch unblocks that signal and dies from it, launch_sequence.rs:164–196 resets the disposition but leaves the signal blocked. glibc rejects those numbers in sigaddset at line 16, and pthread_sigmask filters them as well. The thread-directed signal stays pending and the loop exits normally with 160 or 161 instead of reporting signal death. The reported fixture exercises both signals with those mask bits clear. Default branch 61e455148d062828f30f0afcf94c02a6dda78c88 also falls back to a normal exit for these signals.
+  created_at: 2026-12-08T10:05:07.528087325Z
+  modified_at: 2026-12-08T10:05:07.528087325Z
+  session_id: 01a2551b01d9
+- id: 01a2551d-36c0-7981-bea1-ca9cf300909c
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:1dbd41a7
+
+    from-review:PR-5436
+    Reviewed sha: 29cc8196582695195643fa80cbb68db3f15667c7
+
+    TASK-4355 AC2 says a signal sent only to the loop PID after the next child checks pending signals counts as a signal during that launch and is passed on to it. Send kill -INT to the loop PID once the successor is running. The new cutoff in launch/parent.rs:50–58 leaves delivery to the parent loop, but launch_sequence.rs:35–37 excludes SIGINT from forwarding and lines 97–105 consume it without signaling the child. The successor can continue normally instead of receiving SIGINT. The fixture sends PID-only SIGTERM and group or terminal SIGINT. Default branch 61e455148d062828f30f0afcf94c02a6dda78c88 has the same forwarding exclusion.
+  created_at: 2026-12-08T10:05:07.648834582Z
+  modified_at: 2026-12-08T10:05:07.648834582Z
+  session_id: 01a2551b01d9
+- id: 01a2551d-373a-7da2-a779-98247ad4fddb
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:ee1c9540
+
+    from-review:PR-5436
+    Reviewed sha: 29cc8196582695195643fa80cbb68db3f15667c7
+
+    Pre-existing launch-loop follow-up. A child can write a valid next-launch report and then die from a signal sent only to the child, such as SIGKILL. launch_sequence.rs:97–122 accepts the report and can start its successor, masking the first wait status because the loop never saw an interrupt. The pinned default branch 61e455148d062828f30f0afcf94c02a6dda78c88 handles that sequence the same way. Decide and test which event takes precedence before wiring the loop into production.
+  created_at: 2026-12-08T10:05:07.770048298Z
+  modified_at: 2026-12-08T10:05:07.770048298Z
+  session_id: 01a2551b01d9
 history:
 - id: 01a25418-6bfc-7ba3-bcae-f3eb048ad39f
   author: joe
