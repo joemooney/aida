@@ -1097,7 +1097,7 @@ fn current_private_primary_gid() -> Option<u32> {
 ///   and the directory is a root-owned sticky directory (e.g. `/tmp`, `/dev/shm`).
 /// - Group-write (`0o020`) is refused unless it is a root-owned sticky higher
 ///   ancestor OR owned by `me` under `me`'s verified single-user private group.
-// trace:TASK-3972 | ai:antigravity
+// trace:TASK-3972 BUG-b6b1278890774ef993d2ebc327862470-632 | ai:antigravity
 #[allow(clippy::too_many_arguments)]
 fn check_owner_and_mode(
     kind: &str,
@@ -1110,9 +1110,10 @@ fn check_owner_and_mode(
     private_gid: Option<u32>,
     sticky_ancestor_allowed: bool,
 ) -> Result<()> {
+    let perm = mode & 0o7777;
     ensure!(
         owner == me || owner == system_owner,
-        "review runner {kind} has untrusted owner: {}",
+        "review runner {kind} has untrusted owner (uid {owner}, expected {me} or {system_owner}, mode 0o{perm:04o}): {}",
         path.display()
     );
     let sticky_system = sticky_ancestor_allowed && owner == system_owner && (mode & 0o1000 != 0);
@@ -1121,13 +1122,13 @@ fn check_owner_and_mode(
     }
     ensure!(
         mode & 0o002 == 0,
-        "review runner {kind} must not be world-writable: {}",
+        "review runner {kind} must not be world-writable (mode 0o{perm:04o}, uid {owner}, gid {group}): {}",
         path.display()
     );
     let user_private_group = owner == me && private_gid == Some(group);
     ensure!(
         mode & 0o020 == 0 || user_private_group,
-        "review runner {kind} must not be group-writable: {}",
+        "review runner {kind} must not be group-writable (mode 0o{perm:04o}, uid {owner}, gid {group}): {}",
         path.display()
     );
     Ok(())
@@ -2839,5 +2840,60 @@ mod tests {
             format!("-I|{}", stage_dir.path().display()),
             "keyring helper must pass -I and run in private stage_dir cwd"
         );
+    }
+
+    // trace:BUG-b6b1278890774ef993d2ebc327862470-632 | ai:antigravity
+    #[test]
+    fn bug2901_ac1_owner_and_mode_diagnostics_report_exact_path_mode_owner_and_keep_decisions() {
+        let chk = |kind, p, uid, gid, mode, sticky| {
+            check_owner_and_mode(
+                kind,
+                Path::new(p),
+                uid,
+                gid,
+                mode,
+                1000,
+                0,
+                Some(1000),
+                sticky,
+            )
+        };
+        // Refusal messages include exact path, masked 4-digit octal mode, owner uid, and gid.
+        let e_own = chk("executable", "/opt/bin/codex", 2000, 2000, 0o100755, false)
+            .unwrap_err()
+            .to_string();
+        assert!(e_own.contains("untrusted owner") && e_own.contains("/opt/bin/codex"));
+        assert!(e_own.contains("uid 2000, expected 1000 or 0, mode 0o0755"));
+
+        let e_world = chk("executable", "/opt/bin/codex", 1000, 1000, 0o100757, false)
+            .unwrap_err()
+            .to_string();
+        assert!(e_world.contains("world-writable") && e_world.contains("/opt/bin/codex"));
+        assert!(e_world.contains("mode 0o0757, uid 1000, gid 1000"));
+
+        let e_grp = chk("ancestor directory", "/shared/tools", 0, 50, 0o40775, true)
+            .unwrap_err()
+            .to_string();
+        assert!(e_grp.contains("group-writable") && e_grp.contains("/shared/tools"));
+        assert!(e_grp.contains("mode 0o0775, uid 0, gid 50"));
+
+        let e_sticky_parent = chk("ancestor directory", "/tmp", 0, 0, 0o41777, false)
+            .unwrap_err()
+            .to_string();
+        assert!(e_sticky_parent.contains("world-writable") && e_sticky_parent.contains("0o1777"));
+
+        // Acceptance decisions stay identical to main.
+        assert!(chk("executable", "/usr/bin/codex", 0, 0, 0o100755, false).is_ok());
+        assert!(chk("executable", "/home/u/codex", 1000, 1000, 0o100775, false).is_ok());
+        assert!(chk("ancestor directory", "/tmp", 0, 0, 0o41777, true).is_ok());
+        assert!(chk(
+            "ancestor directory",
+            "/home/u/bin",
+            1000,
+            100,
+            0o40775,
+            false
+        )
+        .is_err());
     }
 }
