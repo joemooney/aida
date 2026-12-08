@@ -22,7 +22,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T13:39:16.585199772Z
-modified_at: 2026-12-08T01:34:14.120658318Z
+modified_at: 2026-12-08T01:39:28.038869381Z
 req_type: Task
 relationships:
 - rel_type: Child
@@ -95,6 +95,52 @@ comments:
   created_at: 2026-12-08T01:34:14.120658318Z
   modified_at: 2026-12-08T01:34:14.120658318Z
   session_id: 01a25334-a0fc-70f3-b362-b2185fd5e1e9
+  harness_version: 2.1.339 (Claude Code)
+- id: 01a2534e-4568-7ab1-993e-bd0a5f71b399
+  author: joe
+  content: |
+    SKETCH (integration seat, 2026-12-07), TASK-HOME-2142, for the advisor's signoff. Read from integration 8ae360659b7; nothing was run.
+
+    RECOMMENDATION: end the session and start a new one for spec B (point 5 of the ruling of 18:40). Do not change a live seat.
+
+    COMPARISON
+    1. Changing the live seat rewrites branch, pin, lease, authorship and publication binding while the child runs, and needs a way back for each; the draft was at 761 lines without its main tests.
+    2. A restart changes none of them: B gets its own seat, lease, author record and binding from today's `aida agent new codex --spec B`, with all its admission checks and its own clean-up of a failed start.
+    3. The price: the session for B doesn't know the conversation of A, it takes a new seat clone, and criteria 1 and 2 must be reworded (end of this text).
+
+    HOW
+    - OUTER LOOP. For a foreground native Codex implementer with a spec, `aida agent new` runs today's launch as a child process and waits for it. If that launch reports a next spec, the loop starts a new one with the same options and `--spec B`, without A's `--prompt`, `--cwd` and resume options. The loop holds no lease, grant or seat. It can't be the launcher itself: with `--rotate`, A's lease names that process as its live owner, and a person could not publish A while B runs. A lease also records the parent process as its creator (`creator_shell_pid`). Today that is the shell, with the loop it is the loop. Both outlive A, but slice 2 has to prove that nothing else depends on it.
+    - REQUEST. `aida worktree add B` in such a session writes `{version, id, lease, spec}` into the seat's `.aida/`. It first runs the read-only checks (the spec resolves, is live, is no epic, has no other holder) and refuses at once if one fails. It then tells the agent to end its turn. The file is read with the limits of `native_publication::read_json`.
+    - END. Codex's Stop hook marks the end of the turn. The launcher then ends its own child as a rotation does today: pinned process, TERM, then KILL after 2 seconds (`TurnMonitor`). If the hook doesn't run, nothing is ended; the message also tells a person to quit, and an ordinary exit takes the same path.
+    - EXIT. Today's exit step commits A's pending work. A child that the launcher ended at the end of its turn counts as a clean exit; otherwise A's declared completion would become (Refs). If that commit fails, B does not start. Then the launcher reports B to the loop through a pipe that the Codex child does not inherit, and exits.
+    - With `--rotate`, a next request wins over a fresh handoff.
+
+    STEPS, AND WHAT A CRASH LEAVES
+    1. Request written: A runs on, B is unclaimed. The file names A's lease, so no other launch uses it; a new launch in that seat removes it.
+    2. Child ended, commit not done: A's edits are in its seat and its lease is there, as after any crash of a launcher today. `aida session leases` shows it; a person re-enters with `--cwd <seat>`.
+    3. A committed, B not reported or the loop gone: A waits for `aida ship --from-seat`, as today. B is unclaimed; a person starts it.
+    4. B's launch fails or is refused, for example because someone took B meanwhile: today's clean-up of that launch. The loop prints the refusal and two commands, one to start B again and one to re-enter A, and stops.
+    Nothing in a seat is deleted except the request file.
+
+    THE LANE'S THREE OPEN POINTS
+    - Lease ownership when the launcher is replaced: no lease changes hands.
+    - A slow claim against a stopped service: there is no service and no heartbeat. The session doesn't wait for an answer.
+    - The way back when checkout or pin comparison fails: neither is changed in A's seat.
+
+    SLICES, each with its own task, (Refs) titles and a clean review, one after the other
+    1. At most 200 lines: request format and reader, the loop and its pipe, the clean-exit rule, as functions with tests. No caller, so no session can reach them.
+    2. At most 250 lines: the callers (`worktree add`, Stop hook, launcher, exit step), the docs and the end-to-end tests with a fake Codex: A then B with two leases and two author records; A can be published from another terminal while B runs; each crash point above; B refused; a forged, linked or too large request; with and without `--rotate`.
+
+    CHECK FIRST in slice 2, with real Codex: does it restore the terminal after TERM? A rotation has the same question today. If it doesn't, the loop restores the saved terminal settings before it starts B.
+
+    QUESTIONS
+    1. Criteria. AC1 would become "B has its own seat, branch, base, lease, pin, binding and status, and A's are unchanged". AC2: "each session is recorded as the author of its own spec, and A's record stays". AC3 to AC5 stay in meaning. Do you agree?
+    2. B may start before A is published, because A keeps its own seat. Until slice D, a person publishes A, as today. Is that acceptable, or should the request be refused while A has unpublished work? I recommend allowing it.
+    3. A launch that asks a person something (a missing parent grant, for example) asks again for B. I would leave that as it is.
+    4. B2 (a session without a spec starts in a seat clone) might shrink too: such a session could use the same request to move into a seat. I would decide that after slice 2.
+  created_at: 2026-12-08T01:39:28.038869381Z
+  modified_at: 2026-12-08T01:39:28.038869381Z
+  session_id: 01a25338-e15e-7793-a6fe-21818874a40d
   harness_version: 2.1.339 (Claude Code)
 history:
 - id: 01a250bd-72e8-7360-97b0-d1ab41a77576
