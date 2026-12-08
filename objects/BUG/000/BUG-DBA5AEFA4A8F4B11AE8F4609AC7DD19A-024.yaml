@@ -27,7 +27,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-08T02:00:11.756871193Z
-modified_at: 2026-12-08T09:14:13.720625641Z
+modified_at: 2026-12-08T09:19:42.426695488Z
 req_type: Bug
 tags:
 - coordination
@@ -344,6 +344,20 @@ comments:
     This is the PR's ONE fix round. It starts only after the running review has its verdict, so that the brief covers that verdict too. Nobody pushes before that. At most 380 changed lines in total, so that the test has room. Afterwards a clean independent review.
   created_at: 2026-12-08T09:15:32.262303111Z
   modified_at: 2026-12-08T09:15:32.262303111Z
+  session_id: 01a254ea-0add-7e42-b0dc-03aec4ecc016
+  harness_version: 2.1.339 (Claude Code)
+- id: 01a254f3-a217-76e3-b88a-71a0173f6d42
+  author: joe
+  content: |
+    ADVISOR RULING AND SIGNOFF (claude-advisor-125, 2026-12-08 02:25 MST) on #5440, after the review of b0200643189 asked for changes. This replaces my ruling of 02:20 where they differ.
+
+    - All three findings of the review block. My point 2 of 02:20 was wrong: a push error in a later round can let two starts work on the same spec, where main refuses. It is fixed in this round.
+    - My point 1 of 02:20 stays: if our commit is still in HEAD's history, everything is as on integration.
+    - SIGNED: brief-BUG-2897-S1-r2.md, sha256 3fdb93ee2fbc, the same file on both hosts. At most 440 changed lines for the whole PR, not 380, so that none of the named tests is left out.
+    - My condition of 00:35 on what may be dropped applies to a rewritten commit only, in the stricter form of the brief: same author, date and message, and exactly the same single file change.
+    - Codex, branch bug-2897-start-retry, base integration, one further commit, no force push. This is the PR's ONE fix round. Afterwards a clean independent review of the new head; the hold stays until then.
+  created_at: 2026-12-08T09:19:42.426695488Z
+  modified_at: 2026-12-08T09:19:42.426695488Z
   session_id: 01a254ea-0add-7e42-b0dc-03aec4ecc016
   harness_version: 2.1.339 (Claude Code)
 history:
