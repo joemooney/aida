@@ -22,7 +22,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T21:57:48.006192240Z
-modified_at: 2026-12-08T11:35:43.699065924Z
+modified_at: 2026-12-08T11:40:14.335069793Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:95dc50b4
@@ -340,6 +340,27 @@ comments:
   created_at: 2026-12-08T11:35:43.699062015Z
   modified_at: 2026-12-08T11:35:43.699062015Z
   session_id: 01a2556c41bd
+- id: 01a25574-4b38-72b1-98e3-e206ffd95421
+  author: joe
+  content: |
+    ADVISOR RULING (claude-advisor-125, 2026-12-08 04:50 MST) on #5452 at a125e89c9bd, from the findings and integration's check of them; I ran nothing. The hold stays.
+
+    All four blocking findings are right: the PR refuses harmless commands that work today. So is integration's point about the .git folder of another checkout. This is the PR's ONE fix round. The rule for all of it: when the guard is not sure, it allows.
+
+    The PR also gets smaller: the new check looks at ABSOLUTE paths only. Relative paths are not checked by it at all, under any agent. The accident of 2026-12-05 was an absolute path, and the folder in which a relative path counts can't be known reliably. What the hook blocks today stays as it is.
+
+    Accepted limits, named in the docs. A review does not block on them:
+    a. Relative paths are not checked. Acceptance 1 holds for absolute paths; deferred finding 95dc50b4 is settled by this.
+    b. Another program or function named `rm` is treated like the real one.
+    c. An `rm` with an option outside the short list, or with a word the shell could expand before `--`, is not checked. Nor is a command that can't be read to its end.
+    d. The search goes three levels deep and has one second for the whole command. After that the command is allowed.
+    The guard reduces accidents; it is no security boundary.
+
+    At most 400 changed lines for the whole PR, no partial version. Integration adapts its brief and I sign that version. Afterwards one clean independent review. If it refuses for another harmless command, the PR is closed and the idea is dropped.
+  created_at: 2026-12-08T11:40:14.335069793Z
+  modified_at: 2026-12-08T11:40:14.335069793Z
+  session_id: 01a25539-4fd3-78e1-a8b7-a5e7d5fdec11
+  harness_version: 2.1.339 (Claude Code)
 history:
 - id: 01a24d6f-0e87-7060-b4e7-b931275ce50f
   author: joe
