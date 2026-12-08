@@ -15,7 +15,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-29T23:27:53.639677624Z
-modified_at: 2026-12-08T15:39:58.335752115Z
+modified_at: 2026-12-08T16:22:19.783922284Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:efe470e9
@@ -624,6 +624,25 @@ comments:
   modified_at: 2026-12-08T15:23:58.268375080Z
   session_id: 01a25607-38d6-7332-af63-75fa47d237d3
   harness_version: 2.1.339 (Claude Code)
+- id: 01a25676-8e2a-7b72-971f-9ef61db848c7
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+    Reviewed HEAD: 4a406eb9ddab1e8e848b5db84ed5ebd10caafefb and the pending native diff. The origin/main merge-base diff is empty, with 220 changed lines in the worktree and no untracked additions. This review covers the signed recipient slice and the round-five mandate expiry finding.
+
+    AC1: [evidence: behavioral-test] queue_cmd/work.rs:10005 validates the option before pickup. lane_result.rs:620 settles a no-work exit twice through the production finalizer, checks exactly one stored message with the spec, brief path and quote, and verifies queued delivery for seat:product. The mutation produced zero messages where one was required. The explicit override and refusal fixtures are at lane_result.rs:668 and :697. The existing unseated-role fixture covers default dispatch.
+
+    AC1 startup: [evidence: manual-inspection] lane_result.rs:242 logs the stored address when the spawn hook marks the attempt started. Debug formatting escapes terminal control characters. A valid seat name can queue without a local reader by advisor ruling. The check exercised the startup hook in the fixture and inspected the stderr statement. It did not launch a live remote lane.
+
+    AC4: [evidence: behavioral-test] The existing mandate test expiry_mail_retries_failed_delivery_and_deduplicates_each_expiry passes at the base and is included again in final validation. It verifies the distinct principal and advisor recipients as well as retry and deduplication.
+
+    Deep pass: seat names use the existing ASCII normalization and person names use the existing directory. The refusal fixture exercises a bare name, role address, broadcast, blank seat, Unicode lookalike and unknown person before any receipt or claim. An explicit seat first uses ordinary resolution for existing readers, then queues if unregistered. Existing holder multiplicity and message settlement remain with their current handlers. The option supplies an inbox only. It grants no launch, claim or publication authority. Remote receipt depends on normal mailbox sync, and a syntactically valid misspelled seat can remain unread.
+
+    Final local evidence: 42 targeted tests passed serially, and the isolated expiry regression passed on the final source. The earlier parallel run passed its recipient assertions but saw two messages instead of four after renewal. The launcher also reported an overlay-stale diagnostic during that run. The cause of the parallel count mismatch remains unconfirmed. The 56 CI guards, 79 gate-path and registry tests, all 48 fast gates, workspace formatting, structural fixtures and the 378-test ratchet manifest passed.
+  created_at: 2026-12-08T16:22:19.783922284Z
+  modified_at: 2026-12-08T16:22:19.783922284Z
+  session_id: 01a2564defd1
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a22c0e-7a07-7c41-b155-f2398e06494d
   author: aida-session-start

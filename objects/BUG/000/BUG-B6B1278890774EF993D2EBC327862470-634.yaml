@@ -21,7 +21,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-08T15:49:44.970970561Z
-modified_at: 2026-12-08T16:14:52.225062488Z
+modified_at: 2026-12-08T16:20:56.908393942Z
 req_type: Bug
 tags:
 - ci
@@ -76,6 +76,18 @@ comments:
     The first run on a new runner image and the package index still depend on the mirror. The fast-job follow-up starts after this slice lands.
   created_at: 2026-12-08T16:14:52.225062488Z
   modified_at: 2026-12-08T16:14:52.225062488Z
+  session_id: 01a2566c0e1f
+  harness_version: codex-cli 0.167.0
+- id: 01a25675-4a6b-7543-b496-24a61334b8ee
+  author: dirtlab
+  content: |
+    ## Implementer self-review follow-up
+
+    Reviewed HEAD: fbf13db29b510fba2a52ed9817df0f6ba7583022, plus the updated native diff (SHA-256 309ea7ca8ae82dd19d30e6af899942de0bc40033d5fc8aabee10c2b524102df9).
+
+    The first fast-gate run caught three new ambient environment reads in the test fixtures. The fixtures now supply explicit subprocess environments. The exact ExecContext ledger check, all 110 required Python tests, and the seven structural guards passed after the fix. Removing the date again failed the rotation test, and the workflow was restored byte for byte before the passing run. AC1 and AC2 still pass at this diff. AC3 still requires a later run on main.
+  created_at: 2026-12-08T16:20:56.908393942Z
+  modified_at: 2026-12-08T16:20:56.908393942Z
   session_id: 01a2566c0e1f
   harness_version: codex-cli 0.167.0
 history:
