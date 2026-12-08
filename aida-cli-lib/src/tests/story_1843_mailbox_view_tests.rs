@@ -1283,6 +1283,52 @@ fn bug2449_corrupt_local_receipt_is_not_an_unread_inbox_row() {
     assert_eq!(ids(&restored.unread()), ["fresh"]);
 }
 
+// trace:BUG-2892 | ai:codex
+#[test]
+fn bug2892_unchecked_receipt_mail_requires_no_read_evidence_and_known_owner() {
+    let r = mail_repo();
+    let audience = operator();
+    let receipts = r.main.join(".aida/mailbox/.read-receipts/operator");
+    std::fs::create_dir_all(&receipts).unwrap();
+    for (id, timestamp) in [
+        ("archived", 2),
+        ("acknowledged", 2),
+        ("legacy", 1),
+        ("fresh", 2),
+    ] {
+        let mut message = mail(id, "operator", timestamp, false);
+        message.archived = id == "archived";
+        crate::mailbox_store::write_message(&r.main, &message).unwrap();
+        std::fs::write(receipts.join(format!("{id}.txt")), "bad receipt").unwrap();
+    }
+    crate::mailbox_store::set_watermark(&r.main, "operator", 1).unwrap();
+    crate::mailbox_store::record_seen(&r.sib, "operator", &["acknowledged"]).unwrap();
+    crate::mailbox_store::write_message(&r.main, &mail("role", "advisor", 3, false)).unwrap();
+    let retained = r
+        .main
+        .join(".git/aida/mail-lifecycle/retained/k/g/data/.deliveries");
+    std::fs::create_dir_all(&retained).unwrap();
+    std::fs::write(retained.join("role.json"), "bad delivery").unwrap();
+
+    let (resolved, view) = snapshot_view(
+        &r.main,
+        &r.store,
+        &audience,
+        &Query::Inbox,
+        &explicit_limits(),
+    );
+    let (_, snapshot) = resolved.unwrap();
+    for id in ["archived", "legacy", "fresh", "role"] {
+        assert!(snapshot
+            .inspection_unknown_ids
+            .iter()
+            .any(|unknown| unknown == id));
+    }
+    assert!(!snapshot.records.iter().any(|r| r.message.id == "role"));
+    assert_eq!(ids(&view.unchecked_receipt_mail()), ["fresh"]);
+    assert!(view.unread().is_empty());
+}
+
 /// An incomplete inventory warns without blanking independently readable
 /// private mail, and the partial view still refuses acknowledgement.
 // trace:BUG-2449 | ai:codex
