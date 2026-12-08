@@ -1,24 +1,7 @@
 job: throughput-guard-route-advisor
-last_run: 2026-12-08T14:02:59.354226937Z
+last_run: 2026-12-08T14:46:46.935128776Z
 last_by:
   seat: advisor
-  session: 01a2557f-3c07-7443-ba2d-4ab7161c0eb3
+  session: 01a25607-38d6-7332-af63-75fa47d237d3
   vendor: claude
 result: done
-note: |
-  This run did not read every open change.
-
-  land #5463 (the reconciler shows BLOCKED: wait) (#5463 is approved at e79abcde and has not landed for 26 min (approved at e79abcde4e3f))
-  launch a reviewer for #5466 at 10958a2b (#5466 at 10958a2b has had no verdict and no reviewer for 34 min)
-  route rework of #5452 to a lane (#5452 has changes requested at 16de9b8a (round 2) and no lane or session on it for 85 min)
-due_since: 2026-12-08T14:36:47.947168263Z
-due_reason: on CronJobFired:throughput-guard-route-advisor
-due_failure:
-  trip_id: throughput-guard-route-advisor@2026-12-08T14:36:47Z
-  job: throughput-guard
-  error: |
-    This run did not read every open change.
-
-    land #5463 (the reconciler shows BLOCKED: wait) (#5463 is approved at e79abcde and has not landed for 26 min (approved at e79abcde4e3f))
-    launch a reviewer for #5466 at 10958a2b (#5466 at 10958a2b has had no verdict and no reviewer for 34 min)
-    route rework of #5452 to a lane (#5452 has changes requested at 16de9b8a (round 2) and no lane or session on it for 85 min)
