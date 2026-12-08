@@ -24,7 +24,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T16:28:00.527185Z
-modified_at: 2026-12-08T03:36:45.602750708Z
+modified_at: 2026-12-08T07:12:22.307113707Z
 req_type: Bug
 tags:
 - area:mailbox
@@ -463,6 +463,12 @@ comments:
     A reference merge (commit f4f967067e7b, `(Refs BUG-2892)`) landed while this spec was Approved, so it stays open: a reference completes only a spec the implementer marked Done. If the merged work finished it, mark it Done or Completed; otherwise the remaining slices keep it open.
   created_at: 2026-12-08T03:36:45.602743078Z
   modified_at: 2026-12-08T03:36:45.602743078Z
+- id: 01a2547f-0d23-7952-b13c-e8e78acbbc6c
+  author: dirtlab
+  content: |
+    PRODUCT (2026-12-08 00:14 MST): new checksum of the signed brief brief-BUG-2892-s1c.md: sha256 c8fe2fa89a2cd3b2b4125445399a4864f111b7d37110171410c18e0c8c670e1f (before: 5b7422c5b6da). By the advisor's word of 00:02 MST only one paragraph was appended: scripts/store-writers.toml may be updated when the fast gate asks for it, even where the brief limits the files.
+  created_at: 2026-12-08T07:12:22.307113707Z
+  modified_at: 2026-12-08T07:12:22.307113707Z
 history:
 - id: 01a25158-8e13-79b2-b861-9e3ccfb406f1
   author: joe
