@@ -344,6 +344,7 @@ fn task_4264_unavailable_base_reports_prior_request() {
     use super::{merge_with_base_read, Attempt, Caller, Entry, MergeError};
     let temp = tempfile::tempdir().unwrap();
     let root = temp.path();
+    crate::test_git::commit_fixture(root);
     let attempt = Attempt {
         caller: Caller::Ship,
         entry: &Entry::capture(root),
@@ -380,6 +381,7 @@ fn task_4264_transport_error_preserves_forge_diagnostic() {
     use super::{land, Attempt, Caller, Entry, MergeError};
     let temp = tempfile::tempdir().unwrap();
     let root = temp.path();
+    crate::test_git::commit_fixture(root);
     let diagnostic = "merge response rejected";
     let mut forge = crate::forge::fake::RecordingForge::new();
     forge.merge_error = Some(diagnostic.into());
