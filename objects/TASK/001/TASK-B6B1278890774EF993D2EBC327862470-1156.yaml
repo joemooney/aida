@@ -120,6 +120,13 @@ comments:
   created_at: 2026-12-08T22:09:00.407924602Z
   modified_at: 2026-12-08T22:09:00.407924602Z
   session_id: 01a257811a94
+- id: 01a257b4-471d-7872-8c77-166d233457bd
+  author: joe
+  content: Commit 3ebd13ac66e references this requirement
+  created_at: 2026-12-08T22:09:21.998699117Z
+  modified_at: 2026-12-08T22:09:21.998699117Z
+  session_id: 01a257a6-542d-74d2-a6b9-8dddd54cbb21
+  harness_version: 2.1.339 (Claude Code)
 - id: 01a257b4-94e1-7dc3-abd7-beb83c6a221d
   author: lane-recovery
   content: 'Lane exit evidence: retained branch `task-3828-yield` at head `unavailable`.'
