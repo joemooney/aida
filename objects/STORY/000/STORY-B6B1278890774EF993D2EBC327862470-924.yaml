@@ -23,7 +23,7 @@ priority: High
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-07T06:04:57.479698256Z
-modified_at: 2026-12-08T19:22:44.269117722Z
+modified_at: 2026-12-08T19:26:37.130458791Z
 req_type: Story
 tags:
 - area:review-workbench
@@ -749,6 +749,20 @@ comments:
   created_at: 2026-12-08T19:22:44.269114304Z
   modified_at: 2026-12-08T19:22:44.269114304Z
   session_id: 01a25719288b
+- id: 01a2571f-4713-7820-8387-c539a8d83f43
+  author: joe
+  content: |-
+    ADVISOR RULING 2026-12-08 12:27 MST, #5489 at 540703448d8 (STORY-HOME-924): closed, branch kept, as the 12:15 ruling said for another regression.
+
+    The regression: after a second tab loads the same report again, the first tab can't reopen its PR comment preview until the page is refreshed, because it keeps sending its old run number. On main, reopening the preview works.
+
+    Later, as a new and smaller PR from main: show the line comments in the PR comment preview, and nothing else. No run number; Save, Copy and reopening behave as on main. Sketch first. The comparison reads must not run under the shared request lock (a finding of the first review). The check for a stale Copy is a separate decision after that.
+
+    Next for Antigravity: the last BUG-2901 PR (at most 150 lines, sketch first), then this.
+  created_at: 2026-12-08T19:26:37.130458791Z
+  modified_at: 2026-12-08T19:26:37.130458791Z
+  session_id: 01a25713-bcbd-7133-ae6f-6c511974a773
+  harness_version: 2.1.339 (Claude Code)
 history:
 - id: 01a25048-1017-7182-a4a6-48e7c6eb0216
   author: joe
