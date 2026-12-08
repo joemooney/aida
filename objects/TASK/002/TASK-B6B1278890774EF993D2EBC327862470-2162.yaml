@@ -15,8 +15,11 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-08T20:19:30.675524133Z
-modified_at: 2026-12-08T21:34:39.838576983Z
+modified_at: 2026-12-08T21:38:32.186347040Z
 req_type: Task
+tags:
+- deferred-comment:finding-hash:6153b6f4
+- deferred-comment:finding-hash:d0f40107
 relationships:
 - rel_type: Child
   target_id: 01a248a5-5400-7a82-aa3f-453a7269caac
@@ -68,6 +71,30 @@ comments:
   created_at: 2026-12-08T21:34:39.838571209Z
   modified_at: 2026-12-08T21:34:39.838571209Z
   session_id: 01a25760aa6b
+- id: 01a25798-0bfc-7d82-bd43-cb4b6e38dc36
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:6153b6f4
+
+    from-review:PR-5511
+    Reviewed sha: 5000152465a783d647ee0b78e7d26273b26f30a0
+
+    Carry the Git read failure into the early Codex posture refusal. When containment is requested and the trusted config blob is missing, session/interactive.rs:262-264 can stop in session/containment.rs:341-348 before codex_tool_env.rs:178 runs. The early resolver still uses agent_config.rs:627-636, collapses the failed read to no setting, and reports missing trusted policy instead of the Git reason. Add a checked read at that resolver for Codex while preserving the unresolved-anchor rule.
+  created_at: 2026-12-08T21:38:32.060650360Z
+  modified_at: 2026-12-08T21:38:32.060650360Z
+  session_id: 01a257950203
+- id: 01a25798-0c7a-76d2-a9fa-a01f4c44ad7d
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:d0f40107
+
+    from-review:PR-5511
+    Reviewed sha: 5000152465a783d647ee0b78e7d26273b26f30a0
+
+    Clarify docs/cli/06-roles-sessions.md:188 to say invalid TOML syntax. In bypass_confirm.rs:41-44 and :91-94, a parseable config containing a non-boolean confirm_bypass value is treated as having no usable setting, so a user opt-out remains effective and no malformed-config cause is printed. The new documentation's unqualified 'malformed' can imply the invalid setting also requires confirmation.
+  created_at: 2026-12-08T21:38:32.186343218Z
+  modified_at: 2026-12-08T21:38:32.186343218Z
+  session_id: 01a257950203
 history:
 - id: 01a25750-b37a-7ef0-94ce-ffed70815e3e
   author: joe
