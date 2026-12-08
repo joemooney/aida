@@ -22,7 +22,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T21:57:48.006192240Z
-modified_at: 2026-12-08T08:03:11.913115963Z
+modified_at: 2026-12-08T08:03:17.266103747Z
 req_type: Task
 tags:
 - hooks
@@ -115,6 +115,30 @@ comments:
     TESTS: a case through the real hook for each of 1, 2, 3 and 5. For 4, a wide folder ends within the budget, and a registered checkout below the target is still refused when the budget is already used up.
   created_at: 2026-12-08T08:03:03.440424933Z
   modified_at: 2026-12-08T08:03:03.440424933Z
+  session_id: 01a25499-4671-7913-8d76-503f53c28c2a
+  harness_version: 2.1.339 (Claude Code)
+- id: 01a254ad-a9b4-7a73-9ea4-d60c01eb5184
+  author: joe
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (PR #5433):
+    Verdict: CHANGES REQUESTED
+    Reviewed commit: 24e9945ca1fc
+    Recorded: 2026-12-08T08:00:36.424347509+00:00
+    Findings:
+    1. TASK-4341 ac468b52 — “Deleting build output, a file, or a temporary test repository still works.” Lines 578–584 and 712–716 apply a cd unconditionally across && and ||. With payload cwd /tmp/scratch, a separate checkout at /srv/output, and only disposable output at /tmp/scratch/output, `false && cd /srv; rm -rf ./output` should remove the temporary output. Bash skips cd, but the scanner moves to /srv and refuses based on /srv/output. Pinned main 0f4d5fff49e7856b5961463c2bf5ace6062065a0 allows the cleanup. Preserve the executing branch’s possible cwd and cover both taken and skipped branches through the hook.
+    2. TASK-4341 ac468b52 — “Deleting build output, a file, or a temporary test repository still works.” Lines 663–666 and 734–745 apply the custom temporary-root exception to the deletion operand, but never to a checkout found under it. For an eligible TMPDIR=/srv/cleanup/scratch, with the hook cwd and HOME outside that tree and scratch/repo the only checkout, recursively cleaning /srv/cleanup is refused based solely on the temporary repo. Pinned main 0f4d5fff49e7856b5961463c2bf5ace6062065a0 allows that cleanup. Apply the temporary exception to discovered checkout paths as well as direct operands.
+    3. TASK-4341 ac468b52 — “Deleting build output, a file, or a temporary test repository still works.” At lines 621–624 and 719, a standard named-user tilde path such as `~builder/target/cache` loses everything after the tilde; `unresolved` receives only `~` and refuses, even when builder exists and the destination is ordinary build output. Pinned main 0f4d5fff49e7856b5961463c2bf5ace6062065a0 allows that cleanup. Preserve the operand and classify the effective build or temporary path.
+    4. TASK-4341 ac468b52 — “Deleting build output, a file, or a temporary test repository still works.” Lines 562–564 and 625–631 discard shell assignments and resolve HOME using the hook environment throughout. With hook HOME=/srv/user and a checkout at /srv/user/output, the command `HOME=/tmp/scratch; rm -rf "$HOME/output"` should remove only temporary output. The hook instead checks /srv/user/output and refuses. Pinned main 0f4d5fff49e7856b5961463c2bf5ace6062065a0 allows the cleanup. Track supported changes to recognized variables or stop treating stale values as concrete destinations.
+    5. TASK-4341 ac46e998 — “the same command with a relative path, `..` … is blocked.” From /srv, with a primary checkout at /srv/primary, a normal `cd -- /srv/primary/subdir && rm -rf ..` reaches that checkout. Lines 578–584 require exactly one cd argument, and lines 712–722 clear cwd and then discard the relative rm operand. A cd using `&>` also loses its cwd update because lines 592–605 treat the `&` as a separator. Handle ordinary cd syntax and add refusal cases. The same scenario was allowed on pinned main, which had no checkout scan.
+    6. TASK-4341 ac46e998 — “the same command with … quotes … is blocked.” For a primary checkout at /srv/primary, the Bash operand `$'/srv/primary'` resolves to the same absolute path as ordinary single quotes. Lines 615–642 instead append the dollar to the pathname and turn the operand into an unrelated relative path. The same scenario was allowed on pinned main. Recognize Bash ANSI-C quoting or explicitly handle unsupported quoting without treating the invented path as resolved.
+    7. TASK-4341 ac46e998 — “`rm -rf <primary>` … is blocked.” A direct recursive `rm` behind a common `sudo -n` or `env -i` wrapper targets the same absolute checkout. At lines 562–565 the wrapper is dropped but its option becomes cmd, so the actual rm is never inspected. The same scenario was allowed on pinned main. Parse supported wrapper options or explicitly narrow the documented wrapper coverage and add entry-point cases.
+    8. The PR claims protection for checkout targets selected by the scanner’s glob support, but lines 570–572 and 722–725 silently skip the entire expansion once a relative glob matches 201 entries, even if one match is the current or main checkout. Absolute globs take a different path. Ordinary brace expansion of checkout paths is also treated as literal at lines 550–555 and 642. Preserve current/main checks for supported expansions and disclose expansion limits. Main allowed these operations, so this is a follow-up to the added coverage.
+    9. The seat exception at lines 668–670 treats an empty or stale marker as proof of a seat, and the positive fixture at tests/test_git_guardrails_parse.sh:216 enshrines an empty marker. A real checkout whose basename happens to start aida-seat- and retains such a marker is ignored even when it is the only checkout under a deletion operand. Verify usable seat evidence, or make the documented exception explicitly about marker presence. Main permitted this scenario too.
+    10. The scan is depth-limited but the total work is unbounded at lines 724–745. A shallow wide directory can require walking millions of entries within the five-second Claude and Codex hook budgets, while the glob limit is checked after expansion and applies separately to each operand. This can exhaust the hook budget on ordinary cleanup; pinned main did no such filesystem walk. Add a total work or time budget and make exhaustion behavior explicit.
+    11. Lines 209–213 skip the entire new recursive-delete matrix when the source checkout is under /tmp or /var/tmp, yet line 258 still reports that all checks passed. In a temporary source checkout, a broken recursive-delete implementation receives no behavioral coverage. Distinguish skipped coverage from a full pass or arrange an explicit fixture location outside the hook’s temporary exceptions.
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-12-08T08:03:17.044210056Z
+  modified_at: 2026-12-08T08:03:17.044210056Z
   session_id: 01a25499-4671-7913-8d76-503f53c28c2a
   harness_version: 2.1.339 (Claude Code)
 history:
