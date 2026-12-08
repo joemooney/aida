@@ -16,12 +16,12 @@ description: |
   - AC4: [evidence: behavioral-test] The 750 ms limit of the hook, `--no-mail-wake`, `unsupported` and background launches behave as before.
 
   At most 320 changed lines, tests included. Base: integration. It needs a clean independent review.
-status: InProgress
+status: Approved
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T19:44:05.519431629Z
-modified_at: 2026-12-08T09:05:57.364706266Z
+modified_at: 2026-12-08T09:44:03.441731853Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:36a02c76
@@ -777,6 +777,11 @@ comments:
   modified_at: 2026-12-08T09:05:57.364706266Z
   session_id: 01a25499-4671-7913-8d76-503f53c28c2a
   harness_version: 2.1.339 (Claude Code)
+- id: 01a25509-ec71-7972-b9af-02cd0d890477
+  author: lane-recovery
+  content: Reference merge `bae8a611d2acc94104f24765a5387c4884db05f1` left unfinished work with no lease or open PR; returned to Approved.
+  created_at: 2026-12-08T09:44:03.441726355Z
+  modified_at: 2026-12-08T09:44:03.441726355Z
 history:
 - id: 01a2520a-4bc9-7cc0-80ed-769fcabd94b7
   author: joe
@@ -911,6 +916,13 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a25509-ec71-7972-b9af-02d68032416c
+  author: lane-recovery
+  timestamp: 2026-12-08T09:44:03.441731795Z
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Approved
 filed_at:
   code_sha: 8728867f99c3945a94d02e57b5f9b6af31ae757e
   branch: integration
