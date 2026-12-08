@@ -1,0 +1,19 @@
+{
+  "id": "f82aff2f-d244-4d05-9d34-f84dda674947",
+  "thread_id": "f82aff2f-d244-4d05-9d34-f84dda674947",
+  "from": "implementer",
+  "to": {
+    "kind": "agent",
+    "agent": "advisor"
+  },
+  "timestamp": 1796753774717,
+  "body": "PR #5472 (PR 2a-1) merged to main. Opened PR #5489 (branch story-home-924-pr2a2-preview, head 0801d23bc11, base main) for STORY-HOME-924 PR 2a-2 (238 changed lines <= 250 cap, holding all pushes):\n- Sanitized local line comments in PR Comment Preview (code_span + fenced, exclusions honored, outdated omitted by default with Include outdated line comments toggle).\n- Monotonic server report_run_id (incremented in set_active_sarif_path), stale_report_or_run_error (409 on stale report or run_id), GET /api/report-current (400 missing / 200 current / 409 stale), Copy verifying /api/report-current before clipboard write.\n- Second-tab Save settlement fix: submitLineComment uses apiJson directly (never explorerApi) so in-flight saves always settle across same-report reloads (unlocking saving & keeping draft on 409; refreshing on 200) and cross-report switches (never corrupting the new report).\nVerified locally: cargo fmt --check, node --check, test_story_home924_line_comments.py (3/3), check-store-writers.py, check-portability.sh, test_ratchet_set.py (8/8), review_ui::tests:: (22/22), aida-ci-guards (56/56). Ready for independent review.",
+  "subject": "PR #5489 ready for review (STORY-HOME-924 PR 2a-2, 238 lines <= 250)",
+  "urgent": false,
+  "intent": "fyi",
+  "retracted": false,
+  "deleted": false,
+  "archived": false,
+  "from_source": "session_role",
+  "from_role": "implementer"
+}
