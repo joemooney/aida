@@ -1,0 +1,36 @@
+id: 01a256f7-df40-7dc2-99b2-ed8e8129e477
+spec_id: STORY-b6b1278890774ef993d2ebc327862470-965
+title: 'Review PR-5493: [AI:claude] chore(integration): prune-stale keeps claims whose holder may still work [promotion 126] (Refs BUG-2902)'
+description: |
+  Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a1d5e4`) for branch `promote/integration-126`.
+
+  - PR: <https://github.com/joemooney/aida/pull/5493>
+  - Branch: `promote/integration-126` → `main`
+
+  ## Slice of (Refs only — not completed by this PR)
+
+  Commit subjects carry `(Refs SPEC-ID)`: this PR is one slice of a spec that a later PR completes. Review this slice against that spec's acceptance criteria.
+
+  - BUG-2902
+
+  ## Acceptance
+
+  - Generate a structured review prompt with `aida review prompt --pr 5493` and verify each spec's acceptance criteria.
+  - Approve and merge, or request changes by spec id.
+  - Mark this story `completed` once the PR is merged.
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-08T18:43:34.848692595Z
+modified_at: 2026-12-08T18:43:34.848692595Z
+req_type: Story
+filed_at:
+  code_sha: 2ebafd8b8181b9d269ed6fc2ed0c68f029b83ceb
+  branch: integration
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: 9555b11c2b4
+  vendor: claude
+  session: 01a256d3-1088-7ab0-a504-bd24cd57f94c
+  harness_version: 2.1.339 (Claude Code)
