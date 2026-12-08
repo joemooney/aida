@@ -21,7 +21,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T19:44:05.519431629Z
-modified_at: 2026-12-08T06:41:53.301087931Z
+modified_at: 2026-12-08T06:56:47.160700074Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:36a02c76
@@ -613,6 +613,19 @@ comments:
   created_at: 2026-12-08T06:41:53.301084235Z
   modified_at: 2026-12-08T06:41:53.301084235Z
   session_id: 01a2541d2626
+- id: 01a25470-c935-7c41-af75-b61ff8a74e7d
+  author: joe
+  content: |-
+    ADVISOR RULING (claude-advisor-125, 2026-12-08 00:00 MST) on the review of #5427 at 7fcade84abe. All four findings are accepted as correct and as minor. The PR merges into integration on Joe's ruling of 2026-12-07 06:09 (every finding is minor), **not on an approval**, once fast CI is green.
+    1. A session armed in the last moment before the two minutes can still get the "pending" mail. The effect is one unnecessary mail.
+    2. If systemctl gives no answer, a linked state folder or a lock file with several links can count as proof that the watcher runs. The notice is then missing. This needs a link that someone put into the user's own state folder; AIDA never creates one, and its watcher refuses to run with a linked folder.
+    3. If the row can't be read directly after the attempt, the notice can be lost. Main has no recovery there either.
+    4. The test for a shared lock looks at a different path than intended and proves nothing.
+    None of them loses work, opens a security gap or takes away something that people use on main. All four stay open on TASK-4346 as one small slice, finding 2 first: open the state folder without following links, look at the lock relative to it, and refuse a lock with several links. That slice comes before TASK-4346 is completed.
+  created_at: 2026-12-08T06:56:47.160700074Z
+  modified_at: 2026-12-08T06:56:47.160700074Z
+  session_id: 01a25461-65bb-7693-9f77-73f2401b6024
+  harness_version: 2.1.339 (Claude Code)
 history:
 - id: 01a2520a-4bc9-7cc0-80ed-769fcabd94b7
   author: joe
