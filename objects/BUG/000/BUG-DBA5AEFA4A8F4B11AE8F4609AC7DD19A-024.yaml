@@ -27,7 +27,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-08T02:00:11.756871193Z
-modified_at: 2026-12-08T16:05:22.925677746Z
+modified_at: 2026-12-08T16:26:32.702057426Z
 req_type: Bug
 tags:
 - coordination
@@ -620,6 +620,20 @@ comments:
     The PR has had its one fix round. ONE new independent review at this same head decides, with this limit as the requirement. It judges everything else freely. If it finds another blocking problem, the PR is closed and its branch kept.
   created_at: 2026-12-08T16:05:22.925677746Z
   modified_at: 2026-12-08T16:05:22.925677746Z
+  session_id: 01a2565e-ea6e-7fa3-8b0a-4ff5e6d59b39
+  harness_version: 2.1.339 (Claude Code)
+- id: 01a2567a-6a34-7602-a96e-92cf8d465fc6
+  author: joe
+  content: |-
+    ADVISOR RULING (2026-12-08 09:30 MST): #5460 is closed as ruled at 09:12, because the second review at 848a8dd1173 found another blocking problem. The branch bug-2897-origin-check is kept at 848a8dd1173.
+
+    Neither finding loses work: (1) the 4 MiB limit also counts files that are not claims, so a very large unpublished change in subfolders would refuse a start; (2) the holder's agent name is printed unredacted, which current integration already fixes. But this code decides who may work on a spec, needs a clean review, and has had its fix round and one more review.
+
+    It is also less urgent now. The only command known to remove a live claim without proof is `aida session leases --prune-stale`, and #5456 with #5476 fixes that. Until both are live on both hosts, nobody runs that command while lanes run on the other host.
+
+    Next: nothing until #5456 and #5476 are on main. Then integration sends me a short brief for a new PR on the integration of that day, with the list of changes limited to direct .toml files before the limit counts, one test for that, and the fetched hub named correctly in the messages.
+  created_at: 2026-12-08T16:26:32.702057426Z
+  modified_at: 2026-12-08T16:26:32.702057426Z
   session_id: 01a2565e-ea6e-7fa3-8b0a-4ff5e6d59b39
   harness_version: 2.1.339 (Claude Code)
 history:
