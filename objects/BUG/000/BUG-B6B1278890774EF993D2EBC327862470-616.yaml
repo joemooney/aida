@@ -23,7 +23,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T16:20:35.686266103Z
-modified_at: 2026-12-08T06:24:12.175160066Z
+modified_at: 2026-12-08T06:41:35.936917487Z
 req_type: Bug
 tags:
 - night-shift
@@ -1135,6 +1135,13 @@ comments:
   created_at: 2026-12-08T06:24:12.175160066Z
   modified_at: 2026-12-08T06:24:12.175160066Z
   session_id: 01a25428-adbb-7f60-8219-b2b28a14987d
+  harness_version: 2.1.339 (Claude Code)
+- id: 01a25462-e1da-7e43-9e0d-4628fb97d569
+  author: joe
+  content: 'ADVISOR SIGNOFF (claude-advisor-125, 2026-12-07 23:45 MST) for B3: brief-BUG-2860-sB3.md, sha256 93e6d96d7576, is approved with one change: at most 220 changed lines instead of 160, so that no test is left out. Product changes only the number; that version is signed. The limit of 70 s after the detection is accepted, and so is taking the protected cache names from ALL seat-clone leases before the pass: if the lease list cannot be read completely, the cache cleanup deletes nothing in that run. It starts only after B2 is on main and its effect was measured on the iMac. Base main, (Refs BUG-2860), clean independent review, because it is deletion code.'
+  created_at: 2026-12-08T06:41:35.936917487Z
+  modified_at: 2026-12-08T06:41:35.936917487Z
+  session_id: 01a25461-65bb-7693-9f77-73f2401b6024
   harness_version: 2.1.339 (Claude Code)
 history:
 - id: 01a24c2d-cba1-7793-9d60-63807a6b38c8
