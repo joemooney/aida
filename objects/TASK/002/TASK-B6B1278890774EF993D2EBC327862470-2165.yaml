@@ -1,0 +1,31 @@
+id: 01a257c3-d9a7-7da3-88ad-b92ca0c97a1c
+spec_id: TASK-b6b1278890774ef993d2ebc327862470-2165
+title: 'Trusted config S5a: a landing refuses if the environment selects another repository'
+description: |
+  Slice S5a of the trusted-config sketch on BUG-2841 (sketch of 2026-12-08 14:47, signoff 15:05, brief signoff 15:10). It has a spec of its own because BUG-2841's earlier PR is still open and a second branch for the same bug is refused. BUG-2841's rulings on S5a apply to this task unchanged.
+
+  Git commands on the landing path inherit the caller's environment. With GIT_DIR set to another repository, the merge checks fetch and read there, while the project root comes from the current folder. The landing is then decided with another repository's refs and policy.
+
+  ## Acceptance
+  - AC1: a landing is refused if GIT_DIR, GIT_COMMON_DIR or GIT_OBJECT_DIRECTORY selects another repository than the project's, if GIT_NAMESPACE or GIT_ALTERNATE_OBJECT_DIRECTORIES is set and not empty, or if Git can't say. The refusal comes before the first fetch and before anything is written. The message names the variable and says how to go on.
+  - AC2: the same repository goes on as today, from the main checkout and from a linked worktree. If none of the five variables is set, no extra Git call is made.
+  - AC3: every command that lands makes the check at its start, and so do the functions that decide a landing: land, behind_base_gate, recheck, effective_review_gated and bound_policy.
+  - AC4: settings passed through GIT_CONFIG_COUNT or GIT_CONFIG_PARAMETERS are never a reason to refuse.
+
+  At most 360 changed lines, base integration, clean independent review. S5b (the reads in trusted_config.rs) is not part of this task.
+status: Draft
+priority: High
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-08T22:26:22.759545226Z
+modified_at: 2026-12-08T22:26:22.759545226Z
+req_type: Task
+filed_at:
+  code_sha: 297174106cedf495760e300e2ebd725a2da2316e
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: 297174106ce
+  vendor: claude
+  session: 01a257c2-2b36-7650-aed8-69e8610b7956
+  harness_version: 2.1.340 (Claude Code)
