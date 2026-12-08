@@ -377,8 +377,10 @@
         "root_textual_macro_detection_sees_evasive_forms",
         "source_inclusion_detection_sees_evasive_forms",
         "status_json_lists_each_entry_with_its_source",
+        "task_home_2148_git_history_without_timeout",
         "the_floor_is_the_gate_prefix_config_and_protected_tests",
-        "the_ship_cover_decision_is_bound_in_the_gate"
+        "the_ship_cover_decision_is_bound_in_the_gate",
+        "train_ci_protects_workflow_scripts_and_tracked_manifests"
       ],
       "scope": "module"
     },
@@ -813,7 +815,9 @@
       "gitlab_release_mirror_checks_embedded_build_identity",
       "gitlab_release_mirror_refuses_missing_assets"
     ],
-    "aida-ci-guards/script_merge_tests.rs": ["script_merge_scan"],
+    "aida-ci-guards/script_merge_tests.rs": [
+      "script_merge_scan"
+    ],
     "aida-cli-lib/src/tests/bug_1723_config_trust_tests.rs": [
       "detector_sees_through_test_regions_and_comments",
       "every_config_toml_site_is_inventoried_and_every_worktree_key_is_policy",

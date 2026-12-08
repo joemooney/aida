@@ -3,7 +3,9 @@
 use crate::forge::{tier_runs, CI_AGGREGATOR_CHECK};
 use anyhow::{bail, ensure, Context, Result};
 use serde_json::Value;
+use std::os::unix::process::{CommandExt, ExitStatusExt};
 use std::{cmp::Reverse, collections::BTreeSet, path::Path, process::Command, time::Duration};
+use std::{collections::BTreeMap, io::BufRead, time::Instant};
 
 pub(crate) struct MainCiState {
     pub green: bool,
@@ -18,22 +20,13 @@ where
 {
     let sha = |s: &str| s.len() == 40 && s.bytes().all(|b| b.is_ascii_hexdigit());
     ensure!(sha(tip) && !branch.is_empty(), "invalid branch or SHA");
-    let mut git = Command::new("git");
-    git.current_dir(root).env("GIT_NO_REPLACE_OBJECTS", "1");
-    git.args(["rev-list", "--first-parent", tip]);
-    let output = crate::kernel::command_output_with_timeout(git, Duration::from_secs(15))
-        .context("cannot read CI history")?;
-    let history = std::str::from_utf8(&output.stdout)?;
-    let first = history.lines().next().unwrap_or_default();
-    ensure!(output.status.success(), "unreadable tip");
-    ensure!(first.eq_ignore_ascii_case(tip), "wrong tip");
     let query = crate::landing_health::path_segment(branch);
     let path = format!("actions/workflows/ci.yml/runs?branch={query}&event=push&per_page=50");
     let page: Value = serde_json::from_slice(&api(&path)?)?;
     let rows = page["workflow_runs"].as_array().context("no CI runs")?;
     let expected = page["total_count"].as_u64().map(|n| n.min(50));
     ensure!(Some(rows.len() as u64) == expected, "invalid CI run page");
-    let mut runs = Vec::new();
+    let mut runs = BTreeMap::<_, Vec<_>>::new();
     let (mut ids, mut numbers) = (BTreeSet::new(), BTreeSet::new());
     for row in rows {
         let positive = |key: &str| row[key].as_u64().filter(|&n| n > 0);
@@ -48,17 +41,15 @@ where
         ensure!(row["path"] == ".github/workflows/ci.yml", "wrong CI path");
         ensure!(ids.insert(id) && numbers.insert(number), "duplicate CI run");
         let state = tier_runs::outcome(row)?;
-        let distance = history.lines().position(|s| s.eq_ignore_ascii_case(head));
-        if let Some(distance) = distance {
-            let finished = row["status"] == "completed" && state != "cancelled";
-            let order = (distance, Reverse(number));
-            runs.push((order, id, attempt, head, state, finished));
-        }
+        let finished = row["status"] == "completed" && state != "cancelled";
+        let run = (Reverse(number), id, attempt, head, state, finished);
+        runs.entry(head.to_ascii_lowercase()).or_default().push(run);
     }
-    runs.sort_unstable_by_key(|run| run.0);
+    let mut runs = read_history(root, tip, runs)?;
+    runs.sort_unstable_by_key(|(distance, run)| (*distance, run.0));
     let failed = |state: &str| matches!(state, "failure" | "timed_out" | "startup_failure");
     let mut newer_red_job = false;
-    for ((distance, _), id, attempt, head, state, finished) in runs.into_iter().take(10) {
+    for (distance, (_, id, attempt, head, state, finished)) in runs.into_iter().take(10) {
         let path = format!("actions/runs/{id}/attempts/{attempt}/jobs");
         let (mut summary, mut tier, mut shards) = (None, None, Vec::new());
         let mut red = finished && matches!(state, "timed_out" | "startup_failure");
@@ -82,6 +73,10 @@ where
             red |= failed(status) && (finished || name != CI_AGGREGATOR_CHECK);
             match name {
                 CI_AGGREGATOR_CHECK => {
+                    ensure!(
+                        !(finished && state == "success") || job["status"] == "completed",
+                        "unfinished Build job in successful CI run"
+                    );
                     ensure!(summary.replace(success).is_none(), "duplicate CI summary");
                 }
                 "ci-tier: full" | "ci-tier: fast" => {
@@ -95,6 +90,10 @@ where
                         Value::Array(steps) => steps.as_slice(),
                         _ => bail!("invalid CI shard steps"),
                     };
+                    for step in steps {
+                        let name = step["name"].as_str().unwrap_or_default();
+                        ensure!(!name.trim().is_empty(), "missing CI shard step name");
+                    }
                     let mut docs = steps
                         .iter()
                         .filter(|s| s["name"] == "CI docs-only short-circuit");
@@ -129,6 +128,87 @@ where
     bail!("no deciding main CI run within search limits")
 }
 
+// trace:TASK-HOME-2148 | ai:codex
+pub(crate) fn read_history<T>(
+    root: &Path,
+    tip: &str,
+    runs: BTreeMap<String, Vec<T>>,
+) -> Result<Vec<(usize, T)>> {
+    use std::{io, process::Stdio, sync::mpsc, thread};
+    let limit = crate::forge_lookup::remaining_call_budget(Duration::from_secs(15))?;
+    let deadline = Instant::now() + limit;
+    let mut git = Command::new("git");
+    git.current_dir(root).env("GIT_NO_REPLACE_OBJECTS", "1");
+    git.args(["rev-list", "--first-parent", tip]);
+    git.process_group(0);
+    let mut child = git.stdout(Stdio::piped()).stderr(Stdio::null()).spawn()?;
+    let stdout = child.stdout.take().unwrap();
+    let (send, receive) = mpsc::sync_channel(16);
+    let reader = thread::Builder::new().spawn(move || {
+        for line in io::BufReader::new(stdout).lines() {
+            if send.send(line).is_err() {
+                break;
+            }
+        }
+    });
+    let remaining = || deadline.saturating_duration_since(Instant::now());
+    let placed = reader.context("start CI history reader").and_then(|_| {
+        let lines = std::iter::from_fn(|| match remaining() {
+            left if left.is_zero() => Some(Err(io::ErrorKind::TimedOut.into())),
+            left => match receive.recv_timeout(left) {
+                Ok(line) => Some(line),
+                Err(mpsc::RecvTimeoutError::Disconnected) => None,
+                Err(mpsc::RecvTimeoutError::Timeout) => Some(Err(io::ErrorKind::TimedOut.into())),
+            },
+        });
+        place_runs(lines, tip, runs)
+    });
+    let stopped = !matches!(placed, Ok((_, false)));
+    let status = loop {
+        if stopped || remaining().is_zero() {
+            crate::bounded_process::kill_process_group(child.id());
+            break child.wait();
+        }
+        match child.try_wait() {
+            Ok(Some(status)) => break Ok(status),
+            Ok(None) => thread::sleep(remaining().min(Duration::from_millis(5))),
+            Err(err) => {
+                crate::bounded_process::kill_process_group(child.id());
+                let _ = child.wait();
+                break Err(err);
+            }
+        }
+    };
+    drop(receive);
+    ensure!(Instant::now() < deadline, "CI history timed out");
+    let status = status?;
+    let (runs, _) = placed?;
+    let intentionally_killed = stopped && status.signal() == Some(libc::SIGKILL);
+    ensure!(status.success() || intentionally_killed, "unreadable tip");
+    Ok(runs)
+}
+
+// trace:TASK-HOME-2148 | ai:codex
+fn place_runs<T>(
+    mut commits: impl Iterator<Item = std::io::Result<String>>,
+    tip: &str,
+    mut runs: BTreeMap<String, Vec<T>>,
+) -> Result<(Vec<(usize, T)>, bool)> {
+    let first = commits.next().context("unreadable tip")??;
+    ensure!(first.eq_ignore_ascii_case(tip), "wrong tip");
+    let mut placed = Vec::new();
+    for (distance, commit) in std::iter::once(Ok(first)).chain(commits).enumerate() {
+        let commit = commit?;
+        if let Some(at_commit) = runs.remove(&commit.to_ascii_lowercase()) {
+            placed.extend(at_commit.into_iter().map(|run| (distance, run)));
+        }
+        if placed.len() >= 10 || runs.is_empty() {
+            return Ok((placed, true));
+        }
+    }
+    Ok((placed, false))
+}
+
 #[test]
 // trace:TASK-b6b1278890774ef993d2ebc327862470-2147.AC1 | ai:codex
 // trace:TASK-b6b1278890774ef993d2ebc327862470-2147.AC2 | ai:codex
@@ -136,6 +216,23 @@ where
 // trace:TASK-b6b1278890774ef993d2ebc327862470-2147.AC4 | ai:codex
 fn task_home_2147_recorded_runs() {
     use serde_json::json;
+    for (heads, reads, placed) in [
+        ((0..11).collect::<Vec<_>>(), 10, 10),
+        ([0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 2].to_vec(), 2, 11),
+        (vec![0, 2], 3, 2),
+        (vec![0, 20], 12, 1),
+    ] {
+        let mut runs = BTreeMap::<_, Vec<_>>::new();
+        for head in heads {
+            runs.entry(head.to_string()).or_default().push(());
+        }
+        let mut consumed = 0;
+        let commits = (0..12)
+            .inspect(|_| consumed += 1)
+            .map(|head| Ok(head.to_string()));
+        let (runs, _) = place_runs(commits, "0", runs).unwrap();
+        assert_eq!((consumed, runs.len()), (reads, placed));
+    }
     let repo = tempfile::tempdir().unwrap();
     let setup = r#"git init -q --template= --object-format=sha1
         git config user.name CI && git config user.email ci@example.test
@@ -196,6 +293,8 @@ fn task_home_2147_recorded_runs() {
         (&["duplicate job", "green"], None, 2),
         (&["missing job ID", "green"], None, 2),
         (&["steps object", "green"], None, 2),
+        (&["nameless step", "green"], None, 2),
+        (&["unfinished summary", "green"], None, 2),
         (&["duplicate step", "green"], None, 2),
         (&["unfinished step conclusion", "green"], None, 2),
         (&["unknown step outcome", "green"], None, 2),
@@ -229,6 +328,8 @@ fn task_home_2147_recorded_runs() {
                 "duplicate job" => jobs.push(job(3, "CI (other)", "success")),
                 "missing job ID" => { jobs[2].as_object_mut().unwrap().remove("id"); }
                 "steps object" => jobs[2]["steps"] = json!({}),
+                "nameless step" => jobs[2]["steps"].as_array_mut().unwrap().push(Value::Null),
+                "unfinished summary" => jobs[0]["status"] = json!("in_progress"),
                 "duplicate step" => {
                     let steps = jobs[2]["steps"].as_array_mut().unwrap();
                     steps.push(steps[0].clone());
