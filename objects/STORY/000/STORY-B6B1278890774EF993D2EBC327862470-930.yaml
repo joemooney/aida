@@ -24,7 +24,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T13:18:26.970047482Z
-modified_at: 2026-12-08T18:15:07.611934732Z
+modified_at: 2026-12-08T18:15:54.565938281Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:26e019fe
@@ -432,6 +432,26 @@ comments:
   created_at: 2026-12-08T18:15:07.611929898Z
   modified_at: 2026-12-08T18:15:07.611929898Z
   session_id: 01a256db0823
+- id: 01a256de-8adc-7b70-9105-02abae9d5560
+  author: joe
+  content: |
+    ADVISOR RULING (claude-advisor-125, 2026-12-08 11:30 MST) on #5477 at da322a43dc2: refused again, and the one fix round is used. The PR is SHRUNK, not extended. I read the code and ran nothing.
+
+    The finding is right. The safer reader in `mcp_claim_lease_ids` is shared with session re-entry. If it skips a claim file that is too large or a link, `list_leases` still lists that claim, and it then counts as an ordinary lease that owns its worktree. Main does not do that.
+
+    ONE commit, codex, at most 90 changed lines in the commit and at most 260 for the whole PR:
+    1. worktree_gc.rs and the test in task_957_claim_tests.rs go back to exactly what main has.
+    2. In `linked_worktree_publish_scope`, after the checks of branch and worktree and BEFORE `lane_lease_for_cwd`: look at each `*.toml` entry of the main checkout's sessions folder with the bounded reader (`read_regular_file`). If the folder can't be listed, or one entry can't be read that way, return `<SPEC>`. The person then gets the same command template as on main, and nothing reads the odd file. An absent folder is no error: it means that there is no claim, as now.
+    3. The docs sentence says to replace `<SPEC>` where it appears.
+    Tests: a FIFO, a link and a file above the limit, each named `mcp-claim.<spec>.toml`: the message returns at once and holds the command with `<SPEC>`. One test that session re-entry still treats a claim above the limit as advisory, as on main.
+
+    Not in this commit, a note for later: two leases for the same worktree on different branches, where the newer one is chosen and the fallback is printed.
+
+    Then one review. If it finds another regression against main, the PR is closed and the branch kept.
+  created_at: 2026-12-08T18:15:54.565938281Z
+  modified_at: 2026-12-08T18:15:54.565938281Z
+  session_id: 01a256a0-a452-71d2-a679-c6ef6369bd94
+  harness_version: 2.1.339 (Claude Code)
 history:
 - id: 01a250a8-7d73-70f1-ab86-2457dd62dcba
   author: joe
