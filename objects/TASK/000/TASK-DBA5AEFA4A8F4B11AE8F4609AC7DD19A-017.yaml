@@ -22,32 +22,43 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T21:57:48.006192240Z
-modified_at: 2026-12-08T21:58:53.213716175Z
+modified_at: 2026-12-08T22:30:50.324598890Z
 req_type: Task
 tags:
+- deferred-comment:finding-hash:03f7ac5c
 - deferred-comment:finding-hash:041bb06d
 - deferred-comment:finding-hash:076f0b2b
 - deferred-comment:finding-hash:0da32911
+- deferred-comment:finding-hash:1158a57f
 - deferred-comment:finding-hash:266f0e8c
+- deferred-comment:finding-hash:2f587309
 - deferred-comment:finding-hash:3ecf1d5e
 - deferred-comment:finding-hash:4e6be6a6
+- deferred-comment:finding-hash:4ffc9d35
 - deferred-comment:finding-hash:52a87f19
 - deferred-comment:finding-hash:76a1948e
+- deferred-comment:finding-hash:7f2f116f
 - deferred-comment:finding-hash:811194d0
 - deferred-comment:finding-hash:82d3a901
 - deferred-comment:finding-hash:92b743e1
 - deferred-comment:finding-hash:942c92b7
 - deferred-comment:finding-hash:95dc50b4
 - deferred-comment:finding-hash:9cfb4161
+- deferred-comment:finding-hash:a1bc5a45
+- deferred-comment:finding-hash:aa5d666e
 - deferred-comment:finding-hash:c1d296f1
 - deferred-comment:finding-hash:d48a78f2
 - deferred-comment:finding-hash:d541076a
 - deferred-comment:finding-hash:dc3c6af0
+- deferred-comment:finding-hash:e5612a2e
+- deferred-comment:finding-hash:e852897f
 - deferred-comment:finding-hash:ed58132f
 - deferred-comment:finding-hash:f3d80e7c
 - deferred-comment:finding-hash:f5a3892e
 - deferred-comment:finding-hash:f73bd181
+- deferred-comment:finding-hash:f82945de
 - deferred-comment:finding-hash:f89d4e91
+- deferred-comment:finding-hash:f989a529
 - hooks
 - safety
 comments:
@@ -843,6 +854,138 @@ comments:
   created_at: 2026-12-08T21:58:53.213712296Z
   modified_at: 2026-12-08T21:58:53.213712296Z
   session_id: 01a257a85cb2
+- id: 01a257c7-e903-7d30-9736-dbcaa8b47428
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:f989a529
+
+    from-review:PR-5518
+    Reviewed sha: 83cc0a8451868099d8bd713ec078ce227f91e504
+
+    Deferred follow-up already on TASK-4341 (finding-hash:f5a3892e). Both parity rows say a separate ExternalProject STAMP_DIR or SOURCE_DIR causes refusal. It only removes the CMake exception when the layout no longer matches. The temporary and named-build exceptions still apply. Qualify both copies.
+  created_at: 2026-12-08T22:30:48.835107625Z
+  modified_at: 2026-12-08T22:30:48.835107625Z
+  session_id: 01a257c40ed6
+- id: 01a257c7-e98d-7280-98c4-6c21490f4bf6
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:f82945de
+
+    from-review:PR-5518
+    Reviewed sha: 83cc0a8451868099d8bd713ec078ce227f91e504
+
+    Deferred follow-up already on TASK-4341 (finding-hash:82d3a901). The parity rows and hook header describe cwd and the main checkout as the only protections for a CMake-shaped checkout. The registered checkout loop at aida-core/templates/hooks/aida-git-guardrails.sh:740–742 also protects an eligible registered path with a real .git directory. Explain the distinction in both copies and the header.
+  created_at: 2026-12-08T22:30:48.973927796Z
+  modified_at: 2026-12-08T22:30:48.973927796Z
+  session_id: 01a257c40ed6
+- id: 01a257c7-ea25-7f30-b478-551b59fdee26
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:e5612a2e
+
+    from-review:PR-5518
+    Reviewed sha: 83cc0a8451868099d8bd713ec078ce227f91e504
+
+    Deferred documentation follow-up. Both parity rows and the header say another program named rm is treated alike, but aida-core/templates/hooks/aida-git-guardrails.sh:571 limits matching to the command name rm and the two absolute executables /bin/rm and /usr/bin/rm. State the supported executable spellings.
+  created_at: 2026-12-08T22:30:49.125716753Z
+  modified_at: 2026-12-08T22:30:49.125716753Z
+  session_id: 01a257c40ed6
+- id: 01a257c7-eac1-73c1-b487-f708b003cbb3
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:e852897f
+
+    from-review:PR-5518
+    Reviewed sha: 83cc0a8451868099d8bd713ec078ce227f91e504
+
+    Deferred follow-up already on TASK-4341 (finding-hash:942c92b7). The stamp-directory layout at aida-core/templates/hooks/aida-git-guardrails.sh:664–670 can exempt a preexisting independent checkout when CMake creates a stamp folder without a Git download step. The advisor accepted the structural exception for this slice, and pinned main 6b9af38b1e19 also allows the same delete. Consider stronger evidence of build ownership.
+  created_at: 2026-12-08T22:30:49.281931903Z
+  modified_at: 2026-12-08T22:30:49.281931903Z
+  session_id: 01a257c40ed6
+- id: 01a257c7-eb4e-7963-929e-f92c40fd1197
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:1158a57f
+
+    from-review:PR-5518
+    Reviewed sha: 83cc0a8451868099d8bd713ec078ce227f91e504
+
+    Deferred follow-up already on TASK-4341 (finding-hash:52a87f19). aida-core/templates/hooks/aida-git-guardrails.sh:635 treats an unquoted, literal brace pair with no comma or sequence as expandable. Pinned main also allows the delete. Distinguish literal braces or document the grammar limit.
+  created_at: 2026-12-08T22:30:49.422426891Z
+  modified_at: 2026-12-08T22:30:49.422426891Z
+  session_id: 01a257c40ed6
+- id: 01a257c7-ebe7-7fb1-b0c9-704426e03ce6
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:4ffc9d35
+
+    from-review:PR-5518
+    Reviewed sha: 83cc0a8451868099d8bd713ec078ce227f91e504
+
+    Deferred follow-up already on TASK-4341 (finding-hash:811194d0). aida-core/templates/hooks/aida-git-guardrails.sh:568 and 630 end the scan at a Bash conditional, so a separately delimited absolute delete after a complete conditional is skipped. Pinned main also allows it. Resume at the next proven command boundary or document the limit.
+  created_at: 2026-12-08T22:30:49.575425937Z
+  modified_at: 2026-12-08T22:30:49.575425937Z
+  session_id: 01a257c40ed6
+- id: 01a257c7-ec86-7441-acf0-7797b1caaab3
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:aa5d666e
+
+    from-review:PR-5518
+    Reviewed sha: 83cc0a8451868099d8bd713ec078ce227f91e504
+
+    Deferred follow-up already on TASK-4341 (finding-hash:076f0b2b). aida-core/templates/hooks/aida-git-guardrails.sh:618–635 treats a Bash named descriptor like an expandable operand and drops the corresponding delete from the scan. Pinned main also allows it. Document or recognize the descriptor syntax.
+  created_at: 2026-12-08T22:30:49.734528233Z
+  modified_at: 2026-12-08T22:30:49.734528233Z
+  session_id: 01a257c40ed6
+- id: 01a257c7-ed1d-7541-85c6-ffcccf72023d
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:a1bc5a45
+
+    from-review:PR-5518
+    Reviewed sha: 83cc0a8451868099d8bd713ec078ce227f91e504
+
+    Deferred follow-up already on TASK-4341 (finding-hash:041bb06d). aida-core/templates/hooks/aida-git-guardrails.sh:729 assumes the rm implementation preserves filesystem root by default. This assumption does not hold for BusyBox. Pinned main also allows the same input. Document the assumption or account for rm implementations without that behavior.
+  created_at: 2026-12-08T22:30:49.885524272Z
+  modified_at: 2026-12-08T22:30:49.885524272Z
+  session_id: 01a257c40ed6
+- id: 01a257c7-edb2-75d2-b2b2-94da9dd5f8f9
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:7f2f116f
+
+    from-review:PR-5518
+    Reviewed sha: 83cc0a8451868099d8bd713ec078ce227f91e504
+
+    Deferred follow-up already on TASK-4341 (finding-hash:3ecf1d5e). aida-core/templates/hooks/aida-git-guardrails.sh:596 skips a valid JSON payload if a non-ASCII operand arrived as a Unicode escape. Pinned main also allows it. Preserve decoded literal paths or document the encoding limit.
+  created_at: 2026-12-08T22:30:50.034243331Z
+  modified_at: 2026-12-08T22:30:50.034243331Z
+  session_id: 01a257c40ed6
+- id: 01a257c7-ee43-7fe1-8233-af75252a2ceb
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:03f7ac5c
+
+    from-review:PR-5518
+    Reviewed sha: 83cc0a8451868099d8bd713ec078ce227f91e504
+
+    Deferred follow-up already on TASK-4341 (finding-hash:d48a78f2). aida-core/templates/hooks/aida-git-guardrails.sh:748–757 relies on a TERM and blocking wait, so an uninterruptible descendant can exceed the nominal one-second search deadline. The current docs acknowledge this. Keep the timeout follow-up linked to TASK-4341.
+  created_at: 2026-12-08T22:30:50.179230638Z
+  modified_at: 2026-12-08T22:30:50.179230638Z
+  session_id: 01a257c40ed6
+- id: 01a257c7-eed4-7233-96fc-7f219398508b
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:2f587309
+
+    from-review:PR-5518
+    Reviewed sha: 83cc0a8451868099d8bd713ec078ce227f91e504
+
+    Deferred follow-up already on TASK-4341 (finding-hash:d541076a). tests/test_git_guardrails_parse.sh reports all checks passed after skipping the entire new fixture matrix for checkouts under standard temporary roots. Distinguish the partial run in the final report or let the fixtures use a suitable separate root.
+  created_at: 2026-12-08T22:30:50.324594813Z
+  modified_at: 2026-12-08T22:30:50.324594813Z
+  session_id: 01a257c40ed6
 history:
 - id: 01a24d6f-0e87-7060-b4e7-b931275ce50f
   author: joe
