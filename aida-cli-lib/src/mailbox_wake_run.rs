@@ -541,11 +541,13 @@ pub(crate) fn row_thread(entry: &AgentRegistryEntry) -> Option<String> {
         .map(|u| u.to_string())
 }
 
-/// Proof that this process is a project's running mail-wake watcher: only
+/// Proof that this process may run a project's mail-wake pass: only
 /// the holder of its exclusive `watch.lock` can construct one, and only it
 /// may read another session's inbox (an armed row's own).
 pub(crate) struct WatchLock {
     project: PathBuf,
+    // Release the serving lock before allowing another pass to acquire watch.lock.
+    serve: Option<std::fs::File>,
     _file: std::fs::File,
 }
 
@@ -559,8 +561,41 @@ impl WatchLock {
             .map_err(|_| anyhow::anyhow!("another mail-wake watcher owns this project"))?;
         Ok(Self {
             project: project.to_path_buf(),
+            serve: None,
             _file: file,
         })
+    }
+
+    // trace:TASK-4346 | ai:codex
+    fn start_serving(&mut self, state_root: &Path, timeout: Duration) -> Result<()> {
+        use std::io::ErrorKind::WouldBlock;
+        use std::os::unix::fs::MetadataExt;
+        use std::time::Instant;
+
+        let path = state_root.join("serve.lock");
+        let file = lock_file(&path)?;
+        let meta = file.metadata()?;
+        anyhow::ensure!(
+            meta.is_file() && meta.nlink() == 1,
+            "{} must be a singly linked regular file",
+            path.display()
+        );
+        let deadline = Instant::now() + timeout;
+        loop {
+            match fs2::FileExt::try_lock_exclusive(&file) {
+                Ok(()) => {
+                    self.serve = Some(file);
+                    return Ok(());
+                }
+                Err(err) if err.kind() == WouldBlock => {}
+                Err(err) => return Err(err).with_context(|| format!("locking {}", path.display())),
+            }
+            let remaining = deadline.saturating_duration_since(Instant::now());
+            if remaining.is_zero() {
+                bail!("timed out locking {}", path.display());
+            }
+            std::thread::sleep(remaining.min(Duration::from_millis(10)));
+        }
     }
 
     /// The verified audience of the armed row at `row`, which must be a
@@ -602,9 +637,12 @@ pub(crate) struct RunOptions {
     pub(crate) once: bool,
 }
 
-/// The watcher loop. One watcher per project holds `watch.lock`.
+/// One watcher per project holds `watch.lock`. A lasting watcher also holds `serve.lock`.
 pub(crate) fn run(opts: &RunOptions) -> Result<()> {
-    let lock = WatchLock::acquire(&opts.state_root, &opts.project)?;
+    let mut lock = WatchLock::acquire(&opts.state_root, &opts.project)?;
+    if !opts.once {
+        lock.start_serving(&opts.state_root, Duration::from_secs(2))?;
+    }
     let own = crate::mailbox_view::own_audience();
     let queue = CodexQueue {
         codex: opts.codex.clone(),
@@ -1007,7 +1045,7 @@ fn watcher_running(project: &Path) -> bool {
     let fd = unsafe {
         libc::openat(
             dir.as_raw_fd(),
-            c"watch.lock".as_ptr(),
+            c"serve.lock".as_ptr(),
             libc::O_RDONLY | libc::O_NOFOLLOW | libc::O_NONBLOCK | libc::O_CLOEXEC,
         )
     };
