@@ -12,12 +12,12 @@ description: |
   - The check list that the command would write is set but invalid: the same refusal. An invalid list for the other mode does not stop the command.
   - No config file at that commit: the defaults, as today.
   - A valid config behaves as today, warnings included.
-status: Approved
+status: InProgress
 priority: Medium
-owner: ''
+owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-08T08:54:33.623512387Z
-modified_at: 2026-12-08T08:56:49.977027850Z
+modified_at: 2026-12-08T10:16:05.864431077Z
 req_type: Task
 tags:
 - machinery
@@ -45,6 +45,13 @@ history:
   session_id: 01a25519-350e-79b1-929e-17aa84e4f0cf
   harness_version: 2.1.339 (Claude Code)
   changes: []
+- id: 01a25527-41e8-7231-bc94-90a49db787c6
+  author: aida-session-start
+  timestamp: 2026-12-08T10:16:05.864427879Z
+  changes:
+  - field_name: status
+    old_value: Approved
+    new_value: InProgress
 filed_at:
   code_sha: 1c89e308d0c2b1c66fdc6d90e00a1a929f4f207e
   branch: integration
