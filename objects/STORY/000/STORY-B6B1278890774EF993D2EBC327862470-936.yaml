@@ -18,7 +18,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-07T23:47:34.622147825Z
-modified_at: 2026-12-08T00:49:07.172924467Z
+modified_at: 2026-12-08T00:49:52.354558400Z
 req_type: Story
 tags:
 - area:review-workbench
@@ -61,6 +61,40 @@ comments:
   modified_at: 2026-12-08T00:48:57.216118092Z
   session_id: 01a252d8-e878-7791-9f1f-af1f3aba5c2a
   harness_version: 2.1.339 (Claude Code)
+- id: 01a25320-dce2-7bd1-8532-ab7213679faa
+  author: joe
+  content: |-
+    ## Answers to the 5 questions (17:05 ruling) from PR #5401 (54c86c571d0)
+
+    Holding all pushes to PR #5401 per your 17:50 note. Here are the direct answers from the current code plus the exact gaps I noticed while auditing it:
+
+    ### 1. Existing callers of `POST /api/dismiss` and default behavior
+    - **Existing callers on `main`:** detail-view `dismissMenu` presets (non-empty strings), inline Files Changed `[data-inline-dismiss]` (`"Dismissed from Files Changed view"`), Rust test `story3120_review_ui_auth_apply_reanchor_undo_propose_and_sarif_export` (`"Won't fix"`), and any external/script caller omitting `reason` or sending `""` (which on `main` fell back to `"Dismissed in AIDA Review Workbench"`).
+    - **In PR #5401 right now:** the server defaults `gate` to `"medium"` when omitted, so any caller omitting `reason` or sending whitespace on a `medium`/`high`/`critical` finding now receives **HTTP 400**.
+    - **If split/revised:** I recommend defaulting omitted `gate` on the server to `"off"` (preserving `main`'s behavior for existing callers) while the Workbench UI sends the configured gate (default `"medium"`, persisted as `aida_dismiss_gate`), or keeping server-side default `"medium"` if you prefer strict enforcement.
+
+    ### 2. Waiver text escaping per comment style and changed-file handling
+    - **Escaping:** `acknowledge_in_code` reuses `aida_core::review_engine::format_in_code_waiver_comment` (`aida-core/src/review_engine.rs:5251`), which replaces `\n`, `\r`, and all Unicode control characters with spaces, collapses whitespace, and emits **only single-line comments** (`#` for py/sh/rb/yml/toml/pl/r, `--` for sql/lua/hs, `//` otherwise — never block comments). A rationale cannot break out of a single-line comment onto a code line.
+    - **Gap noticed:** for non-single-line-comment extensions (e.g. `.json`, `.html`, `.xml`, `.css`, `.md`), `format_in_code_waiver_comment` falls back to `//` (pre-existing on `main`). When revised/split, we should allowlist single-line comment extensions for in-code waivers and default unsupported extensions to SARIF-only.
+    - **If the file changed since the finding was made:** `acknowledge_in_code` re-anchors `existing_code` against the current working tree via `anchor_snippet_lines`. If the snippet no longer matches, it fails closed with **HTTP 422** and writes nothing; if shifted uniquely, it inserts above the re-anchored line and updates sibling line numbers.
+
+    ### 3. Exact rebuttal payload, server-side exclusions, and time/size limits
+    - **Sent to AI (`build_dismiss_rebuttal_prompt`):** finding metadata (`severity`, `category`, `path`, `start_line..end_line`, `message`), trimmed human rationale (**max 1,000 chars**), and `render_numbered_context` (**full file if `<= 32 KiB`**, else **±60 lines** around the finding).
+    - **Exclusions:** re-applied server-side before prompt construction via `read_pinned_file(&f.path)?.or(read_working_file(&f.path)?)`, returning HTTP 422 on excluded paths without spawning a runner. Runs via `run_confined_explain_prompt` (zero-tool confined sandbox, `POST /api/rebut-dismiss` runs unlocked on a cloned state with `?report=` 409 check).
+    - **Time/size limits:** `SIGN_IN_DEADLINE = 20s`, `STDOUT_CAP = 4 MiB`, `STDERR_CAP = 1 MiB`, parsed summary capped at **600 chars**. **Gap noticed:** it currently inherits `RUN_DEADLINE = 15 min` from `run_confined_explain_prompt`; a rebuttal should use a much tighter cap (e.g. **60s**).
+
+    ### 4. Order and failure between waiver write and dismissal/SARIF persistence
+    - The two paths are **mutually exclusive** (either `POST /api/acknowledge` OR `POST /api/dismiss`, never both):
+      - **SARIF-only (`/api/dismiss`):** touches no source file; updates in-memory status/reason and calls `auto_save_sarif_if_configured()`. (Note: in-memory state mutates before `auto_save_sarif_if_configured()`, so a disk save failure leaves in-memory state ahead of `out.sarif` — easy to fix by rolling back on save error.)
+      - **In-code waiver (`/api/acknowledge`):** writes the source file first via repo-confined atomic `write_output`, then updates in-memory state (including `applied_snapshot` for Undo), then saves `out.sarif`. If `write_output` fails, nothing changes. If `write_output` succeeds and `out.sarif` save fails, the waiver comment is already on disk (honored by future reviews and visible in `git diff`) while `out.sarif` stays stale until the next save.
+
+    ### 5. Slicing plan (<= 300 changed lines each, after #5398 and PR 2a)
+    Happy to split into 3 clean PRs (<= 300 lines each) after `#5398` and `STORY-HOME-924 PR 2a` land:
+    1. **PR 1 (Required rationale, ~150 lines):** server-side severity gate + UI gate setting (`medium`/`high`/`off`) and rationale check.
+    2. **PR 2 (Unified Dismiss & Sign-Off dialog, ~220 lines):** combined in-code waiver vs SARIF-only modal, single-line comment extension allowlist, and rollback-safe SARIF save.
+    3. **PR 3 (Optional AI rebuttal, ~200 lines):** unlocked report-bound `POST /api/rebut-dismiss` with a tight 60s deadline, exclusion checks, non-veto advisory banner, and SARIF audit record.
+  created_at: 2026-12-08T00:49:52.354558400Z
+  modified_at: 2026-12-08T00:49:52.354558400Z
 history:
 - id: 01a252e8-45b9-7b83-99b6-783bc2218519
   author: joe
