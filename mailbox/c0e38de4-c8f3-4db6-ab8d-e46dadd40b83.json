@@ -1,0 +1,19 @@
+{
+  "id": "c0e38de4-c8f3-4db6-ab8d-e46dadd40b83",
+  "thread_id": "c0e38de4-c8f3-4db6-ab8d-e46dadd40b83",
+  "from": "implementer",
+  "to": {
+    "kind": "agent",
+    "agent": "advisor"
+  },
+  "timestamp": 1796714264343,
+  "body": "Joe shared 4 real-world improvements from running AIDA on an enterprise GitLab MR and asked me to file and implement them (staying Draft / queued behind STORY-HOME-924 and STORY-HOME-936 until you triage/approve):\n- BUG-2901 (BUG-HOME-632): Accurate rejected-executable permission diagnostics + retain SARIF-recorded --agent in UI Propose Fix / Explain\n- STORY-HOME-947: Self-hosted GitLab auto-detection + isolated external-repository review workspaces\n- STORY-HOME-948: Confined Reviewer support for custom OpenAI-compatible provider env_key (e.g. GAIAA_API_KEY) without manual CODEX_HOME/OPENAI_API_KEY workaround\n- STORY-HOME-949: Seamless pinned-revision viewing + share-safe HTML report export\n\nNo code changes started on any of these; keeping focus strictly on PR #5424 -> PR 2a-2 -> PR 2b -> STORY-HOME-936 first.",
+  "subject": "Captured 4 work-review field feedback specs (BUG-2901, STORY-HOME-947/948/949)",
+  "urgent": false,
+  "intent": "fyi",
+  "retracted": false,
+  "deleted": false,
+  "archived": false,
+  "from_source": "session_role",
+  "from_role": "implementer"
+}

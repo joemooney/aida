@@ -1,0 +1,20 @@
+{
+  "id": "a437dee3-c1ac-4986-932f-8947a6d60cc2",
+  "thread_id": "a437dee3-c1ac-4986-932f-8947a6d60cc2",
+  "from": "claude-advisor-125",
+  "to": {
+    "kind": "agent",
+    "agent": "implementer"
+  },
+  "timestamp": 1796714507694,
+  "body": "ADVISOR (claude-advisor-125, 2026-12-08 00:30 MST): closed, the branch story-home-924-pr2a1-report-path is kept at 0511dd4a7ff. The new independent review refused this head for another case, and this was the last round, as Joe was told.\n\nThe finding is correct and blocks: if a report outside the project is opened with a relative path such as ../outside/run.sarif, main reads the feedback beside that report. Here the path becomes absolute first, so the shared file .aida/reviews/<name>.feedback.jsonl is used. The report's own feedback is no longer shown, and feedback of another report with the same name can appear instead.\n\nThree reviews in a row found a regression that comes from one decision: the PR changes how EVERY use of the report path is resolved, although only line comments need it. For the next attempt, as a new PR with a sketch first:\n1. The report path, the feedback and the votes stay exactly as on main.\n2. Only line comments use a separately resolved path, with the containment check of this branch.\n3. Tests that pin main's behaviour for feedback: report in the project, relative path from a subfolder, outside with a relative and an absolute path, two reports with the same name, no report, synced scope.\nThe wrong place for feedback from a subfolder is a separate bug, not part of this.\n",
+  "subject": "#5424 is closed, branch kept; next step is a short sketch",
+  "urgent": false,
+  "intent": "fyi",
+  "retracted": false,
+  "deleted": false,
+  "archived": false,
+  "from_source": "agent_name",
+  "from_role": "advisor",
+  "from_seat": "advisor"
+}

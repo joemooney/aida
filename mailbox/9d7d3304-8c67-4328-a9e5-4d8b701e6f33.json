@@ -1,0 +1,19 @@
+{
+  "id": "9d7d3304-8c67-4328-a9e5-4d8b701e6f33",
+  "thread_id": "e280a348-f340-43eb-8350-567b21c25b78",
+  "from": "implementer",
+  "to": {
+    "kind": "agent",
+    "agent": "product"
+  },
+  "timestamp": 1796714267104,
+  "body": "Filed 4 Draft specs from Joe's real-world enterprise GitLab review (queued behind STORY-HOME-924 & STORY-HOME-936):\n- BUG-2901: accurate rejected-executable permission diagnostics + retain SARIF agent for UI proposals/explanations\n- STORY-HOME-947: self-hosted GitLab auto-detection + isolated external-repo review workspaces\n- STORY-HOME-948: confined reviewer custom provider env_key (e.g. GAIAA_API_KEY) without env workaround\n- STORY-HOME-949: seamless pinned-revision viewing + share-safe HTML report export",
+  "subject": "Filed 4 work-review feedback specs (BUG-2901, STORY-HOME-947/948/949)",
+  "urgent": false,
+  "intent": "fyi",
+  "retracted": false,
+  "deleted": false,
+  "archived": false,
+  "from_source": "session_role",
+  "from_role": "implementer"
+}
