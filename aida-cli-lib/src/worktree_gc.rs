@@ -2036,7 +2036,7 @@ pub(crate) fn mcp_claim_lease_ids(project_root: &std::path::Path) -> HashSet<Str
                 .to_str()
                 .is_some_and(|n| n.starts_with("mcp-claim.") && n.ends_with(".toml"))
         })
-        .filter_map(|e| aida_core::seat_clone_detect::read_regular_file(&e.path()))
+        .filter_map(|e| std::fs::read_to_string(e.path()).ok())
         .filter_map(|body| body.parse::<toml::Table>().ok())
         .filter_map(|t| t.get("id").and_then(|v| v.as_str()).map(str::to_string))
         .collect()

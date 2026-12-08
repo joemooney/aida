@@ -367,6 +367,21 @@ fn linked_worktree_publish_scope(tree: &Path) -> Option<String> {
     if crate::is_worktree_tangle(tree, &main) {
         return None;
     }
+    let entries = match std::fs::read_dir(main.join(".aida/sessions")) {
+        Ok(entries) => entries,
+        Err(err) if err.kind() == std::io::ErrorKind::NotFound => return None,
+        Err(_) => return Some("<SPEC>".into()),
+    };
+    for entry in entries {
+        let Ok(entry) = entry else {
+            return Some("<SPEC>".into());
+        };
+        if entry.file_name().as_encoded_bytes().ends_with(b".toml")
+            && aida_core::seat_clone_detect::read_regular_file(&entry.path()).is_none()
+        {
+            return Some("<SPEC>".into());
+        }
+    }
     let lease = crate::lane_env::lane_lease_for_cwd(&main, tree)?;
     if lease.branch != branch
         || lease.worktree_path.canonicalize().ok()? != tree.canonicalize().ok()?

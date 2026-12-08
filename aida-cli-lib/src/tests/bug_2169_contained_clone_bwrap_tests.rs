@@ -2148,7 +2148,7 @@ true"#;
             "unclaimed: {unclaimed}; ineligible claims: {unexpected:?}"
         );
 
-        std::fs::remove_file(marker).unwrap();
+        std::fs::remove_file(&marker).unwrap();
         for (scope, age_hours, expected) in [
             ("story-3665", 0, "story-3665"),
             ("STORY-HOME-930", 25, "STORY-HOME-930"),
@@ -2177,18 +2177,40 @@ true"#;
         }
 
         write_publish_lease(&fx, &fx.other_wt, "other", "STORY-3665", 0, "");
-        assert!(Command::new("mkfifo")
-            .arg(sessions.join("mcp-claim.X.toml"))
-            .status()
-            .unwrap()
-            .success());
-        let (tx, rx) = std::sync::mpsc::channel();
-        let tree = fx.other_wt.clone();
-        std::thread::spawn(move || tx.send(normal_terminal_publication(&tree, false)).unwrap());
-        let claimed = rx
-            .recv_timeout(std::time::Duration::from_secs(5))
-            .expect("publish guidance blocked on a FIFO");
-        assert!(claimed.contains("aida ship STORY-3665 -m '<type(scope): summary>' --no-merge"));
+        let lease = crate::lease_path(&fx.main, "b21693665000");
+        for kind in ["symlink", "oversized file", "FIFO"] {
+            match kind {
+                "symlink" => std::os::unix::fs::symlink(&lease, &marker).unwrap(),
+                "oversized file" => std::fs::write(&marker, vec![b' '; 64 * 1024 + 1]).unwrap(),
+                _ => assert!(Command::new("mkfifo")
+                    .arg(&marker)
+                    .status()
+                    .unwrap()
+                    .success()),
+            }
+            let (tx, rx) = std::sync::mpsc::channel();
+            let tree = fx.other_wt.clone();
+            std::thread::spawn(move || tx.send(normal_terminal_publication(&tree, false)).unwrap());
+            let text = rx
+                .recv_timeout(std::time::Duration::from_secs(10))
+                .unwrap_or_else(|err| panic!("publish guidance for {kind}: {err}"));
+            let command = "aida ship <SPEC> -m '<type(scope): summary>' --no-merge";
+            assert!(text.contains(command), "{kind}: {text}");
+            std::fs::remove_file(&marker).unwrap();
+        }
+    }
+
+    // trace:STORY-3665 | ai:codex
+    #[test]
+    fn oversized_mcp_claim_stays_advisory_on_reentry() {
+        let fx = fixture();
+        write_publish_lease(&fx, &fx.other_wt, "other", "STORY-3665", 0, "");
+        let lease = crate::lease_path(&fx.main, "b21693665000");
+        let body = std::fs::read_to_string(&lease).unwrap();
+        std::fs::write(&lease, format!("{body}#{}", " ".repeat(64 * 1024))).unwrap();
+        assert_eq!(crate::worktree_gc::reenterable_leases(&fx.main).len(), 1);
+        std::fs::rename(&lease, lease.with_file_name("mcp-claim.story-3665.toml")).unwrap();
+        assert!(crate::worktree_gc::reenterable_leases(&fx.main).is_empty());
     }
 
     /// TASK-2712 N1: in a linked worktree no `.git` of any kind is granted
