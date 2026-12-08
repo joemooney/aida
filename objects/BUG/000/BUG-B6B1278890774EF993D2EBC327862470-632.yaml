@@ -17,7 +17,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-08T07:14:16.059998989Z
-modified_at: 2026-12-08T19:40:36.343187412Z
+modified_at: 2026-12-08T20:14:42.755155196Z
 req_type: Bug
 tags:
 - area:review-runner
@@ -25,6 +25,8 @@ tags:
 - deferred-comment:finding-hash:0df37731
 - deferred-comment:finding-hash:157c2746
 - deferred-comment:finding-hash:4e33ebbb
+- deferred-comment:finding-hash:69133bfd
+- deferred-comment:finding-hash:b08698a5
 - deferred-comment:finding-hash:c085dbb5
 - deferred-comment:finding-hash:d28f85a7
 - deferred-comment:finding-hash:d6eacc83
@@ -169,6 +171,30 @@ comments:
   modified_at: 2026-12-08T19:40:36.343187412Z
   session_id: 01a25713-bcbd-7133-ae6f-6c511974a773
   harness_version: 2.1.339 (Claude Code)
+- id: 01a2574b-4dc2-7cb3-8630-badd31166d8f
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:b08698a5
+
+    from-review:PR-5504
+    Reviewed sha: 2f07a4cd5a33757a5b6a116129cea8a03adbe51a
+
+    Deferred follow-up — BUG-2901 AC2 says both actions use the agent recorded in the active SARIF run, “falling back to Claude only when absent/unknown.” In a loaded SARIF report with aidaTelemetry.agent set to null or an unknown vendor and aidaTelemetry.finder_agent set to codex, aida-cli-lib/src/review_ui.rs:3036–3046 selects the first raw JSON value before parsing and allowlisting it. Both actions therefore reach the normal Claude fallback under default settings despite a valid recorded finder. Validate each field before falling back to the next, retaining valid standard-field precedence and the existing allowlist. Pinned base 23580d26e323a50f2ff29c7028fa42455daa6077 would also fall back on this input because it only read agent. The native standard and archive producers emit separate field shapes, and both of those work in this patch.
+  created_at: 2026-12-08T20:14:42.626700006Z
+  modified_at: 2026-12-08T20:14:42.626700006Z
+  session_id: 01a257488fd1
+- id: 01a2574b-4e43-79d2-a8f8-c27a39312c39
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:69133bfd
+
+    from-review:PR-5504
+    Reviewed sha: 2f07a4cd5a33757a5b6a116129cea8a03adbe51a
+
+    Deferred follow-up — BUG-2901 archive producer wiring is outside the new serializer-to-resolver test at aida-cli-lib/src/review_ui.rs:7727–7745. The fixture supplies finder_agent directly, so it would still pass if review prepare stopped passing the finder label into build_review_telemetry_record or stopped persisting the populated record. Exercise the populated archive via review prepare's production path to cover that wiring. The patch adds real serializer coverage, and pinned base 23580d26e323a50f2ff29c7028fa42455daa6077 had no archive producer-to-consumer test.
+  created_at: 2026-12-08T20:14:42.755145288Z
+  modified_at: 2026-12-08T20:14:42.755145288Z
+  session_id: 01a257488fd1
 history:
 - id: 01a2548d-96af-78d1-8afc-76b1c4f571fa
   author: joe
