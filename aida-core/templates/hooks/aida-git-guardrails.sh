@@ -19,8 +19,10 @@
 # syntax. Wrapper options, ssh, scripts, bash -c, eval and xargs are out of scope.
 # Another program or function named rm is treated like rm. The search goes three
 # levels below the target and shares one second across the command; on timeout
-# it allows the command. The hook uses the pre-command filesystem, even for
-# conditional deletes. It reduces accidents and is not a security boundary.
+# it allows the command. Inside a build tool's folder, such as target, _deps or
+# venv, it protects only the current project. The hook uses the pre-command
+# filesystem, even for conditional deletes. It reduces accidents and is not a
+# security boundary.
 #
 # Install: add to .claude/settings.json hooks.PreToolUse
 # The hook reads the tool input from stdin as JSON.
@@ -645,7 +647,9 @@ check_recursive_checkout_delete() (
     local -a temps=() registered=() searches=()
     physical_dir() { CDPATH= cd -P -- "$1" 2>/dev/null && printf '%s\034' "$PWD"; }
     inside() { [[ "$1" == "$2" || "$1" == "${2%/}/"* ]]; }
-    build_dir() { [[ "$1/" == */target/* || "$1/" == */node_modules/* || "$1/" == */.cargo/* || "$1/" == */.cache/* ]]; }
+    # Folders that build tools fill, also with clones. The search below skips the same names.
+    local build_names='/(target|node_modules|\.cargo|\.cache|_deps|\.terraform|\.build|venv|\.venv)/'
+    build_dir() { [[ "$1/" =~ $build_names ]]; }
     temporary() {
         local root
         for root in "${temps[@]}"; do inside "$1" "$root" && return 0; done
@@ -663,7 +667,7 @@ check_recursive_checkout_delete() (
     search_targets() {
         local folder gitdir found
         for folder in "${searches[@]}"; do
-            find "$folder" -mindepth 1 -maxdepth 4 -type d \( -name target -o -name node_modules -o -name .cargo -o -name .cache -o -name .git \) -prune -name .git -print0 2>/dev/null |
+            find "$folder" -mindepth 1 -maxdepth 4 -type d \( -name target -o -name node_modules -o -name .cargo -o -name .cache -o -name _deps -o -name .terraform -o -name .build -o -name venv -o -name .venv -o -name .git \) -prune -name .git -print0 2>/dev/null |
                 while IFS= read -r -d '' gitdir; do
                     [[ "$gitdir" == "${folder%/}/.git" ]] && continue
                     found=${gitdir%/.git}
