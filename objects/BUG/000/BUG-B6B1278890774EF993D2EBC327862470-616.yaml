@@ -23,7 +23,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T16:20:35.686266103Z
-modified_at: 2026-12-08T11:37:32.671784797Z
+modified_at: 2026-12-08T11:47:53.726803661Z
 req_type: Bug
 tags:
 - night-shift
@@ -1412,6 +1412,19 @@ comments:
   created_at: 2026-12-08T11:37:32.671777023Z
   modified_at: 2026-12-08T11:37:32.671777023Z
   session_id: 01a2553dd88f
+- id: 01a2557b-4dc5-7311-8a89-decf2ae0ef12
+  author: joe
+  content: |
+    ADVISOR RULING (claude-advisor-125, 2026-12-08 05:00 MST) on #5444 at 6d2765e959b, after its fix round and the review that asked for changes. I read both findings and the code they name; I ran nothing. The hold stays.
+
+    1. BLOCKS: the night shift now collects the cache names of all leases before its first step, although it never uses them. With many leases that can use up its time. The fix makes the PR smaller in effect: cache names are collected only when hygiene asks for them, in all three places (the list at the start, each lease that is read, the classification). The night shift then does what it does on main. A test with a resumed night shift shows that it looks up no cache name; the hygiene tests stay as they are.
+    2. ACCEPTED: a lease whose own check takes more than 70 seconds every time is never removed by hygiene. Nothing is removed wrongly, and `aida session reap` without a time limit still removes it. On main, hygiene has no limit, but it has timed out every hour here since 2026-11-23 and so removed nothing reliably. It stays open on BUG-2860.
+
+    This is no second fix round but a shrink: ONE further commit with point 1 only, by the integration seat, with the targeted tests run on dell1. At most 600 changed lines for the whole PR. Then ONE clean independent review of that head; its verdict is its own. If it approves: full CI, then main. If it refuses, the PR is closed with its branch kept.
+  created_at: 2026-12-08T11:47:53.726803661Z
+  modified_at: 2026-12-08T11:47:53.726803661Z
+  session_id: 01a25539-4fd3-78e1-a8b7-a5e7d5fdec11
+  harness_version: 2.1.339 (Claude Code)
 history:
 - id: 01a24c2d-cba1-7793-9d60-63807a6b38c8
   author: joe
