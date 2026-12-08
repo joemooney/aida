@@ -15,7 +15,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-29T23:27:53.639677624Z
-modified_at: 2026-12-08T18:35:41.359948956Z
+modified_at: 2026-12-08T19:08:03.218932093Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:4cedc6f8
@@ -806,6 +806,28 @@ comments:
     A reference merge (commit 343bc779cb97, `(Refs TASK-3978)`) landed while this spec was In Progress, so it stays open: a reference completes only a spec the implementer marked Done. If the merged work finished it, mark it Done or Completed; otherwise the remaining slices keep it open.
   created_at: 2026-12-08T18:35:41.359931985Z
   modified_at: 2026-12-08T18:35:41.359931985Z
+- id: 01a2570e-47bd-72d1-ad77-53a475d8581d
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: 9555b11c2b4473aabea901a596254aedf5083de5 plus the 300 changed lines in the native worktree. The origin/main merge-base diff and untracked-file list are empty. Origin/main contains #5479.
+
+    AC1: [evidence: behavioral-test] aida-cli-lib/src/lane_result.rs:643 exercises the real no-work finalizer and normal store push and pull between two clones. It checks exactly one alert, the original quote and brief, role visibility, exclusion of a different role, and acknowledgement. Restoring seat-only delivery in a mutation made the product reader's count zero instead of one after both syncs.
+
+    AC1 startup and settlement: [evidence: behavioral-test] aida-cli-lib/src/lane_result.rs:765 checks a live local holder, loss of the holder with a matching role, loss of an implementer holder with no usable role, and refusal on an unreadable registry at startup with fallback to a queued seat at exit. It captures the warning on the two queued-seat paths. The missing product-role refusal followed by scaffold acceptance is covered at line 643.
+
+    AC1 pickup refusal: [evidence: behavioral-test] aida-cli-lib/src/lane_result.rs:871 proves an explicit reviewer pickup refuses with an empty project directory. [evidence: manual-inspection] aida-cli-lib/src/queue_cmd/work.rs:7853 discards the provisional receipt for a non-implementer route before the launch gates run. Line 5318 discards it if the interactive picker selects a resumed session.
+
+    AC4: [evidence: behavioral-test] The preceding fixtures cover the signed alert slice. [evidence: documentation-inspection] docs/cli/03-work-autonomy.md:133 and docs/advanced/mailbox.md:315 describe host sync timing, receiving role visibility, and the default 512-worktree limit. The help snapshot and the Attempt::alert_no_work writer inventory reflect the current option.
+
+    The adversarial pass checked the shared seat normalization, bare and qualified names, holder and cohort multiplicity, fallible directory scans, and send-time re-resolution. Only the explicit lane seat branch takes the fallback. The writer uses the same role and seat delivery handlers and the existing mailbox permissions. The refusal fixtures and the old alert assertions are intact. A remote role alert still depends on complete local delivery-record discovery. The dell1 scaffold and next-lane check are gated on deployment. AC2, AC3 and AC5 are outside this signed slice.
+
+    Validation passed for 99 targeted library tests, 56 CI guard tests, workspace formatting, all seven structural tests, the 380-test ratchet manifest, and the writer inventory. The first fast run passed all 48 gates. A final fast run on the restored tree is in progress. Hosted CI and independent review are pending publication.
+  created_at: 2026-12-08T19:08:03.218932093Z
+  modified_at: 2026-12-08T19:08:03.218932093Z
+  session_id: 01a256de30ad
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a22c0e-7a07-7c41-b155-f2398e06494d
   author: aida-session-start
