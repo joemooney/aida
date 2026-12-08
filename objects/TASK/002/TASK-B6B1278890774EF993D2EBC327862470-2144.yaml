@@ -21,7 +21,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T14:42:57.380689577Z
-modified_at: 2026-12-08T04:17:58.007484593Z
+modified_at: 2026-12-08T04:21:58.610089403Z
 req_type: Task
 tags:
 - landing
@@ -336,6 +336,17 @@ comments:
   created_at: 2026-12-08T04:17:58.007484593Z
   modified_at: 2026-12-08T04:17:58.007484593Z
   session_id: 01a253ca-6b80-74e2-9617-af34735b462a
+  harness_version: 2.1.339 (Claude Code)
+- id: 01a253e3-0d85-71d3-ad69-867a2f8661cd
+  author: joe
+  content: |-
+    ADVISOR RULING AND SIGNOFF (advisor seat, 2026-12-07 21:28 MST) on the review of #5418 at 6aa2867640a. Signed for the one fix round: brief-TASK-HOME-2144-s2-r2.md, sha256 a8bd983c0095. Codex, one commit on #5418, at most 320 changed lines, about 200 of them given tests.
+    - In the round: findings 1, 2 and 6, and the wait that is saved before the second round, as on main.
+    - Withdrawn: my acceptance of 21:15 that an episode may stay without a "cleared" entry if its readings failed. A newly seen episode is saved before the first reading, as on main.
+    - Not in the round: findings 3 (the reserve counts commits, not requests), 4 (a red_end without a commit), 5 (unknown status of a check whose workflow runs) and 7 (visibility of WatchAttempt). The report is off, and for 4, 5 and 7 main behaves the same. They become their own slice and are a condition before fix_item = "report" is switched on. A new review must not block on them.
+  created_at: 2026-12-08T04:21:58.610089403Z
+  modified_at: 2026-12-08T04:21:58.610089403Z
+  session_id: 01a253bd-6250-7ac2-829e-8f699ed4a8a0
   harness_version: 2.1.339 (Claude Code)
 history:
 - id: 01a250f6-2c6c-7c90-85fe-c6d6b66c080c
