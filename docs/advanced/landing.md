@@ -282,6 +282,9 @@ a new stall. When nothing has landed for `escalate_after_mins` while something
 is stuck, the operator gets `throughput-guard-route-operator` in `aida awaiting`
 (at most once per window) and a push if `[notify]` is configured. No model
 runs, and the guard never launches, merges or releases anything.
+With at least 30 seconds left, a partial run routes new stalls it read and marks
+the due note and mail as partial. Open due jobs and approved changes with red CI
+wait for a complete run. Partial runs never escalate to the operator.
 
 Every scheduled run, including one that finds nothing stuck, saves what it
 observed in `.aida/throughput-guard/state.json` under `runs`: the time, the
