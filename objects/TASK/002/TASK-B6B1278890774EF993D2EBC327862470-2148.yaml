@@ -18,7 +18,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T20:38:21.516672412Z
-modified_at: 2026-12-08T21:41:32.271698535Z
+modified_at: 2026-12-08T22:18:43.804270258Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:09fd862e
@@ -601,6 +601,26 @@ comments:
   modified_at: 2026-12-08T20:51:09.415995070Z
   session_id: 01a2575e-5e7a-7732-b417-93854e14fdd5
   harness_version: 2.1.339 (Claude Code)
+- id: 01a257bc-d938-7ae2-a45a-6eede0f8f2f3
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: 991c4ca288de3705020d14fc3342ec3695ce1deb
+
+    Native seat review covered the full uncommitted diff at that main base. The merge-base commit range was empty and there were no untracked additions. The binary diff SHA-256 was d6aa437ea71bdacb4bfa79f1e5a28a4739f85ede5ef991e08e9723a39cccd005.
+
+    - Change 1: [evidence: behavioral-test] `gate/train_ci.rs:54` checks the proof before merge evidence, then checks merge evidence before required checks and paths. `train_ci_decisions` at `gate/train_ci.rs:137` covers conflicts, unknown, the two car/plain mismatch permutations, and all four empty-tree cases for both skip settings. Existing decision expectations passed.
+    - Change 2: [evidence: behavioral-test] `pr_train_check.rs:1159` uses a real directory/file conflict at a main tip descended from the tested base. `task_4347_recorded_check_output` checks both answers in both formats and exercises the earlier failed-read cases. The diff leaves `train_ci_display.rs` at line 113 as the sole production decision caller.
+    - Change 3: [evidence: behavioral-test] `landing_policy_ignores_git_replacements` at `landing_policy.rs:731` verifies that an ordinary Git read sees the redirected config before checking the real policy. The third case proves that a replacement hiding the config cannot cause an `always` fallback.
+
+    Deep pass covered exact tree equality, empty operands, zero/one/multiple PRs and changed paths, nested-versus-file path names, conflict evidence without path lists, and the independent effects of replacement commits and blobs. The display remains observational. The checked policy reader resolves the real pinned tree on both calls. I found no actionable defects in scope.
+
+    Validation on the clean patch passed for 29 targeted Rust tests, 56 CI guard tests, 80 gate path and registry tests, formatting, the 380-test ratchet set, and seven structural fixture tests. All four one-change controls failed at the expected assertion and the clean diff was restored byte-for-byte. The FAST launcher returned exit 2 because its private home broke Cargo metadata calls in unrelated shard fixtures. The exact 67-test Python step passed in the regular seat environment. The host CI and one independent review at the published head remain the review evidence.
+  created_at: 2026-12-08T22:18:43.804270258Z
+  modified_at: 2026-12-08T22:18:43.804270258Z
+  session_id: 01a2579a9293
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a2523c-d419-78d3-b393-de95fad48d35
   author: joe
