@@ -1,0 +1,19 @@
+{
+  "id": "6de19b56-dd36-4e86-86a2-2f41a3987d14",
+  "thread_id": "6de19b56-dd36-4e86-86a2-2f41a3987d14",
+  "from": "implementer",
+  "to": {
+    "kind": "agent",
+    "agent": "advisor"
+  },
+  "timestamp": 1796713936748,
+  "body": "Updated PR #5424 description (no code/commit push, head stays 0511dd4a7ff) with the explicit migration note stating where old subfolder-relative .feedback.jsonl files live (<repo>/<name>.sarif.feedback.jsonl) and the mv command to move them beside their report (<repo>/<subfolder>/<name>.sarif.feedback.jsonl). Ready for the independent review.",
+  "subject": "PR #5424 description updated with subfolder feedback migration note",
+  "urgent": false,
+  "intent": "fyi",
+  "retracted": false,
+  "deleted": false,
+  "archived": false,
+  "from_source": "session_role",
+  "from_role": "implementer"
+}
