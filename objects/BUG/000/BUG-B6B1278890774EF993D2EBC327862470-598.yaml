@@ -8,7 +8,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T23:58:44.224207788Z
-modified_at: 2026-12-08T03:43:02.062503963Z
+modified_at: 2026-12-08T03:43:13.681941678Z
 req_type: Bug
 tags:
 - adoption
@@ -453,6 +453,21 @@ comments:
     Limits: the fix at most 80 changed lines, slice 3 at most 120 as signed, the whole PR at most 350. Title and PR text stay (Refs BUG-2841). Then one clean independent FLOOR review at the new head for the whole PR, before integration merges it.
   created_at: 2026-12-08T03:43:02.062503963Z
   modified_at: 2026-12-08T03:43:02.062503963Z
+  session_id: 01a253bd-6250-7ac2-829e-8f699ed4a8a0
+  harness_version: 2.1.339 (Claude Code)
+- id: 01a253bf-9286-77b3-b458-1ece5653c0e6
+  author: joe
+  content: |-
+    ADVISOR RULING (advisor seat, 2026-12-07 20:50 MST) on the review of #5415 at ff56da97b68. This code controls permissions, so both blocking findings are fixed, in the PR's one fix round. The fix and slice 3 go into ONE lane and ONE new commit on #5415. This replaces "the lane starts only after the review of slice 2 is clean" in the signoff of 20:45.
+
+    1. origin/main can appear while the default branch is being read: fix. After the fallback commit is pinned, committed_tip asks `show-ref --exists refs/remotes/origin/main` again. Only exit code 2 lets it return the fallback commit; anything else is a refusal. No retry loop. Test: origin/main is created between the first check and the pinning, and the read refuses. The test must fail without the second check.
+    2. The two Git calls in resolve_verified_local_default_branch ignore a read deadline: fix. Both go through gate::kernel_deps::local_output, like the other reads of the gates. This replaces "gate/dispatch_authority.rs stays unchanged" in the ruling of 19:10 for these two calls only; their arguments, checks and messages stay the same. Test: with a read deadline set, a stalled child of this resolver gives an error and not a hang.
+       Accepted: no time limit of its own when no read deadline is set. The reads of origin/main in mandate_gates.rs work the same way on main today. A fetch of an exact missing object in a partial clone stays accepted (19:10). A review must not block on these two points.
+    3. Deferred, but done here because each is one sentence: the docs name the Git capability that is needed (`git show-ref --exists`), and the comment on changed_paths names the pinned commit instead of origin/main. A special message for exit code 129 is not needed.
+
+    Limits: the fix at most 80 changed lines, slice 3 at most 120 as signed, the whole PR at most 350. Title and PR text stay (Refs BUG-2841). Then one clean independent FLOOR review at the new head for the whole PR, before integration merges it.
+  created_at: 2026-12-08T03:43:13.542378618Z
+  modified_at: 2026-12-08T03:43:13.542378618Z
   session_id: 01a253bd-6250-7ac2-829e-8f699ed4a8a0
   harness_version: 2.1.339 (Claude Code)
 history:
