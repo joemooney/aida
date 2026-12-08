@@ -5,6 +5,10 @@
     {
       "at": "2026-12-08T07:11:09.635598442Z",
       "closed_by": "auto-bump"
+    },
+    {
+      "at": "2026-12-08T07:11:11.262369791Z",
+      "closed_by": "auto-bump"
     }
   ],
   "events": [
@@ -20,6 +24,16 @@
     },
     {
       "ts": "2026-12-08T07:10:08.441005970Z",
+      "spec": "STORY-b6b1278890774ef993d2ebc327862470-946",
+      "kind": {
+        "event": "SpecCompleted",
+        "commit": "",
+        "pr": 5429,
+        "closed_by": "auto-bump"
+      }
+    },
+    {
+      "ts": "2026-12-08T07:11:10.926501710Z",
       "spec": "STORY-b6b1278890774ef993d2ebc327862470-946",
       "kind": {
         "event": "SpecCompleted",
