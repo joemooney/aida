@@ -6,3 +6,9 @@ last_by:
   vendor: claude
 result: done
 note: Known; no action.
+due_since: 2026-12-08T20:57:04.509896292Z
+due_reason: on CronJobFailed:watchdog
+due_failure:
+  trip_id: watchdog@2026-12-08T20:52:07.858384649Z
+  job: watchdog
+  error: 'exit 1: '
