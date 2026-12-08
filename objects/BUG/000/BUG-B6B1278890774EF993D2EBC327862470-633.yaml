@@ -21,7 +21,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-08T10:52:16.661987613Z
-modified_at: 2026-12-08T23:45:24.306489958Z
+modified_at: 2026-12-08T23:52:25.082481538Z
 req_type: Bug
 tags:
 - coordination
@@ -778,6 +778,13 @@ comments:
   created_at: 2026-12-08T23:45:24.306484966Z
   modified_at: 2026-12-08T23:45:24.306484966Z
   session_id: 01a25809d4d3
+- id: 01a25812-9fed-7ef3-9ba5-78b534ee65e6
+  author: joe
+  content: 'ADVISOR SIGNOFF 2026-12-08 17:00 MST: brief-BUG-2902-publish-only-v2.md, sha256 fce0ff14548e, is approved as written and replaces e9a8c5cfdce9. At most 440 changed lines, branch bug-2902-publish-only, base integration. Accepted known limit: after ''aida pr ship'' without a pull, and in the landing train before its own pull, a spec that landed with Refs can stay In Progress until the next full ''aida pull''; test 7 proves the repair. One independent review, which must be clean. I read the changes against v1; I ran nothing.'
+  created_at: 2026-12-08T23:52:25.082481538Z
+  modified_at: 2026-12-08T23:52:25.082481538Z
+  session_id: 01a257dd-0ceb-7ca2-8269-1319713a95fb
+  harness_version: 2.1.340 (Claude Code)
 history:
 - id: 01a25549-c7ad-7142-bb63-d65a017963af
   author: joe
