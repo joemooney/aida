@@ -24,7 +24,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T13:18:26.970047482Z
-modified_at: 2026-12-08T18:53:01.285917721Z
+modified_at: 2026-12-08T19:23:26.943146724Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:26e019fe
@@ -459,6 +459,25 @@ comments:
   modified_at: 2026-12-08T18:16:29.779734775Z
   session_id: 01a256a0-a452-71d2-a679-c6ef6369bd94
   harness_version: 2.1.339 (Claude Code)
+- id: 01a2571c-5fb2-71d2-aa76-e463da91a6c3
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: 4878bd0974a30afe6432ba0f2241b33fc5e36b81 and the pending native-seat patch. Patch SHA-256: 9056c812f33fb0c1b5909db0067d9c91e13ed402a454c7265dde2bac39e4fd5b.
+
+    - Publication guidance [evidence: behavioral-test]. The matrix at `aida-cli-lib/src/tests/bug_2169_contained_clone_bwrap_tests.rs:2114` checks the existing claim cases and requires a PR-only command with `<SPEC>` for a FIFO, symlink, and oversized file. Each odd-file case runs with a matching lease and a 10-second watchdog.
+    - Session re-entry [evidence: behavioral-test]. The regression at `aida-cli-lib/src/tests/bug_2169_contained_clone_bwrap_tests.rs:2205` first shows that the oversized lease can be re-entered under an ordinary filename, then verifies that naming the same record as an MCP claim makes it advisory.
+    - Operator guidance [evidence: documentation-inspection]. `docs/agents/cross-agent-onboarding.md:194` directs the operator to replace `<SPEC>` where shown. The command remains PR-only.
+    - Adversarial pass. Checked the exact `.toml` suffix, missing/empty/populated session directories, scan error fallback, existing scope quoting and branch eligibility, and the three odd-file fixtures. Reviewed the entire merge-base diff and pending patch, including the restored shared reader. The scan governs display only and retains the preexisting lease selection and publication checks. The directory scan and lease lookup are separate reads, so a concurrent replacement after inspection can escape the screen. Competing leases for the same worktree on different branches remain outside this round.
+
+    The negative control reached the re-entry assertion and failed as expected (j20261208T190147357-2-0, exit 101). With both files restored, the serial focused run passed all 142 tests (j20261208T191522907-2-0, exit 0). Three existing cases that failed in the parallel run passed in the serial run.
+
+    Formatting and whitespace checks, the 379-test ratchet manifest, seven structural tests, 56 CI guard tests, and 79 gate-path and command-registry tests passed. The pending patch is 90 changed lines. The full merge-base diff with pending edits is 206 changed lines.
+  created_at: 2026-12-08T19:23:26.943146724Z
+  modified_at: 2026-12-08T19:23:26.943146724Z
+  session_id: 01a2570045a6
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a250a8-7d73-70f1-ab86-2457dd62dcba
   author: joe
