@@ -2084,21 +2084,23 @@ true"#;
         assert!(add_dirs(&resume).contains(&ledger), "{resume:?}");
     }
 
-    fn write_publish_lease(fx: &Fixture, tree: &Path, branch: &str, scope: &str, expired: bool) {
+    fn write_publish_lease(
+        fx: &Fixture,
+        tree: &Path,
+        branch: &str,
+        scope: &str,
+        age_hours: i64,
+        fields: &str,
+    ) {
         use aida_core::toml_quote::toml_string;
         let lease = crate::lease_path(&fx.main, "b21693665000");
         std::fs::create_dir_all(lease.parent().unwrap()).unwrap();
-        let started_at = if expired {
-            chrono::Utc::now() - chrono::Duration::hours(25)
-        } else {
-            chrono::Utc::now()
-        }
-        .to_rfc3339();
+        let started_at = (chrono::Utc::now() - chrono::Duration::hours(age_hours)).to_rfc3339();
         std::fs::write(
             lease,
             format!(
                 "id = \"b21693665000\"\nslug = \"story-3665\"\nowner = \"t\"\nhostname = \"h\"\n\
-                 scope = {}\nworktree_path = {}\nbranch = {}\nstarted_at = \"{started_at}\"\n",
+                 scope = {}\nworktree_path = {}\nbranch = {}\nstarted_at = \"{started_at}\"\n{fields}\n",
                 toml_string(scope),
                 toml_string(tree.canonicalize().unwrap().to_str().unwrap()),
                 toml_string(branch),
@@ -2116,33 +2118,77 @@ true"#;
         std::fs::create_dir(&unrelated).unwrap();
         let fallback = "Ask the operator to go to the claimed feature worktree to publish.";
         let unclaimed = normal_terminal_publication(&fx.other_wt, false);
+        let sessions = fx.main.join(".aida/sessions");
+        let marker = sessions.join("mcp-claim.story-3665.toml");
         let mut unexpected = Vec::new();
-        for (tree, branch, scope, expired) in [
-            (&unrelated, "other", "STORY-3665", false),
-            (&fx.root, "other", "STORY-3665", false),
-            (&fx.other_wt, "different", "STORY-3665", false),
-            (&fx.other_wt, "other", "STORY-3665 TASK-1", false),
-            (&fx.other_wt, "other", "STORY-3665'", false),
-            (&fx.other_wt, "other", "PR-1", false),
-            (&fx.other_wt, "other", "implementer", false),
-            (&fx.other_wt, "other", "free-label", false),
-            (&fx.other_wt, "other", "STORY-3665", true),
+        for (tree, branch, fields) in [
+            (&unrelated, "other", ""),
+            (&fx.root, "other", ""),
+            (&fx.other_wt, "different", ""),
+            (
+                &fx.other_wt,
+                "other",
+                "ending_retained_at = \"2026-12-08T16:00:00Z\"",
+            ),
+            (&fx.other_wt, "other", "claim_verb = true"),
+            (&fx.other_wt, "other", "review_verb = true"),
+            (&fx.other_wt, "other", "mcp_claim = true"),
         ] {
-            write_publish_lease(&fx, tree, branch, scope, expired);
+            write_publish_lease(&fx, tree, branch, "STORY-3665", 0, fields);
+            if fields == "mcp_claim = true" {
+                std::fs::rename(crate::lease_path(&fx.main, "b21693665000"), &marker).unwrap();
+            }
             let text = normal_terminal_publication(&fx.other_wt, false);
             if text != fallback {
-                unexpected.push((tree, branch, scope, expired, text));
+                unexpected.push((tree, branch, fields, text));
             }
         }
         assert!(
             unclaimed == fallback && unexpected.is_empty(),
-            "unclaimed: {unclaimed}; mismatched or expired claims: {unexpected:?}"
+            "unclaimed: {unclaimed}; ineligible claims: {unexpected:?}"
         );
 
-        write_publish_lease(&fx, &fx.other_wt, "other", "STORY-HOME-930", false);
-        let claimed = normal_terminal_publication(&fx.other_wt, false);
-        assert!(claimed.contains("aida ship STORY-HOME-930 -m '<type(scope): summary>' --no-merge"));
-        assert!(!claimed.contains("<SPEC>"), "{claimed}");
+        std::fs::remove_file(marker).unwrap();
+        for (scope, age_hours, expected) in [
+            ("story-3665", 0, "story-3665"),
+            ("STORY-HOME-930", 25, "STORY-HOME-930"),
+            (
+                "STORY-b6b1278890774ef993d2ebc327862470-930",
+                0,
+                "STORY-b6b1278890774ef993d2ebc327862470-930",
+            ),
+            ("STORY-cleanup", 0, "<SPEC>"),
+            ("SEC-12", 0, "<SPEC>"),
+            ("STORY-3665 TASK-1", 0, "<SPEC>"),
+            ("STORY-3665'", 0, "<SPEC>"),
+            ("PR-1", 0, "<SPEC>"),
+            ("implementer", 0, "<SPEC>"),
+            ("free-label", 0, "<SPEC>"),
+            ("STORY-HOME-", 0, "<SPEC>"),
+        ] {
+            write_publish_lease(&fx, &fx.other_wt, "other", scope, age_hours, "");
+            let claimed = normal_terminal_publication(&fx.other_wt, false);
+            assert!(
+                claimed.contains(&format!(
+                    "aida ship {expected} -m '<type(scope): summary>' --no-merge"
+                )),
+                "{scope}: {claimed}"
+            );
+        }
+
+        write_publish_lease(&fx, &fx.other_wt, "other", "STORY-3665", 0, "");
+        assert!(Command::new("mkfifo")
+            .arg(sessions.join("mcp-claim.X.toml"))
+            .status()
+            .unwrap()
+            .success());
+        let (tx, rx) = std::sync::mpsc::channel();
+        let tree = fx.other_wt.clone();
+        std::thread::spawn(move || tx.send(normal_terminal_publication(&tree, false)).unwrap());
+        let claimed = rx
+            .recv_timeout(std::time::Duration::from_secs(5))
+            .expect("publish guidance blocked on a FIFO");
+        assert!(claimed.contains("aida ship STORY-3665 -m '<type(scope): summary>' --no-merge"));
     }
 
     /// TASK-2712 N1: in a linked worktree no `.git` of any kind is granted
@@ -2176,7 +2222,7 @@ true"#;
                 .to_string();
         assert!(err.contains("native Codex sandbox"), "{err}");
         assert!(err.ends_with("Ask the operator to go to the claimed feature worktree to publish."));
-        write_publish_lease(&fx, &fx.other_wt, "other", "STORY-3665", false);
+        write_publish_lease(&fx, &fx.other_wt, "other", "STORY-3665", 0, "");
         let err =
             crate::codex_native_sandbox::refuse_native_publication(Some("native"), &fx.other_wt)
                 .unwrap_err()

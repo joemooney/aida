@@ -374,17 +374,19 @@ fn linked_worktree_publish_scope(tree: &Path) -> Option<String> {
     {
         return None;
     }
-    let (prefix, rest) = lease.scope.split_once('-')?;
-    if !aida_core::RequirementType::ALL
-        .iter()
-        .any(|kind| kind.default_prefix() == prefix)
-        || !rest.bytes().any(|b| b.is_ascii_alphanumeric())
-        || !rest.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'-')
-        || crate::ownership::reader::current_lease_state(&lease) == crate::LeaseState::Stale
-    {
-        return None;
+    if let Some((prefix, rest)) = lease.scope.split_once('-') {
+        let suffix = rest.rsplit('-').next().unwrap_or_default();
+        if aida_core::RequirementType::ALL
+            .iter()
+            .any(|kind| kind.default_prefix().eq_ignore_ascii_case(prefix))
+            && rest.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'-')
+            && !suffix.is_empty()
+            && suffix.bytes().all(|b| b.is_ascii_digit())
+        {
+            return Some(lease.scope);
+        }
     }
-    Some(lease.scope)
+    Some("<SPEC>".into())
 }
 
 #[cfg(test)]
