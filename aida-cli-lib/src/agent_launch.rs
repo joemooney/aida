@@ -7254,31 +7254,17 @@ pub(crate) fn resolved_agent_permission_summary(agent_type: &str, args: &[String
     }
 }
 
-/// Record a launch's mail-wake state on its row, arming at once when the
-/// row already carries the session's thread. Warns, never fails the launch.
-// trace:STORY-HOME-096 | ai:claude
+// trace:STORY-HOME-096 trace:TASK-HOME-2146 | ai:codex
 fn stamp_launch_mail_wake(
     project_root: &std::path::Path,
     entry: &agent_registry::AgentRegistryEntry,
     state: agent_registry::MailWake,
 ) {
-    let stamped = match agent_registry::set_mail_wake_on_row(project_root, entry, state) {
-        Ok(row) => row,
-        Err(why) => {
-            eprintln!(
-                "  {} mail wake not recorded: {why:#}",
-                "warning:".yellow().bold()
-            );
-            return;
-        }
-    };
-    let armed = crate::mail_wake::arm_pending(
-        project_root,
-        &stamped,
-        crate::mailbox_wake_run::ensure_service,
-    );
-    if let Some(warning) = armed.and_then(|a| a.warning) {
-        eprintln!("  {} {warning}", "warning:".yellow().bold());
+    if let Err(why) = agent_registry::set_mail_wake_on_row(project_root, entry, state) {
+        eprintln!(
+            "  {} mail wake not recorded: {why:#}",
+            "warning:".yellow().bold()
+        );
     }
 }
 
@@ -7993,6 +7979,7 @@ pub(crate) fn run_agent_generation_with_io(
     // trace:TASK-3219 | ai:codex
     // Capture before spawn: a fast SessionStart hook may publish its notice immediately.
     let generation_started_at = chrono::Utc::now();
+    let wake_started = std::time::Instant::now();
     let mut contained = if wrapper {
         Some(if background {
             crate::containment::launch::PreparedLaunch::prepare(
@@ -8130,10 +8117,6 @@ pub(crate) fn run_agent_generation_with_io(
             },
         )
         .map(|entry| {
-            // Stamp the launch's mail wake; a thread the child's
-            // SessionStart hook already recorded arms it now, else that
-            // hook arms it.
-            // trace:STORY-HOME-096 | ai:claude
             if let Some(state) = mail_wake {
                 stamp_launch_mail_wake(&plan.project_root, &entry, state);
             }
@@ -8185,6 +8168,11 @@ pub(crate) fn run_agent_generation_with_io(
             None => register.take().expect("registry callback")(),
         },
         || {
+            let pending = mail_wake == Some(agent_registry::MailWake::Pending);
+            let root = &plan.project_root;
+            let _wake_stop = (pending && !background).then(|| {
+                crate::mail_wake_watch::start(root, config.agent_type, child_pid, wake_started)
+            });
             if let Some(run) = contained.as_mut() {
                 let status = if background {
                     run.child.wait().map_err(anyhow::Error::from)

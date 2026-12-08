@@ -840,7 +840,7 @@ const SYSTEMCTL_TIMEOUT: Duration = Duration::from_secs(15);
 
 // trace:BUG-2397 | ai:codex
 fn systemctl(args: &[&str]) -> Result<String> {
-    let run = systemctl_capture(args)?;
+    let run = systemctl_capture(args, None)?;
     if !run.success {
         bail!(
             "systemctl --user {} failed ({}){}",
@@ -859,6 +859,7 @@ fn systemctl(args: &[&str]) -> Result<String> {
 #[derive(Debug, Clone, Default)]
 pub(crate) struct SystemctlRun {
     pub(crate) success: bool,
+    pub(crate) code: Option<i32>,
     pub(crate) status: String,
     pub(crate) stdout: String,
     pub(crate) stderr: String,
@@ -873,11 +874,21 @@ fn stderr_suffix(stderr: &str) -> String {
 
 // trace:BUG-2397 | ai:codex
 // trace:BUG-2424 | ai:claude
-fn systemctl_capture(args: &[&str]) -> Result<SystemctlRun> {
+fn systemctl_capture(
+    args: &[&str],
+    mut heartbeat: Option<&mut dyn FnMut() -> bool>,
+) -> Result<SystemctlRun> {
+    use std::os::unix::process::CommandExt;
+    let mut command = std::process::Command::new("systemctl");
+    if let Some(poll) = &mut heartbeat {
+        anyhow::ensure!(poll(), "mail wake watch ended");
+        command.process_group(0);
+        crate::launch::parent::bind_child_to_parent(&mut command);
+    }
     // Files avoid blocking on a full pipe while waiting for the child.
     let mut output = tempfile::tempfile().context("capturing systemctl output")?;
     let mut errors = tempfile::tempfile().context("capturing systemctl errors")?;
-    let mut child = std::process::Command::new("systemctl")
+    let mut child = command
         .arg("--user")
         .args(args)
         .stdin(std::process::Stdio::null())
@@ -887,10 +898,18 @@ fn systemctl_capture(args: &[&str]) -> Result<SystemctlRun> {
         .with_context(|| format!("running systemctl --user {}", args.join(" ")))?;
     let deadline = std::time::Instant::now() + SYSTEMCTL_TIMEOUT;
     let status = loop {
+        if heartbeat.as_mut().is_some_and(|poll| !poll()) {
+            crate::bounded_process::kill_process_group(child.id());
+            let _ = child.wait();
+            bail!("mail wake watch ended");
+        }
         if let Some(status) = child.try_wait()? {
             break status;
         }
         if std::time::Instant::now() >= deadline {
+            if heartbeat.is_some() {
+                crate::bounded_process::kill_process_group(child.id());
+            }
             let _ = child.kill();
             let _ = child.wait();
             bail!("systemctl --user {} timed out", args.join(" "));
@@ -911,6 +930,7 @@ fn systemctl_capture(args: &[&str]) -> Result<SystemctlRun> {
     let stderr = read_bounded(&mut errors)?;
     Ok(SystemctlRun {
         success: status.success(),
+        code: status.code(),
         status: status.to_string(),
         stdout,
         stderr,
@@ -926,15 +946,85 @@ pub(crate) fn ensure_service(project: &Path) -> Result<()> {
     match std::fs::read_to_string(&path) {
         Ok(text) if text.starts_with(&format!("# {UNIT_MARKER}\n")) => Ok(()),
         Ok(_) => bail!("{} exists and is not managed by AIDA", path.display()),
-        Err(_) => {
-            if crate::main_worktree_root_from(project) != project {
-                bail!("the mail-wake service installs from the main checkout");
-            }
-            let codex = which("codex").context("codex is not on PATH")?;
-            let text = unit_text(project, &crate::resolve_aida_exe(), &codex)?;
-            install_unit(&path, &unit_name(project), &text)
-        }
+        Err(_) => install_unit(&path, &unit_name(project), &launch_unit_text(project)?),
     }
+}
+
+fn launch_unit_text(project: &Path) -> Result<String> {
+    anyhow::ensure!(
+        crate::main_worktree_root_from(project) == project,
+        "the mail-wake service installs from the main checkout"
+    );
+    let codex =
+        which(crate::vendors::codex_profile().executable).context("codex is not on PATH")?;
+    unit_text(project, &crate::resolve_aida_exe(), &codex)
+}
+
+// trace:TASK-HOME-2146 | ai:codex
+fn check_launch_unit(project: &Path, path: &Path) -> Result<()> {
+    use std::io::Read;
+    const LIMIT: u64 = 64 * 1024;
+    let mut open = std::fs::File::options();
+    let file = match open.read(true).custom_flags(libc::O_NONBLOCK).open(path) {
+        Ok(file) => file,
+        Err(err) => {
+            use std::io::ErrorKind::NotFound;
+            let missing = |e: std::io::Error| e.kind() == NotFound;
+            if err.kind() != NotFound || !path.symlink_metadata().is_err_and(missing) {
+                return Err(err).with_context(|| format!("opening {}", path.display()));
+            }
+            if let crate::seat_clone::MainFor::Unverified(clone) =
+                crate::seat_clone::main_for(project)
+            {
+                return Err(crate::seat_clone::unverified_refusal(&clone));
+            }
+            return write_unit(path, &launch_unit_text(project)?);
+        }
+    };
+    let metadata = file.metadata()?;
+    anyhow::ensure!(metadata.is_file(), "unit is not a regular file");
+    anyhow::ensure!(metadata.len() <= LIMIT, "unit exceeds 64 KiB");
+    let mut text = String::new();
+    file.take(LIMIT).read_to_string(&mut text)?;
+    let marker = format!("# {UNIT_MARKER}\n");
+    anyhow::ensure!(text.starts_with(&marker), "unit is not managed by AIDA");
+    Ok(())
+}
+
+/// The outer error means the manager did not give a definite answer.
+pub(crate) fn confirm_service(
+    project: &Path,
+    heartbeat: &mut dyn FnMut() -> bool,
+) -> Result<Result<()>> {
+    let name = unit_name(project);
+    if let Err(err) = check_launch_unit(project, &unit_path(&name)) {
+        return Ok(Err(err));
+    }
+    let active = |heartbeat: &mut dyn FnMut() -> bool| {
+        let run = systemctl_capture(&["is-active", "--quiet", &name], Some(heartbeat))?;
+        match run.code {
+            Some(0) => Ok(true),
+            Some(3 | 4) if run.stderr.trim().is_empty() => Ok(false),
+            _ => bail!(
+                "systemctl could not confirm {name} ({}){}",
+                run.status,
+                stderr_suffix(&run.stderr)
+            ),
+        }
+    };
+    if active(heartbeat)? {
+        return Ok(Ok(()));
+    }
+    systemctl_capture(&["daemon-reload"], Some(heartbeat))?;
+    let enable = systemctl_capture(&["enable", "--now", &name], Some(heartbeat))?;
+    if active(heartbeat)? {
+        return Ok(Ok(()));
+    }
+    Ok(Err(anyhow::anyhow!(
+        "service {name} inactive after enable --now ({}){}",
+        enable.status,
+        stderr_suffix(&enable.stderr)
+    )))
 }
 
 /// Whether AIDA's watcher unit for `project` is installed (unit file
@@ -945,12 +1035,16 @@ pub(crate) fn service_installed(project: &Path) -> bool {
         .is_ok_and(|text| text.starts_with(&format!("# {UNIT_MARKER}\n")))
 }
 
-fn install_unit(path: &Path, name: &str, text: &str) -> Result<()> {
+fn write_unit(path: &Path, text: &str) -> Result<()> {
     if let Some(parent) = path.parent() {
         std::fs::create_dir_all(parent)?;
     }
     aida_core::write_atomic(path, text.as_bytes())
-        .with_context(|| format!("writing {}", path.display()))?;
+        .with_context(|| format!("writing {}", path.display()))
+}
+
+fn install_unit(path: &Path, name: &str, text: &str) -> Result<()> {
+    write_unit(path, text)?;
     systemctl(&["daemon-reload"])?;
     systemctl(&["enable", "--now", name])?;
     // Enabling a unit file alone is not evidence that its watcher is active.
@@ -1098,7 +1192,7 @@ pub(crate) fn service(
 /// Refresh all enabled project watchers, including projects other than this cwd.
 // trace:BUG-2424 | ai:codex
 pub(crate) fn restart_enabled_services(out: &mut dyn std::io::Write) -> Result<()> {
-    restart_enabled_services_with(out, systemctl_capture)
+    restart_enabled_services_with(out, |args| systemctl_capture(args, None))
 }
 
 // Each call has the existing systemctl deadline. A failed restart must not hide
@@ -1175,4 +1269,4 @@ fn mail_wake_unit(name: &str) -> bool {
 
 #[cfg(test)]
 #[path = "mailbox_wake_run_tests.rs"]
-mod tests;
+pub(crate) mod tests;
