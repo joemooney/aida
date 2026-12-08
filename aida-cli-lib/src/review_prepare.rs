@@ -9803,7 +9803,7 @@ mod tests {
             &gh,
             &format!(
                 r#"#!/bin/sh
-[ -z "${{GH_REPO+x}}" ] && [ "$6 $7" = "-R fixture/repo" ] || exit 1
+[ -z "${{GH_REPO+x}}" ] && [ "$6 $7" = "-R github.com/fixture/repo" ] || exit 1
 echo '{{"headRefOid":"{head}","baseRefName":"base"}}'
 "#
             ),
