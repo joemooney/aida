@@ -1,0 +1,28 @@
+id: 01a2574f-b2f3-7ff0-8ff2-c83e47159264
+spec_id: TASK-b6b1278890774ef993d2ebc327862470-2162
+title: 'Trusted config S4: launches don''t treat an unreadable project config as no setting'
+description: |
+  Slice S4 of the trusted-config sketch on BUG-2841 (sketch of 2026-12-08 01:46, ruling of 01:55, Q4).
+
+  Two launch checks read the project's committed config. If that config exists and can't be read, both act today as if it had no setting. A project that demands AIDA containment for Codex can then get a launch without it, and a project that demands a confirmation before permission prompts are switched off can lose that confirmation.
+
+  ## Acceptance
+  - AC1: if the config at the trusted commit can't be read, or Git can't say whether it exists, a Codex launch outside AIDA containment is refused, and the message gives the reason.
+  - AC2: in the same case a launch with permission prompts switched off needs the confirmation, also if the user has switched the confirmation off for themselves. The output says why.
+  - AC3: a project without a config file, a config without these settings, and a trusted commit that can't be resolved behave as before.
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-08T20:19:30.675524133Z
+modified_at: 2026-12-08T20:19:30.675524133Z
+req_type: Task
+filed_at:
+  code_sha: 7e529fa4a2aa60421157b131fbb208bc57cc83ad
+  branch: integration
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: 9555b11c2b4
+  vendor: claude
+  session: 01a2572f-770c-7290-9b75-95ef1514e0ea
+  harness_version: 2.1.339 (Claude Code)
