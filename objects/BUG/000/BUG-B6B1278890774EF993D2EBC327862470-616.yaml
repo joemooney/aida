@@ -18,12 +18,12 @@ description: |-
   4. Tests: a deadline that expires mid-classification stops within the bound and persists the cursor; a resumed tick starts after the last visited lease.
 
   Operator note: a one-time backlog clean-up of the 576 iMac leases (most are stale) is separate and should follow the fix.
-status: NeedsAttention
+status: Approved
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T16:20:35.686266103Z
-modified_at: 2026-12-08T00:53:25.002652776Z
+modified_at: 2026-12-08T00:53:46.995763276Z
 req_type: Bug
 tags:
 - night-shift
@@ -985,6 +985,13 @@ comments:
   modified_at: 2026-12-08T00:53:25.002652776Z
   session_id: 01a252d8-e878-7791-9f1f-af1f3aba5c2a
   harness_version: 2.1.339 (Claude Code)
+- id: 01a25324-7173-7972-9502-0ed11ad62f67
+  author: joe
+  content: 'Returned from NeedsAttention to Approved via `aida edit --status`. It was punted on: design-fork: Slice A can classify a finished agreed-ID scope that main keeps without any duplicate ID. After a successful walk, a shard can remain searchable while its directory listing is refused, or its directory entry can become a symlink to the same readable YAML. The shared lookup still resolves the remembered file, while main fails or skips it on a fresh walk. This difference is outside the 17:00 MST signoff. The 119-line draft and a focused probe are saved under /tmp/bug2860-validation.zG50MC. Publication must stay vetoed.. No triage reason was given.'
+  created_at: 2026-12-08T00:53:46.995758439Z
+  modified_at: 2026-12-08T00:53:46.995758439Z
+  session_id: 01a252d8-e878-7791-9f1f-af1f3aba5c2a
+  harness_version: 2.1.339 (Claude Code)
 history:
 - id: 01a24c2d-cba1-7793-9d60-63807a6b38c8
   author: joe
@@ -1256,6 +1263,15 @@ history:
   - field_name: status
     old_value: InProgress
     new_value: NeedsAttention
+- id: 01a25324-7173-7972-9502-0ec0b1185ce4
+  author: joe
+  timestamp: 2026-12-08T00:53:46.995738239Z
+  session_id: 01a252d8-e878-7791-9f1f-af1f3aba5c2a
+  harness_version: 2.1.339 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: NeedsAttention
+    new_value: Approved
 filed_at:
   code_sha: eacf5def68fc13cd3795457cd72b1e01a5d20838
   branch: main
@@ -1265,8 +1281,3 @@ filed_at:
   vendor: claude
   session: 01a2445a-dc4d-7440-a2cf-e5ad10c18659
   harness_version: 2.1.337 (Claude Code)
-attention_reason:
-  category: design-fork
-  detail: Slice A can classify a finished agreed-ID scope that main keeps without any duplicate ID. After a successful walk, a shard can remain searchable while its directory listing is refused, or its directory entry can become a symlink to the same readable YAML. The shared lookup still resolves the remembered file, while main fails or skips it on a fresh walk. This difference is outside the 17:00 MST signoff. The 119-line draft and a focused probe are saved under /tmp/bug2860-validation.zG50MC. Publication must stay vetoed.
-  raised_by: implementer
-  raised_at: 2026-12-08T00:17:44.620342461Z
