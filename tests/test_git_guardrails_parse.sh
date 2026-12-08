@@ -339,18 +339,22 @@ EOF_TABLE
         check_rm "checkout next to $name" 2 "rm -rf '$tool'"
         check_rm "checkout whose name only ends in $name" 2 "rm -rf '$tool/my$name'"
     done
-    cmake="$fixture/cmake/build"
-    dep="$cmake/dep-prefix/src/dep"
-    mkdir -p "$dep-stamp" && git init -q "$dep" || exit 1
-    check_rm "CMake build folder with a cloned dependency" 0 "rm -rf '$cmake'"
-    check_rm "CMake's cloned dependency" 0 "rm -rf '$dep'"
-    check_rm "current project is CMake's clone" 2 "rm -rf '$cmake'" "$dep"
-    mkdir -p "$cmake/dep-prefix/src/own/.git" || exit 1
-    check_rm "another checkout beside CMake's clone" 2 "rm -rf '$cmake'"
-    rm -r "$cmake/dep-prefix/src/own" && mkdir -p "$cmake/app/.git" || exit 1
-    check_rm "checkout in a CMake build folder" 2 "rm -rf '$cmake'"
-    rm -r "$cmake/app" "$dep-stamp" || exit 1
-    check_rm "CMake's layout without its stamp folder" 2 "rm -rf '$cmake'"
+    for layout in 'dep-prefix/src/dep dep-prefix/src/dep-stamp' 'src/dep src/dep-stamp' 'Source/dep Stamp/dep'; do
+        cmake="$fixture/cmake/${layout%%/*}"
+        dep="$cmake/${layout% *}" stamp="$cmake/${layout#* }"
+        mkdir -p "$stamp" && git clone -q "$main" "$dep" &&
+            git -C "$dep" worktree add -q --detach "$cmake-linked" || exit 1
+        check_rm "CMake build folder with $layout" 0 "rm -rf '$cmake'"
+        check_rm "CMake's clone with $layout" 0 "rm -rf '$dep'"
+        check_rm "current project is the clone with $layout" 2 "rm -rf '$cmake'" "$dep"
+        check_rm "main checkout of the current worktree with $layout" 2 "rm -rf '$cmake'" "$cmake-linked"
+        mkdir -p "${dep%/*}/own/.git" || exit 1
+        check_rm "another checkout beside the clone with $layout" 2 "rm -rf '$cmake'"
+        rm -r "${dep%/*}/own" && mkdir -p "$cmake/app/.git" || exit 1
+        check_rm "checkout in the CMake build folder with $layout" 2 "rm -rf '$cmake'"
+        rm -r "$cmake/app" "$stamp" || exit 1
+        check_rm "no stamp folder: $layout" 2 "rm -rf '$cmake'"
+    done
     check_rm "temporary checkout is current project" 0 "rm -rf '$temp_repo'" "$temp_repo"
     TMPDIR="$fixture/parent" check_rm "main checkout inside inherited TMPDIR" 2 "rm -rf '$main'"
     TMPDIR="$fixture/cleanup/scratch" check_rm "temporary checkout under operand" 0 "rm -rf '$fixture/cleanup'"

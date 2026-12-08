@@ -17,6 +17,7 @@ struct ReportFake {
     ci_reads: usize,
     extra_required: bool,
     only_hold: bool,
+    reachability_error: bool,
     budget: std::cell::RefCell<VecDeque<i64>>,
 }
 
@@ -35,6 +36,15 @@ impl ReportPorts for ReportFake {
             return Ok(sha(200));
         }
         Ok(self.watch.commits.last().unwrap().sha.clone())
+    }
+    fn reachable(&self, commit: &str, tip: &str) -> Result<bool> {
+        anyhow::ensure!(!self.reachability_error, "Git failed");
+        Ok(self
+            .watch
+            .commits
+            .iter()
+            .position(|c| c.sha == tip)
+            .is_some_and(|index| self.watch.commits[..=index].iter().any(|c| c.sha == commit)))
     }
     fn history(&mut self, _: &str) -> Result<Vec<Commit>> {
         self.watch.recent(BATCH)
@@ -109,6 +119,7 @@ fn fixture() -> (tempfile::TempDir, ReportFake) {
             ci_reads: 0,
             extra_required: false,
             only_hold: false,
+            reachability_error: false,
             budget: Default::default(),
         },
     )
@@ -399,8 +410,9 @@ fn report_clears_only_with_proof() {
             "missing end" => {
                 std::fs::remove_file(root.path().join(".aida/land").join(JOURNAL_FILE)).unwrap();
             }
-            "closing budget" | "replacement low budget" => *fake.budget.get_mut() = [1311].into(),
-            "replacement unknown budget" => *fake.budget.get_mut() = [-1].into(),
+            "closing budget" => *fake.budget.get_mut() = [1311].into(),
+            "replacement low budget" => *fake.budget.get_mut() = [1311, 1311].into(),
+            "replacement unknown budget" => *fake.budget.get_mut() = [-1, -1].into(),
             _ => {}
         }
         if replacement {
@@ -418,33 +430,281 @@ fn report_clears_only_with_proof() {
             assert_eq!(fake.ci_reads, before, "{case}");
         }
         if case != "left branch" {
-            assert_eq!(
-                report_state(root.path())["episode"][0],
-                sha(if replacement { 4 } else { 2 }),
-                "{case}"
-            );
+            let saved = report_state(root.path());
+            assert_eq!(saved["closing"][0]["episode"][0], sha(2), "{case}");
+            if replacement {
+                assert_eq!(saved["episode"][0], sha(4), "{case}");
+                fake.watch.push(5, "new second red", red("500", 1));
+            }
         }
         fake.only_hold = false;
-        if replacement {
-            fake.watch.push(5, "new second red", red("500", 1));
-        } else {
-            fake.watch.checks.insert(sha(3), green("300"));
-        }
+        fake.watch.checks.insert(sha(3), green("300"));
         if case != "missing end" {
             for _ in 0..2 {
                 step(root.path(), &enabled, &mut fake).unwrap();
             }
             let events = report_events(root.path());
-            assert_eq!(events.len(), 1);
-            assert_eq!(
-                events[0].event,
-                if replacement {
-                    "fix_item_due"
-                } else {
-                    "fix_item_cleared"
-                }
-            );
+            assert_eq!(events.len(), 1 + usize::from(replacement));
+            assert_eq!(events.last().unwrap().event, "fix_item_cleared");
+            if replacement {
+                assert_eq!(events[0].event, "fix_item_due");
+            }
         }
+    }
+}
+
+#[test]
+fn task_4350_duration_uses_closing_time_or_first_notice() {
+    for (committed, seconds) in [(-5, 600), (5, 600), (15, 300)] {
+        let (root, mut fake) = fixture();
+        let root = root.path();
+        fake.watch.at(10);
+        fake.watch.push(3, "second red", red("300", 1));
+        step(root, &policy(true), &mut fake).unwrap();
+        fake.watch.at(committed);
+        fake.watch.push(4, "green", green("400"));
+        fake.watch.at(20);
+        run(root, &mut fake.watch);
+        fake.watch.checks.remove(&sha(4));
+        assert!(step(root, &policy(true), &mut fake).is_err());
+        fake.watch.at(30);
+        fake.watch.checks.insert(sha(4), green("400"));
+        step(root, &policy(true), &mut fake).unwrap();
+        assert_eq!(
+            report_events(root)[1].reason,
+            Some(format!("fix item was due for {seconds} seconds"))
+        );
+    }
+}
+
+#[test]
+fn task_4350_same_red_uses_its_own_journaled_end() {
+    for delay_first in [false, true] {
+        let (root, mut fake) = fixture();
+        let root = root.path();
+        let land = root.join(".aida/land");
+        let mut reopened = state(root).episode.unwrap();
+        step(root, &policy(true), &mut fake).unwrap();
+        fake.watch.push(3, "green first", green("300"));
+        run(root, &mut fake.watch);
+        if delay_first {
+            fake.watch.checks.remove(&sha(3));
+        }
+        let mut watch = state(root);
+        reopened.opened_at += Duration::minutes(10);
+        watch.episode = Some(reopened);
+        watch.pending = vec![journal(root).pop().unwrap()]; // Same ID in both files.
+        write_state_file(&land, STATE_FILE, &watch).unwrap();
+        assert_eq!(step(root, &policy(true), &mut fake).is_err(), delay_first);
+        fake.watch.push(4, "green second", green("400"));
+        watch.episode = None;
+        let mut second = event(t0(), "red_end", &sha(2));
+        second.id = "second-end".into();
+        second.sha = Some(sha(4));
+        watch.pending = vec![second.clone()];
+        write_state_file(&land, STATE_FILE, &watch).unwrap();
+        fake.watch.checks.insert(sha(3), pending("300"));
+        let before = fake.ci_reads;
+        assert!(step(root, &policy(true), &mut fake).is_err());
+        assert_eq!(fake.ci_reads - before, usize::from(delay_first));
+        append_to(&land, JOURNAL_FILE, &second).unwrap();
+        // Each episode is cleared by its own closing commit only.
+        fake.watch.checks.insert(sha(3), green("300"));
+        fake.watch.checks.remove(&sha(4));
+        for _ in 0..2 {
+            let _ = step(root, &policy(true), &mut fake);
+        }
+        assert_eq!(report_events(root).len(), 1);
+        fake.watch.checks.insert(sha(4), green("400"));
+        for _ in 0..2 {
+            step(root, &policy(true), &mut fake).unwrap();
+        }
+        assert_eq!(report_events(root).len(), 2);
+    }
+}
+
+// trace:TASK-4350 | ai:claude
+#[test]
+fn task_4350_old_state_without_a_count_uses_a_single_end() {
+    for ends in [1, 2] {
+        let (root, mut fake) = fixture();
+        let root = root.path();
+        let land = root.join(".aida/land");
+        step(root, &policy(true), &mut fake).unwrap();
+        let mut saved = report_state(root);
+        saved.as_object_mut().unwrap().remove("ends_seen").unwrap();
+        write_state_file(&land, "fix-report.json", &saved).unwrap();
+        fake.watch.push(3, "green", green("300"));
+        run(root, &mut fake.watch);
+        if ends == 2 {
+            let mut other = event(t0(), "red_end", &sha(2));
+            other.id = "other-end".into();
+            append_to(&land, JOURNAL_FILE, &other).unwrap();
+        }
+        let result = step(root, &policy(true), &mut fake);
+        assert_eq!(result.is_ok(), ends == 1, "{result:?}");
+        assert_eq!(report_events(root).len(), usize::from(ends == 1));
+    }
+}
+
+#[test]
+fn task_4350_rotates_unproven_closes_and_evicts_by_opening_time() {
+    use serde_json::json;
+    let (root, mut fake) = fixture();
+    let root = root.path();
+    let land = root.join(".aida/land");
+    let enabled = policy(true);
+    let closing: Vec<_> = (20..40)
+        .map(|i| {
+            let opened = t0() - Duration::minutes(i64::from(i == 27));
+            json!({"episode": [sha(i), opened], "ends_seen": 0, "noticed": t0()})
+        })
+        .collect();
+    let legacy = json!({"episode": [sha(1), t0()], "closing": closing});
+    write_state_file(&land, "fix-report.json", &legacy).unwrap();
+    let end = Event {
+        sha: Some(sha(1)),
+        ..event(t0(), "red_end", &sha(21))
+    };
+    append_to(&land, JOURNAL_FILE, &end).unwrap();
+    fake.watch.push(3, "second red", red("300", 1));
+    assert!(step(root, &enabled, &mut fake).is_err());
+    assert_eq!(report_events(root)[0].event, "fix_item_due");
+    let saved = report_state(root);
+    let backlog = saved["closing"].as_array().unwrap();
+    assert_eq!(backlog.len(), 20);
+    assert!(backlog.iter().all(|entry| entry["episode"][0] != sha(27)));
+    fail_at(Some("state"));
+    assert!(step(root, &enabled, &mut fake).is_err());
+    fail_at(None);
+    assert_eq!(report_events(root)[1].red_sha, sha(21));
+    step(root, &enabled, &mut fake).unwrap();
+    assert_eq!(report_events(root).len(), 2);
+    assert_eq!(report_state(root)["closing"].as_array().unwrap().len(), 19);
+}
+
+// trace:TASK-4350 | ai:codex
+#[test]
+fn task_4350_branch_exit_needs_independent_proof() {
+    for case in ["unreachable", "no green", "older green", "git error"] {
+        let (root, mut fake) = fixture();
+        let root = root.path();
+        step(root, &policy(true), &mut fake).unwrap();
+        let land = root.join(".aida/land");
+        let mut watch = state(root);
+        watch.episode = None;
+        watch.last_green = (case == "older green").then(|| sha(1));
+        write_state_file(&land, STATE_FILE, &watch).unwrap();
+        let mut end = event(t0(), "red_end", &sha(2));
+        end.id = "cursor-left".into();
+        append_to(&land, JOURNAL_FILE, &end).unwrap();
+        fake.reachability_error = case == "git error";
+        if case == "unreachable" {
+            fake.watch.commits.pop();
+        }
+        let reads = fake.ci_reads;
+        let proven = case == "unreachable";
+        let result = step(root, &policy(true), &mut fake);
+        assert_eq!(result.is_ok(), proven, "{case}: {result:?}");
+        assert_eq!(fake.ci_reads, reads, "{case}");
+        assert_eq!(report_events(root).len(), usize::from(proven), "{case}");
+        if case == "no green" {
+            fake.watch.push(3, "green again", green("300"));
+            watch.last_green = Some(sha(3));
+            write_state_file(&land, STATE_FILE, &watch).unwrap();
+            step(root, &policy(true), &mut fake).unwrap();
+            assert_eq!(report_events(root).len(), 1);
+        }
+    }
+}
+
+// trace:TASK-4350 | ai:codex
+#[test]
+fn task_4350_live_reachability_in_full_and_shallow_clones() {
+    let dir = tempfile::tempdir().unwrap();
+    let source = dir.path().join("source");
+    std::fs::create_dir(&source).unwrap();
+    let git = |args: &[&str]| {
+        let mut command = crate::test_git::git_command();
+        let out = command.current_dir(&source).args(args).output().unwrap();
+        assert!(out.status.success(), "git {args:?}: {out:?}");
+        String::from_utf8(out.stdout).unwrap().trim().to_owned()
+    };
+    let base = crate::test_git::commit_fixture(&source);
+    // Different messages, so that the two commits can't get the same ID.
+    let commit = |message: &str| {
+        git(&["commit", "-q", "--allow-empty", "-m", message]);
+        git(&["rev-parse", "HEAD"])
+    };
+    git(&["config", "user.name", "fixture"]);
+    git(&["config", "user.email", "fixture@localhost"]);
+    git(&["branch", "side"]);
+    let head = commit("main");
+    git(&["checkout", "-q", "side"]);
+    let side = commit("side");
+    let shallow = dir.path().join("shallow");
+    let url = format!("file://{}", source.display());
+    let target = shallow.to_str().unwrap();
+    git(&[
+        "clone",
+        "-q",
+        "--no-single-branch",
+        "--depth=1",
+        &url,
+        target,
+    ]);
+    for (root, is_shallow) in [(&source, false), (&shallow, true)] {
+        let live = Live {
+            root: root.clone(),
+            forge: crate::forge::forge_for(root),
+            pinned_tip: None,
+            call_timeout: std::time::Duration::from_secs(10),
+        };
+        assert!(live.reachable(&head, &head).unwrap());
+        let proof = live.reachable(&side, &head);
+        if is_shallow {
+            assert!(proof.unwrap_err().to_string().contains("shallow"));
+        } else {
+            assert!(!proof.unwrap());
+            assert!(live.reachable(&base, &head).unwrap());
+        }
+        assert!(live.reachable(&sha(99), &head).is_err());
+    }
+}
+
+// trace:TASK-4350 | ai:codex
+#[test]
+fn task_4350_new_due_is_written_despite_old_ci_or_quota_failure() {
+    for low_budget in [false, true] {
+        let (root, mut fake) = fixture();
+        let root = root.path();
+        let enabled = policy(true);
+        fake.watch.at(10);
+        fake.watch.push(3, "second failure", red("300", 1));
+        step(root, &enabled, &mut fake).unwrap();
+        fake.watch.at(20);
+        fake.watch.push(4, "green", green("400"));
+        run(root, &mut fake.watch);
+        fake.watch.push(5, "new red", red("500", 1));
+        run(root, &mut fake.watch);
+        fake.watch.push(6, "new second failure", red("600", 1));
+        if low_budget {
+            // Enough for the new red, but only if it goes first.
+            *fake.budget.get_mut() = [1348, 1312, 1312, 1312, 1312, 1311].into();
+        } else {
+            fake.watch.checks.remove(&sha(4));
+        }
+        assert!(step(root, &enabled, &mut fake).is_err());
+        assert_eq!(report_events(root)[1].event, "fix_item_due");
+        fake.watch.at(30);
+        fake.watch.checks.insert(sha(4), green("400"));
+        for _ in 0..2 {
+            step(root, &enabled, &mut fake).unwrap();
+        }
+        let events = report_events(root);
+        assert_eq!(events.len(), 3);
+        let reason = events[2].reason.as_deref();
+        assert_eq!(reason, Some("fix item was due for 600 seconds"));
     }
 }
 
