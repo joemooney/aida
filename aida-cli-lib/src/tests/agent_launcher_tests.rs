@@ -2247,7 +2247,7 @@ fn task_4334_parses_agent_ls_ended_and_mail_flags() {
     for name in ["list", "ls"] {
         let args = ["aida", "agent", name, "--mail", "--format", "json"];
         assert!(crate::TEST_CLI.try_parse_from(args).is_ok());
-        for flag in ["--stale", "--ended"] {
+        for flag in ["--all", "--stale", "--ended"] {
             let args = ["aida", "agent", name, "--mail", flag];
             assert!(crate::TEST_CLI.try_parse_from(args).is_err());
         }
