@@ -10,12 +10,12 @@ description: |
   Acceptance:
   1. If the config exists at the default branch's commit and can't be read, or Git can't say whether it exists, the last check refuses the merge and names the reason.
   2. No config file, a config that does not parse, and a project without a local ref for its default branch behave as today. The warning for a config that does not parse says that the project's merge settings are not in force.
-status: Approved
+status: InProgress
 priority: Medium
-owner: ''
+owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-08T11:19:47.811009032Z
-modified_at: 2026-12-08T11:26:38.701721894Z
+modified_at: 2026-12-08T13:43:14.278547810Z
 req_type: Task
 tags:
 - machinery
@@ -46,6 +46,13 @@ history:
   session_id: 01a2556f-b657-79b0-8cf0-eddf2636fe56
   harness_version: 2.1.339 (Claude Code)
   changes: []
+- id: 01a255e4-e666-74c1-b591-455467cbddfa
+  author: aida-session-start
+  timestamp: 2026-12-08T13:43:14.278540974Z
+  changes:
+  - field_name: status
+    old_value: Approved
+    new_value: InProgress
 filed_at:
   code_sha: e24018d0d2afdabd39f4478d83a6d42b0d48d16e
   branch: integration
