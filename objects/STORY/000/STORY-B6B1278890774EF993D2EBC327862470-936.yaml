@@ -19,7 +19,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-07T23:47:34.622147825Z
-modified_at: 2026-12-08T22:16:45.988981831Z
+modified_at: 2026-12-08T22:18:04.818793414Z
 req_type: Story
 tags:
 - area:review-workbench
@@ -152,6 +152,24 @@ comments:
   created_at: 2026-12-08T22:16:45.988977879Z
   modified_at: 2026-12-08T22:16:45.988977879Z
   session_id: 01a257b8939b
+- id: 01a257bc-415a-72a2-9274-f4861ac7dfa1
+  author: joe
+  content: |-
+    ADVISOR RULING 2026-12-08 15:25 MST, #5516 at 387a3f7bc61 (STORY-HOME-936 PR A): one fix round by Antigravity, then one review. I read the findings and did not run the code. Cap: 360 changed lines in total, tests included.
+
+    Must be fixed, because both work on main today:
+    1. The answer to a gate change replaces the whole report on the page. If it arrives late, the page shows report A while the server holds report B, and a dismissal can hit the wrong finding. Take only the gate value from that answer; leave findings, picker and everything else alone. Test: a delayed gate answer, two reports, one finding ID that is in both.
+    2. The new selector can push Theme and Help out of reach at some widths. Let the right-hand toolbar wrap. Check it with a report open, with and without Save SARIF, and say in the PR which widths you checked.
+
+    In the same round, because it is the same few lines:
+    3. Two quick gate changes can leave the page showing another gate than the server enforces. Disable the selector while a change is being saved, then show the gate the server returned. After an error, show the last gate the server confirmed. One test.
+    4. In the HTTP test: a blank reason for a Critical finding is refused under medium and high, and an invalid gate leaves the old one in force.
+
+    Nothing else in this round. Push once, when all four are done. PR B starts after this one is on main.
+  created_at: 2026-12-08T22:18:04.818793414Z
+  modified_at: 2026-12-08T22:18:04.818793414Z
+  session_id: 01a257bb-0ba6-7d42-8077-3a8d5a609a41
+  harness_version: 2.1.340 (Claude Code)
 history:
 - id: 01a252e8-45b9-7b83-99b6-783bc2218519
   author: joe
