@@ -1,14 +1,8 @@
 job: stalled-reviews-route
-last_run: 2026-12-08T22:18:27.864729273Z
+last_run: 2026-12-08T22:51:05.284043215Z
 last_by:
   seat: advisor
   session: 01a257bb-0ba6-7d42-8077-3a8d5a609a41
   vendor: claude
 result: done
-note: '#5498: product finishes the round, tests queued on dell1. #5480: waits for Joe''s decision.'
-due_since: 2026-12-08T22:50:34.238536381Z
-due_reason: on CronJobFailed:stalled-reviews
-due_failure:
-  trip_id: stalled-reviews@2026-12-08T22:43:28.642352137Z
-  job: stalled-reviews
-  error: 'exit 1: '
+note: 'All named PRs have a known state: fix rounds running on dell1 or waiting for Joe''s decision.'
