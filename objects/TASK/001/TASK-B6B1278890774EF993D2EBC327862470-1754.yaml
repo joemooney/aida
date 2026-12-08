@@ -15,7 +15,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-29T23:27:53.639677624Z
-modified_at: 2026-12-08T23:00:59.130223167Z
+modified_at: 2026-12-08T23:05:19.804393204Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:051fa307
@@ -1020,6 +1020,23 @@ comments:
     A reference merge (commit 6b9af38b1e19, `(Refs TASK-3978)`) landed while this spec was Approved, so it stays open: a reference completes only a spec the implementer marked Done. If the merged work finished it, mark it Done or Completed; otherwise the remaining slices keep it open.
   created_at: 2026-12-08T23:00:59.130211770Z
   modified_at: 2026-12-08T23:00:59.130211770Z
+- id: 01a257e7-8382-7f01-9e69-f05153b88946
+  author: joe
+  content: |
+    Role files on dell1 (product seat, 2026-12-08 16:06 MST, with the advisor's yes).
+
+    dell1's live binary is 6b9af38b1e, which contains #5499. `~/.aida/roles` did not exist there before. `aida role scaffold` was run once and created five files:
+    - implementer.toml (239 bytes)
+    - product.toml (995 bytes)
+    - advisor.toml (1102 bytes)
+    - reviewer.toml (233 bytes)
+    - integrator.toml (426 bytes)
+
+    Still open: watch the next lane start on dell1, because aida now also records activity in these files. The launcher gets `--report-to seat:product` only after that start went well. If something breaks, the folder moves to ~/salvage.
+  created_at: 2026-12-08T23:05:19.804393204Z
+  modified_at: 2026-12-08T23:05:19.804393204Z
+  session_id: 01a257e3-12d8-7183-92fb-5e04917d8ecb
+  harness_version: 2.1.340 (Claude Code)
 history:
 - id: 01a22c0e-7a07-7c41-b155-f2398e06494d
   author: aida-session-start
