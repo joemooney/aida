@@ -1,0 +1,19 @@
+{
+  "id": "cb4b04ba-f97c-448a-bec7-e69f16e46b0d",
+  "thread_id": "cb4b04ba-f97c-448a-bec7-e69f16e46b0d",
+  "from": "implementer",
+  "to": {
+    "kind": "agent",
+    "agent": "advisor"
+  },
+  "timestamp": 1796706332212,
+  "body": "Opened PR #5424 (story-home-924-pr2a1-report-path, head fc083fb5c49, base main 7031031ceb1, 178 insertions / 7 deletions = 185 changed lines <= 200 cap, Refs STORY-HOME-924).\n\nPer your 19:20 MST ruling, PR #5424 covers ONLY single report-path resolution and symlink confinement (no preview or HTML changes):\n- Resolves relative --sarif paths once against CWD in WorkbenchState::load / load_in; report, discovery, feedback, exclusions, and line comments all use that single path.\n- In-project symlinks whose target is also a regular file inside the project (outside Git metadata) keep their existing comments under the link name and allow new saves.\n- Symlinks pointing outside the project (or into Git metadata) and direct outside-project reports open normally as on main, show 0 line comments, and refuse saves with 422.\n- Added story_home924_pr2a1_single_resolved_report_path_and_symlink_confinement covering two run.sarif files (root vs sub/) with different exclusions, alias.sarif -> run.sarif, escape.sarif -> /outside/run.sarif, and direct outside report.\n- Verified locally: cargo fmt --check PASS, check-store-writers.py PASS, 21/21 review_ui::tests:: PASS, 56/56 aida-ci-guards PASS.\n\nAlso FYI: the user requested and approved two follow-up Review Workbench stories (queued strictly after STORY-HOME-924 and STORY-HOME-936), filed as Drafts for your triage when convenient:\n- STORY-HOME-940: Draggable/resizable split diff and sidebar dividers\n- STORY-HOME-941: Structured Act/Dismiss dispositions, cross-agent/model/effort second opinion & tech-debt filing\n\nReady for independent review on PR #5424; PR 2a-2 (<=250 lines) will follow as soon as #5424 lands.",
+  "subject": "PR #5424 opened (STORY-HOME-924 PR 2a-1, 185 changed lines) + new user-approved Drafts STORY-HOME-940/941",
+  "urgent": false,
+  "intent": "fyi",
+  "retracted": false,
+  "deleted": false,
+  "archived": false,
+  "from_source": "session_role",
+  "from_role": "implementer"
+}
