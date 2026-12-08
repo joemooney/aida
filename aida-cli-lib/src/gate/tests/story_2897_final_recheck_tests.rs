@@ -59,6 +59,212 @@ fn change_into_integration() -> crate::forge::ChangeRef {
     }
 }
 
+fn repo_without_origin(branch: &str) -> tempfile::TempDir {
+    let temp = tempfile::tempdir().unwrap();
+    let repo = temp.path();
+    git(repo, &["init", "-q", "-b", branch]);
+    git(repo, &["config", "user.email", "t@example.com"]);
+    git(repo, &["config", "user.name", "T"]);
+    temp
+}
+
+fn remove_loose_object(repo: &Path, revision: &str) {
+    let out = crate::test_git::git_command()
+        .current_dir(repo)
+        .args(["rev-parse", revision])
+        .output()
+        .unwrap();
+    assert!(out.status.success(), "{out:?}");
+    let object = std::str::from_utf8(&out.stdout).unwrap().trim();
+    let (fanout, file) = object.split_at(2);
+    git(repo, &["cat-file", "-e", object]);
+    std::fs::remove_file(repo.join(".git/objects").join(fanout).join(file)).unwrap();
+    let missing = crate::test_git::git_command()
+        .current_dir(repo)
+        .args(["cat-file", "-e", object])
+        .output()
+        .unwrap();
+    assert!(
+        !missing.status.success(),
+        "object {object} is still readable"
+    );
+}
+
+// trace:TASK-HOME-2159 | ai:codex
+#[test]
+fn task_2159_both_policy_reads_fail() {
+    let (_temp, repo, _origin) = repo_with_origin();
+    commit_config(&repo, "[landing]\nmerger = \"advisor\"\n", "advisor merges");
+    git(&repo, &["push", "-q", "origin", "main"]);
+    git(&repo, &["fetch", "-q", "origin", "main"]);
+    remove_loose_object(&repo, "refs/remotes/origin/main:.aida/config.toml");
+
+    let entry = crate::landing_policy::load(&repo);
+    assert_eq!(entry, crate::landing_policy::LandingPolicy::default());
+    let (kind, why) = final_landing_recheck(
+        &repo,
+        &change_into_integration(),
+        "integration".into(),
+        &entry,
+        &[],
+        false,
+        || false,
+    )
+    .expect_err("an unreadable landing policy must refuse the merge");
+    assert_eq!(kind, ShipRefusal::Review, "{why}");
+    assert!(why.contains("PR-7 is not merged"), "{why}");
+    assert!(
+        why.contains("landing policy on the default branch"),
+        "{why}"
+    );
+    assert!(
+        why.contains("fatal:") && why.contains(".aida/config.toml"),
+        "{why}"
+    );
+}
+
+#[test]
+fn task_2159_cannot_establish_config_presence() {
+    let temp = repo_without_origin("main");
+    let repo = temp.path();
+    commit_config(repo, "[landing]\nmerger = \"advisor\"\n", "advisor merges");
+    remove_loose_object(repo, "HEAD^{tree}");
+    let entry = crate::landing_policy::load(repo);
+    let (kind, why) = final_landing_recheck(
+        repo,
+        &change_into_integration(),
+        "integration".into(),
+        &entry,
+        &[],
+        false,
+        || false,
+    )
+    .expect_err("an unreadable tree cannot establish config absence");
+    assert_eq!(kind, ShipRefusal::Review, "{why}");
+    assert!(
+        why.contains("Could not establish config presence: git ls-tree failed"),
+        "{why}"
+    );
+}
+
+#[test]
+fn task_2159_no_config_allows_merge() {
+    let (_temp, repo, _origin) = repo_with_origin();
+    git(&repo, &["rm", "-q", ".aida/config.toml"]);
+    git(&repo, &["commit", "-qm", "remove config"]);
+    git(&repo, &["push", "-q", "origin", "main"]);
+    let entry = crate::landing_policy::load(&repo);
+    assert_eq!(entry, crate::landing_policy::LandingPolicy::default());
+    assert_eq!(
+        final_landing_recheck(
+            &repo,
+            &change_into_integration(),
+            "integration".into(),
+            &entry,
+            &[],
+            false,
+            || false,
+        ),
+        Ok(())
+    );
+}
+
+#[test]
+fn task_2159_malformed_config_allows_merge_with_warning() {
+    let (_temp, repo, _origin) = repo_with_origin();
+    commit_config(&repo, "[landing\nmerger = \"advisor\"\n", "broken TOML");
+    git(&repo, &["push", "-q", "origin", "main"]);
+    let entry = crate::landing_policy::load(&repo);
+    let policy = crate::landing_policy::load_for_merge(&repo).unwrap();
+    assert_eq!(policy, entry);
+    assert!(policy
+        .warnings
+        .iter()
+        .any(|warning| warning.contains("The project's merge settings are not in force")));
+    assert_eq!(
+        final_landing_recheck(
+            &repo,
+            &change_into_integration(),
+            "integration".into(),
+            &entry,
+            &[],
+            false,
+            || false,
+        ),
+        Ok(())
+    );
+}
+
+#[test]
+fn task_2159_missing_local_default_uses_defaults() {
+    let temp = repo_without_origin("trunk");
+    let repo = temp.path();
+    commit_config(repo, "[landing]\nmerger = \"advisor\"\n", "trunk policy");
+    assert_eq!(
+        crate::landing_policy::load_for_merge(repo),
+        Ok(crate::landing_policy::LandingPolicy::default())
+    );
+}
+
+#[test]
+fn task_2159_broken_local_default_ref_is_an_error() {
+    let temp = repo_without_origin("main");
+    let repo = temp.path();
+    commit_config(repo, "[landing]\nmerger = \"advisor\"\n", "advisor merges");
+    remove_loose_object(repo, "refs/heads/main");
+    let why = crate::landing_policy::load_for_merge(repo).unwrap_err();
+    assert!(why.contains("could not resolve refs/heads/main"), "{why}");
+}
+
+/// `origin/HEAD` names `trunk`: without a local ref the merge uses the
+/// defaults; with a ref that Git can't resolve it is refused.
+// trace:TASK-HOME-2159 | ai:claude
+#[test]
+fn task_2159_origin_head_names_an_absent_or_broken_ref() {
+    let temp = repo_without_origin("trunk");
+    let repo = temp.path();
+    commit_config(repo, "[landing]\nmerger = \"advisor\"\n", "trunk policy");
+    let target = "refs/remotes/origin/trunk";
+    git(repo, &["symbolic-ref", "refs/remotes/origin/HEAD", target]);
+    let entry = crate::landing_policy::load(repo);
+    let recheck = || {
+        let change = change_into_integration();
+        let base = "integration".into();
+        final_landing_recheck(repo, &change, base, &entry, &[], false, || false)
+    };
+    assert_eq!(recheck(), Ok(()));
+    let below = "refs/remotes/origin/trunk/next";
+    git(repo, &["update-ref", below, "HEAD"]);
+    assert_eq!(recheck(), Ok(()), "a branch below the name");
+    git(repo, &["update-ref", "-d", below]);
+
+    git(repo, &["symbolic-ref", target, "refs/remotes/origin/gone"]);
+    assert_eq!(recheck(), Ok(()), "a chain that ends at an absent branch");
+
+    git(repo, &["symbolic-ref", "--delete", target]);
+    git(repo, &["update-ref", target, "HEAD"]);
+    remove_loose_object(repo, "HEAD");
+    let (kind, why) = recheck().expect_err("a ref to a missing commit is not absent");
+    assert_eq!(kind, ShipRefusal::Review, "{why}");
+    assert!(why.contains("could not resolve origin/HEAD"), "{why}");
+}
+
+#[test]
+fn task_2159_subfolder_config_is_ignored() {
+    let temp = repo_without_origin("main");
+    let repo = temp.path();
+    let subfolder = repo.join("subproject");
+    commit_config(
+        &subfolder,
+        "[landing]\nmerger = \"advisor\"\n",
+        "subproject policy",
+    );
+    assert_eq!(
+        crate::landing_policy::load_for_merge(&subfolder),
+        Ok(crate::landing_policy::LandingPolicy::default())
+    );
+}
+
 /// A deputy marker can expire (or be revoked) while the ship waits: the
 /// floor authority the ship started under is re-read, and a lapse refuses
 /// the merge as a review/authority refusal, not a behind-base one.
