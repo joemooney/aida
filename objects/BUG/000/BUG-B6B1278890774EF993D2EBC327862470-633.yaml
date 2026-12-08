@@ -16,12 +16,12 @@ description: |
   - AC4: [evidence: behavioral-test] If the store can't be refreshed, nothing is removed.
   - AC5: [evidence: behavioral-test] Expired reviewer claims and old local harness leases are released as before.
   - AC6: [evidence: static-inspection] The help and the hints that recommend the command describe this.
-status: NeedsAttention
+status: InProgress
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-08T10:52:16.661987613Z
-modified_at: 2026-12-08T21:30:34.385656699Z
+modified_at: 2026-12-08T22:39:14.251117918Z
 req_type: Bug
 tags:
 - coordination
@@ -686,6 +686,13 @@ comments:
   created_at: 2026-12-08T21:30:34.385653684Z
   modified_at: 2026-12-08T21:30:34.385653684Z
   session_id: 01a2576c4030
+- id: 01a257cf-9f4b-7151-9e27-a60d98cae015
+  author: joe
+  content: 'Returned from NeedsAttention to In Progress via `aida edit --status`. It was punted on: design-fork: PR #5507 round 3, finding 1: the prescribed evidence::with_sync_lock closure runs after store-lock acquisition has created a worktree lock file and can replay pending redo records into canonical files. The existing ensure_store_write_safe admission also rejects detached HEAD before that closure can name the expected branch. The accepted-push regression therefore remains red (15 passed, 1 failed). A branch validation hook after locking and before redo/admission is needed in aida-core/src/db/store_lock.rs, outside the signed file scope. Findings 2–4 remain deferred by the ruling.. No triage reason was given.'
+  created_at: 2026-12-08T22:39:14.251109064Z
+  modified_at: 2026-12-08T22:39:14.251109064Z
+  session_id: 01a257bb-0ba6-7d42-8077-3a8d5a609a41
+  harness_version: 2.1.340 (Claude Code)
 history:
 - id: 01a25549-c7ad-7142-bb63-d65a017963af
   author: joe
@@ -760,6 +767,15 @@ history:
   - field_name: status
     old_value: InProgress
     new_value: NeedsAttention
+- id: 01a257cf-9f4b-7151-9e27-a5fa14253424
+  author: joe
+  timestamp: 2026-12-08T22:39:14.251084128Z
+  session_id: 01a257bb-0ba6-7d42-8077-3a8d5a609a41
+  harness_version: 2.1.340 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: NeedsAttention
+    new_value: InProgress
 filed_at:
   code_sha: 19a44ab8470297c9d69349303a015f39be1eb96c
   branch: integration
@@ -769,8 +785,3 @@ filed_at:
   vendor: claude
   session: 01a2553f-03b3-7e13-866b-636ee6b4f1c8
   harness_version: 2.1.339 (Claude Code)
-attention_reason:
-  category: design-fork
-  detail: 'PR #5507 round 3, finding 1: the prescribed evidence::with_sync_lock closure runs after store-lock acquisition has created a worktree lock file and can replay pending redo records into canonical files. The existing ensure_store_write_safe admission also rejects detached HEAD before that closure can name the expected branch. The accepted-push regression therefore remains red (15 passed, 1 failed). A branch validation hook after locking and before redo/admission is needed in aida-core/src/db/store_lock.rs, outside the signed file scope. Findings 2–4 remain deferred by the ruling.'
-  raised_by: implementer
-  raised_at: 2026-12-08T21:29:19.552736648Z
