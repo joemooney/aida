@@ -24,7 +24,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T13:18:26.970047482Z
-modified_at: 2026-12-08T21:02:00.137410308Z
+modified_at: 2026-12-08T21:02:05.347999979Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:26e019fe
@@ -515,6 +515,13 @@ comments:
   content: Reference merge `2137222bab05f54add4a65bf3b6a56c1a2e87eb9` left unfinished work with no lease or open PR; returned to Approved.
   created_at: 2026-12-08T21:02:00.137398871Z
   modified_at: 2026-12-08T21:02:00.137398871Z
+- id: 01a25776-ae23-76f1-8904-27dd2bf4e489
+  author: aida-auto-bump
+  content: |-
+    [aida:refs-landing] 2137222bab05
+    A reference merge (commit 2137222bab05, `(Refs STORY-3665)`) landed while this spec was Approved, so it stays open: a reference completes only a spec the implementer marked Done. If the merged work finished it, mark it Done or Completed; otherwise the remaining slices keep it open.
+  created_at: 2026-12-08T21:02:05.347989652Z
+  modified_at: 2026-12-08T21:02:05.347989652Z
 history:
 - id: 01a250a8-7d73-70f1-ab86-2457dd62dcba
   author: joe
