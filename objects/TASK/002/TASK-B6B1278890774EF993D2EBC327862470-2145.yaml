@@ -21,7 +21,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T14:44:33.348417873Z
-modified_at: 2026-12-08T02:08:15.334792218Z
+modified_at: 2026-12-08T02:08:35.581264569Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:243ddbb9
@@ -445,6 +445,26 @@ comments:
   content: 'Returned from NeedsAttention to Approved via `aida queue rework`. It was punted on: blocked-dependency: Manual publication gate: this brief requires the literal (Refs TASK-b6b1278890774ef993d2ebc327862470-2145) trailer in the commit subject and PR title. Native publication resolves the lease to TASK-4348 and rewrites the trailer even with --canonical-ids. This seat has read-only Git metadata. The protected-folder changes and focused tests are ready in task-2145-dismiss-protect for an integration host to publish with the exact trailer.. No triage reason was given.'
   created_at: 2026-12-08T02:08:15.334790536Z
   modified_at: 2026-12-08T02:08:15.334790536Z
+  session_id: 01a25334-a0fc-70f3-b362-b2185fd5e1e9
+  harness_version: 2.1.339 (Claude Code)
+- id: 01a25368-b432-7de1-9c4d-38140d20fc0f
+  author: joe
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (TASK-4348):
+    Verdict: CHANGES REQUESTED
+    Reviewed commit: d355f59690f0
+    Recorded: 2026-12-07T21:58:05.866002817+00:00
+    Findings:
+    1. Manual-removal regression (AC2 and the advisor’s fix-round requirement that the cleanup ‘work as on main’). An already-removed seat at a valid placement with an Unknown lease and no holder of that seat cannot be cleaned up while an independent same-user process has its cwd in another checkout under the common seat parent. worktree_dismiss.rs:345–354 passes the parent to the holder scan. aida-core/src/worktree_holders.rs:453–456,638–640 matches every cwd under that parent and therefore refuses, leaving the lease, cargo target and pin. Main 8856f62e52d4 (same dismissal code as integration 15e2643f055e) passes the absent seat path itself; the scanner skips the absent root, and destroy_inner releases the artifacts without probing or salvaging a folder. Judge holders of the missing seat itself and cover an unrelated live sibling in the missing-seat regression fixture.
+    2. The completing trailer is invalid while claimed criteria remain partial. PR #5382’s title and each of its three non-merge PR commit subjects use (TASK-b6b1278890774ef993d2ebc327862470-2145), including head d355f59690f0. The body’s ‘Refs BUG-2844’ refers to the parent bug and does not change these completion declarations. The source task has already received a Done publication comment at this head. Satisfy the claimed criteria or use (Refs TASK-b6b1278890774ef993d2ebc327862470-2145) in the PR title and ensure the publication subjects leave the task open.
+    3. AC1 promises ‘The check is repeated directly before the removal, on the same folder.’ worktree_dismiss.rs:132–133 and :345–360 run the final path check before retirement and, for an existing clone, before probes and salvage. The actual destructive closures in aida-core/src/mailbox_lifecycle/guard.rs:549–559 and aida-cli-lib/src/seat_clone.rs:6755–6782 perform no final protected-path or directory-identity check. A real .aida-store directory created during those intervening steps can pass both caller checks and be removed. The expected outcome is refusal at the destructive boundary. Main 8856f62e52d4 has the same gap. The replacement fixture only exercises replacement between the two caller checks.
+    4. AC2 promises ‘A seat with a live lease or an unreadable lease list is kept, with its lease.’ worktree_dismiss.rs:88–94 and :112–133 route only clones through lease validation. A supported linked-worktree seat whose live lease holder is outside its checkout can pass the holder scan, then have its branch archived and checkout removed. The expected outcome is refusal before either operation. Main 8856f62e52d4 also omits the linked-seat lease check. Apply the lease judgment to supported linked seats as well.
+    5. AC2 allows an unknown owner only if ‘the process list could be read and no process works in the folder.’ worktree_dismiss.rs:337–347 accepts the ordinary holder scan for an existing clone with an Unknown lease. That scan exempts the caller’s ancestors and some same-session descendants and tolerates unreadable per-process links and fd lists (aida-core/src/worktree_holders.rs:500–540,624–661). For example, an ancestor actually working in the target can be skipped and the clone removed despite the Unknown lease. Expected refusal whenever a holder exists or the required observation cannot be made. Main 8856f62e52d4 has the same permissive scan.
+    6. AC2 promises ‘A seat with a live lease ... is kept, with its lease.’ worktree_dismiss.rs:308–360 checks liveness once before probe and salvage, then enters destruction with no lease revalidation before removal. When a seat resumes during salvage and its new live worker has yet to enter the directory, the checkout can be removed while its live lease remains. Expected retention of both. The first new lease read is after removal at :385–393. Main 8856f62e52d4 also leaves lease admission outside the removal boundary.
+    7. AC4 permits release of ‘only the ones that were judged.’ worktree_dismiss.rs:385–393 compares a parsed lease and then passes only its ID to session_reap.rs:1716–1736, which aggregates activity and reopens the pathname for grant revocation and unlink. A lease renewed or replaced under the same ID during that interval can lose its current lease and grant. Expected retention of the changed lease. Main 8856f62e52d4 also uses pathname-only release. Bind the checked record to the release under shared writer exclusion or an equivalent generation check.
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-12-08T02:08:20.530386300Z
+  modified_at: 2026-12-08T02:08:20.530386300Z
   session_id: 01a25334-a0fc-70f3-b362-b2185fd5e1e9
   harness_version: 2.1.339 (Claude Code)
 history:
