@@ -21,7 +21,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-08T15:49:44.970970561Z
-modified_at: 2026-12-08T16:20:56.908393942Z
+modified_at: 2026-12-08T16:42:43.747848581Z
 req_type: Bug
 tags:
 - ci
@@ -90,6 +90,12 @@ comments:
   modified_at: 2026-12-08T16:20:56.908393942Z
   session_id: 01a2566c0e1f
   harness_version: codex-cli 0.167.0
+- id: 01a25689-3aa3-7be1-952f-34237b5757f2
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `bug-2903-apt-cache-daily` at head `f674c94413e336bbb2d64ed5f0f309b00e6c4d30`.'
+  created_at: 2026-12-08T16:42:43.747843641Z
+  modified_at: 2026-12-08T16:42:43.747843641Z
+  session_id: 01a2566c0e1f
 history:
 - id: 01a2565a-0c16-7160-a737-6acd5738c2cf
   author: joe
