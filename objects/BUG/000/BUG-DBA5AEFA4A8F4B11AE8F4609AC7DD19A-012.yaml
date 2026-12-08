@@ -19,7 +19,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-07T00:59:59.203914714Z
-modified_at: 2026-12-08T16:34:07.818413467Z
+modified_at: 2026-12-08T17:07:32.985859275Z
 req_type: Bug
 comments:
 - id: 01a24e08-33d4-7a20-88bf-8b671db6c865
@@ -65,6 +65,18 @@ comments:
   created_at: 2026-12-08T16:34:07.818413467Z
   modified_at: 2026-12-08T16:34:07.818413467Z
   session_id: 01a25656-1695-7aa1-84a9-6ca6720e7f7d
+  harness_version: 2.1.339 (Claude Code)
+- id: 01a2569f-f4de-7fe0-9ef0-04e43a51d2c4
+  author: joe
+  content: |
+    OBSERVATION (product seat, 2026-12-08 10:12 MST), dell1's updater from main: the case that was still missing has now happened.
+    - The run of 10:00 installed d709247438d and verified it at 10:03. Its push CI on main is green.
+    - The newest commit with a finished CI run was a84e0fc0314, directly above it, and that run did not pass. GitHub reports the whole run as "cancelled", not "failure". Two of its jobs failed: "CI (gates)" in the step "Install Linux dependencies", and with it "Build (ubuntu-latest)". The updater logged it as "completed cancelled" and passed over it.
+    - Above that were 9ee6e3e1c23 and a8557bf1bc8, both with unfinished CI. It passed over them too.
+    So it chose an older green commit below a newer one that had finished without passing. A run that GitHub itself calls "failure" was passed over at 08:30, but nothing older could be installed then.
+  created_at: 2026-12-08T17:07:32.985859275Z
+  modified_at: 2026-12-08T17:07:32.985859275Z
+  session_id: 01a25687-af35-73c1-88e8-2ed1ef818786
   harness_version: 2.1.339 (Claude Code)
 history:
 - id: 01a24e08-aa81-7230-ab1c-6fff599c0048
