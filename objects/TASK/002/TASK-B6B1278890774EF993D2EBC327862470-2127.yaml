@@ -15,7 +15,7 @@ priority: Medium
 owner: codex-implementer-777
 feature: Uncategorized
 created_at: 2026-12-06T16:26:26.892923936Z
-modified_at: 2026-12-07T17:52:21.263185790Z
+modified_at: 2026-12-08T17:03:14.994529688Z
 req_type: Task
 tags:
 - review-engine
@@ -244,6 +244,59 @@ comments:
     Implementation awaits advisor sign-off.
   created_at: 2026-12-07T17:52:21.263185790Z
   modified_at: 2026-12-07T17:52:21.263185790Z
+- id: 01a2569c-0580-74f0-8fa9-19b1a2cb01bd
+  author: joe
+  content: |
+    ## ReviewBench run ledger and showcase reproduction
+
+    ### Dec 2–5 showcase, recovered from the operator's transcript
+
+    The original run-v5-overnight.py invocation is preserved at step 1590 in Antigravity transcript 819bc772-ea53-428f-b6d8-fbad77de851d. Each run used a detached linked mirror worktree at the pinned HEAD and ran:
+
+    ```sh
+    aida review prepare --from BASE --to HEAD --run-review \
+      --agent codex --effort high \
+      --second-finder claude --second-finder-effort high \
+      --adversarial --challenger-agent claude --challenger-effort high \
+      --follow-up --json
+    ```
+
+    Recovered source commit c498a4c43e4ce586774a4d7dba5b00d840169961 matches the recorded build commit subject. Landed comparison point fc1104580d65f631faa40344458e488e11e5c415 (PR #5192). The debug executable under target/worktrees/aida-story-3120-recall/debug/aida, the runner script and /tmp/v5-overnight-progress.jsonl are gone. The original binary digest and exact original cohort manifest remain unknown. The command omitted all three model flags, so the CLIs used runtime defaults. Actual historical model IDs and Codex runner version are unverified. Saved executable paths include the native Codex npm binary under Node 24.12.0 and Claude CLI 2.1.334.
+
+    CodeGraph v1.6.0 used a host-built SQLite index at each pinned HEAD. Prompt enrichment reads it directly through rusqlite from the trusted primary mirror for a linked worktree. The historical binary's relevant functions are resolve_trusted_codegraph_db and build_codegraph_review_context at c498a4c43e4:aida-cli-lib/src/review_prepare.rs. The interactive CodeGraph query client is separate. For the rerun, have the host create the trusted indexes outside the checked review worktree. Lanes do not initialize or update the indexes. The deployment uses bubblewrap zero-tool review.
+
+    The showcase reports 32 PRs in 12 languages, High grounded F1 87.1% adjusted and 81.8% raw. The adjustment removes four disputed golden labels discussed in the erratum. Historical cached reports belong to several experiments, so the archive inventory is not a substitute for the missing list of 32. Report: https://joemooney.github.io/aida/reviewbench-report.html.
+
+    ### Dec 6–8 local baseline
+
+    AIDA 29535c050608e6c9d7f25d43d81c06c32f976bfe, binary SHA-256 4a43a81240ba4d72ae97a641fdb217a42f192ee46672739c84d9c8a8d2afb56f. ReviewBench 86b8fd643e7bbcf41d1cdddd54cc450a420075d1, scorer SHA-256 b0ea594fa9bdf17407e0c08bc64fa34fa380ac30903feaf3494ff83bed97bd6f.
+
+    ```sh
+    baseline-aida review prepare --from BASE --to HEAD --run-review --adversarial \
+      --agent codex --model gpt-6.2-sol --effort medium \
+      --challenger-agent codex --challenger-effort high \
+      --no-codegraph --no-save-sarif --json --write OUTPUT
+    ```
+
+    Bubblewrap zero-tool confinement, two concurrent PRs, 30-minute outer deadline. No second Finder or sibling follow-up. Strict scorer used openai-codex/gpt-6.2-sol as matcher and classifier, with case concurrency one. The first API attempt hit credit exhaustion. The first subscription attempt hit a read-only classifier-session directory after one completed case. Resuming in writable scratch with the same fingerprint completed strict scoring.
+
+    | Set | PRs | High F1 | High+Medium F1 | Review status |
+    |---|---:|---:|---:|---|
+    | Historical diagnostic inputs, scored with local frozen baseline | 7 | Undefined, zero High positives | 64.5% | All scored |
+    | First sealed holdout | 7 | 80.0%, 4/6 positives covered | 59.6% | All scored |
+    | Fresh blind four | 4 | 52.2%, 6/17 positives covered | 65.8% | All scored; one coverage shortfall |
+
+    The fresh four roster hash is 78b99b69e212eeb224a7406315d5a1e84034cc474fc1d9e60ec96501f285483d, result hash 33f99292d7bc2daf79322afdfb006802656563229e0c7efc0c95eab25448bc25. One PR reviewed 169/173 files. Three binaries and one invalid-UTF-8 patch were skipped. There were no golden positives on those paths, no review timeouts and no unchallenged findings. The later diagnostic audit consumed the four-case blind status. Keep the raw case details private.
+
+    ### Artifact inventory and recording rule
+
+    Private, gitignored AIDA workspace archive: .aida/benchmarks/reviewbench-2026-12-08/. It contains 171 hash-verified artifacts including 76 historical reports, all 18 local review reports, status and log records, exact private rosters and PR pins, normalized scorer inputs, strict results and scripts. artifact-index.json records each artifact's SHA-256 and byte length. Index SHA-256 1449d3bb114eaf11603f05f6d87f2afd866e5ba54f29a0b16947ad90144311ef. The archive is local and needs host backup. The pinned local binary and judge remain in /home/joe/ai/aida-salvage/TASK-4313-bench-2026-12-07/.aida/bench-4313. No credential files were copied.
+
+    For every run record the roster and PR base/head pins, corpus and goldens hashes, reviewer commit and binary digest, exact argv, resolved model IDs and efforts, runner versions, graph version and indexed commit or disabled state, sandbox posture, deadline and concurrency, judge and scorer configuration, and per-attempt status, exit, coverage, timeout, runtime and output digest. Retain failures and partial runs. Capture model defaults before launch. Register the AIDA entry and preserve artifacts before deleting scratch.
+
+    Next compare these same four cases using a source-pinned rebuild of c498a4c43e4 and host-prepared CodeGraph indexes. Record actual resolved models and newly built binary digest. Use the same local judge for the paired comparison. No original binary-level or model-level identity claim is supported.
+  created_at: 2026-12-08T17:03:14.994529688Z
+  modified_at: 2026-12-08T17:03:14.994529688Z
 history:
 - id: 01a24c6b-2665-75e2-a1ad-1496373a1049
   author: joe
