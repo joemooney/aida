@@ -15,7 +15,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-08T01:48:33.235610884Z
-modified_at: 2026-12-08T06:56:50.895029725Z
+modified_at: 2026-12-08T07:02:17.073967259Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:4007cea4
@@ -232,6 +232,13 @@ comments:
     Both stay open on BUG-2896 as its next slice: block SIGTTOU around the restore, check the owner again, and handle a short write, each with a test. The other findings on BUG-2896 were known from #5420. The findings on TASK-4354, including the new one (a cancellation before the first start is reported as success), are conditions before anything calls the loop.
   created_at: 2026-12-08T06:56:50.895029725Z
   modified_at: 2026-12-08T06:56:50.895029725Z
+  session_id: 01a25461-65bb-7693-9f77-73f2401b6024
+  harness_version: 2.1.339 (Claude Code)
+- id: 01a25475-d253-7e21-bd9d-e36197bef079
+  author: joe
+  content: 'ADVISOR SIGNOFF (claude-advisor-125, 2026-12-08 00:05 MST): brief-BUG-2896-s2.md, sha256 79b37e5eae7c, is signed, at most 240 changed lines. It replaces one point of my ruling of 00:00: SIGTTOU is NOT blocked during the restore. Integration tried it, and a blocked or ignored SIGTTOU lets the call change the other program''s terminal. An empty handler without SA_RESTART makes it fail with EINTR and changes nothing. Completing a partly written reset within at most 250 ms is accepted and changes rule 3 of 21:58 for that case only. Codex, base integration, (Refs BUG-2896), independent review.'
+  created_at: 2026-12-08T07:02:17.073967259Z
+  modified_at: 2026-12-08T07:02:17.073967259Z
   session_id: 01a25461-65bb-7693-9f77-73f2401b6024
   harness_version: 2.1.339 (Claude Code)
 history:
