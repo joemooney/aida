@@ -16,7 +16,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-08T16:56:31.909770975Z
-modified_at: 2026-12-08T19:21:24.212546399Z
+modified_at: 2026-12-08T19:26:40.249672932Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:7850b5f9
@@ -97,6 +97,18 @@ comments:
   created_at: 2026-12-08T19:21:24.212541941Z
   modified_at: 2026-12-08T19:21:24.212541941Z
   session_id: 01a25717e532
+- id: 01a2571f-5339-7de1-92bd-f2dfe6067e75
+  author: joe
+  content: |-
+    ADVISOR RULING 2026-12-08 12:27 MST, #5497 at 6692e1fcb42 (TASK-HOME-2161), after the final verdict. Adds to the 12:19 ruling; the cap stays 480 changed lines in all, one commit by the integration seat.
+    F1 blocks: same finding as in the 12:19 ruling.
+    F2 blocks: with GIT_TRACE2=1 and only a local main, `ref_is_absent` takes trace output for an error and refuses, where main accepts. Keep Git's trace settings out of both calls (GIT_TRACE2 and its variants, not only GIT_TRACE), still refuse on real warnings, and extend the traced fallback test to Trace2.
+    F3 does not block: the first policy read in dev_build.rs, used for the warnings, drops its error and the later check reads again. Main does the same. Follow-up for this spec, which stays open for it; not in this commit.
+    The new head needs a clean independent review. The hold stays until then.
+  created_at: 2026-12-08T19:26:40.249672932Z
+  modified_at: 2026-12-08T19:26:40.249672932Z
+  session_id: 01a25713-bcbd-7133-ae6f-6c511974a773
+  harness_version: 2.1.339 (Claude Code)
 history:
 - id: 01a25697-5202-7431-a7ae-c69847e2dbf9
   author: joe
