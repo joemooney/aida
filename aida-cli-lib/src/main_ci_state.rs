@@ -45,26 +45,7 @@ where
         let run = (Reverse(number), id, attempt, head, state, finished);
         runs.entry(head.to_ascii_lowercase()).or_default().push(run);
     }
-    let limit = crate::forge_lookup::remaining_call_budget(Duration::from_secs(15))?;
-    let deadline = Instant::now() + limit;
-    let mut git = Command::new("timeout");
-    git.current_dir(root).env("GIT_NO_REPLACE_OBJECTS", "1");
-    git.args(["-s", "KILL", &limit.as_secs_f64().to_string(), "git"]);
-    git.args(["rev-list", "--first-parent", tip]);
-    use std::{io::BufReader, process::Stdio};
-    git.process_group(0);
-    let mut child = git.stdout(Stdio::piped()).stderr(Stdio::null()).spawn()?;
-    let mut lines = BufReader::new(child.stdout.take().unwrap()).lines();
-    let placed = place_runs(&mut lines, tip, runs);
-    let stopped = !matches!(placed, Ok((_, false))) && child.try_wait()?.is_none();
-    if stopped {
-        crate::bounded_process::kill_process_group(child.id());
-    }
-    let status = child.wait()?;
-    let (mut runs, _) = placed?;
-    ensure!(Instant::now() < deadline, "CI history timed out");
-    let intentionally_killed = stopped && status.signal() == Some(libc::SIGKILL);
-    ensure!(status.success() || intentionally_killed, "unreadable tip");
+    let mut runs = read_history(root, tip, runs)?;
     runs.sort_unstable_by_key(|(distance, run)| (*distance, run.0));
     let failed = |state: &str| matches!(state, "failure" | "timed_out" | "startup_failure");
     let mut newer_red_job = false;
@@ -145,6 +126,66 @@ where
         newer_red_job |= red;
     }
     bail!("no deciding main CI run within search limits")
+}
+
+// trace:TASK-HOME-2148 | ai:codex
+pub(crate) fn read_history<T>(
+    root: &Path,
+    tip: &str,
+    runs: BTreeMap<String, Vec<T>>,
+) -> Result<Vec<(usize, T)>> {
+    use std::{io, process::Stdio, sync::mpsc, thread};
+    let limit = crate::forge_lookup::remaining_call_budget(Duration::from_secs(15))?;
+    let deadline = Instant::now() + limit;
+    let mut git = Command::new("git");
+    git.current_dir(root).env("GIT_NO_REPLACE_OBJECTS", "1");
+    git.args(["rev-list", "--first-parent", tip]);
+    git.process_group(0);
+    let mut child = git.stdout(Stdio::piped()).stderr(Stdio::null()).spawn()?;
+    let stdout = child.stdout.take().unwrap();
+    let (send, receive) = mpsc::sync_channel(16);
+    let reader = thread::Builder::new().spawn(move || {
+        for line in io::BufReader::new(stdout).lines() {
+            if send.send(line).is_err() {
+                break;
+            }
+        }
+    });
+    let remaining = || deadline.saturating_duration_since(Instant::now());
+    let placed = reader.context("start CI history reader").and_then(|_| {
+        let lines = std::iter::from_fn(|| match remaining() {
+            left if left.is_zero() => Some(Err(io::ErrorKind::TimedOut.into())),
+            left => match receive.recv_timeout(left) {
+                Ok(line) => Some(line),
+                Err(mpsc::RecvTimeoutError::Disconnected) => None,
+                Err(mpsc::RecvTimeoutError::Timeout) => Some(Err(io::ErrorKind::TimedOut.into())),
+            },
+        });
+        place_runs(lines, tip, runs)
+    });
+    let stopped = !matches!(placed, Ok((_, false)));
+    let status = loop {
+        if stopped || remaining().is_zero() {
+            crate::bounded_process::kill_process_group(child.id());
+            break child.wait();
+        }
+        match child.try_wait() {
+            Ok(Some(status)) => break Ok(status),
+            Ok(None) => thread::sleep(remaining().min(Duration::from_millis(5))),
+            Err(err) => {
+                crate::bounded_process::kill_process_group(child.id());
+                let _ = child.wait();
+                break Err(err);
+            }
+        }
+    };
+    drop(receive);
+    ensure!(Instant::now() < deadline, "CI history timed out");
+    let status = status?;
+    let (runs, _) = placed?;
+    let intentionally_killed = stopped && status.signal() == Some(libc::SIGKILL);
+    ensure!(status.success() || intentionally_killed, "unreadable tip");
+    Ok(runs)
 }
 
 // trace:TASK-HOME-2148 | ai:codex

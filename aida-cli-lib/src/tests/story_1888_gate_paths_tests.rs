@@ -3652,6 +3652,8 @@ fn every_gate_module_is_a_dispatch_module_a_kernel_or_an_orchestrator() {
         ("fn f() { policy.train_ci; train_ci_live(); }", false),
         ("fn f() { crate::pr_train::train_ci_live(); }", false),
         ("fn f() { println!(\"train_ci\"); }", false),
+        ("#[rustfmt::skip] mod inner { #[test] fn unit() {} use crate::gate::train_ci as policy; }", true),
+        ("macro_rules! add_import { () => { use crate::gate::{train_ci as policy, approval}; } } add_import!();", true),
     ] {
         assert_eq!(uses_train_ci(text), expected, "{text}");
     }
@@ -3674,6 +3676,14 @@ fn every_gate_module_is_a_dispatch_module_a_kernel_or_an_orchestrator() {
 
 // trace:TASK-HOME-2148 | ai:codex
 fn uses_train_ci(text: &str) -> bool {
+    let gap = r"(?:\s|(?s:/\*.*?\*/)|//[^\n]*)*";
+    let train_ci_path = regex::Regex::new(&format!(
+        r"\btrain_ci{gap}::|::{gap}(?:r#)?train_ci\b|[,{{]{gap}(?:r#)?train_ci{gap}(?:[,}}]|\bas\b)",
+    ))
+    .unwrap();
+    if train_ci_path.is_match(&non_test_lines(text).join("\n")) {
+        return true;
+    }
     let regions = crate::trace_regions::traced_file(text, |_| false).unwrap();
     let in_test = |i: usize| regions.tests.iter().any(|span| span.contains(&i));
     let production = text
@@ -3689,6 +3699,62 @@ fn uses_train_ci(text: &str) -> bool {
         .chain(&scan.unrooted)
         .chain(&scan.top)
         .any(|n| n.segs.iter().any(is_target))
+}
+
+#[test]
+// trace:TASK-HOME-2148 | ai:codex
+fn task_home_2148_git_history_without_timeout() {
+    use crate::forge_lookup::with_forge_lookup_deadline;
+    use crate::main_ci_state::read_history;
+    use crate::test_env::{run_path_isolated_test, EnvVarGuard};
+    use std::collections::BTreeMap;
+    use std::time::{Duration, Instant};
+    if run_path_isolated_test() {
+        return;
+    }
+    let repo = tempfile::tempdir().unwrap();
+    let tip = crate::test_git::commit_fixture(repo.path());
+    let bin = tempfile::tempdir().unwrap();
+    let git = bin.path().join("git");
+    let real_git = crate::find_executable_on_path("git").unwrap();
+    std::os::unix::fs::symlink(real_git.canonicalize().unwrap(), &git).unwrap();
+    // Include an unmatched run so reading the complete history requires EOF.
+    let runs = BTreeMap::from([(tip.clone(), vec![1]), ("absent".into(), vec![2])]);
+    let read = || {
+        with_forge_lookup_deadline(Duration::from_millis(400), || {
+            read_history(repo.path(), &tip, runs.clone())
+        })
+    };
+    let expected = read().unwrap();
+    assert_eq!(expected, vec![(0, 1)]);
+    let _path = EnvVarGuard::set("PATH", bin.path());
+    assert_eq!(read().unwrap(), expected);
+    std::fs::remove_file(&git).unwrap();
+
+    for output in ["", "echo \"$3\"", "echo \"$3\"; exec 1>&-"] {
+        let script = format!(
+            "#!/bin/sh\n/bin/sleep 5 >/dev/null &\necho \"$$ $!\" > pids\n{output}\nwait\n"
+        );
+        crate::test_exec::write_executable(&git, &script);
+        let start = Instant::now();
+        let error = read().unwrap_err();
+        assert_eq!(error.to_string(), "CI history timed out", "{output}");
+        let pids = std::fs::read_to_string(repo.path().join("pids")).unwrap();
+        let (git_pid, child_pid) = pids.trim().split_once(' ').unwrap();
+        let pids = [git_pid.parse().unwrap(), child_pid.parse().unwrap()];
+        while start.elapsed() < Duration::from_secs(2)
+            && pids
+                .iter()
+                .any(|&pid| crate::ownership::local_slot_process_is_alive(pid, None))
+        {
+            std::thread::sleep(Duration::from_millis(5));
+        }
+        assert!(
+            start.elapsed() < Duration::from_secs(2),
+            "{output}: {pids:?}"
+        );
+        std::fs::remove_file(repo.path().join("pids")).unwrap();
+    }
 }
 
 #[test]
