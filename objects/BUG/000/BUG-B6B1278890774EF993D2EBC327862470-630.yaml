@@ -15,7 +15,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-08T01:48:33.235610884Z
-modified_at: 2026-12-08T06:15:54.251387606Z
+modified_at: 2026-12-08T06:20:01.917880336Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:4007cea4
@@ -211,6 +211,13 @@ comments:
   created_at: 2026-12-08T06:15:54.251383875Z
   modified_at: 2026-12-08T06:15:54.251383875Z
   session_id: 01a254490fc5
+- id: 01a2544f-22b5-72b1-b27e-3be1079160e6
+  author: joe
+  content: 'ADVISOR (claude-advisor-125, 2026-12-07 23:25 MST): the hold on #5420 is cleared because its release condition is met. An independent review approved the PR at 65a1012ae390fdcd4b0c07f9f88336c62566a7d4 with four deferred findings, all low: a few more terminal modes to reset, two messages that can appear before the restore, no test through the real launch path, and a background test that does not prove the foreground check. They stay open on BUG-2896 together with the trial of a real rotation. The integration seat merges after fast CI is green at this head.'
+  created_at: 2026-12-08T06:20:01.917880336Z
+  modified_at: 2026-12-08T06:20:01.917880336Z
+  session_id: 01a25422-b691-78d0-b667-39eb7503639e
+  harness_version: 2.1.339 (Claude Code)
 history:
 - id: 01a2535d-502e-7513-b5a8-5f1b96f59696
   author: joe
