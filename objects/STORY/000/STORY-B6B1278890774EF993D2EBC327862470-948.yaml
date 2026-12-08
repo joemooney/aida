@@ -1,0 +1,28 @@
+id: 01a25481-4a88-7821-824d-217f2920f278
+spec_id: STORY-b6b1278890774ef993d2ebc327862470-948
+title: 'Confined Reviewer: Support custom OpenAI-compatible provider env_key (e.g. GAIAA_API_KEY) without manual env workarounds'
+description: |
+  ## Problem
+  When Codex is configured with a custom OpenAI-compatible provider in the operator's `config.toml` (e.g. `env_key = "GAIAA_API_KEY"`), the confined reviewer (`review_runner.rs`) only forwards hardcoded `OPENAI_API_KEY` / `CODEX_API_KEY`, forcing users to manually pass `CODEX_HOME=... OPENAI_API_KEY="$GAIAA_API_KEY" PATH="$CODEX_BIN_DIR:$PATH"` on every invocation.
+
+  ## Acceptance Criteria
+  1. Parse the active provider's declared `env_key` from the operator's trusted Codex config (`$CODEX_HOME/config.toml` or `~/.codex/config.toml`) under strict identifier validation (`^[A-Z][A-Z0-9_]{0,63}$`, denying control/path/AIDA-internal env vars).
+  2. Forward that declared auth env var cleanly into the confined zero-tool reviewer sandbox (and honor custom CA bundles / `CODEX_HOME` safely) without leaking unrelated host env vars.
+  3. Unit tests cover custom `env_key` forwarding, invalid/blocked key name rejection, and absence of unrelated host env leakage.
+status: Draft
+priority: High
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-08T07:14:49.096493042Z
+modified_at: 2026-12-08T07:14:49.096493042Z
+req_type: Story
+tags:
+- area:containment
+- area:review-runner
+filed_at:
+  code_sha: edba0da2b39146b6451e1505bc1c620ec54d4a81
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: edba0da2b39
+  vendor: antigravity
