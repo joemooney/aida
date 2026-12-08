@@ -8,7 +8,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T12:52:32.418129549Z
-modified_at: 2026-12-08T08:10:37.776104542Z
+modified_at: 2026-12-08T08:24:04.647419355Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:5ca1fec1
@@ -410,6 +410,12 @@ comments:
   modified_at: 2026-12-08T08:10:37.776104542Z
   session_id: 01a2549b9c59
   harness_version: codex-cli 0.167.0
+- id: 01a254c0-b327-79a0-b387-644c5aaa1345
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `bug-2829-refusal-refs` at head `8a644dfc6ff4e293be4e186417782db473c53399`.'
+  created_at: 2026-12-08T08:24:04.647414429Z
+  modified_at: 2026-12-08T08:24:04.647414429Z
+  session_id: 01a2549b9c59
 history:
 - id: 01a24644-80ac-73e3-9b3a-bdd921b1b070
   author: joe
