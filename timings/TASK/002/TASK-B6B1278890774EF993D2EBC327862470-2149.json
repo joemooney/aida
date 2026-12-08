@@ -1,0 +1,85 @@
+{
+  "schema_version": 1,
+  "spec": "TASK-B6B1278890774EF993D2EBC327862470-2149",
+  "publishes": [
+    {
+      "at": "2026-12-08T03:46:37.844412413Z",
+      "closed_by": "edit"
+    }
+  ],
+  "events": [
+    {
+      "ts": "2026-12-07T21:34:28.184637495Z",
+      "spec": "TASK-b6b1278890774ef993d2ebc327862470-2149",
+      "seat": "advisor",
+      "kind": {
+        "event": "DispositionChanged",
+        "before": "Draft",
+        "after": "Approved"
+      }
+    },
+    {
+      "ts": "2026-12-07T23:17:31.580195969Z",
+      "spec": "TASK-B6B1278890774EF993D2EBC327862470-2149",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 5397,
+        "verdict": "CHANGES REQUESTED",
+        "reviewed_sha": "e118af137681cb013c64e4c816ccf0e939209f9d"
+      }
+    },
+    {
+      "ts": "2026-12-07T23:17:42.536542435Z",
+      "spec": "TASK-b6b1278890774ef993d2ebc327862470-2149",
+      "kind": {
+        "event": "SpecShelved",
+        "phase": "reviewer",
+        "kind": "verdict:request-changes",
+        "detail": "Round 1 full sweep of PR #5397 at e118af137681cb013c64e4c816ccf0e939209f9d. Forge base integration e67e92431b5a695eb404604695d6e08d778b12d9 is five commits ahead of merge base f151aeece07e23f05c42730d6bd9039b69f19ad9. Trusted default main was pinned at 4ad3c77883104d58fff67694618f7918d124f340. The full three-file merge-base diff was inspected. The intervening base changes do not alter the production paths relied on by these findings.\n\nThe PR title and sole commit claim completion. Request changes for the deadline regression, loss of actionable due evidence, duplicate partial routing, and completion trailer, with every acceptance miss and test gap retained below.\n\nTASK-b6b1278890774ef993d2ebc327862470-2149.AC1: unverified — The deadline-marker path uses the 30-second helper, and the existing slow-forge fixture checks deferral with less time. An unknown-standing or unknown-wait-only run uses the complete-run threshold. The standalone boundary test bypasses the production scan when it routes.\n\nTASK-b6b1278890774ef993d2ebc327862470-2149.AC2: unverified — The fixture exercises retention of prior route keys, owed mail, rerun IDs and cached details. Stall age still comes from PrFact.since. A new partial route replaces the unread PR's actionable outstanding due evidence with a key, and CI detail collection can add new state for an unread head with no wait timestamp.\n\nTASK-b6b1278890774ef993d2ebc327862470-2149.AC3: unverified — The fixture verifies that an explicitly marked partial report raises no operator job, but a dry run with an unknown-standing or unknown-wait PR and one usable stall can still escalate.\n\nTASK-b6b1278890774ef993d2ebc327862470-2149.AC4: unverified — The explicit-skip fixture checks land-stalls text, a JSON unread count, due evidence and mail. Unknown-only runs lack the partial status and note, and scheduled doctor JSON lacks the coverage data.\n\nTASK-b6b1278890774ef993d2ebc327862470-2149.AC5: unverified — The fixtures cover repeated identical marked partial reports and complete rerun → partial inspection → complete rerun. The reverse ordering and alternating availability of unchanged CI detail can re-route an earlier stall.\n\nVerification used source, the generated worksheet and exact-head forge status. FAST source gates and merge-hold gate passed. FAST compile was pending. FAST CI skips the full test shards. The PR reports targeted tests passed. No tests or builds were run in the reviewer worktree.",
+        "recovery_hint": "address the review findings, move TASK-B6B1278890774EF993D2EBC327862470-2149 back to In Progress, and clear the PR hold only after approval"
+      }
+    },
+    {
+      "ts": "2026-12-07T23:18:46.628204432Z",
+      "spec": "TASK-b6b1278890774ef993d2ebc327862470-2149",
+      "seat": "advisor",
+      "kind": {
+        "event": "SpecRequeued",
+        "via": "queue-rework",
+        "actor": "joe",
+        "from": "Needs Attention",
+        "to": "Approved"
+      }
+    },
+    {
+      "ts": "2026-12-08T01:07:18.450676506Z",
+      "spec": "TASK-b6b1278890774ef993d2ebc327862470-2149",
+      "seat": "advisor",
+      "kind": {
+        "event": "DispositionChanged",
+        "before": "In Progress",
+        "after": "Approved"
+      }
+    },
+    {
+      "ts": "2026-12-08T03:46:37.563620732Z",
+      "spec": "TASK-b6b1278890774ef993d2ebc327862470-2149",
+      "seat": "advisor",
+      "kind": {
+        "event": "DispositionChanged",
+        "before": "In Progress",
+        "after": "Completed"
+      }
+    },
+    {
+      "ts": "2026-12-08T03:46:37.600427186Z",
+      "spec": "TASK-b6b1278890774ef993d2ebc327862470-2149",
+      "kind": {
+        "event": "SpecCompleted",
+        "commit": "",
+        "closed_by": "edit"
+      }
+    }
+  ]
+}
