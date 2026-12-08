@@ -27,7 +27,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-08T02:00:11.756871193Z
-modified_at: 2026-12-08T06:41:27.451727132Z
+modified_at: 2026-12-08T06:51:29.134119648Z
 req_type: Bug
 tags:
 - coordination
@@ -132,6 +132,23 @@ comments:
   modified_at: 2026-12-08T06:41:27.451727132Z
   session_id: 01a2545b-7eeb-73c1-99a7-0b42a37ede9c
   harness_version: 2.1.339 (Claude Code)
+- id: 01a2546b-ee79-79b2-b343-1860e1a11adc
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+    Reviewed HEAD: 76e9d00aace7c0e3faf4fdcc8eb96be36a06c1df. Native uncommitted diff SHA-256 edb84a7613555cdb731b46d40eabb133ef997191793a8ae713086dff64f8c7ac. The integration base is current for this checkout, and the patch touches only coordination.rs and session_start.rs. No untracked additions.
+
+    AC1: [evidence: behavioral-test] `coordination::tests::bug_2897_rebased_claim` confirms a peer-published claim, excludes the later peer commit from the acquisition push, preserves a pending write, and refuses a conflicting alias after removing the exact start's claim locally and on origin. The first scenario failed on the original code with exit 101 and “was not dropped.” `bug_2897_rejected_removal` confirms deletion after a one-time push rejection.
+
+    AC2: [evidence: behavioral-test] The alias scenario checks the survivor byte for byte on origin. The existing exact-receipt successor checks remain in the coordination suite. The authority probe found the admission checks in their existing places. The retry verifies the full record under the store lock and adopted claims have no rollback receipt.
+
+    AC3: [evidence: behavioral-test] The unreachable-origin and repeated-rejection scenarios check the expiry and scoped doctor command. The session cleanup callers display the same diagnostic. The format probe confirmed that a missing Git tree entry differs from an unreadable blob and that invalid TOML cannot authorize cleanup. The concurrency probe confirmed that fetch and push run outside the lock and every retry requires fresh pinned evidence.
+
+    Validation passed on the final Rust patch with 171 targeted and gate-path tests, 56 CI guard tests, formatting, 371 manifest entries, 7 structural guard tests, and the 10-test Git maintenance and liveness gate step. FAST exited 2 at the store-writer inventory. It requires three settle_claim entries and removal of four stale release entries in scripts/store-writers.toml. An out-of-tree seven-line candidate passes the inventory check. The signed file scope has no exception for this inventory, so publication is blocked.
+  created_at: 2026-12-08T06:51:29.134119648Z
+  modified_at: 2026-12-08T06:51:29.134119648Z
+  session_id: 01a2544817f2
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a25391-7800-7741-8d3f-4328ab68e3de
   author: joe
