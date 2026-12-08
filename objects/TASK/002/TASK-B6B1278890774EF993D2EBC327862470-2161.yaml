@@ -16,8 +16,10 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-08T16:56:31.909770975Z
-modified_at: 2026-12-08T19:16:59.359660239Z
+modified_at: 2026-12-08T19:21:24.212546399Z
 req_type: Task
+tags:
+- deferred-comment:finding-hash:7850b5f9
 relationships:
 - rel_type: Child
   target_id: 01a248a5-5400-7a82-aa3f-453a7269caac
@@ -83,6 +85,18 @@ comments:
   modified_at: 2026-12-08T19:18:16.397563054Z
   session_id: 01a25713-bcbd-7133-ae6f-6c511974a773
   harness_version: 2.1.339 (Claude Code)
+- id: 01a2571a-7ff4-7c21-a02c-322d2591a4bd
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:7850b5f9
+
+    from-review:PR-5497
+    Reviewed sha: 6692e1fcb42e5e0c1a9c15ab923ac1effa1315a1
+
+    F3. Preserve the error from the first normal-promotion policy read. At dev_build.rs:893, the new warning probe does a strict policy read, then discards Err for ordinary promotion and lets ci_gate retry. If the config read fails on that probe alone and recovers before ci_gate, a clean-main candidate can still build and promote with no diagnostic. AC1 explicitly says the refusal holds for each read during the build. Propagate that error before the build, or eliminate the duplicate probe by taking the warnings from the actual preflight policy read. Add a fixture where this read alone fails. Trusted main 9555b11c2b4 already ignored failure on that diagnostic read, so this is an unmet claim without a separate baseline regression.
+  created_at: 2026-12-08T19:21:24.212541941Z
+  modified_at: 2026-12-08T19:21:24.212541941Z
+  session_id: 01a25717e532
 history:
 - id: 01a25697-5202-7431-a7ae-c69847e2dbf9
   author: joe
