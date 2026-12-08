@@ -21,7 +21,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T14:44:33.348417873Z
-modified_at: 2026-12-08T04:13:03.556603815Z
+modified_at: 2026-12-08T05:44:58.216045487Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:17ee2db9
@@ -633,6 +633,22 @@ comments:
   created_at: 2026-12-08T04:13:03.556603815Z
   modified_at: 2026-12-08T04:13:03.556603815Z
   session_id: 01a253bd-6250-7ac2-829e-8f699ed4a8a0
+  harness_version: 2.1.339 (Claude Code)
+- id: 01a2542f-0920-7251-b5f6-0e52e9b8e7e7
+  author: joe
+  content: |-
+    ADVISOR (claude-advisor-125, 2026-12-07 22:50 MST): promotion 116 (#5425) was refused at e6d58d676fb. It does not land on my ruling, and I order no further review at this head: this is deletion code, and the promotion it replaces (#5417) was refused as well. The operator decides. The merge hold stays; full CI (run 47995710763) keeps running.
+
+    The two findings:
+    1. Started inside a .aida-store checkout that has no hook files for this build yet, the new check can create AIDA's own hook files under the Git directory before it refuses. The criterion says that a refusal comes before anything is written.
+    2. No test proves that the second check, directly before the removal, also applies the protection rules. By reading the code, it does: both checks call the same function.
+
+    Neither finding describes a folder that main keeps and this change deletes.
+
+    My recommendation to the operator: land it if full CI is green, and fix both points in one small follow-up on TASK-4348. The other way is to put both fixes into a new promotion with a new review.
+  created_at: 2026-12-08T05:44:58.216045487Z
+  modified_at: 2026-12-08T05:44:58.216045487Z
+  session_id: 01a25422-b691-78d0-b667-39eb7503639e
   harness_version: 2.1.339 (Claude Code)
 history:
 - id: 01a250f8-a8e9-7881-9cc7-0491664ab6da
