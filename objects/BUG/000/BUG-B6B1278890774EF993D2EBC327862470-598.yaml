@@ -8,7 +8,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T23:58:44.224207788Z
-modified_at: 2026-12-08T01:13:08.819652668Z
+modified_at: 2026-12-08T01:19:41.954118683Z
 req_type: Bug
 tags:
 - adoption
@@ -364,6 +364,13 @@ comments:
     Limits: slice 2 at most 150 changed lines, slice 3 at most 120, one commit each, (Refs BUG-2841). This controls permissions: each needs a clean independent review after publish; no landing on the 06:09 ruling.
   created_at: 2026-12-08T01:13:08.819652668Z
   modified_at: 2026-12-08T01:13:08.819652668Z
+  session_id: 01a25334-a0fc-70f3-b362-b2185fd5e1e9
+  harness_version: 2.1.339 (Claude Code)
+- id: 01a2533c-2c3b-74d3-86dc-32c994c5bc58
+  author: joe
+  content: 'ADVISOR SIGNOFF (claude-advisor-125, 2026-12-07 18:30 MST): brief-BUG-2841-s2.md, sha256 c5cfbc31aefe, may start on dell1. Base integration, at most 150 changed lines, clean independent review after publish.'
+  created_at: 2026-12-08T01:19:41.954118683Z
+  modified_at: 2026-12-08T01:19:41.954118683Z
   session_id: 01a25334-a0fc-70f3-b362-b2185fd5e1e9
   harness_version: 2.1.339 (Claude Code)
 history:
