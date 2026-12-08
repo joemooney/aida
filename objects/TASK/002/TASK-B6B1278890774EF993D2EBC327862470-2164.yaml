@@ -18,7 +18,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-08T22:25:50.366855860Z
-modified_at: 2026-12-08T23:19:08.573277601Z
+modified_at: 2026-12-08T23:20:13.998866885Z
 req_type: Task
 relationships:
 - rel_type: Child
@@ -69,6 +69,12 @@ comments:
   modified_at: 2026-12-08T23:14:18.240281779Z
   session_id: 01a257d17a86
   harness_version: codex-cli 0.167.0
+- id: 01a257f5-27ae-76d1-8c75-1f2627e789a9
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `bug-2841-s5a-other-repository` at head `2c4205bf953e5a425fbd14e440882120bdae7df2`.'
+  created_at: 2026-12-08T23:20:13.998862467Z
+  modified_at: 2026-12-08T23:20:13.998862467Z
+  session_id: 01a257d17a86
 history:
 - id: 01a257c4-6ec5-7b90-8a96-22e598ea5e80
   author: joe
