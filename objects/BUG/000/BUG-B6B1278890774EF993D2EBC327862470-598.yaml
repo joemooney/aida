@@ -8,7 +8,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T23:58:44.224207788Z
-modified_at: 2026-12-08T21:23:47.643946752Z
+modified_at: 2026-12-08T21:47:44.832860398Z
 req_type: Bug
 tags:
 - adoption
@@ -1143,6 +1143,41 @@ comments:
   created_at: 2026-12-08T21:23:47.643946752Z
   modified_at: 2026-12-08T21:23:47.643946752Z
   session_id: 01a25789-70f8-7923-9ca0-58a6ec13e4e7
+  harness_version: 2.1.339 (Claude Code)
+- id: 01a257a0-7c11-7770-92cd-6cfc249b9d5c
+  author: joe
+  content: |-
+    SKETCH (integration, 2026-12-08, for advisor signoff): slice S5 of the trusted_config.rs plan. Read at integration 9183de74046. No code yet. The plan needs one change before a brief can be written.
+
+    THE PROBLEM WITH S5 AS PLANNED
+    The plan removes the inherited GIT_ variables only where trusted_config.rs reads. The merge checks fetch first and then read. The fetch (`pr_service::fetch_ship_refs`) and `landing_merge::has_origin` follow an inherited GIT_DIR. If only the reads change, a command started with GIT_DIR set to another repository would fetch there and then read an OLD origin/main in the project. It would decide under an outdated policy, and `train_recheck` would compare the train's base with an outdated commit. Today both steps at least use the same repository. Affected: the last check before a merge, `train_recheck`, `effective_review_gated` and `land_mode::bound_policy`.
+    Changing the fetch as well only moves the split: the check for "behind the base" reads the fetched refs with Git commands of its own.
+
+    PROPOSAL: two slices
+    S5a. The landing paths refuse if the environment selects another repository. One function compares the project's Git directory and object folder as Git reports them with the inherited environment and without GIT_DIR, GIT_COMMON_DIR, GIT_WORK_TREE, GIT_OBJECT_DIRECTORY, GIT_ALTERNATE_OBJECT_DIRECTORIES and GIT_NAMESPACE.
+       - None of them set: no extra Git call, everything as today.
+       - Set, but the same repository (Git sets GIT_DIR itself for hooks and some aliases): as today.
+       - Another repository, a namespace, extra object folders, or Git can't say: refuse before the first fetch. The message names the variable and says to unset it.
+       Called at the start of a landing and again in the four places above. Touches gate/landing_merge.rs, so FLOOR and a clean review. About 200 lines with tests.
+    S5b. After S5a is merged: one function in trusted_config.rs builds all nine Git commands there, and `landing_policy::load_checked_at` uses it too. Rules of #5434: inherited GIT_ variables removed except the three fetch limits, GIT_NO_REPLACE_OBJECTS=1, GIT_TERMINAL_PROMPT=0. About 250 lines with tests.
+       - It stays a plain `git -C <root>`. `host_git_command` refuses in seat clones, where these reads work today.
+       - The settings against grafts and the shallow file are left out: no read here follows a commit's parents.
+       - The test from Q3 compares both functions and names those two settings as the only difference.
+
+    WHAT S5b CHANGES FOR USERS
+    - If only the environment supplies `safe.directory`, the read fails, as you accepted for #5434. It matters only if the checkout belongs to another user. Claude Code's sandbox passes `safe.directory` this way; on the iMac the reads also work without it (tried).
+    - In a partial clone, a login or proxy that only the environment supplies no longer loads a missing config.
+    - The callers that section C left open then act as if there were no setting: no validation commands from the project, docs sweep with its defaults, `[notify]` and CI startup alerts off. None of these gives more permission.
+    - The review admission hub is the exception I can't call safe yet: unreadable counts as "no hub" unless a publisher is configured. I'd give it the checked read (`read_config_at_sha_for_merge`) and refuse, in S5b.
+
+    QUESTIONS
+    Q1. Split into S5a and S5b, in this order? Recommended: yes.
+    Q2. S5a refuses instead of quietly using the project's own repository? Recommended: yes. A landing with another repository's GIT_DIR is a mistake by the caller, and cleaning the environment for every Git command on the landing path would be far larger.
+    Q3. The review admission hub: checked read with a refusal, as part of S5b? Recommended: yes.
+    Not covered: `forge::probe_default_branch` follows the environment too. It supplies only a branch name, and only if origin/HEAD is missing.
+  created_at: 2026-12-08T21:47:44.832860398Z
+  modified_at: 2026-12-08T21:47:44.832860398Z
+  session_id: 01a2579c-8c5f-7493-936f-4e2afdc04364
   harness_version: 2.1.339 (Claude Code)
 history:
 - id: 01a248ba-eb82-73b3-9dbd-7881168c7545
