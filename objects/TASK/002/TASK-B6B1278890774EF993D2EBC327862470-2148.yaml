@@ -18,7 +18,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T20:38:21.516672412Z
-modified_at: 2026-12-08T05:15:30.599709397Z
+modified_at: 2026-12-08T05:50:24.702511519Z
 req_type: Task
 relationships:
 - rel_type: Child
@@ -135,11 +135,11 @@ comments:
   content: |
     ## Implementer self-review
 
-    Reviewed HEAD: 4c7e9c35924f1c1f4d363cba4a377a605d163605. Reviewed the full merge-base diff and the pending native-seat patch. Git status showed only the two tracked Rust files in the fix round.
+    Reviewed HEAD: 4c7e9c35924f1c1f4d363cba4a377a605d163605. Reviewed the full merge-base diff and the pending native-seat patch. Git status showed two Rust files and the ratchet-set test inventory in the fix round.
 
     - F1 and F2 [evidence: behavioral-test]. The two rows at aida-cli-lib/src/tests/story_1888_gate_paths_tests.rs:3655 cover a production import sharing a line with a test and a grouped macro import. Both returned false using the prior head's extracted scanner and true with the fix. The regex and its line filter at :3678 are identical to main, and the structured scanner body is unchanged. The production caller allowlist is empty.
-    - F3 [evidence: behavioral-test]. aida-cli-lib/src/main_ci_state.rs:132 retains first-parent placement and the scoped budget with a 15-second ceiling. The test at :214 exercises a Git-only PATH and hangs before output, after the tip, and after EOF. Both fixture processes stop in each timeout case. The previous reader failed on the Git-only PATH with ENOENT. The recorded-run suite retains early-stop, multiple-run and malformed-evidence assertions.
-    - Story AC5 [evidence: behavioral-test]. The prior slice at aida-cli-lib/src/gate/train_ci.rs:97 treats guard-crate paths and the signed CI-input classes as requiring train CI from either side. Its decision table and the workflow/manifests guard at aida-cli-lib/src/tests/story_1888_gate_paths_tests.rs:3705 supply the evidence. The read-only display remains a later slice.
+    - F3 [evidence: behavioral-test]. aida-cli-lib/src/main_ci_state.rs:132 retains first-parent placement and the scoped budget with a 15-second ceiling. The test at aida-cli-lib/src/tests/story_1888_gate_paths_tests.rs:3706 exercises a Git-only PATH and hangs before output, after the tip, and after EOF. Both fixture processes stop in each timeout case. The previous reader failed on the Git-only PATH with ENOENT. The recorded-run suite retains early-stop, multiple-run and malformed-evidence assertions.
+    - AC5: [evidence: behavioral-test] The prior slice at aida-cli-lib/src/gate/train_ci.rs:97 treats guard-crate paths and the signed CI-input classes as requiring train CI from either side. Its decision table and the workflow/manifests guard at aida-cli-lib/src/tests/story_1888_gate_paths_tests.rs:3705 supply the evidence. AC1 through AC4 are deferred to the read-only display slice.
 
     The adversarial pass checked exact Rust path spellings and comment handling in both scans, zero/one/multiple candidate placement, terminal newlines, invalid evidence, deadline expiry with queued output, and EOF with a live producer. The history helper returns an error on expiry, read failure or a rejected Git status. It grants no landing authority. Early stop kills the group before waiting, and the consumer retains stdout's receiver until Git is collected. The full PR's gate classification only extends the set of paths that require CI. The fix round touches no gate, grants, leases, mandates or transport. Two CI inputs remain outside the classification list, proto/aida.proto and aida-cli/tests/bug_1934_bwrap_presenter.rs.
 
@@ -147,15 +147,16 @@ comments:
 
     ## Validation
 
-    - Targeted history regressions (exit 0). `test result: ok. 17 passed; 0 failed; 0 ignored; 0 measured; 15715 filtered out; finished in 3.05s`
-    - CLI gate-path and command-registry guards (exit 0). `test result: ok. 76 passed; 0 failed; 0 ignored; 0 measured; 15656 filtered out; finished in 11.82s`
+    - Combined history regressions, CLI gate-path guards, and command-registry guards (exit 0). `test result: ok. 93 passed; 0 failed; 0 ignored; 0 measured; 15639 filtered out; finished in 4.62s`
     - CI guard crate (exit 0). `test result: ok. 56 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 3.59s`
     - `cargo fmt --all -- --check` exited 0.
-    - `python3 scripts/check-ratchets.py --only-set` exited 0. The manifest matches 372 tests.
+    - `python3 scripts/check-ratchets.py --only-set` exited 0. The manifest matches 373 tests.
     - `python3 -m unittest tests/test_ci_structural_guards.py` exited 0. Seven tests passed.
-    - `make check-ci-fast` is queued in the lane launcher. Publication is pending the result.
+    - The first FAST run caught a direct liveness call in the test fixture. The fixture now uses the existing ownership reader. The follow-up ownership and structural checks passed all nine tests.
+    - The second FAST run caught temporary filesystem operations in the inline fixture. The fixture now lives in the dedicated test module and the ratchet manifest lists it. The store-writer inventory passed with no additions to its ledger.
+    - `make check-ci-fast` is running on the final patch.
   created_at: 2026-12-08T05:15:30.599709397Z
-  modified_at: 2026-12-08T05:15:30.599709397Z
+  modified_at: 2026-12-08T05:50:24.702511415Z
   session_id: 01a253ff853f
   harness_version: codex-cli 0.167.0
 history:
@@ -215,6 +216,12 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a25434-235f-76d0-a554-eef45857fb19
+  author: dirtlab
+  timestamp: 2026-12-08T05:50:32.799050480Z
+  session_id: 01a253ff853f
+  harness_version: codex-cli 0.167.0
+  changes: []
 filed_at:
   code_sha: c2bc8422e402933027153515462574c3fd21aac2
   branch: integration
