@@ -1,0 +1,18 @@
+{
+  "id": "main-red-336b6500d47716a5ee694bed8fea51149667db94-advisor",
+  "thread_id": "main-red-336b6500d47716a5ee694bed8fea51149667db94",
+  "from": "red-main-watch",
+  "to": {
+    "kind": "agent",
+    "agent": "advisor"
+  },
+  "timestamp": 1796743419503,
+  "body": "Main is red at 336b6500d47716a5ee694bed8fea51149667db94 ([AI:antigravity] fix(review-ui): retain SARIF-recorded agent for Propose Fix and Explain (Refs BUG-2901) (#5463)).\nPR: #5463\nSpecs: BUG-2901\nFailing:\n- Build (ubuntu-latest) (https://github.com/joemooney/aida/actions/runs/48085092707/job/147561248109)\n  failed steps: Require every CI lane\n  | (the job log could not be read yet: `/usr/bin/gh api repos/{owner}/{repo}/actions/jobs/147561248109/logs` failed (exit status: 1))\n- CI (cli-1) (https://github.com/joemooney/aida/actions/runs/48085092707/job/147543404107)\n  failed steps: Install Linux dependencies\n  | (the job log could not be read yet: `/usr/bin/gh api repos/{owner}/{repo}/actions/jobs/147543404107/logs` failed (exit status: 1))\nThe live binary stays on the last green commit, 69550f8d7701.\n\nIf the red survives an independent re-run or 30 minutes it is confirmed. Merging continues meanwhile.",
+  "subject": "main is red at 336b6500d477: Build (ubuntu-latest)",
+  "urgent": true,
+  "intent": "request",
+  "retracted": false,
+  "deleted": false,
+  "archived": false,
+  "from_source": "explicit"
+}

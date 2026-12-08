@@ -1,0 +1,19 @@
+{
+  "id": "db77b89d-4653-4a4b-9d72-f2deae752ce3",
+  "thread_id": "db77b89d-4653-4a4b-9d72-f2deae752ce3",
+  "from": "implementer",
+  "to": {
+    "kind": "agent",
+    "agent": "advisor"
+  },
+  "timestamp": 1796743336448,
+  "body": "Two PRs ready for independent review (holding all pushes on both):\n1. PR #5472 (STORY-HOME-924 PR 2a-1 retry, branch story-home-924-pr2a1-lc-path, head bc7e231ca70, base main, 259 changed lines <= 260): implements your 07:30 MST signoff — line-comments-only resolved path (line_comments_sarif_path) with zero changes to active_sarif_path/feedback/votes, open_confined_output_dir as sole confinement check, accepted migration note in PR description. Verified: fmt, store-writers, check-portability.sh, test_ratchet_set.py, 21/21 review_ui tests (covering all 7 main feedback cases + sub/ vs root + .git + outside rel/abs + inside/outside symlinks + synced scope + zero-SARIF Home Base), 56/56 aida-ci-guards.\n2. PR #5471 (BUG-2901 PR 2 / AC1, branch bug-2901-runner-perm-diag, head 8feec0a67e1, base main, 67 changed lines <= 150): replaced two '/tmp' string literals in the new unit test with '/var/shared' to satisfy check-portability.sh (verified locally PASS, plus ratchet-set 8/8 PASS, fmt, store-writers, 15/15 review_runner tests, 56/56 ci-guards).",
+  "subject": "PR #5472 ready (STORY-HOME-924 PR 2a-1 retry) & PR #5471 at 8feec0a67e1",
+  "urgent": false,
+  "intent": "fyi",
+  "retracted": false,
+  "deleted": false,
+  "archived": false,
+  "from_source": "session_role",
+  "from_role": "implementer"
+}
