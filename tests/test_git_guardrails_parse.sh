@@ -3,7 +3,7 @@
 export GIT_CONFIG_COUNT=2 GIT_CONFIG_KEY_0=maintenance.auto GIT_CONFIG_VALUE_0=false GIT_CONFIG_KEY_1=gc.auto GIT_CONFIG_VALUE_1=0
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 ROOT="$(cd "$SCRIPT_DIR/.." && pwd)"
-HOOK="$ROOT/aida-core/templates/hooks/aida-git-guardrails.sh"
+HOOK="${HOOK_OVERRIDE:-$ROOT/aida-core/templates/hooks/aida-git-guardrails.sh}"
 TMP=$(mktemp -d)
 trap 'rm -rf -- "$TMP" "${fixture:-}"' EXIT
 fail=0
@@ -208,7 +208,7 @@ assert_exit "typeset -p of the name is allowed" 0 "$(run '{"tool_input":{"comman
 assert_exit "export -p alone is allowed" 0 "$(run '{"tool_input":{"command":"export -p | grep CARGO"}}')"
 case "$ROOT/" in # trace:TASK-dba5aefa4a8f4b11ae8f4609ac7dd19a-017 | ai:codex
     /tmp/*|/var/tmp/*|/private/tmp/*|/private/var/tmp/*)
-    echo "SKIP - checkout deletion fixtures outside temporary paths ($ROOT)" ;;
+    skipped="; checkout deletion cases skipped ($ROOT)" ;;
 *)
     fixture=$(mktemp -d "$ROOT/.guardrails.XXXXXX") || exit 1
     checkout="$fixture/parent/two/repo space"
@@ -252,7 +252,54 @@ case "$ROOT/" in # trace:TASK-dba5aefa4a8f4b11ae8f4609ac7dd19a-017 | ai:codex
 0|cat <<'END'<newline>rm -rf $fixture/parent<newline>END
 0|rm -f "$checkout"
 EOF
+    check_rm() {
+        local payload
+        payload=$(python3 -c 'import json,sys; print(json.dumps(dict(cwd=sys.argv[1],tool_input=dict(command=sys.argv[2]))))' "$fixture/linked" "$3")
+        output=$(HOOK=${ROUND2_BASELINE:-$HOOK} run_stderr "$payload"); assert_exit "$1" "$2" "$?"
+    }
+    mkdir -p "$fixture/cleanup/scratch/repo/.git" "$fixture/old/output/.git" "$fixture/wide" "$TMP/slow"
+    TMPDIR="$fixture/cleanup/scratch" check_rm "temporary checkout below operand" 0 "rm -rf '$fixture/cleanup'"
+    mkdir -p "$fixture/cleanup/live/.git"
+    TMPDIR="$fixture/cleanup/scratch" check_rm "ordinary checkout beside temporary checkout" 2 "rm -rf '$fixture/cleanup'"
+    check_rm "unknown named home with build directory" 0 'rm -rf ~aida-test-no-such-user/target/cache'
+    check_rm "unknown named home with parent traversal" 2 'rm -rf ~aida-test-no-such-user/target/../repo'
+    assert_stderr "unresolved named home retains operand" '~aida-test-no-such-user/target/../repo' "$output"
+    login=$(id -un)
+    passwd_home=$(awk -F: -v "name=$login" '$1 == name { print $6; exit }' /etc/passwd)
+    if [[ -n "$passwd_home" && "$fixture" == "${passwd_home%/}/"* ]]; then
+        check_rm "known named home finds checkout" 2 "rm -rf ~$login/'${checkout#"${passwd_home%/}/"}'"
+        assert_stderr "known named home resolves to checkout" 'contains a Git checkout' "$output"
+    else echo "SKIP - fixture outside the login home in /etc/passwd"; fi
+    HOME="$fixture/old" check_rm "literal HOME replaces old HOME" 0 "HOME='$fixture'; rm -rf \"\$HOME/output\""
+    check_rm "exported literal HOME finds checkout" 2 "export HOME='$fixture/old'; rm -rf \"\$HOME/output\""
+    HOME="$fixture/old" check_rm "command prefix uses old HOME" 2 "HOME='$fixture' rm -rf \"\$HOME/output\""
+    HOME="$fixture/old" check_rm "computed HOME starts an unresolved path" 0 'HOME=$(mktemp -d); rm -rf "$HOME/output"'
+    HOME="$fixture/old" check_rm "subshell HOME does not leak" 2 "(HOME='$fixture'); rm -rf \"\$HOME/output\""
+    check_rm "command TMPDIR does not grant a temporary exception" 2 "TMPDIR='$fixture/old'; rm -rf \"\$TMPDIR/output\""
+    check_rm "literal PWD resolves independently of cwd" 2 "PWD='$fixture/old'; rm -rf \"\$PWD/output\""
+    check_rm "cd with --" 2 "cd -- '$checkout/.git' && rm -rf .."
+    check_rm "sudo no-value option" 2 "sudo -n rm -rf '$checkout'"
+    check_rm "env no-value option" 2 "env -i rm -rf '$checkout'"
+    cat > "$TMP/slow/find" <<EOF
+#!/bin/sh
+[ -e '$TMP/find.pid' ] && exit 0
+echo \$\$ > '$TMP/find.pid'; exec sleep 30
+EOF
+    chmod +x "$TMP/slow/find" && mkdir "$fixture/wide"/item-{0..249} || exit 1
+    start=$SECONDS; PATH="$TMP/slow:$PATH" check_rm "wide search stops within budget and closes its pipe" 0 "rm -rf '$fixture/wide'"
+    if (( SECONDS - start >= 10 )) || [ ! -s "$TMP/find.pid" ] ||
+        [[ "$(ps -o stat= -p "$(cat "$TMP/find.pid")")" =~ ^[[:space:]]*[^[:space:]Z] ]]; then
+        echo "FAIL - search took too long or left its worker alive"; fail=1
+    fi
+    PATH="$TMP/slow:$PATH" check_rm "main checkout checked before descendant search" 2 "rm -rf '$fixture/wide' '$fixture/parent'"
+    check_rm "large absolute glob without checkout" 0 "rm -rf '$fixture/wide'/*"
+    git -C "$checkout" worktree move "$fixture/linked-other" "$fixture/far/a/b/c/d/registered" || exit 1
+    (cd "$fixture/far/a/b/c/d/registered" && mv .git gitfile && mkdir .git) || exit 1
+    PATH="$TMP/slow:$PATH" check_rm "deep registered checkout checked ahead of a slow search" 2 "rm -rf '$fixture/wide' '$fixture/far'"
+    mv "$fixture/wide"/item-* "${checkout%/*}/" || exit 1
+    check_rm "large absolute glob with main checkout" 2 "rm -rf '${checkout%/*}'/*"
+    check_rm "large relative glob with main checkout" 2 'rm -rf ../parent/two/*'
     ;;
 esac
 [ "$fail" -eq 0 ] || exit 1
-echo "GIT GUARDRAILS PARSE: all checks passed"
+echo "GIT GUARDRAILS PARSE: checks passed${skipped:-}"

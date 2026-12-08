@@ -13,6 +13,10 @@
 # - recursive deletes of checkouts, with a three-level search and temporary,
 #   build and seat exceptions. This reduces accidents and is not a security boundary.
 #   It cannot see ssh, scripts, bash -c, eval, xargs or tools like find -delete.
+#   Assumes cd and assignments run after && and ||. Does not model $'...' quotes,
+#   braces, &> after cd, rm inside if or $( ), or sudo/env options with values.
+#   Seat markers are checked for presence. Globs and descendant search share
+#   one second per command; exhaustion allows if no checkout was found.
 # - setting AIDA_CARGO_NO_SLOT (bypasses the cargo build-slot limiter)
 #
 # Install: add to .claude/settings.json hooks.PreToolUse
@@ -544,46 +548,70 @@ if ! check_destructive "$SCAN_COMMAND" >&2; then
     exit 2
 fi
 
-# trace:TASK-dba5aefa4a8f4b11ae8f4609ac7dd19a-017 | ai:codex
+# trace:TASK-4341 | ai:codex
 recursive_delete_words() {
     awk '
     function add(s, literal) {
-        if (kind ~ /^[ut]$/) return
+        if (kind == "u") return
         path = path s
         if (literal) gsub(/[][?*\\]/, "\\\\&", s)
         else if (s ~ /[[?*]/) kind = "g"
         pattern = pattern s
     }
-    function word(    anchored) {
+    function word(    key) {
         if (!started) return
         if (redirect == "<" || redirect == "-") {
             delimit[++tail] = raw; tabs[tail] = (redirect == "-")
         } else if (redirect == "") {
             if (cmd == "") {
-                if (raw !~ /^(sudo|command|env|nohup|time|then|do|else|\{|!)$/ &&
-                    raw !~ /^[a-zA-Z_][a-zA-Z_0-9]*=/) cmd = raw
-            } else if (cmd ~ /^(cd|pushd|popd|rm|\/bin\/rm|\/usr\/bin\/rm)$/) {
+                if (raw ~ /^(sudo|env)$/) wrapper = raw
+                else if ((wrapper == "sudo" && raw ~ /^(-[nEHSkb]+|--)$/) ||
+                         (wrapper == "env" && raw ~ /^(-i|-|--ignore-environment|--)$/)) {
+                    if (raw == "--") wrapper = "ended"
+                } else if (assignment || raw ~ /^(command|nohup|time|then|do|else|\{|!)$/) {
+                    if (assignment && !wrapper) pending[assignment] = literal_value()
+                } else { cmd = raw; for (key in pending) delete pending[key] }
+            } else if (cmd == "export" && assignment) pending[assignment] = literal_value()
+            else if (cmd == "unset" && (raw in vars)) pending[raw] = unknown
+            else if (cmd ~ /^(cd|pushd|popd|rm|\/bin\/rm|\/usr\/bin\/rm)$/) {
                 if (cmd ~ /(^|\/)rm$/ && !operands && raw ~ /^-./ && kind == "") {
                     if (raw == "--") operands = 1
                     if (raw == "--recursive" || raw ~ /^-[^-]*[rR]/) recursive = 1
-                } else {
-                    anchored = (raw ~ /^(\/|~|\$HOME([^a-zA-Z_0-9]|$)|\$\{HOME\})/)
-                    if (kind == "u" && !anchored) kind = "v"
-                    args[++argc] = (kind == "g" && anchored ? "G" : kind) sep path sep pattern sep
+                } else if (!(cmd == "cd" && argc == 0 && raw == "--")) {
+                    args[++argc] = (named ? "t" kind : kind) sep path sep (named && kind == "u" ? raw : pattern) sep
                 }
             }
         }
-        redirect = raw = path = pattern = kind = ""; started = quoted = 0
+        redirect = raw = path = pattern = kind = assignment = ""; started = quoted = named = expanded = 0
+    }
+    function literal_value() {
+        return kind == "u" || expanded ? unknown : substr(path, index(path,"=")+1)
     }
     function segment(separator,    j) {
         word()
         if (recursive) for (j=1; j<=argc; j++) result = result "rm" sep args[j]
-        if (cmd ~ /^(cd|pushd|popd)$/ && separator !~ /^[|&]$/)
-            result = result "cd" sep (cmd == "cd" && argc == 1 ? args[1] : "v" sep sep sep)
-        if (separator ~ /^[()]$/) result = result separator sep sep sep sep
-        cmd = ""; argc = recursive = operands = 0
+        if (separator !~ /^([|&]|\|&)$/ && previous !~ /^\|[&]?$/) {
+            if (!wrapper && cmd ~ /^(export|unset)?$/)
+                for (j in pending) if (j in vars) vars[j] = pending[j]
+            if (cmd ~ /^(cd|pushd|popd)$/) {
+                result = result "cd" sep (cmd == "cd" && argc == 1 ? args[1] : "u" sep sep sep)
+                vars["PWD"] = sprintf("%c",1)
+            }
+        }
+        if (separator ~ /^[()]$/) {
+            result = result separator sep sep sep sep
+            if (separator == "(") { scope++; for (j in vars) saved[scope,j] = vars[j] }
+            else if (scope) { for (j in vars) vars[j] = saved[scope,j]; scope-- }
+        }
+        for (j in pending) delete pending[j]
+        if (separator != "\n" || previous !~ /^\|[&]?$/) previous = separator
+        cmd = wrapper = ""; argc = recursive = operands = 0
     }
-    BEGIN { sq = "\047"; dq = "\""; bs = "\\"; sep = sprintf("%c",28); head = 1 }
+    BEGIN {
+        sq = "\047"; dq = "\""; bs = "\\"; sep = sprintf("%c",28); head = 1
+        vars["HOME"] = ENVIRON["HOME"]; vars["TMPDIR"] = ENVIRON["TMPDIR"]
+        vars["PWD"] = sprintf("%c",1); unknown = sprintf("%c",2)
+    }
     { input = input $0 "\n" }
     END {
         for (i=1; i<=length(input); i++) {
@@ -601,7 +629,7 @@ recursive_delete_words() {
                     }
                 } else if (c ~ /[ \t]/) word()
                 else {
-                    if ((c == "&" || c == "|") && c == nextchar) { i++; c = c c }
+                    if ((c == "&" && nextchar == "&") || (c == "|" && nextchar ~ /[|&]/)) { i++; c = c nextchar }
                     segment(c)
                     if (c == "\n") while (head <= tail) {
                         if (i >= length(input)) exit
@@ -619,24 +647,32 @@ recursive_delete_words() {
             }
             if (c == quote) { quote = ""; continue }
             if (!quote && (c == sq || c == dq)) { started = quoted = 1; quote = c; continue }
-            if (!started && c == "~" && !quote) {
-                if (nextchar ~ /[\/ \t\n;|&)]/) add(ENVIRON["HOME"],1)
-                else { add("~",1); kind = "t" }
+            if (!quote && !quoted && c == "=" && raw ~ /^[a-zA-Z_][a-zA-Z_0-9]*[+]?$/) {
+                assignment = raw
+                if (sub(/[+]$/, "", assignment)) expanded = 1
+            }
+            if (!quote && c == "~" && (!started || (assignment && raw ~ /=$/))) {
+                if (assignment) expanded = 1
+                if (nextchar ~ /[\/ \t\n;|&)]/) {
+                    if (vars["HOME"] == unknown) kind = "u"
+                    else add(vars["HOME"],1)
+                } else { add("~",1); named = 1 }
             } else if (c == "$" && quote != sq &&
                        match(rest = substr(input,i), /^\$(\{[^}]*\}|[a-zA-Z_][a-zA-Z_0-9]*|[0-9@*#?$!(-])/)) {
                 name = substr(input,i+1,RLENGTH-1); i += RLENGTH-1; raw = raw "$" name
-                gsub(/[{}]/,"",name)
-                if (name == "HOME") add(ENVIRON["HOME"],1)
-                else if (name == "TMPDIR") add(ENVIRON["TMPDIR"],1)
-                else if (name == "PWD") add(sprintf("%c",1),1)
-                else if (name == "(") {
-                    if (kind != "t") kind = "u"; depth = 1
-                    while (depth && ++i <= length(input)) depth += (substr(input,i,1) == "(") - (substr(input,i,1) == ")")
-                    if (depth) exit
-                } else if (kind != "t") kind = "u"
+                gsub(/[{}]/,"",name); expanded = 1
+                if (name in vars && vars[name] != unknown) add(vars[name],1)
+                else {
+                    kind = "u"
+                    if (name == "(") {
+                        depth = 1
+                        while (depth && ++i <= length(input)) depth += (substr(input,i,1) == "(") - (substr(input,i,1) == ")")
+                        if (depth) exit
+                    }
+                }
                 started = 1; continue
             } else if (c == "`" && quote != sq) {
-                if (kind != "t") kind = "u"
+                kind = "u"
                 while (++i <= length(input) && substr(input,i,1) != "`") if (substr(input,i,1) == bs) i++
                 if (i > length(input)) exit
             } else add(c,quote != "")
@@ -649,8 +685,8 @@ check_recursive_checkout_delete() (
     # This scanner is advisory. Return only an allow or a deliberate refusal.
     set +u  # Bash 3.2 treats empty arrays as unset.
     shopt -s nullglob
-    local IFS= cwd project repo main_root worktree path pattern kind action candidate gitdir temp home escaped
-    local scope=0 marker=$'\001' sep=$'\034'; local -a temps=() matches=() scopes=() registered=()
+    local IFS= cwd project repo main_root worktree path pattern kind action candidate temp home escaped name parent physical
+    local worker timer evidence scope=0 marker=$'\001' sep=$'\034'; local -a temps=() scopes=() registered=() literals=() globs=()
     glob_literal() {
         local value="${1//\\/\\\\}"
         value=${value//\[/\\[}; value=${value//\*/\\*}
@@ -670,7 +706,7 @@ check_recursive_checkout_delete() (
             ! [[ "${1##*/}" == aida-seat-* && ! -L "$1/.aida" && -f "$1/.aida/seat-clone.toml" && ! -L "$1/.aida/seat-clone.toml" ]]
     }
     refuse() {
-        printf 'BLOCKED: The command was not run and nothing was deleted.\nFolder: %s\n%s\n' "$1" "$2" >&2
+        printf 'BLOCKED: The command was not run and nothing was deleted.\nFolder: %s\n%s\n' "$1" "$2" >&"${refusal_fd:-2}"
         exit 2
     }
     checkout() { refuse "$1" "The folder is or contains a Git checkout: $2. For an AIDA seat, use aida worktree dismiss <path>. Otherwise, ask the user."; }
@@ -683,15 +719,48 @@ check_recursive_checkout_delete() (
         temporary "$candidate" || build_dir "${candidate%/}$missing" ||
             refuse "$1" 'The folder could not be resolved. Write the full path instead of a variable or pattern.'
     }
+    check_target() {
+        local path=$1 repo
+        while [[ "$path" != / && "$path" == */ ]]; do path=${path%/}; done
+        [[ -d "$path" && ! -L "$path" ]] || return 1
+        case ${path##*/} in
+            ""|.|..) candidate=$(physical_dir "$path") || return 1 ;;
+            *) if [[ "${path%/*}/" != "$parent" ]]; then
+                   physical=$(physical_dir "${path%/*}/") || return 1; parent=${path%/*}/
+               fi
+               candidate=${physical%/}/${path##*/} ;;
+        esac
+        for repo in "$project" "$main_root"; do
+            [[ -n "$repo" ]] && inside "$repo" "$candidate" && checkout "$candidate" "$repo"
+        done
+        temporary "$candidate" && return 1
+        for repo in "${registered[@]}"; do
+            inside "$repo" "$candidate" && ! temporary "$repo" && ! build_dir "$repo" && checkout "$candidate" "$repo"
+        done
+        build_dir "$candidate" && return 1
+        real_checkout "$candidate" && checkout "$candidate" "$candidate"
+        return 0
+    }
+    search_targets() { local pattern path candidate gitdir repo
+        for pattern in "${globs[@]}"; do
+            for path in $pattern; do check_target "$path" && literals+=("$candidate"); done
+        done
+        for candidate in "${literals[@]}"; do
+            while IFS= read -r -d "" gitdir; do
+                repo=${gitdir%/.git}
+                ! temporary "$repo" && real_checkout "$repo" && checkout "$candidate" "$repo"
+            done < <(exec find "$candidate" -maxdepth 4 -type d \( -name target -o -name node_modules -o -name .cargo -o -name .cache -o -name .git \) -prune -name .git -print0 2>/dev/null)
+        done
+    }
     cwd=$(printf '%s' "$INPUT" | __aida_json_field cwd)
-    [[ "$COMMAND${HOME-}${TMPDIR-}" != *["$marker$sep"]* ]] || return 0
+    [[ "$COMMAND${HOME-}${TMPDIR-}" != *["$marker$sep"$'\002']* ]] || return 0
     [[ "$cwd" == /* ]] && cwd=$(physical_dir "$cwd") || cwd=$PWD
     project=$(git -C "$cwd" rev-parse --show-toplevel 2>/dev/null) || project=
     while IFS= read -r -d '' worktree; do
         [[ "$worktree" == 'worktree '* ]] || continue
-        repo=$(physical_dir "${worktree#worktree }") || continue
-        if [[ -z "$main_root" ]]; then main_root=$repo
-        elif real_checkout "$repo"; then registered+=("$repo"); fi
+        repo=${worktree#worktree }
+        if [[ -z "$main_root" ]]; then main_root=$(physical_dir "$repo")
+        elif real_checkout "$repo" && repo=$(physical_dir "$repo"); then registered+=("$repo"); fi
     done < <(git -C "$cwd" worktree list --porcelain -z 2>/dev/null)
     home=$(physical_dir "${HOME:-/}") || home=${HOME:-/}
     for temp in /tmp /var/tmp; do temp=$(physical_dir "$temp") && temps+=("$temp"); done
@@ -707,7 +776,20 @@ check_recursive_checkout_delete() (
             if [[ -n "$cwd" ]]; then
                 path=${path//"$marker"/"$cwd"}
                 escaped=$(glob_literal "$cwd"); pattern=${pattern//"$marker"/"$escaped"}
-            else kind=v; fi
+            else kind=u; path=${path%%"$marker"*}; fi
+        fi
+        if [[ "$kind" == t* ]]; then
+            name=${path%%/*}; kind=${kind#t}
+            if home=$(LOGIN_NAME=${name#\~} awk -F: '$1 == ENVIRON["LOGIN_NAME"] && $6 ~ /^\// { print $6; exit }' /etc/passwd) && [[ -n "$home" ]]; then
+                path=${home%/}${path#"$name"}; escaped=$(glob_literal "${home%/}")
+                pattern=$escaped${pattern#"$(glob_literal "$name")"}; path=${path:-/}
+            else
+                if [[ "$action" == "rm" ]] && { ! build_dir "${path%%[\[?*]*}" || [[ "/$path/" == */../* ]]; }; then
+                    [[ "$kind" != u ]] || path=$pattern
+                    refuse "$path" 'The named home could not be resolved. Write the full path.'
+                fi
+                kind=u; path=
+            fi
         fi
         if [[ "$action" == cd ]]; then
             if [[ -z "$kind" && -n "$path" && "$path" != -* && ( "$path" == /* || -n "$cwd" ) ]]; then
@@ -716,35 +798,28 @@ check_recursive_checkout_delete() (
             else cwd=; fi
             continue
         fi
-        case "$kind" in v) continue ;; t) unresolved "$path"; continue ;;
-            u) [[ "$path" == /* ]] && unresolved "$path"; continue ;; esac
+        if [[ "$kind" == u ]]; then
+            [[ "$path" == /* ]] && unresolved "$path"
+            continue
+        fi
         [[ -n "$path" && ( "$path" == /* || -n "$cwd" ) ]] || continue
         if [[ "$path" != /* ]]; then path=${cwd%/}/$path; pattern=$(glob_literal "${cwd%/}")/$pattern; fi
-        matches=("$path")
-        if [[ "$kind" == [gG] ]]; then matches=($pattern)
-            if [[ ${#matches[@]} -gt 200 ]]; then [[ "$kind" == G ]] && unresolved "${path%%[\[?*]*}"; continue; fi
-        fi
-        for path in "${matches[@]}"; do
-            while [[ "$path" != / && "$path" == */ ]]; do path=${path%/}; done
-            [[ -d "$path" && ! -L "$path" ]] || continue
-            case "${path##*/}" in ''|.|..) candidate=$(physical_dir "$path") || continue ;;
-                *) candidate=$(physical_dir "${path%/*}/") || continue
-                   candidate=${candidate%/}/${path##*/} ;;
-            esac
-            temporary "$candidate" && continue
-            for repo in "$project" "$main_root" "${registered[@]}"; do
-                [[ -n "$repo" ]] && inside "$repo" "$candidate" &&
-                    { [[ "$repo" == "$project" || "$repo" == "$main_root" ]] || ! build_dir "$repo"; } &&
-                    checkout "$candidate" "$repo"
-            done
-            build_dir "$candidate" && continue
-            real_checkout "$candidate" && checkout "$candidate" "$candidate"
-            while IFS= read -r -d '' gitdir; do
-                repo=${gitdir%/.git}
-                real_checkout "$repo" && checkout "$candidate" "$repo"
-            done < <(find "$candidate" -maxdepth 4 -type d \( -name target -o -name node_modules -o -name .cargo -o -name .cache -o -name .git \) -prune -name .git -print0 2>/dev/null)
-        done
-    done < <(recursive_delete_words) || :
+        if [[ "$kind" == g ]]; then globs+=("$pattern")
+        elif check_target "$path"; then literals+=("$candidate"); fi
+    done < <(recursive_delete_words)
+
+    [[ ${#globs[@]} -gt 0 || ${#literals[@]} -gt 0 ]] || return 0
+    # Separate process groups let the watchdog stop both expansion and find.
+    evidence=$(
+        set -m
+        (set +m; refusal_fd=3; search_targets 3>&1; exit 0) & worker=$!
+        (sleep 1; kill -KILL -- "-$worker") >/dev/null 2>&1 & timer=$!
+        wait "$worker" 2>/dev/null || :
+        kill -KILL -- "-$timer" "-$worker" 2>/dev/null || :
+        wait "$timer" 2>/dev/null || :
+    )
+    [[ -z "$evidence" ]] || { printf '%s\n' "$evidence" >&2; exit 2; }
+    return 0
 )
 if [[ "$COMMAND" == *rm* ]] && grep -qE '(^|[^[:alnum:]_])rm([^[:alnum:]_]|$)' <<< "$COMMAND" &&
     BASH_ENV=/dev/null "$BASH" -n <<< "$COMMAND" 2>/dev/null && ! check_recursive_checkout_delete; then exit 2; fi
