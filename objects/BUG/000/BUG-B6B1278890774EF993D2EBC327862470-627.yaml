@@ -20,7 +20,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T17:19:03.602262278Z
-modified_at: 2026-12-08T01:01:15.616171343Z
+modified_at: 2026-12-08T01:02:15.477193497Z
 req_type: Bug
 tags:
 - area:mailbox
@@ -58,6 +58,12 @@ comments:
   content: Implementer push deeceb9235d6 declared this spec complete for its scope; Done until it lands.
   created_at: 2026-12-08T01:00:41.346590313Z
   modified_at: 2026-12-08T01:00:41.346590313Z
+  session_id: 01a2530cf000
+- id: 01a2532c-33b5-7e91-b176-0206d821ae30
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `bug-2893-empty-git-parent` at head `deeceb9235d695224f9cd939daba970b1879ff5c`.'
+  created_at: 2026-12-08T01:02:15.477190423Z
+  modified_at: 2026-12-08T01:02:15.477190423Z
   session_id: 01a2530cf000
 history:
 - id: 01a2518a-a8c2-7a21-8bbb-aca3001225a5
