@@ -21,19 +21,27 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-08T10:52:16.661987613Z
-modified_at: 2026-12-08T16:08:56.172236949Z
+modified_at: 2026-12-08T18:54:52.221957368Z
 req_type: Bug
 tags:
 - coordination
 - deferred-comment:finding-hash:02c8b96b
+- deferred-comment:finding-hash:0a29504f
 - deferred-comment:finding-hash:0dae48e7
 - deferred-comment:finding-hash:0fdea737
 - deferred-comment:finding-hash:16dea08d
 - deferred-comment:finding-hash:2f5d7256
+- deferred-comment:finding-hash:3de27a1f
 - deferred-comment:finding-hash:46a0fc8d
 - deferred-comment:finding-hash:4f5ab156
+- deferred-comment:finding-hash:53ea0205
+- deferred-comment:finding-hash:5b8571f6
+- deferred-comment:finding-hash:8353e782
 - deferred-comment:finding-hash:8edf191d
 - deferred-comment:finding-hash:a9891df6
+- deferred-comment:finding-hash:ab12cedb
+- deferred-comment:finding-hash:acfd168b
+- deferred-comment:finding-hash:b7a285af
 - deferred-comment:finding-hash:bd749a9f
 - deferred-comment:finding-hash:c3d521a0
 - deferred-comment:finding-hash:c6d44be9
@@ -384,6 +392,102 @@ comments:
   modified_at: 2026-12-08T16:08:56.172236949Z
   session_id: 01a2565e-ea6e-7fa3-8b0a-4ff5e6d59b39
   harness_version: 2.1.339 (Claude Code)
+- id: 01a25702-3132-7821-bcbc-1c539edeecca
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:5b8571f6
+
+    from-review:PR-5493
+    Reviewed sha: bac24e407e7c9e45c19d1a5cc70534cff580e64e
+
+    Deferred follow-up already open on BUG-2902, AC2. At aida-cli-lib/src/leases.rs:2995–2998, a foreign claim on another host with the same absolute checkout path as this clone is filtered out before the retained listing. Include host identity in that filter. Pinned main uses the same path-only filter.
+  created_at: 2026-12-08T18:54:51.186240305Z
+  modified_at: 2026-12-08T18:54:51.186240305Z
+  session_id: 01a256fdb5a5
+- id: 01a25702-31c5-7ea3-8a11-7301aa784ee9
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:0a29504f
+
+    from-review:PR-5493
+    Reviewed sha: bac24e407e7c9e45c19d1a5cc70534cff580e64e
+
+    Deferred follow-up already open on BUG-2902, AC2. At aida-cli-lib/src/coordination.rs:1065–1067, the generic retained diagnostic lists heartbeat and creator requirements even when both hold and worker or lease-exit evidence is missing. Report the missing proof safely. Pinned main provided no retained explanation.
+  created_at: 2026-12-08T18:54:51.333064390Z
+  modified_at: 2026-12-08T18:54:51.333064390Z
+  session_id: 01a256fdb5a5
+- id: 01a25702-3257-7c03-8101-0c7bac65d81c
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:b7a285af
+
+    from-review:PR-5493
+    Reviewed sha: bac24e407e7c9e45c19d1a5cc70534cff580e64e
+
+    Deferred follow-up already open on BUG-2902, AC3. At aida-cli-lib/src/coordination.rs:1842–1843, a configured push hub can acknowledge the removal while origin still has the claim. Require independent confirmation from origin before counting the release. Pinned main also misreports this case.
+  created_at: 2026-12-08T18:54:51.479280746Z
+  modified_at: 2026-12-08T18:54:51.479280746Z
+  session_id: 01a256fdb5a5
+- id: 01a25702-32e5-7f42-8409-8c8304513e7d
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:3de27a1f
+
+    from-review:PR-5493
+    Reviewed sha: bac24e407e7c9e45c19d1a5cc70534cff580e64e
+
+    Deferred follow-up already open on BUG-2902, AC3. At aida-cli-lib/src/coordination.rs:1799–1800, missing origin produces a successful skip and a 'changed on the store' message although no refresh occurred. Report missing origin as a configuration error. Pinned main also skips it with success.
+  created_at: 2026-12-08T18:54:51.621690775Z
+  modified_at: 2026-12-08T18:54:51.621690775Z
+  session_id: 01a256fdb5a5
+- id: 01a25702-3395-7100-be89-ec26afc0230d
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:acfd168b
+
+    from-review:PR-5493
+    Reviewed sha: bac24e407e7c9e45c19d1a5cc70534cff580e64e
+
+    Deferred follow-up already open on BUG-2902, AC3. At aida-cli-lib/src/leases.rs:3088–3114, when the first deletion's push is rejected and its rollback refuses, a later candidate may publish the first deletion as an ancestor while the summary counts only the later one. Stop subsequent publication or reconcile the origin outcomes of both deletions. Pinned main already lacked reliable failed-push accounting.
+  created_at: 2026-12-08T18:54:51.797078896Z
+  modified_at: 2026-12-08T18:54:51.797078896Z
+  session_id: 01a256fdb5a5
+- id: 01a25702-3428-7b02-bbff-757499867f1f
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:8353e782
+
+    from-review:PR-5493
+    Reviewed sha: bac24e407e7c9e45c19d1a5cc70534cff580e64e
+
+    Deferred follow-up already open on BUG-2902, AC4. At aida-cli-lib/src/leases.rs:3106–3128, an unreachable origin can be followed by deletion of an eligible local harness lease in the same invocation. Stop local cleanup on shared refresh failure if the full AC4 contract is retained. Pinned main performs the same local deletion.
+  created_at: 2026-12-08T18:54:51.944192473Z
+  modified_at: 2026-12-08T18:54:51.944192473Z
+  session_id: 01a256fdb5a5
+- id: 01a25702-34b7-7c83-a80a-736f0acecd3d
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:ab12cedb
+
+    from-review:PR-5493
+    Reviewed sha: bac24e407e7c9e45c19d1a5cc70534cff580e64e
+
+    Deferred follow-up, AC2 diagnostics. The new failed death recheck paths at aida-cli-lib/src/coordination.rs:1814–1823 return the same outcome as a changed claim record. An unchanged claim whose worker has rebound is therefore described at aida-cli-lib/src/leases.rs:3101 as 'changed on the store'. Return a distinct retain outcome so the operator sees that the holder's proof changed.
+  created_at: 2026-12-08T18:54:52.087185604Z
+  modified_at: 2026-12-08T18:54:52.087185604Z
+  session_id: 01a256fdb5a5
+- id: 01a25702-353d-70d2-a4b6-1afa0f154760
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:53ea0205
+
+    from-review:PR-5493
+    Reviewed sha: bac24e407e7c9e45c19d1a5cc70534cff580e64e
+
+    Deferred follow-up, claim identity comparison. aida-cli-lib/src/coordination.rs:1810 compares parsed Claim values and read_claim at line 1104 discards unknown TOML fields. An additive field from a newer producer can therefore change at origin while the code sees equal records. Preserve and compare the full observed record, or qualify the documentation to say known fields. Main only compared checkout and heartbeat and likewise missed this change.
+  created_at: 2026-12-08T18:54:52.221952794Z
+  modified_at: 2026-12-08T18:54:52.221952794Z
+  session_id: 01a256fdb5a5
 history:
 - id: 01a25549-c7ad-7142-bb63-d65a017963af
   author: joe
