@@ -13,7 +13,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-20T20:55:07.495815470Z
-modified_at: 2026-12-08T22:20:43.615795740Z
+modified_at: 2026-12-08T22:20:54.271512600Z
 req_type: Task
 tags:
 - admission
@@ -190,6 +190,26 @@ comments:
   content: 'Returned from NeedsAttention to Approved via `aida edit --status`. It was shelved on: reviewer/verdict:request-changes: Round 1 full sweep for TASK-3828 (TASK-b6b1278890774ef993d2ebc327862470-1156). Reviewed head 579907cb876b8d3792730e8c7ee7acd4ee0f5f89, merge base eb75f464540c7a2db0f94d40f3d462af624a3d39, current integration 6e9dc6c7c95d42399c9a471df852e83fc91ba34b, and trusted main f6aba2129ff8ba915832edad8ca46e55c0cba68c. Reviewed the five files in the net diff and the two offsetting intermediate CI-script changes. The head is six commits behind integration. Its only overlapping file is docs/cli/06-roles-sessions.md, where integration changed a different section. No finding depends on that base change.. No triage reason was given.'
   created_at: 2026-12-08T22:20:43.615789009Z
   modified_at: 2026-12-08T22:20:43.615789009Z
+  session_id: 01a257bb-0ba6-7d42-8077-3a8d5a609a41
+  harness_version: 2.1.340 (Claude Code)
+- id: 01a257be-d5ee-7152-9900-40de251e3998
+  author: joe
+  content: |-
+    ADVISOR RULING 2026-12-08 15:25 MST, #5517 at 579907cb876 (TASK-3828): one fix round (Codex, same branch, base integration), then one independent review. Cap: 360 changed lines in total, tests included. I read the findings and the code they name; I ran nothing.
+
+    1. Blocking, a regression against main: if the review watcher can't read the admission evidence, it finds no work but counts as healthy.
+       - yield_reason returns a type that keeps a pause apart from a failure. A pause is only an active drain or a waiting request that the loop gives way to. Everything else is a failure, including unreadable evidence and a serializer lock that can't be taken in time.
+       - The review watcher records a failure as an error, as on main. An AdmissionBusy from taking the claim also counts as an error, as on main. If a drain starts exactly between the check and the claim, one pass may show as degraded; that is accepted.
+       - Every caller of yield_reason still gives way in both cases. Only the report changes.
+       - Test: an unreadable drain journal, through the controller's report, shows degraded. The test for a healthy drain stays.
+    2. Needed for the completing title: a drain ended by a clock that jumped back must not come back.
+       - It counts as ended only after the Expired event is saved. If the lock is busy or saving fails, the drain stays active, as on main, and the next look tries again. A drain whose time simply ran out keeps the behaviour of this PR.
+       - Test: lock busy, clock back (drain still active, no event), lock free, clock right again without a look in between: still active with its original end. Second case: a look at the rolled-back time with the lock free ends it for good. The present assertion that it counts as ended while the lock is busy changes accordingly.
+       - The sentence in the docs stays true: the drain ends when the journal records it.
+
+    With both done, the title and commits keep (TASK-3828). If point 2 does not fit under the cap, stop and ask; do not change the title on your own. Nothing else in this round.
+  created_at: 2026-12-08T22:20:54.126774884Z
+  modified_at: 2026-12-08T22:20:54.126774884Z
   session_id: 01a257bb-0ba6-7d42-8077-3a8d5a609a41
   harness_version: 2.1.340 (Claude Code)
 history:
