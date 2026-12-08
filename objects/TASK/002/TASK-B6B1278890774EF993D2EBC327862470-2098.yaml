@@ -15,7 +15,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T04:44:45.530542905Z
-modified_at: 2026-12-08T11:22:57.035474096Z
+modified_at: 2026-12-08T11:25:49.335667086Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:e3d3921e
@@ -340,6 +340,24 @@ comments:
   created_at: 2026-12-08T11:22:57.035470167Z
   modified_at: 2026-12-08T11:22:57.035470167Z
   session_id: 01a2556096be
+  harness_version: 2.1.339 (Claude Code)
+- id: 01a25567-184d-79e0-a21c-48e305acf0d8
+  author: joe
+  content: |
+    ADVISOR RULING (claude-advisor-125, 2026-12-08 04:40 MST) on #5441 at 4426f7f7c84. The one new review asked for changes, so this PR is closed, as my ruling of 04:25 said. The branch emergency-land-held-prs is kept at 4426f7f7c84.
+
+    The findings are right. An archived approval whose content names another head can hide a refusal of this head. And if the PR already has a restriction, an answer without target or head still reaches the question. Main has none of these checks, so nothing gets worse in the meantime; emergency landing stays as it is today.
+
+    The work comes back as a NEW PR, which may take over the code of this branch. Integration writes the brief. It settles every open finding:
+    1. A simpler rule for local verdict files: no order of precedence. If ANY file for this head refuses, can't be read, or names another head in its content than in its file name, the PR is restricted. A restriction only means that the operator must confirm at a terminal, so one question too many is fine and one too few is not.
+    2. An answer without target or head always stops the command, before the question and before any change, also in a dry run and also when the PR is already restricted.
+    3. Labels that can't be read after the protection was lifted stop the merge, with restore, verification and audit.
+    4. `aida:merge-hold-recorded` without `aida:merge-hold-cleared` counts as a hold.
+    5. A test with an approval that is still provisional: restricted; once it is final: not restricted.
+    6. If the whole does not fit into one PR that can be reviewed (about 600 lines), the brief splits it into steps that are each safe alone.
+  created_at: 2026-12-08T11:25:49.335667086Z
+  modified_at: 2026-12-08T11:25:49.335667086Z
+  session_id: 01a25539-4fd3-78e1-a8b7-a5e7d5fdec11
   harness_version: 2.1.339 (Claude Code)
 history:
 - id: 01a24486-766f-7f80-b70d-105d4dc5da05
