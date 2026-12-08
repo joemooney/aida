@@ -19,7 +19,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T22:07:31.534330947Z
-modified_at: 2026-12-08T10:32:34.914759213Z
+modified_at: 2026-12-08T10:45:43.611767599Z
 req_type: Task
 tags:
 - machinery
@@ -65,6 +65,12 @@ comments:
   modified_at: 2026-12-08T10:32:34.914758983Z
   session_id: 01a255014faf
   harness_version: codex-cli 0.167.0
+- id: 01a25542-623b-7221-9f4b-7a908c470443
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `task-4340-removal-failure` at head `1df5d09995517a703e53d88678a79d4537157da7`.'
+  created_at: 2026-12-08T10:45:43.611763501Z
+  modified_at: 2026-12-08T10:45:43.611763501Z
+  session_id: 01a255014faf
 history:
 - id: 01a24d66-9b84-7530-af52-d6e475b0c2d5
   author: dirtlab
