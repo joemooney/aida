@@ -21,7 +21,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T19:44:05.519431629Z
-modified_at: 2026-12-08T09:57:21.099735580Z
+modified_at: 2026-12-08T10:06:34.889183223Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:0bf2087f
@@ -841,6 +841,14 @@ comments:
     The correction removes a timeout that was measured: 5 of 5 runs with a forced pause before, 0 of 5 after. Both fast CI jobs must be green at this head before the merge.
   created_at: 2026-12-08T09:57:21.099735580Z
   modified_at: 2026-12-08T09:57:21.099735580Z
+  session_id: 01a254ea-0add-7e42-b0dc-03aec4ecc016
+  harness_version: 2.1.339 (Claude Code)
+- id: 01a2551e-8c3f-78e3-bae9-9b0b77247d2d
+  author: joe
+  content: |
+    ADVISOR CORRECTION (2026-12-08 03:15 MST) to my note above: the last verdict recorded at d540744fcfc is an approval with the same three deferred findings. The ledger has both verdicts for this one review; its summary says "APPROVED". So this PR lands on that approval. The three findings stay open on TASK-4346.
+  created_at: 2026-12-08T10:06:34.889183223Z
+  modified_at: 2026-12-08T10:06:34.889183223Z
   session_id: 01a254ea-0add-7e42-b0dc-03aec4ecc016
   harness_version: 2.1.339 (Claude Code)
 history:
