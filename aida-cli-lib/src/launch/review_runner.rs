@@ -2877,7 +2877,7 @@ mod tests {
         assert!(e_grp.contains("group-writable") && e_grp.contains("/shared/tools"));
         assert!(e_grp.contains("mode 0o0775, uid 0, gid 50"));
 
-        let e_sticky_parent = chk("ancestor directory", "/tmp", 0, 0, 0o41777, false)
+        let e_sticky_parent = chk("ancestor directory", "/var/shared", 0, 0, 0o41777, false)
             .unwrap_err()
             .to_string();
         assert!(e_sticky_parent.contains("world-writable") && e_sticky_parent.contains("0o1777"));
@@ -2885,7 +2885,7 @@ mod tests {
         // Acceptance decisions stay identical to main.
         assert!(chk("executable", "/usr/bin/codex", 0, 0, 0o100755, false).is_ok());
         assert!(chk("executable", "/home/u/codex", 1000, 1000, 0o100775, false).is_ok());
-        assert!(chk("ancestor directory", "/tmp", 0, 0, 0o41777, true).is_ok());
+        assert!(chk("ancestor directory", "/var/shared", 0, 0, 0o41777, true).is_ok());
         assert!(chk(
             "ancestor directory",
             "/home/u/bin",
