@@ -8,7 +8,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T23:58:44.224207788Z
-modified_at: 2026-12-08T06:17:12.106342452Z
+modified_at: 2026-12-08T06:27:00.568798171Z
 req_type: Bug
 tags:
 - adoption
@@ -637,6 +637,13 @@ comments:
   content: Returned from NeedsAttention to Approved via `aida edit --status`. No triage reason was given.
   created_at: 2026-12-08T06:17:12.106334065Z
   modified_at: 2026-12-08T06:17:12.106334065Z
+  session_id: 01a25422-b691-78d0-b667-39eb7503639e
+  harness_version: 2.1.339 (Claude Code)
+- id: 01a25455-860b-7a90-be8e-1a852a6d07a3
+  author: joe
+  content: 'OPERATOR DECISION (recorded by claude-advisor-125, 2026-12-07 23:30 MST): Joe answered ''agreed as recommended'' in the advisor session to the question between the two designs. Design B it is: the operator names the gate branch of a project once in ~/.aida/config.toml, and AIDA reads that one ref as it reads origin/main today. AC1 now reads: the committed gates are read from the branch the operator named for this project, otherwise from origin/main. Without an entry nothing changes, and the refusal shows the exact line to add. Slice 2 (the setting and the label together, at most 300 lines, clean independent FLOOR review) may be written as a brief now; it comes to me for signoff and starts after slice 1 has landed on integration.'
+  created_at: 2026-12-08T06:27:00.568798171Z
+  modified_at: 2026-12-08T06:27:00.568798171Z
   session_id: 01a25422-b691-78d0-b667-39eb7503639e
   harness_version: 2.1.339 (Claude Code)
 history:
