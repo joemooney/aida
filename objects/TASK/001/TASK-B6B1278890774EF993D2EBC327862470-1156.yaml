@@ -8,12 +8,12 @@ description: |
   - admission_drain.rs:226: a drain's effective expiry is bounded relative to OBSERVATION time (a backward clock step cannot extend it past the documented maximum).
   - admission_owner.rs:740: an intent file with invalid UTF-8 (bounded, regular) follows the same stale-record policy as other malformed intents; it never blocks admission indefinitely.
   Each with a regression. Claude lane, standard review.
-status: NeedsAttention
+status: InProgress
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-20T20:55:07.495815470Z
-modified_at: 2026-12-08T23:52:16.174617126Z
+modified_at: 2026-12-08T23:52:18.799474667Z
 req_type: Task
 tags:
 - admission
@@ -302,6 +302,13 @@ comments:
   modified_at: 2026-12-08T23:52:16.174617126Z
   session_id: 01a257dd-0ceb-7ca2-8269-1319713a95fb
   harness_version: 2.1.340 (Claude Code)
+- id: 01a25812-866f-7e52-83dc-d5608c916dd1
+  author: joe
+  content: 'Returned from NeedsAttention to In Progress via `aida edit --status`. It was shelved on: reviewer/verdict:request-changes: Round 2 for TASK-3828, at c1da6e34e9ca479e2e6967cede86889c9f2f1d18. AC1 PASS. Typed intentional yields report zero refusals, preserve outstanding-work ages, and retain degradation for malformed admission evidence, serializer contention, and failures while acquiring admission. AC2 PARTIAL. The prior lock-contention regression is fixed, and a recorded rollback expiry survives clock recovery. The locked reload can still apply a timestamp captured before lock acquisition to a replacement drain created after clock recovery, cancelling the renewed pause. Trusted main and current integration preserve the replacement. AC3 PASS. The bounded reader identifies UTF-8 decoding errors specifically. Intents use the malformed-record grace policy, and symlinks, oversized files and unreadable claim receipts still refuse. AC4 PASS. The CLI guide states the 24-hour limit, five-minute tolerance and journaled expiry. The completing title and commit subjects require the rollback gap to be closed. TASK-3828 is Done, so a Refs-only landing would also need the advisor''s conditional status correction. Reviewed the six-file diff from merge base 2c4205bf953e5a425fbd14e440882120bdae7df2. The head is six commits behind integration fd4cba00434acfd9cc30401c1aead58258dddee8, whose intervening commits do not touch any of those six files. No finding depends on an intervening base change. Exact-head hosted FAST gates, compilation and Build passed. Merge-hold clearance was pending. Reviewed source and existing validation evidence only. The claim command was refused by the lane''s read-only filesystem.. No triage reason was given.'
+  created_at: 2026-12-08T23:52:18.799468009Z
+  modified_at: 2026-12-08T23:52:18.799468009Z
+  session_id: 01a257dd-0ceb-7ca2-8269-1319713a95fb
+  harness_version: 2.1.340 (Claude Code)
 history:
 - id: 01a1fabe-87ba-7a40-a129-42ec48c4fd58
   author: joe
@@ -408,6 +415,15 @@ history:
   - field_name: status
     old_value: Done
     new_value: NeedsAttention
+- id: 01a25812-866f-7e52-83dc-d554b23f8cff
+  author: joe
+  timestamp: 2026-12-08T23:52:18.799439009Z
+  session_id: 01a257dd-0ceb-7ca2-8269-1319713a95fb
+  harness_version: 2.1.340 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: NeedsAttention
+    new_value: InProgress
 execution_mode: drain
 filed_at:
   code_sha: 719aa4947d0673e6507e823e43e47b20b07422c8
@@ -418,11 +434,3 @@ filed_at:
   vendor: claude
   session: 01a1f473-15f0-78f3-a8fd-19ec8b23ecc9
   harness_version: 2.1.328 (Claude Code)
-failure_reason:
-  phase: reviewer
-  phase_index: 3
-  kind: verdict:request-changes
-  detail: Round 2 for TASK-3828, at c1da6e34e9ca479e2e6967cede86889c9f2f1d18. AC1 PASS. Typed intentional yields report zero refusals, preserve outstanding-work ages, and retain degradation for malformed admission evidence, serializer contention, and failures while acquiring admission. AC2 PARTIAL. The prior lock-contention regression is fixed, and a recorded rollback expiry survives clock recovery. The locked reload can still apply a timestamp captured before lock acquisition to a replacement drain created after clock recovery, cancelling the renewed pause. Trusted main and current integration preserve the replacement. AC3 PASS. The bounded reader identifies UTF-8 decoding errors specifically. Intents use the malformed-record grace policy, and symlinks, oversized files and unreadable claim receipts still refuse. AC4 PASS. The CLI guide states the 24-hour limit, five-minute tolerance and journaled expiry. The completing title and commit subjects require the rollback gap to be closed. TASK-3828 is Done, so a Refs-only landing would also need the advisor's conditional status correction. Reviewed the six-file diff from merge base 2c4205bf953e5a425fbd14e440882120bdae7df2. The head is six commits behind integration fd4cba00434acfd9cc30401c1aead58258dddee8, whose intervening commits do not touch any of those six files. No finding depends on an intervening base change. Exact-head hosted FAST gates, compilation and Build passed. Merge-hold clearance was pending. Reviewed source and existing validation evidence only. The claim command was refused by the lane's read-only filesystem.
-  recovery_hint: address the review findings, move TASK-3828 back to In Progress, and clear the PR hold only after approval
-  shelved_by: advisor
-  shelved_at: 2026-12-08T23:51:23.552237819Z
