@@ -506,8 +506,12 @@ so remote-tracking refs are refreshed). For a PR that depends on an active manda
 the check evaluates the same coverage rules in memory and reports the reason
 for any refusal. `--json`
 prints `{base, eligible, prs: [{pr, eligible, head, gate, reason, remedy,
-evidence}]}`. The exit status is 0 only when every PR is eligible. Failed reads
-make a PR ineligible and generally report `"evidence": "unavailable"`. When the
+evidence}]}`. For one eligible PR named by number, text and the optional JSON
+`train_ci` object show the configured mode and both skip decisions before
+train regeneration, for information only. A failed display read gives two
+`unknown` answers and preserves eligibility and exit status. The exit status
+is 0 only when every PR is eligible. Failed eligibility reads make a PR
+ineligible and generally report `"evidence": "unavailable"`. When the
 human-gate config cannot be read during mandate admission or before checking
 the stack, the affected PRs report `"evidence": "unknown"` and `"eligible": false`.
 Clients should treat those PRs as ineligible and retry the check later, once the
