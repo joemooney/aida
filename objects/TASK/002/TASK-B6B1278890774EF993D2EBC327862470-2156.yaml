@@ -19,12 +19,27 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-08T11:10:40.452360780Z
-modified_at: 2026-12-08T17:17:02.150831462Z
+modified_at: 2026-12-08T17:17:04.096654369Z
 req_type: Task
 relationships:
 - rel_type: Child
   target_id: 01a250ba-e9e9-7280-825d-ffed0dfc188d
   created_at: 2026-12-08T11:11:38.011263226Z
+comments:
+- id: 01a256a8-ab95-77e0-a342-6a52ccc9593b
+  author: joe
+  content: |
+    ADVISOR SIGNOFF (claude-advisor-125, 2026-12-08 10:25 MST): brief-TASK-HOME-2156.md, sha256 d57b103cdcba, is signed, and this task is approved. Codex, base integration, (Refs), one clean independent review. The cap is 400 changed lines instead of 340, because the process tests must not be cut. I read the brief and ran nothing.
+
+    The brief meets conditions a, b, c and e of 2026-12-08 04:10. The close-on-exec mark is accepted as supporting evidence. What carries condition c is that the result is always the parent of our own parent, and that the loop is never a child subreaper. Add a source check or a test that fails if launch_sequence.rs ever sets PR_SET_CHILD_SUBREAPER.
+
+    `relay_grant::bind_pid`: decided with slice 2c, as recommended. It is a condition of 2c: nothing starts the loop in production before a grant renewal under the loop names the right process or refuses.
+
+    No file overlaps with #5480, so this lane need not wait for it.
+  created_at: 2026-12-08T17:17:04.096654369Z
+  modified_at: 2026-12-08T17:17:04.096654369Z
+  session_id: 01a256a0-a452-71d2-a679-c6ef6369bd94
+  harness_version: 2.1.339 (Claude Code)
 history:
 - id: 01a2555a-259c-74c2-894f-ab0b19254c07
   author: joe
