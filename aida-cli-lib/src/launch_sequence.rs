@@ -358,13 +358,14 @@ sleep 1 </dev/null >/dev/null 2>&1 & wait
 exit 3
 """, 17, s.SIGINT, pid_only=True)
 count_int = """
-import signal, sys, time
-received = []
-signal.signal(signal.SIGINT, lambda *_: received.append(1))
+import signal, sys
+ctrl_c = [signal.SIGINT]
+signal.pthread_sigmask(signal.SIG_BLOCK, ctrl_c)
 print('READY', file=sys.stderr, flush=True)
-time.sleep(.5)
-assert len(received) == 1, received
-"""
+first = signal.sigtimedwait(ctrl_c, GUARD)
+assert first and first.si_code > 0, first # From the terminal, not from kill.
+assert signal.sigtimedwait(ctrl_c, .5) is None
+""".replace('GUARD', str(guard))
 regression('one terminal Ctrl-C', 'exec python3 -c ' + shlex.quote(count_int), 0, -s.SIGINT)
 for sig in (s.SIGKILL, s.SIGTERM):
     regression(f'report then {sig.name}',
