@@ -23,7 +23,7 @@ priority: High
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-07T06:04:57.479698256Z
-modified_at: 2026-12-08T23:33:42.425808316Z
+modified_at: 2026-12-08T23:38:59.481296823Z
 req_type: Story
 tags:
 - area:review-workbench
@@ -1011,6 +1011,35 @@ comments:
   created_at: 2026-12-08T23:33:42.425804453Z
   modified_at: 2026-12-08T23:33:42.425804453Z
   session_id: 01a257fda99a
+- id: 01a25806-55b0-70b1-8538-860022c8f73f
+  author: joe
+  content: |-
+    ADVISOR RULING 2026-12-08 16:45 MST, #5523 at 84361a0e6b1 (STORY-HOME-924 PR 2b-1): one fix round, then one independent review, which must be clean. I read the verdict, your diff of review_hub.rs and sync_review_ref on main; I ran nothing.
+
+    All four blocking findings are right. They have one cause: the ordinary sync no longer writes the local ref before the push. Part of that came from my signed scope, so points 1 to 3 replace it where they differ.
+
+    1. Each attempt works in two steps.
+       a. The saved part, exactly as on main: read the remote ref and the local ref again, build the union plus extra_files, and update the local ref BEFORE the push. With no line-comment batch, push the ref as on main. So `aida review sync` and a Workbench review do the same as today, also when the push fails.
+       b. Only if there is a line-comment batch: build one more commit on top that adds it, ask can_push, and push that commit to the ref. The local ref moves to it only after the push worked, with the expected old value (update-ref <ref> <new> <old>). If another process moved the local ref meanwhile, or the ref is locked, leave it alone and report success with a warning: the remote has the batch, and the next sync brings it in. Never overwrite the ref.
+       A rejected batch is never reused: the next attempt decides again what is unpublished.
+    2. can_push is asked at the start of each attempt, before the local ref changes, and again directly before the push. After a no, nothing is published and the local ref has no new line comments. It may already contain the union with the remote; that replaces "the local ref is as before".
+    3. list_ref_blobs goes back to main's version. The rule "only mode 100644 counts as a batch" is withdrawn: main's union writes every file with that mode anyway, and a batch is only parsed as text, never followed or run.
+
+    Tests, each failing without its point:
+    - The remote refuses the push: the generated SARIF is in the local ref afterwards, as on main.
+    - Another process adds an entry to the local ref between two attempts: the entry is in both refs at the end.
+    - The local ref moves between the push and its update: success with a warning, and the entry of the other process is still there.
+    - A JSONL file with mode 100755 below line-comments/ is still in the tree after a sync.
+    - can_push says yes, then no, with pull and push on: nothing is published, no batch in the local ref.
+    - The hook before the push belongs to the one call under test, not to the whole process, and the "too large" case uses valid JSONL.
+
+    Not in this round, as notes for 2b-2: a Git wrapper whose child keeps the pipe open after the timeout; a missing final newline of the batch output; the limit of 256 batches or 2 MiB should count the new batch and warn the user; a batch path that already exists gets a new name. 2b-2 fixes these before the page uses the code.
+
+    Limit: at most 540 changed lines against main, tests included. Files as before. One commit with (Refs STORY-HOME-924); update the PR text. If it does not fit, stop and write to me. 936 PR B may go on meanwhile.
+  created_at: 2026-12-08T23:38:59.481296823Z
+  modified_at: 2026-12-08T23:38:59.481296823Z
+  session_id: 01a257dd-0ceb-7ca2-8269-1319713a95fb
+  harness_version: 2.1.340 (Claude Code)
 history:
 - id: 01a25048-1017-7182-a4a6-48e7c6eb0216
   author: joe
