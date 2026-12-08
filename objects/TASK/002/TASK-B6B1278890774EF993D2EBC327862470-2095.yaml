@@ -15,7 +15,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T04:34:50.446214143Z
-modified_at: 2026-12-08T14:17:48.619412603Z
+modified_at: 2026-12-08T16:35:29.354507102Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:5b6ee406
@@ -623,6 +623,16 @@ comments:
   created_at: 2026-12-08T14:17:48.619412603Z
   modified_at: 2026-12-08T14:17:48.619412603Z
   session_id: 01a2557f-3c07-7443-ba2d-4ab7161c0eb3
+  harness_version: 2.1.339 (Claude Code)
+- id: 01a25682-9a9e-7af3-929c-3358ac3a6401
+  author: joe
+  content: |-
+    ADVISOR SIGNOFF for TASK-4264 A2, 2026-12-08 09:40 MST: brief-TASK-4264-A2.md, sha256 c83db8a90386, is approved with one change: at most 340 changed lines for the whole PR instead of 260, so that no listed test is left out. This replaces the number in the brief and in the signoff of 2026-12-07 18:05. If it still does not fit, the lane stops and reports the size, as the brief says.
+    The three points beyond the sketch are approved: Drain keeps main's result when a request may have been sent; Release stops at the start when the base can't be read or is empty; an empty base at the merge counts as unavailable, also for Ship and the train. For the train this means that an empty base is handled exactly as a failed read is today; its own code does not change.
+    Codex, fresh branch task-4264-a2-callers, base main. The PR gets a merge hold when it opens, then one clean independent review, then full CI.
+  created_at: 2026-12-08T16:35:29.354507102Z
+  modified_at: 2026-12-08T16:35:29.354507102Z
+  session_id: 01a2565e-ea6e-7fa3-8b0a-4ff5e6d59b39
   harness_version: 2.1.339 (Claude Code)
 history:
 - id: 01a2447e-9865-7090-b390-04a207be7c6f
