@@ -278,11 +278,6 @@ pub(crate) fn step(root: &Path, local: &LandingPolicy, ports: &mut impl ReportPo
         );
         Ok(())
     };
-    let persist_report_state = |state: &ReportState, changed: bool| {
-        changed
-            .then(|| write_state_file(&land, STATE, state))
-            .unwrap_or(Ok(()))
-    };
     let new_episode = state.episode != active;
     let previous = std::mem::replace(&mut state.episode, active);
     if let Some((red, opened)) = previous.filter(|_| new_episode) {
@@ -296,11 +291,9 @@ pub(crate) fn step(root: &Path, local: &LandingPolicy, ports: &mut impl ReportPo
                     .rfind(|e| e.event == "red_end" && e.red_sha == red)
                     .context("missing red_end")
             });
-            if ended.as_ref().is_ok_and(|e| e.sha.is_some()) {
-                check_budget(ports, 1)?;
-            }
             let proof = ended.and_then(|e| {
                 if let Some(sha) = e.sha.as_deref() {
+                    check_budget(ports, 1)?;
                     let names = &policy.ci_gated_checks;
                     let ci = ports.checks(sha, names)?;
                     let latest = latest_per_name(&ci.checks);
@@ -321,7 +314,9 @@ pub(crate) fn step(root: &Path, local: &LandingPolicy, ports: &mut impl ReportPo
                 }
                 Ok(e.at)
             });
-            persist_report_state(&state, proof.is_err() && state.episode.is_some())?;
+            if proof.is_err() && state.episode.is_some() {
+                write_state_file(&land, STATE, &state)?;
+            }
             let ended = proof?;
             cleared.reason = Some(
                 match events
@@ -345,10 +340,13 @@ pub(crate) fn step(root: &Path, local: &LandingPolicy, ports: &mut impl ReportPo
     let Some(episode) = watch.episode.as_ref() else {
         return Ok(());
     };
+    if new_episode {
+        write_state_file(&land, STATE, &state)?;
+    }
     let red = &episode.red_sha;
     let key = format!("fix-item-due-{red}");
     if events.iter().any(|e| e.id == key) {
-        return persist_report_state(&state, new_episode);
+        return Ok(());
     }
     let commits = ports.history(&tip)?;
     ensure!(
@@ -373,14 +371,19 @@ pub(crate) fn step(root: &Path, local: &LandingPolicy, ports: &mut impl ReportPo
     check_budget(ports, 2 * commits.len())?;
     let (readings, repeat) = inspect(ports, commits, &policy.ci_gated_checks, episode)?;
     if readings.iter().any(|r| r.kind == ResultKind::Green) {
-        let reset = state.wait.take().is_some();
-        return persist_report_state(&state, reset || new_episode);
+        if state.wait.take().is_some() {
+            write_state_file(&land, STATE, &state)?;
+        }
+        return Ok(());
     }
     let Some(repeat) = repeat else {
-        return persist_report_state(&state, new_episode);
+        return Ok(());
     };
-    let new_wait = state.wait.is_none();
-    let (_, since) = state.wait.get_or_insert((tip.clone(), now));
+    if state.wait.is_none() {
+        state.wait = Some((tip.clone(), now));
+        write_state_file(&land, STATE, &state)?;
+    }
+    let (_, since) = state.wait.as_ref().context("missing report wait")?;
     if readings
         .iter()
         .rev()
@@ -388,7 +391,7 @@ pub(crate) fn step(root: &Path, local: &LandingPolicy, ports: &mut impl ReportPo
         .is_none_or(|r| r.kind != ResultKind::Red)
         || (readings[pin].kind == ResultKind::Pending && now - *since < Duration::minutes(60))
     {
-        return persist_report_state(&state, new_wait);
+        return Ok(());
     }
 
     let fresh = inspect(ports, commits, &policy.ci_gated_checks, episode)?;
@@ -397,7 +400,6 @@ pub(crate) fn step(root: &Path, local: &LandingPolicy, ports: &mut impl ReportPo
         "deciding CI evidence changed"
     );
     verify(ports)?;
-    persist_report_state(&state, new_wait)?;
     let mut due = event(now, "fix_item_due", red);
     due.id = key;
     due.sha = Some(repeat.0);
