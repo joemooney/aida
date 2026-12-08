@@ -21,11 +21,13 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T19:44:05.519431629Z
-modified_at: 2026-12-08T18:54:21.348477372Z
+modified_at: 2026-12-08T20:48:23.946801930Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:0bf2087f
+- deferred-comment:finding-hash:0fa27351
 - deferred-comment:finding-hash:33022d41
+- deferred-comment:finding-hash:34f4d3ad
 - deferred-comment:finding-hash:36a02c76
 - deferred-comment:finding-hash:36e15833
 - deferred-comment:finding-hash:52e94837
@@ -34,6 +36,7 @@ tags:
 - deferred-comment:finding-hash:6e71335e
 - deferred-comment:finding-hash:708d7819
 - deferred-comment:finding-hash:7f3c28f7
+- deferred-comment:finding-hash:89b2587a
 - deferred-comment:finding-hash:9d994fe6
 - deferred-comment:finding-hash:a1b6fa49
 - deferred-comment:finding-hash:ba515fa7
@@ -984,6 +987,42 @@ comments:
   modified_at: 2026-12-08T18:54:21.348477372Z
   session_id: 01a256a0-a452-71d2-a679-c6ef6369bd94
   harness_version: 2.1.339 (Claude Code)
+- id: 01a2576a-2467-7c33-8f79-e7c94ea4654f
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:0fa27351
+
+    from-review:PR-5492
+    Reviewed sha: 85cbf1d4a778db7657cdaa503af26a5451cdfe7a
+
+    F2. The advisor requires comparison with 'the lock files it holds itself, serve.lock AND watch.lock (device and inode).' Start a lasting watcher, retain an inode through a hard link at a session's thread.lock, then rename the top-level lock to a backup name and replace it with a fresh file before the pass. The descriptor in WatchLock still holds the original inode (:562–566, :589–596). The new path lookup at :440–449 sees the replacement, misses the alias, and the blocking flock at :452 stalls all subsequent rows. Expected a skipped row and a continuing pass. Main 297174106cedf495760e300e2ebd725a2da2316e and merge base 7817aa206aab already have the watch.lock variant, so this is a deferred gap in the claimed fix. Compare against metadata from the held descriptors.
+  created_at: 2026-12-08T20:48:23.655686190Z
+  modified_at: 2026-12-08T20:48:23.655686190Z
+  session_id: 01a257679c8e
+- id: 01a2576a-24f6-77c0-8ac5-e2e10fa15bf5
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:89b2587a
+
+    from-review:PR-5492
+    Reviewed sha: 85cbf1d4a778db7657cdaa503af26a5451cdfe7a
+
+    F3. The linked-row fixture at mailbox_wake_run_tests.rs:332–364 runs one production pass with a deadline and verifies a tick for the healthy row. It seeds no mail, observes no queue submission, and relies on unspecified registry-directory order. It can pass with the healthy row processed before the refused row, so it does not prove the advisor's requested delivery continues after the skip. Seed an unread message for the healthy row, observe its delivery, and make the refused row precede the healthy one in the exercised pass. Deferred coverage follow-up.
+  created_at: 2026-12-08T20:48:23.798725883Z
+  modified_at: 2026-12-08T20:48:23.798725883Z
+  session_id: 01a257679c8e
+- id: 01a2576a-258a-78f0-b57f-62d0c561ca4c
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:34f4d3ad
+
+    from-review:PR-5492
+    Reviewed sha: 85cbf1d4a778db7657cdaa503af26a5451cdfe7a
+
+    F4. The change at mailbox_wake_run.rs:589–596 removes the opened-file regular-file guard along with the link-count guard. For example, on Linux a FIFO at serve.lock can be opened read/write and flocked, so start_serving can succeed while watcher_running (:1064–1068) will always refuse that file. The merge base 7817aa206aab rejects it on startup. Main 297174106cedf495760e300e2ebd725a2da2316e uses watch.lock for the probe and ignores serve.lock, so this is a deferred follow-up to retain a clear startup diagnostic for invalid file types. Permit extra hard links only on regular files.
+  created_at: 2026-12-08T20:48:23.946797486Z
+  modified_at: 2026-12-08T20:48:23.946797486Z
+  session_id: 01a257679c8e
 history:
 - id: 01a2520a-4bc9-7cc0-80ed-769fcabd94b7
   author: joe
