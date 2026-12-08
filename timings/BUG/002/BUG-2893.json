@@ -1,0 +1,44 @@
+{
+  "schema_version": 1,
+  "spec": "BUG-2893",
+  "publishes": [
+    {
+      "at": "2026-12-08T01:41:17.144098134Z",
+      "closed_by": "auto-bump"
+    }
+  ],
+  "events": [
+    {
+      "ts": "2026-12-08T01:10:47.809278916Z",
+      "spec": "BUG-2893",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 5404,
+        "verdict": "CHANGES REQUESTED",
+        "reviewed_sha": "deeceb9235d695224f9cd939daba970b1879ff5c"
+      }
+    },
+    {
+      "ts": "2026-12-08T01:11:01.013841073Z",
+      "spec": "BUG-2893",
+      "kind": {
+        "event": "SpecShelved",
+        "phase": "reviewer",
+        "kind": "verdict:request-changes",
+        "detail": "Round 1 reviewed the full landed tree 787253da0b4f112b1cac366483b6d53ba362a59d against pinned protected base e479b63cc06e7e75aece55e5b8e2cd5473273480. The landed tree matches original head deeceb9235d695224f9cd939daba970b1879ff5c.\nBUG-b6b1278890774ef993d2ebc327862470-627.AC1 verified by cargo test --profile agent -p aida-core --lib -- bug2893_empty_git_parent_preserves_local_mailbox and the implementer's PR evidence showing the original resolver failing and the patched resolver reading the fixture message.\nBUG-b6b1278890774ef993d2ebc327862470-627.AC2 unverified. The implementer's passing cargo test -p aida-core bug2893_git_ancestors_still_refuse_local_mailbox fixture and reported UID 1000 run cover stable entries. Source inspection shows the symlink refusal can fail if the entry changes between metadata lookup and iteration.\nRequest changes for the parent .git symlink refusal and completing trailer. Follow-ups cover criterion trace markers and the local-only ACK fixture skip.\nCI pending at review time. FAST gates and merge-hold-gate passed, FAST compile was running, and FULL runtime shards were skipped. Focused runtime results were reported by the implementer. This review used source and existing evidence.",
+        "recovery_hint": "address the review findings, move BUG-2893 back to In Progress, and clear the PR hold only after approval"
+      }
+    },
+    {
+      "ts": "2026-12-08T01:41:16.793524874Z",
+      "spec": "BUG-2893",
+      "kind": {
+        "event": "SpecCompleted",
+        "commit": "3100553335119b42e112aa418b1a18c296f2e5c7",
+        "pr": 5404,
+        "closed_by": "auto-bump"
+      }
+    }
+  ]
+}
