@@ -15,7 +15,7 @@ priority: Medium
 owner: codex-implementer-777
 feature: Uncategorized
 created_at: 2026-12-06T16:26:26.892923936Z
-modified_at: 2026-12-08T18:42:23.939486105Z
+modified_at: 2026-12-08T18:43:21.175421988Z
 req_type: Task
 tags:
 - review-engine
@@ -331,6 +331,16 @@ comments:
     Claude Challenger batch 49 returned malformed verdict JSON. AIDA retained 205 findings in the anchored findings list and preserved 79 more as unchecked. The recovered build exposes no Challenger-only resume, and the rejected model reply is unavailable for recovery. The sibling follow-up is conditional on the Challenger remaining available in this build. The fourth case was therefore excluded from strict scoring. The archived three-case score remains the paired result for this configuration.
   created_at: 2026-12-08T18:42:23.939486105Z
   modified_at: 2026-12-08T18:42:23.939486105Z
+- id: 01a256f7-aa71-7c40-bb72-f656fe96ac98
+  author: joe
+  content: |-
+    ## Strict ReviewBench paired replay scores
+
+    Three matching PRs completed strict scoring with openai-codex/gpt-6.2-sol. Baseline → showcase settings: High grounded F1 58.8% → 58.8%, High+Medium grounded F1 66.7% → 63.8%, High unmatched false positives 1 → 4, and overall augmented precision 90.6% → 90.2%. High grounded precision was 100% in both. The fourth PR timed out at 30 minutes and produced an incomplete review on retry after 46m32s. Claude Challenger batch 49 returned malformed verdict JSON, leaving 79 findings unchecked. The fourth case has no strict score.
+
+    Full settings, provenance, logs, source-pinned executable, trusted indexes and hashed score artifacts are in .aida/benchmarks/reviewbench-2026-12-08/showcase-replay/run-record.md and its adjacent files.
+  created_at: 2026-12-08T18:43:21.175421988Z
+  modified_at: 2026-12-08T18:43:21.175421988Z
 history:
 - id: 01a24c6b-2665-75e2-a1ad-1496373a1049
   author: joe
