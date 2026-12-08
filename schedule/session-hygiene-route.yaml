@@ -5,3 +5,9 @@ last_by:
   session: 01a2565e-ea6e-7fa3-8b0a-4ff5e6d59b39
   vendor: claude
 result: done
+due_since: 2026-12-08T17:46:15.481249104Z
+due_reason: on CronJobFailed:session-hygiene
+due_failure:
+  trip_id: session-hygiene@2026-12-08T17:33:45.587796227Z
+  job: session-hygiene
+  error: 'exit 124: timed out: session hygiene did not complete within 300s (killed)'
