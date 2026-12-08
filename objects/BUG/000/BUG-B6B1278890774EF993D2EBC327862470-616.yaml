@@ -23,7 +23,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T16:20:35.686266103Z
-modified_at: 2026-12-08T06:59:05.050363697Z
+modified_at: 2026-12-08T07:34:30.841168892Z
 req_type: Bug
 tags:
 - night-shift
@@ -1151,6 +1151,26 @@ comments:
     B3 does not start before B2 is on main and the runs were measured again.
   created_at: 2026-12-08T06:47:56.250369710Z
   modified_at: 2026-12-08T06:47:56.250369710Z
+- id: 01a25493-5321-79a1-b55f-4f528dab61e0
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD edba0da2b39146b6451e1505bc1c620ec54d4a81 and the native working diff. The merge-base diff has no seat commits. The working diff has 320 changed lines and SHA-256 d65dea8c97189c06cafd05f7e8074c2ef40288a8fe46c4274870c16a93f33f52. There are no untracked additions. This review covers B2 under the signed brief.
+
+    - AC1: [evidence: behavioral-test] The comparison in aida-cli-lib/src/gate/review_verdict.rs:3507 requires matching launch, reviewed head, summary, verdict, ordered findings, details, and needs. The comparison table exercises each individual mismatch, a pending sweep, and the two allowed policy additions.
+    - AC2: [evidence: behavioral-test] aida-cli-lib/src/review_draft.rs:289 pins the directories and reads a bounded, singly linked regular draft through the opened file. The real-ledger fixture exercises no ledger, invalid ledger, a ledger inside the review checkout, bad draft content, wrong change, links, and two drafts with one recorded.
+    - AC3: [evidence: behavioral-test] aida-cli-lib/src/session_reap.rs:1300 checks the current draft at teardown. The fixture replaces the draft after scanning and verifies the review checkout stays. It also verifies that a PR ledger cannot satisfy an MR with the same number. The exit and repickup call sites retain the existing branch, liveness, dirt, hold, and teardown checks.
+    - AC4: [evidence: behavioral-test] aida-cli-lib/src/tests/bug_home_024_finished_lease_tests.rs:326 scans two review sessions and then runs the real reap. On baseline edba0da2b3 the dry run classified the unrecorded fixture as reapable and the real run skipped it. The regression requires the scan and reap to agree.
+    - AC5: [evidence: behavioral-test] aida-cli-lib/src/shift.rs:3559 renders the short session ID, change, and reason for each known terminal review kept in the pass. The fixture asserts the report contains the retained session and its draft reason.
+
+    Deep pass covered PR/MR key normalization, exact JSON field comparisons, zero/one/multiple drafts, links, replacement after scan, and failures in the checked ledger read. Missing or refused evidence preserves the checkout. The review concerned the native patch. Clean independent review is required at the published head. B3 awaits B2 on main and a new iMac measurement.
+
+    Validation at this review. Formatting and whitespace checks passed. Structural guards passed 7 tests. The ratchet set matches 371 tests. The CI guard suite passed 56 tests, and the gate-path and command-registry run passed 75 tests. FAST passed all 48 gates. The launcher is running the focused behavioral and compatibility tests in job j20261208T071015888-2-0. The native publication declaration remains pending on that result.
+  created_at: 2026-12-08T07:34:30.841168892Z
+  modified_at: 2026-12-08T07:34:30.841168892Z
+  session_id: 01a25471d16e
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a24c2d-cba1-7793-9d60-63807a6b38c8
   author: joe
