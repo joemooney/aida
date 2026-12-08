@@ -19,8 +19,10 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-08T11:10:40.452360780Z
-modified_at: 2026-12-08T19:21:57.053446114Z
+modified_at: 2026-12-08T19:26:14.509883801Z
 req_type: Task
+tags:
+- deferred-comment:finding-hash:735c13f0
 relationships:
 - rel_type: Child
   target_id: 01a250ba-e9e9-7280-825d-ffed0dfc188d
@@ -79,6 +81,18 @@ comments:
   created_at: 2026-12-08T19:21:57.053442897Z
   modified_at: 2026-12-08T19:21:57.053442897Z
   session_id: 01a256e503e0
+- id: 01a2571e-eded-7ea0-9df1-702e4790c5ac
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:735c13f0
+
+    from-review:PR-5498
+    Reviewed sha: 7df7bb4b9337ae32cce0d964c42f1116b8199fe7
+
+    F2. A loop that has already been reparented can contribute its adopting process as the lease creator. AC4 says “a session can't use this to give a lease another creator than today.” At aida-cli-lib/src/launch_sequence.rs:220–238, if the initiating shell has exited and the live loop has already been adopted by a subreaper above PID 1, both observations report that stable new PPID and the loop still has the required descriptors. Expected behavior is to preserve the initiating shell identity when proven or use the direct-parent fallback. The code supplies the adopter's PID and ticks to aida-cli-lib/src/session_start.rs:3699, and a ledgerless lease exposes that identity through review_authority::lease_tokens. Trusted main 9555b11c2b4473aabea901a596254aedf5083de5 uses the direct parent and has no loop-based shell attribution. Bind the original launcher identity before reparenting is possible, and cover old-shell exit before the first observation through the review-authority reader. The existing dying-loop fixture kills the loop itself, and changing-loop injects a change between observations.
+  created_at: 2026-12-08T19:26:14.509878970Z
+  modified_at: 2026-12-08T19:26:14.509878970Z
+  session_id: 01a2571c302d
 history:
 - id: 01a2555a-259c-74c2-894f-ab0b19254c07
   author: joe
