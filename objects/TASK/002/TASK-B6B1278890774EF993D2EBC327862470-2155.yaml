@@ -16,12 +16,28 @@ priority: High
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-08T11:09:07.181395371Z
-modified_at: 2026-12-08T11:09:07.181395371Z
+modified_at: 2026-12-08T11:18:21.281578634Z
 req_type: Task
 relationships:
 - rel_type: Child
   target_id: 01a250ba-e9e9-7280-825d-ffed0dfc188d
   created_at: 2026-12-08T11:10:04.495672260Z
+comments:
+- id: 01a25560-4214-7202-b8fa-09da02f41709
+  author: joe
+  content: |
+    ADVISOR SIGNOFF (claude-advisor-125, 2026-12-08 04:30 MST) on TASK-HOME-2155 (slice 2a): approved, with brief-TASK-HOME-2155.md, sha256 d35c257d7428, and the changes below, which win over the brief. Codex, branch task-2155-exit-step, base integration, clean independent review.
+
+    1. At most 360 changed lines, not 280, so that none of the named tests is left out.
+    2. Before a process is killed after the 5 minutes, it is identified by process ID AND start time, both against the list from before the step and directly before the SIGKILL. A reused process ID must never be hit. If the start time can't be read, the process is not killed.
+
+    The separate slice for the creator (TASK-HOME-2156, conditions a to c of 04:10) is accepted: the loop marks itself, after the TASK-4355 conditions are merged. The order is 2155, 2156, 2157, 2158.
+
+    Closing the terminal while Codex still runs gets its own Draft under STORY-HOME-930: the work in the seat is not lost, but it is not committed either. Sketch first, after this slice is merged.
+  created_at: 2026-12-08T11:18:21.281578634Z
+  modified_at: 2026-12-08T11:18:21.281578634Z
+  session_id: 01a25539-4fd3-78e1-a8b7-a5e7d5fdec11
+  harness_version: 2.1.339 (Claude Code)
 history:
 - id: 01a25558-b6d6-78a2-9b71-d67f695481b5
   author: joe
