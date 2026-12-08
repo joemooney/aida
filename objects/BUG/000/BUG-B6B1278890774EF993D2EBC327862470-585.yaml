@@ -19,7 +19,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T11:34:22.028748274Z
-modified_at: 2026-12-08T04:20:56.051526283Z
+modified_at: 2026-12-08T04:40:12.351370647Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:a4769ecb
@@ -354,6 +354,26 @@ comments:
   modified_at: 2026-12-08T03:11:20.139435381Z
   session_id: 01a25372-48bb-7143-a737-3e2f382ed60e
   harness_version: 2.1.339 (Claude Code)
+- id: 01a253f3-bd93-7720-a8d0-9017d591e357
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: 389c968575fa342f1a3b6410774e8dda493b0bf1. Compared the committed merge-base diff against origin/main (7031031ceb1f61e5e8d9e9abc945ddb69cb61cc4) and reviewed the separate uncommitted native-seat diff (SHA-256 27f4336c83ecd2214be47d72a8e5c8be3f858a8e3ea9035755866c2c4d6a597d). No untracked additions. Round 3 changes 116 lines (105 added, 11 removed).
+
+    AC1: [evidence: behavioral-test] The ended-overlay fixture at aida-cli-lib/src/tests/bug_1675_disk_headroom_light_tests.rs:401 exercises report eligibility under an injected cwd denial with a matching clear mount table and mode-000 scratch. The owner-unknown fixture at line 477 ages the overlay past the grace period and checks that the report cites the cwd denial.
+
+    AC2: [evidence: behavioral-test] The same fixture exercises apply's removal path and scheduled disk-floor reclaim with disposable overlays. Both retain the owner-unknown overlay. The ended overlay is removed when the evidence clears, and the symlink target's permissions are checked. At aida-core/src/worktree_holders.rs:980, injected fd-listing and fd-link denials both refuse with private or missing evidence, clear with matching evidence, and refuse through the ordinary strict cache entry point.
+
+    The adversarial review covered the deletion boundary. aida-cli-lib/src/worktree_lifecycle_gc.rs:1021 selects the mount exception only after the existing recognized lease-ID and absence checks. The removal path at line 1235 reloads ownership, recomputes the verdict, and checks directory identity before teardown. The recognized lease file is checked again after holder and mount inspection. Main's global mount scan remains in both ownership paths. Mount identities are compared on complete rows, decoded mountpoints use component boundaries, duplicate mount IDs refuse, and an empty, unavailable, torn or private inventory supplies no clearance. The strict path has no mount callback that can clear a denial. An eligible row is still required for both apply and scheduled reclaim. The host apply authority check remains in place. The FD cap and fd directory-iteration errors still refuse without using the exception. No existing test was removed, weakened, or ignored in this round.
+
+    The accepted limit applies to ended lanes: an uninspectable process could hold an open file or cwd directly in the overlay without a mount. Independent review and full CI are pending at the successor head. Product will check the dell1 dry run after landing and before the first live apply.
+
+    Executed validation passed 17 holder tests, 47 CLI lifecycle and disk tests, and 56 CI guard tests. Formatting, the 371-test ratchet inventory, and seven structural guard tests passed. The gate-path and command-registry job and the final fast gate are still running or queued.
+  created_at: 2026-12-08T04:40:12.351370647Z
+  modified_at: 2026-12-08T04:40:12.351370647Z
+  session_id: 01a253e1e619
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a251f3-c21d-7123-9770-3e93e569994c
   author: joe
