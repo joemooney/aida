@@ -21,7 +21,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T19:44:05.519431629Z
-modified_at: 2026-12-08T07:52:49.335095272Z
+modified_at: 2026-12-08T08:11:55.380822418Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:36a02c76
@@ -670,6 +670,65 @@ comments:
   modified_at: 2026-12-08T07:38:10.720602340Z
   session_id: 01a25461-65bb-7693-9f77-73f2401b6024
   harness_version: 2.1.339 (Claude Code)
+- id: 01a254b5-92c8-7903-a67c-d3b819f3c124
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD c3d46b2282d772febebffb06247cbbed832f3e4f and native diff SHA-256 7257cf4024f46f2ef4f923cacc878e0b35d1700d7067529b86c452d583aac643. Reviewed the origin/main merge-base diff for integration context and the full native diff against HEAD. The worktree has 185 changed lines across the four signed files and no untracked additions. Origin/integration equals HEAD.
+
+    - AC1: [evidence: behavioral-test] The existing held-lock fixture at aida-cli-lib/src/mailbox_wake_run_tests.rs:235 still exercises the production watch and delivery when systemctl is unavailable. The final shared and free lock checks use the same XDG state path. The unreadable-row retry at aida-cli-lib/src/mail_wake_watch_tests.rs:310 completes an outstanding notice after the row becomes Armed.
+    - AC2: [evidence: behavioral-test] The clock-driven cases at aida-cli-lib/src/mail_wake_watch_tests.rs:203 and :275 cover a registry transition crossing the deadline and an attempt that leaves Pending. The first ends quietly and the second reports once on the next poll. Existing heartbeat, late-thread, failure-reporting, and child-stop cases remain in the filter.
+    - AC3: [evidence: behavioral-test] The linked-state and hard-linked-lock fixtures at aida-cli-lib/src/mailbox_wake_run_tests.rs:341 and :349 hold real exclusive locks while systemctl is unavailable. Both verify that the row stays Pending and that no lock content or state-directory entries are added.
+    - AC4: Outside this Refs slice. The targeted filter retains the existing SessionStart deadline regression.
+
+    Adversarial pass. Both sides derive the state directory from the same project key and use the literal watch.lock name. The directory and file opens reject final symlinks, permit symlinked ancestors, and keep encoded paths intact. The opened file must be regular and singly linked. Missing, malformed, shared, or unlocked entries supply no liveness evidence. The check uses read-only opens and the existing shared-lock test. It supplies no grants or lease authority. The watch keeps one notice per launch, retries its original message ID, and exits if the child stops or the heartbeat observes a terminal row. A missing follow-up read can preserve delivery only after the heartbeat observed an Armed row with outstanding delivery. The activation-command transport-error note from the binding ruling remains outside this slice.
+    ## Validation
+
+    Tests-only baseline on integration, job `j20261208T075445850-2-0`, exited 101 with the expected failures. Relevant output, with isolated-child byte dumps omitted:
+
+    ```text
+    task_home_2146_armed_notice_survives_unreadable_retry_row ... FAILED
+    assertion failed: poll(123)
+    task_home_2146_no_late_notice_after_arming ... FAILED
+    assertion `left == right` failed
+      left: 1
+     right: 0
+    task_home_2146_hard_linked_watcher_lock_does_not_confirm_service ... FAILED
+    assertion `left == right` failed: row must stay pending
+    task_home_2146_linked_watcher_state_does_not_confirm_service ... FAILED
+    assertion `left == right` failed: row must stay pending
+    task_home_2146_still_pending_reports_once_on_next_poll ... ok
+    test result: FAILED. 17 passed; 4 failed; 0 ignored; 0 measured; 15738 filtered out; finished in 1.84s
+    ```
+
+    The baseline checked one eventual notice for a still-Pending row. The patched test also checks that delivery waits until the next poll.
+
+    ```text
+    cargo fmt --all -- --check: exit 0
+    git diff --check: exit 0
+    python3 -m unittest tests/test_ci_structural_guards.py: Ran 7 tests; OK
+    python3 scripts/check-ratchets.py --only-set: the manifest matches the 373 tests cargo would run (no build)
+    python3 scripts/check-store-writers.py: 4065 sink sites reconciled
+    ```
+
+    `git log --format=%s origin/integration..HEAD` produced no output in the read-only native seat. The host creates the single Refs commit.
+
+    Fast gate job `j20261208T075612338-2-0` exited 0.
+
+    ```text
+    check-ci-gates: 48 gate(s) passed (fast tier).
+    ```
+
+    CI guard job `j20261208T075612340-2-0` exited 0.
+
+    ```text
+    test result: ok. 56 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 4.13s
+    ```
+  created_at: 2026-12-08T08:11:55.380822418Z
+  modified_at: 2026-12-08T08:11:55.380822418Z
+  session_id: 01a254a3c1c4
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a2520a-4bc9-7cc0-80ed-769fcabd94b7
   author: joe
