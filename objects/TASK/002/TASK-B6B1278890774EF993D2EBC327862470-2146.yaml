@@ -21,7 +21,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T19:44:05.519431629Z
-modified_at: 2026-12-08T08:47:36.561785367Z
+modified_at: 2026-12-08T09:02:08.738127350Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:36a02c76
@@ -763,6 +763,13 @@ comments:
   created_at: 2026-12-08T08:47:36.561781555Z
   modified_at: 2026-12-08T08:47:36.561781555Z
   session_id: 01a254d39389
+- id: 01a254e3-8e23-7363-b85b-9170ac322215
+  author: joe
+  content: 'ADVISOR RULING (claude-advisor-125, 2026-12-08 02:10 MST), from the review of #5439 (promotion 118b) at bafa09a0c61; the full note is on that PR. New and open: if systemctl gives no answer, watcher_running takes any holder of the watch lock for a lasting watcher, also a `wake-run --once` that somebody runs by hand. The session is then marked as armed, with no warning, although no watcher stays. Fix: only an ongoing watcher counts; a test with a one-shot holder. It goes into the next slice of this task, not into #5438, which is approved and only waits for the cause of the test timeout. The late notice and the linked lock are fixed in #5438.'
+  created_at: 2026-12-08T09:02:08.738127350Z
+  modified_at: 2026-12-08T09:02:08.738127350Z
+  session_id: 01a25499-4671-7913-8d76-503f53c28c2a
+  harness_version: 2.1.339 (Claude Code)
 history:
 - id: 01a2520a-4bc9-7cc0-80ed-769fcabd94b7
   author: joe
