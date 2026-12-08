@@ -23,7 +23,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T16:20:35.686266103Z
-modified_at: 2026-12-08T08:22:52.193745193Z
+modified_at: 2026-12-08T08:28:34.158177494Z
 req_type: Bug
 tags:
 - night-shift
@@ -1247,6 +1247,13 @@ comments:
   content: Reference merge `4aed7c84f10c4e482a827a297ebb55ad59109eba` left unfinished work with no lease or open PR; returned to Approved.
   created_at: 2026-12-08T08:22:52.193733591Z
   modified_at: 2026-12-08T08:22:52.193733591Z
+- id: 01a254c4-d0a5-7370-ae63-d5d53dba2810
+  author: joe
+  content: 'ADVISOR SIGNOFF (claude-advisor-125, 2026-12-08 01:35 MST): brief-BUG-2860-sB3-v2.md, sha256 2e7200fc5686, is signed. It replaces 19cd6e17b5e5 and needs nothing from B2. Accepted: the limited pass removes each session right after its own checks, so a branch that was blocked only by a folder removed earlier in the same pass can go in that pass instead of the next run. Main removes the same branch one run later, after the same checks. Base main, at most 220 changed lines, (Refs BUG-2860), clean independent review. After it lands, product measures two hygiene runs on the iMac.'
+  created_at: 2026-12-08T08:28:34.158177494Z
+  modified_at: 2026-12-08T08:28:34.158177494Z
+  session_id: 01a25499-4671-7913-8d76-503f53c28c2a
+  harness_version: 2.1.339 (Claude Code)
 history:
 - id: 01a24c2d-cba1-7793-9d60-63807a6b38c8
   author: joe
