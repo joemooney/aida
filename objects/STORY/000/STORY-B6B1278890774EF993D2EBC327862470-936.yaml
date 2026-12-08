@@ -19,10 +19,12 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-07T23:47:34.622147825Z
-modified_at: 2026-12-08T00:57:36.632442761Z
+modified_at: 2026-12-08T22:16:45.988981831Z
 req_type: Story
 tags:
 - area:review-workbench
+- deferred-comment:finding-hash:6db7ba1e
+- deferred-comment:finding-hash:80c55a8a
 comments:
 - id: 01a252f4-5371-76c0-bb0f-56b945be3720
   author: joe
@@ -126,6 +128,30 @@ comments:
     - JS/Node: advisory banner rendering with `escapeHtml`, `unavailable` state never shown as pushback, human sign-off always enabled.
   created_at: 2026-12-08T00:57:36.632442761Z
   modified_at: 2026-12-08T00:57:36.632442761Z
+- id: 01a257bb-0c08-7dd3-bc1c-b7e792efa5d5
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:6db7ba1e
+
+    from-review:PR-5516
+    Reviewed sha: 387a3f7bc61bb3dda9884e39bb1aa6f7b20b1fac
+
+    Serialize selector writes and display the committed gate (review_workbench.html:5167–5176, 5668–5670). AC1 says the gate is 'configurable between medium, high, and off in the Workbench UI and enforced server-side.' Source-traced scenario: choose Off then High before the first request settles. Let the server apply Off then High but delay delivery of the Off response until after the High response. The UI ends at Off even though a blank High dismissal receives 400 under the server's High setting. If the server handles the two requests in reverse order, the earlier Off choice can instead overwrite the later High choice on the server. Expect the last accepted selection and the displayed gate to agree. Updating only the gate field would still leave this ordering defect. Disable the selector during a write or queue the writes, and cover overlapping updates. Protected main f6aba2129ff8ba915832edad8ca46e55c0cba68c has no selector. This is a defect in the claimed new setting rather than a baseline regression.
+  created_at: 2026-12-08T22:16:45.832952101Z
+  modified_at: 2026-12-08T22:16:45.832952101Z
+  session_id: 01a257b8939b
+- id: 01a257bb-0ca4-7d83-ab45-9e84ca516b1d
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:80c55a8a
+
+    from-review:PR-5516
+    Reviewed sha: 387a3f7bc61bb3dda9884e39bb1aa6f7b20b1fac
+
+    Deferred follow-up: extend the Workbench dismissal HTTP test at review_ui.rs:8181–8248 to attempt a blank Critical dismissal under medium and high and check the still-active setting after an invalid gate update. The current fixture contains only High, Medium, and Low. After checking that an invalid update returns 400, it immediately applies a valid update, so it would pass if the invalid update changed the setting before returning 400. This is coverage of a Workbench preference, with no direct evidence that either server behavior currently fails.
+  created_at: 2026-12-08T22:16:45.988977879Z
+  modified_at: 2026-12-08T22:16:45.988977879Z
+  session_id: 01a257b8939b
 history:
 - id: 01a252e8-45b9-7b83-99b6-783bc2218519
   author: joe
