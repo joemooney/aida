@@ -8,7 +8,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T23:58:44.224207788Z
-modified_at: 2026-12-08T22:09:00.236798104Z
+modified_at: 2026-12-08T22:11:42.194122794Z
 req_type: Bug
 tags:
 - adoption
@@ -1202,6 +1202,20 @@ comments:
   content: 'ADVISOR SIGNOFF 2026-12-08 15:10 MST, slice S5a: brief-BUG-2841-s5a.md, sha256 24c660941229, base integration. This signoff changes one number in the brief: the cap is 360 changed lines, not 240. Accepted: every non-empty GIT_ALTERNATE_OBJECT_DIRECTORIES is refused; GIT_WORK_TREE is left out; a project known only through GIT_DIR can no longer land that way, and the PR text says so. Clean independent review.'
   created_at: 2026-12-08T22:02:55.236351583Z
   modified_at: 2026-12-08T22:02:55.236351583Z
+  session_id: 01a25789-70f8-7923-9ca0-58a6ec13e4e7
+  harness_version: 2.1.339 (Claude Code)
+- id: 01a257b6-6af3-7603-b14c-93fda08a2c3b
+  author: joe
+  content: |-
+    ADVISOR RULING 2026-12-08 15:20 MST, #5515 at 6c51b20b1f5 (promotion 128b). It lands on the operator's ruling of 2026-12-07 06:09 (every finding at this head is minor), NOT on an approval of the promotion: its independent review asked for changes. Its two parts, #5497 and #5511, were each approved by an independent review, and their patches are unchanged here. I read the findings and the code they name; I ran nothing myself. Full CI must be green at this head.
+
+    The blocking finding (F1): a project without origin/main and with a usable origin/master is refused if it also has a branch below that name, such as origin/main/obsolete, that points to a missing object. Main would go on. That is right. It is minor because it needs a damaged repository with this exact naming, and the result is a refusal with Git's reason: nothing is landed, lost or allowed that should not be. Deleting the broken reference solves it.
+
+    F1 is binding for BUG-2841 slice S5b, which rebuilds the Git commands in this file: look up the exact reference, keep "lookup failed" apart from "absent", and test an absent name with a broken branch below it and a readable next default.
+
+    F2 stays with TASK-4364, F3 and F4 with TASK-4366, as before.
+  created_at: 2026-12-08T22:11:42.194122794Z
+  modified_at: 2026-12-08T22:11:42.194122794Z
   session_id: 01a25789-70f8-7923-9ca0-58a6ec13e4e7
   harness_version: 2.1.339 (Claude Code)
 history:
