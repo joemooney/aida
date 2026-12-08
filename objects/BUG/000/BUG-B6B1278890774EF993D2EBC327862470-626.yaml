@@ -19,12 +19,12 @@ description: |
   - AC1: [evidence: behavioral-test] With one or more sources over the read limit, reading the inbox acknowledges the messages that were shown; a second `--unread` no longer lists them.
   - AC2: [evidence: behavioral-test] The partial notice names each source and the limit it exceeds, and never recommends the command that has just failed to acknowledge.
   - AC3: [evidence: behavioral-test] If nothing could be acknowledged, the command says so and does not exit with 0.
-status: InProgress
+status: Approved
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T16:28:00.527185Z
-modified_at: 2026-12-08T15:21:10.862071158Z
+modified_at: 2026-12-08T16:27:10.833593542Z
 req_type: Bug
 tags:
 - area:mailbox
@@ -706,6 +706,11 @@ comments:
   created_at: 2026-12-08T15:21:10.862066833Z
   modified_at: 2026-12-08T15:21:10.862066833Z
   session_id: 01a2563b1d3d
+- id: 01a2567a-fe71-7c13-964d-25142c2ea60f
+  author: lane-recovery
+  content: Reference merge `b5d459a307a35f7ae8ca0d3daff0d970edff9625` left unfinished work with no lease or open PR; returned to Approved.
+  created_at: 2026-12-08T16:27:10.833578472Z
+  modified_at: 2026-12-08T16:27:10.833578472Z
 history:
 - id: 01a25158-8e13-79b2-b861-9e3ccfb406f1
   author: joe
@@ -840,6 +845,13 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a2567a-fe71-7c13-964d-2522a9fcd78a
+  author: lane-recovery
+  timestamp: 2026-12-08T16:27:10.833593489Z
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Approved
 filed_at:
   code_sha: aaeba1af37472671ff856013e6543dc9dc7736e0
   branch: main
