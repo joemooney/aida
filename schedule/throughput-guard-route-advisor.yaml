@@ -5,3 +5,18 @@ last_by:
   session: 01a2565e-ea6e-7fa3-8b0a-4ff5e6d59b39
   vendor: claude
 result: done
+note: |
+  This run did not read every open change.
+
+  land #5479 (the reconciler shows STALE-CI-BASE: update branch from base) (#5479 is approved at d59936bc and has not landed for 36 min (approved at d59936bca57f))
+  route rework of #5480 to a lane (#5480 has changes requested at 03596a49 (round 1) and no lane or session on it for 35 min)
+due_since: 2026-12-08T17:21:30.241515356Z
+due_reason: on CronJobFired:throughput-guard-route-advisor
+due_failure:
+  trip_id: throughput-guard-route-advisor@2026-12-08T17:21:30Z
+  job: throughput-guard
+  error: |
+    This run did not read every open change.
+
+    land #5479 (the reconciler shows STALE-CI-BASE: update branch from base) (#5479 is approved at d59936bc and has not landed for 36 min (approved at d59936bca57f))
+    route rework of #5480 to a lane (#5480 has changes requested at 03596a49 (round 1) and no lane or session on it for 35 min)
