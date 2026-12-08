@@ -1,0 +1,31 @@
+id: 01a2543c-cca7-7650-b97f-71f9a603f857
+spec_id: STORY-b6b1278890774ef993d2ebc327862470-945
+title: 'Review Workbench: Selectable review perspectives, named rulebases & prompt inspector'
+description: |
+  ## Problem
+  AIDA already assembles rich review prompts from path-scoped playbooks, content-triggered facets, `.aida/review-rules.toml` custom rules, and linked Requirement ACs, but reviewers cannot choose focused review perspectives/lenses, switch between named rulebases/profiles per run, or inspect the exact prompt and active rules that produced a review.
+
+  ## Goal
+  Expose selectable review perspectives, named rulebases/profiles, and a read-only Prompt & Active Rules inspector in `aida review ui` (and CLI) while preserving trusted default-branch exclusion and rule-loading guarantees.
+
+  ## Acceptance Criteria
+  1. **Selectable Review Perspectives / Lenses:** Allow selecting one or more stackable perspectives per run or re-analysis (`balanced` default, `security`, `concurrency-failure-modes`, `performance`, `api-compatibility`, `test-rigor`), plus optional multi-perspective / multi-model runs deduplicated into one SARIF report.
+  2. **Named Rulebases / Profiles:** Support named profiles in trusted `.aida/review-rules.toml` (e.g. `strict-security`, `quick-nit-free`, `owasp-web`, team rule packs) selectable when launching or re-running a review; exclusions always union with trusted default-branch rules and can never be weakened by a PR.
+  3. **Prompt & Active Rules Inspector:** Add a read-only "Prompt & Rules" view on every loaded review run showing active playbooks, triggered content facets, custom project rules, linked ACs, and the effective prompt instructions (excluding excluded-file contents).
+  4. Queued as small PRs (<= 300 lines each) after `STORY-HOME-924` and `STORY-HOME-936`.
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-08T06:00:00.423639376Z
+modified_at: 2026-12-08T06:00:00.423639376Z
+req_type: Story
+tags:
+- area:review-workbench
+filed_at:
+  code_sha: 1e17b7ce08c9b96617800c9411e51e4d507dac44
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: 7031031ceb1
+  vendor: antigravity
