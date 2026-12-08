@@ -353,6 +353,10 @@ if [ -f "$XDG_CONFIG_HOME/stall" ]; then
   handoff 'rotate during query' "$thread"
   exit 0
 fi
+if [ "$wake" = pending ]; then
+  for i in $(seq 1 1000); do [ -f "$XDG_CONFIG_HOME/started-$$" ] && break; sleep 0.01; done
+  test -f "$XDG_CONFIG_HOME/started-$$" || exit 6
+fi
 if [ "$wake" = pending ] && [ -f "$AIDA_PROJECT_ROOT/allow-thread" ]; then
   [ -n "$gen" ] || thread="019a0000-0000-7000-8000-000000000000"
   bind_thread
@@ -368,7 +372,19 @@ exit 0
 "#,
     );
     crate::mailbox_wake_run::tests::write_managed_test_unit(&fx.project);
-    let (events, observed) = channel();
+    // No watch starts for a child that has already exited, so each pending
+    // child stays until its watch has reported. trace:TASK-4346 | ai:claude
+    let (events, reported) = channel();
+    let (forward, observed) = channel();
+    let started_dir = bin.to_path_buf();
+    std::thread::spawn(move || {
+        for (pid, started) in reported {
+            if started {
+                std::fs::write(started_dir.join(format!("started-{pid}")), "").unwrap();
+            }
+            let _ = forward.send((pid, started));
+        }
+    });
     TEST_EVENTS.with(|slot| slot.replace(Some(events)));
     let event = || observed.recv_timeout(Duration::from_secs(10)).unwrap();
     let pair = || {
