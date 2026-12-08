@@ -8,7 +8,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T23:58:44.224207788Z
-modified_at: 2026-12-08T07:40:54.425789080Z
+modified_at: 2026-12-08T08:01:07.588849234Z
 req_type: Bug
 tags:
 - adoption
@@ -677,6 +677,12 @@ comments:
   modified_at: 2026-12-08T07:40:54.425789080Z
   session_id: 01a254669f02
   harness_version: codex-cli 0.167.0
+- id: 01a254ab-b004-7741-a35e-f726923f2916
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `bug-2841-gate-env` at head `885938d6facf6743efbcdda50d8d1305aa374010`.'
+  created_at: 2026-12-08T08:01:07.588844925Z
+  modified_at: 2026-12-08T08:01:07.588844925Z
+  session_id: 01a254669f02
 history:
 - id: 01a248ba-eb82-73b3-9dbd-7881168c7545
   author: joe
