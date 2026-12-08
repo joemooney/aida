@@ -1,5 +1,6 @@
 id: 01a25559-3944-7e32-9587-5f26263d0ace
 spec_id: TASK-b6b1278890774ef993d2ebc327862470-2156
+agreed_id: TASK-4360
 title: 'TASK-HOME-2142 slice 2a2: a launch started by the loop still records the person''s shell'
 description: |
   Part of TASK-HOME-2142 slice 2 (plan of 2026-12-08 04:05, signoff of 04:10, conditions a to c for slice 2a).
@@ -29,6 +30,12 @@ history:
   author: joe
   timestamp: 2026-12-08T11:11:40.956268103Z
   session_id: 01a25552-a9aa-7122-84a1-716473fdb176
+  harness_version: 2.1.339 (Claude Code)
+  changes: []
+- id: 01a2557b-472a-7671-81d9-0796186bf446
+  author: joe
+  timestamp: 2026-12-08T11:47:52.234923545Z
+  session_id: 01a2556f-b657-79b0-8cf0-eddf2636fe56
   harness_version: 2.1.339 (Claude Code)
   changes: []
 filed_at:

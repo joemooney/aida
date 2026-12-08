@@ -1,5 +1,6 @@
 id: 01a25563-8e12-70f0-9352-d30b2dd71f17
 spec_id: TASK-b6b1278890774ef993d2ebc327862470-2160
+agreed_id: TASK-4361
 title: Closing the terminal while Codex runs leaves the session's work uncommitted
 description: |
   If the terminal is closed while a foreground Codex implementer session with a spec is still running, SIGHUP ends the launcher (`aida agent new codex`) at once. The step that commits the session's pending work then never runs. The work is still in the seat, but it is not committed.
@@ -32,6 +33,12 @@ history:
   author: joe
   timestamp: 2026-12-08T11:23:02.017546158Z
   session_id: 01a2555f-8a84-7a32-842d-1764f1222d0c
+  harness_version: 2.1.339 (Claude Code)
+  changes: []
+- id: 01a2557b-47a5-79f1-b3c3-6c319f9d6d46
+  author: joe
+  timestamp: 2026-12-08T11:47:52.357155404Z
+  session_id: 01a2556f-b657-79b0-8cf0-eddf2636fe56
   harness_version: 2.1.339 (Claude Code)
   changes: []
 filed_at:

@@ -1,74 +1,65 @@
 id: 01a25541-57d7-7aa2-be17-05fa1110fe9b
 spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-137
+agreed_id: STORY-3727
 title: 'Review PR-5448: [AI:codex] fix(dispatch): report reviewer worktree removal failures (Refs TASK-4340)'
-description: 'Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a25501`) for branch `task-4340-removal-failure`.
-
+description: |
+  Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a25501`) for branch `task-4340-removal-failure`.
 
   - PR: <https://github.com/joemooney/aida/pull/5448>
-
   - Branch: `task-4340-removal-failure` → `integration`
-
 
   ## Slice of (Refs only — not completed by this PR)
 
-
-  Commit subjects carry `(Refs SPEC-ID)`: this PR is one slice of a spec that a later PR completes. Review this slice against that spec''s acceptance criteria.
-
+  Commit subjects carry `(Refs SPEC-ID)`: this PR is one slice of a spec that a later PR completes. Review this slice against that spec's acceptance criteria.
 
   - TASK-4340
 
-
   ## Acceptance
 
-
-  - Generate a structured review prompt with `aida review prompt --pr 5448` and verify each spec''s acceptance criteria.
-
+  - Generate a structured review prompt with `aida review prompt --pr 5448` and verify each spec's acceptance criteria.
   - Approve and merge, or request changes by spec id.
-
   - Mark this story `completed` once the PR is merged.
-
-  '
 status: Completed
 priority: Medium
 owner: ''
 feature: Uncategorized
-created_at: 2026-12-08 10:44:35.415126+00:00
-modified_at: 2026-12-08 11:07:13.010634+00:00
+created_at: 2026-12-08T10:44:35.415126Z
+modified_at: 2026-12-08T11:07:13.010634Z
 req_type: Story
 relationships:
 - rel_type:
     custom: covers
   target_id: 01a24d65-dece-7761-9b41-2a6049009eb7
-  created_at: 2026-12-08 10:46:03.293629+00:00
+  created_at: 2026-12-08T10:46:03.293629Z
   created_by: dirtlab
 comments:
 - id: 01a25556-0ef2-7730-8463-8a6f91b84ea7
   author: aida-auto-bump
   content: 'Auto-completed: PR #5448 is merged on the forge (its merge commit was outside the local scan window).'
-  created_at: 2026-12-08 11:07:13.010846+00:00
-  modified_at: 2026-12-08 11:07:13.010846+00:00
+  created_at: 2026-12-08T11:07:13.010846Z
+  modified_at: 2026-12-08T11:07:13.010846Z
   session_id: 01a25539-4fd3-78e1-a8b7-a5e7d5fdec11
   harness_version: 2.1.339 (Claude Code)
 - id: 01a25556-23de-7ee3-9796-4676e72ce2fd
   author: aida-auto-bump
   content: 'Auto-completed: PR #5448 is merged on the forge (its merge commit was outside the local scan window).'
-  created_at: 2026-12-08 11:07:18.366750+00:00
-  modified_at: 2026-12-08 11:07:18.366750+00:00
+  created_at: 2026-12-08T11:07:18.366750Z
+  modified_at: 2026-12-08T11:07:18.366750Z
 history:
 - id: 01a25543-678c-7e43-81d9-142b4f57f3fb
   author: dirtlab
-  timestamp: 2026-12-08 10:46:50.508348+00:00
+  timestamp: 2026-12-08T10:46:50.508348Z
   session_id: 01a255014faf
   changes: []
 - id: 01a25545-1767-70a0-8d56-116cbc49a339
   author: joe
-  timestamp: 2026-12-08 10:48:41.063933+00:00
+  timestamp: 2026-12-08T10:48:41.063933Z
   session_id: 01a2553f-03b3-7e13-866b-636ee6b4f1c8
   harness_version: 2.1.339 (Claude Code)
   changes: []
 - id: 01a25556-0ef2-7730-8463-8a7d5b46fad0
   author: aida-auto-bump
-  timestamp: 2026-12-08 11:07:13.010852+00:00
+  timestamp: 2026-12-08T11:07:13.010852Z
   session_id: 01a25539-4fd3-78e1-a8b7-a5e7d5fdec11
   harness_version: 2.1.339 (Claude Code)
   changes:
@@ -77,11 +68,17 @@ history:
     new_value: Completed
 - id: 01a25556-23de-7ee3-9796-4682203bdb79
   author: aida-auto-bump
-  timestamp: 2026-12-08 11:07:18.366757+00:00
+  timestamp: 2026-12-08T11:07:18.366757Z
   changes:
   - field_name: status
     old_value: Draft
     new_value: Completed
+- id: 01a2557b-43bb-7d51-b6ad-1c153b9a7332
+  author: joe
+  timestamp: 2026-12-08T11:47:51.355570920Z
+  session_id: 01a2556f-b657-79b0-8cf0-eddf2636fe56
+  harness_version: 2.1.339 (Claude Code)
+  changes: []
 filed_at:
   code_sha: 61e455148d062828f30f0afcf94c02a6dda78c88
   branch: main
@@ -91,4 +88,4 @@ filed_at:
   session: 01a255014faf
 implementation_info:
   implemented: false
-  completed_at: 2026-12-08 11:07:13.010845+00:00
+  completed_at: 2026-12-08T11:07:13.010845Z

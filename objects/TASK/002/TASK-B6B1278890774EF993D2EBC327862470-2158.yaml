@@ -1,5 +1,6 @@
 id: 01a2555b-e849-7470-8cef-c301ed03e73f
 spec_id: TASK-b6b1278890774ef993d2ebc327862470-2158
+agreed_id: TASK-4362
 title: 'TASK-HOME-2142 slice 2c: a Codex session asks for its next spec, and the launch loop starts it'
 description: |
   Part of TASK-HOME-2142 slice 2 (plan of 2026-12-08 04:05, slice 2c; signoff of 04:10, and conditions a to f of 2026-12-07 18:50). At most 400 changed lines; if that is not enough, stop and report.
@@ -27,6 +28,12 @@ history:
   author: joe
   timestamp: 2026-12-08T11:14:44.097964219Z
   session_id: 01a25552-a9aa-7122-84a1-716473fdb176
+  harness_version: 2.1.339 (Claude Code)
+  changes: []
+- id: 01a2557b-4825-7661-954f-361e6400ebd3
+  author: joe
+  timestamp: 2026-12-08T11:47:52.485605970Z
+  session_id: 01a2556f-b657-79b0-8cf0-eddf2636fe56
   harness_version: 2.1.339 (Claude Code)
   changes: []
 filed_at:

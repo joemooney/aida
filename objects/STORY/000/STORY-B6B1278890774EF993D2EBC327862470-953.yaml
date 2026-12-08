@@ -1,5 +1,6 @@
 id: 01a2552a-da7f-79c3-b9cb-f3f7fbf9c91c
 spec_id: STORY-b6b1278890774ef993d2ebc327862470-953
+agreed_id: STORY-3723
 title: 'Review PR-5446: [AI:claude] chore(integration): mail-wake notices without late reports, safer terminal cleanup after Codex, launch loop signals (not used yet) [promotion 120] (Refs TASK-4346 BUG-2896 '
 description: |
   Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a1d5e4`) for branch `promote/integration-120`.
@@ -104,6 +105,12 @@ history:
   - field_name: implementation_info
     old_value: '{"implemented":false,"completed_at":"2026-12-08T10:46:43.748711678Z"}'
     new_value: '{"implemented":false,"completed_at":"2026-12-08T10:47:23.977497229Z"}'
+- id: 01a2557b-4133-7493-b24e-bb7561f1b903
+  author: joe
+  timestamp: 2026-12-08T11:47:50.707834683Z
+  session_id: 01a2556f-b657-79b0-8cf0-eddf2636fe56
+  harness_version: 2.1.339 (Claude Code)
+  changes: []
 filed_at:
   code_sha: 7731a460c4abf8f3dfc41ea7f3ed50981ba8b8d2
   branch: integration

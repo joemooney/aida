@@ -1,5 +1,6 @@
 id: 01a25557-cced-76a1-b5be-c441d273f5fe
 spec_id: TASK-b6b1278890774ef993d2ebc327862470-2155
+agreed_id: TASK-4363
 title: 'TASK-HOME-2142 slice 2a: signals can''t interrupt the commit after a Codex session'
 description: |
   Part of TASK-HOME-2142 slice 2 (plan of 2026-12-08 04:05 and the advisor's signoff of 04:10 on that task).
@@ -54,6 +55,12 @@ history:
   - field_name: status
     old_value: Draft
     new_value: Approved
+- id: 01a2557b-489d-7ba1-92bd-a3e829ab6480
+  author: joe
+  timestamp: 2026-12-08T11:47:52.605302520Z
+  session_id: 01a2556f-b657-79b0-8cf0-eddf2636fe56
+  harness_version: 2.1.339 (Claude Code)
+  changes: []
 filed_at:
   code_sha: e24018d0d2afdabd39f4478d83a6d42b0d48d16e
   branch: integration

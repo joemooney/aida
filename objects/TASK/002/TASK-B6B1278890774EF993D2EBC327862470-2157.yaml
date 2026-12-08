@@ -1,5 +1,6 @@
 id: 01a2555a-64d2-76e2-9e0e-36159279d4be
 spec_id: TASK-b6b1278890774ef993d2ebc327862470-2157
+agreed_id: TASK-4359
 title: 'TASK-HOME-2142 slice 2b: the end of the turn ends a session that has a report pipe'
 description: |
   Part of TASK-HOME-2142 slice 2 (plan of 2026-12-08 04:05, slice 2b; signoff of 04:10). At most 280 changed lines.
@@ -24,6 +25,12 @@ history:
   author: joe
   timestamp: 2026-12-08T11:13:12.147611286Z
   session_id: 01a25552-a9aa-7122-84a1-716473fdb176
+  harness_version: 2.1.339 (Claude Code)
+  changes: []
+- id: 01a2557b-46a8-7561-99c6-37d6d1b4d618
+  author: joe
+  timestamp: 2026-12-08T11:47:52.104698795Z
+  session_id: 01a2556f-b657-79b0-8cf0-eddf2636fe56
   harness_version: 2.1.339 (Claude Code)
   changes: []
 filed_at:
