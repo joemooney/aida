@@ -5,3 +5,18 @@ last_by:
   session: 01a2565e-ea6e-7fa3-8b0a-4ff5e6d59b39
   vendor: claude
 result: done
+note: |
+  This run did not read every open change.
+
+  land #5454 (the reconciler shows BLOCKED: wait) (#5454 is approved at e271b71a and has not landed for 25 min (approved at e271b71ad4d1))
+  route rework of #5477 to a lane (#5477 has changes requested at 1dcd7d58 (round 1) and no lane or session on it for 44 min)
+due_since: 2026-12-08T16:56:03.559703861Z
+due_reason: on CronJobFired:throughput-guard-route-advisor
+due_failure:
+  trip_id: throughput-guard-route-advisor@2026-12-08T16:56:03Z
+  job: throughput-guard
+  error: |
+    This run did not read every open change.
+
+    land #5454 (the reconciler shows BLOCKED: wait) (#5454 is approved at e271b71a and has not landed for 25 min (approved at e271b71ad4d1))
+    route rework of #5477 to a lane (#5477 has changes requested at 1dcd7d58 (round 1) and no lane or session on it for 44 min)
