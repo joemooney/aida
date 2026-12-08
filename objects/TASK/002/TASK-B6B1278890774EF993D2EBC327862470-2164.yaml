@@ -17,12 +17,16 @@ priority: High
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-08T22:25:50.366855860Z
-modified_at: 2026-12-08T22:30:39.624389832Z
+modified_at: 2026-12-08T22:31:25.532936670Z
 req_type: Task
 relationships:
 - rel_type: Child
   target_id: 01a248a5-5400-7a82-aa3f-453a7269caac
   created_at: 2026-12-08T22:26:58.458986002Z
+- rel_type: Supersedes
+  target_id: 01a257c3-d9a7-7da3-88ad-b92ca0c97a1c
+  created_at: 2026-12-08T22:31:25.367940066Z
+  created_by: joe
 comments:
 - id: 01a257c7-aff1-7770-8491-a808068744f0
   author: joe
@@ -52,6 +56,12 @@ history:
   - field_name: status
     old_value: Draft
     new_value: Approved
+- id: 01a257c8-85fa-79a2-8695-4880623da19b
+  author: joe
+  timestamp: 2026-12-08T22:31:29.018479585Z
+  session_id: 01a257bb-0ba6-7d42-8077-3a8d5a609a41
+  harness_version: 2.1.340 (Claude Code)
+  changes: []
 filed_at:
   code_sha: 2c4205bf953e5a425fbd14e440882120bdae7df2
   branch: integration
