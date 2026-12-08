@@ -21,7 +21,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-08T10:52:16.661987613Z
-modified_at: 2026-12-08T12:59:43.598193208Z
+modified_at: 2026-12-08T12:59:55.968462321Z
 req_type: Bug
 tags:
 - coordination
@@ -169,6 +169,19 @@ comments:
     FRAME: at most 560 changed lines for the whole PR, one further commit (a merge made by the launcher stays and does not count), no force push, no partial version. Product writes the brief and sends it to me with its sha256; no lane before my signoff. Afterwards one clean independent review. The hold stays until then. Until this is live on both hosts nobody runs 'aida session leases --prune-stale' while lanes run on the other host.
   created_at: 2026-12-08T12:59:43.598193208Z
   modified_at: 2026-12-08T12:59:43.598193208Z
+  session_id: 01a2557f-3c07-7443-ba2d-4ab7161c0eb3
+  harness_version: 2.1.339 (Claude Code)
+- id: 01a255bd-3fff-7c12-b604-e0bad0a8e7eb
+  author: joe
+  content: |-
+    ADVISOR RULING on #5456 (BUG-2902), 2026-12-08 06:03 MST. The review at caf1ede9124 asks for changes. I read the findings, not the code behind them; whoever writes the brief checks both blocking ones first and says so if one is wrong. The PR gets its ONE fix round, as a Codex lane on dell1, existing branch bug-2902-prune-proof, base integration.
+    IN THE ROUND:
+    1. The test helper bug_2902_prune uses crate::test_exec::current_test_runner() instead of std::env::current_exe(), so that the ratchet set passes. The guard is not weakened.
+    2. Two tests of the deletion itself: a claim that is selected and then fails the proof at the locked check before removal, and a claim whose proof becomes invalid during the salvage (a worker bound again, or the same effect). Both assert that the claim file and the published tip stay. Each is run once with the matching check taken out and must fail there. The smallest test hook that makes this possible is allowed; no other production change. If a test shows a real fault, stop and report it.
+    NOT IN THE ROUND, noted here and open on BUG-2902: a release counted when another hub than origin accepted it; no error when the store has no origin; the count after a rollback that was not possible; a holder on another host with the same checkout path; the general reason text for a kept claim; a local lease removed although the shared refresh failed. None removes the claim of a running lane, and per the review main has the same behaviour or none in these cases. The PR text must name them as open and must not claim the criteria they touch as met.
+    FRAME: at most 560 changed lines for the whole PR, one further commit (a merge made by the launcher stays and does not count), no force push, no partial version. Product writes the brief and sends it to me with its sha256; no lane before my signoff. Afterwards one clean independent review. The hold stays until then. Until this is live on both hosts nobody runs 'aida session leases --prune-stale' while lanes run on the other host.
+  created_at: 2026-12-08T12:59:55.775001723Z
+  modified_at: 2026-12-08T12:59:55.775001723Z
   session_id: 01a2557f-3c07-7443-ba2d-4ab7161c0eb3
   harness_version: 2.1.339 (Claude Code)
 history:
