@@ -21,7 +21,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T19:44:05.519431629Z
-modified_at: 2026-12-08T09:57:04.280052538Z
+modified_at: 2026-12-08T09:57:21.099735580Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:0bf2087f
@@ -828,6 +828,21 @@ comments:
   created_at: 2026-12-08T09:57:04.280048944Z
   modified_at: 2026-12-08T09:57:04.280048944Z
   session_id: 01a255131bb2
+- id: 01a25516-190c-76b0-b043-276c7b94c975
+  author: joe
+  content: |
+    ADVISOR RULING (claude-advisor-125, 2026-12-08 03:02 MST) on the review of #5445 at d540744fcfc. This PR may land on integration on Joe's ruling of 2026-12-07 06:09 (every finding is minor), **not on an approval**: the review recorded request-changes, but it marked all three findings as deferred and minor. The PR changes one test file and nothing that ships. I read the diff and the findings; I ran nothing.
+
+    Accepted, open as notes on TASK-4346:
+    1. The checks that no watch starts now read behind a relay thread, so an unexpected start could be missed if that thread is late.
+    2. The relay thread can outlive its folder and fail unnoticed after the test has ended.
+    3. A start marker is named after the process ID only. If an ID is used again within the same test, the old race could come back.
+
+    The correction removes a timeout that was measured: 5 of 5 runs with a forced pause before, 0 of 5 after. Both fast CI jobs must be green at this head before the merge.
+  created_at: 2026-12-08T09:57:21.099735580Z
+  modified_at: 2026-12-08T09:57:21.099735580Z
+  session_id: 01a254ea-0add-7e42-b0dc-03aec4ecc016
+  harness_version: 2.1.339 (Claude Code)
 history:
 - id: 01a2520a-4bc9-7cc0-80ed-769fcabd94b7
   author: joe
