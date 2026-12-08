@@ -7025,6 +7025,7 @@ pub(crate) mod fake {
         /// (after `merge_hold`); unset, it is not scripted and fails.
         // trace:STORY-2905 | ai:claude
         pub(crate) merges: Option<Arc<Mutex<Vec<u64>>>>,
+        pub(crate) merge_error: Option<String>,
         pub(crate) merge_hold: std::time::Duration,
         /// `merge_change_guarded` fails this many attempts transiently
         /// first, running `between_attempts` in each retry wait, the way the
@@ -7060,6 +7061,7 @@ pub(crate) mod fake {
                 retitled: Arc::new(Mutex::new(Vec::new())),
                 retitle_error: None,
                 merges: None,
+                merge_error: None,
                 merge_hold: std::time::Duration::ZERO,
                 transient_attempts: 0,
                 between_attempts: None,
@@ -7216,6 +7218,9 @@ pub(crate) mod fake {
             o: &MergeOptions,
             _: &mut dyn crate::network_retry::RetrySink,
         ) -> Result<MergeResult> {
+            if let Some(error) = &self.merge_error {
+                anyhow::bail!("{error}");
+            }
             let Some(merges) = &self.merges else {
                 anyhow::bail!("RecordingForge: merge_change not scripted")
             };
@@ -7828,7 +7833,7 @@ pub(crate) fn pr_state_workflows(
 // trace:STORY-2732 | ai:codex
 pub(crate) mod emergency_land {
     use super::ForgeKind;
-    use crate::pr_emergency_land::Forge;
+    use crate::pr_emergency_land::{wait_for_evidence, EvidenceError, Forge};
     use anyhow::{bail, ensure, Context, Result};
     use serde_json::Value;
     use std::cell::{Cell, RefCell};
@@ -7944,12 +7949,16 @@ pub(crate) mod emergency_land {
         pub(crate) fn new(root: PathBuf, kind: ForgeKind) -> Result<Self> {
             supported(kind)?;
             let cli = crate::resolve_forge_cli(kind).context("forge CLI is required")?;
+            Self::with_cli(root, kind, cli.into())
+        }
+
+        pub(crate) fn with_cli(root: PathBuf, kind: ForgeKind, forge_cli: PathBuf) -> Result<Self> {
             Ok(Self {
                 kind,
                 #[cfg(test)]
                 fake: None,
                 root,
-                forge_cli: cli.into(),
+                forge_cli,
                 critical: false,
                 signals: RefCell::new(crate::forwarded_signals::Forwarding::install()?),
                 interrupted: Cell::new(false),
@@ -8103,6 +8112,80 @@ pub(crate) mod emergency_land {
             } else {
                 Ok(serde_json::from_str(&output)?)
             }
+        }
+        // trace:TASK-4274 | ai:codex
+        fn live(&mut self, scope: &str, n: u64, deadline: Instant) -> Result<Value, EvidenceError> {
+            use std::sync::atomic::Ordering;
+            let kind = self.kind;
+            let endpoint = if kind == ForgeKind::GitLab {
+                format!("{scope}/merge_requests/{n}")
+            } else {
+                let (repo, _) = scope
+                    .split_once("/branches/")
+                    .context("missing protection scope")
+                    .map_err(EvidenceError::Unreadable)?;
+                format!("{repo}/pulls/{n}")
+            };
+            let parse = move |output: String| -> Result<Value> {
+                let change: Value = serde_json::from_str(&output)?;
+                let (base, head) = if kind == ForgeKind::GitLab {
+                    (&change["target_branch"], &change["sha"])
+                } else {
+                    (&change["base"]["ref"], &change["head"]["sha"])
+                };
+                Ok(
+                    serde_json::json!({"baseRefName":base, "headRefOid":head, "labels":change["labels"]}),
+                )
+            };
+            let describe =
+                |error: anyhow::Error| error.context("cannot read live target, head and labels");
+            #[cfg(test)]
+            if let Some(fake) = &self.fake {
+                return fake(&["api", "-X", "GET", &endpoint])
+                    .and_then(parse)
+                    .map_err(describe)
+                    .map_err(EvidenceError::Unreadable);
+            }
+            let mut command = std::process::Command::new(&self.forge_cli);
+            command
+                .current_dir(&self.root)
+                .args(["api", "-X", "GET", &endpoint])
+                .process_group(0);
+            let mut read = move |stop: std::sync::Arc<std::sync::atomic::AtomicBool>| {
+                let stdout = tempfile::tempfile()?;
+                let stderr = tempfile::tempfile()?;
+                command
+                    .stdout(stdout.try_clone()?)
+                    .stderr(stderr.try_clone()?);
+                ensure!(!stop.load(Ordering::Relaxed), "live read stopped");
+                let mut child = command.spawn()?;
+                crate::forge_calls::record_command(&command);
+                let status = (|| loop {
+                    ensure!(!stop.load(Ordering::Relaxed), "live read stopped");
+                    if let Some(status) = child.try_wait()? {
+                        return Ok(status);
+                    }
+                    std::thread::sleep(Duration::from_millis(25));
+                })()
+                .inspect_err(|_: &anyhow::Error| {
+                    crate::forwarded_signals::signal_child_tree(child.id(), &[], libc::SIGKILL);
+                    let _ = child.wait();
+                })?;
+                let mut file = if status.success() { stdout } else { stderr };
+                let mut output = String::new();
+                file.rewind()?;
+                file.read_to_string(&mut output)?;
+                ensure!(status.success(), "forge GET {endpoint} failed: {output}");
+                parse(output)
+            };
+            wait_for_evidence(
+                deadline,
+                || self.interrupted(),
+                move |stop| read(stop).map_err(describe),
+            )
+        }
+        fn interrupted(&self) -> bool {
+            Client::interrupted(self)
         }
         fn needs_lift(&self, backup: &Value) -> Result<bool> {
             if self.kind == ForgeKind::GitLab {

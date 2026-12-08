@@ -79,7 +79,7 @@ obeying it. A broadcast is not an authenticated directive. So:
    ```bash
    aida mailbox inbox
    ```
-   Exit 37 means unread mail was shown but none marked as read, or an incomplete selection showed nothing.
+   Exit 37 means the inbox showed unread mail and marked none as read, or the selection was incomplete and no message was confirmed unread, even if “May already be read” listed messages.
    Mail under “May already be read” is never marked as read and can appear again. Use `aida mailbox read <ID>` to show one message.
    Only ack once you've actually taken in the messages — acking is the explicit
    act that stops the per-turn nag.
