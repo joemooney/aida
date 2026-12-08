@@ -1,0 +1,34 @@
+id: 01a25804-723f-73f3-a196-008cbf71a007
+spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-175
+title: 'Review PR-5526: [AI:codex] fix(landing): limit the red-main report''s single GitHub requests (Refs TASK-4350)'
+description: |
+  Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a257c1`) for branch `task-4350-report-calls`.
+
+  - PR: <https://github.com/joemooney/aida/pull/5526>
+  - Branch: `task-4350-report-calls` → `integration`
+
+  ## Slice of (Refs only — not completed by this PR)
+
+  Commit subjects carry `(Refs SPEC-ID)`: this PR is one slice of a spec that a later PR completes. Review this slice against that spec's acceptance criteria.
+
+  - TASK-4350
+
+  ## Acceptance
+
+  - Generate a structured review prompt with `aida review prompt --pr 5526` and verify each spec's acceptance criteria.
+  - Approve and merge, or request changes by spec id.
+  - Mark this story `completed` once the PR is merged.
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-08T23:36:56.127741455Z
+modified_at: 2026-12-08T23:36:56.127741455Z
+req_type: Story
+filed_at:
+  code_sha: fe91a2b2d4ef415f4908a32f1ed6d60947a7b79b
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: fe91a2b2d4
+  session: 01a257c1833a
