@@ -236,6 +236,12 @@ fn task_home_2146_running_watcher_delivers_after_unavailable_probe() {
     if crate::test_env::run_path_isolated_test() {
         return;
     }
+    for stub in [None, Some("#!/bin/sh\nexit 1\n")] {
+        check_running_watcher_delivery(stub);
+    }
+}
+
+fn check_running_watcher_delivery(stub: Option<&str>) {
     let r = mail_repo();
     let state = tempfile::tempdir().unwrap();
     for (id, to) in [
@@ -247,18 +253,32 @@ fn task_home_2146_running_watcher_delivers_after_unavailable_probe() {
     }
     let path = register_self(&r.main, "codex-agent-02", Some("pending"));
     let queue = FakeQueue::ok();
-    let opts = options(&r, state.path());
-    let lock = WatchLock::acquire(state.path(), &r.main).unwrap();
+    let bin = state.path();
     let watcher = own("operator", None);
+    let mut env = crate::test_env::EnvVarsGuard::snapshot(&["PATH"]);
+    env.set_key("XDG_CONFIG_HOME", bin);
+    env.set_key("XDG_STATE_HOME", bin);
+    let state = state_root(&r.main);
+    let opts = options(&r, &state);
+    write_managed_test_unit(&r.main);
+    if let Some(script) = stub {
+        crate::test_exec::write_executable(&bin.join("systemctl"), script);
+    }
+    env.set_key("PATH", bin);
+    let confirm = || confirm_service(&r.main, &mut || true, &mut false);
+    let path_lock = state.join("watch.lock");
+    assert!(confirm().is_err() && !state.exists());
+    let lock = WatchLock::acquire(&state, &r.main).unwrap();
+    let moved = state.join("other.lock");
+    std::fs::rename(&path_lock, &moved).unwrap();
+    std::os::unix::fs::symlink(&moved, &path_lock).unwrap();
+    assert!(confirm().is_err() && path_lock.is_symlink());
+    std::fs::rename(&moved, &path_lock).unwrap();
+    assert!(confirm_manager(&unit_name(&r.main), &mut || true, &mut false).is_err());
     assert!(
         run_once(&opts, &lock, &watcher, &queue).is_empty(),
         "unarmed"
     );
-
-    let bin = state.path();
-    let _env = stub_manager_path(bin);
-    write_managed_test_unit(&r.main);
-    crate::test_exec::write_executable(&bin.join("systemctl"), "#!/bin/sh\ncd \"$XDG_CONFIG_HOME\" || exit 9\nif [ ! -f queried ]; then touch queried; exit 1; fi\n");
     let (events, observed) = std::sync::mpsc::channel();
     crate::mail_wake_watch::TEST_EVENTS.with(|slot| slot.replace(Some(events)));
     let start = crate::mail_wake_watch::start;
@@ -267,7 +287,7 @@ fn task_home_2146_running_watcher_delivers_after_unavailable_probe() {
     let event = || observed.recv_timeout(Duration::from_secs(10)).unwrap();
     assert_eq!(event(), (pid, true));
     assert_eq!(event(), (pid, false));
-    assert!(bin.join("queried").exists());
+    drop(env);
     let reports = run_once(&opts, &lock, &watcher, &queue);
     assert_eq!(reports.len(), 1, "{reports:?}");
     let tick = reports[0]
@@ -305,9 +325,11 @@ fn task_home_2146_running_watcher_delivers_after_unavailable_probe() {
     )
     .is_err());
     assert!(
-        state.path().join(THREAD).join("ledger.json").exists(),
+        state.join(THREAD).join("ledger.json").exists(),
         "retiring keeps the ledger"
     );
+    fs2::FileExt::try_lock_shared(&lock._file).unwrap();
+    assert!(!watcher_running(&r.main));
 }
 
 #[test]
@@ -851,7 +873,9 @@ fn task_home_2146_launcher_confirms_and_recovers_interrupted_service() {
     }
     let dir = tempfile::tempdir().unwrap();
     let root = dir.path();
-    let _env = stub_manager_path(root);
+    let mut env = stub_manager_path(root);
+    env.set_key("XDG_STATE_HOME", root);
+    let _lock = WatchLock::acquire(&state_root(root), root).unwrap();
     let unit = write_managed_test_unit(root);
     let target = root.join("managed.service");
     std::fs::rename(&unit, &target).unwrap();
@@ -869,7 +893,7 @@ fn task_home_2146_launcher_confirms_and_recovers_interrupted_service() {
         ),
     )
     };
-    let confirm = |root: &Path| confirm_service(root, &mut || true).unwrap();
+    let confirm = |root: &Path| confirm_service(root, &mut || true, &mut false).unwrap();
     let enable = format!("touch '{}'", active.display());
     write_stub(&enable);
     std::fs::write(&active, "").unwrap();
@@ -894,7 +918,11 @@ fn task_home_2146_launcher_confirms_and_recovers_interrupted_service() {
     let process = aida_core::proc_identity::ProcIdentity::capture(std::process::id()).unwrap();
     let row = crate::mail_wake_watch::tests::fixture_row(root, &process);
     crate::agent_registry::write_entry(root, &row).unwrap();
-    let out = crate::mail_wake::arm_pending(root, &row, confirm).unwrap();
+    let mut retry = false;
+    let mut confirm_retry = |root: &Path| confirm_service(root, &mut || true, &mut retry);
+    assert!(confirm_retry(root).is_err());
+    let out =
+        crate::mail_wake::arm_pending(root, &row, |root| confirm_retry(root).unwrap()).unwrap();
     assert_eq!(out.state, MailWake::Failed);
     assert!(out.warning.unwrap().contains("enable --now"));
     let entries = crate::agent_registry::load_entries(root);
@@ -906,6 +934,43 @@ fn task_home_2146_launcher_confirms_and_recovers_interrupted_service() {
     let error = confirm(root).unwrap_err();
     assert!(error.to_string().contains("not managed by AIDA"));
     assert_eq!(std::fs::read_to_string(&log).unwrap(), calls);
+}
+
+// trace:TASK-HOME-2146.AC3 | ai:codex
+#[test]
+fn task_home_2146_activation_error_retries_once() {
+    if crate::test_env::run_path_isolated_test() {
+        return;
+    }
+    let dir = tempfile::tempdir().unwrap();
+    let root = dir.path();
+    let _env = stub_manager_path(root);
+    write_managed_test_unit(root);
+    let set = |script: &str| crate::test_exec::write_executable(&root.join("systemctl"), script);
+    for (command, recover) in [
+        ("enable", true),
+        ("enable", false),
+        ("daemon-reload", true),
+        ("daemon-reload", false),
+    ] {
+        let mut retry = false;
+        let failing =
+            format!("#!/bin/sh\ncase \"$2\" in\nis-active) exit 3;;\n{command}) exit 9;;\nesac\n");
+        let mut confirm = || confirm_service(root, &mut || true, &mut retry);
+        set(&failing);
+        assert!(confirm().is_err(), "{command}");
+        set("#!/bin/sh\nexit 1\n");
+        assert!(confirm().is_err());
+        if recover {
+            set("#!/bin/sh\ncase \"$2\" in\nis-active) test -e \"$XDG_CONFIG_HOME/active\" || exit 3;;\nenable) : > \"$XDG_CONFIG_HOME/active\";;\nesac\n");
+            confirm().unwrap().unwrap();
+            std::fs::remove_file(root.join("active")).unwrap();
+        } else {
+            set(&failing);
+            let error = confirm().unwrap().unwrap_err();
+            assert!(error.to_string().contains(command));
+        }
+    }
 }
 
 // trace:TASK-HOME-2146.AC4 | ai:codex

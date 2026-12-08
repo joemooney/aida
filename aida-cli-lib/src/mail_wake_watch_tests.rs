@@ -198,6 +198,78 @@ fn task_home_2146_unreadable_missing_foreign_then_late_thread_arms() {
     assert_eq!(read().unwrap().mail_wake, Some(MailWake::Armed));
 }
 
+// trace:TASK-HOME-2146.AC2 | ai:codex
+#[test]
+fn task_home_2146_notice_when_registry_write_crosses_deadline() {
+    check_notice(119, false, false, false);
+    check_notice(120, false, false, false);
+    check_notice(120, false, true, false);
+}
+
+// trace:TASK-HOME-2146.AC2 | ai:codex
+#[test]
+fn task_home_2146_armed_retries_pending_mail_until_delivery_or_child_exit() {
+    check_notice(120, true, false, false);
+    check_notice(120, true, false, true);
+}
+
+fn check_notice(write_at: u64, retry: bool, late_thread: bool, stop: bool) {
+    let dir = tempfile::tempdir().unwrap();
+    let root = dir.path();
+    let (process, mut row) = local_row(root);
+    let thread = row.native_session_id.take();
+    let id = row.id.clone();
+    let read = || read_row(root, &id, &process);
+    let (logs, calls, now) = (Cell::new(0), Cell::new(0), Cell::new(119));
+    let messages = RefCell::new(Vec::new());
+    let mut watch = Watch::default();
+    let mut poll = |secs, stopped| {
+        now.set(secs);
+        watch.poll(
+            root,
+            || now.get(),
+            &|| stopped,
+            &read,
+            |row, _| {
+                calls.set(calls.get() + 1);
+                let result = arm_pending(root, row, |_| Ok(()));
+                now.set(now.get().max(write_at));
+                result
+            },
+            |_| {
+                logs.set(logs.get() + 1);
+                Ok(())
+            },
+            |msg| {
+                messages.borrow_mut().push(msg.id.clone());
+                anyhow::ensure!(!retry || messages.borrow().len() > 1, "try again");
+                Ok(())
+            },
+        )
+    };
+    if late_thread {
+        agent_registry::write_entry(root, &row).unwrap();
+        assert!(poll(120, false));
+        assert_eq!((logs.get(), messages.borrow().len()), (1, 1));
+    }
+    row.native_session_id = thread;
+    agent_registry::write_entry(root, &row).unwrap();
+    assert_eq!(
+        poll(if retry || late_thread { 120 } else { 117 }, false),
+        retry
+    );
+    assert_eq!(read().unwrap().mail_wake, Some(MailWake::Armed));
+    if retry {
+        assert_eq!(messages.borrow().len(), 1);
+        assert!(!poll(123, stop));
+    }
+    assert_eq!(calls.get(), 1);
+    assert_eq!(logs.get(), usize::from(write_at >= 120));
+    let messages = messages.borrow();
+    assert_eq!(messages.len(), logs.get() + usize::from(retry && !stop));
+    assert!(messages.windows(2).all(|pair| pair[0] == pair[1]));
+}
+
 #[test]
 fn task_home_2146_unsaved_attempts_back_off_and_report_last_reason() {
     let root = Path::new("/example checkout");
