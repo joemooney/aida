@@ -25,7 +25,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T04:49:56.501636938Z
-modified_at: 2026-12-08T01:00:01.691201423Z
+modified_at: 2026-12-08T01:36:46.840727308Z
 req_type: Bug
 tags:
 - bridge
@@ -359,6 +359,25 @@ comments:
   modified_at: 2026-12-08T00:47:00.659284542Z
   session_id: 01a252d8-e878-7791-9f1f-af1f3aba5c2a
   harness_version: 2.1.339 (Claude Code)
+- id: 01a2534b-cf89-7b83-8ed0-93ec29c1b8cb
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: e479b63cc06e7e75aece55e5b8e2cd5473273480. The merge-base diff is empty. Reviewed the native working diff and all six modified files. There are no untracked additions. The change is 175 additions and five deletions. The working patch SHA-256 is 9b70a45c02b6ae6016d89ef1a8fc13e41784a04f7681bbe131c42f0354e18f56.
+
+    AC1: [evidence: behavioral-test] The regression in aida-cli-lib/src/remote_create.rs:4504 observes contention while the first reconcile resolves a scheduled-ledger conflict. Both reconciles succeed after the controlled release. The same regression checks execute refusal while HEAD, index, local branch refs and worktree file bytes remain equal. The existing outer lock checks MERGE_HEAD before redo recovery in aida-core/src/db/store_lock.rs:641. The production reconcile discovery and fetch diff is empty.
+    AC2: [evidence: behavioral-test] The regression compares parsed dry-run JSON and exit 2 on both sides of abort. A separate temporary-store run of the origin/main binary at e479b63cc0 also produced identical JSON and exit 2 with and without MERGE_HEAD.
+    AC3: [evidence: behavioral-test] The same regression checks the doctor finding for an abandoned merge and no finding while the writer holds the lock. The existing writer lock is opened read-only and tested with a nonwaiting exclusive acquisition in aida-core/src/db/store_lock.rs:429. Failed lock or marker observations grant no recovery advice. The main binary produced zero doctor findings for the abandoned fixture.
+    AC4: [evidence: behavioral-test] The regression saves a staged, uncommitted canonical spec outside the store, aborts, reconciles, and restores the saved file. It compares bytes for that spec and both committed specs. The mailbox regression at aida-cli-lib/src/mailbox_store.rs:662 checks the locked error text and the staged-file loss that makes saving necessary. The unlocked writer diagnostic at aida-core/src/git_ops.rs:2557 gives a neutral error for an observed merge. The existing rebase recovery text is preserved.
+
+    Deep pass checked linked-worktree marker resolution, shell quoting, busy and absent lock files, symlink and nonregular lock paths, nested writer reentry, two competing reconciles, and both hub refs. A failed observation cannot issue merge-abort advice. The marker leaves a gap if a writer dies after Git commits the merge and before AIDA validates or publishes it. This is a Refs-only publication. Independent review and full CI follow host publication.
+
+    Validation to date: make check-ci-fast passed 48 gates on this patch. Formatting, the 371-test ratchet manifest, seven structural guards, Git maintenance, ExecContext, and the store writer inventory also passed. The preceding CLI run passed all 124 tests, including the new regression. Since that run, the fixture merge was routed through the existing Git test helper to satisfy the maintenance ratchet. Final launcher cargo reruns are in progress.
+  created_at: 2026-12-08T01:36:46.840727308Z
+  modified_at: 2026-12-08T01:36:46.840727308Z
+  session_id: 01a25329f8eb
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a24edc-f814-7870-8b6a-5f328c11bf71
   author: joe
