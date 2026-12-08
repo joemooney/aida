@@ -21,7 +21,7 @@ priority: High
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-08T15:49:44.970970561Z
-modified_at: 2026-12-08T15:56:24.860669921Z
+modified_at: 2026-12-08T15:57:30.699036734Z
 req_type: Bug
 tags:
 - ci
@@ -52,6 +52,13 @@ comments:
   created_at: 2026-12-08T15:56:24.860669921Z
   modified_at: 2026-12-08T15:56:24.860669921Z
   session_id: 01a25656-1695-7aa1-84a9-6ca6720e7f7d
+  harness_version: 2.1.339 (Claude Code)
+- id: 01a2565f-d580-7e00-9848-1ae786943fa6
+  author: joe
+  content: 'ADVISOR SIGNOFF 2026-12-08 09:00 MST, slice 2 (brief-BUG-2903-s2-fast-jobs.md, sha256 4716ebd309bd): approved as written, at most 120 lines. It starts only when slice 1 is on main. If the cached ripgrep does not match the runner image''s index, the step does what it does today; that is accepted and needs no extra code. No independent review needed beyond the normal one.'
+  created_at: 2026-12-08T15:57:30.699036734Z
+  modified_at: 2026-12-08T15:57:30.699036734Z
+  session_id: 01a2565e-ea6e-7fa3-8b0a-4ff5e6d59b39
   harness_version: 2.1.339 (Claude Code)
 history:
 - id: 01a2565a-0c16-7160-a737-6acd5738c2cf
