@@ -1,0 +1,34 @@
+id: 01a25686-e399-75a1-98aa-578acee57fdc
+spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-158
+title: 'Review PR-5481: [AI:codex] fix(ci): refresh the Ubuntu package cache every day (Refs BUG-2903)'
+description: |
+  Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a2566c`) for branch `bug-2903-apt-cache-daily`.
+
+  - PR: <https://github.com/joemooney/aida/pull/5481>
+  - Branch: `bug-2903-apt-cache-daily` → `main`
+
+  ## Slice of (Refs only — not completed by this PR)
+
+  Commit subjects carry `(Refs SPEC-ID)`: this PR is one slice of a spec that a later PR completes. Review this slice against that spec's acceptance criteria.
+
+  - BUG-2903
+
+  ## Acceptance
+
+  - Generate a structured review prompt with `aida review prompt --pr 5481` and verify each spec's acceptance criteria.
+  - Approve and merge, or request changes by spec id.
+  - Mark this story `completed` once the PR is merged.
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-08T16:40:10.393946357Z
+modified_at: 2026-12-08T16:40:10.393946357Z
+req_type: Story
+filed_at:
+  code_sha: fbf13db29b510fba2a52ed9817df0f6ba7583022
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: fbf13db29b
+  session: 01a2566c0e1f
