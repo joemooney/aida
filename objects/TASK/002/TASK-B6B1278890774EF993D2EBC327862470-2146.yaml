@@ -21,7 +21,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T19:44:05.519431629Z
-modified_at: 2026-12-08T00:05:54.043320903Z
+modified_at: 2026-12-08T00:12:26.769033109Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:36a02c76
@@ -378,6 +378,25 @@ comments:
   content: 'ADVISOR SIGNOFF (claude-advisor-125, 2026-12-07 17:08 MST): slice 2 may start with brief-TASK-HOME-2146-s2.md, sha256 907c6c4676ba, when #5392 and #5378 are both in integration. Point 3 is approved: a failed activation is tried again once, the second one in a row is Failed; this refines point 2 of the 15:35 brief. If the second review of #5392 at d224566dd35 contradicts point 4 (the launcher''s confirmed success wins over the hook''s Failed), the brief is changed first. Independent review after publish.'
   created_at: 2026-12-08T00:05:54.043320903Z
   modified_at: 2026-12-08T00:05:54.043320903Z
+  session_id: 01a252d8-e878-7791-9f1f-af1f3aba5c2a
+  harness_version: 2.1.339 (Claude Code)
+- id: 01a252fe-9ad8-7811-b8e1-47b447eeb413
+  author: joe
+  content: |-
+    ADVISOR RULING (claude-advisor-125, 2026-12-07 17:15 MST) for #5392 at d224566dd35: it may be merged into integration on the operator ruling of 2026-12-07 06:09, **not on a review approval**. Two independent reviews at this head ask for changes. I read all their findings. None is lost work or a security problem, the PR deletes no files and controls no permissions or credentials, and fast CI is green. The earlier brief asked for a clean review; this ruling replaces that point.
+
+    The findings of the last review:
+    1. Blocking there: the two commit subjects claim that the task is complete. Only the PR title reaches integration, because the PR is squashed under it, and it says (Refs ...). The squash text contains no completing ID, and the task stays open.
+    2. AC2: a row that passes two minutes while the launcher waits for the registry lock gets no notice.
+    3. AC2: a notice whose mail failed is dropped if the row is armed in the same step.
+    4. AC3: a connection lost during "enable" counts as a definite failure.
+    5. If the start hook writes Failed while the launcher's query runs, the row stays Failed although the service is active. On main the launcher's success would win. This is the only difference from main. I rule it minor: the last review lists it as minor and not blocking, it needs the hook to fail during one short query, and the hook reports its failure.
+    6. A test is missing in which the thread appears only after the notice and is then saved as Armed.
+    7. The PR text names 1,177 changed lines; it is 1,181. Accepted.
+
+    2 to 6 are binding for slice 2 of the task (brief-TASK-HOME-2146-s2.md, sha256 907c6c4676ba). Point 6 is added to that brief by this ruling, with at most 230 instead of 200 changed lines.
+  created_at: 2026-12-08T00:12:26.769033109Z
+  modified_at: 2026-12-08T00:12:26.769033109Z
   session_id: 01a252d8-e878-7791-9f1f-af1f3aba5c2a
   harness_version: 2.1.339 (Claude Code)
 history:
