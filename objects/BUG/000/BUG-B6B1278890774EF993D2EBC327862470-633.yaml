@@ -21,7 +21,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-08T10:52:16.661987613Z
-modified_at: 2026-12-08T20:39:00.531825202Z
+modified_at: 2026-12-08T20:43:46.996213277Z
 req_type: Bug
 tags:
 - coordination
@@ -646,6 +646,13 @@ comments:
     Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
   created_at: 2026-12-08T20:38:58.350285473Z
   modified_at: 2026-12-08T20:38:58.350285473Z
+  session_id: 01a2575e-5e7a-7732-b417-93854e14fdd5
+  harness_version: 2.1.339 (Claude Code)
+- id: 01a25765-ecb1-7070-8632-fd72bedf5a3b
+  author: joe
+  content: 'ADVISOR SIGNOFF 2026-12-08 13:46 MST for the fix round of #5507: brief-BUG-2902-no-undo-r2.md, sha256 15b6563c51a3. I read it against my ruling of 13:45; the second case in the test (detached HEAD) is in scope.'
+  created_at: 2026-12-08T20:43:46.996213277Z
+  modified_at: 2026-12-08T20:43:46.996213277Z
   session_id: 01a2575e-5e7a-7732-b417-93854e14fdd5
   harness_version: 2.1.339 (Claude Code)
 history:
