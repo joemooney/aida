@@ -10,12 +10,12 @@ description: |
   - AC1: [evidence: behavioral-test] Without a reported spec, the exit code or the ending signal of the launch reaches the shell as today.
   - AC2: [evidence: behavioral-test] After Ctrl-C, SIGTERM or a closed terminal, the loop waits for the running launch and starts no other one.
   - AC3: [evidence: behavioral-test] The process that the launch starts does not inherit the pipe.
-status: Approved
+status: InProgress
 priority: High
-owner: ''
+owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-08T01:51:45.562137361Z
-modified_at: 2026-12-08T02:01:05.517592236Z
+modified_at: 2026-12-08T03:10:50.934017848Z
 req_type: Task
 relationships:
 - rel_type: Child
@@ -64,6 +64,13 @@ history:
   session_id: 01a25372-48bb-7143-a737-3e2f382ed60e
   harness_version: 2.1.339 (Claude Code)
   changes: []
+- id: 01a253a1-ee36-7e40-a692-c988c04f4804
+  author: aida-session-start
+  timestamp: 2026-12-08T03:10:50.934015936Z
+  changes:
+  - field_name: status
+    old_value: Approved
+    new_value: InProgress
 filed_at:
   code_sha: 8ae360659b740297549df2f1593b88f85b632095
   branch: integration
