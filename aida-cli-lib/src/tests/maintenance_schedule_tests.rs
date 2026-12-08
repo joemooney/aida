@@ -1235,6 +1235,101 @@ fn watch_host_requires_agreement_and_a_known_node() {
     }
 }
 
+// trace:BUG-2894 | ai:codex
+#[test]
+fn watch_host_accepts_canonical_label_and_root_ids() {
+    use crate::landing_policy::registered_watch_host;
+
+    let store = tempfile::tempdir().unwrap();
+    let store = store.path();
+    let registry = store.join("registry");
+    std::fs::create_dir(&registry).unwrap();
+    let label_id = "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa";
+    let root_id = "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb";
+    let unknown_id = "cccccccccccccccccccccccccccccccc";
+    std::fs::write(
+        registry.join("node_aliases.toml"),
+        format!("[[binding]]\nlabel='HOME'\nnode='{label_id}'\n"),
+    )
+    .unwrap();
+    std::fs::write(
+        registry.join("root.yaml"),
+        format!("holder_node: '{root_id}'\nepoch: 1\n"),
+    )
+    .unwrap();
+    assert!(registered_watch_host(store, label_id).unwrap());
+    assert!(registered_watch_host(store, root_id).unwrap());
+    assert!(!registered_watch_host(store, unknown_id).unwrap());
+    assert!(!registered_watch_host(store, &label_id.to_ascii_uppercase()).unwrap());
+
+    for (host, row, retired) in [
+        (label_id, label_id.to_owned(), true),
+        (label_id, label_id.to_ascii_uppercase(), true),
+        (label_id, label_id.to_ascii_uppercase(), false),
+        (root_id, root_id.to_owned(), true),
+    ] {
+        let mut nodes = aida_core::node::NodeRegistry::default();
+        nodes.register_specific(row, 0, String::new(), None);
+        nodes.nodes[0].retired_at = retired.then(Utc::now);
+        std::fs::write(
+            registry.join("nodes.toml"),
+            toml::to_string(&nodes).unwrap(),
+        )
+        .unwrap();
+        assert!(!registered_watch_host(store, host).unwrap());
+    }
+    std::fs::write(registry.join("nodes.toml"), "[").unwrap();
+    assert!(registered_watch_host(store, label_id).is_err());
+}
+
+// trace:BUG-2894 | ai:codex
+#[test]
+fn watch_host_keeps_exact_row_behavior_when_aliases_are_malformed() {
+    use crate::landing_policy::registered_watch_host;
+
+    if crate::test_env::run_path_isolated_test() {
+        return;
+    }
+    for clone in ["Rack1", "rack1"] {
+        let root = tempfile::tempdir().unwrap();
+        let root = root.path();
+        init_watch_node(root, clone);
+        let store = store_root(root);
+        let path = store.join("registry/nodes.toml");
+        let mut nodes = aida_core::node::NodeRegistry::default();
+        for id in ["Rack1", "rack1"] {
+            nodes.register_specific(id.into(), 0, String::new(), None);
+        }
+        std::fs::write(&path, toml::to_string(&nodes).unwrap()).unwrap();
+        std::fs::write(store.join("registry/node_aliases.toml"), "[").unwrap();
+        assert!(registered_watch_host(&store, "Rack1").unwrap());
+        tracking(root, Some("Rack1"));
+        sync_local(root);
+        let runs_watch = || {
+            load_registry(root)
+                .unwrap()
+                .unwrap()
+                .tasks
+                .iter()
+                .any(is_land_watch)
+        };
+        assert_eq!(runs_watch(), clone == "Rack1");
+
+        nodes.nodes[0].retired_at = Some(Utc::now());
+        std::fs::write(&path, toml::to_string(&nodes).unwrap()).unwrap();
+        assert!(!registered_watch_host(&store, "Rack1").unwrap());
+        assert!(registered_watch_host(&store, "rack1").unwrap());
+        assert!(runs_watch());
+
+        let full_id = "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa";
+        let error = registered_watch_host(&store, full_id).unwrap_err();
+        assert!(format!("{error:#}").contains("node_aliases.toml"));
+        tracking(root, Some(full_id));
+        sync_local(root);
+        assert!(runs_watch());
+    }
+}
+
 #[path = "maintenance_schedule_done_tests.rs"]
 mod done_tests;
 

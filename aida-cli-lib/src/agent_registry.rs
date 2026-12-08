@@ -254,6 +254,7 @@ pub(crate) fn set_mail_wake_on_row(
         // trace:STORY-2256 | ai:claude
         |now| (!(state == MailWake::Pending && now == Some(MailWake::Armed))).then_some(state),
     )
+    .map(|(row, _)| row)
 }
 
 /// Record `state` on `entry`'s row only when nothing has decided its mail
@@ -268,6 +269,7 @@ pub(crate) fn adopt_mail_wake_on_row(
     update_mail_wake_on_row(project_root, entry, ARM_LOCK_BUDGET, |now| {
         now.is_none().then_some(state)
     })
+    .map(|(row, _)| row)
 }
 
 /// How long arming waits for the namespace lock: it runs in the launcher
@@ -276,14 +278,16 @@ const ARM_LOCK_BUDGET: std::time::Duration = std::time::Duration::from_secs(2);
 
 /// Move `entry`'s row from any of `from` to `to`, under the same lock hold
 /// as the read. A row in another state (retired, armed by the other side of
-/// the launch, opted out) is left as it is.
+/// the launch, opted out) is left as it is. The boolean reports whether
+/// this call wrote the state, even when another writer chose the same state.
 // trace:STORY-HOME-096 | ai:claude
+// trace:TASK-HOME-2146 | ai:codex
 pub(crate) fn transition_mail_wake_on_row(
     project_root: &Path,
     entry: &AgentRegistryEntry,
     from: &[MailWake],
     to: MailWake,
-) -> Result<AgentRegistryEntry> {
+) -> Result<(AgentRegistryEntry, bool)> {
     update_mail_wake_on_row(project_root, entry, ARM_LOCK_BUDGET, |now| {
         now.is_some_and(|now| from.contains(&now)).then_some(to)
     })
@@ -296,21 +300,22 @@ fn update_mail_wake_on_row(
     entry: &AgentRegistryEntry,
     budget: std::time::Duration,
     decide: impl FnOnce(Option<MailWake>) -> Option<MailWake>,
-) -> Result<AgentRegistryEntry> {
+) -> Result<(AgentRegistryEntry, bool)> {
     let _lock = crate::agent_handle::lock_namespace_within(project_root, budget)?;
     let path = registry_path(project_root, &entry.id);
     let body =
         std::fs::read_to_string(&path).with_context(|| format!("reading {}", path.display()))?;
     let mut row: AgentRegistryEntry =
         toml::from_str(&body).with_context(|| format!("parsing {}", path.display()))?;
-    if !same_registry_process(&row, entry) {
+    if row.id != entry.id || !same_registry_process(&row, entry) {
         anyhow::bail!("the registry row now belongs to another process");
     }
     if let Some(state) = decide(row.mail_wake) {
         row.mail_wake = Some(state);
         write_entry_locked(project_root, &row)?;
+        return Ok((row, true));
     }
-    Ok(row)
+    Ok((row, false))
 }
 
 /// The SessionStart hook's row (`entry`) with a launcher write that landed
@@ -737,7 +742,7 @@ pub(crate) fn live_agents_covering_cwd(project_root: &Path, cwd: &Path) -> usize
     count
 }
 
-fn agent_id(agent_type: &str, pid: u32) -> String {
+pub(crate) fn agent_id(agent_type: &str, pid: u32) -> String {
     format!("{agent_type}-{pid}")
 }
 

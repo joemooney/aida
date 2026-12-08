@@ -166,7 +166,7 @@ fn bug_2643_published_lane_retention_refusal_is_a_durable_cleanup_warning() {
         &seat(OriginHead::At(HEAD.into()), Some(0))
     ));
     attempt
-        .record_cleanup(&tree, end_finished_lease(tmp.path(), "0123456789ab"))
+        .record_cleanup(Some(&tree), end_finished_lease(tmp.path(), "0123456789ab"))
         .unwrap();
     let line = attempt.line().unwrap();
     assert!(line.starts_with("implementer: pushed "), "{line}");
@@ -183,4 +183,27 @@ fn bug_2643_published_lane_retention_refusal_is_a_durable_cleanup_warning() {
         .as_str()
         .unwrap()
         .contains("mail retention refused"));
+}
+
+// trace:BUG-2868 | ai:codex
+#[test]
+fn bug_2868_end_budget_and_duration() {
+    use std::os::unix::process::ExitStatusExt;
+    for code in [Some(0), Some(1), None] {
+        let run = |_, limit: Duration| {
+            assert_eq!(limit.as_secs(), 300);
+            let out = code.map_or(crate::BoundedCommandOutput::TimedOut, |code| {
+                crate::BoundedCommandOutput::Completed(std::process::Output {
+                    status: std::process::ExitStatus::from_raw(code << 8),
+                    stdout: vec![],
+                    stderr: b"diagnostic".to_vec(),
+                })
+            });
+            (out, b"diagnostic".to_vec(), Duration::from_secs(60))
+        };
+        let mut log = Vec::new();
+        let result = run_session_end(Path::new("/"), "lease", run, &mut log);
+        assert!(String::from_utf8(log).unwrap().contains("took 60.000s"));
+        assert_eq!(result.is_ok(), code == Some(0));
+    }
 }

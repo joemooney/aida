@@ -1542,3 +1542,6 @@ fn open_episode_refuses_a_short_sha_an_empty_failed_list_and_a_blank_name() {
     write_state(&root.join(".aida/land"), &closed).unwrap();
     assert!(open_episode_at(root).is_none());
 }
+
+#[path = "story_2897_fix_report_tests.rs"]
+mod fix_report;

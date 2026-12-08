@@ -64,6 +64,15 @@ pub(crate) enum CiBaseFreshness {
     CleanMerge,
 }
 
+// trace:TASK-HOME-2140 | ai:codex
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub(crate) enum TrainCi {
+    #[default]
+    Always,
+    SkipIdentical,
+    SkipDisjoint,
+}
+
 macro_rules! setting_enum {
     ($ty:ident, $key:literal, [$($variant:ident => $word:literal),+ $(,)?]) => {
         impl $ty {
@@ -94,6 +103,7 @@ macro_rules! setting_enum {
 
 setting_enum!(LandingMode, "mode", [CiGated => "ci-gated", ReviewGated => "review-gated"]);
 setting_enum!(CiBaseFreshness, "ci_base_freshness", [Strict => "strict", CleanMerge => "clean-merge"]);
+setting_enum!(TrainCi, "train_ci", [Always => "always", SkipIdentical => "skip-identical", SkipDisjoint => "skip-disjoint"]);
 setting_enum!(Merger, "merger", [AnyNonAuthor => "any-non-author", Advisor => "advisor"]);
 setting_enum!(PromoteFrom, "promote_live_binary_from", [CleanMain => "clean-main", GreenMain => "green-main", NoNewFailures => "no-new-failures"]);
 
@@ -123,6 +133,7 @@ pub(crate) struct LandingPolicy {
     pub(crate) watch_host: Option<String>,
     pub(crate) mode: LandingMode,
     pub(crate) ci_base_freshness: CiBaseFreshness,
+    pub(crate) train_ci: TrainCi,
     pub(crate) merger: Merger,
     pub(crate) promote_from: PromoteFrom,
     /// `required_checks.ci_gated`: the forge's required checks in CI-gated
@@ -134,6 +145,7 @@ pub(crate) struct LandingPolicy {
     /// fix before the red-main watch recommends a revert.
     // trace:STORY-2897 | ai:claude
     pub(crate) red_main_fix_window: std::time::Duration,
+    pub(crate) report_fix_item: bool,
     /// `max_prs_per_train`: at most this many PRs per automatic train; the
     /// rest wait for the next one. `None` (unset) keeps
     /// [`DEFAULT_AUTO_TRAIN_MAX`].
@@ -169,11 +181,13 @@ impl Default for LandingPolicy {
             watch_host: None,
             mode: LandingMode::default(),
             ci_base_freshness: Default::default(),
+            train_ci: Default::default(),
             merger: Merger::default(),
             promote_from: PromoteFrom::default(),
             ci_gated_checks: owned(DEFAULT_CI_GATED_CHECKS),
             review_gated_checks: owned(DEFAULT_REVIEW_GATED_CHECKS),
             red_main_fix_window: DEFAULT_RED_MAIN_FIX_WINDOW,
+            report_fix_item: false,
             max_prs_per_train: None,
             auto_train_supervised_under_mandate: false,
             promotion_holds: false,
@@ -189,11 +203,24 @@ fn owned(names: &[&str]) -> Vec<String> {
 }
 
 // trace:TASK-3903 | ai:codex
+// trace:BUG-2894 | ai:codex
 pub(crate) fn registered_watch_host(store: &Path, host: &str) -> anyhow::Result<bool> {
     let nodes = aida_core::node::NodeRegistry::load(&store.join("registry/nodes.toml"))?;
-    Ok(nodes
-        .get(host)
-        .is_some_and(|entry| entry.retired_at.is_none()))
+    if let Some(entry) = nodes.get(host) {
+        return Ok(entry.retired_at.is_none());
+    }
+    // The shared registry folds case and includes retired rows. Refuse a
+    // differently spelled row before consulting it for label or root IDs.
+    if host.len() != 32
+        || !host.bytes().all(|b| matches!(b, b'0'..=b'9' | b'a'..=b'f'))
+        || nodes
+            .nodes
+            .iter()
+            .any(|row| row.id.eq_ignore_ascii_case(host))
+    {
+        return Ok(false);
+    }
+    Ok(aida_core::allocation_authority::registered_node_ids(store)?.contains(host))
 }
 
 impl LandingPolicy {
@@ -308,6 +335,7 @@ impl LandingPolicy {
             );
         }
         read!(ci_base_freshness, CiBaseFreshness, "ci_base_freshness");
+        read!(train_ci, TrainCi, "train_ci");
         read!(merger, Merger, "merger");
         // trace:TASK-HOME-2143 | ai:codex
         if policy.mode == LandingMode::ReviewGated {
@@ -348,6 +376,15 @@ impl LandingPolicy {
         }
         // trace:STORY-2897 | ai:claude
         if let Some(red_main) = section.get("red_main") {
+            if let Some(value) = red_main.get("fix_item") {
+                match value.as_str() {
+                    Some("report") => policy.report_fix_item = true,
+                    Some("off") => {}
+                    _ => policy.warnings.push(format!(
+                        "`[landing] red_main.fix_item` {value} is unsupported; using `off`"
+                    )),
+                }
+            }
             match red_main.get("fix_window").map(fix_window) {
                 None if red_main.is_table() => {}
                 Some(Ok(window)) => {
@@ -559,13 +596,17 @@ pub(crate) fn from_body(body: Option<&str>) -> LandingPolicy {
 pub(crate) fn load_checked(root: &Path) -> Result<LandingPolicy, String> {
     let sha = crate::trusted_config::local_trusted_default_branch_sha(root)
         .ok_or("the default branch cannot be resolved, so its landing policy is unknown")?;
+    load_checked_at(root, &sha)
+}
+
+pub(crate) fn load_checked_at(root: &Path, sha: &str) -> Result<LandingPolicy, String> {
     let git = |args: &[&str]| {
         let mut cmd = std::process::Command::new("git");
         cmd.arg("-C").arg(root).args(args);
         crate::forge_lookup::deadline_output(cmd, std::process::Command::output)
             .map_err(|e| format!("git could not run: {e}"))
     };
-    let listed = git(&["ls-tree", "--name-only", &sha, "--", ".aida/config.toml"])?;
+    let listed = git(&["ls-tree", "--name-only", sha, "--", ".aida/config.toml"])?;
     if !listed.status.success() {
         return Err(format!(
             "the default branch's tree cannot be read ({})",
@@ -656,6 +697,27 @@ mod story2897_landing_policy_tests {
 
     fn parse(body: &str) -> LandingPolicy {
         LandingPolicy::from_config(Some(&body.parse::<toml::Value>().unwrap()))
+    }
+
+    #[test]
+    fn train_ci_config() {
+        assert_eq!(parse("[landing]\n").train_ci, TrainCi::Always);
+        for value in TrainCi::ALLOWED {
+            let policy = parse(&format!("[landing]\ntrain_ci = {value:?}"));
+            assert_eq!(policy.train_ci.as_str(), *value);
+            assert_eq!(policy.origin("train_ci"), Origin::Explicit);
+        }
+        for value in ["\"SKIP-IDENTICAL\"", "true"] {
+            let policy = parse(&format!("[landing]\ntrain_ci = {value}"));
+            assert_eq!(policy.train_ci, TrainCi::Always);
+            assert_eq!(policy.origin("train_ci"), Origin::Invalid);
+            assert!(policy.warnings[0].contains("using `always`"));
+        }
+    }
+
+    #[test]
+    fn train_ci_merge_hold_check_matches_landing_policy() {
+        assert_eq!(crate::gate::train_ci::MERGE_HOLD_GATE, MERGE_HOLD_GATE);
     }
 
     // trace:TASK-3912 | ai:claude

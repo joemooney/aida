@@ -172,7 +172,7 @@ pub(crate) fn end_lane(uncommitted: Option<usize>, end: &dyn Fn() -> Result<()>)
     match uncommitted {
         Some(0) => match end() {
             Ok(()) => (true, "lease released".into()),
-            Err(e) => (false, format!("lease kept: {e:#}")),
+            Err(e) => (false, format!("cleanup warning: {e:#}")),
         },
         Some(n) => (
             false,

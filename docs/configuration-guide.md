@@ -58,13 +58,17 @@ The [setup reference](cli/07-project-setup.md), [roles and sessions](cli/06-role
 
 `[landing] red_main.fix_window` (default `"2h"`, from one minute to one week) is how long a confirmed red main may wait for a fix before AIDA recommends a revert. Set it with `aida config menu`, which checks that the value is a duration in range. See [When main goes red](advanced/landing.md#when-main-goes-red).
 
+`[landing.red_main] fix_item` defaults to `"off"`. Set `"report"` and designate a registered `[landing] watch_host` in the default-branch config. The report reads that policy at the fetched remote tip and records `fix_item_due` and `fix_item_cleared` in `.aida/land/fix-report.jsonl`. `"queue"` warns and falls back to `"off"`. See [When main goes red](advanced/landing.md#when-main-goes-red).
+
 <!-- trace:TASK-3912 | ai:claude -->
 `[landing] max_prs_per_train` (default `10`) caps how many PRs the automatic merge train admits into one train; the rest wait for the next train, in order. A smaller train is cheaper to bisect when one member turns it red. An explicit `aida pr train N...` is not limited by it; pass `--max` there.
+
+`[landing] train_ci` accepts `always` (the default), `skip-identical`, or `skip-disjoint`. An invalid `landing.train_ci` value warns and falls back to `always`. The setting has no effect on landings yet.
 
 <!-- trace:STORY-3181 | ai:claude -->
 `[landing] auto_train_supervised_under_mandate` (default `false`) decides whether the automatic merge train may land a supervised PR that an active mandate covers. While it is `false`, the automatic train leaves every supervised PR for a human. If the setting changes on the default branch while a merge waits, that merge is refused and runs again under the new value. The landing path for `true` is not available yet, so the automatic train still leaves those PRs for a human. A manual `aida pr train` is unchanged.
 
-AIDA reads these from the default branch only, and `aida config show` lists the effective values with their source. A value AIDA does not recognise falls back to `ci-gated`, with a warning. See [Landing approved work](advanced/landing.md#landing-modes) for what each mode does, and [Who may do what](advanced/authority-and-seats.md) for who may merge.
+AIDA reads these from the trusted default branch only, and `aida config show` lists the effective values with their source. An invalid `landing.mode` value warns and falls back to `ci-gated`. See [Landing approved work](advanced/landing.md#landing-modes) for what each mode does, and [Who may do what](advanced/authority-and-seats.md) for who may merge.
 
 ## Unset execution mode
 

@@ -740,6 +740,7 @@ fn story_2254_bg_generation_cas_cleanup_never_clobbers() {
 /// even one that names a native thread: a detached exec lane's wake is
 /// `unsupported`, and arming needs an accepted, pending row.
 // trace:STORY-b6b1278890774ef993d2ebc327862470-277.ac0b1daf | ai:claude
+// trace:TASK-HOME-2146.AC4 | ai:codex
 #[test]
 fn story_2254_bg_pre_acceptance_hook_cannot_arm_wake() {
     let mut h = harness("TASK-2264");

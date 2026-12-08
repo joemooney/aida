@@ -167,7 +167,7 @@ impl MailboxContext {
     }
 
     /// [`Self::resolve`], except that a directory with no `.git` entry in it
-    /// or any ancestor (a local-only, non-Git project) still reads its own local
+    /// or any ancestor (ignoring readable empty real directories) reads its local
     /// mailbox. Such a context has no verified repository: no sibling is
     /// inventoried, no store is read (it could be another repository's), and
     /// every snapshot reports [`SourceErrorCode::NotAGitCheckout`] as its
@@ -183,10 +183,13 @@ impl MailboxContext {
                     .map_err(|_| SourceErrorCode::NotAGitCheckout)?;
                 // Inside a Git checkout (say a subdirectory of one) is a
                 // wrong root, not a local-only project.
-                if checkout
-                    .ancestors()
-                    .any(|dir| std::fs::symlink_metadata(dir.join(".git")).is_ok())
-                {
+                if checkout.ancestors().any(|dir| {
+                    let dotgit = dir.join(".git"); // trace:BUG-2893 | ai:codex
+                    dotgit.symlink_metadata().is_ok_and(|meta| {
+                        let empty = |mut entries: std::fs::ReadDir| entries.next().is_none();
+                        !(meta.is_dir() && dotgit.read_dir().is_ok_and(empty))
+                    })
+                }) {
                     return Err(SourceErrorCode::NotAGitCheckout);
                 }
                 Ok(Self {
@@ -584,8 +587,10 @@ impl Query {
 
 /// One shared budget for a whole snapshot: the inventory, every source and
 /// every receipt lookup draw from the same deadline; `max_entries` counts
-/// directory entries across all sources together, and `max_total_bytes`
-/// bounds materialized history. Snapshot discovery uses `max_discovery_bytes`
+/// directory entries across all sources together, unless
+/// `max_retained_entries` gives retained keys and generations a count of their
+/// own. `max_total_bytes` bounds materialized
+/// history. Snapshot discovery uses `max_discovery_bytes`
 /// for inventory output, message files and receipts together.
 /// [`MailboxContext::resolve`] runs before the budget starts; it is a fixed
 /// number of small-file reads (no listing, no git process).
@@ -596,6 +601,8 @@ pub struct ReadLimits {
     pub deadline: Instant,
     pub max_roots: usize,
     pub max_entries: usize,
+    /// `None` shares `max_entries`, which leaves a short deadline time for receipts.
+    pub max_retained_entries: Option<usize>,
     pub max_retained_probes: usize,
     pub max_message_bytes: u64,
     /// Materialized history, independent of unread discovery.
@@ -617,7 +624,11 @@ impl ReadLimits {
             expire_at_retained_checkpoint: None,
             deadline,
             max_roots: 512,
+            // A larger listing could exhaust a short deadline in the store and
+            // hide messages whose receipts could not be checked.
+            // trace:BUG-2892 | ai:codex
             max_entries: 16_384,
+            max_retained_entries: None,
             max_retained_probes: 16_384,
             max_message_bytes: 1024 * 1024,
             max_total_bytes: 32 * 1024 * 1024,
@@ -1530,6 +1541,7 @@ struct Budget {
     deadline: Instant,
     max_roots: usize,
     entries_left: usize,
+    retained_entries_left: Option<usize>,
     retained_probes_left: usize,
     #[cfg(test)]
     expire_at_retained_checkpoint: Option<usize>,
@@ -1543,6 +1555,7 @@ impl Budget {
             deadline: limits.deadline,
             max_roots: limits.max_roots,
             entries_left: limits.max_entries,
+            retained_entries_left: limits.max_retained_entries,
             retained_probes_left: limits.max_retained_probes,
             #[cfg(test)]
             expire_at_retained_checkpoint: limits.expire_at_retained_checkpoint,
@@ -1572,13 +1585,10 @@ impl Budget {
         }
     }
 
-    /// Draw one directory entry from the snapshot-wide entry budget.
-    fn take_entry(&mut self) -> Result<(), SourceErrorCode> {
-        self.entries_left = self
-            .entries_left
-            .checked_sub(1)
-            .ok_or(SourceErrorCode::OverBudget)?;
-        Ok(())
+    /// List a retained directory from its own count, or else the shared one.
+    fn retained_names(&mut self, dir: &PinnedDir) -> Result<Vec<Vec<u8>>, SourceErrorCode> {
+        let entries = self.retained_entries_left.as_mut();
+        dir.names(self.deadline, entries.unwrap_or(&mut self.entries_left))
     }
 
     fn take(&mut self, bytes: usize) -> Result<(), SourceErrorCode> {
@@ -2004,9 +2014,13 @@ impl PinnedDir {
         Ok(Some((bytes, meta)))
     }
 
-    /// Entry names of this directory, drawn from the snapshot-wide entry
-    /// budget. A listing cut short by an I/O error is never "complete".
-    fn names(&self, budget: &mut Budget) -> Result<Vec<Vec<u8>>, SourceErrorCode> {
+    /// Entry names charged to the caller's allowance. A listing cut short by
+    /// an I/O error is never "complete".
+    fn names(
+        &self,
+        deadline: Instant,
+        entries: &mut usize,
+    ) -> Result<Vec<Vec<u8>>, SourceErrorCode> {
         let dup = self
             .fd
             .try_clone()
@@ -2021,7 +2035,7 @@ impl PinnedDir {
         unsafe { libc::rewinddir(dirp) };
         let mut out = Vec::new();
         let result = loop {
-            if budget.expired() {
+            if Instant::now() >= deadline {
                 break Err(SourceErrorCode::OverBudget);
             }
             // readdir signals both end-of-directory and failure with NULL;
@@ -2033,9 +2047,10 @@ impl PinnedDir {
             }
             let name = unsafe { CStr::from_ptr((*entry).d_name.as_ptr()) }.to_bytes();
             if name != b"." && name != b".." {
-                if let Err(code) = budget.take_entry() {
-                    break Err(code);
-                }
+                let Some(left) = entries.checked_sub(1) else {
+                    break Err(SourceErrorCode::OverBudget);
+                };
+                *entries = left;
                 out.push(name.to_vec());
             }
         };
@@ -2131,7 +2146,7 @@ fn read_source(
     };
     let mut messages = Vec::new();
     let mailbox_path = root.join(components.iter().collect::<PathBuf>());
-    for name in dir.names(budget)? {
+    for name in dir.names(budget.deadline, &mut budget.entries_left)? {
         if !name.ends_with(b".json") || name.starts_with(b".") {
             continue;
         }
@@ -2172,7 +2187,7 @@ fn read_source(
         Some(sidecars) => {
             // trace:STORY-1843 | ai:claude
             if let Some(handover) = sidecars.child_dir(HANDOVER_DIR)? {
-                for name in handover.names(budget)? {
+                for name in handover.names(budget.deadline, &mut budget.entries_left)? {
                     if !name.ends_with(b".json") || name.starts_with(b".") {
                         continue;
                     }
@@ -2489,11 +2504,11 @@ impl RetainedDeliveries {
             }
         }
         let mut dirs = Vec::new();
-        for key in dir.names(budget)? {
+        for key in budget.retained_names(&dir)? {
             let Some(key_dir) = dir.child_dir(&String::from_utf8_lossy(&key))? else {
                 continue;
             };
-            for generation in key_dir.names(budget)? {
+            for generation in budget.retained_names(&key_dir)? {
                 budget.check_retained_deadline()?;
                 let Some(gen_dir) = key_dir.child_dir(&String::from_utf8_lossy(&generation))?
                 else {
@@ -2562,7 +2577,7 @@ fn read_sidecars(
     budget: &mut Budget,
 ) -> Result<Vec<DeliverySidecar>, SourceErrorCode> {
     let mut out = Vec::new();
-    for name in sidecars.names(budget)? {
+    for name in sidecars.names(budget.deadline, &mut budget.entries_left)? {
         let Some(stem) = name
             .strip_suffix(b".json")
             .filter(|_| !name.starts_with(b"."))
