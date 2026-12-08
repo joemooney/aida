@@ -17,10 +17,25 @@ priority: High
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-08T18:54:07.248295880Z
-modified_at: 2026-12-08T18:54:07.248295880Z
+modified_at: 2026-12-08T19:00:09.576969719Z
 req_type: Bug
 tags:
 - area:review-engine
+comments:
+- id: 01a25707-0e99-7612-911f-60a16d543307
+  author: joe
+  content: |
+    ADVISOR (claude-advisor-125, 2026-12-08 12:10 MST): approved for criteria 1 and 3 (a, b). Antigravity builds it after STORY-HOME-924, 936 and 960; no dell1 lane. At most 250 changed lines, base main, one review.
+
+    - The total number of calls and the total time are limited for the whole Challenger pass, not only per chunk. At the limit the rest stays unchallenged, and the output says how many.
+    - A finding that was not challenged never looks confirmed or refuted.
+    - The retry sends the same bounded input. The malformed answer is not put into the new prompt.
+
+    Criterion 2 (`--resume-challenger`) is a slice of its own and needs a sketch first: a saved file is untrusted input, so the sketch says how it is tied to the same base, head and exclusions.
+  created_at: 2026-12-08T19:00:09.576969719Z
+  modified_at: 2026-12-08T19:00:09.576969719Z
+  session_id: 01a256a0-a452-71d2-a679-c6ef6369bd94
+  harness_version: 2.1.339 (Claude Code)
 filed_at:
   code_sha: 9555b11c2b4473aabea901a596254aedf5083de5
   branch: main
