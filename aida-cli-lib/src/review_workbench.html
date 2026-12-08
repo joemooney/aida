@@ -279,7 +279,10 @@
     display: flex;
     align-items: center;
     gap: 8px;
-    flex-shrink: 0;
+    flex-wrap: wrap;
+    min-width: 0;
+    max-width: 100%;
+    justify-content: flex-end;
   }
 
   .progress-wrap {
@@ -2025,6 +2028,7 @@ let app = {
   lineCommentsSeq: 0,
   reportGen: 0,             // grows on every report switch
   dismissGate: "medium",    // server-held rationale gate ("medium" | "high" | "off")
+  dismissGateSaving: false,
   hubTab: "auto",           // "auto" | "work-items" | "prs" | "local" | "synced"
   hubSelectedWorkItem: null,
   hubFetchingWorkItemKey: null,
@@ -2131,7 +2135,7 @@ function hydrateState(snap) {
   app.findings = snap.findings || [];
   app.dismissGate = snap.dismiss_gate || "medium";
   const gateSel = document.getElementById("dismissGateSelect");
-  if (gateSel) gateSel.value = app.dismissGate;
+  if (gateSel && !app.dismissGateSaving) gateSel.value = app.dismissGate;
   app.discoveredSarifs = snap.discovered_sarifs || [];
   if (!app.hasActiveReview) {
     app.page = "hub";
@@ -5165,15 +5169,24 @@ async function doUndo(id) {
 }
 
 async function setDismissGate(gate) {
-  const prev = app.dismissGate || "medium";
+  const gateSel = document.getElementById("dismissGateSelect");
+  if (app.dismissGateSaving) {
+    if (gateSel) gateSel.value = app.dismissGate || "medium";
+    return;
+  }
+  app.dismissGateSaving = true;
+  if (gateSel) gateSel.disabled = true;
   try {
     const res = await apiJson("POST", "/api/dismiss-gate", { gate });
-    hydrateState(res.state);
+    if (res && res.dismiss_gate) app.dismissGate = res.dismiss_gate;
+    if (gateSel) gateSel.value = app.dismissGate;
     showToast(`Dismiss rationale gate set to ${app.dismissGate}`, null);
   } catch (err) {
-    const gateSel = document.getElementById("dismissGateSelect");
-    if (gateSel) gateSel.value = prev;
+    if (gateSel) gateSel.value = app.dismissGate || "medium";
     showToast(`Could not update dismiss gate: ${err.message}`, null, true);
+  } finally {
+    app.dismissGateSaving = false;
+    if (gateSel) gateSel.disabled = false;
   }
 }
 

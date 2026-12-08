@@ -5424,10 +5424,7 @@ fn handle_parsed_request(
             send_json(
                 stream,
                 "200 OK",
-                &serde_json::json!({
-                    "dismiss_gate": state.dismiss_gate,
-                    "state": state.snapshot(),
-                }),
+                &serde_json::json!({ "dismiss_gate": state.dismiss_gate }),
             );
         }
         ("POST", "/api/dismiss") => {
@@ -8206,9 +8203,16 @@ pub fn discount(price: u64, off: u64) -> u64 {
             &sarif,
             serde_json::json!({
                 "version": "2.1.0",
-                "runs": [{ "results": [mk_res("r1", "high"), mk_res("r2", "medium"), mk_res("r3", "low")] }]
-            }).to_string(),
-        ).unwrap();
+                "runs": [{ "results": [
+                    mk_res("r0", "critical"),
+                    mk_res("r1", "high"),
+                    mk_res("r2", "medium"),
+                    mk_res("r3", "low")
+                ] }]
+            })
+            .to_string(),
+        )
+        .unwrap();
         let _guard = crate::test_env::AmbientGuard::hermetic_and(&repo, None, &[]);
         let mut st = WorkbenchState::load(&ReviewUiArgs {
             sarif: Some(sarif),
@@ -8221,31 +8225,43 @@ pub fn discount(price: u64, off: u64) -> u64 {
         let addr = listener.local_addr().unwrap();
         let port = addr.port();
         let srv = std::thread::spawn(move || {
-            serve_workbench_concurrent(&listener, port, &mut st, Some(10))
+            serve_workbench_concurrent(&listener, port, &mut st, Some(15))
         });
-        let post = |p: &str, b: &str| {
-            let hdr = format!("POST {p} HTTP/1.1\r\nHost: 127.0.0.1:{port}\r\nX-Aida-Token: {tok}\r\nContent-Length: {}\r\n\r\n{b}", b.len());
+        let req = |m: &str, p: &str, b: &str| {
+            let hdr = format!("{m} {p} HTTP/1.1\r\nHost: 127.0.0.1:{port}\r\nX-Aida-Token: {tok}\r\nContent-Length: {}\r\n\r\n{b}", b.len());
             http_roundtrip(addr, &hdr)
         };
-        // Default gate = medium: blank/whitespace refused (400) for high & medium, even if body asks gate="off"; low allowed.
+        let post = |p: &str, b: &str| req("POST", p, b);
+        // Default gate = medium: blank/whitespace refused (400) for critical, high & medium, even if body asks gate="off"; low allowed.
+        assert_eq!(post("/api/dismiss", r#"{"id":1,"reason":""}"#).0, 400);
         assert_eq!(
-            post("/api/dismiss", r#"{"id":1,"reason":"   ","gate":"off"}"#).0,
+            post("/api/dismiss", r#"{"id":2,"reason":"   ","gate":"off"}"#).0,
             400
         );
-        assert_eq!(post("/api/dismiss", r#"{"id":2,"reason":""}"#).0, 400);
-        assert_eq!(post("/api/dismiss", r#"{"id":3,"reason":""}"#).0, 200);
+        assert_eq!(post("/api/dismiss", r#"{"id":3,"reason":""}"#).0, 400);
+        assert_eq!(post("/api/dismiss", r#"{"id":4,"reason":""}"#).0, 200);
         // Any non-empty length accepted (no artificial length cap).
-        let long_body = serde_json::json!({ "id": 1, "reason": "x".repeat(5000) }).to_string();
+        let long_body = serde_json::json!({ "id": 2, "reason": "x".repeat(5000) }).to_string();
         assert_eq!(post("/api/dismiss", &long_body).0, 200);
-        // Invalid gate returns 400 without changing server gate.
+        // Invalid gate returns 400 and leaves "medium" in force.
         assert_eq!(post("/api/dismiss-gate", r#"{"gate":"bogus"}"#).0, 400);
-        // Switch server gate to "high": blank medium succeeds, blank high still 400.
-        assert_eq!(post("/api/dismiss-gate", r#"{"gate":"high"}"#).0, 200);
-        assert_eq!(post("/api/dismiss", r#"{"id":2,"reason":""}"#).0, 200);
+        let (st_code, _, st_body) = req("GET", "/api/state", "");
+        assert!(st_code == 200 && st_body.contains(r#""dismiss_gate":"medium""#));
+        assert_eq!(post("/api/dismiss", r#"{"id":3,"reason":""}"#).0, 400);
+        // Switch server gate to "high": blank medium succeeds; blank critical & high still 400.
+        let (hg_code, _, hg_body) = post("/api/dismiss-gate", r#"{"gate":"high"}"#);
+        assert!(
+            hg_code == 200
+                && hg_body.contains(r#""dismiss_gate":"high""#)
+                && !hg_body.contains(r#""findings""#)
+        );
+        assert_eq!(post("/api/dismiss", r#"{"id":3,"reason":""}"#).0, 200);
         assert_eq!(post("/api/dismiss", r#"{"id":1,"reason":"  "}"#).0, 400);
-        // Switch server gate to "off": blank high now succeeds.
+        assert_eq!(post("/api/dismiss", r#"{"id":2,"reason":"  "}"#).0, 400);
+        // Switch server gate to "off": blank critical & high now succeed.
         assert_eq!(post("/api/dismiss-gate", r#"{"gate":"off"}"#).0, 200);
         assert_eq!(post("/api/dismiss", r#"{"id":1,"reason":""}"#).0, 200);
+        assert_eq!(post("/api/dismiss", r#"{"id":2,"reason":""}"#).0, 200);
         srv.join().unwrap();
     }
 }
