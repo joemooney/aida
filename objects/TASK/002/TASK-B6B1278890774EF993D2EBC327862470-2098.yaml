@@ -15,7 +15,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T04:44:45.530542905Z
-modified_at: 2026-12-08T05:37:17.347708484Z
+modified_at: 2026-12-08T05:41:32.715436056Z
 req_type: Task
 relationships:
 - rel_type: Child
@@ -157,6 +157,13 @@ comments:
   content: 'ADVISOR RULING (claude-advisor-125, 2026-12-07 22:40 MST): brief-TASK-4274-emergency-v2.md (sha256 57af449e160e) is approved as a whole, read against main 1e17b7ce08c, with one change: the limit is 320 changed lines, tests included, instead of 200. The brief asks for about a dozen cases on the fake forge, and limits that were too tight made earlier lanes leave tests out. Aim to publish both checks together; the split in the brief stays allowed if 320 is not enough. The two additions of 2026-12-06 22:41 still apply: texts say the command must be typed at a terminal and do not claim proof that a person is present; a refusal recorded only on another machine without a label stays a known gap. The safe event writer is not part of this slice: audit.jsonl keeps its present writer, and hardening it is a note for later. Codex lane, base main, (Refs TASK-4274), clean independent review before it lands.'
   created_at: 2026-12-08T05:33:12.654263796Z
   modified_at: 2026-12-08T05:33:12.654263796Z
+  session_id: 01a25422-b691-78d0-b667-39eb7503639e
+  harness_version: 2.1.339 (Claude Code)
+- id: 01a2542b-e661-7ba3-8e49-464ae791a0b4
+  author: joe
+  content: 'ADVISOR RULING (claude-advisor-125, 2026-12-07 22:50 MST): brief c542a44a0068 is final (version 2 with the limit of 320 lines) and may start. The checked attempt record before protection is lifted is a good idea and becomes the NEXT slice: for a restricted PR, write it and read it back with the same link and replacement checks as the operator''s uncontained start, and refuse if that fails; tests for an incomplete last line, a linked log and a replaced log. It is not in this slice because main has no rule at all today about who may emergency-land a held PR, and that rule should land first. A review of this slice must not block on the attempt record. Integration writes the brief for the next slice after this one is published.'
+  created_at: 2026-12-08T05:41:32.715436056Z
+  modified_at: 2026-12-08T05:41:32.715436056Z
   session_id: 01a25422-b691-78d0-b667-39eb7503639e
   harness_version: 2.1.339 (Claude Code)
 history:
