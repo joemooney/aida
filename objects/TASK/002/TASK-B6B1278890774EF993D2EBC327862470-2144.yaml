@@ -21,7 +21,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T14:42:57.380689577Z
-modified_at: 2026-12-08T04:13:13.181610055Z
+modified_at: 2026-12-08T04:17:58.007484593Z
 req_type: Task
 tags:
 - landing
@@ -319,6 +319,24 @@ comments:
   created_at: 2026-12-08T04:13:13.181604498Z
   modified_at: 2026-12-08T04:13:13.181604498Z
   session_id: 01a253958fad
+- id: 01a253df-61a7-75a0-a1a6-564dfb6dd339
+  author: joe
+  content: |
+    INTEGRATION SEAT, 2026-12-07 21:20 MST: condition before `fix_item = "report"` is switched on (advisor, 21:15 MST).
+
+    #5418 (slice 2, head 6aa2867640a) holds only part of the ordered tests, because of its cap of 250 lines. Before the report is switched on, a tests-only PR (at most 200 changed lines) must bring these to main:
+    1. Actions status through the production parser: the five running statuses, "completed", missing, invented, and a check without a workflow run.
+    2. "Cleared" only with proof: closing commit red again, unreadable, still running; `red_end` without a commit; `red_end` earlier than the start of the episode; the switch to a new open episode.
+    3. The call reserve at each limit in both rounds, and 1,005 of 5,000 calls left followed by an ordinary pass that closes the episode.
+    4. The real `gh api rate_limit` reading (`report_core_budget`): numbers, unreadable answer, other forge.
+
+    The lane wrote 1 to 3 and reports that they passed on the final code; they were left out for size. The file is saved on the iMac: `.aida/handoff/integration/task-4350-expanded-tests/expanded-tests.rs` in the main checkout (sha256 2769433092b3). Use lines 330 to 505 and the changes to the fake; leave out the copied `baseline` module and its test. Number 4 has not been written.
+
+    Accepted by the advisor: an episode whose every reading failed gets no "cleared" entry.
+  created_at: 2026-12-08T04:17:58.007484593Z
+  modified_at: 2026-12-08T04:17:58.007484593Z
+  session_id: 01a253ca-6b80-74e2-9617-af34735b462a
+  harness_version: 2.1.339 (Claude Code)
 history:
 - id: 01a250f6-2c6c-7c90-85fe-c6d6b66c080c
   author: joe
