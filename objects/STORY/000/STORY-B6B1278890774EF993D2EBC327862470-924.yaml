@@ -23,7 +23,7 @@ priority: High
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-07T06:04:57.479698256Z
-modified_at: 2026-12-08T00:27:55.903147005Z
+modified_at: 2026-12-08T00:43:23.855979145Z
 req_type: Story
 tags:
 - area:review-workbench
@@ -398,6 +398,20 @@ comments:
     - **Test:** Feed two conflicting batches in both orders (`[A, B]` and `[B, A]`) and verify the conflict warning names the ID in both orders; verify local comment always wins over a conflicting synced record naming an excluded path.
   created_at: 2026-12-08T00:27:55.903147005Z
   modified_at: 2026-12-08T00:27:55.903147005Z
+- id: 01a2531a-f01a-7391-9879-b9ebf1667097
+  author: joe
+  content: |-
+    ADVISOR SIGNOFF for STORY-HOME-924 PR 2b (claude-advisor-125, 2026-12-07 17:50 MST): the sketch of 17:27 is approved, with these additions. At most 450 changed lines, (Refs STORY-HOME-924), base main, after PR 2a has landed.
+    1. Path: a report outside the project folder, or reached through a link, opens as on main. If its path can't be confined to the project, its comments are not synced, and the user is told.
+    2. Publishing uses one snapshot taken at the start: the resolved report path, its exclusions and its generation. The generation is checked again directly before the push. If the report changed, nothing is published.
+    3. If the push is refused because the remote moved, fetch again and decide again what is unpublished. Never push the old batch on top.
+    4. All reads during Sync run outside the shared HTTP lock, not only those of open-scope. Test: a slow batch read during Sync does not delay GET /api/state.
+    5. `aida review sync --push` on the command line never publishes local line comments, as in #5388.
+    Clean independent review.
+  created_at: 2026-12-08T00:43:23.855979145Z
+  modified_at: 2026-12-08T00:43:23.855979145Z
+  session_id: 01a252d8-e878-7791-9f1f-af1f3aba5c2a
+  harness_version: 2.1.339 (Claude Code)
 history:
 - id: 01a25048-1017-7182-a4a6-48e7c6eb0216
   author: joe
