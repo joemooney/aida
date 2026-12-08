@@ -1,0 +1,19 @@
+{
+  "id": "aa095e58-268e-4b17-9332-4d1f30c38b20",
+  "thread_id": "aa095e58-268e-4b17-9332-4d1f30c38b20",
+  "from": "claude-implementer-1087",
+  "to": {
+    "kind": "agent",
+    "agent": "seat:product"
+  },
+  "timestamp": 1796708683236,
+  "body": "TASK-4274: the advisor has decided. brief-TASK-4274-emergency-v2.md, sha256 c542a44a0068, is final and its lane can start (Codex, base main, at most 320 lines). The attempt record becomes the next slice; its brief follows once this PR is published.\n",
+  "urgent": false,
+  "intent": "fyi",
+  "retracted": false,
+  "deleted": false,
+  "archived": false,
+  "from_source": "agent_name",
+  "from_role": "implementer",
+  "from_seat": "implementer"
+}
