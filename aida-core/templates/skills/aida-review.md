@@ -1453,8 +1453,9 @@ Classify an unmet acceptance criterion the change claims only as
 `unmet-claimed-ac`, unless the change also breaks something that works on the
 default branch: then use tier `p1` (or `data-loss` or `security-authority-bypass`
 when it fits better) and class `unmet-claimed-ac`. Unknown classification blocks.
-The writer sets dispositions and files each deferred finding as a separate Draft task linked
-to the reviewed spec, with retry deduplication and a delivery barrier before
+The writer sets dispositions and records each deferred finding as a comment on the source spec
+when `[review] deferred_findings = "comment"` is configured, or otherwise as a separate Draft
+task linked to the reviewed spec, with retry deduplication and a delivery barrier before
 approval. Name the source spec when recording. Do not drop any finding.
 Nonblocking observations do not downgrade passing acceptance rows; record them
 as follow-ups and derive the overall verdict from the remaining blockers.
@@ -1534,6 +1535,16 @@ and adversarial pass, before grading acceptance rows or deciding the verdict.
   Record a completing trailer or a missing trailer as its own finding with
   `blocking_tier` `p1`. Approve only after you have checked the title and the
   commit subjects at the resulting head.
+  <!-- trace:TASK-4337 | ai:codex -->
+  For a PR that leaves a claimed criterion unmet, also read the spec's status with
+  `aida show <SPEC>`. If the spec is still `done` from an earlier publication, a
+  `(Refs SPEC)` commit completes it when it lands under the BUG-2696 rule in
+  `aida-cli-lib/src/db_reconcile.rs`. Note this in the verdict summary and record a
+  deferred finding with `blocking_tier` `p3` asking the advisor to set the spec
+  back to `in-progress` before the PR lands. This finding is nonblocking.
+  If the status cannot be read, note that in the verdict summary and continue
+  the review without blocking on status. A `done` spec whose PR leaves no
+  claimed criterion unmet is correct and needs no finding.
 - **Previous head.** From round 3 onward, for every blocking finding state
   whether the same scenario already failed at the previous reviewed head.
   Use the round and previous reviewed head from the launch prompt, which
