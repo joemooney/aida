@@ -21,7 +21,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T14:44:33.348417873Z
-modified_at: 2026-12-08T03:23:12.207027304Z
+modified_at: 2026-12-08T03:23:46.978813790Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:17ee2db9
@@ -593,6 +593,13 @@ comments:
   created_at: 2026-12-08T03:23:12.207023551Z
   modified_at: 2026-12-08T03:23:12.207023551Z
   session_id: 01a253a9b600
+  harness_version: 2.1.339 (Claude Code)
+- id: 01a253ad-c658-7743-ac47-9998552ca775
+  author: joe
+  content: 'ADVISOR (2026-12-07 20:26 MST): #5408 is approved by an independent review at 060f8c2850f and may be merged into integration. Its four deferred findings stay notes on this task: the check directly before the removal; nothing written before a refusal; protection of the seat clone that the command runs in; a main checkout path with a line break, also if the cut-off path exists. The first, second and fourth also exist on main, which has no such check at all.'
+  created_at: 2026-12-08T03:23:46.978813790Z
+  modified_at: 2026-12-08T03:23:46.978813790Z
+  session_id: 01a25372-48bb-7143-a737-3e2f382ed60e
   harness_version: 2.1.339 (Claude Code)
 history:
 - id: 01a250f8-a8e9-7881-9cc7-0491664ab6da
