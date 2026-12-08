@@ -21,7 +21,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T14:44:33.348417873Z
-modified_at: 2026-12-08T02:21:00.054963207Z
+modified_at: 2026-12-08T02:51:21.883359864Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:243ddbb9
@@ -467,6 +467,32 @@ comments:
   modified_at: 2026-12-08T02:08:20.530386300Z
   session_id: 01a25334-a0fc-70f3-b362-b2185fd5e1e9
   harness_version: 2.1.339 (Claude Code)
+- id: 01a25390-17e2-7771-9374-a3b601979ca9
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: feb5f3cc229cf5592ad664b37d680079dde4850b plus the native working diff. The launcher’s integration merge was retained. The PR diff is 330 changed lines against the integration merge base. The new commit is Refs-only.
+
+    AC1: [evidence: behavioral-test] worktree_dismiss.rs:276 checks protected directories and their aliases from temporary Git and HOME fixtures. task_2053_seat_clone_lifecycle_tests.rs:3835 and :3869 drive both caller rechecks through handle_dismiss, verify directory replacement and appearance refusals, and check branch, pin, lease and mail retention. Finding 3’s actual removal boundary remains open.
+
+    AC2: [evidence: behavioral-test] task_2053_seat_clone_lifecycle_tests.rs:1717 still covers the hand-removed seat: release of the remaining lease, pin and cargo target, with no host Git in the clone. Lease-liveness policy is outside the signed-off slice.
+
+    AC3: [evidence: behavioral-test] task_2053_seat_clone_lifecycle_tests.rs:3789 exercises three selected targets: the real store directory is skipped with its reason, Git refuses the stale registration, and the ordinary worktree is removed. The unselected worktree keeps its branch, lease and mail. The verified-clone invocation at :3776 leaves the main worktree and its ignored data in place.
+
+    AC4: [evidence: behavioral-test] task_2053_seat_clone_lifecycle_tests.rs:769 exercises live bubblewrap salvage and removal of a clone with a store symlink, with its pin and lease released after removal. Broader lease release criteria remain outside this slice.
+
+    Adversarial pass: Compared the explicit-path and category plumbing with 9ce7f41ef56. Classification, archive refs, removal, branch deletion, trust cleanup and ledger writes receive main’s original inputs. The path resolved for protection is used only for judgment and identity comparison. Checked porcelain path parsing with a space in the main checkout name, protected symlinks, missing and reappearing directories, three selected targets and Git’s rejection of a stale registration. The verified main binding is used for judgment and the unverified-clone refusal remains. No new authority or bypass exists. The first test run found an ambiguous fixture commit pair. Distinct branch and batch subjects fixed it. The first fast gate caught a Git helper call it could not trace, which now uses the fixture’s guarded seat_git helper.
+
+    Residual gaps for PR #5408: finding 3’s second check remains outside the destructive functions. Finding 4’s archive ref and category scan cache can be written before a late refusal. Independent review is required on the published head.
+
+    Negative verification: Both category regressions failed with the prior dismissal implementation at 8c4c5ae3c6a, with actual fixture deletions at the redirected paths. Removing each caller recheck independently made the corresponding replacement fixture fail on an unexpected successful command result. The clone mutation reached an unrelated sandbox mail-admission refusal inside the removal path. The temporary experiment compiled and executed four tests, all failed as expected, and was removed before the final validation.
+
+    Validation on the restored final diff: focused dismissal and gate-path/registry suites returned 0 with 82 passed, 0 failed and 0 ignored. The live clone test logged salvage, pin removal and lease release. The CI guards returned 0 with 56 passed. Formatting and diff checks returned 0. The manifest matched 371 tests, all seven structural tests passed and the fast gate returned 0 with 48 gates passed.
+  created_at: 2026-12-08T02:51:21.883359864Z
+  modified_at: 2026-12-08T02:51:21.883359864Z
+  session_id: 01a25374106b
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a250f8-a8e9-7881-9cc7-0491664ab6da
   author: joe
