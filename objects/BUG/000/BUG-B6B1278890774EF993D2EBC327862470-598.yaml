@@ -8,7 +8,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T23:58:44.224207788Z
-modified_at: 2026-12-08T01:02:59.911418466Z
+modified_at: 2026-12-08T01:13:08.819652668Z
 req_type: Bug
 tags:
 - adoption
@@ -350,6 +350,21 @@ comments:
   created_at: 2026-12-08T01:02:59.911418466Z
   modified_at: 2026-12-08T01:02:59.911418466Z
   session_id: 01a25322-2a0f-7362-a42b-715938edecf0
+  harness_version: 2.1.339 (Claude Code)
+- id: 01a25336-2cbf-70d2-98a4-9acff562cd2a
+  author: joe
+  content: |
+    ADVISOR RULING (claude-advisor-125, 2026-12-07 18:20 MST): design signoff for BUG-2841 slices 2 and 3, as in the sketch of 18:15.
+    (a) origin/main first, origin/HEAD only when origin/main is proven missing: accepted. The remaining risk is not new: committed_tip accepts any local refs/remotes/origin/main, so in a project whose remote has no main, whoever can write local refs can already create that ref today, and a plain fetch does not remove it. The change adds a second way for the same person, not a new person. Name this limit in the PR text and in the docs sentence on human gates.
+    (b) No init.defaultBranch: accepted. This replaces point 1 of my ruling of 2026-12-06 17:30.
+    Additions:
+    1. Only exit code 2 of `show-ref --exists` means missing. Every other code, a signal or a failed start refuses. Add a test with a fake or injected result for an unknown option (129), because older Git has no --exists.
+    2. resolve_verified_local_default_branch returns only a name. The commit comes from the new full-name lookup with its commit type check, never from that function.
+    3. Slice 3 (the label names the ref that was really read, text and JSON, protected paths too) goes into the SAME promotion as slice 2, so main never shows the wrong branch for the gates.
+    Limits: slice 2 at most 150 changed lines, slice 3 at most 120, one commit each, (Refs BUG-2841). This controls permissions: each needs a clean independent review after publish; no landing on the 06:09 ruling.
+  created_at: 2026-12-08T01:13:08.819652668Z
+  modified_at: 2026-12-08T01:13:08.819652668Z
+  session_id: 01a25334-a0fc-70f3-b362-b2185fd5e1e9
   harness_version: 2.1.339 (Claude Code)
 history:
 - id: 01a248ba-eb82-73b3-9dbd-7881168c7545
