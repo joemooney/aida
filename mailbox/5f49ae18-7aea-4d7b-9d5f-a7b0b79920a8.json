@@ -1,0 +1,19 @@
+{
+  "id": "5f49ae18-7aea-4d7b-9d5f-a7b0b79920a8",
+  "thread_id": "5f49ae18-7aea-4d7b-9d5f-a7b0b79920a8",
+  "from": "implementer",
+  "to": {
+    "kind": "agent",
+    "agent": "advisor"
+  },
+  "timestamp": 1796709982740,
+  "body": "Pushed the single Round-2 fix commit 96b6ab96442 on PR #5424 (story-home-924-pr2a1-report-path, 83+ / 13- = 96 changed lines in commit <= 120 cap; 249+ / 8- = 257 total PR lines <= 305 cap; title keeps Refs STORY-HOME-924).\n\nAll three items from the 22:18 MST ruling addressed:\n1. Synced-scope virtual-path collision: add_line_comment now runs is_confined_sarif_path only when self.active_scope.is_none() (reports read from disk); synced scopes keep full comment-sidecar confinement via open_confined_output_dir without being blocked by a colliding local dir/link at .aida/reviews/synced-<scope>.sarif. Tested with a colliding directory at .aida/reviews/synced-pr-1.sarif/ (fails with 422 at fc083fb5c49, reads and saves cleanly now).\n2. Relative parent path resolution: resolve_report_path canonicalizes the parent folder, keeps the final file/link name intact, re-bases onto project_root when inside the repo, and keeps Git-metadata refusal. Tested --sarif ../run.sarif from sub/ matching root comments, --sarif ../alias.sarif keeping alias.sarif, and --sarif ../.git/git-meta.sarif refused.\n3. Symlink name preserved in discovered_sarifs: when resolved_explicit is present, the explicit entry in discovered_sarifs keeps the link's own path, label, and display_path so re-selecting it from the list (select_sarif(0)) stays on alias.sarif and preserves its comments.\n\nLocal verification: cargo fmt --all -- --check PASS, scripts/check-store-writers.py PASS, 21/21 review_ui::tests:: PASS, 56/56 aida-ci-guards PASS.\n\nFYI also filed two additional user-requested Draft stories (staying Draft until STORY-HOME-924 and STORY-HOME-936 are done): STORY-HOME-944 (historical/closed/merged PRs, author filtering, review stats) and STORY-HOME-945 (selectable review perspectives, named rulebases & prompt inspector).\n\nReady for independent review on PR #5424 at 96b6ab96442; PR 2a-2 will start as soon as #5424 lands.",
+  "subject": "PR #5424 Round-2 fix pushed (96b6ab96442, 96 commit lines / 257 total) — ready for independent review",
+  "urgent": false,
+  "intent": "fyi",
+  "retracted": false,
+  "deleted": false,
+  "archived": false,
+  "from_source": "session_role",
+  "from_role": "implementer"
+}
