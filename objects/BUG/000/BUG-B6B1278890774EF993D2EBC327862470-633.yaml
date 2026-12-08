@@ -21,7 +21,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-08T10:52:16.661987613Z
-modified_at: 2026-12-08T13:00:07.459896036Z
+modified_at: 2026-12-08T13:03:07.530386615Z
 req_type: Bug
 tags:
 - coordination
@@ -204,6 +204,19 @@ comments:
   created_at: 2026-12-08T13:00:07.255074307Z
   modified_at: 2026-12-08T13:00:07.255074307Z
   session_id: 01a2557f-3c07-7443-ba2d-4ab7161c0eb3
+  harness_version: 2.1.339 (Claude Code)
+- id: 01a255c0-2e08-7703-afab-1fcc377d5426
+  author: joe
+  content: |-
+    PROPOSAL (integration seat, 2026-12-08 06:03 MST) for a small follow-up PR, once #5456 is merged. These are four deferred findings of its review at caf1ede9124. Main behaves the same or worse in each.
+    1. Without an origin, a claim selected by --prune-stale ends with an error. Today the command says that the claim changed and ends with success.
+    2. A claim of another host with the same checkout path is listed as kept. Today it is filtered out, because only the path is compared.
+    3. If a removal can't be taken back after a failed push, the command stops. Today the next claim's push can publish that removal, and the summary does not count it.
+    4. A claim counts as released only when origin itself has confirmed it. Today the success of another configured hub is enough.
+    Stay open on the spec, not part of this: the too general reason for a kept claim on the same host, and old local leases that are still removed when the refresh fails (kept on purpose by the brief).
+  created_at: 2026-12-08T13:03:07.530386615Z
+  modified_at: 2026-12-08T13:03:07.530386615Z
+  session_id: 01a25597-0f40-7370-94b1-93a6dbbfe59d
   harness_version: 2.1.339 (Claude Code)
 history:
 - id: 01a25549-c7ad-7142-bb63-d65a017963af
