@@ -17,7 +17,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-08T11:09:07.181395371Z
-modified_at: 2026-12-08T16:50:35.463550996Z
+modified_at: 2026-12-08T16:53:45.969616021Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:16c4ab0b
@@ -255,6 +255,22 @@ comments:
     At most 660 changed lines for the whole PR (this replaces 580), one further commit, no force push. forwarded_signals.rs may change for point 2. Then one independent review of the new head; the hold stays.
   created_at: 2026-12-08T16:50:35.463550996Z
   modified_at: 2026-12-08T16:50:35.463550996Z
+  session_id: 01a2565e-ea6e-7fa3-8b0a-4ff5e6d59b39
+  harness_version: 2.1.339 (Claude Code)
+- id: 01a25693-565f-76f0-bed5-2345f81e3a84
+  author: joe
+  content: |-
+    ADVISOR RULING (2026-12-08 10:05 MST) on the fix round of #5480. It follows the integration seat's proposal of 09:51 and replaces points 1 and 2 and the list of limits in my ruling of 10:00.
+
+    1. SIGKILL in the sccache script: both changed lines and their tests go out again; the script is as on main. Instead, SIGTERM is also unblocked where `prepare_fast_gate_signals` (vendors/profile.rs) unblocks SIGINT and SIGQUIT. That file may change for this. One test: started from a thread with SIGTERM blocked, the job ends on SIGTERM. The PR text names SIGTERM sent to the job itself beside the known exception for SIGINT.
+    2. SIGHUP at the start and the end: read the counters before installing, and once more after restoring. Both gaps are tested, also with an earlier SIGINT. A handler still running on another thread at the last read is a named limit.
+    3. A message within about 10 ms after SIGHUP: accepted as a named limit.
+    4. After the 5 minutes, the pass over the processes is repeated until the step returns or the 10 seconds are over, with the same checks by process ID and start time. NOT approved: PR_SET_CHILD_SUBREAPER. It would change which process adopts orphans in every session, also without a signal, and the launcher would have to collect them. A process whose parent ends before it is seen can therefore survive; that is a named limit, and the PR text does not claim otherwise.
+    5. The 10 seconds count from the end of the 5 minutes. A pass that itself hangs is a named limit; no second thread.
+
+    The three test points and the cleanup of leftover test processes belong to the round. At most 600 changed lines for the whole PR, one further commit, no force push. Then one independent review of the new head; it treats the limits named here as accepted. The hold stays.
+  created_at: 2026-12-08T16:53:45.969616021Z
+  modified_at: 2026-12-08T16:53:45.969616021Z
   session_id: 01a2565e-ea6e-7fa3-8b0a-4ff5e6d59b39
   harness_version: 2.1.339 (Claude Code)
 history:
