@@ -23,7 +23,7 @@ priority: High
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-07T06:04:57.479698256Z
-modified_at: 2026-12-08T14:22:52.004013796Z
+modified_at: 2026-12-08T15:37:42.160675723Z
 req_type: Story
 tags:
 - area:review-workbench
@@ -39,6 +39,7 @@ tags:
 - deferred-comment:finding-hash:a3b4e815
 - deferred-comment:finding-hash:bbc95432
 - deferred-comment:finding-hash:d8564b78
+- deferred-comment:finding-hash:f4ce6de3
 - deferred-comment:finding-hash:f546ebe5
 - review-adoption
 comments:
@@ -537,6 +538,18 @@ comments:
   modified_at: 2026-12-08T14:22:52.004013796Z
   session_id: 01a25607-38d6-7332-af63-75fa47d237d3
   harness_version: 2.1.339 (Claude Code)
+- id: 01a2564d-b210-71c3-8549-014f81c74982
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:f4ce6de3
+
+    from-review:PR-5472
+    Reviewed sha: bc7e231ca70d11358e9406fe2c083e606d7d7c6b
+
+    aida-cli-lib/src/review_ui.rs:7785: Deferred follow-up. The same-name root/subfolder case only checks read projection. A regression that sends successful saves for a subfolder-relative report to the root sidecar would still pass these assertions. Save a distinct comment from the subfolder launch and assert that the subfolder sidecar receives it and the same-named root sidecar keeps its original bytes.
+  created_at: 2026-12-08T15:37:42.160672522Z
+  modified_at: 2026-12-08T15:37:42.160672522Z
+  session_id: 01a2564a8910
 history:
 - id: 01a25048-1017-7182-a4a6-48e7c6eb0216
   author: joe
