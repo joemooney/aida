@@ -5,3 +5,9 @@ last_by:
   session: 01a25372-48bb-7143-a737-3e2f382ed60e
   vendor: claude
 result: done
+due_since: 2026-12-08T03:19:41.393816015Z
+due_reason: on CronJobFailed:watchdog
+due_failure:
+  trip_id: watchdog@2026-12-08T03:09:45.110397838Z
+  job: watchdog
+  error: 'exit 1: '
