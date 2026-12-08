@@ -21,7 +21,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T19:44:05.519431629Z
-modified_at: 2026-12-08T06:40:13.643472140Z
+modified_at: 2026-12-08T06:41:53.301087931Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:36a02c76
@@ -606,6 +606,12 @@ comments:
   content: 'Lane exit evidence: retained branch `task-2146-watch-gaps` at head `7fcade84abee4a96074aff01628a270f09abdc63`.'
   created_at: 2026-12-08T06:40:13.643466098Z
   modified_at: 2026-12-08T06:40:13.643466098Z
+  session_id: 01a2541d2626
+- id: 01a25463-2495-70a0-bb52-b72b20f48f0e
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `task-2146-watch-gaps` at head `unavailable`.'
+  created_at: 2026-12-08T06:41:53.301084235Z
+  modified_at: 2026-12-08T06:41:53.301084235Z
   session_id: 01a2541d2626
 history:
 - id: 01a2520a-4bc9-7cc0-80ed-769fcabd94b7
