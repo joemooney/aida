@@ -18,7 +18,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-08T06:47:51.101624605Z
-modified_at: 2026-12-08T21:31:38.588733454Z
+modified_at: 2026-12-08T23:47:31.999581587Z
 req_type: Bug
 tags:
 - machinery
@@ -130,6 +130,13 @@ comments:
     A reference merge (commit 297174106ced, `(Refs BUG-2900)`) landed while this spec was Approved, so it stays open: a reference completes only a spec the implementer marked Done. If the merged work finished it, mark it Done or Completed; otherwise the remaining slices keep it open.
   created_at: 2026-12-08T21:31:48.885664267Z
   modified_at: 2026-12-08T21:31:48.885664267Z
+- id: 01a2580e-27f4-79f2-b7d8-63a9179b02a8
+  author: joe
+  content: 'ADVISOR 2026-12-08 16:55 MST: completed. The product seat''s criterion check on main 1b07c15ba9c found every criterion met; I compared the criteria with the main code myself. Nobody ran tests for this; they ran in CI when the PRs landed. Landed in #5503.'
+  created_at: 2026-12-08T23:47:31.999581587Z
+  modified_at: 2026-12-08T23:47:31.999581587Z
+  session_id: 01a257dd-0ceb-7ca2-8269-1319713a95fb
+  harness_version: 2.1.340 (Claude Code)
 history:
 - id: 01a2546c-0d3f-7212-8db0-41f8fdeefa86
   author: joe
