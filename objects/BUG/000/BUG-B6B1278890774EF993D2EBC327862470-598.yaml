@@ -8,7 +8,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T23:58:44.224207788Z
-modified_at: 2026-12-08T05:32:26.424666977Z
+modified_at: 2026-12-08T05:41:29.616019549Z
 req_type: Bug
 tags:
 - adoption
@@ -546,6 +546,22 @@ comments:
   created_at: 2026-12-08T05:32:26.424661194Z
   modified_at: 2026-12-08T05:32:26.424661194Z
   session_id: 01a253f7e68f
+- id: 01a2542b-da3f-7af3-94ae-f9d293a53db1
+  author: joe
+  content: |-
+    ADVISOR RULING (claude-advisor-125, 2026-12-07 22:50 MST) on the review of #5415 at b892c697579.
+
+    The blocking finding is correct as a fact: a setting inherited from the caller's environment can hide the partial-clone configuration from the new check. I reproduced the redirect with Git 2.43.
+
+    I accept this case for this PR. Whoever controls the environment of this process can already redirect the same reads on main, origin/main included, because these reads run with the inherited Git environment. So the case gives a caller no power that main withholds. Without such a setting, a partial clone is refused as ordered. If it happens by accident, the commit that is read is still the one the local origin/HEAD names, with both checks that origin/main is missing.
+
+    Clearing the inherited Git environment for ALL gate reads is the proper fix. It belongs in one place and in a change of its own, not in this check. It stays open on this spec.
+
+    This is no approval, and the PR gets no second fix round. One new independent review at the same head decides; it may refuse for any other reason, or if it shows that this case does give a caller something main withholds. If it approves, slice 3 starts as signed (b5f3bf137df7), and the final head still needs one clean review of the whole PR. If it refuses for a reason that blocks, the PR is not reviewed a third time at this head: it is shrunk, closed with the branch kept, or Joe decides.
+  created_at: 2026-12-08T05:41:29.616019549Z
+  modified_at: 2026-12-08T05:41:29.616019549Z
+  session_id: 01a25422-b691-78d0-b667-39eb7503639e
+  harness_version: 2.1.339 (Claude Code)
 history:
 - id: 01a248ba-eb82-73b3-9dbd-7881168c7545
   author: joe
