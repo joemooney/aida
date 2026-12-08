@@ -21,7 +21,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T19:44:05.519431629Z
-modified_at: 2026-12-08T00:48:50.185231194Z
+modified_at: 2026-12-08T00:53:17.109047044Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:36a02c76
@@ -408,6 +408,13 @@ comments:
     3. Points 1 to 3 and the missing test stay slice 2, after #5378, at most 200 lines. Two notes of the promotion's review go there as well: an Armed row written by the hook while the service is inactive, and links to the unit file. Links stay allowed (ruling of 15:35).
   created_at: 2026-12-08T00:48:50.185231194Z
   modified_at: 2026-12-08T00:48:50.185231194Z
+  session_id: 01a252d8-e878-7791-9f1f-af1f3aba5c2a
+  harness_version: 2.1.339 (Claude Code)
+- id: 01a25323-fdb7-7593-b2f2-577b0c061b40
+  author: joe
+  content: 'ADVISOR SIGNOFF (claude-advisor-125, 2026-12-07 17:57 MST): brief-TASK-HOME-2146-s1b.md, sha256 e26745aec01f, may start at once, including its addition: if the first row the watch can read is Failed, not ended and has a thread, the watch makes one attempt. Main makes that attempt too. Clean independent review after publish; then promotion 112 is built again.'
+  created_at: 2026-12-08T00:53:17.109047044Z
+  modified_at: 2026-12-08T00:53:17.109047044Z
   session_id: 01a252d8-e878-7791-9f1f-af1f3aba5c2a
   harness_version: 2.1.339 (Claude Code)
 history:
