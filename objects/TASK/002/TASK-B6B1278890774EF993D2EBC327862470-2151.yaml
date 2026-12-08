@@ -10,12 +10,12 @@ description: |
   - AC1: [evidence: behavioral-test] Without a reported spec, the exit code or the ending signal of the launch reaches the shell as today.
   - AC2: [evidence: behavioral-test] After Ctrl-C, SIGTERM or a closed terminal, the loop waits for the running launch and starts no other one.
   - AC3: [evidence: behavioral-test] The process that the launch starts does not inherit the pipe.
-status: InProgress
+status: Approved
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-08T01:51:45.562137361Z
-modified_at: 2026-12-08T06:56:55.195854459Z
+modified_at: 2026-12-08T08:02:32.071962069Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:08b094e4
@@ -148,6 +148,11 @@ comments:
   modified_at: 2026-12-08T06:56:55.195854459Z
   session_id: 01a25461-65bb-7693-9f77-73f2401b6024
   harness_version: 2.1.339 (Claude Code)
+- id: 01a254ac-fa07-7693-9a6b-141c11884752
+  author: lane-recovery
+  content: Reference merge `819f1cf467b0bea587ec324640adfeccafc3a3a8` left unfinished work with no lease or open PR; returned to Approved.
+  created_at: 2026-12-08T08:02:32.071954097Z
+  modified_at: 2026-12-08T08:02:32.071954097Z
 history:
 - id: 01a2535a-f2e0-7843-a821-abb66fe547ad
   author: joe
@@ -183,6 +188,13 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a254ac-fa07-7693-9a6b-1428317a7658
+  author: lane-recovery
+  timestamp: 2026-12-08T08:02:32.071962017Z
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Approved
 filed_at:
   code_sha: 8ae360659b740297549df2f1593b88f85b632095
   branch: integration
