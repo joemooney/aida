@@ -15,7 +15,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-08T01:48:33.235610884Z
-modified_at: 2026-12-08T03:33:41.111296984Z
+modified_at: 2026-12-08T04:05:06.412794205Z
 req_type: Bug
 comments:
 - id: 01a2535d-45c1-7711-b2a1-c1630a5a016e
@@ -39,14 +39,16 @@ comments:
 
     Reviewed HEAD: 4e2ecb3911ac93f45640225075a565948600259b (integration tip). Reviewed the origin/main merge-base diff, the tracked worktree diff, and both untracked additions. The origin/integration merge-base diff has no inherited changes.
 
-    - AC1 [behavioral-test] The private PTY fixture at aida-cli-lib/src/tests/bug_2896_terminal_restore_tests.rs:59 covers SIGTERM and SIGKILL, saved terminal settings, and the exact reset stream. The wait closure restores before supervisor warnings at aida-cli-lib/src/agent_launch.rs:8194. The restore uses TCSAFLUSH at aida-cli-lib/src/agent_terminal_restore.rs:41.
-    - AC2 [behavioral-test] The same fixture covers exit codes 0 and 1, redirected stdin and stdout, and the unflagged vendor. The separate process at aida-cli-lib/src/tests/bug_2896_terminal_restore_tests.rs:13 verifies the foreground gate with SIGTTOU enabled. Capture excludes the private-PTY and background paths at aida-cli-lib/src/agent_launch.rs:7984.
+    - AC1 [behavioral-test] The private PTY fixture at aida-cli-lib/src/tests/bug_2896_terminal_restore_tests.rs:60 covers SIGTERM and SIGKILL, saved terminal settings, and the exact reset stream. The wait closure restores before supervisor warnings at aida-cli-lib/src/agent_launch.rs:8194. The restore uses TCSAFLUSH at aida-cli-lib/src/agent_terminal_restore.rs:39.
+    - AC2 [behavioral-test] The same fixture covers exit codes 0 and 1, redirected stdin and stdout, and the unflagged vendor. The separate process at aida-cli-lib/src/tests/bug_2896_terminal_restore_tests.rs:14 verifies the foreground gate with SIGTTOU enabled. Capture excludes the private-PTY and background paths at aida-cli-lib/src/agent_launch.rs:7984.
 
     Deep pass checked vendor-profile resolution and byte order, Unix wait-status decoding, fresh snapshots across repeated generations, redirected and nonforeground terminals, and foreground ownership before terminal effects. The repair adds no grant or launch-admission paths. Restore errors leave the original wait status in place. A live Codex rotation remains for advisor verification.
 
-    Validation on the uncommitted patch: the targeted lane command exited 0 with `test result: ok. 1 passed; 0 failed`. Workspace formatting, the 371-test ratchet inventory, and the seven Python structural tests passed. The host publication lane owns the remaining gate verification and the exact PR-head CI record.
+    Self-review fixes use the existing environment snapshot and the running test process's executable for the background fixture. The first fast gate flagged the terminal write as a potential store sink. Formatted terminal output resolved the flag without an inventory change. The resulting patch has 158 changed lines.
+
+    Final validation exited 0: targeted bug_2896 (1 passed), aida-ci-guards (56 passed), gate paths and command registry (75 passed), Python structural selection (7 passed), rustfmt, ratchet manifest (371 tests), and make check-ci-fast (48 gates passed). Hosted CI and a live rotation remain for the host and advisor.
   created_at: 2026-12-08T03:33:41.111296984Z
-  modified_at: 2026-12-08T03:33:41.111296984Z
+  modified_at: 2026-12-08T04:05:06.412793564Z
   session_id: 01a253a67d9f
   harness_version: codex-cli 0.167.0
 history:
@@ -66,6 +68,12 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a253d3-a10b-7521-8c4d-265e6b3b5594
+  author: dirtlab
+  timestamp: 2026-12-08T04:05:07.979073654Z
+  session_id: 01a253a67d9f
+  harness_version: codex-cli 0.167.0
+  changes: []
 filed_at:
   code_sha: 8ae360659b740297549df2f1593b88f85b632095
   branch: integration
