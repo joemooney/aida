@@ -14,12 +14,12 @@ description: |
   - AC4: a session can't use this to give a lease another creator than today. A test covers it with the function that the review check uses.
 
   Starts after the conditions lane of TASK-4355 is merged, because the proof needs a change in launch_sequence.rs.
-status: Approved
+status: InProgress
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-08T11:10:40.452360780Z
-modified_at: 2026-12-08T19:36:42.760288755Z
+modified_at: 2026-12-08T19:57:21.264357966Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:735c13f0
@@ -187,6 +187,13 @@ history:
   - field_name: status
     old_value: InProgress
     new_value: Approved
+- id: 01a2573b-69f0-76f2-a13a-94564f228ba0
+  author: aida-session-start
+  timestamp: 2026-12-08T19:57:21.264354344Z
+  changes:
+  - field_name: status
+    old_value: Approved
+    new_value: InProgress
 filed_at:
   code_sha: e24018d0d2afdabd39f4478d83a6d42b0d48d16e
   branch: integration
