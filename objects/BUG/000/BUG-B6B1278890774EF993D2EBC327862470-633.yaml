@@ -21,7 +21,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-08T10:52:16.661987613Z
-modified_at: 2026-12-08T16:08:29.373606361Z
+modified_at: 2026-12-08T16:08:56.172236949Z
 req_type: Bug
 tags:
 - coordination
@@ -371,6 +371,19 @@ comments:
   created_at: 2026-12-08T16:08:29.373602457Z
   modified_at: 2026-12-08T16:08:29.373602457Z
   session_id: 01a256672566
+- id: 01a2566a-4b1e-7b30-bce5-f901a09c320a
+  author: joe
+  content: |-
+    ADVISOR RULING (2026-12-08 09:18 MST) on #5476 at 5ff0f9bbc77, after the review asked for changes. The review found no fault in the code, only a missing test. This code decides whether a rollback may reset claims, so the test is added. This is the PR's one fix round; integration makes it.
+
+    1. Tests only: a parent folder of the claim file is a link, (a) to an existing folder and (b) dangling. In both cases the rollback is refused, and the link and what it points to stay unchanged. Replace the walk over the path's parts by one check of the full path, once: at least one of the new cases must fail. Put that output into the PR text and restore the file exactly.
+    2. A test for a failing metadata read only if it works reliably without special permissions (and also as root); otherwise leave it out and say so in the PR text.
+    3. Deferred finding: correct the PR text. The message names the path only if Git does not show the replacement; otherwise the general message about concurrent changes appears. No code change for this.
+    4. At most 140 changed lines for the whole PR, one further commit, no force push. Then one independent review of the new head. The hold stays. #5456 and #5476 go to main only together.
+  created_at: 2026-12-08T16:08:56.172236949Z
+  modified_at: 2026-12-08T16:08:56.172236949Z
+  session_id: 01a2565e-ea6e-7fa3-8b0a-4ff5e6d59b39
+  harness_version: 2.1.339 (Claude Code)
 history:
 - id: 01a25549-c7ad-7142-bb63-d65a017963af
   author: joe
