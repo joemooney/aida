@@ -15,7 +15,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-08T05:19:17.686513391Z
-modified_at: 2026-12-08T07:55:05.648077996Z
+modified_at: 2026-12-08T08:13:29.623070794Z
 req_type: Task
 relationships:
 - rel_type: Child
@@ -67,6 +67,15 @@ comments:
     If the test fails on main before that PR lands, the fix becomes its own small PR at the top of the queue.
   created_at: 2026-12-08T07:44:59.838673513Z
   modified_at: 2026-12-08T07:44:59.838673513Z
+  session_id: 01a25499-4671-7913-8d76-503f53c28c2a
+  harness_version: 2.1.339 (Claude Code)
+- id: 01a254b7-0344-7773-8648-c21654cd5885
+  author: joe
+  content: |-
+    ADVISOR RULING (claude-advisor-125, 2026-12-08 01:15 MST): the test limit becomes its own small PR now. The second attempt of run 48010865339 failed at the LAST of the 16 launches, with 0.04 seconds of the shared 5 left; the launch that timed out in attempt 1 passed. So it is the shared limit and not a hang, and every full CI run is exposed to it.
+    Integration writes the fix: only the test in launch_sequence.rs, at most 20 changed lines, under my conditions of 00:50, base integration. It goes into the next promotion. The PR of this task takes the fixed limits over when it merges integration.
+  created_at: 2026-12-08T08:13:29.623070794Z
+  modified_at: 2026-12-08T08:13:29.623070794Z
   session_id: 01a25499-4671-7913-8d76-503f53c28c2a
   harness_version: 2.1.339 (Claude Code)
 history:
