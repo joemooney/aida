@@ -21,7 +21,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-08T10:52:16.661987613Z
-modified_at: 2026-12-08T13:20:35.968650080Z
+modified_at: 2026-12-08T13:46:47.693036602Z
 req_type: Bug
 tags:
 - coordination
@@ -225,6 +225,27 @@ comments:
   modified_at: 2026-12-08T13:04:18.049978152Z
   session_id: 01a2557f-3c07-7443-ba2d-4ab7161c0eb3
   harness_version: 2.1.339 (Claude Code)
+- id: 01a255e8-2860-7b93-8e58-aab52bfddd69
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: b90ef6b3014abc435239abb89735c203c324a385. Reviewed `git diff origin/main...HEAD`, isolated the BUG-2902 diff against `origin/integration`, and reviewed the pending native-seat diff and untracked files. The launcher merge is already in HEAD. The proposed PR diff is 500 changed lines against integration.
+
+    - AC1: [evidence: behavioral-test] The locked and post-salvage checks keep a rebound holder's claim bytes, store HEAD and origin tip intact. The first test verifies the absence of a salvage patch. The second verifies the patch contains the tracked edit and the rebind callback ran once. Removing each check independently fails its corresponding test while the other passes. See `coordination.rs:1767`, `:2519` and `:2524`.
+    - AC2: [evidence: behavioral-test] The foreign-host fixture checks the holder's host and omission of the checkout path. A same-path claim on another host and an imprecise retained reason when worker proof is missing remain open under the advisor ruling. See `coordination.rs:2452` and `leases.rs:2995`.
+    - AC3: [evidence: behavioral-test] The single-origin rejection, rollback and mixed-result fixtures check release accounting for those cases. Alternate push hubs, absent origin and publication after rollback refusal remain open. See `coordination.rs:2548`, `:2612` and `:2634`.
+    - AC4: [evidence: behavioral-test] An unreachable origin retains the shared claim and store HEAD. A competing update to the claim causes a skip after refresh. Local lease deletion after shared refresh failure remains open. See `coordination.rs:2590` and `leases.rs:3120`.
+    - AC5: [evidence: behavioral-test] An expired remote reviewer is released in `bug_2902_live_creator_legacy_claim_and_foreign_reviewer`. The existing `bug_1772_prune_stale_reaps_immortal_harness_leases` test covers the local case.
+    - AC6: [evidence: documentation-inspection] The argument help, both hidden-claim hints and help golden describe proof-gated implementer cleanup and the other eligibility rules. See `agent_launch_args.rs:565` and `leases.rs:2828` and `:2892`.
+
+    The deep pass checked exact claim matching and case, exact lease ID and typed TOML, Git ref and path handling through the fixture helpers, and zero, one and multiple candidates. The two new fixtures exercise runtime evidence changing while the claim record stays identical, with mutable Git origin confined to the temp fixtures. The authority paths remain the existing confirmed prune command, the locked refresh and full claim comparison, and the two existing death checks for implementers. The new one-shot callback is test-only and cannot grant production authority. Both FAST workflows at the old head failed on the raw executable guard. The probe found no additional round-two concern beyond the six already recorded on this spec.
+
+    Final targeted run passed 106 tests, including the executable lookup guard. The restored source also passed formatting, the 375-test ratchet manifest validation and all seven Python structural tests. The full CLI guard runs and local FAST gate are queued through the lane launcher. Hosted CI and independent review require the new published head.
+  created_at: 2026-12-08T13:46:47.693036602Z
+  modified_at: 2026-12-08T13:46:47.693036602Z
+  session_id: 01a255cfc2af
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a25549-c7ad-7142-bb63-d65a017963af
   author: joe
