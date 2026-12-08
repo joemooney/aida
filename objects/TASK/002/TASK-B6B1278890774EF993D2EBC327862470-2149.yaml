@@ -21,7 +21,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T21:31:19.741987942Z
-modified_at: 2026-12-08T02:46:43.917784499Z
+modified_at: 2026-12-08T03:14:50.182205349Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:1379c01d
@@ -373,6 +373,22 @@ comments:
   content: 'ADVISOR RULING (2026-12-07 19:50 MST): the gap in AC2 is accepted. The cached CI detail of a PR that was skipped is still dropped, as on main; the cost is one more read of the CI log. No further slice. The task is completed once promotion 113 (#5412) is on main.'
   created_at: 2026-12-08T02:46:43.917784499Z
   modified_at: 2026-12-08T02:46:43.917784499Z
+  session_id: 01a25372-48bb-7143-a737-3e2f382ed60e
+  harness_version: 2.1.339 (Claude Code)
+- id: 01a253a5-958f-7ad1-8cf5-5c9b0ba8db68
+  author: joe
+  content: |-
+    ADVISOR RULING (advisor seat, 2026-12-07 20:25 MST) for promotion #5414 at 865a27135f5: it lands after green full CI on the operator ruling of 2026-12-07 06:09, **not on a review approval**. The review at this head asks for changes. The promotion carries only #5412 (same patch-id). It deletes nothing and controls no permissions.
+
+    The four findings marked blocking are minor:
+    1. The commit of the due job has no time limit, and
+    2. a ledger file that contains another job's name is written to that other job: both ruled on #5412 at 19:30, with the reasons. The integration seat checked that commit signing is off in the store on both machines and that none of the 49 ledgers on the iMac has a wrong name.
+    3. A stall can be reported a second time if a complete run in between could not read that PR. The complete run forgets such a stall as on main, and the signed design leaves complete runs as they are. The cost is one more message.
+    4. A scheduled run and one started by hand at the same moment can both report the same stall. The cost is again one more message.
+
+    All four and the two deferred findings stay notes on TASK-4351. Without this change, partial runs report nothing at all: the last 10 scheduled runs before the design were all partial.
+  created_at: 2026-12-08T03:14:50.182205349Z
+  modified_at: 2026-12-08T03:14:50.182205349Z
   session_id: 01a25372-48bb-7143-a737-3e2f382ed60e
   harness_version: 2.1.339 (Claude Code)
 history:
