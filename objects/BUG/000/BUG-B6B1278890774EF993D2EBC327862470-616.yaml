@@ -23,11 +23,13 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T16:20:35.686266103Z
-modified_at: 2026-12-08T20:16:23.966029556Z
+modified_at: 2026-12-08T20:23:57.331017336Z
 req_type: Bug
 tags:
+- deferred-comment:finding-hash:1972464a
 - deferred-comment:finding-hash:76503149
 - deferred-comment:finding-hash:c7d47434
+- deferred-comment:finding-hash:fa6f84fa
 - night-shift
 - performance
 - reap
@@ -1593,6 +1595,30 @@ comments:
   created_at: 2026-12-08T20:16:23.966023840Z
   modified_at: 2026-12-08T20:16:23.966023840Z
   session_id: 01a25705f796
+- id: 01a25753-c412-7e53-a903-120926f4c1d3
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:1972464a
+
+    from-review:PR-5485
+    Reviewed sha: c338d8627f146382b4bc9d13be893366b4e0c256
+
+    Follow-up — the missing-tree shortcut does not re-read MCP claims after the removal checkpoint. The PR claims “Hygiene repeats the check for same-worktree siblings and before removal.” The read at session_reap.rs:2748 can see claim A, then the checkpoint at :2752 can overlap replacement of mcp-claim.<scope>.toml by claim B with a different ID. The next line still calls release_gone with A, which can clear the old registration and release A's companion files. Expected no teardown on that visit once the claim changed. The added replacement fixture uses an extant clone and covers the later re-read at :2825 only. Pinned main also uses a snapshot in its missing-tree sweep, so this finding concerns the claimed new revalidation across the hygiene checkpoint. Re-read after that checkpoint and cover both entry paths.
+  created_at: 2026-12-08T20:23:57.202571091Z
+  modified_at: 2026-12-08T20:23:57.202571091Z
+  session_id: 01a2574fa6ab
+- id: 01a25753-c493-7d70-a9a5-d46467cb25c7
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:fa6f84fa
+
+    from-review:PR-5485
+    Reviewed sha: c338d8627f146382b4bc9d13be893366b4e0c256
+
+    Follow-up — retain the already documented part 2 item on BUG-2860 (finding-hash:76503149). A fresh lease read error prevents cache deletion and names the lease in stdout, while keep_items does not route it through CronJobFailed. Keep the conservative deletion decision and route the specific read failure with repair guidance.
+  created_at: 2026-12-08T20:23:57.331005259Z
+  modified_at: 2026-12-08T20:23:57.331005259Z
+  session_id: 01a2574fa6ab
 history:
 - id: 01a24c2d-cba1-7793-9d60-63807a6b38c8
   author: joe
