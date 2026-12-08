@@ -1224,6 +1224,18 @@ fn sanitize_id(id: &str) -> String {
 
 pub(crate) const MAX_MESSAGE_BYTES: u64 = 1024 * 1024;
 
+/// Encode a mail file, dropping the optional stamp if the file exceeds the read cap.
+// trace:BUG-2839 | ai:codex
+pub fn encode_message_file(msg: &Message) -> serde_json::Result<String> {
+    let json = serde_json::to_string_pretty(msg)?;
+    if json.len() as u64 > MAX_MESSAGE_BYTES && msg.from_session.is_some() {
+        let mut unstamped = msg.clone();
+        unstamped.from_session = None;
+        return serde_json::to_string_pretty(&unstamped);
+    }
+    Ok(json)
+}
+
 /// Append one message to the LOCAL layer (`<project_root>/.aida/mailbox/`),
 /// written atomically and named by id. Append-only: ids are unique, so this
 /// never clobbers an existing message. trace:STORY-650 | ai:claude
@@ -1278,16 +1290,8 @@ pub fn write_local_message_with_deliveries(
         };
         &stamped
     };
-    let encode = |msg: &Message| {
-        serde_json::to_string_pretty(msg)
-            .map_err(|e| std::io::Error::new(std::io::ErrorKind::InvalidData, e))
-    };
-    let mut json = encode(msg)?;
-    if json.len() as u64 > MAX_MESSAGE_BYTES && msg.from_session.is_some() {
-        let mut unstamped = msg.clone();
-        unstamped.from_session = None;
-        json = encode(&unstamped)?;
-    }
+    let json = encode_message_file(msg)
+        .map_err(|e| std::io::Error::new(std::io::ErrorKind::InvalidData, e))?;
     // Admit before writing so a retiring source refuses the write instead of
     // losing it; the permit row is removed once the file is in place. Only a
     // fenced or retired source refuses: an anchor that cannot be established

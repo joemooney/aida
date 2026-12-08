@@ -634,6 +634,7 @@ fn is_self_or_ancestor(row: &RegistryRow) -> bool {
 pub fn verified_sender_session(
     path: &Path,
     (pid, vendor): (u32, &str),
+    handle: &str,
     env: &IdentityEnv,
 ) -> Option<String> {
     use sha2::{Digest, Sha256};
@@ -642,6 +643,7 @@ pub fn verified_sender_session(
         || row.ended_at.is_some()
         || row.pid != pid
         || row.agent_type != vendor
+        || row.name.as_deref() != Some(handle)
         || !is_self_or_ancestor(&row)
     {
         return None;
@@ -649,7 +651,8 @@ pub fn verified_sender_session(
     let sid = [row.claude_session_id, row.native_session_id]
         .into_iter()
         .flatten()
-        .find(|sid| !sid.trim().is_empty() && env.owns_session(vendor, sid))?;
+        .find(|sid| !sid.trim().is_empty())
+        .filter(|sid| env.owns_session(vendor, sid))?;
     let (id, namespace, start) = (row.id, row.pid_namespace, row.pid_start?);
     let digest = Sha256::digest(format!("registry:{id}:{namespace:?}:{start}:{sid}"));
     Some(format!("session:{digest:x}"))

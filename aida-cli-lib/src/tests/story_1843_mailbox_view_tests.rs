@@ -115,6 +115,51 @@ fn view_from(root: &Path, store: &Path, audience: &ResolvedAudience) -> OwnMail 
     read_own_mail(root, store, audience, &explicit_limits())
 }
 
+#[test]
+fn bug2839_mailbox_digest_keeps_boundary_message_readable() {
+    use crate::mailbox_store::{
+        canonical_dir, digest_local_to_canonical, mailbox_dir, write_message,
+    };
+    use aida_core::mailbox_lifecycle::{activation::test_writer_scan, guard::retire_checkout};
+
+    let r = mail_repo();
+    let mut large = mail("large", "operator", 1_700_000_000_000, false);
+    let small = mail("small", "operator", large.timestamp + 1, false);
+    large.body.clear();
+    large.body = "x".repeat(1_048_483 - serde_json::to_vec_pretty(&large).unwrap().len());
+    assert_eq!(serde_json::to_vec_pretty(&large).unwrap().len(), 1_048_483);
+    large.from_session = Some(format!("session:{}", "a".repeat(64)));
+    assert_eq!(serde_json::to_vec_pretty(&large).unwrap().len(), 1_048_577);
+    let compact = serde_json::to_vec(&large).unwrap();
+    assert!(compact.len() <= 1_048_576);
+    write_message(&r.sib, &small).unwrap();
+    std::fs::write(mailbox_dir(&r.sib).join("large.json"), compact).unwrap();
+
+    assert_eq!(digest_local_to_canonical(&r.store, &r.sib).unwrap(), 2);
+    let shared = std::fs::read(canonical_dir(&r.store).join("large.json")).unwrap();
+    assert_eq!(shared.len(), 1_048_483);
+    assert!(serde_json::from_slice::<Message>(&shared)
+        .unwrap()
+        .from_session
+        .is_none());
+    let view = view_from(&r.main, &r.store, &operator());
+    assert_eq!(view.coverage(), &crate::mailbox_view::Coverage::Complete);
+    let bodies: Vec<_> = view
+        .records()
+        .iter()
+        .map(|r| r.message.body.as_str())
+        .collect();
+    assert_eq!(bodies, [large.body.as_str(), small.body.as_str()]);
+    assert_eq!(digest_local_to_canonical(&r.store, &r.sib).unwrap(), 0);
+
+    let _writers = test_writer_scan(true);
+    retire_checkout(&r.sib, "digest boundary fixture")
+        .unwrap()
+        .unwrap()
+        .reopen()
+        .unwrap();
+}
+
 fn ids(messages: &[&Message]) -> Vec<String> {
     let mut out: Vec<String> = messages.iter().map(|m| m.id.clone()).collect();
     out.sort();

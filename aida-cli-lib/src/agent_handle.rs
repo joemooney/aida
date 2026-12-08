@@ -1370,9 +1370,9 @@ pub(crate) fn mail_sender_session(project_root: &Path) -> Option<String> {
     let root = crate::main_worktree_root_from(project_root);
     let rows = live_registry_entries(&root, |e| e.pid == pid && e.agent_type == vendor);
     let [row] = rows.as_slice() else { return None };
-    valid_handle(row)?;
+    let handle = valid_handle(row)?;
     let path = agent_registry::registry_path(&root, &row.id);
-    verified_sender_session(&path, (pid, vendor), &IdentityEnv::observed())
+    verified_sender_session(&path, (pid, vendor), &handle, &IdentityEnv::observed())
 }
 
 #[cfg(test)]

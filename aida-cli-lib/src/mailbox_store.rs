@@ -99,7 +99,8 @@ fn write_message_in(dir: &Path, msg: &Message, _admitted: &CanonicalPermit) -> R
     std::fs::create_dir_all(dir)
         .with_context(|| format!("creating mailbox dir {}", dir.display()))?;
     let path = dir.join(format!("{}.json", sanitize_id(&msg.id)));
-    let json = serde_json::to_string_pretty(msg).context("serializing mailbox message")?;
+    let json =
+        aida_core::mailbox::encode_message_file(msg).context("serializing mailbox message")?;
     aida_core::write_atomic(&path, json.as_bytes())
         .with_context(|| format!("writing message {}", path.display()))?;
     Ok(())
