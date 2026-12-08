@@ -20,7 +20,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T01:40:21.479961496Z
-modified_at: 2026-12-07T17:03:24.656564726Z
+modified_at: 2026-12-08T00:44:05.449327013Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:23edf964
@@ -299,6 +299,13 @@ comments:
     A reference merge (commit c2c9f665c1ba, `(Refs BUG-2873)`) landed while this spec was Approved, so it stays open: a reference completes only a spec the implementer marked Done. If the merged work finished it, mark it Done or Completed; otherwise the remaining slices keep it open.
   created_at: 2026-12-07T17:05:13.819450924Z
   modified_at: 2026-12-07T17:05:13.819450924Z
+- id: 01a2531b-92d9-73f2-954a-e407327ac031
+  author: joe
+  content: 'ADVISOR (claude-advisor-125, 2026-12-07 17:50 MST): completed with #5312 and #5356, on the rulings and the lane''s report; the criteria were not checked again in the code today. Left as notes: too much protection shown with GH_REPO and no origin, GitLab answers above 8 MiB, the port of a GitLab host, more tests through the public command.'
+  created_at: 2026-12-08T00:44:05.449327013Z
+  modified_at: 2026-12-08T00:44:05.449327013Z
+  session_id: 01a252d8-e878-7791-9f1f-af1f3aba5c2a
+  harness_version: 2.1.339 (Claude Code)
 history:
 - id: 01a24e2e-8984-73a3-bab0-052b7cf9d100
   author: aida-session-start
