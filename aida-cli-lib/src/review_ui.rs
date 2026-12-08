@@ -1200,7 +1200,7 @@ impl WorkbenchState {
             .to_string();
 
         let line_comments_confined =
-            has_active_review && is_confined_sarif_path(&project_root, &active_sarif_path);
+            !has_active_review || is_confined_sarif_path(&project_root, &active_sarif_path);
         let mut state = Self {
             project_root,
             repo_name,
@@ -1806,7 +1806,8 @@ impl WorkbenchState {
         lock_timeout: Duration,
     ) -> std::result::Result<LineCommentsResponse, (&'static str, String)> {
         if !self.line_comments_confined
-            || (self.active_scope.is_none()
+            || (self.has_active_review
+                && self.active_scope.is_none()
                 && !is_confined_sarif_path(&self.project_root, &self.active_sarif_path))
         {
             return Err((
@@ -7750,5 +7751,21 @@ pub fn discount(price: u64, off: u64) -> u64 {
         st_sync.hub_open_scope("pr-1").unwrap();
         assert_eq!(add(&st_sync, "SYNC-NOTE").unwrap().comments.len(), 1);
         assert_eq!(bodies(&st_sync), vec!["SYNC-NOTE"]);
+
+        // 4. Zero-SARIF Home Base launch (no report loaded from disk) still reads and saves
+        //    confined Files Changed line comments, matching main.
+        fs::remove_file(repo.join("run.sarif")).unwrap();
+        #[cfg(unix)]
+        {
+            let _ = fs::remove_file(repo.join("alias.sarif"));
+            let _ = fs::remove_file(repo.join("escape.sarif"));
+        }
+        let h_line = format!("{}\n", lc("h1", "src/a.rs", "HOME-OLD", &head_r));
+        wr(".aida/reviews/home.sarif.line-comments.jsonl", &h_line);
+        let st_zero =
+            WorkbenchState::load_in(&ReviewUiArgs::default(), repo.clone(), repo.clone()).unwrap();
+        assert!(!st_zero.has_active_review);
+        assert_eq!(bodies(&st_zero), vec!["HOME-OLD"]);
+        assert_eq!(add(&st_zero, "HOME-NEW").unwrap().comments.len(), 2);
     }
 }
