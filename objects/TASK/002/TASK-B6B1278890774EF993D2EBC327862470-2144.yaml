@@ -21,7 +21,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T14:42:57.380689577Z
-modified_at: 2026-12-08T00:07:21.975244240Z
+modified_at: 2026-12-08T01:06:40.763622238Z
 req_type: Task
 tags:
 - landing
@@ -236,6 +236,24 @@ comments:
   created_at: 2026-12-08T00:07:21.975238165Z
   modified_at: 2026-12-08T00:07:21.975238165Z
   session_id: 01a252d10599
+- id: 01a25330-4148-7650-8f33-a861be524ef0
+  author: joe
+  content: |-
+    ADVISOR RULING (claude-advisor-125, 2026-12-07 18:10 MST) for #5390 at 82f7d6f1a10: it may be merged into integration on the operator ruling of 2026-12-07 06:09, **not on a review approval**. The review at this head asks for changes. I read all six findings and the code. The report runs only with `[landing] red_main.fix_item = "report"`. The default is off; then the new step returns before it reads anything, and no tracked setting in this repository switches it on. So nothing that works on main changes. It deletes nothing and controls no permissions or credentials. Fast CI is green. This ruling replaces the clean review that the earlier brief asked for.
+
+    The findings:
+    1. Marked blocking: with the report on, its GitHub reads can use up the calls that the ordinary watch needs, so the watch can notice a green main later.
+    2. The "cleared" entry is written without reading CI again.
+    3. A CI run with an unknown status counts as running, and can lead to a report after 60 minutes.
+    4. If only the waiting newest commit is replaced, the stored wait is never reset.
+    5. 883 changed lines. Accepted.
+    6. A public function returns a type that is not public.
+
+    Binding: 1 to 4 are fixed, with tests, BEFORE `fix_item = "report"` is set anywhere, this repository included. For 1, the report starts only if enough calls remain for itself and the next ordinary pass. All findings, also the older ones, are fixed before "queue" exists. 6 goes with the same slice.
+  created_at: 2026-12-08T01:06:40.763622238Z
+  modified_at: 2026-12-08T01:06:40.763622238Z
+  session_id: 01a252d8-e878-7791-9f1f-af1f3aba5c2a
+  harness_version: 2.1.339 (Claude Code)
 history:
 - id: 01a250f6-2c6c-7c90-85fe-c6d6b66c080c
   author: joe
