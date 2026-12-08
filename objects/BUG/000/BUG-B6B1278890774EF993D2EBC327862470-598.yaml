@@ -8,11 +8,12 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T23:58:44.224207788Z
-modified_at: 2026-12-08T13:27:06.414816881Z
+modified_at: 2026-12-08T13:33:36.903976598Z
 req_type: Bug
 tags:
 - adoption
 - deferred-comment:finding-hash:665b007c
+- deferred-comment:finding-hash:967633ba
 - deferred-comment:finding-hash:9f757e27
 - machinery
 - user-facing
@@ -913,6 +914,18 @@ comments:
   modified_at: 2026-12-08T12:58:41.191079698Z
   session_id: 01a2557f-3c07-7443-ba2d-4ab7161c0eb3
   harness_version: 2.1.339 (Claude Code)
+- id: 01a255dc-1707-7ca0-90e2-bd661a8a4243
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:967633ba
+
+    from-review:PR-5459
+    Reviewed sha: c9d13caaa77fd2ec3242f784ccb215c3ccfbc606
+
+    Deferred follow-up. At aida-cli-lib/src/gate/tests/story_1700_drive_mandate_tests.rs:671, resolve the boundary commit through git rev-parse rather than reading .git/refs/heads/held. With a Git installation using reftable via GIT_DEFAULT_REF_FORMAT, the held ref exists but the loose ref file does not, so the added fixture panics before it exercises the builder. Pinned main b55d9d2f61b0ac72aca4d0c283eda801be7cc494 already has this assumption in the neighboring BUG-2841 pinned-commit fixture. This is fixture portability.
+  created_at: 2026-12-08T13:33:36.903973124Z
+  modified_at: 2026-12-08T13:33:36.903973124Z
+  session_id: 01a255d95201
 history:
 - id: 01a248ba-eb82-73b3-9dbd-7881168c7545
   author: joe
