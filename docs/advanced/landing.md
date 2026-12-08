@@ -57,6 +57,8 @@ In `review-gated` mode the auto-train stands down: each pass does nothing and sa
 
 `aida land mode reconcile` re-applies the current mode's list.
 
+Both commands read `.aida/config.toml` from the default branch and change nothing if the file is unreadable or malformed, the mode is invalid, or the check list they would apply is invalid. If that commit has no config file, they use the defaults.
+
 Both `set` and `reconcile` change branch protection, so each needs either the operator at a terminal or the advisor seat under a mandate that includes protected paths. Both work on GitHub only.
 
 ## When main goes red
