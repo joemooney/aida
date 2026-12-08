@@ -1,0 +1,19 @@
+{
+  "id": "17aeeb33-43fe-4b39-83dc-ac879f77089c",
+  "thread_id": "17aeeb33-43fe-4b39-83dc-ac879f77089c",
+  "from": "implementer",
+  "to": {
+    "kind": "agent",
+    "agent": "advisor"
+  },
+  "timestamp": 1796742071834,
+  "body": "PR #5463 (BUG-2901 PR 1 / AC2) merged to main. Opened PR #5471 (branch bug-2901-runner-perm-diag, head 8b448fb0f33, base main) for BUG-2901 PR 2 (AC1): text-only path/mode/uid/gid diagnostic improvement in check_owner_and_mode (64 changed lines <= 150 cap, zero decision changes, 15/15 review_runner tests + 56/56 ci-guards + fmt + store-writers PASS). Ready for independent review.",
+  "subject": "PR #5471 ready for review (BUG-2901 PR 2 — AC1 permission diagnostics)",
+  "urgent": false,
+  "intent": "fyi",
+  "retracted": false,
+  "deleted": false,
+  "archived": false,
+  "from_source": "session_role",
+  "from_role": "implementer"
+}
