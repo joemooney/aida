@@ -10,12 +10,12 @@ description: |-
   - AC2: [evidence: behavioral-test] A Ctrl-C, SIGTERM or SIGHUP that reaches the loop after one launch has ended and before the next one runs starts no other launch. Limit accepted on 2026-12-08: a signal sent only to the loop's PID after the next child has checked the pending signals counts as a signal during that launch and is passed on to it.
   - AC3: [evidence: behavioral-test] The report pipe needs no fixed descriptor number: it works with a limit of 128 open files and leaves inherited descriptors alone.
   - AC4: [evidence: behavioral-test] A signal that the loop inherited as ignored stays ignored in the loop and in the launch. Limit accepted on 2026-12-08: this covers SIGINT, SIGTERM and SIGHUP; Rust's Command resets SIGPIPE for every child.
-status: InProgress
+status: Approved
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-08T05:19:17.686513391Z
-modified_at: 2026-12-08T11:59:44.936848553Z
+modified_at: 2026-12-08T17:04:56.147840680Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:09069498
@@ -296,6 +296,11 @@ comments:
   modified_at: 2026-12-08T12:04:02.778256453Z
   session_id: 01a2557f-3c07-7443-ba2d-4ab7161c0eb3
   harness_version: 2.1.339 (Claude Code)
+- id: 01a2569d-8f53-7c91-b8bb-38ab6e8d3f85
+  author: lane-recovery
+  content: Reference merge `6d73d50607cc2e0505adbcf861166a53bf98ff52` left unfinished work with no lease or open PR; returned to Approved.
+  created_at: 2026-12-08T17:04:56.147825292Z
+  modified_at: 2026-12-08T17:04:56.147825292Z
 history:
 - id: 01a25418-6bfc-7ba3-bcae-f3eb048ad39f
   author: joe
@@ -396,6 +401,13 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a2569d-8f53-7c91-b8bb-38b390b494f1
+  author: lane-recovery
+  timestamp: 2026-12-08T17:04:56.147840383Z
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Approved
 filed_at:
   code_sha: 29146955757afce888f7d726a057ca7d9b1dea4e
   branch: integration
