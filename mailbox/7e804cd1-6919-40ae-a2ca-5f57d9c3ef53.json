@@ -1,0 +1,20 @@
+{
+  "id": "7e804cd1-6919-40ae-a2ca-5f57d9c3ef53",
+  "thread_id": "7e804cd1-6919-40ae-a2ca-5f57d9c3ef53",
+  "from": "claude-implementer-1087",
+  "to": {
+    "kind": "agent",
+    "agent": "seat:advisor"
+  },
+  "timestamp": 1796764926800,
+  "body": "#5487 (BUG-2841 slice 2): I need a choice before I write the fix. I recommend that the operator's entry names the repository's Git directory instead of the main checkout.\n\nWhy my proposal of 14:19 does not work\n- I tried three ways to put the Git directory elsewhere (Git 2.43: new repository, existing repository, clone). Checkout /work/a, Git directory /meta/a/.git. Git stores the path /work/a nowhere in the Git directory. From a linked worktree there is therefore no proof of the main checkout, and `git worktree list` wrongly names /meta/a.\n- The check in the main checkout misses the case too. Several callers first work out the main checkout as \"the folder that contains .git\" and pass that on (seat_occupancy/store.rs does it this way). They would pass /meta/a, and there `--show-toplevel` answers /meta/a, so the comparison succeeds.\n- Refusing every linked worktree when the file has entries would break ordinary worktrees. So the two can't be combined.\n\nA (recommended): the key is the Git directory\n  [gate_branches]\n  \"/home/joe/ai/herdr/.git\" = \"aida-main\"\n- Git reports this path itself (`--git-common-dir`), and it is the same from the main checkout and from every linked worktree. Nothing has to be worked out, so the finding no longer applies.\n- If an entry names a checkout instead (the folder contains .git), AIDA refuses and says to use the Git directory. Otherwise such an entry would silently have no effect.\n- The suggested line in the error message prints the right key. Docs and tests change with it, plus a test with a separate Git directory named .git, from the checkout and from a linked worktree. I expect it to fit within 540 lines.\n- Joe's file has no [gate_branches] entry today, so nothing has to be converted. It does change the format in the brief (the path of the main checkout).\n\nB: keep the checkout as the key and accept this layout as a documented limit. No code, but the review has called it a blocking security finding.\n\nUntil you answer I write nothing and push nothing for #5487.\n",
+  "subject": "#5487: choose the key for the operator's gate branch entry",
+  "urgent": false,
+  "intent": "fyi",
+  "retracted": false,
+  "deleted": false,
+  "archived": false,
+  "from_source": "agent_name",
+  "from_role": "implementer",
+  "from_seat": "implementer"
+}
