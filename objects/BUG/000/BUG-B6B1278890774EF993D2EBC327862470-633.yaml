@@ -21,7 +21,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-08T10:52:16.661987613Z
-modified_at: 2026-12-08T21:29:19.552736648Z
+modified_at: 2026-12-08T21:29:40.268596123Z
 req_type: Bug
 tags:
 - coordination
@@ -655,6 +655,31 @@ comments:
   modified_at: 2026-12-08T20:43:46.996213277Z
   session_id: 01a2575e-5e7a-7732-b417-93854e14fdd5
   harness_version: 2.1.339 (Claude Code)
+- id: 01a2578f-eef9-7871-8f16-b80e9df0f999
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: 0bc23cd42cef25e0a0227ae835d9b1300b3b0b1e plus the working-tree patch for PR #5507. This is the signed Refs-only branch-sync slice (brief checksum prefix `15b6563c51a3`).
+
+    - AC1: [evidence: behavioral-test] The existing BUG-2902 live-creator and rebound-claim fixtures cover the holder checks in the carried PR diff. The round-three patch starts after push acceptance.
+    - AC2: [evidence: behavioral-test] The carried foreign-implementer fixture checks kept-claim reporting and the remote host. No reporting change in this slice except the sync refusal diagnostic.
+    - AC3: [evidence: behavioral-test] `aida-cli-lib/src/coordination.rs:2763` covers accepted deletion followed by a branch switch or detached HEAD. Both cases counted the release and verified the accepted remote diff. The branch case named the original ref. Both snapshots differed, and the detached case was refused by the existing store-write admission before emitting the expected-ref diagnostic. The prior refusal and lost-answer fixtures cover ordinary non-acceptance paths. An advisory containing “rejected” during a lost reply can still be misclassified as a refusal, per the signed scope.
+    - AC4: [evidence: behavioral-test] The carried unreachable-origin fixture covers refresh refusal. Configured fetch mappings can update a local ref even on a later push refusal, per the signed scope.
+    - AC5: [evidence: behavioral-test] The carried foreign-reviewer fixture covers reviewer releases. Local harness lease cleanup is outside this slice.
+    - AC6: [evidence: documentation-inspection] Help and recommendation text are outside this slice.
+
+    The adversarial pass confirmed exact fully qualified ref comparison, fail-closed read errors, and one caller for the guarded variant. The existing reviewer publication caller uses the prior function. The code adds a local restriction to the existing sync path with no authority grant or eligibility change. Setup, confirmation, holder checks, and push acceptance still precede the new check. Existing tests were preserved. The receive-hook test initially inherited Git’s quarantine marker. Clearing it allowed the detached case to exercise an accepted push.
+
+    Residual limits from the signed ruling also include push fan-out to subsequent hubs and annotated-tag publication with `push.followTags`. The branch check is at the locked sync boundary. A separate raw Git checkout operation that ignores that lock can still race after the check.
+
+    The focused CLI run returned 101 (15 passed, 1 failed). The new test reported branch and detached snapshot changes and a missing expected-ref warning for detached HEAD. The fixture had no lock file at snapshot time, so the acquisition's permanent lock file can account for the differences. Independently, store-lock acquisition can replay redo journals before calling the check. Signed scope prevents moving the branch check ahead of that recovery in `aida-core/src/db/store_lock.rs`. Punted finding 1 and left the working tree uncommitted. A clean must-fail proof was not obtained.
+
+    Passed 80 CLI guard tests, 56 CI guard crate tests, five core tests, all 48 fast gates, formatting, the 380-test ratchet manifest check, and seven structural guard fixture tests.
+  created_at: 2026-12-08T21:29:40.268596123Z
+  modified_at: 2026-12-08T21:29:40.268596123Z
+  session_id: 01a2576c4030
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a25549-c7ad-7142-bb63-d65a017963af
   author: joe
