@@ -17,13 +17,17 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-08T07:14:16.059998989Z
-modified_at: 2026-12-08T15:31:16.724788722Z
+modified_at: 2026-12-08T15:42:47.257824304Z
 req_type: Bug
 tags:
 - area:review-runner
 - area:review-workbench
 - deferred-comment:finding-hash:0df37731
 - deferred-comment:finding-hash:157c2746
+- deferred-comment:finding-hash:4e33ebbb
+- deferred-comment:finding-hash:c085dbb5
+- deferred-comment:finding-hash:d28f85a7
+- deferred-comment:finding-hash:d6eacc83
 comments:
 - id: 01a2548d-a217-7152-836a-e0a54f3c5b75
   author: joe
@@ -68,6 +72,54 @@ comments:
   content: 'Lane exit evidence: retained branch `bug-2901-runner-perm-diag` at head `8f700e293ced6cd0ea0de834af5c0c4c6c94ca53`.'
   created_at: 2026-12-08T15:31:16.724781884Z
   modified_at: 2026-12-08T15:31:16.724781884Z
+- id: 01a25652-57ea-78c3-913c-36989444b99c
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:d6eacc83
+
+    from-review:PR-5471
+    Reviewed sha: 8feec0a67e102a50d3ba380b6d45f87cace656c0
+
+    BUG-2901 AC1 says “Rejected runner executable/ancestor checks report the exact failing path, octal mode (`0o...`), and owner/effective UID accurately.” In review_runner.rs:1123–1132, a call as effective UID 1000 against a root-owned 0o0777 executable or a root-owned 0o0775 ancestor with GID 50 reports owner UID 0 and group but omits effective UID 1000. The caller cannot distinguish who owns the rejected path from which identity was checked unless both are reported. Label owner and effective UID explicitly in both mode refusals and assert distinct UIDs in the unit test. The untrusted-owner message at line 1116 also omits GID despite the PR description and test comment promising it. Pinned main 4a406eb9ddab1e8e848b5db84ed5ebd10caafefb omitted this identity detail too.
+  created_at: 2026-12-08T15:42:46.762857109Z
+  modified_at: 2026-12-08T15:42:46.762857109Z
+  session_id: 01a2564d65cd
+- id: 01a25652-5888-7e22-b753-320a09fe5809
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:4e33ebbb
+
+    from-review:PR-5471
+    Reviewed sha: 8feec0a67e102a50d3ba380b6d45f87cace656c0
+
+    BUG-2901 AC1 requires the “exact failing path.” All three changed diagnostics in review_runner.rs:1116–1132 use Path::display(), which replaces invalid UTF-8 bytes. A mode-0o0757 executable whose Unix basename contains byte 0xff is reported with the replacement character, so the printed path can identify a different file. Use escaped, lossless path formatting and cover an OsStr containing a non-UTF-8 byte. Pinned main 4a406eb9ddab1e8e848b5db84ed5ebd10caafefb used the same lossy formatter.
+  created_at: 2026-12-08T15:42:46.920582690Z
+  modified_at: 2026-12-08T15:42:46.920582690Z
+  session_id: 01a2564d65cd
+- id: 01a25652-5932-7310-b266-f034b99b81d6
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:c085dbb5
+
+    from-review:PR-5471
+    Reviewed sha: 8feec0a67e102a50d3ba380b6d45f87cace656c0
+
+    Existing entry-point diagnostic gap in review_runner.rs:152–174 and review_prepare.rs:3496–3501. On a host whose only Codex candidate is a regular file under a shared group-writable PATH directory, review prepare --run-review --agent codex reports the vendor as missing because preflight discards that candidate’s permission error before RunnerCall::program can show it. Preserve an appropriate refusal reason when no candidate is accepted while continuing to skip unsafe candidates and prefer trusted errors. This preflight is identical on pinned main 4a406eb9ddab1e8e848b5db84ed5ebd10caafefb.
+  created_at: 2026-12-08T15:42:47.090355753Z
+  modified_at: 2026-12-08T15:42:47.090355753Z
+  session_id: 01a2564d65cd
+- id: 01a25652-59d9-7b00-a146-b4a933f06490
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:d28f85a7
+
+    from-review:PR-5471
+    Reviewed sha: 8feec0a67e102a50d3ba380b6d45f87cace656c0
+
+    Existing npm executable diagnostic gap in launch/codex_auth.rs:38–53, reached from review_runner.rs:262. If an npm wrapper resolves to a regular native Codex file with mode 0o0644, resolve_native_program refuses it before the revised permission formatter runs. The message gives the candidate path but omits mode and UID. Include this metadata at that refusal site without changing the executable-bit check. This code is identical on pinned main 4a406eb9ddab1e8e848b5db84ed5ebd10caafefb.
+  created_at: 2026-12-08T15:42:47.257813396Z
+  modified_at: 2026-12-08T15:42:47.257813396Z
+  session_id: 01a2564d65cd
 history:
 - id: 01a2548d-96af-78d1-8afc-76b1c4f571fa
   author: joe
