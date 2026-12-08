@@ -493,6 +493,7 @@
   "aida-core/src/mailbox_logical_tests.rs::bug2449_receipt_anchor_failure_does_not_establish_unread": "Logical-inbox behavior test over fixture stores; not a source scan. Not part of the reviewed ratchet selection; remains FULL.",
   "aida-core/src/mailbox_logical_tests.rs::bug2892_mailbox_and_retained_entry_limits_are_independent": "Logical-inbox behavior test over fixture stores; not a source scan. Not part of the reviewed ratchet selection; remains FULL.",
   "aida-core/src/mailbox_logical_tests.rs::bug2892_mailbox_read_profiles": "Logical-inbox behavior test over fixture stores; not a source scan. Not part of the reviewed ratchet selection; remains FULL.",
+  "aida-core/src/mailbox_logical_tests.rs::bug2892_receipt_reserve_with_shared_budget_fallback": "Logical-inbox behavior test over fixture stores; not a source scan. Not part of the reviewed ratchet selection; remains FULL.",
   "aida-core/src/mailbox_logical_tests.rs::lookups_include_own_sent_mail_and_the_inbox_does_not": "Logical-inbox behavior test over fixture stores; not a source scan. Not part of the reviewed ratchet selection; remains FULL.",
   "aida-core/src/mailbox_logical_tests.rs::story1843_audience_filter_precedes_projection": "Logical-inbox behavior test over fixture stores; not a source scan. Not part of the reviewed ratchet selection; remains FULL.",
   "aida-core/src/mailbox_logical_tests.rs::story1843_budget_layout_and_missing_worktree_are_reported": "Logical-inbox behavior test over fixture stores; not a source scan. Not part of the reviewed ratchet selection; remains FULL.",

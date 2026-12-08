@@ -264,6 +264,7 @@ pub fn explicit_limits() -> ReadLimits {
     limits.max_roots = 2_048;
     limits.max_entries = 65_536;
     limits.max_retained_entries = Some(32_768);
+    limits.receipt_reserve_bytes = 16 * 1024 * 1024;
     limits
 }
 
