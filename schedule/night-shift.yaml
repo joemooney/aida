@@ -1,13 +1,10 @@
 job: night-shift
-last_run: 2026-12-08T03:46:23.331430769Z
+last_run: 2026-12-08T04:00:07.860186718Z
 last_by:
   seat: substrate
   vendor: tick
 result: failed:124
 failure_trips:
-- trip_id: night-shift@2026-12-07T22:15:17.862758369Z
-  at: 2026-12-07T22:15:17.862758369Z
-  status: 124
 - trip_id: night-shift@2026-12-07T22:30:23.499007415Z
   at: 2026-12-07T22:30:23.499007415Z
   status: 124
@@ -64,4 +61,7 @@ failure_trips:
   status: 124
 - trip_id: night-shift@2026-12-08T03:46:23.331430769Z
   at: 2026-12-08T03:46:23.331430769Z
+  status: 124
+- trip_id: night-shift@2026-12-08T04:00:07.860186718Z
+  at: 2026-12-08T04:00:07.860186718Z
   status: 124
