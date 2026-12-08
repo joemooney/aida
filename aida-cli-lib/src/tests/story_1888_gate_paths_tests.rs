@@ -3642,20 +3642,27 @@ fn every_gate_module_is_a_dispatch_module_a_kernel_or_an_orchestrator() {
         bad.join("\n")
     );
 
-    // Slice 3 removes this guard when it wires the read-only train check.
-    // Refuse module paths and imports, including aliases, before they can call decide.
-    // trace:TASK-HOME-2140 | ai:codex
-    let gap = r"(?:\s|(?s:/\*.*?\*/)|//[^\n]*)*";
-    let train_ci_path = regex::Regex::new(&format!(
-        r"\btrain_ci{gap}::|::{gap}(?:r#)?train_ci\b|[,{{]{gap}(?:r#)?train_ci{gap}(?:[,}}]|\bas\b)",
-    ))
-    .unwrap();
+    // Slice 2 narrows the guard to permit only the read-only display.
+    for (text, expected) in [
+        ("use train_ci as x;", true),
+        ("pub(crate) use crate::gate::{self, r#train_ci as x};", true),
+        ("use /* comment */ \n {train_ci, other};", true),
+        ("fn f() { r#train_ci \n /* comment */ ::decide(); }", true),
+        ("mod train_ci;", false),
+        ("fn f() { policy.train_ci; train_ci_live(); }", false),
+        ("fn f() { crate::pr_train::train_ci_live(); }", false),
+        ("fn f() { println!(\"train_ci\"); }", false),
+    ] {
+        assert_eq!(uses_train_ci(text), expected, "{text}");
+    }
+    const ALLOWED_TRAIN_CI_CALLERS: &[&str] = &[];
     let users: Vec<_> = sources()
         .into_iter()
         .filter(|(path, text)| {
             path != "aida-cli-lib/src/gate/train_ci.rs"
                 && text.contains("train_ci")
-                && train_ci_path.is_match(&non_test_lines(text).join("\n"))
+                && !ALLOWED_TRAIN_CI_CALLERS.contains(&path.as_str())
+                && uses_train_ci(text)
         })
         .map(|(path, _)| path)
         .collect();
@@ -3663,6 +3670,59 @@ fn every_gate_module_is_a_dispatch_module_a_kernel_or_an_orchestrator() {
         users.is_empty(),
         "premature train CI decision users: {users:?}"
     );
+}
+
+// trace:TASK-HOME-2148 | ai:codex
+fn uses_train_ci(text: &str) -> bool {
+    let regions = crate::trace_regions::traced_file(text, |_| false).unwrap();
+    let in_test = |i: usize| regions.tests.iter().any(|span| span.contains(&i));
+    let production = text
+        .lines()
+        .enumerate()
+        .filter_map(|(i, line)| (!in_test(i)).then_some(line))
+        .collect::<Vec<_>>()
+        .join("\n");
+    let scan = reach(&production, 0);
+    let is_target = |name: &String| name.trim_start_matches("r#") == "train_ci";
+    scan.rooted
+        .iter()
+        .chain(&scan.unrooted)
+        .chain(&scan.top)
+        .any(|n| n.segs.iter().any(is_target))
+}
+
+#[test]
+fn train_ci_protects_workflow_scripts_and_tracked_manifests() {
+    let root = workspace_root();
+    let workflow = std::fs::read_to_string(root.join(".github/workflows/ci.yml")).unwrap();
+    let path = regex::Regex::new(r"[\w./+-]+\.(?:py|sh)\b").unwrap();
+    let mut scripts = path
+        .find_iter(&workflow)
+        .map(|m| m.as_str().trim_start_matches("./"))
+        .filter(|p| root.join(p).is_file())
+        .peekable();
+    let tracked = crate::test_git::git_command()
+        .current_dir(&root)
+        .args(["ls-files", "-z", "--", ":(glob)**/Cargo.toml"])
+        .output();
+    let check = |p: &str| assert!(crate::gate::train_ci::changes_proof(p), "{p}");
+    assert!(scripts.peek().is_some());
+    scripts.for_each(check);
+    match tracked {
+        Ok(out) if out.status.success() && !out.stdout.is_empty() => {
+            std::str::from_utf8(&out.stdout)
+                .unwrap()
+                .split_terminator('\0')
+                .for_each(check);
+        }
+        _ => {
+            let workspace: toml::Value = include_str!("../../../Cargo.toml").parse().unwrap();
+            check("Cargo.toml");
+            for member in workspace["workspace"]["members"].as_array().unwrap() {
+                check(&format!("{}/Cargo.toml", member.as_str().unwrap()));
+            }
+        }
+    }
 }
 
 // trace:TASK-b6b1278890774ef993d2ebc327862470-024 | ai:claude
