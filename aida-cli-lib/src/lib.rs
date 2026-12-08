@@ -713,6 +713,7 @@ pub(crate) use aida_core::liveness::{
     SpecLiveness, StaleLeaseRecovery,
 };
 mod native_publication;
+mod next_spec_request;
 mod publication_completion; // trace:BUG-2696 | ai:claude
                             // trace:TASK-3325 | ai:codex
 mod prompt_select;
