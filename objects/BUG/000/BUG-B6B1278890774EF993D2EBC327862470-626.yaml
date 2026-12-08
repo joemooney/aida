@@ -24,7 +24,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T16:28:00.527185Z
-modified_at: 2026-12-08T10:47:59.081456492Z
+modified_at: 2026-12-08T10:50:49.640082828Z
 req_type: Bug
 tags:
 - area:mailbox
@@ -550,6 +550,13 @@ comments:
   created_at: 2026-12-08T10:47:59.081452505Z
   modified_at: 2026-12-08T10:47:59.081452505Z
   session_id: 01a25541a664
+- id: 01a25547-0e63-77a1-8782-e03114ec1204
+  author: joe
+  content: 'Integration seat, 2026-12-08 03:50 MST, from my reading of #5447 (slice 1c, 64569fe99e4); the advisor agreed: no fix round, for a later slice. A message with several queued deliveries, ours bound and another one''s binding unreadable, is marked unknown without a source error (delivery_gates in aida-core/src/mailbox_logical.rs). The view then counts as complete, so an inbox with no other rows says ''no unread mail for <who>'' and prints the group ''May already be read (receipts could not be checked)'' below it. The heading also blames receipts, although a binding could not be read. Read from the code, not run.'
+  created_at: 2026-12-08T10:50:49.640082828Z
+  modified_at: 2026-12-08T10:50:49.640082828Z
+  session_id: 01a2553f-03b3-7e13-866b-636ee6b4f1c8
+  harness_version: 2.1.339 (Claude Code)
 history:
 - id: 01a25158-8e13-79b2-b861-9e3ccfb406f1
   author: joe
