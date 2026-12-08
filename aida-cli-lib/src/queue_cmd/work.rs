@@ -5119,14 +5119,16 @@ pub(crate) fn handle_queue_work(
     // open changes. trace:STORY-2768 | ai:claude
     over_wip: bool,
     brief_file: Option<&std::path::Path>,
+    report_to: Option<String>,
 ) -> Result<()> {
     // Record admission before any pickup gate; previews and interactive sessions
     // do not claim a headless lane attempt. trace:STORY-2690 | ai:codex
     let mut attempt = if no_human && resume.is_none() && !dry_run && !no_launch && !list_sessions {
-        Some(crate::lane_result::Attempt::begin(
+        Some(crate::lane_result::Attempt::begin_with_report_to(
             &requeue_project_root(storage),
             arg.unwrap_or("queue-head"),
             branch_override,
+            report_to,
         )?)
     } else {
         None
@@ -9981,6 +9983,7 @@ pub(super) fn handle_queue_command(
             require_head,
             from_pr,
             no_human,
+            report_to,
             escalate_blocks,
             escalate_defaults,
             zen,
@@ -9999,6 +10002,12 @@ pub(super) fn handle_queue_command(
             panes,
             strict,
         } => {
+            let report_to = report_to
+                .as_deref()
+                .map(|address| {
+                    crate::lane_result::report_address(&requeue_project_root(storage), address)
+                })
+                .transpose()?;
             refuse_retired_steal(*steal)?;
             // Refuse before PR-to-review-story resolution or any launch setup.
             // trace:BUG-2656 | ai:codex
@@ -11119,6 +11128,7 @@ pub(super) fn handle_queue_command(
                 model.as_deref(),
                 *over_wip,
                 brief.as_deref(),
+                report_to,
             )?;
         }
         _ => unreachable!("dispatcher selected another queue subcommand"),
