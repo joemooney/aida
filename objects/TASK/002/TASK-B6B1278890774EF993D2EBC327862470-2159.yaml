@@ -10,12 +10,12 @@ description: |
   Acceptance:
   1. If the config exists at the default branch's commit and can't be read, or Git can't say whether it exists, the last check refuses the merge and names the reason.
   2. No config file, a config that does not parse, and a project without a local ref for its default branch behave as today. The warning for a config that does not parse says that the project's merge settings are not in force.
-status: InProgress
+status: Approved
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-08T11:19:47.811009032Z
-modified_at: 2026-12-08T18:30:36.873171929Z
+modified_at: 2026-12-08T21:31:35.104726391Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:689c7329
@@ -101,6 +101,11 @@ comments:
   modified_at: 2026-12-08T18:30:36.873171929Z
   session_id: 01a256a0-a452-71d2-a679-c6ef6369bd94
   harness_version: 2.1.339 (Claude Code)
+- id: 01a25791-af40-7350-a64b-9b5e6d59d6f6
+  author: lane-recovery
+  content: Reference merge `297174106cedf495760e300e2ebd725a2da2316e` left unfinished work with no lease or open PR; returned to Approved.
+  created_at: 2026-12-08T21:31:35.104719614Z
+  modified_at: 2026-12-08T21:31:35.104719614Z
 history:
 - id: 01a25567-d86d-71b1-a710-25e13da4fe36
   author: joe
@@ -124,6 +129,13 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a25791-af40-7350-a64b-9b6757a90cf1
+  author: lane-recovery
+  timestamp: 2026-12-08T21:31:35.104726275Z
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Approved
 filed_at:
   code_sha: e24018d0d2afdabd39f4478d83a6d42b0d48d16e
   branch: integration
