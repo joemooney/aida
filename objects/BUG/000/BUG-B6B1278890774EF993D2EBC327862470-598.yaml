@@ -8,7 +8,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T23:58:44.224207788Z
-modified_at: 2026-12-08T02:54:58.907275543Z
+modified_at: 2026-12-08T03:18:37.204897016Z
 req_type: Bug
 tags:
 - adoption
@@ -399,6 +399,28 @@ comments:
   modified_at: 2026-12-08T02:01:13.997809315Z
   session_id: 01a25334-a0fc-70f3-b362-b2185fd5e1e9
   harness_version: 2.1.339 (Claude Code)
+- id: 01a253a9-0c33-7833-9a45-5beb854d2ba5
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: b87abf76f958e3bab2545c0a8cd37eec971fa50a plus the native worktree diff (148 changed lines, SHA-256 0d90539eaec7fefd0d09e71096801d3df9844a4e3fc7a99ae5b58e16a5c282e4). The three touched paths match origin/main at the integration base. The branch has no commits over origin/integration and the checkout has no untracked additions.
+
+    AC1: [evidence: behavioral-test] Under the binding slice 2 rule, a verified origin/main takes precedence. Exit 2 is the only proof of absence. The fallback resolves the branch name via the existing local resolver and pins the checked full remote-tracking ref (aida-cli-lib/src/gate/mandate_gates.rs:209). The ref and status table at aida-cli-lib/src/gate/tests/story_1700_drive_mandate_tests.rs:691 covers missing, broken, empty, unreadable, dangling, out-of-origin and non-commit evidence, plus unsupported Git status 129. The collect_evidence fixture at line 2132 checks both branch routes across a mid-read ref move.
+    AC2: Deferred to slice 3 in the same promotion. The display and protected-path provenance label is still origin/main.
+    AC3: [evidence: behavioral-test] The regression at aida-cli-lib/src/gate/tests/story_1700_drive_mandate_tests.rs:657 reads the aida-main dispatch gate and release/ protection while weaker local names coexist. It also proves origin/main precedence. Before the implementation, it failed with "no origin/main ref to read the committed gate layer from" (lane job j20261208T025544659-2-0, exit 101).
+
+    Probe 1: The resolver uses the shared branch-name rules and the checked Git read uses a full ref. Both evidence consumers use the pinned commit.
+    Probe 2: Git defines ref existence and object type. The permission, malformed-ref and dangling-ref cases cannot take the absence branch. The existing resolver refuses unrepresentable or whitespace-bearing branch names.
+    Probe 3: The fixture checks zero main refs, one authoritative default ref, both tracking refs, and competing local names.
+    Probe 4: The mid-read mutation fixture checks that both consumers retain the first commit. Local remote-tracking ref writers can choose the fallback branch. A partial clone may fetch exact object hashes during a read. Branch selection uses local refs.
+    Probe 5: The only new decision is the committed gate tip used by existing gate callers. Uncertain evidence remains an error and callers retain their fail-closed behavior. The non-commit and uncertain-ref regressions test refusal. Existing assertions are preserved.
+
+    Validation passed on the reviewed diff. The BUG-2841 run executed 5 tests (j20261208T030046065-2-0), the CI guard library executed 56 (j20261208T030050302-2-0), and the gate-path and registry selection executed 75 (j20261208T030051558-2-0). Fast CI passed all 48 gates (j20261208T030052864-2-0). Formatting and git diff --check passed. The ratchet manifest matched 371 tests and the structural selection unittest passed all 7 tests. The docs at docs/cli/04-git-lifecycle.md:1406 describe the selection order and trust boundary.
+  created_at: 2026-12-08T03:18:37.204897016Z
+  modified_at: 2026-12-08T03:18:37.204897016Z
+  session_id: 01a253933826
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a248ba-eb82-73b3-9dbd-7881168c7545
   author: joe
