@@ -23,7 +23,7 @@ priority: High
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-07T06:04:57.479698256Z
-modified_at: 2026-12-08T19:03:51.216723615Z
+modified_at: 2026-12-08T19:22:44.269117722Z
 req_type: Story
 tags:
 - area:review-workbench
@@ -39,6 +39,7 @@ tags:
 - deferred-comment:finding-hash:5c93cacb
 - deferred-comment:finding-hash:93406567
 - deferred-comment:finding-hash:95901f41
+- deferred-comment:finding-hash:97a78440
 - deferred-comment:finding-hash:9b336649
 - deferred-comment:finding-hash:a3b4e815
 - deferred-comment:finding-hash:b0a99002
@@ -736,6 +737,18 @@ comments:
   modified_at: 2026-12-08T19:03:51.216723615Z
   session_id: 01a256a0-a452-71d2-a679-c6ef6369bd94
   harness_version: 2.1.339 (Claude Code)
+- id: 01a2571b-b8ad-7073-9995-24af638f7d21
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:97a78440
+
+    from-review:PR-5489
+    Reviewed sha: 540703448d8db43b9dc2aa76cf8125cccd6b656a
+
+    Deferred follow-up. Update the PR title, which still advertises second-tab Save settlement. The current PR body correctly says Save uses main's behavior. Keep the (Refs STORY-HOME-924) trailer.
+  created_at: 2026-12-08T19:22:44.269114304Z
+  modified_at: 2026-12-08T19:22:44.269114304Z
+  session_id: 01a25719288b
 history:
 - id: 01a25048-1017-7182-a4a6-48e7c6eb0216
   author: joe
