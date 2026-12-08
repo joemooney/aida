@@ -1319,10 +1319,19 @@ fn review_prepare(
                     serde_json::json!({ "filesNotReviewed": unreviewed.len() });
             }
         }
-        // What was reviewed, for the workbench's file list. trace:STORY-3559 | ai:claude
+        // What was reviewed and which agent ran, for the workbench. trace:STORY-3559 BUG-b6b1278890774ef993d2ebc327862470-632 | ai:antigravity
+        let mut telemetry = serde_json::Map::new();
         if let (Some(head), Some(base)) = (&bundle.head_ref, &bundle.merge_base) {
-            report["runs"][0]["properties"]["aidaTelemetry"] =
-                serde_json::json!({ "head_ref": head, "merge_base": base });
+            telemetry.insert("head_ref".into(), serde_json::json!(head));
+            telemetry.insert("merge_base".into(), serde_json::json!(base));
+        }
+        if let Some(ref name) = finder_agent_name {
+            if review_vendor_ext(name).is_ok() {
+                telemetry.insert("agent".into(), serde_json::json!(name));
+            }
+        }
+        if !telemetry.is_empty() {
+            report["runs"][0]["properties"]["aidaTelemetry"] = serde_json::Value::Object(telemetry);
         }
         let sarif_pretty = serde_json::to_string_pretty(&report)?;
         if let Some(path) = &args.sarif {

@@ -2941,6 +2941,44 @@ impl WorkbenchState {
         Ok(())
     }
 
+    /// Return the review vendor recorded in the active SARIF report, if it matches
+    /// AIDA's fixed allowlist of confinement-verified review agents.
+    /// Unverified vendors run only when named explicitly via `--agent`.
+    // trace:BUG-b6b1278890774ef993d2ebc327862470-632 | ai:antigravity
+    fn recorded_review_agent(
+        &self,
+    ) -> Option<&'static crate::vendors::review_runner::ReviewVendor> {
+        let raw = self
+            .sarif_doc
+            .pointer("/runs/0/properties/aidaTelemetry/agent")
+            .and_then(|v| v.as_str())?;
+        review_vendor_ext(raw)
+            .ok()
+            .filter(|v| v.confinement_verified)
+    }
+
+    /// Resolve the runner vendor for UI Propose Fix and Explain:
+    /// explicit CLI `--agent` always wins; otherwise honors a valid SARIF-recorded agent
+    /// (unless `AIDA_REVIEW_RUNNER_CMD` overrides), falling back to trusted default config.
+    // trace:BUG-b6b1278890774ef993d2ebc327862470-632 | ai:antigravity
+    fn resolve_ui_runner_agent(
+        &self,
+        parent_env: &[(std::ffi::OsString, std::ffi::OsString)],
+    ) -> Result<Option<&'static crate::vendors::review_runner::ReviewVendor>> {
+        if let Some(name) = self.agent_flag.as_deref() {
+            return Ok(Some(review_vendor_ext(name)?));
+        }
+        let custom = parent_env
+            .iter()
+            .any(|(k, v)| k == "AIDA_REVIEW_RUNNER_CMD" && !v.is_empty());
+        if !custom {
+            if let Some(vendor) = self.recorded_review_agent() {
+                return Ok(Some(vendor));
+            }
+        }
+        run_review_agent(None, &self.trusted, parent_env)
+    }
+
     fn propose_fix(&mut self, id: usize) -> Result<(usize, Option<String>)> {
         let idx = self
             .findings
@@ -2957,10 +2995,7 @@ impl WorkbenchState {
         );
 
         let parent_env = Environment::capture().to_pairs();
-        let agent = match self.agent_flag.as_deref() {
-            Some(name) => Some(review_vendor_ext(name)?),
-            None => run_review_agent(None, &self.trusted, &parent_env)?,
-        };
+        let agent = self.resolve_ui_runner_agent(&parent_env)?;
         let mut call = RunnerCall {
             agent,
             checkout: &self.project_root,
@@ -3800,10 +3835,7 @@ document.querySelectorAll("[data-f]").forEach(btn=>btn.addEventListener("click",
 
     fn run_confined_explain_prompt(&self, prompt: &str) -> Result<String> {
         let parent_env = Environment::capture().to_pairs();
-        let agent = match self.agent_flag.as_deref() {
-            Some(name) => Some(review_vendor_ext(name)?),
-            None => run_review_agent(None, &self.trusted, &parent_env)?,
-        };
+        let agent = self.resolve_ui_runner_agent(&parent_env)?;
         let mut call = RunnerCall {
             agent,
             checkout: &self.project_root,
@@ -7509,5 +7541,82 @@ pub fn discount(price: u64, off: u64) -> u64 {
             )
             .unwrap_err();
         assert_eq!(fc_st, "422 Unprocessable Entity", "{fc_msg}");
+    }
+
+    // trace:BUG-b6b1278890774ef993d2ebc327862470-632 | ai:antigravity
+    #[test]
+    fn bug2901_ac2_ui_retains_valid_sarif_agent_and_explicit_flag_wins() {
+        let tmp = tempfile::tempdir().unwrap();
+        let repo = tmp.path().join("repo");
+        std::fs::create_dir_all(repo.join(".aida/reviews")).unwrap();
+        let g = |a: &[&str]| {
+            let o = std::process::Command::new("git")
+                .current_dir(&repo)
+                .args(a)
+                .output()
+                .unwrap();
+            assert!(o.status.success(), "{a:?}");
+        };
+        g(&["init", "-b", "main", "-q"]);
+        std::fs::write(repo.join("README.md"), "hi\n").unwrap();
+        g(&["add", "-A"]);
+        crate::test_git::commit_fixture(&repo);
+
+        let sarif_codex = repo.join(".aida/reviews/codex.sarif");
+        std::fs::write(
+            &sarif_codex,
+            serde_json::json!({
+                "version": "2.1.0",
+                "runs": [{
+                    "properties": { "aidaTelemetry": { "agent": "codex" } },
+                    "results": []
+                }]
+            })
+            .to_string(),
+        )
+        .unwrap();
+        let _guard = crate::test_env::AmbientGuard::hermetic_and(&repo, None, &[]);
+        let mut st = WorkbenchState::load(&ReviewUiArgs {
+            sarif: Some(sarif_codex),
+            ..Default::default()
+        })
+        .unwrap();
+        let empty_env: Vec<(std::ffi::OsString, std::ffi::OsString)> = Vec::new();
+        // 1. Valid agent in SARIF is retained when no --agent flag is passed.
+        assert_eq!(
+            st.resolve_ui_runner_agent(&empty_env)
+                .unwrap()
+                .map(|v| v.program),
+            Some("codex")
+        );
+        // 2. Explicit --agent flag always wins over the SARIF-recorded agent.
+        st.agent_flag = Some("claude".into());
+        assert_eq!(
+            st.resolve_ui_runner_agent(&empty_env)
+                .unwrap()
+                .map(|v| v.program),
+            Some("claude")
+        );
+        st.agent_flag = None;
+        // 3. Unknown, untrusted, or unverified-confinement values in SARIF fall back as on main.
+        for bad in ["/bin/sh", "AIDA_REVIEW_RUNNER_CMD", "opencode", "agy", ""] {
+            st.sarif_doc["runs"][0]["properties"]["aidaTelemetry"]["agent"] =
+                serde_json::json!(bad);
+            assert_eq!(st.recorded_review_agent().map(|v| v.program), None);
+            assert_eq!(
+                st.resolve_ui_runner_agent(&empty_env)
+                    .unwrap()
+                    .map(|v| v.program),
+                Some("claude")
+            );
+        }
+        // 4. Custom runner env override still takes precedence over SARIF agent.
+        st.sarif_doc["runs"][0]["properties"]["aidaTelemetry"]["agent"] =
+            serde_json::json!("codex");
+        let custom_env = vec![(
+            std::ffi::OsString::from("AIDA_REVIEW_RUNNER_CMD"),
+            std::ffi::OsString::from("/usr/bin/true"),
+        )];
+        assert!(st.resolve_ui_runner_agent(&custom_env).unwrap().is_none());
     }
 }
