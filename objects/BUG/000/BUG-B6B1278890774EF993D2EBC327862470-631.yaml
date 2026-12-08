@@ -18,7 +18,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-08T06:47:51.101624605Z
-modified_at: 2026-12-08T17:20:36.538633329Z
+modified_at: 2026-12-08T17:58:35.882686644Z
 req_type: Bug
 tags:
 - machinery
@@ -94,6 +94,12 @@ comments:
   modified_at: 2026-12-08T17:20:36.538633329Z
   session_id: 01a25683f9ac
   harness_version: codex-cli 0.167.0
+- id: 01a256ce-b06a-7d83-9e7d-fb69969eccf4
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `bug-2900-submodule-paths` at head `cefbf406ccda52fa157897aa58263c16f83502ad`.'
+  created_at: 2026-12-08T17:58:35.882682909Z
+  modified_at: 2026-12-08T17:58:35.882682909Z
+  session_id: 01a25683f9ac
 history:
 - id: 01a2546c-0d3f-7212-8db0-41f8fdeefa86
   author: joe
