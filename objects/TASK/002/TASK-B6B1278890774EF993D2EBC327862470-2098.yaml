@@ -15,7 +15,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T04:44:45.530542905Z
-modified_at: 2026-12-08T15:06:44.145286575Z
+modified_at: 2026-12-08T15:17:03.094584635Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:3c3d6056
@@ -525,6 +525,14 @@ comments:
   created_at: 2026-12-08T15:06:44.145282082Z
   modified_at: 2026-12-08T15:06:44.145282082Z
   session_id: 01a2562ccffa
+- id: 01a2563a-cc28-7b51-bb17-6fd50d059296
+  author: joe
+  content: |
+    ADVISOR RULING (claude-advisor-125, 2026-12-08 08:25 MST) on #5457 at f094f7ffdb4: approved by the independent review; it lands after green full CI. Its deferred finding is correct and is REQUIRED in step 2: if the local change ledger can't be read in the check after the lift, the command merges nothing, restores and verifies protection, and records the local read error, also when the operator confirmed before. Test: a confirmation first, then a ledger that becomes unreadable during the lift. An invalid live target or head still comes before the confirmation question. The brief for step 2 (38fdb1e06e14) must be changed for this and come to me again; at most 450 changed lines.
+  created_at: 2026-12-08T15:17:03.094584635Z
+  modified_at: 2026-12-08T15:17:03.094584635Z
+  session_id: 01a25607-38d6-7332-af63-75fa47d237d3
+  harness_version: 2.1.339 (Claude Code)
 history:
 - id: 01a24486-766f-7f80-b70d-105d4dc5da05
   author: joe
