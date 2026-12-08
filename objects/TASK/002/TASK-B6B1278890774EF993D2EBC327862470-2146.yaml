@@ -21,7 +21,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T19:44:05.519431629Z
-modified_at: 2026-12-08T08:44:17.752252189Z
+modified_at: 2026-12-08T08:47:36.561785367Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:36a02c76
@@ -30,6 +30,7 @@ tags:
 - deferred-comment:finding-hash:62ebbc55
 - deferred-comment:finding-hash:67fbf9db
 - deferred-comment:finding-hash:708d7819
+- deferred-comment:finding-hash:7f3c28f7
 - deferred-comment:finding-hash:ba515fa7
 - deferred-comment:finding-hash:dc4d6574
 relationships:
@@ -750,6 +751,18 @@ comments:
   modified_at: 2026-12-08T08:46:06.051924857Z
   session_id: 01a25499-4671-7913-8d76-503f53c28c2a
   harness_version: 2.1.339 (Claude Code)
+- id: 01a254d6-3e71-7053-b6d6-c0547f3583e3
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:7f3c28f7
+
+    from-review:PR-5438
+    Reviewed sha: ded0a146930a1f5f9207fac3d93320bc0537ea06
+
+    The existing ordinary/rotating-child fixture times out waiting for a watch event in two default-parallel runs of the patched task_home_2146 filter (j20261208T075637738-2-0 and j20261208T081600607-2-0, story_150_codex_rotation_tests.rs:373). The serial run passed all 21 tests and the seven signed-slice cases passed independently. Label the timed receive by generation and start/stop phase, then diagnose and stabilize the failing schedule under parallel load so the lifecycle test gives reliable evidence.
+  created_at: 2026-12-08T08:47:36.561781555Z
+  modified_at: 2026-12-08T08:47:36.561781555Z
+  session_id: 01a254d39389
 history:
 - id: 01a2520a-4bc9-7cc0-80ed-769fcabd94b7
   author: joe
