@@ -142,6 +142,7 @@ pub struct VendorProfile {
     pub mail_wake: MailWake,
     pub resume: Resume,
     pub background: Background,
+    pub restore_terminal_on_signal: bool,
     pub skill_syntax: SkillSyntax,
 }
 
@@ -175,6 +176,7 @@ pub static PROFILES: [VendorProfile; 3] = [
         mail_wake: MailWake::PerTurnHooks,
         resume: Resume::RecordedSessionWithFork,
         background: Background::DaemonHandoff,
+        restore_terminal_on_signal: false,
         skill_syntax: SkillSyntax::Slash,
     },
     VendorProfile {
@@ -203,6 +205,7 @@ pub static PROFILES: [VendorProfile; 3] = [
         mail_wake: MailWake::ExactThreadQueue,
         resume: Resume::RecordedThread,
         background: Background::HostDetached,
+        restore_terminal_on_signal: true,
         skill_syntax: SkillSyntax::PortableMention,
     },
     VendorProfile {
@@ -223,6 +226,7 @@ pub static PROFILES: [VendorProfile; 3] = [
         mail_wake: MailWake::Unsupported,
         resume: Resume::Unsupported,
         background: Background::Unsupported,
+        restore_terminal_on_signal: false,
         skill_syntax: SkillSyntax::Render,
     },
 ];
