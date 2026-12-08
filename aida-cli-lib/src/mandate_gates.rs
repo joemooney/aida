@@ -54,7 +54,7 @@ fn describe_key(commit: &str) -> Option<String> {
         Err(e) if e.kind() == std::io::ErrorKind::NotFound => "absent".into(),
         Err(_) => return None,
     };
-    Some(format!("v2:{commit}:{mtime}"))
+    Some(format!("v3:{commit}:{mtime}"))
 }
 
 /// The human gates in force, for display. Cached in
