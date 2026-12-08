@@ -77,12 +77,24 @@ description: |
   ### finding-hash:412dcdc9
 
   TASK-4334 heartbeat follow-up — aida-cli-lib/src/agent_registry_root.rs:83–85 now includes an unobservable row with a future last_active_at. The display liveness check at aida-cli-lib/src/agent_registry.rs:2892–2897 accepts any age below the upper bound, but the mailbox resolver at aida-cli-lib/src/mailbox_resolver.rs:138–142 rejects negative age. A clock-skewed row can show busy (unverified) with no usable address even if its PID cannot be observed. Use a consistent freshness window in the mail view. Pinned main omitted heartbeat-only rows.
+
+
+  ## Unlinked findings from PR-5473
+  Reviewed sha: e4b5c11d8a349382dd1d3db4fbb15184dfc51d83
+
+  ### finding-hash:c245e93b
+
+  TASK-4334 AC1 deferred follow-up (90f72e7b). The slice says a seat is shown only for an agent that receives mail there, otherwise a usable handle or '-'. For a fresh same-host heartbeat-only row whose legacy name is ' worker-08 ', with seat dispatch and a reservation for the trimmed worker-08 owned by that row, agent_registry_root.rs:83–110 can advertise seat:dispatch. mailbox_resolver.rs:375–397 trims before looking up the UUID, but aida-core/src/mailbox_identity.rs:431–435 rejects the raw name at inbox binding. The seat sidecar then targets a UUID the session cannot read. Without a reservation, the fallback can still show the trimmed handle when the unbound session has no matching alias. Pinned main 4a406eb9ddab1e8e848b5db84ed5ebd10caafefb omits this heartbeat-only row. Use receive-side binding eligibility when advertising either address and cover the receiver in the fixture.
+
+  ### finding-hash:661e57dc
+
+  TASK-4334 deferred heartbeat follow-up. The filter at agent_registry_root.rs:83–85 includes a row with an unobservable PID and a last_active_at ten minutes in the future. observer_liveness at agent_registry.rs:2892–2897 accepts negative age, and classify_status clamps elapsed time to zero. reader_liveness at mailbox_resolver.rs:138–142 excludes negative age from sending, so the row can show busy (unverified) with '-' even with an otherwise valid handle. Pinned main 4a406eb9ddab1e8e848b5db84ed5ebd10caafefb omitted heartbeat-only rows, and mailbox send already refused the skewed record. Use a consistent bounded heartbeat window for the mail view and resolver, and add a future-timestamp fixture.
 status: Draft
 priority: Medium
 owner: joe
 feature: Uncategorized
 created_at: 2026-12-08T09:42:39.218543047Z
-modified_at: 2026-12-08T14:55:11.085753850Z
+modified_at: 2026-12-08T15:42:54.926455398Z
 req_type: Task
 tags:
 - carried-finding:PR-5443:531d841d
@@ -101,9 +113,12 @@ tags:
 - carried-finding:PR-5467:cb8f4201
 - carried-finding:PR-5467:d7a73543
 - carried-finding:PR-5467:de8af0b4
+- carried-finding:PR-5473:661e57dc
+- carried-finding:PR-5473:c245e93b
 - carried-from:PR-5443
 - carried-from:PR-5451
 - carried-from:PR-5467
+- carried-from:PR-5473
 - finding-hash:18a8e0e5
 - finding-hash:1c95b721
 - finding-hash:2449792b
@@ -113,16 +128,19 @@ tags:
 - finding-hash:531d841d
 - finding-hash:5727531b
 - finding-hash:5c9e8ae5
+- finding-hash:661e57dc
 - finding-hash:7e2e21f0
 - finding-hash:821e508b
 - finding-hash:9773fac3
 - finding-hash:a0d9c7c3
+- finding-hash:c245e93b
 - finding-hash:cb8f4201
 - finding-hash:d7a73543
 - finding-hash:de8af0b4
 - from-review:PR-5443
 - from-review:PR-5451
 - from-review:PR-5467
+- from-review:PR-5473
 - kind:finding-sweep
 history:
 - id: 01a2551a-2d2f-7503-9bd8-b5554ab4ad82
@@ -140,6 +158,11 @@ history:
   author: joe
   timestamp: 2026-12-08T14:55:13.916058751Z
   session_id: 01a25622598a
+  changes: []
+- id: 01a25652-8117-72f2-9e53-1d63d48b0ee2
+  author: joe
+  timestamp: 2026-12-08T15:42:57.303328384Z
+  session_id: 01a2564e6433
   changes: []
 filed_at:
   code_sha: 7de4e4e6bc680fcff13cae4506c0ea5ace2a907b
