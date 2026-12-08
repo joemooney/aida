@@ -21,7 +21,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T22:43:30.311333906Z
-modified_at: 2026-12-08T14:00:11.877816060Z
+modified_at: 2026-12-08T14:27:31.578883324Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:0b6a41fc
@@ -177,6 +177,37 @@ comments:
     PRODUCT (2026-12-08 00:05 MST): new checksum of the signed brief brief-TASK-4337-s3.md: sha256 fe66b0cacbe13ef7adc193adc75e753af76949cd0287b451628ce10f6c63a946 (before: 24540c2cb0e2). By the advisor's word of 00:02 MST only one paragraph was appended: scripts/store-writers.toml may be updated when the fast gate asks for it, even where the brief limits the files.
   created_at: 2026-12-08T07:05:57.974450969Z
   modified_at: 2026-12-08T07:05:57.974450969Z
+- id: 01a2560d-7307-78f2-bc1a-13b2a42b170a
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+
+    Reviewed HEAD: ce0cb6488291ea1e728d658b7dc0c58ecf097196. The origin/main merge-base diff is empty. HEAD equals origin/integration. Reviewed the native pending diff and checked for untracked additions.
+
+    - Partial PR status (documentation inspection) passes. aida-core/templates/skills/aida-review.md:1532–1547 preserves the title and subject checks and asks reviewers to read the status. It covers stale Done as a deferred p3 finding, requests the advisor's in-progress correction, and covers unreadable status and legitimate Done. aida-cli-lib/src/db_reconcile.rs:2765–2783 confirms that a Refs landing can complete a Done spec.
+    - Deferred findings delivery (documentation inspection) passes. aida-core/templates/skills/aida-review.md:1456–1459 describes both routes and preserves retry deduplication and the delivery barrier. The routes match aida-cli-lib/src/review_blocking.rs:71–83 and the configured mode in .aida/config.toml:588.
+    - Rendered prompt (automated test) coverage is in the existing task_4014_trusted_opt_in_changes_rendered_review_prompt at aida-cli-lib/src/review_blocking.rs:312, with new checks beginning at line 344.
+
+    Adversarial pass
+
+    1. Cross-reference consistency. Refs, status spellings and tier names agree across the master, prompt assertions and the existing reconciliation rule. Both delivery modes match the launch policy.
+    2. Format. The Markdown code spans preserve the literal command, trailer and configuration setting. The prompt test normalizes wrap whitespace. The patch introduces no settings parser.
+    3. Multiplicity. The status check applies per spec with claimed criteria left unmet, and the writer guidance applies per deferred finding. The existing assertions for empty configuration and the calibrated opt-in remain.
+    4. Adversarial framing. A valid Refs trailer with stale Done triggers the deferred finding. A failed status lookup is reported in the verdict summary. Done on a PR that meets all claimed criteria needs no finding. The prompt test checks all three cases explicitly.
+    5. Authority. The edits add review guidance and test assertions. They introduce no authority paths and leave the writer, configured tiers and reconciliation logic intact.
+
+    Validation evidence
+
+    - With the new status sentences temporarily removed, the existing opt-in prompt test executed and failed at the new aida show assertion (exit 101, 1 failed). The final wording is restored.
+    - cargo fmt --all -- --check returned 0. python3 scripts/check-ratchets.py --only-set returned 0 and matched 375 tests.
+    - The restored review_blocking suite returned 0 with 21 tests passed. The aida-ci-guards library returned 0 with 56 tests passed.
+    - Native template sync reached the read-only .agents mount. The renderer built through the lane runner from this source then ran under make sync-templates and make check-templates in a disposable checkout. Both returned 0, the generated reviewer skill contained both edits, and sync produced no tracked changes. Native make check-templates also returned 0.
+    - make check-ci-fast returned 0 with 48 gates passed. The separate gate-path and command-registry guard run is still in progress at the time of this comment.
+    - Publication is handed to the native launcher as a single Refs commit against integration. Independent review follows publication.
+  created_at: 2026-12-08T14:27:31.578883324Z
+  modified_at: 2026-12-08T14:27:31.578883324Z
+  session_id: 01a255f3ebe6
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a24d8f-b415-7d12-99e3-4a82e61252fd
   author: joe
