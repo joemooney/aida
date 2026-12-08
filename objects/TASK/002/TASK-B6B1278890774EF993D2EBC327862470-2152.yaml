@@ -15,7 +15,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-08T05:19:17.686513391Z
-modified_at: 2026-12-08T07:03:54.095975701Z
+modified_at: 2026-12-08T07:44:59.838673513Z
 req_type: Task
 relationships:
 - rel_type: Child
@@ -57,6 +57,16 @@ comments:
   modified_at: 2026-12-08T07:03:54.095975450Z
   session_id: 01a25459f6f8
   harness_version: codex-cli 0.167.0
+- id: 01a2549c-ec67-7970-9d2c-1c22679cfbac
+  author: joe
+  content: |-
+    ADVISOR RULING (2026-12-08 00:50 MST): launch_sequence::task_home_2151_sequence failed in the full CI of #5431 (run 48010865339, lib-1) with a timeout. I read the job log: all 16 launches share one limit of 5 seconds, and a signal launch that needs about 1.1 seconds had 1.06 left. #5431 does not change this file. The log does not strictly rule out a hang.
+    CONDITION for the PR of this task before it merges: no limit shared by all launches; each launch has its own guard of at least 10 seconds. The launch with the background "sleep 4" must sleep longer than its guard, so that it still proves that the loop does not wait for a background process. The line "No test waits longer than 5 seconds" in the brief does not apply to guards against a hang.
+    If the test fails on main before that PR lands, the fix becomes its own small PR at the top of the queue.
+  created_at: 2026-12-08T07:44:59.838673513Z
+  modified_at: 2026-12-08T07:44:59.838673513Z
+  session_id: 01a25499-4671-7913-8d76-503f53c28c2a
+  harness_version: 2.1.339 (Claude Code)
 history:
 - id: 01a25418-6bfc-7ba3-bcae-f3eb048ad39f
   author: joe
