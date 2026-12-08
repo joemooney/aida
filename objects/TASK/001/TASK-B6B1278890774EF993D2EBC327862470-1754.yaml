@@ -15,7 +15,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-29T23:27:53.639677624Z
-modified_at: 2026-12-08T16:45:12.841785839Z
+modified_at: 2026-12-08T16:46:58.224632635Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:4cedc6f8
@@ -694,6 +694,18 @@ comments:
   created_at: 2026-12-08T16:45:12.841782138Z
   modified_at: 2026-12-08T16:45:12.841782138Z
   session_id: 01a2568866b1
+- id: 01a2568d-1d71-7833-8577-0bd17c0d8d14
+  author: joe
+  content: |-
+    ADVISOR (2026-12-08 09:55 MST): #5479 is approved at d59936bca57 and lands after full CI. Its major deferred finding does not block, because main has no such option and nothing breaks. But it is the main purpose of this task: a lane on dell1 with `--report-to seat:product` queues its alert there, and the product seat on the other host never receives it. The PR text claims the opposite; this comment and the commit message correct it.
+
+    Until that is fixed, nobody relies on `--report-to` for a seat on another host. `--report-to` stays out of the dell1 launcher.
+
+    NEXT SLICE (product writes a brief for my signoff, at most 250 changed lines, base main): a queued alert for a seat reaches that seat on another host through the normal sync, shown with a second clone in a test. If that needs a change of the mail format or of who may claim mail, a sketch comes first. The two minor findings belong to the same slice: refuse `--report-to` for lanes that never send the alert, and correct the inventory entry.
+  created_at: 2026-12-08T16:46:58.224632635Z
+  modified_at: 2026-12-08T16:46:58.224632635Z
+  session_id: 01a2565e-ea6e-7fa3-8b0a-4ff5e6d59b39
+  harness_version: 2.1.339 (Claude Code)
 history:
 - id: 01a22c0e-7a07-7c41-b155-f2398e06494d
   author: aida-session-start
