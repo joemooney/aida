@@ -12,12 +12,12 @@ description: |
   - AC2: after the step the signal takes the effect and gives the exit status it has today.
   - AC3: a step that hangs is ended within a fixed time after the first signal, and none of its processes stays behind.
   - AC4: without a signal nothing changes.
-status: NeedsAttention
+status: Approved
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-08T11:09:07.181395371Z
-modified_at: 2026-12-08T14:07:02.588974210Z
+modified_at: 2026-12-08T14:07:06.078936515Z
 req_type: Task
 relationships:
 - rel_type: Child
@@ -105,6 +105,13 @@ comments:
   modified_at: 2026-12-08T14:07:02.588974210Z
   session_id: 01a2557f-3c07-7443-ba2d-4ab7161c0eb3
   harness_version: 2.1.339 (Claude Code)
+- id: 01a255fa-bf5e-7d01-9e56-ab4aee984e53
+  author: joe
+  content: 'Returned from NeedsAttention to Approved via `aida edit --status`. It was punted on: design-fork: The host repair-job setup conflicts with the approved three-signal mask. In lane_job.rs, check_repair_tree_timed passes /bin/sh -c to run_one_authorized. fast_gate_job classifies that job as a fast gate, so vendors/profile.rs::prepare_fast_gate_signals explicitly unblocks SIGINT in pre_exec. An isolated probe using the actual hook observed SigBlk 0x4003 without the hook and 0x4001 with it. This is AIDA host setup before the project repair_check runs. The brief allows only the two sccache edits in lane_job.rs. Separately, existing Forwarding::take scans counters in SIGINT, SIGTERM, SIGHUP order. An isolated probe raised SIGHUP then SIGINT and take returned SIGINT, so a visibility-only reuse cannot identify the first arrival. Scope decision: allow repair-job mask preservation and ordered capture, or explicitly accept the separate process group''s SIGINT exception and define mixed-signal handling. Worktree left clean.. No triage reason was given.'
+  created_at: 2026-12-08T14:07:06.078930690Z
+  modified_at: 2026-12-08T14:07:06.078930690Z
+  session_id: 01a2557f-3c07-7443-ba2d-4ab7161c0eb3
+  harness_version: 2.1.339 (Claude Code)
 history:
 - id: 01a25558-b6d6-78a2-9b71-d67f695481b5
   author: joe
@@ -168,6 +175,15 @@ history:
   - field_name: status
     old_value: InProgress
     new_value: NeedsAttention
+- id: 01a255fa-bf5e-7d01-9e56-ab309bff69b5
+  author: joe
+  timestamp: 2026-12-08T14:07:06.078906197Z
+  session_id: 01a2557f-3c07-7443-ba2d-4ab7161c0eb3
+  harness_version: 2.1.339 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: NeedsAttention
+    new_value: Approved
 filed_at:
   code_sha: e24018d0d2afdabd39f4478d83a6d42b0d48d16e
   branch: integration
@@ -177,8 +193,3 @@ filed_at:
   vendor: claude
   session: 01a25552-a9aa-7122-84a1-716473fdb176
   harness_version: 2.1.339 (Claude Code)
-attention_reason:
-  category: design-fork
-  detail: 'The host repair-job setup conflicts with the approved three-signal mask. In lane_job.rs, check_repair_tree_timed passes /bin/sh -c to run_one_authorized. fast_gate_job classifies that job as a fast gate, so vendors/profile.rs::prepare_fast_gate_signals explicitly unblocks SIGINT in pre_exec. An isolated probe using the actual hook observed SigBlk 0x4003 without the hook and 0x4001 with it. This is AIDA host setup before the project repair_check runs. The brief allows only the two sccache edits in lane_job.rs. Separately, existing Forwarding::take scans counters in SIGINT, SIGTERM, SIGHUP order. An isolated probe raised SIGHUP then SIGINT and take returned SIGINT, so a visibility-only reuse cannot identify the first arrival. Scope decision: allow repair-job mask preservation and ordered capture, or explicitly accept the separate process group''s SIGINT exception and define mixed-signal handling. Worktree left clean.'
-  raised_by: implementer
-  raised_at: 2026-12-08T13:52:24.852410661Z
