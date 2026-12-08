@@ -1,7 +1,7 @@
 #!/bin/bash
 # Focused JSON parsing coverage for the git-guardrails hook. trace:BUG-1751
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
-ROOT="$(cd "$SCRIPT_DIR/.." && pwd)"
+ROOT="$(cd "$SCRIPT_DIR/.." && pwd -P)"
 HOOK="$ROOT/aida-core/templates/hooks/aida-git-guardrails.sh"
 TMP=$(mktemp -d)
 fail=0
@@ -204,6 +204,123 @@ assert_exit "write then run under ionice is blocked" 2 "$(run '{"tool_input":{"c
 assert_exit "write then run under taskset is blocked" 2 "$(run '{"tool_input":{"command":"printf '"'"'AIDA_CARGO_NO_SLOT=1 make'"'"' > x.sh; chmod +x x.sh; taskset -c 0 ./x.sh"}}')"
 assert_exit "typeset -p of the name is allowed" 0 "$(run '{"tool_input":{"command":"typeset -p AIDA_CARGO_NO_SLOT"}}')"
 assert_exit "export -p alone is allowed" 0 "$(run '{"tool_input":{"command":"export -p | grep CARGO"}}')"
-rm -rf "$TMP"
+# trace:TASK-4341 | ai:codex
+fixture= temp_repo=
+trap 'rm -rf "$TMP" "${fixture:-}" "${temp_repo:-}"' EXIT
+case "$ROOT/" in
+/tmp/*|/var/tmp/*|/private/tmp/*|/private/var/tmp/*)
+    echo "SKIP - checkout deletion fixtures need a non-temporary repository ($ROOT)" ;;
+/*)
+    mkdir -p "$ROOT/.aida" || exit 1
+    fixture=$(mktemp -d "$ROOT/.aida/.guardrails.XXXXXX") || exit 1
+    temp_repo=$(mktemp -d /tmp/guardrails.XXXXXX) || exit 1
+    main="$fixture/parent/two/repo space"
+    linked="$fixture/linked"
+    special="$fixture/\$literal*"
+    mkdir -p "$fixture"/{target/repo/.git,near/a/b/c/.git,far/a/b/c/d/.git,wide,cleanup/scratch/repo/.git} \
+        "$fixture"/{aida-seat-ok/{.aida,.git},aida-seat-no-marker/.git,aida-seat-link/.git} "$special/.git" \
+        "$fixture/home space/x/.git" "$TMP/slow" "$temp_repo/destination/x/.git" || exit 1
+    touch "$fixture/file" "$fixture/aida-seat-ok/.aida/seat-clone.toml" &&
+        ln -s "$fixture/aida-seat-ok/.aida" "$fixture/aida-seat-link/.aida" &&
+        ln -s "$main" "$fixture/link" || exit 1
+    export GIT_CONFIG_COUNT=2 GIT_CONFIG_KEY_0=maintenance.auto GIT_CONFIG_VALUE_0=false
+    export GIT_CONFIG_KEY_1=gc.auto GIT_CONFIG_VALUE_1=0
+    git init -q "$temp_repo" && git init -q "$main" &&
+        git -C "$main" -c core.hooksPath=/dev/null -c user.name=Test -c user.email=test@example.invalid \
+            commit -q --allow-empty -m fixture &&
+        git -C "$main" worktree add -q --detach "$linked" &&
+        git -C "$main" worktree add -q --detach "$fixture/other" &&
+        mkdir -p "$linked/destination/x/.git" || exit 1
+    check_rm() {
+        local payload actual
+        payload=$(python3 -c 'import json,sys; print(json.dumps(dict(cwd=sys.argv[1],tool_input=dict(command=sys.argv[2]))))' \
+            "${4-$linked}" "${3//<newline>/$'\n'}") || exit 1
+        output=$(run_stderr "$payload"); actual=$?
+        assert_exit "$1" "$2" "$actual"
+        if [ "$2" = 2 ]; then
+            assert_stderr "$1" 'nothing was deleted' "$output"
+            assert_stderr "$1" 'aida worktree dismiss <path>' "$output"
+            [[ "$output" == *'rm -'* ]] && { echo "FAIL - refusal suggests a delete command"; fail=1; }
+            if [ -n "${BASELINE_HOOK:-}" ]; then
+                assert_exit "integration allows $1" 0 "$(HOOK=$BASELINE_HOOK run "$payload")"
+            fi
+        fi
+    }
+    while IFS='|' read -r expected label cmd; do HOME="$fixture" check_rm "$label" "$expected" "$cmd"; done <<EOF_TABLE
+2|absolute and double quoted|rm -rf "$main"
+2|relative and single quoted|rm -rf '../parent/two/repo space'
+2|operand ending in parent traversal|rm -rf '$main/.git/..'
+2|unquoted and backslash-escaped space|rm -r ${main% *}\ space/
+2|split flags|rm -r -f '$main'
+2|absolute executable and long option|/bin/rm --recursive '$main'
+2|flag after path|/usr/bin/rm '$main' -R
+2|bare sudo wrapper|sudo rm -rf '$main'
+2|after conditional separator|true && rm -rf '$main'
+2|absolute after cd|cd somewhere; rm -rf '$main'
+2|parent two levels up|rm -r '$fixture/parent'
+2|checkout three levels deep|rm -r '$fixture/near'
+2|current linked worktree|rm -r '$linked'
+2|literal alongside dynamic operand|rm -rf "\$X" '$main'
+2|seat without marker|rm -rf '$fixture/aida-seat-no-marker'
+2|seat marker reached through symlink|rm -rf '$fixture/aida-seat-link'
+2|single-quoted dollar and star|rm -rf '$special'
+2|symlink with trailing slash|rm -rf '$fixture/link/'
+2|assignment, joined command word and redirections|FOO='a b' r'm' 2>&1 -r -- '$main'
+2|before substitution|rm -rf '$main'; echo \$(echo later)
+2|operand immediately before heredoc|rm -rf '$main'<<END<newline>ignored<newline>END
+2|before false branch is evaluated|if false; then rm -rf '$main'; fi
+0|regular file|rm -rf '$fixture/file'
+0|build directory|rm -rf '$fixture/target'
+0|temporary checkout|rm -rf '$temp_repo'
+0|marked seat|rm -rf '$fixture/aida-seat-ok'
+0|other linked worktree|rm -rf '$fixture/other'
+0|symlink itself|rm -rf '$fixture/link'
+0|nonrecursive|rm -f '$main'
+0|missing path|rm -rf '$fixture/missing'
+0|checkout beyond depth limit|rm -r '$fixture/far'
+0|variable path|rm -rf "\$HOME/${main#"$fixture"/}"
+0|home path|rm -rf ~/'${main#"$fixture"/}'
+0|working-directory tilde|rm -rf ~+/../parent/two/repo\ space
+0|glob|rm -rf '$fixture'/parent/two/repo*
+0|braces|rm -rf '$fixture'/parent/two/{repo\ space,missing}
+0|command substitution|rm -rf \$(printf '%s' '$main'); rm -rf '$main'
+0|relative after cd|cd '$fixture'; rm -rf 'parent/two/repo space'
+0|unquoted HOME with space|HOME='$fixture/home space'; rm -rf \$HOME/x
+0|relative after CDPATH|CDPATH='$temp_repo'; cd destination; rm -rf x
+0|array|a=(rm -rf '$main')
+0|heredoc body and following command|cat <<'END'<newline>rm -rf '$main'<newline>END<newline>rm -rf '$main'
+0|quoted prose|git commit -m "rm -rf '$main'"
+0|comment|true # rm -rf '$main'
+0|shell payload|bash -c "rm -rf '$main'"
+0|wrapper with option|sudo -n rm -rf '$main'
+0|unknown long option|rm -r --unknown '$main'
+0|redirection operand|rm -rf '$fixture/file' >'$main'
+0|unclosed quote|rm -rf '$main' "
+EOF_TABLE
+    check_rm "control character suppresses the check" 0 "rm -rf '$main'; echo "$'\b'
+    check_rm "undecoded Unicode escape suppresses the check" 0 "rm -rf '$main'; echo '\u1234'"
+    check_rm "temporary checkout is current project" 0 "rm -rf '$temp_repo'" "$temp_repo"
+    check_rm "relative path without cwd" 0 "rm -rf '../parent/two/repo space'" ""
+    TMPDIR="$fixture/parent" check_rm "main checkout inside inherited TMPDIR" 2 "rm -rf '$main'"
+    TMPDIR="$fixture/cleanup/scratch" check_rm "temporary checkout under operand" 0 "rm -rf '$fixture/cleanup'"
+    cat > "$TMP/slow/find" <<'FIND'
+#!/bin/sh
+echo $$ > "$FIND_MARKER"
+exec sleep 5
+FIND
+    chmod +x "$TMP/slow/find" || exit 1
+    start=$SECONDS
+    FIND_MARKER="$TMP/slow.pid" PATH="$TMP/slow:$PATH" check_rm "search deadline allows" 0 "rm -rf '$fixture/wide'"
+    if (( SECONDS - start >= 4 )) || [ -n "$output" ] || [ ! -s "$TMP/slow.pid" ] || kill -0 "$(cat "$TMP/slow.pid")" 2>/dev/null; then
+        echo "FAIL - search exceeded its deadline, did not start, or left a process"; fail=1
+    fi
+    FIND_MARKER="$TMP/direct.pid" PATH="$TMP/slow:$PATH" check_rm "all direct targets checked before find" 2 "rm -rf '$fixture/wide' '$main'"
+    if [ -e "$TMP/direct.pid" ]; then echo "FAIL - find started before direct refusal"; fail=1; fi
+    registered="$fixture/far/a/b/c/d/registered"
+    git -C "$main" worktree add -q --detach "$registered" &&
+        mv "$registered/.git" "$registered/gitfile" && git init -q "$registered" || exit 1
+    check_rm "deep registered checkout with a real Git directory" 2 "rm -rf '$fixture/far'"
+    ;;
+esac
 [ "$fail" -eq 0 ] || exit 1
 echo "GIT GUARDRAILS PARSE: all checks passed"
