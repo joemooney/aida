@@ -21,7 +21,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T14:42:57.380689577Z
-modified_at: 2026-12-08T01:06:40.763622238Z
+modified_at: 2026-12-08T01:13:12.366693809Z
 req_type: Task
 tags:
 - landing
@@ -253,6 +253,17 @@ comments:
   created_at: 2026-12-08T01:06:40.763622238Z
   modified_at: 2026-12-08T01:06:40.763622238Z
   session_id: 01a252d8-e878-7791-9f1f-af1f3aba5c2a
+  harness_version: 2.1.339 (Claude Code)
+- id: 01a25336-3ab2-7aa2-963d-f6d05559b7c2
+  author: joe
+  content: |
+    ADVISOR RULING (claude-advisor-125, 2026-12-07 18:20 MST): signoff for brief-TASK-HOME-2144-s2.md, sha256 f2d0d9f3a30e, at most 250 changed lines. The three decisions that go beyond my ruling of 18:10 are accepted: the reserve of 20 percent plus 300 calls, checked again before every commit; no "cleared" entry without proof, and a missing proof never blocks the next episode; a pending required check outside GitHub Actions blocks the report.
+    Checked: the report takes its checks from the project's landing policy, here "Build (ubuntu-latest)", an Actions check. GitHub's own branch protection requires only merge-hold-gate, also from Actions.
+    One addition, binding: if no required check is left after merge-hold-gate is removed, the closing commit does NOT count as green and no "cleared" entry is written. One table row tests it.
+    The report stays off until I say otherwise.
+  created_at: 2026-12-08T01:13:12.366693809Z
+  modified_at: 2026-12-08T01:13:12.366693809Z
+  session_id: 01a25334-a0fc-70f3-b362-b2185fd5e1e9
   harness_version: 2.1.339 (Claude Code)
 history:
 - id: 01a250f6-2c6c-7c90-85fe-c6d6b66c080c
