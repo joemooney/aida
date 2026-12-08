@@ -15,7 +15,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-08T01:49:05.161578743Z
-modified_at: 2026-12-08T05:45:47.903057565Z
+modified_at: 2026-12-08T06:06:35.329077375Z
 req_type: Task
 relationships:
 - rel_type: Child
@@ -53,6 +53,14 @@ comments:
     The dash-prefixed argv case is tracked in BUG-DELL1-026 for caller wiring. The final lane run passed all 3 targeted tests, all 56 aida-ci-guards tests, and all 75 gate-path and command-registry tests. Formatting, ratchet selection (371 tests), and the 7 structural tests passed. Hosted CI follows host publication.
   created_at: 2026-12-08T05:45:47.903057565Z
   modified_at: 2026-12-08T05:45:47.903057565Z
+  session_id: 01a254172768
+  harness_version: codex-cli 0.167.0
+- id: 01a25442-d39d-7de2-b52b-2cad248c46a6
+  author: dirtlab
+  content: |
+    Implementer self-review update for the same pickup HEAD and final 200-line diff. FAST identified four uncatalogued request-file call sites. The inventory at scripts/store-writers.toml:1482 now classifies the bounded read as read-only and the three seat-local writer sites as blocked from canonical-store routing. The standalone inventory check reconciled 4069 sites and 298 operation mappings. The FAST rerun exited 0 with 48 gates passed. The request, option and start-rule tests in the final source begin at next_spec_request.rs:87, :142 and :176.
+  created_at: 2026-12-08T06:06:35.329077375Z
+  modified_at: 2026-12-08T06:06:35.329077375Z
   session_id: 01a254172768
   harness_version: codex-cli 0.167.0
 history:
