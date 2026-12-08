@@ -21,7 +21,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T14:44:33.348417873Z
-modified_at: 2026-12-08T06:43:32.239170682Z
+modified_at: 2026-12-08T07:18:46.061405274Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:17ee2db9
@@ -673,6 +673,24 @@ comments:
   modified_at: 2026-12-08T06:09:23.445216149Z
   session_id: 01a2543b-4695-7261-99a2-2f883ac8e63d
   harness_version: 2.1.339 (Claude Code)
+- id: 01a25484-e8f9-7e23-92e9-883f71c380d5
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: 6b51f63be4915b31177571a861577a4eec6f701e. The native working diff contains the TASK-4348 follow-up in two files with 98 insertions and one deletion. There are no untracked additions. The origin/main merge-base diff includes inherited integration work. The checked-out base is exactly the local origin/integration tip.
+
+    AC1: [evidence: behavioral-test] The two follow-up findings are covered by task_4348_dismiss_from_store_refuses_home_without_installing_hooks (aida-cli-lib/src/tests/task_2053_seat_clone_lifecycle_tests.rs:3835) and task_4348_dismiss_rechecks_store_protection_for_linked_and_clone_targets (line 3886). The former checks the refusal and recursive .git inventory. The latter injects a real store into both original targets and checks the protection diagnostic and retained branch, pin and lease. The product change is the builder substitution at aida-cli-lib/src/worktree_dismiss.rs:233.
+
+    AC2–AC4 are outside this reference-only follow-up. The deferred archive-write and removal-boundary findings retain the operator disposition from promotion 116.
+
+    Adversarial pass. The worktree listing's byte parsing, protected path comparisons and Git environment scrubbing use the existing code paths. The builder change leaves a failed Git query as a refusal and adds no grant or override. The fixtures cover a registered linked store, two different removal call sites and a directory modified in place. The existing tests and assertions remain in the suite. The temporary regressions produced the expected hook-installation and unexpected-success failures before the final implementation was restored.
+
+    Validation on the final diff passed. The task_4348 run passed 4 tests, task_2145 passed 5, the CI guards passed 56, and the gate-path/command-registry run passed 75. Formatting passed, the manifest matched 371 tests, the 7 structural fixtures passed, and the fast source gate passed all 48 gates.
+  created_at: 2026-12-08T07:18:46.061405274Z
+  modified_at: 2026-12-08T07:18:46.061405274Z
+  session_id: 01a2546439a8
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a250f8-a8e9-7881-9cc7-0491664ab6da
   author: joe
