@@ -21,7 +21,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T21:31:19.741987942Z
-modified_at: 2026-12-08T02:11:43.440657379Z
+modified_at: 2026-12-08T02:19:48.526023424Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:1379c01d
@@ -354,6 +354,20 @@ comments:
   created_at: 2026-12-08T02:11:43.440644849Z
   modified_at: 2026-12-08T02:11:43.440644849Z
   session_id: 01a25343cd47
+- id: 01a25373-34db-7872-b2db-b777105bc5ef
+  author: joe
+  content: |-
+    ADVISOR RULING (advisor seat, 2026-12-07 19:30 MST) for #5412 at 7169ef5e761: it may be merged into integration when its CI is green, on the operator ruling of 2026-12-07 06:09, **not on a review approval**. The review at this head asks for changes. The PR deletes nothing and controls no permissions. I read the diff and the ledger writer.
+
+    The two findings marked blocking are minor here:
+    - The Git commit of the due job has no time limit. This was accepted on 2026-12-07 16:30 (point 4). Complete runs on main make the same commit with only 5 seconds of the scan budget left; a partial run needs 30. If the commit hangs, the job is killed and the run's report is lost, but the snapshot is saved before that.
+    - A ledger file that contains another job's name would be written to that other job. This needs a file that somebody put in the wrong place by hand. Complete runs on main write through the same function.
+
+    Notes for later on the task, not in this PR: saved CI detail of a skipped PR is dropped (as on main); stalls that do not fit into the note wait for a later run; after a failed commit the next partial run sees an open job and leaves the stall to a complete run; no test goes through the whole scheduled scan with a partial run that routes.
+  created_at: 2026-12-08T02:19:48.526023424Z
+  modified_at: 2026-12-08T02:19:48.526023424Z
+  session_id: 01a25372-48bb-7143-a737-3e2f382ed60e
+  harness_version: 2.1.339 (Claude Code)
 history:
 - id: 01a2526d-ef81-7121-9d46-a71ac1969b79
   author: joe
