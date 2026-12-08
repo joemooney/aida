@@ -91,11 +91,18 @@ pub(crate) fn decide(evidence: Evidence<'_>) -> Decision<'_> {
     }
 }
 
-fn changes_proof(path: &str) -> bool {
+const RUST_CI_INPUTS: &str = "Cargo.toml Cargo.lock build.rs rust-toolchain rust-toolchain.toml \
+    clippy.toml .clippy.toml rustfmt.toml .rustfmt.toml";
+// trace:TASK-HOME-2148 | ai:codex
+pub(crate) fn changes_proof(path: &str) -> bool {
+    let name = path.rsplit('/').next().unwrap_or(path);
     [".github/", "scripts/", "tests/", ".cargo/", ".config/"]
         .iter()
         .any(|prefix| path.starts_with(prefix))
+        || path.starts_with("aida-ci-guards/")
         || matches!(path, "Makefile" | ".aida/config.toml")
+        || RUST_CI_INPUTS.split_whitespace().any(|input| input == name)
+        || path.starts_with("docs/") && (path.ends_with(".py") || path.ends_with(".sh"))
 }
 
 #[cfg(test)]
@@ -129,7 +136,11 @@ mod tests {
                 ($want, Evidence { $($field: $value,)* ..base })
             };
         }
+        let archive = ["docs/v0.15.0-Cargo.toml".into()];
+        let dev = ["src/dev_build.rs".into()];
         let rows = [
+            case!(Skip("disjoint"), pr_paths: Some(&archive), main_paths: Some(&dev)),
+            case!(Skip("disjoint"), pr_paths: Some(&dev), main_paths: Some(&archive)),
             case!(Run("always"), setting: Always, prs: 0),
             case!(Run("train does not have exactly one PR"), prs: 0, proof: Err("no proof")),
             case!(Run("train does not have exactly one PR"), prs: 2),
@@ -155,6 +166,11 @@ mod tests {
             assert_eq!(decide(evidence), expected, "row {}", index + 1);
         }
 
+        let new_paths =
+            "aida-ci-guards/src/lib.rs docs/showcase/build.py docs/cli/generate-glossary.sh
+            nested/Cargo.toml nested/Cargo.lock nested/build.rs nested/rust-toolchain
+            nested/rust-toolchain.toml nested/clippy.toml nested/.clippy.toml
+            nested/rustfmt.toml nested/.rustfmt.toml";
         let mut failures = Vec::new();
         for path in [
             ".github/workflows/ci.yml",
@@ -164,7 +180,10 @@ mod tests {
             ".config/nextest.toml",
             "Makefile",
             ".aida/config.toml",
-        ] {
+        ]
+        .into_iter()
+        .chain(new_paths.split_whitespace())
+        {
             let changed = [path.to_string()];
             for (side, (expected, evidence)) in [
                 (
