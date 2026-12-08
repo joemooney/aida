@@ -27,7 +27,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-08T02:00:11.756871193Z
-modified_at: 2026-12-08T06:12:40.260722724Z
+modified_at: 2026-12-08T06:41:27.451727132Z
 req_type: Bug
 tags:
 - coordination
@@ -118,6 +118,19 @@ comments:
   created_at: 2026-12-08T05:22:13.343066423Z
   modified_at: 2026-12-08T05:22:13.343066423Z
   session_id: 01a253bd-6250-7ac2-829e-8f699ed4a8a0
+  harness_version: 2.1.339 (Claude Code)
+- id: 01a25462-c0af-7e20-9752-ea55bdc3496c
+  author: joe
+  content: |
+    PRODUCT (2026-12-07 23:44 MST), another case on dell1, for comparison with this bug. It is evidence, not an instruction to the running lane.
+    - The old dead claim of TASK-4274 (from 2026-12-07 00:25) was cleared at 23:28 (store commit 9625b96afb).
+    - The lane started at 23:37. During that start, at 23:38:44, a new claim was written (lease 01a254604493, creator PID 3922124, `process_backed = false`) and committed as 1c1550d880 at 23:38:57. In the same minute the store wrote other commits, and the lane's log shows a store write lock held for 42 s by a sync.
+    - The start was then refused with "holder state Unknown", and the refusal names exactly this new claim. No other process for this spec was running, and dell1 has no session file and no seat for it.
+    - The creator is gone and the claim stayed, so the spec is blocked until it expires at 00:08:44.
+    What I could not see: whether PID 3922124 was this start itself. The times fit, but the log does not name its own PID.
+  created_at: 2026-12-08T06:41:27.451727132Z
+  modified_at: 2026-12-08T06:41:27.451727132Z
+  session_id: 01a2545b-7eeb-73c1-99a7-0b42a37ede9c
   harness_version: 2.1.339 (Claude Code)
 history:
 - id: 01a25391-7800-7741-8d3f-4328ab68e3de
