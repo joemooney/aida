@@ -1,10 +1,13 @@
 // trace:TASK-HOME-2151 | ai:codex
 use aida_core::exec_context::Environment;
+use aida_core::process_probe::ProbeSource;
 use std::fs::File;
 use std::io::{self, ErrorKind, Read, Write};
 use std::os::fd::{AsRawFd, BorrowedFd, FromRawFd};
+use std::os::unix::fs::MetadataExt;
 use std::os::unix::process::ExitStatusExt;
 use std::process::{Command, ExitStatus};
+use std::sync::OnceLock;
 const KEY: &std::ffi::CStr = c"AIDA_LAUNCH_SEQUENCE_FD";
 const LIMIT: usize = 200;
 pub(crate) const SIGNALS: [libc::c_int; 3] = [libc::SIGINT, libc::SIGTERM, libc::SIGHUP];
@@ -44,6 +47,7 @@ fn pending(set: &libc::sigset_t, tv_nsec: libc::c_long) -> Option<(libc::c_int, 
 // This preserves ignored INT, TERM and HUP. Command resets SIGPIPE for every child.
 // trace:TASK-HOME-2152 | ai:codex
 pub(crate) fn run(mut command: impl FnMut(Option<&str>) -> Command) -> io::Result<ExitStatus> {
+    let _mark = rustix::fs::memfd_create(MARK, rustix::fs::MemfdFlags::CLOEXEC).ok();
     let mut signals = signal_set(&[]);
     for signal in SIGNALS {
         unsafe {
@@ -142,14 +146,101 @@ pub(crate) unsafe fn take_report_pipe(env: &Environment) -> Option<File> {
     unsafe {
         (libc::fcntl(raw, libc::F_GETFD) >= 0).then_some(())?;
         let fd = BorrowedFd::borrow_raw(raw);
+        let stat = fstat(fd).ok()?;
         if (fcntl_getfl(fd).ok()? & OFlags::ACCMODE) != OFlags::WRONLY
-            || FileType::from_raw_mode(fstat(fd).ok()?.st_mode) != FileType::Fifo
+            || FileType::from_raw_mode(stat.st_mode) != FileType::Fifo
         {
             return None;
         }
-        (libc::fcntl(raw, libc::F_SETFD, libc::FD_CLOEXEC) == 0).then(|| File::from_raw_fd(raw))
+        (libc::fcntl(raw, libc::F_SETFD, libc::FD_CLOEXEC) == 0).then_some(())?;
+        let _ = REPORT_PIPE.set((stat.st_dev, stat.st_ino));
+        Some(File::from_raw_fd(raw))
     }
 }
+
+// trace:TASK-HOME-2156 | ai:codex
+const MARK: &str = "aida-launch-loop";
+static REPORT_PIPE: OnceLock<(u64, u64)> = OnceLock::new();
+
+pub(crate) fn has_report_pipe() -> bool {
+    REPORT_PIPE.get().is_some()
+}
+
+fn file_id(metadata: std::fs::Metadata) -> (u64, u64) {
+    (metadata.dev(), metadata.ino())
+}
+
+fn descriptor_flags(proc: &std::path::Path, fd: &std::ffi::OsStr) -> Option<i32> {
+    let info = std::fs::read_to_string(proc.join("fdinfo").join(fd)).ok()?;
+    let flags = info.lines().find_map(|line| line.strip_prefix("flags:"))?;
+    i32::from_str_radix(flags.trim(), 8).ok()
+}
+
+fn loop_has_descriptors(proc: &std::path::Path, pipe: (u64, u64)) -> Option<()> {
+    let mark_path = format!("/memfd:{MARK} (deleted)");
+    let (mut reader, mut mark) = (false, false);
+    for entry in std::fs::read_dir(proc.join("fd")).ok()?.flatten() {
+        if !reader && std::fs::metadata(entry.path()).ok().map(file_id) == Some(pipe) {
+            reader = descriptor_flags(proc, &entry.file_name())
+                .is_some_and(|flags| flags & (libc::O_ACCMODE | libc::O_PATH) == libc::O_RDONLY);
+        }
+        if !mark
+            && std::fs::read_link(entry.path())
+                .is_ok_and(|link| link.as_os_str() == mark_path.as_str())
+        {
+            mark = descriptor_flags(proc, &entry.file_name())
+                .is_some_and(|flags| flags & libc::O_CLOEXEC != 0);
+        }
+        if reader && mark {
+            return Some(());
+        }
+    }
+    None
+}
+
+fn loop_creator_identity(parent: Option<u32>) -> Option<(u32, String)> {
+    let pid = parent.filter(|&pid| pid > 1)?;
+    let identity = aida_core::proc_identity::ProcIdentity::capture(pid).ok()?;
+    Some((pid, identity.legacy_ticks_start()))
+}
+
+#[cfg(test)]
+thread_local! {
+    static CHANGE_SECOND_PARENT: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
+}
+
+// A session can supply descriptors, but this can only report our parent's parent,
+// which it could already record by launching AIDA in our parent's place.
+// The real loop only parents launches it starts itself and must never become a child subreaper.
+pub(crate) fn loop_creator() -> Option<(u32, String)> {
+    let pipe = *REPORT_PIPE.get()?;
+    let parent = unsafe { libc::getppid() } as u32;
+    (parent > 1).then_some(())?;
+    let probe = ProbeSource::system();
+    let first = probe.facts(parent).ok()?;
+    let proc = std::path::PathBuf::from(format!("/proc/{parent}"));
+    let parent_exe = File::open(proc.join("exe")).ok()?.metadata().ok()?;
+    let own_exe = File::open("/proc/self/exe").ok()?.metadata().ok()?;
+    (file_id(parent_exe) == file_id(own_exe)).then_some(())?;
+    loop_has_descriptors(&proc, pipe)?;
+    let creator = loop_creator_identity(Some(first.ppid))?;
+    let second = probe.facts(parent).ok()?;
+    let second_parent = second.ppid;
+    #[cfg(test)]
+    let second_parent = if CHANGE_SECOND_PARENT.get() {
+        1
+    } else {
+        second_parent
+    };
+    (second.identity == first.identity
+        && second_parent == creator.0
+        && unsafe { libc::getppid() } as u32 == parent)
+        .then_some(creator)
+}
+
+#[cfg(test)]
+#[path = "launch_sequence_creator_tests.rs"]
+mod creator_tests;
 pub(crate) fn report(pipe: &mut File, id: &str) -> io::Result<()> {
     if id.len() >= LIMIT || !valid(id.as_bytes()) {
         return Err(io::ErrorKind::InvalidInput.into());
