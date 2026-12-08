@@ -18,7 +18,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T20:38:21.516672412Z
-modified_at: 2026-12-08T10:06:51.487589095Z
+modified_at: 2026-12-08T10:25:04.148982673Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:09fd862e
@@ -294,6 +294,28 @@ comments:
   content: Reference merge `0f4d5fff49e7856b5961463c2bf5ace6062065a0` left unfinished work with no lease or open PR; returned to Approved.
   created_at: 2026-12-08T08:04:16.979304894Z
   modified_at: 2026-12-08T08:04:16.979304894Z
+- id: 01a2552f-799e-7a73-bea1-5b5232a0b0c4
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: 61e455148d062828f30f0afcf94c02a6dda78c88. The merge-base diff against origin/main and the subject log are empty in this native seat. Reviewed the pending diff against HEAD and the untracked aida-cli-lib/src/train_ci_display.rs. The proposed title and only subject end with (Refs TASK-4347).
+
+    - AC1: [evidence: behavioral-test] The display renders both modes with the pinned setting and reports conflicts before calling the kernel. The Git fixture at aida-cli-lib/src/ci_tested.rs:340 covers unchanged main, disjoint changes, clean overlap, rename, revert, file versus directory, and a PR that merged main. The waiter fixture in pr_train_check.rs checks display ordering and unknown rendering. Recorded successful display responses are still needed.
+    - AC2: [evidence: behavioral-test] pr_train_check.rs:347 keeps the existing rows and derives exit status from them. Expired budget is covered by the waiter fixture. Direct tests of each read failure and a hanging display read are still needed.
+    - AC3: [evidence: behavioral-test] The tuple match in pr_train_check.rs:369 limits the only display call to a single eligible named PR. The shared collect_report entry point does not call it. Call-count tests for excluded paths are still needed.
+    - AC4: [evidence: behavioral-test] train_ci_display.rs binds ci_tested::read to the PR and head in the eligible row. ci_tested_recorded_responses rejects the wrong second parent. A display-level assertion for that case is still needed.
+    - AC5: [evidence: behavioral-test] The gate table covers aida-ci-guards, proto and the bwrap presenter test from both sides. The inventory guard scans the workflow's script, CLI integration test and manifest inputs.
+
+    The pass checked exact PR and SHA binding, NUL-delimited paths including rename deletion/addition, untrusted repo configuration, empty path lists, failed and late reads, and file/directory conflicts with disjoint names. The failure path produces two unknown answers, with checked fields retained as they become available. The caller guards limit kernel use to the display and display use to the check command. No publication, lease, hold, or landing path consumes the decision. The future slice 4 condition still requires the decision itself to refuse a skip for conflicts or unknown merge results.
+
+    A typical successful display reads eight GitHub endpoints: the PR run list twice, the PR attempt jobs, the tested commit, branch protection, one rules page, the main run list, and the deciding main attempt jobs. Pagination, additional candidate runs and retries can increase the count.
+
+    Initial validation: the earlier targeted snapshot passed 114 tests. aida-ci-guards passed 56 tests. Formatting and diff checks passed, the ratchet inventory matched 373 tests, and all seven structural selection tests passed. Manual probes confirmed the seven Git scenarios, an invalid UTF-8 path reaching the decoder, and plain spawn returning ETXTBSY for the busy executable. The final targeted job is j20261208T101611205-2-0 and the FAST job is j20261208T101658206-2-0.
+  created_at: 2026-12-08T10:25:04.148982673Z
+  modified_at: 2026-12-08T10:25:04.148982673Z
+  session_id: 01a2551d740b
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a2523c-d419-78d3-b393-de95fad48d35
   author: joe
