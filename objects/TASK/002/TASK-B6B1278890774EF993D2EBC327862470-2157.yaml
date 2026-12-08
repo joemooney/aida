@@ -1,0 +1,26 @@
+id: 01a2555a-64d2-76e2-9e0e-36159279d4be
+spec_id: TASK-b6b1278890774ef993d2ebc327862470-2157
+title: 'TASK-HOME-2142 slice 2b: the end of the turn ends a session that has a report pipe'
+description: |
+  Part of TASK-HOME-2142 slice 2 (plan of 2026-12-08 04:05, slice 2b; signoff of 04:10). At most 280 changed lines.
+
+  ## Acceptance
+  - AC1: if the launch has a report pipe, the Stop hook marks the end of the turn also without --rotate.
+  - AC2: the launcher then ends its own pinned child as a rotation does: TERM, then KILL after 2 seconds.
+  - AC3: without a report pipe nothing changes. Nobody supplies one yet.
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-08T11:11:57.138304411Z
+modified_at: 2026-12-08T11:11:57.138304411Z
+req_type: Task
+filed_at:
+  code_sha: e24018d0d2afdabd39f4478d83a6d42b0d48d16e
+  branch: integration
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: 61e455148d0
+  vendor: claude
+  session: 01a25552-a9aa-7122-84a1-716473fdb176
+  harness_version: 2.1.339 (Claude Code)
