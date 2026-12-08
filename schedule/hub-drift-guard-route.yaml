@@ -6,3 +6,9 @@ last_by:
   vendor: claude
 result: done
 note: main in sync; store mirror was seconds behind, pushed since
+due_since: 2026-12-08T03:36:48.337346583Z
+due_reason: on CronJobFailed:hub-drift-guard
+due_failure:
+  trip_id: hub-drift-guard@2026-12-08T03:30:07.937819489Z
+  job: hub-drift-guard
+  error: 'exit 1: '
