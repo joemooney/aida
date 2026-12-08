@@ -1,5 +1,6 @@
 id: 01a257c3-d9a7-7da3-88ad-b92ca0c97a1c
 spec_id: TASK-b6b1278890774ef993d2ebc327862470-2165
+agreed_id: TASK-4368
 title: 'Trusted config S5a: a landing refuses if the environment selects another repository'
 description: |
   Slice S5a of the trusted-config sketch on BUG-2841 (sketch of 2026-12-08 14:47, signoff 15:05, brief signoff 15:10). It has a spec of its own because BUG-2841's earlier PR is still open and a second branch for the same bug is refused. BUG-2841's rulings on S5a apply to this task unchanged.
@@ -55,6 +56,12 @@ history:
 - id: 01a257c8-7254-7090-af10-53ff74df44a8
   author: joe
   timestamp: 2026-12-08T22:31:23.988566870Z
+  session_id: 01a257bb-0ba6-7d42-8077-3a8d5a609a41
+  harness_version: 2.1.340 (Claude Code)
+  changes: []
+- id: 01a257ca-c322-7fb0-b643-805fb90adb5f
+  author: joe
+  timestamp: 2026-12-08T22:33:55.746093857Z
   session_id: 01a257bb-0ba6-7d42-8077-3a8d5a609a41
   harness_version: 2.1.340 (Claude Code)
   changes: []

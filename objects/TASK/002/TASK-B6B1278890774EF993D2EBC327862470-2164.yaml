@@ -1,5 +1,6 @@
 id: 01a257c3-5b1e-75c0-9cb5-ff389c0cdedd
 spec_id: TASK-b6b1278890774ef993d2ebc327862470-2164
+agreed_id: TASK-4367
 title: 'Trusted config S5a: a landing refuses if the environment selects another repository'
 description: |
   Slice S5a of the trusted-config sketch on BUG-2841 (sketch and advisor signoff of 2026-12-08). It has its own task because AIDA starts no new branch for BUG-2841 while #5487 is open.
@@ -59,6 +60,12 @@ history:
 - id: 01a257c8-85fa-79a2-8695-4880623da19b
   author: joe
   timestamp: 2026-12-08T22:31:29.018479585Z
+  session_id: 01a257bb-0ba6-7d42-8077-3a8d5a609a41
+  harness_version: 2.1.340 (Claude Code)
+  changes: []
+- id: 01a257ca-c265-7171-aab5-299e698a1e6f
+  author: joe
+  timestamp: 2026-12-08T22:33:55.557416989Z
   session_id: 01a257bb-0ba6-7d42-8077-3a8d5a609a41
   harness_version: 2.1.340 (Claude Code)
   changes: []
