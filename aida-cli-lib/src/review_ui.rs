@@ -351,7 +351,7 @@ struct ProjectedLineComment {
     outdated_reason: Option<String>,
 }
 
-#[derive(Debug, Clone, Serialize)]
+#[derive(Debug, Clone, Default, Serialize)]
 struct LineCommentsResponse {
     comments: Vec<ProjectedLineComment>,
     omitted: usize,
@@ -422,6 +422,7 @@ pub(crate) struct WorkbenchState {
     has_active_review: bool,
     active_scope: Option<String>,
     active_sarif_path: PathBuf,
+    line_comments_confined: bool,
     report_run_id: u64,
     sarif_path_display: String,
     active_sarif_index: usize,
@@ -565,6 +566,28 @@ fn summarize_feedback_for_fingerprint(
         approved_by,
         down_tags,
         comments,
+    }
+}
+
+// trace:STORY-b6b1278890774ef993d2ebc327862470-924 | ai:antigravity
+fn is_confined_sarif_path(root: &Path, path: &Path) -> bool {
+    use rustix::fs::{openat, Mode, OFlags};
+    let fl = OFlags::RDONLY | OFlags::NOFOLLOW | OFlags::NONBLOCK | OFlags::CLOEXEC;
+    let Ok(d) = crate::review_prepare::open_confined_output_dir(root, path) else {
+        return false;
+    };
+    if d.verify_confined().is_err() {
+        return false;
+    }
+    let Some(name) = path.file_name() else {
+        return false;
+    };
+    match openat(&d, name, fl, Mode::empty()) {
+        Ok(fd) => std::fs::File::from(fd)
+            .metadata()
+            .is_ok_and(|m| m.file_type().is_file()),
+        Err(rustix::io::Errno::NOENT) => true,
+        Err(_) => false,
     }
 }
 
@@ -1037,18 +1060,29 @@ impl WorkbenchState {
     }
 
     pub(crate) fn load(args: &ReviewUiArgs) -> Result<Self> {
-        let project_root = find_project_root()?;
+        let root = find_project_root()?;
+        Self::load_in(args, root.clone(), std::env::current_dir().unwrap_or(root))
+    }
+
+    // Resolve the report path once at load time so report, exclusions, and line comments agree.
+    // trace:STORY-b6b1278890774ef993d2ebc327862470-924 | ai:antigravity
+    fn load_in(args: &ReviewUiArgs, project_root: PathBuf, cwd: PathBuf) -> Result<Self> {
         let parent_env = Environment::capture().to_pairs();
+        let resolved_explicit = args.sarif.as_deref().map(|p| {
+            if p.is_absolute() {
+                p.into()
+            } else {
+                cwd.join(p)
+            }
+        });
         let discovered_sarifs = discover_sarif_files(
             &project_root,
-            args.sarif.as_deref(),
+            resolved_explicit.as_deref(),
             args.sarif_dir.as_deref(),
             &parent_env,
         );
-        let active_path_opt = match &args.sarif {
-            Some(p) => Some(p.clone()),
-            None => discovered_sarifs.first().map(|d| d.path.clone()),
-        };
+        let active_path_opt =
+            resolved_explicit.or_else(|| discovered_sarifs.first().map(|d| d.path.clone()));
 
         let git_ref = args.git_ref.as_deref().unwrap_or("HEAD").to_string();
         let remote = args
@@ -1121,6 +1155,8 @@ impl WorkbenchState {
             .unwrap_or("repository")
             .to_string();
 
+        let line_comments_confined =
+            has_active_review && is_confined_sarif_path(&project_root, &active_sarif_path);
         let mut state = Self {
             project_root,
             repo_name,
@@ -1131,6 +1167,7 @@ impl WorkbenchState {
             has_active_review,
             active_scope: None,
             active_sarif_path,
+            line_comments_confined,
             report_run_id: 1,
             sarif_path_display,
             active_sarif_index: 0,
@@ -1222,10 +1259,12 @@ impl WorkbenchState {
             Self::load_sarif_findings(&self.project_root, &self.git_ref, &entry.path, &excludes)?;
         let feedback_events =
             Self::load_feedback_events(&self.project_root, &entry.path, &sarif_doc);
+        let confined = is_confined_sarif_path(&self.project_root, &entry.path);
         self.sarif_doc = sarif_doc;
         self.findings = findings;
         self.feedback_events = feedback_events;
         self.active_sarif_path = entry.path;
+        self.line_comments_confined = confined;
         self.report_run_id = self.report_run_id.saturating_add(1);
         self.active_sarif_index = index;
         self.sarif_path_display = entry.display_path;
@@ -1607,6 +1646,9 @@ impl WorkbenchState {
     ///   are marked `outdated: true` rather than dropped silently.
     // trace:STORY-b6b1278890774ef993d2ebc327862470-924 | ai:antigravity
     fn project_line_comments(&self) -> LineCommentsResponse {
+        if !self.line_comments_confined {
+            return LineCommentsResponse::default();
+        }
         let loaded = crate::review_line_comments::load_line_comments(
             &self.project_root,
             &self.active_sarif_path,
@@ -1721,6 +1763,12 @@ impl WorkbenchState {
         expected_head: Option<String>,
         lock_timeout: Duration,
     ) -> std::result::Result<LineCommentsResponse, (&'static str, String)> {
+        if !self.line_comments_confined {
+            return Err((
+                "422 Unprocessable Entity",
+                "report is outside project".into(),
+            ));
+        }
         if path.is_empty() || !is_safe_repo_rel_path(&path) {
             return Err(("400 Bad Request", "invalid repository file path".into()));
         }
@@ -2253,10 +2301,12 @@ impl WorkbenchState {
                 }
             }
         }
+        let confined = is_confined_sarif_path(&self.project_root, &virtual_sarif);
         self.sarif_doc = sarif_doc;
         self.findings = findings;
         self.feedback_events = events;
         self.active_sarif_path = virtual_sarif;
+        self.line_comments_confined = confined;
         self.report_run_id = self.report_run_id.saturating_add(1);
         self.sarif_path_display = format!("{} · {scope_clean}", self.sync_ref);
         self.has_active_review = true;
@@ -3251,8 +3301,10 @@ impl WorkbenchState {
 
         let lc = self.project_line_comments().comments;
         let outdated_lc_count = lc.iter().filter(|c| c.outdated).count();
-        let keep = |c: &&ProjectedLineComment| !c.outdated || req.include_outdated_line_comments;
-        let chosen_lc: Vec<_> = lc.iter().filter(keep).collect();
+        let chosen_lc: Vec<_> = lc
+            .iter()
+            .filter(|c| !c.outdated || req.include_outdated_line_comments)
+            .collect();
         if !chosen_lc.is_empty() {
             pieces.push(("\n### Line Comments\n\n".into(), 0));
             for c in &chosen_lc {
@@ -3262,7 +3314,7 @@ impl WorkbenchState {
                 let tag = if c.outdated {
                     format!(" [outdated: {}]", code_span(r))
                 } else {
-                    String::new()
+                    "".into()
                 };
                 let (w, p, b) = (
                     code_span(&c.author),
@@ -4231,14 +4283,24 @@ fn serve_workbench_concurrent(
                         };
                         // Explorer diffs and dedicated line-comment I/O run on a cloned
                         // state after dropping the mutex so no other request stalls.
+                        // Preview double-checks report/run_id before computing AND before sending.
                         // trace:STORY-3559 STORY-b6b1278890774ef993d2ebc327862470-924 | ai:antigravity
+                        if req.method == "POST" && req.path == "/api/pr-comment-preview" {
+                            drop(guard);
+                            return handle_pr_comment_preview_unlocked(
+                                &mut stream,
+                                bound_port,
+                                &req,
+                                shared,
+                                WorkbenchState::build_pr_comment_preview,
+                            );
+                        }
                         if matches!(
                             req.path.as_str(),
                             "/api/pr-diff"
                                 | "/api/pr-file-diff"
                                 | "/api/line-comments"
                                 | "/api/line-comment"
-                                | "/api/pr-comment-preview"
                         ) {
                             let mut copy = WorkbenchState::clone(&guard);
                             drop(guard);
@@ -4623,6 +4685,67 @@ fn handle_http_connection(stream: &mut TcpStream, bound_port: u16, state: &mut W
     handle_parsed_request(stream, bound_port, &req, state);
 }
 
+// A page still on another report or older run gets no answer.
+// trace:STORY-3559 STORY-b6b1278890774ef993d2ebc327862470-924 | ai:antigravity
+fn stale_report_or_run_error(req: &ParsedHttpRequest, st: &WorkbenchState) -> Option<&'static str> {
+    let q = req.query.as_deref()?;
+    let dec = aida_core::git_ops::percent_decode;
+    if extract_query_param(q, "report").is_some_and(|r| dec(r) != st.sarif_path_display) {
+        return Some("this report is no longer loaded");
+    }
+    extract_query_param(q, "run_id")
+        .is_some_and(|r| r.parse::<u64>().ok() != Some(st.report_run_id))
+        .then_some("a newer report run is loaded")
+}
+
+// Check report/run_id BEFORE computing preview outside the lock AND AGAIN before sending 200.
+// trace:STORY-b6b1278890774ef993d2ebc327862470-924 | ai:antigravity
+fn handle_pr_comment_preview_unlocked(
+    stream: &mut TcpStream,
+    port: u16,
+    req: &ParsedHttpRequest,
+    shared: &std::sync::Mutex<&mut WorkbenchState>,
+    compute: impl FnOnce(&WorkbenchState, &PrCommentPreviewRequest) -> PrCommentPreviewResponse,
+) {
+    let (copy, run0, disp0, parsed) = {
+        let Ok(g) = shared.lock() else {
+            return send_error_json(stream, "500 Internal Server Error", "lock poisoned");
+        };
+        let (h, a, o, s) = (
+            host_is_valid(&req.headers, port),
+            request_is_authenticated(req, &g.token),
+            origin_is_valid_for_post(&req.headers, port),
+            stale_report_or_run_error(req, &g),
+        );
+        match (h, a, o, s) {
+            (false, ..) => return send_error_json(stream, "403 Forbidden", "invalid Host"),
+            (_, false, ..) => return send_error_json(stream, "401 Unauthorized", "invalid token"),
+            (_, _, false, _) => return send_error_json(stream, "403 Forbidden", "Origin refused"),
+            (_, _, _, Some(m)) => return send_error_json(stream, "409 Conflict", m),
+            _ => {}
+        }
+        let body = if req.body.is_empty() {
+            b"{}" as &[u8]
+        } else {
+            &req.body
+        };
+        let Ok(p) = serde_json::from_slice(body) else {
+            return send_error_json(stream, "400 Bad Request", "invalid JSON");
+        };
+        (g.clone(), g.report_run_id, g.sarif_path_display.clone(), p)
+    };
+    let pv = compute(&copy, &parsed);
+    let Ok(g) = shared.lock() else {
+        return send_error_json(stream, "500 Internal Server Error", "lock poisoned");
+    };
+    if g.report_run_id != run0 || g.sarif_path_display != disp0 {
+        return send_error_json(stream, "409 Conflict", "a newer report run is loaded");
+    }
+    drop(g);
+    let v = serde_json::to_value(pv).unwrap_or_default();
+    send_json(stream, "200 OK", &v);
+}
+
 fn handle_parsed_request(
     stream: &mut TcpStream,
     bound_port: u16,
@@ -4682,14 +4805,8 @@ fn handle_parsed_request(
         return;
     }
 
-    // A page still on another report or older run gets no answer. trace:STORY-3559 STORY-b6b1278890774ef993d2ebc327862470-924 | ai:antigravity
-    let named = (req.query.as_deref()).and_then(|q| extract_query_param(q, "report"));
-    if named.is_some_and(|r| aida_core::git_ops::percent_decode(r) != state.sarif_path_display) {
-        return send_error_json(stream, "409 Conflict", "this report is no longer loaded");
-    }
-    let q_run = (req.query.as_deref()).and_then(|q| extract_query_param(q, "run_id"));
-    if q_run.is_some_and(|r| r.parse::<u64>().ok() != Some(state.report_run_id)) {
-        return send_error_json(stream, "409 Conflict", "a newer report run is loaded");
+    if let Some(msg) = stale_report_or_run_error(req, state) {
+        return send_error_json(stream, "409 Conflict", msg);
     }
     match (req.method.as_str(), req.path.as_str()) {
         ("GET", "/") => {
@@ -4712,6 +4829,15 @@ fn handle_parsed_request(
             match serde_json::to_value(&snap) {
                 Ok(val) => send_json(stream, "200 OK", &val),
                 Err(e) => send_error_json(stream, "500 Internal Server Error", &e.to_string()),
+            }
+        }
+        ("GET", "/api/report-current") => {
+            let q = req.query.as_deref().unwrap_or("");
+            if extract_query_param(q, "run_id").is_none() {
+                send_error_json(stream, "400 Bad Request", "missing run_id");
+            } else {
+                let v = serde_json::json!({ "ok": true, "report_run_id": state.report_run_id });
+                send_json(stream, "200 OK", &v);
             }
         }
         ("GET", "/api/pr-diff") => match state.build_pr_diff_summary() {
@@ -7558,90 +7684,140 @@ pub fn discount(price: u64, off: u64) -> u64 {
         use std::{fs, sync::atomic::Ordering::SeqCst};
         let tmp = tempfile::tempdir().unwrap();
         let repo = tmp.path().join("repo");
-        for d in [repo.join("src"), repo.join(".aida/reviews")] {
-            fs::create_dir_all(d).unwrap();
+        for d in ["src", ".aida", "sub"] {
+            fs::create_dir_all(repo.join(d)).unwrap();
         }
         let g = |a: &[&str]| {
-            let o = std::process::Command::new("git")
-                .current_dir(&repo)
-                .args(["-c", "maintenance.auto=false", "-c", "gc.auto=0"])
-                .args(a)
-                .output()
-                .unwrap();
+            let mut c = std::process::Command::new("git");
+            let o = c.current_dir(&repo).args(a).output().unwrap();
             assert!(o.status.success(), "{a:?}");
             String::from_utf8(o.stdout).unwrap().trim().to_string()
         };
+        let wr = |p: &str, s: &str| fs::write(repo.join(p), s).unwrap();
+        let ci = |a: &[&str]| {
+            g(a);
+            crate::test_git::commit_fixture(&repo);
+            g(&["rev-parse", "HEAD"])
+        };
+        let ab = |n: u8| {
+            wr("src/a.rs", &format!("fn main() {{\n    let _ = {n};\n}}\n"));
+            wr("src/b.rs", &format!("pub fn f() -> u8 {{\n    {n}\n}}\n"));
+        };
         g(&["init", "-b", "main", "-q"]);
-        fs::write(
-            repo.join(".aida/review-rules.toml"),
-            "exclude=[\"src/secret.rs\"]\n",
-        )
-        .unwrap();
-        fs::write(repo.join("src/app.rs"), "fn main() {}\n").unwrap();
-        fs::write(repo.join("src/secret.rs"), "const K: &str = \"x\";\n").unwrap();
-        g(&["add", "-A"]);
-        crate::test_git::commit_fixture(&repo);
+        wr(".aida/review-rules.toml", "exclude=[\"src/sec.rs\"]\n");
+        wr("src/sec.rs", "const K: u8 = 1;\n");
+        ab(1);
+        let base_r = ci(&["add", "-A"]);
         g(&["checkout", "-q", "-b", "feat/pr2a"]);
-        fs::write(
-            repo.join("src/app.rs"),
-            "fn main() {\n    println!(\"v2\");\n}\n",
-        )
-        .unwrap();
-        g(&["add", "src/app.rs"]);
-        crate::test_git::commit_fixture(&repo);
-        let head = g(&["rev-parse", "HEAD"]);
-        let sarif = serde_json::json!({"version":"2.1.0","runs":[{"versionControlProvenance":[{"revisionId":head,"branch":"feat/pr2a"}],"results":[]}]});
-        let sp = repo.join(".aida/reviews/run.sarif");
-        fs::write(&sp, sarif.to_string()).unwrap();
+        ab(2);
+        let head_r = ci(&["add", "src/a.rs", "src/b.rs"]);
+        g(&["checkout", "-q", "-b", "base-sub", "main"]);
+        let ex_sub = "exclude=[\"src/sec.rs\",\"src/b.rs\"]\n";
+        wr(".aida/review-rules.toml", ex_sub);
+        let base_s = ci(&["add", ".aida/review-rules.toml"]);
+        g(&["checkout", "-q", "-b", "feat/sub"]);
+        ab(3);
+        let head_s = ci(&["add", "src/a.rs", "src/b.rs"]);
+        g(&["checkout", "-q", "feat/pr2a"]);
 
+        let mk_s = |b: &str, h: &str| {
+            serde_json::json!({"version":"2.1.0","runs":[{"versionControlProvenance":[{"revisionId":h}],"properties":{"aidaTelemetry":{"merge_base":b}},"results":[]}]}).to_string()
+        };
+        let lc = |id: &str, p: &str, body: &str, h: &str| {
+            serde_json::json!({"id":id,"path":p,"side":"new","line":2,"author":"A `x`","timestamp":"2026-12-07T10:00:00Z","body":body,"head_sha":h}).to_string()
+        };
+        let load = |p: PathBuf, cwd: PathBuf| {
+            let a = ReviewUiArgs {
+                sarif: Some(p),
+                ..Default::default()
+            };
+            WorkbenchState::load_in(&a, repo.clone(), cwd).unwrap()
+        };
+        let pv = |s: &WorkbenchState, o: bool| {
+            let r = PrCommentPreviewRequest {
+                include_outdated_line_comments: o,
+                ..Default::default()
+            };
+            s.build_pr_comment_preview(&r)
+        };
+        wr("run.sarif", &mk_s(&base_r, &head_r));
+        wr("sub/run.sarif", &mk_s(&base_s, &head_s));
+
+        // Zero probes on empty sidecar; active vs outdated opt-in, fenced escape, exclusions.
         let _guard = crate::test_env::AmbientGuard::hermetic_and(&repo, None, &[]);
-        let mut st = WorkbenchState::load(&ReviewUiArgs::default()).unwrap();
+        let mut st = load("run.sarif".into(), repo.clone());
         let p0 = LINE_COMMENT_GIT_PROBES.load(SeqCst);
-        let ep = st.build_pr_comment_preview(&PrCommentPreviewRequest::default());
-        assert!(LINE_COMMENT_GIT_PROBES.load(SeqCst) == p0 && ep.line_comment_count == 0);
-
-        let lines = format!(
-            "{}\n{}\n{}\n",
-            serde_json::json!({"id":"lc-1","path":"src/app.rs","side":"new","line":2,"author":"Alice `x`","timestamp":"2026-12-07T10:00:00Z","body":"```\n[xss](javascript:1)\n```","head_sha":head}),
-            serde_json::json!({"id":"lc-old","path":"src/app.rs","side":"new","line":2,"author":"Alice","timestamp":"2026-12-07T09:00:00Z","body":"Old commit note","head_sha":"0000000"}),
-            serde_json::json!({"id":"lc-sec","path":"src/secret.rs","side":"new","line":1,"author":"Alice","timestamp":"2026-12-07T10:01:00Z","body":"Secret note","head_sha":head}),
+        assert!(
+            pv(&st, false).line_comment_count == 0 && LINE_COMMENT_GIT_PROBES.load(SeqCst) == p0
         );
-        fs::write(
-            repo.join(".aida/reviews/run.sarif.line-comments.jsonl"),
-            lines,
-        )
-        .unwrap();
+        let c1 = lc("1", "src/a.rs", "```\nROOT-APP\n```", &head_r);
+        let c2 = lc("2", "src/b.rs", "ROOT-SUB", &head_r);
+        let c3 = lc("3", "src/a.rs", "Old note", "0000000");
+        let c4 = lc("4", "src/sec.rs", "Secret", &head_r);
+        let root_lc = format!("{c1}\n{c2}\n{c3}\n{c4}\n");
+        wr("run.sarif.line-comments.jsonl", &root_lc);
+        let (p1, p2) = (pv(&st, false), pv(&st, true));
+        assert!(p1.line_comment_count == 2 && p1.outdated_line_comment_count == 1);
+        assert!(p1.markdown.contains("### Line Comments") && p1.markdown.contains("````"));
+        assert!(!p1.markdown.contains("Old note") && !p1.markdown.contains("Secret"));
+        assert!(p2.line_comment_count == 3 && p2.markdown.contains("[outdated:"));
 
-        let pv = st.build_pr_comment_preview(&PrCommentPreviewRequest::default());
-        assert!(pv.line_comment_count == 1 && pv.outdated_line_comment_count == 1);
-        assert!(pv.markdown.contains("### Line Comments") && pv.markdown.contains("````"));
-        assert!(!pv.markdown.contains("Old commit note") && !pv.markdown.contains("Secret note"));
+        // Two `run.sarif` reports (root vs sub/) with different exclusions never mix comments.
+        let sub_j = format!(
+            "{}\n{}\n",
+            lc("s1", "src/a.rs", "SUB-APP", &head_s),
+            lc("s2", "src/b.rs", "SUB-HID", &head_s)
+        );
+        wr("sub/run.sarif.line-comments.jsonl", &sub_j);
+        let st_sub = load("run.sarif".into(), repo.join("sub"));
+        let sub_lc = st_sub.project_line_comments().comments;
+        let sm = pv(&st_sub, false).markdown;
+        assert!(sub_lc.len() == 1 && sub_lc[0].body == "SUB-APP");
+        assert!(sm.contains("SUB-APP") && !sm.contains("ROOT-") && !sm.contains("SUB-HID"));
+        assert!(p1.markdown.contains("ROOT-SUB") && !p1.markdown.contains("SUB-APP"));
 
-        let mut req_all = PrCommentPreviewRequest::default();
-        req_all.include_outdated_line_comments = true;
-        let pva = st.build_pr_comment_preview(&req_all);
-        assert!(pva.line_comment_count == 2 && pva.markdown.contains("Old commit note"));
-        assert!(pva.markdown.contains("[outdated:"));
+        // Outside-project report opens cleanly with zero line comments in Files view or preview.
+        let out = tmp.path().join("outside");
+        fs::create_dir_all(&out).unwrap();
+        fs::write(out.join("run.sarif"), mk_s(&base_r, &head_r)).unwrap();
+        let oc = lc("o", "src/a.rs", "OUT-NOTE", &head_r);
+        fs::write(out.join("run.sarif.line-comments.jsonl"), format!("{oc}\n")).unwrap();
+        let st_o = load(out.join("run.sarif"), repo.clone());
+        let om = pv(&st_o, false).markdown;
+        assert!(st_o.has_active_review && st_o.project_line_comments().comments.is_empty());
+        assert!(!om.contains("OUT-NOTE") && !om.contains("ROOT-APP"));
 
-        // Reloading the SAME report name bumps report_run_id; stale run_id gets HTTP 409.
+        // Reload bumps run_id; /api/report-current and double-checked preview return 409.
         let r1 = st.report_run_id;
         st.select_sarif(0).unwrap();
-        assert_eq!(st.report_run_id, r1 + 1);
-        let listener = bind_workbench_listener(0).unwrap();
-        let addr = listener.local_addr().unwrap();
-        let token = st.token.clone();
-        let rep = st.sarif_path_display.clone();
-        let handle = std::thread::spawn(move || {
-            serve_workbench_concurrent(&listener, addr.port(), &mut st, Some(1))
-        });
-        let body = r#"{"include_waivers":false,"include_dismissed":false}"#;
-        let req = format!(
-            "POST /api/pr-comment-preview?report={rep}&run_id={r1} HTTP/1.1\r\nHost: 127.0.0.1:{}\r\nX-Aida-Token: {token}\r\nContent-Length: {}\r\n\r\n{body}",
-            addr.port(),
-            body.len()
+        let r2 = st.report_run_id;
+        assert_eq!(r2, r1 + 1);
+        let (l1, l2) = (
+            bind_workbench_listener(0).unwrap(),
+            bind_workbench_listener(0).unwrap(),
         );
-        let (code, _, resp) = http_roundtrip(addr, &req);
-        handle.join().unwrap();
-        assert_eq!(code, 409, "stale run_id must return 409: {resp}");
+        let (a1, a2) = (l1.local_addr().unwrap(), l2.local_addr().unwrap());
+        let (tok, rep) = (st.token.clone(), st.sarif_path_display.clone());
+        let h1 = std::thread::spawn(move || {
+            serve_workbench_concurrent(&l1, a1.port(), &mut st, Some(3));
+            let sh = std::sync::Mutex::new(&mut st);
+            let (mut s, _) = l2.accept().unwrap();
+            let Ok(q) = read_http_request(&mut s) else {
+                panic!("read preview req");
+            };
+            handle_pr_comment_preview_unlocked(&mut s, a2.port(), &q, &sh, |c, p| {
+                sh.lock().unwrap().select_sarif(0).unwrap();
+                c.build_pr_comment_preview(p)
+            });
+        });
+        let rq = |a: SocketAddr, m: &str, p: &str, rid: u64, b: &str| {
+            format!("{m} {p}?report={rep}&run_id={rid} HTTP/1.1\r\nHost: 127.0.0.1:{}\r\nX-Aida-Token: {tok}\r\nContent-Length: {}\r\n\r\n{b}", a.port(), b.len())
+        };
+        let c1 = http_roundtrip(a1, &rq(a1, "POST", "/api/pr-comment-preview", r1, "{}")).0;
+        let c2 = http_roundtrip(a1, &rq(a1, "GET", "/api/report-current", r2, "")).0;
+        let c3 = http_roundtrip(a1, &rq(a1, "GET", "/api/report-current", r1, "")).0;
+        let c4 = http_roundtrip(a2, &rq(a2, "POST", "/api/pr-comment-preview", r2, "{}")).0;
+        assert_eq!((c1, c2, c3, c4), (409, 200, 409, 409));
+        h1.join().unwrap();
     }
 }

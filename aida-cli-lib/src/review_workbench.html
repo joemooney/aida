@@ -2084,11 +2084,14 @@ async function explorerApi(method, url, body) {
 }
 
 function hydrateState(snap) {
-  const runChanged = snap.sarif_path !== app.sarifPath
+  const reportChanged = snap.sarif_path !== app.sarifPath;
+  const runChanged = reportChanged
     || (snap.report_run_id != null && app.reportRunId != null && snap.report_run_id !== app.reportRunId);
-  if (runChanged) {
+  if (reportChanged) {
     app.lineCommentComposer = null;
     app.lineCommentDraft = "";
+  }
+  if (runChanged) {
     app.prCommentModalInstance = (app.prCommentModalInstance || 0) + 1;
     if (document.getElementById("modalTitle")?.textContent === "PR comment preview" && typeof closeModal === "function") closeModal();
     resetExplorer();
@@ -5283,9 +5286,7 @@ const PR_COMMENT_MODAL_TITLE = "PR comment preview";
 
 async function openPrCommentModal() {
   const instance = app.prCommentModalInstance = (app.prCommentModalInstance || 0) + 1;
-  const shownRun = app.sarifPath;
-  const shownRunId = app.reportRunId;
-  const shownGen = app.reportGen;
+  const shownRun = app.sarifPath, shownRunId = app.reportRunId, shownGen = app.reportGen;
   const pubState = {
     includeWaivers: true,
     includeDismissed: false,
@@ -5300,13 +5301,9 @@ async function openPrCommentModal() {
   };
 
   function isLive() {
-    return instance === app.prCommentModalInstance
-      && app.sarifPath === shownRun
-      && app.reportRunId === shownRunId
-      && app.reportGen === shownGen
-      && (!pubState.preview || (
-        document.getElementById("modalBackdrop").classList.contains("open") &&
-        document.getElementById("modalTitle").textContent === PR_COMMENT_MODAL_TITLE));
+    return instance === app.prCommentModalInstance && app.sarifPath === shownRun && app.reportRunId === shownRunId && app.reportGen === shownGen && (!pubState.preview || (
+      document.getElementById("modalBackdrop").classList.contains("open") &&
+      document.getElementById("modalTitle").textContent === PR_COMMENT_MODAL_TITLE));
   }
 
   // Invalidate the shown preview and every request still in flight.
@@ -5331,6 +5328,8 @@ async function openPrCommentModal() {
     }
   }
 
+  const previewQuery = () => `report=${encodeURIComponent(shownRun || "")}${shownRunId != null ? `&run_id=${encodeURIComponent(shownRunId)}` : ""}`;
+
   async function refreshPreview(seq) {
     const payload = {
       include_waivers: pubState.includeWaivers,
@@ -5338,8 +5337,7 @@ async function openPrCommentModal() {
       include_outdated_line_comments: pubState.includeOutdatedLineComments,
       finding_ids: pubState.findingIds
     };
-    const q = `report=${encodeURIComponent(shownRun || "")}${shownRunId != null ? `&run_id=${encodeURIComponent(shownRunId)}` : ""}`;
-    const data = await apiJson("POST", `/api/pr-comment-preview?${q}`, payload);
+    const data = await apiJson("POST", `/api/pr-comment-preview?${previewQuery()}`, payload);
     if (seq !== pubState.seq || !isLive()) return;
     pubState.preview = data;
     pubState.fresh = true;
@@ -5370,10 +5368,7 @@ async function openPrCommentModal() {
           <input type="checkbox" id="pubIncludeDismissed" ${pubState.includeDismissed ? "checked" : ""} />
           <span>Include dismissed</span>
         </label>
-        ${p.outdated_line_comment_count > 0 ? `<label class="pr-comment-check">
-          <input type="checkbox" id="pubIncludeOutdatedLc" ${pubState.includeOutdatedLineComments ? "checked" : ""} />
-          <span>Include outdated line comments (${p.outdated_line_comment_count})</span>
-        </label>` : ""}
+        ${p.outdated_line_comment_count > 0 ? `<label class="pr-comment-check"><input type="checkbox" id="pubIncludeOutdatedLc" ${pubState.includeOutdatedLineComments ? "checked" : ""} /><span>Include outdated line comments (${p.outdated_line_comment_count})</span></label>` : ""}
       </div>
       ${findingChipsHtml}
       <div class="pr-comment-meta">
@@ -5415,12 +5410,7 @@ async function openPrCommentModal() {
     }
 
     const cbOutdatedLc = document.getElementById("pubIncludeOutdatedLc");
-    if (cbOutdatedLc) {
-      cbOutdatedLc.addEventListener("change", () => {
-        pubState.includeOutdatedLineComments = cbOutdatedLc.checked;
-        updatePreview();
-      });
-    }
+    if (cbOutdatedLc) cbOutdatedLc.addEventListener("change", () => { pubState.includeOutdatedLineComments = cbOutdatedLc.checked; updatePreview(); });
 
     document.querySelectorAll(".pub-finding-cb").forEach(cb => {
       cb.addEventListener("change", () => {
@@ -5435,14 +5425,28 @@ async function openPrCommentModal() {
 
     const copyBtn = document.getElementById("mCopyPrComment");
     if (copyBtn) {
-      // trace:STORY-3557 | ai:claude
+      // Verify the run is still current on the server before copying; copy nothing on 409/offline.
+      // trace:STORY-3557 STORY-b6b1278890774ef993d2ebc327862470-924 | ai:antigravity
       copyBtn.addEventListener("click", async () => {
+        if (!pubState.fresh || !isLive()) return;
+        const seq = pubState.seq; copyBtn.disabled = true;
+        try {
+          await apiJson("GET", `/api/report-current?${previewQuery()}`);
+        } catch (err) {
+          const reason = (err && err.message) || "server could not be reached";
+          markPreviewStale();
+          if (isLive()) { pubState.error = `Copy blocked: ${reason}`; renderPrCommentModal(); }
+          showToast(`Could not copy: ${reason}`, null, true); return;
+        }
+        if (seq !== pubState.seq || !pubState.fresh || !isLive()) { showToast("Could not copy: preview is no longer current.", null, true); return; }
         try {
           if (!navigator.clipboard) throw new Error("this browser gives the page no clipboard access");
           await navigator.clipboard.writeText(p.markdown);
           showToast("Copied the comment. Paste it into the PR.", null);
         } catch (err) {
           showToast(`Could not copy: ${err.message}. Select the text and copy it by hand.`, null, true);
+        } finally {
+          if (seq === pubState.seq && pubState.fresh && isLive()) { const b = document.getElementById("mCopyPrComment"); if (b) b.disabled = false; }
         }
       });
     }
