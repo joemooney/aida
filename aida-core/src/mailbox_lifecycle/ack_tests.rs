@@ -366,6 +366,7 @@ fn story1843_b2c_local_only_project_commits_without_an_anchor() {
 fn local_only_ack_fixture_with_a_malformed_git_ancestor_is_refused() {
     let dir = tempfile::tempdir().unwrap();
     std::fs::create_dir(dir.path().join(".git")).unwrap();
+    std::fs::write(dir.path().join(".git/aida-allocation.toml"), "").unwrap();
     let root = dir.path().join("local-project");
     std::fs::create_dir(&root).unwrap();
     assert_eq!(
