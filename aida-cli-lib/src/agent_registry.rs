@@ -1132,8 +1132,9 @@ pub(crate) fn bind_hook_thread(
     after_reservation: impl FnOnce() -> Option<()>,
 ) -> Option<()> {
     use crate::agent_handle::{
-        hook_reservation, lock_namespace, read_allocation_text, write_reservation,
+        hook_reservation, lock_namespace_within, read_allocation_text, write_reservation,
     };
+    use std::time::Duration;
     let sid = sid.filter(|s| !s.trim().is_empty())?;
     let id = agent_id(&detect_agent_type(), pid);
     let path = registry_path(root, &id);
@@ -1156,7 +1157,9 @@ pub(crate) fn bind_hook_thread(
         Some((row, reservation))
     };
     read(None)?;
-    let lock = lock_namespace(root).ok()?;
+    // Leave the hook's time budget for ordinary registration when the lock is busy.
+    // trace:TASK-HOME-2141 | ai:codex
+    let lock = lock_namespace_within(root, Duration::ZERO).ok()?;
     let (mut row, reservation) = read(Some(&lock))?;
     write_reservation(root, &reservation).ok()?;
     after_reservation()?;

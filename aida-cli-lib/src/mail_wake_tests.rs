@@ -621,6 +621,59 @@ fn hook_snapshot(root: &Path, entry: &AgentRegistryEntry) -> [Option<Vec<u8>>; 3
 }
 
 #[test]
+fn task_home_2141_busy_lock_leaves_thread_to_session_start() {
+    use crate::agent_handle::handles_dir;
+    use crate::status_awaiting::{arm_notice_deadline, notice_hook_session};
+    use fs2::FileExt;
+    use std::time::{Duration, Instant};
+    if crate::test_env::run_path_isolated_test() {
+        return;
+    }
+    for contended in [false, true] {
+        let dir = tempfile::tempdir().unwrap();
+        let root = dir.path();
+        let (mut entry, reservation) = launched(root);
+        entry.mail_wake = Some(MailWake::Off);
+        agent_registry::write_entry(root, &entry).unwrap();
+        let token = reservation.launch_token.as_deref();
+        let _env = crate::test_env::AgentSessionIsolation::apply(&[
+            ("AIDA_AGENT_TYPE", Some("codex")),
+            (crate::agent_handle::LAUNCH_TOKEN_ENV, token),
+        ]);
+        let lock = std::fs::File::open(handles_dir(root).join(".lock")).unwrap();
+        lock.try_lock_exclusive().unwrap();
+        if contended {
+            crate::test_env::write_project_config_fixture(root, "");
+            let payload = serde_json::json!({"session_id": THREAD}).to_string();
+            arm_notice_deadline();
+            let release = std::thread::spawn(move || {
+                std::thread::sleep(Duration::from_millis(300));
+                drop(lock);
+            });
+            notice_hook_session(&payload, Some("SessionStart"), Some(root), |_| {});
+            release.join().unwrap();
+        } else {
+            let before = hook_snapshot(root, &entry);
+            let start = Instant::now();
+            for _ in 0..50 {
+                assert!(bind(root, entry.pid, token, Some(())).is_none());
+                assert_eq!(hook_snapshot(root, &entry), before);
+            }
+            let elapsed = start.elapsed();
+            assert!(elapsed.as_secs() < 5, "50 busy binds took {elapsed:?}");
+            drop(lock);
+            prompt(root, entry.pid);
+        }
+        let stored = on_disk(root, &entry.id);
+        assert_eq!(stored.claude_session_id.as_deref(), Some(THREAD));
+        assert_eq!(stored.mail_wake, entry.mail_wake);
+        if !contended {
+            assert_eq!(stored.name, entry.name);
+        }
+    }
+}
+
+#[test]
 fn task_home_2141_rejects_competing_live_session() {
     let dir = tempfile::tempdir().unwrap();
     let root = dir.path();
