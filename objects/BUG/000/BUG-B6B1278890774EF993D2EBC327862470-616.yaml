@@ -23,7 +23,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T16:20:35.686266103Z
-modified_at: 2026-12-08T08:13:26.419732914Z
+modified_at: 2026-12-08T08:18:17.915299485Z
 req_type: Bug
 tags:
 - night-shift
@@ -1207,6 +1207,27 @@ comments:
   created_at: 2026-12-08T08:13:26.419732914Z
   modified_at: 2026-12-08T08:13:26.419732914Z
   session_id: 01a25499-4671-7913-8d76-503f53c28c2a
+  harness_version: 2.1.339 (Claude Code)
+- id: 01a254bb-6971-7bd3-a26f-8e2d20b1dbd1
+  author: joe
+  content: |
+    PRODUCT COUNT for the ruling of 2026-12-08 01:15 MST on #5435 (BUG-2860 B2), 01:25 MST, iMac, read only. Not an instruction to a lane.
+
+    RESULT: 19 of 157 review folders with a leftover draft qualify under points 1 and 4. All 157 folders hold exactly one draft.
+    - 36 have no matching complete record: 28 sweep_pending, 3 with another summary, 3 without a record of this launch, 2 without a ledger.
+    - 121 match a record as #5435 compares them (114 of 152 at the last count).
+    - Of these, 94 are refusals with at least one deferred finding. The ledger writes such a refusal before it delivers the deferred findings and adds nothing afterwards, so no record there proves the delivery. They stay (point 1).
+    - 8 of the other 27 have a stamp without the field "needs", from a program older than #4652 (2026-11-27). Their SHA-256 differs from today's, so they stay (point 4).
+    - The 19 left: 17 refusals without deferred findings, 2 approvals whose delivery the ledger confirms (sweep_pending false). Each PR title names one spec, and all 19 PRs are merged or closed.
+
+    NOT CHECKED: whether the 94 deliveries can be proven from the specs' comments and follow-ups, and the other conditions for a removal (local commits, live processes, mail). So 19 is an upper limit.
+
+    SIZE: the six folders I measured have about 90 MB each, so 19 are about 1.7 GB. The disk has 660 GB free.
+
+    RECOMMENDATION: close #5435 and keep its branch. The 94 come from the order "record first, then deliver", and a failed delivery leaves the draft. The fix round of #5428 (BUG-2829) works on that delivery for PRs with "(Refs SPEC)". Whether fewer drafts are left behind after it lands can be counted again with the same script.
+  created_at: 2026-12-08T08:18:17.915299485Z
+  modified_at: 2026-12-08T08:18:17.915299485Z
+  session_id: 01a2548d-50f9-7973-863f-6fc52fddc9bb
   harness_version: 2.1.339 (Claude Code)
 history:
 - id: 01a24c2d-cba1-7793-9d60-63807a6b38c8
