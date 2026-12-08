@@ -8,7 +8,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T23:58:44.224207788Z
-modified_at: 2026-12-08T16:19:49.004407416Z
+modified_at: 2026-12-08T17:13:50.267280253Z
 req_type: Bug
 tags:
 - adoption
@@ -941,6 +941,46 @@ comments:
   modified_at: 2026-12-08T14:29:34.997900813Z
   session_id: 01a2560a-3738-7be2-94ee-f73b5e3faf1b
   harness_version: 2.1.339 (Claude Code)
+- id: 01a256a5-b6b2-76f2-9f55-80c249fc0355
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: 1003d5f53c97b364aea79d3a4f00400a37e35df5. Reviewed the
+    integration baseline against origin/main and the pending native diff against
+    HEAD and origin/integration. The native diff has 340 changed lines.
+
+    - AC1: [evidence: behavioral-test] `gate/mandate_gates.rs:317` resolves a full
+      tracking ref and keeps the checked operator layer with the pin.
+      `gate/mandate_drive.rs:1064` uses that same pin for held paths. The regression
+      at `gate/tests/story_1700_drive_mandate_tests.rs:2471` changes both the ref
+      and operator file after pinning.
+    - AC2: [evidence: behavioral-test] The same fixture checks the description,
+      linked-worktree status text and matching JSON provenance against
+      `mandate_gates.rs:63` and `mandate.rs:1551`.
+    - AC3: [evidence: behavioral-test] The linked-worktree check reads the named
+      branch after origin/main is removed. It also covers a project path with a
+      quote by using the assignment from the proposal.
+
+    Deep pass. Config keys are matched as exact UTF-8 path strings. Canonical
+    aliases refuse, and canonicalization errors for unrelated keys are skipped.
+    Git common-dir output loses only its terminating newline. The proposal
+    quotes both strings through TOML and has no authority over ref selection.
+    Missing or invalid refs, an unreadable operator file, and unavailable Git
+    results cannot grant an operation. The protected-path source uses the ref
+    carried with the pin. The branch selector trusts the checked operator file, including HOME and AIDA_HOME selection.
+
+    The pending diff SHA-256 is `340bc31f9106686cd9ef76ac1edb34713d9a33dff708247afa5439fa130241b6`.
+    The latest gate-path and command-registry run passed 79 tests. Formatting,
+    the 375-test ratchet set, seven structural checks, and the regenerated writer
+    inventory also passed. An earlier combined run passed 94 tests. The last
+    inventory finding led to preserving the checked reader and deleting one
+    obsolete status-report cache-writer edge. The final BUG-2841 test run and full
+    fast gate are queued. Independent review follows host publication.
+  created_at: 2026-12-08T17:13:50.267280253Z
+  modified_at: 2026-12-08T17:13:50.267280253Z
+  session_id: 01a25673f89a
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a248ba-eb82-73b3-9dbd-7881168c7545
   author: joe
