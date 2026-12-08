@@ -6,3 +6,5 @@ last_by:
   vendor: claude
 result: done
 note: Seats, lanes and reviews checked in the 13:04 sweep
+due_since: 2026-12-08T21:04:03.293889263Z
+due_reason: every 1h
