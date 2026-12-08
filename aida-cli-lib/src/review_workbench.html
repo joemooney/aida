@@ -1969,6 +1969,12 @@ let app = {
   commentsOpen: {},
   defaultAuthor: "reviewer",
   reviewerName: localStorage.getItem("aida_reviewer_name") || "",
+  dismissGate: (() => {
+    try {
+      const v = localStorage.getItem("aida_dismiss_gate");
+      return ["medium", "high", "off"].includes(v) ? v : "medium";
+    } catch { return "medium"; }
+  })(),
   feedbackPath: null,
   remote: "origin",
   syncRef: "refs/aida/reviews",
@@ -3208,11 +3214,18 @@ function renderDetail() {
   if (dismissToggle && dismissMenu) {
     dismissToggle.addEventListener("click", e => { e.stopPropagation(); dismissMenu.classList.toggle("open"); });
     dismissMenu.querySelectorAll(".dropdown-item[data-reason]").forEach(item => {
-      item.addEventListener("click", () => doDismiss(f.id, item.dataset.reason));
+      item.addEventListener("click", () => {
+        dismissMenu.classList.remove("open");
+        if (dismissRequiresReason(f, app.dismissGate)) {
+          openDismissSignOffModal(f, { mode: (f.mode === "confirmed" && !!f.existing_code) ? "code" : "sarif", presetLabel: item.dataset.reason });
+        } else {
+          doDismiss(f.id, item.dataset.reason);
+        }
+      });
     });
     const ackBtn = document.getElementById("actAckInCode");
     if (ackBtn) {
-      ackBtn.addEventListener("click", () => openAcknowledgeModal(f));
+      ackBtn.addEventListener("click", () => { dismissMenu.classList.remove("open"); openDismissSignOffModal(f, { mode: "code" }); });
     }
   }
 
@@ -3879,7 +3892,15 @@ function renderFilesView() {
     });
   });
   mount.querySelectorAll("[data-inline-dismiss]").forEach(btn => {
-    btn.addEventListener("click", () => doDismiss(Number(btn.dataset.inlineDismiss), "Dismissed from Files Changed view"));
+    btn.addEventListener("click", () => {
+      const id = Number(btn.dataset.inlineDismiss);
+      const finding = (app.findings || []).find(x => x.id === id);
+      if (finding && dismissRequiresReason(finding, app.dismissGate)) {
+        openDismissSignOffModal(finding, { mode: (finding.mode === "confirmed" && !!finding.existing_code) ? "code" : "sarif" });
+      } else {
+        doDismiss(id, "Dismissed from Files Changed view");
+      }
+    });
   });
 }
 
@@ -4953,14 +4974,28 @@ async function doUndo(id) {
   }
 }
 
-async function doDismiss(id, reason) {
+// trace:STORY-b6b1278890774ef993d2ebc327862470-936 | ai:antigravity
+function dismissRequiresReason(finding, gate) {
+  const sev = String((finding && finding.severity) || "").trim().toLowerCase();
+  const g = String(gate || "medium").trim().toLowerCase();
+  if (g === "off") return false;
+  if (g === "high") return sev === "critical" || sev === "high";
+  return sev === "critical" || sev === "high" || sev === "medium";
+}
+
+async function doDismiss(id, reason, rebuttal) {
   app.busy = true;
   try {
-    const res = await apiJson("POST", "/api/dismiss", { id, reason });
+    const payload = { id, reason, gate: app.dismissGate || "medium" };
+    if (rebuttal && rebuttal.verdict && rebuttal.summary) {
+      payload.rebuttal_verdict = rebuttal.verdict;
+      payload.rebuttal_summary = rebuttal.summary;
+    }
+    const res = await apiJson("POST", "/api/dismiss", payload);
     app.editingId = null;
     app.busy = false;
     hydrateState(res.state);
-    showToast(`Dismissed #${id} (${reason})`, { label: "Undo", fn: () => doReopen(id) });
+    showToast(`Dismissed #${id}`, { label: "Undo", fn: () => doReopen(id) });
   } catch (err) {
     app.busy = false;
     renderAll();
@@ -4990,63 +5025,184 @@ function commentPrefixForPath(path) {
   return "//";
 }
 
+// trace:STORY-b6b1278890774ef993d2ebc327862470-936 | ai:antigravity
 function openAcknowledgeModal(f) {
+  openDismissSignOffModal(f, { mode: "code" });
+}
+
+// trace:STORY-b6b1278890774ef993d2ebc327862470-936 | ai:antigravity
+function openDismissSignOffModal(f, opts) {
+  const o = opts || {};
+  const canCode = f.mode === "confirmed" && !!f.existing_code && !!f.path;
+  let mode = (o.mode === "code" && canCode) ? "code" : (o.mode === "sarif" ? "sarif" : (canCode ? "code" : "sarif"));
   const prefix = commentPrefixForPath(f.path);
   const shownRun = app.sarifPath;
+  const shownGen = app.reportGen;
   const cat = (f.category || "bug").toLowerCase().replace(/^aida\/(review\/)?/, "");
   const ackLang = detectLang(f.path);
   const previewLine = r => `${prefix} aida-review:allow(${cat}) -- ${(r || "").trim() || "<explain why this is safe>"}`;
+  let rebuttal = null;
+  let rebutBusy = false;
+  let rebutGen = 0;
+
+  const isReasonRequired = () => mode === "code" || dismissRequiresReason(f, app.dismissGate);
+  const sevCls = ["critical", "high", "medium", "low"].includes(f.severity) ? f.severity : "medium";
+  const presetTag = o.presetLabel ? `<span class="meta-tag">${escapeHtml(o.presetLabel)}</span>` : "";
+
   openModal(
-    `Acknowledge #${f.id} in Code (${f.path}:${f.start_line || 1})`,
-    `<p style="margin:0 0 10px;color:var(--text-secondary);font-size:12.6px;">
-       Inserts a deliberate, auditable waiver comment directly above line <code>${f.start_line || 1}</code>
-       (analogous to Rust's <code>// SAFETY:</code>). Future reviews honor this once merged to base,
-       and <code>aida review waivers</code> includes it in the repo waiver register.
-     </p>
-     <label style="display:block;font-size:12px;font-weight:600;margin-bottom:6px;">Why is this safe to ignore? (required)</label>
-     <input class="qa-input" id="ackReasonInput" style="width:100%;margin-bottom:12px;" maxlength="400" placeholder="e.g. seats is validated >= 1 at CreateInvoiceRequest::validate()" />
-     <div style="font-size:11.5px;font-weight:600;color:var(--text-muted);margin-bottom:6px;">Comment preview:</div>
-     <pre class="code-export" id="ackPreview" style="padding:10px 12px;">${highlightCode(previewLine(""), ackLang)}</pre>`,
-    `<button class="btn" id="mCancelAck">Cancel</button>
-     <button class="btn btn-primary" id="mSubmitAck" disabled>Insert Waiver Comment</button>`
+    `Dismiss & Sign-Off #${f.id} (${f.path}:${f.start_line || 1})`,
+    `<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:10px;">
+       <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+         <span class="sev-pill ${sevCls}">${escapeHtml(f.severity || "medium")}</span>
+         <span class="meta-tag">${escapeHtml(cat)}</span>
+         ${presetTag}
+       </div>
+       <label style="font-size:11.5px;color:var(--text-muted);display:inline-flex;align-items:center;gap:5px;">
+         Require rationale:
+         <select id="dismissGateSelect" style="font-size:11.5px;padding:2px 6px;border-radius:6px;border:1px solid var(--border);background:var(--bg-surface-2);color:var(--text-primary);">
+           <option value="medium" ${app.dismissGate === "medium" ? "selected" : ""}>Medium+</option>
+           <option value="high" ${app.dismissGate === "high" ? "selected" : ""}>High+</option>
+           <option value="off" ${app.dismissGate === "off" ? "selected" : ""}>Off</option>
+         </select>
+       </label>
+     </div>
+     <div style="display:flex;gap:12px;flex-wrap:wrap;margin-bottom:10px;font-size:12.4px;">
+       ${canCode ? `<label style="display:inline-flex;align-items:center;gap:5px;cursor:pointer;"><input type="radio" name="dismissMode" value="code" ${mode === "code" ? "checked" : ""} /> <strong>In code</strong> (<code>aida-review:allow</code> comment)</label>` : ""}
+       <label style="display:inline-flex;align-items:center;gap:5px;cursor:pointer;"><input type="radio" name="dismissMode" value="sarif" ${mode === "sarif" ? "checked" : ""} /> <strong>SARIF only</strong> (dismiss in report)</label>
+     </div>
+     <label id="dismissReasonLabel" style="display:block;font-size:12px;font-weight:600;margin-bottom:6px;"></label>
+     <textarea class="qa-input" id="dismissReasonInput" rows="3" style="width:100%;margin-bottom:8px;resize:vertical;" placeholder="Explain why this finding is safe to ignore or not applicable…"></textarea>
+     <div id="dismissCodePreviewWrap" style="margin-bottom:10px;${mode === "code" ? "" : "display:none;"}">
+       <div style="font-size:11.5px;font-weight:600;color:var(--text-muted);margin-bottom:4px;">In-code comment preview (inserted above L${f.start_line || 1}):</div>
+       <pre class="code-export" id="ackPreview" style="padding:8px 10px;">${highlightCode(previewLine(""), ackLang)}</pre>
+     </div>
+     <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px;">
+       <button class="btn" id="btnRebutDismiss" type="button" disabled>✦ Ask AI to rebut (optional)</button>
+       <span id="dismissCharCount" style="font-size:11px;color:var(--text-muted);"></span>
+     </div>
+     <div id="dismissRebutMount"></div>`,
+    `<button class="btn" id="mCancelDismiss">Cancel</button>
+     <button class="btn btn-primary" id="mSubmitDismiss"></button>`
   );
-  const inp = document.getElementById("ackReasonInput");
+
+  const inp = document.getElementById("dismissReasonInput");
+  const prevWrap = document.getElementById("dismissCodePreviewWrap");
   const prev = document.getElementById("ackPreview");
-  const submit = document.getElementById("mSubmitAck");
-  document.getElementById("mCancelAck").addEventListener("click", closeModal);
-  inp.addEventListener("input", () => {
-    prev.innerHTML = highlightCode(previewLine(inp.value), ackLang);
-    submit.disabled = !inp.value.trim();
+  const lbl = document.getElementById("dismissReasonLabel");
+  const cnt = document.getElementById("dismissCharCount");
+  const rebutBtn = document.getElementById("btnRebutDismiss");
+  const rebutMount = document.getElementById("dismissRebutMount");
+  const gateSel = document.getElementById("dismissGateSelect");
+  const submit = document.getElementById("mSubmitDismiss");
+
+  function syncUi() {
+    const maxLen = mode === "code" ? 400 : 1000;
+    inp.maxLength = maxLen;
+    const raw = inp.value || "";
+    const trimmed = raw.trim();
+    const req = isReasonRequired();
+    lbl.textContent = req
+      ? `Explanation required for ${mode === "code" ? "in-code waiver" : `${f.severity || "this"} finding`}:`
+      : "Explanation (optional):";
+    cnt.textContent = `${raw.length} / ${maxLen}`;
+    prevWrap.style.display = mode === "code" ? "" : "none";
+    if (mode === "code") prev.innerHTML = highlightCode(previewLine(raw), ackLang);
+    rebutBtn.disabled = rebutBusy || !trimmed;
+    rebutBtn.textContent = rebutBusy ? "Checking with AI…" : "✦ Ask AI to rebut (optional)";
+    submit.textContent = mode === "code" ? "Sign Off & Insert Waiver" : "Sign Off & Dismiss";
+    submit.disabled = (req && !trimmed) || raw.length > maxLen;
+  }
+
+  function renderRebuttal() {
+    if (!rebuttal) { rebutMount.innerHTML = ""; return; }
+    const isConcede = rebuttal.verdict === "concede";
+    const bg = isConcede ? "rgba(34, 197, 94, 0.12)" : "rgba(245, 158, 11, 0.14)";
+    const clr = isConcede ? "var(--ok)" : "var(--med)";
+    const title = isConcede ? "✓ AI concedes" : "⚠ AI pushes back";
+    rebutMount.innerHTML = `<div style="margin-top:8px;padding:10px 12px;border-radius:8px;border:1px solid ${clr};background:${bg};font-size:12.4px;">
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:4px;">
+        <strong style="color:${clr};">${title}</strong>
+        <span style="font-size:11px;color:var(--text-muted);">Advisory only — you retain final sign-off</span>
+      </div>
+      <div style="color:var(--text-primary);line-height:1.45;">${escapeHtml(rebuttal.summary || "")}</div>
+    </div>`;
+  }
+
+  document.getElementById("mCancelDismiss").addEventListener("click", () => { rebutGen += 1; closeModal(); });
+  document.querySelectorAll('input[name="dismissMode"]').forEach(r => {
+    r.addEventListener("change", () => { mode = r.value === "code" && canCode ? "code" : "sarif"; syncUi(); });
   });
-  submit.addEventListener("click", async () => {
+  gateSel.addEventListener("change", () => {
+    app.dismissGate = ["medium", "high", "off"].includes(gateSel.value) ? gateSel.value : "medium";
+    try { localStorage.setItem("aida_dismiss_gate", app.dismissGate); } catch {}
+    syncUi();
+  });
+  inp.addEventListener("input", () => { rebutGen += 1; rebutBusy = false; rebuttal = null; renderRebuttal(); syncUi(); });
+
+  rebutBtn.addEventListener("click", async () => {
     const reason = inp.value.trim();
-    if (!reason) return;
+    if (!reason || rebutBusy) return;
+    const seq = ++rebutGen;
+    rebutBusy = true;
+    rebutMount.innerHTML = `<div style="margin-top:8px;font-size:12px;color:var(--text-muted);"><span class="spinner" style="margin-right:6px;"></span>Asking AI to evaluate your rationale…</div>`;
+    syncUi();
+    try {
+      const q = app.sarifPath ? `?report=${encodeURIComponent(app.sarifPath)}` : "";
+      const res = await apiJson("POST", `/api/rebut-dismiss${q}`, { id: f.id, reason });
+      if (seq !== rebutGen || app.sarifPath !== shownRun || app.reportGen !== shownGen) return;
+      rebuttal = { verdict: res.verdict === "concede" ? "concede" : "pushback", summary: res.summary || "" };
+      rebutBusy = false;
+      renderRebuttal();
+      syncUi();
+    } catch (err) {
+      if (seq !== rebutGen || app.sarifPath !== shownRun || app.reportGen !== shownGen) return;
+      rebutBusy = false;
+      rebutMount.innerHTML = `<div style="margin-top:8px;font-size:12px;color:var(--crit);">AI rebuttal unavailable (${escapeHtml(err.message)}) — you may still sign off.</div>`;
+      syncUi();
+    }
+  });
+
+  submit.addEventListener("click", async () => {
+    const raw = inp.value.trim();
+    if (isReasonRequired() && !raw) return;
+    const finalReason = raw || o.presetLabel || "";
+    const chosenRebuttal = rebuttal;
     closeModal();
-    // The server looks up the bare ID in its current run, so refuse unless this
-    // is still the finding the dialog names. trace:STORY-HOME-916 | ai:claude
+    // Refuse if the active report or finding changed while the dialog was open. trace:STORY-HOME-916 | ai:claude
     const now = app.findings.find(x => x.id === f.id);
-    if (app.busy || app.sarifPath !== shownRun || !now || now.fingerprint !== f.fingerprint) {
-      showToast("Nothing was waived: the review changed or is busy. Open the finding again.", null, true);
+    if (app.busy || app.sarifPath !== shownRun || app.reportGen !== shownGen || !now || now.fingerprint !== f.fingerprint) {
+      showToast("Nothing was dismissed: the review changed or is busy. Open the finding again.", null, true);
       return;
     }
-    app.busy = true;
-    try {
-      const res = await apiJson("POST", "/api/acknowledge", { id: f.id, reason });
-      app.editingId = null;
-      app.busy = false;
-      hydrateState(res.state);
-      let msg = `Inserted aida-review:allow(${cat}) in ${f.path}`;
-      if (res.shifted && res.shifted.length > 0) {
-        const s = res.shifted[0];
-        msg += ` · Auto-reanchored #${s.id} (+${s.delta}L → L${s.start_line})`;
+    if (mode === "code") {
+      app.busy = true;
+      try {
+        const payload = { id: f.id, reason: raw };
+        if (chosenRebuttal && chosenRebuttal.verdict && chosenRebuttal.summary) {
+          payload.rebuttal_verdict = chosenRebuttal.verdict;
+          payload.rebuttal_summary = chosenRebuttal.summary;
+        }
+        const res = await apiJson("POST", "/api/acknowledge", payload);
+        app.editingId = null;
+        app.busy = false;
+        hydrateState(res.state);
+        let msg = `Inserted aida-review:allow(${cat}) in ${f.path}`;
+        if (res.shifted && res.shifted.length > 0) {
+          const s = res.shifted[0];
+          msg += ` · Auto-reanchored #${s.id} (+${s.delta}L → L${s.start_line})`;
+        }
+        showToast(msg, { label: "Undo", fn: () => doUndo(f.id) });
+      } catch (err) {
+        app.busy = false;
+        renderAll();
+        showToast(`Acknowledge failed: ${err.message}`, null, true);
       }
-      showToast(msg, { label: "Undo", fn: () => doUndo(f.id) });
-    } catch (err) {
-      app.busy = false;
-      renderAll();
-      showToast(`Acknowledge failed: ${err.message}`, null, true);
+    } else {
+      await doDismiss(f.id, finalReason, chosenRebuttal);
     }
   });
+
+  syncUi();
   setTimeout(() => inp.focus(), 30);
 }
 

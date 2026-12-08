@@ -2836,7 +2836,12 @@ impl WorkbenchState {
         Ok(shifted)
     }
 
-    fn acknowledge_in_code(&mut self, id: usize, reason: String) -> Result<Vec<ReanchoredShift>> {
+    fn acknowledge_in_code(
+        &mut self,
+        id: usize,
+        reason: String,
+        rebuttal: Option<DismissRebuttal>,
+    ) -> Result<Vec<ReanchoredShift>> {
         let clean_reason = reason.trim();
         anyhow::ensure!(!clean_reason.is_empty(), "waiver rationale cannot be empty");
         anyhow::ensure!(
@@ -2893,7 +2898,12 @@ impl WorkbenchState {
             f.start_line = span.start_line + 1;
             f.end_line = span.end_line + 1;
             f.status = "acknowledged".to_string();
-            f.dismiss_reason = Some(comment_line.trim().to_string());
+            let mut note = comment_line.trim().to_string();
+            if let Some(reb) = rebuttal.and_then(|r| format_rebuttal_suffix(&r)) {
+                note.push(' ');
+                note.push_str(&reb);
+            }
+            f.dismiss_reason = Some(note);
             f.ack_comment_line = Some(comment_line);
             f.applied_snapshot = Some(AppliedSnapshot {
                 start_line: span.start_line,
@@ -2907,25 +2917,103 @@ impl WorkbenchState {
         Ok(shifted)
     }
 
-    fn dismiss(&mut self, id: usize, reason: String) -> Result<()> {
-        let f = self
+    // trace:STORY-b6b1278890774ef993d2ebc327862470-936 | ai:antigravity
+    fn dismiss(
+        &mut self,
+        id: usize,
+        reason: String,
+        gate: &str,
+        rebuttal: Option<DismissRebuttal>,
+    ) -> std::result::Result<(), (&'static str, String)> {
+        let idx = self
             .findings
-            .iter_mut()
-            .find(|f| f.id == id)
-            .context("finding not found")?;
-        anyhow::ensure!(
-            f.status != "applied",
-            "undo applied fix before dismissing finding #{id}"
-        );
+            .iter()
+            .position(|f| f.id == id)
+            .ok_or(("422 Unprocessable Entity", "finding not found".to_string()))?;
+        if self.findings[idx].status == "applied" {
+            return Err((
+                "422 Unprocessable Entity",
+                format!("undo applied fix before dismissing finding #{id}"),
+            ));
+        }
         let clean = reason.trim();
-        f.status = "dismissed".to_string();
-        f.dismiss_reason = Some(if clean.is_empty() {
+        if clean.chars().count() > 1000 {
+            return Err((
+                "400 Bad Request",
+                "dismiss rationale exceeds 1000 character limit".to_string(),
+            ));
+        }
+        let sev = self.findings[idx].severity.clone();
+        let required = requires_dismiss_reason(&sev, gate)
+            .map_err(|e| ("400 Bad Request", format!("{e:#}")))?;
+        if required && clean.is_empty() {
+            return Err((
+                "400 Bad Request",
+                format!("dismissing a {sev} finding requires a written explanation"),
+            ));
+        }
+        let mut note = if clean.is_empty() {
             "Dismissed in AIDA Review Workbench".to_string()
         } else {
             clean.to_string()
-        });
-        self.auto_save_sarif_if_configured()?;
+        };
+        if let Some(reb) = rebuttal.and_then(|r| format_rebuttal_suffix(&r)) {
+            note.push(' ');
+            note.push_str(&reb);
+        }
+        self.findings[idx].status = "dismissed".to_string();
+        self.findings[idx].dismiss_reason = Some(note);
+        self.auto_save_sarif_if_configured()
+            .map_err(|e| ("500 Internal Server Error", format!("{e:#}")))?;
         Ok(())
+    }
+
+    /// Run one bounded, zero-tool confined AI check on a human engineer's dismissal rationale.
+    /// Advisory only: returns `concede` or `pushback` without mutating state or blocking sign-off.
+    // trace:STORY-b6b1278890774ef993d2ebc327862470-936 | ai:antigravity
+    fn rebut_dismiss(
+        &self,
+        id: usize,
+        reason: String,
+    ) -> std::result::Result<DismissRebuttal, (&'static str, String)> {
+        let clean = reason.trim();
+        if clean.is_empty() {
+            return Err((
+                "400 Bad Request",
+                "provide a dismissal explanation before asking AI to rebut".to_string(),
+            ));
+        }
+        if clean.chars().count() > 1000 {
+            return Err((
+                "400 Bad Request",
+                "dismiss rationale exceeds 1000 character limit".to_string(),
+            ));
+        }
+        let f = self
+            .findings
+            .iter()
+            .find(|f| f.id == id)
+            .ok_or(("422 Unprocessable Entity", "finding not found".to_string()))?;
+        let content = self
+            .read_pinned_file(&f.path)
+            .map_err(|e| ("422 Unprocessable Entity", format!("{e:#}")))?
+            .or(self
+                .read_working_file(&f.path)
+                .map_err(|e| ("422 Unprocessable Entity", format!("{e:#}")))?)
+            .ok_or_else(|| {
+                (
+                    "422 Unprocessable Entity",
+                    format!(
+                        "target file `{}` is excluded or unavailable at `{}`",
+                        f.path, self.git_ref
+                    ),
+                )
+            })?;
+        let prompt = build_dismiss_rebuttal_prompt(f, &content, clean);
+        let raw = self
+            .run_confined_explain_prompt(&prompt)
+            .map_err(|e| ("422 Unprocessable Entity", format!("{e:#}")))?;
+        Ok(parse_dismiss_rebuttal_response(&raw))
     }
 
     fn reopen(&mut self, id: usize) -> Result<()> {
@@ -4064,6 +4152,118 @@ fn parse_explanation_json(raw: &str) -> FindingExplanation {
     }
 }
 
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+struct DismissRebuttal {
+    verdict: String, // "concede" | "pushback"
+    summary: String,
+}
+
+// trace:STORY-b6b1278890774ef993d2ebc327862470-936 | ai:antigravity
+fn requires_dismiss_reason(severity: &str, gate: &str) -> Result<bool> {
+    let sev = severity.trim().to_ascii_lowercase();
+    match gate.trim().to_ascii_lowercase().as_str() {
+        "" | "medium" => Ok(matches!(sev.as_str(), "critical" | "high" | "medium")),
+        "high" => Ok(matches!(sev.as_str(), "critical" | "high")),
+        "off" => Ok(false),
+        other => {
+            anyhow::bail!("invalid dismiss severity gate `{other}` (expected medium, high, or off)")
+        }
+    }
+}
+
+fn format_rebuttal_suffix(reb: &DismissRebuttal) -> Option<String> {
+    let verdict = match reb.verdict.trim().to_ascii_lowercase().as_str() {
+        "concede" => "concede",
+        "pushback" => "pushback",
+        _ => return None,
+    };
+    let clean: String = reb
+        .summary
+        .split_whitespace()
+        .collect::<Vec<_>>()
+        .join(" ")
+        .chars()
+        .take(600)
+        .collect();
+    if clean.is_empty() {
+        None
+    } else {
+        Some(format!("[AI rebuttal ({verdict}): {clean}]"))
+    }
+}
+
+fn build_dismiss_rebuttal_prompt(f: &UiFinding, file_content: &str, reason: &str) -> String {
+    let mut p = String::from(
+        "A human engineer is deciding whether to dismiss the code-review finding below and gave \
+         a written rationale. Evaluate ONLY the rationale against the numbered code context. \
+         Be concise, honest, and never lecture — the human engineer has final sign-off authority.\n\
+         Reply with JSON ONLY matching this exact schema:\n\
+         {\"verdict\":\"concede\"|\"pushback\",\"summary\":\"1-3 concise sentences citing lines if relevant\"}\n\
+         Use \"concede\" if the rationale satisfactorily addresses or invalidates the finding; \
+         use \"pushback\" if concrete risk remains that the rationale did not address.\n\n",
+    );
+    p.push_str(&format!(
+        "## Finding\n- Severity: {}\n- Category: {}\n- Location: `{}` L{}-L{}\n- Message: {}\n",
+        f.severity, f.category, f.path, f.start_line, f.end_line, f.message
+    ));
+    p.push_str(&format!(
+        "\n## Engineer's Dismissal Rationale\n{}\n",
+        reason.trim()
+    ));
+    p.push_str("\n## Numbered File Context\n```\n");
+    p.push_str(&render_numbered_context(
+        file_content,
+        f.start_line,
+        f.end_line,
+    ));
+    p.push_str("```\n");
+    p
+}
+
+fn parse_dismiss_rebuttal_response(raw: &str) -> DismissRebuttal {
+    let cleaned = strip_code_fences(raw);
+    let candidate = if let (Some(s), Some(e)) = (cleaned.find('{'), cleaned.rfind('}')) {
+        if s < e {
+            &cleaned[s..=e]
+        } else {
+            cleaned
+        }
+    } else {
+        cleaned
+    };
+    if let Ok(val) = serde_json::from_str::<serde_json::Value>(candidate) {
+        let v_raw = val.get("verdict").and_then(|v| v.as_str()).unwrap_or("");
+        let verdict = if v_raw.trim().eq_ignore_ascii_case("concede") {
+            "concede"
+        } else {
+            "pushback"
+        };
+        let summary: String = val
+            .get("summary")
+            .and_then(|v| v.as_str())
+            .unwrap_or("")
+            .trim()
+            .chars()
+            .take(600)
+            .collect();
+        if !summary.is_empty() {
+            return DismissRebuttal {
+                verdict: verdict.to_string(),
+                summary,
+            };
+        }
+    }
+    let fallback: String = cleaned.trim().chars().take(600).collect();
+    DismissRebuttal {
+        verdict: "pushback".to_string(),
+        summary: if fallback.is_empty() {
+            "AI returned an empty response; you may still sign off.".to_string()
+        } else {
+            fallback
+        },
+    }
+}
+
 fn clean_followup_answer(raw: &str) -> String {
     let trimmed = raw.trim();
     if let Ok(val) = serde_json::from_str::<serde_json::Value>(trimmed) {
@@ -4202,6 +4402,7 @@ fn serve_workbench_concurrent(
                                 | "/api/pr-file-diff"
                                 | "/api/line-comments"
                                 | "/api/line-comment"
+                                | "/api/rebut-dismiss"
                         ) {
                             let mut copy = WorkbenchState::clone(&guard);
                             drop(guard);
@@ -5103,6 +5304,10 @@ fn handle_parsed_request(
             struct Req {
                 id: usize,
                 reason: String,
+                #[serde(default)]
+                rebuttal_verdict: Option<String>,
+                #[serde(default)]
+                rebuttal_summary: Option<String>,
             }
             let parsed: Req = match serde_json::from_slice(&req.body) {
                 Ok(v) => v,
@@ -5111,7 +5316,11 @@ fn handle_parsed_request(
                     return;
                 }
             };
-            match state.acknowledge_in_code(parsed.id, parsed.reason) {
+            let rebuttal = parsed
+                .rebuttal_verdict
+                .zip(parsed.rebuttal_summary)
+                .map(|(verdict, summary)| DismissRebuttal { verdict, summary });
+            match state.acknowledge_in_code(parsed.id, parsed.reason, rebuttal) {
                 Ok(shifted) => send_json(
                     stream,
                     "200 OK",
@@ -5129,6 +5338,12 @@ fn handle_parsed_request(
                 id: usize,
                 #[serde(default)]
                 reason: String,
+                #[serde(default)]
+                gate: Option<String>,
+                #[serde(default)]
+                rebuttal_verdict: Option<String>,
+                #[serde(default)]
+                rebuttal_summary: Option<String>,
             }
             let parsed: Req = match serde_json::from_slice(&req.body) {
                 Ok(v) => v,
@@ -5137,13 +5352,39 @@ fn handle_parsed_request(
                     return;
                 }
             };
-            match state.dismiss(parsed.id, parsed.reason) {
+            let gate = parsed.gate.as_deref().unwrap_or("medium");
+            let rebuttal = parsed
+                .rebuttal_verdict
+                .zip(parsed.rebuttal_summary)
+                .map(|(verdict, summary)| DismissRebuttal { verdict, summary });
+            match state.dismiss(parsed.id, parsed.reason, gate, rebuttal) {
                 Ok(()) => send_json(
                     stream,
                     "200 OK",
                     &serde_json::json!({ "state": state.snapshot() }),
                 ),
-                Err(e) => send_error_json(stream, "422 Unprocessable Entity", &format!("{e:#}")),
+                Err((status, msg)) => send_error_json(stream, status, &msg),
+            }
+        }
+        ("POST", "/api/rebut-dismiss") => {
+            #[derive(Deserialize)]
+            struct Req {
+                id: usize,
+                reason: String,
+            }
+            let parsed: Req = match serde_json::from_slice(&req.body) {
+                Ok(v) => v,
+                Err(e) => {
+                    send_error_json(stream, "400 Bad Request", &format!("invalid JSON: {e}"));
+                    return;
+                }
+            };
+            match state.rebut_dismiss(parsed.id, parsed.reason) {
+                Ok(reb) => match serde_json::to_value(&reb) {
+                    Ok(val) => send_json(stream, "200 OK", &val),
+                    Err(e) => send_error_json(stream, "500 Internal Server Error", &e.to_string()),
+                },
+                Err((status, msg)) => send_error_json(stream, status, &msg),
             }
         }
         ("POST", "/api/reopen") => {
@@ -7509,5 +7750,165 @@ pub fn discount(price: u64, off: u64) -> u64 {
             )
             .unwrap_err();
         assert_eq!(fc_st, "422 Unprocessable Entity", "{fc_msg}");
+    }
+
+    // trace:STORY-b6b1278890774ef993d2ebc327862470-936 | ai:antigravity
+    #[test]
+    fn story_home936_dismiss_severity_gate_rebuttal_exclusions_and_signoff() {
+        use std::fs;
+        assert!(requires_dismiss_reason("high", "medium").unwrap());
+        assert!(requires_dismiss_reason("medium", "medium").unwrap());
+        assert!(!requires_dismiss_reason("low", "medium").unwrap());
+        assert!(!requires_dismiss_reason("medium", "high").unwrap());
+        assert!(requires_dismiss_reason("critical", "high").unwrap());
+        assert!(!requires_dismiss_reason("critical", "off").unwrap());
+        assert!(requires_dismiss_reason("high", "bogus").is_err());
+
+        let r1 = parse_dismiss_rebuttal_response(
+            "```json\n{\"verdict\":\"concede\",\"summary\":\"Caller validates non-zero.\"}\n```",
+        );
+        assert_eq!(r1.verdict, "concede");
+        assert!(r1.summary.contains("Caller validates"));
+        let r2 = parse_dismiss_rebuttal_response("Plain prose warning about edge case");
+        assert_eq!(r2.verdict, "pushback");
+        assert!(r2.summary.contains("Plain prose"));
+
+        let tmp = tempfile::tempdir().unwrap();
+        let repo = tmp.path().join("repo");
+        fs::create_dir_all(repo.join("src")).unwrap();
+        fs::create_dir_all(repo.join(".aida/reviews")).unwrap();
+        let g = |a: &[&str]| {
+            let st = std::process::Command::new("git")
+                .current_dir(&repo)
+                .args(["-c", "maintenance.auto=false", "-c", "gc.auto=0"])
+                .args(a)
+                .status()
+                .unwrap();
+            assert!(st.success(), "git {a:?}");
+        };
+        g(&["init", "-b", "main", "-q"]);
+        fs::write(
+            repo.join(".aida/review-rules.toml"),
+            "exclude = [\"src/secret.rs\"]\n",
+        )
+        .unwrap();
+        fs::write(
+            repo.join("src/app.rs"),
+            "pub fn run(x: i32) -> i32 {\n    x + 1\n}\n",
+        )
+        .unwrap();
+        fs::write(repo.join("src/secret.rs"), "const KEY: &str = \"top\";\n").unwrap();
+        g(&["add", "-A"]);
+        crate::test_git::commit_fixture(&repo);
+
+        let sarif = serde_json::json!({
+            "version": "2.1.0",
+            "runs": [{
+                "results": [
+                    {
+                        "ruleId": "aida/review/bug", "level": "error",
+                        "message": {"text": "Overflow possible"},
+                        "locations": [{"physicalLocation": {"artifactLocation": {"uri": "src/app.rs"}, "region": {"startLine": 2, "endLine": 2, "snippet": {"text": "    x + 1"}}}}],
+                        "properties": {"severity": "high", "category": "bug"}
+                    },
+                    {
+                        "ruleId": "aida/review/perf", "level": "warning",
+                        "message": {"text": "Medium concern"},
+                        "locations": [{"physicalLocation": {"artifactLocation": {"uri": "src/app.rs"}, "region": {"startLine": 2, "endLine": 2, "snippet": {"text": "    x + 1"}}}}],
+                        "properties": {"severity": "medium", "category": "perf"}
+                    },
+                    {
+                        "ruleId": "aida/review/style", "level": "note",
+                        "message": {"text": "Low nit"},
+                        "locations": [{"physicalLocation": {"artifactLocation": {"uri": "src/app.rs"}, "region": {"startLine": 1, "endLine": 1}}}],
+                        "properties": {"severity": "low", "category": "style"}
+                    }
+                ]
+            }]
+        });
+        fs::write(repo.join(".aida/reviews/run.sarif"), sarif.to_string()).unwrap();
+        let _guard = crate::test_env::AmbientGuard::hermetic_and(&repo, None, &[]);
+        let args = ReviewUiArgs {
+            out: Some(PathBuf::from("out.sarif")),
+            ..Default::default()
+        };
+        let mut st = WorkbenchState::load(&args).unwrap();
+
+        // Blank rationale refused with 400 on high & medium under default medium gate; low allowed.
+        assert_eq!(
+            st.dismiss(1, "   ".into(), "medium", None).unwrap_err().0,
+            "400 Bad Request"
+        );
+        assert_eq!(
+            st.dismiss(2, "".into(), "medium", None).unwrap_err().0,
+            "400 Bad Request"
+        );
+        assert!(st.dismiss(3, "".into(), "medium", None).is_ok());
+
+        // Under "high" gate, medium allows blank; invalid gate refuses with 400.
+        assert_eq!(
+            st.dismiss(1, "ok".into(), "invalid", None).unwrap_err().0,
+            "400 Bad Request"
+        );
+        assert!(st.dismiss(2, "".into(), "high", None).is_ok());
+        st.reopen(2).unwrap();
+
+        // Rebuttal refuses blank reason (400) and refuses excluded files (422) before spawning runner.
+        assert_eq!(
+            st.rebut_dismiss(1, "  ".into()).unwrap_err().0,
+            "400 Bad Request"
+        );
+        st.findings[0].path = "src/secret.rs".into();
+        assert_eq!(
+            st.rebut_dismiss(1, "safe because caller checks".into())
+                .unwrap_err()
+                .0,
+            "422 Unprocessable Entity"
+        );
+        st.findings[0].path = "src/app.rs".into();
+
+        // Human sign-off succeeds even when AI pushed back, and persists rebuttal in SARIF.
+        let pb = DismissRebuttal {
+            verdict: "pushback".into(),
+            summary: "u32 max still wraps".into(),
+        };
+        st.dismiss(
+            1,
+            "Inputs bounded < 100 by parser".into(),
+            "medium",
+            Some(pb),
+        )
+        .unwrap();
+        let saved: serde_json::Value =
+            serde_json::from_str(&fs::read_to_string(repo.join("out.sarif")).unwrap()).unwrap();
+        let just = saved["runs"][0]["results"][0]["suppressions"][0]["justification"]
+            .as_str()
+            .unwrap();
+        assert!(
+            just.contains("Inputs bounded < 100 by parser")
+                && just.contains("[AI rebuttal (pushback): u32 max still wraps]")
+        );
+
+        // Unified in-code waiver inserts clean code comment while preserving rebuttal in SARIF.
+        let conc = DismissRebuttal {
+            verdict: "concede".into(),
+            summary: "Valid invariant".into(),
+        };
+        st.acknowledge_in_code(2, "Hot path verified".into(), Some(conc))
+            .unwrap();
+        let src = fs::read_to_string(repo.join("src/app.rs")).unwrap();
+        assert!(
+            src.contains("aida-review:allow(perf) -- Hot path verified")
+                && !src.contains("AI rebuttal")
+        );
+        let saved2: serde_json::Value =
+            serde_json::from_str(&fs::read_to_string(repo.join("out.sarif")).unwrap()).unwrap();
+        let just2 = saved2["runs"][0]["results"][1]["suppressions"][0]["justification"]
+            .as_str()
+            .unwrap();
+        assert!(
+            just2.contains("aida-review:allow(perf)")
+                && just2.contains("[AI rebuttal (concede): Valid invariant]")
+        );
     }
 }
