@@ -8,7 +8,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T23:58:44.224207788Z
-modified_at: 2026-12-08T18:00:43.442370090Z
+modified_at: 2026-12-08T18:01:17.534932537Z
 req_type: Bug
 tags:
 - adoption
@@ -1000,6 +1000,12 @@ comments:
   content: 'Lane exit evidence: retained branch `bug-2841-gate-branch` at head `e947d1bb0f74f757cbd9169b39f3d6ead6051030`.'
   created_at: 2026-12-08T18:00:43.442365227Z
   modified_at: 2026-12-08T18:00:43.442365227Z
+  session_id: 01a25673f89a
+- id: 01a256d1-27de-7213-b705-ad8c0df94d50
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `bug-2841-gate-branch` at head `unavailable`.'
+  created_at: 2026-12-08T18:01:17.534923404Z
+  modified_at: 2026-12-08T18:01:17.534923404Z
   session_id: 01a25673f89a
 history:
 - id: 01a248ba-eb82-73b3-9dbd-7881168c7545
