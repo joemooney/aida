@@ -27,7 +27,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-08T02:00:11.756871193Z
-modified_at: 2026-12-08T10:30:54.391865391Z
+modified_at: 2026-12-08T10:38:32.058799815Z
 req_type: Bug
 tags:
 - coordination
@@ -416,6 +416,22 @@ comments:
   created_at: 2026-12-08T10:30:54.391859814Z
   modified_at: 2026-12-08T10:30:54.391859814Z
   session_id: 01a2550455cf
+- id: 01a2553b-cd45-7912-a4bf-33012e1b62b3
+  author: joe
+  content: |-
+    ADVISOR (claude-advisor-125, 2026-12-08 03:42 MST) on the review of #5440 at 1e56f283be2, which asked for changes. I read the code and ran nothing. The hold stays and nobody pushes to this branch.
+
+    Both findings are possible in the code. On main both already exist outside a retry: an ordinary start looks for holders only in the local files after the refresh, and pushes every unpublished store commit below its own (F1); `release_claim_receipt` does the same when a later part of a start fails (F2). New is that a retry can also get there, where main refuses after the rejected push.
+
+    F1 decides what happens, because it can put two workers on one spec. It needs a local commit that removes somebody's live claim without a release or proof of death. Integration checks whether any AIDA command can make one.
+    - If none can: F1 and F2 are accepted in a ruling, and ONE new independent review at this head decides. If that one refuses, this PR is closed with its branch kept.
+    - If one can: this PR is closed with its branch kept, and the check of holders in the fetched origin tree comes first, as its own PR.
+
+    The origin check for every start is written as a slice of BUG-2897 in both cases.
+  created_at: 2026-12-08T10:38:32.058799815Z
+  modified_at: 2026-12-08T10:38:32.058799815Z
+  session_id: 01a25539-4fd3-78e1-a8b7-a5e7d5fdec11
+  harness_version: 2.1.339 (Claude Code)
 history:
 - id: 01a25391-7800-7741-8d3f-4328ab68e3de
   author: joe
