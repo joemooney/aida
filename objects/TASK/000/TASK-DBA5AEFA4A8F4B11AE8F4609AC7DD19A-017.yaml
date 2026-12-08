@@ -22,7 +22,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T21:57:48.006192240Z
-modified_at: 2026-12-08T08:39:14.556741556Z
+modified_at: 2026-12-08T09:26:17.011164509Z
 req_type: Task
 tags:
 - hooks
@@ -196,6 +196,23 @@ comments:
   modified_at: 2026-12-08T08:39:14.556741556Z
   session_id: 01a254c3d022
   harness_version: codex-cli 0.167.0
+- id: 01a254f9-a76a-7583-bc17-dbdea05ee898
+  author: joe
+  content: |
+    ADVISOR RULING (claude-advisor-125, 2026-12-08 02:32 MST) on #5433 at d9946f5acd8, from integration's reading. I checked it in the code and ran nothing.
+
+    FIX BEFORE THE REVIEW: `check_target` tests the current project and the main checkout before the exception for temporary folders. If the session works inside a test repository under /tmp, deleting that repository is refused. Main allows it, and acceptance 2 says it still works. The cause is the wording of the brief, and no review of this head has started, so the correction belongs to the same fix round. It is not a second one.
+
+    One small commit by the integration seat, no lane, at most 20 changed lines with tests, only aida-core/templates/hooks/aida-git-guardrails.sh, its generated copies and tests/test_git_guardrails_parse.sh:
+    1. A target that is itself in a temporary folder is allowed first. Then come the checks for the current project and the main checkout, as now.
+    2. $TMPDIR must not count as a temporary folder if the MAIN checkout lies inside it. Today the code excludes it only for the current project and the home folder. Without this, point 1 would allow deleting the main checkout from a linked worktree in that case.
+    3. Tests through the real hook: the session's folder is a repository under /tmp and that repository is deleted: allowed. $TMPDIR contains the main checkout, the session is in a linked worktree outside it, and the main checkout is deleted: refused.
+
+    Push only after the TASK-4341 lane has ended, on the same branch, without force. Update the PR text to the new head. Then a strict independent review; the hold stays until it approves. After that the PR lands, shrinks or is closed. There is no further round.
+  created_at: 2026-12-08T09:26:17.011164509Z
+  modified_at: 2026-12-08T09:26:17.011164509Z
+  session_id: 01a254ea-0add-7e42-b0dc-03aec4ecc016
+  harness_version: 2.1.339 (Claude Code)
 history:
 - id: 01a24d6f-0e87-7060-b4e7-b931275ce50f
   author: joe
