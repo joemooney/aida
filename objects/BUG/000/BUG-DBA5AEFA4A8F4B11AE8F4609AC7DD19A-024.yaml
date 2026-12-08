@@ -27,7 +27,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-08T02:00:11.756871193Z
-modified_at: 2026-12-08T15:58:16.737242280Z
+modified_at: 2026-12-08T16:05:22.925677746Z
 req_type: Bug
 tags:
 - coordination
@@ -608,6 +608,20 @@ comments:
   created_at: 2026-12-08T15:58:16.737238232Z
   modified_at: 2026-12-08T15:58:16.737238232Z
   session_id: 01a2565e02a6
+- id: 01a25667-0a6e-7773-b3b9-831f3f821c74
+  author: joe
+  content: |-
+    ADVISOR RULING (2026-12-08 09:12 MST) on #5460 at 848a8dd1173, after the review asked for changes. I read the code and ran nothing. No push; the hold stays.
+
+    1. The limit in my signoff of 07:08 ("30 seconds for the whole check") is changed. The 30 seconds limit the two Git reads, and are checked again between claims. Saving a dead holder's work is not limited by them. It follows the same rules as the local check that runs right after it under the same store lock: `salvage_exited_claim`, which has no deadline there either, on main as well.
+    2. Accepted consequence: a start can hold the store lock longer when a proven-dead holder's removal is unpublished, where main goes straight on. If saving takes longer than 30 seconds, the start is refused afterwards. That is safe: the work is saved, no claim is changed, and the start can be repeated. No work is lost and no second worker can start because of it.
+    3. The deferred finding (the message says "origin" where another hub may have been read) stays a note on this spec.
+
+    The PR has had its one fix round. ONE new independent review at this same head decides, with this limit as the requirement. It judges everything else freely. If it finds another blocking problem, the PR is closed and its branch kept.
+  created_at: 2026-12-08T16:05:22.925677746Z
+  modified_at: 2026-12-08T16:05:22.925677746Z
+  session_id: 01a2565e-ea6e-7fa3-8b0a-4ff5e6d59b39
+  harness_version: 2.1.339 (Claude Code)
 history:
 - id: 01a25391-7800-7741-8d3f-4328ab68e3de
   author: joe
