@@ -23,7 +23,7 @@ priority: High
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-07T06:04:57.479698256Z
-modified_at: 2026-12-08T16:05:27.350962629Z
+modified_at: 2026-12-08T16:36:21.593827619Z
 req_type: Story
 tags:
 - area:review-workbench
@@ -35,6 +35,7 @@ tags:
 - deferred-comment:finding-hash:3cb57f4b
 - deferred-comment:finding-hash:486bb4ba
 - deferred-comment:finding-hash:5c93cacb
+- deferred-comment:finding-hash:95901f41
 - deferred-comment:finding-hash:9b336649
 - deferred-comment:finding-hash:a3b4e815
 - deferred-comment:finding-hash:bbc95432
@@ -594,6 +595,19 @@ comments:
   created_at: 2026-12-08T16:05:27.350962629Z
   modified_at: 2026-12-08T16:05:27.350962629Z
   session_id: 01a2565e-ea6e-7fa3-8b0a-4ff5e6d59b39
+  harness_version: 2.1.339 (Claude Code)
+- id: 01a25683-65d9-7131-9a8e-d88c843610a0
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:95901f41
+
+    from-review:PR-5472
+    Reviewed sha: 9ccac880a3a55848057896df088d4d154a70feba
+
+    Deferred follow-up. aida-cli-lib/src/review_ui.rs:7858: Add a case to the Workbench parity fixture for the advisor-approved dirlink/../run.sarif spelling with dirlink pointing to a direct subfolder. Assert that the report reads and appends beside the root run.sarif, and leaves the subfolder sidecar unchanged. The fixture currently checks a direct linked folder and a traversal with a different resolved parent, so it would miss a regression that rejects the approved same-parent spelling.
+  created_at: 2026-12-08T16:36:21.593823524Z
+  modified_at: 2026-12-08T16:36:21.593823524Z
+  session_id: 01a25680bb39
   harness_version: 2.1.339 (Claude Code)
 history:
 - id: 01a25048-1017-7182-a4a6-48e7c6eb0216
