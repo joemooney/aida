@@ -1,0 +1,28 @@
+id: 01a25356-9653-7960-8306-e9988b8b3ebf
+spec_id: BUG-b6b1278890774ef993d2ebc327862470-630
+agreed_id: BUG-2896
+title: After a Codex rotation the terminal stays in raw mode, so Ctrl-C can't stop the relaunch countdown
+description: |
+  Observed 2026-12-07 with codex-cli 0.174.0 in a private test terminal. `aida agent new codex --rotate` ends the session at the end of its turn with SIGTERM. Codex dies of that signal (after about 0.6 seconds) and restores nothing: the terminal stays in raw mode (no echo, no Ctrl-C signal), in the alternate screen, with mouse tracking, focus events, bracketed paste and its keyboard protocol switched on. After `/quit` Codex restores all of it.
+
+  Follow from the code, not tried with a real rotation: during the countdown before the relaunch, Ctrl-C produces no signal, so the countdown can't be stopped. The next Codex session then starts in a raw terminal and may treat that as the state to restore at the end.
+
+  ## Acceptance
+  - AC1: [evidence: behavioral-test] If a foreground Codex session ends by a signal, the launcher puts back the terminal settings it saved before the start and switches off the modes Codex had switched on, before it prints anything or starts the countdown.
+  - AC2: [evidence: behavioral-test] After an ordinary exit, without a terminal, or when the launcher is not in the terminal's foreground, it writes nothing to the terminal.
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-08T01:48:33.235610884Z
+modified_at: 2026-12-08T01:48:33.235610884Z
+req_type: Bug
+filed_at:
+  code_sha: 8ae360659b740297549df2f1593b88f85b632095
+  branch: integration
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: e479b63cc06
+  vendor: claude
+  session: 01a2534f-f7d1-7e40-8c09-dca1bbce59ca
+  harness_version: 2.1.339 (Claude Code)
