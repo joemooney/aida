@@ -21,7 +21,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T14:42:57.380689577Z
-modified_at: 2026-12-08T07:17:36.521997950Z
+modified_at: 2026-12-08T07:21:44.842992103Z
 req_type: Task
 tags:
 - landing
@@ -415,6 +415,17 @@ comments:
   created_at: 2026-12-08T07:17:36.521997950Z
   modified_at: 2026-12-08T07:17:36.521997950Z
   session_id: 01a25461-65bb-7693-9f77-73f2401b6024
+  harness_version: 2.1.339 (Claude Code)
+- id: 01a25487-a337-7e40-ab7c-00513250b284
+  author: joe
+  content: |-
+    INTEGRATION SEAT (2026-12-08 00:23 MST): the two briefs from the advisor's ruling of 00:25, split out of brief-TASK-4350-s3.md (aa46fc98ce9b), which is void.
+    - s3a: brief-TASK-4350-s3a.md, sha256 05e3443bf7f7, at most 220 changed lines, branch task-4350-red-over. Points 1 and 3.
+    - s3b: brief-TASK-4350-s3b.md, sha256 f3892582f71b, at most 240 changed lines, branch task-4350-report-calls. Points 2 and 4. It starts only after s3a is merged on integration.
+    The points and their tests are word for word the same. New because of the split: titles, branches, file lists, limits, one sentence in each brief that names the border between the two, and in s3b the sentence that the limit also covers the CI read of last_green from s3a. The paragraph about inventories under scripts/ now has the advisor's wording of 00:21.
+  created_at: 2026-12-08T07:21:44.842992103Z
+  modified_at: 2026-12-08T07:21:44.842992103Z
+  session_id: 01a25473-f416-7ad3-9492-8c2ed9c412f3
   harness_version: 2.1.339 (Claude Code)
 history:
 - id: 01a250f6-2c6c-7c90-85fe-c6d6b66c080c
