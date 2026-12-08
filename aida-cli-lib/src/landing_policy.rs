@@ -583,6 +583,9 @@ pub(crate) fn load_for_merge(root: &Path) -> Result<LandingPolicy, String> {
     }
     match trusted_config::findings_default_branch_sha(root) {
         Ok(None) => Ok(LandingPolicy::default()),
+        Err(_) if trusted_config::origin_head_target_is_absent(root) => {
+            Ok(LandingPolicy::default())
+        }
         Ok(Some(_)) => {
             Err("the local default branch commit could not be resolved on the first read".into())
         }

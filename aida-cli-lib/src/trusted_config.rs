@@ -182,6 +182,32 @@ pub(crate) fn findings_default_branch_sha(project_root: &Path) -> anyhow::Result
     Ok(None)
 }
 
+/// Whether `origin/HEAD` names a branch that has no local ref. Git follows a
+/// chain of symbolic refs to its end. A broken ref and a failed Git call are not
+/// proof of absence.
+// trace:TASK-HOME-2159 | ai:claude
+pub(crate) fn origin_head_target_is_absent(project_root: &Path) -> bool {
+    let Ok(Some(target)) = findings_symref(project_root, "refs/remotes/origin/HEAD") else {
+        return false;
+    };
+    if !target.starts_with("refs/remotes/origin/") {
+        return false;
+    }
+    let mut refs = Command::new("git");
+    refs.arg("-C")
+        .arg(project_root)
+        .args(["for-each-ref", "--format=%(refname)", &target]);
+    // The pattern also lists branches below the name, such as `trunk/next`.
+    scoped_output(refs).is_some_and(|out| {
+        out.status.success()
+            && out.stderr.is_empty()
+            && !out
+                .stdout
+                .split(|b| *b == b'\n')
+                .any(|name| name == target.as_bytes())
+    }) && matches!(findings_symref(project_root, &target), Ok(None))
+}
+
 // Unlike the display probe, an unexpected Git exit cannot mean "absent".
 fn findings_symref(project_root: &Path, reference: &str) -> anyhow::Result<Option<String>> {
     use anyhow::Context;

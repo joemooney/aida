@@ -216,6 +216,39 @@ fn task_2159_broken_local_default_ref_is_an_error() {
     assert!(why.contains("could not resolve refs/heads/main"), "{why}");
 }
 
+/// `origin/HEAD` names `trunk`: without a local ref the merge uses the
+/// defaults; with a ref that Git can't resolve it is refused.
+// trace:TASK-HOME-2159 | ai:claude
+#[test]
+fn task_2159_origin_head_names_an_absent_or_broken_ref() {
+    let temp = repo_without_origin("trunk");
+    let repo = temp.path();
+    commit_config(repo, "[landing]\nmerger = \"advisor\"\n", "trunk policy");
+    let target = "refs/remotes/origin/trunk";
+    git(repo, &["symbolic-ref", "refs/remotes/origin/HEAD", target]);
+    let entry = crate::landing_policy::load(repo);
+    let recheck = || {
+        let change = change_into_integration();
+        let base = "integration".into();
+        final_landing_recheck(repo, &change, base, &entry, &[], false, || false)
+    };
+    assert_eq!(recheck(), Ok(()));
+    let below = "refs/remotes/origin/trunk/next";
+    git(repo, &["update-ref", below, "HEAD"]);
+    assert_eq!(recheck(), Ok(()), "a branch below the name");
+    git(repo, &["update-ref", "-d", below]);
+
+    git(repo, &["symbolic-ref", target, "refs/remotes/origin/gone"]);
+    assert_eq!(recheck(), Ok(()), "a chain that ends at an absent branch");
+
+    git(repo, &["symbolic-ref", "--delete", target]);
+    git(repo, &["update-ref", target, "HEAD"]);
+    remove_loose_object(repo, "HEAD");
+    let (kind, why) = recheck().expect_err("a ref to a missing commit is not absent");
+    assert_eq!(kind, ShipRefusal::Review, "{why}");
+    assert!(why.contains("could not resolve origin/HEAD"), "{why}");
+}
+
 #[test]
 fn task_2159_subfolder_config_is_ignored() {
     let temp = repo_without_origin("main");
