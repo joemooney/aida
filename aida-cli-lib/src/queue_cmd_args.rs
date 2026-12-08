@@ -1057,6 +1057,12 @@ pub enum QueueCommand {
             aliases = ["unattended", "headless"]
         )]
         no_human: Option<String>,
+        /// Send the no-work alert from a fresh headless lane to seat:<name> or person:<name>
+        // trace:TASK-3978 | ai:codex
+        #[clap(long, value_name = "ADDRESS", requires = "no_human", conflicts_with_all = [
+            "autonomous", "resume_drain", "resume", "no_launch", "list_sessions", "batches"
+        ])]
+        report_to: Option<String>,
         /// Under `--no-human=both`: leave a spec parked in Needs Attention
         /// when the headless advisor escalates its design-fork to a human,
         /// and advance the drain (the default). A paused spec beats a

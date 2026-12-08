@@ -130,6 +130,14 @@ no local test to completion, so its push reached CI untested.
 
 Its local tests run through `aida lane job` (below).
 
+Use `aida queue work <SPEC> --no-human --report-to seat:product` to choose
+who gets the no-work alert, including when you start the lane over SSH.
+A `person:<name>` must be enrolled. A `seat:<name>` can be on another host,
+so AIDA checks its spelling rules and queues the alert if no local reader
+is available. Check the printed address at startup for typos.
+Normal mailbox sync carries queued alerts across hosts.
+<!-- trace:TASK-3978 | ai:codex -->
+
 The child runs in its own lease and worktree as `implementer`. If the
 launcher's grant delegates `implementer`, it gets a child grant. Otherwise
 (no grant, or a grant that does not delegate it) it runs at baseline

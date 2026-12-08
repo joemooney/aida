@@ -211,7 +211,7 @@ impl std::error::Error for InboxReadIncomplete {}
 
 pub(crate) enum MailboxCaller {
     Internal,
-    Lane,
+    Lane { explicit_report_to: bool },
     Cli,
 }
 
@@ -238,7 +238,7 @@ pub(crate) fn handle_mailbox_command<'a>(
     // <store_root>/mailbox); its parent is the project root (the local layer at
     // <project_root>/.aida/mailbox).
     let MailboxTarget(store_path, caller) = store_path.into();
-    let lane = matches!(caller, MailboxCaller::Lane);
+    let lane = matches!(caller, MailboxCaller::Lane { .. });
     let store_root = store_path;
     let checkout_root = store_path
         .parent()
@@ -441,6 +441,19 @@ pub(crate) fn handle_mailbox_command<'a>(
                     eprintln!("{warning}");
                 }
                 match (to.as_deref(), in_reply_to.as_deref()) {
+                    // trace:TASK-3978 | ai:codex
+                    (Some(seat), None)
+                        if matches!(
+                            caller,
+                            MailboxCaller::Lane {
+                                explicit_report_to: true
+                            }
+                        ) && seat.starts_with("seat:") =>
+                    {
+                        Some(directory.resolve_send(seat, true).unwrap_or_else(|_| {
+                            crate::mailbox_resolver::RecipientDirectory::queued_for_seat(seat)
+                        }))
+                    }
                     (Some(target), _) => Some(directory.resolve_send(target, *queue_for_role)?),
                     // A reply without --to goes back to the parent's sender:
                     // its seat, else its role, else its id. trace:STORY-2745 | ai:claude
