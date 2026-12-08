@@ -1,0 +1,20 @@
+id: 01a2542a-f2f3-7732-bcb4-23766f5b4a4a
+spec_id: BUG-dba5aefa4a8f4b11ae8f4609ac7dd19a-026
+title: Handle dash-prefixed option values when wiring next-spec launches
+description: |
+  TASK-4352 requires the dormant next-spec helper to emit a separate argument for every value. Clap accepts an opaque value in attached form, such as --model=--example, but rejects the equivalent two-argument invocation. The same parsing difference applies to permission mode. There is currently no caller of the helper.
+
+  Decide how the next-spec caller handles this before connecting it. Preserve the value end to end or give a specific refusal before launching the next spec. Cover the chosen handling with a parse or launch test. Keep the existing CLI's argument behavior and avoid passing values through a shell.
+status: Draft
+priority: Low
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-08T05:40:30.579563071Z
+modified_at: 2026-12-08T05:40:30.579563071Z
+req_type: Bug
+filed_at:
+  aida_version: 0.17.0
+  aida_build_sha: 7031031ceb
+  vendor: codex
+  session: 01a254172768
+  harness_version: codex-cli 0.167.0
