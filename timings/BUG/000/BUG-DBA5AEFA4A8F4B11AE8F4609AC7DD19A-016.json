@@ -1,0 +1,109 @@
+{
+  "schema_version": 1,
+  "spec": "BUG-DBA5AEFA4A8F4B11AE8F4609AC7DD19A-016",
+  "publishes": [
+    {
+      "at": "2026-12-08T23:48:54.980008290Z",
+      "closed_by": "edit"
+    }
+  ],
+  "events": [
+    {
+      "ts": "2026-12-07T04:05:17.884653841Z",
+      "spec": "BUG-dba5aefa4a8f4b11ae8f4609ac7dd19a-016",
+      "seat": "advisor",
+      "kind": {
+        "event": "DispositionChanged",
+        "before": "Draft",
+        "after": "Approved"
+      }
+    },
+    {
+      "ts": "2026-12-07T06:14:20.841680907Z",
+      "spec": "BUG-DBA5AEFA4A8F4B11AE8F4609AC7DD19A-016",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 5324,
+        "verdict": "CHANGES REQUESTED",
+        "reviewed_sha": "cc542b82ac417bc00268d2eeeef94671ff676631"
+      }
+    },
+    {
+      "ts": "2026-12-07T06:15:05.886593446Z",
+      "spec": "BUG-dba5aefa4a8f4b11ae8f4609ac7dd19a-016",
+      "kind": {
+        "event": "SpecShelved",
+        "phase": "reviewer",
+        "kind": "verdict:request-changes",
+        "detail": "Round 1 full sweep, request changes. Original head cc542b82ac417bc00268d2eeeef94671ff676631. Reviewed all four files in the landed diff from protected main 85778c58c764c773fbe89a2d10476399107d5b5e to d0bb4ed6ad7a184c7f84c593ce7287599a369250. The head is three commits behind. None of these findings depends on changes made to the reviewed code by those three commits. The main origin-first loop and bounded retry are present, but the origin endpoint proof has two holes and the store writer inventory loses an existing route. CI was pending at review time with no failed jobs observed. Verification used source and available CI status. No local tests or builds ran.\n\nBUG-dba5aefa4a8f4b11ae8f4609ac7dd19a-016.ac75e2b1 — unverified. The diff puts an allowed origin first and stops on the ordinary origin rejection/error paths. The fetch-side equality shortcut and Git's named-remote fan-out leave the push endpoint guarantee unmet.\nBUG-dba5aefa4a8f4b11ae8f4609ac7dd19a-016.ac68014f — verified by the pinned-base comparison, the no-origin case in `cargo test -p aida-cli-lib reconcile_push_order_and_exact_union`, and the existing origin-excluded case in `cargo test -p aida-cli-lib story_097_reconcile_pushes_only_to_the_declared_hubs`. An absent or statically excluded origin leaves the remaining hub order and push behavior as on main.\nBUG-dba5aefa4a8f4b11ae8f4609ac7dd19a-016.acced531 — verified by the landed source comparison and the existing consent/retry test assertions. The union merge, preimage rollback, lock and consent check are outside the changed path. The cap remains two passes, dry-run action remains exit 2, and execution retains success and failure exit paths. The diff leaves the cron line untouched and changes 178 lines.\nBUG-dba5aefa4a8f4b11ae8f4609ac7dd19a-016.Tests — unverified. The named cases have source coverage in `cargo test -p aida-cli-lib bug_2759_reconcile_`, `cargo test -p aida-cli-lib reconcile_origin_failure_leaves_the_mirror_unchanged`, and both commands under ac68014f. The outage test injects outcomes at the push seam and never exercises a failed actual origin transport. The supplied criterion trace gaps remain at this head.",
+        "recovery_hint": "address the review findings, move BUG-DBA5AEFA4A8F4B11AE8F4609AC7DD19A-016 back to In Progress, and clear the PR hold only after approval"
+      }
+    },
+    {
+      "ts": "2026-12-07T06:51:40.956587376Z",
+      "spec": "BUG-dba5aefa4a8f4b11ae8f4609ac7dd19a-016",
+      "seat": "advisor",
+      "kind": {
+        "event": "SpecRequeued",
+        "via": "queue-rework",
+        "actor": "joe",
+        "from": "Needs Attention",
+        "to": "Approved"
+      }
+    },
+    {
+      "ts": "2026-12-07T08:28:22.316441844Z",
+      "spec": "BUG-DBA5AEFA4A8F4B11AE8F4609AC7DD19A-016",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 5324,
+        "verdict": "CHANGES REQUESTED",
+        "reviewed_sha": "e7f039e93e9e568eda39e39bb20bfb84c73cedad"
+      }
+    },
+    {
+      "ts": "2026-12-07T08:28:40.598697760Z",
+      "spec": "BUG-dba5aefa4a8f4b11ae8f4609ac7dd19a-016",
+      "kind": {
+        "event": "SpecShelved",
+        "phase": "reviewer",
+        "kind": "verdict:request-changes",
+        "detail": "Round 2 full sweep. Reviewed all four files in the landed diff from protected main 21548caa4bbd3b47cf5633e8edbad53ce812eefa to 81b91194c5ec142889d73bd5fcf583d9c5280ea4 and attributed changes against merge base 7f35b922f24b3cbfddcb9f17313a011110f5236d. Attesting original PR head e7f039e93e9e568eda39e39bb20bfb84c73cedad. The head is five commits behind. No finding depends on intervening changes in git_ops.rs or scripts/store-writers.toml. The qualified writer inventory chain and skipped-mirror diagnostics are present. The advisor clarification treats origin's multiple push URLs as part of origin. CI fast gates and fast compile were running at the exact head with no failed jobs observed. Review used source and available CI status. Focused commands below identify the source evidence. No local tests or builds ran.\n\nAcceptance worksheet, completing BUG-dba5aefa4a8f4b11ae8f4609ac7dd19a-016\n- ac75e2b1 — verified by source inspection of the pinned union, origin-first loop and split-URL confirmation, and the traced fixtures `cargo test -p aida-cli-lib reconcile_push_order_and_exact_union`, `cargo test -p aida-cli-lib reconcile_split_origin_urls_require_push_confirmation` and `cargo test -p aida-cli-lib bug_2759_reconcile_reports_the_race_after_its_bounded_retries`.\n- ac68014f — verified by source comparison to pinned main and the traced no-origin and read-only-origin fixtures `cargo test -p aida-cli-lib reconcile_push_order_and_exact_union` and `cargo test -p aida-cli-lib story_097_reconcile_pushes_only_to_the_declared_hubs`.\n- acced531 — unverified. The actual split push destination escapes the email guard and the dry-run result can disagree with execution. The union merge, rollback implementation, lock boundary and two-attempt bound were checked against main. Attempt-bound evidence is in the traced tests selected by `cargo test -p aida-cli-lib bug_2759_reconcile_`.\n- Tests — unverified. Traced test source covers the real concurrent writer, real server-side ref decline, exact convergence and both origin exceptions. `cargo test -p aida-cli-lib reconcile_origin_failure_leaves_the_mirror_unchanged` injects the origin-down result and never exercises transport failure through the production push.\n\nWorksheet constraints. The cron line stays. The landed patch has 322 changed lines against the worksheet's 200-line cap. The round-two commit changes 180 lines against the advisor's 120-line cap including tests.",
+        "recovery_hint": "address the review findings, move BUG-DBA5AEFA4A8F4B11AE8F4609AC7DD19A-016 back to In Progress, and clear the PR hold only after approval"
+      }
+    },
+    {
+      "ts": "2026-12-07T08:29:57.204534550Z",
+      "spec": "BUG-dba5aefa4a8f4b11ae8f4609ac7dd19a-016",
+      "seat": "advisor",
+      "kind": {
+        "event": "SpecRequeued",
+        "via": "queue-rework",
+        "actor": "joe",
+        "from": "Needs Attention",
+        "to": "Approved"
+      }
+    },
+    {
+      "ts": "2026-12-08T23:48:54.229955456Z",
+      "spec": "BUG-dba5aefa4a8f4b11ae8f4609ac7dd19a-016",
+      "seat": "advisor",
+      "kind": {
+        "event": "DispositionChanged",
+        "before": "Approved",
+        "after": "Completed"
+      }
+    },
+    {
+      "ts": "2026-12-08T23:48:54.384844166Z",
+      "spec": "BUG-dba5aefa4a8f4b11ae8f4609ac7dd19a-016",
+      "kind": {
+        "event": "SpecCompleted",
+        "commit": "",
+        "closed_by": "edit"
+      }
+    }
+  ]
+}
