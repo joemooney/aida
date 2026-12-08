@@ -13,7 +13,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T22:11:46.551330283Z
-modified_at: 2026-12-08T01:31:11.159662882Z
+modified_at: 2026-12-08T01:31:26.640487807Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:b610a7f9
@@ -80,6 +80,11 @@ history:
   - field_name: status
     old_value: InProgress
     new_value: Approved
+- id: 01a25346-edbb-7313-9688-569d98744183
+  author: joe
+  timestamp: 2026-12-08T01:31:27.035947718Z
+  session_id: 01a25344adc5
+  changes: []
 filed_at:
   code_sha: 8856f62e52d4532f0f504e68fc2669a683d1a1af
   branch: main
@@ -89,3 +94,26 @@ filed_at:
   vendor: claude
   session: 01a2524c-d51e-79b1-ad0c-f2e46ff3bc77
   harness_version: 2.1.337 (Claude Code)
+failure_reason:
+  phase: reviewer
+  phase_index: 3
+  kind: verdict:request-changes
+  detail: |-
+    Round 1 full-sweep worksheet for BUG-2895. REQUEST CHANGES.
+
+    Acceptance and superseding advisor ruling
+    - “The test proves that exactly one probe is started and cut at the deadline, without depending on how fast a process starts.” — unverified. The first nonempty per-attempt marker checks the start count, and empty markers retry. Finding 1 shows that the test accepts a probe killed well after the deadline.
+    - Start with 100 ms, double after a missed start, and check the first started attempt using a fresh marker — verified by lines 515–528. Eight attempts have nominal budgets totaling 25.5 s.
+    - The fake probe sleeps longer than the largest retry deadline — verified by lines 520–523. The fake sleeps 60 s and the biggest nominal budget is 12.8 s.
+    - Fail with a diagnostic if no probe starts within 30 s — unverified. The exhaustion diagnostic exists, but finding 2 shows that accumulated wall time has no 30 s guard.
+    - A stopped attempt leaves no live process and cannot write into the next marker — verified by source. The bounded runner starts a fresh process group, kills the group on timeout and waits for the direct child. The shell and its sleep share that group and the marker is specific to the attempt directory.
+    - PR text shows failures for a second probe and for a scan waiting for probe completion — verified by the PR author's two mutation outputs. The wait-to-completion mutation does not exercise a late kill before completion.
+    - PR text shows 50 runs under load — verified by the author's report of 50/50 passes with 18 busy loops on six CPUs.
+    - Test-only scope, one specified file, at most 40 changed lines, base main — verified by the landed diff (17 insertions and 18 deletions in the named test file) and PR metadata.
+    - Completing title and commit subject — verified as present. Finding 3 covers why they cannot stand with the unmet acceptance at this head.
+    - BUG-2895 (bug protocol): met. The PR touches one test file.
+
+    Reviewed original head 92e115b0d211b4ef9670f02ccfeebd210543ce61 as landed on main e11fdafcfa87641dfaadb49791adeee90e19f994, tree 64e3cf0ac04a0289bb854cc8815b7537351fcf9c. The head is two commits behind the pinned base. The merge-base comparison attributes all findings to the PR, and neither intervening commit changes the test, scan, or timeout runner. Fast gates and fast compile were pending at review time. Findings are based on source and existing evidence. No local tests were run.
+  recovery_hint: address the review findings, move BUG-2895 back to In Progress, and clear the PR hold only after approval
+  shelved_by: advisor
+  shelved_at: 2026-12-08T01:31:26.640487807Z
