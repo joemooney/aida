@@ -15,7 +15,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-08T01:49:05.161578743Z
-modified_at: 2026-12-08T06:06:35.329077375Z
+modified_at: 2026-12-08T06:26:31.351190001Z
 req_type: Task
 relationships:
 - rel_type: Child
@@ -63,6 +63,12 @@ comments:
   modified_at: 2026-12-08T06:06:35.329077375Z
   session_id: 01a254172768
   harness_version: codex-cli 0.167.0
+- id: 01a25455-1337-7663-a0ce-d2c8629a421b
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `task-2150-next-spec-request` at head `05399e8a4cfd67535cf0896a974f9563001488ef`.'
+  created_at: 2026-12-08T06:26:31.351179282Z
+  modified_at: 2026-12-08T06:26:31.351179282Z
+  session_id: 01a254172768
 history:
 - id: 01a25359-2018-7531-8c2c-2e41a571c348
   author: joe
