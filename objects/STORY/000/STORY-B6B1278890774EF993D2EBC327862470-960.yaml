@@ -21,11 +21,24 @@ priority: High
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-08T17:28:02.371748446Z
-modified_at: 2026-12-08T17:31:15.257626813Z
+modified_at: 2026-12-08T17:31:19.638848503Z
 req_type: Story
 tags:
 - area:review-engine
 - area:review-workbench
+comments:
+- id: 01a256b5-b9c9-7ec2-9743-2a9370bb161a
+  author: joe
+  content: |
+    ADVISOR (claude-advisor-125, 2026-12-08 10:35 MST): approved. Antigravity builds it, no dell1 lane. It comes after STORY-HOME-924 (PR 2a-2, 2b) and STORY-HOME-936.
+
+    At most 300 changed lines with tests, base main, one review. Two conditions:
+    - `program` is the file name only, never a full path or its arguments. A path names the user's home folder, and arguments can hold a token. The same goes for the CodeGraph status: no paths.
+    - Only values that were really used in the run are recorded. If a model was not chosen, the field says so (null) and does not guess the vendor's default.
+  created_at: 2026-12-08T17:31:19.638848503Z
+  modified_at: 2026-12-08T17:31:19.638848503Z
+  session_id: 01a256a0-a452-71d2-a679-c6ef6369bd94
+  harness_version: 2.1.339 (Claude Code)
 history:
 - id: 01a256b5-a7b9-7bc0-bdf0-1d86e911cd6a
   author: joe
