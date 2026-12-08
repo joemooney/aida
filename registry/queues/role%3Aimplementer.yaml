@@ -1,4 +1,10 @@
 - user_id: role:implementer
+  requirement_id: 01a229a2-ef27-7000-9b99-d8018cd402e7
+  position: -2119000
+  added_by: role:implementer
+  added_at: 2026-12-08T19:41:05.508847046Z
+  for_role: implementer
+- user_id: role:implementer
   requirement_id: 01a25559-3944-7e32-9587-5f26263d0ace
   position: -2118000
   added_by: role:implementer
@@ -495,13 +501,6 @@
   added_by: role:implementer
   note: '#4768 final-round ruling never laned'
   added_at: 2026-12-05T10:29:23.595367934Z
-  for_role: implementer
-- user_id: role:implementer
-  requirement_id: 01a229a2-ef27-7000-9b99-d8018cd402e7
-  position: -1845000
-  added_by: role:implementer
-  note: '#5109 stale CR: no-work alert suppressed on persist failure'
-  added_at: 2026-12-05T10:26:51.273286652Z
   for_role: implementer
 - user_id: role:implementer
   requirement_id: 01a20e45-914e-7902-911a-f8554a9a6a04
