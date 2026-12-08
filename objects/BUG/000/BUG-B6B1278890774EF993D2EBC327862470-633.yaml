@@ -21,7 +21,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-08T10:52:16.661987613Z
-modified_at: 2026-12-08T20:29:25.663960767Z
+modified_at: 2026-12-08T20:34:47.104645626Z
 req_type: Bug
 tags:
 - coordination
@@ -36,7 +36,9 @@ tags:
 - deferred-comment:finding-hash:4f5ab156
 - deferred-comment:finding-hash:53ea0205
 - deferred-comment:finding-hash:5b8571f6
+- deferred-comment:finding-hash:65bb5913
 - deferred-comment:finding-hash:8353e782
+- deferred-comment:finding-hash:89946cfb
 - deferred-comment:finding-hash:8edf191d
 - deferred-comment:finding-hash:a9891df6
 - deferred-comment:finding-hash:ab12cedb
@@ -45,6 +47,7 @@ tags:
 - deferred-comment:finding-hash:bd749a9f
 - deferred-comment:finding-hash:c3d521a0
 - deferred-comment:finding-hash:c6d44be9
+- deferred-comment:finding-hash:efea65f2
 - deferred-comment:finding-hash:f7ad1c87
 - deferred-comment:finding-hash:fc44bb95
 - safety
@@ -556,6 +559,42 @@ comments:
   created_at: 2026-12-08T20:29:25.663955685Z
   modified_at: 2026-12-08T20:29:25.663955685Z
   session_id: 01a25719c016
+- id: 01a2575d-ad94-7ef3-8e5b-c5b4155482e6
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:65bb5913
+
+    from-review:PR-5507
+    Reviewed sha: 34e22a5c1c21fe9561df255f6f6700b6dd0de6b6
+
+    AC3 and the signed slice require an uncertain result when the push loses its answer. coordination.rs:1825–1840 treats generic stderr-derived rejection classes as proof that the claim was not released. For example, a server that accepts the ref, emits an advisory containing ‘rejected’ from post-receive, then drops its reply leaves the claim removed and Git exits nonzero. git_ops.rs:1966–1982 matches the advisory as NonFastForward and the new caller incorrectly says ‘the claim was not released’. The existing lost-response fixture kills the session without any such advisory. Require a definite rejection for the target ref and preserve uncertainty on disconnect. Pinned main 9e15aa8b27e ignored the nonzero push result and counted the release; this is an unmet claim of the slice.
+  created_at: 2026-12-08T20:34:46.804352155Z
+  modified_at: 2026-12-08T20:34:46.804352155Z
+  session_id: 01a25759a545
+- id: 01a2575d-ae2a-7711-b54a-af1ad1a35e6b
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:efea65f2
+
+    from-review:PR-5507
+    Reviewed sha: 34e22a5c1c21fe9561df255f6f6700b6dd0de6b6
+
+    The signed slice says a refused push leaves local branches unchanged. The preparatory fetch at coordination.rs:1794–1796 and git_ops.rs:2148–2165 still applies configured remote fetch mappings. If remote.origin.fetch maps refs/heads/aida-store to refs/heads/store-backup and origin has advanced, fetching the private ref also moves store-backup before the push can be refused. Use a fetch mode that ignores configured ref mappings and pruning for this path and assert the local branch map with a custom refspec. The integration merge base 2ebafd8b818 and pinned main 9e15aa8b27e used the same fetch behavior as part of their pull.
+  created_at: 2026-12-08T20:34:46.954857237Z
+  modified_at: 2026-12-08T20:34:46.954857237Z
+  session_id: 01a25759a545
+- id: 01a2575d-aec0-7623-85f3-d8744cc60616
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:89946cfb
+
+    from-review:PR-5507
+    Reviewed sha: 34e22a5c1c21fe9561df255f6f6700b6dd0de6b6
+
+    The PR claims one non-forced push of exactly the removal through hub routing. With origin excluded and two reachable configured hubs, coordination.rs:1816 invokes push_exact_outcome, whose git_ops.rs:1782–1811 redirect pushes to the second hub after the first accepts. Separately, the Git invocation at git_ops.rs:2097–2102 inherits push.followTags, so a missing annotated tag on the fetched ancestry can be published alongside the branch even with a single hub. First-hub acknowledgement does control the release count. Pin the publication to that selected endpoint and ref with tag following disabled, or make the declared scope match the permitted fan-out and ref behavior. Pinned main 9e15aa8b27e used the same push routing and options.
+  created_at: 2026-12-08T20:34:47.104641282Z
+  modified_at: 2026-12-08T20:34:47.104641282Z
+  session_id: 01a25759a545
 history:
 - id: 01a25549-c7ad-7142-bb63-d65a017963af
   author: joe
