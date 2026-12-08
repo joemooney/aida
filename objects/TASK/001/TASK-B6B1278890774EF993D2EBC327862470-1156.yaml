@@ -13,7 +13,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-20T20:55:07.495815470Z
-modified_at: 2026-12-08T22:09:00.407929459Z
+modified_at: 2026-12-08T22:09:42.113254774Z
 req_type: Task
 tags:
 - admission
@@ -119,6 +119,12 @@ comments:
   content: 'Lane exit evidence: retained branch `task-3828-yield` at head `c91b6ded1823a199574dc3e4e4210d018534dc41`.'
   created_at: 2026-12-08T22:09:00.407924602Z
   modified_at: 2026-12-08T22:09:00.407924602Z
+  session_id: 01a257811a94
+- id: 01a257b4-94e1-7dc3-abd7-beb83c6a221d
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `task-3828-yield` at head `unavailable`.'
+  created_at: 2026-12-08T22:09:42.113248097Z
+  modified_at: 2026-12-08T22:09:42.113248097Z
   session_id: 01a257811a94
 history:
 - id: 01a1fabe-87ba-7a40-a129-42ec48c4fd58
