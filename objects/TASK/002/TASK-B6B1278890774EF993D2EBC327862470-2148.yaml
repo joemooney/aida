@@ -18,7 +18,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T20:38:21.516672412Z
-modified_at: 2026-12-08T14:05:09.265436673Z
+modified_at: 2026-12-08T14:05:12.358203392Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:09fd862e
@@ -566,6 +566,15 @@ comments:
   content: Reference merge `69550f8d7701dc64af50e3c47b7af3d539664765` left unfinished work with no lease or open PR; returned to Approved.
   created_at: 2026-12-08T14:05:09.265428427Z
   modified_at: 2026-12-08T14:05:09.265428427Z
+  session_id: 01a255e6-6e92-7281-a5a0-9759fc3b4108
+  harness_version: 2.1.339 (Claude Code)
+- id: 01a255f9-0326-70f0-a296-1b72b5ab19fd
+  author: aida-auto-bump
+  content: |-
+    [aida:refs-landing] 69550f8d7701
+    A reference merge (commit 69550f8d7701, `(Refs TASK-4347)`) landed while this spec was Approved, so it stays open: a reference completes only a spec the implementer marked Done. If the merged work finished it, mark it Done or Completed; otherwise the remaining slices keep it open.
+  created_at: 2026-12-08T14:05:12.358193976Z
+  modified_at: 2026-12-08T14:05:12.358193976Z
   session_id: 01a255e6-6e92-7281-a5a0-9759fc3b4108
   harness_version: 2.1.339 (Claude Code)
 history:
