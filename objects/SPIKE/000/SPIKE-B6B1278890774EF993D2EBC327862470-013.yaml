@@ -25,8 +25,10 @@ priority: High
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-07T02:32:03.934379377Z
-modified_at: 2026-12-08T14:06:42.449019779Z
+modified_at: 2026-12-08T14:19:02.089228240Z
 req_type: Spike
+tags:
+- deferred-comment:finding-hash:edc7e608
 comments:
 - id: 01a24e69-68c4-7e12-bc88-504e5294650c
   author: joe
@@ -1028,6 +1030,18 @@ comments:
   modified_at: 2026-12-08T14:06:42.449019779Z
   session_id: 01a2557f-3c07-7443-ba2d-4ab7161c0eb3
   harness_version: 2.1.339 (Claude Code)
+- id: 01a25605-ac49-73d2-827c-f77017daddef
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:edc7e608
+
+    from-review:PR-5464
+    Reviewed sha: b6e0f72ddba9df2b2a22cc8022b03a8c8393709a
+
+    scripts/intent-loopback-test.py:895–900 accepts refusal text from a successful command as evidence of overlap. If the second same-clone command exits 0 with 'An earlier run for this message may still be writing' while the first is blocked at the store lock, refused() sets met. If the first then writes one spec and publishes its receipt, both results are excluded from failed and the case reports held. Require a nonzero exit together with the refusal diagnostic before accepting this evidence. On pinned main 69550f8d7701dc64af50e3c47b7af3d539664765 an already completed command cannot satisfy the overlap check. The gap is in the new harness branch. The pinned CLI currently emits the refusal through a nonzero error path.
+  created_at: 2026-12-08T14:19:02.089224929Z
+  modified_at: 2026-12-08T14:19:02.089224929Z
+  session_id: 01a25602f7a9
 history:
 - id: 01a24e6a-7fdc-7c82-bc5e-f58cf4378590
   author: joe
