@@ -279,6 +279,7 @@ struct StateSnapshot {
     #[serde(skip_serializing_if = "Option::is_none")]
     active_scope: Option<String>,
     sarif_path: String,
+    report_run_id: u64,
     #[serde(skip_serializing_if = "Option::is_none")]
     feedback_path: Option<String>,
     active_sarif_index: usize,
@@ -421,6 +422,7 @@ pub(crate) struct WorkbenchState {
     has_active_review: bool,
     active_scope: Option<String>,
     active_sarif_path: PathBuf,
+    report_run_id: u64,
     sarif_path_display: String,
     active_sarif_index: usize,
     discovered_sarifs: Vec<DiscoveredSarif>,
@@ -456,6 +458,8 @@ struct PrCommentPreviewRequest {
     #[serde(default)]
     include_dismissed: bool,
     #[serde(default)]
+    include_outdated_line_comments: bool,
+    #[serde(default)]
     finding_ids: Option<Vec<usize>>,
 }
 
@@ -477,6 +481,8 @@ struct PrCommentPreviewResponse {
     truncated: bool,
     finding_count: usize,
     waiver_count: usize,
+    line_comment_count: usize,
+    outdated_line_comment_count: usize,
     finding_options: Vec<PrCommentFindingOption>,
 }
 
@@ -1125,6 +1131,7 @@ impl WorkbenchState {
             has_active_review,
             active_scope: None,
             active_sarif_path,
+            report_run_id: 1,
             sarif_path_display,
             active_sarif_index: 0,
             discovered_sarifs,
@@ -1219,6 +1226,7 @@ impl WorkbenchState {
         self.findings = findings;
         self.feedback_events = feedback_events;
         self.active_sarif_path = entry.path;
+        self.report_run_id = self.report_run_id.saturating_add(1);
         self.active_sarif_index = index;
         self.sarif_path_display = entry.display_path;
         self.has_active_review = true;
@@ -2249,6 +2257,7 @@ impl WorkbenchState {
         self.findings = findings;
         self.feedback_events = events;
         self.active_sarif_path = virtual_sarif;
+        self.report_run_id = self.report_run_id.saturating_add(1);
         self.sarif_path_display = format!("{} · {scope_clean}", self.sync_ref);
         self.has_active_review = true;
         self.active_scope = Some(scope_clean);
@@ -2375,6 +2384,7 @@ impl WorkbenchState {
             has_active_review: self.has_active_review,
             active_scope: self.active_scope.clone(),
             sarif_path: self.sarif_path_display.clone(),
+            report_run_id: self.report_run_id,
             feedback_path: Some(feedback_rel.display().to_string()),
             active_sarif_index: self.active_sarif_index,
             discovered_sarifs: self.discovered_sarifs.clone(),
@@ -3239,6 +3249,30 @@ impl WorkbenchState {
             pieces.push((wblock, 0));
         }
 
+        let lc = self.project_line_comments().comments;
+        let outdated_lc_count = lc.iter().filter(|c| c.outdated).count();
+        let keep = |c: &&ProjectedLineComment| !c.outdated || req.include_outdated_line_comments;
+        let chosen_lc: Vec<_> = lc.iter().filter(keep).collect();
+        if !chosen_lc.is_empty() {
+            pieces.push(("\n### Line Comments\n\n".into(), 0));
+            for c in &chosen_lc {
+                let side = if c.side == "old" { "base " } else { "" };
+                let loc = code_span(&format!("{side}line {}", c.line));
+                let r = c.outdated_reason.as_deref().unwrap_or("outdated");
+                let tag = if c.outdated {
+                    format!(" [outdated: {}]", code_span(r))
+                } else {
+                    String::new()
+                };
+                let (w, p, b) = (
+                    code_span(&c.author),
+                    code_span(&c.path),
+                    fenced(c.body.trim()),
+                );
+                pieces.push((format!("- {w} on {p} ({loc}){tag}\n{b}"), 0));
+            }
+        }
+
         let total_len: usize = pieces.iter().map(|(s, _)| s.len()).sum();
         let (markdown, truncated) = if total_len <= COMMENT_CAP {
             (
@@ -3281,6 +3315,8 @@ impl WorkbenchState {
             truncated,
             finding_count: chosen.len(),
             waiver_count: waived_items.len(),
+            line_comment_count: chosen_lc.len(),
+            outdated_line_comment_count: outdated_lc_count,
             finding_options,
             markdown,
         }
@@ -4202,6 +4238,7 @@ fn serve_workbench_concurrent(
                                 | "/api/pr-file-diff"
                                 | "/api/line-comments"
                                 | "/api/line-comment"
+                                | "/api/pr-comment-preview"
                         ) {
                             let mut copy = WorkbenchState::clone(&guard);
                             drop(guard);
@@ -4645,10 +4682,14 @@ fn handle_parsed_request(
         return;
     }
 
-    // A page still on another report gets no answer. trace:STORY-3559 | ai:claude
+    // A page still on another report or older run gets no answer. trace:STORY-3559 STORY-b6b1278890774ef993d2ebc327862470-924 | ai:antigravity
     let named = (req.query.as_deref()).and_then(|q| extract_query_param(q, "report"));
     if named.is_some_and(|r| aida_core::git_ops::percent_decode(r) != state.sarif_path_display) {
         return send_error_json(stream, "409 Conflict", "this report is no longer loaded");
+    }
+    let q_run = (req.query.as_deref()).and_then(|q| extract_query_param(q, "run_id"));
+    if q_run.is_some_and(|r| r.parse::<u64>().ok() != Some(state.report_run_id)) {
+        return send_error_json(stream, "409 Conflict", "a newer report run is loaded");
     }
     match (req.method.as_str(), req.path.as_str()) {
         ("GET", "/") => {
@@ -7509,5 +7550,98 @@ pub fn discount(price: u64, off: u64) -> u64 {
             )
             .unwrap_err();
         assert_eq!(fc_st, "422 Unprocessable Entity", "{fc_msg}");
+    }
+
+    // trace:STORY-b6b1278890774ef993d2ebc327862470-924 | ai:antigravity
+    #[test]
+    fn story_home924_pr2a_local_preview_sanitization_and_run_id_conflict() {
+        use std::{fs, sync::atomic::Ordering::SeqCst};
+        let tmp = tempfile::tempdir().unwrap();
+        let repo = tmp.path().join("repo");
+        for d in [repo.join("src"), repo.join(".aida/reviews")] {
+            fs::create_dir_all(d).unwrap();
+        }
+        let g = |a: &[&str]| {
+            let o = std::process::Command::new("git")
+                .current_dir(&repo)
+                .args(["-c", "maintenance.auto=false", "-c", "gc.auto=0"])
+                .args(a)
+                .output()
+                .unwrap();
+            assert!(o.status.success(), "{a:?}");
+            String::from_utf8(o.stdout).unwrap().trim().to_string()
+        };
+        g(&["init", "-b", "main", "-q"]);
+        fs::write(
+            repo.join(".aida/review-rules.toml"),
+            "exclude=[\"src/secret.rs\"]\n",
+        )
+        .unwrap();
+        fs::write(repo.join("src/app.rs"), "fn main() {}\n").unwrap();
+        fs::write(repo.join("src/secret.rs"), "const K: &str = \"x\";\n").unwrap();
+        g(&["add", "-A"]);
+        crate::test_git::commit_fixture(&repo);
+        g(&["checkout", "-q", "-b", "feat/pr2a"]);
+        fs::write(
+            repo.join("src/app.rs"),
+            "fn main() {\n    println!(\"v2\");\n}\n",
+        )
+        .unwrap();
+        g(&["add", "src/app.rs"]);
+        crate::test_git::commit_fixture(&repo);
+        let head = g(&["rev-parse", "HEAD"]);
+        let sarif = serde_json::json!({"version":"2.1.0","runs":[{"versionControlProvenance":[{"revisionId":head,"branch":"feat/pr2a"}],"results":[]}]});
+        let sp = repo.join(".aida/reviews/run.sarif");
+        fs::write(&sp, sarif.to_string()).unwrap();
+
+        let _guard = crate::test_env::AmbientGuard::hermetic_and(&repo, None, &[]);
+        let mut st = WorkbenchState::load(&ReviewUiArgs::default()).unwrap();
+        let p0 = LINE_COMMENT_GIT_PROBES.load(SeqCst);
+        let ep = st.build_pr_comment_preview(&PrCommentPreviewRequest::default());
+        assert!(LINE_COMMENT_GIT_PROBES.load(SeqCst) == p0 && ep.line_comment_count == 0);
+
+        let lines = format!(
+            "{}\n{}\n{}\n",
+            serde_json::json!({"id":"lc-1","path":"src/app.rs","side":"new","line":2,"author":"Alice `x`","timestamp":"2026-12-07T10:00:00Z","body":"```\n[xss](javascript:1)\n```","head_sha":head}),
+            serde_json::json!({"id":"lc-old","path":"src/app.rs","side":"new","line":2,"author":"Alice","timestamp":"2026-12-07T09:00:00Z","body":"Old commit note","head_sha":"0000000"}),
+            serde_json::json!({"id":"lc-sec","path":"src/secret.rs","side":"new","line":1,"author":"Alice","timestamp":"2026-12-07T10:01:00Z","body":"Secret note","head_sha":head}),
+        );
+        fs::write(
+            repo.join(".aida/reviews/run.sarif.line-comments.jsonl"),
+            lines,
+        )
+        .unwrap();
+
+        let pv = st.build_pr_comment_preview(&PrCommentPreviewRequest::default());
+        assert!(pv.line_comment_count == 1 && pv.outdated_line_comment_count == 1);
+        assert!(pv.markdown.contains("### Line Comments") && pv.markdown.contains("````"));
+        assert!(!pv.markdown.contains("Old commit note") && !pv.markdown.contains("Secret note"));
+
+        let mut req_all = PrCommentPreviewRequest::default();
+        req_all.include_outdated_line_comments = true;
+        let pva = st.build_pr_comment_preview(&req_all);
+        assert!(pva.line_comment_count == 2 && pva.markdown.contains("Old commit note"));
+        assert!(pva.markdown.contains("[outdated:"));
+
+        // Reloading the SAME report name bumps report_run_id; stale run_id gets HTTP 409.
+        let r1 = st.report_run_id;
+        st.select_sarif(0).unwrap();
+        assert_eq!(st.report_run_id, r1 + 1);
+        let listener = bind_workbench_listener(0).unwrap();
+        let addr = listener.local_addr().unwrap();
+        let token = st.token.clone();
+        let rep = st.sarif_path_display.clone();
+        let handle = std::thread::spawn(move || {
+            serve_workbench_concurrent(&listener, addr.port(), &mut st, Some(1))
+        });
+        let body = r#"{"include_waivers":false,"include_dismissed":false}"#;
+        let req = format!(
+            "POST /api/pr-comment-preview?report={rep}&run_id={r1} HTTP/1.1\r\nHost: 127.0.0.1:{}\r\nX-Aida-Token: {token}\r\nContent-Length: {}\r\n\r\n{body}",
+            addr.port(),
+            body.len()
+        );
+        let (code, _, resp) = http_roundtrip(addr, &req);
+        handle.join().unwrap();
+        assert_eq!(code, 409, "stale run_id must return 409: {resp}");
     }
 }

@@ -237,6 +237,37 @@ function wire() {{\n{handlers}\n}}
         finally:
             pathlib.Path(js_path).unlink(missing_ok=True)
 
+    def test_pr2a_preview_closes_on_same_name_newer_run_and_outdated_opt_in(self):
+        html = HTML_PATH.read_text(encoding="utf-8")
+        script = re.search(r"<script>([\s\S]*?)</script>", html).group(1)
+        fn = lambda n, a=False: re.search(rf"{'async ' if a else ''}function {n}\([^)]*\)\s*\{{[\s\S]*?\n\}}", script).group(0)
+        js = "\n".join([
+            'let holdPreview = null, modalOpen = false, modalCloses = 0, lastBodyHtml = ""; const previewUrls = [], previewBodies = [], cbHandlers = {};',
+            'global.fetch = (u, o) => { previewUrls.push(u); previewBodies.push(JSON.parse(o.body)); const ok = () => ({ ok: true, status: 200, text: async () => JSON.stringify({ markdown: "md-" + previewUrls.length, markdown_bytes: 4, max_bytes: 60000, truncated: false, finding_count: 0, waiver_count: 0, line_comment_count: 1, outdated_line_comment_count: 2, finding_options: [] }) }); return holdPreview ? new Promise(res => { holdPreview = () => res(ok()); }) : Promise.resolve(ok()); };',
+            'const cbOutdated = { checked: false, addEventListener: (ev, h) => { cbHandlers[ev] = h; } }, dummy = () => ({ textContent: "", value: "", style: {}, disabled: false, addEventListener() {} });',
+            'global.document = { getElementById: id => id === "pubIncludeOutdatedLc" ? cbOutdated : id === "modalBackdrop" ? { classList: { contains: () => modalOpen } } : id === "modalTitle" ? { textContent: modalOpen ? "PR comment preview" : "" } : dummy(), querySelectorAll: () => [] };',
+            'const app = { page: "files", sarifPath: "run.sarif", reportRunId: 1, reportGen: 0, prCommentModalInstance: 0, lineCommentsSeq: 0, lineComments: [], lineCommentsLoaded: false, lineCommentsWarning: null, lineCommentComposer: null, lineCommentDraft: "", fileDiffCache: new Map(), fileDiffErrors: new Map() };',
+            'const PR_COMMENT_MODAL_TITLE = "PR comment preview";',
+            'function renderFilesView() {} function renderAll() {} function loadPrDiff() {} function openModal(t, b) { modalOpen = true; lastBodyHtml = b; } function closeModal() { modalOpen = false; modalCloses += 1; } function showToast() {}',
+            fn("escapeHtml"), fn("apiJson", True), fn("resetExplorer"), fn("hydrateState"), fn("openPrCommentModal", True),
+            '(async () => {',
+            '  await openPrCommentModal();',
+            '  if (!modalOpen || !previewUrls[0].includes("report=run.sarif") || !previewUrls[0].includes("run_id=1") || previewBodies[0].include_outdated_line_comments !== false) throw new Error("initial preview must bind run_id and exclude outdated");',
+            '  cbOutdated.checked = true; cbHandlers.change(); await new Promise(r => setTimeout(r, 0));',
+            '  if (previewBodies.length !== 2 || !previewBodies[1].include_outdated_line_comments || !lastBodyHtml.includes("md-2")) throw new Error("outdated checkbox failed");',
+            '  // Preview is ALREADY SHOWN; load a newer run with the SAME display name (report_run_id: 2).',
+            '  holdPreview = true; const staleReq = cbHandlers.change();',
+            '  hydrateState({ sarif_path: "run.sarif", report_run_id: 2, repo_name: "r", git_ref: "HEAD", findings: [], discovered_sarifs: [] });',
+            '  if (modalOpen || modalCloses < 1) throw new Error("already-shown preview must close when a newer run with same display name loads");',
+            '  holdPreview(); await staleReq; await new Promise(r => setTimeout(r, 0));',
+            '  if (modalOpen || !lastBodyHtml.includes("md-2")) throw new Error("stale in-flight preview response reopened or overwrote modal");',
+            '  console.log("PASS");',
+            '})().catch(e => { console.error(e); process.exit(1); });',
+        ])
+        proc = subprocess.run(["node", "-e", js], capture_output=True, text=True, check=False)
+        self.assertEqual(proc.returncode, 0, f"{proc.stdout}\n{proc.stderr}")
+        self.assertIn("PASS", proc.stdout)
+
 
 if __name__ == "__main__":
     unittest.main()
