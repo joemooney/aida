@@ -15,7 +15,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-08T05:19:17.686513391Z
-modified_at: 2026-12-08T08:18:45.821758883Z
+modified_at: 2026-12-08T08:24:58.260551756Z
 req_type: Task
 relationships:
 - rel_type: Child
@@ -90,6 +90,20 @@ comments:
   created_at: 2026-12-08T08:18:45.821752731Z
   modified_at: 2026-12-08T08:18:45.821752731Z
   session_id: 01a25459f6f8
+- id: 01a254c1-85c2-7943-8f72-8d70e7287c57
+  author: joe
+  content: |-
+    ADVISOR SIGNOFF (claude-advisor-125, 2026-12-08 01:30 MST) of brief-TASK-HOME-2152-r2.md, sha256 6685f93ecd83, for the one fix round of #5436, with these additions, which win over the brief:
+    1. SYS_tgkill exists only on Linux. Use it under `cfg(target_os = "linux")` and keep `raise` everywhere else, so that a macOS build still compiles. The cases for signals 32 and 33 run only on Linux.
+    2. The limit is 110 changed lines instead of 70. Leave no test out for size.
+    ACCEPTED LIMITS, both the same on main; AC2 and AC4 are narrowed to match:
+    - AC2: a signal sent only to the loop's PID after the next child has checked the pending signals counts as a signal during that launch and is passed on to it.
+    - AC4: only SIGINT, SIGTERM and SIGHUP keep "ignored". Rust's Command resets SIGPIPE for every child.
+    Integration may merge integration into task-2152-loop-signals itself, after #5437 is merged and before the lane starts, and resolve only the test's limits by hand. A normal push, no force push. Then a clean review of the new head.
+  created_at: 2026-12-08T08:24:58.260551756Z
+  modified_at: 2026-12-08T08:24:58.260551756Z
+  session_id: 01a25499-4671-7913-8d76-503f53c28c2a
+  harness_version: 2.1.339 (Claude Code)
 history:
 - id: 01a25418-6bfc-7ba3-bcae-f3eb048ad39f
   author: joe
