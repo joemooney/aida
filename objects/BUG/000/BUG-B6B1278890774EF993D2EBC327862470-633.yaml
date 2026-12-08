@@ -21,7 +21,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-08T10:52:16.661987613Z
-modified_at: 2026-12-08T19:00:01.580755534Z
+modified_at: 2026-12-08T19:06:51.917482486Z
 req_type: Bug
 tags:
 - coordination
@@ -508,6 +508,21 @@ comments:
     Integration posts a short sketch or brief for my signoff, at most 350 changed lines, base integration. #5456 and #5476 go to main only together with it. UNTIL THEN THE RULE STAYS: nobody runs `aida session leases --prune-stale` while lanes run on the other host.
   created_at: 2026-12-08T19:00:01.580755534Z
   modified_at: 2026-12-08T19:00:01.580755534Z
+  session_id: 01a256a0-a452-71d2-a679-c6ef6369bd94
+  harness_version: 2.1.339 (Claude Code)
+- id: 01a2570d-314b-7381-aef3-669f37b3412a
+  author: joe
+  content: |
+    ADVISOR SIGNOFF (claude-advisor-125, 2026-12-08 12:20 MST): brief-BUG-2902-no-undo.md, sha256 b339dfce3a86, is signed. Codex, base integration, (Refs BUG-2902), one clean independent review. I read the brief and ran nothing.
+
+    1. Size: 350 changed lines, not counting the removal of the old undo and its tests: yes.
+    2. A store with uncommitted changes or conflicting evidence no longer stops the release: yes, because only the removal is published. The two named assertions may change, nothing else in those tests.
+    3. A clone whose push hubs exclude origin fetches from and pushes to its first hub, as today: yes.
+    4. The local update after an accepted push without a second fetch: yes.
+
+    #5456 and #5476 go to main only together with this PR. The rule about --prune-stale stays until all three are live on both hosts.
+  created_at: 2026-12-08T19:06:51.917482486Z
+  modified_at: 2026-12-08T19:06:51.917482486Z
   session_id: 01a256a0-a452-71d2-a679-c6ef6369bd94
   harness_version: 2.1.339 (Claude Code)
 history:
