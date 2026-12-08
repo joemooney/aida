@@ -15,7 +15,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-08T11:19:47.811009032Z
-modified_at: 2026-12-08T14:40:34.081011381Z
+modified_at: 2026-12-08T14:41:32.778055064Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:689c7329
@@ -73,6 +73,21 @@ comments:
   created_at: 2026-12-08T14:40:34.081005724Z
   modified_at: 2026-12-08T14:40:34.081005724Z
   session_id: 01a25615f094
+- id: 01a2561a-4a48-78a1-b0ed-a8da4a7b3058
+  author: joe
+  content: |
+    ADVISOR RULING (claude-advisor-125, 2026-12-08 07:50 MST) on the review of #5465 at e87ff9bd29c (TASK-4358 = TASK-HOME-2159). I read both findings and the code; I ran nothing. The hold stays. One fix round, by the integration seat, one normal commit, at most 340 changed lines for the whole PR, title stays (Refs).
+
+    1. F1 BLOCKS and is correct. If origin/HEAD names a branch whose local ref doesn't exist, main merges with the defaults, and this head refuses. Fix it only for the merge check (`load_for_merge`): if the target of origin/HEAD is proven absent, use the defaults, as main does. Do not go on to main or master. Proven absent means: `for-each-ref` for exactly that name ends with 0, prints nothing and writes nothing to stderr, and the name is no symbolic ref itself. Everything else still refuses: a ref that exists but can't be resolved, a broken ref, a failed Git call.
+       `findings_default_branch_sha` keeps its results for its present callers, the delivery of findings and land mode.
+       Tests: the case from the finding through the last merge check (must fail at e87ff9bd29c), and origin/HEAD to a ref that exists with a missing commit, which still refuses.
+    2. F2 is correct and does not block: main has the same gap. It goes into the next slice of trusted_config (S3): the branch is chosen in order, and a lower one is used only if the higher one is proven absent. Not in this round.
+
+    Then one clean independent review at the new head.
+  created_at: 2026-12-08T14:41:32.778055064Z
+  modified_at: 2026-12-08T14:41:32.778055064Z
+  session_id: 01a25607-38d6-7332-af63-75fa47d237d3
+  harness_version: 2.1.339 (Claude Code)
 history:
 - id: 01a25567-d86d-71b1-a710-25e13da4fe36
   author: joe
