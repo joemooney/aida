@@ -16,12 +16,12 @@ description: |
 
   ## Not in scope
   Making the reads faster, retrying skipped PRs, the order in which PRs are read, and the open points of TASK-3875.
-status: InProgress
+status: Completed
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T21:31:19.741987942Z
-modified_at: 2026-12-08T03:14:50.182205349Z
+modified_at: 2026-12-08T03:46:34.836972432Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:1379c01d
@@ -473,6 +473,15 @@ history:
   session_id: 01a25334-a0fc-70f3-b362-b2185fd5e1e9
   harness_version: 2.1.339 (Claude Code)
   changes: []
+- id: 01a253c2-a4d4-7420-af74-97af0159ca07
+  author: joe
+  timestamp: 2026-12-08T03:46:34.836968280Z
+  session_id: 01a253bd-6250-7ac2-829e-8f699ed4a8a0
+  harness_version: 2.1.339 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Completed
 filed_at:
   code_sha: b46d19e6f55c8f6917f08acc514f8d61d17ee38d
   branch: integration
@@ -482,3 +491,6 @@ filed_at:
   vendor: claude
   session: 01a2525e-15ef-72e1-a880-4f66d74af859
   harness_version: 2.1.337 (Claude Code)
+implementation_info:
+  implemented: false
+  completed_at: 2026-12-08T03:46:34.713350788Z
