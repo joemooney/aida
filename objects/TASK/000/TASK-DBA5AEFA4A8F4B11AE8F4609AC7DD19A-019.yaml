@@ -20,7 +20,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T22:09:09.624451419Z
-modified_at: 2026-12-08T19:30:42.348280335Z
+modified_at: 2026-12-08T19:40:31.938098337Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:4ea152a8
@@ -260,6 +260,13 @@ comments:
   created_at: 2026-12-08T17:16:59.741920847Z
   modified_at: 2026-12-08T17:16:59.741920847Z
   session_id: 01a256a0-a452-71d2-a679-c6ef6369bd94
+  harness_version: 2.1.339 (Claude Code)
+- id: 01a2572c-0401-7172-9dfb-ba16e3cf22ca
+  author: joe
+  content: 'ADVISOR RULING 2026-12-08 12:40 MST, #5500 at c2e3b91b451 (TASK-4339): refused, one fix round by the integration seat, at most 80 changed lines for the whole PR. All five findings come from parsing Git''s files; let Git answer instead. If .git is a file: `git rev-parse --path-format=absolute` once with --git-dir and once with --git-common-dir, without inherited GIT_* repository variables. Both succeed and differ: a seat. Equal, or any failure: unknown. Remove `gitfile_target` and this use of `is_linked_worktree_gitdir`. Keep both new tests. Add: a .git file that names a folder with commondir but without HEAD gives "kind unknown" and no path; a linked worktree whose .git file ends in CRLF is still a seat. Then one review.'
+  created_at: 2026-12-08T19:40:31.938098337Z
+  modified_at: 2026-12-08T19:40:31.938098337Z
+  session_id: 01a25713-bcbd-7133-ae6f-6c511974a773
   harness_version: 2.1.339 (Claude Code)
 history:
 - id: 01a24d68-4bd2-7ee1-9adb-070bce443a02
