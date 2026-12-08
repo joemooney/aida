@@ -116,11 +116,13 @@ fn effective(root: &Path, head: &str) -> Result<Freshness> {
         .context("trusted base unavailable")?;
     let ancestor = super::review_carryover::single_merge_base(root, &base, head)
         .map_err(|e| anyhow::anyhow!(e.reason()))?;
+    // trace:BUG-2900 | ai:codex
     let paths = git(
         root,
         &[
             "diff",
             "--no-renames",
+            "--ignore-submodules=none",
             "--name-only",
             "-z",
             &ancestor,

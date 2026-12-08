@@ -334,6 +334,7 @@
         "an_unreadable_load_still_checks_the_floor",
         "bug_2841_committed_gate_reads_use_the_scrubbed_git_builder",
         "bug_2841_git_command_keeps_builder_settings",
+        "bug_2900_unset_mode_git_reads_use_the_gate_builder",
         "crate_root_mounts_the_gate_plainly_and_hides_no_macros",
         "crate_root_name_detection_sees_evasive_forms",
         "dispatch_authority_inputs_are_bound_in_the_gate",
