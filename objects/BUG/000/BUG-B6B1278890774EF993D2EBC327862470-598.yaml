@@ -8,7 +8,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T23:58:44.224207788Z
-modified_at: 2026-12-07T14:20:17.000070310Z
+modified_at: 2026-12-08T01:02:59.911418466Z
 req_type: Bug
 tags:
 - adoption
@@ -301,6 +301,56 @@ comments:
   modified_at: 2026-12-07T14:20:17.000065450Z
   session_id: 01a250b0-c154-7951-b74d-437463dafa42
   harness_version: 2.1.337 (Claude Code)
+- id: 01a2532c-e2c9-7c23-a1ba-b6bf92db46b0
+  author: joe
+  content: |-
+    DESIGN SKETCH for BUG-2841 slice 2 (integration seat, 2026-12-07 18:15 MST), for the advisor's signoff. Nothing is built before that. It builds on slice 1 (#5321), not on the closed #5222.
+
+    **Goal:** a project without a branch `origin/main`, such as herdr with `aida-main`, gets its committed gates from its default branch. Today every mandate action is refused there.
+
+    **Rule**
+    1. If `refs/remotes/origin/main` exists, everything stays exactly as on main, whatever `origin/HEAD` says.
+    2. Only if it is proven missing, the gates come from the branch that `refs/remotes/origin/HEAD` names.
+    3. In every other case: refused, every action gated, as today.
+
+    **Why origin/main stays first.** #5222 read `origin/HEAD` first. `origin/HEAD` is a local setting that one command changes, and with many Git versions a fetch doesn't correct it. An agent could point it at a pushed branch with weaker gates, and that would last. With rule 1 this has no effect in a project that has `origin/main`. In a project without it, such a change does decide which gates apply. Someone who can write local refs can already move `origin/main` itself today, but a fetch normally repairs that. So this is a real remaining risk for those projects, and the main point to decide here.
+
+    **Missing is not the same as broken.** `git show-ref --verify`, used today, fails alike for both. `git show-ref --exists` tells them apart. Tried with Git 2.43.0 in a throwaway repository:
+    - Missing: exit code 2. Only this allows rule 2.
+    - No read permission on the file or its folder, broken content, an empty file, or a folder in its place: 1. Unreadable `packed-refs`: 128. All refused.
+    - A symbolic ref to a missing branch: 0, so rule 1 applies and refuses, as today.
+    - A dangling file link in place of the ref also gives 2 and counts as missing.
+    - A Git that doesn't know `--exists` must give another code than 2 and is then refused, as today. I haven't tried an older Git.
+
+    **Change, only in `committed_tip` (gate/mandate_gates.rs)**
+    - The lookup of a full ref name to one checked commit becomes a small function. It is first called with `origin/main`, as today.
+    - If that finds no ref, `show-ref --exists` is asked. On exit code 2, `resolve_verified_local_default_branch` (gate/dispatch_authority.rs) gives the branch name. It already refuses a missing `origin/HEAD`, a target outside `origin/`, odd names and a target without a commit. Then the same lookup runs with the full name `refs/remotes/origin/<name>`.
+    - All callers get the commit through `committed_tip`, so the gates and the paths of held PRs still come from one commit.
+    - The refusal says that `origin/main` is missing and why the default branch couldn't be used. The existing hint `git remote set-head origin -a` stays in it.
+
+    **Left out on purpose**
+    - `init.defaultBranch`. This replaces point 1 of the ruling of 2026-12-06 17:30. It is normally a personal setting for new repositories and says nothing about this project. Without `origin/HEAD` the answer is a refusal with the hint.
+    - The display cache. It looks only for `origin/main`, so without that branch it never hits, and the text is read through the checked path each time. That costs a few more Git calls per notice in such projects.
+    - A project that has both `origin/main` and another default branch. It keeps reading `origin/main`, as today. Reading both and adding up their gates would be safe, but is its own slice if someone needs it.
+
+    **Tests**
+    - Default branch `aida-main`, no `origin/main`: its gates and protected paths apply (AC3). Fails on main.
+    - `origin/main` exists and `origin/HEAD` points to a branch with weaker gates: the gates of `origin/main` apply.
+    - `origin/main` unreadable, broken, or a symbolic ref to nothing, with a valid `origin/HEAD`: refused.
+    - No `origin/main`, and `origin/HEAD` missing, dangling, or pointing outside `origin/`: refused, with the hint.
+    - A local branch and a tag named `origin/aida-main` with weaker gates: not used.
+    - The branch moves between the two reads in `collect_evidence`: both results come from the first commit.
+    All existing tests stay unchanged, except a text that names the refusal.
+
+    **Size and review:** at most 150 changed lines, one commit, (Refs BUG-2841), clean strict review after publish. Codex; if its filter stops it, Claude.
+
+    **Slice 3, right after it (at most 120 lines):** `whoami` and `mandate status` name the branch that was read (AC2). Until then the source label still says "origin/main:.aida/config.toml" in such projects. If you prefer no wrong label at any time, both slices can go into one promotion.
+
+    **To decide:** (a) `origin/main` first, with the remaining risk above for projects without it; (b) no `init.defaultBranch`.
+  created_at: 2026-12-08T01:02:59.911418466Z
+  modified_at: 2026-12-08T01:02:59.911418466Z
+  session_id: 01a25322-2a0f-7362-a42b-715938edecf0
+  harness_version: 2.1.339 (Claude Code)
 history:
 - id: 01a248ba-eb82-73b3-9dbd-7881168c7545
   author: joe
