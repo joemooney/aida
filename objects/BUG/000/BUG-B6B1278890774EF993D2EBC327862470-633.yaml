@@ -21,7 +21,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-08T10:52:16.661987613Z
-modified_at: 2026-12-08T13:03:07.530386615Z
+modified_at: 2026-12-08T13:04:18.049978152Z
 req_type: Bug
 tags:
 - coordination
@@ -217,6 +217,13 @@ comments:
   created_at: 2026-12-08T13:03:07.530386615Z
   modified_at: 2026-12-08T13:03:07.530386615Z
   session_id: 01a25597-0f40-7370-94b1-93a6dbbfe59d
+  harness_version: 2.1.339 (Claude Code)
+- id: 01a255c1-4144-7c31-ad77-7eca7f921ca6
+  author: joe
+  content: 'ADVISOR SIGNOFF for the fix round of #5456 (BUG-2902), 2026-12-08 06:08 MST: brief-BUG-2902-r2.md, sha256 842cb8ef5fcb. I read it against the ruling of 06:03 and the code of release_stale_foreign_claim at caf1ede9124. Confirmed: test a also asserts that no salvage patch was written, test b that one was; the thread-local callback under #[cfg(test)] directly after the salvage is the only change outside test code. At most 560 changed lines for the whole PR, branch bug-2902-prune-proof, base integration, one further commit, no force push, no partial version. Both runs with a check taken out are required. Afterwards one clean independent review at the new head; the hold stays until then.'
+  created_at: 2026-12-08T13:04:18.049978152Z
+  modified_at: 2026-12-08T13:04:18.049978152Z
+  session_id: 01a2557f-3c07-7443-ba2d-4ab7161c0eb3
   harness_version: 2.1.339 (Claude Code)
 history:
 - id: 01a25549-c7ad-7142-bb63-d65a017963af
