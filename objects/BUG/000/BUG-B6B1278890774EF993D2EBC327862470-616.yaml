@@ -23,7 +23,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T16:20:35.686266103Z
-modified_at: 2026-12-08T08:44:29.176853380Z
+modified_at: 2026-12-08T09:03:24.686606267Z
 req_type: Bug
 tags:
 - night-shift
@@ -1254,6 +1254,26 @@ comments:
   modified_at: 2026-12-08T08:28:34.158177494Z
   session_id: 01a25499-4671-7913-8d76-503f53c28c2a
   harness_version: 2.1.339 (Claude Code)
+- id: 01a254e4-b7bc-7820-ad66-762e524767db
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: 0f4d5fff49e7856b5961463c2bf5ace6062065a0. The merge-base diff has zero seat commits. I reviewed the complete native working diff, including the untracked-file check. The diff is 220 changed lines, sha256 d161a6c94a3eea2573b445a3162d7846b1fc0d8204ebc9230de414139cceacd4.
+
+    B3 draft handling: [evidence: behavioral-test] session_reap.rs:1111 captures the existing retention reason before either merge-facts forge lookup or PR terminal confirmation. The existing final draft check in reap_one_with_clear_hooks still applies. bug_2860_review_drafts_skip_forge_and_are_rechecked_at_teardown covers draft, inspection error, recorded-only, a late draft, a running process, and a failed limited removal surfaced through keep_items.
+
+    B3 bounded hygiene and reclaim: [evidence: behavioral-test] session_hygiene.rs:468 starts the 70-second pass after detection and scopes forge reads to the same deadline. session_hygiene.rs:475 uses the shift cursor at existing checkpoints and at pass exit. session_reap.rs:1002 inventories seat clone names from strict full lease reads and the same view and clone predicate as the scanner. bug_2860_hygiene_resumes_and_protects_caches_after_yielding exercises the disk cursor, cache ownership beyond the visit limit, orphan reclaim after yielding, and a damaged lease. By inspection, finish_hygiene runs the existing salvage listing before reclaim and computes kept items after both steps. The fixture exercises that finish path with no salvageable work.
+
+    Deep pass: Confirmed review scope parsing and draft-path matching use production helpers. The recorded-only fixture still requires the terminal PR predicate. The stopped cursor selects a lease to inspect and supplies no removal evidence. No new authority gates or permissions. A draft added after scanning is refused by the original teardown guard. A torn or damaged lease inventory prevents hygiene cache reclaim. Both unbounded command paths retain cursor-free operation, and the mandate consumer keeps its original scan mode. The shared bounded pass still permits an admitted teardown to finish across the deadline, as on main.
+
+    Baseline reproduction with the installed 0f4d5fff49 binary and disposable repositories: review dry-run called `gh pr view 28603` with a local draft and reported the completion reason. Hygiene ignored a seeded cursor, released both fixture leases, and reclaimed an orphan cache despite a damaged lease. These observations contradict the new fixtures' expectations.
+
+    Formatting, whitespace, structural guards (7 tests), ratchets (373), and the store-writer inventory passed. The targeted Rust tests, guard suites, and FAST gate are running through the lane launcher. Independent review is due at the published head.
+  created_at: 2026-12-08T09:03:24.686606267Z
+  modified_at: 2026-12-08T09:03:24.686606267Z
+  session_id: 01a254d2e6f0
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a24c2d-cba1-7793-9d60-63807a6b38c8
   author: joe
