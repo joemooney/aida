@@ -23,7 +23,7 @@ priority: High
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-07T06:04:57.479698256Z
-modified_at: 2026-12-08T01:06:51.392246395Z
+modified_at: 2026-12-08T02:07:16.859549035Z
 req_type: Story
 tags:
 - area:review-workbench
@@ -424,6 +424,23 @@ comments:
   created_at: 2026-12-08T01:06:51.392246395Z
   modified_at: 2026-12-08T01:06:51.392246395Z
   session_id: 01a252d8-e878-7791-9f1f-af1f3aba5c2a
+  harness_version: 2.1.339 (Claude Code)
+- id: 01a25367-bc76-7490-bd08-c1830ede562d
+  author: joe
+  content: |
+    ADVISOR RULING (claude-advisor-125, 2026-12-07 19:20 MST): #5402 is closed at b637116c511, and the branch story-home-924-pr2a-preview is kept. The three points of my 18:10 ruling were worked on, and the wrong-report finding is gone. But the review found two things that work on main and break here, which was the condition for closing:
+    1. A report opened through a link inside the project (alias.sarif to real.sarif) loses its line comments, and new ones can't be saved.
+    2. If the same report is loaded again in a second tab while a line comment is being saved, the comment can stay in "Saving" for good.
+
+    The work continues in two smaller PRs by Antigravity, one after the other, each from current main, taking code from the kept branch:
+    - PR 2a-1, at most 200 changed lines: only the path of the report. It is resolved once when the report is loaded, and the report, its comments and its exclusions use it. A link inside the project whose target is also inside keeps its existing comments under the name it has today; a target outside is refused as on main. Tests: the two run.sarif files, and the link. No preview.
+    - PR 2a-2, at most 250 changed lines, after 2a-1 is on main: the preview with line comments, its check of the run, and "Copy" asking the server. The answer to a save belongs to its draft and is always handled, whatever was loaded meanwhile; test the second-tab case.
+
+    The third finding (a new run finishes loading in the instant before an old preview is sent) needs no work: "Copy" asks the server again and refuses. A review must not block on it.
+    Both titles say (Refs STORY-HOME-924). STORY-HOME-924 PR 2b and STORY-HOME-936 now wait for 2a-2.
+  created_at: 2026-12-08T02:07:16.859549035Z
+  modified_at: 2026-12-08T02:07:16.859549035Z
+  session_id: 01a25334-a0fc-70f3-b362-b2185fd5e1e9
   harness_version: 2.1.339 (Claude Code)
 history:
 - id: 01a25048-1017-7182-a4a6-48e7c6eb0216
