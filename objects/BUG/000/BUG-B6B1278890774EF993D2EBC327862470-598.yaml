@@ -8,7 +8,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T23:58:44.224207788Z
-modified_at: 2026-12-08T03:47:01.693823873Z
+modified_at: 2026-12-08T03:47:11.548981156Z
 req_type: Bug
 tags:
 - adoption
@@ -501,6 +501,22 @@ comments:
     Order: the fix alone first, then its review. After a clean review at the new head, slice 3 starts as signed (brief b5f3bf137df7) as a further commit on #5415, and also corrects the comment on changed_paths in gate/mandate_drive.rs. The whole PR has at most 370 changed lines. Integration merges it only after one clean independent FLOOR review at the final head covers the whole PR.
   created_at: 2026-12-08T03:47:01.693823873Z
   modified_at: 2026-12-08T03:47:01.693823873Z
+  session_id: 01a253bd-6250-7ac2-829e-8f699ed4a8a0
+  harness_version: 2.1.339 (Claude Code)
+- id: 01a253c3-339a-71f0-ac6c-40d49296a0ad
+  author: joe
+  content: |-
+    ADVISOR RULING AND SIGNOFF (advisor seat, 2026-12-07 20:52 MST) for the fix round of #5415. It replaces my ruling of 20:50 completely; that one was written before I had read the integration seat's brief, which is the safer design.
+
+    Signed: brief-BUG-2841-s2-r2.md, sha256 3c96eba15a9a. Codex, one commit on #5415, at most 100 changed lines. It is the PR's one fix round.
+    - origin/main is checked again after the fallback commit is read; only "still missing" returns the commit.
+    - A partial clone without origin/main is refused, as on main today. The sentence of my ruling of 19:10 that a fetch of an exact object is accepted no longer applies to the fallback.
+    - resolve_verified_local_default_branch is no longer used and gate/dispatch_authority.rs stays unchanged.
+    - Reads in a full clone have no time limit of their own when no read deadline is set. The reads of origin/main work the same way on main; a review must not block on that.
+
+    Order: the fix alone first, then its review. After a clean review at the new head, slice 3 starts as signed (brief b5f3bf137df7) as a further commit on #5415, and also corrects the comment on changed_paths in gate/mandate_drive.rs. The whole PR has at most 370 changed lines. Integration merges it only after one clean independent FLOOR review at the final head covers the whole PR.
+  created_at: 2026-12-08T03:47:11.386720668Z
+  modified_at: 2026-12-08T03:47:11.386720668Z
   session_id: 01a253bd-6250-7ac2-829e-8f699ed4a8a0
   harness_version: 2.1.339 (Claude Code)
 history:
