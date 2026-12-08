@@ -27,7 +27,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-08T02:00:11.756871193Z
-modified_at: 2026-12-08T06:53:35.054215858Z
+modified_at: 2026-12-08T06:53:56.265447506Z
 req_type: Bug
 tags:
 - coordination
@@ -154,6 +154,12 @@ comments:
   content: 'Lane exit evidence: retained branch `bug-2897-refused-claim` at head `76e9d00aace7c0e3faf4fdcc8eb96be36a06c1df`.'
   created_at: 2026-12-08T06:53:35.054210772Z
   modified_at: 2026-12-08T06:53:35.054210772Z
+  session_id: 01a2544817f2
+- id: 01a2546e-2ca9-7f70-bfc6-72c9dd1d42cc
+  author: lane-recovery
+  content: 'Lane recovery: no open PR; retained branch `bug-2897-refused-claim` at head `76e9d00aace7c0e3faf4fdcc8eb96be36a06c1df`.'
+  created_at: 2026-12-08T06:53:56.265437245Z
+  modified_at: 2026-12-08T06:53:56.265437245Z
   session_id: 01a2544817f2
 history:
 - id: 01a25391-7800-7741-8d3f-4328ab68e3de
