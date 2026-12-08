@@ -1023,7 +1023,7 @@ pub enum AgentCommand {
         ended: bool,
 
         /// Show mail addresses for live agents on this host.
-        #[clap(long, conflicts_with_all = ["stale", "ended"])]
+        #[clap(long, conflicts_with_all = ["all", "stale", "ended"])]
         mail: bool,
     },
 
