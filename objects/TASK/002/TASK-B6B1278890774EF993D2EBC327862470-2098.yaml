@@ -15,7 +15,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T04:44:45.530542905Z
-modified_at: 2026-12-08T18:26:33.734442893Z
+modified_at: 2026-12-08T18:26:49.966800474Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:21f3015d
@@ -670,6 +670,26 @@ comments:
   content: 'Advisor ruling: Fix round of #5488: follow the ADVISOR RULING of 2026-12-08 11:40 MST on TASK-4274. At most 600 changed lines for the whole PR.'
   created_at: 2026-12-08T18:26:25.166205753Z
   modified_at: 2026-12-08T18:26:25.166205753Z
+  session_id: 01a256a0-a452-71d2-a679-c6ef6369bd94
+  harness_version: 2.1.339 (Claude Code)
+- id: 01a256e8-8915-7512-af36-503b5349660a
+  author: joe
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (PR #5488):
+    Verdict: CHANGES REQUESTED
+    Reviewed commit: bc62fadfda44
+    Recorded: 2026-12-08T18:24:34.216395345+00:00
+    Findings:
+    1. Emergency evidence can exhaust process memory while branch protection is lifted. aida-cli-lib/src/pr_emergency_land.rs:205-218 reads a marker into an unbounded String before checking whether the ledger already proves a hold or whether a cleared marker is stale. At :235-269, the new archive scan also builds an unbounded entry list and has no aggregate byte budget. The evidence deadline bounds the caller's wait, but the local worker ignores cancellation and an allocator abort bypasses the restoration guard. On pinned main 9555b11c2b4473aabea901a596254aedf5083de5, an already-open ledger hold or a stale marker behind a release does not trigger that marker-body allocation, and emergency land does not enumerate verdict archives. Bound marker bytes and archive entries and bytes, and cover exhaustion and verified restoration with focused tests.
+    2. The recovery diagnostic can erase the only evidence requiring operator confirmation. aida-cli-lib/src/pr_emergency_land.rs:412-414 tells the reader to “move away the unreadable file.” A legacy marker can be the only hold, with no forge label, gate-ledger hold, or local placement event. On pinned main 9555b11c2b4473aabea901a596254aedf5083de5, an unreadable marker in that state remains a restriction and the deputy is refused. Following the new diagnostic can leave the path absent, which :205-214 treats as clear on retry. Give recovery guidance that preserves or reconstructs the hold, or points to authorized hold repair and clearance, and cover the marker-only case.
+    3. The first-check hard refusal misses a local read that never returns within the evidence deadline. TASK-4274 step 2 claims that “Unreadable local ledger or hold-marker evidence stops admission, including on dry runs.” At aida-cli-lib/src/pr_emergency_land.rs:404-414, a stalled local marker or ledger read exits wait_for_evidence as generic Unreadable before LocalHold can be assigned. At :451-467 a plain-terminal operator is then asked to confirm, and the command can enter the protection lift before the next read. A dry run can report that preconditions passed. Keep failure to obtain the local hold snapshot separate from a failed forge read, preserve interruption, and test a first-check local timeout with no prompt or protection write. Pinned main 9555b11c2b4473aabea901a596254aedf5083de5 also treated this timeout as confirmable.
+    4. The marker can become unreadable between the strict check and the read that decides the hold. TASK-4274 step 2 claims that after lift “the same local error … stops the merge even after a valid confirmation.” aida-cli-lib/src/pr_emergency_land.rs:161-166 discards the checked marker's contents and then calls merge_hold_core::read_hold, which reopens the path through gate/ledger/hold.rs:127-147 and folds I/O errors into a confirmable hold. If the marker becomes unreadable between those two reads, an earlier terminal confirmation still satisfies :512-519. Use the result of one bounded handle read to decide the marker state, preserve the hard error, and add a post-lift test that asserts no merge and verified restoration. Pinned main 9555b11c2b4473aabea901a596254aedf5083de5 used the same lossy decision reader and did not promise a hard refusal.
+    5. Archive enumeration and body reads use different directory handles. TASK-4274 step 2 claims that “a readable archived verdict that names this head under a different filename restricts.” At aida-cli-lib/src/pr_emergency_land.rs:235-269, names come from the pinned archive but each body is reopened by pathname. If a transient directory replacement causes a body read under a nonmatching filename to fail and the original directory is in place again at the final inode comparison, .ok() and the filename test let the current-head refusal disappear. Read each entry relative to the already pinned directory using the bounded entry reader demonstrated in gate/review_verdict.rs:2790-2817, and exercise directory replacement while reviewing a misnamed entry. Pinned main 9555b11c2b4473aabea901a596254aedf5083de5 did not consult verdict archives.
+    6. The current-file filter treats invalid or conflicting SHA data as proof that a refusal belongs elsewhere. TASK-4274 step 2 says that “A current file that explicitly names another head is ignored” and that a damaged verdict file is confirmable. At aida-cli-lib/src/pr_emergency_land.rs:221-232 a current request-changes file with an invalid nonempty reviewed_sha is still parseable, and same_reviewed_sha returns false, making it unrestricted. The same test can discard a current-head binding in a conflicting secondary SHA alias because the parser takes the first nonempty alias. The archive code at :248-266 has the same first-alias blind spot for misnamed entries. Distinguish a valid binding to a different head from invalid or contradictory binding data and test both current and archived artifacts. Pinned main 9555b11c2b4473aabea901a596254aedf5083de5 did not consult verdict files.
+    7. A new post-lift hard refusal is audited as unrestricted when the initial check was clean. With a local ledger or marker that becomes unreadable after lift and otherwise valid live evidence, aida-cli-lib/src/pr_emergency_land.rs:503-510 returns LocalHold without updating admission.reason. Lines 530-535 then record restricted=false and a null restriction_reason even though merge_result explains the refusal. Pinned main 9555b11c2b4473aabea901a596254aedf5083de5 retained the local read failure as the restriction reason for this case. Record the hard refusal in the audit's restriction fields as well as its merge result, and cover both a previously unrestricted invocation and one with a prior confirmation.
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-12-08T18:26:49.749996388Z
+  modified_at: 2026-12-08T18:26:49.749996388Z
   session_id: 01a256a0-a452-71d2-a679-c6ef6369bd94
   harness_version: 2.1.339 (Claude Code)
 history:
