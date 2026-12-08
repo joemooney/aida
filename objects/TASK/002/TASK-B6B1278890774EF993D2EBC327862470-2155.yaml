@@ -17,7 +17,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-08T11:09:07.181395371Z
-modified_at: 2026-12-08T13:54:59.857805097Z
+modified_at: 2026-12-08T14:07:02.588974210Z
 req_type: Task
 relationships:
 - rel_type: Child
@@ -98,6 +98,13 @@ comments:
   created_at: 2026-12-08T13:54:59.857797119Z
   modified_at: 2026-12-08T13:54:59.857797119Z
   session_id: 01a255ea1ddb
+- id: 01a255fa-b291-7560-bda6-921a9f21e27a
+  author: joe
+  content: 'ADVISOR SIGNOFF for TASK-HOME-2155, 2026-12-08 07:12 MST: brief-TASK-HOME-2155-v3.md, sha256 bf1d2c4ec2bf. It replaces v2 (fb08f9f19cd5). Confirmed: SIGHUP counts if it arrived at any time, otherwise the first signal that Forwarding::take returned; SIGINT in the repair job stays as today and is named as a known exception. At most 500 changed lines (this replaces 460), no partial version. Codex, fresh branch task-2155-exit-step, base integration, one commit. Afterwards one clean independent review.'
+  created_at: 2026-12-08T14:07:02.588974210Z
+  modified_at: 2026-12-08T14:07:02.588974210Z
+  session_id: 01a2557f-3c07-7443-ba2d-4ab7161c0eb3
+  harness_version: 2.1.339 (Claude Code)
 history:
 - id: 01a25558-b6d6-78a2-9b71-d67f695481b5
   author: joe
