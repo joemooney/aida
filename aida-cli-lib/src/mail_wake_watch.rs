@@ -87,6 +87,7 @@ fn read_row(root: &Path, id: &str, process: &ProcIdentity) -> Option<AgentRegist
 
 #[derive(Default)]
 struct Watch {
+    saw_row: bool,
     pending: Option<Notice>,
     failure: Option<Notice>,
     retry_at: u64,
@@ -135,7 +136,18 @@ impl Watch {
         if stopping() {
             return false;
         }
-        let row = read();
+        // trace:TASK-HOME-2146 | ai:codex
+        let live_failure = |row: &AgentRegistryEntry| {
+            row.mail_wake == Some(MailWake::Failed) && row.ended_at.is_none()
+        };
+        let mut row = read();
+        let first_failed = row
+            .as_ref()
+            .is_some_and(|row| !self.saw_row && live_failure(row) && row_thread(row).is_some());
+        self.saw_row |= row.is_some();
+        if let Some(row) = row.as_mut().filter(|_| first_failed) {
+            row.mail_wake = Some(MailWake::Pending);
+        }
         let mut action = self.decide(row.as_ref(), secs());
         if let (Action::Pending { arm: ready, .. }, Some(row)) = (&action, row.as_ref()) {
             let handle = row.name.as_deref().unwrap_or(&row.id);
@@ -145,6 +157,9 @@ impl Watch {
                     return false;
                 }
                 let current = read();
+                if *ready && current.as_ref().is_some_and(live_failure) {
+                    return true;
+                }
                 let action = self.decide(current.as_ref(), secs());
                 if matches!(action, Action::Stop | Action::ReportFailure) {
                     return false;
@@ -156,10 +171,12 @@ impl Watch {
                 }
                 true
             };
-            let pending = heartbeat();
-            if *ready && pending {
+            if !heartbeat() {
+                return false;
+            }
+            if *ready {
                 let outcome = arm(row, &mut heartbeat);
-                if stopping() {
+                if first_failed || stopping() {
                     return false;
                 }
                 let failed_here = outcome
