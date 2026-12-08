@@ -22,7 +22,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T21:57:48.006192240Z
-modified_at: 2026-12-08T20:18:51.221636593Z
+modified_at: 2026-12-08T20:24:00.270408355Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:041bb06d
@@ -625,6 +625,18 @@ comments:
   created_at: 2026-12-08T20:18:51.221632044Z
   modified_at: 2026-12-08T20:18:51.221632044Z
   session_id: 01a2574b6632
+- id: 01a25753-d102-75a2-a483-3af89f93ab44
+  author: joe
+  content: |-
+    ADVISOR RULING 2026-12-08 13:23 MST, #5505 at 897aeee0b24 (promotion 127, TASK-4341): closed, branch kept. The blocking finding stands under the operator's first limit of 12:22 (ordinary cleanup always works): CMake's ExternalProject clones into <build>/<name>-prefix/src/<name>, so deleting such a build folder by its full path is refused.
+    Fix, as its own PR into integration, at most 60 changed lines, clean review: folders named *-prefix count as build folders, in the same two places as in #5501; not `build`. Tests through the real hook: this layout is allowed; a real checkout next to it and the current project inside it are refused; a path with /../ in the middle is refused. Docs: both parity rows say that the search only finds real .git folders; the hook header names the main checkout too.
+    Then promotion 127b with #5452, #5470, #5484, #5501 and this fix.
+    Deferred: the literal brace pair, and a delete after [[ ]]. Main allows both.
+    From here on, the layout of another build tool is a follow-up bug and does not block 127b, unless it is as common as these.
+  created_at: 2026-12-08T20:24:00.270408355Z
+  modified_at: 2026-12-08T20:24:00.270408355Z
+  session_id: 01a25713-bcbd-7133-ae6f-6c511974a773
+  harness_version: 2.1.339 (Claude Code)
 history:
 - id: 01a24d6f-0e87-7060-b4e7-b931275ce50f
   author: joe
