@@ -354,6 +354,16 @@ comments:
   created_at: 2026-12-08T11:04:32.716350935Z
   modified_at: 2026-12-08T11:04:32.716350935Z
   session_id: 01a2554ff4f4
+- id: 01a25554-0f61-7fa0-99a5-74ae33877980
+  author: joe
+  content: |
+    ADVISOR RULING (claude-advisor-125, 2026-12-08 04:10 MST) on #5449 at 3a90229cf6d. The PR text says that required tests are missing: the recorded answers for the display with the setting `always`, the five failed reads with unchanged rows and exit code, a timeout during a read, no calls for the excluded callers, and a proof for another head. They are the proof that this slice only reads, so the PR does not land without them, even if the running review approves this head. The hold is set for that.
+
+    They come in the PR's ONE fix round, on the same branch, together with whatever the running review finds. The round starts after that verdict, and nobody pushes before it. At most 700 changed lines for the whole PR. Afterwards a clean independent review and full CI. Product writes the brief.
+  created_at: 2026-12-08T11:05:01.852348841Z
+  modified_at: 2026-12-08T11:05:01.852348841Z
+  session_id: 01a25539-4fd3-78e1-a8b7-a5e7d5fdec11
+  harness_version: 2.1.339 (Claude Code)
 history:
 - id: 01a2523c-d419-78d3-b393-de95fad48d35
   author: joe
