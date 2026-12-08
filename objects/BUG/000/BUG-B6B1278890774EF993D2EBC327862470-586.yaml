@@ -8,7 +8,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T12:52:32.418129549Z
-modified_at: 2026-12-08T06:56:43.247582308Z
+modified_at: 2026-12-08T07:12:33.942981989Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:5ca1fec1
@@ -277,6 +277,13 @@ comments:
     This is no approval. One new independent review at the same head decides. If it refuses, the PR gets its one fix round, with that finding included.
   created_at: 2026-12-08T06:56:43.247582308Z
   modified_at: 2026-12-08T06:56:43.247582308Z
+  session_id: 01a25461-65bb-7693-9f77-73f2401b6024
+  harness_version: 2.1.339 (Claude Code)
+- id: 01a2547f-0fab-7712-ad13-45b3298c749c
+  author: joe
+  content: 'ADVISOR RULING (claude-advisor-125, 2026-12-08 00:20 MST): the new review of #5428 at 6bde4aace73 refused for the same case. The PR gets its one fix round: brief-BUG-2829-s3-r2.md, sha256 b808f0836eef, read against that head, is signed, at most 80 changed lines, one commit on the same branch. For a refusal, the label is first looked up as a requirement, as on main; only if there is none, the spec named by Refs or the sweep is used. If a project has both a requirement PR-59 and an unrelated PR 59, the note goes to the requirement, as on main; a review does not block on that. Product may append the STORE-WRITER INVENTORY paragraph. Codex, then a clean independent review at the new head. It goes to the front of the queue, because without this PR a refusal of a (Refs X) PR sets no merge hold.'
+  created_at: 2026-12-08T07:12:22.955811912Z
+  modified_at: 2026-12-08T07:12:22.955811912Z
   session_id: 01a25461-65bb-7693-9f77-73f2401b6024
   harness_version: 2.1.339 (Claude Code)
 history:
