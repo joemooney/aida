@@ -13,11 +13,12 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-20T20:55:07.495815470Z
-modified_at: 2026-12-08T23:35:01.665438993Z
+modified_at: 2026-12-08T23:51:03.076541623Z
 req_type: Task
 tags:
 - admission
 - batch:shift-20261126-0733
+- deferred-comment:finding-hash:1fa17b70
 - deferred-comment:finding-hash:931341b1
 - deferred-comment:finding-hash:9c5a7c6d
 - linked:BUG-2703
@@ -269,6 +270,18 @@ comments:
   created_at: 2026-12-08T23:35:01.665435393Z
   modified_at: 2026-12-08T23:35:01.665435393Z
   session_id: 01a257cd9f36
+- id: 01a25811-5ea4-7a10-b9a5-09152f9c6ea7
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:1fa17b70
+
+    from-review:TASK-3828
+    Reviewed sha: c1da6e34e9ca479e2e6967cede86889c9f2f1d18
+
+    Deferred follow-up for the advisor — TASK-3828 is Done. If PR #5517 proceeds as a Refs-only slice with the rollback criterion open, return TASK-3828 to In Progress before landing. BUG-2696 can otherwise complete the Done spec on merge.
+  created_at: 2026-12-08T23:51:03.076536747Z
+  modified_at: 2026-12-08T23:51:03.076536747Z
+  session_id: 01a2580e9654
 history:
 - id: 01a1fabe-87ba-7a40-a129-42ec48c4fd58
   author: joe
