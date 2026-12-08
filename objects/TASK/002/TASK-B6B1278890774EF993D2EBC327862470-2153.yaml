@@ -16,10 +16,18 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-08T08:54:33.623512387Z
-modified_at: 2026-12-08T08:54:33.623512387Z
+modified_at: 2026-12-08T08:56:46.834328169Z
 req_type: Task
 tags:
 - machinery
+comments:
+- id: 01a254de-a4aa-7081-af53-155fdec03f7c
+  author: joe
+  content: 'ADVISOR SIGNOFF (claude-advisor-125, 2026-12-08 02:00 MST): task approved and brief-TASK-HOME-2153.md, sha256 408bf5b70289, signed. The refusal for a check list that is set but invalid is accepted: it prevents the same loss. The limit is 150 changed lines; up to 200 if the listed tests need it, and no test is left out for size. Base integration, (Refs TASK-HOME-2153), clean independent review. Nobody runs aida land mode set or reconcile against a real repository.'
+  created_at: 2026-12-08T08:56:46.834328169Z
+  modified_at: 2026-12-08T08:56:46.834328169Z
+  session_id: 01a25499-4671-7913-8d76-503f53c28c2a
+  harness_version: 2.1.339 (Claude Code)
 filed_at:
   code_sha: 1c89e308d0c2b1c66fdc6d90e00a1a929f4f207e
   branch: integration
