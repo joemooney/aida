@@ -5,33 +5,31 @@ use anyhow::{ensure, Context, Result};
 use serde_json::Value;
 use std::{path::Path, process::Command, time::Duration};
 const WORKFLOW: &str = ".github/workflows/ci.yml";
-// Slice 2 uses the proof fields in its decision.
-#[cfg_attr(not(test), allow(dead_code))]
 #[derive(Debug)]
 pub(crate) struct TestedMerge {
+    #[cfg(test)]
     pub commit: String,
     pub base: String,
     pub tree: String,
+    scratch: tempfile::TempDir,
 }
 
 /// Read proof for a PR targeting the named origin default branch. An error means unknown.
-// Slice 2 uses the result and slice 3 wires the reader into the CLI.
-#[cfg_attr(not(test), allow(dead_code))]
 pub(crate) fn read(
     root: &Path,
     pr: u64,
     head: &str,
-    default_branch: &str,
+    target: (&str, &str),
     api: impl FnMut(&str) -> Result<Vec<u8>>,
 ) -> Result<TestedMerge> {
-    read_with_scratch(root, pr, head, default_branch, api, tempfile::tempdir)
+    read_with_scratch(root, pr, head, target, api, tempfile::tempdir)
 }
 
 fn read_with_scratch(
     root: &Path,
     pr: u64,
     head: &str,
-    default_branch: &str,
+    (default_branch, tip): (&str, &str),
     mut api: impl FnMut(&str) -> Result<Vec<u8>>,
     make_scratch: impl FnOnce() -> std::io::Result<tempfile::TempDir>,
 ) -> Result<TestedMerge> {
@@ -97,28 +95,71 @@ fn read_with_scratch(
     let tree = commit["tree"]["sha"].as_str().filter(|s| is_sha(s));
     let base = base.context("invalid tested base")?;
     let tree = tree.context("invalid tested tree")?;
-    let branch = format!("refs/remotes/origin/{default_branch}");
+    ensure!(is_sha(tip), "invalid origin tip");
     let scratch = make_scratch().context("create scratch directory")?;
     // Isolate generated objects and ignore repository-specific merge drivers.
     let script = r#"
         exec 3>&2 2>/dev/null
-        tip=$(git show-ref --hash --verify "$1") || { echo "origin default ref unreadable" >&3; exit 1; }
         objects=$(git rev-parse --path-format=absolute --git-path objects && printf .) || { echo "Git object path unavailable" >&3; exit 1; }
         case "${objects%??}" in *'
 '*) echo "newline in Git object path" >&3; exit 2;; esac
-        git -C "$2" init --quiet --bare --template= || { echo "scratch repository unavailable" >&3; exit 1; }
-        printf '%s' "${objects%?}" > "$2/objects/info/alternates" || { echo "cannot write Git alternates" >&3; exit 1; }
-        git -C "$2" merge-base --is-ancestor "$3" "$tip" || { echo "tested base ancestry unavailable" >&3; exit 1; }
-        git -C "$2" merge-tree --write-tree --no-messages "$3" "$4" || { echo "git merge-tree failed" >&3; exit 1; }
+        git -C "$1" init --quiet --bare --template= || { echo "scratch repository unavailable" >&3; exit 1; }
+        printf '%s' "${objects%?}" > "$1/objects/info/alternates" || { echo "cannot write Git alternates" >&3; exit 1; }
+        git -C "$1" merge-base --is-ancestor "$2" "$3" || { echo "tested base ancestry unavailable" >&3; exit 1; }
+        git -C "$1" merge-tree --write-tree --no-messages "$2" "$4" || { echo "git merge-tree failed" >&3; exit 1; }
     "#;
     let probe = scratch.path().to_str().context("invalid scratch path")?;
-    let local = shell(root, &["-ec", script, "", &branch, probe, base, head])?;
+    let local = shell(root, &["-ec", script, "", probe, base, tip, head])?;
+    let local = local.trim();
     ensure!(local == tree, "tested tree differs from local merge tree");
     Ok(TestedMerge {
+        #[cfg(test)]
         commit: merge.into(),
         base: base.into(),
         tree: tree.into(),
+        scratch,
     })
+}
+
+// trace:TASK-4347 | ai:codex
+pub(crate) struct Comparison {
+    pub pr: Vec<String>,
+    pub main: Vec<String>,
+    pub identical: bool,
+}
+
+pub(crate) fn compare(proof: &TestedMerge, tip: &str, head: &str) -> Result<Option<Comparison>> {
+    let script = r#"
+        diff_paths() { git diff-tree -r --name-only --no-renames --ignore-submodules=none -z "$1" "$2"; }
+        diff_paths "$1^{tree}" "$2"; printf '\000'
+        diff_paths "$1^{tree}" "$3^{tree}"; printf '\000'
+        git merge-tree --write-tree --no-messages "$3" "$4" || {
+            [ "$?" = 1 ] || exit 2
+            echo conflicts
+        }
+    "#;
+    let output = shell(
+        proof.scratch.path(),
+        &["-ec", script, "", &proof.base, &proof.tree, tip, head],
+    )?;
+    let mut fields = output.split('\0');
+    let mut paths = || {
+        fields
+            .by_ref()
+            .take_while(|path| !path.is_empty())
+            .map(str::to_owned)
+            .collect()
+    };
+    let (pr, main) = (paths(), paths());
+    match fields.next().and_then(|field| field.lines().last()) {
+        Some("conflicts") => Ok(None),
+        Some(tree) if is_sha(tree) => Ok(Some(Comparison {
+            pr,
+            main,
+            identical: tree == proof.tree,
+        })),
+        _ => anyhow::bail!("invalid merge tree"),
+    }
 }
 
 fn is_sha(sha: &str) -> bool {
@@ -129,11 +170,12 @@ fn shell(root: &Path, args: &[&str]) -> Result<String> {
     let mut cmd = Command::new("sh");
     let env = [("GIT_CONFIG_NOSYSTEM", "1"), ("GIT_ATTR_NOSYSTEM", "1")];
     cmd.env_clear().envs(env).current_dir(root).args(args);
-    let out = crate::kernel::command_output_with_timeout(cmd, Duration::from_secs(30))
+    let limit = crate::forge_lookup::remaining_call_budget(Duration::from_secs(30))?;
+    let out = crate::kernel::command_output_with_timeout(cmd, limit)
         .context("command unavailable or timed out")?;
     let error = String::from_utf8_lossy(&out.stderr);
     ensure!(out.status.success(), "Git probe failed: {error}");
-    Ok(String::from_utf8(out.stdout)?.trim().to_owned())
+    String::from_utf8(out.stdout).context("Git output is not UTF-8")
 }
 
 #[cfg(test)]
@@ -268,25 +310,86 @@ fn ci_tested_recorded_responses() {
         let result = if case["newline"] == true {
             let newline = dir.path().join("repo\n");
             std::fs::rename(&root, &newline).unwrap();
-            let result = read(&newline, 1, head, "main", api);
+            let result = read(&newline, 1, head, ("main", base), api);
             std::fs::rename(newline, &root).unwrap();
             result
         } else if case["alternates"] == true {
-            read_with_scratch(&root, 1, head, "main", api, || {
+            read_with_scratch(&root, 1, head, ("main", base), api, || {
                 let scratch = tempfile::tempdir()?;
                 std::fs::create_dir_all(scratch.path().join("objects/info/alternates"))?;
                 Ok(scratch)
             })
         } else {
-            read(&root, 1, head, "main", api)
+            read(&root, 1, head, ("main", base), api)
         };
         let why = case["why"].as_str().unwrap();
         if why.is_empty() {
             let p = result.unwrap();
             assert_eq!([&*p.commit, &*p.base, &*p.tree], [MERGE, base, tree]);
+            let paths = compare(&p, base, head).unwrap().unwrap();
+            assert!(paths.identical && paths.main.is_empty());
         } else {
             let err = result.expect_err(why);
             assert!(format!("{err:#}").contains(why), "{why}: {err:#}");
         }
+    }
+}
+
+#[cfg(test)]
+#[test]
+fn task_4347_git_comparison() {
+    let scratch = tempfile::tempdir().unwrap();
+    let script = r#"
+        git init -q --template= --object-format=sha1
+        git config user.name CI; git config user.email ci@example.test
+        commit() { git add -A; git -c maintenance.auto=false -c gc.auto=0 commit -qm change; }
+        echo base >shared; commit; base=$(git rev-parse HEAD)
+        git checkout -q --detach; mkdir a; echo pr >a/b; echo pr >>shared; commit
+        original=$(git rev-parse HEAD)
+        for case in same disjoint overlap rename revert conflict merged; do
+            git checkout -q --detach "$base"
+            case "$case" in
+                disjoint|merged) echo main >other; commit;;
+                overlap) echo pr >>shared; echo main >other; commit;;
+                rename) git mv shared renamed; commit;;
+                revert) echo main >other; commit; git -c maintenance.auto=false -c gc.auto=0 revert --no-edit HEAD >&2;;
+                conflict) echo main >a; commit;;
+            esac
+            tip=$(git rev-parse HEAD)
+            git checkout -q --detach "$original"
+            if [ "$case" = merged ]; then git -c maintenance.auto=false -c gc.auto=0 merge --no-edit "$tip" >&2; fi
+            printf '%s %s %s %s\n' "$base" "$tip" "$(git rev-parse HEAD)" "$(git rev-parse HEAD^{tree})"
+        done
+    "#;
+    let rows = shell(scratch.path(), &["-ec", script]).unwrap();
+    let mut proof = TestedMerge {
+        commit: String::new(),
+        base: String::new(),
+        tree: String::new(),
+        scratch,
+    };
+    let expected = [
+        "same:",
+        "diff:other",
+        "diff:other shared",
+        "diff:renamed shared",
+        "same:",
+        "conflict",
+        "same:other",
+    ];
+    assert_eq!(rows.lines().count(), expected.len());
+    for (row, expected) in rows.lines().zip(expected) {
+        let mut ids = row.split_whitespace();
+        let [base, tip, head, tree] = [(); 4].map(|_| ids.next().unwrap());
+        proof.base = base.into();
+        proof.tree = tree.into();
+        let actual = compare(&proof, tip, head)
+            .unwrap()
+            .map_or("conflict".into(), |c| {
+                assert!(c.pr.iter().any(|p| p == "a/b") && c.pr.iter().any(|p| p == "shared"));
+                let kind = if c.identical { "same" } else { "diff" };
+                format!("{kind}:{}", c.main.join(" "))
+            });
+        assert_eq!(actual, expected, "{row}");
     }
 }

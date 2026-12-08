@@ -537,6 +537,7 @@ mod full_tier;
 mod ci_digest;
 mod ci_tested;
 mod main_ci_state;
+mod train_ci_display;
 
 mod forge_profiles;
 mod gate_cmd;

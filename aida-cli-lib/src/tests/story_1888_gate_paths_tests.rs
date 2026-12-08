@@ -3657,7 +3657,19 @@ fn every_gate_module_is_a_dispatch_module_a_kernel_or_an_orchestrator() {
     ] {
         assert_eq!(uses_train_ci(text), expected, "{text}");
     }
-    const ALLOWED_TRAIN_CI_CALLERS: &[&str] = &[];
+    const ALLOWED_TRAIN_CI_CALLERS: &[&str] = &["aida-cli-lib/src/train_ci_display.rs"];
+    let display_name = regex::Regex::new(r"\btrain_ci_display\b").unwrap();
+    for (path, source) in sources() {
+        if path != "aida-cli-lib/src/pr_train_check.rs" {
+            assert!(
+                !non_test_lines(&source).iter().any(|line| {
+                    !(path == "aida-cli-lib/src/lib.rs" && line.trim() == "mod train_ci_display;")
+                        && display_name.is_match(line)
+                }),
+                "unexpected train CI display user: {path}"
+            );
+        }
+    }
     let users: Vec<_> = sources()
         .into_iter()
         .filter(|(path, text)| {
@@ -3730,6 +3742,14 @@ fn task_home_2148_git_history_without_timeout() {
     let _path = EnvVarGuard::set("PATH", bin.path());
     assert_eq!(read().unwrap(), expected);
     std::fs::remove_file(&git).unwrap();
+    crate::test_exec::write_executable(&git, "#!/bin/sh\necho \"$3\"\n");
+    let writer = std::fs::OpenOptions::new().write(true).open(&git).unwrap();
+    let release = std::thread::spawn(move || {
+        std::thread::sleep(Duration::from_millis(60));
+        drop(writer);
+    });
+    assert_eq!(read().unwrap(), expected);
+    release.join().unwrap();
 
     for output in ["", "echo \"$3\"", "echo \"$3\"; exec 1>&-"] {
         let script = format!(
@@ -3774,6 +3794,17 @@ fn train_ci_protects_workflow_scripts_and_tracked_manifests() {
     let check = |p: &str| assert!(crate::gate::train_ci::changes_proof(p), "{p}");
     assert!(scripts.peek().is_some());
     scripts.for_each(check);
+    let cli_test =
+        regex::Regex::new(r"--test\s+([\w-]+)|\baida-cli/tests/([\w./+-]+\.rs)").unwrap();
+    for entry in cli_test.captures_iter(&workflow) {
+        let path = entry.get(2).map_or_else(
+            || format!("aida-cli/tests/{}.rs", &entry[1]),
+            |file| format!("aida-cli/tests/{}", file.as_str()),
+        );
+        if root.join(&path).is_file() {
+            check(&path);
+        }
+    }
     match tracked {
         Ok(out) if out.status.success() && !out.stdout.is_empty() => {
             std::str::from_utf8(&out.stdout)

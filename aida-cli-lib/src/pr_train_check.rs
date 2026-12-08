@@ -17,6 +17,7 @@ use super::*;
 use crate::gate::mandate::MandateRefusal;
 use crate::gate::mandate_gates::{load_human_gates_at, HumanGates, ProtectedPaths};
 use crate::gate::train_generated::{ledger_entry, TrainEntry};
+use crate::train_ci_display::{self, Display};
 use std::time::{Duration, Instant};
 
 /// `aida pr train --check` options.
@@ -347,22 +348,44 @@ fn check_report(
     opts: &CheckOptions<'_>,
     roots: impl FnOnce() -> Result<(PathBuf, PathBuf)>,
 ) -> Result<()> {
+    let started = Instant::now();
     let mut main = None;
-    let (base, rows) = collect_report(opts, || {
-        let roots = roots()?;
-        main = Some(roots.1.clone());
-        Ok(roots)
-    })?;
+    let (base, rows, (_, tip)) = collect_checks(
+        opts,
+        || {
+            let roots = roots()?;
+            main = Some(roots.1.clone());
+            Ok(roots)
+        },
+        false,
+    )?;
     // Manual trains the auto-train yields its next train to.
     // trace:BUG-2771 TASK-3924 | ai:claude
     let waiters = main
         .as_deref()
         .map(crate::admission_owner::waiter_lines)
         .unwrap_or_default();
-    print!(
-        "{}",
-        render_check(base.as_deref(), &rows, &waiters, opts.json)?
-    );
+    // trace:TASK-4347 | ai:codex
+    let display = match (opts.prs, rows.as_slice()) {
+        ([pr], [row]) if !opts.all_open && row.pr == *pr && row.eligible => {
+            Some(train_ci_display::read(
+                main.unwrap(),
+                (base.clone().unwrap(), tip),
+                (row.pr, row.head.clone()),
+                opts.timeout.saturating_sub(started.elapsed()),
+                train_policy_read,
+            ))
+        }
+        _ => None,
+    };
+    let output = render_check(
+        base.as_deref(),
+        &rows,
+        &waiters,
+        opts.json,
+        display.as_ref(),
+    )?;
+    print!("{output}");
     let not_eligible = rows.iter().filter(|r| !r.eligible).count();
     anyhow::ensure!(
         not_eligible == 0,
@@ -379,15 +402,22 @@ fn render_check(
     rows: &[Row],
     waiters: &[String],
     json: bool,
+    display: Option<&Display>,
 ) -> Result<String> {
     if json {
         let mut value = render_json(base, rows);
+        if let Some(display) = display {
+            value["train_ci"] = display.json();
+        }
         if !waiters.is_empty() {
             value["manual_waiters"] = serde_json::json!(waiters);
         }
         return Ok(format!("{}\n", serde_json::to_string_pretty(&value)?));
     }
     let mut text = render_text(base, rows);
+    if let Some(display) = display {
+        text.push_str(&display.text());
+    }
     for line in waiters {
         text.push_str(&format!("admission: {line}\n"));
     }
@@ -416,7 +446,7 @@ pub(crate) fn collect_report(
 type Checks = (
     Option<String>,
     Vec<Row>,
-    std::collections::BTreeMap<u64, ActorProbe>,
+    (std::collections::BTreeMap<u64, ActorProbe>, Option<String>),
 );
 
 // Every caller, the next-actor probe included, collects under the deadline
@@ -506,6 +536,7 @@ fn collect_before_deadline(
     let mut candidates = (!opts.all_open).then(|| opts.prs.to_vec());
     let mut last_pr = None;
     let mut stack_started = false;
+    let mut tip = None;
     let result: Result<Vec<Row>> = (|| {
         anyhow::ensure!(!expired(), "train discovery timed out");
         let (project_root, main_worktree) = roots()?;
@@ -612,7 +643,7 @@ fn collect_before_deadline(
         if !observe_actors && !expired() {
             stack_started = true;
             let start = Instant::now();
-            stack_report(main_worktree, base, &mut rows, load_human_gates_at);
+            tip = stack_report(main_worktree, base, &mut rows, load_human_gates_at);
             log("git stack build", start.elapsed());
         }
         Ok(rows)
@@ -654,7 +685,7 @@ fn collect_before_deadline(
             }
         }
     }
-    Ok((base, rows, probes))
+    Ok((base, rows, (probes, tip)))
 }
 
 /// The report's token for a PR the train's own build would eject.
@@ -779,10 +810,15 @@ fn stack_report(
     base: &str,
     rows: &mut [Row],
     load: impl FnOnce(&Path, &str) -> Result<HumanGates> + Send + 'static,
-) {
+) -> Option<String> {
     if !rows.iter().any(|r| r.eligible) {
-        return;
+        return None;
     }
+    let (tip_tx, tip_rx) = std::sync::mpsc::channel();
+    let load = move |repo: &Path, tip: &str| {
+        let _ = tip_tx.send(tip.to_owned());
+        load(repo, tip)
+    };
     if let Some(deadline) = crate::forge_lookup::forge_lookup_deadline() {
         let (tx, rx) = std::sync::mpsc::channel();
         let (repo, base, mut work) = (repo.to_owned(), base.to_owned(), rows.to_vec());
@@ -807,6 +843,7 @@ fn stack_report(
     } else {
         stack_report_inner(repo, base, rows, load, |_| {});
     }
+    tip_rx.try_recv().ok()
 }
 
 fn collect_stack_results(
@@ -976,7 +1013,7 @@ pub(crate) fn next_actors(
         skip_full_check: false,
         timeout: Duration::from_secs(9),
     };
-    let (_, rows, mut probes) =
+    let (_, rows, (mut probes, _)) =
         collect_checks(&opts, || Ok((project_root.to_owned(), main_worktree)), true)?;
     Ok(rows
         .into_iter()
@@ -1002,12 +1039,12 @@ mod task3924_waiter_tests {
     /// `admission:` line (text) and a `manual_waiters` array (JSON), and
     /// adds nothing when none wait. trace:TASK-3924 trace:TASK-3924.AC3 | ai:claude
     #[test]
-    fn task3924_check_report_shows_waiters_in_text_and_json() {
+    fn task_4347_check_report_shows_waiters_in_text_and_json() {
         let temp = tempfile::tempdir().unwrap();
         let id = crate::admission_owner::record_test_waiter(temp.path(), &[4464]);
         let waiters = crate::admission_owner::waiter_lines(temp.path());
         assert_eq!(waiters.len(), 1);
-        let text = render_check(None, &[], &waiters, false).unwrap();
+        let text = render_check(None, &[], &waiters, false, None).unwrap();
         let line = text.lines().last().unwrap();
         assert!(
             line.starts_with("admission: operator train for #4464 waiting since "),
@@ -1015,15 +1052,30 @@ mod task3924_waiter_tests {
         );
         assert!(line.contains(&format!("release-waiter {id}")), "{text}");
         let json: serde_json::Value =
-            serde_json::from_str(&render_check(None, &[], &waiters, true).unwrap()).unwrap();
+            serde_json::from_str(&render_check(None, &[], &waiters, true, None).unwrap()).unwrap();
         assert_eq!(json["manual_waiters"][0], waiters[0]);
-        assert!(render_check(None, &[], &[], false)
+        assert!(render_check(None, &[], &[], false, None)
             .unwrap()
             .find("admission:")
             .is_none());
         let json: serde_json::Value =
-            serde_json::from_str(&render_check(None, &[], &[], true).unwrap()).unwrap();
-        assert!(json.get("manual_waiters").is_none(), "{json}");
+            serde_json::from_str(&render_check(None, &[], &[], true, None).unwrap()).unwrap();
+        assert!(
+            json.get("manual_waiters").is_none() && json.get("train_ci").is_none(),
+            "{json}"
+        );
+        let tip = crate::test_git::commit_fixture(temp.path());
+        let display = train_ci_display::read(
+            temp.path().into(),
+            ("main".into(), Some(tip.clone())),
+            (4464, Some(tip)),
+            Duration::ZERO,
+            |_, _| panic!("display read after deadline"),
+        );
+        let output = render_check(None, &[], &waiters, false, Some(&display)).unwrap();
+        assert_eq!(output.lines().rev().nth(1), Some(display.text().trim_end()));
+        assert_eq!(display.json()["skip_identical"]["answer"], "unknown");
+        assert_eq!(display.json()["skip_disjoint"]["answer"], "unknown");
     }
 }
 
