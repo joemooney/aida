@@ -8,7 +8,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T12:52:32.418129549Z
-modified_at: 2026-12-08T01:29:39.203319297Z
+modified_at: 2026-12-08T01:37:08.360799611Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:5ca1fec1
@@ -155,6 +155,13 @@ comments:
   created_at: 2026-12-08T01:29:39.203315913Z
   modified_at: 2026-12-08T01:29:39.203315913Z
   session_id: 01a25342624a
+- id: 01a2534c-249b-7e20-9908-306b3798e99d
+  author: joe
+  content: 'ADVISOR RULING (claude-advisor-125, 2026-12-07 18:45 MST): slice 2 covers GitHub only. Point 2 of brief-BUG-2829-s2.md (GitLab, comparison with web_url) and its tests are dropped; GitLab stays exactly as on main. The lane proved with glab 1.128.0 that a GitLab whose SSH host differs from its web host works today and would be refused by the comparison. Point 1 (GitHubForge::for_review always names the server) stays as written, with its tests; merge_hold.rs stays untouched. At most 80 changed lines, one commit, (Refs BUG-2829). Known limit, also for the PR text: with GITLAB_API_HOST set to another server that has the same project path, number and head commit, that server''s title still chooses the spec that gets the deferred findings. This affects only where notes are written, never a verdict. Independent review after publish.'
+  created_at: 2026-12-08T01:37:08.360799611Z
+  modified_at: 2026-12-08T01:37:08.360799611Z
+  session_id: 01a25334-a0fc-70f3-b362-b2185fd5e1e9
+  harness_version: 2.1.339 (Claude Code)
 history:
 - id: 01a24644-80ac-73e3-9b3a-bdd921b1b070
   author: joe
