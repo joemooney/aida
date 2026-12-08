@@ -1,0 +1,32 @@
+id: 01a2543a-4051-70d2-b061-04c567513883
+spec_id: STORY-b6b1278890774ef993d2ebc327862470-944
+title: 'Review Workbench: Historical/closed/merged PR review, author filtering & review statistics'
+description: |
+  ## Problem
+  Home Base in `aida review ui` currently lists only open PRs/MRs with no author filter, no way to revisit merged or closed PRs for post-merge audits or historical review inspection, and no aggregated review statistics over time.
+
+  ## Goal
+  Let reviewers browse and filter PRs by state (Open / Merged / Closed) and author, jump to any historical `#PR` in read-only snapshot mode, and collect/view review statistics over time.
+
+  ## Acceptance Criteria
+  1. **PR state & author filters:** Home Base defaults to Open PRs and adds state filter (`Open` | `Merged` | `Closed`, bounded ~25 recent) + author filter + jump-to `#PR` lookup.
+  2. **Read-only historical snapshot mode:** Merged/closed PRs show a clear read-only badge, disable local working-tree edits (Apply fix / in-code waivers), highlight "File as tech debt" and "Copy comment", diff the PR's historical `base..head` (fetching via `refs/pull/<N>/head` or `refs/merge-requests/<N>/head`), and enforce current trusted default-branch exclusions.
+  3. **Instant synced history & re-run:** If `refs/aida/reviews` already contains synced review data for a historical PR, open it immediately with an option to re-run with a newer playbook/model.
+  4. **Review statistics:** Aggregate durable statistics across synced/local review runs (findings by severity/category, disposition breakdown, false-positive/nit rates by rule, turnaround/rework counts, per-author/per-model trends) in a dedicated Statistics view/API.
+  5. Queued after `STORY-HOME-924` and `STORY-HOME-936`.
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-08T05:57:13.425831127Z
+modified_at: 2026-12-08T05:57:13.425831127Z
+req_type: Story
+tags:
+- area:review-workbench
+filed_at:
+  code_sha: 0a0a8bb13ff48f0e85ec8ae8ac848d0756f91d83
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: 7031031ceb1
+  vendor: antigravity
