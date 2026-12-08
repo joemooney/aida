@@ -667,22 +667,24 @@ fn bug_2841_shallow_file_cannot_shorten_the_history() {
     commit("side.txt", "side");
     git(root, &["switch", "-qc", "held", "tip"]);
     commit("held.txt", "held");
+    let read = |mut cmd: std::process::Command, args: &[&str]| {
+        let out = cmd.current_dir(root).args(args).output().unwrap();
+        let stderr = String::from_utf8_lossy(&out.stderr);
+        assert!(out.status.success(), "git {args:?}: {stderr}");
+        String::from_utf8(out.stdout).unwrap()
+    };
     let shallow = root.join(".git/shallow");
-    let boundary = std::fs::read(root.join(".git/refs/heads/held")).unwrap();
+    let boundary = read(crate::test_git::git_command(), &["rev-parse", "held"]);
     git(root, &["merge", "-q", "--no-edit", "side"]);
     commit("protected.txt", "held version");
     std::fs::write(&shallow, boundary).unwrap();
 
-    let diff = |mut cmd: std::process::Command| {
-        let cmd = cmd.current_dir(root);
-        let out = cmd.args(["diff", "--name-only", "tip...held"]).output();
-        String::from_utf8(out.unwrap().stdout).unwrap()
-    };
-    let misled = diff(crate::test_git::git_command());
+    let diff = ["diff", "--name-only", "tip...held"];
+    let misled = read(crate::test_git::git_command(), &diff);
     assert_eq!(misled, "held.txt\nside.txt\n", "plain Git is misled");
     for value in [None, Some(""), shallow.to_str()] {
         let _env = EnvVarsGuard::apply(&[("GIT_SHALLOW_FILE", value)]);
-        let full = diff(crate::gate::mandate_gates::gate_git_command(root));
+        let full = read(crate::gate::mandate_gates::gate_git_command(root), &diff);
         assert_eq!(full, "held.txt\nprotected.txt\nside.txt\n", "{value:?}");
     }
 }
@@ -691,6 +693,11 @@ fn bug_2841_shallow_file_cannot_shorten_the_history() {
 #[test]
 fn bug_2841_committed_gates_are_read_in_a_shallow_clone() {
     use crate::gate::mandate_gates::{committed_layer, load_human_gates_at, COMMITTED_REF};
+    if run_path_isolated_test() {
+        return;
+    }
+    let home = tempfile::tempdir().unwrap(); // No operator gates.
+    let _env = EnvVarsGuard::set(&[("AIDA_HOME", home.path().to_str().unwrap())]);
     let source = repo_with_committed_gates(r#"["dispatch"]"#);
     let root = source.path();
     git(root, &["commit", "-q", "--allow-empty", "-m", "newer"]);
