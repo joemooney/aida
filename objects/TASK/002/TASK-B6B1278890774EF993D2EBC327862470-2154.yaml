@@ -141,12 +141,20 @@ description: |
   ### finding-hash:cb6e5ba3
 
   TASK-4358 ac1c25fb, “If the config exists at the default branch’s commit and can’t be read, or Git can’t say whether it exists, the last check refuses the merge and names the reason.” Without origin/HEAD, if origin/main exists but its commit is unreadable and origin/master resolves with no config, the legacy selector skips origin/main at trusted_config.rs:249–253. landing_policy.rs:580–584 accepts the lower result without its checked resolver, so paired defaults can still let the final check pass. Pinned main 9555b11c2b4473aabea901a596254aedf5083de5 also falls back this way. Use ordered selection that falls through only on proven absence. Existing follow-up 689c7329.
+
+
+  ## Unlinked findings from PR-5495
+  Reviewed sha: 7fa65e9532ebb14649fdb34b31af9648da68fa3c
+
+  ### finding-hash:9d389260
+
+  Deferred follow-up for TASK-4358 S3 (already tracked from PR 5465, finding 689c7329). The criterion says “If the config exists at the default branch's commit and can't be read, or Git can't say whether it exists, the last check refuses the merge and names the reason.” Without origin/HEAD, if origin/main exists but its commit is unreadable and origin/master resolves without a config, conventional_default_ref in aida-cli-lib/src/trusted_config.rs:249 skips origin/main. The new load_for_merge in aida-cli-lib/src/landing_policy.rs:578 can use the latter ref's defaults before the checked resolver runs. The final check may pass if the entry used those defaults. Pinned main 9555b11c2b4473aabea901a596254aedf5083de5 makes the same selection. The advisor explicitly assigned this case to S3. Resolve it with ordered checked selection and a regression covering the unreadable higher-priority ref alongside a readable lower-priority one.
 status: Draft
 priority: Medium
 owner: joe
 feature: Uncategorized
 created_at: 2026-12-08T09:42:39.218543047Z
-modified_at: 2026-12-08T18:28:51.661653373Z
+modified_at: 2026-12-08T19:07:15.993268970Z
 req_type: Task
 tags:
 - carried-finding:PR-5443:531d841d
@@ -177,6 +185,7 @@ tags:
 - carried-finding:PR-5490:8a5e4686
 - carried-finding:PR-5490:a2ce8c27
 - carried-finding:PR-5490:cb6e5ba3
+- carried-finding:PR-5495:9d389260
 - carried-from:PR-5443
 - carried-from:PR-5451
 - carried-from:PR-5467
@@ -184,6 +193,7 @@ tags:
 - carried-from:PR-5482
 - carried-from:PR-5483
 - carried-from:PR-5490
+- carried-from:PR-5495
 - finding-hash:18a8e0e5
 - finding-hash:190a5fe7
 - finding-hash:1c95b721
@@ -201,6 +211,7 @@ tags:
 - finding-hash:821e508b
 - finding-hash:8a5e4686
 - finding-hash:9773fac3
+- finding-hash:9d389260
 - finding-hash:a0d9c7c3
 - finding-hash:a2ce8c27
 - finding-hash:c245e93b
@@ -219,6 +230,7 @@ tags:
 - from-review:PR-5482
 - from-review:PR-5483
 - from-review:PR-5490
+- from-review:PR-5495
 - kind:finding-sweep
 history:
 - id: 01a2551a-2d2f-7503-9bd8-b5554ab4ad82
@@ -256,6 +268,11 @@ history:
   author: joe
   timestamp: 2026-12-08T18:28:54.533325761Z
   session_id: 01a256e6eb26
+  changes: []
+- id: 01a2570d-96a8-7f03-a036-5b4ca1e851e8
+  author: joe
+  timestamp: 2026-12-08T19:07:18.056213747Z
+  session_id: 01a2570a488c
   changes: []
 filed_at:
   code_sha: 7de4e4e6bc680fcff13cae4506c0ea5ace2a907b
