@@ -20,7 +20,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T17:19:03.602262278Z
-modified_at: 2026-12-08T00:28:19.941093328Z
+modified_at: 2026-12-08T00:37:48.333539449Z
 req_type: Bug
 tags:
 - area:mailbox
@@ -32,6 +32,21 @@ comments:
   modified_at: 2026-12-07T17:26:06.912672085Z
   session_id: 01a2517c-f76f-7440-95ef-b441586f0d16
   harness_version: 2.1.337 (Claude Code)
+- id: 01a25315-d16a-72c3-906d-dfe7c3af29f7
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: e479b63cc06e7e75aece55e5b8e2cd5473273480
+    The merge-base diff was empty at this native seat's origin/main base. I reviewed the full pending git diff HEAD (SHA-256 7abc009070b860ad49be17436892212314f304e5219680c59138ddd856414267) and found no untracked additions.
+
+    - AC1 verified by aida-core/src/mailbox_logical_tests.rs:719. The test ran against the original resolver and failed with NotAGitCheckout (exit 101). With the change it reads the fixture message and resolves without a repository.
+    - AC2 verified by aida-core/src/mailbox_logical_tests.rs:732. The table rejects a file, a symlink to an empty directory, a directory with content, a mode-000 directory and an empty placeholder below a real repo. I also ran the regression binary as UID 1000, so the mode-000 row ran. The existing refusal assertions at aida-core/src/mailbox_lifecycle/ack_tests.rs:366 are unchanged. The fixture now creates aida-allocation.toml as approved.
+    - Deep pass on the four changed files: the resolver compares the same literal .git path and introduces no parsing or normalization change. The iterator handles no entry, the first entry, an error on that entry and further ancestors. Directory open failure refuses fallback. The file and symlink rows exercise exact entry type handling. The fallback still yields no repository identity or canonical mailbox access. The CI exclusions only classify the two runtime tests for FULL and do not change their execution or any ratchet counts.
+  created_at: 2026-12-08T00:37:48.333539449Z
+  modified_at: 2026-12-08T00:37:48.333539449Z
+  session_id: 01a2530cf000
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a2518a-a8c2-7a21-8bbb-aca3001225a5
   author: joe
