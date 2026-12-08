@@ -14,12 +14,12 @@ description: |
   - AC4: [evidence: behavioral-test] One page of runs and at most 10 opened runs. Unreadable, malformed or not found within that is an error, never green.
 
   At most 200 changed lines, base main, no file under gate/.
-status: Approved
+status: InProgress
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T20:34:00.270328397Z
-modified_at: 2026-12-07T23:27:51.890278640Z
+modified_at: 2026-12-08T00:09:20.035909390Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:1cf7973e
@@ -265,6 +265,13 @@ history:
   - field_name: status
     old_value: NeedsAttention
     new_value: Approved
+- id: 01a252fb-bfa3-71d0-a442-1396e3d23482
+  author: aida-session-start
+  timestamp: 2026-12-08T00:09:20.035908492Z
+  changes:
+  - field_name: status
+    old_value: Approved
+    new_value: InProgress
 filed_at:
   code_sha: c2bc8422e402933027153515462574c3fd21aac2
   branch: integration
