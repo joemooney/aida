@@ -18,7 +18,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-08T06:47:51.101624605Z
-modified_at: 2026-12-08T17:58:35.882686644Z
+modified_at: 2026-12-08T17:58:53.609314104Z
 req_type: Bug
 tags:
 - machinery
@@ -99,6 +99,12 @@ comments:
   content: 'Lane exit evidence: retained branch `bug-2900-submodule-paths` at head `cefbf406ccda52fa157897aa58263c16f83502ad`.'
   created_at: 2026-12-08T17:58:35.882682909Z
   modified_at: 2026-12-08T17:58:35.882682909Z
+  session_id: 01a25683f9ac
+- id: 01a256ce-f5a9-75f3-a44d-78af19be847d
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `bug-2900-submodule-paths` at head `unavailable`.'
+  created_at: 2026-12-08T17:58:53.609194535Z
+  modified_at: 2026-12-08T17:58:53.609194535Z
   session_id: 01a25683f9ac
 history:
 - id: 01a2546c-0d3f-7212-8db0-41f8fdeefa86
