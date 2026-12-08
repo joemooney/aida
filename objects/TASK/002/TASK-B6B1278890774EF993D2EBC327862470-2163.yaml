@@ -23,7 +23,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-08T21:08:58.186483700Z
-modified_at: 2026-12-08T23:01:05.729511196Z
+modified_at: 2026-12-08T23:44:34.260864624Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:1108835b
@@ -132,6 +132,13 @@ comments:
     A reference merge (commit f6aba2129ff8, `(Refs TASK-4365)`) landed while this spec was Approved, so it stays open: a reference completes only a spec the implementer marked Done. If the merged work finished it, mark it Done or Completed; otherwise the remaining slices keep it open.
   created_at: 2026-12-08T23:01:05.729503574Z
   modified_at: 2026-12-08T23:01:05.729503574Z
+- id: 01a2580b-710f-7a71-8132-2d7bbbac8b84
+  author: joe
+  content: 'ADVISOR SIGNOFF 2026-12-08 16:50 MST: brief-TASK-4365-rest.md, sha256 847815a065f6, is approved as written, at most 120 changed lines, base main. One independent review after publishing. I read the whole brief; I ran nothing.'
+  created_at: 2026-12-08T23:44:34.260864624Z
+  modified_at: 2026-12-08T23:44:34.260864624Z
+  session_id: 01a257dd-0ceb-7ca2-8269-1319713a95fb
+  harness_version: 2.1.340 (Claude Code)
 history:
 - id: 01a25780-e3be-7220-830a-774ed487ca37
   author: joe
