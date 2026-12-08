@@ -18,7 +18,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T20:38:21.516672412Z
-modified_at: 2026-12-08T04:14:09.599088497Z
+modified_at: 2026-12-08T04:14:41.879234195Z
 req_type: Task
 relationships:
 - rel_type: Child
@@ -74,6 +74,12 @@ comments:
   content: 'Lane exit evidence: retained branch `task-2148-proof-paths` at head `49216e62f80bd1dc1d5f56f7e3b67624abc5a628`.'
   created_at: 2026-12-08T04:14:09.599083994Z
   modified_at: 2026-12-08T04:14:09.599083994Z
+  session_id: 01a253a80508
+- id: 01a253dc-62d7-7fe3-97c8-c5f03dcce09d
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `task-2148-proof-paths` at head `unavailable`.'
+  created_at: 2026-12-08T04:14:41.879228015Z
+  modified_at: 2026-12-08T04:14:41.879228015Z
   session_id: 01a253a80508
 history:
 - id: 01a2523c-d419-78d3-b393-de95fad48d35
