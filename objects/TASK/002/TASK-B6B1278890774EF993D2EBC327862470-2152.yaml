@@ -15,7 +15,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-08T05:19:17.686513391Z
-modified_at: 2026-12-08T09:16:13.170534943Z
+modified_at: 2026-12-08T09:28:12.746375900Z
 req_type: Task
 relationships:
 - rel_type: Child
@@ -118,6 +118,27 @@ comments:
   modified_at: 2026-12-08T08:25:15.727695007Z
   session_id: 01a25499-4671-7913-8d76-503f53c28c2a
   harness_version: 2.1.339 (Claude Code)
+- id: 01a254fb-6b1f-74c2-a05f-781318d1775d
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: 5b7fd02b01e34c2312aa59f9f9f725823094259a, plus the pending tree (working diff SHA-256 f64d1cc42ee2dc7a34a93dac27f5ffe31d40944c14e2ca03a46aea5f18afc499). I inspected `origin/main...HEAD`, identified the integration changes with `origin/integration...HEAD`, and checked `git diff HEAD` and the untracked-file inventory. This round changes 72 lines in two tracked files.
+
+    - AC1: [evidence: behavioral-test] `launch_sequence.rs:161` restores the default, unblocks the signal and uses Linux thread-directed delivery. An isolated probe found that glibc also refuses the default-action reset for signals 32 and 33. In libtest, sending 33 with the internal handler still installed caused SIGSEGV. The Linux fallback restores the kernel default when libc refuses that reset. The fixture covers SIGKILL, SIGRTMIN, SIGTERM, and Linux signals 32 and 33. The non-Linux branch retains `raise` and was inspected on Linux.
+    - AC2: [evidence: behavioral-test] `launch/parent.rs:50` checks the parent's pending signals and restores default actions before unblocking the child. At `launch_sequence.rs:313` child-only injection checks that neither SIGINT nor SIGTERM reaches the program body and that the loop terminates by the same signal. Existing first/successor parent-only injections and terminal/group delivery still exercise cancellation and prior status. The narrow late-parent-PID window follows the existing launch forwarding rules.
+    - AC3: [evidence: behavioral-test] `launch_sequence.rs:299` exercises the descriptor limit and verifies identity of inherited FD 198. The report subprocess checks close-on-exec and removal of the report environment key at line 208.
+    - AC4: [evidence: behavioral-test] `launch_sequence.rs:305` sends SIGHUP to the launch and loop with SIGHUP ignored. The successor's exit 42 confirms both survived. The scope is SIGINT, SIGTERM and SIGHUP. Rust's `Command` restores default SIGPIPE for children.
+
+    In `launch/parent.rs`, the pending-mask check and disposition reset agree on membership in the same set. The bounded reader still handles split reads and requires both kernel fields. The reset covers a set with zero, one or several members, and returns an error before unblocking if a reset fails. I checked a caught signal delivered only to the forked child and an inherited ignored disposition. The fixture child checks its parent identity before injecting a signal. No authority path changes.
+
+    In `launch_sequence.rs`, raw Unix wait statuses agree with Python's negative return codes for signal deaths, including Linux signal numbers 32 and 33. The existing fixture covers zero, one and multiple reports, malformed report lines, and a background writer that outlives the per-wait guard. The new cases isolate the loop and its children in a separate process group. The caught-signal cases each check both the marker and wait result. The negative-control runner clears an unexpected marker before the next case so failures remain independent.
+
+    All four isolated negative controls failed as expected. The caught signals ran the successor and created its marker, and signals 32 and 33 returned exit codes 160 and 161. The corrected isolated fixture passed ten times.
+  created_at: 2026-12-08T09:28:12.746375900Z
+  modified_at: 2026-12-08T09:28:12.746375900Z
+  session_id: 01a254f00768
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a25418-6bfc-7ba3-bcae-f3eb048ad39f
   author: joe
