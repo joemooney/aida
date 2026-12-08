@@ -19,14 +19,17 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T20:34:00.270328397Z
-modified_at: 2026-12-08T00:35:08.896296999Z
+modified_at: 2026-12-08T01:17:49.376710319Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:1cf7973e
 - deferred-comment:finding-hash:495b9a01
 - deferred-comment:finding-hash:8e0447e6
 - deferred-comment:finding-hash:cddc7c6f
+- deferred-comment:finding-hash:d15ecea1
+- deferred-comment:finding-hash:d4afb667
 - deferred-comment:finding-hash:d57f6c12
+- deferred-comment:finding-hash:dcb3404d
 - deferred-comment:finding-hash:f329ce09
 relationships:
 - rel_type: Child
@@ -241,6 +244,42 @@ comments:
   created_at: 2026-12-08T00:35:08.896293855Z
   modified_at: 2026-12-08T00:35:08.896293855Z
   session_id: 01a252fb8497
+- id: 01a2533a-72cb-7e83-9b63-b6a8d5955708
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:dcb3404d
+
+    from-review:PR-5405
+    Reviewed sha: 6aa15910081b0bf4a4037760b83876ff45d46a23
+
+    F1 — aida-cli-lib/src/main_ci_state.rs:93–109. AC4 says “Unreadable, malformed or not found within that is an error, never green.” In an otherwise valid successful FULL run, put a valid completed/skipped docs-only marker and a null entry in a shard's steps array. The new parser validates the outer array and filters children by name, silently dropping the null and returning green. A marker object missing its name is likewise silently treated as absent and can allow fallback to an older green. Check step entry shape and require a usable name before marker selection, and add fixture rows for both malformed forms. Pinned main e11fdafcfa87641dfaadb49791adeee90e19f994 also ignored those malformed entries.
+  created_at: 2026-12-08T01:17:49.131210389Z
+  modified_at: 2026-12-08T01:17:49.131210389Z
+  session_id: 01a253381938
+- id: 01a2533a-7346-7ce2-819f-783320e1c502
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:d15ecea1
+
+    from-review:PR-5405
+    Reviewed sha: 6aa15910081b0bf4a4037760b83876ff45d46a23
+
+    F2 — aida-cli-lib/src/main_ci_state.rs:80–89,116–125. AC4 says “Unreadable, malformed or not found within that is an error, never green.” Give a completed/successful workflow a successful FULL marker and successful shards with valid skipped docs markers, but let its Build summary row report in_progress with a null conclusion. The new deciding-build branch treats the pending summary as present and returns Ok(non-green). This contradictory snapshot should produce an evidence error. Preserve the status distinction until verifying that the jobs establishing a finished build are terminal, and cover the contradiction in a fixture. Pinned main e11fdafcfa87641dfaadb49791adeee90e19f994 also failed the error contract by falling through and allowing an older green.
+  created_at: 2026-12-08T01:17:49.254773705Z
+  modified_at: 2026-12-08T01:17:49.254773705Z
+  session_id: 01a253381938
+- id: 01a2533a-73c0-7601-a6f6-15db4dd4a371
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:d4afb667
+
+    from-review:PR-5405
+    Reviewed sha: 6aa15910081b0bf4a4037760b83876ff45d46a23
+
+    F3 — aida-cli-lib/src/main_ci_state.rs:23–26,51. The removal of the 200-commit cutoff fixes first-parent distances beyond 199, but the reader now buffers the entire first-parent SHA list before fetching the CI page, then scans that buffer once per run row. Even a green tip pays for the entire history, and the 15-second subprocess timeout places no cap on buffered bytes. Resolve the bounded forge candidates with a single streamed first-parent walk, preserving exact distances and off-line rejection. The pinned main implementation capped work with -n200, which incorrectly excluded qualifying older candidates.
+  created_at: 2026-12-08T01:17:49.376706884Z
+  modified_at: 2026-12-08T01:17:49.376706884Z
+  session_id: 01a253381938
 history:
 - id: 01a25239-25db-7fd2-a0be-c695ffeef172
   author: joe
