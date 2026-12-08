@@ -8,7 +8,6 @@ pub(crate) const MERGE_HOLD_GATE: &str = "merge-hold-gate";
 pub(crate) enum TrainCi {
     Always,
     SkipIdentical,
-    #[cfg_attr(not(test), allow(dead_code))]
     SkipDisjoint,
 }
 
@@ -40,8 +39,6 @@ pub(crate) enum Decision<'a> {
     Skip(&'static str),
 }
 
-// Slice 3 calls this from the read-only train check.
-#[cfg_attr(not(test), allow(dead_code))]
 pub(crate) fn decide(evidence: Evidence<'_>) -> Decision<'_> {
     use Decision::{Run, Skip};
 
@@ -99,7 +96,10 @@ pub(crate) fn changes_proof(path: &str) -> bool {
     [".github/", "scripts/", "tests/", ".cargo/", ".config/"]
         .iter()
         .any(|prefix| path.starts_with(prefix))
+        // trace:TASK-4347 | ai:codex
         || path.starts_with("aida-ci-guards/")
+        || path.starts_with("proto/")
+        || path == "aida-cli/tests/bug_1934_bwrap_presenter.rs"
         || matches!(path, "Makefile" | ".aida/config.toml")
         || RUST_CI_INPUTS.split_whitespace().any(|input| input == name)
         || path.starts_with("docs/") && (path.ends_with(".py") || path.ends_with(".sh"))
@@ -178,6 +178,8 @@ mod tests {
             "tests/test_showcase_build.py",
             ".cargo/config.toml",
             ".config/nextest.toml",
+            "proto/aida.proto",
+            "aida-cli/tests/bug_1934_bwrap_presenter.rs",
             "Makefile",
             ".aida/config.toml",
         ]
