@@ -183,6 +183,7 @@ struct Fake {
     artifacts: HashMap<(String, String), ShardArtifact>,
     /// (run, job) -> failed steps; missing = `Run tests` alone.
     steps: HashMap<(String, String), Result<Vec<String>, String>>,
+    required_error: Option<(usize, String)>,
 }
 
 impl Evidence for Fake {
@@ -199,8 +200,17 @@ impl Evidence for Fake {
             }),
         }
     }
-    fn required(&mut self) -> Vec<String> {
-        vec![AGG.into(), crate::landing_policy::MERGE_HOLD_GATE.into()]
+    fn required(&mut self) -> Result<Vec<String>, String> {
+        if let Some((remaining, why)) = &mut self.required_error {
+            if *remaining == 0 {
+                return Err(why.clone());
+            }
+            *remaining -= 1;
+        }
+        Ok(vec![
+            AGG.into(),
+            crate::landing_policy::MERGE_HOLD_GATE.into(),
+        ])
     }
     fn shard_artifact(&mut self, run_id: &str, shard: &str) -> Result<ShardArtifact> {
         self.artifacts
@@ -939,4 +949,29 @@ fn shards_match_the_ci_workflow() {
     assert_eq!(report_artifact("lib-0"), "test-timings-lib-0");
     assert_eq!(shard_of_check("CI (lib-0)"), Some("lib-0"));
     assert_eq!(shard_of_check("CI (gates)"), None);
+}
+
+// trace:TASK-HOME-2161 | ai:codex
+#[test]
+fn task_2161_unreadable_required_policy_refuses_either_ci_read() {
+    let temp = tempfile::tempdir().unwrap();
+    let repo = temp.path();
+    let body = "[landing]\npromote_live_binary_from = 'green-main'\n";
+    crate::trusted_config::task_2161_commit_policy(repo, body)();
+    let mut real = RealEvidence {
+        repo,
+        scratch: repo,
+    };
+    let why = real.required().unwrap_err();
+    assert!(why.contains("git show failed"), "{why}");
+    assert!(why.contains(".aida/config.toml"), "{why}");
+    for (remaining, commit) in [C, P].into_iter().enumerate() {
+        let mut fake = same_failure();
+        fake.required_error = Some((remaining, why.clone()));
+        let decision = decide(&mut fake, C, Some(P));
+        let reason = &decision.reason;
+        assert!(!decision.allowed(), "{reason}");
+        assert!(reason.contains(short(commit)), "{reason}");
+        assert!(reason.contains(&why), "{reason}");
+    }
 }
