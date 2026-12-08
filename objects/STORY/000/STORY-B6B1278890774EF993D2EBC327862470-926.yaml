@@ -51,7 +51,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T07:13:26.687898690Z
-modified_at: 2026-12-08T04:25:59.296670709Z
+modified_at: 2026-12-08T05:35:26.397969088Z
 req_type: Story
 comments:
 - id: 01a24f6f-8357-7ad0-b8f9-bbd1c8ad92ee
@@ -229,6 +229,26 @@ comments:
   modified_at: 2026-12-08T03:11:36.890724553Z
   session_id: 01a25372-48bb-7143-a737-3e2f382ed60e
   harness_version: 2.1.339 (Claude Code)
+- id: 01a25426-4f0b-7093-8cb0-b956f817e22f
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+    Reviewed HEAD: af6e8e6b87b8eb91e78cd969ab73fefecaede1f2. I reviewed `origin/main...HEAD`, the pending 147-line round, and the combined change. The successful gate-path and registry run recorded candidate tree `be380d5d3f9c73f0e14783fbabbcb1f748f40b4b`. There are no untracked additions.
+
+    AC1: [evidence: behavioral-test] PASS. The exact selector reaches the ordinary local writer through `aida-cli-lib/src/intent_intake.rs:1587` and is pinned from the captured environment at `aida-cli-lib/src/cli_entry.rs:150`. The strict path check at `aida-core/src/store_locate.rs:517` compares canonical path bytes and refuses an unusable store. `inbox_writer_uses_the_checked_store_with_a_trailing_space` at `aida-cli/tests/task_3096_intake_transport.rs:1860` writes to the trailing-space store, checks the other writable store, and exercises missing-path refusal. The normal `AIDA_STORE` parser accepted the padded spelling and wrote to the other store in a disposable control.
+
+    AC2: [evidence: behavioral-test] PASS. The saved receipt lookup precedes the inbox gate at `aida-cli-lib/src/intent_intake.rs:1381`. The action, target, and journal checks still run on any receipt. The create and comment retries at `aida-cli/tests/task_3096_intake_transport.rs:684` compare the output receipts and check writer startup, journal absence, and store refs. `tracked_inbox_mark_cannot_admit_a_store_write` at line 1822 covers both unmarked actions without a receipt. The legacy journal fixture also refuses an unconfirmed write.
+
+    I checked byte-preserving path selection and diagnostics, OS path and JSON handling, missing and competing store paths, both receipt actions, and absent or unresolved journals. The selector grants no authority. The ordinary writer guards still apply, the mediated entry refuses the exact local selector, and the Git builder removes the selector so the pre-push identity hook runs normally. The linked-checkout integration test covers actual per-write publication. The fixes leave the primary-checkout mirror list in linked checkouts for slice 1b. All messages and repositories used for validation were synthetic and local.
+
+    Validation includes 36 intake integration tests, 56 CI guard tests, 75 gate-path and registry tests, 7 structural tests, formatting, the 371-test ratchet inventory, and all 48 fast-gate checks. The isolated full loopback returned rc=1 on both builds. The candidate had 24 held, 13 gaps, and 2 inconclusive versus main's 25 held, 12 gaps, and 2 inconclusive. Two 20-point main kill reruns each reproduced the sole differing case, needing reconciliation once with the same ambiguous-journal refusal as the candidate. The candidate needed it twice. A 40-point main rerun missed that intermittent window. The direct control reproduced the same refusal and preserved the journal and store tip on both builds.
+
+
+    The final focused unit run (`j20261208T044327822-2-0`) exited 101 with 48 passed and 1 failed. The targeted comparison on unmodified `origin/main` at `7031031ceb1f61e5e8d9e9abc945ddb69cb61cc4` in this seat (`j20261208T052418465-21-0`) exited 101 with 0 passed and 1 failed. Both failed `bug_2381_unpinned_store_discovery_never_starts_in_the_workspace_checkout` at `aida-cli-lib/src/tests/bug_2381_hermetic_test_store_tests.rs:63:5`. After restoring the candidate, the CI guard rerun passed 56 tests and recorded the same frozen candidate tree.
+  created_at: 2026-12-08T05:35:26.397969088Z
+  modified_at: 2026-12-08T05:35:26.397969088Z
+  session_id: 01a253e65988
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a24f71-83ac-78e3-aabd-9e6f37b90fb6
   author: joe
