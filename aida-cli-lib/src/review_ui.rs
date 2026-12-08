@@ -3370,6 +3370,11 @@ impl WorkbenchState {
 
         // Local line comments for the active report, honoring exclusions and outdated toggle.
         // trace:STORY-b6b1278890774ef993d2ebc327862470-924 | ai:antigravity
+        #[cfg(test)]
+        if let Some((entered, release)) = TEST_PREVIEW_HOLD.lock().ok().and_then(|mut g| g.take()) {
+            let _ = entered.send(());
+            let _ = release.recv();
+        }
         let lc_all = self.project_line_comments().comments;
         let outdated_line_comment_count = lc_all.iter().filter(|c| c.outdated).count();
         let chosen_lc: Vec<_> = lc_all
@@ -4350,6 +4355,19 @@ fn serve_workbench_concurrent(
                             );
                             return;
                         };
+                        // Run PR comment preview outside the shared mutex and recheck run_id
+                        // before answering so slow line-comment Git I/O never stalls other requests.
+                        // trace:STORY-b6b1278890774ef993d2ebc327862470-924 | ai:antigravity
+                        if req.method == "POST" && req.path == "/api/pr-comment-preview" {
+                            drop(guard);
+                            handle_pr_comment_preview_unlocked(
+                                &mut stream,
+                                bound_port,
+                                &req,
+                                shared,
+                            );
+                            return;
+                        }
                         // Explorer diffs and dedicated line-comment I/O run on a cloned
                         // state after dropping the mutex so no other request stalls.
                         // trace:STORY-3559 STORY-b6b1278890774ef993d2ebc327862470-924 | ai:antigravity
@@ -4750,6 +4768,72 @@ fn stale_report_or_run_error(
         }
     }
     None
+}
+
+// Build PR comment preview outside the shared HTTP mutex and re-verify the active
+// report/run before sending the response so slow line-comment Git I/O never stalls other requests.
+// trace:STORY-b6b1278890774ef993d2ebc327862470-924 | ai:antigravity
+fn handle_pr_comment_preview_unlocked(
+    stream: &mut TcpStream,
+    bound_port: u16,
+    req: &ParsedHttpRequest,
+    shared: &std::sync::Mutex<&mut WorkbenchState>,
+) {
+    let lock_err = "workbench state lock poisoned";
+    let (copy, run0, disp0, parsed) = {
+        let Ok(g) = shared.lock() else {
+            return send_error_json(stream, "500 Internal Server Error", lock_err);
+        };
+        let deny = if !host_is_valid(&req.headers, bound_port) {
+            Some((
+                "403 Forbidden",
+                "Host header must match loopback 127.0.0.1 or localhost",
+            ))
+        } else if !request_is_authenticated(req, &g.token) {
+            Some((
+                "401 Unauthorized",
+                "missing or invalid session token; open the URL printed by `aida review ui`",
+            ))
+        } else if !origin_is_valid_for_post(&req.headers, bound_port) {
+            Some(("403 Forbidden", "Origin header refused for cross-site POST"))
+        } else {
+            stale_report_or_run_error(req, &g).map(|m| ("409 Conflict", m))
+        };
+        if let Some((st, msg)) = deny {
+            return send_error_json(stream, st, msg);
+        }
+        let parsed: PrCommentPreviewRequest = if req.body.is_empty() {
+            PrCommentPreviewRequest::default()
+        } else {
+            match serde_json::from_slice(&req.body) {
+                Ok(v) => v,
+                Err(e) => {
+                    return send_error_json(
+                        stream,
+                        "400 Bad Request",
+                        &format!("invalid JSON: {e}"),
+                    )
+                }
+            }
+        };
+        (
+            WorkbenchState::clone(&g),
+            g.report_run_id,
+            g.sarif_path_display.clone(),
+            parsed,
+        )
+    };
+    let preview = copy.build_pr_comment_preview(&parsed);
+    let Ok(g) = shared.lock() else {
+        return send_error_json(stream, "500 Internal Server Error", lock_err);
+    };
+    if g.report_run_id != run0 || g.sarif_path_display != disp0 {
+        return send_error_json(stream, "409 Conflict", "a newer report run is loaded");
+    }
+    match serde_json::to_value(&preview) {
+        Ok(val) => send_json(stream, "200 OK", &val),
+        Err(e) => send_error_json(stream, "500 Internal Server Error", &e.to_string()),
+    }
 }
 
 fn handle_http_connection(stream: &mut TcpStream, bound_port: u16, state: &mut WorkbenchState) {
@@ -5571,6 +5655,12 @@ fn parse_hunk_header_starts(header: &str) -> Option<(usize, usize)> {
     let new_start = new_part.split(',').next()?.parse::<usize>().ok()?;
     Some((old_start, new_start))
 }
+
+#[cfg(test)]
+type PreviewHoldPair = (std::sync::mpsc::Sender<()>, std::sync::mpsc::Receiver<()>);
+
+#[cfg(test)]
+static TEST_PREVIEW_HOLD: std::sync::Mutex<Option<PreviewHoldPair>> = std::sync::Mutex::new(None);
 
 #[cfg(test)]
 mod tests {
@@ -7977,7 +8067,7 @@ pub fn discount(price: u64, off: u64) -> u64 {
         assert_eq!(bodies(&st_sw), vec!["ROOT-A", "ROOT-B"]);
         assert_eq!(st_sw.snapshot().report_run_id, 3);
 
-        // 4b. PR comment preview (sanitized line comments, exclusions, outdated toggle) & /api/report-current.
+        // 4b. PR comment preview (sanitized line comments, exclusions, outdated toggle) & live concurrent checks.
         let r1 = lc(
             "p1",
             "src/a.rs",
@@ -8009,36 +8099,44 @@ pub fn discount(price: u64, off: u64) -> u64 {
         let listener = TcpListener::bind("127.0.0.1:0").unwrap();
         let addr = listener.local_addr().unwrap();
         let port = addr.port();
-        let shared = std::sync::Arc::new(std::sync::Mutex::new(st_sw));
-        let srv = std::sync::Arc::clone(&shared);
-        std::thread::spawn(move || {
-            for mut s in listener.incoming().flatten().take(6) {
-                if let Ok(req) = read_http_request(&mut s) {
-                    handle_parsed_request(&mut s, port, &req, &mut srv.lock().unwrap());
-                }
-            }
+        let mut st_srv = st_sw;
+        let srv_th = std::thread::spawn(move || {
+            serve_workbench_concurrent(&listener, port, &mut st_srv, Some(8));
         });
         let code = |m: &str, ep: &str, body: &str| {
-            http_roundtrip(addr, &format!("{m} {ep} HTTP/1.1\r\nHost: 127.0.0.1:{port}\r\nX-Aida-Token: {tok}\r\nContent-Length: {}\r\n\r\n{body}", body.len())).0
+            let hdr = format!("{m} {ep} HTTP/1.1\r\nHost: 127.0.0.1:{port}\r\nX-Aida-Token: {tok}\r\nContent-Length: {}\r\n\r\n{body}", body.len());
+            http_roundtrip(addr, &hdr).0
         };
         let (q3, q4) = (
             format!("report={disp}&run_id=3"),
             format!("report={disp}&run_id=4"),
         );
+        let start_held = |q: &str| {
+            let (en_tx, en_rx) = std::sync::mpsc::channel();
+            let (rel_tx, rel_rx) = std::sync::mpsc::channel();
+            *TEST_PREVIEW_HOLD.lock().unwrap() = Some((en_tx, rel_rx));
+            let hdr = format!("POST /api/pr-comment-preview?{q} HTTP/1.1\r\nHost: 127.0.0.1:{port}\r\nX-Aida-Token: {tok}\r\nContent-Length: 2\r\n\r\n{{}}");
+            let th = std::thread::spawn(move || http_roundtrip(addr, &hdr).0);
+            en_rx.recv_timeout(Duration::from_secs(5)).unwrap();
+            (th, rel_tx)
+        };
         assert_eq!(code("GET", "/api/report-current", ""), 400);
+        let (pv1, rel1) = start_held(&q3);
         assert_eq!(code("GET", &format!("/api/report-current?{q3}"), ""), 200);
-        shared.lock().unwrap().select_sarif(0).unwrap();
+        rel1.send(()).unwrap();
+        assert_eq!(pv1.join().unwrap(), 200);
+        let (pv2, rel2) = start_held(&q3);
+        assert_eq!(code("POST", "/api/select-sarif", r#"{"index":0}"#), 200);
+        rel2.send(()).unwrap();
+        assert_eq!(pv2.join().unwrap(), 409);
         assert_eq!(code("GET", &format!("/api/report-current?{q3}"), ""), 409);
-        assert_eq!(
-            code("POST", &format!("/api/pr-comment-preview?{q3}"), "{}"),
-            409
-        );
         let lc_b = r#"{"path":"src/a.rs","line":2,"body":"x"}"#;
         assert_eq!(code("POST", &format!("/api/line-comment?{q3}"), lc_b), 409);
         assert_eq!(
             code("POST", &format!("/api/pr-comment-preview?{q4}"), "{}"),
             200
         );
+        srv_th.join().unwrap();
 
         // 5. Unresolvable parent falls back to active_sarif_path; zero-SARIF Home Base reads & saves.
         let miss = PathBuf::from("no-such-dir/run.sarif");

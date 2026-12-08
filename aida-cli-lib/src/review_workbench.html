@@ -2020,6 +2020,7 @@ let app = {
   lineCommentsSeq: 0,
   reportGen: 0,             // grows on every report switch
   reportRunId: null,        // server monotonic run id for active report
+  prCommentModalInstance: 0,
   hubTab: "auto",           // "auto" | "work-items" | "prs" | "local" | "synced"
   hubSelectedWorkItem: null,
   hubFetchingWorkItemKey: null,
@@ -2078,7 +2079,9 @@ async function apiJson(method, url, body) {
   let data = null;
   try { data = JSON.parse(text); } catch { data = { error: text }; }
   if (!res.ok) {
-    throw new Error((data && data.error) || `HTTP ${res.status}`);
+    const err = new Error((data && data.error) || `HTTP ${res.status}`);
+    err.status = res.status;
+    throw err;
   }
   return data;
 }
@@ -3335,19 +3338,20 @@ async function loadLineComments(forceReload) {
 async function submitLineComment(composer, body) {
   const { draftId, path, side, line, baseRef, headRef } = composer;
   const seq = ++app.lineCommentsSeq;
-  const savedReport = app.sarifPath || "";
+  const targetReport = composer.report != null ? composer.report : (app.sarifPath || "");
   const savedRunId = app.reportRunId;
-  const qs = `report=${encodeURIComponent(savedReport)}${savedRunId != null ? `&run_id=${encodeURIComponent(savedRunId)}` : ""}`;
+  const qs = `report=${encodeURIComponent(targetReport)}${savedRunId != null ? `&run_id=${encodeURIComponent(savedRunId)}` : ""}`;
   const author = (app.reviewerName || app.defaultAuthor || "reviewer").trim();
   const base_sha = baseRef || (app.prDiff && app.prDiff.base_ref) || undefined;
   const head_sha = headRef || (app.prDiff && app.prDiff.head_ref) || undefined;
-  if (app.lineCommentComposer && app.lineCommentComposer.draftId === draftId) {
+  const ownDraft = () => app.lineCommentComposer && app.lineCommentComposer.draftId === draftId;
+  if (ownDraft()) {
     app.lineCommentComposer.saving = true;
     if (app.page === "files") renderFilesView();
   }
   try {
     const res = await apiJson("POST", `/api/line-comment?${qs}`, { path, side, line, body, author, base_sha, head_sha });
-    const sameReport = (app.sarifPath || "") === savedReport;
+    const sameReport = (app.sarifPath || "") === targetReport;
     const sameRun = sameReport && app.reportRunId === savedRunId;
     if (sameRun && seq === app.lineCommentsSeq) {
       app.lineComments = Array.isArray(res.comments) ? res.comments : [];
@@ -3356,17 +3360,33 @@ async function submitLineComment(composer, body) {
     } else if (sameReport) {
       loadLineComments(true);
     }
-    if (app.lineCommentComposer && app.lineCommentComposer.draftId === draftId) {
+    if (ownDraft()) {
       app.lineCommentComposer = null;
       app.lineCommentDraft = "";
     }
     if (sameReport && app.page === "files") renderFilesView();
   } catch (err) {
-    if (app.lineCommentComposer && app.lineCommentComposer.draftId === draftId) {
+    let outErr = err;
+    if (err && err.status === 409 && ownDraft()) {
+      const keptComposer = app.lineCommentComposer, keptDraft = app.lineCommentDraft;
+      try {
+        const fresh = await apiJson("GET", "/api/state"); hydrateState(fresh);
+        if (!app.lineCommentComposer) { app.lineCommentComposer = keptComposer; app.lineCommentDraft = keptDraft; }
+        if (fresh.sarif_path !== targetReport) {
+          outErr = new Error(`another report (${fresh.sarif_path}) is now loaded; draft kept, cannot save here`);
+        } else {
+          const qf = `report=${encodeURIComponent(fresh.sarif_path)}${fresh.report_run_id != null ? `&run_id=${encodeURIComponent(fresh.report_run_id)}` : ""}`;
+          const diff = await apiJson("GET", `/api/pr-diff?${qf}`);
+          const sameRange = (!base_sha || diff.base_ref === base_sha) && (!head_sha || diff.head_ref === head_sha);
+          outErr = new Error(sameRange ? "report was reloaded with the same commit range; state refreshed — click Save again" : "report was reloaded with a different commit range; draft kept, cannot save here");
+        }
+      } catch {}
+    }
+    if (ownDraft()) {
       app.lineCommentComposer.saving = false;
       if (app.page === "files") renderFilesView();
     }
-    throw err;
+    throw outErr;
   }
 }
 
@@ -4011,6 +4031,7 @@ function renderFilesView() {
           app.lineCommentDraft = "";
           app.lineCommentComposer = {
             draftId: ++app.lineCommentDraftSeq,
+            report: app.sarifPath || "",
             path: fdiff.path,
             side: nextSide,
             line,
@@ -5488,7 +5509,6 @@ document.getElementById("btnExportFeedback").addEventListener("click", async () 
 
 // The newest preview modal; responses for an older or closed one are dropped.
 // trace:STORY-3557 | ai:claude
-let prCommentModalInstance = 0;
 const PR_COMMENT_MODAL_TITLE = "PR comment preview";
 
 async function openPrCommentModal() {
@@ -5638,17 +5658,21 @@ async function openPrCommentModal() {
     const copyBtn = document.getElementById("mCopyPrComment");
     if (copyBtn) {
       // trace:STORY-3557 | ai:claude
-      copyBtn.addEventListener("click", async () => {
-        try {
-          if (!isLive() || !pubState.fresh) throw new Error("preview is no longer current");
-          await apiJson("GET", `/api/report-current?${previewQuery()}`);
-          if (!isLive() || !pubState.fresh) throw new Error("preview is no longer current");
-          if (!navigator.clipboard) throw new Error("this browser gives the page no clipboard access");
-          await navigator.clipboard.writeText(p.markdown);
-          showToast("Copied the comment. Paste it into the PR.", null);
-        } catch (err) {
-          showToast(`Could not copy: ${err.message}. Select the text and copy it by hand.`, null, true);
-        }
+      // Write to clipboard synchronously in the click gesture (WebKit), then verify freshness for clickedSeq.
+      // trace:STORY-3557 STORY-b6b1278890774ef993d2ebc327862470-924 | ai:antigravity
+      copyBtn.addEventListener("click", () => {
+        if (!isLive() || !pubState.fresh) { showToast("Preview is no longer current. Reopen the preview.", null, true); return; }
+        if (!navigator.clipboard || typeof navigator.clipboard.writeText !== "function") { showToast("Could not copy: this browser gives the page no clipboard access. Select the text and copy it by hand.", null, true); return; }
+        const clickedSeq = pubState.seq, failCopy = err => showToast(`Could not copy: ${err.message}. Select the text and copy it by hand.`, null, true);
+        let wp; try { wp = navigator.clipboard.writeText(p.markdown); } catch (err) { failCopy(err); return; }
+        Promise.resolve(wp).then(async () => {
+          if (!isLive() || pubState.seq !== clickedSeq) return;
+          try { await apiJson("GET", `/api/report-current?${previewQuery()}`); } catch (err) {
+            if (!isLive() || pubState.seq !== clickedSeq) return;
+            markPreviewStale(); showToast(`Copied text belongs to an older or unchecked report (${err.message}). Reopen the preview.`, null, true); return;
+          }
+          if (isLive() && pubState.seq === clickedSeq) showToast("Copied the comment. Paste it into the PR.", null);
+        }, err => { if (isLive() && pubState.seq === clickedSeq) failCopy(err); });
       });
     }
     const cancelBtn = document.getElementById("mClosePrComment");
