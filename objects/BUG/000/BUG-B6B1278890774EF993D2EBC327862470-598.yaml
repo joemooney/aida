@@ -8,13 +8,16 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T23:58:44.224207788Z
-modified_at: 2026-12-08T18:09:45.441770877Z
+modified_at: 2026-12-08T18:10:56.814337315Z
 req_type: Bug
 tags:
 - adoption
+- deferred-comment:finding-hash:657d874c
 - deferred-comment:finding-hash:665b007c
 - deferred-comment:finding-hash:967633ba
 - deferred-comment:finding-hash:9f757e27
+- deferred-comment:finding-hash:da8b4c71
+- deferred-comment:finding-hash:fe3d80c1
 - machinery
 - user-facing
 relationships:
@@ -1019,6 +1022,42 @@ comments:
   modified_at: 2026-12-08T18:09:45.441770877Z
   session_id: 01a256a0-a452-71d2-a679-c6ef6369bd94
   harness_version: 2.1.339 (Claude Code)
+- id: 01a256d9-fd6f-76c2-af56-d38266ca7f16
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:657d874c
+
+    from-review:PR-5487
+    Reviewed sha: e947d1bb0f74f757cbd9169b39f3d6ead6051030
+
+    AC2 says whoami/mandate status name the branch they read, and the signed slice says the display cache is skipped for a project with an entry. At lines 67–81, describe accepts an origin/main cache hit keyed only by the main OID and operator mtime before opening the operator config. If an operator config is atomically replaced with one that selects origin/gates and preserves that timestamp, whoami returns the cached main description while mandate status and the enforcement reader use origin/gates. Main 9555b11c2b447 already uses the mtime key, but has no named branch selection, so the ref disagreement is new. Determine branch selection before accepting a cached main description or bind cache reuse to a validated operator snapshot that distinguishes the replacement. Cover a same-mtime config replacement.
+  created_at: 2026-12-08T18:10:56.495551781Z
+  modified_at: 2026-12-08T18:10:56.495551781Z
+  session_id: 01a256d6066d
+- id: 01a256d9-fe14-7b32-a43f-d332f9ac9517
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:fe3d80c1
+
+    from-review:PR-5487
+    Reviewed sha: e947d1bb0f74f757cbd9169b39f3d6ead6051030
+
+    AC1 says the committed gates come from the branch the operator named for this project. main_checkout at lines 265–282 assumes that Git's common directory is an in-checkout directory named exactly .git. In a normal non-bare checkout made with Git's separate-git-dir option and a metadata directory named repo.git, Git reports that metadata path. main_checkout returns None and committed_tip silently uses origin/main, even when the operator used the real absolute main checkout path as documented. With origin/main absent the new feature is unusable in that layout. Trusted main 9555b11c2b447 always reads origin/main, so this misses the new claim. Resolve the actual main worktree root for separated metadata or refuse explicitly when identity cannot be determined. Cover the main and linked worktree paths for that layout.
+  created_at: 2026-12-08T18:10:56.660017397Z
+  modified_at: 2026-12-08T18:10:56.660017397Z
+  session_id: 01a256d6066d
+- id: 01a256d9-feae-7b21-bbc1-8fa8cc2ed78f
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:da8b4c71
+
+    from-review:PR-5487
+    Reviewed sha: e947d1bb0f74f757cbd9169b39f3d6ead6051030
+
+    Deferred follow-up. branch_proposal at lines 285–297 checks only the symbolic target's spelling. If origin/main is absent and origin/HEAD still names a deleted tracking branch, status proposes an assignment that immediately refuses when installed. Pinned main 9555b11c2b447 fails closed without suggesting an edit. Verify that the proposed target names an available commit before emitting the assignment, and retain the underlying refusal when no usable target is available.
+  created_at: 2026-12-08T18:10:56.814332788Z
+  modified_at: 2026-12-08T18:10:56.814332788Z
+  session_id: 01a256d6066d
 history:
 - id: 01a248ba-eb82-73b3-9dbd-7881168c7545
   author: joe
