@@ -22,7 +22,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T21:57:48.006192240Z
-modified_at: 2026-12-08T22:30:50.324598890Z
+modified_at: 2026-12-08T22:33:32.500255044Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:03f7ac5c
@@ -986,6 +986,22 @@ comments:
   created_at: 2026-12-08T22:30:50.324594813Z
   modified_at: 2026-12-08T22:30:50.324594813Z
   session_id: 01a257c40ed6
+- id: 01a257ca-691a-7733-aaca-eb0209a5fdcd
+  author: joe
+  content: |-
+    ADVISOR RULING 2026-12-08 15:45 MST, #5518 at 83cc0a84518 (promotion 127c, TASK-4341): it does not land. The operator's decision of 12:22 requires a clean review, and this review asked for changes. I close it and keep the branch. I read the finding and the guard; I ran nothing.
+
+    The blocking finding: CMake's FetchContent clones to <base>/<name>-src. The default base, _deps, is allowed. With another FETCHCONTENT_BASE_DIR, deleting the build folder by its full path is refused.
+
+    Fix, as its own PR into integration, at most 50 changed lines, clean review. cmake_clone also recognises <any>/<name>-src if the folder <any>/<name>-build or <any>/<name>-subbuild is beside it. FetchContent creates these. Tests through the real hook: each of the two neighbours is enough; <name>-src without one is refused; an independent checkout beside them in the same build folder is refused; the current project with this layout is refused. The docs add this layout to the sentence about CMake.
+
+    Then promotion 127d: the six parts and this fix.
+
+    This is the last layout we add before the guard is on main. Any other layout of a build tool counts as rare under the operator's decision of 12:22: it is a follow-up and not a blocking finding. The PR text of 127d says so. If the review of 127d still asks for changes because of a refused harmless delete, there is no further fix: I ask the operator whether it lands as it is or is dropped. A checkout that the guard should protect and does not, or a message that does not say that nothing was deleted, still blocks.
+  created_at: 2026-12-08T22:33:32.500255044Z
+  modified_at: 2026-12-08T22:33:32.500255044Z
+  session_id: 01a257bb-0ba6-7d42-8077-3a8d5a609a41
+  harness_version: 2.1.340 (Claude Code)
 history:
 - id: 01a24d6f-0e87-7060-b4e7-b931275ce50f
   author: joe
