@@ -22,7 +22,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T21:57:48.006192240Z
-modified_at: 2026-12-08T21:36:43.209997274Z
+modified_at: 2026-12-08T21:38:17.165580668Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:041bb06d
@@ -793,6 +793,30 @@ comments:
   created_at: 2026-12-08T21:36:43.209992718Z
   modified_at: 2026-12-08T21:36:43.209992718Z
   session_id: 01a257929edb
+- id: 01a25797-d2d9-7403-8e1c-a0ef138cd744
+  author: joe
+  content: |-
+    ADVISOR RULING 2026-12-08 14:45 MST, #5510 at 3a18e31764d (promotion 127b, TASK-4341): it does not land. The operator's decision of 12:22 requires a clean review, and this review asked for changes. Close it, keep the branch.
+
+    The blocking finding: deleting a build folder by its full path is refused if CMake's ExternalProject uses a custom PREFIX or EP_BASE. I treat it as ordinary cleanup, because a custom PREFIX is a normal way to use ExternalProject.
+
+    Fix, as its own PR into integration, at most 60 changed lines, clean review. cmake_clone recognises the structure, not the name of the prefix folder:
+    - <any>/src/<name> with the folder <any>/src/<name>-stamp beside it (default, PREFIX, EP_PREFIX)
+    - <base>/Source/<name> with the folder <base>/Stamp/<name> (EP_BASE)
+    Tests through the real hook: both layouts are allowed; an independent checkout in the same build folder is refused; src/<name> without its stamp folder is refused; the main checkout of the current linked worktree is refused although it has this layout. The last one also closes the test gap that was deferred.
+    The docs say plainly: a checkout of your own with this layout is not protected unless it is the current project or its main checkout.
+
+    Accepted under the operator's 12:22 decision as rare, named in the docs, and not blocking for the next promotion: a separate STAMP_DIR or SOURCE_DIR.
+
+    Docs only, in the same PR: the exceptions for temporary folders and marked AIDA seats, and that the one-second search limit depends on the file system answering.
+
+    Deferred; main allows these deletes too: a path with a non-ASCII character that arrives as a Unicode escape, and the misses already listed on this task.
+
+    Then promotion 127c: #5452, #5470, #5484, #5501, #5508 and this fix.
+  created_at: 2026-12-08T21:38:17.165580668Z
+  modified_at: 2026-12-08T21:38:17.165580668Z
+  session_id: 01a25789-70f8-7923-9ca0-58a6ec13e4e7
+  harness_version: 2.1.339 (Claude Code)
 history:
 - id: 01a24d6f-0e87-7060-b4e7-b931275ce50f
   author: joe
