@@ -1,5 +1,6 @@
 id: 01a252bf-e0c3-7361-ac68-122f783583cc
 spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-106
+agreed_id: STORY-3672
 title: 'Review PR-5397: [AI:codex] fix(throughput-guard): route the stalls that a partial run found (TASK-b6b1278890774ef993d2ebc327862470-2149)'
 description: |
   Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a25296`) for branch `task-2149-guard-partial`.
@@ -70,6 +71,12 @@ history:
   - field_name: status
     old_value: Draft
     new_value: Rejected
+- id: 01a2534f-2c52-7582-b2ff-3ec098891bcf
+  author: joe
+  timestamp: 2026-12-08T01:40:27.346340988Z
+  session_id: 01a25334-a0fc-70f3-b362-b2185fd5e1e9
+  harness_version: 2.1.339 (Claude Code)
+  changes: []
 filed_at:
   code_sha: 63978d0d7221c79d4ab7a78b0e1c8c95427e777a
   branch: main

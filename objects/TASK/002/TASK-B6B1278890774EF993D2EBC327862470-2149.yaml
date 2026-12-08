@@ -1,5 +1,6 @@
 id: 01a2526b-173d-7ca0-b293-ef9938764055
 spec_id: TASK-b6b1278890774ef993d2ebc327862470-2149
+agreed_id: TASK-4351
 title: 'Throughput guard: route the stalls of the PRs it read when a run is partial'
 description: |
   The throughput guard (STORY-2906) routes nothing when a run is partial, and most runs are partial: 53 of the 72 saved runs from 2026-11-29 to 2026-12-07, 51 of them with stuck PRs. On 2026-12-07 the runs at 20:37 and 21:10 UTC saw 4 and 3 stuck PRs and told no seat. Found while reading PR #5211 (STORY-HOME-900, closed).
@@ -417,6 +418,12 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a2534f-30c5-7a01-ac77-2a528c0d5abd
+  author: joe
+  timestamp: 2026-12-08T01:40:28.485883477Z
+  session_id: 01a25334-a0fc-70f3-b362-b2185fd5e1e9
+  harness_version: 2.1.339 (Claude Code)
+  changes: []
 filed_at:
   code_sha: b46d19e6f55c8f6917f08acc514f8d61d17ee38d
   branch: integration

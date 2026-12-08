@@ -1,5 +1,6 @@
 id: 01a252f5-77f0-77b0-80ed-c5d2f497bc5e
 spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-107
+agreed_id: STORY-3670
 title: 'Review PR-5399: [AI:codex] fix(landing): accept label-registered and root watch hosts (BUG-2894)'
 description: |
   Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a252c2`) for branch `bug-2894-watch-host-registry`.
@@ -60,6 +61,12 @@ history:
   - field_name: status
     old_value: Draft
     new_value: Rejected
+- id: 01a2534f-2ada-7b31-a9dd-2a165d04bf4d
+  author: joe
+  timestamp: 2026-12-08T01:40:26.970460162Z
+  session_id: 01a25334-a0fc-70f3-b362-b2185fd5e1e9
+  harness_version: 2.1.339 (Claude Code)
+  changes: []
 filed_at:
   code_sha: 4ad3c77883104d58fff67694618f7918d124f340
   branch: main

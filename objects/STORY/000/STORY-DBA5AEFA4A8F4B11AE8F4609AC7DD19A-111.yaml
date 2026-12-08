@@ -1,5 +1,6 @@
 id: 01a2534c-a472-76f1-8a63-a3d8acd50093
 spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-111
+agreed_id: STORY-3675
 title: 'Review PR-5407: [AI:codex] fix(landing): accept label-registered and root watch hosts (Refs BUG-2894)'
 description: |
   Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a25328`) for branch `bug-2894-watch-host-r3`.
@@ -25,6 +26,13 @@ feature: Uncategorized
 created_at: 2026-12-08T01:37:41.490784576Z
 modified_at: 2026-12-08T01:37:41.490784576Z
 req_type: Story
+history:
+- id: 01a2534f-2e43-7602-8eea-b73b6e66fe95
+  author: joe
+  timestamp: 2026-12-08T01:40:27.843882042Z
+  session_id: 01a25334-a0fc-70f3-b362-b2185fd5e1e9
+  harness_version: 2.1.339 (Claude Code)
+  changes: []
 filed_at:
   code_sha: e479b63cc06e7e75aece55e5b8e2cd5473273480
   branch: main

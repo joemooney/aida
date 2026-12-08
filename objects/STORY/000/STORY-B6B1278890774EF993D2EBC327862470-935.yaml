@@ -1,5 +1,6 @@
 id: 01a252e7-a1dd-7d72-806f-3aaa86407bea
 spec_id: STORY-b6b1278890774ef993d2ebc327862470-935
+agreed_id: STORY-3673
 title: 'Review Workbench: PR Files Summary Table with findings and churn counts'
 description: |
   ## Problem
@@ -117,6 +118,12 @@ history:
   - field_name: status
     old_value: Draft
     new_value: Approved
+- id: 01a2534f-2cfd-7c83-bba8-b24694284ee5
+  author: joe
+  timestamp: 2026-12-08T01:40:27.517284324Z
+  session_id: 01a25334-a0fc-70f3-b362-b2185fd5e1e9
+  harness_version: 2.1.339 (Claude Code)
+  changes: []
 filed_at:
   code_sha: 4ad3c77883104d58fff67694618f7918d124f340
   branch: main
