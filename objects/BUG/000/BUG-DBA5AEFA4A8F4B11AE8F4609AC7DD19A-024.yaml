@@ -27,7 +27,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-08T02:00:11.756871193Z
-modified_at: 2026-12-08T06:53:56.265447506Z
+modified_at: 2026-12-08T07:12:26.212299548Z
 req_type: Bug
 tags:
 - coordination
@@ -161,6 +161,12 @@ comments:
   created_at: 2026-12-08T06:53:56.265437245Z
   modified_at: 2026-12-08T06:53:56.265437245Z
   session_id: 01a2544817f2
+- id: 01a2547f-1c64-7530-9503-a88c6d7dca33
+  author: dirtlab
+  content: |
+    PRODUCT (2026-12-08 00:14 MST): published by hand as #5430, head 03091d8031ca2e9e7e1ac5c675094db315cb6e93, base integration, one commit, 307 changed lines. The lane had finished the fix but could not publish, because the fast gate asked for a change outside the allowed files. The advisor allowed it at 00:01 MST (message to the product seat): the PR may also change scripts/store-writers.toml, only the 7 inventory lines, and 307 lines are fine. The lane's Rust patch is unchanged (sha256 edb84a761355). `make check-ci-fast` at this head: rc=0. Next: a clean independent review.
+  created_at: 2026-12-08T07:12:26.212299548Z
+  modified_at: 2026-12-08T07:12:26.212299548Z
 history:
 - id: 01a25391-7800-7741-8d3f-4328ab68e3de
   author: joe
