@@ -2201,6 +2201,8 @@ mod locked_remote;
 pub use locked_remote::set_test_deadline_for_this_thread as set_locked_remote_test_deadline;
 // trace:BUG-2181 | ai:claude
 mod remote_credentials;
+#[cfg(feature = "native")]
+mod remove_path;
 pub use crate::allocation_conflicts::{is_sync_refusal, AllocationRefusal};
 pub use crate::hypothesis::{is_evidence_refusal, EvidenceRefusal};
 pub use config_lock::{
@@ -2214,6 +2216,9 @@ pub use remote_credentials::{
     upstream_remote, with_config_read_deadline, FallbackCredentials, RemoteCredentialsExt,
     GIT_CREDENTIAL_HELPER_SCRIPT,
 };
+
+#[cfg(feature = "native")]
+pub use remove_path::commit_without_path;
 
 /// Pull with rebase from remote.
 ///

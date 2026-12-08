@@ -116,7 +116,9 @@ fn bug_2162_best_effort_callers_stop_on_evidence_refusal() {
         acquire_lock_claim(&b, LockKind::Drain, dir.path(), "drain", 1800, false).unwrap_err();
     assert!(is_evidence_refusal(&err), "{err:#}");
     let expected = read_claim(&claim_path(&b, "FR-1")).unwrap();
-    assert!(release_stale_foreign_claim(&b, &expected).is_err());
+    assert!(!release_stale_foreign_claim(&b, &expected).unwrap());
+    let rev = format!("aida-store:{LEASES_SUBDIR}/{}.toml", sanitize_scope("FR-1"));
+    git(&dir.path().join("hub.git"), &["cat-file", "-e", &rev]);
     assert!(
         !lock_claim_path(&b, LockKind::Drain).exists(),
         "no claim may be written after a refusal"
