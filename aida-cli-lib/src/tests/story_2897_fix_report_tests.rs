@@ -445,9 +445,9 @@ fn report_clears_only_with_proof() {
             }
             let events = report_events(root.path());
             assert_eq!(events.len(), 1 + usize::from(replacement));
-            assert_eq!(events[0].event, "fix_item_cleared");
+            assert_eq!(events.last().unwrap().event, "fix_item_cleared");
             if replacement {
-                assert_eq!(events[1].event, "fix_item_due");
+                assert_eq!(events[0].event, "fix_item_due");
             }
         }
     }
@@ -508,11 +508,42 @@ fn task_4350_same_red_uses_its_own_journaled_end() {
         assert!(step(root, &policy(true), &mut fake).is_err());
         assert_eq!(fake.ci_reads - before, usize::from(delay_first));
         append_to(&land, JOURNAL_FILE, &second).unwrap();
+        // Each episode is cleared by its own closing commit only.
         fake.watch.checks.insert(sha(3), green("300"));
+        fake.watch.checks.remove(&sha(4));
+        for _ in 0..2 {
+            let _ = step(root, &policy(true), &mut fake);
+        }
+        assert_eq!(report_events(root).len(), 1);
+        fake.watch.checks.insert(sha(4), green("400"));
         for _ in 0..2 {
             step(root, &policy(true), &mut fake).unwrap();
         }
         assert_eq!(report_events(root).len(), 2);
+    }
+}
+
+// trace:TASK-4350 | ai:claude
+#[test]
+fn task_4350_old_state_without_a_count_uses_a_single_end() {
+    for ends in [1, 2] {
+        let (root, mut fake) = fixture();
+        let root = root.path();
+        let land = root.join(".aida/land");
+        step(root, &policy(true), &mut fake).unwrap();
+        let mut saved = report_state(root);
+        saved.as_object_mut().unwrap().remove("ends_seen").unwrap();
+        write_state_file(&land, "fix-report.json", &saved).unwrap();
+        fake.watch.push(3, "green", green("300"));
+        run(root, &mut fake.watch);
+        if ends == 2 {
+            let mut other = event(t0(), "red_end", &sha(2));
+            other.id = "other-end".into();
+            append_to(&land, JOURNAL_FILE, &other).unwrap();
+        }
+        let result = step(root, &policy(true), &mut fake);
+        assert_eq!(result.is_ok(), ends == 1, "{result:?}");
+        assert_eq!(report_events(root).len(), usize::from(ends == 1));
     }
 }
 
@@ -658,7 +689,8 @@ fn task_4350_new_due_is_written_despite_old_ci_or_quota_failure() {
         run(root, &mut fake.watch);
         fake.watch.push(6, "new second failure", red("600", 1));
         if low_budget {
-            *fake.budget.get_mut() = [1311].into();
+            // Enough for the new red, but only if it goes first.
+            *fake.budget.get_mut() = [1348, 1312, 1312, 1312, 1312, 1311].into();
         } else {
             fake.watch.checks.remove(&sha(4));
         }

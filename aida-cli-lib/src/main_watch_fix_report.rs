@@ -334,6 +334,11 @@ pub(crate) fn step(root: &Path, local: &LandingPolicy, ports: &mut impl ReportPo
         write_state_file(&land, STATE, &state)?;
     }
 
+    // The active red goes first, so that an old one can't use up its budget.
+    // trace:TASK-4350 | ai:claude
+    let tracked = track(
+        &land, &mut state, &watch, ports, &tip, &policy, &events, now, verify,
+    );
     let closed = state.closing.pop_front().map_or(Ok(()), |closing| {
         let result = (|| {
             let (red, opened) = &closing.episode;
@@ -343,7 +348,15 @@ pub(crate) fn step(root: &Path, local: &LandingPolicy, ports: &mut impl ReportPo
                 return Ok(());
             }
             let ends = journal_file(&land, JOURNAL_FILE)?;
-            let skip = closing.ends_seen.context("unknown opening end count")?;
+            let skip = match closing.ends_seen {
+                Some(seen) => seen,
+                // An older state file has no count, but a single end is clear.
+                None => {
+                    let known = red_ends(ends.iter().chain(&watch.pending), red).count();
+                    ensure!(known == 1, "unknown opening end count");
+                    0
+                }
+            };
             let end = red_ends(ends.iter(), red)
                 .nth(skip)
                 .context("missing red_end")?;
@@ -379,19 +392,15 @@ pub(crate) fn step(root: &Path, local: &LandingPolicy, ports: &mut impl ReportPo
             verify(ports)?;
             append_to(&land, JOURNAL, &cleared)?;
             sync_state_dir(&land)
-        })();
+        })()
+        .with_context(|| format!("the end of old red {} is not proven", closing.episode.0));
         if result.is_err() {
             state.closing.push_back(closing);
         }
         combine(result, write_state_file(&land, STATE, &state))
     });
 
-    combine(
-        closed,
-        track(
-            &land, &mut state, &watch, ports, &tip, &policy, &events, now, verify,
-        ),
-    )
+    combine(tracked, closed)
 }
 
 #[allow(clippy::too_many_arguments)]
