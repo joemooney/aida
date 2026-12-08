@@ -1105,6 +1105,99 @@ fn reap_dead_workers_and_enforce_concurrency_caps() {
     assert_eq!(third_res.status, DispatchStatus::Pending);
 }
 
+#[test]
+fn task_4340_locked_worktree_refuses_review_until_unlocked() {
+    let f = ExecFixture::new(&["reviewer"]);
+    f.start_mandate(&[Scope::ShipHeld, Scope::Dispatch], false);
+    let now = Utc::now();
+    let rev_wt = worktrees_root(&f.root).join("aida-pr-79");
+    let path = rev_wt.to_str().unwrap();
+    git(&f.root, &["worktree", "add", "-b", "pr-79", path, "HEAD"]);
+    let hold_dir = rev_wt.join(".aida/merge-holds");
+    std::fs::create_dir_all(&hold_dir).unwrap();
+    std::fs::write(hold_dir.join("PR-79"), "keep this hold").unwrap();
+    // A shared mailbox lets the test reach Git without retiring a local mail source.
+    std::os::unix::fs::symlink(f.root.join(".aida/mailbox"), rev_wt.join(".aida/mailbox")).unwrap();
+    git(&f.root, &["worktree", "lock", path]);
+
+    let fake_aida = f.write_executable_script(
+        "fake-review.sh",
+        "#!/bin/sh\nprintf '%s\\n' \"$*\" > review-invocation\n",
+    );
+    let _bins = install_test_bins(Some(fake_aida), None);
+    let invocation = f.root.join("review-invocation");
+    let submitted = submit_request(
+        &f.root,
+        &f.mandate_dir,
+        &f.principal,
+        &DispatchRequestVerb::Review {
+            pr: 79,
+            vendor: None,
+        },
+        now,
+    )
+    .unwrap();
+    let (req, _) = load_pair(&f.root, &submitted.request.id).unwrap();
+    let admission = admit_execution(&f.root, &f.mandate_dir, &req, true, now).unwrap();
+    let run = || run_review_verb(&f.root, &req, &admission, 79, None);
+    let reason = match run() {
+        RunnerOutcome::Refused { reason } => reason,
+        other => panic!("locked worktree must refuse the review, got {other:?}"),
+    };
+    assert!(reason.contains("locked working tree"), "{reason}");
+    assert!(reason.contains(path), "{reason}");
+    assert!(reason.contains("review was not started"), "{reason}");
+    assert!(reason.contains("Nothing was forced"), "{reason}");
+    assert!(reason.contains("aida worktree dismiss"), "{reason}");
+    assert!(!invocation.exists());
+    assert!(rev_wt.is_dir());
+    assert!(aida_core::git_ops::list_worktree_paths(&f.root).contains(&rev_wt));
+    git(&f.root, &["show-ref", "--verify", "refs/heads/pr-79"]);
+    assert_eq!(first_ledger_hold(&f.root, 79).detail, "keep this hold");
+
+    git(&f.root, &["worktree", "unlock", path]);
+    let outcome = run();
+    assert!(matches!(outcome, RunnerOutcome::Done { .. }), "{outcome:?}");
+    assert_eq!(
+        std::fs::read_to_string(invocation).unwrap().trim(),
+        "queue work PR-79 --role reviewer --no-human"
+    );
+    assert!(!rev_wt.exists());
+}
+
+#[test]
+fn task_4340_already_removed_worktree_succeeds() {
+    let f = ExecFixture::new(&[]);
+    let rev_wt = f.root.join("aida-pr-80");
+    crate::gate::dispatch_reviewer_hold::remove_reviewer_worktree_preserving_hold(
+        &f.root, &rev_wt, "PR-80",
+    )
+    .unwrap();
+    assert!(!rev_wt.exists());
+}
+
+#[test]
+fn task_4340_missing_checkout_with_staged_work_refuses_removal() {
+    let f = ExecFixture::new(&[]);
+    let rev_wt = f.root.join("aida-pr-81");
+    let path = rev_wt.to_str().unwrap();
+    git(&f.root, &["worktree", "add", "-b", "pr-81", path, "HEAD"]);
+    std::fs::write(rev_wt.join("staged"), "keep this work").unwrap();
+    git(&rev_wt, &["add", "staged"]);
+    std::fs::rename(&rev_wt, f.root.join("moved-reviewer")).unwrap();
+
+    let err = crate::gate::dispatch_reviewer_hold::remove_reviewer_worktree_preserving_hold(
+        &f.root, &rev_wt, "PR-81",
+    )
+    .unwrap_err();
+    assert!(
+        format!("{err:#}").contains("retained worktree registration"),
+        "{err:#}"
+    );
+    assert!(!rev_wt.exists());
+    assert!(aida_core::git_ops::list_worktree_paths(&f.root).contains(&rev_wt));
+}
+
 // trace:STORY-1917 | ai:agy
 #[test]
 fn reviewer_worktree_cleanup_preserves_merge_hold_and_refuses_live_occupant() {
