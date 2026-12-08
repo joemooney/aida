@@ -837,12 +837,12 @@ fn pin_exists(root: &Path) -> bool {
 }
 
 #[test]
-fn bug_2860_hygiene_releases_pins_before_last_removal() {
+fn bug_2860_hygiene_releases_pins_after_sessions() {
     let (repo, [lease]) = hygiene_fixture(["a"]);
     let root = repo.path();
     assert!(git(root, &["update-ref", PIN, "HEAD"]).status.success());
     let outcome = apply_bounded(root, after_removal(&lease), |path, next| {
-        assert!(next.is_none() || !pin_exists(root), "pin still present");
+        assert!(pin_exists(root), "pin pass ran before the cursor write");
         save_reap_cursor(path, next)
     });
     assert!(!lease.exists());
@@ -851,11 +851,25 @@ fn bug_2860_hygiene_releases_pins_before_last_removal() {
 
 #[test]
 fn bug_2860_hygiene_pin_timeout_leaves_sessions_their_budget() {
-    let (repo, [lease]) = hygiene_fixture(["a"]);
+    let (repo, [a, b]) = hygiene_fixture(["a", "b"]);
     let root = repo.path();
     assert!(git(root, &["update-ref", PIN, "HEAD"]).status.success());
-    let outcome = apply_bounded(root, clock_jump(1, 31), save_reap_cursor);
-    assert!(pin_exists(root) && !lease.exists());
+    let (saved, pin_clock) = (Cell::new(false), clock_jump(1, 31));
+    let session_clock = after_removal(&a);
+    let now = || {
+        if saved.get() {
+            pin_clock()
+        } else {
+            session_clock()
+        }
+    };
+    let outcome = apply_bounded(root, now, |path, next| {
+        assert!(save_reap_cursor(path, next));
+        saved.set(next == Some("b"));
+        true
+    });
+    assert!(pin_exists(root) && !a.exists() && b.exists());
+    assert_eq!(load_reap_cursor(&root.join(CURSOR)).as_deref(), Some("b"));
     assert!(render_summary(&outcome, false).contains("1 left (1 not reached in time)"));
 }
 
@@ -865,10 +879,15 @@ fn bug_2860_hygiene_resumes_without_touching_shift_cursor() {
     let root = repo.path();
     let shift = root.join(".aida/shift-reap-cursor");
     fs::write(&shift, b"unchanged\n").unwrap();
-    apply_bounded(root, after_removal(&a), save_reap_cursor);
+    let partial = apply_bounded(root, after_removal(&a), save_reap_cursor);
+    assert!(render_summary(&partial, false).contains("the next run continues there"));
     assert!(!a.exists() && b.exists());
     assert_eq!(load_reap_cursor(&root.join(CURSOR)).as_deref(), Some("b"));
-    apply_bounded(root, Instant::now, save_reap_cursor);
+    gone(root, "aa");
+    let tail = apply_bounded(root, Instant::now, save_reap_cursor);
+    assert!(render_summary(&tail, false).contains("the next run starts at the first session"));
+    let complete = apply_bounded(root, Instant::now, save_reap_cursor);
+    assert!(!render_summary(&complete, false).contains("the next run"));
     assert!(!b.exists());
     assert_eq!(fs::read(shift).unwrap(), b"unchanged\n");
 }
@@ -897,6 +916,7 @@ fn bug_2860_hygiene_reports_cursor_failure_and_recovers() {
     let cursor = root.join(CURSOR);
     fs::create_dir(&cursor).unwrap();
     let outcome = apply_bounded(root, Instant::now, save_reap_cursor);
+    assert!(!render_summary(&outcome, false).contains("the next run"));
     let err = finish_hygiene(root, &APPLY, Instant::now(), outcome).unwrap_err();
     assert!(err.to_string().contains(cursor.to_str().unwrap()) && lease.exists());
     fs::remove_dir(cursor).unwrap();
@@ -912,7 +932,7 @@ fn bug_2860_hygiene_keeps_caches_until_a_complete_pass() {
     let owned = cache(root, "owned");
     let orphan = cache(root, "orphan");
     let clocks: [&dyn Fn() -> Instant; 4] = [
-        &clock_jump(2, 71),
+        &clock_jump(1, 171),
         &after_removal(&a),
         &Instant::now,
         &Instant::now,
@@ -924,6 +944,97 @@ fn bug_2860_hygiene_keeps_caches_until_a_complete_pass() {
         assert_eq!(orphan.exists(), round < 3);
         assert!(owned.exists());
     }
+}
+
+#[test]
+fn bug_2860_hygiene_slow_scanner_still_checks_one_session_per_run() {
+    let repo = committed_repo();
+    let root = repo.path();
+    for id in ["a", "b", "c"] {
+        write_lease(
+            root,
+            &lease_at(id, "TASK-999", root, "main", Some(std::process::id())),
+        );
+    }
+    for (id, next) in [("a", Some("b")), ("b", Some("c")), ("c", None)] {
+        let outcome = apply_bounded(root, clock_jump(3, 171), save_reap_cursor);
+        assert_eq!(outcome.scan_skipped.len(), 1);
+        assert_eq!(outcome.scan_skipped[0].session, id);
+        assert!(render_summary(&outcome, false).contains("visited 1 session(s)"));
+        assert_eq!(load_reap_cursor(&root.join(CURSOR)).as_deref(), next);
+    }
+}
+
+#[test]
+fn bug_2860_hygiene_checks_mcp_claim_and_refuses_replacements() {
+    if crate::test_env::run_path_isolated_test() {
+        return;
+    }
+    let _scan = aida_core::mailbox_lifecycle::activation::test_writer_scan(true);
+    let fx = crate::seat_clone::publication_fixture();
+    let root = &fx.main;
+    let clone = fx
+        .root
+        .join(format!("{}hygiene", crate::seat_clone::CLONE_DIR_PREFIX));
+    crate::seat_clone::create(root, &clone, "feat", "origin/main").unwrap();
+    crate::test_env::write_project_config_fixture(
+        root,
+        "store_path = \".aida-store\"\n\n[forge]\nprovider = \"github\"\n",
+    );
+    let mut req = aida_core::Requirement::new("finished".into(), String::new());
+    req.spec_id = Some("BUG-2860".into());
+    req.status = aida_core::RequirementStatus::Completed;
+    let mut store = aida_core::RequirementsStore::default();
+    store.requirements.push(req);
+    crate::test_env::home_fixture_storage(root.join(".aida-store"))
+        .save(&store)
+        .unwrap();
+    crate::test_exec::write_executable(
+        &fx.root.join("gh"),
+        r#"#!/bin/sh
+case " $* " in
+  *" --state merged "*" -q "*) printf '5485\tmerged\thttps://example.invalid/5485\tfeat\n';;
+  *" --state all "*) echo '[]';;
+esac
+"#,
+    );
+    let _path = crate::test_env::EnvVarGuard::prepend_path(&fx.root);
+    let mut lease = lease_at("a2860", "BUG-2860", &clone, "feat", None);
+    lease.active_pid = Some(reaped_pid());
+    lease.tree_kind = crate::seat_clone::TreeKind::Clone;
+    let path = crate::mcp_claim::mcp_claim_path(&leases_dir(root), &lease.scope);
+    fs::create_dir_all(path.parent().unwrap()).unwrap();
+    let original = toml::to_string(&lease).unwrap();
+    lease.id = "different".into();
+    let replacement = toml::to_string(&lease).unwrap();
+    fs::write(&path, &original).unwrap();
+    assert_eq!(super::reap_quiet(root, None, || false, |_| true).reaped, 0);
+    for before_read in [true, false] {
+        let (calls, now) = (Cell::new(0), Instant::now());
+        let replace = || fs::write(&path, &replacement).unwrap();
+        let outcome = apply_bounded(
+            root,
+            || {
+                if before_read && calls.replace(calls.get() + 1) == 1 {
+                    replace();
+                }
+                now
+            },
+            |cursor, next| {
+                if !before_read && next == Some("a2860") {
+                    replace();
+                }
+                save_reap_cursor(cursor, next)
+            },
+        );
+        assert!(outcome.reap.is_empty() && clone.exists(), "{outcome:?}");
+        let stored = fs::read_to_string(&path).unwrap();
+        assert_eq!(stored, replacement, "{outcome:?}");
+        fs::write(&path, &original).unwrap();
+    }
+    let outcome = apply_bounded(root, Instant::now, save_reap_cursor);
+    assert!(!clone.exists(), "{outcome:?}");
+    assert_eq!(fs::read_to_string(path).unwrap(), original);
 }
 
 #[test]

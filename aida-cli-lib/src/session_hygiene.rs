@@ -58,7 +58,6 @@ pub(crate) const DEFAULT_IDLE_HOURS: u64 = 24;
 pub(crate) const SOFT_BUDGET: Duration = Duration::from_secs(180);
 const DETECTION_BUDGET: Duration = Duration::from_secs(20);
 const PIN_BUDGET: Duration = Duration::from_secs(30);
-const REAP_BUDGET: Duration = Duration::from_secs(70);
 pub(super) const CURSOR: &str = ".aida/hygiene-reap-cursor";
 
 /// `aida session hygiene` options.
@@ -116,7 +115,7 @@ pub(crate) struct KeepItem {
 pub(crate) struct HygieneOutcome {
     /// `(session, outcome)` per lease the reap touched, as `reap_one` words it.
     pub reap: Vec<(String, String)>,
-    pub(crate) visited: Option<(usize, bool)>,
+    pub(crate) visited: Option<SessionVisits>,
     pub(crate) pins: Option<(usize, usize, usize)>,
     pub(crate) cache_names: HashSet<OsString>,
     // trace:TASK-3858 | ai:codex
@@ -134,6 +133,14 @@ pub(crate) struct HygieneOutcome {
     /// Probe failures kept separately from salvageable work.
     // trace:BUG-2627 | ai:codex
     pub unknown: Vec<KeepItem>,
+}
+
+#[derive(Debug)]
+pub(crate) struct SessionVisits {
+    count: usize,
+    complete: bool,
+    reached_end: bool,
+    cursor_failed: bool,
 }
 
 /// The pure routing decision: what the pass kept that a seat must act on.
@@ -230,10 +237,14 @@ pub(crate) fn render_summary(outcome: &HygieneOutcome, dry_run: bool) -> String 
     for row in &outcome.scan_skipped {
         out.push_str(&format!("  {}  skipped — {}\n", row.session, row.reason));
     }
-    if let Some((visited, complete)) = outcome.visited {
-        out.push_str(&format!("  visited {visited} session(s)"));
-        if !complete {
-            out.push_str("; the next run continues there");
+    if let Some(visited) = &outcome.visited {
+        out.push_str(&format!("  visited {} session(s)", visited.count));
+        if !visited.complete && !visited.cursor_failed {
+            out.push_str(if visited.reached_end {
+                "; the next run starts at the first session"
+            } else {
+                "; the next run continues there"
+            });
         }
         out.push('\n');
     }
@@ -363,7 +374,7 @@ pub(super) fn reclaim(
     deadline: Instant,
     outcome: &mut HygieneOutcome,
 ) {
-    if outcome.visited.is_some_and(|(_, complete)| !complete) {
+    if outcome.visited.as_ref().is_some_and(|v| !v.complete) {
         outcome.reclaim_skipped = Some("kept caches until all sessions are visited".into());
         return;
     }
@@ -461,7 +472,7 @@ pub(super) fn finish_hygiene(
     mut outcome: HygieneOutcome,
 ) -> Result<()> {
     outcome.salvageable = salvage_candidates(root, &mut outcome.unknown);
-    if started.elapsed() >= SOFT_BUDGET && outcome.visited.is_none_or(|(_, complete)| complete) {
+    if started.elapsed() >= SOFT_BUDGET && outcome.visited.as_ref().is_none_or(|v| v.complete) {
         outcome.reclaim_skipped = Some(format!(
             "the {}s budget was spent on reap; deferred to the next run",
             SOFT_BUDGET.as_secs()
@@ -497,46 +508,26 @@ pub(super) fn apply_bounded(
     now: impl Fn() -> Instant,
     mut write: impl FnMut(&Path, Option<&str>) -> bool,
 ) -> HygieneOutcome {
-    let pin_deadline = now() + PIN_BUDGET;
-    let pins = crate::seat_clone::orphan_pins(root);
-    let (mut released, mut total, mut unreached) = (0, 0, 0);
-    let mut release = |pin: &crate::seat_clone::OrphanPin, deadline| {
-        total += 1;
-        if now() >= deadline {
-            unreached += 1;
-        } else {
-            let lines = session_reap::release_orphan_pins(root, std::slice::from_ref(pin));
-            released += usize::from(lines[0].starts_with("released "));
-        }
-    };
-    for pin in &pins {
-        release(pin, pin_deadline);
-    }
-    let session_start = now();
-    let deadline = session_start + REAP_BUDGET;
     let path = root.join(CURSOR);
     let id = crate::shift::load_reap_cursor(&path)
         .filter(|id| id.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'-'));
-    let wrap = |start, len| if start == len { 0 } else { start };
-    let cursor = session_reap::ReapCursor::Hygiene(id.as_deref(), wrap);
+    let cursor = session_reap::ReapCursor::Hygiene(id.as_deref(), &now);
     let mut failed = false;
     let mut save = |next: Option<&str>| {
         let written = write(&path, next);
         failed |= !written;
         written
     };
-    let progress = crate::forge_lookup::with_forge_lookup_deadline_at(Some(deadline), || {
-        session_reap::reap_quiet(root, cursor, || now() >= deadline, &mut save)
-    });
+    let progress = session_reap::reap_quiet(root, cursor, || false, &mut save);
     save(progress.next_session.as_deref());
     let complete = progress.started_at_first && progress.reached_end && !failed;
-    if complete && progress.reaped != 0 && session_start < pin_deadline {
-        let pin_end = now() + (pin_deadline - session_start);
-        for pin in crate::seat_clone::orphan_pins(root) {
-            if pins.iter().all(|old| old.pin != pin.pin) {
-                release(&pin, pin_end);
-            }
-        }
+    let pin_deadline = now() + PIN_BUDGET;
+    let pins = crate::seat_clone::orphan_pins(root);
+    let (mut attempted, mut released) = (0, 0);
+    for pin in pins.iter().take_while(|_| now() < pin_deadline) {
+        attempted += 1;
+        let lines = session_reap::release_orphan_pins(root, std::slice::from_ref(pin));
+        released += usize::from(lines[0].starts_with("released "));
     }
     let mut cache_names = progress.clone_cache_names;
     if complete {
@@ -551,8 +542,17 @@ pub(super) fn apply_bounded(
         agent_gc: progress.agent_gc,
         reap: progress.outcomes,
         scan_skipped: progress.skipped,
-        visited: Some((progress.visited, complete)),
-        pins: (total != 0).then_some((released, total - released, unreached)),
+        visited: Some(SessionVisits {
+            count: progress.visited,
+            complete,
+            reached_end: progress.reached_end,
+            cursor_failed: failed,
+        }),
+        pins: (!pins.is_empty()).then_some((
+            released,
+            pins.len() - released,
+            pins.len() - attempted,
+        )),
         unknown: failure.into_iter().collect(),
         ..Default::default()
     }
