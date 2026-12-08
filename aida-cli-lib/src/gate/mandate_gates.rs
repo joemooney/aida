@@ -210,23 +210,50 @@ pub(crate) fn committed_tip(project_root: &Path) -> Result<String> {
     if let Some(commit) = checked_commit(project_root, COMMITTED_REF)? {
         return Ok(commit);
     }
+    check_main_missing(project_root)?;
     let mut cmd = aida_core::git_ops::host_git_command(project_root);
-    cmd.args(["show-ref", "--exists", COMMITTED_REF]);
-    let exists = crate::gate::kernel_deps::local_output(cmd).context("git failed to run")?;
-    if !confirmed_missing(exists.status.code()) {
-        bail!("cannot prove origin/main is missing ({})", exists.status);
+    cmd.args([
+        "config",
+        "--get-regexp",
+        r"^(extensions\.partialclone|remote\..*\.(promisor|partialclonefilter))$",
+    ]);
+    let context = "origin/main is missing and the default branch requires a full clone";
+    let config = crate::gate::kernel_deps::local_output(cmd).context(context)?;
+    if config.status.code() != Some(1) {
+        bail!("{context} (partial-clone config check: {})", config.status);
     }
 
     let default_tip = || {
-        let branch =
-            crate::gate::dispatch_authority::resolve_verified_local_default_branch(project_root)?;
-        let reference = format!("refs/remotes/origin/{branch}");
-        checked_commit(project_root, &reference)?
+        let mut cmd = aida_core::git_ops::host_git_command(project_root);
+        cmd.args(["symbolic-ref", "--quiet", "refs/remotes/origin/HEAD"]);
+        let head =
+            crate::gate::kernel_deps::local_output(cmd).context("cannot read origin/HEAD")?;
+        let reference = std::str::from_utf8(head.stdout.strip_suffix(b"\n").unwrap_or(b""))?;
+        if !head.status.success()
+            || !matches!(reference.strip_prefix("refs/remotes/origin/"), Some(branch) if !branch.is_empty() && branch != "HEAD")
+        {
+            bail!("origin/HEAD does not name an origin tracking branch");
+        }
+        checked_commit(project_root, reference)?
             .with_context(|| format!("cannot verify {reference}"))
     };
-    default_tip().map_err(|err| anyhow::anyhow!(
-        "origin/main is missing and the default branch could not be used: {err}; refresh with `git remote set-head origin -a`"
-    ))
+    let commit = default_tip().map_err(|err| anyhow::anyhow!(
+        "origin/main is missing and the default branch could not be used: {err:#}; refresh with `git remote set-head origin -a`"
+    ))?;
+    check_main_missing(project_root)?;
+    Ok(commit)
+}
+
+fn check_main_missing(project_root: &Path) -> Result<()> {
+    let mut cmd = aida_core::git_ops::host_git_command(project_root);
+    cmd.args(["show-ref", "--exists", COMMITTED_REF]);
+    let out = crate::gate::kernel_deps::local_output(cmd).context("git show-ref failed")?;
+    let status = out.status;
+    match status.code() {
+        code if confirmed_missing(code) => Ok(()),
+        Some(0) => bail!("origin/main appeared while checking the default branch; retry"),
+        _ => bail!("cannot prove origin/main is missing ({status}); need Git 2.43+"),
+    }
 }
 
 pub(super) fn confirmed_missing(code: Option<i32>) -> bool {

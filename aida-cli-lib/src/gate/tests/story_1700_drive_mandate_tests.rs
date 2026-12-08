@@ -2140,6 +2140,7 @@ fn bug_2841_collects_gates_and_held_paths_from_one_pinned_commit() {
 
 fn check_pinned_evidence(tracking_ref: &str) {
     use crate::gate::merge_hold_core::{place_hold, typed_hold, HoldReasonKind};
+    use std::{fs, time::Duration};
     let repo = repo_with_committed_gates("[\"dispatch\"]");
     let root = repo.path();
     if tracking_ref == GATE_DEFAULT {
@@ -2174,6 +2175,18 @@ fn check_pinned_evidence(tracking_ref: &str) {
         &root.join("git"),
         r#"#!/bin/sh
 real="${0%/*}/.git/git"
+origin=refs/remotes/origin
+case " $* " in
+    *" symbolic-ref --quiet "*|*" cat-file -t "*)
+        echo "$*" >> .git/reads
+        [ ! -f .git/stall ] || sleep 1 ;;
+    *" show-ref --exists "*) if [ -f .git/race ]; then
+        "$real" "$@" && exit 0
+        "$real" update-ref "$origin/main" HEAD^^ &&
+        "$real" update-ref "$origin/aida-main" HEAD || exit 1
+        exit 2
+    fi ;;
+esac
 "$real" "$@" || exit $?
 case " $* " in
     *" cat-file -t "*) "$real" update-ref refs/remotes/origin/main HEAD^ ;;
@@ -2189,6 +2202,42 @@ esac
     assert_eq!(paths, &[".aida/config.toml"]);
     let moved = std::fs::read_to_string(root.join(".git").join(tracking_ref)).unwrap();
     assert_eq!(moved, head);
+    if tracking_ref != GATE_DEFAULT {
+        return;
+    }
+    let reads = root.join(".git/reads");
+    fs::remove_file(&reads).unwrap();
+    let read = || crate::gate::mandate_gates::committed_layer(root);
+    let partial_keys = [
+        "extensions.partialclone",
+        "remote.origin.promisor",
+        "remote.origin.partialclonefilter",
+    ];
+    for key in partial_keys {
+        git(root, &["config", key, "false"]);
+        let error = read().unwrap_err();
+        assert!(error.to_string().contains("full clone"), "{error}");
+        assert!(!reads.exists());
+        git(root, &["update-ref", COMMITTED_REF, "HEAD^"]);
+        assert!(read().unwrap().ops.contains(&GateOp::Ship));
+        fs::remove_file(&reads).unwrap();
+        git(root, &["update-ref", "-d", COMMITTED_REF]);
+        git(root, &["config", "--unset", key]);
+    }
+
+    let stall = root.join(".git/stall");
+    fs::write(&stall, "").unwrap();
+    let error = crate::forge_lookup::with_forge_lookup_deadline(Duration::from_millis(600), read)
+        .unwrap_err();
+    let reason = error.to_string();
+    assert!(reason.contains("cannot read origin/HEAD"), "{reason}");
+    fs::remove_file(stall).unwrap();
+
+    git(root, &["rm", "-q", ".aida/config.toml"]);
+    git(root, &["commit", "-qm", "no gates"]);
+    fs::write(root.join(".git/race"), "").unwrap();
+    let error = read().unwrap_err();
+    assert!(error.to_string().starts_with("origin/main appeared"));
 }
 
 // trace:STORY-1700 | ai:claude
