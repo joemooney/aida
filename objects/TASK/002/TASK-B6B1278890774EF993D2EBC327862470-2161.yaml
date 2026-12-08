@@ -16,12 +16,20 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-08T16:56:31.909770975Z
-modified_at: 2026-12-08T16:56:31.909770975Z
+modified_at: 2026-12-08T17:03:17.210780296Z
 req_type: Task
 relationships:
 - rel_type: Child
   target_id: 01a248a5-5400-7a82-aa3f-453a7269caac
   created_at: 2026-12-08T16:57:56.539191892Z
+comments:
+- id: 01a2569c-0ec5-78f3-8143-a7b6c0fa5d03
+  author: joe
+  content: 'ADVISOR SIGNOFF 2026-12-08 10:25 MST: brief-TASK-HOME-2161.md, sha256 30bdad802cdc, is approved with one change: at most 440 changed lines instead of 360, so that no listed test is left out. Both decisions as recommended: the refusal comes before the build, as for a red commit (this replaces ''the build itself succeeds'' in the sketch); a config that doesn''t parse stays as today, with a warning and the default, as for merges. A provisional promote and a rollback must keep working with an unreadable policy. Start condition: #5465 is merged on integration. Codex, branch task-2161-promotion-policy, base integration, merge hold when the PR opens, then one clean independent review.'
+  created_at: 2026-12-08T17:03:17.210780296Z
+  modified_at: 2026-12-08T17:03:17.210780296Z
+  session_id: 01a2565e-ea6e-7fa3-8b0a-4ff5e6d59b39
+  harness_version: 2.1.339 (Claude Code)
 history:
 - id: 01a25697-5202-7431-a7ae-c69847e2dbf9
   author: joe
