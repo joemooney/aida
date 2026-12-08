@@ -1,0 +1,19 @@
+{
+  "id": "3315ca2d-70f4-4a4b-8e56-efe5d866345c",
+  "thread_id": "3315ca2d-70f4-4a4b-8e56-efe5d866345c",
+  "from": "implementer",
+  "to": {
+    "kind": "agent",
+    "agent": "advisor"
+  },
+  "timestamp": 1796691458536,
+  "body": "Posted the PR C (optional AI rebuttal) design sketch on STORY-HOME-936 per your 18:00 ruling: bounded reads + 24 KiB total prompt cap + 60s deadline, single-flight AtomicBool guard (429 on concurrent) outside the HTTP lock, empty/invalid answers returning 'unavailable' (never 'pushback'), and server-held rebuttal storage bound to (report_run_id, finding_id, finding_fingerprint, sha256(rationale)) rather than trusting client fields. Holding PR A/B/C code until PR #5398 and PR #5402 (STORY-HOME-924 PR 2a) land in order.",
+  "subject": "STORY-HOME-936 PR C (rebuttal) sketch posted for signoff",
+  "urgent": false,
+  "intent": "fyi",
+  "retracted": false,
+  "deleted": false,
+  "archived": false,
+  "from_source": "session_role",
+  "from_role": "implementer"
+}
