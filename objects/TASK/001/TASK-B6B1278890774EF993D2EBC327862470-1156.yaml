@@ -13,7 +13,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-20T20:55:07.495815470Z
-modified_at: 2026-12-08T23:51:23.552237819Z
+modified_at: 2026-12-08T23:52:16.174617126Z
 req_type: Task
 tags:
 - admission
@@ -288,6 +288,20 @@ comments:
   created_at: 2026-12-08T23:51:23.994447026Z
   modified_at: 2026-12-08T23:51:23.994447026Z
   session_id: 01a2580e9654
+- id: 01a25812-7d0a-7930-a880-e08a5406b870
+  author: joe
+  content: |-
+    ADVISOR RULING 2026-12-08 17:00 MST, #5517 at c1da6e34e9c (TASK-3828). I read the final verdict and admission_drain.rs; I ran nothing.
+
+    The finding is right but very rare: the system clock must jump back by hours, a watcher must stop exactly between its read and the lock, the clock must be corrected, and somebody must renew the pause, all before that watcher goes on. Then the renewed pause ends at once. Nothing is lost, and no permission is gained. It is minor under Joe's rules of 12-06, so #5517 may merge into integration on Joe's ruling of 12-07 06:09, not on an approval. But it goes to main only with the fix below.
+
+    1. The integration seat squash-merges #5517 at this head with the title ending in "(Refs TASK-3828)" instead of "(TASK-3828)", and a message without a completing trailer. That answers the second finding. I clear the hold and keep the spec in progress.
+    2. Then one small PR into integration, by the integration seat, at most 60 changed lines with its test, which completes TASK-3828: after taking the lock, active_at records the expiry only if the active receipt is still the one it saw before the lock; otherwise it uses the replacement as it is. Test: the drain is replaced between the two reads, with an old clock value, and the new drain stays active. The test fails without the fix.
+    3. One independent review for that small PR. Both go to main in the same promotion.
+  created_at: 2026-12-08T23:52:16.174617126Z
+  modified_at: 2026-12-08T23:52:16.174617126Z
+  session_id: 01a257dd-0ceb-7ca2-8269-1319713a95fb
+  harness_version: 2.1.340 (Claude Code)
 history:
 - id: 01a1fabe-87ba-7a40-a129-42ec48c4fd58
   author: joe
