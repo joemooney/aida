@@ -1303,7 +1303,7 @@ mod task3964_stacked_tests {
                     all_open: case == "all-open",
                     json,
                     skip_full_check: false,
-                    timeout: Duration::from_secs(if case == "deadline" { 1 } else { 20 }),
+                    timeout: Duration::from_secs(if case == "deadline" { 3 } else { 20 }),
                 };
                 let replies = json!({
                     "actions/runs": runs(pr.clone()),
@@ -1346,7 +1346,7 @@ mod task3964_stacked_tests {
                     sent.send(()).unwrap();
                     if case == "deadline" {
                         // Outlasts the bound below; the test releases it.
-                        let _ = blocked.recv_timeout(Duration::from_secs(2));
+                        let _ = blocked.recv_timeout(Duration::from_secs(60));
                     }
                     let path = endpoint.strip_prefix("repos/{owner}/{repo}/").unwrap();
                     let path = path.split('?').next().unwrap();
