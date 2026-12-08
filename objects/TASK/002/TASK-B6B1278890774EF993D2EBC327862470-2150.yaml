@@ -1,5 +1,6 @@
 id: 01a25357-1309-7f62-b3af-42f0aa6121be
 spec_id: TASK-b6b1278890774ef993d2ebc327862470-2150
+agreed_id: TASK-4352
 title: 'TASK-HOME-2142 slice 1a: read a request for the next spec, and choose the options that carry over'
 description: |
   First part of TASK-HOME-2142 (a native Codex session asks for its next spec; the launcher ends it and starts a new one). The SKETCH of 2026-12-07 18:37 and the ADVISOR SIGNOFF of 18:50 on that task are binding.
@@ -25,6 +26,12 @@ history:
   author: joe
   timestamp: 2026-12-08T01:51:19.576752842Z
   session_id: 01a2534f-f7d1-7e40-8c09-dca1bbce59ca
+  harness_version: 2.1.339 (Claude Code)
+  changes: []
+- id: 01a2535a-f258-7a03-b279-0be7f8bf3597
+  author: joe
+  timestamp: 2026-12-08T01:53:18.936149298Z
+  session_id: 01a25334-a0fc-70f3-b362-b2185fd5e1e9
   harness_version: 2.1.339 (Claude Code)
   changes: []
 filed_at:
