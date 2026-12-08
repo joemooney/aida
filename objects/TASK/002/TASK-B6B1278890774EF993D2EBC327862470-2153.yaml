@@ -12,12 +12,12 @@ description: |
   - The check list that the command would write is set but invalid: the same refusal. An invalid list for the other mode does not stop the command.
   - No config file at that commit: the defaults, as today.
   - A valid config behaves as today, warnings included.
-status: InProgress
+status: NeedsAttention
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-08T08:54:33.623512387Z
-modified_at: 2026-12-08T11:41:54.899611767Z
+modified_at: 2026-12-08T12:27:52.489019966Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:ff4b0244
@@ -120,6 +120,29 @@ comments:
   modified_at: 2026-12-08T11:26:17.523777376Z
   session_id: 01a25539-4fd3-78e1-a8b7-a5e7d5fdec11
   harness_version: 2.1.339 (Claude Code)
+- id: 01a2559f-b1f0-7560-bd95-a8803b7be0d8
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: 01b92b4a541e75e5339fba5acb8bb886ecd88bf1 and the pending native-seat diff for PR #5450. The published PR starts at 6226c4ba29184038a644d12adaa2a601cadad37b. The origin/main merge-base diff includes inherited integration changes. The complete PR diff against origin/integration contains 358 changed lines. This round edits only land_mode.rs and story_2897_land_mode_tests.rs and adds no untracked repository files.
+
+    - AC1: [evidence: behavioral-test] aida-cli-lib/src/land_mode.rs:169 binds the checked load to the fetched commit. The unreadable blob, malformed TOML, and invalid mode cases at aida-cli-lib/src/tests/story_2897_land_mode_tests.rs:713, :734, and :740 each exercise set and reconcile through the shared entry. They assert no protection read or write, repair, or audit, and identical checkout config bytes.
+    - AC2: [evidence: behavioral-test] aida-cli-lib/src/land_mode.rs:199 checks the table and the selected list. The matrix at aida-cli-lib/src/tests/story_2897_land_mode_tests.rs:843 exercises invalid tables and both invalid selected lists and checks that each refusal names its key without fallback text or an unrelated warning. Both success cases exercise an invalid other-mode list and inspect the full written list.
+    - AC3: [evidence: behavioral-test] aida-cli-lib/src/tests/story_2897_land_mode_tests.rs:750 exercises a default-branch commit with no file and checks both default lists, the default mode, and no warnings.
+    - AC4: [evidence: behavioral-test] aida-cli-lib/src/land_mode.rs:912 validates before printing policy warnings or running forge repair. The fake's first-read hook at aida-cli-lib/src/tests/story_2897_land_mode_tests.rs:784 checks that the real provider repair already happened. Both success cases verify one repair call, the retained custom check, and the audit attempt and applied outcome. Set checks the new mode and provider, while reconcile checks exact bytes after repair. The read-only preflight test still exercises stale-provider detection.
+
+    Deep pass: The refusal warning lookup uses the same exact key labels as the policy parser and strips the final fallback clause from the selected key's warning. This retains the parser's handling of TOML quoting and inline comments without reparsing the config. The fixtures exercise absent, empty, and multi-check lists. Both selected modes are covered, and an invalid other-mode list is ignored for each. The missing-blob test proves that a tree entry with unreadable content triggers refusal. The single pinned blob supplies the mode and list even if the checkout config differs.
+
+    Authority: Both commands still require the operator or authorized advisor before GitHub preflight and default-branch lookup. The existing mutation-boundary recheck still runs through apply_change. The shared path adds no authority and propagates validation errors before the repair, binding store, audit, or fake protection. The prior parser-only and direct apply tests for this task were replaced by shared-entry coverage, and the other tests keep their assertions. No real-repository land mode command ran.
+
+    Validation passed with 35 landing-mode tests, 56 CI guard tests, 79 gate-path and command-registry tests, seven structural guard tests, a matching 375-test ratchet inventory, formatting, and all 48 fast gates. Restoring the unchecked list failed task_2153_invalid_selected_checks_refuse because it reached protection binding handling. Omitting repair failed task_2153_set_repairs_forge_and_uses_selected_checks and task_2153_reconcile_repairs_forge_and_uses_selected_checks at the first protection read. Both experiments exited 101 and the tested patch was restored byte for byte.
+
+    The lane's HEAD includes the preparatory merge 01b92b4a54, which is absent from the open PR. The patch applies directly to the published head, confirmed in a temporary index. The host must use that parent for the single Refs commit to honor the ruling. The PR merge hold stays for independent review.
+  created_at: 2026-12-08T12:27:38.781455928Z
+  modified_at: 2026-12-08T12:27:38.781455928Z
+  session_id: 01a2557596ed
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a254de-b039-7251-b24b-86a4935faf0a
   author: joe
@@ -159,6 +182,15 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a2559f-e789-7311-a301-876ccddc5882
+  author: dirtlab
+  timestamp: 2026-12-08T12:27:52.585922410Z
+  session_id: 01a2557596ed
+  harness_version: codex-cli 0.167.0
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: NeedsAttention
 filed_at:
   code_sha: 1c89e308d0c2b1c66fdc6d90e00a1a929f4f207e
   branch: integration
@@ -168,3 +200,8 @@ filed_at:
   vendor: claude
   session: 01a254db-6c0e-7041-9290-29c8ae085185
   harness_version: 2.1.339 (Claude Code)
+attention_reason:
+  category: other
+  detail: 'Manual publication gate for PR #5450: native Git metadata is read-only. The lane contains preparatory merge 01b92b4a54, absent from published head 6226c4ba291. Publishing the seat tip would add the merge as well as the fix, contrary to the one-commit ruling. The validated patch at .aida/task-4357-pr-5450-r2.patch applies directly to the published head. The host can apply it there for the single approved Refs commit, use .aida/task-4357-pr-5450-r2.md for the PR body, and retain the merge hold for independent review.'
+  raised_by: implementer
+  raised_at: 2026-12-08T12:27:52.489019966Z
