@@ -609,6 +609,8 @@ pub struct ReadLimits {
     pub max_total_bytes: u64,
     /// Aggregate discovery input cap; exhaustion still refuses ACK.
     pub max_discovery_bytes: u64,
+    /// Additional bytes reserved for anchored receipt ledgers.
+    pub receipt_reserve_bytes: u64,
 }
 
 impl ReadLimits {
@@ -633,6 +635,7 @@ impl ReadLimits {
             max_message_bytes: 1024 * 1024,
             max_total_bytes: 32 * 1024 * 1024,
             max_discovery_bytes: 128 * 1024 * 1024,
+            receipt_reserve_bytes: 0,
         }
     }
 }
@@ -1139,7 +1142,10 @@ fn snapshot_for_policy(
         Query::ExactId(want) => id == want,
         Query::Thread(want) => thread == want,
     };
-    let mut anchor = AnchorEvidence::new(ctx.repository.as_ref().map(|r| r.path()));
+    let mut anchor = AnchorEvidence::new(
+        ctx.repository.as_ref().map(|r| r.path()),
+        limits.receipt_reserve_bytes,
+    );
     let (
         delivered,
         pending_deliveries,
@@ -3338,15 +3344,17 @@ fn read_ledger_sized(
 /// The receipt anchor as one snapshot sees it: each key's ledger read once.
 struct AnchorEvidence {
     common: Option<PathBuf>,
+    reserve_left: u64,
     ledgers: HashMap<String, Option<ReceiptLedger>>,
     failed_keys: HashSet<String>,
     error: Option<SourceErrorCode>,
 }
 
 impl AnchorEvidence {
-    fn new(common: Option<&Path>) -> Self {
+    fn new(common: Option<&Path>, reserve_left: u64) -> Self {
         Self {
             common: common.map(Path::to_path_buf),
+            reserve_left,
             ledgers: HashMap::new(),
             failed_keys: HashSet::new(),
             error: None,
@@ -3363,7 +3371,11 @@ impl AnchorEvidence {
                 Err(SourceErrorCode::OverBudget)
             } else {
                 read_ledger_sized(common, key).and_then(|read| {
-                    budget.take(read.as_ref().map_or(0, |(_, len)| *len))?;
+                    // trace:BUG-2892 | ai:codex
+                    let len = read.as_ref().map_or(0, |(_, len)| *len);
+                    let reserved = self.reserve_left.min(len as u64);
+                    budget.take(len - reserved as usize)?;
+                    self.reserve_left -= reserved;
                     Ok(read.map(|(ledger, _)| ledger))
                 })
             };
