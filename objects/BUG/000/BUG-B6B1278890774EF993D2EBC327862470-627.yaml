@@ -15,12 +15,12 @@ description: |
   ## Acceptance
   - AC1: [evidence: behavioral-test] A project without Git below a folder with an empty `.git` folder reads its own local mailbox, exactly as without that folder.
   - AC2: [evidence: behavioral-test] A `.git` in a parent folder that is a file, a symlink, an unreadable folder or a folder with any content is refused as today.
-status: InProgress
+status: Done
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T17:19:03.602262278Z
-modified_at: 2026-12-08T00:37:48.333539449Z
+modified_at: 2026-12-08T01:00:41.346590849Z
 req_type: Bug
 tags:
 - area:mailbox
@@ -47,6 +47,12 @@ comments:
   modified_at: 2026-12-08T00:37:48.333539449Z
   session_id: 01a2530cf000
   harness_version: codex-cli 0.167.0
+- id: 01a2532a-c402-71f2-9a2a-a71735dae3a5
+  author: aida-publication-done
+  content: Implementer push deeceb9235d6 declared this spec complete for its scope; Done until it lands.
+  created_at: 2026-12-08T01:00:41.346590313Z
+  modified_at: 2026-12-08T01:00:41.346590313Z
+  session_id: 01a2530cf000
 history:
 - id: 01a2518a-a8c2-7a21-8bbb-aca3001225a5
   author: joe
@@ -64,6 +70,14 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a2532a-c402-71f2-9a2a-a70f034c0b61
+  author: aida-publication-done
+  timestamp: 2026-12-08T01:00:41.346588585Z
+  session_id: 01a2530cf000
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Done
 filed_at:
   code_sha: 575dbfabec2339e38b1b1dddd7387df74b3da81b
   branch: integration
