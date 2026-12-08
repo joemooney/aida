@@ -27,7 +27,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-08T02:00:11.756871193Z
-modified_at: 2026-12-08T09:20:01.010195872Z
+modified_at: 2026-12-08T09:20:04.045595122Z
 req_type: Bug
 tags:
 - coordination
@@ -372,6 +372,22 @@ comments:
     - Codex, branch bug-2897-start-retry, base integration, one further commit, no force push. This is the PR's ONE fix round. Afterwards a clean independent review of the new head; the hold stays until then.
   created_at: 2026-12-08T09:19:53.573151061Z
   modified_at: 2026-12-08T09:19:53.573151061Z
+  session_id: 01a254ea-0add-7e42-b0dc-03aec4ecc016
+  harness_version: 2.1.339 (Claude Code)
+- id: 01a254f3-f500-74d0-b6a6-fdf5551b5fde
+  author: joe
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (PR #5440):
+    Verdict: CHANGES REQUESTED
+    Reviewed commit: b0200643189f
+    Recorded: 2026-12-08T09:17:03.228681091+00:00
+    Findings:
+    1. aida-cli-lib/src/coordination.rs:1349-1362 lets the retry proceed with a known competing reservation if fetch fails after a clean rollback. Start A writes its claim. Clone B wins the same spec under the alternate ID and publishes. A peer in A's clone rebases A's unpublished claim on top of B's claim, as in bug_2897_alias_holder. A's original push gets a non-fast-forward rejection, the rewritten A commit is successfully dropped, and the next fetch fails. The guard sees no A record at the one canonical path, then returns Unavailable before implementer_claims can see B's still-present alias. session_start.rs:2736-2749 proceeds, allowing A and B to work the same spec. Pinned origin/main 0f4d5fff49e7856b5961463c2bf5ace6062065a0 refuses the same sequence because rollback by the original SHA leaves A's rewritten record and errors. Refuse the retry when fresh evidence cannot be established and cover the alias-winner case with a failed second fetch. The present offline cases only exercise a rollback that cannot drop the published commit.
+    2. aida-cli-lib/src/coordination.rs:1541-1569 still returns Unavailable on a push error after acquisition has entered the retry. S1 claims 'A retry acquires the claim after its push is accepted.' Start A's claim is rebased into a mixed, still-unpublished commit as in bug_2897_rebased_with_other_file. Its first push is rejected. Retry refresh and admission succeed. Before the retry push, clone B successfully publishes a reservation for the same spec, then A's retry push fails with a transport error before updating the ref. A rolls back the retry heartbeat and session_start.rs:2736-2749 proceeds locally, despite B's reservation and the missing accepted push. Pinned origin/main 0f4d5fff49e7856b5961463c2bf5ace6062065a0 refuses at the first rejection because the original SHA is gone and the rewritten A claim remains. Also, when A's first heartbeat was already published, rolling back the retry restores that earlier heartbeat but returns only the newer receipt, which cannot release the older record if later setup fails. After a rejection, route push errors through the refusal and exact-record cleanup path. Add coverage for errors on the retry push, including both a competing winner and a prior published heartbeat.
+    3. aida-cli-lib/src/coordination.rs:1611-1637 can drop a different writer's commit. S1's signed scope requires 'Commits of other writers above it survive unchanged in content.' After the first claim is rebased, have the peer add a separate mode-only commit on the claim file, for example changing the Git mode from 100644 to 100755, and leave the stack unpublished. A's old SHA is rejected. The latest path commit is the peer's mode change. It has one parent, one changed path and the exact same claim blob, so every predicate passes and the hard reset discards the peer's change. The next successful heartbeat can publish the reverted mode. Pinned origin/main 0f4d5fff49e7856b5961463c2bf5ace6062065a0 checks only the original SHA and leaves the peer's commit intact. Establish the rebased candidate's relationship to the original claim commit, including the parent-to-child file change, and retain the stack when candidate identity is uncertain. Exercise a later same-path commit whose parsed Claim matches the invocation's record.
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-12-08T09:20:03.840363226Z
+  modified_at: 2026-12-08T09:20:03.840363226Z
   session_id: 01a254ea-0add-7e42-b0dc-03aec4ecc016
   harness_version: 2.1.339 (Claude Code)
 history:
