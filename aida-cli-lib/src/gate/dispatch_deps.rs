@@ -314,6 +314,10 @@ pub(crate) const FACADE_EXTERNAL_LEAVES: &[(&str, &str)] = &[
     ("crate::BoundedCommandOutput::Completed", "bounded process transport result; receipt trust decisions remain in gate/"),
     ("crate::BoundedCommandOutput::TimedOut", "preserve the bounded process deadline as a typed I/O timeout for gate callers"),
     // trace:TASK-3115 | ai:codex
+    (
+        "crate::forge_lookup::deadline_output",
+        "reads the committed gate config blob using the shared caller deadline when set",
+    ),
     ("crate::forge_lookup::forge_lookup_deadline", "shared caller deadline on mandate store snapshot subprocesses"),
     ("crate::bounded_process::kill_process_group", "terminate the mandate dirt query and its descendants on timeout or overflow"),
     // ── this facade ──
@@ -531,10 +535,6 @@ pub(crate) const FACADE_EXTERNAL_LEAVES: &[(&str, &str)] = &[
     ),
     ("crate::grant_keyring::invalidate", "grant key store revoke"),
     ("crate::grant_keyring::read", "grant key store read"),
-    (
-        "crate::history::git_show_blob",
-        "reads the committed gate config blob",
-    ),
     ("crate::home_dir", "home-directory lookup (test-hermetic)"),
     (
         "crate::is_aida_repo",

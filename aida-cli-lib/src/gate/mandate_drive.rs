@@ -1076,13 +1076,12 @@ pub(crate) fn collect_evidence(
 
 /// Paths `head` changes against its merge base with `origin/main`, through a
 /// scrubbed git child. `None` when git cannot say. This list decides whether
-/// a held PR touches the gates, so it is built here, in the gate. The child
-/// only has the session variables removed (never added), so the unprotected
-/// list of their names cannot point git anywhere else.
+/// a held PR touches the gates, so it is built here, in the gate. Inherited
+/// Git settings and session variables are removed before running the diff.
 // trace:STORY-1700 | ai:claude
 // trace:STORY-1889 | ai:claude
 fn changed_paths(main_root: &Path, commit: &str, head: &str) -> Option<Vec<String>> {
-    let mut cmd = aida_core::git_ops::host_git_command(main_root);
+    let mut cmd = crate::gate::mandate_gates::gate_git_command(main_root);
     for var in crate::mandate_drive::SESSION_ENV {
         cmd.env_remove(var);
     }

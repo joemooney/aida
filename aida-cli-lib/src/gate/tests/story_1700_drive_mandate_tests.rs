@@ -9,7 +9,7 @@ use crate::gate::dispatch_deps::emit_action;
 use crate::gate::dispatch_types::{ActionRow, Outcome};
 use crate::gate::fleet_lanes::{LaneEvidence, SeatKind};
 use crate::mandate_drive::*;
-use crate::test_env::{run_path_isolated_test, EnvVarGuard};
+use crate::test_env::{run_path_isolated_test, EnvVarGuard, EnvVarsGuard};
 use anyhow::Result;
 use std::cell::Cell;
 use std::collections::BTreeSet;
@@ -587,6 +587,103 @@ fn repo_with_committed_gates(ops: &str) -> tempfile::TempDir {
         &["update-ref", "refs/remotes/origin/main", "HEAD"],
     );
     repo
+}
+
+// trace:BUG-2841 | ai:codex
+#[test]
+fn bug_2841_git_repository_environment_cannot_redirect_gate_reads() {
+    use crate::gate::mandate_gates::{committed_layer, committed_tip, load_human_gates_at};
+    if run_path_isolated_test() {
+        return;
+    }
+    let repo = repo_with_committed_gates(r#"["dispatch"]"#);
+    let other = repo_with_committed_gates("[]");
+    let root = repo.path();
+    let base = committed_tip(root).unwrap();
+    std::fs::write(root.join("held.txt"), "held change").unwrap();
+    git(root, &["add", "held.txt"]);
+    git(root, &["commit", "-qm", "held change"]);
+    let home = tempfile::tempdir().unwrap();
+    let git_dir = other.path().join(".git");
+    let objects = git_dir.join("objects");
+    for (key, value) in [
+        ("GIT_DIR", &git_dir),
+        ("GIT_COMMON_DIR", &git_dir),
+        ("GIT_OBJECT_DIRECTORY", &objects),
+    ] {
+        let _env = EnvVarsGuard::set(&[
+            ("AIDA_HOME", home.path().to_str().unwrap()),
+            (key, value.to_str().unwrap()),
+        ]);
+        assert_eq!(
+            committed_layer(root).unwrap().ops,
+            [GateOp::Dispatch].into(),
+            "{key}"
+        );
+        assert!(
+            load_human_gates_at(root, "refs/remotes/origin/main")
+                .unwrap()
+                .gates(GateOp::Dispatch),
+            "{key}"
+        );
+        assert_eq!(
+            changed_paths(root, &base, "HEAD"),
+            Some(vec!["held.txt".into()]),
+            "{key}"
+        );
+    }
+}
+
+// trace:BUG-2841 | ai:codex
+#[test]
+fn bug_2841_git_config_environment_cannot_hide_a_held_submodule_change() {
+    use crate::gate::mandate_gates::committed_tip;
+    if run_path_isolated_test() {
+        return;
+    }
+    let repo = repo_with_committed_gates("[]");
+    let root = repo.path();
+    let base = committed_tip(root).unwrap();
+    git(
+        root,
+        &[
+            "update-index",
+            "--add",
+            "--cacheinfo",
+            &format!("160000,{base},nested"),
+        ],
+    );
+    git(root, &["commit", "-qm", "add submodule"]);
+    let _env = EnvVarsGuard::set(&[
+        ("GIT_CONFIG_COUNT", "1"),
+        ("GIT_CONFIG_KEY_0", "diff.ignoreSubmodules"),
+        ("GIT_CONFIG_VALUE_0", "all"),
+    ]);
+    assert_eq!(
+        changed_paths(root, &base, "HEAD"),
+        Some(vec!["nested".into()])
+    );
+}
+
+// trace:BUG-2841 | ai:codex
+#[test]
+fn bug_2841_missing_origin_main_reports_git_error() {
+    use crate::gate::mandate_gates::{committed_tip, COMMITTED_REF};
+    let repo = repo_with_committed_gates("[]");
+    git(repo.path(), &["update-ref", "-d", COMMITTED_REF]);
+    let out = crate::test_git::git_command()
+        .args(["show-ref", "--verify", "--hash", "--", COMMITTED_REF])
+        .current_dir(repo.path())
+        .output()
+        .unwrap();
+    assert!(!out.status.success() && !out.stderr.is_empty());
+    assert_eq!(
+        committed_tip(repo.path()).unwrap_err().to_string(),
+        format!(
+            "no origin/main ref to read the committed gate layer from: {}",
+            String::from_utf8_lossy(&out.stderr).trim()
+        )
+    );
 }
 
 // trace:STORY-1700.ac2ed84c | ai:claude
