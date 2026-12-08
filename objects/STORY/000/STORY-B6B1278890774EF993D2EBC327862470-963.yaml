@@ -44,6 +44,11 @@ relationships:
   created_at: 2026-12-08T18:17:48.266335984Z
   created_by: joe
 comments:
+- id: 01a256ef-8ae9-75e1-ab9f-a0faf6756c8a
+  author: aida-auto-bump
+  content: 'Auto-rejected: PR #5490 closed on the forge without merging.'
+  created_at: 2026-12-08T18:34:28.969026387Z
+  modified_at: 2026-12-08T18:34:28.969026387Z
 - id: 01a256f0-fa98-7ad2-9d88-968b62c43fe8
   author: aida-auto-bump
   content: 'Auto-rejected: PR #5490 closed on the forge without merging.'
@@ -68,6 +73,13 @@ history:
   session_id: 01a256d3-1088-7ab0-a504-bd24cd57f94c
   harness_version: 2.1.339 (Claude Code)
   changes: []
+- id: 01a256ef-8ae9-75e1-ab9f-a1016f9c1213
+  author: aida-auto-bump
+  timestamp: 2026-12-08T18:34:28.969038955Z
+  changes:
+  - field_name: status
+    old_value: Draft
+    new_value: Rejected
 - id: 01a256f0-fa98-7ad2-9d88-969272aae265
   author: aida-auto-bump
   timestamp: 2026-12-08T18:36:03.096952221Z
