@@ -16,7 +16,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T05:03:51.761742825Z
-modified_at: 2026-12-08T03:51:38.262865290Z
+modified_at: 2026-12-08T04:29:42.856518582Z
 req_type: Task
 tags:
 - containment
@@ -841,6 +841,24 @@ comments:
   modified_at: 2026-12-08T03:10:46.804025794Z
   session_id: 01a25372-48bb-7143-a737-3e2f382ed60e
   harness_version: 2.1.339 (Claude Code)
+- id: 01a253ea-22e3-7d63-9d76-8aed92399443
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+
+    Reviewed HEAD: 789e66b739d96afc2b306ae3ccad93d9851af495 plus the pending 28-line change. Inspected origin/main...HEAD, the pending diff, and the empty untracked-file list.
+
+    - Readiness: [evidence: behavioral-test] aida-cli-lib/src/gate/review_authority.rs:949 waits for a line written by the executing shell before the production lookup. The 60-second receive deadline covers a silent child, and reader startup failure, EOF, unexpected output or timeout reaches kill and wait before the diagnostic. The pipe stays open during observation, and the normal path closes it and reaps the child before asserting the gate result.
+    - Shell argv: [evidence: behavioral-test] aida-cli-lib/src/gate/review_authority.rs:948 gives both copied shells only argv[0] sh. The explicit probe with /bin/sh and multi-applet BusyBox observed identical argv and the two distinct executable paths.
+    - Full-path evidence: [evidence: behavioral-test] aida-cli-lib/src/gate/review_authority.rs:974 exercises production observe_parent for both controls. Returning only the executable basename made the Claude control fail with actual true, expected false, exit 101. Restoring the full path passed the test 20 times in succession. The existing ancestor-above-leader refusal stays covered at aida-cli-lib/src/gate/review_authority.rs:915.
+
+    Probe findings: versioned installs are recognized by adjacent path components. Ordinary and Claude controls use the same lowercase shell argv and executable basename. The test requires the first line to be exactly "ready" plus a newline and fails on an empty or malformed reply. The gate checks every observed ancestor, including those above the leader, and rejects missing or cyclic ancestry. The direct terminal operator path also checks ambient authority, the initial PID namespace, controlling terminal and typed confirmation. No new authority path or weakened test was found in this round. Copied or renamed real harnesses can still escape name-based recognition. Independent review and full CI are pending.
+
+    Validation: FAST, cargo fmt, the ratchet manifest, seven Python structural guards, 56 Rust CI guards, and 75 command-registry and gate-path tests passed. The broad targeted Cargo suite ran 326 tests on the patch and 325 on unmodified origin/main at 7031031ceb1f. Both exited 101 with the same three failures: scratch_store_guard_accepts_only_temp_and_target, task_2238_write_member_seats_guards_itself and task_3816_inventory_chain_rejections_order_and_parity. The patch run passed 321 tests, compared with 320 on the baseline. Both ignored two tests. No gate timed out. The runner flagged a stale build overlay after some jobs, without changing their exit status.
+  created_at: 2026-12-08T04:29:42.856518582Z
+  modified_at: 2026-12-08T04:29:42.856518582Z
+  session_id: 01a253c6f46b
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a249be-ef67-7e52-99b2-095fbb0345ed
   author: joe
