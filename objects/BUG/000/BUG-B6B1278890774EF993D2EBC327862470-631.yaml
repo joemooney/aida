@@ -123,6 +123,13 @@ comments:
     A reference merge (commit 297174106ced, `(Refs BUG-2900)`) landed while this spec was Approved, so it stays open: a reference completes only a spec the implementer marked Done. If the merged work finished it, mark it Done or Completed; otherwise the remaining slices keep it open.
   created_at: 2026-12-08T21:31:38.588725945Z
   modified_at: 2026-12-08T21:31:38.588725945Z
+- id: 01a25791-e515-74d1-a321-c625099a6759
+  author: aida-auto-bump
+  content: |-
+    [aida:refs-landing] 297174106ced
+    A reference merge (commit 297174106ced, `(Refs BUG-2900)`) landed while this spec was Approved, so it stays open: a reference completes only a spec the implementer marked Done. If the merged work finished it, mark it Done or Completed; otherwise the remaining slices keep it open.
+  created_at: 2026-12-08T21:31:48.885664267Z
+  modified_at: 2026-12-08T21:31:48.885664267Z
 history:
 - id: 01a2546c-0d3f-7212-8db0-41f8fdeefa86
   author: joe
