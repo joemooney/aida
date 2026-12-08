@@ -5,3 +5,16 @@ last_by:
   session: 01a254ea-0add-7e42-b0dc-03aec4ecc016
   vendor: claude
 result: done
+note: |
+  This run did not read every open change.
+
+  route rework of #5444 to a lane (#5444 has changes requested at dd9c1e6f (round 1) and no lane or session on it for 37 min)
+due_since: 2026-12-08T10:27:58.886467770Z
+due_reason: on CronJobFired:throughput-guard-route-advisor
+due_failure:
+  trip_id: throughput-guard-route-advisor@2026-12-08T10:27:58Z
+  job: throughput-guard
+  error: |
+    This run did not read every open change.
+
+    route rework of #5444 to a lane (#5444 has changes requested at dd9c1e6f (round 1) and no lane or session on it for 37 min)
