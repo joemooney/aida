@@ -15,7 +15,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-29T23:27:53.639677624Z
-modified_at: 2026-12-08T21:51:22.756789409Z
+modified_at: 2026-12-08T21:53:04.295857621Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:051fa307
@@ -994,6 +994,20 @@ comments:
   created_at: 2026-12-08T21:51:22.756785347Z
   modified_at: 2026-12-08T21:51:22.756785347Z
   session_id: 01a257a0e17b
+- id: 01a257a5-5be9-73f0-8d6b-7a2fe13a8ab1
+  author: joe
+  content: |-
+    ADVISOR RULING 2026-12-08 15:25 MST, #5499 at 82276309a6e (TASK-3978). This PR lands on the operator's ruling of 2026-12-07 06:09 (every finding at this head is minor), NOT on an approval: the independent review asked for changes. I read the findings, the PR text and the ruling of 12:40; I ran nothing myself. Full CI must be green at this head.
+
+    The fix round resolved the three points that blocked: a seat counts as vacant only after a complete read, the two late refusals have tests, and "queued" is said only after the message was written.
+
+    The blocking finding that remains: if a seat is vacant, the alert goes to the role, and a person or private inbox named exactly like that role can read it. That is right, and for this alert it is new. I ruled on it before the fix round (12:40) and keep that ruling: every mail to a role already works like this on main. The alert goes there only if somebody uses --report-to with a vacant seat. It shows a brief path and a quote from the lane to another reader of the same project's mail, and gives nobody any rights.
+
+    Kept as notes on TASK-3978, which stays open: mail to a role should not match a person or private inbox with the same name (for all role mail, not only this alert); a sender named like the role doesn't reach that role's readers; the holder's ID in the test for a held seat.
+  created_at: 2026-12-08T21:53:04.295857621Z
+  modified_at: 2026-12-08T21:53:04.295857621Z
+  session_id: 01a25789-70f8-7923-9ca0-58a6ec13e4e7
+  harness_version: 2.1.339 (Claude Code)
 history:
 - id: 01a22c0e-7a07-7c41-b155-f2398e06494d
   author: aida-session-start
