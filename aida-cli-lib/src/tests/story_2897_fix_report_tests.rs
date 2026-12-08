@@ -14,14 +14,18 @@ struct ReportFake {
     changes_ci: bool,
     reads: usize,
     extra_required: bool,
+    only_hold: bool,
+    budget: std::cell::RefCell<Vec<i64>>,
 }
 
 impl ReportPorts for ReportFake {
     fn now(&self) -> DateTime<Utc> {
         self.watch.now()
     }
-    fn in_backoff(&self) -> bool {
-        false
+    fn core_budget(&self) -> Result<Option<(u64, u64)>> {
+        let value = self.budget.borrow_mut().pop();
+        anyhow::ensure!(value != Some(-1), "GitHub core budget unknown");
+        Ok(value.map(|n| (n as u64, 5000)))
     }
     fn tip(&mut self) -> Result<String> {
         self.reads += 1;
@@ -33,7 +37,7 @@ impl ReportPorts for ReportFake {
     fn history(&mut self, _: &str) -> Result<Vec<Commit>> {
         self.watch.recent(BATCH)
     }
-    fn checks(&mut self, sha: &str) -> Result<CommitChecks> {
+    fn checks(&mut self, sha: &str, _: &[String]) -> Result<CommitChecks> {
         let mut checks = self.watch.checks(sha)?;
         if self.changes_ci && sha == super::sha(3) {
             self.changes_ci = false;
@@ -46,6 +50,9 @@ impl ReportPorts for ReportFake {
         policy.watch_host = self.host.map(str::to_owned);
         if self.extra_required {
             policy.ci_gated_checks.push("other".into());
+        }
+        if self.only_hold {
+            policy.ci_gated_checks.truncate(1);
         }
         Ok(policy)
     }
@@ -97,6 +104,8 @@ fn fixture() -> (tempfile::TempDir, ReportFake) {
             changes_ci: false,
             reads: 0,
             extra_required: false,
+            only_hold: false,
+            budget: Default::default(),
         },
     )
 }
@@ -176,6 +185,10 @@ fn report_requires_fresh_host_and_ci() {
         "other check",
         "moved tip",
         "changed CI",
+        "low reserve",
+        "first round reserve",
+        "second round reserve",
+        "unknown reserve",
     ] {
         let (root, mut fake) = fixture();
         let enabled = policy(true);
@@ -220,6 +233,10 @@ fn report_requires_fresh_host_and_ci() {
             }
             "moved tip" => fake.moves = true,
             "changed CI" => fake.changes_ci = true,
+            "low reserve" => *fake.budget.get_mut() = vec![1005],
+            "first round reserve" => *fake.budget.get_mut() = vec![1311, 1312, 1348],
+            "second round reserve" => *fake.budget.get_mut() = vec![1311, 1312, 1312, 1312, 1348],
+            "unknown reserve" => *fake.budget.get_mut() = vec![-1],
             _ => unreachable!(),
         }
         let result = step(root.path(), &enabled, &mut fake);
@@ -229,6 +246,10 @@ fn report_requires_fresh_host_and_ci() {
             "{case}: {result:?}"
         );
         assert!(report_events(root.path()).is_empty(), "{case}");
+        if case.ends_with("reserve") {
+            assert!(fake.budget.get_mut().is_empty());
+            assert!(!root.path().join(".aida/land/fix-report.json").exists());
+        }
         if matches!(case, "moved host" | "missing" | "retired") {
             assert!(
                 !root.path().join(".aida/land/fix-report.lock").exists(),
@@ -260,8 +281,12 @@ fn report_waits_and_recovers_across_journal_boundaries() {
             fake.watch.at(59);
             step(root.path(), &enabled, &mut fake).unwrap();
             assert!(report_events(root.path()).is_empty());
+            fake.watch.commits.pop();
+            fake.watch.push(6, "replacement", pending("600"));
+            assert!(step(root.path(), &enabled, &mut fake).is_err());
+            step(root.path(), &enabled, &mut fake).unwrap();
         }
-        fake.watch.at(60);
+        fake.watch.at(if case == "wait" { 119 } else { 60 });
         if due {
             fail_at(Some("journal"));
             assert!(step(root.path(), &enabled, &mut fake).is_err());
@@ -278,10 +303,16 @@ fn report_waits_and_recovers_across_journal_boundaries() {
             assert_eq!(events[0].id, format!("fix-item-due-{}", sha(2)));
         }
 
-        fake.watch.at(61);
+        fake.watch.at(if case == "wait" { 120 } else { 61 });
         fake.watch.checks.insert(sha(2), green("200"));
         fake.watch.push(5, "green again", green("500"));
         run(root.path(), &mut fake.watch);
+        fake.only_hold = case == "time alone";
+        if fake.only_hold {
+            assert!(step(root.path(), &enabled, &mut fake).is_err());
+            assert!(report_events(root.path()).is_empty());
+            fake.only_hold = false;
+        }
         fail_at(Some("state_dir_sync"));
         assert!(step(root.path(), &enabled, &mut fake).is_err());
         fail_at(None);
