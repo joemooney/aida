@@ -5,3 +5,10 @@ last_by:
   session: 01a25422-b691-78d0-b667-39eb7503639e
   vendor: claude
 result: done
+note: '[STUCK-REWORK] #5418 has changes requested at 6aa28676 (round 1) and no lane or session on it for 108 min -> route rework of #5418 to a lane; [STUCK-REWORK] #5419 has changes requested at 49216e62 (round 1) and no lane or session on it for 106 min -> route rework of #5419 to a lane; [STUCK-REWORK] #5424 has changes requested at fc083fb5 (round 1) and no lane or session on it for 53 min -> route rework of #5424 to a lane'
+due_since: 2026-12-08T06:05:22.512586379Z
+due_reason: on CronJobFired:throughput-guard-route-advisor
+due_failure:
+  trip_id: throughput-guard-route-advisor@2026-12-08T06:05:22Z
+  job: throughput-guard
+  error: '[STUCK-REWORK] #5418 has changes requested at 6aa28676 (round 1) and no lane or session on it for 108 min -> route rework of #5418 to a lane; [STUCK-REWORK] #5419 has changes requested at 49216e62 (round 1) and no lane or session on it for 106 min -> route rework of #5419 to a lane; [STUCK-REWORK] #5424 has changes requested at fc083fb5 (round 1) and no lane or session on it for 53 min -> route rework of #5424 to a lane'
