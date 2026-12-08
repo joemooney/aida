@@ -10,12 +10,12 @@ description: |
   Acceptance:
   1. If the config exists at the default branch's commit and can't be read, or Git can't say whether it exists, the last check refuses the merge and names the reason.
   2. No config file, a config that does not parse, and a project without a local ref for its default branch behave as today. The warning for a config that does not parse says that the project's merge settings are not in force.
-status: Approved
+status: Completed
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-08T11:19:47.811009032Z
-modified_at: 2026-12-08T23:47:44.820275824Z
+modified_at: 2026-12-08T23:50:16.993374331Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:689c7329
@@ -169,6 +169,15 @@ history:
   - field_name: status
     old_value: InProgress
     new_value: Approved
+- id: 01a25810-aaa1-7960-bb23-2ff07a32713a
+  author: joe
+  timestamp: 2026-12-08T23:50:16.993370754Z
+  session_id: 01a257dd-0ceb-7ca2-8269-1319713a95fb
+  harness_version: 2.1.340 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: Approved
+    new_value: Completed
 filed_at:
   code_sha: e24018d0d2afdabd39f4478d83a6d42b0d48d16e
   branch: integration
@@ -178,3 +187,6 @@ filed_at:
   vendor: claude
   session: 01a2555f-8a84-7a32-842d-1764f1222d0c
   harness_version: 2.1.339 (Claude Code)
+implementation_info:
+  implemented: false
+  completed_at: 2026-12-08T23:50:16.775671888Z
