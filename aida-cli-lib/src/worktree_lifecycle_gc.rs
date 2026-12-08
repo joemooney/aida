@@ -1046,13 +1046,24 @@ fn target_verdict(
             }
         };
         let proc_root = test_proc::root();
-        aida_core::worktree_holders::check_overlay_removal_in(
-            &proc_root,
-            path,
-            std::process::id(),
-            &|process, path| process_mounts_clear(process, path) == Some(true),
-            test_proc::read_link,
-        )?;
+        let pid = std::process::id();
+        // trace:BUG-2828 | ai:codex
+        if lease_path.is_some() {
+            aida_core::worktree_holders::check_overlay_removal_in(
+                &proc_root,
+                path,
+                pid,
+                &|process, path| process_mounts_clear(process, path) == Some(true),
+                test_proc::read_link,
+            )?;
+        } else {
+            aida_core::worktree_holders::check_cache_removal_with_reader(
+                &proc_root,
+                path,
+                pid,
+                test_proc::read_link,
+            )?;
+        }
         check_overlay_mounts(&proc_root, path)?;
         return match lease_path {
             Some(lease_path) if !absent(&lease_path)? => Ok(None),
@@ -1246,7 +1257,7 @@ fn remove_target(main: &Path, row: &Candidate) -> Result<bool> {
 }
 
 #[cfg(test)]
-pub(crate) fn test_overlay_report_and_apply(main: &Path, eligible: bool) {
+pub(crate) fn test_overlay_report_and_apply(main: &Path, eligible: bool) -> String {
     let kinds = [(LANE_OVERLAY, LANE_OVERLAY, UNKNOWN_OWNER_GRACE)];
     let (rows, _) = scan_targets(main, None, &kinds);
     assert_eq!(rows.len(), 1);
@@ -1254,6 +1265,7 @@ pub(crate) fn test_overlay_report_and_apply(main: &Path, eligible: bool) {
     assert_eq!(row.eligible, eligible, "{}", row.reason);
     let removed = remove(main, row, "origin/main");
     assert_eq!(removed.is_ok_and(|removed| removed), eligible);
+    row.reason.clone()
 }
 
 /// Reclaim unheld, ended lane overlays from the scheduled disk floor guard, using the

@@ -315,7 +315,17 @@ pub fn check_cache_removal_in(
     path: &Path,
     self_pid: u32,
 ) -> Result<(), WorktreeInUse> {
-    check_removal_in_impl(proc_root, path, self_pid, false, STRICT_PROC)
+    check_cache_removal_with_reader(proc_root, path, self_pid, STRICT_PROC.1)
+}
+
+/// Strict cache removal with an explicit proc link reader.
+pub fn check_cache_removal_with_reader(
+    proc_root: &Path,
+    path: &Path,
+    self_pid: u32,
+    read_link: ProcLinkReader,
+) -> Result<(), WorktreeInUse> {
+    check_removal_in_impl(proc_root, path, self_pid, false, (STRICT_PROC.0, read_link))
 }
 
 type ProcLinkReader = fn(&Path) -> std::io::Result<PathBuf>;
@@ -757,7 +767,7 @@ fn strict_fd_hold(
     inside: &dyn Fn(&Path) -> bool,
     read_error: impl Fn(&str, &std::io::Error) -> Result<(), String>,
 ) -> Result<Option<HoldKind>, String> {
-    let fds = match std::fs::read_dir(dir.join("fd")) {
+    let fds = match read_fd(&dir.join("fd"), |path| std::fs::read_dir(path)) {
         Ok(fds) => fds,
         Err(e) => return read_error("the open files", &e).map(|()| None),
     };
@@ -768,13 +778,26 @@ fn strict_fd_hold(
             ));
         }
         let fd = fd.map_err(|e| format!("could not read the open files of pid {pid} ({e})"))?;
-        match std::fs::read_link(fd.path()) {
+        match read_fd(&fd.path(), |path| std::fs::read_link(path)) {
             Ok(target) if inside(&target) => return Ok(Some(HoldKind::OpenFile(target))),
             Ok(_) => {}
             Err(e) => read_error("an open file", &e)?,
         }
     }
     Ok(None)
+}
+
+#[cfg(test)]
+thread_local! {
+    static DENIED_FD: std::cell::Cell<&'static str> = const { std::cell::Cell::new("") };
+}
+
+fn read_fd<T>(path: &Path, read: impl FnOnce(&Path) -> std::io::Result<T>) -> std::io::Result<T> {
+    #[cfg(test)]
+    if DENIED_FD.with(|denied| path.ends_with(denied.get()) && !denied.get().is_empty()) {
+        return Err(std::io::ErrorKind::PermissionDenied.into());
+    }
+    read(path)
 }
 
 fn mapped_hold(dir: &Path, inside: &dyn Fn(&Path) -> bool) -> Option<HoldKind> {
@@ -950,6 +973,50 @@ mod tests {
             .unwrap()
             .contains("could not read the open files of pid 300"));
         check_removal_in(&fake.root, &wt, 200).unwrap();
+    }
+
+    // trace:BUG-2828 | ai:codex
+    #[test]
+    fn bug_2828_fd_denials_require_clear_overlay_mount_evidence() {
+        let (_tmp, fake, wt, outside) = fixture();
+        fake.add(200, 1, "gc", &outside);
+        let process = fake.add(300, 1, "service", &outside);
+        symlink(wt.join("cache"), process.join("fd/7")).unwrap();
+        let shared = b"23 1 0:1 / / rw - tmpfs tmpfs rw\n";
+        let caller = fake.root.join("200/mountinfo");
+        std::fs::write(&caller, shared).unwrap();
+        let mounts = process.join("mountinfo");
+        let clear = |pid: &Path, _: &Path| {
+            std::fs::read(pid.join("mountinfo"))
+                .is_ok_and(|table| std::fs::read(&caller).is_ok_and(|own| own == table))
+        };
+        let overlay = || check_overlay_removal_in(&fake.root, &wt, 200, &clear, STRICT_PROC.1);
+        for (denied, what) in [("300/fd", "the open files"), ("300/fd/7", "an open file")] {
+            let refuses = |result: Result<(), WorktreeInUse>| {
+                let error = result.unwrap_err().unverified.unwrap();
+                assert!(
+                    error.contains(&format!("could not read {what} of pid 300")),
+                    "{error}"
+                );
+            };
+            DENIED_FD.with(|slot| slot.set(denied));
+            refuses(overlay());
+            std::fs::write(
+                &mounts,
+                [
+                    shared.as_slice(),
+                    b"24 23 0:2 / /private rw - tmpfs tmpfs rw\n",
+                ]
+                .concat(),
+            )
+            .unwrap();
+            refuses(overlay());
+            std::fs::write(&mounts, shared).unwrap();
+            overlay().unwrap();
+            refuses(check_cache_removal_in(&fake.root, &wt, 200));
+            std::fs::remove_file(&mounts).unwrap();
+            DENIED_FD.with(|slot| slot.set(""));
+        }
     }
 
     // trace:BUG-1947 | ai:claude

@@ -472,6 +472,21 @@ fn bug_2681_scheduled_floor_breach_reclaims_lane_overlay() {
     let logged = crate::disk_emergency::last_reclaim(root).expect("floor reclaim logged");
     assert_eq!(Some(logged.freed_bytes), report.floor_reclaim_freed_bytes);
     assert_eq!(logged.stopped, "floor-restored");
+
+    // trace:BUG-2828 | ai:codex
+    let unknown = root.join("target/lane-overlay/stale.unknown");
+    std::fs::create_dir(&unknown).unwrap();
+    std::fs::write(unknown.join("cache"), "build output").unwrap();
+    std::fs::File::open(&unknown)
+        .unwrap()
+        .set_modified(std::time::SystemTime::now() - std::time::Duration::from_secs(7 * 3600))
+        .unwrap();
+    std::os::unix::fs::symlink(&unknown, test_proc::root().join("4294967294/cwd")).unwrap();
+    let reason = test_overlay_report_and_apply(root, false);
+    assert!(reason.contains("could not read cwd"), "{reason}");
+    assert!(unknown.is_dir(), "apply removed the owner-unknown overlay");
+    assert_eq!(floor_reclaim(root), 0);
+    assert!(unknown.is_dir(), "scheduled reclaim removed the overlay");
 }
 
 /// A manual (non-scheduled) check never reclaims, even below the floor.
