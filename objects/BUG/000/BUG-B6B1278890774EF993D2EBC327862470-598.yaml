@@ -8,7 +8,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T23:58:44.224207788Z
-modified_at: 2026-12-08T05:52:52.386437122Z
+modified_at: 2026-12-08T05:57:06.883572537Z
 req_type: Bug
 tags:
 - adoption
@@ -576,6 +576,47 @@ comments:
   created_at: 2026-12-08T05:52:46.347737486Z
   modified_at: 2026-12-08T05:52:46.347737486Z
   session_id: 01a25422-b691-78d0-b667-39eb7503639e
+  harness_version: 2.1.339 (Claude Code)
+- id: 01a2543a-2773-7112-b56f-9544b3c0e81d
+  author: joe
+  content: |-
+    NEW SKETCH for BUG-2841 (integration seat, 2026-12-07 23:05 MST), for the advisor's signoff. Read at main 1e17b7ce08c; nothing was built or run. No lane before the signoff.
+
+    RECOMMENDATION: design B. The operator names the gate branch of such a project once, in their own settings. AIDA no longer works it out from local refs.
+
+    WHY. Both reviews of #5415 at its last head, and the one before, refused the same step: working out the branch from refs that change while they are read. It needs proof that origin/main is missing, a name, a commit, a full clone and a second reading. With B there is one known ref and one commit, as on main today.
+
+    DESIGN B
+    - `~/.aida/config.toml` gets a table `[gate_branches]`: the absolute path of the main checkout, and the branch, for example `"/home/joe/ai/herdr" = "aida-main"`.
+    - Without an entry, everything stays as on main: origin/main or a refusal.
+    - With an entry, the gates come from `refs/remotes/origin/<branch>`, read and checked exactly as origin/main is today. If that ref is missing or broken: refused. There is no way back to origin/main or origin/HEAD.
+    - The refusal for a missing origin/main shows the exact lines to add, with path and branch filled in. The branch may come from origin/HEAD there, because it is only a proposal for a person to check.
+    - The setting counts only in the operator's file, read with the checks it has today. A committed config can't choose the branch.
+    - It must not be under `[mandate]`: today's parser refuses unknown tables there, so an older AIDA on the same machine would gate every action in every project.
+    - A linked worktree uses the entry of its main checkout. Broken settings refuse.
+    - The display cache is skipped for a project with an entry. Its fast path looks only at origin/main.
+    WHAT IT COSTS: one manual step per project, and AC1 must be reworded, because it asks for origin/HEAD. Anyone who can write the operator's file can choose the branch. That file already decides the operator's gates and the action limit, but so far it could only add gates, so this is new power for it.
+
+    DESIGN A, as outlined in the ruling of 22:55
+    - One reading is: origin/main is missing (exit code 2), the branch that origin/HEAD names, the commit of that branch. Read it twice in this order, and use it only if both are identical. Partial clones stay refused.
+    - What it can't see: a value that changes and changes back between the two readings. A wrong commit then needs such a double change of origin/HEAD and of the branch at the right moments. It also can't see that origin/HEAD was pointed at another branch before the first reading; that stays until someone corrects it.
+    - No manual step. About 230 lines as in #5415, plus the second reading and its tests.
+
+    ORDER OF THE SLICES (B), each with (Refs BUG-2841) and a clean FLOOR review
+    1. ENVIRONMENT, at most 150 lines, useful with either design. One function in gate/ builds every Git command that reads gates: both calls in `committed_tip`, the listing and the file in `committed_layer_at`, the check in `load_human_gates_at`, and the diff in `changed_paths`. It removes all inherited variables that start with `GIT_`. The file is read through `history::git_show_blob` today, which others use too; the gate gets its own read and that function stays. A guard test allows no other Git call in gate/mandate_gates.rs.
+       Consequence to accept: a setup that passes `safe.directory` only through GIT_CONFIG_COUNT gets "unreadable, every action gated" afterwards. The message keeps Git's own text, so the cause is visible.
+    2. THE SETTING and the label together, at most 300 lines: reading the entry, the ref, the refusal with the proposal, and `whoami` and `mandate status` that name the branch (AC2). One slice, so that no output ever names the wrong branch.
+    Point 3 of the ruling (keep Git's message, version hint only for an unsupported option) goes into slice 1 for the message. With B the `--exists` option isn't needed, so there is no version hint.
+
+    TESTS
+    - Slice 1: GIT_DIR, GIT_COMMON_DIR, GIT_OBJECT_DIRECTORY and GIT_CONFIG_COUNT that point to a repository or setting with weaker gates have no effect on the gates or on the paths of a held PR. At least the GIT_DIR case must fail without the change.
+    - Slice 2: the entry is used, also from a linked worktree (AC3); without an entry nothing changes; the branch is missing, broken or no commit: refused, also if origin/main exists; a committed `[gate_branches]` has no effect; a changed origin/HEAD has no effect; invalid names, a relative path and a wrong type refuse; the label is right in text and JSON; a cached text of origin/main is not shown.
+
+    TO DECIDE
+    (a) B or A. (b) With B, the new wording of AC1: "the committed gates are read from the branch the operator named for this project, otherwise from origin/main". Joe filed this bug for herdr, so one manual line per project may be a question for Joe. (c) The consequence for safe.directory in slice 1.
+  created_at: 2026-12-08T05:57:06.883572537Z
+  modified_at: 2026-12-08T05:57:06.883572537Z
+  session_id: 01a25415-9238-7ef2-9b5e-cf9e6b97eca5
   harness_version: 2.1.339 (Claude Code)
 history:
 - id: 01a248ba-eb82-73b3-9dbd-7881168c7545
