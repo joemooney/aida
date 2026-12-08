@@ -21,7 +21,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-08T10:52:16.661987613Z
-modified_at: 2026-12-08T22:47:07.491992796Z
+modified_at: 2026-12-08T22:52:23.414533448Z
 req_type: Bug
 tags:
 - coordination
@@ -753,6 +753,17 @@ comments:
     To main only together with #5456 and #5476. Until all of it is live on both hosts, nobody runs `aida session leases --prune-stale` while lanes run on the other host.
   created_at: 2026-12-08T22:47:04.489988144Z
   modified_at: 2026-12-08T22:47:04.489988144Z
+  session_id: 01a257bb-0ba6-7d42-8077-3a8d5a609a41
+  harness_version: 2.1.340 (Claude Code)
+- id: 01a257db-aabe-76f0-bbe6-e6c03897deee
+  author: joe
+  content: |-
+    ADVISOR SIGNOFF 2026-12-08 16:20 MST: brief-BUG-2902-publish-only.md, sha256 e9a8c5cfdce9, is signed, on the condition that the integration seat confirms this checksum. I read the brief and ran nothing. Both differences from my ruling of 16:00 are approved:
+    1. pull_rebase_fetched on the one fetched commit instead of refresh_store: the same checks, and the removal is built on the commit that was checked.
+    2. At most 420 changed lines, counted as the brief says, for the test of a claim that an unpushed local commit has changed.
+    Codex lane on dell1, branch bug-2902-publish-only, base integration, after #5498's tests and TASK-4264 slice B. Then one independent review, which must be clean. To main only together with #5456 and #5476.
+  created_at: 2026-12-08T22:52:23.414533448Z
+  modified_at: 2026-12-08T22:52:23.414533448Z
   session_id: 01a257bb-0ba6-7d42-8077-3a8d5a609a41
   harness_version: 2.1.340 (Claude Code)
 history:
