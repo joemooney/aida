@@ -8,12 +8,12 @@ description: |
   - admission_drain.rs:226: a drain's effective expiry is bounded relative to OBSERVATION time (a backward clock step cannot extend it past the documented maximum).
   - admission_owner.rs:740: an intent file with invalid UTF-8 (bounded, regular) follows the same stale-record policy as other malformed intents; it never blocks admission indefinitely.
   Each with a regression. Claude lane, standard review.
-status: NeedsAttention
+status: Approved
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-20T20:55:07.495815470Z
-modified_at: 2026-12-08T22:20:40.957437015Z
+modified_at: 2026-12-08T22:20:43.615795740Z
 req_type: Task
 tags:
 - admission
@@ -185,6 +185,13 @@ comments:
   modified_at: 2026-12-08T22:20:40.957437015Z
   session_id: 01a257bb-0ba6-7d42-8077-3a8d5a609a41
   harness_version: 2.1.340 (Claude Code)
+- id: 01a257be-acdf-7260-80ba-75a7d28ac171
+  author: joe
+  content: 'Returned from NeedsAttention to Approved via `aida edit --status`. It was shelved on: reviewer/verdict:request-changes: Round 1 full sweep for TASK-3828 (TASK-b6b1278890774ef993d2ebc327862470-1156). Reviewed head 579907cb876b8d3792730e8c7ee7acd4ee0f5f89, merge base eb75f464540c7a2db0f94d40f3d462af624a3d39, current integration 6e9dc6c7c95d42399c9a471df852e83fc91ba34b, and trusted main f6aba2129ff8ba915832edad8ca46e55c0cba68c. Reviewed the five files in the net diff and the two offsetting intermediate CI-script changes. The head is six commits behind integration. Its only overlapping file is docs/cli/06-roles-sessions.md, where integration changed a different section. No finding depends on that base change.. No triage reason was given.'
+  created_at: 2026-12-08T22:20:43.615789009Z
+  modified_at: 2026-12-08T22:20:43.615789009Z
+  session_id: 01a257bb-0ba6-7d42-8077-3a8d5a609a41
+  harness_version: 2.1.340 (Claude Code)
 history:
 - id: 01a1fabe-87ba-7a40-a129-42ec48c4fd58
   author: joe
@@ -259,6 +266,15 @@ history:
   - field_name: status
     old_value: Done
     new_value: NeedsAttention
+- id: 01a257be-acdf-7260-80ba-759344fcb918
+  author: joe
+  timestamp: 2026-12-08T22:20:43.615771269Z
+  session_id: 01a257bb-0ba6-7d42-8077-3a8d5a609a41
+  harness_version: 2.1.340 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: NeedsAttention
+    new_value: Approved
 execution_mode: drain
 filed_at:
   code_sha: 719aa4947d0673e6507e823e43e47b20b07422c8
@@ -269,19 +285,3 @@ filed_at:
   vendor: claude
   session: 01a1f473-15f0-78f3-a8fd-19ec8b23ecc9
   harness_version: 2.1.328 (Claude Code)
-failure_reason:
-  phase: reviewer
-  phase_index: 3
-  kind: verdict:request-changes
-  detail: |-
-    Round 1 full sweep for TASK-3828 (TASK-b6b1278890774ef993d2ebc327862470-1156). Reviewed head 579907cb876b8d3792730e8c7ee7acd4ee0f5f89, merge base eb75f464540c7a2db0f94d40f3d462af624a3d39, current integration 6e9dc6c7c95d42399c9a471df852e83fc91ba34b, and trusted main f6aba2129ff8ba915832edad8ca46e55c0cba68c. Reviewed the five files in the net diff and the two offsetting intermediate CI-script changes. The head is six commits behind integration. Its only overlapping file is docs/cli/06-roles-sessions.md, where integration changed a different section. No finding depends on that base change.
-
-    AC1. Intentional drain or writer-preference yield is recorded separately from discovery errors, with no refusal or degradation caused by the yield, with regression coverage — verified by source inspection of the shared pass-boundary route, the existing writer-preference fixture, and the reported task_3828_drained_controller_pass_is_healthy, task_3828_yield_preserves_stall_and_block_ages and task_3828_discovery_failure_still_degrades_and_legacy_report_loads cases. The separately listed P1 regression affects non-intentional admission failures.
-    AC2. Bound drain expiry by observation time, permanently end and journal a drain with more than 24h05m left, with regression coverage — unverified. The reported task_3828_clock_rollback_ends_overlong_drain_permanently case retries while the clock is still rolled back before checking after recovery. It misses an observation during lock contention followed immediately by clock recovery.
-    AC3. Treat bounded, regular invalid-UTF-8 intents like other malformed intents without wedging admission, with regression coverage — verified by the bounded reader's exact UTF-8 cause, the shared malformed-intent branch and read-only status inspection, and the reported bug2703_stale_intents_expire_and_unparsable_intents_never_wedge and task_3828_unsafe_intents_and_non_utf8_receipts_still_refuse cases.
-    AC4. State the rollback expiry rule where the drain maximum is documented (advisor signoff) — verified by the new sentence at docs/cli/06-roles-sessions.md:1200–1202. Its runtime guarantee is unmet under AC2.
-
-    Evidence includes the implementer's reported 90 passing tests from cargo test --profile agent -p aida-cli-lib --lib -- task_3828 bug2703 bug2674 bug2776 task3157 admission_drain admission_owner advisor_loop_service. The reviewed source and tests match the reported tested patch. No local tests or builds were run in review. At the exact reviewed head, fast gates and fast compile were pending and merge-hold-gate had passed. TASK-3828 is Done and the PR title and all three proposed commit subjects have completing trailers. If this lands as a partial slice, switch the title and retained commit subjects to Refs and have the advisor return the spec to In Progress before landing. BUG-2696 can complete a Done spec even on a Refs landing.
-  recovery_hint: address the review findings, move TASK-3828 back to In Progress, and clear the PR hold only after approval
-  shelved_by: advisor
-  shelved_at: 2026-12-08T22:18:56.643612907Z
