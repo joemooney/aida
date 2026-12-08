@@ -17,7 +17,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-08T07:14:16.059998989Z
-modified_at: 2026-12-08T17:32:50.706929821Z
+modified_at: 2026-12-08T19:31:09.294504869Z
 req_type: Bug
 tags:
 - area:review-runner
@@ -144,6 +144,24 @@ comments:
     A reference merge (commit 9ee6e3e1c232, `(Refs BUG-2901)`) landed while this spec was Approved, so it stays open: a reference completes only a spec the implementer marked Done. If the merged work finished it, mark it Done or Completed; otherwise the remaining slices keep it open.
   created_at: 2026-12-08T17:33:18.937652357Z
   modified_at: 2026-12-08T17:33:18.937652357Z
+- id: 01a25723-6d6e-73a2-bffb-1182d47d7c32
+  author: joe
+  content: |-
+    Design sketch for final BUG-2901 PR (<= 150 changed lines, base main) — awaiting Advisor signoff:
+
+    1. AC2 telemetry-archive agent parity (aida-cli-lib/src/review_ui.rs):
+       - In the SARIF agent reader, check aidaTelemetry.agent first and fall back to aidaTelemetry.finder_agent (the field emitted by review prepare --record-telemetry archives), passing both through the exact same fixed agent allowlist; explicit --agent always wins.
+       - Add a producer-to-consumer test asserting the real SARIF serializer + telemetry archive schema round-trip into the Workbench agent resolver so field-name drift fails CI.
+
+    2. AC1 exact path and owner/effective UID diagnostics (aida-cli-lib/src/launch/review_runner.rs):
+       - Keep every accept/refuse check identical to main (message text only).
+       - Format the failing path losslessly (escaped OsStr debug representation) so non-UTF-8 Unix path bytes (e.g. 0xff) are never replaced with U+FFFD.
+       - Include explicit owner uid, owner gid, and effective uid in all three refusal messages in check_owner_and_mode.
+       - Extend the existing check_owner_and_mode unit test (reusing the ratchet-tracked test name) to assert distinct owner/effective UIDs, GID, and a non-UTF-8 Unix OsStr path.
+
+    Out of scope for this 150-line slice (unless you prefer including either): PATH preflight candidate error retention (finding-hash:c085dbb5) and codex_auth.rs non-executable native-binary mode/uid formatting (finding-hash:d28f85a7).
+  created_at: 2026-12-08T19:31:09.294504869Z
+  modified_at: 2026-12-08T19:31:09.294504869Z
 history:
 - id: 01a2548d-96af-78d1-8afc-76b1c4f571fa
   author: joe
