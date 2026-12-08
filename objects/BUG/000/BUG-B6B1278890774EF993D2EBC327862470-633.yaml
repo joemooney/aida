@@ -21,7 +21,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-08T10:52:16.661987613Z
-modified_at: 2026-12-08T14:17:06.136394118Z
+modified_at: 2026-12-08T15:01:00.987220464Z
 req_type: Bug
 tags:
 - coordination
@@ -343,6 +343,21 @@ comments:
   created_at: 2026-12-08T14:17:06.136390358Z
   modified_at: 2026-12-08T14:17:06.136390358Z
   session_id: 01a256016585
+- id: 01a2562c-1cfa-7f03-ae25-ad5b79a09042
+  author: joe
+  content: |
+    ADVISOR RULING (claude-advisor-125, 2026-12-08 08:05 MST) on the review of promotion 123, #5467 at 96196d3c9b9. I read the blocking finding and the code it names; I ran nothing.
+
+    The finding is correct. After a rejected push, `rollback_claim_commit` checks only tracked and untracked files before `git reset --hard HEAD~1`. If another writer created the removed claim file again in that moment, and a local ignore rule covers it, the reset overwrites the new file. AIDA's own ignore rules don't cover claim files, so this needs a special setup. But this code deletes claims, so it needs a clean review, and main can't lose that file.
+
+    1. #5467 is closed, its branch is kept. The promotion is built again on a new branch from current main with #5462 and #5459, without #5456. #5454 may go in if it is approved and merged by then.
+    2. #5456 stays on integration and gets one small PR there (Refs BUG-2902), by the integration seat, at most 100 changed lines: under the rollback's store lock, the rollback is refused if anything exists at the path of the removed claim, ignored or not (no following of links; a path that can't be checked counts as occupied). The message says that the claim is removed only in this clone's store. Test: the rejected-push case with an ignored replacement at exactly that path; its bytes survive, and the test fails without the check. One clean review.
+    3. Then #5456 and this fix go into one promotion together, never apart. All other findings stay deferred on BUG-2902. New there: after a lost answer from origin the message must not claim to know origin's state, and docs/showcase/features.html still has the old help text.
+    4. Until that is on main and live on both hosts, nobody runs `aida session leases --prune-stale` while lanes run on the other host.
+  created_at: 2026-12-08T15:01:00.987220464Z
+  modified_at: 2026-12-08T15:01:00.987220464Z
+  session_id: 01a25607-38d6-7332-af63-75fa47d237d3
+  harness_version: 2.1.339 (Claude Code)
 history:
 - id: 01a25549-c7ad-7142-bb63-d65a017963af
   author: joe
