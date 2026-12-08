@@ -21,10 +21,13 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T14:42:57.380689577Z
-modified_at: 2026-12-08T15:42:55.981656795Z
+modified_at: 2026-12-08T21:46:15.690759932Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:03ae450d
+- deferred-comment:finding-hash:c420b861
+- deferred-comment:finding-hash:ee31a3ad
+- deferred-comment:finding-hash:ee87217f
 - deferred-comment:finding-hash:f6cf4a0e
 - landing
 relationships:
@@ -552,6 +555,42 @@ comments:
   modified_at: 2026-12-08T15:42:55.981656795Z
   session_id: 01a25607-38d6-7332-af63-75fa47d237d3
   harness_version: 2.1.339 (Claude Code)
+- id: 01a2579f-1e0d-7992-a2cb-81f3f598e636
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:ee87217f
+
+    from-review:PR-5474
+    Reviewed sha: d9537cbfdd8343cc52a55bab9fb1dd330721b205
+
+    Deferred follow-up. The signed brief says ‘If the green commit’s time can’t be used, the duration ends when the report first found the red over, not at the later pass that proves it.’ With a due event at 10:00, a SHA-less red_end first queued at 10:10, and a still-reachable red whose last_green proof becomes available at 10:40, aida-cli-lib/src/main_watch_fix_report.rs:369–387 uses the current pass clock, reporting 2,400 seconds instead of the 600 seconds to first notice under the fallback rule. The test for delayed last_green proof asserts the event count only. Preserve the recorded notice time when a trustworthy closing commit time is unavailable. Pinned main 991c4ca288de3705020d14fc3342ec3695ce1deb cleared the SHA-less end immediately and has no delayed recovery path.
+  created_at: 2026-12-08T21:46:15.437599686Z
+  modified_at: 2026-12-08T21:46:15.437599686Z
+  session_id: 01a2579c6cc5
+- id: 01a2579f-1e8e-7f80-b1f9-28f4efe8f428
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:c420b861
+
+    from-review:PR-5474
+    Reviewed sha: d9537cbfdd8343cc52a55bab9fb1dd330721b205
+
+    Deferred follow-up. The PR claims ‘the red commit is not reachable from the pinned tip’ as independent proof for a SHA-less end. A full checkout with local Git grafts can report false non-reachability. For example, a legacy graft making a commit between the actual red and the pinned tip a root truncates rev-list ancestry while --is-shallow-repository still reports false. aida-cli-lib/src/main_watch.rs:1674–1685 disables replacement refs but does not neutralize graft files, which Git loads separately (https://raw.githubusercontent.com/git/git/master/commit.c). Given a SHA-less end, aida-cli-lib/src/main_watch_fix_report.rs:366–367 emits clearance without green CI even though the immutable commit history still contains the red. Read canonical ancestry or refuse grafted history. Pinned main 991c4ca288de3705020d14fc3342ec3695ce1deb already accepted a SHA-less end without this proof, so this is an incomplete new proof rather than a regression.
+  created_at: 2026-12-08T21:46:15.566867138Z
+  modified_at: 2026-12-08T21:46:15.566867138Z
+  session_id: 01a2579c6cc5
+- id: 01a2579f-1f0a-7730-8bda-6f9d5f5d8ba0
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:ee31a3ad
+
+    from-review:PR-5474
+    Reviewed sha: d9537cbfdd8343cc52a55bab9fb1dd330721b205
+
+    Deferred follow-up. The old-close error now names its SHA, but the live wrapper still tells readers ‘fix item not reported’ (aida-cli-lib/src/main_watch.rs:1854–1855) even when the active due event was already appended by aida-cli-lib/src/main_watch_fix_report.rs:339–342 and :477–487. The old-CI and quota cases in task_4350_new_due_is_written_despite_old_ci_or_quota_failure demonstrate this success plus error. Distinguish active report results from old-close retries in the live note, and identify both episodes when both operations fail.
+  created_at: 2026-12-08T21:46:15.690756648Z
+  modified_at: 2026-12-08T21:46:15.690756648Z
+  session_id: 01a2579c6cc5
 history:
 - id: 01a250f6-2c6c-7c90-85fe-c6d6b66c080c
   author: joe
