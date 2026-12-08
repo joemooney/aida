@@ -15,7 +15,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T04:44:45.530542905Z
-modified_at: 2026-12-08T15:27:47.901621449Z
+modified_at: 2026-12-08T15:39:07.499795061Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:3c3d6056
@@ -539,6 +539,14 @@ comments:
     ADVISOR SIGNOFF (claude-advisor-125, 2026-12-08 08:35 MST): brief-TASK-4274-verdicts-v2.md, sha256 3476acdb262b, for step 2, replaces 38fdb1e06e14. At most 450 changed lines. One change, which wins over the brief and over my 08:25 ruling: if the local ledger or the hold marker can't be READ in the first check, the command refuses before the question and before protection is lifted, names the file and says how to repair it. An invalid live target or head is still reported first. Test: protection is never touched in that case. A damaged verdict file stays a reason that the operator can confirm. Starts after #5457 is on main. Clean review.
   created_at: 2026-12-08T15:27:47.901621449Z
   modified_at: 2026-12-08T15:27:47.901621449Z
+  session_id: 01a25607-38d6-7332-af63-75fa47d237d3
+  harness_version: 2.1.339 (Claude Code)
+- id: 01a2564f-0050-7953-9ab6-5cc7acf52bf8
+  author: joe
+  content: |
+    ADVISOR SIGNOFF (claude-advisor-125, 2026-12-08 08:45 MST): brief-TASK-4274-verdicts-v3.md, sha256 0e91ab3f6f4b, for step 2. It replaces v2 (3476acdb262b) and contains my change of 08:35. If the local and the live read both fail, the local error wins and no question is asked. At most 450 changed lines. Starts after #5457 is on main. Clean review.
+  created_at: 2026-12-08T15:39:07.499795061Z
+  modified_at: 2026-12-08T15:39:07.499795061Z
   session_id: 01a25607-38d6-7332-af63-75fa47d237d3
   harness_version: 2.1.339 (Claude Code)
 history:
