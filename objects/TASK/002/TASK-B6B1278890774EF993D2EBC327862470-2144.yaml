@@ -21,7 +21,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T14:42:57.380689577Z
-modified_at: 2026-12-08T14:28:36.465242269Z
+modified_at: 2026-12-08T15:13:55.336157850Z
 req_type: Task
 tags:
 - landing
@@ -487,6 +487,25 @@ comments:
     A reference merge (commit 0c44b7df396e, `(Refs TASK-4350)`) landed while this spec was Approved, so it stays open: a reference completes only a spec the implementer marked Done. If the merged work finished it, mark it Done or Completed; otherwise the remaining slices keep it open.
   created_at: 2026-12-08T09:47:20.974672236Z
   modified_at: 2026-12-08T09:47:20.974672236Z
+- id: 01a25637-ed70-7ab2-a3bf-baf21d87d33a
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: 0f6752a5758c75cd24718e68dd03c2d4bacce470. This native review covers the pending 398-line s3a patch against HEAD and integration, the origin/main merge-base diff, and the worktree's untracked paths. Patch SHA-256: f8b0d623aa0bc0eb586bc74812583a34635f010583d7744c3dac6d1d074574cb.
+
+    - AC1: [evidence: behavioral-test] `report_is_independent_of_saved_watch` in aida-cli-lib/src/tests/story_2897_fix_report_tests.rs verifies off-mode file isolation and ordinary watch recovery from a report error.
+    - AC2: [evidence: behavioral-test] `task_4350_duration_uses_closing_time_or_first_notice`, `task_4350_same_red_uses_its_own_journaled_end`, and `task_4350_rotates_unproven_closes_and_evicts_by_opening_time` verify s3a duration, occurrence matching, and the same-pass transition. The expanded test exercised both a failed old CI read and low quota while the replacement became due.
+    - AC3: [evidence: behavioral-test] aida-cli-lib/src/main_watch.rs:1668 and aida-cli-lib/src/main_watch_fix_report.rs:337 implement the pinned branch proof and fresh green CI on a closing or recovery commit. The existing host/evidence and budget tables cover refusals. Temporary tests exercised reachable red with absent or older green, retry after recovery, and Git errors. The Live test ran in full and depth-one repositories.
+    - AC4: [evidence: behavioral-test] The rotation test interrupts the state write after a clearance append. The next pass consumes the journaled ID once. Advisor mail remains outside the s3a Refs slice.
+
+    Deep pass checked exact SHA and event-ID matching, legacy JSON with absent fields, duplicate IDs across pending and journal, queue rotation and eviction, and interruption between journal and state writes. I bracketed the negative Git query with shallow checks so concurrent deepening cannot validate a result obtained against truncated history. Same-format full SHA validation rejects revision expressions. Report clearance still requires the registered host and fresh policy at the pinned tip. An episode that already ended before its opening count was captured remains unproven and follows the ordinary retry and eviction policy.
+
+    The integration implementation failed all five behavioral regressions as expected. The final patch passed 184 targeted Rust tests, 56 CI guards, 79 gate-path and registry tests, formatting, seven structural tests, and the 375-test ratchet manifest. FAST is running. Full lane receipts and the proposed PR text are in .aida/task-4350-publication.md.
+  created_at: 2026-12-08T15:13:55.336157850Z
+  modified_at: 2026-12-08T15:13:55.336157850Z
+  session_id: 01a2560dc87f
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a250f6-2c6c-7c90-85fe-c6d6b66c080c
   author: joe
