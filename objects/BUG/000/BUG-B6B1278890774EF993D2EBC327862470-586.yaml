@@ -3,12 +3,12 @@ spec_id: BUG-b6b1278890774ef993d2ebc327862470-586
 agreed_id: BUG-2829
 title: 'Reviewer draft handoff refuses Refs-only PRs: ''deferred findings require a canonical source spec for linked follow-ups'', so finished verdicts are lost'
 description: 'Observed 2026-12-05, four times in one night: #5149 (Refs TASK-HOME-2095, r2 and r4), #4803 (Refs STORY-3181) and #4768 (Refs TASK-3920). An independent reviewer finishes and writes a draft with deferred (p3 or follow-up) findings, but the draft handoff and every retry fail with ''could not write the review verdict: deferred findings pending: deferred findings require a canonical source spec for linked follow-ups: PR-N'', so no verdict is recorded. The advisor had to read each draft.json from the reviewer worktree and run `aida review record SPEC --pr N` by hand. Unattended, the approval is silently lost and the PR stalls. Fix: when a PR is Refs-only, resolve the canonical source spec for deferred follow-ups from the Refs trailer (or the review story''s spec), or record the verdict and attach the deferred findings as a comment on the referenced spec. Never drop a finished verdict. Acceptance: AC1, a reviewer approval with p3 deferred findings on a Refs-only PR is recorded at the head, and the findings are linked to the referenced spec. AC2, if the follow-up link truly cannot be resolved, the verdict is still recorded and the unlinked findings are reported, rather than the handoff being refused.'
-status: InProgress
+status: Approved
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T12:52:32.418129549Z
-modified_at: 2026-12-08T08:36:46.189980954Z
+modified_at: 2026-12-08T08:53:08.377071227Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:531d841d
@@ -482,6 +482,11 @@ comments:
   modified_at: 2026-12-08T08:36:46.189977346Z
   session_id: 01a254c9acf1
   harness_version: 2.1.339 (Claude Code)
+- id: 01a254db-4e99-7460-a6ec-7cafba9f0695
+  author: lane-recovery
+  content: Reference merge `0a0a8bb13ff48f0e85ec8ae8ac848d0756f91d83` left unfinished work with no lease or open PR; returned to Approved.
+  created_at: 2026-12-08T08:53:08.377042295Z
+  modified_at: 2026-12-08T08:53:08.377042295Z
 history:
 - id: 01a24644-80ac-73e3-9b3a-bdd921b1b070
   author: joe
@@ -613,6 +618,13 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a254db-4e99-7460-a6ec-7cb372ab1007
+  author: lane-recovery
+  timestamp: 2026-12-08T08:53:08.377071178Z
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Approved
 filed_at:
   code_sha: 642a57c8c6ee73eca5bd79b54cdce918b9cd1290
   branch: main
