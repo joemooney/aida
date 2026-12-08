@@ -22,7 +22,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T21:57:48.006192240Z
-modified_at: 2026-12-08T22:33:32.500255044Z
+modified_at: 2026-12-08T22:36:30.429516469Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:03f7ac5c
@@ -1000,6 +1000,18 @@ comments:
     This is the last layout we add before the guard is on main. Any other layout of a build tool counts as rare under the operator's decision of 12:22: it is a follow-up and not a blocking finding. The PR text of 127d says so. If the review of 127d still asks for changes because of a refused harmless delete, there is no further fix: I ask the operator whether it lands as it is or is dropped. A checkout that the guard should protect and does not, or a message that does not say that nothing was deleted, still blocks.
   created_at: 2026-12-08T22:33:32.500255044Z
   modified_at: 2026-12-08T22:33:32.500255044Z
+  session_id: 01a257bb-0ba6-7d42-8077-3a8d5a609a41
+  harness_version: 2.1.340 (Claude Code)
+- id: 01a257cd-2053-7fe2-b7e1-a01f3cdfb010
+  author: joe
+  content: |-
+    ADVISOR RULING 2026-12-08 15:50 MST (TASK-4341), replaces the rule for <name>-build in my ruling of 15:45. The integration seat is right: people use app-src beside app-build by hand, and my rule would have left such a checkout unprotected.
+    - <name>-subbuild beside <name>-src is enough.
+    - <name>-build is enough only if it contains cmake_install.cmake and no CMakeCache.txt. FetchContent's folder looks like that (tried by the seat with CMake 3.28); a build folder that someone configured has a CMakeCache.txt.
+    - Accepted as rare, named in the docs: CMake without -subbuild and a dependency without its own CMakeLists.txt. That delete stays refused.
+    Additional tests: a person's own app-src beside an app-build with CMakeCache.txt, and beside one without any CMake files, is refused in both cases. At most 70 changed lines instead of 50. Everything else of 15:45 stays.
+  created_at: 2026-12-08T22:36:30.429516469Z
+  modified_at: 2026-12-08T22:36:30.429516469Z
   session_id: 01a257bb-0ba6-7d42-8077-3a8d5a609a41
   harness_version: 2.1.340 (Claude Code)
 history:
