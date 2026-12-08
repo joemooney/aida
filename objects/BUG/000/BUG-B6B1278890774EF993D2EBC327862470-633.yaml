@@ -1,0 +1,37 @@
+id: 01a25548-6195-77a1-807c-ad6df1fe14b0
+spec_id: BUG-b6b1278890774ef993d2ebc327862470-633
+agreed_id: BUG-2902
+title: session leases --prune-stale removes live claims of another host after 30 minutes
+description: |
+  `aida session leases --prune-stale` removes claims of other clones by age alone. A session claim never refreshes its heartbeat, so after 30 minutes the command can remove the claim of a lane that is still running on the other host. Another session can then start the same spec. Read from the code (coordination.rs `claim_staleness` and `release_stale_foreign_claim`, leases.rs `session_leases_prune_stale`); nothing was run.
+
+  Two more problems in the same command:
+  - It ignores the result of the push. A rejected push is reported as "released", although the claim is still on origin.
+  - If the store can't be refreshed, it goes on and removes the claim on an old state.
+
+  ## Acceptance
+  - AC1: [evidence: behavioral-test] An implementer claim is removed only with the proof of death that `aida doctor heal stale-leases` uses. Age alone is never enough.
+  - AC2: [evidence: behavioral-test] A claim that is kept is listed with the reason. If only another host can check it, the command names that host.
+  - AC3: [evidence: behavioral-test] A claim counts as released only after origin accepted the removal. Otherwise the command says so and ends with an error.
+  - AC4: [evidence: behavioral-test] If the store can't be refreshed, nothing is removed.
+  - AC5: [evidence: behavioral-test] Expired reviewer claims and old local harness leases are released as before.
+  - AC6: [evidence: static-inspection] The help and the hints that recommend the command describe this.
+status: Draft
+priority: High
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-08T10:52:16.661987613Z
+modified_at: 2026-12-08T10:52:16.661987613Z
+req_type: Bug
+tags:
+- coordination
+- safety
+filed_at:
+  code_sha: 19a44ab8470297c9d69349303a015f39be1eb96c
+  branch: integration
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: 61e455148d0
+  vendor: claude
+  session: 01a2553f-03b3-7e13-866b-636ee6b4f1c8
+  harness_version: 2.1.339 (Claude Code)
