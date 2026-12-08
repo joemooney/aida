@@ -21,7 +21,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T19:44:05.519431629Z
-modified_at: 2026-12-08T05:26:48.833503170Z
+modified_at: 2026-12-08T05:43:36.807186815Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:36a02c76
@@ -491,6 +491,28 @@ comments:
   modified_at: 2026-12-08T02:55:05.887735701Z
   session_id: 01a25372-48bb-7143-a737-3e2f382ed60e
   harness_version: 2.1.339 (Claude Code)
+- id: 01a2542d-ccb5-7f83-b3b1-7738262a3605
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: 8572128486c26deec39074cb75a30d876c6a43a0. Native diff SHA-256: 33741c2d061d49c9ad95fc72095978519b8207e8f1710c7be562c0c2cc5bf0a5. Reviewed the origin/main merge-base context, the 260-line native diff, and the empty untracked list. The committed range from origin/integration is empty in this native seat.
+
+    AC1: [evidence: behavioral-test] The watcher fixture at aida-cli-lib/src/mailbox_wake_run_tests.rs:235 uses the production state root, two unavailable-manager cases, and the running watcher's delivery. It probes missing and linked lock paths without creation, and checks that overlapping shared ownership does not count as a watcher. The fixture at line 872 covers definite inactivity and foreign unit rejection with a watcher held.
+
+    AC2: [evidence: behavioral-test] Tests at aida-cli-lib/src/mail_wake_watch_tests.rs:203 and :211 exercise writes ending on either side of 120 seconds, late thread registration, mail retry after Armed with the same message ID, and stopping when the child ends first.
+
+    AC3: [evidence: behavioral-test] Tests at aida-cli-lib/src/mailbox_wake_run_tests.rs:872 and :943 exercise activation retries for both commands, confirmed activity and two failures with an unavailable query between them. Failure notification continues through the existing once-per-notice delivery path.
+
+    Adversarial review. The watcher and probe share state_root and the watch.lock filename. The probe uses a read-only, nonblocking open of the existing file and validates the opened descriptor. Regular unlocked files and shared overlap supply no confirmation. The probe runs only for an indeterminate manager result after unit validation and a live heartbeat. It supplies service evidence to the existing registry transition, whose child identity and state checks remain in force. A successful registry transition cannot schedule another service check once the row is Armed. Polls reuse one pending Notice and its message ID. The state machine still stops on Off, Unsupported, Retired, and ended rows.
+
+    Accepted limits. A concurrent wake-run --once holds the same lock and counts. A watcher that starts during the probe can be restarted by systemd after 30 seconds. Another XDG_STATE_HOME supplies no lock evidence. An Armed row written by the start hook while the service is inactive is outside this slice.
+
+    Formatting, whitespace, structural tests (7), and the ratchet set (371) passed. The four regressions, patched tests, CI guards, and fast gate have separate lane jobs. Their final outputs will be recorded with the publication handoff.
+  created_at: 2026-12-08T05:43:36.807186815Z
+  modified_at: 2026-12-08T05:43:36.807186815Z
+  session_id: 01a2541d2626
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a2520a-4bc9-7cc0-80ed-769fcabd94b7
   author: joe
