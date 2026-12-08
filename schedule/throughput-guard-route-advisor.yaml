@@ -5,4 +5,16 @@ last_by:
   session: 01a25789-70f8-7923-9ca0-58a6ec13e4e7
   vendor: claude
 result: done
-note: '#5487, #5488, #5492 wait for the operator''s decision'
+note: |
+  This run did not read every open change.
+
+  route rework of #5513 to a lane (#5513 has changes requested at c153becf (round 1) and no lane or session on it for 50 min)
+due_since: 2026-12-08T22:46:47.164570245Z
+due_reason: on CronJobFired:throughput-guard-route-advisor
+due_failure:
+  trip_id: throughput-guard-route-advisor@2026-12-08T22:46:47Z
+  job: throughput-guard
+  error: |
+    This run did not read every open change.
+
+    route rework of #5513 to a lane (#5513 has changes requested at c153becf (round 1) and no lane or session on it for 50 min)
