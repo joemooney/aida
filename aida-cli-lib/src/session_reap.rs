@@ -40,7 +40,6 @@ use crate::{
     attributable_live_sessions, forge, inspector_pids, lease_has_durable_owner,
     lease_owner_unknown, worktree,
 };
-use aida_core::DatabaseBackend;
 use anyhow::Result;
 use colored::Colorize;
 
@@ -507,11 +506,12 @@ pub(crate) fn scopes_with_status(
     let Ok(backend) = aida_core::CachedGitBackend::with_inner(inner, &cache_path) else {
         return out;
     };
+    let mut lookup = backend.inner().shared_spec_lookup();
     for scope in scopes {
         if scope.trim().is_empty() {
             continue;
         }
-        if let Ok(Some(req)) = backend.get_requirement_by_spec_id(scope) {
+        if let Ok(Some(req)) = lookup(scope) {
             if keep(&req.status) {
                 out.insert(scope.to_ascii_uppercase());
             }

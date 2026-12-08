@@ -407,6 +407,19 @@ fn rules_sync_keeps_rule_for_spec_approved_after_snapshot() {
 
 // ------------------------------------------------------------ session reap
 
+#[test]
+fn bug2860_unopenable_cache_keeps_finished_scope() {
+    let fx = Fixture::new();
+    fx.add("BUG-1", RequirementStatus::Completed);
+    let scopes = ["BUG-1".to_string()];
+    let finished = || crate::session_reap::finished_scopes(fx.root(), &scopes);
+    assert!(finished().contains("BUG-1"));
+    let cache_dir = fx.cache_path.parent().unwrap();
+    std::fs::remove_dir_all(cache_dir).unwrap();
+    std::fs::write(cache_dir, "").unwrap();
+    assert!(finished().is_empty());
+}
+
 // Session reap decides "spec finished" from the stored object, not from the
 // cache rows, so a spec reopened behind a stale cache never marks its lease
 // reapable.
