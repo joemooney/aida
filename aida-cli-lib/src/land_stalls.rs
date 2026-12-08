@@ -1740,7 +1740,14 @@ fn clip(text: String) -> String {
 }
 
 /// Mark `throughput-guard-route-<seat>` due with `evidence` and wake the seat.
-fn raise_due(root: &Path, store: &Path, seat: &str, evidence: &str, now: DateTime<Utc>) -> bool {
+fn raise_due(
+    root: &Path,
+    store: &Path,
+    seat: &str,
+    evidence: &str,
+    now: DateTime<Utc>,
+    only_if_closed: bool,
+) -> bool {
     let job = route_job_name(seat);
     let already_due = schedule_ledger::load(store, &job).is_some_and(|l| l.due_since.is_some());
     let trip_id = format!(
@@ -1748,6 +1755,14 @@ fn raise_due(root: &Path, store: &Path, seat: &str, evidence: &str, now: DateTim
         now.to_rfc3339_opts(chrono::SecondsFormat::Secs, true)
     );
     match schedule_ledger::write_local_bounded(store, &job, |ledger| {
+        if only_if_closed
+            && (ledger.due_since.is_some()
+                || (!matches!(schedule_ledger::ledger_path(store, &job).symlink_metadata(),
+                    Err(err) if err.kind() == std::io::ErrorKind::NotFound)
+                    && schedule_ledger::load(store, &job).is_none()))
+        {
+            return;
+        }
         if ledger.due_since.is_none() {
             ledger.due_since = Some(now);
         }
@@ -1767,7 +1782,7 @@ fn raise_due(root: &Path, store: &Path, seat: &str, evidence: &str, now: DateTim
             return false;
         }
     }
-    if !already_due {
+    if only_if_closed || !already_due {
         events::emit(
             root,
             &Event::new(
@@ -1786,6 +1801,8 @@ fn raise_due(root: &Path, store: &Path, seat: &str, evidence: &str, now: DateTim
 /// How a wake mail is written; a test injects a mailbox that fails.
 pub(crate) type Mailer<'a> = &'a dyn Fn(&Path, &aida_core::mailbox::Message) -> Result<()>;
 
+const PARTIAL_NOTICE: &str = "This run did not read every open change.\n\n";
+
 /// A short `[fyi]` mail to the seat: the wake for a session that watches
 /// its mail and not its due jobs.
 fn mail_wake(
@@ -1795,6 +1812,7 @@ fn mail_wake(
     total: usize,
     now: DateTime<Utc>,
     mailer: Mailer,
+    notice: &str,
 ) -> Result<()> {
     use aida_core::mailbox::{Intent, Message, Recipient};
     let id = uuid::Uuid::new_v4().to_string();
@@ -1822,7 +1840,7 @@ fn mail_wake(
         timestamp: now.timestamp_millis(),
         in_reply_to: None,
         body: clip(format!(
-            "{lines}\n\n{total} stall(s) in all are listed in `aida schedule due --seat {seat}`; `aida land stalls` prints the current picture. When done: `aida schedule done {}`.",
+            "{notice}{lines}\n\n{total} stall(s) in all are listed in `aida schedule due --seat {seat}`; `aida land stalls` prints the current picture. When done: `aida schedule done {}`.",
             route_job_name(seat)
         )),
         urgent: false,
@@ -1930,7 +1948,7 @@ pub(crate) fn route_with(
                     .collect::<Vec<_>>()
                     .join("; "),
             );
-            if !raise_due(root, &store, seat, &evidence, now) {
+            if !raise_due(root, &store, seat, &evidence, now, false) {
                 continue;
             }
             for item in &plan.all {
@@ -1938,7 +1956,7 @@ pub(crate) fn route_with(
             }
         }
         let wake: Vec<&Item> = plan.new.iter().chain(&plan.remail).collect();
-        match mail_wake(root, seat, &wake, plan.all.len(), now, mailer) {
+        match mail_wake(root, seat, &wake, plan.all.len(), now, mailer, "") {
             Ok(()) => {
                 for item in &wake {
                     memory.mail_pending.remove(&item.key);
@@ -1968,7 +1986,7 @@ pub(crate) fn route_with(
             list.len(),
             list.join("; ")
         ));
-        if raise_due(root, &store, OPERATOR_SEAT, &evidence, now) {
+        if raise_due(root, &store, OPERATOR_SEAT, &evidence, now, false) {
             memory.escalated_at = Some(now);
             // A push when the project configured one; the due job is the record.
             let title = format!(
@@ -1987,6 +2005,47 @@ pub(crate) fn route_with(
             }
         }
     }
+}
+
+// trace:TASK-HOME-2149 | ai:codex
+fn route_partial(root: &Path, report: &Report, memory: &mut Memory, mailer: Mailer) {
+    let now = report.at;
+    let store =
+        crate::detect_distributed_store_from(root).unwrap_or_else(|| root.join(".aida-store"));
+    let mut seats: BTreeMap<&str, Vec<&Item>> = BTreeMap::new();
+    for item in &report.stuck {
+        if item.class != Class::StuckMergeRed && !memory.routed.contains_key(&item.key) {
+            seats.entry(&item.seat).or_default().push(item);
+        }
+    }
+    for (seat, mut items) in seats {
+        let mut evidence = PARTIAL_NOTICE.to_string();
+        items.retain(|item| {
+            let line = format!("{} ({})\n", item.action, item.summary);
+            let fits = evidence == PARTIAL_NOTICE
+                || evidence.chars().count() + line.chars().count() <= MAX_EVIDENCE_CHARS;
+            if fits {
+                evidence.push_str(&line);
+            }
+            fits
+        });
+        if !raise_due(root, &store, seat, &clip(evidence), now, true) {
+            continue;
+        }
+        memory
+            .routed
+            .extend(items.iter().map(|item| (item.key.clone(), now)));
+        if let Err(err) = mail_wake(root, seat, &items, items.len(), now, mailer, PARTIAL_NOTICE) {
+            eprintln!("warning: throughput guard could not mail the {seat} seat: {err:#}");
+            memory
+                .mail_pending
+                .extend(items.iter().map(|item| item.key.clone()));
+        }
+    }
+}
+
+fn partial_routing_time_left(remaining: std::time::Duration) -> bool {
+    remaining.as_secs() >= 30
 }
 
 /// `aida doctor check throughput-guard`: the stalls as findings. With
@@ -2025,13 +2084,14 @@ fn scan_with_budgets(
         if let Some(run) = memory.runs.last() {
             eprintln!("throughput-guard: {}", snapshot_line(run));
         }
-        // A partial pass only persists its snapshot: routing commits to the
-        // store (an unbounded signer) and needs the whole inventory, so new
-        // stalls stay eligible for the next complete tick.
+        // A partial pass reserves more time for routing and opens only new due jobs.
         // trace:BUG-2730 | ai:claude
-        if report.partial.is_some()
-            || run_budget.saturating_sub(started.elapsed()) <= std::time::Duration::from_secs(5)
-        {
+        let remaining = run_budget.saturating_sub(started.elapsed());
+        if report.partial.is_some() && partial_routing_time_left(remaining) {
+            let mailer = &crate::mailbox_store::write_message;
+            route_partial(&root, &report, &mut memory, mailer);
+            save_memory(&root, &memory);
+        } else if report.partial.is_some() || remaining <= std::time::Duration::from_secs(5) {
             eprintln!("throughput-guard: routing deferred (deadline)");
         } else {
             for (key, checks) in proposed {
