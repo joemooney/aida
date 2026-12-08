@@ -21,7 +21,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T14:42:57.380689577Z
-modified_at: 2026-12-07T23:23:26.684769400Z
+modified_at: 2026-12-08T00:04:56.647166442Z
 req_type: Task
 tags:
 - landing
@@ -209,6 +209,27 @@ comments:
   modified_at: 2026-12-07T22:48:32.239818266Z
   session_id: 01a2529e-3ec3-7bf0-b614-5eefb8583019
   harness_version: 2.1.339 (Claude Code)
+- id: 01a252f7-bb11-7192-bd3b-f72f26f893ca
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+
+    Reviewed HEAD: 605e884921e61c28492b548a2b19e194df5aa9da. I reviewed the origin/main merge-base diff, the integration diff, the uncommitted changes and both new Rust files in the native checkout. Exact-head hosted CI is still for a6e9ab7f3bf, so the host needs new-head CI and independent review after publication.
+
+    - AC1: [evidence: behavioral-test] aida-cli-lib/src/tests/story_2897_fix_report_tests.rs:113 exercises the default, explicit off, report and queue fallback, and compares ordinary watch state, journal events and mail with report errors.
+    - AC2: [evidence: behavioral-test] aida-cli-lib/src/tests/story_2897_fix_report_tests.rs:158 and :234 cover the required-check pending case, cancelled workflow, different check, green commit, repeated attempts and commits, and the 60-minute wait.
+    - AC3: [evidence: behavioral-test] aida-cli-lib/src/tests/story_2897_fix_report_tests.rs:158 covers changed or missing watch_host, retired host, remote-tip movement, changed and unreadable CI, and unknown attempts. aida-cli-lib/src/main_watch_fix_report.rs:76 resolves and verifies the production host from the fetched tip before report files open.
+    - AC4: [evidence: behavioral-test] aida-cli-lib/src/tests/story_2897_fix_report_tests.rs:234 exercises interruptions before and after journal append and verifies one due event and one clearance per episode. Report mail is deferred under the journal-only fallback, so this criterion remains partial.
+
+    The deep pass checked exact required-check and workflow identity, case-insensitive node comparison, strict TOML loading, absent and ambiguous check rows, multiple attempts, malformed state and journal isolation, interruption, and changes during evidence reads. Report emission checks the active registration and pinned remote policy. The report calls no queue, requirement-write or CI rerun operation. The source diff is 883 changed lines against integration, including tests and generated files. Three of the previous review's finding texts were unavailable from this lane and remain open along with the other deferred findings.
+
+    The corrected watch filter passed 54 tests, CI guards passed 56, and gate paths and command registry passed 75. FAST passed all 48 source gates. Formatting, ratchet manifest, structural guards, generated showcase, store-writer inventory and diff whitespace checks passed. The initial watch filter compiled and selected zero tests. The corrected filter supplied the execution evidence.
+
+    The native publication dry run rewrote the mandated origin-ID trailer to (Refs TASK-4350). This needs the host's manual publication gate to preserve the exact origin-ID trailer and existing PR target. Host handoff and proposed PR text are in .aida/task-4350-publication.md.
+  created_at: 2026-12-08T00:04:56.647166442Z
+  modified_at: 2026-12-08T00:04:56.647166442Z
+  session_id: 01a252d10599
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a250f6-2c6c-7c90-85fe-c6d6b66c080c
   author: joe
