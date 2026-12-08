@@ -20,7 +20,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T21:31:19.741987942Z
-modified_at: 2026-12-07T23:45:08.485368575Z
+modified_at: 2026-12-08T00:00:26.210984724Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:1379c01d
@@ -248,6 +248,26 @@ comments:
   modified_at: 2026-12-07T23:24:22.653504435Z
   session_id: 01a2529e-3ec3-7bf0-b614-5eefb8583019
   harness_version: 2.1.339 (Claude Code)
+- id: 01a252f3-9af0-73e3-b6df-e9e746abb654
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+
+    Reviewed HEAD: c5d73275ef (launcher merge, containing the reviewed e118af13768). Reviewed the origin/main merge-base diff and the native pending edits. The final integration diff is 380 changed lines across three files. Git reports no untracked additions.
+
+    - AC1: [evidence: behavioral-test] The coverage fixture checks the 29- and 30-second deadline reserve and ordinary routing with 10 seconds left after a quick unread result or missing wait. The existing slow-forge fixture exercises production deadline refusal. See aida-cli-lib/src/tests/story_2906_throughput_guard_tests.rs:1181 and aida-cli-lib/src/land_stalls.rs:2222.
+    - AC2: [evidence: behavioral-test] An unread PR keeps its full instruction when a second PR routes, including after both PRs are read. The note-limit fixture keeps new work and drops whole older entries with a count. Existing unread CI details and rerun records remain eligible for retention. See aida-cli-lib/src/tests/story_2906_throughput_guard_tests.rs:1181 and :1232.
+    - AC3: [evidence: behavioral-test] The same landing drought raises an operator job for unusable readings when discovery and visits finish. A cut-short pass suppresses the job and keeps the previous escalation timestamp. See aida-cli-lib/src/tests/story_2906_throughput_guard_tests.rs:1181.
+    - AC4: [evidence: behavioral-test] The unread count is asserted for land-stalls text and JSON and for wake mail. Replacement due evidence shares the same formatted count. Scheduled doctor JSON is deferred by the ruling. See aida-cli-lib/src/tests/story_2906_throughput_guard_tests.rs:1181 and aida-cli-lib/src/land_stalls.rs:1951.
+    - AC5: [evidence: behavioral-test] The inspect, rerun, unread, inspect, rerun sequence produces two wakes. The action-part table covers the five transitions in the brief, including new base-red evidence. A read-and-cleared head loses its route history. See aida-cli-lib/src/tests/story_2906_throughput_guard_tests.rs:1232.
+
+    I checked generated class, PR, head and action delimiters against the persisted readers, legacy JSON without the instruction map, empty and multiple stalls, PR 53 versus 537, and Unicode evidence against the character cap. Existing schedule-ledger and mailbox writers remain the authority boundaries. The accepted commit timing and deferred cache-insertion and rerun-check-ID ordering remain residual scope. A PR skipped in every run is still never routed.
+
+    The first targeted run exited 0 with three passing tests, including the unchanged slow-forge regression. The final worktree passed formatting, all seven Python structural tests, and the 371-test ratchet manifest check. The launcher has the final throughput-guard run and additional CI gates queued.
+  created_at: 2026-12-08T00:00:26.210984724Z
+  modified_at: 2026-12-08T00:00:26.210984724Z
+  session_id: 01a252e5367d
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a2526d-ef81-7121-9d46-a71ac1969b79
   author: joe
