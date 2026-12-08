@@ -328,8 +328,64 @@ fn check_running_watcher_delivery(stub: Option<&str>) {
         state.join(THREAD).join("ledger.json").exists(),
         "retiring keeps the ledger"
     );
+    let _env = crate::test_env::EnvVarsGuard::set(&[("XDG_STATE_HOME", bin.to_str().unwrap())]);
     fs2::FileExt::try_lock_shared(&lock._file).unwrap();
     assert!(!watcher_running(&r.main));
+    drop(lock);
+    assert!(path_lock.is_file());
+    assert!(!watcher_running(&r.main));
+}
+
+// trace:TASK-HOME-2146.AC3 | ai:codex
+#[test]
+fn task_home_2146_linked_watcher_state_does_not_confirm_service() {
+    if !crate::test_env::run_path_isolated_test() {
+        check_linked_watcher_lock(true);
+    }
+}
+
+// trace:TASK-HOME-2146.AC3 | ai:codex
+#[test]
+fn task_home_2146_hard_linked_watcher_lock_does_not_confirm_service() {
+    if !crate::test_env::run_path_isolated_test() {
+        check_linked_watcher_lock(false);
+    }
+}
+
+fn check_linked_watcher_lock(link_state: bool) {
+    let dir = tempfile::tempdir().unwrap();
+    let project = dir.path();
+    let row = register_self(project, "codex-agent-02", Some("pending"));
+    let mut env = crate::test_env::EnvVarsGuard::snapshot(&["PATH"]);
+    for key in ["PATH", "XDG_CONFIG_HOME", "XDG_STATE_HOME"] {
+        env.set_key(key, project);
+    }
+    write_managed_test_unit(project);
+    let state = state_root(project);
+    let path = state.join("watch.lock");
+    let _lock = WatchLock::acquire(&state, project).unwrap();
+    let expected_entries = if link_state {
+        let moved = state.with_extension("moved");
+        std::fs::rename(&state, &moved).unwrap();
+        std::os::unix::fs::symlink(&moved, &state).unwrap();
+        1
+    } else {
+        std::fs::hard_link(&path, state.join("other.lock")).unwrap();
+        2
+    };
+    let before = std::fs::read(&row).unwrap();
+    let entry = toml::from_str(std::str::from_utf8(&before).unwrap()).unwrap();
+    let confirmed = confirm_service(project, &mut || true, &mut false);
+    if let Ok(result) = confirmed {
+        crate::mail_wake::arm_pending(project, &entry, |_| result);
+    }
+    assert_eq!(
+        std::fs::read(&row).unwrap(),
+        before,
+        "row must stay pending"
+    );
+    assert!(std::fs::read(&path).unwrap().is_empty());
+    assert_eq!(std::fs::read_dir(&state).unwrap().count(), expected_entries);
 }
 
 #[test]
