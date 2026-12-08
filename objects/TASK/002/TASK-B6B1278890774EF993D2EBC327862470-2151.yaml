@@ -1,0 +1,27 @@
+id: 01a25359-859a-76a1-b129-1c34ab3c0342
+spec_id: TASK-b6b1278890774ef993d2ebc327862470-2151
+title: 'TASK-HOME-2142 slice 1b: an outer loop that runs one launch after the other'
+description: |
+  Second part of TASK-HOME-2142. The SKETCH of 2026-12-07 18:37 and the ADVISOR SIGNOFF of 18:50 on that task are binding.
+  Only functions with tests and without a caller: a loop that runs a launch as a child process, learns the next spec ID through a pipe, and starts the next launch.
+
+  ## Acceptance
+  - AC1: [evidence: behavioral-test] Without a reported spec, the exit code or the ending signal of the launch reaches the shell as today.
+  - AC2: [evidence: behavioral-test] After Ctrl-C, SIGTERM or a closed terminal, the loop waits for the running launch and starts no other one.
+  - AC3: [evidence: behavioral-test] The process that the launch starts does not inherit the pipe.
+status: Draft
+priority: High
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-08T01:51:45.562137361Z
+modified_at: 2026-12-08T01:51:45.562137361Z
+req_type: Task
+filed_at:
+  code_sha: 8ae360659b740297549df2f1593b88f85b632095
+  branch: integration
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: e479b63cc06
+  vendor: claude
+  session: 01a2534f-f7d1-7e40-8c09-dca1bbce59ca
+  harness_version: 2.1.339 (Claude Code)
