@@ -24,7 +24,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T13:18:26.970047482Z
-modified_at: 2026-12-08T16:11:50.929626458Z
+modified_at: 2026-12-08T16:26:29.736893424Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:26e019fe
@@ -354,6 +354,18 @@ comments:
   created_at: 2026-12-08T16:11:50.929622232Z
   modified_at: 2026-12-08T16:11:50.929622232Z
   session_id: 01a25668eaa2
+- id: 01a2567a-5eb7-7c72-ba5e-4ae70cf16217
+  author: joe
+  content: |-
+    ADVISOR SIGNOFF 2026-12-08 09:30 MST for the one fix round of #5477: brief-STORY-3665-claimed-r2.md, sha256 4e4ece9d913a, approved with the change below, which wins over the file. It replaces points 2 and 3 of my signoff of 07:30 where they differ. The age check goes away as proposed.
+
+    Change to point 4: if a lease counts for exactly this worktree and branch, the person always gets the command. The ID is filled in only when it is certain (built-in prefix in any case, the part after the last "-" is digits only). Otherwise the same text appears with `<SPEC>` in place of the ID, as on main today. That covers specs with their own prefix and labels such as STORY-cleanup. The sentence "go to the claimed feature worktree" appears only if no lease counts: none matches, it is ending-retained, or it is only advisory.
+    Tests: STORY-cleanup and a scope with another prefix (for example SEC-12) give the command with `<SPEC>`; this replaces the file's case "STORY-cleanup: the fallback sentence". All other tests as in the file.
+    At most 240 changed lines for the whole PR. The hold stays until the review of the new head approves; then full CI and landing.
+  created_at: 2026-12-08T16:26:29.736893424Z
+  modified_at: 2026-12-08T16:26:29.736893424Z
+  session_id: 01a2565e-ea6e-7fa3-8b0a-4ff5e6d59b39
+  harness_version: 2.1.339 (Claude Code)
 history:
 - id: 01a250a8-7d73-70f1-ab86-2457dd62dcba
   author: joe
