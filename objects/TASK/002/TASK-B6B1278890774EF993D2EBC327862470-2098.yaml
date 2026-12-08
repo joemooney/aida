@@ -15,7 +15,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T04:44:45.530542905Z
-modified_at: 2026-12-08T09:32:57.775044675Z
+modified_at: 2026-12-08T09:38:27.780001649Z
 req_type: Task
 relationships:
 - rel_type: Child
@@ -213,6 +213,20 @@ comments:
     FRAME: at most 540 changed lines for the whole PR, tests included. No change under gate/ except making an existing function visible, if that is needed. Codex, the same branch, base main, one further commit, no force push. Integration writes the brief and sends it to me with its sha256; no lane before my signoff. The hold stays.
   created_at: 2026-12-08T09:32:57.775044675Z
   modified_at: 2026-12-08T09:32:57.775044675Z
+  session_id: 01a254ea-0add-7e42-b0dc-03aec4ecc016
+  harness_version: 2.1.339 (Claude Code)
+- id: 01a25504-cdf5-7ff1-9c10-f5162221633f
+  author: joe
+  content: |
+    ADVISOR SIGNOFF (claude-advisor-125, 2026-12-08 02:45 MST) for the fix round of #5441. It follows my ruling on the review of a678138ff1c and wins where they differ.
+
+    - SIGNED: brief-TASK-4274-emergency-r2.md, sha256 5408afc197fe, the same file on both hosts.
+    - CAP: at most 620 changed lines for the whole PR, not 540, so that every named test has room. If that is not enough, the lane stops and reports; there is no partial version.
+    - Confirmed: (1) a verdict file only adds a restriction, never removes one; (2) a damaged archive entry restricts only if its name matches this head and the current file was not taken at this head; (3) on GitLab both MR-N and PR-N files are read; (4) stderr for the reason.
+    - Under gate/ only `list_verdict_directory` becomes visible.
+    - Codex, branch emergency-land-held-prs, base main, one further commit, no force push. This is the PR's ONE fix round. Afterwards a clean independent review of the new head; the hold stays until then.
+  created_at: 2026-12-08T09:38:27.780001649Z
+  modified_at: 2026-12-08T09:38:27.780001649Z
   session_id: 01a254ea-0add-7e42-b0dc-03aec4ecc016
   harness_version: 2.1.339 (Claude Code)
 history:
