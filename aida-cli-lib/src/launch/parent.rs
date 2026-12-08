@@ -49,12 +49,21 @@ pub(crate) fn spawn_next(
     unsafe {
         cmd.pre_exec(move || {
             // The parent stays blocked inside spawn while we inspect its pending signals.
+            // A later parent-PID signal belongs to this launch and is handled after spawn.
             match parent_pending(&path) {
                 Some(pending) if pending & mask != 0 => {
                     return Err(io::Error::from_raw_os_error(libc::ECANCELED));
                 }
                 None if successor => return Err(io::Error::from_raw_os_error(STATUS_UNAVAILABLE)),
                 _ => {}
+            }
+            // trace:TASK-4355 | ai:codex
+            for signal in SIGNALS {
+                if libc::sigismember(&set, signal) == 1
+                    && libc::signal(signal, libc::SIG_DFL) == libc::SIG_ERR
+                {
+                    return Err(io::Error::last_os_error());
+                }
             }
             let ready = libc::fcntl(writer, libc::F_SETFD, 0) >= 0
                 && libc::sigprocmask(libc::SIG_UNBLOCK, &set, std::ptr::null_mut()) >= 0;
@@ -115,7 +124,7 @@ fn read_pending(fd: i32) -> Option<u64> {
 }
 
 #[cfg(all(test, target_os = "linux"))]
-pub(crate) fn interrupt_sequence_fixture(cmd: &mut Command, signal: i32) {
+pub(crate) fn interrupt_sequence_fixture(cmd: &mut Command, signal: i32, child: bool) {
     use std::os::unix::process::CommandExt;
     let pid = std::process::id() as libc::pid_t;
     unsafe {
@@ -123,7 +132,8 @@ pub(crate) fn interrupt_sequence_fixture(cmd: &mut Command, signal: i32) {
             if libc::getppid() != pid {
                 return Err(io::Error::from_raw_os_error(libc::ECHILD));
             }
-            (libc::kill(pid, signal) == 0)
+            let target = if child { libc::getpid() } else { pid };
+            (libc::kill(target, signal) == 0)
                 .then_some(())
                 .ok_or_else(io::Error::last_os_error)
         });

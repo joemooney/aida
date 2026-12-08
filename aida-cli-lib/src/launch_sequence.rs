@@ -39,6 +39,7 @@ fn pending(set: &libc::sigset_t, tv_nsec: libc::c_long) -> Option<(libc::c_int, 
 }
 // Run in a dedicated single-threaded process, then call exit. The mask stays
 // set until exit. Build fresh commands with inherited stdio and process group.
+// This preserves ignored INT, TERM and HUP. Command resets SIGPIPE for every child.
 // trace:TASK-HOME-2152 | ai:codex
 pub(crate) fn run(mut command: impl FnMut(Option<&str>) -> Command) -> io::Result<ExitStatus> {
     let mut signals = signal_set(&[]);
@@ -160,12 +161,36 @@ pub(crate) fn report(pipe: &mut File, id: &str) -> io::Result<()> {
 pub(crate) fn exit(status: ExitStatus) -> ! {
     if let Some(signal) = status.signal() {
         unsafe {
-            libc::signal(signal, libc::SIG_DFL);
+            if libc::signal(signal, libc::SIG_DFL) == libc::SIG_ERR && matches!(signal, 32 | 33) {
+                #[cfg(target_os = "linux")]
+                {
+                    // glibc also refuses to reset these signals. A zeroed kernel
+                    // action encodes SIG_DFL with no flags, restorer or mask.
+                    let action = [0_u64; 8];
+                    let mask_bytes = (libc::SIGRTMAX() as usize).div_ceil(64) * 8;
+                    libc::syscall(
+                        libc::SYS_rt_sigaction,
+                        signal,
+                        action.as_ptr(),
+                        std::ptr::null_mut::<libc::c_void>(),
+                        mask_bytes,
+                    );
+                }
+            }
             libc::pthread_sigmask(
                 libc::SIG_UNBLOCK,
                 &signal_set(&[signal]),
                 std::ptr::null_mut(),
             );
+            // glibc's raise refuses its reserved signals 32 and 33. trace:TASK-4355 | ai:codex
+            #[cfg(target_os = "linux")]
+            libc::syscall(
+                libc::SYS_tgkill,
+                libc::getpid(),
+                libc::syscall(libc::SYS_gettid),
+                signal,
+            );
+            #[cfg(not(target_os = "linux"))]
             libc::raise(signal);
         }
         std::process::exit(128 + signal);
@@ -191,15 +216,27 @@ fn task_home_2151_sequence() {
             assert_eq!(error.kind(), io::ErrorKind::BrokenPipe);
             return;
         }
+        extern "C" fn caught(_: libc::c_int) {}
+        let injection = env.var("SEQUENCE_INTERRUPT").ok();
+        let injection = injection.as_deref().map(|value| {
+            let (phase, signal) = value.split_once(':').unwrap();
+            (phase, signal.parse::<libc::c_int>().unwrap())
+        });
+        if let Some(("child", signal)) = injection {
+            assert_ne!(
+                unsafe { libc::signal(signal, caught as *const () as libc::sighandler_t) },
+                libc::SIG_ERR
+            );
+        }
         let status = run(|id| {
             let mut cmd = Command::new("bash");
             cmd.args(["-c", script, "fixture", id.unwrap_or("")]);
-            if let Ok(injection) = env.var("SEQUENCE_INTERRUPT") {
-                let (phase, signal) = injection.split_once(':').unwrap();
+            if let Some((phase, signal)) = injection {
                 if (phase == "first") == id.is_none() {
                     crate::launch::parent::interrupt_sequence_fixture(
                         &mut cmd,
-                        signal.parse().unwrap(),
+                        signal,
+                        phase == "child",
                     );
                 }
             }
@@ -266,5 +303,18 @@ with open('/dev/null', 'rb') as source:
     launch('test /proc/self/fd/198 -ef /dev/null', 0, inherited=(198,))
     os.close(198)
 launch(f'if [[ -z $1 ]]; then kill -HUP $$ && kill -HUP "$PPID" && echo B {fd}; exit 17; fi; exit 42', 42, ignore_hup=True)
+failures = []
+def regression(name, *args, **kwargs):
+    try:
+        launch(*args, **kwargs)
+    except AssertionError as error:
+        failures.append((name, error.args))
+        if os.path.exists(marker): os.unlink(marker)
+for sig in (s.SIGINT, s.SIGTERM):
+    regression(f'caught {sig.name}', f'if [[ -z $1 ]]; then echo B {fd}; exit 17; fi; {touch}',
+               -sig, interrupt=f'child:{int(sig)}')
+for sig in (32, 33):
+    regression(f'Linux signal {sig}', f"""exec python3 -c 'import os; os.kill(os.getpid(), {sig})'""", -sig)
+assert not failures, failures
 "#]).arg(crate::test_exec::current_test_runner()).arg("launch_sequence::task_home_2151_sequence").status().unwrap().success());
 }
