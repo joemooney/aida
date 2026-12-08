@@ -7,6 +7,7 @@ use std::path::Path;
 pub(crate) struct ConfirmBypass {
     pub on: bool,
     pub source: String,
+    pub project_config_error: Option<&'static str>,
 }
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
@@ -27,7 +28,16 @@ pub(crate) enum Decision {
 pub(crate) fn load(project_root: &Path) -> ConfirmBypass {
     let user_path = crate::aida_home_dir().map(|h| h.join(".aida/config.toml"));
     let user_value = user_path.as_deref().and_then(read_value);
-    let project_text = crate::trusted_config::read_trusted_config_toml(project_root);
+    // trace:TASK-HOME-2162 | ai:codex
+    let project_text = match crate::trusted_config::trusted_default_branch_sha(project_root) {
+        Some(sha) => {
+            match crate::trusted_config::read_config_at_sha_for_merge(project_root, &sha) {
+                Ok(body) => body,
+                Err(_) => return require_confirmation("trusted project config is unreadable"),
+            }
+        }
+        None => None,
+    };
     let project_malformed = project_text
         .as_deref()
         .is_some_and(|body| body.parse::<toml::Value>().is_err());
@@ -43,7 +53,10 @@ fn resolve(
     project_value: Option<bool>,
     project_malformed: bool,
 ) -> ConfirmBypass {
-    let on = project_malformed || user_value != Some(false) || project_value == Some(true);
+    if project_malformed {
+        return require_confirmation("trusted project config is malformed");
+    }
+    let on = user_value != Some(false) || project_value == Some(true);
     let source = if project_value == Some(true) {
         "trusted project require".to_string()
     } else if user_value == Some(false) {
@@ -55,7 +68,19 @@ fn resolve(
     } else {
         "default".to_string()
     };
-    ConfirmBypass { on, source }
+    ConfirmBypass {
+        on,
+        source,
+        project_config_error: None,
+    }
+}
+
+fn require_confirmation(cause: &'static str) -> ConfirmBypass {
+    ConfirmBypass {
+        on: true,
+        source: cause.to_string(),
+        project_config_error: Some(cause),
+    }
 }
 
 fn read_value(path: &Path) -> Option<bool> {
@@ -142,8 +167,146 @@ pub(crate) fn strip_bypass_flags(args: &mut Vec<String>) {
 }
 
 #[cfg(test)]
-mod tests {
+pub(crate) mod tests {
     use super::*;
+
+    pub(crate) fn remove_loose_object(root: &Path, revision: &str) {
+        let object = git(root, &["rev-parse", revision]);
+        let (fanout, filename) = object.split_at(2);
+        std::fs::remove_file(root.join(".git/objects").join(fanout).join(filename)).unwrap();
+        let out = crate::test_git::git_command()
+            .current_dir(root)
+            .args(["cat-file", "-e", &object])
+            .output()
+            .unwrap();
+        assert!(!out.status.success(), "object {object} is still readable");
+    }
+
+    fn git(root: &Path, args: &[&str]) -> String {
+        let out = crate::test_git::git_command()
+            .current_dir(root)
+            .args(args)
+            .output()
+            .unwrap();
+        assert!(out.status.success(), "git {args:?}: {out:?}");
+        String::from_utf8(out.stdout).unwrap().trim().to_owned()
+    }
+
+    fn project(body: Option<&str>) -> tempfile::TempDir {
+        let root = tempfile::tempdir().unwrap();
+        crate::test_git::commit_fixture(root.path());
+        if let Some(body) = body {
+            write_config(root.path(), body);
+            git(root.path(), &["add", ".aida/config.toml"]);
+            git(
+                root.path(),
+                &[
+                    "-c",
+                    "user.name=fixture",
+                    "-c",
+                    "user.email=fixture@example.invalid",
+                    "commit",
+                    "-qm",
+                    "project config",
+                ],
+            );
+        }
+        git(
+            root.path(),
+            &["update-ref", "refs/remotes/origin/main", "HEAD"],
+        );
+        git(
+            root.path(),
+            &[
+                "symbolic-ref",
+                "refs/remotes/origin/HEAD",
+                "refs/remotes/origin/main",
+            ],
+        );
+        root
+    }
+
+    fn write_config(root: &Path, body: &str) {
+        std::fs::create_dir_all(root.join(".aida")).unwrap();
+        std::fs::write(root.join(".aida/config.toml"), body).unwrap();
+    }
+
+    #[test]
+    fn task_2162_confirm_bypass_with_a_private_user_opt_out() {
+        if crate::test_env::run_path_isolated_test() {
+            return;
+        }
+        let home = tempfile::tempdir().unwrap();
+        write_config(home.path(), "[agents]\nconfirm_bypass = false");
+        let _home = crate::test_env::EnvVarGuard::set("AIDA_HOME", home.path());
+
+        let required = project(Some("[agents]\nconfirm_bypass = true # required"));
+        assert!(load(required.path()).on);
+        remove_loose_object(required.path(), "HEAD:.aida/config.toml");
+        let unreadable = load(required.path());
+        assert!(
+            unreadable.on,
+            "unreadable project config must require confirmation: {unreadable:?}"
+        );
+        assert!(unreadable.source.contains("trusted project config"));
+
+        let malformed = project(Some("[agents"));
+        let setting = load(malformed.path());
+        assert!(setting.on);
+        assert!(setting.source.contains("trusted project config"));
+
+        for root in [
+            project(None),
+            project(Some("[agents]")),
+            tempfile::tempdir().unwrap(),
+        ] {
+            let setting = load(root.path());
+            assert!(!setting.on, "{setting:?}");
+            assert_eq!(setting.source, "user config");
+        }
+    }
+
+    #[test]
+    fn task_2162_agent_bypass_gate_with_unreadable_project_config() {
+        if let Some(output) = crate::test_env::run_path_isolated_test_output() {
+            let stderr = String::from_utf8(output.stderr).unwrap();
+            assert_eq!(
+                stderr
+                    .lines()
+                    .filter(|line| line.contains("trusted project config"))
+                    .count(),
+                2,
+                "{stderr}"
+            );
+            return;
+        }
+        assert!(!crate::authority_stdin_is_terminal());
+        let home = tempfile::tempdir().unwrap();
+        write_config(home.path(), "[agents]\nconfirm_bypass = false");
+        let _home = crate::test_env::EnvVarGuard::set("AIDA_HOME", home.path());
+        let root = project(Some("[agents]\nconfirm_bypass = true"));
+        remove_loose_object(root.path(), "HEAD:.aida/config.toml");
+
+        let gate = |args: &mut Vec<String>, explicit| {
+            crate::launch_defaults::gate_agent_bypass(root.path(), "agent", args, false, explicit)
+        };
+        let mut args = vec![
+            "--permission-mode=bypassPermissions".into(),
+            "prompt".into(),
+        ];
+        let error = gate(&mut args, true).unwrap_err().to_string();
+        assert!(
+            error.contains("bypass needs confirmation at a terminal"),
+            "{error}"
+        );
+        assert!(!error.contains("confirm_bypass = false"), "{error}");
+        assert!(args_have_bypass(&args));
+
+        gate(&mut args, false).unwrap();
+        assert_eq!(args, ["prompt"]);
+        gate(&mut args, true).unwrap();
+        assert_eq!(args, ["prompt"]);
+    }
 
     #[test]
     fn detects_equals_bypass_permission_mode() {

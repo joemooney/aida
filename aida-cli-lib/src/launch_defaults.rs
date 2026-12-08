@@ -277,6 +277,11 @@ pub(crate) fn gate_agent_bypass(
         BypassSource::Configured
     };
     let setting = bypass_confirm::load(root);
+    if has_bypass {
+        if let Some(cause) = setting.project_config_error {
+            eprintln!("  bypass confirmation required: {cause}");
+        }
+    }
     let tty = authority_stdin_is_terminal() && authority_stdout_is_terminal();
     match bypass_confirm::decide(has_bypass, source, setting.on, tty) {
         Decision::Proceed => Ok(()),
@@ -289,6 +294,9 @@ pub(crate) fn gate_agent_bypass(
         }
         Decision::Prompt => { bypass_confirm::strip_bypass_flags(args); eprintln!("  bypass declined; continuing with native permissions"); Ok(()) }
         Decision::DowngradeNative => { bypass_confirm::strip_bypass_flags(args); eprintln!("  bypass confirmation needs a terminal; continuing with native permissions"); Ok(()) }
+        Decision::Refuse if setting.project_config_error.is_some() => {
+            anyhow::bail!("bypass needs confirmation at a terminal; run from an interactive shell")
+        }
         Decision::Refuse => anyhow::bail!("bypass needs confirmation at a terminal; run from an interactive shell or set [agents] confirm_bypass = false in your user config"),
     }
 }
