@@ -203,11 +203,24 @@ fn owned(names: &[&str]) -> Vec<String> {
 }
 
 // trace:TASK-3903 | ai:codex
+// trace:BUG-2894 | ai:codex
 pub(crate) fn registered_watch_host(store: &Path, host: &str) -> anyhow::Result<bool> {
     let nodes = aida_core::node::NodeRegistry::load(&store.join("registry/nodes.toml"))?;
-    Ok(nodes
-        .get(host)
-        .is_some_and(|entry| entry.retired_at.is_none()))
+    if let Some(entry) = nodes.get(host) {
+        return Ok(entry.retired_at.is_none());
+    }
+    // The shared registry folds case and includes retired rows. Refuse a
+    // differently spelled row before consulting it for label or root IDs.
+    if host.len() != 32
+        || !host.bytes().all(|b| matches!(b, b'0'..=b'9' | b'a'..=b'f'))
+        || nodes
+            .nodes
+            .iter()
+            .any(|row| row.id.eq_ignore_ascii_case(host))
+    {
+        return Ok(false);
+    }
+    Ok(aida_core::allocation_authority::registered_node_ids(store)?.contains(host))
 }
 
 impl LandingPolicy {
