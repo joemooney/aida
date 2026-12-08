@@ -51,7 +51,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T07:13:26.687898690Z
-modified_at: 2026-12-08T06:26:05.197934404Z
+modified_at: 2026-12-08T06:26:25.785636155Z
 req_type: Story
 comments:
 - id: 01a24f6f-8357-7ad0-b8f9-bbd1c8ad92ee
@@ -260,6 +260,15 @@ comments:
   content: Reference merge `edba0da2b39146b6451e1505bc1c620ec54d4a81` left unfinished work with no lease or open PR; returned to Approved.
   created_at: 2026-12-08T06:26:05.197921568Z
   modified_at: 2026-12-08T06:26:05.197921568Z
+  session_id: 01a25422-b691-78d0-b667-39eb7503639e
+  harness_version: 2.1.339 (Claude Code)
+- id: 01a25454-fd79-7cc3-aff6-5def2180ab24
+  author: aida-auto-bump
+  content: |-
+    [aida:refs-landing] edba0da2b391
+    A reference merge (commit edba0da2b391, `(Refs STORY-3586)`) landed while this spec was Approved, so it stays open: a reference completes only a spec the implementer marked Done. If the merged work finished it, mark it Done or Completed; otherwise the remaining slices keep it open.
+  created_at: 2026-12-08T06:26:25.785629801Z
+  modified_at: 2026-12-08T06:26:25.785629801Z
   session_id: 01a25422-b691-78d0-b667-39eb7503639e
   harness_version: 2.1.339 (Claude Code)
 history:
