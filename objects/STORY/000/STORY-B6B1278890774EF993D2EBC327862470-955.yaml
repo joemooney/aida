@@ -1,5 +1,6 @@
 id: 01a255c8-e188-75a0-b8ba-29b33a1a4eb4
 spec_id: STORY-b6b1278890774ef993d2ebc327862470-955
+agreed_id: STORY-3738
 title: 'Review PR-5458: [AI:claude] chore(integration): land mode changes nothing when the project''s config can''t be trusted [promotion 122] (Refs TASK-4357)'
 description: |
   Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a1d5e4`) for branch `promote/integration-122`.
@@ -57,6 +58,12 @@ history:
   - field_name: status
     old_value: Draft
     new_value: Completed
+- id: 01a255f6-b17f-74c2-9bf3-8247536b683a
+  author: joe
+  timestamp: 2026-12-08T14:02:40.383249141Z
+  session_id: 01a255e6-6e92-7281-a5a0-9759fc3b4108
+  harness_version: 2.1.339 (Claude Code)
+  changes: []
 filed_at:
   code_sha: 3adc3ca8ed298aa89ed7376559fd8d2baa7a00b4
   branch: integration

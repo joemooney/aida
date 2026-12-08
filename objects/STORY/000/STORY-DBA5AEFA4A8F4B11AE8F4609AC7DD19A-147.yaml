@@ -1,5 +1,6 @@
 id: 01a255e8-548e-7e42-bb37-ed2552e95ede
 spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-147
+agreed_id: STORY-3737
 title: 'Review PR-5461: [AI:codex] fix(mailbox): name the places and limits that made an inbox read partial (Refs BUG-2892)'
 description: |
   Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a255ba`) for branch `bug-2892-name-limits`.
@@ -36,6 +37,12 @@ history:
   author: dirtlab
   timestamp: 2026-12-08T13:47:16.993526923Z
   session_id: 01a255bad748
+  changes: []
+- id: 01a255f6-b029-7642-9c68-60b55c5cc309
+  author: joe
+  timestamp: 2026-12-08T14:02:40.041065663Z
+  session_id: 01a255e6-6e92-7281-a5a0-9759fc3b4108
+  harness_version: 2.1.339 (Claude Code)
   changes: []
 filed_at:
   code_sha: b55d9d2f61b0ac72aca4d0c283eda801be7cc494
