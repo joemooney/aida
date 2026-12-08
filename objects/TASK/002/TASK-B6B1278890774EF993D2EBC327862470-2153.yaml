@@ -17,7 +17,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-08T08:54:33.623512387Z
-modified_at: 2026-12-08T12:27:52.489019966Z
+modified_at: 2026-12-08T12:28:52.413837589Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:ff4b0244
@@ -143,6 +143,12 @@ comments:
   modified_at: 2026-12-08T12:27:38.781455928Z
   session_id: 01a2557596ed
   harness_version: codex-cli 0.167.0
+- id: 01a255a0-d13d-7dd1-a95c-bc4a7097ee2e
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `task-2153-land-mode-config` at head `01b92b4a541e75e5339fba5acb8bb886ecd88bf1`.'
+  created_at: 2026-12-08T12:28:52.413832837Z
+  modified_at: 2026-12-08T12:28:52.413832837Z
+  session_id: 01a2557596ed
 history:
 - id: 01a254de-b039-7251-b24b-86a4935faf0a
   author: joe
