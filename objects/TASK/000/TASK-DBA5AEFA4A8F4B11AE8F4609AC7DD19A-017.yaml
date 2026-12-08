@@ -22,7 +22,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T21:57:48.006192240Z
-modified_at: 2026-12-08T07:15:55.931544297Z
+modified_at: 2026-12-08T07:26:07.796834358Z
 req_type: Task
 tags:
 - hooks
@@ -56,9 +56,11 @@ comments:
 
     Cross-reference and format probes checked the unchanged JSON helper, word and option boundaries, quoting, mixed glob patterns, malformed input, and heredoc sequencing. Multiplicity probes covered zero, one and multiple operands and the 200-match cutoff. Adversarial probes found and fixed logical cd traversal through a symlink, quoted numeric operands adjacent to redirection, and fixed build prefixes whose intermediate directories do not exist. Sixteen final adversarial hook probes passed. The protected current/main roots precede build and seat exceptions. Only a matching seat name with a regular, non-symlink marker under its own directory gets the seat exception. No authority, grant, lease or gate code changed. The original .git refusal still passes the old matrix.
 
-    The scanner is bounded and advisory. It does not execute the input. Linux runtime checks do not establish macOS conformance. Full template sync encountered the seat's read-only .agents directory; hook-specific sync and make check-templates passed. The launcher was still running the remaining Rust and fast source gates at the time of this comment. Independent review belongs to the advisor after host publication.
+    The scanner is bounded and advisory. It examines the input without executing it. The full parser table passed on Linux using Bash 3.2.39 with 2018 BWK awk. An Ubuntu BWK awk 2023 build exposed an existing issue in the shared JSON helper on both origin/main and this patch. The new scanner avoids the affected awk expression and the shared helper remains byte-identical. macOS runtime conformance remains unverified.
+
+    The first fast source run caught unguarded Git fixture writes. Added the standard no-auto-maintenance settings and reran the fixture ratchets (10 passed), structural guards (7 passed), and hook tests. Scaffolding and CI guard suites passed with 209, 56, and 75 tests. Full template sync encountered the seat's read-only .agents directory. Hook-specific sync and make check-templates passed. The corrected fast gate was rerunning when this review was updated. Independent review belongs to the advisor after host publication.
   created_at: 2026-12-08T07:15:55.931544297Z
-  modified_at: 2026-12-08T07:15:55.931544297Z
+  modified_at: 2026-12-08T07:26:07.796834207Z
   session_id: 01a25472dbd4
   harness_version: codex-cli 0.167.0
 history:
@@ -84,6 +86,12 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a2548b-b0f8-7ba2-83cb-d7ecd8c19c7a
+  author: dirtlab
+  timestamp: 2026-12-08T07:26:10.680255494Z
+  session_id: 01a25472dbd4
+  harness_version: codex-cli 0.167.0
+  changes: []
 filed_at:
   code_sha: ccd40f136b6e8f74f034f6866ad857a96a625d19
   branch: main
