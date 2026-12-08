@@ -341,6 +341,11 @@ pub(crate) mod tests {
                     "When a scenario works on the trusted default branch and fails because of this PR, set `blocking_tier` to `p1`, however rare or contained the scenario is. Use `data-loss` or `security-authority-bypass` instead when that fits better. If it also misses a claimed criterion, keep that tier and add `unmet-claimed-ac` as the `class`.",
                     // trace:TASK-HOME-2138 | ai:codex
                     "A PR that leaves a claimed criterion unmet must use `(Refs SPEC)` so the spec stays open. Require `(Refs SPEC)` in the PR title even when there is no trailer, because completion can be derived from the branch name. Record a completing trailer or a missing trailer as its own finding with `blocking_tier` `p1`. Approve only after you have checked the title and the commit subjects at the resulting head.",
+                    // trace:TASK-4337 | ai:codex
+                    "For a PR that leaves a claimed criterion unmet, also read the spec's status with `aida show <SPEC>`.",
+                    "If the spec is still `done` from an earlier publication, a `(Refs SPEC)` commit completes it when it lands under the BUG-2696 rule in `aida-cli-lib/src/db_reconcile.rs`.",
+                    "Note this in the verdict summary and record a deferred finding with `blocking_tier` `p3` asking the advisor to set the spec back to `in-progress` before the PR lands. This finding is nonblocking.",
+                    "If the status cannot be read, note that in the verdict summary and continue the review without blocking on status. A `done` spec whose PR leaves no claimed criterion unmet is correct and needs no finding.",
                     "unless the change also breaks something that works on the default branch: then use blocking_tier p1 (or data-loss or security-authority-bypass) and class unmet-claimed-ac.",
                 ] {
                     assert!(words.contains(rule), "{rule}: {text}");
