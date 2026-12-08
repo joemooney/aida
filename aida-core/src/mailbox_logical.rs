@@ -673,10 +673,20 @@ pub struct SourceIdentity {
     pub mtime_ns: i128,
 }
 
+// trace:BUG-2892 | ai:codex
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ReadLimit {
+    Time,
+    Entries,
+    Bytes,
+    Worktrees,
+}
+
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct SourceReport {
     pub kind: SourceKind,
     pub status: SourceStatus,
+    pub limit: Option<ReadLimit>,
     /// `Some` when the mailbox directory was pinned and fully read.
     pub identity: Option<SourceIdentity>,
 }
@@ -898,6 +908,9 @@ pub struct LogicalSnapshot {
     /// Wall-clock epoch millis when the snapshot started.
     pub observed_at_ms: i64,
     pub inventory_error: Option<SourceErrorCode>,
+    pub inventory_limit: Option<ReadLimit>,
+    pub retained_limit: Option<ReadLimit>,
+    pub anchor_limit: Option<ReadLimit>,
     pub canonical: CanonicalCoverage,
     pub retention: RetentionCoverage,
     /// For [`Query::ExactId`]: `Some(false)` only when coverage is complete.
@@ -921,6 +934,7 @@ pub struct LogicalSnapshot {
     pub inspection_unknown_ids: Vec<String>,
     /// History was omitted after complete discovery; unread bodies are retained.
     pub history_truncated: bool,
+    pub non_archived_history_truncated: bool,
     // Positive evidence minted only after replica, binding and receipt discovery.
     // trace:BUG-2641 | ai:codex
     ack_complete_ids: HashSet<String>,
@@ -1078,6 +1092,7 @@ fn snapshot_for_policy(
     };
     let mut budget = Budget::new(&discovery_limits);
     let (roots, inventory_error) = inventory(ctx, &mut budget);
+    let inventory_limit = budget.limit.take();
     let mut sources = Vec::new();
     let mut observed: Vec<Option<ObservedSource>> = Vec::new();
     // A live source whose `.deliveries/` went unread may hold the sidecar of
@@ -1093,6 +1108,7 @@ fn snapshot_for_policy(
         inventory_error.is_some_and(|code| code != SourceErrorCode::NotAGitCheckout);
     let mut salvaged: Vec<DeliverySidecar> = Vec::new();
     for root in roots {
+        let mut limit = None;
         let (path, result) = match root {
             Err((path, code)) => {
                 unsighted |= !matches!(
@@ -1105,18 +1121,21 @@ fn snapshot_for_policy(
             }
             Ok(path) => {
                 let result = read_source(&path, &[".aida", "mailbox"], &mut budget);
+                limit = budget.limit.take();
                 if result.is_err() {
                     match read_source_deliveries(&path, &[".aida", "mailbox"], &mut budget) {
                         Ok(sidecars) => salvaged.extend(sidecars),
                         Err(_) => unsighted = true,
                     }
                 }
+                budget.limit = None; // Salvage does not replace the source failure.
                 (path, result)
             }
         };
         let (status, identity, obs) = observation(result);
         sources.push(SourceReport {
             kind: SourceKind::Local(path),
+            limit,
             status,
             identity,
         });
@@ -1130,6 +1149,7 @@ fn snapshot_for_policy(
             observation(read_source(store.path(), &["mailbox"], &mut budget));
         sources.push(SourceReport {
             kind: SourceKind::Canonical(store.path().to_path_buf()),
+            limit: budget.limit.take(),
             status,
             identity,
         });
@@ -1154,7 +1174,9 @@ fn snapshot_for_policy(
         missing_seat_sidecars,
         retained_inventory_incomplete,
         retained_open_error,
+        retained_limit,
     ) = delivery_gates(ctx, &observed, salvaged, unsighted, audience, &mut budget);
+    budget.limit = None; // Binding errors affect individual IDs only.
     let (mut records, mut conflicts) = reconcile(
         &observed,
         local_count,
@@ -1245,11 +1267,15 @@ fn snapshot_for_policy(
     let mut snapshot = LogicalSnapshot {
         records: out_records,
         history_truncated: false,
+        non_archived_history_truncated: false,
         ack_complete_ids: HashSet::new(),
         conflicts,
         sources,
         observed_at_ms,
         inventory_error,
+        inventory_limit,
+        retained_limit,
+        anchor_limit: anchor.limit,
         canonical: ctx.canonical.clone(),
         retention: RetentionCoverage::Unestablished,
         exact_found: None,
@@ -1298,6 +1324,7 @@ fn snapshot_for_policy(
                 kept.insert(record.message.id.clone());
             } else {
                 snapshot.history_truncated = true;
+                snapshot.non_archived_history_truncated |= !record.message.archived;
             }
         }
         snapshot.records.retain(|r| {
@@ -1544,6 +1571,7 @@ fn observation(
 // ── Budget ───────────────────────────────────────────────────────────────────
 
 struct Budget {
+    limit: Option<ReadLimit>,
     deadline: Instant,
     max_roots: usize,
     entries_left: usize,
@@ -1558,6 +1586,7 @@ struct Budget {
 impl Budget {
     fn new(limits: &ReadLimits) -> Self {
         Self {
+            limit: None,
             deadline: limits.deadline,
             max_roots: limits.max_roots,
             entries_left: limits.max_entries,
@@ -1570,8 +1599,12 @@ impl Budget {
         }
     }
 
-    fn expired(&self) -> bool {
-        Instant::now() >= self.deadline
+    fn expired(&mut self) -> bool {
+        let expired = Instant::now() >= self.deadline;
+        if expired {
+            self.limit.get_or_insert(ReadLimit::Time);
+        }
+        expired
     }
 
     // trace:TASK-3851 | ai:codex
@@ -1593,15 +1626,27 @@ impl Budget {
 
     /// List a retained directory from its own count, or else the shared one.
     fn retained_names(&mut self, dir: &PinnedDir) -> Result<Vec<Vec<u8>>, SourceErrorCode> {
-        let entries = self.retained_entries_left.as_mut();
-        dir.names(self.deadline, entries.unwrap_or(&mut self.entries_left))
+        let entries = self
+            .retained_entries_left
+            .as_mut()
+            .unwrap_or(&mut self.entries_left);
+        dir.names(self.deadline, entries, &mut self.limit)
+    }
+
+    fn names(&mut self, dir: &PinnedDir) -> Result<Vec<Vec<u8>>, SourceErrorCode> {
+        dir.names(self.deadline, &mut self.entries_left, &mut self.limit)
+    }
+
+    fn file<T>(&mut self, result: Result<T, SourceErrorCode>) -> Result<T, SourceErrorCode> {
+        if matches!(result, Err(SourceErrorCode::OverBudget)) {
+            self.limit.get_or_insert(ReadLimit::Bytes);
+        }
+        result
     }
 
     fn take(&mut self, bytes: usize) -> Result<(), SourceErrorCode> {
-        self.bytes_left = self
-            .bytes_left
-            .checked_sub(bytes as u64)
-            .ok_or(SourceErrorCode::OverBudget)?;
+        let left = self.bytes_left.checked_sub(bytes as u64);
+        self.bytes_left = self.file(left.ok_or(SourceErrorCode::OverBudget))?;
         Ok(())
     }
 }
@@ -1730,6 +1775,7 @@ fn list_worktrees(checkout: &Path, budget: &mut Budget) -> Result<Vec<u8>, Sourc
                     .join()
                     .map_err(|_| SourceErrorCode::InventoryFailed)?;
                 if out.len() > INVENTORY_BYTES || budget.take(out.len()).is_err() {
+                    budget.limit.get_or_insert(ReadLimit::Bytes);
                     return Err(SourceErrorCode::InventoryOverBudget);
                 }
                 return if status.success() {
@@ -1792,6 +1838,7 @@ fn inventory(
             continue;
         }
         if roots.len() >= budget.max_roots {
+            budget.limit.get_or_insert(ReadLimit::Worktrees);
             inventory_error = Some(SourceErrorCode::InventoryOverBudget);
             break;
         }
@@ -2026,6 +2073,7 @@ impl PinnedDir {
         &self,
         deadline: Instant,
         entries: &mut usize,
+        limit: &mut Option<ReadLimit>,
     ) -> Result<Vec<Vec<u8>>, SourceErrorCode> {
         let dup = self
             .fd
@@ -2042,6 +2090,7 @@ impl PinnedDir {
         let mut out = Vec::new();
         let result = loop {
             if Instant::now() >= deadline {
+                limit.get_or_insert(ReadLimit::Time);
                 break Err(SourceErrorCode::OverBudget);
             }
             // readdir signals both end-of-directory and failure with NULL;
@@ -2054,6 +2103,7 @@ impl PinnedDir {
             let name = unsafe { CStr::from_ptr((*entry).d_name.as_ptr()) }.to_bytes();
             if name != b"." && name != b".." {
                 let Some(left) = entries.checked_sub(1) else {
+                    limit.get_or_insert(ReadLimit::Entries);
                     break Err(SourceErrorCode::OverBudget);
                 };
                 *entries = left;
@@ -2152,7 +2202,7 @@ fn read_source(
     };
     let mut messages = Vec::new();
     let mailbox_path = root.join(components.iter().collect::<PathBuf>());
-    for name in dir.names(budget.deadline, &mut budget.entries_left)? {
+    for name in budget.names(&dir)? {
         if !name.ends_with(b".json") || name.starts_with(b".") {
             continue;
         }
@@ -2160,7 +2210,7 @@ fn read_source(
             return Err(SourceErrorCode::OverBudget);
         }
         let Some((bytes, meta)) =
-            dir.read_file_meta(OsStr::from_bytes(&name), budget.max_message_bytes)?
+            budget.file(dir.read_file_meta(OsStr::from_bytes(&name), budget.max_message_bytes))?
         else {
             // Listed but gone: the source changed under the read.
             return Err(SourceErrorCode::SourceChanged);
@@ -2193,15 +2243,15 @@ fn read_source(
         Some(sidecars) => {
             // trace:STORY-1843 | ai:claude
             if let Some(handover) = sidecars.child_dir(HANDOVER_DIR)? {
-                for name in handover.names(budget.deadline, &mut budget.entries_left)? {
+                for name in budget.names(&handover)? {
                     if !name.ends_with(b".json") || name.starts_with(b".") {
                         continue;
                     }
                     if budget.expired() {
                         return Err(SourceErrorCode::OverBudget);
                     }
-                    let Some(bytes) =
-                        handover.read_file(OsStr::from_bytes(&name), DELIVERY_FILE_CAP)?
+                    let Some(bytes) = budget
+                        .file(handover.read_file(OsStr::from_bytes(&name), DELIVERY_FILE_CAP))?
                     else {
                         return Err(SourceErrorCode::SourceChanged);
                     };
@@ -2290,6 +2340,7 @@ fn delivery_gates(
     Vec<SeatSidecarIssue>,
     bool,
     Option<SourceErrorCode>,
+    Option<ReadLimit>,
 ) {
     let mut sidecars: BTreeMap<String, Vec<DeliverySidecar>> = BTreeMap::new();
     let mut handovers: HashMap<&str, Vec<&DeliveryRecord>> = HashMap::new();
@@ -2394,6 +2445,7 @@ fn delivery_gates(
             }
         }
     }
+    let retained_limit = budget.limit.take();
     let mut missing_seat_sidecars = Vec::new();
     for id in wanted {
         if (unsighted || seat_addressed.contains_key(id)) && !sidecars.contains_key(id) {
@@ -2478,6 +2530,7 @@ fn delivery_gates(
         missing_seat_sidecars,
         retained_inventory_incomplete,
         retained_open_error,
+        retained_limit,
     )
 }
 
@@ -2551,6 +2604,7 @@ impl RetainedDeliveries {
         budget: &mut Budget,
     ) -> Result<Vec<DeliverySidecar>, SourceErrorCode> {
         if budget.expired() || budget.retained_probes_left == 0 {
+            budget.limit.get_or_insert(ReadLimit::Entries);
             return Err(SourceErrorCode::OverBudget);
         }
         let name = format!("{id}.json");
@@ -2562,11 +2616,12 @@ impl RetainedDeliveries {
             if budget.expired() {
                 return Err(SourceErrorCode::OverBudget);
             }
-            budget.retained_probes_left = budget
-                .retained_probes_left
-                .checked_sub(1)
-                .ok_or(SourceErrorCode::OverBudget)?;
-            let bytes = dir.read_file(OsStr::new(&name), DELIVERY_FILE_CAP)?;
+            budget.retained_probes_left =
+                budget.retained_probes_left.checked_sub(1).ok_or_else(|| {
+                    budget.limit.get_or_insert(ReadLimit::Entries);
+                    SourceErrorCode::OverBudget
+                })?;
+            let bytes = budget.file(dir.read_file(OsStr::new(&name), DELIVERY_FILE_CAP))?;
             let Some(bytes) = bytes else { continue };
             budget.take(bytes.len())?;
             out.push(
@@ -2583,7 +2638,7 @@ fn read_sidecars(
     budget: &mut Budget,
 ) -> Result<Vec<DeliverySidecar>, SourceErrorCode> {
     let mut out = Vec::new();
-    for name in sidecars.names(budget.deadline, &mut budget.entries_left)? {
+    for name in budget.names(sidecars)? {
         let Some(stem) = name
             .strip_suffix(b".json")
             .filter(|_| !name.starts_with(b"."))
@@ -2593,7 +2648,9 @@ fn read_sidecars(
         if budget.expired() {
             return Err(SourceErrorCode::OverBudget);
         }
-        let Some(bytes) = sidecars.read_file(OsStr::from_bytes(&name), DELIVERY_FILE_CAP)? else {
+        let Some(bytes) =
+            budget.file(sidecars.read_file(OsStr::from_bytes(&name), DELIVERY_FILE_CAP))?
+        else {
             return Err(SourceErrorCode::SourceChanged);
         };
         budget.take(bytes.len())?;
@@ -3146,6 +3203,7 @@ fn read_evidence(
                 *unknown = true;
                 if source.is_some() {
                     sources[index].status = SourceStatus::Error(SourceErrorCode::OverBudget);
+                    sources[index].limit.get_or_insert(ReadLimit::Time);
                 }
                 return legacy.unwrap_or(ReadEvidence::Unread);
             }
@@ -3178,6 +3236,8 @@ fn read_evidence(
                     *unknown = true;
                     if source.is_some() {
                         sources[index].status = SourceStatus::Error(*code);
+                        sources[index].limit =
+                            (*code == SourceErrorCode::OverBudget).then_some(ReadLimit::Bytes);
                     }
                     continue;
                 }
@@ -3196,6 +3256,8 @@ fn read_evidence(
                         *unknown = true;
                         if source.is_some() {
                             sources[index].status = SourceStatus::Error(code);
+                            sources[index].limit =
+                                (code == SourceErrorCode::OverBudget).then_some(ReadLimit::Bytes);
                         }
                     }
                 }
@@ -3348,6 +3410,7 @@ struct AnchorEvidence {
     ledgers: HashMap<String, Option<ReceiptLedger>>,
     failed_keys: HashSet<String>,
     error: Option<SourceErrorCode>,
+    limit: Option<ReadLimit>,
 }
 
 impl AnchorEvidence {
@@ -3358,6 +3421,7 @@ impl AnchorEvidence {
             ledgers: HashMap::new(),
             failed_keys: HashSet::new(),
             error: None,
+            limit: None,
         }
     }
 
@@ -3367,10 +3431,12 @@ impl AnchorEvidence {
     fn lookup(&mut self, key: &str, id: &str, budget: &mut Budget) -> Option<(i64, bool)> {
         let common = self.common.as_deref()?;
         if !self.ledgers.contains_key(key) {
+            budget.limit = None;
             let read = if budget.expired() {
                 Err(SourceErrorCode::OverBudget)
             } else {
-                read_ledger_sized(common, key).and_then(|read| {
+                let ledger = budget.file(read_ledger_sized(common, key));
+                ledger.and_then(|read| {
                     // trace:BUG-2892 | ai:codex
                     let len = read.as_ref().map_or(0, |(_, len)| *len);
                     let reserved = self.reserve_left.min(len as u64);
@@ -3379,8 +3445,12 @@ impl AnchorEvidence {
                     Ok(read.map(|(ledger, _)| ledger))
                 })
             };
+            let limit = budget.limit.take();
             let ledger = read.unwrap_or_else(|code| {
                 self.failed_keys.insert(key.to_string());
+                if self.error.is_none() {
+                    self.limit = limit;
+                }
                 self.error.get_or_insert(code);
                 None
             });
