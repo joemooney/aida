@@ -50,7 +50,7 @@ use aida_core::mailbox_logical::{
     SourceStatus,
 };
 use anyhow::{Context, Result};
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::path::{Path, PathBuf};
 use std::time::{Duration, Instant};
 
@@ -217,7 +217,7 @@ impl OwnMail {
                     Some(ReadLimit::Worktrees) => "too many worktrees".into(),
                     None => format!("{code:?}"),
                 };
-                places.push((limit.is_none(), format!("{place} ({reason})")));
+                places.push((limit.is_none(), place, reason));
             };
             for source in &snapshot.sources {
                 if let SourceStatus::Error(code) = source.status {
@@ -248,13 +248,27 @@ impl OwnMail {
             if snapshot.history_truncated {
                 add("older history".into(), over_budget, Some(ReadLimit::Bytes));
             }
-            places.sort_by_key(|(unlimited, _)| *unlimited);
-            let omitted = places.len().saturating_sub(3);
-            let mut names: Vec<_> = places.into_iter().take(3).map(|(_, place)| place).collect();
-            if omitted > 0 {
-                names[2].push_str(&format!(" and {omitted} more"));
+            places.sort_by_key(|(unlimited, _, _)| *unlimited);
+            let (shown, omitted) = places.split_at(places.len().min(3));
+            let mut text = shown
+                .iter()
+                .map(|(_, place, reason)| format!("{place} ({reason})"))
+                .collect::<Vec<_>>()
+                .join(", ");
+            if !omitted.is_empty() {
+                text.push_str(&format!(" and {} more", omitted.len()));
+                let mut seen: HashSet<_> =
+                    shown.iter().map(|(_, _, reason)| reason.as_str()).collect();
+                let reasons: Vec<_> = omitted
+                    .iter()
+                    .map(|(_, _, reason)| reason.as_str())
+                    .filter(|reason| seen.insert(*reason))
+                    .collect();
+                if !reasons.is_empty() {
+                    text.push_str(&format!(" ({})", reasons.join(", ")));
+                }
             }
-            names.join(", ")
+            text
         });
         self.format_partial_note(places.filter(|text| !text.is_empty()))
     }

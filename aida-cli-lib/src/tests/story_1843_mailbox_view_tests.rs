@@ -280,6 +280,7 @@ fn bug2892_inbox_names_bounded_places_without_leaking_to_notice() {
         note.contains("gone\\n") && note.contains("and 2 more"),
         "{note}"
     );
+    assert!(note.contains("and 2 more;"), "{note}");
     assert_eq!(note.lines().count(), 1, "{note}");
     let keys = audience.keys().map(str::to_string).collect::<Vec<_>>();
     let notice = crate::mailbox_cmd::notice_text(&view, &keys, 10);
@@ -289,6 +290,40 @@ fn bug2892_inbox_names_bounded_places_without_leaking_to_notice() {
         assert!(!text.contains("inbox --unread"), "{text}");
     }
     assert!(!note.contains("inbox --unread"), "{note}");
+}
+
+#[test]
+fn bug2892_inbox_names_the_cause_of_an_omitted_place() {
+    let r = mail_repo();
+    for name in ["gone-a", "gone-b"] {
+        let path = r.sib.with_file_name(name);
+        git(
+            &r.main,
+            &["worktree", "add", "--detach", path.to_str().unwrap()],
+        );
+        std::fs::remove_dir_all(path).unwrap();
+    }
+    std::fs::remove_dir_all(&r.sib).unwrap();
+    let mailbox = crate::mailbox_store::canonical_dir(&r.store);
+    std::fs::create_dir_all(&mailbox).unwrap();
+    std::fs::write(mailbox.join("corrupt.json"), "{").unwrap();
+
+    let view = view_from(&r.main, &r.store, &operator());
+    let note = view.inbox_partial_note().unwrap();
+    for name in ["gone-a", "gone-b", "sib"] {
+        let path = r.sib.with_file_name(name);
+        assert!(
+            note.contains(&format!("{} (Worktree", path.display())),
+            "{note}"
+        );
+    }
+    assert!(note.contains("and 1 more (CorruptMessage);"), "{note}");
+    assert_eq!(note.matches("CorruptMessage").count(), 1, "{note}");
+    assert!(!note.contains("canonical store"), "{note}");
+    assert!(
+        note.contains(crate::mail_retention::PRUNE_COMMAND),
+        "{note}"
+    );
 }
 
 /// A non-Git project reads its own local mailbox, typed partial.
