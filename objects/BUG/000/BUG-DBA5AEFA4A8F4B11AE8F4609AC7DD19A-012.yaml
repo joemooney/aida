@@ -19,7 +19,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-07T00:59:59.203914714Z
-modified_at: 2026-12-08T14:26:44.861378259Z
+modified_at: 2026-12-08T15:37:32.065886512Z
 req_type: Bug
 comments:
 - id: 01a24e08-33d4-7a20-88bf-8b671db6c865
@@ -36,6 +36,23 @@ comments:
   created_at: 2026-12-08T14:26:44.861378259Z
   modified_at: 2026-12-08T14:26:44.861378259Z
   session_id: 01a25607-38d6-7332-af63-75fa47d237d3
+  harness_version: 2.1.339 (Claude Code)
+- id: 01a2564d-8b6b-7393-9ac6-84d2a35ca31c
+  author: joe
+  content: |
+    REPORT (product seat, 2026-12-08 08:40 MST): the lane host now runs main's `scripts/aida-autobuild.sh`, and its first two runs were correct.
+
+    Installed at 07:33 between two runs, with the advisor's yes: sha256 53b5b76c8530, mode 755, cron line unchanged. The old script (738c0ef3f083) is kept in `~/salvage/aida-autobuild-20261208.sh` on the lane host. The last run of the old script had just installed 69550f8d770.
+
+    - 08:00: passed over 8b377f7ee22 and 336b6500d47, both with CI still running. Nothing newer was green, so nothing was installed.
+    - 08:30: passed over 4a406eb9dda (CI running) and 8b377f7ee22 (CI failed). Nothing was installed.
+
+    Both answers match GitHub's results. What these two runs do not show yet: the script choosing an older green commit below a newer one that is red or still running, which is the case this bug is about.
+
+    One limit seen at 08:30: the primary checkout there had been fast-forwarded to 8b377f7ee22 at 08:14 (reflog "merge origin/main: Fast-forward"), not by this script. It only goes forward from the checkout's commit, so it looks at nothing older than that. If something else moves the checkout to a commit that turns red, a green commit below it is no longer considered, and the host waits for the next green one above it.
+  created_at: 2026-12-08T15:37:32.065886512Z
+  modified_at: 2026-12-08T15:37:32.065886512Z
+  session_id: 01a2560a-3738-7be2-94ee-f73b5e3faf1b
   harness_version: 2.1.339 (Claude Code)
 history:
 - id: 01a24e08-aa81-7230-ab1c-6fff599c0048
