@@ -15,7 +15,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T04:34:50.446214143Z
-modified_at: 2026-12-08T00:03:56.865443861Z
+modified_at: 2026-12-08T00:15:12.813542991Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:5b6ee406
@@ -437,6 +437,12 @@ comments:
   modified_at: 2026-12-08T00:03:56.865443861Z
   session_id: 01a252be458f
   harness_version: codex-cli 0.167.0
+- id: 01a25301-21ad-7611-8941-41d517ada200
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `landing-read-unavailable` at head `0e14313f0a013f7eceee5fb672b441c2095416aa`.'
+  created_at: 2026-12-08T00:15:12.813538869Z
+  modified_at: 2026-12-08T00:15:12.813538869Z
+  session_id: 01a252be458f
 history:
 - id: 01a2447e-9865-7090-b390-04a207be7c6f
   author: joe
