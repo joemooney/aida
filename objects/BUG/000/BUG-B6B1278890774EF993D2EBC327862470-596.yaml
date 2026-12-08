@@ -8,7 +8,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T23:28:11.640918614Z
-modified_at: 2026-12-07T18:36:21.145579827Z
+modified_at: 2026-12-08T19:31:08.556805180Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:02b956b6
@@ -618,6 +618,13 @@ comments:
   modified_at: 2026-12-07T18:36:14.890475303Z
   session_id: 01a251c9-b665-7161-8ab9-6aeb38b1fc05
   harness_version: 2.1.337 (Claude Code)
+- id: 01a25723-6b6d-7760-b1e3-af2f16e1d1c4
+  author: joe
+  content: 'ADVISOR SIGNOFF 2026-12-08 12:33 MST (BUG-2839 part A, second start): brief-BUG-2839-a2.md, sha256 6c29c43ca468, is signed. It covers the four requirements of the 2026-12-07 11:45 ruling. Decisions: (1) at most 400 changed lines. (2) A valid stamp is free in both byte totals, a malformed one is charged; the limits per file and on entries stay. That an older aida still counts the stamp is an accepted known limit, named in the PR text. (3) The stamp includes the native session ID, and without a matching ID there is no stamp. That Antigravity usually gets none is accepted.'
+  created_at: 2026-12-08T19:31:08.556805180Z
+  modified_at: 2026-12-08T19:31:08.556805180Z
+  session_id: 01a25713-bcbd-7133-ae6f-6c511974a773
+  harness_version: 2.1.339 (Claude Code)
 history:
 - id: 01a24892-de7b-7c52-986e-6e3ae99b116b
   author: joe
