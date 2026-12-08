@@ -23,7 +23,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T21:57:03.193949574Z
-modified_at: 2026-12-08T00:03:22.601010167Z
+modified_at: 2026-12-08T00:04:50.002311950Z
 req_type: Bug
 tags:
 - landing
@@ -61,6 +61,12 @@ comments:
   content: Implementer push dc3e2c35745c declared this spec complete for its scope; Done until it lands.
   created_at: 2026-12-08T00:01:45.378750548Z
   modified_at: 2026-12-08T00:01:45.378750548Z
+  session_id: 01a252c2461e
+- id: 01a252f7-a0d2-7010-8bf7-b1c695c8110c
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `bug-2894-watch-host-registry` at head `dc3e2c35745c47208383ea9dda7927006307368b`.'
+  created_at: 2026-12-08T00:04:50.002308461Z
+  modified_at: 2026-12-08T00:04:50.002308461Z
   session_id: 01a252c2461e
 history:
 - id: 01a2528d-5b2f-7800-bad3-33b3f876e34e
