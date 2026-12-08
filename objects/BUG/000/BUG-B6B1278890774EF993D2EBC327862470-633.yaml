@@ -21,7 +21,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-08T10:52:16.661987613Z
-modified_at: 2026-12-08T19:20:55.517412290Z
+modified_at: 2026-12-08T19:59:16.527421900Z
 req_type: Bug
 tags:
 - coordination
@@ -525,6 +525,25 @@ comments:
   modified_at: 2026-12-08T19:06:51.917482486Z
   session_id: 01a256a0-a452-71d2-a679-c6ef6369bd94
   harness_version: 2.1.339 (Claude Code)
+- id: 01a2573d-2ce9-7f42-8923-0c26876516ac
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: 2ebafd8b8181b9d269ed6fc2ed0c68f029b83ceb
+    The native lane review included the working diff against that integration head and the new untracked Git helper. The merge-base diff against origin/main contains the integration commits already on the signed base. This is a Refs-only slice with independent review assigned to the advisor after publication.
+
+    - Pinned claim and holder checks. The Git lookup and shared TOML decoder in coordination.rs:1843 use the fetched commit and a literal claim path. Missing, non-regular or malformed claims are skipped. Failed Git reads surface errors. The rebound regressions at coordination.rs:2555 and :2560 exercise live holder checks before salvage and before push.
+    - Publication and local sync. coordination.rs:1788 makes one exact, non-forced push and performs local sync only on acceptance. Rejection, competing pushes, lost responses, unpublished commits and dirty post-push sync are covered by coordination.rs:2686–2797. The two existing live-holder tests still require the claim on the bare remote.
+    - Private index and identity. remove_path.rs:13 confines index work to a mode-0700 temporary directory and verifies a single literal deletion. The fixture at :65 checks folder removal, a missing path, public author and committer email, and byte-identical repository index. Git boolean sign configuration is checked before the commit-tree call.
+
+    The cross-reference and format pass checked claim path normalization, raw NUL-delimited Git output and both regular file modes. The multiplicity and race pass checked two claims, multiple local commits, and remote movement after fetch. The authority pass checked both holder classes, the existing vendor-independent store routing/refusal, and the ordinary lock and evidence checks on accepted local sync. The acquisition rollback functions match origin/main byte for byte. I retained the advisor's first-hub acceptance boundary and tested only disposable stores.
+
+    The three temporary mutations independently failed their intended assertions for the committed claim match, the final holder recheck and the remote parent. I restored the reviewed source byte for byte before the final clean positive run. The fast gate passed 48 checks. The guard crate passed 56 tests, the CLI guard and changed-assertion run passed 82, and the private-index plus first-hub routing run passed five.
+  created_at: 2026-12-08T19:59:16.527421900Z
+  modified_at: 2026-12-08T19:59:16.527421900Z
+  session_id: 01a25719c016
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a25549-c7ad-7142-bb63-d65a017963af
   author: joe
