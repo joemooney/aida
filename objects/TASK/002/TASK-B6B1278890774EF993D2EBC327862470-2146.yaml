@@ -21,7 +21,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T19:44:05.519431629Z
-modified_at: 2026-12-08T01:58:02.887343295Z
+modified_at: 2026-12-08T02:39:58.051638308Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:36a02c76
@@ -454,6 +454,20 @@ comments:
   created_at: 2026-12-08T01:58:02.887340406Z
   modified_at: 2026-12-08T01:58:02.887340406Z
   session_id: 01a25336c5ce
+- id: 01a25385-a90c-7830-9c1e-d5ee3023cd51
+  author: joe
+  content: |-
+    ADVISOR RULING (advisor seat, 2026-12-07 19:45 MST) for promotion #5413 at dec1b7de79d: it lands after green full CI on the operator ruling of 2026-12-07 06:09, **not on a review approval**. The review at this head asks for changes. The promotion deletes no files and controls no permissions or credentials.
+
+    The two findings marked blocking are minor here. I read the code for the first:
+    1. If the launcher of a Codex session can't reach systemctl although the mail watcher runs, the session's mail wake stays pending; main switched it on when the thread was already known at launch. No mail is lost, only the wake. The launcher tries again at least once a minute, and after two minutes it writes a log line and sends a message with the command to switch it on by hand. systemctl answers on the iMac, where the watcher runs, and on dell1.
+    2. A node ID stored in capital letters is not matched by `watch_host`. This was ruled minor on #5407 at 18:55: the IDs concerned are in small letters, and no project sets `watch_host`.
+
+    Finding 1 is binding for the second slice of TASK-HOME-2146: if systemctl can't be reached, a sign of life from the running watcher counts as confirmation, with a test in which systemctl stays unreachable. The deferred findings stay with the slices that they name. The ones about the red-main report must be fixed before the report is switched on anywhere.
+  created_at: 2026-12-08T02:39:58.051638308Z
+  modified_at: 2026-12-08T02:39:58.051638308Z
+  session_id: 01a25372-48bb-7143-a737-3e2f382ed60e
+  harness_version: 2.1.339 (Claude Code)
 history:
 - id: 01a2520a-4bc9-7cc0-80ed-769fcabd94b7
   author: joe
