@@ -21,24 +21,36 @@ description: |
   ### finding-hash:821e508b
 
   Deferred follow-up: avoid the forge lookup on a refusal whose source is an existing canonical requirement with a forge-shaped ID. aida-cli-lib/src/findings_gate.rs:2225–2227 fetches metadata before :2243–2255 selects the canonical source, so a slow forge delays a comment that can be entirely local. The 15-second scope at :2135 starts after origin discovery. Main 0f4d5fff49e78 delivers this case locally. The previous head 6bde4aace734 already did the lookup and also selected the wrong destination. Preserve the current under-lock source check while avoiding the lookup when possible.
+
+
+  ## Unlinked findings from PR-5451
+  Reviewed sha: 4a6a197d610b195e48281f7c8ae36a7e74145a1e
+
+  ### finding-hash:2449792b
+
+  TASK-4340: aida-cli-lib/src/gate/dispatch_reviewer_hold.rs:43–46 directs an operator with a locked registered reviewer worktree to run aida worktree dismiss. Dismiss attempts to update the archive ref before removal and then tries the same single-force removal, which refuses the lock (aida-cli-lib/src/worktree_dismiss.rs:132–154). Advise the operator to inspect the lock, unlock if appropriate, and retry the review. Present dismissal separately as an optional cleanup action.
 status: Draft
 priority: Medium
 owner: joe
 feature: Uncategorized
 created_at: 2026-12-08T09:42:39.218543047Z
-modified_at: 2026-12-08T09:42:39.711291696Z
+modified_at: 2026-12-08T11:46:52.733813827Z
 req_type: Task
 tags:
 - carried-finding:PR-5443:531d841d
 - carried-finding:PR-5443:5c9e8ae5
 - carried-finding:PR-5443:821e508b
 - carried-finding:PR-5443:a0d9c7c3
+- carried-finding:PR-5451:2449792b
 - carried-from:PR-5443
+- carried-from:PR-5451
+- finding-hash:2449792b
 - finding-hash:531d841d
 - finding-hash:5c9e8ae5
 - finding-hash:821e508b
 - finding-hash:a0d9c7c3
 - from-review:PR-5443
+- from-review:PR-5451
 - kind:finding-sweep
 history:
 - id: 01a2551a-2d2f-7503-9bd8-b5554ab4ad82
@@ -46,6 +58,11 @@ history:
   timestamp: 2026-12-08T10:01:48.591243047Z
   session_id: 01a25519-350e-79b1-929e-17aa84e4f0cf
   harness_version: 2.1.339 (Claude Code)
+  changes: []
+- id: 01a2557a-65de-7491-b075-aa50fae52747
+  author: joe
+  timestamp: 2026-12-08T11:46:54.558166647Z
+  session_id: 01a25577313e
   changes: []
 filed_at:
   code_sha: 7de4e4e6bc680fcff13cae4506c0ea5ace2a907b
