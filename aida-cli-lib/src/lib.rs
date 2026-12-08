@@ -633,6 +633,7 @@ mod mailbox_action;
 pub mod mailbox_view;
 // trace:TASK-2347 | ai:codex
 mod mail_wake;
+mod mail_wake_watch;
 mod mailbox_wake;
 mod mailbox_wake_run;
 // trace:STORY-1648 | ai:claude — read-only primary-checkout drift probe.
