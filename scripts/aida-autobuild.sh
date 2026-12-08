@@ -200,6 +200,20 @@ log "promotion target: newest green $target (origin/main $(short "$tip"))"
 on_main() {
     git merge-base --is-ancestor "$target" refs/remotes/origin/main
 }
+# Optional memory floor (GiB, 0 = off): check up to 30 times, 20 seconds apart,
+# for that much available memory, then skip. Nothing has been changed yet, so
+# the next run starts again from the same state. trace:TASK-HOME-2163 | ai:claude
+need=${AIDA_AUTOBUILD_MIN_FREE_GB:-0}
+[[ "$need" =~ ^(0|[1-9][0-9]{0,3})$ ]] || fail "AIDA_AUTOBUILD_MIN_FREE_GB must be a whole number of GiB"
+if (( need && !dry )) && [[ "$target" != "$live" ]]; then
+    for (( tries = 30; ; tries-- )); do
+        free=$(awk '/^MemAvailable:/ { print int($2 / 1048576) }' /proc/meminfo) || free=
+        [[ "$free" =~ ^[0-9]+$ ]] || fail "cannot read available memory"
+        (( free < need )) || break
+        (( tries )) || skip "only $free GiB memory available, $need needed to build $target"
+        sleep 20
+    done
+fi
 clean_main || skip "checkout changed while checking CI"
 [[ "$(git rev-parse HEAD)" == "$head" ]] && on_main || skip "HEAD moved or origin/main no longer contains $target"
 
