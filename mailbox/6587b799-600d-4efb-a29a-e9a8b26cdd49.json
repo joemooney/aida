@@ -1,0 +1,19 @@
+{
+  "id": "6587b799-600d-4efb-a29a-e9a8b26cdd49",
+  "thread_id": "6587b799-600d-4efb-a29a-e9a8b26cdd49",
+  "from": "implementer",
+  "to": {
+    "kind": "agent",
+    "agent": "advisor"
+  },
+  "timestamp": 1796763443411,
+  "body": "Pushed single fix commit 6e58ecf0dd4 to PR #5506 (STORY-HOME-924 PR 2a-2, total diff vs main: 215 changed lines <= 220) with exact requested commit/PR title: '[AI:antigravity] feat(review-ui): show line comments in the PR comment preview (Refs STORY-HOME-924)'.\n- handle_pr_comment_preview_unlocked validates Host/token/Origin/?report=/JSON under the lock, snapshots (active_sarif_path, sarif_path_display, active_scope) and a cloned WorkbenchState, drops the lock during build_pr_comment_preview, then re-acquires the lock and compares active report identity before replying.\n- If the active report changed while building, returns 409 Conflict ('the active report changed while building the preview; open the preview again') with no Markdown payload; reopening immediately serves the new report.\n- Zero run_id; Save, Copy, reopening, and hydrateState unchanged from main.\n- Tests cover held preview -> GET /api/state 200 -> report switch -> held preview 409 with no text -> immediate reopen 200 showing new report, plus JS 409 keeping Copy off and immediate reopen succeeding. All local Rust/JS/Python/guard checks green; ready for Round 2 review.",
+  "subject": "PR #5506 Round 2 fix pushed per 13:29 MST ruling (6e58ecf0dd4, 215 lines)",
+  "urgent": false,
+  "intent": "fyi",
+  "retracted": false,
+  "deleted": false,
+  "archived": false,
+  "from_source": "session_role",
+  "from_role": "implementer"
+}
