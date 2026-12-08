@@ -1,0 +1,38 @@
+id: 01a256df-09b6-78d0-bb85-f615d7aca7dd
+spec_id: STORY-b6b1278890774ef993d2ebc327862470-963
+title: 'Review PR-5490: [AI:claude] chore(integration): deletes of Git checkouts are blocked, merges need a readable landing policy [promotion 125] (Refs TASK-4341 TASK-4355 TASK-4358)'
+description: |
+  Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a1d5e4`) for branch `promote/integration-125`.
+
+  - PR: <https://github.com/joemooney/aida/pull/5490>
+  - Branch: `promote/integration-125` → `main`
+
+  ## Slice of (Refs only — not completed by this PR)
+
+  Commit subjects carry `(Refs SPEC-ID)`: this PR is one slice of a spec that a later PR completes. Review this slice against that spec's acceptance criteria.
+
+  - TASK-4341
+  - TASK-4358
+  - TASK-4355
+
+  ## Acceptance
+
+  - Generate a structured review prompt with `aida review prompt --pr 5490` and verify each spec's acceptance criteria.
+  - Approve and merge, or request changes by spec id.
+  - Mark this story `completed` once the PR is merged.
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-08T18:16:27.318632832Z
+modified_at: 2026-12-08T18:16:27.318632832Z
+req_type: Story
+filed_at:
+  code_sha: f9d75f5d0566e992e4a91cc8f341d36f45b30cea
+  branch: integration
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: 89b008afb50
+  vendor: claude
+  session: 01a256d3-1088-7ab0-a504-bd24cd57f94c
+  harness_version: 2.1.339 (Claude Code)
