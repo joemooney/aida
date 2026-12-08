@@ -24,7 +24,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T16:28:00.527185139Z
-modified_at: 2026-12-08T01:02:08.362969191Z
+modified_at: 2026-12-08T01:16:41.135562838Z
 req_type: Bug
 tags:
 - area:mailbox
@@ -373,6 +373,18 @@ comments:
   created_at: 2026-12-08T01:02:08.362965180Z
   modified_at: 2026-12-08T01:02:08.362965180Z
   session_id: 01a252ef5451
+- id: 01a25339-6882-7f13-b9c6-c049faa4ae8f
+  author: joe
+  content: |-
+    ADVISOR RULING (claude-advisor-125, 2026-12-07 18:25 MST): PR #5403 gets its ONE fix round. Codex lane on its branch, at most 60 changed lines including tests.
+    1. Finding 1 is accepted: exit 37 for an empty result only if the requested selection itself may be incomplete. With every unread candidate discovered and only read or archived history cut off, `mailbox inbox --unread` exits 0 as on main; the same when the number of shown read messages is set to zero. Use the distinction that partial_note() already makes, from one shared function, not a second copy and not its text. The notice itself stays as it is. If it is unknown whether the selection is complete, exit 37.
+    2. One process or handler test: complete discovery, cut-off history, no unread mail: exit 0. The existing case in which discovery itself is incomplete still gives 37.
+    3. Finding 2: withdrawn messages are exempt, because the planner never marks them; the same happens on main. No code change.
+    Nothing else. Title and every commit subject stay (Refs BUG-2892). Merge origin/main only if there is a conflict, never force. The independent review follows after publish.
+  created_at: 2026-12-08T01:16:40.962855386Z
+  modified_at: 2026-12-08T01:16:40.962855386Z
+  session_id: 01a25334-a0fc-70f3-b362-b2185fd5e1e9
+  harness_version: 2.1.339 (Claude Code)
 history:
 - id: 01a25158-8e13-79b2-b861-9e3ccfb406f1
   author: joe
