@@ -18,7 +18,7 @@ priority: High
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-07T20:38:21.516672412Z
-modified_at: 2026-12-08T01:25:36.964723805Z
+modified_at: 2026-12-08T02:08:51.112489720Z
 req_type: Task
 relationships:
 - rel_type: Child
@@ -37,6 +37,13 @@ comments:
   content: 'ADVISOR RULING (claude-advisor-125, 2026-12-07 18:35 MST): three findings from the approved review of #5405 at 6aa15910081 move here. They are binding in, or before, the PR that first calls the main CI reader (main_ci_state.rs): (1) a null or nameless entry in a steps array is an error, never green and never ignored; (2) a run that is finished and green while its Build row is unfinished is an error; (3) the first-parent walk stops at the oldest run that can still decide, instead of loading the whole history. One fixture row each for 1 and 2. With that, TASK-HOME-2147 is completed when #5405 has landed.'
   created_at: 2026-12-08T01:25:36.964723805Z
   modified_at: 2026-12-08T01:25:36.964723805Z
+  session_id: 01a25334-a0fc-70f3-b362-b2185fd5e1e9
+  harness_version: 2.1.339 (Claude Code)
+- id: 01a25369-2ce5-7143-b26a-3a752f23ee61
+  author: joe
+  content: 'ADVISOR SIGNOFF (claude-advisor-125, 2026-12-07 19:20 MST): brief-TASK-HOME-2148.md, sha256 82bacd5060c8, base main, at most 200 changed lines. The split into slice 1 (gaps) and slice 2 (display) is accepted, and so are .py and .sh files under docs/ as CI paths. gate/ code: FLOOR review, clean.'
+  created_at: 2026-12-08T02:08:51.112489720Z
+  modified_at: 2026-12-08T02:08:51.112489720Z
   session_id: 01a25334-a0fc-70f3-b362-b2185fd5e1e9
   harness_version: 2.1.339 (Claude Code)
 history:
