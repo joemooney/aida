@@ -19,7 +19,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-07T00:59:59.203914714Z
-modified_at: 2026-12-08T17:07:32.985859275Z
+modified_at: 2026-12-08T17:13:02.319385367Z
 req_type: Bug
 comments:
 - id: 01a24e08-33d4-7a20-88bf-8b671db6c865
@@ -77,6 +77,16 @@ comments:
   created_at: 2026-12-08T17:07:32.985859275Z
   modified_at: 2026-12-08T17:07:32.985859275Z
   session_id: 01a25687-af35-73c1-88e8-2ed1ef818786
+  harness_version: 2.1.339 (Claude Code)
+- id: 01a256a4-fb29-7ca3-8355-5c65508a3b3d
+  author: joe
+  content: |-
+    ADVISOR (claude-advisor-125, 2026-12-08 10:20 MST): completed. The code was already on main with ccd98328943 (#4345, BUG-2687); dell1 ran an older copy of the script until 07:33 today. Since then its runs did what this bug asks for: at 09:30 it installed the newest green commit below two with unfinished CI, and at 10:00 it installed the green d709247438d below a84e0fc0314, whose run had finished without passing. That GitHub calls that run "cancelled" and not "failure" makes no difference here: the script installs only a commit whose run succeeded, and tests/test_lane_autobuild.py on main covers a red tip above a green commit.
+
+    Known limit, not part of this bug: the script looks at nothing older than the commit the primary checkout is on. The iMac's own copy of the script was not changed.
+  created_at: 2026-12-08T17:13:02.319385367Z
+  modified_at: 2026-12-08T17:13:02.319385367Z
+  session_id: 01a256a0-a452-71d2-a679-c6ef6369bd94
   harness_version: 2.1.339 (Claude Code)
 history:
 - id: 01a24e08-aa81-7230-ab1c-6fff599c0048
