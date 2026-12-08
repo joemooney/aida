@@ -1158,6 +1158,7 @@ fn bug2892_receipt_reserve_with_shared_budget_fallback() {
     let snapshot = |limits| logical_snapshot(&ctx, &audience, &Query::Inbox, &limits);
     let exhausted = snapshot(limits);
     assert_eq!(exhausted.anchor_error, Some(SourceErrorCode::OverBudget));
+    assert_eq!(exhausted.anchor_limit, Some(ReadLimit::Bytes));
     assert!(exhausted.unread_ids().is_empty());
     limits.receipt_reserve_bytes = ledger_bytes;
     let reserved = snapshot(limits);
@@ -1194,14 +1195,17 @@ fn bug2892_mailbox_and_retained_entry_limits_are_independent() {
     let partial = snapshot(limits);
     assert_eq!(partial.retained_open_error, None);
     let expected = SourceStatus::Error(SourceErrorCode::OverBudget);
-    assert_eq!(partial.sources.last().unwrap().status, expected);
+    let canonical = partial.sources.last().unwrap();
+    assert_eq!(canonical.status, expected);
+    assert_eq!(canonical.limit, Some(ReadLimit::Entries));
     limits.max_entries = 4;
     limits.max_retained_entries = Some(2);
     let partial = snapshot(limits);
     let over_budget = Some(SourceErrorCode::OverBudget);
     assert_eq!(partial.retained_open_error, over_budget);
-    let expected = SourceStatus::Observed { messages: 2 };
-    assert_eq!(partial.sources.last().unwrap().status, expected);
+    assert_eq!(partial.retained_limit, Some(ReadLimit::Entries));
+    let observed = SourceStatus::Observed { messages: 2 };
+    assert_eq!(partial.sources.last().unwrap().status, observed);
     assert!(!partial.ack_eligible());
     limits.max_retained_entries = Some(3);
     let mut budget = Budget::new(&limits);
@@ -1218,8 +1222,42 @@ fn bug2892_mailbox_and_retained_entry_limits_are_independent() {
     let shared = logical_snapshot(&ctx, &me, &Query::Inbox, &limits);
     assert_eq!(shared.retained_open_error, over_budget);
     assert_eq!(shared.unread_ids(), ["direct"]);
+    put_canonical(
+        &r.store,
+        &serde_json::json!({"id": "store-one", "body": "x".repeat(512)}),
+    );
+    (limits.max_retained_entries, limits.max_message_bytes) = (Some(2), 256);
+    let mixed = snapshot(limits);
+    assert_eq!(mixed.retained_limit, Some(ReadLimit::Entries));
+    let canonical = mixed.sources.last().unwrap();
+    assert_eq!(canonical.limit, Some(ReadLimit::Bytes));
+    assert_eq!(canonical.status, expected);
     limits.max_roots = 3;
-    assert!(snapshot(limits).inventory_error.is_some());
+    let root_cap = snapshot(limits);
+    let inventory_budget = Some(SourceErrorCode::InventoryOverBudget);
+    assert_eq!(root_cap.inventory_error, inventory_budget);
+    assert_eq!(root_cap.inventory_limit, Some(ReadLimit::Worktrees));
+    limits.deadline = Instant::now();
+    let expired = snapshot(limits);
+    assert_eq!(expired.inventory_error, root_cap.inventory_error);
+    assert_eq!(expired.inventory_limit, Some(ReadLimit::Time));
+}
+
+#[test]
+fn bug2892_history_distinguishes_archived_from_acknowledged() {
+    let r = repo();
+    let ctx = MailboxContext::resolve(&r.main, Some(&r.store)).unwrap();
+    let mut limits = ReadLimits::explicit_read();
+    limits.max_total_bytes = 0;
+    let snapshot = || logical_snapshot(&ctx, &advisor(), &Query::Inbox, &limits);
+    let mut archived = message("archived", "t", "advisor", 1);
+    archived["archived"] = true.into();
+    put(&r.main, &archived);
+    let cut = snapshot();
+    assert!(cut.history_truncated && !cut.non_archived_history_truncated);
+    put(&r.main, &message("read", "t", "advisor", 2));
+    receipt(&r.main, "advisor", "read", 3);
+    assert!(snapshot().non_archived_history_truncated);
 }
 
 // trace:TASK-3851 | ai:codex

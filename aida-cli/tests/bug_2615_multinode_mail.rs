@@ -127,7 +127,11 @@ fn bug2892_partial_inbox_process_exit() {
     let oversized = canonical.join("oversized.json");
     let make_partial = || std::fs::write(&oversized, vec![0; 1024 * 1024 + 1]).unwrap();
     make_partial();
-    inbox(&[], 37, &["nothing shown", "mail view partial"]);
+    inbox(
+        &[],
+        37,
+        &["nothing shown", "canonical store (too many bytes)"],
+    );
     inbox(&["--peek"], 0, &["nothing shown"]);
     inbox(&["--archived"], 0, &["nothing shown"]);
     let local = fx.root.join(".aida/mailbox");
@@ -249,7 +253,7 @@ fn bug2892_empty_unread_with_truncated_history() {
         let path = local.join(format!("history-{id}.json"));
         std::fs::write(path, message.to_string()).unwrap();
     }
-    for flags in [&["--unread"][..], &["--recent-read-tail", "0"][..]] {
+    for flags in [&[][..], &["--unread"][..], &["--recent-read-tail", "0"][..]] {
         let mut cmd = Command::new(env!("CARGO_BIN_EXE_aida"));
         fx.env(&mut cmd);
         cmd.env("AIDA_USER", "reader").args(["mailbox", "inbox"]);
