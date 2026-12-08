@@ -18,7 +18,9 @@ created_at: 2026-12-08T05:19:17.686513391Z
 modified_at: 2026-12-08T11:59:44.936848553Z
 req_type: Task
 tags:
+- deferred-comment:finding-hash:09069498
 - deferred-comment:finding-hash:1dbd41a7
+- deferred-comment:finding-hash:496397cc
 - deferred-comment:finding-hash:6cb26b9f
 - deferred-comment:finding-hash:ee1c9540
 relationships:
@@ -263,6 +265,30 @@ comments:
   created_at: 2026-12-08T11:59:44.936841926Z
   modified_at: 2026-12-08T11:59:44.936841926Z
   session_id: 01a2555dd429
+- id: 01a25588-9e84-7320-8e4b-d6bf4987e5bb
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:09069498
+
+    from-review:PR-5454
+    Reviewed sha: 14d2b32d6548b48ae6113553e554b8e426be2791
+
+    Deferred follow-up under the configured class policy. The PR explicitly promises that for a valid report followed by signal death, the loop will “Warn once with the skipped spec ID.” Have the child report B, keep running with default SIGTERM, and send SIGTERM only to the loop PID. The wait loop at aida-cli-lib/src/launch_sequence.rs:97–107 marks interrupted and forwards SIGTERM. The report parses as B, but :121–123 returns before the new warning at :124–127. The status and successor suppression are correct, while the promised line naming B is absent. Trusted main b55d9d2f61b0ac72aca4d0c283eda801be7cc494 also returned silently on interruption. Apply the warning before the generic interrupted return and cover the forwarded signal case.
+  created_at: 2026-12-08T12:02:26.564854091Z
+  modified_at: 2026-12-08T12:02:26.564854091Z
+  session_id: 01a2558666d9
+- id: 01a25588-9f00-7aa0-bfa3-b1dc7d1547d4
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:496397cc
+
+    from-review:PR-5454
+    Reviewed sha: 14d2b32d6548b48ae6113553e554b8e426be2791
+
+    Deferred follow-up under the configured class policy. The count at aida-cli-lib/src/launch_sequence.rs:360–368 observes Python handler calls. Two standard SIGINT deliveries can coalesce while pending before the handler runs, so this assertion can pass with terminal forwarding incorrectly enabled. The author's reported mutation failure demonstrates one schedule. Trusted main b55d9d2f61b0ac72aca4d0c283eda801be7cc494 does not depend on a SIGINT origin classifier. Add deterministic coverage that distinguishes the pty-delivered kernel signal from a user-generated forward.
+  created_at: 2026-12-08T12:02:26.688089306Z
+  modified_at: 2026-12-08T12:02:26.688089306Z
+  session_id: 01a2558666d9
 history:
 - id: 01a25418-6bfc-7ba3-bcae-f3eb048ad39f
   author: joe
