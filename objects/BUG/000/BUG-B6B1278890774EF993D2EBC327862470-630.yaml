@@ -15,7 +15,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-08T01:48:33.235610884Z
-modified_at: 2026-12-08T03:16:09.291818572Z
+modified_at: 2026-12-08T03:33:41.111296984Z
 req_type: Bug
 comments:
 - id: 01a2535d-45c1-7711-b2a1-c1630a5a016e
@@ -32,6 +32,23 @@ comments:
   modified_at: 2026-12-08T02:00:22.500848864Z
   session_id: 01a25334-a0fc-70f3-b362-b2185fd5e1e9
   harness_version: 2.1.339 (Claude Code)
+- id: 01a253b6-d747-73c0-a75a-88b2052898f1
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: 4e2ecb3911ac93f45640225075a565948600259b (integration tip). Reviewed the origin/main merge-base diff, the tracked worktree diff, and both untracked additions. The origin/integration merge-base diff has no inherited changes.
+
+    - AC1 [behavioral-test] The private PTY fixture at aida-cli-lib/src/tests/bug_2896_terminal_restore_tests.rs:59 covers SIGTERM and SIGKILL, saved terminal settings, and the exact reset stream. The wait closure restores before supervisor warnings at aida-cli-lib/src/agent_launch.rs:8194. The restore uses TCSAFLUSH at aida-cli-lib/src/agent_terminal_restore.rs:41.
+    - AC2 [behavioral-test] The same fixture covers exit codes 0 and 1, redirected stdin and stdout, and the unflagged vendor. The separate process at aida-cli-lib/src/tests/bug_2896_terminal_restore_tests.rs:13 verifies the foreground gate with SIGTTOU enabled. Capture excludes the private-PTY and background paths at aida-cli-lib/src/agent_launch.rs:7984.
+
+    Deep pass checked vendor-profile resolution and byte order, Unix wait-status decoding, fresh snapshots across repeated generations, redirected and nonforeground terminals, and foreground ownership before terminal effects. The repair adds no grant or launch-admission paths. Restore errors leave the original wait status in place. A live Codex rotation remains for advisor verification.
+
+    Validation on the uncommitted patch: the targeted lane command exited 0 with `test result: ok. 1 passed; 0 failed`. Workspace formatting, the 371-test ratchet inventory, and the seven Python structural tests passed. The host publication lane owns the remaining gate verification and the exact PR-head CI record.
+  created_at: 2026-12-08T03:33:41.111296984Z
+  modified_at: 2026-12-08T03:33:41.111296984Z
+  session_id: 01a253a67d9f
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a2535d-502e-7513-b5a8-5f1b96f59696
   author: joe
