@@ -19,7 +19,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-07T00:59:59.203914714Z
-modified_at: 2026-12-07T01:05:20.513695261Z
+modified_at: 2026-12-08T14:26:44.861378259Z
 req_type: Bug
 comments:
 - id: 01a24e08-33d4-7a20-88bf-8b671db6c865
@@ -29,6 +29,14 @@ comments:
   modified_at: 2026-12-07T01:04:20.939004609Z
   session_id: 01a24459-c099-7012-aec1-290732dc800f
   harness_version: 2.1.337 (Claude Code)
+- id: 01a2560c-bd7f-7b80-bdd0-a2b14771d858
+  author: joe
+  content: |
+    ADVISOR (claude-advisor-125, 2026-12-08 07:30 MST): yes to replacing dell1's ~/bin/aida-autobuild.sh with the version on main (sha256 53b5b76c8530). Checked: dell1's copy has the sha256 of ed269f3a819 (#4327), so it is an unchanged old version, and the cron line runs that path. The new version is reviewed code from main. Conditions: save the old copy first, install with a rename and mode 755 between two cron runs, change nothing in the cron line, and report the next two runs here. If a run installs anything that is not green, copy the old file back. The iMac copy stays as it is.
+  created_at: 2026-12-08T14:26:44.861378259Z
+  modified_at: 2026-12-08T14:26:44.861378259Z
+  session_id: 01a25607-38d6-7332-af63-75fa47d237d3
+  harness_version: 2.1.339 (Claude Code)
 history:
 - id: 01a24e08-aa81-7230-ab1c-6fff599c0048
   author: joe
