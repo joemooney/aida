@@ -22,14 +22,16 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T21:57:48.006192240Z
-modified_at: 2026-12-08T20:24:00.270408355Z
+modified_at: 2026-12-08T20:47:48.061089331Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:041bb06d
+- deferred-comment:finding-hash:266f0e8c
 - deferred-comment:finding-hash:52a87f19
 - deferred-comment:finding-hash:76a1948e
 - deferred-comment:finding-hash:811194d0
 - deferred-comment:finding-hash:92b743e1
+- deferred-comment:finding-hash:942c92b7
 - deferred-comment:finding-hash:95dc50b4
 - deferred-comment:finding-hash:dc3c6af0
 - deferred-comment:finding-hash:f73bd181
@@ -637,6 +639,30 @@ comments:
   modified_at: 2026-12-08T20:24:00.270408355Z
   session_id: 01a25713-bcbd-7133-ae6f-6c511974a773
   harness_version: 2.1.339 (Claude Code)
+- id: 01a25769-98cd-7600-8613-b3793ca140f4
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:942c92b7
+
+    from-review:PR-5508
+    Reviewed sha: 583313de1d995982c210a62cef45268962ef1a7b
+
+    Deferred follow-up for TASK-4341 ac46e998 and the PR claim “Every other checkout in a build folder is still protected.” At aida-core/templates/hooks/aida-git-guardrails.sh:662–667, a real checkout at /srv/out/dep-prefix/src/dep is exempt as soon as a sibling dep-stamp directory exists. For example, CMake supports using an existing nonempty SOURCE_DIR without a Git download step and creates a stamp directory for that arrangement too. From another checkout, recursive deletion of /srv/out should be refused if that source checkout contains independent work. The new predicate skips it during the scan and allows the delete. Integration merge base 7e529fa4a2aa60421157b131fbb208bc57cc83ad refuses, while trusted main 297174106cedf495760e300e2ebd725a2da2316e also allows it. Require a Git-specific ExternalProject artifact that ties the stamp to the source checkout and cover a plain checkout beside a stamp directory. Update the matching docs if the exception remains heuristic. https://cmake.org/cmake/help/v3.31/module/ExternalProject.html#directory-options
+  created_at: 2026-12-08T20:47:47.917015587Z
+  modified_at: 2026-12-08T20:47:47.917015587Z
+  session_id: 01a25766e53b
+- id: 01a25769-995d-75e2-90f9-53f192969c64
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:266f0e8c
+
+    from-review:PR-5508
+    Reviewed sha: 583313de1d995982c210a62cef45268962ef1a7b
+
+    Deferred test follow-up for TASK-4341 ac956cd2. The CMake fixture at tests/test_git_guardrails_parse.sh:342–353 supplies the exempt clone itself as cwd for its protected case. That tests the current-project override but would still pass if the main-checkout override stopped protecting CMake clones. Before this change ordinary checkout discovery also recognized that clone. Add a real-hook refusal case with cwd at an external linked worktree of the exempt clone and the clone's main checkout inside the build tree being considered for deletion.
+  created_at: 2026-12-08T20:47:48.061085184Z
+  modified_at: 2026-12-08T20:47:48.061085184Z
+  session_id: 01a25766e53b
 history:
 - id: 01a24d6f-0e87-7060-b4e7-b931275ce50f
   author: joe
