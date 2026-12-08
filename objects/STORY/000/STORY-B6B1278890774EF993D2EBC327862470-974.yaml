@@ -1,0 +1,36 @@
+id: 01a2578e-6262-7d91-951c-ba51cbccc844
+spec_id: STORY-b6b1278890774ef993d2ebc327862470-974
+title: 'Review PR-5510: [AI:claude] chore(integration): agents can''t delete a Git checkout by its full path [promotion 127b] (Refs TASK-4341)'
+description: |
+  Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a1d5e4`) for branch `promote/integration-127b`.
+
+  - PR: <https://github.com/joemooney/aida/pull/5510>
+  - Branch: `promote/integration-127b` → `main`
+
+  ## Slice of (Refs only — not completed by this PR)
+
+  Commit subjects carry `(Refs SPEC-ID)`: this PR is one slice of a spec that a later PR completes. Review this slice against that spec's acceptance criteria.
+
+  - TASK-4341
+
+  ## Acceptance
+
+  - Generate a structured review prompt with `aida review prompt --pr 5510` and verify each spec's acceptance criteria.
+  - Approve and merge, or request changes by spec id.
+  - Mark this story `completed` once the PR is merged.
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-08T21:27:58.818644524Z
+modified_at: 2026-12-08T21:27:58.818644524Z
+req_type: Story
+filed_at:
+  code_sha: eb75f464540c7a2db0f94d40f3d462af624a3d39
+  branch: integration
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: 9e15aa8b27e
+  vendor: claude
+  session: 01a25786-5627-7cb0-ad9d-58f5c95f4d48
+  harness_version: 2.1.339 (Claude Code)
