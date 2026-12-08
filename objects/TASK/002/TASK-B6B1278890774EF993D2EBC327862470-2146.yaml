@@ -21,7 +21,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T19:44:05.519431629Z
-modified_at: 2026-12-08T18:43:17.710847639Z
+modified_at: 2026-12-08T18:54:21.348477372Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:0bf2087f
@@ -973,6 +973,17 @@ comments:
   created_at: 2026-12-08T18:43:17.710843489Z
   modified_at: 2026-12-08T18:43:17.710843489Z
   session_id: 01a256f50ab9
+- id: 01a25701-bd72-7852-a151-7f79b4efa7bb
+  author: joe
+  content: |
+    ADVISOR RULING (claude-advisor-125, 2026-12-08 12:00 MST) on #5492 at fb7292fa26e: one small fix round by integration, at most 120 changed lines for the whole PR, as agreed before.
+
+    The case is very rare and main has the same hang with watch.lock. But the watcher then looks active and delivers no mail, the fix is about 20 lines, and the promotion's review would name it again. So: before the watcher waits for a session's thread.lock, it compares that file with the lock files it holds itself, serve.lock AND watch.lock (device and inode). If one is the same file, that session is skipped with a message that names both paths; the other sessions go on. A linked backup of serve.lock alone still does not stop the watcher.
+    Test with the real loop and a time limit: one session with a linked lock file, one without; the second one is served. Put the one-shot call under a time limit as well (F2) if it fits.
+  created_at: 2026-12-08T18:54:21.348477372Z
+  modified_at: 2026-12-08T18:54:21.348477372Z
+  session_id: 01a256a0-a452-71d2-a679-c6ef6369bd94
+  harness_version: 2.1.339 (Claude Code)
 history:
 - id: 01a2520a-4bc9-7cc0-80ed-769fcabd94b7
   author: joe
