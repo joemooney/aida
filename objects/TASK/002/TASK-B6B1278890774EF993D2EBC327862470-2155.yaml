@@ -12,12 +12,12 @@ description: |
   - AC2: after the step the signal takes the effect and gives the exit status it has today.
   - AC3: a step that hangs is ended within a fixed time after the first signal, and none of its processes stays behind.
   - AC4: without a signal nothing changes.
-status: NeedsAttention
+status: Approved
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-08T11:09:07.181395371Z
-modified_at: 2026-12-08T13:23:48.259054149Z
+modified_at: 2026-12-08T13:23:51.550210714Z
 req_type: Task
 relationships:
 - rel_type: Child
@@ -79,6 +79,13 @@ comments:
   modified_at: 2026-12-08T13:23:48.259054149Z
   session_id: 01a2557f-3c07-7443-ba2d-4ab7161c0eb3
   harness_version: 2.1.339 (Claude Code)
+- id: 01a255d3-287e-7e62-a0d0-deffed085cd6
+  author: joe
+  content: 'Returned from NeedsAttention to Approved via `aida edit --status`. It was punted on: blocked-dependency: The required shutdown audit found a TERM-only command stop on the foreground native post-exit pending-merge path. seat_clone::commit_pending calls lane_job::check_repair_tree, whose cache-enabled job runs SCCACHE_JOB_SCRIPT. Startup failure and failed --stop-server each call plain kill on the foreground sccache server and then wait, without a local SIGKILL fallback. The outer lane timeout is separate. Bubblewrap preserved a blocked SIGTERM in a probe, and a fixture running the exact wrapper confirmed that failed --stop-server leaves SIGTERM pending and the shell waiting. The brief explicitly requires stopping on this finding. No source changed and nothing was published.. No triage reason was given.'
+  created_at: 2026-12-08T13:23:51.550206424Z
+  modified_at: 2026-12-08T13:23:51.550206424Z
+  session_id: 01a2557f-3c07-7443-ba2d-4ab7161c0eb3
+  harness_version: 2.1.339 (Claude Code)
 history:
 - id: 01a25558-b6d6-78a2-9b71-d67f695481b5
   author: joe
@@ -117,6 +124,15 @@ history:
   - field_name: status
     old_value: InProgress
     new_value: NeedsAttention
+- id: 01a255d3-287e-7e62-a0d0-dee17e1e16fc
+  author: joe
+  timestamp: 2026-12-08T13:23:51.550180582Z
+  session_id: 01a2557f-3c07-7443-ba2d-4ab7161c0eb3
+  harness_version: 2.1.339 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: NeedsAttention
+    new_value: Approved
 filed_at:
   code_sha: e24018d0d2afdabd39f4478d83a6d42b0d48d16e
   branch: integration
@@ -126,9 +142,3 @@ filed_at:
   vendor: claude
   session: 01a25552-a9aa-7122-84a1-716473fdb176
   harness_version: 2.1.339 (Claude Code)
-attention_reason:
-  category: blocked-dependency
-  detail: The required shutdown audit found a TERM-only command stop on the foreground native post-exit pending-merge path. seat_clone::commit_pending calls lane_job::check_repair_tree, whose cache-enabled job runs SCCACHE_JOB_SCRIPT. Startup failure and failed --stop-server each call plain kill on the foreground sccache server and then wait, without a local SIGKILL fallback. The outer lane timeout is separate. Bubblewrap preserved a blocked SIGTERM in a probe, and a fixture running the exact wrapper confirmed that failed --stop-server leaves SIGTERM pending and the shell waiting. The brief explicitly requires stopping on this finding. No source changed and nothing was published.
-  lean: Resolve both sccache shutdown branches in an approved prerequisite, then resume TASK-4363.
-  raised_by: implementer
-  raised_at: 2026-12-08T13:10:09.528680150Z
