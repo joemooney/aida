@@ -15,8 +15,14 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-08T01:51:45.562137361Z
-modified_at: 2026-12-08T04:43:51.713415766Z
+modified_at: 2026-12-08T04:50:26.440968265Z
 req_type: Task
+tags:
+- deferred-comment:finding-hash:08b094e4
+- deferred-comment:finding-hash:0fea7131
+- deferred-comment:finding-hash:b454f826
+- deferred-comment:finding-hash:c1120c74
+- deferred-comment:finding-hash:d3441e8c
 relationships:
 - rel_type: Child
   target_id: 01a250ba-e9e9-7280-825d-ffed0dfc188d
@@ -68,6 +74,66 @@ comments:
   created_at: 2026-12-08T04:43:51.713410980Z
   modified_at: 2026-12-08T04:43:51.713410980Z
   session_id: 01a253a175cb
+- id: 01a253fd-18f5-7c61-a64f-9206da812f8c
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:b454f826
+
+    from-review:PR-5421
+    Reviewed sha: a7b1974447f13f0038f8a26d0443c46151b0c4b8
+
+    TASK-4354 AC1, “Without a reported spec, the exit code or the ending signal of the launch reaches the shell as today.” At aida-cli-lib/src/launch_sequence.rs:123–128, if a no-report launcher terminates itself with SIGRTMIN, signal-hook 0.3.18 has no real-time signals in its default-handler table and returns EINVAL. The wrapper then exits normally with 128 + SIGRTMIN. A shell may display the same numeric code, but its wait status indicates a normal exit rather than termination by SIGRTMIN. Main 7031031ceb1f has no outer status conversion and a directly waited launch preserves the signal. Preserve the actual Linux terminating signal and extend the subprocess fixture to inspect the wait result. The current fixture covers SIGTERM and SIGKILL.
+  created_at: 2026-12-08T04:50:25.653143432Z
+  modified_at: 2026-12-08T04:50:25.653143432Z
+  session_id: 01a253f99b01
+- id: 01a253fd-19d6-71c3-a2d1-7551ceae0a5b
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:c1120c74
+
+    from-review:PR-5421
+    Reviewed sha: a7b1974447f13f0038f8a26d0443c46151b0c4b8
+
+    TASK-4354 AC2, “After Ctrl-C, SIGTERM or a closed terminal, the loop waits for the running launch and starts no other one.” When A has reported B and exited, deliver terminal Ctrl-C after the zero-time pending check at aida-cli-lib/src/launch_sequence.rs:53 but before spawn_next forks at line 56. SIGINT becomes pending in the loop and the forked child does not inherit pending signals. B starts, and the loop subsequently consumes SIGINT without forwarding it at lines 35–37 and 63–68. The fixture sends Ctrl-C only after A emits READY and misses the handoff window. Main 7031031ceb1f has no successor launch. Cover this boundary with a controlled signal injection and ensure B cannot enter its launch path after cancellation has arrived.
+  created_at: 2026-12-08T04:50:25.878097537Z
+  modified_at: 2026-12-08T04:50:25.878097537Z
+  session_id: 01a253f99b01
+- id: 01a253fd-1a81-74e2-9628-950dd793aa61
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:08b094e4
+
+    from-review:PR-5421
+    Reviewed sha: a7b1974447f13f0038f8a26d0443c46151b0c4b8
+
+    TASK-4354 AC1, “Without a reported spec, the exit code or the ending signal of the launch reaches the shell as today.” With RLIMIT_NOFILE set to 128 and a no-report launcher that would exit 42, the pipe can be created on low descriptors but dup2(writer, 198) fails with EBADF at aida-cli-lib/src/launch/parent.rs:42. The launch never execs and the loop returns a spawn error. Main 7031031ceb1f has no requirement for descriptor 198. An existing inherited descriptor 198 would also be overwritten by this duplication. Pass an available descriptor to the launcher and exercise the no-report exit with a low limit.
+  created_at: 2026-12-08T04:50:26.049926117Z
+  modified_at: 2026-12-08T04:50:26.049926117Z
+  session_id: 01a253f99b01
+- id: 01a253fd-1b54-7041-b98b-da0d5912e4f4
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:d3441e8c
+
+    from-review:PR-5421
+    Reviewed sha: a7b1974447f13f0038f8a26d0443c46151b0c4b8
+
+    At aida-cli-lib/src/launch_sequence.rs:34–37 and :63–68, one userspace process-group SIGTERM or SIGHUP can reach the launch twice. The launch receives the original group delivery, while the loop treats the same siginfo as PID-only and sends a second signal directly. If the launch handles the first signal before the loop is scheduled, the second can rerun its handler or interrupt cleanup after the handler restores the default action. The group-HUP fixture ignores further signals immediately and the SIGTERM fixture sends only to the loop PID. Test handler delivery counts and define a forwarding policy that accounts for an already delivered group signal. Main 7031031ceb1f has no outer forwarder.
+  created_at: 2026-12-08T04:50:26.260279249Z
+  modified_at: 2026-12-08T04:50:26.260279249Z
+  session_id: 01a253f99b01
+- id: 01a253fd-1c08-7d50-941d-1e6a80130c57
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:0fea7131
+
+    from-review:PR-5421
+    Reviewed sha: a7b1974447f13f0038f8a26d0443c46151b0c4b8
+
+    At aida-cli-lib/src/launch/parent.rs:39–41, the child changes inherited SIG_IGN for SIGHUP, SIGINT and SIGTERM to SIG_DFL before exec. For example, a foreground launch invoked under nohup inherits ignored SIGHUP in the current direct path at main 7031031ceb1f. The wrapped child instead dies on a direct HUP even with no next-spec request. Preserve inherited ignored dispositions unless the launch contract explicitly changes them, and exercise an ignored-HUP no-report fixture.
+  created_at: 2026-12-08T04:50:26.440963850Z
+  modified_at: 2026-12-08T04:50:26.440963850Z
+  session_id: 01a253f99b01
 history:
 - id: 01a2535a-f2e0-7843-a821-abb66fe547ad
   author: joe
