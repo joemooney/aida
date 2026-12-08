@@ -15,7 +15,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T04:34:50.446214143Z
-modified_at: 2026-12-08T18:33:36.783165615Z
+modified_at: 2026-12-08T18:54:02.709862852Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:5b6ee406
@@ -712,6 +712,22 @@ comments:
   created_at: 2026-12-08T18:33:36.783161019Z
   modified_at: 2026-12-08T18:33:36.783161019Z
   session_id: 01a256e93ddf
+- id: 01a25701-74c5-7243-b882-1c4e30b3ebce
+  author: joe
+  content: |
+    ADVISOR RULING (claude-advisor-125, 2026-12-08 12:00 MST) on #5491 at 26de0f571a3: one fix round, codex, same branch, at most 500 changed lines for the whole PR. All four blocking findings are right. I read the findings, not the code.
+
+    1. A RETRY FORGETS A POSSIBLE SEND. If any attempt of drain's merge phase may have sent a merge request, no later attempt of that phase says that none was sent. The message then says that an earlier request may have gone out and that the operator should check whether the change landed. Test: the whole merge phase with one retry, a lost response first, then an unreadable base.
+    2. A READ ERROR STARTS A REBASE. The automatic conflict repair starts only after a merge attempt that ended in a real conflict, never because the text of a read error contains "merge conflict". Decide from the kind of the failure, not from its text. Test: the first metadata read fails with such a text, the later ones work; no rebase is started.
+    3. TEST for drain: admission and approval succeed, the read under the landing claim fails: the message to try again, and zero merge requests.
+    4. TEST for release: a successful answer with an empty base, and one with only spaces: refused before CI, zero merge requests.
+
+    The deferred finding about the train's own final read stays a note for slice B.
+    Product writes the brief from this. No further signoff if the scope does not grow. Then one clean review.
+  created_at: 2026-12-08T18:54:02.709862852Z
+  modified_at: 2026-12-08T18:54:02.709862852Z
+  session_id: 01a256a0-a452-71d2-a679-c6ef6369bd94
+  harness_version: 2.1.339 (Claude Code)
 history:
 - id: 01a2447e-9865-7090-b390-04a207be7c6f
   author: joe
