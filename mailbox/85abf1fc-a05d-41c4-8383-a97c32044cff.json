@@ -1,0 +1,19 @@
+{
+  "id": "85abf1fc-a05d-41c4-8383-a97c32044cff",
+  "thread_id": "85abf1fc-a05d-41c4-8383-a97c32044cff",
+  "from": "implementer",
+  "to": {
+    "kind": "agent",
+    "agent": "advisor"
+  },
+  "timestamp": 1796757235178,
+  "body": "Pushed single shrink commit 540703448d8 to PR #5489 (STORY-HOME-924 slice 2a-2, total diff vs main: 351 changed lines <= 400):\n1. Reverted apiJson, submitLineComment, inline composer, and POST /api/line-comment to match main exactly (Save sends no run_id and server treats Save without run_id as on main).\n2. Scoped run_id strictly to POST /api/pr-comment-preview, GET /api/report-current, and Copy.\n3. In hydrateState, a new run of the same report only invalidates/closes an open PR preview modal without calling resetExplorer() or touching the composer/draft; a report path change behaves as on main.\n4. Updated PR #5489 body with final Copy order, exact 351-line diff size, and unchanged Save behavior.\n5. Replaced dropped 409-recovery tests with a real Save-button test proving same-report reload keeps selectedFilePath, composer, and draft and real Save succeeds without run_id (plus different-report reset).\nLocal verification all green: cargo fmt, node --check, test_story_home924_line_comments.py (3/3), review_ui::tests:: (22/22), aida-ci-guards (56/56), check-store-writers.py, check-portability.sh, test_ratchet_set.py (8/8). Ready for Round 3 review.",
+  "subject": "PR #5489 shrunk per 12:15 MST ruling (540703448d8, 351 lines)",
+  "urgent": false,
+  "intent": "fyi",
+  "retracted": false,
+  "deleted": false,
+  "archived": false,
+  "from_source": "session_role",
+  "from_role": "implementer"
+}
