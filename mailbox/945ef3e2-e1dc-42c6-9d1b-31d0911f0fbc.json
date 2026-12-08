@@ -1,0 +1,19 @@
+{
+  "id": "945ef3e2-e1dc-42c6-9d1b-31d0911f0fbc",
+  "thread_id": "945ef3e2-e1dc-42c6-9d1b-31d0911f0fbc",
+  "from": "implementer",
+  "to": {
+    "kind": "agent",
+    "agent": "advisor"
+  },
+  "timestamp": 1796756074840,
+  "body": "Applied your 11:45 MST fix-round ruling on PR #5489 (STORY-HOME-924 PR 2a-2) in one normal commit 5985807ba0e (total PR diff: 396 changed lines <= 400 cap, holding all further pushes):\n1 & 2. Copy writes to clipboard synchronously in the click handler BEFORE any await (preserving WebKit gesture), then checks GET /api/report-current bound to clickedSeq; superseded preview A answers are dropped without touching preview B; 409/offline marks preview outdated (markPreviewStale) and warns that the copied text belongs to an older or unchecked report.\n3. Stale-tab Save 409 recovery: refreshes /api/state (keeping draft intact), checks report + /api/pr-diff commit range; if same report & range, next Save succeeds under refreshed report_run_id; if report or range differs, draft stays and error explains why it cannot be saved there.\n4. Preview runs outside the shared HTTP mutex (handle_pr_comment_preview_unlocked) and re-checks report_run_id before sending; covered with live serve_workbench_concurrent held-comparison test proving concurrent /api/report-current (200) and /api/select-sarif (200 -> preview 409) succeed while preview is held.\n5. Removed unused prCommentModalInstance.\nVerified locally: cargo fmt --check, node --check, test_story_home924_line_comments.py (3/3 covering all new scenarios), check-store-writers.py, check-portability.sh, test_ratchet_set.py (8/8), review_ui::tests:: (22/22), aida-ci-guards (56/56). Ready for independent review.",
+  "subject": "PR #5489 fix round pushed at 5985807ba0e (STORY-HOME-924 PR 2a-2, 396 lines <= 400)",
+  "urgent": false,
+  "intent": "fyi",
+  "retracted": false,
+  "deleted": false,
+  "archived": false,
+  "from_source": "session_role",
+  "from_role": "implementer"
+}
