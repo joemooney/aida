@@ -15,7 +15,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T04:44:45.530542905Z
-modified_at: 2026-12-08T20:32:02.307788484Z
+modified_at: 2026-12-08T20:44:17.853499192Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:21f3015d
@@ -713,6 +713,21 @@ comments:
   created_at: 2026-12-08T20:32:02.307784263Z
   modified_at: 2026-12-08T20:32:02.307784263Z
   session_id: 01a2571bb861
+- id: 01a25766-6551-7da0-91cc-e21add70a39d
+  author: joe
+  content: |-
+    ADVISOR RULING 2026-12-08 13:50 MST, #5488 at db4388d091a (TASK-4274 step 2), after the second review asked for changes. I read the findings; I ran nothing and did not check them in the code.
+
+    The PR does not land over the refusal: it decides when an emergency merge may go past a refused review, so it needs a clean review. Its one fix round is used, so the operator decides whether it gets one last small correction. Until then: no lane, no push; the hold and the branch stay.
+
+    If the operator says yes, the correction has two points and nothing else:
+    1. A valid old clearance file larger than 1 MiB is recognised as on main, or the refusal says exactly what is wrong and how to repair it, instead of reporting a missing clearance.
+    2. Tests that a hold marker that is a link, and one that is a FIFO, give the hard error. The FIFO test has a time limit of its own.
+    At most 660 changed lines for the whole PR, one commit, then one independent review.
+  created_at: 2026-12-08T20:44:17.853499192Z
+  modified_at: 2026-12-08T20:44:17.853499192Z
+  session_id: 01a2575e-5e7a-7732-b417-93854e14fdd5
+  harness_version: 2.1.339 (Claude Code)
 history:
 - id: 01a24486-766f-7f80-b70d-105d4dc5da05
   author: joe
