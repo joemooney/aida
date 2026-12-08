@@ -21,7 +21,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-08T10:52:16.661987613Z
-modified_at: 2026-12-08T11:37:14.498742468Z
+modified_at: 2026-12-08T12:22:30.050749829Z
 req_type: Bug
 tags:
 - coordination
@@ -42,6 +42,32 @@ comments:
   modified_at: 2026-12-08T10:53:45.682417327Z
   session_id: 01a25539-4fd3-78e1-a8b7-a5e7d5fdec11
   harness_version: 2.1.339 (Claude Code)
+- id: 01a2559a-fc87-7ff3-af44-cc2ea23f8b6f
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: e24018d0d2afdabd39f4478d83a6d42b0d48d16e. Reviewed the pending native-lane diff and checked for untracked additions. HEAD matches origin/integration.
+
+    AC1: [evidence: behavioral-test] The foreign-host and live-creator cases keep the implementer claims. The rejected-push retry removes the proven dead holder, and the combined legacy/reviewer case removes a legacy holder without either ID. See coordination.rs:1781 and coordination.rs:2442.
+
+    AC2: [evidence: behavioral-test] The retained-host case checks the host name, the age-only heading, and the absence of the clone path. It succeeds without --yes. The combined legacy/reviewer case exercises a listing with both releases and a retained claim. See leases.rs:3058 and coordination.rs:2488.
+
+    AC3: [evidence: behavioral-test] The bare-origin tests cover rejection, retry, a clean rollback, preservation of a concurrent commit and dirty file, and a mixed result that reports 1 of 2 before returning an error. See coordination.rs:1569, coordination.rs:1803, and coordination.rs:2554.
+
+    AC4: [evidence: behavioral-test] The refresh regression checks unchanged claim bytes and HEAD when origin is unreachable. When origin changes an agent field while retaining the listed heartbeat and clone, pruning skips the changed claim. See coordination.rs:2509.
+
+    AC5: [evidence: behavioral-test] The combined case removes an expired foreign reviewer claim, and bug_1772_prune_stale_reaps_immortal_harness_leases covers local harness cleanup.
+
+    AC6: [evidence: documentation-inspection] The --prune-stale help and golden snapshot describe the two claim rules and retained-host output. Both hidden-claim hints at leases.rs:2828 and leases.rs:2892 say “to check and release.”
+
+    Adversarial review covered exact field and scope matching, TOML and Git filename handling, zero/one/multiple selections, remote failures, and a concurrent writer during rollback. The same doctor proof is mandatory for implementers at selection and on both sides of salvage. The existing command gate and confirmation remain in place. Fixed the test hook to use the production claim filename and made the test Git invocations satisfy the maintenance ratchet. The child test now uses a temporary fixture marker to keep its invocation state out of the environment. Origin can apply an update even if the response is lost, so unsuccessful pushes are reported as unconfirmed. CI and independent review are pending host publication.
+
+    Local validation reached 103 passing targeted tests and 79 passing CLI guards. The final reruns include the fixture-marker change.
+  created_at: 2026-12-08T12:22:30.050749829Z
+  modified_at: 2026-12-08T12:22:30.050749829Z
+  session_id: 01a25570977d
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a25549-c7ad-7142-bb63-d65a017963af
   author: joe
