@@ -915,18 +915,47 @@ fn bug_2829_records_deferred_approval_with_refs_missing_refs_or_completion() {
             assert!(linked.comments.last().unwrap().content.contains(&finding));
         }
     }
-    let key = "PR-44";
-    let path = rv::verdict_path(&root, key);
-    let refusal = serde_json::json!({"verdict":"request-changes","reviewed_sha":head,
-        "findings":["defer this", "blocking defect"],
-        "finding_dispositions":[deferred,null]});
-    let error = rv::write_verdict_object_for_spec(&path, refusal.as_object().unwrap(), Some(key))
-        .unwrap_err();
-    assert!(error.to_string().contains("deferred findings pending"));
-    assert_eq!(
-        rv::read_recorded_verdict(&root, key).unwrap().kind,
-        VerdictKind::RequestChanges
-    );
+    use VerdictKind::{Rejected, RequestChanges};
+    for (key, target, kind) in [
+        ("PR-44", source, RequestChanges),
+        ("PR-45", "TASK-99999", RequestChanges),
+        ("PR-46", source, Rejected),
+    ] {
+        let metadata = serde_json::json!({"title":format!("Change (Refs {target})"),
+            "baseRefName":"main", "headRefName":"topic", "headRefOid":head});
+        crate::test_exec::write_executable(&gh, format!("#!/bin/sh\necho '{metadata}'\n"));
+        let finding = format!("defer this from {key}");
+        let refusal = serde_json::json!({"verdict":kind.canonical().unwrap(),"reviewed_sha":head,
+            "findings":[finding, "blocking defect"],"finding_dispositions":[deferred,null]});
+        let path = rv::verdict_path(&root, key);
+        for _ in 0..2 {
+            rv::write_verdict_object_for_spec(&path, refusal.as_object().unwrap(), Some(key))
+                .unwrap();
+        }
+        let recorded = rv::read_recorded_verdict(&root, key).unwrap();
+        assert_eq!(recorded.kind, kind);
+        assert_eq!(recorded.reviewed_sha.as_deref(), Some(head.as_str()));
+        assert_eq!(
+            recorded.findings,
+            [finding.clone(), "blocking defect".into()]
+        );
+        let delivery = if target == source {
+            let linked = backend.get_requirement(&parent.id).unwrap().unwrap();
+            assert_eq!(linked.comments.len(), if key == "PR-44" { 3 } else { 4 });
+            linked.comments.last().unwrap().content.clone()
+        } else {
+            let rows = backend.list_requirements(true).unwrap();
+            assert_eq!(rows.len(), 2, "expected the parent and a single sweep");
+            let sweep = rows
+                .iter()
+                .find(|r| r.tags.contains("kind:finding-sweep"))
+                .unwrap();
+            assert!(sweep.description.contains("Unlinked findings from PR-45"));
+            sweep.description.clone()
+        };
+        assert_eq!(delivery.matches(&finding).count(), 1);
+        assert!(!delivery.contains("blocking defect"));
+    }
 }
 
 // Another repository has the same change number at the same commit.

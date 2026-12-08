@@ -1866,6 +1866,62 @@ mod standalone_review_verdict_parent_tests {
             child_grant: Some(f.child.clone()),
         }
     }
+    // trace:BUG-2829 | ai:codex
+    #[test]
+    fn bug_2829_collects_refs_refusal_after_deferred_delivery() -> Result<()> {
+        if crate::test_env::run_path_isolated_test() {
+            return Ok(());
+        }
+        let mut f = Fixture::new();
+        f.review_target = ("PR-59", "change (Refs STORY-77)");
+        let config = f.root.join(".aida/config.toml");
+        let original = std::fs::read_to_string(&config).unwrap_or_default();
+        std::fs::write(
+            &config,
+            format!("{original}\n[review]\ndeferred_findings = \"comment\"\n"),
+        )?;
+        crate::review_blocking::commit_config_for_test(&f.root);
+        let launch = LaunchDraft::prepare_local(&f.root, 59, f.head.clone())?;
+        let body = serde_json::json!({"version":1,"pr":59,"reviewed_sha":f.head,
+            "verdict":"request-changes","summary":"complete child rationale",
+            "findings":[deferred(1), "blocking defect"]});
+        launch.place(&body.to_string());
+        let collect = || {
+            launch.collect(|draft| {
+                let reviewer = f.reviewer()?.with_draft(&launch, &draft)?;
+                f.record(&draft.verdict, &draft.record_findings(), Some(&reviewer))?;
+                let path = rv::verdict_path(&f.root, "PR-59");
+                rv::verify_recorded_draft(&f.root, &path, &[], f.since, &checks(&f))
+                    .map_err(anyhow::Error::msg)
+            })
+        };
+        let store = crate::detect_distributed_store_from(&f.root).unwrap();
+        let lock = aida_core::db::store_write_lock_path(&store);
+        let saved = lock.with_extension("saved");
+        std::fs::rename(&lock, &saved)?;
+        std::fs::create_dir(&lock)?;
+        let Err(error) = collect() else {
+            panic!("the store write failure must refuse collection");
+        };
+        assert!(format!("{error:#}").contains("deferred findings pending"));
+        assert!(launch.path.exists());
+        assert!(!launch.path.with_file_name("recorded.json").exists());
+        std::fs::remove_dir(&lock)?;
+        std::fs::rename(saved, lock)?;
+        let collected = collect()?.expect("the retained refusal is collected");
+        assert_eq!(collected.verdict.kind, rv::VerdictKind::RequestChanges);
+        assert_eq!(
+            collected.verdict.findings,
+            ["P3 follow-up 1", "blocking defect"]
+        );
+        assert!(!launch.path.exists());
+        assert!(launch.path.with_file_name("recorded.json").exists());
+        assert!(crate::merge_hold::arm_collected_refusal(
+            &f.root, 59, &collected
+        )?);
+        assert!(crate::gate::merge_hold_core::read_hold(&f.root, 59).is_some());
+        Ok(())
+    }
     fn deferred(n: u32) -> String {
         serde_json::json!({"text": format!("P3 follow-up {n}"), "severity": "minor",
             "disposition": "deferred", "rationale": "advisor deferred to a follow-up spec"})
