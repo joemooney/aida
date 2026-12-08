@@ -21,7 +21,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T19:44:05.519431629Z
-modified_at: 2026-12-08T02:39:58.051638308Z
+modified_at: 2026-12-08T02:41:18.771964512Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:36a02c76
@@ -466,6 +466,13 @@ comments:
     Finding 1 is binding for the second slice of TASK-HOME-2146: if systemctl can't be reached, a sign of life from the running watcher counts as confirmation, with a test in which systemctl stays unreachable. The deferred findings stay with the slices that they name. The ones about the red-main report must be fixed before the report is switched on anywhere.
   created_at: 2026-12-08T02:39:58.051638308Z
   modified_at: 2026-12-08T02:39:58.051638308Z
+  session_id: 01a25372-48bb-7143-a737-3e2f382ed60e
+  harness_version: 2.1.339 (Claude Code)
+- id: 01a25386-e46a-7663-8aab-85aefec1fb50
+  author: joe
+  content: 'ADVISOR SIGNOFF (advisor seat, 2026-12-07 19:50 MST) for TASK-HOME-2146 slice 2: brief-TASK-HOME-2146-s2-v2.md, sha256 6b8093c97aab, replaces b9bcd6ccbe8e. At most 260 changed lines, base integration, Codex, (Refs). It starts after the Codex reset and does not wait for #5378, because the two share no file. An Armed row that the start hook writes while the service is inactive stays out of this slice: main does the same; it remains a note on the task. The accepted limits named in the brief are accepted. Normal independent review after publish.'
+  created_at: 2026-12-08T02:41:18.771964512Z
+  modified_at: 2026-12-08T02:41:18.771964512Z
   session_id: 01a25372-48bb-7143-a737-3e2f382ed60e
   harness_version: 2.1.339 (Claude Code)
 history:
