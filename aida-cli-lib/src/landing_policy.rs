@@ -571,6 +571,27 @@ pub(crate) fn load(root: &Path) -> LandingPolicy {
     from_body(crate::trusted_config::read_trusted_config_toml_local(root).as_deref())
 }
 
+/// The final merge check needs a readable policy or evidence that it can use
+/// the defaults. Keep parsing and local branch selection aligned with `load`.
+// trace:TASK-HOME-2159 | ai:codex
+pub(crate) fn load_for_merge(root: &Path) -> Result<LandingPolicy, String> {
+    use crate::trusted_config;
+
+    if let Some(sha) = trusted_config::local_trusted_default_branch_sha(root) {
+        let body = trusted_config::read_config_at_sha_for_merge(root, &sha)?;
+        return Ok(from_body(body.as_deref()));
+    }
+    match trusted_config::findings_default_branch_sha(root) {
+        Ok(None) => Ok(LandingPolicy::default()),
+        Ok(Some(_)) => {
+            Err("the local default branch commit could not be resolved on the first read".into())
+        }
+        Err(why) => Err(format!(
+            "could not resolve the local default branch commit: {why:#}"
+        )),
+    }
+}
+
 /// The policy of a trusted config body (`None`: no config, the defaults).
 // trace:STORY-2897 | ai:claude
 pub(crate) fn from_body(body: Option<&str>) -> LandingPolicy {
@@ -579,7 +600,7 @@ pub(crate) fn from_body(body: Option<&str>) -> LandingPolicy {
         Some(Ok(value)) => LandingPolicy::from_config(Some(&value)),
         Some(Err(e)) => LandingPolicy {
             warnings: vec![format!(
-                "the default branch's .aida/config.toml does not parse ({e}); landing uses its defaults"
+                "the default branch's .aida/config.toml does not parse ({e}). The project's merge settings are not in force. Landing uses its defaults."
             )],
             ..LandingPolicy::default()
         },

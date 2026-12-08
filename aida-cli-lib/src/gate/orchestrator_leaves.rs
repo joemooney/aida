@@ -33,6 +33,7 @@ pub(crate) const ORCHESTRATOR_OUTSIDE_PATHS: &[(&str, &str, &[&str])] = &[
             "crate::landing_policy::LandingPolicy",
             "crate::landing_policy::load",
             "crate::landing_policy::load_checked",
+            "crate::landing_policy::load_for_merge",
             "crate::landing_policy::policy_change_refusal",
             // Read live change metadata without emitting retry progress.
             "crate::network_retry::NoopSink",

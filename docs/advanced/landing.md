@@ -28,6 +28,8 @@ There is no train in `review-gated` mode. A head behind its base merges as it is
 
 Every AIDA command that merges follows the mode, and each re-checks it immediately before the merge: if the mode on the default branch changed while it waited, or the caller's authority lapsed, nothing merges.
 
+The final merge check refuses when Git can neither read the default branch's config nor confirm that the file is absent. It uses the defaults when the file is absent, the local default-branch ref is absent, or the config fails to parse, in which case it warns that the project's merge settings are not in force.
+
 | Command | `ci-gated` | `review-gated` |
 |---|---|---|
 | `aida pr ship` | waits for CI on the head | merges on the approval; the advisor or the operator only |

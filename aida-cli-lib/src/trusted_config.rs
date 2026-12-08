@@ -16,11 +16,10 @@
 //! display preferences, policy enums) keep reading the branch-local copy
 //! because they cannot launch a process.
 //!
-//! **Fail-closed.** Any inability to resolve the default branch or read the
-//! file at that SHA returns `None`, and callers fall back to their safe
-//! BUILT-IN default — never to the branch-local copy. An offline fresh clone,
-//! a detached checkout, or a branch that simply lacks the file all collapse
-//! to "no configured command", which is the safe outcome.
+//! The optional trusted-config readers return `None` when they cannot resolve
+//! the default branch or read its config. Callers that select commands then
+//! use their built-in defaults. The final merge check uses a reader that
+//! distinguishes an absent file from a failed read.
 //!
 //! The trust anchor is `origin/<default>` (the human-reviewed remote tip),
 //! when available. The committed local default is the bootstrap fallback for
@@ -252,6 +251,49 @@ pub(crate) fn read_config_at_sha(project_root: &Path, sha: &str) -> Option<Strin
         Some(String::from_utf8_lossy(&out.stdout).to_string())
     } else {
         None
+    }
+}
+
+/// Read a pinned config, distinguishing a proven absence from a failed read.
+// trace:TASK-HOME-2159 | ai:codex
+pub(crate) fn read_config_at_sha_for_merge(
+    project_root: &Path,
+    sha: &str,
+) -> Result<Option<String>, String> {
+    let git = |args: &[&str]| {
+        let mut cmd = Command::new("git");
+        cmd.arg("-C").arg(project_root).args(args);
+        let out = crate::forge_lookup::deadline_output(cmd, Command::output)
+            .map_err(|e| format!("git {} could not run: {e}", args[0]))?;
+        if out.status.success() {
+            Ok(out.stdout)
+        } else {
+            Err(format!(
+                "git {} failed ({}): {}",
+                args[0],
+                out.status,
+                String::from_utf8_lossy(&out.stderr).trim()
+            ))
+        }
+    };
+    let why = match git(&["show", &format!("{sha}:{CONFIG_RELPATH}")]) {
+        Ok(body) => return Ok(Some(String::from_utf8_lossy(&body).into_owned())),
+        Err(why) => why,
+    };
+    // Match git show's repository-root path even when invoked in a subfolder.
+    match git(&[
+        "ls-tree",
+        "--full-tree",
+        "--name-only",
+        sha,
+        "--",
+        CONFIG_RELPATH,
+    ]) {
+        Ok(names) if names.is_empty() => Ok(None),
+        Ok(_) => Err(why),
+        Err(probe) => Err(format!(
+            "{why}\nCould not establish config presence: {probe}"
+        )),
     }
 }
 
