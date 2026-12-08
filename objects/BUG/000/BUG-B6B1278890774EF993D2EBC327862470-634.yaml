@@ -21,7 +21,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-08T15:49:44.970970561Z
-modified_at: 2026-12-08T19:41:52.921925932Z
+modified_at: 2026-12-08T20:03:48.004239184Z
 req_type: Bug
 tags:
 - ci
@@ -198,6 +198,12 @@ comments:
   modified_at: 2026-12-08T19:41:52.921925932Z
   session_id: 01a2572ab27a
   harness_version: codex-cli 0.167.0
+- id: 01a25741-50a4-7080-ab63-37114f92c647
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `bug-2903-fast-jobs-cache` at head `c424cbaacea8731eab73932926b56b8875a6b3f7`.'
+  created_at: 2026-12-08T20:03:48.004225193Z
+  modified_at: 2026-12-08T20:03:48.004225193Z
+  session_id: 01a2572ab27a
 history:
 - id: 01a2565a-0c16-7160-a737-6acd5738c2cf
   author: joe
