@@ -1,13 +1,7 @@
 job: watchdog-route
-last_run: 2026-12-08T12:21:03.787285319Z
+last_run: 2026-12-08T12:51:06.245007374Z
 last_by:
   seat: advisor
   session: 01a2557f-3c07-7443-ba2d-4ab7161c0eb3
   vendor: claude
 result: done
-due_since: 2026-12-08T12:42:47.188040790Z
-due_reason: on CronJobFailed:watchdog
-due_failure:
-  trip_id: watchdog@2026-12-08T12:32:58.796171708Z
-  job: watchdog
-  error: 'exit 1: '
