@@ -583,13 +583,17 @@ pub(crate) fn from_body(body: Option<&str>) -> LandingPolicy {
 pub(crate) fn load_checked(root: &Path) -> Result<LandingPolicy, String> {
     let sha = crate::trusted_config::local_trusted_default_branch_sha(root)
         .ok_or("the default branch cannot be resolved, so its landing policy is unknown")?;
+    load_checked_at(root, &sha)
+}
+
+pub(crate) fn load_checked_at(root: &Path, sha: &str) -> Result<LandingPolicy, String> {
     let git = |args: &[&str]| {
         let mut cmd = std::process::Command::new("git");
         cmd.arg("-C").arg(root).args(args);
         crate::forge_lookup::deadline_output(cmd, std::process::Command::output)
             .map_err(|e| format!("git could not run: {e}"))
     };
-    let listed = git(&["ls-tree", "--name-only", &sha, "--", ".aida/config.toml"])?;
+    let listed = git(&["ls-tree", "--name-only", sha, "--", ".aida/config.toml"])?;
     if !listed.status.success() {
         return Err(format!(
             "the default branch's tree cannot be read ({})",

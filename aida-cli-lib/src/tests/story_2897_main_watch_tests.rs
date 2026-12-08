@@ -178,15 +178,6 @@ impl Ports for Fake {
 
 const WINDOW: std::time::Duration = std::time::Duration::from_secs(7200);
 
-fn pass(
-    root: &Path,
-    required: &[String],
-    window: std::time::Duration,
-    ports: &mut dyn Ports,
-) -> Result<Vec<String>> {
-    super::pass(root, required, window, ports, false)
-}
-
 fn run(root: &Path, fake: &mut Fake) -> Vec<String> {
     pass(root, &required(), WINDOW, fake).unwrap()
 }
@@ -1552,83 +1543,5 @@ fn open_episode_refuses_a_short_sha_an_empty_failed_list_and_a_blank_name() {
     assert!(open_episode_at(root).is_none());
 }
 
-// trace:TASK-HOME-2144 | ai:codex
-#[test]
-fn task_home_2144_report() {
-    for case in 0..9 {
-        let (dir, mut fake) = red_on_green();
-        let root = dir.path();
-        let mut checks = required();
-        checks.extend((case == 1).then(|| "other".into()));
-        let run = |f: &mut Fake| super::pass(root, &checks, WINDOW, f, true).unwrap();
-        let due = || count(root, "fix_item_due");
-        let mailed = |f: &Fake| {
-            f.mails
-                .iter()
-                .filter(|m| m.0.starts_with("fix-item-due-"))
-                .count()
-        };
-        run(&mut fake);
-        match case {
-            0 => fake.at(90),
-            1 => fake.push(
-                3,
-                "different",
-                vec![check("other", CheckOutcome::Failed, "300", 1)],
-            ),
-            2 => {
-                let mut cancelled = red("300", 1);
-                cancelled[0].cancelled = true;
-                fake.push(3, "cancelled", cancelled);
-            }
-            3 | 4 => {
-                fake.checks.insert(sha(2), red("200", 2));
-                fake.push(3, "possible repair", pending("300"));
-                run(&mut fake);
-                assert_eq!(due(), 0);
-                fake.at(60);
-                if case == 3 {
-                    fake.checks.insert(sha(3), green("300"));
-                }
-            }
-            5 => {
-                fake.checks.insert(sha(2), red("200", 2));
-            }
-            6 => fake.push(3, "same check", red("300", 1)),
-            7 => {
-                let mut state = state(root);
-                let ep = state.episode.as_mut().unwrap();
-                ep.fix_report.as_mut().unwrap().0[0].run_id = Some("forged".into());
-                write_state(&land_dir(root).unwrap(), &state).unwrap();
-                fake.push(3, "same check", red("300", 1));
-            }
-            _ => {
-                fake.at(31);
-                run(&mut fake);
-                fake.checks.insert(sha(2), red("200", 2));
-                fail_at(Some("journal"));
-                let notes = run(&mut fake);
-                fail_at(None);
-                assert!(notes
-                    .iter()
-                    .any(|n| n.contains("injected failure at journal")));
-                assert_eq!((due(), mailed(&fake)), (0, 0));
-            }
-        }
-        run(&mut fake);
-        run(&mut fake);
-        let expected = usize::from(matches!(case, 4..=6 | 8));
-        assert_eq!((due(), mailed(&fake)), (expected, expected), "case {case}");
-    }
-    let parse = |v| {
-        crate::landing_policy::from_body(Some(&format!("[landing.red_main]\nfix_item = '{v}'")))
-    };
-    assert!(parse("report").report_fix_item);
-    assert!(!parse("off").report_fix_item);
-    assert!(!parse("queue").report_fix_item && !parse("queue").warnings.is_empty());
-    assert!(!crate::landing_policy::LandingPolicy::default().report_fix_item);
-    assert!(fix_report_host(Some("home"), Some("home"), true));
-    assert!(!fix_report_host(Some("home"), Some("other"), true));
-    assert!(!fix_report_host(None, None, false));
-    assert!(!fix_report_host(Some("home"), Some("home"), false));
-}
+#[path = "story_2897_fix_report_tests.rs"]
+mod fix_report;
