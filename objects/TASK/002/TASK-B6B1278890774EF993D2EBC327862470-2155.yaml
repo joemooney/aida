@@ -17,7 +17,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-08T11:09:07.181395371Z
-modified_at: 2026-12-08T16:53:45.969616021Z
+modified_at: 2026-12-08T20:29:54.773703920Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:16c4ab0b
@@ -272,6 +272,13 @@ comments:
   created_at: 2026-12-08T16:53:45.969616021Z
   modified_at: 2026-12-08T16:53:45.969616021Z
   session_id: 01a2565e-ea6e-7fa3-8b0a-4ff5e6d59b39
+  harness_version: 2.1.339 (Claude Code)
+- id: 01a25759-3998-7051-b049-2a677346a350
+  author: joe
+  content: 'ADVISOR RULING 2026-12-08 13:29 MST, #5480 at c146eaffe48 (TASK-4363): refused again, and its one fix round is used. Both findings are right and rare (the launcher was started with SIGHUP already blocked; a repair check whose own child must react to SIGHUP). It goes into INTEGRATION as it is, not to main, once its fast CI is green and the hold is cleared; this is not an approval. The fix is its own PR into integration, at most 80 changed lines with two tests: signals that the caller had blocked stay blocked in the watcher, and the repair job unblocks SIGHUP as it does SIGTERM. Neither goes to main without the other; the independent review of the promotion covers both.'
+  created_at: 2026-12-08T20:29:54.773703920Z
+  modified_at: 2026-12-08T20:29:54.773703920Z
+  session_id: 01a25713-bcbd-7133-ae6f-6c511974a773
   harness_version: 2.1.339 (Claude Code)
 history:
 - id: 01a25558-b6d6-78a2-9b71-d67f695481b5
