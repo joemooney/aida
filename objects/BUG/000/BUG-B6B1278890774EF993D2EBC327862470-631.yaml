@@ -13,12 +13,12 @@ description: |
   AC2: the Git reads in gate/unset_mode.rs ignore inherited GIT_ variables, through the function that BUG-2841 slice 1 adds. A read that fails withdraws the project default, as today.
   AC3: a test for each function fails without the change.
   Not part of this: trusted_config.rs.
-status: Approved
+status: Completed
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-08T06:47:51.101624605Z
-modified_at: 2026-12-08T23:47:31.999581587Z
+modified_at: 2026-12-08T23:49:12.085852400Z
 req_type: Bug
 tags:
 - machinery
@@ -168,6 +168,15 @@ history:
   - field_name: status
     old_value: InProgress
     new_value: Approved
+- id: 01a2580f-ad15-7aa0-8378-783b8ebe9abc
+  author: joe
+  timestamp: 2026-12-08T23:49:12.085809759Z
+  session_id: 01a257dd-0ceb-7ca2-8269-1319713a95fb
+  harness_version: 2.1.340 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: Approved
+    new_value: Completed
 filed_at:
   code_sha: 6b51f63be4915b31177571a861577a4eec6f701e
   branch: integration
@@ -177,3 +186,6 @@ filed_at:
   vendor: claude
   session: 01a25466-aff3-7233-9743-5b6121856905
   harness_version: 2.1.339 (Claude Code)
+implementation_info:
+  implemented: false
+  completed_at: 2026-12-08T23:49:11.855558249Z
