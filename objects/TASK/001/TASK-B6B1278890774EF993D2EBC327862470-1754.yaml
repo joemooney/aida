@@ -15,11 +15,13 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-29T23:27:53.639677624Z
-modified_at: 2026-12-08T21:45:01.400622217Z
+modified_at: 2026-12-08T21:51:22.756789409Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:051fa307
 - deferred-comment:finding-hash:2d1973b8
+- deferred-comment:finding-hash:346583d1
+- deferred-comment:finding-hash:3c9ac1ed
 - deferred-comment:finding-hash:4cedc6f8
 - deferred-comment:finding-hash:c04694bc
 - deferred-comment:finding-hash:c8374ed4
@@ -968,6 +970,30 @@ comments:
   created_at: 2026-12-08T21:45:01.400616760Z
   modified_at: 2026-12-08T21:45:01.400616760Z
   session_id: 01a2575d3565
+- id: 01a257a3-ce04-77e0-821e-bec423a8534e
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:3c9ac1ed
+
+    from-review:PR-5499
+    Reviewed sha: 82276309a6e96c5440eb187d619349a19dc08e3c
+
+    TASK-3978 AC1, signed criterion ‘the role’s reader in B sees the alert once’. For an unbound launcher whose AIDA_USER is product, a vacant seat:product, and a product reader in B with a distinct handle, mailbox_resolver.rs:388–390 selects bare product while lane_result.rs:164–168 provides a distinct launcher sender only for person addresses. The sender and destination are both product, so mailbox.rs:505–515 filters the role key and the remote reader sees zero alerts after sync. Use a sender distinct from the destination role and cover this sender in the two-clone test.
+  created_at: 2026-12-08T21:51:22.628700026Z
+  modified_at: 2026-12-08T21:51:22.628700026Z
+  session_id: 01a257a0e17b
+- id: 01a257a3-ce84-7483-95b4-0c0dda658f64
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:346583d1
+
+    from-review:PR-5499
+    Reviewed sha: 82276309a6e96c5440eb187d619349a19dc08e3c
+
+    TASK-3978 AC4. The held-seat case in lane_result.rs:772–857 has no reserved reader UUID and asserts only the seat address. It would pass if a known holder were always queued instead of receiving a UUID-bound delivery. Give the fixture a bound holder, verify its delivery sidecar, and check that holder's inbox.
+  created_at: 2026-12-08T21:51:22.756785347Z
+  modified_at: 2026-12-08T21:51:22.756785347Z
+  session_id: 01a257a0e17b
 history:
 - id: 01a22c0e-7a07-7c41-b155-f2398e06494d
   author: aida-session-start
