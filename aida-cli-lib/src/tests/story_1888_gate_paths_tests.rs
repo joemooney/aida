@@ -3734,17 +3734,23 @@ fn every_gate_module_is_a_dispatch_module_a_kernel_or_an_orchestrator() {
         assert_eq!(uses_train_ci(text), expected, "{text}");
     }
     const ALLOWED_TRAIN_CI_CALLERS: &[&str] = &["aida-cli-lib/src/train_ci_display.rs"];
-    let display_name = regex::Regex::new(r"\btrain_ci_display\b").unwrap();
+    let alias = r"\bmod(?:\s|/\*.*?\*/|//[^\n]*)+(?:r#)?train_ci_display\b";
+    let display_module = regex::Regex::new(&format!(r"(?s){alias}|train_ci_display\.rs")).unwrap();
+    let public = regex::Regex::new(r"\bpub\b").unwrap();
+    assert!(display_module.is_match("#[rustfmt::skip] mod inner {\n#[test]\nfn fixture() {} #[path = \"train_ci_display.rs\"] mod alternate; }"));
     for (path, source) in sources() {
-        if path != "aida-cli-lib/src/pr_train_check.rs" {
-            assert!(
-                !non_test_lines(&source).iter().any(|line| {
-                    !(path == "aida-cli-lib/src/lib.rs" && line.trim() == "mod train_ci_display;")
-                        && display_name.is_match(line)
-                }),
-                "unexpected train CI display user: {path}"
-            );
-        }
+        let valid = match path.as_str() {
+            "aida-cli-lib/src/train_ci_display.rs" => {
+                !public.is_match(&source.replace("pub(super)", ""))
+                    && !display_module.is_match(&source)
+            }
+            "aida-cli-lib/src/pr_train_check.rs" => true,
+            _ => !display_module.is_match(&source),
+        };
+        assert!(
+            valid,
+            "unexpected display declaration or visibility: {path}"
+        );
     }
     let users: Vec<_> = sources()
         .into_iter()

@@ -125,7 +125,7 @@ fn read_with_scratch(
 pub(crate) struct Comparison {
     pub pr: Vec<String>,
     pub main: Vec<String>,
-    pub identical: bool,
+    pub plain_tree: String,
 }
 
 pub(crate) fn compare(proof: &TestedMerge, tip: &str, head: &str) -> Result<Option<Comparison>> {
@@ -143,20 +143,19 @@ pub(crate) fn compare(proof: &TestedMerge, tip: &str, head: &str) -> Result<Opti
         &["-ec", script, "", &proof.base, &proof.tree, tip, head],
     )?;
     let mut fields = output.split('\0');
-    let mut paths = || {
+    let [pr, main] = [(); 2].map(|()| {
         fields
             .by_ref()
             .take_while(|path| !path.is_empty())
             .map(str::to_owned)
             .collect()
-    };
-    let (pr, main) = (paths(), paths());
+    });
     match fields.next().and_then(|field| field.lines().last()) {
         Some("conflicts") => Ok(None),
         Some(tree) if is_sha(tree) => Ok(Some(Comparison {
             pr,
             main,
-            identical: tree == proof.tree,
+            plain_tree: tree.into(),
         })),
         _ => anyhow::bail!("invalid merge tree"),
     }
@@ -327,7 +326,7 @@ fn ci_tested_recorded_responses() {
             let p = result.unwrap();
             assert_eq!([&*p.commit, &*p.base, &*p.tree], [MERGE, base, tree]);
             let paths = compare(&p, base, head).unwrap().unwrap();
-            assert!(paths.identical && paths.main.is_empty());
+            assert!(paths.plain_tree == p.tree && paths.main.is_empty());
         } else {
             let err = result.expect_err(why);
             assert!(format!("{err:#}").contains(why), "{why}: {err:#}");
@@ -368,15 +367,9 @@ fn task_4347_git_comparison() {
         tree: String::new(),
         scratch,
     };
-    let expected = [
-        "same:",
-        "diff:other",
-        "diff:other shared",
-        "diff:renamed shared",
-        "same:",
-        "conflict",
-        "same:other",
-    ];
+    let expected =
+        "same:|diff:other|diff:other shared|diff:renamed shared|same:|conflict|same:other";
+    let expected: Vec<_> = expected.split('|').collect();
     assert_eq!(rows.lines().count(), expected.len());
     for (row, expected) in rows.lines().zip(expected) {
         let mut ids = row.split_whitespace();
@@ -387,7 +380,11 @@ fn task_4347_git_comparison() {
             .unwrap()
             .map_or("conflict".into(), |c| {
                 assert!(c.pr.iter().any(|p| p == "a/b") && c.pr.iter().any(|p| p == "shared"));
-                let kind = if c.identical { "same" } else { "diff" };
+                let kind = if c.plain_tree == proof.tree {
+                    "same"
+                } else {
+                    "diff"
+                };
                 format!("{kind}:{}", c.main.join(" "))
             });
         assert_eq!(actual, expected, "{row}");

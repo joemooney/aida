@@ -17,8 +17,10 @@ use super::*;
 use crate::gate::mandate::MandateRefusal;
 use crate::gate::mandate_gates::{load_human_gates_at, HumanGates, ProtectedPaths};
 use crate::gate::train_generated::{ledger_entry, TrainEntry};
-use crate::train_ci_display::{self, Display};
+#[path = "train_ci_display.rs"]
+mod train_ci_display;
 use std::time::{Duration, Instant};
+use train_ci_display::Display;
 
 /// `aida pr train --check` options.
 // trace:STORY-2824 | ai:claude
@@ -348,51 +350,53 @@ fn check_report(
     opts: &CheckOptions<'_>,
     roots: impl FnOnce() -> Result<(PathBuf, PathBuf)>,
 ) -> Result<()> {
+    let (output, result) = check_output(opts, roots, train_policy_read)?;
+    print!("{output}");
+    result
+}
+
+// trace:TASK-4347 | ai:codex
+fn check_output(
+    opts: &CheckOptions<'_>,
+    roots: impl FnOnce() -> Result<(PathBuf, PathBuf)>,
+    api: impl FnMut(&Path, &str) -> Result<std::process::Output> + Send + 'static,
+) -> Result<(String, Result<()>)> {
     let started = Instant::now();
     let mut main = None;
-    let (base, rows, (_, tip)) = collect_checks(
-        opts,
-        || {
-            let roots = roots()?;
-            main = Some(roots.1.clone());
-            Ok(roots)
-        },
-        false,
-    )?;
+    let capture_root = || {
+        let roots = roots()?;
+        main = Some(roots.1.clone());
+        Ok(roots)
+    };
+    let (base, rows, (_, stack)) = collect_checks(opts, capture_root, false)?;
     // Manual trains the auto-train yields its next train to.
     // trace:BUG-2771 TASK-3924 | ai:claude
     let waiters = main
         .as_deref()
         .map(crate::admission_owner::waiter_lines)
         .unwrap_or_default();
-    // trace:TASK-4347 | ai:codex
+    let base = base.as_deref();
     let display = match (opts.prs, rows.as_slice()) {
         ([pr], [row]) if !opts.all_open && row.pr == *pr && row.eligible => {
             Some(train_ci_display::read(
                 main.unwrap(),
-                (base.clone().unwrap(), tip),
+                (base.unwrap().into(), stack),
                 (row.pr, row.head.clone()),
                 opts.timeout.saturating_sub(started.elapsed()),
-                train_policy_read,
+                api,
             ))
         }
         _ => None,
     };
-    let output = render_check(
-        base.as_deref(),
-        &rows,
-        &waiters,
-        opts.json,
-        display.as_ref(),
-    )?;
-    print!("{output}");
-    let not_eligible = rows.iter().filter(|r| !r.eligible).count();
-    anyhow::ensure!(
-        not_eligible == 0,
-        "{not_eligible} of {} PR(s) would not ride a train right now",
-        rows.len()
-    );
-    Ok(())
+    let output = render_check(base, &rows, &waiters, opts.json, display.as_ref())?;
+    let result = match rows.iter().filter(|r| !r.eligible).count() {
+        0 => Ok(()),
+        count => Err(anyhow::anyhow!(
+            "{count} of {} PR(s) would not ride a train right now",
+            rows.len()
+        )),
+    };
+    Ok((output, result))
 }
 
 /// `--check`'s output: the report plus one `admission:` line (text) or a
@@ -443,10 +447,15 @@ pub(crate) fn collect_report(
     Ok((base, rows))
 }
 
+#[cfg(test)]
+thread_local! {
+    static TEST_CHECK_ROWS: std::cell::Cell<Option<Checks>> = const { std::cell::Cell::new(None) };
+}
+
 type Checks = (
     Option<String>,
     Vec<Row>,
-    (std::collections::BTreeMap<u64, ActorProbe>, Option<String>),
+    (std::collections::BTreeMap<u64, ActorProbe>, StackProof),
 );
 
 // Every caller, the next-actor probe included, collects under the deadline
@@ -456,6 +465,10 @@ fn collect_checks(
     roots: impl FnOnce() -> Result<(PathBuf, PathBuf)>,
     observe_actors: bool,
 ) -> Result<Checks> {
+    #[cfg(test)]
+    if let Some(checks) = TEST_CHECK_ROWS.take() {
+        return roots().map(|_| checks);
+    }
     crate::forge_lookup::with_forge_lookup_deadline(opts.timeout, || {
         collect_before_deadline(opts, roots, observe_actors)
     })
@@ -536,7 +549,7 @@ fn collect_before_deadline(
     let mut candidates = (!opts.all_open).then(|| opts.prs.to_vec());
     let mut last_pr = None;
     let mut stack_started = false;
-    let mut tip = None;
+    let mut stack = StackProof::default();
     let result: Result<Vec<Row>> = (|| {
         anyhow::ensure!(!expired(), "train discovery timed out");
         let (project_root, main_worktree) = roots()?;
@@ -643,7 +656,7 @@ fn collect_before_deadline(
         if !observe_actors && !expired() {
             stack_started = true;
             let start = Instant::now();
-            tip = stack_report(main_worktree, base, &mut rows, load_human_gates_at);
+            stack = stack_report(main_worktree, base, &mut rows, load_human_gates_at);
             log("git stack build", start.elapsed());
         }
         Ok(rows)
@@ -685,7 +698,7 @@ fn collect_before_deadline(
             }
         }
     }
-    Ok((base, rows, (probes, tip)))
+    Ok((base, rows, (probes, stack)))
 }
 
 /// The report's token for a PR the train's own build would eject.
@@ -725,7 +738,7 @@ fn stack_eligible(
     ledger: Option<&'static TrainEntry>,
     expired: impl FnMut() -> bool,
 ) -> Result<()> {
-    stack_eligible_with(repo, base_tip, rows, Ok(ledger), |_| {}, expired)
+    stack_eligible_with(repo, base_tip, rows, Ok(ledger), |_| {}, expired).map(|_| ())
 }
 
 // trace:TASK-4223 | ai:codex
@@ -736,7 +749,7 @@ fn stack_eligible_with(
     ledger: Result<Option<&'static TrainEntry>, &anyhow::Error>,
     mut completed: impl FnMut(&Row),
     mut expired: impl FnMut() -> bool,
-) -> Result<()> {
+) -> Result<String> {
     let mut members: Vec<Member> = rows
         .iter()
         .filter(|r| r.eligible)
@@ -799,8 +812,10 @@ fn stack_eligible_with(
         }
         completed(row);
     }
-    Ok(())
+    Ok(tip)
 }
+
+type StackProof = (Option<String>, Option<String>);
 
 /// Stack the report's eligible rows on origin's `base` tip; fail closed when
 /// the stack cannot be built. trace:TASK-3964 | ai:claude
@@ -810,23 +825,20 @@ fn stack_report(
     base: &str,
     rows: &mut [Row],
     load: impl FnOnce(&Path, &str) -> Result<HumanGates> + Send + 'static,
-) -> Option<String> {
+) -> StackProof {
     if !rows.iter().any(|r| r.eligible) {
-        return None;
+        return StackProof::default();
     }
-    let (tip_tx, tip_rx) = std::sync::mpsc::channel();
-    let load = move |repo: &Path, tip: &str| {
-        let _ = tip_tx.send(tip.to_owned());
-        load(repo, tip)
-    };
     if let Some(deadline) = crate::forge_lookup::forge_lookup_deadline() {
         let (tx, rx) = std::sync::mpsc::channel();
         let (repo, base, mut work) = (repo.to_owned(), base.to_owned(), rows.to_vec());
+        let (proof_tx, proof_rx) = std::sync::mpsc::channel();
         let worker = std::thread::Builder::new().spawn(move || {
             crate::forge_lookup::with_forge_lookup_deadline_at(Some(deadline), || {
-                stack_report_inner(&repo, &base, &mut work, load, |row| {
+                let proof = stack_report_inner(&repo, &base, &mut work, load, |row| {
                     let _ = tx.send((Instant::now(), row.clone()));
-                })
+                });
+                let _ = proof_tx.send(proof);
             });
         });
         for row in rows.iter_mut().filter(|r| r.eligible) {
@@ -840,10 +852,10 @@ fn stack_report(
             };
         }
         collect_stack_results(rows, rx, deadline);
+        proof_rx.try_recv().unwrap_or_default()
     } else {
-        stack_report_inner(repo, base, rows, load, |_| {});
+        stack_report_inner(repo, base, rows, load, |_| {})
     }
-    tip_rx.try_recv().ok()
 }
 
 fn collect_stack_results(
@@ -869,7 +881,7 @@ fn stack_report_inner(
     rows: &mut [Row],
     load: impl FnOnce(&Path, &str) -> Result<HumanGates>,
     mut completed: impl FnMut(&Row),
-) {
+) -> StackProof {
     let stacked = origin_tip(repo, base)
         .with_context(|| format!("origin's `{base}` tip could not be read"))
         .and_then(|tip| {
@@ -877,17 +889,23 @@ fn stack_report_inner(
             let gates = load(repo, &tip);
             anyhow::ensure!(!expired(), "the time budget ran out");
             let ledger = gates.as_ref().map(|g| ledger_entry(&g.protected));
-            stack_eligible_with(repo, &tip, rows, ledger, &mut completed, expired)
+            let car = stack_eligible_with(repo, &tip, rows, ledger, &mut completed, expired)?;
+            let car = (car != tip).then_some(car);
+            Ok((Some(tip), car))
         });
-    if let Err(e) = stacked {
-        let evidence = if expired() {
-            Evidence::NotChecked
-        } else {
-            Evidence::Unavailable
-        };
-        for row in rows.iter_mut().filter(|r| r.eligible) {
-            *row = stacked_row(row.pr, format!("not stacked: {e:#}"), evidence);
-            completed(row);
+    match stacked {
+        Ok(proof) => proof,
+        Err(e) => {
+            let evidence = if expired() {
+                Evidence::NotChecked
+            } else {
+                Evidence::Unavailable
+            };
+            for row in rows.iter_mut().filter(|r| r.eligible) {
+                *row = stacked_row(row.pr, format!("not stacked: {e:#}"), evidence);
+                completed(row);
+            }
+            StackProof::default()
         }
     }
 }
@@ -1064,11 +1082,10 @@ mod task3924_waiter_tests {
             json.get("manual_waiters").is_none() && json.get("train_ci").is_none(),
             "{json}"
         );
-        let tip = crate::test_git::commit_fixture(temp.path());
         let display = train_ci_display::read(
             temp.path().into(),
-            ("main".into(), Some(tip.clone())),
-            (4464, Some(tip)),
+            ("main".into(), StackProof::default()),
+            (4464, None),
             Duration::ZERO,
             |_, _| panic!("display read after deadline"),
         );
@@ -1134,6 +1151,239 @@ mod task3964_stacked_tests {
             reason: None,
             remedy: None,
             evidence: Evidence::Read,
+        }
+    }
+
+    // trace:TASK-4347 | ai:codex
+    #[test]
+    fn task_4347_recorded_check_output() {
+        use crate::forge::{tier_runs::fixture, CI_AGGREGATOR_CHECK};
+        use serde_json::{json, Value};
+        use std::{os::unix::process::ExitStatusExt, process::Output, sync::mpsc};
+
+        if crate::test_env::run_path_isolated_test() {
+            return;
+        }
+        let tmp = repo();
+        let r = tmp.path();
+        let trace = r.join(".git/calls");
+        let _trace = crate::test_env::EnvVarsGuard::set(&[("GIT_TRACE", trace.to_str().unwrap())]);
+        let head = pr_branch(r, "feature", 17);
+        let base = pr_branch(r, "tested", 2);
+        git(r, &["reset", "--hard", &base]);
+        let tree = git(r, &["merge-tree", "--write-tree", &base, &head]);
+        let [moved, protected] = ["other", "aida-ci-guards/input"].map(|path| {
+            let file = r.join(path);
+            std::fs::create_dir_all(file.parent().unwrap()).unwrap();
+            std::fs::write(file, path).unwrap();
+            git(r, &["add", path]);
+            git(r, &["commit", "-qm", path]);
+            git(r, &["rev-parse", "HEAD"])
+        });
+        git(r, &["reset", "--hard", "feature^"]);
+        let block = "a\nb\nc\nd\ne\nf\n";
+        let padding = "one\ntwo\nthree\nfour\nfive\nsix\nseven\n";
+        let repeated = format!("{block}{padding}{block}{padding}last\n");
+        let write = |body: &str| std::fs::write(r.join("repeated.txt"), body).unwrap();
+        write(&repeated);
+        std::fs::write(r.join(".gitattributes"), "repeated.txt merge=relocate\n").unwrap();
+        git(r, &["add", "repeated.txt", ".gitattributes"]);
+        git(r, &["commit", "-qm", "repeated blocks"]);
+        git(r, &["checkout", "-qb", "relocated-feature"]);
+        write(&repeated.replacen("c\n", "c\nX\n", 1));
+        git(r, &["commit", "-qam", "insert X in first block"]);
+        let driver_head = git(r, &["rev-parse", "HEAD"]);
+        git(r, &["checkout", "-q", "main"]);
+        let main_body = repeated.replace("last\n", "changed on main\n");
+        write(&main_body);
+        git(r, &["commit", "-qam", "change last line"]);
+        let driver_base = git(r, &["rev-parse", "HEAD"]);
+        let driver_tree = git(
+            r,
+            &["merge-tree", "--write-tree", &driver_base, &driver_head],
+        );
+        std::fs::write(r.join("advance"), "disjoint main change\n").unwrap();
+        git(r, &["add", "advance"]);
+        git(r, &["commit", "-qm", "advance main"]);
+        let driver_moved = git(r, &["rev-parse", "HEAD"]);
+        let driver_cmd = "awk '/^c$/ && ++seen == 2 { print; print \"X\"; next } { print }' %A > %A.new && mv %A.new %A";
+        git(r, &["remote", "add", "origin", "."]);
+        let job = |id, run, sha: &str, name, steps| {
+            json!({
+                "id":id,"run_id":run,"head_sha":sha,"name":name,"steps":steps,"status":"completed","conclusion":"success"
+            })
+        };
+        let roots = || Ok((r.into(), r.into()));
+        let runs = |run| json!({"total_count":1,"workflow_runs":[run]});
+        let jobs = |jobs: &[Value]| json!({"total_count":jobs.len(),"jobs":jobs});
+        let driver = "run (the train's merge differs from a plain merge)";
+        let cases = [
+            (&base, "", ["skip (identical)", "skip (identical)"]),
+            (&moved, "", ["run (trees differ)", "skip (disjoint)"]),
+            (&protected, "", ["run (CI proof path changed)"; 2]),
+            (&base, "setting", ["unknown"; 2]),
+            (&base, "proof", ["unknown"; 2]),
+            (&base, "required checks", ["unknown"; 2]),
+            (&base, "main CI", ["unknown"; 2]),
+            (&base, "comparison", ["unknown"; 2]),
+            (&base, "wrong head", ["unknown"; 2]),
+            (&base, "deadline", ["unknown"; 2]),
+            (&driver_base, "driver", [driver; 2]),
+            (&driver_moved, "driver", [driver; 2]),
+            (&base, "multiple", [""; 2]),
+            (&base, "all-open", [""; 2]),
+            (&base, "ineligible", [""; 2]),
+            (&base, "collect", [""; 2]),
+        ];
+        for (tip, case, expected) in cases {
+            git(r, &["reset", "--hard", tip]);
+            let (base, head, tree) = if case == "driver" {
+                (&driver_base, &driver_head, &driver_tree)
+            } else {
+                (&base, &head, &tree)
+            };
+            let plain_tree = git(r, &["merge-tree", "--write-tree", tip, head]);
+            if case == "driver" {
+                git(r, &["config", "merge.relocate.driver", driver_cmd]);
+            }
+            let mut rows = vec![eligible(1, head)];
+            let mut stack = stack_report(r, "main", &mut rows, load_human_gates_at);
+            assert!(rows[0].eligible, "{case}: {rows:?}");
+            if case == "driver" {
+                let car = stack.1.as_ref().unwrap();
+                let blob = format!("{car}:repeated.txt");
+                let expected_body = format!(
+                    "{block}{padding}{}",
+                    main_body[block.len() + padding.len()..].replacen("c\n", "c\nX\n", 1)
+                );
+                assert_eq!(git(r, &["show", &blob]), expected_body.trim_end());
+                assert_ne!(
+                    git(r, &["rev-parse", &format!("{car}^{{tree}}")]),
+                    plain_tree
+                );
+                git(r, &["config", "--unset", "merge.relocate.driver"]);
+            }
+            match case {
+                "setting" => stack.0 = Some(fixture::HEAD.into()),
+                "comparison" => stack.1 = Some(fixture::HEAD.into()),
+                "multiple" => rows.push(eligible(2, head)),
+                "ineligible" => rows[0] = refused(1, Gate::Hold, "held".into(), Evidence::Read),
+                _ => (),
+            }
+            let mut pr = fixture::run(10, "full", "success");
+            pr["head_sha"] = json!(head);
+            let mut main = fixture::run(11, "full", "success");
+            main["event"] = json!("push");
+            main["head_branch"] = json!("main");
+            main["head_sha"] = json!(base);
+            for json in [false, true] {
+                let (sent, calls) = mpsc::channel();
+                let (release, blocked) = mpsc::channel::<()>();
+                let opts = CheckOptions {
+                    prs: if case == "multiple" { &[1, 2] } else { &[1] },
+                    all_open: case == "all-open",
+                    json,
+                    skip_full_check: false,
+                    timeout: Duration::from_millis(if case == "deadline" { 750 } else { 20_000 }),
+                };
+                let replies = json!({
+                    "actions/runs": runs(pr.clone()),
+                    "actions/runs/10/attempts/1/jobs": jobs(&[
+                        job(1, 10, head, "ci-tier: full", json!([{"name":format!("ci-tested: {}", fixture::HEAD),"status":"completed","conclusion":"success"}])),
+                        job(2, 10, head, CI_AGGREGATOR_CHECK, json!([])),
+                    ]),
+                    format!("git/commits/{}", fixture::HEAD): {
+                        "sha":fixture::HEAD, "parents":[{"sha":base},{"sha":if case == "wrong head" { base } else { head }}], "tree":{"sha":tree}
+                    },
+                    "branches/main/protection":{"required_status_checks":{"contexts":["merge-hold-gate"]}},
+                    "rules/branches/main":[],
+                    "actions/workflows/ci.yml/runs":runs(main.clone()),
+                    "actions/runs/11/attempts/1/jobs": jobs(&[
+                        job(1, 11, base, CI_AGGREGATOR_CHECK, json!([])),
+                        job(2, 11, base, "ci-tier: full", json!([])),
+                        job(3, 11, base, "CI (unit)", json!([{"name":"CI docs-only short-circuit","status":"completed","conclusion":"skipped"}])),
+                    ]),
+                });
+                std::fs::write(&trace, "").unwrap();
+                TEST_CHECK_ROWS.set(Some((
+                    Some("main".into()),
+                    rows.clone(),
+                    (Default::default(), stack.clone()),
+                )));
+                let git_calls = || std::fs::read_to_string(&trace).unwrap().lines().count();
+                if case == "collect" {
+                    assert_eq!(collect_report(&opts, roots).unwrap().1, rows);
+                    assert_eq!(git_calls(), 0);
+                    continue;
+                }
+                let failure = match case {
+                    "proof" => "actions/runs",
+                    "required checks" => "branches/main/protection",
+                    "main CI" => "actions/workflows/ci.yml/runs",
+                    _ => "",
+                };
+                let start = Instant::now();
+                let (output, result) = check_output(&opts, roots, move |_, endpoint| {
+                    sent.send(()).unwrap();
+                    if case == "deadline" {
+                        let _ = blocked.recv_timeout(Duration::from_millis(1500));
+                    }
+                    let path = endpoint.strip_prefix("repos/{owner}/{repo}/").unwrap();
+                    let path = path.split('?').next().unwrap();
+                    anyhow::ensure!(path != failure, "recorded API failure");
+                    let reply = replies.get(path).unwrap();
+                    Ok(Output {
+                        status: std::process::ExitStatus::from_raw(0),
+                        stdout: reply.to_string().into_bytes(),
+                        stderr: vec![],
+                    })
+                })
+                .unwrap();
+                drop(release);
+                let requested = calls.try_iter().count();
+                assert_eq!(result.is_ok(), case != "ineligible");
+                let baseline = render_check(Some("main"), &rows, &[], json, None).unwrap();
+                if expected[0].is_empty() {
+                    assert_eq!(output, baseline);
+                    assert_eq!((requested, git_calls()), (0, 0));
+                    continue;
+                }
+                if case == "deadline" {
+                    assert!(requested == 1 && start.elapsed() < Duration::from_millis(1200));
+                }
+                let reason = match case {
+                    "wrong head" => "proof: second parent differs".into(),
+                    "deadline" => "proof: read deadline expired".into(),
+                    "setting" => "setting: the default branch's tree cannot be read".into(),
+                    "comparison" => "comparison: `git".into(),
+                    other => format!("{other}: recorded API failure"),
+                };
+                let summary = if json {
+                    let mut report: Value = serde_json::from_str(&output).unwrap();
+                    let ci = report.as_object_mut().unwrap().remove("train_ci").unwrap();
+                    let without_display = serde_json::to_string_pretty(&report).unwrap() + "\n";
+                    assert_eq!(without_display, baseline);
+                    let label = |key: &str| {
+                        let [answer, reason] =
+                            ["answer", "reason"].map(|field| ci[key][field].as_str().unwrap());
+                        format!("{answer} ({reason})")
+                    };
+                    let [a, b] = ["skip_identical", "skip_disjoint"].map(label);
+                    let setting = ci["setting"].as_str().unwrap_or("unknown");
+                    format!("train CI: setting {setting}; skip-identical: {a}; skip-disjoint: {b};")
+                } else {
+                    output.strip_prefix(&baseline).unwrap().into()
+                };
+                for (mode, answer) in ["identical", "disjoint"].into_iter().zip(expected) {
+                    let detail = answer.replace("unknown", &format!("unknown ({reason}"));
+                    let expected = format!("skip-{mode}: {detail}");
+                    assert!(summary.contains(&expected), "{case}: {summary}");
+                }
+                if expected[0] != "unknown" {
+                    assert_eq!(requested, 8);
+                    assert!(summary.starts_with("train CI: setting always;"));
+                }
+            }
         }
     }
 

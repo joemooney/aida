@@ -14,7 +14,7 @@ use std::{
 type Answer = (&'static str, String);
 
 #[derive(Clone)]
-pub(crate) struct Display {
+pub(super) struct Display {
     setting: Option<&'static str>,
     tip: Option<String>,
     tested_base: Option<String>,
@@ -26,7 +26,7 @@ impl Display {
         self.answers.fill((answer, reason.into()));
     }
 
-    pub(crate) fn text(&self) -> String {
+    pub(super) fn text(&self) -> String {
         let [a, b] = self.answers.each_ref();
         let reason = |a: &Answer| a.1.split_whitespace().collect::<Vec<_>>().join(" ");
         format!(
@@ -35,16 +35,16 @@ impl Display {
         )
     }
 
-    pub(crate) fn json(&self) -> Value {
+    pub(super) fn json(&self) -> Value {
         let answer = |a: &Answer| json!({"answer": a.0, "reason": a.1});
         json!({"setting": self.setting, "tip": self.tip, "tested_base": self.tested_base,
             "skip_identical": answer(&self.answers[0]), "skip_disjoint": answer(&self.answers[1])})
     }
 }
 
-pub(crate) fn read(
+pub(super) fn read(
     root: PathBuf,
-    (branch, tip): (String, Option<String>),
+    (branch, (tip, car)): (String, super::StackProof),
     (pr, head): (u64, Option<String>),
     budget: Duration,
     mut api: impl FnMut(&Path, &str) -> Result<Output> + Send + 'static,
@@ -56,91 +56,80 @@ pub(crate) fn read(
         answers: [(); 2].map(|()| ("unknown", "read deadline expired".into())),
     };
     let deadline = Instant::now() + budget.min(Duration::from_secs(20));
-    if budget.is_zero() {
-        return latest;
-    }
     let (tx, rx) = mpsc::channel();
     let mut display = latest.clone();
     if let Err(error) = std::thread::Builder::new().spawn(move || {
-        with_forge_lookup_deadline_at(Some(deadline), || {
+        let result = with_forge_lookup_deadline_at(Some(deadline), || {
             let mut api = |endpoint: &str| {
                 remaining_call_budget(Duration::MAX)?;
                 api(&root, endpoint)
             };
-            let result = (|| {
-                let tip = display.tip.clone().context("origin tip unavailable")?;
-                let head = head.context("PR head unavailable")?;
-                macro_rules! stage {
-                    ($name:literal, $read:expr) => {{
-                        display.both("unknown", concat!($name, ": read deadline expired"));
-                        let _ = tx.send(display.clone());
-                        let value = $read.context($name)?;
-                        remaining_call_budget(Duration::MAX).context($name)?;
-                        value
-                    }};
-                }
-                let policy = stage!(
-                    "setting",
-                    landing_policy::load_checked_at(&root, &tip).map_err(|e| anyhow!("{e}"))
-                );
-                let setting = match policy.train_ci {
-                    landing_policy::TrainCi::Always => TrainCi::Always,
-                    landing_policy::TrainCi::SkipIdentical => TrainCi::SkipIdentical,
-                    landing_policy::TrainCi::SkipDisjoint => TrainCi::SkipDisjoint,
-                };
-                display.setting = Some(policy.train_ci.as_str());
-                let proof = stage!(
-                    "proof",
-                    ci_tested::read(&root, pr, &head, (&branch, &tip), |path| api_bytes(
-                        &mut api, path
-                    ))
-                );
-                display.tested_base = Some(proof.base.clone());
-                let checks = stage!(
-                    "required checks",
-                    status_prs::train_required_status_checks(&branch, &mut api)
-                );
-                let main = stage!(
-                    "main CI",
-                    main_ci_state::read(&root, &branch, &tip, |path| api_bytes(&mut api, path))
-                );
-                let comparison = stage!("comparison", ci_tested::compare(&proof, &tip, &head));
-                let Some(paths) = comparison else {
-                    display.both("run", "the merge has conflicts");
-                    return Ok(());
-                };
-                let evidence = Evidence {
-                    setting,
-                    prs: 1,
-                    proof: Ok(()),
-                    identical_tree: paths.identical,
-                    pr_paths: Some(&paths.pr),
-                    main_paths: Some(&paths.main),
-                    required_checks: Some(&checks),
-                    main: Some(MainCi {
-                        newest_finished_build_green: main.green,
-                        newer_red_job: main.newer_red_job,
-                        first_parent_commits_since_green: main.commits_since_green,
-                    }),
-                };
-                display.answers = [TrainCi::SkipIdentical, TrainCi::SkipDisjoint].map(|setting| {
-                    match train_ci::decide(Evidence {
-                        setting,
-                        ..evidence
-                    }) {
-                        Decision::Run(reason) => ("run", reason.into()),
-                        Decision::Skip(reason) => ("skip", reason.into()),
-                    }
-                });
-                Ok::<_, anyhow::Error>(())
-            })();
-            if let Err(error) = result {
-                display.both("unknown", format!("{error:#}"));
+            let tip = display.tip.clone().context("origin tip unavailable")?;
+            let head = head.context("PR head unavailable")?;
+            macro_rules! stage {
+                ($name:literal, $read:expr) => {{
+                    display.both("unknown", concat!($name, ": read deadline expired"));
+                    let _ = tx.send(display.clone());
+                    remaining_call_budget(Duration::MAX).context($name)?;
+                    $read.context($name)?
+                }};
             }
-            if Instant::now() < deadline {
-                let _ = tx.send(display);
+            let policy = stage!(
+                "setting",
+                landing_policy::load_checked_at(&root, &tip).map_err(|e| anyhow!("{e}"))
+            );
+            display.setting = Some(policy.train_ci.as_str());
+            let read_proof = |path: &str| api_bytes(&mut api, path);
+            let proof = stage!(
+                "proof",
+                ci_tested::read(&root, pr, &head, (&branch, &tip), read_proof)
+            );
+            display.tested_base = Some(proof.base.clone());
+            let checks = stage!(
+                "required checks",
+                status_prs::train_required_status_checks(&branch, &mut api)
+            );
+            let main = stage!(
+                "main CI",
+                main_ci_state::read(&root, &branch, &tip, |path| api_bytes(&mut api, path))
+            );
+            let car = stage!("comparison", car.context("train car unavailable"));
+            let revision = format!("{car}^{{tree}}");
+            let car_args = ["--no-replace-objects", "rev-parse", "--verify", &revision];
+            let car_tree = stage!("comparison", super::git(&root, &car_args));
+            let comparison = stage!("comparison", ci_tested::compare(&proof, &tip, &head));
+            let Some(paths) = comparison else {
+                return Ok(display.both("run", "the merge has conflicts"));
+            };
+            if paths.plain_tree != car_tree {
+                return Ok(display.both("run", "the train's merge differs from a plain merge"));
             }
+            let predict = |setting| match train_ci::decide(Evidence {
+                setting,
+                prs: 1,
+                proof: Ok(()),
+                identical_tree: car_tree == proof.tree,
+                pr_paths: Some(&paths.pr),
+                main_paths: Some(&paths.main),
+                required_checks: Some(&checks),
+                main: Some(MainCi {
+                    newest_finished_build_green: main.green,
+                    newer_red_job: main.newer_red_job,
+                    first_parent_commits_since_green: main.commits_since_green,
+                }),
+            }) {
+                Decision::Run(reason) => ("run", reason.into()),
+                Decision::Skip(reason) => ("skip", reason.into()),
+            };
+            display.answers = [TrainCi::SkipIdentical, TrainCi::SkipDisjoint].map(predict);
+            Ok::<_, anyhow::Error>(())
         });
+        if let Err(error) = result {
+            display.both("unknown", format!("{error:#}"));
+        }
+        if Instant::now() < deadline {
+            let _ = tx.send(display);
+        }
     }) {
         latest.both("unknown", error.to_string());
         return latest;
