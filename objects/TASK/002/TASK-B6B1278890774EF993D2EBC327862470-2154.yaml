@@ -29,12 +29,60 @@ description: |
   ### finding-hash:2449792b
 
   TASK-4340: aida-cli-lib/src/gate/dispatch_reviewer_hold.rs:43–46 directs an operator with a locked registered reviewer worktree to run aida worktree dismiss. Dismiss attempts to update the archive ref before removal and then tries the same single-force removal, which refuses the lock (aida-cli-lib/src/worktree_dismiss.rs:132–154). Advise the operator to inspect the lock, unlock if appropriate, and retry the review. Present dismissal separately as an optional cleanup action.
+
+
+  ## Unlinked findings from PR-5467
+  Reviewed sha: 96196d3c9b967b47dd9cb2f23e4004201176158b
+
+  ### finding-hash:7e2e21f0
+
+  BUG-2902 AC2 deferred (f7ad1c87) — aida-cli-lib/src/leases.rs:2994–2998 filters by path alone before it reports retained claims. A stale claim on another host with the same absolute checkout path is omitted and its host is never named. Include host identity in the filter. Pinned main uses the same path-only filter.
+
+  ### finding-hash:29384c01
+
+  BUG-2902 AC2 deferred (c6d44be9) — aida-cli-lib/src/coordination.rs:1065 and aida-cli-lib/src/leases.rs:3064 give a generic heartbeat/creator message for a bound claim with an expired heartbeat and dead creator whose exact worker or lease evidence is missing. Name the actual missing evidence without exposing the checkout path. Pinned main does not have a retained-claim explanation.
+
+  ### finding-hash:18a8e0e5
+
+  BUG-2902 AC2 deferred (0dae48e7) — aida-cli-lib/src/coordination.rs:1791–1794 and aida-cli-lib/src/leases.rs:3101–3105. A rebound worker can invalidate the death proof while the record stays byte-for-byte identical. Prune keeps the claim but says the store record changed. Report proof invalidation or use a message covering both cases. Pinned main could delete the stale record.
+
+  ### finding-hash:9773fac3
+
+  BUG-2902 AC3 deferred (a9891df6) — aida-cli-lib/src/coordination.rs:1812–1813 counts a successful redirected hub push even when the configured origin still contains the claim. Confirm the deletion at origin while respecting hub configuration. Pinned main uses the same redirect-capable push and ignores the result.
+
+  ### finding-hash:de8af0b4
+
+  BUG-2902 AC3 deferred (2f5d7256) — aida-cli-lib/src/coordination.rs:1769–1770 returns an ordinary skip when a selected stale claim has no configured origin. The caller attributes the skip to a changed record and exits zero. Return an explicit origin configuration error. Pinned main also skips without origin.
+
+  ### finding-hash:50970615
+
+  BUG-2902 AC3 deferred (16dea08d) — aida-cli-lib/src/coordination.rs:1817–1823 and aida-cli-lib/src/leases.rs:3088–3115. When a peer commit prevents rollback after a rejection, the next candidate can publish the earlier deletion as an ancestor without counting it. Stop publishing after an unresolved rollback or reconcile the outcomes of all outstanding deletions. Pinned main also has unreliable accounting after push failure.
+
+  ### finding-hash:5727531b
+
+  BUG-2902 AC4 deferred (bd749a9f) — aida-cli-lib/src/leases.rs:3106–3131 still deletes an eligible local harness lease after a selected shared claim's refresh fails. Preserve both leases in that mixed case or clarify the scope of AC4 with its owner. Pinned main also deletes the local lease.
+
+  ### finding-hash:cb8f4201
+
+  BUG-2902 follow-up — aida-cli-lib/src/coordination.rs:1817–1823 correctly treats push failure as unconfirmed, but then says 'the claim was not released' or 'removed only in this clone'. If origin updates its branch and the acknowledgement is lost, those assertions are false. Report local rollback and unknown origin state separately, or confirm the origin tip before describing its state. Pinned main also guesses the outcome by always reporting the removal.
+
+  ### finding-hash:1c95b721
+
+  BUG-2902 documentation follow-up — docs/showcase/features.html:999 still renders the old prune help saying it releases every cross-clone claim judged stale. Update the showcase's command data to match the new help. That description matched pinned main's age-based removal and is inaccurate for the narrower new behavior.
+
+  ### finding-hash:d7a73543
+
+  TASK-4334 AC1 deferred (90f72e7b) — the slice claims the row shows a stable address the listed agent can use. In aida-cli-lib/src/agent_registry_root.rs:83–110 and aida-cli-lib/src/mailbox_resolver.rs:375–397, a fresh heartbeat-only row with a padded legacy name and a reservation for the trimmed spelling can show a seat address. The send cohort includes the UUID, but aida-core/src/mailbox_identity.rs:431–435 refuses inbox binding for the raw padded name. The handle fallback can also advertise an unreadable address. Use receive-side handle eligibility and check recipient access in the fixture. Pinned main omitted this heartbeat-only row.
+
+  ### finding-hash:412dcdc9
+
+  TASK-4334 heartbeat follow-up — aida-cli-lib/src/agent_registry_root.rs:83–85 now includes an unobservable row with a future last_active_at. The display liveness check at aida-cli-lib/src/agent_registry.rs:2892–2897 accepts any age below the upper bound, but the mailbox resolver at aida-cli-lib/src/mailbox_resolver.rs:138–142 rejects negative age. A clock-skewed row can show busy (unverified) with no usable address even if its PID cannot be observed. Use a consistent freshness window in the mail view. Pinned main omitted heartbeat-only rows.
 status: Draft
 priority: Medium
 owner: joe
 feature: Uncategorized
 created_at: 2026-12-08T09:42:39.218543047Z
-modified_at: 2026-12-08T11:46:52.733813827Z
+modified_at: 2026-12-08T14:55:11.085753850Z
 req_type: Task
 tags:
 - carried-finding:PR-5443:531d841d
@@ -42,15 +90,39 @@ tags:
 - carried-finding:PR-5443:821e508b
 - carried-finding:PR-5443:a0d9c7c3
 - carried-finding:PR-5451:2449792b
+- carried-finding:PR-5467:18a8e0e5
+- carried-finding:PR-5467:1c95b721
+- carried-finding:PR-5467:29384c01
+- carried-finding:PR-5467:412dcdc9
+- carried-finding:PR-5467:50970615
+- carried-finding:PR-5467:5727531b
+- carried-finding:PR-5467:7e2e21f0
+- carried-finding:PR-5467:9773fac3
+- carried-finding:PR-5467:cb8f4201
+- carried-finding:PR-5467:d7a73543
+- carried-finding:PR-5467:de8af0b4
 - carried-from:PR-5443
 - carried-from:PR-5451
+- carried-from:PR-5467
+- finding-hash:18a8e0e5
+- finding-hash:1c95b721
 - finding-hash:2449792b
+- finding-hash:29384c01
+- finding-hash:412dcdc9
+- finding-hash:50970615
 - finding-hash:531d841d
+- finding-hash:5727531b
 - finding-hash:5c9e8ae5
+- finding-hash:7e2e21f0
 - finding-hash:821e508b
+- finding-hash:9773fac3
 - finding-hash:a0d9c7c3
+- finding-hash:cb8f4201
+- finding-hash:d7a73543
+- finding-hash:de8af0b4
 - from-review:PR-5443
 - from-review:PR-5451
+- from-review:PR-5467
 - kind:finding-sweep
 history:
 - id: 01a2551a-2d2f-7503-9bd8-b5554ab4ad82
@@ -63,6 +135,11 @@ history:
   author: joe
   timestamp: 2026-12-08T11:46:54.558166647Z
   session_id: 01a25577313e
+  changes: []
+- id: 01a25626-cffc-7ee3-b0fd-147bb3afebb5
+  author: joe
+  timestamp: 2026-12-08T14:55:13.916058751Z
+  session_id: 01a25622598a
   changes: []
 filed_at:
   code_sha: 7de4e4e6bc680fcff13cae4506c0ea5ace2a907b
