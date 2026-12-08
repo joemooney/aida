@@ -3832,6 +3832,102 @@ fn before_dismiss_recheck(run: impl FnOnce() + 'static) {
 }
 
 #[test]
+fn task_4348_dismiss_from_store_refuses_home_without_installing_hooks() {
+    if crate::test_env::run_path_isolated_test() {
+        return;
+    }
+    use std::collections::BTreeSet;
+    use std::fs;
+
+    fn git_entries(dir: &Path) -> BTreeSet<PathBuf> {
+        let mut paths = BTreeSet::new();
+        for entry in fs::read_dir(dir).unwrap() {
+            let entry = entry.unwrap();
+            if entry.file_type().unwrap().is_dir() {
+                paths.extend(git_entries(&entry.path()));
+            }
+            paths.insert(entry.path());
+        }
+        paths
+    }
+
+    let fx = fixture();
+    git_ok(
+        &fx.main,
+        &["worktree", "add", "-qb", "store", ".aida-store"],
+    );
+    let store = fx.main.join(".aida-store");
+    let home = fx.root.join("home");
+    fs::create_dir(&home).unwrap();
+    let _ambient =
+        crate::test_env::AmbientGuard::hermetic_and(&store, None, &[("HOME", home.to_str())]);
+    let git_dir = fx.main.join(".git");
+    let before = git_entries(&git_dir);
+    let error = crate::worktree_dismiss::handle_dismiss(home.to_str(), None).unwrap_err();
+    assert!(
+        error.to_string().contains("protected home folder"),
+        "{error:#}"
+    );
+    assert!(home.is_dir());
+    let after = git_entries(&git_dir);
+    let changes: Vec<_> = before.symmetric_difference(&after).collect();
+    assert!(
+        changes.is_empty(),
+        "dismiss changed .git entries: {changes:?}"
+    );
+    assert!(!after.iter().any(|path| path
+        .file_name()
+        .unwrap()
+        .as_encoded_bytes()
+        .starts_with(b"aida-store-hooks-")));
+}
+
+#[test]
+fn task_4348_dismiss_rechecks_store_protection_for_linked_and_clone_targets() {
+    use std::fs;
+
+    let fx = fixture();
+    let linked = fx.root.join("linked");
+    git_ok(
+        &fx.main,
+        &["worktree", "add", "-qb", "linked", linked.to_str().unwrap()],
+    );
+    let id = "c0ffee004350";
+    let clone = seat(&fx, "dismiss-recheck-store", id);
+    let pin = pin_ref(&clone).unwrap();
+    let pin_before = git_ok(&fx.main, &["rev-parse", "--verify", &pin]);
+    let lease = crate::lease_path(&fx.main, id);
+    let lease_before = fs::read(&lease).unwrap();
+    let _ambient = crate::test_env::AmbientGuard::hermetic(&fx.main, None);
+    let results = [&linked, &clone].map(|tree| {
+        let store = tree.join(".aida-store");
+        before_dismiss_recheck(move || {
+            fs::create_dir(&store).unwrap();
+            fs::write(store.join("marker"), "keep me").unwrap();
+        });
+        let result = crate::worktree_dismiss::handle_dismiss(tree.to_str(), None);
+        assert!(crate::worktree_dismiss::BEFORE_RECHECK.with(|hook| hook.borrow().is_none()));
+        (tree, result)
+    });
+    for (tree, result) in results {
+        let error = result.unwrap_err().to_string();
+        assert!(error.contains("real .aida-store"), "{error}");
+        assert!(!error.contains("directory changed"), "{error}");
+        assert!(tree.is_dir());
+        assert_eq!(
+            fs::read(tree.join(".aida-store/marker")).unwrap(),
+            b"keep me"
+        );
+    }
+    assert!(ref_exists(&fx.main, "refs/heads/linked"));
+    assert_eq!(
+        git_ok(&fx.main, &["rev-parse", "--verify", &pin]),
+        pin_before
+    );
+    assert_eq!(fs::read(&lease).unwrap(), lease_before);
+}
+
+#[test]
 fn task_2145_dismiss_refuses_linked_and_clone_replacements() {
     let fx = fixture();
     let linked = fx.root.join("linked");

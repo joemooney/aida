@@ -229,7 +229,8 @@ fn judge_target(
     let main = if verified_main.is_some() {
         root.clone()
     } else {
-        let mut git = aida_core::git_ops::host_git_command(&root);
+        // trace:TASK-4348 | ai:codex
+        let mut git = aida_core::git_ops::host_fetch_git_command(&root);
         crate::worktree_gc::scrub_inherited_git_env(&mut git);
         let listing = git
             .args(["worktree", "list", "--porcelain"])
