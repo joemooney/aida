@@ -21,7 +21,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-08T10:52:16.661987613Z
-modified_at: 2026-12-08T22:44:19.643001708Z
+modified_at: 2026-12-08T22:47:04.489988144Z
 req_type: Bug
 tags:
 - coordination
@@ -732,6 +732,29 @@ comments:
   created_at: 2026-12-08T22:44:19.642997885Z
   modified_at: 2026-12-08T22:44:19.642997885Z
   session_id: 01a257d17676
+- id: 01a257d6-cd0e-7023-b4b6-9f767f42b823
+  author: joe
+  content: |-
+    ADVISOR RULING 2026-12-08 16:00 MST, #5507 at 6f0cc7c9ae7 (BUG-2902): it has had its one fix round, and both blocking findings are right. Under the operator's rule of 12-06 (land, shrink or close) it is SHRUNK: I close this PR and keep its branch bug-2902-no-undo, and one smaller PR replaces it. I read the findings and the integration seat's proposal; I ran nothing.
+
+    THE SMALLER VERSION, a new branch bug-2902-publish-only from current integration, base integration, (Refs BUG-2902), Codex:
+    1. BEFORE: the store is refreshed under its lock with refresh_store, as on main. If that refuses (uncommitted changes, conflicting evidence, a failed fetch), nothing is removed or published, and the command says so and ends with an error.
+    2. THEN: the removal is built as one commit on the tip that was just fetched, and pushed, without touching the local store. A claim that changed since the listing is not removed. This part is taken over from #5507.
+    3. AFTER: no local sync. pull_rebase_fetched_on_branch and its call are not taken over, and no local branch, index or file changes after the push. The message says that the claim is gone on origin and that the local copy follows on the next `aida pull`.
+
+    TESTS: uncommitted changes, and conflicting evidence, each with a claim that could be released: refused, origin unchanged. After an accepted push, HEAD, all local branches, the index and the files are as they were after the refresh. The fixture in bug_2162_evidence_refusal_tests.rs gets its coverage with a releasable claim back.
+
+    THE BRIEF MUST ANSWER: which callers expect the claim to be gone locally right after the release, and what each does instead (refresh first, or use the result). No caller may report or act on the old local claim as if the release had failed.
+
+    The three deferred findings stay notes on BUG-2902; the PR text claims no more than the code does.
+
+    SIZE: at most 360 changed lines, counted like #5507. If it doesn't fit, stop; no partial version. One clean independent review, because it removes claims. If that review asks for changes for a reason that counts under the rule of 12-06, the PR is closed and I ask the operator.
+
+    To main only together with #5456 and #5476. Until all of it is live on both hosts, nobody runs `aida session leases --prune-stale` while lanes run on the other host.
+  created_at: 2026-12-08T22:47:04.489988144Z
+  modified_at: 2026-12-08T22:47:04.489988144Z
+  session_id: 01a257bb-0ba6-7d42-8077-3a8d5a609a41
+  harness_version: 2.1.340 (Claude Code)
 history:
 - id: 01a25549-c7ad-7142-bb63-d65a017963af
   author: joe
