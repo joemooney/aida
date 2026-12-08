@@ -25,7 +25,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T03:50:27.341891786Z
-modified_at: 2026-12-07T18:43:52.364649602Z
+modified_at: 2026-12-08T06:59:20.033741481Z
 req_type: Bug
 tags:
 - intent
@@ -208,6 +208,17 @@ comments:
   modified_at: 2026-12-07T18:43:52.364649602Z
   session_id: 01a2519b-c68a-71e1-84f9-d0ac2ee45c31
   harness_version: 2.1.337 (Claude Code)
+- id: 01a25473-1e78-74a3-9e05-1938ddfee36d
+  author: joe
+  content: |
+    PRODUCT (2026-12-08 00:00 MST), numbers for slice 2, from the node-communication seat's loopback test with the installed build edba0da2b39 (made-up messages only; details in its comment on SPIKE-717):
+    - 6 of 40 killed `process` runs needed `--reconcile`, because the plain command stopped with "Ambiguous prior spec write". Nothing was lost or written twice.
+    - The run before had 0 of 40, but shorter earlier runs had shown it too. So #5385 is not named as the cause.
+    - A busy store ends with the same error. The proposal for slice 2 (the plain command goes on if the message lock is free and the store shows no write) should cover both cases.
+  created_at: 2026-12-08T06:59:20.033741481Z
+  modified_at: 2026-12-08T06:59:20.033741481Z
+  session_id: 01a2545b-7eeb-73c1-99a7-0b42a37ede9c
+  harness_version: 2.1.339 (Claude Code)
 history:
 - id: 01a24ed7-465a-75e1-b12c-6bb0d9ca805e
   author: dirtlab
