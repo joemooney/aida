@@ -13,7 +13,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-20T20:55:07.495815470Z
-modified_at: 2026-12-08T22:37:20.643782488Z
+modified_at: 2026-12-08T23:11:03.419541111Z
 req_type: Task
 tags:
 - admission
@@ -236,6 +236,27 @@ comments:
   modified_at: 2026-12-08T22:23:37.064459145Z
   session_id: 01a257bb-0ba6-7d42-8077-3a8d5a609a41
   harness_version: 2.1.340 (Claude Code)
+- id: 01a257ec-c570-77f2-b783-7664267522f6
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: 7b0349be4a82bdf3eb5e6c6424f815b7c546179c plus the native seat's uncommitted round-2 patch. I checked the merge-base diff against origin/main, the TASK-3828 PR diff against origin/integration, and the working-tree changes. The complete PR diff is +323/-37 (360 changed lines). There are no untracked additions.
+
+    - AC1: [evidence: behavioral-test] PASS. `advisor_loop_service.rs:2830` passes a real drain through the reporting decision and checks zero refusals, a recorded yield, and a healthy pass. `advisor_loop_service.rs:2857` exercises a malformed drain journal, an unquiesced prior train, and a contended receipt serializer through the same decision. The controller persists the original error and reports degradation.
+    - AC2: [evidence: behavioral-test] PASS. `admission_drain.rs:411` checks that the original deadline still applies when the clock recovers after lock contention, with no intervening rollback observation. It also checks permanent audited expiry when the lock is free, the five-minute tolerance, and ordinary elapsed expiry under contention.
+    - AC3: [evidence: behavioral-test] PASS. `admission_owner.rs:1618` covers malformed UTF-8 and cleanup after grace. `admission_owner.rs:1685` verifies continued refusal of symlinks, oversized intents, and malformed claim receipts.
+    - AC4: [evidence: documentation-inspection] PASS. `docs/cli/06-roles-sessions.md:1200` describes the tolerance and journaled permanent expiry. The code retains the original deadline when early expiry has not been recorded.
+
+    The reporting decision matches the typed admission result across callers and preserves the existing text. The report's optional yield field and the journal's event schema preserve compatibility. The latest journal event governs after a locked read, and the watcher preserves earlier hold ages during a pause. The refusal probes covered unsafe intent files, malformed contents, an orphan run lock and serializer contention. Both admission outcomes continue to withhold the claim. This patch adds no grant or lease path. The underlying journal lock and actor checks still govern drain changes.
+
+    The proof run exited 101 with three expected failures. When failures were reported as pauses, `task_3828_admission_failures_degrade_controller_pass` failed in both shared service test instances because the report contained `yielded`. When a busy drain lock was allowed to end rollback expiry early, `task_3828_clock_rollback_ends_overlong_drain_permanently` failed because the observed drain was absent. I then restored both source files byte-for-byte. A drain that starts between the watcher check and claim may cause one degraded pass, as accepted by the ruling.
+
+    The focused run passed 10 tests. Formatting, the 380-test ratchet manifest, seven CI structural tests, and all 48 fast gates passed. At the time of this comment, the post-restore targeted and CI guard jobs were queued for a host compile slot. Exact-head hosted CI follows publication.
+  created_at: 2026-12-08T23:11:03.419541111Z
+  modified_at: 2026-12-08T23:11:03.419541111Z
+  session_id: 01a257cd9f36
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a1fabe-87ba-7a40-a129-42ec48c4fd58
   author: joe
