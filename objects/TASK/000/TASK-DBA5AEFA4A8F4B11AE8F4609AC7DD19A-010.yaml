@@ -28,6 +28,7 @@ tags:
 - deferred-comment:finding-hash:557addde
 - deferred-comment:finding-hash:7b476f7f
 - deferred-comment:finding-hash:89b67b34
+- deferred-comment:finding-hash:90f72e7b
 - docs:impacted
 - mail
 comments:
@@ -172,6 +173,18 @@ comments:
   created_at: 2026-12-08T13:59:32.687633163Z
   modified_at: 2026-12-08T13:59:32.687633163Z
   session_id: 01a255cba878
+- id: 01a255f5-fe1b-7892-b13c-ba6bfddbd3db
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:90f72e7b
+
+    from-review:PR-5462
+    Reviewed sha: 0adc2c1d71d4d55c3becef7206a2819da99aa1ac
+
+    TASK-4334 AC1 promises a stable address for each live agent, and this slice says the listed agent can receive at that address. A fresh same-host row in an unobservable PID namespace with the legacy name ' worker-08 ', seat 'dispatch', and a reservation for 'worker-08' owned by that row now advertises seat:dispatch (aida-cli-lib/src/agent_registry_root.rs:83,92 and aida-cli-lib/src/mailbox_resolver.rs:375,388). The resolver trims the name before finding the reservation, so send builds a sidecar for its UUID. Inbox binding validates the raw name (aida-core/src/mailbox_identity.rs:431-435), rejects it and exposes no recipient UUID, so that session cannot read the cohort message. Without a reservation, the new seated fallback likewise advertises the trimmed handle even when the unbound session's user and aliases do not include it. Expected either a readable address or the '-' placeholder. Use the recipient's handle validation for both choices and extend the fixture to verify receive eligibility, beyond resolve_send and sidecar construction. Pinned main 688b8528c9abaaf024e2c92335b2a21fff306082 omitted heartbeat-only rows and did not establish successful delivery in this scenario. This misses the slice's claim without breaking a working delivery path.
+  created_at: 2026-12-08T14:01:54.459746732Z
+  modified_at: 2026-12-08T14:01:54.459746732Z
+  session_id: 01a255f352d9
 history:
 - id: 01a24c7b-0d24-7040-bdab-312dc22a8e80
   author: joe
