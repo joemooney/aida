@@ -24,13 +24,15 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T16:28:00.527185Z
-modified_at: 2026-12-08T15:09:29.194428419Z
+modified_at: 2026-12-08T15:21:10.862071158Z
 req_type: Bug
 tags:
 - area:mailbox
+- deferred-comment:finding-hash:15b13852
 - deferred-comment:finding-hash:27fac288
 - deferred-comment:finding-hash:452ddaea
 - deferred-comment:finding-hash:ac651c7d
+- deferred-comment:finding-hash:bf7ee804
 - deferred-comment:finding-hash:e1889461
 - deferred-comment:finding-hash:fa5eb5a5
 comments:
@@ -680,6 +682,30 @@ comments:
   created_at: 2026-12-08T15:09:29.194422980Z
   modified_at: 2026-12-08T15:09:29.194422980Z
   session_id: 01a25608b557
+- id: 01a2563e-90e5-7930-8c35-f7f1c4f7e16c
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:bf7ee804
+
+    from-review:PR-5461
+    Reviewed sha: 469b7ce163400d7a21880c07b904dc674f72f2c7
+
+    AC2 says the notice 'never recommends the command that has just failed to acknowledge'. When archived history is clipped and a retained exact-ID sidecar lookup exceeds its per-file byte cap for the only potentially unread delivery, the lookup records an unknown ID but leaves retained_open_error clear. Running mailbox inbox --unread then shows no confirmed unread rows and exits 37 at aida-cli-lib/src/mailbox_cmd.rs:788–792. The detailed formatter still recommends the same command because ack_eligible() can be true even when there are no individually eligible unread rows. Suppress the inbox retry hint in this outcome and add a mixed history and retained-lookup regression fixture. Pinned main already showed the retry through its generic history note.
+  created_at: 2026-12-08T15:21:10.629094624Z
+  modified_at: 2026-12-08T15:21:10.629094624Z
+  session_id: 01a2563b1d3d
+- id: 01a2563e-91ce-76a0-a3bf-fca8295d5b91
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:15b13852
+
+    from-review:PR-5461
+    Reviewed sha: 469b7ce163400d7a21880c07b904dc674f72f2c7
+
+    AC2 says the partial notice names each source and the limit it exceeds. In one observed worktree, let two messages addressed to the same reader have no anchor receipt. Give the earlier message an oversized local receipt and the later message a short, malformed local receipt. aida-core/src/mailbox_logical.rs:3258–3261 first records Bytes, then clears it when the second receipt produces CorruptReceipt. The new inbox formatter shows only the worktree and CorruptReceipt, omitting the byte limit it encountered. Preserve the limit independently of the later receipt error. Pinned main 8b377f7ee22557247a12f95c7d913a58dab125e8 already overwrites the source error for these inputs, so this is a gap in the new limit reporting.
+  created_at: 2026-12-08T15:21:10.862066833Z
+  modified_at: 2026-12-08T15:21:10.862066833Z
+  session_id: 01a2563b1d3d
 history:
 - id: 01a25158-8e13-79b2-b861-9e3ccfb406f1
   author: joe
