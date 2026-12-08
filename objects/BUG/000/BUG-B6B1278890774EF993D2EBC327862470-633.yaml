@@ -16,12 +16,12 @@ description: |
   - AC4: [evidence: behavioral-test] If the store can't be refreshed, nothing is removed.
   - AC5: [evidence: behavioral-test] Expired reviewer claims and old local harness leases are released as before.
   - AC6: [evidence: static-inspection] The help and the hints that recommend the command describe this.
-status: Draft
+status: Approved
 priority: High
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-08T10:52:16.661987613Z
-modified_at: 2026-12-08T10:53:45.682417327Z
+modified_at: 2026-12-08T10:53:48.333536623Z
 req_type: Bug
 tags:
 - coordination
@@ -42,6 +42,16 @@ comments:
   modified_at: 2026-12-08T10:53:45.682417327Z
   session_id: 01a25539-4fd3-78e1-a8b7-a5e7d5fdec11
   harness_version: 2.1.339 (Claude Code)
+history:
+- id: 01a25549-c7ad-7142-bb63-d65a017963af
+  author: joe
+  timestamp: 2026-12-08T10:53:48.333532668Z
+  session_id: 01a25539-4fd3-78e1-a8b7-a5e7d5fdec11
+  harness_version: 2.1.339 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: Draft
+    new_value: Approved
 filed_at:
   code_sha: 19a44ab8470297c9d69349303a015f39be1eb96c
   branch: integration
