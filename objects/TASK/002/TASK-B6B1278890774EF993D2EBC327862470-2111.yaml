@@ -11,12 +11,12 @@ description: |-
   AC5: a launch warning: 'agy is running UNCONTAINED by operator opt-in; AIDA containment for agy is tracked as debt in TASK-3048'.
   AC6: without --uncontained, the refusal names `--uncontained` for interactive agy instead of steering to --vendor claude; headless guidance unchanged.
   Tests through the real `aida agent new` entry point with a fake agy executable. Claude, slow lane, ≤200 lines.
-status: InProgress
+status: Approved
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T05:03:51.761742825Z
-modified_at: 2026-12-08T04:45:56.285311829Z
+modified_at: 2026-12-08T05:23:40.587161679Z
 req_type: Task
 tags:
 - containment
@@ -865,6 +865,11 @@ comments:
   created_at: 2026-12-08T04:45:56.285308705Z
   modified_at: 2026-12-08T04:45:56.285308705Z
   session_id: 01a253c6f46b
+- id: 01a2541b-89ab-7a51-9cfb-6bda8da4cfef
+  author: lane-recovery
+  content: Reference merge `8988f985125df8a5ed33e44e463ab7402ca36387` left unfinished work with no lease or open PR; returned to Approved.
+  created_at: 2026-12-08T05:23:40.587147363Z
+  modified_at: 2026-12-08T05:23:40.587147363Z
 history:
 - id: 01a249be-ef67-7e52-99b2-095fbb0345ed
   author: joe
@@ -1111,6 +1116,13 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a2541b-89ab-7a51-9cfb-6be302103eb1
+  author: lane-recovery
+  timestamp: 2026-12-08T05:23:40.587161617Z
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Approved
 filed_at:
   code_sha: 4f34af082874f156e57f26630887466dfc04c819
   branch: main
