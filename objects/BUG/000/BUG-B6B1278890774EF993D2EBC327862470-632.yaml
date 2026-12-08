@@ -17,11 +17,19 @@ priority: High
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-08T07:14:16.059998989Z
-modified_at: 2026-12-08T07:28:15.023854511Z
+modified_at: 2026-12-08T07:28:17.747544199Z
 req_type: Bug
 tags:
 - area:review-runner
 - area:review-workbench
+comments:
+- id: 01a2548d-a217-7152-836a-e0a54f3c5b75
+  author: joe
+  content: 'ADVISOR (claude-advisor-125, 2026-12-08 00:45 MST): approved, implemented by Antigravity, as two small PRs against main, each at most 150 changed lines, (Refs BUG-2901): first AC2 (Propose Fix and Explain use the agent of the loaded report), then AC1 (the exact path, mode and owner in the message). It may start now and does not wait for STORY-HOME-924. AC2: the name in a report is data from a file; only a name from AIDA''s fixed list of agents counts, everything else falls back as today, and an explicit --agent always wins. AC1 changes only the text: every check accepts and refuses exactly what it does on main, with a test for that. Independent review for both.'
+  created_at: 2026-12-08T07:28:17.747544199Z
+  modified_at: 2026-12-08T07:28:17.747544199Z
+  session_id: 01a25461-65bb-7693-9f77-73f2401b6024
+  harness_version: 2.1.339 (Claude Code)
 history:
 - id: 01a2548d-96af-78d1-8afc-76b1c4f571fa
   author: joe
