@@ -1,0 +1,36 @@
+id: 01a25715-317b-76c1-bfef-0d7854fdda08
+spec_id: STORY-b6b1278890774ef993d2ebc327862470-967
+title: 'Review PR-5489: [AI:antigravity] feat(review-ui): add line comments to PR preview, report_run_id Copy guard, and second-tab Save settlement (Refs STORY-HOME-924)'
+description: |
+  Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `(no-sess`) for branch `story-home-924-pr2a2-preview`.
+
+  - PR: <https://github.com/joemooney/aida/pull/5489>
+  - Branch: `story-home-924-pr2a2-preview` → `main`
+
+  ## Slice of (Refs only — not completed by this PR)
+
+  Commit subjects carry `(Refs SPEC-ID)`: this PR is one slice of a spec that a later PR completes. Review this slice against that spec's acceptance criteria.
+
+  - STORY-B6B1278890774EF993D2EBC327862470-924
+
+  ## Acceptance
+
+  - Generate a structured review prompt with `aida review prompt --pr 5489` and verify each spec's acceptance criteria.
+  - Approve and merge, or request changes by spec id.
+  - Mark this story `completed` once the PR is merged.
+status: Approved
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-08T19:15:36.443828751Z
+modified_at: 2026-12-08T19:15:36.443828751Z
+req_type: Story
+filed_at:
+  code_sha: 9555b11c2b4473aabea901a596254aedf5083de5
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: 9555b11c2b4
+  vendor: claude
+  session: 01a25713-bcbd-7133-ae6f-6c511974a773
+  harness_version: 2.1.339 (Claude Code)
