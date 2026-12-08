@@ -6,3 +6,9 @@ last_by:
   vendor: claude
 result: done
 note: 'All named PRs have a known state: fix rounds running on dell1 or waiting for Joe''s decision.'
+due_since: 2026-12-08T23:21:42.574995794Z
+due_reason: on CronJobFailed:stalled-reviews
+due_failure:
+  trip_id: stalled-reviews@2026-12-08T23:13:02.245570897Z
+  job: stalled-reviews
+  error: 'exit 1: '
