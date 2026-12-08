@@ -340,7 +340,7 @@ failures = []
 def regression(name, *args, **kwargs):
     try:
         launch(*args, **kwargs)
-    except AssertionError as error:
+    except (AssertionError, sp.TimeoutExpired) as error:
         failures.append((name, error.args))
         if os.path.exists(marker): os.unlink(marker)
 for sig in (s.SIGINT, s.SIGTERM):
@@ -354,8 +354,7 @@ regression('PID-only SIGINT', f"""
 if [[ -n $1 ]]; then {touch}; exit 3; fi
 trap 'echo B {fd}; exit 17' INT
 echo READY >&2
-sleep 1 </dev/null >/dev/null 2>&1 & wait
-exit 3
+while :; do sleep 1 </dev/null >/dev/null 2>&1 & wait; done
 """, 17, s.SIGINT, pid_only=True)
 count_int = """
 import signal, sys
