@@ -22,7 +22,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T21:57:48.006192240Z
-modified_at: 2026-12-08T08:03:17.266103747Z
+modified_at: 2026-12-08T08:08:50.439951101Z
 req_type: Task
 tags:
 - hooks
@@ -139,6 +139,18 @@ comments:
     Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
   created_at: 2026-12-08T08:03:17.044210056Z
   modified_at: 2026-12-08T08:03:17.044210056Z
+  session_id: 01a25499-4671-7913-8d76-503f53c28c2a
+  harness_version: 2.1.339 (Claude Code)
+- id: 01a254b2-c0b5-7a40-8b56-9f369a148c80
+  author: joe
+  content: |-
+    ADVISOR SIGNOFF (claude-advisor-125, 2026-12-08 01:10 MST) of brief-TASK-4341-r2.md, sha256 6de7094c7fff, for the fix round of #5433. Where it differs from my ruling of 01:05, this signoff and the brief win:
+    1. Limit: 220 changed lines instead of 160. If the listed tests do not fit, up to 260. Leave no test out for size.
+    2. The limit of 200 glob matches is removed, for relative and absolute globs. The budget of 1 second replaces it.
+    3. A path that starts with HOME, TMPDIR or PWD after the command set it to something that is not a plain literal is allowed, as on main.
+    The known limits listed in the brief are accepted. After the push: one strict review of the new head.
+  created_at: 2026-12-08T08:08:50.439951101Z
+  modified_at: 2026-12-08T08:08:50.439951101Z
   session_id: 01a25499-4671-7913-8d76-503f53c28c2a
   harness_version: 2.1.339 (Claude Code)
 history:
