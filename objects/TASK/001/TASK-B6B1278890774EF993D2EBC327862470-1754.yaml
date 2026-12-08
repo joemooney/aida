@@ -15,7 +15,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-29T23:27:53.639677624Z
-modified_at: 2026-12-08T20:35:04.459909626Z
+modified_at: 2026-12-08T21:16:08.032944124Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:051fa307
@@ -946,6 +946,22 @@ comments:
   modified_at: 2026-12-08T19:44:04.346665769Z
   session_id: 01a25713-bcbd-7133-ae6f-6c511974a773
   harness_version: 2.1.339 (Claude Code)
+- id: 01a25783-8ab9-7690-bf03-4c9b00275c83
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: 1f6628cb88c0043503351ae5696e5304c23b0638 (launcher merge), plus the native seat diff.
+
+    AC1: [evidence: behavioral-test] A skipped holder record refuses pickup before any receipt and keeps the exit alert addressed to the seat. A failed directory open follows the same route, and a found holder wins even beside a damaged record. Coverage is in task_3978_report_seat_changes_between_pickup_and_exit. The test also verifies that a failed mailbox write suppresses the queued confirmation.
+
+    AC4: [evidence: behavioral-test] task_3978_late_report_to_refusals_discard_the_attempt drives parsed queue work for an inferred reviewer and for a Resume chosen in a real terminal. Both cases assert the route error and absence of leases, shared claims, worktrees, and receipt files.
+
+    Deep pass checked address normalization, TOML error handling, empty and mixed registries, diagnostics at the write boundary, and the pre-lease authority boundary. Removing each of the four safeguards in isolation triggered its corresponding regression failure. Restored source matches the tested diff byte for byte. The targeted CLI suite passed 134 tests and the fast gate passed 48 checks. The final post-restore CLI rerun is in progress. The advisor's three advisory notes remain outside this fix round.
+  created_at: 2026-12-08T21:16:08.032944124Z
+  modified_at: 2026-12-08T21:16:08.032944124Z
+  session_id: 01a2575d3565
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a22c0e-7a07-7c41-b155-f2398e06494d
   author: aida-session-start
