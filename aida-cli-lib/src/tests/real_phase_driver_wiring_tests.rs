@@ -13,12 +13,13 @@ use super::{
     SessionLease, ShelveAttribution, ORCHESTRATED_LEASE_RECEIPT_ENV,
 };
 use crate::auto_complete::{FailureKind, Phase, PhaseDriver, PhaseFailure, PhaseReconcile};
+use crate::test_env::AmbientGuard;
 use aida_core::{
     DatabaseBackend, FieldChange, HistoryEntry, Requirement, RequirementStatus, RequirementType,
     RequirementsStore,
 };
 use chrono::{DateTime, Utc};
-use std::process::Command;
+use std::{path::Path, process::Command};
 use uuid::Uuid;
 
 fn phase2_metadata(head_ref: &str, head_sha: &str) -> crate::forge::ChangeMetadata {
@@ -2923,7 +2924,7 @@ fn t1458_fixture() -> (
     let existing = std::fs::read_to_string(&config).unwrap_or_default();
     std::fs::write(
         &config,
-        format!("[forge]\nprovider = \"github\"\n{existing}"),
+        format!("store_path = \".aida-store\"\n[forge]\nprovider = \"github\"\n{existing}"),
     )
     .unwrap();
     git(
@@ -2944,7 +2945,9 @@ fn t1458_fixture() -> (
 printf '%s\n' "$*" >> '{calls}'
 if [[ "${{1:-}}" == "--version" ]]; then echo 'gh version test'; exit 0; fi
 if [[ "${{1:-}} ${{2:-}}" == "pr view" ]]; then
+  if [[ "$*" == *state,mergeable* ]]; then printf 'OPEN\tMERGEABLE\t\t%s\n' '{head}'; exit 0; fi
   if [[ "$*" == *" -q "* ]]; then echo main; exit 0; fi
+  if [[ -f .fail-base-once ]]; then rm .fail-base-once; exit 1; fi
   printf '%s\n' '{{"state":"OPEN","title":"t (TASK-1458)","baseRefName":"main","headRefName":"task-1458","headRefOid":"{head}","isCrossRepository":false,"isDraft":false}}'
   exit 0
 fi
@@ -2963,11 +2966,19 @@ exit 2
 /// by an independent reviewer seat (BUG-1918: the drain judges approval
 /// authority before it merges).
 #[cfg(unix)]
-fn t1458_run_merge(
+fn t1458_merge(
     root: &std::path::Path,
     gh: &std::path::Path,
     reviewed_sha: &str,
 ) -> Result<(), PhaseFailure> {
+    let _env = t1458_run_merge(root, gh, reviewed_sha);
+    let mut d = driver(root, "TASK-1458");
+    d.pr_number = Some(77);
+    d.merge()
+}
+
+#[cfg(unix)]
+fn t1458_run_merge(root: &Path, gh: &Path, reviewed_sha: &str) -> AmbientGuard {
     let inherited = std::env::var_os("PATH").unwrap_or_default();
     let path = std::env::join_paths(
         std::iter::once(gh.parent().unwrap().to_path_buf())
@@ -3018,9 +3029,7 @@ fn t1458_run_merge(
         })
         .unwrap();
     crate::gate::ledger::record_verdict_at(&verdict, body.as_object().unwrap(), None).unwrap();
-    let mut d = driver(root, "TASK-1458");
-    d.pr_number = Some(77);
-    d.merge()
+    _env
 }
 
 #[cfg(unix)]
@@ -3035,12 +3044,36 @@ fn t1458_merge_argv(calls: &std::path::Path) -> Option<String> {
 #[cfg(unix)]
 #[test]
 fn task_1458_drain_merge_passes_the_approved_head_as_match_head_commit() {
+    use crate::auto_complete::{orchestrate_with_resume, AutoCompleteVariant, EscalateMode};
     // trace:BUG-1994 | ai:codex
     if crate::test_env::run_path_isolated_test() {
         return;
     }
     let (_tmp, root, gh, calls, head, _) = t1458_fixture();
-    t1458_run_merge(&root, &gh, &head[..12]).expect("an approval at the head merges");
+    // trace:TASK-4264 | ai:codex
+    {
+        let mut d = driver(&root, "TASK-1458");
+        d.pr_number = Some(77);
+        d.branch = Some("task-1458".into());
+        d.phase_done_head = Some(head.clone());
+        let _env = crate::test_env::EnvVarsGuard::apply(&[
+            ("PATH", Some("")),
+            ("AIDA_TEST_GH_BINARY", Some("/dev/null/gh")),
+        ]);
+        let result = orchestrate_with_resume(
+            &mut d,
+            "TASK-1458",
+            AutoCompleteVariant::Full,
+            true,
+            EscalateMode::Blocks,
+            Default::default(),
+            true,
+            Phase::Merge,
+        );
+        assert_eq!(result.failure.unwrap().kind, FailureKind::MissingTool);
+        assert!(result.shelved_reason.is_none());
+    }
+    t1458_merge(&root, &gh, &head[..12]).expect("an approval at the head merges");
     let argv = t1458_merge_argv(&calls).expect("gh pr merge was called");
     assert!(
         argv.contains(&format!("--match-head-commit {head}")),
@@ -3056,7 +3089,7 @@ fn task_1458_drain_merge_with_a_stale_approval_never_calls_gh_merge() {
         return;
     }
     let (_tmp, root, gh, calls, _, older) = t1458_fixture();
-    let failure = t1458_run_merge(&root, &gh, &older).expect_err("a stale approval shelves");
+    let failure = t1458_merge(&root, &gh, &older).expect_err("a stale approval shelves");
     assert_eq!(failure.kind, FailureKind::StaleApproval);
     assert_eq!(t1458_merge_argv(&calls), None, "no merge attempted");
 }
@@ -3613,4 +3646,46 @@ fn a_review_gated_drain_skips_ci_and_still_enters_review_at_the_exact_head() {
     );
     d.verify_ci_for_review()
         .expect("the review entry check passes at the bound head");
+}
+
+// trace:TASK-4264 | ai:codex
+#[test]
+fn task_4264_burndown_skips_an_unavailable_base_then_lands_next_wave() {
+    use crate::burndown::{render_integration_report, ResidualPr, ResidualWork};
+    use crate::burndown_run::integrate_wave_prs;
+    if crate::test_env::run_path_isolated_test() {
+        return;
+    }
+    let (_tmp, root, gh, calls, head, _) = t1458_fixture();
+    git(&root, &["push", "origin", "HEAD:refs/heads/task-1458"]);
+    let store = root.join(".aida-store");
+    let mut req = Requirement::new("wave member".into(), String::new());
+    req.spec_id = Some("TASK-1458".into());
+    req.status = RequirementStatus::Done;
+    req.execution_mode = Some(aida_core::ExecutionMode::Drain);
+    crate::test_env::home_fixture_backend(&store)
+        .unwrap()
+        .add_requirement(req)
+        .unwrap();
+    let _env = t1458_run_merge(&root, &gh, &head);
+    let _pull = crate::test_aida_exe::set("/bin/true".into());
+    let pr = ResidualPr {
+        number: 77,
+        spec: "TASK-1458".into(),
+        branch: "task-1458".into(),
+        title: "t".into(),
+    };
+    let wave = ResidualWork {
+        unmerged_prs: vec![pr],
+        unstarted: vec![],
+    };
+    std::fs::write(root.join(".fail-base-once"), "").unwrap();
+    let before = git(&store, &["rev-parse", "HEAD"]);
+    let report = render_integration_report(&integrate_wave_prs(&root, &wave));
+    assert!(report.contains("skipped this wave, will be tried again"));
+    assert!(!report.contains("manually"), "{report}");
+    assert_eq!(git(&store, &["rev-parse", "HEAD"]), before);
+    assert_eq!(t1458_merge_argv(&calls), None);
+    assert!(integrate_wave_prs(&root, &wave)[0].succeeded);
+    assert!(t1458_merge_argv(&calls).is_some());
 }

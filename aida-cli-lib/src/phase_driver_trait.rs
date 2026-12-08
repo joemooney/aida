@@ -2799,25 +2799,28 @@ impl auto_complete::PhaseDriver for RealPhaseDriver {
                 "internal: PR number not resolved before the merge phase",
             )
         })?;
-        let lease_target = crate::gate::landing_merge::admit_base(
-            &self.project_root,
-            self.lifecycle_forge().as_ref(),
-            pr as u64,
-        )
-        .map_err(|error| auto_complete::PhaseFailure::new(error.to_string()))?;
+        // trace:TASK-4264 | ai:codex — check PATH before reading admission evidence.
+        use crate::gate::landing_merge::admit_base;
+        let forge = self.lifecycle_forge();
+        let lease_target = self
+            .lifecycle_forge
+            .cli_on_path()
+            .then(|| admit_base(&self.project_root, forge.as_ref(), pr.into()))
+            .transpose()
+            .map_err(|error| auto_complete::PhaseFailure::new(error.to_string()))?;
         // STORY-1690: the drain's merge honours the same behind-base refusal
         // as `aida pr ship` (BUG-1468 only warned here): a head missing any
         // commit on its base was never tested with them, so it lands through
         // `aida pr train`, never straight onto the base. Staleness that cannot
         // be computed refuses too. trace:BUG-1468 | ai:claude
         // trace:STORY-1690 | ai:claude
-        if let Some(branch) = self.branch.clone() {
+        if let (Some(branch), Some(target)) = (&self.branch, &lease_target) {
             // trace:STORY-2903 | ai:claude
             crate::gate::landing_merge::behind_base_gate(
                 &self.project_root,
-                &branch,
+                branch,
                 pr as u64,
-                &lease_target,
+                target,
                 false,
             )
             .map_err(|(_, refusal)| {
@@ -2828,7 +2831,7 @@ impl auto_complete::PhaseDriver for RealPhaseDriver {
         // STORY-516/TASK-669 + BUG-1037: keep the forge CLI-on-PATH guard as a
         // MissingTool (non-shelvable -> stop-the-drain) pre-check, but key it
         // to the run's resolved lifecycle forge. Pure-git has no CLI precheck.
-        if !self.lifecycle_forge.cli_name().is_empty() && !self.lifecycle_forge.cli_on_path() {
+        let Some(lease_target) = lease_target else {
             return Err(auto_complete::PhaseFailure::of(
                 auto_complete::FailureKind::MissingTool,
                 format!(
@@ -2837,7 +2840,7 @@ impl auto_complete::PhaseDriver for RealPhaseDriver {
                     self.lifecycle_forge.change_noun()
                 ),
             ));
-        }
+        };
         // BUG-286/TASK-669: route the phase-4 merge through Forge::merge_change,
         // passing a DualSink (stderr + drain-state) so transient-blip retry
         // events still correlate into `.aida/drain-state.json` for post-hoc

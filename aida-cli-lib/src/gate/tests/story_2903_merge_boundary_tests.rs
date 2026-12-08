@@ -317,32 +317,18 @@ fn task_home_2095_landing_bases() {
     attempt.admitted_base = super::admit_base(root, &forge, 7).unwrap();
     assert_eq!(attempt.admitted_base, "integration");
     forge.metadata_error = Some("metadata unavailable".into());
-    let Err(MergeError::Unavailable(why)) = super::admit_base(root, &forge, 7) else {
-        panic!("unreadable hosted admission must fail");
-    };
-    assert_eq!(
-        why,
-        "PR-7: could not read the admission base for this attempt. Try again."
-    );
+    let error = super::admit_base(root, &forge, 7).unwrap_err();
+    assert!(matches!(error, MergeError::Unavailable(why) if why.contains("admission base")));
     for caller in [Ship, Drain, Burndown, Release, Train] {
         attempt.caller = caller;
         forge.metadata_error = Some("metadata unavailable".into());
-        let result = land(&forge, root, &attempt, &mut crate::network_retry::NoopSink);
-        let Err(MergeError::Unavailable(why)) = result else {
-            panic!("{caller:?}: {result:?}");
-        };
-        assert_eq!(
-            why,
-            "PR-7: could not read the live base for this attempt. Try again."
-        );
+        let error = land(&forge, root, &attempt, &mut crate::network_retry::NoopSink).unwrap_err();
+        assert!(matches!(error, MergeError::Unavailable(why) if why.contains("live base")));
         assert!(merges.lock().unwrap().is_empty(), "{caller:?}");
         assert!(!crate::gate::merge_hold_core::hold_path(root, 7).exists());
         forge.metadata_error = None;
-        assert!(
-            land(&forge, root, &attempt, &mut crate::network_retry::NoopSink)
-                .unwrap()
-                .merged
-        );
+        let landed = land(&forge, root, &attempt, &mut crate::network_retry::NoopSink).unwrap();
+        assert!(landed.merged);
         assert_eq!(std::mem::take(&mut *merges.lock().unwrap()), [7]);
     }
 

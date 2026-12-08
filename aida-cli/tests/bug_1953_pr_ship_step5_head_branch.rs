@@ -71,19 +71,27 @@ fn approve_at_head(home: &Path, repo: &Path, head: &str) {
 const FAKE_GH: &str = r###"#!/bin/sh
 set -eu
 state=${AIDA_FIXTURE_STATE:?}
+fault=$(cat "$state/fault")
 printf '%s\n' "$*" >> "$state/calls"
 head='"baseRefName":"main","headRefName":"task-123-work","headRefOid":"ab12cd34ef56ab12cd34ef56ab12cd34ef56ab12","isCrossRepository":false,"headRepository":{"nameWithOwner":"acme/aida-fixture"},"isDraft":false'
 if [ "$1" = "--version" ]; then
   echo "gh version fixture"
 elif [ "$1 $2" = "pr list" ] && printf '%s' "$*" | grep -q -- '--base'; then
-  :
+  if [ "$fault" = "other-base" ]; then printf '43\thttps://github.test/pull/43\tchild\ttask-123-work\n'; fi
 elif [ "$1 $2" = "pr list" ]; then
   printf '42\thttps://github.test/pull/42\ttask-123-work\tmain\n'
 elif [ "$1 $2" = "pr view" ] && printf '%s' "$*" | grep -q 'state,title.*mergedAt'; then
-  if [ -f "$state/ambiguous" ] && [ -f "$state/merged" ] && [ ! -f "$state/read-failed" ]; then
-    touch "$state/read-failed"
+  if [ -f ".aida/land/claims/PR-42.json" ] && {
+    [ "$fault" = "release" ] || [ "$fault" = "other-base" ] ||
+    { [ "$fault" = "ambiguous" ] && [ -f "$state/merged" ]; }
+  }; then
+    if [ "$fault" = "other-base" ]; then
+      git --git-dir="$state/../origin.git" update-ref refs/heads/integration ab12cd34ef56ab12cd34ef56ab12cd34ef56ab12
+      touch "$state/merged"
+    fi
     exit 1
   elif [ -f "$state/merged" ]; then
+    if [ "$fault" = "other-base" ]; then head=$(printf '%s' "$head" | sed 's/"baseRefName":"main"/"baseRefName":"integration"/'); fi
     printf '{"state":"MERGED","title":"fixture","mergedAt":"2026-10-13T00:00:00Z",%s}\n' "$head"
   else
     printf '{"state":"OPEN","title":"fixture","mergedAt":null,%s}\n' "$head"
@@ -102,7 +110,7 @@ elif [ "$1 $2" = "pr checks" ]; then
   printf 'Build\tpass\t1m\thttps://github.test/check/1\n'
 elif [ "$1 $2" = "pr merge" ]; then
   touch "$state/merged"
-  if [ -f "$state/ambiguous" ]; then
+  if [ "$fault" = "ambiguous" ]; then
     echo "Connection reset by peer" >&2
     exit 1
   fi
@@ -145,7 +153,7 @@ fn ship_from_inside_the_lease_worktree(
     std::path::PathBuf,
     String,
 ) {
-    let shipped = ship_pr_42_no_fault(landing, "main", None);
+    let shipped = ship_pr_42(landing, "main", None, "");
     (shipped.temp, shipped.repo, shipped.state, shipped.text)
 }
 
@@ -162,11 +170,12 @@ struct Shipped {
 /// branch at the same commit as `main`) and, when `remote_main_landing` is
 /// set, a later commit on the origin's `main` only (never fetched before the
 /// ship) whose config carries that `[landing]` section.
-fn ship_pr_42_no_fault(landing: &str, base: &str, remote_main_landing: Option<&str>) -> Shipped {
-    ship_pr_42(landing, base, remote_main_landing, false)
-}
-
-fn ship_pr_42(landing: &str, base: &str, remote_policy: Option<&str>, ambiguous: bool) -> Shipped {
+fn ship_pr_42(
+    landing: &str,
+    base: &str,
+    remote_main_landing: Option<&str>,
+    fault: &str,
+) -> Shipped {
     let temp = tempfile::tempdir().unwrap();
     let root = temp.path().canonicalize().unwrap();
     let repo = root.join("repo");
@@ -181,9 +190,7 @@ fn ship_pr_42(landing: &str, base: &str, remote_policy: Option<&str>, ambiguous:
     ] {
         std::fs::create_dir_all(dir).unwrap();
     }
-    if ambiguous {
-        std::fs::write(state.join("ambiguous"), "").unwrap();
-    }
+    std::fs::write(state.join("fault"), fault).unwrap();
     std::fs::write(repo.join(".github/workflows/ci.yml"), "name: CI\n").unwrap();
     if !landing.is_empty() {
         // The landing policy is read from the default branch only.
@@ -231,7 +238,7 @@ fn ship_pr_42(landing: &str, base: &str, remote_policy: Option<&str>, ambiguous:
         ],
     );
     serve_origin_locally(&root, &repo);
-    if let Some(remote_landing) = remote_policy {
+    if let Some(remote_landing) = remote_main_landing {
         // Another machine lands a policy change on the default branch.
         let other = root.join("other");
         git(
@@ -300,7 +307,11 @@ fn ship_pr_42(landing: &str, base: &str, remote_policy: Option<&str>, ambiguous:
             .unwrap();
     let output = Command::new(env!("CARGO_BIN_EXE_aida"))
         .current_dir(&repo)
-        .args(["pr", "ship", "42", "--no-pull", "--no-trailer-check"])
+        .args(if fault == "release" {
+            &["release", "--after-pr", "42"][..]
+        } else {
+            &["pr", "ship", "42", "--no-pull", "--no-trailer-check"][..]
+        })
         .args(if base == "main" {
             &[][..]
         } else {
@@ -319,6 +330,7 @@ fn ship_pr_42(landing: &str, base: &str, remote_policy: Option<&str>, ambiguous:
         // The cleanup worker must be this build; an inherited AIDA_BIN (set
         // in agent sessions) would point it at an older installed binary.
         // trace:BUG-2384 | ai:claude
+        .env_remove("AIDA_DEV_REPO")
         .env_remove("AIDA_BIN")
         .env_remove("AIDA_BUILD_PROFILE")
         .output()
@@ -390,7 +402,7 @@ fn ship_by_number_from_main_matches_the_lease_on_the_pr_head_branch() {
 // trace:STORY-2897 trace:STORY-2903 | ai:claude
 #[test]
 fn review_gated_landing_refuses_a_ship_by_a_non_advisor() {
-    let shipped = ship_pr_42_no_fault("[landing]\nmode = \"review-gated\"\n", "main", None);
+    let shipped = ship_pr_42("[landing]\nmode = \"review-gated\"\n", "main", None, "");
     let (state, text) = (&shipped.state, &shipped.text);
     assert!(
         text.contains("has the advisor perform its merges"),
@@ -412,7 +424,12 @@ fn review_gated_landing_refuses_a_ship_by_a_non_advisor() {
 // trace:STORY-2897 | ai:claude
 #[test]
 fn a_remote_default_branch_policy_change_refuses_a_ship_into_another_base() {
-    let shipped = ship_pr_42_no_fault("", "integration", Some("[landing]\nmerger = \"advisor\"\n"));
+    let shipped = ship_pr_42(
+        "",
+        "integration",
+        Some("[landing]\nmerger = \"advisor\"\n"),
+        "",
+    );
     let (state, text) = (&shipped.state, &shipped.text);
     assert!(
         text.contains("the landing policy changed while it waited")
@@ -429,13 +446,28 @@ fn a_remote_default_branch_policy_change_refuses_a_ship_into_another_base() {
 
 // trace:TASK-4264 | ai:codex
 #[test]
-fn task_4264_ship_confirms_landing_after_an_unavailable_retry_read() {
-    let shipped = ship_pr_42("", "main", None, true);
+fn task_4264_ship_confirms_only_after_sending_a_request() {
+    for (fault, sent) in [("ambiguous", true), ("other-base", false)] {
+        let shipped = ship_pr_42("", "main", None, fault);
+        let text = &shipped.text;
+        assert!(text.contains("could not read the live base"), "{text}");
+        assert_eq!(shipped.code == Some(0), sent, "{text}");
+        assert_eq!(text.contains("after PR-42 landed"), sent, "{text}");
+        let calls = std::fs::read_to_string(shipped.state.join("calls")).unwrap();
+        assert_eq!(calls.matches("pr merge ").count(), usize::from(sent));
+        assert!(!calls.contains("pr edit ") && !text.contains("step 3b:"));
+        assert_eq!(shipped.repo.join(".aida/cleanup-logs").exists(), sent);
+    }
+}
+
+// trace:TASK-4264 | ai:codex
+#[test]
+fn task_4264_release_after_pr_stops_on_unavailable_live_base() {
+    let shipped = ship_pr_42("", "main", None, "release");
     let text = &shipped.text;
-    assert_eq!(shipped.code, Some(0), "{text}");
-    assert!(text.contains("could not read the live base"), "{text}");
-    assert!(text.contains("after PR-42 landed"), "{text}");
+    assert_ne!(shipped.code, Some(0), "{text}");
+    assert!(text.contains("Try again. Not merging or releasing."));
+    assert!(!text.contains("merge it manually"), "{text}");
     let calls = std::fs::read_to_string(shipped.state.join("calls")).unwrap();
-    let merge_calls = calls.lines().filter(|line| line.starts_with("pr merge "));
-    assert_eq!(merge_calls.count(), 1);
+    assert!(!calls.contains("pr merge ") && !calls.contains("pr create "));
 }

@@ -35,6 +35,14 @@ pub(crate) mod pr_cmd_args;
 pub(crate) use pr_cmd_args::*;
 
 pub(crate) use crate::pr_service::*;
+// A retry records a returned transport subprocess. trace:TASK-4264 | ai:codex
+struct MergeRetry(bool);
+impl network_retry::RetrySink for MergeRetry {
+    fn on_retry(&mut self, event: &network_retry::RetryEvent) {
+        self.0 = true;
+        network_retry::RetrySink::on_retry(&mut network_retry::StderrSink, event);
+    }
+}
 
 // trace:TASK-3822 | ai:codex
 mod cleanup;
@@ -2015,7 +2023,7 @@ pub(crate) fn pr_ship_with_method_and_dispatch_ctx(
         // The landing re-checks, after every wait and immediately before the
         // merge: merger authority, and the no-train stacked proof against the
         // target as it is now. trace:STORY-2897 | ai:claude
-        let mut merge_sink = crate::network_retry::StderrSink;
+        let mut merge_sink = MergeRetry(false);
         let entry = crate::gate::landing_merge::Entry {
             policy: landing_entry.clone(),
             floor: floor_authority,
@@ -2030,15 +2038,31 @@ pub(crate) fn pr_ship_with_method_and_dispatch_ctx(
             &merge_opts,
             &crate::pr_train::pr_head_pin_journals,
         );
+        let forge = crate::forge::forge_for(&project_root);
         let merge_attempt = crate::gate::landing_merge::land(
-            crate::forge::forge_for(&project_root).as_ref(),
+            forge.as_ref(),
             &project_root,
             &attempt,
             &mut merge_sink,
         );
-        if let Err(crate::gate::landing_merge::MergeError::Refused(kind, refusal)) = &merge_attempt
-        {
-            let (kind, refusal) = (*kind, refusal.clone());
+        use crate::{forge_confirmation::metadata, gate::landing_merge::MergeError::*};
+        let landed = merge_sink.0
+            && matches!(&merge_attempt, Err(Unavailable(_) | Forge(_)))
+            && pr_ship::merge_error_landed_despite_failure(
+                metadata(&project_root, forge.as_ref(), pr_number, &mut merge_sink)
+                    .known()
+                    .map(|meta| {
+                        meta.state == forge::ChangeState::Merged
+                            && meta.base_ref == retarget_base
+                            && Some(meta.head_sha.as_str()) == head_sha.as_deref()
+                    }),
+            );
+        let refusal = match &merge_attempt {
+            Err(Refused(kind, why)) => Some((Some(*kind), why)),
+            Err(Unavailable(why)) if !landed => Some((None, why)),
+            _ => None,
+        };
+        if let Some((kind, refusal)) = refusal {
             log_ship_activity(
                 &main_worktree,
                 Some(pr_number),
@@ -2046,7 +2070,7 @@ pub(crate) fn pr_ship_with_method_and_dispatch_ctx(
                 &pr_ship::StepOutcome::Failed(refusal.clone()),
             );
             let refusal = refusal_with_mandate_rearm(
-                refusal,
+                refusal.clone(),
                 mandate_release.is_some(),
                 marker_reason.is_some(),
                 || rearm_after_mandate_failure(&hold_root, hold_record.as_ref(), pr_number),
@@ -2057,21 +2081,15 @@ pub(crate) fn pr_ship_with_method_and_dispatch_ctx(
                 pr_number,
                 &refusal,
             );
-            return Err(kind.error(refusal));
+            return Err(match kind {
+                Some(kind) => kind.error(refusal),
+                None => anyhow::anyhow!("{refusal}"),
+            });
         }
         if let Err(error) = merge_attempt {
-            let unavailable = matches!(
-                error,
-                crate::gate::landing_merge::MergeError::Unavailable(_)
-            );
             let e = error.into_anyhow();
             let stderr_text = format!("{e:#}");
-            let mut probe_sink = crate::network_retry::StderrSink;
-            if pr_ship::merge_error_landed_despite_failure(pr_is_merged_with_sink(
-                &project_root,
-                pr_number as u32,
-                &mut probe_sink,
-            )) {
+            if landed {
                 eprintln!(
                     "  {} merge command reported an error after PR-{} landed; continuing with post-merge sync",
                     crate::glyph(crate::glyphs::Glyph::Warning).yellow(),
@@ -2102,14 +2120,7 @@ pub(crate) fn pr_ship_with_method_and_dispatch_ctx(
                     crate::glyph(crate::glyphs::Glyph::Cross).red().bold(),
                     stderr_text
                 );
-                if !unavailable {
-                    eprintln!("  {}", hint);
-                }
-                let context = if unavailable {
-                    "landing evidence unavailable"
-                } else {
-                    "`gh pr merge` failed"
-                };
+                eprintln!("  {}", hint);
                 // STORY-1698: re-arm a mandate-released hold on a failed merge.
                 // trace:STORY-1698 | ai:claude
                 if mandate_release.is_some() && marker_reason.is_some() {
@@ -2120,9 +2131,9 @@ pub(crate) fn pr_ship_with_method_and_dispatch_ctx(
                         &main_worktree,
                         mandate_release.as_ref(),
                         pr_number,
-                        &format!("{context}: {stderr_text}.{rearm}"),
+                        &format!("`gh pr merge` failed: {stderr_text}.{rearm}"),
                     );
-                    return Err(e.context(format!("{context}.{rearm}")));
+                    return Err(e.context(format!("`gh pr merge` failed.{rearm}")));
                 }
                 // A mandate ship with no hold to re-arm is still a failed
                 // mandate-driven action. trace:TASK-1915 | ai:claude
@@ -2130,9 +2141,9 @@ pub(crate) fn pr_ship_with_method_and_dispatch_ctx(
                     &main_worktree,
                     mandate_release.as_ref(),
                     pr_number,
-                    &format!("{context}: {stderr_text}"),
+                    &format!("`gh pr merge` failed: {stderr_text}"),
                 );
-                return Err(e.context(context));
+                return Err(e.context("`gh pr merge` failed"));
             }
         } else {
             eprintln!(

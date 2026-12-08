@@ -15,6 +15,7 @@
 
 use crate::forge::{ChangeRef, Forge, MergeOptions, MergeResult};
 use crate::gate::ship::ShipRefusal;
+use std::path::Path;
 
 /// Which merge path is merging.
 // trace:STORY-2903 | ai:claude
@@ -68,7 +69,6 @@ impl Entry {
 pub(crate) enum MergeError {
     /// The landing checks refused; nothing was sent to the forge.
     Refused(ShipRefusal, String),
-    /// Required evidence could not be read before this attempt's merge call.
     Unavailable(String),
     /// The forge merge itself failed.
     Forge(anyhow::Error),
@@ -165,26 +165,20 @@ impl<'a> Attempt<'a> {
 }
 
 // trace:TASK-4264 | ai:codex
-fn read_base(forge: &dyn Forge, id: u64, stage: &str) -> Result<String, String> {
-    forge
+fn read_base(forge: &dyn Forge, id: u64) -> Option<String> {
+    let metadata = forge
         .change_metadata(id, &mut crate::network_retry::NoopSink)
-        .ok()
-        .map(|m| m.base_ref)
-        .filter(|base| !base.trim().is_empty())
-        .ok_or_else(|| {
-            format!("PR-{id}: could not read the {stage} base for this attempt. Try again.")
-        })
+        .ok()?;
+    Some(metadata.base_ref).filter(|base| !base.trim().is_empty())
 }
 
-pub(crate) fn admit_base(
-    root: &std::path::Path,
-    forge: &dyn Forge,
-    id: u64,
-) -> Result<String, MergeError> {
+pub(crate) fn admit_base(root: &Path, forge: &dyn Forge, id: u64) -> Result<String, MergeError> {
     if forge.kind() == crate::forge::ForgeKind::None {
         return Ok(super::ci_freshness::target_branch(root, ""));
     }
-    read_base(forge, id, "admission").map_err(MergeError::Unavailable)
+    read_base(forge, id).ok_or_else(|| {
+        MergeError::Unavailable(format!("PR-{id}: admission base unavailable. Try again."))
+    })
 }
 
 pub(crate) fn land(
@@ -243,14 +237,17 @@ pub(crate) fn land(
             let live_base = if local {
                 change.base.clone()
             } else {
-                read_base(forge, change.id, "live").map_err(|why| {
-                    let error = anyhow::anyhow!("{why}");
-                    unavailable = Some(why);
-                    error
-                })?
+                read_base(forge, change.id).unwrap_or_default()
             };
-            if live_base != *admitted_base {
-                let why = format!("PR-{} was retargeted from {admitted_base} to {live_base} since admission; refusing", change.id);
+            if live_base.is_empty() || live_base != *admitted_base {
+                let why = if live_base.is_empty() {
+                    let id = change.id;
+                    let why = format!("PR-{id}: could not read the live base. Try again.");
+                    unavailable = Some(why.clone());
+                    anyhow::bail!("{why}");
+                } else {
+                    format!("PR-{} was retargeted from {admitted_base} to {live_base} since admission; refusing", change.id)
+                };
                 refusal = Some((ShipRefusal::Review, why.clone()));
                 anyhow::bail!("{why}");
             }
@@ -271,11 +268,13 @@ pub(crate) fn land(
         };
         forge.merge_change_guarded(change, opts, sink, &mut guard)
     };
-    match (merged, refusal, unavailable) {
-        (Ok(result), _, _) => Ok(result),
-        (Err(_), _, Some(why)) => Err(MergeError::Unavailable(why)),
-        (Err(_), Some((kind, why)), None) => Err(MergeError::Refused(kind, why)),
-        (Err(e), None, None) => Err(MergeError::Forge(e)),
+    if let Some(why) = unavailable {
+        return Err(MergeError::Unavailable(why));
+    }
+    match (merged, refusal) {
+        (Ok(result), _) => Ok(result),
+        (Err(_), Some((kind, why))) => Err(MergeError::Refused(kind, why)),
+        (Err(e), None) => Err(MergeError::Forge(e)),
     }
 }
 
