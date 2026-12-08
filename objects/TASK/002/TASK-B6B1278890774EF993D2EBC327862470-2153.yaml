@@ -17,7 +17,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-08T08:54:33.623512387Z
-modified_at: 2026-12-08T10:16:05.864431077Z
+modified_at: 2026-12-08T11:02:45.692361936Z
 req_type: Task
 tags:
 - machinery
@@ -29,6 +29,27 @@ comments:
   modified_at: 2026-12-08T08:56:46.834328169Z
   session_id: 01a25499-4671-7913-8d76-503f53c28c2a
   harness_version: 2.1.339 (Claude Code)
+- id: 01a25551-fb53-7500-88f4-c9137cfef662
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: f288f607e9c9ab52b72e7331cbb2f3a25ea0acdf and the native lane's pending diff. The origin/main merge-base diff contains inherited integration changes. The pending diff covers the three landing-mode files and the untracked inventory is empty.
+
+    - AC1: [evidence: behavioral-test] aida-cli-lib/src/land_mode.rs:169 preserves the fetch and commit pin, then refuses a checked read failure with the branch, cause and repair guidance. aida-cli-lib/src/tests/story_2897_land_mode_tests.rs:684, :705 and :711 cover a missing blob still listed in the tree, invalid TOML and a valid TOML document with an invalid mode. Both callers propagate the refusal before branch-protection access, audit creation and config edits.
+    - AC2: [evidence: behavioral-test] aida-cli-lib/src/land_mode.rs:198 checks the table origin and the selected list origin. The matrix at aida-cli-lib/src/tests/story_2897_land_mode_tests.rs:769 exercises both commands' mode choices for an invalid table and each invalid list. Each other-mode selection returns the expected checks.
+    - AC3: [evidence: behavioral-test] aida-cli-lib/src/tests/story_2897_land_mode_tests.rs:717 verifies a commit without a config file still provides both default lists, the default mode and no warnings.
+    - AC4: [evidence: behavioral-test] aida-cli-lib/src/tests/story_2897_land_mode_tests.rs:740 confirms policy warnings survive and a project check reaches the fake forge on a change to CI-gated. aida-cli-lib/src/land_mode.rs:190 continues to print warnings. docs/advanced/landing.md:60 documents the pinned read, refusals and absent-file default.
+
+    Deep pass: Both callers use exactly the key spellings tracked by LandingPolicy. The existing TOML parser handles quoting, whitespace, and syntax before mode validation. The check matrix covers absent, valid and invalid lists, and the custom list retains multiple checks. The deleted-object fixture verifies that failure to read an object with an extant tree entry refuses. Exact commit reads retain the shared Git environment behavior, which is addressed in a later BUG-2841 slice.
+
+    Authority: set and reconcile still enter through acting_caller, which requires the operator at a terminal or the matching advisor grant and mandate. Their authority rechecks still run inside apply_change. The preflight inspection found that forge resolution could rewrite stale provider configuration before validation. The read-only resolver now retains the same classification, with a regression at aida-cli-lib/src/tests/story_2897_land_mode_tests.rs:727. No existing tests were weakened. No land mode mutation command ran against a real repository or forge.
+
+    Validation passed: 34 landing-mode tests, 56 CI guard tests, 77 gate-path and command-registry tests, seven structural selection tests, the 373-test ratchet inventory, formatting and all 48 fast gates. The old-read run exited 101 at the three refusal assertions and passed the absent-file case. The positive fixture was corrected after the first fixed run to include the check's observed app binding, then the whole module and fast gate passed. Independent review and PR-head CI follow host publication.
+  created_at: 2026-12-08T11:02:45.692361936Z
+  modified_at: 2026-12-08T11:02:45.692361936Z
+  session_id: 01a25526e2ee
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a254de-b039-7251-b24b-86a4935faf0a
   author: joe
