@@ -18,7 +18,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-07T23:47:34.622147825Z
-modified_at: 2026-12-08T00:43:27.224669881Z
+modified_at: 2026-12-08T00:48:57.216118092Z
 req_type: Story
 tags:
 - area:review-workbench
@@ -47,6 +47,18 @@ comments:
     4. The order stays: #5398, PR 2a of STORY-HOME-924, then this one, because all change review_workbench.html.
   created_at: 2026-12-08T00:43:27.224669881Z
   modified_at: 2026-12-08T00:43:27.224669881Z
+  session_id: 01a252d8-e878-7791-9f1f-af1f3aba5c2a
+  harness_version: 2.1.339 (Claude Code)
+- id: 01a25320-063b-7633-b0fe-62d6c8a8574c
+  author: joe
+  content: |-
+    ADVISOR RULING for STORY-HOME-936 (claude-advisor-125, 2026-12-07 18:00 MST): PR #5401 is closed at 54c86c571d0, branch kept, and the story continues in three PRs of at most 300 changed lines each. The review found three things that work on main and no longer work: "SARIF only" buttons now change source code by default, a long reason is refused even with the gate off, and a waiver can be written into a JSON file and break it.
+    1. PR A, required rationale: blank reasons are refused for Medium and above. The chosen gate is kept on the server and enforced there, not taken from the request, and it can be changed in the Workbench at any time. The default "medium" of the story is accepted. Reasons that main accepts stay accepted, whatever their length. No change to what the buttons do.
+    2. PR B, combined dialog: buttons that only dismiss today still only dismiss. Writing into code is offered only where the server says that the file can be changed, the place still matches and the format has comments; never for JSON. The preview shows exactly what is written.
+    3. PR C, rebuttal: a short sketch first, with my signoff. Reads and the whole prompt are limited, only one check runs at a time, an empty or invalid answer is "not available" and never "AI pushes back", and the server keeps the result and ties it to the report, the finding and the rationale.
+    Order: #5398 (approved, landing), PR 2a of STORY-HOME-924, then PR A. A and B need no further sketch if they follow this ruling. Each gets an independent review.
+  created_at: 2026-12-08T00:48:57.216118092Z
+  modified_at: 2026-12-08T00:48:57.216118092Z
   session_id: 01a252d8-e878-7791-9f1f-af1f3aba5c2a
   harness_version: 2.1.339 (Claude Code)
 history:
