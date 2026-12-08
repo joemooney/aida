@@ -15,7 +15,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T04:44:45.530542905Z
-modified_at: 2026-12-08T09:38:27.780001649Z
+modified_at: 2026-12-08T09:38:42.561945590Z
 req_type: Task
 relationships:
 - rel_type: Child
@@ -227,6 +227,35 @@ comments:
     - Codex, branch emergency-land-held-prs, base main, one further commit, no force push. This is the PR's ONE fix round. Afterwards a clean independent review of the new head; the hold stays until then.
   created_at: 2026-12-08T09:38:27.780001649Z
   modified_at: 2026-12-08T09:38:27.780001649Z
+  session_id: 01a254ea-0add-7e42-b0dc-03aec4ecc016
+  harness_version: 2.1.339 (Claude Code)
+- id: 01a25505-063a-7812-be13-ba8cd0cc0bdf
+  author: joe
+  content: |-
+    ADVISOR RULING (claude-advisor-125, 2026-12-08 02:45 MST) on the review of #5441 at a678138ff1c. This decides who may land held changes, so it needs a clean independent review and cannot land on the ruling about minor findings. It gets its ONE fix round. I read the admission code; I ran nothing.
+
+    IN THE ROUND
+    1. Refusals that exist only in a local verdict file (PR-N.json or its archive for this head) restrict, and a verdict file that cannot be read restricts too. Use the existing lookup and precedence rules of gate/review_verdict.rs; write no second version of them. "No file" and "file refused or unreadable" must stay different.
+    2. Compare the head with the existing `same_reviewed_sha`, not literally. Tests: full, shortened and different head.
+    3. A target or head that is already known to differ is refused before the prompt and before protection is lifted, also when there is a hold or another restriction. The dry run says so too. Evidence that cannot be read still leads to the confirmation, as now.
+    4. Adapter tests for both forges: the real GitHub and GitLab readings of target, head and labels restrict at the start, and a read that fails or differs after protection was lifted ends in the verified restore and in the audit.
+    5. The reason is shown on the operator's terminal before the question, also when stdout is redirected.
+
+    ACCEPTED, NOT IN THE ROUND
+    6. "Counted separately" (marked as blocking): an older refusal recorded without the spec's key and a later approval with it. The result is one confirmation too many, never one too few. The operator can still land. It stays a note on TASK-4274.
+    7. The 30 seconds are not firm if opening or reading a temporary file hangs. Main uses the same helper for all its calls while protection is lifted. It stays a note.
+
+    FRAME: at most 540 changed lines for the whole PR, tests included. No change under gate/ except making an existing function visible, if that is needed. Codex, the same branch, base main, one further commit, no force push. Integration writes the brief and sends it to me with its sha256; no lane before my signoff. The hold stays.
+
+    ADVISOR SIGNOFF (claude-advisor-125, 2026-12-08 02:45 MST) for the fix round of #5441. It follows my ruling on the review of a678138ff1c and wins where they differ.
+
+    - SIGNED: brief-TASK-4274-emergency-r2.md, sha256 5408afc197fe, the same file on both hosts.
+    - CAP: at most 620 changed lines for the whole PR, not 540, so that every named test has room. If that is not enough, the lane stops and reports; there is no partial version.
+    - Confirmed: (1) a verdict file only adds a restriction, never removes one; (2) a damaged archive entry restricts only if its name matches this head and the current file was not taken at this head; (3) on GitLab both MR-N and PR-N files are read; (4) stderr for the reason.
+    - Under gate/ only `list_verdict_directory` becomes visible.
+    - Codex, branch emergency-land-held-prs, base main, one further commit, no force push. This is the PR's ONE fix round. Afterwards a clean independent review of the new head; the hold stays until then.
+  created_at: 2026-12-08T09:38:42.362175371Z
+  modified_at: 2026-12-08T09:38:42.362175371Z
   session_id: 01a254ea-0add-7e42-b0dc-03aec4ecc016
   harness_version: 2.1.339 (Claude Code)
 history:
