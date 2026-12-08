@@ -27,7 +27,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-08T02:00:11.756871193Z
-modified_at: 2026-12-08T13:41:14.404273088Z
+modified_at: 2026-12-08T13:42:50.575801646Z
 req_type: Bug
 tags:
 - coordination
@@ -501,6 +501,12 @@ comments:
   content: 'Lane exit evidence: retained branch `bug-2897-origin-check` at head `8c6a856291c15bef5a33362688653a5666090f04`.'
   created_at: 2026-12-08T13:41:14.404266794Z
   modified_at: 2026-12-08T13:41:14.404266794Z
+  session_id: 01a255b1143f
+- id: 01a255e4-89cf-79f1-921f-974191e1840c
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `bug-2897-origin-check` at head `unavailable`.'
+  created_at: 2026-12-08T13:42:50.575796826Z
+  modified_at: 2026-12-08T13:42:50.575796826Z
   session_id: 01a255b1143f
 history:
 - id: 01a25391-7800-7741-8d3f-4328ab68e3de
