@@ -21,7 +21,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-08T10:52:16.661987613Z
-modified_at: 2026-12-08T22:39:14.251117918Z
+modified_at: 2026-12-08T22:44:19.643001708Z
 req_type: Bug
 tags:
 - coordination
@@ -35,9 +35,12 @@ tags:
 - deferred-comment:finding-hash:46a0fc8d
 - deferred-comment:finding-hash:4f5ab156
 - deferred-comment:finding-hash:53ea0205
+- deferred-comment:finding-hash:547e3171
 - deferred-comment:finding-hash:5b8571f6
+- deferred-comment:finding-hash:5d30c449
 - deferred-comment:finding-hash:65bb5913
 - deferred-comment:finding-hash:8353e782
+- deferred-comment:finding-hash:88c539e8
 - deferred-comment:finding-hash:89946cfb
 - deferred-comment:finding-hash:8edf191d
 - deferred-comment:finding-hash:a9891df6
@@ -693,6 +696,42 @@ comments:
   modified_at: 2026-12-08T22:39:14.251109064Z
   session_id: 01a257bb-0ba6-7d42-8077-3a8d5a609a41
   harness_version: 2.1.340 (Claude Code)
+- id: 01a257d4-471f-7342-9773-7cc69adfbab7
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:88c539e8
+
+    from-review:PR-5507
+    Reviewed sha: 6f0cc7c9ae7987f996fca6aadc40360fb7735488
+
+    BUG-2902 AC3 says 'A claim counts as released only after origin accepted the removal.' At coordination.rs:1795,1816–1823 a supported clone configuration that excludes origin from its push hubs fetches the first hub and treats that hub's push success as origin confirmation. git_ops.rs:1756–1773,1782–1811,2074–2088 allow the configured hub to accept while origin still retains the claim pending a bridge run. Expect zero releases until acceptance on origin is established. The baseline also used redirectable push, so this is a retained gap in the claimed behavior. Use a publication result that distinguishes the actual destination before counting the release.
+  created_at: 2026-12-08T22:44:19.359915535Z
+  modified_at: 2026-12-08T22:44:19.359915535Z
+  session_id: 01a257d17676
+- id: 01a257d4-47ad-71d2-a6d4-d4dbc58d958d
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:547e3171
+
+    from-review:PR-5507
+    Reviewed sha: 6f0cc7c9ae7987f996fca6aadc40360fb7735488
+
+    BUG-2902 AC3 also says 'Otherwise the command says so and ends with an error.' With a selected stale claim and no configured origin, coordination.rs:1790–1791 returns Ok(false). leases.rs:3101–3114,3141–3145 interprets that as a claim changed since listing, logs zero releases and exits successfully. There was no origin to confirm a change. Surface missing origin as a refresh error for a selected release. The baseline also skipped this case, so this is a retained gap in the claimed behavior.
+  created_at: 2026-12-08T22:44:19.501742061Z
+  modified_at: 2026-12-08T22:44:19.501742061Z
+  session_id: 01a257d17676
+- id: 01a257d4-483a-7dd3-b54e-ff5995bce579
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:5d30c449
+
+    from-review:PR-5507
+    Reviewed sha: 6f0cc7c9ae7987f996fca6aadc40360fb7735488
+
+    A lost push response can be reported as a definite non-release. At coordination.rs:1825–1840, NonFastForward is treated as a confirmed refusal, but git_ops.rs:1966–1983 and external_tool_output.rs:102 classify any stderr containing 'rejected' that way. After the remote updates the ref, a remote diagnostic containing that word followed by a lost response produces a nonzero exit and 'the claim was not released', even though the claim is gone. This limit is disclosed in the PR body. For a definite refusal, use the status of the target ref rather than free-form remote diagnostics, and keep an unknown outcome when the result is lost.
+  created_at: 2026-12-08T22:44:19.642997885Z
+  modified_at: 2026-12-08T22:44:19.642997885Z
+  session_id: 01a257d17676
 history:
 - id: 01a25549-c7ad-7142-bb63-d65a017963af
   author: joe
