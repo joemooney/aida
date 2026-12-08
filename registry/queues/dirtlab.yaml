@@ -1810,3 +1810,9 @@
   added_at: 2026-12-08T22:09:11.830025730Z
   for_role: reviewer
   added_by_machine: disrad-dvp98b3puw
+- user_id: dirtlab
+  requirement_id: 01a25797-beb9-7343-8070-a508ce2d691e
+  position: 2941000
+  added_by: dirtlab
+  added_at: 2026-12-08T22:26:14.624352547Z
+  for_role: implementer
