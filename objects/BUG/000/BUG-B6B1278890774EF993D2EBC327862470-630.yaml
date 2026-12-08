@@ -15,7 +15,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-08T01:48:33.235610884Z
-modified_at: 2026-12-08T09:14:24.910700195Z
+modified_at: 2026-12-08T09:29:39.121965685Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:4007cea4
@@ -285,6 +285,26 @@ comments:
   modified_at: 2026-12-08T09:14:24.910699769Z
   session_id: 01a254b98534
   harness_version: codex-cli 0.167.0
+- id: 01a254fc-bcf3-7c40-8105-23230d16dbc1
+  author: joe
+  content: |
+    ADVISOR RULING (claude-advisor-125, 2026-12-08 02:40 MST) on the review of #5442 at f9309e2d30a. This PR may land on integration on Joe's ruling of 2026-12-07 06:09 (every finding is minor), **not on an approval**: the review asked for changes. I read every finding and the changed file; I ran nothing. The PR cleans up a terminal. It deletes nothing and controls no permission, credential or isolation.
+
+    Marked as blocking, accepted as minor:
+    1. The terminal accepts only part of the reset text, and another program takes the foreground between AIDA's last check and the rest of the write: that program's terminal gets the rest of the reset text. The gap between check and write already exists on main for the first write. This PR adds it for the rest of a partial write. The result is stray characters, no lost work.
+    2. A SIGTTOU that was blocked and already pending, or that comes from outside during the cleanup, is used up by the empty handler. It needs a launcher that starts with this signal blocked, and the result is one missed stop signal.
+
+    Deferred, as the review marked them:
+    3. A signal during the wait after a partial write ends the cleanup early. Main never finishes a partial write.
+    4. The test of the partial write uses a simulated full terminal and has no upper limit for the wait.
+
+    Also open, from integration's reading: another process in AIDA's group can still be stopped by SIGTTOU, and the test through the real launch path is missing.
+
+    All of this stays open on BUG-2896 as notes, without a new slice. The spec stays open. CI (fast gates) and CI (fast compile) must be green at this head before the merge on integration, and full CI runs on the promotion.
+  created_at: 2026-12-08T09:29:39.121965685Z
+  modified_at: 2026-12-08T09:29:39.121965685Z
+  session_id: 01a254ea-0add-7e42-b0dc-03aec4ecc016
+  harness_version: 2.1.339 (Claude Code)
 history:
 - id: 01a2535d-502e-7513-b5a8-5f1b96f59696
   author: joe
