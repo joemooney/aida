@@ -38,6 +38,13 @@ comments:
   content: 'Auto-rejected: PR #5441 closed on the forge without merging.'
   created_at: 2026-12-08T11:26:34.518456608Z
   modified_at: 2026-12-08T11:26:34.518456608Z
+- id: 01a25569-4a9d-72b3-a2f0-7618ee73e7d7
+  author: aida-auto-bump
+  content: 'Auto-rejected: PR #5441 closed on the forge without merging.'
+  created_at: 2026-12-08T11:28:13.469139748Z
+  modified_at: 2026-12-08T11:28:13.469139748Z
+  session_id: 01a25539-4fd3-78e1-a8b7-a5e7d5fdec11
+  harness_version: 2.1.339 (Claude Code)
 history:
 - id: 01a254f6-57ee-7120-a356-3d2510bb701e
   author: dirtlab
@@ -53,6 +60,15 @@ history:
 - id: 01a25567-c816-7693-bcf8-322a43ebadad
   author: aida-auto-bump
   timestamp: 2026-12-08T11:26:34.518463684Z
+  changes:
+  - field_name: status
+    old_value: Draft
+    new_value: Rejected
+- id: 01a25569-4a9d-72b3-a2f0-7621ded8b989
+  author: aida-auto-bump
+  timestamp: 2026-12-08T11:28:13.469145162Z
+  session_id: 01a25539-4fd3-78e1-a8b7-a5e7d5fdec11
+  harness_version: 2.1.339 (Claude Code)
   changes:
   - field_name: status
     old_value: Draft
