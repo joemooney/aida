@@ -20,7 +20,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T17:19:03.602262278Z
-modified_at: 2026-12-08T01:02:15.477193497Z
+modified_at: 2026-12-08T01:02:36.153837638Z
 req_type: Bug
 tags:
 - area:mailbox
@@ -64,6 +64,12 @@ comments:
   content: 'Lane exit evidence: retained branch `bug-2893-empty-git-parent` at head `deeceb9235d695224f9cd939daba970b1879ff5c`.'
   created_at: 2026-12-08T01:02:15.477190423Z
   modified_at: 2026-12-08T01:02:15.477190423Z
+  session_id: 01a2530cf000
+- id: 01a2532c-8479-7920-916a-a7ed547d5592
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `bug-2893-empty-git-parent` at head `unavailable`.'
+  created_at: 2026-12-08T01:02:36.153832811Z
+  modified_at: 2026-12-08T01:02:36.153832811Z
   session_id: 01a2530cf000
 history:
 - id: 01a2518a-a8c2-7a21-8bbb-aca3001225a5
