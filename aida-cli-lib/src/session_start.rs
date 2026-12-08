@@ -1652,8 +1652,7 @@ impl Drop for UnleasedClaimRelease {
         match coordination::release_claim_receipt(&self.store, &claim) {
             Ok(_) => {}
             Err(error) => eprintln!(
-                "session start failed and could not release its shared claim for {}: {error:#}; \
-                 `aida doctor heal stale-leases` releases it once it expires",
+                "session start failed and could not release its shared claim for {}: {error:#}",
                 self.scope
             ),
         }
@@ -1907,7 +1906,7 @@ impl Drop for SessionStartCleanup {
             match coordination::release_claim_receipt(&self.root.join(".aida-store"), claim) {
                 Ok(true) => {},
                 Ok(false) => eprintln!("launch cleanup kept changed shared claim for {}; inspect `aida session leases --all`", self.scope),
-                Err(error) => eprintln!("launch cleanup could not release shared claim for {}: {error:#}; inspect `aida session leases --all`", self.scope),
+                Err(error) => eprintln!("launch cleanup could not release shared claim for {}: {error:#}", self.scope),
             }
         }
     }

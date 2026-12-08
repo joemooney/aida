@@ -1273,6 +1273,11 @@ pub(crate) fn acquire_claim_receipted(
     )
 }
 
+#[cfg(test)]
+thread_local! {
+    static BEFORE_CLAIM_PUSH: std::cell::RefCell<Option<Box<dyn FnOnce()>>> = const { std::cell::RefCell::new(None) };
+}
+
 /// [`acquire_claim_receipted`] that records the exact local lease id the
 /// implementer claim is minted for, so recovery can later prove that exact
 /// holder dead. Reviewer claims are never bound. trace:BUG-2586 | ai:claude
@@ -1489,6 +1494,10 @@ pub(crate) fn acquire_claim_bound(
         let committed_sha = commit_sha
             .as_deref()
             .context("missing claim commit identity")?;
+        #[cfg(test)]
+        if let Some(hook) = BEFORE_CLAIM_PUSH.take() {
+            hook();
+        }
         match aida_core::git_ops::push_exact(store_root, "origin", committed_sha, &branch) {
             Ok(true) => {
                 return Ok((outcome, receipt));
@@ -1498,19 +1507,27 @@ pub(crate) fn acquire_claim_bound(
                 // commit + working-tree change so the next iteration's
                 // pull --rebase has a clean tree, then re-decide. Mirrors
                 // register_node_full's BUG-1-069 reset.
-                drop_unpushed_claim_commit(store_root, committed_sha, &written)?;
-                let _ = attempt; // loop continues
-                continue;
+                if drop_unpushed_claim_commit(store_root, committed_sha, &written)?.is_none() {
+                    let _ = attempt; // loop continues
+                    continue;
+                }
+                settle_claim(store_root, &branch, &written, false).or_else(|refusal| {
+                    if let Some(claim) = &receipt {
+                        release_claim_receipt(store_root, claim)?;
+                    }
+                    Err(refusal)
+                })?;
+                return Ok((outcome, receipt));
             }
             Err(e) => {
                 // Push errored for a non-contention reason (network mid-flight).
                 // Roll back our commit and proceed local-only rather than wedge:
                 // a rollback that cannot complete is reported, never fatal.
                 // trace:TASK-1955 | ai:claude (TASK-2069)
-                if let Err(rollback) =
-                    drop_unpushed_claim_commit(store_root, committed_sha, &written)
-                {
-                    eprintln!("warning: the unpushed lease claim commit was kept: {rollback:#}");
+                let warning = drop_unpushed_claim_commit(store_root, committed_sha, &written)
+                    .unwrap_or_else(|rollback| Some(format!("{rollback:#}")));
+                if let Some(rollback) = warning {
+                    eprintln!("warning: the unpushed lease claim commit was kept: {rollback}");
                 }
                 return Ok((
                     AcquireOutcome::Unavailable(format!("could not push lease claim ({e})")),
@@ -1537,25 +1554,33 @@ pub(crate) fn acquire_claim_bound(
 // The HEAD read and the rollback it selects run under one (re-entrant) store
 // write lock, so no writer can commit between the decision and the reset.
 // trace:TASK-1955 | ai:claude (TASK-2069, PR-2809 r1)
-fn drop_unpushed_claim_commit(store_root: &Path, claim_sha: &str, expected: &Claim) -> Result<()> {
+fn drop_unpushed_claim_commit(
+    store_root: &Path,
+    claim_sha: &str,
+    expected: &Claim,
+) -> Result<Option<String>> {
     aida_core::db::with_store_write_lock(store_root, || {
         if aida_core::git_ops::head_sha(store_root)? == claim_sha {
-            return rollback_claim_commit(store_root, claim_sha, expected);
+            return rollback_claim_commit(store_root, claim_sha, expected).map(|()| None);
         }
         aida_core::git_ops::rollback_commit_if_head_matches(store_root, claim_sha)?;
         // `Ok(false)` also covers "nothing removed": the claim commit was
         // rewritten by a peer's rebase (no longer an ancestor), or the replay
         // conflicted and was aborted. Verify the claim really left the store.
         // trace:TASK-1955 | ai:claude (TASK-2101)
-        anyhow::ensure!(
-            read_claim(&claim_path(store_root, &expected.scope)).as_ref() != Some(expected),
+        Ok(
+            (read_claim(&claim_path(store_root, &expected.scope)).as_ref() == Some(expected)).then(
+                || {
+                    format!(
             "the unpushed claim commit {} for {} was not dropped (a rebase rewrote it, or \
              removing it conflicted with a later commit); the claim is still in the local \
              store. Inspect `aida session leases --all` and the store history",
             &claim_sha[..claim_sha.len().min(10)],
             expected.scope
-        );
-        Ok(())
+        )
+                },
+            ),
+        )
     })
 }
 
@@ -1590,25 +1615,102 @@ fn rollback_claim_commit(store_root: &Path, expected_head: &str, expected: &Clai
 /// adopted claims never produce a rollback receipt.
 // trace:BUG-2188 | ai:codex
 pub(crate) fn release_claim_receipt(store_root: &Path, expected: &Claim) -> Result<bool> {
-    let branch = aida_core::git_ops::current_branch(store_root)?;
-    let committed_sha = aida_core::db::with_store_write_lock(store_root, || {
-        if let Err(error) = refresh_store(store_root, &branch)? {
-            anyhow::bail!("cannot refresh claim before rollback: {error}");
+    let Some(id) = &expected.claim_id else {
+        return Ok(false);
+    };
+    aida_core::git_ops::current_branch(store_root)
+        .and_then(|branch| settle_claim(store_root, &branch, expected, true))
+        .with_context(|| {
+            let expiry = claim_expiry(expected).map_or_else(|| "unknown".into(), |t| t.to_rfc3339());
+            format!("could not release claim {id} (expires {expiry}). Run `aida doctor heal stale-leases --id shared-{id} --yes` only after expiry and after the creator exits")
+        })
+}
+
+fn claim_expiry(claim: &Claim) -> Option<DateTime<chrono::FixedOffset>> {
+    let heartbeat = DateTime::parse_from_rfc3339(&claim.heartbeat_at).ok()?;
+    let ttl = chrono::TimeDelta::try_seconds(claim.ttl_secs.try_into().ok()?)?;
+    heartbeat.checked_add_signed(ttl)
+}
+
+// trace:BUG-2897 | ai:codex
+fn settle_claim(store: &Path, branch: &str, claim: &Claim, release: bool) -> Result<bool> {
+    use aida_core::{db::with_store_write_lock_bounded, git_ops as git};
+    use std::time::{Duration, Instant};
+    let rel = format!("{LEASES_SUBDIR}/{}.toml", sanitize_scope(&claim.scope));
+    let path = store.join(&rel);
+    let local_git = |args: &[&str]| crate::gate::review_freshness::git(store, args);
+    let deadline = Instant::now() + Duration::from_secs(60);
+    let mut removed = false;
+    let mut last = anyhow::anyhow!("claim publication was not confirmed");
+    for _ in (0..MAX_CAS_RETRIES).take_while(|_| Instant::now() < deadline) {
+        let mut refreshed = false;
+        let step = (|| {
+            let tip = git::fetch_store_tip(store, "origin", branch)?;
+            anyhow::ensure!(Instant::now() < deadline, "claim retry deadline elapsed");
+            with_store_write_lock_bounded(store, || {
+                commit_pending_admission_writes(store)?;
+                git::pull_rebase_fetched(store, &tip)?;
+                refreshed = true;
+                let local = match path.symlink_metadata() {
+                    Err(e) if e.kind() == std::io::ErrorKind::NotFound => None,
+                    meta => {
+                        anyhow::ensure!(meta?.is_file(), "local claim is not a regular file");
+                        Some(toml::from_str::<Claim>(&std::fs::read_to_string(&path)?)?)
+                    }
+                };
+                let tree = local_git(&["ls-tree", &tip, "--", &rel])?;
+                let remote = if tree.is_empty() {
+                    None
+                } else {
+                    anyhow::ensure!(tree.starts_with("100"), "fetched claim is not a file");
+                    let raw = local_git(&["show", &format!("{tip}:{rel}")])?;
+                    Some(toml::from_str(&raw)?)
+                };
+                let local_ours = local.as_ref() == Some(claim);
+                let remote_ours = remote.as_ref() == Some(claim);
+                let changed = local.is_some() && !local_ours || remote.is_some() && !remote_ours;
+                if release {
+                    if !local_ours && !remote_ours {
+                        return Ok(None);
+                    }
+                    anyhow::ensure!(!changed, "shared claim record changed");
+                    let deleted = !local_ours || delete_claim_receipt_locked(store, claim)?;
+                    anyhow::ensure!(deleted, "local claim changed");
+                    removed = true;
+                } else {
+                    if !claim.review_verb {
+                        for (held, holder) in implementer_claims(store, &claim.scope)? {
+                            if held != path || holder != *claim {
+                                let message = implementer_refusal(&claim.scope, &holder, &held);
+                                anyhow::bail!("{message}");
+                            }
+                        }
+                    }
+                    anyhow::ensure!(local_ours && !changed, "shared claim missing or changed");
+                    let minimum = Utc::now() + chrono::TimeDelta::minutes(10);
+                    let fresh = claim_expiry(claim).is_some_and(|t| t >= minimum);
+                    anyhow::ensure!(fresh, "shared claim has less than ten minutes remaining");
+                    if remote_ours {
+                        return Ok(None);
+                    }
+                }
+                let range = format!("{tip}..HEAD");
+                let sha = local_git(&["log", "-1", "--format=%H", &range, "--", &rel])?;
+                Ok(Some(sha))
+            })
+        })();
+        match step {
+            Ok(Some(sha)) if sha.trim().is_empty() => anyhow::bail!("no commit to publish"),
+            Ok(Some(sha)) if Instant::now() < deadline => {
+                let _ = git::push_exact(store, "origin", sha.trim(), branch);
+            }
+            Ok(Some(_)) => break,
+            Ok(None) => return Ok(removed),
+            Err(error) if refreshed => return Err(error),
+            Err(error) => last = error,
         }
-        if delete_claim_receipt_locked(store_root, expected)? {
-            Ok(Some(aida_core::git_ops::head_sha(store_root)?))
-        } else {
-            Ok(None)
-        }
-    })?;
-    if let Some(sha) = committed_sha {
-        if !aida_core::git_ops::push_exact(store_root, "origin", &sha, &branch)? {
-            anyhow::bail!("claim rollback committed locally; push rejected; run `aida pull` and inspect the shared claim");
-        }
-        Ok(true)
-    } else {
-        Ok(false)
     }
+    Err(last)
 }
 
 // trace:BUG-2188 | ai:codex
@@ -2377,6 +2479,132 @@ mod tests {
         let branch = aida_core::git_ops::current_branch(&store).unwrap();
         assert!(aida_core::git_ops::push(&store, "origin", &branch).unwrap());
         store
+    }
+
+    fn claim_git(repo: &Path, args: &[&str]) -> String {
+        let mut git = crate::test_git::git_command();
+        let output = git.current_dir(repo).args(args).output().unwrap();
+        assert!(output.status.success(), "git {args:?}: {output:?}");
+        String::from_utf8(output.stdout).unwrap().trim().into()
+    }
+
+    fn claim_race() -> (tempfile::TempDir, PathBuf, PathBuf, PathBuf, String) {
+        let dir = tempfile::tempdir().unwrap();
+        let store = bug2586_store(dir.path());
+        let hub = dir.path().join("origin.git");
+        let peer = dir.path().join("peer");
+        let branch = aida_core::git_ops::current_branch(&store).unwrap();
+        let url = hub.to_str().unwrap();
+        claim_git(dir.path(), &["clone", "-qb", &branch, url, "peer"]);
+        aida_core::git_ops::configure_user(&peer, "Test", "test@example.com").unwrap();
+        (dir, store, hub, peer, branch)
+    }
+    fn race_tree(hub: &Path, branch: &str) -> String {
+        let args = ["ls-tree", "-r", "--name-only", branch, LEASES_SUBDIR];
+        claim_git(hub, &args)
+    }
+    #[derive(Clone, Copy, PartialEq, Eq)]
+    enum ClaimRace {
+        Published,
+        Local,
+        Alias,
+        Offline,
+    }
+
+    #[test]
+    fn bug_2897_rebased_claim() {
+        use aida_core::git_ops::set_locked_remote_test_deadline;
+        use std::time::{Duration, Instant};
+        use ClaimRace::*;
+        for race in [Published, Local, Alias, Offline] {
+            let (_dir, store, hub, peer, branch) = claim_race();
+            let local = store.clone();
+            let target = branch.clone();
+            let other = claim_path(&peer, "BUG-node-1");
+            BEFORE_CLAIM_PUSH.replace(Some(Box::new(move || {
+                if race == ClaimRace::Alias {
+                    acquire_claim_receipted(&peer, "BUG-node-1", &peer, "winner", false, false)
+                        .unwrap();
+                } else {
+                    claim_git(&peer, &["commit", "--allow-empty", "-m", "peer base"]);
+                    claim_git(&peer, &["push"]);
+                }
+                claim_git(&local, &["pull", "--rebase", "origin", &target]);
+                match race {
+                    ClaimRace::Published | ClaimRace::Alias => {
+                        claim_git(&local, &["push", "origin", &target]);
+                    }
+                    ClaimRace::Local => {
+                        claim_git(&local, &["commit", "--allow-empty", "-m", "later"]);
+                        std::fs::write(local.join("pending"), "kept").unwrap();
+                    }
+                    ClaimRace::Offline => {
+                        let url = local.with_file_name("origin.git").display().to_string();
+                        claim_git(&local, &["remote", "set-url", "--push", "origin", &url]);
+                        claim_git(&local, &["remote", "set-url", "origin", "./missing-origin"]);
+                        set_locked_remote_test_deadline(Some(Duration::from_millis(400)));
+                    }
+                }
+            })));
+            let start = Instant::now();
+            let result = acquire_claim_receipted(&store, "BUG-2586", &store, "mine", false, false);
+            set_locked_remote_test_deadline(None);
+            let path = claim_path(&store, "BUG-2586");
+            match race {
+                ClaimRace::Offline => {
+                    assert!(start.elapsed() < Duration::from_secs(5));
+                    assert_recovery(result.unwrap_err(), &read_claim(&path).unwrap());
+                }
+                ClaimRace::Alias => {
+                    let refusal = result.unwrap_err().to_string();
+                    let prefix = "implementer admission refused";
+                    assert!(refusal.starts_with(prefix) && refusal.contains("agent=winner"));
+                    assert!(!path.exists());
+                    let blob = format!("{branch}:{}", race_tree(&hub, &branch));
+                    let actual = crate::gate::review_freshness::git(&hub, &["show", &blob]);
+                    assert_eq!(actual.unwrap(), std::fs::read_to_string(other).unwrap());
+                }
+                _ => {
+                    let (outcome, receipt) = result.unwrap();
+                    assert_eq!(outcome, AcquireOutcome::Acquired);
+                    assert_eq!(store.join(race_tree(&hub, &branch)), path);
+                    if race == Local {
+                        let log = claim_git(&hub, &["log", "--format=%s", &branch]);
+                        assert!(!log.lines().any(|s| s == "later"));
+                        assert_eq!(claim_git(&store, &["show", "HEAD:pending"]), "kept");
+                    }
+                    assert!(release_claim_receipt(&store, &receipt.unwrap()).unwrap());
+                    assert!(race_tree(&hub, &branch).is_empty());
+                }
+            }
+        }
+    }
+
+    fn assert_recovery(error: anyhow::Error, claim: &Claim) {
+        let id = claim.claim_id.as_deref().unwrap();
+        let text = error.to_string();
+        assert!(text.contains(&claim_expiry(claim).unwrap().to_rfc3339()));
+        let command = format!("stale-leases --id shared-{id} --yes` only after expiry");
+        assert_eq!(text.matches(&command).count(), 1, "{text}");
+    }
+
+    #[test]
+    fn bug_2897_rejected_removal() {
+        for once in [true, false] {
+            let (_dir, store, hub, _peer, branch) = claim_race();
+            let result = acquire_claim_receipted(&store, "BUG-2586", &store, "mine", false, false);
+            let claim = result.unwrap().1.unwrap();
+            let allow_next = if once { "rm -- \"$0\"\n" } else { "" };
+            let script = format!("#!/bin/sh\n{allow_next}echo non-fast-forward >&2\nexit 1\n");
+            crate::test_exec::write_executable(&hub.join("hooks/pre-receive"), script);
+            let result = release_claim_receipt(&store, &claim);
+            if once {
+                assert!(result.unwrap());
+            } else {
+                assert_recovery(result.unwrap_err(), &claim);
+            }
+            assert_eq!(race_tree(&hub, &branch).is_empty(), once);
+        }
     }
 
     // trace:BUG-2655 | ai:codex
@@ -5435,9 +5663,10 @@ mod bug2188_claim_rollback_tests {
         run(&["add", "peer.txt"]);
         run(&["commit", "-q", "-m", "peer"]);
 
-        let err =
-            drop_unpushed_claim_commit(store, &claim_sha, &claim).expect_err("nothing was dropped");
-        assert!(err.to_string().contains("was not dropped"), "{err}");
+        let kept = drop_unpushed_claim_commit(store, &claim_sha, &claim)
+            .unwrap()
+            .unwrap();
+        assert!(kept.contains("was not dropped"), "{kept}");
         assert!(claim_path(store, "TASK-1").exists(), "the claim stays");
     }
 
