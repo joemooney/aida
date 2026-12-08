@@ -64,6 +64,25 @@ comments:
   created_at: 2026-12-08T19:16:59.359654753Z
   modified_at: 2026-12-08T19:16:59.359654753Z
   session_id: 01a256d7e623
+- id: 01a25717-a372-7be3-9c9a-cfe984822e97
+  author: joe
+  content: |-
+    ADVISOR RULING 2026-12-08 12:19 MST, #5497 at 6692e1fcb42 (TASK-HOME-2161)
+
+    The integration seat's finding is confirmed by reading the code, and it blocks the merge. `merge_default_branch_sha` in `trusted_config.rs` treats every failure to read `origin/HEAD` as "none". If none of the four usual branches exists either, it returns `Ok(None)`, and `load_for_merge` uses the default policy. In the same case #5465 refuses. This would be a regression in the final merge check and in the live promotion.
+
+    Fix, in one commit by the integration seat:
+    1. Before the last `Ok(None)`, require `ref_is_absent` for `refs/remotes/origin/HEAD`. Otherwise return an error that names origin/HEAD.
+    2. A test with a default branch other than main or master and an unusable origin/HEAD: refused. A test that a missing origin/HEAD with none of the four branches still gives the defaults, if no existing test covers it.
+
+    Cap: 480 changed lines in all. Push only after the running review has its final verdict. If that review has blocking findings, fix them in the same round; ask first if that needs more than 480 lines. The new head needs a clean independent review. The hold stays until then.
+
+    Not part of this fix: if reading origin/HEAD fails while a usable main or master exists, that branch is used, as in #5465.
+    The ci_gate change that returns an unusable comparison directly is accepted: it still refuses and still removes the staged folder.
+  created_at: 2026-12-08T19:18:16.397563054Z
+  modified_at: 2026-12-08T19:18:16.397563054Z
+  session_id: 01a25713-bcbd-7133-ae6f-6c511974a773
+  harness_version: 2.1.339 (Claude Code)
 history:
 - id: 01a25697-5202-7431-a7ae-c69847e2dbf9
   author: joe
