@@ -14,12 +14,12 @@ description: |
   - AC4: [evidence: behavioral-test] The 750 ms limit, `--no-mail-wake`, `unsupported` and background launches behave as before.
 
   At most 200 changed lines, tests included. Base: integration.
-status: NeedsAttention
+status: Approved
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T13:34:49.846141501Z
-modified_at: 2026-12-08T03:10:10.359938632Z
+modified_at: 2026-12-08T03:10:21.183823388Z
 req_type: Task
 relationships:
 - rel_type: Child
@@ -394,6 +394,13 @@ comments:
   modified_at: 2026-12-08T03:10:10.216949689Z
   session_id: 01a25372-48bb-7143-a737-3e2f382ed60e
   harness_version: 2.1.339 (Claude Code)
+- id: 01a253a1-79ff-7653-ac95-31a08d28f0c4
+  author: joe
+  content: 'Returned from NeedsAttention to Approved via `aida queue rework`. It was punted on: other: Manual host publication is needed for the one exact fix-round commit on PR #5378. Native Git metadata is read-only, and the publication declaration dry run rewrites the required (Refs TASK-HOME-2141) trailer to the canonical origin ID. The four-file fix is fully tested under the advisor missing-Node exception and remains uncommitted. /tmp/aida-pr-5378.Xy323k/fix.patch applies cleanly to the published head 529b0e4341b; /tmp/aida-pr-5378.Xy323k/body.md contains the PR body. Keep the existing PR title and merge only after TASK-HOME-2146 is in integration.. No triage reason was given.'
+  created_at: 2026-12-08T03:10:21.183817666Z
+  modified_at: 2026-12-08T03:10:21.183817666Z
+  session_id: 01a25372-48bb-7143-a737-3e2f382ed60e
+  harness_version: 2.1.339 (Claude Code)
 history:
 - id: 01a250b9-1006-7352-aefb-db01cbda2db2
   author: joe
@@ -501,6 +508,15 @@ history:
   session_id: 01a252d8-e878-7791-9f1f-af1f3aba5c2a
   harness_version: 2.1.339 (Claude Code)
   changes: []
+- id: 01a253a1-79ff-7653-ac95-319e5b5268f4
+  author: joe
+  timestamp: 2026-12-08T03:10:21.183810319Z
+  session_id: 01a25372-48bb-7143-a737-3e2f382ed60e
+  harness_version: 2.1.339 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: NeedsAttention
+    new_value: Approved
 filed_at:
   code_sha: 5e77dee0b614a9eb7972477ec23d6221f8b83134
   branch: main
@@ -510,8 +526,3 @@ filed_at:
   vendor: claude
   session: 01a250b3-9acf-74b0-ac73-7dc90777b62f
   harness_version: 2.1.337 (Claude Code)
-attention_reason:
-  category: other
-  detail: 'Manual host publication is needed for the one exact fix-round commit on PR #5378. Native Git metadata is read-only, and the publication declaration dry run rewrites the required (Refs TASK-HOME-2141) trailer to the canonical origin ID. The four-file fix is fully tested under the advisor missing-Node exception and remains uncommitted. /tmp/aida-pr-5378.Xy323k/fix.patch applies cleanly to the published head 529b0e4341b; /tmp/aida-pr-5378.Xy323k/body.md contains the PR body. Keep the existing PR title and merge only after TASK-HOME-2146 is in integration.'
-  raised_by: implementer
-  raised_at: 2026-12-07T20:52:43.012279334Z
