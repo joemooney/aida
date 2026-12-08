@@ -8,7 +8,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T23:58:44.224207788Z
-modified_at: 2026-12-08T03:43:21.039476859Z
+modified_at: 2026-12-08T03:43:24.009462758Z
 req_type: Bug
 tags:
 - adoption
@@ -468,6 +468,23 @@ comments:
     Limits: the fix at most 80 changed lines, slice 3 at most 120 as signed, the whole PR at most 350. Title and PR text stay (Refs BUG-2841). Then one clean independent FLOOR review at the new head for the whole PR, before integration merges it.
   created_at: 2026-12-08T03:43:13.542378618Z
   modified_at: 2026-12-08T03:43:13.542378618Z
+  session_id: 01a253bd-6250-7ac2-829e-8f699ed4a8a0
+  harness_version: 2.1.339 (Claude Code)
+- id: 01a253bf-ba8a-7bc0-ac01-4b63dc5ae1aa
+  author: joe
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (PR #5415):
+    Verdict: CHANGES REQUESTED
+    Reviewed commit: ff56da97b68d
+    Recorded: 2026-12-08T03:41:11.844339243+00:00
+    Findings:
+    1. The fallback can select gates from a ref state in which origin/main already has precedence. In aida-cli-lib/src/gate/mandate_gates.rs:213–225 the absence check completes before the fallback ref is resolved and pinned. Consider a fetch that creates a gate-bearing origin/main and advances the default tracking branch to a commit with fewer gates after exit 2 but before checked_commit reads that tracking branch. The reader returns the weaker fallback snapshot. Before the fetch that commit was not the fallback tip, and after the fetch origin/main takes precedence. On pinned main 4aed7c84f10c4e482a827a297ebb55ad59109eba the same read either refuses on missing main or reads main's committed gates. Bind the absence decision to the selection of the fallback commit, preferring main or refusing if precedence changes. Add a deterministic regression that changes the refs between absence detection and fallback pinning. The current ref-motion fixture moves only the already-selected ref.
+    2. A stalled fallback read can leave a gate call hanging instead of returning a refusal. The new call at aida-cli-lib/src/gate/mandate_gates.rs:222 enters resolve_verified_local_default_branch, whose symbolic-ref and rev-parse use raw Command::output at aida-cli-lib/src/gate/dispatch_authority.rs:696–698 and 737–739. In a non-main partial clone with a missing target commit and a stalled promisor read, this waits for the child and ignores any scoped read deadline. On pinned main 4aed7c84f10c4e482a827a297ebb55ad59109eba the same absent-origin/main input exits at the initial lookup with a fail-closed result. The drive tick waits for this gate load before it can return evidence. Run the fallback Git reads through deadline-aware, nonprompting gate transport with a finite ceiling and preserve the accepted exact-object fetch behavior. Cover a stalled fallback child and assert the gate loader returns an error.
+    3. Deferred follow-up. Document the fallback's Git capability requirement in docs/cli/04-git-lifecycle.md:1406–1411 and preserve an actionable explanation when aida-cli-lib/src/gate/mandate_gates.rs:215–217 sees an unsupported --exists option. With origin/main absent, an older Git reports status 129 and the operator only sees 'cannot prove origin/main is missing (exit status: 129)' when error detail is displayed. The documented remedy should identify the required Git capability. This is an expected fail-closed case under the advisor ruling.
+    4. Deferred follow-up. The changed_paths doc comment at aida-cli-lib/src/gate/mandate_drive.rs:1077 still says the comparison is against origin/main. The new caller can supply the pinned non-main fallback commit. Name the pinned authority commit in the comment so it describes both routes.
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-12-08T03:43:23.786771512Z
+  modified_at: 2026-12-08T03:43:23.786771512Z
   session_id: 01a253bd-6250-7ac2-829e-8f699ed4a8a0
   harness_version: 2.1.339 (Claude Code)
 history:
