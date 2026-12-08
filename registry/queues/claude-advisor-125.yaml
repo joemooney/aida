@@ -1,32 +1,8 @@
 - user_id: claude-advisor-125
-  requirement_id: 01a25722-9b23-7aa0-b4a5-a3691174fa06
-  position: 1000
-  added_by: claude-advisor-125
-  note: auto-queue retry reused canonical review story; covers 0 specs
-  added_at: 2026-12-08T20:56:29.707562936Z
-  for_role: reviewer
-  added_by_machine: imac
-- user_id: claude-advisor-125
-  requirement_id: 01a25773-6dde-7b61-9930-972d71b8e16e
-  position: 2000
-  added_by: claude-advisor-125
-  note: auto-queued by `aida pr` ((no-sess); covers 0 specs
-  added_at: 2026-12-08T20:58:55.596997464Z
-  for_role: reviewer
-  added_by_machine: imac
-- user_id: claude-advisor-125
   requirement_id: 01a256cf-7aa0-7531-8a15-1cc27affbc52
   position: 3000
   added_by: claude-advisor-125
   note: auto-queue retry reused canonical review story; covers 0 specs
   added_at: 2026-12-08T21:04:54.111300270Z
-  for_role: reviewer
-  added_by_machine: imac
-- user_id: claude-advisor-125
-  requirement_id: 01a25788-20af-7600-aa1d-082694ba90f3
-  position: 4000
-  added_by: claude-advisor-125
-  note: auto-queued by `aida pr` ((no-sess); covers 1 spec
-  added_at: 2026-12-08T21:21:38.003260457Z
   for_role: reviewer
   added_by_machine: imac
