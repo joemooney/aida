@@ -27,7 +27,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-08T02:00:11.756871193Z
-modified_at: 2026-12-08T04:58:57.029686396Z
+modified_at: 2026-12-08T05:05:47.025974115Z
 req_type: Bug
 tags:
 - coordination
@@ -50,6 +50,55 @@ comments:
   created_at: 2026-12-08T04:58:57.029686396Z
   modified_at: 2026-12-08T04:58:57.029686396Z
   session_id: 01a253bd-6250-7ac2-829e-8f699ed4a8a0
+  harness_version: 2.1.339 (Claude Code)
+- id: 01a2540b-2b28-7941-bcf3-940e80b57fc7
+  author: joe
+  content: |-
+    SKETCH (integration seat, 2026-12-07), BUG-2897, for the advisor's signoff. Read from integration e36e7039cc1; nothing was run.
+
+    CAUSE (from the code; it fits both cases seen on dell1)
+    1. `acquire_claim_bound` (coordination.rs) commits the claim under the store lock and pushes it after releasing the lock.
+    2. In between, another writer in the same clone (a comment, a mail, another lane) rebases the claim commit and pushes it along with its own.
+    3. The start's own push of the old commit is then rejected. `drop_unpushed_claim_commit` looks for the old commit, finds nothing to drop, sees the claim still there and returns an error. The start is refused.
+    4. An error carries no receipt, so the clean-up that exists for later failures (`release_claim_receipt`) never runs.
+    So in both cases the start had WON the claim: it was on origin, with this start's claim_id. It was refused only because somebody else had pushed it.
+
+    RECOMMENDATION
+    A. If the start's exact claim is already on origin, go on with the start. This goes beyond your frame, which only removes the claim. Removing it would be correct too, but would throw away a valid claim and a lane start each time the store is busy.
+    B. If the start can't go on, remove the claim as in your frame: a new commit on the current tip, only for this claim_id.
+
+    CHANGE, only where the error is returned today. If the commit can still be dropped, everything stays as it is.
+    1. Under the store lock: refresh, then compare three things: the claim in the local store, the claim in the origin branch just fetched, and any other claim on the same spec (`implementer_claims`, which also finds other spellings of the ID).
+       a. Local and origin both hold exactly our claim (the whole record, not only the ID), and there is no other holder: return it as acquired, with its receipt.
+       b. Local holds it, origin doesn't: the claim was rebased but not pushed. Push the newest commit that touches this claim file, not the tip, so that later commits of other writers are not published for them. Then check again, at most MAX_CAS_RETRIES (5) times.
+       c. There is another holder, or the record differs: remove our claim (point 2) if it is still exactly ours, and refuse with the other holder's name, as today.
+       d. The refresh fails: nothing is known about origin. Try point 2 and refuse.
+    2. `release_claim_receipt` tries once today; if its push is rejected, the claim stays on origin. It gets the same loop: refresh; if origin no longer has our claim_id, done; if the local claim is ours, delete it with a new commit; push the newest commit that touches the file; check again. A claim with another claim_id or a changed record is never touched. Its three callers (failed start, launch clean-up, exited lane) get this too.
+    3. MESSAGE if the removal fails: the claim_id, the time it expires, and `aida doctor heal stale-leases --id shared-<claim_id> --yes`. That command works only after the claim has expired (30 minutes) and the process that started it is gone, and the message says so.
+
+    IF THE PROCESS DIES
+    - Between commit and push, or during the loop: as today. The claim stays until it expires, then the command above clears it.
+    - After the deletion was committed but not pushed: the next store write in this clone publishes it.
+
+    MUST NOT CHANGE
+    Who may take a claim, --force-claim, the 30 minutes, reviewer claims (the same loop, but without the check for other spellings), the lock claims, and starts without a reachable origin. Two starts for one spec can never both go on: 1a needs our record on origin and no other holder. If two clones each see the other's claim, both withdraw.
+
+    TESTS, with a bare origin and two clones; a hook under `#[cfg(test)]` between commit and push plays the other writer:
+    - the other writer rebases and pushes: the start goes on, with one claim on origin and a receipt that removes it;
+    - it rebases and doesn't push: the start goes on, and a later commit of that writer is not published;
+    - another clone has taken the spec, also under another spelling: refused, our claim gone from local and origin, the other one unchanged byte for byte;
+    - the push of the removal is rejected once: the claim is gone afterwards; rejected every time: the message has the claim_id and the command;
+    - origin can't be reached after the rejected push: refused, with the same message.
+    The existing test that expects "was not dropped" (coordination.rs:5440) changes with point 1.
+
+    SIZE: one slice, at most 260 changed lines, about half of them tests. Files: coordination.rs and the two messages in session_start.rs. Base integration, clean independent review, no landing on a ruling.
+
+    QUESTIONS
+    1. Do you agree with A? Acceptance 1 would then say "after a refused start", and the two cases seen would no longer be refused at all.
+    2. Should a command be able to clear such a claim before it expires? I recommend no. The process that took the claim is short-lived, so its death alone doesn't prove that nobody works on the spec.
+  created_at: 2026-12-08T05:05:47.025974115Z
+  modified_at: 2026-12-08T05:05:47.025974115Z
+  session_id: 01a253f8-dfdf-72b3-9229-d9a481f779a4
   harness_version: 2.1.339 (Claude Code)
 history:
 - id: 01a25391-7800-7741-8d3f-4328ab68e3de
