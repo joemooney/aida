@@ -21,7 +21,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-08T15:49:44.970970561Z
-modified_at: 2026-12-08T16:12:05.984085073Z
+modified_at: 2026-12-08T16:14:52.225062488Z
 req_type: Bug
 tags:
 - ci
@@ -60,6 +60,24 @@ comments:
   modified_at: 2026-12-08T15:57:30.699036734Z
   session_id: 01a2565e-ea6e-7fa3-8b0a-4ff5e6d59b39
   harness_version: 2.1.339 (Claude Code)
+- id: 01a2566f-b9ce-70c2-b8c7-0183111cfb21
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: fbf13db29b510fba2a52ed9817df0f6ba7583022, plus the native lane's uncommitted diff (SHA-256 c52b91435ad36d267f781cd1a9f7da4178beb354d5c720d7f4592ea17128420e). The merge-base diff was empty and there were no untracked additions.
+
+    AC1: PASS [evidence: behavioral-test]. The real Prepare script gives two UTC days distinct keys under one prefix and changes the prefix when the package list or image changes (tests/test_self_hosted_runner.py:671). Removing the date produced identical keys and failed the test. The restore action receives the prefix and the exact key (tests/test_gdma_ci.py:219). GitHub documents that the most recent prefix match is used when the exact key misses.
+    AC2: PASS [evidence: behavioral-test]. The parsed Save expression permits main on a prefix restore or miss and denies exact hits, PR refs, and feature refs. Save uses the exact Restore key (tests/test_gdma_ci.py:219).
+    AC3: Pending post-merge [evidence: manual-inspection]. A later run on main must show archive reuse after main has seeded the new key. The publication remains Refs.
+
+    Cross-reference and format probes found consistent workflow step outputs and cache paths, with a single UTC date read and a trailing separator before the date. The route test covers zero/exact/prefix results. The APT fixture covers failed update, failed install, and warning-only autoclean after install (tests/test_self_hosted_runner.py:705). Comparing parsed YAML against origin/main found only the three approved field changes. The existing Save condition, runner routing, and timeout match main. No defects required fixes.
+
+    The first run on a new runner image and the package index still depend on the mirror. The fast-job follow-up starts after this slice lands.
+  created_at: 2026-12-08T16:14:52.225062488Z
+  modified_at: 2026-12-08T16:14:52.225062488Z
+  session_id: 01a2566c0e1f
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a2565a-0c16-7160-a737-6acd5738c2cf
   author: joe
