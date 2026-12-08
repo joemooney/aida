@@ -1,0 +1,34 @@
+id: 01a2561e-56fc-7460-ad73-312f65329be0
+spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-151
+title: 'Review PR-5469: [AI:codex] fix(coordination): keep checkout paths out of lock refusals (Refs TASK-4339)'
+description: |
+  Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a255f6`) for branch `task-4339-lock-kind`.
+
+  - PR: <https://github.com/joemooney/aida/pull/5469>
+  - Branch: `task-4339-lock-kind` → `integration`
+
+  ## Slice of (Refs only — not completed by this PR)
+
+  Commit subjects carry `(Refs SPEC-ID)`: this PR is one slice of a spec that a later PR completes. Review this slice against that spec's acceptance criteria.
+
+  - TASK-4339
+
+  ## Acceptance
+
+  - Generate a structured review prompt with `aida review prompt --pr 5469` and verify each spec's acceptance criteria.
+  - Approve and merge, or request changes by spec id.
+  - Mark this story `completed` once the PR is merged.
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-08T14:45:58.652181486Z
+modified_at: 2026-12-08T14:45:58.652181486Z
+req_type: Story
+filed_at:
+  code_sha: 69550f8d7701dc64af50e3c47b7af3d539664765
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: 69550f8d77
+  session: 01a255f618b9
