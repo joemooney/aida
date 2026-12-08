@@ -1758,3 +1758,11 @@
   added_at: 2026-12-08T18:50:31.461024458Z
   for_role: reviewer
   added_by_machine: disrad-dvp98b3puw
+- user_id: dirtlab
+  requirement_id: 01a25710-3095-7cd3-bbf6-b8eddb6d41f8
+  position: 2926000
+  added_by: dirtlab
+  note: auto-queued by `aida pr` (01a256fb); covers 0 specs
+  added_at: 2026-12-08T19:11:41.107569111Z
+  for_role: reviewer
+  added_by_machine: disrad-dvp98b3puw
