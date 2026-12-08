@@ -1967,3 +1967,80 @@ fn bug_2569_a_standing_refusal_of_a_commit_in_the_head_stops_the_carry_over() {
     })
     .expect("a refused commit outside the head is not part of what merges");
 }
+
+#[test]
+fn bug_2900_strict_glob_catches_ignored_gitlinks() {
+    use crate::gate::review_freshness::{for_head, Freshness};
+    use crate::test_git::submodule;
+
+    let path = "strict/vendor";
+    let modes = submodule::IGNORE_SETTINGS.map(|setting| {
+        let temp = submodule::repo();
+        let repo = temp.path();
+        std::fs::create_dir(repo.join(".aida")).unwrap();
+        write(
+            repo,
+            ".aida/config.toml",
+            "[review]\nfreshness = 'fast'\nfreshness_strict_paths = ['strict/**']\n",
+        );
+        git(repo, &["add", "-f", ".aida/config.toml"]);
+        let base = submodule::commit(repo, "protect strict paths");
+        assert_eq!(for_head(repo, &base), Freshness::Fast);
+        git(repo, &["checkout", "-qb", "pr"]);
+        submodule::stage(repo, path, &base);
+        let head = submodule::commit(repo, "add strict gitlink");
+        submodule::hide(repo, path, setting);
+        for_head(repo, &head)
+    });
+    assert_eq!(
+        modes,
+        [Freshness::Strict; 2],
+        "repository config, then .gitmodules"
+    );
+}
+
+#[test]
+fn bug_2900_patch_id_distinguishes_gitlink_targets() {
+    use crate::test_git::submodule;
+
+    let distinct = ["config", "gitmodules", "log"].map(|setting| {
+        let temp = submodule::repo();
+        let repo = temp.path();
+        let path = "vendor";
+        let first = git(repo, &["rev-parse", "HEAD"]);
+        write(repo, "text", "initial\n");
+        git(repo, &["add", "text"]);
+        let base = submodule::commit(repo, "base");
+        let ids = [&first, &base].map(|target| {
+            git(repo, &["reset", "-q", "--hard", &base]);
+            write(repo, "text", "edited\n");
+            git(repo, &["add", "text"]);
+            submodule::stage(repo, path, target);
+            let head = submodule::commit(repo, "same text edit");
+            submodule::hide(repo, path, setting);
+            patch_id(repo, &base, &head).unwrap()
+        });
+        ids[0] != ids[1]
+    });
+    assert_eq!(
+        distinct, [true; 3],
+        "repository config, .gitmodules, then log"
+    );
+}
+
+#[test]
+fn bug_2900_patch_id_without_gitlinks_is_stable() {
+    use crate::test_git::submodule;
+
+    let temp = submodule::repo();
+    let repo = temp.path();
+    let base = git(repo, &["rev-parse", "HEAD"]);
+    write(repo, "text", "ordinary edit\n");
+    git(repo, &["add", "text"]);
+    let head = submodule::commit(repo, "add regular file");
+    let original = patch_id(repo, &base, &head).unwrap();
+    for setting in ["config", "gitmodules", "log"] {
+        submodule::hide(repo, "vendor", setting);
+        assert_eq!(patch_id(repo, &base, &head).unwrap(), original, "{setting}");
+    }
+}

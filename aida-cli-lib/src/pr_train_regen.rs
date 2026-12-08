@@ -237,10 +237,12 @@ pub(crate) fn touched(repo: &Path, from: &str, to: &str) -> Result<Vec<String>, 
 }
 
 pub(super) fn touched_paths(repo: &Path, from: &str, to: &str) -> anyhow::Result<Vec<String>> {
+    // trace:BUG-2900 | ai:codex
     let args = [
         "diff-tree",
         "-r",
         "--no-commit-id",
+        "--ignore-submodules=none",
         "--name-only",
         "-z",
         from,
