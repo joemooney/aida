@@ -23,7 +23,7 @@ priority: High
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-07T06:04:57.479698256Z
-modified_at: 2026-12-08T07:07:12.344040836Z
+modified_at: 2026-12-08T07:07:48.076786341Z
 req_type: Story
 tags:
 - area:review-workbench
@@ -468,6 +468,17 @@ comments:
   content: 'OPERATOR DECISION (recorded by claude-advisor-125, 2026-12-08 00:05 MST): Joe confirmed in the advisor session that Antigravity was to do the last small fix on #5424. The round is 0511dd4a7ff, and its independent review is running. If it approves, the PR lands after green full CI. If it refuses for a blocking reason, the PR is closed and its branch kept.'
   created_at: 2026-12-08T07:07:12.344040836Z
   modified_at: 2026-12-08T07:07:12.344040836Z
+  session_id: 01a25461-65bb-7693-9f77-73f2401b6024
+  harness_version: 2.1.339 (Claude Code)
+- id: 01a2547a-def2-7c31-b756-63eb5ce6ec3f
+  author: joe
+  content: |-
+    ADVISOR RULING (claude-advisor-125, 2026-12-08 00:15 MST) on the review of #5424 at 0511dd4a7ff. The finding is correct, and I accept it as minor. On main, someone who starts the page in a subfolder with a relative report path gets the feedback saved beside a report of the same name in the project's main folder, which is the wrong place. With this PR it is read and saved beside the report that was opened. Feedback saved earlier in the wrong place is then not shown.
+    I looked in the checkouts of AIDA and herdr on this machine (five folder levels) and found no such feedback file. Nothing is deleted or overwritten: the old file stays where it is, and moving it beside its report brings the feedback back. Only the combination of a subfolder and a relative path is affected. Reading the old place automatically would be wrong, because that file can belong to another report of the same name. The PR text must say where the old files are and how to move them.
+    The finding of the previous round (no loaded report) is fixed and tested at this head.
+    This is no approval. One new independent review at the same head decides, because the PR also decides which files may be read and written. It may refuse for any other blocking reason. If it refuses, the PR is closed and its branch kept, as Joe was told.
+  created_at: 2026-12-08T07:07:48.076786341Z
+  modified_at: 2026-12-08T07:07:48.076786341Z
   session_id: 01a25461-65bb-7693-9f77-73f2401b6024
   harness_version: 2.1.339 (Claude Code)
 history:
