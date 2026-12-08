@@ -6,3 +6,9 @@ last_by:
   vendor: claude
 result: done
 note: Seats rotate at their limit; no action
+due_since: 2026-12-08T20:27:49.164133449Z
+due_reason: on CronJobFailed:watchdog
+due_failure:
+  trip_id: watchdog@2026-12-08T20:12:45.480490518Z
+  job: watchdog
+  error: 'exit 1: '
