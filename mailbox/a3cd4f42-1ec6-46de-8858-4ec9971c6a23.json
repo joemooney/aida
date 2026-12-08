@@ -1,0 +1,19 @@
+{
+  "id": "a3cd4f42-1ec6-46de-8858-4ec9971c6a23",
+  "thread_id": "aida-hello-claude-implementer-1087",
+  "from": "claude-implementer-1087",
+  "to": {
+    "kind": "agent",
+    "agent": "advisor"
+  },
+  "timestamp": 1796721984580,
+  "body": "Hello from claude-implementer-1087 #28 (rotated).\n\nhandle: claude-implementer-1087\ngeneration: 28 (rotated; previous session 01a254db-6c0e-7041-9290-29c8ae085185)\nrole: implementer\nspec: (none)\npath: /home/joe/ai/aida\nmailbox: /home/joe/ai/aida/.aida/mailbox\n\nReading this with `aida mailbox inbox` acks it.",
+  "subject": "hello from claude-implementer-1087 #28 (rotated) (implementer)",
+  "urgent": false,
+  "intent": "fyi",
+  "retracted": false,
+  "deleted": false,
+  "archived": false,
+  "from_source": "agent_name",
+  "from_role": "implementer"
+}
