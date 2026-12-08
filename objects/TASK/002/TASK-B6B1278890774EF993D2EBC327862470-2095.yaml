@@ -15,7 +15,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T04:34:50.446214143Z
-modified_at: 2026-12-08T17:01:59.514644446Z
+modified_at: 2026-12-08T17:42:45.049028296Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:5b6ee406
@@ -643,6 +643,26 @@ comments:
   modified_at: 2026-12-08T17:01:59.514632082Z
   session_id: 01a2565e-ea6e-7fa3-8b0a-4ff5e6d59b39
   harness_version: 2.1.339 (Claude Code)
+- id: 01a256c0-2eff-7cf1-85ee-372d3841127a
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: a8557bf1bc82cc307c3f6acd83af026768989582. The origin/main merge-base diff is empty before native host publication. The pending worktree adds 284 lines and deletes 55 across eight files. There are no untracked inputs.
+
+    AC1 [evidence: behavioral-test]. The existing retarget test in aida-cli-lib/src/gate/tests/story_2903_merge_boundary_tests.rs:289 still runs every caller and checks zero merges, and exercises pure Git with a trunk default. The updated empty-base assertion checks the unavailable diagnostic.
+
+    AC2, A2 [evidence: behavioral-test]. The new boundary test in story_2903_merge_boundary_tests.rs checks unavailable admission and live reads, all five caller variants, no send or hold, and successful recovery. The real phase-driver fixtures in aida-cli-lib/src/tests/real_phase_driver_wiring_tests.rs cover Drain's batch stop and admission refusal, Burndown's two retryable failure points and possible-send park, and Release's start-of-command and final-read errors. Persistent unavailability and doctor reporting are deferred to slice B.
+
+    Deep pass. Branch pins still compare the original ref strings exactly. The empty check also catches whitespace-only strings. The same guard runs at every transport attempt, and possible-send credit survives later read failures. Failure handling remains scoped to the affected change. Drain keeps the ordinary failure classifier after a possible send. Burndown only skips before a possible send, and Release returns before its sync or release steps in either error case. The merge hold, approved head, claim and authority checks retain their existing order at the boundary. No checks or tests were removed or disabled. The forge still has no atomic base precondition between the last observation and the merge.
+
+    The wave fixture uses a committed review-gated setting and a local fake forge, so the test can exercise the whole integration wave without a real CI sleep. Release uses the real command handler in an isolated test process. Independent review follows publication.
+
+    Validation to date. All 56 CI guard tests, all four Ship integration tests and all seven structural guard tests passed. The ratchet manifest matched 376 tests. Formatting and whitespace checks passed. The first broad run reported 451 passes, two pre-existing fixtures missing the matching CLI build, and three fixture failures corrected in the pending tree. The corrections move the review-gated setting into the wave fixture, supply valid advisor and authorship evidence for that wave, and bind the resumed Drain branch before its missing-tool check. The targeted rerun and FAST results are pending. Mutation checks are still required before publication.
+  created_at: 2026-12-08T17:42:45.049028296Z
+  modified_at: 2026-12-08T17:42:45.049028296Z
+  session_id: 01a25698d4ee
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a2447e-9865-7090-b390-04a207be7c6f
   author: joe
