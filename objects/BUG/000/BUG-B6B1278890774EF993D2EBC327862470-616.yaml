@@ -23,7 +23,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T16:20:35.686266103Z
-modified_at: 2026-12-08T12:24:11.185992692Z
+modified_at: 2026-12-08T12:31:43.698833607Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:c7d47434
@@ -1438,6 +1438,16 @@ comments:
   created_at: 2026-12-08T12:24:11.185988735Z
   modified_at: 2026-12-08T12:24:11.185988735Z
   session_id: 01a25599d6c0
+- id: 01a255a3-6f0f-7631-834a-d4870362d68f
+  author: joe
+  content: |-
+    ADVISOR RULING on #5444 (BUG-2860 B3), 2026-12-08 05:34 MST. The review at 0f14fc8801b asks for changes. I read the finding and the code; I ran nothing. It is correct: when the time limit passes during the last session's removal, the orphan clone pins are skipped, and nothing records that this step is still due. On main the pins are released before any session is removed. Nothing is removed wrongly by this, but my ruling of 05:00 gave this PR one review after the shrink, so it is CLOSED with its branch kept: bug-2860-bounded-hygiene at 0f14fc8801b. No further commit or review on it.
+    HOW IT COMES BACK: in smaller PRs, each with its own brief, the sketch to me first. (1) Only the time limit and hygiene's own cursor: hygiene visits sessions in portions, the orphan pins come first as on main, and no cache names are collected and no cache is removed by a run that did not see all sessions. The night shift's code path stays as on main. (2) Kept reviewer drafts and their message. (3) The cache cleanup with the second ownership list, only if it is still needed after 1. At most about 300 lines each. The findings accepted earlier (a check longer than 70 seconds, a slow local Git call) stay accepted.
+    BUG-2860 stays open. Nobody deletes the 157 review folders or their drafts by hand.
+  created_at: 2026-12-08T12:31:43.698833607Z
+  modified_at: 2026-12-08T12:31:43.698833607Z
+  session_id: 01a2557f-3c07-7443-ba2d-4ab7161c0eb3
+  harness_version: 2.1.339 (Claude Code)
 history:
 - id: 01a24c2d-cba1-7793-9d60-63807a6b38c8
   author: joe
