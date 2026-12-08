@@ -15,10 +15,13 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-29T23:27:53.639677624Z
-modified_at: 2026-12-08T16:38:54.806745033Z
+modified_at: 2026-12-08T16:45:12.841785839Z
 req_type: Task
 tags:
+- deferred-comment:finding-hash:4cedc6f8
+- deferred-comment:finding-hash:c04694bc
 - deferred-comment:finding-hash:efe470e9
+- deferred-comment:finding-hash:f09f775c
 comments:
 - id: 01a22a6f-8419-7e13-86cd-7eb6050911fc
   author: joe
@@ -655,6 +658,42 @@ comments:
   created_at: 2026-12-08T16:38:54.806733573Z
   modified_at: 2026-12-08T16:38:54.806733573Z
   session_id: 01a2564defd1
+- id: 01a2568b-7fe9-7ba2-a199-82a0b49d3905
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:4cedc6f8
+
+    from-review:PR-5479
+    Reviewed sha: d59936bca57f5e87e9a04cfec03a77906d5c2f8d
+
+    [TASK-3978 AC1] A seat on another host never receives the queued alert through normal mailbox sync. AC1 says the lane 'sends AIDA mail to the dispatching seat IMMEDIATELY'; the PR explicitly claims remote-seat delivery through mailbox sync. Start an unchanged/no-PR lane on host A with --report-to seat:product, where product is held only on host B. The added branch at aida-cli-lib/src/mailbox_cmd.rs:445 creates a seat envelope and a local queued sidecar. Sync at aida-cli-lib/src/store_push_pull.rs:783 and aida-cli-lib/src/mailbox_store.rs:278 publishes only the envelope. On host B, aida-core/src/mailbox_logical.rs:2398 marks a seat envelope without the sidecar NotOwned, so product cannot read or claim it after the pull. Pinned main 9ee6e3e1c232 has the same envelope-only sync and inbox rule and does not offer this lane option. Make the claimed cross-host delivery work and verify it using an isolated receiving clone, or restrict the feature and its documentation to local seat delivery.
+  created_at: 2026-12-08T16:45:12.553584447Z
+  modified_at: 2026-12-08T16:45:12.553584447Z
+  session_id: 01a2568866b1
+- id: 01a2568b-8079-7292-ab48-ab10d5f6f2d8
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:f09f775c
+
+    from-review:PR-5479
+    Reviewed sha: d59936bca57f5e87e9a04cfec03a77906d5c2f8d
+
+    [TASK-3978] Reject --report-to when the resolved pickup will never create a no-work alert. aida-cli-lib/src/queue_cmd_args.rs:1062 accepts it with --no-human on a PR reviewer pickup, e.g. queue work PR-5479 --role reviewer --no-human --report-to seat:product. aida-cli-lib/src/queue_cmd/work.rs:7835 then discards the attempt for any non-standalone-implementer route, silently dropping the chosen address and startup notice. Reject the flag before pickup setup when that route cannot use it, and identify the supported route in help. Pinned main 9ee6e3e1c232 has no --report-to option.
+  created_at: 2026-12-08T16:45:12.697957827Z
+  modified_at: 2026-12-08T16:45:12.697957827Z
+  session_id: 01a2568866b1
+- id: 01a2568b-8109-79d3-8db8-b57a5655c095
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:c04694bc
+
+    from-review:PR-5479
+    Reviewed sha: d59936bca57f5e87e9a04cfec03a77906d5c2f8d
+
+    [TASK-3978] Update the mailbox writer inventory to describe the new recipient exception. The Attempt::alert_no_work mailbox row at scripts/store-writers.toml:1254 still says this sink delivers only to a known seat or person through ordinary recipient resolution. That matched pinned main 9ee6e3e1c232. The landed mailbox send branch now explicitly queues for a seat unknown to the local directory. Document the limited override and cite the new queued-seat fixture in that row.
+  created_at: 2026-12-08T16:45:12.841782138Z
+  modified_at: 2026-12-08T16:45:12.841782138Z
+  session_id: 01a2568866b1
 history:
 - id: 01a22c0e-7a07-7c41-b155-f2398e06494d
   author: aida-session-start
