@@ -723,6 +723,13 @@ comments:
     A reference merge (commit a84e0fc03144, `(Refs BUG-2892)`) landed while this spec was Approved, so it stays open: a reference completes only a spec the implementer marked Done. If the merged work finished it, mark it Done or Completed; otherwise the remaining slices keep it open.
   created_at: 2026-12-08T17:32:42.484517248Z
   modified_at: 2026-12-08T17:32:42.484517248Z
+- id: 01a256b7-84b2-7d61-85a0-6b0fb2ebc75c
+  author: aida-auto-bump
+  content: |-
+    [aida:refs-landing] a84e0fc03144
+    A reference merge (commit a84e0fc03144, `(Refs BUG-2892)`) landed while this spec was Approved, so it stays open: a reference completes only a spec the implementer marked Done. If the merged work finished it, mark it Done or Completed; otherwise the remaining slices keep it open.
+  created_at: 2026-12-08T17:33:17.362888480Z
+  modified_at: 2026-12-08T17:33:17.362888480Z
 history:
 - id: 01a25158-8e13-79b2-b861-9e3ccfb406f1
   author: joe
