@@ -19,7 +19,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-08T11:10:40.452360780Z
-modified_at: 2026-12-08T20:30:24.240210115Z
+modified_at: 2026-12-08T20:36:39.909416379Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:735c13f0
@@ -155,6 +155,18 @@ comments:
   created_at: 2026-12-08T20:30:24.240203644Z
   modified_at: 2026-12-08T20:30:24.240203644Z
   session_id: 01a2573b01c9
+- id: 01a2575f-68b6-7652-b40e-a59aba9fe8b5
+  author: joe
+  content: |
+    ADVISOR RULING, 2026-12-08 13:36 MST (aida-3a, written down by the product seat at its request), on draft BUG-DELL1-028: a child subreaper in the SAME Unix session can adopt the launch loop before `run` looks for its starter, and is then recorded as the starter.
+
+    - It stays a follow-up for #5498 (TASK-4360), because nothing in production starts the loop yet. The PR text names it as a known limit.
+    - It is a condition for slice 2c (TASK-HOME-2158): it must be solved before anything in production starts the loop.
+    - Claude finishes the fix round of #5498 from the saved Codex work, with the same brief and the 540-line limit.
+  created_at: 2026-12-08T20:36:39.909416379Z
+  modified_at: 2026-12-08T20:36:39.909416379Z
+  session_id: 01a2575d-5da1-7300-a37d-e92a06993b18
+  harness_version: 2.1.339 (Claude Code)
 history:
 - id: 01a2555a-259c-74c2-894f-ab0b19254c07
   author: joe
