@@ -15,9 +15,10 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T04:44:45.530542905Z
-modified_at: 2026-12-08T11:15:20.187203117Z
+modified_at: 2026-12-08T11:22:57.035474096Z
 req_type: Task
 tags:
+- deferred-comment:finding-hash:e3d3921e
 - deferred-comment:finding-hash:f3555cf1
 - deferred-comment:finding-hash:f82ddf67
 relationships:
@@ -326,6 +327,19 @@ comments:
   created_at: 2026-12-08T11:15:20.187203117Z
   modified_at: 2026-12-08T11:15:20.187203117Z
   session_id: 01a25539-4fd3-78e1-a8b7-a5e7d5fdec11
+  harness_version: 2.1.339 (Claude Code)
+- id: 01a25564-768b-7123-aaa4-6bdcf2edf05f
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:e3d3921e
+
+    from-review:PR-5441
+    Reviewed sha: 4426f7f7c844a01cbc71e731ad79e60960ab0348
+
+    TASK-4274 can prompt and proceed when a successful live response is missing a target or head and the PR is already restricted. The 04:25 ruling says a response without target or head 'stops the command before the question' and 'before it changes anything.' At aida-cli-lib/src/pr_emergency_land.rs:292–345, a hold or label error populates reason, the missing pin returns Unreadable, and admit only propagates that error when there is no reason. For a held PR and a response with no target but a readable head, the callback is invoked. Successful confirmation lets run write the backup and enter the lift; if the second reply has both pins, merge can proceed. Dry run also reaches 'Preconditions passed.' Reject missing pins from a successful response before the restricted branch and extend both adapter fixtures to assert no prompt and no writes. Pinned main 6d73d50607cc2e0505adbcf861166a53bf98ff52 did not perform this check. Previous head a678138ff1c87974f356ecd99e84d4da170e1003: yes, its reason branch also skipped the unreadable-pin error.
+  created_at: 2026-12-08T11:22:57.035470167Z
+  modified_at: 2026-12-08T11:22:57.035470167Z
+  session_id: 01a2556096be
   harness_version: 2.1.339 (Claude Code)
 history:
 - id: 01a24486-766f-7f80-b70d-105d4dc5da05
