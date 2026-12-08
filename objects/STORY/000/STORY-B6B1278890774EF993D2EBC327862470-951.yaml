@@ -1,0 +1,39 @@
+id: 01a254d9-2063-76f1-94fd-2f738f98dd67
+spec_id: STORY-b6b1278890774ef993d2ebc327862470-951
+title: 'Review PR-5439: [AI:claude] chore(integration): mail-wake watch gaps, red-main report spares GitHub calls (still off), dismiss check without hook files, launch test limits [promotion 118b] (Refs TASK-'
+description: |
+  Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a1d5e4`) for branch `promote/integration-118b`.
+
+  - PR: <https://github.com/joemooney/aida/pull/5439>
+  - Branch: `promote/integration-118b` → `main`
+
+  ## Slice of (Refs only — not completed by this PR)
+
+  Commit subjects carry `(Refs SPEC-ID)`: this PR is one slice of a spec that a later PR completes. Review this slice against that spec's acceptance criteria.
+
+  - TASK-4355
+  - TASK-4348
+  - TASK-4350
+  - TASK-4346
+
+  ## Acceptance
+
+  - Generate a structured review prompt with `aida review prompt --pr 5439` and verify each spec's acceptance criteria.
+  - Approve and merge, or request changes by spec id.
+  - Mark this story `completed` once the PR is merged.
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-08T08:50:45.475936455Z
+modified_at: 2026-12-08T08:50:45.475936455Z
+req_type: Story
+filed_at:
+  code_sha: d4ab6ff45dac465ee20a8a8c514a0a6f068766c2
+  branch: integration
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: 0f4d5fff49e
+  vendor: claude
+  session: 01a254b7-1b21-7d62-a66b-ed8cde14d9d7
+  harness_version: 2.1.339 (Claude Code)
