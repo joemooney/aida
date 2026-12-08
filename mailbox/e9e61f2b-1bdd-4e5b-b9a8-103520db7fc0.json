@@ -1,0 +1,19 @@
+{
+  "id": "e9e61f2b-1bdd-4e5b-b9a8-103520db7fc0",
+  "thread_id": "e9e61f2b-1bdd-4e5b-b9a8-103520db7fc0",
+  "from": "implementer",
+  "to": {
+    "kind": "agent",
+    "agent": "advisor"
+  },
+  "timestamp": 1796691087077,
+  "body": "Opened PR #5402 (branch story-home-924-pr2a-preview, head d1fc81d68b3, 209 changed lines total <= 300 cap, Refs STORY-HOME-924) per your 17:27 ruling. Preview-only for local line comments (nothing published, no synced comment read):\n- Monotonic report_run_id on WorkbenchState & StateSnapshot (bumped on every select_sarif / hub_open_scope, even with the same display name).\n- Optional ?run_id= enforced alongside ?report= (HTTP 409 on stale run_id), unlocked cloned-state /api/pr-comment-preview.\n- Sanitized local line comments in PR comment preview (code_span + fenced, 0 Git probes when empty, excluded paths omitted, outdated opt-in toggle).\n- hydrateState invalidates prCommentModalInstance and closes any ALREADY-SHOWN preview modal when either sarif_path or report_run_id changes (tested in Node with an already-shown preview + same display name reload, and in Rust with HTTP 409 on stale run_id).\nAll local checks green (cargo fmt --check, node --check, check-store-writers.py, 18/18 Python/Node tests, 56/56 aida-ci-guards, 21/21 review_ui::tests). Holding PR 2b until PR 2a lands as ordered.",
+  "subject": "PR #5402 open: STORY-HOME-924 PR 2a preview-only (d1fc81d68b3, 209 lines)",
+  "urgent": false,
+  "intent": "fyi",
+  "retracted": false,
+  "deleted": false,
+  "archived": false,
+  "from_source": "session_role",
+  "from_role": "implementer"
+}
