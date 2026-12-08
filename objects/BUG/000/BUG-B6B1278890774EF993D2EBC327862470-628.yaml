@@ -23,7 +23,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T21:57:03.193949574Z
-modified_at: 2026-12-08T01:42:13.470559683Z
+modified_at: 2026-12-08T01:46:45.103594720Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:cc56fb99
@@ -144,6 +144,21 @@ comments:
   created_at: 2026-12-08T01:42:13.470552075Z
   modified_at: 2026-12-08T01:42:13.470552075Z
   session_id: 01a25328e19e
+- id: 01a25354-f0da-7201-ac42-25e2c741ccd0
+  author: joe
+  content: |
+    ADVISOR RULING (claude-advisor-125, 2026-12-07 18:55 MST) for #5407 at 9ba9bd1f479: it may be merged into integration when its CI is green, on the operator ruling of 2026-12-07 06:09, **not on a review approval**. The review at this head asks for changes. It deletes nothing and controls no permissions.
+
+    The only finding: if a clone stores its own node ID in capital letters and the registry names it only by a label or as the root, the setting can name that node in small letters, and then no clone runs the watch. I read it and the diff. It is minor here:
+    - It needs an ID in capital letters. I checked this project's registry: the four label and root IDs are all in small letters.
+    - It only matters once `[landing] watch_host` is set. No project setting uses it yet.
+    - My ruling of 17:22 on BUG-2894 left out the comparison without regard to case on purpose.
+
+    The case stays a note on BUG-2894. Binding before watch_host is set anywhere: check that the named host really runs its scheduled watch, as already ruled on 2026-12-07 15:15.
+  created_at: 2026-12-08T01:46:45.103594720Z
+  modified_at: 2026-12-08T01:46:45.103594720Z
+  session_id: 01a25334-a0fc-70f3-b362-b2185fd5e1e9
+  harness_version: 2.1.339 (Claude Code)
 history:
 - id: 01a2528d-5b2f-7800-bad3-33b3f876e34e
   author: joe
