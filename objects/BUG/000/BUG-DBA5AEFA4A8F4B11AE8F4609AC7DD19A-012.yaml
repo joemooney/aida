@@ -14,12 +14,12 @@ description: |
   - AC4: `aida dev build` promotes only when main equals origin/main today. The change states explicitly how an older verified commit is allowed, without loosening that rule for manual builds.
   - AC5: the log names the selected commit and each newer commit that was passed over, with the reason.
   - AC6: tests cover a cancelled tip over a green parent, a running tip, no green commit, unreadable CI, and main moving during the build.
-status: Approved
+status: Completed
 priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-07T00:59:59.203914714Z
-modified_at: 2026-12-08T17:13:02.319385367Z
+modified_at: 2026-12-08T17:13:05.206121873Z
 req_type: Bug
 comments:
 - id: 01a24e08-33d4-7a20-88bf-8b671db6c865
@@ -104,9 +104,21 @@ history:
   session_id: 01a2507a-436c-7282-bb93-20d3f6463e99
   harness_version: 2.1.337 (Claude Code)
   changes: []
+- id: 01a256a5-05b6-7ae1-92ab-7f1dc0c52488
+  author: joe
+  timestamp: 2026-12-08T17:13:05.206118574Z
+  session_id: 01a256a0-a452-71d2-a679-c6ef6369bd94
+  harness_version: 2.1.339 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: Approved
+    new_value: Completed
 filed_at:
   code_sha: ccd40f136b6e8f74f034f6866ad857a96a625d19
   branch: main
   dirty: false
   aida_version: 0.17.0
   aida_build_sha: ccd40f136b
+implementation_info:
+  implemented: false
+  completed_at: 2026-12-08T17:13:05.077208676Z
