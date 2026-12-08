@@ -2708,6 +2708,7 @@ pub(crate) fn main_watch_backoff(root: &Path, kind: ForgeKind) -> Option<String>
     watcher_api_backoff(root, kind, || crate::resolve_gh_binary().map(Command::new))
 }
 
+// trace:TASK-4350 | ai:codex
 pub(crate) fn report_core_budget(root: &Path, kind: ForgeKind) -> Result<Option<(u64, u64)>> {
     if kind != ForgeKind::GitHub {
         return Ok(None);
@@ -2719,9 +2720,20 @@ pub(crate) fn report_core_budget(root: &Path, kind: ForgeKind) -> Result<Option<
             .current_dir(root)
             .args(["api", "rate_limit"])
             .stdin(std::process::Stdio::null());
-        let timeout = crate::forge_lookup::remaining_call_budget(std::time::Duration::MAX)?;
-        let out = crate::command_output_with_timeout(command, timeout).context(unknown)?;
-        anyhow::ensure!(out.status.success(), "{unknown}");
+        let timeout = crate::forge_lookup::remaining_call_budget(std::time::Duration::MAX)
+            .context(unknown)?;
+        const CAP: u64 = 65_536;
+        let crate::BoundedCommandOutput::Completed(out) =
+            crate::command_output_with_timeout_capped(command, timeout, CAP)
+        else {
+            anyhow::bail!("{unknown}");
+        };
+        anyhow::ensure!(
+            out.status.success()
+                && out.stdout.len() as u64 <= CAP
+                && out.stderr.len() as u64 <= CAP,
+            "{unknown}"
+        );
         let value: serde_json::Value = serde_json::from_slice(&out.stdout).context(unknown)?;
         let core = &value["resources"]["core"];
         let remaining = core["remaining"].as_u64().context(unknown)?;
@@ -3751,7 +3763,7 @@ impl Forge for GitHubForge {
         github_checks(
             "{owner}/{repo}",
             sha,
-            &mut |endpoint| commit_ci_api_read(&gh, &self.project_root, endpoint, true),
+            &mut |endpoint| report_ci_api_read(&gh, &self.project_root, endpoint),
             true,
             required,
         )
@@ -3760,7 +3772,7 @@ impl Forge for GitHubForge {
     fn watch_attempt(&self, sha: &str, check: &CommitCheck, attempt: u64) -> Result<WatchAttempt> {
         let gh = crate::resolve_forge_cli(ForgeKind::GitHub).context("GitHub CLI unavailable")?;
         github_watch_attempt("{owner}/{repo}", sha, check, attempt, &mut |endpoint| {
-            commit_ci_api_read(&gh, &self.project_root, endpoint, true)
+            report_ci_api_read(&gh, &self.project_root, endpoint)
         })
     }
 
@@ -6403,6 +6415,33 @@ impl std::fmt::Display for WatchAuthenticationFailed {
     }
 }
 impl std::error::Error for WatchAuthenticationFailed {}
+
+// trace:TASK-4350 | ai:codex
+thread_local! {
+    static REPORT_REQUESTS: std::cell::Cell<Option<u64>> = const { std::cell::Cell::new(None) };
+}
+
+pub(crate) struct ReportRequestLimit(Option<u64>);
+
+pub(crate) fn limit_report_requests(calls: Option<u64>) -> ReportRequestLimit {
+    ReportRequestLimit(REPORT_REQUESTS.replace(calls))
+}
+
+impl Drop for ReportRequestLimit {
+    fn drop(&mut self) {
+        REPORT_REQUESTS.set(self.0);
+    }
+}
+
+fn report_ci_api_read(cli: &Path, root: &Path, endpoint: &str) -> Result<Vec<u8>> {
+    if let Some(left) = REPORT_REQUESTS.get() {
+        let left = left
+            .checked_sub(1)
+            .context("GitHub report request limit reached")?;
+        REPORT_REQUESTS.set(Some(left));
+    }
+    commit_ci_api_read(cli, root, endpoint, true)
+}
 
 fn commit_ci_api_read(
     cli: &Path,
