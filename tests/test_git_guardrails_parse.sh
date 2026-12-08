@@ -5,7 +5,7 @@ SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 ROOT="$(cd "$SCRIPT_DIR/.." && pwd)"
 HOOK="${HOOK_OVERRIDE:-$ROOT/aida-core/templates/hooks/aida-git-guardrails.sh}"
 TMP=$(mktemp -d)
-trap 'rm -rf -- "$TMP" "${fixture:-}"' EXIT
+trap 'rm -rf -- "$TMP" "${fixture:-}" "${temp_repo:-}"' EXIT
 fail=0
 REAL_GREP=$(command -v grep)
 mkdir -p "$TMP/no-pcre"
@@ -254,13 +254,16 @@ case "$ROOT/" in # trace:TASK-dba5aefa4a8f4b11ae8f4609ac7dd19a-017 | ai:codex
 EOF
     check_rm() {
         local payload
-        payload=$(python3 -c 'import json,sys; print(json.dumps(dict(cwd=sys.argv[1],tool_input=dict(command=sys.argv[2]))))' "$fixture/linked" "$3")
+        payload=$(python3 -c 'import json,sys; print(json.dumps(dict(cwd=sys.argv[1],tool_input=dict(command=sys.argv[2]))))' "${4:-$fixture/linked}" "$3")
         output=$(HOOK=${ROUND2_BASELINE:-$HOOK} run_stderr "$payload"); assert_exit "$1" "$2" "$?"
     }
     mkdir -p "$fixture/cleanup/scratch/repo/.git" "$fixture/old/output/.git" "$fixture/wide" "$TMP/slow"
     TMPDIR="$fixture/cleanup/scratch" check_rm "temporary checkout below operand" 0 "rm -rf '$fixture/cleanup'"
     mkdir -p "$fixture/cleanup/live/.git"
     TMPDIR="$fixture/cleanup/scratch" check_rm "ordinary checkout beside temporary checkout" 2 "rm -rf '$fixture/cleanup'"
+    temp_repo=$(mktemp -d /tmp/guardrails.XXXXXX) && git init -q "$temp_repo" || exit 1
+    check_rm "current project in a temporary folder" 0 "rm -rf '$temp_repo'" "$temp_repo"
+    TMPDIR="$fixture/parent" check_rm "main checkout inside TMPDIR" 2 "rm -rf '$checkout'"
     check_rm "unknown named home with build directory" 0 'rm -rf ~aida-test-no-such-user/target/cache'
     check_rm "unknown named home with parent traversal" 2 'rm -rf ~aida-test-no-such-user/target/../repo'
     assert_stderr "unresolved named home retains operand" '~aida-test-no-such-user/target/../repo' "$output"

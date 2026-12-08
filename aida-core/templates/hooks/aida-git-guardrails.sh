@@ -730,10 +730,10 @@ check_recursive_checkout_delete() (
                fi
                candidate=${physical%/}/${path##*/} ;;
         esac
+        temporary "$candidate" && return 1
         for repo in "$project" "$main_root"; do
             [[ -n "$repo" ]] && inside "$repo" "$candidate" && checkout "$candidate" "$repo"
         done
-        temporary "$candidate" && return 1
         for repo in "${registered[@]}"; do
             inside "$repo" "$candidate" && ! temporary "$repo" && ! build_dir "$repo" && checkout "$candidate" "$repo"
         done
@@ -765,7 +765,7 @@ check_recursive_checkout_delete() (
     home=$(physical_dir "${HOME:-/}") || home=${HOME:-/}
     for temp in /tmp /var/tmp; do temp=$(physical_dir "$temp") && temps+=("$temp"); done
     if [[ "${TMPDIR-}" == /* ]] && temp=$(physical_dir "$TMPDIR") &&
-        ! inside "$project" "$temp" && ! inside "$home" "$temp"; then temps+=("$temp"); fi
+        ! inside "$project" "$temp" && ! inside "$main_root" "$temp" && ! inside "$home" "$temp"; then temps+=("$temp"); fi
     while read -r -d "$sep" action && read -r -d "$sep" kind &&
           read -r -d "$sep" path && read -r -d "$sep" pattern; do
         case "$action" in
