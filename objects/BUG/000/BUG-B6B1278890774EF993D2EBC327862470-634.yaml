@@ -21,7 +21,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-08T15:49:44.970970561Z
-modified_at: 2026-12-08T19:39:28.067431781Z
+modified_at: 2026-12-08T19:41:52.921925932Z
 req_type: Bug
 tags:
 - ci
@@ -182,6 +182,22 @@ comments:
   modified_at: 2026-12-08T19:27:14.797666620Z
   session_id: 01a25713-bcbd-7133-ae6f-6c511974a773
   harness_version: 2.1.339 (Claude Code)
+- id: 01a2572d-4097-77d2-ba7d-a4d43af6e071
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: d460a0dd4462b7d1a67c79bdf9468e30e0cb51a2 plus the pending native-seat patch. Reviewed git diff origin/main...HEAD, git diff HEAD, and the untracked file list (empty).
+
+    - PASS — Two-minute restore limit in both FAST jobs [evidence: configuration-validation]. .github/workflows/ci.yml:122 and :192 set integer step timeouts and leave continue-on-error true. tests/test_gdma_ci.py:243 validates both. With both limits removed, each job's subtest failed with "AssertionError: None != 2". The file was restored byte for byte and the final Python run passed all 113 tests.
+    - PASS — Normal install after restore failure or timeout in both jobs [evidence: configuration-validation]. tests/test_gdma_ci.py:243 checks the install follows the restore and has no if condition. The GitLab fixture rejects continue-on-error (tests/test_gdma_ci.py:344), so it uses YAML assertions per the ruling. GitHub's runner marks a step-local timeout as failed and applies continue-on-error. The existing cached-ripgrep fixture (tests/test_self_hosted_runner.py:713) passed with the network fallback and fatal install-error cases.
+    - The original spec's hosted package-reuse inspection remains open. This review covers the pending slice and makes no new-head CI claim.
+
+    Deep pass: (1) Producer and consumer use the same linux-dependencies output and action key prefix in both jobs. (2) Parsed YAML differs from HEAD only by the two numeric restore timeouts. (3) The fixture checks both jobs and requires exactly one cache action in each; missing output skips restore while the install remains eligible. (4) Failure with a partial cache still reaches the install; the ripgrep fixture checks that an unavailable cached package falls through to the mirror and a failed mirror install still fails the job. (5) Only the cache actions may fail without stopping the job; no install or gate gets a new condition or failure override, and the existing tests were retained. No actionable finding. Hosted slow-cache timing remains unmeasured.
+  created_at: 2026-12-08T19:41:52.921925932Z
+  modified_at: 2026-12-08T19:41:52.921925932Z
+  session_id: 01a2572ab27a
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a2565a-0c16-7160-a737-6acd5738c2cf
   author: joe
