@@ -176,9 +176,16 @@ mod tests {
 
     #[test]
     fn bug2892_wake_reads_keep_the_lower_limits() {
-        let start = std::time::Instant::now();
-        let (wake, explicit) = (wake_limits(), explicit_limits());
-        let seconds = |limits: &ReadLimits| (limits.deadline - start).as_secs();
+        let check_deadline = |profile: fn() -> ReadLimits, seconds| {
+            let duration = std::time::Duration::from_secs(seconds);
+            let before = std::time::Instant::now();
+            let limits = profile();
+            let after = std::time::Instant::now();
+            assert!((before + duration..=after + duration).contains(&limits.deadline));
+            limits
+        };
+        let wake = check_deadline(wake_limits, 2);
+        let explicit = check_deadline(explicit_limits, 15);
         assert_eq!(
             (wake.max_entries, wake.max_retained_entries),
             (16_384, None)
@@ -188,7 +195,8 @@ mod tests {
             (65_536, Some(32_768))
         );
         assert_eq!((wake.max_roots, explicit.max_roots), (512, 2_048));
-        assert_eq!((seconds(&wake), seconds(&explicit)), (2, 15));
+        assert_eq!(wake.receipt_reserve_bytes, 0);
+        assert_eq!(explicit.receipt_reserve_bytes, 16 * 1024 * 1024);
     }
 
     fn unread(value: &serde_json::Value) -> Vec<String> {
