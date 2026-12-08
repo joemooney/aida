@@ -2079,9 +2079,7 @@ async function apiJson(method, url, body) {
   let data = null;
   try { data = JSON.parse(text); } catch { data = { error: text }; }
   if (!res.ok) {
-    const err = new Error((data && data.error) || `HTTP ${res.status}`);
-    err.status = res.status;
-    throw err;
+    throw new Error((data && data.error) || `HTTP ${res.status}`);
   }
   return data;
 }
@@ -2111,13 +2109,13 @@ function hydrateState(snap) {
   const reportChanged = snap.sarif_path !== app.sarifPath;
   const runChanged = reportChanged
     || (snap.report_run_id != null && app.reportRunId != null && snap.report_run_id !== app.reportRunId);
-  if (reportChanged) {
-    app.lineCommentComposer = null;
-    app.lineCommentDraft = "";
-  }
   if (runChanged) {
     app.prCommentModalInstance = (app.prCommentModalInstance || 0) + 1;
     if (document.getElementById("modalTitle")?.textContent === "PR comment preview" && typeof closeModal === "function") closeModal();
+  }
+  if (reportChanged) {
+    app.lineCommentComposer = null;
+    app.lineCommentDraft = "";
     resetExplorer();
   }
   if (snap.report_run_id != null) app.reportRunId = snap.report_run_id;
@@ -3338,55 +3336,33 @@ async function loadLineComments(forceReload) {
 async function submitLineComment(composer, body) {
   const { draftId, path, side, line, baseRef, headRef } = composer;
   const seq = ++app.lineCommentsSeq;
-  const targetReport = composer.report != null ? composer.report : (app.sarifPath || "");
-  const savedRunId = app.reportRunId;
-  const qs = `report=${encodeURIComponent(targetReport)}${savedRunId != null ? `&run_id=${encodeURIComponent(savedRunId)}` : ""}`;
   const author = (app.reviewerName || app.defaultAuthor || "reviewer").trim();
   const base_sha = baseRef || (app.prDiff && app.prDiff.base_ref) || undefined;
   const head_sha = headRef || (app.prDiff && app.prDiff.head_ref) || undefined;
-  const ownDraft = () => app.lineCommentComposer && app.lineCommentComposer.draftId === draftId;
-  if (ownDraft()) {
+  if (app.lineCommentComposer && app.lineCommentComposer.draftId === draftId) {
     app.lineCommentComposer.saving = true;
     if (app.page === "files") renderFilesView();
   }
   try {
-    const res = await apiJson("POST", `/api/line-comment?${qs}`, { path, side, line, body, author, base_sha, head_sha });
-    const sameReport = (app.sarifPath || "") === targetReport;
-    const sameRun = sameReport && app.reportRunId === savedRunId;
-    if (sameRun && seq === app.lineCommentsSeq) {
+    const res = await explorerApi("POST", "/api/line-comment", { path, side, line, body, author, base_sha, head_sha });
+    if (seq === app.lineCommentsSeq) {
       app.lineComments = Array.isArray(res.comments) ? res.comments : [];
       app.lineCommentsWarning = res.warning || null;
       app.lineCommentsLoaded = true;
-    } else if (sameReport) {
+    } else {
       loadLineComments(true);
     }
-    if (ownDraft()) {
+    if (app.lineCommentComposer && app.lineCommentComposer.draftId === draftId) {
       app.lineCommentComposer = null;
       app.lineCommentDraft = "";
     }
-    if (sameReport && app.page === "files") renderFilesView();
+    if (app.page === "files") renderFilesView();
   } catch (err) {
-    let outErr = err;
-    if (err && err.status === 409 && ownDraft()) {
-      const keptComposer = app.lineCommentComposer, keptDraft = app.lineCommentDraft;
-      try {
-        const fresh = await apiJson("GET", "/api/state"); hydrateState(fresh);
-        if (!app.lineCommentComposer) { app.lineCommentComposer = keptComposer; app.lineCommentDraft = keptDraft; }
-        if (fresh.sarif_path !== targetReport) {
-          outErr = new Error(`another report (${fresh.sarif_path}) is now loaded; draft kept, cannot save here`);
-        } else {
-          const qf = `report=${encodeURIComponent(fresh.sarif_path)}${fresh.report_run_id != null ? `&run_id=${encodeURIComponent(fresh.report_run_id)}` : ""}`;
-          const diff = await apiJson("GET", `/api/pr-diff?${qf}`);
-          const sameRange = (!base_sha || diff.base_ref === base_sha) && (!head_sha || diff.head_ref === head_sha);
-          outErr = new Error(sameRange ? "report was reloaded with the same commit range; state refreshed — click Save again" : "report was reloaded with a different commit range; draft kept, cannot save here");
-        }
-      } catch {}
-    }
-    if (ownDraft()) {
+    if (app.lineCommentComposer && app.lineCommentComposer.draftId === draftId) {
       app.lineCommentComposer.saving = false;
       if (app.page === "files") renderFilesView();
     }
-    throw outErr;
+    throw err;
   }
 }
 
@@ -4031,7 +4007,6 @@ function renderFilesView() {
           app.lineCommentDraft = "";
           app.lineCommentComposer = {
             draftId: ++app.lineCommentDraftSeq,
-            report: app.sarifPath || "",
             path: fdiff.path,
             side: nextSide,
             line,

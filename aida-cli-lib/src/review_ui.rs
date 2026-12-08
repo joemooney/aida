@@ -4907,9 +4907,10 @@ fn handle_parsed_request(
         return;
     }
 
-    // A page still on another report or older run gets no answer. trace:STORY-3559 | ai:claude
-    if let Some(msg) = stale_report_or_run_error(req, state) {
-        return send_error_json(stream, "409 Conflict", msg);
+    // A page still on another report gets no answer. trace:STORY-3559 | ai:claude
+    let named = (req.query.as_deref()).and_then(|q| extract_query_param(q, "report"));
+    if named.is_some_and(|r| aida_core::git_ops::percent_decode(r) != state.sarif_path_display) {
+        return send_error_json(stream, "409 Conflict", "this report is no longer loaded");
     }
     match (req.method.as_str(), req.path.as_str()) {
         ("GET", "/api/report-current") => {
@@ -4922,6 +4923,9 @@ fn handle_parsed_request(
                     "400 Bad Request",
                     "report and run_id are required",
                 );
+            }
+            if let Some(msg) = stale_report_or_run_error(req, state) {
+                return send_error_json(stream, "409 Conflict", msg);
             }
             send_json(
                 stream,
@@ -5521,6 +5525,9 @@ fn handle_parsed_request(
             }
         }
         ("POST", "/api/pr-comment-preview") => {
+            if let Some(msg) = stale_report_or_run_error(req, state) {
+                return send_error_json(stream, "409 Conflict", msg);
+            }
             let parsed: PrCommentPreviewRequest = if req.body.is_empty() {
                 PrCommentPreviewRequest::default()
             } else {
@@ -8131,7 +8138,10 @@ pub fn discount(price: u64, off: u64) -> u64 {
         assert_eq!(pv2.join().unwrap(), 409);
         assert_eq!(code("GET", &format!("/api/report-current?{q3}"), ""), 409);
         let lc_b = r#"{"path":"src/a.rs","line":2,"body":"x"}"#;
-        assert_eq!(code("POST", &format!("/api/line-comment?{q3}"), lc_b), 409);
+        assert_eq!(
+            code("POST", &format!("/api/line-comment?report={disp}"), lc_b),
+            200
+        );
         assert_eq!(
             code("POST", &format!("/api/pr-comment-preview?{q4}"), "{}"),
             200
