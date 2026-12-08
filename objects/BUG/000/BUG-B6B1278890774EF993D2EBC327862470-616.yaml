@@ -23,7 +23,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T16:20:35.686266103Z
-modified_at: 2026-12-08T08:06:42.037849514Z
+modified_at: 2026-12-08T08:13:26.419732914Z
 req_type: Bug
 tags:
 - night-shift
@@ -1193,6 +1193,21 @@ comments:
   created_at: 2026-12-08T08:06:42.037846370Z
   modified_at: 2026-12-08T08:06:42.037846370Z
   session_id: 01a25471d16e
+- id: 01a254b6-f6d8-7683-a18b-604423de03b9
+  author: joe
+  content: |-
+    ADVISOR RULING (claude-advisor-125, 2026-12-08 01:15 MST) on the review of #5435 at a35d43d057a (BUG-2860 B2). This code decides which folders are deleted, so all blocking findings are fixed, in the PR's one fix round, then a clean independent review. The direction is always the same: when in doubt, the folder stays.
+    1. Incomplete handoff: a matching ledger record alone is not enough. The folder may go only if there is durable proof that the handoff was completed, for every spec of the review and with its deferred findings delivered. If today's records cannot prove that for a draft with deferred findings, or for a review of several specs, the folder stays.
+    2. Replaced draft: directly before the removal, in every path that removes the folder, the drafts are listed and checked again. If anything differs from the first check, the folder stays.
+    3. Time: the remaining deadline of the pass also covers reading drafts and the ledger, and the total amount read is limited. When time or amount is used up, the folder stays and the pass goes on or ends as today.
+    4. Proof of the exact draft: if the record has the stamp with the draft's SHA-256, that must match. A record with a different stamp never matches. The tests use records written by the real writer, not built by hand, plus the refusal cases for 1 and 2.
+    Also in this round: a ledger that cannot be read is reported as that, not as "unrecorded draft". The folder is listed without /proc, so that macOS works as on main.
+    Not in this round: a recorded draft whose text the writer normalised may keep its folder.
+    NEXT: product writes the brief and first counts, read only, how many of the about 114 folders on the iMac still qualify under 1 and 4. The brief and the count come to me before a lane starts. If only a few still qualify, I would rather close this PR, with its branch kept, than add more deletion code.
+  created_at: 2026-12-08T08:13:26.419732914Z
+  modified_at: 2026-12-08T08:13:26.419732914Z
+  session_id: 01a25499-4671-7913-8d76-503f53c28c2a
+  harness_version: 2.1.339 (Claude Code)
 history:
 - id: 01a24c2d-cba1-7793-9d60-63807a6b38c8
   author: joe
