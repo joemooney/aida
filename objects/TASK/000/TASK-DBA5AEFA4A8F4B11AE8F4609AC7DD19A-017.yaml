@@ -22,7 +22,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T21:57:48.006192240Z
-modified_at: 2026-12-08T22:39:13.887730501Z
+modified_at: 2026-12-08T22:56:39.938226812Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:03f7ac5c
@@ -35,11 +35,14 @@ tags:
 - deferred-comment:finding-hash:3ecf1d5e
 - deferred-comment:finding-hash:4e6be6a6
 - deferred-comment:finding-hash:4ffc9d35
+- deferred-comment:finding-hash:511984c3
 - deferred-comment:finding-hash:52a87f19
+- deferred-comment:finding-hash:5e7953f3
 - deferred-comment:finding-hash:76a1948e
 - deferred-comment:finding-hash:7f2f116f
 - deferred-comment:finding-hash:811194d0
 - deferred-comment:finding-hash:82d3a901
+- deferred-comment:finding-hash:8b642012
 - deferred-comment:finding-hash:92b743e1
 - deferred-comment:finding-hash:942c92b7
 - deferred-comment:finding-hash:95dc50b4
@@ -47,6 +50,7 @@ tags:
 - deferred-comment:finding-hash:a1bc5a45
 - deferred-comment:finding-hash:aa5d666e
 - deferred-comment:finding-hash:c1d296f1
+- deferred-comment:finding-hash:d0839de6
 - deferred-comment:finding-hash:d48a78f2
 - deferred-comment:finding-hash:d541076a
 - deferred-comment:finding-hash:dc3c6af0
@@ -1021,6 +1025,54 @@ comments:
   modified_at: 2026-12-08T22:39:13.887730501Z
   session_id: 01a257b9-c83e-70c0-b4e3-aca4d9cb5947
   harness_version: 2.1.340 (Claude Code)
+- id: 01a257df-9246-7180-8d2d-760155c05f9e
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:8b642012
+
+    from-review:PR-5521
+    Reviewed sha: 8bd01b1c909b1c18a0f006dca9f81502f1d863f8
+
+    At lines 670–671, a dependency-shaped ordinary checkout beside a build folder with cmake_install.cmake and a dangling CMakeCache.txt symlink is exempted. The 15:50 ruling requires “cmake_install.cmake and no CMakeCache.txt”. Bash -e follows the link and incorrectly treats the existing cache entry as absent. Treat both an existing target and a symlink entry as cache presence, and cover this case through the hook. The integration base refuses this enclosing cleanup while trusted main fe91a2b2d4ef415f4908a32f1ed6d60947a7b79b already allows it.
+  created_at: 2026-12-08T22:56:39.494190906Z
+  modified_at: 2026-12-08T22:56:39.494190906Z
+  session_id: 01a257dd1dc1
+- id: 01a257df-92d7-7831-b426-fcc4e506c748
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:5e7953f3
+
+    from-review:PR-5521
+    Reviewed sha: 8bd01b1c909b1c18a0f006dca9f81502f1d863f8
+
+    At lines 670–671, a symlink to an unrelated subbuild directory or install script can satisfy FetchContent's marker check for a real independent checkout. The integration base refuses the enclosing cleanup and trusted main fe91a2b2d4ef415f4908a32f1ed6d60947a7b79b already allows it. Consider requiring physical sibling metadata, with a negative fixture, as part of the existing TASK-4341 checkout-ownership follow-up.
+  created_at: 2026-12-08T22:56:39.639087826Z
+  modified_at: 2026-12-08T22:56:39.639087826Z
+  session_id: 01a257dd1dc1
+- id: 01a257df-9377-7f32-a7b9-4471086eecbe
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:d0839de6
+
+    from-review:PR-5521
+    Reviewed sha: 8bd01b1c909b1c18a0f006dca9f81502f1d863f8
+
+    The parity row and shipped template at line 52 extend the current-project/main-only description to FetchContent-shaped checkouts. The registered-worktree check at aida-core/templates/hooks/aida-git-guardrails.sh:744–745 can also protect a path with a real .git directory outside temporary and named-build roots. Describe that override in both copies, and say that an unmatched CMake layout falls back to the ordinary checkout rules. This carries forward the applicable documentation finding on #5514 (finding-hash:82d3a901).
+  created_at: 2026-12-08T22:56:39.799219849Z
+  modified_at: 2026-12-08T22:56:39.799219849Z
+  session_id: 01a257dd1dc1
+- id: 01a257df-9402-7f62-8afe-3664e84a93f1
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:511984c3
+
+    from-review:PR-5521
+    Reviewed sha: 8bd01b1c909b1c18a0f006dca9f81502f1d863f8
+
+    Lines 358–372 exercise the new FetchContent markers only through an enclosing operand and use the clone itself for cwd protection. Add a direct clone operand to cover the separate real_checkout call at hook line 748, and a linked-worktree cwd outside the target to exercise the main-root override independently for a FetchContent layout. The ExternalProject tests at lines 348–350 are a fixture pattern for both.
+  created_at: 2026-12-08T22:56:39.938221688Z
+  modified_at: 2026-12-08T22:56:39.938221688Z
+  session_id: 01a257dd1dc1
 history:
 - id: 01a24d6f-0e87-7060-b4e7-b931275ce50f
   author: joe
