@@ -240,6 +240,28 @@ class ExecutionTests(unittest.TestCase):
                     self.assertEqual(adapter.condition(save["if"], current),
                                      ref == "refs/heads/main" and hit != "true")
 
+    def test_bug_2903_fast_jobs_restore_the_build_cache_without_saving(self):
+        jobs = yaml.safe_load((ROOT / ".github/workflows/ci.yml").read_text())["jobs"]
+        build_restore = next(step for step in jobs["build"]["steps"]
+                             if step.get("uses", "").startswith("actions/cache/restore@"))
+        for job, install_name in (("fast-gates", "Install source guard dependencies"),
+                                  ("fast-compile", "Install compile dependencies")):
+            with self.subTest(job=job):
+                steps = jobs[job]["steps"]
+                prepare = next(step for step in steps if step.get("name") == "Prepare Linux dependency cache")
+                cache_steps = [step for step in steps if step.get("uses", "").startswith("actions/cache")]
+                self.assertEqual(len(cache_steps), 1)
+                restore, = cache_steps
+                install = next(step for step in steps if step.get("name") == install_name)
+                self.assertLess(steps.index(prepare), steps.index(restore))
+                self.assertLess(steps.index(restore), steps.index(install))
+                prefix = f"${{{{ steps.{prepare['id']}.outputs.cache-prefix }}}}"
+                self.assertEqual(restore["uses"], "actions/cache/restore@v4")
+                self.assertEqual(restore["with"], {"path": build_restore["with"]["path"],
+                                                   "key": prefix, "restore-keys": prefix})
+                self.assertIs(prepare["continue-on-error"], True)
+                self.assertIs(restore["continue-on-error"], True)
+
     def test_failed_command_skips_ordinary_steps_but_runs_cleanup_and_collects_junit(self):
         code, root = self.run_workflow([
             {"run": 'test "$GLOBAL_VALUE/$JOB_VALUE/$STEP_VALUE" = global/gates/step; exit 1',
