@@ -105,12 +105,28 @@ description: |
   ### finding-hash:f56e0119
 
   Deferred follow-up already recorded on TASK-4337 as db3e9794. Lines 1540–1542 and their prompt assertion say any Refs landing completes a Done spec. db_reconcile.rs:2153–2161,2563–2573 excludes unfinished numbered slices, including a [1/2] squash, from Refs completion. Say that the landing can complete a Done spec and preserve the status check.
+
+
+  ## Unlinked findings from PR-5483
+  Reviewed sha: f8bb241e00e052988764f314ac30dbf9b0b1653b
+
+  ### finding-hash:56303425
+
+  TASK-4337 — Qualify the unconditional p3 deferral in aida-core/templates/skills/aida-review.md:1543 and the matching assertion in aida-cli-lib/src/review_blocking.rs:347. If a project enables calibrated review and lists p3 in trusted blocking_tiers, the new paragraph calls this finding nonblocking while the writer marks it blocking. The same writer enforcement is present on pinned main a8557bf1bc82. Say to defer only where the effective project policy permits p3 deferral.
+
+  ### finding-hash:de4c1c93
+
+  TASK-4337 — Change the guarantee about Refs completing a Done spec at aida-core/templates/skills/aida-review.md:1540 and in aida-cli-lib/src/review_blocking.rs:346 to say "can complete". For a Done spec, an unfinished numbered slice such as [1/2] with a Refs trailer is excluded from the Refs completion candidates in aida-cli-lib/src/db_reconcile.rs:2156 and :2567. The pinned main a8557bf1bc82 has the same exception. Keep the status check and describe the conditional completion risk.
+
+  ### finding-hash:eaedfdf4
+
+  TASK-4337 — Cover intentionally partial Refs slices in the Done-status guidance at aida-core/templates/skills/aida-review.md:1539–1547 and its prompt assertion. An unnumbered Refs slice can satisfy every criterion it claims while the worksheet leaves other criteria open. When the spec was already Done and no completion guard applies, the new prose says Done is correct even though the landing can complete the unfinished spec under db_reconcile.rs:2765–2783. Pinned main a8557bf1bc82 also admitted this landing, so this is a wording follow-up. Ask reviewers to check status when known spec work remains, including explicitly deferred criteria.
 status: Draft
 priority: Medium
 owner: joe
 feature: Uncategorized
 created_at: 2026-12-08T09:42:39.218543047Z
-modified_at: 2026-12-08T17:11:58.467480510Z
+modified_at: 2026-12-08T17:39:08.838557015Z
 req_type: Task
 tags:
 - carried-finding:PR-5443:531d841d
@@ -134,11 +150,15 @@ tags:
 - carried-finding:PR-5482:3115b788
 - carried-finding:PR-5482:d0c1db39
 - carried-finding:PR-5482:f56e0119
+- carried-finding:PR-5483:56303425
+- carried-finding:PR-5483:de4c1c93
+- carried-finding:PR-5483:eaedfdf4
 - carried-from:PR-5443
 - carried-from:PR-5451
 - carried-from:PR-5467
 - carried-from:PR-5473
 - carried-from:PR-5482
+- carried-from:PR-5483
 - finding-hash:18a8e0e5
 - finding-hash:1c95b721
 - finding-hash:2449792b
@@ -147,6 +167,7 @@ tags:
 - finding-hash:412dcdc9
 - finding-hash:50970615
 - finding-hash:531d841d
+- finding-hash:56303425
 - finding-hash:5727531b
 - finding-hash:5c9e8ae5
 - finding-hash:661e57dc
@@ -158,13 +179,16 @@ tags:
 - finding-hash:cb8f4201
 - finding-hash:d0c1db39
 - finding-hash:d7a73543
+- finding-hash:de4c1c93
 - finding-hash:de8af0b4
+- finding-hash:eaedfdf4
 - finding-hash:f56e0119
 - from-review:PR-5443
 - from-review:PR-5451
 - from-review:PR-5467
 - from-review:PR-5473
 - from-review:PR-5482
+- from-review:PR-5483
 - kind:finding-sweep
 history:
 - id: 01a2551a-2d2f-7503-9bd8-b5554ab4ad82
@@ -192,6 +216,11 @@ history:
   author: joe
   timestamp: 2026-12-08T17:12:00.634733947Z
   session_id: 01a2569e84ae
+  changes: []
+- id: 01a256bc-ecd0-79a3-befc-da8dcc2be8a9
+  author: joe
+  timestamp: 2026-12-08T17:39:11.696773657Z
+  session_id: 01a256b8b644
   changes: []
 filed_at:
   code_sha: 7de4e4e6bc680fcff13cae4506c0ea5ace2a907b
