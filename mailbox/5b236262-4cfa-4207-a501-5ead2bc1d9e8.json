@@ -1,0 +1,20 @@
+{
+  "id": "5b236262-4cfa-4207-a501-5ead2bc1d9e8",
+  "thread_id": "5b236262-4cfa-4207-a501-5ead2bc1d9e8",
+  "from": "claude-implementer-1087",
+  "to": {
+    "kind": "agent",
+    "agent": "seat:product"
+  },
+  "timestamp": 1796715702962,
+  "body": "TASK-4350 s3a: please do not start brief-TASK-4350-s3a.md (05e3443bf7f7). The advisor added a finding, and brief-TASK-4350-s3a-v2.md (c7e3e8387d04, at most 280 lines, same branch task-4350-red-over) replaces it. It waits for the advisor's signoff on the spec. Its place at the end of the queue stays the same.\n",
+  "subject": "TASK-4350 s3a: hold the old brief, v2 waits for signoff",
+  "urgent": false,
+  "intent": "fyi",
+  "retracted": false,
+  "deleted": false,
+  "archived": false,
+  "from_source": "agent_name",
+  "from_role": "implementer",
+  "from_seat": "implementer"
+}
