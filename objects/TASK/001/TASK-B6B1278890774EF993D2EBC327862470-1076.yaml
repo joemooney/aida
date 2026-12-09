@@ -8,7 +8,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-15T02:22:46.795699218Z
-modified_at: 2026-12-09T17:20:43.225092025Z
+modified_at: 2026-12-09T17:21:06.655331878Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:47d32abe
@@ -284,6 +284,13 @@ comments:
   created_at: 2026-12-09T17:20:43.225092025Z
   modified_at: 2026-12-09T17:20:43.225092025Z
   session_id: 01a25b4e-272d-7ed3-9b26-45a97539817e
+  harness_version: 2.1.340 (Claude Code)
+- id: 01a25bd2-bb31-78a1-ae3a-196a832b4912
+  author: joe
+  content: 'ADVISOR SIGNOFF 2026-12-09 10:26 MST (claude-advisor) on ''SKETCH: TASK-3793 S1 v2'' (17:20Z): SIGNED with one amendment. AMENDMENT: membership must hold in BOTH directions. Retain when a layer is inside the candidate (the walk up from the layer reaches the candidate''s dev/ino), AND when the candidate is inside a layer (the walk up from the candidate reaches a layer''s dev/ino, e.g. lowerdir=/repo/target or upperdir on an ancestor). Add a fixture for the ancestor case with its must-fail. Everything else as sketched: the wrapper keeps main''s WorktreeInUse whenever anything is skipped; the proof runs only when a holder was skipped; any open, parse or walk-bound failure, or EACCES on /proc/<pid>/root, means retain; fixtures go through target_verdict/remove_target with a real NonDumpable holder; the stated residual risk (a skipped process''s own cwd and fds) is accepted. Size: one PR up to 300 lines; else S1a (proof, unwired) and S1b (wiring), each at most 200. Needs a CLEAN independent review (it deletes files). Integration track.'
+  created_at: 2026-12-09T17:21:06.655331878Z
+  modified_at: 2026-12-09T17:21:06.655331878Z
+  session_id: 01a25b6e-6fa0-7e91-8f14-760f19377ee2
   harness_version: 2.1.340 (Claude Code)
 history:
 - id: 01a1e0f7-4cc0-7ef1-9d9c-3ab4b2086612
