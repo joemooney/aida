@@ -1239,6 +1239,21 @@ fn local_verdict_body(
     serde_json::to_string(newest.verdict_record()?).ok()
 }
 
+#[cfg(test)]
+thread_local! {
+    pub(crate) static LOCAL_BUDGET: std::cell::Cell<Option<(u64, usize)>> = const { std::cell::Cell::new(None) };
+}
+
+/// The local-ledger read budget; a test may shrink it.
+// trace:BUG-2885 | ai:claude
+fn local_budget() -> gate::ledger::checked::Budget {
+    #[cfg(test)]
+    if let Some((bytes, events)) = LOCAL_BUDGET.with(std::cell::Cell::get) {
+        return gate::ledger::checked::Budget::with_limits(bytes, events);
+    }
+    gate::ledger::checked::Budget::default()
+}
+
 // BUG-1944: callers use `live_work::try_auto_queue_pr_review`, which wraps
 // this and moves the PR's specs to In Progress. trace:BUG-1944 | ai:claude
 pub(crate) fn try_auto_queue_pr_review_unbumped(
@@ -1432,13 +1447,19 @@ pub(crate) fn try_auto_queue_pr_review_unbumped(
                 &head,
             ) {
                 Ok(Some(current)) => current.body,
-                // No shared publication: a node without a review publisher
-                // holds its verdict only in the local ledger. An unreadable
-                // publication (Err) still files the request.
+                // No shared publication and no legacy verdict file: a node
+                // without a review publisher holds its verdict only in the
+                // local ledger. Any other legacy state, or an unreadable
+                // publication (Err), files the request as before.
                 // trace:BUG-2885 | ai:claude
                 Ok(None) => {
-                    let budget = gate::ledger::checked::Budget::default();
-                    local_verdict_body(project_root, &key, budget)?
+                    let legacy = gate::review_verdict::verdict_path(project_root, &key);
+                    let absent = std::fs::symlink_metadata(&legacy)
+                        .is_err_and(|e| e.kind() == std::io::ErrorKind::NotFound);
+                    if !absent {
+                        return None;
+                    }
+                    local_verdict_body(project_root, &key, local_budget())?
                 }
                 Err(_) => return None,
             };

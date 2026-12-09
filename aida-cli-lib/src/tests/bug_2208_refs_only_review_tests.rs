@@ -362,18 +362,31 @@ fn bug_2885_refs_only_range_respects_session_end_publications() {
     std::fs::remove_file(&receipt).unwrap();
     git(&["-C", ".aida-store", "add", "-A", "reviews"]);
     git(&["-C", ".aida-store", "commit", "-qm", "withdraw publication"]);
+    // A legacy verdict file in any state but absent takes the strict path.
+    std::fs::create_dir_all(&path).unwrap();
+    files("legacy verdict path is a directory");
+    std::fs::remove_dir(&path).unwrap();
     // The local read is bounded: an exhausted budget reads as no verdict.
-    let tiny = crate::gate::ledger::checked::Budget::with_limits(1, 1);
-    assert!(local_verdict_body(&repo, "PR-42", tiny).is_none());
-    assert!(local_verdict_body(&repo, "PR-42", Default::default()).is_some());
-    // A torn newer entry hides the older approval: the request is filed.
+    super::LOCAL_BUDGET.with(|b| b.set(Some((1, 1))));
+    files("exhausted ledger budget");
+    super::LOCAL_BUDGET.with(|b| b.set(None));
+    // A torn tail, a valid event with no final newline, or a malformed line
+    // hides the older approval: the request is filed.
     let ledger = repo.join(".aida/gate-ledger/PR-42.jsonl");
-    let mut torn = std::fs::OpenOptions::new()
-        .append(true)
-        .open(&ledger)
+    let whole = std::fs::read(&ledger).unwrap();
+    let last = whole[..whole.len() - 1]
+        .rsplit(|&b| b == b'\n')
+        .next()
         .unwrap();
-    std::io::Write::write_all(&mut torn, b"{\"torn\n").unwrap();
-    files("torn ledger entry");
+    let append = |bytes: &[u8]| {
+        let mut file = std::fs::OpenOptions::new().append(true).open(&ledger);
+        std::io::Write::write_all(file.as_mut().unwrap(), bytes).unwrap();
+    };
+    append(last);
+    files("torn tail without a newline");
+    std::fs::write(&ledger, &whole).unwrap();
+    append(b"{\"torn\n");
+    files("malformed ledger line");
     // A verdict at the head: the drain still needs a real review request.
     std::fs::write(&receipt, refusal).unwrap();
     git(&["-C", ".aida-store", "add", "-A", "reviews"]);
