@@ -51,7 +51,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T07:13:26.687898690Z
-modified_at: 2026-12-09T16:20:01.095675344Z
+modified_at: 2026-12-09T16:39:47.375537320Z
 req_type: Story
 comments:
 - id: 01a24f6f-8357-7ad0-b8f9-bbd1c8ad92ee
@@ -333,6 +333,13 @@ comments:
   created_at: 2026-12-09T16:20:01.095675344Z
   modified_at: 2026-12-09T16:20:01.095675344Z
   session_id: b15e8d1d-48e3-4dba-987c-a4837554a806
+- id: 01a25bac-e6c4-75b1-b003-273e058f5aac
+  author: joe
+  content: 'ADVISOR SIGNOFF 2026-12-09 09:42 MST (claude-advisor). (1) Slice A race fix SIGNED: on a non-fast-forward refusal publish_inbox_store pulls and rebases the store like other store writers, then pushes again, with bounded retries (say how many) and never force; a final refusal fails process with a clear message, and the receipt and journal stay consistent (test: two clones processing at once both succeed). (2) Slice 3 sketch (comments[23]) SIGNED as written, 3a home / 3b sender. Size: each PR up to 300 changed lines (project small-PR rule). If 3a is still over 300, split it into 3a-i (URL/folder refusals, clone, home ID on main) and 3a-ii (inbox store init, processor enrollment, repeat-safety). Running setup against the real GitLab inbox URL needs Joe''s own yes; tests use local bare repositories only.'
+  created_at: 2026-12-09T16:39:47.375537320Z
+  modified_at: 2026-12-09T16:39:47.375537320Z
+  session_id: 01a25b6e-6fa0-7e91-8f14-760f19377ee2
+  harness_version: 2.1.340 (Claude Code)
 history:
 - id: 01a24f71-83ac-78e3-aabd-9e6f37b90fb6
   author: joe
