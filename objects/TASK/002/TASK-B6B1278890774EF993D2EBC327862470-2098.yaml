@@ -15,12 +15,14 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T04:44:45.530542905Z
-modified_at: 2026-12-09T09:31:23.231438409Z
+modified_at: 2026-12-09T09:36:01.298445249Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:21f3015d
 - deferred-comment:finding-hash:3c3d6056
 - deferred-comment:finding-hash:5c9d5a83
+- deferred-comment:finding-hash:7922a6bc
+- deferred-comment:finding-hash:ca57daf6
 - deferred-comment:finding-hash:d9cbbbef
 - deferred-comment:finding-hash:dcb94feb
 - deferred-comment:finding-hash:e3d3921e
@@ -1015,6 +1017,30 @@ comments:
   created_at: 2026-12-09T09:31:23.231434158Z
   modified_at: 2026-12-09T09:31:23.231434158Z
   session_id: 01a259f19de7
+- id: 01a25a28-ec93-7671-b720-571a2d6a1c8e
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:ca57daf6
+
+    from-review:PR-5575
+    Reviewed sha: e304f4c7ca1471f416d3386648ca76d239d98f7d
+
+    S6(c) says all nonempty SHA aliases in each body are compared. Both reads deserialize directly to JsonObj at lines 313–314 and 371–375, which keeps the last value for a repeated JSON key. A body with two reviewed_sha members, one for the live head and a later one for a different head, should restrict as contradictory. Only the later value reaches verdict_head_match, so a current refusal or an archive correctly named for the later SHA can be treated as unrelated. Reject repeated SHA members during the single parse and test the raw JSON on both paths.
+  created_at: 2026-12-09T09:36:01.171429427Z
+  modified_at: 2026-12-09T09:36:01.171429427Z
+  session_id: 01a25a263242
+- id: 01a25a28-ed12-7011-86fd-1b4ada94579f
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:7922a6bc
+
+    from-review:PR-5575
+    Reviewed sha: e304f4c7ca1471f416d3386648ca76d239d98f7d
+
+    S6(c) says invalid commit prefixes restrict. The fixed 64-character ceiling at lines 285–289 accepts an alias of 41 hexadecimal digits in this 40-digit SHA-1 repository. With an unrelated 41-digit alias in a current request-changes record, it returns false instead of invalid evidence. Validate against the applicable full object ID width and cover an overlong hexadecimal alias for a SHA-1 head.
+  created_at: 2026-12-09T09:36:01.298441780Z
+  modified_at: 2026-12-09T09:36:01.298441780Z
+  session_id: 01a25a263242
 history:
 - id: 01a24486-766f-7f80-b70d-105d4dc5da05
   author: joe
