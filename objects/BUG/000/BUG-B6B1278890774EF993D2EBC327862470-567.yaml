@@ -14,7 +14,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-01T14:49:40.581541630Z
-modified_at: 2026-12-09T11:55:47.498392372Z
+modified_at: 2026-12-09T11:58:04.564951181Z
 req_type: Bug
 tags:
 - strict
@@ -511,6 +511,13 @@ comments:
   content: 'Case 2026-12-09 (advisor): BUG-2909 s2b''s lane was launched with the signed brief 2e605e5275d3, but queue work first printed the queue item''s stale binding ruling from PR 5572''s fix round (08:54 UTC), and marked the brief as ''EARLIER DIRECTION, superseded''. The lane re-did the #5572 test-gap item (#5586) and none of the four s2b items. Cause: the 03:51 ''queue rework'' had no --ruling, so the old ruling stayed on the item. Cost: one full lane round. Workaround in use: requeue with an explicit --ruling that names the binding brief.'
   created_at: 2026-12-09T11:55:47.498392372Z
   modified_at: 2026-12-09T11:55:47.498392372Z
+  session_id: 01a25a43-25f1-7aa3-a57a-f8806bf937a9
+  harness_version: 2.1.340 (Claude Code)
+- id: 01a25aaa-fc0a-7763-9f5a-4266bd114499
+  author: joe
+  content: 'Two more cases 2026-12-09 04:55 MST (product seat caught both within 2 min; no work lost). BUG-2860 hygiene lane: the queue item led with the advisor''s 04:23 deferred test-gap note on #5582 as the binding ruling, ahead of the signed hygiene brief. TASK-4367 sketch lane: the item still carried the 03:08 fix-forward signoff (code lane, base integration), which 134b''s closure had voided, so a docs-only sketch lane would have written code. Pattern: any later advisor spec comment, including a deferred-finding note, can become the queue item''s binding direction unless ''queue rework'' is run with --ruling. Three cases in one hour.'
+  created_at: 2026-12-09T11:58:04.564951181Z
+  modified_at: 2026-12-09T11:58:04.564951181Z
   session_id: 01a25a43-25f1-7aa3-a57a-f8806bf937a9
   harness_version: 2.1.340 (Claude Code)
 history:
