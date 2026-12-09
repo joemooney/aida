@@ -23,10 +23,11 @@ priority: High
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-07T06:04:57.479698256Z
-modified_at: 2026-12-09T06:33:32.431840513Z
+modified_at: 2026-12-09T07:01:19.730143151Z
 req_type: Story
 tags:
 - area:review-workbench
+- deferred-comment:finding-hash:0742b043
 - deferred-comment:finding-hash:07756b73
 - deferred-comment:finding-hash:0b414c2a
 - deferred-comment:finding-hash:0bf3572a
@@ -40,6 +41,7 @@ tags:
 - deferred-comment:finding-hash:269135f2
 - deferred-comment:finding-hash:2a79f8ba
 - deferred-comment:finding-hash:3073a884
+- deferred-comment:finding-hash:34907cf9
 - deferred-comment:finding-hash:34ba3081
 - deferred-comment:finding-hash:3cb57f4b
 - deferred-comment:finding-hash:40177839
@@ -54,17 +56,20 @@ tags:
 - deferred-comment:finding-hash:5e86cb24
 - deferred-comment:finding-hash:600cdb52
 - deferred-comment:finding-hash:614410cf
+- deferred-comment:finding-hash:6d0d0982
 - deferred-comment:finding-hash:73f4c967
 - deferred-comment:finding-hash:7d1695a6
 - deferred-comment:finding-hash:7d33a907
 - deferred-comment:finding-hash:7eb2702a
 - deferred-comment:finding-hash:801ff576
 - deferred-comment:finding-hash:906d0231
+- deferred-comment:finding-hash:9115b531
 - deferred-comment:finding-hash:93406567
 - deferred-comment:finding-hash:95901f41
 - deferred-comment:finding-hash:97a78440
 - deferred-comment:finding-hash:9b336649
 - deferred-comment:finding-hash:9caac42a
+- deferred-comment:finding-hash:9eae31bc
 - deferred-comment:finding-hash:9fbcf164
 - deferred-comment:finding-hash:a3b4e815
 - deferred-comment:finding-hash:ab25738b
@@ -72,6 +77,7 @@ tags:
 - deferred-comment:finding-hash:aca6edfe
 - deferred-comment:finding-hash:af7c1640
 - deferred-comment:finding-hash:b0a99002
+- deferred-comment:finding-hash:b5165cb0
 - deferred-comment:finding-hash:bbc95432
 - deferred-comment:finding-hash:c0a542f5
 - deferred-comment:finding-hash:c28f3b0b
@@ -81,9 +87,11 @@ tags:
 - deferred-comment:finding-hash:d2f8b487
 - deferred-comment:finding-hash:d60abacd
 - deferred-comment:finding-hash:d8564b78
+- deferred-comment:finding-hash:dcee2c0c
 - deferred-comment:finding-hash:e452101f
 - deferred-comment:finding-hash:e539f32e
 - deferred-comment:finding-hash:e71a1804
+- deferred-comment:finding-hash:ee08ed56
 - deferred-comment:finding-hash:f1c5a0f1
 - deferred-comment:finding-hash:f4ce6de3
 - deferred-comment:finding-hash:f546ebe5
@@ -1556,6 +1564,102 @@ comments:
   modified_at: 2026-12-09T06:33:32.431840513Z
   session_id: 01a25980-eb74-7a63-9dc9-bc461676cc89
   harness_version: 2.1.340 (Claude Code)
+- id: 01a2599b-491a-7b10-8f0b-2d2d8bc279e3
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:ee08ed56
+
+    from-review:PR-5565
+    Reviewed sha: 8582f6a1db5e4009b0571a2eef362daed5c2d38d
+
+    aida-cli-lib/src/review_workbench.html:4948. AC2 says “Human line comments render inline at their target line.” After a user has visited Files for a synced scope, a teammate publishes a comment and the user pulls while staying on that scope. The server reloads the same label, but hydrateState does not invalidate the line-comment cache for an unchanged label and loadLineComments(false) returns early. Sync succeeds while the inline view keeps the old comment set until a forced reload. Invalidate the cache after successful sync/reopen and test the browser with the same scope and a newly pulled comment.
+  created_at: 2026-12-09T07:01:18.746365180Z
+  modified_at: 2026-12-09T07:01:18.746365180Z
+  session_id: 01a25997e85d
+- id: 01a2599b-49a5-76f2-8bfc-37e62fc97a2a
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:34907cf9
+
+    from-review:PR-5565
+    Reviewed sha: 8582f6a1db5e4009b0571a2eef362daed5c2d38d
+
+    aida-cli-lib/src/review_hub.rs:1213. Deferred follow-up already tracked as d2f8b487 and 4bb05bef. AC2 says “Human line comments render inline at their target line.” An explicit raw scope whose normalized 64th character is a separator publishes its SARIF and batch under a key ending in a hyphen. Opening that scope loads its SARIF, but the new reader sanitizes the already-normalized key again and reads the shorter scope. Use one canonical key across run, sidecar, deduplication and read paths.
+  created_at: 2026-12-09T07:01:18.885243518Z
+  modified_at: 2026-12-09T07:01:18.885243518Z
+  session_id: 01a25997e85d
+- id: 01a2599b-4a32-7ee1-a683-71edaa5c7c6d
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:b5165cb0
+
+    from-review:PR-5565
+    Reviewed sha: 8582f6a1db5e4009b0571a2eef362daed5c2d38d
+
+    aida-cli-lib/src/review_ui.rs:2429. Deferred follow-up already tracked as ab25738b and 614410cf. The signed criterion says “If its path can't be confined to the project, its comments are not synced, and the user is told.” If the parent is replaced with a symlink after the initial check, the actual sidecar reader independently reopens it and returns the empty default on refusal. The original pinned directory can still be inside the repo, so Sync gives no warning. Distinguish absent data from an actual confinement failure on the read path.
+  created_at: 2026-12-09T07:01:19.026165303Z
+  modified_at: 2026-12-09T07:01:19.026165303Z
+  session_id: 01a25997e85d
+- id: 01a2599b-4abd-7140-ad22-afd5413ece1c
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:6d0d0982
+
+    from-review:PR-5565
+    Reviewed sha: 8582f6a1db5e4009b0571a2eef362daed5c2d38d
+
+    aida-cli-lib/src/review_workbench.html:4944. Deferred follow-up already tracked as 73f4c967. The browser sends Sync without a report identity. A second tab can switch the report before the request is accepted and the locked handler uses the other report, now including its line comments. Ordinary artifacts were already unbound on base ffb8613897eeae094c4831f91ea4d5a61ab2b576. Bind the browser request to the report the reviewer saw and exercise two tabs; the current named HTTP fixture supplies an identity the browser never sends.
+  created_at: 2026-12-09T07:01:19.165503905Z
+  modified_at: 2026-12-09T07:01:19.165503905Z
+  session_id: 01a25997e85d
+- id: 01a2599b-4b45-75f1-837f-4a62ffb6dd1d
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:dcee2c0c
+
+    from-review:PR-5565
+    Reviewed sha: 8582f6a1db5e4009b0571a2eef362daed5c2d38d
+
+    aida-cli-lib/src/review_ui.rs:5076. Deferred follow-up already tracked as 51a48cc5. The preview checks only report path, label and scope after the new synced read. A pull/reopen of the same scope during the read can change the SARIF and synced comments without changing any of the three fields, so a stale preview still returns 200. Use the captured report generation and cover same-scope reload. The base already had the same-path weakness for SARIF.
+  created_at: 2026-12-09T07:01:19.301116828Z
+  modified_at: 2026-12-09T07:01:19.301116828Z
+  session_id: 01a25997e85d
+- id: 01a2599b-4bd2-7bf0-9ce5-e48c918ac9ff
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:9115b531
+
+    from-review:PR-5565
+    Reviewed sha: 8582f6a1db5e4009b0571a2eef362daed5c2d38d
+
+    aida-cli-lib/src/review_ui.rs:1748. Deferred follow-up already tracked as c3a14675. A partially readable synced batch can return a warning, but an unavailable comparison or exclusion failure replaces it with the comparison error. Preserve both warnings while keeping the comments hidden. The new ref loader also treats a failed rev-parse as an empty ref at review_hub.rs:1172, so distinguish absence from a failed ref read.
+  created_at: 2026-12-09T07:01:19.442433876Z
+  modified_at: 2026-12-09T07:01:19.442433876Z
+  session_id: 01a25997e85d
+- id: 01a2599b-4c61-7ce0-9b81-5ea7691daa5b
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:0742b043
+
+    from-review:PR-5565
+    Reviewed sha: 8582f6a1db5e4009b0571a2eef362daed5c2d38d
+
+    aida-cli-lib/src/review_hub.rs:1175. The new request path runs unbounded recursive ls-tree and collects every blob on the shared review ref before applying the 256-batch and 2 MiB limits. A long-lived review ref with many unrelated scopes can make fetching one scope's comments or building its preview expensive even when that scope has no batches. Restrict enumeration to the pinned scope prefix and bound path listing and ref resolution as well as the batch reads.
+  created_at: 2026-12-09T07:01:19.585399498Z
+  modified_at: 2026-12-09T07:01:19.585399498Z
+  session_id: 01a25997e85d
+- id: 01a2599b-4cf2-7440-be8e-053c0ebb27e3
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:9eae31bc
+
+    from-review:PR-5565
+    Reviewed sha: 8582f6a1db5e4009b0571a2eef362daed5c2d38d
+
+    aida-cli-lib/src/review_ui.rs:8505. The HTTP test holds the batch read, but it never holds or observes the later socket write. Reintroducing the previous blocker by retaining the generation-check guard through JSON serialization and response writing would still pass this fixture. Add a targeted guard/socket regression for the successful and stale responses. The pull/review-pr and sync/switch pairs also start two threads without synchronizing them at the ref or state boundary, so a serialized schedule can pass with that serialization removed.
+  created_at: 2026-12-09T07:01:19.730139150Z
+  modified_at: 2026-12-09T07:01:19.730139150Z
+  session_id: 01a25997e85d
 history:
 - id: 01a25048-1017-7182-a4a6-48e7c6eb0216
   author: joe
