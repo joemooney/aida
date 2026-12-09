@@ -34,7 +34,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T20:26:14.779276Z
-modified_at: 2026-12-09T20:15:29.916238016Z
+modified_at: 2026-12-09T20:20:35.516876516Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:022ddf9e
@@ -48,6 +48,7 @@ tags:
 - deferred-comment:finding-hash:af3cfb2f
 - deferred-comment:finding-hash:b38e39ff
 - deferred-comment:finding-hash:b6cf1861
+- deferred-comment:finding-hash:e59e7d60
 comments:
 - id: 01a24d13-4556-72a1-ace0-e6d26c3941bc
   author: dirtlab
@@ -1563,6 +1564,18 @@ comments:
   created_at: 2026-12-09T20:15:29.916231428Z
   modified_at: 2026-12-09T20:15:29.916231428Z
   session_id: 01a25c326a50
+- id: 01a25c77-0c3c-7002-8c0d-75591d8d3faf
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:e59e7d60
+
+    from-review:PR-5608
+    Reviewed sha: 59d2c0d0e5d3f08fde375f1ad620afed4f231519
+
+    Honor the signed requirement 'Any Git failure, timeout, unreadable output or missing value keeps the seat'. In seat_clone.rs:2620–2642 a failed origin refresh is indistinguishable from a successful no-op, and a failed post-refresh sandbox reread silently retains the earlier facts. At :2577–2583 those fallback facts can be promoted if the later two-ref advertisement succeeds. For example, after a refresh changes the tracking ref, a transient failure reading status can leave a pre-refresh clean result eligible for promotion, even though the fresh full reading was unavailable. Pinned main b62a66369a882ea54e34d7ef782cbd26f0531a94 leaves that count unpublished. Carry the refresh and snapshot outcomes through to the exception and do not let its extra sandbox call at :2670 start with a fresh independent timeout after the shared deadline.
+  created_at: 2026-12-09T20:20:35.516872731Z
+  modified_at: 2026-12-09T20:20:35.516872731Z
+  session_id: 01a25c736d90
 history:
 - id: 01a24d0e-7308-7972-b8a0-266673848376
   author: joe
