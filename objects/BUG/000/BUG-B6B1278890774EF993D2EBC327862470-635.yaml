@@ -17,11 +17,13 @@ priority: High
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-08T18:54:07.248295880Z
-modified_at: 2026-12-09T15:12:37.874962733Z
+modified_at: 2026-12-09T16:23:28.836962176Z
 req_type: Bug
 tags:
 - area:review-engine
+- deferred-comment:finding-hash:0c015d7d
 - deferred-comment:finding-hash:167ec257
+- deferred-comment:finding-hash:29d5c0a8
 - deferred-comment:finding-hash:31ccef8f
 - deferred-comment:finding-hash:45507fcb
 - deferred-comment:finding-hash:46b7106b
@@ -162,6 +164,30 @@ comments:
   modified_at: 2026-12-09T15:12:37.678938002Z
   session_id: 01a25acc-b582-7f53-ab76-1d66eecafab6
   harness_version: 2.1.340 (Claude Code)
+- id: 01a25b9d-f69d-7ff1-806a-5b54a2f89685
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:29d5c0a8
+
+    from-review:PR-5599
+    Reviewed sha: 97fc98c6fbb6cca488ac222b3451ece5cb755b95
+
+    Count Challenger prompt bytes only for admitted runner calls. aida-cli-lib/src/launch/review_challenger.rs:383 counts prompt bytes before dispatch admission. For example, with one slot remaining and two parallel workers, the refused worker adds a full prompt to the reported input tokens and estimated cost even though no runner received it. Account for bytes at the per-launch admission boundary, which also counts the transient retry when it is admitted.
+  created_at: 2026-12-09T16:23:28.669694427Z
+  modified_at: 2026-12-09T16:23:28.669694427Z
+  session_id: 01a25b9b8f54
+- id: 01a25b9d-f744-72b1-803c-bf4306b645f1
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:0c015d7d
+
+    from-review:PR-5599
+    Reviewed sha: 97fc98c6fbb6cca488ac222b3451ece5cb755b95
+
+    Preserve the terminal stop reason when malformed output preceded it. At aida-cli-lib/src/review_prepare.rs:5551–5558, an exhausted malformed chunk can populate the first cause, then a later runner auth or quota error aborts dispatch without updating that cause. The report cites invalid JSON for the entire unchallenged tally and omits the actionable auth or quota error. Keep the terminal stop reason alongside the earlier malformed-output diagnostic.
+  created_at: 2026-12-09T16:23:28.836957750Z
+  modified_at: 2026-12-09T16:23:28.836957750Z
+  session_id: 01a25b9b8f54
 history:
 - id: 01a25707-3ae9-7d12-9b58-92d6b81c806f
   author: joe
