@@ -1395,6 +1395,11 @@ comments:
   modified_at: 2026-12-09T18:51:35.504113459Z
   session_id: 01a25c19357c
   harness_version: codex-cli 0.167.0
+- id: 01a25c41-4055-7bb2-9741-8b795f379936
+  author: joe
+  content: PR-5603 at 102b3c39249cab50b4c8d9e61f7d68edd0629a76 conflicts with the protected base; resolve the conflict before review
+  created_at: 2026-12-09T19:21:49.909266559Z
+  modified_at: 2026-12-09T19:21:49.909266559Z
 - id: 01a25c41-a5cf-7772-9946-3b3b35d20fac
   author: lane-recovery
   content: 'Lane exit evidence: retained branch `task-4367-s1a` at head `102b3c39249cab50b4c8d9e61f7d68edd0629a76`.'
