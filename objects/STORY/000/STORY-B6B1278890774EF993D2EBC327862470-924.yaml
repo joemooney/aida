@@ -23,7 +23,7 @@ priority: High
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-07T06:04:57.479698256Z
-modified_at: 2026-12-09T14:25:21.796611924Z
+modified_at: 2026-12-09T14:53:37.996743052Z
 req_type: Story
 tags:
 - area:review-workbench
@@ -1993,6 +1993,36 @@ comments:
   modified_at: 2026-12-09T14:25:21.796611924Z
   session_id: 01a25acc-b582-7f53-ab76-1d66eecafab6
   harness_version: 2.1.340 (Claude Code)
+- id: 01a25b4b-b54c-74c3-96dd-673f0464afbf
+  author: joe
+  content: |-
+    RE-SKETCH AGAINST `main` (post-PR #5592 / `2b-2a-1`) — **STORY-HOME-924 Slice 2b-2a-2** (`<= 240` changed lines, base `main`, 1 commit, `(Refs STORY-HOME-924)`):
+
+    Per Advisor's ruling (`comments[140]` & `comments[143]`), this slice isolates synced-scope line-comment storage under `.aida/reviews/.synced-scopes/<scope>.aida-scope.line-comments.jsonl` with **NO directory-wide marker** and **NO `LocalCommentPublicationGrant`** (grant moves to the consumer slice `PR 2b-2b`, whose sketch will address PR #5592 findings 2–4 explicitly).
+
+    ### Exact Functions Changed
+    1. `aida-cli-lib/src/review_prepare.rs`:
+       - `open_confined_output_dir_creating(root: &Path, path: &Path) -> Result<PinnedDir>` (shares `open_confined_output_dir_labeled`; ONLY used for synced-scope storage; `open_confined_output_dir` stays unchanged so disk-report `append_line_comment` still refuses missing report directories).
+       - `PinnedDir::dir_id(&self) -> io::Result<(u64, u64)>` and `PinnedDir::has_ancestor(&self, ancestor_id: (u64, u64)) -> io::Result<bool>` (for symlink-alias detection into `.aida/reviews/.synced-scopes/`).
+       - `discover_sarif_files`: skips `.aida/reviews/.synced-scopes` directory entries.
+    2. `aida-cli-lib/src/review_line_comments.rs`:
+       - New `SYNCED_SCOPES_SUBDIR = ".aida/reviews/.synced-scopes"`, `synced_scope_storage_path`, `legacy_synced_scope_sarif_path`, and `is_reserved_synced_scopes_path` (checks both lexical containment and `PinnedDir::has_ancestor` against `.synced-scopes`'s `(dev, ino)`).
+       - New `load_synced_scope_line_comments(project_root, scope)`: reads `<scope>.aida-scope.line-comments.jsonl` only when per-scope `statat("<scope>.aida-scope", NOFOLLOW) == ENOENT`, and merges `main`-exact legacy `synced-<scope>.sarif.line-comments.jsonl` (only when `statat("synced-<scope>.sarif", NOFOLLOW) == ENOENT`, preserving duplicate IDs verbatim).
+       - New `append_synced_scope_line_comment(project_root, scope, comment, timeout)`: creates `.aida/reviews/.synced-scopes/` via `open_confined_output_dir_creating`, checks per-scope `statat("<scope>.aida-scope", NOFOLLOW) == ENOENT` (so a collision on scope A refuses ONLY scope A and never disables scope B), and delegates the locked atomic write to existing `append_line_comment` (which keeps `open_confined_output_dir` unchanged).
+    3. `aida-cli-lib/src/review_ui.rs`:
+       - `WorkbenchState::load` & `WorkbenchState::select_sarif`: refuse any disk-report operand entering `.aida/reviews/.synced-scopes/` via `is_reserved_synced_scopes_path`.
+       - `WorkbenchState::project_line_comments`: routes synced scopes (`self.active_scope.as_deref()`) to `load_synced_scope_line_comments`, refuses reserved namespace on disk paths.
+       - `WorkbenchState::add_line_comment`: routes synced scopes to `append_synced_scope_line_comment`, refuses reserved namespace on disk paths (disk missing-directory refusal unchanged).
+
+    ### Planned Tests (within `<= 240` lines, cwd changes in `run_path_isolated_test`)
+    - Per-scope collision isolation: regular file at `.aida/reviews/.synced-scopes/<scopeA>.aida-scope` refuses ONLY scope A while scope B saves and loads cleanly.
+    - Legacy display parity: legacy `synced-<scope>.sarif.line-comments.jsonl` merges with new `<scope>.aida-scope.line-comments.jsonl` preserving duplicate IDs, and skips legacy when a real `synced-<scope>.sarif` file exists.
+    - Namespace refusal: `.aida/reviews/.synced-scopes/` (direct and via symlink alias) refused across discovery, load, select, GET, and POST.
+    - Non-regression: deleted disk-report parent dir still refuses save (`422`) without recreating it.
+
+    Ready to implement as soon as Advisor signs off.
+  created_at: 2026-12-09T14:53:37.996743052Z
+  modified_at: 2026-12-09T14:53:37.996743052Z
 history:
 - id: 01a25048-1017-7182-a4a6-48e7c6eb0216
   author: joe
