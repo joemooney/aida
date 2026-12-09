@@ -19,6 +19,8 @@ struct Request {
     id: uuid::Uuid,
     lease: String,
     spec: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    effort: Option<String>,
 }
 
 fn pinned_request(parent: &fs::File) -> PathBuf {
@@ -60,9 +62,9 @@ fn resolve_request(
     ensure!(next.id != current.id, "Request a different spec.");
     Ok(next.display_id()) // canonical-id: resolved next-spec request
 }
-pub(crate) fn write(seat: &Path, lease: &str, spec: &str) -> Result<()> {
+pub(crate) fn write(seat: &Path, lease: &str, spec: &str, effort: Option<&str>) -> Result<()> {
     #[rustfmt::skip]
-    let request = Request { version: 1, id: uuid::Uuid::new_v4(), lease: lease.into(), spec: spec.into() };
+    let request = Request { version: 1, id: uuid::Uuid::new_v4(), lease: lease.into(), spec: spec.into(), effort: effort.map(str::to_owned) };
     // Keep the parent open through persist and temporary file cleanup.
     let parent = crate::punt::seat_handshake_parent(seat, &seat.join(REQUEST), true)?
         .ok_or_else(|| anyhow!("Cannot open the next-spec request folder."))?;
@@ -93,6 +95,7 @@ pub(crate) fn next_options(current: &AgentNewOptions, next: String) -> Result<Ag
         rotate: current.rotate,
         role: current.role.clone(),
         model: current.model.clone(),
+        effort: current.effort.clone(),
         spec: Some(next),
         ..Default::default()
     })
@@ -102,7 +105,7 @@ pub(crate) fn argv(options: &AgentNewOptions) -> Vec<String> {
     let mut args = ["aida", "agent", "new", vendor].map(String::from).to_vec();
     #[rustfmt::skip]
     let flags = [("--permission-mode", &options.permission_mode), ("--role", &options.role),
-                 ("--model", &options.model), ("--spec", &options.spec)];
+                 ("--model", &options.model), ("--effort", &options.effort), ("--spec", &options.spec)];
     for (flag, value) in flags {
         if let Some(value) = value {
             args.extend([flag.into(), value.clone()]);
@@ -130,7 +133,7 @@ mod tests {
         std::os::unix::fs::symlink(target, seat.join(".aida")).unwrap();
         [
             super::read(root, &seat, "lease-a", "TASK-1").is_err(),
-            write(&seat, "lease-a", "TASK-3").is_err(),
+            write(&seat, "lease-a", "TASK-3", None).is_err(),
             remove(&seat).is_err(),
         ]
     }
@@ -140,7 +143,7 @@ mod tests {
         let root = tempfile::tempdir().unwrap();
         let other = root.path().join("other");
         fs::create_dir(&other).unwrap();
-        write(&other, "lease-a", "TASK-2").unwrap();
+        write(&other, "lease-a", "TASK-2", None).unwrap();
         let mut store = aida_core::RequirementsStore::new();
         for id in ["TASK-1", "TASK-2"] {
             let mut req = Requirement::new("fixture".into(), String::new());
@@ -190,6 +193,7 @@ mod tests {
             id: uuid::Uuid::new_v4(),
             lease: "lease-a".into(),
             spec: origin.into(),
+            effort: None,
         };
         let result = resolve_request(request, "lease-a", origin, load);
         assert_eq!(result.unwrap_err().to_string(), "Request a different spec.");
@@ -229,12 +233,12 @@ mod tests {
         remove(&seat).unwrap();
         let dir = path.parent().unwrap();
         assert!(!dir.exists());
-        write(&seat, "lease-a", "task-0002").unwrap();
+        write(&seat, "lease-a", "task-0002", None).unwrap();
         assert_eq!(read().unwrap().as_deref(), Some("TASK-2"));
         assert_eq!(fs::read_dir(dir).unwrap().count(), 1);
         let valid = fs::read_to_string(&path).unwrap();
         for spec in ["secret", "EPIC-3", "TASK-4", "TASK-5", "TASK-1", origin] {
-            write(&seat, "lease-a", spec).unwrap();
+            write(&seat, "lease-a", spec, None).unwrap();
             assert!(!format!("{:#}", read().unwrap_err()).contains(spec));
         }
         #[rustfmt::skip]
@@ -264,15 +268,45 @@ mod tests {
         remove(&seat).unwrap();
         assert_eq!(fs::read_dir(dir).unwrap().count(), 0);
         fs::create_dir(&path).unwrap();
-        assert!(write(&seat, "lease-a", "TASK-2").is_err());
+        assert!(write(&seat, "lease-a", "TASK-2", None).is_err());
         assert_eq!(fs::read_dir(dir).unwrap().count(), 1);
         fs::remove_dir(&path).unwrap();
     }
     #[test]
+    fn story_985_next_spec_retains_effort() {
+        let original = AgentNewOptions {
+            effort: Some("xhigh".into()),
+            ..Default::default()
+        };
+        let args = argv(&next_options(&original, "TASK-2".into()).unwrap());
+        assert!(args.windows(2).any(|pair| pair == ["--effort", "xhigh"]));
+        crate::TEST_CLI.try_parse_from(args).unwrap();
+    }
+
+    #[test]
+    fn story_985_next_spec_request_compatibility() {
+        let seat = tempfile::tempdir().unwrap();
+        let path = seat.path().join(REQUEST);
+        write(seat.path(), "lease-a", "TASK-2", None).unwrap();
+        let old: serde_json::Value = serde_json::from_slice(&fs::read(&path).unwrap()).unwrap();
+        let id = old["id"].as_str().unwrap();
+        let legacy =
+            serde_json::json!({"version": 1, "id": id, "lease": "lease-a", "spec": "TASK-2"});
+        assert_eq!(old, legacy);
+        assert!(serde_json::from_value::<Request>(legacy)
+            .unwrap()
+            .effort
+            .is_none());
+        write(seat.path(), "lease-a", "TASK-2", Some("high")).unwrap();
+        let current: Request = serde_json::from_slice(&fs::read(path).unwrap()).unwrap();
+        assert_eq!(current.effort.as_deref(), Some("high"));
+    }
+
+    #[test]
     fn task_home_2150_options() {
         #[rustfmt::skip]
         let current = AgentNewOptions {
-            model: Some("model with spaces; $value".into()), permission_mode: Some("plan".into()),
+            model: Some("model with spaces; $value".into()), effort: None, permission_mode: Some("plan".into()),
             role: Some("implementer".into()), rotate: true, spec: Some("TASK-1".into()),
             branch: Some("old-branch".into()), base: Some("old-base".into()), bg: true,
             cwd: Some("/seat".into()), seat: Some("old-seat".into()), force: true,

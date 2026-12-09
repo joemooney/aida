@@ -42,6 +42,14 @@ pub(crate) fn apply_agent_default_flags(
     flag_options: AgentDefaultFlagOptions,
     explicit_permission: bool,
 ) -> Result<()> {
+    let effort = flag_options
+        .effort_override
+        .as_deref()
+        .map(|level| {
+            crate::vendors::review_runner::review_vendor(config.agent_type)
+                .map(|vendor| (vendor, level))
+        })
+        .transpose()?;
     // trace:BUG-2467 | ai:codex — carry explicit narrowing through every rotation.
     config.delegate_seats = flag_options.delegate_seats.clone();
     // BUG-2158: under a contained parent every claude passthrough flag (extra
@@ -186,7 +194,7 @@ pub(crate) fn apply_agent_default_flags(
         // precedence inside the vendor CLI while the preview asserted the opposite. When the
         // launcher set the posture, the conflicting per-tool flags lose and we say so.
         // trace:BUG-1699 | ai:claude
-        let per_tool = if explicit_permission {
+        let mut per_tool = if explicit_permission {
             let (kept, dropped) = split_posture_flags(config.agent_type, per_tool);
             if !dropped.is_empty() {
                 eprintln!(
@@ -199,6 +207,21 @@ pub(crate) fn apply_agent_default_flags(
         } else {
             per_tool
         };
+        if let Some((vendor, _)) = effort {
+            let mut index = 0;
+            let original_len = per_tool.len();
+            while index < per_tool.len() && per_tool[index] != "--" {
+                let count = vendor.effort_arg_count(&per_tool[index..]);
+                if count == 0 {
+                    index += 1;
+                } else {
+                    per_tool.drain(index..index + count);
+                }
+            }
+            if per_tool.len() != original_len {
+                eprintln!("  --effort wins — dropped the configured effort from agents.toml");
+            }
+        }
         config.default_args.extend(per_tool);
 
         // BUG-1698 / TASK-1558: give a claude seat the configured AIDA surface. The default
@@ -250,6 +273,16 @@ pub(crate) fn apply_agent_default_flags(
         config.default_args.extend(["--model".to_string(), model]);
     }
     config.default_args.extend(flag_options.extra_flags);
+    if let Some((vendor, level)) = effort {
+        let mut args = Vec::new();
+        vendor.append_effort_args(&mut args, level);
+        let defaults = &mut config.default_args;
+        let at = defaults
+            .iter()
+            .position(|arg| arg == "--")
+            .unwrap_or(defaults.len());
+        defaults.splice(at..at, args);
+    }
     // BUG-2007: the codex launcher injects `--no-daemon`; an operator who also
     // passes it (extra flag or config default) must not get a doubled flag.
     // trace:BUG-2007 | ai:claude

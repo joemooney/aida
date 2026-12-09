@@ -1170,6 +1170,7 @@ pub(crate) fn dispatch_agent_new(cmd: &AgentNewCommand, git_read_only: bool) -> 
         force,
         cwd,
         model,
+        effort,
         sandbox,
         no_context,
         no_title,
@@ -1225,6 +1226,7 @@ pub(crate) fn dispatch_agent_new(cmd: &AgentNewCommand, git_read_only: bool) -> 
                 !*no_duplicate_check,
             ),
             AgentDefaultFlagOptions::new(!*no_default_flags, extra_flags.clone(), model.clone())
+                .with_effort(effort.clone())
                 .rotating(*rotate)
                 .seated(seat.clone())
                 .delegating(delegate_seats.clone())
@@ -1263,6 +1265,7 @@ pub(crate) fn dispatch_agent_new(cmd: &AgentNewCommand, git_read_only: bool) -> 
                     extra_flags.clone(),
                     model.clone(),
                 )
+                .with_effort(effort.clone())
                 .rotating(*rotate)
                 .seated(seat.clone())
                 .delegating(delegate_seats.clone())
@@ -1297,6 +1300,7 @@ pub(crate) fn dispatch_agent_new(cmd: &AgentNewCommand, git_read_only: bool) -> 
             ),
             // trace:STORY-B6B1278890774EF993D2EBC327862470-150 | ai:claude
             AgentDefaultFlagOptions::new(!*no_default_flags, extra_flags.clone(), model.clone())
+                .with_effort(effort.clone())
                 .rotating(*rotate)
                 .seated(seat.clone())
                 .delegating(delegate_seats.clone())
@@ -1329,6 +1333,7 @@ pub(crate) fn dispatch_agent_new(cmd: &AgentNewCommand, git_read_only: bool) -> 
             AgentDefaultFlagOptions {
                 uncontained: Some(*uncontained),
                 ..AgentDefaultFlagOptions::new(!*no_default_flags, extra_flags.clone(), None)
+                    .with_effort(effort.clone())
                     .delegating(delegate_seats.clone())
                     .declaring_git_policy(git_read_only)
             },
@@ -1818,6 +1823,7 @@ pub(crate) struct AgentDefaultFlagOptions {
     pub(crate) use_config_defaults: bool,
     pub(crate) extra_flags: Vec<String>,
     pub(crate) model_override: Option<String>,
+    pub(crate) effort_override: Option<String>,
     /// `--rotate`: supervise the child across context rotations.
     // trace:STORY-B6B1278890774EF993D2EBC327862470-101 | ai:claude
     pub(crate) rotate: bool,
@@ -1841,12 +1847,18 @@ impl AgentDefaultFlagOptions {
             use_config_defaults,
             extra_flags,
             model_override,
+            effort_override: None,
             rotate: false,
             delegate_seats: Vec::new(),
             seat: None,
             declared_git_read_only: None,
             uncontained: None,
         }
+    }
+
+    pub(crate) fn with_effort(mut self, effort: Option<String>) -> Self {
+        self.effort_override = effort;
+        self
     }
 
     // trace:STORY-1486 | ai:codex

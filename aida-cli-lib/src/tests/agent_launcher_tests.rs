@@ -6027,3 +6027,37 @@ fn task_4292_child_gate() {
     let error = crate::lane_host::preflight(&root, vendor, true).unwrap_err();
     assert!(error.to_string().contains("containment checks failed"));
 }
+
+#[test]
+fn story_985_dispatch_refuses_before_launch() {
+    let project = TempDir::new().unwrap();
+    #[rustfmt::skip]
+    let cases = [
+        ("claude", "HIGH", vec![], "low, medium, high, xhigh, max"),
+        ("codex", "max", vec![], "low, medium, high, xhigh"),
+        ("antigravity", "", vec![], "low, medium, high, xhigh, max"),
+        ("claude", "high", vec!["--extra-flag=--effort", "--extra-flag=low"], "give only one"),
+        ("antigravity", "high", vec!["--extra-flag=--effort=low"], "give only one"),
+        ("codex", "high", vec!["--extra-flag=-c", "--extra-flag=model_reasoning_effort=low"], "give only one"),
+        ("codex", "high", vec!["--extra-flag=--config", "--extra-flag=model_reasoning_effort=low"], "give only one"),
+        ("antigravity", "high", vec!["--uncontained"], "--effort cannot be combined with --uncontained"),
+    ];
+    for (vendor, level, extra, expected) in cases {
+        let mut args = vec!["agent", "new", vendor, "--effort", level, "--cwd"];
+        args.push(project.path().to_str().unwrap());
+        args.extend(extra);
+        let parsed = crate::agent_launch::AgentArgs::try_parse_from(args).unwrap();
+        let err = crate::agent_launch::handle_agent_command(&parsed.inner)
+            .unwrap_err()
+            .to_string();
+        assert!(err.contains(expected), "{vendor}: {err}");
+        if expected.starts_with("low") {
+            assert!(
+                err.contains(&format!("for {vendor}; valid levels: {expected}")),
+                "{err}"
+            );
+            assert!(err.ends_with(expected), "{err}");
+        }
+        assert_eq!(std::fs::read_dir(project.path()).unwrap().count(), 0);
+    }
+}
