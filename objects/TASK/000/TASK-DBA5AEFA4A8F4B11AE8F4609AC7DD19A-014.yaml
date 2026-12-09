@@ -3,12 +3,12 @@ spec_id: TASK-dba5aefa4a8f4b11ae8f4609ac7dd19a-014
 agreed_id: TASK-4331
 title: Disk growth telemetry can count a mount change as consumption
 description: The TASK-HOME-2123 guard stores aggregate free space for the project and any separate build-cache filesystem under one host. If a separate target mount disappears and the next successful probe sees the underlying project filesystem, the aggregate drops by the previous build-cache free space without new writes. A sample pair across that change can emit disk-headroom-growth. A replacement or resized volume presents the same issue. Track the monitored filesystem identity and capacity with each sample, require a comparable 24-hour window, and cover an injected mount change. This follow-up concerns topology changes within a window.
-status: NeedsAttention
+status: Approved
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T18:11:39.875061128Z
-modified_at: 2026-12-09T04:21:48.005205265Z
+modified_at: 2026-12-09T04:21:56.441071413Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:01526b32
@@ -118,6 +118,13 @@ comments:
   modified_at: 2026-12-09T04:21:47.856889307Z
   session_id: 01a258fe-73df-7273-abb4-f4d5fd8cc6fc
   harness_version: 2.1.340 (Claude Code)
+- id: 01a25909-6059-78f0-b7b3-2414e847c271
+  author: joe
+  content: 'Returned from NeedsAttention to Approved via `aida queue rework`. It was shelved on: reviewer/verdict:request-changes: Request changes. A cache unmount during the new growth probe can make the guard report about 70 GiB/day with zero writes. The title and commit currently claim completion, and TASK-4331 is Done, so a partial Refs landing also needs the advisor to restore in-progress status.. No triage reason was given.'
+  created_at: 2026-12-09T04:21:56.441066863Z
+  modified_at: 2026-12-09T04:21:56.441066863Z
+  session_id: 01a258fe-73df-7273-abb4-f4d5fd8cc6fc
+  harness_version: 2.1.340 (Claude Code)
 history:
 - id: 01a24cb4-b276-7b83-b7a2-d07114ac2836
   author: joe
@@ -160,17 +167,18 @@ history:
   - field_name: status
     old_value: Done
     new_value: NeedsAttention
+- id: 01a25909-6059-78f0-b7b3-240fbff5f57c
+  author: joe
+  timestamp: 2026-12-09T04:21:56.441046477Z
+  session_id: 01a258fe-73df-7273-abb4-f4d5fd8cc6fc
+  harness_version: 2.1.340 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: NeedsAttention
+    new_value: Approved
 filed_at:
   aida_version: 0.17.0
   aida_build_sha: acbf3d6368
   vendor: codex
   session: 01a24c8641d0
   harness_version: codex-cli 0.167.0
-failure_reason:
-  phase: reviewer
-  phase_index: 3
-  kind: verdict:request-changes
-  detail: "Request changes. A cache unmount during the new growth probe can make the guard report about 70 GiB/day with zero writes. The title and commit currently claim completion, and TASK-4331 is Done, so a partial Refs landing also needs the advisor to restore in-progress status.\n\nRound 1 full sweep for PR 5554 at 4f73ec78aa39f7ec5a41c6f87d5a09c3b56dcc71. The generated worksheet has no formal Acceptance or Verify section, so I used the TASK-4331 description and the four Change items in the advisor-signed brief (SHA-256 4b7fad22ba111b99935cefce28aa5e2208aa1b60638d73978a8c1b749c3bc5e6).\n \nAC1. Persist sorted device/capacity pairs and preserve legacy JSON compatibility | verified by the sample writer and serde default, the persisted sample assertions and the legacy JSON fixture in the published passing cargo test -p aida-cli-lib --lib task_4331 run.\nAC2. Use a single coherent filesystem probe for bytes and identity, and skip sampling without a report reading or a project entry | unverified. The guards are present and the injected missing-cache case passed, but the production growth probe can pair a pre-unmount device with post-unmount space.\nAC3. Require an identical, nonempty list throughout the selected local 24-hour window and retain time, reclaim, and sign semantics | verified by source inspection, the task_4331 window table, and the disk_growth reclaim control in the published 82-test serial run.\nAC4. Normalize ZFS capacity to zero and preserve measured capacity for other or unreadable filesystem types | verified by source inspection and the ZFS/ext4 helper test in cargo test -p aida-cli-lib --lib task_4331. AC2 covers identity consistency across the separate path lookups.\nScheduled mount-loss fixture and 40 GiB real-consumption control | verified by the before/after mount-loss evidence and the real-consumption control in the published 82-test serial run.\nFree-space floor, emergency, reclaim and stuck-escalation behavior, growth threshold and history limits | verified by the complete four-file diff, threshold and reclaim controls, and the existing append/lock test in the published serial run.\nPublication scope, trace and prescribed test evidence | verified by the integration merge-base diff (197 changed lines, four allowed files), one PR commit, TASK-4331 traces and published targeted, mutation, guard, formatting and fast-gate output. Completing trailers are assessed separately below.\n\nReviewed against integration merge base f0537ca45b3dbc51f24966aaf84984517b64cbab, current integration 1c652be892ee5689a993044b6be111ac188b4161 (10 commits ahead of the merge base), and trusted main 96f439629ce1ccb2c4e0d7eab9a761d29e925bd6. Integration's intervening changes touch none of these four files. Exact-head FAST gates and compile were pending. The published broad parallel disk run had one emergency-lock failure and the serial rerun passed all 82 tests. I ran no local tests."
-  recovery_hint: address the review findings, move TASK-4331 back to In Progress, and clear the PR hold only after approval
-  shelved_by: advisor
-  shelved_at: 2026-12-09T04:18:28.033461315Z
