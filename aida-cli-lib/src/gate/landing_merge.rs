@@ -15,6 +15,95 @@
 
 use crate::forge::{ChangeRef, Forge, MergeOptions, MergeResult};
 use crate::gate::ship::ShipRefusal;
+use std::os::unix::ffi::OsStrExt;
+use std::path::Path;
+
+/// Verify the inherited Git environment selects the project's repository.
+// trace:TASK-4367 | ai:codex
+pub(crate) fn other_repository_refusal(root: Option<&Path>) -> Option<String> {
+    let selectors = ["GIT_DIR", "GIT_COMMON_DIR", "GIT_OBJECT_DIRECTORY"];
+    let overlays = ["GIT_NAMESPACE", "GIT_ALTERNATE_OBJECT_DIRECTORIES"];
+    let env = aida_core::exec_context::Environment::capture();
+    let active: Vec<_> = selectors
+        .into_iter()
+        .chain(overlays)
+        .filter(|name| {
+            env.get(name).is_some_and(|value| {
+                root.is_none() || selectors.contains(name) || !value.is_empty()
+            })
+        })
+        .collect();
+    if active.is_empty() {
+        return None;
+    }
+    let names = active.join(", ");
+    let Some(root) = root else {
+        return Some(format!(
+            "{names}: the environment selects another repository, but the current folder is \
+             outside any checkout. Nothing was fetched or merged. \
+             Unset {names} and run the command again from a checkout."
+        ));
+    };
+    let refuse = |reason: &str| {
+        Some(format!(
+            "{names}: {reason} the project at {}. Nothing was fetched or merged. \
+             Unset {names} and run the command again.",
+            root.display()
+        ))
+    };
+    if active.iter().any(|name| overlays.contains(name)) {
+        return refuse("the environment selects another repository than");
+    }
+    let read_path = |args: &[&str], clean: bool, git_dir: Option<&Path>| -> anyhow::Result<_> {
+        let mut cmd = aida_core::git_ops::host_fetch_git_command(root);
+        cmd.arg("rev-parse").args(args);
+        if clean {
+            for name in selectors.into_iter().chain(overlays) {
+                cmd.env_remove(name);
+            }
+        }
+        if let Some(dir) = git_dir {
+            cmd.env("GIT_DIR", dir);
+        }
+        let out = crate::forge_lookup::deadline_output(cmd, std::process::Command::output)?;
+        anyhow::ensure!(
+            out.status.success(),
+            "Git exited with {}: {}",
+            out.status,
+            String::from_utf8_lossy(&out.stderr).trim_end()
+        );
+        let path = out.stdout.strip_suffix(b"\n").unwrap_or(&out.stdout);
+        anyhow::ensure!(!path.is_empty(), "Git returned an empty path");
+        let path = root.join(std::ffi::OsStr::from_bytes(path));
+        path.canonicalize()
+            .map_err(|err| anyhow::anyhow!("cannot resolve {}: {err}", path.display()))
+    };
+    let matches = || -> anyhow::Result<bool> {
+        let common_arg = ["--git-common-dir"];
+        let common = read_path(&common_arg, true, None)?;
+        let objects = ["--git-path", "objects"];
+        if read_path(&common_arg, false, None)? != common
+            || read_path(&objects, false, None)? != read_path(&objects, true, None)?
+        {
+            return Ok(false);
+        }
+        let selected = read_path(&["--git-dir"], false, None)?;
+        // Ignore the inherited common-dir override when verifying worktree membership.
+        Ok(selected == common
+            || (common
+                .join("worktrees")
+                .canonicalize()
+                .is_ok_and(|dir| selected.parent() == Some(dir.as_path()))
+                && read_path(&common_arg, true, Some(&selected))? == common))
+    };
+    match matches() {
+        Ok(true) => None,
+        Ok(false) => refuse("the environment selects another repository than"),
+        Err(err) => refuse(&format!(
+            "Git could not identify the repository ({err}) for"
+        )),
+    }
+}
 
 /// Which merge path is merging.
 // trace:STORY-2903 | ai:claude
@@ -193,6 +282,9 @@ pub(crate) fn land(
     sink: &mut dyn crate::network_retry::RetrySink,
 ) -> Result<MergeResult, MergeError> {
     attempt.sent.set(false);
+    if let Some(why) = other_repository_refusal(Some(root)) {
+        return Err(MergeError::Refused(ShipRefusal::Review, why));
+    }
     let Attempt {
         caller,
         change,
@@ -708,6 +800,9 @@ pub(crate) fn recheck(
     floor_now: impl Fn() -> bool,
 ) -> std::result::Result<(), (crate::gate::ship::ShipRefusal, String)> {
     use crate::gate::ship::ShipRefusal;
+    if let Some(why) = other_repository_refusal(Some(project_root)) {
+        return Err((ShipRefusal::Review, why));
+    }
     let subject = format!("PR-{}", change.id);
     // Refresh the refs first: the trusted policy is read from the default
     // branch as it is now.
@@ -801,3 +896,7 @@ mod story_2903_review_gated_base_tests;
 #[cfg(test)]
 #[path = "tests/story_2905_train_recheck_tests.rs"]
 mod story_2905_train_recheck_tests;
+
+#[cfg(test)]
+#[path = "tests/bug_2841_other_repository_tests.rs"]
+mod bug_2841_other_repository_tests;
