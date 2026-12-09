@@ -7416,13 +7416,22 @@ fn run_tracked_agent_after_spawn(
     // only a clean exit gets a completing trailer, the rest is `(Refs SPEC)`.
     // trace:TASK-2712 | ai:claude
     if let Some(spec) = native_post_exit_spec(config, plan) {
-        crate::ship_from_seat::post_exit_commit_reported(
-            &plan.project_root,
-            &plan.launch_cwd,
-            spec,
-            &plan.name,
-            status.success(),
-        );
+        let step = || {
+            crate::ship_from_seat::post_exit_commit_reported(
+                &plan.project_root,
+                &plan.launch_cwd,
+                spec,
+                &plan.name,
+                status.success(),
+            )
+        };
+        #[cfg(unix)]
+        {
+            use std::time::Duration;
+            crate::exit_step::run(Duration::from_secs(300), Duration::from_secs(10), step);
+        }
+        #[cfg(not(unix))]
+        step();
     }
     if !status.success() {
         std::process::exit(status.code().unwrap_or(1));
