@@ -17,6 +17,7 @@ use crate::mailbox_view::{read_own_mail, Coverage, OwnMail, ReadState};
 use aida_core::mailbox_logical::{ReadLimits, ResolvedAudience};
 use anyhow::{bail, Result};
 use serde::Serialize;
+use std::collections::BTreeSet;
 use std::path::Path;
 
 /// Version 1, extended additively: `partial`, `partial_codes` and `pending` are new;
@@ -33,13 +34,15 @@ pub(crate) struct Snapshot {
     /// Queued role deliveries waiting for a reader to take them (not bound
     /// here; their IDs stay out of `messages` until a binding read).
     pending: usize,
+    #[serde(skip)]
+    role_ids: BTreeSet<String>,
 }
 #[derive(Serialize)]
 struct Envelope {
     id: String,
 }
 
-fn safe_id(id: &str) -> bool {
+pub(crate) fn safe_id(id: &str) -> bool {
     !id.is_empty()
         && id.len() <= 200
         && id
@@ -115,6 +118,7 @@ impl Snapshot {
             acknowledged: self.acknowledged_ids.into_iter().collect(),
             partial: self.partial,
             role_pending: self.pending,
+            role_ids: self.role_ids,
         }
     }
 }
@@ -149,6 +153,13 @@ fn envelope(view: &OwnMail) -> Result<Snapshot> {
             (true, names)
         }
     };
+    let mut role_ids = BTreeSet::new();
+    for id in view.pending_message_ids() {
+        if !safe_id(id) {
+            bail!("Mailbox message ID is not a bounded safe identity");
+        }
+        role_ids.insert(id.to_owned());
+    }
     Ok(Snapshot {
         version: 1,
         messages,
@@ -156,6 +167,7 @@ fn envelope(view: &OwnMail) -> Result<Snapshot> {
         partial,
         partial_codes,
         pending: view.pending_deliveries(),
+        role_ids,
     })
 }
 

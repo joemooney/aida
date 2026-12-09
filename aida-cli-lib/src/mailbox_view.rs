@@ -153,6 +153,13 @@ impl OwnMail {
             .map_or(0, |(_, snapshot)| snapshot.pending_deliveries.len())
     }
 
+    pub(crate) fn pending_message_ids(&self) -> impl Iterator<Item = &str> {
+        self.ack_basis
+            .iter()
+            .flat_map(|(_, snapshot)| &snapshot.pending_deliveries)
+            .map(|delivery| delivery.message_id.as_str())
+    }
+
     pub fn is_partial(&self) -> bool {
         matches!(self.coverage, Coverage::Partial { .. })
     }
