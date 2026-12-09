@@ -25,7 +25,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-09T01:52:08.660631529Z
-modified_at: 2026-12-09T14:29:15.199772919Z
+modified_at: 2026-12-09T14:39:25.702167409Z
 req_type: Bug
 tags:
 - codex
@@ -441,6 +441,27 @@ comments:
   modified_at: 2026-12-09T13:45:45.157581967Z
   session_id: 01a25acc-b582-7f53-ab76-1d66eecafab6
   harness_version: 2.1.340 (Claude Code)
+- id: 01a25b3e-b49a-78e3-b345-36314e4e4144
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: 054d8bba57efac09ee70fe3a6edcfb9513388208 and the pending native-seat delta for PR #5594. Compared the branch with `origin/main...HEAD` and reviewed the pending edits and untracked additions. The launcher merge left the three PR files unchanged from reviewed head 9310774251a8. The fix-round delta is 80 changed lines.
+
+    - AC1: [evidence: behavioral-test] `bug_2909_s2b_direct_mail_records_partial_warning_during_overflow` checks the carried warning, success and both recovery outcomes, then checks that an empty partial scan after acknowledgment and overflow clearance stays quiet (`mailbox_wake_run_tests.rs:1524`). `bug_2909_s2b_overflow_retries_after_presubmit_health_failure` forces the second health write to fail by replacing its destination with a directory, reloads the ledger, and expects exactly one notice at the same count after health recovers (`mailbox_wake_run_tests.rs:1505`).
+    - AC2: [evidence: behavioral-test] Existing tests cover per-ID role dedupe, restart and overflow suppression below/at/above the latch boundary. Findings 3–5 are deferred by the advisor's ruling.
+    - AC3: [evidence: behavioral-test] The new carried-warning fixture checks direct mail during a latched partial overflow. `bug_2909_partial_alone_once_and_new_mail_still_wakes` covers direct mail after the bare warning.
+    - AC4: [evidence: behavioral-test] Existing watcher tests assert trigger reasons, including the role-overflow reason and reasons after a failed post-submit write.
+    - AC5: N/A for the Refs slice. Cron promotion and doctor service age are outside this round.
+    - AC6: [evidence: behavioral-test] Existing partial/complete/partial and changing-role-count fixtures, plus the new overflow sequences, drive `tick` directly.
+
+    Checked case-sensitive ID handling at the snapshot, ledger and role-memory boundaries. Checked omitted receipt fields and the optional health diagnostic against additive JSON reads. Walked zero, one and multiple queued IDs through the receipt and count paths. The new failure fixture exercises a directory at the health replacement target. The ledger rollback uses the existing atomic writer under the held thread lock and surfaces both errors if rollback also fails. The authority path still requires the verified armed registry row and generation checks; `proc_identity_s4_submission_releases_allocator_and_detects_replacement` asserts detection of a replaced row. No test was removed or ignored in this round.
+
+    Formatting, diff whitespace checks and the 381-test source ratchet inventory passed. Mutation checks and the executable gate results are tracked separately in the publication handoff.
+  created_at: 2026-12-09T14:39:25.702167409Z
+  modified_at: 2026-12-09T14:39:25.702167409Z
+  session_id: 01a25b351ba1
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a25886-3165-7150-b2b6-f8cc4515e07b
   author: joe
