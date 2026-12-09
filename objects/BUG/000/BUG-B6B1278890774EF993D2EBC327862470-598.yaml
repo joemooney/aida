@@ -8,7 +8,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T23:58:44.224207788Z
-modified_at: 2026-12-09T01:35:20.585290666Z
+modified_at: 2026-12-09T02:13:56.675947473Z
 req_type: Bug
 tags:
 - adoption
@@ -16,7 +16,9 @@ tags:
 - deferred-comment:finding-hash:665b007c
 - deferred-comment:finding-hash:967633ba
 - deferred-comment:finding-hash:9f757e27
+- deferred-comment:finding-hash:a37f27b6
 - deferred-comment:finding-hash:b392a852
+- deferred-comment:finding-hash:d92c70a4
 - deferred-comment:finding-hash:da8b4c71
 - deferred-comment:finding-hash:fe3d80c1
 - machinery
@@ -1245,6 +1247,30 @@ comments:
   modified_at: 2026-12-09T01:35:20.585290666Z
   session_id: 01a25852-0f98-7660-bce6-030c40afdc93
   harness_version: 2.1.340 (Claude Code)
+- id: 01a25894-30be-7411-8439-8f4a58300216
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:a37f27b6
+
+    from-review:PR-5487
+    Reviewed sha: e1390326fc0a273592f58f3e78dbb1e8563303e9
+
+    Deferred follow-up, BUG-2841 AC2, “whoami/mandate status name the branch they read.” In aida-cli-lib/src/mandate_gates.rs:65, replace an operator config with one selecting origin/gates while preserving its old mtime and keeping origin/main's OID unchanged. Whoami can reuse the origin/main cache entry while status and enforcement read origin/gates. Expected both displays to identify the loaded ref. Trusted main 9abd37fdc30 uses the same mtime key and a fixed ref. The scenario was also present at 7322c8d7a4d.
+  created_at: 2026-12-09T02:13:56.542357443Z
+  modified_at: 2026-12-09T02:13:56.542357443Z
+  session_id: 01a25891aff6
+- id: 01a25894-3143-7ff3-b724-b25313ef192e
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:d92c70a4
+
+    from-review:PR-5487
+    Reviewed sha: e1390326fc0a273592f58f3e78dbb1e8563303e9
+
+    Deferred follow-up, BUG-2841 signed 14:27 condition 3, “An alias (symlink) of the right Git directory is still refused with the corrected line.” Put the canonical Git-directory key and a symlink alias of it in the same operator table. At aida-cli-lib/src/gate/mandate_gates.rs:351, an exact match skips the alias check and reads the canonical key's branch, so no correction appears. An alias alone is covered by the existing refusal fixture. The previous head 7322c8d7a4d likewise preferred an exact key before checking the alias under the former checkout-key scheme. Pinned main 9abd37fdc30 has no branch table.
+  created_at: 2026-12-09T02:13:56.675943703Z
+  modified_at: 2026-12-09T02:13:56.675943703Z
+  session_id: 01a25891aff6
 history:
 - id: 01a248ba-eb82-73b3-9dbd-7881168c7545
   author: joe
