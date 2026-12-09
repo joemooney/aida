@@ -1,4 +1,5 @@
 // trace:TASK-HOME-2151 | ai:codex
+use crate::launch::parent::spawn_next;
 use aida_core::exec_context::Environment;
 use aida_core::process_probe::ProbeSource;
 use std::fs::File;
@@ -90,7 +91,7 @@ pub(crate) fn run(mut command: impl FnMut(Option<&str>) -> Command) -> io::Resul
         if let Some((signal, _)) = pending(&signals, 0) {
             return Ok(cancelled(signal));
         }
-        let mut child = match crate::launch::parent::spawn_next(launch, fd, signals, successor) {
+        let mut child = match spawn_next(launch, fd, signals, successor, mark.is_some()) {
             Ok(Some(child)) => child,
             Ok(None) => {
                 let warning = "warning: cannot check signals for next launch";
@@ -405,6 +406,8 @@ fn task_home_2151_sequence() {
             if let Some((phase, signal)) = injection {
                 if phase == "blocked" {
                     crate::launch::parent::unblock_reserved_sequence_fixture(&mut cmd, signal);
+                } else if phase == "status" && id.is_some() {
+                    crate::launch::parent::limit_sequence_fixture(&mut cmd, signal);
                 } else if (phase == "first") == id.is_none() {
                     crate::launch::parent::interrupt_sequence_fixture(
                         &mut cmd,
@@ -497,6 +500,9 @@ def regression(name, *args, **kwargs):
         if os.path.exists(marker): os.unlink(marker)
 regression('four free descriptors', 'echo START; exit 42', 42, limit=128, free=4)
 regression('four free descriptors with successor', f'if [[ -z $1 ]]; then echo B {fd}; exit 17; fi; exit 42', 42, limit=128, free=4)
+# The child may open /proc/PID/status only without the mark (126), or not at all (125).
+for nofile, code in ((126, 42), (125, 17)):
+    regression(f'status limit {nofile}', f'if [[ -z $1 ]]; then echo B {fd}; exit 17; fi; exit 42', code, limit=128, free=5, interrupt=f'status:{nofile}')
 regression('three free descriptors', 'echo START; exit 42', 101, limit=128, free=3)
 for sig in (s.SIGINT, s.SIGTERM):
     regression(f'caught {sig.name}', f'if [[ -z $1 ]]; then echo B {fd}; exit 17; fi; {touch}',
