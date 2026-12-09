@@ -1578,10 +1578,7 @@ pub(crate) fn handle_release(
         let metadata = forge.change_metadata(n, &mut crate::network_retry::NoopSink);
         let metadata = match metadata {
             result if forge.kind().cli_name().is_empty() => result.ok(),
-            Ok(m) if !m.base_ref.trim().is_empty() => {
-                crate::landing_read_failures::clear(&merge_root, n);
-                Some(m)
-            }
+            Ok(m) if !m.base_ref.trim().is_empty() => Some(m),
             Ok(_) => {
                 crate::landing_read_failures::record(&merge_root, n, "base was empty");
                 return Err(release_base_unavailable("base was empty", false));

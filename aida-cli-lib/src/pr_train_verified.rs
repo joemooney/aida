@@ -133,16 +133,20 @@ impl VerifiedTrainMerge<'_> {
         )?;
         drop(phase);
         let _phase = FinalGatePhase::start("recheck: train head");
-        let meta = forge.change_metadata(change.id, &mut crate::network_retry::NoopSink)?;
+        // trace:TASK-4264 | ai:codex
+        let meta = forge
+            .change_metadata(change.id, &mut crate::network_retry::NoopSink)
+            .inspect_err(|error| crate::landing_read_failures::record(root, change.id, error))?;
+        let readable = !meta.base_ref.trim().is_empty();
+        let diagnostic = "train base could not be read during final gate";
+        if !readable {
+            crate::landing_read_failures::record(root, change.id, diagnostic);
+        }
         anyhow::ensure!(
             meta.head_sha == self.tip,
             "train head moved during final gate"
         );
-        // trace:TASK-4264 | ai:codex
-        anyhow::ensure!(
-            !meta.base_ref.trim().is_empty(),
-            "train base could not be read during final gate"
-        );
+        anyhow::ensure!(readable, "{diagnostic}");
         anyhow::ensure!(
             meta.base_ref == self.base_ref,
             "train was moved to another base during final gate"
