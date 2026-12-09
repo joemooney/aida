@@ -414,6 +414,44 @@ fn story2492_admission_pin_and_explicit_trusted_settings_are_required() {
     assert!(require_pinned(&f.a, &pinned).is_err());
 }
 
+// trace:TASK-4369 | ai:claude
+#[test]
+fn bug_2841_s5b_an_unreadable_trusted_config_is_not_no_hub() {
+    let f = Fixture::new();
+    let _env = f.environment();
+    assert_eq!(Hub::load(&f.a).unwrap(), Some(f.hub.clone()));
+    let blob = ok(&f.a, &["rev-parse", "HEAD:.aida/config.toml"]);
+    let object = f.a.join(".git/objects").join(&blob[..2]).join(&blob[2..]);
+    let saved = std::fs::read(&object).unwrap();
+    std::fs::remove_file(&object).unwrap();
+    for publisher in [true, false] {
+        if !publisher {
+            std::fs::remove_file(f.a.join(CONFIG)).unwrap();
+        }
+        let err = Hub::load(&f.a).unwrap_err().to_string();
+        assert!(err.contains("review admission hub is unknown"), "{err}");
+    }
+    // The review watcher dispatches nothing.
+    let marker = f.temp.path().join("spawned");
+    let touch = Path::new("/usr/bin/touch");
+    assert!(
+        crate::review_watch::fixture_admit_dispatch(&f.a, &"a".repeat(40), touch, &marker).is_err()
+    );
+    assert!(!marker.exists());
+    std::fs::write(&object, saved).unwrap();
+    // A config without both settings, and no config file: no hub.
+    write(
+        &f.a,
+        ".aida/config.toml",
+        "[deployment]\nstore_path = '.aida-store'\n",
+    );
+    ok(&f.a, &["commit", "-qam", "no hub settings"]);
+    assert_eq!(Hub::load(&f.a).unwrap(), None);
+    ok(&f.a, &["rm", "-q", ".aida/config.toml"]);
+    ok(&f.a, &["commit", "-qm", "no config"]);
+    assert_eq!(Hub::load(&f.a).unwrap(), None);
+}
+
 #[test]
 fn story2492_admission_sync_refreshes_publications_without_shared_fetch_head() {
     let f = Fixture::new();

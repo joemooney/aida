@@ -52,6 +52,30 @@ pub fn trusted_default_branch_sha(project_root: &Path) -> Option<String> {
         .or_else(|| exact_commit(project_root, &format!("refs/heads/{branch}")))
 }
 
+/// Every Git command here: `git -C <root>` without the caller's `GIT_`
+/// variables, so they cannot select another repository or exchange objects.
+/// Only the three that limit what Git may fetch are kept. Tracing is off: `0`
+/// also overrides `trace2.*` in the user's Git config.
+// trace:TASK-4369 | ai:claude
+pub(crate) fn trusted_git(root: &Path) -> Command {
+    let mut cmd = Command::new("git");
+    cmd.arg("-C").arg(root);
+    for (key, _) in aida_core::exec_context::Environment::capture().to_pairs() {
+        if key.as_encoded_bytes().starts_with(b"GIT_")
+            && !matches!(
+                key.as_encoded_bytes(),
+                b"GIT_ALLOW_PROTOCOL" | b"GIT_NO_LAZY_FETCH" | b"GIT_PROTOCOL_FROM_USER"
+            )
+        {
+            cmd.env_remove(key);
+        }
+    }
+    cmd.env("GIT_NO_REPLACE_OBJECTS", "1")
+        .env("GIT_TERMINAL_PROMPT", "0")
+        .envs(GIT_TRACES.map(|key| (key, "0")));
+    cmd
+}
+
 /// A local git read; a scoped read deadline (`train --check --timeout`)
 /// bounds it, and one it cut off reads as unavailable (`None`).
 // trace:TASK-3792 | ai:claude
@@ -62,16 +86,14 @@ fn scoped_output(cmd: Command) -> Option<std::process::Output> {
 /// `git rev-parse --verify --quiet <refname>^{commit}` → the resolved SHA, or
 /// `None` if the ref doesn't exist / doesn't point at a commit.
 pub(crate) fn rev_parse_commit(project_root: &Path, refname: &str) -> Option<String> {
-    let mut cmd = Command::new("git");
-    cmd.arg("-C")
-        .arg(project_root)
-        .args([
-            "rev-parse",
-            "--verify",
-            "--quiet",
-            crate::git_arg_guard::END_OF_OPTIONS,
-        ]) // trace:BUG-1622 | ai:claude
-        .arg(format!("{refname}^{{commit}}"));
+    let mut cmd = trusted_git(project_root);
+    cmd.args([
+        "rev-parse",
+        "--verify",
+        "--quiet",
+        crate::git_arg_guard::END_OF_OPTIONS,
+    ]) // trace:BUG-1622 | ai:claude
+    .arg(format!("{refname}^{{commit}}"));
     let out = scoped_output(cmd)?;
     if !out.status.success() {
         return None;
@@ -153,10 +175,8 @@ pub(crate) fn findings_default_branch_sha(project_root: &Path) -> anyhow::Result
             .context("could not resolve origin/HEAD to a commit");
     }
 
-    let mut refs = Command::new("git");
-    refs.arg("-C")
-        .arg(project_root)
-        .args(["for-each-ref", "--format=%(refname)", origin_head])
+    let mut refs = trusted_git(project_root);
+    refs.args(["for-each-ref", "--format=%(refname)", origin_head])
         .args(CONVENTIONAL_DEFAULT_REFS);
     let out = scoped_output(refs).context("could not list local default branch refs")?;
     anyhow::ensure!(
@@ -210,23 +230,28 @@ pub(crate) fn merge_default_branch_sha(project_root: &Path) -> Result<Option<Str
     Ok(None)
 }
 
-/// A broken ref (reported on stderr) or a failed Git call is no proof of absence.
-/// Tracing is off: `0` also overrides `trace2.*` in the user's Git config.
+/// Asks about exactly this ref, never about branches below it. A broken ref
+/// (reported on stderr) or a failed Git call is no proof of absence.
+// trace:TASK-4369 | ai:claude
 fn ref_is_absent(project_root: &Path, reference: &str) -> bool {
     let run = |args: &[&str]| {
-        let mut cmd = Command::new("git");
-        cmd.arg("-C").arg(project_root).args(args).arg(reference);
-        cmd.envs(GIT_TRACES.map(|key| (key, "0")));
+        let mut cmd = trusted_git(project_root);
+        cmd.args(args).arg(reference);
         scoped_output(cmd).filter(|out| out.stderr.is_empty())
     };
-    // The pattern also lists branches below the name, such as `trunk/next`.
-    run(&["for-each-ref", "--format=%(refname)"]).is_some_and(|out| {
-        out.status.success()
-            && !out
-                .stdout
-                .split(|b| *b == b'\n')
-                .any(|name| name == reference.as_bytes())
-    }) && run(&["symbolic-ref", "--quiet"]).is_some_and(|out| out.status.code() == Some(1))
+    // Status 0 is a symbolic ref, also a dangling one; 128 an unreadable ref.
+    run(&["symbolic-ref", "--quiet"]).is_some_and(|out| out.status.code() == Some(1))
+        // Git also tries names such as refs/heads/<ref>; they say nothing here.
+        && run(&["rev-parse", "--verify", "--quiet", "--symbolic-full-name"]).is_some_and(
+            |out| match out.status.code() {
+                Some(1) => out.stdout.is_empty(),
+                Some(0) => out
+                    .stdout
+                    .strip_suffix(b"\n")
+                    .is_some_and(|name| name != reference.as_bytes()),
+                _ => false,
+            },
+        )
 }
 
 /// Every trace that Git can write to stderr while it reads refs.
@@ -244,10 +269,8 @@ pub(crate) const GIT_TRACES: [&str; 7] = [
 fn findings_symref(project_root: &Path, reference: &str) -> anyhow::Result<Option<String>> {
     use anyhow::Context;
 
-    let mut cmd = Command::new("git");
-    cmd.arg("-C")
-        .arg(project_root)
-        .args(["symbolic-ref", "--quiet", reference]);
+    let mut cmd = trusted_git(project_root);
+    cmd.args(["symbolic-ref", "--quiet", reference]);
     let out = scoped_output(cmd).with_context(|| format!("could not read {reference}"))?;
     anyhow::ensure!(
         out.stderr.is_empty(),
@@ -267,10 +290,8 @@ fn findings_symref(project_root: &Path, reference: &str) -> anyhow::Result<Optio
 }
 
 fn origin_head_ref(project_root: &Path) -> Option<String> {
-    let mut cmd = Command::new("git");
-    cmd.arg("-C")
-        .arg(project_root)
-        .args(["symbolic-ref", "refs/remotes/origin/HEAD"]);
+    let mut cmd = trusted_git(project_root);
+    cmd.args(["symbolic-ref", "refs/remotes/origin/HEAD"]);
     let out = scoped_output(cmd).filter(|out| out.status.success())?;
     let target = std::str::from_utf8(&out.stdout).ok()?.strip_suffix('\n')?;
     target
@@ -289,10 +310,8 @@ fn conventional_default_ref(project_root: &Path) -> Option<String> {
 // missing full refname under refs/heads/.
 // trace:BUG-2800 | ai:codex
 fn exact_commit(project_root: &Path, refname: &str) -> Option<String> {
-    let mut cmd = Command::new("git");
-    cmd.arg("-C")
-        .arg(project_root)
-        .args(["show-ref", "--verify", "--hash", refname]);
+    let mut cmd = trusted_git(project_root);
+    cmd.args(["show-ref", "--verify", "--hash", refname]);
     let out = scoped_output(cmd).filter(|out| out.status.success())?;
     rev_parse_commit(project_root, std::str::from_utf8(&out.stdout).ok()?.trim())
 }
@@ -302,8 +321,8 @@ fn exact_commit(project_root: &Path, refname: &str) -> Option<String> {
 // trace:TASK-2705 | ai:codex — shared pinned policy snapshot for the closed tracer.
 pub(crate) fn read_config_at_sha(project_root: &Path, sha: &str) -> Option<String> {
     let spec = format!("{sha}:{CONFIG_RELPATH}");
-    let mut cmd = Command::new("git");
-    cmd.arg("-C").arg(project_root).args(["show", &spec]);
+    let mut cmd = trusted_git(project_root);
+    cmd.args(["show", &spec]);
     let out = scoped_output(cmd)?;
     if out.status.success() {
         Some(String::from_utf8_lossy(&out.stdout).to_string())
@@ -319,8 +338,8 @@ pub(crate) fn read_config_at_sha_for_merge(
     sha: &str,
 ) -> Result<Option<String>, String> {
     let git = |args: &[&str]| {
-        let mut cmd = Command::new("git");
-        cmd.arg("-C").arg(project_root).args(args);
+        let mut cmd = trusted_git(project_root);
+        cmd.args(args);
         let out = crate::forge_lookup::deadline_output(cmd, Command::output)
             .map_err(|e| format!("git {} could not run: {e}", args[0]))?;
         if out.status.success() {
@@ -360,10 +379,8 @@ pub(crate) fn read_config_at_sha_for_merge(
 /// absent config from one that exists but could not be read.
 // trace:STORY-2913 | ai:claude
 pub(crate) fn config_present_at_sha(project_root: &Path, sha: &str) -> Option<bool> {
-    let mut cmd = Command::new("git");
-    cmd.arg("-C")
-        .arg(project_root)
-        .args(["ls-tree", "--name-only", sha, "--", CONFIG_RELPATH]);
+    let mut cmd = trusted_git(project_root);
+    cmd.args(["ls-tree", "--name-only", sha, "--", CONFIG_RELPATH]);
     let out = scoped_output(cmd).filter(|out| out.status.success())?;
     Some(!out.stdout.iter().all(u8::is_ascii_whitespace))
 }
@@ -505,6 +522,145 @@ mod tests {
         );
         assert!(trusted_default_branch_sha(r.path()).is_none());
         assert!(read_trusted_config_toml(r.path()).is_none());
+    }
+
+    fn committed(body: &str) -> (Repo, String) {
+        let r = Repo::new();
+        r.write_config(body);
+        r.git(&["add", "-A"]);
+        r.git(&["commit", "-qm", "config"]);
+        let sha = rev_parse_commit(r.path(), "HEAD").unwrap();
+        r.git(&["update-ref", "refs/remotes/origin/main", &sha]);
+        (r, sha)
+    }
+
+    // trace:TASK-4369 | ai:claude
+    #[test]
+    fn bug_2841_s5b_inherited_git_dir_and_replace_refs_cannot_change_reads() {
+        if crate::test_env::run_path_isolated_test() {
+            return;
+        }
+        let home = tempfile::tempdir().unwrap();
+        let home_path = home.path().to_str().unwrap();
+        let mut env = crate::test_env::EnvVarsGuard::set(&[
+            ("HOME", home_path),
+            ("XDG_CONFIG_HOME", home_path),
+            ("PATH", "/usr/bin:/bin"),
+        ]);
+        let own_body = "[landing]\nmax_prs_per_train = 3\n";
+        let (own, sha) = committed(own_body);
+        let (other, _) = committed("[landing]\nmax_prs_per_train = 7\n");
+        // A replacement ref exchanges the config's blob for another one.
+        own.write_config("[landing]\nmax_prs_per_train = 9\n");
+        own.git(&["commit", "-qam", "other blob"]);
+        let original = format!("{sha}:.aida/config.toml");
+        own.git(&["replace", &original, "HEAD:.aida/config.toml"]);
+        let other_dir = other.path().join(".git");
+        env.set_key("GIT_DIR", &other_dir);
+        let root = own.path();
+        assert_eq!(
+            read_trusted_config_toml_local(root).as_deref(),
+            Some(own_body)
+        );
+        assert_eq!(read_config_at_sha(root, &sha).as_deref(), Some(own_body));
+        assert_eq!(
+            read_config_at_sha_for_merge(root, &sha),
+            Ok(Some(own_body.into()))
+        );
+        assert_eq!(config_present_at_sha(root, &sha), Some(true));
+        assert_eq!(
+            findings_default_branch_sha(root).unwrap(),
+            Some(sha.clone())
+        );
+        assert_eq!(merge_default_branch_sha(root), Ok(Some(sha.clone())));
+        let policy = crate::landing_policy::load_checked_at(root, &sha).unwrap();
+        assert_eq!(policy.max_prs_per_train, Some(3));
+    }
+
+    const ORIGIN_MAIN: &str = "refs/remotes/origin/main";
+
+    fn ref_fixture(setup: impl FnOnce(&Repo)) -> Repo {
+        let (r, _) = committed("x = 1\n");
+        r.git(&["update-ref", "-d", ORIGIN_MAIN]);
+        r.git(&["pack-refs", "--all"]);
+        setup(&r);
+        r
+    }
+
+    fn write_ref(r: &Repo, name: &str, body: &str) {
+        let path = r.path().join(".git").join(name);
+        std::fs::create_dir_all(path.parent().unwrap()).unwrap();
+        std::fs::write(path, body).unwrap();
+    }
+
+    const MISSING: &str = "1111111111111111111111111111111111111111\n";
+    const BELOW: &str = "refs/remotes/origin/main/obsolete";
+
+    fn ref_state(r: &Repo, state: &str) {
+        use std::os::unix::fs::PermissionsExt;
+        let deny = |name: &str| {
+            let path = r.path().join(".git").join(name);
+            std::fs::set_permissions(path, std::fs::Permissions::from_mode(0)).unwrap();
+        };
+        match state {
+            "absent" => {}
+            "below: missing object" => write_ref(r, BELOW, MISSING),
+            "below: garbage" => write_ref(r, BELOW, "garbage\n"),
+            "refs/heads/<ref> exists" => r.git(&["branch", ORIGIN_MAIN]),
+            "exists" => r.git(&["update-ref", ORIGIN_MAIN, "HEAD"]),
+            "exists, commit missing" => write_ref(r, ORIGIN_MAIN, MISSING),
+            "garbage" => write_ref(r, ORIGIN_MAIN, "garbage\n"),
+            "empty" => write_ref(r, ORIGIN_MAIN, ""),
+            "dangling symbolic" => r.git(&["symbolic-ref", ORIGIN_MAIN, "refs/remotes/origin/x"]),
+            "packed-refs damaged" => write_ref(r, "packed-refs", "garbage\n"),
+            "file not readable" => {
+                r.git(&["update-ref", ORIGIN_MAIN, "HEAD"]);
+                deny(ORIGIN_MAIN);
+            }
+            "folder not readable" => {
+                write_ref(r, "refs/remotes/origin/x", MISSING);
+                deny("refs/remotes/origin");
+            }
+            _ => unreachable!("{state}"),
+        }
+    }
+
+    // trace:TASK-4369 | ai:claude
+    #[test]
+    fn bug_2841_s5b_ref_is_absent_asks_about_exactly_this_ref() {
+        use std::os::unix::fs::PermissionsExt;
+        let mut rows = vec![
+            ("absent", true),
+            ("below: missing object", true),
+            ("below: garbage", true),
+            ("refs/heads/<ref> exists", true),
+            ("exists", false),
+            ("exists, commit missing", false),
+            ("garbage", false),
+            ("empty", false),
+            ("dangling symbolic", false),
+            ("packed-refs damaged", false),
+        ];
+        // Root reads unreadable files anyway.
+        // SAFETY: geteuid only reads this process's credentials.
+        if unsafe { libc::geteuid() } != 0 {
+            rows.extend([("file not readable", false), ("folder not readable", false)]);
+        }
+        for (state, absent) in rows {
+            let r = ref_fixture(|r| ref_state(r, state));
+            assert_eq!(ref_is_absent(r.path(), ORIGIN_MAIN), absent, "{state}");
+            let origin = r.path().join(".git/refs/remotes/origin");
+            let _ = std::fs::set_permissions(origin, std::fs::Permissions::from_mode(0o755));
+        }
+        // A broken branch below origin/main no longer hides origin/master.
+        for broken in [MISSING, "garbage\n"] {
+            let r = ref_fixture(|r| {
+                write_ref(r, BELOW, broken);
+                r.git(&["update-ref", "refs/remotes/origin/master", "HEAD"]);
+            });
+            let master = rev_parse_commit(r.path(), "refs/remotes/origin/master");
+            assert_eq!(merge_default_branch_sha(r.path()), Ok(master), "{broken:?}");
+        }
     }
 
     #[test]

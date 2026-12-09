@@ -614,11 +614,9 @@ pub(crate) fn load_checked(root: &Path) -> Result<LandingPolicy, String> {
 // trace:TASK-4347 | ai:codex
 pub(crate) fn load_checked_at(root: &Path, sha: &str) -> Result<LandingPolicy, String> {
     let git = |args: &[&str]| {
-        let mut cmd = std::process::Command::new("git");
-        cmd.arg("-C")
-            .arg(root)
-            .args(args)
-            .env("GIT_NO_REPLACE_OBJECTS", "1");
+        // trace:TASK-4369 | ai:claude
+        let mut cmd = crate::trusted_config::trusted_git(root);
+        cmd.args(args);
         crate::forge_lookup::deadline_output(cmd, std::process::Command::output)
             .map_err(|e| format!("git could not run: {e}"))
     };

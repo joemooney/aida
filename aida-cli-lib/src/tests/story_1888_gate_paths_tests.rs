@@ -865,6 +865,79 @@ fn bug_2841_git_command_keeps_builder_settings() {
     );
 }
 
+// trace:TASK-4369 | ai:claude
+#[test]
+fn bug_2841_s5b_trusted_git_scrubs_like_the_gate_builder() {
+    use crate::test_env::{run_path_isolated_test, EnvVarsGuard};
+    use std::collections::BTreeMap;
+    use std::ffi::OsStr;
+    if run_path_isolated_test() {
+        return;
+    }
+    let root = tempfile::tempdir().unwrap();
+    let _env = EnvVarsGuard::set(&[
+        ("GIT_CONFIG_GLOBAL", "inherited"),
+        ("GIT_CONFIG_COUNT", "1"),
+        ("GIT_DIR", "inherited"),
+        ("GIT_INDEX_FILE", "inherited"),
+        ("GIT_TERMINAL_PROMPT", "1"),
+        ("GIT_TRACE", "1"),
+        ("GIT_ALLOW_PROTOCOL", "file"),
+        ("GIT_NO_LAZY_FETCH", "1"),
+        ("GIT_PROTOCOL_FROM_USER", "0"),
+    ]);
+    let envs = |cmd: &Command| {
+        cmd.get_envs()
+            .map(|(k, v)| (k.to_owned(), v.map(OsStr::to_owned)))
+            .collect::<BTreeMap<_, _>>()
+    };
+    let trusted = envs(&crate::trusted_config::trusted_git(root.path()));
+    let gate = envs(&gate_git_command(root.path()));
+    let host = envs(&aida_core::git_ops::host_git_command(root.path()));
+    let traces = crate::trusted_config::GIT_TRACES;
+    for key in trusted.keys().chain(gate.keys()) {
+        let name = key.to_str().unwrap();
+        let expected_difference = ["GIT_GRAFT_FILE", "GIT_SHALLOW_FILE"].contains(&name)
+            || traces.contains(&name)
+            || host.contains_key(key);
+        if !expected_difference {
+            assert_eq!(trusted.get(key), gate.get(key), "{name}");
+        }
+    }
+    for kept in [
+        "GIT_ALLOW_PROTOCOL",
+        "GIT_NO_LAZY_FETCH",
+        "GIT_PROTOCOL_FROM_USER",
+    ] {
+        assert!(!trusted.contains_key(OsStr::new(kept)), "{kept} is kept");
+    }
+    for removed in [
+        "GIT_CONFIG_GLOBAL",
+        "GIT_CONFIG_COUNT",
+        "GIT_DIR",
+        "GIT_INDEX_FILE",
+    ] {
+        assert_eq!(trusted[OsStr::new(removed)], None, "{removed} is removed");
+    }
+    for (set, value) in [
+        ("GIT_NO_REPLACE_OBJECTS", "1"),
+        ("GIT_TERMINAL_PROMPT", "0"),
+    ]
+    .into_iter()
+    .chain(traces.map(|key| (key, "0")))
+    {
+        assert_eq!(trusted[OsStr::new(set)].as_deref(), Some(OsStr::new(value)));
+    }
+    let source =
+        std::fs::read_to_string(workspace_root().join("aida-cli-lib/src/trusted_config.rs"))
+            .unwrap();
+    let count = non_test_lines(&source)
+        .iter()
+        .filter(|line| line.contains("Command::new(\"git\")"))
+        .count();
+    assert_eq!(count, 1, "every trusted read goes through trusted_git");
+}
+
 /// The non-test source of the gate file `name` (under `aida-cli-lib/src/gate/`).
 fn gate_source(name: &str) -> String {
     let text =

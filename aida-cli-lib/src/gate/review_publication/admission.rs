@@ -65,7 +65,15 @@ pub(crate) struct Hub {
 }
 impl Hub {
     pub(crate) fn load(root: &Path) -> Result<Option<Self>> {
-        let config = crate::trusted_config::read_trusted_config_toml_local(root);
+        // A failed read is not "no hub": the hub is unknown. trace:TASK-4369 | ai:claude
+        use crate::trusted_config::{merge_default_branch_sha, read_config_at_sha_for_merge};
+        let config = merge_default_branch_sha(root)
+            .and_then(|sha| sha.map_or(Ok(None), |sha| read_config_at_sha_for_merge(root, &sha)))
+            .map_err(|why| {
+                anyhow::anyhow!(
+                    "the trusted config could not be read, so the review admission hub is unknown: {why}"
+                )
+            })?;
         let table: toml::Value = toml::from_str(config.as_deref().unwrap_or(""))?;
         let review = table.get("review");
         let url = review.and_then(|r| r.get("admission_hub"));
