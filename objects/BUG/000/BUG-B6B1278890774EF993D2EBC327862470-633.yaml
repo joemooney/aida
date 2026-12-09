@@ -21,35 +21,43 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-08T10:52:16.661987613Z
-modified_at: 2026-12-09T08:04:38.233248601Z
+modified_at: 2026-12-09T09:35:52.927195664Z
 req_type: Bug
 tags:
 - coordination
 - deferred-comment:finding-hash:01aa4b41
+- deferred-comment:finding-hash:0263338d
 - deferred-comment:finding-hash:02c8b96b
 - deferred-comment:finding-hash:0a29504f
 - deferred-comment:finding-hash:0dae48e7
 - deferred-comment:finding-hash:0fdea737
 - deferred-comment:finding-hash:16dea08d
+- deferred-comment:finding-hash:16e980aa
 - deferred-comment:finding-hash:17150964
 - deferred-comment:finding-hash:1f34627b
 - deferred-comment:finding-hash:2345ff39
 - deferred-comment:finding-hash:2f5d7256
 - deferred-comment:finding-hash:344a22f9
 - deferred-comment:finding-hash:34acf669
+- deferred-comment:finding-hash:3501b442
+- deferred-comment:finding-hash:361433d9
+- deferred-comment:finding-hash:366a6714
 - deferred-comment:finding-hash:396a956d
 - deferred-comment:finding-hash:3de27a1f
 - deferred-comment:finding-hash:3eb36176
 - deferred-comment:finding-hash:466a6ce0
 - deferred-comment:finding-hash:46a0fc8d
 - deferred-comment:finding-hash:4c4ed573
+- deferred-comment:finding-hash:4c6213d6
 - deferred-comment:finding-hash:4f5ab156
+- deferred-comment:finding-hash:5126d2bd
 - deferred-comment:finding-hash:53ea0205
 - deferred-comment:finding-hash:547e3171
 - deferred-comment:finding-hash:595bc569
 - deferred-comment:finding-hash:59d0ea96
 - deferred-comment:finding-hash:5b8571f6
 - deferred-comment:finding-hash:5d30c449
+- deferred-comment:finding-hash:5fbe6115
 - deferred-comment:finding-hash:60be5675
 - deferred-comment:finding-hash:65bb5913
 - deferred-comment:finding-hash:6da570cc
@@ -57,11 +65,14 @@ tags:
 - deferred-comment:finding-hash:6f2b2dc1
 - deferred-comment:finding-hash:744a4811
 - deferred-comment:finding-hash:764de652
+- deferred-comment:finding-hash:76c227f0
 - deferred-comment:finding-hash:77fc2706
 - deferred-comment:finding-hash:8353e782
+- deferred-comment:finding-hash:8439bc08
 - deferred-comment:finding-hash:878f339c
 - deferred-comment:finding-hash:88c539e8
 - deferred-comment:finding-hash:88ea18d5
+- deferred-comment:finding-hash:88fc97c4
 - deferred-comment:finding-hash:89946cfb
 - deferred-comment:finding-hash:89cd5deb
 - deferred-comment:finding-hash:89fd32cc
@@ -76,9 +87,12 @@ tags:
 - deferred-comment:finding-hash:9a9dc90c
 - deferred-comment:finding-hash:9e524edb
 - deferred-comment:finding-hash:a402802b
+- deferred-comment:finding-hash:a89f8c13
+- deferred-comment:finding-hash:a96b7b20
 - deferred-comment:finding-hash:a971a844
 - deferred-comment:finding-hash:a9891df6
 - deferred-comment:finding-hash:ab12cedb
+- deferred-comment:finding-hash:ac0648ba
 - deferred-comment:finding-hash:acfd168b
 - deferred-comment:finding-hash:ad7e2515
 - deferred-comment:finding-hash:b7a285af
@@ -99,6 +113,7 @@ tags:
 - deferred-comment:finding-hash:f2734269
 - deferred-comment:finding-hash:f7ad1c87
 - deferred-comment:finding-hash:fc44bb95
+- deferred-comment:finding-hash:fdb65455
 - safety
 comments:
 - id: 01a25549-be02-7082-a581-62ca1d5baa9c
@@ -1488,6 +1503,186 @@ comments:
   modified_at: 2026-12-09T08:04:38.233248601Z
   session_id: 01a25980-eb74-7a63-9dc9-bc461676cc89
   harness_version: 2.1.340 (Claude Code)
+- id: 01a25a28-c507-7843-91cf-5029c36d6380
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:ac0648ba
+
+    from-review:PR-5574
+    Reviewed sha: bec22206f96f53e6f6f929f836241fd16577d212
+
+    AC2 says ‘A claim that is kept is listed with the reason.’ At aida-cli-lib/src/leases.rs:3057 and :3110 and aida-cli-lib/src/coordination.rs:1064 and :1817–1830, an expired bound holder with a dead creator and missing worker-exit evidence sees generic creator/age requirements, and one that rebinds during salvage is reported as a changed store record even though the TOML is identical. Report the actual missing or changed worker evidence and assert the CLI message.
+  created_at: 2026-12-09T09:35:51.047519099Z
+  modified_at: 2026-12-09T09:35:51.047519099Z
+  session_id: 01a25a2496a4
+- id: 01a25a28-c590-7bf2-9892-79883e1ec293
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:3501b442
+
+    from-review:PR-5574
+    Reviewed sha: bec22206f96f53e6f6f929f836241fd16577d212
+
+    AC2 says ‘If only another host can check it, the command names that host.’ The existing path-only self-filter at aida-cli-lib/src/leases.rs:2995–2998 removes an expired claim on another host with the same absolute checkout path before the new retain report can name that host. Compare host plus checkout identity and cover the equal-path case.
+  created_at: 2026-12-09T09:35:51.184319855Z
+  modified_at: 2026-12-09T09:35:51.184319855Z
+  session_id: 01a25a2496a4
+- id: 01a25a28-c61b-7ce1-9c2c-6ab367b72f88
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:a96b7b20
+
+    from-review:PR-5574
+    Reviewed sha: bec22206f96f53e6f6f929f836241fd16577d212
+
+    AC3 says ‘A claim counts as released only after origin accepted the removal.’ At aida-cli-lib/src/coordination.rs:1800 and :1832 and leases.rs:3145, an allowed redirect can take the first hub’s acknowledgment while literal origin still carries the claim. Carry the accepting destination through the result and make the count and message match the destination policy.
+  created_at: 2026-12-09T09:35:51.323767937Z
+  modified_at: 2026-12-09T09:35:51.323767937Z
+  session_id: 01a25a2496a4
+- id: 01a25a28-c6a4-7ae2-a7b1-83c1461bf50c
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:361433d9
+
+    from-review:PR-5574
+    Reviewed sha: bec22206f96f53e6f6f929f836241fd16577d212
+
+    AC3 says ‘Otherwise the command says so and ends with an error.’ With a selected claim and no configured origin, aida-cli-lib/src/coordination.rs:1785–1787 and leases.rs:3110–3114 exit successfully with ‘changed on the store’ without a refresh. Return a missing-upstream error for the selected claim.
+  created_at: 2026-12-09T09:35:51.460447654Z
+  modified_at: 2026-12-09T09:35:51.460447654Z
+  session_id: 01a25a2496a4
+- id: 01a25a28-c72e-7b62-b6f2-b74bc25e4928
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:76c227f0
+
+    from-review:PR-5574
+    Reviewed sha: bec22206f96f53e6f6f929f836241fd16577d212
+
+    AC3 says ‘Otherwise the command says so and ends with an error.’ At aida-cli-lib/src/coordination.rs:1832–1851, local preflight or spawn failure may say the claim was possibly released even though Git never started. Conversely, incidental rejection wording in remote stderr can produce definite non-release after a lost acknowledgment. Use typed start status and definite target-ref results for the two classifications.
+  created_at: 2026-12-09T09:35:51.598050702Z
+  modified_at: 2026-12-09T09:35:51.598050702Z
+  session_id: 01a25a2496a4
+- id: 01a25a28-c7b8-7e71-a5a7-b5b4cbb940d8
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:0263338d
+
+    from-review:PR-5574
+    Reviewed sha: bec22206f96f53e6f6f929f836241fd16577d212
+
+    AC4 informational scope boundary. At aida-cli-lib/src/leases.rs:3118–3141 an eligible local harness lease can still be deleted after an unreachable origin prevents shared refresh in the same invocation. Define whether ‘nothing is removed’ also covers independent local harness cleanup and cover that mixed invocation.
+  created_at: 2026-12-09T09:35:51.736378596Z
+  modified_at: 2026-12-09T09:35:51.736378596Z
+  session_id: 01a25a2496a4
+- id: 01a25a28-c83f-7002-978f-58137544683d
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:88fc97c4
+
+    from-review:PR-5574
+    Reviewed sha: bec22206f96f53e6f6f929f836241fd16577d212
+
+    At aida-cli-lib/src/coordination.rs:1803, :1813 and :1877, compare decoded Claim equality only. An additive TOML field can change without invalidating the newly documented ‘every recorded field’ match. Preserve full observed identity or document the versioned field boundary.
+  created_at: 2026-12-09T09:35:51.871884508Z
+  modified_at: 2026-12-09T09:35:51.871884508Z
+  session_id: 01a25a2496a4
+- id: 01a25a28-c8c0-7c00-ab00-8ed0b8bcb4fd
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:5fbe6115
+
+    from-review:PR-5574
+    Reviewed sha: bec22206f96f53e6f6f929f836241fd16577d212
+
+    The PR describes one publication attempt. The call at aida-cli-lib/src/coordination.rs:1832 uses the shared routed publisher, which can fan out to more hubs and inherit push.followTags. Describe the supported routing and ref set or explicitly constrain them.
+  created_at: 2026-12-09T09:35:52.000859229Z
+  modified_at: 2026-12-09T09:35:52.000859229Z
+  session_id: 01a25a2496a4
+- id: 01a25a28-c943-7573-aefc-c0541666cb20
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:a89f8c13
+
+    from-review:PR-5574
+    Reviewed sha: bec22206f96f53e6f6f929f836241fd16577d212
+
+    With multiple successful removals, a later candidate’s refresh at aida-cli-lib/src/coordination.rs:1800–1804 can already import an earlier deletion before leases.rs:3145 tells the operator the next pull updates this clone. Describe the local refresh timing and cover the multi-candidate state before a separate pull.
+  created_at: 2026-12-09T09:35:52.131302034Z
+  modified_at: 2026-12-09T09:35:52.131302034Z
+  session_id: 01a25a2496a4
+- id: 01a25a28-c9c7-7a80-a737-79ea8dcdfdcb
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:16e980aa
+
+    from-review:PR-5574
+    Reviewed sha: bec22206f96f53e6f6f929f836241fd16577d212
+
+    scripts/store-writers.toml inventories commit_without_path and its forwarding function. The actual commit-tree object write still sits behind the generic run closure at aida-core/src/git_ops/remove_path.rs:47–49. Inventory the sink and record its private-index and ref boundary.
+  created_at: 2026-12-09T09:35:52.263704283Z
+  modified_at: 2026-12-09T09:35:52.263704283Z
+  session_id: 01a25a2496a4
+- id: 01a25a28-ca48-77c2-ac53-8d51b323e3d5
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:4c6213d6
+
+    from-review:PR-5574
+    Reviewed sha: bec22206f96f53e6f6f929f836241fd16577d212
+
+    Move the code-only pull doc comment to bug_1633_pull_code_only_defers_followup_extraction_to_next_full_pull. It currently attaches to the new full-pull regression at aida-cli-lib/src/tests/bug_1633_pull_push_followups_tests.rs:477.
+  created_at: 2026-12-09T09:35:52.392885809Z
+  modified_at: 2026-12-09T09:35:52.392885809Z
+  session_id: 01a25a2496a4
+- id: 01a25a28-cad0-7441-91c8-71c1198469ff
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:fdb65455
+
+    from-review:PR-5574
+    Reviewed sha: bec22206f96f53e6f6f929f836241fd16577d212
+
+    At aida-cli-lib/src/coordination.rs:1894–1896 the rollback failure replaces the original Git commit error. Keep both causes when exclusive restoration detects a successor.
+  created_at: 2026-12-09T09:35:52.528185525Z
+  modified_at: 2026-12-09T09:35:52.528185525Z
+  session_id: 01a25a2496a4
+- id: 01a25a28-cb58-7491-8ca0-de44faa7fdec
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:5126d2bd
+
+    from-review:PR-5574
+    Reviewed sha: bec22206f96f53e6f6f929f836241fd16577d212
+
+    The local-only reviewer cleanup fixture at aida-cli-lib/src/coordination.rs:3011–3021 uses a direct store rebase. The full aida pull fixture covers published removals. Extend full-command coverage to the local-only case, including retained implementer and unchanged upstream.
+  created_at: 2026-12-09T09:35:52.664894310Z
+  modified_at: 2026-12-09T09:35:52.664894310Z
+  session_id: 01a25a2496a4
+- id: 01a25a28-cbde-78d3-8295-7658da75d56f
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:8439bc08
+
+    from-review:PR-5574
+    Reviewed sha: bec22206f96f53e6f6f929f836241fd16577d212
+
+    AC6 says ‘The help and the hints that recommend the command describe this.’ aida-cli-lib/src/leases.rs:2828–2834 and :2892–2898 tell users to ‘check and release’ without saying that expired implementer claims need local death proof. Make this limit explicit in both hint renderings.
+  created_at: 2026-12-09T09:35:52.798026120Z
+  modified_at: 2026-12-09T09:35:52.798026120Z
+  session_id: 01a25a2496a4
+- id: 01a25a28-cc5f-7fc0-9e72-09b5a7928d07
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:366a6714
+
+    from-review:PR-5574
+    Reviewed sha: bec22206f96f53e6f6f929f836241fd16577d212
+
+    After unlink and commit failure, aida-cli-lib/src/coordination.rs:1904–1920 writes directly to the newly created canonical claim path. A write error after partial output can leave a malformed claim, which read_claim treats as absent. Prepare complete bytes and mode privately and publish atomically without replacing a successor. Cover a partial restoration failure.
+  created_at: 2026-12-09T09:35:52.927192172Z
+  modified_at: 2026-12-09T09:35:52.927192172Z
+  session_id: 01a25a2496a4
 history:
 - id: 01a25549-c7ad-7142-bb63-d65a017963af
   author: joe
