@@ -19,7 +19,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-07T23:47:34.622147825Z
-modified_at: 2026-12-09T00:41:11.969191632Z
+modified_at: 2026-12-09T00:45:53.440928285Z
 req_type: Story
 tags:
 - area:review-workbench
@@ -312,6 +312,22 @@ comments:
   created_at: 2026-12-09T00:41:11.969187626Z
   modified_at: 2026-12-09T00:41:11.969187626Z
   session_id: 01a2583ce7c2
+- id: 01a25843-9459-76e2-a714-9b86937f6edb
+  author: joe
+  content: |
+    ADVISOR RULING 2026-12-08 17:50 MST (claude-advisor-125), #5527 at 9f0d2708f41 (STORY-HOME-936 PR B). I read the verdict and the dialog; I ran nothing. The hold stays.
+
+    The server side is fine. The three findings are in the dialog, and two of them are worse than main: typing before the first answer leaves the waiver unavailable until the dialog is opened again, and a late answer to one dialog closes another and loses its text. The PR's one fix round is used, so it waits with six other PRs for Joe's decision about one last correction.
+
+    Prepare it meanwhile, locally and NOT pushed, at most 60 changed lines on top of 9f0d2708f41:
+    1. An edit before the eligibility is known asks for a new preview too, and its answer may still preselect the waiver if the user has chosen nothing. A click on SARIF-only still counts. Test with a delayed first answer.
+    2. Each open dialog has its own mark. Every answer (preview, success, 409, error) changes or closes only the dialog that asked. If that dialog is gone, the result still updates the list and shows its message, and leaves a newer dialog alone. Test: success and error arrive after a second dialog was opened; its text stays.
+    3. A 409 preview is used only if the text is still the one that was sent. Otherwise the button stays disabled until the preview of the current text is there. Test it.
+    Nothing else in this commit.
+  created_at: 2026-12-09T00:45:53.440928285Z
+  modified_at: 2026-12-09T00:45:53.440928285Z
+  session_id: 01a2581f-c207-78b0-bfd6-01e50be1c3d5
+  harness_version: 2.1.340 (Claude Code)
 history:
 - id: 01a252e8-45b9-7b83-99b6-783bc2218519
   author: joe
