@@ -225,12 +225,24 @@ description: |
   ### finding-hash:056df529
 
   Deferred follow-up on BUG-2841 (previously accepted, finding d92c70a4). Signed condition 3 says “An alias (symlink) of the right Git directory is still refused with the corrected line.” Give the operator table both the canonical Git-directory key and a symlink alias of it. At aida-cli-lib/src/gate/mandate_gates.rs:351–360 the exact match uses the canonical branch and skips the expected alias correction. The alias-only case refuses. Pinned main d4fc3c8cf6f9 has no branch table. Check for aliases even when the canonical entry is present.
+
+
+  ## Unlinked findings from PR-5590
+  Reviewed sha: 4f6c927a7e6186cabc1d0b8b274a38ef92ff6402
+
+  ### finding-hash:bff50fa7
+
+  TASK-4296 — Explicit unlock still starts after the fallible PID-file initialization at aida-cli-lib/src/deputy/worker.rs:112-114. If set_len or write fails after flock while a forked child holds a copy, return still relies on close and a retry can report the name taken until the copy closes. Construct InstanceLock immediately after successful acquisition and write through the guard.
+
+  ### finding-hash:2d24624f
+
+  TASK-4296 / TASK-4333 — The safe test helper at aida-cli-lib/src/test_exec.rs:9-18 calls BorrowedFd::borrow_raw based on a /proc/self/fd lookup. The descriptor might close or be reused between read_link and duplication for a caller using a shared path. The existing two private fixtures keep their matching handle open. Pass a live borrowed descriptor through the fixture seam or make the lifetime and exclusive-use precondition explicit at an unsafe call boundary.
 status: Draft
 priority: Medium
 owner: joe
 feature: Uncategorized
 created_at: 2026-12-08T09:42:39.218543047Z
-modified_at: 2026-12-09T05:13:14.549238818Z
+modified_at: 2026-12-09T12:38:04.631387669Z
 req_type: Task
 tags:
 - carried-finding:PR-5443:531d841d
@@ -276,6 +288,8 @@ tags:
 - carried-finding:PR-5552:5ed8b819
 - carried-finding:PR-5552:83a7a0fc
 - carried-finding:PR-5552:8f7c61ce
+- carried-finding:PR-5590:2d24624f
+- carried-finding:PR-5590:bff50fa7
 - carried-from:PR-5443
 - carried-from:PR-5451
 - carried-from:PR-5467
@@ -288,6 +302,7 @@ tags:
 - carried-from:PR-5515
 - carried-from:PR-5529
 - carried-from:PR-5552
+- carried-from:PR-5590
 - finding-hash:056df529
 - finding-hash:143a945c
 - finding-hash:18a8e0e5
@@ -296,6 +311,7 @@ tags:
 - finding-hash:2449792b
 - finding-hash:24e455e7
 - finding-hash:29384c01
+- finding-hash:2d24624f
 - finding-hash:3115b788
 - finding-hash:3bd4087a
 - finding-hash:412dcdc9
@@ -322,6 +338,7 @@ tags:
 - finding-hash:a2ce8c27
 - finding-hash:b27ad8fd
 - finding-hash:b2a4cd90
+- finding-hash:bff50fa7
 - finding-hash:c245e93b
 - finding-hash:cb6e5ba3
 - finding-hash:cb8f4201
@@ -343,6 +360,7 @@ tags:
 - from-review:PR-5515
 - from-review:PR-5529
 - from-review:PR-5552
+- from-review:PR-5590
 - kind:finding-sweep
 history:
 - id: 01a2551a-2d2f-7503-9bd8-b5554ab4ad82
@@ -410,6 +428,11 @@ history:
   author: joe
   timestamp: 2026-12-09T05:13:16.430634032Z
   session_id: 01a25935da76
+  changes: []
+- id: 01a25acf-a1cd-76b0-ba9c-c56559df38b4
+  author: joe
+  timestamp: 2026-12-09T12:38:06.541643881Z
+  session_id: 01a25accb536
   changes: []
 filed_at:
   code_sha: 7de4e4e6bc680fcff13cae4506c0ea5ace2a907b
