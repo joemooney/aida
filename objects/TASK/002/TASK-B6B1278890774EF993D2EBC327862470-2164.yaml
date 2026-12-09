@@ -18,7 +18,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-08T22:25:50.366855860Z
-modified_at: 2026-12-09T01:09:41.357774286Z
+modified_at: 2026-12-09T02:36:21.252989446Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:0a0b22f0
@@ -212,6 +212,50 @@ comments:
   modified_at: 2026-12-09T00:53:47.326587361Z
   session_id: 01a2581f-c207-78b0-bfd6-01e50be1c3d5
   harness_version: 2.1.340 (Claude Code)
+- id: 01a258a8-b5dc-7b52-a9cb-bc4739d61dff
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: d652d05d18, the launcher merge with reviewed head 4025c48c3fa as first parent. Reviewed `git diff origin/main...HEAD`, the pending working-tree changes, and the untracked binary test. The resulting PR diff is 460 changed lines against the integration merge base.
+
+    - AC1: [evidence: behavioral-test] `aida-cli/tests/landing_repository_preflight.rs:82` invokes every guarded command with foreign `GIT_DIR`, including dry runs, and compares refs, file modes and contents, link targets and directories in both repositories after each refusal. It supplies an orchestrated refusal receipt path to catch writes from the ordinary CLI error epilogue. The late boundary tests at `aida-cli-lib/src/gate/tests/bug_2841_other_repository_tests.rs:136` verify the tracking refs, the coordination lock and zero forge merge attempts.
+    - AC2: [evidence: behavioral-test] At `aida-cli-lib/src/gate/tests/bug_2841_other_repository_tests.rs:24`, individual selectors and the foreign Git directory with the project's common-dir override refuse. Line 59 keeps the linked worktree, symlink, relative and non-UTF-8 path controls. Line 95 checks selectors that leave the lookup inactive and checks overlay refusal. The binary test covers a subfolder and a folder outside any checkout.
+    - AC3: [evidence: behavioral-test] The binary fixture starts the built AIDA executable, with real Git repositories under a temporary directory. The gate tests use real Git and local bare origins.
+
+    The startup guard compares canonical parsed paths, including nested command names. `pr review` shares the in-process queue-work dispatch and is covered directly. Git paths are byte-preserving, and only Git's terminating newline is removed. Empty overlay values remain inactive inside a checkout; multiple selectors are checked together. Command aliases and global option handling are resolved before checking. The scope of the list remains a manual source and table update.
+
+    The guard only refuses. Failure to identify an active repository does not enter command dispatch. The startup exit prevents an orchestrated refusal receipt write. The two late checks cover the pre-claim and pre-fetch paths including the live train. The old ship-specific test is replaced by the binary table, and the existing refusal tests remain enabled. The three reviewed external gate dependencies are retained. Injected Git configuration can still change the origin URL.
+
+    The clean source passed the following checks.
+
+    | Check | Result |
+    | --- | --- |
+    | Landing unit suite | 128 passed |
+    | Real binary repository preflight table | 1 passed, covering 27 refusals and one control |
+    | Gate paths and command registry | 80 passed |
+    | Rust CI guards | 56 passed |
+    | Fast gate | 48 checks passed |
+    | Formatting | Exit 0 |
+    | Ratchet test inventory | 381 tests matched |
+    | CI structural guard tests | 7 passed |
+
+    The preliminary combined unit run flagged the project-root wrapper in the pre-dispatch registry guard. Using the filesystem-only `find_project_root_from` directly resolved it. The unchanged registry guard passed on the corrected source.
+
+    Each mutation ran against a separate frozen source tree and was restored before the final clean runs. The negative jobs exited 101 at their intended assertions.
+
+    | Removed check | Observed failure |
+    | --- | --- |
+    | `pr train` command entry | The `pr train 7` table row reached the missing-forge error. |
+    | `queue work` command entry | The `queue work TASK-1` table row reached the missing-AIDA-project error. |
+    | Selected Git-directory comparison | `bug_2841_s5a_refuses_other_paths_and_unreadable_git` failed at “foreign Git directory” because the mismatched directory was accepted with the common-directory override. |
+    | Guard before fetch in `recheck` | `bug_2841_s5a_callers_refuse_before_fetch_or_claim` failed with `recheck: Ok(())`, proving the foreign repository reached the recheck path. |
+
+    The final clean unit and binary reruns were queued after restoration. The working files match the recorded source checksums.
+  created_at: 2026-12-09T02:36:21.252989446Z
+  modified_at: 2026-12-09T02:36:21.252989446Z
+  session_id: 01a25859216b
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a257c4-6ec5-7b90-8a96-22e598ea5e80
   author: joe
