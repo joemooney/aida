@@ -5,18 +5,10 @@ last_by:
   session: 01a25acc-b582-7f53-ab76-1d66eecafab6
   vendor: claude
 result: done
-note: |
-  This run did not read every open change.
-
-  route rework of #5599 to a lane (#5599 has changes requested at 787e4299 (round 1) and no lane or session on it for 45 min)
-  route rework of #5600 to a lane (#5600 has changes requested at 86dfd64d (round 1) and no lane or session on it for 37 min)
+note: '[STUCK-REWORK] #5594 has changes requested at 441f13c3 (round 2) and no lane or session on it for 68 min -> route rework of #5594 to a lane; [STUCK-REWORK] #5595 has changes requested at ee8229cc (round 2) and no lane or session on it for 46 min -> route rework of #5595 to a lane; [STUCK-REWORK] #5597 has changes requested at ed88ad54 (round 2) and no lane or session on it for 41 min -> route rework of #5597 to a lane; [STUCK-REWORK] #5601 has changes requested at c6e2d7a8 (round 1) and no lane or session on it for 98 min -> route rework of #5601 to a lane; [STUCK-REWORK] #5603 has changes requested at ace947c4 (round 1) and no lane or session on it for 36 min -> route rework of #5603 to a lane'
 due_since: 2026-12-09T15:44:42.710583261Z
 due_reason: on CronJobFired:throughput-guard-route-advisor
 due_failure:
-  trip_id: throughput-guard-route-advisor@2026-12-09T15:44:42Z
+  trip_id: throughput-guard-route-advisor@2026-12-09T16:52:58Z
   job: throughput-guard
-  error: |
-    This run did not read every open change.
-
-    route rework of #5599 to a lane (#5599 has changes requested at 787e4299 (round 1) and no lane or session on it for 45 min)
-    route rework of #5600 to a lane (#5600 has changes requested at 86dfd64d (round 1) and no lane or session on it for 37 min)
+  error: '[STUCK-REWORK] #5594 has changes requested at 441f13c3 (round 2) and no lane or session on it for 68 min -> route rework of #5594 to a lane; [STUCK-REWORK] #5595 has changes requested at ee8229cc (round 2) and no lane or session on it for 46 min -> route rework of #5595 to a lane; [STUCK-REWORK] #5597 has changes requested at ed88ad54 (round 2) and no lane or session on it for 41 min -> route rework of #5597 to a lane; [STUCK-REWORK] #5601 has changes requested at c6e2d7a8 (round 1) and no lane or session on it for 98 min -> route rework of #5601 to a lane; [STUCK-REWORK] #5603 has changes requested at ace947c4 (round 1) and no lane or session on it for 36 min -> route rework of #5603 to a lane'
