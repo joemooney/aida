@@ -1,14 +1,8 @@
 job: watchdog-route
-last_run: 2026-12-09T03:46:25.396794128Z
+last_run: 2026-12-09T04:24:37.687086619Z
 last_by:
   seat: advisor
-  session: 01a258d2-a141-7291-b274-84edc9104f17
+  session: 01a258fe-73df-7273-abb4-f4d5fd8cc6fc
   vendor: claude
 result: done
-note: doctor check runaway-seats read; see sweep
-due_since: 2026-12-09T04:21:31.527132501Z
-due_reason: on CronJobFailed:watchdog
-due_failure:
-  trip_id: watchdog@2026-12-09T04:16:38.674760349Z
-  job: watchdog
-  error: 'exit 1: '
+note: '21:24 advisor-125: only mail-poll-setup findings (known); nothing to stop.'
