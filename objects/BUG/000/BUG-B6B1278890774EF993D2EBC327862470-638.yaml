@@ -20,12 +20,12 @@ description: |
   6. Tests drive `tick` through partial, complete, partial, and through a role count that falls and rises.
 
   Suggested slices: 1 to 4 and 6 together, then 5. Related: BUG-2892 (read receipts with a partial view).
-status: InProgress
+status: Approved
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-09T01:52:08.660631529Z
-modified_at: 2026-12-09T17:15:18.344506796Z
+modified_at: 2026-12-09T17:48:49.464094524Z
 req_type: Bug
 tags:
 - codex
@@ -545,6 +545,11 @@ comments:
   modified_at: 2026-12-09T17:15:18.344506796Z
   session_id: 01a25b6e-6fa0-7e91-8f14-760f19377ee2
   harness_version: 2.1.340 (Claude Code)
+- id: 01a25bec-19b8-7840-89c8-14d453ba5d8c
+  author: lane-recovery
+  content: Reference merge `fa5327fae04c7549919e73fd5167cfc0649c3444` left unfinished work with no lease or open PR; returned to Approved.
+  created_at: 2026-12-09T17:48:49.464079579Z
+  modified_at: 2026-12-09T17:48:49.464079579Z
 history:
 - id: 01a25886-3165-7150-b2b6-f8cc4515e07b
   author: joe
@@ -658,6 +663,13 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a25bec-19b8-7840-89c8-14e996cece46
+  author: lane-recovery
+  timestamp: 2026-12-09T17:48:49.464094447Z
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Approved
 filed_at:
   code_sha: c802f5c64aae9f329bfc0e093c28fb129d10b421
   branch: main
