@@ -25,12 +25,20 @@ priority: High
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-09T01:52:08.660631529Z
-modified_at: 2026-12-09T01:52:08.660631529Z
+modified_at: 2026-12-09T01:58:35.994514155Z
 req_type: Bug
 tags:
 - codex
 - mailbox
 - token-cost
+comments:
+- id: 01a25886-259c-7b12-a52c-55d634c5563e
+  author: joe
+  content: 'ADVISOR DISPOSITION 2026-12-08 19:05 MST (claude-advisor-125): approved, high, because each repeat costs a session a turn. Slice 1 is criteria 1 to 4 and 6, slice 2 is criterion 5. Fixed for the brief of slice 1: what was already told is remembered per message ID, limited in size, and survives a restart of the service; a message that arrives while the view is partial must still be announced; if the memory can''t be read, at most one notice is sent.'
+  created_at: 2026-12-09T01:58:35.994514155Z
+  modified_at: 2026-12-09T01:58:35.994514155Z
+  session_id: 01a25852-0f98-7660-bce6-030c40afdc93
+  harness_version: 2.1.340 (Claude Code)
 filed_at:
   code_sha: c802f5c64aae9f329bfc0e093c28fb129d10b421
   branch: main
