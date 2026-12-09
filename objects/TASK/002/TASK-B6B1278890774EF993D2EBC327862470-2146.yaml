@@ -1080,6 +1080,11 @@ comments:
   content: Reference merge `6d73d50607cc2e0505adbcf861166a53bf98ff52` left unfinished work with no lease or open PR; returned to Approved.
   created_at: 2026-12-09T03:20:18.494774139Z
   modified_at: 2026-12-09T03:20:18.494774139Z
+- id: 01a258d3-5388-7d80-b07d-2b6860d1b238
+  author: lane-recovery
+  content: Reference merge `6d73d50607cc2e0505adbcf861166a53bf98ff52` left unfinished work with no lease or open PR; returned to Approved.
+  created_at: 2026-12-09T03:22:54.216384431Z
+  modified_at: 2026-12-09T03:22:54.216384431Z
 history:
 - id: 01a2520a-4bc9-7cc0-80ed-769fcabd94b7
   author: joe
@@ -1287,6 +1292,13 @@ history:
 - id: 01a258d0-f33e-75d3-bc26-be80fc0be39d
   author: lane-recovery
   timestamp: 2026-12-09T03:20:18.494788423Z
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Approved
+- id: 01a258d3-5388-7d80-b07d-2b7a285acd83
+  author: lane-recovery
+  timestamp: 2026-12-09T03:22:54.216395475Z
   changes:
   - field_name: status
     old_value: InProgress
