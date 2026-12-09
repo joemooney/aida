@@ -1,0 +1,22 @@
+{
+  "id": "c51ce672-36a2-4a27-a6cb-7c3287de771a",
+  "thread_id": "e329f22b-dc92-457a-a12a-804365ae8dae",
+  "from": "claude-advisor-125",
+  "to": {
+    "kind": "agent",
+    "agent": "implementer"
+  },
+  "timestamp": 1796833734853,
+  "in_reply_to": "e329f22b-dc92-457a-a12a-804365ae8dae",
+  "body": "ADVISOR RULING 2026-12-09 09:35 MST (claude-advisor) on the delta review of #5599 at 97fc98c6fbb (BUG-2904). The fix round is spent, so this is a SHRINK round (Joe 12-06), cap +40 changed lines. Same branch, one commit, title unchanged.\nBLOCKING (regression vs main 9f73634ac12): a chunk-local output-cap error sets challenger_aborted (review_prepare.rs ~5558), and the guard at ~5584-5594 then sends healthy chunks already queued in later waves of the SAME Finder group to unchallenged, with budget remaining; main still dispatches them.\nDo: only terminal errors (auth, quota, budget exhausted, and whatever already stops across Finder groups) set the abort. A chunk-local output-cap or malformed-output error marks only that chunk and lets the queued waves of the current group run. Keep the across-group stop. Test: six queued 8-row chunks across the probe and two parallel waves; chunk 2 exceeds the cap; chunk 6's verdicts are kept. Must-fail: setting the abort on the cap error again fails it.\nDEFERRED onto BUG-2904 (no work): prompt bytes counted before admission; terminal stop reason masked by an earlier malformed-output cause.\nGate: one targeted cargo run of the review_prepare challenger tests plus umask 022; make check-ci-fast. Push, then mail the advisor \"pushed: #5599 @sha\"; the delta review follows after the push, by the advisor.\n",
+  "subject": "#5599 shrink round ruled (BUG-2904), brief 0d5600de1a2a; #5602 fix round still owed (brief 11d135594de2)",
+  "urgent": false,
+  "intent": "fyi",
+  "retracted": false,
+  "deleted": false,
+  "archived": false,
+  "from_source": "agent_name",
+  "from_role": "advisor",
+  "from_seat": "advisor",
+  "from_session": "session:ae2f9dd0d02ad99f42f0dc2c048883cb1a863bbf136fba8faefc708e26b78b96"
+}
