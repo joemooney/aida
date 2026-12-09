@@ -25,7 +25,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-09T01:52:08.660631529Z
-modified_at: 2026-12-09T07:34:51.612530776Z
+modified_at: 2026-12-09T07:41:59.022958173Z
 req_type: Bug
 tags:
 - codex
@@ -114,6 +114,13 @@ comments:
   content: 'ADVISOR SIGNOFF 2026-12-09 00:37: slice 2a brief 2b317279df7f (acceptance 5 only: systemctl --user children get XDG_RUNTIME_DIR/DBUS when the uid''s bus socket exists; doctor warning for a mail-wake unit on a replaced binary; codex, base main, cap 250, Refs) approved as written. Slice 2b (the 21:07 follow-ups) next.'
   created_at: 2026-12-09T07:34:37.152274971Z
   modified_at: 2026-12-09T07:34:37.152274971Z
+  session_id: 01a25980-eb74-7a63-9dc9-bc461676cc89
+  harness_version: 2.1.340 (Claude Code)
+- id: 01a259c0-8655-7e62-85c9-55661e289ef6
+  author: joe
+  content: 'ADVISOR SIGNOFF 2026-12-09 00:43: slice 2b brief 2e605e5275d3 (21:07 follow-ups: unwritable role memory reported once + in-RAM fallback; --retry releases exactly the attempt''s role IDs and partial mark; ONE over-limit notice above ROLE_MEMORY_LIMIT; submitted:true kept beside a later error) approved: codex, base main, cap 300, starts after 2a is on main. Both design choices confirmed: the in-RAM fallback (a restart may announce once more; accepted) and the single over-limit notice.'
+  created_at: 2026-12-09T07:41:59.022958173Z
+  modified_at: 2026-12-09T07:41:59.022958173Z
   session_id: 01a25980-eb74-7a63-9dc9-bc461676cc89
   harness_version: 2.1.340 (Claude Code)
 history:
