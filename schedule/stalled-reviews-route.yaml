@@ -1,14 +1,8 @@
 job: stalled-reviews-route
-last_run: 2026-12-09T00:35:30.533246958Z
+last_run: 2026-12-09T01:02:54.603545084Z
 last_by:
   seat: advisor
-  session: 01a2581f-c207-78b0-bfd6-01e50be1c3d5
+  session: 01a25852-0f98-7660-bce6-030c40afdc93
   vendor: claude
 result: done
-note: 'Known states only: #5532 ruled, #5533 waits for the operator, #5527 newly pushed.'
-due_since: 2026-12-09T01:01:58.303465856Z
-due_reason: on CronJobFailed:stalled-reviews
-due_failure:
-  trip_id: stalled-reviews@2026-12-09T00:53:30.360323811Z
-  job: stalled-reviews
-  error: 'exit 1: '
+note: 'only PRs with a known state: waiting for the operator''s answer or a queued fix round'
