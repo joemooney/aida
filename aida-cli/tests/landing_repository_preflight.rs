@@ -11,9 +11,10 @@ use std::path::{Path, PathBuf};
 use std::process::{Command, Output};
 
 fn environment<'a>(command: &'a mut Command, home: &Path) -> &'a mut Command {
+    let env = aida_core::exec_context::Environment::capture();
     command
         .env_clear()
-        .env("PATH", std::env::var_os("PATH").unwrap())
+        .env("PATH", env.get("PATH").unwrap())
         .env("HOME", home)
         .env("AIDA_HOME", home)
         .env("AIDA_TELEMETRY", "0")
@@ -133,8 +134,7 @@ fn landing_commands_refuse_before_any_write() {
     }
     refuse(&project.join(".aida"), &["pr", "ship", "7"]);
     refuse(&home, &["pr", "ship", "7"]);
-    let control = run(&project, &home, &foreign, &["dispatch", "list"]);
-    let text = message(&control);
+    let text = message(&run(&project, &home, &foreign, &["dispatch", "list"]));
     assert!(
         !text.contains("the environment selects another repository"),
         "{text}"
