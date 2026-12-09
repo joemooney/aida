@@ -928,7 +928,6 @@ impl std::error::Error for WaiverPreviewConflict {}
 impl WorkbenchState {
     fn disk_path_is_reserved(&self) -> bool {
         lc::is_reserved_synced_scopes_path(&self.project_root, &self.line_comments_sarif_path)
-            || lc::is_reserved_synced_scopes_path(&self.project_root, &self.active_sarif_path)
     }
     fn load_sarif_findings(
         project_root: &Path,
@@ -936,12 +935,15 @@ impl WorkbenchState {
         sarif_path: &Path,
         excludes: &[(&str, CompiledGlob)],
     ) -> Result<(serde_json::Value, Vec<UiFinding>)> {
-        let mut hit = lc::is_reserved_synced_scopes_path(project_root, sarif_path);
-        if !hit && !sarif_path.is_absolute() {
-            let abs = std::env::current_dir()?.join(sarif_path);
-            hit = lc::is_reserved_synced_scopes_path(project_root, &abs);
-        }
-        anyhow::ensure!(!hit, "refusing reserved synced-scopes path");
+        let abs = if sarif_path.is_absolute() {
+            sarif_path.to_path_buf()
+        } else {
+            std::env::current_dir()?.join(sarif_path)
+        };
+        anyhow::ensure!(
+            !lc::is_reserved_synced_scopes_path(project_root, &abs),
+            "refusing reserved synced-scopes path"
+        );
         let raw_sarif = lc::read_disk_sarif(sarif_path, MAX_SARIF_INPUT_BYTES)?;
         Self::load_sarif_from_text(
             project_root,
@@ -8651,13 +8653,12 @@ pub fn discount(price: u64, off: u64) -> u64 {
             js.as_bytes().to_vec(),
         );
         let mut sy = BTreeMap::new();
-        for sc in ["scope-a", "scope-b"] {
+        for sc in ["scope-a", "scope-b", "scope-c"] {
             sy.insert(format!("reviews/{sc}/runs/01.sarif"), jb.clone());
         }
         hub::commit_files_to_local_ref(&repo, DEFAULT_REVIEW_SYNC_REF, &sy, "s").unwrap();
         let sd = repo.join(lc::SYNCED_SCOPES_SUBDIR);
-        fs::create_dir_all(&sd).unwrap();
-        fs::write(sd.join("scope-a.aida-scope"), "x").unwrap();
+        assert!(!sd.exists());
         let add = |s: &WorkbenchState, b: &str| {
             let (f, k) = ("shown.rs".into(), "new".into());
             s.add_line_comment(f, k, 2, b.into(), None, None, None, t)
@@ -8666,29 +8667,62 @@ pub fn discount(price: u64, off: u64) -> u64 {
             let cs = s.project_line_comments().comments;
             cs.into_iter().map(|c| c.body).collect()
         };
-        st.hub_open_scope("scope-a").unwrap();
-        let wa = st.project_line_comments().warning.unwrap();
-        assert!(wa.contains("collision") && add(&st, "N").unwrap_err().0 == e422);
-        st.hub_open_scope("scope-b").unwrap();
         let r = |b| {
             format!(
                 r#"{{"id":"dup","path":"shown.rs","side":"new","line":2,"author":"j","timestamp":"2026-12-09T00:00:00Z","body":"{b}","head_sha":"{hd}"}}"#
             )
         };
+        // Blocker 4: first scoped write creates `.synced-scopes` from scratch and reloads.
+        st.hub_open_scope("scope-b").unwrap();
         let lp = repo.join(".aida/reviews/synced-scope-b.sarif.line-comments.jsonl");
+        fs::create_dir_all(lp.parent().unwrap()).unwrap();
         fs::write(&lp, format!("{}\n{}\n", r("L1"), r("L2"))).unwrap();
         add(&st, "B1").unwrap();
+        assert!(sd.is_dir() && sd.join("scope-b.aida-scope.line-comments.jsonl").exists());
         assert_eq!(bodies(&st), ["L1", "L2", "B1"]);
-        assert!(sd.join("scope-b.aida-scope.line-comments.jsonl").exists());
         st.hub_sync("push", None).unwrap();
         let rf = hub::list_ref_blobs(&repo, DEFAULT_REVIEW_SYNC_REF).unwrap();
-        assert!(rf
-            .keys()
-            .all(|f| !f.contains("line-comments") && !f.contains("aida-scope")));
+        assert!(rf.keys().all(|f| !f.contains("line-comments")
+            && !f.contains("aida-scope")
+            && !f.contains("aida-owned")));
         fs::write(repo.join(".aida/reviews/synced-scope-b.sarif"), &js).unwrap();
         assert_eq!(bodies(&st), ["B1"]);
-        let (leak, al) = (sd.join("leak.sarif"), repo.join("alias"));
-        (fs::write(&leak, &js).unwrap(), symlink(&sd, &al).unwrap());
+        // Blocker 2: collision refuses new store, warns, and still shows eligible legacy rows.
+        fs::write(sd.join("scope-a.aida-scope"), "x").unwrap();
+        fs::write(
+            repo.join(".aida/reviews/synced-scope-a.sarif.line-comments.jsonl"),
+            format!("{}\n", r("LA")),
+        )
+        .unwrap();
+        st.hub_open_scope("scope-a").unwrap();
+        let pa = st.project_line_comments();
+        assert!(pa.warning.as_deref().unwrap().contains("collision"));
+        assert_eq!(bodies(&st), ["LA"]);
+        assert_eq!(add(&st, "N").unwrap_err().0, e422);
+        // Blocker 3: pre-existing unowned sidecar (originating report gone) is not adopted or modified.
+        let unowned = sd.join("scope-c.aida-scope.line-comments.jsonl");
+        let ubytes = format!("{}\n", r("U0"));
+        fs::write(&unowned, &ubytes).unwrap();
+        st.hub_open_scope("scope-c").unwrap();
+        let pc = st.project_line_comments();
+        assert!(pc.warning.as_deref().unwrap().contains("unowned") && pc.comments.is_empty());
+        assert_eq!(add(&st, "N").unwrap_err().0, e422);
+        assert_eq!(fs::read_to_string(&unowned).unwrap(), ubytes);
+        // Blocker 1: cwd-anchored resolved paths — valid outside loads, reserved inside refused.
+        let (leak, al, sub, ext) = (
+            sd.join("leak.sarif"),
+            repo.join("alias"),
+            repo.join("sub"),
+            tmp.path().join("ext"),
+        );
+        let sub_mimic = sub.join(lc::SYNCED_SCOPES_SUBDIR);
+        fs::create_dir_all(&sub_mimic).unwrap();
+        fs::create_dir_all(ext.join("d")).unwrap();
+        fs::write(&leak, &js).unwrap();
+        fs::write(sub_mimic.join("report.sarif"), &js).unwrap();
+        fs::write(ext.join("leak.sarif"), &js).unwrap();
+        symlink(&sd, &al).unwrap();
+        symlink(ext.join("d"), repo.join("alias-out")).unwrap();
         let ds = discover_sarif_files(&repo, Some(&leak), Some(&al), &[]);
         assert!(ds.iter().all(|d| !d.path.ends_with("leak.sarif")));
         let ld = |p: &Path| {
@@ -8696,7 +8730,12 @@ pub fn discount(price: u64, off: u64) -> u64 {
             a.sarif = Some(p.into());
             WorkbenchState::load(&a)
         };
+        std::env::set_current_dir(&sub).unwrap();
+        let ok_sub = ld(Path::new(".aida/reviews/.synced-scopes/report.sarif")).unwrap();
+        assert!(ok_sub.project_line_comments().warning.is_none());
+        assert!(ld(Path::new("../.aida/reviews/.synced-scopes/leak.sarif")).is_err());
         std::env::set_current_dir(&repo).unwrap();
+        assert!(ld(Path::new("alias-out/../leak.sarif")).is_ok());
         assert!(ld(&leak).is_err() && ld(Path::new("alias/leak.sarif")).is_err());
         let mut d = st.discovered_sarifs[0].clone();
         (d.path = leak.clone(), st.discovered_sarifs.push(d));

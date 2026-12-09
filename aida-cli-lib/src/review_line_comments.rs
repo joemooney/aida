@@ -26,56 +26,61 @@ pub(crate) const DEFAULT_LINE_COMMENT_LOCK_TIMEOUT: Duration = Duration::from_se
 pub(crate) const SYNCED_SCOPES_SUBDIR: &str = ".aida/reviews/.synced-scopes";
 const MAX_FILENAME_BYTES: usize = 255;
 
-fn clear_open(root: &Path, p: &Path) -> Option<bool> {
-    let (d, n) = (open_dir(root, p).ok()?, p.file_name()?);
-    Some(rfs::statat(&d, n, AtFlags::SYMLINK_NOFOLLOW).err() == Some(rustix::io::Errno::NOENT))
+fn no_entry(d: &crate::review_prepare::PinnedDir, name: &str) -> bool {
+    rfs::statat(d, name, AtFlags::SYMLINK_NOFOLLOW).err() == Some(rustix::io::Errno::NOENT)
 }
-fn lex_in_synced(root: &Path, rc: Option<&Path>, p: &Path) -> bool {
-    let r = p.strip_prefix(root).ok();
-    let r = r
-        .or_else(|| rc.and_then(|x| p.strip_prefix(x).ok()))
-        .unwrap_or(p);
-    let mut s = Vec::new();
-    for c in r.components() {
-        if let Component::Normal(x) = c {
-            s.push(x);
-        } else if c == Component::ParentDir {
-            s.pop();
+fn is_owned_mark(d: &crate::review_prepare::PinnedDir, scope: &str) -> bool {
+    let mk = format!(".aida-owned-{scope}.mark");
+    rfs::statat(d, &mk, AtFlags::SYMLINK_NOFOLLOW).is_ok_and(|s| {
+        rfs::FileType::from_raw_mode(s.st_mode) == rfs::FileType::RegularFile && s.st_nlink <= 1
+    })
+}
+fn resolve_existing_prefix(path: &Path) -> Option<PathBuf> {
+    let (mut cur, mut tail) = (path.to_path_buf(), Vec::new());
+    loop {
+        if let Ok(mut canon) = cur.canonicalize() {
+            for seg in tail.into_iter().rev() {
+                canon.push(seg);
+            }
+            return Some(canon);
+        }
+        match cur.components().next_back()? {
+            Component::Normal(s) => tail.push(s.to_os_string()),
+            Component::CurDir => {}
+            _ => return None,
+        }
+        if !cur.pop() {
+            return None;
         }
     }
-    matches!(s.get(0..3), Some([a, b, c]) if *a == ".aida" && *b == "reviews" && *c == ".synced-scopes")
 }
 // trace:STORY-b6b1278890774ef993d2ebc327862470-924 | ai:antigravity
 pub(crate) fn is_reserved_synced_scopes_path(root: &Path, path: &Path) -> bool {
-    let (res, rc) = (root.join(SYNCED_SCOPES_SUBDIR), root.canonicalize().ok());
-    if lex_in_synced(root, rc.as_deref(), path) {
-        return true;
-    }
-    let Ok(rid) = open_dir(root, &res.join("_")).and_then(|d| Ok(d.dir_id()?)) else {
+    let Some(res) = resolve_existing_prefix(&root.join(SYNCED_SCOPES_SUBDIR)) else {
         return false;
     };
-    if open_dir(root, path).is_ok_and(|d| d.has_ancestor(rid).unwrap_or(true)) {
-        return true;
-    }
-    let (pr, rcan) = (root.join(path), res.canonicalize().ok());
-    let hit = |c: PathBuf| {
-        rcan.as_deref().is_some_and(|x| c.starts_with(x)) || lex_in_synced(root, rc.as_deref(), &c)
-    };
-    pr.canonicalize().is_ok_and(&hit)
-        || pr
-            .parent()
-            .is_some_and(|x| x.canonicalize().is_ok_and(&hit))
+    let full = root.join(path);
+    let hit = |p: &Path| resolve_existing_prefix(p).is_some_and(|c| c.starts_with(&res));
+    hit(&full) || full.parent().is_some_and(hit)
 }
 // trace:STORY-b6b1278890774ef993d2ebc327862470-924 | ai:antigravity
 pub(crate) fn load_synced_scope_line_comments(root: &Path, scope: &str) -> LineCommentsLoadResult {
-    let np = root.join(format!("{SYNCED_SCOPES_SUBDIR}/{scope}.aida-scope"));
-    let nr = match clear_open(root, &np) {
-        Some(true) => load_line_comments(root, &np),
-        Some(false) => return warn_res("synced scope storage collision"),
-        None => LineCommentsLoadResult::default(),
+    let (base, sc) = (
+        format!("{scope}.aida-scope"),
+        format!("{scope}.aida-scope.line-comments.jsonl"),
+    );
+    let np = root.join(format!("{SYNCED_SCOPES_SUBDIR}/{base}"));
+    let nr = match open_dir(root, &np) {
+        Ok(d) if !no_entry(&d, &base) => warn_res("synced scope storage collision"),
+        Ok(d) if no_entry(&d, &sc) => LineCommentsLoadResult::default(),
+        Ok(d) if is_owned_mark(&d, scope) => load_line_comments(root, &np),
+        Ok(_) => warn_res("unowned synced scope sidecar"),
+        Err(_) => LineCommentsLoadResult::default(),
     };
     let lp = root.join(format!(".aida/reviews/synced-{scope}.sarif"));
-    let mut r = (clear_open(root, &lp) == Some(true))
+    let mut r = open_dir(root, &lp)
+        .ok()
+        .is_some_and(|d| no_entry(&d, &format!("synced-{scope}.sarif")))
         .then(|| load_line_comments(root, &lp))
         .unwrap_or_default();
     r.comments.extend(nr.comments);
@@ -91,12 +96,34 @@ pub(crate) fn append_synced_scope_line_comment(
     c: &LineComment,
     t: Duration,
 ) -> std::result::Result<(), LineCommentWriteError> {
-    let p = root.join(format!("{SYNCED_SCOPES_SUBDIR}/{scope}.aida-scope"));
-    let _ =
+    let (base, sc, mk) = (
+        format!("{scope}.aida-scope"),
+        format!("{scope}.aida-scope.line-comments.jsonl"),
+        format!(".aida-owned-{scope}.mark"),
+    );
+    let p = root.join(format!("{SYNCED_SCOPES_SUBDIR}/{base}"));
+    let d =
         open_dir_creating(root, &p).map_err(|e| LineCommentWriteError::Refused(e.to_string()))?;
-    if clear_open(root, &p) != Some(true) {
+    if !no_entry(&d, &base) {
         return Err(LineCommentWriteError::Refused(
             "synced scope storage collision".into(),
+        ));
+    }
+    if no_entry(&d, &sc) {
+        let fl =
+            OFlags::WRONLY | OFlags::CREATE | OFlags::EXCL | OFlags::NOFOLLOW | OFlags::CLOEXEC;
+        match rfs::openat(&d, &mk, fl, Mode::from_raw_mode(0o600)) {
+            Ok(_) => {}
+            Err(rustix::io::Errno::EXIST) if is_owned_mark(&d, scope) => {}
+            Err(_) => {
+                return Err(LineCommentWriteError::Refused(
+                    "unowned synced scope sidecar".into(),
+                ));
+            }
+        }
+    } else if !is_owned_mark(&d, scope) {
+        return Err(LineCommentWriteError::Refused(
+            "unowned synced scope sidecar".into(),
         ));
     }
     append_line_comment(root, &p, c, t)

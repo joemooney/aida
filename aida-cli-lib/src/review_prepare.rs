@@ -6998,28 +6998,6 @@ impl PinnedDir {
         ))
     }
 
-    // trace:STORY-b6b1278890774ef993d2ebc327862470-924 | ai:antigravity
-    pub(crate) fn dir_id(&self) -> std::io::Result<(u64, u64)> {
-        dev_ino(&self.dir)
-    }
-    // trace:STORY-b6b1278890774ef993d2ebc327862470-924 | ai:antigravity
-    pub(crate) fn has_ancestor(&self, target: (u64, u64)) -> std::io::Result<bool> {
-        let (mut cur, mut cursor) = (dev_ino(&self.dir)?, None::<std::fs::File>);
-        for _ in 0..MAX_ANCESTRY_DEPTH {
-            if cur == target || cur == self.root {
-                return Ok(cur == target);
-            }
-            let f = cursor.as_ref().unwrap_or(&self.dir);
-            let p = std::fs::File::from(fd_fs::openat(f, "..", ANCESTRY_FLAGS, Mode::empty())?);
-            let pid = dev_ino(&p)?;
-            if pid == cur {
-                return Ok(false);
-            }
-            (cur, cursor) = (pid, Some(p));
-        }
-        Ok(false)
-    }
-
     #[cfg(test)]
     fn try_clone(&self) -> std::io::Result<Self> {
         Ok(Self {
