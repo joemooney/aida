@@ -8,7 +8,7 @@ priority: Medium
 owner: dirtlab
 feature: Uncategorized
 created_at: 2026-12-06T18:35:05.478340691Z
-modified_at: 2026-12-09T06:52:34.449905282Z
+modified_at: 2026-12-09T13:32:29.993432897Z
 req_type: Task
 tags:
 - from-advisor:TASK-4310
@@ -30,6 +30,13 @@ comments:
   modified_at: 2026-12-09T06:52:34.449905282Z
   session_id: 01a25991-f259-7f72-a580-da26736170e3
   harness_version: 2.1.340 (Claude Code)
+- id: 01a25b01-6da9-7d10-a0c8-2cc85379b846
+  author: aida-auto-bump
+  content: |-
+    [aida:refs-landing] 07fb49ea9875
+    A reference merge (commit 07fb49ea9875, `(Refs TASK-4333)`) landed while this spec was Approved, so it stays open: a reference completes only a spec the implementer marked Done. If the merged work finished it, mark it Done or Completed; otherwise the remaining slices keep it open.
+  created_at: 2026-12-09T13:32:29.993427542Z
+  modified_at: 2026-12-09T13:32:29.993427542Z
 history:
 - id: 01a24cb4-b2b8-7da3-b999-6e91d4a18bbb
   author: joe
