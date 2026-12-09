@@ -18,7 +18,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-08T22:25:50.366855860Z
-modified_at: 2026-12-09T16:10:24.681141651Z
+modified_at: 2026-12-09T16:16:41.639821090Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:009d501e
@@ -36,10 +36,12 @@ tags:
 - deferred-comment:finding-hash:5ab9c789
 - deferred-comment:finding-hash:78d2542c
 - deferred-comment:finding-hash:82b7db30
+- deferred-comment:finding-hash:89d14224
 - deferred-comment:finding-hash:9a359911
 - deferred-comment:finding-hash:a35b463d
 - deferred-comment:finding-hash:b9c98ead
 - deferred-comment:finding-hash:becb1779
+- deferred-comment:finding-hash:bf7b33be
 - deferred-comment:finding-hash:c09283d6
 - deferred-comment:finding-hash:c2e6d1a2
 - deferred-comment:finding-hash:c6bd13b9
@@ -1242,6 +1244,30 @@ comments:
   modified_at: 2026-12-09T16:10:13.915401003Z
   session_id: 01a25b54-39c9-7f82-aba1-3522e026bb9c
   harness_version: 2.1.340 (Claude Code)
+- id: 01a25b97-c017-7011-8f67-04cb07b9f169
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:89d14224
+
+    from-review:PR-5603
+    Reviewed sha: ace947c42ad6619453d2bb8cfb5b156379379fa9
+
+    Use the verified store checkout for the actual refresh. AC1 requires refusal “before its first fetch and before anything is written,” and signed S1a R1 requires verification of the effective store root. aida-cli-lib/src/landing_preflight.rs:89–105 checks a discovered store, but pr_train.rs:5894–5895 only requires the project and main roots. After admission, pr_train_store_refresh.rs:7–14 opens a worker that rediscovers the store from mutable config and fetches from that result without the verified root. If the configured store or its link changes between preflight and refresh, a relative Git selector can be safe from the first store and select another repository from the second. The second store reaches the fetch path at pr_train_store_refresh.rs:34–59 without preflight. Resolve and pin the actual store path before admission and pass that verified path to the refresh worker. Pinned main 9f73634ac12e5fb6d41358697a81fef67e988617 already performs a late lookup and has no startup store check.
+  created_at: 2026-12-09T16:16:41.495630963Z
+  modified_at: 2026-12-09T16:16:41.495630963Z
+  session_id: 01a25b93c937
+- id: 01a25b97-c0a7-7382-ab53-afbd860f215f
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:bf7b33be
+
+    from-review:PR-5603
+    Reviewed sha: ace947c42ad6619453d2bb8cfb5b156379379fa9
+
+    Suppress configured Trace2 sinks during the preflight probes. AC1 requires refusal “before its first fetch and before anything is written.” For a foreign selector and an existing personal Git configuration with trace2.eventTarget pointing to a writable file, the new probes can write that file before refusing. aida-core/src/store_locate.rs:270–275 only removes inherited GIT_TRACE variables, leaving config-provided Trace2 targets active. The repository already explains and uses the distinction in trusted_config.rs:212–240, where explicit zero values override trace2.* configuration. Apply that pattern at the three probe sites and cover a configured target in the no-write snapshot. Pinned main 9f73634ac12e5fb6d41358697a81fef67e988617 already allows configured Trace2 writes in its Git discovery path.
+  created_at: 2026-12-09T16:16:41.639816935Z
+  modified_at: 2026-12-09T16:16:41.639816935Z
+  session_id: 01a25b93c937
 history:
 - id: 01a257c4-6ec5-7b90-8a96-22e598ea5e80
   author: joe
