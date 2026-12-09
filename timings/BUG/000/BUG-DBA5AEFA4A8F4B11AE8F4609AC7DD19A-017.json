@@ -1,0 +1,107 @@
+{
+  "schema_version": 1,
+  "spec": "BUG-DBA5AEFA4A8F4B11AE8F4609AC7DD19A-017",
+  "publishes": [
+    {
+      "at": "2026-12-09T01:42:50.563272707Z",
+      "closed_by": "edit"
+    }
+  ],
+  "events": [
+    {
+      "ts": "2026-12-07T04:53:04.384276368Z",
+      "spec": "BUG-dba5aefa4a8f4b11ae8f4609ac7dd19a-017",
+      "seat": "advisor",
+      "kind": {
+        "event": "DispositionChanged",
+        "before": "Draft",
+        "after": "Approved"
+      }
+    },
+    {
+      "ts": "2026-12-07T06:36:58.968503091Z",
+      "spec": "BUG-DBA5AEFA4A8F4B11AE8F4609AC7DD19A-017",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 5325,
+        "verdict": "CHANGES REQUESTED",
+        "reviewed_sha": "15a3d0b9843bcfbed0b5061a7074c452f8502788"
+      }
+    },
+    {
+      "ts": "2026-12-07T06:37:30.560269790Z",
+      "spec": "BUG-dba5aefa4a8f4b11ae8f4609ac7dd19a-017",
+      "kind": {
+        "event": "SpecShelved",
+        "phase": "reviewer",
+        "kind": "verdict:request-changes",
+        "detail": "REQUEST CHANGES. The origin-allowed guard handles Git failures represented as an Unreached outcome. The deadline error and a failed non-fast-forward recovery bypass it. The rejection fixture substitutes a result for an offline origin. The title and commit claim completion while the covered criteria remain open.\n\nRound 1 full sweep for BUG-dba5aefa4a8f4b11ae8f4609ac7dd19a-017. Reviewed head 15a3d0b9843bcfbed0b5061a7074c452f8502788 as it would land on protected main 85778c58c764c773fbe89a2d10476399107d5b5e, using landed tree 1ef7fe72ca4785dea7c8c9804c69d2ebf167557d. The head is three commits behind main. The base updates leave the reviewed node alias, exact-push and recovery code identical. No finding depends on a change introduced by those three commits. FAST gates and compilation passed at the reviewed head. FULL CI was pending at review time (lib-0 and gates). Evidence comes from source, the forge checks and the implementer's recorded test run. No local tests were run.\n\n- BUG-dba5aefa4a8f4b11ae8f4609ac7dd19a-017.ac4e0592 — unverified. “If origin is configured and did not accept the commit, no mirror is pushed. The message names origin's reason, says that the mirrors were left unchanged, and gives one next step that publishes the label later.” The offline fixture covers the ordinary Git failure and recovery. A push hitting the AIDA deadline and a terminal non-fast-forward sequence bypass the changed diagnostic.\n- BUG-dba5aefa4a8f4b11ae8f4609ac7dd19a-017.acd36b25 — verified by the success branch of `cargo test -p aida-cli-lib unreachable_origin_leaves_mirror_unchanged_and_sync_can_retry` and source comparison with protected main. The mirror receives the SHA accepted by origin even after local HEAD advances. The unavailable-mirror case still succeeds and records the mirror failure.\n- BUG-dba5aefa4a8f4b11ae8f4609ac7dd19a-017.ac56d17c — verified by the no-origin branch of `cargo test -p aida-cli-lib unreachable_origin_leaves_mirror_unchanged_and_sync_can_retry` and source comparison with protected main. Removing origin preserves publication to the configured mirror.\n- BUG-dba5aefa4a8f4b11ae8f4609ac7dd19a-017.ace23bca — unverified. “A test with a reachable mirror and an unreachable origin, and one with an origin that rejects the push, fail on main and pass with the fix.” The offline case reaches the real transport. The rejection case overwrites the offline outcome and never observes a live origin rejecting a push. The implementer's reported main/fix comparison therefore establishes the publisher's response to an injected outcome.\n\nScope follows the generated worksheet and the advisor's recorded exception for clones whose push policy excludes origin. The worksheet could not resolve a local origin/main ref. The launch's pinned base and landed-tree diff supplied that comparison.",
+        "recovery_hint": "address the review findings, move BUG-DBA5AEFA4A8F4B11AE8F4609AC7DD19A-017 back to In Progress, and clear the PR hold only after approval"
+      }
+    },
+    {
+      "ts": "2026-12-07T18:36:40.619668707Z",
+      "spec": "BUG-dba5aefa4a8f4b11ae8f4609ac7dd19a-017",
+      "seat": "advisor",
+      "kind": {
+        "event": "SpecRequeued",
+        "via": "edit",
+        "actor": "joe",
+        "from": "Needs Attention",
+        "to": "Approved"
+      }
+    },
+    {
+      "ts": "2026-12-07T18:36:40.678176791Z",
+      "spec": "BUG-dba5aefa4a8f4b11ae8f4609ac7dd19a-017",
+      "seat": "advisor",
+      "kind": {
+        "event": "DispositionChanged",
+        "before": "Needs Attention",
+        "after": "Approved"
+      }
+    },
+    {
+      "ts": "2026-12-09T01:14:46.962910318Z",
+      "spec": "BUG-dba5aefa4a8f4b11ae8f4609ac7dd19a-017",
+      "seat": "advisor",
+      "kind": {
+        "event": "SpecRequeued",
+        "via": "edit",
+        "actor": "joe",
+        "from": "Needs Attention",
+        "to": "In Progress"
+      }
+    },
+    {
+      "ts": "2026-12-09T01:14:46.986254963Z",
+      "spec": "BUG-dba5aefa4a8f4b11ae8f4609ac7dd19a-017",
+      "seat": "advisor",
+      "kind": {
+        "event": "DispositionChanged",
+        "before": "Needs Attention",
+        "after": "In Progress"
+      }
+    },
+    {
+      "ts": "2026-12-09T01:42:50.224573433Z",
+      "spec": "BUG-dba5aefa4a8f4b11ae8f4609ac7dd19a-017",
+      "seat": "advisor",
+      "kind": {
+        "event": "DispositionChanged",
+        "before": "In Progress",
+        "after": "Completed"
+      }
+    },
+    {
+      "ts": "2026-12-09T01:42:50.271514881Z",
+      "spec": "BUG-dba5aefa4a8f4b11ae8f4609ac7dd19a-017",
+      "kind": {
+        "event": "SpecCompleted",
+        "commit": "",
+        "closed_by": "edit"
+      }
+    }
+  ]
+}
