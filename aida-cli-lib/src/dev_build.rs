@@ -219,20 +219,27 @@ pub(crate) fn landing_ref(branch: Option<&str>) -> &'static str {
 /// commit; called here, without that commit, it fails closed, never
 /// weakening to `clean-main`.
 // trace:STORY-2897 | ai:claude
-pub(crate) fn green_main_refusal(repo: &Path, sha: Option<&str>) -> Option<String> {
-    let policy = crate::landing_policy::load(repo);
+// trace:TASK-HOME-2161 | ai:codex
+pub(crate) fn green_main_refusal(
+    repo: &Path,
+    sha: Option<&str>,
+) -> Result<Option<String>, PromotionRefused> {
+    let policy =
+        crate::landing_policy::load_for_merge(repo).map_err(unreadable_promotion_policy)?;
     match policy.promote_from {
-        crate::landing_policy::PromoteFrom::CleanMain => return None,
-        crate::landing_policy::PromoteFrom::NoNewFailures => return Some(no_new_failures_refusal()),
+        crate::landing_policy::PromoteFrom::CleanMain => return Ok(None),
+        crate::landing_policy::PromoteFrom::NoNewFailures => {
+            return Ok(Some(no_new_failures_refusal()))
+        }
         crate::landing_policy::PromoteFrom::GreenMain => {}
     }
     let lead = "the green-main promotion policy requires green CI for the live binary";
     // Fail closed: no commit to check is never "green".
     let Some(sha) = sha.map(str::trim).filter(|s| !s.is_empty()) else {
-        return Some(format!(
+        return Ok(Some(format!(
             "{lead}, and the commit being promoted could not be read, so its CI is unknown; \
              the live binary stays where it is."
-        ));
+        )));
     };
     let required: Vec<&str> = policy
         .ci_gated_checks
@@ -246,7 +253,9 @@ pub(crate) fn green_main_refusal(repo: &Path, sha: Option<&str>) -> Option<Strin
             .commit_checks(sha)
             .map(|checks| crate::forge::judge_commit_checks(&checks, &required))
     };
-    let state = green_main_state(sha, ci(sha))?;
+    let Some(state) = green_main_state(sha, ci(sha)) else {
+        return Ok(None);
+    };
     let parents: Vec<String> = std::process::Command::new("git")
         .arg("-C")
         .arg(repo)
@@ -278,10 +287,10 @@ pub(crate) fn green_main_refusal(repo: &Path, sha: Option<&str>) -> Option<Strin
             Err(_) => unreadable += 1,
         }
     }
-    Some(format!(
+    Ok(Some(format!(
         "{lead}, and {state}. {}",
         last_green_note(last_green.as_deref(), parents.len(), unreadable)
-    ))
+    )))
 }
 
 /// PURE: the refusal under `promote_live_binary_from = "no-new-failures"`
@@ -563,8 +572,8 @@ fn ci_gate(
     sha: Option<&str>,
     out: &mut dyn Write,
 ) -> Result<CiGate> {
-    if steps.promote_from(&layout.repo) != crate::landing_policy::PromoteFrom::NoNewFailures {
-        return Ok(match steps.green_main_refusal(&layout.repo, sha) {
+    if steps.promote_from(&layout.repo)? != crate::landing_policy::PromoteFrom::NoNewFailures {
+        return Ok(match steps.green_main_refusal(&layout.repo, sha)? {
             Some(why) => Err(why),
             None => Ok(None),
         });
@@ -580,6 +589,7 @@ fn ci_gate(
         writeln!(out, "CI gate: {line}")?;
     }
     Ok(match decision.refusal() {
+        Some(why) if decision.new_failures.is_empty() => return Err(PromotionRefused(why).into()),
         Some(why) => Err(why),
         None => Ok(Some(decision)),
     })
@@ -700,6 +710,13 @@ impl std::fmt::Display for PromotionRefused {
 
 impl std::error::Error for PromotionRefused {}
 
+pub(crate) fn unreadable_promotion_policy(why: String) -> PromotionRefused {
+    PromotionRefused(format!(
+        "the project's landing policy cannot be read: {why}. The live binary stays where it is. \
+         Use `aida dev build --no-promote` to build without promoting."
+    ))
+}
+
 /// The side-effecting steps of the pipeline. [`RealSteps`] runs the real
 /// toolchain; tests substitute fakes so no unit test runs a cargo build or
 /// touches the host's live binaries or MCP servers.
@@ -708,13 +725,22 @@ pub(crate) trait BuildSteps {
     /// Why the live binary must not be promoted from `repo`'s HEAD on `main`
     /// under `[landing] promote_live_binary_from` (`None` = allowed).
     // trace:STORY-2897 | ai:claude
-    fn green_main_refusal(&mut self, repo: &Path, sha: Option<&str>) -> Option<String> {
+    fn green_main_refusal(
+        &mut self,
+        repo: &Path,
+        sha: Option<&str>,
+    ) -> Result<Option<String>, PromotionRefused> {
         green_main_refusal(repo, sha)
     }
     /// `[landing] promote_live_binary_from` for `repo`.
     // trace:STORY-2897 | ai:claude
-    fn promote_from(&mut self, repo: &Path) -> crate::landing_policy::PromoteFrom {
-        crate::landing_policy::load(repo).promote_from
+    fn promote_from(
+        &mut self,
+        repo: &Path,
+    ) -> Result<crate::landing_policy::PromoteFrom, PromotionRefused> {
+        crate::landing_policy::load_for_merge(repo)
+            .map(|policy| policy.promote_from)
+            .map_err(unreadable_promotion_policy)
     }
     /// Under `no-new-failures`: may `candidate` replace the live pair, whose
     /// `.promoted` record names the commit compared against?
@@ -853,8 +879,18 @@ pub(crate) fn run_dev_build_with(
             // Every live promotion (main or integration) answers to
             // `[landing] promote_live_binary_from`; checked now to fail fast,
             // and again for the staged SHA before the swap. trace:STORY-2897 | ai:claude
-            for w in crate::landing_policy::load(&layout.repo).warnings {
-                writeln!(out, "warning: {w}")?;
+            match crate::landing_policy::load_for_merge(&layout.repo) {
+                Ok(policy) => {
+                    for w in policy.warnings {
+                        writeln!(out, "warning: {w}")?;
+                    }
+                }
+                Err(why) if provisional.is_some() => writeln!(
+                    out,
+                    "warning: the project's landing policy cannot be read: {}",
+                    why.replace(['\r', '\n'], " ")
+                )?,
+                Err(_) => {}
             }
             if provisional.is_none() {
                 if let Err(why) = ci_gate(layout, steps, state.head.as_deref(), out)? {
@@ -1084,7 +1120,13 @@ pub(crate) fn run_dev_build_with(
             // the clean build of the commit whose CI is checked,
             // `--allow-dirty` or not. trace:STORY-2897 | ai:claude
             // trace:STORY-2912 | ai:claude
-            let policy = steps.promote_from(&layout.repo);
+            let policy = if provisional.is_some() {
+                crate::landing_policy::PromoteFrom::CleanMain
+            } else {
+                steps.promote_from(&layout.repo).inspect_err(|_| {
+                    let _ = std::fs::remove_dir_all(&incoming);
+                })?
+            };
             // A provisional build must be the clean build of its head too.
             // trace:STORY-3148 | ai:claude
             if policy != crate::landing_policy::PromoteFrom::CleanMain || provisional.is_some() {
@@ -3026,7 +3068,8 @@ mod story2897_green_main_tests {
     #[test]
     fn the_default_clean_main_policy_never_refuses() {
         let dir = tempfile::tempdir().unwrap();
-        assert_eq!(super::green_main_refusal(dir.path(), None), None);
+        crate::test_git::commit_fixture(dir.path());
+        assert_eq!(super::green_main_refusal(dir.path(), None).unwrap(), None);
     }
 
     /// `no-new-failures` is a known value whose comparison is not built
@@ -3057,6 +3100,7 @@ mod story2897_green_main_tests {
         git(&["commit", "-q", "-m", "policy"]);
         let head = git(&["rev-parse", "HEAD"]);
         let why = super::green_main_refusal(dir.path(), Some(&head))
+            .unwrap()
             .expect("no-new-failures must refuse, not promote as clean-main");
         assert!(why.contains("no promoted commit"), "{why}");
         assert!(why.contains("stays where it is"), "{why}");

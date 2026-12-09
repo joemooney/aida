@@ -80,6 +80,7 @@ struct FakeSteps {
     green: Vec<Option<String>>,
     /// The promotion policy the fake reports.
     promote: crate::landing_policy::PromoteFrom,
+    read_promotion_policy: bool,
     /// Answers to successive no-new-failures decisions (missing = allowed).
     // trace:STORY-2912 | ai:claude
     nnf: Vec<crate::promotion_failures::Decision>,
@@ -104,6 +105,7 @@ impl FakeSteps {
             rerecord: RetentionRerecord::NothingRecorded,
             green: Vec::new(),
             promote: crate::landing_policy::PromoteFrom::CleanMain,
+            read_promotion_policy: false,
             nnf: Vec::new(),
             calls: Vec::new(),
         }
@@ -117,16 +119,28 @@ impl FakeSteps {
 }
 
 impl BuildSteps for FakeSteps {
-    fn promote_from(&mut self, _repo: &Path) -> crate::landing_policy::PromoteFrom {
-        self.promote
+    fn promote_from(
+        &mut self,
+        repo: &Path,
+    ) -> Result<crate::landing_policy::PromoteFrom, PromotionRefused> {
+        self.calls.push("promote_from".into());
+        if self.read_promotion_policy {
+            RealSteps.promote_from(repo)
+        } else {
+            Ok(self.promote)
+        }
     }
-    fn green_main_refusal(&mut self, _repo: &Path, sha: Option<&str>) -> Option<String> {
+    fn green_main_refusal(
+        &mut self,
+        _repo: &Path,
+        sha: Option<&str>,
+    ) -> Result<Option<String>, PromotionRefused> {
         self.calls.push(format!("green:{}", sha.unwrap_or("-")));
-        if self.green.is_empty() {
+        Ok(if self.green.is_empty() {
             None
         } else {
             self.green.remove(0)
-        }
+        })
     }
     fn no_new_failures(
         &mut self,
@@ -2992,4 +3006,107 @@ fn story3148_head_moved_since_review_is_refused_and_live_untouched() {
     assert!(String::from_utf8(out)
         .unwrap()
         .contains(&format!("Resolved head: {HEAD}")));
+}
+
+const GREEN_POLICY: &str = "[landing]\npromote_live_binary_from = 'green-main' # required\n";
+
+fn assert_unreadable_policy(why: &str) {
+    for part in [
+        "the project's landing policy cannot be read",
+        "git show failed",
+        ".aida/config.toml",
+        "live binary stays where it is",
+        "aida dev build --no-promote",
+    ] {
+        assert!(why.contains(part), "missing {part:?} in {why}");
+    }
+    assert!(!why.contains("not green"), "{why}");
+}
+
+// trace:TASK-HOME-2161 | ai:codex
+#[test]
+fn task_2161_real_promote_from_refuses_missing_blob() {
+    let f = fixture();
+    crate::trusted_config::task_2161_commit_policy(&f.layout.repo, GREEN_POLICY)();
+    let err = RealSteps.promote_from(&f.layout.repo).unwrap_err();
+    assert_unreadable_policy(&err.to_string());
+}
+
+#[test]
+fn task_2161_real_green_main_refuses_missing_blob() {
+    let f = fixture();
+    crate::trusted_config::task_2161_commit_policy(&f.layout.repo, GREEN_POLICY)();
+    let why = RealSteps
+        .green_main_refusal(&f.layout.repo, None)
+        .unwrap_err();
+    assert_unreadable_policy(&why.to_string());
+}
+
+#[test]
+fn task_2161_pipeline_refuses_before_build_and_cleans_staged_failure() {
+    for during_build in [false, true] {
+        let f = fixture();
+        put_live(&f.layout, "OLD");
+        let remove = crate::trusted_config::task_2161_commit_policy(&f.layout.repo, GREEN_POLICY);
+        let mut steps = FakeSteps::new(clean_main());
+        steps.read_promotion_policy = true;
+        if during_build {
+            steps.on_build = Some(Box::new(remove));
+        } else {
+            remove();
+        }
+        let mut opts = DevBuildOptions::default();
+        opts.allow_dirty = true;
+        let err = run(&f, &opts, &mut steps).0.unwrap_err();
+        assert!(err.is::<PromotionRefused>(), "{err:#}");
+        assert_unreadable_policy(&err.to_string());
+        assert_eq!(steps.called("build"), during_build);
+        assert_eq!(!steps.smoked.is_empty(), during_build);
+        assert!(!f.layout.live_dir.join(".incoming").exists());
+        for name in LIVE_BINARIES {
+            assert_eq!(read(&f.layout.live(name)), format!("OLD-{name}"));
+        }
+    }
+}
+
+#[test]
+fn task_2161_unreadable_policy_allows_build_only_provisional_and_rollback() {
+    let f = fixture();
+    put_live(&f.layout, "OLD");
+    crate::trusted_config::task_2161_commit_policy(&f.layout.repo, GREEN_POLICY)();
+    for (state, no_promote) in [(clean_main(), true), (provisional_checkout(), false)] {
+        let mut steps = FakeSteps::new(state);
+        steps.read_promotion_policy = true;
+        let mut opts = DevBuildOptions::default();
+        opts.no_promote = no_promote;
+        let (result, out) = run(&f, &opts, &mut steps);
+        assert!(matches!(result.unwrap(), BuildOutcome::BuiltOnly(_)));
+        assert!(!steps.called("promote_from"));
+        assert!(!out.contains("landing policy"), "{out}");
+    }
+    let mut steps = FakeSteps::new(provisional_checkout());
+    steps.read_promotion_policy = true;
+    steps.staged_sha = Some("abc1234567".into());
+    let (result, out) = run_provisional(&f, &mut steps);
+    assert_eq!(result.unwrap(), BuildOutcome::Promoted, "{out}");
+    let warning = "warning: the project's landing policy cannot be read";
+    assert_eq!(out.matches(warning).count(), 1, "{out}");
+    assert!(out.contains("git show failed"), "{out}");
+    run_dev_rollback(&f.layout, false, true, &mut steps, &mut Vec::new()).unwrap();
+    for name in LIVE_BINARIES {
+        assert_eq!(read(&f.layout.live(name)), format!("OLD-{name}"));
+    }
+}
+
+#[test]
+fn task_2161_absent_and_malformed_config_keep_clean_main() {
+    use crate::landing_policy::PromoteFrom::CleanMain;
+    let absent = fixture();
+    crate::test_git::commit_fixture(&absent.layout.repo);
+    let malformed = fixture();
+    let repo = &malformed.layout.repo;
+    let _remove = crate::trusted_config::task_2161_commit_policy(repo, "[landing");
+    for repo in [&absent.layout.repo, repo] {
+        assert_eq!(RealSteps.promote_from(repo).unwrap(), CleanMain);
+    }
 }

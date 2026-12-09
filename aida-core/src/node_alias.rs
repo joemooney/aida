@@ -881,6 +881,31 @@ pub enum OriginPublish {
     Unreached(String),
 }
 
+// Called under the retry's store write lock.
+// trace:BUG-2876 | ai:codex
+#[cfg(feature = "native")]
+fn count_saved_bindings(
+    store_root: &Path,
+    branch: Option<&str>,
+    written: &[NodeAliasBinding],
+) -> Option<usize> {
+    if crate::git_ops::current_branch(store_root).ok()?.as_str() != branch? {
+        return None;
+    }
+    let clean = crate::git_ops::host_git_command(store_root)
+        .env("GIT_OPTIONAL_LOCKS", "0")
+        .args(["status", "--porcelain", "-uall", "--ignored", "--"])
+        .arg(NODE_ALIASES_TOML_REL)
+        .output()
+        .is_ok_and(|out| out.status.success() && out.stdout.is_empty());
+    if !clean {
+        return None;
+    }
+    let map = NodeAliasMap::load_strict(store_root).ok()?;
+    let saved = written.iter().filter(|b| map.binding(&b.label) == Some(*b));
+    Some(saved.count())
+}
+
 /// Commit-and-push a mutation of the node-alias map with the registry CAS
 /// push-wins loop (mirrors [`crate::alias::link_cas`]): pull, strict-load,
 /// mutate, save, commit, push; a rejected push resets and retries. Solo (no
@@ -889,6 +914,7 @@ pub enum OriginPublish {
 /// when an allowed origin push fails or cannot be confirmed.
 // trace:BUG-B6B1278890774EF993D2EBC327862470-025 | ai:claude
 // trace:BUG-dba5aefa4a8f4b11ae8f4609ac7dd19a-017 | ai:codex
+// trace:BUG-2876 | ai:codex
 #[cfg(feature = "native")]
 pub fn mutate_cas(
     store_root: &Path,
@@ -898,21 +924,31 @@ pub fn mutate_cas(
     use crate::git_ops::{self, PushFailure, PushOutcome, StorePushRoute};
 
     const MAX_RETRIES: u32 = 10;
-    let branch = git_ops::current_branch(store_root).unwrap_or_else(|_| "aida-store".to_string());
+    let starting_branch = git_ops::current_branch(store_root).ok();
+    let branch = starting_branch
+        .as_deref()
+        .unwrap_or("aida-store")
+        .to_owned();
     let local_only = !git_ops::has_remote(store_root, "origin");
 
     let origin_allowed =
         || git_ops::store_push_route(store_root, "origin", &branch) == StorePushRoute::Allow;
-    let mut rejection = None;
+    let mut rejection: Option<(String, Vec<NodeAliasBinding>)> = None;
+    #[cfg(test)]
+    tests::run_hook(&tests::BEFORE_WRITE, store_root);
     for attempt in 0..MAX_RETRIES {
         let committed = crate::db::with_store_write_lock(store_root, || {
             if attempt > 0 && !local_only {
                 // trace:BUG-2490 | ai:codex
                 git_ops::pull_rebase_store_retry(store_root, "origin", &branch).map_err(|err| {
                     match &rejection {
-                        Some((push, rolled_back)) if origin_allowed() => {
-                            let saved = if *rolled_back { "The node label was not saved." } else { "Check whether the node label is still saved locally." };
-                            anyhow::anyhow!("Origin refused the push:\n{push}\nCould not refresh origin for the retry:\n{err:#}\n{saved} The mirrors were left unchanged. Run the same command again.")
+                        Some((push, written)) if origin_allowed() && !git_ops::is_dirty_store_refusal(&err) => {
+                            let (saved, recovery) = match count_saved_bindings(store_root, starting_branch.as_deref(), written) {
+                                Some(0) => ("The node label was not saved.", "Run the same command again."),
+                                Some(count) if count == written.len() => ("The node label was saved locally but not published.", "Run `aida db sync --pull --push`."),
+                                _ => ("Whether the node label is saved locally is unknown.", "Check with `aida node alias list`."),
+                            };
+                            anyhow::anyhow!("Origin refused the push:\n{push}\nCould not refresh origin for the retry:\n{err:#}\n{saved} The mirrors were left unchanged. {recovery}")
                         }
                         _ => err,
                     }
@@ -927,9 +963,11 @@ pub fn mutate_cas(
             map.save(store_root)?;
             git_ops::add(store_root, &[NODE_ALIASES_TOML_REL])?;
             git_ops::commit(store_root, &format!("chore(registry): {describe}"))?;
-            Ok(Some(git_ops::head_sha(store_root)?))
+            let bindings = map.bindings.into_iter();
+            let written = bindings.filter(|b| before.binding(&b.label) != Some(b));
+            Ok(Some((git_ops::head_sha(store_root)?, written.collect())))
         })?;
-        let Some(sha) = committed else {
+        let Some((sha, written)) = committed else {
             return Ok(MutateCasOutcome::Unchanged);
         };
         let origin = if local_only {
@@ -937,10 +975,12 @@ pub fn mutate_cas(
         } else {
             let pushed = git_ops::push_exact_outcome(store_root, "origin", &sha, &branch)
                 .map_err(|err| {
-                    if origin_allowed() {
+                    if !origin_allowed() {
+                        err
+                    } else if err.is::<git_ops::PushStarted>() {
                         anyhow::anyhow!("The node label was saved locally, but origin did not confirm the push:\n{err:#}\nOrigin may already have the label. The mirrors were left unchanged. Retry with `aida db sync --push`.")
                     } else {
-                        err
+                        anyhow::anyhow!("The node label was committed in this clone and was not pushed:\n{err:#}\nThe mirrors were left unchanged.")
                     }
                 })?;
             match pushed {
@@ -949,8 +989,12 @@ pub fn mutate_cas(
                     kind: PushFailure::NonFastForward,
                     stderr,
                 } => {
-                    let rolled_back = git_ops::rollback_commit_if_head_matches(store_root, &sha);
-                    rejection = Some((stderr, matches!(rolled_back, Ok(true))));
+                    #[cfg(test)]
+                    tests::run_hook(&tests::BEFORE_ROLLBACK, store_root);
+                    let _ = git_ops::rollback_commit_if_head_matches(store_root, &sha);
+                    #[cfg(test)]
+                    tests::run_hook(&tests::AFTER_ROLLBACK, store_root);
+                    rejection = Some((stderr, written));
                     continue;
                 }
                 PushOutcome::Failed { stderr, .. } => OriginPublish::Unreached(stderr),

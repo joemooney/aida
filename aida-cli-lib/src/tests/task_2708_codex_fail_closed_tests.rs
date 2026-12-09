@@ -488,6 +488,44 @@ fn trusted_policy(root: &Path, codex: &str) {
     }
 }
 
+#[test]
+fn task_2162_missing_config_blob_refuses_unwired_codex() {
+    let root = tempfile::tempdir().unwrap();
+    trusted_policy(root.path(), "aida");
+    crate::bypass_confirm::tests::remove_loose_object(root.path(), "HEAD:.aida/config.toml");
+    for stamp in [None, Some("none"), Some("native")] {
+        for via_env in [true, false] {
+            let mut cmd = Command::new("codex");
+            if via_env {
+                cmd.env("AIDA_PROJECT_ROOT", root.path());
+            } else {
+                cmd.current_dir(root.path());
+            }
+            if let Some(stamp) = stamp {
+                cmd.env("AIDA_CONTAINMENT_POSTURE", stamp);
+            }
+            let error = refuse_unwired_aida_posture(&cmd)
+                .expect_err("a missing trusted config blob must refuse the launch")
+                .to_string();
+            assert!(error.starts_with(UNWIRED_AIDA_POSTURE), "{error}");
+            assert!(error.contains("git show failed"), "{error}");
+        }
+    }
+}
+
+#[test]
+fn task_2162_missing_config_tree_refuses_unwired_codex() {
+    let root = tempfile::tempdir().unwrap();
+    trusted_policy(root.path(), "aida");
+    crate::bypass_confirm::tests::remove_loose_object(root.path(), "HEAD:.aida");
+    let mut cmd = Command::new("codex");
+    cmd.current_dir(root.path())
+        .env("AIDA_CONTAINMENT_POSTURE", "native");
+    let error = refuse_unwired_aida_posture(&cmd).unwrap_err().to_string();
+    assert!(error.starts_with(UNWIRED_AIDA_POSTURE), "{error}");
+    assert!(error.contains("git ls-tree failed"), "{error}");
+}
+
 /// Behavior: under trusted `codex = "aida"` the finalizer refuses with the
 /// named error whatever the surface stamped (`none`, `native`, nothing, or
 /// `aida`) and however the child names its project (env or cwd). Positive

@@ -503,3 +503,45 @@ fn the_auto_train_worker_decides_each_pass_through_the_policy() {
         "the handler is reached only through the pass decision"
     );
 }
+
+fn gitlink_refusals(
+    path: &str,
+    overlap: bool,
+) -> [Result<(), (crate::gate::ship::ShipRefusal, String)>; 2] {
+    use crate::test_git::submodule;
+
+    submodule::IGNORE_SETTINGS.map(|setting| {
+        let (_temp, repo) = behind("notes/a.txt", "notes/b.txt");
+        git(&repo, &["checkout", "-q", "feat"]);
+        submodule::stage(&repo, path, "HEAD");
+        submodule::commit(&repo, "add PR gitlink");
+        git(&repo, &["checkout", "-q", "main"]);
+        if overlap {
+            submodule::stage(&repo, path, "HEAD");
+            submodule::commit(&repo, "add different base gitlink");
+        }
+        git(&repo, &["push", "-q", "origin", "main", "feat"]);
+        submodule::hide(&repo, path, setting);
+        review_gated_behind_base(&repo, "feat", 7, "main")
+    })
+}
+
+#[test]
+fn bug_2900_behind_base_refuses_protected_gitlink() {
+    let path = "aida-cli-lib/src/gate/vendor";
+    let refused = gitlink_refusals(path, false).map(|result| {
+        matches!(result, Err((crate::gate::ship::ShipRefusal::BehindBase, why))
+            if why.contains(&format!("protected path {path}")))
+    });
+    assert_eq!(refused, [true; 2], "repository config, then .gitmodules");
+}
+
+#[test]
+fn bug_2900_behind_base_refuses_overlapping_gitlink() {
+    let path = "notes/vendor";
+    let refused = gitlink_refusals(path, true).map(|result| {
+        matches!(result, Err((crate::gate::ship::ShipRefusal::BehindBase, why))
+            if why.contains(&format!("touch {path}")))
+    });
+    assert_eq!(refused, [true; 2], "repository config, then .gitmodules");
+}

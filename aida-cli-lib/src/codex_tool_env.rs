@@ -125,8 +125,9 @@ pub(crate) fn refuse_unwired_aida_posture(child: &Command) -> Result<()> {
 /// writes after resolving the posture itself), and any error loading the
 /// trusted policy refuses. `Ok(None)` from the resolver means there is no
 /// project, so no trusted policy can select `aida`. For a resolved root, a
-/// trusted sha with no config at it is "no policy", but an unresolvable
-/// trusted sha refuses on the same stamp rule as an unresolvable root.
+/// trusted sha with a proven absence of config is "no policy". An unreadable
+/// config at that sha refuses regardless of the stamp. An unresolvable trusted
+/// sha follows the same stamp rule as an unresolvable root.
 // trace:TASK-2708 | ai:claude
 pub(crate) fn refuse_unwired_aida_posture_with(
     child: &Command,
@@ -173,7 +174,13 @@ pub(crate) fn refuse_unwired_aida_posture_with(
         );
         return Ok(());
     };
-    let body = crate::trusted_config::read_config_at_sha(&root, &sha);
+    // trace:TASK-HOME-2162 | ai:codex
+    let body = crate::trusted_config::read_config_at_sha_for_merge(&root, &sha).map_err(|why| {
+        anyhow::anyhow!(
+            "{UNWIRED_AIDA_POSTURE}: the trusted Codex containment policy could not be read; \
+             refusing to launch Codex: {why}"
+        )
+    })?;
     let trusted = crate::agent_config::contained_vendor_in_trusted_body(body.as_deref(), "codex")
         .map_err(|error| {
         error.context(format!(

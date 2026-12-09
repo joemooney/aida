@@ -312,6 +312,12 @@ whose other mail fails to read but whose delivery records read cleanly, a
 deleted or prunable worktree, and an unusable canonical store hide nothing.
 Mail to a vendor group is never hidden this way.
 
+For a standalone lane's `--report-to seat:<name>` alert, a local seat
+holder takes precedence. Without one, a matching non-pool role is sent
+mail using `--queue-for-role`. After both hosts sync, every reader of
+that role on the receiving host can see it once that host can read all
+its local delivery records, subject to the default 512-worktree limit.
+
 **Known limitation: a canonical-only clone.** The delivery records stay in
 the sending worktree's mailbox. When that worktree is retired they move with
 its mail into the private retained copy, and every read still takes them

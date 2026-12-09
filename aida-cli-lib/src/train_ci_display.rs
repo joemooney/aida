@@ -1,6 +1,6 @@
 // trace:TASK-4347 | ai:codex
 use crate::forge_lookup::{remaining_call_budget, with_forge_lookup_deadline_at};
-use crate::gate::train_ci::{self, Decision, Evidence, MainCi, TrainCi};
+use crate::gate::train_ci::{self, Decision, Evidence, MainCi, Merge, TrainCi};
 use crate::{ci_tested, landing_policy, main_ci_state, status_prs};
 use anyhow::{anyhow, ensure, Context, Result};
 use serde_json::{json, Value};
@@ -98,19 +98,25 @@ pub(super) fn read(
             let car_args = ["--no-replace-objects", "rev-parse", "--verify", &revision];
             let car_tree = stage!("comparison", super::git(&root, &car_args));
             let comparison = stage!("comparison", ci_tested::compare(&proof, &tip, &head));
-            let Some(paths) = comparison else {
-                return Ok(display.both("run", "the merge has conflicts"));
+            let (merge, pr_paths, main_paths) = match &comparison {
+                Some(paths) => (
+                    Merge::Trees {
+                        tested: &proof.tree,
+                        plain: &paths.plain_tree,
+                        car: &car_tree,
+                    },
+                    Some(paths.pr.as_slice()),
+                    Some(paths.main.as_slice()),
+                ),
+                None => (Merge::Conflicts, None, None),
             };
-            if paths.plain_tree != car_tree {
-                return Ok(display.both("run", "the train's merge differs from a plain merge"));
-            }
             let predict = |setting| match train_ci::decide(Evidence {
                 setting,
                 prs: 1,
                 proof: Ok(()),
-                identical_tree: car_tree == proof.tree,
-                pr_paths: Some(&paths.pr),
-                main_paths: Some(&paths.main),
+                merge,
+                pr_paths,
+                main_paths,
                 required_checks: Some(&checks),
                 main: Some(MainCi {
                     newest_finished_build_green: main.green,

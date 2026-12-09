@@ -1168,11 +1168,21 @@ mod task3964_stacked_tests {
         let r = tmp.path();
         let trace = r.join(".git/calls");
         let _trace = crate::test_env::EnvVarsGuard::set(&[("GIT_TRACE", trace.to_str().unwrap())]);
-        let head = pr_branch(r, "feature", 17);
+        pr_branch(r, "feature", 17);
+        git(r, &["checkout", "-q", "feature"]);
+        std::fs::create_dir(r.join("a")).unwrap();
+        std::fs::write(r.join("a/b"), "file in PR\n").unwrap();
+        git(r, &["add", "a/b"]);
+        git(r, &["commit", "--amend", "--no-edit", "-q"]);
+        let head = git(r, &["rev-parse", "HEAD"]);
+        git(r, &["checkout", "-q", "main"]);
         let base = pr_branch(r, "tested", 2);
         git(r, &["reset", "--hard", &base]);
         let tree = git(r, &["merge-tree", "--write-tree", &base, &head]);
-        let [moved, protected] = ["other", "aida-ci-guards/input"].map(|path| {
+        let [moved, protected, conflict] = ["other", "aida-ci-guards/input", "a"].map(|path| {
+            if path == "a" {
+                git(r, &["reset", "--hard", &base]);
+            }
             let file = r.join(path);
             std::fs::create_dir_all(file.parent().unwrap()).unwrap();
             std::fs::write(file, path).unwrap();
@@ -1226,6 +1236,7 @@ mod task3964_stacked_tests {
             (&base, "required checks", ["unknown"; 2]),
             (&base, "main CI", ["unknown"; 2]),
             (&base, "comparison", ["unknown"; 2]),
+            (&base, "conflict", ["run (the merge has conflicts)"; 2]),
             (&base, "wrong head", ["unknown"; 2]),
             (&base, "deadline", ["unknown"; 2]),
             (&driver_base, "driver", [driver; 2]),
@@ -1273,6 +1284,7 @@ mod task3964_stacked_tests {
             match case {
                 "setting" => stack.0 = Some(fixture::HEAD.into()),
                 "comparison" => stack.1 = Some(fixture::HEAD.into()),
+                "conflict" => stack.0 = Some(conflict.clone()),
                 "multiple" => rows.push(eligible(2, head)),
                 "ineligible" => rows[0] = refused(1, Gate::Hold, "held".into(), Evidence::Read),
                 _ => (),

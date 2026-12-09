@@ -33,6 +33,7 @@ pub(crate) const ORCHESTRATOR_OUTSIDE_PATHS: &[(&str, &str, &[&str])] = &[
             "crate::landing_policy::LandingPolicy",
             "crate::landing_policy::load",
             "crate::landing_policy::load_checked",
+            "crate::landing_policy::load_for_merge",
             "crate::landing_policy::policy_change_refusal",
             // Read live change metadata without emitting retry progress.
             "crate::network_retry::NoopSink",
@@ -392,7 +393,6 @@ pub(crate) const ORCHESTRATOR_OUTSIDE_PATHS: &[(&str, &str, &[&str])] = &[
             "aida_core::RequirementStatus::Approved",
             "aida_core::RequirementType",
             "aida_core::RequirementType::ALL",
-            "aida_core::git_ops::host_git_command",
             "aida_core::node_alias::display_spec_id",
             "aida_core::object_store::valid_spec_id_format",
             "crate::pr_lookup::branch_name_references_spec",

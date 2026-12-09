@@ -149,6 +149,7 @@ pub(crate) fn parse_duration_seconds(raw: &str) -> Option<u64> {
 
 pub(crate) struct RealPhaseDriver {
     pub(crate) project_root: std::path::PathBuf,
+    pub(crate) merge_request_possible: bool,
     /// The landing policy (and floor authority) the CI phase decided under;
     /// the merge phase merges under the same snapshot, so a mode change in
     /// between refuses at the merge rather than merging a change whose CI
@@ -706,6 +707,7 @@ impl RealPhaseDriver {
             pr_number: None,
             phase_done_pr: None,
             phase_done_head: None,
+            merge_request_possible: false,
             landing_entry: None,
             ci_skipped: None,
             ci_run_id: None,

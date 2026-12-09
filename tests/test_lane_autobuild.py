@@ -237,6 +237,82 @@ class AutobuildTest(unittest.TestCase):
         self.assertEqual((self.home / "live").read_text(), self.head)
         self.assertFalse((self.home / "calls").exists())
 
+    def memory(self, floor, available):
+        self.env["AIDA_AUTOBUILD_MIN_FREE_GB"] = floor
+        (self.home / "memory").write_text(f"{available}\n")
+        self.stub("awk", """
+            for arg in "$@"; do
+                if [[ "$arg" == /proc/meminfo ]]; then exec cat "$HOME/memory"; fi
+            done
+            exec /usr/bin/awk "$@"
+        """)
+
+    # trace:TASK-HOME-2163 | ai:claude
+    # trace:TASK-4365 | ai:codex
+    def test_low_memory_waits_then_skips_and_the_next_run_promotes(self):
+        tip = self.advance("policy = 1", "policy = 2")
+        self.stub("sleep", 'echo "$1" >> "$HOME/sleeps"')
+        self.memory("34", 33)
+        self.assertIn(f"skip: only 33 GiB memory available, 34 needed to build {tip}", self.run_cron())
+        self.assertEqual((self.home / "sleeps").read_text(), "20\n" * 30)
+        self.assertEqual(self.git(self.repo, "rev-parse", "HEAD"), self.head)
+        self.assertEqual((self.home / "live").read_text(), self.head)
+        self.assertFalse((self.home / "calls").exists())
+        tip = self.advance("policy = 2", "policy = 3")
+        self.memory("34", 34)
+        self.assertIn(f"promoted and verified: {tip}", self.run_cron())
+        self.assertEqual(self.git(self.repo, "rev-parse", "HEAD"), tip)
+        self.assertEqual((self.home / "live").read_text().strip(), tip)
+        self.assertEqual((self.home / "calls").read_text(), "build\nlauncher\n")
+
+    def test_memory_floor_with_leading_zero_is_decimal(self):
+        tip = self.advance("policy = 1", "policy = 2")
+        self.memory("024", 23)
+        self.assertIn(f"skip: only 23 GiB memory available, 24 needed to build {tip}", self.run_cron())
+        self.assertEqual(self.git(self.repo, "rev-parse", "HEAD"), self.head)
+        self.memory("024", 24)
+        self.assertIn(f"promoted and verified: {tip}", self.run_cron())
+
+    def test_invalid_memory_floors_are_refused_before_fetch(self):
+        self.advance("policy = 1", "policy = 2")
+        original = self.config.read_bytes()
+        for value in ("lots", "-1", "1.5", "10000", "9" * 100):
+            with self.subTest(value=value):
+                self.env["AIDA_AUTOBUILD_MIN_FREE_GB"] = value
+                self.run_cron(code=1)
+                self.assertEqual(self.git(self.repo, "rev-parse", "origin/main"), self.head)
+                self.assertEqual(self.git(self.repo, "rev-parse", "HEAD"), self.head)
+                self.assertEqual(self.config.read_bytes(), original)
+                self.assertEqual((self.home / "live").read_text(), self.head)
+                self.assertFalse((self.home / "calls").exists())
+                self.assertIn("AIDA_AUTOBUILD_MIN_FREE_GB", self.stderr)
+                self.assertIn(value, self.stderr)
+                self.assertIn("0 to 9999", self.stderr)
+
+    def test_invalid_memory_floor_is_refused_with_no_green_target_in_dry_run(self):
+        tip = self.advance("policy = 1", "policy = 2")
+        self.ci(tip, "completed failure")
+        self.env["AIDA_AUTOBUILD_MIN_FREE_GB"] = "lots"
+        self.assertIn("0 to 9999", self.run_cron("--dry-run", code=1))
+        self.assertEqual(self.queried(), [])
+
+    def test_live_rollback_during_ci_defers_build_until_memory_is_checked(self):
+        tip = self.advance("policy = 1", "policy = 2")
+        self.git(self.repo, "fetch", "-q", "origin", "main")
+        (self.home / "live").write_text(tip)
+        (self.home / "hook").mkdir()
+        hook = self.home / "hook" / tip
+        hook.write_text(f'echo {self.head} > "$HOME/live"\n')
+        self.memory("34", 10)
+        self.assertIn("skip: live version changed during the run", self.run_cron())
+        self.assertEqual(self.git(self.repo, "rev-parse", "HEAD"), tip)
+        self.assertEqual((self.home / "live").read_text().strip(), self.head)
+        self.assertFalse((self.home / "calls").exists())
+        hook.unlink()
+        self.memory("34", 34)
+        self.assertIn(f"promoted and verified: {tip}", self.run_cron())
+        self.assertEqual((self.home / "calls").read_text(), "build\nlauncher\n")
+
     def test_hidden_symlink_is_refused(self):
         self.advance("policy = 1", "policy = 2")
         secret = self.home / "operator-config"

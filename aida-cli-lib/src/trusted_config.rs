@@ -16,11 +16,10 @@
 //! display preferences, policy enums) keep reading the branch-local copy
 //! because they cannot launch a process.
 //!
-//! **Fail-closed.** Any inability to resolve the default branch or read the
-//! file at that SHA returns `None`, and callers fall back to their safe
-//! BUILT-IN default — never to the branch-local copy. An offline fresh clone,
-//! a detached checkout, or a branch that simply lacks the file all collapse
-//! to "no configured command", which is the safe outcome.
+//! The optional trusted-config readers return `None` when they cannot resolve
+//! the default branch or read its config. Callers that select commands then
+//! use their built-in defaults. The final merge check uses a reader that
+//! distinguishes an absent file from a failed read.
 //!
 //! The trust anchor is `origin/<default>` (the human-reviewed remote tip),
 //! when available. The committed local default is the bootstrap fallback for
@@ -183,6 +182,64 @@ pub(crate) fn findings_default_branch_sha(project_root: &Path) -> anyhow::Result
     Ok(None)
 }
 
+/// Pin a default branch for the final merge and live promotion checks.
+// trace:TASK-HOME-2161 | ai:codex
+pub(crate) fn merge_default_branch_sha(project_root: &Path) -> Result<Option<String>, String> {
+    if let Some(target) = origin_head_ref(project_root) {
+        return match exact_commit(project_root, &target) {
+            Some(sha) => Ok(Some(sha)),
+            None if ref_is_absent(project_root, &target) => Ok(None),
+            None => Err(format!(
+                "could not resolve origin/HEAD target {target} to a commit"
+            )),
+        };
+    }
+    for reference in CONVENTIONAL_DEFAULT_REFS {
+        if let Some(sha) = exact_commit(project_root, reference) {
+            return Ok(Some(sha));
+        }
+        if !ref_is_absent(project_root, reference) {
+            return Err(format!("could not resolve {reference} to a commit"));
+        }
+    }
+    // An unusable origin/HEAD can hide a default branch with another name.
+    let origin_head = "refs/remotes/origin/HEAD";
+    if !ref_is_absent(project_root, origin_head) {
+        return Err(format!("{origin_head} names no usable default branch"));
+    }
+    Ok(None)
+}
+
+/// A broken ref (reported on stderr) or a failed Git call is no proof of absence.
+/// Tracing is off: `0` also overrides `trace2.*` in the user's Git config.
+fn ref_is_absent(project_root: &Path, reference: &str) -> bool {
+    let run = |args: &[&str]| {
+        let mut cmd = Command::new("git");
+        cmd.arg("-C").arg(project_root).args(args).arg(reference);
+        cmd.envs(GIT_TRACES.map(|key| (key, "0")));
+        scoped_output(cmd).filter(|out| out.stderr.is_empty())
+    };
+    // The pattern also lists branches below the name, such as `trunk/next`.
+    run(&["for-each-ref", "--format=%(refname)"]).is_some_and(|out| {
+        out.status.success()
+            && !out
+                .stdout
+                .split(|b| *b == b'\n')
+                .any(|name| name == reference.as_bytes())
+    }) && run(&["symbolic-ref", "--quiet"]).is_some_and(|out| out.status.code() == Some(1))
+}
+
+/// Every trace that Git can write to stderr while it reads refs.
+pub(crate) const GIT_TRACES: [&str; 7] = [
+    "GIT_TRACE",
+    "GIT_TRACE_PERFORMANCE",
+    "GIT_TRACE_REFS",
+    "GIT_TRACE_SETUP",
+    "GIT_TRACE2",
+    "GIT_TRACE2_EVENT",
+    "GIT_TRACE2_PERF",
+];
+
 // Unlike the display probe, an unexpected Git exit cannot mean "absent".
 fn findings_symref(project_root: &Path, reference: &str) -> anyhow::Result<Option<String>> {
     use anyhow::Context;
@@ -252,6 +309,49 @@ pub(crate) fn read_config_at_sha(project_root: &Path, sha: &str) -> Option<Strin
         Some(String::from_utf8_lossy(&out.stdout).to_string())
     } else {
         None
+    }
+}
+
+/// Read a pinned config, distinguishing a proven absence from a failed read.
+// trace:TASK-HOME-2159 | ai:codex
+pub(crate) fn read_config_at_sha_for_merge(
+    project_root: &Path,
+    sha: &str,
+) -> Result<Option<String>, String> {
+    let git = |args: &[&str]| {
+        let mut cmd = Command::new("git");
+        cmd.arg("-C").arg(project_root).args(args);
+        let out = crate::forge_lookup::deadline_output(cmd, Command::output)
+            .map_err(|e| format!("git {} could not run: {e}", args[0]))?;
+        if out.status.success() {
+            Ok(out.stdout)
+        } else {
+            Err(format!(
+                "git {} failed ({}): {}",
+                args[0],
+                out.status,
+                String::from_utf8_lossy(&out.stderr).trim()
+            ))
+        }
+    };
+    let why = match git(&["show", &format!("{sha}:{CONFIG_RELPATH}")]) {
+        Ok(body) => return Ok(Some(String::from_utf8_lossy(&body).into_owned())),
+        Err(why) => why,
+    };
+    // Match git show's repository-root path even when invoked in a subfolder.
+    match git(&[
+        "ls-tree",
+        "--full-tree",
+        "--name-only",
+        sha,
+        "--",
+        CONFIG_RELPATH,
+    ]) {
+        Ok(names) if names.is_empty() => Ok(None),
+        Ok(_) => Err(why),
+        Err(probe) => Err(format!(
+            "{why}\nCould not establish config presence: {probe}"
+        )),
     }
 }
 
@@ -434,5 +534,35 @@ mod tests {
         r.git(&["update-ref", "refs/remotes/origin/main", head.trim()]);
         // File absent at the trusted SHA → None, not a panic or branch read.
         assert!(read_trusted_config_toml(r.path()).is_none());
+    }
+}
+
+#[cfg(test)]
+pub(crate) fn task_2161_commit_policy(repo: &Path, body: &str) -> impl Fn() {
+    crate::test_git::commit_fixture(repo);
+    let dir = repo.to_owned();
+    let git = move |args: &[&str]| {
+        crate::test_git::git_command()
+            .current_dir(&dir)
+            .args(["-c", "user.name=T", "-c", "user.email=t@example.com"])
+            .args(args)
+            .output()
+            .unwrap()
+    };
+    std::fs::create_dir_all(repo.join(".aida")).unwrap();
+    std::fs::write(repo.join(CONFIG_RELPATH), body).unwrap();
+    for args in [&["add", CONFIG_RELPATH][..], &["commit", "-qm", "policy"]] {
+        let out = git(args);
+        assert!(out.status.success(), "{out:?}");
+    }
+    let out = git(&["rev-parse", "HEAD:.aida/config.toml"]);
+    assert!(out.status.success(), "{out:?}");
+    let hash = String::from_utf8(out.stdout).unwrap();
+    let hash = hash.trim().to_owned();
+    let object = repo.join(".git/objects").join(&hash[..2]).join(&hash[2..]);
+    move || {
+        assert!(git(&["cat-file", "-e", &hash]).status.success());
+        std::fs::remove_file(&object).unwrap();
+        assert!(!git(&["cat-file", "-e", &hash]).status.success());
     }
 }

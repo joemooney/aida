@@ -571,6 +571,18 @@ pub(crate) fn load(root: &Path) -> LandingPolicy {
     from_body(crate::trusted_config::read_trusted_config_toml_local(root).as_deref())
 }
 
+/// Final merge and live promotion require a readable policy or proven absence.
+// trace:TASK-HOME-2159 trace:TASK-HOME-2161 | ai:codex
+pub(crate) fn load_for_merge(root: &Path) -> Result<LandingPolicy, String> {
+    use crate::trusted_config;
+
+    let Some(sha) = trusted_config::merge_default_branch_sha(root)? else {
+        return Ok(LandingPolicy::default());
+    };
+    let body = trusted_config::read_config_at_sha_for_merge(root, &sha)?;
+    Ok(from_body(body.as_deref()))
+}
+
 /// The policy of a trusted config body (`None`: no config, the defaults).
 // trace:STORY-2897 | ai:claude
 pub(crate) fn from_body(body: Option<&str>) -> LandingPolicy {
@@ -579,7 +591,7 @@ pub(crate) fn from_body(body: Option<&str>) -> LandingPolicy {
         Some(Ok(value)) => LandingPolicy::from_config(Some(&value)),
         Some(Err(e)) => LandingPolicy {
             warnings: vec![format!(
-                "the default branch's .aida/config.toml does not parse ({e}); landing uses its defaults"
+                "the default branch's .aida/config.toml does not parse ({e}). The project's merge settings are not in force. Landing uses its defaults."
             )],
             ..LandingPolicy::default()
         },
@@ -599,10 +611,14 @@ pub(crate) fn load_checked(root: &Path) -> Result<LandingPolicy, String> {
     load_checked_at(root, &sha)
 }
 
+// trace:TASK-4347 | ai:codex
 pub(crate) fn load_checked_at(root: &Path, sha: &str) -> Result<LandingPolicy, String> {
     let git = |args: &[&str]| {
         let mut cmd = std::process::Command::new("git");
-        cmd.arg("-C").arg(root).args(args);
+        cmd.arg("-C")
+            .arg(root)
+            .args(args)
+            .env("GIT_NO_REPLACE_OBJECTS", "1");
         crate::forge_lookup::deadline_output(cmd, std::process::Command::output)
             .map_err(|e| format!("git could not run: {e}"))
     };
@@ -697,6 +713,63 @@ mod story2897_landing_policy_tests {
 
     fn parse(body: &str) -> LandingPolicy {
         LandingPolicy::from_config(Some(&body.parse::<toml::Value>().unwrap()))
+    }
+
+    #[test]
+    fn landing_policy_ignores_git_replacements() {
+        use crate::test_env::{run_path_isolated_test, EnvVarsGuard};
+
+        if run_path_isolated_test() {
+            return;
+        }
+        let _env = EnvVarsGuard::apply(&[("GIT_NO_REPLACE_OBJECTS", None)]);
+        let dir = tempfile::tempdir().unwrap();
+        let root = dir.path();
+        let git = |args: &[&str]| {
+            let out = crate::test_git::git_command()
+                .current_dir(root)
+                .args(args)
+                .output()
+                .unwrap();
+            assert!(out.status.success(), "git {args:?}: {out:?}");
+            String::from_utf8(out.stdout).unwrap().trim().to_owned()
+        };
+        git(&["init", "--quiet"]);
+        git(&["config", "user.name", "Landing Test"]);
+        git(&["config", "user.email", "landing@example.com"]);
+        git(&["config", "commit.gpgsign", "false"]);
+        git(&["commit", "--allow-empty", "-qm", "without config"]);
+        let empty = git(&["rev-parse", "HEAD"]);
+        let path = ".aida/config.toml";
+        std::fs::create_dir(root.join(".aida")).unwrap();
+        let commit_config = |body| {
+            std::fs::write(root.join(path), body).unwrap();
+            git(&["add", "-f", path]);
+            git(&["commit", "-qm", "config"]);
+            git(&["rev-parse", "HEAD"])
+        };
+        let default = commit_config("[landing]\n");
+        let identical = commit_config("[landing]\ntrain_ci = 'skip-identical'\n");
+        let replacement_body = "[landing]\ntrain_ci = 'skip-disjoint'";
+        let disjoint = commit_config(replacement_body);
+        let spec = |sha: &str| format!("{sha}:{path}");
+        let original_blob = git(&["rev-parse", &spec(&default)]);
+        let disjoint_blob = git(&["rev-parse", &spec(&disjoint)]);
+        for (original, replacement) in [(&original_blob, &disjoint_blob), (&default, &disjoint)] {
+            git(&["replace", original, replacement]);
+            assert_eq!(git(&["show", &spec(&default)]), replacement_body);
+            assert_eq!(
+                load_checked_at(root, &default).unwrap().train_ci,
+                TrainCi::Always
+            );
+            git(&["replace", "-d", original]);
+        }
+        git(&["replace", &identical, &empty]);
+        assert!(git(&["ls-tree", "--name-only", &identical, "--", path]).is_empty());
+        assert_eq!(
+            load_checked_at(root, &identical).unwrap().train_ci,
+            TrainCi::SkipIdentical
+        );
     }
 
     #[test]

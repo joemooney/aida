@@ -279,6 +279,7 @@ struct StateSnapshot {
     #[serde(skip_serializing_if = "Option::is_none")]
     active_scope: Option<String>,
     sarif_path: String,
+    dismiss_gate: String,
     #[serde(skip_serializing_if = "Option::is_none")]
     feedback_path: Option<String>,
     active_sarif_index: usize,
@@ -443,7 +444,30 @@ pub(crate) struct WorkbenchState {
     findings: Vec<UiFinding>,
     feedback_events: Vec<FeedbackEvent>,
     active_work_items: Vec<crate::review_work_items::WorkItem>,
+    dismiss_gate: String,
     token: String,
+}
+
+// Normalize the server-held dismiss rationale severity gate (`medium` | `high` | `off`).
+// trace:STORY-b6b1278890774ef993d2ebc327862470-936 | ai:antigravity
+fn normalize_dismiss_gate(raw: &str) -> Option<&'static str> {
+    match raw.trim().to_ascii_lowercase().as_str() {
+        "medium" => Some("medium"),
+        "high" => Some("high"),
+        "off" => Some("off"),
+        _ => None,
+    }
+}
+
+// True when dismissing a finding of `severity` requires a non-empty rationale under `gate`.
+// trace:STORY-b6b1278890774ef993d2ebc327862470-936 | ai:antigravity
+fn severity_requires_dismiss_rationale(gate: &str, severity: &str) -> bool {
+    let sev = severity.trim().to_ascii_lowercase();
+    match gate {
+        "off" => false,
+        "high" => matches!(sev.as_str(), "high" | "critical"),
+        _ => matches!(sev.as_str(), "medium" | "high" | "critical"),
+    }
 }
 
 fn default_true() -> bool {
@@ -456,6 +480,8 @@ struct PrCommentPreviewRequest {
     include_waivers: bool,
     #[serde(default)]
     include_dismissed: bool,
+    #[serde(default)]
+    include_outdated_line_comments: bool,
     #[serde(default)]
     finding_ids: Option<Vec<usize>>,
 }
@@ -478,6 +504,8 @@ struct PrCommentPreviewResponse {
     truncated: bool,
     finding_count: usize,
     waiver_count: usize,
+    line_comment_count: usize,
+    outdated_line_comment_count: usize,
     finding_options: Vec<PrCommentFindingOption>,
 }
 
@@ -1216,6 +1244,7 @@ impl WorkbenchState {
             findings,
             feedback_events,
             active_work_items: Vec::new(),
+            dismiss_gate: "medium".to_string(),
             token: generate_session_token()?,
         };
         state.filter_related_locations_for_scope();
@@ -2460,6 +2489,7 @@ impl WorkbenchState {
             has_active_review: self.has_active_review,
             active_scope: self.active_scope.clone(),
             sarif_path: self.sarif_path_display.clone(),
+            dismiss_gate: self.dismiss_gate.clone(),
             feedback_path: Some(feedback_rel.display().to_string()),
             active_sarif_index: self.active_sarif_index,
             discovered_sarifs: self.discovered_sarifs.clone(),
@@ -2992,25 +3022,41 @@ impl WorkbenchState {
         Ok(shifted)
     }
 
-    fn dismiss(&mut self, id: usize, reason: String) -> Result<()> {
+    fn dismiss(
+        &mut self,
+        id: usize,
+        reason: String,
+    ) -> std::result::Result<(), (&'static str, String)> {
         let f = self
             .findings
             .iter_mut()
             .find(|f| f.id == id)
-            .context("finding not found")?;
-        anyhow::ensure!(
-            f.status != "applied",
-            "undo applied fix before dismissing finding #{id}"
-        );
+            .ok_or(("422 Unprocessable Entity", "finding not found".to_string()))?;
+        if f.status == "applied" {
+            return Err((
+                "422 Unprocessable Entity",
+                format!("undo applied fix before dismissing finding #{id}"),
+            ));
+        }
         let clean = reason.trim();
+        if clean.is_empty() && severity_requires_dismiss_rationale(&self.dismiss_gate, &f.severity)
+        {
+            return Err((
+                "400 Bad Request",
+                format!(
+                    "a non-empty rationale is required to dismiss {} findings (current dismiss gate: {})",
+                    f.severity, self.dismiss_gate
+                ),
+            ));
+        }
         f.status = "dismissed".to_string();
         f.dismiss_reason = Some(if clean.is_empty() {
             "Dismissed in AIDA Review Workbench".to_string()
         } else {
             clean.to_string()
         });
-        self.auto_save_sarif_if_configured()?;
-        Ok(())
+        self.auto_save_sarif_if_configured()
+            .map_err(|e| ("422 Unprocessable Entity", format!("{e:#}")))
     }
 
     fn reopen(&mut self, id: usize) -> Result<()> {
@@ -3036,6 +3082,10 @@ impl WorkbenchState {
         let raw = self
             .sarif_doc
             .pointer("/runs/0/properties/aidaTelemetry/agent")
+            .or_else(|| {
+                self.sarif_doc
+                    .pointer("/runs/0/properties/aidaTelemetry/finder_agent")
+            })
             .and_then(|v| v.as_str())?;
         review_vendor_ext(raw)
             .ok()
@@ -3359,6 +3409,50 @@ impl WorkbenchState {
             pieces.push((wblock, 0));
         }
 
+        // Local line comments for the active report, honoring exclusions and outdated toggle.
+        // trace:STORY-b6b1278890774ef993d2ebc327862470-924 | ai:antigravity
+        #[cfg(test)]
+        if let Some((tx, rx)) = TEST_PREVIEW_HOLD.lock().ok().and_then(|mut g| g.take()) {
+            let _ = tx.send(());
+            let _ = rx.recv();
+        }
+        let lc_all = self.project_line_comments().comments;
+        let outdated_line_comment_count = lc_all.iter().filter(|c| c.outdated).count();
+        let chosen_lc: Vec<_> = lc_all
+            .into_iter()
+            .filter(|c| !c.outdated || req.include_outdated_line_comments)
+            .collect();
+        if !chosen_lc.is_empty() {
+            pieces.push(("\n### Line Comments\n\n".to_string(), 0));
+            for c in &chosen_lc {
+                let loc = code_span(&format!(
+                    "{}line {}",
+                    if c.side == "old" { "base " } else { "" },
+                    c.line
+                ));
+                let tag = if c.outdated {
+                    format!(
+                        " ({})",
+                        code_span(&format!(
+                            "outdated: {}",
+                            c.outdated_reason.as_deref().unwrap_or("outdated")
+                        ))
+                    )
+                } else {
+                    String::new()
+                };
+                pieces.push((
+                    format!(
+                        "- {} in {} ({loc}){tag}\n{}",
+                        code_span(&c.author),
+                        code_span(&c.path),
+                        fenced(c.body.trim())
+                    ),
+                    0,
+                ));
+            }
+        }
+
         let total_len: usize = pieces.iter().map(|(s, _)| s.len()).sum();
         let (markdown, truncated) = if total_len <= COMMENT_CAP {
             (
@@ -3401,6 +3495,8 @@ impl WorkbenchState {
             truncated,
             finding_count: chosen.len(),
             waiver_count: waived_items.len(),
+            line_comment_count: chosen_lc.len(),
+            outdated_line_comment_count,
             finding_options,
             markdown,
         }
@@ -4310,6 +4406,16 @@ fn serve_workbench_concurrent(
                             );
                             return;
                         };
+                        if req.method == "POST" && req.path == "/api/pr-comment-preview" {
+                            drop(guard);
+                            handle_pr_comment_preview_unlocked(
+                                &mut stream,
+                                bound_port,
+                                &req,
+                                shared,
+                            );
+                            return;
+                        }
                         // Explorer diffs and dedicated line-comment I/O run on a cloned
                         // state after dropping the mutex so no other request stalls.
                         // trace:STORY-3559 STORY-b6b1278890774ef993d2ebc327862470-924 | ai:antigravity
@@ -4689,6 +4795,64 @@ fn try_handle_unlocked_hub_request(
         _ => return false,
     }
     true
+}
+
+// Build PR comment preview outside the HTTP mutex; reject if the active report changed.
+// trace:STORY-b6b1278890774ef993d2ebc327862470-924 | ai:antigravity
+fn handle_pr_comment_preview_unlocked(
+    stream: &mut TcpStream,
+    port: u16,
+    req: &ParsedHttpRequest,
+    shared: &std::sync::Mutex<&mut WorkbenchState>,
+) {
+    let err = |s: &mut TcpStream, st, msg| send_error_json(s, st, msg);
+    if !host_is_valid(&req.headers, port) {
+        return err(stream, "403 Forbidden", "Host header must match loopback");
+    }
+    let (copy, id0, parsed) = {
+        let Ok(g) = shared.lock() else {
+            return err(stream, "500 Internal Server Error", "state lock poisoned");
+        };
+        let q = req
+            .query
+            .as_deref()
+            .and_then(|q| extract_query_param(q, "report"));
+        if !request_is_authenticated(req, &g.token) {
+            return err(stream, "401 Unauthorized", "missing or invalid token");
+        }
+        if !origin_is_valid_for_post(&req.headers, port) {
+            return err(stream, "403 Forbidden", "Origin header refused");
+        }
+        if q.is_some_and(|r| aida_core::git_ops::percent_decode(r) != g.sarif_path_display) {
+            return err(stream, "409 Conflict", "this report is no longer loaded");
+        }
+        let Ok(parsed) = (if req.body.is_empty() {
+            Ok(PrCommentPreviewRequest::default())
+        } else {
+            serde_json::from_slice(&req.body)
+        }) else {
+            return err(stream, "400 Bad Request", "invalid JSON");
+        };
+        let id = (
+            g.active_sarif_path.clone(),
+            g.sarif_path_display.clone(),
+            g.active_scope.clone(),
+        );
+        (WorkbenchState::clone(&g), id, parsed)
+    };
+    let preview = copy.build_pr_comment_preview(&parsed);
+    let Ok(g) = shared.lock() else {
+        return err(stream, "500 Internal Server Error", "state lock poisoned");
+    };
+    let id1 = (&g.active_sarif_path, &g.sarif_path_display, &g.active_scope);
+    if id1 != (&id0.0, &id0.1, &id0.2) {
+        let msg = "the active report changed while building the preview; open the preview again";
+        return err(stream, "409 Conflict", msg);
+    }
+    match serde_json::to_value(&preview) {
+        Ok(val) => send_json(stream, "200 OK", &val),
+        Err(e) => err(stream, "500 Internal Server Error", &e.to_string()),
+    }
 }
 
 fn handle_http_connection(stream: &mut TcpStream, bound_port: u16, state: &mut WorkbenchState) {
@@ -5240,6 +5404,33 @@ fn handle_parsed_request(
                 Err(e) => send_error_json(stream, "422 Unprocessable Entity", &format!("{e:#}")),
             }
         }
+        ("POST", "/api/dismiss-gate") => {
+            #[derive(Deserialize)]
+            struct Req {
+                gate: String,
+            }
+            let parsed: Req = match serde_json::from_slice(&req.body) {
+                Ok(v) => v,
+                Err(e) => {
+                    send_error_json(stream, "400 Bad Request", &format!("invalid JSON: {e}"));
+                    return;
+                }
+            };
+            let Some(norm) = normalize_dismiss_gate(&parsed.gate) else {
+                send_error_json(
+                    stream,
+                    "400 Bad Request",
+                    "invalid dismiss gate: expected medium, high, or off",
+                );
+                return;
+            };
+            state.dismiss_gate = norm.to_string();
+            send_json(
+                stream,
+                "200 OK",
+                &serde_json::json!({ "dismiss_gate": state.dismiss_gate }),
+            );
+        }
         ("POST", "/api/dismiss") => {
             #[derive(Deserialize)]
             struct Req {
@@ -5260,7 +5451,7 @@ fn handle_parsed_request(
                     "200 OK",
                     &serde_json::json!({ "state": state.snapshot() }),
                 ),
-                Err(e) => send_error_json(stream, "422 Unprocessable Entity", &format!("{e:#}")),
+                Err((status, msg)) => send_error_json(stream, status, &msg),
             }
         }
         ("POST", "/api/reopen") => {
@@ -5494,6 +5685,12 @@ fn parse_hunk_header_starts(header: &str) -> Option<(usize, usize)> {
     let new_start = new_part.split(',').next()?.parse::<usize>().ok()?;
     Some((old_start, new_start))
 }
+
+#[cfg(test)]
+type PreviewHoldPair = (std::sync::mpsc::Sender<()>, std::sync::mpsc::Receiver<()>);
+
+#[cfg(test)]
+static TEST_PREVIEW_HOLD: std::sync::Mutex<Option<PreviewHoldPair>> = std::sync::Mutex::new(None);
 
 #[cfg(test)]
 mod tests {
@@ -7703,6 +7900,42 @@ pub fn discount(price: u64, off: u64) -> u64 {
             std::ffi::OsString::from("/usr/bin/true"),
         )];
         assert!(st.resolve_ui_runner_agent(&custom_env).unwrap().is_none());
+
+        // 5. Producer-to-consumer check for standard SARIF (`agent`) and telemetry archive (`finder_agent`).
+        let mut std_doc =
+            aida_core::review_engine::findings_to_sarif_json_with_telemetry(&[], &[], None);
+        crate::review_prepare::attach_standard_sarif_telemetry(
+            &mut std_doc,
+            Some("h1"),
+            Some("b1"),
+            Some("codex"),
+        );
+        st.sarif_doc = std_doc;
+        assert_eq!(
+            st.resolve_ui_runner_agent(&empty_env)
+                .unwrap()
+                .map(|v| v.program),
+            Some("codex")
+        );
+        let tel: aida_core::review_engine::ReviewTelemetryRecord = serde_json::from_value(serde_json::json!({
+            "review_id": "r1", "timestamp": "2026-12-08T00:00:00Z", "ab_arm": "a", "mode": "range",
+            "inventory_sha256": "01234567", "finder_agent": "codex", "reviewable_files": 0, "excluded_files": 0,
+            "batch_count": 0, "total_added_lines": 0, "total_removed_lines": 0, "prepare_elapsed_ms": 0,
+            "finder_elapsed_ms": 0, "challenger_elapsed_ms": 0, "verify_elapsed_ms": 0, "total_elapsed_ms": 0,
+            "finder_prompt_bytes": 0, "finder_response_bytes": 0, "challenger_prompt_bytes": 0, "challenger_response_bytes": 0,
+            "estimated_input_tokens": 0, "estimated_output_tokens": 0, "estimated_cost_usd": 0.0,
+            "pass1_candidate_findings": 0, "confirmed_findings": 0, "dismissed_findings": 0,
+            "false_positive_suppression_pct": 0, "critical_count": 0, "high_count": 0, "medium_count": 0, "low_count": 0,
+            "exact_anchor_count": 0, "shifted_anchor_count": 0, "unanchored_count": 0, "exact_anchor_rate_pct": 0, "gate_failed": false
+        })).unwrap();
+        st.sarif_doc =
+            aida_core::review_engine::findings_to_sarif_json_with_telemetry(&[], &[], Some(&tel));
+        assert_eq!(
+            st.resolve_ui_runner_agent(&empty_env)
+                .unwrap()
+                .map(|v| v.program),
+            Some("codex")
+        );
     }
 
     // trace:STORY-b6b1278890774ef993d2ebc327862470-924 | ai:antigravity
@@ -7899,6 +8132,61 @@ pub fn discount(price: u64, off: u64) -> u64 {
         st_sw.select_sarif(0).unwrap();
         assert_eq!(bodies(&st_sw), vec!["ROOT-A", "ROOT-B"]);
 
+        // 4b. PR comment preview: sanitized line comments, exclusions, outdated, unlocked + switch recheck.
+        let r1 = lc(
+            "p1",
+            "src/a.rs",
+            "hostile ```\n@org-admins <img src=x>",
+            &head_r,
+        );
+        let r2 = lc("p2", "src/a.rs", "old note", &"0".repeat(40));
+        let r3 = lc("p3", "src/sec.rs", "SECRET-LEAK", &head_r);
+        wr(
+            "run.sarif.line-comments.jsonl",
+            &format!("{r1}\n{r2}\n{r3}\n"),
+        );
+        let p0 = st_sw.build_pr_comment_preview(&PrCommentPreviewRequest::default());
+        let c0 = (p0.line_comment_count, p0.outdated_line_comment_count);
+        assert!(c0 == (1, 1) && p0.markdown.contains("### Line Comments"));
+        assert!(p0.markdown.contains("  ````text\n") && !p0.markdown.contains("old note"));
+        assert!(!p0.markdown.contains("SECRET-LEAK"));
+        let mut req1 = PrCommentPreviewRequest::default();
+        req1.include_outdated_line_comments = true;
+        let p1 = st_sw.build_pr_comment_preview(&req1);
+        assert!(p1.line_comment_count == 2 && p1.markdown.contains("outdated:"));
+        let (tok, listener) = (
+            st_sw.token.clone(),
+            TcpListener::bind("127.0.0.1:0").unwrap(),
+        );
+        let addr = listener.local_addr().unwrap();
+        let port = addr.port();
+        let mut st_srv = st_sw;
+        let srv_th = std::thread::spawn(move || {
+            serve_workbench_concurrent(&listener, port, &mut st_srv, Some(4))
+        });
+        let mk = |m: &str, p: &str, b: &str| {
+            format!("{m} {p} HTTP/1.1\r\nHost: 127.0.0.1:{port}\r\nX-Aida-Token: {tok}\r\nContent-Length: {}\r\n\r\n{b}", b.len())
+        };
+        let (en_tx, en_rx) = std::sync::mpsc::channel();
+        let (rel_tx, rel_rx) = std::sync::mpsc::channel();
+        *TEST_PREVIEW_HOLD.lock().unwrap() = Some((en_tx, rel_rx));
+        let pv_hdr = mk("POST", "/api/pr-comment-preview", "{}");
+        let pv_th = std::thread::spawn(move || http_roundtrip(addr, &pv_hdr));
+        en_rx.recv_timeout(Duration::from_secs(5)).unwrap();
+        assert_eq!(http_roundtrip(addr, &mk("GET", "/api/state", "")).0, 200);
+        let sw_hdr = mk("POST", "/api/hub/open-scope", r#"{"scope":"pr-1"}"#);
+        assert_eq!(http_roundtrip(addr, &sw_hdr).0, 200);
+        rel_tx.send(()).unwrap();
+        let (pv_st, _, pv_b) = pv_th.join().unwrap();
+        assert!(
+            pv_st == 409 && pv_b.contains("open the preview again"),
+            "{pv_st} {pv_b}"
+        );
+        assert!(!pv_b.contains("markdown") && !pv_b.contains("hostile"));
+        let (re_st, _, re_b) = http_roundtrip(addr, &mk("POST", "/api/pr-comment-preview", "{}"));
+        assert!(re_st == 200 && re_b.contains("SYNC-NOTE") && !re_b.contains("hostile"));
+        srv_th.join().unwrap();
+
         // 5. Unresolvable parent falls back to active_sarif_path; zero-SARIF Home Base reads & saves.
         let miss = PathBuf::from("no-such-dir/run.sarif");
         assert_eq!(resolve_line_comments_sarif_path(&repo, &repo, &miss), miss);
@@ -7923,5 +8211,97 @@ pub fn discount(price: u64, off: u64) -> u64 {
             fb_p.as_deref(),
             Some(".aida/reviews/home.sarif.feedback.jsonl")
         );
+    }
+
+    // trace:STORY-b6b1278890774ef993d2ebc327862470-936 | ai:antigravity
+    #[test]
+    fn story_home936_pra_server_dismiss_gate_enforces_rationale_without_length_cap() {
+        let tmp = tempfile::tempdir().unwrap();
+        let repo = tmp.path().join("repo");
+        std::fs::create_dir_all(repo.join(".aida/reviews")).unwrap();
+        let g = |a: &[&str]| {
+            let o = std::process::Command::new("git")
+                .current_dir(&repo)
+                .args(a)
+                .output()
+                .unwrap();
+            assert!(o.status.success(), "{a:?}");
+        };
+        g(&["init", "-b", "main", "-q"]);
+        std::fs::write(repo.join("a.rs"), "fn f() {}\n").unwrap();
+        g(&["add", "-A"]);
+        crate::test_git::commit_fixture(&repo);
+        let mk_res = |id: &str, sev: &str| {
+            serde_json::json!({
+                "ruleId": id, "level": "warning", "message": { "text": id },
+                "properties": { "severity": sev, "category": "bug" },
+                "locations": [{ "physicalLocation": { "artifactLocation": { "uri": "a.rs" }, "region": { "startLine": 1 } } }]
+            })
+        };
+        let sarif = repo.join(".aida/reviews/run.sarif");
+        std::fs::write(
+            &sarif,
+            serde_json::json!({
+                "version": "2.1.0",
+                "runs": [{ "results": [
+                    mk_res("r0", "critical"),
+                    mk_res("r1", "high"),
+                    mk_res("r2", "medium"),
+                    mk_res("r3", "low")
+                ] }]
+            })
+            .to_string(),
+        )
+        .unwrap();
+        let _guard = crate::test_env::AmbientGuard::hermetic_and(&repo, None, &[]);
+        let mut st = WorkbenchState::load(&ReviewUiArgs {
+            sarif: Some(sarif),
+            ..Default::default()
+        })
+        .unwrap();
+        assert_eq!(st.snapshot().dismiss_gate, "medium");
+        let tok = st.token.clone();
+        let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+        let addr = listener.local_addr().unwrap();
+        let port = addr.port();
+        let srv = std::thread::spawn(move || {
+            serve_workbench_concurrent(&listener, port, &mut st, Some(15))
+        });
+        let req = |m: &str, p: &str, b: &str| {
+            let hdr = format!("{m} {p} HTTP/1.1\r\nHost: 127.0.0.1:{port}\r\nX-Aida-Token: {tok}\r\nContent-Length: {}\r\n\r\n{b}", b.len());
+            http_roundtrip(addr, &hdr)
+        };
+        let post = |p: &str, b: &str| req("POST", p, b);
+        // Default gate = medium: blank/whitespace refused (400) for critical, high & medium, even if body asks gate="off"; low allowed.
+        assert_eq!(post("/api/dismiss", r#"{"id":1,"reason":""}"#).0, 400);
+        assert_eq!(
+            post("/api/dismiss", r#"{"id":2,"reason":"   ","gate":"off"}"#).0,
+            400
+        );
+        assert_eq!(post("/api/dismiss", r#"{"id":3,"reason":""}"#).0, 400);
+        assert_eq!(post("/api/dismiss", r#"{"id":4,"reason":""}"#).0, 200);
+        // Any non-empty length accepted (no artificial length cap).
+        let long_body = serde_json::json!({ "id": 2, "reason": "x".repeat(5000) }).to_string();
+        assert_eq!(post("/api/dismiss", &long_body).0, 200);
+        // Invalid gate returns 400 and leaves "medium" in force.
+        assert_eq!(post("/api/dismiss-gate", r#"{"gate":"bogus"}"#).0, 400);
+        let (st_code, _, st_body) = req("GET", "/api/state", "");
+        assert!(st_code == 200 && st_body.contains(r#""dismiss_gate":"medium""#));
+        assert_eq!(post("/api/dismiss", r#"{"id":3,"reason":""}"#).0, 400);
+        // Switch server gate to "high": blank medium succeeds; blank critical & high still 400.
+        let (hg_code, _, hg_body) = post("/api/dismiss-gate", r#"{"gate":"high"}"#);
+        assert!(
+            hg_code == 200
+                && hg_body.contains(r#""dismiss_gate":"high""#)
+                && !hg_body.contains(r#""findings""#)
+        );
+        assert_eq!(post("/api/dismiss", r#"{"id":3,"reason":""}"#).0, 200);
+        assert_eq!(post("/api/dismiss", r#"{"id":1,"reason":"  "}"#).0, 400);
+        assert_eq!(post("/api/dismiss", r#"{"id":2,"reason":"  "}"#).0, 400);
+        // Switch server gate to "off": blank critical & high now succeed.
+        assert_eq!(post("/api/dismiss-gate", r#"{"gate":"off"}"#).0, 200);
+        assert_eq!(post("/api/dismiss", r#"{"id":1,"reason":""}"#).0, 200);
+        assert_eq!(post("/api/dismiss", r#"{"id":2,"reason":""}"#).0, 200);
+        srv.join().unwrap();
     }
 }

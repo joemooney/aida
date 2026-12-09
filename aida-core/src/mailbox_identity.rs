@@ -578,8 +578,8 @@ pub fn handle_spelling_rejection(name: &str) -> Option<String> {
     None
 }
 
-/// The handle spelling registry rows are allocated under.
-fn valid_handle(name: &str) -> bool {
+/// Whether a recorded name has a valid handle spelling for inbox binding.
+pub fn valid_handle(name: &str) -> bool {
     handle_spelling_rejection(name).is_none()
 }
 
@@ -628,6 +628,34 @@ fn is_self_or_ancestor(row: &RegistryRow) -> bool {
         chain.iter().map(|p| p.identity.pid),
         |_, _| capture_ancestor_identity(row).is_some(),
     )
+}
+
+// trace:BUG-2839 | ai:codex
+pub fn verified_sender_session(
+    path: &Path,
+    (pid, vendor): (u32, &str),
+    handle: &str,
+    env: &IdentityEnv,
+) -> Option<String> {
+    use sha2::{Digest, Sha256};
+    let row: RegistryRow = toml::from_str(&read_bounded_regular(path)?).ok()?;
+    if path.file_stem()?.to_str()? != row.id
+        || row.ended_at.is_some()
+        || row.pid != pid
+        || row.agent_type != vendor
+        || row.name.as_deref() != Some(handle)
+        || !is_self_or_ancestor(&row)
+    {
+        return None;
+    }
+    let sid = [row.claude_session_id, row.native_session_id]
+        .into_iter()
+        .flatten()
+        .find(|sid| !sid.trim().is_empty())
+        .filter(|sid| env.owns_session(vendor, sid))?;
+    let (id, namespace, start) = (row.id, row.pid_namespace, row.pid_start?);
+    let digest = Sha256::digest(format!("registry:{id}:{namespace:?}:{start}:{sid}"));
+    Some(format!("session:{digest:x}"))
 }
 
 // Positively capture only a self/ancestor selected by the local process chain.

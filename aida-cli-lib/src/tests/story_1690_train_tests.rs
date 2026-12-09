@@ -7578,3 +7578,19 @@ fn bug_2834_train_rebuilds_then_retires_after_riders_merge() {
     assert_eq!(forge.retired[0].0, 901);
     assert!(forge.retired[0].1.contains("already merged"));
 }
+
+#[test]
+fn bug_2900_train_lists_gitlinks_ignored_in_gitmodules() {
+    use crate::test_git::submodule;
+
+    let temp = submodule::repo();
+    let repo = temp.path();
+    let path = "aida-cli-lib/src/gate/vendor";
+    submodule::stage(repo, path, "HEAD");
+    let head = submodule::commit(repo, "add gitlink");
+    submodule::hide(repo, path, "gitmodules");
+    assert_eq!(
+        super::regen::touched_paths(repo, "HEAD^", &head).unwrap(),
+        vec![path]
+    );
+}

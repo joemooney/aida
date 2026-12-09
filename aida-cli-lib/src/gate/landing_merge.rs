@@ -137,6 +137,7 @@ pub(crate) struct Attempt<'a> {
     pub(crate) entry: &'a Entry,
     pub(crate) change: &'a ChangeRef,
     pub(crate) admitted_base: String,
+    pub(crate) sent: std::cell::Cell<bool>,
     pub(crate) spec_ids: &'a [String],
     pub(crate) opts: &'a MergeOptions,
     pub(crate) train_pins: crate::gate::merge_claim::TrainPins<'a>,
@@ -157,6 +158,7 @@ impl<'a> Attempt<'a> {
             entry,
             change,
             admitted_base,
+            sent: std::cell::Cell::new(false),
             spec_ids,
             opts,
             train_pins,
@@ -164,12 +166,24 @@ impl<'a> Attempt<'a> {
     }
 }
 
-// trace:TASK-HOME-2095 | ai:codex
-pub(crate) fn admit_base(root: &std::path::Path, forge: &dyn Forge, id: u64) -> String {
-    let metadata = forge
+// trace:TASK-HOME-2095 trace:TASK-4264 | ai:codex
+pub(crate) fn admit_base(
+    root: &std::path::Path,
+    forge: &dyn Forge,
+    id: u64,
+) -> Result<String, MergeError> {
+    if forge.kind() == crate::forge::ForgeKind::None {
+        return Ok(super::ci_freshness::target_branch(root, ""));
+    }
+    forge
         .change_metadata(id, &mut crate::network_retry::NoopSink)
-        .ok();
-    super::ci_freshness::target_branch(root, metadata.as_ref().map_or("", |m| m.base_ref.as_str()))
+        .and_then(|metadata| require_base(id, metadata.base_ref))
+        .map_err(|error| MergeError::Unavailable { error, sent: false })
+}
+
+fn require_base(id: u64, base: String) -> anyhow::Result<String> {
+    anyhow::ensure!(!base.trim().is_empty(), "change #{id} base was empty");
+    Ok(base)
 }
 
 pub(crate) fn land(
@@ -178,6 +192,7 @@ pub(crate) fn land(
     attempt: &Attempt<'_>,
     sink: &mut dyn crate::network_retry::RetrySink,
 ) -> Result<MergeResult, MergeError> {
+    attempt.sent.set(false);
     let Attempt {
         caller,
         change,
@@ -244,20 +259,17 @@ fn merge_with_base_read(
     };
     let mut refusal: Option<(ShipRefusal, String)> = None;
     let mut unavailable = false;
-    let mut sent = false;
     let merged = {
         let mut guard = || -> anyhow::Result<()> {
             unavailable = false;
             if let Some(reason) = crate::gate::merge_hold_core::read_hold(root, change.id) {
                 return Err(crate::forge::MergeHoldRefusal::new(change.id, &reason).into());
             }
-            let live_base = read_base().inspect_err(|_| unavailable = true)?;
-            if live_base.is_empty() || live_base != *admitted_base {
-                let why = if live_base.is_empty() {
-                    format!("PR-{} live base is unreadable/empty; refusing", change.id)
-                } else {
-                    format!("PR-{} was retargeted from {admitted_base} to {live_base} since admission; refusing", change.id)
-                };
+            let live_base = read_base()
+                .and_then(|base| require_base(change.id, base))
+                .inspect_err(|_| unavailable = true)?;
+            if live_base != *admitted_base {
+                let why = format!("PR-{} was retargeted from {admitted_base} to {live_base} since admission; refusing", change.id);
                 refusal = Some((ShipRefusal::Review, why.clone()));
                 anyhow::bail!("{why}");
             }
@@ -276,7 +288,7 @@ fn merge_with_base_read(
                 error
             })?;
             // The transport may send a request only after the entire guard succeeds.
-            sent = true;
+            attempt.sent.set(true);
             Ok(())
         };
         forge.merge_change_guarded(change, opts, sink, &mut guard)
@@ -284,7 +296,10 @@ fn merge_with_base_read(
     match (merged, refusal) {
         (Ok(result), _) => Ok(result),
         (Err(_), Some((kind, why))) => Err(MergeError::Refused(kind, why)),
-        (Err(error), None) if unavailable => Err(MergeError::Unavailable { error, sent }),
+        (Err(error), None) if unavailable => Err(MergeError::Unavailable {
+            error,
+            sent: attempt.sent.get(),
+        }),
         (Err(e), None) => Err(MergeError::Forge(e)),
     }
 }
@@ -419,7 +434,16 @@ pub(crate) fn review_gated_behind_base(
     // The change's paths: its own diff from the fork point.
     // `--no-renames`: a rename reports both its source and its destination,
     // so moving a protected file out of its prefix still touches it.
-    let pr_files = paths(&["diff", "--no-renames", "--name-only", "-z", &fork, &head])?;
+    // trace:BUG-2900 | ai:codex
+    let pr_files = paths(&[
+        "diff",
+        "--no-renames",
+        "--ignore-submodules=none",
+        "--name-only",
+        "-z",
+        &fork,
+        &head,
+    ])?;
     // Every path any base commit since the fork touched, per commit, so an
     // edit later reverted still counts (STORY-2903 ruling S2).
     let range = format!("{fork}..{tip}");
@@ -429,6 +453,7 @@ pub(crate) fn review_gated_behind_base(
         "log",
         "-m",
         "--no-renames",
+        "--ignore-submodules=none",
         "--name-only",
         "-z",
         "--format=",
@@ -663,7 +688,8 @@ fn has_origin(root: &std::path::Path) -> bool {
 /// after every wait: the effective `[landing]` policy is re-read (after the
 /// change's refs AND the trusted default branch are refreshed: a ship to a
 /// non-default base would otherwise read a stale default-branch policy) and
-/// must match the one this ship started under; the integrity-floor
+/// must match the one this ship started under. An unreadable policy refuses
+/// before the comparison. The integrity-floor
 /// authority is re-read (a deputy marker can expire while the ship waits)
 /// and decides both the advisor-merger rule and, when the policy opts into
 /// review-gated landing or the advisor merger, C2 (the session merging
@@ -671,6 +697,7 @@ fn has_origin(root: &std::path::Path) -> bool {
 /// that cannot be fetched is `BehindBase`; authority and policy are
 /// `Review`.
 // trace:STORY-2897 | ai:claude
+// trace:TASK-HOME-2159 | ai:codex
 pub(crate) fn recheck(
     project_root: &std::path::Path,
     change: &crate::forge::ChangeRef,
@@ -711,7 +738,18 @@ pub(crate) fn recheck(
             )
         })?;
     }
-    let policy = crate::landing_policy::load(project_root);
+    let policy = crate::landing_policy::load_for_merge(project_root).map_err(|why| {
+        (
+            ShipRefusal::Review,
+            format!(
+                "{subject} is not merged here: the landing policy on the default branch \
+                 could not be read ({why})"
+            ),
+        )
+    })?;
+    for warning in &policy.warnings {
+        eprintln!("  warning: {warning}");
+    }
     if let Some(why) = crate::landing_policy::policy_change_refusal(entry, &policy, &subject) {
         return Err((ShipRefusal::Review, why));
     }

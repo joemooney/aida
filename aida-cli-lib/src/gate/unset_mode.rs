@@ -389,7 +389,8 @@ pub(crate) fn show_label(
                 if !aida_core::object_store::valid_spec_id_format(id) {
                     return None;
                 }
-                let mut git = aida_core::git_ops::host_git_command(root);
+                // trace:BUG-2900 | ai:codex
+                let mut git = super::mandate_gates::gate_git_command(root);
                 git.args([
                     "for-each-ref",
                     "--format=%(refname) %(objectname)",
@@ -690,7 +691,8 @@ pub(crate) fn label_fields(label: &str) -> (&'static str, &'static str) {
 /// Raw tree modes expose gitlinks even when their names match the docs allow-list.
 // trace:STORY-3038.AC1 | ai:codex
 fn preview_paths(root: &Path, base: &str, head: &str) -> Option<Vec<String>> {
-    let mut cmd = aida_core::git_ops::host_git_command(root);
+    // trace:BUG-2900 | ai:codex
+    let mut cmd = super::mandate_gates::gate_git_command(root);
     cmd.args([
         "diff",
         "--raw",
@@ -729,10 +731,17 @@ pub(crate) fn changed_paths(root: &Path, base: &str, head: &str) -> Option<Vec<S
     if base.is_empty() || head.is_empty() || base.starts_with('-') || head.starts_with('-') {
         return None;
     }
-    let mut cmd = aida_core::git_ops::host_git_command(root);
-    cmd.args(["diff", "--name-only", "-z", "--no-renames"])
-        .arg(format!("{base}...{head}"))
-        .arg("--");
+    // trace:BUG-2900 | ai:codex
+    let mut cmd = super::mandate_gates::gate_git_command(root);
+    cmd.args([
+        "diff",
+        "--name-only",
+        "-z",
+        "--no-renames",
+        "--ignore-submodules=none",
+    ])
+    .arg(format!("{base}...{head}"))
+    .arg("--");
     // A scoped read deadline (`train --check --timeout`) bounds the read; one
     // it cut off reads as unknown paths, which withdraw the default.
     // trace:STORY-2884 trace:TASK-3792 | ai:claude

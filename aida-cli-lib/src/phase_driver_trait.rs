@@ -2799,11 +2799,33 @@ impl auto_complete::PhaseDriver for RealPhaseDriver {
                 "internal: PR number not resolved before the merge phase",
             )
         })?;
-        let lease_target = crate::gate::landing_merge::admit_base(
+        // MissingTool stops the drain before the forge read. trace:TASK-669 trace:BUG-1037
+        if !self.lifecycle_forge.cli_on_path() {
+            let cli = self.lifecycle_forge.cli_name();
+            let noun = self.lifecycle_forge.change_noun();
+            return Err(auto_complete::PhaseFailure::of(
+                auto_complete::FailureKind::MissingTool,
+                format!("`{cli}` is not on PATH — cannot merge the {noun}"),
+            ));
+        }
+        use crate::gate::landing_merge::{admit_base, MergeError};
+        // trace:TASK-4264 | ai:codex
+        let base_unavailable = |error: &dyn std::fmt::Display, possible| {
+            let advice = if possible {
+                "An earlier merge request may have gone out. Check whether the change landed before trying again."
+            } else {
+                "No merge request was sent. Try again."
+            };
+            format!("Could not read the base ({error:#}). {advice}")
+        };
+        let lease_target = admit_base(
             &self.project_root,
             self.lifecycle_forge().as_ref(),
             pr as u64,
-        );
+        )
+        .map_err(|error| {
+            auto_complete::PhaseFailure::new(base_unavailable(&error, self.merge_request_possible))
+        })?;
         // STORY-1690: the drain's merge honours the same behind-base refusal
         // as `aida pr ship` (BUG-1468 only warned here): a head missing any
         // commit on its base was never tested with them, so it lands through
@@ -2824,19 +2846,6 @@ impl auto_complete::PhaseDriver for RealPhaseDriver {
             })?;
         }
 
-        // STORY-516/TASK-669 + BUG-1037: keep the forge CLI-on-PATH guard as a
-        // MissingTool (non-shelvable -> stop-the-drain) pre-check, but key it
-        // to the run's resolved lifecycle forge. Pure-git has no CLI precheck.
-        if !self.lifecycle_forge.cli_name().is_empty() && !self.lifecycle_forge.cli_on_path() {
-            return Err(auto_complete::PhaseFailure::of(
-                auto_complete::FailureKind::MissingTool,
-                format!(
-                    "`{}` is not on PATH — cannot merge the {}",
-                    self.lifecycle_forge.cli_name(),
-                    self.lifecycle_forge.change_noun()
-                ),
-            ));
-        }
         // BUG-286/TASK-669: route the phase-4 merge through Forge::merge_change,
         // passing a DualSink (stderr + drain-state) so transient-blip retry
         // events still correlate into `.aida/drain-state.json` for post-hoc
@@ -2967,12 +2976,14 @@ impl auto_complete::PhaseDriver for RealPhaseDriver {
             &opts,
             &crate::pr_train::pr_head_pin_journals,
         );
-        match crate::gate::landing_merge::land(
+        let landed = crate::gate::landing_merge::land(
             self.lifecycle_forge().as_ref(),
             &self.project_root,
             &attempt,
             &mut sink,
-        ) {
+        );
+        self.merge_request_possible |= attempt.sent.get();
+        match landed {
             Ok(_) => {}
             Err(crate::gate::landing_merge::MergeError::Refused(kind, why)) => {
                 return Err(auto_complete::PhaseFailure::of(
@@ -2984,10 +2995,23 @@ impl auto_complete::PhaseDriver for RealPhaseDriver {
                     why,
                 ))
             }
-            Err(
-                crate::gate::landing_merge::MergeError::Forge(e)
-                | crate::gate::landing_merge::MergeError::Unavailable { error: e, .. },
-            ) => return Err(classify_drain_merge_failure(self.lifecycle_forge, pr, &e)),
+            Err(error @ MergeError::Unavailable { sent: false, .. }) => {
+                return Err(auto_complete::PhaseFailure::new(base_unavailable(
+                    &error,
+                    self.merge_request_possible,
+                )));
+            }
+            Err(MergeError::Unavailable { error, sent: true }) => {
+                let mut failure = classify_drain_merge_failure(self.lifecycle_forge, pr, &error);
+                failure.reason = base_unavailable(&error, self.merge_request_possible);
+                return Err(failure);
+            }
+            Err(MergeError::Forge(error)) => {
+                let mut failure = classify_drain_merge_failure(self.lifecycle_forge, pr, &error);
+                failure.from_merge_request =
+                    attempt.sent.get() && failure.kind == auto_complete::FailureKind::Failed;
+                return Err(failure);
+            }
         }
         println!(
             "  {} merged PR-{}",

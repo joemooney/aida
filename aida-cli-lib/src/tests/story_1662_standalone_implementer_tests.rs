@@ -603,7 +603,8 @@ fn burndown_and_release_merges_refuse_under_the_marker() {
         !crate::burndown_run::merge_wave_pr(
             tmp.path(),
             &pr,
-            &crate::gate::landing_merge::Entry::capture(tmp.path())
+            &crate::gate::landing_merge::Entry::capture(tmp.path()),
+            &mut crate::burndown::WavePrAction::Merge,
         ),
         "a wave merge does not run"
     );
