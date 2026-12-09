@@ -17,7 +17,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-08T11:09:07.181395371Z
-modified_at: 2026-12-09T10:40:52.966470677Z
+modified_at: 2026-12-09T10:41:31.132101252Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:16c4ab0b
@@ -424,6 +424,13 @@ comments:
   created_at: 2026-12-09T10:40:52.966466770Z
   modified_at: 2026-12-09T10:40:52.966466770Z
   session_id: 01a25a625484
+  harness_version: 2.1.340 (Claude Code)
+- id: 01a25a64-e4ba-7011-a697-81e404edc9c9
+  author: joe
+  content: 'ADVISOR 2026-12-09 03:44 MST: promotion 135 (#5579) approved at 41c9be76d87b by an independent Claude review. Deferred minor finding: long-lived processes the commit step starts inherit the blocked signal mask (p2 follow-up, not blocking). Landing after full CI.'
+  created_at: 2026-12-09T10:41:31.132101252Z
+  modified_at: 2026-12-09T10:41:31.132101252Z
+  session_id: 01a25a43-25f1-7aa3-a57a-f8806bf937a9
   harness_version: 2.1.340 (Claude Code)
 history:
 - id: 01a25558-b6d6-78a2-9b71-d67f695481b5
