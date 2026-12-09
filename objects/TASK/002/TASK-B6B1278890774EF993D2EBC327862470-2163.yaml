@@ -18,12 +18,12 @@ description: |
 
   ## Limits
   Base main, at most 80 changed lines. Other compiles can still start after the check. The same script is installed on the lane host since 2026-12-08 14:08 with the value 24; until this is on main, nobody reinstalls it there from the repository.
-status: InProgress
+status: Done
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-08T21:08:58.186483700Z
-modified_at: 2026-12-08T23:52:25.974835035Z
+modified_at: 2026-12-09T00:06:02.249782614Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:1108835b
@@ -156,6 +156,12 @@ comments:
   modified_at: 2026-12-08T23:52:25.974835035Z
   session_id: 01a258103371
   harness_version: codex-cli 0.167.0
+- id: 01a2581f-1709-7e11-9265-5c43e07099d0
+  author: aida-publication-done
+  content: Implementer push d395f2830d73 declared this spec complete for its scope; Done until it lands.
+  created_at: 2026-12-09T00:06:02.249782091Z
+  modified_at: 2026-12-09T00:06:02.249782091Z
+  session_id: 01a258103371
 history:
 - id: 01a25780-e3be-7220-830a-774ed487ca37
   author: joe
@@ -190,6 +196,14 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a2581f-1709-7e11-9265-5c38af19accf
+  author: aida-publication-done
+  timestamp: 2026-12-09T00:06:02.249780342Z
+  session_id: 01a258103371
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Done
 filed_at:
   code_sha: 9e15aa8b27e23e6d37a0e0b6f5de1d8be0c763da
   branch: main
