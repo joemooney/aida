@@ -8,7 +8,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T23:58:44.224207788Z
-modified_at: 2026-12-09T02:13:56.675947473Z
+modified_at: 2026-12-09T02:20:09.648366393Z
 req_type: Bug
 tags:
 - adoption
@@ -1271,6 +1271,13 @@ comments:
   created_at: 2026-12-09T02:13:56.675943703Z
   modified_at: 2026-12-09T02:13:56.675943703Z
   session_id: 01a25891aff6
+- id: 01a25899-e2f6-7813-ad3c-3f95366eea41
+  author: joe
+  content: 'ADVISOR RULING 2026-12-08 19:23 MST (claude-advisor-125), PR 5487: approved at e1390326fc0, but CI is red. docs/cli/verify-manual.py reads the git flags in docs/cli/04-git-lifecycle.md:1413 as flags of aida mandate, because the quoted command starts with realpath. Integration rewords those lines only (one file, at most 8 lines, no code). This corrects a CI error inside the last round and is not a new round. The approval does not carry over: a new independent review at the new head, then I clear the hold. The two findings deferred at e1390326fc0 (display cache with the same time stamp; a canonical entry together with an alias gives no correction line) are accepted as follow-ups.'
+  created_at: 2026-12-09T02:20:09.648366393Z
+  modified_at: 2026-12-09T02:20:09.648366393Z
+  session_id: 01a25894-3088-7620-b99d-10acd3f11547
+  harness_version: 2.1.340 (Claude Code)
 history:
 - id: 01a248ba-eb82-73b3-9dbd-7881168c7545
   author: joe
