@@ -15,7 +15,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T04:34:50.446214143Z
-modified_at: 2026-12-09T00:50:53.670176369Z
+modified_at: 2026-12-09T00:51:05.909358166Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:070938ac
@@ -1000,6 +1000,24 @@ comments:
     It is independent of #5532: neither waits for the other, and the later one merges the earlier one's version.
   created_at: 2026-12-09T00:50:44.121385713Z
   modified_at: 2026-12-09T00:50:44.121385713Z
+  session_id: 01a2581f-c207-78b0-bfd6-01e50be1c3d5
+  harness_version: 2.1.340 (Claude Code)
+- id: 01a25848-3a64-7243-9e55-c2b29f16bdbb
+  author: joe
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (PR #5534):
+    Verdict: CHANGES REQUESTED
+    Reviewed commit: 1f9d02cdf5c0
+    Recorded: 2026-12-09T00:48:23.700349714+00:00
+    Findings:
+    1. Keep diagnostic mutations inside the project. At lines 33–61 and 84–112 the directory check covers only the last component and later operations resolve pathnames again. With a worktree whose .aida directory points to another project's existing runtime directory, a successful base read for the same PR number deletes that project's record, and a failed read can replace it. Pinned main 92ece03ed883 does neither on the same landing or Doctor invocation. Anchor both directory components to the resolved checkout, perform diagnostic writes and removals relative to pinned directory handles, and verify that paths outside the project remain untouched.
+    2. AC2 says 'A persistent Unavailable (N attempts or more than 30 min) surfaces in doctor/awaiting (D2).' With successful admission followed by an unreadable final base on each of three Drain retries, all three landing attempts return Unavailable. Doctor should probe a qualifying failure streak. Instead admit_base at line 181 resets the tally before land records each live failure at line 307, leaving count 1 and resetting first even across 30 minutes. Burndown and Release have the same sequence. Preserve streaks across attempts that fail at the live stage and test the alternating admission/final-read sequence. The new recording-forge test separates failed admissions from successful recovery and misses this sequence.
+    3. AC2 says 'A persistent Unavailable (N attempts or more than 30 min) surfaces in doctor/awaiting (D2).' Repeat production verified-train attempts on one train PR with successful proof refresh and the expected final head but an empty final base. The check at lines 136–147 correctly refuses transport every time, but never records the base read failure. Doctor consequently skips this PR even after three failed attempts. Record final unavailable reads in the verified path and verify that Doctor can see the resulting streak. Passing Caller::Train into the shared boundary test does not exercise this producer.
+    4. AC2 says 'A persistent Unavailable (N attempts or more than 30 min) surfaces in doctor/awaiting (D2).' At line 93 the scan takes the first 100 raw directory entries before checking filenames or thresholds. In a scan where an eligible record appears after 100 retained below-threshold records, Doctor never probes or reports that eligible PR and gives no indication the scan was incomplete. Use a bounded scan that reports incomplete coverage and makes progress across retained entries, and cover the case with multiple records.
+    5. Deferred by the advisor on TASK-4264. The default Doctor run selects this category at line 923, and landing_read_failures.rs performs serial, individually capped 15-second probes with no total deadline. A network outage can delay the entire Doctor report by up to 25 minutes of probe time, and nine such timeouts exceed the scheduler's 120-second limit for an existing bare Doctor job. Apply a shared scan deadline and surface unexamined records as incomplete coverage.
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-12-09T00:50:58.276699337Z
+  modified_at: 2026-12-09T00:50:58.276699337Z
   session_id: 01a2581f-c207-78b0-bfd6-01e50be1c3d5
   harness_version: 2.1.340 (Claude Code)
 history:
