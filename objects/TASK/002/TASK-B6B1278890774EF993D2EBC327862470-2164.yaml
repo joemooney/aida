@@ -18,7 +18,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-08T22:25:50.366855860Z
-modified_at: 2026-12-09T09:53:59.367888488Z
+modified_at: 2026-12-09T09:54:32.171390814Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:009d501e
@@ -422,6 +422,15 @@ comments:
   created_at: 2026-12-09T09:53:59.367884739Z
   modified_at: 2026-12-09T09:53:59.367884739Z
   session_id: 01a25a35d40d
+- id: 01a25a39-e169-77d1-8518-feed9e2c7319
+  author: joe
+  content: |-
+    ADVISOR RULING 2026-12-09 02:58 MST (claude-advisor), promotion 134 PR 5578 at d99f94e6f50: the one blocking finding stands, as a regression against main. A relative GIT_DIR that is valid from the main checkout (where land run works) but not from the linked checkout it starts in is now refused at startup (cli_entry.rs 524-529), before land_run's own check on the main root (land_run.rs 1334-1338) can allow it. Nothing is lost and nothing unsafe gets through; it is an over-refusal. But this is landing-gate code, so the 12-07 minor rule does not cover it.
+    Fix forward, one small PR into integration (Refs TASK-4367, about 40 lines): for `land run` only, the startup check defers to land_run's check of the effective main checkout. Every other command keeps the startup check, and land run still refuses before admission, lock or fetch when the effective root names another repository. Tests: the review's positive control through the public CLI (a main-relative selector from a linked checkout reaches the admission path, or the dry-run preview); the existing refusal tests stay green; must-fail by restoring the startup check for land run. Then rebuild as 134b with one clean review and full CI. The 4 deferred findings stay follow-ups on TASK-4367. Close this PR with the branch kept once 134b is open.
+  created_at: 2026-12-09T09:54:32.171390814Z
+  modified_at: 2026-12-09T09:54:32.171390814Z
+  session_id: 01a25980-eb74-7a63-9dc9-bc461676cc89
+  harness_version: 2.1.340 (Claude Code)
 history:
 - id: 01a257c4-6ec5-7b90-8a96-22e598ea5e80
   author: joe
