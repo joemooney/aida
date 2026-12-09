@@ -18,7 +18,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-08T22:27:19.975092063Z
-modified_at: 2026-12-09T10:01:36.280380506Z
+modified_at: 2026-12-09T10:10:37.887589345Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:03164ed1
@@ -347,6 +347,12 @@ comments:
   modified_at: 2026-12-09T10:01:36.280380506Z
   session_id: 01a25a267e91
   harness_version: codex-cli 0.167.0
+- id: 01a25a48-9cbf-7672-901c-225da0241cc6
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `task-4369-unreadable-callers` at head `8239c3bad6560b7cc215a092fbb6a5e27feff3dd`.'
+  created_at: 2026-12-09T10:10:37.887586301Z
+  modified_at: 2026-12-09T10:10:37.887586301Z
+  session_id: 01a25a267e91
 history:
 - id: 01a257c6-bcaa-7eb1-800c-e3390ded4d33
   author: joe
