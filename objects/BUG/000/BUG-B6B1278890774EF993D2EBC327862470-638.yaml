@@ -25,16 +25,19 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-09T01:52:08.660631529Z
-modified_at: 2026-12-09T13:30:58.252796933Z
+modified_at: 2026-12-09T13:37:00.934681047Z
 req_type: Bug
 tags:
 - codex
 - deferred-comment:finding-hash:0182f0ec
 - deferred-comment:finding-hash:02987580
+- deferred-comment:finding-hash:1e31e247
 - deferred-comment:finding-hash:1f4c4484
 - deferred-comment:finding-hash:4e20399c
+- deferred-comment:finding-hash:4e6a5787
 - deferred-comment:finding-hash:87d3c2ed
 - deferred-comment:finding-hash:b6cf52f6
+- deferred-comment:finding-hash:df68684e
 - mailbox
 - token-cost
 comments:
@@ -370,6 +373,42 @@ comments:
   created_at: 2026-12-09T13:30:58.252792718Z
   modified_at: 2026-12-09T13:30:58.252792718Z
   session_id: 01a25ad0fda9
+- id: 01a25b05-8ea4-7d31-9d62-282a29ffcd69
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:1e31e247
+
+    from-review:PR-5594
+    Reviewed sha: 9310774251a8d16f912e164fe466f4511237519b
+
+    BUG-2909 slice point 2, 'take exactly those role IDs out of the role memory'. At full memory, start with four remembered roles a,b,c,d at the test limit. Replace a with e and submit e with direct mail, returning Uncertain. remember_roles discards the absent earlier mark a (305–316). The receipt records only e, and recovery removes e without restoring a (387–391, 408–418, 531–534). If the next complete scan contains a again, it is newly announced even though the only retried attempt reserved e. Pinned main 07fb49ea987588701102156f230ac0aaaaf0024c already evicts on uncertainty and lacks role retry recovery, so this is scoped to the new recovery claim. Preserve displaced prior evidence on retry and test a rotating full memory.
+  created_at: 2026-12-09T13:37:00.580087970Z
+  modified_at: 2026-12-09T13:37:00.580087970Z
+  session_id: 01a25b01f138
+- id: 01a25b05-8f5f-7b73-90c0-5f01ed968303
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:4e6a5787
+
+    from-review:PR-5594
+    Reviewed sha: 9310774251a8d16f912e164fe466f4511237519b
+
+    BUG-2909 slice point 2, 'so the next pass may announce them again'. The retry pass removes the attempted IDs in RAM and durably clears role_retry even if saving the revised role file fails (387–391, 638–646). With a valid readable role file containing an attempted ID and a temporary role-file replacement failure, let the first post-recovery scan omit that ID, then restart with the original file intact. When the ID returns, the stale mark suppresses its wake because the recovery intent and in-process fallback are gone. Preserve the release intent across process restart until it is durable, and cover a readable durable file with a failed replacement. Main 07fb49ea987588701102156f230ac0aaaaf0024c has no role retry release, so the failure is limited to the slice claim.
+  created_at: 2026-12-09T13:37:00.767835910Z
+  modified_at: 2026-12-09T13:37:00.767835910Z
+  session_id: 01a25b01f138
+- id: 01a25b05-9006-7ee2-a0ce-ac6a739897a1
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:df68684e
+
+    from-review:PR-5594
+    Reviewed sha: 9310774251a8d16f912e164fe466f4511237519b
+
+    Bound fallback retention across retired threads. run_once iterates active armed rows (868–890), but WatchLock.role_fallbacks only inserts (744, 978–982) and never releases a map for a retired thread. A long-lived project watcher retains up to a full role-memory map per thread that encountered a write failure, including threads that never run again. Pinned main 07fb49ea987588701102156f230ac0aaaaf0024c kept role memory on disk and had no process-lifetime collection. Tie full-memory retention to the thread lifecycle while preserving the documented dedupe for live threads.
+  created_at: 2026-12-09T13:37:00.934677373Z
+  modified_at: 2026-12-09T13:37:00.934677373Z
+  session_id: 01a25b01f138
 history:
 - id: 01a25886-3165-7150-b2b6-f8cc4515e07b
   author: joe
