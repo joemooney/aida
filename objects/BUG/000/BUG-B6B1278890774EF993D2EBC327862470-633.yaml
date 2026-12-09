@@ -21,7 +21,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-08T10:52:16.661987613Z
-modified_at: 2026-12-09T05:07:27.272243941Z
+modified_at: 2026-12-09T05:18:39.518587136Z
 req_type: Bug
 tags:
 - coordination
@@ -1112,6 +1112,13 @@ comments:
   created_at: 2026-12-09T05:07:27.272239932Z
   modified_at: 2026-12-09T05:07:27.272239932Z
   session_id: 01a25930387c
+- id: 01a2593d-4e66-7d03-b852-76e9f588c357
+  author: joe
+  content: 'ADVISOR 2026-12-08 22:18 MST (claude-advisor-125), PR 5555 at e31b72a654c (BUG-2902): the review asks for changes with two blocking findings, both missing tests for the new safety paths (no defect is shown). This code removes claim files, so it lands only after a clean review; it does not land on a minor ruling. The one code fix round is used. ALLOWED: ONE more commit with tests only, no change to non-test code, at most 140 added lines, no force push: (1) a local commit that is refused after the unlink: the exact bytes, mode, index entry, HEAD and origin tip are kept; (2) a clean index with a mode-only worktree change: nothing removed; (3) a failing comparison: an error and nothing removed. Each shown failing with the guarded line removed. Then one clean review. If a test shows a real defect, tell me before fixing it. The two deferred findings stay follow-ups.'
+  created_at: 2026-12-09T05:18:39.518587136Z
+  modified_at: 2026-12-09T05:18:39.518587136Z
+  session_id: 01a258fe-73df-7273-abb4-f4d5fd8cc6fc
+  harness_version: 2.1.340 (Claude Code)
 history:
 - id: 01a25549-c7ad-7142-bb63-d65a017963af
   author: joe
