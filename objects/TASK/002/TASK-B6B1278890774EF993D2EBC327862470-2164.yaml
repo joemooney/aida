@@ -18,13 +18,14 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-08T22:25:50.366855860Z
-modified_at: 2026-12-09T10:56:39.545171156Z
+modified_at: 2026-12-09T11:25:48.218461260Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:009d501e
 - deferred-comment:finding-hash:0a0b22f0
 - deferred-comment:finding-hash:0ff66700
 - deferred-comment:finding-hash:28f6e46c
+- deferred-comment:finding-hash:4a52cb1c
 - deferred-comment:finding-hash:51876545
 - deferred-comment:finding-hash:57972089
 - deferred-comment:finding-hash:5ab9c789
@@ -33,6 +34,8 @@ tags:
 - deferred-comment:finding-hash:b9c98ead
 - deferred-comment:finding-hash:c09283d6
 - deferred-comment:finding-hash:c6bd13b9
+- deferred-comment:finding-hash:d34d5bf8
+- deferred-comment:finding-hash:efd27e71
 relationships:
 - rel_type: Child
   target_id: 01a248a5-5400-7a82-aa3f-453a7269caac
@@ -499,6 +502,42 @@ comments:
   created_at: 2026-12-09T10:56:39.545167107Z
   modified_at: 2026-12-09T10:56:39.545167107Z
   session_id: 01a25a7011f6
+- id: 01a25a8d-6e3f-7290-86a7-595b95aace7a
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:d34d5bf8
+
+    from-review:PR-5584
+    Reviewed sha: 67690ad4bd63d199c3b25d8802c39200522db040
+
+    F4. AC1 requires refusal “before its first fetch and before anything is written.” Invoking land run or land run --dry-run with a foreign selector reaches the changed handler guard at land_run.rs:1337 after the CLI can flip stored away presence at a TTY (cli_entry.rs:652–658) or create a cast directory when recording is requested (:630–634). Its ordinary error return can write an orchestrated refusal receipt (:223–229) and append usage (:297–330). Expected no writes. The matrix pipes I/O, disables telemetry and snapshots only the two repositories, so the tests miss these side effects even though admission, lock and fetch are covered. Move the effective-root decision to before CLI effects and exercise a public binary invocation with observable side effects.
+  created_at: 2026-12-09T11:25:47.967086481Z
+  modified_at: 2026-12-09T11:25:47.967086481Z
+  session_id: 01a25a89730b
+- id: 01a25a8d-6ebc-73e0-b017-451ac3393c9e
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:efd27e71
+
+    from-review:PR-5584
+    Reviewed sha: 67690ad4bd63d199c3b25d8802c39200522db040
+
+    F5. AC1 requires refusal “before its first fetch and before anything is written.” Use the nested linked-checkout setup with relative GIT_DIR=../.git so it selects the project from linked and the enclosing repository from main. The new check at cli_entry.rs:524–529 accepts linked, then pr_train.rs:5892–5932 can acquire admission and refresh the store at main and :6111 can fetch there before the new late check. Release --after-pr can similarly use an alternate AIDA_DEV_REPO at upgrade_release.rs:1564–1588, look up the forge, and write a failed-base record before the late refusal. The late diagnostic can claim that nothing was fetched despite earlier work. The same invoking/effective-root split needs an audit across the drain, advisor train worker, dispatcher and queue paths identified in #5570. Resolve and validate each effective Git root before writes or fetch, and cover root transitions with real Git.
+  created_at: 2026-12-09T11:25:48.092599952Z
+  modified_at: 2026-12-09T11:25:48.092599952Z
+  session_id: 01a25a89730b
+- id: 01a25a8d-6f3a-7e90-aef0-2653ff73acdc
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:4a52cb1c
+
+    from-review:PR-5584
+    Reviewed sha: 67690ad4bd63d199c3b25d8802c39200522db040
+
+    F6. AC1 requires a landing refusal “before its first fetch and before anything is written,” and the PR body claims all landing commands are covered. With foreign GIT_DIR, aida dev release patch and aida dev patch miss the new dispatch match at cli_entry.rs:504–523. dev_cmd.rs:90–91 invokes handle_dev_release, which can pull the store and starts release.sh with the inherited selectors at upgrade_release.rs:1793–1806 and :1851–1855. The script fetches at scripts/release.sh:365 and can merge at :850 outside landing_merge::land. Add both routes and their effective release root to the preflight and binary coverage.
+  created_at: 2026-12-09T11:25:48.218457507Z
+  modified_at: 2026-12-09T11:25:48.218457507Z
+  session_id: 01a25a89730b
 history:
 - id: 01a257c4-6ec5-7b90-8a96-22e598ea5e80
   author: joe
