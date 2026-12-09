@@ -778,8 +778,20 @@ fn review_prepare(
         finder_effort_name = call.tuning.effort().map(str::to_owned);
         let renames = rename_sources(&inventory, &excludes);
         let trusted_guideline_rev = run_review_base(&mode, merge_base.as_deref()).ok();
-        let prompt = |batch: &ReviewBatch| {
-            batch_prompt_enriched(
+        let changed_manifest_paths: Vec<String> = inventory
+            .reviewable_files
+            .iter()
+            .map(|f| f.path.clone())
+            .collect();
+        let lockfile_reports = crate::review_lockfile::check_pr_manifests_vs_lockfiles(
+            &project_root,
+            merge_base.as_deref().or(base_ref.as_deref()),
+            target_rev.or(Some("HEAD")),
+            &changed_manifest_paths,
+            &excludes,
+        );
+        let prompt = |batch: &ReviewBatch| -> Result<String> {
+            let mut ctx = batch_prompt_enriched(
                 &project_root,
                 &mode,
                 &range,
@@ -793,7 +805,15 @@ fn review_prepare(
                 &linked_specs,
                 &content_cache,
                 codegraph_context.as_ref(),
-            )
+            )?;
+            let lf_md = crate::review_lockfile::format_manifest_lockfile_markdown(
+                &lockfile_reports,
+                &batch.files,
+            );
+            if !lf_md.is_empty() {
+                ctx.push_str(&lf_md);
+            }
+            Ok(ctx)
         };
         // trace:STORY-3120 | ai:claude
         let challenge = if effective_adversarial {
@@ -2406,7 +2426,10 @@ files listed below (when a listed file calls a buggy helper or updates an unused
 symbol while leaving an active sibling untouched, anchor the finding on the listed file that \
 introduces or relies on it). Check for: data races across lock/unlock boundaries and helper \
 calls, edits to symbols with 0 external callers that miss the active sibling implementation, \
-and bugs in called helpers or duplicate helpers in the same package. Calibrate severity: defects \
+bugs in called helpers or duplicate helpers in the same package, cross-file config/schema/option \
+field name or type mismatches between producers/UI and consumers/adapters, mismatched data-type \
+or boolean-vs-integer/parsed-string operations, and manifest-vs-lockfile drift reported in the \
+Manifest vs. Lockfile Check section. Calibrate severity: defects \
 that break core change behavior, corrupt data, cause races/crashes, break clean builds, or fail \
 open on security/auth are `high` or `critical`. Reply with JSON only: {\"findings\":[{\"path\":\"<listed file>\",\
 \"severity\":\"critical|high|medium|low\",\"category\":\"bug|security|race|perf|untested-path\",\
@@ -5187,6 +5210,8 @@ fn review_batches(
         .map(|(i, (b, c))| (i, b, c.as_str()))
         .collect();
 
+    const MAX_FINDER_RECOVERY_CALLS: usize = 16;
+    let mut finder_recovery_calls = 0usize;
     let finder_chunk_size = if second_finder.is_some() {
         2
     } else {
@@ -5265,10 +5290,33 @@ fn review_batches(
                 .get_or_insert_with(|| prog.display().to_string());
             metrics.finder_prompt_bytes += prompt_bytes;
             metrics.finder_response_bytes += out.len();
-            let (mut rows, mut files) = aida_core::review_engine::parse_runner_findings_json(&out)
-                .map_err(anyhow::Error::msg)
-                .context("runner output rejected")
-                .map_err(|e| fail(call, "review batch", e))?;
+            let (mut rows, mut files) =
+                match aida_core::review_engine::parse_runner_findings_json(&out) {
+                    Ok(parsed) => parsed,
+                    Err(first_err) if finder_recovery_calls < MAX_FINDER_RECOVERY_CALLS => {
+                        finder_recovery_calls += 1;
+                        eprintln!(
+                            "review batch {}: retrying malformed primary finder JSON ({first_err})",
+                            i + 1
+                        );
+                        let retry_prompt = format!("{PROMPT_HEAD}{context}");
+                        metrics.finder_prompt_bytes += retry_prompt.len();
+                        let (retry_out, _) = run_with_transient_retry(call, &retry_prompt)
+                            .map_err(|e| fail(call, "review batch retry", e))?;
+                        metrics.finder_response_bytes += retry_out.len();
+                        aida_core::review_engine::parse_runner_findings_json(&retry_out)
+                            .map_err(anyhow::Error::msg)
+                            .context("runner output rejected")
+                            .map_err(|e| fail(call, "review batch", e))?
+                    }
+                    Err(err) => {
+                        return Err(fail(
+                            call,
+                            "review batch",
+                            anyhow::Error::msg(err).context("runner output rejected"),
+                        ));
+                    }
+                };
             let normalize_window =
                 |part: &PatchWindow,
                  rows: &mut [RawReviewFinding],
@@ -5319,6 +5367,26 @@ fn review_batches(
                 );
             }
             if let (Some(sf), Some(sec_res)) = (second_finder, second_res) {
+                let mut merge_sec_rows =
+                    |mut sec_rows: Vec<RawReviewFinding>, rows_acc: &mut Vec<RawReviewFinding>| {
+                        if let Some(part) = &batch.chunk {
+                            normalize_window(part, &mut sec_rows, None);
+                        }
+                        sec_rows.retain(|r| batch.files.contains(&r.path));
+                        if ensure_in_inventory(inventory, &sec_rows).is_ok() {
+                            if batch.chunk.is_none() {
+                                if let Some(lookup_env) = lookup {
+                                    let read = |p: &str| lookup_env.content_cache.get(p).cloned();
+                                    *rows_acc = anchor_findings_with(rows_acc, read);
+                                    sec_rows = anchor_findings_with(&sec_rows, read);
+                                }
+                            }
+                            *rows_acc =
+                                merge_dual_finder_findings(std::mem::take(rows_acc), sec_rows);
+                        }
+                    };
+                let mut recovered = false;
+                let mut need_recovery = false;
                 match sec_res {
                     Ok((sec_out, sec_prog, sec_prompt_bytes)) => {
                         metrics
@@ -5327,29 +5395,17 @@ fn review_batches(
                         metrics.finder_prompt_bytes += sec_prompt_bytes;
                         metrics.finder_response_bytes += sec_out.len();
                         match aida_core::review_engine::parse_runner_findings_json(&sec_out) {
-                            Ok((mut sec_rows, _)) => {
-                                if let Some(part) = &batch.chunk {
-                                    normalize_window(part, &mut sec_rows, None);
-                                }
-                                sec_rows.retain(|r| batch.files.contains(&r.path));
-                                if ensure_in_inventory(inventory, &sec_rows).is_ok() {
-                                    if batch.chunk.is_none() {
-                                        if let Some(lookup_env) = lookup {
-                                            let read =
-                                                |p: &str| lookup_env.content_cache.get(p).cloned();
-                                            rows = anchor_findings_with(&rows, read);
-                                            sec_rows = anchor_findings_with(&sec_rows, read);
-                                        }
-                                    }
-                                    rows = merge_dual_finder_findings(rows, sec_rows);
-                                }
+                            Ok((sec_rows, _)) => {
+                                merge_sec_rows(sec_rows, &mut rows);
+                                recovered = true;
                             }
                             Err(err) => {
                                 eprintln!(
-                                    "dual-finder review: {} batch {} output skipped ({err})",
+                                    "dual-finder review: {} batch {} malformed output ({err}); attempting bounded recovery",
                                     sf.label(),
                                     i + 1
                                 );
+                                need_recovery = true;
                             }
                         }
                     }
@@ -5358,7 +5414,81 @@ fn review_batches(
                             return Err(err);
                         }
                         eprintln!(
-                            "dual-finder review: {} batch {} failed ({err:#}); keeping primary findings",
+                            "dual-finder review: {} batch {} failed ({err:#}); attempting bounded recovery",
+                            sf.label(),
+                            i + 1
+                        );
+                        need_recovery = true;
+                    }
+                }
+                // Bounded retry + single-level bisect on secondary Finder malformed/failed batches.
+                if need_recovery && !recovered && finder_recovery_calls < MAX_FINDER_RECOVERY_CALLS
+                {
+                    let rec_start = std::time::Instant::now();
+                    finder_recovery_calls += 1;
+                    let retry_prompt = format!("{PROMPT_HEAD}{context}");
+                    metrics.finder_prompt_bytes += retry_prompt.len();
+                    if let Ok((retry_out, retry_prog)) = run_with_transient_retry(sf, &retry_prompt)
+                    {
+                        metrics
+                            .second_finder_program
+                            .get_or_insert_with(|| retry_prog.display().to_string());
+                        metrics.finder_response_bytes += retry_out.len();
+                        if let Ok((sec_rows, _)) =
+                            aida_core::review_engine::parse_runner_findings_json(&retry_out)
+                        {
+                            merge_sec_rows(sec_rows, &mut rows);
+                            recovered = true;
+                        }
+                    }
+                    // If still malformed on a multi-file batch, bisect files in half once.
+                    if !recovered
+                        && batch.chunk.is_none()
+                        && batch.files.len() > 1
+                        && finder_recovery_calls + 2 <= MAX_FINDER_RECOVERY_CALLS
+                    {
+                        let mid = batch.files.len() / 2;
+                        let halves = [&batch.files[..mid], &batch.files[mid..]];
+                        let mut bisect_rows: Vec<RawReviewFinding> = Vec::new();
+                        for (h_idx, half_files) in halves.into_iter().enumerate() {
+                            finder_recovery_calls += 1;
+                            let sub_batch = ReviewBatch {
+                                batch_index: batch.batch_index,
+                                label: format!("{} (bisect {})", batch.label, h_idx + 1),
+                                playbook_ids: batch.playbook_ids.clone(),
+                                files: half_files.to_vec(),
+                                estimated_tokens: (batch.estimated_tokens / 2).max(32),
+                                chunk: None,
+                            };
+                            if let Ok(sub_ctx) = prompt(&sub_batch) {
+                                let sub_prompt = format!("{PROMPT_HEAD}{sub_ctx}");
+                                metrics.finder_prompt_bytes += sub_prompt.len();
+                                if let Ok((sub_out, sub_prog)) =
+                                    run_with_transient_retry(sf, &sub_prompt)
+                                {
+                                    metrics
+                                        .second_finder_program
+                                        .get_or_insert_with(|| sub_prog.display().to_string());
+                                    metrics.finder_response_bytes += sub_out.len();
+                                    if let Ok((sub_rows, _)) =
+                                        aida_core::review_engine::parse_runner_findings_json(
+                                            &sub_out,
+                                        )
+                                    {
+                                        bisect_rows.extend(sub_rows);
+                                    }
+                                }
+                            }
+                        }
+                        if !bisect_rows.is_empty() {
+                            merge_sec_rows(bisect_rows, &mut rows);
+                            recovered = true;
+                        }
+                    }
+                    metrics.finder_elapsed_ms += rec_start.elapsed().as_millis() as u64;
+                    if !recovered {
+                        eprintln!(
+                            "dual-finder review: {} batch {} recovery exhausted; keeping primary findings",
                             sf.label(),
                             i + 1
                         );
@@ -5541,15 +5671,132 @@ struct SiblingFollowUpTask {
 /// findings. Targets modified non-test code files in the same directory or sharing a
 /// basename (e.g. `Program.cs` across sibling projects) with a confirmed finding's file.
 // trace:STORY-3120 | ai:antigravity
+fn is_boilerplate_ident(tok: &str) -> bool {
+    matches!(
+        tok.to_ascii_lowercase().as_str(),
+        "function"
+            | "return"
+            | "default"
+            | "string"
+            | "number"
+            | "boolean"
+            | "undefined"
+            | "context"
+            | "message"
+            | "options"
+            | "request"
+            | "response"
+            | "handler"
+            | "service"
+            | "manager"
+            | "controller"
+            | "result"
+            | "config"
+            | "status"
+            | "client"
+            | "server"
+            | "module"
+            | "import"
+            | "export"
+            | "public"
+            | "private"
+            | "protected"
+            | "static"
+            | "struct"
+            | "interface"
+            | "object"
+            | "values"
+            | "params"
+            | "payload"
+            | "headers"
+            | "timeout"
+            | "buffer"
+            | "stream"
+            | "length"
+            | "filter"
+            | "update"
+            | "delete"
+            | "create"
+            | "handle"
+            | "should"
+            | "always"
+            | "without"
+            | "before"
+            | "instead"
+            | "already"
+            | "missing"
+            | "invalid"
+            | "because"
+            | "through"
+            | "between"
+            | "another"
+            | "nothing"
+            | "whether"
+            | "current"
+            | "calling"
+            | "returns"
+            | "expects"
+            | "checked"
+            | "changes"
+    )
+}
+
+fn extract_salient_symbols(finding: &RawReviewFinding) -> (Vec<String>, Vec<String>) {
+    let mut backticked = BTreeSet::new();
+    let mut general = BTreeSet::new();
+
+    // 1. Extract backtick-quoted symbol names from finding.message
+    let mut rest = finding.message.as_str();
+    while let Some(start) = rest.find('`') {
+        let after = &rest[start + 1..];
+        let Some(end) = after.find('`') else {
+            break;
+        };
+        let inner = &after[..end];
+        rest = &after[end + 1..];
+        for tok in inner.split(|c: char| !c.is_ascii_alphanumeric() && c != '_') {
+            if tok.len() >= 6
+                && tok.chars().any(|c| c.is_ascii_alphabetic())
+                && !is_boilerplate_ident(tok)
+            {
+                backticked.insert(tok.to_string());
+            }
+        }
+    }
+
+    // 2. Extract camelCase / snake_case / PascalCase identifiers from message + existing_code
+    let mut collect_idents = |src: &str| {
+        for tok in src.split(|c: char| !c.is_ascii_alphanumeric() && c != '_') {
+            if tok.len() < 7 || !tok.chars().any(|c| c.is_ascii_alphabetic()) {
+                continue;
+            }
+            let has_internal_case = tok.contains('_')
+                || (tok.chars().any(|c| c.is_ascii_lowercase())
+                    && tok.chars().skip(1).any(|c| c.is_ascii_uppercase()));
+            if has_internal_case && !is_boilerplate_ident(tok) {
+                general.insert(tok.to_string());
+            }
+        }
+    };
+    collect_idents(&finding.message);
+    if let Some(code) = finding.existing_code.as_deref() {
+        collect_idents(code);
+    }
+    (
+        backticked.into_iter().take(12).collect(),
+        general.into_iter().take(16).collect(),
+    )
+}
+
 fn build_sibling_followup_tasks(
     inventory: &ClassifiedInventory,
     patches: &BTreeMap<String, String>,
     content_cache: &BTreeMap<String, String>,
     confirmed: &[RawReviewFinding],
 ) -> Vec<SiblingFollowUpTask> {
-    const MAX_TASKS: usize = 4;
-    const MAX_TARGET_FILES_PER_TASK: usize = 3;
-    const MAX_CONTEXT_BYTES: usize = 24_576;
+    const MAX_TASKS: usize = 12;
+    const MAX_TARGET_FILES_PER_TASK: usize = 4;
+    const MAX_CONTEXT_BYTES: usize = 28_672;
     const MAX_FILE_BODY_BYTES: usize = 6_144;
 
     let reviewable_code: Vec<&str> = inventory
@@ -5566,10 +5813,21 @@ fn build_sibling_followup_tasks(
         return Vec::new();
     }
 
-    // Group confirmed medium/high/critical findings by parent directory and by basename.
+    let sev_rank = |s: &str| -> u8 {
+        match s.to_ascii_lowercase().as_str() {
+            "critical" => 0,
+            "high" => 1,
+            _ => 2,
+        }
+    };
+
+    // Group confirmed medium/high/critical findings by parent directory and by basename,
+    // and collect salient cross-file symbols for critical/high findings.
     let mut by_dir: BTreeMap<String, Vec<&RawReviewFinding>> = BTreeMap::new();
     let mut by_name: BTreeMap<String, Vec<&RawReviewFinding>> = BTreeMap::new();
+    let mut high_symbol_clues: Vec<(&RawReviewFinding, Vec<String>, Vec<String>)> = Vec::new();
     for f in confirmed {
+        let rank = sev_rank(&f.severity);
         if !matches!(
             f.severity.to_ascii_lowercase().as_str(),
             "critical" | "high" | "medium"
@@ -5588,10 +5846,39 @@ fn build_sibling_followup_tasks(
         if let Some(name) = Path::new(&f.path).file_name().and_then(OsStr::to_str) {
             by_name.entry(name.to_owned()).or_default().push(f);
         }
+        if rank <= 1 {
+            let (bt, gen) = extract_salient_symbols(f);
+            if !bt.is_empty() || gen.len() >= 2 {
+                high_symbol_clues.push((f, bt, gen));
+            }
+        }
     }
 
-    // Map each candidate target sibling file to the confirmed findings from *other* files
-    // in the same directory or sharing the same basename.
+    // Document frequency across changed code files so ultra-common tokens don't spam clues.
+    let mut sym_doc_freq: BTreeMap<&str, usize> = BTreeMap::new();
+    for (_, bt, gen) in &high_symbol_clues {
+        for sym in bt.iter().chain(gen.iter()) {
+            sym_doc_freq.entry(sym.as_str()).or_insert(0);
+        }
+    }
+    if !sym_doc_freq.is_empty() {
+        let syms: Vec<&str> = sym_doc_freq.keys().copied().collect();
+        for &path in &reviewable_code {
+            let patch = patches.get(path).map(String::as_str).unwrap_or("");
+            let body = content_cache.get(path).map(String::as_str).unwrap_or("");
+            for &sym in &syms {
+                if patch.contains(sym) || body.contains(sym) {
+                    if let Some(c) = sym_doc_freq.get_mut(sym) {
+                        *c += 1;
+                    }
+                }
+            }
+        }
+    }
+
+    // Map each candidate target sibling file to confirmed findings from *other* files
+    // in the same directory, sharing the same basename, or sharing salient symbols with
+    // a confirmed critical/high finding (cross-directory entry-point propagation).
     let mut target_clues: BTreeMap<String, Vec<&RawReviewFinding>> = BTreeMap::new();
     for &path in &reviewable_code {
         let dir = Path::new(path)
@@ -5613,7 +5900,38 @@ fn build_sibling_followup_tasks(
                 }
             }
         }
+        if !high_symbol_clues.is_empty() {
+            let patch = patches.get(path).map(String::as_str).unwrap_or("");
+            let body = content_cache.get(path).map(String::as_str).unwrap_or("");
+            for &(f, ref bt, ref gen) in &high_symbol_clues {
+                if f.path == path || clues.iter().any(|c| std::ptr::eq(*c, f)) {
+                    continue;
+                }
+                let rare_bt_hit = bt.iter().any(|sym| {
+                    sym_doc_freq.get(sym.as_str()).copied().unwrap_or(0) <= 12
+                        && (patch.contains(sym.as_str()) || body.contains(sym.as_str()))
+                });
+                let multi_gen_hit = !rare_bt_hit && {
+                    let mut hits = 0usize;
+                    for sym in gen {
+                        if sym_doc_freq.get(sym.as_str()).copied().unwrap_or(0) <= 16
+                            && (patch.contains(sym.as_str()) || body.contains(sym.as_str()))
+                        {
+                            hits += 1;
+                            if hits >= 2 {
+                                break;
+                            }
+                        }
+                    }
+                    hits >= 2
+                };
+                if rare_bt_hit || multi_gen_hit {
+                    clues.push(f);
+                }
+            }
+        }
         if !clues.is_empty() {
+            clues.sort_by_key(|c| sev_rank(&c.severity));
             target_clues.insert(path.to_owned(), clues);
         }
     }
@@ -5635,13 +5953,6 @@ fn build_sibling_followup_tasks(
     // Prioritize directory groups that carry confirmed `critical`/`high` sibling clues
     // first (instead of alphabetical directory order) so high-risk sibling defects are
     // never crowded out by `MAX_TASKS`.
-    let sev_rank = |s: &str| -> u8 {
-        match s.to_ascii_lowercase().as_str() {
-            "critical" => 0,
-            "high" => 1,
-            _ => 2,
-        }
-    };
     let mut ranked_groups: Vec<(u8, std::cmp::Reverse<usize>, String, Vec<String>)> =
         grouped_targets
             .into_iter()
@@ -5803,29 +6114,39 @@ fn run_sibling_followup_pass(
     }
 
     let finder_start = std::time::Instant::now();
-    let raw_outputs: Vec<Option<(usize, String, usize)>> = std::thread::scope(|s| {
-        let handles: Vec<_> = tasks
-            .iter()
-            .enumerate()
-            .take(MAX_CONCURRENT_FOLLOWUPS)
-            .map(|(idx, task)| {
-                s.spawn(move || {
-                    let full_prompt = format!("{PROMPT_HEAD}{}", task.context);
-                    let prompt_bytes = full_prompt.len();
-                    let (out, _) = run_with_transient_retry(call, &full_prompt).ok()?;
-                    Some((idx, out, prompt_bytes))
+    let indexed_tasks: Vec<(usize, &SiblingFollowUpTask)> = tasks.iter().enumerate().collect();
+    let mut raw_outputs: Vec<(usize, String, usize)> = Vec::new();
+    for wave in indexed_tasks.chunks(MAX_CONCURRENT_FOLLOWUPS) {
+        let wave_out: Vec<Option<(usize, String, usize)>> = std::thread::scope(|s| {
+            let handles: Vec<_> = wave
+                .iter()
+                .map(|&(idx, task)| {
+                    s.spawn(move || {
+                        let full_prompt = format!("{PROMPT_HEAD}{}", task.context);
+                        let mut prompt_bytes = full_prompt.len();
+                        let (mut out, _) = run_with_transient_retry(call, &full_prompt).ok()?;
+                        if aida_core::review_engine::parse_runner_findings_json(&out).is_err() {
+                            prompt_bytes += full_prompt.len();
+                            if let Ok((retry_out, _)) = run_with_transient_retry(call, &full_prompt)
+                            {
+                                out = retry_out;
+                            }
+                        }
+                        Some((idx, out, prompt_bytes))
+                    })
                 })
-            })
-            .collect();
-        handles
-            .into_iter()
-            .map(|h| h.join().ok().flatten())
-            .collect()
-    });
+                .collect();
+            handles
+                .into_iter()
+                .map(|h| h.join().ok().flatten())
+                .collect()
+        });
+        raw_outputs.extend(wave_out.into_iter().flatten());
+    }
     metrics.finder_elapsed_ms += finder_start.elapsed().as_millis() as u64;
 
     let mut pending_challenges: Vec<(usize, Vec<RawReviewFinding>, String)> = Vec::new();
-    for item in raw_outputs.into_iter().flatten() {
+    for item in raw_outputs {
         let (idx, out, prompt_bytes) = item;
         metrics.finder_prompt_bytes += prompt_bytes;
         metrics.finder_response_bytes += out.len();
@@ -6636,6 +6957,65 @@ fn git_bytes_bounded(
 /// Read at most `max_bytes` from a git-tracked blob at `rev` (or the workspace),
 /// applying the byte and time cap at the subprocess boundary before decoding.
 // trace:STORY-3120 | ai:antigravity
+/// Return `(blob_oid, byte_size)` for a regular tracked blob at `rev:path` without
+/// reading its contents (symlinks and non-blobs return `None`).
+// trace:STORY-b6b1278890774ef993d2ebc327862470-962 | ai:antigravity
+pub(crate) fn git_blob_oid_and_size(root: &Path, rev: &str, path: &str) -> Option<(String, usize)> {
+    use std::os::unix::ffi::OsStrExt;
+    let raw_path = path.as_bytes();
+    let (row, _) = git_bytes_bounded(
+        root,
+        &[
+            "ls-tree".as_ref(),
+            "-z".as_ref(),
+            "-l".as_ref(),
+            "--full-tree".as_ref(),
+            "--end-of-options".as_ref(),
+            rev.as_ref(),
+            "--".as_ref(),
+            OsStr::from_bytes(raw_path),
+        ],
+        8 * 1024,
+        LOOKUP_GIT_TIMEOUT,
+    )
+    .ok()?;
+    let tab = row.iter().position(|&b| b == b'\t')?;
+    if row[tab + 1..].strip_suffix(&[0]) != Some(raw_path) {
+        return None;
+    }
+    let mut meta = std::str::from_utf8(&row[..tab]).ok()?.split_whitespace();
+    if !matches!(meta.next(), Some("100644" | "100755")) || meta.next() != Some("blob") {
+        return None;
+    }
+    let oid = meta.next()?.to_string();
+    let size = meta.next()?.parse::<usize>().ok()?;
+    Some((oid, size))
+}
+
+/// Read a git blob by OID up to `max_bytes`, returning `(utf8_text, truncated)`.
+// trace:STORY-b6b1278890774ef993d2ebc327862470-962 | ai:antigravity
+pub(crate) fn git_read_blob_by_oid(
+    root: &Path,
+    oid: &str,
+    max_bytes: usize,
+) -> Result<(String, bool)> {
+    let (bytes, truncated) = git_bytes_bounded(
+        root,
+        &["cat-file".as_ref(), "blob".as_ref(), oid.as_ref()],
+        max_bytes,
+        LOOKUP_GIT_TIMEOUT,
+    )?;
+    let text = match String::from_utf8(bytes) {
+        Ok(s) => s,
+        Err(err) => {
+            let valid = err.utf8_error().valid_up_to();
+            let raw = err.into_bytes();
+            String::from_utf8(raw[..valid].to_vec())?
+        }
+    };
+    Ok((text, truncated))
+}
+
 fn read_file_at_revision_bounded(
     root: &Path,
     rev: Option<&str>,

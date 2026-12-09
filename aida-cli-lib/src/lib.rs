@@ -339,6 +339,8 @@ mod review_cmd;
 mod review_gates;
 // trace:STORY-3076 | ai:antigravity
 mod review_prepare;
+// trace:STORY-b6b1278890774ef993d2ebc327862470-962 | ai:antigravity
+mod review_lockfile;
 // trace:STORY-3283 | ai:antigravity
 mod review_report;
 // trace:STORY-3120 | ai:antigravity

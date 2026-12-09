@@ -59,6 +59,7 @@ fs2 = { workspace = true }
 tokio = { workspace = true }
 hostname = "0.4"
 toml = { workspace = true }
+semver = { workspace = true }
 toml_edit = { workspace = true }
 rusqlite = { workspace = true }
 # Cross-platform process inspection for session liveness probe (STORY-69):

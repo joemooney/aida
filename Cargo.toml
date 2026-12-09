@@ -32,6 +32,7 @@ serde = { version = "1.0", features = ["derive"] }
 serde_yaml = { package = "serde_norway", version = "0.9.42" }
 serde_json = "1.0"
 toml = "0.8"
+semver = "1.0"
 toml_edit = "0.22"  # Format-preserving TOML editor for config.toml writers (STORY-633)
 uuid = { version = "1.4", features = ["v4", "v7", "serde"] }
 chrono = { version = "0.4", features = ["serde"] }
