@@ -29,12 +29,20 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-09T01:58:58.660861318Z
-modified_at: 2026-12-09T01:58:58.660861318Z
+modified_at: 2026-12-09T02:08:15.384752501Z
 req_type: Bug
 tags:
 - codex
 - contained
 - docs
+comments:
+- id: 01a2588e-fd4d-7bc0-891a-41a3baf36348
+  author: joe
+  content: 'ADVISOR DISPOSITION 2026-12-08 19:12 MST (claude-advisor-125): approved, medium; Joe asked for it. Product writes the brief. The lane first reproduces the failure with the contained fixture of BUG-2370 and names the write that is refused. Then aida doc add uses the same allocation and host commit as aida add; no second way and no wider write permission. If the cause turns out to need a change of the containment itself, stop and send me a sketch. One independent review.'
+  created_at: 2026-12-09T02:08:15.384752501Z
+  modified_at: 2026-12-09T02:08:15.384752501Z
+  session_id: 01a25852-0f98-7660-bce6-030c40afdc93
+  harness_version: 2.1.340 (Claude Code)
 filed_at:
   code_sha: b31978706c8b83743a7e9f9acc52f4d1bdc89ce7
   branch: main
