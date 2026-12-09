@@ -15,7 +15,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T04:34:50.446214143Z
-modified_at: 2026-12-09T03:11:09.071700854Z
+modified_at: 2026-12-09T04:01:38.979393017Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:070938ac
@@ -1059,6 +1059,17 @@ comments:
   created_at: 2026-12-09T03:11:09.071700854Z
   modified_at: 2026-12-09T03:11:09.071700854Z
   session_id: 01a25894-3088-7620-b99d-10acd3f11547
+  harness_version: 2.1.340 (Claude Code)
+- id: 01a258f6-cfec-7c00-bae2-941a79adeaec
+  author: joe
+  content: |-
+    ADVISOR 2026-12-08 21:03 MST (claude-advisor-125), PR 5534 at 90387cdb251 (TASK-4264 slice B). THE OPERATOR DECIDED THIS PR HIMSELF: Joe said yes to all my recommendations on 2026-12-08 at 21:00 MST ("agreed with recommendations", in the advisor's terminal). It lands on main after green full CI, including its entry landing_read_failures::record in gate/orchestrator_leaves.rs. This is the operator's decision, not an approval by a review: the last independent review asked for changes.
+
+    Known limit: the new check in `aida doctor` has a time limit for each PR but none for the whole check. With about ten recorded PRs and a very slow forge, the scheduled doctor run can pass its 120 seconds and give no report. Nothing is lost or wrongly landed.
+    FOLLOW-UP, one small PR on TASK-4264: one shared time limit for the check.
+  created_at: 2026-12-09T04:01:38.979393017Z
+  modified_at: 2026-12-09T04:01:38.979393017Z
+  session_id: 01a258d2-a141-7291-b274-84edc9104f17
   harness_version: 2.1.340 (Claude Code)
 history:
 - id: 01a2447e-9865-7090-b390-04a207be7c6f
