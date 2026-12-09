@@ -21,7 +21,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-08T10:52:16.661987613Z
-modified_at: 2026-12-09T00:52:39.737362520Z
+modified_at: 2026-12-09T01:44:42.727547464Z
 req_type: Bug
 tags:
 - coordination
@@ -792,6 +792,22 @@ comments:
   modified_at: 2026-12-08T23:52:29.233158154Z
   session_id: 01a257dd-0ceb-7ca2-8269-1319713a95fb
   harness_version: 2.1.340 (Claude Code)
+- id: 01a25879-6e3b-77f0-82c1-2280c8b8c57b
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+    Reviewed HEAD: 689f80f607f924cc6474d02c29875d77e964d436. Inspected origin/main...HEAD, the integration-relative working diff, and the untracked private-index helper. This is the approved Refs-only v2 slice. Base is integration.
+
+    - Refresh and refusal [behavioral-test]. The pinned fetch and typed refusal paths in aida-cli-lib/src/coordination.rs are exercised by bug_2902_dirty_store_refuses_before_removal and bug_2162_best_effort_callers_stop_on_evidence_refusal.
+    - Publication [behavioral-test]. The clean, rejected, competing and ambiguous push tests inspect origin and compare the local snapshot from after refresh. bug_2902_removal_uses_private_index_and_public_email covers the private index, exact deletion and author/committer identity.
+    - Reconciliation [behavioral-test]. The CLI reports confirmed releases, and bug_2902_one_full_pull_repairs_retained_claim_and_refs_status checks the pre-pull hold and single-pull repair.
+    - Deep-pass. Local and pinned claims use the same TOML and UTF-8 parser and exact Claim equality. The sanitized filename is shared, Git reads the literal path and checks regular blob mode, and the private commit checks its NUL-delimited diff. Empty release sets produce no notice, a mixed set continues after an error, and a retry refreshes before matching. Dirty state, an offline claim replacement, a competing remote commit, a lost push answer and a rebound holder are covered.
+    - Authority. Only the existing prune route calls release in production. Existing confirmation, stale-claim selection, store checks and push policy apply. The rebound and typed refusal tests exercise the stops before publication. The permitted retention window is recorded in the publication body along with the existing push routing and Git configuration limits.
+    - The test fixture now declares its store path before calling reconciliation. Targeted CLI validation passed 34 tests. Core passed 5, CI guards passed 56, gate paths and command registry passed 80, and the fast gate passed 48 checks. All six mutation controls produced their seven expected assertion failures. The clean source was restored and verified byte for byte. The patch counts 439 lines after the approved undo exclusion.
+  created_at: 2026-12-09T01:44:42.727547464Z
+  modified_at: 2026-12-09T01:44:42.727547464Z
+  session_id: 01a258496909
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a25549-c7ad-7142-bb63-d65a017963af
   author: joe
