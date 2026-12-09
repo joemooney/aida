@@ -23,7 +23,7 @@ priority: High
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-07T06:04:57.479698256Z
-modified_at: 2026-12-09T11:55:44.516018210Z
+modified_at: 2026-12-09T12:05:16.651123030Z
 req_type: Story
 tags:
 - area:review-workbench
@@ -1890,6 +1890,13 @@ comments:
   created_at: 2026-12-09T11:55:44.516014309Z
   modified_at: 2026-12-09T11:55:44.516014309Z
   session_id: 01a25aa5ccfd
+- id: 01a25ab1-93bd-7af0-9e8d-813ba140cbb3
+  author: joe
+  content: 'ADVISOR RULING 2026-12-09 05:10 MST (claude-advisor), PR 5577 at de306a94d7c (STORY-HOME-924 2b-2a), after its ONE fix round: CLOSE, branch kept, as the 03:05 and 04:31 rulings said would happen on a further regression or security finding. The independent review finds two regressions against main: (1) an upgrade collision in one scope disables saving in every synced scope (review_line_comments.rs:63-66, 82-95; review_ui.rs:1926-1934 returns 422 where main writes); (2) saving from a stale disk-report page recreates a missing report directory and reports success, because review_line_comments.rs:549 now creates parents where main''s append_line_comment refuses through open_confined_output_dir. A third (blocking) finding is test hygiene: the new fixture changes the process cwd without run_path_isolated_test. The deferred symlink-provenance finding stays on STORY-HOME-924. The next attempt is a fresh slice, much smaller, that keeps main''s confined-output refusal and leaves scope-wide marker logic out, with its own signed sketch. Launch no lane on it now.'
+  created_at: 2026-12-09T12:05:16.651123030Z
+  modified_at: 2026-12-09T12:05:16.651123030Z
+  session_id: 01a25a43-25f1-7aa3-a57a-f8806bf937a9
+  harness_version: 2.1.340 (Claude Code)
 history:
 - id: 01a25048-1017-7182-a4a6-48e7c6eb0216
   author: joe
