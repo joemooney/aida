@@ -1,0 +1,36 @@
+id: 01a25b2d-4dc0-7c63-b826-0892e9825272
+spec_id: STORY-b6b1278890774ef993d2ebc327862470-1005
+title: 'Review PR-5595: [AI:claude] fix(gc): the cache-removal scan skips this user''s processes that cannot be inspected (Refs TASK-3793)'
+description: |
+  Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `(no-sess`) for branch `task-3793-s1-uninspectable`.
+
+  - PR: <https://github.com/joemooney/aida/pull/5595>
+  - Branch: `task-3793-s1-uninspectable` → `integration`
+
+  ## Slice of (Refs only — not completed by this PR)
+
+  Commit subjects carry `(Refs SPEC-ID)`: this PR is one slice of a spec that a later PR completes. Review this slice against that spec's acceptance criteria.
+
+  - TASK-3793
+
+  ## Acceptance
+
+  - Generate a structured review prompt with `aida review prompt --pr 5595` and verify each spec's acceptance criteria.
+  - Approve and merge, or request changes by spec id.
+  - Mark this story `completed` once the PR is merged.
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-09T14:20:25.408554810Z
+modified_at: 2026-12-09T14:20:25.408554810Z
+req_type: Story
+filed_at:
+  code_sha: 427fc468f01de26309b8d56a55ac0e1d0a3ffdaf
+  branch: task-3793-s1-uninspectable
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: 07fb49ea987
+  vendor: claude
+  session: 01a25aea-cdf3-7af0-87b1-ca39d80e83c5
+  harness_version: 2.1.340 (Claude Code)
