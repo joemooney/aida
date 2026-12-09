@@ -19,7 +19,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-07T23:47:34.622147825Z
-modified_at: 2026-12-09T00:04:08.166489463Z
+modified_at: 2026-12-09T00:41:11.969191632Z
 req_type: Story
 tags:
 - area:review-workbench
@@ -31,6 +31,7 @@ tags:
 - deferred-comment:finding-hash:80c55a8a
 - deferred-comment:finding-hash:916607c1
 - deferred-comment:finding-hash:9a0527f4
+- deferred-comment:finding-hash:e91cdf2d
 - deferred-comment:finding-hash:fd027932
 comments:
 - id: 01a252f4-5371-76c0-bb0f-56b945be3720
@@ -299,6 +300,18 @@ comments:
   modified_at: 2026-12-09T00:04:08.166489463Z
   session_id: 01a257dd-0ceb-7ca2-8269-1319713a95fb
   harness_version: 2.1.340 (Claude Code)
+- id: 01a2583f-4821-7d81-bcf0-883ea27b8987
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:e91cdf2d
+
+    from-review:PR-5527
+    Reviewed sha: 9f0d2708f41c8f2f051ef1af7220aa8c1fb85ffc
+
+    Deferred follow-up: bind 409 recovery to the rationale that was submitted. The PR claims that “every text edit” disables insertion until a preview for the current text arrives. Open an eligible Rust waiver, preview “old,” shift the source anchor, submit, then type “new” while the 409 is pending. At review_workbench.html:5336–5337 the old response increments seq and calls applyPreview with inp.value (“new”) even though its comment was formatted for “old.” This can discard the fresh preview and enable Insert with the wrong visible rationale; the next server comparison refuses it with another 409. Only apply a conflict payload if it still matches the submitted input and active dialog; otherwise keep submission disabled until the current preview resolves. Pinned main 92ece03ed883 had no 409 preview workflow.
+  created_at: 2026-12-09T00:41:11.969187626Z
+  modified_at: 2026-12-09T00:41:11.969187626Z
+  session_id: 01a2583ce7c2
 history:
 - id: 01a252e8-45b9-7b83-99b6-783bc2218519
   author: joe
