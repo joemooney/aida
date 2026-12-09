@@ -6,3 +6,5 @@ last_by:
   vendor: claude
 result: done
 note: 'sweep 18:42: 3 landed in the last 10 min (5504, 5536, 5537), 5 dell1 lanes busy, reviews running or queued, no blocked seat'
+due_since: 2026-12-09T02:43:05.326549149Z
+due_reason: every 1h
