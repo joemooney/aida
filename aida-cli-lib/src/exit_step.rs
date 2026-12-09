@@ -40,6 +40,13 @@ pub(crate) fn run<T>(grace: Duration, after_kill: Duration, step: impl FnOnce() 
                     kill_new_descendants(&older);
                     // The time a pass takes counts towards `after_kill`.
                     if first.elapsed() >= grace + after_kill {
+                        // A signal or a return during the pass decides how the
+                        // launcher ends. trace:TASK-4363 | ai:claude
+                        drain(&mut forwarding.seen, &mut selected, tty);
+                        if !matches!(stopped.try_recv(), Err(mpsc::TryRecvError::Empty)) {
+                            break;
+                        }
+                        let sig = selected.unwrap_or(sig);
                         unsafe {
                             libc::signal(sig, libc::SIG_DFL);
                             libc::raise(sig);
@@ -243,21 +250,52 @@ fn task_2155_exit_step() {
                     std::thread::sleep(Duration::from_millis(500));
                 })
                 .unwrap(),
+            // One pass, longer than `after_kill`; something happens during it.
+            // trace:TASK-4363 | ai:claude
+            "last_pass_sighup" => ON_PASS
+                .set(|| {
+                    unsafe { libc::kill(libc::getpid(), libc::SIGHUP) };
+                    std::thread::sleep(Duration::from_millis(500));
+                })
+                .unwrap(),
+            "last_pass_step_returns" => ON_PASS
+                .set(|| {
+                    RELEASE.store(true, SeqCst);
+                    while !RETURNED.load(SeqCst) {
+                        std::thread::sleep(Duration::from_millis(5));
+                    }
+                    // Long enough for `run` to drop the stop channel.
+                    std::thread::sleep(Duration::from_millis(500));
+                })
+                .unwrap(),
             _ => {}
         }
+        use std::sync::atomic::{AtomicBool, Ordering::SeqCst};
+        static RELEASE: AtomicBool = AtomicBool::new(false);
+        static RETURNED: AtomicBool = AtomicBool::new(false);
+        let last_pass = mode.starts_with("last_pass");
         let short = Duration::from_millis(400);
-        let grace = if mode.starts_with("hang") {
+        let grace = if mode.starts_with("hang") || last_pass {
             short
         } else {
             Duration::from_secs(300)
         };
         // Short only where the step never returns: a busy machine may return late.
-        let after_kill = if mode == "hang_forever" {
+        let after_kill = if mode == "hang_forever" || last_pass {
             short
         } else {
             Duration::from_secs(10)
         };
         let step = || {
+            if last_pass {
+                use std::os::unix::process::ExitStatusExt;
+                unsafe { libc::kill(libc::getpid(), libc::SIGINT) };
+                while !RELEASE.load(SeqCst) {
+                    std::thread::sleep(Duration::from_millis(5));
+                }
+                RETURNED.store(true, SeqCst);
+                return std::process::ExitStatus::from_raw(0);
+            }
             let mut git = crate::test_git::git_command()
                 .args(["commit", "-qm", "saved"])
                 .spawn()
@@ -438,4 +476,38 @@ case(mode='panic')
         .unwrap();
     let err = String::from_utf8_lossy(&output.stderr);
     assert!(output.status.success(), "{err}");
+}
+
+/// Runs the fixture in `mode`: SIGINT first, then the step hangs until
+/// one cleanup pass longer than `after_kill`. trace:TASK-4363 | ai:claude
+#[cfg(all(test, target_os = "linux"))]
+fn last_pass_fixture(mode: &str) -> std::process::ExitStatus {
+    let directory = tempfile::tempdir().unwrap();
+    let exe = crate::test_exec::current_test_runner();
+    std::process::Command::new(exe)
+        .args(["--exact", "exit_step::task_2155_exit_step", "--nocapture"])
+        .env("EXIT_STEP_FIXTURE", mode)
+        .current_dir(directory.path())
+        .stdin(std::process::Stdio::null())
+        .status()
+        .unwrap()
+}
+
+#[cfg(all(test, target_os = "linux"))]
+#[test]
+fn task_4363_last_pass_sighup() {
+    use std::os::unix::process::ExitStatusExt;
+    // A SIGHUP during the last pass wins over the earlier SIGINT.
+    let status = last_pass_fixture("last_pass_sighup");
+    assert_eq!(status.signal(), Some(libc::SIGHUP), "{status:?}");
+}
+
+#[cfg(all(test, target_os = "linux"))]
+#[test]
+fn task_4363_last_pass_step_returns() {
+    // The step returned during the last pass, so `run` returns its result and
+    // `finish` raises SIGINT under the fixture's own handler, as on any normal
+    // return: the session then ends with its own status, 7, not killed by SIGINT.
+    let status = last_pass_fixture("last_pass_step_returns");
+    assert_eq!(status.code(), Some(7), "{status:?}");
 }
