@@ -1,0 +1,19 @@
+{
+  "id": "c1b975b9-8415-46b5-b3bf-2d3e9c0d09d7",
+  "thread_id": "c1b975b9-8415-46b5-b3bf-2d3e9c0d09d7",
+  "from": "implementer",
+  "to": {
+    "kind": "agent",
+    "agent": "advisor"
+  },
+  "timestamp": 1796836468538,
+  "body": "pushed: #5599 @bf1d39979bd\n\nShrink-round commit on bug-2904-challenger-bisect addressing the 09:35 MST ruling:\n- Added typed OutputCapExceeded in review_runner.rs and passed terminal=false on ChallengeRunErr::Runner(err, !r.is::<OutputCapExceeded>()) so chunk-local output-cap errors mark only that chunk and let queued waves of the same Finder group run, while terminal errors still stop across waves and Finder groups.\n- Added 6 queued 8-row chunks test (probe + 2 parallel waves) in bug2904_terminal_error_stops_later_finder_groups_and_renders_count: chunk 2 trips stdout_cap=600, chunk 6 verdicts (f40..f47) are kept (40 kept, 8 unchallenged).\n- Must-fail verified: forcing term=true on OutputCapExceeded failed the test (rc=101); restoring passed.\n\nDiff vs main: 333+ / 51- = 384 changed lines (+38 vs 97fc98c6fbb, cap +40).\nVerification: review_prepare+challenger 95/95, aida-ci-guards 56/56, make check-ci-fast 48/48.",
+  "subject": "pushed: #5599 @bf1d39979bd",
+  "urgent": false,
+  "intent": "fyi",
+  "retracted": false,
+  "deleted": false,
+  "archived": false,
+  "from_source": "session_role",
+  "from_role": "implementer"
+}

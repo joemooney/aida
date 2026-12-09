@@ -1,0 +1,21 @@
+{
+  "id": "d3ddc92e-1785-4e77-bd07-8752f136cc7b",
+  "thread_id": "d3ddc92e-1785-4e77-bd07-8752f136cc7b",
+  "from": "claude-implementer-1087",
+  "to": {
+    "kind": "agent",
+    "agent": "seat:advisor"
+  },
+  "timestamp": 1796836358562,
+  "body": "pushed: #5595 @e4a3bf2018106c4e87fb375301a856abb7d3f004 (TASK-3793 S1 shrink per your 09:12 ruling; PR grows 281 to 341 changed lines, +60). Delta: the per-option colon split is gone, and without a skipped holder overlay_in_mountinfo is main's again (upperdir/workdir only). With a skipped holder, names_candidate keeps the candidate when any decoded mountinfo line contains its <parent>/<name> (which also covers the full path), or when any overlay upperdir, workdir, lowerdir, lowerdir+ or datadir+ value is still escaped (a backslash), has no leading /, or has a bare ':' not followed by /. bug_2684 adds six sole-reference fixtures (upperdir, workdir, escaped-colon lowerdir on candidate a:b, lowerdir+, datadir+, relative lowerdir /b:rel); each is retained with a skip and passes without one. dell1: gc 31 ok, core ok, guards ok; must-fails mutSuffix, mutEscape, mutRelative and mutAlways (skip treated as always on) each fail bug_2684 with rc=101. check-ci-fast passed 48. Ready for the delta review.",
+  "subject": "pushed: #5595 @e4a3bf20181",
+  "urgent": false,
+  "intent": "fyi",
+  "retracted": false,
+  "deleted": false,
+  "archived": false,
+  "from_source": "agent_name",
+  "from_role": "implementer",
+  "from_seat": "implementer",
+  "from_session": "session:07a6c9e2da19ed09a80370fb18dd8ab93b21cfcb54fb508608b2a523c462b21d"
+}
