@@ -1,13 +1,7 @@
 job: session-hygiene-route
-last_run: 2026-12-09T10:56:28.652989515Z
+last_run: 2026-12-09T12:15:02.223196535Z
 last_by:
   seat: advisor
   session: 01a25a43-25f1-7aa3-a57a-f8806bf937a9
   vendor: claude
 result: done
-due_since: 2026-12-09T12:05:00.234953011Z
-due_reason: on CronJobFailed:session-hygiene
-due_failure:
-  trip_id: session-hygiene@2026-12-09T11:54:27.569800322Z
-  job: session-hygiene
-  error: 'exit 1: '
