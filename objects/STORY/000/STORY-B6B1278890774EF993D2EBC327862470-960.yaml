@@ -22,7 +22,7 @@ priority: High
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-08T17:28:02.371748446Z
-modified_at: 2026-12-09T13:25:43.601071044Z
+modified_at: 2026-12-09T14:03:12.299773357Z
 req_type: Story
 tags:
 - area:review-engine
@@ -34,6 +34,7 @@ tags:
 - deferred-comment:finding-hash:ab68cf12
 - deferred-comment:finding-hash:bc83aa85
 - deferred-comment:finding-hash:cceeff98
+- deferred-comment:finding-hash:d64b6192
 - deferred-comment:finding-hash:e511420f
 - deferred-comment:finding-hash:e96fc35f
 - deferred-comment:finding-hash:f425d27d
@@ -184,6 +185,18 @@ comments:
   modified_at: 2026-12-09T13:25:37.698342097Z
   session_id: 01a25acc-b582-7f53-ab76-1d66eecafab6
   harness_version: 2.1.340 (Claude Code)
+- id: 01a25b1d-8a2b-7b00-9716-f79153283336
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:d64b6192
+
+    from-review:PR-5591
+    Reviewed sha: e36ccfa9749ca2b149a48db5b9e3e9042671344e
+
+    STORY-3765 AC3 follow-up test depth from prior finding a4f8da2f. The new exact-match credential fixture now covers JSON and both ordinary SARIF routes. The one-file fixture still cannot invoke a sibling follow-up, so it verifies the configured follow-up flag without exercising a follow-up pass.
+  created_at: 2026-12-09T14:03:12.299769404Z
+  modified_at: 2026-12-09T14:03:12.299769404Z
+  session_id: 01a25b1b05eb
 history:
 - id: 01a256b5-a7b9-7bc0-bdf0-1d86e911cd6a
   author: joe
