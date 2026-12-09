@@ -51,7 +51,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T07:13:26.687898690Z
-modified_at: 2026-12-08T06:26:25.785636155Z
+modified_at: 2026-12-09T16:03:52.500659278Z
 req_type: Story
 comments:
 - id: 01a24f6f-8357-7ad0-b8f9-bbd1c8ad92ee
@@ -271,6 +271,13 @@ comments:
   modified_at: 2026-12-08T06:26:25.785629801Z
   session_id: 01a25422-b691-78d0-b667-39eb7503639e
   harness_version: 2.1.339 (Claude Code)
+- id: 01a25b8c-08ae-7572-abb7-34b984ff916a
+  author: joe
+  content: 'ADVISOR RULING 2026-12-09 09:05 MST (claude-advisor): per Joe''s 09:02 goal for node-communication-24, that seat now implements STORY-HOME-926 and BUG-2881 itself, replacing the lanes-only ruling. Order: A slice 1 points 4+5 (child writes local only; process pushes to the checked URL), B slice 1b inbox guard in store_push_route + 4 direct push sites, C BUG-2881 slice 2, D slices 2-5 (a sketch each first), E bridge slices 4/6/7 after D, with Joe''s yes before any crontab change; slice 6 optional and last. One PR per slice, <=200 lines, a clean independent review after publish, no real work message without Joe''s yes.'
+  created_at: 2026-12-09T16:03:52.500659278Z
+  modified_at: 2026-12-09T16:03:52.500659278Z
+  session_id: 01a25b6e-6fa0-7e91-8f14-760f19377ee2
+  harness_version: 2.1.340 (Claude Code)
 history:
 - id: 01a24f71-83ac-78e3-aabd-9e6f37b90fb6
   author: joe
