@@ -8,12 +8,12 @@ description: |
   - admission_drain.rs:226: a drain's effective expiry is bounded relative to OBSERVATION time (a backward clock step cannot extend it past the documented maximum).
   - admission_owner.rs:740: an intent file with invalid UTF-8 (bounded, regular) follows the same stale-record policy as other malformed intents; it never blocks admission indefinitely.
   Each with a regression. Claude lane, standard review.
-status: NeedsAttention
+status: Completed
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-20T20:55:07.495815470Z
-modified_at: 2026-12-09T03:40:22.721165171Z
+modified_at: 2026-12-09T04:31:25.146298798Z
 req_type: Task
 tags:
 - admission
@@ -536,6 +536,19 @@ history:
   timestamp: 2026-12-09T02:57:45.609143830Z
   session_id: 01a258b9b6a7
   changes: []
+- id: 01a25912-0dd1-77f3-a010-0074ff505e2e
+  author: aida-auto-bump
+  timestamp: 2026-12-09T04:31:25.137268532Z
+  changes:
+  - field_name: status
+    old_value: NeedsAttention
+    new_value: Completed
+processing_record:
+- id: 01a25912-0dda-7801-9a1a-c34fe0465fe2
+  timestamp: 2026-12-09T04:31:25.146296695Z
+  agent: aida
+  commit_sha: c0af5692a03770678cb031932830d2d78254b592
+  summary: Completed via merge c0af5692
 execution_mode: drain
 filed_at:
   code_sha: 719aa4947d0673e6507e823e43e47b20b07422c8
@@ -546,23 +559,7 @@ filed_at:
   vendor: claude
   session: 01a1f473-15f0-78f3-a8fd-19ec8b23ecc9
   harness_version: 2.1.328 (Claude Code)
-failure_reason:
-  phase: reviewer
-  phase_index: 3
-  kind: verdict:request-changes
-  detail: |-
-    Round 1 full sweep for TASK-3828. Reviewed all six files in landed tree 9f9f6bceca2014890f86f1f4a2f5c8b3675f6f5e against protected main af50852e8efc9a2e2b22de0fa1d4c2986d03479b, and checked attribution from merge base 4d6330e26e5e7d09fb2c15291ddc80fe053aa845. The one intervening main commit changes the review UI and its tests. Neither finding depends on that change. Attestation is for original head 10c5799cb579712ff98446dcf7e7b73ae6834578. At review time exact-head FAST gates and compile were pending, merge-hold-gate passed, and no check had failed. Evidence comes from source, fixture inspection, and existing CI. No local tests or builds ran.
-
-    AC1 — Record intentional drain or writer-preference yield separately, without creating a refusal or degrading the watcher for the yield itself — verified by the Pause branch shared by active drains and eligible waiters in admission_owner.rs:1172, the zero-refusal reporting assertions in `cargo test -p aida-cli-lib task_3828_drained_controller_pass_is_healthy`, the live waiter fixture `cargo test -p aida-cli-lib bug2703_waiting_exclusive_gets_in_once_shared_holders_yield`, and the carried-age assertions in `cargo test -p aida-cli-lib task_3828_yield_preserves_stall_and_block_ages`.
-    AC1 failure guard — Unreadable admission evidence, serializer contention, claim acquisition failures, and discovery errors stay degraded — verified by the typed Failure path and source assertions in `cargo test -p aida-cli-lib task_3828_admission_failures_degrade_controller_pass` and `cargo test -p aida-cli-lib task_3828_discovery_failure_still_degrades_and_legacy_report_loads`.
-    AC2 — Bound rollback-relative expiry, allow the five-minute tolerance, and persist expiry before treating an overlong drain as ended, while retaining ordinary expiry — verified by the lock-contention, clock-recovery, threshold and durable-expiry assertions in `cargo test -p aida-cli-lib task_3828_clock_rollback_ends_overlong_drain_permanently` and the ordinary deadline assertion in admission_drain.rs:415.
-    AC2 replacement between journal reads — Preserve a replacement observed during the lock window even when the reader holds an older clock value — verified by the locked journal comparison and both replacement fixtures in `cargo test -p aida-cli-lib task_3828_old_clock_value_keeps_a_replaced_drain`.
-    AC2 renewed drain with a pre-renewal clock sample — unverified (fails by source trace when recovery and renewal occur before the first journal read, finding 1).
-    AC2 identical renewal in a full journal — not-applicable-because the 19:36 MST advisor ruling explicitly accepted the 256 identical-entry collision for #5541. Finding 1 uses distinct real timestamps and an ordinary journal.
-    AC3 — Apply the malformed-intent grace and cleanup policy to bounded regular invalid-UTF-8 intents while retaining unsafe-file and claim receipt refusals — verified by the typed UTF-8 decoder cause in seat_clone_detect.rs, admission and read-only status assertions in `cargo test -p aida-cli-lib bug2703_stale_intents_expire_and_unparsable_intents_never_wedge`, and refusal controls in `cargo test -p aida-cli-lib task_3828_unsafe_intents_and_non_utf8_receipts_still_refuse`.
-    AC4 — Document the 24-hour maximum, five-minute tolerance, and permanent journaled expiry — verified by docs/cli/06-roles-sessions.md:1199.
-
-    Request changes for the renewed-drain regression and premature completion claim.
-  recovery_hint: address the review findings, move TASK-3828 back to In Progress, and clear the PR hold only after approval
-  shelved_by: advisor
-  shelved_at: 2026-12-09T02:57:45.241836471Z
+implementation_info:
+  implemented: false
+  completed_at: 2026-12-09T04:31:25.137258548Z
+  completion_sha: c0af5692a03770678cb031932830d2d78254b592
