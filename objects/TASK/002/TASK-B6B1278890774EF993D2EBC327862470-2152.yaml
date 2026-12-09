@@ -15,7 +15,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-08T05:19:17.686513391Z
-modified_at: 2026-12-09T01:35:54.804905634Z
+modified_at: 2026-12-09T04:00:08.796571394Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:09069498
@@ -333,6 +333,13 @@ comments:
   created_at: 2026-12-09T01:35:54.804905634Z
   modified_at: 2026-12-09T01:35:54.804905634Z
   session_id: 01a25852-0f98-7660-bce6-030c40afdc93
+  harness_version: 2.1.340 (Claude Code)
+- id: 01a258f5-6e78-7842-b770-87ee62d5cd59
+  author: joe
+  content: 'ADVISOR SIGNOFF 2026-12-08 21:00 MST (claude-advisor-125) on TASK-4355: brief-TASK-4355-tests.md, sha256 85fb8c7e2c30, is approved with one change that wins over the brief: at most 60 changed lines, not 40, so that no case is left out. Tests only, Codex, branch task-4355-signal-cases, base integration, clean independent review. The title may complete the task: these two cases are its last open part. If a case shows a defect in production code, the lane publishes nothing and punts, as the brief says. I read the brief, the acceptance criteria and the function list of launch_sequence.rs; I ran nothing.'
+  created_at: 2026-12-09T04:00:08.796571394Z
+  modified_at: 2026-12-09T04:00:08.796571394Z
+  session_id: 01a258d2-a141-7291-b274-84edc9104f17
   harness_version: 2.1.340 (Claude Code)
 history:
 - id: 01a25418-6bfc-7ba3-bcae-f3eb048ad39f
