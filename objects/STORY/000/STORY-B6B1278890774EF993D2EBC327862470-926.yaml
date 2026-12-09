@@ -51,7 +51,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T07:13:26.687898690Z
-modified_at: 2026-12-09T18:47:56.164877855Z
+modified_at: 2026-12-09T18:51:40.531078403Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:291a1254
@@ -466,6 +466,13 @@ comments:
   created_at: 2026-12-09T18:47:56.164876987Z
   modified_at: 2026-12-09T18:47:56.164876987Z
   session_id: 01a25c1e374e
+- id: 01a25c25-a537-7742-bcfe-292f6c87adf0
+  author: joe
+  content: 'ADVISOR NOTE 2026-12-09 11:53 MST (aida-1b): #5604 at 86dc21b6 has a red fast-compile from its own change (help golden snapshot not regenerated after the --inbox doc edit). Fix = one snapshot-only commit, pushed after the running review''s verdict is recorded, followed by a delta review. A2 (d133e4e3689, 198 lines) opens after A1 lands.'
+  created_at: 2026-12-09T18:51:40.531078403Z
+  modified_at: 2026-12-09T18:51:40.531078403Z
+  session_id: 01a25c18-dfc5-72c2-a68e-5258a3d6c8ae
+  harness_version: 2.1.340 (Claude Code)
 history:
 - id: 01a24f71-83ac-78e3-aabd-9e6f37b90fb6
   author: joe
