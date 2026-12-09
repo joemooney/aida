@@ -23,7 +23,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T16:20:35.686266103Z
-modified_at: 2026-12-09T10:30:01.109861990Z
+modified_at: 2026-12-09T11:01:13.656732142Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:1972464a
@@ -1706,6 +1706,26 @@ comments:
   modified_at: 2026-12-09T10:24:22.516733869Z
   session_id: 01a25a43-25f1-7aa3-a57a-f8806bf937a9
   harness_version: 2.1.340 (Claude Code)
+- id: 01a25a76-efd6-7c40-b7f2-1f24f0b868d5
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: e4ed3b052af13fbc227540e54cb60e2142d275a3. The merge-base diff against origin/main is empty. I reviewed the pending native diff (SHA-256 f5e26aeeaca3bc4578dfd0e4fa0da0ff46e03f2d04443046caf527aa48acac99), checked for untracked additions, and counted 98 changed lines.
+
+    AC3: [evidence: behavioral-test] The reap pass indexes the resumed lease suffix once and enumerates matching siblings in list order (aida-cli-lib/src/session_reap.rs:2733 and :2816). The 600-lease test includes unique paths, pairs, triples and empty paths, and checks the exact classification sequence (aida-cli-lib/src/tests/bug_home_024_finished_lease_tests.rs:664). It measured 1,200 candidates against the cap of 1,800. Temporarily restoring the prior filter measured 225,000 and failed the bound (exit 101). After byte-for-byte restoration, the targeted run passed 32 tests. AC1, AC2 and AC4 are established on main per the advisor ruling. This is the Refs slice.
+
+    Probe findings
+
+    - Cross-reference and format. The keys keep the original exact ID and Rust Path equality. The algorithm reads the same listed path used by the previous filter, with no new path resolution or parsing.
+    - Multiplicity. The index is empty for an empty suffix. Ordered index merging retains singleton and shared path groups and includes duplicate IDs even if a session file and an MCP claim list different paths. A row belonging to both groups is visited once and the existing classified set still deduplicates IDs.
+    - Adversarial inputs and teardown. Empty paths use ID matching. The index contains snapshot positions. Exact lease rereads, deadline and checkpoint calls, and teardown decisions stay in the existing loop. The cursor fixtures at lines 717 and 774 and the replaced-claim refusal at line 1045 passed. The unchanged TASK-1177 cases cover refusal for live, dirty and locked worktrees, ambiguous liveness and protected branches. The diff grants no new authority.
+    - Validation. Formatting and diff whitespace checks passed. The ratchet manifest matches 381 tests and all 7 structural tests passed. FAST passed 48 gates and aida-ci-guards passed 56 tests. The gate-path and command-registry job is still running.
+    - Residual risk. Candidate counts measure sibling discovery. Per-lease reads and forge lookups remain the expensive part of the live pass. The fixture provides no production latency measurement.
+  created_at: 2026-12-09T11:01:13.656732142Z
+  modified_at: 2026-12-09T11:01:13.656732142Z
+  session_id: 01a25a5a1f4c
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a24c2d-cba1-7793-9d60-63807a6b38c8
   author: joe
