@@ -1,0 +1,26 @@
+id: 01a25cf4-c11e-7d90-854d-e1318d025981
+spec_id: STORY-b6b1278890774ef993d2ebc327862470-1013
+title: 'Review engine: Configurable review_profile presets (fast/balanced/thorough) and per-lever toggles in trusted review-rules.toml'
+description: |-
+  ## Problem
+  As AIDA's deterministic review engine adds higher-recall passes and context enrichment (dual-finder, sibling follow-up, manifest-vs-lockfile checks, cross-file contract pairing, severity-first Challenger prioritization), operators need a clean, auditable way to tune cost/latency vs. recall without memorizing a dozen CLI flags—both via high-level profiles and per-lever overrides.
+
+  ## Acceptance
+  1. Add high-level `review_profile` presets (`fast`, `balanced`, `thorough`) plus explicit per-lever boolean/enum toggles (e.g. `lockfile_check`, `contract_pairing`, `challenger_severity_first`, alongside existing `pass0_lookup`, `follow_up_pass`, `second_finder`, `challenger_effort`) to `ProjectReviewRulesConfig` in `.aida/review-rules.toml`.
+  2. Read all profile and lever configuration strictly from the trusted base branch (`committed_review_rules`), never from an untrusted PR head or working tree; allow operator CLI overrides (e.g. `--profile <fast|balanced|thorough>` and explicit lever flags) with clear precedence: CLI > explicit per-lever base-config > `review_profile` defaults > built-in defaults.
+  3. Record the resolved effective profile and active levers in `run_provenance` JSON / SARIF properties (extending STORY-3765) so every benchmark and production review is reproducible.
+  4. Keep `balanced` backwards-compatible with existing defaults; add unit tests for profile expansion, CLI override precedence, unknown profile refusal, and trusted-base isolation.
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-09T22:37:53.822557046Z
+modified_at: 2026-12-09T22:37:53.822557046Z
+req_type: Story
+filed_at:
+  code_sha: b644f7fef0632256b4a419c95886529aa5889946
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: b644f7fef06
+  vendor: antigravity
