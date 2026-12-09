@@ -18,7 +18,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-08T22:27:19.975092063Z
-modified_at: 2026-12-09T09:33:40.300461185Z
+modified_at: 2026-12-09T10:01:36.280380506Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:03164ed1
@@ -328,6 +328,25 @@ comments:
   modified_at: 2026-12-09T09:24:49.612672372Z
   session_id: 01a25980-eb74-7a63-9dc9-bc461676cc89
   harness_version: 2.1.340 (Claude Code)
+- id: 01a25a40-5a78-7bb3-abd4-19f64383e711
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: 1bc99feb6ca22c7de2f0843362891a368d5e8c0f plus the pending native-seat edit. The origin/main merge-base diff includes inherited integration changes. Against the integration merge base this prerequisite totals 165 changed lines, with 50 added in this round and no untracked files.
+
+    - F3: [evidence: behavioral-test] `aida-cli-lib/src/lane_fast_gate.rs:2387` uses a committed host with a dangling trusted default target and a clean seat with a distinct commit. The real fast-gate attempt and native receipt readback show `fail`, the resolution reason, and the seat SHA. Native publication refuses that receipt. Returning default checks only when the trusted SHA is unresolved produced `skipped(unconfigured)`, failed the new test, and exited 101. The production file was restored byte for byte.
+    - F4 and F5: [evidence: documentation-inspection] The PR body directs operators to restore a resolvable trusted default ref and records launch prompt, repair check, and review-admission behavior. The existing title retains the `(Refs TASK-4369)` trailer.
+
+    Adversarial review checked the exact remote ref and diagnostic, a dangling symbolic ref with a conventional ref present, distinct host and seat heads, and receipt readback followed by native publication refusal. The test covers the bounded native retry with a no-op repair. The round changes only test code and adds no route to publication. F1 and F2 stay deferred under the advisor ruling. S5b retains the pre-existing review-admission follow-up in `aida-cli-lib/src/gate/review_publication/admission.rs:67–74, 801–804`.
+
+    The restored files passed 126 focused CLI tests including the 80 gate-path and command-registry tests, 56 CI guard tests, 7 structural tests, formatting, and the 381-test ratchet manifest check.
+
+    The fast gate passed all 48 checks.
+  created_at: 2026-12-09T10:01:36.280380506Z
+  modified_at: 2026-12-09T10:01:36.280380506Z
+  session_id: 01a25a267e91
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a257c6-bcaa-7eb1-800c-e3390ded4d33
   author: joe
