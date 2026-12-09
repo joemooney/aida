@@ -23,7 +23,7 @@ priority: High
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-07T06:04:57.479698256Z
-modified_at: 2026-12-09T19:05:34.887771094Z
+modified_at: 2026-12-09T19:35:26.834361015Z
 req_type: Story
 tags:
 - area:review-workbench
@@ -2155,6 +2155,32 @@ comments:
   modified_at: 2026-12-09T19:05:34.887771094Z
   session_id: 01a25c18-dfc5-72c2-a68e-5258a3d6c8ae
   harness_version: 2.1.340 (Claude Code)
+- id: 01a25c4d-b772-7383-bb34-9de66a6656f3
+  author: joe
+  content: |-
+    RE-SCOPE SKETCH — STORY-HOME-924 Slice 2b-2a-2 (Single-File Atomic Synced-Scope Sidecar, <= 260 changed lines, base main)
+
+    Eliminates the #5602 two-file publish split (separate sidecar + .mark file) completely by carrying ownership inside line 1 of the single atomically-renamed sidecar file:
+
+    1. Single-file atomic ownership (zero separate marker file):
+       - Synced-scope local line comments live at `.aida/reviews/.synced-scopes/<scope>.aida-scope.line-comments.jsonl`.
+       - Line 1 written by `append_synced_scope_line_comment` is a fixed single-line JSON header: `{"aida_synced_scope":"<scope>","v":1}\n` (serialized via `serde_json`), followed by `LineComment` JSONL lines, published in ONE `replace_confined_bytes` atomic `renameat` under `.aida-lc-<hash>.lock`.
+       - Interrupted append / crash at any point leaves either the previous complete file (header + prior comments) or the new complete file (header + prior + new comment). No stale marker or unrecoverable 422 state can ever occur.
+       - Pre-existing unowned sidecar (missing line-1 header or different scope, including 0-byte file or originating report deleted): GET warns `"unowned synced scope sidecar"` and shows 0 rows (still showing eligible legacy rows); POST refuses `422` and leaves exact file bytes untouched.
+       - Failed first save under held lock (`503`): nothing written on disk; a later unrelated file at the path lacks the header and is never adopted or modified.
+       - Oversized (> 2 MiB) check runs on total file bytes before stripping the line-1 header so the oversized flag/truncation warning is preserved; existing damaged/future lines after line 1 are preserved verbatim on append.
+       - Combines legacy + new-store warnings (resolving deferred `f85a2de0` / `b9e93ff9`).
+
+    2. Reserved prefix & legacy coexistence (unchanged from #5602's clean Item 1):
+       - `is_reserved_synced_scopes_path` lstats `.aida/reviews/.synced-scopes` + `open_dir` confinement first; never canonicalizes a symlink at `.synced-scopes` into its target (`repo/reports` or repo root keeps discovering/opening/saving normally).
+       - Disk SARIF operands anchored to `cwd` and checked on resolved existing prefix (no lexical `..` folding); `disk_path_is_reserved` checks only `line_comments_sarif_path`.
+       - Collision at `<scope>.aida-scope` warns and refuses new writes (`422`) while still displaying eligible legacy rows.
+
+    3. Budget & gate: <= 260 changed lines total, base main, one commit, `(Refs STORY-HOME-924)`, full must-fail evidence + `make check-ci-fast` (48/48).
+
+    Awaiting Advisor sign-off (or assignment to STORY-HOME-962 Slice 1a / STORY-HOME-936 PR C1).
+  created_at: 2026-12-09T19:35:26.834361015Z
+  modified_at: 2026-12-09T19:35:26.834361015Z
 history:
 - id: 01a25048-1017-7182-a4a6-48e7c6eb0216
   author: joe
