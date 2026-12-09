@@ -16,12 +16,12 @@ description: |
   1. The reviewer launch prompt says that a scenario that works on the trusted default branch and fails because of the PR has blocking_tier p1, however rare, unless data-loss or security-authority-bypass fits better.
   2. The prompt says that a PR approved with a claimed criterion unmet must reference its spec (Refs SPEC) and not complete it.
   3. A test fails if either rule leaves the prompt.
-status: Approved
+status: InProgress
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T22:43:30.311333906Z
-modified_at: 2026-12-08T23:44:43.182114298Z
+modified_at: 2026-12-09T00:31:00.201002882Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:0b6a41fc
@@ -349,6 +349,13 @@ history:
   - field_name: status
     old_value: InProgress
     new_value: Approved
+- id: 01a25835-f269-7613-bbef-b6be3a24fb7f
+  author: aida-session-start
+  timestamp: 2026-12-09T00:31:00.201002142Z
+  changes:
+  - field_name: status
+    old_value: Approved
+    new_value: InProgress
 filed_at:
   code_sha: fb6dc0bb1ab79497500bf6ea53ae351e27c6a839
   branch: integration
