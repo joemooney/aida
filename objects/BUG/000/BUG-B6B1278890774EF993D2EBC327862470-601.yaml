@@ -8,7 +8,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T03:23:03.764349468Z
-modified_at: 2026-12-09T14:49:20.943255492Z
+modified_at: 2026-12-09T14:55:22.354743336Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:03ac5d99
@@ -799,6 +799,13 @@ comments:
   created_at: 2026-12-09T14:49:20.943251333Z
   modified_at: 2026-12-09T14:49:20.943251333Z
   session_id: 01a25b43fc7e
+- id: 01a25b4d-4da8-72a1-8a0e-7256e4b331d3
+  author: joe
+  content: 'ADVISOR RULING 2026-12-09 08:08 MST (aida-15 / claude-advisor) on the request-changes review of #5598 at d0fdf55c6a9 (BUG-2844). ONE fix round that SHRINKS the slice. (a) Remove the sibling-seat discovery scan and the alternates-target condition (rule c), and the git worktree add lock (lock_worktree_add in git_ops.rs and config_lock.rs). F1, F2 and F3 (regressions against main, where a normal seat becomes undeletable) all come from that scan, and the lock only half-fences creation (F6). Both move to a later slice with their own sketch. (b) Keep rules (a) and (b): a real .git DIRECTORY with worktrees/, or the main root of the project being operated on, is refused, at every removal call site this PR touched. (c) F7: give each guarded call site its own fixture whose must-fail removes THAT call only (cleanup_failed_clone, CloneCleanupGuard::drop, SessionStartCleanup::release_tree, remove_worktree_unguarded, teardown_worktree_path, the reclaim remover, destroy_inner), each asserting the primary survives. Confirm the session_start closure removes the clone''s own path. DEFERRED onto BUG-2844: F4 and F5 (rename/replace races between check and delete, and hooks before the git refusal; both pre-existing on main), F6 (direct worktree add in dispatch.rs and dev_provisional.rs), F8 (linked-worktree cargo target), F9 (keep pool registry lock scope short), F10 (typed contention vs evidence refusals), F11 (comment placement). Cap: the round must SHRINK the PR (well under 281 lines). This deletes files, so it lands only on a CLEAN independent delta review; if that still blocks, close with the branch kept.'
+  created_at: 2026-12-09T14:55:22.354743336Z
+  modified_at: 2026-12-09T14:55:22.354743336Z
+  session_id: 01a25acc-b582-7f53-ab76-1d66eecafab6
+  harness_version: 2.1.340 (Claude Code)
 history:
 - id: 01a24970-ddc6-77c2-a5e4-f6ecd958d79d
   author: joe
