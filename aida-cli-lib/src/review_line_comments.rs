@@ -8,21 +8,101 @@
 //! raw-byte atomic renames.
 // trace:STORY-b6b1278890774ef993d2ebc327862470-924 | ai:antigravity
 
-use rustix::fs::{self as rfs, Mode, OFlags};
+use crate::review_prepare::{
+    open_confined_output_dir as open_dir, open_confined_output_dir_creating as open_dir_creating,
+};
+use rustix::fs::{self as rfs, AtFlags, Mode, OFlags};
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 use std::collections::{BTreeMap, BTreeSet};
 use std::ffi::OsStr;
 use std::io::Read;
 use std::os::unix::fs::MetadataExt;
-use std::path::Path;
+use std::path::{Component, Path, PathBuf};
 use std::time::{Duration, Instant};
 
 pub(crate) const MAX_LINE_COMMENTS_BYTES: u64 = 2 * 1024 * 1024;
 pub(crate) const DEFAULT_LINE_COMMENT_LOCK_TIMEOUT: Duration = Duration::from_secs(3);
+pub(crate) const SYNCED_SCOPES_SUBDIR: &str = ".aida/reviews/.synced-scopes";
 const MAX_FILENAME_BYTES: usize = 255;
 
-fn warn_res(m: &str) -> LineCommentsLoadResult {
+fn clear_open(root: &Path, p: &Path) -> Option<bool> {
+    let (d, n) = (open_dir(root, p).ok()?, p.file_name()?);
+    Some(rfs::statat(&d, n, AtFlags::SYMLINK_NOFOLLOW).err() == Some(rustix::io::Errno::NOENT))
+}
+fn lex_in_synced(root: &Path, rc: Option<&Path>, p: &Path) -> bool {
+    let r = p.strip_prefix(root).ok();
+    let r = r
+        .or_else(|| rc.and_then(|x| p.strip_prefix(x).ok()))
+        .unwrap_or(p);
+    let mut s = Vec::new();
+    for c in r.components() {
+        if let Component::Normal(x) = c {
+            s.push(x);
+        } else if c == Component::ParentDir {
+            s.pop();
+        }
+    }
+    matches!(s.get(0..3), Some([a, b, c]) if *a == ".aida" && *b == "reviews" && *c == ".synced-scopes")
+}
+// trace:STORY-b6b1278890774ef993d2ebc327862470-924 | ai:antigravity
+pub(crate) fn is_reserved_synced_scopes_path(root: &Path, path: &Path) -> bool {
+    let (res, rc) = (root.join(SYNCED_SCOPES_SUBDIR), root.canonicalize().ok());
+    if lex_in_synced(root, rc.as_deref(), path) {
+        return true;
+    }
+    let Ok(rid) = open_dir(root, &res.join("_")).and_then(|d| Ok(d.dir_id()?)) else {
+        return false;
+    };
+    if open_dir(root, path).is_ok_and(|d| d.has_ancestor(rid).unwrap_or(true)) {
+        return true;
+    }
+    let (pr, rcan) = (root.join(path), res.canonicalize().ok());
+    let hit = |c: PathBuf| {
+        rcan.as_deref().is_some_and(|x| c.starts_with(x)) || lex_in_synced(root, rc.as_deref(), &c)
+    };
+    pr.canonicalize().is_ok_and(&hit)
+        || pr
+            .parent()
+            .is_some_and(|x| x.canonicalize().is_ok_and(&hit))
+}
+// trace:STORY-b6b1278890774ef993d2ebc327862470-924 | ai:antigravity
+pub(crate) fn load_synced_scope_line_comments(root: &Path, scope: &str) -> LineCommentsLoadResult {
+    let np = root.join(format!("{SYNCED_SCOPES_SUBDIR}/{scope}.aida-scope"));
+    let nr = match clear_open(root, &np) {
+        Some(true) => load_line_comments(root, &np),
+        Some(false) => return warn_res("synced scope storage collision"),
+        None => LineCommentsLoadResult::default(),
+    };
+    let lp = root.join(format!(".aida/reviews/synced-{scope}.sarif"));
+    let mut r = (clear_open(root, &lp) == Some(true))
+        .then(|| load_line_comments(root, &lp))
+        .unwrap_or_default();
+    r.comments.extend(nr.comments);
+    r.omitted += nr.omitted;
+    r.warning = nr.warning.or(r.warning);
+    r.incomplete |= nr.incomplete;
+    r
+}
+// trace:STORY-b6b1278890774ef993d2ebc327862470-924 | ai:antigravity
+pub(crate) fn append_synced_scope_line_comment(
+    root: &Path,
+    scope: &str,
+    c: &LineComment,
+    t: Duration,
+) -> std::result::Result<(), LineCommentWriteError> {
+    let p = root.join(format!("{SYNCED_SCOPES_SUBDIR}/{scope}.aida-scope"));
+    let _ =
+        open_dir_creating(root, &p).map_err(|e| LineCommentWriteError::Refused(e.to_string()))?;
+    if clear_open(root, &p) != Some(true) {
+        return Err(LineCommentWriteError::Refused(
+            "synced scope storage collision".into(),
+        ));
+    }
+    append_line_comment(root, &p, c, t)
+}
+
+pub(crate) fn warn_res(m: &str) -> LineCommentsLoadResult {
     let mut r = LineCommentsLoadResult::default();
     (r.omitted, r.incomplete, r.warning) = (1, true, Some(m.into()));
     r

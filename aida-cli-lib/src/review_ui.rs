@@ -926,12 +926,22 @@ impl std::fmt::Display for WaiverPreviewConflict {
 impl std::error::Error for WaiverPreviewConflict {}
 
 impl WorkbenchState {
+    fn disk_path_is_reserved(&self) -> bool {
+        lc::is_reserved_synced_scopes_path(&self.project_root, &self.line_comments_sarif_path)
+            || lc::is_reserved_synced_scopes_path(&self.project_root, &self.active_sarif_path)
+    }
     fn load_sarif_findings(
         project_root: &Path,
         git_ref: &str,
         sarif_path: &Path,
         excludes: &[(&str, CompiledGlob)],
     ) -> Result<(serde_json::Value, Vec<UiFinding>)> {
+        let mut hit = lc::is_reserved_synced_scopes_path(project_root, sarif_path);
+        if !hit && !sarif_path.is_absolute() {
+            let abs = std::env::current_dir()?.join(sarif_path);
+            hit = lc::is_reserved_synced_scopes_path(project_root, &abs);
+        }
+        anyhow::ensure!(!hit, "refusing reserved synced-scopes path");
         let raw_sarif = lc::read_disk_sarif(sarif_path, MAX_SARIF_INPUT_BYTES)?;
         Self::load_sarif_from_text(
             project_root,
@@ -1710,10 +1720,13 @@ impl WorkbenchState {
     ///   are marked `outdated: true` rather than dropped silently.
     // trace:STORY-b6b1278890774ef993d2ebc327862470-924 | ai:antigravity
     fn project_line_comments(&self) -> LineCommentsResponse {
-        let loaded = crate::review_line_comments::load_line_comments(
-            &self.project_root,
-            &self.line_comments_sarif_path,
-        );
+        let loaded = if let Some(scope) = self.active_scope.as_deref() {
+            lc::load_synced_scope_line_comments(&self.project_root, scope)
+        } else if self.disk_path_is_reserved() {
+            lc::warn_res("refusing reserved synced-scopes path")
+        } else {
+            lc::load_line_comments(&self.project_root, &self.line_comments_sarif_path)
+        };
         if loaded.comments.is_empty() {
             return LineCommentsResponse {
                 comments: Vec::new(),
@@ -1898,12 +1911,14 @@ impl WorkbenchState {
                 .is_some()
                 .then(|| comp.head_sha.clone()),
         };
-        crate::review_line_comments::append_line_comment(
-            &self.project_root,
-            &self.line_comments_sarif_path,
-            &comment,
-            lock_timeout,
-        )
+        if let Some(s) = self.active_scope.as_deref() {
+            lc::append_synced_scope_line_comment(&self.project_root, s, &comment, lock_timeout)
+        } else if self.disk_path_is_reserved() {
+            Err(lc::LineCommentWriteError::Refused("reserved".into()))
+        } else {
+            let p = &self.line_comments_sarif_path;
+            lc::append_line_comment(&self.project_root, p, &comment, lock_timeout)
+        }
         .map_err(|err| match err {
             crate::review_line_comments::LineCommentWriteError::Busy(m) => {
                 ("503 Service Unavailable", m)
@@ -8609,5 +8624,91 @@ pub fn discount(price: u64, off: u64) -> u64 {
         let st_g = ld(&gone.join("r.sarif")).unwrap();
         fs::remove_dir_all(&gone).unwrap();
         assert!(add(&st_g).unwrap_err().0 == "422 Unprocessable Entity" && !gone.exists());
+    }
+
+    // trace:STORY-b6b1278890774ef993d2ebc327862470-924 | ai:antigravity
+    #[test]
+    fn story_home924_pr2b2a2_synced_scopes_isolation_legacy_and_hub_sync() {
+        if crate::test_env::run_path_isolated_test() {
+            return;
+        }
+        use crate::review_hub as hub;
+        use std::{fs, os::unix::fs::symlink};
+        let tmp = tempfile::tempdir().unwrap();
+        let (repo, bare) = (tmp.path().join("repo"), tmp.path().join("o.git"));
+        fs::create_dir_all(&repo).unwrap();
+        let (bs, e422) = (bare.to_str().unwrap(), "422 Unprocessable Entity");
+        let g = |d: &Path, a: &[&str]| Command::new("git").current_dir(d).args(a).status().unwrap();
+        assert!(g(tmp.path(), &["init", "--bare", "-q", bs]).success());
+        let cs = explorer_history(&repo, "", "plain");
+        assert!(g(&repo, &["remote", "add", "origin", bs]).success());
+        let _g = crate::test_env::AmbientGuard::hermetic_and(&repo, None, &[]);
+        let mut st = explorer_state(&repo, &cs["plain"], &cs["change"]);
+        let js = fs::read_to_string(repo.join("review.sarif")).unwrap();
+        let (hd, t, jb) = (
+            &cs["change"],
+            Duration::from_secs(2),
+            js.as_bytes().to_vec(),
+        );
+        let mut sy = BTreeMap::new();
+        for sc in ["scope-a", "scope-b"] {
+            sy.insert(format!("reviews/{sc}/runs/01.sarif"), jb.clone());
+        }
+        hub::commit_files_to_local_ref(&repo, DEFAULT_REVIEW_SYNC_REF, &sy, "s").unwrap();
+        let sd = repo.join(lc::SYNCED_SCOPES_SUBDIR);
+        fs::create_dir_all(&sd).unwrap();
+        fs::write(sd.join("scope-a.aida-scope"), "x").unwrap();
+        let add = |s: &WorkbenchState, b: &str| {
+            let (f, k) = ("shown.rs".into(), "new".into());
+            s.add_line_comment(f, k, 2, b.into(), None, None, None, t)
+        };
+        let bodies = |s: &WorkbenchState| -> Vec<String> {
+            let cs = s.project_line_comments().comments;
+            cs.into_iter().map(|c| c.body).collect()
+        };
+        st.hub_open_scope("scope-a").unwrap();
+        let wa = st.project_line_comments().warning.unwrap();
+        assert!(wa.contains("collision") && add(&st, "N").unwrap_err().0 == e422);
+        st.hub_open_scope("scope-b").unwrap();
+        let r = |b| {
+            format!(
+                r#"{{"id":"dup","path":"shown.rs","side":"new","line":2,"author":"j","timestamp":"2026-12-09T00:00:00Z","body":"{b}","head_sha":"{hd}"}}"#
+            )
+        };
+        let lp = repo.join(".aida/reviews/synced-scope-b.sarif.line-comments.jsonl");
+        fs::write(&lp, format!("{}\n{}\n", r("L1"), r("L2"))).unwrap();
+        add(&st, "B1").unwrap();
+        assert_eq!(bodies(&st), ["L1", "L2", "B1"]);
+        assert!(sd.join("scope-b.aida-scope.line-comments.jsonl").exists());
+        st.hub_sync("push", None).unwrap();
+        let rf = hub::list_ref_blobs(&repo, DEFAULT_REVIEW_SYNC_REF).unwrap();
+        assert!(rf
+            .keys()
+            .all(|f| !f.contains("line-comments") && !f.contains("aida-scope")));
+        fs::write(repo.join(".aida/reviews/synced-scope-b.sarif"), &js).unwrap();
+        assert_eq!(bodies(&st), ["B1"]);
+        let (leak, al) = (sd.join("leak.sarif"), repo.join("alias"));
+        (fs::write(&leak, &js).unwrap(), symlink(&sd, &al).unwrap());
+        let ds = discover_sarif_files(&repo, Some(&leak), Some(&al), &[]);
+        assert!(ds.iter().all(|d| !d.path.ends_with("leak.sarif")));
+        let ld = |p: &Path| {
+            let mut a = ReviewUiArgs::default();
+            a.sarif = Some(p.into());
+            WorkbenchState::load(&a)
+        };
+        std::env::set_current_dir(&repo).unwrap();
+        assert!(ld(&leak).is_err() && ld(Path::new("alias/leak.sarif")).is_err());
+        let mut d = st.discovered_sarifs[0].clone();
+        (d.path = leak.clone(), st.discovered_sarifs.push(d));
+        assert!(st.select_sarif(st.discovered_sarifs.len() - 1).is_err());
+        (st.active_scope = None, st.set_active_sarif_path(leak, None));
+        let wr = st.project_line_comments().warning.unwrap();
+        assert!(wr.contains("reserved") && add(&st, "N").unwrap_err().0 == e422);
+        let gone = repo.join("gone2");
+        fs::create_dir_all(&gone).unwrap();
+        fs::write(gone.join("r.sarif"), &js).unwrap();
+        let sg = ld(&gone.join("r.sarif")).unwrap();
+        fs::remove_dir_all(&gone).unwrap();
+        assert!(add(&sg, "N").unwrap_err().0 == e422 && !gone.exists());
     }
 }
