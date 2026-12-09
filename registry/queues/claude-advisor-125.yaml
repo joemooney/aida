@@ -6,3 +6,11 @@
   added_at: 2026-12-09T04:18:49.603630214Z
   for_role: reviewer
   added_by_machine: imac
+- user_id: claude-advisor-125
+  requirement_id: 01a256dd-eaf4-7192-a703-3f832406b021
+  position: 2000
+  added_by: claude-advisor-125
+  note: auto-queue retry reused canonical review story; covers 0 specs
+  added_at: 2026-12-09T04:58:15.869157957Z
+  for_role: reviewer
+  added_by_machine: imac
