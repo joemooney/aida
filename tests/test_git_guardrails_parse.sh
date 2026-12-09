@@ -215,6 +215,8 @@ case "$ROOT/" in
     fixture=$(mktemp -d "$ROOT/.aida/.guardrails.XXXXXX") || exit 1
     temp_repo=$(mktemp -d /tmp/guardrails.XXXXXX) || exit 1
     main="$fixture/parent/two/repo space"
+    # Backslash-escape the whole path: the checkout itself can lie below a folder with a space.
+    escaped=$(printf '%s' "$main" | LC_ALL=C sed 's/[ -,:-@[-^`{-~]/\\&/g')
     linked="$fixture/linked"
     special="$fixture/\$literal*"
     mkdir -p "$fixture"/{target/repo/.git,near/a/b/c,far/a/b/c/d/.git,wide,cleanup/scratch/repo/.git} \
@@ -233,7 +235,7 @@ case "$ROOT/" in
         mkdir -p "$linked/destination/x/.git" || exit 1
     check_rm() {
         local payload actual
-        payload=$(python3 -c 'import json,sys; print(json.dumps(dict(cwd=sys.argv[1],tool_input=dict(command=sys.argv[2]))))' \
+        payload=$(python3 -c 'import json,sys; print(json.dumps(dict(cwd=sys.argv[1],tool_input=dict(command=sys.argv[2])),ensure_ascii=False))' \
             "${4-$linked}" "${3//<newline>/$'\n'}") || exit 1
         output=$(run_stderr "$payload"); actual=$?
         assert_exit "$1" "$2" "$actual"
@@ -258,7 +260,7 @@ case "$ROOT/" in
 0|root protection removed in another command|rm -rf --no-preserve-root '$fixture/file'; rm -rf / '$fixture/file'
 2|parent traversal inside the path|rm -rf '$fixture/parent/../parent/two/../two/${main##*/}'
 2|read-write redirection|rm -rf '$main' 3<>/dev/null
-2|unquoted and backslash-escaped space|rm -r ${main% *}\ space/
+2|unquoted and backslash-escaped space|rm -r $escaped/
 2|split flags|rm -r -f '$main'
 2|absolute executable and long option|/bin/rm --recursive '$main'
 2|flag after path|/usr/bin/rm '$main' -R
