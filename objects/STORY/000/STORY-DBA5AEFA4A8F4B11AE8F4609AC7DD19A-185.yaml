@@ -1,0 +1,32 @@
+id: 01a258ce-78e3-7ae2-b24d-6c56095008d8
+spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-185
+title: 'Review PR-5548: [AI:codex] test(ci): the missing-nextest test keeps its error text to itself (TASK-4308)'
+description: |
+  Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a258be`) for branch `task-4308-nextest-annotation`.
+
+  - PR: <https://github.com/joemooney/aida/pull/5548>
+  - Branch: `task-4308-nextest-annotation` → `main`
+
+  ## Covers
+
+  - TASK-4308
+
+  ## Acceptance
+
+  - Generate a structured review prompt with `aida review prompt --pr 5548` and verify each spec's acceptance criteria.
+  - Approve and merge, or request changes by spec id.
+  - Mark this story `completed` once the PR is merged.
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-09T03:17:36.099245538Z
+modified_at: 2026-12-09T03:17:36.099245538Z
+req_type: Story
+filed_at:
+  code_sha: 4d6330e26e5e7d09fb2c15291ddc80fe053aa845
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: 4d6330e26e
+  session: 01a258be02b2
