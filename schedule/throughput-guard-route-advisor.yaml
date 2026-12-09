@@ -5,4 +5,16 @@ last_by:
   session: 01a258fe-73df-7273-abb4-f4d5fd8cc6fc
   vendor: claude
 result: done
-note: '21:24 advisor-125: same 5 stalls, all with known states and owners (see landing-drought-route note).'
+note: |
+  This run did not read every open change.
+
+  route rework of #5552 to a lane (#5552 has changes requested at 778ee3dd (round 1) and no lane or session on it for 42 min)
+due_since: 2026-12-09T04:47:34.272804719Z
+due_reason: on CronJobFired:throughput-guard-route-advisor
+due_failure:
+  trip_id: throughput-guard-route-advisor@2026-12-09T04:47:34Z
+  job: throughput-guard
+  error: |
+    This run did not read every open change.
+
+    route rework of #5552 to a lane (#5552 has changes requested at 778ee3dd (round 1) and no lane or session on it for 42 min)
