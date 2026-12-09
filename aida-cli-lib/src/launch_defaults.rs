@@ -36,6 +36,33 @@ fn refuse_uncontainable_agent_tool_at(
     session::containment_posture_in(root, agent_type, true)
 }
 
+// trace:BUG-2908 | ai:codex
+pub(crate) fn configured_containment(
+    root: &std::path::Path,
+    agent_type: &str,
+    explicit_permission: bool,
+) -> Result<Result<session::ContainmentPosture>> {
+    if !explicit_permission && load_agents_contained(root)? {
+        return session::containment_admission_in(root, agent_type);
+    }
+    Ok(Ok(session::ContainmentPosture::None))
+}
+
+pub(crate) fn uncontained_seat_hint(error: anyhow::Error) -> anyhow::Error {
+    use crate::gate::seat_authority::{current_grant_selector, require_direct_human};
+    let env = aida_core::exec_context::Environment::capture();
+    if current_grant_selector().is_some()
+        && require_direct_human().is_ok()
+        && env.get("AIDA_HEADLESS").unwrap_or_default().is_empty()
+        && env.get(crate::deputy::JOB_ENV).is_none()
+        && env.get(crate::deputy_shell::JOB_ENV).is_none()
+        && matches!(session::aida_contained_env(), Ok(false))
+    {
+        return anyhow::anyhow!("{error:#}\nOpen a new terminal without an AIDA seat.");
+    }
+    error
+}
+
 pub(crate) fn apply_agent_default_flags(
     config: &mut AgentLaunchConfig,
     project_root: &std::path::Path,
@@ -94,14 +121,14 @@ pub(crate) fn apply_agent_default_flags(
     }
     if flag_options.use_config_defaults {
         // trace:TASK-2631 | ai:codex
-        let native = !explicit_permission
-            && load_agents_contained(project_root)?
-            && refuse_uncontainable_agent_tool_at(config.agent_type, project_root)
+        let posture = configured_containment(project_root, config.agent_type, explicit_permission)?;
+        let native = posture
                 .map_err(|error| {
-                    if flag_options.uncontained != Some(false)
-                        || crate::gate::seat_authority::terminal_operator(None).is_err()
-                    {
+                    if flag_options.uncontained != Some(false) {
                         return error;
+                    }
+                    if crate::gate::seat_authority::terminal_operator(None).is_err() {
+                        return uncontained_seat_hint(error);
                     }
                     anyhow::anyhow!(
                         "{error:#}\nFor one fresh launch without AIDA containment, run `aida agent new {} --uncontained`.",

@@ -19189,7 +19189,7 @@ Options:
           Ignored when BRANCH already exists
 
       --uncontained
-          Start one fresh session without AIDA containment (operator terminal only)
+          Start uncontained at an operator terminal. Configured default flags are omitted
 
   -h, --help
           Print help (see a summary with '-h')
@@ -53020,7 +53020,7 @@ Working on aida itself
       {
         "name": "uncontained",
         "takes_value": false,
-        "help": "Start one fresh session without AIDA containment (operator terminal only)"
+        "help": "Start uncontained at an operator terminal. Configured default flags are omitted"
       },
       {
         "name": "verbose",
