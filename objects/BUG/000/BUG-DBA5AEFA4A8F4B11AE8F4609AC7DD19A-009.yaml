@@ -34,7 +34,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T20:26:14.779276Z
-modified_at: 2026-12-09T15:00:48.532667567Z
+modified_at: 2026-12-09T15:05:11.032055916Z
 req_type: Bug
 comments:
 - id: 01a24d13-4556-72a1-ace0-e6d26c3941bc
@@ -1217,6 +1217,13 @@ comments:
   created_at: 2026-12-09T15:00:48.532661925Z
   modified_at: 2026-12-09T15:00:48.532661925Z
   session_id: 01a25b0bfab2
+- id: 01a25b56-493b-7ed2-9218-2fba1e92bae9
+  author: joe
+  content: 'ADVISOR SIGNOFF 2026-12-09 08:20 MST (aida-15): brief ~/.aida/product-queue/brief-BUG-2868-s6.md sha256 64f52dfb5be6 is BINDING for slice 6 (codex, fresh branch bug-2868-s6-auto-merge, <=200 lines, Refs BUG-2868). (1) Only probe_counting_origin counts an automatic merge as published, after its fresh origin read. The reap path (probe_observing_origin, advertised heads without a fetch) must NOT, because the sketch''s section-5 proof requires both parents freshly confirmed on origin; leaving it keeps the seat, which is the safe side. (2) #5600 (slice 2) touches coordination.rs and git_ops.rs, and this slice touches seat_clone.rs: ''do not touch #5600''s code'' is right, and if a conflict appears, the lane punts with the file named. This code decides whether a seat with work in it may be removed, so it needs a clean independent review before landing.'
+  created_at: 2026-12-09T15:05:11.032055916Z
+  modified_at: 2026-12-09T15:05:11.032055916Z
+  session_id: 01a25acc-b582-7f53-ab76-1d66eecafab6
+  harness_version: 2.1.340 (Claude Code)
 history:
 - id: 01a24d0e-7308-7972-b8a0-266673848376
   author: joe
