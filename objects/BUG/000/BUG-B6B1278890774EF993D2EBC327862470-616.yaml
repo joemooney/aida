@@ -23,7 +23,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T16:20:35.686266103Z
-modified_at: 2026-12-09T12:30:26.589376297Z
+modified_at: 2026-12-09T12:39:35.848977773Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:1972464a
@@ -1796,6 +1796,24 @@ comments:
     A reference merge (commit 70a7bdca883e, `(Refs BUG-2860)`) landed while this spec was In Progress, so it stays open: a reference completes only a spec the implementer marked Done. If the merged work finished it, mark it Done or Completed; otherwise the remaining slices keep it open.
   created_at: 2026-12-09T12:30:26.589364672Z
   modified_at: 2026-12-09T12:30:26.589364672Z
+- id: 01a25ad0-fefd-7ba2-a929-8c5c26297fba
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: 70a7bdca883e55a05f43240348a1bfd83137d007. The merge-base diff against origin/main is empty. The pending native diff, including the untracked integration test, totals 100 changed lines. Reviewed patch SHA-256 `5ab44263187bf93b07a172f491646aad5236a099f757dfdb133047745ac5fcfc`.
+
+    AC1: [evidence: behavioral-test] The clean fixture asserts the child status persisted by the real scheduler at `aida-cli/tests/bug_2860_hygiene_exit.rs:68`.
+    AC2: [evidence: behavioral-test] The cursor fixture checks that status remains 1 and the final recorded stderr line names the cursor and the action at `aida-cli/tests/bug_2860_hygiene_exit.rs:74`. Reverting the production changes yielded exit 101 with one test passed and one failed. The failing test printed a scheduler log line ending in `stderr=`.
+    AC3: [evidence: manual-inspection] Piped mode sends the error to stdout at `aida-cli-lib/src/cli_entry.rs:240–247`. The scheduler consumes the child's stderr and routes its last line. The correction pins the scheduled child's human output at `aida-cli-lib/src/maintenance_schedule.rs:3649` and suppresses Anyhow backtraces for that child at line 4109 so the diagnostic stays last.
+
+    Probes covered exact command-key matching, inherited TOON format and backtrace settings, and zero, one and multiple retained items. The multiline fixture at `aida-cli-lib/src/tests/story_2351_session_hygiene_tests.rs:115` checks that CR/LF in a probe error leaves the item text on the single routed line. The changes affect output formatting only. The separate iMac dry-run timeout remains open. Dry run enters the full scan before it renders its summary.
+
+    The restored integration run executed both new tests and exited 0. FAST passed 48 gates and the CI guard crate passed 56 tests. Formatting, the ratchet manifest, and the seven structural-selection tests also passed. The targeted library rerun and the final registry and gate-path rerun are in the launcher.
+  created_at: 2026-12-09T12:39:35.848977773Z
+  modified_at: 2026-12-09T12:39:35.848977773Z
+  session_id: 01a25ab74c1d
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a24c2d-cba1-7793-9d60-63807a6b38c8
   author: joe
