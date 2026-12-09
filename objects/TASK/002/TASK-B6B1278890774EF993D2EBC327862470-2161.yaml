@@ -17,7 +17,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-08T16:56:31.909770975Z
-modified_at: 2026-12-08T22:33:34.861444368Z
+modified_at: 2026-12-09T00:29:06.764518430Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:7850b5f9
@@ -126,6 +126,19 @@ comments:
   created_at: 2026-12-08T22:33:34.861444368Z
   modified_at: 2026-12-08T22:33:34.861444368Z
   session_id: 01a257bb-0ba6-7d42-8077-3a8d5a609a41
+  harness_version: 2.1.340 (Claude Code)
+- id: 01a25834-3806-7d92-b893-4c4cf361f296
+  author: joe
+  content: |
+    ADVISOR SIGNOFF 2026-12-08 17:31 MST (claude-advisor-125): one follow-up PR for the findings F2 to F5 of #5529, written by the integration seat after the TASK-3828 follow-up. I read both tasks and the policy read in dev_build.rs; I ran nothing.
+    - F2 (TASK-4364): a normal promotion refuses before the build if the first read of the landing policy fails. A provisional promote keeps its warning; --no-promote and rollback do not change. Test: only the first read fails, nothing is built or promoted.
+    - F3 (TASK-4366): the early Codex refusal names Git's reason if the config can't be read. Only the text of a launch that is refused today changes: no launch is newly refused and none is newly allowed. A trusted commit that can't be resolved, and Claude launches, stay as they are. Test: a missing config blob through the interactive preflight; a second case shows that the unresolved commit keeps its text.
+    - F5 (TASK-4364): the decision keeps only the cause; the two hints appear once in the refusal.
+    - F4 (TASK-4366): the docs line says invalid TOML syntax, and that a value of the wrong type counts as no setting.
+    At most 150 changed lines with tests, base integration, hold set when it opens, one clean independent review (launch path and live promotion). It may complete TASK-4364 and TASK-4366: nothing else is open on them. F1 stays with TASK-4369.
+  created_at: 2026-12-09T00:29:06.764518430Z
+  modified_at: 2026-12-09T00:29:06.764518430Z
+  session_id: 01a2581f-c207-78b0-bfd6-01e50be1c3d5
   harness_version: 2.1.340 (Claude Code)
 history:
 - id: 01a25697-5202-7431-a7ae-c69847e2dbf9
