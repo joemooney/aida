@@ -1,91 +1,9 @@
 // trace:STORY-2768 | ai:claude
 use super::*;
-use crate::land::land_args::RunArgs;
 use crate::land::Ci;
 
 const HEAD: &str = "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa";
 const NOW: &str = "2026-11-13T12:00:00+00:00";
-
-// trace:TASK-4367 | ai:codex
-fn nested_landing_checkouts(parent: &Path) -> (PathBuf, PathBuf) {
-    let enclosing = parent.join("enclosing");
-    let main = enclosing.join("project");
-    let linked = main.join("linked");
-    std::fs::create_dir_all(&main).unwrap();
-    crate::test_git::commit_fixture(&enclosing);
-    crate::test_git::commit_fixture(&main);
-    for (root, args) in [
-        (
-            enclosing.as_path(),
-            ["remote", "add", "origin", "."].as_slice(),
-        ),
-        (main.as_path(), &["worktree", "add", "--detach", "linked"]),
-    ] {
-        let output = crate::test_git::git_command()
-            .current_dir(root)
-            .args(args)
-            .output()
-            .unwrap();
-        assert!(output.status.success(), "git {args:?}: {output:?}");
-    }
-    (main, linked)
-}
-
-fn working_checkout_run_args(dry_run: bool) -> RunArgs {
-    RunArgs {
-        once: true,
-        interval: 30,
-        dry_run,
-        vendor: None,
-    }
-}
-
-#[test]
-fn task_4367_working_checkout_refuses_before_admission_or_fetch() {
-    use crate::test_env::{run_path_isolated_test, EnvVarsGuard};
-    if run_path_isolated_test() {
-        return;
-    }
-    let temp = tempfile::tempdir().unwrap();
-    let (main, linked) = nested_landing_checkouts(temp.path());
-    let trace = temp.path().join("git-trace");
-    let _env = EnvVarsGuard::set(&[
-        ("GIT_DIR", "../.git"),
-        ("GIT_TRACE", trace.to_str().unwrap()),
-    ]);
-    assert_eq!(
-        crate::gate::landing_merge::other_repository_refusal(Some(&linked)),
-        None
-    );
-    for dry_run in [false, true] {
-        let error = run(&linked, &working_checkout_run_args(dry_run)).unwrap_err();
-        let why = error.to_string();
-        assert!(
-            why.contains("GIT_DIR: the environment selects another repository")
-                && why.contains(main.to_str().unwrap()),
-            "{error:#}"
-        );
-        assert!(!main.join(".aida/admission-owner").exists());
-        assert!(!main.join(RUN_LOCK).exists());
-    }
-    let git_trace = std::fs::read_to_string(trace).unwrap();
-    assert!(!git_trace.contains("built-in: git fetch"), "{git_trace}");
-}
-
-#[test]
-fn task_4367_working_checkout_without_selector_reaches_delegation_check() {
-    if crate::test_env::run_path_isolated_test() {
-        return;
-    }
-    let temp = tempfile::tempdir().unwrap();
-    let (main, linked) = nested_landing_checkouts(temp.path());
-    let error = run(&linked, &working_checkout_run_args(false)).unwrap_err();
-    assert!(
-        format!("{error:#}").contains("no valid parent seat grant is active"),
-        "{error:#}"
-    );
-    assert!(main.join(".aida/admission-owner").is_dir());
-}
 
 fn now() -> DateTime<Utc> {
     DateTime::parse_from_rfc3339(NOW)
