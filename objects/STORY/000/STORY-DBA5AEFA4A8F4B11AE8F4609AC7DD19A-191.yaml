@@ -1,0 +1,32 @@
+id: 01a25945-e67e-7132-ab62-f31cbfde8737
+spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-191
+title: 'Review PR-5559: [AI:codex] test(launch): SIGHUP between two launches, and each signal inherited as ignored (TASK-4355)'
+description: |
+  Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a25921`) for branch `task-4355-signal-cases`.
+
+  - PR: <https://github.com/joemooney/aida/pull/5559>
+  - Branch: `task-4355-signal-cases` → `integration`
+
+  ## Covers
+
+  - TASK-4355
+
+  ## Acceptance
+
+  - Generate a structured review prompt with `aida review prompt --pr 5559` and verify each spec's acceptance criteria.
+  - Approve and merge, or request changes by spec id.
+  - Mark this story `completed` once the PR is merged.
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-09T05:28:02.942847796Z
+modified_at: 2026-12-09T05:28:02.942847796Z
+req_type: Story
+filed_at:
+  code_sha: 3c2eb462582ce3f0d819438509094e5f8cae3080
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: 3c2eb462582
+  session: 01a259213e6f
