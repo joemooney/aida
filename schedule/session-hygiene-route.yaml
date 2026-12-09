@@ -6,3 +6,9 @@ last_by:
   vendor: claude
 result: done
 note: 'known: timeout until PR 5485 lands / known trip'
+due_since: 2026-12-09T02:55:22.232651080Z
+due_reason: on CronJobFailed:session-hygiene
+due_failure:
+  trip_id: session-hygiene@2026-12-09T02:44:22.131546927Z
+  job: session-hygiene
+  error: 'exit 124: timed out: session hygiene did not complete within 300s (killed)'

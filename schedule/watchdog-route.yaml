@@ -6,3 +6,9 @@ last_by:
   vendor: claude
 result: done
 note: 'CORRECTION of my note of 19:22, whose cause (context ceiling) was not checked. aida doctor check runaway-seats at 19:24 shows no new trip and two standing ones, both mail-poll-setup: sessions 01a25894 (this advisor, its 10-minute sweep from the handoff) and 01a2586c. The sweep stays. What tripped at 02:14Z is not recorded in the routed evidence.'
+due_since: 2026-12-09T02:55:22.232651080Z
+due_reason: on CronJobFailed:watchdog
+due_failure:
+  trip_id: watchdog@2026-12-09T02:44:22.131546927Z
+  job: watchdog
+  error: 'exit 1: '
