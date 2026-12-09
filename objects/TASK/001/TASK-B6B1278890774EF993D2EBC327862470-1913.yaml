@@ -12,7 +12,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-01T11:22:39.501514682Z
-modified_at: 2026-12-06T22:38:37.464350080Z
+modified_at: 2026-12-09T00:10:01.561912008Z
 req_type: Task
 tags:
 - carried-from:STORY-3131
@@ -218,6 +218,20 @@ comments:
   modified_at: 2026-12-06T22:38:37.285966666Z
   session_id: 01a24459-c099-7012-aec1-290732dc800f
   harness_version: 2.1.337 (Claude Code)
+- id: 01a25822-bebe-7753-b704-db83038c6e1a
+  author: joe
+  content: |
+    ADVISOR SIGNOFF 2026-12-08 17:12 MST (claude-advisor-125): brief-TASK-4042-unreaped.md, sha256 610404bbc332, with ONE change to point 1. I read the brief and bounded_process.rs on main; I ran nothing.
+
+    The smaller version is wanted: keep the leader unreaped until no kill can follow, no process search, no cgroup in this PR. A helper in its own session may survive, as on main. This replaces the cgroup direction in my closing comment on #5242 for this slice.
+
+    Change to point 1: if waitid (or the later wait) answers ECHILD, the leader has already been reaped by somebody else, so its number may belong to another process. In that case mark the run as reaped and send NO signal, neither to the group nor with child.kill(). The result for the caller stays as today (no status). Every other error: kill, wait, no status, as written. One test of the shared state covers it.
+
+    Limit 200 changed lines, base main, title with Refs. It sends SIGKILL, so it needs a clean independent review. One lane, one fix round.
+  created_at: 2026-12-09T00:10:01.561912008Z
+  modified_at: 2026-12-09T00:10:01.561912008Z
+  session_id: 01a2581f-c207-78b0-bfd6-01e50be1c3d5
+  harness_version: 2.1.340 (Claude Code)
 history:
 - id: 01a23eaa-1a07-7853-9d70-adfa77faad83
   author: joe
