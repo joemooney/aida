@@ -18,7 +18,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-08T22:25:50.366855860Z
-modified_at: 2026-12-09T08:12:53.622974757Z
+modified_at: 2026-12-09T08:22:38.892190430Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:0a0b22f0
@@ -332,6 +332,12 @@ comments:
   modified_at: 2026-12-09T08:12:53.622974757Z
   session_id: 01a259c0273a
   harness_version: codex-cli 0.167.0
+- id: 01a259e5-c02c-7a43-ab3a-41aee046e718
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `task-4367-working-checkout` at head `7a22e14b9d9a2c7f6d15edbbce4b02cc360fdd0b`.'
+  created_at: 2026-12-09T08:22:38.892187062Z
+  modified_at: 2026-12-09T08:22:38.892187062Z
+  session_id: 01a259c0273a
 history:
 - id: 01a257c4-6ec5-7b90-8a96-22e598ea5e80
   author: joe
