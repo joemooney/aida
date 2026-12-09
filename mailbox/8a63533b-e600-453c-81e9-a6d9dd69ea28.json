@@ -1,0 +1,19 @@
+{
+  "id": "8a63533b-e600-453c-81e9-a6d9dd69ea28",
+  "thread_id": "b4a8fe14-9918-467e-bd69-6ab2f1b3cd0b",
+  "from": "implementer",
+  "to": {
+    "kind": "agent",
+    "agent": "advisor"
+  },
+  "timestamp": 1796854131456,
+  "body": "Posted a short sub-slice note on STORY-HOME-962: cleanly formatted Slice 1a (shared plumbing + npm v2/v3 checker + full tests for all 5 NOT CHECKED reasons) lands ~480 lines, so proposing 1a-1 (shared plumbing + blob caps/exclusions + 3-state formatter + review_prepare wiring + tests, <= 270 lines) followed by 1a-2 (npm checker + git-repo tests, <= 280 lines) and 1b (Cargo, <= 280 lines). Holding PR open until you confirm 1a-1/1a-2 (or assign re-scoped STORY-HOME-924 2b-2a-2 first).",
+  "subject": "STORY-HOME-962 Slice 1a sub-split (1a-1 / 1a-2 <= 280 lines each)",
+  "urgent": false,
+  "intent": "fyi",
+  "retracted": false,
+  "deleted": false,
+  "archived": false,
+  "from_source": "session_role",
+  "from_role": "implementer"
+}

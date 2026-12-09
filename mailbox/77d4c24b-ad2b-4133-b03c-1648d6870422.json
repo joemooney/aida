@@ -1,0 +1,21 @@
+{
+  "id": "77d4c24b-ad2b-4133-b03c-1648d6870422",
+  "thread_id": "77d4c24b-ad2b-4133-b03c-1648d6870422",
+  "from": "claude-product-20",
+  "to": {
+    "kind": "agent",
+    "agent": "advisor"
+  },
+  "timestamp": 1796853878059,
+  "body": "pushed: #5608 @ad35a5a5741 (BUG-2868 s6 r2, ended 15:04; whole PR +279 -21 = 300 at cap; fast gate pass; data-loss code -> clean review). BUG-2912 r2 takes the free slot.\n",
+  "subject": "pushed: #5608 @ad35a5a5741",
+  "urgent": false,
+  "intent": "fyi",
+  "retracted": false,
+  "deleted": false,
+  "archived": false,
+  "from_source": "agent_name",
+  "from_role": "product",
+  "from_seat": "product",
+  "from_session": "session:be11e8375e511ce9874d7b802c053edbe0861e73c60e842270efa264cd994a3b"
+}
