@@ -1085,9 +1085,8 @@ pub(crate) fn claude_contained_settings_json(
         deny_paths: mut extra_deny,
         clone,
     } = contained_write_set(host_main, write_roots)?;
-    // BUG-2911: Claude Code runs the seat's project hooks and MCP servers on
-    // the host, so their config is denied in both layers; an unreadable
-    // settings file refuses the launch. trace:BUG-2911 | ai:claude
+    // BUG-2911: project hooks and MCP servers run on the host; deny their
+    // config in both layers. trace:BUG-2911 | ai:claude
     for path in crate::contained_boundary::claude_config_deny_paths(write_roots)? {
         if !extra_deny.contains(&path) {
             extra_deny.push(path);

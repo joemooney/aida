@@ -28,11 +28,15 @@ fn launch(main: &Path) -> anyhow::Result<serde_json::Value> {
     Ok(serde_json::from_str(&json).unwrap())
 }
 
+fn writable(settings: &serde_json::Value, main: &Path, path: &Path) -> bool {
+    allowed(settings, "Write", path, main, Path::new("/h"))
+}
+
 /// `path` is denied to the write tools AND listed in sandbox `denyWrite`.
 fn denied_in_both_layers(settings: &serde_json::Value, main: &Path, path: &Path) -> bool {
     let entry = sandbox_allow_write_entries(&[path.to_path_buf()]).remove(0);
     let deny_write = settings["sandbox"]["filesystem"]["denyWrite"].as_array();
-    !allowed(settings, "Write", path, main, Path::new("/h"))
+    !writable(settings, main, path)
         && deny_write.is_some_and(|e| e.contains(&serde_json::Value::String(entry)))
 }
 
@@ -40,13 +44,7 @@ fn denied_in_both_layers(settings: &serde_json::Value, main: &Path, path: &Path)
 fn bug_2911_contained_settings_deny_claude_settings_hooks_and_mcp() {
     let (_tmp, main) = fixture("{}");
     let settings = launch(&main).unwrap();
-    assert!(allowed(
-        &settings,
-        "Write",
-        &main.join("src/a.rs"),
-        &main,
-        Path::new("/h")
-    ));
+    assert!(writable(&settings, &main, &main.join("src/a.rs")));
     for root in contained_write_roots(&main) {
         for name in [
             ".claude/settings.json",
@@ -61,12 +59,10 @@ fn bug_2911_contained_settings_deny_claude_settings_hooks_and_mcp() {
                 path.display()
             );
         }
-        assert!(!allowed(
+        assert!(!writable(
             &settings,
-            "Write",
-            &root.join(".claude/hooks/new.sh"),
             &main,
-            Path::new("/h")
+            &root.join(".claude/hooks/new.sh")
         ));
     }
 }
@@ -90,13 +86,7 @@ fn bug_2911_symlinked_settings_and_hook_targets_denied() {
             "{target}: {settings:#}"
         );
     }
-    assert!(allowed(
-        &settings,
-        "Write",
-        &main.join("templates/a.md"),
-        &main,
-        Path::new("/h")
-    ));
+    assert!(writable(&settings, &main, &main.join("templates/a.md")));
 }
 
 #[test]

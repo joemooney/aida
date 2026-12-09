@@ -122,8 +122,8 @@ pub(crate) fn path_deny_rules(path: &Path) -> Vec<String> {
 /// BUG-2911: the Claude Code configuration under `write_roots` that runs on
 /// the host outside the Bash sandbox, so a contained Claude seat may not write
 /// it: per root `.claude/settings.json`, `.claude/settings.local.json`,
-/// `.claude/hooks` and `.mcp.json`; the real path of each settings file that
-/// is a symlink; and every path word of every hook command in those settings
+/// `.claude/hooks` and `.mcp.json`; the real path of each (a dangling link
+/// refuses); and every path word of every hook command in those settings
 /// that lies (as written or resolved) under a write root, plus its real path.
 /// Errors (the launch is refused) when a settings file exists but cannot be
 /// read or parsed, or a hook command cannot be split into words with no shell
@@ -154,17 +154,20 @@ pub(crate) fn claude_config_deny_paths(write_roots: &[PathBuf]) -> anyhow::Resul
         let dir = root.join(".claude");
         let settings = [dir.join("settings.json"), dir.join("settings.local.json")];
         let fixed = [dir.join("hooks"), root.join(".mcp.json")];
-        settings.iter().cloned().chain(fixed).for_each(&mut push);
-        for file in &settings {
+        for file in settings.iter().chain(&fixed) {
+            push(file.clone());
             let refuse =
                 |what: &str| format!("contained launch refused: {what} {}", file.display());
+            // The real path, whichever component (`.claude` too) is a link.
             match std::fs::symlink_metadata(file) {
                 Err(e) if e.kind() == std::io::ErrorKind::NotFound => continue,
                 Err(e) => return Err(e).with_context(|| refuse("cannot read")),
-                Ok(meta) if meta.file_type().is_symlink() => {
+                Ok(_) => {
                     push(std::fs::canonicalize(file).with_context(|| refuse("cannot resolve"))?)
                 }
-                Ok(_) => {}
+            }
+            if fixed.contains(file) {
+                continue;
             }
             let text = std::fs::read_to_string(file).with_context(|| refuse("cannot read"))?;
             let json: serde_json::Value =
