@@ -8,7 +8,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T03:23:03.764349468Z
-modified_at: 2026-12-09T17:47:32.237039764Z
+modified_at: 2026-12-09T17:57:38.634680028Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:03ac5d99
@@ -17,6 +17,7 @@ tags:
 - deferred-comment:finding-hash:62072e47
 - deferred-comment:finding-hash:75176434
 - deferred-comment:finding-hash:a861f5d0
+- deferred-comment:finding-hash:b020128b
 - deferred-comment:finding-hash:d2f69e88
 - deferred-comment:finding-hash:faf99e34
 - deferred-comment:finding-hash:fd639caa
@@ -945,6 +946,18 @@ comments:
   created_at: 2026-12-09T17:47:32.237033843Z
   modified_at: 2026-12-09T17:47:32.237033843Z
   session_id: 01a25bc43c52
+- id: 01a25bf4-2cca-7332-9feb-622eb292abe0
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:b020128b
+
+    from-review:PR-5598
+    Reviewed sha: 7635a98ced39acc39cfda79341ab5dd463edcedb
+
+    Deferred follow-up. Refresh the PR body to describe the reviewed two-rule slice and its current tests. The text still claims alternates discovery and shared Git directory locking, both removed by the advisor-approved scope reduction, and lists guard fixtures as outstanding even though this diff adds them.
+  created_at: 2026-12-09T17:57:38.634675721Z
+  modified_at: 2026-12-09T17:57:38.634675721Z
+  session_id: 01a25bf18b6c
 history:
 - id: 01a24970-ddc6-77c2-a5e4-f6ecd958d79d
   author: joe
