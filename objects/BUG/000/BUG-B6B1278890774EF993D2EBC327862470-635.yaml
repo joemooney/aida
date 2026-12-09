@@ -17,10 +17,17 @@ priority: High
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-08T18:54:07.248295880Z
-modified_at: 2026-12-08T19:00:21.353038026Z
+modified_at: 2026-12-09T14:59:21.876614151Z
 req_type: Bug
 tags:
 - area:review-engine
+- deferred-comment:finding-hash:167ec257
+- deferred-comment:finding-hash:31ccef8f
+- deferred-comment:finding-hash:45507fcb
+- deferred-comment:finding-hash:46b7106b
+- deferred-comment:finding-hash:6f91c341
+- deferred-comment:finding-hash:80d21d49
+- deferred-comment:finding-hash:c984c9f5
 comments:
 - id: 01a25707-0e99-7612-911f-60a16d543307
   author: joe
@@ -36,6 +43,90 @@ comments:
   modified_at: 2026-12-08T19:00:09.576969719Z
   session_id: 01a256a0-a452-71d2-a679-c6ef6369bd94
   harness_version: 2.1.339 (Claude Code)
+- id: 01a25b50-f1a2-7d23-a82c-9b63375741dd
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:46b7106b
+
+    from-review:PR-5599
+    Reviewed sha: 787e42996487a0cb9f4d677319501407ea13c852
+
+    aida-cli-lib/src/launch/review_challenger.rs:357 — Enforce the elapsed deadline at dispatch. Criterion 1 requires the repair to be 'bounded within the existing per-chunk timeout/attempt budget' and the advisor requires total Challenger time to be limited. Each recovery attempt currently receives a fresh 15-minute RunnerCall deadline, so a malformed answer at minute 14 followed by a repair taking 14 minutes consumes 28 minutes on the same chunk. At the pass level, try_consume checks only time charged after calls finish. At 1,799 charged seconds, multiple workers can each dispatch with a fresh 900-second deadline. The pinned base uses one runner request plus its transport retry per chunk and has no pass-wide limit. Apply a shared per-chunk deadline to recovery and reserve or constrain in-flight time against the cumulative pass budget before dispatch.
+  created_at: 2026-12-09T14:59:21.122707576Z
+  modified_at: 2026-12-09T14:59:21.122707576Z
+  session_id: 01a25b4e10c6
+- id: 01a25b50-f220-7dd3-b824-b3dd359f1849
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:31ccef8f
+
+    from-review:PR-5599
+    Reviewed sha: 787e42996487a0cb9f4d677319501407ea13c852
+
+    aida-cli-lib/src/review_prepare.rs:5531 — Charge actual runner invocations against the pass call limit. The advisor requires 'the total number of calls' to be limited across the pass. One try_consume debit wraps run_with_transient_retry, which can call run_with_program twice for a transient nonzero exit. With one call left and a transient first exit, a second invocation starts without admission and exceeds the claimed cap. Pinned main has this transient retry and has no call cap. Admit both launches individually, including retries following an already-admitted transport call.
+  created_at: 2026-12-09T14:59:21.248124909Z
+  modified_at: 2026-12-09T14:59:21.248124909Z
+  session_id: 01a25b4e10c6
+- id: 01a25b50-f29d-7983-8f72-de465476d202
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:6f91c341
+
+    from-review:PR-5599
+    Reviewed sha: 787e42996487a0cb9f4d677319501407ea13c852
+
+    aida-cli-lib/src/review_prepare.rs:983 — Apply recovery and the same budget to the optional sibling Challenger phase. The whole-pass budget is local to review_batches and discarded before --follow-up runs. If primary batches use all call slots and answer successfully with a reproduced finding, cause stays empty and the sibling phase can make more Challenger calls at 6025. Those calls also still reject a malformed multi-finding response in one attempt. The advisor requires the whole-pass limit and criterion 1 calls for retry and bisection on a malformed chunk. Main has the same legacy sibling dispatch with no limit, so this is a gap in the claimed coverage. Pass the shared budget and recovery behavior through or explicitly narrow the claimed scope with the advisor.
+  created_at: 2026-12-09T14:59:21.373024854Z
+  modified_at: 2026-12-09T14:59:21.373024854Z
+  session_id: 01a25b4e10c6
+- id: 01a25b50-f31a-75c2-9ae0-89696cd71626
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:80d21d49
+
+    from-review:PR-5599
+    Reviewed sha: 787e42996487a0cb9f4d677319501407ea13c852
+
+    aida-cli-lib/src/review_prepare.rs:5568 — Keep unaffected chunks eligible after an initial malformed singleton. Criterion 1 aims that 'one malformed item never abandons 79 sibling findings' and the PR claims to isolate only failing leaves. If the first Finder batch supplies one persistently malformed finding and later batches contain healthy findings, the initial probe returns no kept/refuted rows and the new code treats that as Challenger-wide failure. It marks all later findings unchallenged even when the runner exited successfully and budget remains. Main also stops after the initial malformed reply, so this is unmet recovery scope. Distinguish output rejection from terminal runner failure when deciding whether later chunks can run.
+  created_at: 2026-12-09T14:59:21.498653911Z
+  modified_at: 2026-12-09T14:59:21.498653911Z
+  session_id: 01a25b4e10c6
+- id: 01a25b50-f397-7cb1-a6d1-bdfb20b84248
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:c984c9f5
+
+    from-review:PR-5599
+    Reviewed sha: 787e42996487a0cb9f4d677319501407ea13c852
+
+    aida-cli-lib/src/review_prepare.rs:998 — Always emit the actual unchallenged count. The advisor requires that 'the output says how many' are left unchallenged. If an earlier parsed verdict is rejected with a value of 'unchallenged', or a runner diagnostic contains that word, the first cause can survive a later budget refusal and contains("unchallenged") suppresses the total count. For example, an invalid verdict value of 'unchallenged' in an early leaf followed by shared call exhaustion reports neither the budget reason nor the total. Main has no count guarantee. Retain exhaustion state separately from diagnostic text and render the count directly.
+  created_at: 2026-12-09T14:59:21.623865406Z
+  modified_at: 2026-12-09T14:59:21.623865406Z
+  session_id: 01a25b4e10c6
+- id: 01a25b50-f415-7fe2-a5bd-5d8096ac109c
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:45507fcb
+
+    from-review:PR-5599
+    Reviewed sha: 787e42996487a0cb9f4d677319501407ea13c852
+
+    aida-cli-lib/src/launch/review_challenger.rs:303 — Use valid JSON in the repair example. The newly appended instruction asks the runner to match a valid object and shows "verdict":"reproduced"|"refuted", which a runner that follows the example verbatim will return as invalid JSON. Show a single valid verdict string in the example and enumerate the two allowed values in prose. Pinned main has no repair reminder.
+  created_at: 2026-12-09T14:59:21.749395415Z
+  modified_at: 2026-12-09T14:59:21.749395415Z
+  session_id: 01a25b4e10c6
+- id: 01a25b50-f494-7872-81a1-b6eae63b6f4b
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:167ec257
+
+    from-review:PR-5599
+    Reviewed sha: 787e42996487a0cb9f4d677319501407ea13c852
+
+    aida-cli-lib/src/launch/review_challenger.rs:968 — Add evidence for the new shared-budget and retry-instruction contracts. The added budget assertions exhaust one chunk's call quota and use a zero time allowance; they do not verify cumulative use across successive chunks or concurrent workers. The repair-prompt check accepts the original prompt verbatim without a reminder. Assert the reminder is present and exercise a nonzero shared allowance across independent calls at the orchestration boundary. This covers new review-runner behavior absent from main.
+  created_at: 2026-12-09T14:59:21.876610834Z
+  modified_at: 2026-12-09T14:59:21.876610834Z
+  session_id: 01a25b4e10c6
 history:
 - id: 01a25707-3ae9-7d12-9b58-92d6b81c806f
   author: joe
