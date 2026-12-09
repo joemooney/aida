@@ -34,7 +34,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-07T04:32:35.056930330Z
-modified_at: 2026-12-09T19:57:30.259917282Z
+modified_at: 2026-12-09T19:57:31.862886597Z
 req_type: Story
 tags:
 - containment
@@ -117,6 +117,13 @@ comments:
   created_at: 2026-12-09T19:57:15.106943779Z
   modified_at: 2026-12-09T19:57:15.106943779Z
   session_id: 01a25bf7-4f35-7801-b5de-72a904999613
+  harness_version: 2.1.340 (Claude Code)
+- id: 01a25c61-f089-75a0-ac9b-eca6254f272e
+  author: joe
+  content: 'ADVISOR DISPOSITION 2026-12-09 13:02 MST (aida-1b): APPROVED on Joe''s 12:57 decision and the 12:40 signoff. Order: BUG-2911 (S0) lands first; the S1 brief follows, failing closed, with paste_images default OFF until the probe exists.'
+  created_at: 2026-12-09T19:57:31.862886597Z
+  modified_at: 2026-12-09T19:57:31.862886597Z
+  session_id: 01a25c18-dfc5-72c2-a68e-5258a3d6c8ae
   harness_version: 2.1.340 (Claude Code)
 history:
 - id: 01a24ec6-d3a6-7601-9f7c-c53967dd9c16
