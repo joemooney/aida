@@ -18,7 +18,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-08T22:27:19.975092063Z
-modified_at: 2026-12-09T09:24:28.591987749Z
+modified_at: 2026-12-09T09:24:39.036932573Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:03164ed1
@@ -301,6 +301,13 @@ comments:
     Cap +60 changed lines, same branch, one commit, (Refs TASK-4369). F1, F2 and the two p3 findings are deferred follow-ups on TASK-4369.
   created_at: 2026-12-09T09:24:28.591987749Z
   modified_at: 2026-12-09T09:24:28.591987749Z
+  session_id: 01a25980-eb74-7a63-9dc9-bc461676cc89
+  harness_version: 2.1.340 (Claude Code)
+- id: 01a25a1e-8364-7fc2-aeb8-d3903cf0ef10
+  author: joe
+  content: 'Advisor ruling: PR 5573 one test-only fix round: unresolved trusted SHA -> head-bound fail receipt + publication refused; must-fail; PR-body line; cap +60 (ruling 02:28 on the PR)'
+  created_at: 2026-12-09T09:24:38.884517783Z
+  modified_at: 2026-12-09T09:24:38.884517783Z
   session_id: 01a25980-eb74-7a63-9dc9-bc461676cc89
   harness_version: 2.1.340 (Claude Code)
 history:
