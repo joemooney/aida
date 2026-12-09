@@ -18,7 +18,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-08T22:25:50.366855860Z
-modified_at: 2026-12-09T20:03:49.307812293Z
+modified_at: 2026-12-09T20:36:37.630105703Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:009d501e
@@ -1498,6 +1498,13 @@ comments:
   created_at: 2026-12-09T20:03:49.307811465Z
   modified_at: 2026-12-09T20:03:49.307811465Z
   session_id: 01a25c644965
+- id: 01a25c85-b9f1-7bb1-a58c-70a36d0f95ae
+  author: joe
+  content: 'Advisor ruling: brief-TASK-4367-s1b.md 010f1729ad4f is binding (advisor aida-1b re-sign 13:00), SUPERSEDES 00a8a9527e8b; items 1-8 (8 = preflight checks only the roots the mode uses, advisor 12:58 deferral from #5603); caps 330 production / 200 tests; #5603 landed b644f7fef06 13:36, base main.'
+  created_at: 2026-12-09T20:36:37.489231Z
+  modified_at: 2026-12-09T20:36:37.489231Z
+  session_id: 01a25c81-23e3-72e3-9246-0b2ceb96c0f7
+  harness_version: 2.1.341 (Claude Code)
 history:
 - id: 01a257c4-6ec5-7b90-8a96-22e598ea5e80
   author: joe
