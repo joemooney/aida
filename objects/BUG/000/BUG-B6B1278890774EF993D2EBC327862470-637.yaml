@@ -21,12 +21,12 @@ description: |
 
   ## Limits
   This touches the containment boundary: sketch and advisor signoff first, then a clean independent review. It does not replace contained Antigravity (TASK-3048), which makes the question unnecessary.
-status: InProgress
+status: Approved
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-09T01:46:42.567259576Z
-modified_at: 2026-12-09T07:39:18.295839116Z
+modified_at: 2026-12-09T09:06:10.953472960Z
 req_type: Bug
 tags:
 - agent-new
@@ -132,6 +132,11 @@ comments:
   created_at: 2026-12-09T07:39:18.295834926Z
   modified_at: 2026-12-09T07:39:18.295834926Z
   session_id: 01a2598ea334
+- id: 01a25a0d-9b89-7672-8472-d0f55c34af91
+  author: lane-recovery
+  content: Reference merge `e4ed3b052af13fbc227540e54cb60e2142d275a3` left unfinished work with no lease or open PR; returned to Approved.
+  created_at: 2026-12-09T09:06:10.953463439Z
+  modified_at: 2026-12-09T09:06:10.953463439Z
 history:
 - id: 01a25886-1884-7611-abfb-a088dfedf021
   author: joe
@@ -149,6 +154,13 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a25a0d-9b89-7672-8472-d1075d0bcf12
+  author: lane-recovery
+  timestamp: 2026-12-09T09:06:10.953472775Z
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Approved
 filed_at:
   code_sha: c802f5c64aae9f329bfc0e093c28fb129d10b421
   branch: main
