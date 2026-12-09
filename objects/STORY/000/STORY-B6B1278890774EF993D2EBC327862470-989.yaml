@@ -1,0 +1,36 @@
+id: 01a258d9-1c6d-7fe1-ba14-06d7e1e018db
+spec_id: STORY-b6b1278890774ef993d2ebc327862470-989
+title: 'Review PR-5550: [AI:claude] chore(integration): a single pass no longer counts as the running mail watcher [promotion 133] (Refs TASK-4346)'
+description: |
+  Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a1d5e4`) for branch `promote/integration-133`.
+
+  - PR: <https://github.com/joemooney/aida/pull/5550>
+  - Branch: `promote/integration-133` → `main`
+
+  ## Slice of (Refs only — not completed by this PR)
+
+  Commit subjects carry `(Refs SPEC-ID)`: this PR is one slice of a spec that a later PR completes. Review this slice against that spec's acceptance criteria.
+
+  - TASK-4346
+
+  ## Acceptance
+
+  - Generate a structured review prompt with `aida review prompt --pr 5550` and verify each spec's acceptance criteria.
+  - Approve and merge, or request changes by spec id.
+  - Mark this story `completed` once the PR is merged.
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-09T03:29:13.325865904Z
+modified_at: 2026-12-09T03:29:13.325865904Z
+req_type: Story
+filed_at:
+  code_sha: d1ef1ee8a7c720b02f77d5a5253c57c01e565387
+  branch: integration
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: 4d6330e26e5
+  vendor: claude
+  session: 01a258cc-58a3-7a43-bb83-5646ed309b95
+  harness_version: 2.1.340 (Claude Code)
