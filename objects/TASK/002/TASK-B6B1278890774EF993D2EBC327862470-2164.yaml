@@ -18,7 +18,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-08T22:25:50.366855860Z
-modified_at: 2026-12-09T16:24:32.905806090Z
+modified_at: 2026-12-09T16:24:47.356833922Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:009d501e
@@ -1285,6 +1285,24 @@ comments:
   content: 'Advisor ruling: brief ab38a56477c3: one fix round on #5603 at ace947c42ad - non-UTF-8 backlink bytes + negative backlink fixture; +60/+60'
   created_at: 2026-12-09T16:24:32.641104173Z
   modified_at: 2026-12-09T16:24:32.641104173Z
+  session_id: 01a25b6e-6fa0-7e91-8f14-760f19377ee2
+  harness_version: 2.1.340 (Claude Code)
+- id: 01a25b9f-27ca-7ab2-a87c-0d30b0358808
+  author: joe
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (PR #5603):
+    Verdict: CHANGES REQUESTED
+    Reviewed commit: ace947c42ad6
+    Recorded: 2026-12-09T16:16:33.717462694+00:00
+    Findings:
+    1. Preserve genuine linked worktrees with non-UTF-8 pathnames. AC2 says “Paths are compared in canonical form” and signed S1a R3 requires a genuine linked worktree to pass. From a regular UTF-8 main checkout, select a genuine sibling worktree whose absolute checkout path contains a non-UTF-8 byte, with identical remote routing. Pinned main 9f73634ac12e5fb6d41358697a81fef67e988617 resolves the main checkout from its first worktree record and reaches ordinary land-run admission. The new backlink check at aida-cli-lib/src/landing_preflight.rs:232–241 reads the sibling's valid gitdir pathname via read_regular_file_result, which decodes UTF-8 at aida-core/src/seat_clone_detect.rs:75–78. The resulting InvalidData causes exit 78 before admission even though Git can verify membership. Use bounded, no-follow byte reads for the backlink, preserve pathname bytes, and add a positive real-Git control.
+    2. Exercise the new reverse-link membership check independently of the remote comparison. Both selected worktrees in aida-cli/tests/landing_repository_preflight.rs:125–147 are the same genuinely registered worktree. Deleting only the backlink read and reverse lookup at aida-cli-lib/src/landing_preflight.rs:232–242 leaves every test assertion intact. The reported parent-only mutation also drops the remote comparison, so its failure demonstrates routing coverage only. Add a negative fixture where the selected admin directory shares the expected common directory and matching remotes but its gitdir backlink does not match the checkout. Show that bypassing only backlink verification makes that fixture fail. Pinned main 9f73634ac12e5fb6d41358697a81fef67e988617 has no alternate-worktree membership branch. This is an untested path in the new guard.
+    3. Test the no-effect boundaries that the signed S1a fixtures claim. The relative-selector store case at aida-cli/tests/landing_repository_preflight.rs:110–121 asserts the exit and store path only, with no fetch trace or before/after repository snapshot for this case. A fetch or write confined to the newly guarded store path before exit 78 would survive it. The PTY case at lines 75–94 also omits --asciinema and a recorder sentinel, so moving the hook from aida-cli-lib/src/cli_entry.rs:563 to after the wrapper at line 600 but before presence at line 628 survives the reported presence mutation coverage. Check the store case's fetch trace and state, and exercise the cast wrapper with a marker that must stay absent. Pinned main 9f73634ac12e5fb6d41358697a81fef67e988617 has neither startup refusal boundary. These are evidence gaps for the new guard.
+    4. Use the verified store checkout for the actual refresh. AC1 requires refusal “before its first fetch and before anything is written,” and signed S1a R1 requires verification of the effective store root. aida-cli-lib/src/landing_preflight.rs:89–105 checks a discovered store, but pr_train.rs:5894–5895 only requires the project and main roots. After admission, pr_train_store_refresh.rs:7–14 opens a worker that rediscovers the store from mutable config and fetches from that result without the verified root. If the configured store or its link changes between preflight and refresh, a relative Git selector can be safe from the first store and select another repository from the second. The second store reaches the fetch path at pr_train_store_refresh.rs:34–59 without preflight. Resolve and pin the actual store path before admission and pass that verified path to the refresh worker. Pinned main 9f73634ac12e5fb6d41358697a81fef67e988617 already performs a late lookup and has no startup store check.
+    5. Suppress configured Trace2 sinks during the preflight probes. AC1 requires refusal “before its first fetch and before anything is written.” For a foreign selector and an existing personal Git configuration with trace2.eventTarget pointing to a writable file, the new probes can write that file before refusing. aida-core/src/store_locate.rs:270–275 only removes inherited GIT_TRACE variables, leaving config-provided Trace2 targets active. The repository already explains and uses the distinction in trusted_config.rs:212–240, where explicit zero values override trace2.* configuration. Apply that pattern at the three probe sites and cover a configured target in the no-write snapshot. Pinned main 9f73634ac12e5fb6d41358697a81fef67e988617 already allows configured Trace2 writes in its Git discovery path.
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-12-09T16:24:46.794046681Z
+  modified_at: 2026-12-09T16:24:46.794046681Z
   session_id: 01a25b6e-6fa0-7e91-8f14-760f19377ee2
   harness_version: 2.1.340 (Claude Code)
 history:
