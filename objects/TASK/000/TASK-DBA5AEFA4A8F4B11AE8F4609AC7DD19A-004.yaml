@@ -14,7 +14,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-06T08:18:41.613720958Z
-modified_at: 2026-12-09T07:01:02.191446284Z
+modified_at: 2026-12-09T07:01:17.373462073Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:2404fed8
@@ -77,6 +77,11 @@ history:
   - field_name: status
     old_value: Draft
     new_value: Approved
+- id: 01a2599b-5b18-7052-8a89-a9c56ef550de
+  author: joe
+  timestamp: 2026-12-09T07:01:23.352399735Z
+  session_id: 01a259982266
+  changes: []
 filed_at:
   code_sha: d9e5b65636dcd371afd51ee997ca8d82680a58af
   branch: bug-2830-zombie-admission
@@ -86,3 +91,30 @@ filed_at:
   vendor: claude
   session: 01a24a57b8b5
   harness_version: 2.1.337 (Claude Code)
+failure_reason:
+  phase: reviewer
+  phase_index: 3
+  kind: verdict:request-changes
+  detail: |-
+    Round 1 full sweep of PR-5564 at 8f229fac761d1491c4851cd92e3444209e74370c. Request changes for the partial-publication trailers. The PR is one commit and five files, with 91 changed lines against merge base 48db60ba83132fe168d404b0feefc6fe7176bcc4. The pinned integration base is 6049fbc80c4284a47082647ac8d070915a96f619, 41 commits ahead of the merge base. Trusted main for comparison is ffb8613897eeae094c4831f91ea4d5a61ab2b576.
+
+    Acceptance worksheet
+    The generated worksheet lists TASK-4296 (canonical TASK-dba5aefa4a8f4b11ae8f4609ac7dd19a-004). Neither spec has formal Acceptance or Verify rows. The walk below uses their descriptions, the PR claims and the three advisor conditions.
+
+    TASK-4296 (completing)
+    - Release the deputy lock promptly when a starting child keeps a copy after a successful run — verified by the guard held through the worker's joins, the deterministic descriptor-copy fixture, and the PR's reported dell1 fail-without-fix and parallel-run evidence. Focused command: cargo test -p aida-cli-lib --lib task_4296_a_copy_of_the_lock_does_not_block_the_next_deputy.
+    - Show that no child is intended to keep the lock after the owner ends — verified by the PR explanation and source inspection of the standard-file open, private guard and worker spawn boundaries.
+    - Unlock after the last protected operation, including error returns — unverified. The normal return and errors after guard creation are covered by the guard's scope. PID-file setup can fail after flock succeeds and before the guard exists. See findings.
+    - Keep single-instance exclusion during the run — verified by the guard's scope and the existing contender fixture. Focused command: cargo test -p aida-cli-lib --lib a_second_deputy_with_the_same_name_is_refused.
+
+    TASK-4333 (declared partial in PR prose, omitted by the generated worksheet because the title and subject lack a recognized Refs trailer)
+    - Release the emergency lock promptly with a live duplicate — verified by the guard installed immediately after flock, the deterministic duplicate fixture, and the PR's reported dell1 fail-without-fix evidence. Focused command: cargo test -p aida-cli-lib --lib task_4333_a_copy_of_the_lock_does_not_block_the_next_run.
+    - Show that no child is intended to keep the lock after the owner ends — verified by the PR explanation and source inspection of the standard-file open and private guard.
+    - Retain the lock through the last protected step, including errors — verified by guard scope through deletion, ledger and notice state; acquisition failure returns before the guard and all later exits drop it.
+    - Preserve cleanup selection and deletion — verified by the merge-base diff, which leaves the planning, allowlist, deletion and scratch handling intact. The existing glue test covers deletion, ledger, notice deduplication and contention. Focused command: cargo test -p aida-cli-lib --lib task_1_482_run_emergency_glue_locks_ledgers_and_dedupes.
+    - Capture the remaining setup error and reproduce and resolve the remaining intermittent repeat-run failure — not-applicable-because the PR explicitly defers it. Informational for this slice. The TASK-4333 comment reports one repeat failure with the fix; the spec is Approved.
+
+    Both specs are Approved, so the BUG-2696 Done-status follow-up does not apply. The script deputy lock is outside this diff and already documented in the TASK-4296 advisor comment. The base changes to the two emergency files are TASK-4331 filesystem growth accounting and an existing growth-history fixture adjustment. The reviewed lock block and repeat-run fixture do not depend on those changes. The deputy setup-error behavior is unchanged from both pinned bases and is a missed explicit claim, not a runtime regression. The test helper and the publication metadata findings are attributable to this head. FAST gates and compilation were pending at review time; merge-hold status and the FAST tier marker passed. The dell1 runs are implementer-reported evidence. No local tests were run.
+  recovery_hint: address the review findings, move TASK-4296 back to In Progress, and clear the PR hold only after approval
+  shelved_by: advisor
+  shelved_at: 2026-12-09T07:01:17.373462073Z
