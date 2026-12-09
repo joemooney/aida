@@ -1,14 +1,8 @@
 job: watchdog-route
-last_run: 2026-12-09T03:01:20.209738898Z
+last_run: 2026-12-09T03:46:25.396794128Z
 last_by:
   seat: advisor
-  session: 01a25894-3088-7620-b99d-10acd3f11547
+  session: 01a258d2-a141-7291-b274-84edc9104f17
   vendor: claude
 result: done
-note: 'aida doctor check runaway-seats at 20:04: only the two mail-poll-setup findings, for this advisor session (its 10-minute sweep) and session 01a258a7. No action.'
-due_since: 2026-12-09T03:34:07.289802541Z
-due_reason: on CronJobFailed:watchdog
-due_failure:
-  trip_id: watchdog@2026-12-09T03:28:49.530601713Z
-  job: watchdog
-  error: 'exit 1: '
+note: doctor check runaway-seats read; see sweep
