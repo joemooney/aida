@@ -18,7 +18,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-08T22:25:50.366855860Z
-modified_at: 2026-12-09T12:20:31.977591642Z
+modified_at: 2026-12-09T12:27:33.543215944Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:009d501e
@@ -821,6 +821,21 @@ comments:
       guard (the hook before :598 and :626) enough?
   created_at: 2026-12-09T12:20:31.977591642Z
   modified_at: 2026-12-09T12:20:31.977591642Z
+  session_id: 01a25ab97387
+  harness_version: 2.1.337 (Claude Code)
+- id: 01a25ac5-f927-7960-ad87-641da538dd4c
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: 284a50b40a1 (PR #5589). The diff against origin/main adds one file, docs/plans/2026-12-09-task-4367-effective-root-sketch.md. There is no code.
+
+    - Brief items 1-8: [evidence: documentation-inspection] Each item has its own section. The root table cites main at 70a7bdca883. I checked these citations against the tree: cli_entry.rs:229/302-330/561/598/626/643, upgrade_release.rs:1508-1510/1522/1566-1576/1726/1776/1797/2249, pr_train.rs:5893-5894, pr_train_check.rs:332-334, burndown_run.rs:476/949-955/1487-1531, land.rs:1948, land_run.rs:1334/1340, worktree_gc.rs:1092-1123, review_watch_forge.rs:53-92, forge_lookup.rs:32/96-119, gate/landing_merge.rs:68-76 and gate/orchestrator_leaves.rs:18-45.
+    - What I found while probing: this seat and scripts/aida-autobuild.sh set GIT_CONFIG_COUNT/GIT_CONFIG_PARAMETERS. Refusing any GIT_CONFIG_* outright would break every contained seat, so the sketch judges injected config by key, using Git's own `--show-scope` parsing. `main_worktree_root_from` falls back to `start` when the deadline cuts it off, so the sketch requires a fallible variant.
+    - Residual risks: the sketch leaves seven questions open (Q1-Q7). The ones to settle first are the config deny list (Q1), the exit code (Q2) and the location of the env-read ledger (Q4). The F4 test needs a pty (Q7). S1 is estimated at about 280 changed lines, close to the 300 cap.
+    - Gate: make check-ci-fast exit 0 (lane job j20261209T121934021-5-0).
+  created_at: 2026-12-09T12:27:33.543215944Z
+  modified_at: 2026-12-09T12:27:33.543215944Z
   session_id: 01a25ab97387
   harness_version: 2.1.337 (Claude Code)
 history:
