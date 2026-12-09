@@ -14,7 +14,7 @@ priority: Low
 owner: ''
 feature: Uncategorized
 created_at: 2026-11-24T13:12:04.353826526Z
-modified_at: 2026-12-09T13:21:26.471909187Z
+modified_at: 2026-12-09T13:22:35.538015916Z
 req_type: Task
 tags:
 - lanes
@@ -50,6 +50,18 @@ comments:
   created_at: 2026-12-09T13:21:26.471909187Z
   modified_at: 2026-12-09T13:21:26.471909187Z
   session_id: 01a25aea-cdf3-7af0-87b1-ca39d80e83c5
+  harness_version: 2.1.340 (Claude Code)
+- id: 01a25af8-5c52-7a40-bc1d-abb93a0f92c9
+  author: joe
+  content: |-
+    ADVISOR RULING + SIGNOFF 2026-12-09 06:25 MST (aida-15 / claude-advisor) on the 06:25 sketch.
+    Authority: an EXPLICIT fold list fixed at launch, as recommended. A lane never completes an approved ID that is not on its fold list. --fold is accepted only from an advisor or dispatch grant; an implementer, reviewer or lane grant is refused.
+    S1: SIGNED OFF, with one addition. Every folded spec is CLAIMED for the lane's lease lifetime (the same claim as the lease spec, released with it), so no other lane or reviewer can start one of them meanwhile. --fold also refuses an ID that already has an open PR naming it. Lease/binding version 2, and version 1 reads as an empty list, as sketched. Tests: round-trip, each refusal (epic, wrong status, held by another lease, open PR, non-advisor grant), and claims released at lease end.
+    S2: SIGNED OFF as sketched: one trailing group, the set must be within the lease spec plus folded; per-ID completes_spec moves a partial ID into Refs; unclean exit gives (Refs <all IDs>). The AC2 test reconciles a real squash and completes both.
+    Each slice is <=200 lines incl. tests. Lease and grant code: an independent Claude review, clean, before landing. After promotion, restart the deputy runners (format change). Priority after TASK-3793 S1/S2. Until S2 is on main: one spec per lane.
+  created_at: 2026-12-09T13:22:35.538015916Z
+  modified_at: 2026-12-09T13:22:35.538015916Z
+  session_id: 01a25acc-b582-7f53-ab76-1d66eecafab6
   harness_version: 2.1.340 (Claude Code)
 history:
 - id: 01a20daf-e08f-7802-be09-3fc19e01fc0b
