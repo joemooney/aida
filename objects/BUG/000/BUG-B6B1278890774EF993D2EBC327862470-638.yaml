@@ -292,6 +292,26 @@ comments:
     A reference merge (commit c3cfba5deb4b, `(Refs BUG-2909)`) landed while this spec was In Progress, so it stays open: a reference completes only a spec the implementer marked Done. If the merged work finished it, mark it Done or Completed; otherwise the remaining slices keep it open.
   created_at: 2026-12-09T11:33:58.595348985Z
   modified_at: 2026-12-09T11:33:58.595348985Z
+- id: 01a25a97-8810-76d0-bcfa-64b8ee34051d
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: 361436caa10d035e40e799e536d8d15059cc6aaf. The merge-base diff against origin/main is empty. I reviewed the native lane's pending diff and untracked-file listing. The patch totals 80 changed lines.
+
+    - AC5: [evidence: behavioral-test] The scheduled doctor invocation in `aida-cli/tests/task_2347_mail_health.rs:158` verifies a healthy base result, a failing base result, and stderr order with stalled activity queries. It first confirms that a completed advisory probe can name a replaced executable. Both stalled cases compare exact base stdout and process status and expect a single timeout note before the base stderr.
+      `aida-cli-lib/src/doctor/mail_wake.rs:25` stages advisory findings locally and appends them only if the existing 19-second deadline has time remaining. Checking exhaustion before touching the report preserves its findings and total.
+    - AC1–AC4 and AC6 are outside this Refs round.
+
+    I checked consistent unit names and shell argument boundaries, valid and missing executable evidence, zero and multiple units, and a valid advisory finding followed by a stall. The test compares the failure summary's final stderr position because the schedule router uses it. The scheduled caller computes its exit decision before advisory rendering. Promotion uses a separate restart caller.
+
+    Validation passed for the new scheduled regression (1 test in 38.54s), filtered library tests (127 passed), CI guards (56 passed), fast gate (48 passed), formatting, structural guards (7 passed), and the 381-test ratchet manifest. The timing tool accepted the integration test's measured runtime under its CI budget.
+
+    The live mutation removed the shared heartbeat and iteration cutoff. The scheduled test then failed at its elapsed-time assertion in aida-cli/tests/task_2347_mail_health.rs:210 (24.210089335s, rc=101). I restored the validated source and compared the full patch byte-for-byte. The full mail-health integration target is running with the restored source.
+  created_at: 2026-12-09T11:36:49.385391651Z
+  modified_at: 2026-12-09T11:36:49.385391651Z
+  session_id: 01a25a7dc890
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a25886-3165-7150-b2b6-f8cc4515e07b
   author: joe
