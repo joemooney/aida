@@ -1,0 +1,32 @@
+{
+  "schema_version": 1,
+  "spec": "TASK-4308",
+  "publishes": [
+    {
+      "at": "2026-12-09T04:32:14.878803533Z",
+      "closed_by": "auto-bump"
+    }
+  ],
+  "events": [
+    {
+      "ts": "2026-12-09T02:58:46.664504321Z",
+      "spec": "TASK-4308",
+      "kind": {
+        "event": "GateHeld",
+        "gate": "wip-limit-override",
+        "reason": "11 changes are open and the limit is 10; TASK-4308 continues on the branch selected for existing work, which is not limited",
+        "actor": "dirtlab"
+      }
+    },
+    {
+      "ts": "2026-12-09T04:32:14.702625189Z",
+      "spec": "TASK-4308",
+      "kind": {
+        "event": "SpecCompleted",
+        "commit": "96f439629ce1ccb2c4e0d7eab9a761d29e925bd6",
+        "pr": 5548,
+        "closed_by": "auto-bump"
+      }
+    }
+  ]
+}
