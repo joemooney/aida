@@ -51,7 +51,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T07:13:26.687898690Z
-modified_at: 2026-12-09T16:09:04.203172784Z
+modified_at: 2026-12-09T16:17:38.272735053Z
 req_type: Story
 comments:
 - id: 01a24f6f-8357-7ad0-b8f9-bbd1c8ad92ee
@@ -278,6 +278,27 @@ comments:
   modified_at: 2026-12-09T16:03:52.500659278Z
   session_id: 01a25b6e-6fa0-7e91-8f14-760f19377ee2
   harness_version: 2.1.340 (Claude Code)
+- id: 01a25b98-9de0-7700-9600-ba749a1b1093
+  author: joe
+  content: |
+    SKETCH for slice 2 (rule 1: receipts from the remote decide nothing at home). node-communication seat, 2026-12-09, for advisor signoff. Not built yet.
+
+    Today: home's processor reads its own receipt branch `aida-feedback-receipts-<home>` back from the hub (sync fast-forwards the local branch to the hub's tip), and `process`/`list` treat any `receipts/<checksum>.json` in it as done. Anyone who can push to the hub can add a commit there (only `main` and `aida-store` are protected), so a forged receipt hides a message and makes `process` print the forged receipt. A hub branch rewritten by force makes sync stop with "Intake diverged", which blocks every `process`.
+
+    Change, for per-writer (version 2) processor enrollments only; legacy version 1 stays as today:
+    1. Home never takes its own receipt branch from the hub. Sync fetches only the producer branches. The local receipt branch holds only commits home made, and is home's record.
+    2. A receipt is committed on the local tip first, then pushed as a fast-forward. If the hub refuses (it holds commits home did not make, or it was rewritten), `process` still succeeds: the receipt is recorded at home, and one warning says the hub was not updated, so the sender won't see this receipt until the hub branch is repaired by hand. Never force.
+    3. Each later `process` or `pull` pushes the local tip again if the hub's tip is an ancestor of it (catches up after an outage).
+    4. `process` and `list` decide "processed" only from the local receipt branch and the local journal. A receipt seen only on the hub is shown as "hub claims processed, not recorded here" and changes nothing.
+    5. The journal's recovery rule stays: journal removed only after the receipt is in the local record.
+
+    Not covered: a fresh home clone has no record, so it lists everything as pending again (safe: accepting twice writes a second draft, and the per-message lock and journal still prevent a double write within one clone).
+
+    Tests: a forged receipt commit on the hub's receipt branch; a force-rewritten hub branch; in both, home still lists the message as pending, accepts it once, and a second `process` returns the home receipt. An outage on the receipt push, then a later `pull` publishes it.
+    Estimate: about 150 lines with tests.
+  created_at: 2026-12-09T16:17:38.272735053Z
+  modified_at: 2026-12-09T16:17:38.272735053Z
+  session_id: b15e8d1d-48e3-4dba-987c-a4837554a806
 history:
 - id: 01a24f71-83ac-78e3-aabd-9e6f37b90fb6
   author: joe
