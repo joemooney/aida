@@ -12,7 +12,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-01T11:22:39.501514682Z
-modified_at: 2026-12-09T05:38:39.515053796Z
+modified_at: 2026-12-09T05:53:40.783920704Z
 req_type: Task
 tags:
 - carried-from:STORY-3131
@@ -398,6 +398,12 @@ comments:
   modified_at: 2026-12-09T04:06:01.810550437Z
   session_id: 01a258d2-a141-7291-b274-84edc9104f17
   harness_version: 2.1.340 (Claude Code)
+- id: 01a2595d-5daf-7b80-9e80-bd785844324c
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `task-4042-leader-unreaped` at head `afcc17068d086672aaead387c84c85d04b6de93b`.'
+  created_at: 2026-12-09T05:53:40.783905781Z
+  modified_at: 2026-12-09T05:53:40.783905781Z
+  session_id: 01a2594f5143
 history:
 - id: 01a23eaa-1a07-7853-9d70-adfa77faad83
   author: joe
