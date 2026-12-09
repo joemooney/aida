@@ -1,0 +1,18 @@
+{
+  "id": "main-red-c2574233a9f76a3468e78cad6becb4851d148305-advisor",
+  "thread_id": "main-red-c2574233a9f76a3468e78cad6becb4851d148305",
+  "from": "red-main-watch",
+  "to": {
+    "kind": "agent",
+    "agent": "advisor"
+  },
+  "timestamp": 1796787002911,
+  "body": "Main is red at c2574233a9f76a3468e78cad6becb4851d148305 ([AI:antigravity] fix(review-hub): publishing line comments keeps history and other writers' changes (Refs STORY-HOME-924) (#5543)).\nPR: #5543\nSpecs: STORY-B6B1278890774EF993D2EBC327862470-924\nFailing:\n- Build (ubuntu-latest) (https://github.com/joemooney/aida/actions/runs/48217760966/job/148019280310)\n  failed steps: Require every CI lane\n  | (the job log could not be read yet: `/usr/bin/gh api repos/{owner}/{repo}/actions/jobs/148019280310/logs` failed (exit status: 1))\nThe live binary stays on the last green commit, af50852e8efc.\n\nIf the red survives an independent re-run or 30 minutes it is confirmed. Merging continues meanwhile.",
+  "subject": "main is red at c2574233a9f7: Build (ubuntu-latest)",
+  "urgent": true,
+  "intent": "request",
+  "retracted": false,
+  "deleted": false,
+  "archived": false,
+  "from_source": "explicit"
+}
