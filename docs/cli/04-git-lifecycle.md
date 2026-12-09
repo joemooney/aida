@@ -1407,9 +1407,23 @@ ops = ["ship"]   # any of: ship, sketch-signoff, dispatch, hold-clear, relay-res
 ```
 
 - The list is empty by default. An unknown op is a configuration error.
-- It is read from `origin/main:.aida/config.toml` and from
-  `~/.aida/config.toml`, never from the working tree. Each layer can only add
-  gates, so a branch cannot remove one.
+- Gates come from `origin/main:.aida/config.toml` and `~/.aida/config.toml`.
+  To select a different remote-tracking ref, name the repository's Git directory
+  in the operator's `~/.aida/config.toml`. Use the absolute path, with symbolic
+  links resolved, that this command prints:
+  `git rev-parse --path-format=absolute --git-common-dir`.
+
+  ```toml
+  [gate_branches]
+  "/home/joe/ai/herdr/.git" = "aida-main"
+  ```
+
+  Linked worktrees share that entry. An entry that names a checkout instead
+  gates every action, in every project, until it is corrected. Only the
+  operator's file can select the branch. A missing selected ref requires a human
+  decision. Held PRs are still compared with `origin/main`; without it, a human
+  decides. `whoami` and
+  `aida mandate status` show the selected ref, as `committed_gates_ref` in JSON.
 - If the committed layer cannot be read, every action is gated.
 - Committed gate reads and held-PR path diffs ignore inherited `GIT_*` variables
   except for the fetch limits `GIT_ALLOW_PROTOCOL`, `GIT_NO_LAZY_FETCH`, and

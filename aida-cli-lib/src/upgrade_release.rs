@@ -1579,8 +1579,14 @@ pub(crate) fn handle_release(
         let metadata = match metadata {
             result if forge.kind().cli_name().is_empty() => result.ok(),
             Ok(m) if !m.base_ref.trim().is_empty() => Some(m),
-            Ok(_) => return Err(release_base_unavailable("base was empty", false)),
-            Err(error) => return Err(release_base_unavailable(error, false)),
+            Ok(_) => {
+                crate::landing_read_failures::record(&merge_root, n, "base was empty");
+                return Err(release_base_unavailable("base was empty", false));
+            }
+            Err(error) => {
+                crate::landing_read_failures::record(&merge_root, n, &error);
+                return Err(release_base_unavailable(error, false));
+            }
         };
         let change_ref = crate::forge::ChangeRef {
             id: n,

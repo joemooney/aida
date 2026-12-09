@@ -2029,6 +2029,8 @@ let app = {
   reportGen: 0,             // grows on every report switch
   dismissGate: "medium",    // server-held rationale gate ("medium" | "high" | "off")
   dismissGateSaving: false,
+  dismissGateEpoch: 0,
+  runLoadGateEpoch: 0,
   hubTab: "auto",           // "auto" | "work-items" | "prs" | "local" | "synced"
   hubSelectedWorkItem: null,
   hubFetchingWorkItemKey: null,
@@ -2087,7 +2089,8 @@ async function apiJson(method, url, body) {
   let data = null;
   try { data = JSON.parse(text); } catch { data = { error: text }; }
   if (!res.ok) {
-    throw new Error((data && data.error) || `HTTP ${res.status}`);
+    const err = new Error((data && data.error) || `HTTP ${res.status}`);
+    err.status = res.status; err.data = data; throw err;
   }
   return data;
 }
@@ -2113,7 +2116,7 @@ async function explorerApi(method, url, body) {
   return gen === app.reportGen ? call : new Promise(() => {});
 }
 
-function hydrateState(snap) {
+function hydrateState(snap, gateEpoch) {
   if (snap.sarif_path !== app.sarifPath) {
     app.lineCommentComposer = null;
     app.lineCommentDraft = "";
@@ -2133,9 +2136,11 @@ function hydrateState(snap) {
   app.outSarif = snap.out_sarif || null;
   app.files = snap.files || {};
   app.findings = snap.findings || [];
-  app.dismissGate = snap.dismiss_gate || "medium";
   const gateSel = document.getElementById("dismissGateSelect");
-  if (gateSel && !app.dismissGateSaving) gateSel.value = app.dismissGate;
+  if (!app.dismissGateSaving && (gateEpoch === undefined || gateEpoch === app.dismissGateEpoch)) {
+    app.dismissGate = snap.dismiss_gate || "medium";
+    if (gateSel) gateSel.value = app.dismissGate;
+  }
   app.discoveredSarifs = snap.discovered_sarifs || [];
   if (!app.hasActiveReview) {
     app.page = "hub";
@@ -2828,11 +2833,10 @@ function renderDetail() {
       <div class="dropdown-wrap">
         <button class="btn btn-danger-ghost" id="actDismissToggle" ${app.busy ? "disabled" : ""}>✕ Dismiss <span class="kbd">d</span></button>
         <div class="dropdown-menu" id="dismissMenu">
-          ${h.hasFile ? `
-            <button class="dropdown-item" id="actAckInCode" style="border-bottom:1px solid var(--border);margin-bottom:4px;padding-bottom:8px;">
-              <strong style="color:var(--accent)">✎ Acknowledge in Code</strong>
-              <span>Insert audited <code>aida-review:allow</code> comment above line</span>
-            </button>` : ""}
+          <button class="dropdown-item" id="actAckInCode" style="border-bottom:1px solid var(--border);margin-bottom:4px;padding-bottom:8px;">
+            <strong style="color:var(--accent)">✎ Dismiss &amp; Sign-Off…</strong>
+            <span>Insert audited <code>aida-review:allow</code> waiver or record SARIF dismissal</span>
+          </button>
           <button class="dropdown-item" data-reason="Won't fix — accepted trade-off">
             <strong>Won't fix (SARIF only)</strong><span>Record SARIF suppression without editing code</span>
           </button>
@@ -4909,16 +4913,21 @@ function beginRunLoad() {
     return false;
   }
   app.loadingRun = true;
+  app.runLoadGateEpoch = app.dismissGateEpoch || 0;
+  const gateSel = document.getElementById("dismissGateSelect");
+  if (gateSel) gateSel.disabled = true;
   renderAll();
   return true;
 }
 
 function endRunLoad(snap) {
   app.loadingRun = false;
+  const gateSel = document.getElementById("dismissGateSelect");
+  if (gateSel && !app.dismissGateSaving) gateSel.disabled = false;
   if (!snap) { resetRunPicker(); renderAll(); return; }
   // A waiver dialog names a finding of the run it was opened on.
   if (document.getElementById("ackReasonInput")) closeModal();
-  hydrateState(snap);
+  hydrateState(snap, app.runLoadGateEpoch);
 }
 
 function resetRunPicker() {
@@ -5170,7 +5179,7 @@ async function doUndo(id) {
 
 async function setDismissGate(gate) {
   const gateSel = document.getElementById("dismissGateSelect");
-  if (app.dismissGateSaving) {
+  if (app.dismissGateSaving || app.loadingRun) {
     if (gateSel) gateSel.value = app.dismissGate || "medium";
     return;
   }
@@ -5178,7 +5187,10 @@ async function setDismissGate(gate) {
   if (gateSel) gateSel.disabled = true;
   try {
     const res = await apiJson("POST", "/api/dismiss-gate", { gate });
-    if (res && res.dismiss_gate) app.dismissGate = res.dismiss_gate;
+    if (res && res.dismiss_gate) {
+      app.dismissGate = res.dismiss_gate;
+      app.dismissGateEpoch = (app.dismissGateEpoch || 0) + 1;
+    }
     if (gateSel) gateSel.value = app.dismissGate;
     showToast(`Dismiss rationale gate set to ${app.dismissGate}`, null);
   } catch (err) {
@@ -5186,7 +5198,7 @@ async function setDismissGate(gate) {
     showToast(`Could not update dismiss gate: ${err.message}`, null, true);
   } finally {
     app.dismissGateSaving = false;
-    if (gateSel) gateSel.disabled = false;
+    if (gateSel) gateSel.disabled = Boolean(app.loadingRun);
   }
 }
 
@@ -5220,55 +5232,98 @@ function editorUriFor(f) {
   return `${app.editorScheme}://file${full}:${line}:1`;
 }
 
-function commentPrefixForPath(path) {
-  const ext = (path || "").split(".").pop().toLowerCase();
-  if (["py","pyi","sh","bash","zsh","rb","yml","yaml","toml","pl","r"].includes(ext)) return "#";
-  if (["sql","lua","hs"].includes(ext)) return "--";
-  return "//";
+function dismissRequiresReason(severity) {
+  const g = (app.dismissGate || "medium").trim().toLowerCase(), s = (severity || "").trim().toLowerCase();
+  return g !== "off" && (g === "high" ? (s === "high" || s === "critical") : (s === "medium" || s === "high" || s === "critical"));
 }
 
 function openAcknowledgeModal(f) {
-  const prefix = commentPrefixForPath(f.path);
   const shownRun = app.sarifPath;
   const cat = (f.category || "bug").toLowerCase().replace(/^aida\/(review\/)?/, "");
   const ackLang = detectLang(f.path);
-  const previewLine = r => `${prefix} aida-review:allow(${cat}) -- ${(r || "").trim() || "<explain why this is safe>"}`;
+  let eligible = null, mode = null, userChose = false, seq = 0, reasonErr = null;
+  let previewOk = false, previewTarget = null, previewLine = null;
   openModal(
-    `Acknowledge #${f.id} in Code (${f.path}:${f.start_line || 1})`,
-    `<p style="margin:0 0 10px;color:var(--text-secondary);font-size:12.6px;">
-       Inserts a deliberate, auditable waiver comment directly above line <code>${f.start_line || 1}</code>
-       (analogous to Rust's <code>// SAFETY:</code>). Future reviews honor this once merged to base,
-       and <code>aida review waivers</code> includes it in the repo waiver register.
-     </p>
-     <label style="display:block;font-size:12px;font-weight:600;margin-bottom:6px;">Why is this safe to ignore? (required)</label>
-     <input class="qa-input" id="ackReasonInput" style="width:100%;margin-bottom:12px;" maxlength="400" placeholder="e.g. seats is validated >= 1 at CreateInvoiceRequest::validate()" />
-     <div style="font-size:11.5px;font-weight:600;color:var(--text-muted);margin-bottom:6px;">Comment preview:</div>
-     <pre class="code-export" id="ackPreview" style="padding:10px 12px;">${highlightCode(previewLine(""), ackLang)}</pre>`,
-    `<button class="btn" id="mCancelAck">Cancel</button>
-     <button class="btn btn-primary" id="mSubmitAck" disabled>Insert Waiver Comment</button>`
+    `Dismiss & Sign-Off #${f.id} (${f.path}:${f.start_line || 1})`,
+    `<div style="display:flex;flex-direction:column;gap:6px;margin-bottom:10px;font-size:12.4px;">
+       <label id="ackModeWaiverLbl" style="display:flex;gap:8px;align-items:flex-start;opacity:0.6;">
+         <input type="radio" name="ackMode" id="ackModeWaiver" value="waiver" disabled />
+         <span><strong>Insert in-code waiver</strong> — write <code>aida-review:allow</code> above the finding<div id="ackWaiverNote" style="font-size:11.5px;color:var(--text-muted);">Checking eligibility…</div></span>
+       </label>
+       <label style="display:flex;gap:8px;align-items:flex-start;">
+         <input type="radio" name="ackMode" id="ackModeSarif" value="sarif" />
+         <span><strong>SARIF-only dismissal</strong> — record rationale without editing code</span>
+       </label>
+     </div>
+     <label id="ackReasonLbl" style="display:block;font-size:12px;font-weight:600;margin-bottom:6px;">Rationale</label>
+     <input class="qa-input" id="ackReasonInput" style="width:100%;margin-bottom:10px;" placeholder="Explain why this finding is safe to dismiss or waive" />
+     <div id="ackPreviewWrap" style="display:none;"><div style="font-size:11.5px;font-weight:600;color:var(--text-muted);margin-bottom:6px;">Exact line written to <code>${escapeHtml(f.path)}</code>:</div><pre class="code-export" id="ackPreview" style="padding:10px 12px;"></pre></div>`,
+    `<button class="btn" id="mCancelAck">Cancel</button><button class="btn btn-primary" id="mSubmitAck" disabled>Choose an action</button>`
   );
   const inp = document.getElementById("ackReasonInput");
   const prev = document.getElementById("ackPreview");
   const submit = document.getElementById("mSubmitAck");
+  const modalId = (app.ackModalId = (app.ackModalId || 0) + 1);
+  const g = id => document.getElementById(id), isOpen = () => app.ackModalId === modalId && g("ackReasonInput") === inp;
+  const prevWrap = g("ackPreviewWrap"), rWaiver = g("ackModeWaiver"), rSarif = g("ackModeSarif"), note = g("ackWaiverNote"), lbl = g("ackReasonLbl");
+  const syncUi = () => {
+    const clean = inp.value.trim(), need = mode === "waiver" || dismissRequiresReason(f.severity);
+    lbl.textContent = mode === "waiver" ? "Why is this safe to ignore? (required, <= 400 chars)" : (need ? "Dismissal rationale (required by dismiss gate)" : "Dismissal rationale (optional)");
+    prevWrap.style.display = mode === "waiver" && eligible ? "block" : "none";
+    submit.textContent = mode === "waiver" ? "Insert Waiver Comment" : (mode === "sarif" ? "Record SARIF Dismissal" : "Choose an action");
+    submit.disabled = !mode || (need && !clean) || (mode === "waiver" && (!eligible || !previewOk || !!reasonErr || clean.length > 400));
+  };
+  const applyPreview = (res, sentText, allowPreselect) => {
+    eligible = Boolean(res && res.eligible); reasonErr = (res && res.reason_error) || null;
+    rWaiver.disabled = !eligible; g("ackModeWaiverLbl").style.opacity = eligible ? "1" : "0.6";
+    if (eligible) {
+      previewTarget = res.target_line || null; previewLine = res.comment_line || null;
+      previewOk = Boolean(sentText.trim() && !reasonErr && previewTarget && previewLine);
+      note.textContent = reasonErr || `Target line ${previewTarget || f.start_line || 1}`;
+      prev.innerHTML = previewLine ? highlightCode(previewLine, ackLang) : escapeHtml(reasonErr || "");
+      if (allowPreselect && !userChose) { mode = "waiver"; rWaiver.checked = true; rSarif.checked = false; }
+    } else {
+      previewOk = false; previewTarget = null; previewLine = null; rWaiver.checked = false;
+      if (mode === "waiver") mode = null;
+      note.textContent = (res && res.ineligible_reason) || "Not eligible for in-code waiver";
+    }
+  };
+  const fetchPreview = async (initial) => {
+    const mySeq = ++seq, sentText = inp.value;
+    try {
+      const res = await apiJson("POST", "/api/waiver-preview", { id: f.id, reason: sentText });
+      if (!isOpen() || mySeq !== seq || inp.value !== sentText || app.sarifPath !== shownRun) return;
+      applyPreview(res, sentText, initial);
+    } catch (_) {
+      if (!isOpen() || mySeq !== seq) return;
+      eligible = false; previewOk = false; previewTarget = null; previewLine = null;
+      rWaiver.disabled = true; rWaiver.checked = false; if (mode === "waiver") mode = null;
+      note.textContent = "Could not verify in-code waiver eligibility; in-code waiver unavailable";
+    }
+    syncUi();
+  };
   document.getElementById("mCancelAck").addEventListener("click", closeModal);
-  inp.addEventListener("input", () => {
-    prev.innerHTML = highlightCode(previewLine(inp.value), ackLang);
-    submit.disabled = !inp.value.trim();
-  });
+  rWaiver.addEventListener("change", () => { if (rWaiver.checked && eligible) { userChose = true; mode = "waiver"; previewOk = false; previewTarget = null; previewLine = null; syncUi(); fetchPreview(false); } });
+  rSarif.addEventListener("change", () => { if (rSarif.checked) { userChose = true; mode = "sarif"; syncUi(); } });
+  inp.addEventListener("input", () => { previewOk = false; previewTarget = null; previewLine = null; reasonErr = null; syncUi(); if ((mode === "waiver" || (mode === null && !userChose)) && eligible !== false) fetchPreview(!userChose && mode === null); });
   submit.addEventListener("click", async () => {
-    const reason = inp.value.trim();
-    if (!reason) return;
-    closeModal();
+    const sentRaw = inp.value, reason = sentRaw.trim();
+    if (!mode) return;
+    if (mode === "waiver" && (!eligible || !previewOk || !previewTarget || !previewLine || !reason || reason.length > 400)) return;
+    if (mode === "sarif" && dismissRequiresReason(f.severity) && !reason) return;
     // The server looks up the bare ID in its current run, so refuse unless this
     // is still the finding the dialog names. trace:STORY-HOME-916 | ai:claude
     const now = app.findings.find(x => x.id === f.id);
     if (app.busy || app.sarifPath !== shownRun || !now || now.fingerprint !== f.fingerprint) {
-      showToast("Nothing was waived: the review changed or is busy. Open the finding again.", null, true);
+      if (isOpen()) closeModal();
+      showToast("Nothing was changed: the review changed or is busy. Open the finding again.", null, true);
       return;
     }
-    app.busy = true;
+    if (mode === "sarif") { if (isOpen()) closeModal(); await doDismiss(f.id, reason); return; }
+    app.busy = true; submit.disabled = true;
     try {
-      const res = await apiJson("POST", "/api/acknowledge", { id: f.id, reason });
+      const res = await apiJson("POST", "/api/acknowledge", { id: f.id, reason, expected_target_line: previewTarget, expected_comment_line: previewLine });
+      if (isOpen()) closeModal();
       app.editingId = null;
       app.busy = false;
       hydrateState(res.state);
@@ -5280,10 +5335,17 @@ function openAcknowledgeModal(f) {
       showToast(msg, { label: "Undo", fn: () => doUndo(f.id) });
     } catch (err) {
       app.busy = false;
+      if (err && err.status === 409 && err.data) {
+        if (isOpen()) { if (inp.value === sentRaw) { seq++; applyPreview(err.data, sentRaw, false); } syncUi(); }
+        showToast(err.message || "Preview changed; review the updated line before inserting", null, true);
+        return;
+      }
+      if (isOpen()) closeModal();
       renderAll();
       showToast(`Acknowledge failed: ${err.message}`, null, true);
     }
   });
+  fetchPreview(true);
   setTimeout(() => inp.focus(), 30);
 }
 

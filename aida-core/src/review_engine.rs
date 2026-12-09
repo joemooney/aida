@@ -4353,6 +4353,12 @@ impl WaiverCommentSyntax {
     }
 }
 
+/// Return true when `path` has a recognized single-line comment syntax for in-code waivers.
+// trace:STORY-b6b1278890774ef993d2ebc327862470-936 | ai:antigravity
+pub fn supports_in_code_waiver_path(path: &str) -> bool {
+    WaiverCommentSyntax::from_path(path) != WaiverCommentSyntax::Unsupported
+}
+
 /// One lexically verified comment extracted from a source file.
 // trace:STORY-3120 | ai:antigravity
 #[derive(Debug, Clone)]
@@ -5271,11 +5277,13 @@ pub fn format_in_code_waiver_comment(
     if clean_reason.is_empty() {
         return Err("waiver rationale cannot be empty".to_string());
     }
-    let ext = path.rsplit('.').next().unwrap_or("").to_ascii_lowercase();
-    let comment_prefix = match ext.as_str() {
-        "py" | "pyi" | "sh" | "bash" | "zsh" | "rb" | "yml" | "yaml" | "toml" | "pl" | "r" => "#",
-        "sql" | "lua" | "hs" => "--",
-        _ => "//",
+    let comment_prefix = match WaiverCommentSyntax::from_path(path) {
+        WaiverCommentSyntax::Hash { .. } => "#",
+        WaiverCommentSyntax::DashDash { .. } => "--",
+        WaiverCommentSyntax::CStyle { .. } => "//",
+        WaiverCommentSyntax::Unsupported => {
+            return Err(format!("in-code waivers are not supported for `{path}`"));
+        }
     };
     Ok(format!(
         "{indent}{comment_prefix} aida-review:allow({cat}) -- {clean_reason}"

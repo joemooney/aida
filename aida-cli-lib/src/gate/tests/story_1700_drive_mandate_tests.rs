@@ -599,7 +599,7 @@ fn bug_2841_git_repository_environment_cannot_redirect_gate_reads() {
     let repo = repo_with_committed_gates(r#"["dispatch"]"#);
     let other = repo_with_committed_gates("[]");
     let root = repo.path();
-    let base = committed_tip(root).unwrap();
+    let base = committed_tip(root).unwrap().commit;
     std::fs::write(root.join("held.txt"), "held change").unwrap();
     git(root, &["add", "held.txt"]);
     git(root, &["commit", "-qm", "held change"]);
@@ -639,7 +639,7 @@ fn bug_2841_git_repository_environment_cannot_redirect_gate_reads() {
 fn bug_2841_repository_config_cannot_hide_a_held_submodule_change() {
     let repo = repo_with_committed_gates("[]");
     let root = repo.path();
-    let base = committed_tip(root).unwrap();
+    let base = committed_tip(root).unwrap().commit;
     git(root, &["config", "--local", "diff.ignoreSubmodules", "all"]);
     git(
         root,
@@ -665,7 +665,7 @@ fn bug_2841_replacement_refs_cannot_change_held_paths() {
     }
     let repo = repo_with_committed_gates("[]");
     let root = repo.path();
-    let base = committed_tip(root).unwrap();
+    let base = committed_tip(root).unwrap().commit;
     std::fs::write(root.join("held.txt"), "held change").unwrap();
     git(root, &["add", "held.txt"]);
     git(root, &["commit", "-qm", "held"]);
@@ -685,7 +685,7 @@ fn bug_2841_replacement_refs_cannot_change_held_paths() {
 fn bug_2841_linked_worktree_gitlinks_survive_gitmodules_fallback() {
     let repo = repo_with_committed_gates("[]");
     let root = repo.path();
-    let oid = committed_tip(root).unwrap();
+    let oid = committed_tip(root).unwrap().commit;
     std::fs::write(
         root.join(".gitmodules"),
         "[submodule \"nested\"]\n path = nested\n url = ../nested\n ignore = all\n",
@@ -727,7 +727,7 @@ fn bug_2841_grafts_cannot_hide_held_paths() {
     }
     let repo = repo_with_committed_gates("[]");
     let root = repo.path();
-    let base = committed_tip(root).unwrap();
+    let base = committed_tip(root).unwrap().commit;
     std::fs::write(root.join(".aida/config.toml"), "[mandate.human_gates]\n").unwrap();
     git(root, &["commit", "-qam", "change protected path"]);
     let middle = crate::test_git::git_command()
@@ -811,7 +811,7 @@ fn bug_2841_commit_graph_cannot_hide_held_paths() {
 fn bug_2841_relative_config_cannot_hide_paths_outside_the_project() {
     let repo = repo_with_committed_gates("[]");
     let root = repo.path();
-    let base = committed_tip(root).unwrap();
+    let base = committed_tip(root).unwrap().commit;
     let project = root.join("project");
     std::fs::create_dir(&project).unwrap();
     std::fs::write(project.join("inside.txt"), "inside").unwrap();
@@ -2380,13 +2380,14 @@ fn bug_2841_gates_use_the_remote_branch_commit() {
         return;
     }
     let repo = repo_with_committed_gates("[\"dispatch\"]");
-    let oid = committed_tip(repo.path()).unwrap();
+    let tip = committed_tip(repo.path()).unwrap();
+    let oid = &tip.commit;
     let out = crate::test_git::git_command()
         .args(["rev-parse", "refs/remotes/origin/main"])
         .current_dir(repo.path())
         .output()
         .unwrap();
-    assert_eq!(oid, String::from_utf8_lossy(&out.stdout).trim());
+    assert_eq!(oid.as_str(), String::from_utf8_lossy(&out.stdout).trim());
     assert_eq!(
         crate::mandate_gates::describe(Some(repo.path())),
         "dispatch"
@@ -2430,8 +2431,9 @@ fn bug_2841_gates_use_the_remote_branch_commit() {
             [GateOp::Dispatch].into()
         );
         assert_eq!(crate::mandate_gates::describe(Some(repo.path())), "cached");
+        let current = committed_tip(repo.path()).unwrap().commit;
         assert_eq!(
-            changed_paths(repo.path(), &committed_tip(repo.path()).unwrap(), "HEAD"),
+            changed_paths(repo.path(), &current, "HEAD"),
             Some(vec![".aida/config.toml".into()])
         );
         git(repo.path(), &["update-ref", "-d", local_ref]);
@@ -2440,7 +2442,7 @@ fn bug_2841_gates_use_the_remote_branch_commit() {
         repo.path(),
         &["update-ref", "refs/remotes/origin/main", "HEAD"],
     );
-    assert!(human_gates_from_commit(repo.path(), &oid)
+    assert!(human_gates_from_commit(repo.path(), tip)
         .unwrap()
         .gates(GateOp::Dispatch));
     assert!(describe_without_git(repo.path()).starts_with("unreadable"));
@@ -2471,8 +2473,128 @@ fn bug_2841_collects_gates_and_held_paths_from_one_pinned_commit() {
     if run_path_isolated_test() {
         return;
     }
+    let repo = repo_with_committed_gates("[\"dispatch\"]\nprotected_paths = [\"held.txt\"]");
+    let home = tempfile::tempdir().unwrap();
+    let root = &home.path().join("both\"'quotes");
+    std::fs::rename(repo.path(), root).unwrap();
+    let config = home.path().join(".aida/config.toml");
+    std::fs::create_dir(config.parent().unwrap()).unwrap();
+    let mut env = EnvVarsGuard::set(&[("AIDA_HOME", home.path().to_str().unwrap())]);
+    std::fs::write(
+        root.join(".aida/config.toml"),
+        "[mandate.human_gates]\nops = [\"ship\"]\n",
+    )
+    .unwrap();
+    git(root, &["commit", "-qam", "ship gate"]);
+    git(root, &["commit", "--allow-empty", "-qm", "held change"]);
+    let head = std::fs::read_to_string(root.join(".git/refs/heads/main")).unwrap();
+    let hold = typed_hold(1, HoldReasonKind::Rework, "held", Some(head.trim().into()));
+    place_hold(root, &hold).unwrap();
+    crate::gate::review_verdict::record_verdict(
+        root,
+        "PR-1",
+        Some("approved"),
+        Some(head.trim()),
+        None,
+        None,
+        &[],
+        "reviewer",
+    )
+    .unwrap();
+    let named = "refs/remotes/origin/gates";
+    let default = "refs/remotes/origin/main";
+    git(root, &["update-ref", named, default]);
+    git(root, &["symbolic-ref", "refs/remotes/origin/HEAD", named]);
+    let describe = || crate::mandate_gates::describe(Some(root));
+    let cache = root.join(".aida/mandate-gates-cache.json");
+    git(root, &["update-ref", "-d", default]);
+    let error = crate::gate::mandate_gates::load_human_gates(root)
+        .unwrap_err()
+        .to_string();
+    let (_, key) = error.rsplit_once('\n').unwrap();
+    let entry = format!("[gate_branches]\n{key}\n");
+    std::fs::write(config.with_extension("next"), &entry).unwrap();
+    git(root, &["update-ref", default, "HEAD^^"]);
+    let real_git = crate::doctor_root::which_binary("git").unwrap();
+    std::os::unix::fs::symlink(real_git, root.join(".git/git")).unwrap();
+    // Move once after pinning, and again between the path and config reads.
+    crate::test_exec::write_executable(
+        &root.join("git"),
+        r#"#!/bin/sh
+real="${0%/*}/.git/git"
+"$real" "$@" || exit $?
+case " $* " in
+    *" cat-file -t "*)
+        conf="$AIDA_HOME/.aida/config"
+        if mv "$conf.next" "$conf.toml" 2>/dev/null; then exit 0; fi
+        "$real" update-ref refs/remotes/origin/gates HEAD^
+        printf '[mandate.human_gates]\nops = ["hold-clear"]\n' > "$conf.toml" ;;
+    *" diff --name-only "*) "$real" update-ref refs/remotes/origin/gates HEAD ;;
+esac
+"#,
+    );
+    let context = aida_core::exec_context::Environment::capture();
+    let path = context.get("PATH").unwrap().to_string_lossy();
+    env.set_key("PATH", format!("{}:{path}", root.display()));
+    assert_eq!(describe(), "dispatch");
+    assert_eq!(describe(), "dispatch (committed gates from origin/gates)");
+    assert!(std::fs::read_to_string(&cache).unwrap().contains(":absent"));
+    git(root, &["update-ref", named, "HEAD^^"]);
+    std::fs::write(&config, &entry).unwrap();
+    git(root, &["update-ref", default, "HEAD^^"]);
+    let (gates, held) = collect_evidence(root);
+    assert_eq!(
+        gates.unwrap().describe(),
+        "dispatch (committed gates from origin/gates)"
+    );
+    let paths = held[0].changed_paths.as_ref().unwrap();
+    assert_eq!(paths, &[".aida/config.toml"]);
+    let moved = std::fs::read_to_string(root.join(".git/refs/remotes/origin/gates")).unwrap();
+    assert_eq!(moved, head);
+    git(root, &["update-ref", "-d", default]);
+    std::fs::remove_file(root.join("git")).unwrap();
+    std::fs::write(&config, entry).unwrap();
+    // The named branch already has the held change: origin/main decides.
+    git(root, &["update-ref", named, "HEAD"]);
+    let held_paths = || collect_evidence(root).1.remove(0).changed_paths;
+    assert_eq!(held_paths(), None);
+    git(root, &["update-ref", default, "HEAD^^"]);
+    assert_eq!(held_paths(), Some(vec![".aida/config.toml".into()]));
+    git(root, &["update-ref", "-d", default]);
+    git(root, &["update-ref", named, "HEAD^^"]);
+    git(root, &["worktree", "add", "--detach", "linked", "HEAD"]);
+    use crate::gate::mandate::MandateState::None as NoMandate;
+    let report =
+        |json| crate::mandate::status_report(&NoMandate, t0(), Some(&root.join("linked")), json);
+    assert!(report(false).contains("protected paths (committed gates from origin/gates)"));
+    let raw = report(true);
+    assert!(raw.contains("origin/gates:.aida/config.toml") && !raw.contains("origin/main"));
+    let json: serde_json::Value = serde_json::from_str(&raw).unwrap();
+    assert_eq!(json["committed_gates_ref"], "origin/gates");
+    git(root, &["update-ref", default, "HEAD^"]);
+    let (key, _) = key.rsplit_once(" = ").unwrap();
+    for value in ["'gone'", "'a..b'", "'HEAD'", "1", "''"] {
+        std::fs::write(&config, format!("[gate_branches]\n{key} = {value}")).unwrap();
+        assert!(
+            crate::gate::mandate_gates::load_human_gates(root).is_err(),
+            "{value}"
+        );
+    }
+}
+
+// Without an operator's entry, gates and held paths come from the `origin/main`
+// that was pinned first, also if that branch moves during the reads.
+// trace:BUG-2841 | ai:claude
+#[test]
+fn bug_2841_default_branch_is_pinned_without_an_operators_entry() {
+    use crate::gate::merge_hold_core::{place_hold, typed_hold, HoldReasonKind};
+    if run_path_isolated_test() {
+        return;
+    }
     let repo = repo_with_committed_gates("[\"dispatch\"]");
     let root = repo.path();
+    let home = tempfile::tempdir().unwrap();
+    let mut env = EnvVarsGuard::set(&[("AIDA_HOME", home.path().to_str().unwrap())]);
     std::fs::write(
         root.join(".aida/config.toml"),
         "[mandate.human_gates]\nops = [\"ship\"]\n",
@@ -2508,13 +2630,122 @@ case " $* " in
 esac
 "#,
     );
-    let _path = EnvVarGuard::prepend_path(root);
+    let context = aida_core::exec_context::Environment::capture();
+    let path = context.get("PATH").unwrap().to_string_lossy();
+    env.set_key("PATH", format!("{}:{path}", root.display()));
     let (gates, held) = collect_evidence(root);
     assert_eq!(gates.unwrap().describe(), "dispatch");
     let paths = held[0].changed_paths.as_ref().unwrap();
     assert_eq!(paths, &[".aida/config.toml"]);
     let moved = std::fs::read_to_string(root.join(".git/refs/remotes/origin/main")).unwrap();
     assert_eq!(moved, head);
+}
+
+// trace:BUG-2841 | ai:claude
+#[test]
+fn bug_2841_only_the_operators_entry_selects_the_gate_branch() {
+    use crate::gate::mandate_gates::{load_human_gates, touches_gates};
+    if run_path_isolated_test() {
+        return;
+    }
+    let repo = repo_with_committed_gates(r#"["dispatch"]"#);
+    let root = repo.path();
+    let home = tempfile::tempdir().unwrap();
+    let config = home.path().join(".aida/config.toml");
+    std::fs::create_dir(config.parent().unwrap()).unwrap();
+    let _home = EnvVarGuard::set("AIDA_HOME", home.path());
+    let canonical = root.join(".git").canonicalize().unwrap();
+    let key = canonical.to_str().unwrap();
+    // Every commit's own table names `other`, and so does origin/HEAD.
+    for (op, branch) in [
+        ("hold-clear", "other"),
+        ("ship", "gates"),
+        ("dispatch", "main"),
+    ] {
+        let text = format!("[gate_branches]\n'{key}' = 'other'\n[mandate.human_gates]\nops = ['{op}']\nprotected_paths = ['{op}.txt']\n");
+        std::fs::write(root.join(".aida/config.toml"), text).unwrap();
+        git(root, &["commit", "-qam", op]);
+        git(
+            root,
+            &[
+                "update-ref",
+                &format!("refs/remotes/origin/{branch}"),
+                "HEAD",
+            ],
+        );
+    }
+    let other = "refs/remotes/origin/other";
+    git(root, &["symbolic-ref", "refs/remotes/origin/HEAD", other]);
+    git(
+        root,
+        &["update-ref", "refs/remotes/origin/tree", "HEAD^{tree}"],
+    );
+    let load = || load_human_gates(root);
+    let set = |key: &str, value: &str| {
+        std::fs::write(&config, format!("[gate_branches]\n'{key}' = {value}\n")).unwrap();
+    };
+    assert_eq!(load().unwrap().describe(), "dispatch");
+    set("/elsewhere", "'gone'");
+    assert_eq!(load().unwrap().describe(), "dispatch");
+    set(key, "'gates'");
+    let gates = load().unwrap();
+    let named = "ship (committed gates from origin/gates)";
+    assert_eq!(gates.describe(), named);
+    let touched = touches_gates(&["ship.txt".to_string()], &gates.protected).unwrap();
+    assert!(touched
+        .describe()
+        .contains("origin/gates:.aida/config.toml"));
+    assert_eq!(crate::mandate_gates::describe(Some(root)), named);
+    for branch in ["gone", "tree"] {
+        set(key, &format!("'{branch}'"));
+        let error = load().unwrap_err().to_string();
+        assert!(error.contains(&format!("origin/{branch}")), "{error}");
+    }
+    set("relative", "'gates'");
+    assert!(load().is_err());
+    let alias = home.path().join("alias");
+    std::os::unix::fs::symlink(&canonical, &alias).unwrap();
+    for spelling in [alias.to_str().unwrap(), &format!("{key}/")] {
+        set(spelling, "'gates'");
+        assert!(load().unwrap_err().to_string().contains(key));
+    }
+    // No suggestion for a branch that has no commit.
+    std::fs::remove_file(&config).unwrap();
+    git(root, &["update-ref", "-d", "refs/remotes/origin/main"]);
+    assert!(load().unwrap_err().to_string().contains("[gate_branches]"));
+    git(root, &["update-ref", "--no-deref", "-d", other]);
+    assert!(!load().unwrap_err().to_string().contains("[gate_branches]"));
+    git(root, &["update-ref", "refs/remotes/origin/main", "HEAD"]);
+    // A separate Git directory, whatever its name, is the key.
+    let separate = |name: &str| {
+        let dir = home.path().join(name);
+        let arg = format!("--separate-git-dir={}", dir.display());
+        git(root, &["init", "-q", &arg]);
+        dir.canonicalize().unwrap().to_str().unwrap().to_owned()
+    };
+    set(&separate("repo.git"), "'gates'");
+    assert_eq!(load().unwrap().describe(), named);
+    let parent = home.path().join("meta");
+    std::fs::create_dir(&parent).unwrap();
+    let key = separate("meta/.git");
+    let linked = home.path().join("linked");
+    let linked_arg = linked.to_str().unwrap();
+    git(root, &["worktree", "add", "-q", "--detach", linked_arg]);
+    let unrelated = home.path().join("unrelated");
+    std::fs::create_dir_all(unrelated.join(".git")).unwrap();
+    for from in [root, linked.as_path()] {
+        set(&key, "'gates'");
+        assert_eq!(load_human_gates(from).unwrap().describe(), named);
+        // A checkout's entry refuses: a stale one for the folder that holds the
+        // Git directory, the real checkout (.git is a file), another project.
+        for checkout in [parent.as_path(), root, unrelated.as_path()] {
+            let entry = checkout.to_str().unwrap();
+            set(entry, "'other'");
+            let error = load_human_gates(from).unwrap_err().to_string();
+            assert!(error.contains(&format!("{entry:?} in")), "{error}");
+            assert!(error.contains("Use its Git directory"), "{error}");
+        }
+    }
 }
 
 // trace:STORY-1700 | ai:claude

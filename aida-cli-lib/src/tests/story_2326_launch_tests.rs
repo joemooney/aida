@@ -8,12 +8,14 @@ use std::collections::BTreeMap;
 use std::ffi::OsStr;
 
 use aida_core::launch_policy::{
-    LaunchKind, LaunchVendor, OWNED_KEYS, ROLE_INSTANCE_ENV, VENDOR_PROCESS_ONLY_KEYS,
+    LaunchKind, LaunchVendor, AGENT_CMD_ENV, CONTAINED_ENV, HANDLE_LAUNCH_TOKEN_ENV, OWNED_KEYS,
+    REGISTRY_TOKEN_ENV, ROLE_INSTANCE_ENV, VENDOR_PROCESS_ONLY_KEYS,
 };
 
 use super::context::{LaunchContext, LaunchRefusal, LaunchRequest};
 use super::spawn::{assign_seat, spawn_agent, SeatDecision, AIDA_BOUNDARY_CALLS};
 use crate::session::ContainmentPosture;
+use crate::test_env::EnvVarsGuard;
 
 fn request(posture: ContainmentPosture, kind: LaunchKind, tail: &[&str]) -> LaunchRequest {
     LaunchRequest {
@@ -358,8 +360,14 @@ fn refusal_messages_are_plain_language() {
     assert!(!err.contains("STORY-"), "{err}");
 }
 
+// trace:TASK-4328 | ai:codex
 #[test]
 fn spawn_agent_stamps_posture_markers() {
+    let _env = EnvVarsGuard::apply(&[
+        (ROLE_INSTANCE_ENV, None),
+        (REGISTRY_TOKEN_ENV, None),
+        (HANDLE_LAUNCH_TOKEN_ENV, None),
+    ]);
     let tmp = tempfile::tempdir().unwrap();
     let mut req = request(ContainmentPosture::Aida, LaunchKind::Fresh, &[]);
     req.cwd = tmp.path().to_path_buf();
@@ -399,6 +407,7 @@ fn spawn_agent_stamps_posture_markers() {
 
 #[test]
 fn assign_seat_table() {
+    let _env = EnvVarsGuard::apply(&[]);
     let ctx = LaunchContext::resolve_under(
         request(ContainmentPosture::None, LaunchKind::Fresh, &[]),
         false,
@@ -474,6 +483,14 @@ fn assign_seat_table() {
 
 #[test]
 fn background_handoff_env_has_no_seat_keys() {
+    let _env = EnvVarsGuard::apply(&[
+        (ROLE_INSTANCE_ENV, None),
+        (REGISTRY_TOKEN_ENV, None),
+        (HANDLE_LAUNCH_TOKEN_ENV, None),
+        (CONTAINED_ENV, None),
+        (AGENT_CMD_ENV, None),
+        ("AIDA_HOME", None),
+    ]);
     let mut cmd = std::process::Command::new("claude");
     for seat in [
         SeatDecision::Child {
@@ -546,8 +563,12 @@ fn background_handoff_env_has_no_seat_keys() {
 
 #[test]
 fn companion_marker_survives_spawn_agent() {
-    // Neither the constructor nor any seat decision touches the forwarded
-    // keys, so an ambient AIDA_ROLE_INSTANCE (and the vendor tokens) pass.
+    // These keys are forwarded when present. Pin their absence for this test.
+    let _env = EnvVarsGuard::apply(&[
+        (ROLE_INSTANCE_ENV, None),
+        (REGISTRY_TOKEN_ENV, None),
+        (HANDLE_LAUNCH_TOKEN_ENV, None),
+    ]);
     let ctx = LaunchContext::resolve_under(
         request(ContainmentPosture::None, LaunchKind::Fresh, &[]),
         false,
@@ -588,6 +609,7 @@ fn registry_and_launch_tokens_absent_in_tool_shell() {
 /// program override is refused, and an Aida-posture child never inherits it.
 #[test]
 fn agent_cmd_override_never_crosses_the_boundary() {
+    let _env = EnvVarsGuard::apply(&[(AGENT_CMD_ENV, Some("fixture-agent"))]);
     let aida = || request(ContainmentPosture::Aida, LaunchKind::Fresh, &[]);
     let err = LaunchContext::resolve_with(aida(), true, true).unwrap_err();
     assert_eq!(err, LaunchRefusal::AgentCmdUnderContainment);
@@ -2033,6 +2055,7 @@ fn story_2326_resource_env_spawn_uses_host_recorded_seat() {
 // trace:STORY-2641 | ai:codex
 #[test]
 fn story_2326_resource_env_spawn_without_recorded_target() {
+    let _env = EnvVarsGuard::apply(&[]);
     let tmp = tempfile::tempdir().unwrap();
     let host = tmp.path().join("host");
     let seat = tmp.path().join("aida-seat-no-target");
@@ -2100,6 +2123,7 @@ fn story_2326_resource_env_spawn_without_recorded_target() {
 // trace:STORY-2641 | ai:codex
 #[test]
 fn story_2326_resource_env_unrecorded_seat_disables_wrapper() {
+    let _env = EnvVarsGuard::apply(&[]);
     for vendor in [LaunchVendor::Claude, LaunchVendor::Codex, LaunchVendor::Agy] {
         let mut req = request(ContainmentPosture::Native, LaunchKind::Fresh, &[]);
         req.vendor = vendor;

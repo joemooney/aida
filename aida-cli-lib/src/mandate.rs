@@ -1560,21 +1560,26 @@ pub(crate) fn status_report(
         if let (Some(root), Some(m)) = (audit_root, state_mandate(state)) {
             out["drive_actions"] = crate::mandate_drive::ledger_json(root, &m.id);
         }
+        out["committed_gates_ref"] = serde_json::Value::Null;
         if let Some(root) = audit_root {
-            out["protected_paths"] = crate::mandate_gates::protected_paths_json(root);
+            crate::mandate_gates::protected_paths_json(root, &mut out);
         }
         return format!("{out}\n");
     }
     let mut out = format!("{}\n", status_text(state, now));
+    let gates = audit_root.map(crate::gate::mandate_gates::load_human_gates);
     if let (Some(root), Some(m)) = (audit_root, state_mandate(state)) {
-        let gates = crate::mandate_gates::describe(Some(root));
-        out.push_str(&format!("  human gates: {gates}\n"));
+        let description = gates.as_ref().and_then(|g| g.as_ref().ok()).map_or_else(
+            || "unreadable (every action gated)".into(),
+            crate::gate::mandate_gates::HumanGates::describe,
+        );
+        out.push_str(&format!("  human gates: {description}\n"));
         if let Some(summary) = crate::mandate_drive::ledger_text(root, &m.id) {
             out.push_str(&format!("{summary}\n"));
         }
     }
-    if let Some(root) = audit_root {
-        out.push_str(&crate::mandate_gates::protected_paths_text(root));
+    if let Some(gates) = gates {
+        out.push_str(&crate::mandate_gates::protected_paths_text(&gates));
     }
     out
 }
