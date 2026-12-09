@@ -17,7 +17,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-08T11:09:07.181395371Z
-modified_at: 2026-12-09T08:49:28.954675261Z
+modified_at: 2026-12-09T09:19:49.620182751Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:16c4ab0b
@@ -341,6 +341,18 @@ comments:
   modified_at: 2026-12-09T08:49:28.954675261Z
   session_id: 01a25980-eb74-7a63-9dc9-bc461676cc89
   harness_version: 2.1.340 (Claude Code)
+- id: 01a25a1a-1974-7d92-bea9-671e9d858d0b
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: bea312047e3 (branch task-4363-last-pass-signals, base integration; follow-up of PR 5480, Refs only).
+    Change: exit_step::run watcher, after the last cleanup pass and before the forced raise: one more drain (SIGHUP counted in the pass wins by the usual rule) and a non-waiting stopped.try_recv(); a returned step (Disconnected) leaves the loop so run+finish behave as on a normal return. Outside the last pass nothing changes; no timing / identity / thread changes.
+    Evidence: task_4363_last_pass_sighup (child ends by SIGHUP) and task_4363_last_pass_step_returns (child exits 7, the fixture's own status after finish raises SIGINT under the fixture's handler) + task_2155_exit_step: 3 passed. Must-fail: without the drain the SIGHUP test fails (Some(2) vs Some(1)); without the try_recv the step-returns test fails (killed by signal 2, code None vs Some(7)). Restored exactly (cmp).
+    Probes: a step returning between try_recv and raise is still a narrow, unavoidable window (microseconds) — residual risk. Diff 73+/2-, one file.
+  created_at: 2026-12-09T09:19:49.620182751Z
+  modified_at: 2026-12-09T09:19:49.620182751Z
+  session_id: 01a25a000f11
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a25558-b6d6-78a2-9b71-d67f695481b5
   author: joe

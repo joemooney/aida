@@ -15,7 +15,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T04:44:45.530542905Z
-modified_at: 2026-12-09T08:35:58.655000063Z
+modified_at: 2026-12-09T09:19:21.517646725Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:21f3015d
@@ -984,6 +984,25 @@ comments:
   content: Reference merge `e0ed246fd89dc972fdf937203d7549a880f7a409` left unfinished work with no lease or open PR; returned to Approved.
   created_at: 2026-12-09T08:30:55.666534134Z
   modified_at: 2026-12-09T08:30:55.666534134Z
+- id: 01a25a19-abfe-77f3-844b-44ef9231f265
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: 3ce8f8b8d6b66444ca3a3a8783876c5455d901d8. The pending native patch contains 252 changed lines and has SHA-256 `56b763dbd0d6a44bdaaf5abd0312d49d65990e60a736747f35617ab9b5956f81`. I checked the origin/main merge-base diff, the integration base and the pending HEAD diff. The untracked-file inventory is empty.
+
+    - S6 (a) [evidence: behavioral-test] The first local wait in aida-cli-lib/src/pr_emergency_land.rs:506 maps an unreadable wait to LocalHold before the forge read. task_4274_s6_local_timeout_is_hard at line 2092 checks the live and dry-run paths with a 50 ms limit and no prompt or forge write. Existing interruption and slow forge tests cover their distinct outcomes.
+    - S6 (b) [evidence: behavioral-test] aida-cli-lib/src/gate/review_verdict.rs:3247 opens the listed basename through the pinned descriptor and uses the shared regular-file, link and byte checks. The archive reader at aida-cli-lib/src/pr_emergency_land.rs:341 reports read failures as invalid entry. The tests at lines 2120 and 2141 exercise directory replacement and a symlinked entry.
+    - S6 (c) [evidence: behavioral-test] aida-cli-lib/src/pr_emergency_land.rs:271 checks nonempty aliases from one parsed body against the longest compatible prefix. The fixture at line 2163 covers invalid and conflicting current aliases, a conflict between longer aliases that share a short prefix, matching mixed case, and blank aliases.
+    - Deep pass. Cross-checked SHA keys, normalization and verdict disposition with the shared reader. Checked absent, null and blank aliases, mixed-case hexadecimal, zero or several entries, a common short prefix shared by incompatible aliases, an unreadable member, and a replaced directory. The affected readers supply only restrictions. The original operator/deputy admission and the existing post-lift restoration tests cover the entry and recovery boundaries. A verdict body can change between separate snapshots. The archive directory identity is checked after scanning.
+
+    All three mutation runs exited 101. Removing the hard timeout produced `local timeout prompted`, reopening by path produced `archive directory replaced`, and selecting only the first alias returned `Ok(false)` for an invalid commit. The file was restored byte for byte.
+
+    The restored snapshot passed all four S6 tests and 322 tests overall. The one unrelated standalone reviewer fixture stopped because its profile lacks a matching CLI binary. A targeted repeat with that fixture excluded is running. The CI guard crate passed 56 tests, the gate-path and command-registry run passed 80 tests, fast CI passed 48 gates, and formatting, the 381-test ratchet inventory and seven structural tests passed.
+  created_at: 2026-12-09T09:19:21.517646725Z
+  modified_at: 2026-12-09T09:19:21.517646725Z
+  session_id: 01a259f19de7
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a24486-766f-7f80-b70d-105d4dc5da05
   author: joe
