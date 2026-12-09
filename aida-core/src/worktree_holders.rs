@@ -546,8 +546,11 @@ fn scan_holders(
         // sshd, ssh-agent) is skipped like another user's process.
         // trace:TASK-3793 | ai:claude
         if !exempt_caller && uninspectable_own(proc_root, pid) {
-            let comm = std::fs::read_to_string(proc_root.join(format!("{pid}/comm")));
-            skipped.push((pid, comm.unwrap_or_default().trim().to_string()));
+            let comm = std::fs::read_to_string(proc_root.join(format!("{pid}/comm")))
+                .ok()
+                .map(|comm| comm.trim().to_string())
+                .filter(|comm| !comm.is_empty());
+            skipped.push((pid, comm.unwrap_or_else(|| "comm unreadable".into())));
             continue;
         }
         // Cache removal does not exempt the caller, and a process whose open
@@ -685,9 +688,16 @@ fn uninspectable_own(proc_root: &Path, pid: u32) -> bool {
     let dir = proc_root.join(pid.to_string());
     // SAFETY: geteuid has no preconditions.
     let uid = unsafe { libc::geteuid() };
-    matches!(std::fs::read_link(dir.join("cwd")),
-        Err(e) if e.kind() == std::io::ErrorKind::PermissionDenied)
+    std::fs::read_link(dir.join("cwd")).is_err_and(|e| refused(&e))
         && std::fs::read_to_string(dir.join("status")).is_ok_and(|s| all_uids_are(&s, uid))
+}
+
+/// EACCES only: the kernel's ptrace-access refusal. EPERM and every other
+/// error still mean "holder unknown".
+// trace:TASK-3793 | ai:claude
+#[cfg(unix)]
+fn refused(e: &std::io::Error) -> bool {
+    e.raw_os_error() == Some(libc::EACCES)
 }
 
 #[cfg(not(unix))]
@@ -906,6 +916,31 @@ mod tests {
         ] {
             assert!(!all_uids_are(status, 1000), "{status}");
         }
+    }
+
+    // trace:TASK-3793 | ai:claude
+    #[test]
+    fn task_3793_only_eacces_is_a_refusal_and_unreadable_status_keeps_the_cache() {
+        assert!(refused(&std::io::Error::from_raw_os_error(libc::EACCES)));
+        assert!(!refused(&std::io::Error::from_raw_os_error(libc::EPERM)));
+        // SAFETY: geteuid has no preconditions.
+        if unsafe { libc::geteuid() } == 0 {
+            return; // root reads a mode-000 directory
+        }
+        let (_t, fake, wt, outside) = fixture();
+        fake.add(200, 1, "aida worktree gc", &outside);
+        // cwd and status both refused: an unknown holder, never skipped.
+        let hidden = fake.add(300, 1, "hidden", &outside);
+        {
+            use std::os::unix::fs::PermissionsExt;
+            std::fs::set_permissions(&hidden, std::fs::Permissions::from_mode(0)).unwrap();
+        }
+        let err = check_cache_removal_in(&fake.root, &wt, 200).unwrap_err();
+        {
+            use std::os::unix::fs::PermissionsExt;
+            std::fs::set_permissions(&hidden, std::fs::Permissions::from_mode(0o755)).unwrap();
+        }
+        assert!(err.unverified.unwrap().contains("pid 300"));
     }
 
     fn pids(h: &[WorktreeHolder]) -> Vec<u32> {

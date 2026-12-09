@@ -891,12 +891,17 @@ fn overlay_in_mountinfo(mounts: &[MountEntry], path: &Path, source: &(Vec<u8>, P
             // A bind mount of the candidate or anything inside it, wherever
             // it is mounted and whatever the filesystem type.
             || (mount.dev == source.0 && mount.root.starts_with(&source.1))
+            // Every layer counts: lowerdir is a colon-separated list.
+            // trace:TASK-3793 | ai:claude
             || (mount.fs == b"overlay"
                 && mount.options.split(|&b| b == b',').any(|option| {
-                    option
-                        .strip_prefix(b"upperdir=")
-                        .or_else(|| option.strip_prefix(b"workdir="))
-                        .is_some_and(|dir| decode_mount_path(dir).starts_with(path))
+                    [&b"upperdir="[..], b"workdir=", b"lowerdir=", b"lowerdir+=", b"datadir+="]
+                        .iter()
+                        .find_map(|key| option.strip_prefix(*key))
+                        .is_some_and(|dirs| {
+                            dirs.split(|&b| b == b':')
+                                .any(|dir| decode_mount_path(dir).starts_with(path))
+                        })
                 }))
     })
 }
@@ -2158,19 +2163,27 @@ mod tests {
                 assert_eq!(libc::pipe(fds.as_mut_ptr()), 0);
                 let pid = libc::fork();
                 if pid == 0 {
-                    libc::chdir(dir.as_ptr());
-                    libc::prctl(libc::PR_SET_DUMPABLE, 0, 0, 0, 0);
+                    if libc::chdir(dir.as_ptr()) != 0
+                        || libc::prctl(libc::PR_SET_DUMPABLE, 0, 0, 0, 0) != 0
+                    {
+                        libc::_exit(1);
+                    }
                     libc::write(fds[1], b"r".as_ptr().cast(), 1);
                     loop {
                         libc::pause();
                     }
                 }
                 assert!(pid > 0);
-                let mut ready = 0u8;
-                libc::read(fds[0], (&mut ready as *mut u8).cast(), 1);
-                libc::close(fds[0]);
                 libc::close(fds[1]);
-                Self(pid)
+                let mut ready = 0u8;
+                let got = libc::read(fds[0], (&mut ready as *mut u8).cast(), 1);
+                libc::close(fds[0]);
+                let child = Self(pid);
+                assert!(got == 1 && ready == b'r', "child setup failed");
+                // The intended condition: this user cannot read its links.
+                let cwd = std::fs::read_link(format!("/proc/{pid}/cwd")).unwrap_err();
+                assert_eq!(cwd.raw_os_error(), Some(libc::EACCES));
+                child
             }
         }
     }
@@ -2650,6 +2663,12 @@ mod tests {
             .unwrap_err()
             .to_string()
             .contains("234/mountinfo"));
+        // A lower layer alone also backs the mount. trace:TASK-3793 | ai:claude
+        std::fs::write(
+            &private,
+            format!("24 23 0:2 / /seat/agent rw - overlay overlay rw,lowerdir=/base:{encoded}/upper,upperdir=/x/u,workdir=/x/w\n"),
+        ).unwrap();
+        assert!(check_overlay_mounts(&proc_root, &path).is_err());
         std::fs::write(
             &private,
             format!("24 23 0:2 / {encoded}-other rw - tmpfs tmpfs rw\n"),
