@@ -14,8 +14,10 @@ use crate::gate::{
 use crate::merge_hold::{HOLD_CLEARED_LABEL, HOLD_LABEL, HOLD_RECORDED_LABEL};
 use aida_core::seat_clone_detect::read_regular_file_result_with_limit;
 use anyhow::{bail, ensure, Context, Result};
+use chrono::{DateTime, Utc};
 use serde_json::{json, Value};
 use std::io::Write;
+use std::os::unix::fs::{FileExt, OpenOptionsExt};
 use std::path::Path;
 use std::sync::{
     atomic::{AtomicBool, Ordering},
@@ -535,6 +537,108 @@ impl Admission<'_> {
     }
 }
 
+// trace:TASK-4274 | ai:codex
+const STALE_ATTEMPT: chrono::TimeDelta = chrono::TimeDelta::hours(1);
+const AUDIT_TAIL_BYTES: u64 = 1024 * 1024;
+
+fn warn_unfinished_attempts(audit: &Path, now: DateTime<Utc>, mut out: impl Write) {
+    let tail = (|| -> std::io::Result<Vec<u8>> {
+        let file = std::fs::File::options()
+            .read(true)
+            .custom_flags(libc::O_NONBLOCK)
+            .open(audit)?;
+        let metadata = file.metadata()?;
+        if !metadata.is_file() {
+            return Err(std::io::Error::other("expected a regular file"));
+        }
+        // Include the byte before the window to detect a record boundary.
+        let start = metadata.len().saturating_sub(AUDIT_TAIL_BYTES + 1);
+        let mut tail = vec![0; (metadata.len() - start) as usize];
+        file.read_exact_at(&mut tail, start)?;
+        if tail.len() as u64 > AUDIT_TAIL_BYTES {
+            let end = tail.iter().position(|&byte| byte == b'\n');
+            tail.drain(..end.map_or(tail.len(), |i| i + 1));
+        }
+        Ok(tail)
+    })();
+    let mut damaged = tail
+        .as_ref()
+        .is_err_and(|e| e.kind() != std::io::ErrorKind::NotFound);
+    let mut rows = Vec::new();
+    for line in tail.unwrap_or_default().split(|&byte| byte == b'\n') {
+        match serde_json::from_slice::<Value>(line) {
+            Ok(row) => rows.push(row),
+            Err(_) => damaged |= !line.iter().all(u8::is_ascii_whitespace),
+        }
+    }
+    let mut settled: std::collections::HashSet<_> = rows
+        .iter()
+        .filter(|row| row["kind"] == "result")
+        .filter_map(|row| row["attempt_id"].as_str())
+        .collect();
+    for row in rows.iter().filter(|row| row["kind"] == "attempt") {
+        let ts = row["ts"]
+            .as_str()
+            .and_then(|ts| ts.parse::<DateTime<Utc>>().ok());
+        let (Some(id), Some(ts), Some(pr), Some(backup)) = (
+            row["attempt_id"].as_str(),
+            ts,
+            row["pr"].as_u64(),
+            row["backup_path"].as_str(),
+        ) else {
+            damaged = true;
+            continue;
+        };
+        if now - ts > STALE_ATTEMPT && settled.insert(id) {
+            let recovery = row["restore_command"].as_str().unwrap_or("no lift planned");
+            let _ = writeln!(out, "WARNING: unfinished emergency-land attempt for PR {pr} at {ts}; backup: {backup}; {recovery}");
+        }
+    }
+    if damaged {
+        let path = audit.display();
+        let _ = writeln!(
+            out,
+            "WARNING: damaged or unreadable emergency-land audit {path}"
+        );
+    }
+}
+
+fn append_audit(audit: &Path, row: &Value) -> Result<std::fs::File> {
+    let mut file = std::fs::OpenOptions::new()
+        .create(true)
+        .append(true)
+        .custom_flags(libc::O_NONBLOCK)
+        .open(audit)?;
+    let metadata = file.metadata()?;
+    ensure!(metadata.is_file(), "expected a regular file");
+    let mut last = [0];
+    let read_last = metadata.len() > 0
+        && std::fs::File::options()
+            .read(true)
+            .custom_flags(libc::O_NONBLOCK)
+            .open(audit)
+            .and_then(|reader| reader.read_exact_at(&mut last, metadata.len() - 1))
+            .is_ok();
+    let needs_separator = metadata.len() > 0 && (!read_last || last != [b'\n']);
+    let separator = if needs_separator { "\n" } else { "" };
+    file.write_all(format!("{separator}{row}\n").as_bytes())?;
+    Ok(file)
+}
+
+#[cfg(test)]
+thread_local! {
+    static FAIL_ATTEMPT_SYNC: std::cell::Cell<Option<bool>> = const { std::cell::Cell::new(None) };
+}
+
+fn sync_attempt(file: &std::fs::File) -> Result<()> {
+    #[cfg(test)]
+    ensure!(
+        FAIL_ATTEMPT_SYNC.get() != Some(file.metadata()?.is_dir()),
+        "injected sync failure"
+    );
+    Ok(file.sync_all()?)
+}
+
 /// The finally boundary includes ambiguous policy-write failures and panics, not just merge errors.
 fn land<F: Forge>(
     forge: &mut F,
@@ -542,7 +646,7 @@ fn land<F: Forge>(
     pr: &Value,
     endpoint: &str,
     backup: &Value,
-    audit: &Path,
+    backup_path: &Path,
     operator: &str,
     admission: &mut Admission,
 ) -> Result<String> {
@@ -550,6 +654,23 @@ fn land<F: Forge>(
         return Ok(String::new());
     }
     let enabled = forge.needs_lift(backup)?;
+    let audit = backup_path.with_file_name("audit.jsonl");
+    let attempt_id = uuid::Uuid::new_v4();
+    let attempt = json!({"kind": "attempt", "attempt_id": attempt_id,
+        "ts": chrono::Utc::now().to_rfc3339(), "operator": operator,
+        "restricted": admission.reason.is_some(), "restriction_reason": admission.reason,
+        "caller": if admission.deputy { "deputy" } else { "terminal" },
+        "pr": args.n, "head_sha": pr["headRefOid"], "backup_path": backup_path.display().to_string(),
+        "restore_command": enabled.then(|| forge.recovery_command(endpoint, backup))});
+    (|| -> Result<()> {
+        sync_attempt(&append_audit(&audit, &attempt)?)?;
+        // Persist the backup and audit entries and any newly created directories.
+        for dir in audit.ancestors().skip(1).take(3) {
+            sync_attempt(&std::fs::File::open(dir)?)?;
+        }
+        Ok(())
+    })()
+    .with_context(|| format!("nothing was lifted or merged: cannot record attempt in {audit:?}"))?;
     let mut guard = Restore {
         forge,
         endpoint,
@@ -591,29 +712,22 @@ fn land<F: Forge>(
     };
     // Preserve actual merge evidence even after an ambiguous merge response.
     let sha = guard.forge.merge_sha(endpoint, args.n).unwrap_or_default();
-    let record = json!({"ts": chrono::Utc::now().to_rfc3339(), "operator": operator,
+    let record = json!({"kind": "result", "attempt_id": attempt_id,
+        "ts": chrono::Utc::now().to_rfc3339(), "operator": operator,
         "restricted": admission.reason.is_some(), "restriction_reason": admission.reason,
         "caller": if admission.deputy { "deputy" } else { "terminal" },
         "pr": args.n, "head_sha": pr["headRefOid"], "merge_sha": sha,
         "skipped_required_checks": pr["required_checks"],
         "merge_result": merge_result.as_ref().err().map(ToString::to_string),
         "restore_result": restoration.as_ref().err().map(ToString::to_string).unwrap_or_else(|| "verified".into())});
-    let audit_result = (|| -> Result<()> {
-        let mut file = std::fs::OpenOptions::new()
-            .create(true)
-            .append(true)
-            .open(audit)?;
-        writeln!(file, "{record}")?;
-        file.sync_all()?;
-        Ok(())
-    })();
+    let audit_result = append_audit(&audit, &record).and_then(|file| Ok(file.sync_all()?));
     if let Err(error) = restoration {
         bail!(
             "ERROR: protection restoration could not be verified: {error:#}; run: {}",
             guard.command()
         );
     }
-    audit_result.context("emergency-land audit write failed")?;
+    audit_result.with_context(|| format!("emergency-land audit write failed for {audit:?}"))?;
     merge_result?;
     ensure!(
         !sha.is_empty(),
@@ -639,6 +753,8 @@ pub(crate) fn run(args: &EmergencyLandArgs) -> Result<()> {
         aida_core::seat_clone_detect::seat_clone_root(&root).is_none(),
         "emergency-land is never callable from a lane clone; run from the operator checkout"
     );
+    let dir = root.join(".aida/emergency-land");
+    warn_unfinished_attempts(&dir.join("audit.jsonl"), Utc::now(), std::io::stderr());
     let kind = crate::forge::resolve_forge_kind(&root);
     crate::forge::emergency_land::supported(kind)?;
     let mut forge = Client::new(root.clone(), kind)?;
@@ -687,7 +803,6 @@ pub(crate) fn run(args: &EmergencyLandArgs) -> Result<()> {
     .as_str()
     .context("missing operator login")?
     .to_owned();
-    let dir = root.join(".aida/emergency-land");
     std::fs::create_dir_all(&dir)?;
     let path = dir.join(format!(
         "{}-PR-{}.protection.json",
@@ -708,7 +823,7 @@ pub(crate) fn run(args: &EmergencyLandArgs) -> Result<()> {
         &pr,
         &endpoint,
         &backup,
-        &dir.join("audit.jsonl"),
+        &path,
         &operator,
         &mut admission,
     );
@@ -1134,18 +1249,13 @@ mod tests {
                 pr,
                 "projects/group%2Frepo",
                 &backup,
-                &dir.path().join("audit.jsonl"),
+                &dir.path().join("backup.json"),
                 "operator",
                 &mut Admission::new(dir.path(), ChangeKey::parse("MR-7").unwrap(), false),
             )
         });
         if !shared.borrow().calls.is_empty() {
-            let audit: Value = serde_json::from_str(
-                std::fs::read_to_string(dir.path().join("audit.jsonl"))
-                    .unwrap()
-                    .trim(),
-            )
-            .unwrap();
+            let audit = audit_result(&dir.path().join("audit.jsonl"));
             assert_eq!(
                 audit["merge_sha"],
                 if shared.borrow().merged {
@@ -1504,6 +1614,7 @@ mod tests {
         late_field: Option<&'static str>,
         late_hold: Option<std::path::PathBuf>,
         after_lift: Option<Box<dyn FnOnce() -> Result<()>>>,
+        before_merge: Option<Box<dyn FnOnce() -> Result<()>>>,
     }
     impl Forge for Fake {
         fn api(&mut self, method: &str, endpoint: &str) -> Result<Value> {
@@ -1584,6 +1695,9 @@ mod tests {
             )
         }
         fn merge(&mut self, _: u64, _: &str, _: &str) -> Result<()> {
+            if let Some(check) = self.before_merge.take() {
+                check()?;
+            }
             self.calls.push("MERGE".into());
             assert!(!self.panic_merge, "merge panic");
             ensure!(!self.fail_merge, "merge failed");
@@ -1602,6 +1716,134 @@ mod tests {
     fn pr() -> Value {
         json!({"state":"OPEN","baseRefName":"main","mergeable":"MERGEABLE","mergeStateStatus":"CLEAN","isDraft":false,"additions":1,"deletions":1,"changedFiles":1,"headRefOid":"head","labels":[],"title":"fix (STORY-2732)","required_checks":[{"name":"build","state":"pending"}]})
     }
+    fn audit_result(path: &Path) -> Value {
+        let body = std::fs::read_to_string(path).unwrap();
+        let (attempt, result) = body.trim_end().split_once('\n').unwrap();
+        let attempt: Value = serde_json::from_str(attempt).unwrap();
+        let result: Value = serde_json::from_str(result).unwrap();
+        assert_eq!(attempt["kind"], "attempt");
+        assert_eq!(result["kind"], "result");
+        assert!(attempt["attempt_id"].is_string());
+        assert_eq!(attempt["attempt_id"], result["attempt_id"]);
+        result
+    }
+
+    #[test]
+    fn task_4274_attempt_precedes_lift() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("audit.jsonl");
+        let after_lift = move || {
+            let row: Value = serde_json::from_str(&std::fs::read_to_string(path)?)?;
+            ensure!(
+                row["kind"] == "attempt" && row["pr"] == 7,
+                "missing attempt"
+            );
+            Ok(())
+        };
+        let mut fake = Fake {
+            enabled: true,
+            after_lift: Some(Box::new(after_lift)),
+            ..Fake::default()
+        };
+        let mut admission = Admission::new(dir.path(), ChangeKey::pr(7), false);
+        let backup = json!({"enforce_admins":{"enabled":true},"extra":false});
+        let mut run =
+            |fake: &mut Fake| land_fixture(fake, &pr(), "protection", &backup, &mut admission);
+        run(&mut fake).unwrap();
+        for (kind, directory) in [("file", false), ("directory", true)] {
+            fake.calls.clear();
+            FAIL_ATTEMPT_SYNC.set(Some(directory));
+            let result = run(&mut fake);
+            FAIL_ATTEMPT_SYNC.set(None);
+            let error = result.expect_err(kind);
+            assert!(fake.calls.is_empty());
+            assert!(error.to_string().contains("nothing was lifted or merged"));
+            assert_eq!(error.root_cause().to_string(), "injected sync failure");
+        }
+        let path = dir.path().join("audit.jsonl");
+        std::fs::remove_file(&path).unwrap();
+        std::fs::create_dir(&path).unwrap();
+        fake.calls.clear();
+        let error = run(&mut fake).unwrap_err().to_string();
+        assert!(fake.calls.is_empty());
+        assert!(error.contains("nothing was lifted or merged") && error.contains("audit.jsonl"));
+    }
+
+    #[test]
+    fn task_4274_attempt_precedes_merge_and_result_survives_rotation() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("audit.jsonl");
+        let rotated = path.with_extension("old");
+        let (current, old) = (path.clone(), rotated.clone());
+        let mut forge = Fake {
+            before_merge: Some(Box::new(move || {
+                let attempt: Value = serde_json::from_slice(&std::fs::read(&current)?)?;
+                ensure!(attempt["kind"] == "attempt", "missing attempt at merge");
+                Ok(std::fs::rename(current, old)?)
+            })),
+            ..Fake::default()
+        };
+        let mut admission = Admission::new(dir.path(), ChangeKey::pr(7), false);
+        let backup = json!({"enforce_admins":{"enabled":false},"extra":false});
+        land_fixture(&mut forge, &pr(), "protection", &backup, &mut admission).unwrap();
+        assert_eq!(forge.calls[0], "MERGE");
+        let attempt: Value = serde_json::from_slice(&std::fs::read(rotated).unwrap()).unwrap();
+        let result: Value = serde_json::from_slice(&std::fs::read(path).unwrap()).unwrap();
+        assert_eq!(result["kind"], "result");
+        assert_eq!(result["attempt_id"], attempt["attempt_id"]);
+    }
+
+    #[test]
+    fn task_4274_write_only_audit() {
+        use std::os::unix::fs::PermissionsExt;
+        // Root bypasses the permission checks this test exercises.
+        if unsafe { libc::geteuid() } == 0 {
+            return;
+        }
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("audit.jsonl");
+        std::fs::write(&path, "{}").unwrap();
+        std::fs::set_permissions(&path, std::fs::Permissions::from_mode(0o200)).unwrap();
+        let mut admission = Admission::new(dir.path(), ChangeKey::pr(7), false);
+        let backup = json!({"enforce_admins":{"enabled":false},"extra":false});
+        let mut forge = Fake::default();
+        land_fixture(&mut forge, &pr(), "protection", &backup, &mut admission).unwrap();
+        std::fs::set_permissions(&path, std::fs::Permissions::from_mode(0o600)).unwrap();
+        let body = std::fs::read_to_string(path).unwrap();
+        let rows: Vec<Value> = body
+            .lines()
+            .filter(|line| !line.is_empty())
+            .map(|line| serde_json::from_str(line).unwrap())
+            .collect();
+        let kinds: Vec<_> = rows.iter().map(|row| &row["kind"]).collect();
+        assert_eq!(kinds, [&Value::Null, &json!("attempt"), &json!("result")]);
+    }
+
+    #[test]
+    fn task_4274_attempt_tail_warnings() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("audit.jsonl");
+        let now = chrono::Utc::now();
+        let ts = now - STALE_ATTEMPT - chrono::TimeDelta::seconds(1);
+        let attempt = json!({"kind":"attempt","attempt_id":"a","pr":7,"ts":ts,"backup_path":"backup.json","restore_command":"gh api restore"});
+        let result = json!({"kind":"result","attempt_id":"a"});
+        let oversized = json!({"legacy": "x".repeat(AUDIT_TAIL_BYTES as usize)});
+        for (body, at, warning) in [
+            (format!("{attempt}\n"), now, "backup.json; gh api restore"),
+            (format!("{attempt}\n"), ts, ""),
+            (format!("{attempt}\n{result}\n"), now, ""),
+            (format!("{oversized}\nx\n"), now, "audit.jsonl"),
+            (format!("{oversized}\n{result}\n"), now, ""),
+        ] {
+            std::fs::write(&path, body).unwrap();
+            let mut out = Vec::new();
+            warn_unfinished_attempts(&path, at, &mut out);
+            let out = String::from_utf8(out).unwrap();
+            assert_eq!(out.lines().count(), usize::from(!warning.is_empty()));
+            assert!(out.contains(warning), "{out}");
+        }
+    }
+
     fn land_fixture(
         client: &mut impl Forge,
         pr: &Value,
@@ -1609,14 +1851,14 @@ mod tests {
         backup: &Value,
         admission: &mut Admission,
     ) -> Result<String> {
-        let audit = admission.root.join("audit.jsonl");
+        let backup_path = admission.root.join("backup.json");
         land(
             client,
             &args(),
             pr,
             scope,
             backup,
-            &audit,
+            &backup_path,
             "operator",
             admission,
         )
@@ -1637,7 +1879,7 @@ mod tests {
             pr,
             "repos/o/r/branches/main/protection",
             &backup,
-            &dir.path().join("audit.jsonl"),
+            &dir.path().join("backup.json"),
             "operator",
             &mut Admission::new(dir.path(), ChangeKey::pr(7), false),
         );
@@ -1645,9 +1887,12 @@ mod tests {
             assert!(!dir.path().join("audit.jsonl").exists());
             return result;
         }
-        let audit: Value =
-            serde_json::from_str(std::fs::read_to_string(dir.path().join("audit.jsonl"))?.trim())?;
+        let audit = audit_result(&dir.path().join("audit.jsonl"));
         assert_eq!(audit["skipped_required_checks"], pr["required_checks"]);
+        assert_eq!(
+            audit["restore_result"] == "verified",
+            !fake.fail_restore && !fake.mismatch
+        );
         result
     }
     #[test]
@@ -1761,8 +2006,7 @@ mod tests {
             let log = root.join("audit.jsonl");
             let policy = json!({"enforce_admins":{"enabled":true},"extra":false});
             let result = land_fixture(&mut fake, &p, scope, &policy, &mut admission);
-            let body = std::fs::read_to_string(log).unwrap();
-            let record: Value = serde_json::from_str(&body).unwrap();
+            let record = audit_result(&log);
             assert_eq!(record["caller"] == "terminal", terminal);
             let held = terminal || case == "late hold";
             assert_eq!(record["restricted"], held);
@@ -2129,9 +2373,7 @@ mod tests {
                 let merged = case == "damaged verdict" || case.ends_with("limit");
                 assert_eq!(result.is_ok(), merged, "{key} {case}: {result:?}");
                 assert_eq!(forge.calls.iter().any(|call| call == "MERGE"), merged);
-                let audit: Value =
-                    serde_json::from_slice(&std::fs::read(root.join("audit.jsonl")).unwrap())
-                        .unwrap();
+                let audit = audit_result(&root.join("audit.jsonl"));
                 assert!(forge.enabled && audit["restore_result"] == "verified");
                 if !merged {
                     let error = result.unwrap_err().to_string();
@@ -2300,8 +2542,7 @@ esac
                 signaller.join().unwrap();
             }
             drop(release);
-            let audit = std::fs::read(root.join("audit.jsonl")).unwrap();
-            let row: Value = serde_json::from_slice(&audit).unwrap();
+            let row = audit_result(&root.join("audit.jsonl"));
             assert_eq!(row["restore_result"], "verified");
             assert!(row["merge_result"].as_str().unwrap().contains(reason));
             let read = format!("api -X GET {endpoint}\n");
@@ -2517,8 +2758,7 @@ esac
                     admitted.unwrap();
                     let result = land_fixture(&mut client, &pr(), scope, &backup, &mut admission);
                     assert!(result.unwrap_err().to_string().contains(expected), "{case}");
-                    let record: Value =
-                        serde_json::from_slice(&std::fs::read(log).unwrap()).unwrap();
+                    let record = audit_result(&log);
                     assert_eq!(record["restore_result"], "verified");
                     assert_eq!(record["merge_result"], expected, "{case}");
                 } else if should_ask || expected.is_empty() {
@@ -2613,7 +2853,7 @@ esac
         assert!(f.enabled);
     }
     #[test]
-    fn pr_emergency_land_merge_failure_and_panic_restore() {
+    fn task_4274_attempt_merge_failure_and_panic_restore() {
         for panic in [false, true] {
             let mut f = Fake {
                 enabled: true,
