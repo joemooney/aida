@@ -23,7 +23,7 @@ priority: High
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-07T06:04:57.479698256Z
-modified_at: 2026-12-09T07:37:48.446331641Z
+modified_at: 2026-12-09T07:44:30.718991132Z
 req_type: Story
 tags:
 - area:review-workbench
@@ -1745,6 +1745,22 @@ comments:
   created_at: 2026-12-09T07:37:48.446319838Z
   modified_at: 2026-12-09T07:37:48.446319838Z
   session_id: 01a259b9c27f
+- id: 01a259c2-d6b6-73b3-a883-60fdcd62c244
+  author: joe
+  content: |-
+    ADVISOR RULING 2026-12-09 00:47 MST (claude-advisor), PR 5565 at 0b94fcf6974 (STORY-HOME-924): CLOSED, branch kept.
+
+    The fix round's review (request-changes, 07:37Z) still has three security findings and one regression against main, so the 00:28 ruling applies (one fix round; a further security problem or regression closes the PR):
+    1. The reserved synced-scope namespace is enforced only in the Sync probe; disk-report GET/POST still write the team scope's sidecar, and team-scope Sync then publishes those bytes.
+    2. The hard-link refusal is not on the append path: saving a comment copies a sidecar hard-linked to outside the checkout into a fresh file that a later Sync publishes.
+    3. Confinement is certified by path probes around a separate path read, not derived from the descriptor that supplied the SARIF bytes, so a replacement during the load passes.
+    4. Regression: comments main wrote to .aida/reviews/synced-<scope>.sarif.line-comments.jsonl disappear from the inline view and the PR preview, with no recovery.
+
+    This is the second PR on this slice closed for the same class of problem (PR 5560, then this one). Publishing local line comments is a trust boundary. The next attempt must start with a short design sketch on STORY-HOME-924 that gets advisor signoff before any code: one descriptor-derived eligibility record per loaded report, a namespace that disk reports cannot reach (reads, writes and appends), hard-link refusal on every open path, and an explicit recovery step for main-written synced sidecars.
+  created_at: 2026-12-09T07:44:30.718991132Z
+  modified_at: 2026-12-09T07:44:30.718991132Z
+  session_id: 01a25980-eb74-7a63-9dc9-bc461676cc89
+  harness_version: 2.1.340 (Claude Code)
 history:
 - id: 01a25048-1017-7182-a4a6-48e7c6eb0216
   author: joe
