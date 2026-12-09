@@ -8,7 +8,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-09T19:48:13.791502866Z
-modified_at: 2026-12-09T21:41:26.626477273Z
+modified_at: 2026-12-09T21:48:49.410100166Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:7000c73d
@@ -79,6 +79,13 @@ comments:
   created_at: 2026-12-09T21:41:26.626472982Z
   modified_at: 2026-12-09T21:41:26.626472982Z
   session_id: 01a25cbdbd22
+- id: 01a25cc7-d44b-7231-a8b9-a13d2ab125e3
+  author: joe
+  content: 'ADVISOR RULING 2026-12-09 14:55 MST (advisor): #5612 CR at e288cd3d0ff -> ONE fix round, in place on the same branch, base integration. Blocking: F1 (data loss: a switched lease''s unpublished commit on the review destination ref is overwritten by the forced fetch - protect the destination ref separately from source occupancy), F2 (split observation: one lease inventory, one observed branch per lease compared against BOTH targets, as queue preflight does), F3 (corroborate the probed checkout with the project''s worktree registration; inconclusive identity keeps the recorded-branch block). Also in this round, because each is a small regression on main''s behaviour: F4 one aggregate deadline across all probes in an admission pass, exhaustion = keep the recorded-branch block; F5 a bounded unresponsive-probe fixture with an outer watchdog asserting the recorded-branch refusal. F6 (observed branch in refusal text) deferred as a follow-up note. Round budget +200 lines, PR cap 330. Light gate: one targeted cargo run (session_start) on dell1 + check-ci-fast. Clean independent review after publish (authority code). A further blocker closes #5612 with the branch kept and BUG-2912 is re-scoped.'
+  created_at: 2026-12-09T21:48:49.410100166Z
+  modified_at: 2026-12-09T21:48:49.410100166Z
+  session_id: 01a25caa-08c6-7d82-a49c-072bd563546a
+  harness_version: 2.1.341 (Claude Code)
 history:
 - id: 01a25c59-b494-7292-921b-c31d6574ef55
   author: joe
