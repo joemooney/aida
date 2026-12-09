@@ -1,5 +1,6 @@
 id: 01a25850-477e-7d50-bbae-2dadd52762ed
 spec_id: STORY-b6b1278890774ef993d2ebc327862470-982
+agreed_id: STORY-3794
 title: 'Review PR-5536: [AI:claude] chore(integration): the red-main report proves its ends and limits its requests [promotion 129] (Refs TASK-4350)'
 description: |
   Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a1d5e4`) for branch `promote/integration-129`.
@@ -36,6 +37,12 @@ history:
   author: joe
   timestamp: 2026-12-09T01:00:02.886980892Z
   session_id: 01a2584a-945d-70c3-a794-4afdc2680d98
+  harness_version: 2.1.340 (Claude Code)
+  changes: []
+- id: 01a2585e-52f9-71a2-b275-5a60631ddac8
+  author: joe
+  timestamp: 2026-12-09T01:15:06.361412885Z
+  session_id: 01a25852-0f98-7660-bce6-030c40afdc93
   harness_version: 2.1.340 (Claude Code)
   changes: []
 filed_at:
