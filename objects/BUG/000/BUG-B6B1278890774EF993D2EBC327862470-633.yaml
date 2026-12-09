@@ -21,7 +21,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-08T10:52:16.661987613Z
-modified_at: 2026-12-09T02:16:48.668589245Z
+modified_at: 2026-12-09T02:56:39.728706902Z
 req_type: Bug
 tags:
 - coordination
@@ -31,6 +31,7 @@ tags:
 - deferred-comment:finding-hash:0fdea737
 - deferred-comment:finding-hash:16dea08d
 - deferred-comment:finding-hash:2f5d7256
+- deferred-comment:finding-hash:34acf669
 - deferred-comment:finding-hash:3de27a1f
 - deferred-comment:finding-hash:46a0fc8d
 - deferred-comment:finding-hash:4f5ab156
@@ -39,21 +40,31 @@ tags:
 - deferred-comment:finding-hash:5b8571f6
 - deferred-comment:finding-hash:5d30c449
 - deferred-comment:finding-hash:65bb5913
+- deferred-comment:finding-hash:77fc2706
 - deferred-comment:finding-hash:8353e782
+- deferred-comment:finding-hash:878f339c
 - deferred-comment:finding-hash:88c539e8
+- deferred-comment:finding-hash:88ea18d5
 - deferred-comment:finding-hash:89946cfb
+- deferred-comment:finding-hash:89cd5deb
+- deferred-comment:finding-hash:89fd32cc
 - deferred-comment:finding-hash:8edf191d
 - deferred-comment:finding-hash:910be6e6
+- deferred-comment:finding-hash:91df74ca
 - deferred-comment:finding-hash:92dd3b9b
+- deferred-comment:finding-hash:96bd4e03
+- deferred-comment:finding-hash:9a9dc90c
 - deferred-comment:finding-hash:9e524edb
 - deferred-comment:finding-hash:a402802b
 - deferred-comment:finding-hash:a9891df6
 - deferred-comment:finding-hash:ab12cedb
 - deferred-comment:finding-hash:acfd168b
 - deferred-comment:finding-hash:b7a285af
+- deferred-comment:finding-hash:ba0ed8f1
 - deferred-comment:finding-hash:bd749a9f
 - deferred-comment:finding-hash:c3d521a0
 - deferred-comment:finding-hash:c6d44be9
+- deferred-comment:finding-hash:e15dffa7
 - deferred-comment:finding-hash:efea65f2
 - deferred-comment:finding-hash:f7ad1c87
 - deferred-comment:finding-hash:fc44bb95
@@ -879,6 +890,138 @@ comments:
   modified_at: 2026-12-09T02:16:48.668589245Z
   session_id: 01a25894-3088-7620-b99d-10acd3f11547
   harness_version: 2.1.340 (Claude Code)
+- id: 01a258bb-45d3-70f0-8971-ec0bb8c16780
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:e15dffa7
+
+    from-review:PR-5546
+    Reviewed sha: 37d63e3a4192349355686e3fdc110f8a5f9da26a
+
+    Deferred follow-up on BUG-2902, already recorded in advisor comment a402802b. AC3 says “A claim counts as released only after origin accepted the removal.” With origin excluded and another configured hub accepting the commit, coordination.rs:1813–1814 counts that hub and leases.rs:3133–3134 says the claim is gone on origin, even while origin has it. Name the accepting hub in the output and reconcile the count with AC3. Pinned main also counted removals without origin confirmation, and the PR discloses this routing limit.
+  created_at: 2026-12-09T02:56:37.843773370Z
+  modified_at: 2026-12-09T02:56:37.843773370Z
+  session_id: 01a258b5f2dd
+- id: 01a258bb-46e4-7182-a74f-451781b3c9c9
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:88ea18d5
+
+    from-review:PR-5546
+    Reviewed sha: 37d63e3a4192349355686e3fdc110f8a5f9da26a
+
+    Deferred follow-up on BUG-2902, already recorded in advisor comment 92dd3b9b. The new diagnostic at coordination.rs:1825–1830 says the claim may have been released when Git could not spawn or a local pre-push check refused the candidate. Preserve the distinction between a push that never started and a lost acknowledgment, using the typed push-started evidence already in git_ops.rs.
+  created_at: 2026-12-09T02:56:38.116383712Z
+  modified_at: 2026-12-09T02:56:38.116383712Z
+  session_id: 01a258b5f2dd
+- id: 01a258bb-4777-70b1-a65a-ff12d95f4f20
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:89fd32cc
+
+    from-review:PR-5546
+    Reviewed sha: 37d63e3a4192349355686e3fdc110f8a5f9da26a
+
+    Deferred follow-up on BUG-2902, already recorded in advisor comment 910be6e6. The new git object writer at aida-core/src/git_ops/remove_path.rs:37–51 builds a commit through a generic run closure. The inventory update covers refresh and push but omits this writer. Register its commit-tree sink and document the private-index boundary.
+  created_at: 2026-12-09T02:56:38.263072489Z
+  modified_at: 2026-12-09T02:56:38.263072489Z
+  session_id: 01a258b5f2dd
+- id: 01a258bb-4809-7fa0-b8f4-9d540ab5467b
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:96bd4e03
+
+    from-review:PR-5546
+    Reviewed sha: 37d63e3a4192349355686e3fdc110f8a5f9da26a
+
+    Deferred follow-up on BUG-2902, already recorded in advisor comment 9e524edb. Move the code-only-pull doc comment at lines 477–478 back onto bug_1633_pull_code_only_defers_followup_extraction_to_next_full_pull. It currently describes the new BUG-2902 full-pull fixture.
+  created_at: 2026-12-09T02:56:38.409752273Z
+  modified_at: 2026-12-09T02:56:38.409752273Z
+  session_id: 01a258b5f2dd
+- id: 01a258bb-48c6-7e43-9b6f-a1ce98a4c7f2
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:77fc2706
+
+    from-review:PR-5546
+    Reviewed sha: 37d63e3a4192349355686e3fdc110f8a5f9da26a
+
+    Deferred follow-up on BUG-2902 (8edf191d). AC2 says “If only another host can check it, the command names that host.” When two hosts use the same absolute checkout path, the path-only filter at leases.rs:2995–2998 excludes the foreign claim before the new retained-claim report can display its host. Include host in the own-clone comparison. Pinned main already used this filter.
+  created_at: 2026-12-09T02:56:38.598818165Z
+  modified_at: 2026-12-09T02:56:38.598818165Z
+  session_id: 01a258b5f2dd
+- id: 01a258bb-4962-7582-88a1-48f2c3764a15
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:91df74ca
+
+    from-review:PR-5546
+    Reviewed sha: 37d63e3a4192349355686e3fdc110f8a5f9da26a
+
+    Deferred follow-up on BUG-2902 (46a0fc8d and 0dae48e7). AC2 says “A claim that is kept is listed with the reason.” A same-host expired bound claim can have a dead creator but lack worker-exit proof, yet coordination.rs:1065–1067 only lists age and creator prerequisites. A worker that rebinds after selection also returns Ok(false) at coordination.rs:1799–1800 or 1810–1811, which leases.rs:3101–3104 calls a store record change even when the TOML is identical. Report the missing or changed liveness evidence. Main offered no such diagnosis and could remove those claims.
+  created_at: 2026-12-09T02:56:38.754740922Z
+  modified_at: 2026-12-09T02:56:38.754740922Z
+  session_id: 01a258b5f2dd
+- id: 01a258bb-4a34-7a41-bc2a-a9dcac4561f3
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:ba0ed8f1
+
+    from-review:PR-5546
+    Reviewed sha: 37d63e3a4192349355686e3fdc110f8a5f9da26a
+
+    Deferred follow-up on BUG-2902 (547e3171). AC3 says “Otherwise the command says so and ends with an error.” With a selected claim and no configured origin, coordination.rs:1771–1772 returns a successful skip. leases.rs:3101–3104 reports that the claim changed even though no refresh happened, and the command exits zero. Return a configuration error for the selected publication. Pinned main had the same early skip.
+  created_at: 2026-12-09T02:56:38.964838502Z
+  modified_at: 2026-12-09T02:56:38.964838502Z
+  session_id: 01a258b5f2dd
+- id: 01a258bb-4ae7-7141-ae47-50ad2885204a
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:9a9dc90c
+
+    from-review:PR-5546
+    Reviewed sha: 37d63e3a4192349355686e3fdc110f8a5f9da26a
+
+    Deferred follow-up on BUG-2902 (5d30c449). AC3 requires the command to communicate an unsuccessful release accurately. After the remote accepts the update but the response is lost, incidental remote stderr containing ‘rejected’ can map to NonFastForward (git_ops.rs:1966–1983, external_tool_output.rs:102). coordination.rs:1815–1828 then asserts definite non-release. Use target-ref result evidence for a definite refusal and report an unknown result when that evidence is missing. Main ignored the push result entirely.
+  created_at: 2026-12-09T02:56:39.143717460Z
+  modified_at: 2026-12-09T02:56:39.143717460Z
+  session_id: 01a258b5f2dd
+- id: 01a258bb-4ba2-7ff3-aa79-575b50e82e4e
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:878f339c
+
+    from-review:PR-5546
+    Reviewed sha: 37d63e3a4192349355686e3fdc110f8a5f9da26a
+
+    Deferred follow-up on BUG-2902 (c3d521a0). If AC4’s “nothing is removed” is meant to cover local harness leases too, a combined call with unreachable origin still deletes any eligible local harness lease at leases.rs:3116–3129 before returning the shared refresh error. Clarify or enforce the shared versus local scope in the spec and error path. Pinned main already ran the independent local cleanup.
+  created_at: 2026-12-09T02:56:39.330703397Z
+  modified_at: 2026-12-09T02:56:39.330703397Z
+  session_id: 01a258b5f2dd
+- id: 01a258bb-4c8e-7b91-b1c4-fa72de5c4146
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:89cd5deb
+
+    from-review:PR-5546
+    Reviewed sha: 37d63e3a4192349355686e3fdc110f8a5f9da26a
+
+    Deferred follow-up on BUG-2902 (53ea0205). The publication design skips a claim changed since listing, but the comparisons at coordination.rs:1788 and 1795 use decoded Claim equality, which omits unknown TOML keys. A newer producer can change an additive field and still have its claim deleted by this older reader. Compare a complete observed record or explicitly version the equality contract. Main only compared clone path and heartbeat.
+  created_at: 2026-12-09T02:56:39.566550934Z
+  modified_at: 2026-12-09T02:56:39.566550934Z
+  session_id: 01a258b5f2dd
+- id: 01a258bb-4d30-7111-b58f-491280893342
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:34acf669
+
+    from-review:PR-5546
+    Reviewed sha: 37d63e3a4192349355686e3fdc110f8a5f9da26a
+
+    Deferred follow-up on BUG-2902 (89946cfb). The signed publication uses one removal commit, but the PR body says it is published in one attempt. Configured hub fan-out in git_ops.rs:1782–1811 can push to a second hub after acceptance, and push.followTags can publish annotated tags reachable from that commit. These behaviors already existed in the shared publisher. Describe the routed behavior accurately or use a publishing API with an explicit destination and ref set.
+  created_at: 2026-12-09T02:56:39.728702645Z
+  modified_at: 2026-12-09T02:56:39.728702645Z
+  session_id: 01a258b5f2dd
 history:
 - id: 01a25549-c7ad-7142-bb63-d65a017963af
   author: joe
