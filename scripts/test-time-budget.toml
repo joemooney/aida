@@ -34,6 +34,7 @@ default_limit = 30
 untouched_factor = 3
 
 [budget]
+"aida-cli::task_2347_mail_health bug_2909_scheduled_doctor_preserves_base_result_on_probe_timeout" = 60  # BUG-2909: two production 19s deadline checks.
 "aida-cli-lib review_watch::tests::task1993_state_stays_bounded_far_past_one_thousand_changes" = 45  # TASK-3809: PR-4188 measured 30.1s; advisor-approved headroom for the bounded-state stress test.
 # Pre-existing, touched by TASK-3919: whole-tree spawn-boundary ratchet scan (syn-parses every
 # production file). Train run 45891504610 measured 30.1s; p90 x1.3 rounded up. Local agent-profile
