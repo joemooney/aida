@@ -18,7 +18,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-08T22:27:19.975092063Z
-modified_at: 2026-12-09T06:07:55.602354782Z
+modified_at: 2026-12-09T06:42:49.055608173Z
 req_type: Task
 relationships:
 - rel_type: Child
@@ -87,6 +87,18 @@ comments:
   modified_at: 2026-12-09T06:03:37.837248146Z
   session_id: 01a258fe-73df-7273-abb4-f4d5fd8cc6fc
   harness_version: 2.1.340 (Claude Code)
+- id: 01a2598a-5a5f-79e2-ae1b-aa770ee807ff
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: 0dc7622a1c1 (prerequisite slice, Refs TASK-4369; 2 files, +77/-40).
+    Acceptance evidence: [behavioral-test] pr_rebase::tests::trusted_config_unreadable_refuses_instead_of_default — unreadable read in a Rust root gives a refusal naming .aida/config.toml, the reason and --no-smoke (never cargo build --release); proven absent keeps cargo build --release (Rust) / none (plain); --no-smoke returns no command and its read closure panics if called. Must-fail: mapping Err to default fails that test with 'called Result::unwrap_err() on an Ok value: Some("cargo build --release")'.
+    Probes: (1) unresolvable trusted commit -> Err, per the ruling; (3) single read via FnOnce, --no-smoke reads nothing; (5) refusal path is fail-closed, no test weakened (the old fail-open test was replaced as the brief asks). Interactive mode keeps the worktree on refusal, like the smoke-fail path. --check prints the same refusal.
+    Residual risks: docs/internal/security/config-trust-boundary.md still describes the old None->default selection (outside this slice's file list); read_config_at_sha_for_merge still runs git with the inherited environment (S5b's job); on hosts with no origin/HEAD, --check now asks the forge for the default branch, as Step 7 already did.
+  created_at: 2026-12-09T06:42:49.055608173Z
+  modified_at: 2026-12-09T06:42:49.055608173Z
+  session_id: 01a2596a2678
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a257c6-bcaa-7eb1-800c-e3390ded4d33
   author: joe
