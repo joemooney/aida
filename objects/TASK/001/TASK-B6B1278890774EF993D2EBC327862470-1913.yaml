@@ -12,7 +12,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-01T11:22:39.501514682Z
-modified_at: 2026-12-09T01:35:30.300586158Z
+modified_at: 2026-12-09T01:52:43.010312595Z
 req_type: Task
 tags:
 - carried-from:STORY-3131
@@ -336,6 +336,25 @@ comments:
   modified_at: 2026-12-09T01:25:49.746900978Z
   session_id: 01a25852-0f98-7660-bce6-030c40afdc93
   harness_version: 2.1.340 (Claude Code)
+- id: 01a25880-c268-7562-ac65-7be5b00b11da
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+    Reviewed HEAD: 76a4bbc747ccad20ddec81182486ab8cbe8b064c plus pending 249dc6b306eaa9a5d1b4f25b103ffa28bc63d534.
+
+    AC1: [evidence: behavioral-test] `task_4042_deadline_while_reader_holds_lock` uses the real cap callback to hold the lock before polling and releases it after the timeout decision. Signal forwarding takes a pending signal only while the same lock permits delivery, with the original grace starting after delivery.
+
+    AC2: [evidence: behavioral-test] `task_4042_stderr_grace_starts_after_wait` uses an escaped helper, a 64 KiB prefix, and an explicit release after a 650 ms delay, with acknowledgement after pipe closure. It checks that the result contains all 70,000 bytes.
+
+    AC3: [evidence: behavioral-test] `task_4042_readers_exceed_cap_after_reap` releases the readers only after the runner returns and checks the signal hook for both stdout and stderr.
+
+    Probes covered the common ECHILD refusal and EINTR retry, the distinction between a running leader and a busy lock, and no-output, one-output and both-reader cleanup. Signal targets and cap sizes use the existing routines. A helper that escaped the original group and process-tree discovery can survive. The independent review and full CI remain on the published head, under the existing merge hold.
+
+    An isolated source harness ran all eight bounded-process and forwarding tests successfully. Its temporary variants failed at the expected watchdog, stderr-length assertion, stdout late-signal assertion and stderr late-signal assertion. The separate instrumented forwarding probe observed SIGINT delivered after a busy poll. The patch contains the three required runner regressions. The signal contention probe required suppressing its reader SIGKILL in the fixture, and that instrumentation was left out of the patch to stay within the cap.
+  created_at: 2026-12-09T01:52:43.010312595Z
+  modified_at: 2026-12-09T01:52:43.010312595Z
+  session_id: 01a258709c2d
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a23eaa-1a07-7853-9d70-adfa77faad83
   author: joe
