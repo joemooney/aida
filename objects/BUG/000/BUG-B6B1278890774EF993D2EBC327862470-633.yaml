@@ -21,16 +21,19 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-08T10:52:16.661987613Z
-modified_at: 2026-12-09T07:57:26.328971170Z
+modified_at: 2026-12-09T08:00:11.653621784Z
 req_type: Bug
 tags:
 - coordination
+- deferred-comment:finding-hash:01aa4b41
 - deferred-comment:finding-hash:02c8b96b
 - deferred-comment:finding-hash:0a29504f
 - deferred-comment:finding-hash:0dae48e7
 - deferred-comment:finding-hash:0fdea737
 - deferred-comment:finding-hash:16dea08d
+- deferred-comment:finding-hash:17150964
 - deferred-comment:finding-hash:1f34627b
+- deferred-comment:finding-hash:2345ff39
 - deferred-comment:finding-hash:2f5d7256
 - deferred-comment:finding-hash:344a22f9
 - deferred-comment:finding-hash:34acf669
@@ -39,16 +42,20 @@ tags:
 - deferred-comment:finding-hash:3eb36176
 - deferred-comment:finding-hash:466a6ce0
 - deferred-comment:finding-hash:46a0fc8d
+- deferred-comment:finding-hash:4c4ed573
 - deferred-comment:finding-hash:4f5ab156
 - deferred-comment:finding-hash:53ea0205
 - deferred-comment:finding-hash:547e3171
+- deferred-comment:finding-hash:595bc569
 - deferred-comment:finding-hash:59d0ea96
 - deferred-comment:finding-hash:5b8571f6
 - deferred-comment:finding-hash:5d30c449
 - deferred-comment:finding-hash:60be5675
 - deferred-comment:finding-hash:65bb5913
 - deferred-comment:finding-hash:6da570cc
+- deferred-comment:finding-hash:6f276d04
 - deferred-comment:finding-hash:6f2b2dc1
+- deferred-comment:finding-hash:744a4811
 - deferred-comment:finding-hash:764de652
 - deferred-comment:finding-hash:77fc2706
 - deferred-comment:finding-hash:8353e782
@@ -78,13 +85,18 @@ tags:
 - deferred-comment:finding-hash:ba0ed8f1
 - deferred-comment:finding-hash:bd749a9f
 - deferred-comment:finding-hash:bf5ae78f
+- deferred-comment:finding-hash:c1849403
 - deferred-comment:finding-hash:c3d521a0
 - deferred-comment:finding-hash:c44f57a3
 - deferred-comment:finding-hash:c6d44be9
+- deferred-comment:finding-hash:c8004e01
 - deferred-comment:finding-hash:cc5be515
+- deferred-comment:finding-hash:de771466
+- deferred-comment:finding-hash:e0faae88
 - deferred-comment:finding-hash:e15dffa7
 - deferred-comment:finding-hash:e5b99906
 - deferred-comment:finding-hash:efea65f2
+- deferred-comment:finding-hash:f2734269
 - deferred-comment:finding-hash:f7ad1c87
 - deferred-comment:finding-hash:fc44bb95
 - safety
@@ -1310,6 +1322,150 @@ comments:
   created_at: 2026-12-09T07:57:26.328966897Z
   modified_at: 2026-12-09T07:57:26.328966897Z
   session_id: 01a259ccbb30
+- id: 01a259d1-2af2-7672-9138-ae69ce0ebffd
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:595bc569
+
+    from-review:PR-5567
+    Reviewed sha: a2e9f453cbfea3b8b9f22ce211b5cb9e8e0b7482
+
+    BUG-2902 AC2 says “A claim that is kept is listed with the reason.” When a same-host bound holder has an expired heartbeat and a dead creator but no matching worker-exit record, the new retained listing at leases.rs:3057–3065 calls coordination.rs:1064–1067 and names age and creator requirements that are already satisfied. Report which worker or lease evidence was missing. Pinned main had no retained-proof diagnostic for this case.
+  created_at: 2026-12-09T08:00:09.970383244Z
+  modified_at: 2026-12-09T08:00:09.970383244Z
+  session_id: 01a259ccc44a
+- id: 01a259d1-2bb1-7a51-ae34-80f0a7370dd9
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:e0faae88
+
+    from-review:PR-5567
+    Reviewed sha: a2e9f453cbfea3b8b9f22ce211b5cb9e8e0b7482
+
+    BUG-2902 AC2 says “If only another host can check it, the command names that host.” A foreign expired implementer claim at the same absolute checkout path as this clone is excluded by leases.rs:2995–2998 before it can reach the new retained listing. Include host in the local-clone exclusion. Pinned main already uses the path-only filter. This remains a tracked BUG-2902 follow-up.
+  created_at: 2026-12-09T08:00:10.161054060Z
+  modified_at: 2026-12-09T08:00:10.161054060Z
+  session_id: 01a259ccc44a
+- id: 01a259d1-2c3f-76b3-9868-82cf5e2ac51c
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:2345ff39
+
+    from-review:PR-5567
+    Reviewed sha: a2e9f453cbfea3b8b9f22ce211b5cb9e8e0b7482
+
+    BUG-2902 AC2 says “A claim that is kept is listed with the reason.” If the exact lease gains a live worker during salvage with unchanged shared TOML, coordination.rs:1809–1810 returns false, and leases.rs:3101–3104 says the store record changed. The rebound fixture demonstrates the actual refusal but bypasses CLI rendering. Give lost holder proof a distinct outcome and assert its output. Pinned main did not revalidate worker proof.
+  created_at: 2026-12-09T08:00:10.303578377Z
+  modified_at: 2026-12-09T08:00:10.303578377Z
+  session_id: 01a259ccc44a
+- id: 01a259d1-2cd4-7de1-a855-a46ff8c2562b
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:17150964
+
+    from-review:PR-5567
+    Reviewed sha: a2e9f453cbfea3b8b9f22ce211b5cb9e8e0b7482
+
+    BUG-2902 AC3 says “A claim counts as released only after origin accepted the removal.” With configured push hubs excluding origin, coordination.rs:1784 and 1812–1813 can fetch from and publish to the first hub, and leases.rs:3133–3134 explicitly says the claim is gone on origin while origin can still retain it. Carry the accepting destination through the result and make origin accounting and the text match the intended policy. Pinned main used the same route and counted without checking the result. The PR declares the limit and BUG-2902 already tracks it.
+  created_at: 2026-12-09T08:00:10.452837800Z
+  modified_at: 2026-12-09T08:00:10.452837800Z
+  session_id: 01a259ccc44a
+- id: 01a259d1-2d68-7ac3-903e-b1a26089a8ee
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:6f276d04
+
+    from-review:PR-5567
+    Reviewed sha: a2e9f453cbfea3b8b9f22ce211b5cb9e8e0b7482
+
+    BUG-2902 AC3 says “Otherwise the command says so and ends with an error.” With a selected shared claim and no configured origin, coordination.rs:1770–1772 returns false, so leases.rs:3101–3104 attributes it to a changed record and exits successfully. Return a missing-remote diagnostic and nonzero status for this case. Pinned main already silently skipped it. This remains a tracked BUG-2902 follow-up.
+  created_at: 2026-12-09T08:00:10.600228022Z
+  modified_at: 2026-12-09T08:00:10.600228022Z
+  session_id: 01a259ccc44a
+- id: 01a259d1-2dfd-7143-b02a-d66bab644ca4
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:c8004e01
+
+    from-review:PR-5567
+    Reviewed sha: a2e9f453cbfea3b8b9f22ce211b5cb9e8e0b7482
+
+    BUG-2902 AC3 says “Otherwise the command says so and ends with an error.” The new reporting at coordination.rs:1812–1829 misstates what is known in two cases. A local preflight or spawn error can say that a removal may have happened even though Git never started. A dropped response after acceptance with incidental stderr such as an advisory containing ‘rejected’ can be classified as a definite refusal. Use typed pre-start status and the target ref response for definite rejection, and retain uncertainty when acknowledgment is lost. Pinned main ignored the push result. These are tracked BUG-2902 follow-ups.
+  created_at: 2026-12-09T08:00:10.749077057Z
+  modified_at: 2026-12-09T08:00:10.749077057Z
+  session_id: 01a259ccc44a
+- id: 01a259d1-2e85-7803-bdc2-b1f74ff621ee
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:c1849403
+
+    from-review:PR-5567
+    Reviewed sha: a2e9f453cbfea3b8b9f22ce211b5cb9e8e0b7482
+
+    The separate local harness cleanup still runs after a shared refresh error at leases.rs:3088–3128. A mixed invocation with unreachable origin and an eligible local harness lease can return an error after deleting the local lease. Pinned main likewise runs independent local cleanup. Clarify whether AC4’s “nothing is removed” includes local harness leases and cover the mixed case once that scope is settled.
+  created_at: 2026-12-09T08:00:10.885640812Z
+  modified_at: 2026-12-09T08:00:10.885640812Z
+  session_id: 01a259ccc44a
+- id: 01a259d1-2f16-7a31-ad18-40a6b8a7f380
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:744a4811
+
+    from-review:PR-5567
+    Reviewed sha: a2e9f453cbfea3b8b9f22ce211b5cb9e8e0b7482
+
+    coordination.rs:1785–1795 compares decoded Claim values. A newer writer can change an additive TOML field without changing the decoded value, allowing a deletion despite the stated check of every recorded field. Preserve raw record identity or define the versioned comparison. Pinned main compared only clone path and heartbeat, so this is the tracked BUG-2902 hardening follow-up.
+  created_at: 2026-12-09T08:00:11.030288434Z
+  modified_at: 2026-12-09T08:00:11.030288434Z
+  session_id: 01a259ccc44a
+- id: 01a259d1-2fa2-76c2-90da-477e8e3487fd
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:f2734269
+
+    from-review:PR-5567
+    Reviewed sha: a2e9f453cbfea3b8b9f22ce211b5cb9e8e0b7482
+
+    The PR body promises one publication attempt. The shared publisher at git_ops.rs:1782–1811 can fan out to additional configured hubs after primary acceptance, and the push at git_ops.rs:2104–2107 inherits push.followTags and can send annotated tags too. Describe the configured behavior or constrain the destination and ref set. Pinned main used the same publisher.
+  created_at: 2026-12-09T08:00:11.170405687Z
+  modified_at: 2026-12-09T08:00:11.170405687Z
+  session_id: 01a259ccc44a
+- id: 01a259d1-3050-70c1-a239-c6a156ae2bdd
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:de771466
+
+    from-review:PR-5567
+    Reviewed sha: a2e9f453cbfea3b8b9f22ce211b5cb9e8e0b7482
+
+    The local-update message at leases.rs:3133–3134 overstates the need for the next pull. With multiple selected claims, the refresh before the second release can already import the first deletion into the local checkout. Describe when the next pull is needed. Pinned main applied successful removals locally during prune.
+  created_at: 2026-12-09T08:00:11.344584549Z
+  modified_at: 2026-12-09T08:00:11.344584549Z
+  session_id: 01a259ccc44a
+- id: 01a259d1-30f2-7960-a217-7c7680b3943e
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:01aa4b41
+
+    from-review:PR-5567
+    Reviewed sha: a2e9f453cbfea3b8b9f22ce211b5cb9e8e0b7482
+
+    scripts/store-writers.toml now inventories refresh and push but omits the new commit_without_path call and the underlying commit-tree write at aida-core/src/git_ops/remove_path.rs:47–51. Register the new Git object writer and its private-index boundary. This is already scheduled in the BUG-2902 follow-up.
+  created_at: 2026-12-09T08:00:11.506539032Z
+  modified_at: 2026-12-09T08:00:11.506539032Z
+  session_id: 01a259ccc44a
+- id: 01a259d1-3185-7e81-9c3e-b77caa266204
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:4c4ed573
+
+    from-review:PR-5567
+    Reviewed sha: a2e9f453cbfea3b8b9f22ce211b5cb9e8e0b7482
+
+    The code-only pull doc comment at aida-cli-lib/src/tests/bug_1633_pull_push_followups_tests.rs:477–478 now attaches to the new full-pull regression test. Move it back above bug_1633_pull_code_only_defers_followup_extraction_to_next_full_pull.
+  created_at: 2026-12-09T08:00:11.653617363Z
+  modified_at: 2026-12-09T08:00:11.653617363Z
+  session_id: 01a259ccc44a
 history:
 - id: 01a25549-c7ad-7142-bb63-d65a017963af
   author: joe
