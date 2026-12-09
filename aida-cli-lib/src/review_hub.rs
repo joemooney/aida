@@ -1224,7 +1224,7 @@ fn read_scope_line_comments_with_stats(
         let _ = sin.map(|mut w| write_pipe_bytes(&mut w, inp.as_bytes()));
     });
     enum ReadMsg {
-        Batch(Vec<LineComment>, usize, u64),
+        Batch(Vec<u8>),
         Missing,
         Abort,
     }
@@ -1261,29 +1261,48 @@ fn read_scope_line_comments_with_stats(
                 }
                 r_used += sz;
                 r_rd += 1;
-                let parsed = rlc::parse_line_comments_bytes(&buf);
-                let _ = tx.send(ReadMsg::Batch(parsed.comments, parsed.omitted, sz));
+                let _ = tx.send(ReadMsg::Batch(buf));
             }
         }
     });
     let (mut map, mut bad, mut used, mut rd) = (BTreeMap::new(), BTreeSet::new(), 0u64, 0usize);
     let mut kill_child = false;
+    let mut apply = |msg: ReadMsg| -> bool {
+        match msg {
+            ReadMsg::Batch(buf) => {
+                let sz = buf.len() as u64;
+                let parsed = rlc::parse_line_comments_bytes(&buf);
+                (used, rd, om) = (used + sz, rd + 1, om + parsed.omitted);
+                for c in parsed.comments {
+                    rlc::fold_synced_comment(&mut map, &mut bad, c, false);
+                }
+                true
+            }
+            ReadMsg::Missing => {
+                (cut, om, rd) = (true, om + 1, rd + 1);
+                true
+            }
+            ReadMsg::Abort => {
+                (cut, kill_child) = (true, true);
+                false
+            }
+        }
+    };
     loop {
         let rem = dl.saturating_duration_since(std::time::Instant::now());
         match rx.recv_timeout(rem) {
-            Ok(ReadMsg::Batch(cs, p_om, sz)) => {
-                (used, rd, om) = (used + sz, rd + 1, om + p_om);
-                for c in cs {
-                    rlc::fold_synced_comment(&mut map, &mut bad, c, false);
+            Ok(msg) => {
+                if !apply(msg) {
+                    break;
                 }
-            }
-            Ok(ReadMsg::Missing) => (cut, om, rd) = (true, om + 1, rd + 1),
-            Ok(ReadMsg::Abort) => {
-                (cut, kill_child) = (true, true);
-                break;
             }
             Err(std::sync::mpsc::RecvTimeoutError::Disconnected) => break,
             Err(std::sync::mpsc::RecvTimeoutError::Timeout) => {
+                while let Ok(msg) = rx.try_recv() {
+                    if !apply(msg) {
+                        break;
+                    }
+                }
                 (cut, kill_child) = (true, true);
                 break;
             }
@@ -3650,31 +3669,37 @@ mod tests {
         let (a, bin) = (tmp.path().join("a"), tmp.path().join("bin"));
         run_git_test(tmp.path(), &["init", "-q", a.to_str().unwrap()]);
         std::fs::create_dir_all(&bin).unwrap();
-        let old_path = std::env::var("PATH").unwrap_or_default();
-        let real_git = std::env::split_paths(&old_path)
+        let cap = aida_core::exec_context::Environment::capture();
+        let old_path = cap.var("PATH").unwrap_or_default();
+        let real_git = std::env::split_paths(old_path)
             .map(|d| d.join("git"))
             .find(|p| p.is_file())
             .unwrap();
-        let wrap = bin.join("git");
-        let sh = "#!/bin/sh\ncase \" $* \" in *\" cat-file --batch \"*)\n  case \"$AIDA_TEST_GIT_MODE\" in\n    hang) (sleep 2) & sleep 2; exit 0 ;;\n    partial_hang) read -r o; printf '%s blob %d\\n%s\\n' \"$o\" \"${#AIDA_TEST_PAYLOAD}\" \"$AIDA_TEST_PAYLOAD\"; (sleep 2) & sleep 2; exit 0 ;;\n    no_nl) read -r o; printf '%s blob %d\\n%s' \"$o\" \"${#AIDA_TEST_PAYLOAD}\" \"$AIDA_TEST_PAYLOAD\"; exit 0 ;;\n    bad_rc) read -r o; printf '%s blob %d\\n%s\\n' \"$o\" \"${#AIDA_TEST_PAYLOAD}\" \"$AIDA_TEST_PAYLOAD\"; exit 1 ;;\n  esac ;;\nesac\nexec \"$AIDA_REAL_GIT\" \"$@\"\n";
+        let (wrap, mode_f, pay_f) = (bin.join("git"), tmp.path().join("m"), tmp.path().join("p"));
+        let payload = r#"{"id":"lc-p","path":"a.rs","side":"new","line":1,"author":"A","timestamp":"2026-12-08T00:00:00Z","body":"hi"}"#.to_string() + "\n";
+        std::fs::write(&pay_f, &payload).unwrap();
+        let sh = format!(
+            "#!/bin/sh\ncase \" $* \" in *\" cat-file --batch \"*)\n  m=$(cat '{m}'); sz=$(wc -c < '{p}' | tr -d ' ')\n  case \"$m\" in\n    hang) (sleep 2) & sleep 2; exit 0 ;;\n    partial_hang) read -r o; printf '%s blob %s\\n' \"$o\" \"$sz\"; cat '{p}'; printf '\\n'; (sleep 2) & sleep 2; exit 0 ;;\n    no_nl) read -r o; printf '%s blob %s\\n' \"$o\" \"$sz\"; cat '{p}'; exit 0 ;;\n    bad_rc) read -r o; printf '%s blob %s\\n' \"$o\" \"$sz\"; cat '{p}'; printf '\\n'; exit 1 ;;\n  esac ;;\nesac\nexec '{g}' \"$@\"\n",
+            m = mode_f.display(),
+            p = pay_f.display(),
+            g = real_git.display(),
+        );
         std::fs::write(&wrap, sh).unwrap();
         std::fs::set_permissions(&wrap, std::fs::Permissions::from_mode(0o755)).unwrap();
-        let payload = r#"{"id":"lc-p","path":"a.rs","side":"new","line":1,"author":"A","timestamp":"2026-12-08T00:00:00Z","body":"hi"}"#.to_string() + "\n";
         let fb = BTreeMap::from([("reviews/pr-9/line-comments/1.jsonl".into(), "a".repeat(40))]);
         let fb2 = BTreeMap::from([
             ("reviews/pr-9/line-comments/1.jsonl".into(), "a".repeat(40)),
             ("reviews/pr-9/line-comments/2.jsonl".into(), "b".repeat(40)),
         ]);
-        std::env::set_var("AIDA_REAL_GIT", &real_git);
-        std::env::set_var("AIDA_TEST_PAYLOAD", &payload);
-        std::env::set_var("PATH", format!("{}:{old_path}", bin.display()));
+        let new_path = format!("{}:{old_path}", bin.display());
+        let _env = crate::test_env::EnvVarsGuard::set(&[("PATH", new_path.as_str())]);
         SYNCED_LC_TIMEOUT_MS.with(|c| c.set(150));
-        std::env::set_var("AIDA_TEST_GIT_MODE", "hang");
+        std::fs::write(&mode_f, "hang").unwrap();
         let t0 = std::time::Instant::now();
         let rh = read_scope_line_comments_from_blobs(&a, "pr-9", &fb);
         assert!(rh.incomplete && t0.elapsed() < Duration::from_millis(1200));
         SYNCED_LC_TIMEOUT_MS.with(|c| c.set(300));
-        std::env::set_var("AIDA_TEST_GIT_MODE", "partial_hang");
+        std::fs::write(&mode_f, "partial_hang").unwrap();
         let t1 = std::time::Instant::now();
         let rp = read_scope_line_comments_from_blobs(&a, "pr-9", &fb2);
         assert!(
@@ -3684,15 +3709,14 @@ mod tests {
                 && rp.comments[0].id == "lc-p"
                 && t1.elapsed() < Duration::from_millis(1200)
         );
-        let lc_new: LineComment = serde_json::from_str(payload.trim()).unwrap();
-        assert!(
-            build_unpublished_line_comments_batch(&a, "pr-9", "A", &[lc_new], &fb2, |_| true)
-                .0
-                .is_empty()
-        );
+        let mut lc_other: LineComment = serde_json::from_str(payload.trim()).unwrap();
+        lc_other.id = "lc-other".into();
+        let (fp, wp) =
+            build_unpublished_line_comments_batch(&a, "pr-9", "A", &[lc_other], &fb2, |_| true);
+        assert!(fp.is_empty() && wp.as_deref().unwrap_or("").contains("incomplete"));
         SYNCED_LC_TIMEOUT_MS.with(|c| c.set(5000));
         for mode in ["no_nl", "bad_rc"] {
-            std::env::set_var("AIDA_TEST_GIT_MODE", mode);
+            std::fs::write(&mode_f, mode).unwrap();
             assert!(read_scope_line_comments_from_blobs(&a, "pr-9", &fb).incomplete);
         }
     }
