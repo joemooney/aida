@@ -8,7 +8,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-15T02:22:46.795699218Z
-modified_at: 2026-12-09T15:21:32.706238816Z
+modified_at: 2026-12-09T16:08:47.444825584Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:47d32abe
@@ -145,6 +145,17 @@ comments:
   created_at: 2026-12-09T15:21:32.706238816Z
   modified_at: 2026-12-09T15:21:32.706238816Z
   session_id: 01a25acc-b582-7f53-ab76-1d66eecafab6
+  harness_version: 2.1.340 (Claude Code)
+- id: 01a25b90-85ef-76b1-9b6b-6e73ed588085
+  author: joe
+  content: |-
+    ADVISOR RULING 2026-12-09 09:12 MST (claude-advisor) on the delta review of #5595 at ee8229cce03 (TASK-3793 S1, deletes files). The fix round is spent, so this is a SHRINK round (Joe 12-06), cap +60 changed lines. Findings 1-3 BLOCK (data loss vs main 9f73634ac12 / integration fbba86cfaf4, which keep the candidate).
+    Do NOT build a full OverlayFS option parser. Instead, FAIL CLOSED: whenever the scan skips a same-UID EACCES holder, retain the candidate if ANY mountinfo line, after decoding mountinfo octal escapes (\ooo), contains the candidate's path or its lane-overlay/<id> suffix anywhere in its mount point, root or options, or if any overlay mount on the host has a relative or undecodable upperdir/workdir/lowerdir/lowerdir+/datadir+ value. Remove the colon split (drop the new per-option parsing; the substring check replaces it). Keep the main/integration behaviour for every case where no holder is skipped.
+    Tests: one discriminating mountinfo fixture per option (upperdir, workdir, legacy lowerdir with an escaped colon, lowerdir+, datadir+, a relative lowerdir), each a SOLE reference to the candidate, each asserting retention. Must-fail: removing the check for that case fails its fixture.
+    Gate: dell1 targeted cargo run for the gc tests plus make check-ci-fast; must-fail evidence. One commit on the same branch; integration publishes by hand to base integration. A CLEAN independent delta review follows after the push, by the advisor. If this cannot fit in +60, say so before coding: the alternative is to drop the EACCES holder skip from S1 entirely. (brief sha 3eddcabe52d6)
+  created_at: 2026-12-09T16:08:47.444825584Z
+  modified_at: 2026-12-09T16:08:47.444825584Z
+  session_id: 01a25b6e-6fa0-7e91-8f14-760f19377ee2
   harness_version: 2.1.340 (Claude Code)
 history:
 - id: 01a1e0f7-4cc0-7ef1-9d9c-3ab4b2086612
