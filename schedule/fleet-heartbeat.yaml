@@ -1,10 +1,8 @@
 job: fleet-heartbeat
-last_run: 2026-12-09T04:14:45.948715984Z
+last_run: 2026-12-09T05:19:50.886779659Z
 last_by:
   seat: advisor
   session: 01a258fe-73df-7273-abb4-f4d5fd8cc6fc
   vendor: claude
 result: done
-note: '21:15 advisor-125 after rotation: 11 open PRs. Landing jobs armed for #5550, #5485, #5534 (full CI running). #5553 ruled minor, its hold clears after fast compile. Reviews running for #5554 and #5549 (new head c8381f186f2). dell1: BUG-2910 running; --effort allowed to start. Old relay folders from October are dead and ignored. Nothing waits on Joe.'
-due_since: 2026-12-09T05:18:07.323570064Z
-due_reason: every 1h
+note: '22:21 advisor-125: 9 open PRs. Landed since 21:15: #5550, #5534, #5485, #5549 on main; #5553, #5532, #5480, #5556 into integration. Approved and waiting for full CI: #5488, #5557, #5552 (promotion 132); #5551 ruled, re-running full CI on top of #5550. Rework: #5555 (tests only, integration), #5554 and #5540 (dell1 lanes queued). #5546 waits for #5555. dell1: 3 lanes, cap 2 until two end. Nothing waits on Joe.'
