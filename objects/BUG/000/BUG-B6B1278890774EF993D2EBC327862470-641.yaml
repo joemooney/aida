@@ -8,7 +8,7 @@ priority: High
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-09T19:48:13.791502866Z
-modified_at: 2026-12-09T20:23:29.136499424Z
+modified_at: 2026-12-09T20:24:18.883705289Z
 req_type: Bug
 tags:
 - lease
@@ -27,6 +27,13 @@ comments:
   content: 'Advisor ruling: brief-BUG-2912.md ce7f830ff86f is binding (advisor aida-1b signoff 2026-12-09 13:31 MST). INTEGRATION track: base integration, branch bug-2912-lease-real-head, at most 120 changed lines, aida-cli-lib/src/session_start.rs only. A lease counts for branch X only when git symbolic-ref in its worktree names X; any doubt (missing worktree, git error, detached HEAD, timeout) blocks as today. Codex lane; do NOT edit lease files, only the review-start check. Touches lease/claim decisions: a CLEAN independent review after publish.'
   created_at: 2026-12-09T20:23:28.962743070Z
   modified_at: 2026-12-09T20:23:28.962743070Z
+  session_id: 01a25bf7-4f35-7801-b5de-72a904999613
+  harness_version: 2.1.340 (Claude Code)
+- id: 01a25c7a-7435-79d3-a93f-ada1a87a5cf7
+  author: joe
+  content: 'Advisor ruling: brief-BUG-2912.md ce7f830ff86f is binding (advisor aida-1b signoff 2026-12-09 13:31 MST). INTEGRATION track: base integration, branch bug-2912-lease-real-head, at most 120 changed lines, aida-cli-lib/src/session_start.rs only. A lease counts for branch X only when git symbolic-ref in its worktree names X; any doubt (missing worktree, git error, detached HEAD, timeout) blocks as today. Codex lane; do NOT edit lease files, only the review-start check. Touches lease/claim decisions: a CLEAN independent review after publish.'
+  created_at: 2026-12-09T20:24:18.741215523Z
+  modified_at: 2026-12-09T20:24:18.741215523Z
   session_id: 01a25bf7-4f35-7801-b5de-72a904999613
   harness_version: 2.1.340 (Claude Code)
 history:
