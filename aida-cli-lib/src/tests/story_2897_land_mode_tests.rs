@@ -89,6 +89,12 @@ use crate::land_bindings::BindingStore;
 
 /// The trusted binding record of a test project rooted at `root`.
 fn store_for(root: &Path) -> BindingStore {
+    // trace:BUG-2905 | ai:codex
+    assert!(
+        crate::test_env::holds_env_lock(),
+        "The binding store reads the home folder. The test must hold test_env::env_lock() \
+         or an AmbientGuard for its whole duration."
+    );
     BindingStore::for_target(root, "main", "joe", Some("grant-123")).unwrap()
 }
 
@@ -116,6 +122,7 @@ fn forge(plan: Vec<W>, failing_reads: Vec<usize>) -> Fake {
 
 #[test]
 fn reconcile_sets_reads_back_and_reports_before_and_after() {
+    let _env = crate::test_env::env_lock();
     let mut f = forge(vec![], vec![]);
     let done = reconcile(&mut f, &names(REVIEW), &fresh_store(), &mut || Ok(())).unwrap();
     assert_eq!(done.outcome, Outcome::Applied);
@@ -126,6 +133,7 @@ fn reconcile_sets_reads_back_and_reports_before_and_after() {
 
 #[test]
 fn reconcile_leaves_a_matching_forge_untouched() {
+    let _env = crate::test_env::env_lock();
     let mut f = forge(vec![], vec![]);
     let done = reconcile(
         &mut f,
@@ -140,6 +148,7 @@ fn reconcile_leaves_a_matching_forge_untouched() {
 
 #[test]
 fn a_write_that_changed_nothing_needs_no_restore() {
+    let _env = crate::test_env::env_lock();
     let mut f = forge(vec![W::Swallow], vec![]);
     let done = reconcile(&mut f, &names(REVIEW), &fresh_store(), &mut || Ok(())).unwrap();
     assert!(matches!(done.outcome, Outcome::NotApplied { .. }));
@@ -154,6 +163,7 @@ fn a_write_that_changed_nothing_needs_no_restore() {
 
 #[test]
 fn a_mismatched_read_back_restores_and_verifies_the_previous_checks() {
+    let _env = crate::test_env::env_lock();
     let mut f = forge(vec![W::Garble(names(&["lint"]))], vec![]);
     let done = reconcile(&mut f, &names(REVIEW), &fresh_store(), &mut || Ok(())).unwrap();
     let why = done.failure().unwrap();
@@ -168,6 +178,7 @@ fn a_mismatched_read_back_restores_and_verifies_the_previous_checks() {
 /// early exit that leaves the change in place.
 #[test]
 fn an_unreadable_read_back_restores_the_previous_checks() {
+    let _env = crate::test_env::env_lock();
     // Read 0 = before, read 1 = the read-back (fails), read 2 = restore check.
     let mut f = forge(vec![], vec![1]);
     let done = reconcile(&mut f, &names(REVIEW), &fresh_store(), &mut || Ok(())).unwrap();
@@ -184,6 +195,7 @@ fn an_unreadable_read_back_restores_the_previous_checks() {
 /// unresolved, never as restored.
 #[test]
 fn an_ineffective_restore_is_unresolved_not_restored() {
+    let _env = crate::test_env::env_lock();
     let mut f = forge(vec![W::Garble(names(&["lint"])), W::Swallow], vec![]);
     let done = reconcile(&mut f, &names(REVIEW), &fresh_store(), &mut || Ok(())).unwrap();
     let why = done.failure().unwrap();
@@ -212,6 +224,7 @@ fn an_ineffective_restore_is_unresolved_not_restored() {
 
 #[test]
 fn a_refused_write_is_checked_by_read_back() {
+    let _env = crate::test_env::env_lock();
     let mut f = forge(vec![W::Fail], vec![]);
     let done = reconcile(&mut f, &names(REVIEW), &fresh_store(), &mut || Ok(())).unwrap();
     let why = done.failure().unwrap();
@@ -339,6 +352,7 @@ fn a_set_journals_the_attempt_and_outcome_with_the_grant_and_emits_the_event() {
 // trace:BUG-2691 | ai:codex
 #[test]
 fn outcome_append_failure_after_patch_reports_partial_success() {
+    let _env = crate::test_env::env_lock();
     for action in ["set", "reconcile"] {
         let tmp = tempfile::tempdir().unwrap();
         let config = tmp.path().join(".aida/config.toml");
@@ -408,6 +422,7 @@ fn outcome_append_failure_after_patch_reports_partial_success() {
 /// forge is touched.
 #[test]
 fn an_unwritable_audit_or_bad_config_refuses_before_any_forge_write() {
+    let _env = crate::test_env::env_lock();
     let tmp = tempfile::tempdir().unwrap();
     let config = tmp.path().join(".aida/config.toml");
     std::fs::create_dir_all(config.parent().unwrap()).unwrap();
@@ -770,6 +785,7 @@ fn task_2153_forge_preflight_preserves_checkout_config() {
 }
 
 fn task_2153_custom_checks_reach_the_forge(mode: Option<LandingMode>, selected: &str, other: &str) {
+    let _env = crate::test_env::env_lock();
     let body = format!(
         "[forge]\nprovider = \"pure-git\"\n[landing]\nmode = \"review-gated\"\nmerger = false\n\
          [landing.required_checks]\n{selected} = [\"merge-hold-gate\", \"project lint\"]\n{other} = []\n"
@@ -947,6 +963,7 @@ fn bound(v: &[&str]) -> Vec<Check> {
 /// `contexts`), and the read-back must show the binding.
 #[test]
 fn an_app_bound_check_keeps_its_app_through_a_mode_change() {
+    let _env = crate::test_env::env_lock();
     let mut f = Fake {
         now: bound(CI),
         strict: true,
@@ -971,6 +988,7 @@ fn an_app_bound_check_keeps_its_app_through_a_mode_change() {
 /// restore is verified with the app.
 #[test]
 fn a_lost_app_binding_is_rolled_back_with_the_binding() {
+    let _env = crate::test_env::env_lock();
     let mut f = Fake {
         now: bound(CI),
         strict: true,
