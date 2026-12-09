@@ -6,3 +6,9 @@ last_by:
   vendor: claude
 result: done
 note: Exit 1 with no seat, rule or value in the trip evidence; no runaway seat seen in the 16:03 sweep
+due_since: 2026-12-09T00:09:29.273428965Z
+due_reason: on CronJobFailed:watchdog
+due_failure:
+  trip_id: watchdog@2026-12-09T00:04:37.539108406Z
+  job: watchdog
+  error: 'exit 1: '
