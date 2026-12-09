@@ -8,7 +8,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-09T19:48:13.791502866Z
-modified_at: 2026-12-09T20:27:30.955293265Z
+modified_at: 2026-12-09T21:18:20.528634897Z
 req_type: Bug
 tags:
 - lease
@@ -36,6 +36,24 @@ comments:
   modified_at: 2026-12-09T20:24:18.741215523Z
   session_id: 01a25bf7-4f35-7801-b5de-72a904999613
   harness_version: 2.1.340 (Claude Code)
+- id: 01a25cab-ebe1-7ca2-8215-7110f66d9b1f
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: 6bb42c26694ba1c2b9dc9949d08b6a54c62f3e22 with native-seat pending file blob 669547a064cebc0991083b138b17769f2fa6f778. The integration merge-base is the current HEAD. The origin/main merge-base diff contains inherited integration changes. The BUG-2912 diff changes only aida-cli-lib/src/session_start.rs, with 111 insertions and 6 deletions.
+
+    AC1: [evidence: behavioral-test] PASS. The real worktree test at aida-cli-lib/src/session_start.rs:1033 starts with a live lease recorded on feature/x, switches to feature/y, and verifies both entry points exclude the lease when matching the old branch and include it when matching the new one. A same-named tag exercises unambiguous ref parsing.
+
+    AC2: [evidence: behavioral-test] PASS. The same test checks the existing live refusal, detached HEAD, a missing path, and a plain directory nested in a checkout. The lease record remains byte-identical. The bounded command returns no branch after a timeout, which takes the same fallback as a Git error.
+
+    Adversarial pass covered exact branch case and slash handling, ref shortening collisions, iteration over the lease list, a nested non-checkout, and preservation of ownership decisions. The admission path still checks the retained holder and the authorized coexistence exception. Setup still applies the existing liveness and cleanup guards. The only permission to disregard the recorded branch for matching comes from a successful branch read for that checkout. The diff adds one regression test. The timeout branch was checked by inspection of the bounded runner. This remains a point-in-time observation, and setup's existing diagnostic can name the recorded branch after a switch.
+
+    The targeted regression passed, as did formatting, the 382-test ratchet inventory, seven structural tests, 48 fast gates, and both Cargo guard runs (56 and 80 tests). Both source mutations failed at their intended assertions with exit 101. The first restored the stale live refusal after the switch. The second unexpectedly allowed preflight after detachment, as intended by that mutation. The original source was restored byte-for-byte and a final targeted run is in progress. This is an implementer self-review. Independent review follows host publication.
+  created_at: 2026-12-09T21:18:20.528634897Z
+  modified_at: 2026-12-09T21:18:20.528634897Z
+  session_id: 01a25c7cdcf9
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a25c59-b494-7292-921b-c31d6574ef55
   author: joe
