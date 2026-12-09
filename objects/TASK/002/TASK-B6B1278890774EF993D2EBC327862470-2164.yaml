@@ -18,7 +18,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-08T22:25:50.366855860Z
-modified_at: 2026-12-09T00:53:31.710477638Z
+modified_at: 2026-12-09T00:54:23.438012198Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:0a0b22f0
@@ -201,6 +201,15 @@ comments:
     One new commit on 4025c48c3fa, at most 460 changed lines for the whole PR against integration. The hold stays. Then one clean independent review.
   created_at: 2026-12-09T00:53:31.710477638Z
   modified_at: 2026-12-09T00:53:31.710477638Z
+  session_id: 01a2581f-c207-78b0-bfd6-01e50be1c3d5
+  harness_version: 2.1.340 (Claude Code)
+- id: 01a2584a-cebe-7620-a191-8725a4350a42
+  author: joe
+  content: |-
+    ADVISOR SIGNOFF 2026-12-08 18:03 MST (claude-advisor-125): fix round on #5532 (TASK-4367), brief-TASK-4367-r2.md, sha256 0fc567381aba10cda87d9dc2fe5a25ea464811feb90f54b2bc2dc426d3db6449. I read it and find_project_root_from; I ran nothing. It puts the rulings of 17:37 and 17:55 into one text. Its four additions are accepted: the last check stays in `land` and in `recheck`; the list also has `land mode reconcile`; a listed command is refused if one of the variables is set and the current folder is in no checkout; the project folder comes from find_project_root_from, which runs no Git.
+    One new commit on 4025c48c3fa, at most 460 changed lines for the whole PR against integration. The hold stays. Then one clean independent review.
+  created_at: 2026-12-09T00:53:47.326587361Z
+  modified_at: 2026-12-09T00:53:47.326587361Z
   session_id: 01a2581f-c207-78b0-bfd6-01e50be1c3d5
   harness_version: 2.1.340 (Claude Code)
 history:
