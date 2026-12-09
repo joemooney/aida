@@ -18,8 +18,13 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-08T22:25:50.366855860Z
-modified_at: 2026-12-09T00:20:53.734166206Z
+modified_at: 2026-12-09T00:28:59.026561995Z
 req_type: Task
+tags:
+- deferred-comment:finding-hash:0a0b22f0
+- deferred-comment:finding-hash:0ff66700
+- deferred-comment:finding-hash:28f6e46c
+- deferred-comment:finding-hash:b9c98ead
 relationships:
 - rel_type: Child
   target_id: 01a248a5-5400-7a82-aa3f-453a7269caac
@@ -104,6 +109,54 @@ comments:
   modified_at: 2026-12-09T00:20:53.734153704Z
   session_id: 01a2581f-c207-78b0-bfd6-01e50be1c3d5
   harness_version: 2.1.340 (Claude Code)
+- id: 01a25834-175e-7a32-8f69-fb03247a5cf5
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:b9c98ead
+
+    from-review:PR-5532
+    Reviewed sha: 4025c48c3fab0b28e1d31b30dfe1230864be7692
+
+    AC2 — “If Git can't say which repository is selected, the landing refuses.” aida-cli-lib/src/gate/landing_merge.rs:23-80 compares the common and object directories, but does not establish that the selected per-worktree Git directory belongs to the project. A foreign Git directory combined with the project's common directory can produce both expected paths while Git still uses the foreign directory's HEAD and, with extensions.worktreeConfig enabled, config.worktree. The latter can change which origin a fetch uses without either of the documented GIT_CONFIG injection variables. Expected refusal before the first fetch. The new guard accepts the combination by inspection, and the pinned main 24af58e6648d had no guard. Establish membership in the expected repository while preserving genuine linked worktrees and canonical aliases, and cover combinations using real Git. Git documents the per-worktree config split at https://git-scm.com/docs/git-config.html.
+  created_at: 2026-12-09T00:28:58.590555234Z
+  modified_at: 2026-12-09T00:28:58.590555234Z
+  session_id: 01a2582fe55d
+- id: 01a25834-17ef-76c3-8e92-6500ac9bc77b
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:28f6e46c
+
+    from-review:PR-5532
+    Reviewed sha: 4025c48c3fab0b28e1d31b30dfe1230864be7692
+
+    AC1 — “A landing refuses, before its first fetch and before anything is written, if the environment selects another repository.” The new guard in aida-cli-lib/src/pr_cmd/mod.rs:453 is only in the finish tail. A normal full aida ship from a feature checkout with a foreign repository selected can reach the commit and raw Git fetch in aida-cli-lib/src/pr_cmd/finish.rs:253 and :322 before calling pr_ship_handler at :451. Its --dry-run exits at :239 without reaching the guard. Expected early refusal in both modes. Pinned main 24af58e6648d has the same upstream finish sequence with no tail guard. Check both roots at the full-ship entry, before branch recovery or any mutation, and exercise the full command rather than only the tail.
+  created_at: 2026-12-09T00:28:58.735069172Z
+  modified_at: 2026-12-09T00:28:58.735069172Z
+  session_id: 01a2582fe55d
+- id: 01a25834-1887-7400-9ff8-6382554e0075
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:0a0b22f0
+
+    from-review:PR-5532
+    Reviewed sha: 4025c48c3fab0b28e1d31b30dfe1230864be7692
+
+    AC1 — “before its first fetch and before anything is written”. In aida-cli-lib/src/phase_driver_trait.rs:2783-2793, a drain with an active snapshot and a foreign Git directory writes its merge-phase state before checking repository identity. mark_drain_phase calls set_phase_with_tuning, which locks and rewrites the snapshot and emits PhaseEntered at drain_state.rs:1018-1087. Expected refusal before those writes. Pinned main 24af58e6648d already marked the phase and had no repository guard. Put repository preflight before announcing merge entry.
+  created_at: 2026-12-09T00:28:58.887106432Z
+  modified_at: 2026-12-09T00:28:58.887106432Z
+  session_id: 01a2582fe55d
+- id: 01a25834-1912-7b82-abf3-e6348f7a6f4e
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:0ff66700
+
+    from-review:PR-5532
+    Reviewed sha: 4025c48c3fab0b28e1d31b30dfe1230864be7692
+
+    AC1 — “before its first fetch and before anything is written”. Burndown checks at aida-cli-lib/src/burndown_run.rs:1354, after wave review/CI probes at :884 and :916 that can resolve and rewrite a stale pure-git forge provider using the selected repository's origin. For a merge-ready wave the new refusal also returns false with action still Merge, so :950-957 calls park_wave_pr, which can set the spec NeedsAttention and file a finding describing a forge squash-merge failure even though no merge was sent. Pinned main 24af58e6648d has the old park-on-failed-merge handler and lacks this new local refusal. Validate the repository before the wave's mutable probes and propagate repository refusal as a skip with its actual reason, as the existing unavailable-base branch does.
+  created_at: 2026-12-09T00:28:59.026557621Z
+  modified_at: 2026-12-09T00:28:59.026557621Z
+  session_id: 01a2582fe55d
 history:
 - id: 01a257c4-6ec5-7b90-8a96-22e598ea5e80
   author: joe
