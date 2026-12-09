@@ -1,5 +1,6 @@
 id: 01a25ac9-193d-71b0-b80f-2f0b6eb43906
 spec_id: STORY-b6b1278890774ef993d2ebc327862470-1004
+agreed_id: STORY-3823
 title: 'Review PR-5590: [AI:claude] chore(integration): a mount change no longer counts as disk growth, and lock owners release at once [promotion 138] (Refs TASK-4331 TASK-4296 TASK-4333)'
 description: |
   Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a1d5e4`) for branch `promote/integration-138`.
@@ -75,6 +76,12 @@ history:
   - field_name: status
     old_value: Draft
     new_value: Completed
+- id: 01a25b8d-4dc2-7411-b425-01d839c8a9f5
+  author: joe
+  timestamp: 2026-12-09T16:05:16.866181076Z
+  session_id: 01a25b6e-6fa0-7e91-8f14-760f19377ee2
+  harness_version: 2.1.340 (Claude Code)
+  changes: []
 filed_at:
   code_sha: 9cd2c9237a953dcb11e1339d60105b1278358121
   branch: integration

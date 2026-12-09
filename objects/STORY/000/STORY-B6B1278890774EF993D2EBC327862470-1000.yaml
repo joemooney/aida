@@ -1,5 +1,6 @@
 id: 01a25a81-85d5-7310-ae12-26ed8922b14f
 spec_id: STORY-b6b1278890774ef993d2ebc327862470-1000
+agreed_id: STORY-3833
 title: 'Review PR-5583: [AI:claude] fix(coordination): a release refuses when another writer switched the store checkout (Refs BUG-2902)'
 description: |
   Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `(no-sess`) for branch `bug-2902-checkout`.
@@ -51,6 +52,12 @@ history:
   - field_name: status
     old_value: Draft
     new_value: Completed
+- id: 01a25b8d-841f-7470-8d1c-4f5df55c1142
+  author: joe
+  timestamp: 2026-12-09T16:05:30.783181501Z
+  session_id: 01a25b6e-6fa0-7e91-8f14-760f19377ee2
+  harness_version: 2.1.340 (Claude Code)
+  changes: []
 filed_at:
   code_sha: 043e696a5f7d9e5a1cf4d41b28ee5d4d4a4bef8b
   branch: bug-2902-checkout

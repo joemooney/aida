@@ -1,5 +1,6 @@
 id: 01a25b58-ce2b-71c3-b8ce-184364cf38ed
 spec_id: STORY-b6b1278890774ef993d2ebc327862470-1007
+agreed_id: STORY-3825
 title: 'Review PR-5601: [AI:claude] fix(gc): an unreadable build directory no longer counts as fully sized (Refs TASK-3793)'
 description: |
   Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `(no-sess`) for branch `task-3793-s2-bytes`.
@@ -36,6 +37,12 @@ history:
   author: joe
   timestamp: 2026-12-09T15:08:24.871845652Z
   session_id: 01a25b4e-272d-7ed3-9b26-45a97539817e
+  harness_version: 2.1.340 (Claude Code)
+  changes: []
+- id: 01a25b8d-58fc-7940-b9d9-e077e3746947
+  author: joe
+  timestamp: 2026-12-09T16:05:19.740844379Z
+  session_id: 01a25b6e-6fa0-7e91-8f14-760f19377ee2
   harness_version: 2.1.340 (Claude Code)
   changes: []
 filed_at:

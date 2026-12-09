@@ -1,5 +1,6 @@
 id: 01a25a23-0475-7272-a429-089dace1175d
 spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-199
+agreed_id: STORY-3829
 title: 'Review PR-5575: [AI:codex] fix(pr): emergency land reads verdicts once through the listed folder and fails on a local read that never returns (Refs TASK-4274)'
 description: |
   Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a259f1`) for branch `task-4274-deferred-findings`.
@@ -73,6 +74,12 @@ history:
   - field_name: implementation_info
     old_value: '{"implemented":false,"completed_at":"2026-12-09T10:56:55.888402189Z"}'
     new_value: '{"implemented":false,"completed_at":"2026-12-09T10:57:13.132084059Z"}'
+- id: 01a25b8d-6e7a-71b3-bc91-81c98041ff10
+  author: joe
+  timestamp: 2026-12-09T16:05:25.242638302Z
+  session_id: 01a25b6e-6fa0-7e91-8f14-760f19377ee2
+  harness_version: 2.1.340 (Claude Code)
+  changes: []
 filed_at:
   code_sha: e4ed3b052af13fbc227540e54cb60e2142d275a3
   branch: main

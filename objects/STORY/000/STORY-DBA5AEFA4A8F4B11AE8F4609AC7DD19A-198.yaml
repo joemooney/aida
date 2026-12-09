@@ -1,5 +1,6 @@
 id: 01a25a16-3dc8-7db2-9ecc-c5bf07443ef8
 spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-198
+agreed_id: STORY-3844
 title: 'Review PR-5573: [AI:codex] fix(config): an unreadable trusted config fails the fast gate and requires launch confirmation (Refs TASK-4369)'
 description: |
   Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a259ea`) for branch `task-4369-unreadable-callers`.
@@ -73,6 +74,12 @@ history:
   - field_name: implementation_info
     old_value: '{"implemented":false,"completed_at":"2026-12-09T10:37:32.977399393Z"}'
     new_value: '{"implemented":false,"completed_at":"2026-12-09T10:35:34.744379962Z"}'
+- id: 01a25b8d-b000-7250-bbc0-4afbbfcc0406
+  author: joe
+  timestamp: 2026-12-09T16:05:42.016453763Z
+  session_id: 01a25b6e-6fa0-7e91-8f14-760f19377ee2
+  harness_version: 2.1.340 (Claude Code)
+  changes: []
 filed_at:
   code_sha: e4ed3b052af13fbc227540e54cb60e2142d275a3
   branch: main

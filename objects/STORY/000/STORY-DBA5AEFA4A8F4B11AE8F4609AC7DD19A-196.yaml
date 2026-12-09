@@ -1,5 +1,6 @@
 id: 01a259e4-67e7-75d2-95c1-f99c6f2259e8
 spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-196
+agreed_id: STORY-3841
 title: 'Review PR-5570: [AI:codex] fix(land): land run checks the repository of the checkout it works in (Refs TASK-4367)'
 description: |
   Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a259c0`) for branch `task-4367-working-checkout`.
@@ -50,6 +51,12 @@ history:
   - field_name: status
     old_value: Draft
     new_value: Completed
+- id: 01a25b8d-a1ba-7120-9c9f-69fd51e27823
+  author: joe
+  timestamp: 2026-12-09T16:05:38.362783972Z
+  session_id: 01a25b6e-6fa0-7e91-8f14-760f19377ee2
+  harness_version: 2.1.340 (Claude Code)
+  changes: []
 filed_at:
   code_sha: 93feb5230d6c13e5018035daa8d5370db1506cc2
   branch: main

@@ -1,5 +1,6 @@
 id: 01a259ea-da3c-7c53-aa03-c5fea93caa93
 spec_id: STORY-b6b1278890774ef993d2ebc327862470-995
+agreed_id: STORY-3832
 title: 'Review PR-5571: [AI:claude] test(coordination): a failed salvage makes prune release nothing (Refs BUG-2902)'
 description: |
   Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `(no-sess`) for branch `bug-2902-salvage-test`.
@@ -55,6 +56,12 @@ history:
   - field_name: status
     old_value: Draft
     new_value: Completed
+- id: 01a25b8d-7f39-7d60-9ba0-7df8b522d21e
+  author: joe
+  timestamp: 2026-12-09T16:05:29.529360670Z
+  session_id: 01a25b6e-6fa0-7e91-8f14-760f19377ee2
+  harness_version: 2.1.340 (Claude Code)
+  changes: []
 filed_at:
   code_sha: 12ef44a049698f7f2fcfd025475d6ac9815d3e3c
   branch: bug-2902-salvage-test

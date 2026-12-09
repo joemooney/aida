@@ -1,5 +1,6 @@
 id: 01a25b2d-4dc0-7c63-b826-0892e9825272
 spec_id: STORY-b6b1278890774ef993d2ebc327862470-1005
+agreed_id: STORY-3822
 title: 'Review PR-5595: [AI:claude] fix(gc): the cache-removal scan skips this user''s processes that cannot be inspected (Refs TASK-3793)'
 description: |
   Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `(no-sess`) for branch `task-3793-s1-uninspectable`.
@@ -36,6 +37,12 @@ history:
   author: joe
   timestamp: 2026-12-09T14:20:48.036734484Z
   session_id: 01a25aea-cdf3-7af0-87b1-ca39d80e83c5
+  harness_version: 2.1.340 (Claude Code)
+  changes: []
+- id: 01a25b8d-48b1-7a33-887e-64f3e422bf83
+  author: joe
+  timestamp: 2026-12-09T16:05:15.569819239Z
+  session_id: 01a25b6e-6fa0-7e91-8f14-760f19377ee2
   harness_version: 2.1.340 (Claude Code)
   changes: []
 filed_at:

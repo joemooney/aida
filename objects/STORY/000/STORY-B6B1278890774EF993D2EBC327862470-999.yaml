@@ -1,5 +1,6 @@
 id: 01a25a67-cc67-7403-8c22-aee2d6f92d2c
 spec_id: STORY-b6b1278890774ef993d2ebc327862470-999
+agreed_id: STORY-3846
 title: 'Review PR-5580: [AI:claude] chore(integration): an unreadable trusted config refuses instead of defaulting [promotion 136] (TASK-4364 TASK-4366)'
 description: |
   Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a1d5e4`) for branch `promote/integration-136`.
@@ -78,6 +79,12 @@ history:
   - field_name: status
     old_value: Draft
     new_value: Completed
+- id: 01a25b8d-b550-7cf0-b6ea-d9f2966246ec
+  author: joe
+  timestamp: 2026-12-09T16:05:43.376465422Z
+  session_id: 01a25b6e-6fa0-7e91-8f14-760f19377ee2
+  harness_version: 2.1.340 (Claude Code)
+  changes: []
 filed_at:
   code_sha: a6992cfb6d2767dcaaa00e933e47cbaf7ebf77b8
   branch: integration

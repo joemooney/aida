@@ -1,5 +1,6 @@
 id: 01a25b36-6224-71c1-a344-55bfbec1efb8
 spec_id: STORY-b6b1278890774ef993d2ebc327862470-1006
+agreed_id: STORY-3828
 title: 'Review PR-5597: [AI:claude] fix(session): session end reads a verdict kept only in the local ledger (Refs BUG-2885)'
 description: |
   Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `(no-sess`) for branch `bug-2885-local-ledger`.
@@ -36,6 +37,12 @@ history:
   author: joe
   timestamp: 2026-12-09T14:30:46.232810131Z
   session_id: 01a25aea-cdf3-7af0-87b1-ca39d80e83c5
+  harness_version: 2.1.340 (Claude Code)
+  changes: []
+- id: 01a25b8d-68c1-7e42-aa83-a2e98bb4ee78
+  author: joe
+  timestamp: 2026-12-09T16:05:23.777849907Z
+  session_id: 01a25b6e-6fa0-7e91-8f14-760f19377ee2
   harness_version: 2.1.340 (Claude Code)
   changes: []
 filed_at:

@@ -1,5 +1,6 @@
 id: 01a25b50-c15c-77f2-9853-c9baddf28491
 spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-210
+agreed_id: STORY-3834
 title: 'Review PR-5600: [AI:codex] fix(coordination): a launch keeps its own claim after a rejected push, and a release keeps valid pending store writes (Refs BUG-2868)'
 description: |
   Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a25b0b`) for branch `bug-2868-s2-own-claim`.
@@ -36,6 +37,12 @@ history:
   author: dirtlab
   timestamp: 2026-12-09T14:59:21.433853064Z
   session_id: 01a25b0bfab2
+  changes: []
+- id: 01a25b8d-8836-7ab2-8fec-cb529eecd16f
+  author: joe
+  timestamp: 2026-12-09T16:05:31.830861594Z
+  session_id: 01a25b6e-6fa0-7e91-8f14-760f19377ee2
+  harness_version: 2.1.340 (Claude Code)
   changes: []
 filed_at:
   code_sha: 7d449f437e00bf013b7a2f2e095b0fdaff3af811

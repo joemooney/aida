@@ -1,5 +1,6 @@
 id: 01a25a80-7fc2-7b11-a0e7-4a01864989d2
 spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-202
+agreed_id: STORY-3843
 title: 'Review PR-5582: [AI:codex] fix(session): reap classification groups siblings once and stays linear in leases (Refs BUG-2860)'
 description: |
   Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a25a5a`) for branch `bug-2860-linear-classify`.
@@ -50,6 +51,12 @@ history:
   - field_name: status
     old_value: Draft
     new_value: Completed
+- id: 01a25b8d-acc7-7262-a813-9e4cd2b4bb2e
+  author: joe
+  timestamp: 2026-12-09T16:05:41.191927974Z
+  session_id: 01a25b6e-6fa0-7e91-8f14-760f19377ee2
+  harness_version: 2.1.340 (Claude Code)
+  changes: []
 filed_at:
   code_sha: e4ed3b052af13fbc227540e54cb60e2142d275a3
   branch: main

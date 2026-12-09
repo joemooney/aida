@@ -1,5 +1,6 @@
 id: 01a259fa-1183-7402-bc57-d604ed6b2843
 spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-197
+agreed_id: STORY-3845
 title: 'Review PR-5572: [AI:codex] fix(mail): a promotion from cron restarts the mail-wake services, and doctor names one on a replaced program (Refs BUG-2909)'
 description: |
   Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a259cd`) for branch `bug-2909-cron-restart`.
@@ -54,6 +55,12 @@ history:
   - field_name: status
     old_value: Draft
     new_value: Completed
+- id: 01a25b8d-b37f-75c1-900d-f0aed1e5824b
+  author: joe
+  timestamp: 2026-12-09T16:05:42.911436843Z
+  session_id: 01a25b6e-6fa0-7e91-8f14-760f19377ee2
+  harness_version: 2.1.340 (Claude Code)
+  changes: []
 filed_at:
   code_sha: 93feb5230d6c13e5018035daa8d5370db1506cc2
   branch: main

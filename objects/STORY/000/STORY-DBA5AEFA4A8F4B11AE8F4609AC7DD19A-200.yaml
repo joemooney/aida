@@ -1,5 +1,6 @@
 id: 01a25a32-ebca-7580-8ca2-8de9d4a0992d
 spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-200
+agreed_id: STORY-3847
 title: 'Review PR-5576: [AI:claude] fix(agent): a signal or a returning step in the last cleanup pass decides how the launcher ends (Refs TASK-4363)'
 description: |
   Auto-filed by `aida session end` (backup trigger) (session `01a25a00`) for branch `task-4363-last-pass-signals`.
@@ -50,6 +51,12 @@ history:
   - field_name: status
     old_value: Draft
     new_value: Completed
+- id: 01a25b8d-b8a9-7f21-bb18-cb944b673c33
+  author: joe
+  timestamp: 2026-12-09T16:05:44.233585528Z
+  session_id: 01a25b6e-6fa0-7e91-8f14-760f19377ee2
+  harness_version: 2.1.340 (Claude Code)
+  changes: []
 filed_at:
   code_sha: e4ed3b052af13fbc227540e54cb60e2142d275a3
   branch: main

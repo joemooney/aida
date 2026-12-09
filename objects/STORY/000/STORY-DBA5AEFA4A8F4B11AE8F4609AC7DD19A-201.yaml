@@ -1,5 +1,6 @@
 id: 01a25a6d-1e39-7992-8d55-09649721a14d
 spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-201
+agreed_id: STORY-3850
 title: 'Review PR-5581: [AI:codex] fix(land): land run''s startup check defers to its check of the main checkout (Refs TASK-4367)'
 description: |
   Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a25a49`) for branch `task-4367-land-run-effective-root`.
@@ -50,6 +51,12 @@ history:
   - field_name: status
     old_value: Draft
     new_value: Completed
+- id: 01a25b8d-c4ef-7cd0-9ec1-b14cec7b86f5
+  author: joe
+  timestamp: 2026-12-09T16:05:47.375366893Z
+  session_id: 01a25b6e-6fa0-7e91-8f14-760f19377ee2
+  harness_version: 2.1.340 (Claude Code)
+  changes: []
 filed_at:
   code_sha: e4ed3b052af13fbc227540e54cb60e2142d275a3
   branch: main

@@ -1,5 +1,6 @@
 id: 01a25aaf-41a5-71b1-b3e4-aba7fd4d02b4
 spec_id: STORY-b6b1278890774ef993d2ebc327862470-1002
+agreed_id: STORY-3827
 title: 'Review PR-5587: [AI:claude] chore(integration): emergency land records its attempt and reads verdicts through the listed folder [promotion 137] (TASK-4355)'
 description: |
   Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a1d5e4`) for branch `promote/integration-137`.
@@ -70,6 +71,12 @@ history:
   - field_name: status
     old_value: Draft
     new_value: Completed
+- id: 01a25b8d-6401-7442-a57e-b6222cd78b32
+  author: joe
+  timestamp: 2026-12-09T16:05:22.561984335Z
+  session_id: 01a25b6e-6fa0-7e91-8f14-760f19377ee2
+  harness_version: 2.1.340 (Claude Code)
+  changes: []
 filed_at:
   code_sha: efd9b79cda1465d1448de6e70a0af6457845e3bb
   branch: integration

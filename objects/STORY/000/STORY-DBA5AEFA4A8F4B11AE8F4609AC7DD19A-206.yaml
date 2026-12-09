@@ -1,5 +1,6 @@
 id: 01a25afa-1287-7100-a5c8-7a82784cd1ab
 spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-206
+agreed_id: STORY-3839
 title: 'Review PR-5593: [AI:codex] fix(session): the hourly hygiene job exits 0 when nothing is kept and names what it kept otherwise (Refs BUG-2860)'
 description: |
   Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a25ab7`) for branch `bug-2860-hygiene-exit`.
@@ -50,6 +51,12 @@ history:
   - field_name: status
     old_value: Draft
     new_value: Completed
+- id: 01a25b8d-9a4a-71d3-ba61-f8fe6f65fc63
+  author: joe
+  timestamp: 2026-12-09T16:05:36.458651558Z
+  session_id: 01a25b6e-6fa0-7e91-8f14-760f19377ee2
+  harness_version: 2.1.340 (Claude Code)
+  changes: []
 filed_at:
   code_sha: 78843abadec92fba13cb2ddffa6b61a7a932e06e
   branch: main

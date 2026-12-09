@@ -1,5 +1,6 @@
 id: 01a25acd-bfc0-7b13-9ce0-1640603f040d
 spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-205
+agreed_id: STORY-3842
 title: 'Review PR-5589: [AI:claude] docs(plans): effective-root preflight sketch for landing commands (Refs TASK-4367)'
 description: |
   Auto-filed by `aida session end` (backup trigger) (session `01a25ab9`) for branch `task-4367-effective-root-sketch`.
@@ -54,6 +55,12 @@ history:
   - field_name: status
     old_value: Draft
     new_value: Completed
+- id: 01a25b8d-a90c-71c2-8f48-3895ba35fd33
+  author: joe
+  timestamp: 2026-12-09T16:05:40.236204954Z
+  session_id: 01a25b6e-6fa0-7e91-8f14-760f19377ee2
+  harness_version: 2.1.340 (Claude Code)
+  changes: []
 filed_at:
   code_sha: 70a7bdca883e55a05f43240348a1bfd83137d007
   branch: main
