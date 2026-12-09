@@ -33,6 +33,19 @@ impl std::fmt::Display for DeadlineExceeded {
 }
 
 impl std::error::Error for DeadlineExceeded {}
+// trace:BUG-2904 | ai:antigravity
+#[derive(Debug)]
+pub(crate) struct OutputCapExceeded(pub usize, pub usize);
+impl std::fmt::Display for OutputCapExceeded {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        let Self(o, e) = self;
+        write!(
+            f,
+            "review runner output exceeded its cap ({o} bytes stdout, {e} stderr)"
+        )
+    }
+}
+impl std::error::Error for OutputCapExceeded {}
 
 /// The runner exited with a non-zero status; typed so callers classify transient
 /// exits without matching formatted prose.
@@ -877,11 +890,9 @@ impl RunnerCall<'_> {
             .map_err(|_| anyhow!("stdin writer panicked"))?;
         let stdout = out.join().map_err(|_| anyhow!("stdout reader panicked"))?;
         let stderr = err.join().map_err(|_| anyhow!("stderr reader panicked"))?;
-        let (out_cap, err_cap) = (self.stdout_cap, self.stderr_cap);
-        ensure!(
-            !tripped.load(SeqCst),
-            "review runner output exceeded its cap ({out_cap} bytes stdout, {err_cap} stderr)"
-        );
+        if tripped.load(SeqCst) {
+            return Err(OutputCapExceeded(self.stdout_cap, self.stderr_cap).into());
+        }
         if !finished {
             return Err(DeadlineExceeded(self.deadline.as_secs()).into());
         }

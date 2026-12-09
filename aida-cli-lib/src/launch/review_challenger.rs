@@ -308,7 +308,7 @@ const CALL_CAP_MSG: &str = "challenger pass call budget exhausted";
 // trace:BUG-2904 | ai:antigravity
 pub(crate) enum ChallengeRunErr {
     Budget(&'static str),
-    Runner(anyhow::Error),
+    Runner(anyhow::Error, bool),
 }
 // trace:BUG-2904 | ai:antigravity
 pub(crate) struct ChallengePassBudget(AtomicUsize, usize, AtomicU64, u64);
@@ -339,10 +339,10 @@ impl ChallengePassBudget {
             self.try_consume().map_err(ChallengeRunErr::Budget)?;
             let (t0, res) = (Instant::now(), run_once());
             self.2.fetch_add(t0.elapsed().as_millis() as u64, SeqCst);
-            res.map_err(ChallengeRunErr::Runner)
+            res.map_err(|e| ChallengeRunErr::Runner(e, true))
         };
         match go() {
-            Err(ChallengeRunErr::Runner(e)) if is_tr(&e) => {
+            Err(ChallengeRunErr::Runner(e, _)) if is_tr(&e) => {
                 std::thread::sleep(delay);
                 go()
             }
@@ -387,8 +387,8 @@ pub(crate) fn challenge_chunk_with_recovery(
                     if let ChallengeRunErr::Budget(l) = e {
                         out.budget_exhausted = Some(l);
                         out.cause.get_or_insert(l.into());
-                    } else if let ChallengeRunErr::Runner(r) = e {
-                        out.terminal_error = true;
+                    } else if let ChallengeRunErr::Runner(r, term) = e {
+                        out.terminal_error = term;
                         out.cause.get_or_insert(format!("{r:#}"));
                     }
                     let rest = stack.into_iter().flat_map(|(r, _)| r);

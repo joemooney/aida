@@ -7,7 +7,7 @@
 use crate::launch::review_challenger::{self as challenger, AdversarialSummary, RefutedFinding};
 use crate::launch::review_propose_fixes::{self as propose_fixes, ProposeFixesSummary};
 use crate::launch::review_runner::{
-    DeadlineExceeded, RunnerCall, RunnerExitFailure, STDERR_CAP, STDOUT_CAP,
+    DeadlineExceeded, OutputCapExceeded, RunnerCall, RunnerExitFailure, STDERR_CAP, STDOUT_CAP,
 };
 use crate::launch::review_tuning::{
     committed_review_rules, resolve_for_run, trusted_default_vendor, trusted_review_base,
@@ -5529,7 +5529,10 @@ fn review_batches(
                         let f = || pass.run_with_program(p);
                         let r = challenge_budget.run_admitted(is_transient_runner_error, d, &f);
                         r.map_err(|e| match e {
-                            E::Runner(r) => E::Runner(runner_failure(pass, &b, r)),
+                            E::Runner(r, _) => {
+                                let term = !r.is::<OutputCapExceeded>();
+                                E::Runner(runner_failure(pass, &b, r), term)
+                            }
                             other => other,
                         })
                     };
@@ -10175,9 +10178,11 @@ echo '{{"headRefOid":"{head}","baseRefName":"base"}}'
         let (fc, cc) = (mk("finder", &fe), mk("challenger", &ce));
         let inv: ClassifiedInventory = serde_json::from_str(r#"{"reviewable_files":[{"path":"a.rs","kind":"modified","additions":1,"deletions":0,"estimated_tokens":1,"playbook_id":"p","has_trace_comment":false}],"unreviewed_files":[],"excluded_files":[],"inventory_sha256":"x"}"#).unwrap();
         let bs: Vec<ReviewBatch> = (1..=5).map(|i| serde_json::from_str(&format!(r#"{{"batch_index":{i},"label":"b{i}","playbook_ids":[],"files":["a.rs"],"estimated_tokens":1}}"#)).unwrap()).collect();
-        let ch = Some((&cc, None));
-        let (f, _, _, mut u, _) =
-            review_batches(&fc, None, ch, None, &bs, |b| Ok(b.label.clone()), &inv).unwrap();
+        let run = |fc, cc, s| {
+            let c = Some((cc, None));
+            review_batches(fc, None, c, None, s, |b| Ok(b.label.clone()), &inv).unwrap()
+        };
+        let (f, _, _, mut u, _) = run(&fc, &cc, &bs);
         let seen = std::fs::read_to_string(&log).unwrap();
         assert!(f.len() == 1 && u.rows.len() == 4 && seen.contains("b1") && !seen.contains("b5"));
         finalize_unchallenged_cause(&mut u);
@@ -10191,6 +10196,16 @@ echo '{{"headRefOid":"{head}","baseRefName":"base"}}'
         finalize_unchallenged_cause(&mut u);
         let c2 = u.cause.unwrap();
         assert!(c2.contains("call budget") && c2.contains("(2 finding(s) left unchallenged)"));
+        // 6 queued 8-row chunks (probe + 2 parallel waves): chunk 2 hits output cap, chunk 6 kept.
+        let (f2, c2s) = (p.join("f2.sh"), p.join("c2.sh"));
+        crate::test_exec::write_executable(&f2, "#!/bin/sh\ncat >/dev/null\nprintf '{\"findings\":['\nfor i in $(seq 0 47); do [ $i -gt 0 ] && printf ','; printf '{\"path\":\"a.rs\",\"severity\":\"high\",\"category\":\"bug\",\"message\":\"f%d\"}' $i; done\nprintf '],\"files\":[{\"path\":\"a.rs\",\"status\":\"reviewed\"}]}\\n'\n");
+        crate::test_exec::write_executable(&c2s, "#!/bin/sh\ninp=$(cat)\ncase \"$inp\" in *f8*) printf '%700s' ''; exit 0;; esac\nprintf '{\"verdicts\":['\nfor i in $(seq 0 7); do [ $i -gt 0 ] && printf ','; printf '{\"index\":%d,\"verdict\":\"reproduced\",\"reason\":\"ok\"}' $i; done\nprintf ']}\\n'\n");
+        let fe2 = [("AIDA_REVIEW_RUNNER_CMD".into(), f2.into_os_string())];
+        let ce2 = [("AIDA_REVIEW_RUNNER_CMD".into(), c2s.into_os_string())];
+        let (fc2, mut cc2) = (mk("finder", &fe2), mk("challenger", &ce2));
+        cc2.stdout_cap = 600;
+        let (kf, _, _, ku, _) = run(&fc2, &cc2, &bs[..1]);
+        assert!(kf.len() == 40 && ku.rows.len() == 8 && kf.iter().any(|r| r.message == "f40"));
     }
 
     /// Every runner failure is one line (agent mode keeps only the first)
