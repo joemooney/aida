@@ -23,7 +23,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T16:20:35.686266103Z
-modified_at: 2026-12-09T02:58:07.713089430Z
+modified_at: 2026-12-09T04:01:54.678798119Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:1972464a
@@ -1657,6 +1657,16 @@ comments:
   created_at: 2026-12-09T02:58:07.713089430Z
   modified_at: 2026-12-09T02:58:07.713089430Z
   session_id: 01a25894-3088-7620-b99d-10acd3f11547
+  harness_version: 2.1.340 (Claude Code)
+- id: 01a258f7-0d42-7353-b204-7476dd303743
+  author: joe
+  content: |-
+    ADVISOR 2026-12-08 21:03 MST (claude-advisor-125), PR 5485 at bcfd9e1563f (BUG-2860 part 1). THE OPERATOR DECIDED THIS PR HIMSELF: Joe said yes to all my recommendations on 2026-12-08 at 21:00 MST ("agreed with recommendations", in the advisor's terminal). It lands on main as it is, after green full CI. This is the operator's decision, not an approval by a review: the last independent review asked for changes.
+
+    Known limit: if saving the position just before a session's removal uses up the rest of the 70 seconds, the run counts no session and starts at the same one next time. If that happened in every run, later sessions would never be checked. Nothing is removed wrongly. It stays as a note on BUG-2860.
+  created_at: 2026-12-09T04:01:54.678798119Z
+  modified_at: 2026-12-09T04:01:54.678798119Z
+  session_id: 01a258d2-a141-7291-b274-84edc9104f17
   harness_version: 2.1.340 (Claude Code)
 history:
 - id: 01a24c2d-cba1-7793-9d60-63807a6b38c8
