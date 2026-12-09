@@ -23,7 +23,7 @@ priority: High
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-07T06:04:57.479698256Z
-modified_at: 2026-12-09T08:24:27.131708760Z
+modified_at: 2026-12-09T09:44:09.350824222Z
 req_type: Story
 tags:
 - area:review-workbench
@@ -37,6 +37,7 @@ tags:
 - deferred-comment:finding-hash:15d96a04
 - deferred-comment:finding-hash:174044f1
 - deferred-comment:finding-hash:1b9c2325
+- deferred-comment:finding-hash:1ba88786
 - deferred-comment:finding-hash:1be1ec0d
 - deferred-comment:finding-hash:269135f2
 - deferred-comment:finding-hash:2a79f8ba
@@ -56,6 +57,7 @@ tags:
 - deferred-comment:finding-hash:5e86cb24
 - deferred-comment:finding-hash:600cdb52
 - deferred-comment:finding-hash:614410cf
+- deferred-comment:finding-hash:654b2e8e
 - deferred-comment:finding-hash:674cdff1
 - deferred-comment:finding-hash:6d0d0982
 - deferred-comment:finding-hash:73f4c967
@@ -1812,6 +1814,30 @@ comments:
   modified_at: 2026-12-09T08:24:27.131708760Z
   session_id: 01a25980-eb74-7a63-9dc9-bc461676cc89
   harness_version: 2.1.340 (Claude Code)
+- id: 01a25a30-5f06-7a21-9dc4-423e2377a7b2
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:1ba88786
+
+    from-review:PR-5577
+    Reviewed sha: f246bf3db6da1d33f7d08c86259c118b02df2776
+
+    The signed slice says symlinked disk reports receive no grant at load and select. With an otherwise undiscoverable in-repository SARIF reached through a discoverable symlink, review_prepare.rs:8385–8396 stores the canonical target, and review_ui.rs:1146–1149 and 1332–1339 pass that target to the grant loader. Automatic startup or report switching can therefore grant the symlink-discovered report. The fixture only passes an explicit symlink to WorkbenchState::load. Preserve discovery provenance separately from canonical deduplication and test both normal entry points. Protected base e4ed3b052af13 canonicalizes for display but has no publication grant.
+  created_at: 2026-12-09T09:44:09.222332290Z
+  modified_at: 2026-12-09T09:44:09.222332290Z
+  session_id: 01a25a2d4454
+- id: 01a25a30-5f86-75b2-9ef1-89e654518d44
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:654b2e8e
+
+    from-review:PR-5577
+    Reviewed sha: f246bf3db6da1d33f7d08c86259c118b02df2776
+
+    The new fixture at review_ui.rs:8576–8611 covers hard-linked sidecar refusal but does not exercise the independent hard-linked lock check. It also pushes before opening the synced scope, so it would pass if a later regression published legacy or reserved comments only while a synced scope was active. Add a pre-existing hard-linked lock with an otherwise safe sidecar and exercise ordinary Sync with an active synced scope containing both sources. The unchanged base CLI test already covers ordinary CLI sync on disk-sidecar input.
+  created_at: 2026-12-09T09:44:09.350815655Z
+  modified_at: 2026-12-09T09:44:09.350815655Z
+  session_id: 01a25a2d4454
 history:
 - id: 01a25048-1017-7182-a4a6-48e7c6eb0216
   author: joe
