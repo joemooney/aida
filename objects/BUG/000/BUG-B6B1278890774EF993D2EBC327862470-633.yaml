@@ -21,7 +21,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-08T10:52:16.661987613Z
-modified_at: 2026-12-09T06:06:56.155329455Z
+modified_at: 2026-12-09T06:40:56.697362942Z
 req_type: Bug
 tags:
 - coordination
@@ -37,14 +37,19 @@ tags:
 - deferred-comment:finding-hash:396a956d
 - deferred-comment:finding-hash:3de27a1f
 - deferred-comment:finding-hash:3eb36176
+- deferred-comment:finding-hash:466a6ce0
 - deferred-comment:finding-hash:46a0fc8d
 - deferred-comment:finding-hash:4f5ab156
 - deferred-comment:finding-hash:53ea0205
 - deferred-comment:finding-hash:547e3171
+- deferred-comment:finding-hash:59d0ea96
 - deferred-comment:finding-hash:5b8571f6
 - deferred-comment:finding-hash:5d30c449
+- deferred-comment:finding-hash:60be5675
 - deferred-comment:finding-hash:65bb5913
+- deferred-comment:finding-hash:6da570cc
 - deferred-comment:finding-hash:6f2b2dc1
+- deferred-comment:finding-hash:764de652
 - deferred-comment:finding-hash:77fc2706
 - deferred-comment:finding-hash:8353e782
 - deferred-comment:finding-hash:878f339c
@@ -59,19 +64,25 @@ tags:
 - deferred-comment:finding-hash:92dd3b9b
 - deferred-comment:finding-hash:96bd4e03
 - deferred-comment:finding-hash:9880f023
+- deferred-comment:finding-hash:9a432bbb
 - deferred-comment:finding-hash:9a9dc90c
 - deferred-comment:finding-hash:9e524edb
 - deferred-comment:finding-hash:a402802b
+- deferred-comment:finding-hash:a971a844
 - deferred-comment:finding-hash:a9891df6
 - deferred-comment:finding-hash:ab12cedb
 - deferred-comment:finding-hash:acfd168b
+- deferred-comment:finding-hash:ad7e2515
 - deferred-comment:finding-hash:b7a285af
 - deferred-comment:finding-hash:ba0ed8f1
 - deferred-comment:finding-hash:bd749a9f
 - deferred-comment:finding-hash:bf5ae78f
 - deferred-comment:finding-hash:c3d521a0
+- deferred-comment:finding-hash:c44f57a3
 - deferred-comment:finding-hash:c6d44be9
+- deferred-comment:finding-hash:cc5be515
 - deferred-comment:finding-hash:e15dffa7
+- deferred-comment:finding-hash:e5b99906
 - deferred-comment:finding-hash:efea65f2
 - deferred-comment:finding-hash:f7ad1c87
 - deferred-comment:finding-hash:fc44bb95
@@ -1145,6 +1156,138 @@ comments:
   created_at: 2026-12-09T06:06:56.155325015Z
   modified_at: 2026-12-09T06:06:56.155325015Z
   session_id: 01a259675baf
+- id: 01a25988-9e8c-7b52-b467-2cd11fac542c
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:c44f57a3
+
+    from-review:PR-5561
+    Reviewed sha: 0796a5b98311d412de304bb094aba5f6b97d8012
+
+    AC2 says “A claim that is kept is listed with the reason.” The two post-listing implementer death checks at coordination.rs:1820–1833 can fail while both claim copies are byte-for-byte unchanged, for example when the holder lease is rebound during salvage as the new fixture demonstrates. The command then says that the claim changed on the store (leases.rs:3112), concealing the actual retained-ownership reason. Give lost death proof its own outcome and verify the rendered diagnostic. The pinned base lacks this revalidation entirely.
+  created_at: 2026-12-09T06:40:55.436656356Z
+  modified_at: 2026-12-09T06:40:55.436656356Z
+  session_id: 01a25984dab8
+- id: 01a25988-9f0a-7021-8363-7c885c80a816
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:60be5675
+
+    from-review:PR-5561
+    Reviewed sha: 0796a5b98311d412de304bb094aba5f6b97d8012
+
+    Existing BUG-2902 follow-up: leases.rs:2997 excludes an expired foreign claim if its host uses the same absolute checkout path as this host. It never reaches the retained-claim listing, so the operator gets neither the reason nor the host. Main ffb8613897ee has the same path-only filter. Include host identity in the local-clone exclusion and add a same-path remote-host fixture.
+  created_at: 2026-12-09T06:40:55.562376595Z
+  modified_at: 2026-12-09T06:40:55.562376595Z
+  session_id: 01a25984dab8
+- id: 01a25988-9f88-7cb3-a033-e99ed68ce93a
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:e5b99906
+
+    from-review:PR-5561
+    Reviewed sha: 0796a5b98311d412de304bb094aba5f6b97d8012
+
+    Existing BUG-2902 follow-up: a selected stale shared claim with no configured origin reaches coordination.rs:1786–1787 and is reported as changed with exit zero, although the store could not be refreshed. Main ffb8613897ee also silently skips it. Report the missing upstream distinctly and return a configuration error for a selected shared release.
+  created_at: 2026-12-09T06:40:55.688255293Z
+  modified_at: 2026-12-09T06:40:55.688255293Z
+  session_id: 01a25984dab8
+- id: 01a25988-a005-7610-8a29-142a749b4424
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:cc5be515
+
+    from-review:PR-5561
+    Reviewed sha: 0796a5b98311d412de304bb094aba5f6b97d8012
+
+    AC3 says “A claim counts as released only after origin accepted the removal.” On a configured route that excludes origin, the primary hub can accept and increment the count, and leases.rs:3145 explicitly says the claim is gone on origin even while origin still holds it. Main ffb8613897ee already redirected the push and counted even refusals. Preserve the known routing limit in the spec, and distinguish the accepting hub from literal origin in the output. This is already tracked under BUG-2902.
+  created_at: 2026-12-09T06:40:55.813869513Z
+  modified_at: 2026-12-09T06:40:55.813869513Z
+  session_id: 01a25984dab8
+- id: 01a25988-a083-7501-ade6-2dfb751d9fc1
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:9a432bbb
+
+    from-review:PR-5561
+    Reviewed sha: 0796a5b98311d412de304bb094aba5f6b97d8012
+
+    Existing BUG-2902 follow-up: the AC3 push-failure diagnostics at coordination.rs:1835–1851 infer definite refusal from generic stderr and infer ambiguity from most pre-push errors. A dropped response with incidental rejection wording can be described as a definite non-release, while a refused local preflight or spawn can be described as possibly released. Preserve typed pre-start errors and use the destination ref's reported status for confirmed refusal. Main ffb8613897ee ignored the result entirely.
+  created_at: 2026-12-09T06:40:55.939839084Z
+  modified_at: 2026-12-09T06:40:55.939839084Z
+  session_id: 01a25984dab8
+- id: 01a25988-a102-7a10-926f-6e5fbd46566d
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:ad7e2515
+
+    from-review:PR-5561
+    Reviewed sha: 0796a5b98311d412de304bb094aba5f6b97d8012
+
+    Existing BUG-2902 AC4 follow-up outside the claimed shared-refresh slice: leases.rs:3128 removes an eligible local harness lease in a mixed invocation even after shared refresh fails. Main ffb8613897ee also does independent local cleanup. Clarify whether “nothing is removed” covers local harness files, and cover a mixed invocation under that contract.
+  created_at: 2026-12-09T06:40:56.066157976Z
+  modified_at: 2026-12-09T06:40:56.066157976Z
+  session_id: 01a25984dab8
+- id: 01a25988-a17f-7713-bb65-7beee7ad1225
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:6da570cc
+
+    from-review:PR-5561
+    Reviewed sha: 0796a5b98311d412de304bb094aba5f6b97d8012
+
+    Existing BUG-2902 follow-up: the equality checks in coordination.rs:1802,1816,1864 compare decoded Claim values, which discard unknown TOML fields. An additive field changed by a newer producer can therefore pass the claimed full-record match. Preserve raw record identity for the compare or define and enforce a versioned comparison. Main ffb8613897ee compared only clone path and heartbeat.
+  created_at: 2026-12-09T06:40:56.191974129Z
+  modified_at: 2026-12-09T06:40:56.191974129Z
+  session_id: 01a25984dab8
+- id: 01a25988-a1fe-7be3-a133-e632437b7df3
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:466a6ce0
+
+    from-review:PR-5561
+    Reviewed sha: 0796a5b98311d412de304bb094aba5f6b97d8012
+
+    Existing BUG-2902 follow-up: the PR body promises one push attempt, but push_exact_outcome fans out to secondary configured hubs after the first accepts. The same shared publisher behavior existed on main ffb8613897ee. Describe this as one removal commit with configured hub fan-out, or constrain the publication API if a single destination is required.
+  created_at: 2026-12-09T06:40:56.318271500Z
+  modified_at: 2026-12-09T06:40:56.318271500Z
+  session_id: 01a25984dab8
+- id: 01a25988-a27c-7d01-ac01-93dd4f227d4b
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:764de652
+
+    from-review:PR-5561
+    Reviewed sha: 0796a5b98311d412de304bb094aba5f6b97d8012
+
+    The claim can disappear locally before the user runs aida pull. With two successful shared candidates, the refresh for candidate two at coordination.rs:1801 imports candidate one's accepted deletion, yet leases.rs:3145 says the next aida pull updates this clone. The pinned base removed successful claims locally during prune, so this is a mismatch in the new description, not a safety regression. Clarify that a subsequent refresh in the same invocation may already have updated some claims and cover the state immediately after a multi-claim run.
+  created_at: 2026-12-09T06:40:56.444701081Z
+  modified_at: 2026-12-09T06:40:56.444701081Z
+  session_id: 01a25984dab8
+- id: 01a25988-a2fb-7c32-97dc-c25db24cb491
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:59d0ea96
+
+    from-review:PR-5561
+    Reviewed sha: 0796a5b98311d412de304bb094aba5f6b97d8012
+
+    Existing follow-up: the writer inventory lists commit_without_path and its forwarding call, but the underlying commit-tree sink in remove_path.rs:47–49 still sits behind a generic closure and has no inventory row. Track the sink and record the private-index and ref behavior in the inventory.
+  created_at: 2026-12-09T06:40:56.571105171Z
+  modified_at: 2026-12-09T06:40:56.571105171Z
+  session_id: 01a25984dab8
+- id: 01a25988-a379-7a31-8b84-03c3aaf4178b
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:a971a844
+
+    from-review:PR-5561
+    Reviewed sha: 0796a5b98311d412de304bb094aba5f6b97d8012
+
+    Existing follow-up: the added full aida pull fixture exercises the published-removal path. The local-only reviewer cleanup fixture stops at a direct Git rebase. Cover local-only cleanup through full aida pull, asserting that the reviewer stays absent, the implementer stays present, and the upstream tip stays unchanged.
+  created_at: 2026-12-09T06:40:56.697358847Z
+  modified_at: 2026-12-09T06:40:56.697358847Z
+  session_id: 01a25984dab8
 history:
 - id: 01a25549-c7ad-7142-bb63-d65a017963af
   author: joe
