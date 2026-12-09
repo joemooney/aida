@@ -586,9 +586,15 @@ pub(crate) fn sanitize_scope(scope: &str) -> String {
 /// publish (`Err`).
 // trace:BUG-2162 | ai:claude
 // trace:BUG-2017 | ai:claude
-fn refresh_store(store_root: &Path, branch: &str) -> Result<std::result::Result<(), String>> {
-    match aida_core::git_ops::pull_rebase(store_root, "origin", branch) {
-        Ok(()) => Ok(Ok(())),
+fn refresh_store(store_root: &Path, branch: &str) -> Result<std::result::Result<String, String>> {
+    use aida_core::git_ops as git;
+    let refresh = || {
+        let tip = git::fetch_rebase_target(store_root, "origin", branch)?;
+        git::pull_rebase_fetched(store_root, &tip)?;
+        Ok(tip)
+    };
+    match refresh() {
+        Ok(tip) => Ok(Ok(tip)),
         Err(e)
             if aida_core::git_ops::is_sync_refusal(&e)
                 || aida_core::git_ops::is_dirty_store_refusal(&e) =>
@@ -651,8 +657,12 @@ pub(crate) fn claim_path(store_root: &Path, scope: &str) -> PathBuf {
 // existing CAS writer lock. Scan legacy spellings too: changing the filename
 // alone would let an origin ID bypass an existing friendly-ID reservation.
 // trace:BUG-2586 | ai:codex
-fn implementer_claims(store_root: &Path, scope: &str) -> Result<Vec<(PathBuf, Claim)>> {
-    use crate::gate::canon::{Resolution, Snapshot};
+fn implementer_claims(
+    store_root: &Path,
+    scope: &str,
+    tip: Option<&str>,
+) -> Result<Vec<(PathBuf, Claim)>> {
+    use crate::gate::canon::{Resolution, Snapshot, NODE_ALIASES_REL, RETIRED_IDS_REL};
     let snapshot = Snapshot::of_store(store_root).map_err(|error| anyhow::anyhow!("{error}"))?;
     let identity = |label: &str| -> Result<String> {
         match snapshot.resolve_one(label) {
@@ -662,12 +672,38 @@ fn implementer_claims(store_root: &Path, scope: &str) -> Result<Vec<(PathBuf, Cl
         }
     };
     let wanted = identity(scope)?;
+    let mut holders = Vec::new();
+    if let Some(tip) = tip {
+        // Rebase may preserve local changes. Require the alias inputs to
+        // match the fetched tree before resolving its claim scopes.
+        // trace:BUG-2868 | ai:codex
+        let inputs = |rev| {
+            let paths = ["objects", NODE_ALIASES_REL, RETIRED_IDS_REL];
+            let args = ["ls-tree", "-z", rev, "--", paths[0], paths[1], paths[2]];
+            read_at_tip(store_root, rev, &args)
+        };
+        if snapshot.head != tip && inputs(&snapshot.head)? != inputs(tip)? {
+            return Ok(holders);
+        }
+        let dir = format!("{LEASES_SUBDIR}/");
+        let args = ["ls-tree", "-z", "--name-only", tip, "--", &dir];
+        let entries = read_at_tip(store_root, tip, &args)?;
+        for rel in std::str::from_utf8(&entries)?.split_terminator('\0') {
+            if Path::new(rel).extension().is_some_and(|ext| ext == "toml") {
+                let claim = read_claim_at_tip(store_root, tip, rel)?
+                    .with_context(|| format!("invalid shared claim {rel} at {tip}"))?;
+                if identity(&claim.scope)? == wanted {
+                    holders.push((store_root.join(rel), claim));
+                }
+            }
+        }
+        return Ok(holders);
+    }
     let entries = match std::fs::read_dir(leases_dir(store_root)) {
         Ok(entries) => entries,
         Err(error) if error.kind() == std::io::ErrorKind::NotFound => return Ok(Vec::new()),
         Err(error) => return Err(error.into()),
     };
-    let mut holders = Vec::new();
     for entry in entries {
         let path = entry?.path();
         if path.extension().is_none_or(|ext| ext != "toml") {
@@ -1338,15 +1374,49 @@ pub(crate) fn acquire_claim_bound(
                 // another lane cannot dirty the tree between commit and pull.
                 // trace:BUG-2658 | ai:codex
                 commit_pending_admission_writes(store_root)?;
-                if let Err(e) = refresh_store(store_root, &branch)? {
-                    return Ok((
-                        AcquireOutcome::Unavailable(format!("store unreachable ({e})")),
-                        false,
-                        None,
-                        false,
-                        None,
-                    ));
-                }
+                let mut checks = 0;
+                let holders = loop {
+                    let tip = match refresh_store(store_root, &branch)? {
+                        Ok(tip) => tip,
+                        Err(e) => {
+                            anyhow::ensure!(checks == 0, "cannot refetch moving origin: {e}");
+                            let outcome =
+                                AcquireOutcome::Unavailable(format!("store unreachable ({e})"));
+                            return Ok((outcome, false, None, false, None));
+                        }
+                    };
+                    if review_verb {
+                        break Vec::new();
+                    }
+                    let holders = implementer_claims(store_root, scope, None)?;
+                    let [(held_path, holder)] = holders.as_slice() else {
+                        break holders;
+                    };
+                    if attempt == 0
+                        || *held_path != path
+                        || ours.lease_id.is_none()
+                        || holder.lease_id != ours.lease_id
+                        || holder.claim_id != ours.claim_id
+                    {
+                        break holders;
+                    }
+                    // trace:BUG-2868 | ai:codex
+                    let own = implementer_claims(store_root, scope, Some(&tip))? == holders;
+                    let advertised = aida_core::git_ops::remote_branch_head_sha_checked(
+                        store_root, "origin", &branch,
+                    )?
+                    .context("origin store branch vanished during claim retry")?;
+                    if advertised == tip {
+                        if !own {
+                            break holders;
+                        }
+                        eprintln!("origin already had this launch's own claim");
+                        let outcome = AcquireOutcome::Acquired;
+                        return Ok((outcome, false, Some(holder.clone()), false, None));
+                    }
+                    checks += 1;
+                    anyhow::ensure!(checks < 3, "origin kept moving during claim retry");
+                };
                 // Implementers never bypass admission via force, orchestration,
                 // clone equality or TTL alone. Exact local lease death remains
                 // sufficient; force also accepts expired claims with a dead
@@ -1355,7 +1425,7 @@ pub(crate) fn acquire_claim_bound(
                 // trace:BUG-2586 | ai:codex ai:claude
                 let mut replaced: Vec<(PathBuf, Claim)> = Vec::new();
                 if !review_verb {
-                    for (held_path, holder) in implementer_claims(store_root, scope)? {
+                    for (held_path, holder) in holders {
                         if !bound_holder_is_dead(&holder, clone_path)
                             && !(force && exited_holder_is_dead(&holder, Utc::now()))
                         {
@@ -1505,7 +1575,6 @@ pub(crate) fn acquire_claim_bound(
                 // pull --rebase has a clean tree, then re-decide. Mirrors
                 // register_node_full's BUG-1-069 reset.
                 drop_unpushed_claim_commit(store_root, committed_sha, &written)?;
-                let _ = attempt; // loop continues
                 continue;
             }
             Err(e) => {
@@ -4829,6 +4898,121 @@ mod tests {
             .to_string();
         assert!(err.contains("invalid shared claim"), "{err}");
         assert_eq!(std::fs::read_to_string(path).unwrap(), "broken = [");
+    }
+
+    #[test]
+    fn bug_2868_s2_rejected_push_already_on_origin_is_own_claim() {
+        if let Some(output) = crate::test_env::run_path_isolated_test_output() {
+            let notice = "origin already had this launch's own claim";
+            assert_eq!(
+                String::from_utf8_lossy(&output.stderr)
+                    .matches(notice)
+                    .count(),
+                1
+            );
+            return;
+        }
+        for (mode, edit) in [
+            ("own", ""),
+            ("foreign", "s/^claim_id = .*/claim_id = \"foreign\"/"),
+            ("unbound", "/^lease_id = /d"),
+        ] {
+            bug_2868_s2_retry(mode, edit);
+        }
+    }
+
+    #[test]
+    fn bug_2868_s2_peer_commit_between_fetch_and_check_keeps_own_claim() {
+        if crate::test_env::run_path_isolated_test() {
+            return;
+        }
+        bug_2868_s2_retry("peer", "");
+    }
+
+    #[test]
+    // trace:BUG-2868 | ai:codex
+    fn bug_2868_s2_retry_refuses_three_consecutive_moves() {
+        if crate::test_env::run_path_isolated_test() {
+            return;
+        }
+        let (done, wait) = std::sync::mpsc::channel();
+        let worker = std::thread::spawn(move || {
+            bug_2868_s2_retry("moving", "");
+            done.send(()).unwrap();
+        });
+        wait.recv_timeout(std::time::Duration::from_secs(20))
+            .expect("moving-origin acquisition must finish within 20 seconds");
+        worker.join().unwrap();
+    }
+
+    fn bug_2868_s2_retry(mode: &str, edit: &str) {
+        let (dir, store, _) = bug_2902_fixture();
+        let scope = "BUG-2868";
+        let rel = format!("{LEASES_SUBDIR}/{}.toml", sanitize_scope(scope));
+        let script = r#"#!/bin/sh
+set -eu
+g=/usr/bin/git
+case " $* " in
+    *" ls-remote "*" origin "*)
+        if [ -f .git/fixture-ref ]; then
+            ref=$(cat .git/fixture-ref)
+            tip=$("$g" -C ../origin.git rev-parse "$ref")
+            if [ '{mode}' = moving ]; then
+                tree=$("$g" -C ../origin.git rev-parse "$tip^{tree}")
+                printf 'check\n' >> .git/fixture-checks
+            else
+                rm .git/fixture-ref
+                blob=$(printf 'peer update\n' | "$g" -C ../origin.git hash-object -w --stdin)
+                tree=$({ "$g" -C ../origin.git ls-tree "$tip"; printf '100644 blob %s\tpeer-update\n' "$blob"; } | "$g" -C ../origin.git mktree)
+            fi
+            commit=$("$g" -C ../origin.git -c maintenance.auto=false -c gc.auto=0 -c user.name=Peer -c user.email=peer@example.test commit-tree "$tree" -p "$tip" -m "Peer update")
+            "$g" -C ../origin.git update-ref "$ref" "$commit" "$tip"
+        fi
+        exec "$g" "$@" ;;
+    *" push --end-of-options origin "*) ;;
+    *) exec "$g" "$@" ;;
+esac
+for destination do :; done
+sha=${destination%%:*}
+ref=${destination#*:}
+if [ -n '{edit}' ]; then
+    export GIT_INDEX_FILE="$PWD/.git/fixture-index"
+    "$g" read-tree "$sha"
+    blob=$("$g" show "$sha:{rel}" | sed '{edit}' | "$g" hash-object -w --stdin)
+    "$g" update-index --cacheinfo "100644,$blob,{rel}"
+    sha=$("$g" commit-tree "$("$g" write-tree)" -p "$sha^" -m fixture)
+fi
+"$g" push origin "$sha:$ref"
+case '{mode}' in peer|moving) printf '%s\n' "$ref" > .git/fixture-ref ;; esac
+echo 'rejected (fixture)' >&2
+exit 1
+"#
+        .replace("{edit}", edit)
+        .replace("{rel}", &rel)
+        .replace("{mode}", mode);
+        let root = dir.path();
+        crate::test_exec::write_executable(&root.join("git"), script);
+        let _env = crate::test_env::EnvVarGuard::prepend_path(root);
+        let result =
+            acquire_claim_bound(&store, scope, root, "test", false, false, Some("new-lease"));
+        let current = read_claim(&claim_path(&store, scope)).unwrap();
+        if matches!(mode, "own" | "peer") {
+            assert_eq!(result.unwrap(), (AcquireOutcome::Acquired, Some(current)));
+        } else {
+            let error = result.unwrap_err().to_string();
+            let diagnostic = if mode == "moving" {
+                "origin kept moving during claim retry"
+            } else {
+                "implementer admission refused"
+            };
+            assert!(error.contains(diagnostic), "{error}");
+            assert_eq!(current.lease_id.is_some(), mode != "unbound");
+        }
+        if mode == "moving" {
+            let checks = std::fs::read_to_string(store.join(".git/fixture-checks")).unwrap();
+            assert_eq!(checks.lines().count(), 3);
+        }
+        assert_eq!(store.join("peer-update").exists(), mode == "peer");
     }
 
     // trace:BUG-2501 | ai:codex

@@ -2149,7 +2149,7 @@ pub fn reject_option_like(what: &str, value: &str) -> Result<()> {
 /// code fetch in the same clone) can replace it with multiple branch entries.
 /// Keep configured tracking-ref updates, but never read or write FETCH_HEAD.
 // trace:TASK-1604 | ai:codex
-fn fetch_rebase_target(repo: &Path, remote: &str, branch: &str) -> Result<String> {
+pub fn fetch_rebase_target(repo: &Path, remote: &str, branch: &str) -> Result<String> {
     fetch_rebase_target_within(repo, remote, branch, None)
 }
 
