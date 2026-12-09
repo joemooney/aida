@@ -1,0 +1,36 @@
+id: 01a2582c-4515-7e22-92e9-81233ec11b6b
+spec_id: STORY-b6b1278890774ef993d2ebc327862470-980
+title: 'Review PR-5533: [AI:claude] chore(integration): a guard against deleting Git checkouts by their full path [promotion 127e] (Refs TASK-4341)'
+description: |
+  Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a1d5e4`) for branch `promote/integration-127e`.
+
+  - PR: <https://github.com/joemooney/aida/pull/5533>
+  - Branch: `promote/integration-127e` → `main`
+
+  ## Slice of (Refs only — not completed by this PR)
+
+  Commit subjects carry `(Refs SPEC-ID)`: this PR is one slice of a spec that a later PR completes. Review this slice against that spec's acceptance criteria.
+
+  - TASK-4341
+
+  ## Acceptance
+
+  - Generate a structured review prompt with `aida review prompt --pr 5533` and verify each spec's acceptance criteria.
+  - Approve and merge, or request changes by spec id.
+  - Mark this story `completed` once the PR is merged.
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-09T00:20:26.005384810Z
+modified_at: 2026-12-09T00:20:26.005384810Z
+req_type: Story
+filed_at:
+  code_sha: 1b9164e927cc7c30b52ea0592070d43addb8f14b
+  branch: integration
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: 1b07c15ba9c
+  vendor: claude
+  session: 01a2580f-d850-75e0-84b2-0f2bece3566b
+  harness_version: 2.1.340 (Claude Code)
