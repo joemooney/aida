@@ -25,7 +25,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-09T01:52:08.660631529Z
-modified_at: 2026-12-09T02:54:55.228765797Z
+modified_at: 2026-12-09T03:07:57.587233843Z
 req_type: Bug
 tags:
 - codex
@@ -46,6 +46,27 @@ comments:
   modified_at: 2026-12-09T02:08:04.650147200Z
   session_id: 01a25852-0f98-7660-bce6-030c40afdc93
   harness_version: 2.1.340 (Claude Code)
+- id: 01a258c5-a56e-7272-bf00-d3982915d307
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: af50852e8efc9a2e2b22de0fa1d4c2986d03479b. The native seat has no commits above origin/main. Reviewed the complete pending diff against that HEAD and checked for untracked additions.
+
+    - AC1: [evidence: behavioral-test] `bug_2909_partial_alone_once_and_new_mail_still_wakes` drives partial, complete, partial, complete, partial and checks the log is silent after the first notice (`mailbox_wake_run_tests.rs:1123`).
+    - AC2: [evidence: behavioral-test] `bug_2909_role_identity_survives_count_changes_and_restart` reloads locked state on each pass, exercises falling and rising counts, and checks the legacy ledger schema (`mailbox_wake_run_tests.rs:1148`). The bad-memory, rollback and overflow tests cover the role persistence seam.
+    - AC3: [evidence: behavioral-test] The partial-view test wakes for a new own ID. The bad-memory test wakes for an own ID with a directory at the role memory path (`mailbox_wake_run_tests.rs:1180`).
+    - AC4: [evidence: behavioral-test] The partial-view and bad-memory tests verify reason values for partial, role, own and mixed notices. The snapshot test verifies the exact JSON shape for a real queued role delivery (`mailbox_wake_run_tests.rs:1251`).
+    - AC5: N/A for this Refs slice. Cron promotion and doctor remain slice 2.
+    - AC6: [evidence: behavioral-test] The partial and role restart tests drive the required sequences directly through `tick` (`mailbox_wake_run_tests.rs:1123` and `mailbox_wake_run_tests.rs:1148`).
+
+    The same case-sensitive safe-ID predicate guards the envelope and memory. Checked missing, damaged and over-limit JSON, state reopen, empty and oversized queues, a directory at the write destination, and definite versus uncertain queue outcomes. The role memory read rejects symbolic links and special files, and marks and rollbacks occur under the existing per-thread lock. Audience verification and its registry-generation checks remain the same. Refined overflow selection to protect remembered IDs that are still queued when a partial scan changes the visible set. Finite memory means an oversized queue can keep a newly encountered ID outside the selected set until space becomes available. A process exit between reserving memory and starting queue submission can suppress a wake, consistent with the required write-before-submit ordering.
+
+    At the time of this self-review, formatting, the source ratchet and both Python suites passed. Rust execution and mutation checks are pending in the lane runner.
+  created_at: 2026-12-09T03:07:57.587233843Z
+  modified_at: 2026-12-09T03:07:57.587233843Z
+  session_id: 01a258b97eec
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a25886-3165-7150-b2b6-f8cc4515e07b
   author: joe
