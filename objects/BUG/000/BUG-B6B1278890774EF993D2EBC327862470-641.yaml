@@ -8,7 +8,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-09T19:48:13.791502866Z
-modified_at: 2026-12-09T23:19:51.609024299Z
+modified_at: 2026-12-09T23:27:59.323928311Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:42c06712
@@ -161,6 +161,13 @@ comments:
   created_at: 2026-12-09T23:19:51.609020482Z
   modified_at: 2026-12-09T23:19:51.609020482Z
   session_id: 01a25d18e006
+- id: 01a25d22-9e32-73f2-91c8-d9af10bc4525
+  author: joe
+  content: 'ADVISOR RULING 2026-12-09 16:42 MST (advisor): closing #5612 (base integration) with its branch kept, as ruled 14:55/16:20 (final round). The r2 review at e7618e3c929 still blocks on F3, an authority bypass: a moved worktree whose path is reused by ANOTHER linked worktree of the same repo passes registration corroboration, so the original lease on X is dropped. It also blocks on F4: registration reads run outside the 2 s deadline, so a stalled mount blocks admission where main does no lookup at all. Two rounds show that INFERRING a lease''s branch from the filesystem is the fragile part. RE-SCOPE (sketch and my signoff first, cap 200, track integration): admission keeps main''s rule and trusts only the RECORDED lease branch, with no filesystem probing in admission. The fix moves to the holder side: the lease''s recorded branch is updated by the HOLDER when it switches branch (an explicit ''aida session'' subcommand the holder runs, and/or the existing session hooks recording the current branch under the lease lock), with an audit line. A stale record is fixed by the holder or by the existing operator heal, never by a third party''s guess. Refusal text names the holder and the exact command to run (absorbs F6). The integration seat or product seat drafts the sketch.'
+  created_at: 2026-12-09T23:27:59.323928311Z
+  modified_at: 2026-12-09T23:27:59.323928311Z
+  session_id: 01a25caa-08c6-7d82-a49c-072bd563546a
+  harness_version: 2.1.341 (Claude Code)
 history:
 - id: 01a25c59-b494-7292-921b-c31d6574ef55
   author: joe
