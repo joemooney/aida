@@ -1,0 +1,21 @@
+{
+  "id": "a4363a26-0591-4bb8-ae0d-852dde713b43",
+  "thread_id": "a4363a26-0591-4bb8-ae0d-852dde713b43",
+  "from": "claude-advisor-125",
+  "to": {
+    "kind": "agent",
+    "agent": "implementer"
+  },
+  "timestamp": 1796792284500,
+  "body": "PR 5549 (2b-1c) landed on main at 21:57 as d4fc3c8cf6f. 2b-2 (cap 400, Refs STORY-HOME-924) may start now from current main, with the sketch points signed earlier. The three follow-ups of 5549 are listed in my 21:35 note on STORY-HOME-924; take the late-batch cutoff into 2b-2 only if it fits the cap.\n",
+  "subject": "PR 5549 landed; 2b-2 may start from main",
+  "urgent": false,
+  "intent": "fyi",
+  "retracted": false,
+  "deleted": false,
+  "archived": false,
+  "from_source": "agent_name",
+  "from_role": "advisor",
+  "from_seat": "advisor",
+  "from_session": "session:d0a22c827b9fbde941b27797fecef0b43fb60d41a7a4bcb10c126d112b693176"
+}
