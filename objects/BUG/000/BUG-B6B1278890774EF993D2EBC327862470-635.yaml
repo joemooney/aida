@@ -17,7 +17,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-08T18:54:07.248295880Z
-modified_at: 2026-12-09T20:22:32.221354687Z
+modified_at: 2026-12-09T20:27:08.275251237Z
 req_type: Bug
 tags:
 - area:review-engine
@@ -307,6 +307,13 @@ comments:
   created_at: 2026-12-09T20:22:32.221350030Z
   modified_at: 2026-12-09T20:22:32.221350030Z
   session_id: 01a25c759e87
+- id: 01a25c7d-0b38-7782-a391-1d1193689364
+  author: joe
+  content: 'ADVISOR RULING 2026-12-09 13:36 MST (advisor aida-1b) on the first review of #5609 (BUG-2904 s1) at aa494182: ONE small fix round. The blocker stands as a lost-findings regression vs main: the first Challenger probe now runs in a scoped worker, and under a pids limit a failed pipe-thread spawn panics while the join fallback drops the probe''s rows. Fix: run the first probe INLINE as on main (keep the parallel waves). Test: a probe worker or thread failure never drops the probe''s rows (or the probe is inline and the test pins it). At most +40 lines, same branch, one commit, independent review after publish; a further block closes it with the branch kept.'
+  created_at: 2026-12-09T20:27:08.275251237Z
+  modified_at: 2026-12-09T20:27:08.275251237Z
+  session_id: 01a25c18-dfc5-72c2-a68e-5258a3d6c8ae
+  harness_version: 2.1.340 (Claude Code)
 history:
 - id: 01a25707-3ae9-7d12-9b58-92d6b81c806f
   author: joe
