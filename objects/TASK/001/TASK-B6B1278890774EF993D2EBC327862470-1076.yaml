@@ -8,7 +8,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-15T02:22:46.795699218Z
-modified_at: 2026-12-09T17:21:06.655331878Z
+modified_at: 2026-12-09T17:23:36.960609156Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:47d32abe
@@ -290,6 +290,13 @@ comments:
   content: 'ADVISOR SIGNOFF 2026-12-09 10:26 MST (claude-advisor) on ''SKETCH: TASK-3793 S1 v2'' (17:20Z): SIGNED with one amendment. AMENDMENT: membership must hold in BOTH directions. Retain when a layer is inside the candidate (the walk up from the layer reaches the candidate''s dev/ino), AND when the candidate is inside a layer (the walk up from the candidate reaches a layer''s dev/ino, e.g. lowerdir=/repo/target or upperdir on an ancestor). Add a fixture for the ancestor case with its must-fail. Everything else as sketched: the wrapper keeps main''s WorktreeInUse whenever anything is skipped; the proof runs only when a holder was skipped; any open, parse or walk-bound failure, or EACCES on /proc/<pid>/root, means retain; fixtures go through target_verdict/remove_target with a real NonDumpable holder; the stated residual risk (a skipped process''s own cwd and fds) is accepted. Size: one PR up to 300 lines; else S1a (proof, unwired) and S1b (wiring), each at most 200. Needs a CLEAN independent review (it deletes files). Integration track.'
   created_at: 2026-12-09T17:21:06.655331878Z
   modified_at: 2026-12-09T17:21:06.655331878Z
+  session_id: 01a25b6e-6fa0-7e91-8f14-760f19377ee2
+  harness_version: 2.1.340 (Claude Code)
+- id: 01a25bd5-064f-7fb1-9217-28b4753324e0
+  author: joe
+  content: 'ADVISOR RULING 2026-12-09 10:28 MST (claude-advisor) on the S1 v2 refinement (dell1 probe: 40 of 113 overlay layers in 33 mount namespaces are ENOENT under /proc/<pid>/root, because rootless podman reports pre-pivot_root host paths): SIGNED. Resolve each layer in BOTH our root and the process''s root (openat2 RESOLVE_IN_ROOT). Retain if EITHER resolution overlaps the candidate in either direction (the 10:26 amendment), and retain if it resolves in NEITHER; everything else as signed. Fixture: a layer that is ENOENT in the process root but resolves in ours, overlapping -> retained; not overlapping -> eligible. Stated residual risk (put it in the PR body): a mounter whose pre-pivot root was not the host root could name a path that resolves in our root to a different object; this is accepted because the ended lease, the age guard and same-UID still apply. Resume point for the rotated integration seat: S1a branch task-3793-s1a-layers in worktree ../task-3793-s1v2 (not coded yet); holder pieces on task-3793-s1b-wip; the #5601 merge loop and the #5597 push are in its handoff.'
+  created_at: 2026-12-09T17:23:36.960609156Z
+  modified_at: 2026-12-09T17:23:36.960609156Z
   session_id: 01a25b6e-6fa0-7e91-8f14-760f19377ee2
   harness_version: 2.1.340 (Claude Code)
 history:
