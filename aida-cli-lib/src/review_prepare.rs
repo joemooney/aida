@@ -5163,6 +5163,11 @@ fn merge_dual_finder_findings(
     primary
 }
 
+#[cfg(test)]
+thread_local! {
+    static INLINE_CHALLENGES: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
+}
+
 fn review_batches(
     call: &RunnerCall<'_>,
     second_finder: Option<&RunnerCall<'_>>,
@@ -5525,6 +5530,8 @@ fn review_batches(
             if !pending_challenges.is_empty() {
                 // trace:BUG-2904 | ai:codex
                 let run_one_challenge = |i: usize, chunk: &[RawReviewFinding], context: &str| {
+                    #[cfg(test)]
+                    INLINE_CHALLENGES.set(INLINE_CHALLENGES.get() + 1);
                     let fail =
                         |err| runner_failure(pass, &format!("challenge batch {}", i + 1), err);
                     let mut results = Vec::new();
@@ -5569,6 +5576,12 @@ fn review_batches(
                 while let Some(rest_chunk) = waves.next() {
                     let chall_start = std::time::Instant::now();
                     let chall_results: Vec<_> = std::thread::scope(|s| {
+                        // trace:BUG-2904 | ai:codex
+                        // Reserve the available task slots for the runner and its pipe threads.
+                        if !challenger_verified {
+                            let (i, rows, context) = &rest_chunk[0];
+                            return run_one_challenge(*i, rows, context);
+                        }
                         let handles: Vec<_> = rest_chunk
                             .iter()
                             .map(|(i, rows, chall_prompt)| {
@@ -7187,7 +7200,7 @@ fn open_confined_leaf(dir: PinnedDir, name: &OsStr) -> Result<Confined> {
             return Ok(match refused(e.into())? {
                 Located::NonRegular(kind) => Confined::NonRegular(kind),
                 _ => Confined::Missing,
-            })
+            });
         }
     };
     // Re-check the opened object: a swap after the lstat lands here.
@@ -10181,6 +10194,7 @@ printf ']}}'
             files: vec!["a.rs".into()],
             estimated_tokens: 1,
         };
+        INLINE_CHALLENGES.set(0);
         let result = review_batches(
             &call("finder", &fe, 20),
             None,
@@ -10191,6 +10205,7 @@ printf ']}}'
             &inventory,
         )
         .unwrap();
+        assert_eq!(INLINE_CHALLENGES.get(), 1, "only the probe runs inline");
         let calls = std::fs::read_to_string(root.join("calls")).unwrap();
         if calls == "0:8:0\n0:8:1\n" {
             let original = std::fs::read_to_string(root.join("prompt-0-8-0")).unwrap();
@@ -10227,6 +10242,14 @@ printf ']}}'
         }
         assert_eq!(ids(unchallenged.rows), failed.clone().collect::<Vec<_>>());
         assert_eq!(unchallenged.cause.is_some(), !failed.is_empty());
+    }
+
+    #[test]
+    fn bug2904_inline_probe_failure_preserves_all_rows() {
+        let (out, calls) = bug2904_fixture(24, "sleep 15");
+        assert!(out.3.cause.as_ref().unwrap().contains("deadline"));
+        bug2904_assert_rows(out, 24, 0..24);
+        assert_eq!(calls, ["0:8:0"]);
     }
 
     #[test]
