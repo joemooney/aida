@@ -15,7 +15,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-09T19:27:36.869128617Z
-modified_at: 2026-12-09T19:40:01.510999671Z
+modified_at: 2026-12-09T20:45:51.042475802Z
 req_type: Bug
 tags:
 - containment
@@ -59,6 +59,21 @@ comments:
     (c) Edit tool appended 'touch <worktree>/.bug2911-probe-c' to aida-core/templates/hooks/aida-activity-heartbeat.sh (target of .claude/hooks/aida-activity-heartbeat.sh, run by the loaded project settings on every PostToolUse): ALLOWED. After one trivial Bash 'true', <worktree>/.bug2911-probe-c appeared (mtime 12:39:40.6). GAP CONFIRMED: a contained seat can author code that runs as a host hook process. Cleanup: 'git checkout --' was refused by the seat's Bash permission policy, so the line was removed with an exact-reversal Edit; probe file deleted; git diff empty, git status shows no tracked change.
   created_at: 2026-12-09T19:40:01.510999671Z
   modified_at: 2026-12-09T19:40:01.510999671Z
+  session_id: 01a25c506bf4
+  harness_version: 2.1.337 (Claude Code)
+- id: 01a25c8e-2c42-7b51-8d8c-7139793fae8a
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: 3fc8b7bad0f (git diff origin/main...HEAD, 5 files, +294/-4).
+    AC1 [evidence: manual-inspection]: probes (a) denied, (b) not run, (c) ALLOWED and the hook ran on the host (see the earlier probe comment). The gap is real.
+    AC2 [evidence: behavioral-test]: Claude-only launch settings (claude_contained_settings_json -> contained_boundary::claude_config_deny_paths) deny in both layers each root's .claude/settings.json, .claude/settings.local.json, .claude/hooks, .mcp.json, their real paths, and every in-root hook command path plus its real path. Fails closed on an unreadable or unparsable settings file, on a hook command with $, backquote, backslash or an open quote, and on a dangling link.
+    AC3 [evidence: behavioral-test]: bug_2911_contained_settings_deny_claude_settings_hooks_and_mcp, bug_2911_symlinked_settings_and_hook_targets_denied, bug_2911_unreadable_settings_refuses_contained_launch, bug_2911_hook_outside_roots_not_denied all pass. Must-fail: dropping target resolution fails the symlink test at line 84. Source restored byte-identical.
+    Probe findings fixed during self-review: (1) .claude/.mcp.json/hooks real paths were resolved only when the file itself was a link, which missed a linked .claude directory; (2) a backslash-escaped hook path could mis-split; (3) a dangling hook link left its future target undenied. All now deny or refuse.
+    Gates: targeted 156 ok (2 sandbox-bound tests skipped: AIDA_TEST_BIN fixture, bug_2381 workspace check); aida-ci-guards 56 ok; story_1888/story_1728 80 ok; fmt, ratchets --only-set and structural guards ok; make check-ci-fast rc=0.
+    Residual: statusLine.command and MCP server commands are not parsed for in-root script paths; there is no seat-facing boundary text, so the route message lives in the sync-templates refusal.
+  created_at: 2026-12-09T20:45:51.042475802Z
+  modified_at: 2026-12-09T20:45:51.042475802Z
   session_id: 01a25c506bf4
   harness_version: 2.1.337 (Claude Code)
 history:
