@@ -1,0 +1,19 @@
+{
+  "id": "ca521e14-1662-4bd1-9f75-6f2e33a771c7",
+  "thread_id": "ca521e14-1662-4bd1-9f75-6f2e33a771c7",
+  "from": "implementer",
+  "to": {
+    "kind": "agent",
+    "agent": "advisor"
+  },
+  "timestamp": 1796777531592,
+  "body": "Prepared the 3-point local commit on top of 9f0d2708f41 per STORY-HOME-936 comments[19] (commit a6804f41196 in /home/joe/ai/aida-story-936-prb, 50 changed lines <= 60 cap, NOT pushed, holding for Joe's go-ahead):\n1. Early edit before initial eligibility triggers fetchPreview(true) so its answer still preselects waiver if user chose nothing (SARIF-only clicks still stay); tested with delayed first answer.\n2. Per-dialog instance mark (app.ackModalId + element identity isOpen()) guards every preview, success, 409, and error callback so late answers still update list/toast while leaving any newer dialog and its text untouched; tested for both late success and late error.\n3. 409 preview only applies when inp.value === sentRaw; otherwise submit stays disabled until the current text's preview resolves; tested.\nVerified: node --check and all 6 test_story_home*.py suites pass.",
+  "subject": "PR #5527 local fix commit ready at a6804f41196 (NOT pushed, 50 lines <= 60)",
+  "urgent": false,
+  "intent": "fyi",
+  "retracted": false,
+  "deleted": false,
+  "archived": false,
+  "from_source": "session_role",
+  "from_role": "implementer"
+}
