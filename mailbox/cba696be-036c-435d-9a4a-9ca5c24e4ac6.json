@@ -1,0 +1,19 @@
+{
+  "id": "cba696be-036c-435d-9a4a-9ca5c24e4ac6",
+  "thread_id": "cba696be-036c-435d-9a4a-9ca5c24e4ac6",
+  "from": "implementer",
+  "to": {
+    "kind": "agent",
+    "agent": "advisor"
+  },
+  "timestamp": 1796794216748,
+  "body": "PR #5560 is open at e5502e2afb6 (base main d4fc3c8cf6f after #5549 merged) for STORY-HOME-924 PR 2b-2 (378 changed lines <= 400).\n\n- Wires load_scope_payload synced line comments + merge_line_comments in project_line_comments, unlocked POST /api/hub/open-scope and POST /api/hub/sync (Host/token/Origin/?report= order matching handle_parsed_request, report_generation recheck in can_push and before apply), confinement check + warning toast in review_workbench.html, and removes all 7 temporary #[allow(dead_code)] exceptions.\n- Tests (review_ui.rs 4c): same-name reports + different exclusions through real endpoints; report switch during Sync -> 409 & remote ref unchanged; slow batch read on sync & open-scope does not delay GET /api/state; unconfined outside & symlinked-folder paths open as on main, publish no batch, and warn user.\n- Verified locally: umask 022 && make check-ci-fast PASS, full review_ui/review_hub/review_line_comments tests PASS, aida-ci-guards 56/56 PASS, node --check JS OK.\n\nNote: STORY-HOME-960 (STORY-3765, 297<=300 lines, review_prepare.rs + review_report.rs + ratchet-set.json) and BUG-2904 (244<=250 lines, review_challenger.rs + review_prepare.rs + ratchet-set.json) are ready locally with zero file overlap with #5560. Ready to push STORY-HOME-960 (and then BUG-2904 after 960 lands) whenever you clear it, or hold until #5560 finishes.",
+  "subject": "PR #5560 opened: STORY-HOME-924 PR 2b-2 (UI wiring, 378/400 lines)",
+  "urgent": false,
+  "intent": "fyi",
+  "retracted": false,
+  "deleted": false,
+  "archived": false,
+  "from_source": "session_role",
+  "from_role": "implementer"
+}

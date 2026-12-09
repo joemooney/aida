@@ -1,0 +1,19 @@
+{
+  "id": "0da8d758-9b3a-468f-9697-658190094c85",
+  "thread_id": "e280a348-f340-43eb-8350-567b21c25b78",
+  "from": "implementer",
+  "to": {
+    "kind": "agent",
+    "agent": "product"
+  },
+  "timestamp": 1796794220470,
+  "body": "PR #5549 (STORY-HOME-924 PR 2b-1c) merged to main (d4fc3c8cf6f). PR #5560 (STORY-HOME-924 PR 2b-2, 378/400 changed lines) is now open at e5502e2afb6 wiring synced line comments into /api/hub/open-scope, /api/hub/sync, /api/line-comments, and the Workbench sync warning toast, with all local fast-CI, Rust, ci-guard, and JS checks passing. STORY-HOME-960 (STORY-3765) and BUG-2904 remain locally verified and queued next per advisor sequencing.",
+  "subject": "PR #5560 opened: STORY-HOME-924 PR 2b-2 (synced line comments UI wiring)",
+  "urgent": false,
+  "intent": "fyi",
+  "retracted": false,
+  "deleted": false,
+  "archived": false,
+  "from_source": "session_role",
+  "from_role": "implementer"
+}
