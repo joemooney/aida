@@ -15,17 +15,22 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-09T19:27:36.869128617Z
-modified_at: 2026-12-09T23:19:55.724981567Z
+modified_at: 2026-12-09T23:55:24.324036232Z
 req_type: Bug
 tags:
 - containment
 - deferred-comment:finding-hash:2a454255
+- deferred-comment:finding-hash:32977e01
+- deferred-comment:finding-hash:3beab985
 - deferred-comment:finding-hash:40b4b095
 - deferred-comment:finding-hash:71d512c3
 - deferred-comment:finding-hash:73c5d97a
 - deferred-comment:finding-hash:8b1c1043
 - deferred-comment:finding-hash:94a67d2f
+- deferred-comment:finding-hash:a0b7d416
+- deferred-comment:finding-hash:a4f2b542
 - deferred-comment:finding-hash:aaa7befb
+- deferred-comment:finding-hash:bf46c292
 - deferred-comment:finding-hash:de9f7eb4
 - deferred-comment:finding-hash:e1a28024
 - deferred-comment:finding-hash:e547ee33
@@ -459,6 +464,66 @@ comments:
   modified_at: 2026-12-09T23:13:01.992397777Z
   session_id: 01a25c81-23e3-72e3-9246-0b2ceb96c0f7
   harness_version: 2.1.341 (Claude Code)
+- id: 01a25d3b-b528-7271-9213-d8175dd8b59e
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:bf46c292
+
+    from-review:PR-5610
+    Reviewed sha: 755453556a33197114aebe106f4584c6f59857f8
+
+    Deferred follow-up for BUG-2911 slice 3. The signed earlier criterion requires reading “the same file identity that was resolved.” At aida-cli-lib/src/contained_boundary.rs:160–169 and :220–236, pathname resolution and the later open are separate. A concurrent ordinary replacement can result in the reader accepting a different regular file. Bind the read to the resolved identity and refuse mismatches.
+  created_at: 2026-12-09T23:55:23.816555717Z
+  modified_at: 2026-12-09T23:55:23.816555717Z
+  session_id: 01a25d3962b7
+- id: 01a25d3b-b5a7-7303-8f8d-7bb77de81a93
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:a0b7d416
+
+    from-review:PR-5610
+    Reviewed sha: 755453556a33197114aebe106f4584c6f59857f8
+
+    Deferred follow-up for BUG-2911 slice 2. Replace the slash-word classification at aida-cli-lib/src/contained_boundary.rs:248–281 with the signed closed command grammar, including explicit interpreter operands and working-directory semantics.
+  created_at: 2026-12-09T23:55:23.943435499Z
+  modified_at: 2026-12-09T23:55:23.943435499Z
+  session_id: 01a25d3962b7
+- id: 01a25d3b-b625-7212-99da-8bd473d985e9
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:3beab985
+
+    from-review:PR-5610
+    Reviewed sha: 755453556a33197114aebe106f4584c6f59857f8
+
+    Deferred follow-up for BUG-2911 slice 2. In aida-cli-lib/src/contained_boundary.rs:160–164 and :179–182, resolve missing leaves through existing ancestors and distinguish genuine absence from metadata failure.
+  created_at: 2026-12-09T23:55:24.069789712Z
+  modified_at: 2026-12-09T23:55:24.069789712Z
+  session_id: 01a25d3962b7
+- id: 01a25d3b-b6a5-7612-886a-ca26421ef8a6
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:a4f2b542
+
+    from-review:PR-5610
+    Reviewed sha: 755453556a33197114aebe106f4584c6f59857f8
+
+    Deferred follow-up for BUG-2911 slice 2. scripts/check-template-hooks.py:44–50 labels every OSError a containment denial. Retain the path and OS error and use containment guidance for permission and read-only filesystem errors.
+  created_at: 2026-12-09T23:55:24.197173969Z
+  modified_at: 2026-12-09T23:55:24.197173969Z
+  session_id: 01a25d3962b7
+- id: 01a25d3b-b724-7680-b2c2-7b3ebce6b15c
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:32977e01
+
+    from-review:PR-5610
+    Reviewed sha: 755453556a33197114aebe106f4584c6f59857f8
+
+    Deferred follow-up beyond this slice. Track dependencies of host-executed status-line and MCP commands, which the current hook discovery does not inventory.
+  created_at: 2026-12-09T23:55:24.324032931Z
+  modified_at: 2026-12-09T23:55:24.324032931Z
+  session_id: 01a25d3962b7
 history:
 - id: 01a25c46-de07-73a3-a7bf-4e89a01e15a7
   author: joe
