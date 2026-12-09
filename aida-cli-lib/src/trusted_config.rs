@@ -54,8 +54,9 @@ pub fn trusted_default_branch_sha(project_root: &Path) -> Option<String> {
 
 /// Every Git command here: `git -C <root>` without the caller's `GIT_`
 /// variables, so they cannot select another repository or exchange objects.
-/// Only the three that limit what Git may fetch are kept. Tracing is off: `0`
-/// also overrides `trace2.*` in the user's Git config.
+/// Only the three that limit what Git may fetch are kept, and the one that
+/// makes Git refuse a repository it would open. Tracing is off: `0` also
+/// overrides `trace2.*` in the user's Git config.
 // trace:TASK-4369 | ai:claude
 pub(crate) fn trusted_git(root: &Path) -> Command {
     let mut cmd = Command::new("git");
@@ -64,7 +65,10 @@ pub(crate) fn trusted_git(root: &Path) -> Command {
         if key.as_encoded_bytes().starts_with(b"GIT_")
             && !matches!(
                 key.as_encoded_bytes(),
-                b"GIT_ALLOW_PROTOCOL" | b"GIT_NO_LAZY_FETCH" | b"GIT_PROTOCOL_FROM_USER"
+                b"GIT_ALLOW_PROTOCOL"
+                    | b"GIT_NO_LAZY_FETCH"
+                    | b"GIT_PROTOCOL_FROM_USER"
+                    | b"GIT_TEST_ASSUME_DIFFERENT_OWNER"
             )
         {
             cmd.env_remove(key);
@@ -74,6 +78,19 @@ pub(crate) fn trusted_git(root: &Path) -> Command {
         .env("GIT_TERMINAL_PROMPT", "0")
         .envs(GIT_TRACES.map(|key| (key, "0")));
     cmd
+}
+
+/// A `.git` at or above `root` that Git will not open, for example because
+/// its ownership check refuses it, is no proof that no trusted policy exists.
+// trace:TASK-4369 | ai:claude
+pub(crate) fn repository_unreadable(root: &Path) -> bool {
+    let mut cmd = trusted_git(root);
+    cmd.args(["rev-parse", "--git-dir"]);
+    let root = std::path::absolute(root).unwrap_or_else(|_| root.to_path_buf());
+    !scoped_output(cmd).is_some_and(|out| out.status.success())
+        && root
+            .ancestors()
+            .any(|dir| dir.join(".git").symlink_metadata().is_ok())
 }
 
 /// A local git read; a scoped read deadline (`train --check --timeout`)
@@ -208,50 +225,58 @@ pub(crate) fn merge_default_branch_sha(project_root: &Path) -> Result<Option<Str
     if let Some(target) = origin_head_ref(project_root) {
         return match exact_commit(project_root, &target) {
             Some(sha) => Ok(Some(sha)),
-            None if ref_is_absent(project_root, &target) => Ok(None),
-            None => Err(format!(
-                "could not resolve origin/HEAD target {target} to a commit"
-            )),
+            None => absent(project_root, &target, || {
+                format!("could not resolve origin/HEAD target {target} to a commit")
+            })
+            .map(|()| None),
         };
     }
     for reference in CONVENTIONAL_DEFAULT_REFS {
         if let Some(sha) = exact_commit(project_root, reference) {
             return Ok(Some(sha));
         }
-        if !ref_is_absent(project_root, reference) {
-            return Err(format!("could not resolve {reference} to a commit"));
-        }
+        absent(project_root, reference, || {
+            format!("could not resolve {reference} to a commit")
+        })?;
     }
     // An unusable origin/HEAD can hide a default branch with another name.
     let origin_head = "refs/remotes/origin/HEAD";
-    if !ref_is_absent(project_root, origin_head) {
-        return Err(format!("{origin_head} names no usable default branch"));
-    }
+    absent(project_root, origin_head, || {
+        format!("{origin_head} names no usable default branch")
+    })?;
     Ok(None)
 }
 
-/// Asks about exactly this ref, never about branches below it. A broken ref
-/// (reported on stderr) or a failed Git call is no proof of absence.
+/// `Ok` only for a proven absence; a present ref is `present`'s error.
 // trace:TASK-4369 | ai:claude
-fn ref_is_absent(project_root: &Path, reference: &str) -> bool {
-    let run = |args: &[&str]| {
-        let mut cmd = trusted_git(project_root);
-        cmd.args(args).arg(reference);
-        scoped_output(cmd).filter(|out| out.stderr.is_empty())
-    };
-    // Status 0 is a symbolic ref, also a dangling one; 128 an unreadable ref.
-    run(&["symbolic-ref", "--quiet"]).is_some_and(|out| out.status.code() == Some(1))
-        // Git also tries names such as refs/heads/<ref>; they say nothing here.
-        && run(&["rev-parse", "--verify", "--quiet", "--symbolic-full-name"]).is_some_and(
-            |out| match out.status.code() {
-                Some(1) => out.stdout.is_empty(),
-                Some(0) => out
-                    .stdout
-                    .strip_suffix(b"\n")
-                    .is_some_and(|name| name != reference.as_bytes()),
-                _ => false,
-            },
-        )
+fn absent(
+    project_root: &Path,
+    reference: &str,
+    present: impl FnOnce() -> String,
+) -> Result<(), String> {
+    match ref_exists(project_root, reference) {
+        Some(false) => Ok(()),
+        Some(true) => Err(present()),
+        None => Err(format!("could not look up {reference}")),
+    }
+}
+
+/// Whether exactly this ref exists, also as a dangling symbolic ref; Git
+/// tries no other names such as refs/heads/<ref>. `None`: the lookup failed.
+// trace:TASK-4369 | ai:claude
+fn ref_exists(project_root: &Path, reference: &str) -> Option<bool> {
+    let mut cmd = trusted_git(project_root);
+    cmd.env("LC_ALL", "C")
+        .args(["show-ref", "--exists", crate::git_arg_guard::END_OF_OPTIONS])
+        .arg(reference);
+    let out = scoped_output(cmd)?;
+    match out.status.code() {
+        Some(0) => Some(true),
+        Some(2) => Some(false),
+        // A directory holds only refs below the name, and no packed ref has it.
+        Some(1) => out.stderr.ends_with(b": Is a directory\n").then_some(false),
+        _ => None,
+    }
 }
 
 /// Every trace that Git can write to stderr while it reads refs.
@@ -606,7 +631,10 @@ mod tests {
             "absent" => {}
             "below: missing object" => write_ref(r, BELOW, MISSING),
             "below: garbage" => write_ref(r, BELOW, "garbage\n"),
-            "refs/heads/<ref> exists" => r.git(&["branch", ORIGIN_MAIN]),
+            "refs/heads/<ref> and refs/tags/<ref> exist" => {
+                r.git(&["branch", ORIGIN_MAIN]);
+                r.git(&["tag", ORIGIN_MAIN]);
+            }
             "exists" => r.git(&["update-ref", ORIGIN_MAIN, "HEAD"]),
             "exists, commit missing" => write_ref(r, ORIGIN_MAIN, MISSING),
             "garbage" => write_ref(r, ORIGIN_MAIN, "garbage\n"),
@@ -627,28 +655,28 @@ mod tests {
 
     // trace:TASK-4369 | ai:claude
     #[test]
-    fn bug_2841_s5b_ref_is_absent_asks_about_exactly_this_ref() {
+    fn bug_2841_s5b_ref_exists_asks_about_exactly_this_ref() {
         use std::os::unix::fs::PermissionsExt;
         let mut rows = vec![
-            ("absent", true),
-            ("below: missing object", true),
-            ("below: garbage", true),
-            ("refs/heads/<ref> exists", true),
-            ("exists", false),
-            ("exists, commit missing", false),
-            ("garbage", false),
-            ("empty", false),
-            ("dangling symbolic", false),
-            ("packed-refs damaged", false),
+            ("absent", Some(false)),
+            ("below: missing object", Some(false)),
+            ("below: garbage", Some(false)),
+            ("refs/heads/<ref> and refs/tags/<ref> exist", Some(false)),
+            ("exists", Some(true)),
+            ("exists, commit missing", Some(true)),
+            ("garbage", None),
+            ("empty", None),
+            ("dangling symbolic", Some(true)),
+            ("packed-refs damaged", None),
         ];
         // Root reads unreadable files anyway.
         // SAFETY: geteuid only reads this process's credentials.
         if unsafe { libc::geteuid() } != 0 {
-            rows.extend([("file not readable", false), ("folder not readable", false)]);
+            rows.extend([("file not readable", None), ("folder not readable", None)]);
         }
-        for (state, absent) in rows {
+        for (state, exists) in rows {
             let r = ref_fixture(|r| ref_state(r, state));
-            assert_eq!(ref_is_absent(r.path(), ORIGIN_MAIN), absent, "{state}");
+            assert_eq!(ref_exists(r.path(), ORIGIN_MAIN), exists, "{state}");
             let origin = r.path().join(".git/refs/remotes/origin");
             let _ = std::fs::set_permissions(origin, std::fs::Permissions::from_mode(0o755));
         }
@@ -661,6 +689,50 @@ mod tests {
             let master = rev_parse_commit(r.path(), "refs/remotes/origin/master");
             assert_eq!(merge_default_branch_sha(r.path()), Ok(master), "{broken:?}");
         }
+        // Names Git would also try for origin/main do not hide origin/master;
+        // origin/main, when present, wins.
+        let master = "refs/remotes/origin/master";
+        let r = ref_fixture(|r| {
+            ref_state(r, "refs/heads/<ref> and refs/tags/<ref> exist");
+            r.git(&["commit", "-qm", "master", "--allow-empty"]);
+            r.git(&["update-ref", master, "HEAD"]);
+        });
+        let sha = rev_parse_commit(r.path(), master);
+        assert_eq!(merge_default_branch_sha(r.path()), Ok(sha.clone()));
+        r.git(&["update-ref", ORIGIN_MAIN, "HEAD~1"]);
+        let main = rev_parse_commit(r.path(), ORIGIN_MAIN);
+        assert!(main.is_some() && main != sha);
+        assert_eq!(merge_default_branch_sha(r.path()), Ok(main));
+    }
+
+    // trace:TASK-4369 | ai:claude
+    #[test]
+    fn bug_2841_s5b_a_repository_git_refuses_still_refuses_codex() {
+        if crate::test_env::run_path_isolated_test() {
+            return;
+        }
+        let (r, _) = committed("[contained.vendors]\ncodex = \"aida\"\n");
+        // A supervised resume without AIDA containment stamps `none`.
+        let resume = |root: &Path| {
+            let mut child = Command::new("codex");
+            child
+                .env("AIDA_CONTAINMENT_POSTURE", "none")
+                .env("AIDA_PROJECT_ROOT", root);
+            crate::codex_tool_env::refuse_unwired_aida_posture(&child).map_err(|e| format!("{e:#}"))
+        };
+        assert!(resume(r.path()).unwrap_err().contains("codex = \"aida\""));
+        // Git opens this shared checkout only through the caller's safe.directory.
+        let _env = crate::test_env::EnvVarsGuard::set(&[
+            ("GIT_TEST_ASSUME_DIFFERENT_OWNER", "1"),
+            ("GIT_CONFIG_COUNT", "1"),
+            ("GIT_CONFIG_KEY_0", "safe.directory"),
+            ("GIT_CONFIG_VALUE_0", "*"),
+        ]);
+        let err = resume(&r.path().join(".aida")).unwrap_err();
+        assert!(err.contains("cannot be resolved"), "{err}");
+        // A directory outside every repository has no policy.
+        let plain = tempfile::tempdir().unwrap();
+        assert_eq!(resume(plain.path()), Ok(()));
     }
 
     #[test]

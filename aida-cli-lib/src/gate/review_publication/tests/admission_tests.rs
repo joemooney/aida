@@ -417,6 +417,9 @@ fn story2492_admission_pin_and_explicit_trusted_settings_are_required() {
 // trace:TASK-4369 | ai:claude
 #[test]
 fn bug_2841_s5b_an_unreadable_trusted_config_is_not_no_hub() {
+    if crate::test_env::run_path_isolated_test() {
+        return;
+    }
     let f = Fixture::new();
     let _env = f.environment();
     assert_eq!(Hub::load(&f.a).unwrap(), Some(f.hub.clone()));
@@ -431,14 +434,25 @@ fn bug_2841_s5b_an_unreadable_trusted_config_is_not_no_hub() {
         let err = Hub::load(&f.a).unwrap_err().to_string();
         assert!(err.contains("review admission hub is unknown"), "{err}");
     }
-    // The review watcher dispatches nothing.
-    let marker = f.temp.path().join("spawned");
-    let touch = Path::new("/usr/bin/touch");
-    assert!(
-        crate::review_watch::fixture_admit_dispatch(&f.a, &"a".repeat(40), touch, &marker).is_err()
-    );
-    assert!(!marker.exists());
+    // The review watcher fails the reservation and dispatches nothing.
+    let refused = |head: String| {
+        let marker = f.temp.path().join("spawned");
+        let touch = Path::new("/usr/bin/touch");
+        let err = crate::review_watch::fixture_admit_dispatch(&f.a, &head, touch, &marker);
+        let err = format!("{:#}", err.unwrap_err());
+        assert!(err.contains("review admission hub is unknown"), "{err}");
+        crate::review_watch::assert_failed_admission(&f.a, &head);
+        assert!(!marker.exists());
+        err
+    };
+    refused("a".repeat(40));
     std::fs::write(&object, saved).unwrap();
+    // A default branch whose commit is missing: unknown as well, not no hub.
+    let main = f.a.join(".git/refs/heads/main");
+    let tip = std::fs::read(&main).unwrap();
+    std::fs::write(&main, "1".repeat(40) + "\n").unwrap();
+    assert!(refused("b".repeat(40)).contains("refs/heads/main"));
+    std::fs::write(&main, tip).unwrap();
     // A config without both settings, and no config file: no hub.
     write(
         &f.a,

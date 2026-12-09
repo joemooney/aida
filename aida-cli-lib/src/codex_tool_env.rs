@@ -166,8 +166,10 @@ pub(crate) fn refuse_unwired_aida_posture_with(
     // resolved" (a non-repo root, no default branch) is no answer at all, so it
     // refuses unless the child's own stamp proves a non-AIDA posture.
     let Some(sha) = crate::trusted_config::trusted_default_branch_sha(&root) else {
+        // A repository Git will not open is no answer either. trace:TASK-4369 | ai:claude
         anyhow::ensure!(
-            matches!(stamp, Some("native" | "none")),
+            matches!(stamp, Some("native" | "none"))
+                && !crate::trusted_config::repository_unreadable(&root),
             "{UNWIRED_AIDA_POSTURE}: the trusted default branch of {} cannot be resolved, so \
              the trusted Codex containment policy cannot be checked; refusing to launch Codex",
             root.display()
