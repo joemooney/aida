@@ -3644,7 +3644,9 @@ fn command_table() -> &'static [(&'static [&'static str], ScheduledCommand)] {
             &["session hygiene"],
             ScheduledCommand {
                 display: "session hygiene",
-                args: &["session", "hygiene"],
+                // Piped TOON sends CLI errors to stdout. This job routes stderr.
+                // trace:BUG-2860 | ai:codex
+                args: &["session", "hygiene", "--format=human"],
                 hook_allowed: false,
             },
         ),
@@ -4102,6 +4104,10 @@ pub(crate) const LANDING_DROUGHT_TIMEOUT: std::time::Duration = std::time::Durat
 fn run_aida_command(project_root: &Path, command: &ScheduledCommand) -> Result<TaskOutcome> {
     let mut cmd = ProcessCommand::new(crate::aida_exe_path());
     cmd.args(command.args);
+    if command.display == "session hygiene" {
+        // Keep the diagnostic as the last stderr line even with backtraces enabled.
+        cmd.env("RUST_LIB_BACKTRACE", "0");
+    }
     Ok(run_with_kill_timeout(
         cmd,
         command.display,
