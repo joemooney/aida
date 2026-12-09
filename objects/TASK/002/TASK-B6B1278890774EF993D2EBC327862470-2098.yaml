@@ -15,11 +15,12 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T04:44:45.530542905Z
-modified_at: 2026-12-09T10:45:20.635346574Z
+modified_at: 2026-12-09T10:52:00.031961966Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:21f3015d
 - deferred-comment:finding-hash:3c3d6056
+- deferred-comment:finding-hash:53c08c32
 - deferred-comment:finding-hash:5c9d5a83
 - deferred-comment:finding-hash:7922a6bc
 - deferred-comment:finding-hash:ca57daf6
@@ -1109,6 +1110,19 @@ comments:
   created_at: 2026-12-09T10:45:20.635346574Z
   modified_at: 2026-12-09T10:45:20.635346574Z
   session_id: 01a25a43-25f1-7aa3-a57a-f8806bf937a9
+  harness_version: 2.1.340 (Claude Code)
+- id: 01a25a6e-7c9f-70a2-bf11-49c8b7c403da
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:53c08c32
+
+    from-review:PR-5575
+    Reviewed sha: b1f9088b098bf78e8c7861233f8e2314278c2493
+
+    At aida-cli-lib/src/pr_emergency_land.rs:390–408, an older archived verdict can require terminal confirmation when its legacy seven-hex filename also prefixes the live head, even though the validated full body SHA identifies the older commit. The filename and body are compared independently to the live head and the disagreement is treated as a damaged entry. Use the validated body SHA to disambiguate compatible short filenames and add a pre-lift deputy admission fixture for an old SHA and live SHA that share the filename prefix.
+  created_at: 2026-12-09T10:52:00.031958301Z
+  modified_at: 2026-12-09T10:52:00.031958301Z
+  session_id: 01a25a6c0d27
   harness_version: 2.1.340 (Claude Code)
 history:
 - id: 01a24486-766f-7f80-b70d-105d4dc5da05
