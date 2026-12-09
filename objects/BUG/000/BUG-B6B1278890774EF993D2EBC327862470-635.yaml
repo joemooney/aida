@@ -17,7 +17,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-08T18:54:07.248295880Z
-modified_at: 2026-12-09T19:58:31.367884824Z
+modified_at: 2026-12-09T20:17:15.996665280Z
 req_type: Bug
 tags:
 - area:review-engine
@@ -269,6 +269,12 @@ comments:
   modified_at: 2026-12-09T19:58:31.367884824Z
   session_id: 01a25c396c56
   harness_version: codex-cli 0.167.0
+- id: 01a25c74-00dc-7ff3-9e96-70ef51d6ce04
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `bug-2904-s1-retry-bisect` at head `aa494182b4591c19edb4eb4546791114c5268186`.'
+  created_at: 2026-12-09T20:17:15.996660832Z
+  modified_at: 2026-12-09T20:17:15.996660832Z
+  session_id: 01a25c396c56
 history:
 - id: 01a25707-3ae9-7d12-9b58-92d6b81c806f
   author: joe
