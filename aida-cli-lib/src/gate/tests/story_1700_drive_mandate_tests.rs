@@ -2582,6 +2582,65 @@ esac
     }
 }
 
+// Without an operator's entry, gates and held paths come from the `origin/main`
+// that was pinned first, also if that branch moves during the reads.
+// trace:BUG-2841 | ai:claude
+#[test]
+fn bug_2841_default_branch_is_pinned_without_an_operators_entry() {
+    use crate::gate::merge_hold_core::{place_hold, typed_hold, HoldReasonKind};
+    if run_path_isolated_test() {
+        return;
+    }
+    let repo = repo_with_committed_gates("[\"dispatch\"]");
+    let root = repo.path();
+    let home = tempfile::tempdir().unwrap();
+    let mut env = EnvVarsGuard::set(&[("AIDA_HOME", home.path().to_str().unwrap())]);
+    std::fs::write(
+        root.join(".aida/config.toml"),
+        "[mandate.human_gates]\nops = [\"ship\"]\n",
+    )
+    .unwrap();
+    git(root, &["commit", "-qam", "ship gate"]);
+    git(root, &["commit", "--allow-empty", "-qm", "held change"]);
+    let head = std::fs::read_to_string(root.join(".git/refs/heads/main")).unwrap();
+    let hold = typed_hold(1, HoldReasonKind::Rework, "held", Some(head.trim().into()));
+    place_hold(root, &hold).unwrap();
+    crate::gate::review_verdict::record_verdict(
+        root,
+        "PR-1",
+        Some("approved"),
+        Some(head.trim()),
+        None,
+        None,
+        &[],
+        "reviewer",
+    )
+    .unwrap();
+    let real_git = crate::doctor_root::which_binary("git").unwrap();
+    std::os::unix::fs::symlink(real_git, root.join(".git/git")).unwrap();
+    // Move once after pinning, and again between the path and config reads.
+    crate::test_exec::write_executable(
+        &root.join("git"),
+        r#"#!/bin/sh
+real="${0%/*}/.git/git"
+"$real" "$@" || exit $?
+case " $* " in
+    *" cat-file -t "*) "$real" update-ref refs/remotes/origin/main HEAD^ ;;
+    *" diff --name-only "*) "$real" update-ref refs/remotes/origin/main HEAD ;;
+esac
+"#,
+    );
+    let context = aida_core::exec_context::Environment::capture();
+    let path = context.get("PATH").unwrap().to_string_lossy();
+    env.set_key("PATH", format!("{}:{path}", root.display()));
+    let (gates, held) = collect_evidence(root);
+    assert_eq!(gates.unwrap().describe(), "dispatch");
+    let paths = held[0].changed_paths.as_ref().unwrap();
+    assert_eq!(paths, &[".aida/config.toml"]);
+    let moved = std::fs::read_to_string(root.join(".git/refs/remotes/origin/main")).unwrap();
+    assert_eq!(moved, head);
+}
+
 // trace:BUG-2841 | ai:claude
 #[test]
 fn bug_2841_only_the_operators_entry_selects_the_gate_branch() {
