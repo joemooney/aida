@@ -23,7 +23,7 @@ priority: High
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-07T06:04:57.479698256Z
-modified_at: 2026-12-09T09:45:08.077270372Z
+modified_at: 2026-12-09T10:03:07.495393891Z
 req_type: Story
 tags:
 - area:review-workbench
@@ -1853,6 +1853,23 @@ comments:
   modified_at: 2026-12-09T09:45:08.077270372Z
   session_id: 01a25980-eb74-7a63-9dc9-bc461676cc89
   harness_version: 2.1.340 (Claude Code)
+- id: 01a25a41-bd67-7f30-8375-110946edbf2b
+  author: joe
+  content: |-
+    PR #5577 FIX-ROUND LINE-CAP CHECK (before pushing our one fix round):
+
+    All 6 blocking findings from comments[134] and their 6 falsifying tests are implemented and passing locally (with zero corner-cutting on nonblocking FIFO, cwd-relative separation/guard, live PinnedDir ancestry/reserved-dir revalidation, .aida-team-scopes upgrade-collision guard, and main-exact legacy display).
+
+    Because the base PR was already 293 lines (cap 300), adding all 6 fixes (~165 lines prod) plus their 6 falsifying tests (~90 lines tests) brings the total PR diff against main to ~525 changed lines (production alone is ~335 lines before tests). Rather than code-golfing or dropping test coverage to squeeze under 300 — or pushing over the stated 300-line cap without sign-off — asking before pushing:
+
+    - Option 1: Approve raising the total changed-line cap on PR #5577's fix round to <= 550 lines (keeping PR #5577 as one clean fix-round push).
+    - Option 2: Close PR #5577 (branch kept) and split 2b-2a into two <= 300-line PRs on main:
+      - 2b-2a-1: nonblocking single-FD disk SARIF load + cwd-anchored input separation + descriptor-derived LocalCommentPublicationGrant with live scope/ancestry revalidation + hard-link refusal on read/write/append + falsifying tests.
+      - 2b-2a-2: .aida/reviews/.synced-scopes/ disk-path refusal (all routes incl. cwd-relative/fallback) + upgrade collision guard (ordinary report sidecar at reserved/legacy spelling never becomes team-scope display or grant) + main-exact legacy display (duplicate IDs in order, no merge) + active-scope Sync unchanged + falsifying tests.
+
+    Holding push on PR #5577 pending Advisor ruling on Option 1 vs Option 2.
+  created_at: 2026-12-09T10:03:07.495393891Z
+  modified_at: 2026-12-09T10:03:07.495393891Z
 history:
 - id: 01a25048-1017-7182-a4a6-48e7c6eb0216
   author: joe
