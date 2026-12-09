@@ -18,12 +18,12 @@ description: |
 
   ## Limits
   Base main, at most 80 changed lines. Other compiles can still start after the check. The same script is installed on the lane host since 2026-12-08 14:08 with the value 24; until this is on main, nobody reinstalls it there from the repository.
-status: Done
+status: Completed
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-08T21:08:58.186483700Z
-modified_at: 2026-12-09T00:17:42.627077228Z
+modified_at: 2026-12-09T00:58:46.601603210Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:1108835b
@@ -239,6 +239,22 @@ history:
   timestamp: 2026-12-09T00:06:51.375938382Z
   session_id: 01a258103371
   changes: []
+- id: 01a2584f-5fa3-79a3-bb54-73cc60d125c4
+  author: aida-auto-bump
+  timestamp: 2026-12-09T00:58:46.563156493Z
+  session_id: 01a2581f-c207-78b0-bfd6-01e50be1c3d5
+  harness_version: 2.1.340 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: Done
+    new_value: Completed
+processing_record:
+- id: 01a2584f-5fc9-7ba0-9806-9f2815de764e
+  timestamp: 2026-12-09T00:58:46.601598763Z
+  agent: aida
+  commit_sha: 2a36c25408abe6c643996d561e9c5cc0d6c9d59f
+  summary: Round 1 full-sweep review of PR 5531 at d395f2830d735831c3d529ed3940a7afecbcf951 against pinned main 6e1f1c0faf5fd464b3154378ae4a00c184fdd95d and landed tree 4877d6779186dad63fd905e809571bf0bc35ec3b. The one intervening base commit changes only Rust landing-mode tests and changes none of these findings. The PR title and sole commit both claim TASK-4365 completion. The spec is Done. TASK-b6b1278890774ef993d2ebc327862470-2163.ac542b63 — verified by scripts/aida-autobuild.sh:102–105, 212–222, 319–324 and the existing unset-floor promotion fixture at tests/test_lane_autobuild.py:125–131. Unset and explicit 0 normalize to zero and bypass both memory decisions. The explicit-zero regression test gap is deferred. TASK-b6b1278890774ef993d2ebc327862470-2163.ac6f5565 — verified by tests/test_lane_autobuild.py:252–260. A 34 GiB floor and 33 GiB available produce 30 waits, a skip log naming both amounts, exit 0, unchanged HEAD and live SHA, and no build or launcher call. TASK-b6b1278890774ef993d2ebc327862470-2163.aca08ffb — verified by tests/test_lane_autobuild.py:252–275 under the advisor’s 14:35 MST ruling and the 16:50 MST signed-off brief (SHA-256 prefix 847815a065f6). The saved worksheet still says “same commit.” The binding criterion calls for the newest green commit. The fixture holds the floor at 34 and asserts that the newly advanced green commit is promoted as soon as 34 GiB is available. The separate decimal fixture also covers retrying the same target when upstream stays fixed. TASK-b6b1278890774ef993d2ebc327862470-2163.ac35dc28 — verified by scripts/aida-autobuild.sh:97–105 and tests/test_lane_autobuild.py:276–297. Invalid floors exit 1 before fetch or checkout and live changes, with the variable, value and range in the diagnostic. The no-green dry-run fixture confirms validation precedes CI selection. TASK-b6b1278890774ef993d2ebc327862470-2163.ac0cfa73 — verified by the low-memory, retry and invalid-input fixtures in tests/test_lane_autobuild.py:252–297 and the updated setting at docs/environment-variables.md:492. The rollback fixture at tests/test_lane_autobuild.py:299–314 covers the old unchecked-build path and verifies deferral followed by promotion. The one-commit diff is 84 changed lines across the three files, within the signed-off 120-line limit. CI was pending at the reviewed head. The PR reports that the focused autobuild suite passed all 29 tests, the structural suite passed all seven tests, Bash syntax validation passed, and the FAST gate passed all 48 gates. Review used source and existing evidence without local test execution.
+  review_verdict: approved
 filed_at:
   code_sha: 9e15aa8b27e23e6d37a0e0b6f5de1d8be0c763da
   branch: main
@@ -248,18 +264,7 @@ filed_at:
   vendor: claude
   session: 01a25775-4952-7331-a164-4ac1db3718a4
   harness_version: 2.1.339 (Claude Code)
-failure_reason:
-  phase: reviewer
-  phase_index: 3
-  kind: verdict:request-changes
-  detail: |-
-    Round 1 — REQUEST CHANGES for TASK-HOME-2163. Reviewed the complete three-file landed diff from protected main 297174106cedf495760e300e2ebd725a2da2316e to tree 5b26b0f11aedf7face109335d09e0c428adb3e27, which matches the attested head's tree. The merge base is the protected main SHA. The worksheet claims all five criteria.
-    TASK-b6b1278890774ef993d2ebc327862470-2163.ac542b63 — verified by scripts/aida-autobuild.sh:206–208 and the existing unset and new explicit-zero promotion fixtures in tests/test_lane_autobuild.py. Both settings skip the memory branch and follow the original build path.
-    TASK-b6b1278890774ef993d2ebc327862470-2163.ac6f5565 — verified by scripts/aida-autobuild.sh:208–218 and the low-memory assertions at tests/test_lane_autobuild.py:241–249. For a new target and persistently low memory, the exit-0 skip reports both values before any worktree fast-forward or live promotion.
-    TASK-b6b1278890774ef993d2ebc327862470-2163.aca08ffb — unverified. The fixture disables the memory check for the retry. If a newer eligible green commit appears before the next run, the cron selects it instead of the previously skipped commit.
-    TASK-b6b1278890774ef993d2ebc327862470-2163.ac35dc28 — unverified. With an invalid value and an advanced upstream, fetch updates origin/main before validation refuses.
-    TASK-b6b1278890774ef993d2ebc327862470-2163.ac0cfa73 — unverified. The environment-variable entry is present, but the new test misses the enabled recovery path and does not catch the invalid input's early Git mutation.
-    The actual PR title and sole PR commit subject both end in (TASK-HOME-2163). The source spec is Approved. Fast gates and fast compile were pending at review time and no check had failed. The focused command for the new fixture is python3 tests/test_lane_autobuild.py AutobuildTest.test_low_memory_waits_then_skips_and_the_next_run_promotes. Reviewed the fixture source without running local tests under reviewer policy.
-  recovery_hint: address the review findings, move TASK-B6B1278890774EF993D2EBC327862470-2163 back to In Progress, and clear the PR hold only after approval
-  shelved_by: advisor
-  shelved_at: 2026-12-08T21:26:35.759270721Z
+implementation_info:
+  implemented: false
+  completed_at: 2026-12-09T00:58:46.563148907Z
+  completion_sha: 2a36c25408abe6c643996d561e9c5cc0d6c9d59f
