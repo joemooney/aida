@@ -1072,6 +1072,10 @@ pub(crate) fn warn_if_cwd_removed() -> bool {
 /// Uses `git worktree list --porcelain`; the first record is always the
 /// main worktree. Falls back to `start` when git can't be invoked.
 pub(crate) fn main_worktree_root_from(start: &std::path::Path) -> std::path::PathBuf {
+    if let Some(main) = crate::landing_preflight::verified_main(start) {
+        aida_core::seat_clone_detect::note_host_main(&main);
+        return main;
+    }
     // BUG-2169: a contained seat's private clone is its own first `worktree
     // list` record, and git must never run inside it from here (its config
     // and hooks are seat-writable). Resolve it from files instead. A clone
