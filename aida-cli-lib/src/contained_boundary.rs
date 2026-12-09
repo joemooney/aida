@@ -119,6 +119,127 @@ pub(crate) fn path_deny_rules(path: &Path) -> Vec<String> {
         .unwrap_or_default()
 }
 
+/// BUG-2911: the Claude Code configuration under `write_roots` that runs on
+/// the host outside the Bash sandbox, so a contained Claude seat may not write
+/// it: per root `.claude/settings.json`, `.claude/settings.local.json`,
+/// `.claude/hooks` and `.mcp.json`; the real path of each settings file that
+/// is a symlink; and every path word of every hook command in those settings
+/// that lies (as written or resolved) under a write root, plus its real path.
+/// Errors (the launch is refused) when a settings file exists but cannot be
+/// read or parsed, or a hook command cannot be split into words with no shell
+/// expansion left: the deny list never silently misses a hook. Accepted cost:
+/// in AIDA a contained Claude seat cannot edit `aida-core/templates/settings.json`
+/// or `aida-core/templates/hooks/`; such changes go through a non-contained
+/// lane or the operator.
+// trace:BUG-2911 | ai:claude
+pub(crate) fn claude_config_deny_paths(write_roots: &[PathBuf]) -> anyhow::Result<Vec<PathBuf>> {
+    use anyhow::Context as _;
+    let canonical_roots: Vec<PathBuf> = write_roots
+        .iter()
+        .map(|r| std::fs::canonicalize(r).unwrap_or_else(|_| r.clone()))
+        .collect();
+    let under_root = |p: &Path| {
+        write_roots
+            .iter()
+            .chain(&canonical_roots)
+            .any(|r| p.starts_with(r))
+    };
+    let mut denied: Vec<PathBuf> = Vec::new();
+    let mut push = |p: PathBuf| {
+        if !denied.contains(&p) {
+            denied.push(p);
+        }
+    };
+    for root in write_roots {
+        let dir = root.join(".claude");
+        let settings = [dir.join("settings.json"), dir.join("settings.local.json")];
+        let fixed = [dir.join("hooks"), root.join(".mcp.json")];
+        settings.iter().cloned().chain(fixed).for_each(&mut push);
+        for file in &settings {
+            let refuse =
+                |what: &str| format!("contained launch refused: {what} {}", file.display());
+            match std::fs::symlink_metadata(file) {
+                Err(e) if e.kind() == std::io::ErrorKind::NotFound => continue,
+                Err(e) => return Err(e).with_context(|| refuse("cannot read")),
+                Ok(meta) if meta.file_type().is_symlink() => {
+                    push(std::fs::canonicalize(file).with_context(|| refuse("cannot resolve"))?)
+                }
+                Ok(_) => {}
+            }
+            let text = std::fs::read_to_string(file).with_context(|| refuse("cannot read"))?;
+            let json: serde_json::Value =
+                serde_json::from_str(&text).with_context(|| refuse("cannot parse"))?;
+            for command in hook_commands(&json) {
+                let words = command
+                    .and_then(|c| hook_command_words(c, root))
+                    .with_context(|| refuse("cannot determine a hook program in"))?;
+                for word in words {
+                    let path = root.join(word);
+                    let real = std::fs::canonicalize(&path).unwrap_or_else(|_| path.clone());
+                    if under_root(&path) || under_root(&real) {
+                        push(path);
+                        push(real);
+                    }
+                }
+            }
+        }
+    }
+    Ok(denied)
+}
+
+/// Every hook `command` in a settings document (`hooks.<event>[].hooks[]`);
+/// `None` for a hook whose `command` is present but not a string.
+// trace:BUG-2911 | ai:claude
+fn hook_commands(settings: &serde_json::Value) -> Vec<Option<&str>> {
+    let events = settings["hooks"]
+        .as_object()
+        .into_iter()
+        .flat_map(|m| m.values());
+    events
+        .filter_map(serde_json::Value::as_array)
+        .flatten()
+        .filter_map(|entry| entry["hooks"].as_array())
+        .flatten()
+        .filter_map(|hook| hook.get("command").map(serde_json::Value::as_str))
+        .collect()
+}
+
+/// The path words of a hook command after substituting `$CLAUDE_PROJECT_DIR`
+/// with `root`, split as the shell would on quotes, whitespace and the
+/// operators `;|&<>()`. A word without `/` is a program on PATH, not a path.
+/// `None` when the command is empty or still holds a quote, `$` or backquote.
+// trace:BUG-2911 | ai:claude
+fn hook_command_words(command: &str, root: &Path) -> Option<Vec<String>> {
+    // The root goes in as one placeholder after splitting, so a space or
+    // quote in it never splits or ends a word. `\u{1}` in a command: `None`.
+    let root = root.to_str()?;
+    let (mut words, mut word, mut quote) = (Vec::new(), String::new(), None);
+    if command.contains('\u{1}') {
+        return None;
+    }
+    let command = command
+        .replace("${CLAUDE_PROJECT_DIR}", "\u{1}")
+        .replace("$CLAUDE_PROJECT_DIR", "\u{1}");
+    for ch in command.chars() {
+        match (quote, ch) {
+            (_, '$' | '`') => return None,
+            (Some(q), c) if c == q => quote = None,
+            (None, '"' | '\'') => quote = Some(ch),
+            (None, c) if c.is_whitespace() || ";|&<>()".contains(c) => {
+                words.push(std::mem::take(&mut word))
+            }
+            (_, '\u{1}') => word.push_str(root),
+            (_, c) => word.push(c),
+        }
+    }
+    words.push(word);
+    let first = words.iter().find(|w| !w.is_empty());
+    if quote.is_some() || first.is_none() {
+        return None;
+    }
+    Some(words.into_iter().filter(|w| w.contains('/')).collect())
+}
+
 /// BUG-1929: the main checkout's AIDA store and cache, which a contained
 /// session's `aida` binary (run through sandboxed Bash) must write to claim a
 /// spec, comment, or finish a queue item. Per the operator ruling the set is
@@ -935,6 +1056,11 @@ mod baseline_tests;
 #[cfg(test)]
 #[path = "tests/task_1952_contained_launch_tests.rs"]
 mod task_1952_launch_tests;
+
+// trace:BUG-2911 | ai:claude
+#[cfg(test)]
+#[path = "tests/bug_2911_claude_config_deny_tests.rs"]
+mod bug_2911_claude_config_deny_tests;
 
 // trace:BUG-2418 TASK-2772 | ai:claude
 #[cfg(test)]
