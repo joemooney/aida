@@ -803,10 +803,9 @@ pub(crate) fn sync_review_ref_with_hooks(
             let tip_oid = if remote_oid.is_none() && local_oid.is_none() && merged.is_empty() {
                 String::new()
             } else if remote_tree.as_deref() == Some(merged_tree.as_str())
-                && (dyn_files.is_empty()
-                    || local_oid
-                        .as_deref()
-                        .is_none_or(|l| remote_oid.as_deref().is_some_and(|r| is_anc(l, r))))
+                && local_oid
+                    .as_deref()
+                    .is_none_or(|l| remote_oid.as_deref().is_some_and(|r| is_anc(l, r)))
             {
                 remote_oid.clone().unwrap_or_default()
             } else if remote_oid.is_none() && local_tree.as_deref() == Some(merged_tree.as_str()) {
@@ -1224,81 +1223,88 @@ fn read_scope_line_comments_with_stats(
     std::thread::spawn(move || {
         let _ = sin.map(|mut w| write_pipe_bytes(&mut w, inp.as_bytes()));
     });
-    let (tx, rx) = std::sync::mpsc::sync_channel(1);
+    enum ReadMsg {
+        Batch(Vec<LineComment>, usize, u64),
+        Missing,
+        Abort,
+    }
+    let (tx, rx) = std::sync::mpsc::channel();
     std::thread::spawn(move || {
-        let (mut map, mut bad, mut used, mut rd, mut r_cut, mut r_om) = (
-            BTreeMap::new(),
-            BTreeSet::new(),
-            0u64,
-            0usize,
-            false,
-            0usize,
-        );
+        let (mut r_used, mut r_rd) = (0u64, 0usize);
         if let Some(out) = sout {
             let (mut rdr, mut hdr) = (BufReader::new(out), String::new());
-            while rd < expected {
+            while r_rd < expected {
                 hdr.clear();
                 if rdr.read_line(&mut hdr).unwrap_or(0) == 0 {
-                    r_cut = true;
-                    break;
+                    let _ = tx.send(ReadMsg::Abort);
+                    return;
                 }
                 let mut p = hdr.split_whitespace();
                 let (_, kind, sz_s) = (p.next(), p.next(), p.next());
                 let Ok(sz) = sz_s.unwrap_or("").parse::<u64>() else {
-                    (r_cut, r_om, rd) = (true, r_om + 1, rd + 1);
+                    r_rd += 1;
+                    let _ = tx.send(ReadMsg::Missing);
                     continue;
                 };
-                if kind != Some("blob") || used.saturating_add(sz) > rlc::MAX_LINE_COMMENTS_BYTES {
-                    r_cut = true;
-                    break;
+                if kind != Some("blob") || r_used.saturating_add(sz) > rlc::MAX_LINE_COMMENTS_BYTES
+                {
+                    let _ = tx.send(ReadMsg::Abort);
+                    return;
                 }
                 let (mut buf, mut nl) = (vec![0u8; sz as usize], [0u8; 1]);
                 if rdr.read_exact(&mut buf).is_err()
                     || rdr.read_exact(&mut nl).is_err()
                     || nl[0] != b'\n'
                 {
-                    r_cut = true;
-                    break;
+                    let _ = tx.send(ReadMsg::Abort);
+                    return;
                 }
-                used += sz;
-                rd += 1;
+                r_used += sz;
+                r_rd += 1;
                 let parsed = rlc::parse_line_comments_bytes(&buf);
-                r_om += parsed.omitted;
-                for c in parsed.comments {
+                let _ = tx.send(ReadMsg::Batch(parsed.comments, parsed.omitted, sz));
+            }
+        }
+    });
+    let (mut map, mut bad, mut used, mut rd) = (BTreeMap::new(), BTreeSet::new(), 0u64, 0usize);
+    let mut kill_child = false;
+    loop {
+        let rem = dl.saturating_duration_since(std::time::Instant::now());
+        match rx.recv_timeout(rem) {
+            Ok(ReadMsg::Batch(cs, p_om, sz)) => {
+                (used, rd, om) = (used + sz, rd + 1, om + p_om);
+                for c in cs {
                     rlc::fold_synced_comment(&mut map, &mut bad, c, false);
                 }
             }
-        }
-        let _ = tx.send((map, bad, used, rd, r_cut, r_om));
-    });
-    let (mut map, mut bad, mut used, mut rd) = (BTreeMap::new(), BTreeSet::new(), 0u64, 0usize);
-    let rem = dl.saturating_duration_since(std::time::Instant::now());
-    match rx.recv_timeout(rem) {
-        Ok((m, b, u, r, c, o)) => {
-            (map, bad, used, rd) = (m, b, u, r);
-            (cut, om) = (cut || c, om + o);
-            if c {
-                let _ = (child.kill(), child.wait());
-            } else {
-                let ok = loop {
-                    match child.try_wait() {
-                        Ok(Some(st)) => break st.success(),
-                        Ok(None) if std::time::Instant::now() < dl => {
-                            std::thread::sleep(Duration::from_millis(5));
-                        }
-                        _ => {
-                            let _ = (child.kill(), child.wait());
-                            break false;
-                        }
-                    }
-                };
-                cut |= !ok;
+            Ok(ReadMsg::Missing) => (cut, om, rd) = (true, om + 1, rd + 1),
+            Ok(ReadMsg::Abort) => {
+                (cut, kill_child) = (true, true);
+                break;
+            }
+            Err(std::sync::mpsc::RecvTimeoutError::Disconnected) => break,
+            Err(std::sync::mpsc::RecvTimeoutError::Timeout) => {
+                (cut, kill_child) = (true, true);
+                break;
             }
         }
-        Err(_) => {
-            cut = true;
-            let _ = (child.kill(), child.wait());
-        }
+    }
+    if kill_child {
+        let _ = (child.kill(), child.wait());
+    } else {
+        let ok = loop {
+            match child.try_wait() {
+                Ok(Some(st)) => break st.success(),
+                Ok(None) if std::time::Instant::now() < dl => {
+                    std::thread::sleep(Duration::from_millis(5));
+                }
+                _ => {
+                    let _ = (child.kill(), child.wait());
+                    break false;
+                }
+            }
+        };
+        cut |= !ok;
     }
     if rd < expected {
         cut = true;
@@ -3578,24 +3584,40 @@ mod tests {
             || bail!("no rng"),
         );
         assert!(ferr.is_empty() && werr.is_some());
-        // 3. Equal files in diverged refs reuse remote commit when there is no line-comment batch.
+        // 3. Equal trees with local-only commits keep both histories on push-only sync (no batch).
         let ef: BTreeMap<String, Vec<u8>> = BTreeMap::new();
-        let same_t = build_tree_from_blob_map(
+        let o2 = hash_blob_object(&a, b"{\"changed\":true}\n").unwrap();
+        let t1 = build_tree_from_blob_map(
             &a,
             &BTreeMap::from([("reviews/pr-9/feedback/s.jsonl".into(), o1)]),
         )
         .unwrap();
-        let c_rem = create_commit_object(&a, &same_t, &[], "rem-div").unwrap();
-        let c_loc = create_commit_object(&a, &same_t, &[], "loc-div").unwrap();
+        let t2 = build_tree_from_blob_map(
+            &a,
+            &BTreeMap::from([("reviews/pr-9/feedback/s.jsonl".into(), o2)]),
+        )
+        .unwrap();
+        let c_rem = create_commit_object(&a, &t1, &[], "rem-base").unwrap();
+        let c_mid = create_commit_object(&a, &t2, &[&c_rem], "loc-change").unwrap();
+        let c_back = create_commit_object(&a, &t1, &[&c_mid], "loc-revert").unwrap();
         let r_div = "refs/aida/review-div";
         run_git_test(&a, &["push", "-q", "origin", &format!("{c_rem}:{r_div}")]);
-        run_git_test(&a, &["update-ref", r_div, &c_loc]);
+        run_git_test(&a, &["update-ref", r_div, &c_back]);
         let rd = sync_review_ref(&a, "origin", r_div, false, true, &ef, "div").unwrap();
-        assert!(rd.pushed && git_resolve_ref_oid(&bare, r_div).as_deref() == Some(&c_rem));
-        assert_eq!(
-            git_resolve_ref_oid(&a, r_div).as_deref(),
-            Some(c_rem.as_str())
-        );
+        let reaches = |d: &Path, anc: &str| {
+            git_run(
+                d,
+                &[
+                    OsStr::new("merge-base"),
+                    OsStr::new("--is-ancestor"),
+                    OsStr::new(anc),
+                    OsStr::new(r_div),
+                ],
+            )
+            .is_ok()
+        };
+        assert!(rd.pushed && reaches(&a, &c_mid) && reaches(&a, &c_back));
+        assert!(reaches(&bare, &c_mid) && reaches(&bare, &c_back));
         // 4. Concurrent local ref delete during empty sync retries and exits cleanly (clears last_err).
         let r_del = "refs/aida/review-del";
         let et = build_tree_from_blob_map(&a, &BTreeMap::new()).unwrap();
@@ -3634,11 +3656,15 @@ mod tests {
             .find(|p| p.is_file())
             .unwrap();
         let wrap = bin.join("git");
-        let sh = "#!/bin/sh\ncase \" $* \" in *\" cat-file --batch \"*)\n  case \"$AIDA_TEST_GIT_MODE\" in\n    hang) (sleep 2) & sleep 2; exit 0 ;;\n    no_nl) read -r o; printf '%s blob %d\\n%s' \"$o\" \"${#AIDA_TEST_PAYLOAD}\" \"$AIDA_TEST_PAYLOAD\"; exit 0 ;;\n    bad_rc) read -r o; printf '%s blob %d\\n%s\\n' \"$o\" \"${#AIDA_TEST_PAYLOAD}\" \"$AIDA_TEST_PAYLOAD\"; exit 1 ;;\n  esac ;;\nesac\nexec \"$AIDA_REAL_GIT\" \"$@\"\n";
+        let sh = "#!/bin/sh\ncase \" $* \" in *\" cat-file --batch \"*)\n  case \"$AIDA_TEST_GIT_MODE\" in\n    hang) (sleep 2) & sleep 2; exit 0 ;;\n    partial_hang) read -r o; printf '%s blob %d\\n%s\\n' \"$o\" \"${#AIDA_TEST_PAYLOAD}\" \"$AIDA_TEST_PAYLOAD\"; (sleep 2) & sleep 2; exit 0 ;;\n    no_nl) read -r o; printf '%s blob %d\\n%s' \"$o\" \"${#AIDA_TEST_PAYLOAD}\" \"$AIDA_TEST_PAYLOAD\"; exit 0 ;;\n    bad_rc) read -r o; printf '%s blob %d\\n%s\\n' \"$o\" \"${#AIDA_TEST_PAYLOAD}\" \"$AIDA_TEST_PAYLOAD\"; exit 1 ;;\n  esac ;;\nesac\nexec \"$AIDA_REAL_GIT\" \"$@\"\n";
         std::fs::write(&wrap, sh).unwrap();
         std::fs::set_permissions(&wrap, std::fs::Permissions::from_mode(0o755)).unwrap();
         let payload = r#"{"id":"lc-p","path":"a.rs","side":"new","line":1,"author":"A","timestamp":"2026-12-08T00:00:00Z","body":"hi"}"#.to_string() + "\n";
         let fb = BTreeMap::from([("reviews/pr-9/line-comments/1.jsonl".into(), "a".repeat(40))]);
+        let fb2 = BTreeMap::from([
+            ("reviews/pr-9/line-comments/1.jsonl".into(), "a".repeat(40)),
+            ("reviews/pr-9/line-comments/2.jsonl".into(), "b".repeat(40)),
+        ]);
         std::env::set_var("AIDA_REAL_GIT", &real_git);
         std::env::set_var("AIDA_TEST_PAYLOAD", &payload);
         std::env::set_var("PATH", format!("{}:{old_path}", bin.display()));
@@ -3647,6 +3673,23 @@ mod tests {
         let t0 = std::time::Instant::now();
         let rh = read_scope_line_comments_from_blobs(&a, "pr-9", &fb);
         assert!(rh.incomplete && t0.elapsed() < Duration::from_millis(1200));
+        SYNCED_LC_TIMEOUT_MS.with(|c| c.set(300));
+        std::env::set_var("AIDA_TEST_GIT_MODE", "partial_hang");
+        let t1 = std::time::Instant::now();
+        let rp = read_scope_line_comments_from_blobs(&a, "pr-9", &fb2);
+        assert!(
+            rp.incomplete
+                && rp.omitted == 1
+                && rp.comments.len() == 1
+                && rp.comments[0].id == "lc-p"
+                && t1.elapsed() < Duration::from_millis(1200)
+        );
+        let lc_new: LineComment = serde_json::from_str(payload.trim()).unwrap();
+        assert!(
+            build_unpublished_line_comments_batch(&a, "pr-9", "A", &[lc_new], &fb2, |_| true)
+                .0
+                .is_empty()
+        );
         SYNCED_LC_TIMEOUT_MS.with(|c| c.set(5000));
         for mode in ["no_nl", "bad_rc"] {
             std::env::set_var("AIDA_TEST_GIT_MODE", mode);
