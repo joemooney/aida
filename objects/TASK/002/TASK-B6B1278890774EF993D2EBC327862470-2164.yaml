@@ -18,7 +18,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-08T22:25:50.366855860Z
-modified_at: 2026-12-09T19:46:26.147957692Z
+modified_at: 2026-12-09T19:55:49.374286641Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:009d501e
@@ -1419,6 +1419,13 @@ comments:
   created_at: 2026-12-09T19:46:26.147953685Z
   modified_at: 2026-12-09T19:46:26.147953685Z
   session_id: 01a25c53f3d7
+- id: 01a25c60-60c3-7141-a37e-c87689a9bfbe
+  author: joe
+  content: 'ADVISOR RULING 2026-12-09 12:58 MST (advisor aida-1b) on the final-round review of #5603 at eca72dd3 (ledger seq 9). The single blocker is ruled NOT blocking under Joe''s 12-06 rule and deferred to TASK-4367 S1b. Its failure needs GIT_DIR set to the project''s .git AND an unconfigured, independent checkout at .aida-store (no objects/). The new preflight then refuses a dry-run (exit 78) that main previews. That fails CLOSED: no work is lost, there is no security effect, and it happens only with a Git selector set, which is the environment this PR exists to refuse. Follow-up for S1b: restrict the preflight to Git roots the selected mode actually uses (skip .aida-store when the mode never refreshes the store). Landing machinery, so no advisor approval: ONE more independent review at eca72dd3 rules with this deferral. If it blocks on anything else, the PR closes with its branch kept.'
+  created_at: 2026-12-09T19:55:49.374286641Z
+  modified_at: 2026-12-09T19:55:49.374286641Z
+  session_id: 01a25c18-dfc5-72c2-a68e-5258a3d6c8ae
+  harness_version: 2.1.340 (Claude Code)
 history:
 - id: 01a257c4-6ec5-7b90-8a96-22e598ea5e80
   author: joe
