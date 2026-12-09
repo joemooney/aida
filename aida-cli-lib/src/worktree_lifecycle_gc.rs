@@ -156,15 +156,33 @@ fn bytes_until(path: &Path, deadline: Instant) -> Result<u64> {
     let entries = match std::fs::read_dir(path) {
         Ok(entries) => entries,
         // An overlay's kernel scratch directory (`work/work`) is mode 000 and
-        // empty at rest; count the directory itself and go on.
+        // empty at rest; count the directory itself and go on. Any other
+        // unreadable directory leaves the size incomplete.
         // trace:BUG-2587 | ai:claude
-        Err(error) if error.kind() == std::io::ErrorKind::PermissionDenied => return Ok(meta.len()),
+        // trace:TASK-3793 | ai:claude
+        Err(error)
+            if error.kind() == std::io::ErrorKind::PermissionDenied
+                && overlay_scratch(path, &meta) =>
+        {
+            return Ok(meta.len())
+        }
         Err(error) => return Err(error.into()),
     };
     for entry in entries {
         total = total.saturating_add(bytes_until(&entry?.path(), deadline)?);
     }
     Ok(total)
+}
+
+/// An overlay's `work/work`: mode 000, with no subdirectory.
+// trace:TASK-3793 | ai:claude
+fn overlay_scratch(path: &Path, meta: &std::fs::Metadata) -> bool {
+    use std::os::unix::fs::MetadataExt;
+    let work = Some(std::ffi::OsStr::new("work"));
+    path.file_name() == work
+        && path.parent().and_then(Path::file_name) == work
+        && meta.mode() & 0o7777 == 0
+        && meta.nlink() == 2
 }
 
 // Runtime noise is shared with seat probes; tracked changes always retain work.
@@ -2719,6 +2737,22 @@ mod tests {
         let (none, deferred) = orphan_targets(&main, Some(Instant::now()), Duration::ZERO);
         assert!(none.is_empty());
         assert_eq!(deferred, 5);
+
+        // Any other unreadable directory leaves the size incomplete; the
+        // overlay's scratch directory still does not.
+        // trace:TASK-3793 | ai:claude
+        // SAFETY: geteuid has no preconditions.
+        if unsafe { libc::geteuid() } != 0 {
+            let locked = targets.join("vanished/agent/locked");
+            std::fs::create_dir_all(&locked).unwrap();
+            std::fs::write(locked.join("lib"), [0u8; 700]).unwrap();
+            std::fs::set_permissions(&locked, std::fs::Permissions::from_mode(0)).unwrap();
+            let (sized, _) = orphan_targets(&main, None, Duration::ZERO);
+            std::fs::set_permissions(&locked, std::fs::Permissions::from_mode(0o755)).unwrap();
+            std::fs::remove_dir_all(&locked).unwrap();
+            let complete: Vec<bool> = sized.iter().map(|row| row.bytes_complete).collect();
+            assert_eq!(complete, vec![true, false]);
+        }
 
         // A session that starts after the scan keeps its overlay.
         let reborn = lease(&main, "gone", &tree);
