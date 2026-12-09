@@ -940,12 +940,23 @@ fn intents(dir: &Path, now: DateTime<Utc>) -> Result<Vec<Intent>> {
         // An intent its requester's bounded cleanup removed mid-scan is gone.
         let body =
             match aida_core::seat_clone_detect::read_regular_file_result_with_limit(&path, 16384) {
+                Ok(body) => Some(body),
                 Err(error) if error.kind() == std::io::ErrorKind::NotFound => continue,
-                body => body.with_context(|| {
-                    format!("admission intent {} is unreadable", path.display())
-                })?,
+                // trace:TASK-3828 | ai:codex
+                Err(error)
+                    if error
+                        .get_ref()
+                        .is_some_and(|e| e.is::<std::str::Utf8Error>()) =>
+                {
+                    None
+                }
+                Err(error) => {
+                    return Err(error).with_context(|| {
+                        format!("admission intent {} is unreadable", path.display())
+                    });
+                }
             };
-        let Some(row) = parse_intent(&body) else {
+        let Some(row) = body.as_deref().and_then(parse_intent) else {
             let aged = std::fs::metadata(&path)
                 .and_then(|meta| meta.modified())
                 .is_ok_and(|at| at.elapsed().is_ok_and(|age| age >= UNPARSABLE_INTENT_GRACE));
@@ -1131,11 +1142,34 @@ fn gave_up(error: anyhow::Error, deadline: Deadline) -> anyhow::Error {
     .into()
 }
 
+// trace:TASK-3828 | ai:codex
+#[derive(Debug, PartialEq, Eq)]
+pub(crate) enum YieldReason {
+    Pause(String),
+    Failure(String),
+}
+
+impl std::ops::Deref for YieldReason {
+    type Target = str;
+
+    fn deref(&self) -> &str {
+        match self {
+            Self::Pause(reason) | Self::Failure(reason) => reason,
+        }
+    }
+}
+
+impl std::fmt::Display for YieldReason {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str(self)
+    }
+}
+
 /// Why a loop controller holding (or about to take) a shared claim for
 /// `purpose` must give it up at its next tick boundary: an active drain, or
 /// a waiting requester it defers to. Unreadable evidence is a reason too.
 // trace:BUG-2703 | ai:claude
-pub(crate) fn yield_reason(root: &Path, purpose: &str) -> Option<String> {
+pub(crate) fn yield_reason(root: &Path, purpose: &str) -> Option<YieldReason> {
     let inner = || -> Result<Option<String>> {
         if let Some(drain) = crate::admission_drain::active(root)? {
             return Ok(Some(drain.to_string()));
@@ -1162,8 +1196,10 @@ pub(crate) fn yield_reason(root: &Path, purpose: &str) -> Option<String> {
             .map(|waiter| waiter.describe()))
     };
     match inner() {
-        Ok(reason) => reason,
-        Err(error) => Some(format!("admission evidence unreadable: {error:#}")),
+        Ok(reason) => reason.map(YieldReason::Pause),
+        Err(error) => Some(YieldReason::Failure(format!(
+            "admission evidence unreadable: {error:#}"
+        ))),
     }
 }
 
@@ -1199,6 +1235,15 @@ pub(crate) fn holders(root: &Path) -> Result<Vec<HolderView>> {
             match aida_core::seat_clone_detect::read_regular_file_result_with_limit(&path, 16384) {
                 Ok(body) => body,
                 Err(error) if error.kind() == std::io::ErrorKind::NotFound => continue,
+                // trace:TASK-3828 | ai:codex
+                Err(error)
+                    if ext == INTENT_EXTENSION
+                        && error
+                            .get_ref()
+                            .is_some_and(|e| e.is::<std::str::Utf8Error>()) =>
+                {
+                    continue;
+                }
                 Err(error) => return Err(error.into()),
             };
         if ext == "json" {
@@ -1599,7 +1644,13 @@ mod tests {
         forever.registered_at = Utc::now();
         forever.expires_at = Utc::now() + chrono::Duration::days(30);
         let forever = serde_json::to_vec(&forever).unwrap();
-        let bodies: [&[u8]; 4] = [b"", b"{broken", &forever[..forever.len() / 2], &forever];
+        let bodies: [&[u8]; 5] = [
+            b"",
+            b"{broken",
+            &forever[..forever.len() / 2],
+            &forever,
+            b"\xff",
+        ];
         for body in bodies {
             std::fs::write(&guard.0, body).unwrap();
             assert_eq!(yield_reason(root, "legacy auto-train"), None);
@@ -1621,11 +1672,35 @@ mod tests {
                     std::time::SystemTime::now() - UNPARSABLE_INTENT_GRACE - Duration::from_secs(1),
                 )
                 .unwrap();
+            assert!(holders(root).unwrap().is_empty());
+            assert!(guard.0.exists(), "status leaves aged intents in place");
             assert_eq!(yield_reason(root, "legacy auto-train"), None);
             assert!(!guard.0.exists(), "an aged unparsable intent is removed");
         }
         drop(guard);
         assert!(acquire(root, "legacy auto-train", true).is_ok());
+    }
+
+    #[test]
+    fn task_3828_unsafe_intents_and_non_utf8_receipts_still_refuse() {
+        let temp = tempfile::tempdir().unwrap();
+        let root = temp.path();
+        let dir = directory(root);
+        std::fs::create_dir_all(&dir).unwrap();
+        let body = dir.join("body");
+        let intent = dir.join("broken.intent");
+        std::fs::write(&body, b"\xff").unwrap();
+        std::os::unix::fs::symlink(&body, &intent).unwrap();
+        assert!(intents(&dir, Utc::now()).is_err());
+        assert!(holders(root).is_err());
+        std::fs::remove_file(&intent).unwrap();
+        std::fs::write(&intent, vec![0xff; 16385]).unwrap();
+        assert!(intents(&dir, Utc::now()).is_err());
+        assert!(holders(root).is_err());
+        std::fs::remove_file(&intent).unwrap();
+        std::fs::write(dir.join("broken.json"), b"\xff").unwrap();
+        assert!(receipts(&dir).is_err());
+        assert!(holders(root).is_err());
     }
 
     /// Review round 3, finding 2: an intent is written by rename, never in
