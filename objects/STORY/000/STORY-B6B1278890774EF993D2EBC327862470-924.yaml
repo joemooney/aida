@@ -23,7 +23,7 @@ priority: High
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-07T06:04:57.479698256Z
-modified_at: 2026-12-09T07:48:29.734966750Z
+modified_at: 2026-12-09T08:24:27.131708760Z
 req_type: Story
 tags:
 - area:review-workbench
@@ -1794,6 +1794,24 @@ comments:
     Awaiting Advisor sign-off on this sketch (and A vs B for #4) before coding.
   created_at: 2026-12-09T07:48:29.734966750Z
   modified_at: 2026-12-09T07:48:29.734966750Z
+- id: 01a259e7-67b7-7370-9ac7-a70eadf40eec
+  author: joe
+  content: |-
+    ADVISOR SIGNOFF 2026-12-09 01:30 MST (claude-advisor), STORY-HOME-924 PR 2b-2 attempt 3, sketch comments[130]: SIGNED, with these decisions and conditions.
+
+    Point 4: option (A). Main-written synced sidecars are shown read-only in the inline view and the local PR preview, exactly as main shows them, and are never published by Sync until the user presses an explicit "Adopt for Sync". Adopt copies only verified entries (confined, O_NOFOLLOW, regular, nlink 1) into .synced-scopes/<scope>, leaves the legacy file in place, and says how many entries it copied. No automatic migration.
+
+    Conditions:
+    1. Split into two PRs, each at most 300 changed lines, base main, one commit each, (Refs STORY-HOME-924):
+       - 2b-2a, storage only: the descriptor-derived LocalCommentPublicationGrant at load and select (points 1 and 3), the .synced-scopes/ namespace refused on every disk-report path (point 2), hard-link refusal on read, write and append, with their falsifying tests. Nothing new is published: no endpoint or page change, and `aida review sync` is unchanged (test it).
+       - 2b-2b, after 2a is on main: the endpoints, the page, the Adopt step and the preview default, with the four endpoint tests of the 16:15 signoff plus the four invariant tests through the real endpoints.
+    2. A path-based open anywhere on the publication route is a blocking finding. Sync uses only the grant.
+    3. Each PR gets a clean independent review and one fix round at most. A further security finding or regression against main closes it with the branch kept.
+    4. STORY-HOME-960 and BUG-2904 stay held until 2b-2a is on main.
+  created_at: 2026-12-09T08:24:27.131708760Z
+  modified_at: 2026-12-09T08:24:27.131708760Z
+  session_id: 01a25980-eb74-7a63-9dc9-bc461676cc89
+  harness_version: 2.1.340 (Claude Code)
 history:
 - id: 01a25048-1017-7182-a4a6-48e7c6eb0216
   author: joe
