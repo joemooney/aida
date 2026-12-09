@@ -1618,9 +1618,7 @@ fn doctor_check_store_free_light(category: &str, json: bool, fail_on_findings: b
     // trace:TASK-2347 | ai:codex — scheduled JSON errors otherwise suppress
     // stderr, but CronJobFailed routes only its final line. This summary is
     // built solely from the bounded counts/ages reader, never mailbox text.
-    if failing && category == crate::codex_mail_health::CATEGORY {
-        eprintln!("Codex mail health: {}", report.findings[0].summary);
-    }
+    let mail_health_failed = failing && category == crate::codex_mail_health::CATEGORY;
     // trace:STORY-2849 | ai:codex — failure routes carry stderr's final line.
     if failing && category == crate::landing_health::CATEGORY {
         let evidence = report
@@ -1643,6 +1641,9 @@ fn doctor_check_store_free_light(category: &str, json: bool, fail_on_findings: b
     });
     if category == crate::codex_mail_health::CATEGORY {
         mail_wake::append_warnings(&mut report);
+    }
+    if mail_health_failed {
+        eprintln!("Codex mail health: {}", report.findings[0].summary);
     }
     emit_doctor_report(report, reason, doctor_render_mode(json), false, |_| {})
 }

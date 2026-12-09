@@ -1023,7 +1023,7 @@ fn systemctl_capture(
     systemctl_capture_command(std::process::Command::new("systemctl"), args, heartbeat)
 }
 
-fn systemctl_capture_command(
+pub(crate) fn systemctl_capture_command(
     mut command: std::process::Command,
     args: &[&str],
     mut heartbeat: Option<&mut dyn FnMut() -> bool>,
@@ -1400,21 +1400,23 @@ pub(crate) fn service(
 /// Refresh all enabled project watchers, including projects other than this cwd.
 // trace:BUG-2424 | ai:codex
 pub(crate) fn restart_enabled_services(out: &mut dyn std::io::Write) -> Result<()> {
-    restart_enabled_services_with(out, mail_wake_systemctl())
+    let mut run = mail_wake_systemctl();
+    restart_enabled_services_with(out, |args| run(args, None))
 }
 
 // trace:BUG-2909 | ai:codex
-pub(crate) fn mail_wake_systemctl() -> impl FnMut(&[&str]) -> Result<SystemctlRun> {
+pub(crate) fn mail_wake_systemctl(
+) -> impl FnMut(&[&str], Option<&mut dyn FnMut() -> bool>) -> Result<SystemctlRun> {
     use std::os::unix::fs::{FileTypeExt, MetadataExt};
 
     let env = aida_core::exec_context::Environment::capture();
     let uid = unsafe { libc::getuid() };
-    move |args| {
+    move |args, heartbeat| {
         let command = mail_wake_systemctl_command(&env, uid, |bus| {
             std::fs::symlink_metadata(bus)
                 .is_ok_and(|meta| meta.file_type().is_socket() && meta.uid() == uid)
         });
-        systemctl_capture_command(command, args, None)
+        systemctl_capture_command(command, args, heartbeat)
     }
 }
 

@@ -4,28 +4,49 @@ use crate::mailbox_wake_run::{
     enabled_mail_wake_units, mail_wake_restart_command, mail_wake_systemctl, SystemctlRun,
 };
 use std::path::{Path, PathBuf};
+use std::time::{Duration, Instant};
 
 // Add after heal and exit-status evaluation, including in scheduled checks.
 pub(super) fn append_warnings(report: &mut super::DoctorReport) {
+    append_warnings_with(
+        report,
+        Instant::now() + Duration::from_secs(19),
+        mail_wake_systemctl(),
+        &mut std::io::stderr(),
+    );
+}
+
+fn append_warnings_with(
+    report: &mut super::DoctorReport,
+    deadline: Instant,
+    mut run: impl FnMut(&[&str], Option<&mut dyn FnMut() -> bool>) -> anyhow::Result<SystemctlRun>,
+    notes: &mut dyn std::io::Write,
+) {
     let live = crate::home_dir().and_then(|home| home.join(".local/bin/aida").canonicalize().ok());
     report.findings.extend(replaced_programs_with(
         live.as_deref(),
-        mail_wake_systemctl(),
+        |args| run(args, Some(&mut || Instant::now() < deadline)),
         |pid| std::fs::read_link(format!("/proc/{pid}/exe")).ok(),
+        deadline,
     ));
     report.total = report.findings.len();
+    if Instant::now() >= deadline {
+        let _ = writeln!(notes, "Mail-wake check was incomplete (time limit).");
+    }
 }
 
 fn replaced_programs_with(
     live: Option<&Path>,
     mut run: impl FnMut(&[&str]) -> anyhow::Result<SystemctlRun>,
     mut read_exe: impl FnMut(u32) -> Option<PathBuf>,
+    deadline: Instant,
 ) -> Vec<DoctorFinding> {
     let Ok(units) = enabled_mail_wake_units(&mut run) else {
         return Vec::new();
     };
     units
         .into_iter()
+        .take_while(|_| Instant::now() < deadline)
         .filter_map(|unit| {
             let active = run(&["is-active", &unit]).ok()?;
             if !active.success || active.stdout.trim() != "active" {
@@ -52,6 +73,40 @@ fn replaced_programs_with(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    #[cfg(unix)]
+    fn bug_2909_s2a_r2_scheduled_doctor_bounds_hanging_systemctl() {
+        for listing_hangs in [true, false] {
+            let mut report = super::super::DoctorReport::default();
+            let base = serde_json::to_value(&report).unwrap();
+            let mut notes = Vec::new();
+            let mut calls = Vec::new();
+            let start = Instant::now();
+            append_warnings_with(
+                &mut report,
+                start + Duration::from_millis(400),
+                |args, heartbeat| {
+                    calls.push(args[0].to_owned());
+                    let script = if !listing_hangs && args[0] == "list-unit-files" {
+                        "printf '%s\\n' 'aida-mail-wake-a.service enabled' 'aida-mail-wake-b.service enabled'"
+                    } else {
+                        "exec sleep 2"
+                    };
+                    let mut child = std::process::Command::new("/bin/sh");
+                    child.args(["-c", script]);
+                    crate::mailbox_wake_run::systemctl_capture_command(child, args, heartbeat)
+                },
+                &mut notes,
+            );
+            assert!(start.elapsed() < Duration::from_secs(1), "{calls:?}");
+            assert_eq!(serde_json::to_value(&report).unwrap(), base);
+            assert_eq!(notes, b"Mail-wake check was incomplete (time limit).\n");
+            if !listing_hangs {
+                assert_eq!(calls, ["list-unit-files", "is-active"]);
+            }
+        }
+    }
 
     #[test]
     fn bug_2909_s2a_doctor_replaced_programs() {
@@ -83,6 +138,7 @@ mod tests {
                     assert_eq!(pid, 42);
                     exe.map(PathBuf::from)
                 },
+                Instant::now() + Duration::from_secs(19),
             )
         };
 
@@ -102,7 +158,8 @@ mod tests {
         assert!(replaced_programs_with(
             Some(live),
             |_| anyhow::bail!("no manager"),
-            |_| unreachable!()
+            |_| unreachable!(),
+            Instant::now() + Duration::from_secs(19),
         )
         .is_empty());
     }
