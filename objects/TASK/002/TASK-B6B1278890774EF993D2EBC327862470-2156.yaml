@@ -19,9 +19,10 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-08T11:10:40.452360780Z
-modified_at: 2026-12-08T20:36:39.909416379Z
+modified_at: 2026-12-09T00:00:03.640416286Z
 req_type: Task
 tags:
+- deferred-comment:finding-hash:47ea713b
 - deferred-comment:finding-hash:735c13f0
 relationships:
 - rel_type: Child
@@ -167,6 +168,18 @@ comments:
   modified_at: 2026-12-08T20:36:39.909416379Z
   session_id: 01a2575d-5da1-7300-a37d-e92a06993b18
   harness_version: 2.1.339 (Claude Code)
+- id: 01a25819-9e38-75a1-9b1e-4d3a61152c42
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:47ea713b
+
+    from-review:PR-5498
+    Reviewed sha: 3bbe9da04581edb1e0ba227e97232031f173b36c
+
+    Deferred to BUG-2906 (BUG-DELL1-028) and the TASK-4362 activation gate. A same-session adopter installed before starter_mark() first samples getppid() satisfies the same-session and stable-parent checks at launch_sequence.rs:186–197. Resolve that topology before wiring the production loop and cover the outcome through the review-authority reader.
+  created_at: 2026-12-09T00:00:03.640412172Z
+  modified_at: 2026-12-09T00:00:03.640412172Z
+  session_id: 01a25816b953
 history:
 - id: 01a2555a-259c-74c2-894f-ab0b19254c07
   author: joe
