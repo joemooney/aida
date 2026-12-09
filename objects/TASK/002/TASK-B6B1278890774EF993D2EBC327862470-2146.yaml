@@ -21,7 +21,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T19:44:05.519431629Z
-modified_at: 2026-12-09T03:20:18.494788573Z
+modified_at: 2026-12-09T03:36:44.647410635Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:0bf2087f
@@ -40,8 +40,10 @@ tags:
 - deferred-comment:finding-hash:9d994fe6
 - deferred-comment:finding-hash:a1b6fa49
 - deferred-comment:finding-hash:a828fa92
+- deferred-comment:finding-hash:b6b248a8
 - deferred-comment:finding-hash:ba515fa7
 - deferred-comment:finding-hash:dc4d6574
+- deferred-comment:finding-hash:f9230a26
 relationships:
 - rel_type: Child
   target_id: 01a250a7-d89a-76c1-9324-25662bc23112
@@ -1085,6 +1087,30 @@ comments:
   content: Reference merge `6d73d50607cc2e0505adbcf861166a53bf98ff52` left unfinished work with no lease or open PR; returned to Approved.
   created_at: 2026-12-09T03:22:54.216384431Z
   modified_at: 2026-12-09T03:22:54.216384431Z
+- id: 01a258df-fee5-7a73-9dd4-07fcce4ceff7
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:f9230a26
+
+    from-review:PR-5550
+    Reviewed sha: 7cfdd5675ae8cb17cf79b4a36fa05545b4c5b8a2
+
+    F5. The linked-thread fixture at mailbox_wake_run_tests.rs:333–375 uses unspecified registry-directory order and submits mail to the healthy row only on the second pass. It proves a skip and a delivery, but can pass if the healthy row comes first in both passes and the bad row effectively ends each pass. Control row order in at least one pass and assert that the later healthy row submits its unread mail after the linked row is skipped.
+  created_at: 2026-12-09T03:36:44.517402452Z
+  modified_at: 2026-12-09T03:36:44.517402452Z
+  session_id: 01a258dd32be
+- id: 01a258df-ff67-7f80-84ab-d05220e43a39
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:b6b248a8
+
+    from-review:PR-5550
+    Reviewed sha: 7cfdd5675ae8cb17cf79b4a36fa05545b4c5b8a2
+
+    F6. The new real-run test at mailbox_wake_run_tests.rs:279–315 inspects one-shot state only after the pass returns. The other one-shot fixture acquires WatchLock directly without entering run. A regression that briefly holds serve.lock during a one-shot and cleans up the file before returning can still pass, while the launcher can confirm service during that window. Hold a real one-shot in a bounded pass and probe confirmation while its watch.lock is held.
+  created_at: 2026-12-09T03:36:44.647406724Z
+  modified_at: 2026-12-09T03:36:44.647406724Z
+  session_id: 01a258dd32be
 history:
 - id: 01a2520a-4bc9-7cc0-80ed-769fcabd94b7
   author: joe
