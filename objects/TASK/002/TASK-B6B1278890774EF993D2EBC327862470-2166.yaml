@@ -13,12 +13,12 @@ description: |
   3. The review admission hub reports an unreadable config as an error, not as "no hub".
 
   The signed brief brief-BUG-2841-s5b.md (sha256 a8dfcc1f55d1, limit 480 changed lines) has the details. The rulings on BUG-2841 apply to this task too.
-status: Approved
+status: InProgress
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-08T22:27:19.975092063Z
-modified_at: 2026-12-09T06:03:37.837254596Z
+modified_at: 2026-12-09T06:07:55.602354782Z
 req_type: Task
 relationships:
 - rel_type: Child
@@ -134,6 +134,13 @@ history:
   - field_name: status
     old_value: NeedsAttention
     new_value: Approved
+- id: 01a2596a-68d2-7803-af7c-40ac2907a13c
+  author: aida-session-start
+  timestamp: 2026-12-09T06:07:55.602352654Z
+  changes:
+  - field_name: status
+    old_value: Approved
+    new_value: InProgress
 filed_at:
   code_sha: 2c4205bf953e5a425fbd14e440882120bdae7df2
   branch: integration
