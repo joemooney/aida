@@ -18,15 +18,17 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-08T22:27:19.975092063Z
-modified_at: 2026-12-09T12:22:52.716433117Z
+modified_at: 2026-12-09T12:28:48.202151780Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:03164ed1
+- deferred-comment:finding-hash:037ef6e2
 - deferred-comment:finding-hash:2621afaf
 - deferred-comment:finding-hash:49b77fb6
 - deferred-comment:finding-hash:4dd86f05
 - deferred-comment:finding-hash:7466b895
 - deferred-comment:finding-hash:abf7cce7
+- deferred-comment:finding-hash:e542204b
 - deferred-comment:finding-hash:ef94fd40
 relationships:
 - rel_type: Child
@@ -441,6 +443,30 @@ comments:
   modified_at: 2026-12-09T12:22:52.716433117Z
   session_id: 01a25aa561f8
   harness_version: 2.1.337 (Claude Code)
+- id: 01a25ac7-1c4d-7c73-a33d-16e7a496f068
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:037ef6e2
+
+    from-review:PR-5585
+    Reviewed sha: 44ff51ce85c1697b0245c54400803c1e6300518c
+
+    F4. AC1 says the builder removes inherited GIT_ variables “except the three that only limit what Git may fetch.” trusted_config.rs:65–72 retains GIT_TEST_ASSUME_DIFFERENT_OWNER as a fourth exception. With that variable set, the repository ownership result can change and the trusted read can refuse. The signed rework brief allows simulating ownership in the fixture and contains no production allowlist amendment. Keep the ownership fixture independent of a fourth production exception or obtain and document an explicit amendment.
+  created_at: 2026-12-09T12:28:48.077128998Z
+  modified_at: 2026-12-09T12:28:48.077128998Z
+  session_id: 01a25ac39ad2
+- id: 01a25ac7-1cca-7160-8368-86dd297375ca
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:e542204b
+
+    from-review:PR-5585
+    Reviewed sha: 44ff51ce85c1697b0245c54400803c1e6300518c
+
+    F5. Deferred follow-up. The PR body still reports the earlier c32dddcb9037 gates and describes its symbolic-ref/rev-parse probe. The signed rework brief asks for the three per-fix must-fail outputs and the restored final gate outputs in the PR body. The current spec self-review describes the mutation outcomes. Update the body with exact-head evidence and the current affected surfaces, including Codex finalization.
+  created_at: 2026-12-09T12:28:48.202147422Z
+  modified_at: 2026-12-09T12:28:48.202147422Z
+  session_id: 01a25ac39ad2
 history:
 - id: 01a257c6-bcaa-7eb1-800c-e3390ded4d33
   author: joe
