@@ -1,5 +1,6 @@
 id: 01a25905-792f-7791-b28f-37b5608848fc
 spec_id: STORY-b6b1278890774ef993d2ebc327862470-991
+agreed_id: STORY-3813
 title: 'Review PR-5555: [AI:claude] fix(coordination): prune-stale removes an expired reviewer claim that origin never got (Refs BUG-2902)'
 description: |
   Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `(no-sess`) for branch `bug-2902-local-only`.
@@ -35,6 +36,12 @@ history:
 - id: 01a25906-807f-75c0-b2c8-77a3288cf95f
   author: joe
   timestamp: 2026-12-09T04:18:48.063355915Z
+  session_id: 01a258fe-73df-7273-abb4-f4d5fd8cc6fc
+  harness_version: 2.1.340 (Claude Code)
+  changes: []
+- id: 01a25910-f0c6-7b61-85dc-43ddd084bf3e
+  author: joe
+  timestamp: 2026-12-09T04:30:12.166191105Z
   session_id: 01a258fe-73df-7273-abb4-f4d5fd8cc6fc
   harness_version: 2.1.340 (Claude Code)
   changes: []
