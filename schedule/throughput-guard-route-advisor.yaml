@@ -1,20 +1,7 @@
 job: throughput-guard-route-advisor
-last_run: 2026-12-09T06:02:27.175214727Z
+last_run: 2026-12-09T07:10:43.481669519Z
 last_by:
   seat: advisor
-  session: 01a258fe-73df-7273-abb4-f4d5fd8cc6fc
+  session: 01a25980-eb74-7a63-9dc9-bc461676cc89
   vendor: claude
 result: done
-note: |
-  This run did not read every open change.
-
-  rule on the hold on #5540, then land it (#5540 is approved at c97f4111 but held, and has not landed for 22 min: rework hold: CHANGES REQUESTED for PR-5540 at 3add02be5dd2 (covered specs are missing; human clear required))
-due_since: 2026-12-09T07:03:39.915648306Z
-due_reason: on CronJobFired:throughput-guard-route-advisor
-due_failure:
-  trip_id: throughput-guard-route-advisor@2026-12-09T07:03:39Z
-  job: throughput-guard
-  error: |
-    This run did not read every open change.
-
-    rule on the hold on #5540, then land it (#5540 is approved at c97f4111 but held, and has not landed for 22 min: rework hold: CHANGES REQUESTED for PR-5540 at 3add02be5dd2 (covered specs are missing; human clear required))
