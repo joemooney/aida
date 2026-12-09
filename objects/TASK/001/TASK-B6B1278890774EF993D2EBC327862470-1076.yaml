@@ -8,13 +8,17 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-15T02:22:46.795699218Z
-modified_at: 2026-12-09T16:08:47.444825584Z
+modified_at: 2026-12-09T17:05:54.371845199Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:47d32abe
 - deferred-comment:finding-hash:6d38afb0
+- deferred-comment:finding-hash:8a7a95c0
+- deferred-comment:finding-hash:98510d39
+- deferred-comment:finding-hash:a6adf3bc
 - deferred-comment:finding-hash:adfb9528
 - deferred-comment:finding-hash:d1867304
+- deferred-comment:finding-hash:ddcae4eb
 - deferred-comment:finding-hash:f136577c
 - track:integration
 comments:
@@ -157,6 +161,54 @@ comments:
   modified_at: 2026-12-09T16:08:47.444825584Z
   session_id: 01a25b6e-6fa0-7e91-8f14-760f19377ee2
   harness_version: 2.1.340 (Claude Code)
+- id: 01a25bc4-cb58-7021-b405-0bd2050b5cf0
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:ddcae4eb
+
+    from-review:PR-5601
+    Reviewed sha: b5ed4679f79c082da8c403288ad42c9bff6aac87
+
+    Lines 163–164 and 179–193. S2 says a PermissionDenied directory counts as complete only for the empty mode-000 scratch directory. On ext4, place a regular file inside <main>/target/lane-overlay/<id>/work/work, then chmod the directory to 000. A regular file does not change the directory's link count from two, so the changed branch reports bytes_complete=true and omits the file's bytes. The pinned default branch 9f73634ac12e5fb6d41358697a81fef67e988617 and integration fbba86cfaf48d86fc9fa33f38e016b023ba243eb likewise report complete via the unconditional PermissionDenied arm. Require evidence of emptiness before returning complete.
+  created_at: 2026-12-09T17:05:53.496800800Z
+  modified_at: 2026-12-09T17:05:53.496800800Z
+  session_id: 01a25bc29f5a
+- id: 01a25bc4-cc7e-76a3-924b-07c8fc0e1f1d
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:a6adf3bc
+
+    from-review:PR-5601
+    Reviewed sha: b5ed4679f79c082da8c403288ad42c9bff6aac87
+
+    Lines 179–186. The advisor required scoping the exception to 'the real lane-overlay workdir'. The comparison only checks a five-component suffix. An unreadable mode-000 ext4 directory at <main>/target/worktrees/<seat>/target/lane-overlay/fake/work/work qualifies even though it is inside a seat target. Expected bytes_complete=false, but the path and metadata predicates return true. Both pinned bases already marked this case complete. Match the scratch path relative to the actual lane-overlay candidate root and test a lookalike nested in another candidate.
+  created_at: 2026-12-09T17:05:53.790052941Z
+  modified_at: 2026-12-09T17:05:53.790052941Z
+  session_id: 01a25bc29f5a
+- id: 01a25bc4-cda3-77a3-a003-85c802446f75
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:8a7a95c0
+
+    from-review:PR-5601
+    Reviewed sha: b5ed4679f79c082da8c403288ad42c9bff6aac87
+
+    Lines 2755–2796. The advisor asked for 'a populated same-name directory, each predicate removed on its own (must-fail)' and a printed reason for skipping at euid 0. The fixture verifies PermissionDenied and exercises a subdirectory, but it omits a scratch directory populated only by a regular file, silently skips the permission assertions as root, and the PR's mutation evidence identifies the earlier implementation's broad accept/reject mutations rather than one mutation per predicate at this head. The sibling-byte threshold also passes on ext4 if a broken walk returns just the unreadable directory's own metadata length (typically 4096), so assert the measured sibling contribution separately. This gap concerns byte reporting.
+  created_at: 2026-12-09T17:05:54.083935715Z
+  modified_at: 2026-12-09T17:05:54.083935715Z
+  session_id: 01a25bc29f5a
+- id: 01a25bc4-cec3-7d53-9463-b0bef181d0f8
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:98510d39
+
+    from-review:PR-5601
+    Reviewed sha: b5ed4679f79c082da8c403288ad42c9bff6aac87
+
+    The advisor set a +70 changed-line cap for this fix round. The delta from c6e2d7a8b8f64e93c1c224855b3755b331c1f309 to b5ed4679f79c082da8c403288ad42c9bff6aac87 has 73 additions and 32 deletions. Trim the round to the agreed cap or confirm the overage with the advisor.
+  created_at: 2026-12-09T17:05:54.371736609Z
+  modified_at: 2026-12-09T17:05:54.371736609Z
+  session_id: 01a25bc29f5a
 history:
 - id: 01a1e0f7-4cc0-7ef1-9d9c-3ab4b2086612
   author: joe
