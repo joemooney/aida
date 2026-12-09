@@ -25,7 +25,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-09T01:52:08.660631529Z
-modified_at: 2026-12-09T13:45:42.253294761Z
+modified_at: 2026-12-09T13:45:45.366726910Z
 req_type: Bug
 tags:
 - codex
@@ -421,6 +421,24 @@ comments:
   content: 'ADVISOR RULING 2026-12-09 06:58 MST (aida-15 / claude-advisor) on the request-changes review of #5594 at 9310774251a (BUG-2909 s2b). ONE fix round, limited to the two regressions against main 07fb49ea987: (1) a definite pre-submit failure (the ledger is saved, then the health write fails, so submit is never called) must leave the over-limit notice eligible to retry, as main does by rolling back; add the fixture from the review (second health write fails after the ledger commits, health recovers, and the next same-count tick submits exactly one notice). (2) Record the partial-view warning as delivered when a direct-mail submission carries it during a latched overflow, so the later bare wake does not repeat it, as on main; add a test. Each test gets a must-fail by source mutation. DEFERRED onto BUG-2909 as follow-ups (they concern the new retry recovery''s own claims, not a regression against main): keeping the displaced prior mark when a full role memory rotates during an uncertain attempt; keeping the release intent across restart when the role-file replacement fails; releasing per-thread role fallbacks when a thread retires. Cap: +80 changed lines over the current PR. After this round: land on a clean delta review, or close with the branch kept.'
   created_at: 2026-12-09T13:45:34.338395822Z
   modified_at: 2026-12-09T13:45:34.338395822Z
+  session_id: 01a25acc-b582-7f53-ab76-1d66eecafab6
+  harness_version: 2.1.340 (Claude Code)
+- id: 01a25b0d-8fc5-7561-bc52-065cca72965a
+  author: joe
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (PR #5594):
+    Verdict: CHANGES REQUESTED
+    Reviewed commit: 9310774251a8
+    Recorded: 2026-12-09T13:36:52.520737380+00:00
+    Findings:
+    1. BUG-2909 AC1 and slice point 2. Record the partial-view warning when it is carried by a direct-mail submission during an already-latched overflow. Start with a complete overflowing scan, then accept a direct-mail notice from a partial scan while overflow remains latched. The notice includes the partial-view warning (lines 160–167, 407), but partial_due is false (381), so the receipt and ledger omit the mark (416, 423, 490). After a complete empty scan acknowledges the direct message and clears overflow, the next partial empty scan sends the same partial-view warning again as a bare wake. Pinned main 07fb49ea987588701102156f230ac0aaaaf0024c records the warning on that direct notice (lines 356, 374–385, 448), then suppresses the later bare wake. Track whether the attempt actually delivered the first partial warning independently of whether that warning can trigger its own wake. Cover success, accepted recovery, and retry in this sequence.
+    2. BUG-2909 slice point 3, 'the watcher sends ONE notice'. A role-only over-limit tick persists role_over_limit before submitting (lines 420–429). If ledger.json is replaced successfully but that pre-submit write's health.json update fails (649–660), queue.submit is never called. The durable latch then suppresses the over-limit notice on every subsequent healthy tick while the count stays high. Pinned main 07fb49ea987588701102156f230ac0aaaaf0024c rolls back the role memory when that pre-submit write fails (lines 383–394), so the same queued roles can still wake the thread on the next healthy tick. Preserve retry eligibility on a definite pre-submit failure. Add a fixture where the second health write fails after committing the ledger, health recovers, and the next same-count tick submits one notice.
+    3. BUG-2909 slice point 2, 'take exactly those role IDs out of the role memory'. At full memory, start with four remembered roles a,b,c,d at the test limit. Replace a with e and submit e with direct mail, returning Uncertain. remember_roles discards the absent earlier mark a (305–316). The receipt records only e, and recovery removes e without restoring a (387–391, 408–418, 531–534). If the next complete scan contains a again, it is newly announced even though the only retried attempt reserved e. Pinned main 07fb49ea987588701102156f230ac0aaaaf0024c already evicts on uncertainty and lacks role retry recovery, so this is scoped to the new recovery claim. Preserve displaced prior evidence on retry and test a rotating full memory.
+    4. BUG-2909 slice point 2, 'so the next pass may announce them again'. The retry pass removes the attempted IDs in RAM and durably clears role_retry even if saving the revised role file fails (387–391, 638–646). With a valid readable role file containing an attempted ID and a temporary role-file replacement failure, let the first post-recovery scan omit that ID, then restart with the original file intact. When the ID returns, the stale mark suppresses its wake because the recovery intent and in-process fallback are gone. Preserve the release intent across process restart until it is durable, and cover a readable durable file with a failed replacement. Main 07fb49ea987588701102156f230ac0aaaaf0024c has no role retry release, so the failure is limited to the slice claim.
+    5. Bound fallback retention across retired threads. run_once iterates active armed rows (868–890), but WatchLock.role_fallbacks only inserts (744, 978–982) and never releases a map for a retired thread. A long-lived project watcher retains up to a full role-memory map per thread that encountered a write failure, including threads that never run again. Pinned main 07fb49ea987588701102156f230ac0aaaaf0024c kept role memory on disk and had no process-lifetime collection. Tie full-memory retention to the thread lifecycle while preserving the documented dedupe for live threads.
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-12-09T13:45:45.157581967Z
+  modified_at: 2026-12-09T13:45:45.157581967Z
   session_id: 01a25acc-b582-7f53-ab76-1d66eecafab6
   harness_version: 2.1.340 (Claude Code)
 history:
