@@ -27,7 +27,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-08T02:00:11.756871193Z
-modified_at: 2026-12-09T00:00:35.251687764Z
+modified_at: 2026-12-09T00:45:20.521203029Z
 req_type: Bug
 tags:
 - coordination
@@ -675,6 +675,17 @@ comments:
     - The claim expires at 17:28:37. Then the product seat checks it again and clears only this one. A copy of the claim file and the lane log are kept on dell1.
   created_at: 2026-12-09T00:00:35.251687764Z
   modified_at: 2026-12-09T00:00:35.251687764Z
+  session_id: 01a2580e-23c9-7683-a470-0fbb61544c5c
+  harness_version: 2.1.340 (Claude Code)
+- id: 01a25843-13c5-73b1-8d9f-a618d62594de
+  author: joe
+  content: |
+    The leftover claim 5de298bc of BUG-2902 (noted here at 17:02) is cleared, 2026-12-08 17:45 MST.
+
+    - By the product seat, with `aida doctor heal stale-leases --id shared-5de298bc-...` for this one claim, after it had expired at 17:28:37. It is gone on origin too. A first try at 17:02 was refused because the claim had not expired.
+    - It had no lease, session, seat or process. It blocked the start of BUG-2902 for about 47 minutes. 17 of them were a mistake in my own script, which waited for a store sync that was not running.
+  created_at: 2026-12-09T00:45:20.521203029Z
+  modified_at: 2026-12-09T00:45:20.521203029Z
   session_id: 01a2580e-23c9-7683-a470-0fbb61544c5c
   harness_version: 2.1.340 (Claude Code)
 history:
