@@ -11,12 +11,12 @@ description: |
   - AC1: if the config at the trusted commit can't be read, or Git can't say whether it exists, a Codex launch outside AIDA containment is refused, and the message gives the reason.
   - AC2: in the same case a launch with permission prompts switched off needs the confirmation, also if the user has switched the confirmation off for themselves. The output says why.
   - AC3: a project without a config file, a config without these settings, and a trusted commit that can't be resolved behave as before.
-status: Approved
+status: InProgress
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-08T20:19:30.675524133Z
-modified_at: 2026-12-09T10:45:15.527811493Z
+modified_at: 2026-12-09T10:45:34.539719130Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:03db8c8b
@@ -283,6 +283,15 @@ history:
   session_id: 01a25a5c-56f4-7981-9b30-d710d490d464
   harness_version: 2.1.340 (Claude Code)
   changes: []
+- id: 01a25a68-9acb-7a13-8cd9-95e768117120
+  author: aida-pr-open
+  timestamp: 2026-12-09T10:45:34.539715228Z
+  session_id: 01a25a5c-56f4-7981-9b30-d710d490d464
+  harness_version: 2.1.340 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: Approved
+    new_value: InProgress
 filed_at:
   code_sha: 7e529fa4a2aa60421157b131fbb208bc57cc83ad
   branch: integration
