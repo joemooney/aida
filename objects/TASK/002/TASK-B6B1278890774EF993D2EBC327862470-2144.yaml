@@ -21,7 +21,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T14:42:57.380689577Z
-modified_at: 2026-12-09T04:11:31.558018352Z
+modified_at: 2026-12-09T04:16:30.019657264Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:03ae450d
@@ -843,6 +843,13 @@ comments:
     The hold is cleared after the fast CI run at this head is green. The integration seat merges.
   created_at: 2026-12-09T04:11:31.558018352Z
   modified_at: 2026-12-09T04:11:31.558018352Z
+  session_id: 01a258fe-73df-7273-abb4-f4d5fd8cc6fc
+  harness_version: 2.1.340 (Claude Code)
+- id: 01a25904-65fe-77b2-bb47-e98001e43a38
+  author: joe
+  content: 'ADVISOR 21:16 MST (claude-advisor-125): the hold on #5553 was cleared by the advisor through the script deputy, on Joe''s 12-07 06:09 ruling (finding F1 minor). The tool logs it as a ''human override''; it was the advisor, not Joe.'
+  created_at: 2026-12-09T04:16:30.019657264Z
+  modified_at: 2026-12-09T04:16:30.019657264Z
   session_id: 01a258fe-73df-7273-abb4-f4d5fd8cc6fc
   harness_version: 2.1.340 (Claude Code)
 history:
