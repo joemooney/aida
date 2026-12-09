@@ -28,7 +28,7 @@ priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T05:45:57.664419045Z
-modified_at: 2026-12-09T16:14:15.433396968Z
+modified_at: 2026-12-09T18:34:58.024880745Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:3e95b33b
@@ -282,6 +282,17 @@ comments:
     Gate: dell1 targeted cargo run for bug_2208_refs_only_review_tests plus make check-ci-fast. One commit; integration publishes to base integration; a clean delta review follows after the push, by the advisor. (brief sha 1a34f4a2a856)
   created_at: 2026-12-09T16:14:15.433396968Z
   modified_at: 2026-12-09T16:14:15.433396968Z
+  session_id: 01a25b6e-6fa0-7e91-8f14-760f19377ee2
+  harness_version: 2.1.340 (Claude Code)
+- id: 01a25c16-5971-7d30-96a8-7f13ec256dbc
+  author: joe
+  content: |-
+    ADVISOR RULING 2026-12-09 11:38 MST (claude-advisor) on the delta review of #5597 at 724001a4c88 (BUG-2885). FINAL tiny round, cap +30 changed lines; if the next review is not clean, #5597 closes with its branch kept. Both findings BLOCK: a PR can still skip its review request (AC4, review-gate bypass).
+    1. Decide "legacy verdict absent" ONLY from the anchored legacy reader (gate/review_verdict.rs ~3112, O_DIRECTORY|O_NOFOLLOW): use the ledger fallback only when that reader reports the file absent under a real, non-symlinked .aida/review-verdicts. Drop the full-path symlink_metadata probe (review_gates.rs ~1456). A symlinked or refused verdict directory files the request.
+    2. Accept a ledger verdict only when it parses through the typed verdict parser to a clean `approved` with well-formed findings; any malformed body (e.g. a string-valued findings field) files the request instead of reporting CHANGES REQUESTED or APPROVED.
+    Tests through SessionEnd asserting queue insertion: a symlinked verdict dir with a same-head ledger approval; a malformed-findings ledger approval. Must-fail each. No gate/ edits; stop and tell the advisor if one is needed. One commit; integration publishes; a clean delta review follows after the push. (brief sha c6745a857e00)
+  created_at: 2026-12-09T18:34:58.024880745Z
+  modified_at: 2026-12-09T18:34:58.024880745Z
   session_id: 01a25b6e-6fa0-7e91-8f14-760f19377ee2
   harness_version: 2.1.340 (Claude Code)
 history:
