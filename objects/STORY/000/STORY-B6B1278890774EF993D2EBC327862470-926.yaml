@@ -51,8 +51,12 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T07:13:26.687898690Z
-modified_at: 2026-12-09T17:18:34.959639113Z
+modified_at: 2026-12-09T17:26:26.923325416Z
 req_type: Story
+tags:
+- deferred-comment:finding-hash:291a1254
+- deferred-comment:finding-hash:8d8f0b09
+- deferred-comment:finding-hash:e7db14fa
 comments:
 - id: 01a24f6f-8357-7ad0-b8f9-bbd1c8ad92ee
   author: joe
@@ -347,6 +351,42 @@ comments:
   created_at: 2026-12-09T17:18:34.959639113Z
   modified_at: 2026-12-09T17:18:34.959639113Z
   session_id: b15e8d1d-48e3-4dba-987c-a4837554a806
+- id: 01a25bd7-9d6b-7852-86b3-694cf48a18d9
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:291a1254
+
+    from-review:PR-5604
+    Reviewed sha: 707045dd6c6c05aa24cb4406262d7acaf10d9644
+
+    2. Bind store publication to the operation that won the receipt (aida-cli-lib/src/intent_intake.rs:1347–1358, 1537–1545, 1773–1776). The PR claims that a clone losing the receipt 'never publishes its duplicate' and pushes the commit the writer made. Handle observation A in two clones, let one lose with its duplicate commit and journal still present, then handle a new observation B successfully in the losing clone. B pushes the current HEAD, including A's losing commit as an ancestor. The retry rebase can replay A's duplicate onto the hub's winning history. The new receipt for B therefore releases content whose own receipt never won. Likewise an ordinary writer's newer commit may be swept into the push. Main 9f73634ac12e5fb6d41358697a81fef67e988617 already allowed opportunistic pushes, so this is a failure of this slice's stated publication guarantee. Isolate or validate the outgoing commit range against each operation's receipt before sending it. Extend the two-clone test to check the hub while the loser processes B.
+  created_at: 2026-12-09T17:26:26.923236522Z
+  modified_at: 2026-12-09T17:26:26.923236522Z
+  session_id: 01a25bd3c711
+- id: 01a25bd7-9d6b-7852-86b3-695eed94cec5
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:e7db14fa
+
+    from-review:PR-5604
+    Reviewed sha: 707045dd6c6c05aa24cb4406262d7acaf10d9644
+
+    7. Use invocation-private fetch state for the new rebase path (aida-cli-lib/src/intent_intake.rs:1368–1377). The fixed refs/aida-inbox/store-tip is left behind and the fetch overwrites shared FETCH_HEAD. Main's store-fetch helper at aida-core/src/git_ops.rs:2152–2217 already preserves FETCH_HEAD and uses a unique temporary ref with cleanup, so unrelated fetch consumers keep their own evidence. Adapt that approach for the checked URL.
+  created_at: 2026-12-09T17:26:26.923289024Z
+  modified_at: 2026-12-09T17:26:26.923289024Z
+  session_id: 01a25bd3c711
+- id: 01a25bd7-9d6b-7852-86b3-69630829e284
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:8d8f0b09
+
+    from-review:PR-5604
+    Reviewed sha: 707045dd6c6c05aa24cb4406262d7acaf10d9644
+
+    9. The slice exceeds the design's 200 changed-line limit. The pinned diff is 188 insertions and 20 deletions, 208 total across six files. The limit includes tests in STORY-3586 and docs/plans/2026-12-06-spike-717-intent-setup.md. Keep the rework within the slice budget or obtain an explicit scope change.
+  created_at: 2026-12-09T17:26:26.923324428Z
+  modified_at: 2026-12-09T17:26:26.923324428Z
+  session_id: 01a25bd3c711
 history:
 - id: 01a24f71-83ac-78e3-aabd-9e6f37b90fb6
   author: joe
