@@ -420,20 +420,23 @@ fn task_home_2151_sequence() {
         });
         exit(status.unwrap());
     }
+    // trace:TASK-4355 | ai:codex
     assert!(Command::new("python3").args(["-c", r#"
 import fcntl, os, pty, resource, select, shlex, signal as s, subprocess as sp, sys, tempfile, termios
 cmd = [sys.argv[1], '--exact', sys.argv[2], '--nocapture']
 signals = [s.SIGINT, s.SIGTERM, s.SIGHUP]
 guard = 20 # Seconds for each wait of one launch, only against a hang. trace:TASK-4355 | ai:claude
-def launch(script, expected, sig=None, warnings=0, *, interrupt='', limit=None, inherited=(), ignore_hup=False, pid_only=False, skipped=None, free=None):
+def launch(script, expected, sig=None, warnings=0, *, interrupt='', limit=None, inherited=(), ignored=None, pid_only=False, skipped=None, free=None):
     master_fd, slave = pty.openpty()
     master = os.fdopen(master_fd, "wb", buffering=0)
     def setup():
         if sig: fcntl.ioctl(slave, termios.TIOCSCTTY)
         if limit: resource.setrlimit(resource.RLIMIT_NOFILE, (limit, limit))
         for signum in signals: s.signal(signum, s.SIG_DFL)
-        if ignore_hup: s.signal(s.SIGHUP, s.SIG_IGN)
-        s.pthread_sigmask(s.SIG_BLOCK, signals if not ignore_hup else signals[:2])
+        if ignored is not None:
+            s.signal(ignored, s.SIG_IGN)
+            s.pthread_sigmask(s.SIG_UNBLOCK, [ignored])
+        s.pthread_sigmask(s.SIG_BLOCK, [signum for signum in signals if signum != ignored])
     env = dict(os.environ, SEQUENCE_FIXTURE=script, SEQUENCE_MARKER=marker)
     if interrupt: env['SEQUENCE_INTERRUPT'] = interrupt
     if free is not None: env['SEQUENCE_FREE_FDS'] = str(free)
@@ -481,7 +484,7 @@ launch('kill -KILL "$PPID"; sleep .1; exec env SEQUENCE_FIXTURE=report ' + shlex
 launch('kill -KILL $$', -s.SIGKILL)
 launch(f'kill -{int(s.SIGRTMIN)} $$', -s.SIGRTMIN)
 touch = 'touch "$SEQUENCE_MARKER"'
-for sig in (s.SIGINT, s.SIGTERM):
+for sig in signals:
     launch(f'if [[ -z $1 ]]; then echo B {fd}; exit 17; fi; {touch}', 17, interrupt=f'next:{int(sig)}')
     launch(touch, -sig, interrupt=f'first:{int(sig)}')
 launch('exit 42', 42, limit=128)
@@ -490,7 +493,6 @@ with open('/dev/null', 'rb') as source:
     os.dup2(source.fileno(), 198)
     launch('test /proc/self/fd/198 -ef /dev/null', 0, inherited=(198,))
     os.close(198)
-launch(f'if [[ -z $1 ]]; then kill -HUP $$ && kill -HUP "$PPID" && echo B {fd}; exit 17; fi; exit 42', 42, ignore_hup=True)
 failures = []
 def regression(name, *args, **kwargs):
     try:
@@ -498,6 +500,14 @@ def regression(name, *args, **kwargs):
     except (AssertionError, sp.TimeoutExpired) as error:
         failures.append((name, error.args))
         if os.path.exists(marker): os.unlink(marker)
+for sig in signals:
+    regression(f'inherited ignored {sig.name}', f"""
+case "$1" in
+    "") kill -{int(sig)} $$ && kill -{int(sig)} "$PPID" && echo B {fd}; exit 17;;
+    B) exit 42;;
+    *) exit 3;;
+esac
+""", 42, ignored=sig)
 regression('four free descriptors', 'echo START; exit 42', 42, limit=128, free=4)
 regression('four free descriptors with successor', f'if [[ -z $1 ]]; then echo B {fd}; exit 17; fi; exit 42', 42, limit=128, free=4)
 # The child may open /proc/PID/status only without the mark (126), or not at all (125).
