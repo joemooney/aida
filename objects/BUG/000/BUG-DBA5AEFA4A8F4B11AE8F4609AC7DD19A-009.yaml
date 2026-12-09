@@ -34,7 +34,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T20:26:14.779276Z
-modified_at: 2026-12-09T20:28:02.520430815Z
+modified_at: 2026-12-09T20:28:05.726692963Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:022ddf9e
@@ -1582,6 +1582,25 @@ comments:
   created_at: 2026-12-09T20:27:05.648617012Z
   modified_at: 2026-12-09T20:27:05.648617012Z
   session_id: 01a25c18-dfc5-72c2-a68e-5258a3d6c8ae
+  harness_version: 2.1.340 (Claude Code)
+- id: 01a25c7d-ea12-7a02-af1e-aacffc436073
+  author: joe
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (PR #5608):
+    Verdict: CHANGES REQUESTED
+    Reviewed commit: 59d2c0d0e5d3
+    Recorded: 2026-12-09T20:20:25.919661190+00:00
+    Findings:
+    1. Require fresh coverage for work beyond the merge before deletion. For the signed rule 'the ONLY commit that counts as unpushed is HEAD', consider a valid automatic merge on feat and a separate local side-branch commit whose remote branch was deleted, with origin/side still cached in the seat and no surviving copy elsewhere. UNPUSHED_COUNT_SCRIPT subtracts clone-local origin refs (seat_clone.rs:3087), so the merge qualifies. The new exception check also subtracts clone-local remotes (seat_clone.rs:1894, 1955, session_end.rs:1234). The final salvage bundle again excludes the cached origin/side (seat_clone.rs:3226, 3399), so teardown can erase the only copy without bundling it. Pinned main b62a66369a882ea54e34d7ef782cbd26f0531a94 refuses session end on the unpublished merge in the same state. Use corroborated origin evidence at the exception and salvage boundary, and assert that a stale remote-tracking ref cannot cause loss.
+    2. Keep automatic lease cleanup outside this exception. The signed brief says 'No change ... to which leases may be released.' For a dormant lease with a clean merge-only seat, leases.rs:4801 and :4894 now get zero dirty entries and can choose SafelyDormant. The automatic force_cleanup_lease calls destroy_retained in RetainUnshipped mode (leases.rs:3631), which now applies the exception at seat_clone.rs:6757 and can remove the clone and release the lease. Pinned main b62a66369a882ea54e34d7ef782cbd26f0531a94 classifies the same seat as having unpublished work and retains it. Preserve the count for lease eligibility and scope the deletion exception to its intended session-end path. Exercise automatic stale-lease cleanup as a negative control.
+    3. Prevent the new automatic teardown proof from invoking external Git merge drivers on the host. seat_clone.rs:2708–2715 runs merge-tree in main with the main repository's configured drivers active. Git can select an external driver through attributes when both verified parents edit the same path. On a host with such a driver, this hands published lane content to an external program at host privilege during automatic cleanup. Pinned main b62a66369a882ea54e34d7ef782cbd26f0531a94 did not run a host merge or merge driver on this cleanup path. Require a proof environment that excludes external drivers, or retain the seat when driver-free evidence is unavailable. Keep the clone reads sandboxed.
+    4. Bind the proof to the seat's actual, current PR. The signed requirement says 'one is the head of the PR branch and the other is on its base'. seat_clone.rs:2684–2693 takes the first open change for the source branch and never checks the metadata state. GitHub uses a limit of one (pr_lookup.rs:191), and GitLab also takes the first row (forge.rs:5414). If the same source branch has open PRs to main and release, a seat for the main PR with a clean merge from release can qualify when the release PR is selected. The two origin refs prove those commits exist and say nothing about which PR the seat belongs to. A close between list and metadata also passes the current predicates. Pinned main b62a66369a882ea54e34d7ef782cbd26f0531a94 preserves the clone in both cases. Bind to the known change when available and require fresh open, origin-pinned metadata, or require an unambiguous origin change before classifying the merge.
+    5. Honor the signed requirement 'Any Git failure, timeout, unreadable output or missing value keeps the seat'. In seat_clone.rs:2620–2642 a failed origin refresh is indistinguishable from a successful no-op, and a failed post-refresh sandbox reread silently retains the earlier facts. At :2577–2583 those fallback facts can be promoted if the later two-ref advertisement succeeds. For example, after a refresh changes the tracking ref, a transient failure reading status can leave a pre-refresh clean result eligible for promotion, even though the fresh full reading was unavailable. Pinned main b62a66369a882ea54e34d7ef782cbd26f0531a94 leaves that count unpublished. Carry the refresh and snapshot outcomes through to the exception and do not let its extra sandbox call at :2670 start with a fresh independent timeout after the shared deadline.
+    6. Exercise the production forge-to-origin evidence path. All six new tests set TEST_AUTOMATIC_MERGE_BASE (task_2053_seat_clone_lifecycle_tests.rs:4142), supplying main and the first parent directly at seat_clone.rs:2680–2682. They cannot detect a wrong PR, incorrect base resolution, mismatched source OID, or a refusal being ignored at :2684–2693. Relative to pinned main b62a66369a882ea54e34d7ef782cbd26f0531a94, this entire path is new and can authorize deletion. Use controlled forge responses through the real lookup seam and verify accepted evidence and fail-closed behavior, including a non-main base. Keep the supplied positive mutation check.
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-12-09T20:28:05.522725709Z
+  modified_at: 2026-12-09T20:28:05.522725709Z
+  session_id: 01a25bf7-4f35-7801-b5de-72a904999613
   harness_version: 2.1.340 (Claude Code)
 history:
 - id: 01a24d0e-7308-7972-b8a0-266673848376
