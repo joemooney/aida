@@ -21,7 +21,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T14:42:57.380689577Z
-modified_at: 2026-12-09T03:11:38.492241430Z
+modified_at: 2026-12-09T03:36:31.036999422Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:03ae450d
@@ -799,6 +799,25 @@ comments:
   modified_at: 2026-12-09T01:41:57.808812070Z
   session_id: 01a25852-0f98-7660-bce6-030c40afdc93
   harness_version: 2.1.340 (Claude Code)
+- id: 01a258df-ca9a-7672-b630-d85b6eab7342
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: f0537ca45b3dbc51f24966aaf84984517b64cbab. The origin/main merge-base diff is inherited integration work. The pending native diff against HEAD contains the three S3c files, 359 changed lines, and no untracked additions. Pending diff SHA-256 is 7f07b511bd04f600e95d3e9f7f58fb198f33da2770ce321e8e1842acc205c5c6.
+
+    - AC1: [evidence: behavioral-test] The production sequencing tests at aida-cli-lib/src/tests/story_2897_fix_report_tests.rs:1168 and :1215 compare the saved watch state and mail against the off control and exercise the early return on other ordinary-watch errors. The existing off-isolation test at :149 checks the report file boundaries.
+    - AC2: [evidence: behavioral-test] The whole-pass test starts with an active red and a second finished failure of the same required check. It observes one due event over two ordinary-watch errors. The existing wait and repeat-failure tests at aida-cli-lib/src/tests/story_2897_fix_report_tests.rs:275 exercise the CI condition and the pending-commit wait.
+    - AC3: [evidence: behavioral-test] The existing host and fresh-evidence cases at aida-cli-lib/src/tests/story_2897_fix_report_tests.rs:199 exercise the retained report authorization. The restoration and unknown-count tests at :1076, :1123 and :1151 exercise opening evidence and prevent one episode from taking another episode's end. The restoration test checks both directions of the green closing-CI proof.
+    - AC4: [evidence: behavioral-test] The duration and failed-save cases at aida-cli-lib/src/tests/story_2897_fix_report_tests.rs:1233 and :1251 check first notice and the distinct failure diagnostics at append and sync boundaries. The whole-pass case checks due-event uniqueness and ordinary mail parity. Advisor report mail is deferred outside this Refs slice.
+
+    The adversarial pass checked exact SHA and event-ID matching, serialized legacy and unknown counts, pending/journal overlap, absent and malformed journals, one or multiple ends, and append followed by failed directory sync. A due entry still requires the configured host, policy at the pinned tip and fresh deciding CI. Clearance uses a green closing or recovery commit, or proved branch exit. The active episode keeps priority over an old clearance. Local Git graft handling remains deferred by the advisor. This review covers the pending integration-relative patch. The independent review follows host publication.
+
+    The integration baseline had six expected regression failures. The pending patch passed 216 targeted Rust tests and all 56 CI guards. Formatting, whitespace, seven structural tests and the 381-test ratchet inventory passed. The remaining gate receipts will be in the publication handoff.
+  created_at: 2026-12-09T03:36:31.036999422Z
+  modified_at: 2026-12-09T03:36:31.036999422Z
+  session_id: 01a258c8d18a
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a250f6-2c6c-7c90-85fe-c6d6b66c080c
   author: joe
