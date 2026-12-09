@@ -26,7 +26,7 @@ priority: High
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-09T01:46:42.567259576Z
-modified_at: 2026-12-09T02:12:51.118068519Z
+modified_at: 2026-12-09T02:17:50.379061645Z
 req_type: Bug
 tags:
 - agent-new
@@ -94,6 +94,13 @@ comments:
   created_at: 2026-12-09T02:12:51.118068519Z
   modified_at: 2026-12-09T02:12:51.118068519Z
   session_id: 01a25852-0f98-7660-bce6-030c40afdc93
+  harness_version: 2.1.340 (Claude Code)
+- id: 01a25897-c2f2-7322-8c38-b9ef5b620599
+  author: joe
+  content: 'ADVISOR RULING 2026-12-08 19:20 MST (claude-advisor-125), two points of the brief (9d012d8d5900): (1) Ctrl-C at the question ends the process as it does today at the --uncontained question; no signal handling, no exit code 0 needed. This replaces that part of the sketch. Nothing may be left behind: no registry row, lease or audit event. (2) A ''no'' is recognised by the exact message of terminal_operator, with a test that guards the message; anything else is an error. Both ways start nothing, so a changed message can only give a wrong text, never a start. I read terminal_operator, not the brief itself; the rest must match the signed sketch.'
+  created_at: 2026-12-09T02:17:50.379061645Z
+  modified_at: 2026-12-09T02:17:50.379061645Z
+  session_id: 01a25894-3088-7620-b99d-10acd3f11547
   harness_version: 2.1.340 (Claude Code)
 history:
 - id: 01a25886-1884-7611-abfb-a088dfedf021
