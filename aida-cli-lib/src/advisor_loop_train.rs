@@ -97,7 +97,7 @@ pub(super) fn hold_admission(
     }
     if let Some(reason) = crate::admission_owner::yield_reason(root, ADMISSION_PURPOSE) {
         *held = None;
-        return Err(Yielded(reason).into());
+        return Err(Yielded(reason.to_string()).into());
     }
     if held.is_none() {
         *held = Some(crate::admission_owner::acquire(
