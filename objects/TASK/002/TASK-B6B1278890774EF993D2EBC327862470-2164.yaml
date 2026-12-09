@@ -1046,6 +1046,13 @@ comments:
   created_at: 2026-12-09T14:24:55.780672397Z
   modified_at: 2026-12-09T14:24:55.780672397Z
   session_id: 01a25adf69aa
+- id: 01a25b32-eb3e-7051-bdbe-1d5a3358d56d
+  author: joe
+  content: 'ADVISOR 2026-12-09 07:38 MST (aida-15): merge hold placed on #5596 (S1). It carries a COMPLETING (TASK-4367) trailer in the title and both subjects while S2 and S3 are open, and it is 502 lines against the S1 cap of 300+40; the lane log points to a fallback auto-publish after a ratchet failure. Ruling once the lane ends: ONE fix round on a FRESH branch with (Refs TASK-4367) in the title and every commit subject (close #5596 with its branch kept), production code <=300 plus tests <=40 more as signed. If S1''s content does not fit, split it at a file boundary into S1a/S1b, each with its own PR. Fix the ratchet finding (''non-portable test assumptions or prose classification'') in the same round. The codex review running on #5596 now may stand as input to that round.'
+  created_at: 2026-12-09T14:26:33.213249667Z
+  modified_at: 2026-12-09T14:26:33.213249667Z
+  session_id: 01a25acc-b582-7f53-ab76-1d66eecafab6
+  harness_version: 2.1.340 (Claude Code)
 - id: 01a25b33-1ed5-75c3-8f22-4099dda27b42
   author: lane-recovery
   content: 'Lane exit evidence: retained branch `task-4367-s1-preflight` at head `7de08f3b75716393d83b34aa3ae8cca9bd804198`.'
