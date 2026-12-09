@@ -8,7 +8,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T03:23:03.764349468Z
-modified_at: 2026-12-09T16:54:46.182696981Z
+modified_at: 2026-12-09T16:54:49.533296082Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:03ac5d99
@@ -895,6 +895,22 @@ comments:
   content: 'Advisor ruling: brief 6c8da7aa988d: FINAL small round on #5598 at 1d072bf9140 - dangling .git symlink disposable; absent clone releases pin; +40'
   created_at: 2026-12-09T16:54:38.112277368Z
   modified_at: 2026-12-09T16:54:38.112277368Z
+  session_id: 01a25b6e-6fa0-7e91-8f14-760f19377ee2
+  harness_version: 2.1.340 (Claude Code)
+- id: 01a25bba-a8fd-77f3-8d3a-8b9e4e2b22d7
+  author: joe
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (PR #5598):
+    Verdict: CHANGES REQUESTED
+    Reviewed commit: 1d072bf9140d
+    Recorded: 2026-12-09T16:50:32.082497517+00:00
+    Findings:
+    1. An eligible cache becomes unreclaimable when it contains a dangling .git symlink. Use an old, unowned real directory directly under target/worktrees, holding ordinary build output and a .git symlink whose destination is absent. At pinned main 9f73634ac12e5fb6d41358697a81fef67e988617, aida-cli-lib/src/worktree_reclaim.rs:624–632 admits that directory and line 725 removes it. Recursive removal unlinks the interior symlink without following it. At this head, aida-core/src/primary_checkout.rs:20–31 and 41–42 turn the symlink itself into a primary-checkout refusal, which aida-cli-lib/src/worktree_reclaim.rs:725–734 reports without trying removal. This can leave an otherwise eligible cache on disk during emergency reclaim. Distinguish confirmed absence of a registry from ambiguous evidence, and cover the disposable symlink case alongside the protected-checkout test.
+    2. Unfinished-clone rollback now leaves an orphan base pin when the clone directory has already disappeared before the guard drops. Arm CloneCleanupGuard with an existing refs/aida/seats pin, then let an independent cleanup remove the directory before setup unwinds. Mail retirement returns Ok(None), the new checkout guard allows the absent path, and remove_dir_all returns NotFound. At pinned main 9f73634ac12e5fb6d41358697a81fef67e988617, aida-cli-lib/src/seat_clone.rs:774–786 logs that error and releases the pin. At this head the new unconditional return at aida-cli-lib/src/seat_clone.rs:775–787 skips pin release. Treat a confirmed absent clone as already removed while retaining the pin when a protected or unverified checkout still exists. Extend the Drop fixture to cover the already-absent clone.
+    3. Deferred follow-up. The BUG-2169 comment describing seat_clone_detect now sits directly above the new primary_checkout module in aida-core/src/lib.rs:217–220. Move the trace beside seat_clone_detect so it continues to describe the module it annotates.
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-12-09T16:54:49.341023906Z
+  modified_at: 2026-12-09T16:54:49.341023906Z
   session_id: 01a25b6e-6fa0-7e91-8f14-760f19377ee2
   harness_version: 2.1.340 (Claude Code)
 history:
