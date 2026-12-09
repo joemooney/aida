@@ -1,5 +1,6 @@
 id: 01a258d9-1c6d-7fe1-ba14-06d7e1e018db
 spec_id: STORY-b6b1278890774ef993d2ebc327862470-989
+agreed_id: STORY-3808
 title: 'Review PR-5550: [AI:claude] chore(integration): a single pass no longer counts as the running mail watcher [promotion 133] (Refs TASK-4346)'
 description: |
   Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a1d5e4`) for branch `promote/integration-133`.
@@ -36,6 +37,12 @@ history:
   author: joe
   timestamp: 2026-12-09T03:29:38.838127146Z
   session_id: 01a258cc-58a3-7a43-bb83-5646ed309b95
+  harness_version: 2.1.340 (Claude Code)
+  changes: []
+- id: 01a258db-97e4-78b1-bdb5-ccd62ba74ef3
+  author: joe
+  timestamp: 2026-12-09T03:31:56.004955792Z
+  session_id: 01a258d2-a141-7291-b274-84edc9104f17
   harness_version: 2.1.340 (Claude Code)
   changes: []
 filed_at:
