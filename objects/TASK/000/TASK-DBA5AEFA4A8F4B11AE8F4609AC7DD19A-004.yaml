@@ -14,9 +14,11 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-06T08:18:41.613720958Z
-modified_at: 2026-12-09T01:32:36.949848929Z
+modified_at: 2026-12-09T07:01:02.191446284Z
 req_type: Task
 tags:
+- deferred-comment:finding-hash:2404fed8
+- deferred-comment:finding-hash:9c6cf2c7
 - from-implementer:BUG-2830
 - kind:bug-spotted
 - severity:minor
@@ -37,6 +39,30 @@ comments:
   modified_at: 2026-12-09T01:32:36.949848929Z
   session_id: 01a2586c-4ff3-7203-b0c9-a28369726680
   harness_version: 2.1.340 (Claude Code)
+- id: 01a2599b-07ea-7c83-a7d2-72e1f814f462
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:9c6cf2c7
+
+    from-review:TASK-4296
+    Reviewed sha: 8f229fac761d1491c4851cd92e3444209e74370c
+
+    TASK-4296 leaves the claimed error path with close-only release. The PR claims 'Unlocked after the last protected step, also on an error'. At aida-cli-lib/src/deputy/worker.rs:112, acquire_lock has acquired flock, but file.set_len(0) and the PID write use ? before InstanceLock is constructed at line 114. If a concurrent process spawn inherits the open file description and the PID write fails with ENOSPC, acquire_lock returns while the inherited copy can still hold the lock, so a retry after the space issue clears can still see 'already running'. Expected explicit unlock on that error. The same close-only outcome exists at merge base 48db60ba8313 and trusted main ffb8613897eea. Construct the guard immediately after successful flock and do both fallible operations through it.
+  created_at: 2026-12-09T07:01:02.058318671Z
+  modified_at: 2026-12-09T07:01:02.058318671Z
+  session_id: 01a259982266
+- id: 01a2599b-086f-75e1-864a-c583033983ea
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:2404fed8
+
+    from-review:TASK-4296
+    Reviewed sha: 8f229fac761d1491c4851cd92e3444209e74370c
+
+    Deferred follow-up: aida-cli-lib/src/test_exec.rs:9-18 exposes a safe helper whose BorrowedFd safety depends on the caller keeping the matching descriptor open throughout the scan and duplication. A caller following the current docs can pass a path whose descriptor another thread closes or reuses between read_link and duplication, violating borrow_raw's validity invariant or duplicating the wrong file. Both current fixtures own a private path and keep the handle open, so the present uses satisfy the invariant. Pass a live borrowed descriptor through the fixture seam, or make the test helper unsafe and document the caller's lifetime and exclusive-use obligations.
+  created_at: 2026-12-09T07:01:02.191441683Z
+  modified_at: 2026-12-09T07:01:02.191441683Z
+  session_id: 01a259982266
 history:
 - id: 01a24aba-cc85-7ce2-99f3-bdf2904d954a
   author: joe
