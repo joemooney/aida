@@ -8,7 +8,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-15T02:22:46.795699218Z
-modified_at: 2026-12-09T20:07:21.434780121Z
+modified_at: 2026-12-09T20:20:56.445425139Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:17632e62
@@ -539,6 +539,32 @@ comments:
   created_at: 2026-12-09T20:07:21.434775856Z
   modified_at: 2026-12-09T20:07:21.434775856Z
   session_id: 01a25c67c8a9
+- id: 01a25c77-5f33-7941-86d0-a6dbf6063aff
+  author: joe
+  content: |-
+    ## SKETCH: TASK-3793 S1b (harden the S1a helper, then wire it). For advisor signoff.
+
+    Binding: advisor 11:50 ruling, plus the deferred findings from #5606/#5607 (a0ac663c, 52bd8e4c, 17632e62, f3ae7990, 9db24386, d6116b0f, 61eb59ee, d1e44560, 4a9f4d74). Over 200 lines in total, so split into two slices.
+
+    ### S1b-1: helper hardening (still dead code, at most 200 lines, no behaviour change)
+    1. **Grammar: decode first, then parse.** Decode the whole option value's mountinfo octal escapes first, then apply the OverlayFS grammar per option:
+       - legacy `lowerdir=`: `\\` means `\`, `\:` means `:`. Split on unescaped `:`. One `::` begins the data-only layers, and a regular layer after them is invalid.
+       - `lowerdir+=`/`datadir+=`/`upperdir=`/`workdir=`: the decoded value is one literal path.
+       - **Invalid, so retain:** an empty value; a leading, trailing or tripled separator (`lowerdir=`, `:/x`, `/x:`, `/x:::/y`); a dangling `\`; a relative path; an overlay row with no layer options at all.
+       - Fixtures in kernel format, legacy and additive kept separate: an escaped colon or backslash in a name (with a disjoint control, which is eligible); valid `/base::/data` (eligible); each malformed form (retain).
+    2. **Symlinks: retain.** Each layer is opened with `RESOLVE_NO_SYMLINKS`. ELOOP, i.e. any symlink on the path, means retain: the kernel resolved it at mount time, and it may now name another object. Fixture: a symlinked layer pointing at a disjoint directory is retained. The cost is that a host whose layer paths cross a symlink keeps those candidates. I will measure that on dell1 before S1b-2.
+    3. **Bind roots: retain unless ancestry is proven.** During each `..` walk (candidate and layer), `statx(STATX_MNT_ID)` detects each mount crossing. If the mount being left is a bind of a subdirectory (its mountinfo root is not `/`, looked up by mount ID in the same mountinfo set), ancestry above that point is unproven, so retain. A mount ID missing from the set also means retain. Fixtures need real binds, which a test can only make with a user+mount namespace (`unshare`). Where that is unavailable, the test is skipped with a printed reason, and a pure unit test of the "root != / means unproven" rule over a fake mountinfo set and fake chain is always run.
+    4. **Empty candidate:** `candidate_chain` returns `Chain { this, ancestors }`, so it can never be empty. `retains` takes `&Chain`.
+    Must-fail per item (source mutation). Gate: dell1 targeted plus `make check-ci-fast`. Clean independent review.
+
+    ### S1b-2: wiring (at most 200 lines; deletion decisions change)
+    As in the signed v2 sketch: holder pieces from the kept branch `task-3793-s1b-wip`: an EACCES-only same-UID skip, a status uid check on all four fields, and escaped comm in the reason. Plus: the public wrapper keeps main's `WorktreeInUse` whenever a holder was skipped; `target_verdict` runs the proof only when a holder was skipped, over every visible mountinfo (unreadable means retain); and fixtures go through `target_verdict`/`remove_target` with a real `NonDumpable` holder. Clean independent review.
+
+    Order: S1b-1, then S1b-2. Questions for signoff: (a) is retaining on any symlinked layer path acceptable, pending the dell1 measurement? (b) is a namespace-gated real bind fixture plus an always-run unit test acceptable for item 3?
+  created_at: 2026-12-09T20:20:56.445425139Z
+  modified_at: 2026-12-09T20:20:56.445425139Z
+  session_id: 01a25bd5-7934-7222-aa8b-97732ba640f0
+  harness_version: 2.1.340 (Claude Code)
 history:
 - id: 01a1e0f7-4cc0-7ef1-9d9c-3ab4b2086612
   author: joe
