@@ -12,7 +12,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T15:41:11.524244851Z
-modified_at: 2026-12-09T01:28:59.377779446Z
+modified_at: 2026-12-09T02:29:33.867211053Z
 req_type: Task
 tags:
 - from-implementer:BUG-2858
@@ -26,6 +26,25 @@ comments:
   modified_at: 2026-12-09T01:03:33.591077978Z
   session_id: 01a25852-0f98-7660-bce6-030c40afdc93
   harness_version: 2.1.340 (Claude Code)
+- id: 01a258a2-7eb4-74d2-8813-d498ce987055
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+    Reviewed HEAD: 2a36c25408abe6c643996d561e9c5cc0d6c9d59f. The merge-base diff was empty in the native seat. I reviewed the pending diff and checked for untracked additions. The reviewed file blob is 39945b441395ba49aca8f6fedc9f08ec553c8ef9.
+
+    AC1: [evidence: behavioral-test] With both vendor-token variables set to x, the three targeted tests failed on the baseline (0 passed, 3 failed, rc=101) and passed after the guards (3 passed, 0 failed, rc=0). The lane runner filters both keys, so the canary runs invoked the Cargo-built test binaries directly. Background forwarded the registry token in its baseline snapshot. The other two snapshots contained both tokens. See aida-cli-lib/src/tests/story_2326_launch_tests.rs:365, :485, and :565.
+
+    AC2: [evidence: manual-inspection] The ambient command builders also include assign_seat_table (:409), agent_cmd_override_never_crosses_the_boundary (:611), story_2326_resource_env_spawn_without_recorded_target (:2057), and story_2326_resource_env_unrecorded_seat_disables_wrapper (:2125). Each now acquires one environment guard before its first ambient read and holds it through its last assertion. The seven-test targeted run passed. The display tests inject their environment, and tests that already use a guard or subprocess isolation retain their existing setup. The diff is tests only, with 27 insertions and 3 deletions. Every original assertion remains.
+
+    AC3: [evidence: behavioral-test] The story_2326 bug_2848 task_2707 filter passed three consecutive runs with default threads (82 passed, 0 failed, rc=0 each). All runs include task_2707_registry_and_launch_tokens_absent_in_outer_and_inner.
+
+    Adversarial probes: checked the shared key constants against the child projection and original assertions. Removal works on the whole key irrespective of value, so the guard performs no string parsing. Covered both tokens together, the companion marker and a malformed containment marker, a spaced override and an unusable AIDA_HOME, plus the existing multiple seat decisions and vendor loops. I found no nested AmbientGuard acquisition and no changed authority paths. The existing background seat-refusal and contained override-refusal assertions still passed. No actionable findings.
+
+    Additional gates all returned rc=0. The targeted seven-test run used AIDA_CARGO_TIMEOUT=2400. cargo fmt --all -- --check passed, the ratchet manifest matched 381 tests, aida-ci-guards passed 56, the gate-path and command-registry filter passed 80, and make check-ci-fast reported 48 gates passed. The host still needs to publish the uncommitted patch for independent review. git log --format=%s origin/main..HEAD returned no entries in this seat.
+  created_at: 2026-12-09T02:29:33.867211053Z
+  modified_at: 2026-12-09T02:29:33.867211053Z
+  session_id: 01a2586ad0a3
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a24c6b-2760-7cd0-abaa-13fe53dce281
   author: joe
