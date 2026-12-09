@@ -46,10 +46,10 @@ fn read_only(dir: &Path, enabled: bool) {
 
 #[test]
 fn bug_2910_doc_cli_child() {
-    let Some(args) = std::env::var_os("AIDA_TEST_DOC_ARGS") else {
+    let Some(args) = std::env::args().find(|arg| arg.starts_with('[')) else {
         return;
     };
-    let args: Vec<String> = serde_json::from_str(args.to_str().unwrap()).unwrap();
+    let args: Vec<String> = serde_json::from_str(&args).unwrap();
     let root = std::env::current_dir().unwrap();
     let cli = crate::TEST_CLI
         .try_parse_from(std::iter::once("aida").chain(args.iter().map(String::as_str)))
@@ -70,15 +70,15 @@ fn bug_2910_doc_cli_child() {
 fn run(root: &Path, args: &[&str]) -> Output {
     std::process::Command::new(crate::test_exec::current_test_runner())
         .current_dir(root)
-        .env("AIDA_TEST_DOC_ARGS", serde_json::to_string(args).unwrap())
         .env("NO_COLOR", "1")
         .env_remove("AIDA_SESSION_ROLE")
         .args([
             "--exact",
-            concat!(module_path!(), "::bug_2910_doc_cli_child")
-                .trim_start_matches("aida_cli_lib::"),
+            "doc_cmd::bug_2910_doc_add_tests::bug_2910_doc_cli_child",
             "--nocapture",
         ])
+        // The JSON fixture is a second exact filter that matches no test name.
+        .arg(serde_json::to_string(args).unwrap())
         .output()
         .unwrap()
 }
