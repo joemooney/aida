@@ -179,7 +179,9 @@ fn local_restriction(
     }
     let clearance = || {
         let path = ledger::legacy::clearance_file_path(&root, change.number);
-        read_regular_file_result_with_limit(&path, HOLD_BYTES)
+        // Legacy clearances had no size limit. Keep accepting those files.
+        // trace:TASK-4274 | ai:codex
+        read_regular_file_result_with_limit(&path, u64::MAX)
             .is_ok_and(|body| matches!(serde_json::from_str(&body), Ok(Value::Object(_))))
     };
     let last_placement = || {
@@ -1961,6 +1963,12 @@ mod tests {
         assert_eq!(reason().as_deref(), Some(MARKER_MISSING_REASON));
         write_evidence(&ledger::legacy::clearance_file_path(root, 7), "{}");
         assert_eq!(reason(), None);
+        let clearance = ledger::legacy::clearance_file_path(root, 7);
+        let padding = " ".repeat(HOLD_BYTES as usize);
+        write_evidence(&clearance, &format!("{{}}{padding}"));
+        assert_eq!(reason(), None, "large legacy clearance");
+        write_evidence(&clearance, &format!("{{!{padding}"));
+        assert_eq!(reason().as_deref(), Some(MARKER_MISSING_REASON));
         let release = json!({"v":1,"seq":1,"at":"2040-01-01T00:00:00Z","change":"PR-7","kind":"hold-release","clearance":{}});
         write_evidence(
             &ledger::ledger_dir(root).join("PR-7.jsonl"),
@@ -1976,6 +1984,50 @@ mod tests {
             .set_modified(std::time::UNIX_EPOCH + Duration::from_secs(2_300_000_000))
             .unwrap();
         assert_eq!(reason().as_deref(), Some("local merge hold"));
+    }
+
+    fn assert_hard_marker_error(root: &Path) {
+        let mut forge = Fake::default();
+        let mut admission = Admission::new(root, ChangeKey::pr(7), false);
+        assert!(matches!(
+            admission.read_evidence(&mut forge, "policy", &pr()),
+            Err(EvidenceError::LocalHold(_))
+        ));
+        let error = admission
+            .admit(&mut forge, "policy", &pr(), false, std::io::sink(), |_| {
+                panic!("hard marker errors must not prompt")
+            })
+            .unwrap_err();
+        assert!(error.to_string().contains("hold read failed"), "{error:#}");
+        assert!(forge.calls.is_empty());
+    }
+
+    #[test]
+    fn pr_emergency_land_marker_symlink_is_hard_error() {
+        let dir = tempfile::tempdir().unwrap();
+        let marker = ledger::legacy::hold_marker_path(dir.path(), 7);
+        let target = marker.with_extension("target");
+        write_evidence(&target, "manual hold");
+        std::os::unix::fs::symlink(&target, &marker).unwrap();
+        assert_hard_marker_error(dir.path());
+    }
+
+    #[test]
+    fn pr_emergency_land_marker_fifo_is_hard_error() {
+        let dir = tempfile::tempdir().unwrap();
+        let marker = ledger::legacy::hold_marker_path(dir.path(), 7);
+        std::fs::create_dir_all(marker.parent().unwrap()).unwrap();
+        rustix::fs::mkfifoat(rustix::fs::CWD, &marker, rustix::fs::Mode::RUSR).unwrap();
+        // Leave the reader detached so a blocked FIFO open cannot hold up the test process.
+        let (done, received) = mpsc::channel();
+        let root = dir.path().to_owned();
+        std::thread::spawn(move || {
+            assert_hard_marker_error(&root);
+            done.send(()).unwrap();
+        });
+        received
+            .recv_timeout(Duration::from_secs(10))
+            .expect("FIFO marker did not return a hard local error within 10 seconds");
     }
 
     #[test]

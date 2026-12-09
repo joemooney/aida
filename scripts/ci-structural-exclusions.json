@@ -139,6 +139,8 @@
   "aida-cli-lib/src/pr_emergency_land.rs::pr_emergency_land_legacy_hold_lifecycle": "Exercises legacy hold evidence on disk. Remains in FULL.",
   "aida-cli-lib/src/pr_emergency_land.rs::pr_emergency_land_live_adapters": "Exercises live evidence and restoration through the real forge adapters. Remains in FULL.",
   "aida-cli-lib/src/pr_emergency_land.rs::pr_emergency_land_local_hold_read_errors": "Exercises unreadable local hold evidence before a protection write. Remains in FULL.",
+  "aida-cli-lib/src/pr_emergency_land.rs::pr_emergency_land_marker_fifo_is_hard_error": "Exercises a real FIFO hold marker with a watchdog. Remains in FULL.",
+  "aida-cli-lib/src/pr_emergency_land.rs::pr_emergency_land_marker_symlink_is_hard_error": "Exercises a real symlink hold marker. Remains in FULL.",
   "aida-cli-lib/src/pr_emergency_land.rs::pr_emergency_land_merge_failure_and_panic_restore": "Emergency-land behavior test over a mocked forge; the skill-registration inventory is the selected ratchet. Not part of the reviewed ratchet selection; remains FULL.",
   "aida-cli-lib/src/pr_emergency_land.rs::pr_emergency_land_operator_gate": "Emergency-land behavior test over a mocked forge; the skill-registration inventory is the selected ratchet. Not part of the reviewed ratchet selection; remains FULL.",
   "aida-cli-lib/src/pr_emergency_land.rs::pr_emergency_land_pending_reads_restore": "Exercises real forge subprocess cancellation, time limits and recovery without network access. Remains in FULL.",
