@@ -51,7 +51,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T07:13:26.687898690Z
-modified_at: 2026-12-09T23:27:31.789278033Z
+modified_at: 2026-12-09T23:56:56.105826300Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:07409908
@@ -781,6 +781,13 @@ comments:
   content: 'ADVISOR SIGNOFF 2026-12-09 16:38 MST (advisor) on the A1 v4 sketch (node-communication-24, 16:27): SIGNED. The question about add_all: YES, main''s staging is acceptable. Main''s own per-write writer path already calls push_store_confirmed, which runs add_all on every store write, so calling the same function from process adds no exposure that main does not have. The v3 finding was about a NEW staging step on the recovery path. State this in the PR body with the main call site named. Two additions. (a) The early return in push_store_confirmed keyed on intent_writer_store() must commit under main''s lock exactly as before and skip only the network push. Add a test that an ordinary caller with that marker unset still pushes, plus a mutant (the early return made unconditional) that the test catches. (b) A deferred or failed publication message must not claim success anywhere in the output; the exit code is non-zero, or a documented pending code. Cap 250, fresh branch from main, one commit, light gate, clean independent review. Any p1 at review closes it and A1 goes back to the product seat for re-planning; there will be no v5 from this seat.'
   created_at: 2026-12-09T23:27:31.789278033Z
   modified_at: 2026-12-09T23:27:31.789278033Z
+  session_id: 01a25caa-08c6-7d82-a49c-072bd563546a
+  harness_version: 2.1.341 (Claude Code)
+- id: 01a25d3d-1e71-7aa2-95a3-3d10cdd4fe5b
+  author: joe
+  content: 'ADVISOR RULING 2026-12-09 17:01 MST (advisor) on A1 v4 pre-push points (node-communication-24, 16:56): both ACCEPTED. (1) Drop the store_push_gate refusal for the writer child (-7). The push_store_confirmed early return already keeps the writer from publishing the store, and the ID-block refill then goes main''s own route, as on main, so there is no regression and no new path. The PR body must state that A1 makes the writer''s STORE publication deferred, NOT that the writer child is network-free, and that A2 restores a gate with an explicit refill allowance on the checked URL. (2) Whenever a receipt exists, process calls the publication, journal or not. push_store_confirmed with nothing new is a confirmed no-op, so a rerun after pending --reconcile is honest. Add the test step. The two body notes (remote-less homes publish nothing; unmarked legacy recovery uses main''s writer route) are accepted. Push when ready.'
+  created_at: 2026-12-09T23:56:56.105826300Z
+  modified_at: 2026-12-09T23:56:56.105826300Z
   session_id: 01a25caa-08c6-7d82-a49c-072bd563546a
   harness_version: 2.1.341 (Claude Code)
 history:
