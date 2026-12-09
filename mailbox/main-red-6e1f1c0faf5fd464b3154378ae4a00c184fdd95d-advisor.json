@@ -1,0 +1,18 @@
+{
+  "id": "main-red-6e1f1c0faf5fd464b3154378ae4a00c184fdd95d-advisor",
+  "thread_id": "main-red-6e1f1c0faf5fd464b3154378ae4a00c184fdd95d",
+  "from": "red-main-watch",
+  "to": {
+    "kind": "agent",
+    "agent": "advisor"
+  },
+  "timestamp": 1796776571733,
+  "body": "Main is red at 6e1f1c0faf5fd464b3154378ae4a00c184fdd95d ([AI:codex] test(land): landing-mode tests hold the environment lock (BUG-2905) (#5525)).\nPR: #5525\nSpecs: BUG-2905\nFailing:\n- Build (ubuntu-latest) (https://github.com/joemooney/aida/actions/runs/48193447017/job/147935189411)\n  failed steps: Require every CI lane\n  | (the job log could not be read yet: `/usr/bin/gh api repos/{owner}/{repo}/actions/jobs/147935189411/logs` failed (exit status: 1))\nThe live binary stays on the last green commit, 1b07c15ba9c5.\n\nIf the red survives an independent re-run or 30 minutes it is confirmed. Merging continues meanwhile.",
+  "subject": "main is red at 6e1f1c0faf5f: Build (ubuntu-latest)",
+  "urgent": true,
+  "intent": "request",
+  "retracted": false,
+  "deleted": false,
+  "archived": false,
+  "from_source": "explicit"
+}
