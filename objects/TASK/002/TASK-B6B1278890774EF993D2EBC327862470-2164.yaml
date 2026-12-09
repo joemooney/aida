@@ -18,7 +18,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-08T22:25:50.366855860Z
-modified_at: 2026-12-09T18:38:24.413851206Z
+modified_at: 2026-12-09T18:51:35.504113459Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:009d501e
@@ -1379,6 +1379,22 @@ comments:
   modified_at: 2026-12-09T18:34:51.369164008Z
   session_id: 01a25b6e-6fa0-7e91-8f14-760f19377ee2
   harness_version: 2.1.340 (Claude Code)
+- id: 01a25c25-9212-7493-bd66-463c9118a075
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: fa2bce55ba45669a1057d540fce30dbfae065097. Reviewed the origin/main merge-base diff and the 30-line working-tree delta for the S1a shrink. The host will commit the delta on the existing branch.
+
+    - AC1: [evidence: behavioral-test] The startup guard still checks Git identity at the effective landing checkout before admission, locking or fetching. The integration suite retained the foreign-selector refusal and before/after snapshot at aida-cli/tests/landing_repository_preflight.rs:68 and the train store refusal at line 101.
+    - AC2: [evidence: behavioral-test] The guard restricts store discovery to train at aida-cli-lib/src/landing_preflight.rs:89. The new public CLI test at aida-cli/tests/landing_repository_preflight.rs:128 uses local Git transport, an empty forge listing and an independent usable AIDA_STORE. The old guard refused at the store with CLI exit 78 (test job j20261209T183949244-2-0, Cargo exit 101). All five integration tests passed with the fix (j20261209T184209894-2-0).
+    - AC3: [evidence: behavioral-test] The fixture isolates the Git selector and store override to the CLI child. Existing linked-worktree, backlink and routing coverage passed in the same integration run. The targeted unit run is j20261209T184214007-2-0 and the fast gate is j20261209T184217588-2-0.
+
+    Adversarial pass: the command row and consumer use the same main checkout, and selector comparison still runs after discovery for both guarded routes. Absolute selectors, relative selectors, linked paths with trailing newlines, native pathname bytes, and different store identities have real-Git controls. Land ignores the ambient store for this preflight whether it is empty, valid or points elsewhere. Train retains its canonicalized, deduplicated root list. The preflight only refuses. Existing admission and child delegation continue to govern live landing. The fixtures that prove refusal were retained. Train store pinning and the Trace2 follow-up remain outside the shrink. PR body finding 887c9fec is already deferred here by the advisor.
+  created_at: 2026-12-09T18:51:35.504113459Z
+  modified_at: 2026-12-09T18:51:35.504113459Z
+  session_id: 01a25c19357c
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a257c4-6ec5-7b90-8a96-22e598ea5e80
   author: joe
