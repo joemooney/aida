@@ -12,12 +12,18 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T15:41:11.524244851Z
-modified_at: 2026-12-09T02:40:30.922194486Z
+modified_at: 2026-12-09T02:41:44.703459234Z
 req_type: Task
 tags:
 - from-implementer:BUG-2858
 - kind:bug-spotted
 - severity:minor
+relationships:
+- rel_type:
+    custom: implemented-by
+  target_id: 01a258ac-f000-7233-bab8-6f88c74dfc64
+  created_at: 2026-12-09T02:41:44.703436925Z
+  created_by: dirtlab
 comments:
 - id: 01a25853-c1d0-7090-935a-66c3d21aa5c9
   author: joe
@@ -80,6 +86,11 @@ history:
   - field_name: status
     old_value: InProgress
     new_value: Done
+- id: 01a258ad-b831-7963-af95-d90fdc12ffa7
+  author: dirtlab
+  timestamp: 2026-12-09T02:41:49.617417232Z
+  session_id: 01a2586ad0a3
+  changes: []
 filed_at:
   code_sha: e80eefd80e0534bc9cd53737f60566e2671f5326
   branch: bug-2858-keyring-enosys-skip
