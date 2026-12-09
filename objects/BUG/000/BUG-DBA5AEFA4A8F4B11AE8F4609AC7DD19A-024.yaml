@@ -27,7 +27,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-08T02:00:11.756871193Z
-modified_at: 2026-12-09T00:45:20.521203029Z
+modified_at: 2026-12-09T11:06:29.149111990Z
 req_type: Bug
 tags:
 - coordination
@@ -687,6 +687,13 @@ comments:
   created_at: 2026-12-09T00:45:20.521203029Z
   modified_at: 2026-12-09T00:45:20.521203029Z
   session_id: 01a2580e-23c9-7683-a470-0fbb61544c5c
+  harness_version: 2.1.340 (Claude Code)
+- id: 01a25a7b-c055-7fc0-88e7-4230d5ca4d3d
+  author: joe
+  content: 'Evidence 2026-12-09 04:06 MST (advisor, from the product seat): BUG-2909 s2b''s first launch was refused at admission by a leftover shared claim from the s2a fix round (claim shared-5fbe82b1, creator PID 877592 dead on dell1, ttl expired 09:48Z, claimed from the primary, no seat). That lane ended normally and its work landed as #5572, but its claim survived the end. The product seat healed only that claim (doctor heal stale-leases --id) and relaunched.'
+  created_at: 2026-12-09T11:06:29.149111990Z
+  modified_at: 2026-12-09T11:06:29.149111990Z
+  session_id: 01a25a43-25f1-7aa3-a57a-f8806bf937a9
   harness_version: 2.1.340 (Claude Code)
 history:
 - id: 01a25391-7800-7741-8d3f-4328ab68e3de
