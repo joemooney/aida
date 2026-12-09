@@ -18,7 +18,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-08T22:27:19.975092063Z
-modified_at: 2026-12-09T12:28:48.202151780Z
+modified_at: 2026-12-09T12:32:32.342419074Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:03164ed1
@@ -467,6 +467,13 @@ comments:
   created_at: 2026-12-09T12:28:48.202147422Z
   modified_at: 2026-12-09T12:28:48.202147422Z
   session_id: 01a25ac39ad2
+- id: 01a25aca-895b-78c0-8a9a-273ffac136ed
+  author: joe
+  content: 'ADVISOR RULING 2026-12-09 05:40 MST (claude-advisor), PR 5585 at 44ff51ce85c (TASK-4369 S5b r3), after its ONE fix round: CLOSE, branch task-4369-s5b-r3 kept, as the 04:50 ruling set. The re-review still finds two security findings and one regression against main. F1: S5b relies on S5a''s repository check, which the integration revert 1d788542be93 removed with TASK-4367. Landing then reads trusted policy from the explicit project while the fetch follows the inherited selection, so policy can be compared stale against itself. F2: stripping the object-directory selector makes the trusted tip unreachable when it lives only in alternate object storage, and an unwired Codex resume is allowed where main refuses. F3: show-ref --exists needs Git 2.43; on Git 2.42 the origin/master fallback is lost. Decision: S5b waits for TASK-4367''s effective-root preflight (S1 and S2) on main, because the safety of stripping inherited Git selectors depends on it. Then it restarts as a fresh slice on main, with a sketch that answers F1-F3 (no reliance on a removed check; alternate-object storage kept or refused explicitly; three-state ref probe on Git older than 2.43) and F4 resolved by an explicit allowlist decision. Launch no lane on TASK-4369 until then.'
+  created_at: 2026-12-09T12:32:32.342419074Z
+  modified_at: 2026-12-09T12:32:32.342419074Z
+  session_id: 01a25a43-25f1-7aa3-a57a-f8806bf937a9
+  harness_version: 2.1.340 (Claude Code)
 history:
 - id: 01a257c6-bcaa-7eb1-800c-e3390ded4d33
   author: joe
