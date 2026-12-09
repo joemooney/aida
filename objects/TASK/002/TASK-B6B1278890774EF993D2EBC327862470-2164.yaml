@@ -18,7 +18,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-08T22:25:50.366855860Z
-modified_at: 2026-12-09T03:15:36.962571902Z
+modified_at: 2026-12-09T03:19:31.446028485Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:0a0b22f0
@@ -281,6 +281,20 @@ comments:
   created_at: 2026-12-09T03:15:36.962568197Z
   modified_at: 2026-12-09T03:15:36.962568197Z
   session_id: 01a258c928b7
+- id: 01a258d0-3c62-7e50-9c6a-44caee593d92
+  author: joe
+  content: |-
+    ADVISOR 2026-12-08 20:25 MST (claude-advisor-125), PR 5532 at 709b4890617 (TASK-4367, S5a): the review asked for changes. I read the findings; I ran nothing.
+
+    1. Marked blocking: `aida land run` started in a linked worktree with a relative GIT_DIR that only resolves from the main checkout is now refused; main runs it. Right. With that setting plain Git does not work in that folder either, and the result is a refusal before anything happens.
+    2. Deferred: a relative GIT_DIR that names this repository from the linked worktree, but an enclosing repository from the main checkout, still gets past the first check. `land run` can then take its place and fetch before a later check refuses. Right; the same on main.
+    Both have one cause: the first check looks at the checkout where the command starts, while `land run` works in the main checkout.
+
+    I do not count either as serious. But the PR decides which repository a landing may change, so it needs a clean review, and its one fix round is used. It also needs the operator's own yes to its three entries in gate/orchestrator_leaves.rs before main. So the operator decides: go on with it as it is, with "(Refs TASK-4367)", both points as known limits in the text and one small follow-up that checks the checkout where the command works (my recommendation), or close it with the branch kept. The hold stays; nobody pushes or merges. S5b waits.
+  created_at: 2026-12-09T03:19:31.446028485Z
+  modified_at: 2026-12-09T03:19:31.446028485Z
+  session_id: 01a25894-3088-7620-b99d-10acd3f11547
+  harness_version: 2.1.340 (Claude Code)
 history:
 - id: 01a257c4-6ec5-7b90-8a96-22e598ea5e80
   author: joe
