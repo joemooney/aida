@@ -6,3 +6,9 @@ last_by:
   vendor: claude
 result: done
 note: Known timeout until PR 5485 lands; its full CI is queued.
+due_since: 2026-12-09T05:10:55.404120264Z
+due_reason: on CronJobFailed:session-hygiene
+due_failure:
+  trip_id: session-hygiene@2026-12-09T05:00:17.134325494Z
+  job: session-hygiene
+  error: 'exit 124: timed out: session hygiene did not complete within 300s (killed)'
