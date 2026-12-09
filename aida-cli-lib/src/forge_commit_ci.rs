@@ -377,6 +377,20 @@ pub(crate) fn github_checks(
         let rows = runs.len();
         seen += rows;
         for (index, mut check) in runs.into_iter().enumerate() {
+            // The ordinary parser treats unknown statuses as pending. trace:TASK-4350 | ai:codex
+            if report_required.contains(&check.name)
+                && check.name != crate::landing_policy::MERGE_HOLD_GATE
+            {
+                let status = page_value["check_runs"][index]["status"].as_str();
+                let known = "completed queued in_progress requested waiting pending";
+                anyhow::ensure!(
+                    known
+                        .split_ascii_whitespace()
+                        .any(|value| Some(value) == status),
+                    "unknown status for required check {} on {sha}",
+                    check.name
+                );
+            }
             if let Some(run) = check.run_id.clone().as_deref() {
                 if !workflows.contains_key(run) {
                     let body = api(&format!("repos/{repo}/actions/runs/{run}"))?;

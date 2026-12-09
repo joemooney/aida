@@ -1853,7 +1853,7 @@ pub(crate) fn live_pass(root: &Path) -> Result<Vec<String>> {
             &mut ports,
         )?;
         if let Err(error) = crate::main_watch_fix_report::step(root, &policy, &mut ports) {
-            notes.push(format!("red-main watch: fix item not reported: {error:#}"));
+            notes.push(crate::main_watch_fix_report::report_note(error));
         }
         Ok(notes)
     })
