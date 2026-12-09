@@ -8,7 +8,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-09T19:48:13.791502866Z
-modified_at: 2026-12-09T21:49:17.341363810Z
+modified_at: 2026-12-09T21:49:20.634837915Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:7000c73d
@@ -84,6 +84,25 @@ comments:
   content: 'ADVISOR RULING 2026-12-09 14:55 MST (advisor): #5612 CR at e288cd3d0ff -> ONE fix round, in place on the same branch, base integration. Blocking: F1 (data loss: a switched lease''s unpublished commit on the review destination ref is overwritten by the forced fetch - protect the destination ref separately from source occupancy), F2 (split observation: one lease inventory, one observed branch per lease compared against BOTH targets, as queue preflight does), F3 (corroborate the probed checkout with the project''s worktree registration; inconclusive identity keeps the recorded-branch block). Also in this round, because each is a small regression on main''s behaviour: F4 one aggregate deadline across all probes in an admission pass, exhaustion = keep the recorded-branch block; F5 a bounded unresponsive-probe fixture with an outer watchdog asserting the recorded-branch refusal. F6 (observed branch in refusal text) deferred as a follow-up note. Round budget +200 lines, PR cap 330. Light gate: one targeted cargo run (session_start) on dell1 + check-ci-fast. Clean independent review after publish (authority code). A further blocker closes #5612 with the branch kept and BUG-2912 is re-scoped.'
   created_at: 2026-12-09T21:48:49.410100166Z
   modified_at: 2026-12-09T21:48:49.410100166Z
+  session_id: 01a25caa-08c6-7d82-a49c-072bd563546a
+  harness_version: 2.1.341 (Claude Code)
+- id: 01a25cc8-4cb3-7a33-88ea-bb3279d3cbd7
+  author: joe
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (PR #5612):
+    Verdict: CHANGES REQUESTED
+    Reviewed commit: e288cd3d0fff
+    Recorded: 2026-12-09T21:41:19.735477295+00:00
+    Findings:
+    1. F1 — Preserve unpublished commits on the review destination ref. At session_start.rs:187–190 and :1011–1013, a live linked lease recorded on pr-42 disappears from both checks after its checkout switches to an existing unrelated branch, even if pr-42 still points at the holder's unpublished commit. A PR-42 review with an unused target directory, a distinct source branch and a readable forge response then reaches the forced fetch into pr-42 at :3391–3399. Git's checkout occupancy guard sees pr-42 as free and the fetch replaces that branch tip, removing the user's commit from the branch and leaving recovery to the reflog. Trusted main b644f7fef063 and the PR merge base both retain the live destination lease based on its recorded branch and refuse before the fetch. Apply checkout-only matching to source occupancy and separately protect the ref that will be overwritten. Test the normal setup path with a switched lease and an unpublished destination tip.
+    2. F2 — Match both candidate branches against the same observation in setup. At session_start.rs:3194–3200 each call scans the leases and probes HEAD independently. If a retained lease is on the review destination during the source scan and on the source during the destination scan, both filters discard it even though it occupied a conflicting branch in both observations. On a direct headless session start, the destination is now free for Git's fetch while the live conflicting source lease is never adjudicated. The immutable recorded-branch key on trusted main b644f7fef063 and the merge base retains a lease registered on the source throughout that sequence. Use one lease inventory and compare one observed branch per lease against both targets, as queue preflight already does. Cover the split-observation case.
+    3. F3 — Require evidence that the branch belongs to the leased checkout. The signoff says “any doubt (missing worktree, git error, detached HEAD, timeout) blocks as today.” At session_start.rs:152–168 the probe accepts any Git repository the path's .git entry resolves to, with no checkout identity or linkage check. If a live linked worktree for source X was moved and a different repository on Y now occupies the recorded path, the leased checkout's HEAD is unavailable at that path. The new helper accepts Y and removes the recorded-X conflict while the original live checkout may still be on X. Trusted main b644f7fef063 and the merge base both retain the recorded-X refusal in this case. Corroborate the resolved checkout with the project's worktree registration and preserve the recorded branch when identity is inconclusive.
+    4. F4 — Bound total admission work. At session_start.rs:186–190 and :1010–1013, every unrelated lease adds a synchronous Git subprocess and each slow checkout can consume the full two-second timeout. Queue work calls admission twice (queue_cmd/work.rs:5796 and :5852) and setup can re-probe every checkout twice (:3194–3200). For example, 30 unrelated checkout probes that hit the timeout delay the first admission pass by about a minute, before any store pull. Trusted main b644f7fef063 and the merge base skip these unrelated leases without probing their paths. On ordinary managed checkouts, the host Git builder may also re-enumerate the same host lease directory for every subprocess (seat_clone_detect.rs:142–188), so the two-second child timeout does not cap total observation work. Use a bounded checkout inventory or an aggregate deadline with a conservative exhaustion rule.
+    5. F5 — Exercise the timeout arm of the new ownership probe. The advisor explicitly requires timeout to retain the recorded-branch block. The test at session_start.rs:1032–1105 covers successful reads and quick Git failures, but never runs an unresponsive probe. Both published mutants preserve the timing behavior and neither would catch loss of the deadline, which introduces an untested authority path relative to b644f7fef063 and the merge base. Add a bounded fixture for a probe that fails to answer and assert the helper returns via recorded-branch refusal, with an outer watchdog.
+    6. F6 — Report the branch that actually matched at setup. session_start.rs:3291–3310 still prints l.branch although the filtered hit may now be on another branch. A live lease recorded on X but correctly found holding Y refuses Y's review with a message claiming it is on X. Preserve the observed match through the setup decision and use it in refusal and prompt text, as preflight does at :211.
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-12-09T21:49:20.435393460Z
+  modified_at: 2026-12-09T21:49:20.435393460Z
   session_id: 01a25caa-08c6-7d82-a49c-072bd563546a
   harness_version: 2.1.341 (Claude Code)
 history:
