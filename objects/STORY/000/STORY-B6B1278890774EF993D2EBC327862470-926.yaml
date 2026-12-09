@@ -51,7 +51,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T07:13:26.687898690Z
-modified_at: 2026-12-09T21:58:32.249320142Z
+modified_at: 2026-12-09T23:10:08.084968310Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:284f7842
@@ -708,6 +708,13 @@ comments:
   content: 'ADVISOR SIGNOFF 2026-12-09 15:06 MST (advisor) on the A1 v3 sketch (node-communication-24, 14:58): SIGNED with two amendments. (a) remote.R.pushurl is multi-valued: a GIT_CONFIG_COUNT pair ADDS to the file''s values, it does not replace them. So the re-read rule is: every URL from ''git remote get-url --push --all R'' under the pin, after rewrites, equals the enrolled URL, and there is at least one; refuse otherwise. Do not require exactly one line, because a matching file pushurl plus the pinned one gives two. remote.R.url is last-wins and fine. Add a test where the file has a different second pushurl on R: it must refuse. (b) Choosing R: exactly one remote whose push URLs are ALL the enrolled URL, else refuse with the candidates named. Tracking-ref credit question: no new test needed. identity_gate is unchanged and a name push keeps main''s behaviour; say so in the PR body, with the existing identity tests named. The window between the re-read and the push stays under the deferred config-file-rewrite-timing finding. Mutants as listed. Cap 400. Fresh branch from main, one commit, clean independent review after publish.'
   created_at: 2026-12-09T21:58:32.249320142Z
   modified_at: 2026-12-09T21:58:32.249320142Z
+  session_id: 01a25caa-08c6-7d82-a49c-072bd563546a
+  harness_version: 2.1.341 (Claude Code)
+- id: 01a25d12-45be-7f51-ac68-86585aeb41f6
+  author: joe
+  content: 'ADVISOR NOTE 2026-12-09 16:18 MST for the #5614 (A1 v3, b131fb75a7d) review: the author raised three points. (1) enroll_with_inbox now adds the hub as ''origin'' to inbox clones that have no remote. Review it as an enrollment behaviour change: it must never add or overwrite a remote on a clone that already has one, and must add only the enrolled hub URL. (2) The two v2 tests are merged into one table-style test; that is fine as long as each case asserts its own refusal message. (3) Mutant m2 (re-read removed) fails only by message, because the next attempt''s selection refuses instead. That is acceptable at this slice: per-attempt selection is itself a route check. A reviewer finding that the re-read is not independently pinned is non-blocking under the 12-06 rule. Re-reading before the fetch as well as the push is accepted: git fetches from the first remote.R.url, so last-wins covers push only. identity_gate.rs is unchanged from main. 400 lines = cap.'
+  created_at: 2026-12-09T23:10:08.084968310Z
+  modified_at: 2026-12-09T23:10:08.084968310Z
   session_id: 01a25caa-08c6-7d82-a49c-072bd563546a
   harness_version: 2.1.341 (Claude Code)
 history:
