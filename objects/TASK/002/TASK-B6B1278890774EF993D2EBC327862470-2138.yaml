@@ -21,7 +21,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T22:43:30.311333906Z
-modified_at: 2026-12-09T00:54:04.499563906Z
+modified_at: 2026-12-09T01:06:18.206116072Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:0b6a41fc
@@ -305,6 +305,18 @@ comments:
   modified_at: 2026-12-09T00:54:04.499563906Z
   session_id: 01a25835b2ed
   harness_version: codex-cli 0.167.0
+- id: 01a25855-f225-7dd3-bfb5-72249c8f128d
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `task-4337-status-wording` at head `7c91c1c816115990d6d99daef07a8271a5a89a3d`.'
+  created_at: 2026-12-09T01:05:57.285773350Z
+  modified_at: 2026-12-09T01:05:57.285773350Z
+  session_id: 01a25835b2ed
+- id: 01a25856-43de-7542-921e-327f8a8aeeb0
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `task-4337-status-wording` at head `unavailable`.'
+  created_at: 2026-12-09T01:06:18.206112943Z
+  modified_at: 2026-12-09T01:06:18.206112943Z
+  session_id: 01a25835b2ed
 history:
 - id: 01a24d8f-b415-7d12-99e3-4a82e61252fd
   author: joe
