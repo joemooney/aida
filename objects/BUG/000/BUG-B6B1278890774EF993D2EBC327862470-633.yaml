@@ -21,7 +21,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-08T10:52:16.661987613Z
-modified_at: 2026-12-09T09:45:03.048023696Z
+modified_at: 2026-12-09T11:22:31.238350171Z
 req_type: Bug
 tags:
 - coordination
@@ -1692,6 +1692,13 @@ comments:
   created_at: 2026-12-09T09:45:03.048023696Z
   modified_at: 2026-12-09T09:45:03.048023696Z
   session_id: 01a25980-eb74-7a63-9dc9-bc461676cc89
+  harness_version: 2.1.340 (Claude Code)
+- id: 01a25a8a-6e7d-7241-83bb-e17ac4526cfe
+  author: joe
+  content: 'ADVISOR RULING 2026-12-09 04:26 MST (claude-advisor), PR 5583 at 043e696a5f7 (131e checkout guard): ONE test-only fix round. Both blocking findings are about test strength: the branch-only compare and the guard placed after the rebase would each survive the current fixtures. They would not block alone, but the guard protects local-only removal, which deletes files, so a clean review is required. No production change. Must-fails for both mutations go in the PR body. If the re-review blocks again, 131e ships without the BUG-2902 guard and #5583 closes with its branch kept.'
+  created_at: 2026-12-09T11:22:31.238350171Z
+  modified_at: 2026-12-09T11:22:31.238350171Z
+  session_id: 01a25a43-25f1-7aa3-a57a-f8806bf937a9
   harness_version: 2.1.340 (Claude Code)
 history:
 - id: 01a25549-c7ad-7142-bb63-d65a017963af
