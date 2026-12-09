@@ -10,12 +10,12 @@ description: |-
   - AC2: [evidence: behavioral-test] A Ctrl-C, SIGTERM or SIGHUP that reaches the loop after one launch has ended and before the next one runs starts no other launch. Limit accepted on 2026-12-08: a signal sent only to the loop's PID after the next child has checked the pending signals counts as a signal during that launch and is passed on to it.
   - AC3: [evidence: behavioral-test] The report pipe needs no fixed descriptor number: it works with a limit of 128 open files and leaves inherited descriptors alone.
   - AC4: [evidence: behavioral-test] A signal that the loop inherited as ignored stays ignored in the loop and in the launch. Limit accepted on 2026-12-08: this covers SIGINT, SIGTERM and SIGHUP; Rust's Command resets SIGPIPE for every child.
-status: InProgress
+status: Completed
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-08T05:19:17.686513391Z
-modified_at: 2026-12-09T12:54:17.910685372Z
+modified_at: 2026-12-09T12:54:20.339184622Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:09069498
@@ -674,6 +674,15 @@ history:
   - field_name: status
     old_value: NeedsAttention
     new_value: InProgress
+- id: 01a25ade-7db3-75d3-9051-b039dae585a5
+  author: joe
+  timestamp: 2026-12-09T12:54:20.339178912Z
+  session_id: 01a25acc-b582-7f53-ab76-1d66eecafab6
+  harness_version: 2.1.340 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Completed
 filed_at:
   code_sha: 29146955757afce888f7d726a057ca7d9b1dea4e
   branch: integration
@@ -683,3 +692,6 @@ filed_at:
   vendor: claude
   session: 01a25415-9238-7ef2-9b5e-cf9e6b97eca5
   harness_version: 2.1.339 (Claude Code)
+implementation_info:
+  implemented: false
+  completed_at: 2026-12-09T12:54:20.176246825Z
