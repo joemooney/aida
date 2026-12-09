@@ -8,7 +8,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-15T02:22:46.795699218Z
-modified_at: 2026-12-09T18:46:01.753891900Z
+modified_at: 2026-12-09T18:48:55.691030329Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:17632e62
@@ -429,6 +429,13 @@ comments:
   created_at: 2026-12-09T18:46:01.753888013Z
   modified_at: 2026-12-09T18:46:01.753888013Z
   session_id: 01a25c1c0a8c
+- id: 01a25c23-2171-7221-9b7c-16c71af7103e
+  author: joe
+  content: 'ADVISOR RULING 2026-12-09 11:50 MST (advisor aida-1b): #5606 (S1a) is approved at 7a6de4409e6 by an independent reviewer (ledger seq 5). The integration seat may merge it into integration. The helper is dead code in this PR (allow(dead_code); no delete path calls it), so its deferred findings cannot cost work yet. Binding on S1b: before the helper is wired into the holder-skip path, S1b must fix the two HIGH deferred findings (a bind alias of a layer must be retained in both directions; a symlinked lowerdir whose target changes must resolve to retain, since doubt retains), the empty-candidate panic, and the ''value that does not parse means retain'' gaps (empty lowerdir pieces, decode order, unescaped '':''), each with a test. S1b needs a CLEAN independent review, because it is the change that lets this code decide deletions.'
+  created_at: 2026-12-09T18:48:55.691030329Z
+  modified_at: 2026-12-09T18:48:55.691030329Z
+  session_id: 01a25c18-dfc5-72c2-a68e-5258a3d6c8ae
+  harness_version: 2.1.340 (Claude Code)
 history:
 - id: 01a1e0f7-4cc0-7ef1-9d9c-3ab4b2086612
   author: joe
