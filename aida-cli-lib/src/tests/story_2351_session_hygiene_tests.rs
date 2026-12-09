@@ -120,7 +120,7 @@ fn failures_route_as_one_line() {
             "failed — could not remove worktree /wt/x".into(),
         )],
         agent_gc: Some(Err("registry unreadable".into())),
-        reclaim_failed: vec![(PathBuf::from("/t/worktrees/y"), "EACCES".into())],
+        reclaim_failed: vec![(PathBuf::from("/t/worktrees/y"), "err:\r\nEACCES".into())],
         ..Default::default()
     };
     let items = keep_items(&outcome, DEFAULT_IDLE_HOURS);
@@ -131,6 +131,7 @@ fn failures_route_as_one_line() {
     assert!(line.contains("aida session reap"), "{line}");
     assert!(line.contains("aida agent gc"), "{line}");
     assert!(line.contains("/t/worktrees/y"), "{line}");
+    assert!(line.contains("EACCES"), "{line}");
 }
 
 /// The summary reports a deferred reclaim instead of failing the run.

@@ -426,7 +426,7 @@ fn schedule_command_table_shift_tick_not_hook_allowed() {
 #[test]
 fn story_2351_session_hygiene_is_scheduled_off_the_hook_path() {
     let cmd = parse_scheduled_command("session  hygiene").unwrap();
-    assert_eq!(cmd.args, &["session", "hygiene"]);
+    assert_eq!(cmd.args, &["session", "hygiene", "--format=human"]);
     assert!(
         !cmd.hook_allowed,
         "a per-turn hook must never delete caches"
