@@ -7,12 +7,12 @@ description: |
 
   Raised by the implementer while working BUG-2858.
   Branch: bug-2858-keyring-enosys-skip  ·  Commit: e80eefd80e
-status: InProgress
+status: Done
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T15:41:11.524244851Z
-modified_at: 2026-12-09T02:29:33.867211053Z
+modified_at: 2026-12-09T02:40:30.922194486Z
 req_type: Task
 tags:
 - from-implementer:BUG-2858
@@ -45,6 +45,12 @@ comments:
   modified_at: 2026-12-09T02:29:33.867211053Z
   session_id: 01a2586ad0a3
   harness_version: codex-cli 0.167.0
+- id: 01a258ac-84ca-7583-b277-d7e433bcc72b
+  author: aida-publication-done
+  content: Implementer push a1ca57a55b91 declared this spec complete for its scope; Done until it lands.
+  created_at: 2026-12-09T02:40:30.922193502Z
+  modified_at: 2026-12-09T02:40:30.922193502Z
+  session_id: 01a2586ad0a3
 history:
 - id: 01a24c6b-2760-7cd0-abaa-13fe53dce281
   author: joe
@@ -66,6 +72,14 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a258ac-84ca-7583-b277-d7d473f7bfc4
+  author: aida-publication-done
+  timestamp: 2026-12-09T02:40:30.922190583Z
+  session_id: 01a2586ad0a3
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Done
 filed_at:
   code_sha: e80eefd80e0534bc9cd53737f60566e2671f5326
   branch: bug-2858-keyring-enosys-skip
