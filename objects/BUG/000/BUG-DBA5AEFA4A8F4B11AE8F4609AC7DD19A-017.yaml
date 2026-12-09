@@ -17,16 +17,23 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T04:47:12.378557077Z
-modified_at: 2026-12-09T01:03:34.766590154Z
+modified_at: 2026-12-09T01:07:58.313434364Z
 req_type: Bug
 tags:
 - bridge
+- deferred-comment:finding-hash:0b131b33
+- deferred-comment:finding-hash:21b0b7ec
+- deferred-comment:finding-hash:2b820708
 - deferred-comment:finding-hash:345aefe7
 - deferred-comment:finding-hash:42237912
+- deferred-comment:finding-hash:467dd63c
 - deferred-comment:finding-hash:671d83c7
 - deferred-comment:finding-hash:85261d8e
+- deferred-comment:finding-hash:8f3af318
 - deferred-comment:finding-hash:c8e8d4bb
 - deferred-comment:finding-hash:d157e179
+- deferred-comment:finding-hash:e60dfaf1
+- deferred-comment:finding-hash:e788018f
 - deferred-comment:finding-hash:f305aa59
 - deferred-comment:finding-hash:fffd44c5
 - store-sync
@@ -395,6 +402,90 @@ comments:
   created_at: 2026-12-09T01:03:34.766583495Z
   modified_at: 2026-12-09T01:03:34.766583495Z
   session_id: 01a258312bc4
+- id: 01a25857-c791-7f11-9055-ec0fb2e52792
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:21b0b7ec
+
+    from-review:BUG-2876
+    Reviewed sha: f82f12f8c5f3ca9bcf8b7ca2f3b1d0a5ec883a7d
+
+    BUG-dba5aefa4a8f4b11ae8f4609ac7dd19a-017.ac4e0592 requires ‘one next step that publishes the label later.’ In aida-core/src/node_alias.rs:905–906 and :946–951, start with HOME current, request HOME → FJORD, then let a peer rename FJORD → AWAY before the rejected commit can be rolled back. When dropping the original commit conflicts and retry fetch fails, HOME is retired as expected, FJORD is already retired, and the new mixed branch prints only 'Check with aida node alias list.' Listing cannot publish or tell the user how to recover, and repeating the original rename refuses because HOME is retired. Pinned main 2a36c25408abe6c643996d561e9c5cc0d6c9d59f points to sync when the rejected commit remains an ancestor, which can publish the latest committed state, though the requested current label has been superseded. Report the superseding state and give a concrete recovery route that preserves the peer’s change. Cover the mixed rename with a test.
+  created_at: 2026-12-09T01:07:57.457911570Z
+  modified_at: 2026-12-09T01:07:57.457911570Z
+  session_id: 01a25854ac91
+- id: 01a25857-c821-7d33-9661-78fecfba2439
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:467dd63c
+
+    from-review:BUG-2876
+    Reviewed sha: f82f12f8c5f3ca9bcf8b7ca2f3b1d0a5ec883a7d
+
+    BUG-dba5aefa4a8f4b11ae8f4609ac7dd19a-017.ac4e0592 requires ‘one next step that publishes the label later.’ The case added at aida-core/src/node_alias_tests.rs:572–592 commits malformed alias TOML after rollback and then fails origin refresh. At aida-core/src/node_alias.rs:904 and :949 the recovery is 'Check with aida node alias list.' The list command uses best-effort load at aida-cli-lib/src/node_cmd.rs:621–626 and aida-core/src/node_alias.rs:209–218, so it prints 'No node labels' or an empty JSON list while the registry is unreadable and offers no publication step. Pinned main 2a36c25408abe6c643996d561e9c5cc0d6c9d59f also fails to recover this malformed case and advises an immediate rerun after rollback, which then hits the parse error. Preserve the strict load diagnostic and give repair and publication guidance. Extend the test to check the recovery output.
+  created_at: 2026-12-09T01:07:57.601968568Z
+  modified_at: 2026-12-09T01:07:57.601968568Z
+  session_id: 01a25854ac91
+- id: 01a25857-c8b1-7b31-8244-57288867ebf4
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:0b131b33
+
+    from-review:BUG-2876
+    Reviewed sha: f82f12f8c5f3ca9bcf8b7ca2f3b1d0a5ec883a7d
+
+    BUG-dba5aefa4a8f4b11ae8f4609ac7dd19a-017.ac4e0592 requires ‘one next step that publishes the label later.’ At aida-core/src/node_alias.rs:905 and :947, zero exact matches is conflated with safe replay. After the rejected set of HOME for node A is rolled back, a peer can commit HOME for node B and the next fetch can fail. Repeating the command fails the existing ownership check in set at :277–283, so the instructed recovery cannot publish. Pinned main 2a36c25408abe6c643996d561e9c5cc0d6c9d59f also tells the user to rerun once the rejected SHA disappears. Distinguish absent bindings from conflicting bindings in the new read and give a collision-safe recovery instruction.
+  created_at: 2026-12-09T01:07:57.745949102Z
+  modified_at: 2026-12-09T01:07:57.745949102Z
+  session_id: 01a25854ac91
+- id: 01a25857-c940-76b2-b6bd-255c187c2dcf
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:e60dfaf1
+
+    from-review:BUG-2876
+    Reviewed sha: f82f12f8c5f3ca9bcf8b7ca2f3b1d0a5ec883a7d
+
+    BUG-dba5aefa4a8f4b11ae8f4609ac7dd19a-017.acd36b25 is called out in the supplied untraced list and is untested in this diff. Link the existing exact-SHA mirror assertion at aida-cli-lib/src/node_cmd.rs:1373–1377 to this acceptance criterion.
+  created_at: 2026-12-09T01:07:57.888666513Z
+  modified_at: 2026-12-09T01:07:57.888666513Z
+  session_id: 01a25854ac91
+- id: 01a25857-c9d0-7ef0-b283-96f5f50741d1
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:e788018f
+
+    from-review:BUG-2876
+    Reviewed sha: f82f12f8c5f3ca9bcf8b7ca2f3b1d0a5ec883a7d
+
+    BUG-dba5aefa4a8f4b11ae8f4609ac7dd19a-017.ac56d17c is called out in the supplied untraced list and is untested in this diff. Link the existing no-origin mirror assertion at aida-cli-lib/src/node_cmd.rs:1384–1388 to this acceptance criterion.
+  created_at: 2026-12-09T01:07:58.032097733Z
+  modified_at: 2026-12-09T01:07:58.032097733Z
+  session_id: 01a25854ac91
+- id: 01a25857-ca5c-7e82-bf82-45ec4a449d56
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:8f3af318
+
+    from-review:BUG-2876
+    Reviewed sha: f82f12f8c5f3ca9bcf8b7ca2f3b1d0a5ec883a7d
+
+    BUG-dba5aefa4a8f4b11ae8f4609ac7dd19a-017.ace23bca is called out in the supplied untraced list. The two CLI fixtures at aida-cli-lib/src/node_cmd.rs:1393–1399 are unchanged. #5325's historical red evidence used an injected refusal, and #5396 reported the actual hook case already passed on its baseline. Trace both fixtures and provide the real-hook red result against the pre-origin-first publisher, or keep the literal red/green criterion open.
+  created_at: 2026-12-09T01:07:58.172242217Z
+  modified_at: 2026-12-09T01:07:58.172242217Z
+  session_id: 01a25854ac91
+- id: 01a25857-cae9-7f61-8a04-9718af31be04
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:2b820708
+
+    from-review:BUG-2876
+    Reviewed sha: f82f12f8c5f3ca9bcf8b7ca2f3b1d0a5ec883a7d
+
+    BUG-2876 is currently Done according to aida show. If the PR remains partial and is retitled Refs, the advisor should move the spec to In Progress before landing. BUG-2696 allows a Refs landing to complete a spec still marked Done.
+  created_at: 2026-12-09T01:07:58.313430217Z
+  modified_at: 2026-12-09T01:07:58.313430217Z
+  session_id: 01a25854ac91
 history:
 - id: 01a24ed8-f36b-72a0-ad7e-a9430075b54f
   author: joe
