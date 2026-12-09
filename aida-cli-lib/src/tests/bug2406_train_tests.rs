@@ -80,6 +80,12 @@ if a[:2]==['pr','view']:
         s['fail_labels_after']-=1
         (r/'transport.json').write_text(json.dumps(s))
     v=meta(a[2])
+    if a[2]=='77' and 'final_base' in s and any('baseRefName,headRefName,headRefOid' in arg for arg in a):
+        s['train_metadata_reads']=s.get('train_metadata_reads',0)+1
+        (r/'transport.json').write_text(json.dumps(s))
+        if s['train_metadata_reads']==3:
+            if s['final_base'] is None: print('not JSON'); sys.exit(0)
+            v=dict(v,baseRefName=s['final_base'])
     if '-q' in a or '--jq' in a:
         q=a[a.index('-q')+1] if '-q' in a else a[a.index('--jq')+1]
         if q=='.headRefOid': print(v['headRefOid']); sys.exit(0)
@@ -1091,6 +1097,42 @@ fn bug_2474_train_refuses_newer_same_head_spec_refusal_after_pr_approval() {
             .unwrap();
         },
     );
+}
+
+// trace:TASK-4264 | ai:codex
+#[test]
+fn bug2406_landing_read_failure_train_refuses_final_base() {
+    if crate::test_env::run_path_isolated_test() {
+        return;
+    }
+    let f = Fixture::new(true);
+    let forge = GitHubForge::new(f.root());
+    let mut live = f.live(&forge);
+    let (train, change) = f.opened(&mut live);
+    let lease = live.lease(change.id).unwrap();
+    let path = f.root().join(".aida/landing-read-failures/PR-77.json");
+    for (base, diagnostic, count) in [
+        (json!("release"), "moved to another base", 0),
+        (json!(null), "returned non-JSON", 1),
+        (json!(""), "base could not be read", 2),
+        (json!(""), "base could not be read", 3),
+    ] {
+        let mut state: Value =
+            serde_json::from_slice(&fs::read(f.root().join("transport.json")).unwrap()).unwrap();
+        state["final_base"] = base;
+        state["train_metadata_reads"] = json!(0);
+        save(f.root(), &state);
+        let error = live
+            .merge_verified(&change, &train, lease.as_ref())
+            .unwrap_err();
+        assert!(format!("{error:#}").contains(diagnostic), "{error:#}");
+        assert!(calls(f.root()).is_empty());
+        let row = fs::read(&path).map(|data| serde_json::from_slice::<Value>(&data).unwrap());
+        assert_eq!(
+            row.ok().and_then(|row| row["count"].as_u64()),
+            (count > 0).then_some(count)
+        );
+    }
 }
 
 #[test]
