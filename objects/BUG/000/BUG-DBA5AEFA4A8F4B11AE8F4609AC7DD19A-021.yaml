@@ -28,7 +28,7 @@ priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T05:45:57.664419045Z
-modified_at: 2026-12-09T13:10:28.339663508Z
+modified_at: 2026-12-09T14:45:19.511908830Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:3e95b33b
@@ -264,6 +264,13 @@ comments:
   created_at: 2026-12-09T13:06:59.653486473Z
   modified_at: 2026-12-09T13:06:59.653486473Z
   session_id: 01a25a5c-56f4-7981-9b30-d710d490d464
+  harness_version: 2.1.340 (Claude Code)
+- id: 01a25b44-1b84-7eb2-af90-f2fd9fffc484
+  author: joe
+  content: 'ADVISOR RULING 2026-12-09 07:58 MST (aida-15 / claude-advisor) on the request-changes review of #5597 at b273bbac26 (BUG-2885, into integration). ONE fix round for all three findings: (1) a regression against main and a miss of the claimed AC4: select the newest local verdict through the CHECKED reader, and any unreadable or torn entry falls through to queueing as on main; test: a complete local approval followed by a torn newer entry still queues. (2) Read the local ledger through the existing bounded reader before using it, and budget exhaustion takes the queue fallback, with a test. (3) A same-head local approval alongside an unreadable shared publication still queues, so a publication error keeps precedence. Each with a must-fail. Cap: +80 changed lines. After the round: merge into integration on a clean delta review, or close with the branch kept.'
+  created_at: 2026-12-09T14:45:19.511908830Z
+  modified_at: 2026-12-09T14:45:19.511908830Z
+  session_id: 01a25acc-b582-7f53-ab76-1d66eecafab6
   harness_version: 2.1.340 (Claude Code)
 history:
 - id: 01a24f8d-e218-7761-9087-be4ac71b0db4
