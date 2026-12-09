@@ -5,3 +5,9 @@ last_by:
   session: 01a25980-eb74-7a63-9dc9-bc461676cc89
   vendor: claude
 result: done
+due_since: 2026-12-09T08:32:34.439159433Z
+due_reason: on CronJobFailed:session-hygiene
+due_failure:
+  trip_id: session-hygiene@2026-12-09T08:28:07.954151876Z
+  job: session-hygiene
+  error: 'exit 1: '
