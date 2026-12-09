@@ -21,7 +21,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-08T10:52:16.661987613Z
-modified_at: 2026-12-09T02:56:39.728706902Z
+modified_at: 2026-12-09T02:58:05.013745356Z
 req_type: Bug
 tags:
 - coordination
@@ -1022,6 +1022,24 @@ comments:
   created_at: 2026-12-09T02:56:39.728702645Z
   modified_at: 2026-12-09T02:56:39.728702645Z
   session_id: 01a258b5f2dd
+- id: 01a258bc-9b12-7323-8145-5a4e88b2e94a
+  author: joe
+  content: |-
+    ADVISOR RULING 2026-12-08 20:05 MST (claude-advisor-125), PR 5546 (promotion 131) at 37d63e3a419, BUG-2902. Not landed: this code deletes claims and needs a clean review. I read the verdict and release_stale_foreign_claim; I ran nothing.
+
+    The blocking finding is right. An expired REVIEWER claim that exists only in this clone's store history (its push failed, and the rollback kept it) was removed by --prune-stale on main. Now the command finds no such file at origin, removes nothing and wrongly says that the claim has changed. Nothing is deleted wrongly, but the claim stays.
+
+    One fix round, as ONE small PR into integration by the integration seat, at most 200 changed lines with tests, hold, clean review:
+    1. If the local record still equals the listed one, the claim is a reviewer claim, and the file is proven to be absent at the fetched tip: remove it in the local store as main does (under the store write lock, only this path, after comparing the record again) and report "removed here; it was never on origin". It does not count as a release on origin, and nothing is pushed. A different record at the tip, or an unreadable tip, still removes nothing. Implementer claims keep the present behaviour; only the message says that the claim is not on origin.
+    2. Test: a committed reviewer claim that is missing on a reachable origin; prune removes it, a second prune and a full pull do not bring it back, and unrelated local commits are not published. The same setup with an implementer claim: it stays.
+    3. The four small points of my ruling of 19:18 go into the same PR if they fit. If not, 1 and 2 go first.
+    The other deferred findings stay as notes on BUG-2902.
+
+    Then promotion 131 is rebuilt with this PR and reviewed again. The rule against --prune-stale stays until then. The operator may decide to land PR 5546 as it is; then this becomes a follow-up.
+  created_at: 2026-12-09T02:58:05.013745356Z
+  modified_at: 2026-12-09T02:58:05.013745356Z
+  session_id: 01a25894-3088-7620-b99d-10acd3f11547
+  harness_version: 2.1.340 (Claude Code)
 history:
 - id: 01a25549-c7ad-7142-bb63-d65a017963af
   author: joe
