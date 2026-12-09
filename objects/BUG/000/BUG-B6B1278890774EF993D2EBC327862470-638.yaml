@@ -338,6 +338,26 @@ comments:
     A reference merge (commit fa5327fae04c, `(Refs BUG-2909)`) landed while this spec was In Progress, so it stays open: a reference completes only a spec the implementer marked Done. If the merged work finished it, mark it Done or Completed; otherwise the remaining slices keep it open.
   created_at: 2026-12-09T13:14:59.051074093Z
   modified_at: 2026-12-09T13:14:59.051074093Z
+- id: 01a25af5-3198-7d12-9388-2eb566cf9a4d
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: fa5327fae04c7549919e73fd5167cfc0649c3444. The merge-base diff against origin/main was empty. I reviewed the pending native-lane diff and untracked-file listing. The implementation is 300 changed lines.
+
+    - Slice 2b point 1: [evidence: behavioral-test] The directory fixture verifies that new role mail wakes once, that the watcher keeps its memory after the path becomes writable, and that health records the path and write error (aida-cli-lib/src/mailbox_wake_run_tests.rs:1505). The strict health reader accepts the added optional field (aida-cli-lib/src/codex_mail_health.rs:36).
+    - Slice 2b point 2: [evidence: behavioral-test] The mixed submission fixture compares retry with accepted recovery, checks the partial-view mark, reads the own message elsewhere, and checks the earlier role mark's timestamp (aida-cli-lib/src/mailbox_wake_run_tests.rs:1524).
+    - Slice 2b point 3: [evidence: behavioral-test] The overflow fixture checks the count and limit in the notice, changes the visible queue while partial, falls back to the limit, and starts a second overflow episode (aida-cli-lib/src/mailbox_wake_run_tests.rs:1484).
+    - Slice 2b point 4: [evidence: behavioral-test] The successful queue replaces the ledger with a directory and the report retains the trigger, submission flag and write error. The registry replacement fixture also retains acceptance and reports the later generation error (aida-cli-lib/src/mailbox_wake_run_tests.rs:1550 and :1125).
+    - The cron restart and doctor behavior belong to the previous slice.
+
+    Deep pass covered the case-sensitive safe-ID boundary, defaulted JSON fields for legacy receipts, empty and multiple role lists, and partial inventories whose visible count briefly falls below the limit. Recovery leaves the role release in the ledger so the watcher applies it under the thread lock to its current memory, including its in-process fallback. Queue calls still run outside the registry allocator lock. No new authority path was introduced. Restarting with unwritable role memory can announce role IDs from the previous process once more.
+
+    Validation passed for BUG-2909 (12 tests), the mailbox-wake, health and guard filters (132 tests), the CI guard crate (56 tests), the isolated gate-path and registry filters (80 tests), all 48 fast gates, the 381-test ratchet manifest, all 7 Python structural checks, and formatting. Each of the four new regressions failed in its corresponding isolated mutation (exit 101). Restored the patch byte for byte and reran formatting and whitespace checks.
+  created_at: 2026-12-09T13:19:08.090922127Z
+  modified_at: 2026-12-09T13:19:08.090922127Z
+  session_id: 01a25ad0fda9
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a25886-3165-7150-b2b6-f8cc4515e07b
   author: joe

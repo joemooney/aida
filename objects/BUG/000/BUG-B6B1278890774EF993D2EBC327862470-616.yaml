@@ -23,7 +23,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T16:20:35.686266103Z
-modified_at: 2026-12-09T12:54:10.322394629Z
+modified_at: 2026-12-09T13:15:51.362509864Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:1972464a
@@ -1824,6 +1824,20 @@ comments:
     The first library run exposed an old argv expectation. The existing scheduler test at `aida-cli-lib/src/tests/maintenance_schedule_tests.rs:429` now requires the explicit human-format flag and still checks hook exclusion and the job timeout. The final rerun passed 194 library tests, including scheduler behavior, backend routing, command registry and gate paths. Both integration cases passed again with the same assertions. The production changes and the previously recorded mutation result are identical. The reported iMac dry-run timeout remains open.
   created_at: 2026-12-09T12:54:10.322394629Z
   modified_at: 2026-12-09T12:54:10.322394629Z
+  session_id: 01a25ab74c1d
+  harness_version: codex-cli 0.167.0
+- id: 01a25af2-3160-76d2-bbea-99e9c3f87b64
+  author: dirtlab
+  content: |
+    ## Implementer self-review update
+
+    Reviewed HEAD: c7b3cb97105. The pending fast-gate correction only touches `aida-cli/tests/bug_2860_hygiene_exit.rs:11`. The fixture takes its child PATH from `Environment::capture()` through the approved ExecContext boundary. It forwards the original OS string into the cleared child environment.
+
+    AC1 and AC2: [evidence: behavioral-test] Both real-scheduler hygiene fixtures passed after the change. The exact ExecContext scanner reports the forbidden direct read for the committed fixture and no sites for the pending fixture. All 19 ExecContext ratchet tests passed with the fixture tracked. The diff against origin/main remains 100 changed lines. The existing Refs subject remains the only commit subject in that range.
+
+    Final sandboxed FAST run `j20261209T130306359-2-0` exited 0 with all 48 gates passed. Its ExecContext gate matched 1,194 exact sites with zero additions. Integration run `j20261209T130305344-3-0` exited 0 with two tests passed.
+  created_at: 2026-12-09T13:15:51.362509864Z
+  modified_at: 2026-12-09T13:15:51.362509864Z
   session_id: 01a25ab74c1d
   harness_version: codex-cli 0.167.0
 history:
