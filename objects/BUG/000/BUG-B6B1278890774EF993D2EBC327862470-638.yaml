@@ -25,7 +25,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-09T01:52:08.660631529Z
-modified_at: 2026-12-09T08:54:49.228435486Z
+modified_at: 2026-12-09T08:54:52.271471054Z
 req_type: Bug
 tags:
 - codex
@@ -204,6 +204,22 @@ comments:
   content: 'Advisor ruling: PR 5572 one fix round: one shared deadline (<=20 s) over the whole mail-wake doctor probe; base result emitted unchanged on exhaustion; scheduled entry test with hanging probes; cap +80 (ruling 01:57 on the PR)'
   created_at: 2026-12-09T08:54:41.819079697Z
   modified_at: 2026-12-09T08:54:41.819079697Z
+  session_id: 01a25980-eb74-7a63-9dc9-bc461676cc89
+  harness_version: 2.1.340 (Claude Code)
+- id: 01a25a03-3fb7-7d60-8899-4e0ffaa52c9f
+  author: joe
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (PR #5572):
+    Verdict: CHANGES REQUESTED
+    Reviewed commit: 09684530e068
+    Recorded: 2026-12-09T08:52:13.516059733+00:00
+    Findings:
+    1. BUG-2909: Bound the whole report-only mail-wake probe so the scheduled health check can still return its result. At aida-cli-lib/src/doctor_cmd.rs:1644–1647 the scheduled path waits for append_warnings before emitting its already-computed result. The serial loop in aida-cli-lib/src/doctor/mail_wake.rs:24–49 gives each systemctl call its own 15-second deadline (aida-cli-lib/src/mailbox_wake_run.rs:981,1048–1064). With a clean health snapshot, quick unit listing, and nine enabled watchers whose is-active queries each time out, the scan needs at least 135 seconds. The unchanged 120-second scheduler ceiling kills doctor with exit 124 (aida-cli-lib/src/maintenance_schedule.rs:3803–3814,4057–4058,4079–4095,4161–4169). Pinned main e4ed3b052af13fbc227540e54cb60e2142d275a3 scans the same snapshot and returns success without those calls (doctor_cmd.rs:1554–1556,1611–1638). Apply a shared deadline with a way to emit the base result on exhaustion, and cover the scheduled entry point with slow probe fixtures.
+    2. BUG-2909 AC5 follow-up. “Doctor reports a mail-wake service that runs a replaced program, with the restart command.” Start an enabled watcher from the current binary in AIDA_DEV_LIVE_DIR, with AIDA_DEV_LINK_DIR pointed at its corresponding custom link and a legacy ~/.local/bin/aida still present. aida-cli-lib/src/doctor/mail_wake.rs:9–15,39–44 compares the current custom executable to the legacy default link and calls it replaced, with a restart command that leaves the same warning. Both custom locations are supported on pinned main e4ed3b052af13fbc227540e54cb60e2142d275a3 (dev_build.rs:133–151 and schedule_driver.rs:1339–1377). This is a defect in the new advisory diagnostic. Resolve the configured live layout and validate the observed executable against that evidence. Cover the custom-layout case in the doctor fixture.
+    3. BUG-2909 AC5 follow-up. “Doctor reports a mail-wake service that runs a replaced program, with the restart command.” Start an AIDA mail-wake unit and disable its autostart without stopping it, then replace its executable. It is still active and /proc/<MainPID>/exe can identify the replaced program, but aida-cli-lib/src/doctor/mail_wake.rs:24–34 only probes names from enabled_mail_wake_units and aida-cli-lib/src/mailbox_wake_run.rs:1472–1478 drops the disabled row before the activity query. The doctor's scope in AC5 does not have the enabled qualifier that applies to promotion restarts. Pinned main e4ed3b052af13fbc227540e54cb60e2142d275a3 has no replaced-program warning for the case. Discover active mail-wake services for reporting and keep the enabled filter for promotion restarts.
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-12-09T08:54:52.087669124Z
+  modified_at: 2026-12-09T08:54:52.087669124Z
   session_id: 01a25980-eb74-7a63-9dc9-bc461676cc89
   harness_version: 2.1.340 (Claude Code)
 history:
