@@ -1754,6 +1754,35 @@ pub(crate) fn release_claim(
 #[cfg(test)]
 thread_local! {
     static AFTER_PRUNE_SALVAGE: std::cell::Cell<Option<Box<dyn FnOnce(&Claim)>>> = const { std::cell::Cell::new(None) };
+    static AFTER_PRUNE_FETCH: std::cell::Cell<Option<Box<dyn FnOnce()>>> = const { std::cell::Cell::new(None) };
+    static AFTER_PRUNE_REFRESH: std::cell::Cell<Option<Box<dyn FnOnce()>>> = const { std::cell::Cell::new(None) };
+}
+
+/// The store checkout a release works on. The fetch and each later step run
+/// in separate lock sections, so another writer may switch it in between.
+// trace:BUG-2902 | ai:claude
+#[derive(Debug, Clone, PartialEq, Eq)]
+struct StoreCheckout {
+    branch: String,
+    head: String,
+}
+
+fn store_checkout(store: &Path) -> Result<StoreCheckout> {
+    Ok(StoreCheckout {
+        branch: aida_core::git_ops::current_branch(store)?,
+        head: aida_core::git_ops::head_sha(store)?,
+    })
+}
+
+/// Call under the store write lock, before changing the store.
+// trace:BUG-2902 | ai:claude
+fn ensure_same_checkout(store: &Path, expected: &StoreCheckout) -> Result<()> {
+    anyhow::ensure!(
+        store_checkout(store)? == *expected,
+        "the store checkout changed while the claim was checked (another writer switched it); \
+         nothing was removed; run the command again"
+    );
+    Ok(())
 }
 
 /// What [`release_stale_foreign_claim`] did with a stale claim.
@@ -1788,7 +1817,8 @@ pub(crate) fn release_stale_foreign_claim(
     }
     let scope = &expected.scope;
     let path = claim_path(store_root, scope);
-    let branch = git::current_branch(store_root)?;
+    let before = store_checkout(store_root)?;
+    let branch = before.branch.clone();
     let refresh_error = |error: anyhow::Error| {
         if git::is_sync_refusal(&error) || git::is_dirty_store_refusal(&error) {
             error
@@ -1798,20 +1828,31 @@ pub(crate) fn release_stale_foreign_claim(
     };
     // trace:TASK-1930 | ai:agy
     let tip = git::fetch_store_tip(store_root, "origin", &branch).map_err(refresh_error)?;
-    if !aida_core::db::with_store_write_lock(store_root, || {
+    #[cfg(test)]
+    if let Some(after_fetch) = AFTER_PRUNE_FETCH.take() {
+        after_fetch();
+    }
+    let Some(refreshed) = aida_core::db::with_store_write_lock(store_root, || {
+        ensure_same_checkout(store_root, &before)?;
         git::pull_rebase_fetched(store_root, &tip)?;
-        Ok(read_claim(&path).as_ref() == Some(expected))
+        (read_claim(&path).as_ref() == Some(expected))
+            .then(|| store_checkout(store_root))
+            .transpose()
     })
     .map_err(refresh_error)?
-    {
+    else {
         return Ok(StaleClaim::Changed);
+    };
+    #[cfg(test)]
+    if let Some(after_refresh) = AFTER_PRUNE_REFRESH.take() {
+        after_refresh();
     }
     let rel = format!("{LEASES_SUBDIR}/{}.toml", sanitize_scope(scope));
     if claim_entry_at_tip(store_root, &tip, &rel)?.is_empty() {
         if !expected.review_verb {
             return Ok(StaleClaim::KeptHere);
         }
-        return remove_local_only_claim(store_root, &path, &rel, expected);
+        return remove_local_only_claim(store_root, &path, &rel, expected, &refreshed);
     }
     if read_claim_at_tip(store_root, &tip, &rel)?.as_ref() != Some(expected) {
         return Ok(StaleClaim::Changed);
@@ -1859,8 +1900,9 @@ fn remove_local_only_claim(
     path: &Path,
     rel: &str,
     expected: &Claim,
+    checkout: &StoreCheckout,
 ) -> Result<StaleClaim> {
-    remove_local_only_claim_with(store_root, path, rel, expected, |msg| {
+    remove_local_only_claim_with(store_root, path, rel, expected, checkout, |msg| {
         aida_core::git_ops::commit_paths(store_root, msg, &[rel])
     })
 }
@@ -1873,9 +1915,11 @@ fn remove_local_only_claim_with(
     path: &Path,
     rel: &str,
     expected: &Claim,
+    checkout: &StoreCheckout,
     commit: impl FnOnce(&str) -> Result<()>,
 ) -> Result<StaleClaim> {
     aida_core::db::with_store_write_lock(store_root, || {
+        ensure_same_checkout(store_root, checkout)?;
         if read_claim(path).as_ref() != Some(expected) || claim_has_pending_change(store_root, rel)?
         {
             return Ok(StaleClaim::Changed);
@@ -2758,6 +2802,132 @@ mod tests {
         );
     }
 
+    /// A peer commit on origin, so the release's rebase has work to do.
+    fn bug_2902_advance_origin(root: &Path, store: &Path) -> String {
+        let branch = git::current_branch(store).unwrap();
+        let peer = root.join("peer");
+        bug_2902_git(root, &["clone", "-q", "-b", &branch, "origin.git", "peer"]);
+        git::configure_user(&peer, "Test", "test@example.com").unwrap();
+        bug_2902_local_commit(&peer, "peer-file");
+        bug_2902_git(&peer, &["push", "-q", "origin", "HEAD"]);
+        git::head_sha(&peer).unwrap()
+    }
+
+    /// Another writer switches the store's branch while the release fetches:
+    /// nothing is rebased, released or pushed, also when origin moved on.
+    // trace:BUG-2902 | ai:claude
+    #[test]
+    fn bug_2902_checkout_switched_during_fetch_releases_nothing() {
+        let (dir, store, holder) = bug_2902_fixture();
+        let path = claim_path(&store, &holder.scope);
+        let bytes = std::fs::read(&path).unwrap();
+        let head = git::head_sha(&store).unwrap();
+        let tip = bug_2902_advance_origin(dir.path(), &store);
+        assert_ne!(tip, head);
+        let switched = store.clone();
+        AFTER_PRUNE_FETCH.set(Some(Box::new(move || {
+            bug_2902_git(&switched, &["checkout", "-q", "-b", "other-writer"]);
+        })));
+        let branch = git::current_branch(&store).unwrap();
+        let error = release_stale_foreign_claim(&store, &holder).unwrap_err();
+        assert!(
+            format!("{error:#}").contains("store checkout changed"),
+            "{error:#}"
+        );
+        // The rebase would have moved the switched-to branch onto origin's tip.
+        assert_eq!(git::current_branch(&store).unwrap(), "other-writer");
+        assert_eq!(git::head_sha(&store).unwrap(), head);
+        bug_2902_git(&store, &["checkout", "-q", &branch]);
+        assert_eq!(std::fs::read(&path).unwrap(), bytes);
+        assert_eq!(git::head_sha(&store).unwrap(), head);
+        assert_eq!(bug_2902_origin_tip(dir.path(), &store), tip);
+    }
+
+    /// Another writer commits on the store's branch while the release fetches:
+    /// the same branch at another HEAD refuses too, and the commit stays.
+    // trace:BUG-2902 | ai:claude
+    #[test]
+    fn bug_2902_commit_during_fetch_releases_nothing() {
+        let (dir, store, holder) = bug_2902_fixture();
+        let path = claim_path(&store, &holder.scope);
+        let bytes = std::fs::read(&path).unwrap();
+        let tip = bug_2902_origin_tip(dir.path(), &store);
+        let writer = store.clone();
+        AFTER_PRUNE_FETCH.set(Some(Box::new(move || {
+            bug_2902_local_commit(&writer, "writer-file");
+        })));
+        let error = release_stale_foreign_claim(&store, &holder).unwrap_err();
+        assert!(
+            format!("{error:#}").contains("store checkout changed"),
+            "{error:#}"
+        );
+        assert_eq!(
+            bug_2902_git(&store, &["log", "-1", "--format=%s"]),
+            b"writer-file\n"
+        );
+        assert_eq!(std::fs::read(&path).unwrap(), bytes);
+        assert_eq!(bug_2902_origin_tip(dir.path(), &store), tip);
+    }
+
+    /// Another writer commits on the store's branch between the refresh and the
+    /// local-only removal: the claim stays and the writer's commit is HEAD.
+    // trace:BUG-2902 | ai:claude
+    #[test]
+    fn bug_2902_commit_before_local_removal_removes_nothing() {
+        let (dir, store, holder) = bug_2902_fixture();
+        let (review, path, rel) = bug_2902_unpublished_review(&store, &holder);
+        let before = bug_2902_claim_state(dir.path(), &store, &path, &rel);
+        let writer = store.clone();
+        AFTER_PRUNE_REFRESH.set(Some(Box::new(move || {
+            bug_2902_local_commit(&writer, "writer-file");
+        })));
+        let error = release_stale_foreign_claim(&store, &review).unwrap_err();
+        assert!(
+            format!("{error:#}").contains("store checkout changed"),
+            "{error:#}"
+        );
+        let after = bug_2902_claim_state(dir.path(), &store, &path, &rel);
+        assert_eq!(
+            bug_2902_git(&store, &["log", "-1", "--format=%s"]),
+            b"writer-file\n"
+        );
+        assert_eq!(
+            (&after.0, after.1, &after.2),
+            (&before.0, before.1, &before.2)
+        );
+        assert_eq!(after.4, before.4);
+    }
+
+    /// Another writer switches the store's branch between the refresh and the
+    /// local-only removal: the claim is not removed and nothing is committed.
+    // trace:BUG-2902 | ai:claude
+    #[test]
+    fn bug_2902_checkout_switched_before_local_removal_removes_nothing() {
+        let (dir, store, holder) = bug_2902_fixture();
+        let (review, path, rel) = bug_2902_unpublished_review(&store, &holder);
+        let before = bug_2902_claim_state(dir.path(), &store, &path, &rel);
+        let switched = store.clone();
+        AFTER_PRUNE_REFRESH.set(Some(Box::new(move || {
+            bug_2902_git(&switched, &["checkout", "-q", "-b", "other-writer"]);
+        })));
+        let branch = git::current_branch(&store).unwrap();
+        let error = release_stale_foreign_claim(&store, &review).unwrap_err();
+        assert!(
+            format!("{error:#}").contains("store checkout changed"),
+            "{error:#}"
+        );
+        assert_eq!(git::current_branch(&store).unwrap(), "other-writer");
+        bug_2902_git(&store, &["checkout", "-q", &branch]);
+        assert_eq!(
+            bug_2902_claim_state(dir.path(), &store, &path, &rel),
+            before
+        );
+        assert_eq!(
+            bug_2902_git(&store, &["rev-parse", "other-writer"]),
+            bug_2902_git(&store, &["rev-parse", &branch])
+        );
+    }
+
     #[test]
     fn bug_2902_rejected_push_leaves_everything_local_unchanged() {
         let (dir, store, holder) = bug_2902_fixture();
@@ -3024,7 +3194,14 @@ mod tests {
         std::fs::write(&path, toml::to_string(&newer).unwrap()).unwrap();
         bug_2902_git(&store, &["add", &rel]);
         std::fs::write(&path, toml::to_string(&review).unwrap()).unwrap();
-        let outcome = remove_local_only_claim(&store, &path, &rel, &review).unwrap();
+        let outcome = remove_local_only_claim(
+            &store,
+            &path,
+            &rel,
+            &review,
+            &store_checkout(&store).unwrap(),
+        )
+        .unwrap();
         assert_eq!(outcome, StaleClaim::Changed);
         let staged = bug_2902_git(&store, &["show", &format!(":{rel}")]);
         assert_eq!(parse_claim(&staged), Some(newer));
@@ -3092,7 +3269,13 @@ mod tests {
         let before = bug_2902_claim_state(dir.path(), &store, &path, &rel);
         let objects = bug_2902_git_dir(&store).join("objects");
         bug_2902_dirs_mode(&objects, 0o555);
-        let result = remove_local_only_claim(&store, &path, &rel, &review);
+        let result = remove_local_only_claim(
+            &store,
+            &path,
+            &rel,
+            &review,
+            &store_checkout(&store).unwrap(),
+        );
         bug_2902_dirs_mode(&objects, 0o755);
         let error = result.unwrap_err();
         assert!(
@@ -3116,11 +3299,18 @@ mod tests {
         let mut successor = review.clone();
         successor.host = "successor-host".into();
         successor.heartbeat_at = "2001-01-01T00:00:00Z".into();
-        let error = remove_local_only_claim_with(&store, &path, &rel, &review, |_msg| {
-            assert!(!path.exists(), "the claim is removed before the commit");
-            std::fs::write(&path, toml::to_string(&successor).unwrap()).unwrap();
-            anyhow::bail!("commit failed")
-        })
+        let error = remove_local_only_claim_with(
+            &store,
+            &path,
+            &rel,
+            &review,
+            &store_checkout(&store).unwrap(),
+            |_msg| {
+                assert!(!path.exists(), "the claim is removed before the commit");
+                std::fs::write(&path, toml::to_string(&successor).unwrap()).unwrap();
+                anyhow::bail!("commit failed")
+            },
+        )
         .unwrap_err();
         assert!(
             format!("{error:#}").contains("a new claim was written"),
@@ -3138,7 +3328,14 @@ mod tests {
         let (review, path, rel) = bug_2902_unpublished_review(&store, &holder);
         std::fs::set_permissions(&path, std::fs::Permissions::from_mode(0o755)).unwrap();
         let before = bug_2902_claim_state(dir.path(), &store, &path, &rel);
-        let outcome = remove_local_only_claim(&store, &path, &rel, &review).unwrap();
+        let outcome = remove_local_only_claim(
+            &store,
+            &path,
+            &rel,
+            &review,
+            &store_checkout(&store).unwrap(),
+        )
+        .unwrap();
         assert_eq!(outcome, StaleClaim::Changed);
         assert_eq!(
             bug_2902_claim_state(dir.path(), &store, &path, &rel),
@@ -3155,7 +3352,14 @@ mod tests {
         let index = bug_2902_git_dir(&store).join("index");
         let index_bytes = std::fs::read(&index).unwrap();
         std::fs::write(&index, "not an index").unwrap();
-        let error = remove_local_only_claim(&store, &path, &rel, &review).unwrap_err();
+        let error = remove_local_only_claim(
+            &store,
+            &path,
+            &rel,
+            &review,
+            &store_checkout(&store).unwrap(),
+        )
+        .unwrap_err();
         std::fs::write(&index, index_bytes).unwrap();
         assert!(
             format!("{error:#}").contains("cannot compare the claim with HEAD"),
