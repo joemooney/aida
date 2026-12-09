@@ -1140,7 +1140,6 @@ pub(crate) struct ProbeFacts {
     // Clean, published heads exempt slice checkpoint tags; teardown salvages them.
     // trace:BUG-2491 | ai:codex
     pub(crate) unpushed: u64,
-    pub(crate) automatic_merge: bool,
     /// The refs those commits are on, as `<count> commit(s) on <ref>` lines
     /// (seat-written names, escaped for display), for the refusal message.
     // trace:BUG-2224 | ai:claude
@@ -1854,10 +1853,6 @@ pub(crate) fn remote_missing_commits_with_review_head(
     remote_missing_commits_via(main, seat, is_clone, lease_branch, review_head, "--remotes")
 }
 
-pub(crate) fn remote_missing_except_merge(main: &Path, seat: &Path, head: &str) -> Result<u64> {
-    remote_missing_commits_via(main, seat, true, "", Some(head), "--remotes")
-}
-
 /// GC requires origin coverage, rather than a secondary backup remote.
 // trace:TASK-1222 | ai:codex
 pub(crate) fn origin_missing_commits(main: &Path, seat: &Path, branch: &str) -> Result<u64> {
@@ -1950,9 +1945,8 @@ EOF
         .map_err(|error| anyhow::anyhow!("{error}"))?;
         let out = String::from_utf8_lossy(&out);
         let (tips, candidates) = split_tips(&out);
-        let mut remote_tips =
+        let remote_tips =
             main_reachable_commits_via(main, tips.into_iter().chain(candidates), deadline, remotes);
-        remote_tips.extend(review_head.map(str::to_owned));
         let count_with = |tips: &[String]| -> Result<String> {
             let mut args: Vec<&std::ffi::OsStr> = vec![
                 "-c".as_ref(),
@@ -2573,22 +2567,16 @@ pub(crate) fn probe_counting_origin(
     shipped: &[String],
     deadline: Option<std::time::Instant>,
 ) -> Probe {
-    let deadline = ship_cleanup_cap(deadline);
-    let mut reading = probe_origin(main, clone, shipped, deadline, branch, true);
-    if let Probe::Known(facts) = &mut reading {
-        if automatic_merge(main, clone, branch, deadline, facts).is_some() {
-            facts.automatic_merge = true;
-            facts.unpushed = 0;
-            facts.unpushed_refs.clear();
-        }
-    }
-    reading
+    probe_origin(main, clone, shipped, deadline, |facts, timeout| {
+        let branch = branch.filter(|b| !b.is_empty()).or(facts.branch.as_deref());
+        branch.is_some_and(|branch| refresh_origin_branch(main, branch, timeout))
+    })
 }
 
 /// Reap scans can consult origin's advertised heads without fetching.
 /// trace:TASK-3902 | ai:codex
 pub(crate) fn probe_observing_origin(main: &Path, clone: &Path, shipped: &[String]) -> Probe {
-    probe_origin(main, clone, shipped, None, None, false)
+    probe_origin(main, clone, shipped, None, |_, _| false)
 }
 
 fn probe_origin(
@@ -2596,8 +2584,7 @@ fn probe_origin(
     clone: &Path,
     shipped: &[String],
     deadline: Option<std::time::Instant>,
-    branch: Option<&str>,
-    fetch: bool,
+    refresh: impl FnOnce(&ProbeFacts, std::time::Duration) -> bool,
 ) -> Probe {
     // Inside ship cleanup, share the clone budget with an optional origin
     // refresh and second probe; other callers keep their own deadline.
@@ -2616,8 +2603,7 @@ fn probe_origin(
         });
         (remaining / 2).min(ORIGIN_REFRESH_CAP)
     };
-    let branch = branch.filter(|b| !b.is_empty()).or(facts.branch.as_deref());
-    let refreshed = fetch && branch.is_some_and(|b| refresh_origin_branch(main, b, budget()));
+    let refreshed = refresh(facts, budget());
     let mut best = first;
     if refreshed {
         if let again @ Probe::Known(_) = probe_until(main, clone, shipped, deadline) {
@@ -2643,81 +2629,87 @@ fn probe_origin(
 }
 
 // trace:BUG-2868 | ai:codex
-fn automatic_merge(
+pub(crate) fn session_end_merge(
     main: &Path,
-    clone: &Path,
-    branch: Option<&str>,
-    deadline: Option<std::time::Instant>,
-    facts: &ProbeFacts,
-) -> Option<()> {
-    let branch = branch.or(facts.branch.as_deref())?;
-    let entry = format!("1 commit(s) on refs/heads/{}", branch.escape_debug());
-    if !plausible_host_main(main)
-        || facts.branch.as_deref() != Some(branch)
-        || facts.unpushed != 1
-        || !facts.dirty.is_empty()
-        || !facts.unpushed_refs.contains(&entry)
+    lease: &crate::leases::SessionLease,
+    expected: &str,
+) -> Option<(u64, bool)> {
+    let (clone, branch) = (&lease.worktree_path, lease.branch.as_str());
+    let mr = lease.scope.trim().to_ascii_uppercase().starts_with("MR-");
+    if branch == "main" || mr || !plausible_host_main(main) {
+        return None;
+    }
+    let deadline = ship_cleanup_cap(Some(std::time::Instant::now() + ORIGIN_REFRESH_CAP));
+    let origin = crate::forge_lookup::with_forge_lookup_deadline_at(deadline, || {
+        crate::forge::origin_url(main)
+    })?;
+    origin.strip_prefix("https://github.com/")?;
+    let scratch = tempfile::tempdir().ok()?;
+    let empty_tree = "4b825dc642cb6eb9a060e54bf8d69288fbee4904";
+    let env = aida_core::exec_context::Environment::capture();
+    let git = |args: &[&str]| {
+        let mut cmd = aida_core::git_ops::host_git_command(scratch.path());
+        cmd.env_clear()
+            .env("PATH", env.get("PATH")?)
+            .env("GIT_CONFIG_NOSYSTEM", "1")
+            .env("GIT_CONFIG_GLOBAL", "/dev/null")
+            .env("GIT_ATTR_NOSYSTEM", "1")
+            .env("GIT_ATTR_SOURCE", empty_tree)
+            .env("GIT_TERMINAL_PROMPT", "0")
+            .args(["-c", "core.attributesFile=/dev/null"])
+            .args(args);
+        run_bounded(cmd, "", deadline)
+    };
+    git(&["init", "--bare", "--template="])?;
+    #[rustfmt::skip]
+    git(&["fetch", "--no-tags", "--no-recurse-submodules", "--", &origin,
+        &format!("refs/heads/{branch}:refs/heads/source"), "refs/heads/main:refs/heads/base"])?;
+    let pr = git(&["rev-parse", "--verify", "refs/heads/source"])?;
+    let pr = pr.strip_suffix('\n')?;
+    let script = r#"set -eu
+test "$(git symbolic-ref HEAD)" = "refs/heads/$1"
+test ! -e .git/info/grafts; test ! -e .git/shallow
+submodules=$(sh -c "$2"); test -z "$submodules"
+status=$(git status --porcelain --untracked-files=all --ignore-submodules=none); test -z "$status"
+refs=$(git for-each-ref refs/stash refs/replace); test -z "$refs"
+commit=$(git log -1 --format='%H %T %P' HEAD --)
+set -- $commit; test "$#" -eq 4; printf '%s\n' "$commit"
+git rev-list --max-count=2 --all "$1" --not "$3" "$4"
+"#;
+    let args = [
+        "-c",
+        script,
+        "aida-merge",
+        branch,
+        SUBMODULE_EVIDENCE_SCRIPT,
+    ];
+    let args = args.map(std::ffi::OsStr::new);
+    let output = run_sandboxed_until(clone, main, "sh", &args, PROBE_OUTPUT_CAP, deadline).ok()?;
+    let (commit, extra) = std::str::from_utf8(&output).ok()?.split_once('\n')?;
+    let ids: Vec<_> = commit.split_ascii_whitespace().collect();
+    let [head, tree, first, second]: [&str; 4] = ids.try_into().ok()?;
+    if head != expected
+        || first == second
+        || ![head, tree, first, second].into_iter().all(is_full_oid)
     {
         return None;
     }
-    let head = facts.head.as_deref()?;
-    let script = r#"set -eu
-test "$(git symbolic-ref HEAD 2>&1)" = "refs/heads/$1"; test ! -e .git/info/grafts
-refs=$(git for-each-ref --format='%(objectname)' refs/stash refs/replace 2>&1)
-test -z "$refs"
-git --no-replace-objects log -1 --format='%H %T %P' HEAD -- 2>&1"#;
-    let args = ["-c", script, "aida-auto-merge", branch].map(std::ffi::OsStr::new);
-    let commit = probe_run(clone, main, &args, "sh").ok()?;
-    let ids: Vec<_> = commit.split_ascii_whitespace().collect();
-    let [current, tree, first, second] = ids.as_slice() else {
-        return None;
-    };
-    if *current != head || first == second || !ids.iter().all(|oid| is_full_oid(oid)) {
-        return None;
-    }
-    let deadline = deadline.or_else(|| Some(std::time::Instant::now() + ORIGIN_REFRESH_CAP));
-    let (base, pr) = crate::forge_lookup::with_forge_lookup_deadline_at(deadline, || {
-        #[cfg(test)]
-        if TEST_AUTOMATIC_MERGE_BASE.get() {
-            return Some(("main".to_owned(), (*first).to_owned()));
-        }
-        use crate::forge::{forge_for_kind, resolve_forge_kind_readonly, ChangeLookup};
-        let forge = forge_for_kind(main, resolve_forge_kind_readonly(main));
-        let ChangeLookup::Found(change) = forge.change_for_branch(branch).ok()? else {
-            return None;
-        };
-        let meta = forge
-            .change_metadata(change.id, &mut crate::network_retry::StderrSink)
-            .ok()?;
-        (!meta.is_cross_repository && meta.head_ref == branch && meta.base_ref != branch)
-            .then_some((meta.base_ref, meta.head_sha))
-    })?;
-    let [pr_ref, base_ref] = [branch, &base].map(|name| format!("refs/heads/{name}"));
-    let cmd = origin_read_command(main, &["ls-remote", "--refs", "origin", &pr_ref, &base_ref]);
-    let listing = run_bounded(cmd, "", deadline)?;
-    let pr_row = format!("{pr}\t{pr_ref}");
-    listing.lines().find(|line| *line == pr_row)?;
-    let suffix = format!("\t{base_ref}");
-    let base_tip = listing
-        .lines()
-        .find_map(|line| line.strip_suffix(&suffix))
-        .filter(|oid| is_full_oid(oid))?;
-    let base_parent = [(*first, *second), (*second, *first)]
+    let base = [(first, second), (second, first)]
         .into_iter()
-        .find_map(|(head, base)| (pr == head).then_some(base))?;
-    let host = |args: &[&str]| {
-        let mut cmd = aida_core::git_ops::host_git_command(main);
-        cmd.args(args).env("GIT_NO_REPLACE_OBJECTS", "1");
-        cmd.env("GIT_GRAFT_FILE", "/dev/null");
-        run_bounded(cmd, "", deadline)
-    };
-    host(&["merge-base", "--is-ancestor", base_parent, base_tip])?;
-    let merged = host(&["merge-tree", "--write-tree", "--no-messages", first, second])?;
-    (merged.strip_suffix('\n') == Some(*tree)).then_some(())
+        .find_map(|(p, b)| (p == pr).then_some(b))?;
+    git(&["merge-base", "--is-ancestor", base, "refs/heads/base"])?;
+    let merged = git(&["merge-tree", "--write-tree", "--no-messages", first, second])?;
+    (merged.strip_suffix('\n') == Some(tree)).then_some(())?;
+    let known = crate::session_warnings::pr_number_from_scope(&lease.scope);
+    let (id, current) = crate::forge_lookup::with_forge_lookup_deadline_at(deadline, || {
+        crate::forge::GitHubForge::open_main_pr_head(main, &origin, branch, known)
+    })?;
+    (current == pr).then(|| (id, extra.strip_suffix('\n') == Some(head)))
 }
 
-#[cfg(test)]
-thread_local! { static TEST_AUTOMATIC_MERGE_BASE: std::cell::Cell<bool> = const { std::cell::Cell::new(false) }; }
+pub(crate) fn salvage_session_end_merge(main: &Path, clone: &Path) -> Result<PathBuf> {
+    salvage_capped(main, clone, SALVAGE_OUTPUT_CAP, "full")
+}
 
 /// The most origin branch tips [`origin_head_oids`] hands the probe; past it
 /// none are used, and the count stays conservative.
@@ -3222,6 +3214,7 @@ mod mount_race_tests {
 const SALVAGE_BUNDLE_SCRIPT: &str = concat!(
     "set -u\n",
     stash_entries_sh!(),
+    "if [ \"$1\" = full ]; then exec git bundle create - --all HEAD $s; fi\n",
     "exec git bundle create - --all $s --not --remotes=origin ${1:+\"$1\"}\n"
 );
 
@@ -3305,7 +3298,7 @@ exit 0
 /// controls.
 // trace:TASK-2053 | ai:claude
 pub(crate) fn salvage(main: &Path, clone: &Path) -> Result<PathBuf> {
-    salvage_capped(main, clone, SALVAGE_OUTPUT_CAP, false)
+    salvage_capped(main, clone, SALVAGE_OUTPUT_CAP, "")
 }
 
 /// Informational only. Keep Git from the seat inside the salvage read sandbox.
@@ -3334,16 +3327,15 @@ pub(crate) fn repair_unpushed_count(main: &Path, tree: &Path) -> Option<u64> {
 /// work.
 // trace:TASK-3796 | ai:claude
 pub(crate) fn salvage_complete(main: &Path, clone: &Path) -> Result<PathBuf> {
-    salvage_capped(main, clone, SALVAGE_OUTPUT_CAP, true)
+    salvage_capped(main, clone, SALVAGE_OUTPUT_CAP, "complete")
 }
 
 /// [`salvage`] keeping at most `cap` bytes: a longer patch is written cut
 /// off, with a closing `# TRUNCATED` line, and returned as an error so the
 /// caller keeps the clone.
 // trace:TASK-2053 | ai:claude
-fn salvage_capped(main: &Path, clone: &Path, cap: u64, complete: bool) -> Result<PathBuf> {
+fn salvage_capped(main: &Path, clone: &Path, cap: u64, mode: &str) -> Result<PathBuf> {
     let base = pinned_base(main, clone).unwrap_or_default();
-    let mode = if complete { "complete" } else { "" };
     let ran = run_sandboxed(
         clone,
         main,
@@ -3396,8 +3388,11 @@ fn salvage_capped(main: &Path, clone: &Path, cap: u64, complete: bool) -> Result
                 clone.display()
             )
         })?;
-    let bundle = if unpushed > 0 {
-        let bundle_args = script_args(SALVAGE_BUNDLE_SCRIPT);
+    let bundle = if mode == "full" || unpushed > 0 {
+        let mut bundle_args = script_args(SALVAGE_BUNDLE_SCRIPT);
+        if mode == "full" {
+            bundle_args[3] = mode.into();
+        }
         let bundle_args: Vec<&std::ffi::OsStr> =
             bundle_args.iter().map(|a| a.as_os_str()).collect();
         Some(
@@ -6612,8 +6607,8 @@ pub(crate) fn checked_out_branch(clone_root: &Path) -> Option<String> {
 
 /// How [`destroy`] treats a clone holding work origin does not have.
 // trace:TASK-2053 | ai:claude
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub(crate) enum DestroyMode {
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub(crate) enum DestroyMode<'a> {
     /// Reap: salvage a patch and KEEP the clone; also keep a clone a live
     /// process is using.
     KeepUnshipped,
@@ -6621,6 +6616,7 @@ pub(crate) enum DestroyMode {
     /// the caller already checked holders.
     // trace:BUG-2606 | ai:codex
     RetainUnshipped,
+    SessionEndMerge(&'a crate::leases::SessionLease, u64),
     /// Explicit discard and dismiss, after their own confirmation: salvage a
     /// patch, then remove the clone.
     SalvageUnshipped,
@@ -6658,7 +6654,7 @@ pub(crate) enum Destroyed {
 pub(crate) fn destroy(
     main: &Path,
     clone: &Path,
-    mode: DestroyMode,
+    mode: DestroyMode<'_>,
     expect_head: Option<&str>,
 ) -> Result<Destroyed> {
     destroy_with_shipped(main, clone, mode, expect_head, &[])
@@ -6670,7 +6666,7 @@ pub(crate) fn destroy(
 pub(crate) fn destroy_with_shipped(
     main: &Path,
     clone: &Path,
-    mode: DestroyMode,
+    mode: DestroyMode<'_>,
     expect_head: Option<&str>,
     shipped: &[String],
 ) -> Result<Destroyed> {
@@ -6686,7 +6682,7 @@ pub(crate) fn destroy_with_shipped(
 pub(crate) fn destroy_retained(
     main: &Path,
     clone: &Path,
-    mode: DestroyMode,
+    mode: DestroyMode<'_>,
     expect_head: Option<&str>,
     shipped: &[String],
     retired: Option<aida_core::mailbox_lifecycle::guard::Retirement>,
@@ -6699,7 +6695,7 @@ pub(crate) fn destroy_retained(
 pub(crate) fn destroy_retained_preserving_target(
     main: &Path,
     clone: &Path,
-    mode: DestroyMode,
+    mode: DestroyMode<'_>,
     expect_head: Option<&str>,
     shipped: &[String],
     retired: Option<aida_core::mailbox_lifecycle::guard::Retirement>,
@@ -6710,7 +6706,7 @@ pub(crate) fn destroy_retained_preserving_target(
 fn destroy_retained_policy(
     main: &Path,
     clone: &Path,
-    mode: DestroyMode,
+    mode: DestroyMode<'_>,
     expect_head: Option<&str>,
     shipped: &[String],
     retired: Option<aida_core::mailbox_lifecycle::guard::Retirement>,
@@ -6734,7 +6730,7 @@ fn destroy_retained_policy(
 fn destroy_inner(
     main: &Path,
     clone: &Path,
-    mode: DestroyMode,
+    mode: DestroyMode<'_>,
     expect_head: Option<&str>,
     shipped: &[String],
     retired: &mut Option<aida_core::mailbox_lifecycle::guard::Retirement>,
@@ -6749,17 +6745,24 @@ fn destroy_inner(
             main.display()
         );
     }
+    let present = std::fs::symlink_metadata(clone).is_ok();
     let mut salvaged = None;
-    if std::fs::symlink_metadata(clone).is_ok() {
+    if let DestroyMode::SessionEndMerge(lease, id) = mode {
+        let proof = expect_head.and_then(|head| session_end_merge(main, lease, head));
+        if proof != Some((id, true)) {
+            return Ok(Destroyed::Kept {
+                reason: "the automatic merge no longer has complete origin coverage".into(),
+                salvage: matches!(proof, Some((_, false)))
+                    .then(|| salvage_session_end_merge(main, clone))
+                    .transpose()?,
+                retention: None,
+            });
+        }
+    } else if present {
         // Recheck publication against origin, including explicit refspec pushes
         // that left no tracking ref. Keep fresh dirty/unpublished work protected.
         // trace:BUG-2630 | ai:codex
-        let reading = if mode == DestroyMode::KeepUnshipped {
-            probe_origin(main, clone, shipped, None, None, true)
-        } else {
-            probe_counting_origin(main, clone, None, shipped, None)
-        };
-        let facts = match reading {
+        let facts = match probe_counting_origin(main, clone, None, shipped, None) {
             Probe::Known(facts) => facts,
             Probe::Unknown(why) => {
                 return Ok(Destroyed::Kept {
@@ -6818,7 +6821,7 @@ fn destroy_inner(
                 })
             }
         };
-        if facts.unshipped() || checkpoints || facts.automatic_merge {
+        if facts.unshipped() || checkpoints {
             // A salvage that failed or was cut off keeps the clone: removing
             // it would lose what the patch does not hold.
             // trace:TASK-2053 | ai:claude
@@ -6855,6 +6858,8 @@ fn destroy_inner(
                 });
             }
         }
+    }
+    if present {
         // Retire the clone's mail into main's anchor before the removal.
         // trace:STORY-1843 | ai:claude
         let retirement = match retired.take() {

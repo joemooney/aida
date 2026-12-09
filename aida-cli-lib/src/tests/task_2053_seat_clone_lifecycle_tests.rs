@@ -216,7 +216,6 @@ fn clone_reap_verdicts_keep_anything_unreadable_unshipped_or_unmerged() {
         dirty: vec![],
         unpushed: 0,
         unpushed_refs: vec![],
-        ..ProbeFacts::default()
     };
     let verdict = |probe: &Probe, exited, finished, merged: bool| {
         classify_clone_reap(|| probe.clone(), "feat", exited, finished, || merged)
@@ -968,7 +967,7 @@ fn task_2053_bwrap_a_salvage_past_its_cap_is_marked_and_keeps_the_clone() {
     let fx = fixture();
     let clone = seat(&fx, "big", "c0ffee000013");
     std::fs::write(clone.join("big.txt"), "x\n".repeat(64 * 1024)).unwrap();
-    let err = salvage_capped(&fx.main, &clone, 1024, false).unwrap_err();
+    let err = salvage_capped(&fx.main, &clone, 1024, "").unwrap_err();
     assert!(format!("{err:#}").contains("cut off"), "{err:#}");
     let dir = fx
         .main
@@ -4101,65 +4100,99 @@ fn bug_2844_destroy_refuses_primary_before_probing() {
 }
 
 // trace:BUG-2868 | ai:codex
-fn automatic_merge_seat(change: &str) {
+#[test]
+fn bug_2868_s6_session_end_merge() {
     if crate::test_env::run_path_isolated_test() || !bwrap_live() {
         return;
     }
-    let git = |dir: &Path, args: &[&str]| {
-        let mut cmd = crate::test_git::git_command();
-        let identity = ["-c", "user.name=Seat", "-c", "user.email=seat@test"];
-        cmd.current_dir(dir).args(identity).args(args);
-        assert!(cmd.status().unwrap().success(), "{cmd:?}");
-    };
-    let _scan = aida_core::mailbox_lifecycle::activation::test_writer_scan(true);
-    let fx = fixture();
-    let id = "c0ffee002868";
-    let clone = seat(&fx, "auto-merge", id);
-    let conflicts = change == "conflict";
-    seat_commit(&clone, if conflicts { "README.md" } else { "pr.txt" });
-    git(&clone, &["push", fx.origin.to_str().unwrap(), "feat"]);
-    if change == "stash" {
-        std::fs::write(clone.join("pr.txt"), "stashed\n").unwrap();
-        git(&clone, &["stash", "push"]);
-        git(&clone, &["push", "origin", "refs/stash:refs/heads/stashed"]);
-    }
-    std::fs::write(fx.main.join("README.md"), "base work\n").unwrap();
-    git(&fx.main, &["commit", "-qam", "base work"]);
-    if change != "cached-parent" {
+    for case in "open wrong release closed ambiguous side edited fetch".split_whitespace() {
+        let _scan = aida_core::mailbox_lifecycle::activation::test_writer_scan(true);
+        let fx = fixture();
+        let id = "c0ffee002868";
+        let clone = seat(&fx, "s6", id);
+        let git = |dir: &Path, args: &[&str]| {
+            let mut cmd = crate::test_git::git_command();
+            cmd.current_dir(dir)
+                .args(["-c", "user.name=Seat", "-c", "user.email=s@t"]);
+            let out = cmd.args(args).output().unwrap();
+            assert!(out.status.success(), "{cmd:?}: {out:?}");
+            String::from_utf8(out.stdout).unwrap().trim().to_owned()
+        };
+        std::fs::write(clone.join("README.md"), "source\nseed\n").unwrap();
+        git(&clone, &["commit", "-qam", "source"]);
+        git(&clone, &["push", "origin", "feat"]);
+        let pr = git(&clone, &["rev-parse", "HEAD"]);
+        std::fs::write(fx.main.join("README.md"), "seed\nbase\n").unwrap();
+        git(&fx.main, &["commit", "-qam", "base"]);
         git(&fx.main, &["push", "origin", "main"]);
+        git(&clone, &["fetch", "origin"]);
+        git(&clone, &["merge", "--no-edit", "origin/main"]);
+        if case == "edited" {
+            std::fs::write(clone.join("README.md"), "changed merge").unwrap();
+            git(&clone, &["commit", "-qa", "--no-edit", "--amend"]);
+        }
+        let mut side = String::new();
+        if case == "side" {
+            git(&clone, &["switch", "-c", "side", "origin/feat"]);
+            seat_commit(&clone, "precious");
+            git(&clone, &["push", "origin", "side"]);
+            git(&fx.origin, &["update-ref", "-d", "refs/heads/side"]);
+            git(&clone, &["switch", "feat"]);
+            side = git(&clone, &["rev-parse", "refs/remotes/origin/side"]);
+        }
+        let canary = fx.root.join("driver-ran");
+        std::fs::write(fx.main.join(".git/info/attributes"), "README.md merge=x\n").unwrap();
+        let driver = format!("touch '{}'", canary.display());
+        git(&fx.main, &["config", "merge.x.driver", &driver]);
+        if case == "wrong" {
+            let lease = crate::lease_path(&fx.main, id);
+            let body = std::fs::read_to_string(&lease)
+                .unwrap()
+                .replace("TASK-2053", "PR-8");
+            std::fs::write(&lease, body).unwrap();
+        }
+        let shims = fx.root.join("shims");
+        std::fs::create_dir(&shims).unwrap();
+        let origin = fx.origin.display();
+        crate::test_exec::write_executable(&shims.join("git"), &format!(
+            "#!/bin/sh\ncase \" $* \" in\n*' remote get-url origin '*) echo https://github.com/test/repo; exit 0;;\n*' fetch '*' https://github.com/test/repo '*) [ {case} != fetch ] || exit 1;;\nesac\nexec /usr/bin/git -c 'url.{origin}.insteadOf=https://github.com/test/repo' \"$@\"\n"
+        ));
+        let row = r#"{"number":7,"headRefName":"feat","baseRefName":"main"}"#;
+        let list = if case == "ambiguous" {
+            format!("[{row},{row}]")
+        } else {
+            format!("[{row}]")
+        };
+        let view = serde_json::json!({"number":7,"baseRefName":if case == "release" {"release"} else {"main"},
+            "state":if case == "closed" {"CLOSED"} else {"OPEN"},
+            "headRefName":"feat","headRefOid":pr,"isCrossRepository":false});
+        crate::test_exec::write_executable(&shims.join("gh"), &format!(
+            "#!/bin/sh\ncase \"$*\" in\n'--version') exit 0;;\n*'--limit 2'*'-R github.com/test/repo') echo '{list}';;\n'pr view '*'-R github.com/test/repo') echo '{view}';;\n*) exit 1;;\nesac\n"
+        ));
+        let ambient = aida_core::exec_context::Environment::capture();
+        let path = format!("{}:{}", shims.display(), ambient.var("PATH").unwrap());
+        let trust = ("AIDA_TRUST_PID_NAMESPACE", Some("1"));
+        let vars = [("PATH", Some(path.as_str())), trust];
+        let _ambient = crate::test_env::AmbientGuard::hermetic_and(&fx.main, None, &vars);
+        if case == "open" {
+            let lease = crate::leases::list_leases(&fx.main).remove(0);
+            assert!(crate::leases::lease_tree_dirty_entries(&lease)
+                .iter()
+                .any(|e| e.contains("1 commit(s)")));
+            assert!(!crate::leases::force_cleanup_lease(&fx.main, &lease));
+            assert!(clone.exists() && fx.main.join(".aida/salvage").exists());
+        }
+        let (end, off) = (crate::session_end::session_end, false);
+        #[rustfmt::skip]
+        let result = end(Some(id), None, None, true, off, off, off, off, true, off, off, off);
+        assert_eq!(result.is_ok(), case == "open", "{case}: {result:?}");
+        assert_eq!(clone.exists(), case != "open", "{case}");
+        assert!(!canary.exists());
+        if case == "side" {
+            let msg = result.unwrap_err().to_string();
+            let bundle = Path::new(msg.split_once("Salvage: ").unwrap().1).with_extension("bundle");
+            let refs = git(&clone, &["bundle", "list-heads", bundle.to_str().unwrap()]);
+            assert!(refs.contains(&format!("{side} refs/heads/side")));
+        }
     }
-    let base = "main:refs/remotes/origin/main";
-    git(&clone, &["fetch", fx.main.to_str().unwrap(), base]);
-    let strategy = if conflicts { "ours" } else { "ort" };
-    let mut merge = vec!["merge", "--no-edit", "-s", strategy, "origin/main"];
-    merge.extend((change == "edited").then_some("--no-commit"));
-    git(&clone, &merge);
-    if matches!(change, "edited" | "extra") {
-        seat_commit(&clone, "extra");
-    }
-    let published = change.is_empty();
-    assert!(known(probe_observing_origin(&fx.main, &clone, &[])).unshipped());
-    TEST_AUTOMATIC_MERGE_BASE.set(true);
-    let _ambient = crate::test_env::AmbientGuard::hermetic(&fx.main, None);
-    let facts = known(probe_counting_origin(&fx.main, &clone, None, &[], None));
-    assert_eq!(!facts.unshipped(), published, "{facts:?}");
-    let (end, off) = (crate::session_end::session_end, false);
-    #[rustfmt::skip]
-    let result = end(Some(id), None, None, true, off, off, off, off, true, off, off, off);
-    assert_eq!(result.is_ok(), published, "{result:?}");
-    assert_eq!(clone.exists(), !published);
-}
-
-macro_rules! automatic_merge_tests {
-    ($($name:ident: $change:literal),+ $(,)?) => {$(
-        #[test] fn $name() { automatic_merge_seat($change); }
-    )+};
-}
-automatic_merge_tests! {
-    bug_2868_s6_auto_merge_only_counts_published: "",
-    bug_2868_s6_edited_merge_kept: "edited",
-    bug_2868_s6_extra_commit_after_merge_kept: "extra",
-    bug_2868_s6_stash_kept: "stash",
-    bug_2868_s6_parent_not_on_origin_kept: "cached-parent",
-    bug_2868_s6_conflicted_merge_kept: "conflict",
 }

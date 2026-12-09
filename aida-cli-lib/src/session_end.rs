@@ -1170,7 +1170,7 @@ pub(crate) fn session_end_with_discard_unpushed(
     // Explicit discard may release an unreadable seat, but never deletes its data.
     // trace:BUG-2454 | ai:codex
     let mut unreadable_clone = None;
-    let clone_facts = if is_clone {
+    let mut clone_facts = if is_clone {
         // TASK-2110: a squash-merged PR's head counts as shipped.
         // trace:TASK-2110 | ai:claude
         let shipped = crate::seat_clone::merged_pr_heads(&project_root, &target.branch);
@@ -1225,23 +1225,30 @@ pub(crate) fn session_end_with_discard_unpushed(
     };
 
     // trace:BUG-2868 | ai:codex
-    let check_remote = || {
-        let (root, path) = (&project_root, &target.worktree_path);
-        let proof = clone_facts
-            .as_ref()
-            .filter(|f| f.automatic_merge && !discard_unpushed);
-        if let Some(oid) = proof.and_then(|f| f.head.as_deref()) {
-            if crate::seat_clone::remote_missing_except_merge(root, path, oid)? == 0 {
-                return Ok(());
+    let path = &target.worktree_path;
+    let mut merge = None;
+    if let Some(facts) = clone_facts
+        .as_mut()
+        .filter(|f| !discard_unpushed && f.unpushed == 1 && f.dirty.is_empty())
+    {
+        if let Some((id, only_merge)) = recovery_head
+            .as_deref()
+            .and_then(|head| crate::seat_clone::session_end_merge(&project_root, &target, head))
+        {
+            if !only_merge {
+                let patch = crate::seat_clone::salvage_session_end_merge(&project_root, path)?;
+                anyhow::bail!("Extra commits; seat kept. Salvage: {}", patch.display());
             }
+            merge = Some(id);
+            facts.unpushed = 0;
+            facts.unpushed_refs.clear();
         }
-        guard_remote_commits(root, &target, discard_unpushed)
-    };
+    }
     // --force concerns uncommitted files only. Never destroy the only copy
     // of a commit, including side branches with no upstream configured.
     // trace:BUG-2450 | ai:codex
-    if !target.worktree_path.as_os_str().is_empty() && target.worktree_path.exists() {
-        check_remote()?;
+    if merge.is_none() && !path.as_os_str().is_empty() && path.exists() {
+        guard_remote_commits(&project_root, &target, discard_unpushed)?;
     }
 
     // BUG-361: visibility-first guard for the ceiling variant where an agent
@@ -1728,8 +1735,8 @@ pub(crate) fn session_end_with_discard_unpushed(
     // trace:STORY-2325 | ai:codex
     let tree_missing = std::fs::symlink_metadata(&target.worktree_path)
         .is_err_and(|error| error.kind() == std::io::ErrorKind::NotFound);
-    if has_worktree && !tree_missing {
-        check_remote()?;
+    if merge.is_none() && has_worktree && !tree_missing {
+        guard_remote_commits(&project_root, &target, discard_unpushed)?;
     }
 
     // Snapshot the lease file's authoritative on-disk location BEFORE we
@@ -1970,10 +1977,12 @@ pub(crate) fn session_end_with_discard_unpushed(
             &target.worktree_path,
             if discard_unpushed {
                 crate::seat_clone::DestroyMode::SalvageUnshipped
+            } else if let Some(id) = merge {
+                crate::seat_clone::DestroyMode::SessionEndMerge(&target, id)
             } else {
                 crate::seat_clone::DestroyMode::RetainUnshipped
             },
-            None,
+            recovery_head.as_deref().filter(|_| merge.is_some()),
             &[],
             retirement.take(),
         ) {
