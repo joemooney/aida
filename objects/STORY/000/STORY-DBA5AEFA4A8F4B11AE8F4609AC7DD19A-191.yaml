@@ -1,5 +1,6 @@
 id: 01a25945-e67e-7132-ab62-f31cbfde8737
 spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-191
+agreed_id: STORY-3815
 title: 'Review PR-5559: [AI:codex] test(launch): SIGHUP between two launches, and each signal inherited as ignored (TASK-4355)'
 description: |
   Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a25921`) for branch `task-4355-signal-cases`.
@@ -34,6 +35,12 @@ history:
   author: dirtlab
   timestamp: 2026-12-09T05:28:28.582850301Z
   session_id: 01a259213e6f
+  changes: []
+- id: 01a2594c-779e-7e40-84b9-975ad188a17f
+  author: joe
+  timestamp: 2026-12-09T05:35:13.310761065Z
+  session_id: 01a258fe-73df-7273-abb4-f4d5fd8cc6fc
+  harness_version: 2.1.340 (Claude Code)
   changes: []
 filed_at:
   code_sha: 3c2eb462582ce3f0d819438509094e5f8cae3080
