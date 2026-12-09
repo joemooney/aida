@@ -1,14 +1,8 @@
 job: watchdog-route
-last_run: 2026-12-09T00:15:09.069189571Z
+last_run: 2026-12-09T00:45:18.320305910Z
 last_by:
   seat: advisor
   session: 01a2581f-c207-78b0-bfd6-01e50be1c3d5
   vendor: claude
 result: done
-note: Known watchdog exit; no runaway seat seen in this sweep. No further work.
-due_since: 2026-12-09T00:44:32.100961626Z
-due_reason: on CronJobFailed:watchdog
-due_failure:
-  trip_id: watchdog@2026-12-09T00:34:53.792552999Z
-  job: watchdog
-  error: 'exit 1: '
+note: 'Known: hygiene timeout waits for #5485 (operator question); watchdog exit without a runaway seat.'
