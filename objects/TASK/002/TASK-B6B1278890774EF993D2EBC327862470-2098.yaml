@@ -15,7 +15,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T04:44:45.530542905Z
-modified_at: 2026-12-09T05:24:18.673448827Z
+modified_at: 2026-12-09T05:34:27.973107255Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:21f3015d
@@ -794,6 +794,37 @@ comments:
   content: Reference merge `fbf13db29b510fba2a52ed9817df0f6ba7583022` left unfinished work with no lease or open PR; returned to Approved.
   created_at: 2026-12-09T05:26:22.254651555Z
   modified_at: 2026-12-09T05:26:22.254651555Z
+- id: 01a2594b-c77d-7ef2-b8fa-cd4468815e87
+  author: joe
+  content: |
+    SKETCH (product seat, 2026-12-08 22:45 MST): the slice of TASK-4274 after PR 5488, for the advisor's signoff. Two PRs, one after the other, each on the integration track (base integration), with its own (Refs TASK-4274) title and a clean independent review. No lane before the signoff.
+
+    WHY TWO: together about 450 changed lines with tests, more than the 300 the advisor set. S5 is the attempt record, S6 the three deferred findings of the ruling of 2026-12-08 11:40 MST.
+
+    S5: THE ATTEMPT RECORD BEFORE THE LIFT (about 200 lines, one file: pr_emergency_land.rs)
+    Today `land` writes its one audit row to .aida/emergency-land/audit.jsonl only after the merge and the restoration. A process killed after the lift (SIGKILL, power loss, an allocator abort) leaves protection lifted and no audit row; only the backup file is left.
+    1. Before the first forge write (`lift`, or `merge` if nothing is lifted), `land` appends one row and syncs it: kind "attempt", an attempt id, time, operator, PR, head, caller (terminal or deputy), restricted and its reason, and the path of the protection backup. If this row can't be written and synced, the command stops BEFORE any forge write. The message says that nothing was lifted or merged.
+    2. The existing final row stays as it is, with two more fields: kind "result" and the same attempt id. Nothing reads audit.jsonl today (checked on main), so no reader changes.
+    3. At the start of the next run, before admission, the command reads at most the last 1 MiB of audit.jsonl. For each attempt without a result row it prints one warning: PR, time, and the backup path with the existing restore command. It does not refuse, and a dry run shows it too. An unreadable or damaged audit file gives one warning, not an error.
+    4. A dry run writes nothing, as today.
+    Tests: an attempt row exists before the lift (the existing after-lift hook reads the file); an unwritable audit file means no lift and no merge; a panic and a failed merge leave attempt plus result; an attempt without a result gives the warning on the next run; a damaged file gives one warning. Must-fail: write the attempt row after the lift, and the first test fails.
+
+    S6: THE THREE DEFERRED FINDINGS (about 250 lines)
+    (a) A local read that never returns. If the local hold snapshot (marker, ledger, verdict files) is not read within the evidence time limit at the FIRST check, that is the hard local error (LocalHold): no question to the operator, no forge write, and a dry run fails too. Interruption stays Interrupted. A failed forge read stays confirmable, as today. Test: the existing before_local hook waits past a short limit; expected the hard error, no prompt, no lift, also with --dry-run.
+    (b) Archive bodies opened again by path. Each archive entry is read through the directory handle that was listed, not by path again. New in gate/review_verdict.rs: one pub(crate) function `read_verdict_entry(dir, name)`. It uses open_verdict_entry and the same checks and byte limit as read_verdict_body: regular file, not hard-linked, at most 1 MiB. pr_emergency_land.rs uses it instead of read_verdict_body. An entry that can't be read is "invalid entry" (restricted, confirmable) instead of being skipped. Test: a cfg(test) hook replaces the archive directory between the listing and the reads, with a misnamed entry that refuses this head; expected restricted.
+    (c) An invalid or contradictory commit in a verdict file. For the current file and each archive entry, all non-empty SHA aliases (SHA_KEYS) are compared. If any of them is not a valid commit prefix, or they don't agree, the file is invalid: the current file restricts (confirmable, "contradict"), and an archive entry is "invalid entry". Only a file whose aliases all name another head is ignored. Each file is decided from ONE read. Tests: current request-changes file with an invalid reviewed_sha; current file whose second alias names this head; archived misnamed entry with conflicting aliases. Must-fail for (a) to (c): take out each change once; its test fails.
+
+    GATE FILES AND LISTS
+    - gate/review_verdict.rs: one new pub(crate) function (S6 b), about 25 lines.
+    - gate/ledger/tests.rs: the ALLOWED entry for pr_emergency_land.rs and read_verdict_body. Its count changes if S6 replaces calls; the lane sets it to the new count with the same reason, and that is the only change there.
+    - gate/orchestrator_leaves.rs: NO new entries. pr_emergency_land.rs is not under gate/ and not listed there. The new function is inside gate/.
+    - No change to who may run emergency land, the restoration guard, the live pins or the forge calls.
+
+    ORDER: after S5b on dell1. Neither slice blocks anything that is already queued.
+  created_at: 2026-12-09T05:34:27.973107255Z
+  modified_at: 2026-12-09T05:34:27.973107255Z
+  session_id: 01a258f3-c7ff-7f20-a909-7be8db4de280
+  harness_version: 2.1.340 (Claude Code)
 history:
 - id: 01a24486-766f-7f80-b70d-105d4dc5da05
   author: joe
