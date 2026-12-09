@@ -216,6 +216,7 @@ fn clone_reap_verdicts_keep_anything_unreadable_unshipped_or_unmerged() {
         dirty: vec![],
         unpushed: 0,
         unpushed_refs: vec![],
+        ..ProbeFacts::default()
     };
     let verdict = |probe: &Probe, exited, finished, merged: bool| {
         classify_clone_reap(|| probe.clone(), "feat", exited, finished, || merged)
@@ -4097,4 +4098,68 @@ fn bug_2844_destroy_refuses_primary_before_probing() {
     assert!(err.is::<aida_core::primary_checkout::PrimaryCheckoutRefusal>());
     destroy(&fx.main, &absent, mode, None).unwrap();
     assert_primary_survives(&made.path);
+}
+
+// trace:BUG-2868 | ai:codex
+fn automatic_merge_seat(change: &str) {
+    if crate::test_env::run_path_isolated_test() || !bwrap_live() {
+        return;
+    }
+    let git = |dir: &Path, args: &[&str]| {
+        let mut cmd = crate::test_git::git_command();
+        let identity = ["-c", "user.name=Seat", "-c", "user.email=seat@test"];
+        cmd.current_dir(dir).args(identity).args(args);
+        assert!(cmd.status().unwrap().success(), "{cmd:?}");
+    };
+    let _scan = aida_core::mailbox_lifecycle::activation::test_writer_scan(true);
+    let fx = fixture();
+    let id = "c0ffee002868";
+    let clone = seat(&fx, "auto-merge", id);
+    let conflicts = change == "conflict";
+    seat_commit(&clone, if conflicts { "README.md" } else { "pr.txt" });
+    git(&clone, &["push", fx.origin.to_str().unwrap(), "feat"]);
+    if change == "stash" {
+        std::fs::write(clone.join("pr.txt"), "stashed\n").unwrap();
+        git(&clone, &["stash", "push"]);
+        git(&clone, &["push", "origin", "refs/stash:refs/heads/stashed"]);
+    }
+    std::fs::write(fx.main.join("README.md"), "base work\n").unwrap();
+    git(&fx.main, &["commit", "-qam", "base work"]);
+    if change != "cached-parent" {
+        git(&fx.main, &["push", "origin", "main"]);
+    }
+    let base = "main:refs/remotes/origin/main";
+    git(&clone, &["fetch", fx.main.to_str().unwrap(), base]);
+    let strategy = if conflicts { "ours" } else { "ort" };
+    let mut merge = vec!["merge", "--no-edit", "-s", strategy, "origin/main"];
+    merge.extend((change == "edited").then_some("--no-commit"));
+    git(&clone, &merge);
+    if matches!(change, "edited" | "extra") {
+        seat_commit(&clone, "extra");
+    }
+    let published = change.is_empty();
+    assert!(known(probe_observing_origin(&fx.main, &clone, &[])).unshipped());
+    TEST_AUTOMATIC_MERGE_BASE.set(true);
+    let _ambient = crate::test_env::AmbientGuard::hermetic(&fx.main, None);
+    let facts = known(probe_counting_origin(&fx.main, &clone, None, &[], None));
+    assert_eq!(!facts.unshipped(), published, "{facts:?}");
+    let (end, off) = (crate::session_end::session_end, false);
+    #[rustfmt::skip]
+    let result = end(Some(id), None, None, true, off, off, off, off, true, off, off, off);
+    assert_eq!(result.is_ok(), published, "{result:?}");
+    assert_eq!(clone.exists(), !published);
+}
+
+macro_rules! automatic_merge_tests {
+    ($($name:ident: $change:literal),+ $(,)?) => {$(
+        #[test] fn $name() { automatic_merge_seat($change); }
+    )+};
+}
+automatic_merge_tests! {
+    bug_2868_s6_auto_merge_only_counts_published: "",
+    bug_2868_s6_edited_merge_kept: "edited",
+    bug_2868_s6_extra_commit_after_merge_kept: "extra",
+    bug_2868_s6_stash_kept: "stash",
+    bug_2868_s6_parent_not_on_origin_kept: "cached-parent",
+    bug_2868_s6_conflicted_merge_kept: "conflict",
 }

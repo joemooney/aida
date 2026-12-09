@@ -1224,11 +1224,24 @@ pub(crate) fn session_end_with_discard_unpushed(
         crate::lane_recovery::exit_head(&project_root, &target.branch, &leases)?
     };
 
+    // trace:BUG-2868 | ai:codex
+    let check_remote = || {
+        let (root, path) = (&project_root, &target.worktree_path);
+        let proof = clone_facts
+            .as_ref()
+            .filter(|f| f.automatic_merge && !discard_unpushed);
+        if let Some(oid) = proof.and_then(|f| f.head.as_deref()) {
+            if crate::seat_clone::remote_missing_except_merge(root, path, oid)? == 0 {
+                return Ok(());
+            }
+        }
+        guard_remote_commits(root, &target, discard_unpushed)
+    };
     // --force concerns uncommitted files only. Never destroy the only copy
     // of a commit, including side branches with no upstream configured.
     // trace:BUG-2450 | ai:codex
     if !target.worktree_path.as_os_str().is_empty() && target.worktree_path.exists() {
-        guard_remote_commits(&project_root, &target, discard_unpushed)?;
+        check_remote()?;
     }
 
     // BUG-361: visibility-first guard for the ceiling variant where an agent
@@ -1716,7 +1729,7 @@ pub(crate) fn session_end_with_discard_unpushed(
     let tree_missing = std::fs::symlink_metadata(&target.worktree_path)
         .is_err_and(|error| error.kind() == std::io::ErrorKind::NotFound);
     if has_worktree && !tree_missing {
-        guard_remote_commits(&project_root, &target, discard_unpushed)?;
+        check_remote()?;
     }
 
     // Snapshot the lease file's authoritative on-disk location BEFORE we

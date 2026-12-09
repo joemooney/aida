@@ -790,7 +790,7 @@ fn salvage_worktree_patch_with(
         // trace:BUG-B6B1278890774EF993D2EBC327862470-051 | ai:claude
         return match crate::seat_clone::probe_counting_origin(project_root, &clone, None, &[], None)
         {
-            crate::seat_clone::Probe::Known(facts) if !facts.unshipped() => Ok(None),
+            crate::seat_clone::Probe::Known(f) if !f.unshipped() && !f.automatic_merge => Ok(None),
             // The complete form refuses staged content the patch cannot
             // hold, checked inside the clone's sandbox. trace:TASK-3796 | ai:claude
             crate::seat_clone::Probe::Known(_) if complete => {
