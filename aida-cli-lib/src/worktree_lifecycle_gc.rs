@@ -642,7 +642,7 @@ const UNKNOWN_OWNER_GRACE: Duration = Duration::from_secs(6 * 60 * 60);
 /// namespace.
 // trace:BUG-2684 | ai:codex
 // trace:BUG-2684 | ai:claude
-fn check_overlay_mounts(proc_root: &Path, path: &Path) -> Result<()> {
+fn check_overlay_mounts(proc_root: &Path, path: &Path, skipped: bool) -> Result<()> {
     use std::os::unix::fs::MetadataExt;
 
     let path = path.canonicalize()?;
@@ -657,7 +657,8 @@ fn check_overlay_mounts(proc_root: &Path, path: &Path) -> Result<()> {
     let source = mount_source(&own_mounts, &path)?;
     let check = |mounts: &[MountEntry]| -> Result<()> {
         anyhow::ensure!(
-            !overlay_in_mountinfo(mounts, &path, &source),
+            !overlay_in_mountinfo(mounts, &path, &source)
+                && !(skipped && mounts.iter().any(|m| names_candidate(m, &path))),
             "overlay is mounted or backs a mount; retained"
         );
         Ok(())
@@ -810,6 +811,8 @@ struct MountEntry {
     mountpoint: PathBuf,
     fs: Vec<u8>,
     options: Vec<u8>,
+    /// The whole line, still escaped.
+    line: Vec<u8>,
 }
 
 // mountinfo encodes path whitespace and backslashes as octal escapes.
@@ -857,6 +860,7 @@ fn parse_mountinfo(mounts: &[u8]) -> Result<Vec<MountEntry>> {
             mountpoint: decode_mount_path(mountpoint),
             fs: fs.to_vec(),
             options: options.to_vec(),
+            line: line.to_vec(),
         });
     }
     Ok(entries)
@@ -891,19 +895,43 @@ fn overlay_in_mountinfo(mounts: &[MountEntry], path: &Path, source: &(Vec<u8>, P
             // A bind mount of the candidate or anything inside it, wherever
             // it is mounted and whatever the filesystem type.
             || (mount.dev == source.0 && mount.root.starts_with(&source.1))
-            // Every layer counts: lowerdir is a colon-separated list.
-            // trace:TASK-3793 | ai:claude
             || (mount.fs == b"overlay"
                 && mount.options.split(|&b| b == b',').any(|option| {
-                    [&b"upperdir="[..], b"workdir=", b"lowerdir=", b"lowerdir+=", b"datadir+="]
-                        .iter()
-                        .find_map(|key| option.strip_prefix(*key))
-                        .is_some_and(|dirs| {
-                            dirs.split(|&b| b == b':')
-                                .any(|dir| decode_mount_path(dir).starts_with(path))
-                        })
+                    option
+                        .strip_prefix(b"upperdir=")
+                        .or_else(|| option.strip_prefix(b"workdir="))
+                        .is_some_and(|dir| decode_mount_path(dir).starts_with(path))
                 }))
     })
+}
+
+const LAYERS: [&str; 5] = ["upperdir", "workdir", "lowerdir", "lowerdir+", "datadir+"];
+
+/// With a holder skipped, fail closed: a mount whose decoded line names the
+/// candidate's `<parent>/<name>`, or an overlay layer that is still escaped
+/// or relative, keeps the candidate.
+// trace:TASK-3793 | ai:claude
+fn names_candidate(mount: &MountEntry, path: &Path) -> bool {
+    use std::os::unix::ffi::{OsStrExt, OsStringExt};
+    let line = decode_mount_path(&mount.line).into_os_string().into_vec();
+    let base = path.ancestors().nth(2).unwrap_or(Path::new("/"));
+    let suffix = path.strip_prefix(base).unwrap_or(path);
+    let suffix = suffix.as_os_str().as_bytes();
+    let layer = |option: &[u8]| {
+        let at = option.iter().position(|&b| b == b'=')?;
+        let named = LAYERS
+            .iter()
+            .any(|k| option.get(..at) == Some(k.as_bytes()));
+        named.then(|| option[at + 1..].to_vec())
+    };
+    let bare_colon = |w: &[u8]| w[0] != b'\\' && w[1] == b':' && w[2] != b'/';
+    let unresolved = |dirs: Vec<u8>| {
+        let dirs = decode_mount_path(&dirs).into_os_string().into_vec();
+        dirs.contains(&b'\\') || !dirs.starts_with(b"/") || dirs.windows(3).any(bare_colon)
+    };
+    let mut options = mount.options.split(|&b| b == b',');
+    line.windows(suffix.len()).any(|w| w == suffix)
+        || (mount.fs == b"overlay" && options.any(|o| layer(o).is_some_and(unresolved)))
 }
 
 struct TargetOwners {
@@ -983,7 +1011,7 @@ fn target_verdict(
             path,
             std::process::id(),
         )?;
-        check_overlay_mounts(&proc_root, path)?;
+        check_overlay_mounts(&proc_root, path, !skipped.is_empty())?;
         let why = match lease_path {
             Some(lease_path) if !absent(&lease_path)? => return Ok(None),
             Some(_) => "build output of an ended session".to_string(),
@@ -2659,28 +2687,22 @@ mod tests {
             &private,
             format!("24 23 0:2 / /seat/agent rw - overlay overlay rw,upperdir={encoded}/upper,workdir={encoded}/work\n"),
         ).unwrap();
-        assert!(check_overlay_mounts(&proc_root, &path)
+        assert!(check_overlay_mounts(&proc_root, &path, false)
             .unwrap_err()
             .to_string()
             .contains("234/mountinfo"));
-        // A lower layer alone also backs the mount. trace:TASK-3793 | ai:claude
-        std::fs::write(
-            &private,
-            format!("24 23 0:2 / /seat/agent rw - overlay overlay rw,lowerdir=/base:{encoded}/upper,upperdir=/x/u,workdir=/x/w\n"),
-        ).unwrap();
-        assert!(check_overlay_mounts(&proc_root, &path).is_err());
         std::fs::write(
             &private,
             format!("24 23 0:2 / {encoded}-other rw - tmpfs tmpfs rw\n"),
         )
         .unwrap();
-        check_overlay_mounts(&proc_root, &path).unwrap();
+        check_overlay_mounts(&proc_root, &path, false).unwrap();
         std::fs::write(
             &host,
             format!("{root_mount}25 23 0:3 / {encoded}/child rw - tmpfs tmpfs rw\n"),
         )
         .unwrap();
-        assert!(check_overlay_mounts(&proc_root, &path)
+        assert!(check_overlay_mounts(&proc_root, &path, false)
             .unwrap_err()
             .to_string()
             .contains("overlay is mounted"));
@@ -2710,7 +2732,7 @@ mod tests {
         ] {
             std::fs::write(&private, &bind).unwrap();
             assert_eq!(
-                check_overlay_mounts(&proc_root, &path).is_err(),
+                check_overlay_mounts(&proc_root, &path, false).is_err(),
                 kept,
                 "{bind}"
             );
@@ -2727,20 +2749,46 @@ mod tests {
             "28 23 0:4 /vol/young\\040overlay/upper /c rw - btrfs /dev/sdc rw\n",
         )
         .unwrap();
-        assert!(check_overlay_mounts(&proc_root, &path).is_err());
+        assert!(check_overlay_mounts(&proc_root, &path, false).is_err());
         std::fs::write(
             &private,
             format!("28 23 0:4 {encoded}/upper /c rw - btrfs /dev/sdc rw\n"),
         )
         .unwrap();
-        check_overlay_mounts(&proc_root, &path).unwrap();
+        check_overlay_mounts(&proc_root, &path, false).unwrap();
         // Without a mount to attribute the candidate to, bind mounts of it
         // cannot be ruled out.
         std::fs::write(&host, "23 1 0:1 / /elsewhere rw - tmpfs tmpfs rw\n").unwrap();
-        assert!(check_overlay_mounts(&proc_root, &path)
+        assert!(check_overlay_mounts(&proc_root, &path, false)
             .unwrap_err()
             .to_string()
             .contains("cannot attribute"));
+
+        // With a holder skipped, one option alone naming the candidate keeps
+        // it, as does an escaped or relative layer; without a skipped holder,
+        // none does. trace:TASK-3793 | ai:claude
+        let root = temp.path().canonicalize().unwrap().join("lane-overlay");
+        std::fs::create_dir_all(root.join("ab")).unwrap();
+        std::fs::create_dir_all(root.join("a:b")).unwrap();
+        std::fs::write(&host, root_mount).unwrap();
+        let up = "/x/lane-overlay/ab/upper";
+        for (lane, opts) in [
+            ("ab", format!("upperdir={up},workdir=/w")),
+            ("ab", format!("upperdir=/u,workdir={up}")),
+            (
+                "a:b",
+                "lowerdir=/b:/x/lane-overlay/a\\134:b/up,upperdir=/u,workdir=/w".into(),
+            ),
+            ("ab", format!("lowerdir+={up},upperdir=/u,workdir=/w")),
+            ("ab", format!("datadir+={up},upperdir=/u,workdir=/w")),
+            ("ab", "lowerdir=/b:rel,upperdir=/u,workdir=/w".into()),
+        ] {
+            let line = format!("24 23 0:2 / /seat rw - overlay overlay rw,{opts}\n");
+            std::fs::write(&private, line).unwrap();
+            let kept = check_overlay_mounts(&proc_root, &root.join(lane), true).is_err();
+            assert!(kept, "{opts}");
+            check_overlay_mounts(&proc_root, &root.join(lane), false).unwrap();
+        }
     }
 
     #[test]
