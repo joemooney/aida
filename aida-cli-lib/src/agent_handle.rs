@@ -1191,12 +1191,19 @@ fn live_session_entries(
     project_root: &Path,
     candidate: impl Fn(&AgentRegistryEntry) -> bool,
 ) -> Vec<AgentRegistryEntry> {
+    live_registry_entries(project_root, |e| valid_handle(e).is_some() && candidate(e))
+}
+
+fn live_registry_entries(
+    project_root: &Path,
+    candidate: impl Fn(&AgentRegistryEntry) -> bool,
+) -> Vec<AgentRegistryEntry> {
     let now = Utc::now();
     let observer = agent_registry::PidObserver::current();
     agent_registry::load_active_entries(project_root)
         .into_iter()
         .map(|(_, e)| e)
-        .filter(|e| e.ended_at.is_none() && valid_handle(e).is_some() && candidate(e))
+        .filter(|e| e.ended_at.is_none() && candidate(e))
         .filter(|e| entry_may_hold_from(project_root, e, now, observer))
         .collect()
 }
@@ -1324,25 +1331,25 @@ pub(crate) fn current_session_entry_for_cwd() -> Option<AgentRegistryEntry> {
     current_session_entry_in(&root)
 }
 
-/// [`current_session_entry_for_cwd`] for the registry of the main checkout
-/// `root`, using this process's own session evidence.
-// trace:STORY-1843 | ai:claude
-fn current_session_entry_in(root: &Path) -> Option<AgentRegistryEntry> {
+fn nearest_harness() -> Option<(usize, u32, &'static str)> {
     // A raw client may inherit its parent's vendor/session environment.
     // Prefer the nearest actual vendor process (even an unregistered one)
     // before considering those variables. A new child cannot borrow a more
     // distant registered parent's inbox while its own hook is still starting.
     // trace:STORY-1843 | ai:codex
     let me = std::process::id();
-    let nearest = ["claude", "codex", "antigravity"]
-        .into_iter()
-        .filter_map(|vendor| {
-            let pid = agent_registry::session_start_agent_pid(me, vendor)?;
+    aida_core::vendors::PROFILES
+        .iter()
+        .filter_map(|profile| {
+            let pid = agent_registry::session_start_agent_pid(me, profile.launch_name)?;
             let depth = agent_registry::ancestor_depth(me, pid)?;
-            Some((depth, pid, vendor))
+            Some((depth, pid, profile.launch_name))
         })
-        .min_by_key(|(depth, _, _)| *depth);
-    if let Some((_, pid, vendor)) = nearest {
+        .min_by_key(|(depth, _, _)| *depth)
+}
+
+fn current_session_entry_in(root: &Path) -> Option<AgentRegistryEntry> {
+    if let Some((_, pid, vendor)) = nearest_harness() {
         return live_session_entries(root, |e| e.pid == pid && e.agent_type == vendor)
             .into_iter()
             .max_by_key(|e| e.last_active_at);
@@ -1354,6 +1361,18 @@ fn current_session_entry_in(root: &Path) -> Option<AgentRegistryEntry> {
         current_native_session_id().as_deref(),
         &agent_registry::detect_agent_type(),
     )
+}
+
+// trace:BUG-2839 | ai:codex
+pub(crate) fn mail_sender_session(project_root: &Path) -> Option<String> {
+    use aida_core::mailbox_identity::{verified_sender_session, IdentityEnv};
+    let (_, pid, vendor) = nearest_harness()?;
+    let root = crate::main_worktree_root_from(project_root);
+    let rows = live_registry_entries(&root, |e| e.pid == pid && e.agent_type == vendor);
+    let [row] = rows.as_slice() else { return None };
+    let handle = valid_handle(row)?;
+    let path = agent_registry::registry_path(&root, &row.id);
+    verified_sender_session(&path, (pid, vendor), &handle, &IdentityEnv::observed())
 }
 
 #[cfg(test)]
@@ -1827,6 +1846,7 @@ mod tests {
             from_source: SenderSource::Explicit,
             from_role: None,
             from_seat: None,
+            from_session: None,
             relayed_from: None,
         };
         let notice = build_notice(
@@ -2246,6 +2266,7 @@ mod tests {
             from_source: SenderSource::Explicit,
             from_role: None,
             from_seat: None,
+            from_session: None,
             relayed_from: None,
         }
     }

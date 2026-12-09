@@ -97,6 +97,12 @@ stale_alarm() {
 cd "$repo" || fail "cannot enter $repo"
 primary=$(git rev-parse --show-toplevel) || fail "cannot resolve checkout"
 [[ "$PWD" == "$primary" && -d .git ]] || fail "run from the primary checkout root"
+# Bound the digits before arithmetic, and interpret leading zeros as decimal.
+# trace:TASK-4365 | ai:codex
+need=${AIDA_AUTOBUILD_MIN_FREE_GB:-0}
+[[ "$need" =~ ^0*([0123456789]{1,4})$ ]] ||
+    fail "AIDA_AUTOBUILD_MIN_FREE_GB=$(printf '%q' "$need") must be a whole number of GiB from 0 to 9999"
+need=$((10#${BASH_REMATCH[1]}))
 # Shared with aida dev build and dev-autopromote. Pass the held descriptor
 # to the build so there is no unlocked interval after fast-forwarding.
 exec 9<.git || fail "cannot open checkout build lock"
@@ -203,8 +209,7 @@ on_main() {
 # Optional memory floor (GiB, 0 = off): check up to 30 times, 20 seconds apart,
 # for that much available memory, then skip. Nothing has been changed yet, so
 # the next run starts again from the same state. trace:TASK-HOME-2163 | ai:claude
-need=${AIDA_AUTOBUILD_MIN_FREE_GB:-0}
-[[ "$need" =~ ^(0|[1-9][0-9]{0,3})$ ]] || fail "AIDA_AUTOBUILD_MIN_FREE_GB must be a whole number of GiB"
+memory_checked=0
 if (( need && !dry )) && [[ "$target" != "$live" ]]; then
     for (( tries = 30; ; tries-- )); do
         free=$(awk '/^MemAvailable:/ { print int($2 / 1048576) }' /proc/meminfo) || free=
@@ -213,6 +218,7 @@ if (( need && !dry )) && [[ "$target" != "$live" ]]; then
         (( tries )) || skip "only $free GiB memory available, $need needed to build $target"
         sleep 20
     done
+    memory_checked=1
 fi
 clean_main || skip "checkout changed while checking CI"
 [[ "$(git rev-parse HEAD)" == "$head" ]] && on_main || skip "HEAD moved or origin/main no longer contains $target"
@@ -311,6 +317,9 @@ clean_main || fail "checkout is no longer clean main"
 live=$(live_sha) || live=
 built=0
 if [[ -z "$live" || "$target" != "$live" ]]; then
+    if (( need && !memory_checked )); then
+        skip "live version changed during the run; the next run checks memory before building"
+    fi
     log "building $target (live ${live:-unknown})"
     AIDA_AUTOBUILD_LOCK_FD=9 AIDA_AUTOBUILD_TARGET=$target aida dev build >>"$log_file" 2>&1 ||
         fail "aida dev build failed for $target"

@@ -625,6 +625,7 @@ pub(crate) fn handle_mailbox_command<'a>(
                 from_source,
                 from_role,
                 from_seat,
+                from_session: crate::agent_handle::mail_sender_session(project_root),
                 relayed_from,
             };
             mailbox_store::write_message_with_deliveries(project_root, &msg, deliveries.as_ref())?;
@@ -2020,6 +2021,7 @@ pub(crate) fn reply_candidates(parent: &aida_core::mailbox::Message) -> Vec<Stri
 mod tests {
     use super::*;
     use crate::cli::{Cli, Command, MailboxCommand};
+    use aida_core::mailbox::Recipient;
     use clap::Parser;
 
     /// Recording the activation is for a human at a terminal: a caller whose
@@ -2102,6 +2104,7 @@ mod tests {
             from_source: aida_core::mailbox::SenderSource::Explicit,
             from_role: None,
             from_seat: None,
+            from_session: None,
             relayed_from: None,
         }
     }
@@ -2542,16 +2545,33 @@ mod tests {
     }
 
     // trace:BUG-1297 | ai:codex
+    #[cfg(target_os = "linux")]
     #[test]
     fn mailbox_reply_resolves_prefix_and_records_full_parent_id() {
         let project = tempfile::tempdir().unwrap();
         let store = project.path().join(".aida-store");
         std::fs::create_dir_all(&store).unwrap();
         seed_send_recipients(&store);
-        let original = message("abcd1234-3333", "thread-c");
-        mailbox_store::write_message(project.path(), &original).unwrap();
+        const SID: &str = "bug-2839-fixture";
+        let env = aida_core::exec_context::Environment::capture();
+        if env.get("CLAUDE_CODE_SESSION_ID") == Some(SID.as_ref()) {
+            use crate::agent_registry::{self, AgentBinaryIdentity};
+            let root = project.path();
+            let binary = AgentBinaryIdentity::new("fixture".into(), "fixture".into());
+            let mut row =
+                agent_registry::touch_session_start_agent(root, root, Some(SID), &binary).unwrap();
+            handle_mailbox_command(&send_command("unique"), &store).unwrap();
+            let sent = mailbox_store::read_local_messages(root).unwrap();
+            assert!(sent[0].from_session.is_some());
+            row.id.push_str("-duplicate");
+            row.name = None;
+            agent_registry::write_entry(root, &row).unwrap();
+            assert_eq!(crate::agent_handle::mail_sender_session(root), None);
+            return;
+        }
+        let mut original = message("abcd1234-3333", "thread-c");
         let command = MailboxCommand::Send {
-            to: Some("alice".into()),
+            to: None,
             broadcast: false,
             body: Some("reply".into()),
             subject: None,
@@ -2567,12 +2587,32 @@ mod tests {
             queue_for_role: false,
         };
 
-        handle_mailbox_command(&command, &store).unwrap();
+        for from_session in [None, Some(format!("session:{}", "a".repeat(64)))] {
+            original.from_session = from_session;
+            mailbox_store::write_message(project.path(), &original).unwrap();
+            handle_mailbox_command(&command, &store).unwrap();
+        }
 
         let messages = mailbox_store::read_local_messages(project.path()).unwrap();
-        let reply = messages.iter().find(|m| m.body == "reply").unwrap();
-        assert_eq!(reply.thread_id, "thread-c");
-        assert_eq!(reply.in_reply_to.as_deref(), Some("abcd1234-3333"));
+        let replies: Vec<_> = messages.iter().filter(|m| m.body == "reply").collect();
+        assert_eq!(replies.len(), 2);
+        for reply in replies {
+            assert_eq!(reply.to, Recipient::Agent("alice".into()));
+            assert_eq!(reply.thread_id, "thread-c");
+            assert_eq!(reply.in_reply_to.as_deref(), Some("abcd1234-3333"));
+            assert_eq!(reply.from_session, None);
+        }
+        use std::os::unix::process::CommandExt;
+        let status = std::process::Command::new("bash")
+            .arg0("claude")
+            .args(["-c", r#""$@"; exit $?"#, "claude"])
+            .arg(crate::aida_bin::current_executable_path().unwrap())
+            .arg("mailbox_reply_resolves_prefix_and_records_full_parent_id")
+            .env("AIDA_AGENT_TYPE", "claude")
+            .env("CLAUDE_CODE_SESSION_ID", SID)
+            .status()
+            .unwrap();
+        assert!(status.success());
     }
 
     // trace:TASK-1250 | ai:codex

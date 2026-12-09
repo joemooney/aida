@@ -26,7 +26,10 @@ fn fixture() -> Fixture {
         live_dir: root.join("share").join("live"),
         link_dir: root.join("bin"),
     };
-    fs::create_dir_all(layout.repo.join(".git")).unwrap();
+    // A live promotion reads the landing policy, so Git must be able to read
+    // this project. trace:TASK-4364 | ai:claude
+    fs::create_dir_all(&layout.repo).unwrap();
+    crate::test_git::commit_fixture(&layout.repo);
     fs::create_dir_all(&layout.live_dir).unwrap();
     let paths = Paths {
         log: root.join("home").join("dev-autopromote.log"),
