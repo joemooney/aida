@@ -116,6 +116,10 @@ fn run_git_result_with_deadline(
 }
 
 fn run_git_result(mut cmd: Command, args: &[&str], envs: &[(&str, &str)]) -> Result<GitResult> {
+    let _source = cmd
+        .get_current_dir()
+        .map(|cwd| lock_worktree_add(cwd, args))
+        .transpose()?;
     let output = cmd
         .env("AIDA_STORE_WRITE_GUARD", env!("CARGO_PKG_VERSION"))
         .envs(envs.iter().copied())
@@ -129,6 +133,20 @@ fn run_git_result(mut cmd: Command, args: &[&str], envs: &[(&str, &str)]) -> Res
         stderr: String::from_utf8_lossy(&output.stderr).trim().to_string(),
         code: output.status.code(),
     })
+}
+
+// trace:BUG-2844 | ai:codex
+fn lock_worktree_add<S: AsRef<std::ffi::OsStr>>(
+    cwd: &Path,
+    args: &[S],
+) -> std::io::Result<Option<std::fs::File>> {
+    if !matches!(args, [verb, action, ..] if verb.as_ref() == "worktree" && action.as_ref() == "add")
+    {
+        return Ok(None);
+    }
+    let common = crate::store_hooks::git_common_dir(cwd)
+        .ok_or_else(|| std::io::Error::other("cannot resolve worktree dependency source"))?;
+    crate::primary_checkout::lock_dependency_source(&common).map(Some)
 }
 
 /// The one way to build a host `git` command over a repository that may be an
@@ -5485,6 +5503,7 @@ pub fn remove_worktree_unguarded(
     force: bool,
 ) -> Result<()> {
     let target = repo_root.join(worktree_path);
+    crate::primary_checkout::refuse_primary_checkout(&target, repo_root)?;
     if !target.try_exists()? {
         return retire_missing_registration(repo_root, worktree_path);
     }

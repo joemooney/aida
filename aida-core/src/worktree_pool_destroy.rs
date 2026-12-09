@@ -15,8 +15,8 @@
 use anyhow::Result;
 use std::path::{Path, PathBuf};
 
-use crate::git_ops;
 use crate::worktree_pool::{self, PoolEntry};
+use crate::{git_ops, primary_checkout::refuse_primary_checkout};
 
 /// Risk class of a destroy target. Higher-risk classes win when a tree matches
 /// several (leased ∧ dirty → `Leased`), mirroring treehouse's precedence.
@@ -221,6 +221,15 @@ pub fn destroy(
                 });
                 continue;
             }
+            if let Err(error) = refuse_primary_checkout(&e.path, project_root) {
+                targets.push(DestroyTarget {
+                    entry: e.clone(),
+                    class: DestroyClass::Unverified,
+                    action: DestroyAction::Skipped,
+                    reason: error.to_string(),
+                });
+                continue;
+            }
             selected.push(e.clone());
             if !opts.dry_run {
                 e.retiring = Some(token.clone());
@@ -297,6 +306,10 @@ pub fn destroy(
             continue;
         }
         let path = target.entry.path.clone();
+        if let Err(error) = refuse_primary_checkout(&path, project_root) {
+            target.reason = error.to_string();
+            continue;
+        }
         let retirement =
             match crate::mailbox_lifecycle::guard::retire_checkout(&path, "pool destroy") {
                 Ok(retirement) => retirement,
@@ -388,6 +401,7 @@ pub fn teardown_worktree_path(
     worktree_path: &Path,
     pre_destroy_hooks: &[String],
 ) -> Result<bool> {
+    refuse_primary_checkout(worktree_path, project_root)?;
     // Refuse while a live process is using the tree, before the cargo-clean
     // hook can touch it. The error is a `WorktreeInUse`, so callers can
     // downcast it to report the pids. No override here: reap and doctor heals
@@ -552,7 +566,7 @@ mod git_integration_tests {
     }
 
     #[test]
-    fn destroy_dry_run_removes_nothing() {
+    fn bug_2844_checkout_guard_pool_protects_primary_before_hooks() {
         let repo = init_repo();
         let root = repo.path();
         let p1 = worktree_pool::acquire(
@@ -576,6 +590,21 @@ mod git_integration_tests {
         assert_eq!(report.removed_count(), 0);
         assert_eq!(report.would_remove_count(), 1);
         assert!(p1.exists(), "dry-run must not remove the directory");
+
+        // A stale entry naming the primary must be skipped even in a live run.
+        // trace:BUG-2844 | ai:codex
+        worktree_pool::with_state_lock(root, |pool| {
+            pool.entries[0].path = root.into();
+            Ok(())
+        })
+        .unwrap();
+        let opts = DestroyOptions {
+            pre_destroy_hooks: vec!["touch hook-ran".into()],
+            ..Default::default()
+        };
+        let report = destroy(root, &DestroySelector::All, &opts, &mut sv).unwrap();
+        assert!(report.targets[0].reason.contains("is the primary checkout"));
+        assert!(!root.join("hook-ran").exists());
     }
 
     // Hooks run via `sh -c` and this test hands the shell an absolute host

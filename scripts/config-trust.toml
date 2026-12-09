@@ -492,6 +492,10 @@ sites = 2
 
 # BUG-2131: [contained] enable from the main checkout, read only to decide
 # whether old-git store git refuses; it can only make AIDA refuse more.
+[readers."aida-core/src/primary_checkout.rs"]
+channels = ["worktree"]
+sites = 1
+
 [readers."aida-core/src/store_hooks.rs"]
 channels = ["worktree"]
 sites = 1

@@ -109,6 +109,7 @@ pub fn output_healing_config_lock<S: AsRef<OsStr>>(
     mut base: impl FnMut() -> Command,
     args: &[S],
 ) -> std::io::Result<Output> {
+    let _source = super::lock_worktree_add(repo, args)?;
     let args: Vec<OsString> = args.iter().map(|a| a.as_ref().to_os_string()).collect();
     clear_sandbox_config_lock(repo);
     let out = base().args(&args).output()?;

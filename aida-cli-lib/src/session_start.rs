@@ -1792,7 +1792,7 @@ impl SessionStartCleanup {
                 aida_core::mailbox_lifecycle::guard::remove_retired(
                     &clone.path,
                     retirement,
-                    || std::fs::remove_dir_all(&clone.path).map_err(anyhow::Error::from),
+                    || aida_core::primary_checkout::remove_checkout(path, &self.root),
                     aida_core::mailbox_lifecycle::guard::Retirement::complete,
                 )
                 .and_then(|_| {

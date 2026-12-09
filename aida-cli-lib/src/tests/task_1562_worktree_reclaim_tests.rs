@@ -411,7 +411,7 @@ fn task_1562_target_pct_stops_early_and_leaves_the_rest_warm() {
 /// and defers the rest untouched once it has passed.
 // trace:STORY-2351 | ai:claude
 #[test]
-fn story_2351_apply_until_defers_every_entry_past_the_deadline() {
+fn story_2351_bug_2844_reclaim_skips_primary_and_defers_past_deadline() {
     let tmp = tempfile::tempdir().unwrap();
     let root = tmp.path();
     let a = worktree(root, "aida-a", 2_000);
@@ -427,11 +427,15 @@ fn story_2351_apply_until_defers_every_entry_past_the_deadline() {
     assert_eq!(done.deferred.len(), 2);
     assert!(a.join("target").is_dir() && b.join("target").is_dir());
 
+    let protected = a.join("target/.git/worktrees");
+    std::fs::create_dir_all(&protected).unwrap();
     let later = std::time::Instant::now() + Duration::from_secs(3600);
     let done =
         crate::worktree_reclaim::apply_until(&p, later, |path| std::fs::remove_dir_all(path))
             .unwrap();
-    assert_eq!(done.deleted.len(), 2);
+    assert!(protected.is_dir());
+    assert_eq!(done.deleted[0].0, b.join("target"));
+    assert!(done.failed[0].1.contains("is the primary checkout"));
     assert!(done.deferred.is_empty());
 }
 

@@ -294,7 +294,7 @@ fn destroy_refuses_a_path_that_is_not_a_seat_clone_location() {
         std::fs::create_dir_all(dir).unwrap();
         std::fs::write(dir.join("keep.txt"), "keep\n").unwrap();
     }
-    for dir in [&elsewhere, &unnamed, &fx.main] {
+    for dir in [&elsewhere, &unnamed] {
         let err = destroy(&fx.main, dir, DestroyMode::SalvageUnshipped, None).unwrap_err();
         assert!(
             format!("{err:#}").contains("is not a seat clone"),
@@ -4046,4 +4046,27 @@ fn task_4348_dismiss_started_in_an_unverified_clone_selects_nothing() {
         assert!(ref_exists(&fx.main, &pin));
         assert_eq!(git_ok(&fx.main, &["show-ref"]), refs);
     }
+}
+
+// trace:BUG-2844 | ai:codex
+#[test]
+fn bug_2844_primary_with_worktrees_refused() {
+    let fx = fixture();
+    let linked = fx.root.join("linked");
+    git_ok(
+        &fx.main,
+        &["worktree", "add", "--detach", linked.to_str().unwrap()],
+    );
+    let alias = fx.root.join("aida-seat-alias");
+    std::os::unix::fs::symlink(&fx.main, &alias).unwrap();
+    let refuses = |path: &Path| {
+        destroy(&fx.root, path, DestroyMode::SalvageUnshipped, None)
+            .is_err_and(|error| error.is::<aida_core::primary_checkout::PrimaryCheckoutRefusal>())
+    };
+    assert_eq!([refuses(&fx.main), refuses(&alias)], [true, true]);
+    let sentinel = std::fs::read_to_string(fx.main.join("README.md")).unwrap();
+    assert_eq!(sentinel, "seed\n");
+    assert_eq!(std::fs::read_dir(&fx.main).unwrap().count(), 2);
+    assert!(fx.main.join(".git/worktrees/linked").is_dir());
+    assert!(linked.join("README.md").is_file());
 }

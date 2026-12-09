@@ -722,7 +722,11 @@ fn apply_inner(
             }
         }
 
-        match remove(&entry.target) {
+        match aida_core::primary_checkout::with_checkout_removal(
+            &entry.target,
+            &plan.main_root,
+            || remove(&entry.target),
+        ) {
             Ok(()) => {
                 out.freed_bytes = out.freed_bytes.saturating_add(entry.bytes);
                 out.deleted.push((entry.target.clone(), entry.bytes));

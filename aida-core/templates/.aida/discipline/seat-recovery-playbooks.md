@@ -2,6 +2,7 @@
 
 These are bounded recovery procedures for product and advisor sessions. Inspect
 before mutating; preserve commits and the audit trail. <!-- trace:STORY-1351 | ai:codex -->
+AIDA's cleanup refuses a primary checkout. Never `rm -rf` a path from a refusal. Use `aida worktree dismiss` or `aida session end`.
 
 Never delete a path taken from an admission refusal. Verify the seat and inspect its lease and unpublished work.
 Use `aida worktree dismiss <verified-seat-path>` on the holder's host when the seat is ready for removal. <!-- trace:TASK-DBA5AEFA4A8F4B11AE8F4609AC7DD19A-019 | ai:codex -->
