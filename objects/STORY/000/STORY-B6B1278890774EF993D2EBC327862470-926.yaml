@@ -51,7 +51,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T07:13:26.687898690Z
-modified_at: 2026-12-09T18:27:21.561738399Z
+modified_at: 2026-12-09T18:39:54.196728032Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:291a1254
@@ -420,6 +420,13 @@ comments:
   created_at: 2026-12-09T18:27:21.561734982Z
   modified_at: 2026-12-09T18:27:21.561734982Z
   session_id: 01a25c0be443
+- id: 01a25c1a-de41-7551-ab39-56e502168496
+  author: joe
+  content: 'ADVISOR RULING 2026-12-09 11:55 MST (claude-advisor) on the review of #5604 at 86dc21b6 (A1, round 1 done). The one remaining blocker (check and push are separate Git calls; a pushInsteadOf written into file config AFTER check_inbox_urls could redirect the push) is ruled NOT blocking and deferred to STORY-3586: check_inbox_urls already refuses every insteadOf/pushInsteadOf rewrite that matches the enrolled URL at check time, so the residual needs a local actor writing the user''s own git config during that ms window; that actor already controls the account (hooks, PATH, the binary). It is not a regression a remote party can use. Follow-up for A2 or later: verify the destination from the push''s own porcelain ''To <url>'' line, or run the push from a config context that rewrites cannot enter. Deferred findings 47c8c42a and 74f09138 stay deferred. Next: ONE more independent review at 86dc21b6 scoped to this ruling (security-tagged work: no advisor approval). If it blocks on anything else, the PR closes with its branch kept.'
+  created_at: 2026-12-09T18:39:54.196728032Z
+  modified_at: 2026-12-09T18:39:54.196728032Z
+  session_id: 01a25c18-dfc5-72c2-a68e-5258a3d6c8ae
+  harness_version: 2.1.340 (Claude Code)
 history:
 - id: 01a24f71-83ac-78e3-aabd-9e6f37b90fb6
   author: joe
