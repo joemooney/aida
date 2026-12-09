@@ -12,12 +12,12 @@ description: |
   - AC2: a build that doesn't promote, a provisional promote and a rollback work as before.
   - AC3: no config file, a config that doesn't parse, and no local default branch behave as before.
   - AC4 (F2): the last check before a merge, and the promotion, use a lower-ranked default branch only if each higher-ranked one is proven absent.
-status: Approved
+status: Completed
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-08T16:56:31.909770975Z
-modified_at: 2026-12-09T11:00:30.193110354Z
+modified_at: 2026-12-09T12:03:13.082759970Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:03db8c8b
@@ -346,6 +346,22 @@ history:
   - field_name: status
     old_value: InProgress
     new_value: Approved
+- id: 01a25aaf-aff0-75b2-8699-d14ebe6b151b
+  author: aida-auto-bump
+  timestamp: 2026-12-09T12:03:13.008942927Z
+  session_id: 01a25a8f-2f45-7c83-a319-006eca95890a
+  harness_version: 2.1.340 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: Approved
+    new_value: Completed
+processing_record:
+- id: 01a25aaf-b03a-7b21-9c84-5f35cf554cb7
+  timestamp: 2026-12-09T12:03:13.082754480Z
+  agent: aida
+  commit_sha: 83976141e96e7c3f00edc2d866e34cdae28c272c
+  summary: 'Integration promotion 136 (TASK-4364, TASK-4366 completing; Refs TASK-4369). Reviewed the full merge-base diff c3cfba5deb4..935d44000a3 (14 files), with the head 1 commit behind main; no finding depends on the newer base commit. TASK-4364: AC1 verified by dev_build.rs:901 (the first landing-policy read now refuses outside a provisional promote; later reads already refused via green_main_refusal and promote_from) and by tests task_4364_failure_of_only_the_first_policy_read_refuses and task_2161_unreadable_required_policy_refuses_either_ci_read. AC2 verified: the read happens only in the Promote plan, a provisional promote only warns, and task_2161_unreadable_policy_allows_build_only_provisional_and_rollback covers it. AC3 verified: load_for_merge and from_body are unchanged (no file or unparsed config gives the defaults plus a warning; no default branch gives Ok(None)). AC4 verified: merge_default_branch_sha (trusted_config.rs:187-211) is already on main, unchanged here. TASK-4366: AC1 verified by containment.rs:347-368 (the codex read error is named and the launch refused) and task_4366_contained_codex_refusal_names_the_failed_config_read. AC2 verified by bypass_confirm.rs Err arm, task_2162_agent_bypass_gate_with_unreadable_project_config and task_4369_unreadable_bypass_requires_confirmation_with_user_opt_out. AC3: no file and no setting are unchanged, and an unresolved commit for codex keeps the general refusal (tested). Bypass confirmation for an unresolved commit now requires confirmation per the signed TASK-4369 ruling of 01:22. One p3 follow-up asks to amend the AC text. TASK-4369 (Refs, prerequisite slices #5562 and #5573): pr rebase refuses instead of running a default smoke command when the config is unreadable, and --check reports the same (pr_rebase plan_smoke_check, tested with a must-fail). The fast gate fails with a head-bound receipt and publication is refused (two tests, including an unresolved default). Proven-absent keeps today''s behaviour. Adversarial pass: no fail-open path added. Every new error path refuses or requires confirmation. Non-codex vendors keep load_contained_vendor (Claude defaults to AIDA containment). No test was weakened except the old fail-open expectations, which the ruling replaced. The F1/F2 receipt-ENOSPC findings of #5573 stay deferred on TASK-4369 by advisor ruling. Title and commit subjects carry (TASK-4364 TASK-4366) and (Refs TASK-4369). TASK-4369 is in-progress, not done. CI pending at review time: fast gates pass, fast compile pending.'
+  review_verdict: approved
 filed_at:
   code_sha: 7817aa206aab5b9520187f3243f88ae4271b23d5
   branch: integration
@@ -355,3 +371,7 @@ filed_at:
   vendor: claude
   session: 01a25680-5ccb-7dd2-94c0-212074f850cb
   harness_version: 2.1.339 (Claude Code)
+implementation_info:
+  implemented: false
+  completed_at: 2026-12-09T12:03:13.008467458Z
+  completion_sha: 83976141e96e7c3f00edc2d866e34cdae28c272c
