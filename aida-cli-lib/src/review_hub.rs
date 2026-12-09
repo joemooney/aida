@@ -675,6 +675,11 @@ pub(crate) fn sync_review_ref_with_hooks(
     let mut did_pull = false;
     let mut did_push = false;
 
+    if pull && push {
+        let ok_pre = hooks.can_push.as_deref_mut().is_none_or(|f| f());
+        anyhow::ensure!(ok_pre, "{SYNC_PUSH_ABORTED_MSG}");
+    }
+
     if pull && has_remote {
         if let Some(remote_oid) = fetch_remote_ref_oid(root, remote, &norm_ref)? {
             let local_oid = git_resolve_ref_oid(root, &norm_ref);
@@ -727,10 +732,36 @@ pub(crate) fn sync_review_ref_with_hooks(
             has_remote,
             "Git remote `{remote}` is not configured in this repository"
         );
+        let rev_tree = |oid: &str| {
+            git_run(
+                root,
+                &[
+                    OsStr::new("rev-parse"),
+                    OsStr::new(&format!("{oid}^{{tree}}")),
+                ],
+            )
+            .ok()
+            .map(|b| String::from_utf8_lossy(&b).trim().to_string())
+        };
+        let is_anc = |anc: &str, desc: &str| {
+            anc == desc
+                || git_run(
+                    root,
+                    &[
+                        OsStr::new("merge-base"),
+                        OsStr::new("--is-ancestor"),
+                        OsStr::new(anc),
+                        OsStr::new(desc),
+                    ],
+                )
+                .is_ok()
+        };
         let mut last_err = None;
         for _attempt in 0..MAX_PUSH_RETRIES {
-            let ok0 = hooks.can_push.as_deref_mut().is_none_or(|f| f());
-            anyhow::ensure!(ok0, "{SYNC_PUSH_ABORTED_MSG}");
+            if _attempt > 0 || !pull {
+                let ok0 = hooks.can_push.as_deref_mut().is_none_or(|f| f());
+                anyhow::ensure!(ok0, "{SYNC_PUSH_ABORTED_MSG}");
+            }
             let remote_oid = fetch_remote_ref_oid(root, remote, &norm_ref)?;
             let local_oid = git_resolve_ref_oid(root, &norm_ref);
             let mut merged = BTreeMap::new();
@@ -753,25 +784,26 @@ pub(crate) fn sync_review_ref_with_hooks(
                 merged.insert(path.clone(), oid);
             }
             if merged.is_empty() && dyn_files.is_empty() {
+                if git_resolve_ref_oid(root, &norm_ref) != local_oid {
+                    last_err = Some("local review sync ref moved concurrently during sync".into());
+                    continue;
+                }
                 published_files = 0;
                 break;
             }
             let merged_tree = build_tree_from_blob_map(root, &merged)?;
-            let remote_tree = remote_oid.as_deref().and_then(|roid| {
-                git_run(
-                    root,
-                    &[
-                        OsStr::new("rev-parse"),
-                        OsStr::new(&format!("{roid}^{{tree}}")),
-                    ],
-                )
-                .ok()
-                .map(|b| String::from_utf8_lossy(&b).trim().to_string())
-            });
-            let tip_oid = if merged.is_empty() {
+            let remote_tree = remote_oid.as_deref().and_then(&rev_tree);
+            let local_tree = local_oid.as_deref().and_then(&rev_tree);
+            let tip_oid = if remote_oid.is_none() && local_oid.is_none() && merged.is_empty() {
                 String::new()
-            } else if remote_tree.as_deref() == Some(merged_tree.as_str()) {
-                remote_oid.clone().unwrap()
+            } else if remote_tree.as_deref() == Some(merged_tree.as_str())
+                && local_oid
+                    .as_deref()
+                    .is_none_or(|l| remote_oid.as_deref().is_some_and(|r| is_anc(l, r)))
+            {
+                remote_oid.clone().unwrap_or_default()
+            } else if remote_oid.is_none() && local_tree.as_deref() == Some(merged_tree.as_str()) {
+                local_oid.clone().unwrap_or_default()
             } else {
                 let mut parents: Vec<&str> = Vec::new();
                 if let Some(ref roid) = remote_oid {
@@ -785,8 +817,18 @@ pub(crate) fn sync_review_ref_with_hooks(
                 create_commit_object(root, &merged_tree, &parents, commit_message)?
             };
             let upd = |a: &[&str]| git_run(root, &a.iter().map(OsStr::new).collect::<Vec<_>>());
-            if !tip_oid.is_empty() {
-                upd(&["update-ref", &norm_ref, &tip_oid])?;
+            let expected_local = local_oid.as_deref().unwrap_or("");
+            if tip_oid.is_empty() {
+                if git_resolve_ref_oid(root, &norm_ref).is_some() {
+                    last_err = Some("local review sync ref created concurrently".into());
+                    continue;
+                }
+            } else if let Err(err) = upd(&["update-ref", &norm_ref, &tip_oid, expected_local]) {
+                if git_resolve_ref_oid(root, &norm_ref) != local_oid {
+                    last_err = Some("local review sync ref moved concurrently during sync".into());
+                    continue;
+                }
+                return Err(err);
             }
             let (refspec, batch_tip) = if dyn_files.is_empty() {
                 (format!("{norm_ref}:{norm_ref}"), None)
@@ -825,8 +867,7 @@ pub(crate) fn sync_review_ref_with_hooks(
                     f(_attempt);
                 }
                 if let Some(ref b_oid) = batch_tip {
-                    let z = "0".repeat(40);
-                    let old = if tip_oid.is_empty() { &z } else { &tip_oid };
+                    let old = if tip_oid.is_empty() { "" } else { &tip_oid };
                     if upd(&["update-ref", &norm_ref, b_oid, old]).is_err() {
                         let w =
                             "pushed line comments; local ref changed concurrently, pull to merge";
@@ -1111,9 +1152,10 @@ pub(crate) fn load_scope_payload(
 #[allow(dead_code)] // used by STORY-HOME-924 PR 2b-2
 pub(crate) const MAX_SYNCED_LINE_COMMENT_BATCHES: usize = 256;
 #[cfg(test)]
-static SYNCED_LC_GIT_CALLS: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
-#[cfg(test)]
-static SYNCED_LC_TIMEOUT_MS: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(5000);
+thread_local! {
+    static SYNCED_LC_GIT_CALLS: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
+    static SYNCED_LC_TIMEOUT_MS: std::cell::Cell<u64> = const { std::cell::Cell::new(5000) };
+}
 
 // trace:STORY-b6b1278890774ef993d2ebc327862470-924 | ai:antigravity
 #[allow(dead_code)] // used by STORY-HOME-924 PR 2b-2
@@ -1141,7 +1183,7 @@ pub(crate) fn read_scope_line_comments_from_blobs(
     let (mut cut, mut om) = (oids.len() > cap, oids.len().saturating_sub(cap));
     let oids = &oids[..oids.len().min(cap)];
     #[cfg(test)]
-    SYNCED_LC_GIT_CALLS.fetch_add(1, Ordering::SeqCst);
+    SYNCED_LC_GIT_CALLS.with(|c| c.set(c.get() + 1));
     let mut cmd = build_host_git_cmd(root, &[OsStr::new("cat-file"), OsStr::new("--batch")]);
     cmd.stdin(Stdio::piped())
         .stdout(Stdio::piped())
@@ -1156,7 +1198,7 @@ pub(crate) fn read_scope_line_comments_from_blobs(
         };
     };
     #[cfg(test)]
-    let dur = Duration::from_millis(SYNCED_LC_TIMEOUT_MS.load(Ordering::SeqCst));
+    let dur = Duration::from_millis(SYNCED_LC_TIMEOUT_MS.with(|c| c.get()));
     #[cfg(not(test))]
     let dur = Duration::from_secs(5);
     let dl = std::time::Instant::now() + dur;
@@ -3043,8 +3085,8 @@ mod tests {
         let mrg = rlc::merge_line_comments(&rab, loc);
         assert!(mrg.comments[0].body == "loc" && hk(&mrg));
         // 2. Empty scope = 0 git calls; excluded path never enters batch.
-        let g0 = SYNCED_LC_GIT_CALLS.load(Ordering::SeqCst);
-        assert!(rd(&eb).comments.is_empty() && SYNCED_LC_GIT_CALLS.load(Ordering::SeqCst) == g0);
+        let g0 = SYNCED_LC_GIT_CALLS.with(|c| c.get());
+        assert!(rd(&eb).comments.is_empty() && SYNCED_LC_GIT_CALLS.with(|c| c.get()) == g0);
         let (bf, bw) = batch(&[c1.clone(), cex], &eb, |c| c.path != ".env");
         let txt = String::from_utf8_lossy(bf.values().next().unwrap());
         assert!(bw.is_none() && bf.len() == 1 && txt.contains("lc-1") && !txt.contains("lc-x"));
@@ -3061,9 +3103,9 @@ mod tests {
             let r = batch(&[c1.clone()], m, |_| true);
             assert!(r.0.is_empty() && r.1.is_some());
         }
-        SYNCED_LC_TIMEOUT_MS.store(0, Ordering::SeqCst);
+        SYNCED_LC_TIMEOUT_MS.with(|c| c.set(0));
         let to = batch(&[c1.clone()], &ab, |_| true);
-        SYNCED_LC_TIMEOUT_MS.store(5000, Ordering::SeqCst);
+        SYNCED_LC_TIMEOUT_MS.with(|c| c.set(5000));
         assert!(to.0.is_empty() && to.1.is_some());
         // 4. Mode 100755 JSONL below line-comments/ survives sync.
         let seed = build_publish_payload("pr-9", "deadbee", Some("{}"), None, "A");
@@ -3156,5 +3198,226 @@ mod tests {
             assert!(sync_review_ref(&a, "origin", rref, false, true, &rf, "refused").is_err());
             assert!(!keys(&a, "reviews/pr-refused/runs/").is_empty());
         }
+    }
+
+    // trace:STORY-b6b1278890774ef993d2ebc327862470-924 | ai:antigravity
+    #[test]
+    fn story_home924_pr2b1b_empty_ref_pre_pull_guard_cas_and_sync_cmd() {
+        let tmp = tempfile::tempdir().unwrap();
+        let (bare, a, b) = (
+            tmp.path().join("r.git"),
+            tmp.path().join("a"),
+            tmp.path().join("b"),
+        );
+        let bstr = bare.to_str().unwrap();
+        run_git_test(tmp.path(), &["init", "--bare", bstr]);
+        for (d, n) in [(&a, "a"), (&b, "b")] {
+            run_git_test(tmp.path(), &["clone", "-q", bstr, n]);
+            run_git_test(d, &["config", "user.name", n]);
+            run_git_test(d, &["config", "user.email", "t@e.com"]);
+        }
+        std::fs::write(a.join("a.rs"), "fn main() {}\n").unwrap();
+        for g in [
+            &["add", "."][..],
+            &["commit", "-qm", "i"],
+            &["push", "-q", "origin", "HEAD"],
+        ] {
+            run_git_test(&a, g);
+        }
+        let rref = DEFAULT_REVIEW_SYNC_REF;
+        let ef: BTreeMap<String, Vec<u8>> = BTreeMap::new();
+        let oid = |d: &Path| git_resolve_ref_oid(d, rref);
+        let par = |d: &Path| {
+            let r = git_run(
+                d,
+                &[OsStr::new("rev-parse"), OsStr::new(&format!("{rref}^"))],
+            )
+            .unwrap();
+            String::from_utf8(r).unwrap().trim().to_string()
+        };
+        let mk = |id: &str, body: &str| {
+            let j = format!(
+                r#"{{"id":"{id}","path":"a.rs","side":"new","line":1,"author":"A","timestamp":"2026-12-08T00:00:00Z","body":"{body}"}}"#
+            );
+            serde_json::from_str::<LineComment>(&j).unwrap()
+        };
+        let (c1, c2) = (mk("lc-e1", "1"), mk("lc-e2", "2"));
+        let empty_tree = build_tree_from_blob_map(&a, &BTreeMap::new()).unwrap();
+        // 1a. Empty-tree remote-only review ref preserves identity and history.
+        let e_rem = create_commit_object(&a, &empty_tree, &[], "empty-rem").unwrap();
+        run_git_test(&a, &["push", "-q", "origin", &format!("{e_rem}:{rref}")]);
+        let mut bd1 = |m: &BTreeMap<String, String>| {
+            build_unpublished_line_comments_batch(&a, "pr-9", "A", &[c1.clone()], m, |_| true)
+        };
+        let mut h1 = SyncPushHooks::default();
+        h1.build_dyn = Some(&mut bd1);
+        let r1 =
+            sync_review_ref_with_hooks(&a, "origin", rref, false, true, &ef, "e1", h1).unwrap();
+        assert!(
+            r1.pushed
+                && r1.line_comments_warning.is_none()
+                && par(&bare) == e_rem
+                && par(&a) == e_rem
+        );
+        // 1b. Empty-tree local-only review ref preserves identity and history with no spurious warning.
+        run_git_test(&bare, &["update-ref", "-d", rref]);
+        let e_loc = create_commit_object(&a, &empty_tree, &[], "empty-loc").unwrap();
+        run_git_test(&a, &["update-ref", rref, &e_loc]);
+        let mut bd2 = |m: &BTreeMap<String, String>| {
+            build_unpublished_line_comments_batch(&a, "pr-9", "A", &[c2.clone()], m, |_| true)
+        };
+        let mut h2 = SyncPushHooks::default();
+        h2.build_dyn = Some(&mut bd2);
+        let r2 =
+            sync_review_ref_with_hooks(&a, "origin", rref, false, true, &ef, "e2", h2).unwrap();
+        assert!(
+            r2.pushed
+                && r2.line_comments_warning.is_none()
+                && par(&bare) == e_loc
+                && par(&a) == e_loc
+        );
+        // 2. Immediate can_push=false with pull=true, push=true leaves local ref untouched before pull.
+        let loc_before = oid(&a);
+        let fb = BTreeMap::from([("reviews/pr-9/feedback/rem.jsonl".into(), b"{}\n".to_vec())]);
+        sync_review_ref(&b, "origin", rref, true, true, &fb, "rem").unwrap();
+        let rem_now = oid(&bare);
+        let mut no = || false;
+        let mut h3 = SyncPushHooks::default();
+        h3.can_push = Some(&mut no);
+        let e3 =
+            sync_review_ref_with_hooks(&a, "origin", rref, true, true, &ef, "no", h3).unwrap_err();
+        assert!(
+            e3.to_string().contains(SYNC_PUSH_ABORTED_MSG)
+                && oid(&a) == loc_before
+                && oid(&bare) == rem_now
+        );
+        // 3. Local ref moving during batch build triggers CAS retry and preserves concurrent feedback.
+        let mut tries = 0usize;
+        let mid = "reviews/pr-9/feedback/during-build.jsonl";
+        let mut bd3 = |m: &BTreeMap<String, String>| {
+            tries += 1;
+            if tries == 1 {
+                let fl = BTreeMap::from([(mid.into(), b"{}\n".to_vec())]);
+                commit_files_to_local_ref(&a, rref, &fl, "during").unwrap();
+            }
+            build_unpublished_line_comments_batch(&a, "pr-9", "A", &[mk("lc-cas", "c")], m, |_| {
+                true
+            })
+        };
+        let mut h4 = SyncPushHooks::default();
+        h4.build_dyn = Some(&mut bd3);
+        let r4 =
+            sync_review_ref_with_hooks(&a, "origin", rref, false, true, &ef, "cas", h4).unwrap();
+        let blobs = |d: &Path| list_ref_blobs(d, &oid(d).unwrap()).unwrap();
+        let has_lc = |d: &Path, id: &str| {
+            read_scope_line_comments_from_blobs(d, "pr-9", &blobs(d))
+                .comments
+                .iter()
+                .any(|c| c.id == id)
+        };
+        assert!(
+            r4.pushed
+                && tries == 2
+                && blobs(&bare).contains_key(mid)
+                && blobs(&a).contains_key(mid)
+                && has_lc(&bare, "lc-cas")
+                && has_lc(&a, "lc-cas")
+        );
+        // 4. Exercise handle_review_sync itself, both default (no flags) and --push.
+        let rdir = a.join(".aida/reviews");
+        std::fs::create_dir_all(&rdir).unwrap();
+        std::fs::write(rdir.join("r.sarif"), "{}").unwrap();
+        let lc_s = rlc::serialize_line_comments_jsonl(&[mk("lc-h", "hi")]);
+        std::fs::write(rdir.join("r.sarif.line-comments.jsonl"), lc_s).unwrap();
+        let _guard = crate::test_env::AmbientGuard::hermetic_and(&a, None, &[]);
+        let run_sync = |push: bool, scope: &str| {
+            handle_review_sync(&ReviewSyncArgs {
+                pull: false,
+                push,
+                status: false,
+                remote: "origin".into(),
+                sync_ref: rref.into(),
+                scope: Some(scope.into()),
+                json: true,
+            })
+            .unwrap();
+        };
+        run_sync(false, "pr-cmd");
+        run_sync(true, "pr-cmd-push");
+        let rblobs = blobs(&bare);
+        let has_p = |p: &str| rblobs.keys().any(|k| k.starts_with(p));
+        assert!(has_p("reviews/pr-cmd/runs/") && has_p("reviews/pr-cmd-push/runs/"));
+        assert!(
+            !has_p("reviews/pr-cmd/line-comments/") && !has_p("reviews/pr-cmd-push/line-comments/")
+        );
+        // 5. Local 1 commit behind remote, nothing new, --push: remote stays put, local matches it.
+        std::fs::remove_dir_all(&rdir).unwrap();
+        let ah = BTreeMap::from([("reviews/pr-9/feedback/ahead.jsonl".into(), b"{}\n".to_vec())]);
+        sync_review_ref(&b, "origin", rref, true, true, &ah, "ahead").unwrap();
+        let rem_tip = oid(&bare).unwrap();
+        assert_ne!(oid(&a).unwrap(), rem_tip);
+        run_sync(true, "pr-cmd-push");
+        assert!(oid(&bare).as_deref() == Some(&rem_tip) && oid(&a).as_deref() == Some(&rem_tip));
+        // 6. Empty union early exit detects concurrent local ref creation (no batch) and retries.
+        let rref_e = "refs/aida/review-empty-race";
+        let (mut t_e, ev) = (0usize, "reviews/pr-9/feedback/empty-race.jsonl");
+        let mut bd_e = |_: &BTreeMap<String, String>| {
+            t_e += 1;
+            if t_e == 1 {
+                let fl = BTreeMap::from([(ev.into(), b"{}\n".to_vec())]);
+                commit_files_to_local_ref(&a, rref_e, &fl, "race").unwrap();
+            }
+            (BTreeMap::new(), None)
+        };
+        let mut h_e = SyncPushHooks::default();
+        h_e.build_dyn = Some(&mut bd_e);
+        let r_e =
+            sync_review_ref_with_hooks(&a, "origin", rref_e, false, true, &ef, "er", h_e).unwrap();
+        let e_rem = git_resolve_ref_oid(&bare, rref_e).unwrap();
+        assert!(r_e.pushed && t_e == 2 && list_ref_blobs(&bare, &e_rem).unwrap().contains_key(ev));
+        // 7. SHA-256 repository first publish succeeds (both union and batch-only paths).
+        let (b256, a256) = (tmp.path().join("r256.git"), tmp.path().join("a256"));
+        let b256s = b256.to_str().unwrap();
+        run_git_test(
+            tmp.path(),
+            &["init", "--object-format=sha256", "--bare", b256s],
+        );
+        run_git_test(tmp.path(), &["clone", "-q", b256s, "a256"]);
+        run_git_test(&a256, &["config", "user.name", "a"]);
+        run_git_test(&a256, &["config", "user.email", "a@t"]);
+        let c256 = [mk("lc-256", "s")];
+        let mut bd_s = |m: &BTreeMap<String, String>| {
+            build_unpublished_line_comments_batch(&a256, "pr-9", "A", &c256, m, |_| true)
+        };
+        let mut h_s = SyncPushHooks::default();
+        h_s.build_dyn = Some(&mut bd_s);
+        let r2 = "refs/aida/review-256b";
+        let r_s1 =
+            sync_review_ref_with_hooks(&a256, "origin", rref, false, true, &ef, "s1", h_s).unwrap();
+        let r_s2 = sync_review_ref(&a256, "origin", r2, false, true, &ah, "s2").unwrap();
+        assert!(r_s1.pushed && r_s2.pushed);
+        assert_eq!(
+            (
+                git_resolve_ref_oid(&b256, rref).unwrap().len(),
+                git_resolve_ref_oid(&b256, r2).unwrap().len()
+            ),
+            (64, 64)
+        );
+        // 8. Non-move update-ref failure returns Git's own error immediately without retry.
+        let lock = a.join(".git/refs/aida/reviews.lock");
+        std::fs::create_dir_all(lock.parent().unwrap()).unwrap();
+        std::fs::write(&lock, "").unwrap();
+        let mut t_l = 0usize;
+        let mut cp_l = || {
+            t_l += 1;
+            true
+        };
+        let mut h_l = SyncPushHooks::default();
+        h_l.can_push = Some(&mut cp_l);
+        let lf = BTreeMap::from([("reviews/pr-9/feedback/lk.jsonl".into(), b"{}\n".to_vec())]);
+        let el = sync_review_ref_with_hooks(&a, "origin", rref, false, true, &lf, "lk", h_l)
+            .unwrap_err()
+            .to_string();
+        assert!(t_l == 1 && !el.contains("moved concurrently") && el.contains("lock"));
     }
 }
