@@ -1,6 +1,8 @@
 // trace:TASK-4367 | ai:codex
+#[cfg(target_os = "linux")]
 use std::{io::Write, process::Command};
 
+#[cfg(target_os = "linux")]
 fn fixture(case: &str) {
     let root = tempfile::tempdir().unwrap();
     let mut cmd = Command::new("bash");
@@ -23,6 +25,7 @@ fn fixture(case: &str) {
     std::io::stderr().write_all(stderr.as_bytes()).unwrap();
 }
 
+#[cfg(target_os = "linux")]
 const FIXTURE: &str = r#"
 set -u
 export TEST_ROOT=$PWD HOME=$PWD/home PATH=$PWD/bin:$PATH GIT_CONFIG_NOSYSTEM=1
@@ -129,6 +132,7 @@ remote)
 esac
 "#;
 
+#[cfg(target_os = "linux")]
 macro_rules! cases {
     ($($name:ident => $case:literal),+ $(,)?) => {$(
         #[test]
@@ -138,6 +142,7 @@ macro_rules! cases {
     )+};
 }
 
+#[cfg(target_os = "linux")]
 cases! {
     task_4367_land_run_foreign_selector_writes_nothing => "pty",
     task_4367_land_run_main_relative_selector_reaches_admission => "relative",
