@@ -23,7 +23,7 @@ priority: High
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-07T06:04:57.479698256Z
-modified_at: 2026-12-09T06:24:00.254404798Z
+modified_at: 2026-12-09T06:33:32.431840513Z
 req_type: Story
 tags:
 - area:review-workbench
@@ -1549,6 +1549,13 @@ comments:
   created_at: 2026-12-09T06:24:00.254401054Z
   modified_at: 2026-12-09T06:24:00.254401054Z
   session_id: 01a25976148a
+- id: 01a25981-dd7f-7cc1-9cd9-5bbc85de6fbc
+  author: joe
+  content: 'ADVISOR 2026-12-08 23:40: PR #5560 (2b-2) closed, branch story-home-924-pr2b2-ui-wiring kept. Fix round d57dad41f41 still had 2 blocking findings: (1) line-comment GET holds the shared lock through the response write (regression vs main), (2) publication confinement checks the sidecar parent, not the report leaf, so an in-repo symlink to an outside report publishes comments silently (security). A fresh slice from main must fix both; deferred findings from the review stay follow-ups here.'
+  created_at: 2026-12-09T06:33:32.431840513Z
+  modified_at: 2026-12-09T06:33:32.431840513Z
+  session_id: 01a25980-eb74-7a63-9dc9-bc461676cc89
+  harness_version: 2.1.340 (Claude Code)
 history:
 - id: 01a25048-1017-7182-a4a6-48e7c6eb0216
   author: joe
