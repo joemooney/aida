@@ -1492,7 +1492,13 @@ fn bug_2909_s2b_overflow_once_until_a_complete_view_at_limit() {
         ["role mail over limit"]
     );
     assert!(queue.sent.borrow()[0].contains("5 queued, limit 4"));
-    assert!(!run(&["e"], true).queue_submitted);
+    assert!(!queue.sent.borrow()[0].contains("mail view as partial"));
+    let partial = run(&["a", "b", "c", "d", "e"], true);
+    assert!(partial.queue_submitted);
+    assert_eq!(partial.reasons, ["partial_view"]);
+    assert!(queue.sent.borrow()[1].contains("mail view as partial"));
+    assert!(!queue.sent.borrow()[1].contains("role mail over limit"));
+    assert!(!run(&[], true).queue_submitted);
     assert!(!run(&["b", "c", "d", "e", "f"], true).queue_submitted);
     assert_eq!(run(&["b", "c", "d", "e"], false).reasons, ["role_mail"]);
     assert_eq!(

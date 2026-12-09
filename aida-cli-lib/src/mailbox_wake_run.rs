@@ -379,8 +379,7 @@ pub(crate) fn tick(
         return Ok(quiet(ledger));
     }
     // trace:BUG-2909 | ai:codex
-    let partial_mark = partial && !ledger.partial_notified;
-    let partial_due = partial_mark && (!overflow_active || overflow_due);
+    let partial_due = partial && !ledger.partial_notified;
     let mut previous_roles = if role_ids.is_empty() && ledger.role_retry.is_empty() {
         RoleMemory::new()
     } else {
@@ -415,18 +414,18 @@ pub(crate) fn tick(
                     .filter(|id| role_due && !previous_roles.contains_key(*id))
                     .cloned()
                     .collect(),
-                partial: partial_mark,
+                partial: partial_due,
                 over_limit: overflow_due,
             });
             (batch, message)
         } else {
             (Vec::new(), inbox.bare_notice(partial, role_announced))
         };
-        ledger.partial_notified |= partial_mark;
+        ledger.partial_notified |= partial_due;
         ledger.role_over_limit |= overflow_due;
         if let Err(error) = state.write(ledger, now) {
             ledger.inflight = None;
-            ledger.partial_notified &= !partial_mark;
+            ledger.partial_notified &= !partial_due;
             ledger.role_over_limit &= !overflow_due;
             state.write_ledger(ledger).context(format!("{error:#}"))?;
             return Err(error);
@@ -449,7 +448,7 @@ pub(crate) fn tick(
     match result {
         Err(QueueError::NotCreated) => {
             ledger.inflight = None;
-            ledger.partial_notified &= !partial_mark;
+            ledger.partial_notified &= !partial_due;
             ledger.role_over_limit &= !overflow_due;
             if role_due {
                 state.save_roles(&previous_roles);
