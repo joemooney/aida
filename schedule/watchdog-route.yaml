@@ -6,3 +6,9 @@ last_by:
   vendor: claude
 result: done
 note: known trip; the advisor seat rotated at 18:01
+due_since: 2026-12-09T01:11:58.720739780Z
+due_reason: on CronJobFailed:watchdog
+due_failure:
+  trip_id: watchdog@2026-12-09T01:09:45.110971195Z
+  job: watchdog
+  error: 'exit 1: '
