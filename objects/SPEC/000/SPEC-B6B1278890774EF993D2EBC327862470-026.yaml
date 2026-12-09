@@ -8,7 +8,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-12T08:49:25.240326961Z
-modified_at: 2026-11-28T00:42:41.334148771Z
+modified_at: 2026-12-09T13:07:10.653373963Z
 req_type: Task
 tags:
 - from-implementer:BUG-2531
@@ -79,6 +79,13 @@ comments:
   content: 'Returned from NeedsAttention to Approved via `aida edit --status`. It was shelved on: reviewer/verdict:request-changes: Doc-only blocked disposition is accurate (advisor 22:55 MST ruling quoted correctly; BUG-2531 completeness slice absent from main and origin/integration 9d260e5f7e7), but the completing (TASK-3098) trailer would auto-complete a spec whose rotation and retention regressions are not implemented. AC sweep: contract decision verified by BUG-2531 ruling + docs/plans sketch; lock/reader-visibility protocol verified by doc lines 21-27; rotation implementation unverified (absent); retention regressions unverified (absent); index/forge-closure handling not-applicable-because deferred to the prerequisite slice. CI green at review time.. It was punted on: blocked-dependency: Advisor ruling 2026-11-12 22:55 MST explicitly sequences retention after BUG-2531 completeness lands. This checkout still has full active-ledger scanning in checked::discover_with_budget and event-before-best-effort-index persistence in store::write_events, without completeness bindings/marker/bootstrap. Rebase this lane onto the landed completeness slice before implementing archive resolution, rotation and revival. Updated the existing sketch with the approved disposition and proposed shared-reader/exclusive-rotation protocol. No runtime changes or completion claimed.. No triage reason was given.'
   created_at: 2026-11-28T00:42:41.334145016Z
   modified_at: 2026-11-28T00:42:41.334145016Z
+- id: 01a25aea-3f77-7680-918a-6f1518e6f71d
+  author: joe
+  content: 'INTEGRATION TRIAGE 2026-12-09 06:20 MST (main bfaab2084fa): needs a sketch (heft 9, design-choice). PR #4002 was closed; WIP branch task-3098-ledger-retention 610989dd0ec is parked; the archive read/write/revival contract is undecided. Last in order (advisor 06:22).'
+  created_at: 2026-12-09T13:07:10.653373963Z
+  modified_at: 2026-12-09T13:07:10.653373963Z
+  session_id: 01a25a5c-56f4-7981-9b30-d710d490d464
+  harness_version: 2.1.340 (Claude Code)
 history:
 - id: 01a1cef8-4538-71c2-a07d-81406a7925d4
   author: joe
