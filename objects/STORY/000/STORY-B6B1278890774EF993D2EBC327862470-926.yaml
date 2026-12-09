@@ -51,7 +51,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T07:13:26.687898690Z
-modified_at: 2026-12-09T16:17:56.942890304Z
+modified_at: 2026-12-09T16:20:01.095675344Z
 req_type: Story
 comments:
 - id: 01a24f6f-8357-7ad0-b8f9-bbd1c8ad92ee
@@ -306,6 +306,33 @@ comments:
   modified_at: 2026-12-09T16:17:56.942890304Z
   session_id: 01a25b6e-6fa0-7e91-8f14-760f19377ee2
   harness_version: 2.1.340 (Claude Code)
+- id: 01a25b9a-cbc7-7723-bd9d-ae08145468ab
+  author: joe
+  content: |
+    SKETCH for slice 3 (`aida intent setup home` and `aida intent setup sender`). node-communication seat, 2026-12-09, for advisor signoff. Not built yet. Two PRs: 3a home, 3b sender, each at most 200 lines with tests.
+
+    Folder: `~/.aida/repos/<name>`, name = the URL's last path part without `.git` (here `aida-inbox`). Created with mode 0700 whatever the umask; `.git` gets 0700 too (intake refuses a group-writable Git directory).
+
+    3a `aida intent setup home <url>`:
+    1. Refuses: a URL that `validate_remote` refuses; a run inside an AIDA project folder that is not already this inbox; a URL that equals a fetch or push URL (rewrites included) of any project listed in ~/.aida/projects.toml, or of the project in the current folder.
+    2. Clones into the folder (a missing folder only; an existing one must be a clone of this URL with the inbox mark, else refuse).
+    3. Home ID: a new 32-hex writer ID, kept in the clone's private intake folder. If `main` is empty, commits `aida-inbox.toml` with `home_id = "<id>"` to `main` and pushes it to the URL (the first commit, so GitLab's default branch is `main`). If `main` already names another home ID, it stops and says so.
+    4. Initializes the inbox's own store with the same steps as `aida init --no-skills --no-hooks --no-agent-config --no-roles --no-schedule`, but without the entry in ~/.aida/projects.toml (otherwise the second run would refuse its own URL). Store remote: origin = the URL.
+    5. Enrolls as processor with `--inbox`. One sender per home clone until slice 4. If no sender branch exists yet on the hub, it stops after step 4 and says "run setup home again after the sender's setup"; the next run enrolls with that sender's ID. With two or more sender branches, it refuses until slice 4.
+    6. Changes nothing outside the folder: no crontab, no bridge, no change to any AIDA project's config or remotes, no hourly job.
+    7. Safe to repeat: a second run with everything in place prints the state and changes nothing.
+
+    3b `aida intent setup sender <url>`:
+    1. Same folder rule and URL checks (no AIDA project needed on the sender side).
+    2. Clones, reads `home_id` from `main`, prints it and asks for yes (or `--home-id <id>` must match it exactly). The confirmed ID is kept in the private intake folder.
+    3. Creates its own writer ID and enrolls as producer with `--receipt-writer <home_id>`.
+    4. Every later sender command reads `main` again; if it names another home ID, it stops: "home ID changed from X to Y; nothing sent. If this is expected, run setup sender again." It never switches by itself.
+    5. Safe to repeat.
+
+    Tests (made-up data, local bare repositories only): setup home, then setup sender, then a round trip with publish/process; a second run of each changes nothing; refused inside an AIDA project and for that project's remote URL; a changed home ID stops the sender; umask 0002.
+  created_at: 2026-12-09T16:20:01.095675344Z
+  modified_at: 2026-12-09T16:20:01.095675344Z
+  session_id: b15e8d1d-48e3-4dba-987c-a4837554a806
 history:
 - id: 01a24f71-83ac-78e3-aabd-9e6f37b90fb6
   author: joe
