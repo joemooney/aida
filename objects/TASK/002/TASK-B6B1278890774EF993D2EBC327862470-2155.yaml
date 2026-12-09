@@ -17,7 +17,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-08T11:09:07.181395371Z
-modified_at: 2026-12-09T09:47:24.284097440Z
+modified_at: 2026-12-09T10:40:52.966470677Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:16c4ab0b
@@ -29,6 +29,7 @@ tags:
 - deferred-comment:finding-hash:9437e756
 - deferred-comment:finding-hash:cc962f1b
 - deferred-comment:finding-hash:e0ef170d
+- deferred-comment:finding-hash:e55a17ab
 relationships:
 - rel_type: Child
   target_id: 01a250ba-e9e9-7280-825d-ffed0dfc188d
@@ -411,6 +412,19 @@ comments:
   created_at: 2026-12-09T09:47:24.284093415Z
   modified_at: 2026-12-09T09:47:24.284093415Z
   session_id: 01a25a000f11
+- id: 01a25a64-4ee6-7682-975a-47cbdb13751e
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:e55a17ab
+
+    from-review:PR-5579
+    Reviewed sha: 41c9be76d87b01336868061a5ab9d464a74e0dee
+
+    Follow-up (hardening, not a demonstrated failure): exit_step::run blocks SIGINT/SIGTERM/SIGHUP on the calling thread for the whole post-exit step (aida-cli-lib/src/exit_step.rs:114), and every process the step spawns inherits that mask. Only the fast-gate child unblocks them again (vendors/profile.rs prepare_fast_gate_signals). A long-lived process the commit starts and that outlives the step (e.g. a detached `git maintenance`/`gc --auto`, or a git fsmonitor daemon when core.fsmonitor is set) keeps those signals blocked, so a later `kill -TERM` leaves it running, whereas on main (e4ed3b052af) it would end. I did not confirm that the seat commit starts such a process. A follow-up could reset the mask in a pre_exec of the commands the step spawns, or check that none outlives the step.
+  created_at: 2026-12-09T10:40:52.966466770Z
+  modified_at: 2026-12-09T10:40:52.966466770Z
+  session_id: 01a25a625484
+  harness_version: 2.1.340 (Claude Code)
 history:
 - id: 01a25558-b6d6-78a2-9b71-d67f695481b5
   author: joe
