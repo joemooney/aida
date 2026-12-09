@@ -21,7 +21,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-08T10:52:16.661987613Z
-modified_at: 2026-12-09T04:29:55.785183973Z
+modified_at: 2026-12-09T05:07:27.272243941Z
 req_type: Bug
 tags:
 - coordination
@@ -32,6 +32,7 @@ tags:
 - deferred-comment:finding-hash:16dea08d
 - deferred-comment:finding-hash:1f34627b
 - deferred-comment:finding-hash:2f5d7256
+- deferred-comment:finding-hash:344a22f9
 - deferred-comment:finding-hash:34acf669
 - deferred-comment:finding-hash:3de27a1f
 - deferred-comment:finding-hash:3eb36176
@@ -55,6 +56,7 @@ tags:
 - deferred-comment:finding-hash:91df74ca
 - deferred-comment:finding-hash:92dd3b9b
 - deferred-comment:finding-hash:96bd4e03
+- deferred-comment:finding-hash:9880f023
 - deferred-comment:finding-hash:9a9dc90c
 - deferred-comment:finding-hash:9e524edb
 - deferred-comment:finding-hash:a402802b
@@ -1086,6 +1088,30 @@ comments:
   modified_at: 2026-12-09T04:29:55.785183973Z
   session_id: 01a258fe-73df-7273-abb4-f4d5fd8cc6fc
   harness_version: 2.1.340 (Claude Code)
+- id: 01a25933-0b2b-7b82-b7e0-90e866573bc1
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:344a22f9
+
+    from-review:PR-5555
+    Reviewed sha: e31b72a654cd04406434326a47a95ae10367a51d
+
+    Deferred follow-up on BUG-2902, already tracked in spec comment 1f34627b. The local-only fixture at aida-cli-lib/src/coordination.rs:2947–2952 exercises the store rebase step. The full aida pull fixture in aida-cli-lib/src/tests/bug_1633_pull_push_followups_tests.rs:477–514 exercises a published removal. Extend full CLI coverage to the local-only case, retaining assertions about both claims and the unchanged origin tip. The advisor explicitly deferred this integration coverage.
+  created_at: 2026-12-09T05:07:27.147117744Z
+  modified_at: 2026-12-09T05:07:27.147117744Z
+  session_id: 01a25930387c
+- id: 01a25933-0ba8-7dc3-9f28-13d8a6c097ee
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:9880f023
+
+    from-review:PR-5555
+    Reviewed sha: e31b72a654cd04406434326a47a95ae10367a51d
+
+    Deferred follow-up on BUG-2902, already tracked in spec comment bf5ae78f. The scripts/store-writers.toml additions inventory commit_without_path and its wrapper call. The Git commit-tree sink itself at aida-core/src/git_ops/remove_path.rs:47–51 still runs through the generic closure and has no inventory entry. Record the sink and its temporary-index and ref behavior. This omission is independent of the intervening base changes to the inventory. The advisor explicitly deferred it.
+  created_at: 2026-12-09T05:07:27.272239932Z
+  modified_at: 2026-12-09T05:07:27.272239932Z
+  session_id: 01a25930387c
 history:
 - id: 01a25549-c7ad-7142-bb63-d65a017963af
   author: joe
