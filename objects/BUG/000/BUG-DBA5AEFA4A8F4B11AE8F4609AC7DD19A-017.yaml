@@ -17,7 +17,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T04:47:12.378557077Z
-modified_at: 2026-12-09T01:14:46.235854409Z
+modified_at: 2026-12-09T01:42:44.100628297Z
 req_type: Bug
 tags:
 - bridge
@@ -513,6 +513,13 @@ comments:
   content: 'Returned from NeedsAttention to In Progress via `aida edit --status`. It was shelved on: reviewer/verdict:request-changes: Round 1, request changes. Partial acceptance. Reviewed the complete landed diff on protected main 2a36c25408abe6c643996d561e9c5cc0d6c9d59f, landing tree 414d23c1afaf06bf3b263d7f127672b46945f56b, and attested original head f82f12f8c5f3ca9bcf8b7ca2f3b1d0a5ec883a7d. The original head is three commits behind the protected base. Those commits did not change the alias, retry, or publication paths used by these findings. The merge-base diff attributes the changed recovery logic and added tests to this PR. Both the title and the sole commit subject claim completion. AIDA reports BUG-2876 as Done. BUG-2876 bug protocol, the PR touches at least one test file — met by aida-core/src/node_alias_tests.rs. Exact-head FAST CI was pending at review time. The review uses source, existing test fixtures, and reported prepublication and historical results. No local tests or builds were run.. No triage reason was given.'
   created_at: 2026-12-09T01:14:46.235850482Z
   modified_at: 2026-12-09T01:14:46.235850482Z
+  session_id: 01a25852-0f98-7660-bce6-030c40afdc93
+  harness_version: 2.1.340 (Claude Code)
+- id: 01a25877-9f59-7f12-abb7-9095fdeed5eb
+  author: joe
+  content: 'ADVISOR DISPOSITION 2026-12-08 18:46 MST (claude-advisor-125): PR 5537 is on main (f6331fc0216). I accept the remaining cases from its review as known limits and complete the bug. They only concern the advice text, and only if origin refuses the push and can''t be reached right afterwards, and the store is a sparse checkout, or another process changes the same label at that moment, or the label file is malformed. No label is lost. Open a new bug if one of them really happens.'
+  created_at: 2026-12-09T01:42:44.100628297Z
+  modified_at: 2026-12-09T01:42:44.100628297Z
   session_id: 01a25852-0f98-7660-bce6-030c40afdc93
   harness_version: 2.1.340 (Claude Code)
 history:
