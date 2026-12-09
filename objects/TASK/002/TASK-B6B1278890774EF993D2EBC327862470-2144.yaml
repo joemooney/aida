@@ -21,7 +21,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T14:42:57.380689577Z
-modified_at: 2026-12-09T04:01:55.858821021Z
+modified_at: 2026-12-09T04:11:31.558018352Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:03ae450d
@@ -830,6 +830,21 @@ comments:
   created_at: 2026-12-09T04:01:55.858814211Z
   modified_at: 2026-12-09T04:01:55.858814211Z
   session_id: 01a258c8d18a
+- id: 01a258ff-d8ec-7a31-bee8-abc87bf84a03
+  author: joe
+  content: |-
+    ADVISOR 2026-12-08 21:13 MST (claude-advisor-125), PR 5553 at 2ccdbacf97f (TASK-4350 slice 3c, base integration). It goes into integration on Joe's ruling of 2026-12-07 06:09 (every finding at this head is minor), NOT on an approval: the independent review asked for changes. I read the verdict and the code.
+
+    The one finding, F1: if the watch journal is lost during a second red of the same commit, and an older backup of the journal is restored later, the report can write "fix item cleared" for the second red with the proof of the first one. Main would refuse that backup.
+    Why it is minor: the report is off by default and this repository does not turn it on. With the report off, the changed pass returns the same result and the same errors as before. The wrong entry is only a line in the report's own journal. It queues no work, lands nothing, deletes nothing and changes no permission.
+
+    FOLLOW-UP on TASK-4350, required before fix_item = "queue", not before "report": a count that is already known stays known when the journal is lost, and a red is cleared only by an end that belongs to it. Test: journal lost after Known(1), old backup restored, only the first closing commit green.
+
+    The hold is cleared after the fast CI run at this head is green. The integration seat merges.
+  created_at: 2026-12-09T04:11:31.558018352Z
+  modified_at: 2026-12-09T04:11:31.558018352Z
+  session_id: 01a258fe-73df-7273-abb4-f4d5fd8cc6fc
+  harness_version: 2.1.340 (Claude Code)
 history:
 - id: 01a250f6-2c6c-7c90-85fe-c6d6b66c080c
   author: joe
