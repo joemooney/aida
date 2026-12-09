@@ -338,6 +338,15 @@ pub(crate) fn containment_posture_in(
     if !requested {
         return Ok(ContainmentPosture::None);
     }
+    containment_admission_in(root, vendor)?
+}
+
+// Keep policy-read errors separate from a vendor's refusal to run contained.
+// trace:BUG-2908 | ai:codex
+pub(crate) fn containment_admission_in(
+    root: &Path,
+    vendor: &str,
+) -> Result<Result<ContainmentPosture>> {
     let setting = crate::agent_config::load_contained_vendor(root, vendor)?;
     if setting.is_none() && vendor == crate::vendors::native_setup::KEY {
         let branch = crate::forge::default_branch_of(root);
@@ -345,7 +354,7 @@ pub(crate) fn containment_posture_in(
             anyhow::bail!("`{vendor}` has no trusted native policy; refusing to launch: {hint}");
         }
     }
-    vendor_containment_posture(vendor, setting.as_deref())
+    Ok(vendor_containment_posture(vendor, setting.as_deref()))
 }
 
 // trace:TASK-3047 | ai:codex
