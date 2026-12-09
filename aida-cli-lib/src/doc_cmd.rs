@@ -108,45 +108,31 @@ pub(crate) fn handle_doc_command(
                 }
             }
 
-            // CR-8: stamp filing provenance up front — update_atomically
-            // persists the stamped object under store-write.lock. trace:CR-8 | ai:claude
-            // trace:TASK-1981 | ai:agy
-            aida_core::provenance::stamp_if_absent(&mut doc);
-
-            // Allocate spec_id via the same path `aida add` uses — keeps
-            // sharding, dispenser, and id-format policy consistent.
-            let store = backend.update_atomically(|store| {
-                let type_prefix = store.get_type_prefix(&doc.req_type);
-                store.add_requirement_with_id(doc.clone(), None, type_prefix.as_deref());
-            })?;
-
-            let written = store.requirements.last().cloned().ok_or_else(|| {
-                anyhow::anyhow!("add_requirement_with_id produced no requirement")
-            })?;
-
-            // Append References edges to each --about target. Done after the
-            // initial save so the doc has its uuid + spec_id.
-            if !about_targets.is_empty() {
-                let now = chrono::Utc::now();
-                let mut doc_with_rels = written.clone();
-                for target in &about_targets {
-                    doc_with_rels.relationships.push(Relationship {
-                        target_id: target.id,
-                        rel_type: RelationshipType::References,
-                        created_at: Some(now),
-                        created_by: None,
-                    });
+            // trace:BUG-2910 | ai:codex — persist the links in the same add as the doc.
+            let now = chrono::Utc::now();
+            doc.relationships
+                .extend(about_targets.iter().map(|target| Relationship {
+                    target_id: target.id,
+                    rel_type: RelationshipType::References,
+                    created_at: Some(now),
+                    created_by: None,
+                }));
+            // The same backend entry point as aida add (without an origin prompt).
+            let queued = aida_core::git_ops::store_commit_deferred_to_host(store_path);
+            let written = backend.add_requirement(doc).map_err(|err| {
+                if queued {
+                    err.context("Could not save the document in this session. If ID allocation was refused, retry `aida doc add` from the host checkout")
+                } else {
+                    err
                 }
-                backend.update_requirement(&doc_with_rels)?;
-                // trace:STORY-1674 | ai:codex — the backend persisted the stamped row.
-            }
+            })?;
 
             // trace:BUG-B6B1278890774EF993D2EBC327862470-015 | ai:claude
-            println!(
-                "Added: {} - {}",
-                aida_core::node_alias::display_spec_id(written.spec_id.as_deref().unwrap_or("?")),
-                written.title
-            );
+            let id = written.friendly_id();
+            println!("Added: {} - {}", id, written.title);
+            if queued {
+                println!("  Queued for the host to commit. The ID is final, and `aida doc show {id}` works here now.");
+            }
             if !about_targets.is_empty() {
                 let refs = about_targets
                     .iter()
@@ -709,3 +695,7 @@ pub(crate) static DOC: crate::cmdkit::CommandReg = crate::cmdkit::CommandReg {
     },
     run: crate::cmdkit::Handler::Store(run_doc),
 };
+
+#[cfg(all(test, unix))]
+#[path = "tests/bug_2910_doc_add_tests.rs"]
+mod bug_2910_doc_add_tests;

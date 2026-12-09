@@ -3142,7 +3142,7 @@ pub(crate) fn open_verdict_directory(path: &Path) -> std::io::Result<std::fs::Fi
 /// duplicate of its descriptor. Needs no `/proc`, so it works on macOS and in
 /// sandboxes without one.
 // trace:TASK-1801 | ai:claude
-fn list_verdict_directory(
+pub(crate) fn list_verdict_directory(
     dir: &std::fs::File,
     max_entries: usize,
 ) -> std::io::Result<Vec<std::ffi::OsString>> {
