@@ -1410,10 +1410,24 @@ pub(crate) fn try_auto_queue_pr_review_unbumped(
         };
         let key = format_review_label(review_forge, pr.number);
         let summary = live_head.and_then(|head| {
-            let current =
-                gate::review_publication::checked_current_at_head(project_root, &[&key], &head)
-                    .ok()??;
-            reviewed_head_summary(&key, &head, &current.body)
+            let body = match gate::review_publication::checked_current_at_head(
+                project_root,
+                &[&key],
+                &head,
+            ) {
+                Ok(Some(current)) => current.body,
+                // No shared publication: a node without a review publisher
+                // holds its verdict only in the local ledger. An unreadable
+                // publication (Err) still files the request.
+                // trace:BUG-2885 | ai:claude
+                Ok(None) => serde_json::to_string(&gate::ledger::project::newest_verdict(
+                    project_root,
+                    &key,
+                )?)
+                .ok()?,
+                Err(_) => return None,
+            };
+            reviewed_head_summary(&key, &head, &body)
         });
         if let Some(summary) = summary {
             let mut outcome = AutoQueueOutcome::already_exists(summary).with_specs(spec_ids);

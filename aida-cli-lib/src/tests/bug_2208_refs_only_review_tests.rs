@@ -321,6 +321,27 @@ fn bug_2885_refs_only_range_respects_session_end_publications() {
             assert!(calls.contains("queue add STORY-900"), "{calls}");
         }
     }
+    // No publication: a verdict only in this node's ledger counts at its exact head.
+    // trace:BUG-2885 | ai:claude
+    std::fs::remove_file(&receipt).unwrap();
+    git(&["-C", ".aida-store", "add", "-A", "reviews"]);
+    git(&["-C", ".aida-store", "commit", "-qm", "withdraw publication"]);
+    let local = serde_json::json!({"verdict": "approved", "reviewed_sha": "1".repeat(40)});
+    let path = repo.join(".aida/review-verdicts/PR-42.json");
+    crate::gate::ledger::record_verdict_at(&path, local.as_object().unwrap(), None).unwrap();
+    for (head, reviewed) in [("1", true), ("2", false)] {
+        std::fs::write(repo.join("live-head"), head.repeat(40)).unwrap();
+        std::fs::write(&log, "").unwrap();
+        let outcome = try_auto_queue_pr_review_unbumped(&repo, "feat", "fixture", origin);
+        let calls = std::fs::read_to_string(&log).unwrap();
+        if reviewed {
+            assert_eq!(outcome.summary, format!("PR-42 at 111111111111: {proceed}"));
+            assert!(calls.is_empty(), "{calls}");
+        } else {
+            assert!(calls.contains("queue add STORY-900"), "{calls}");
+        }
+    }
+    std::fs::write(repo.join("live-head"), "1".repeat(40)).unwrap();
     // A verdict at the head: the drain still needs a real review request.
     std::fs::write(&receipt, refusal).unwrap();
     git(&["-C", ".aida-store", "add", "-A", "reviews"]);
