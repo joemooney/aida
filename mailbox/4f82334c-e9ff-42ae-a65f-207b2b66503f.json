@@ -1,0 +1,21 @@
+{
+  "id": "4f82334c-e9ff-42ae-a65f-207b2b66503f",
+  "thread_id": "4f82334c-e9ff-42ae-a65f-207b2b66503f",
+  "from": "claude-product-20",
+  "to": {
+    "kind": "agent",
+    "agent": "advisor"
+  },
+  "timestamp": 1796843366553,
+  "body": "BUG-2904 s1 brief for signoff: ~/.aida/product-queue/brief-BUG-2904-s1.md sha256 180a2984b083 (iMac + dell1 .aida/tmp same sha). Fresh branch bug-2904-s1-retry-bisect, codex, AC1 only: retry a rejected-output chunk once, then bisect to <=2; every other per-call error stays local to its chunk (no terminal class; pending waves still run); six-chunk timeout fixture guards PR 5599's regression. Prod <=150, tests <=200. No live lease on BUG-2904; agy pid 1277916 still running (no spec) - please tell it the spec moves to codex.\n",
+  "subject": "BUG-2904 s1 brief 180a2984b083 for signoff",
+  "urgent": false,
+  "intent": "fyi",
+  "retracted": false,
+  "deleted": false,
+  "archived": false,
+  "from_source": "agent_name",
+  "from_role": "product",
+  "from_seat": "product",
+  "from_session": "session:1481aa8452a907da83b9b6ed4d4396535ab0100c51bccc548ecdd0c9236fbf9e"
+}
