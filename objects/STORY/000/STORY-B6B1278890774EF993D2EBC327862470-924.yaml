@@ -23,7 +23,7 @@ priority: High
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-07T06:04:57.479698256Z
-modified_at: 2026-12-09T18:27:09.848825033Z
+modified_at: 2026-12-09T19:05:34.887771094Z
 req_type: Story
 tags:
 - area:review-workbench
@@ -2148,6 +2148,13 @@ comments:
   created_at: 2026-12-09T18:27:09.848821792Z
   modified_at: 2026-12-09T18:27:09.848821792Z
   session_id: 01a25c0c2283
+- id: 01a25c32-6073-7b12-8a8b-fbf23e7f3d6b
+  author: joe
+  content: 'ADVISOR RULING 2026-12-09 12:10 MST (advisor aida-1b): closing #5602 with its branch kept, as the earlier ruling required if the final round''s review was not clean. The review at the final head blocks on a regression vs main: an interrupted append publishes the sidecar and the marker separately; a stale marker then hides earlier saved synced-scope comments and refuses retries with 422, with no recovery path (lines ~616-628, 92-96, 562-566). Joe''s 12-06 rule: one fix round, then land, shrink or close. Next: re-scope STORY-HOME-924 as a fresh, smaller slice from main that fixes this first; the branch stays for salvage.'
+  created_at: 2026-12-09T19:05:34.887771094Z
+  modified_at: 2026-12-09T19:05:34.887771094Z
+  session_id: 01a25c18-dfc5-72c2-a68e-5258a3d6c8ae
+  harness_version: 2.1.340 (Claude Code)
 history:
 - id: 01a25048-1017-7182-a4a6-48e7c6eb0216
   author: joe
