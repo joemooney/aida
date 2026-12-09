@@ -79,6 +79,30 @@ pub(crate) fn fixture() -> Fixture {
     }
 }
 
+// trace:BUG-2844 | ai:codex
+pub(crate) fn cleanup_checkout(fx: &Fixture, path: PathBuf, linked: bool) -> CreatedClone {
+    git_ok(&fx.main, &["clone", "-q", ".", path.to_str().unwrap()]);
+    if linked {
+        let tree = fx.root.join("linked");
+        let tree = tree.to_str().unwrap();
+        git_ok(&path, &["worktree", "add", "--detach", tree]);
+    }
+    let base_sha = git_ok(&fx.main, &["rev-parse", "HEAD"]);
+    let pin = pin_ref(&path).unwrap();
+    git_ok(&fx.main, &["update-ref", &pin, &base_sha]);
+    CreatedClone {
+        path,
+        base_sha,
+        pin,
+    }
+}
+
+pub(crate) fn assert_primary_survives(path: &Path) {
+    assert_eq!(std::fs::read(path.join("README.md")).unwrap(), b"seed\n");
+    assert_eq!(std::fs::read_dir(path).unwrap().count(), 2);
+    assert!(path.join(".git/worktrees/linked").is_dir());
+}
+
 /// Write a session lease for `clone` into `main`, the way session_start does.
 fn write_lease(main: &Path, clone: &Path, kind: &str) {
     let id = "b2169c10e5e1";
