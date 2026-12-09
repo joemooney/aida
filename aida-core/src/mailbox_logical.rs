@@ -27,7 +27,7 @@
 
 use crate::mailbox::{
     message_state_rank, mtime_millis, normalize_message_value, timestamp_is_known,
-    written_timestamp, Message, Recipient,
+    written_timestamp, Message, Recipient, MAX_MESSAGE_BYTES,
 };
 use crate::mailbox_delivery::{
     binding_dir_components, binding_file_name, parse_handover, DeliveryBinding, DeliveryRecord,
@@ -632,7 +632,7 @@ impl ReadLimits {
             max_entries: 16_384,
             max_retained_entries: None,
             max_retained_probes: 16_384,
-            max_message_bytes: 1024 * 1024,
+            max_message_bytes: MAX_MESSAGE_BYTES,
             max_total_bytes: 32 * 1024 * 1024,
             max_discovery_bytes: 128 * 1024 * 1024,
             receipt_reserve_bytes: 0,
@@ -1318,7 +1318,9 @@ fn snapshot_for_policy(
         });
         let mut kept = HashSet::new();
         for record in history {
-            let bytes = serde_json::to_vec(&record.message).map_or(u64::MAX, |b| b.len() as u64);
+            let mut message = record.message.clone();
+            message.from_session = None;
+            let bytes = serde_json::to_vec(&message).map_or(u64::MAX, |b| b.len() as u64);
             if let Some(left) = history_left.checked_sub(bytes) {
                 history_left = left;
                 kept.insert(record.message.id.clone());
@@ -1996,7 +1998,7 @@ impl PinnedDir {
     fn sync_verified_message(
         &self,
         name: &OsStr,
-        expected: &str,
+        expected: &ObservedMessage,
         budget: &mut Budget,
     ) -> Result<(), SourceErrorCode> {
         let fd = openat(Some(&self.fd), name, libc::O_RDONLY).map_err(|e| errno_code(&e))?;
@@ -2013,8 +2015,10 @@ impl PinnedDir {
             .take(budget.max_message_bytes + 1)
             .read_to_end(&mut bytes)
             .map_err(|_| SourceErrorCode::Unreadable)?;
-        budget.take(bytes.len())?;
-        if fingerprint(&bytes) != expected {
+        let matches = fingerprint(&bytes) == expected.fingerprint;
+        let stamp = matches && expected.message.from_session.is_some();
+        budget.take(bytes.len() - usize::from(stamp) * SESSION_STAMP_BYTES)?;
+        if !matches {
             return Err(SourceErrorCode::SourceChanged);
         }
         file.sync_all().map_err(|_| SourceErrorCode::Unreadable)?;
@@ -2180,6 +2184,10 @@ fn read_source_deliveries(
     read_sidecars(&dir, budget)
 }
 
+// The per-file and entry caps bound the extra physical input to one stamp per entry.
+// trace:BUG-2839 | ai:codex
+const SESSION_STAMP_BYTES: usize = 94;
+
 /// Read every top-level `*.json` message under `root/<components…>`.
 /// `Ok(None)` when the mailbox directory (or an ancestor) does not exist.
 fn read_source(
@@ -2215,9 +2223,8 @@ fn read_source(
             // Listed but gone: the source changed under the read.
             return Err(SourceErrorCode::SourceChanged);
         };
-        budget.take(bytes.len())?;
-        let mut value: serde_json::Value =
-            serde_json::from_slice(&bytes).map_err(|_| SourceErrorCode::CorruptMessage)?;
+        // Invalid JSON becomes null and fails envelope decoding below, after charging.
+        let mut value = serde_json::from_slice::<serde_json::Value>(&bytes).unwrap_or_default();
         let recorded = Recorded::of(&value);
         // An unstamped or seconds-scale time is normalized like every other
         // reader's, the unstamped one dated by this replica's mtime until
@@ -2225,11 +2232,12 @@ fn read_source(
         // trace:BUG-B6B1278890774EF993D2EBC327862470-032 | ai:claude
         let stamped = written_timestamp(&value).is_some_and(|ts| ts > 0);
         normalize_message_value(&mut value, || mtime_millis(&meta));
-        let message: Message =
-            serde_json::from_value(value).map_err(|_| SourceErrorCode::CorruptMessage)?;
-        if !safe_id(&message.id) {
-            return Err(SourceErrorCode::CorruptMessage);
-        }
+        let decoded = serde_json::from_value::<Message>(value)
+            .ok()
+            .filter(|m| safe_id(&m.id));
+        let stamp = decoded.as_ref().is_some_and(|m| m.from_session.is_some());
+        budget.take(bytes.len() - usize::from(stamp) * SESSION_STAMP_BYTES)?;
+        let message = decoded.ok_or(SourceErrorCode::CorruptMessage)?;
         messages.push(ObservedMessage {
             source: mailbox_path.join(OsStr::from_bytes(&name)),
             fingerprint: fingerprint(&bytes),
@@ -2828,15 +2836,17 @@ pub(crate) fn retirement_message_state(common: &Path, mailbox: &Path) -> Result<
             }
         }
         for observed in &local.messages {
-            // Exact equality protects audience, payload and state markers, not
-            // just the ID. No ACK is inferred by preserving the message.
             let preserved = canonical_by_id
                 .get(&observed.message.id)
-                .filter(|c| c.message == observed.message)
                 .ok_or(SourceErrorCode::CorruptMessage)?;
+            let mut canonical_message = preserved.message.clone();
+            canonical_message.from_session = observed.message.from_session.clone();
+            if canonical_message != observed.message {
+                return Err(SourceErrorCode::CorruptMessage);
+            }
             canonical.mailbox.sync_verified_message(
                 OsStr::new(&format!("{}.json", observed.message.id)),
-                &preserved.fingerprint,
+                preserved,
                 &mut budget,
             )?;
         }
@@ -3083,6 +3093,13 @@ fn reconcile(
         if message.deleted || !reaches(&message) {
             continue;
         }
+        let mut stamps = replicas
+            .iter()
+            .filter_map(|(_, m)| m.message.from_session.as_ref());
+        message.from_session = stamps
+            .next()
+            .filter(|first| stamps.all(|s| s == *first))
+            .cloned();
         // A retraction is monotone: a higher-rank replica elsewhere (say the
         // recipient archived its copy in main while the sender retracted in a
         // sibling) must not resurrect the retracted body.
@@ -3485,7 +3502,7 @@ pub fn replica_fingerprint(
     let meta = dir.metadata()?;
     let name = format!("{id}.json");
     Ok(dir
-        .read_file(OsStr::new(&name), 1024 * 1024)?
+        .read_file(OsStr::new(&name), MAX_MESSAGE_BYTES)?
         .map(|bytes| (fingerprint(&bytes), meta.dev(), meta.ino())))
 }
 

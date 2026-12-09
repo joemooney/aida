@@ -559,16 +559,123 @@ fn story1843_worktree_porcelain_z_parser() {
 }
 
 #[test]
+fn bug2839_session_stamp_byte_limits() {
+    let dir = tempfile::tempdir().unwrap();
+    let ctx = MailboxContext::resolve_or_local(dir.path(), None).unwrap();
+    let mut limits = ReadLimits::with_deadline(Instant::now() + Duration::from_secs(10));
+    let mut old: Message = serde_json::from_value(message("old", "t", "advisor", 1)).unwrap();
+    old.archived = true;
+    let plain = serde_json::to_vec_pretty(&old).unwrap().len();
+    limits.max_discovery_bytes = 2 * plain as u64;
+    limits.max_total_bytes = 2 * serde_json::to_vec(&old).unwrap().len() as u64;
+    old.from_session = Some(format!("session:{}", "a".repeat(64)));
+    let extra = serde_json::to_vec_pretty(&old).unwrap().len() - plain;
+    assert_eq!(extra, SESSION_STAMP_BYTES);
+    let mut new = old.clone();
+    new.id = "new".into();
+    new.timestamp += 1;
+    let write = |mail: &Message| crate::mailbox::write_local_message(dir.path(), mail).unwrap();
+    write(&old);
+    write(&new);
+    let snapshot = |limits: &ReadLimits| logical_snapshot(&ctx, &advisor(), &Query::Inbox, limits);
+    let over_budget =
+        |limits| assert_eq!(snapshot(limits).sources[0].limit, Some(ReadLimit::Bytes));
+    assert_eq!(ids(&snapshot(&limits)), ["old", "new"]);
+    let stamp = old.from_session.replace("malformed".into());
+    write(&old);
+    over_budget(&limits);
+    old.from_session = stamp;
+    old.body.push('x');
+    write(&old);
+    over_budget(&limits);
+    limits.max_discovery_bytes += 1;
+    assert_eq!(ids(&snapshot(&limits)), ["new"]);
+}
+
+#[test]
+fn bug2839_malformed_session_stamp_keeps_source_readable() {
+    let r = repo();
+    put(&r.main, &message("peer", "t", "advisor", 1));
+    for invalid in [42.into(), serde_json::json!({}), "session:BAD".into()] {
+        let mut mail = message("invalid", "t", "advisor", 2);
+        mail["from_session"] = invalid;
+        put(&r.main, &mail);
+        let s = snap(&r.main, Some(&r.store), Query::Inbox);
+        assert_eq!(ids(&s), ["peer", "invalid"]);
+        assert!(s.records[1].message.from_session.is_none());
+    }
+}
+
+#[test]
+fn bug2839_conflicting_session_stamps_keep_message_visible() {
+    let r = repo();
+    let mut a = message("replicated", "t", "advisor", 1);
+    a["from_session"] = format!("session:{}", "a".repeat(64)).into();
+    let mut b = a.clone();
+    b["from_session"] = format!("session:{}", "b".repeat(64)).into();
+    for (first, second, third) in [(&a, &b, None), (&a, &b, Some(&a)), (&b, &a, Some(&a))] {
+        put(&r.main, first);
+        put_canonical(&r.store, second);
+        if let Some(third) = third {
+            put(&r.sib_a, third);
+        }
+        let s = snap(&r.main, Some(&r.store), Query::Inbox);
+        assert_eq!(ids(&s), ["replicated"]);
+        assert!(s.conflicts.is_empty());
+        let copies = s.records[0].provenance.len();
+        assert_eq!(copies, 2 + usize::from(third.is_some()));
+        assert!(s.records[0].message.from_session.is_none());
+    }
+}
+
+#[test]
+fn bug2839_retirement_accepts_preservation_without_stamp() {
+    let r = repo();
+    let mut mail = message("retiring", "t", "advisor", 1);
+    put_canonical(&r.store, &mail);
+    mail["from_session"] = format!("session:{}", "a".repeat(64)).into();
+    put(&r.sib_a, &mail);
+    let verify = || retirement_message_state(&r.main.join(".git"), &r.sib_a.join(".aida/mailbox"));
+    verify().unwrap();
+    mail["body"] = "different".into();
+    put(&r.sib_a, &mail);
+    assert!(verify().is_err());
+}
+
+#[test]
+fn bug2839_writer_keeps_stamp_only_when_envelope_fits() {
+    let r = repo();
+    let cap = ReadLimits::explicit_read().max_message_bytes as usize;
+    let mut mail: Message = serde_json::from_value(message("large", "t", "advisor", 1)).unwrap();
+    mail.from_session = Some(format!("session:{}", "a".repeat(64)));
+    mail.body
+        .push_str(&"x".repeat(cap - serde_json::to_vec_pretty(&mail).unwrap().len()));
+    for expected in [mail.from_session.clone(), None] {
+        crate::mailbox::write_local_message(&r.main, &mail).unwrap();
+        let s = snap(&r.main, Some(&r.store), Query::Inbox);
+        assert_eq!(ids(&s), ["large"]);
+        assert_eq!(s.records[0].message.from_session, expected);
+        assert_eq!(s.records[0].message.body, mail.body);
+        mail.body.push('x');
+    }
+}
+
+#[test]
 fn story1843_older_writer_replica_merges_optional_metadata() {
     let r = repo();
     // The canonical copy came from an older writer that dropped the
     // optional, writer-enriched fields; the local copy carries them.
     let lean = message("enriched", "t", "advisor", 1);
+    put_canonical(&r.store, &lean);
+    let legacy = snap(&r.main, Some(&r.store), Query::Inbox);
+    let legacy_json = serde_json::to_value(&legacy.records[0].message).unwrap();
+    assert!(legacy_json.get("from_session").is_none());
     let mut rich = lean.clone();
     rich["subject"] = "Subject line".into();
     rich["from_source"] = "agent_name".into();
     rich["from_role"] = "implementer".into();
     rich["urgent"] = true.into();
+    rich["from_session"] = format!("session:{}", "a".repeat(64)).into(); // trace:BUG-2839 | ai:codex
     put(&r.main, &rich);
     put_canonical(&r.store, &lean);
     // Two writers that recorded DIFFERENT values contradict each other.
@@ -581,10 +688,12 @@ fn story1843_older_writer_replica_merges_optional_metadata() {
 
     let s = snap(&r.main, Some(&r.store), Query::Inbox);
     assert_eq!(ids(&s), vec!["enriched"]);
+    assert_eq!(s.unread_ids(), legacy.unread_ids());
     let m = &s.records[0].message;
     assert_eq!(s.records[0].provenance.len(), 2);
     assert_eq!(m.subject.as_deref(), Some("Subject line"));
     assert_eq!(m.from_role.as_deref(), Some("implementer"));
+    assert_eq!(m.from_session.as_deref(), rich["from_session"].as_str());
     assert_eq!(m.from_source, crate::mailbox::SenderSource::AgentName);
     assert!(m.urgent);
     assert_eq!(s.conflicts, vec!["two-subjects"]);

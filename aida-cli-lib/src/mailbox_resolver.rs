@@ -1977,6 +1977,7 @@ mod tests {
                 from_source: aida_core::mailbox::SenderSource::Explicit,
                 from_role: from_role.map(str::to_string),
                 from_seat: from_seat.map(str::to_string),
+                from_session: None,
                 relayed_from: None,
             };
         assert_eq!(
@@ -2036,6 +2037,7 @@ mod tests {
             from_source: aida_core::mailbox::SenderSource::Explicit,
             from_role: Some("implementer".into()),
             from_seat: Some("integration".into()),
+            from_session: None,
             relayed_from: None,
         };
         let tmp = tempfile::tempdir().unwrap();

@@ -52,6 +52,7 @@ fn message(thread: &str, to: &str, in_reply_to: Option<&str>) -> Message {
         from_source: SenderSource::Explicit,
         from_role: None,
         from_seat: None,
+        from_session: None,
         relayed_from: None,
     }
 }

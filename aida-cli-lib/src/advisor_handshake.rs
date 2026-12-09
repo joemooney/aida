@@ -467,6 +467,7 @@ pub(crate) fn hello_message(
         from_source: ctx.from_source,
         from_role: Some(ctx.role.clone()),
         from_seat: None,
+        from_session: None,
         relayed_from: None,
     }
 }
@@ -588,6 +589,7 @@ fn ack_message(
         from_source,
         from_role: Some(ADVISOR_ROLE.to_string()),
         from_seat: None,
+        from_session: None,
         relayed_from: None,
     }
 }

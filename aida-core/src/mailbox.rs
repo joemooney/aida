@@ -485,6 +485,11 @@ pub struct Message {
     // trace:STORY-2745 | ai:claude
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub from_seat: Option<String>,
+    /// The sender's verified session address, when available.
+    // trace:BUG-2839 | ai:codex
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(deserialize_with = "decode_session_stamp")]
+    pub from_session: Option<String>,
     /// The seat whose claim this message RELAYS, when the sender is
     /// reproducing another seat's measurement, finding or argument rather
     /// than reporting its own. `None` means the sender asserts the body as
@@ -496,6 +501,18 @@ pub struct Message {
     // trace:BUG-1534 | ai:claude
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub relayed_from: Option<String>,
+}
+
+fn decode_session_stamp<'de, D: serde::Deserializer<'de>>(
+    deserializer: D,
+) -> Result<Option<String>, D::Error> {
+    let serde_json::Value::String(stamp) = serde_json::Value::deserialize(deserializer)? else {
+        return Ok(None);
+    };
+    let valid = stamp.strip_prefix("session:").is_some_and(|hex| {
+        hex.len() == 64 && hex.bytes().all(|b| matches!(b, b'0'..=b'9' | b'a'..=b'f'))
+    });
+    Ok(valid.then_some(stamp))
 }
 
 impl Message {
@@ -1205,6 +1222,20 @@ fn sanitize_id(id: &str) -> String {
         .collect()
 }
 
+pub(crate) const MAX_MESSAGE_BYTES: u64 = 1024 * 1024;
+
+/// Encode a mail file, dropping the optional stamp if the file exceeds the read cap.
+// trace:BUG-2839 | ai:codex
+pub fn encode_message_file(msg: &Message) -> serde_json::Result<String> {
+    let json = serde_json::to_string_pretty(msg)?;
+    if json.len() as u64 > MAX_MESSAGE_BYTES && msg.from_session.is_some() {
+        let mut unstamped = msg.clone();
+        unstamped.from_session = None;
+        return serde_json::to_string_pretty(&unstamped);
+    }
+    Ok(json)
+}
+
 /// Append one message to the LOCAL layer (`<project_root>/.aida/mailbox/`),
 /// written atomically and named by id. Append-only: ids are unique, so this
 /// never clobbers an existing message. trace:STORY-650 | ai:claude
@@ -1259,7 +1290,7 @@ pub fn write_local_message_with_deliveries(
         };
         &stamped
     };
-    let json = serde_json::to_string_pretty(msg)
+    let json = encode_message_file(msg)
         .map_err(|e| std::io::Error::new(std::io::ErrorKind::InvalidData, e))?;
     // Admit before writing so a retiring source refuses the write instead of
     // losing it; the permit row is removed once the file is in place. Only a
@@ -1491,6 +1522,7 @@ mod tests {
             from_source: SenderSource::Explicit,
             from_role: None,
             from_seat: None,
+            from_session: None,
             relayed_from: None,
         }
     }
