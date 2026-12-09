@@ -13,7 +13,7 @@ description: |
   3. Tests run with the real Git.
 
   The signed brief brief-BUG-2841-s5a.md (sha256 24c660941229, limit 360 changed lines) has the details. The rulings on BUG-2841 apply to this task too.
-status: InProgress
+status: Approved
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
@@ -1661,6 +1661,13 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a25c41-35f9-7573-96da-b0b9803b70d5
+  author: joe
+  timestamp: 2026-12-09T19:21:47.257938363Z
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Approved
 filed_at:
   code_sha: 2c4205bf953e5a425fbd14e440882120bdae7df2
   branch: integration
