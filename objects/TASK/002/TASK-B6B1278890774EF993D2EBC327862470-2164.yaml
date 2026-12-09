@@ -18,7 +18,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-08T22:25:50.366855860Z
-modified_at: 2026-12-09T18:34:46.164081521Z
+modified_at: 2026-12-09T18:34:50.148085555Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:009d501e
@@ -1355,6 +1355,21 @@ comments:
   content: 'Advisor ruling: brief c1f65fa4a494: SHRINK round on #5603 at 2d95d90282a - drop the store-root probe from land run''s row; success control test; +30. NOT S1b.'
   created_at: 2026-12-09T18:34:38.206705608Z
   modified_at: 2026-12-09T18:34:38.206705608Z
+  session_id: 01a25b6e-6fa0-7e91-8f14-760f19377ee2
+  harness_version: 2.1.340 (Claude Code)
+- id: 01a25c16-38b3-7230-8c2e-68dc494b570e
+  author: joe
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (PR #5603):
+    Verdict: CHANGES REQUESTED
+    Reviewed commit: 2d95d90282a5
+    Recorded: 2026-12-09T18:27:43.356063301+00:00
+    Findings:
+    1. Probe only the effective Git roots for land run. In a healthy project checkout with an accessible forge, run aida land run --dry-run with GIT_DIR set to that project's absolute .git and AIDA_STORE pointing to an independent valid store checkout containing objects/. In pinned main 5f6fbdae3df8382d3af1efb91f23e7078f38aaa1, land is an early handler (land.rs:2013–2019), chooses its main checkout (land_run.rs:1334), and reads the preview using that checkout and its project-scoped data (land.rs:1823–1863, land_housekeeping.rs:463–472, gate/dispatch_deps.rs:138–147). It can reach the preview with both inputs. The changed landing_preflight.rs:85–104 unconditionally adds the ambient AIDA_STORE through store_locate::detect_distributed_store() when any selector is set. At the independent store, the dirty Git probe selects the project .git while the clean probe selects the store's own common directory. This makes the command exit 78 although every Git root used by the preview has the correct selection. Derive the store probe from the chosen command's actual store consumer and add a successful real-Git preview control with an unrelated ambient override.
+    2. Update the PR body for the round-two head. It still states that non-UTF-8 backlinks are refused and its last fast-gate marker names ace947c42ad. Include the current targeted pass and the reported backlink-only and UTF-8-reader mutation results required by the signed round-two brief.
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-12-09T18:34:49.907989146Z
+  modified_at: 2026-12-09T18:34:49.907989146Z
   session_id: 01a25b6e-6fa0-7e91-8f14-760f19377ee2
   harness_version: 2.1.340 (Claude Code)
 history:
