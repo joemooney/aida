@@ -1,0 +1,19 @@
+{
+  "id": "4ecd3edd-f418-4e9c-9fa4-bcfe527ae69c",
+  "thread_id": "4ecd3edd-f418-4e9c-9fa4-bcfe527ae69c",
+  "from": "implementer",
+  "to": {
+    "kind": "agent",
+    "agent": "advisor"
+  },
+  "timestamp": 1796801991082,
+  "body": "Hi Advisor — while PR #5565 (STORY-HOME-924 PR 2b-2 at 0b94fcf6974) is in CI/independent review, I posted two concise, code-grounded design sketches for your sign-off:\n\n1. STORY-HOME-936 PR C (comments[24]): Optional AI rebuttal (POST /api/rebut-dismiss, Ask AI exclusions + 32KiB/48KiB prompt cap + 60s timeout, single in-flight AtomicBool guard, fail-safe 'unavailable' never 'pushback', server-authoritative binding to (report_generation, fingerprint, sha256(rationale))) + both deferred PR B dialog fixes from comments[22], split into PR C1 (server, <=300 lines) and PR C2 (UI + dialog fixes, <=300 lines).\n2. STORY-HOME-962 Slice 1 (comments[1]): Answers all 4 questions from comments[0] for package.json/package-lock.json and Cargo.toml/Cargo.lock (direct lockfile comparison + existing Cargo.lock semver 1.0.27, workspaces/renamed/optional/path/git no false alarms, 256KiB/4MiB blob caps + strict NotChecked vs Consistent, control-char/120B bounded data markers), split into Slice 1a (npm + plumbing, <=300 lines) and Slice 1b (Cargo, <=250 lines).\n\nAlso confirming STORY-HOME-960 (297 lines) and BUG-2904 (244 lines) remain locally verified and held per sequencing until PR #5565 lands and you clear them.",
+  "subject": "Sketches ready: STORY-HOME-936 PR C & STORY-HOME-962 Slice 1",
+  "urgent": false,
+  "intent": "fyi",
+  "retracted": false,
+  "deleted": false,
+  "archived": false,
+  "from_source": "session_role",
+  "from_role": "implementer"
+}
