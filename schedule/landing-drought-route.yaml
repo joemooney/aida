@@ -1,14 +1,8 @@
 job: landing-drought-route
-last_run: 2026-12-09T04:09:33.069800701Z
+last_run: 2026-12-09T04:24:34.825496061Z
 last_by:
   seat: advisor
-  session: 01a258d2-a141-7291-b274-84edc9104f17
+  session: 01a258fe-73df-7273-abb4-f4d5fd8cc6fc
   vendor: claude
 result: done
-note: 'Only PR 5488 again: real red in CI (lib-0). The operator allowed one more commit at 21:00; the product seat pushes it after its tests.'
-due_since: 2026-12-09T04:21:31.527132501Z
-due_reason: on CronJobFailed:landing-drought
-due_failure:
-  trip_id: landing-drought@2026-12-09T04:16:38.674760349Z
-  job: landing-drought
-  error: 'exit 1: '
+note: '21:24 advisor-125: guard healthy (status 1 = findings). 3 landings in 60 min (#5550, #5553 into integration, #5545). Stuck PRs all have known states: #5485 and #5534 land on Joe''s decision when full CI ends (jobs armed); #5488 product seat pushes a new head; #5540 lane queued after TASK-4355/4331; #5546 waits for #5555 (BUG-2902 correction, in review).'
