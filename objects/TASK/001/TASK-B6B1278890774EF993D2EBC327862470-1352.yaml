@@ -14,7 +14,7 @@ priority: Low
 owner: ''
 feature: Uncategorized
 created_at: 2026-11-24T13:12:04.353826526Z
-modified_at: 2026-12-09T13:07:01.978751532Z
+modified_at: 2026-12-09T13:21:26.471909187Z
 req_type: Task
 tags:
 - lanes
@@ -28,6 +28,28 @@ comments:
   created_at: 2026-12-09T13:07:01.978751532Z
   modified_at: 2026-12-09T13:07:01.978751532Z
   session_id: 01a25a5c-56f4-7981-9b30-d710d490d464
+  harness_version: 2.1.340 (Claude Code)
+- id: 01a25af7-4e84-7242-a8ea-05c2e5b2842f
+  author: joe
+  content: |
+    SKETCH FOR SIGNOFF (integration seat, 2026-12-09 06:25 MST, main 07fb49ea987). No code yet.
+
+    ## Where the refusal is
+    native_publication.rs `validate_subject` (lines 181-215). It runs when the lane declares (`declare`, line 276) and again when the host reads the declaration back (`read`, line 345). It refuses with "must end in one `(ID)` or `(Refs ID)` group" (191-194) and "must name exactly one lease spec" (200-203), and it requires the one ID to resolve to `lease.scope` (210-214). Even if that passed, three places shrink the trailer back to the lease spec alone: `publication_completion::derive_trailer` (131-141), `read` (completion decided by `completes_spec(store, spec, ..)` at 359, message built at 377), and ship_from_seat.rs 550-552 (an unclean exit becomes `(Refs {spec})`). Merge-time completion already handles `(A B C)`: db_reconcile.rs 2604-2608 loops over every ID of the trailing group and skips Refs. So only the seat-side declaration path needs changing.
+
+    ## Authority question (needs a ruling)
+    Which extra IDs may a lane complete? I recommend an explicit fold list decided before launch, not "any approved spec the lane names". Otherwise a lane could complete unrelated specs with one trailer.
+
+    ## Proposal, 2 slices, each <=200 lines incl. tests
+    S1. Fold list on the lease. `aida queue work SPEC --fold A,B` (advisor/dispatch only; refused for a spec that is an epic, not Approved/In Progress, or held by another lease) records `folded = [A, B]` on the lease and on the native publication binding (binding version 2; version 1 reads as an empty list). No publication change yet. Test: the fold list round-trips, and each refused case refuses.
+    S2. Publication accepts the set. `validate_subject` accepts one trailing group whose IDs are a set containing the lease spec plus only IDs from `folded`. Each must resolve and must not be an epic. Anything else is refused, with the refusal naming the ID. `derive_trailer` and `read` keep every ID and run `completes_spec` per ID: an ID that does not complete moves into a `Refs` group, so a partial ID never completes. The unclean-exit rewrite becomes `(Refs <all IDs>)`. Tests: (AC2) a folded lane's declaration `(A B)` publishes a title ending `(A B)`, and reconciling the squash completes both; an unlisted ID is refused; `(A Refs B)` completes only A.
+    Until S2 lands: one spec per lane, as now.
+
+    Format change: the lease and binding gain a field. Deputy runners keep the old binary, so restart them after promotion.
+    Order: after TASK-3793 S1/S2. Integration track, (Refs TASK-3870) on S1, (TASK-3870) on S2.
+  created_at: 2026-12-09T13:21:26.471909187Z
+  modified_at: 2026-12-09T13:21:26.471909187Z
+  session_id: 01a25aea-cdf3-7af0-87b1-ca39d80e83c5
   harness_version: 2.1.340 (Claude Code)
 history:
 - id: 01a20daf-e08f-7802-be09-3fc19e01fc0b
