@@ -8,23 +8,29 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-15T02:22:46.795699218Z
-modified_at: 2026-12-09T18:13:15.458369675Z
+modified_at: 2026-12-09T18:46:01.753891900Z
 req_type: Task
 tags:
+- deferred-comment:finding-hash:17632e62
 - deferred-comment:finding-hash:2e687cf3
 - deferred-comment:finding-hash:47d32abe
+- deferred-comment:finding-hash:52bd8e4c
 - deferred-comment:finding-hash:6d38afb0
 - deferred-comment:finding-hash:7dfe3751
 - deferred-comment:finding-hash:8a7a95c0
 - deferred-comment:finding-hash:98510d39
+- deferred-comment:finding-hash:9db24386
+- deferred-comment:finding-hash:a0ac663c
 - deferred-comment:finding-hash:a6adf3bc
 - deferred-comment:finding-hash:adfb9528
 - deferred-comment:finding-hash:b9f99412
 - deferred-comment:finding-hash:d1867304
 - deferred-comment:finding-hash:d45c30d2
+- deferred-comment:finding-hash:d6116b0f
 - deferred-comment:finding-hash:ddcae4eb
 - deferred-comment:finding-hash:f09062f9
 - deferred-comment:finding-hash:f136577c
+- deferred-comment:finding-hash:f3ae7990
 - deferred-comment:finding-hash:f51d1a09
 - track:integration
 comments:
@@ -351,6 +357,78 @@ comments:
   created_at: 2026-12-09T18:13:15.458365170Z
   modified_at: 2026-12-09T18:13:15.458365170Z
   session_id: 01a25bffbeab
+- id: 01a25c20-767e-7890-94ed-4f4446493149
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:a0ac663c
+
+    from-review:PR-5606
+    Reviewed sha: 7a6de4409e63d17f42c77c58d60df7b1fa6fc826
+
+    aida-cli-lib/src/worktree_lifecycle_gc_layers.rs:20–43, 144–149 — The signed criterion says "Decode the mountinfo octal escapes, then the overlay escapes" and "Split legacy lowerdir on unescaped :". Linux stores the original legacy lowerdir string and escapes the backslash on output, so a real literal-colon token looks like lowerdir=/tmp/a\134:b:/tmp/base. The helper splits at the escaped colon and rejects the decoded backslash, retaining even an unrelated overlay when all paths are readable and disjoint. The test instead supplies \072 for the colon itself and treats an escaped upperdir colon as invalid. Decode mountinfo first, then apply the option-specific OverlayFS grammar. Legacy lowerdir and string upperdir/workdir use overlay escapes, while lowerdir+/datadir+ take literal path bytes. Use kernel-format fixtures and check both retention and eligibility. Sources https://github.com/torvalds/linux/blob/master/fs/overlayfs/params.c#L214-L295 and https://github.com/torvalds/linux/blob/master/include/linux/seq_file.h#L243-L252.
+  created_at: 2026-12-09T18:46:01.086577690Z
+  modified_at: 2026-12-09T18:46:01.086577690Z
+  session_id: 01a25c1c0a8c
+- id: 01a25c20-76ff-7980-aabf-5aa84c8b16b2
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:52bd8e4c
+
+    from-review:PR-5606
+    Reviewed sha: 7a6de4409e63d17f42c77c58d60df7b1fa6fc826
+
+    aida-cli-lib/src/worktree_lifecycle_gc_layers.rs:28–46, 101–111 — The signed criterion says "A value that does not parse means retain". The empty-piece filter accepts invalid forms such as lowerdir=:/tmp/other, lowerdir=/tmp/other:::/tmp/data and lowerdir=/tmp/other:. An overlay row with lowerdir= also produces an empty layer set. Readable disjoint directories, or an empty set, let retains return false where malformed evidence should retain. Validate the single-colon and double-colon grammar, reject leading and trailing separators and transitions back to regular layers after data-only layers, and refuse a layerless overlay row. Add malformed and valid-data-layer controls.
+  created_at: 2026-12-09T18:46:01.215727711Z
+  modified_at: 2026-12-09T18:46:01.215727711Z
+  session_id: 01a25c1c0a8c
+- id: 01a25c20-777f-7b62-90b9-5a22e59d71fd
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:17632e62
+
+    from-review:PR-5606
+    Reviewed sha: 7a6de4409e63d17f42c77c58d60df7b1fa6fc826
+
+    aida-cli-lib/src/worktree_lifecycle_gc_layers.rs:72–88, 119–124, 153–189 — The signed criterion requires retention in both directions, and the PR claims bind aliases are covered. If /source/tree is bound onto /repo/target/lane-overlay, the candidate at /repo/target/lane-overlay/id is inside the live layer /source through /source/tree/id. Its visible .. walk goes from the bind root to /repo/target, skipping /source. The /source layer's own chain does not contain the candidate either, so the helper returns false. The existing bind check does not match a mount rooted strictly above this candidate. In the reverse direction, resolving a lowerdir through a bind of a strict descendant yields the same endpoint but does not walk through the candidate's original parent. Derive ancestry across bind roots or retain when source ancestry is unproven. Add a real bind fixture that distinguishes inode membership from pathname or endpoint comparisons. Linux VFS reference https://github.com/torvalds/linux/blob/master/fs/namei.c#L2072-L2099.
+  created_at: 2026-12-09T18:46:01.343836760Z
+  modified_at: 2026-12-09T18:46:01.343836760Z
+  session_id: 01a25c1c0a8c
+- id: 01a25c20-780a-7d81-9fb1-7c146f5bc646
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:f3ae7990
+
+    from-review:PR-5606
+    Reviewed sha: 7a6de4409e63d17f42c77c58d60df7b1fa6fc826
+
+    aida-cli-lib/src/worktree_lifecycle_gc_layers.rs:57–69, 111–128 — The PR claims "Doubt retains" and a proof of live layer membership. Mount with lowerdir=/tmp/live while that symlink points to the candidate's lower directory, then retarget only the symlink to a readable disjoint directory in the same namespace. OverlayFS holds the originally resolved path and mountinfo prints the supplied name. The helper reopens the name, finds the new disjoint directory and returns false despite a live reference to the candidate. The advisor's accepted pre-pivot root ambiguity concerns another root and does not cover this same-root case. Require stable mount-time evidence or retain when current paths cannot establish the mounted object's identity. Linux source https://github.com/torvalds/linux/blob/master/fs/overlayfs/params.c#L425-L476 and https://github.com/torvalds/linux/blob/master/fs/overlayfs/super.c#L1180-L1209.
+  created_at: 2026-12-09T18:46:01.482691062Z
+  modified_at: 2026-12-09T18:46:01.482691062Z
+  session_id: 01a25c1c0a8c
+- id: 01a25c20-7895-79e2-bfed-7a558d12cb1a
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:9db24386
+
+    from-review:PR-5606
+    Reviewed sha: 7a6de4409e63d17f42c77c58d60df7b1fa6fc826
+
+    aida-cli-lib/src/worktree_lifecycle_gc_layers.rs:58–65, 118–125 — The signed rule says "any open, parse or walk-bound failure ... means retain", as refined for a layer missing from one root. The helper groups ENOTDIR with lookup absence after chaining open_path and ancestry. For an option /layer that opens as a regular file in our root, the .. walk fails with ENOTDIR, but a successful disjoint directory lookup in the process root makes the helper return false. A successful lookup followed by an ancestry failure is unknown evidence. Require directory handles, recognize the signed missing-path fallback at the layer open boundary only, and retain on ancestry failure.
+  created_at: 2026-12-09T18:46:01.621134664Z
+  modified_at: 2026-12-09T18:46:01.621134664Z
+  session_id: 01a25c1c0a8c
+- id: 01a25c20-7919-7843-b2be-e9ad7448b526
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:d6116b0f
+
+    from-review:PR-5606
+    Reviewed sha: 7a6de4409e63d17f42c77c58d60df7b1fa6fc826
+
+    aida-cli-lib/src/worktree_lifecycle_gc_layers.rs:93–120 — An empty candidate slice is accepted by the helper's signature, but the first successful layer lookup indexes candidate[0] and panics. candidate_chain currently supplies a nonempty slice on success. Encode that invariant in its result type or retain explicitly on empty evidence before the production caller is added.
+  created_at: 2026-12-09T18:46:01.753888013Z
+  modified_at: 2026-12-09T18:46:01.753888013Z
+  session_id: 01a25c1c0a8c
 history:
 - id: 01a1e0f7-4cc0-7ef1-9d9c-3ab4b2086612
   author: joe
