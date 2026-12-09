@@ -6,3 +6,9 @@ last_by:
   vendor: claude
 result: done
 note: 'known: timeout until PR 5485 lands / known trip'
+due_since: 2026-12-09T02:18:09.505110525Z
+due_reason: on CronJobFailed:watchdog
+due_failure:
+  trip_id: watchdog@2026-12-09T02:14:21.820938739Z
+  job: watchdog
+  error: 'exit 1: '
