@@ -447,6 +447,7 @@ pub(crate) struct WorkbenchState {
     findings: Vec<UiFinding>,
     feedback_events: Vec<FeedbackEvent>,
     report_generation: u64,
+    disk_report_identity: Option<(u64, u64)>,
     active_work_items: Vec<crate::review_work_items::WorkItem>,
     dismiss_gate: String,
     token: String,
@@ -660,6 +661,71 @@ fn compute_line_comments_sarif_path(
         Some(cwd) => resolve_line_comments_sarif_path(project_root, cwd, active_path),
         None => active_path.to_path_buf(),
     }
+}
+
+const SYNCED_SCOPE_LC_DIR: &str = ".synced-scopes";
+
+fn is_in_synced_scope_lc_namespace(root: &Path, path: &Path) -> bool {
+    let base = root.join(".aida").join("reviews").join(SYNCED_SCOPE_LC_DIR);
+    path.starts_with(&base)
+        || root
+            .canonicalize()
+            .ok()
+            .is_some_and(|c| path.starts_with(c.join(".aida/reviews").join(SYNCED_SCOPE_LC_DIR)))
+}
+
+fn stat_confined_disk_report_in(
+    dir: &crate::review_prepare::PinnedDir,
+    lc_path: &Path,
+) -> Option<(u64, u64)> {
+    use rustix::fs::{statat, AtFlags, FileType};
+    let name = lc_path.file_name()?;
+    let st = statat(dir, name, AtFlags::SYMLINK_NOFOLLOW).ok()?;
+    if FileType::from_raw_mode(st.st_mode) != FileType::RegularFile {
+        return None;
+    }
+    #[cfg(unix)]
+    if st.st_nlink > 1 {
+        return None;
+    }
+    dir.verify_confined().ok()?;
+    #[cfg(unix)]
+    #[allow(clippy::unnecessary_cast)]
+    {
+        Some((st.st_dev as u64, st.st_ino as u64))
+    }
+    #[cfg(not(unix))]
+    #[allow(clippy::unnecessary_cast)]
+    {
+        Some((st.st_size as u64, 0))
+    }
+}
+
+fn probe_confined_disk_report(root: &Path, lc_path: &Path) -> Option<(u64, u64)> {
+    if is_in_synced_scope_lc_namespace(root, lc_path) {
+        return None;
+    }
+    let dir = crate::review_prepare::open_confined_output_dir(root, lc_path).ok()?;
+    dir.verify_confined().ok()?;
+    stat_confined_disk_report_in(&dir, lc_path)
+}
+
+fn ensure_synced_scope_lc_dir(root: &Path) -> Result<()> {
+    use rustix::fs::{mkdirat, Mode};
+    let mk = |parent: &Path, child: &str| -> Result<()> {
+        let dir = crate::review_prepare::open_confined_output_dir(root, &parent.join("x"))?;
+        dir.verify_confined()?;
+        match mkdirat(&dir, child, Mode::from_raw_mode(0o700)) {
+            Ok(()) | Err(rustix::io::Errno::EXIST) => {}
+            Err(e) => return Err(e.into()),
+        }
+        dir.verify_confined()?;
+        Ok(())
+    };
+    mk(root, ".aida")?;
+    mk(&root.join(".aida"), "reviews")?;
+    mk(&root.join(".aida/reviews"), SYNCED_SCOPE_LC_DIR)?;
+    Ok(())
 }
 
 fn feedback_sidecar_rel_path(project_root: &Path, sarif_path: &Path) -> PathBuf {
@@ -1173,6 +1239,7 @@ impl WorkbenchState {
         let excludes = compile_exclusions(&exclude_patterns)?;
         let default_author = git_user_identity(&project_root);
 
+        let cwd = std::env::current_dir().unwrap_or_else(|_| project_root.clone());
         let (
             has_active_review,
             active_sarif_path,
@@ -1180,9 +1247,14 @@ impl WorkbenchState {
             sarif_doc,
             findings,
             feedback_events,
+            disk_report_identity,
         ) = if let Some(active_path) = active_path_opt {
+            let lc_p = compute_line_comments_sarif_path(&project_root, &active_path, Some(&cwd));
+            let id0 = probe_confined_disk_report(&project_root, &lc_p);
             let (sarif_doc, findings) =
                 Self::load_sarif_findings(&project_root, &git_ref, &active_path, &excludes)?;
+            let id1 = probe_confined_disk_report(&project_root, &lc_p);
+            let disk_id = id0.filter(|a| id1.as_ref() == Some(a));
             let feedback_events =
                 Self::load_feedback_events(&project_root, &active_path, &sarif_doc);
             let display = discovered_sarifs
@@ -1202,6 +1274,7 @@ impl WorkbenchState {
                 sarif_doc,
                 findings,
                 feedback_events,
+                disk_id,
             )
         } else {
             // Zero-SARIF launch: open directly into Team Review Home Base!
@@ -1215,6 +1288,7 @@ impl WorkbenchState {
                 serde_json::json!({"version": "2.1.0", "runs": [{"results": []}]}),
                 Vec::new(),
                 Vec::new(),
+                None,
             )
         };
 
@@ -1224,7 +1298,6 @@ impl WorkbenchState {
             .unwrap_or("repository")
             .to_string();
 
-        let cwd = std::env::current_dir().unwrap_or_else(|_| project_root.clone());
         let line_comments_sarif_path = compute_line_comments_sarif_path(
             &project_root,
             &active_sarif_path,
@@ -1257,6 +1330,7 @@ impl WorkbenchState {
             findings,
             feedback_events,
             report_generation: 1,
+            disk_report_identity,
             active_work_items: Vec::new(),
             dismiss_gate: "medium".to_string(),
             token: generate_session_token()?,
@@ -1339,14 +1413,18 @@ impl WorkbenchState {
             .cloned()
             .context("SARIF index out of range")?;
         let excludes = self.compiled_excludes()?;
+        let cwd = std::env::current_dir().unwrap_or_else(|_| self.project_root.clone());
+        let lc_p = compute_line_comments_sarif_path(&self.project_root, &entry.path, Some(&cwd));
+        let id0 = probe_confined_disk_report(&self.project_root, &lc_p);
         let (sarif_doc, findings) =
             Self::load_sarif_findings(&self.project_root, &self.git_ref, &entry.path, &excludes)?;
+        let id1 = probe_confined_disk_report(&self.project_root, &lc_p);
         let feedback_events =
             Self::load_feedback_events(&self.project_root, &entry.path, &sarif_doc);
-        let cwd = std::env::current_dir().unwrap_or_else(|_| self.project_root.clone());
         self.sarif_doc = sarif_doc;
         self.findings = findings;
         self.feedback_events = feedback_events;
+        self.disk_report_identity = id0.filter(|a| id1.as_ref() == Some(a));
         self.set_active_sarif_path(entry.path, Some(&cwd));
         self.active_sarif_index = index;
         self.sarif_path_display = entry.display_path;
@@ -1728,8 +1806,12 @@ impl WorkbenchState {
     ///   are marked `outdated: true` rather than dropped silently.
     // trace:STORY-b6b1278890774ef993d2ebc327862470-924 | ai:antigravity
     fn project_line_comments(&self) -> LineCommentsResponse {
+        self.project_line_comments_with(true)
+    }
+
+    fn project_line_comments_with(&self, include_synced: bool) -> LineCommentsResponse {
         let local = rlc::load_line_comments(&self.project_root, &self.line_comments_sarif_path);
-        let loaded = match self.active_scope.as_deref() {
+        let loaded = match self.active_scope.as_deref().filter(|_| include_synced) {
             Some(sc) => {
                 let synced = load_scope_line_comments(&self.project_root, &self.sync_ref, sc);
                 rlc::merge_line_comments(&synced, local)
@@ -1920,6 +2002,14 @@ impl WorkbenchState {
                 .is_some()
                 .then(|| comp.head_sha.clone()),
         };
+        if self.active_scope.is_some() {
+            ensure_synced_scope_lc_dir(&self.project_root).map_err(|e| {
+                (
+                    "422 Unprocessable Entity",
+                    format!("refusing to create synced line-comments directory: {e:#}"),
+                )
+            })?;
+        }
         crate::review_line_comments::append_line_comment(
             &self.project_root,
             &self.line_comments_sarif_path,
@@ -2381,7 +2471,14 @@ impl WorkbenchState {
         self.sarif_doc = sarif_doc;
         self.findings = findings;
         self.feedback_events = events;
+        self.disk_report_identity = None;
         self.set_active_sarif_path(virtual_sarif, None);
+        self.line_comments_sarif_path = self
+            .project_root
+            .join(".aida")
+            .join("reviews")
+            .join(SYNCED_SCOPE_LC_DIR)
+            .join(format!("{scope_clean}.sarif"));
         self.sarif_path_display = format!("{} · {scope_clean}", self.sync_ref);
         self.has_active_review = true;
         self.active_scope = Some(scope_clean);
@@ -2393,43 +2490,45 @@ impl WorkbenchState {
 
     // trace:STORY-b6b1278890774ef993d2ebc327862470-924 | ai:antigravity
     fn snapshot_safe_local_line_comments(&self) -> (Vec<rlc::LineComment>, Option<String>) {
-        use rustix::fs::{statat, AtFlags, FileType};
         let fail = |m: &str| (Vec::new(), Some(format!("line comments not synced: {m}")));
         let root = &self.project_root;
+        if self.active_scope.is_none() && self.disk_report_identity.is_none() {
+            return fail("report path cannot be confined to the project");
+        }
         let dir =
             crate::review_prepare::open_confined_output_dir(root, &self.line_comments_sarif_path)
                 .ok()
                 .filter(|d| d.verify_confined().is_ok());
         let Some(dir) = dir else {
-            let noent = |p: PathBuf| {
-                std::fs::symlink_metadata(p)
-                    .err()
-                    .is_some_and(|e| e.kind() == std::io::ErrorKind::NotFound)
+            let missing_virt = self.active_scope.is_some() && {
+                let mut cur = root.to_path_buf();
+                let mut ok = false;
+                for seg in [".aida", "reviews", SYNCED_SCOPE_LC_DIR] {
+                    cur.push(seg);
+                    match std::fs::symlink_metadata(&cur) {
+                        Ok(m) if m.file_type().is_dir() => continue,
+                        Err(e) if e.kind() == std::io::ErrorKind::NotFound => {
+                            ok = true;
+                            break;
+                        }
+                        _ => break,
+                    }
+                }
+                ok
             };
-            let ad = root.join(".aida");
-            let virt = self.active_scope.is_some()
-                && (noent(ad.clone())
-                    || (std::fs::symlink_metadata(&ad).is_ok_and(|m| m.file_type().is_dir())
-                        && noent(ad.join("reviews"))));
-            return if virt {
+            return if missing_virt {
                 (Vec::new(), None)
             } else {
                 fail("report path cannot be confined to the project")
             };
         };
-        if self.active_scope.is_none() {
-            let leaf_ok = self.line_comments_sarif_path.file_name().is_some_and(|n| {
-                statat(&dir, n, AtFlags::SYMLINK_NOFOLLOW)
-                    .is_ok_and(|st| FileType::from_raw_mode(st.st_mode) == FileType::RegularFile)
-            });
-            if !leaf_ok || dir.verify_confined().is_err() {
-                return fail("report path cannot be confined to the project");
+        if let Some(expected_id) = self.disk_report_identity {
+            let cur_id = stat_confined_disk_report_in(&dir, &self.line_comments_sarif_path);
+            if cur_id != Some(expected_id) {
+                return fail("report changed or cannot be confined to the project");
             }
         }
-        let local = rlc::load_line_comments(root, &self.line_comments_sarif_path);
-        if dir.verify_confined().is_err() {
-            return fail("report path cannot be confined to the project");
-        }
+        let local = rlc::load_line_comments_from_dir(&dir, &self.line_comments_sarif_path);
         if local.incomplete {
             let w = local.warning.as_deref();
             return fail(w.unwrap_or("local sidecar incomplete"));
@@ -3606,7 +3705,7 @@ impl WorkbenchState {
             let _ = tx.send(());
             let _ = rx.recv();
         }
-        let lc_all = self.project_line_comments().comments;
+        let lc_all = self.project_line_comments_with(false).comments;
         let outdated_line_comment_count = lc_all.iter().filter(|c| c.outdated).count();
         let chosen_lc: Vec<_> = lc_all
             .into_iter()
@@ -8623,6 +8722,89 @@ pub fn discount(price: u64, off: u64) -> u64 {
             let pfx = format!("reviews/{sc}/line-comments/");
             assert!(!bm.keys().any(|k| k.starts_with(&pfx)));
         }
+        // Fix round tests (comments[122]): (1) synced-pr-N namespace isolation, (2) hard-linked sidecar refused,
+        // (3) load-time confinement & identity carried into Sync, (4) PR preview keeps main's local preview.
+        let _ = fs::remove_dir_all(repo.join(".aida/reviews/synced-pr-1.sarif"));
+        wr(".aida/reviews/synced-pr-1.sarif", &mk_s(&base_r, &head_r));
+        wlc(
+            ".aida/reviews/synced-pr-1.sarif.line-comments.jsonl",
+            "dc1",
+            "DISK-COLLIDE",
+        );
+        let mut st_ns = load(Some("run.sarif".into()), &repo);
+        st_ns.hub_open_scope("pr-1").unwrap();
+        assert!(!bodies(&st_ns).iter().any(|b| b == "DISK-COLLIDE"));
+        st_ns.hub_sync("push", Some("pr-1")).unwrap();
+        let rb_ns = crate::review_hub::list_ref_blobs(&bare, DEFAULT_REVIEW_SYNC_REF).unwrap();
+        let cs_ns =
+            crate::review_hub::read_scope_line_comments_from_blobs(&bare, "pr-1", &rb_ns).comments;
+        assert!(!cs_ns.iter().any(|c| c.body == "DISK-COLLIDE"));
+        let _ = fs::remove_file(repo.join(".aida/reviews/synced-pr-1.sarif"));
+        #[cfg(unix)]
+        {
+            // (2) Hard-linked sidecar from outside repo is refused on the opened descriptor.
+            wr("hl.sarif", &mk_s(&base_r, &head_r));
+            fs::hard_link(
+                outside.join("run.sarif.line-comments.jsonl"),
+                repo.join("hl.sarif.line-comments.jsonl"),
+            )
+            .unwrap();
+            let mut st_hl = load(Some("hl.sarif".into()), &repo);
+            let rep_hl = st_hl.hub_sync("push", Some("pr-hl")).unwrap();
+            assert!(rep_hl
+                .line_comments_warning
+                .as_deref()
+                .is_some_and(|w| w.contains("hard links")));
+            let rb_hl = crate::review_hub::list_ref_blobs(&bare, DEFAULT_REVIEW_SYNC_REF).unwrap();
+            assert!(!rb_hl
+                .keys()
+                .any(|k| k.starts_with("reviews/pr-hl/line-comments/")));
+            let _ = fs::remove_file(repo.join("hl.sarif"));
+            // (3) Symlink loaded at open time, then replaced by a regular file before Sync, stays refused.
+            let mut st_swap = load(Some("escape.sarif".into()), &repo);
+            fs::remove_file(repo.join("escape.sarif")).unwrap();
+            wr("escape.sarif", &mk_s(&base_r, &head_r));
+            let rep_sw = st_swap.hub_sync("push", Some("pr-swap")).unwrap();
+            assert!(rep_sw
+                .line_comments_warning
+                .as_deref()
+                .is_some_and(|w| w.contains("line comments not synced")));
+            let rb_sw = crate::review_hub::list_ref_blobs(&bare, DEFAULT_REVIEW_SYNC_REF).unwrap();
+            assert!(!rb_sw
+                .keys()
+                .any(|k| k.starts_with("reviews/pr-swap/line-comments/")));
+            // Also: regular file loaded, then replaced with a new inode before Sync, is refused.
+            wr("idswap.sarif", &mk_s(&base_r, &head_r));
+            wlc("idswap.sarif.line-comments.jsonl", "is1", "ID-SWAP");
+            let mut st_id = load(Some("idswap.sarif".into()), &repo);
+            wr("idswap.sarif.new", &mk_s(&base_r, &head_r));
+            fs::rename(repo.join("idswap.sarif.new"), repo.join("idswap.sarif")).unwrap();
+            let rep_id = st_id.hub_sync("push", Some("pr-idswap")).unwrap();
+            assert!(rep_id
+                .line_comments_warning
+                .as_deref()
+                .is_some_and(|w| w.contains("line comments not synced")));
+            let rb_id = crate::review_hub::list_ref_blobs(&bare, DEFAULT_REVIEW_SYNC_REF).unwrap();
+            assert!(!rb_id
+                .keys()
+                .any(|k| k.starts_with("reviews/pr-idswap/line-comments/")));
+            let _ = fs::remove_file(repo.join("idswap.sarif"));
+        }
+        // (4) PR comment preview keeps main's local preview by default (large synced batch cannot drop local comment).
+        let big_body = "Z".repeat(70_000);
+        let big_line = serde_json::json!({"id":"big1","path":"src/a.rs","side":"new","line":2,"author":"B","timestamp":"2026-12-01T00:00:00Z","body":big_body,"head_sha":head_s}).to_string();
+        let mut big_m = BTreeMap::new();
+        big_m.insert(
+            "reviews/pr-sub/line-comments/20261201T000000Z-b-aaaaaaaa.jsonl".into(),
+            format!("{big_line}\n").into_bytes(),
+        );
+        crate::review_hub::commit_files_to_local_ref(&repo, DEFAULT_REVIEW_SYNC_REF, &big_m, "big")
+            .unwrap();
+        let mut st_pv = load(Some("run.sarif".into()), &repo);
+        st_pv.hub_open_scope("pr-sub").unwrap();
+        add(&st_pv, "LOCAL-KEPT").unwrap();
+        let pv_loc = st_pv.build_pr_comment_preview(&PrCommentPreviewRequest::default());
+        assert!(pv_loc.markdown.contains("LOCAL-KEPT") && !pv_loc.markdown.contains("ZZZZZZ"));
 
         // 5. Unresolvable parent falls back to active_sarif_path; zero-SARIF Home Base reads & saves.
         let miss = PathBuf::from("no-such-dir/run.sarif");

@@ -123,56 +123,61 @@ fn is_valid_comment(c: &LineComment) -> bool {
 /// - Returns readable comments plus `omitted` count and a human-readable warning.
 // trace:STORY-b6b1278890774ef993d2ebc327862470-924 | ai:antigravity
 pub(crate) fn load_line_comments(project_root: &Path, sarif_path: &Path) -> LineCommentsLoadResult {
+    let Ok(dir) = crate::review_prepare::open_confined_output_dir(project_root, sarif_path) else {
+        return LineCommentsLoadResult::default();
+    };
+    if dir.verify_confined().is_err() {
+        return LineCommentsLoadResult::default();
+    }
+    load_line_comments_from_dir(&dir, sarif_path)
+}
+
+// trace:STORY-b6b1278890774ef993d2ebc327862470-924 | ai:antigravity
+pub(crate) fn load_line_comments_from_dir(
+    dir: &crate::review_prepare::PinnedDir,
+    sarif_path: &Path,
+) -> LineCommentsLoadResult {
+    let err = |w: &str| LineCommentsLoadResult {
+        comments: Vec::new(),
+        omitted: 1,
+        warning: Some(w.into()),
+        incomplete: true,
+    };
     let Ok(names) = sidecar_names_for_sarif(sarif_path) else {
         return LineCommentsLoadResult::default();
     };
-    let open_res = {
-        use rustix::fs::{Mode, OFlags};
-        let Ok(dir) = crate::review_prepare::open_confined_output_dir(project_root, sarif_path)
-        else {
-            return LineCommentsLoadResult::default();
-        };
-        if dir.verify_confined().is_err() {
-            return LineCommentsLoadResult::default();
-        }
-        match rustix::fs::openat(
-            &dir,
-            &names.sidecar_name,
-            OFlags::RDONLY | OFlags::NOFOLLOW | OFlags::NONBLOCK | OFlags::CLOEXEC,
-            Mode::empty(),
-        ) {
-            Ok(fd) => Ok(std::fs::File::from(fd)),
-            Err(rustix::io::Errno::NOENT) => return LineCommentsLoadResult::default(),
-            Err(e) => Err(e.to_string()),
-        }
-    };
-
-    let file = match open_res {
-        Ok(f) => f,
-        Err(_) => {
-            return LineCommentsLoadResult {
-                comments: Vec::new(),
-                omitted: 1,
-                warning: Some("line comments file could not be read safely".into()),
-                incomplete: true,
+    if dir.verify_confined().is_err() {
+        return err("report directory confinement failed");
+    }
+    use rustix::fs::{Mode, OFlags};
+    let file = match rustix::fs::openat(
+        dir,
+        &names.sidecar_name,
+        OFlags::RDONLY | OFlags::NOFOLLOW | OFlags::NONBLOCK | OFlags::CLOEXEC,
+        Mode::empty(),
+    ) {
+        Ok(fd) => std::fs::File::from(fd),
+        Err(rustix::io::Errno::NOENT) => {
+            return if dir.verify_confined().is_ok() {
+                LineCommentsLoadResult::default()
+            } else {
+                err("report directory confinement failed")
             };
         }
+        Err(_) => return err("line comments file could not be read safely"),
     };
     let Ok(meta) = file.metadata() else {
-        return LineCommentsLoadResult {
-            comments: Vec::new(),
-            omitted: 1,
-            warning: Some("line comments file metadata unavailable".into()),
-            incomplete: true,
-        };
+        return err("line comments file metadata unavailable");
     };
     if !meta.file_type().is_file() {
-        return LineCommentsLoadResult {
-            comments: Vec::new(),
-            omitted: 1,
-            warning: Some("line comments sidecar is not a regular file".into()),
-            incomplete: true,
-        };
+        return err("line comments sidecar is not a regular file");
+    }
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::MetadataExt;
+        if meta.nlink() > 1 {
+            return err("line comments sidecar has multiple hard links and was refused");
+        }
     }
 
     let mut raw = Vec::new();
@@ -180,12 +185,10 @@ pub(crate) fn load_line_comments(project_root: &Path, sarif_path: &Path) -> Line
         .take(MAX_LINE_COMMENTS_BYTES.saturating_add(1))
         .read_to_end(&mut raw);
     if read_res.is_err() {
-        return LineCommentsLoadResult {
-            comments: Vec::new(),
-            omitted: 1,
-            warning: Some("failed reading line comments sidecar".into()),
-            incomplete: true,
-        };
+        return err("failed reading line comments sidecar");
+    }
+    if dir.verify_confined().is_err() {
+        return err("report directory confinement failed");
     }
     parse_line_comments_bytes(&raw)
 }
