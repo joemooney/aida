@@ -8,7 +8,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-15T02:22:46.795699218Z
-modified_at: 2026-12-09T17:07:03.100001141Z
+modified_at: 2026-12-09T17:17:22.362724168Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:47d32abe
@@ -17,9 +17,11 @@ tags:
 - deferred-comment:finding-hash:98510d39
 - deferred-comment:finding-hash:a6adf3bc
 - deferred-comment:finding-hash:adfb9528
+- deferred-comment:finding-hash:b9f99412
 - deferred-comment:finding-hash:d1867304
 - deferred-comment:finding-hash:ddcae4eb
 - deferred-comment:finding-hash:f136577c
+- deferred-comment:finding-hash:f51d1a09
 - track:integration
 comments:
 - id: 01a1e0f7-4535-7f41-8f51-c12556a30f70
@@ -216,6 +218,30 @@ comments:
   modified_at: 2026-12-09T17:07:03.100001141Z
   session_id: 01a25b6e-6fa0-7e91-8f14-760f19377ee2
   harness_version: 2.1.340 (Claude Code)
+- id: 01a25bcf-4e3a-76e0-8d1e-0bf6e889ed10
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:f51d1a09
+
+    from-review:PR-5595
+    Reviewed sha: e4a3bf2018106c4e87fb375301a856abb7d3f004
+
+    5. aida-cli-lib/src/worktree_lifecycle_gc.rs:927–934. The relative-layer heuristic rejects valid absolute-only legacy lowerdir=/base::/data on an unrelated OverlayFS mount: the first colon is followed by another colon, so every candidate is retained whenever the scan skips a holder. The kernel defines the doubled separator for absolute data-only layers. Supply a negative control for known unrelated absolute layers, or document this conservative retention explicitly and have the advisor accept it. For the same live same-UID EACCES input both pinned bases also retain, so this is a cleanup-availability follow-up. [Linux OverlayFS documentation](https://kernel.org/doc/html/latest/filesystems/overlayfs.html)
+  created_at: 2026-12-09T17:17:22.362685560Z
+  modified_at: 2026-12-09T17:17:22.362685560Z
+  session_id: 01a25bcbc1e3
+- id: 01a25bcf-4e3a-76e0-8d1e-0c09b961d23f
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:b9f99412
+
+    from-review:PR-5595
+    Reviewed sha: e4a3bf2018106c4e87fb375301a856abb7d3f004
+
+    6. aida-core/src/worktree_holders.rs:549–553 and aida-cli-lib/src/worktree_lifecycle_gc.rs:1044–1046, 1614–1630. A skipped process's comm is rendered verbatim in the human-readable GC reason. Interior newlines and terminal control bytes survive trim(), so a process can alter the displayed diagnostics. Escape control bytes before composing the reason and add a multiline-name fixture. This is the safe-rendering part of the prior report follow-up that remains present at this head.
+  created_at: 2026-12-09T17:17:22.362723204Z
+  modified_at: 2026-12-09T17:17:22.362723204Z
+  session_id: 01a25bcbc1e3
 history:
 - id: 01a1e0f7-4cc0-7ef1-9d9c-3ab4b2086612
   author: joe
