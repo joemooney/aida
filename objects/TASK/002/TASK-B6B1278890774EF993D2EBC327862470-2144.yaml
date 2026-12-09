@@ -21,7 +21,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T14:42:57.380689577Z
-modified_at: 2026-12-09T01:14:40.813438899Z
+modified_at: 2026-12-09T01:25:54.248863644Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:03ae450d
@@ -781,6 +781,13 @@ comments:
     F5 (local Git grafts) stays deferred: main accepts such an end with no proof at all.
   created_at: 2026-12-09T01:14:40.813438899Z
   modified_at: 2026-12-09T01:14:40.813438899Z
+  session_id: 01a25852-0f98-7660-bce6-030c40afdc93
+  harness_version: 2.1.340 (Claude Code)
+- id: 01a25868-367e-7663-a903-bba0301e1e4f
+  author: joe
+  content: 'ADVISOR SIGNOFF 2026-12-08 18:30 MST: brief-TASK-4350-s3c.md, sha256 58e15ef45a77c128036fdc4786ec33d6435ef25513e7193a2b36d4acfc9c9177, is signed as written: at most 360 changed lines, base integration, Refs, one independent review. Confirmed: if the watch journal is lost for good, every pass names that while the red is active, and the red is then closed by its own single end. I read the brief; I ran nothing.'
+  created_at: 2026-12-09T01:25:54.248863644Z
+  modified_at: 2026-12-09T01:25:54.248863644Z
   session_id: 01a25852-0f98-7660-bce6-030c40afdc93
   harness_version: 2.1.340 (Claude Code)
 history:
