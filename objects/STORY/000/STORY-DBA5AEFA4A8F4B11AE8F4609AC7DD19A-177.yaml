@@ -1,0 +1,33 @@
+id: 01a2582b-ed83-7b00-b8b3-8d5654951e62
+spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-177
+title: 'Review PR-5532: [AI:codex] fix(landing): a landing refuses if the environment selects another repository (Refs TASK-4367)'
+description: |
+  Auto-filed by `aida session end` (backup trigger) (session `01a257d1`) for branch `bug-2841-s5a-other-repository`.
+
+  - PR: <https://github.com/joemooney/aida/pull/5532>
+  - Branch: `bug-2841-s5a-other-repository` → `integration`
+
+  ## Slice of (Refs only — not completed by this PR)
+
+  Commit subjects carry `(Refs SPEC-ID)`: this PR is one slice of a spec that a later PR completes. Review this slice against that spec's acceptance criteria.
+
+  - TASK-4367
+
+  ## Acceptance
+
+  - Generate a structured review prompt with `aida review prompt --pr 5532` and verify each spec's acceptance criteria.
+  - Approve and merge, or request changes by spec id.
+  - Mark this story `completed` once the PR is merged.
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-09T00:20:03.587986596Z
+modified_at: 2026-12-09T00:20:03.587986596Z
+req_type: Story
+filed_at:
+  code_sha: 1b07c15ba9c5da45e3ceb8609ea5d86e7868c07d
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: 1b07c15ba9
