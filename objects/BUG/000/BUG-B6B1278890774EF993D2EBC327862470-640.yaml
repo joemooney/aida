@@ -15,7 +15,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-09T19:27:36.869128617Z
-modified_at: 2026-12-09T23:08:31.623829722Z
+modified_at: 2026-12-09T23:13:02.144782158Z
 req_type: Bug
 tags:
 - containment
@@ -451,6 +451,13 @@ comments:
   created_at: 2026-12-09T23:08:31.426976080Z
   modified_at: 2026-12-09T23:08:31.426976080Z
   session_id: 01a25caa-08c6-7d82-a49c-072bd563546a
+  harness_version: 2.1.341 (Claude Code)
+- id: 01a25d14-ec28-79e0-9cea-33df2c6623b8
+  author: joe
+  content: 'Advisor ruling: brief-BUG-2911-r3.md 99154cfc80fa is binding NOW for the FINAL narrow round r3 on #5610 (ADVISOR RULING 2026-12-09 16:14): SAME branch bug-2911-deny-hook-edits, Claude opus, one commit, round +90, PR <=520. (F2) root/directory operands never become denies + src/ writable fixture; (F1) canonical spelling first, alias rules only when representable; (F4) per-mutant must-fails + FIFO test under a watchdog; refresh PR body. This SUPERSEDES the slice-2 ruling (brief-BUG-2911-s2.md 210bbbf720f9) for this lane: slice 2 is a LATER lane after #5610 lands or closes.'
+  created_at: 2026-12-09T23:13:01.992397777Z
+  modified_at: 2026-12-09T23:13:01.992397777Z
+  session_id: 01a25c81-23e3-72e3-9246-0b2ceb96c0f7
   harness_version: 2.1.341 (Claude Code)
 history:
 - id: 01a25c46-de07-73a3-a7bf-4e89a01e15a7
