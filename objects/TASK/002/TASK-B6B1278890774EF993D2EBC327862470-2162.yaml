@@ -16,10 +16,15 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-08T20:19:30.675524133Z
-modified_at: 2026-12-09T08:15:29.037493630Z
+modified_at: 2026-12-09T08:23:44.625923981Z
 req_type: Task
 tags:
+- deferred-comment:finding-hash:03db8c8b
+- deferred-comment:finding-hash:4792ee75
 - deferred-comment:finding-hash:6153b6f4
+- deferred-comment:finding-hash:917f9785
+- deferred-comment:finding-hash:9807be5f
+- deferred-comment:finding-hash:b1d3d46a
 - deferred-comment:finding-hash:d0f40107
 relationships:
 - rel_type: Child
@@ -129,6 +134,71 @@ comments:
   created_at: 2026-12-09T00:58:19.305153833Z
   modified_at: 2026-12-09T00:58:19.305153833Z
   session_id: 01a2580e-23c9-7683-a470-0fbb61544c5c
+  harness_version: 2.1.340 (Claude Code)
+- id: 01a259e6-bef6-7400-b14b-74196ab27517
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:03db8c8b
+
+    from-review:TASK-4366
+    Reviewed sha: 1414844093f0a1fddfeb1fb77bd11b958bcbad89
+
+    TASK-b6b1278890774ef993d2ebc327862470-2161.AC2: Link the existing build-only, provisional warning/promotion and rollback recovery assertions to AC2. The diff exercises the new read seam through that fixture but adds no criterion-linked test for these controls.
+  created_at: 2026-12-09T08:23:44.118012977Z
+  modified_at: 2026-12-09T08:23:44.118012977Z
+  session_id: 01a259e2507a
+  harness_version: 2.1.340 (Claude Code)
+- id: 01a259e6-bf74-7892-b997-67eebc011a90
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:4792ee75
+
+    from-review:TASK-4366
+    Reviewed sha: 1414844093f0a1fddfeb1fb77bd11b958bcbad89
+
+    TASK-b6b1278890774ef993d2ebc327862470-2161.AC3: Link the existing no-file, malformed TOML and no-local-default fixtures to AC3. The diff adds no direct criterion-linked assertion for these controls at the first promotion-policy read.
+  created_at: 2026-12-09T08:23:44.244712811Z
+  modified_at: 2026-12-09T08:23:44.244712811Z
+  session_id: 01a259e2507a
+  harness_version: 2.1.340 (Claude Code)
+- id: 01a259e6-bff3-7f02-b84b-38b1148c611f
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:917f9785
+
+    from-review:TASK-4366
+    Reviewed sha: 1414844093f0a1fddfeb1fb77bd11b958bcbad89
+
+    TASK-b6b1278890774ef993d2ebc327862470-2161.ac8c5d4f: Link the existing broken-higher-ref and proven-absent-higher-ref fixtures to AC4. The diff adds no direct promotion-entry test for branch ranking; current evidence is the final-merge fixture plus the shared loader.
+  created_at: 2026-12-09T08:23:44.371565555Z
+  modified_at: 2026-12-09T08:23:44.371565555Z
+  session_id: 01a259e2507a
+  harness_version: 2.1.340 (Claude Code)
+- id: 01a259e6-c072-7583-b167-0edd64682c27
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:9807be5f
+
+    from-review:TASK-4366
+    Reviewed sha: 1414844093f0a1fddfeb1fb77bd11b958bcbad89
+
+    TASK-b6b1278890774ef993d2ebc327862470-2162.AC2: Link the existing unreadable-config and private opt-out tests to AC2. Add a valid-but-non-boolean confirm_bypass case to pin the documentation's distinction from invalid TOML. The bypass implementation is identical at trusted main e4ed3b052af13 and at the reviewed head.
+  created_at: 2026-12-09T08:23:44.498277832Z
+  modified_at: 2026-12-09T08:23:44.498277832Z
+  session_id: 01a259e2507a
+  harness_version: 2.1.340 (Claude Code)
+- id: 01a259e6-c0f1-7110-b341-760e69c8b948
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:b1d3d46a
+
+    from-review:TASK-4366
+    Reviewed sha: 1414844093f0a1fddfeb1fb77bd11b958bcbad89
+
+    TASK-b6b1278890774ef993d2ebc327862470-2162.AC3: Link the existing absent-config and no-setting controls to AC3. The new test covers the unresolved SHA and the existing posture tests cover refusal for an absent file or key. Pin the general no-setting diagnostic in those controls as well.
+  created_at: 2026-12-09T08:23:44.625920661Z
+  modified_at: 2026-12-09T08:23:44.625920661Z
+  session_id: 01a259e2507a
   harness_version: 2.1.340 (Claude Code)
 history:
 - id: 01a25750-b37a-7ef0-94ce-ffed70815e3e
