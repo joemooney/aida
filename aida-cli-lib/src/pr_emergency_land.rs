@@ -6,9 +6,9 @@ use crate::gate::{
     ledger::{self, ChangeForge, ChangeKey},
     merge_hold_core::{parse_hold_marker, MARKER_MISSING_REASON},
     review_verdict::{
-        checked_legacy_verdict, disposition_verdict, list_verdict_directory,
-        open_verdict_directory, parse_recorded_verdict, read_verdict_body, same_reviewed_sha,
-        verdict_archive_dir, verdict_path, SHA_KEYS,
+        disposition_verdict, is_marked_unverifiable, list_verdict_directory,
+        open_verdict_directory, read_verdict_body, read_verdict_entry, same_reviewed_sha,
+        verdict_archive_dir, verdict_path, JsonObj, SHA_KEYS,
     },
 };
 use crate::merge_hold::{HOLD_CLEARED_LABEL, HOLD_LABEL, HOLD_RECORDED_LABEL};
@@ -267,6 +267,40 @@ fn check_hold_marker(path: &Path, pr: u64, events: &[ledger::event::GateEvent]) 
     Ok(!stale && parse_hold_marker(Ok(body), pr).is_some())
 }
 
+// trace:TASK-4274 | ai:codex
+fn verdict_head_match(obj: &JsonObj, head: &str) -> Result<Option<bool>> {
+    let mut longest = "";
+    let mut matches_head = None;
+    for value in SHA_KEYS.iter().filter_map(|key| obj.get(*key)) {
+        if value.is_null() {
+            continue;
+        }
+        let sha = value
+            .as_str()
+            .context("verdict commit aliases contradict")?
+            .trim();
+        if sha.is_empty() {
+            continue;
+        }
+        ensure!(
+            sha.len() <= 64
+                && same_reviewed_sha(sha, if longest.is_empty() { sha } else { longest }),
+            "verdict commit aliases contradict or contain an invalid commit prefix"
+        );
+        if sha.len() > longest.len() {
+            longest = sha;
+        }
+        matches_head = Some(matches_head.unwrap_or(false) || same_reviewed_sha(sha, head));
+    }
+    Ok(matches_head)
+}
+
+fn has_verdict(obj: &JsonObj) -> bool {
+    obj.get("verdict")
+        .and_then(Value::as_str)
+        .is_some_and(|word| !word.trim().is_empty())
+}
+
 fn verdict_files_refuse(
     root: &Path,
     key: &str,
@@ -274,22 +308,41 @@ fn verdict_files_refuse(
     archive_limits: (usize, usize),
 ) -> Result<bool> {
     let path = verdict_path(root, key);
-    let current = checked_legacy_verdict(root, key).with_context(|| path.display().to_string());
+    let current_refuses = match read_verdict_body(&path) {
+        Ok(body) => {
+            let obj: JsonObj =
+                serde_json::from_str(&body).with_context(|| path.display().to_string())?;
+            ensure!(has_verdict(&obj), "invalid verdict {}", path.display());
+            let head_match =
+                verdict_head_match(&obj, head).with_context(|| path.display().to_string())?;
+            !disposition_verdict(&obj).approves()
+                && (is_marked_unverifiable(&obj) || head_match.unwrap_or(true))
+        }
+        Err(error)
+            if error.kind() == std::io::ErrorKind::NotFound
+                && matches!(std::fs::symlink_metadata(&path), Err(e) if e.kind() == std::io::ErrorKind::NotFound) =>
+        {
+            false
+        }
+        Err(error) => return Err(error).with_context(|| path.display().to_string()),
+    };
     let archive = verdict_archive_dir(&path).context("invalid verdict archive path")?;
-    let archived = archived_verdicts_refuse(&archive, head, archive_limits)
-        .with_context(|| archive.display().to_string());
-    Ok(current?.is_some_and(|v| {
-        !v.kind.approves()
-            && v.reviewed_sha
-                .as_ref()
-                .is_none_or(|sha| same_reviewed_sha(sha, head))
-    }) | archived?)
+    let archived = archived_verdicts_refuse(
+        &archive,
+        head,
+        archive_limits,
+        #[cfg(test)]
+        || {},
+    )
+    .with_context(|| archive.display().to_string())?;
+    Ok(current_refuses || archived)
 }
 
 fn archived_verdicts_refuse(
     dir: &Path,
     head: &str,
     (entries, bytes): (usize, usize),
+    #[cfg(test)] after_listing: impl FnOnce(),
 ) -> Result<bool> {
     use std::os::unix::fs::MetadataExt;
     let anchor = match open_verdict_directory(dir) {
@@ -297,9 +350,12 @@ fn archived_verdicts_refuse(
         Err(error) if error.kind() == std::io::ErrorKind::NotFound => return Ok(false),
         Err(error) => return Err(error.into()),
     };
+    let names = list_verdict_directory(&anchor, entries)?;
+    #[cfg(test)]
+    after_listing();
     let mut refused = false;
     let mut total = 0;
-    for name in list_verdict_directory(&anchor, entries)? {
+    for name in names {
         let path = Path::new(&name);
         if path.extension().is_none_or(|ext| ext != "json") {
             continue;
@@ -308,29 +364,23 @@ fn archived_verdicts_refuse(
             .file_stem()
             .and_then(|stem| stem.to_str())
             .is_some_and(|sha| same_reviewed_sha(sha, head));
-        let body = read_verdict_body(dir.join(path)).ok();
-        total += body.as_ref().map_or(0, String::len);
+        let invalid = || format!("invalid entry {name:?}");
+        let body = read_verdict_entry(&anchor, &name).with_context(invalid)?;
+        total += body.len();
         ensure!(total <= bytes, "verdict archive exceeds byte limit");
-        let verdict = body.as_deref().and_then(parse_recorded_verdict);
-        let content_matches = verdict
-            .as_ref()
-            .and_then(|v| v.reviewed_sha.as_deref())
-            .is_some_and(|sha| same_reviewed_sha(sha, head));
-        let malformed_match = verdict.is_none()
-            && body.is_some_and(|body| {
-                let value: Value = serde_json::from_str(&body).unwrap_or_default();
-                let sha = |key: &&str| value[key].as_str().filter(|sha| !sha.trim().is_empty());
-                value["unverifiable"] != true
-                    && SHA_KEYS
-                        .iter()
-                        .find_map(sha)
-                        .is_some_and(|sha| same_reviewed_sha(sha, head))
-            });
+        let obj: JsonObj = match serde_json::from_str(&body) {
+            Ok(obj) => obj,
+            Err(_) if !name_matches => continue,
+            Err(error) => return Err(error).with_context(invalid),
+        };
+        let content_matches = verdict_head_match(&obj, head).with_context(invalid)? == Some(true)
+            && !is_marked_unverifiable(&obj);
         ensure!(
-            name_matches == content_matches && !malformed_match,
-            "invalid entry {name:?}"
+            name_matches == content_matches && (!content_matches || has_verdict(&obj)),
+            "{}",
+            invalid()
         );
-        refused |= name_matches && verdict.is_some_and(|v| !v.kind.approves());
+        refused |= name_matches && !disposition_verdict(&obj).approves();
     }
     let original = anchor.metadata()?;
     let current = open_verdict_directory(dir)?.metadata()?;
@@ -458,6 +508,7 @@ impl Admission<'_> {
         forge: &mut impl Forge,
         scope: &str,
         pr: &Value,
+        initial: bool,
     ) -> Result<(), EvidenceError> {
         let deadline = Instant::now() + self.limit;
         let (root, change) = (self.root.to_owned(), self.change);
@@ -472,7 +523,16 @@ impl Admission<'_> {
             }
             Ok(local_restriction(&root, change, &head, archive_limits))
         };
-        let local = wait_for_evidence(deadline, || forge.interrupted(), read)?;
+        // trace:TASK-4274 | ai:codex
+        let local =
+            wait_for_evidence(deadline, || forge.interrupted(), read).map_err(
+                |error| match error {
+                    EvidenceError::Unreadable(error) if initial => {
+                        EvidenceError::LocalHold(error.context("hold read failed"))
+                    }
+                    other => other,
+                },
+            )?;
         let local = local.map_err(|error| EvidenceError::LocalHold(anyhow::anyhow!(
             "hold read failed: {error:#}. Follow any repair command shown. Otherwise, restore the file or have the hold placed again before the file is replaced."
         )));
@@ -512,7 +572,7 @@ impl Admission<'_> {
         mut reason_output: impl Write,
         confirm: impl FnOnce(Option<&str>) -> Result<String>,
     ) -> Result<()> {
-        match self.read_evidence(forge, scope, pr) {
+        match self.read_evidence(forge, scope, pr, true) {
             Err(
                 EvidenceError::InvalidPin(error)
                 | EvidenceError::Interrupted(error)
@@ -682,7 +742,7 @@ fn land<F: Forge>(
             guard.forge.lift(endpoint)?;
         }
         admission
-            .read_evidence(guard.forge, endpoint, pr)
+            .read_evidence(guard.forge, endpoint, pr, false)
             .map_err(|error| match error {
                 EvidenceError::Unreadable(error) => {
                     admission.reason.get_or_insert_with(|| format!("{error:#}"));
@@ -2029,6 +2089,107 @@ mod tests {
     }
 
     #[test]
+    fn task_4274_s6_local_timeout_is_hard() {
+        let dir = tempfile::tempdir().unwrap();
+        for dry_run in [false, true] {
+            let mut forge = Fake {
+                enabled: true,
+                ..Fake::default()
+            };
+            let mut admission = Admission::new(dir.path(), ChangeKey::pr(7), false);
+            let limit = Duration::from_millis(50);
+            admission.limit = limit;
+            admission.before_local = Some(Box::new(move || std::thread::sleep(limit * 2)));
+            let error = admission
+                .admit(
+                    &mut forge,
+                    "policy",
+                    &pr(),
+                    dry_run,
+                    std::io::sink(),
+                    |_| panic!("local timeout prompted"),
+                )
+                .unwrap_err();
+            assert!(format!("{error:#}")
+                .contains("hold read failed: emergency evidence read budget exhausted"));
+            assert!(forge.enabled && forge.calls.is_empty());
+        }
+    }
+
+    #[test]
+    fn task_4274_s6_archive_reads_listed_directory() {
+        let root = tempfile::tempdir().unwrap();
+        let dir = verdict_path(root.path(), "PR-7").with_extension("");
+        let wrong = "bbbbbbb";
+        let name = format!("{wrong}.json");
+        let body = |sha| json!({"verdict":"request-changes","reviewed_sha":sha}).to_string();
+        write_evidence(&dir.join(&name), &body(REVIEWED_HEAD));
+        let error = archived_verdicts_refuse(&dir, REVIEWED_HEAD, ARCHIVE_LIMITS, || {
+            std::fs::rename(&dir, dir.with_extension("old")).unwrap();
+            write_evidence(&dir.join(&name), &body(wrong));
+        })
+        .unwrap_err();
+        assert!(
+            error
+                .to_string()
+                .contains(&format!("invalid entry {name:?}")),
+            "{error:#}"
+        );
+    }
+
+    #[test]
+    fn task_4274_s6_archive_refuses_symlink() {
+        let root = tempfile::tempdir().unwrap();
+        let dir = verdict_path(root.path(), "PR-7").with_extension("");
+        let target = root.path().join("target.json");
+        let name = "bbbbbbb.json";
+        write_evidence(
+            &target,
+            r#"{"verdict":"approved","reviewed_sha":"bbbbbbb"}"#,
+        );
+        std::fs::create_dir_all(&dir).unwrap();
+        std::os::unix::fs::symlink(&target, dir.join(name)).unwrap();
+        let error =
+            archived_verdicts_refuse(&dir, REVIEWED_HEAD, ARCHIVE_LIMITS, || {}).unwrap_err();
+        assert!(
+            error
+                .to_string()
+                .contains(&format!("invalid entry {name:?}")),
+            "{error:#}"
+        );
+    }
+
+    #[test]
+    fn task_4274_s6_verdict_sha_aliases() {
+        let root = tempfile::tempdir().unwrap();
+        let path = verdict_path(root.path(), "PR-7");
+        let read = || verdict_files_refuse(root.path(), "PR-7", REVIEWED_HEAD, ARCHIVE_LIMITS);
+        for (first, second) in [("invalid", ""), ("bbbbbbb", REVIEWED_HEAD)] {
+            let body = json!({"verdict":"request-changes","reviewed_sha":first,"head_sha":second});
+            write_evidence(&path, &body.to_string());
+            let error = read().unwrap_err();
+            assert!(format!("{error:#}").contains("contradict"));
+        }
+        let short = &REVIEWED_HEAD[..7];
+        let conflicting = format!("{short}bbbbbbb");
+        let body = |first, second, third| {
+            json!({"verdict":"request-changes","reviewed_sha":first,"head_sha":second,"head":third})
+                .to_string()
+        };
+        write_evidence(&path, &body(short, REVIEWED_HEAD, " "));
+        assert!(read().unwrap());
+        write_evidence(&path, &body("bbbbbbb", "BBBBBBBB", ""));
+        assert!(!read().unwrap());
+        let archive = path.with_extension("");
+        write_evidence(
+            &archive.join("bbbbbbb.json"),
+            &body(short, &conflicting, REVIEWED_HEAD),
+        );
+        let error = read().unwrap_err();
+        assert!(format!("{error:#}").contains("invalid entry"));
+    }
+
+    #[test]
     fn pr_emergency_land_verdict_sources() {
         let head = REVIEWED_HEAD;
         let short = &head[..12];
@@ -2234,7 +2395,7 @@ mod tests {
         let mut forge = Fake::default();
         let mut admission = Admission::new(root, ChangeKey::pr(7), false);
         assert!(matches!(
-            admission.read_evidence(&mut forge, "policy", &pr()),
+            admission.read_evidence(&mut forge, "policy", &pr(), true),
             Err(EvidenceError::LocalHold(_))
         ));
         let error = admission
