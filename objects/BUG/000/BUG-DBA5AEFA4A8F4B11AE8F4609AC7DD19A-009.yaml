@@ -34,15 +34,20 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T20:26:14.779276Z
-modified_at: 2026-12-09T17:24:10.446435210Z
+modified_at: 2026-12-09T17:55:33.253028029Z
 req_type: Bug
 tags:
+- deferred-comment:finding-hash:022ddf9e
+- deferred-comment:finding-hash:3535cecd
 - deferred-comment:finding-hash:51257320
 - deferred-comment:finding-hash:64cb69ef
 - deferred-comment:finding-hash:76d8f475
+- deferred-comment:finding-hash:7ae2c4cf
 - deferred-comment:finding-hash:9859fc05
 - deferred-comment:finding-hash:998807fe
+- deferred-comment:finding-hash:af3cfb2f
 - deferred-comment:finding-hash:b38e39ff
+- deferred-comment:finding-hash:b6cf1861
 comments:
 - id: 01a24d13-4556-72a1-ace0-e6d26c3941bc
   author: dirtlab
@@ -1430,6 +1435,66 @@ comments:
   modified_at: 2026-12-09T17:24:10.446435210Z
   session_id: 01a25bc29be0
   harness_version: codex-cli 0.167.0
+- id: 01a25bf2-3ecf-73d1-ad8a-8522407d59bd
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:3535cecd
+
+    from-review:PR-5600
+    Reviewed sha: ed63800aad4f5de62022b3982eb978651747ddcc
+
+    Supply round-three must-fail evidence for the moving-origin fixture. The brief requires ‘drop the three-mismatch bound -> the test fails’. The existing implementer report says the unmodified moving fixture passed and that the temporary mutation checks were not run. At aida-cli-lib/src/coordination.rs:4934–4945 and :4956–4969, the repeated move and 20-second timeout exercise the bound by inspection. Demonstrate that the test itself fails with the check at :1418 removed, then restore the source.
+  created_at: 2026-12-09T17:55:32.175711442Z
+  modified_at: 2026-12-09T17:55:32.175711442Z
+  session_id: 01a25beeeb53
+- id: 01a25bf2-3fe7-7d31-86b4-226b037773dc
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:022ddf9e
+
+    from-review:PR-5600
+    Reviewed sha: ed63800aad4f5de62022b3982eb978651747ddcc
+
+    Resolve holder identities at the fetched tip even when unrelated local objects differ. The slice says an acquisition finding its exact lease and claim IDs on origin ‘treats it as its own, keeps its rollback receipt and prints the one line.’ After a successful rollback, a pending valid edit to an unrelated spec can be committed and rebased while the exact sole claim is stable on origin. aida-cli-lib/src/coordination.rs:680–686 then returns an empty pinned holder set because the objects tree differs. At :1404–1411 and :1428–1432 this falls through to refusal without a receipt even though the identity was unchanged. Pinned main 5f6fbdae3df8382d3af1efb91f23e7078f38aaa1 also refused the accepted claim. This remains on BUG-2868 from round two.
+  created_at: 2026-12-09T17:55:32.455237835Z
+  modified_at: 2026-12-09T17:55:32.455237835Z
+  session_id: 01a25beeeb53
+- id: 01a25bf2-413d-79e1-a484-02b99a82528e
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:7ae2c4cf
+
+    from-review:PR-5600
+    Reviewed sha: ed63800aad4f5de62022b3982eb978651747ddcc
+
+    Use the same authoritative remote for the fetched ownership snapshot and the freshness check. The slice requires ‘ONE fetched origin tip’ and retries ‘if the tip moves’. With push hubs excluding origin, the fetch at aida-cli-lib/src/coordination.rs:591–596 is routed to the first hub by aida-core/src/git_ops.rs:1757–1773 and :2165. The advertisement at coordination.rs:1405–1408 queries origin directly. If both stable remotes have the exact claim and origin has an extra unrelated commit, the comparison reports three moves and refuses without a receipt. Pinned main 5f6fbdae3df8382d3af1efb91f23e7078f38aaa1 also refused to recover the accepted claim. This remains on BUG-2868 from round two.
+  created_at: 2026-12-09T17:55:32.797066421Z
+  modified_at: 2026-12-09T17:55:32.797066421Z
+  session_id: 01a25beeeb53
+- id: 01a25bf2-4233-7c30-b061-274904b01629
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:af3cfb2f
+
+    from-review:PR-5600
+    Reviewed sha: ed63800aad4f5de62022b3982eb978651747ddcc
+
+    Batch the pinned claim reads under the writer lock. aida-cli-lib/src/coordination.rs:688–698 and :2081–2088 spawn up to two Git processes per claim per freshness check. The shared store currently lists 2,119 lease entries, so there can be roughly 4,200 subprocesses per check with a registry of that many claim files. Pinned main read each file from the worktree and did not have this recovery scan. Reuse the modes and OIDs from one tree listing and batch-read the blobs. This remains on BUG-2868 from round two.
+  created_at: 2026-12-09T17:55:33.043277455Z
+  modified_at: 2026-12-09T17:55:33.043277455Z
+  session_id: 01a25beeeb53
+- id: 01a25bf2-4305-73b2-baee-1bdfd8045faf
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:b6cf1861
+
+    from-review:PR-5600
+    Reviewed sha: ed63800aad4f5de62022b3982eb978651747ddcc
+
+    Reconcile an accepted push reported as rejected when the retry loop cannot advance. If the final push was accepted remotely but reported rejected, or if rollback first refuses because a peer left pending changes, the recovery at aida-cli-lib/src/coordination.rs:1377–1415 is unreachable after the rejection at :1573–1579. Both cases can leave the exact origin claim without a returned receipt. Pinned main had the same limitation. The signed scope explicitly deferred this to BUG-2868.
+  created_at: 2026-12-09T17:55:33.253023427Z
+  modified_at: 2026-12-09T17:55:33.253023427Z
+  session_id: 01a25beeeb53
 history:
 - id: 01a24d0e-7308-7972-b8a0-266673848376
   author: joe
