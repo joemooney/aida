@@ -19,12 +19,12 @@ description: |
   - A new test that calls `store_for` or `fresh_store` without the lock fails with a clear message.
   - The command above passes five times in a row.
   - No production code changes.
-status: Done
+status: Completed
 priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-08T21:38:12.281573592Z
-modified_at: 2026-12-08T23:34:23.554864988Z
+modified_at: 2026-12-09T00:17:49.913968189Z
 req_type: Bug
 tags:
 - flaky
@@ -121,6 +121,22 @@ history:
   timestamp: 2026-12-08T23:32:52.400863336Z
   session_id: 01a257c43d59
   changes: []
+- id: 01a25829-e323-7640-a35d-4ba36aaaa67a
+  author: aida-auto-bump
+  timestamp: 2026-12-09T00:17:49.859486447Z
+  session_id: 01a2581f-c207-78b0-bfd6-01e50be1c3d5
+  harness_version: 2.1.340 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: Done
+    new_value: Completed
+processing_record:
+- id: 01a25829-e359-76e3-a84a-6502b061ecdd
+  timestamp: 2026-12-09T00:17:49.913962387Z
+  agent: aida
+  commit_sha: 6e1f1c0faf5fd464b3154378ae4a00c184fdd95d
+  summary: 'PASS — BUG-2905, completing scope. The PR title and sole commit subject both carry (BUG-2905). The spec is Done and all four worksheet criteria are verified. BUG-b6b1278890774ef993d2ebc327862470-636.ac91c861 Every test reaching BindingStore::for_target holds the environment lock for its whole duration — verified by the landed-source call walk. Direct store_for and fresh_store callers guard all binding-store operations through their last use, using either a first-statement lock or the existing AmbientGuard after fixture creation. Both successful apply_bound_mode tests start their shared helper by acquiring the lock. The malformed, unreadable, and invalid-policy paths return before constructing a BindingStore. BUG-b6b1278890774ef993d2ebc327862470-636.ace7667c A new test that calls store_for or fresh_store without the lock fails with a clear message — verified by the new store_for assertion at line 93, the fresh_store delegation, and the implementer’s missing-lock mutation of reconcile_sets_reads_back_and_reports_before_and_after. It exited 101 with the diagnostic naming env_lock and AmbientGuard. The current-thread ownership check rules out a sibling test satisfying the assertion. BUG-b6b1278890774ef993d2ebc327862470-636.ac6933c2 The command above passes five times in a row — verified by five consecutive post-restore runs of cargo test --profile agent -p aida-cli-lib --lib -- task_4350 story_2897 report_ in the BUG-2905 self-review, each with 194 passed and zero failed. The reported self-review patch digest matches git diff --abbrev=10 from the merge base to the reviewed PR head. These runs are implementer evidence for the PR patch. BUG-b6b1278890774ef993d2ebc327862470-636.ac0fb36d No production code changes — verified by both the merge-base and landed diffs. The landed diff adds 18 lines in aida-cli-lib/src/tests/story_2897_land_mode_tests.rs, which is included under cfg(test). BUG-2905 (bug protocol) — the PR touches at least one test file: met. Inspected the entire diff as landed on protected main 1b07c15ba9c5da45e3ceb8609ea5d86e7868c07d. The PR head is three commits behind and the landed patch is byte-for-byte identical to the merge-base patch. The intervening landing-policy change disables Git replacement objects and leaves the reviewed callers and refusal paths intact for these fixtures. No findings depend on code changed by the base. No actionable defects found. CI pending at review time. FAST source gates and merge-hold-gate passed, FAST compilation was in progress, and the FULL shards were queued at the reviewed head. Review used source and existing evidence. No local builds or tests were run.'
+  review_verdict: approved
 filed_at:
   code_sha: e05b695f12985480579d438fa44eac2173884258
   branch: integration
@@ -130,3 +146,7 @@ filed_at:
   vendor: claude
   session: 01a25786-5627-7cb0-ad9d-58f5c95f4d48
   harness_version: 2.1.339 (Claude Code)
+implementation_info:
+  implemented: false
+  completed_at: 2026-12-09T00:17:49.859476945Z
+  completion_sha: 6e1f1c0faf5fd464b3154378ae4a00c184fdd95d
