@@ -12,12 +12,12 @@ description: |
   - If origin accepted the commit, the mirrors are pushed exactly as today.
   - A clone without a remote named origin behaves exactly as today.
   - A test with a reachable mirror and an unreachable origin, and one with an origin that rejects the push, fail on main and pass with the fix.
-status: Done
+status: NeedsAttention
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T04:47:12.378557077Z
-modified_at: 2026-12-09T01:07:58.313434364Z
+modified_at: 2026-12-09T01:08:22.375377334Z
 req_type: Bug
 tags:
 - bridge
@@ -486,6 +486,12 @@ comments:
   created_at: 2026-12-09T01:07:58.313430217Z
   modified_at: 2026-12-09T01:07:58.313430217Z
   session_id: 01a25854ac91
+- id: 01a25858-29ee-7ae0-9536-671cac29a36b
+  author: aida-orchestrator
+  content: 'Shelved by leases::shelve_spec_on_failure during reviewer: verdict:request-changes'
+  created_at: 2026-12-09T01:08:22.638633665Z
+  modified_at: 2026-12-09T01:08:22.638633665Z
+  session_id: 01a25854ac91
 history:
 - id: 01a24ed8-f36b-72a0-ad7e-a9430075b54f
   author: joe
@@ -596,9 +602,34 @@ history:
   timestamp: 2026-12-09T01:00:56.353980736Z
   session_id: 01a258312bc4
   changes: []
+- id: 01a25858-29ee-7ae0-9536-6702eae583d0
+  author: aida-orchestrator
+  timestamp: 2026-12-09T01:08:22.638628633Z
+  session_id: 01a25854ac91
+  changes:
+  - field_name: status
+    old_value: Done
+    new_value: NeedsAttention
 filed_at:
   code_sha: 29535c050608e6c9d7f25d43d81c06c32f976bfe
   branch: main
   dirty: false
   aida_version: 0.17.0
   aida_build_sha: d59399faf9
+failure_reason:
+  phase: reviewer
+  phase_index: 3
+  kind: verdict:request-changes
+  detail: |-
+    Round 1, request changes. Partial acceptance. Reviewed the complete landed diff on protected main 2a36c25408abe6c643996d561e9c5cc0d6c9d59f, landing tree 414d23c1afaf06bf3b263d7f127672b46945f56b, and attested original head f82f12f8c5f3ca9bcf8b7ca2f3b1d0a5ec883a7d. The original head is three commits behind the protected base. Those commits did not change the alias, retry, or publication paths used by these findings. The merge-base diff attributes the changed recovery logic and added tests to this PR. Both the title and the sole commit subject claim completion. AIDA reports BUG-2876 as Done. BUG-2876 bug protocol, the PR touches at least one test file — met by aida-core/src/node_alias_tests.rs. Exact-head FAST CI was pending at review time. The review uses source, existing test fixtures, and reported prepublication and historical results. No local tests or builds were run.
+
+    BUG-dba5aefa4a8f4b11ae8f4609ac7dd19a-017.ac4e0592 — unverified. The no-mirror guarantee and both Git errors are covered by the existing CLI refusal fixtures. The new `cargo test -p aida-core bug_2876_kept` cases cover a replayed set, a replayed rename, and a malformed map. Source inspection shows recovery can still fail in the cases listed below.
+
+    BUG-dba5aefa4a8f4b11ae8f4609ac7dd19a-017.acd36b25 — verified by the existing assertions in `cargo test -p aida-cli-lib unreachable_origin_leaves_mirror_unchanged_and_sync_can_retry` and inspection of the unchanged success path. The mirror receives the exact SHA origin accepted even after local HEAD advances. The diff adds no criterion-specific test trace.
+
+    BUG-dba5aefa4a8f4b11ae8f4609ac7dd19a-017.ac56d17c — verified by the existing origin-removal case in `cargo test -p aida-cli-lib unreachable_origin_leaves_mirror_unchanged_and_sync_can_retry` and inspection of the unchanged NoOrigin path. After removing origin, the fixture renames the alias and asserts mirror HEAD equals local HEAD. The diff adds no criterion-specific test trace.
+
+    BUG-dba5aefa4a8f4b11ae8f4609ac7dd19a-017.ace23bca — unverified. The pinned tree contains the reachable-mirror fixtures `cargo test -p aida-cli-lib unreachable_origin_leaves_mirror_unchanged_and_sync_can_retry` and `cargo test -p aida-cli-lib rejected_origin_leaves_mirror_unchanged`. The #5325 red record covers an unreachable origin and an injected rejection. The #5396 real-hook fixture already passed on the #5325 baseline. The reported three red runs for this PR exercise a different scenario, non-fast-forward followed by refresh failure. The diff has no red/green evidence for the required pair as written.
+  recovery_hint: address the review findings, move BUG-2876 back to In Progress, and clear the PR hold only after approval
+  shelved_by: advisor
+  shelved_at: 2026-12-09T01:08:22.375377334Z
