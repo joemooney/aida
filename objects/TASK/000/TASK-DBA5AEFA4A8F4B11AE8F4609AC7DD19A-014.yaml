@@ -3,12 +3,12 @@ spec_id: TASK-dba5aefa4a8f4b11ae8f4609ac7dd19a-014
 agreed_id: TASK-4331
 title: Disk growth telemetry can count a mount change as consumption
 description: The TASK-HOME-2123 guard stores aggregate free space for the project and any separate build-cache filesystem under one host. If a separate target mount disappears and the next successful probe sees the underlying project filesystem, the aggregate drops by the previous build-cache free space without new writes. A sample pair across that change can emit disk-headroom-growth. A replacement or resized volume presents the same issue. Track the monitored filesystem identity and capacity with each sample, require a comparable 24-hour window, and cover an injected mount change. This follow-up concerns topology changes within a window.
-status: InProgress
+status: Approved
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T18:11:39.875061128Z
-modified_at: 2026-12-09T12:44:03.588504466Z
+modified_at: 2026-12-09T13:32:12.301164878Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:01526b32
@@ -219,6 +219,11 @@ comments:
   modified_at: 2026-12-09T12:44:03.588504466Z
   session_id: 01a25acc-b582-7f53-ab76-1d66eecafab6
   harness_version: 2.1.340 (Claude Code)
+- id: 01a25b01-288d-7cb1-a1f3-88ef10f5cda9
+  author: lane-recovery
+  content: Reference merge `07fb49ea987588701102156f230ac0aaaaf0024c` left unfinished work with no lease or open PR; returned to Approved.
+  created_at: 2026-12-09T13:32:12.301156983Z
+  modified_at: 2026-12-09T13:32:12.301156983Z
 history:
 - id: 01a24cb4-b276-7b83-b7a2-d07114ac2836
   author: joe
@@ -308,6 +313,13 @@ history:
   session_id: 01a25a43-25f1-7aa3-a57a-f8806bf937a9
   harness_version: 2.1.340 (Claude Code)
   changes: []
+- id: 01a25b01-288d-7cb1-a1f3-88feea810670
+  author: lane-recovery
+  timestamp: 2026-12-09T13:32:12.301164817Z
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Approved
 filed_at:
   aida_version: 0.17.0
   aida_build_sha: acbf3d6368
