@@ -13,12 +13,12 @@ description: |
   3. Tests run with the real Git.
 
   The signed brief brief-BUG-2841-s5a.md (sha256 24c660941229, limit 360 changed lines) has the details. The rulings on BUG-2841 apply to this task too.
-status: NeedsAttention
+status: InProgress
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-08T22:25:50.366855860Z
-modified_at: 2026-12-08T23:24:31.197975804Z
+modified_at: 2026-12-09T00:20:53.734166206Z
 req_type: Task
 relationships:
 - rel_type: Child
@@ -97,6 +97,13 @@ comments:
   modified_at: 2026-12-08T23:24:31.197975804Z
   session_id: 01a257dd-0ceb-7ca2-8269-1319713a95fb
   harness_version: 2.1.340 (Claude Code)
+- id: 01a2582c-b166-7d82-9794-7907978096d5
+  author: joe
+  content: 'Returned from NeedsAttention to In Progress via `aida edit --status`. It was punted on: blocked-dependency: S5a is blocked by gate_orchestrators_reach_outside_only_through_their_frozen_inventory. The required landing_merge.rs calls to host_fetch_git_command and deadline_output, plus ExecContext Environment::capture, are missing from gate/orchestrator_leaves.rs. Existing gate Git helpers use different builders or scrub the inherited routing and injected configuration that S5a must compare. The signed brief forbids editing any other file under gate and says to stop and punt if one is needed. The slice needs a human-approved inventory change or an approved gate-owned probe before publication. The 360-line patch remains uncommitted; 171 landing tests and 56 Rust CI guard tests passed, while the CLI guards reported 79 passed and this one failure.. No triage reason was given.'
+  created_at: 2026-12-09T00:20:53.734153704Z
+  modified_at: 2026-12-09T00:20:53.734153704Z
+  session_id: 01a2581f-c207-78b0-bfd6-01e50be1c3d5
+  harness_version: 2.1.340 (Claude Code)
 history:
 - id: 01a257c4-6ec5-7b90-8a96-22e598ea5e80
   author: joe
@@ -141,6 +148,15 @@ history:
   - field_name: status
     old_value: InProgress
     new_value: NeedsAttention
+- id: 01a2582c-b166-7d82-9794-78f19e628eab
+  author: joe
+  timestamp: 2026-12-09T00:20:53.734125025Z
+  session_id: 01a2581f-c207-78b0-bfd6-01e50be1c3d5
+  harness_version: 2.1.340 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: NeedsAttention
+    new_value: InProgress
 filed_at:
   code_sha: 2c4205bf953e5a425fbd14e440882120bdae7df2
   branch: integration
@@ -150,8 +166,3 @@ filed_at:
   vendor: claude
   session: 01a257b9-c83e-70c0-b4e3-aca4d9cb5947
   harness_version: 2.1.340 (Claude Code)
-attention_reason:
-  category: blocked-dependency
-  detail: S5a is blocked by gate_orchestrators_reach_outside_only_through_their_frozen_inventory. The required landing_merge.rs calls to host_fetch_git_command and deadline_output, plus ExecContext Environment::capture, are missing from gate/orchestrator_leaves.rs. Existing gate Git helpers use different builders or scrub the inherited routing and injected configuration that S5a must compare. The signed brief forbids editing any other file under gate and says to stop and punt if one is needed. The slice needs a human-approved inventory change or an approved gate-owned probe before publication. The 360-line patch remains uncommitted; 171 landing tests and 56 Rust CI guard tests passed, while the CLI guards reported 79 passed and this one failure.
-  raised_by: implementer
-  raised_at: 2026-12-08T23:19:08.573277601Z
