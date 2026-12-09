@@ -29,7 +29,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-09T01:58:58.660861318Z
-modified_at: 2026-12-09T02:08:21.284053949Z
+modified_at: 2026-12-09T02:15:07.049078810Z
 req_type: Bug
 tags:
 - codex
@@ -42,6 +42,13 @@ comments:
   created_at: 2026-12-09T02:08:15.384752501Z
   modified_at: 2026-12-09T02:08:15.384752501Z
   session_id: 01a25852-0f98-7660-bce6-030c40afdc93
+  harness_version: 2.1.340 (Claude Code)
+- id: 01a25895-45b9-7032-8f12-aeda534c78a8
+  author: joe
+  content: 'ADVISOR SIGNOFF 2026-12-08 19:16 MST (claude-advisor-125): brief-BUG-2910-doc-add.md, checksum 8121be11b962, is signed. Base main, at most 260 lines, reproduce first, stop if it cannot be reproduced. Two conditions: the entry reuses the save path of aida add (no second allocator, no wider write permission), and a contained save that the host later refuses must be reported the way aida add reports it. Normal review; if the diff changes what a sandboxed session may write, it needs a clean review.'
+  created_at: 2026-12-09T02:15:07.049078810Z
+  modified_at: 2026-12-09T02:15:07.049078810Z
+  session_id: 01a25894-3088-7620-b99d-10acd3f11547
   harness_version: 2.1.340 (Claude Code)
 history:
 - id: 01a2588f-1324-7e01-9b4d-b9a2adf2124b
