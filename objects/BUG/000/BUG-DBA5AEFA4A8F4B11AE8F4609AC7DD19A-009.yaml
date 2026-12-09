@@ -34,7 +34,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T20:26:14.779276Z
-modified_at: 2026-12-09T22:03:13.002938400Z
+modified_at: 2026-12-09T22:17:48.143583547Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:022ddf9e
@@ -1636,6 +1636,13 @@ comments:
   created_at: 2026-12-09T22:03:13.002933862Z
   modified_at: 2026-12-09T22:03:13.002933862Z
   session_id: 01a25c99dfb0
+- id: 01a25ce2-5c2c-72d2-9164-e107e1cbc7c9
+  author: joe
+  content: 'ADVISOR RULING 2026-12-09 15:20 MST (advisor): closing #5608 (BUG-2868 s6) with its branch kept. Round 2 was the last round, and the review at ad35a5a5741 still blocks on two data-loss paths. (1) The proof skips salvage, so an unpublished annotated slice-* checkpoint on the merge HEAD is deleted. (2) Local refs and status are not rechecked after the final forge lookup, so a side commit written meanwhile is deleted. It also blocks on a lease-ownership change: a late proof refusal still revokes the grant and unlinks the lease. RE-SCOPE s6'' (sketch and signoff first, cap 250, clean independent review): the merge-only proof never BYPASSES anything. Salvage (bundle and checkpoint save) always runs first, exactly as on main. The proof only decides whether a seat that main would refuse may be torn down AFTER a successful salvage. At the removal boundary, re-read HEAD, status, stash and refs and refuse on any change since the proof. Any refusal at any point is a failed session end with the lease and grant intact. Required negative controls: stash, stale-only merge parent, conflicting merge, checkpoint tag, a write between the forge query and removal, and a late refusal. Each asserts that the clone and lease survive.'
+  created_at: 2026-12-09T22:17:48.143583547Z
+  modified_at: 2026-12-09T22:17:48.143583547Z
+  session_id: 01a25caa-08c6-7d82-a49c-072bd563546a
+  harness_version: 2.1.341 (Claude Code)
 history:
 - id: 01a24d0e-7308-7972-b8a0-266673848376
   author: joe
