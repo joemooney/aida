@@ -13,7 +13,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-20T20:55:07.495815470Z
-modified_at: 2026-12-09T03:00:53.571455532Z
+modified_at: 2026-12-09T03:40:22.721165171Z
 req_type: Task
 tags:
 - admission
@@ -383,6 +383,13 @@ comments:
   created_at: 2026-12-09T03:00:53.571455532Z
   modified_at: 2026-12-09T03:00:53.571455532Z
   session_id: 01a25894-3088-7620-b99d-10acd3f11547
+  harness_version: 2.1.340 (Claude Code)
+- id: 01a258e3-5407-7420-ae6d-87cfcc9da89f
+  author: joe
+  content: 'ADVISOR 2026-12-08 20:42 MST: on main with PR 5547, squash c0af5692a03, after green full CI (run 48218290626). The tool logged the hold clear as a ''human override''. The advisor did it through the script deputy, under the operator''s standing ruling of 2026-12-07 06:09; the operator did not decide this PR personally. The known limit of 20:08 stands: whoever changes admission_drain.rs next reads the time after taking the lock.'
+  created_at: 2026-12-09T03:40:22.721165171Z
+  modified_at: 2026-12-09T03:40:22.721165171Z
+  session_id: 01a258d2-a141-7291-b274-84edc9104f17
   harness_version: 2.1.340 (Claude Code)
 history:
 - id: 01a1fabe-87ba-7a40-a129-42ec48c4fd58
