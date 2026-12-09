@@ -12,7 +12,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-01T11:22:39.501514682Z
-modified_at: 2026-12-09T01:25:46.520031702Z
+modified_at: 2026-12-09T01:25:49.984795797Z
 req_type: Task
 tags:
 - carried-from:STORY-3131
@@ -318,6 +318,22 @@ comments:
     A second serious block: the PR is closed and the branch kept. The decision about the surviving helper comes after this has landed.
   created_at: 2026-12-09T01:25:38.547153578Z
   modified_at: 2026-12-09T01:25:38.547153578Z
+  session_id: 01a25852-0f98-7660-bce6-030c40afdc93
+  harness_version: 2.1.340 (Claude Code)
+- id: 01a25868-2432-7142-8445-af83fc2532c0
+  author: joe
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (PR #5540):
+    Verdict: CHANGES REQUESTED
+    Reviewed commit: dec43ab205ce
+    Recorded: 2026-12-09T01:23:10.023962316+00:00
+    Findings:
+    1. Keep cap-triggered tree cleanup from blocking the deadline check. In a forwarding run, a pipe reader reaching the cap acquires Leader's mutex, scans the process table in collect_process_tree and sends SIGKILL before releasing it. The main poll needs the same mutex before it can check elapsed time. If cap cleanup starts shortly before the deadline and the scan runs past it, the main thread can first observe the cap-killed leader as exited, then return Completed when both pipes report immediately, even though the leader was still running at the deadline. Pinned main 2a36c25408abe6c643996d561e9c5cc0d6c9d59f polls independently of the reader and takes TimedOut when that poll reaches the deadline while the leader is alive. Two capped streams can also serialize both tree walks ahead of deadline handling. Preserve timely deadline observation and the timeout classification while keeping signaling ordered against reap. Add a fixture that pauses cap cleanup across the deadline.
+    2. Preserve the post-wait stderr collection window on a leader timeout. Pinned main 2a36c25408abe6c643996d561e9c5cc0d6c9d59f waits for the killed leader before starting the 500 ms pipe grace. This change consumes that grace before doing the same blocking wait. If SIGKILL takes more than 500 ms to take effect, for example while the leader is in an uninterruptible kernel wait, an escaped helper can finish writing and close stderr while the runner still waits for the leader. The patched caller never receives again and falls back to the first 64 KiB even when the reader already sent the complete stderr before return. Main collects that completed stream in its post-wait grace. Preserve the timeout diagnostics window or collect the ready output after reaping, and cover delayed reap with a deterministic fixture.
+    3. Add end-to-end coverage for the new late-reader refusal path. The shared-state test invokes Leader::kill directly after reap, so it would still pass if stdout or stderr cap cleanup bypassed the guard. The existing capped-runner fixture covers a live stdout writer. Hold an actual reader until the runner has reaped, then allow it to exceed the cap and assert via the signal hook that no signal was attempted. Cover both streams through their production wiring.
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-12-09T01:25:49.746900978Z
+  modified_at: 2026-12-09T01:25:49.746900978Z
   session_id: 01a25852-0f98-7660-bce6-030c40afdc93
   harness_version: 2.1.340 (Claude Code)
 history:
