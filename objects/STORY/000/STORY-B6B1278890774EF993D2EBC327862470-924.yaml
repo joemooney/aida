@@ -23,7 +23,7 @@ priority: High
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-07T06:04:57.479698256Z
-modified_at: 2026-12-09T15:31:22.277598702Z
+modified_at: 2026-12-09T15:36:28.682803886Z
 req_type: Story
 tags:
 - area:review-workbench
@@ -54,6 +54,8 @@ tags:
 - deferred-comment:finding-hash:4ca31acf
 - deferred-comment:finding-hash:4d0cced1
 - deferred-comment:finding-hash:51a48cc5
+- deferred-comment:finding-hash:54e55d9b
+- deferred-comment:finding-hash:5abb7095
 - deferred-comment:finding-hash:5c93cacb
 - deferred-comment:finding-hash:5e86cb24
 - deferred-comment:finding-hash:600cdb52
@@ -107,6 +109,7 @@ tags:
 - deferred-comment:finding-hash:f4ce6de3
 - deferred-comment:finding-hash:f546ebe5
 - deferred-comment:finding-hash:f7f0b2c8
+- deferred-comment:finding-hash:f85a2de0
 - deferred-comment:finding-hash:fb4cd88d
 - deferred-comment:finding-hash:fd43ab3e
 - deferred-comment:finding-hash:fefb71db
@@ -2044,6 +2047,42 @@ comments:
     A reference merge (commit 9f73634ac12e, `(Refs STORY-3620)`) landed while this spec was Approved, so it stays open: a reference completes only a spec the implementer marked Done. If the merged work finished it, mark it Done or Completed; otherwise the remaining slices keep it open.
   created_at: 2026-12-09T15:32:04.342646805Z
   modified_at: 2026-12-09T15:32:04.342646805Z
+- id: 01a25b72-ede4-7c30-a7ed-aff0572ce8cd
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:54e55d9b
+
+    from-review:PR-5602
+    Reviewed sha: 027c5e3495c6efd1f0537670ebcbea0ea3dfb160
+
+    5. Deferred follow-up. review_line_comments.rs:29–31,49–102 and review_ui.rs:939–945,1722–1731,1914–1924. Namespace and stem checks drop their pinned handles and the read/append path opens again. If the relevant in-repo directory identity changes between those calls, confinement of the eventual descriptor alone does not establish that it is on the permitted side of the reserved namespace or that the collision check covered that directory. Bind the checks to the actual input/output handles, with revalidation at I/O. Main has the broader same-checkout concurrent mover limitation and no synced namespace. This is hardening of the new namespace check against concurrent mutation.
+  created_at: 2026-12-09T15:36:28.388759530Z
+  modified_at: 2026-12-09T15:36:28.388759530Z
+  session_id: 01a25b6fb288
+- id: 01a25b72-ee7a-7281-aa9c-e2664dffc534
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:5abb7095
+
+    from-review:PR-5602
+    Reviewed sha: 027c5e3495c6efd1f0537670ebcbea0ea3dfb160
+
+    6. Deferred follow-up. review_prepare.rs:8492–8502,8544–8550 and review_line_comments.rs:49–67. Discovery adds up to eight synchronous Git metadata subprocesses per ordinary SARIF candidate once the reserved directory exists. With no reserved directory it still starts up to four. Both raw and canonical checks happen before the deduplication and size inspection. Pinned main did none of this per candidate. Reuse the command-level root/reserved namespace context and deduplicate equivalent checks.
+  created_at: 2026-12-09T15:36:28.538256726Z
+  modified_at: 2026-12-09T15:36:28.538256726Z
+  session_id: 01a25b6fb288
+- id: 01a25b72-ef0a-7c83-b8d4-712de580f84e
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:f85a2de0
+
+    from-review:PR-5602
+    Reviewed sha: 027c5e3495c6efd1f0537670ebcbea0ea3dfb160
+
+    7. Deferred follow-up. review_line_comments.rs:81–84 can mask the legacy truncation or read-error warning. With an oversized legacy sidecar and one malformed new row, the combined response keeps the total omitted count but only the new file's one-row warning. Main reports that the legacy file was truncated. Retain both diagnostics or report the combined incomplete state explicitly.
+  created_at: 2026-12-09T15:36:28.682798601Z
+  modified_at: 2026-12-09T15:36:28.682798601Z
+  session_id: 01a25b6fb288
 history:
 - id: 01a25048-1017-7182-a4a6-48e7c6eb0216
   author: joe
