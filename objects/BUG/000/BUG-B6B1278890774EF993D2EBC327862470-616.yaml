@@ -18,12 +18,12 @@ description: |-
   4. Tests: a deadline that expires mid-classification stops within the bound and persists the cursor; a resumed tick starts after the last visited lease.
 
   Operator note: a one-time backlog clean-up of the 576 iMac leases (most are stale) is separate and should follow the fix.
-status: InProgress
+status: Approved
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T16:20:35.686266103Z
-modified_at: 2026-12-09T11:55:43.702593337Z
+modified_at: 2026-12-09T12:02:12.893116611Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:1972464a
@@ -1772,6 +1772,13 @@ comments:
   modified_at: 2026-12-09T11:58:23.183964377Z
   session_id: 01a25a8f-2f45-7c83-a319-006eca95890a
   harness_version: 2.1.340 (Claude Code)
+- id: 01a25aae-c51d-7eb1-ad05-c344dd41e48b
+  author: lane-recovery
+  content: Reference merge `80db873f2a2938c84f4f5ab508f9c067b986f482` left unfinished work with no lease or open PR; returned to Approved.
+  created_at: 2026-12-09T12:02:12.893101665Z
+  modified_at: 2026-12-09T12:02:12.893101665Z
+  session_id: 01a25a8f-2f45-7c83-a319-006eca95890a
+  harness_version: 2.1.340 (Claude Code)
 history:
 - id: 01a24c2d-cba1-7793-9d60-63807a6b38c8
   author: joe
@@ -2197,6 +2204,15 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a25aae-c51d-7eb1-ad05-c35a1e58d36f
+  author: lane-recovery
+  timestamp: 2026-12-09T12:02:12.893116494Z
+  session_id: 01a25a8f-2f45-7c83-a319-006eca95890a
+  harness_version: 2.1.340 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Approved
 filed_at:
   code_sha: eacf5def68fc13cd3795457cd72b1e01a5d20838
   branch: main
