@@ -18,7 +18,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-08T22:27:19.975092063Z
-modified_at: 2026-12-09T06:49:32.615184755Z
+modified_at: 2026-12-09T06:50:50.505406850Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:4dd86f05
@@ -126,6 +126,12 @@ comments:
   created_at: 2026-12-09T06:49:32.615180551Z
   modified_at: 2026-12-09T06:49:32.615180551Z
   session_id: 01a2598d80d7
+- id: 01a25991-b309-7342-9eb6-5ab56c5c8e03
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `task-4369-smoke-unreadable` at head `0dc7622a1c19f86795a72c98bdb8638c16cd890e`.'
+  created_at: 2026-12-09T06:50:50.505403267Z
+  modified_at: 2026-12-09T06:50:50.505403267Z
+  session_id: 01a2596a2678
 history:
 - id: 01a257c6-bcaa-7eb1-800c-e3390ded4d33
   author: joe
