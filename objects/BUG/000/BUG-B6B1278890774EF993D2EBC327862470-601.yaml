@@ -3,12 +3,12 @@ spec_id: BUG-b6b1278890774ef993d2ebc327862470-601
 agreed_id: BUG-2844
 title: Seat cleanup tooling must refuse to delete a primary checkout
 description: 'INCIDENT 2026-12-05 20:11 MST: the product seat ran rm -rf on the ''clone='' path from an implementer admission refusal for STORY-HOME-900 (''holder state Unknown; host=…; lease=01a249336c68; launcher=unbound; agent=implementer; clone=/home/dirtlab/ai/aida''). That path was dell1''s PRIMARY checkout, not a seat. It deleted .git, the tree and the .aida-store worktree. Every seat''s alternates pointed at the deleted object store, lanes and integration''s work stopped, and a full restore was needed (re-clone, store worktree, 3 missing seat objects carried from the iMac). AC1: AIDA''s own seat cleanup paths (session end --discard, worktree gc, salvage/cleanup helpers, doctor heal) refuse to delete a path that is a primary checkout: .git is a directory (not a gitfile) AND it has worktrees/, OR it equals the project root, OR it''s an alternates target of any seat. The refusal is named and says ''this is the primary checkout; never delete it''. AC2: a shared helper is_primary_checkout(path) that agent-facing docs and the seat-recovery playbook point to, and a `aida seat cleanup <path>` command (salvage → end lease → remove) that agents use instead of raw rm -rf, with the guard built in. AC3: tests: primary refused; a seat (gitfile or private clone) allowed; an alternates target refused. SLOW lane (seat lifecycle). Related: the admission refusal-label bug filed alongside.'
-status: Approved
+status: InProgress
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T03:23:03.764349468Z
-modified_at: 2026-12-09T14:55:45.031810711Z
+modified_at: 2026-12-09T15:03:09.256932924Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:03ac5d99
@@ -1038,6 +1038,13 @@ history:
   - field_name: status
     old_value: InProgress
     new_value: Approved
+- id: 01a25b54-6cc8-7131-bfbd-2d3b834b9a93
+  author: aida-session-start
+  timestamp: 2026-12-09T15:03:09.256925984Z
+  changes:
+  - field_name: status
+    old_value: Approved
+    new_value: InProgress
 filed_at:
   code_sha: d623cf29a333548743c2b00d56a967d590ecca16
   branch: main
