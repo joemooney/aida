@@ -21,6 +21,7 @@ use crate::review_hub::{
     run_pr_review_in_worktree, sanitize_scope_segment, sync_review_ref, DEFAULT_REVIEW_SYNC_REF,
     DEFAULT_REVIEW_SYNC_REMOTE,
 };
+use crate::review_line_comments as lc;
 use crate::review_prepare::{
     code_span, collect_working_tree_waivers_markdown, cut_balanced, discover_sarif_files,
     ensure_agent_installed, fenced, fenced_suggestion, git_command, git_user_identity,
@@ -931,21 +932,7 @@ impl WorkbenchState {
         sarif_path: &Path,
         excludes: &[(&str, CompiledGlob)],
     ) -> Result<(serde_json::Value, Vec<UiFinding>)> {
-        let meta = std::fs::metadata(sarif_path)
-            .with_context(|| format!("read SARIF metadata {}", sarif_path.display()))?;
-        anyhow::ensure!(
-            meta.is_file(),
-            "SARIF input {} must be a regular file",
-            sarif_path.display()
-        );
-        anyhow::ensure!(
-            meta.len() <= MAX_SARIF_INPUT_BYTES,
-            "SARIF input {} exceeds {} MiB limit",
-            sarif_path.display(),
-            MAX_SARIF_INPUT_BYTES / (1024 * 1024)
-        );
-        let raw_sarif = std::fs::read_to_string(sarif_path)
-            .with_context(|| format!("read SARIF {}", sarif_path.display()))?;
+        let raw_sarif = lc::read_disk_sarif(sarif_path, MAX_SARIF_INPUT_BYTES)?;
         Self::load_sarif_from_text(
             project_root,
             git_ref,
@@ -8513,5 +8500,114 @@ pub fn discount(price: u64, off: u64) -> u64 {
                 && st_rb.findings[0].status == "dismissed"
                 && st_rb.findings[0].dismiss_reason.as_deref() == Some("prior")
         );
+    }
+
+    // trace:STORY-b6b1278890774ef993d2ebc327862470-924 | ai:antigravity
+    #[test]
+    fn story_home924_pr2b2a1_nonblock_hardlink_trailing_slash_and_missing_dir() {
+        if crate::test_env::run_path_isolated_test() {
+            return;
+        }
+        use std::fs;
+        use std::os::unix::fs::{symlink, MetadataExt};
+        let tmp = tempfile::tempdir().unwrap();
+        let repo = tmp.path().join("repo");
+        fs::create_dir_all(&repo).unwrap();
+        let commits = explorer_history(&repo, "", "plain");
+        let _g = crate::test_env::AmbientGuard::hermetic_and(&repo, None, &[]);
+        let _st = explorer_state(&repo, &commits["plain"], &commits["change"]);
+        let (sarif, t) = (repo.join("review.sarif"), Duration::from_secs(2));
+        let js = fs::read_to_string(&sarif).unwrap();
+        let ld = |p: &Path| {
+            let mut a = ReviewUiArgs::default();
+            a.sarif = Some(p.into());
+            WorkbenchState::load(&a)
+        };
+        let add = |s: &WorkbenchState| {
+            let (f, k, b) = ("shown.rs".into(), "new".into(), "ok".into());
+            s.add_line_comment(f, k, 2, b, None, None, None, t)
+        };
+        let (fifo, sfifo) = (repo.join("f.sarif"), repo.join("sf.sarif"));
+        assert!(Command::new("mkfifo")
+            .arg(&fifo)
+            .status()
+            .unwrap()
+            .success());
+        symlink(&fifo, &sfifo).unwrap();
+        let (done, wait) = std::sync::mpsc::channel::<()>();
+        let watchdog = std::thread::spawn(move || {
+            if matches!(
+                wait.recv_timeout(Duration::from_secs(10)),
+                Err(std::sync::mpsc::RecvTimeoutError::Timeout)
+            ) {
+                eprintln!("FIFO SARIF regression test exceeded 10s");
+                std::process::exit(124);
+            }
+        });
+        assert!(ld(&fifo).is_err() && ld(&sfifo).is_err());
+        drop(done);
+        watchdog.join().unwrap();
+        let big = repo.join("big.sarif");
+        fs::File::create(&big)
+            .unwrap()
+            .set_len(MAX_SARIF_INPUT_BYTES + 1)
+            .unwrap();
+        #[cfg(target_os = "linux")]
+        fn rchar() -> Option<u64> {
+            let s = fs::read_to_string("/proc/self/io").ok()?;
+            s.lines()
+                .find_map(|l| l.strip_prefix("rchar:"))?
+                .trim()
+                .parse()
+                .ok()
+        }
+        #[cfg(not(target_os = "linux"))]
+        fn rchar() -> Option<u64> {
+            None
+        }
+        let before = rchar();
+        let big_err = lc::read_disk_sarif(&big, MAX_SARIF_INPUT_BYTES)
+            .unwrap_err()
+            .to_string();
+        if let (Some(b), Some(a)) = (before, rchar()) {
+            assert!(a.saturating_sub(b) < MAX_SARIF_INPUT_BYTES);
+        }
+        assert!(big_err.contains("exceeds") && !big_err.contains("grew past"));
+        assert!(ld(&big).err().unwrap().to_string().contains("exceeds"));
+        let slash = PathBuf::from(format!("{}/", sarif.display()));
+        assert!(ld(&slash).is_err() && ld(&sarif.join(".")).is_err() && ld(&repo).is_err());
+        let (sub, real) = (repo.join("sub"), repo.join("sub/real"));
+        fs::create_dir_all(real.join("n")).unwrap();
+        let js_b = js.replace(&commits["change"], &commits["plain"]);
+        fs::write(repo.join("run.sarif"), &js).unwrap();
+        fs::write(real.join("run.sarif"), &js_b).unwrap();
+        symlink(real.join("n"), sub.join("dl")).unwrap();
+        std::env::set_current_dir(&sub).unwrap();
+        let sr = ld(Path::new("dl/../run.sarif")).unwrap();
+        assert_eq!(sr.recorded_reviewed_head(), Some(commits["plain"].as_str()));
+        std::env::set_current_dir(&repo).unwrap();
+        let head = &commits["change"];
+        let row = format!(
+            r#"{{"id":"c1","path":"shown.rs","side":"new","line":2,"author":"joe","timestamp":"2026-12-09T00:00:00Z","body":"ok","head_sha":"{head}"}}"#
+        );
+        let c: lc::LineComment = serde_json::from_str(&row).unwrap();
+        let (out, hs) = (tmp.path().join("o"), repo.join("h.sarif"));
+        let hsc = repo.join("h.sarif.line-comments.jsonl");
+        fs::write(&out, format!("{row}\n")).unwrap();
+        fs::hard_link(&out, &hsc).unwrap();
+        let hr = lc::load_line_comments(&repo, &hs);
+        let he = lc::append_line_comment(&repo, &hs, &c, t).unwrap_err();
+        assert!(hr.warning.unwrap().contains("hard links"));
+        assert!(he.to_string().contains("hard links") && fs::metadata(&hsc).unwrap().nlink() == 2);
+        let ls = repo.join("lk.sarif");
+        let lkp = repo.join(lc::sidecar_names_for_sarif(&ls).unwrap().lock_name);
+        fs::hard_link(&out, &lkp).unwrap();
+        assert!(lc::append_line_comment(&repo, &ls, &c, t).is_err());
+        let gone = repo.join("gone");
+        fs::create_dir_all(&gone).unwrap();
+        fs::write(gone.join("r.sarif"), &js).unwrap();
+        let st_g = ld(&gone.join("r.sarif")).unwrap();
+        fs::remove_dir_all(&gone).unwrap();
+        assert!(add(&st_g).unwrap_err().0 == "422 Unprocessable Entity" && !gone.exists());
     }
 }

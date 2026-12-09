@@ -2123,6 +2123,7 @@ mod tests {
             propose_fixes: None,
             saved_sarif_path: None,
             waivers: None,
+            run_provenance: None,
         }
     }
 
