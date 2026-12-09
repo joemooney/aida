@@ -21,7 +21,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-08T10:52:16.661987613Z
-modified_at: 2026-12-09T09:35:52.927195664Z
+modified_at: 2026-12-09T09:45:03.048023696Z
 req_type: Bug
 tags:
 - coordination
@@ -1683,6 +1683,16 @@ comments:
   created_at: 2026-12-09T09:35:52.927192172Z
   modified_at: 2026-12-09T09:35:52.927192172Z
   session_id: 01a25a2496a4
+- id: 01a25a31-3204-75a3-b6dc-48ba48d92ec7
+  author: joe
+  content: |-
+    ADVISOR RULING 2026-12-09 02:52 MST (claude-advisor), promotion 131d PR 5574 at bec22206f96: the one blocking finding stands. Splitting the store lock lets another writer switch the store checkout during the fetch. The rebase then rewrites the wrong branch, and the second lock section can commit the local-only removal there. On main, fetch, check and delete ran in one lock section. Data-loss class, and the code deletes files, so the 12-07 minor rule does not apply.
+    Fix forward, one small PR into integration (integration seat, about 60 lines, Refs BUG-2902): record the store branch and HEAD selected before the fetch. After each lock acquisition, before the rebase and before the local-only removal, refuse with a clear message if the checkout changed. Test: switch the checkout during the fetch hook, and again between the refresh and the cleanup; nothing is rebased, committed or pushed. Must-fail by removing the check. Then rebuild as promotion 131e with one clean review and full CI.
+    This is the LAST round for the BUG-2902 code in this promotion. If 131e is blocked again by BUG-2902 code, the promotion ships without those constituents (shrink) and BUG-2902 goes back to a sketch. The 15 deferred findings stay follow-ups on BUG-2902. Close this PR with the branch kept once 131e is open.
+  created_at: 2026-12-09T09:45:03.048023696Z
+  modified_at: 2026-12-09T09:45:03.048023696Z
+  session_id: 01a25980-eb74-7a63-9dc9-bc461676cc89
+  harness_version: 2.1.340 (Claude Code)
 history:
 - id: 01a25549-c7ad-7142-bb63-d65a017963af
   author: joe
