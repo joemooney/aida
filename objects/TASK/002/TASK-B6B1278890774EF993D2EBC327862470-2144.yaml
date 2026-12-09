@@ -21,16 +21,20 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T14:42:57.380689577Z
-modified_at: 2026-12-09T00:22:53.655903709Z
+modified_at: 2026-12-09T01:05:50.737733486Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:03ae450d
+- deferred-comment:finding-hash:1e9b3d91
+- deferred-comment:finding-hash:492844e0
 - deferred-comment:finding-hash:854df565
+- deferred-comment:finding-hash:9014fe36
 - deferred-comment:finding-hash:9de0bcc3
 - deferred-comment:finding-hash:c420b861
 - deferred-comment:finding-hash:eb889309
 - deferred-comment:finding-hash:ee31a3ad
 - deferred-comment:finding-hash:ee87217f
+- deferred-comment:finding-hash:eef749ed
 - deferred-comment:finding-hash:f6cf4a0e
 - landing
 relationships:
@@ -714,6 +718,54 @@ comments:
   content: Reference merge `0c44b7df396e587028633061d54cc9dc6ca5abf2` left unfinished work with no lease or open PR; returned to Approved.
   created_at: 2026-12-09T00:22:53.655897700Z
   modified_at: 2026-12-09T00:22:53.655897700Z
+- id: 01a25855-d6c8-7450-9dea-1b4afd126e8c
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:492844e0
+
+    from-review:PR-5536
+    Reviewed sha: 489bc9c7f7bd7f83c0c7471aeb01bb2a4a2a7e2c
+
+    F2. The production watch can return before its report handles an unreadable journal. The advisor criterion says ‘An unreadable watch journal does not stop the report on the current red.’ With an active red, a second failed finished run and a malformed watch journal, the ordinary pass can save a pending red_merge then fail flushing it. main_watch.rs:1848–1855 exits on that error before the new tolerance in main_watch_fix_report.rs:325–342. The direct step test at story_2897_fix_report_tests.rs:1023 bypasses production sequencing. Exercise the whole pass while preserving ordinary watch error, state and mail behavior.
+  created_at: 2026-12-09T01:05:50.280332494Z
+  modified_at: 2026-12-09T01:05:50.280332494Z
+  session_id: 01a258521eae
+- id: 01a25855-d75d-7e60-a4a8-ee9b6e52bcff
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:9014fe36
+
+    from-review:PR-5536
+    Reviewed sha: 489bc9c7f7bd7f83c0c7471aeb01bb2a4a2a7e2c
+
+    F3. A SHA-less branch exit uses the journal timestamp instead of the saved first observation. The advisor criterion says ‘Without a usable commit time, the duration ends when the report first noticed the end, not when it proved it.’ For a due event at 10:00, a SHA-less watch end written at 10:10 and first seen by the report at 10:20 after report-journal recovery, main_watch_fix_report.rs:382–406 reports 600 seconds on the unreachable path instead of 1,200. Use the saved notice time here as in the adjacent last_green fallback and assert the duration.
+  created_at: 2026-12-09T01:05:50.429584086Z
+  modified_at: 2026-12-09T01:05:50.429584086Z
+  session_id: 01a258521eae
+- id: 01a25855-d803-7f21-929f-7da5e8dffd6d
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:1e9b3d91
+
+    from-review:PR-5536
+    Reviewed sha: 489bc9c7f7bd7f83c0c7471aeb01bb2a4a2a7e2c
+
+    F4. The status note can misstate successful evidence checks as failures. If append_to has succeeded and sync_state_dir fails, main_watch_fix_report.rs:412–432 and :525–535 say the current red ‘could not be checked’ or the old end ‘is not proven’. In both cases the evidence check succeeded and the journal already contains the event. Report the durability failure separately with the affected SHA.
+  created_at: 2026-12-09T01:05:50.595500484Z
+  modified_at: 2026-12-09T01:05:50.595500484Z
+  session_id: 01a258521eae
+- id: 01a25855-d891-7c22-a83b-963522e5f897
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:eef749ed
+
+    from-review:PR-5536
+    Reviewed sha: 489bc9c7f7bd7f83c0c7471aeb01bb2a4a2a7e2c
+
+    F5. Local Git grafts can make the report infer a false branch exit. main_watch.rs:1674–1685 disables replacement refs but still lets rev-list honor a local graft. A graft that turns a descendant between R and the pinned tip into a root makes a complete checkout report R as unreachable. For a SHA-less end, main_watch_fix_report.rs:386–387 can then clear R without green CI even though the commit's actual ancestry still contains it. Require canonical ancestry or refuse grafted history.
+  created_at: 2026-12-09T01:05:50.737729051Z
+  modified_at: 2026-12-09T01:05:50.737729051Z
+  session_id: 01a258521eae
 history:
 - id: 01a250f6-2c6c-7c90-85fe-c6d6b66c080c
   author: joe
