@@ -37,7 +37,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-11-14T18:18:20.399960794Z
-modified_at: 2026-12-08T19:57:59.604679623Z
+modified_at: 2026-12-09T07:36:16.163580738Z
 req_type: Story
 tags:
 - agent-ergonomics
@@ -544,6 +544,13 @@ comments:
   modified_at: 2026-12-08T19:57:59.604679623Z
   session_id: 01a25713-bcbd-7133-ae6f-6c511974a773
   harness_version: 2.1.339 (Claude Code)
+- id: 01a259bb-4ae6-7713-9d51-eec68c8fed88
+  author: joe
+  content: 'CLI friction 2026-12-09 00:40 (advisor): ''aida ps'' did not answer within 60 s on the iMac during the advisor sweep.'
+  created_at: 2026-12-09T07:36:16.163580738Z
+  modified_at: 2026-12-09T07:36:16.163580738Z
+  session_id: 01a25980-eb74-7a63-9dc9-bc461676cc89
+  harness_version: 2.1.340 (Claude Code)
 history:
 - id: 01a1db4a-abd7-74b1-97e3-ad48fe26683e
   author: joe
