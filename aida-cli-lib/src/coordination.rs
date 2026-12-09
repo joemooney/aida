@@ -2730,6 +2730,34 @@ mod tests {
         assert!(list_claims(&store).is_empty());
     }
 
+    /// The holder's seat has unsaved work and salvage cannot write it (a
+    /// regular file stands at `.aida/salvage`): prune fails and releases
+    /// nothing, locally or on origin.
+    // trace:BUG-2902 | ai:claude
+    #[test]
+    fn bug_2902_failed_salvage_releases_nothing() {
+        let (dir, store, holder) = bug_2902_fixture();
+        let root = dir.path();
+        let seat = Path::new(&holder.clone_path);
+        std::fs::write(seat.join("source"), "unsaved work\n").unwrap();
+        std::fs::create_dir_all(seat.join(".aida")).unwrap();
+        std::fs::write(seat.join(".aida/salvage"), "not a folder\n").unwrap();
+        assert!(exited_holder_is_dead(&holder, Utc::now()));
+        let path = claim_path(&store, &holder.scope);
+        let bytes = std::fs::read(&path).unwrap();
+        let head = git::head_sha(&store).unwrap();
+        let tip = bug_2902_origin_tip(root, &store);
+        let (ok, report) = bug_2902_prune(root, true);
+        assert!(!ok && report.contains("Released 0 of 1"), "{report}");
+        assert_eq!(std::fs::read(&path).unwrap(), bytes);
+        assert_eq!(git::head_sha(&store).unwrap(), head);
+        assert_eq!(bug_2902_origin_tip(root, &store), tip);
+        assert_eq!(
+            std::fs::read_to_string(seat.join("source")).unwrap(),
+            "unsaved work\n"
+        );
+    }
+
     #[test]
     fn bug_2902_rejected_push_leaves_everything_local_unchanged() {
         let (dir, store, holder) = bug_2902_fixture();

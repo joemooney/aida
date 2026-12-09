@@ -1409,7 +1409,7 @@ pub enum AgentNewCommand {
         #[command(flatten)]
         common: AgentNewOptions,
 
-        /// Start one fresh session without AIDA containment (operator terminal only).
+        /// Start uncontained at an operator terminal. Configured default flags are omitted.
         // trace:TASK-4292 | ai:codex
         #[clap(long, conflicts_with_all = ["resume", "bg"])]
         uncontained: bool,
