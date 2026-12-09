@@ -1,14 +1,8 @@
 job: landing-drought-route
-last_run: 2026-12-09T04:24:34.825496061Z
+last_run: 2026-12-09T04:42:16.382812323Z
 last_by:
   seat: advisor
   session: 01a258fe-73df-7273-abb4-f4d5fd8cc6fc
   vendor: claude
 result: done
-note: '21:24 advisor-125: guard healthy (status 1 = findings). 3 landings in 60 min (#5550, #5553 into integration, #5545). Stuck PRs all have known states: #5485 and #5534 land on Joe''s decision when full CI ends (jobs armed); #5488 product seat pushes a new head; #5540 lane queued after TASK-4355/4331; #5546 waits for #5555 (BUG-2902 correction, in review).'
-due_since: 2026-12-09T04:35:55.477927863Z
-due_reason: on CronJobFailed:landing-drought
-due_failure:
-  trip_id: landing-drought@2026-12-09T04:31:28.493237657Z
-  job: landing-drought
-  error: 'exit 1: '
+note: '21:44 advisor-125: 3 landings on main since 21:17 (#5550, #5534, #5485). Remaining PRs have owners: #5551 and #5549 landing jobs wait for full CI; #5557 (BUG-2910) new, review-watch picks it up; #5556 in review; #5555/#5554 fix rounds; #5488 product push; #5540 lane queued; #5546/#5552 promotions wait for their corrections.'
