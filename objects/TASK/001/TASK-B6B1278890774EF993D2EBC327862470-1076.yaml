@@ -8,7 +8,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-15T02:22:46.795699218Z
-modified_at: 2026-12-09T17:19:39.712958044Z
+modified_at: 2026-12-09T17:20:43.225092025Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:47d32abe
@@ -248,6 +248,42 @@ comments:
   created_at: 2026-12-09T17:19:39.712958044Z
   modified_at: 2026-12-09T17:19:39.712958044Z
   session_id: 01a25b6e-6fa0-7e91-8f14-760f19377ee2
+  harness_version: 2.1.340 (Claude Code)
+- id: 01a25bd2-5fd4-74c2-b33e-edba0e397906
+  author: joe
+  content: |-
+    ## SKETCH: TASK-3793 S1 v2 (layer identity, not layer names). For advisor signoff.
+
+    Replaces closed #5595 (branch task-3793-s1-uninspectable kept). The text matching on mountinfo there could not prove a live layer is outside the candidate: the kernel reports the *supplied* spelling, so `//`, symlinks and odd escapes evade it (review seq 8, findings 1-2). v2 proves membership by **(dev, ino)**, using the kernel's own path resolution.
+
+    ### Unchanged from #5595 (reused from the kept branch)
+    - `worktree_holders`: only EACCES on a same-UID process's links counts as "uninspectable". EPERM and other errors still refuse. An unreadable `/proc/<pid>/status` still keeps the cache. `check_cache_removal_in` returns the skipped `(pid, comm)` list.
+    - The reason text names the skipped processes. **New: comm is escaped** (control bytes and newlines become `\xNN`), which folds in deferred finding 6.
+
+    ### 1. Public wrapper keeps main's refusal (finding 3)
+    `check_cache_removal(path)` returns main's holder error (`WorktreeInUse`) whenever the scan skipped anything. Only the explicit `check_cache_removal_in` reports skips, and its one caller, `target_verdict`, must run the layer proof below before it treats the candidate as free. Test: a skipped holder makes the wrapper return Err.
+
+    ### 2. Layer proof, only when a holder was skipped (otherwise main's path is unchanged)
+    For every visible `/proc/<pid>/mountinfo` (own plus each process, deduped by the set of mount IDs):
+    - **Unreadable mountinfo of a same-UID process means retain.** It is world-readable in practice, but fail closed anyway. Another user's EACCES stays skipped, as on main.
+    - **Namespace and root:** mount IDs are unique per mount and never shared across namespaces. A mountinfo whose mount-ID set equals our own is our namespace and root, so its layer paths resolve from `/`. Any other mountinfo resolves through `/proc/<pid>/root`; if that is EACCES (non-dumpable) or missing, **retain**.
+    - **Layers:** for `fs == overlay`, take `upperdir=`, `workdir=`, every `lowerdir+=` and `datadir+=` (one path each), and legacy `lowerdir=`. Decode the mountinfo octal escapes, then the overlay escapes (`\\`, `\:`, `\,`). Split legacy `lowerdir` on unescaped `:` and accept `::` as the data-layer separator, so `/base::/data` is valid and gets no false retention (deferred finding 5). A value that does not parse means **retain**.
+    - **Membership by identity:** open each layer path with `O_PATH` (following symlinks as the kernel did at mount time), then walk `..` with `openat(O_PATH)` up to the root, at most 4096 steps. If any step's `(st_dev, st_ino)` equals the candidate's, **retain**. If the open fails for any reason (ENOENT, a dangling symlink, EACCES, ELOOP), or the walk hits its bound, **retain**. `//`, `.`, symlinks and bind aliases all resolve to the same inode, so findings 1 and 2 are covered by construction.
+    - Main's existing checks stay as they are: a mountpoint under the candidate, and a bind whose dev and root lie inside it.
+
+    Residual risk, stated: a skipped (non-dumpable) process's own cwd and fds stay unverified. The guards are the ended lease, the age guard and same-UID scope, as in #5595. Spec deferrals stay deferred.
+
+    ### 3. Tests go through `target_verdict` and `remove_target` (finding 4)
+    One fixture: an ended `lane-overlay/<id>` candidate, a real skipped holder (the existing `NonDumpable` forked child with EACCES links), and a fake proc mountinfo whose overlay names the candidate's layer only as one of:
+    (a) a symlink `/tmp/x/live -> <cand>/lower`; (b) `<parent>//<id>/lower`; (c) a legacy `lowerdir` with an escaped colon in the candidate name; (d) `lowerdir+=`; (e) `datadir+=`; (f) a dangling or unresolvable layer.
+    Each must be **retained**. Negative controls are **eligible**: unrelated absolute layers, including `/base::/data`, and no overlay at all.
+    Must-fails (source mutation, each failing its fixture): the call site passing `false` for skipped; ancestor walk compared by path, not (dev, ino); open error treated as "not a member"; `::` handling removed; the wrapper's error dropped.
+
+    ### Size
+    One PR into integration, **~280 changed lines** in two commits: holder pieces from the kept branch, then the layer proof and tests. If it exceeds 300, split into S1a (the layer proof plus its unit tests, not wired in, no behaviour change) and S1b (skip, wiring and target_verdict tests), each at most 200. Gate: dell1 targeted gc/core/guards plus must-fails; make check-ci-fast; clean independent review.
+  created_at: 2026-12-09T17:20:43.225092025Z
+  modified_at: 2026-12-09T17:20:43.225092025Z
+  session_id: 01a25b4e-272d-7ed3-9b26-45a97539817e
   harness_version: 2.1.340 (Claude Code)
 history:
 - id: 01a1e0f7-4cc0-7ef1-9d9c-3ab4b2086612
