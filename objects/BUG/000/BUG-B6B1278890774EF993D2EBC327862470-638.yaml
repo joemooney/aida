@@ -25,7 +25,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-09T01:52:08.660631529Z
-modified_at: 2026-12-09T08:54:31.919086265Z
+modified_at: 2026-12-09T08:54:41.962298113Z
 req_type: Bug
 tags:
 - codex
@@ -197,6 +197,13 @@ comments:
     Cap: +80 changed lines on top, same branch, one commit, (Refs BUG-2909). The two deferred findings stay follow-ups for slice 2b.
   created_at: 2026-12-09T08:54:31.919086265Z
   modified_at: 2026-12-09T08:54:31.919086265Z
+  session_id: 01a25980-eb74-7a63-9dc9-bc461676cc89
+  harness_version: 2.1.340 (Claude Code)
+- id: 01a25a03-179b-75c1-a21d-6bef83737c49
+  author: joe
+  content: 'Advisor ruling: PR 5572 one fix round: one shared deadline (<=20 s) over the whole mail-wake doctor probe; base result emitted unchanged on exhaustion; scheduled entry test with hanging probes; cap +80 (ruling 01:57 on the PR)'
+  created_at: 2026-12-09T08:54:41.819079697Z
+  modified_at: 2026-12-09T08:54:41.819079697Z
   session_id: 01a25980-eb74-7a63-9dc9-bc461676cc89
   harness_version: 2.1.340 (Claude Code)
 history:
