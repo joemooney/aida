@@ -29,12 +29,12 @@ description: |
   Raising the 45 s limit is not a fix by itself: any limit can fall between two steps.
 
   This is containment and deletion code: a short design sketch and advisor signoff come before any implementation. Related: BUG-2817.
-status: InProgress
+status: NeedsAttention
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T20:26:14.779276Z
-modified_at: 2026-12-09T17:03:47.825594901Z
+modified_at: 2026-12-09T17:24:10.446435210Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:51257320
@@ -1414,6 +1414,22 @@ comments:
   modified_at: 2026-12-09T16:57:00.708741339Z
   session_id: 01a25b54-39c9-7f82-aba1-3522e026bb9c
   harness_version: 2.1.340 (Claude Code)
+- id: 01a25bd5-8912-76c0-811f-522884395b69
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD 61487857884e and the pending tests-only delta on bug-2868-s2-own-claim. The pending diff is +80/−24 in the coordination test module. The merge-base diff and pending diff were inspected for admission and receipt paths, alias equivalence, the three-check count, and PATH isolation. Findings 3–5 are outside the advisor's authorized round.
+
+    AC1: [evidence: behavioral-test] Blocked. The pinned-alias fixture ran against unchanged production but failed while reading the expected local claim after the retry. It did not reach the refusal assertion. The test output does not establish why the claim was absent.
+
+    AC2: [evidence: behavioral-test] The moving-origin fixture passed. It requires the movement refusal and exactly three checks, with a 20-second test watchdog. The coordination run reported 107 passed and one failed.
+
+    Stopped and punted finding 1 as directed. The temporary mutation checks were not run and no publication declaration was made.
+  created_at: 2026-12-09T17:24:10.446435210Z
+  modified_at: 2026-12-09T17:24:10.446435210Z
+  session_id: 01a25bc29be0
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a24d0e-7308-7972-b8a0-266673848376
   author: joe
@@ -1742,9 +1758,23 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a25bd5-4724-76f0-8105-89b7ff6bbfc6
+  author: dirtlab
+  timestamp: 2026-12-09T17:23:53.764324736Z
+  session_id: 01a25bc29be0
+  harness_version: codex-cli 0.167.0
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: NeedsAttention
 filed_at:
   code_sha: a0e19da1119b545a74317d8ebb11f0c220daa6c4
   branch: main
   dirty: false
   aida_version: 0.17.0
   aida_build_sha: a0e19da111
+attention_reason:
+  category: other
+  detail: 'PR #5600 finding 1: the authorized pinned-alias acquisition fixture failed against unchanged production at 61487857884. The expected local claim was absent before the refusal assertion, so the pinned-holder gate was not verified. The moving-origin fixture passed. The advisor directed this lane to stop on either baseline fixture failure. Hold publication and investigate the pinned-alias case before running the mutation checks.'
+  raised_by: implementer
+  raised_at: 2026-12-09T17:23:53.298240217Z
