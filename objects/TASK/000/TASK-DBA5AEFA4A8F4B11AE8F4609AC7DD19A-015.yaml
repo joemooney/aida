@@ -8,7 +8,7 @@ priority: Medium
 owner: dirtlab
 feature: Uncategorized
 created_at: 2026-12-06T18:35:05.478340691Z
-modified_at: 2026-12-09T01:27:30.908609211Z
+modified_at: 2026-12-09T06:52:34.449905282Z
 req_type: Task
 tags:
 - from-advisor:TASK-4310
@@ -22,6 +22,13 @@ comments:
   created_at: 2026-12-09T01:27:28.229763527Z
   modified_at: 2026-12-09T01:27:28.229763527Z
   session_id: 01a25852-0f98-7660-bce6-030c40afdc93
+  harness_version: 2.1.340 (Claude Code)
+- id: 01a25993-49d8-7553-9ee5-ed2c2ff0b9f6
+  author: joe
+  content: 'Evidence from the TASK-4296 lock fix (explicit flock unlock on drop, branch task-4296-lock-release): it removes one cause (a child forked mid-run kept the locked fd), and the new task_4333 test fails without it. But on dell1, 5 repeat runs of admission/deputy/disk_emergency with the fix applied: task_1_482_run_emergency_glue_locks_ledgers_and_dedupes failed once (oldgroup-4, line 974, the repeat tick returned None). A second cause remains. The fix PR uses Refs TASK-4333 and does not complete it.'
+  created_at: 2026-12-09T06:52:34.449905282Z
+  modified_at: 2026-12-09T06:52:34.449905282Z
+  session_id: 01a25991-f259-7f72-a580-da26736170e3
   harness_version: 2.1.340 (Claude Code)
 history:
 - id: 01a24cb4-b2b8-7da3-b999-6e91d4a18bbb
