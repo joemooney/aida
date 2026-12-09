@@ -23,7 +23,7 @@ priority: High
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-07T06:04:57.479698256Z
-modified_at: 2026-12-09T07:09:58.406223737Z
+modified_at: 2026-12-09T07:37:48.446331641Z
 req_type: Story
 tags:
 - area:review-workbench
@@ -56,8 +56,10 @@ tags:
 - deferred-comment:finding-hash:5e86cb24
 - deferred-comment:finding-hash:600cdb52
 - deferred-comment:finding-hash:614410cf
+- deferred-comment:finding-hash:674cdff1
 - deferred-comment:finding-hash:6d0d0982
 - deferred-comment:finding-hash:73f4c967
+- deferred-comment:finding-hash:766f30f4
 - deferred-comment:finding-hash:7d1695a6
 - deferred-comment:finding-hash:7d33a907
 - deferred-comment:finding-hash:7eb2702a
@@ -72,12 +74,15 @@ tags:
 - deferred-comment:finding-hash:9eae31bc
 - deferred-comment:finding-hash:9fbcf164
 - deferred-comment:finding-hash:a3b4e815
+- deferred-comment:finding-hash:a4b4b013
 - deferred-comment:finding-hash:ab25738b
 - deferred-comment:finding-hash:ac1240f1
 - deferred-comment:finding-hash:aca6edfe
+- deferred-comment:finding-hash:adfab098
 - deferred-comment:finding-hash:af7c1640
 - deferred-comment:finding-hash:b0a99002
 - deferred-comment:finding-hash:b5165cb0
+- deferred-comment:finding-hash:b6eecf6a
 - deferred-comment:finding-hash:bbc95432
 - deferred-comment:finding-hash:c0a542f5
 - deferred-comment:finding-hash:c28f3b0b
@@ -96,6 +101,7 @@ tags:
 - deferred-comment:finding-hash:f4ce6de3
 - deferred-comment:finding-hash:f546ebe5
 - deferred-comment:finding-hash:f7f0b2c8
+- deferred-comment:finding-hash:fb4cd88d
 - deferred-comment:finding-hash:fd43ab3e
 - deferred-comment:finding-hash:fefb71db
 - review-adoption
@@ -1667,6 +1673,78 @@ comments:
   modified_at: 2026-12-09T07:09:58.406223737Z
   session_id: 01a25980-eb74-7a63-9dc9-bc461676cc89
   harness_version: 2.1.340 (Claude Code)
+- id: 01a259bc-b030-7271-8d91-6629703de9bd
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:766f30f4
+
+    from-review:PR-5565
+    Reviewed sha: 0b94fcf69740b4edcc0735cbb5f657435ca311e0
+
+    Deferred follow-up, already tracked on STORY-HOME-924 as ee08ed56. aida-cli-lib/src/review_workbench.html:2119–2124,3325–3333,4944–4949. AC2 says, “Human line comments render inline at their target line.” After a teammate adds a comment to a scope whose Files view has already loaded, Pull reloads the same display label. The browser keeps lineCommentsLoaded and skips the fetch, so the new comment stays invisible until a forced reload. Invalidate the line-comment cache on same-scope Sync and test the browser.
+  created_at: 2026-12-09T07:37:47.824801250Z
+  modified_at: 2026-12-09T07:37:47.824801250Z
+  session_id: 01a259b9c27f
+- id: 01a259bc-b0ad-7152-8af3-ea6be7cb398c
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:a4b4b013
+
+    from-review:PR-5565
+    Reviewed sha: 0b94fcf69740b4edcc0735cbb5f657435ca311e0
+
+    Deferred follow-up, already tracked on STORY-HOME-924 as 34907cf9. aida-cli-lib/src/review_hub.rs:1213 and aida-cli-lib/src/review_ui.rs:2432–2434. AC2 says, “Human line comments render inline at their target line.” A raw scope whose normalized 64th character is a separator can publish its SARIF and batch under a key ending in a hyphen. Opening that raw scope finds its SARIF, but the comment loader sanitizes the canonical key again and reads the shorter key. Use the same canonical key for both.
+  created_at: 2026-12-09T07:37:47.949373372Z
+  modified_at: 2026-12-09T07:37:47.949373372Z
+  session_id: 01a259b9c27f
+- id: 01a259bc-b129-73b3-89ab-e2a8b7d2a419
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:b6eecf6a
+
+    from-review:PR-5565
+    Reviewed sha: 0b94fcf69740b4edcc0735cbb5f657435ca311e0
+
+    Deferred follow-up, already tracked on STORY-HOME-924 as 6d0d0982. aida-cli-lib/src/review_workbench.html:4944. The browser sends Sync without a report identifier. A second tab can switch reports before the POST is handled. Main already used the active report for an unnamed request, and the new endpoint now also publishes that report's comments. Bind the page's publishing request to its report and cover the two-tab path. The named HTTP fixture gives the request an identifier the browser omits.
+  created_at: 2026-12-09T07:37:48.073765506Z
+  modified_at: 2026-12-09T07:37:48.073765506Z
+  session_id: 01a259b9c27f
+- id: 01a259bc-b1a5-7dc2-9c51-69b1a3b0ec71
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:674cdff1
+
+    from-review:PR-5565
+    Reviewed sha: 0b94fcf69740b4edcc0735cbb5f657435ca311e0
+
+    Deferred follow-up, already tracked on STORY-HOME-924 as 9115b531. aida-cli-lib/src/review_hub.rs:1171–1174 and aida-cli-lib/src/review_ui.rs:1829–1847. Ref resolution failures are indistinguishable from an absent ref. When some batches are readable and the comparison fails, the returned comparison warning also replaces the batch warning. Distinguish a failed ref read from absence and keep both warnings when applicable.
+  created_at: 2026-12-09T07:37:48.197980161Z
+  modified_at: 2026-12-09T07:37:48.197980161Z
+  session_id: 01a259b9c27f
+- id: 01a259bc-b222-75e1-a6f4-caea1ad72bd2
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:fb4cd88d
+
+    from-review:PR-5565
+    Reviewed sha: 0b94fcf69740b4edcc0735cbb5f657435ca311e0
+
+    Deferred follow-up, already tracked on STORY-HOME-924 as 0742b043. aida-cli-lib/src/review_hub.rs:403,1175. GET enumerates the entire shared review ref through recursive ls-tree before applying the per-scope batch and byte caps. A ref with many unrelated scopes makes a single scope's request expensive. Enumerate only the pinned scope prefix and bound that lookup.
+  created_at: 2026-12-09T07:37:48.322558080Z
+  modified_at: 2026-12-09T07:37:48.322558080Z
+  session_id: 01a259b9c27f
+- id: 01a259bc-b29e-7180-97f6-d883a960ee7c
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:adfab098
+
+    from-review:PR-5565
+    Reviewed sha: 0b94fcf69740b4edcc0735cbb5f657435ca311e0
+
+    Deferred follow-up, already tracked on STORY-HOME-924 as 9eae31bc. aida-cli-lib/src/review_ui.rs:5088–5136 and the HTTP fixtures beginning near 8598. The slow-read fixture proves that the Git read releases the lock but does not detect retaining it across the success or stale response write. The concurrent mutation fixtures can also run in a serial order without demonstrating their lock. Add targeted synchronization at the response and mutation boundaries.
+  created_at: 2026-12-09T07:37:48.446319838Z
+  modified_at: 2026-12-09T07:37:48.446319838Z
+  session_id: 01a259b9c27f
 history:
 - id: 01a25048-1017-7182-a4a6-48e7c6eb0216
   author: joe
