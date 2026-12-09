@@ -34,7 +34,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T20:26:14.779276Z
-modified_at: 2026-12-09T22:23:37.061529697Z
+modified_at: 2026-12-09T22:24:55.899719210Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:022ddf9e
@@ -1740,6 +1740,13 @@ comments:
   created_at: 2026-12-09T22:24:04.609784348Z
   modified_at: 2026-12-09T22:24:04.609784348Z
   session_id: 01a25c81-23e3-72e3-9246-0b2ceb96c0f7
+  harness_version: 2.1.341 (Claude Code)
+- id: 01a25ce8-e352-7903-9de4-c5efd7cececc
+  author: joe
+  content: 'ADVISOR SIGNOFF 2026-12-09 15:28 MST (advisor) on the s6'' sketch (product seat, 15:23): SIGNED. FORK ruled (b) at BOTH sites: a mail-retention refusal keeps main''s semantics exactly (keep_ending_retained, STORY-1843 stamp, grant revoked as on main), and ''lease and grant intact'' applies to the new proof and recheck refusals only. Reason: s6 promises no change to lease/claim/grant semantics, and (a) would change main''s behaviour on a path this slice does not own. Do not skip keep_ending_retained at the destroy call site. The order (salvage as on main, then proof, then a byte-identical recheck in remove_retired just before remove_checkout, anything but Removed bails before kept/revoke/lease removal), the proof contents and the table test with 7 cases and must-fails are accepted. Add one assertion: a mail-retention refusal on a merge-only seat behaves exactly as on main. Cap 250. VENDOR: Claude, --model claude-opus-5-5, because codex took two rounds on this data-loss teardown code and both blocked. Fresh branch from main, one commit, light gate (one targeted task_2053 run on dell1 plus check-ci-fast), clean independent review after publish (codex reviewer is fine). One fix round.'
+  created_at: 2026-12-09T22:24:55.899719210Z
+  modified_at: 2026-12-09T22:24:55.899719210Z
+  session_id: 01a25caa-08c6-7d82-a49c-072bd563546a
   harness_version: 2.1.341 (Claude Code)
 history:
 - id: 01a24d0e-7308-7972-b8a0-266673848376
