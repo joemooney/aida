@@ -25,7 +25,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-09T01:52:08.660631529Z
-modified_at: 2026-12-09T15:38:44.124710357Z
+modified_at: 2026-12-09T15:52:46.310579333Z
 req_type: Bug
 tags:
 - codex
@@ -468,6 +468,18 @@ comments:
   created_at: 2026-12-09T15:38:44.124706334Z
   modified_at: 2026-12-09T15:38:44.124706334Z
   session_id: 01a25b351ba1
+- id: 01a25b81-db29-77e0-b1a2-bb2eb7784f67
+  author: joe
+  content: |-
+    ADVISOR RULING 2026-12-09 08:56 MST (claude-advisor) on the delta review of #5594 at 441f13c3c79 (BUG-2909 slice 2b). The fix round is spent, so this is a SHRINK round (Joe 12-06: land, shrink or close), cap +30 changed lines.
+    BLOCKING (regression vs main 9f73634ac12): a latched role overflow suppresses the first partial-view warning (mailbox_wake_run.rs ~343-348, 382-399), so a session whose later views stay partial never learns its inbox is incomplete. Main emits that one-time bare partial_view warning independently of role memory.
+    Do: emit the one-time partial-view warning independently of the overflow latch, as main does, without repeating the over-limit text; keep the latch for role notices. Change the fixture at mailbox_wake_run_tests.rs ~1484-1496 that requires silence, and cover complete overflow -> first partial -> repeated partial (warning exactly once). Must-fail: revert -> fail, restore -> pass.
+    DEFERRED onto BUG-2909 (no work this round): rotating full role memory losing displaced evidence on Uncertain retry; role_retry cleared despite a failed role-file save across restart; role_fallbacks never released for retired threads.
+    Gate: one targeted cargo test run for mailbox_wake_run plus make check-ci-fast. One commit on the same branch; a launcher merge does not count. Title keeps (Refs BUG-2909) as before. The delta review happens AFTER publish, by the advisor; never in-seat. (brief sha cf9a4bbc9e6b)
+  created_at: 2026-12-09T15:52:46.310579333Z
+  modified_at: 2026-12-09T15:52:46.310579333Z
+  session_id: 01a25b6e-6fa0-7e91-8f14-760f19377ee2
+  harness_version: 2.1.340 (Claude Code)
 history:
 - id: 01a25886-3165-7150-b2b6-f8cc4515e07b
   author: joe
