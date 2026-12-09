@@ -2325,8 +2325,7 @@ pub(crate) fn ensure_spec_worktree(
             .filter(|l| !lease_is_advisory(l, &mcp_claims))
             .collect();
         let this_host = crate::hostname();
-        let caller_pid = crate::session_start::creator_shell_pid();
-        let caller_start = caller_pid.and_then(process_probe::process_start_identity);
+        let (caller_pid, caller_start) = crate::session_start::creator_shell();
         let caller = caller_pid.map(|p| (p, caller_start.as_deref()));
         let active = if held.is_empty() {
             HashSet::new()

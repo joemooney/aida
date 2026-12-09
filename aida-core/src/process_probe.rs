@@ -29,6 +29,15 @@ pub struct ProcessIdentity {
     pub start: String,
 }
 
+impl ProcessIdentity {
+    /// The captured start as `linux-starttime:<ticks>`, the text of existing grants and leases.
+    /// It has no boot ID, so it proves nothing across a restart of the machine.
+    // trace:TASK-4360 | ai:claude
+    pub fn legacy_ticks_start(&self) -> Option<String> {
+        parse_start(&self.start).map(|(_, ticks)| format!("linux-starttime:{ticks}"))
+    }
+}
+
 impl std::fmt::Display for ProcessIdentity {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         write!(f, "pid {}", self.pid)
@@ -411,6 +420,19 @@ mod tests {
         let id = src.capture(42).unwrap();
         assert_eq!(id.start, "linux:boot-a:1000");
         assert_eq!(src.probe(&id), Probe::Alive);
+    }
+
+    #[test]
+    fn legacy_ticks_start_needs_a_valid_start() {
+        let text = |start: &str| {
+            let start = start.into();
+            ProcessIdentity { pid: 42, start }.legacy_ticks_start()
+        };
+        let valid = text("linux:boot-a:1000");
+        assert_eq!(valid.as_deref(), Some("linux-starttime:1000"));
+        for start in ["", "linux:boot-a:", "linux:boot-a:x", "sysinfo-start:1000"] {
+            assert_eq!(text(start), None, "{start}");
+        }
     }
 
     #[test]

@@ -1002,8 +1002,7 @@ fn bound_holder_is_dead(holder: &Claim, clone_path: &Path) -> bool {
         return false;
     };
     let this_host = crate::rel_cards::hostname();
-    let caller_pid = crate::session_start::creator_shell_pid();
-    let caller_start = caller_pid.and_then(crate::process_probe::process_start_identity);
+    let (caller_pid, caller_start) = crate::session_start::creator_shell();
     let caller = caller_pid.map(|pid| (pid, caller_start.as_deref()));
     let active = crate::worktree_gc::active_worktree_paths(clone_path);
     let facts = crate::worktree_gc::probe_lease_death_facts(&lease, &this_host, caller, &active);
