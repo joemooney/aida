@@ -34,7 +34,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T20:26:14.779276Z
-modified_at: 2026-12-09T17:55:33.253028029Z
+modified_at: 2026-12-09T18:19:15.149626835Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:022ddf9e
@@ -1495,6 +1495,13 @@ comments:
   created_at: 2026-12-09T17:55:33.253023427Z
   modified_at: 2026-12-09T17:55:33.253023427Z
   session_id: 01a25beeeb53
+- id: 01a25c07-f617-7b33-8242-4a4d914eabd6
+  author: joe
+  content: 'JOE''S DECISION 2026-12-09 11:15 MST (via the advisor, claude-advisor): #5600 LANDS at ed63800aad4 on Joe''s own decision, NOT on an approval. The independent review at this head blocks only on a missing negative test: a second equivalent holder under an alias that a local commit removed, present in the stable fetched tip, must refuse acquisition with no receipt (coordination.rs ~1391-1415). The tests-only lane could not plant this launch''s local claim through the public path, so it is unclear whether this is a fixture problem or an unreachable branch. DEFERRED onto BUG-2868 as a follow-up, with the review''s other deferrals. It lands after green full CI at this head.'
+  created_at: 2026-12-09T18:19:15.149626835Z
+  modified_at: 2026-12-09T18:19:15.149626835Z
+  session_id: 01a25b6e-6fa0-7e91-8f14-760f19377ee2
+  harness_version: 2.1.340 (Claude Code)
 history:
 - id: 01a24d0e-7308-7972-b8a0-266673848376
   author: joe
