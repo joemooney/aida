@@ -359,6 +359,7 @@ pub(crate) struct ChallengeChunkOutcome {
     pub cause: Option<String>,
     pub budget_exhausted: Option<&'static str>,
     pub terminal_error: bool,
+    pub stop_next_group: bool,
     pub bytes: (usize, usize),
     pub program: Option<PathBuf>,
 }
@@ -389,6 +390,7 @@ pub(crate) fn challenge_chunk_with_recovery(
                         out.cause.get_or_insert(l.into());
                     } else if let ChallengeRunErr::Runner(r, term) = e {
                         out.terminal_error = term;
+                        out.stop_next_group = true;
                         out.cause.get_or_insert(format!("{r:#}"));
                     }
                     let rest = stack.into_iter().flat_map(|(r, _)| r);

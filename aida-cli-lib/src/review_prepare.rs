@@ -5179,6 +5179,7 @@ fn review_batches(
     let mut metrics = RunnerExecutionMetrics::default();
     let mut challenger_verified = false;
     let mut challenger_aborted = unchallenged.cause.is_some();
+    let mut stop_next_group = challenger_aborted;
     let cap = 64.max(batches.len().saturating_mul(3));
     let challenge_budget =
         challenger::ChallengePassBudget::new(cap, std::time::Duration::from_secs(1800));
@@ -5470,7 +5471,7 @@ fn review_batches(
                 }
             }
             match challenge {
-                Some(_) if challenger_aborted => {
+                Some(_) if challenger_aborted || stop_next_group => {
                     unchallenged.rows.extend(rows);
                 }
                 Some(_) if !rows.is_empty() => {
@@ -5542,7 +5543,8 @@ fn review_batches(
                 let mut fold_o = |o: challenger::ChallengeChunkOutcome,
                                   m: &mut RunnerExecutionMetrics,
                                   u: &mut Unchallenged,
-                                  ab: &mut bool| {
+                                  ab: &mut bool,
+                                  sng: &mut bool| {
                     m.challenger_prompt_bytes += o.bytes.0;
                     m.challenger_response_bytes += o.bytes.1;
                     if let Some(p) = o.program {
@@ -5559,6 +5561,7 @@ fn review_batches(
                         *ab = true;
                     }
                     *ab |= o.terminal_error;
+                    *sng |= o.stop_next_group || *ab;
                 };
 
                 let mut remaining_challenges = pending_challenges.into_iter();
@@ -5569,7 +5572,8 @@ fn review_batches(
                         metrics.challenger_elapsed_ms += chall_start.elapsed().as_millis() as u64;
                         if let Ok(o) = res {
                             let stopped = o.terminal_error || o.budget_exhausted.is_some();
-                            fold_o(o, &mut metrics, &mut unchallenged, &mut challenger_aborted);
+                            let (ab, sng) = (&mut challenger_aborted, &mut stop_next_group);
+                            fold_o(o, &mut metrics, &mut unchallenged, ab, sng);
                             if !stopped {
                                 challenger_verified = true;
                             } else {
@@ -5626,7 +5630,8 @@ fn review_batches(
                     for (orig_rows, res) in chall_results {
                         match res {
                             Ok(o) => {
-                                fold_o(o, &mut metrics, &mut unchallenged, &mut challenger_aborted);
+                                let (ab, sng) = (&mut challenger_aborted, &mut stop_next_group);
+                                fold_o(o, &mut metrics, &mut unchallenged, ab, sng);
                             }
                             Err(err) => {
                                 let cause = format!("{err:#}").chars().take(2000).collect();
@@ -10196,16 +10201,17 @@ echo '{{"headRefOid":"{head}","baseRefName":"base"}}'
         finalize_unchallenged_cause(&mut u);
         let c2 = u.cause.unwrap();
         assert!(c2.contains("call budget") && c2.contains("(2 finding(s) left unchallenged)"));
-        // 6 queued 8-row chunks (probe + 2 parallel waves): chunk 2 hits output cap, chunk 6 kept.
-        let (f2, c2s) = (p.join("f2.sh"), p.join("c2.sh"));
-        crate::test_exec::write_executable(&f2, "#!/bin/sh\ncat >/dev/null\nprintf '{\"findings\":['\nfor i in $(seq 0 47); do [ $i -gt 0 ] && printf ','; printf '{\"path\":\"a.rs\",\"severity\":\"high\",\"category\":\"bug\",\"message\":\"f%d\"}' $i; done\nprintf '],\"files\":[{\"path\":\"a.rs\",\"status\":\"reviewed\"}]}\\n'\n");
-        crate::test_exec::write_executable(&c2s, "#!/bin/sh\ninp=$(cat)\ncase \"$inp\" in *f8*) printf '%700s' ''; exit 0;; esac\nprintf '{\"verdicts\":['\nfor i in $(seq 0 7); do [ $i -gt 0 ] && printf ','; printf '{\"index\":%d,\"verdict\":\"reproduced\",\"reason\":\"ok\"}' $i; done\nprintf ']}\\n'\n");
+        // 6 queued 8-row chunks (probe + 2 waves) + 5th Finder batch: chunk 2 hits cap, chunk 6 kept, batch 5 skipped.
+        let (f2, c2s, log2) = (p.join("f2.sh"), p.join("c2.sh"), p.join("c2.log"));
+        crate::test_exec::write_executable(&f2, "#!/bin/sh\ninp=$(cat)\ncase \"$inp\" in *b1*) printf '{\"findings\":['; for i in $(seq 0 47); do [ $i -gt 0 ] && printf ','; printf '{\"path\":\"a.rs\",\"severity\":\"high\",\"category\":\"bug\",\"message\":\"f%d\"}' $i; done; printf '],\"files\":[{\"path\":\"a.rs\",\"status\":\"reviewed\"}]}\\n';; *b5*) printf '{\"findings\":[{\"path\":\"a.rs\",\"severity\":\"high\",\"category\":\"bug\",\"message\":\"b5_late\"}],\"files\":[{\"path\":\"a.rs\",\"status\":\"reviewed\"}]}\\n';; *) printf '{\"findings\":[],\"files\":[{\"path\":\"a.rs\",\"status\":\"reviewed\"}]}\\n';; esac\n");
+        crate::test_exec::write_executable(&c2s, &format!("#!/bin/sh\ninp=$(cat)\ncase \"$inp\" in *b5_late*) echo hit >> \"{}\";; esac\ncase \"$inp\" in *f8*) printf '%700s' ''; exit 0;; esac\nprintf '{{\"verdicts\":['\nfor i in $(seq 0 7); do [ $i -gt 0 ] && printf ','; printf '{{\"index\":%d,\"verdict\":\"reproduced\",\"reason\":\"ok\"}}' $i; done\nprintf ']}}\\n'\n", log2.display()));
         let fe2 = [("AIDA_REVIEW_RUNNER_CMD".into(), f2.into_os_string())];
         let ce2 = [("AIDA_REVIEW_RUNNER_CMD".into(), c2s.into_os_string())];
         let (fc2, mut cc2) = (mk("finder", &fe2), mk("challenger", &ce2));
         cc2.stdout_cap = 600;
-        let (kf, _, _, ku, _) = run(&fc2, &cc2, &bs[..1]);
-        assert!(kf.len() == 40 && ku.rows.len() == 8 && kf.iter().any(|r| r.message == "f40"));
+        let (kf, _, _, ku, _) = run(&fc2, &cc2, &bs);
+        assert!(kf.len() == 40 && ku.rows.len() == 9 && kf.iter().any(|r| r.message == "f40"));
+        assert!(ku.rows.iter().any(|r| r.message == "b5_late") && !log2.exists());
     }
 
     /// Every runner failure is one line (agent mode keeps only the first)
