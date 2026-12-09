@@ -12,7 +12,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-01T11:22:39.501514682Z
-modified_at: 2026-12-09T01:52:43.010312595Z
+modified_at: 2026-12-09T02:11:16.989490626Z
 req_type: Task
 tags:
 - carried-from:STORY-3131
@@ -340,7 +340,7 @@ comments:
   author: dirtlab
   content: |
     ## Implementer self-review
-    Reviewed HEAD: 76a4bbc747ccad20ddec81182486ab8cbe8b064c plus pending 249dc6b306eaa9a5d1b4f25b103ffa28bc63d534.
+    Reviewed HEAD: 76a4bbc747ccad20ddec81182486ab8cbe8b064c plus pending 279c2ddf2efef0c4145abcd79f1dc2028b7f083e.
 
     AC1: [evidence: behavioral-test] `task_4042_deadline_while_reader_holds_lock` uses the real cap callback to hold the lock before polling and releases it after the timeout decision. Signal forwarding takes a pending signal only while the same lock permits delivery, with the original grace starting after delivery.
 
@@ -351,8 +351,10 @@ comments:
     Probes covered the common ECHILD refusal and EINTR retry, the distinction between a running leader and a busy lock, and no-output, one-output and both-reader cleanup. Signal targets and cap sizes use the existing routines. A helper that escaped the original group and process-tree discovery can survive. The independent review and full CI remain on the published head, under the existing merge hold.
 
     An isolated source harness ran all eight bounded-process and forwarding tests successfully. Its temporary variants failed at the expected watchdog, stderr-length assertion, stdout late-signal assertion and stderr late-signal assertion. The separate instrumented forwarding probe observed SIGINT delivered after a busy poll. The patch contains the three required runner regressions. The signal contention probe required suppressing its reader SIGKILL in the fixture, and that instrumentation was left out of the patch to stay within the cap.
+
+    The fast gate flagged the fixture socket write in the store-writer inventory. The fixture now releases the helper with socket EOF, then waits for acknowledgement that both pipes closed. The store-writer inventory passed with no added rows. The isolated eight-test run and the wait-order mutation both reproduced their expected results after the change.
   created_at: 2026-12-09T01:52:43.010312595Z
-  modified_at: 2026-12-09T01:52:43.010312595Z
+  modified_at: 2026-12-09T02:11:16.989490519Z
   session_id: 01a258709c2d
   harness_version: codex-cli 0.167.0
 history:
@@ -464,6 +466,12 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a25891-c779-7343-b240-b2d4b4413d1d
+  author: dirtlab
+  timestamp: 2026-12-09T02:11:18.521392174Z
+  session_id: 01a258709c2d
+  harness_version: codex-cli 0.167.0
+  changes: []
 filed_at:
   code_sha: 0d625bdc67d119d4150aadd1506c15a2f44cf095
   branch: pr-4931
