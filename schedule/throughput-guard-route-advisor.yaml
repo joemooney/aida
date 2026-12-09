@@ -1,14 +1,8 @@
 job: throughput-guard-route-advisor
-last_run: 2026-12-09T01:00:17.447256570Z
+last_run: 2026-12-09T03:19:32.854800510Z
 last_by:
   seat: advisor
-  session: 01a2581f-c207-78b0-bfd6-01e50be1c3d5
+  session: 01a25894-3088-7620-b99d-10acd3f11547
   vendor: claude
 result: done
-note: '[STUCK-MERGE] #5545 is approved at a1ca57a5 and has not landed for 25 min (approved at a1ca57a55b91) -> land #5545 (the reconciler shows STALE-CI-BASE: update branch from base); [STUCK-REVIEW] #5480 at 4958f608 has had no verdict and no reviewer for 404 min -> launch a reviewer for #5480 at 4958f608'
-due_since: 2026-12-09T03:16:23.952587760Z
-due_reason: on CronJobFired:throughput-guard-route-advisor
-due_failure:
-  trip_id: throughput-guard-route-advisor@2026-12-09T03:16:23Z
-  job: throughput-guard
-  error: '[STUCK-MERGE] #5545 is approved at a1ca57a5 and has not landed for 25 min (approved at a1ca57a55b91) -> land #5545 (the reconciler shows STALE-CI-BASE: update branch from base); [STUCK-REVIEW] #5480 at 4958f608 has had no verdict and no reviewer for 404 min -> launch a reviewer for #5480 at 4958f608'
+note: 5545 is in full CI and lands by itself; 5480's review is running.
