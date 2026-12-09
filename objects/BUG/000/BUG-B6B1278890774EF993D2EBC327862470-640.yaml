@@ -15,12 +15,18 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-09T19:27:36.869128617Z
-modified_at: 2026-12-09T20:55:18.873641131Z
+modified_at: 2026-12-09T20:56:01.641454948Z
 req_type: Bug
 tags:
 - containment
 - security
 - track:main
+relationships:
+- rel_type:
+    custom: implemented-by
+  target_id: 01a25c97-2153-7150-884f-bb8ae96c7fb2
+  created_at: 2026-12-09T20:56:01.641425549Z
+  created_by: dirtlab
 comments:
 - id: 01a25c48-301d-7aa1-bd06-cb3b9f3db4ad
   author: joe
@@ -113,6 +119,11 @@ history:
   - field_name: status
     old_value: InProgress
     new_value: Done
+- id: 01a25c97-922e-7812-b3c2-190ee22b11d4
+  author: dirtlab
+  timestamp: 2026-12-09T20:56:06.958774568Z
+  session_id: 01a25c506bf4
+  changes: []
 filed_at:
   code_sha: a7ab99c3381eb3ba8a7cd95f23ebfd8f3b09bde1
   branch: main
