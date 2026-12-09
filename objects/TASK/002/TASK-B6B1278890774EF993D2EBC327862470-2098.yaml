@@ -15,7 +15,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T04:44:45.530542905Z
-modified_at: 2026-12-09T09:19:21.517646725Z
+modified_at: 2026-12-09T09:31:01.844863760Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:21f3015d
@@ -1003,6 +1003,12 @@ comments:
   modified_at: 2026-12-09T09:19:21.517646725Z
   session_id: 01a259f19de7
   harness_version: codex-cli 0.167.0
+- id: 01a25a24-5b54-70d1-b8b3-1b9964a35cb2
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `task-4274-deferred-findings` at head `e304f4c7ca1471f416d3386648ca76d239d98f7d`.'
+  created_at: 2026-12-09T09:31:01.844859199Z
+  modified_at: 2026-12-09T09:31:01.844859199Z
+  session_id: 01a259f19de7
 history:
 - id: 01a24486-766f-7f80-b70d-105d4dc5da05
   author: joe
