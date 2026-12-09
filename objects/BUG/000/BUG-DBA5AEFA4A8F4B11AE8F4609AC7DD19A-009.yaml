@@ -34,7 +34,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T20:26:14.779276Z
-modified_at: 2026-12-09T19:35:15.780899233Z
+modified_at: 2026-12-09T19:55:37.190765290Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:022ddf9e
@@ -1523,6 +1523,34 @@ comments:
     A reference merge (commit b62a66369a88, `(Refs BUG-2868)`) landed while this spec was In Progress, so it stays open: a reference completes only a spec the implementer marked Done. If the merged work finished it, mark it Done or Completed; otherwise the remaining slices keep it open.
   created_at: 2026-12-09T19:35:15.780890845Z
   modified_at: 2026-12-09T19:35:15.780890845Z
+- id: 01a25c60-2fbe-7cc1-bb4d-d54276e01daa
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: b62a66369a882ea54e34d7ef782cbd26f0531a94 and its pending native-seat diff on bug-2868-s6-auto-merge. The merge-base diff was empty before the host commit. The pending diff was 187 additions and 13 deletions across four files.
+
+    S6.1: [evidence: behavioral-test] Clean automatic merge becomes published and session end removes the clone. The fixture calls the production session-end entry point. aida-cli-lib/src/tests/task_2053_seat_clone_lifecycle_tests.rs:4104.
+
+    S6.2: [evidence: behavioral-test] The edited merge, extra commit, already-published stash, cached-only parent, and conflicted merge each retain the seat. The observing probe still reports the clean automatic merge as unpublished. aida-cli-lib/src/tests/task_2053_seat_clone_lifecycle_tests.rs:4159.
+
+    S6.3: [evidence: behavioral-test] Both parent OIDs come from sandboxed Git. The host corroborates the forge head on the named source ref and the other parent against the freshly advertised base ref. The main checkout runs the ancestry and merge-tree checks. Two parents, exact ref names and tree output, and zero exit status are required. The fixture substitutes forge metadata while exercising both Git repositories. aida-cli-lib/src/seat_clone.rs:2646.
+
+    S6.4: [evidence: manual-inspection] Session end rechecks coverage of every other branch at both existing guards. Teardown rechecks the proof, preserves the salvage step, and retains ordinary unpublished-work handling in reap. The complete-salvage helper also keeps the merge eligible for salvage. aida-cli-lib/src/session_end.rs:1228, aida-cli-lib/src/session_end.rs:1732, aida-cli-lib/src/seat_clone.rs:6757, and aida-cli-lib/src/worktree_gc.rs:793.
+
+    Main spec AC1, AC3, and AC4 are N/A for this Refs slice because resume remains deferred. AC2 is N/A because the message changes landed in the earlier slice.
+
+    The deep pass checked exact ref and OID parsing, missing and multiple parents, stash reflog coverage, cached refs, failed ancestry, and conflict output. It found the separate remote guard and complete-salvage caller that needed to consume the existing proof without weakening their ordinary decisions. Slices 4 and 5 and historical review findings remain deferred.
+
+    The first fast gate flagged that the fixture's imported Git wrapper was opaque to its source analyzer. The fixture now uses the repository's guarded test Git builder directly. The auto-maintenance baseline was preserved.
+
+    The source mutation failed the clean-merge assertion with one unpublished commit and passed all five controls. The restored production code passed all six slice tests in the 485-test run. That run had 481 passed, one existing fixture refused EROFS while creating a directory under the frozen checkout, and three ignored. The fixture setup is identical at the pinned main tip. The final fixture edit is under a repeat of the targeted suite with only that existing sandbox-incompatible test skipped.
+
+    The CI-guard suite passed 56 tests and the gate-path and command-registry suite passed 80. Formatting, the 382-test ratchet manifest, seven structural tests, and all 48 fast CI gates passed.
+  created_at: 2026-12-09T19:55:37.190765290Z
+  modified_at: 2026-12-09T19:55:37.190765290Z
+  session_id: 01a25c326a50
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a24d0e-7308-7972-b8a0-266673848376
   author: joe

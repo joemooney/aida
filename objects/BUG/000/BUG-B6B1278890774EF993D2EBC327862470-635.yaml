@@ -17,7 +17,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-08T18:54:07.248295880Z
-modified_at: 2026-12-09T19:13:35.679991875Z
+modified_at: 2026-12-09T19:58:31.367884824Z
 req_type: Bug
 tags:
 - area:review-engine
@@ -246,6 +246,29 @@ comments:
   modified_at: 2026-12-09T19:09:58.266149286Z
   session_id: 01a25bf7-4f35-7801-b5de-72a904999613
   harness_version: 2.1.340 (Claude Code)
+- id: 01a25c62-dab5-7e70-80ac-31463cf98bba
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: b62a66369a882ea54e34d7ef782cbd26f0531a94. The merge-base diff is empty on this native seat. I reviewed the pending diff against HEAD and checked for untracked additions. The host owns the publication commit.
+
+    AC1: [evidence: behavioral-test] PASS. The recovery loop in aida-cli-lib/src/review_prepare.rs:5526 retries an apply_verdicts rejection once with the original findings and context, then splits rejected chunks. The four fixtures at aida-cli-lib/src/review_prepare.rs:10233 cover prompt identity and repair, row-level verdict attribution, a timeout across six chunks, and a timed-out half with a healthy sibling. AC2 and AC3(c) are N/A for this declared slice.
+
+    Cross-reference probe: every retry and half uses the existing prompt builder and verdict parser. Chunk-local indexes are regenerated when preparing a half.
+    Format probe: the parser handles JSON and validates count and indexes as before. Rejected stdout never becomes prompt content. Only parse rejection enters recovery.
+    Multiplicity probe: empty finding lists dispatch no work, chunks of one or two have one repair opportunity, and larger rejected chunks split until at most two rows remain. The six-chunk deadline test exercises the last wave.
+    Adversarial probe: a runner timeout and a successful runner with malformed output produce different dispatch decisions. The six-chunk and half-timeout tests check that the affected rows remain unchallenged, with sibling verdicts retained.
+    Authority probe: the change uses existing runner dispatch and admission. No authority-bearing path changes.
+    Manifest: scripts/ratchet-set.json:195 lists all four tests and the source check agrees.
+
+    The targeted candidate run passed 12 tests. The CI guard suite passed 56 tests, the gate-path and command-registry suite passed 80 tests, and the FAST gate passed all 48 checks. Both required source mutations failed their named tests as expected. The six-chunk guard also passed on original main. The final rerun is in progress against the byte-for-byte restored candidate.
+
+    Residual limits: per-call deadlines and the original first-probe and next-Finder-group behavior apply. CI evidence will attach to the host-published head.
+  created_at: 2026-12-09T19:58:31.367884824Z
+  modified_at: 2026-12-09T19:58:31.367884824Z
+  session_id: 01a25c396c56
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a25707-3ae9-7d12-9b58-92d6b81c806f
   author: joe
