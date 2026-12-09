@@ -18,7 +18,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-08T22:25:50.366855860Z
-modified_at: 2026-12-09T16:42:39.014001626Z
+modified_at: 2026-12-09T16:47:26.219194717Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:009d501e
@@ -1318,6 +1318,13 @@ comments:
   created_at: 2026-12-09T16:28:06.276635804Z
   modified_at: 2026-12-09T16:28:06.276635804Z
   session_id: 01a25b6e-6fa0-7e91-8f14-760f19377ee2
+  harness_version: 2.1.340 (Claude Code)
+- id: 01a25bb3-e54a-7f30-99fa-953b02a5557b
+  author: joe
+  content: 'Advisor ruling: brief-TASK-4367-s1a-r2.md ab38a56477c3 is binding NOW (advisor 09:27 MST ruling on #5603 at ace947c42ad): ONE fix round on the SAME branch task-4367-s1a - read the linked-worktree backlink as bytes (non-UTF-8 paths must not exit 78) + the negative backlink fixture with its must-fail; cap +60 production / +60 test. This is NOT S1b: do not touch pr_train_store_refresh.rs, trace2, burndown or the every-command test (S1b brief 00a8a9527e8b runs later from a fresh branch after #5603 lands). Codex, (Refs TASK-4367).'
+  created_at: 2026-12-09T16:47:26.026930658Z
+  modified_at: 2026-12-09T16:47:26.026930658Z
+  session_id: 01a25b54-39c9-7f82-aba1-3522e026bb9c
   harness_version: 2.1.340 (Claude Code)
 history:
 - id: 01a257c4-6ec5-7b90-8a96-22e598ea5e80
