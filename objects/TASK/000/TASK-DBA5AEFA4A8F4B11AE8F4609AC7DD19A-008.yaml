@@ -3,12 +3,12 @@ spec_id: TASK-dba5aefa4a8f4b11ae8f4609ac7dd19a-008
 agreed_id: TASK-4308
 title: Missing-nextest fixture emits a GitHub error annotation on success
 description: The passing test_missing_nextest_falls_back_locally_and_fails_in_ci in tests/test_ci_test_shards.py emits the simulated missing-nextest error workflow command to stderr. Observed in python3 -m unittest -v tests/test_ci_test_shards.py. The full CI gate runs this module and may display a misleading annotation. Capture and assert the fixture diagnostic while preserving the script output for a real CI failure.
-status: Done
+status: Completed
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T14:04:10.215316065Z
-modified_at: 2026-12-09T03:20:51.613586342Z
+modified_at: 2026-12-09T04:31:35.051609656Z
 req_type: Task
 tags:
 - from-advisor:BUG-2859
@@ -97,9 +97,26 @@ history:
   timestamp: 2026-12-09T03:18:01.689392543Z
   session_id: 01a258be02b2
   changes: []
+- id: 01a25912-3483-7b43-b9c1-847ad7f36e83
+  author: aida-auto-bump
+  timestamp: 2026-12-09T04:31:35.043272610Z
+  changes:
+  - field_name: status
+    old_value: Done
+    new_value: Completed
+processing_record:
+- id: 01a25912-348b-7582-87ec-4b75bcb93688
+  timestamp: 2026-12-09T04:31:35.051608246Z
+  agent: aida
+  commit_sha: 96f439629ce1ccb2c4e0d7eab9a761d29e925bd6
+  summary: Completed via merge 96f43962
 filed_at:
   aida_version: 0.17.0
   aida_build_sha: 377410625f
   vendor: codex
   session: 01a24ba909b5
   harness_version: codex-cli 0.167.0
+implementation_info:
+  implemented: false
+  completed_at: 2026-12-09T04:31:35.043264610Z
+  completion_sha: 96f439629ce1ccb2c4e0d7eab9a761d29e925bd6
