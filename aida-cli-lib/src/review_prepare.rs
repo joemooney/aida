@@ -994,11 +994,7 @@ fn review_prepare(
                 &mut metrics,
             );
         }
-        if let (Some(c), n) = (&mut unchallenged.cause, unchallenged.rows.len()) {
-            if n > 0 && !c.contains("unchallenged") {
-                c.push_str(&format!(" ({n} finding(s) left unchallenged)"));
-            }
-        }
+        finalize_unchallenged_cause(&mut unchallenged);
         // Count each original finding once, before consolidation can promote a primary.
         if let Some(threshold) = args.fail_on.as_deref() {
             let rows: Vec<_> = found
@@ -5526,16 +5522,18 @@ fn review_batches(
         if let Some(pass) = challenge {
             if !pending_challenges.is_empty() {
                 let run_one_challenge = |i: usize, rows: Vec<RawReviewFinding>, ctx: &str| {
+                    use challenger::ChallengeRunErr as E;
                     let b = format!("challenge batch {}", i + 1);
+                    let d = std::time::Duration::from_millis(if cfg!(test) { 25 } else { 1500 });
                     let run = |p: &str| {
-                        run_with_transient_retry(pass, p).map_err(|e| runner_failure(pass, &b, e))
+                        let f = || pass.run_with_program(p);
+                        let r = challenge_budget.run_admitted(is_transient_runner_error, d, &f);
+                        r.map_err(|e| match e {
+                            E::Runner(r) => E::Runner(runner_failure(pass, &b, r)),
+                            other => other,
+                        })
                     };
-                    let o = challenger::challenge_chunk_with_recovery(
-                        rows.clone(),
-                        ctx,
-                        &challenge_budget,
-                        &run,
-                    );
+                    let o = challenger::challenge_chunk_with_recovery(rows.clone(), ctx, &run);
                     (rows, Ok::<_, anyhow::Error>(o))
                 };
                 let mut fold_o = |o: challenger::ChallengeChunkOutcome,
@@ -5553,7 +5551,11 @@ fn review_batches(
                     if let Some(c) = o.cause {
                         u.cause.get_or_insert(c.chars().take(2000).collect());
                     }
-                    *ab |= o.budget_exhausted;
+                    if let Some(l) = o.budget_exhausted {
+                        u.budget_exhausted.get_or_insert(l);
+                        *ab = true;
+                    }
+                    *ab |= o.terminal_error;
                 };
 
                 let mut remaining_challenges = pending_challenges.into_iter();
@@ -5563,12 +5565,11 @@ fn review_batches(
                         let (_, res) = run_one_challenge(i, rows, &chall_prompt);
                         metrics.challenger_elapsed_ms += chall_start.elapsed().as_millis() as u64;
                         if let Ok(o) = res {
-                            let ok = !o.kept.is_empty() || !o.refuted.is_empty();
+                            let stopped = o.terminal_error || o.budget_exhausted.is_some();
                             fold_o(o, &mut metrics, &mut unchallenged, &mut challenger_aborted);
-                            if ok {
+                            if !stopped {
                                 challenger_verified = true;
                             } else {
-                                challenger_aborted = true;
                                 for (_, rest_rows, _) in remaining_challenges {
                                     unchallenged.rows.extend(rest_rows);
                                 }
@@ -5583,6 +5584,7 @@ fn review_batches(
                 for rest_chunk in rest.chunks(MAX_CONCURRENT_BATCHES) {
                     if let Some(lim) = challenge_budget.exhausted_reason() {
                         challenger_aborted = true;
+                        unchallenged.budget_exhausted.get_or_insert(lim);
                         unchallenged.cause.get_or_insert_with(|| lim.into());
                     }
                     if challenger_aborted {
@@ -6084,6 +6086,24 @@ type BatchesOutcome = (
 struct Unchallenged {
     rows: Vec<RawReviewFinding>,
     cause: Option<String>,
+    budget_exhausted: Option<&'static str>,
+}
+
+// trace:BUG-2904 | ai:antigravity
+fn finalize_unchallenged_cause(u: &mut Unchallenged) {
+    if u.rows.is_empty() {
+        return;
+    }
+    let b = match (u.budget_exhausted, u.cause.take()) {
+        (Some(l), Some(c)) if c != l => format!("{l}; earlier: {c}"),
+        (Some(l), _) => l.into(),
+        (None, Some(c)) => c,
+        (None, None) => "challenger unavailable".into(),
+    };
+    u.cause = Some(format!(
+        "{b} ({} finding(s) left unchallenged)",
+        u.rows.len()
+    ));
 }
 
 /// `aida review prepare` exits 4 when the challenger was unavailable: the
@@ -10127,6 +10147,50 @@ echo '{{"headRefOid":"{head}","baseRefName":"base"}}'
             assert!(err.contains("credential path"), "{cited}: {err}");
         }
         assert!(run("not json".into()).is_err());
+    }
+
+    // trace:BUG-2904 | ai:antigravity
+    #[test]
+    fn bug2904_terminal_error_stops_later_finder_groups_and_renders_count() {
+        let td = tempfile::tempdir().unwrap();
+        let p = td.path();
+        let (co, log) = (p.join("co"), p.join("c.log"));
+        let (fsh, csh) = (p.join("f.sh"), p.join("c.sh"));
+        std::fs::create_dir(&co).unwrap();
+        crate::test_exec::write_executable(&fsh, "#!/bin/sh\ninp=$(cat); t=b1\nfor k in b2 b3 b4 b5; do case \"$inp\" in *\"$k\"*) t=$k;; esac; done\necho \"{\\\"findings\\\":[{\\\"path\\\":\\\"a.rs\\\",\\\"severity\\\":\\\"high\\\",\\\"category\\\":\\\"bug\\\",\\\"message\\\":\\\"$t\\\"}],\\\"files\\\":[{\\\"path\\\":\\\"a.rs\\\",\\\"status\\\":\\\"reviewed\\\"}]}\"\n");
+        let cs = format!("#!/bin/sh\ninp=$(cat)\nfor k in b1 b2 b3 b4 b5; do case \"$inp\" in *\"$k\"*) echo \"$k\" >> \"{}\";; esac; done\ncase \"$inp\" in *b1*) echo '{{\"verdicts\":[{{\"index\":0,\"verdict\":\"reproduced\",\"reason\":\"ok\"}}]}}';; *) echo 'rate limit exceeded: unchallenged' >&2; exit 1;; esac\n", log.display());
+        crate::test_exec::write_executable(&csh, &cs);
+        let fe = [("AIDA_REVIEW_RUNNER_CMD".into(), fsh.into_os_string())];
+        let ce = [("AIDA_REVIEW_RUNNER_CMD".into(), csh.into_os_string())];
+        let mk = |pass, parent_env| RunnerCall {
+            agent: None,
+            checkout: &co,
+            parent_env,
+            pass,
+            deadline: std::time::Duration::from_secs(20),
+            stdout_cap: STDOUT_CAP,
+            stderr_cap: STDERR_CAP,
+            tuning: Default::default(),
+        };
+        let (fc, cc) = (mk("finder", &fe), mk("challenger", &ce));
+        let inv: ClassifiedInventory = serde_json::from_str(r#"{"reviewable_files":[{"path":"a.rs","kind":"modified","additions":1,"deletions":0,"estimated_tokens":1,"playbook_id":"p","has_trace_comment":false}],"unreviewed_files":[],"excluded_files":[],"inventory_sha256":"x"}"#).unwrap();
+        let bs: Vec<ReviewBatch> = (1..=5).map(|i| serde_json::from_str(&format!(r#"{{"batch_index":{i},"label":"b{i}","playbook_ids":[],"files":["a.rs"],"estimated_tokens":1}}"#)).unwrap()).collect();
+        let ch = Some((&cc, None));
+        let (f, _, _, mut u, _) =
+            review_batches(&fc, None, ch, None, &bs, |b| Ok(b.label.clone()), &inv).unwrap();
+        let seen = std::fs::read_to_string(&log).unwrap();
+        assert!(f.len() == 1 && u.rows.len() == 4 && seen.contains("b1") && !seen.contains("b5"));
+        finalize_unchallenged_cause(&mut u);
+        assert!(u
+            .cause
+            .unwrap()
+            .contains("(4 finding(s) left unchallenged)"));
+        u.rows.drain(2..);
+        u.cause = Some("unknown verdict unchallenged".into());
+        u.budget_exhausted = Some("challenger pass call budget exhausted");
+        finalize_unchallenged_cause(&mut u);
+        let c2 = u.cause.unwrap();
+        assert!(c2.contains("call budget") && c2.contains("(2 finding(s) left unchallenged)"));
     }
 
     /// Every runner failure is one line (agent mode keeps only the first)

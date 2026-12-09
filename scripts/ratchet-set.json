@@ -256,7 +256,8 @@
         "story3120_uncommitted_tracked_files_warning_reports_dirty_files",
         "story3120_waivers_honor_trusted_base_flag_new_pr_and_audit_report",
         "bug2856_bounded_lookup_past_64k_prefix_never_panics",
-        "story3765_run_provenance_json_sarif_codegraph_and_no_secret_leak"
+        "story3765_run_provenance_json_sarif_codegraph_and_no_secret_leak",
+        "bug2904_terminal_error_stops_later_finder_groups_and_renders_count"
       ],
       "scope": "module"
     },
