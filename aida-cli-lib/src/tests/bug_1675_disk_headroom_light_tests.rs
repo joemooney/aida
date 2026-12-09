@@ -490,6 +490,7 @@ fn disk_growth_guard_warns_above_floor_and_honors_threshold() {
                 host: sysinfo::System::host_name().unwrap(),
                 free_bytes: 160 * GIB,
                 reclaimed_bytes: 0,
+                filesystems: vec![(1, 200 * GIB), (2, 200 * GIB)],
             },
         )
         .unwrap();
@@ -524,7 +525,12 @@ fn disk_growth_guard_warns_above_floor_and_honors_threshold() {
                     Some(cache.clone()),
                 )
             },
-            || de::probe_paths(root, stats),
+            || {
+                de::probe_paths(root, stats)
+                    .into_iter()
+                    .map(|(role, path, fs)| (role, path.join("unavailable"), fs))
+                    .collect()
+            },
             || {
                 if let Some(path) = &artifact {
                     std::fs::remove_file(path).unwrap();
@@ -550,4 +556,49 @@ fn disk_growth_guard_warns_above_floor_and_honors_threshold() {
         assert_eq!(history[1].free_bytes, 160 * GIB);
         assert_eq!(history[1].reclaimed_bytes, consumed * GIB);
     }
+}
+
+#[test]
+fn task_4331_disk_growth_guard_ignores_disappeared_build_cache() {
+    use crate::disk_emergency as de;
+    let tmp = project_with_unloadable_store(60);
+    let root = tmp.path();
+    de::append_growth_sample(
+        root,
+        de::GrowthSample {
+            at: chrono::Utc::now() - chrono::Duration::days(1),
+            host: sysinfo::System::host_name().unwrap(),
+            free_bytes: 160 * GIB,
+            reclaimed_bytes: 0,
+            filesystems: vec![(1, 200 * GIB), (2, 200 * GIB)],
+        },
+    )
+    .unwrap();
+    let report = disk_headroom_light_report_finish(
+        root,
+        None,
+        true,
+        || 0,
+        || disk_headroom_light_report_with(root, |_| Some(90 * GIB), None),
+        || {
+            vec![(
+                "project",
+                root.join("unavailable"),
+                de::FsStats {
+                    dev: 1,
+                    avail: 100 * GIB,
+                    total: 200 * GIB,
+                },
+            )]
+        },
+        || panic!("project is above the floor"),
+        |_, _| panic!("project is above the floor"),
+    );
+    assert_eq!(
+        (report.total, report.disk_status.unwrap().growth_gib_per_day),
+        (0, None)
+    );
+    let history = de::read_growth_history(root).unwrap();
+    assert_eq!(history[1].free_bytes, 100 * GIB);
+    assert_eq!(history[1].filesystems, [(1, 200 * GIB)]);
 }

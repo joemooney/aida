@@ -153,7 +153,14 @@ pub(super) fn disk_headroom_light_report_finish(
     if scheduled {
         escalate_stuck_floor(project_root, &mut report.findings, min_free_gib, stuck_scan);
     }
-    let growth = report_disk_growth(project_root, cfg, scheduled, reclaimed, &mut report);
+    let growth = report_disk_growth(
+        project_root,
+        cfg,
+        scheduled,
+        reclaimed,
+        &mut report,
+        probe_monitored,
+    );
     let mut status = crate::disk_emergency::status(
         project_root,
         min_free_gib,
@@ -183,25 +190,40 @@ fn measure_reclaim<T>(
     (result, reclaimed)
 }
 
+// trace:TASK-4331 | ai:codex
 fn report_disk_growth(
     root: &std::path::Path,
     cfg: Option<&toml::Value>,
     scheduled: bool,
     reclaimed_bytes: u64,
     report: &mut DoctorReport,
+    probe_monitored: impl FnOnce() -> Vec<(&'static str, std::path::PathBuf, FsStats)>,
 ) -> Option<f64> {
     let host = sysinfo::System::host_name().filter(|host| !host.is_empty())?;
     let now = chrono::Utc::now();
-    let history = match report.disk_free_bytes.filter(|_| scheduled) {
-        Some(free_bytes) => de::append_growth_sample(
-            root,
-            de::GrowthSample {
-                at: now,
-                host: host.clone(),
-                free_bytes,
-                reclaimed_bytes,
-            },
-        ),
+    let sample = report.disk_free_bytes.filter(|_| scheduled).and_then(|_| {
+        let monitored = probe_monitored();
+        if !monitored.iter().any(|(role, _, _)| *role == "project") {
+            return None;
+        }
+        let mut free_bytes = 0u64;
+        let mut filesystems = Vec::with_capacity(monitored.len());
+        for (_, path, fs) in monitored {
+            free_bytes = free_bytes.saturating_add(fs.avail);
+            filesystems.push((fs.dev, de::growth_capacity(&path, fs)?));
+        }
+        filesystems.sort_unstable();
+        Some(de::GrowthSample {
+            at: now,
+            host: host.clone(),
+            free_bytes,
+            reclaimed_bytes,
+            filesystems,
+        })
+    });
+    let sampled = sample.is_some();
+    let history = match sample {
+        Some(sample) => de::append_growth_sample(root, sample),
         None => de::read_growth_history(root),
     }
     .map_err(|error| eprintln!("warning: disk guard growth history unavailable: {error:#}"))
@@ -212,7 +234,7 @@ fn report_disk_growth(
         .and_then(toml::Value::as_integer)
         .filter(|v| *v >= 0)
         .unwrap_or(30);
-    if scheduled && report.disk_free_bytes.is_some() && threshold > 0 && rate > threshold as f64 {
+    if sampled && threshold > 0 && rate > threshold as f64 {
         report.findings.push(DoctorFinding {
             category: DISK_HEADROOM_CATEGORY.into(),
             id: "disk-headroom-growth".into(),

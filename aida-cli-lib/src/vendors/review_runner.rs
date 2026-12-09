@@ -176,16 +176,8 @@ impl ReviewVendor {
         if let Some(model) = model {
             extra.extend(["--model".to_owned(), model.to_owned()]);
         }
-        match effort {
-            Some(e) if self.effort_as_config => {
-                extra.extend(["-c".to_owned(), format!("model_reasoning_effort={e}")])
-            }
-            Some(e) => {
-                if let Some(flag) = self.effort_flag {
-                    extra.extend([flag.to_owned(), e.to_owned()]);
-                }
-            }
-            None => {}
+        if let Some(effort) = effort {
+            self.append_effort_args(&mut extra, effort);
         }
         let mut argv: Vec<String> = self.argv.iter().map(|a| (*a).to_owned()).collect();
         let at = self
@@ -195,6 +187,35 @@ impl ReviewVendor {
             .unwrap_or(argv.len());
         argv.splice(at..at, extra);
         argv
+    }
+
+    pub(crate) fn append_effort_args(&self, args: &mut Vec<String>, effort: &str) {
+        if self.effort_as_config {
+            args.extend(["-c".to_owned(), format!("model_reasoning_effort={effort}")]);
+        } else if let Some(flag) = self.effort_flag {
+            args.extend([flag.to_owned(), effort.to_owned()]);
+        }
+    }
+
+    /// Number of arguments occupied by an existing effort setting at this position.
+    pub(crate) fn effort_arg_count(&self, args: &[String]) -> usize {
+        let Some(arg) = args.first().map(String::as_str) else {
+            return 0;
+        };
+        if arg == "--effort" {
+            return 1 + usize::from(args.get(1).is_some_and(|value| !value.starts_with('-')));
+        }
+        if arg.starts_with("--effort=") {
+            return 1;
+        }
+        if self.effort_as_config && matches!(arg, "-c" | "--config") {
+            if let Some((key, _)) = args.get(1).and_then(|value| value.split_once('=')) {
+                if key.trim() == "model_reasoning_effort" {
+                    return 2;
+                }
+            }
+        }
+        0
     }
 
     /// The "this CLI is missing" refusal, checked before any review starts.

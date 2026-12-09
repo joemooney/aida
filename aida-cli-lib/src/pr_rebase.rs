@@ -318,30 +318,49 @@ pub fn parse_pr_rebase_config(toml_body: &str) -> PrRebaseConfig {
 /// the branch-local working copy a pushed branch controls (that would let a
 /// malicious branch self-enable arbitrary code execution during an
 /// autonomous drain). Instead we read `.aida/config.toml` as it exists on the
-/// TRUSTED DEFAULT BRANCH (`origin/<default>`), via
-/// `trusted_config::read_trusted_config_toml`.
+/// TRUSTED DEFAULT BRANCH (`origin/<default>`), via `trusted_config`.
 ///
-/// Fail-closed: when the trusted copy can't be read (offline fresh clone,
-/// detached checkout, file absent on the default branch, …) the configured
-/// command is dropped and the caller's safe built-in default applies — the
-/// branch-local copy is never consulted.
-// trace:TASK-969
-pub fn read_pr_rebase_config(project_root: &Path) -> PrRebaseConfig {
-    let trusted = crate::trusted_config::read_trusted_config_toml(project_root);
-    pr_rebase_config_from_trusted(trusted.as_deref())
+/// Found → parsed; proven absent (trusted commit resolved, no file) →
+/// default; anything else, an unresolvable commit too → `Err(reason)`, never
+/// "absent", since it may say `smoke_check = "off"`. No branch-local read.
+// trace:TASK-969 trace:TASK-4369 | ai:claude
+pub fn read_pr_rebase_config(project_root: &Path) -> Result<PrRebaseConfig, String> {
+    let sha = crate::trusted_config::trusted_default_branch_sha(project_root)
+        .ok_or_else(|| "the trusted default-branch commit could not be resolved".to_string());
+    let body =
+        sha.and_then(|sha| crate::trusted_config::read_config_at_sha_for_merge(project_root, &sha));
+    pr_rebase_config_from_trusted(body.as_ref().map(Option::as_deref).map_err(String::as_str))
 }
 
-/// Pure trusted-vs-fail-closed selection, split out so it's unit-testable
-/// without git. `Some(body)` is the trusted default-branch config TOML and is
-/// parsed normally; `None` means the trusted copy was unreadable, which
-/// fail-closes to the default config (no configured command → built-in
-/// default applies).
-// trace:TASK-969
-pub fn pr_rebase_config_from_trusted(trusted_toml: Option<&str>) -> PrRebaseConfig {
-    match trusted_toml {
-        Some(body) => parse_pr_rebase_config(body),
-        None => PrRebaseConfig::default(),
+/// Pure selection: `Ok(Some)` parsed, `Ok(None)` default, `Err` kept.
+// trace:TASK-969 trace:TASK-4369 | ai:claude
+pub fn pr_rebase_config_from_trusted(
+    trusted_toml: Result<Option<&str>, &str>,
+) -> Result<PrRebaseConfig, String> {
+    trusted_toml
+        .map(|body| body.map(parse_pr_rebase_config).unwrap_or_default())
+        .map_err(str::to_owned)
+}
+
+/// The smoke command, or the refusal when the trusted config could not be
+/// read (never `default_smoke_check` then). `--no-smoke` skips the read.
+// trace:TASK-4369 | ai:claude
+pub fn plan_smoke_check(
+    no_smoke: bool,
+    read: impl FnOnce() -> Result<PrRebaseConfig, String>,
+    project_root: &Path,
+) -> Result<Option<String>, String> {
+    if no_smoke {
+        return Ok(None);
     }
+    let refuse = |why: String| {
+        format!(
+            "the trusted .aida/config.toml could not be read ({why}); its smoke \
+             check is unknown, pass --no-smoke to rebase without it"
+        )
+    };
+    let (config, default) = (read().map_err(refuse)?, default_smoke_check(project_root));
+    Ok(resolve_smoke_check(false, &config, &default))
 }
 
 /// Pick the project-default smoke check when the user hasn't
@@ -1215,20 +1234,27 @@ enforcement = "warn"
         // When the trusted (default-branch) copy is readable, its
         // smoke_check is the one that takes effect.
         let trusted = "[pr-rebase]\nsmoke_check = \"cargo build --release\"\n";
-        let c = pr_rebase_config_from_trusted(Some(trusted));
+        let c = pr_rebase_config_from_trusted(Ok(Some(trusted))).unwrap();
         assert_eq!(c.smoke_check.as_deref(), Some("cargo build --release"));
     }
 
+    // trace:TASK-4369 | ai:claude
     #[test]
-    fn trusted_config_fail_closed_drops_command_when_unreadable() {
-        // Trusted copy unreadable (None) → NO configured command, so the
-        // handler falls back to its safe built-in default. The branch-local
-        // copy is never consulted by this function.
-        let c = pr_rebase_config_from_trusted(None);
-        assert_eq!(c, PrRebaseConfig::default());
-        assert!(c.smoke_check.is_none());
-        // And a fail-closed config + non-Rust default resolves to "skip".
-        assert_eq!(resolve_smoke_check(false, &c, ""), None);
+    fn trusted_config_unreadable_refuses_instead_of_default() {
+        // The unread config may say `smoke_check = "off"`: no command, a refusal.
+        let (rust, plain) = (tempfile::tempdir().unwrap(), tempfile::tempdir().unwrap());
+        std::fs::write(rust.path().join("Cargo.toml"), "").unwrap();
+        let read = || pr_rebase_config_from_trusted(Err("git show failed"));
+        let why = plan_smoke_check(false, read, rust.path()).unwrap_err();
+        assert!(why.contains(".aida/config.toml") && why.contains("git show failed"));
+        assert!(why.contains("--no-smoke"), "{why}");
+        // Proven absent keeps the default; --no-smoke reads nothing.
+        let absent = || pr_rebase_config_from_trusted(Ok(None));
+        let cargo = Some("cargo build --release".to_string());
+        assert_eq!(plan_smoke_check(false, absent, rust.path()), Ok(cargo));
+        assert_eq!(plan_smoke_check(false, absent, plain.path()), Ok(None));
+        let read = || -> Result<PrRebaseConfig, String> { panic!("read with --no-smoke") };
+        assert_eq!(plan_smoke_check(true, read, rust.path()), Ok(None));
     }
 
     #[test]
@@ -1239,7 +1265,7 @@ enforcement = "warn"
         // in the trusted body, which it cannot (it lives on the branch, not
         // the default-branch copy the caller passes here).
         let trusted = "[pr-rebase]\nsmoke_check = \"cargo build\"\n";
-        let c = pr_rebase_config_from_trusted(Some(trusted));
+        let c = pr_rebase_config_from_trusted(Ok(Some(trusted))).unwrap();
         assert_eq!(c.smoke_check.as_deref(), Some("cargo build"));
         assert!(!c
             .smoke_check

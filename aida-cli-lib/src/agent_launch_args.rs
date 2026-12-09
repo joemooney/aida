@@ -1207,6 +1207,10 @@ pub struct AgentNewOptions {
     #[clap(long, value_name = "MODEL")]
     pub(crate) model: Option<String>,
 
+    /// Set the reasoning level for this launch.
+    #[clap(long, value_name = "LEVEL")]
+    pub(crate) effort: Option<String>,
+
     /// Launch Claude in contained mode. Other vendors refuse this option.
     #[clap(long)]
     pub(crate) sandbox: bool,
