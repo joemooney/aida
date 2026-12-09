@@ -51,16 +51,22 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T07:13:26.687898690Z
-modified_at: 2026-12-09T20:01:24.938797972Z
+modified_at: 2026-12-09T20:06:31.633982457Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:291a1254
 - deferred-comment:finding-hash:47c8c42a
+- deferred-comment:finding-hash:6d85befb
 - deferred-comment:finding-hash:74f09138
+- deferred-comment:finding-hash:80773ebb
 - deferred-comment:finding-hash:8d8f0b09
+- deferred-comment:finding-hash:9e5c61d8
 - deferred-comment:finding-hash:c8b84011
+- deferred-comment:finding-hash:d8f1e39e
 - deferred-comment:finding-hash:e07b9177
+- deferred-comment:finding-hash:e61d4e98
 - deferred-comment:finding-hash:e7db14fa
+- deferred-comment:finding-hash:f24a72d5
 - deferred-comment:finding-hash:f833af20
 comments:
 - id: 01a24f6f-8357-7ad0-b8f9-bbd1c8ad92ee
@@ -531,6 +537,78 @@ comments:
   created_at: 2026-12-09T20:01:24.938797972Z
   modified_at: 2026-12-09T20:01:24.938797972Z
   session_id: b15e8d1d-48e3-4dba-987c-a4837554a806
+- id: 01a25c6a-2bd1-7cf2-b2a1-9774fc2f8456
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:d8f1e39e
+
+    from-review:PR-5604
+    Reviewed sha: 5804bfbca85545ddd03188e6050866db974086e0
+
+    Deferred follow-up. Bound the outgoing store history to winning receipts (intent_intake.rs:1354–1359). The PR says a clone that loses the receipt “never publishes its duplicate.” A later successful observation in that clone can publish the earlier losing operation as an ancestor of its current HEAD. The race fixture checks immediate publication only. Main b62a66369a882ea54e34d7ef782cbd26f0531a94 already allowed opportunistic child pushes. The advisor explicitly deferred this gap (STORY-3586 comments [30], [33] and [37]).
+  created_at: 2026-12-09T20:06:31.633840645Z
+  modified_at: 2026-12-09T20:06:31.633840645Z
+  session_id: 01a25c660b55
+- id: 01a25c6a-2bd1-7cf2-b2a1-9783b02c4b25
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:80773ebb
+
+    from-review:PR-5604
+    Reviewed sha: 5804bfbca85545ddd03188e6050866db974086e0
+
+    Deferred follow-up. Give intake retry fetches private state (intent_intake.rs:1367–1376). They replace FETCH_HEAD and retain the fixed refs/aida-inbox/store-tip. The intake-wide lock serializes intake commands in the same common directory, but other Git users of the store worktree can still have their FETCH_HEAD overwritten. Main b62a66369a882ea54e34d7ef782cbd26f0531a94 exposes fetch_rebase_target and its internal fetch uses a unique temporary ref with cleanup and preserves FETCH_HEAD. Adapt the private-target pattern while preserving the literal enrolled URL. The advisor explicitly deferred this gap (STORY-3586 comments [31], [34] and [37]).
+  created_at: 2026-12-09T20:06:31.633881559Z
+  modified_at: 2026-12-09T20:06:31.633881559Z
+  session_id: 01a25c660b55
+- id: 01a25c6a-2bd1-7cf2-b2a1-979b77b62640
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:f24a72d5
+
+    from-review:PR-5604
+    Reviewed sha: 5804bfbca85545ddd03188e6050866db974086e0
+
+    Deferred follow-up. Bind Git's effective push configuration to the checked route (intent_intake.rs:1260–1275, 1357–1359 and aida-core/src/git_ops.rs:221–235). The route check runs in a separate process, so the identity rewrite cannot guarantee the destination if matching file configuration changes in the interval. The advisor deferred the residual local-config race to STORY-3586 in comments [32], [35] and [37].
+  created_at: 2026-12-09T20:06:31.633913703Z
+  modified_at: 2026-12-09T20:06:31.633913703Z
+  session_id: 01a25c660b55
+- id: 01a25c6a-2bd1-7cf2-b2a1-97a20bcaea46
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:6d85befb
+
+    from-review:PR-5604
+    Reviewed sha: 5804bfbca85545ddd03188e6050866db974086e0
+
+    Deferred follow-up. The signed A1 claim is “on a non-fast-forward refusal ... pulls and rebases the store ... then pushes again.” The new run helper inherits the locale and passes stderr to a classifier that matches English text (intent_intake.rs:1333–1339 and 1363). A translated Git rejection can fall outside those matches and abort immediately. The shared exact-push path explicitly sets LC_ALL and LANGUAGE to C before classification. Preserve that behavior and ensure a true late ref-update race is distinguished from a hook or policy denial. The older intake publisher did not promise this retry.
+  created_at: 2026-12-09T20:06:31.633936953Z
+  modified_at: 2026-12-09T20:06:31.633936953Z
+  session_id: 01a25c660b55
+- id: 01a25c6a-2bd1-7cf2-b2a1-97b5f8bc0360
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:9e5c61d8
+
+    from-review:PR-5604
+    Reviewed sha: 5804bfbca85545ddd03188e6050866db974086e0
+
+    Deferred follow-up. On the third and final retryable push refusal, the loop still fetches and rebases at intent_intake.rs:1366–1376, then exits without trying the result. That changes local store history and may fail with a rebase error after all push attempts are gone. Stop before fetch and rebase when there is no next push attempt, or document and test the intended terminal state.
+  created_at: 2026-12-09T20:06:31.633960325Z
+  modified_at: 2026-12-09T20:06:31.633960325Z
+  session_id: 01a25c660b55
+- id: 01a25c6a-2bd1-7cf2-b2a1-97c676e31339
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:e61d4e98
+
+    from-review:PR-5604
+    Reviewed sha: 5804bfbca85545ddd03188e6050866db974086e0
+
+    Deferred follow-up. The A1 diff at the previous head was 307 changed lines against the original A1 cap of 300 in STORY-3586 comment [29]. The final repair followed the separate cap in comment [37], with 59 changed lines plus eight help snapshot lines. Preserve the agreed cap on any replacement slice.
+  created_at: 2026-12-09T20:06:31.633981595Z
+  modified_at: 2026-12-09T20:06:31.633981595Z
+  session_id: 01a25c660b55
 history:
 - id: 01a24f71-83ac-78e3-aabd-9e6f37b90fb6
   author: joe
