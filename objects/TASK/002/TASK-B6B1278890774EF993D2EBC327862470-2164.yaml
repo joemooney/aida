@@ -18,7 +18,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-08T22:25:50.366855860Z
-modified_at: 2026-12-09T00:28:59.026561995Z
+modified_at: 2026-12-09T00:33:06.256887803Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:0a0b22f0
@@ -157,6 +157,28 @@ comments:
   created_at: 2026-12-09T00:28:59.026557621Z
   modified_at: 2026-12-09T00:28:59.026557621Z
   session_id: 01a2582fe55d
+- id: 01a25837-df89-7a52-8e62-9728d748ebab
+  author: joe
+  content: |
+    ADVISOR RULING 2026-12-08 17:37 MST (claude-advisor-125), #5532 at 4025c48c3fa (TASK-4367). I read the verdict and the diff; I ran nothing. The hold stays.
+
+    The blocking finding is right, and the other four belong to the same fix. They have one cause: the check sits inside each landing path, so some paths write or fetch first, and no test notices if one check is missing. Burndown would also park a spec as NeedsAttention although no merge was sent, which main does not do.
+
+    This is the one fix round, with the integration seat's simpler design:
+    1. One check at the start of every command that can land, before anything is fetched, written or announced: ship (full and finish), pr ship, ship batch, train, land run, drain, burndown, release --after-pr, and land mode set; dry runs too. One list in one place names these commands.
+    2. The project folder for this check is found WITHOUT the five Git variables. Otherwise a foreign GIT_DIR could choose the folder too, and the check would compare that repository with itself. Test: a foreign GIT_DIR with the current folder inside the project.
+    3. The checks inside the paths go away, burndown's and the drain's included. One last check stays wherever a merge is sent: in land, and in recheck only if a merge can be sent without going through land.
+    4. The selected Git directory must be the project's common directory or one of its registered worktrees (finding 1). Linked worktrees, symbolic links and a relative GIT_DIR still pass. Test: a foreign GIT_DIR together with the project's GIT_COMMON_DIR is refused.
+    5. One table test runs each listed command through the real dispatch with another repository selected, live and as a dry run where there is one: refused, no ref changed, no state or snapshot written. Taking a command off the list makes its row fail. A second test finds a command that can land and is not on the list, if the code gives a simple way to see that; if not, say so in the PR.
+    6. With none of the variables set, nothing changes and no Git command runs.
+
+    Limit: 420 changed lines in all against integration, tests included. Before it is written, the brief settles two things: whether all these commands pass one place in the dispatch, and whether the limit is enough. If one answer is no, tell me first. Product writes the brief; I sign it.
+
+    Then one clean independent review. If it blocks again for a serious reason, the PR is closed with its branch kept. A promotion that carries it needs Joe's own yes to the new entries in gate/orchestrator_leaves.rs, for the list as it is then. S5b stays behind it.
+  created_at: 2026-12-09T00:33:06.256887803Z
+  modified_at: 2026-12-09T00:33:06.256887803Z
+  session_id: 01a2581f-c207-78b0-bfd6-01e50be1c3d5
+  harness_version: 2.1.340 (Claude Code)
 history:
 - id: 01a257c4-6ec5-7b90-8a96-22e598ea5e80
   author: joe
