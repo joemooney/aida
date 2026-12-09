@@ -1,0 +1,34 @@
+id: 01a25b3f-aa82-7881-82f7-22e3b2a6a176
+spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-209
+title: 'Review PR-5598: [AI:codex] fix(seat): every AIDA cleanup path refuses to delete a primary checkout (Refs BUG-2844)'
+description: |
+  Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a25b04`) for branch `bug-2844-primary-guard`.
+
+  - PR: <https://github.com/joemooney/aida/pull/5598>
+  - Branch: `bug-2844-primary-guard` → `main`
+
+  ## Slice of (Refs only — not completed by this PR)
+
+  Commit subjects carry `(Refs SPEC-ID)`: this PR is one slice of a spec that a later PR completes. Review this slice against that spec's acceptance criteria.
+
+  - BUG-2844
+
+  ## Acceptance
+
+  - Generate a structured review prompt with `aida review prompt --pr 5598` and verify each spec's acceptance criteria.
+  - Approve and merge, or request changes by spec id.
+  - Mark this story `completed` once the PR is merged.
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-09T14:40:28.802002139Z
+modified_at: 2026-12-09T14:40:28.802002139Z
+req_type: Story
+filed_at:
+  code_sha: 7d449f437e00bf013b7a2f2e095b0fdaff3af811
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: 7d449f437e0
+  session: 01a25b044214
