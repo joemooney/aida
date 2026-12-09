@@ -26,7 +26,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-09T01:46:42.567259576Z
-modified_at: 2026-12-09T06:47:52.735662753Z
+modified_at: 2026-12-09T07:29:47.992247626Z
 req_type: Bug
 tags:
 - agent-new
@@ -102,6 +102,24 @@ comments:
   modified_at: 2026-12-09T02:17:50.379061645Z
   session_id: 01a25894-3088-7620-b99d-10acd3f11547
   harness_version: 2.1.340 (Claude Code)
+- id: 01a259b5-5e2f-7521-981d-44fdda4df067
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+
+    Reviewed HEAD: ffb8613897eeae094c4831f91ea4d5a61ab2b576, with no commits in `origin/main..HEAD`. Also reviewed the native seat's 300-line pending diff (SHA-256 `674d8ac871ae5cad0601ea327dcae8eab736d0141f7985d42713e8a02d02875d`) and checked for untracked additions.
+
+    - AC1 and AC2: `agent_launch.rs:2987` determines eligibility and reads typed consent before `resolve_child_role`. The fake vendor checks a single start, posture `none` and one audit event. The decline and terminal-loss cases check vendor execution, registry, leases, Git worktrees and audit absence. The decline fixture omits the role and checks that role resolution produced no output. Ctrl-C keeps the existing terminal reader's signal behavior.
+    - AC3 and AC4: home, project, explicit and containment-off cases in `tests/agent_launcher_tests.rs:5814` verify configured flag handling. `launch_defaults.rs:40` shares the configured containment decision. Seated shell refusals direct the operator to a terminal without a seat. The final explicit-argv guard remains at `agent_launch.rs:3224`.
+    - AC5 and AC6: the refusal cases exercise headless and deputy jobs, contained and agent parents, seated shells, background, resume, extra flags, previews, effort and unreadable config. The existing terminal check still owns admission. Consent remains local and the tests pin Antigravity's lack of rotation. All seven BUG-2908 cases use a fake executable through the existing TASK-4292 CLI fixture.
+    - Deep pass: the decline match uses the exact terminal error and forwards every other error. Flags follow the existing home/project precedence and are rendered on one line with control characters escaped. The tests cover zero and configured defaults, blank and wrong input, no response, and a terminal lost between checks. The refusal helper distinguishes config errors from vendor incompatibility. The seat helper changes diagnostics only. No gate, lease, grant, mandate or transport code changed. The FAST writer inventory flagged an imported terminal call that it could no longer identify. Restoring the qualified path reconciled the existing inventory entry.
+    - Mutation evidence: `bug_2908_refusals` failed without the preliminary terminal check, `bug_2908_project_flags` failed when defaults were retained, and `bug_2908_declines` failed when terminal loss was treated as a decline. The restored diff matches the pre-mutation digest. The test hook simulates terminal loss and timeout, with no actual wait on a TTY.
+    - Restored-tree validation: 227 Rust tests passed, including all seven BUG-2908 cases, the gate-path and command registries, help golden and vendor ratchets. The separate gate-path and command-registry run passed 80 tests. Formatting, the 381-test ratchet manifest and the seven Python structural guard tests passed.
+    - Final gates: all 48 FAST gates and all 56 `aida-ci-guards` tests passed. The patch remained at 275 additions and 25 deletions. The terminal hook covers command behavior and the code order covers the unchanged Ctrl-C path. Independent review and hosted CI follow publication.
+  created_at: 2026-12-09T07:29:47.992247626Z
+  modified_at: 2026-12-09T07:29:47.992247626Z
+  session_id: 01a2598ea334
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a25886-1884-7611-abfb-a088dfedf021
   author: joe
