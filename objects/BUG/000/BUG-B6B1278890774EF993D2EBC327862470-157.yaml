@@ -19,7 +19,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-01T02:25:46.947809262Z
-modified_at: 2026-11-03T20:40:20.139900610Z
+modified_at: 2026-12-09T16:53:40.795470454Z
 req_type: Bug
 tags:
 - area:agents
@@ -512,6 +512,13 @@ comments:
   created_at: 2026-11-03T15:35:34.479594758Z
   modified_at: 2026-11-03T15:35:34.479594758Z
   session_id: f5eddefe-032d-4760-94ba-3a318cf3d1d1
+- id: 01a25bb9-9e06-7480-a2bd-16da1caf3e56
+  author: joe
+  content: 'Follow-up note (advisor 2026-12-09, from product seat aida-11): the shared lane sccache server (/tmp/aida-lane-sccache.sock) inherits the cwd of whichever seat starts it first. That seat then cannot be ended (session end refuses: worktree in use by a live process) while other lanes run, and killing the server interrupts every lane''s compiles. Fix: start the server with cwd=/ (or $HOME). Seen with TASK-4367 S1a r2 seat 01a25baf30be on dell1, pid 1278975.'
+  created_at: 2026-12-09T16:53:40.795470454Z
+  modified_at: 2026-12-09T16:53:40.795470454Z
+  session_id: 01a25b6e-6fa0-7e91-8f14-760f19377ee2
+  harness_version: 2.1.340 (Claude Code)
 history:
 - id: 01a19525-88eb-79e3-aab8-8d511ad2f605
   author: aida-session-start
