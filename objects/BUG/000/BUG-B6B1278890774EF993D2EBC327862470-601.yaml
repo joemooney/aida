@@ -8,7 +8,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T03:23:03.764349468Z
-modified_at: 2026-12-09T15:03:09.256932924Z
+modified_at: 2026-12-09T16:30:50.666373004Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:03ac5d99
@@ -837,6 +837,28 @@ comments:
   modified_at: 2026-12-09T14:55:44.829177953Z
   session_id: 01a25acc-b582-7f53-ab76-1d66eecafab6
   harness_version: 2.1.340 (Claude Code)
+- id: 01a25ba4-b6d1-79d2-99bc-84185363bb7d
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: 3fa9c608ce553190dab70394c84878f7d83a4d78 and its pending native-seat delta. The full merge-base diff shrinks from 15 files, +281/-19 to 14 files, +241/-18. The seat has read-only Git metadata.
+
+    AC1: [evidence: behavioral-test] The shared refusal checks canonical project-root identity and a real .git directory containing worktrees/ (aida-core/src/primary_checkout.rs:27). Failed clone cleanup, unfinished clone Drop, launch rollback, direct Git removal, worktree teardown, reclaim and clone destroy each have dedicated fixtures. The fixtures check the sentinel, directory entry count and the Git worktree registration. Failed clone cleanup, Drop and launch rollback retain their pins on refusal. The launch rollback retirement closure removes the clone argument at aida-cli-lib/src/session_start.rs:1795.
+    AC2: [evidence: documentation-inspection] The two playbook copies describe the two checks and the safe dismissal command and template validation confirms the copies match. The separate seat-cleanup command remains deferred.
+    AC3: [evidence: behavioral-test] The normal private-clone control removes the directory and releases its own pin. The linked checkout path remains covered by the ordinary pool teardown tests. The advisor moved alternates evidence out of this change.
+
+    Cross-reference and format probes: the caller-supplied path and project root are canonicalized for equality. Git metadata checks distinguish a real .git directory and a linked worktree's gitfile. The helper uses filesystem metadata. The patch removes the TOML and alternates parsing and placement discovery. Missing filesystem entries retain ordinary cleanup, and unexpected metadata errors refuse. Zero, one or many linked registrations use the same worktrees-directory check without enumerating candidates. Symlinked Git metadata fails closed. The touched callers retain their existing lease, mailbox retirement, holder checks and Git preconditions. Removal checks run within their callers’ existing authority. The patch removes the partial creation lock. The clone path and parent project passed to release_tree are distinct.
+
+    The later duplicate checks in pool destroy and clone destroy keep their guards. Isolating those checks from the earlier refusals needs a candidate transition after the earlier check. This round leaves the path replacement and hook timing gaps, linked-worktree cargo-target cleanup, registry lock scope and refusal classification in the advisor's follow-up scope. The change carries Refs credit.
+
+    Individual source mutations: All seven named fixture tests failed with exit 101 when their specific guard was removed. A separate mutation of the clone cargo-target remover also failed its sentinel check. The working tree matched the saved implementation patch after every restoration.
+
+    Validation on the restored implementation: core checkout and pool, 63 passed. CLI gate paths and command registry, 80 passed. CI guards, 56 passed. Fast CI, 48 gates passed. Formatting, the 382-test ratchet manifest, templates and git diff --check passed. The exact CLI rerun executed 74 tests, with 73 passing and one existing fixture receiving EROFS while creating a temp directory inside the runner's read-only source mount at task_2053_seat_clone_lifecycle_tests.rs:824. The same implementation passed all 73 tests when that fixture was excluded. The runner reported a stale build-cache overlay and completed the test processes on their frozen source snapshots.
+  created_at: 2026-12-09T16:30:50.666373004Z
+  modified_at: 2026-12-09T16:30:50.666373004Z
+  session_id: 01a25b54129e
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a24970-ddc6-77c2-a5e4-f6ecd958d79d
   author: joe
