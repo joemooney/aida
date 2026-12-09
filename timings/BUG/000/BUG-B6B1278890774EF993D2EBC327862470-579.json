@@ -1,0 +1,104 @@
+{
+  "schema_version": 1,
+  "spec": "BUG-B6B1278890774EF993D2EBC327862470-579",
+  "publishes": [
+    {
+      "at": "2026-12-09T10:22:51.697217541Z",
+      "closed_by": "edit"
+    }
+  ],
+  "events": [
+    {
+      "ts": "2026-12-04T04:37:39.592678119Z",
+      "spec": "BUG-b6b1278890774ef993d2ebc327862470-579",
+      "seat": "advisor",
+      "kind": {
+        "event": "DispositionChanged",
+        "before": "Draft",
+        "after": "Approved"
+      }
+    },
+    {
+      "ts": "2026-12-04T05:47:36.973867917Z",
+      "spec": "BUG-b6b1278890774ef993d2ebc327862470-579",
+      "seat": "product",
+      "kind": {
+        "event": "PhaseEntered",
+        "idx": 1,
+        "slug": "implementer",
+        "attempt": 1
+      }
+    },
+    {
+      "ts": "2026-12-04T05:58:26.493477900Z",
+      "spec": "BUG-b6b1278890774ef993d2ebc327862470-579",
+      "kind": {
+        "event": "PuntFiled",
+        "spec": "BUG-b6b1278890774ef993d2ebc327862470-579"
+      }
+    },
+    {
+      "ts": "2026-12-04T06:53:00.643762539Z",
+      "spec": "BUG-b6b1278890774ef993d2ebc327862470-579",
+      "seat": "product",
+      "kind": {
+        "event": "PhaseEntered",
+        "idx": 1,
+        "slug": "implementer",
+        "attempt": 1
+      }
+    },
+    {
+      "ts": "2026-12-04T09:31:36.014315660Z",
+      "spec": "BUG-b6b1278890774ef993d2ebc327862470-579",
+      "seat": "product",
+      "kind": {
+        "event": "PhaseEntered",
+        "idx": 1,
+        "slug": "implementer",
+        "attempt": 1
+      }
+    },
+    {
+      "ts": "2026-12-04T11:14:10.650350852Z",
+      "spec": "BUG-b6b1278890774ef993d2ebc327862470-579",
+      "seat": "product",
+      "kind": {
+        "event": "PhaseEntered",
+        "idx": 1,
+        "slug": "implementer",
+        "attempt": 1
+      }
+    },
+    {
+      "ts": "2026-12-04T13:43:03.748602189Z",
+      "spec": "BUG-b6b1278890774ef993d2ebc327862470-579",
+      "seat": "product",
+      "kind": {
+        "event": "PhaseEntered",
+        "idx": 1,
+        "slug": "implementer",
+        "attempt": 1
+      }
+    },
+    {
+      "ts": "2026-12-09T10:22:51.378929077Z",
+      "spec": "BUG-b6b1278890774ef993d2ebc327862470-579",
+      "seat": "advisor",
+      "kind": {
+        "event": "DispositionChanged",
+        "before": "Approved",
+        "after": "Completed"
+      }
+    },
+    {
+      "ts": "2026-12-09T10:22:51.455620682Z",
+      "spec": "BUG-b6b1278890774ef993d2ebc327862470-579",
+      "kind": {
+        "event": "SpecCompleted",
+        "commit": "",
+        "closed_by": "edit"
+      }
+    }
+  ]
+}
