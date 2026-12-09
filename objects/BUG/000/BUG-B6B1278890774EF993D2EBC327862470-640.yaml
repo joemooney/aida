@@ -15,12 +15,16 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-09T19:27:36.869128617Z
-modified_at: 2026-12-09T21:36:25.279932919Z
+modified_at: 2026-12-09T22:11:45.648326902Z
 req_type: Bug
 tags:
 - containment
 - deferred-comment:finding-hash:2a454255
+- deferred-comment:finding-hash:71d512c3
+- deferred-comment:finding-hash:73c5d97a
+- deferred-comment:finding-hash:de9f7eb4
 - deferred-comment:finding-hash:e547ee33
+- deferred-comment:finding-hash:f0d35536
 - deferred-comment:finding-hash:fc7b83ff
 - security
 - track:main
@@ -193,6 +197,54 @@ comments:
   modified_at: 2026-12-09T21:00:18.394791151Z
   session_id: 01a25c81-23e3-72e3-9246-0b2ceb96c0f7
   harness_version: 2.1.341 (Claude Code)
+- id: 01a25cdc-d137-7b21-8597-02a1bd69b96c
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:de9f7eb4
+
+    from-review:BUG-2911
+    Reviewed sha: 0cea2239bec70aa9eef6cedbabce400dbe26fd40
+
+    BUG-2911 round 2 requires reading the same settings file identity that was resolved. aida-cli-lib/src/contained_boundary.rs:159–168 resolves a path string and :215–224 later opens it. If an ordinary concurrent atomic replacement installs a different regular file between those operations, O_NOFOLLOW and the regular-file check still accept it and parse the replacement. The bounded read and named diagnostics are present, but the resolver does not pin or verify the opened identity. Use a handle-bound read or verify resolution against the opened identity and refuse a mismatch. Pinned main b644f7fef0632256b4a419c95886529aa5889946 does not perform settings discovery, so this finding concerns the claimed identity guarantee.
+  created_at: 2026-12-09T22:11:45.079008343Z
+  modified_at: 2026-12-09T22:11:45.079008343Z
+  session_id: 01a25cdaa29d
+- id: 01a25cdc-d1c2-7bd3-b612-e620a4f1f926
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:f0d35536
+
+    from-review:BUG-2911
+    Reviewed sha: 0cea2239bec70aa9eef6cedbabce400dbe26fd40
+
+    Deferred follow-up, BUG-2911 slice 2: replace slash-based hook-word classification at aida-cli-lib/src/contained_boundary.rs:241–277 with a closed command grammar that defines the interpreter, script operand and working directory. Existing coverage is partial. The advisor explicitly assigned this work to the next slice.
+  created_at: 2026-12-09T22:11:45.218346658Z
+  modified_at: 2026-12-09T22:11:45.218346658Z
+  session_id: 01a25cdaa29d
+- id: 01a25cdc-d25b-7620-b9df-9fee8df726be
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:71d512c3
+
+    from-review:BUG-2911
+    Reviewed sha: 0cea2239bec70aa9eef6cedbabce400dbe26fd40
+
+    Deferred follow-up, BUG-2911 slice 2: resolve missing leaves through existing ancestors at aida-cli-lib/src/contained_boundary.rs:159–162 and :177–180, and distinguish genuine absence from a metadata error. The advisor explicitly assigned this work to the next slice.
+  created_at: 2026-12-09T22:11:45.371964621Z
+  modified_at: 2026-12-09T22:11:45.371964621Z
+  session_id: 01a25cdaa29d
+- id: 01a25cdc-d370-7c40-a5df-8239efaee98a
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:73c5d97a
+
+    from-review:BUG-2911
+    Reviewed sha: 0cea2239bec70aa9eef6cedbabce400dbe26fd40
+
+    Deferred follow-up, BUG-2911 slice 2: scripts/check-template-hooks.py:44–50 labels every OSError as DENIED. Preserve the path and original error and reserve the containment-route message for permission or read-only filesystem errors.
+  created_at: 2026-12-09T22:11:45.648322529Z
+  modified_at: 2026-12-09T22:11:45.648322529Z
+  session_id: 01a25cdaa29d
 history:
 - id: 01a25c46-de07-73a3-a7bf-4e89a01e15a7
   author: joe
