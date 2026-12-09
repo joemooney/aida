@@ -1,0 +1,41 @@
+id: 01a25c57-3ec7-7fb1-8b14-a7af175d5f35
+spec_id: STORY-b6b1278890774ef993d2ebc327862470-1011
+title: GitLab one-command install, SHA256SUMS + glibc 2.39 checks, install-source record, and aida update (modeled on aida-herdr)
+description: |
+  Make the `aida` Linux x86_64 binary as easy to install and update from `gitlab.joemooney.com` as `aida-herdr` (`~/ai/herdr`: `scripts/fork-release.sh`, `scripts/install-fork.sh`, `src/fork_update.rs`, `FORK.md`).
+
+  ### Requirements
+  1. **Default GitLab project ID (`scripts/install.sh`):** Change `AIDA_GITLAB_PROJECT_ID` default from `joemooney%2Faida` to `ai%2Faida` (project 2) on `gitlab.joemooney.com` so a plain `--host gitlab` run installs the latest release with no extra settings.
+  2. **One-command fresh-machine installer (`scripts/install.sh`):**
+     - Check `SHA256SUMS` before installing (verify tarball / binary digest; fail closed before replacing anything).
+     - Check host `glibc` version up front: release builds target Ubuntu 24.04 (`glibc 2.39`); stop with a clear, actionable message when the machine's `glibc` is older (naming the detected version and build-from-source fallback).
+     - Install atomically into `~/.local/bin` (write temp + `mv -f`), preserving the previous installed `aida` binary as `aida.prev` (only when different from the incoming SHA-256).
+     - Record the install source (without credentials/tokens) in `$XDG_STATE_HOME/aida/install-source` (default `~/.local/state/aida/install-source`) and print clear next steps.
+     - Support GitLab auth token via `AIDA_TOKEN` / `PRIVATE-TOKEN` / `DEPLOY-TOKEN` passed on curl stdin (`--config -`, never in process argv) with redirect-safe header stripping, plus git-over-SSH / offline `--archive` fallback for machines outside the home LAN behind Cloudflare Access.
+  3. **`aida update` command:**
+     - Add `aida update` (note: `aida upgrade` ALREADY exists in `aida-cli-lib/src/upgrade_cmd/` for project scaffolding/skills — do NOT break or overwrite `aida upgrade` unless explicitly migrated; keep `aida update` distinct for binary self-update).
+     - Reads `$XDG_STATE_HOME/aida/install-source`, refuses to overwrite non-installed paths (e.g., `target/release/aida`), fetches the latest release from the recorded source, verifies `SHA256SUMS` and glibc, and atomically installs while keeping `aida.prev`.
+  4. **Tests & slicing (each PR <= 300 changed lines, base `main`):**
+     - **Slice 1 (`scripts/install.sh` + tests):** default `ai%2Faida`, `SHA256SUMS` verification, `glibc >= 2.39` guard, atomic replace + `aida.prev`, credential-stripped `install-source` record, next-step output, and shell/Python fixture tests.
+     - **Slice 2 (`aida update` + tests + help golden):** `aida update` subcommand reading `install-source`, refusing dev/uninstalled paths, running verified update, unit/integration tests.
+
+  Awaiting Advisor review & sign-off before opening Slice 1.
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-09T19:45:51.303774638Z
+modified_at: 2026-12-09T19:45:51.303774638Z
+req_type: Story
+tags:
+- gitlab
+- install
+- release
+- update
+filed_at:
+  code_sha: b62a66369a882ea54e34d7ef782cbd26f0531a94
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: b62a66369a8
+  vendor: antigravity
