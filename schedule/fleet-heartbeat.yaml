@@ -6,3 +6,5 @@ last_by:
   vendor: claude
 result: done
 note: '22:21 advisor-125: 9 open PRs. Landed since 21:15: #5550, #5534, #5485, #5549 on main; #5553, #5532, #5480, #5556 into integration. Approved and waiting for full CI: #5488, #5557, #5552 (promotion 132); #5551 ruled, re-running full CI on top of #5550. Rework: #5555 (tests only, integration), #5554 and #5540 (dell1 lanes queued). #5546 waits for #5555. dell1: 3 lanes, cap 2 until two end. Nothing waits on Joe.'
+due_since: 2026-12-09T06:21:00.677924835Z
+due_reason: every 1h
