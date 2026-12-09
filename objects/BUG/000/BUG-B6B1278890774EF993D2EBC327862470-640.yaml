@@ -15,7 +15,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-09T19:27:36.869128617Z
-modified_at: 2026-12-09T23:03:44.433131188Z
+modified_at: 2026-12-09T23:07:27.743270968Z
 req_type: Bug
 tags:
 - containment
@@ -408,6 +408,13 @@ comments:
   created_at: 2026-12-09T23:03:44.433131188Z
   modified_at: 2026-12-09T23:03:44.433131188Z
   session_id: 01a25caa-08c6-7d82-a49c-072bd563546a
+  harness_version: 2.1.341 (Claude Code)
+- id: 01a25d0f-d1ea-7083-9708-299f6b2ff620
+  author: joe
+  content: 'Advisor ruling: brief-BUG-2911-s2.md 210bbbf720f9 is binding for BUG-2911 slice 2 (ADVISOR SIGNOFF 2026-12-09 16:08 over the 16:00 sketch). CLAUDE opus lane, fresh branch bug-2911-s2-hook-grammar from main AFTER #5610 lands, one commit, cap 250 (split 2a/2b if over), light gate. F1 aida-only no redirections; F2 deny first missing component, STOP if denyWrite cannot hold a missing path; F3 bash/sh/python3, no -c/-m; F4 identity pinning = slice 3. PR body: grammar proves shape only; content editing is STORY-HOME-1010.'
+  created_at: 2026-12-09T23:07:27.594024673Z
+  modified_at: 2026-12-09T23:07:27.594024673Z
+  session_id: 01a25c81-23e3-72e3-9246-0b2ceb96c0f7
   harness_version: 2.1.341 (Claude Code)
 history:
 - id: 01a25c46-de07-73a3-a7bf-4e89a01e15a7
