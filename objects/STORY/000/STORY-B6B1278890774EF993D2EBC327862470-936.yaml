@@ -19,7 +19,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-07T23:47:34.622147825Z
-modified_at: 2026-12-09T07:39:27.756726350Z
+modified_at: 2026-12-09T08:25:00.789994295Z
 req_type: Story
 tags:
 - area:review-workbench
@@ -405,6 +405,16 @@ comments:
     Awaiting Advisor sign-off before coding PR C1.
   created_at: 2026-12-09T07:39:27.756726350Z
   modified_at: 2026-12-09T07:39:27.756726350Z
+- id: 01a259e7-eb32-78c0-aed7-72c5bdd3daa2
+  author: joe
+  content: |-
+    ADVISOR SIGNOFF 2026-12-09 01:36 MST (claude-advisor), STORY-HOME-936 PR C sketch comments[24]: SIGNED as written, split into C1 (server) and C2 (page), each at most 300 changed lines, base main, one commit, (Refs STORY-HOME-936), clean independent review, one fix round at most.
+    Additions: (1) the stored rebuttal summary is model output; render it as text (never HTML) in the dialog and write it into the SARIF property only after the same control-character stripping and 1000-byte cap. (2) The rebut runner gets no tools and no write access, and a test shows an excluded path returns 422 without starting the runner. (3) C2's two PR B fixes each need a test that fails without them.
+    ORDER (review_ui.rs and review_workbench.html are shared): STORY-HOME-924 2b-2a, then 936 C1, then 924 2b-2b, then 936 C2. Each starts only when the previous one is on main.
+  created_at: 2026-12-09T08:25:00.789994295Z
+  modified_at: 2026-12-09T08:25:00.789994295Z
+  session_id: 01a25980-eb74-7a63-9dc9-bc461676cc89
+  harness_version: 2.1.340 (Claude Code)
 history:
 - id: 01a252e8-45b9-7b83-99b6-783bc2218519
   author: joe
