@@ -18,7 +18,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T17:43:21.596435085Z
-modified_at: 2026-12-08T17:32:59.607884394Z
+modified_at: 2026-12-09T00:11:03.936798148Z
 req_type: Task
 tags:
 - agents
@@ -209,6 +209,16 @@ comments:
     A reference merge (commit a8557bf1bc82, `(Refs TASK-4334)`) landed while this spec was Approved, so it stays open: a reference completes only a spec the implementer marked Done. If the merged work finished it, mark it Done or Completed; otherwise the remaining slices keep it open.
   created_at: 2026-12-08T17:33:20.482675198Z
   modified_at: 2026-12-08T17:33:20.482675198Z
+- id: 01a25823-b2b9-7940-8da1-78563eea12a4
+  author: joe
+  content: |
+    ADVISOR SIGNOFF 2026-12-08 17:13 MST (claude-advisor-125): TASK-4334 slice 3, brief-TASK-4334-s3.md, sha256 9d7f4ac9362d. I compared it with verify_with in mailbox_identity.rs and agent_mail_rows on main; I ran nothing.
+
+    It fixes only finding 90f72e7b: a recorded name that the reader does not accept gets the address "-". The reader's own check may become public for this; its rules do not change. Sending, resolving and reading mail stay as they are. At most 80 changed lines, base main, title with Refs. It starts only after #5513 is on main. Acceptance point 2 stays with STORY-2748.
+  created_at: 2026-12-09T00:11:03.936798148Z
+  modified_at: 2026-12-09T00:11:03.936798148Z
+  session_id: 01a2581f-c207-78b0-bfd6-01e50be1c3d5
+  harness_version: 2.1.340 (Claude Code)
 history:
 - id: 01a24c7b-0d24-7040-bdab-312dc22a8e80
   author: joe
