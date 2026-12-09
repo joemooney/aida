@@ -12,7 +12,7 @@ description: |
   - AC2: after the step the signal takes the effect and gives the exit status it has today.
   - AC3: a step that hangs is ended within a fixed time after the first signal, and none of its processes stays behind.
   - AC4: without a signal nothing changes.
-status: Approved
+status: InProgress
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
@@ -429,6 +429,13 @@ history:
   - field_name: status
     old_value: InProgress
     new_value: Approved
+- id: 01a25a00-4ded-7f23-82d8-64f92cdbf496
+  author: aida-session-start
+  timestamp: 2026-12-09T08:51:39.117393442Z
+  changes:
+  - field_name: status
+    old_value: Approved
+    new_value: InProgress
 filed_at:
   code_sha: e24018d0d2afdabd39f4478d83a6d42b0d48d16e
   branch: integration
