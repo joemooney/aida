@@ -5,4 +5,24 @@ last_by:
   session: 01a258fe-73df-7273-abb4-f4d5fd8cc6fc
   vendor: claude
 result: done
-note: '22:21 advisor-125: stalls all owned: landing jobs for #5488, #5557, #5551, #5552 wait for full CI; #5555 tests-only round at integration; #5554 and #5540 lanes on dell1 (cap).'
+note: |
+  This run did not read every open change.
+
+  rule on the hold on #5552, then land it (#5552 is approved at 027a87f3 but held, and has not landed for 42 min: rework hold: CHANGES REQUESTED for PR-5552 at 778ee3ddf528 (only nonlegacy Rework-only holds can auto-release; composed holds require a human clear))
+  land #5558 (the reconciler shows STALE-CI-BASE: update branch from base) (#5558 is approved at debcf03b and has not landed for 25 min (approved at debcf03b56eb))
+  route rework of #5540 to a lane (#5540 has changes requested at 3add02be (round 2) and no lane or session on it for 185 min)
+  route rework of #5546 to a lane (#5546 has changes requested at 37d63e3a (round 1) and no lane or session on it for 179 min)
+  route rework of #5551 to a lane (#5551 has changes requested at 1f658c3c (round 1) and no lane or session on it for 114 min)
+due_since: 2026-12-09T05:55:54.192486487Z
+due_reason: on CronJobFired:throughput-guard-route-advisor
+due_failure:
+  trip_id: throughput-guard-route-advisor@2026-12-09T05:55:54Z
+  job: throughput-guard
+  error: |
+    This run did not read every open change.
+
+    rule on the hold on #5552, then land it (#5552 is approved at 027a87f3 but held, and has not landed for 42 min: rework hold: CHANGES REQUESTED for PR-5552 at 778ee3ddf528 (only nonlegacy Rework-only holds can auto-release; composed holds require a human clear))
+    land #5558 (the reconciler shows STALE-CI-BASE: update branch from base) (#5558 is approved at debcf03b and has not landed for 25 min (approved at debcf03b56eb))
+    route rework of #5540 to a lane (#5540 has changes requested at 3add02be (round 2) and no lane or session on it for 185 min)
+    route rework of #5546 to a lane (#5546 has changes requested at 37d63e3a (round 1) and no lane or session on it for 179 min)
+    route rework of #5551 to a lane (#5551 has changes requested at 1f658c3c (round 1) and no lane or session on it for 114 min)
