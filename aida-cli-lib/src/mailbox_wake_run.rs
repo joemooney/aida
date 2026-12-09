@@ -378,7 +378,9 @@ pub(crate) fn tick(
     if now < ledger.retry_after || (new_mail && waited < batch_seconds) {
         return Ok(quiet(ledger));
     }
-    let partial_due = partial && !ledger.partial_notified && (!overflow_active || overflow_due);
+    // trace:BUG-2909 | ai:codex
+    let partial_mark = partial && !ledger.partial_notified;
+    let partial_due = partial_mark && (!overflow_active || overflow_due);
     let mut previous_roles = if role_ids.is_empty() && ledger.role_retry.is_empty() {
         RoleMemory::new()
     } else {
@@ -413,16 +415,22 @@ pub(crate) fn tick(
                     .filter(|id| role_due && !previous_roles.contains_key(*id))
                     .cloned()
                     .collect(),
-                partial: partial_due,
+                partial: partial_mark,
                 over_limit: overflow_due,
             });
             (batch, message)
         } else {
             (Vec::new(), inbox.bare_notice(partial, role_announced))
         };
-        ledger.partial_notified |= partial_due;
+        ledger.partial_notified |= partial_mark;
         ledger.role_over_limit |= overflow_due;
-        state.write(ledger, now)?;
+        if let Err(error) = state.write(ledger, now) {
+            ledger.inflight = None;
+            ledger.partial_notified &= !partial_mark;
+            ledger.role_over_limit &= !overflow_due;
+            state.write_ledger(ledger).context(format!("{error:#}"))?;
+            return Err(error);
+        }
         if let Some(memory) = &next_roles {
             state.save_roles(memory);
         }
@@ -441,7 +449,7 @@ pub(crate) fn tick(
     match result {
         Err(QueueError::NotCreated) => {
             ledger.inflight = None;
-            ledger.partial_notified &= !partial_due;
+            ledger.partial_notified &= !partial_mark;
             ledger.role_over_limit &= !overflow_due;
             if role_due {
                 state.save_roles(&previous_roles);
@@ -552,6 +560,8 @@ pub(crate) struct ThreadState {
     dir: PathBuf,
     _lock: std::fs::File,
     role_fallback: RoleFallback,
+    #[cfg(test)]
+    fail_health_replacement: std::cell::Cell<bool>,
 }
 
 impl ThreadState {
@@ -589,6 +599,8 @@ impl ThreadState {
             dir,
             _lock: lock,
             role_fallback: RoleFallback::default(),
+            #[cfg(test)]
+            fail_health_replacement: Default::default(),
         })
     }
 
@@ -647,12 +659,20 @@ impl ThreadState {
     }
 
     pub(crate) fn write(&self, ledger: &Ledger, now: f64) -> Result<()> {
-        write_private(&self.dir.join("ledger.json"), &serde_json::to_vec(ledger)?)?;
+        self.write_ledger(ledger)?;
         self.write_health(ledger, now)
+    }
+
+    fn write_ledger(&self, ledger: &Ledger) -> Result<()> {
+        write_private(&self.dir.join("ledger.json"), &serde_json::to_vec(ledger)?)
     }
 
     /// Refresh only `health.json`: the ledger itself is left untouched.
     pub(crate) fn write_health(&self, ledger: &Ledger, now: f64) -> Result<()> {
+        #[cfg(test)]
+        if self.dir.join("health.json").is_file() && self.fail_health_replacement.take() {
+            tests::block_health_replacement(self.dir.join("health.json"))?;
+        }
         let mut health = ledger.health(now);
         if let Some((_, message)) = self.role_fallback.lock().unwrap().as_ref() {
             health["role_memory_error"] = message.as_str().into();

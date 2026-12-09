@@ -1501,6 +1501,54 @@ fn bug_2909_s2b_overflow_once_until_a_complete_view_at_limit() {
     );
 }
 
+pub(super) fn block_health_replacement(path: PathBuf) -> std::io::Result<()> {
+    std::fs::remove_file(&path)?;
+    std::fs::create_dir(path)
+}
+
+#[test]
+fn bug_2909_s2b_overflow_retries_after_presubmit_health_failure() {
+    let (_dir, state) = thread_state();
+    let queue = FakeQueue::ok();
+    let overflow = || roles(&["a", "b", "c", "d", "e"], false);
+    let mut l = ledger();
+    state.fail_health_replacement.set(true);
+    let failure = tick(&mut l, overflow(), &inbox(), 0.0, 0.0, &queue, &state);
+    assert!(format!("{:#}", failure.unwrap_err()).contains("health.json"));
+    assert!(queue.sent.borrow().is_empty());
+    std::fs::remove_dir(state.dir.join("health.json")).unwrap();
+    l = state.load().unwrap().unwrap();
+    assert!(run_tick(&mut l, overflow(), 1.0, &queue, &state).queue_submitted);
+    assert!(!run_tick(&mut l, overflow(), 2.0, &queue, &state).queue_submitted);
+    assert_eq!(queue.sent.borrow().len(), 1);
+    assert!(queue.sent.borrow()[0].contains("role mail over limit"));
+}
+
+#[test]
+fn bug_2909_s2b_direct_mail_records_partial_warning_during_overflow() {
+    for recovery in [None, Some(true), Some(false)] {
+        let (_dir, state) = thread_state();
+        let answer = recovery.map_or(Ok(()), |_| Err(QueueError::Uncertain));
+        let queue = FakeQueue::answering(vec![Ok(()), answer]);
+        let mut l = ledger();
+        let mut run = |scan, now| run_tick(&mut l, scan, now, &queue, &state);
+        assert!(run(roles(&["a", "b", "c", "d", "e"], false), 0.0).queue_submitted);
+        let mut own = roles(&["e"], true);
+        own.unread.insert("own".into());
+        assert_eq!(run(own.clone(), 1.0).uncertain, recovery.is_some());
+        assert!(queue.sent.borrow()[1].contains("mail view as partial"));
+        if let Some(accepted) = recovery {
+            l = state.load().unwrap().unwrap();
+            assert!(recover(&mut l, accepted) && l.partial_notified == accepted);
+            if !accepted {
+                assert!(run_tick(&mut l, own, 30.0, &queue, &state).queue_submitted);
+            }
+        }
+        assert!(!run_tick(&mut l, scan(&[], &["own"]), 31.0, &queue, &state).queue_submitted);
+        assert!(!run_tick(&mut l, roles(&[], true), 32.0, &queue, &state).queue_submitted);
+    }
+}
+
 #[test]
 fn bug_2909_s2b_unwritable_role_memory_stays_in_process() {
     let (_dir, state) = thread_state();
