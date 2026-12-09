@@ -146,6 +146,13 @@ comments:
   modified_at: 2026-12-09T20:55:42.589374772Z
   session_id: 01a25c18-dfc5-72c2-a68e-5258a3d6c8ae
   harness_version: 2.1.340 (Claude Code)
+- id: 01a25c97-e35c-7e20-818c-6d9672f2f73f
+  author: joe
+  content: 'Advisor ruling: brief-BUG-2911-r2.md a7d12c1f5d3c implements the ADVISOR RULING 2026-12-09 14:00 MST (aida-1b) on #5610 at 3fc8b7ba, which wins over the brief: ONE fix round, Claude lane, SAME branch bug-2911-deny-hook-edits, one commit, whole PR <=300 changed lines. Items: (1) nonblocking capped regular-file settings read of the same identity, refusal names the file; (2) canonical spelling for ''../'' hook paths, refuse only truly unexpressible, never drop all grants; (3) distinct original/canonical roots fixture + focused must-fails; (4) title and commits (Refs BUG-2911). Slice 2 items deferred.'
+  created_at: 2026-12-09T20:56:27.740349645Z
+  modified_at: 2026-12-09T20:56:27.740349645Z
+  session_id: 01a25c81-23e3-72e3-9246-0b2ceb96c0f7
+  harness_version: 2.1.341 (Claude Code)
 - id: 01a25c98-0540-77c3-b50b-8bd875a7c65c
   author: lane-recovery
   content: 'Lane exit evidence: retained branch `bug-2911-deny-hook-edits` at head `unavailable`.'
