@@ -513,8 +513,10 @@ fn task_4350_same_red_uses_its_own_journaled_end() {
         }
         let mut watch = state(root);
         reopened.opened_at += Duration::minutes(10);
+        let start = event(reopened.opened_at, "red_start", &sha(2));
         watch.episode = Some(reopened);
         watch.pending = vec![journal(root).pop().unwrap()]; // Same ID in both files.
+        append_to(&land, JOURNAL_FILE, &start).unwrap();
         write_state_file(&land, STATE_FILE, &watch).unwrap();
         assert_eq!(step(root, &policy(true), &mut fake).is_err(), delay_first);
         fake.watch.push(4, "green second", green("400"));
@@ -1036,6 +1038,11 @@ fn task_4350_current_red_survives_unreadable_watch_journal() {
                 )
                 .unwrap();
             }
+            let mut original = std::fs::read_to_string(&journal).unwrap();
+            if legacy {
+                let end = serde_json::to_string(&event(t0(), "red_end", &sha(2))).unwrap();
+                original = format!("{end}\n{original}");
+            }
             std::fs::remove_file(&journal).unwrap();
             match corruption {
                 "directory" => std::fs::create_dir(&journal).unwrap(),
@@ -1057,13 +1064,229 @@ fn task_4350_current_red_survives_unreadable_watch_journal() {
             if corruption == "directory" {
                 std::fs::remove_dir(&journal).unwrap();
             }
-            std::fs::write(&journal, []).unwrap();
-            if legacy {
-                append_to(&land, JOURNAL_FILE, &event(t0(), "red_end", &sha(2))).unwrap();
-            }
+            std::fs::write(&journal, original).unwrap();
             step(root, &policy(true), &mut fake).unwrap();
             assert_eq!(report_state(root)["ends_seen"], usize::from(legacy));
             assert_eq!(report_events(root).len(), 1);
+        }
+    }
+}
+
+#[test]
+fn task_4350_restored_journal_uses_the_second_end() {
+    for empty in [false, true] {
+        for second_green in [false, true] {
+            let (dir, mut fake) = fixture();
+            let root = dir.path();
+            let land = root.join(".aida/land");
+            let path = land.join(JOURNAL_FILE);
+            let mut reopened = state(root).episode.unwrap();
+            fake.watch.push(3, "first green", green("300"));
+            run(root, &mut fake.watch);
+            fake.watch.at(10);
+            reopened.opened_at = fake.watch.now();
+            let mut watch = state(root);
+            watch.episode = Some(reopened);
+            write_state_file(&land, STATE_FILE, &watch).unwrap();
+            append_to(
+                &land,
+                JOURNAL_FILE,
+                &event(fake.watch.now(), "red_start", &sha(2)),
+            )
+            .unwrap();
+            let original = std::fs::read(&path).unwrap();
+            std::fs::remove_file(&path).unwrap();
+            if empty {
+                std::fs::write(&path, []).unwrap();
+            }
+            let result = step(root, &policy(true), &mut fake);
+            assert_eq!(report_state(root)["ends_seen"], "unknown", "empty={empty}");
+            assert!(report_note(result.unwrap_err()).contains(JOURNAL_FILE));
+            std::fs::write(&path, original).unwrap();
+            step(root, &policy(true), &mut fake).unwrap();
+            assert_eq!(report_state(root)["ends_seen"], 1);
+            fake.watch.at(20);
+            fake.watch.push(4, "second green", green("400"));
+            run(root, &mut fake.watch);
+            fake.watch
+                .checks
+                .insert(sha(if second_green { 3 } else { 4 }), pending("500"));
+            assert_eq!(step(root, &policy(true), &mut fake).is_ok(), second_green);
+            let events = report_events(root);
+            assert_eq!(events.len(), usize::from(second_green));
+            assert!(events.iter().all(|e| e.event == "fix_item_cleared"));
+        }
+    }
+}
+
+#[test]
+fn task_4350_pending_start_and_permanently_lost_journal() {
+    let (dir, mut fake) = fixture();
+    let root = dir.path();
+    let land = root.join(".aida/land");
+    let start = journal(root)
+        .into_iter()
+        .find(|e| e.event == "red_start")
+        .unwrap();
+    std::fs::remove_file(land.join(JOURNAL_FILE)).unwrap();
+    let mut watch = state(root);
+    watch.pending.push(start);
+    write_state_file(&land, STATE_FILE, &watch).unwrap();
+    step(root, &policy(true), &mut fake).unwrap();
+    assert_eq!(report_state(root)["ends_seen"], 0);
+    watch.pending.clear();
+    write_state_file(&land, STATE_FILE, &watch).unwrap();
+    for _ in 0..2 {
+        let note = report_note(step(root, &policy(true), &mut fake).unwrap_err());
+        assert!(note.contains("does not hold the start") && note.contains(JOURNAL_FILE));
+        assert_eq!(report_state(root)["ends_seen"], "unknown");
+    }
+    fake.watch.push(3, "green", green("300"));
+    run(root, &mut fake.watch);
+    step(root, &policy(true), &mut fake).unwrap();
+    assert_eq!(report_events(root)[0].event, "fix_item_cleared");
+}
+
+#[test]
+fn task_4350_unknown_count_refuses_an_end_before_a_later_start() {
+    let (dir, mut fake) = fixture();
+    let root = dir.path();
+    let land = root.join(".aida/land");
+    step(root, &policy(true), &mut fake).unwrap();
+    let mut saved = report_state(root);
+    saved["ends_seen"] = serde_json::json!("unknown");
+    write_state_file(&land, "fix-report.json", &saved).unwrap();
+    fake.watch.push(3, "green first", green("300"));
+    run(root, &mut fake.watch);
+    append_to(&land, JOURNAL_FILE, &event(t0(), "red_start", &sha(2))).unwrap();
+    assert!(step(root, &policy(true), &mut fake).is_err());
+    assert!(report_events(root).is_empty());
+    assert_eq!(report_state(root)["closing"][0]["ends_seen"], "unknown");
+}
+
+#[test]
+fn task_4350_whole_pass_reports_despite_unreadable_journal() {
+    for directory in [false, true] {
+        let (dir, mut fake) = fixture();
+        let (control, mut ordinary) = fixture();
+        for (root, ports) in [(dir.path(), &mut fake), (control.path(), &mut ordinary)] {
+            let path = root.join(".aida/land").join(JOURNAL_FILE);
+            std::fs::remove_file(&path).unwrap();
+            if directory {
+                std::fs::create_dir(&path).unwrap();
+            } else {
+                std::fs::write(&path, "{\n").unwrap();
+            }
+            ports.watch.push(3, "second red", red("300", 1));
+        }
+        for _ in 0..2 {
+            let error = pass_with_report(dir.path(), &policy(true), &mut fake, |p| &mut p.watch)
+                .unwrap_err();
+            let control_error =
+                pass_with_report(control.path(), &policy(false), &mut ordinary, |p| {
+                    &mut p.watch
+                })
+                .unwrap_err();
+            let error_text = |e: anyhow::Error| {
+                assert_eq!(e.is::<serde_json::Error>(), !directory);
+                let text = format!("{e:#}");
+                text[text.find(JOURNAL_FILE).unwrap()..].to_owned()
+            };
+            assert_eq!(error_text(error), error_text(control_error));
+            let without_ids = |root| {
+                let mut saved = state(root);
+                assert_eq!(saved.pending[0].event, "red_merge");
+                saved.pending.iter_mut().for_each(|e| e.id.clear());
+                saved
+            };
+            assert_eq!(without_ids(dir.path()), without_ids(control.path()));
+            assert_eq!(fake.watch.mails, ordinary.watch.mails);
+            let events = report_events(dir.path());
+            assert_eq!(events.len(), 1);
+            assert_eq!(events[0].event, "fix_item_due");
+            assert_eq!(report_state(dir.path())["ends_seen"], "unknown");
+        }
+        assert_eq!(ordinary.reads, 0);
+        assert!(!control.path().join(".aida/land/fix-report.json").exists());
+    }
+}
+
+#[test]
+fn task_4350_whole_pass_skips_report_after_other_error() {
+    let (dir, mut fake) = fixture();
+    let root = dir.path();
+    fake.watch.push(3, "second red", red("300", 1));
+    fail_at(Some("state"));
+    let result = pass_with_report(root, &policy(true), &mut fake, |p| &mut p.watch);
+    fail_at(None);
+    assert!(result
+        .unwrap_err()
+        .to_string()
+        .contains("injected failure at state"));
+    assert_eq!(fake.reads, 0);
+    for name in ["fix-report.lock", "fix-report.json", "fix-report.jsonl"] {
+        assert!(!root.join(".aida/land").join(name).exists());
+    }
+}
+
+#[test]
+fn task_4350_branch_exit_duration_uses_first_notice() {
+    let (dir, mut fake) = fixture();
+    let root = dir.path();
+    fake.watch.push(3, "second red", red("300", 1));
+    step(root, &policy(true), &mut fake).unwrap();
+    fake.watch.commits.truncate(1);
+    fake.watch.at(10);
+    run(root, &mut fake.watch);
+    assert!(journal(root).last().unwrap().sha.is_none());
+    fake.watch.at(20);
+    step(root, &policy(true), &mut fake).unwrap();
+    assert_eq!(
+        report_events(root)[1].reason.as_deref(),
+        Some("fix item was due for 1200 seconds")
+    );
+}
+
+#[test]
+fn task_4350_save_failure_preserves_evidence_result() {
+    for closing in [false, true] {
+        for point in ["journal", "state_dir_sync"] {
+            let (dir, mut fake) = fixture();
+            let root = dir.path();
+            fake.watch.push(3, "second red", red("300", 1));
+            fail_at(Some("journal"));
+            let first = step(root, &policy(true), &mut fake);
+            fail_at(None);
+            assert!(format!("{:#}", first.unwrap_err()).contains("injected failure at journal"));
+            if closing {
+                fake.watch.push(4, "green", green("400"));
+                run(root, &mut fake.watch);
+                fake.watch.checks.remove(&sha(4));
+                assert!(step(root, &policy(true), &mut fake).is_err());
+                fake.watch.checks.insert(sha(4), green("400"));
+            }
+            fail_at(Some(point));
+            let result = step(root, &policy(true), &mut fake);
+            fail_at(None);
+            let note = report_note(result.unwrap_err());
+            assert!(note.contains(&sha(2)), "{note}");
+            assert!(
+                note.contains(if closing { "is proven" } else { "is due" }),
+                "{note}"
+            );
+            assert!(note.contains("saving the report's entry failed"), "{note}");
+            assert!(
+                note.contains(&format!("injected failure at {point}")),
+                "{note}"
+            );
+            assert!(
+                !note.contains("could not be checked") && !note.contains("not proven"),
+                "{note}"
+            );
+            assert_eq!(
+                report_events(root).len(),
+                usize::from(point == "state_dir_sync")
+            );
         }
     }
 }
