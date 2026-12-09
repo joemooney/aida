@@ -1,0 +1,22 @@
+{
+  "schema_version": 1,
+  "spec": "STORY-B6B1278890774EF993D2EBC327862470-987",
+  "publishes": [
+    {
+      "at": "2026-12-09T03:41:01.179609855Z",
+      "closed_by": "auto-bump"
+    }
+  ],
+  "events": [
+    {
+      "ts": "2026-12-09T03:41:00.963046441Z",
+      "spec": "STORY-b6b1278890774ef993d2ebc327862470-987",
+      "kind": {
+        "event": "SpecCompleted",
+        "commit": "",
+        "pr": 5547,
+        "closed_by": "auto-bump"
+      }
+    }
+  ]
+}
