@@ -1,10 +1,9 @@
 job: throughput-guard
-last_run: 2026-12-09T12:54:10.173644988Z
+last_run: 2026-12-09T13:15:05.524246867Z
 last_by:
-  seat: advisor
-  session: 01a25acc-b582-7f53-ab76-1d66eecafab6
-  vendor: claude
-result: done
+  seat: substrate
+  vendor: tick
+result: ok
 failure_trips:
 - trip_id: throughput-guard@2026-11-25T05:37:47.844471937Z
   at: 2026-11-25T05:37:47.844471937Z
