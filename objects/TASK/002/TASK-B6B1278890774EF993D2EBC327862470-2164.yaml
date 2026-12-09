@@ -18,7 +18,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-08T22:25:50.366855860Z
-modified_at: 2026-12-09T14:40:15.245555976Z
+modified_at: 2026-12-09T14:40:30.044167335Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:009d501e
@@ -1169,6 +1169,31 @@ comments:
   content: 'Advisor ruling: brief-TASK-4367-s1a.md 8f1b2b2d740c is binding; brief-TASK-4367-s1.md is void; PR 5596 is replaced'
   created_at: 2026-12-09T14:40:15.060532028Z
   modified_at: 2026-12-09T14:40:15.060532028Z
+  session_id: 01a25a8f-2f45-7c83-a319-006eca95890a
+  harness_version: 2.1.340 (Claude Code)
+- id: 01a25b3f-ae89-7542-8017-0ac4a928e8e6
+  author: joe
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (TASK-4367):
+    Verdict: CHANGES REQUESTED
+    Reviewed commit: 7de08f3b7571
+    Recorded: 2026-12-09T14:33:33.759519991+00:00
+    Findings:
+    1. Correct the PR title trailer. The title ends in (TASK-4367), which claims completion even though the signed S1 scope leaves release and orchestration coverage for S2 and S3, and S1 itself still misses AC1 and AC2. Use (Refs TASK-4367) in the replacement PR title as required by the advisor ruling.
+    2. Correct the commit subject trailers. Both b2aeb427b591 and 7de08f3b7571 end in the completing (TASK-4367) group. The advisor requires the replacement branch to use (Refs TASK-4367) in every subject while the remaining slices are open.
+    3. Bring the replacement diff within the signed S1 cap. The pinned landed diff has 496 insertions and 6 deletions (502 changed lines) against a 300-line cap with up to 40 extra test lines. The advisor directs a fresh replacement branch and an S1a/S1b split at a file boundary if necessary.
+    4. AC1, “before its first fetch and before anything is written.” landing_preflight.rs:104–115 only verifies the source and main roots. For a relative Git selector that names the intended repository at both, but a different repository when resolved from the attached store, the preflight passes. Train admits the train and invokes the store fetch at pr_train.rs:5916–5932 and pr_train_store_refresh.rs:34–59. Burndown calls maybe_sync_pull at burndown_run.rs:374–379, including the store lock and Git operations, before its require at :477. Those Git builders inherit routing outside the contained-clone arm. Base 7d449f437e00 has the same store operations. S1 promises refusal before these effects but never checks their effective root. Verify every store root before startup effects or give store Git an independently isolated routing environment, with a real-Git relative-selector fixture.
+    5. AC1, “before its first fetch and before anything is written.” The new probes in landing_preflight.rs:168–176 and review_watch_forge.rs:76–93 inherit Git tracing settings that name files. A foreign selector plus an absolute GIT_TRACE file inside the project produces a trace write from Git before exit 78 says nothing was written. The new binary fixture itself enables GIT_TRACE but excludes its sink and Git metadata from the snapshots at landing_repository_preflight.rs:40,59–64. The pinned base has no early preflight probe. Suppress file-writing trace settings during these probes and cover repository metadata and trace sinks in the no-write comparison.
+    6. AC2, “If Git can't say which repository is selected, the landing refuses.” landing_preflight.rs:243–248 accepts a different per-worktree Git directory based on its immediate parent and existence of a gitdir file. It verifies neither the checkout backlink nor that the selected worktree's effective routing matches the intended checkout. A linked worktree with worktree-specific origin configuration can report the same common dir, objects and explicit invocation top level while choosing the linked checkout's origin. The config check only examines injected command-scope keys and is skipped with GIT_DIR alone. The base has no such identity promise. Require positive linked-worktree membership evidence and verify effective routing for any allowed alternate worktree, with genuine and mismatched controls.
+    7. A successful preflight can make pr train --check run past --timeout. At 7d449f437e00 check_output measures elapsed work before giving the single-eligible-PR CI prediction its remaining budget. This PR adds an earlier deadline at pr_train_check.rs:331–343 but :371–393 still computes the remainder from after preflight. train_ci_display.rs:45–62 starts a worker with its own deadline and therefore misses the caller's thread-local cap. With a slow successful preflight, quick eligible single-PR checks, and a stalled CI prediction, the command can spend the preflight time plus nearly the original timeout. Pass the actual remaining deadline into the worker and exercise delayed successful preflight followed by stalled prediction.
+    8. Preserve valid checkout paths in train and burndown. The new shared resolver (landing_preflight.rs:104–114) uses review_watch_forge.rs:140, which strips all trailing whitespace from Git's top-level path. With harmless injected gc.auto=0, a regular checkout whose basename ends in a space now exits 78 even though the base's worktree_gc.rs:1098–1115 preserves that first worktree path. Separately, a genuine linked checkout whose basename contains a newline now fails train's identity row count at landing_preflight.rs:211–226 even when both selector resolutions agree; pinned main never splits the linked top level this way. Remove just the output terminator and use lossless framing or one path per probe. Add positive real-Git controls for both spellings.
+    9. The signed burndown parking mutation is not exercised. landing_repository_preflight.rs:108–120 seeds a ready spec and proves dry-run sees it, but never establishes a successful coordinator run with a merge-ready residual PR. Pinned main reaches merge_wave_pr only after that coordinator and residual selection (burndown_run.rs:676–690). The new check for exit 78 confirms the early hook runs, but does not demonstrate that relocating the refusal into the merge boundary would exercise and detect erroneous parking. Use a merge-ready control and show the named downstream-refusal mutant reaches the park path.
+    10. The signed landing-command inventory guard does not establish that registered command shapes reaching a landing have a preflight row or a declared deferral. landing_preflight.rs:255–311 asserts three hard-coded required rows, scans only literal direct landing_merge::land spellings, and checks the other hard-coded names for registry existence. A new registered route to an existing merge-capable handler changes neither assertion. Exercise that mutation and map each registered landing route to an S1 row or explicit S2/S3 deferral. Cover the new guard branches for namespace and alternate-object overlays, explicit alternate indexes, multiple selectors, and command parameters, including the attached-store and linked-worktree cases above.
+    11. The PR body includes a host fast-gate stamp but omits the required S1 must-fail results. The advisor's TASK-4367 comment 64 also records a lane ratchet failure classified as non-portable test assumptions or prose classification. Include the failing and restored mutation evidence in the replacement PR and reproduce and resolve the reported ratchet item without loosening its baseline. GitHub fast jobs at the attested head had not produced a failed-job log at review time.
+    12. Ask the advisor to set TASK-4367 back to In Progress before any replacement Refs PR lands. aida show reports Done at the reviewed head because publication marked completion. The BUG-2696 Done-only reconciliation in db_reconcile.rs can complete a Refs spec that remains Done.
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-12-09T14:40:29.833720841Z
+  modified_at: 2026-12-09T14:40:29.833720841Z
   session_id: 01a25a8f-2f45-7c83-a319-006eca95890a
   harness_version: 2.1.340 (Claude Code)
 history:
