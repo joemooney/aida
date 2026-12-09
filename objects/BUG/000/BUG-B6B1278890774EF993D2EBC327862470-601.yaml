@@ -8,7 +8,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T03:23:03.764349468Z
-modified_at: 2026-12-09T16:54:26.977379260Z
+modified_at: 2026-12-09T16:54:38.282447616Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:03ac5d99
@@ -888,6 +888,13 @@ comments:
     Must-fail for each. Gate: one targeted cargo run of the touched tests plus umask 022; make check-ci-fast. A clean independent delta review follows after publish, by the advisor. (brief sha 6c8da7aa988d)
   created_at: 2026-12-09T16:54:26.977379260Z
   modified_at: 2026-12-09T16:54:26.977379260Z
+  session_id: 01a25b6e-6fa0-7e91-8f14-760f19377ee2
+  harness_version: 2.1.340 (Claude Code)
+- id: 01a25bba-7d20-7123-86de-fb39a8f98d20
+  author: joe
+  content: 'Advisor ruling: brief 6c8da7aa988d: FINAL small round on #5598 at 1d072bf9140 - dangling .git symlink disposable; absent clone releases pin; +40'
+  created_at: 2026-12-09T16:54:38.112277368Z
+  modified_at: 2026-12-09T16:54:38.112277368Z
   session_id: 01a25b6e-6fa0-7e91-8f14-760f19377ee2
   harness_version: 2.1.340 (Claude Code)
 history:
