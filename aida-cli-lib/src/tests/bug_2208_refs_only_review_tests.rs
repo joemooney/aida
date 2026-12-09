@@ -342,6 +342,38 @@ fn bug_2885_refs_only_range_respects_session_end_publications() {
         }
     }
     std::fs::write(repo.join("live-head"), "1".repeat(40)).unwrap();
+    let files = |summary: &str| {
+        std::fs::write(&log, "").unwrap();
+        let outcome = try_auto_queue_pr_review_unbumped(&repo, "feat", "fixture", origin);
+        let calls = std::fs::read_to_string(&log).unwrap();
+        assert!(calls.contains("queue add STORY-900"), "{summary}: {calls}");
+    };
+    // An unreadable publication wins over a same-head local approval.
+    std::fs::write(&receipt, "{}").unwrap();
+    git(&["-C", ".aida-store", "add", "-A", "reviews"]);
+    git(&[
+        "-C",
+        ".aida-store",
+        "commit",
+        "-qm",
+        "unreadable publication",
+    ]);
+    files("unreadable publication");
+    std::fs::remove_file(&receipt).unwrap();
+    git(&["-C", ".aida-store", "add", "-A", "reviews"]);
+    git(&["-C", ".aida-store", "commit", "-qm", "withdraw publication"]);
+    // The local read is bounded: an exhausted budget reads as no verdict.
+    let tiny = crate::gate::ledger::checked::Budget::with_limits(1, 1);
+    assert!(local_verdict_body(&repo, "PR-42", tiny).is_none());
+    assert!(local_verdict_body(&repo, "PR-42", Default::default()).is_some());
+    // A torn newer entry hides the older approval: the request is filed.
+    let ledger = repo.join(".aida/gate-ledger/PR-42.jsonl");
+    let mut torn = std::fs::OpenOptions::new()
+        .append(true)
+        .open(&ledger)
+        .unwrap();
+    std::io::Write::write_all(&mut torn, b"{\"torn\n").unwrap();
+    files("torn ledger entry");
     // A verdict at the head: the drain still needs a real review request.
     std::fs::write(&receipt, refusal).unwrap();
     git(&["-C", ".aida-store", "add", "-A", "reviews"]);

@@ -1223,6 +1223,22 @@ fn reviewed_head_summary(key: &str, head: &str, body: &str) -> Option<String> {
     Some(format!("{key} at {}: {next}", rv::short_sha(head)))
 }
 
+/// The newest verdict for change `key` on this node's ledger, read strictly
+/// and within `budget`. `None` on a torn entry, an exhausted budget or any
+/// other refusal, so the caller files the request (AC4).
+// trace:BUG-2885 | ai:claude
+fn local_verdict_body(
+    root: &std::path::Path,
+    key: &str,
+    mut budget: gate::ledger::checked::Budget,
+) -> Option<String> {
+    use gate::ledger::{checked, project, store_root, ChangeKey};
+    let change = ChangeKey::parse(key)?;
+    let events = checked::read_change_events(&store_root(root).ok()?, change, &mut budget).ok()?;
+    let newest = project::newest_of(project::change_verdict_events(events, key))?;
+    serde_json::to_string(newest.verdict_record()?).ok()
+}
+
 // BUG-1944: callers use `live_work::try_auto_queue_pr_review`, which wraps
 // this and moves the PR's specs to In Progress. trace:BUG-1944 | ai:claude
 pub(crate) fn try_auto_queue_pr_review_unbumped(
@@ -1420,11 +1436,10 @@ pub(crate) fn try_auto_queue_pr_review_unbumped(
                 // holds its verdict only in the local ledger. An unreadable
                 // publication (Err) still files the request.
                 // trace:BUG-2885 | ai:claude
-                Ok(None) => serde_json::to_string(&gate::ledger::project::newest_verdict(
-                    project_root,
-                    &key,
-                )?)
-                .ok()?,
+                Ok(None) => {
+                    let budget = gate::ledger::checked::Budget::default();
+                    local_verdict_body(project_root, &key, budget)?
+                }
                 Err(_) => return None,
             };
             reviewed_head_summary(&key, &head, &body)
