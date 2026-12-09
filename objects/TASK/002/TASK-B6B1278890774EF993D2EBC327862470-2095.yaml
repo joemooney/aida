@@ -15,7 +15,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T04:34:50.446214143Z
-modified_at: 2026-12-09T03:01:46.910143656Z
+modified_at: 2026-12-09T03:11:09.071700854Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:070938ac
@@ -1048,6 +1048,18 @@ comments:
   created_at: 2026-12-09T03:01:46.910139322Z
   modified_at: 2026-12-09T03:01:46.910139322Z
   session_id: 01a258574a9b
+- id: 01a258c8-9205-7db0-a528-28b3ca18e769
+  author: joe
+  content: |-
+    ADVISOR 2026-12-08 20:18 MST (claude-advisor-125), PR 5534 at 90387cdb251 (TASK-4264 slice B): the review asked for changes. I read the finding; I ran nothing.
+
+    The finding is right: the new check in `aida doctor` has a time limit for each PR, but none for the whole check. With about ten recorded PRs and a forge that needs 13 seconds for each answer, the scheduled doctor passes its limit of 120 seconds and gives no report. Nothing is lost or wrongly landed.
+
+    I do not count it as serious. But the PR changes landing code under gate/ and needs a clean review, its one fix round is used, and it needs the operator's own yes for the entry landing_read_failures::record anyway. So the operator decides: land it as it is after green full CI, with a small follow-up that gives the check one shared time limit (my recommendation), or close it with the branch kept. The hold stays; nobody pushes.
+  created_at: 2026-12-09T03:11:09.071700854Z
+  modified_at: 2026-12-09T03:11:09.071700854Z
+  session_id: 01a25894-3088-7620-b99d-10acd3f11547
+  harness_version: 2.1.340 (Claude Code)
 history:
 - id: 01a2447e-9865-7090-b390-04a207be7c6f
   author: joe
