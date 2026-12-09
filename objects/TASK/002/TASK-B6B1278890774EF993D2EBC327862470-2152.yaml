@@ -15,13 +15,16 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-08T05:19:17.686513391Z
-modified_at: 2026-12-09T12:03:54.962981614Z
+modified_at: 2026-12-09T12:11:18.031560420Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:09069498
 - deferred-comment:finding-hash:1dbd41a7
+- deferred-comment:finding-hash:267cc5b4
+- deferred-comment:finding-hash:43a26d8c
 - deferred-comment:finding-hash:496397cc
 - deferred-comment:finding-hash:6cb26b9f
+- deferred-comment:finding-hash:6e8ca09d
 - deferred-comment:finding-hash:ee1c9540
 relationships:
 - rel_type: Child
@@ -388,6 +391,42 @@ comments:
   created_at: 2026-12-09T05:31:17.566808196Z
   modified_at: 2026-12-09T05:31:17.566808196Z
   session_id: 01a259213e6f
+- id: 01a25ab7-158d-7212-bb88-a23c6222e863
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:6e8ca09d
+
+    from-review:TASK-4355
+    Reviewed sha: 39ff777a3d04dec5e1b9edf37241fc3d9e724d41
+
+    Deferred follow-up on TASK-4274, already recorded as 5c9d5a83 and accepted by the 01:16 advisor ruling. At pr_emergency_land.rs:659–663 a malformed typed result ID can evade the promised damaged-audit warning. Validate present typed result IDs before accepting them as pairing evidence.
+  created_at: 2026-12-09T12:11:17.773143558Z
+  modified_at: 2026-12-09T12:11:17.773143558Z
+  session_id: 01a25ab3a6d5
+- id: 01a25ab7-160e-7533-868f-be8fcf530e84
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:267cc5b4
+
+    from-review:TASK-4355
+    Reviewed sha: 39ff777a3d04dec5e1b9edf37241fc3d9e724d41
+
+    Deferred follow-up on TASK-4274, already recorded as f6d2a55b and accepted by the 01:16 advisor ruling. At pr_emergency_land.rs:691–709 and :750–755, if an existing audit symlink points to a missing file in another directory, the new target file is synced but the target directory entry is outside the lexical directory syncs. Cover target-directory durability before lifting protection.
+  created_at: 2026-12-09T12:11:17.902521784Z
+  modified_at: 2026-12-09T12:11:17.902521784Z
+  session_id: 01a25ab3a6d5
+- id: 01a25ab7-168f-72f1-abd8-4577fde0c91c
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:43a26d8c
+
+    from-review:TASK-4355
+    Reviewed sha: 39ff777a3d04dec5e1b9edf37241fc3d9e724d41
+
+    Deferred follow-up on TASK-4274, already recorded as 53c08c32 and accepted by the 03:50 advisor ruling. At pr_emergency_land.rs:390–408, a legacy seven-hex archive name shared by an older body SHA and the live head can unnecessarily require terminal confirmation. The same case with a full older reviewed_sha also restricts on pinned main 70a7bdca883e55a05f43240348a1bfd83137d007. Disambiguate using the validated body SHA and cover the deputy admission path.
+  created_at: 2026-12-09T12:11:18.031556696Z
+  modified_at: 2026-12-09T12:11:18.031556696Z
+  session_id: 01a25ab3a6d5
 history:
 - id: 01a25418-6bfc-7ba3-bcae-f3eb048ad39f
   author: joe
