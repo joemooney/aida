@@ -6775,7 +6775,7 @@ const LOOKUP_GIT_TIMEOUT: std::time::Duration = std::time::Duration::from_secs(5
 /// with a hard stdout byte cap and wall-clock deadline (killing the whole
 /// process group if either limit is exceeded). Returns `(stdout_bytes, truncated)`.
 // trace:STORY-3120 | ai:antigravity
-fn git_bytes_bounded(
+pub(crate) fn git_bytes_bounded(
     root: &Path,
     args: &[&OsStr],
     max_bytes: usize,
