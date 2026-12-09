@@ -138,6 +138,15 @@ impl VerifiedTrainMerge<'_> {
             meta.head_sha == self.tip,
             "train head moved during final gate"
         );
+        // trace:TASK-4264 | ai:codex
+        anyhow::ensure!(
+            !meta.base_ref.trim().is_empty(),
+            "train base could not be read during final gate"
+        );
+        anyhow::ensure!(
+            meta.base_ref == self.base_ref,
+            "train was moved to another base during final gate"
+        );
         drop(_phase);
         // The refresh and the corpus and head reads above can take minutes
         // (a CI wait); a grant can lapse or the base move meanwhile. The

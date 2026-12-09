@@ -334,6 +334,7 @@ fn task_home_2095_landing_bases() {
     assert_eq!(attempt.admitted_base, "trunk");
     let landed = land(&local, &repo, &attempt, &mut crate::network_retry::NoopSink).unwrap();
     assert!(landed.merged);
+    assert!(!repo.join(".aida/landing-read-failures").exists());
     git(&repo, &["diff", "--exit-code", "feat", "trunk"]);
 }
 
@@ -354,7 +355,11 @@ fn task_4264_unavailable_base_reports_prior_request() {
         train_pins: &no_pins,
         sent: Default::default(),
     };
-    for requests in [0, 1] {
+    let record = root.join(format!(
+        ".aida/landing-read-failures/PR-{}.json",
+        attempt.change.id
+    ));
+    for requests in [0, 3] {
         let mut forge = crate::forge::fake::RecordingForge::new();
         forge.transient_attempts = requests;
         let error = merge_with_base_read(
@@ -372,6 +377,7 @@ fn task_4264_unavailable_base_reports_prior_request() {
         assert!(matches!(error, MergeError::Unavailable { sent, .. } if sent == (requests > 0)));
         assert_eq!(error.into_anyhow().to_string(), "read failed");
         assert_eq!(*forge.attempts.lock().unwrap(), requests);
+        assert_failure_count(&record, 1);
     }
 }
 
@@ -677,6 +683,11 @@ esac
     }
 }
 
+fn assert_failure_count(path: &std::path::Path, expected: u32) {
+    let record: serde_json::Value = serde_json::from_slice(&std::fs::read(path).unwrap()).unwrap();
+    assert_eq!(record["count"], expected);
+}
+
 // trace:TASK-4264 | ai:codex
 #[test]
 fn task_4264_admit_and_live_base_refuse_then_recover() {
@@ -690,6 +701,29 @@ fn task_4264_admit_and_live_base_refuse_then_recover() {
     forge.metadata_base = "release".into();
     assert_eq!(admit_base(root, &forge, change.id).unwrap(), "release");
     let sink = &mut crate::network_retry::NoopSink;
+    let dir = root.join(".aida/landing-read-failures");
+    let record = dir.join(format!("PR-{}.json", change.id));
+    let attempt = Attempt::new(Drain, &entry, &change, "main".into(), &[], &opts, &no_pins);
+    forge.metadata_error = Some("read failed".into());
+    for count in 1..=3 {
+        assert!(matches!(
+            land(&forge, root, &attempt, sink),
+            Err(MergeError::Unavailable { .. })
+        ));
+        assert_failure_count(&record, count);
+    }
+    forge.metadata_error = None;
+    assert!(admit_base(root, &forge, change.id).is_ok());
+    assert!(!record.exists());
+
+    std::fs::remove_dir(&dir).unwrap();
+    std::fs::write(&dir, "").unwrap();
+    forge.metadata_error = Some("read failed".into());
+    let error = land(&forge, root, &attempt, sink).unwrap_err();
+    assert!(matches!(error, MergeError::Unavailable { sent: false, .. }));
+    assert!(error.to_string().contains("read failed"));
+    std::fs::remove_file(dir).unwrap();
+
     for caller in [Ship, Drain, Burndown, Release, Train] {
         let attempt = Attempt::new(caller, &entry, &change, "main".into(), &[], &opts, &no_pins);
         for (base, diagnostic) in [("main", "read failed"), ("  ", "base was empty")] {
@@ -706,11 +740,13 @@ fn task_4264_admit_and_live_base_refuse_then_recover() {
                 );
                 assert!(error.to_string().contains(diagnostic), "{error}");
             }
+            assert_failure_count(&record, 2);
             assert!(merges.lock().unwrap().is_empty());
             assert!(!crate::gate::merge_hold_core::hold_path(root, change.id).exists());
             forge.metadata_error = None;
             forge.metadata_base = "main".into();
             assert!(land(&forge, root, &attempt, sink).unwrap().merged);
+            assert!(!record.exists());
             assert_eq!(merges.lock().unwrap().pop(), Some(change.id));
         }
     }

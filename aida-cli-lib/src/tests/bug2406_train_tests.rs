@@ -80,6 +80,10 @@ if a[:2]==['pr','view']:
         s['fail_labels_after']-=1
         (r/'transport.json').write_text(json.dumps(s))
     v=meta(a[2])
+    if a[2]=='77' and 'final_base' in s and any('baseRefName,headRefName,headRefOid' in arg for arg in a):
+        s['train_metadata_reads']=s.get('train_metadata_reads',0)+1
+        (r/'transport.json').write_text(json.dumps(s))
+        if s['train_metadata_reads']==3: v=dict(v,baseRefName=s['final_base'])
     if '-q' in a or '--jq' in a:
         q=a[a.index('-q')+1] if '-q' in a else a[a.index('--jq')+1]
         if q=='.headRefOid': print(v['headRefOid']); sys.exit(0)
@@ -1091,6 +1095,33 @@ fn bug_2474_train_refuses_newer_same_head_spec_refusal_after_pr_approval() {
             .unwrap();
         },
     );
+}
+
+// trace:TASK-4264 | ai:codex
+#[test]
+fn bug2406_landing_read_failure_train_refuses_final_base() {
+    if crate::test_env::run_path_isolated_test() {
+        return;
+    }
+    for (base, diagnostic) in [
+        ("", "base could not be read"),
+        ("release", "moved to another base"),
+    ] {
+        let f = Fixture::new(true);
+        let forge = GitHubForge::new(f.root());
+        let mut live = f.live(&forge);
+        let (train, change) = f.opened(&mut live);
+        let lease = live.lease(change.id).unwrap();
+        let mut state: Value =
+            serde_json::from_slice(&fs::read(f.root().join("transport.json")).unwrap()).unwrap();
+        state["final_base"] = json!(base);
+        save(f.root(), &state);
+        let error = live
+            .merge_verified(&change, &train, lease.as_ref())
+            .unwrap_err();
+        assert!(format!("{error:#}").contains(diagnostic), "{error:#}");
+        assert!(calls(f.root()).is_empty());
+    }
 }
 
 #[test]
