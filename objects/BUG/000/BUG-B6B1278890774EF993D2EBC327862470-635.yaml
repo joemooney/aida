@@ -17,7 +17,7 @@ priority: High
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-08T18:54:07.248295880Z
-modified_at: 2026-12-09T17:24:11.650676980Z
+modified_at: 2026-12-09T19:05:29.916502667Z
 req_type: Bug
 tags:
 - area:review-engine
@@ -224,6 +224,13 @@ comments:
   created_at: 2026-12-09T17:24:11.650676980Z
   modified_at: 2026-12-09T17:24:11.650676980Z
   session_id: 01a25b6e-6fa0-7e91-8f14-760f19377ee2
+  harness_version: 2.1.340 (Claude Code)
+- id: 01a25c32-4d02-76b3-973a-688068d7349b
+  author: joe
+  content: 'ADVISOR RULING 2026-12-09 12:10 MST (advisor aida-1b): closing #5599 with its branch kept, as the earlier ruling required if the final round''s review was not clean. The review at the final head blocks on a regression vs main: a per-call runner timeout is classified terminal and skips the pending Challenger waves in the same Finder group, so valid verdicts that main keeps are lost (review_prepare.rs ~5534/5563/5597). Joe''s 12-06 rule: one fix round, then land, shrink or close. Next: re-scope BUG-2904 as a fresh, smaller slice from main that fixes this first; the branch stays for salvage.'
+  created_at: 2026-12-09T19:05:29.916502667Z
+  modified_at: 2026-12-09T19:05:29.916502667Z
+  session_id: 01a25c18-dfc5-72c2-a68e-5258a3d6c8ae
   harness_version: 2.1.340 (Claude Code)
 history:
 - id: 01a25707-3ae9-7d12-9b58-92d6b81c806f
