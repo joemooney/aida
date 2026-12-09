@@ -22,7 +22,7 @@ priority: High
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-08T17:28:02.371748446Z
-modified_at: 2026-12-09T13:25:23.235817147Z
+modified_at: 2026-12-09T13:25:43.601071044Z
 req_type: Story
 tags:
 - area:review-engine
@@ -175,6 +175,13 @@ comments:
   content: 'ADVISOR RULING 2026-12-09 06:30 MST (aida-15 / claude-advisor) on the request-changes review of #5591 at 76a84d8b8aa (STORY-HOME-960 = STORY-3765): ONE fix round, limited to: (1) pass every model/agent/program string in run_provenance (JSON and both SARIF routes) through the existing credential redaction boundary before serializing, with a test whose canary is set as BOTH the model and a real credential variable and must not appear in either artifact; (2) skip CodeGraph resolver I/O on an empty review inventory, as main did, and record the skip reason in provenance, with a test; (3) correct the PR description to the real schema (runs[0].properties.aidaTelemetry.run_provenance; CodeGraph carries active and status only). Size cap for this round: 340 changed lines in total. All other findings are DEFERRED onto STORY-3765 as follow-ups (they are reporting accuracy and test depth, not lost work, security or a regression): confinement_mode for all passes, the program basename from the full Path, follow_up/adversarial/challenger configured-vs-executed, applied effort, CodeGraph source vs outcome, the run_provenance attachment on the --record-telemetry archive, and the follow-up/credential test depth. After this round: land on a clean delta review, or close with the branch kept.'
   created_at: 2026-12-09T13:25:23.235817147Z
   modified_at: 2026-12-09T13:25:23.235817147Z
+  session_id: 01a25acc-b582-7f53-ab76-1d66eecafab6
+  harness_version: 2.1.340 (Claude Code)
+- id: 01a25afb-2322-72f1-ac5a-66695bbc131b
+  author: joe
+  content: 'ADVISOR RULING 2026-12-09 06:30 MST (aida-15 / claude-advisor) on the request-changes review of #5591 at 76a84d8b8aa (STORY-HOME-960 = STORY-3765): ONE fix round, limited to: (1) pass every model/agent/program string in run_provenance (JSON and both SARIF routes) through the existing credential redaction boundary before serializing, with a test whose canary is set as BOTH the model and a real credential variable and must not appear in either artifact; (2) skip CodeGraph resolver I/O on an empty review inventory, as main did, and record the skip reason in provenance, with a test; (3) correct the PR description to the real schema (runs[0].properties.aidaTelemetry.run_provenance; CodeGraph carries active and status only). Size cap for this round: 340 changed lines in total. All other findings are DEFERRED onto STORY-3765 as follow-ups (they are reporting accuracy and test depth, not lost work, security or a regression): confinement_mode for all passes, the program basename from the full Path, follow_up/adversarial/challenger configured-vs-executed, applied effort, CodeGraph source vs outcome, the run_provenance attachment on the --record-telemetry archive, and the follow-up/credential test depth. After this round: land on a clean delta review, or close with the branch kept.'
+  created_at: 2026-12-09T13:25:37.698342097Z
+  modified_at: 2026-12-09T13:25:37.698342097Z
   session_id: 01a25acc-b582-7f53-ab76-1d66eecafab6
   harness_version: 2.1.340 (Claude Code)
 history:
