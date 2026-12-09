@@ -1,8 +1,9 @@
 - user_id: role:implementer
   requirement_id: 01a257c3-5b1e-75c0-9cb5-ff389c0cdedd
-  position: -2168000
+  position: -2169000
   added_by: role:implementer
-  added_at: 2026-12-09T17:03:03.004026898Z
+  note: 'CR at 2d95d90282a: 1 regression vs main'
+  added_at: 2026-12-09T18:34:52.610473518Z
   for_role: implementer
 - user_id: role:implementer
   requirement_id: 01a24d09-257b-7fa0-98a6-a72937e54de1
