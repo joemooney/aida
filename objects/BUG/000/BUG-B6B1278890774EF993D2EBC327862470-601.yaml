@@ -8,7 +8,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T03:23:03.764349468Z
-modified_at: 2026-12-09T17:57:38.634680028Z
+modified_at: 2026-12-09T18:19:12.171791268Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:03ac5d99
@@ -958,6 +958,13 @@ comments:
   created_at: 2026-12-09T17:57:38.634675721Z
   modified_at: 2026-12-09T17:57:38.634675721Z
   session_id: 01a25bf18b6c
+- id: 01a25c07-ea9a-7ae1-aaa0-fcec4f57e176
+  author: joe
+  content: 'JOE''S DECISION 2026-12-09 11:15 MST (via the advisor, claude-advisor): #5598 LANDS at 7635a98ced3 on Joe''s own decision, NOT on an approval. After its fix, shrink and final rounds, the independent review at this head still requested changes on 2 findings, both over-cautious and neither lost work nor security: (1) an old build cache whose .git symlink resolves to an ordinary file is kept instead of reclaimed (primary_checkout.rs ~41-45 should tell a regular file apart from a Git dir and from unreadable evidence); (2) a race where an independent cleanup removes a clone between the symlink_metadata probe and remove_dir_all can leave the base pin orphaned (seat_clone.rs ~778-789; confirm absence on that error path). Both are DEFERRED onto BUG-2844 as follow-ups, along with AC2 (aida seat cleanup), which remains. It lands after green full CI at this head.'
+  created_at: 2026-12-09T18:19:12.171791268Z
+  modified_at: 2026-12-09T18:19:12.171791268Z
+  session_id: 01a25b6e-6fa0-7e91-8f14-760f19377ee2
+  harness_version: 2.1.340 (Claude Code)
 history:
 - id: 01a24970-ddc6-77c2-a5e4-f6ecd958d79d
   author: joe
