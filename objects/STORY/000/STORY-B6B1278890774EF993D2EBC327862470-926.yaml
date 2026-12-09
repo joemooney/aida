@@ -51,7 +51,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T07:13:26.687898690Z
-modified_at: 2026-12-09T17:26:26.923325416Z
+modified_at: 2026-12-09T17:35:48.826387385Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:291a1254
@@ -387,6 +387,13 @@ comments:
   created_at: 2026-12-09T17:26:26.923324428Z
   modified_at: 2026-12-09T17:26:26.923324428Z
   session_id: 01a25bd3c711
+- id: 01a25be0-316f-7b93-936f-0866337d4e11
+  author: joe
+  content: 'ADVISOR RULING 2026-12-09 10:45 MST (claude-advisor) on the #5604 split: SIGNED. A1 = #5604 reworked (the one fix round): one hardened Git command for every publish step (selectors cleared, repo pinned to the inbox store, literal checked URL, URL rewrites off), check_inbox_urls before each retry, an explicitly empty push_hubs = deny, and a real non-fast-forward recovery test. It keeps the receipt-first order. A2 = a new PR right after A1 lands: (3) ''pending publication'' (a home holding a receipt whose destination is not on the hub reports pending publication, not success, and publishes it; paused-after-receipt test) and (6) the ID-block refill in the child. Accepted interim state: between A1 and A2, main carries (3) and (6). That is acceptable only because the inbox is not in live use (no real work message without Joe''s yes); A2 must land before any live use. Slice 2 (a) follows A2. Each PR at most 300 lines, with a clean independent review.'
+  created_at: 2026-12-09T17:35:48.826387385Z
+  modified_at: 2026-12-09T17:35:48.826387385Z
+  session_id: 01a25b6e-6fa0-7e91-8f14-760f19377ee2
+  harness_version: 2.1.340 (Claude Code)
 history:
 - id: 01a24f71-83ac-78e3-aabd-9e6f37b90fb6
   author: joe
