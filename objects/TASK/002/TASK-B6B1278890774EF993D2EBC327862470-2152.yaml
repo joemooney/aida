@@ -15,7 +15,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-08T05:19:17.686513391Z
-modified_at: 2026-12-09T05:28:31.956155843Z
+modified_at: 2026-12-09T05:29:56.032064762Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:09069498
@@ -370,6 +370,12 @@ comments:
   content: Implementer push 8bc9d3a128be declared this spec complete for its scope; Done until it lands.
   created_at: 2026-12-09T05:27:39.548783385Z
   modified_at: 2026-12-09T05:27:39.548783385Z
+  session_id: 01a259213e6f
+- id: 01a25947-a040-7a90-888e-41fc9e2e65bb
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `task-4355-signal-cases` at head `8bc9d3a128be280e5cd4baca1a9179dbf6a6024a`.'
+  created_at: 2026-12-09T05:29:56.032060979Z
+  modified_at: 2026-12-09T05:29:56.032060979Z
   session_id: 01a259213e6f
 history:
 - id: 01a25418-6bfc-7ba3-bcae-f3eb048ad39f
