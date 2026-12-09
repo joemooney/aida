@@ -2040,27 +2040,9 @@ struct BatchRunnerOutput {
     files: Vec<FileCoverageEntry>,
 }
 
-/// Parse JSON output from an automated batch review runner (`claude --print` or
-/// `AIDA_REVIEW_RUNNER_CMD`). Accepts either a `{ "findings": [...], "files": [...] }`
-/// object or a bare `[ RawReviewFinding, ... ]` array, stripping surrounding markdown
-/// code fences if present.
-// trace:STORY-3120 | ai:codex
-pub fn parse_runner_findings_json(
-    raw: &str,
+fn parse_runner_json_candidate(
+    trimmed: &str,
 ) -> Result<(Vec<RawReviewFinding>, CoverageLedger), String> {
-    let raw = raw.trim();
-    let trimmed = if let Some(fenced) = raw.strip_prefix("```") {
-        let (language, body) = fenced.split_once('\n').ok_or("missing fenced JSON body")?;
-        if !language.trim().is_empty() && !language.trim().eq_ignore_ascii_case("json") {
-            return Err("expected a JSON code fence".into());
-        }
-        body.trim_end()
-            .strip_suffix("```")
-            .ok_or("unterminated JSON fence")?
-            .trim()
-    } else {
-        raw
-    };
     if trimmed.starts_with('[') {
         let findings: Vec<RawReviewFinding> = serde_json::from_str(trimmed)
             .or_else(|_| serde_json::from_str(&sanitize_unescaped_json_inner_quotes(trimmed)))
@@ -2071,6 +2053,104 @@ pub fn parse_runner_findings_json(
         .or_else(|_| serde_json::from_str(&sanitize_unescaped_json_inner_quotes(trimmed)))
         .map_err(|e| format!("failed to parse runner output object: {e}"))?;
     Ok((env.findings, CoverageLedger { files: env.files }))
+}
+
+fn extract_balanced_json_candidates(raw: &str) -> Vec<&str> {
+    let mut out = Vec::new();
+    let bytes = raw.as_bytes();
+    let mut i = 0;
+    while i < bytes.len() {
+        let open = bytes[i];
+        let close = match open {
+            b'{' => b'}',
+            b'[' => b']',
+            _ => {
+                i += 1;
+                continue;
+            }
+        };
+        let start = i;
+        let mut depth = 0usize;
+        let mut in_str = false;
+        let mut esc = false;
+        let mut j = i;
+        while j < bytes.len() {
+            let b = bytes[j];
+            if in_str {
+                if esc {
+                    esc = false;
+                } else if b == b'\\' {
+                    esc = true;
+                } else if b == b'"' {
+                    in_str = false;
+                }
+            } else if b == b'"' {
+                in_str = true;
+            } else if b == open {
+                depth += 1;
+            } else if b == close {
+                depth = depth.saturating_sub(1);
+                if depth == 0 {
+                    out.push(&raw[start..=j]);
+                    i = j;
+                    break;
+                }
+            }
+            j += 1;
+        }
+        i += 1;
+    }
+    out
+}
+
+/// Parse JSON output from an automated batch review runner (`claude --print` or
+/// `AIDA_REVIEW_RUNNER_CMD`). Accepts either a `{ "findings": [...], "files": [...] }`
+/// object or a bare `[ RawReviewFinding, ... ]` array, stripping surrounding markdown
+/// code fences or surrounding prose preamble/epilogue if present.
+// trace:STORY-3120 | ai:codex
+pub fn parse_runner_findings_json(
+    raw: &str,
+) -> Result<(Vec<RawReviewFinding>, CoverageLedger), String> {
+    let raw = raw.trim();
+    let trimmed = if let Some(fenced) = raw.strip_prefix("```") {
+        fenced
+            .split_once('\n')
+            .filter(|(lang, _)| lang.trim().is_empty() || lang.trim().eq_ignore_ascii_case("json"))
+            .and_then(|(_, body)| body.trim_end().strip_suffix("```"))
+            .map(str::trim)
+            .unwrap_or(raw)
+    } else {
+        raw
+    };
+    let first_err = match parse_runner_json_candidate(trimmed) {
+        Ok(parsed) => return Ok(parsed),
+        Err(e) => e,
+    };
+    // Fallback 1: embedded ```json ... ``` or ``` ... ``` fenced block inside prose.
+    let mut scan = raw;
+    while let Some(pos) = scan.find("```") {
+        let after = &scan[pos + 3..];
+        let Some((lang, rest)) = after.split_once('\n') else {
+            break;
+        };
+        let Some(end) = rest.find("```") else {
+            break;
+        };
+        let lang_t = lang.trim();
+        if lang_t.is_empty() || lang_t.eq_ignore_ascii_case("json") {
+            if let Ok(parsed) = parse_runner_json_candidate(rest[..end].trim()) {
+                return Ok(parsed);
+            }
+        }
+        scan = &rest[end + 3..];
+    }
+    // Fallback 2: balanced top-level JSON object or array embedded in prose.
+    for cand in extract_balanced_json_candidates(raw) {
+        if let Ok(parsed) = parse_runner_json_candidate(cand) {
+            return Ok(parsed);
+        }
+    }
+    Err(first_err)
 }
 
 /// Numeric rank for a review finding severity (`critical`=4, `high`=3, `medium`=2, `low`=1).

@@ -5210,7 +5210,7 @@ fn review_batches(
         .map(|(i, (b, c))| (i, b, c.as_str()))
         .collect();
 
-    const MAX_FINDER_RECOVERY_CALLS: usize = 16;
+    const MAX_FINDER_RECOVERY_CALLS: usize = 6;
     let mut finder_recovery_calls = 0usize;
     let finder_chunk_size = if second_finder.is_some() {
         2
@@ -5290,33 +5290,36 @@ fn review_batches(
                 .get_or_insert_with(|| prog.display().to_string());
             metrics.finder_prompt_bytes += prompt_bytes;
             metrics.finder_response_bytes += out.len();
-            let (mut rows, mut files) =
-                match aida_core::review_engine::parse_runner_findings_json(&out) {
-                    Ok(parsed) => parsed,
-                    Err(first_err) if finder_recovery_calls < MAX_FINDER_RECOVERY_CALLS => {
-                        finder_recovery_calls += 1;
-                        eprintln!(
-                            "review batch {}: retrying malformed primary finder JSON ({first_err})",
-                            i + 1
-                        );
-                        let retry_prompt = format!("{PROMPT_HEAD}{context}");
-                        metrics.finder_prompt_bytes += retry_prompt.len();
-                        let (retry_out, _) = run_with_transient_retry(call, &retry_prompt)
-                            .map_err(|e| fail(call, "review batch retry", e))?;
-                        metrics.finder_response_bytes += retry_out.len();
-                        aida_core::review_engine::parse_runner_findings_json(&retry_out)
-                            .map_err(anyhow::Error::msg)
-                            .context("runner output rejected")
-                            .map_err(|e| fail(call, "review batch", e))?
-                    }
-                    Err(err) => {
-                        return Err(fail(
-                            call,
-                            "review batch",
-                            anyhow::Error::msg(err).context("runner output rejected"),
-                        ));
-                    }
-                };
+            let (mut rows, mut files) = match aida_core::review_engine::parse_runner_findings_json(
+                &out,
+            ) {
+                Ok(parsed) => parsed,
+                Err(first_err) if finder_recovery_calls < MAX_FINDER_RECOVERY_CALLS => {
+                    finder_recovery_calls += 1;
+                    eprintln!(
+                        "review batch {}: retrying malformed primary finder JSON ({first_err})",
+                        i + 1
+                    );
+                    let retry_prompt = format!(
+                        "IMPORTANT: Return ONLY a single valid JSON object {{\"findings\": [...], \"files\": [...]}} with zero prose before or after.\n\n{PROMPT_HEAD}{context}"
+                    );
+                    metrics.finder_prompt_bytes += retry_prompt.len();
+                    let (retry_out, _) = run_with_transient_retry(call, &retry_prompt)
+                        .map_err(|e| fail(call, "review batch retry", e))?;
+                    metrics.finder_response_bytes += retry_out.len();
+                    aida_core::review_engine::parse_runner_findings_json(&retry_out)
+                        .map_err(anyhow::Error::msg)
+                        .context("runner output rejected")
+                        .map_err(|e| fail(call, "review batch", e))?
+                }
+                Err(err) => {
+                    return Err(fail(
+                        call,
+                        "review batch",
+                        anyhow::Error::msg(err).context("runner output rejected"),
+                    ));
+                }
+            };
             let normalize_window =
                 |part: &PatchWindow,
                  rows: &mut [RawReviewFinding],
@@ -5426,7 +5429,9 @@ fn review_batches(
                 {
                     let rec_start = std::time::Instant::now();
                     finder_recovery_calls += 1;
-                    let retry_prompt = format!("{PROMPT_HEAD}{context}");
+                    let retry_prompt = format!(
+                        "IMPORTANT: Return ONLY a single valid JSON object {{\"findings\": [...], \"files\": [...]}} with zero prose before or after.\n\n{PROMPT_HEAD}{context}"
+                    );
                     metrics.finder_prompt_bytes += retry_prompt.len();
                     if let Ok((retry_out, retry_prog)) = run_with_transient_retry(sf, &retry_prompt)
                     {
