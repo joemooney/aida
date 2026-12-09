@@ -17,7 +17,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-08T11:09:07.181395371Z
-modified_at: 2026-12-09T08:48:16.442970164Z
+modified_at: 2026-12-09T08:49:28.954675261Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:16c4ab0b
@@ -332,6 +332,13 @@ comments:
   content: 'Advisor ruling: ADVISOR 2026-12-09 01:50: the follow-up of 2026-12-08 21:03 is next: one small PR on TASK-4363 into integration (Claude lane, signal code), read the signals and the stop channel once more after the last cleanup pass and before the forced exit; one test per known limit (SIGHUP in the last pass is reported as SIGHUP; a step that returns in the last pass ends with the session''s own exit status). Cap 120, one commit, Refs TASK-4363. Then promotion 135 = #5480 + this.'
   created_at: 2026-12-09T08:48:05.362625111Z
   modified_at: 2026-12-09T08:48:05.362625111Z
+  session_id: 01a25980-eb74-7a63-9dc9-bc461676cc89
+  harness_version: 2.1.340 (Claude Code)
+- id: 01a259fe-5237-7470-a14e-95747b7945ac
+  author: joe
+  content: 'ADVISOR SIGNOFF 2026-12-09 01:52: last-pass follow-up brief abe84abd54ef approved as written: Claude lane (opus-5-5), base integration, branch task-4363-last-pass-signals, cap 120, one commit, Refs TASK-4363. After the last kill pass and before SIG_DFL+raise: one more drain() (SIGHUP wins by the usual rule) and stopped.try_recv(); a returned step ends as a normal return. No timing, identity or subreaper change. Must-fail for each of the two tests. Then a clean independent review (Claude), and promotion 135 = #5480 + this.'
+  created_at: 2026-12-09T08:49:28.954675261Z
+  modified_at: 2026-12-09T08:49:28.954675261Z
   session_id: 01a25980-eb74-7a63-9dc9-bc461676cc89
   harness_version: 2.1.340 (Claude Code)
 history:
