@@ -13,8 +13,30 @@ pub(crate) struct ProjectChecks {
     pub(crate) repair_check: Option<String>,
 }
 
+// trace:TASK-4369 | ai:codex
+#[derive(Debug)]
+pub(crate) struct UnreadableConfig(String);
+
+impl std::fmt::Display for UnreadableConfig {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(
+            f,
+            "could not read trusted {}: {}",
+            crate::trusted_config::CONFIG_RELPATH,
+            self.0
+        )
+    }
+}
+
+impl std::error::Error for UnreadableConfig {}
+
 pub(crate) fn load(root: &Path) -> Result<ProjectChecks> {
-    parse(crate::trusted_config::read_trusted_config_toml(root).as_deref())
+    let sha = crate::trusted_config::trusted_default_branch_sha(root)
+        .ok_or_else(|| "the trusted default-branch commit could not be resolved".to_owned());
+    let body = sha
+        .and_then(|sha| crate::trusted_config::read_config_at_sha_for_merge(root, &sha))
+        .map_err(UnreadableConfig)?;
+    parse(body.as_deref())
 }
 
 fn parse(body: Option<&str>) -> Result<ProjectChecks> {
@@ -60,6 +82,25 @@ impl ProjectChecks {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::bypass_confirm::tests::{project, remove_loose_object};
+
+    #[test]
+    fn task_4369_unreadable_project_checks_distinguishes_absent_and_found() {
+        let absent = project(None);
+        let checks = load(absent.path()).unwrap();
+        assert!(checks.format.is_none());
+        assert!(checks.test.is_none());
+        assert!(checks.fast_check.is_none());
+        assert!(checks.repair_check.is_none());
+
+        let configured = project(Some("[validation]\nfast_check = 'make lint'"));
+        let root = configured.path();
+        assert_eq!(load(root).unwrap().fast_check.as_deref(), Some("make lint"));
+        remove_loose_object(root, "HEAD:.aida/config.toml");
+        let error = load(root).err().expect("unreadable config must fail");
+        assert!(error.to_string().contains(".aida/config.toml"), "{error}");
+        assert!(error.to_string().contains("git show failed"), "{error}");
+    }
 
     #[test]
     fn bug_2512_python_project_commands_and_absent_configuration() {
