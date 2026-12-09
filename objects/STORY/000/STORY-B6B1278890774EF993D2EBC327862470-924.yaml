@@ -23,7 +23,7 @@ priority: High
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-07T06:04:57.479698256Z
-modified_at: 2026-12-09T00:58:15.947156617Z
+modified_at: 2026-12-09T01:16:16.036434627Z
 req_type: Story
 tags:
 - area:review-workbench
@@ -1114,6 +1114,24 @@ comments:
   created_at: 2026-12-09T00:58:15.947144378Z
   modified_at: 2026-12-09T00:58:15.947144378Z
   session_id: 01a2580e-23c9-7683-a470-0fbb61544c5c
+  harness_version: 2.1.340 (Claude Code)
+- id: 01a2585f-63f2-7df2-9002-7251922c5ede
+  author: joe
+  content: |-
+    ADVISOR SIGNOFF 2026-12-08 18:22 MST: Start option A now: STORY-HOME-924 PR 2b-1b, from current main.
+
+    Scope: the engine points that were conditions for 2b-2, in aida-cli-lib/src/review_hub.rs and its tests only.
+    - The four numbered notes in my comment about the landing of PR 5523 (empty review ref, can_push before the pull, saved union with a check of the old value, a test of the sync command itself).
+    - The four notes at the end of the 16:45 ruling (a Git child that keeps the pipe open after the timeout; a missing final newline; the limit counts the new batch and warns; an existing batch path gets a new name).
+
+    Limit: 400 changed lines with tests. If that is not enough, the first four come first and the rest goes into a second PR. Each point has a test that fails without it. `aida review sync` without line comments does the same as on main. No page and no command uses the batch yet. Title and every commit end in (Refs STORY-HOME-924). One independent review after publishing.
+
+    Then BUG-2904 (at most 250 lines), if it needs neither review_ui.rs nor review_workbench.html; otherwise STORY-HOME-960 (at most 300) on the same condition. 2b-2 waits until 2b-1b is on main and PR 5527 has ended.
+
+    I have read a6804f41196 and agree with it. It stays local until Joe answers. PR 5504 waits for Joe too.
+  created_at: 2026-12-09T01:16:16.036434627Z
+  modified_at: 2026-12-09T01:16:16.036434627Z
+  session_id: 01a25852-0f98-7660-bce6-030c40afdc93
   harness_version: 2.1.340 (Claude Code)
 history:
 - id: 01a25048-1017-7182-a4a6-48e7c6eb0216
