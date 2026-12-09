@@ -202,6 +202,8 @@ struct Leader {
     reaped: std::sync::Mutex<bool>,
     #[cfg(test)]
     before_kill: Option<fn(u32)>,
+    #[cfg(test)]
+    hook: Option<test_hooks::Hook>,
 }
 
 #[cfg(unix)]
@@ -212,38 +214,54 @@ impl Leader {
             reaped: std::sync::Mutex::new(false),
             #[cfg(test)]
             before_kill: test_hooks::BEFORE_KILL.get(),
+            #[cfg(test)]
+            hook: test_hooks::HOOK.take(),
         }
     }
 
     fn with_unreaped<T>(&self, op: impl FnOnce(std::io::Result<Option<()>>) -> T) -> Option<T> {
-        let mut reaped = self.reaped.lock().unwrap();
-        if *reaped {
-            return None;
+        self.check(&mut self.reaped.lock().unwrap()).map(op)
+    }
+
+    fn check(&self, reaped: &mut bool) -> Option<std::io::Result<Option<()>>> {
+        if !*reaped {
+            let observed = self.observe(libc::WNOHANG);
+            *reaped = observed.is_none();
+            return observed;
         }
-        let exited = loop {
+        None
+    }
+    // None means ECHILD: the PID is no longer reserved by this child.
+    fn observe(&self, options: libc::c_int) -> Option<std::io::Result<Option<()>>> {
+        loop {
             // SAFETY: waitid writes into info; WNOWAIT keeps the leader unreaped.
             let mut info: libc::siginfo_t = unsafe { std::mem::zeroed() };
-            let flags = libc::WEXITED | libc::WNOHANG | libc::WNOWAIT;
+            let flags = libc::WEXITED | libc::WNOWAIT | options;
             // SAFETY: info is writable and pid is the spawned child's ID.
             if unsafe { libc::waitid(libc::P_PID, self.pid as libc::id_t, &mut info, flags) } == 0 {
                 // SAFETY: waitid set si_pid, or it stayed zero if the child is running.
-                break Ok((unsafe { info.si_pid() } != 0).then_some(()));
+                return Some(Ok((unsafe { info.si_pid() } != 0).then_some(())));
             }
             let err = std::io::Error::last_os_error();
             match err.raw_os_error() {
                 Some(libc::EINTR) => continue,
-                Some(libc::ECHILD) => {
-                    *reaped = true;
-                    return None;
-                }
-                _ => break Err(err),
+                Some(libc::ECHILD) => return None,
+                _ => return Some(Err(err)),
             }
-        };
-        Some(op(exited))
+        }
+    }
+
+    #[cfg(test)]
+    fn event(&self, event: &str) {
+        if let Some(hook) = &self.hook {
+            hook(event);
+        }
     }
 
     fn kill(&self, forward: bool, child: Option<&mut std::process::Child>) {
         self.with_unreaped(|_| {
+            #[cfg(test)]
+            self.event(if child.is_none() { "kill" } else { "" });
             #[cfg(test)]
             if let Some(hook) = self.before_kill {
                 hook(self.pid);
@@ -256,12 +274,10 @@ impl Leader {
     }
 
     fn reap(&self, child: &mut std::process::Child) -> Option<std::process::ExitStatus> {
-        let mut reaped = self.reaped.lock().unwrap();
-        if *reaped {
+        // Disable signals before the real wait, even if it returns ECHILD.
+        if std::mem::replace(&mut *self.reaped.lock().unwrap(), true) {
             return None;
         }
-        // The leader has exited or been killed. Disable signals even on ECHILD.
-        *reaped = true;
         child.wait().ok()
     }
 }
@@ -271,7 +287,10 @@ impl Leader {
 #[cfg(test)]
 pub(crate) mod test_hooks {
     #[cfg(unix)]
+    pub(super) type Hook = std::sync::Arc<dyn Fn(&str) + Send + Sync>;
+    #[cfg(unix)]
     thread_local! {
+        pub(super) static HOOK: std::cell::RefCell<Option<Hook>> = const { std::cell::RefCell::new(None) };
         pub(super) static BEFORE_KILL: std::cell::Cell<Option<fn(u32)>> = const { std::cell::Cell::new(None) };
     }
     /// Every child [`super::run_bounded`] spawns while a scoped read deadline
@@ -336,6 +355,8 @@ pub(super) fn run_bounded(
         .spawn_retrying_etxtbsy()?;
     let start = std::time::Instant::now();
     crate::forge_calls::record_command(&cmd);
+    // Only used to target the kill below; on non-unix targets nothing reads
+    // it, so it is cfg-gated too rather than left as a dead binding.
     #[cfg(unix)]
     let leader = std::sync::Arc::new(Leader::new(child.id()));
     #[cfg(unix)]
@@ -346,12 +367,16 @@ pub(super) fn run_bounded(
     let (stderr_tx, stderr_rx) = std::sync::mpsc::channel();
     // trace:TASK-2053 | ai:claude
     let read_capped = move |pipe: &mut dyn Read| {
+        #[cfg(all(unix, test))]
+        cap_leader.event("read");
         let mut buf = Vec::new();
         let _ = pipe.take(cap.saturating_add(1)).read_to_end(&mut buf);
         if buf.len() as u64 > cap {
             #[cfg(unix)]
             cap_leader.kill(forward, None);
         }
+        #[cfg(all(unix, test))]
+        cap_leader.event("done");
         buf
     };
     let read_stdout = read_capped.clone();
@@ -367,6 +392,8 @@ pub(super) fn run_bounded(
     let reader_snapshot = stderr_snapshot.clone();
     std::thread::spawn(move || {
         let stderr = if let Some(snapshot) = reader_snapshot {
+            #[cfg(all(unix, test))]
+            stderr_leader.event("read");
             let mut pipe = stderr_pipe.take(cap.saturating_add(1));
             let mut stderr = Vec::new();
             let mut chunk = [0; 4096];
@@ -388,6 +415,8 @@ pub(super) fn run_bounded(
                 #[cfg(unix)]
                 stderr_leader.kill(forward, None);
             }
+            #[cfg(all(unix, test))]
+            stderr_leader.event("done");
             stderr
         } else {
             read_capped(&mut stderr_pipe)
@@ -403,25 +432,33 @@ pub(super) fn run_bounded(
     let mut interrupted: Option<i32> = None;
     #[cfg_attr(not(unix), allow(unused_mut))]
     let mut interrupt_deadline: Option<std::time::Instant> = None;
+    #[cfg(all(unix, test))]
+    leader.event("poll");
     let status = loop {
         #[cfg(unix)]
-        let observed = leader.with_unreaped(|exited| exited);
+        let observed = match leader.reaped.try_lock() {
+            Ok(mut reaped) => {
+                let observed = leader.check(&mut reaped);
+                if matches!(observed, Some(Ok(None))) {
+                    // Take the signal only while holding the lock needed to deliver it.
+                    if let Some(sig) = forwarding.as_mut().and_then(|f| f.take()) {
+                        let tree = crate::exit_signal::collect_process_tree(leader.pid);
+                        crate::forwarded_signals::signal_child_tree(leader.pid, &tree, sig);
+                        interrupted = Some(sig);
+                        interrupt_deadline
+                            .get_or_insert(std::time::Instant::now() + FORWARDED_SIGNAL_GRACE);
+                    }
+                }
+                observed
+            }
+            Err(std::sync::TryLockError::WouldBlock) => Some(Ok(None)),
+            Err(std::sync::TryLockError::Poisoned(err)) => panic!("{err}"),
+        };
         #[cfg(not(unix))]
         let observed = Some(child.try_wait());
         match observed {
             Some(Ok(Some(status))) => break Some(status),
             Some(Ok(None)) => {
-                // trace:STORY-1917 | ai:claude
-                #[cfg(unix)]
-                if let Some(sig) = forwarding.as_mut().and_then(|f| f.take()) {
-                    leader.with_unreaped(|_| {
-                        let tree = crate::exit_signal::collect_process_tree(leader.pid);
-                        crate::forwarded_signals::signal_child_tree(leader.pid, &tree, sig);
-                    });
-                    interrupted = Some(sig);
-                    interrupt_deadline
-                        .get_or_insert(std::time::Instant::now() + FORWARDED_SIGNAL_GRACE);
-                }
                 if start.elapsed() >= timeout
                     || interrupt_deadline.is_some_and(|d| std::time::Instant::now() >= d)
                 {
@@ -435,9 +472,22 @@ pub(super) fn run_bounded(
     };
     let killed = status.is_none();
     if killed {
-        // Both timeout and wait errors require cleanup. trace:BUG-1288 | ai:claude
+        // BUG-1288 fix-up: a `try_wait` error leaves the child un-reaped
+        // exactly like the timeout branch above — kill and wait it here
+        // too, or it leaks as an orphan/zombie every time this arm is
+        // hit instead of only on the timeout path.
+        // trace:BUG-1288 | ai:claude
         #[cfg(unix)]
-        leader.kill(forward, Some(&mut child));
+        {
+            #[cfg(test)]
+            leader.event("decided");
+            leader.kill(forward, Some(&mut child));
+            #[cfg(test)]
+            leader.event("wait");
+            if leader.observe(0).is_none() {
+                *leader.reaped.lock().unwrap() = true;
+            }
+        }
         #[cfg(not(unix))]
         {
             let _ = child.kill();
@@ -508,6 +558,8 @@ pub(super) fn run_bounded(
 #[cfg(all(test, target_os = "linux"))]
 mod task_3792_tests {
     use super::*;
+    use std::process::Command;
+    use std::sync::{mpsc::channel, Arc, Mutex};
     use std::time::{Duration, Instant};
 
     #[test]
@@ -565,6 +617,77 @@ mod task_3792_tests {
         for pid in [out.stderr, stderr] {
             let pid: u32 = String::from_utf8(pid).unwrap().trim().parse().unwrap();
             assert!(!std::path::Path::new(&format!("/proc/{pid}")).exists());
+        }
+    }
+
+    const WATCHDOG: Duration = Duration::from_secs(10);
+    const LIMIT: Duration = Duration::from_millis(100);
+    fn fixture(script: &str, hook: impl Fn(&str) + Send + Sync + 'static) -> Command {
+        test_hooks::HOOK.replace(Some(Arc::new(hook)));
+        let mut cmd = Command::new("sh");
+        cmd.args(["-c", script]);
+        cmd
+    }
+
+    #[test]
+    fn task_4042_deadline_while_reader_holds_lock() {
+        let (held, ready) = channel();
+        let (release, decided) = channel();
+        let (ready, decided) = (Mutex::new(ready), Mutex::new(decided));
+        let cmd = fixture("printf x; exec sleep 2", move |event| match event {
+            "kill" => {
+                held.send(()).unwrap();
+                decided.lock().unwrap().recv_timeout(WATCHDOG).unwrap();
+            }
+            "poll" => ready.lock().unwrap().recv_timeout(WATCHDOG).unwrap(),
+            "decided" => release.send(()).unwrap(),
+            _ => (),
+        });
+        let out = command_output_with_timeout_capped(cmd, LIMIT, 0);
+        assert!(matches!(out, BoundedCommandOutput::TimedOut));
+    }
+    #[test]
+    fn task_4042_stderr_grace_starts_after_wait() {
+        use std::io::Read;
+        use std::os::fd::OwnedFd;
+        let (control, input) = std::os::unix::net::UnixStream::pair().unwrap();
+        control.set_read_timeout(Some(WATCHDOG)).unwrap();
+        let script = "exec 3<&0; setsid sh -c 'head -c 65536 /dev/zero >&2; printf x >&3; read -r x; head -c 4464 /dev/zero >&2; exec 1>&- 2>&-; printf y >&3' <&3 & exec sleep 2";
+        let mut cmd = fixture(script, move |event| match event {
+            "poll" => (&control).read_exact(&mut [0]).unwrap(),
+            "wait" => {
+                std::thread::sleep(Duration::from_millis(650));
+                control.shutdown(std::net::Shutdown::Write).unwrap();
+                (&control).read_exact(&mut [0]).unwrap();
+            }
+            _ => (),
+        });
+        cmd.stdin(OwnedFd::from(input));
+        let (out, stderr) = command_output_with_timeout_stderr(cmd, LIMIT);
+        assert!(matches!(out, BoundedCommandOutput::TimedOut));
+        assert_eq!(stderr, vec![0; 70000]);
+    }
+
+    #[test]
+    fn task_4042_readers_exceed_cap_after_reap() {
+        for snapshot in [false, true] {
+            let (release, reaped) = channel();
+            let (finished, reader) = channel();
+            let reaped = Mutex::new(reaped);
+            let script = if snapshot { "echo x >&2" } else { "echo x" };
+            let cmd = fixture(script, move |event| match event {
+                "read" => reaped.lock().unwrap().recv_timeout(WATCHDOG).unwrap(),
+                "done" | "kill" => {
+                    let _ = finished.send(event == "kill");
+                }
+                _ => (),
+            });
+            run_bounded(cmd, LIMIT, 0, false, snapshot).unwrap();
+            while reader.try_recv().is_ok() {} // Discard cleanup before reap.
+            for _ in 0..2 {
+                release.send(()).unwrap();
+                assert!(!reader.recv_timeout(WATCHDOG).unwrap());
+            }
         }
     }
 
