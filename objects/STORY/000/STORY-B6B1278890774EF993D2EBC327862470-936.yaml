@@ -19,7 +19,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-07T23:47:34.622147825Z
-modified_at: 2026-12-09T01:52:07.698271323Z
+modified_at: 2026-12-09T01:58:22.348559194Z
 req_type: Story
 tags:
 - area:review-workbench
@@ -348,6 +348,19 @@ comments:
   created_at: 2026-12-09T01:52:07.698266882Z
   modified_at: 2026-12-09T01:52:07.698266882Z
   session_id: 01a2587dc76d
+- id: 01a25885-f06a-7403-bfe6-45288d44c353
+  author: joe
+  content: |-
+    ADVISOR RULING 2026-12-08 19:05 MST (claude-advisor-125), PR 5527 at a6804f41196 (STORY-HOME-936 PR B). It lands on the operator's ruling of 2026-12-07 06:09 (every finding at this head is minor), NOT on an approval: the independent review asked for changes. I read the findings and the dialog's code; I ran nothing. It lands only with green full CI.
+
+    1. Marked blocking: if someone inserts a waiver, switches to SARIF-only while that request is still running, and submits again, the dialog closes and says that nothing was changed, although the waiver is written. That is right. It is minor: the request goes to the user's own machine and takes a moment, the second click sends nothing, and when the first request ends, the right message with Undo appears.
+    2. Deferred: if someone picks SARIF-only and types before the first check has answered, the waiver stays switched off until the dialog is opened again.
+
+    Both are corrected in the next PR that changes this dialog, with a test each, before STORY-HOME-936 is completed: while a request runs, nothing can be submitted or switched, and the button says so; the answer about eligibility counts even if the text has changed.
+  created_at: 2026-12-09T01:58:22.348559194Z
+  modified_at: 2026-12-09T01:58:22.348559194Z
+  session_id: 01a25852-0f98-7660-bce6-030c40afdc93
+  harness_version: 2.1.340 (Claude Code)
 history:
 - id: 01a252e8-45b9-7b83-99b6-783bc2218519
   author: joe
