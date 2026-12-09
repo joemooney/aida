@@ -18,7 +18,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-08T22:25:50.366855860Z
-modified_at: 2026-12-09T16:24:17.245923220Z
+modified_at: 2026-12-09T16:24:32.905806090Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:009d501e
@@ -1278,6 +1278,13 @@ comments:
     Gate: one targeted cargo run (aida-cli --test landing_repository_preflight; aida-cli-lib --lib landing_preflight) plus umask 022; make check-ci-fast. Must-fail output in the PR body. The delta review happens AFTER publish, by the advisor; never in-seat. (brief sha ab38a56477c3)
   created_at: 2026-12-09T16:24:17.245923220Z
   modified_at: 2026-12-09T16:24:17.245923220Z
+  session_id: 01a25b6e-6fa0-7e91-8f14-760f19377ee2
+  harness_version: 2.1.340 (Claude Code)
+- id: 01a25b9e-f081-74f1-8fd3-053c9e85c202
+  author: joe
+  content: 'Advisor ruling: brief ab38a56477c3: one fix round on #5603 at ace947c42ad - non-UTF-8 backlink bytes + negative backlink fixture; +60/+60'
+  created_at: 2026-12-09T16:24:32.641104173Z
+  modified_at: 2026-12-09T16:24:32.641104173Z
   session_id: 01a25b6e-6fa0-7e91-8f14-760f19377ee2
   harness_version: 2.1.340 (Claude Code)
 history:
