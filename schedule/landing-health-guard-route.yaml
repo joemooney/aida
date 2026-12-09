@@ -6,3 +6,9 @@ last_by:
   vendor: claude
 result: done
 note: '#5494 merged 12:38, main moved; promotion 125c follows'
+due_since: 2026-12-09T10:03:59.993701321Z
+due_reason: on CronJobFailed:landing-health-guard
+due_failure:
+  trip_id: landing-health-guard@2026-12-09T09:51:44.617460207Z
+  job: landing-health-guard
+  error: 'exit 1: landing-health: main tip age 101 minutes; 7 open PRs; #5578: merge hold; #5577: merge hold; #5576: awaiting review; #5575: merge hold; #5574: merge hold; #5573: merge hold; #5572: merge hold'
