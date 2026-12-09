@@ -8,7 +8,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-15T02:22:46.795699218Z
-modified_at: 2026-12-09T15:14:47.364191716Z
+modified_at: 2026-12-09T15:21:32.706238816Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:47d32abe
@@ -139,6 +139,13 @@ comments:
   created_at: 2026-12-09T15:14:47.364187961Z
   modified_at: 2026-12-09T15:14:47.364187961Z
   session_id: 01a25b5c805d
+- id: 01a25b65-4402-7512-bd9d-f887c9ec5cf8
+  author: joe
+  content: 'ADVISOR RULING 2026-12-09 08:36 MST (aida-15 / claude-advisor) on the request-changes review of #5601 at c6e2d7a8b8 (TASK-3793 S2, into integration). ONE fix round: (1) the Btrfs regression against main: an unreadable directory must never zero the row''s estimate. Keep the sibling totals already measured, and only set bytes_complete=false when emptiness is not proven (Btrfs directories report nlink=1, so the link count alone cannot prove emptiness). (2) Scope the exception to the real lane-overlay workdir (target/lane-overlay/<id>/work/work), not any path ending in work/work. (3) Tests that discriminate: a populated same-name directory, each predicate removed on its own (must-fail), and evidence the fixture really hits PermissionDenied (skip with a printed reason when euid is 0). Cap: +70 changed lines. After the round: merge into integration on a clean delta review, or close with the branch kept.'
+  created_at: 2026-12-09T15:21:32.706238816Z
+  modified_at: 2026-12-09T15:21:32.706238816Z
+  session_id: 01a25acc-b582-7f53-ab76-1d66eecafab6
+  harness_version: 2.1.340 (Claude Code)
 history:
 - id: 01a1e0f7-4cc0-7ef1-9d9c-3ab4b2086612
   author: joe
