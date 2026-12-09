@@ -82,6 +82,8 @@ fn refused() -> Refused {
         matches!(claimed, AcquireOutcome::Acquired),
         "got {claimed:?}"
     );
+    let reviewer = acquire_claim(&b, "REVIEW-2902", dir.path(), "reviewer", true, false).unwrap();
+    assert!(matches!(reviewer, AcquireOutcome::Acquired), "{reviewer:?}");
     let locked = acquire_lock_claim(&b, LockKind::Solo, dir.path(), "solo", 1800, false).unwrap();
     assert!(
         matches!(locked, LockAcquireOutcome::Acquired),
@@ -115,7 +117,19 @@ fn bug_2162_best_effort_callers_stop_on_evidence_refusal() {
     let err =
         acquire_lock_claim(&b, LockKind::Drain, dir.path(), "drain", 1800, false).unwrap_err();
     assert!(is_evidence_refusal(&err), "{err:#}");
-    assert!(release_stale_foreign_claim(&b, "FR-1", "x", "y").is_err());
+    let hub = dir.path().join("hub.git");
+    let tip = head_sha(&hub).unwrap();
+    let path = claim_path(&b, "REVIEW-2902");
+    let expected = read_claim(&path).unwrap();
+    let rel = path.strip_prefix(&b).unwrap().to_str().unwrap();
+    let before = tests::bug_2902_store_snapshot(&b);
+    let err = release_stale_foreign_claim(&b, &expected).unwrap_err();
+    assert!(is_evidence_refusal(&err), "{err:#}");
+    assert_eq!(tests::bug_2902_store_snapshot(&b), before);
+    assert_eq!(head_sha(&hub).unwrap(), tip);
+    assert_eq!(read_claim_at_tip(&hub, &tip, rel).unwrap(), Some(expected));
+    let expected = read_claim(&claim_path(&b, "FR-1")).unwrap();
+    assert!(release_stale_foreign_claim(&b, &expected).is_err());
     assert!(
         !lock_claim_path(&b, LockKind::Drain).exists(),
         "no claim may be written after a refusal"
