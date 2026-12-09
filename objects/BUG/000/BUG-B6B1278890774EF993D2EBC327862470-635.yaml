@@ -17,7 +17,7 @@ priority: High
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-08T18:54:07.248295880Z
-modified_at: 2026-12-09T14:59:21.876614151Z
+modified_at: 2026-12-09T15:12:15.049640769Z
 req_type: Bug
 tags:
 - area:review-engine
@@ -127,6 +127,13 @@ comments:
   created_at: 2026-12-09T14:59:21.876610834Z
   modified_at: 2026-12-09T14:59:21.876610834Z
   session_id: 01a25b4e10c6
+- id: 01a25b5c-c1ae-7470-838f-fcb815f97990
+  author: joe
+  content: 'ADVISOR RULING 2026-12-09 08:25 MST (aida-15 / claude-advisor) on the request-changes review of #5599 at 787e429964 (BUG-2904). ONE fix round: (1) the regression against main 9f73634: a terminal runner error (quota, auth, rate limit) after an initial success stops further Challenger calls across Finder groups, as on main; keep malformed-output failures separate from terminal ones (this also answers finding 5). Test: an initial success, then a terminal error, then a later Finder group that is not challenged. (2) Admit every runner launch against the call cap, including the transient retry. (3) Render the unchallenged count from a separate exhaustion state, not from diagnostic text. (4) Make the repair example valid JSON. Each with a must-fail where it is code. DEFERRED onto BUG-2904: the per-chunk elapsed deadline at dispatch (the cost is bounded by the existing per-call timeout), applying the budget and recovery to the sibling --follow-up phase (main has the same unlimited legacy dispatch), and the deeper budget and reminder test evidence. Cap: +100 changed lines over the current PR. After the round: land on a clean delta review, or close with the branch kept.'
+  created_at: 2026-12-09T15:12:15.049640769Z
+  modified_at: 2026-12-09T15:12:15.049640769Z
+  session_id: 01a25acc-b582-7f53-ab76-1d66eecafab6
+  harness_version: 2.1.340 (Claude Code)
 history:
 - id: 01a25707-3ae9-7d12-9b58-92d6b81c806f
   author: joe
