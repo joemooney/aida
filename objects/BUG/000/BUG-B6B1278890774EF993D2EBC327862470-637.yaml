@@ -26,7 +26,7 @@ priority: High
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-09T01:46:42.567259576Z
-modified_at: 2026-12-09T02:09:17.726868662Z
+modified_at: 2026-12-09T02:12:51.118068519Z
 req_type: Bug
 tags:
 - agent-new
@@ -87,6 +87,13 @@ comments:
   created_at: 2026-12-09T02:09:17.726868662Z
   modified_at: 2026-12-09T02:09:17.726868662Z
   session_id: 01a25868-4629-7cc1-9be7-acfcdaf98c00
+  harness_version: 2.1.340 (Claude Code)
+- id: 01a25893-321f-7e73-9588-441d1ece1285
+  author: joe
+  content: 'ADVISOR SIGNOFF 2026-12-08 19:20 MST (claude-advisor-125): the product seat''s sketch is signed. (a) Keep the typed word; (b) exit code 0 after a "no". Additions: after terminal_operator(None) succeeded, only a missing or wrong word or the timeout counts as "no"; any other error of the second call is shown as an error with a failing exit code and starts nothing. Nothing under gate/ changes. At most 300 changed lines with tests, base main, one PR, clean independent review. The brief needs no signoff of its own if it says the same as the sketch. I read the sketch and terminal_operator; I ran nothing.'
+  created_at: 2026-12-09T02:12:51.118068519Z
+  modified_at: 2026-12-09T02:12:51.118068519Z
+  session_id: 01a25852-0f98-7660-bce6-030c40afdc93
   harness_version: 2.1.340 (Claude Code)
 history:
 - id: 01a25886-1884-7611-abfb-a088dfedf021
