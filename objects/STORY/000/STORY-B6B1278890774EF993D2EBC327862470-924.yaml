@@ -23,7 +23,7 @@ priority: High
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-07T06:04:57.479698256Z
-modified_at: 2026-12-09T11:28:30.060928013Z
+modified_at: 2026-12-09T11:55:44.516018210Z
 req_type: Story
 tags:
 - area:review-workbench
@@ -71,6 +71,7 @@ tags:
 - deferred-comment:finding-hash:93406567
 - deferred-comment:finding-hash:95901f41
 - deferred-comment:finding-hash:97a78440
+- deferred-comment:finding-hash:99534a6a
 - deferred-comment:finding-hash:9b336649
 - deferred-comment:finding-hash:9caac42a
 - deferred-comment:finding-hash:9eae31bc
@@ -1877,6 +1878,18 @@ comments:
   modified_at: 2026-12-09T11:28:30.060928013Z
   session_id: 01a25a43-25f1-7aa3-a57a-f8806bf937a9
   harness_version: 2.1.340 (Claude Code)
+- id: 01a25aa8-d804-7f52-aed7-1d6f09fccac9
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:99534a6a
+
+    from-review:PR-5577
+    Reviewed sha: de306a94d7c3da028e765a5d9e6d44a1122a2561
+
+    Deferred follow-up — The signed slice says symlinked disk reports receive no grant at load and select. A discoverable symlink to a report in an otherwise unscanned in-repository directory is stored by canonical target at review_prepare.rs:8406–8417, then passed as the input at review_ui.rs:1155–1158 or :1340–1348. Those paths can receive a grant that explicit symlink load refuses. Preserve discovery provenance separately from canonical deduplication and exercise both entry points. Protected main 70a7bdca883e55a05f43240348a1bfd83137d007 canonicalizes for display and has no publication grant. This is the open finding recorded on STORY-HOME-924 as 1ba88786.
+  created_at: 2026-12-09T11:55:44.516014309Z
+  modified_at: 2026-12-09T11:55:44.516014309Z
+  session_id: 01a25aa5ccfd
 history:
 - id: 01a25048-1017-7182-a4a6-48e7c6eb0216
   author: joe
