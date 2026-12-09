@@ -2089,7 +2089,8 @@ async function apiJson(method, url, body) {
   let data = null;
   try { data = JSON.parse(text); } catch { data = { error: text }; }
   if (!res.ok) {
-    throw new Error((data && data.error) || `HTTP ${res.status}`);
+    const err = new Error((data && data.error) || `HTTP ${res.status}`);
+    err.status = res.status; err.data = data; throw err;
   }
   return data;
 }
@@ -5232,7 +5233,7 @@ function editorUriFor(f) {
 }
 
 function dismissRequiresReason(severity) {
-  const g = (app.dismissGate || "medium").toLowerCase(), s = (severity || "").toLowerCase();
+  const g = (app.dismissGate || "medium").trim().toLowerCase(), s = (severity || "").trim().toLowerCase();
   return g !== "off" && (g === "high" ? (s === "high" || s === "critical") : (s === "medium" || s === "high" || s === "critical"));
 }
 
@@ -5240,7 +5241,8 @@ function openAcknowledgeModal(f) {
   const shownRun = app.sarifPath;
   const cat = (f.category || "bug").toLowerCase().replace(/^aida\/(review\/)?/, "");
   const ackLang = detectLang(f.path);
-  let ready = false, eligible = false, mode = "sarif", seq = 0, reasonErr = null;
+  let eligible = null, mode = null, userChose = false, seq = 0, reasonErr = null;
+  let previewOk = false, previewTarget = null, previewLine = null;
   openModal(
     `Dismiss & Sign-Off #${f.id} (${f.path}:${f.start_line || 1})`,
     `<div style="display:flex;flex-direction:column;gap:6px;margin-bottom:10px;font-size:12.4px;">
@@ -5249,14 +5251,14 @@ function openAcknowledgeModal(f) {
          <span><strong>Insert in-code waiver</strong> — write <code>aida-review:allow</code> above the finding<div id="ackWaiverNote" style="font-size:11.5px;color:var(--text-muted);">Checking eligibility…</div></span>
        </label>
        <label style="display:flex;gap:8px;align-items:flex-start;">
-         <input type="radio" name="ackMode" id="ackModeSarif" value="sarif" checked />
+         <input type="radio" name="ackMode" id="ackModeSarif" value="sarif" />
          <span><strong>SARIF-only dismissal</strong> — record rationale without editing code</span>
        </label>
      </div>
      <label id="ackReasonLbl" style="display:block;font-size:12px;font-weight:600;margin-bottom:6px;">Rationale</label>
      <input class="qa-input" id="ackReasonInput" style="width:100%;margin-bottom:10px;" placeholder="Explain why this finding is safe to dismiss or waive" />
      <div id="ackPreviewWrap" style="display:none;"><div style="font-size:11.5px;font-weight:600;color:var(--text-muted);margin-bottom:6px;">Exact line written to <code>${escapeHtml(f.path)}</code>:</div><pre class="code-export" id="ackPreview" style="padding:10px 12px;"></pre></div>`,
-    `<button class="btn" id="mCancelAck">Cancel</button><button class="btn btn-primary" id="mSubmitAck" disabled>Record SARIF Dismissal</button>`
+    `<button class="btn" id="mCancelAck">Cancel</button><button class="btn btn-primary" id="mSubmitAck" disabled>Choose an action</button>`
   );
   const inp = document.getElementById("ackReasonInput");
   const prev = document.getElementById("ackPreview");
@@ -5266,51 +5268,60 @@ function openAcknowledgeModal(f) {
     const clean = inp.value.trim(), need = mode === "waiver" || dismissRequiresReason(f.severity);
     lbl.textContent = mode === "waiver" ? "Why is this safe to ignore? (required, <= 400 chars)" : (need ? "Dismissal rationale (required by dismiss gate)" : "Dismissal rationale (optional)");
     prevWrap.style.display = mode === "waiver" && eligible ? "block" : "none";
-    submit.textContent = mode === "waiver" ? "Insert Waiver Comment" : "Record SARIF Dismissal";
-    submit.disabled = !ready || (need && !clean) || (mode === "waiver" && (!eligible || !!reasonErr || clean.length > 400));
+    submit.textContent = mode === "waiver" ? "Insert Waiver Comment" : (mode === "sarif" ? "Record SARIF Dismissal" : "Choose an action");
+    submit.disabled = !mode || (need && !clean) || (mode === "waiver" && (!eligible || !previewOk || !!reasonErr || clean.length > 400));
+  };
+  const applyPreview = (res, sentText, allowPreselect) => {
+    eligible = Boolean(res && res.eligible); reasonErr = (res && res.reason_error) || null;
+    rWaiver.disabled = !eligible; g("ackModeWaiverLbl").style.opacity = eligible ? "1" : "0.6";
+    if (eligible) {
+      previewTarget = res.target_line || null; previewLine = res.comment_line || null;
+      previewOk = Boolean(sentText.trim() && !reasonErr && previewTarget && previewLine);
+      note.textContent = reasonErr || `Target line ${previewTarget || f.start_line || 1}`;
+      prev.innerHTML = previewLine ? highlightCode(previewLine, ackLang) : escapeHtml(reasonErr || "");
+      if (allowPreselect && !userChose) { mode = "waiver"; rWaiver.checked = true; rSarif.checked = false; }
+    } else {
+      previewOk = false; previewTarget = null; previewLine = null; rWaiver.checked = false;
+      if (mode === "waiver") mode = null;
+      note.textContent = (res && res.ineligible_reason) || "Not eligible for in-code waiver";
+    }
   };
   const fetchPreview = async (initial) => {
-    const mySeq = ++seq;
+    const mySeq = ++seq, sentText = inp.value;
     try {
-      const res = await apiJson("POST", "/api/waiver-preview", { id: f.id, reason: inp.value });
-      if (mySeq !== seq || app.sarifPath !== shownRun || !g("ackReasonInput")) return;
-      ready = true; eligible = Boolean(res && res.eligible); reasonErr = (res && res.reason_error) || null;
-      rWaiver.disabled = !eligible; g("ackModeWaiverLbl").style.opacity = eligible ? "1" : "0.6";
-      if (eligible) {
-        note.textContent = reasonErr || `Target line ${res.target_line || f.start_line || 1}`;
-        prev.innerHTML = res.comment_line ? highlightCode(res.comment_line, ackLang) : escapeHtml(reasonErr || "");
-        if (initial) { mode = "waiver"; rWaiver.checked = true; rSarif.checked = false; }
-      } else {
-        note.textContent = (res && res.ineligible_reason) || "Not eligible for in-code waiver";
-        mode = "sarif"; rSarif.checked = true; rWaiver.checked = false;
-      }
+      const res = await apiJson("POST", "/api/waiver-preview", { id: f.id, reason: sentText });
+      if (mySeq !== seq || inp.value !== sentText || app.sarifPath !== shownRun || !g("ackReasonInput")) return;
+      applyPreview(res, sentText, initial);
     } catch (_) {
       if (mySeq !== seq || !g("ackReasonInput")) return;
-      ready = true; eligible = false; mode = "sarif"; rWaiver.disabled = true; rSarif.checked = true; rWaiver.checked = false;
-      note.textContent = "Could not verify in-code waiver eligibility; using SARIF-only dismissal";
+      eligible = false; previewOk = false; previewTarget = null; previewLine = null;
+      rWaiver.disabled = true; rWaiver.checked = false; if (mode === "waiver") mode = null;
+      note.textContent = "Could not verify in-code waiver eligibility; in-code waiver unavailable";
     }
     syncUi();
   };
   document.getElementById("mCancelAck").addEventListener("click", closeModal);
-  rWaiver.addEventListener("change", () => { if (rWaiver.checked && eligible) { mode = "waiver"; syncUi(); fetchPreview(false); } });
-  rSarif.addEventListener("change", () => { if (rSarif.checked) { mode = "sarif"; syncUi(); } });
-  inp.addEventListener("input", () => { syncUi(); if (mode === "waiver" && eligible) fetchPreview(false); });
+  rWaiver.addEventListener("change", () => { if (rWaiver.checked && eligible) { userChose = true; mode = "waiver"; previewOk = false; previewTarget = null; previewLine = null; syncUi(); fetchPreview(false); } });
+  rSarif.addEventListener("change", () => { if (rSarif.checked) { userChose = true; mode = "sarif"; syncUi(); } });
+  inp.addEventListener("input", () => { previewOk = false; previewTarget = null; previewLine = null; reasonErr = null; syncUi(); if (mode === "waiver" && eligible !== false) fetchPreview(false); });
   submit.addEventListener("click", async () => {
     const reason = inp.value.trim();
-    if (mode === "waiver" && (!eligible || !reason || reason.length > 400)) return;
+    if (!mode) return;
+    if (mode === "waiver" && (!eligible || !previewOk || !previewTarget || !previewLine || !reason || reason.length > 400)) return;
     if (mode === "sarif" && dismissRequiresReason(f.severity) && !reason) return;
-    closeModal();
     // The server looks up the bare ID in its current run, so refuse unless this
     // is still the finding the dialog names. trace:STORY-HOME-916 | ai:claude
     const now = app.findings.find(x => x.id === f.id);
     if (app.busy || app.sarifPath !== shownRun || !now || now.fingerprint !== f.fingerprint) {
+      closeModal();
       showToast("Nothing was changed: the review changed or is busy. Open the finding again.", null, true);
       return;
     }
-    if (mode === "sarif") { await doDismiss(f.id, reason); return; }
-    app.busy = true;
+    if (mode === "sarif") { closeModal(); await doDismiss(f.id, reason); return; }
+    app.busy = true; submit.disabled = true;
     try {
-      const res = await apiJson("POST", "/api/acknowledge", { id: f.id, reason });
+      const res = await apiJson("POST", "/api/acknowledge", { id: f.id, reason, expected_target_line: previewTarget, expected_comment_line: previewLine });
+      closeModal();
       app.editingId = null;
       app.busy = false;
       hydrateState(res.state);
@@ -5322,6 +5333,12 @@ function openAcknowledgeModal(f) {
       showToast(msg, { label: "Undo", fn: () => doUndo(f.id) });
     } catch (err) {
       app.busy = false;
+      if (err && err.status === 409 && err.data && g("ackReasonInput")) {
+        seq++; applyPreview(err.data, inp.value, false); syncUi();
+        showToast(err.message || "Preview changed; review the updated line before inserting", null, true);
+        return;
+      }
+      closeModal();
       renderAll();
       showToast(`Acknowledge failed: ${err.message}`, null, true);
     }

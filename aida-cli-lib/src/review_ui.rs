@@ -35,7 +35,8 @@ use aida_core::exec_context::Environment;
 use aida_core::review_engine::{
     anchor_snippet_lines, apply_triage_to_sarif, compile_exclusions,
     extract_all_findings_from_sarif, format_in_code_waiver_comment, render_unified_patch_for_fixes,
-    AnchoredSpan, CompiledGlob, RawReviewFinding, SarifWorkbenchEntry,
+    supports_in_code_waiver_path, AnchoredSpan, CompiledGlob, RawReviewFinding,
+    SarifWorkbenchEntry,
 };
 use anyhow::{bail, Context, Result};
 use colored::Colorize;
@@ -461,19 +462,6 @@ fn normalize_dismiss_gate(raw: &str) -> Option<&'static str> {
 
 // True when dismissing a finding of `severity` requires a non-empty rationale under `gate`.
 // trace:STORY-b6b1278890774ef993d2ebc327862470-936 | ai:antigravity
-// trace:STORY-b6b1278890774ef993d2ebc327862470-936 | ai:antigravity
-fn supports_in_code_waiver_path(path: &str) -> bool {
-    const OK: &[&str] = &[
-        "rs", "js", "mjs", "cjs", "ts", "tsx", "jsx", "go", "java", "kt", "kts", "c", "h", "cc",
-        "cpp", "hpp", "cs", "swift", "dart", "scala", "zig", "php", "py", "pyi", "sh", "bash",
-        "zsh", "rb", "yml", "yaml", "toml", "pl", "r", "sql", "lua", "hs",
-    ];
-    Path::new(path)
-        .extension()
-        .and_then(|e| e.to_str())
-        .is_some_and(|e| OK.contains(&e.to_ascii_lowercase().as_str()))
-}
-
 fn severity_requires_dismiss_rationale(gate: &str, severity: &str) -> bool {
     let sev = severity.trim().to_ascii_lowercase();
     match gate {
@@ -926,6 +914,15 @@ fn extract_related_locations(
     }
     out
 }
+
+#[derive(Debug)]
+struct WaiverPreviewConflict(serde_json::Value);
+impl std::fmt::Display for WaiverPreviewConflict {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str(self.0["error"].as_str().unwrap_or("waiver preview changed"))
+    }
+}
+impl std::error::Error for WaiverPreviewConflict {}
 
 impl WorkbenchState {
     fn load_sarif_findings(
@@ -2991,13 +2988,9 @@ impl WorkbenchState {
             let (lines, _, _) = split_lines_preserving_meta(&content);
             let span = anchor_snippet_lines(&content, ex, Some(f.start_line))
                 .context("snippet no longer matches file")?;
-            let l0 = lines
-                .get(span.start_line - 1)
-                .map(String::as_str)
-                .unwrap_or("");
+            let l0 = lines.get(span.start_line - 1).map_or("", String::as_str);
             let ind: String = l0.chars().take_while(|c| *c == ' ' || *c == '\t').collect();
-            let clean = reason.trim();
-            let too_long = clean.len() > 400;
+            let (clean, too_long) = (reason.trim(), reason.trim().len() > 400);
             let eff = if clean.is_empty() || too_long {
                 "<explain why this is safe>"
             } else {
@@ -3018,7 +3011,14 @@ impl WorkbenchState {
         }
     }
 
-    fn acknowledge_in_code(&mut self, id: usize, reason: String) -> Result<Vec<ReanchoredShift>> {
+    fn acknowledge_in_code(
+        &mut self,
+        id: usize,
+        reason: String,
+        expected_target_line: Option<usize>,
+        expected_comment_line: Option<&str>,
+    ) -> Result<Vec<ReanchoredShift>> {
+        let has_exp = expected_target_line.is_some() || expected_comment_line.is_some();
         let clean_reason = reason.trim();
         anyhow::ensure!(!clean_reason.is_empty(), "waiver rationale cannot be empty");
         anyhow::ensure!(
@@ -3049,13 +3049,25 @@ impl WorkbenchState {
             .clone()
             .context("finding has no anchored existing_code snippet")?;
 
+        let drift = |msg: String| -> anyhow::Error {
+            if has_exp {
+                anyhow::Error::new(WaiverPreviewConflict(serde_json::json!({
+                    "error": msg, "eligible": false, "ineligible_reason": msg,
+                })))
+            } else {
+                anyhow::Error::msg(msg)
+            }
+        };
         let content = self
-            .read_working_file(&path)?
-            .with_context(|| format!("target file `{path}` is excluded or unavailable"))?;
+            .read_working_file(&path)
+            .map_err(|e| drift(format!("{e:#}")))?
+            .ok_or_else(|| drift(format!("target file `{path}` is excluded or unavailable")))?;
         let (mut lines, uses_crlf, trailing_nl) = split_lines_preserving_meta(&content);
         let span = anchor_snippet_lines(&content, &existing, Some(self.findings[idx].start_line))
-            .with_context(|| {
-            format!("cannot insert waiver: snippet for finding #{id} no longer matches `{path}`")
+            .ok_or_else(|| {
+            drift(format!(
+                "cannot insert waiver: snippet for finding #{id} no longer matches `{path}`"
+            ))
         })?;
 
         let target_line = lines
@@ -3068,6 +3080,16 @@ impl WorkbenchState {
             .collect();
         let comment_line = format_in_code_waiver_comment(&path, &category, clean_reason, &indent)
             .map_err(anyhow::Error::msg)?;
+        if expected_target_line.is_some_and(|l| l != span.start_line)
+            || expected_comment_line.is_some_and(|c| c != comment_line)
+        {
+            return Err(anyhow::Error::new(WaiverPreviewConflict(
+                serde_json::json!({
+                    "error": "preview is out of date; review the updated line before inserting",
+                    "eligible": true, "target_line": span.start_line, "comment_line": comment_line,
+                }),
+            )));
+        }
 
         lines.insert(span.start_line - 1, comment_line.clone());
         let updated_text = join_lines_preserving_meta(&lines, uses_crlf, trailing_nl);
@@ -5474,6 +5496,10 @@ fn handle_parsed_request(
             struct Req {
                 id: usize,
                 reason: String,
+                #[serde(default)]
+                expected_target_line: Option<usize>,
+                #[serde(default)]
+                expected_comment_line: Option<String>,
             }
             let parsed: Req = match serde_json::from_slice(&req.body) {
                 Ok(v) => v,
@@ -5482,7 +5508,12 @@ fn handle_parsed_request(
                     return;
                 }
             };
-            match state.acknowledge_in_code(parsed.id, parsed.reason) {
+            match state.acknowledge_in_code(
+                parsed.id,
+                parsed.reason,
+                parsed.expected_target_line,
+                parsed.expected_comment_line.as_deref(),
+            ) {
                 Ok(shifted) => send_json(
                     stream,
                     "200 OK",
@@ -5491,7 +5522,10 @@ fn handle_parsed_request(
                         "state": state.snapshot(),
                     }),
                 ),
-                Err(e) => send_error_json(stream, "422 Unprocessable Entity", &format!("{e:#}")),
+                Err(e) => match e.downcast_ref::<WaiverPreviewConflict>() {
+                    Some(c) => send_json(stream, "409 Conflict", &c.0),
+                    None => send_error_json(stream, "422 Unprocessable Entity", &format!("{e:#}")),
+                },
             }
         }
         ("POST", "/api/dismiss-gate") => {
@@ -8284,6 +8318,7 @@ pub fn discount(price: u64, off: u64) -> u64 {
         g(&["init", "-b", "main", "-q"]);
         std::fs::write(repo.join("a.rs"), "fn f() {\n    let x = 1;\n}\n").unwrap();
         std::fs::write(repo.join("cfg.json"), "{\"k\": 1}\n").unwrap();
+        std::fs::write(repo.join("api.proto"), "message M {\n  int32 id = 1;\n}\n").unwrap();
         g(&["add", "-A"]);
         crate::test_git::commit_fixture(&repo);
         let mk_res_at = |id: &str, sev: &str, uri: &str, snip: &str, line: usize| {
@@ -8307,7 +8342,8 @@ pub fn discount(price: u64, off: u64) -> u64 {
                     mk_res("r1", "high"),
                     mk_res("r2", "medium"),
                     mk_res("r3", "low"),
-                    mk_res_at("r4", "medium", "cfg.json", "\"k\": 1", 1)
+                    mk_res_at("r4", "medium", "cfg.json", "\"k\": 1", 1),
+                    mk_res_at("r5", "medium", "api.proto", "  int32 id = 1;", 2)
                 ] }]
             })
             .to_string(),
@@ -8315,7 +8351,7 @@ pub fn discount(price: u64, off: u64) -> u64 {
         .unwrap();
         let _guard = crate::test_env::AmbientGuard::hermetic_and(&repo, None, &[]);
         let mut st = WorkbenchState::load(&ReviewUiArgs {
-            sarif: Some(sarif),
+            sarif: Some(sarif.clone()),
             ..Default::default()
         })
         .unwrap();
@@ -8325,7 +8361,7 @@ pub fn discount(price: u64, off: u64) -> u64 {
         let addr = listener.local_addr().unwrap();
         let port = addr.port();
         let srv = std::thread::spawn(move || {
-            serve_workbench_concurrent(&listener, port, &mut st, Some(20))
+            serve_workbench_concurrent(&listener, port, &mut st, Some(23))
         });
         let req = |m: &str, p: &str, b: &str| {
             let hdr = format!("{m} {p} HTTP/1.1\r\nHost: 127.0.0.1:{port}\r\nX-Aida-Token: {tok}\r\nContent-Length: {}\r\n\r\n{b}", b.len());
@@ -8373,20 +8409,69 @@ pub fn discount(price: u64, off: u64) -> u64 {
             std::fs::read_to_string(repo.join("cfg.json")).unwrap(),
             "{\"k\": 1}\n"
         );
+        // Preview on .proto works via WaiverCommentSyntax; changed source after preview returns 409 without editing file.
+        let ack_body = |id: usize, r: &str, l: &serde_json::Value, c: &serde_json::Value| {
+            serde_json::json!({ "id": id, "reason": r, "expected_target_line": l, "expected_comment_line": c }).to_string()
+        };
+        let (pc, _, pb) = post("/api/waiver-preview", r#"{"id":6,"reason":"ok"}"#);
+        let pv6: serde_json::Value = serde_json::from_str(&pb).unwrap();
+        assert!(pc == 200 && pv6["eligible"] == true && pv6["target_line"] == 2);
+        let p_changed = "message M {\n  // added\n  int32 id = 1;\n}\n";
+        std::fs::write(repo.join("api.proto"), p_changed).unwrap();
+        let (cc, _, cb) = post(
+            "/api/acknowledge",
+            &ack_body(6, "ok", &pv6["target_line"], &pv6["comment_line"]),
+        );
+        let cv: serde_json::Value = serde_json::from_str(&cb).unwrap();
+        assert!(cc == 409 && cv["eligible"] == true && cv["target_line"] == 3);
+        assert_eq!(
+            std::fs::read_to_string(repo.join("api.proto")).unwrap(),
+            p_changed
+        );
+        // Accepting fresh 409 preview writes exact line into .proto.
+        assert_eq!(
+            post(
+                "/api/acknowledge",
+                &ack_body(6, "ok", &cv["target_line"], &cv["comment_line"])
+            )
+            .0,
+            200
+        );
+        let p_after = std::fs::read_to_string(repo.join("api.proto")).unwrap();
+        assert_eq!(p_after.lines().nth(2), cv["comment_line"].as_str());
         // Preview on .rs matches exact indented line written by /api/acknowledge; drifted snippet refused.
         let (rc, _, rb) = post("/api/waiver-preview", r#"{"id":4,"reason":"checked\nup"}"#);
         let pv: serde_json::Value = serde_json::from_str(&rb).unwrap();
         assert!(rc == 200 && pv["eligible"] == true && pv["target_line"] == 2);
-        let expected_line = pv["comment_line"].as_str().unwrap().to_string();
         assert_eq!(
-            post("/api/acknowledge", r#"{"id":4,"reason":"checked\nup"}"#).0,
+            post(
+                "/api/acknowledge",
+                &ack_body(4, "checked\nup", &pv["target_line"], &pv["comment_line"])
+            )
+            .0,
             200
         );
         let rs_after = std::fs::read_to_string(repo.join("a.rs")).unwrap();
-        assert!(rs_after.lines().nth(1) == Some(expected_line.as_str()));
+        assert_eq!(rs_after.lines().nth(1), pv["comment_line"].as_str());
         std::fs::write(repo.join("a.rs"), "fn changed() {}\n").unwrap();
         let (_, _, db) = post("/api/waiver-preview", r#"{"id":1,"reason":"ok"}"#);
         assert!(db.contains(r#""eligible":false"#));
         srv.join().unwrap();
+        // SARIF save failure during dismiss restores BOTH status and dismiss_reason.
+        let mut st_rb = WorkbenchState::load(&ReviewUiArgs {
+            sarif: Some(sarif.clone()),
+            ..Default::default()
+        })
+        .unwrap();
+        st_rb.out_sarif = Some(PathBuf::from(".aida/reviews/run.sarif"));
+        (st_rb.findings[0].status, st_rb.findings[0].dismiss_reason) =
+            ("dismissed".into(), Some("prior".into()));
+        std::fs::remove_file(&sarif).unwrap();
+        std::fs::create_dir(&sarif).unwrap();
+        assert!(
+            st_rb.dismiss(1, "new".into()).is_err()
+                && st_rb.findings[0].status == "dismissed"
+                && st_rb.findings[0].dismiss_reason.as_deref() == Some("prior")
+        );
     }
 }
