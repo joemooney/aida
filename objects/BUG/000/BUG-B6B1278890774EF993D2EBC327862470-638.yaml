@@ -25,7 +25,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-09T01:52:08.660631529Z
-modified_at: 2026-12-09T11:49:10.217029164Z
+modified_at: 2026-12-09T12:20:51.131653432Z
 req_type: Bug
 tags:
 - codex
@@ -324,6 +324,13 @@ comments:
   created_at: 2026-12-09T11:49:10.217025086Z
   modified_at: 2026-12-09T11:49:10.217025086Z
   session_id: 01a25a7dc890
+- id: 01a25abf-d4b2-7bf0-9e27-967faf0577e1
+  author: joe
+  content: 'Advisor ruling: s2b: brief-BUG-2909-s2b-followups.md 2e605e5275d3 is the binding direction; the #5572 fix-round ruling is done (PR 5586)'
+  created_at: 2026-12-09T12:20:50.994196081Z
+  modified_at: 2026-12-09T12:20:50.994196081Z
+  session_id: 01a25a8f-2f45-7c83-a319-006eca95890a
+  harness_version: 2.1.340 (Claude Code)
 history:
 - id: 01a25886-3165-7150-b2b6-f8cc4515e07b
   author: joe
