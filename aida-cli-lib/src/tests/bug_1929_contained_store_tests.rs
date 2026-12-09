@@ -384,6 +384,14 @@ fn bug_1929_linked_worktree_grants_its_own_main_only() {
         vec![
             format!("/{}", main.join(".aida-store/.git").display()),
             format!("/{}", main.join(".git").display()),
+            // BUG-2911: the worktree's Claude Code config. trace:BUG-2911 | ai:claude
+            format!("/{}", worktree.join(".claude/settings.json").display()),
+            format!(
+                "/{}",
+                worktree.join(".claude/settings.local.json").display()
+            ),
+            format!("/{}", worktree.join(".claude/hooks").display()),
+            format!("/{}", worktree.join(".mcp.json").display()),
             // TASK-1989: the worktree's own `.git` pointer file.
             // trace:TASK-1952 | trace:TASK-1989 | ai:claude
             format!("/{}", worktree.join(".git").display())
