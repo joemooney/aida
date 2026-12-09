@@ -18,7 +18,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-08T22:25:50.366855860Z
-modified_at: 2026-12-09T19:55:49.374286641Z
+modified_at: 2026-12-09T19:57:05.485443152Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:009d501e
@@ -1424,6 +1424,13 @@ comments:
   content: 'ADVISOR RULING 2026-12-09 12:58 MST (advisor aida-1b) on the final-round review of #5603 at eca72dd3 (ledger seq 9). The single blocker is ruled NOT blocking under Joe''s 12-06 rule and deferred to TASK-4367 S1b. Its failure needs GIT_DIR set to the project''s .git AND an unconfigured, independent checkout at .aida-store (no objects/). The new preflight then refuses a dry-run (exit 78) that main previews. That fails CLOSED: no work is lost, there is no security effect, and it happens only with a Git selector set, which is the environment this PR exists to refuse. Follow-up for S1b: restrict the preflight to Git roots the selected mode actually uses (skip .aida-store when the mode never refreshes the store). Landing machinery, so no advisor approval: ONE more independent review at eca72dd3 rules with this deferral. If it blocks on anything else, the PR closes with its branch kept.'
   created_at: 2026-12-09T19:55:49.374286641Z
   modified_at: 2026-12-09T19:55:49.374286641Z
+  session_id: 01a25c18-dfc5-72c2-a68e-5258a3d6c8ae
+  harness_version: 2.1.340 (Claude Code)
+- id: 01a25c61-896f-7a01-993f-abcffb14309e
+  author: joe
+  content: 'ADVISOR SIGNOFF 2026-12-09 13:00 MST (advisor aida-1b): brief-TASK-4367-s1b.md sha256 010f1729ad4f is SIGNED. It supersedes 00a8a9527e8b and adds item 8 (preflight verifies only the Git roots the selected mode uses), its two-sided test and its must-fail. Caps: 330 production / 200 tests. Launch only after #5603 lands, recorded as a superseding ruling.'
+  created_at: 2026-12-09T19:57:05.485443152Z
+  modified_at: 2026-12-09T19:57:05.485443152Z
   session_id: 01a25c18-dfc5-72c2-a68e-5258a3d6c8ae
   harness_version: 2.1.340 (Claude Code)
 history:
