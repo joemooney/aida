@@ -83,7 +83,12 @@ pub(super) fn floor_reclaim(project_root: &std::path::Path) -> u64 {
     let plan = crate::worktree_reclaim::plan(&survey);
     let worktree_bytes =
         crate::worktree_reclaim::apply_until(&plan, deadline, |p| std::fs::remove_dir_all(p))
-            .map(|done| done.freed_bytes)
+            .map(|done| {
+                for (_, reason) in done.failed {
+                    eprintln!("disk reclaim kept a candidate: {reason}");
+                }
+                done.freed_bytes
+            })
             .unwrap_or(0);
     overlay_bytes.saturating_add(worktree_bytes)
 }

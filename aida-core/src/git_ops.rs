@@ -5485,6 +5485,7 @@ pub fn remove_worktree_unguarded(
     force: bool,
 ) -> Result<()> {
     let target = repo_root.join(worktree_path);
+    crate::primary_checkout::refuse_primary_checkout(&target, repo_root)?;
     if !target.try_exists()? {
         return retire_missing_registration(repo_root, worktree_path);
     }

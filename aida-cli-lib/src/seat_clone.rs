@@ -19,6 +19,7 @@
 
 use std::path::{Path, PathBuf};
 
+use aida_core::primary_checkout::{refuse_primary_checkout, remove_checkout};
 use anyhow::{Context, Result};
 
 /// Where `create` writes the marker naming the clone's main checkout,
@@ -553,7 +554,7 @@ fn cleanup_failed_clone(
         if let Err(cleanup) = aida_core::mailbox_lifecycle::guard::remove_retired(
             dest,
             retirement,
-            || std::fs::remove_dir_all(dest).map_err(anyhow::Error::from),
+            || remove_checkout(dest, main),
             aida_core::mailbox_lifecycle::guard::Retirement::complete,
         ) {
             return refusal(
@@ -774,13 +775,18 @@ impl Drop for CloneCleanupGuard {
         if let Err(error) = aida_core::mailbox_lifecycle::guard::remove_retired(
             &self.clone,
             retirement,
-            || std::fs::remove_dir_all(&self.clone).map_err(anyhow::Error::from),
+            || match std::fs::symlink_metadata(&self.clone) {
+                Ok(_) => remove_checkout(&self.clone, &self.main),
+                Err(error) if error.kind() == std::io::ErrorKind::NotFound => Ok(()),
+                Err(error) => Err(error.into()),
+            },
             aida_core::mailbox_lifecycle::guard::Retirement::complete,
         ) {
             eprintln!(
                 "could not remove the unfinished seat clone {}: {error}",
                 self.clone.display()
             );
+            return;
         }
         if let Err(error) = release_pin(&self.main, &self.pin) {
             eprintln!("{error:#}");
@@ -6643,6 +6649,7 @@ fn destroy_inner(
     retired: &mut Option<aida_core::mailbox_lifecycle::guard::Retirement>,
     remove_target: bool,
 ) -> Result<Destroyed> {
+    refuse_primary_checkout(clone, main)?;
     if !is_seat_clone_location(main, clone) {
         anyhow::bail!(
             "{} is not a seat clone of {} (it must be an `{CLONE_DIR_PREFIX}*` directory in the \
@@ -6774,10 +6781,7 @@ fn destroy_inner(
         let removed = aida_core::mailbox_lifecycle::guard::remove_retired(
             clone,
             retirement,
-            || {
-                std::fs::remove_dir_all(clone)
-                    .with_context(|| format!("remove the seat clone {}", clone.display()))
-            },
+            || remove_checkout(clone, main),
             aida_core::mailbox_lifecycle::guard::Retirement::complete,
         );
         if let Err(error) = removed {
@@ -6796,7 +6800,7 @@ fn destroy_inner(
     if remove_target {
         match std::fs::symlink_metadata(&target) {
             Ok(meta) if meta.file_type().is_dir() => {
-                if let Err(error) = std::fs::remove_dir_all(&target) {
+                if let Err(error) = remove_checkout(&target, main) {
                     eprintln!(
                         "could not remove the seat's cargo target {}: {error}",
                         target.display()
@@ -6911,7 +6915,7 @@ pub(crate) fn orphan_pins(main: &Path) -> Vec<OrphanPin> {
 mod tests;
 
 #[cfg(test)]
-pub(crate) use tests::fixture as publication_fixture;
+pub(crate) use tests::{assert_primary_survives, cleanup_checkout, fixture as publication_fixture};
 
 #[cfg(test)]
 #[path = "tests/task_2053_seat_clone_lifecycle_tests.rs"]
