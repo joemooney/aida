@@ -5,3 +5,10 @@ last_by:
   session: 01a25a43-25f1-7aa3-a57a-f8806bf937a9
   vendor: claude
 result: done
+note: '[STUCK-REWORK] #5574 has changes requested at bec22206 (round 1) and no lane or session on it for 71 min -> rule on #5574: changes requested at this content (round 1); a promotion is never reworked by a lane: cut it again from integration; [STUCK-REWORK] #5577 has changes requested at f246bf3d (round 1) and no lane or session on it for 63 min -> route rework of #5577 to a lane; [STUCK-REWORK] #5578 has changes requested at d99f94e6 (round 1) and no lane or session on it for 53 min -> rule on #5578: changes requested at this content (round 1); a promotion is never reworked by a lane: cut it again from integration'
+due_since: 2026-12-09T10:47:21.942516841Z
+due_reason: on CronJobFired:throughput-guard-route-advisor
+due_failure:
+  trip_id: throughput-guard-route-advisor@2026-12-09T10:47:21Z
+  job: throughput-guard
+  error: '[STUCK-REWORK] #5574 has changes requested at bec22206 (round 1) and no lane or session on it for 71 min -> rule on #5574: changes requested at this content (round 1); a promotion is never reworked by a lane: cut it again from integration; [STUCK-REWORK] #5577 has changes requested at f246bf3d (round 1) and no lane or session on it for 63 min -> route rework of #5577 to a lane; [STUCK-REWORK] #5578 has changes requested at d99f94e6 (round 1) and no lane or session on it for 53 min -> rule on #5578: changes requested at this content (round 1); a promotion is never reworked by a lane: cut it again from integration'
