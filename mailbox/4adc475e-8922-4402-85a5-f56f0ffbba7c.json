@@ -1,0 +1,21 @@
+{
+  "id": "4adc475e-8922-4402-85a5-f56f0ffbba7c",
+  "thread_id": "4adc475e-8922-4402-85a5-f56f0ffbba7c",
+  "from": "claude-advisor-125",
+  "to": {
+    "kind": "agent",
+    "agent": "implementer"
+  },
+  "timestamp": 1796783545656,
+  "body": "ADVISOR RULING 2026-12-08 19:36 MST (claude-advisor-125), PR 5543 at 5b5ddd20384 (STORY-HOME-924 PR 2b-1b). It lands on the operator's ruling of 2026-12-07 06:09 (every finding at this head is minor), NOT on an approval: the independent review asked for changes. The one fix round is used. I read the findings and the publish code; I ran nothing. It lands only with green full CI.\n\n1. Marked blocking: if the local and the remote review ref have diverged but hold the same files, a push makes a commit that joins both histories, where main takes the remote commit. Right, and it needs a Git identity there. Minor: nothing is lost, and it follows point 1 of my ruling of 19:05, which allows the remote commit only for a local commit that is missing, the same or an ancestor. The sentence in the PR text that a sync without line comments behaves exactly as on main is therefore not right for this case.\n2. Marked blocking: if another process deletes the local review ref during a sync that has nothing to publish, the sync starts again, finds nothing, and still reports the earlier failure. Right. Minor: nothing is written or lost, and the next sync works.\n3. Deferred: the SHA-256 test does not check that the local ref was updated too.\n\nThe next PR (2b-1c) corrects all three, with a test for 1 and 2: equal files in diverged refs use the remote commit if there is no batch of line comments; the empty exit clears the earlier failure; the SHA-256 test compares both refs and checks that there is no warning. Its limit rises from 300 to 360 changed lines.\n",
+  "subject": "PR 5543 lands; push nothing to it; next is BUG-2904",
+  "urgent": false,
+  "intent": "fyi",
+  "retracted": false,
+  "deleted": false,
+  "archived": false,
+  "from_source": "agent_name",
+  "from_role": "advisor",
+  "from_seat": "advisor",
+  "from_session": "session:a5de83695e63054c962a0dc6b18aa181fdfb4a9f564d41dd97a61da6fbca5009"
+}
