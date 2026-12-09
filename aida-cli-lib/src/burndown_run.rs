@@ -474,6 +474,7 @@ pub(crate) fn handle_burndown_run(
         burndown::selector_summary(status, tag, batch)
     );
     let project_root = find_main_worktree_root()?;
+    crate::landing_preflight::require(&project_root)?;
     // STORY-1414: a wave pins its launching binary — warn about a stale dev
     // build (refuse under --require-head) before the lock is taken.
     // trace:STORY-1414 | ai:claude

@@ -328,11 +328,18 @@ pub(crate) fn pr_train_check_handler(opts: &CheckOptions<'_>) -> Result<()> {
         if let Some(probe) = TEST_CHECK_DISPATCH.with(|hook| hook.take()) {
             return probe(opts);
         }
-        check_report(opts, || {
-            let project_root = crate::find_project_root()?;
-            let main_worktree = crate::main_worktree_root_from(&project_root);
-            Ok((project_root, main_worktree))
-        })
+        crate::forge_lookup::with_forge_lookup_deadline_at(
+            crate::landing_preflight::check_end(),
+            || {
+                check_report(opts, || {
+                    let project_root = crate::find_project_root()?;
+                    let main_worktree = crate::main_worktree_root_from(&project_root);
+                    crate::landing_preflight::require(&project_root)?;
+                    crate::landing_preflight::require(&main_worktree)?;
+                    Ok((project_root, main_worktree))
+                })
+            },
+        )
     })
 }
 

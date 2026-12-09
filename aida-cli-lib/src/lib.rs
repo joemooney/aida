@@ -216,6 +216,7 @@ mod lane_salvage;
 pub(crate) mod landing_gaps;
 // trace:STORY-2897 | ai:claude
 pub(crate) mod landing_policy;
+mod landing_preflight;
 mod landing_read_failures;
 // trace:STORY-2897 | ai:claude
 // trace:STORY-2897 | ai:claude
