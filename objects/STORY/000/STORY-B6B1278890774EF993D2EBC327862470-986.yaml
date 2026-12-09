@@ -1,0 +1,36 @@
+id: 01a258b0-6d62-71d2-9500-1a7c072992b4
+spec_id: STORY-b6b1278890774ef993d2ebc327862470-986
+title: 'Review PR-5546: [AI:claude] chore(integration): stale claims are removed only with proof that the holder is gone [promotion 131] (Refs BUG-2902)'
+description: |
+  Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a1d5e4`) for branch `promote/integration-131`.
+
+  - PR: <https://github.com/joemooney/aida/pull/5546>
+  - Branch: `promote/integration-131` → `main`
+
+  ## Slice of (Refs only — not completed by this PR)
+
+  Commit subjects carry `(Refs SPEC-ID)`: this PR is one slice of a spec that a later PR completes. Review this slice against that spec's acceptance criteria.
+
+  - BUG-2902
+
+  ## Acceptance
+
+  - Generate a structured review prompt with `aida review prompt --pr 5546` and verify each spec's acceptance criteria.
+  - Approve and merge, or request changes by spec id.
+  - Mark this story `completed` once the PR is merged.
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-09T02:44:47.074713138Z
+modified_at: 2026-12-09T02:44:47.074713138Z
+req_type: Story
+filed_at:
+  code_sha: f0537ca45b3dbc51f24966aaf84984517b64cbab
+  branch: integration
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: 9abd37fdc30
+  vendor: claude
+  session: 01a258a7-1313-7b80-839f-ebe98d21d174
+  harness_version: 2.1.340 (Claude Code)
