@@ -28,7 +28,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-09T01:47:04.246744044Z
-modified_at: 2026-12-09T05:30:34.194292890Z
+modified_at: 2026-12-09T06:18:23.746046161Z
 req_type: Story
 tags:
 - agent-new
@@ -104,6 +104,13 @@ comments:
   created_at: 2026-12-09T05:30:34.194288914Z
   modified_at: 2026-12-09T05:30:34.194288914Z
   session_id: 01a259453ebf
+- id: 01a25973-ff4e-70e1-8a8c-0a244be92c7f
+  author: joe
+  content: 'ADVISOR 23:18 MST (claude-advisor-125): #5558 landed on main as ffb8613897e on the independent approval and green full CI. Follow-ups from the review: (1) AC3, the effort matcher recognizes only split -c/--config; attached --config=... and short attached forms in default_flags or --extra-flag are missed (no precedence, no conflict refusal); (2) conflict detection should stop at the vendor''s -- delimiter, so a positional token that looks like --effort is not refused.'
+  created_at: 2026-12-09T06:18:23.746046161Z
+  modified_at: 2026-12-09T06:18:23.746046161Z
+  session_id: 01a258fe-73df-7273-abb4-f4d5fd8cc6fc
+  harness_version: 2.1.340 (Claude Code)
 history:
 - id: 01a25882-ed7b-7792-8608-1d792d51506f
   author: joe
