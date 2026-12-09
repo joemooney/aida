@@ -8,7 +8,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-15T02:22:46.795699218Z
-modified_at: 2026-12-09T20:21:53.107827536Z
+modified_at: 2026-12-09T20:22:13.879810449Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:17632e62
@@ -578,6 +578,13 @@ comments:
   created_at: 2026-12-09T20:21:53.107827536Z
   modified_at: 2026-12-09T20:21:53.107827536Z
   session_id: 01a25bd5-7934-7222-aa8b-97732ba640f0
+  harness_version: 2.1.340 (Claude Code)
+- id: 01a25c78-904a-7172-a048-65f2eb157ef8
+  author: joe
+  content: 'ADVISOR SIGNOFF 2026-12-09 13:28 MST (advisor aida-1b), REPLACING (a) of my 13:25 signoff after the dell1 measurement (32 of 43 overlay layer paths cross a symlink, all rootless podman''s storage/overlay/l/<ID> -> ../<layer>/diff): ''any symlink retains'' would make gc free nothing, so S1b-1 resolves symlinks under a proven root instead. SIGNED: resolve each layer path with openat2 RESOLVE_BENEATH (plus RESOLVE_NO_MAGICLINKS) from a same-uid parent directory outside the candidate tree. Any of these means RETAIN: a link that escapes that root, resolution that fails for any reason (including ENOSYS/EPERM from openat2), a different uid, or a resolved path inside the candidate. Tests: the podman short-link shape resolves and is judged correctly; an escaping link retains; a link into the candidate retains; a forced openat2 failure retains. S1b-2 re-runs the membership check right before each deletion, not only at scan time. Other conditions from 13:25 stand: one recorded dell1 run where the bind fixture actually ran, and clean independent reviews for both slices.'
+  created_at: 2026-12-09T20:22:13.879810449Z
+  modified_at: 2026-12-09T20:22:13.879810449Z
+  session_id: 01a25c18-dfc5-72c2-a68e-5258a3d6c8ae
   harness_version: 2.1.340 (Claude Code)
 history:
 - id: 01a1e0f7-4cc0-7ef1-9d9c-3ab4b2086612
