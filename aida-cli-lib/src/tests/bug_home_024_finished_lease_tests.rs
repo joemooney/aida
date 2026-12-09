@@ -661,6 +661,59 @@ fn session_reap_defers_slow_terminal_evidence() {
 
 // trace:BUG-2860 | ai:codex
 #[test]
+fn bug_2860_linear_600_leases() {
+    use std::path::PathBuf;
+
+    const LEASES: usize = 600;
+    let tmp = committed_repo();
+    let root = tmp.path();
+    let id = |i| format!("lease-{i:03}");
+    let other_host = format!("{}-other", crate::coordination::hostname());
+    for i in 0..LEASES {
+        let tree = match i % 8 {
+            3 | 5 => PathBuf::new(),
+            0 | 4 | 7 => root.join(format!("triple-{}", i / 8)),
+            2 | 6 => root.join(format!("pair-{}", i / 8)),
+            _ => root.join(format!("unique-{i}")),
+        };
+        if !tree.as_os_str().is_empty() {
+            std::fs::create_dir_all(&tree).unwrap();
+        }
+        // Foreign-host protected trees and ownerless branchless leases both
+        // produce skips without per-lease Git or forge lookups.
+        let mut lease = lease_at(&id(i), "PR-2860", &tree, "main", None);
+        lease.hostname = other_host.clone();
+        write_lease(root, &lease);
+    }
+
+    super::SIBLING_CANDIDATES.with(|count| count.set(0));
+    let result = super::reap_quiet_with(
+        root,
+        None,
+        || false,
+        |_| true,
+        |_, _, _| panic!("protected fixture lease reached teardown"),
+        |_| panic!("protected fixture lease reached the forge"),
+    );
+    assert!(result.reached_end);
+    assert_eq!((result.visited, result.reaped), (LEASES, 0));
+    let seen: Vec<_> = result.skipped.into_iter().map(|row| row.session).collect();
+    let expected: Vec<_> = (0..LEASES)
+        .step_by(8)
+        .flat_map(|base| [0, 4, 7, 1, 2, 6, 3, 5].map(|offset| id(base + offset)))
+        .collect();
+    assert_eq!(seen, expected);
+    let candidates = super::SIBLING_CANDIDATES.with(std::cell::Cell::get);
+    eprintln!("examined {candidates} sibling candidates for {LEASES} leases");
+    assert!(
+        (LEASES..=3 * LEASES).contains(&candidates),
+        "examined {candidates} sibling candidates for {LEASES} leases, expected {LEASES}–{}",
+        3 * LEASES,
+    );
+}
+
+// trace:BUG-2860 | ai:codex
+#[test]
 fn bug_2860_reloads_cursor_after_interruption() {
     use crate::shift::{load_reap_cursor, save_reap_cursor, state_path, REAP_CURSOR_FILE};
     use std::panic::{catch_unwind, panic_any, AssertUnwindSafe};
