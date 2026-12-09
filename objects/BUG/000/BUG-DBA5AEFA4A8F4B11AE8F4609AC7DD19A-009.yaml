@@ -34,8 +34,12 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T20:26:14.779276Z
-modified_at: 2026-12-09T15:05:44.306424773Z
+modified_at: 2026-12-09T15:07:10.935196038Z
 req_type: Bug
+tags:
+- deferred-comment:finding-hash:76d8f475
+- deferred-comment:finding-hash:998807fe
+- deferred-comment:finding-hash:b38e39ff
 comments:
 - id: 01a24d13-4556-72a1-ace0-e6d26c3941bc
   author: dirtlab
@@ -1231,6 +1235,42 @@ comments:
   modified_at: 2026-12-09T15:05:35.648401380Z
   session_id: 01a25b54-39c9-7f82-aba1-3522e026bb9c
   harness_version: 2.1.340 (Claude Code)
+- id: 01a25b58-1bcb-7691-a681-9eef49153dbe
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:b38e39ff
+
+    from-review:PR-5600
+    Reviewed sha: 86dfd64d9f21dc12ad215ec6c99d29cc58d91eb9
+
+    Use one fetched origin snapshot for claim recovery. The brief says a retry that finds its own lease ID and claim ID on origin 'goes on, keeps its rollback receipt'. At coordination.rs:1350 and :1365–1383, refresh fetches one tip and scans equivalent holder names in that snapshot, then ls-remote advertises a potentially newer commit without fetching it. When a peer publishes an unrelated commit between these calls and leaves the exact claim intact, ls-tree fails on the unknown local object and aborts the launch. If the new commit already exists locally, the code still pairs the older sole-holder scan with a single-path check at the newer tip. Read canonical and equivalent claims from the same fetched tip, with a bounded retry if the tip changes, and test a valid intervening origin commit. Pinned main 9f73634ac12e5fb6d41358697a81fef67e988617 did not recover an already accepted claim either, so the availability case is a missed slice claim.
+  created_at: 2026-12-09T15:07:10.667745457Z
+  modified_at: 2026-12-09T15:07:10.667745457Z
+  session_id: 01a25b54848d
+- id: 01a25b58-1c4f-7b60-a547-15a8a0032272
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:998807fe
+
+    from-review:PR-5600
+    Reviewed sha: 86dfd64d9f21dc12ad215ec6c99d29cc58d91eb9
+
+    Reconcile a reported rejection even when the retry loop cannot advance. The brief says that when origin actually has the exact lease and claim IDs, the launch 'goes on, keeps its rollback receipt'. At coordination.rs:1531–1537, the new recovery at :1368 is reachable only after a successful local rollback and another attempt. If the final push reached origin but reports rejection, the loop exhausts; if another lane writes a dirty object during the push, rollback at :1604–1609 can refuse first. Both leave the accepted origin claim without a returned receipt. Reconcile exact origin ownership in the rejected-push path independently of those exits, without resetting pending writes, and test both. Pinned main 9f73634ac12e5fb6d41358697a81fef67e988617 also failed these accepted-but-rejected cases.
+  created_at: 2026-12-09T15:07:10.799927666Z
+  modified_at: 2026-12-09T15:07:10.799927666Z
+  session_id: 01a25b54848d
+- id: 01a25b58-1cd7-7e10-a2fa-cfd25d1395b6
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:76d8f475
+
+    from-review:PR-5600
+    Reviewed sha: 86dfd64d9f21dc12ad215ec6c99d29cc58d91eb9
+
+    List the actual refused untracked file. The brief requires 'one line naming the files'. A malformed new canonical object under a new directory is found by validate_pending_store_objects with --untracked-files=all, but coordination.rs:1773–1778 uses ordinary porcelain status, which can collapse the new file to its parent directory. Validation errors that already include the full path may incidentally name it. A refusal before object validation, for example deferred-to-host or rebase-in-progress, reports only that directory. Use the existing per-file refusal_status_lines or carry the validated inventory into the warning. Pinned main 9f73634ac12e5fb6d41358697a81fef67e988617 had no pending-file warning contract.
+  created_at: 2026-12-09T15:07:10.935192475Z
+  modified_at: 2026-12-09T15:07:10.935192475Z
+  session_id: 01a25b54848d
 history:
 - id: 01a24d0e-7308-7972-b8a0-266673848376
   author: joe
