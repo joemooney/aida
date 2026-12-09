@@ -51,7 +51,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T07:13:26.687898690Z
-modified_at: 2026-12-09T23:26:45.505379037Z
+modified_at: 2026-12-09T23:27:31.789278033Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:07409908
@@ -774,6 +774,13 @@ comments:
   content: 'ADVISOR RULING 2026-12-09 16:33 MST (advisor): closing #5614 (A1 v3) with its branch kept. The round-1 review at b131fb75a7d found 7 regressions against main 21811bf5a9b, one of them an authority bypass: the pin''s early Allow skips the clone''s push_hubs allowlist. The others: late failure after the receipt, pending --reconcile publishing, re-resolving the store after the receipt, staging unrelated dirty files, followTags leaking tags, empty push_hubs breaking enroll, and no-op insteadOf refused. Three attempts at A1 have each built a NEW publication path, and each new path has lost a property main''s path already has. That is the lesson. One fix round on 7 regressions would not fit any sane cap. RE-SCOPE A1 v4, SHRINK (sketch and my signoff first, cap 250, Refs STORY-3586). (1) The inbox writer writes locally only, as in v1-v3. (2) process publishes by calling main''s existing store publication UNCHANGED: push_store_confirmed with its own remote selection, push_hubs authorization, lock, stage/commit semantics and tag behaviour. No pin, no new push helper, no literal URL. (3) check_inbox_urls runs as a PRE-MUTATION refusal, before the writer and before the receipt, and again before the publish call, with refusal only, never rerouting. The effective-route binding (pinning the exact network route, insteadOf/pushurl TOCTOU) is NOT claimed in A1. It moves to slice 1b''s shared guard for all store pushes, where it belongs, so AC3''s literal-URL clause stays open and A1 is Refs-only. (4) Recovery: pending --reconcile never publishes, and the original action and target are required to retry publication (the F2 rule, with the different-target test). Keep the receipt-first ordering and the empty push_hubs deny on publication only, not on enroll. Mutants: publish skipped; pre-mutation check removed; target check removed. node-communication-24 drafts the sketch; no code before signoff.'
   created_at: 2026-12-09T23:26:45.505379037Z
   modified_at: 2026-12-09T23:26:45.505379037Z
+  session_id: 01a25caa-08c6-7d82-a49c-072bd563546a
+  harness_version: 2.1.341 (Claude Code)
+- id: 01a25d22-329b-7800-ae34-620c08e062d8
+  author: joe
+  content: 'ADVISOR SIGNOFF 2026-12-09 16:38 MST (advisor) on the A1 v4 sketch (node-communication-24, 16:27): SIGNED. The question about add_all: YES, main''s staging is acceptable. Main''s own per-write writer path already calls push_store_confirmed, which runs add_all on every store write, so calling the same function from process adds no exposure that main does not have. The v3 finding was about a NEW staging step on the recovery path. State this in the PR body with the main call site named. Two additions. (a) The early return in push_store_confirmed keyed on intent_writer_store() must commit under main''s lock exactly as before and skip only the network push. Add a test that an ordinary caller with that marker unset still pushes, plus a mutant (the early return made unconditional) that the test catches. (b) A deferred or failed publication message must not claim success anywhere in the output; the exit code is non-zero, or a documented pending code. Cap 250, fresh branch from main, one commit, light gate, clean independent review. Any p1 at review closes it and A1 goes back to the product seat for re-planning; there will be no v5 from this seat.'
+  created_at: 2026-12-09T23:27:31.789278033Z
+  modified_at: 2026-12-09T23:27:31.789278033Z
   session_id: 01a25caa-08c6-7d82-a49c-072bd563546a
   harness_version: 2.1.341 (Claude Code)
 history:
