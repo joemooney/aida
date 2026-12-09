@@ -6,3 +6,9 @@ last_by:
   vendor: claude
 result: done
 note: Known time limit of the hygiene pass; PR 5485 changes it and waits for the operator's decision.
+due_since: 2026-12-09T04:07:17.830105010Z
+due_reason: on CronJobFailed:session-hygiene
+due_failure:
+  trip_id: session-hygiene@2026-12-09T03:57:05.692235933Z
+  job: session-hygiene
+  error: 'exit 124: timed out: session hygiene did not complete within 300s (killed)'

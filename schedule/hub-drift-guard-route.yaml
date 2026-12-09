@@ -6,3 +6,9 @@ last_by:
   vendor: claude
 result: done
 note: 'remote status: all in sync; mirror-sync had nothing to do'
+due_since: 2026-12-09T04:07:17.830105010Z
+due_reason: on CronJobFailed:hub-drift-guard
+due_failure:
+  trip_id: hub-drift-guard@2026-12-09T03:57:05.692235933Z
+  job: hub-drift-guard
+  error: 'exit 1: '
