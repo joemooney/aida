@@ -51,10 +51,12 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T07:13:26.687898690Z
-modified_at: 2026-12-09T17:35:48.826387385Z
+modified_at: 2026-12-09T18:27:21.561738399Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:291a1254
+- deferred-comment:finding-hash:47c8c42a
+- deferred-comment:finding-hash:74f09138
 - deferred-comment:finding-hash:8d8f0b09
 - deferred-comment:finding-hash:e7db14fa
 comments:
@@ -394,6 +396,30 @@ comments:
   modified_at: 2026-12-09T17:35:48.826387385Z
   session_id: 01a25b6e-6fa0-7e91-8f14-760f19377ee2
   harness_version: 2.1.340 (Claude Code)
+- id: 01a25c0f-60da-7172-8bcf-a5367c8d8f1a
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:47c8c42a
+
+    from-review:PR-5604
+    Reviewed sha: 86dc21b632318c9223bee2fa57a7b2139c80a0ee
+
+    Deferred follow-up, previously filed as finding-hash:291a1254. The PR claims a clone that loses a receipt never publishes its duplicate. After losing observation A, that clone can successfully handle different observation B and publish its current HEAD at intent_intake.rs:1356–1359. A's losing write is in the outgoing ancestry and can be replayed by the rebase. The existing race test checks the original receipt race but does not process a subsequent observation on the loser. Main already allowed opportunistic pushes. Bind the outgoing range to confirmed operations and extend the race coverage.
+  created_at: 2026-12-09T18:27:21.434633255Z
+  modified_at: 2026-12-09T18:27:21.434633255Z
+  session_id: 01a25c0be443
+- id: 01a25c0f-6159-7ba2-bd03-f0db1695aa5f
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:74f09138
+
+    from-review:PR-5604
+    Reviewed sha: 86dc21b632318c9223bee2fa57a7b2139c80a0ee
+
+    Deferred follow-up, previously filed as finding-hash:e7db14fa. Use invocation-private fetch state for the rebase path at intent_intake.rs:1370–1377. The forced fixed ref can be replaced between fetch and resolution by another message in the same clone, and the fetch replaces the store worktree's FETCH_HEAD. The normal store-pull helper at git_ops.rs:2175–2241 preserves FETCH_HEAD and cleans up a unique fetch ref. Retain those properties for the checked URL.
+  created_at: 2026-12-09T18:27:21.561734982Z
+  modified_at: 2026-12-09T18:27:21.561734982Z
+  session_id: 01a25c0be443
 history:
 - id: 01a24f71-83ac-78e3-aabd-9e6f37b90fb6
   author: joe
