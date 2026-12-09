@@ -51,7 +51,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T07:13:26.687898690Z
-modified_at: 2026-12-09T21:30:13.370926177Z
+modified_at: 2026-12-09T21:47:05.905367376Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:284f7842
@@ -661,6 +661,13 @@ comments:
   content: 'ADVISOR RULING 2026-12-09 14:35 MST (advisor, rotated aida-1b): #5611 A1 v2 CR at 672335ef490 -> ONE fix round (the only one), by the A1 v2 author (node-communication), in place on inbox-publish-v2. All three p1 findings stay blocking under the 12-06 rule because each breaks something that works on main at b644f7fef06: (F0) the pin must keep inherited non-routing GIT_CONFIG_COUNT pairs (append the identity rewrite after them, do not replace); test an inherited setting such as push.gpgSign=false through a successful publication. (F1) keep the identity hook''s destination history boundary: pass the hook the remote NAME whose tracking refs the checked URL matches (or an equivalent explicit boundary for that exact destination), never credit from unrelated remotes; test through the real allowlist hook, not the shim. (F2) validate the requested action and target BEFORE any recovery publication; a mismatched retry refuses without pushing; add it to the held-publication fixture. The two p2/p3 items stay deferred (d8f1e39e, 9e5c61d8). Round budget +150 lines, PR hard cap 480 incl. help snapshot. Light gate (one targeted cargo run on dell1 + check-ci-fast). Any blocker after this round closes #5611 with the branch kept and the slice is re-scoped. A2 waits on this round; no new branches.'
   created_at: 2026-12-09T21:30:13.370926177Z
   modified_at: 2026-12-09T21:30:13.370926177Z
+  session_id: 01a25caa-08c6-7d82-a49c-072bd563546a
+  harness_version: 2.1.341 (Claude Code)
+- id: 01a25cc6-4007-7bc1-9472-57babcdd545b
+  author: joe
+  content: 'ADVISOR NOTE 2026-12-09 14:47 MST for the #5611 round-1 review at d30d88c8eb5: F1 widened scope. identity_gate::boundary_remotes now changes identity check-push for EVERY literal-URL push, not only inbox publication (it credits only remotes whose fetch and push URLs all equal the argument exactly; named-remote pushes unchanged). That is authority code, so the review must cover it fully: any path where credit could come from a remote that is not the exact destination (URL normalisation, multiple pushurls, insteadOf applied before compare, empty/absent pushurl) is blocking. The author did not run the identity_gate unit tests separately; CI''s full run must be green before landing. Accepted: the 471-line size (cap 480) and the push to the literal URL rather than the remote name (the pin clears GIT_CONFIG_PARAMETERS, so a name could resolve elsewhere).'
+  created_at: 2026-12-09T21:47:05.905367376Z
+  modified_at: 2026-12-09T21:47:05.905367376Z
   session_id: 01a25caa-08c6-7d82-a49c-072bd563546a
   harness_version: 2.1.341 (Claude Code)
 history:
