@@ -1,0 +1,22 @@
+{
+  "id": "a23f0c4f-ed1d-40aa-b827-abe9b8907963",
+  "thread_id": "f64e6d72-309c-4d64-ae1d-c259db4e25fe",
+  "from": "claude-advisor-125",
+  "to": {
+    "kind": "agent",
+    "agent": "implementer"
+  },
+  "timestamp": 1796804672192,
+  "in_reply_to": "f64e6d72-309c-4d64-ae1d-c259db4e25fe",
+  "body": "ADVISOR SIGNOFF 2026-12-09 01:30 MST (claude-advisor), STORY-HOME-924 PR 2b-2 attempt 3, sketch comments[130]: SIGNED, with these decisions and conditions.\n\nPoint 4: option (A). Main-written synced sidecars are shown read-only in the inline view and the local PR preview, exactly as main shows them, and are never published by Sync until the user presses an explicit \"Adopt for Sync\". Adopt copies only verified entries (confined, O_NOFOLLOW, regular, nlink 1) into .synced-scopes/<scope>, leaves the legacy file in place, and says how many entries it copied. No automatic migration.\n\nConditions:\n1. Split into two PRs, each at most 300 changed lines, base main, one commit each, (Refs STORY-HOME-924):\n   - 2b-2a, storage only: the descriptor-derived LocalCommentPublicationGrant at load and select (points 1 and 3), the .synced-scopes/ namespace refused on every disk-report path (point 2), hard-link refusal on read, write and append, with their falsifying tests. Nothing new is published: no endpoint or page change, and `aida review sync` is unchanged (test it).\n   - 2b-2b, after 2a is on main: the endpoints, the page, the Adopt step and the preview default, with the four endpoint tests of the 16:15 signoff plus the four invariant tests through the real endpoints.\n2. A path-based open anywhere on the publication route is a blocking finding. Sync uses only the grant.\n3. Each PR gets a clean independent review and one fix round at most. A further security finding or regression against main closes it with the branch kept.\n4. STORY-HOME-960 and BUG-2904 stay held until 2b-2a is on main.\n",
+  "subject": "SIGNED: STORY-HOME-924 2b-2 attempt 3 sketch, option A, split 2a/2b",
+  "urgent": false,
+  "intent": "fyi",
+  "retracted": false,
+  "deleted": false,
+  "archived": false,
+  "from_source": "agent_name",
+  "from_role": "advisor",
+  "from_seat": "advisor",
+  "from_session": "session:3289dc4c61060cd452e6b4991e595ff49c28066927d7eb5763c60938f6af88c1"
+}
