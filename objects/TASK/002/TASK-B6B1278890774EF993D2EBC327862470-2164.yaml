@@ -18,7 +18,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-08T22:25:50.366855860Z
-modified_at: 2026-12-09T07:41:51.718338389Z
+modified_at: 2026-12-09T08:12:53.622974757Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:0a0b22f0
@@ -314,6 +314,24 @@ comments:
   modified_at: 2026-12-09T07:09:02.302856571Z
   session_id: 01a25980-eb74-7a63-9dc9-bc461676cc89
   harness_version: 2.1.340 (Claude Code)
+- id: 01a259dc-d245-7a21-87da-f7bb20ba69ea
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: b3102ca076fdf6fe82c4c4271451acc0b1f43e51. The native seat's HEAD matched `origin/integration`. I reviewed the `origin/main...HEAD` integration context and the complete pending diff. Both pending paths are tracked.
+
+    - AC1: [evidence: behavioral-test] The guard in `aida-cli-lib/src/land_run.rs:1334` uses the resolved main checkout before admission, the run lock, and policy refresh. `aida-cli-lib/src/tests/story_2768_land_run_tests.rs:44` verifies that the linked checkout passes the invoking-checkout check and that the handler refuses in live and dry-run modes. It checks for no admission directory, no run-lock file and no Git fetch in the trace.
+    - AC2: [evidence: behavioral-test] The follow-up reuses the existing repository comparison, including canonical paths and Git read failures. The inherited `gate/tests/bug_2841_other_repository_tests.rs:24` and `:59` regressions cover unreadable paths and canonical aliases. In the follow-up, the selector is valid in both directories, and the refusal identifies the main checkout when the repositories differ.
+    - AC3: [evidence: behavioral-test] Both new cases use Git to create real repositories and a linked worktree. The control at `aida-cli-lib/src/tests/story_2768_land_run_tests.rs:76` reaches the existing delegation refusal after admission when the isolated process has no selector or seat grant.
+
+    The guard consumes the same root as admission and the landing-policy refresh and preserves the existing Git diagnostic. It adds no parsing or normalization. Selector multiplicity and symlink handling still use the existing repository comparison. The change can only refuse. Callers that pass it still need all existing admission, delegation, and merge checks. The new refusal test exercises both flag paths, and no existing test was weakened. The invoking-checkout startup check can still reject selectors that are valid only in the main checkout. Other guarded commands with checkout changes are listed in the publication body.
+
+    Both focused tests passed with the guard. Removing it in a frozen snapshot made the refusal test fail at line 63 with the missing-parent-grant diagnostic (exit 101), showing that the handler proceeded to delegation. I restored the file byte for byte. The CLI guard suite passed 80 tests, the Rust CI guard suite passed 56, and the fast gate passed 48 checks. Formatting, the 381-test ratchet inventory and seven structural guard tests passed. The first compile caught an incorrect test import, which I corrected before these runs. The lane runner reported a stale target seed after the CLI guards and focused runs, and each run printed its executed-test result.
+  created_at: 2026-12-09T08:12:53.622974757Z
+  modified_at: 2026-12-09T08:12:53.622974757Z
+  session_id: 01a259c0273a
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a257c4-6ec5-7b90-8a96-22e598ea5e80
   author: joe

@@ -13,12 +13,12 @@ description: |
   3. The review admission hub reports an unreadable config as an error, not as "no hub".
 
   The signed brief brief-BUG-2841-s5b.md (sha256 a8dfcc1f55d1, limit 480 changed lines) has the details. The rulings on BUG-2841 apply to this task too.
-status: InProgress
+status: NeedsAttention
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-08T22:27:19.975092063Z
-modified_at: 2026-12-09T08:12:28.021328750Z
+modified_at: 2026-12-09T08:13:58.759976302Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:4dd86f05
@@ -236,6 +236,15 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a259dd-d0b6-7eb1-925c-d611f7eaf7d9
+  author: dirtlab
+  timestamp: 2026-12-09T08:13:58.838632544Z
+  session_id: 01a259dc2e91
+  harness_version: codex-cli 0.167.0
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: NeedsAttention
 filed_at:
   code_sha: 2c4205bf953e5a425fbd14e440882120bdae7df2
   branch: integration
@@ -245,3 +254,9 @@ filed_at:
   vendor: claude
   session: 01a257b9-c83e-70c0-b4e3-aca4d9cb5947
   harness_version: 2.1.340 (Claude Code)
+attention_reason:
+  category: design-fork
+  detail: The signed S5b brief requires stopping if a caller gains permission when the trusted config cannot be read. PR 5562 and S5a are present, but project_checks.rs:16-33 converts a failed trusted read into empty validation commands. lane_fast_gate.rs:605-615 then turns a configured [validation].fast_check into skipped(unconfigured), and lines 821-825 and 1133-1141 let native publication proceed at the same head. A configured command that fails after its repair round blocks publication. A checkout that needs environment-supplied safe.directory can lose the entire config under S5b. The audit also found bypass_confirm.rs:32-44 treats an unresolved trusted SHA as absent, so a user setting confirm_bypass=false can lose a trusted project requirement to confirm. Changing these callers is outside the signed file scope.
+  lean: Before S5b, distinguish proven absence from unreadable trusted policy in the fast gate and confirmation paths. Block native publication when the required fast-check policy is unknown and preserve confirmation when a trusted SHA cannot be resolved. Check that the native gate error recovery path also preserves the publication refusal.
+  raised_by: implementer
+  raised_at: 2026-12-09T08:13:58.759976302Z
