@@ -3,12 +3,12 @@ spec_id: TASK-dba5aefa4a8f4b11ae8f4609ac7dd19a-008
 agreed_id: TASK-4308
 title: Missing-nextest fixture emits a GitHub error annotation on success
 description: The passing test_missing_nextest_falls_back_locally_and_fails_in_ci in tests/test_ci_test_shards.py emits the simulated missing-nextest error workflow command to stderr. Observed in python3 -m unittest -v tests/test_ci_test_shards.py. The full CI gate runs this module and may display a misleading annotation. Capture and assert the fixture diagnostic while preserving the script output for a real CI failure.
-status: InProgress
+status: Done
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T14:04:10.215316065Z
-modified_at: 2026-12-09T03:08:50.598716815Z
+modified_at: 2026-12-09T03:17:17.309702663Z
 req_type: Task
 tags:
 - from-advisor:BUG-2859
@@ -39,6 +39,12 @@ comments:
   modified_at: 2026-12-09T03:08:50.598716815Z
   session_id: 01a258be02b2
   harness_version: codex-cli 0.167.0
+- id: 01a258ce-2f7d-7082-9ec2-a437e70b9cd3
+  author: aida-publication-done
+  content: Implementer push cba7ab6a953b declared this spec complete for its scope; Done until it lands.
+  created_at: 2026-12-09T03:17:17.309702034Z
+  modified_at: 2026-12-09T03:17:17.309702034Z
+  session_id: 01a258be02b2
 history:
 - id: 01a24bb5-f919-7123-88da-e903eec22367
   author: joe
@@ -60,6 +66,14 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a258ce-2f7d-7082-9ec2-a421b53db768
+  author: aida-publication-done
+  timestamp: 2026-12-09T03:17:17.309699411Z
+  session_id: 01a258be02b2
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Done
 filed_at:
   aida_version: 0.17.0
   aida_build_sha: 377410625f
