@@ -29,11 +29,13 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-09T01:58:58.660861318Z
-modified_at: 2026-12-09T04:43:35.983090380Z
+modified_at: 2026-12-09T04:49:35.832564761Z
 req_type: Bug
 tags:
 - codex
 - contained
+- deferred-comment:finding-hash:41a20084
+- deferred-comment:finding-hash:c369409e
 - docs
 comments:
 - id: 01a2588e-fd4d-7bc0-891a-41a3baf36348
@@ -97,6 +99,30 @@ comments:
   created_at: 2026-12-09T04:43:35.983084051Z
   modified_at: 2026-12-09T04:43:35.983084051Z
   session_id: 01a258d56387
+- id: 01a25922-b1de-7191-bbfa-e9cc70652307
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:c369409e
+
+    from-review:PR-5557
+    Reviewed sha: 59d95b38654dfcb51e85224fc5140f14f5a6f147
+
+    AC5, “If the allocation is refused all the same, the message names what the user can do.” At doc_cmd.rs:121–127, the new host-retry guidance depends on whether Git commit is deferred. In an authoritative bound linked store where the common Git directory containing aida-work-dispenser.lock is read-only and the linked worktree's Git directory and common objects directory are writable, the allocator cannot open its lock. The deferral probe at git_ops.rs:2651–2659 returns false, so the document add returns the bare allocation error and gives no recovery action. Attach guidance to the allocator refusal and cover the distinct Git-directory and counter-directory permissions. Pinned main 80db873f2a2938c84f4f5ab508f9c067b986f482 also gave no host-retry guidance for this input, so this is a gap in the new claim.
+  created_at: 2026-12-09T04:49:35.710381752Z
+  modified_at: 2026-12-09T04:49:35.710381752Z
+  session_id: 01a2591f2bfe
+- id: 01a25922-b258-79c0-a3bd-963f3116618a
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:41a20084
+
+    from-review:PR-5557
+    Reviewed sha: 59d95b38654dfcb51e85224fc5140f14f5a6f147
+
+    AC6, “Tests use the contained fixture of BUG-2370, with the counter folder read-only.” The implementer self-review claims that fixture, but bug_2910_doc_add_tests.rs:27–35 and :109–113 create a standalone Git repository and chmod its single .git directory. The BUG-2370 CLI fixture at bug_053_contained_add_tests.rs:32–54 and :78–110 uses a linked .aida-store and denies writes to the main common Git directory, its objects and refs, and the linked worktree's separate Git directory. The committed doc test leaves that layout uncovered. Reuse the BUG-2370 fixture or exercise the same linked layout for doc add, immediate show, and the host sweep. Pinned main had the BUG-2370 fixture for spec add and no equivalent doc regression.
+  created_at: 2026-12-09T04:49:35.832561641Z
+  modified_at: 2026-12-09T04:49:35.832561641Z
+  session_id: 01a2591f2bfe
 history:
 - id: 01a2588f-1324-7e01-9b4d-b9a2adf2124b
   author: joe
