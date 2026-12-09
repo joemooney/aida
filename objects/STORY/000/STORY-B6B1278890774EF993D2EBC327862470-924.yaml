@@ -23,7 +23,7 @@ priority: High
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-07T06:04:57.479698256Z
-modified_at: 2026-12-09T13:35:55.299676253Z
+modified_at: 2026-12-09T14:18:58.297995279Z
 req_type: Story
 tags:
 - area:review-workbench
@@ -88,6 +88,7 @@ tags:
 - deferred-comment:finding-hash:b5165cb0
 - deferred-comment:finding-hash:b6eecf6a
 - deferred-comment:finding-hash:bbc95432
+- deferred-comment:finding-hash:bfa8738e
 - deferred-comment:finding-hash:c0a542f5
 - deferred-comment:finding-hash:c28f3b0b
 - deferred-comment:finding-hash:c3a14675
@@ -1973,6 +1974,18 @@ comments:
   modified_at: 2026-12-09T13:35:55.152279559Z
   session_id: 01a25acc-b582-7f53-ab76-1d66eecafab6
   harness_version: 2.1.340 (Claude Code)
+- id: 01a25b2b-f979-74c1-af3d-9bfaf42f3068
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:bfa8738e
+
+    from-review:PR-5592
+    Reviewed sha: 3394e1f1f3ff5c5b421d31b4c7a7a6561df87649
+
+    Deferred follow-up. The oversized SARIF fixture at review_ui.rs:8550–8576 exercises only an initially oversized input. It cannot catch removal of the take or post-read limit at review_line_comments.rs:55–64, because the fixture exits at the metadata check. Add a fixture whose reported length is within the cap but whose contents exceed it, and assert bounded refusal.
+  created_at: 2026-12-09T14:18:58.297991322Z
+  modified_at: 2026-12-09T14:18:58.297991322Z
+  session_id: 01a25b299826
 history:
 - id: 01a25048-1017-7182-a4a6-48e7c6eb0216
   author: joe
