@@ -474,8 +474,6 @@ fn bug_1633_pull_followup_filed_only_remotely_is_not_refiled() {
 
 // ----- Item 3: --code-only defers followup filing -----
 
-/// `aida pull --code-only` against a store with a remote flips the spec but
-/// defers its plan followups; the next full pull files them.
 // trace:BUG-2902 | ai:codex
 #[test]
 fn bug_2902_one_full_pull_repairs_retained_claim_and_refs_status() {
@@ -505,7 +503,8 @@ fn bug_2902_one_full_pull_repairs_retained_claim_and_refs_status() {
     let storage = Storage::new(&store_path);
     let status = || storage.load().unwrap().requirements[0].status.clone();
     land_remote_commits(root, &code_bare, &format!("Refs {id}"), 0);
-    assert!(coordination::release_stale_foreign_claim(&store_path, &claim).unwrap());
+    let outcome = coordination::release_stale_foreign_claim(&store_path, &claim).unwrap();
+    assert_eq!(outcome, coordination::StaleClaim::Released);
     assert!(path.exists());
     crate::lane_recovery::reconcile_reference(&proj, id, &git(&code_bare, &["rev-parse", "HEAD"]))
         .unwrap();
@@ -515,6 +514,8 @@ fn bug_2902_one_full_pull_repairs_retained_claim_and_refs_status() {
     assert!(!path.exists());
 }
 
+/// `aida pull --code-only` against a store with a remote flips the spec but
+/// defers its plan followups; the next full pull files them.
 #[test]
 fn bug_1633_pull_code_only_defers_followup_extraction_to_next_full_pull() {
     let tmp = tempfile::tempdir().unwrap();
