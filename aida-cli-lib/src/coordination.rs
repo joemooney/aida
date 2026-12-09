@@ -1860,6 +1860,21 @@ fn remove_local_only_claim(
     rel: &str,
     expected: &Claim,
 ) -> Result<StaleClaim> {
+    remove_local_only_claim_with(store_root, path, rel, expected, |msg| {
+        aida_core::git_ops::commit_paths(store_root, msg, &[rel])
+    })
+}
+
+/// [`remove_local_only_claim`] with the commit step injected, so a test can
+/// install a successor claim while the commit fails.
+// trace:BUG-2902 | ai:claude
+fn remove_local_only_claim_with(
+    store_root: &Path,
+    path: &Path,
+    rel: &str,
+    expected: &Claim,
+    commit: impl FnOnce(&str) -> Result<()>,
+) -> Result<StaleClaim> {
     aida_core::db::with_store_write_lock(store_root, || {
         if read_claim(path).as_ref() != Some(expected) || claim_has_pending_change(store_root, rel)?
         {
@@ -1876,14 +1891,34 @@ fn remove_local_only_claim(
             "chore(coordination): remove unpublished stale lease {} (BUG-2902)",
             expected.scope
         );
-        if let Err(error) = aida_core::git_ops::commit_paths(store_root, &msg, &[rel]) {
-            std::fs::write(path, bytes)
-                .and_then(|()| std::fs::set_permissions(path, mode))
-                .context("cannot put the claim file back")?;
+        if let Err(error) = commit(&msg) {
+            put_claim_back(path, &bytes, mode)?;
             return Err(error.context("the claim was not removed"));
         }
         Ok(StaleClaim::RemovedHere)
     })
+}
+
+/// Recreate the removed claim file only if nothing took its place: a claim
+/// written there while the commit ran is a successor and is never overwritten.
+// trace:BUG-2902 | ai:claude
+fn put_claim_back(path: &Path, bytes: &[u8], mode: std::fs::Permissions) -> Result<()> {
+    use std::io::Write;
+    let mut file = match std::fs::OpenOptions::new()
+        .write(true)
+        .create_new(true)
+        .open(path)
+    {
+        Ok(file) => file,
+        Err(error) if error.kind() == std::io::ErrorKind::AlreadyExists => anyhow::bail!(
+            "a new claim was written at {} meanwhile; it was kept and the old one was not put back",
+            path.display()
+        ),
+        Err(error) => return Err(error).context("cannot put the claim file back"),
+    };
+    file.write_all(bytes)
+        .and_then(|()| file.set_permissions(mode))
+        .context("cannot put the claim file back")
 }
 
 /// True when the index or the worktree holds a change of `rel` that HEAD does
@@ -3040,6 +3075,31 @@ mod tests {
             bug_2902_claim_state(dir.path(), &store, &path, &rel),
             before
         );
+    }
+
+    /// A claim another writer installs while the removal's commit fails is a
+    /// successor: the rollback keeps it and does not write the old claim over it.
+    // trace:BUG-2902 | ai:claude
+    #[test]
+    fn bug_2902_local_removal_rollback_keeps_a_successor_claim() {
+        let (_dir, store, holder) = bug_2902_fixture();
+        let (review, path, rel) = bug_2902_unpublished_review(&store, &holder);
+        let head = bug_2902_git(&store, &["rev-parse", "HEAD"]);
+        let mut successor = review.clone();
+        successor.host = "successor-host".into();
+        successor.heartbeat_at = "2001-01-01T00:00:00Z".into();
+        let error = remove_local_only_claim_with(&store, &path, &rel, &review, |_msg| {
+            assert!(!path.exists(), "the claim is removed before the commit");
+            std::fs::write(&path, toml::to_string(&successor).unwrap()).unwrap();
+            anyhow::bail!("commit failed")
+        })
+        .unwrap_err();
+        assert!(
+            format!("{error:#}").contains("a new claim was written"),
+            "{error:#}"
+        );
+        assert_eq!(read_claim(&path), Some(successor));
+        assert_eq!(bug_2902_git(&store, &["rev-parse", "HEAD"]), head);
     }
 
     // trace:BUG-2902 | ai:claude
