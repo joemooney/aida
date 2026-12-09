@@ -1,5 +1,6 @@
 id: 01a258b0-6d62-71d2-9500-1a7c072992b4
 spec_id: STORY-b6b1278890774ef993d2ebc327862470-986
+agreed_id: STORY-3804
 title: 'Review PR-5546: [AI:claude] chore(integration): stale claims are removed only with proof that the holder is gone [promotion 131] (Refs BUG-2902)'
 description: |
   Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a1d5e4`) for branch `promote/integration-131`.
@@ -36,6 +37,12 @@ history:
   author: joe
   timestamp: 2026-12-09T02:45:42.635785342Z
   session_id: 01a258a7-1313-7b80-839f-ebe98d21d174
+  harness_version: 2.1.340 (Claude Code)
+  changes: []
+- id: 01a258b6-8b2f-79f0-b33f-a08c10d1f723
+  author: joe
+  timestamp: 2026-12-09T02:51:27.919622442Z
+  session_id: 01a25894-3088-7620-b99d-10acd3f11547
   harness_version: 2.1.340 (Claude Code)
   changes: []
 filed_at:
