@@ -34,7 +34,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T20:26:14.779276Z
-modified_at: 2026-12-09T13:44:20.959533750Z
+modified_at: 2026-12-09T14:49:44.431925531Z
 req_type: Bug
 comments:
 - id: 01a24d13-4556-72a1-ace0-e6d26c3941bc
@@ -1185,6 +1185,26 @@ comments:
   modified_at: 2026-12-09T13:37:25.886779857Z
   session_id: 01a25a8f-2f45-7c83-a319-006eca95890a
   harness_version: 2.1.340 (Claude Code)
+- id: 01a25b48-2556-7f80-9f82-491d144fab5b
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+
+    Reviewed HEAD: 07fb49ea987588701102156f230ac0aaaaf0024c; also reviewed the native pending diff against HEAD and checked for untracked additions. The pending diff has 200 changed lines.
+
+    - AC1: [evidence: behavioral-test] The retry at aida-cli-lib/src/coordination.rs:1366 checks the sole canonical claim, both generated IDs and the origin blob. The test at line 4917 checks the exact receipt and notice, and refuses the different-ID and missing-lease controls.
+    - AC2: [evidence: behavioral-test] Release at aida-cli-lib/src/coordination.rs:1745 uses the shared pending-write validation while holding the store writer lock. The test at line 4952 checks lock contention during the commit and reads the pending object bytes from origin after release.
+    - AC3: [evidence: behavioral-test] The test at aida-cli-lib/src/coordination.rs:4981 compares both the local snapshot and origin tip after refusal and checks that the warning names the pending object.
+
+    Probes covered consistent lease and claim comparisons, Git/TOML parsing and missing lease IDs, zero/one/multiple discovered holders, exact rollback identity, and preservation of pending bytes and the release check for a successor. The advisor roster check for release is read-only. The valid-write fixture now commits the canonical uppercase object filename before simulating a pending edit. The Git subprocess fixture uses the repository's test runner resolver.
+
+    Recovery uses the existing CAS retry budget and requires readable origin evidence. Later BUG-2868 slices and independent PR review remain open.
+
+    Validation passed on the restored code with 133 targeted tests, 56 CI guard tests, 80 gate-path and command-registry tests, and the formatting, ratchet-set and CI structural checks. Reverting each coordination fix on its own produced the expected regression failures. The FAST gate output belongs in the native publication body.
+  created_at: 2026-12-09T14:49:44.431925531Z
+  modified_at: 2026-12-09T14:49:44.431925531Z
+  session_id: 01a25b0bfab2
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a24d0e-7308-7972-b8a0-266673848376
   author: joe
