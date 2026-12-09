@@ -1,0 +1,36 @@
+id: 01a25c63-4ee2-7a20-be35-f91aec5294dd
+spec_id: STORY-b6b1278890774ef993d2ebc327862470-1012
+title: 'Review PR-5607: [AI:claude] chore(integration): prove overlay layer membership by device and inode, not wired in yet [promotion 140] (Refs TASK-3793)'
+description: |
+  Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a1d5e4`) for branch `promote/integration-140`.
+
+  - PR: <https://github.com/joemooney/aida/pull/5607>
+  - Branch: `promote/integration-140` → `main`
+
+  ## Slice of (Refs only — not completed by this PR)
+
+  Commit subjects carry `(Refs SPEC-ID)`: this PR is one slice of a spec that a later PR completes. Review this slice against that spec's acceptance criteria.
+
+  - TASK-3793
+
+  ## Acceptance
+
+  - Generate a structured review prompt with `aida review prompt --pr 5607` and verify each spec's acceptance criteria.
+  - Approve and merge, or request changes by spec id.
+  - Mark this story `completed` once the PR is merged.
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-09T19:59:01.858850129Z
+modified_at: 2026-12-09T19:59:01.858850129Z
+req_type: Story
+filed_at:
+  code_sha: 6bb42c26694ba1c2b9dc9949d08b6a54c62f3e22
+  branch: integration
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: b62a66369a8
+  vendor: claude
+  session: 01a25bd5-7934-7222-aa8b-97732ba640f0
+  harness_version: 2.1.340 (Claude Code)
