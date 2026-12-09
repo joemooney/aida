@@ -5,4 +5,16 @@ last_by:
   session: 01a258fe-73df-7273-abb4-f4d5fd8cc6fc
   vendor: claude
 result: done
-note: '23:03 advisor-125: all stalls owned. Landed since 22:20: #5488, #5557, #5552 (promotion 132). Waiting for full CI: #5551 (rerun on current main after close/reopen), #5558. Reviews: #5555 running. Rulings: #5554 minor (Refs, hold clears after fast CI), #5560 one fix round (Antigravity), #5540 hand-publish only if dell1 test runs pass, TASK-4369 prerequisite slice signed.'
+note: |
+  This run did not read every open change.
+
+  rule on the hold on #5540, then land it (#5540 is approved at c97f4111 but held, and has not landed for 22 min: rework hold: CHANGES REQUESTED for PR-5540 at 3add02be5dd2 (covered specs are missing; human clear required))
+due_since: 2026-12-09T07:03:39.915648306Z
+due_reason: on CronJobFired:throughput-guard-route-advisor
+due_failure:
+  trip_id: throughput-guard-route-advisor@2026-12-09T07:03:39Z
+  job: throughput-guard
+  error: |
+    This run did not read every open change.
+
+    rule on the hold on #5540, then land it (#5540 is approved at c97f4111 but held, and has not landed for 22 min: rework hold: CHANGES REQUESTED for PR-5540 at 3add02be5dd2 (covered specs are missing; human clear required))
