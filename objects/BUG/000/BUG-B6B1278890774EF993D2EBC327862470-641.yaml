@@ -3,17 +3,27 @@ spec_id: BUG-b6b1278890774ef993d2ebc327862470-641
 agreed_id: BUG-2912
 title: A harness-worktree lease keeps the branch its worktree had at registration, so a reviewer is refused for a PR branch nobody is on
 description: '2026-12-09 12:35: the harness registered lease a189c7bd6e1bc4f61-6c66dfb6efad790c for node-communication''s subagent while its worktree pointed at inbox-child-local-write (the #5604 PR branch). The worktree then moved to another branch, but the lease''s branch field stayed. Its holder pid is the live seat process, so every reviewer for #5604 refuses (''review is blocked by LIVE or unprovably-dead lease ... on inbox-child-local-write''), including review-watch''s. Result: no review for about 15 minutes on a final-round PR. Acceptance: (1) the review-start branch conflict check uses the worktree''s actual HEAD branch (git symbolic-ref) when the worktree exists, not only the lease''s recorded branch; (2) or the harness lease refreshes its branch on checkout. Test: a lease registered on branch X whose worktree is now on Y does not block a reviewer for X; a worktree really on X still blocks.'
-status: Draft
+status: Approved
 priority: High
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-09T19:48:13.791502866Z
-modified_at: 2026-12-09T19:48:13.791502866Z
+modified_at: 2026-12-09T19:48:32.532433220Z
 req_type: Bug
 tags:
 - lease
 - review
 - track:integration
+history:
+- id: 01a25c59-b494-7292-921b-c31d6574ef55
+  author: joe
+  timestamp: 2026-12-09T19:48:32.532425984Z
+  session_id: 01a25c18-dfc5-72c2-a68e-5258a3d6c8ae
+  harness_version: 2.1.340 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: Draft
+    new_value: Approved
 filed_at:
   code_sha: b62a66369a882ea54e34d7ef782cbd26f0531a94
   branch: main
