@@ -1,0 +1,43 @@
+id: 01a2587b-4207-7a93-8796-0dd2ed71ebe3
+spec_id: BUG-b6b1278890774ef993d2ebc327862470-637
+agreed_id: BUG-2908
+title: aida agent new agy ends with an error; ask to start without containment instead, and the suggested --uncontained command fails with default flags
+description: |
+  ## What happened
+  Operator, 2026-12-08 18:45 MST: `aida agent new agy` asks for the role and then ends with an error: Antigravity has no AIDA containment yet, and `[agents] contained = true`. "I would like this to work without an error."
+
+  The command suggested by the error, `aida agent new antigravity --uncontained`, also fails on that machine. `launch_defaults.rs` refuses `--uncontained` if the vendor has any default flags, and `~/.aida/agents.toml` has `[agents.antigravity] default_flags = ["--dangerously-skip-permissions"]`. Only `--uncontained --no-default-flags` gets past that check (read in the code, not run).
+
+  ## Change
+  At an operator terminal, ask instead of failing: Antigravity can't run inside AIDA's containment yet; start this one session without it? A yes does exactly what `--uncontained` does today.
+
+  ## Acceptance
+  1. `aida agent new agy` at an operator terminal, with containment on, asks this question in one or two plain sentences. Yes starts a registered session with posture `none`, the audit event and the warning of TASK-4292. No, Enter or Ctrl-C ends without an error message and starts nothing.
+  2. The question comes before the role picker, so that nobody chooses a role for a launch that can't happen.
+  3. Configured default flags no longer block the launch. The question says which of them are left out or used. Whether `--dangerously-skip-permissions` may be used without containment is a decision for the sketch; the safe default is to leave it out.
+  4. Every command that a refusal suggests works as printed with the user's configuration.
+  5. Unchanged: no terminal, headless launches, lanes, a contained parent and `AIDA_CONTAINED` still refuse. The yes counts for one launch, is never saved and is not inherited (TASK-4292, AC3).
+  6. Tests run the real `aida agent new` with a fake agy program, with and without default flags.
+
+  ## Limits
+  This touches the containment boundary: sketch and advisor signoff first, then a clean independent review. It does not replace contained Antigravity (TASK-3048), which makes the question unnecessary.
+status: Draft
+priority: High
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-09T01:46:42.567259576Z
+modified_at: 2026-12-09T01:46:42.567259576Z
+req_type: Bug
+tags:
+- agent-new
+- antigravity
+- ux
+filed_at:
+  code_sha: c802f5c64aae9f329bfc0e093c28fb129d10b421
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: 2a36c25408a
+  vendor: claude
+  session: 01a25868-4629-7cc1-9be7-acfcdaf98c00
+  harness_version: 2.1.340 (Claude Code)
