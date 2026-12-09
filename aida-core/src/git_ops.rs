@@ -1478,6 +1478,16 @@ pub fn init(path: &Path) -> Result<()> {
 /// Returns those members (empty when nothing was restored).
 // trace:BUG-2209 | ai:claude
 pub fn protect_roster_advisors(store: &Path) -> Result<Vec<String>> {
+    check_pending_roster_advisors(store, true)
+}
+
+/// Refuse a pending advisor removal without restoring or staging any file.
+// trace:BUG-2868 | ai:codex
+pub fn validate_pending_roster_advisors(store: &Path) -> Result<()> {
+    check_pending_roster_advisors(store, false).map(drop)
+}
+
+fn check_pending_roster_advisors(store: &Path, restore_pending: bool) -> Result<Vec<String>> {
     const REL: &str = "registry/team.toml";
     if !is_git_repo(store) {
         return Ok(Vec::new());
@@ -1497,6 +1507,7 @@ pub fn protect_roster_advisors(store: &Path) -> Result<Vec<String>> {
     if lost.is_empty() {
         return Ok(lost);
     }
+    anyhow::ensure!(restore_pending, "pending {REL} removes advisor seats");
     let saved = git(
         store,
         &["rev-parse", "--git-path", "aida/rejected-team.toml"],
