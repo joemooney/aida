@@ -6,3 +6,9 @@ last_by:
   vendor: claude
 result: done
 note: 'Only PR 5488 again: real red in CI (lib-0). The operator allowed one more commit at 21:00; the product seat pushes it after its tests.'
+due_since: 2026-12-09T04:21:31.527132501Z
+due_reason: on CronJobFailed:landing-drought
+due_failure:
+  trip_id: landing-drought@2026-12-09T04:16:38.674760349Z
+  job: landing-drought
+  error: 'exit 1: '

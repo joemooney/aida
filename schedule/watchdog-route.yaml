@@ -6,3 +6,9 @@ last_by:
   vendor: claude
 result: done
 note: doctor check runaway-seats read; see sweep
+due_since: 2026-12-09T04:21:31.527132501Z
+due_reason: on CronJobFailed:watchdog
+due_failure:
+  trip_id: watchdog@2026-12-09T04:16:38.674760349Z
+  job: watchdog
+  error: 'exit 1: '
