@@ -1083,6 +1083,13 @@ comments:
     A reference merge (commit 60f46d22dd17, `(Refs TASK-4264)`) landed while this spec was Approved, so it stays open: a reference completes only a spec the implementer marked Done. If the merged work finished it, mark it Done or Completed; otherwise the remaining slices keep it open.
   created_at: 2026-12-09T05:31:22.997355058Z
   modified_at: 2026-12-09T05:31:22.997355058Z
+- id: 01a25949-015a-7393-8015-0f3b104e2c4a
+  author: aida-auto-bump
+  content: |-
+    [aida:refs-landing] 60f46d22dd17
+    A reference merge (commit 60f46d22dd17, `(Refs TASK-4264)`) landed while this spec was Approved, so it stays open: a reference completes only a spec the implementer marked Done. If the merged work finished it, mark it Done or Completed; otherwise the remaining slices keep it open.
+  created_at: 2026-12-09T05:31:26.426949190Z
+  modified_at: 2026-12-09T05:31:26.426949190Z
 history:
 - id: 01a2447e-9865-7090-b390-04a207be7c6f
   author: joe
