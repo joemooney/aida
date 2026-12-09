@@ -1,5 +1,6 @@
 id: 01a258bd-81e7-7991-9c1c-dc7f5f4649cb
 spec_id: STORY-b6b1278890774ef993d2ebc327862470-988
+agreed_id: STORY-3806
 title: 'Review PR-5492: [AI:claude] test(launch): the mail watcher''s own loop shows when it counts as running (Refs TASK-4346)'
 description: |
   Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a1d5e4`) for branch `task-4346-serve-followup`.
@@ -36,6 +37,12 @@ history:
   author: joe
   timestamp: 2026-12-09T02:59:21.837416551Z
   session_id: 01a258a7-1313-7b80-839f-ebe98d21d174
+  harness_version: 2.1.340 (Claude Code)
+  changes: []
+- id: 01a258c8-d505-7ce3-b710-48a3e9595376
+  author: joe
+  timestamp: 2026-12-09T03:11:26.469700580Z
+  session_id: 01a25894-3088-7620-b99d-10acd3f11547
   harness_version: 2.1.340 (Claude Code)
   changes: []
 filed_at:
