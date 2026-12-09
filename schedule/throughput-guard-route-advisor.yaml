@@ -5,3 +5,10 @@ last_by:
   session: 01a25a43-25f1-7aa3-a57a-f8806bf937a9
   vendor: claude
 result: done
+note: '[STUCK-MERGE] #5588 is approved at 29d197c8 and has not landed for 22 min (approved at 29d197c89cf3) -> land #5588 (the reconciler shows STALE-CI-BASE: wait)'
+due_since: 2026-12-09T12:48:38.353120531Z
+due_reason: on CronJobFired:throughput-guard-route-advisor
+due_failure:
+  trip_id: throughput-guard-route-advisor@2026-12-09T12:48:38Z
+  job: throughput-guard
+  error: '[STUCK-MERGE] #5588 is approved at 29d197c8 and has not landed for 22 min (approved at 29d197c89cf3) -> land #5588 (the reconciler shows STALE-CI-BASE: wait)'
