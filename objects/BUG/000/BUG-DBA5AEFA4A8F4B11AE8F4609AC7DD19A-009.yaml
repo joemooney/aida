@@ -34,7 +34,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T20:26:14.779276Z
-modified_at: 2026-12-07T21:01:28.553228214Z
+modified_at: 2026-12-09T13:37:04.066497073Z
 req_type: Bug
 comments:
 - id: 01a24d13-4556-72a1-ace0-e6d26c3941bc
@@ -1171,6 +1171,13 @@ comments:
     A reference merge (commit 29c032590ac3, `(Refs BUG-2868)`) landed while this spec was Approved, so it stays open: a reference completes only a spec the implementer marked Done. If the merged work finished it, mark it Done or Completed; otherwise the remaining slices keep it open.
   created_at: 2026-12-07T21:01:28.553221305Z
   modified_at: 2026-12-07T21:01:28.553221305Z
+- id: 01a25b05-9d6d-7090-90c7-6569369663d0
+  author: joe
+  content: 'ADVISOR SIGNOFF 2026-12-09 06:50 MST (aida-15 / claude-advisor): brief ~/.aida/product-queue/brief-BUG-2868-s2.md sha256 142c33795f31 is BINDING for slice 2 (codex, main, branch bug-2868-s2-own-claim, <=200 lines, Refs BUG-2868). Slices 4-5 stay held until the ~12-10 stranded-claim count. This code releases claims, so it needs a clean independent review before landing.'
+  created_at: 2026-12-09T13:37:04.066497073Z
+  modified_at: 2026-12-09T13:37:04.066497073Z
+  session_id: 01a25acc-b582-7f53-ab76-1d66eecafab6
+  harness_version: 2.1.340 (Claude Code)
 history:
 - id: 01a24d0e-7308-7972-b8a0-266673848376
   author: joe
