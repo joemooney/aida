@@ -442,19 +442,30 @@ class ShardsTest(unittest.TestCase):
                              if name == relay_key else kill)
                 self.assertLessEqual(budget, test_kill)
 
+    # trace:TASK-4308 | ai:codex
     def test_missing_nextest_falls_back_locally_and_fails_in_ci(self):
         packages = [dict(name='aida-cli', targets=[target('one'), target('two')]),
                     dict(name='aida-cli-lib', targets=[dict(target('lib', 'lib'), doctest=True)])]
         metadata = json.dumps(dict(packages=[dict(p, id=p['name']) for p in packages],
                                    workspace_members=['aida-cli', 'aida-cli-lib'], target_directory='t'))
         for ci, expected_status, ran in (('', 0, 'test'), ('true', 1, None)):
+            stdout = io.StringIO()
+            stderr = io.StringIO()
             with self.subTest(ci=ci), patch.dict(shards.os.environ, {'CI': ci}), \
                     patch.object(shards.subprocess, 'check_output', return_value=metadata), \
                     patch.object(shards, 'union_problems', return_value=([], [])), \
                     patch.object(shards, 'nextest_installed', return_value=False), \
-                    patch.object(shards, 'run_watched', return_value=WATCHED_OK) as call:
+                    patch.object(shards, 'run_watched', return_value=WATCHED_OK) as call, \
+                    redirect_stdout(stdout), redirect_stderr(stderr):
                 self.assertEqual(shards.main(['--shard', 'cli-0', '--runner', 'nextest']), expected_status)
                 self.assertEqual(call.call_args.args[0][1] if call.called else None, ran)
+                if ci:
+                    expected_error = '::error::cargo-nextest is not installed; the test lanes run under it\n'
+                    self.assertTrue(stderr.getvalue() == expected_error,
+                                    'CI did not emit exactly the missing-nextest error line')
+                else:
+                    self.assertFalse('::error::' in stderr.getvalue(), 'local fallback emitted a workflow error')
+                    self.assertIn('running the same selections under cargo test', stdout.getvalue())
 
     def test_lib_weights_read_nextest_junit(self):
         with tempfile.TemporaryDirectory() as tmp:
