@@ -15,7 +15,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-09T19:27:36.869128617Z
-modified_at: 2026-12-09T22:12:04.896549426Z
+modified_at: 2026-12-09T22:43:50.211257935Z
 req_type: Bug
 tags:
 - containment
@@ -251,6 +251,19 @@ comments:
   created_at: 2026-12-09T22:12:05.252689175Z
   modified_at: 2026-12-09T22:12:05.252689175Z
   session_id: 01a25cdaa29d
+- id: 01a25cfa-3143-7a00-be45-cda694582d61
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: 0dac9733d9b3 (round 2 on PR 5610, advisor ruling 2026-12-09 14:00 MST).
+    Acceptance evidence: [behavioral-test] bug_2911_distinct_root_spellings_get_exact_denies_in_both_layers (distinct link/canonical roots, exact Edit deny rules + denyWrite entry per spelling); bug_2911_parent_dir_hook_spelling_denied_by_canonical_form ('../' hook: src/ writable, target denied per root; missing '..' hook refuses naming the path); bug_2911_fifo_or_oversized_settings_refuses_without_blocking. Targeted run: 12 passed (bug_2911 + bug_1929). Must-fails M1-M7 (fixed denies, config real path, hook spelled path, hook real path, lexical verification, regular-file check, 256 KiB cap) each fail at least one named test; source restored after each.
+    Probe findings: (1) settings read now opens the canonical path with O_NONBLOCK|O_NOFOLLOW and checks fstat, so a leaf swapped for a link or FIFO after resolution refuses; (4) a '..' spelling is only denied in lexical form when canonicalize(lexical)==real; otherwise only the real path. Every hook-derived deny must pass root_rule_path or the launch refuses, so the BUG-1982 all-grants drop no longer triggers from hook paths.
+    Fixes during self-review: store-writers.toml read_only row for read_settings_capped.
+    Residual risks: O_NOFOLLOW covers only the leaf (an intermediate directory swapped between canonicalize and open is not detected); deferred to slice 2: closed hook-command grammar (finding 1), resolution through existing ancestors for a missing leaf (finding 2), check-template-hooks.py error labels (finding 7).
+  created_at: 2026-12-09T22:43:50.211257935Z
+  modified_at: 2026-12-09T22:43:50.211257935Z
+  session_id: 01a25cbc3337
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a25c46-de07-73a3-a7bf-4e89a01e15a7
   author: joe

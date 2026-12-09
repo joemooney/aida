@@ -18,7 +18,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-08T22:25:50.366855860Z
-modified_at: 2026-12-09T21:40:16.917965973Z
+modified_at: 2026-12-09T22:43:48.330153325Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:009d501e
@@ -1537,6 +1537,25 @@ comments:
     A reference merge (commit b644f7fef063, `(Refs TASK-4367)`) landed while this spec was Approved, so it stays open: a reference completes only a spec the implementer marked Done. If the merged work finished it, mark it Done or Completed; otherwise the remaining slices keep it open.
   created_at: 2026-12-09T21:31:07.500315963Z
   modified_at: 2026-12-09T21:31:07.500315963Z
+- id: 01a25cfa-2a8d-7093-bc69-91edd7d23135
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: b644f7fef06 with the pending native S1b patch. There are no branch-only commit subjects before the host commit. I reviewed the working diff and found no untracked deliverables. The replacement declaration is Refs-only. TASK-4367 remains In Progress.
+
+    - AC1: [evidence: behavioral-test] PASS for the S1b startup boundary. The full binary snapshots cover Git metadata and trace sinks. A relative selector uses the project repository at the source and main checkouts, and reaches a different Git directory from the attached store. Train and burndown refuse before their startup side effects. A configured Trace2 target exposes the removed-zero mutant.
+    - AC2: [evidence: behavioral-test] PASS for the S1 rows. The real-Git fixture covers an alternate linked worktree with matching routing and a worktree-specific origin mismatch, including a byte-preserving backlink check. The train check fixture uses a linked checkout containing a newline. A stalled Git probe refuses within the bounded preflight budget. The recorded eligible-PR test exercises a stalled prediction with only three of eight seconds remaining.
+    - AC3: [evidence: behavioral-test] PASS for real-Git identity cases and the S1b store mode split. The same stray checkout is ignored by the land preview and refused by live train. Updating the configured path after verification leaves refresh planning on the original checkout. The separate timeout regression uses the requested stalled Git shim.
+    - S2 and S3 remain N/A for this slice. The registry fixture checks parsed S1 command shapes and adds an independent guard for reused registry handlers. The existing golden help guard covers nested command shape changes. Call-graph changes within an existing shape still require review.
+
+    The cross-reference pass compared the store roots at the preflight, refresh worker, and burndown sync calls. The format pass checked path bytes, timeout conversion and Trace2 settings. The multiplicity pass checked shared source/main roots, separate linked roots, and absent stores. The adversarial pass exercised store-config changes, linked-worktree routing, configured trace sinks and a delayed CI read. The authority pass confirmed that exit 78 occurs before queue, admission, or wave bookkeeping and that no new authority is granted. Native Git publication and exact PR-head CI remain host actions.
+
+    Source mutations failed for a missing deadline, missing Trace2 zeros, indiscriminate store discovery, rediscovery after pinning, a removed burndown row, and a new registered alias to the existing handler. The extended Rust wave control passed with an early refusal and exposed parking when the refusal was moved downstream. The final tree retains the ready-member snapshot fixture. The larger wave fixture and the manually replayed overlay/index cases remain regression-coverage follow-ups under the signed test cap. All temporary source variants were restored byte for byte.
+  created_at: 2026-12-09T22:43:48.330153325Z
+  modified_at: 2026-12-09T22:43:48.330153325Z
+  session_id: 01a25cbfb79b
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a257c4-6ec5-7b90-8a96-22e598ea5e80
   author: joe
