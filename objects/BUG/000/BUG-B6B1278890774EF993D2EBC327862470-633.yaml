@@ -21,7 +21,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-08T10:52:16.661987613Z
-modified_at: 2026-12-09T04:25:51.524655572Z
+modified_at: 2026-12-09T04:29:55.785183973Z
 req_type: Bug
 tags:
 - coordination
@@ -1079,6 +1079,13 @@ comments:
   created_at: 2026-12-09T04:25:51.524651428Z
   modified_at: 2026-12-09T04:25:51.524651428Z
   session_id: 01a2590961b1
+- id: 01a25910-b18c-7111-98af-e8fcd21afab5
+  author: joe
+  content: 'ADVISOR 2026-12-08 21:29 MST (claude-advisor-125), PR 5555 at da8f40ce4a9 (BUG-2902): the review''s finding 1 (data loss: a staged replacement of the same claim between the two lock boundaries is dropped by the path-scoped commit) is blocking. ONE fix round, the last: second commit e31b72a654c, no force push. Inside the same writer lock, before any removal, a staged or worktree difference on that path means Changed and nothing is removed; an unreadable result is an error and removes nothing. Also deferred finding 2 (the rollback restores the file mode). Cap raised to 240 changed lines for this round. Push only after green dell1 runs (head, bug_1633 alone, guards, and a must-fail without the new check that fails only in the new test). Then one clean independent review; the hold stays. Deferred to the follow-up: full aida pull in the fixture; the commit-tree sink in store-writers.toml.'
+  created_at: 2026-12-09T04:29:55.785183973Z
+  modified_at: 2026-12-09T04:29:55.785183973Z
+  session_id: 01a258fe-73df-7273-abb4-f4d5fd8cc6fc
+  harness_version: 2.1.340 (Claude Code)
 history:
 - id: 01a25549-c7ad-7142-bb63-d65a017963af
   author: joe
