@@ -15,7 +15,7 @@ use anyhow::{bail, ensure, Context, Result};
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeSet;
 use std::path::PathBuf;
-use std::sync::atomic::{AtomicUsize, Ordering::SeqCst};
+use std::sync::atomic::{AtomicU64, AtomicUsize, Ordering::SeqCst};
 use std::time::{Duration, Instant};
 
 // trace:STORY-3120 | ai:antigravity
@@ -305,19 +305,27 @@ covering every finding index 0..N-1. No prose or extra braces.\n";
 const TIME_CAP_MSG: &str = "challenger pass time budget exhausted";
 const CALL_CAP_MSG: &str = "challenger pass call budget exhausted";
 // trace:BUG-2904 | ai:antigravity
-pub(crate) struct ChallengePassBudget(AtomicUsize, usize, Instant);
+pub(crate) struct ChallengePassBudget(AtomicUsize, usize, AtomicU64, u64);
 impl ChallengePassBudget {
     pub(crate) fn new(max_calls: usize, max_duration: Duration) -> Self {
-        Self(0.into(), max_calls, Instant::now() + max_duration)
+        Self(
+            0.into(),
+            max_calls,
+            0.into(),
+            max_duration.as_millis() as u64,
+        )
     }
     pub(crate) fn exhausted_reason(&self) -> Option<&'static str> {
         let by_call = || (self.0.load(SeqCst) >= self.1).then_some(CALL_CAP_MSG);
-        (Instant::now() >= self.2)
+        (self.2.load(SeqCst) >= self.3)
             .then_some(TIME_CAP_MSG)
             .or_else(by_call)
     }
+    fn record_elapsed(&self, d: Duration) {
+        self.2.fetch_add(d.as_millis() as u64, SeqCst);
+    }
     fn try_consume(&self) -> std::result::Result<(), &'static str> {
-        if Instant::now() >= self.2 {
+        if self.2.load(SeqCst) >= self.3 {
             return Err(TIME_CAP_MSG);
         }
         let step = |c| (c < self.1).then_some(c + 1);
@@ -364,7 +372,10 @@ pub(crate) fn challenge_chunk_with_recovery<F: Fn(&str) -> Result<(String, PathB
             let note = ["", STRICT_JSON_RETRY_NOTE][usize::from(attempt > 0)];
             let p = format!("{base}{note}");
             out.bytes.0 += p.len();
-            let Ok((raw, prog)) = run(&p).map_err(|e| {
+            let t0 = Instant::now();
+            let run_res = run(&p);
+            budget.record_elapsed(t0.elapsed());
+            let Ok((raw, prog)) = run_res.map_err(|e| {
                 stop = true;
                 out.cause.get_or_insert(format!("{e:#}"));
                 out.unchallenged.extend(cur.drain(..));

@@ -5099,8 +5099,10 @@ fn review_batches(
     let mut metrics = RunnerExecutionMetrics::default();
     let mut challenger_verified = false;
     let mut challenger_aborted = unchallenged.cause.is_some();
-    let challenge_budget =
-        challenger::ChallengePassBudget::new(64, std::time::Duration::from_secs(30 * 60));
+    let challenge_budget = challenger::ChallengePassBudget::new(
+        64.max(batches.len().saturating_mul(3)),
+        std::time::Duration::from_secs(45 * 60),
+    );
 
     let mut remaining = BTreeMap::new();
     for batch in batches.iter().filter(|b| b.chunk.is_some()) {
