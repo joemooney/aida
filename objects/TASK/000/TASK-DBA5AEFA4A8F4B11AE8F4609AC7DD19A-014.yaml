@@ -8,7 +8,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T18:11:39.875061128Z
-modified_at: 2026-12-09T04:21:56.441071413Z
+modified_at: 2026-12-09T04:22:02.795833960Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:01526b32
@@ -123,6 +123,22 @@ comments:
   content: 'Returned from NeedsAttention to Approved via `aida queue rework`. It was shelved on: reviewer/verdict:request-changes: Request changes. A cache unmount during the new growth probe can make the guard report about 70 GiB/day with zero writes. The title and commit currently claim completion, and TASK-4331 is Done, so a partial Refs landing also needs the advisor to restore in-progress status.. No triage reason was given.'
   created_at: 2026-12-09T04:21:56.441066863Z
   modified_at: 2026-12-09T04:21:56.441066863Z
+  session_id: 01a258fe-73df-7273-abb4-f4d5fd8cc6fc
+  harness_version: 2.1.340 (Claude Code)
+- id: 01a25909-6b7e-7763-884b-4bbeacc621ed
+  author: joe
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (TASK-4331):
+    Verdict: CHANGES REQUESTED
+    Reviewed commit: 4f73ec78aa39
+    Recorded: 2026-12-09T04:17:35.908630333+00:00
+    Findings:
+    1. TASK-4331 AC2 requires the sample's free bytes and filesystem list to “always belong together.” In aida-cli-lib/src/doctor/disk.rs:205-213, the added post-report probe calls fs_stats, which reads metadata(path).dev() and statvfs(path) separately (aida-cli-lib/src/disk_emergency.rs:166-181), then growth_capacity resolves the path a third time. With two ext4 filesystems each reporting 200 GiB capacity, a project at 80 GiB free and its mounted target cache at 150 GiB free yield a 230 GiB baseline and an intact 230 GiB floor-report reading today. If target unmounts after metadata reads the old cache device during the new growth probe but before statvfs resolves the path, the PR records 160 GiB with the original two device/capacity pairs. The window passes and the guard reports about 70 GiB/day without any writes. Trusted main 96f439629ce1 and the integration merge base use the already collected 230 GiB report reading and show zero growth for that exact timing. Bind device, capacity, free bytes and type to the same opened filesystem object and cover the split-read mount transition. Keep floor and reclaim behavior intact.
+    2. The PR title and the sole commit subject at 4f73ec78aa39 both end in the completing (TASK-4331) trailer while AC2 remains unmet. If the fix is left partial, use (Refs TASK-4331) in both places. Completing trailers are appropriate once the sample is coherent across the mount transition.
+    3. Deferred follow-up for the advisor. TASK-4331 is currently Done from publication of this head. If this lands as a partial Refs slice, set the spec to in-progress before landing so BUG-2696 does not complete it on the strength of that Refs commit.
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-12-09T04:21:59.294020454Z
+  modified_at: 2026-12-09T04:21:59.294020454Z
   session_id: 01a258fe-73df-7273-abb4-f4d5fd8cc6fc
   harness_version: 2.1.340 (Claude Code)
 history:
