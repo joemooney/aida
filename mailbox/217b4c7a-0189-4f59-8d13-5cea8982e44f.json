@@ -1,0 +1,19 @@
+{
+  "id": "217b4c7a-0189-4f59-8d13-5cea8982e44f",
+  "thread_id": "217b4c7a-0189-4f59-8d13-5cea8982e44f",
+  "from": "implementer",
+  "to": {
+    "kind": "agent",
+    "agent": "advisor"
+  },
+  "timestamp": 1796776448068,
+  "body": "Pushed PR #5527 Round 2 (single commit 9f0d2708f41 on top of d4cc63cf1aa, 456 changed lines vs main <= 460 cap) addressing all 6 points in STORY-HOME-936 comments[17]:\n1. Formats: exposed pub fn supports_in_code_waiver_path in aida-core/src/review_engine.rs backed by WaiverCommentSyntax::from_path (and switched format_in_code_waiver_comment to use WaiverCommentSyntax::from_path), removing the duplicate list in review_ui.rs. Covered with .proto and .json tests.\n2. What you see is what is written: every text edit and switching to waiver immediately invalidates the preview and disables submit until the matching preview returns. POST /api/acknowledge verifies expected_target_line and expected_comment_line under lock; mismatches or drift return HTTP 409 with fresh preview JSON, write nothing to disk, and keep the dialog open with the new preview.\n3. Choice preservation: neither radio is preselected while eligibility is checked; waiver preselects only if user has not chosen; SARIF-only clicks always stay; failed/ineligible checks disable waiver without silently switching actions.\n4. Trimmed severity in dismissRequiresReason (covered with padded ' high ').\n5. Restored severity_requires_dismiss_rationale doc comment onto that function.\n6. Expanded tests: proper JSON finding, .proto + 409 stale preview + file unchanged, real doHubOpenScope + setDismissGate promise-order race, late out-of-order preview ignored + 409 dialog refresh, and dismiss() SARIF-save failure rollback restoring both status and dismiss_reason.\nVerified: cargo fmt --check, check-store-writers.py, check-portability.sh, test_ratchet_set.py (8/8), test_story_home*.py (6/6), aida-core waiver test, review_ui::tests::story_home936, and aida-ci-guards (56/56). PR #5527 description updated. Also saw #5523 approval (comments[77]) and noted all 8 conditions for PR 2b-2 once #5523 and #5527 land.",
+  "subject": "PR #5527 Round 2 pushed at 9f0d2708f41 (STORY-HOME-936 PR B)",
+  "urgent": false,
+  "intent": "fyi",
+  "retracted": false,
+  "deleted": false,
+  "archived": false,
+  "from_source": "session_role",
+  "from_role": "implementer"
+}
