@@ -15,6 +15,7 @@ struct Fixture {
     home: PathBuf,
     state: PathBuf,
 }
+
 impl Fixture {
     fn new() -> Self {
         use std::os::unix::fs::PermissionsExt;
@@ -150,4 +151,72 @@ fn task_2347_real_health_routes_counts_once_and_recovers() {
         ])
         .status
         .success());
+}
+
+// trace:BUG-2909 | ai:codex
+#[test]
+fn bug_2909_scheduled_doctor_preserves_base_result_on_probe_timeout() {
+    use std::{
+        os::unix::fs::PermissionsExt,
+        time::{Duration, Instant},
+    };
+    let f = Fixture::new();
+    let systemctl = f.home.join("systemctl");
+    fs::write(&systemctl, r#"#!/bin/sh
+[ "$PROBE_MODE" != empty ] || exit 0
+case "$2:$3" in
+    list-unit-files:*) printf 'aida-mail-wake-a.service enabled\naida-mail-wake-b.service enabled\naida-mail-wake-c.service enabled\n' ;;
+    is-active:aida-mail-wake-a.service) printf 'active\n' ;;
+    is-active:*) [ "$PROBE_MODE" != hang ] || exec /bin/sleep 12 ;;
+    show:-p) printf 'MainPID=%s\n' "$PPID" ;;
+    *) exit 1 ;;
+esac
+"#).unwrap();
+    fs::set_permissions(&systemctl, fs::Permissions::from_mode(0o700)).unwrap();
+    let link_dir = f.home.join(".local/bin");
+    fs::create_dir_all(&link_dir).unwrap();
+    std::os::unix::fs::symlink("/bin/false", link_dir.join("aida")).unwrap();
+    let doctor = |mode| {
+        f.command(
+            false,
+            &[
+                "doctor",
+                "check",
+                "codex-mail-wake",
+                "--json",
+                "--fail-on-findings",
+            ],
+        )
+        .env("AIDA_SCHEDULE_CHILD", "1")
+        .env("PROBE_MODE", mode)
+        .env(
+            "PATH",
+            std::env::join_paths([f.home.as_path(), Path::new("/usr/bin"), Path::new("/bin")])
+                .unwrap(),
+        )
+        .output()
+        .unwrap()
+    };
+    let completed = doctor("complete");
+    assert!(completed.status.success());
+    assert!(String::from_utf8_lossy(&completed.stdout).contains("running a replaced program"));
+    for healthy in [true, false] {
+        if !healthy {
+            fs::remove_file(f.state.join("health.json")).unwrap();
+        }
+        let base = doctor("empty");
+        let start = Instant::now();
+        let stalled = doctor("hang");
+        assert!(
+            start.elapsed() < Duration::from_secs(22),
+            "{:?}",
+            start.elapsed()
+        );
+        assert_eq!(base.status.success(), healthy);
+        assert_eq!(stalled.status, base.status);
+        assert_eq!(stalled.stdout, base.stdout);
+        let mut stderr = b"Mail-wake check was incomplete (time limit).\n".to_vec();
+        stderr.extend_from_slice(&base.stderr);
+        assert_eq!(stalled.stderr, stderr);
+    }
 }
