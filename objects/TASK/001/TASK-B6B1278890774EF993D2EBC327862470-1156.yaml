@@ -8,12 +8,12 @@ description: |
   - admission_drain.rs:226: a drain's effective expiry is bounded relative to OBSERVATION time (a backward clock step cannot extend it past the documented maximum).
   - admission_owner.rs:740: an intent file with invalid UTF-8 (bounded, regular) follows the same stale-record policy as other malformed intents; it never blocks admission indefinitely.
   Each with a regression. Claude lane, standard review.
-status: InProgress
+status: NeedsAttention
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-20T20:55:07.495815470Z
-modified_at: 2026-12-09T01:22:16.336150645Z
+modified_at: 2026-12-09T01:22:29.631316775Z
 req_type: Task
 tags:
 - admission
@@ -334,6 +334,12 @@ comments:
   created_at: 2026-12-09T01:22:16.336146891Z
   modified_at: 2026-12-09T01:22:16.336146891Z
   session_id: 01a25862ba3a
+- id: 01a25865-179d-7ca1-a01a-80a0dbe21b79
+  author: aida-orchestrator
+  content: 'Shelved by leases::shelve_spec_on_failure during reviewer: verdict:request-changes'
+  created_at: 2026-12-09T01:22:29.917670865Z
+  modified_at: 2026-12-09T01:22:29.917670865Z
+  session_id: 01a25862ba3a
 history:
 - id: 01a1fabe-87ba-7a40-a129-42ec48c4fd58
   author: joe
@@ -455,6 +461,14 @@ history:
   session_id: 01a2584a-945d-70c3-a794-4afdc2680d98
   harness_version: 2.1.340 (Claude Code)
   changes: []
+- id: 01a25865-179d-7ca1-a01a-809fc1eb9cbc
+  author: aida-orchestrator
+  timestamp: 2026-12-09T01:22:29.917668108Z
+  session_id: 01a25862ba3a
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: NeedsAttention
 execution_mode: drain
 filed_at:
   code_sha: 719aa4947d0673e6507e823e43e47b20b07422c8
@@ -465,3 +479,19 @@ filed_at:
   vendor: claude
   session: 01a1f473-15f0-78f3-a8fd-19ec8b23ecc9
   harness_version: 2.1.328 (Claude Code)
+failure_reason:
+  phase: reviewer
+  phase_index: 3
+  kind: verdict:request-changes
+  detail: |-
+    Round 1 — REQUEST CHANGES for TASK-3828 (TASK-b6b1278890774ef993d2ebc327862470-1156). Reviewed the entire 46-line PR diff at 5330055e4a8b3c9bdb428bdf570361e273f761f8 from merge base 96997889ce45838e571b774aa061163dc5a6954f (#5517). Also checked the inherited TASK-3828 implementation and tests for this completing review. Trusted main was 2a36c25408abe6c643996d561e9c5cc0d6c9d59f. The reviewed head is seven commits behind integration at 48db60ba83132fe168d404b0feefc6fe7176bcc4. Those commits do not change admission_drain.rs, and neither finding depends on a base change.
+
+    AC1 — Intentional drain or writer-preference yield is recorded separately from discovery errors, with no yield-caused refusal or degradation: verified by the typed Pause/Failure path through review_watch::hold_admission and advisor_loop_service::admission_pass at this tree, and the inherited coverage in cargo test -p aida-cli-lib task_3828_drained_controller_pass_is_healthy and cargo test -p aida-cli-lib task_3828_admission_failures_degrade_controller_pass.
+    AC2 — An overlong drain after rollback ends permanently only once expiry is journaled, and a replacement drain is preserved: unverified. The inherited cargo test -p aida-cli-lib task_3828_clock_rollback_ends_overlong_drain_permanently covers the five-minute boundary, lock contention and durable expiry. The new cargo test -p aida-cli-lib task_3828_old_clock_value_keeps_a_replaced_drain covers a replacement with a different reason. Source inspection shows that the same interleaving expires a replacement whose receipt fields all match.
+    AC3 — Bounded regular invalid-UTF-8 intent files follow malformed-intent grace and cleanup policy: verified by the decoding-error branch in admission_owner::intents and the inherited coverage in cargo test -p aida-cli-lib bug2703_stale_intents_expire_and_unparsable_intents_never_wedge and cargo test -p aida-cli-lib task_3828_unsafe_intents_and_non_utf8_receipts_still_refuse.
+    AC4 — CLI documentation states the 24-hour limit, five-minute rollback tolerance and journaled permanent expiry: verified by docs/cli/06-roles-sessions.md:1199.
+
+    The PR title and its sole commit claim completion. TASK-3828 is In Progress. At the final CI check, exact-head ci-tier: fast and publish-merge-hold-status were queued with no failures. Test citations describe source and existing evidence. I ran no local tests or builds.
+  recovery_hint: address the review findings, move TASK-3828 back to In Progress, and clear the PR hold only after approval
+  shelved_by: advisor
+  shelved_at: 2026-12-09T01:22:29.631316775Z
