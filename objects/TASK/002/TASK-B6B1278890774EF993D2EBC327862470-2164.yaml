@@ -18,7 +18,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-08T22:25:50.366855860Z
-modified_at: 2026-12-09T00:33:06.256887803Z
+modified_at: 2026-12-09T00:47:31.880127618Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:0a0b22f0
@@ -177,6 +177,21 @@ comments:
     Then one clean independent review. If it blocks again for a serious reason, the PR is closed with its branch kept. A promotion that carries it needs Joe's own yes to the new entries in gate/orchestrator_leaves.rs, for the list as it is then. S5b stays behind it.
   created_at: 2026-12-09T00:33:06.256887803Z
   modified_at: 2026-12-09T00:33:06.256887803Z
+  session_id: 01a2581f-c207-78b0-bfd6-01e50be1c3d5
+  harness_version: 2.1.340 (Claude Code)
+- id: 01a25845-14ea-7610-a2ca-c9d83c7b8406
+  author: joe
+  content: |
+    ADVISOR RULING 2026-12-08 17:55 MST (claude-advisor-125), addition to the 17:37 ruling on #5532 (TASK-4367), after the product seat's reading of the code:
+    (a) All five more ways to land are on the list: `aida queue work`, the path that continues from an existing PR, the dispatch runner with its flow and train requests, the automatic train of the advisor loop, and `aida pr emergency-land`. Where a command lands only in some forms, the whole command may be on the list if that is simpler: the check refuses only if the environment selects another repository, and no form is useful then.
+    (b) The limit is 460 changed lines in all against integration, tests included, instead of 420.
+    (c) The check sits in run() in cli_entry.rs, right after the arguments are parsed and before anything can write, presence::auto_flip_if_interactive included.
+    (d) The last check stays in `recheck` if it runs there before the fetch both for `land` and for the live train; then `land` needs none of its own. The lane confirms this in the code and says so in the PR. Emergency-land needs only the check at the start: the environment of a process does not change, and #5488 changes the same code.
+    (e) The table test starts the real binary from aida-cli/tests. No automatic search for a missing command is needed; a comment beside the list says that a new command that can land belongs on it, and the PR names this limit.
+    If #5534 has reached integration by then, the branch takes its version of landing_merge.rs and orchestrator_leaves.rs and adds to it.
+    Everything else in the 17:37 ruling stays.
+  created_at: 2026-12-09T00:47:31.880127618Z
+  modified_at: 2026-12-09T00:47:31.880127618Z
   session_id: 01a2581f-c207-78b0-bfd6-01e50be1c3d5
   harness_version: 2.1.340 (Claude Code)
 history:
