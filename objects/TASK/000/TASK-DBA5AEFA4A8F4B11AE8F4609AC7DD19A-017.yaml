@@ -22,7 +22,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T21:57:48.006192240Z
-modified_at: 2026-12-09T00:35:27.994088525Z
+modified_at: 2026-12-09T00:58:39.186935254Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:004fe024
@@ -39,6 +39,7 @@ tags:
 - deferred-comment:finding-hash:2f587309
 - deferred-comment:finding-hash:3ecf1d5e
 - deferred-comment:finding-hash:402b11ee
+- deferred-comment:finding-hash:4319dc67
 - deferred-comment:finding-hash:48e76fff
 - deferred-comment:finding-hash:4e6be6a6
 - deferred-comment:finding-hash:4eade04b
@@ -56,13 +57,16 @@ tags:
 - deferred-comment:finding-hash:811194d0
 - deferred-comment:finding-hash:82d3a901
 - deferred-comment:finding-hash:86e1a164
+- deferred-comment:finding-hash:8a54f0e9
 - deferred-comment:finding-hash:8b642012
+- deferred-comment:finding-hash:903cf22d
 - deferred-comment:finding-hash:92b743e1
 - deferred-comment:finding-hash:942c92b7
 - deferred-comment:finding-hash:95dc50b4
 - deferred-comment:finding-hash:9cfb4161
 - deferred-comment:finding-hash:a1bc5a45
 - deferred-comment:finding-hash:a3b750b6
+- deferred-comment:finding-hash:a96d7880
 - deferred-comment:finding-hash:aa5d666e
 - deferred-comment:finding-hash:c1d296f1
 - deferred-comment:finding-hash:c674e0f4
@@ -74,6 +78,7 @@ tags:
 - deferred-comment:finding-hash:d6caba65
 - deferred-comment:finding-hash:d89d3f7e
 - deferred-comment:finding-hash:dc3c6af0
+- deferred-comment:finding-hash:dd31765b
 - deferred-comment:finding-hash:e0563240
 - deferred-comment:finding-hash:e0f0a25b
 - deferred-comment:finding-hash:e5612a2e
@@ -1428,6 +1433,66 @@ comments:
   modified_at: 2026-12-09T00:35:27.994088525Z
   session_id: 01a2581f-c207-78b0-bfd6-01e50be1c3d5
   harness_version: 2.1.340 (Claude Code)
+- id: 01a2584f-40ae-7ef3-80f6-13b662137dc8
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:dd31765b
+
+    from-review:PR-5535
+    Reviewed sha: f2418a55354ac90e083bcb623731034c1ad2d5f8
+
+    Deferred follow-up for TASK-4341 — tests/test_git_guardrails_parse.sh:211–218. The claim 'its real path lies in a temporary or build folder ... the script skips the checkout cases, says why in one line' is unmet for a configured directory whose basename ends with a newline. The pwd command substitution removes the pathname's trailing newline before the control-character check. If the sibling whose name omits the newline exists, the fixtures go into that sibling. Also, a cd failure can emit its own diagnostic and erase the requested path from the skip message. Preserve the exact physical path, keep the requested value for failure reporting, and escape any control characters in the single-line diagnostic.
+  created_at: 2026-12-09T00:58:38.638266266Z
+  modified_at: 2026-12-09T00:58:38.638266266Z
+  session_id: 01a2584be5c9
+- id: 01a2584f-4135-73b0-b43d-41f98e70183a
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:8a54f0e9
+
+    from-review:PR-5535
+    Reviewed sha: f2418a55354ac90e083bcb623731034c1ad2d5f8
+
+    Deferred follow-up for TASK-4341 — tests/test_git_guardrails_parse.sh:263. The claim that the tests are independent of the checkout path is unmet for an eligible fixture parent whose name contains the literal text <newline>. The command templates are interpolated first, and the global placeholder replacement then turns the token inside the fixture name into a real newline. The Python helper can no longer recognize the original prefix, and the expected direct refusals reference a nonexistent path. Keep fixture values opaque until after the template's newline markers have been expanded.
+  created_at: 2026-12-09T00:58:38.773302907Z
+  modified_at: 2026-12-09T00:58:38.773302907Z
+  session_id: 01a2584be5c9
+- id: 01a2584f-41be-7033-a19c-583710ca36b2
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:4319dc67
+
+    from-review:PR-5535
+    Reviewed sha: f2418a55354ac90e083bcb623731034c1ad2d5f8
+
+    Deferred follow-up for TASK-4341 — tests/test_git_guardrails_parse.sh:266–269. An eligible selectable fixture root with a component named rm -fixtures makes valid refusals fail because the guard echoes the operand on its Folder and Git checkout lines and the assertion scans all stderr for rm -. Conversely, text from a pathname can satisfy the other message checks. Match the fixed explanatory lines independently of the echoed paths. This assertion predates the override on integration.
+  created_at: 2026-12-09T00:58:38.910382399Z
+  modified_at: 2026-12-09T00:58:38.910382399Z
+  session_id: 01a2584be5c9
+- id: 01a2584f-4249-7542-9ad1-3321369ce2b9
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:903cf22d
+
+    from-review:PR-5535
+    Reviewed sha: f2418a55354ac90e083bcb623731034c1ad2d5f8
+
+    Deferred follow-up for TASK-4341 — tests/test_git_guardrails_parse.sh:422–430. The claim that the script does not report all checks passed after skipping checkout cases is unmet when the first matrix runs and the nested fixture cannot be created, for example when only the longer nested path exceeds the filesystem pathname limit. The nested invocation returns zero for a skip, then the parent prints all checks passed. Also, an inherited nonempty GUARDRAILS_NESTED suppresses the second run entirely. Propagate whether the nested matrix actually ran and scope recursion control to the intended child invocation.
+  created_at: 2026-12-09T00:58:39.049093139Z
+  modified_at: 2026-12-09T00:58:39.049093139Z
+  session_id: 01a2584be5c9
+- id: 01a2584f-42d2-7972-8176-1f47c2a36305
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:a96d7880
+
+    from-review:PR-5535
+    Reviewed sha: f2418a55354ac90e083bcb623731034c1ad2d5f8
+
+    Deferred follow-up for TASK-4341 — tests/test_git_guardrails_parse.sh:214–218 and :243–263. The new root override accepts a name containing a literal backslash followed by u and four hex digits, but the unchanged hook treats that spelling as ambiguous with an undecoded Unicode escape. Expected refusal rows fail in that fixture. Handle the documented parser boundary in fixture eligibility or link its resolution to the existing Unicode-decoding follow-up on TASK-4341.
+  created_at: 2026-12-09T00:58:39.186928307Z
+  modified_at: 2026-12-09T00:58:39.186928307Z
+  session_id: 01a2584be5c9
 history:
 - id: 01a24d6f-0e87-7060-b4e7-b931275ce50f
   author: joe
