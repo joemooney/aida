@@ -23,7 +23,7 @@ priority: High
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-07T06:04:57.479698256Z
-modified_at: 2026-12-09T01:43:30.168828679Z
+modified_at: 2026-12-09T01:50:24.329081967Z
 req_type: Story
 tags:
 - area:review-workbench
@@ -37,6 +37,7 @@ tags:
 - deferred-comment:finding-hash:1be1ec0d
 - deferred-comment:finding-hash:269135f2
 - deferred-comment:finding-hash:2a79f8ba
+- deferred-comment:finding-hash:3073a884
 - deferred-comment:finding-hash:34ba3081
 - deferred-comment:finding-hash:3cb57f4b
 - deferred-comment:finding-hash:40177839
@@ -45,6 +46,7 @@ tags:
 - deferred-comment:finding-hash:5c93cacb
 - deferred-comment:finding-hash:7d33a907
 - deferred-comment:finding-hash:7eb2702a
+- deferred-comment:finding-hash:906d0231
 - deferred-comment:finding-hash:93406567
 - deferred-comment:finding-hash:95901f41
 - deferred-comment:finding-hash:97a78440
@@ -1145,6 +1147,30 @@ comments:
   modified_at: 2026-12-09T01:43:30.168828679Z
   session_id: 01a25852-0f98-7660-bce6-030c40afdc93
   harness_version: 2.1.340 (Claude Code)
+- id: 01a2587e-a3ad-76b3-bfaa-65af0ccd0cb7
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:3073a884
+
+    from-review:PR-5543
+    Reviewed sha: 3c76c77a666235cb876f1503adb1e5360a34421a
+
+    aida-cli-lib/src/review_hub.rs:764–806. The signed CAS condition says the attempt starts again from a fresh read when local moves while the batch is built. Start with empty trees (or no refs), no extra files, and a builder that returns no batch while a local writer appends feedback. The empty-union break bypasses the local movement check and returns pushed=false with the feedback present only locally. The diff adds the movement check below this exit, so it only covers a nonempty snapshot or batch. Recheck the local snapshot on the early exit and include a no-batch race fixture. Pinned main b31978706c8b83743a7e9f9acc52f4d1bdc89ce7 takes the same early exit, so this is limited to the new retry claim.
+  created_at: 2026-12-09T01:50:24.173501277Z
+  modified_at: 2026-12-09T01:50:24.173501277Z
+  session_id: 01a2587bc923
+- id: 01a2587e-a449-7ee0-97b2-91cd941560cd
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:906d0231
+
+    from-review:PR-5543
+    Reviewed sha: 3c76c77a666235cb876f1503adb1e5360a34421a
+
+    aida-cli-lib/src/review_hub.rs:808–810,879–880. Any saved-union update-ref error is reported as a concurrent move. With an unchanged local tip and a permanently unwritable ref directory, pinned main b31978706c8b83743a7e9f9acc52f4d1bdc89ce7 reports the Git error immediately. The PR retries three times and reports a move that never happened, hiding the permissions diagnostic. Keep the Git error and distinguish observed movement from other failures.
+  created_at: 2026-12-09T01:50:24.329078137Z
+  modified_at: 2026-12-09T01:50:24.329078137Z
+  session_id: 01a2587bc923
 history:
 - id: 01a25048-1017-7182-a4a6-48e7c6eb0216
   author: joe
