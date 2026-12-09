@@ -17,7 +17,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-08T18:54:07.248295880Z
-modified_at: 2026-12-09T23:07:17.949904646Z
+modified_at: 2026-12-09T23:45:12.944087700Z
 req_type: Bug
 tags:
 - area:review-engine
@@ -511,6 +511,27 @@ comments:
   modified_at: 2026-12-09T23:01:50.510564709Z
   session_id: 01a25c81-23e3-72e3-9246-0b2ceb96c0f7
   harness_version: 2.1.341 (Claude Code)
+- id: 01a25d32-6396-76d3-8974-36240c61a815
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: 21811bf5a9b5c991eb70989bdbed74bb6770c72a and the pending native worktree diff against the same origin/main merge base. The committed range and the untracked-file list were empty. The s2 diff totals 150 changed lines.
+
+    - AC1(a): [evidence: behavioral-test] Shared chunk deadline. aida-cli-lib/src/review_prepare.rs:5544 starts the original deadline and :5557 computes the remaining allowance before each dispatch. The repair test at :10311 and the split timeout test at :10362 check refused further work and unresolved findings.
+    - AC1(b): [evidence: behavioral-test] Malformed leaf isolation. aida-cli-lib/src/review_prepare.rs:5645 preserves progress after a response rejected as malformed. The two-Finder-batch regression at :10325 checks call order and reproduced, refuted and unchallenged rows.
+    - 733d2b86: [evidence: documentation-inspection] Challenger byte estimates. aida-core/src/review_engine.rs:3986 and docs/review-process.md:350 describe the prompt and response byte figures as estimates. The numeric fields and accounting formula are preserved.
+    - AC2 and AC3(c) are assigned to s3 by the advisor.
+
+    Deep pass: checked that error classification uses the runner's typed deadline and the verdict parser result before formatting the cause. A zero allowance prevents dispatch and queued splits retain their unresolved rows. The first malformed two-row batch still permits the healthy batch to run. No authority, gate or runner-transport code changed. The deadline fixture injects a local runner and uses short sleeps, so scheduler timing is the remaining local test sensitivity.
+
+    Validation passed on the restored source. The targeted suite ran 94 tests, the Rust guards ran 56 and 80 tests, and FAST passed all 48 gates. Formatting, the 389-test ratchet manifest and all seven structural checks passed.
+
+    The first targeted run exposed a fixture mistake. The malformed branch emitted valid JSON afterward, which the parser accepted. The fixture now exits after its malformed reply. Resetting the repair timeout and restoring the early abort after malformed output made the named regression tests fail independently in one frozen mutation build. The production source was compared byte-for-byte after restoration.
+  created_at: 2026-12-09T23:45:12.944087700Z
+  modified_at: 2026-12-09T23:45:12.944087700Z
+  session_id: 01a25d0f42de
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a25707-3ae9-7d12-9b58-92d6b81c806f
   author: joe
