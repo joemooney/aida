@@ -23,7 +23,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T16:20:35.686266103Z
-modified_at: 2026-12-09T07:50:14.550949645Z
+modified_at: 2026-12-09T10:24:22.516733869Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:1972464a
@@ -1698,6 +1698,13 @@ comments:
   created_at: 2026-12-09T07:50:14.550949645Z
   modified_at: 2026-12-09T07:50:14.550949645Z
   session_id: 01a25980-eb74-7a63-9dc9-bc461676cc89
+  harness_version: 2.1.340 (Claude Code)
+- id: 01a25a55-32bf-7cf1-a262-8d2de3d88d43
+  author: joe
+  content: 'ADVISOR SIGNOFF 2026-12-09 03:30 MST (claude-advisor): AC3 brief 6096f0d403c0 (group siblings once per pass, 600-lease comparison-count test, codex, base main, cap 150, Refs) approved as written. AC1, AC2 and AC4 hold on main (night-shift status=0 since 2026-12-08 04:02Z, cursor persisted). Caveat: the O(n^2) sibling filter is ~215k path comparisons at 656 leases, so this meets AC3''s wording but the ~86 s classify phase is per-lease reads and forge lookups, not this loop. The hygiene exit-1 follow-up stays out of this lane.'
+  created_at: 2026-12-09T10:24:22.516733869Z
+  modified_at: 2026-12-09T10:24:22.516733869Z
+  session_id: 01a25a43-25f1-7aa3-a57a-f8806bf937a9
   harness_version: 2.1.340 (Claude Code)
 history:
 - id: 01a24c2d-cba1-7793-9d60-63807a6b38c8
