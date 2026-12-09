@@ -18,7 +18,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-08T22:27:19.975092063Z
-modified_at: 2026-12-09T11:52:35.849210099Z
+modified_at: 2026-12-09T12:22:52.716433117Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:03164ed1
@@ -424,6 +424,23 @@ comments:
   modified_at: 2026-12-09T11:48:22.840603162Z
   session_id: 01a25a8f-2f45-7c83-a319-006eca95890a
   harness_version: 2.1.340 (Claude Code)
+- id: 01a25ac1-b02c-7262-9fa7-0366c4aebe0a
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: 44ff51ce85c (round 3 on PR #5585, over c32dddcb9037)
+
+    Acceptance evidence (behavioral-test):
+    - F1: trusted_config::tests::bug_2841_s5b_a_repository_git_refuses_still_refuses_codex — a none-stamped Codex resume into a repo with trusted codex='aida' that Git opens only via the caller's GIT_CONFIG safe.directory (ownership simulated with GIT_TEST_ASSUME_DIFFERENT_OWNER) now refuses in refuse_unwired_aida_posture, as on main; a directory outside any repository still has no policy. Must-fail: reverting the codex_tool_env.rs check makes it return Ok.
+    - F2: ref_exists uses git show-ref --exists (exact, 0 present / 2 absent / other = lookup failed; EISDIR with no packed ref = absent). Rows cover refs/heads/<ref> + refs/tags/<ref> coexisting; merge_default_branch_sha falls back to origin/master there and prefers origin/main when present. Must-fail: the round-2 rev-parse probe fails the both-aliases row.
+    - F3/F4: admission test adds a missing default commit with no publisher: hub-unknown error naming refs/heads/main, failed reservation (assert_failed_admission), no dispatch; runs under run_path_isolated_test. Must-fail: mapping the resolver Err to Ok(None) dispatches (Ok(true)).
+
+    Probes: Probe 5 — fail-open check on repository_unreadable: a scoped-deadline timeout reads as unreadable (refuses). Only a repo-less directory or a readable repo without a default branch keeps the stamp rule, both as on main.
+    Residual risks: show-ref --exists needs Git >= 2.43; older Git fails closed (merge/hub reads refuse when a conventional ref is absent). trusted_git now keeps GIT_TEST_ASSUME_DIFFERENT_OWNER (restrict-only), a difference from the gate builder. Other callers of an unresolved trusted SHA were audited (bypass_confirm, project_checks, pr_rebase refuse; containment_admission_in refuses for the setting-required vendor; review_prepare skips reads) and are outside this round's file limit.
+  created_at: 2026-12-09T12:22:52.716433117Z
+  modified_at: 2026-12-09T12:22:52.716433117Z
+  session_id: 01a25aa561f8
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a257c6-bcaa-7eb1-800c-e3390ded4d33
   author: joe
