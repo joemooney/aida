@@ -1,5 +1,6 @@
 id: 01a25cf4-c11e-7d90-854d-e1318d025981
 spec_id: STORY-b6b1278890774ef993d2ebc327862470-1013
+agreed_id: STORY-3861
 title: 'Review engine: Configurable review_profile presets (fast/balanced/thorough) and per-lever toggles in trusted review-rules.toml'
 description: |-
   ## Problem
@@ -17,6 +18,13 @@ feature: Uncategorized
 created_at: 2026-12-09T22:37:53.822557046Z
 modified_at: 2026-12-09T22:37:53.822557046Z
 req_type: Story
+history:
+- id: 01a25d11-2a40-71f1-92c6-60e44addc138
+  author: joe
+  timestamp: 2026-12-09T23:08:55.744700171Z
+  session_id: 01a25caa-08c6-7d82-a49c-072bd563546a
+  harness_version: 2.1.341 (Claude Code)
+  changes: []
 filed_at:
   code_sha: b644f7fef0632256b4a419c95886529aa5889946
   branch: main

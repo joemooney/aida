@@ -1,5 +1,6 @@
 id: 01a25d0e-6f2d-7502-b9f2-4b4d5e1e4a2c
 spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-216
+agreed_id: STORY-3862
 title: 'Review PR-5613: [AI:codex] feat(landing): pr train --check and burndown run refuse a Git environment that selects another repository (Refs TASK-4367)'
 description: |
   Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a25cbf`) for branch `task-4367-s1b`.
@@ -36,6 +37,12 @@ history:
   author: dirtlab
   timestamp: 2026-12-09T23:06:07.154743859Z
   session_id: 01a25cbfb79b
+  changes: []
+- id: 01a25d11-2b1e-72c1-82c3-0b3e58f83b20
+  author: joe
+  timestamp: 2026-12-09T23:08:55.966135233Z
+  session_id: 01a25caa-08c6-7d82-a49c-072bd563546a
+  harness_version: 2.1.341 (Claude Code)
   changes: []
 filed_at:
   code_sha: 21811bf5a9b5c991eb70989bdbed74bb6770c72a

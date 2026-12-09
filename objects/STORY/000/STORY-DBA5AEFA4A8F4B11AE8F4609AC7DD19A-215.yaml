@@ -1,5 +1,6 @@
 id: 01a25cb9-c559-7e03-83e0-4119d18bdb77
 spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-215
+agreed_id: STORY-3863
 title: 'Review PR-5612: [AI:codex] fix(review): a lease blocks a reviewer only for the branch its worktree is really on (Refs BUG-2912)'
 description: |
   Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a25c7c`) for branch `bug-2912-lease-real-head`.
@@ -36,6 +37,12 @@ history:
   author: dirtlab
   timestamp: 2026-12-09T21:33:39.089241045Z
   session_id: 01a25c7cdcf9
+  changes: []
+- id: 01a25d11-2cb7-7780-8035-a9ccff388ed5
+  author: joe
+  timestamp: 2026-12-09T23:08:56.375139288Z
+  session_id: 01a25caa-08c6-7d82-a49c-072bd563546a
+  harness_version: 2.1.341 (Claude Code)
   changes: []
 filed_at:
   code_sha: b644f7fef0632256b4a419c95886529aa5889946
