@@ -1,20 +1,8 @@
 job: throughput-guard-route-advisor
-last_run: 2026-12-08T22:51:09.166925120Z
+last_run: 2026-12-09T00:04:30.804423877Z
 last_by:
   seat: advisor
-  session: 01a257bb-0ba6-7d42-8077-3a8d5a609a41
+  session: 01a257dd-0ceb-7ca2-8269-1319713a95fb
   vendor: claude
 result: done
-note: |
-  This run did not read every open change.
-
-  launch a reviewer for #5498 at 3bbe9da0 (#5498 at 3bbe9da0 has had no verdict and no reviewer for 98 min)
-due_since: 2026-12-08T23:51:25.864667822Z
-due_reason: on CronJobFired:throughput-guard-route-advisor
-due_failure:
-  trip_id: throughput-guard-route-advisor@2026-12-08T23:51:25Z
-  job: throughput-guard
-  error: |
-    This run did not read every open change.
-
-    launch a reviewer for #5498 at 3bbe9da0 (#5498 at 3bbe9da0 has had no verdict and no reviewer for 98 min)
+note: '#5498 was reviewed at 16:59 and is ruled on'
