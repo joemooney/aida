@@ -2382,6 +2382,56 @@ mod tests {
 mod bug_2512_tests {
     use super::*;
 
+    // trace:TASK-4369 | ai:codex
+    #[test]
+    fn task_4369_unreadable_unresolved_default_blocks_publication() {
+        let host =
+            crate::bypass_confirm::tests::project(Some("[validation]\nfast_check = 'make lint'"));
+        let main = host.path();
+        let output = crate::test_git::git_command()
+            .arg("-C")
+            .arg(main)
+            .args([
+                "symbolic-ref",
+                "refs/remotes/origin/HEAD",
+                "refs/remotes/origin/missing-default",
+            ])
+            .output()
+            .unwrap();
+        assert!(
+            output.status.success(),
+            "{}",
+            String::from_utf8_lossy(&output.stderr)
+        );
+        assert!(crate::trusted_config::trusted_default_branch_sha(main).is_none());
+
+        let seat = tempfile::tempdir().unwrap();
+        let tree = seat.path();
+        let head = crate::test_git::commit_fixture(tree);
+        begin(main, "main").unwrap();
+        native_rounds(
+            main,
+            "main",
+            || attempt(main, tree, "fixture", "main").map(Some),
+            |_| Ok(()),
+        )
+        .unwrap();
+
+        let receipt = read(main, "main").unwrap().unwrap();
+        assert_eq!(receipt.head.as_deref(), Some(head.as_str()));
+        assert_eq!(receipt.marker, "fail");
+        assert!(receipt
+            .failure_output
+            .contains("the trusted default-branch commit could not be resolved"));
+        assert!(!receipt.native_ready);
+        assert_eq!(
+            publication_ready(main, tree, "main")
+                .unwrap_err()
+                .to_string(),
+            "fast gate failed; publication refused"
+        );
+    }
+
     #[test]
     fn task_4369_unreadable_fast_gate_blocks_publication() {
         use crate::bypass_confirm::tests::{project, remove_loose_object};
