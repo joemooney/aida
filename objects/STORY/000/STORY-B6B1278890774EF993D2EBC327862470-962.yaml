@@ -21,7 +21,7 @@ priority: High
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-08T17:28:27.195039672Z
-modified_at: 2026-12-08T17:31:24.003837239Z
+modified_at: 2026-12-09T07:39:30.625777935Z
 req_type: Story
 tags:
 - area:review-engine
@@ -40,6 +40,40 @@ comments:
   modified_at: 2026-12-08T17:31:24.003837239Z
   session_id: 01a256a0-a452-71d2-a679-c6ef6369bd94
   harness_version: 2.1.339 (Claude Code)
+- id: 01a259be-41c1-7c01-a8fc-aebee08a57f6
+  author: joe
+  content: |-
+    DESIGN SKETCH — STORY-HOME-962 Slice 1 (package.json/package-lock.json and Cargo.toml/Cargo.lock)
+
+    Answering Advisor's 4 questions (comments[0]) for Slice 1:
+
+    1. What counts as a disagreement (no network/registry resolution):
+       - package.json vs package-lock.json (lockfileVersion 2/3, serde_json): reads the lockfile's workspace/root entry packages[rel_dir] (or packages[""]) across dependencies, devDependencies, optionalDependencies, peerDependencies. Reports: (a) dep declared in head package.json missing from both packages[rel_dir].<section> and resolved node_modules entries; (b) lockfile's own recorded requested range in packages[rel_dir].<section>[name] differs literally from head package.json; (c) dep still in packages[rel_dir].<section> after removal from package.json. LockfileVersion 1 reports NotChecked (never Consistent).
+       - Cargo.toml vs Cargo.lock (toml + existing semver 1.0.27 already pinned in Cargo.lock — zero new crates fetched): Cargo.lock stores resolved [[package]] versions without requested ranges. Reports: (a) non-optional registry dep's real package name (honoring package = "..." rename) absent from Cargo.lock; (b) explicit semver::VersionReq from head Cargo.toml satisfied by zero [[package]] versions of that name in Cargo.lock. Unparseable version specs increment a skipped counter rather than false-alarming. Workspace-inherited deps ({ workspace = true }) resolve against root [workspace.dependencies].
+
+    2. Workspaces, renamed, optional, path, and git deps (no false alarms):
+       - Walks up head-tree ancestor dirs from the changed manifest to find the nearest companion lockfile (verifying [workspace] for Cargo.toml or packages[rel_dir]/workspaces for package.json). Absent lockfile reports NotChecked(no_lockfile), never Consistent.
+       - Cargo renamed deps resolve via dep.package; npm alias specs (npm:...) compare exact requested strings in packages[rel_dir].
+       - Cargo optional = true and target-gated [target.*.dependencies] skip missing-from-lockfile checks (checking semver only if present); npm optionalDependencies flag only explicit range conflict in packages[rel_dir].
+       - Cargo path/git deps and npm file:/link:/workspace:/git+/github:/http(s): specs skip registry version-range checks (no false alarms).
+
+    3. Hard limits & fail-closed reporting (NotChecked never looks like Consistent):
+       - Blob size checked via git cat-file -s before reading: MAX_MANIFEST_BYTES = 256 KiB, MAX_LOCKFILE_BYTES = 4 MiB.
+       - Exclusions: checks classify_raw_path_exclusion against custom/sensitive exclusions (bypassing ONLY GeneratedOrLockfile for the companion lockfile read, NEVER SensitiveOrSecret, CustomPattern, or path traversal). Excluded files report NotChecked(excluded) without reading bytes.
+       - Output caps: <= 16 manifest pairs/PR, <= 20 disagreements/pair (<= 60 total), with explicit truncated_count.
+       - Explicit 3-state status: Consistent | Mismatch | NotChecked(reason). Oversized, excluded, unparseable, unsupported lockfileVersion, or missing lockfile always render as NOT CHECKED (<reason>) — never Consistent.
+
+    4. Untrusted PR data bounding in prompt:
+       - Every path, package name, and version string is stripped of control characters (CR/LF/TAB/ASCII ctrl -> space), backtick-escaped, and truncated at a UTF-8 char boundary to <= 120 bytes.
+       - Wrapped in explicit <<<BEGIN_MANIFEST_LOCKFILE_DATA>>> ... <<<END_MANIFEST_LOCKFILE_DATA>>> markers labeled as untrusted PR metadata, not instructions.
+
+    5. Slicing (after STORY-HOME-960, <= 300 changed lines/PR):
+       - Slice 1a: shared data model, git-blob reader/caps/exclusions, package.json vs package-lock.json checker, prompt/JSON injection, tests (<= 300 lines).
+       - Slice 1b: Cargo.toml vs Cargo.lock checker (with workspace/rename/optional/path/git handling) + tests (<= 250 lines).
+
+    Awaiting Advisor sign-off to approve STORY-HOME-962.
+  created_at: 2026-12-09T07:39:30.625777935Z
+  modified_at: 2026-12-09T07:39:30.625777935Z
 history:
 - id: 01a2579f-8f9b-7493-a3d6-16b68317404b
   author: joe
