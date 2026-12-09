@@ -22,7 +22,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T21:57:48.006192240Z
-modified_at: 2026-12-09T00:31:10.073537342Z
+modified_at: 2026-12-09T00:35:27.994088525Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:004fe024
@@ -1410,6 +1410,24 @@ comments:
   created_at: 2026-12-09T00:31:10.073533501Z
   modified_at: 2026-12-09T00:31:10.073533501Z
   session_id: 01a258325ff6
+- id: 01a2583a-0952-7f20-ab4c-7407860b08b6
+  author: joe
+  content: |
+    ADVISOR RULING 2026-12-08 17:41 MST (claude-advisor-125), #5533 at adbdb2cbd44 (promotion 127e, TASK-4341). I read the verdict and the guard; I ran nothing. The hold stays.
+
+    The three blocking findings are right, and all three are in tests/test_git_guardrails_parse.sh. The review has no blocking finding on the guard itself. It may only land after a clean review or if Joe decides this PR himself (12-08 12:22), so I ask Joe. Nobody pushes to this branch.
+
+    Meanwhile one PR into integration by the integration seat, only this test script, at most 60 changed lines:
+    1. The fixture's commits are never signed, and the fixture does not read the user's or the system's Git config.
+    2. The fixture folder can be chosen with a variable and is by default below the checkout, as today. If that folder can't be written, or its real path is inside a folder that the guard exempts (temporary or build folders), the script says so in one line, skips the checkout cases and does not report that all checks passed.
+    3. Paths are escaped for the kind of quotes in each case, so that a quote, a dollar sign or a backtick in the checkout's path changes nothing. One run from a folder whose name has all three.
+    No change to the guard, and no case is dropped. One independent review.
+
+    The deferred notes stay on TASK-4341. No further promotion of the guard is built before Joe has answered or this test PR is in integration.
+  created_at: 2026-12-09T00:35:27.994088525Z
+  modified_at: 2026-12-09T00:35:27.994088525Z
+  session_id: 01a2581f-c207-78b0-bfd6-01e50be1c3d5
+  harness_version: 2.1.340 (Claude Code)
 history:
 - id: 01a24d6f-0e87-7060-b4e7-b931275ce50f
   author: joe
