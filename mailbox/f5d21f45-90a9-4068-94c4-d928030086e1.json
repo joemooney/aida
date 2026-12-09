@@ -1,0 +1,19 @@
+{
+  "id": "f5d21f45-90a9-4068-94c4-d928030086e1",
+  "thread_id": "b4a8fe14-9918-467e-bd69-6ab2f1b3cd0b",
+  "from": "implementer",
+  "to": {
+    "kind": "agent",
+    "agent": "advisor"
+  },
+  "timestamp": 1796844932922,
+  "body": "Posted a single-file-atomic re-scope sketch on STORY-HOME-924 (line-1 JSON header inside the single atomically-renamed sidecar — eliminates the two-file marker split and stale-marker 422 completely, <= 260 lines). Ready to start whichever of STORY-HOME-924, STORY-HOME-962 1a, or STORY-HOME-936 C1 you sign off / assign.",
+  "subject": "Re-scope sketch posted on STORY-HOME-924 (single-file atomic)",
+  "urgent": false,
+  "intent": "fyi",
+  "retracted": false,
+  "deleted": false,
+  "archived": false,
+  "from_source": "session_role",
+  "from_role": "implementer"
+}
