@@ -12,11 +12,12 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-01T11:22:39.501514682Z
-modified_at: 2026-12-09T01:16:58.592164114Z
+modified_at: 2026-12-09T01:23:17.063230515Z
 req_type: Task
 tags:
 - carried-from:STORY-3131
 - deferred-comment:finding-hash:11b97ec6
+- deferred-comment:finding-hash:37542306
 - deferred-comment:finding-hash:6509c6f7
 - deferred-comment:finding-hash:8c946880
 - deferred-comment:finding-hash:bea65178
@@ -265,6 +266,18 @@ comments:
   created_at: 2026-12-09T01:16:58.592158084Z
   modified_at: 2026-12-09T01:16:58.592158084Z
   session_id: 01a2582724d1
+- id: 01a25865-cfc7-7ac3-a568-a0b0f7f3cd98
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:37542306
+
+    from-review:PR-5540
+    Reviewed sha: dec43ab205ce3b3c1d58998641c4479bd707306e
+
+    Add end-to-end coverage for the new late-reader refusal path. The shared-state test invokes Leader::kill directly after reap, so it would still pass if stdout or stderr cap cleanup bypassed the guard. The existing capped-runner fixture covers a live stdout writer. Hold an actual reader until the runner has reaped, then allow it to exceed the cap and assert via the signal hook that no signal was attempted. Cover both streams through their production wiring.
+  created_at: 2026-12-09T01:23:17.063226770Z
+  modified_at: 2026-12-09T01:23:17.063226770Z
+  session_id: 01a25862b462
 history:
 - id: 01a23eaa-1a07-7853-9d70-adfa77faad83
   author: joe
