@@ -6,3 +6,9 @@ last_by:
   vendor: claude
 result: done
 note: 'aida doctor check runaway-seats at 20:04: only the two mail-poll-setup findings, for this advisor session (its 10-minute sweep) and session 01a258a7. No action.'
+due_since: 2026-12-09T03:34:07.289802541Z
+due_reason: on CronJobFailed:watchdog
+due_failure:
+  trip_id: watchdog@2026-12-09T03:28:49.530601713Z
+  job: watchdog
+  error: 'exit 1: '
