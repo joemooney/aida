@@ -8,10 +8,17 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T03:23:03.764349468Z
-modified_at: 2026-12-09T14:42:27.103895156Z
+modified_at: 2026-12-09T14:49:20.943255492Z
 req_type: Bug
 tags:
+- deferred-comment:finding-hash:03ac5d99
+- deferred-comment:finding-hash:0891061c
 - deferred-comment:finding-hash:62072e47
+- deferred-comment:finding-hash:75176434
+- deferred-comment:finding-hash:a861f5d0
+- deferred-comment:finding-hash:d2f69e88
+- deferred-comment:finding-hash:faf99e34
+- deferred-comment:finding-hash:fd639caa
 - lanes
 - machinery
 - safety
@@ -708,6 +715,90 @@ comments:
   created_at: 2026-12-09T14:42:27.103890997Z
   modified_at: 2026-12-09T14:42:27.103890997Z
   session_id: 01a25b044214
+- id: 01a25b47-c62c-7170-9d42-4c0e4c5749a8
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:0891061c
+
+    from-review:PR-5598
+    Reviewed sha: d0fdf55c6a9144bb5cd5561a7147faa4cdd0970a
+
+    F4. AC1 says cleanup must 'refuse to delete a path that is a primary checkout.' The lock at lines 127–137 pins the old .git inode only; the decision and remove_dir_all still resolve the original path independently. If a cleanup candidate is renamed away after the last check and the pathname is reused for a repository with linked worktrees, the lock protects the moved-away checkout and the removal operates on the replacement. The old raw removal on pinned main f0e4fbdddc5e32837053e27892fd8521719b650a had the same identity gap; the new boundary claims to protect this removal. Tie the decision and deletion to the inspected directory identity, including the no-.git case, and exercise a replacement between the last check and the delete step.
+  created_at: 2026-12-09T14:49:20.172105967Z
+  modified_at: 2026-12-09T14:49:20.172105967Z
+  session_id: 01a25b43fc7e
+- id: 01a25b47-c6b7-7bd3-ac24-ed299ef6e142
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:03ac5d99
+
+    from-review:PR-5598
+    Reviewed sha: d0fdf55c6a9144bb5cd5561a7147faa4cdd0970a
+
+    F5. AC1 requires the cleanup paths to 'refuse to delete a path that is a primary checkout.' Pool destroy checks at line 309, then retires mail, optionally salvages and runs configured cleanup hooks at line 329, with no identity or dependency fence. Single-worktree teardown also checks at line 404 before holder/retirement checks and runs hooks at line 427. A stale path that is replaced during either interval by a repository with a linked worktree can have files removed by the pre_destroy hook before the later Git removal check refuses. Pinned main f0e4fbdddc5e32837053e27892fd8521719b650a also ran hooks before Git's refusal. Guard the hook boundary on both paths and test a target changed after the early check.
+  created_at: 2026-12-09T14:49:20.311111305Z
+  modified_at: 2026-12-09T14:49:20.311111305Z
+  session_id: 01a25b43fc7e
+- id: 01a25b47-c735-75f3-b259-ad49d064d7da
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:fd639caa
+
+    from-review:PR-5598
+    Reviewed sha: d0fdf55c6a9144bb5cd5561a7147faa4cdd0970a
+
+    F6. AC1 requires cleanup to 'refuse to delete a path that is a primary checkout.' The claimed creation fence only covers run_git_result and output_healing_config_lock. AIDA itself also issues a direct worktree add in dispatch.rs:2587–2592 and dev_provisional.rs:217. If one of those operations creates the first registration after the cleanup recheck, it does not take the shared lock and the guarded recursive removal can remove the new registry and objects. The direct add and unfenced removal already existed on pinned main f0e4fbdddc5e32837053e27892fd8521719b650a; this remains a hole in the new AIDA-side concurrency protection, separate from the disclosed raw-Git deferral. Route the remaining in-process creation paths through the same lock and test both lock orderings.
+  created_at: 2026-12-09T14:49:20.437017272Z
+  modified_at: 2026-12-09T14:49:20.437017272Z
+  session_id: 01a25b43fc7e
+- id: 01a25b47-c7b3-70e2-8919-43360088bb96
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:a861f5d0
+
+    from-review:PR-5598
+    Reviewed sha: d0fdf55c6a9144bb5cd5561a7147faa4cdd0970a
+
+    F8. Deferred follow-up. Include remove_session_cargo_target_dir in the remaining-path inventory. For linked-worktree session end, lines 633–641 and 2065–2066 can recursively remove an existing directory that matches the cargo-target name shape even if that directory is itself a checkout with linked worktrees. The clone-side cargo target is guarded by this PR. The linked-worktree path is unchanged from pinned main f0e4fbdddc5e32837053e27892fd8521719b650a.
+  created_at: 2026-12-09T14:49:20.563397462Z
+  modified_at: 2026-12-09T14:49:20.563397462Z
+  session_id: 01a25b43fc7e
+- id: 01a25b47-c832-7e52-bf81-a21c774650a1
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:75176434
+
+    from-review:PR-5598
+    Reviewed sha: d0fdf55c6a9144bb5cd5561a7147faa4cdd0970a
+
+    F9. Deferred follow-up. The new guard call at line 224 performs config and seat-parent discovery within the exclusive pool registry lock. For a stale real-repository entry with a slow or unavailable configured mount, acquire and return wait behind the directory scan. Pinned main f0e4fbdddc5e32837053e27892fd8521719b650a confined this phase to registry selection and reservation. Keep registry lock scope short and run checkout discovery outside it, with a recheck before reporting or executing removal.
+  created_at: 2026-12-09T14:49:20.690291497Z
+  modified_at: 2026-12-09T14:49:20.690291497Z
+  session_id: 01a25b43fc7e
+- id: 01a25b47-c8b2-7e41-9e26-08310eb52946
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:d2f69e88
+
+    from-review:PR-5598
+    Reviewed sha: d0fdf55c6a9144bb5cd5561a7147faa4cdd0970a
+
+    F10. Deferred follow-up. At lines 30–34 and 132–135, a shared-lock conflict, invalid config and incomplete discovery all become the same affirmative primary-checkout message. Keep the candidate path and refusal typed, but distinguish retryable contention and incomplete evidence so operators can act on a refusal without disclosing other paths.
+  created_at: 2026-12-09T14:49:20.818071008Z
+  modified_at: 2026-12-09T14:49:20.818071008Z
+  session_id: 01a25b43fc7e
+- id: 01a25b47-c92f-7982-8e50-301b1ad130fa
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:faf99e34
+
+    from-review:PR-5598
+    Reviewed sha: d0fdf55c6a9144bb5cd5561a7147faa4cdd0970a
+
+    F11. Deferred follow-up. Move the BUG-2131 comment back beside its store_hooks.rs inventory entry at lines 493–502. It now reads as the rationale for primary_checkout.rs, which reads worktree placement. Likewise keep the BUG-2169 seat_clone_detect trace immediately above its own module declaration in aida-core/src/lib.rs:217–220.
+  created_at: 2026-12-09T14:49:20.943251333Z
+  modified_at: 2026-12-09T14:49:20.943251333Z
+  session_id: 01a25b43fc7e
 history:
 - id: 01a24970-ddc6-77c2-a5e4-f6ecd958d79d
   author: joe
