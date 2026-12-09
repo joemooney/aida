@@ -23,7 +23,7 @@ priority: High
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-07T06:04:57.479698256Z
-modified_at: 2026-12-09T05:31:11.006815734Z
+modified_at: 2026-12-09T05:39:52.747160306Z
 req_type: Story
 tags:
 - area:review-workbench
@@ -45,8 +45,10 @@ tags:
 - deferred-comment:finding-hash:40177839
 - deferred-comment:finding-hash:423d355c
 - deferred-comment:finding-hash:486bb4ba
+- deferred-comment:finding-hash:4bd163ab
 - deferred-comment:finding-hash:4ca31acf
 - deferred-comment:finding-hash:4d0cced1
+- deferred-comment:finding-hash:51a48cc5
 - deferred-comment:finding-hash:5c93cacb
 - deferred-comment:finding-hash:5e86cb24
 - deferred-comment:finding-hash:600cdb52
@@ -62,6 +64,7 @@ tags:
 - deferred-comment:finding-hash:9caac42a
 - deferred-comment:finding-hash:9fbcf164
 - deferred-comment:finding-hash:a3b4e815
+- deferred-comment:finding-hash:ab25738b
 - deferred-comment:finding-hash:ac1240f1
 - deferred-comment:finding-hash:aca6edfe
 - deferred-comment:finding-hash:af7c1640
@@ -69,8 +72,10 @@ tags:
 - deferred-comment:finding-hash:bbc95432
 - deferred-comment:finding-hash:c0a542f5
 - deferred-comment:finding-hash:c28f3b0b
+- deferred-comment:finding-hash:c3a14675
 - deferred-comment:finding-hash:cb29b948
 - deferred-comment:finding-hash:ce47f9a9
+- deferred-comment:finding-hash:d2f8b487
 - deferred-comment:finding-hash:d8564b78
 - deferred-comment:finding-hash:e452101f
 - deferred-comment:finding-hash:e539f32e
@@ -1422,6 +1427,66 @@ comments:
     A reference merge (commit d4fc3c8cf6f9, `(Refs STORY-3620)`) landed while this spec was Approved, so it stays open: a reference completes only a spec the implementer marked Done. If the merged work finished it, mark it Done or Completed; otherwise the remaining slices keep it open.
   created_at: 2026-12-09T05:31:23.619727784Z
   modified_at: 2026-12-09T05:31:23.619727784Z
+- id: 01a25950-b93f-7960-a95c-5891fd0ffe38
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:4bd163ab
+
+    from-review:PR-5560
+    Reviewed sha: e5502e2afb60490bb61cefd44824bb43c6c1d2e7
+
+    Opening and applying a scope still runs Git under the state mutex. The slice claims all Git/ref/batch I/O is outside the Workbench mutex. In review_ui.rs:5026–5034 and 5067–5076, apply_opened_scope and snapshot run while holding it. A loaded report with related locations invokes explorer_scope and pr_diff_summary_in through filter_related_locations_for_scope, and a missing working-tree file can trigger a Git blob lookup during SARIF loading or snapshot. Work-item resolution can also execute under this lock. The new slow-batch fixture only pauses the already-unlocked load_scope_payload stage. Prepare the new scope and response using detached state and limit the locked section to checking generation and committing the prepared state. The pinned base already held this lock, so this is a gap in the claimed improvement.
+  created_at: 2026-12-09T05:39:52.255192644Z
+  modified_at: 2026-12-09T05:39:52.255192644Z
+  session_id: 01a2594d1162
+- id: 01a25950-b9ba-79f2-b829-d35e19130d19
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:d2f8b487
+
+    from-review:PR-5560
+    Reviewed sha: e5502e2afb60490bb61cefd44824bb43c6c1d2e7
+
+    A scope truncated at a separator loads comments from the wrong scope. AC2 says human line comments render inline at their target line. For a raw scope whose 64th normalized character is a separator and whose next character is alphanumeric, the first sanitize_scope_segment call leaves a trailing hyphen at the truncation boundary. review_ui.rs:5024 and review_hub.rs:1120–1155 use that value for SARIF and feedback, while the line-comment reader at 1192 sanitizes it a second time and removes the trailing hyphen. Opening the explicitly published raw scope can then show no synced comments or pick up those belonging to the shorter scope. Use the exact same canonical key for all payload components and add a boundary regression.
+  created_at: 2026-12-09T05:39:52.378248563Z
+  modified_at: 2026-12-09T05:39:52.378248563Z
+  session_id: 01a2594d1162
+- id: 01a25950-ba35-7590-ba2b-ed77a1bc094d
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:ab25738b
+
+    from-review:PR-5560
+    Reviewed sha: e5502e2afb60490bb61cefd44824bb43c6c1d2e7
+
+    A confinement failure during the actual sidecar open is reported as an empty sidecar. review_ui.rs:2408–2428 checks confinement on one directory handle and drops it, then load_line_comments separately reopens the path. If the parent changes between those operations and the second confinement check refuses, review_line_comments.rs:130–136 returns an empty default. Sync then succeeds without the warning claimed for a disk report path that cannot be confined. Use one pinned open for the publish read and distinguish an absent sidecar from confinement or I/O failure.
+  created_at: 2026-12-09T05:39:52.501231515Z
+  modified_at: 2026-12-09T05:39:52.501231515Z
+  session_id: 01a2594d1162
+- id: 01a25950-bab0-7d92-8160-db91f91b39d8
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:51a48cc5
+
+    from-review:PR-5560
+    Reviewed sha: e5502e2afb60490bb61cefd44824bb43c6c1d2e7
+
+    Same-scope reload can return a preview from the old synced-comment snapshot. review_ui.rs:5124–5138 checks preview freshness using only the path, label and scope. With a preview in flight, a Pull or reopen can install newer synced comments for the same virtual path and increment report_generation. The preview still returns 200 with comments from the old clone. The base's identity check already had a same-path limitation for SARIF; this PR adds team comments to the affected output. Compare the captured report generation in the preview freshness check and exercise reloading the same scope in the existing preview hold fixture.
+  created_at: 2026-12-09T05:39:52.624417239Z
+  modified_at: 2026-12-09T05:39:52.624417239Z
+  session_id: 01a2594d1162
+- id: 01a25950-bb2b-7462-9e8f-14acc4f74580
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:c3a14675
+
+    from-review:PR-5560
+    Reviewed sha: e5502e2afb60490bb61cefd44824bb43c6c1d2e7
+
+    Comparison failures hide the synced or local read warning. review_ui.rs:1739–1771 combines both warnings, then replaces the merged warning if comparison evidence is unavailable or exclusions cannot be compiled. With a partially readable synced batch and unavailable comparison evidence, the response only explains why comments are hidden and omits the read damage even though the response retains its omitted count. Compose the read warning with the comparison failure warning so the promised diagnostics survive.
+  created_at: 2026-12-09T05:39:52.747156388Z
+  modified_at: 2026-12-09T05:39:52.747156388Z
+  session_id: 01a2594d1162
 history:
 - id: 01a25048-1017-7182-a4a6-48e7c6eb0216
   author: joe
