@@ -15,7 +15,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T04:44:45.530542905Z
-modified_at: 2026-12-09T10:56:57.803110983Z
+modified_at: 2026-12-09T12:15:23.987202211Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:21f3015d
@@ -1134,6 +1134,13 @@ comments:
   content: Reference merge `e0ed246fd89dc972fdf937203d7549a880f7a409` left unfinished work with no lease or open PR; returned to Approved.
   created_at: 2026-12-09T10:56:57.803097873Z
   modified_at: 2026-12-09T10:56:57.803097873Z
+  session_id: 01a25a43-25f1-7aa3-a57a-f8806bf937a9
+  harness_version: 2.1.340 (Claude Code)
+- id: 01a25aba-d80f-71a2-8a2c-7d1ca08b4ea6
+  author: joe
+  content: 'ADVISOR RULING 2026-12-09 05:18 MST (claude-advisor), promotion 137 (PR 5587 at 39ff777a3d0). Finding 1 (the startup audit scan in pr_emergency_land.rs:629-642 can block on a regular-file read that stalls, e.g. a hard-mounted network filesystem whose server stopped answering) is NOT blocking. It needs a hung storage server under .aida, a setup this project does not use. It loses no work and widens no authority. It is deferred onto TASK-4274: bound the scan or move it behind the admission probe. Finding 2 (the title lacks Refs TASK-4274) is fixed by editing the title only; the head does not change. Findings 3-5 were already deferred by the 01:16 and 03:50 rulings. Because this promotion carries emergency-land code, a clean re-review at this same head carrying this ruling is still required before it lands.'
+  created_at: 2026-12-09T12:15:23.987202211Z
+  modified_at: 2026-12-09T12:15:23.987202211Z
   session_id: 01a25a43-25f1-7aa3-a57a-f8806bf937a9
   harness_version: 2.1.340 (Claude Code)
 history:
