@@ -21,7 +21,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-08T10:52:16.661987613Z
-modified_at: 2026-12-09T02:58:05.013745356Z
+modified_at: 2026-12-09T04:25:51.524655572Z
 req_type: Bug
 tags:
 - coordination
@@ -30,9 +30,11 @@ tags:
 - deferred-comment:finding-hash:0dae48e7
 - deferred-comment:finding-hash:0fdea737
 - deferred-comment:finding-hash:16dea08d
+- deferred-comment:finding-hash:1f34627b
 - deferred-comment:finding-hash:2f5d7256
 - deferred-comment:finding-hash:34acf669
 - deferred-comment:finding-hash:3de27a1f
+- deferred-comment:finding-hash:3eb36176
 - deferred-comment:finding-hash:46a0fc8d
 - deferred-comment:finding-hash:4f5ab156
 - deferred-comment:finding-hash:53ea0205
@@ -62,6 +64,7 @@ tags:
 - deferred-comment:finding-hash:b7a285af
 - deferred-comment:finding-hash:ba0ed8f1
 - deferred-comment:finding-hash:bd749a9f
+- deferred-comment:finding-hash:bf5ae78f
 - deferred-comment:finding-hash:c3d521a0
 - deferred-comment:finding-hash:c6d44be9
 - deferred-comment:finding-hash:e15dffa7
@@ -1040,6 +1043,42 @@ comments:
   modified_at: 2026-12-09T02:58:05.013745356Z
   session_id: 01a25894-3088-7620-b99d-10acd3f11547
   harness_version: 2.1.340 (Claude Code)
+- id: 01a2590c-f5ad-7113-bcee-37d252d2636c
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:3eb36176
+
+    from-review:PR-5555
+    Reviewed sha: da8f40ce4a9e6b1b850358ce667dd6a5e2f91529
+
+    A failed local deletion commit restores the claim bytes but can change its mode. At coordination.rs:1871–1879 a committed executable claim (100755 is accepted at line 1904) removed before a Git commit error is recreated with fs::write. The recreated file has the process’s default creation permissions, so prune reports that the claim was not removed while leaving a mode-only tracked edit that can make the next pull refuse. An ordinary private-mode claim can also lose its restrictive permissions. Preserve the original file on failure and add a local commit-refusal fixture that checks the mode, index and HEAD as well as bytes. Main removed the file on a failed commit, so this finding concerns the slice’s new rollback guarantee.
+  created_at: 2026-12-09T04:25:51.277179034Z
+  modified_at: 2026-12-09T04:25:51.277179034Z
+  session_id: 01a2590961b1
+- id: 01a2590c-f628-7e90-8055-e4ba3e8a2122
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:1f34627b
+
+    from-review:PR-5555
+    Reviewed sha: da8f40ce4a9e6b1b850358ce667dd6a5e2f91529
+
+    The new local-only fixture at coordination.rs:2919 calls git::pull_rebase directly. The full-CLI BUG-2902 fixture at tests/bug_1633_pull_push_followups_tests.rs:506–514 only exercises the published-removal path (StaleClaim::Released). The advisor’s local-only acceptance calls for a full aida pull after prune. Extend the local-only fixture through that command and assert the reviewer claim stays absent, the implementer claim remains, and unrelated commits stay local.
+  created_at: 2026-12-09T04:25:51.400944228Z
+  modified_at: 2026-12-09T04:25:51.400944228Z
+  session_id: 01a2590961b1
+- id: 01a2590c-f6a4-71c1-acf5-21a24d210c26
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:bf5ae78f
+
+    from-review:PR-5555
+    Reviewed sha: da8f40ce4a9e6b1b850358ce667dd6a5e2f91529
+
+    The writer-inventory fix records the call to commit_without_path and its delegating wrapper (scripts/store-writers.toml:360 and 3199). It still omits the actual git commit-tree sink in aida-core/src/git_ops/remove_path.rs:47–49, invoked via run(&argv), and the wrapper entry still has generic lock metadata. The prior BUG-2902 ruling called for inventorying this writer. Register the sink itself and document that the temporary index is private and no reference is moved. This gap exists at the reviewed head and is independent of the older base’s unrelated inventory edits.
+  created_at: 2026-12-09T04:25:51.524651428Z
+  modified_at: 2026-12-09T04:25:51.524651428Z
+  session_id: 01a2590961b1
 history:
 - id: 01a25549-c7ad-7142-bb63-d65a017963af
   author: joe
