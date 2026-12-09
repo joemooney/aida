@@ -8,12 +8,20 @@ priority: High
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-09T19:48:13.791502866Z
-modified_at: 2026-12-09T19:48:32.532433220Z
+modified_at: 2026-12-09T20:22:56.921759158Z
 req_type: Bug
 tags:
 - lease
 - review
 - track:integration
+comments:
+- id: 01a25c79-3572-7380-9ab5-afd9b61b3786
+  author: joe
+  content: 'ADVISOR SIGNOFF 2026-12-09 13:31 MST (advisor aida-1b) on brief-BUG-2912.md sha256 ce7f830ff86f: SIGNED. Base integration, branch bug-2912-lease-real-head, at most 120 lines, session_start.rs only. A lease counts for branch X only when git symbolic-ref in its worktree names X; any doubt (missing worktree, git error, detached HEAD, timeout) blocks as today. Codex lane (the lane must not edit lease files, only the review-start check). It touches lease/claim decisions, so it needs a CLEAN independent review. scp the brief to dell1''s .aida/tmp before launch.'
+  created_at: 2026-12-09T20:22:56.921759158Z
+  modified_at: 2026-12-09T20:22:56.921759158Z
+  session_id: 01a25c18-dfc5-72c2-a68e-5258a3d6c8ae
+  harness_version: 2.1.340 (Claude Code)
 history:
 - id: 01a25c59-b494-7292-921b-c31d6574ef55
   author: joe
