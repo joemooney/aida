@@ -14,7 +14,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-06T08:18:41.613720958Z
-modified_at: 2026-12-09T01:27:25.847625210Z
+modified_at: 2026-12-09T01:32:36.949848929Z
 req_type: Task
 tags:
 - from-implementer:BUG-2830
@@ -27,6 +27,15 @@ comments:
   created_at: 2026-12-09T01:27:23.401805290Z
   modified_at: 2026-12-09T01:27:23.401805290Z
   session_id: 01a25852-0f98-7660-bce6-030c40afdc93
+  harness_version: 2.1.340 (Claude Code)
+- id: 01a2586e-5bc9-7f12-bccc-332a63f77dc2
+  author: joe
+  content: |-
+    Finding for later, not started (advisor, 2026-12-08 18:32 MST: no work now). The script deputy's runner lock has the same weakness: RunnerLock in aida-cli-lib/src/deputy_shell/runner.rs (try_runner_lock) is released only by closing the file. A child process that another thread is starting at that moment can keep a copy of the lock until it has started, so the next runner can find the lock taken. Found by reading the code; not reproduced.
+    Take care with a fix there: this runner can replace itself with a newer program (live_reexec). Before it does, it drops the lock explicitly (drop(_lock)) and the new program takes it again. An explicit unlock must keep that handover working, and needs a test for it. The PR for TASK-4296 and TASK-4333 does not touch this file.
+  created_at: 2026-12-09T01:32:36.949848929Z
+  modified_at: 2026-12-09T01:32:36.949848929Z
+  session_id: 01a2586c-4ff3-7203-b0c9-a28369726680
   harness_version: 2.1.340 (Claude Code)
 history:
 - id: 01a24aba-cc85-7ce2-99f3-bdf2904d954a
