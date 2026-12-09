@@ -25,7 +25,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-09T01:52:08.660631529Z
-modified_at: 2026-12-09T15:53:14.259715711Z
+modified_at: 2026-12-09T15:53:20.241644255Z
 req_type: Bug
 tags:
 - codex
@@ -485,6 +485,28 @@ comments:
   content: 'Advisor ruling: brief cf9a4bbc9e6b: SHRINK round on #5594 at 441f13c3c79 - restore main''s one-time partial-view warning independent of the overflow latch, +30 cap; see the spec comment'
   created_at: 2026-12-09T15:53:03.867993857Z
   modified_at: 2026-12-09T15:53:03.867993857Z
+  session_id: 01a25b6e-6fa0-7e91-8f14-760f19377ee2
+  harness_version: 2.1.340 (Claude Code)
+- id: 01a25b82-5cbd-7d31-ba34-37c182d308a8
+  author: joe
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (PR #5594):
+    Verdict: CHANGES REQUESTED
+    Reviewed commit: 441f13c3c795
+    Recorded: 2026-12-09T15:44:04.870890944+00:00
+    Findings:
+    1. Preserve the first partial-view warning during a latched role overflow. Start a fresh thread with a complete scan of 4,097 queued role messages and no direct mail. Accept that notice, which has no partial-view warning. Then let a source become unreadable and return a partial scan with the same visible role IDs, or an empty partial scan, and still no direct mail. On pinned main 9f73634ac12e5fb6d41358697a81fef67e988617, aida-cli-lib/src/mailbox_wake_run.rs:356–365,381–385 submits a bare partial_view warning once independently of role memory. In the landed code, lines 343–348,382–399 suppress the first partial_view trigger whenever overflow is already latched. If all later views remain partial, the session never learns the inbox is incomplete. The fixture in aida-cli-lib/src/mailbox_wake_run_tests.rs:1484–1496 explicitly requires silence at that transition. Keep the overflow latch for role notices and independently emit the one-time partial-view warning without repeating the over-limit text. Cover the complete overflow → first partial → repeated partial sequence. The same suppression is present at earlier reviewed head 9310774251a8d16f912e164fe466f4511237519b. Neither intervening base commit changes this path.
+    2. BUG-2909 slice point 2, 'take exactly those role IDs out of the role memory'. At full memory, start with four remembered roles a,b,c,d at the test limit. Replace a with e and submit e with direct mail, returning Uncertain. remember_roles discards the absent earlier mark a (305–316). The receipt records only e, and recovery removes e without restoring a (387–391, 408–418, 531–534). If the next complete scan contains a again, it is newly announced even though the only retried attempt reserved e. Pinned main 07fb49ea987588701102156f230ac0aaaaf0024c already evicts on uncertainty and lacks role retry recovery, so this is scoped to the new recovery claim. Preserve displaced prior evidence on retry and test a rotating full memory.
+    3. BUG-2909 slice point 2, 'so the next pass may announce them again'. The retry pass removes the attempted IDs in RAM and durably clears role_retry even if saving the revised role file fails (387–391, 638–646). With a valid readable role file containing an attempted ID and a temporary role-file replacement failure, let the first post-recovery scan omit that ID, then restart with the original file intact. When the ID returns, the stale mark suppresses its wake because the recovery intent and in-process fallback are gone. Preserve the release intent across process restart until it is durable, and cover a readable durable file with a failed replacement. Main 07fb49ea987588701102156f230ac0aaaaf0024c has no role retry release, so the failure is limited to the slice claim.
+    4. Bound fallback retention across retired threads. run_once iterates active armed rows (868–890), but WatchLock.role_fallbacks only inserts (744, 978–982) and never releases a map for a retired thread. A long-lived project watcher retains up to a full role-memory map per thread that encountered a write failure, including threads that never run again. Pinned main 07fb49ea987588701102156f230ac0aaaaf0024c kept role memory on disk and had no process-lifetime collection. Tie full-memory retention to the thread lifecycle while preserving the documented dedupe for live threads.
+    Survived the previous round:
+    - BUG-2909 slice point 2, 'take exactly those role IDs out of the role memory'. At full memory, start with four remembered roles a,b,c,d at the test limit. Replace a with e and submit e with direct mail, returning Uncertain. remember_roles discards the absent earlier mark a (305–316). The receipt records only e, and recovery removes e without restoring a (387–391, 408–418, 531–534). If the next complete scan contains a again, it is newly announced even though the only retried attempt reserved e. Pinned main 07fb49ea987588701102156f230ac0aaaaf0024c already evicts on uncertainty and lacks role retry recovery, so this is scoped to the new recovery claim. Preserve displaced prior evidence on retry and test a rotating full memory.
+    - BUG-2909 slice point 2, 'so the next pass may announce them again'. The retry pass removes the attempted IDs in RAM and durably clears role_retry even if saving the revised role file fails (387–391, 638–646). With a valid readable role file containing an attempted ID and a temporary role-file replacement failure, let the first post-recovery scan omit that ID, then restart with the original file intact. When the ID returns, the stale mark suppresses its wake because the recovery intent and in-process fallback are gone. Preserve the release intent across process restart until it is durable, and cover a readable durable file with a failed replacement. Main 07fb49ea987588701102156f230ac0aaaaf0024c has no role retry release, so the failure is limited to the slice claim.
+    - Bound fallback retention across retired threads. run_once iterates active armed rows (868–890), but WatchLock.role_fallbacks only inserts (744, 978–982) and never releases a map for a retired thread. A long-lived project watcher retains up to a full role-memory map per thread that encountered a write failure, including threads that never run again. Pinned main 07fb49ea987588701102156f230ac0aaaaf0024c kept role memory on disk and had no process-lifetime collection. Tie full-memory retention to the thread lifecycle while preserving the documented dedupe for live threads.
+    These were raised before and are unchanged. Restating them more firmly will not help: establish whether each can be done AS WRITTEN. Supply the missing mechanism (a constant, a helper, a terminating definition), split the finding into parts that can be done, or say explicitly that it is blocked and why.
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-12-09T15:53:19.805889408Z
+  modified_at: 2026-12-09T15:53:19.805889408Z
   session_id: 01a25b6e-6fa0-7e91-8f14-760f19377ee2
   harness_version: 2.1.340 (Claude Code)
 history:
