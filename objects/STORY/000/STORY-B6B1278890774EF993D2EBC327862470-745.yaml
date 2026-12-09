@@ -37,7 +37,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-11-14T18:18:20.399960794Z
-modified_at: 2026-12-09T07:36:16.163580738Z
+modified_at: 2026-12-09T12:05:46.336028702Z
 req_type: Story
 tags:
 - agent-ergonomics
@@ -550,6 +550,13 @@ comments:
   created_at: 2026-12-09T07:36:16.163580738Z
   modified_at: 2026-12-09T07:36:16.163580738Z
   session_id: 01a25980-eb74-7a63-9dc9-bc461676cc89
+  harness_version: 2.1.340 (Claude Code)
+- id: 01a25ab2-0846-74d3-8c51-027e3939912c
+  author: joe
+  content: 'CLI friction 2026-12-09 05:04 (integration seat): ''aida pr auto-queue-review --branch'' for promotion 137 failed on a non-standard rel-type note and needed two reruns before the review story was queued. The same failure was seen on earlier multi-spec promotions.'
+  created_at: 2026-12-09T12:05:46.336028702Z
+  modified_at: 2026-12-09T12:05:46.336028702Z
+  session_id: 01a25a43-25f1-7aa3-a57a-f8806bf937a9
   harness_version: 2.1.340 (Claude Code)
 history:
 - id: 01a1db4a-abd7-74b1-97e3-ad48fe26683e
