@@ -8,16 +8,22 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-15T02:22:46.795699218Z
-modified_at: 2026-12-09T19:02:10.845414602Z
+modified_at: 2026-12-09T20:07:21.434780121Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:17632e62
+- deferred-comment:finding-hash:224ec4ee
 - deferred-comment:finding-hash:2e687cf3
+- deferred-comment:finding-hash:386e144f
 - deferred-comment:finding-hash:47d32abe
+- deferred-comment:finding-hash:4a9f4d74
 - deferred-comment:finding-hash:52bd8e4c
+- deferred-comment:finding-hash:5fb516f7
+- deferred-comment:finding-hash:61eb59ee
 - deferred-comment:finding-hash:6d38afb0
 - deferred-comment:finding-hash:7dfe3751
 - deferred-comment:finding-hash:8a7a95c0
+- deferred-comment:finding-hash:953a990e
 - deferred-comment:finding-hash:98510d39
 - deferred-comment:finding-hash:9db24386
 - deferred-comment:finding-hash:a0ac663c
@@ -25,6 +31,7 @@ tags:
 - deferred-comment:finding-hash:adfb9528
 - deferred-comment:finding-hash:b9f99412
 - deferred-comment:finding-hash:d1867304
+- deferred-comment:finding-hash:d1e44560
 - deferred-comment:finding-hash:d45c30d2
 - deferred-comment:finding-hash:d6116b0f
 - deferred-comment:finding-hash:ddcae4eb
@@ -448,6 +455,90 @@ comments:
     A reference merge (commit a7ab99c3381e, `(Refs TASK-3793)`) landed while this spec was Approved, so it stays open: a reference completes only a spec the implementer marked Done. If the merged work finished it, mark it Done or Completed; otherwise the remaining slices keep it open.
   created_at: 2026-12-09T19:02:10.845410037Z
   modified_at: 2026-12-09T19:02:10.845410037Z
+- id: 01a25c6a-eb53-7f20-a581-247552ce5b27
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:61eb59ee
+
+    from-review:PR-5607
+    Reviewed sha: 54876654797771f7005bb16860a60418be88c254
+
+    aida-cli-lib/src/worktree_lifecycle_gc_layers.rs:20–43, 144–149 — The slice claims it decodes every overlay layer option. A valid legacy mount with a literal colon in a layer name is published as lowerdir=/tmp/a\134:b:/tmp/base. Splitting before decoding and rejecting the resulting backslash retains this overlay even when both directories are readable and disjoint. Valid literal backslashes in lowerdir+/datadir+ also retain. Decode the mountinfo layer first and handle the option-specific OverlayFS grammar. Use separate kernel-format legacy and additive fixtures, including escaped delimiters and a disjoint control. The current fixture encodes the colon itself and combines lowerdir= with additive options the kernel does not emit together. Linux references https://github.com/torvalds/linux/blob/master/fs/overlayfs/params.c and https://github.com/torvalds/linux/blob/master/include/linux/seq_file.h.
+  created_at: 2026-12-09T20:07:20.659679373Z
+  modified_at: 2026-12-09T20:07:20.659679373Z
+  session_id: 01a25c67c8a9
+- id: 01a25c6a-ebd4-7ef1-9706-dafbd447e284
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:d1e44560
+
+    from-review:PR-5607
+    Reviewed sha: 54876654797771f7005bb16860a60418be88c254
+
+    aida-cli-lib/src/worktree_lifecycle_gc_layers.rs:28–46, 101–111 — The signed rule says “A value that does not parse means retain.” A row with lowerdir=, lowerdir=:/tmp/other, lowerdir=/tmp/other:, or lowerdir=/tmp/other:::/tmp/data can return false when the listed paths are disjoint. An overlay row with no layer options also returns false. Validate the separator grammar, reject a transition back to regular layers after data-only entries, and reject missing layer evidence. Add malformed-input fixtures alongside valid /base::/data controls.
+  created_at: 2026-12-09T20:07:20.788517290Z
+  modified_at: 2026-12-09T20:07:20.788517290Z
+  session_id: 01a25c67c8a9
+- id: 01a25c6a-ec52-7f83-b142-0a9047f6a477
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:4a9f4d74
+
+    from-review:PR-5607
+    Reviewed sha: 54876654797771f7005bb16860a60418be88c254
+
+    aida-cli-lib/src/worktree_lifecycle_gc_layers.rs:72–88, 118–122 — The signed rule requires overlap in both directions and the underlying slice claims bind aliases are covered. If /source/tree is bound onto /repo/target/lane-overlay, the walk from the candidate /repo/target/lane-overlay/id skips the live layer /source. In the opposite direction, a layer resolved through a bind of a strict candidate descendant can skip the candidate's original parent chain. A successful walk can therefore return false in either scenario. Preserve source-side ancestry across bind boundaries or retain if it cannot be established. Test both directions with a real bind alias. Linux VFS reference https://github.com/torvalds/linux/blob/master/fs/namei.c.
+  created_at: 2026-12-09T20:07:20.914736422Z
+  modified_at: 2026-12-09T20:07:20.914736422Z
+  session_id: 01a25c67c8a9
+- id: 01a25c6a-ecd1-7e53-a064-e41ea611f2ef
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:953a990e
+
+    from-review:PR-5607
+    Reviewed sha: 54876654797771f7005bb16860a60418be88c254
+
+    aida-cli-lib/src/worktree_lifecycle_gc_layers.rs:57–69, 111–128 — The slice promises “Doubt retains.” An overlay created with lowerdir=/tmp/live while that symlink points into the candidate keeps its original resolved layer. If the symlink is later retargeted to a readable disjoint directory, the helper reads the new endpoint and may return false. Renaming and replacing the named directory or overmounting it creates the same stale-name ambiguity. Require mount-time identity evidence or retain when a current path cannot establish the mounted object's identity. Cover the same-root retarget case, which is outside the advisor's separate pre-pivot-root exception. Linux OverlayFS reference https://github.com/torvalds/linux/blob/master/fs/overlayfs/params.c.
+  created_at: 2026-12-09T20:07:21.041265560Z
+  modified_at: 2026-12-09T20:07:21.041265560Z
+  session_id: 01a25c67c8a9
+- id: 01a25c6a-ed50-7d23-a74d-a8334b7ece2d
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:386e144f
+
+    from-review:PR-5607
+    Reviewed sha: 54876654797771f7005bb16860a60418be88c254
+
+    aida-cli-lib/src/worktree_lifecycle_gc_layers.rs:58–65, 118–125 — The signed rule requires a failed ancestry walk to retain. If /layer opens as a regular file in our root, opening .. on its handle fails with ENOTDIR. When the same option resolves to a disjoint directory under the process root, the combined open-and-walk match treats that failure as a missing lookup and returns false. Require directory handles for layer endpoints, handle missing names only at the lookup boundary, and retain on ancestry failures. Test a wrong-kind host endpoint with a valid disjoint process-root directory.
+  created_at: 2026-12-09T20:07:21.168432168Z
+  modified_at: 2026-12-09T20:07:21.168432168Z
+  session_id: 01a25c67c8a9
+- id: 01a25c6a-edd4-7b13-81b2-8b7f5d77af3e
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:224ec4ee
+
+    from-review:PR-5607
+    Reviewed sha: 54876654797771f7005bb16860a60418be88c254
+
+    aida-cli-lib/src/worktree_lifecycle_gc_layers.rs:93–120 — An empty candidate slice is accepted by the signature and candidate[0] panics at the first successfully resolved layer. Encode the nonempty candidate-chain invariant in the type or explicitly retain empty evidence. Add an empty-evidence regression before adding a production caller.
+  created_at: 2026-12-09T20:07:21.300603124Z
+  modified_at: 2026-12-09T20:07:21.300603124Z
+  session_id: 01a25c67c8a9
+- id: 01a25c6a-ee5a-72f1-ad9a-8ac9541d8d61
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:5fb516f7
+
+    from-review:PR-5607
+    Reviewed sha: 54876654797771f7005bb16860a60418be88c254
+
+    aida-cli-lib/src/worktree_lifecycle_gc_layers.rs:153–189 — The dual-root fixture exercises cases with only one successful resolution. It would miss a mutation that stops after the first successful disjoint lookup and never checks the other root. Provide a case where the same option resolves to a disjoint host directory and an overlapping process-root directory. Also cover the converse and check the specific error paths added to distinguish a missing lookup from a failed ancestry walk.
+  created_at: 2026-12-09T20:07:21.434775856Z
+  modified_at: 2026-12-09T20:07:21.434775856Z
+  session_id: 01a25c67c8a9
 history:
 - id: 01a1e0f7-4cc0-7ef1-9d9c-3ab4b2086612
   author: joe
