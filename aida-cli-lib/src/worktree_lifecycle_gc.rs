@@ -731,12 +731,10 @@ pub(crate) mod test_proc {
     /// A test's proc view holding only the processes whose links this test
     /// can read. A test run inside a sandbox (a separate user namespace)
     /// cannot read the host processes' links, and the cache-removal scan
-    /// rightly keeps everything then. `hidden` says whether any process of
-    /// this user was left out.
+    /// rightly keeps everything then.
     #[cfg(test)]
     pub(crate) struct View {
         _dir: tempfile::TempDir,
-        pub(crate) hidden: bool,
     }
 
     #[cfg(test)]
@@ -761,10 +759,7 @@ pub(crate) mod test_proc {
                 .unwrap();
         }
         VIEW.with(|v| *v.borrow_mut() = Some(dir.path().to_path_buf()));
-        View {
-            _dir: dir,
-            hidden: false,
-        }
+        View { _dir: dir }
     }
 
     /// Off Linux there is no `/proc` to filter.
@@ -772,18 +767,14 @@ pub(crate) mod test_proc {
     pub(crate) fn inspectable() -> View {
         View {
             _dir: tempfile::tempdir().unwrap(),
-            hidden: false,
         }
     }
 
     #[cfg(test)]
     #[cfg(target_os = "linux")]
     pub(crate) fn inspectable() -> View {
-        use std::os::unix::fs::MetadataExt;
         let dir = tempfile::tempdir().unwrap();
         std::os::unix::fs::symlink("/proc/self", dir.path().join("self")).unwrap();
-        // SAFETY: geteuid has no preconditions.
-        let uid = unsafe { libc::geteuid() };
         let readable = |process: &std::path::Path| -> bool {
             let link = |path: PathBuf| match std::fs::read_link(path) {
                 Ok(_) => true,
@@ -795,7 +786,6 @@ pub(crate) mod test_proc {
                 && std::fs::read_dir(process.join("fd"))
                     .is_ok_and(|fds| fds.into_iter().all(|fd| fd.is_ok_and(|fd| link(fd.path()))))
         };
-        let mut hidden = false;
         for entry in std::fs::read_dir("/proc").unwrap().flatten() {
             let name = entry.file_name();
             if !name.as_encoded_bytes().iter().all(u8::is_ascii_digit) {
@@ -804,12 +794,10 @@ pub(crate) mod test_proc {
             let process = entry.path();
             if readable(&process) {
                 std::os::unix::fs::symlink(&process, dir.path().join(&name)).unwrap();
-            } else if entry.metadata().is_ok_and(|meta| meta.uid() == uid) {
-                hidden = true;
             }
         }
         VIEW.with(|v| *v.borrow_mut() = Some(dir.path().to_path_buf()));
-        View { _dir: dir, hidden }
+        View { _dir: dir }
     }
 }
 
@@ -985,19 +973,22 @@ fn target_verdict(
             }
         };
         let proc_root = test_proc::root();
-        aida_core::worktree_holders::check_cache_removal_in(&proc_root, path, std::process::id())?;
+        let skipped = aida_core::worktree_holders::check_cache_removal_in(
+            &proc_root,
+            path,
+            std::process::id(),
+        )?;
         check_overlay_mounts(&proc_root, path)?;
-        return match lease_path {
-            Some(lease_path) if !absent(&lease_path)? => Ok(None),
-            Some(_) => Ok(Some((true, "build output of an ended session".into()))),
-            None => Ok(Some((
-                true,
-                format!(
-                    "build output with no recognizable owning session, unchanged for {} hours",
-                    grace.as_secs() / 3600
-                ),
-            ))),
+        let why = match lease_path {
+            Some(lease_path) if !absent(&lease_path)? => return Ok(None),
+            Some(_) => "build output of an ended session".to_string(),
+            None => format!(
+                "build output with no recognizable owning session, unchanged for {} hours",
+                grace.as_secs() / 3600
+            ),
         };
+        // trace:TASK-3793 | ai:claude
+        return Ok(Some((true, why + &skipped_note(&skipped))));
     } else {
         if owners.checkout_names.contains(name) || !absent(&owners.seat_parent.join(name))? {
             return Ok(None);
@@ -1009,6 +1000,22 @@ fn target_verdict(
     }
     aida_core::worktree_holders::check_worktree_removal(path)?;
     Ok(Some((true, why.to_owned())))
+}
+
+/// Names the processes of this user the holder scan could not inspect.
+// trace:TASK-3793 | ai:claude
+fn skipped_note(skipped: &[(u32, String)]) -> String {
+    if skipped.is_empty() {
+        return String::new();
+    }
+    let named: Vec<String> = skipped
+        .iter()
+        .map(|(pid, comm)| format!("pid {pid} ({comm})"))
+        .collect();
+    format!(
+        "; skipped this user's processes that cannot be inspected: {}",
+        named.join(", ")
+    )
 }
 
 /// `Some(reason)` when `path` changed within `grace` (or in the future).
@@ -2133,6 +2140,83 @@ mod tests {
         path
     }
 
+    /// A forked child that moved to `cwd` and made itself non-dumpable, so
+    /// this user cannot read its links; killed on drop.
+    // trace:TASK-3793 | ai:claude
+    #[cfg(target_os = "linux")]
+    struct NonDumpable(libc::pid_t);
+
+    #[cfg(target_os = "linux")]
+    impl NonDumpable {
+        fn spawn(cwd: &Path) -> Self {
+            use std::os::unix::ffi::OsStrExt;
+            let dir = std::ffi::CString::new(cwd.as_os_str().as_bytes()).unwrap();
+            let mut fds = [0; 2];
+            // SAFETY: plain syscalls; the child makes only async-signal-safe
+            // calls and never returns into the test harness.
+            unsafe {
+                assert_eq!(libc::pipe(fds.as_mut_ptr()), 0);
+                let pid = libc::fork();
+                if pid == 0 {
+                    libc::chdir(dir.as_ptr());
+                    libc::prctl(libc::PR_SET_DUMPABLE, 0, 0, 0, 0);
+                    libc::write(fds[1], b"r".as_ptr().cast(), 1);
+                    loop {
+                        libc::pause();
+                    }
+                }
+                assert!(pid > 0);
+                let mut ready = 0u8;
+                libc::read(fds[0], (&mut ready as *mut u8).cast(), 1);
+                libc::close(fds[0]);
+                libc::close(fds[1]);
+                Self(pid)
+            }
+        }
+    }
+
+    #[cfg(target_os = "linux")]
+    impl Drop for NonDumpable {
+        fn drop(&mut self) {
+            // SAFETY: our own child.
+            unsafe {
+                libc::kill(self.0, libc::SIGKILL);
+                libc::waitpid(self.0, std::ptr::null_mut(), 0);
+            }
+        }
+    }
+
+    // trace:TASK-3793 | ai:claude
+    #[test]
+    #[cfg(target_os = "linux")]
+    fn task_3793_uninspectable_own_process_is_skipped_only_once_the_lease_is_gone() {
+        // SAFETY: geteuid has no preconditions.
+        if unsafe { libc::geteuid() } == 0 {
+            return; // root can inspect every process
+        }
+        let (_tmp, main) = fixture();
+        let overlay = main.join("target/lane-overlay/ended");
+        std::fs::create_dir_all(&overlay).unwrap();
+        std::fs::write(overlay.join("cache"), "0123456789abcdef").unwrap();
+        let owner = lease(&main, "ended", &main.parent().unwrap().join("seat"));
+        let verdict = || {
+            let owners = target_owners(&main).unwrap();
+            target_verdict(LANE_OVERLAY, &overlay, &owners, TARGET_GRACE).unwrap()
+        };
+        // The lease still exists: a non-dumpable process inside keeps it.
+        let inside = NonDumpable::spawn(&overlay);
+        let view = test_proc::fixture_processes(Some(inside.0 as u32));
+        assert_eq!(verdict(), None);
+        drop((view, inside));
+        // Lease gone: a non-dumpable process outside is skipped and named.
+        std::fs::remove_file(owner).unwrap();
+        let outside = NonDumpable::spawn(&main);
+        let _view = test_proc::fixture_processes(Some(outside.0 as u32));
+        let (eligible, why) = verdict().unwrap();
+        assert!(eligible, "{why}");
+        assert!(why.contains(&format!("pid {} (", outside.0)), "{why}");
+    }
+
     #[test]
     fn bug_2587_git_failure_with_empty_stderr_names_the_command() {
         // trace:BUG-2587 | ai:claude
@@ -2416,12 +2500,6 @@ mod tests {
             .spawn()
             .unwrap();
         let open = std::fs::File::open(overlays.join("open-fd/cache")).unwrap();
-        // Undetermined holders keep the overlay: with a host process this
-        // test cannot inspect, the real scan refuses.
-        if test_proc::inspectable().hidden {
-            let real = aida_core::worktree_holders::check_cache_removal(&overlays.join("ended"));
-            assert!(real.unwrap_err().unverified.is_some());
-        }
         // Keep the real holder links without depending on unrelated host PIDs
         // surviving every scan and removal recheck.
         let view = test_proc::fixture_processes(Some(holder.id()));

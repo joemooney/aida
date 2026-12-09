@@ -305,17 +305,22 @@ pub fn check_worktree_removal(worktree: &Path) -> Result<(), WorktreeInUse> {
 // trace:BUG-2684 | ai:codex
 /// An open-file list it could not read in full is "holder unknown".
 pub fn check_cache_removal(path: &Path) -> Result<(), WorktreeInUse> {
-    check_cache_removal_in(Path::new("/proc"), path, std::process::id())
+    check_cache_removal_in(Path::new("/proc"), path, std::process::id()).map(drop)
 }
 
-/// [`check_cache_removal`] over an explicit proc root and caller pid.
+/// [`check_cache_removal`] over an explicit proc root and caller pid. `Ok`
+/// lists the processes of this user that the kernel would not let the scan
+/// inspect, as `(pid, comm)`: they were skipped like another user's.
 // trace:BUG-2684 | ai:claude
+// trace:TASK-3793 | ai:claude
 pub fn check_cache_removal_in(
     proc_root: &Path,
     path: &Path,
     self_pid: u32,
-) -> Result<(), WorktreeInUse> {
-    check_removal_in_impl(proc_root, path, self_pid, false)
+) -> Result<Vec<(u32, String)>, WorktreeInUse> {
+    let mut skipped = Vec::new();
+    check_removal_in_impl(proc_root, path, self_pid, false, &mut skipped)?;
+    Ok(skipped)
 }
 
 /// [`check_worktree_removal`] over an explicit proc root and caller pid, so
@@ -326,7 +331,7 @@ pub fn check_removal_in(
     worktree: &Path,
     self_pid: u32,
 ) -> Result<(), WorktreeInUse> {
-    check_removal_in_impl(proc_root, worktree, self_pid, true)
+    check_removal_in_impl(proc_root, worktree, self_pid, true, &mut Vec::new())
 }
 
 fn check_removal_in_impl(
@@ -334,8 +339,9 @@ fn check_removal_in_impl(
     worktree: &Path,
     self_pid: u32,
     exempt_caller: bool,
+    skipped: &mut Vec<(u32, String)>,
 ) -> Result<(), WorktreeInUse> {
-    match scan_holders(proc_root, worktree, self_pid, exempt_caller) {
+    match scan_holders(proc_root, worktree, self_pid, exempt_caller, skipped) {
         Ok(holders) if holders.is_empty() => Ok(()),
         Ok(holders) => Err(WorktreeInUse {
             worktree: worktree.to_path_buf(),
@@ -437,7 +443,7 @@ pub fn scan_holders_in(
     worktree: &Path,
     self_pid: u32,
 ) -> Result<Vec<WorktreeHolder>, ScanUnverified> {
-    scan_holders(proc_root, worktree, self_pid, true)
+    scan_holders(proc_root, worktree, self_pid, true, &mut Vec::new())
 }
 
 fn scan_holders(
@@ -445,6 +451,7 @@ fn scan_holders(
     worktree: &Path,
     self_pid: u32,
     exempt_caller: bool,
+    skipped: &mut Vec<(u32, String)>,
 ) -> Result<Vec<WorktreeHolder>, ScanUnverified> {
     // An empty base would match every path under `starts_with`.
     if worktree.as_os_str().is_empty() {
@@ -533,6 +540,15 @@ fn scan_holders(
             if exempt_caller && same_session && ancestry(&ppid, pid).contains(&root) {
                 continue;
             }
+        }
+        // A process of this user that the kernel will not let us inspect
+        // (non-dumpable, or holding capabilities we lack: systemd --user,
+        // sshd, ssh-agent) is skipped like another user's process.
+        // trace:TASK-3793 | ai:claude
+        if !exempt_caller && uninspectable_own(proc_root, pid) {
+            let comm = std::fs::read_to_string(proc_root.join(format!("{pid}/comm")));
+            skipped.push((pid, comm.unwrap_or_default().trim().to_string()));
+            continue;
         }
         // Cache removal does not exempt the caller, and a process whose open
         // files could not all be checked is a possible holder.
@@ -659,6 +675,35 @@ fn holds(
         }
     }
     Ok(mapped_hold(&dir, inside))
+}
+
+/// Reading the cwd of `pid` is refused, and its readable status shows all
+/// four uids (real, effective, saved, filesystem) equal to ours.
+// trace:TASK-3793 | ai:claude
+#[cfg(unix)]
+fn uninspectable_own(proc_root: &Path, pid: u32) -> bool {
+    let dir = proc_root.join(pid.to_string());
+    // SAFETY: geteuid has no preconditions.
+    let uid = unsafe { libc::geteuid() };
+    matches!(std::fs::read_link(dir.join("cwd")),
+        Err(e) if e.kind() == std::io::ErrorKind::PermissionDenied)
+        && std::fs::read_to_string(dir.join("status")).is_ok_and(|s| all_uids_are(&s, uid))
+}
+
+#[cfg(not(unix))]
+fn uninspectable_own(_proc_root: &Path, _pid: u32) -> bool {
+    false
+}
+
+// trace:TASK-3793 | ai:claude
+fn all_uids_are(status: &str, uid: u32) -> bool {
+    status
+        .lines()
+        .find_map(|line| line.strip_prefix("Uid:"))
+        .is_some_and(|ids| {
+            let ids: Vec<&str> = ids.split_whitespace().collect();
+            ids.len() == 4 && ids.iter().all(|id| id.parse() == Ok(uid))
+        })
 }
 
 /// Strict mode's verdict on a `/proc/<pid>` read that failed: `Ok` when the
@@ -844,6 +889,23 @@ mod tests {
         std::fs::create_dir_all(&outside).unwrap();
         let fake = FakeProc::new(&base);
         (tmp, fake, wt, outside)
+    }
+
+    // trace:TASK-3793 | ai:claude
+    #[test]
+    fn task_3793_only_a_process_with_all_four_uids_ours_counts_as_own() {
+        assert!(all_uids_are(
+            "Name:\tsystemd\nUid:\t1000\t1000\t1000\t1000\n",
+            1000
+        ));
+        for status in [
+            "Uid:\t1000\t1000\t1000\t0\n",
+            "Uid:\t0\t1000\t1000\t1000\n",
+            "Uid:\t1000\t1000\t1000\n",
+            "Name:\tsshd\n",
+        ] {
+            assert!(!all_uids_are(status, 1000), "{status}");
+        }
     }
 
     fn pids(h: &[WorktreeHolder]) -> Vec<u32> {
