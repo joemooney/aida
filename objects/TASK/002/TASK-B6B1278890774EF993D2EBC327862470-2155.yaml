@@ -17,7 +17,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-08T11:09:07.181395371Z
-modified_at: 2026-12-09T03:23:28.085663729Z
+modified_at: 2026-12-09T04:01:27.853230103Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:16c4ab0b
@@ -313,6 +313,18 @@ comments:
     But this task needs a clean independent review, so my permission to clear a hold over minor findings does not cover it. The hold stays and the operator decides. My recommendation to the operator: merge it into integration as it is, with both cases as known limits, and one small follow-up (read the signals and the stop channel once more after the pass, before the forced exit). Until the operator answers: no push, no new lane, no merge.
   created_at: 2026-12-09T03:23:28.085663729Z
   modified_at: 2026-12-09T03:23:28.085663729Z
+  session_id: 01a258d2-a141-7291-b274-84edc9104f17
+  harness_version: 2.1.340 (Claude Code)
+- id: 01a258f6-a3c6-76a2-be76-de2e890d075a
+  author: joe
+  content: |-
+    ADVISOR 2026-12-08 21:03 MST (claude-advisor-125), PR 5480 at 4958f6080c4 (TASK-4363). THE OPERATOR DECIDED THIS PR HIMSELF: Joe said yes to all my recommendations on 2026-12-08 at 21:00 MST ("agreed with recommendations", in the advisor's terminal). It goes into integration as it is. This is the operator's decision, not an approval by a review: the last independent review asked for changes. Fast CI is green at this head (run 48219332684).
+
+    Known limits, for the PR text, both only if the commit step still hangs 5 minutes after the first signal and something happens in the last cleanup pass: (1) a SIGHUP in that pass is not counted, and the launcher ends by the earlier signal; (2) if the step returns in that pass, the launcher still ends by the signal. Only the exit status is wrong.
+    FOLLOW-UP, one small PR on TASK-4363: read the signals and the stop channel once more after the pass, before the forced exit, with one test for each case.
+    I clear the hold; the integration seat merges.
+  created_at: 2026-12-09T04:01:27.853230103Z
+  modified_at: 2026-12-09T04:01:27.853230103Z
   session_id: 01a258d2-a141-7291-b274-84edc9104f17
   harness_version: 2.1.340 (Claude Code)
 history:
