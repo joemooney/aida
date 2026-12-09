@@ -9,6 +9,6 @@ note: '21:24 advisor-125: only mail-poll-setup findings (known); nothing to stop
 due_since: 2026-12-09T06:39:57.366924772Z
 due_reason: on CronJobFailed:watchdog
 due_failure:
-  trip_id: watchdog@2026-12-09T06:33:49.645046836Z
+  trip_id: watchdog@2026-12-09T07:00:31.599368829Z
   job: watchdog
   error: 'exit 1: '
