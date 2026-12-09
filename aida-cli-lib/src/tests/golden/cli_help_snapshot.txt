@@ -12373,9 +12373,9 @@ Options:
           [possible values: producer, processor]
 
       --inbox
-          Mark a fresh processor clone for create/comment. The post-write check only gates the
-          receipt: a child push can precede it and miss a URL change. Plain aida push, aida db sync
-          and other writes are unchecked
+          Mark a fresh processor clone for create/comment. The writer only writes locally; process
+          checks the push URLs again and pushes the store to the enrolled URL. Plain aida push, aida
+          db sync and other writes are unchecked
 
       --writer-id <WRITER_ID>
           Stable opaque writer ID; defaults to WORK binding or a clone-local UUID
@@ -46057,7 +46057,7 @@ Working on aida itself
       {
         "name": "inbox",
         "takes_value": false,
-        "help": "Mark a fresh processor clone for create/comment. The post-write check only gates the receipt: a child push can precede it and miss a URL change. Plain aida push, aida db sync and other writes are unchecked"
+        "help": "Mark a fresh processor clone for create/comment. The writer only writes locally; process checks the push URLs again and pushes the store to the enrolled URL. Plain aida push, aida db sync and other writes are unchecked"
       },
       {
         "name": "json",

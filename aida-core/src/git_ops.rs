@@ -167,6 +167,18 @@ pub fn with_pinned_repo<T>(repo: &Path, url: &str, f: impl FnOnce() -> Result<T>
     result
 }
 
+/// The pin's selector clearing and ceiling, for the hardening's own probes.
+// trace:STORY-b6b1278890774ef993d2ebc327862470-926 | ai:claude
+pub(crate) fn apply_pin_env(cmd: &mut Command) {
+    if let Some((repo, _)) = PINNED_REPO.with(|pin| pin.borrow().clone()) {
+        for key in crate::store_locate::GIT_DIRECTORY_SELECTORS {
+            cmd.env_remove(key);
+        }
+        cmd.env_remove("GIT_CONFIG_PARAMETERS")
+            .env("GIT_CEILING_DIRECTORIES", repo.parent().unwrap_or(&repo));
+    }
+}
+
 fn build_host_git_command(cwd: &Path, enable_store_hooks: bool) -> Command {
     // Git never runs under the mailbox Lifecycle lock. trace:STORY-1843 | ai:claude
     #[cfg(all(unix, feature = "native"))]
@@ -664,10 +676,16 @@ pub fn resolve_store_hooks_dir(store: &Path) -> Result<Option<PathBuf>> {
     // entry or `commondir` file does, so the lookup is memoised per process
     // on them; the checks and hook verification below still run every time.
     // trace:BUG-2192 | ai:claude
-    let common = crate::host_git_cache::common_dir(store, || {
-        read(&["rev-parse", "--path-format=absolute", "--git-common-dir"])
-    })?;
+    // Pinned: never memoised, and an unresolved store refuses, never hookless.
+    // trace:STORY-b6b1278890774ef993d2ebc327862470-926 | ai:claude
+    let pinned = PINNED_REPO.with(|pin| pin.borrow().is_some());
+    let lookup = || read(&["rev-parse", "--path-format=absolute", "--git-common-dir"]);
+    let common = match pinned {
+        true => lookup()?,
+        false => crate::host_git_cache::common_dir(store, lookup)?,
+    };
     let Some(common) = common else {
+        anyhow::ensure!(!pinned, "refusing to push the store: git cannot find it");
         return Ok(None);
     };
     let common = PathBuf::from(common);

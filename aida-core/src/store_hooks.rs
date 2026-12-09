@@ -16,6 +16,9 @@ const HOOKS: &[(&str, &str)] = &[
 pub(crate) fn probe_output(
     mut cmd: std::process::Command,
 ) -> std::io::Result<std::process::Output> {
+    // trace:STORY-b6b1278890774ef993d2ebc327862470-926 | ai:claude
+    #[cfg(feature = "native")]
+    crate::git_ops::apply_pin_env(&mut cmd);
     #[cfg(all(unix, feature = "native"))]
     if let Some(deadline) = crate::git_ops::CONFIG_READ_DEADLINE.with(std::cell::Cell::get) {
         if std::time::Instant::now() >= deadline {

@@ -2064,6 +2064,45 @@ fn inbox_store_reaches_only_the_enrolled_url_and_a_refused_push_keeps_the_journa
     assert!(!journal.exists());
 }
 
+// A stale GIT_DIR: publication runs the store's pre-push hook or refuses.
+// trace:STORY-b6b1278890774ef993d2ebc327862470-926 | ai:claude
+#[test]
+fn inbox_store_publication_with_a_stale_git_dir_never_pushes_hookless() {
+    use std::os::unix::fs::PermissionsExt;
+    let temp = tempfile::tempdir().unwrap();
+    let hub = remote(&temp);
+    let (sender, home) = (Fixture::new(), Fixture::new());
+    good(&enroll_writer(&sender, &hub, false));
+    init_fixture_store(&home);
+    home.git(&["remote", "add", "origin", hub.to_str().unwrap()]);
+    good(&enroll_with_inbox(&home, &hub, true, true));
+    let checksum = sender.note("Synthetic request");
+    good(&sender.publish());
+    let args = ["intent", "process", &checksum, "--action", "create"];
+    // The store's pre-push hook runs `aida identity check-push`; this one logs it.
+    let (dir, hook) = (temp.path(), hub.join("hooks/pre-receive"));
+    let log = "#!/bin/sh\necho \"$*\" >> \"$0.log\"\n[ \"$1\" = identity ] || exec \"$REAL_AIDA\" \"$@\"\n";
+    for (path, text) in [
+        (&hook, "#!/bin/sh\n! grep -q aida-store\n"),
+        (&dir.join("aida"), log),
+    ] {
+        fs::write(path, text).unwrap();
+        fs::set_permissions(path, fs::Permissions::from_mode(0o700)).unwrap();
+    }
+    bad(&home.run(&args), "the store is not yet");
+    fs::remove_file(&hook).unwrap();
+    let written = git(&home.root.join(".aida-store"), &["rev-parse", "HEAD"]);
+    let path = format!("{}:/usr/bin:/bin", dir.display());
+    let mut cmd = home.cmd(&args);
+    cmd.env("GIT_DIR", dir.join("missing/.git"))
+        .env("PATH", path);
+    let out = cmd.env("REAL_AIDA", env!("CARGO_BIN_EXE_aida")).output();
+    let pushed = git(&hub, &["for-each-ref"]).contains(&written);
+    let log = fs::read_to_string(dir.join("aida.log")).unwrap_or_default();
+    assert!(!pushed || log.contains("check-push"), "hookless push");
+    assert!(pushed || !out.unwrap().status.success());
+}
+
 // trace:STORY-b6b1278890774ef993d2ebc327862470-926 | ai:claude
 #[test]
 fn inbox_store_push_rebases_onto_a_moved_hub_and_rechecks_the_route_per_retry() {
