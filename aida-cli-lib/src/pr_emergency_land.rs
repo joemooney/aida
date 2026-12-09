@@ -268,9 +268,36 @@ fn check_hold_marker(path: &Path, pr: u64, events: &[ledger::event::GateEvent]) 
 }
 
 // trace:TASK-4274 | ai:codex
+fn parse_verdict_body(body: &str) -> serde_json::Result<(JsonObj, bool)> {
+    use serde::de::{Deserializer, MapAccess, Visitor};
+
+    struct VerdictVisitor;
+    impl<'de> Visitor<'de> for VerdictVisitor {
+        type Value = (JsonObj, bool);
+
+        fn expecting(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+            formatter.write_str("a verdict object")
+        }
+
+        fn visit_map<M: MapAccess<'de>>(self, mut entries: M) -> Result<Self::Value, M::Error> {
+            let mut obj = JsonObj::new();
+            let mut repeated_sha = false;
+            while let Some((key, value)) = entries.next_entry::<String, Value>()? {
+                repeated_sha |= SHA_KEYS.contains(&key.as_str()) && obj.contains_key(&key);
+                obj.insert(key, value);
+            }
+            Ok((obj, repeated_sha))
+        }
+    }
+
+    let mut parser = serde_json::Deserializer::from_str(body);
+    let parsed = parser.deserialize_map(VerdictVisitor)?;
+    parser.end()?;
+    Ok(parsed)
+}
+
 fn verdict_head_match(obj: &JsonObj, head: &str) -> Result<Option<bool>> {
     let mut longest = "";
-    let mut matches_head = None;
     for value in SHA_KEYS.iter().filter_map(|key| obj.get(*key)) {
         if value.is_null() {
             continue;
@@ -283,16 +310,15 @@ fn verdict_head_match(obj: &JsonObj, head: &str) -> Result<Option<bool>> {
             continue;
         }
         ensure!(
-            sha.len() <= 64
+            sha.len() <= head.len()
                 && same_reviewed_sha(sha, if longest.is_empty() { sha } else { longest }),
             "verdict commit aliases contradict or contain an invalid commit prefix"
         );
         if sha.len() > longest.len() {
             longest = sha;
         }
-        matches_head = Some(matches_head.unwrap_or(false) || same_reviewed_sha(sha, head));
     }
-    Ok(matches_head)
+    Ok((!longest.is_empty()).then(|| same_reviewed_sha(longest, head)))
 }
 
 fn has_verdict(obj: &JsonObj) -> bool {
@@ -310,8 +336,9 @@ fn verdict_files_refuse(
     let path = verdict_path(root, key);
     let current_refuses = match read_verdict_body(&path) {
         Ok(body) => {
-            let obj: JsonObj =
-                serde_json::from_str(&body).with_context(|| path.display().to_string())?;
+            let (obj, repeated_sha) =
+                parse_verdict_body(&body).with_context(|| path.display().to_string())?;
+            ensure!(!repeated_sha, "repeated verdict SHA member in {path:?}");
             ensure!(has_verdict(&obj), "invalid verdict {}", path.display());
             let head_match =
                 verdict_head_match(&obj, head).with_context(|| path.display().to_string())?;
@@ -368,18 +395,16 @@ fn archived_verdicts_refuse(
         let body = read_verdict_entry(&anchor, &name).with_context(invalid)?;
         total += body.len();
         ensure!(total <= bytes, "verdict archive exceeds byte limit");
-        let obj: JsonObj = match serde_json::from_str(&body) {
-            Ok(obj) => obj,
+        let (obj, repeated_sha) = match parse_verdict_body(&body) {
+            Ok(parsed) => parsed,
             Err(_) if !name_matches => continue,
             Err(error) => return Err(error).with_context(invalid),
         };
-        let content_matches = verdict_head_match(&obj, head).with_context(invalid)? == Some(true)
-            && !is_marked_unverifiable(&obj);
-        ensure!(
-            name_matches == content_matches && (!content_matches || has_verdict(&obj)),
-            "{}",
-            invalid()
-        );
+        ensure!(!repeated_sha, "{}: repeated verdict SHA member", invalid());
+        let names_head = verdict_head_match(&obj, head).with_context(invalid)? == Some(true);
+        ensure!(!names_head || has_verdict(&obj), "{}", invalid());
+        let content_matches = names_head && !is_marked_unverifiable(&obj);
+        ensure!(name_matches == content_matches, "{}", invalid());
         refused |= name_matches && !disposition_verdict(&obj).approves();
     }
     let original = anchor.metadata()?;
@@ -2190,7 +2215,28 @@ mod tests {
     }
 
     #[test]
-    fn pr_emergency_land_verdict_sources() {
+    fn task_4274_s6_r2_shared_prefix_uses_longest() {
+        let short = &REVIEWED_HEAD[..7];
+        let old = format!("{short}b{}", &REVIEWED_HEAD[8..]);
+        for sha in [old.as_str(), REVIEWED_HEAD] {
+            let dir = tempfile::tempdir().unwrap();
+            let root = dir.path();
+            let path = verdict_path(root, "PR-7");
+            let body = json!({"verdict":"request-changes","reviewed_sha":sha,"head_sha":short});
+            let read = || verdict_files_refuse(root, "PR-7", REVIEWED_HEAD, ARCHIVE_LIMITS);
+            write_evidence(&path, &body.to_string());
+            assert_eq!(read().unwrap(), sha == REVIEWED_HEAD);
+            std::fs::remove_file(&path).unwrap();
+            write_evidence(
+                &path.with_extension("").join(format!("{sha}.json")),
+                &body.to_string(),
+            );
+            assert_eq!(read().unwrap(), sha == REVIEWED_HEAD);
+        }
+    }
+
+    #[test]
+    fn task_4274_s6_r2_malformed_this_head_and_other_verdict_sources() {
         let head = REVIEWED_HEAD;
         let short = &head[..12];
         let other = "b123456789012345678901234567890123456789";
@@ -2213,7 +2259,15 @@ mod tests {
         let rounds = [(head, refuse.as_str()), (head, approve.as_str())];
         let conflict = [(head, refuse.as_str()), (short, wrong.as_str())];
         let bad_record = json!({"reviewed_sha":head}).to_string();
+        let duplicate = format!(
+            r#"{{"verdict":"request-changes","reviewed_sha":"{head}","reviewed_sha":"{other}"}}"#
+        );
+        let malformed = json!({"reviewed_sha":head,"unverifiable":"true"}).to_string();
+        let marked = json!({"reviewed_sha":head,"unverifiable":"true","verdict":"request-changes"})
+            .to_string();
+        let overlong = file("request-changes", Some(&format!("{other}a")), false, 1);
         let cases: &[(_, _, &[(&str, &str)], &[(&str, &str)], _)] = &[
+            ("marked malformed", "", &[], &[(other, &malformed)], damaged),
             ("ledger full", "", &[(head, &refuse)], &[], refusal),
             ("ledger short", "", &[(short, &refuse)], &[], refusal),
             ("ledger other", "", &[(other, &old)], &[], ""),
@@ -2226,12 +2280,22 @@ mod tests {
             ("current final", &approve, &[], &[], ""),
             ("current provisional", &pending, &[], &[], refusal),
             ("current other", &old, &[], &[], ""),
+            ("current duplicate SHA", &duplicate, &[], &[], damaged),
+            (
+                "archive duplicate SHA",
+                "",
+                &[],
+                &[(other, &duplicate)],
+                damaged,
+            ),
+            ("current SHA-1 overflow", &overlong, &[], &[], damaged),
             ("archive refusal", "", &[], &[(head, &refuse)], refusal),
             ("archive damaged", "", &[], &[(head, "{")], damaged),
             ("archive wrong hash", "", &[], &[(head, &wrong)], damaged),
             ("archive no hash", "", &[], &[(head, &no_sha)], damaged),
             ("archive misnamed", "", &[], &[(other, &approve)], damaged),
             ("missing verdict", "", &[], &[(other, &bad_record)], damaged),
+            ("marked valid", "", &[], &[(other, &marked)], ""),
             ("other damage", "", &[], &[(other, "{")], ""),
             ("archive provisional", "", &[], &[(head, &pending)], refusal),
             ("archive final", "", &[], &[(head, &approve)], ""),
