@@ -15,16 +15,21 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-08T05:19:17.686513391Z
-modified_at: 2026-12-09T12:11:31.841622744Z
+modified_at: 2026-12-09T12:22:49.536183919Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:09069498
+- deferred-comment:finding-hash:0d72cc20
 - deferred-comment:finding-hash:1dbd41a7
 - deferred-comment:finding-hash:267cc5b4
 - deferred-comment:finding-hash:43a26d8c
+- deferred-comment:finding-hash:48274158
 - deferred-comment:finding-hash:496397cc
+- deferred-comment:finding-hash:58d1971d
 - deferred-comment:finding-hash:6cb26b9f
 - deferred-comment:finding-hash:6e8ca09d
+- deferred-comment:finding-hash:6eb0dcec
+- deferred-comment:finding-hash:d8850fb5
 - deferred-comment:finding-hash:ee1c9540
 relationships:
 - rel_type: Child
@@ -433,6 +438,71 @@ comments:
   created_at: 2026-12-09T12:11:32.088913171Z
   modified_at: 2026-12-09T12:11:32.088913171Z
   session_id: 01a25ab3a6d5
+- id: 01a25ac1-a19a-7e93-b935-46e118e3d94a
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:6eb0dcec
+
+    from-review:TASK-4355
+    Reviewed sha: 39ff777a3d04dec5e1b9edf37241fc3d9e724d41
+
+    TASK-4274 S5, pr_emergency_land.rs:629–642. The startup audit scan can stall before admission and dry-run handling if a regular-file open or read hangs. The byte window bounds data volume and O_NONBLOCK does not bound regular-file I/O latency. Pinned main has no startup audit read. Give the warning scan a deadline or move it behind admission.
+  created_at: 2026-12-09T12:22:48.986981198Z
+  modified_at: 2026-12-09T12:22:48.986981198Z
+  session_id: 01a25abe6dea
+  harness_version: 2.1.340 (Claude Code)
+- id: 01a25ac1-a224-7832-ac41-96f15d36d121
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:0d72cc20
+
+    from-review:TASK-4355
+    Reviewed sha: 39ff777a3d04dec5e1b9edf37241fc3d9e724d41
+
+    TASK-4274 S5, pr_emergency_land.rs:659–675. An audit row with kind=result and a missing or non-string attempt_id escapes the promised damaged-audit warning, and an empty ID can become pairing evidence. Validate IDs in recognized typed rows while keeping legacy rows eligible for the existing ignore behavior.
+  created_at: 2026-12-09T12:22:49.124232678Z
+  modified_at: 2026-12-09T12:22:49.124232678Z
+  session_id: 01a25abe6dea
+  harness_version: 2.1.340 (Claude Code)
+- id: 01a25ac1-a2b1-70d2-8d4e-dae41cdec91b
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:58d1971d
+
+    from-review:TASK-4355
+    Reviewed sha: 39ff777a3d04dec5e1b9edf37241fc3d9e724d41
+
+    TASK-4274 S5, pr_emergency_land.rs:691–709 and :750–755. If an existing audit symlink leads to a missing file in another directory, the target file is synced but the created directory entry is outside the lexical parent syncs. Sync the actual audit parent when creating the file, or refuse a destination whose creation cannot be made durable.
+  created_at: 2026-12-09T12:22:49.265565913Z
+  modified_at: 2026-12-09T12:22:49.265565913Z
+  session_id: 01a25abe6dea
+  harness_version: 2.1.340 (Claude Code)
+- id: 01a25ac1-a339-7803-ae87-10d98cc8ef8e
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:48274158
+
+    from-review:TASK-4355
+    Reviewed sha: 39ff777a3d04dec5e1b9edf37241fc3d9e724d41
+
+    TASK-4274 S6, pr_emergency_land.rs:390–408. An old verdict with a legacy short archive filename can require terminal confirmation when the filename prefixes both the old and live SHA but the validated full body SHA identifies the old commit. Compare the filename to the validated body SHA and add a deputy-admission case for the shared prefix.
+  created_at: 2026-12-09T12:22:49.401621153Z
+  modified_at: 2026-12-09T12:22:49.401621153Z
+  session_id: 01a25abe6dea
+  harness_version: 2.1.340 (Claude Code)
+- id: 01a25ac1-a3c0-7990-abe3-ddcfe6d53045
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:d8850fb5
+
+    from-review:TASK-4355
+    Reviewed sha: 39ff777a3d04dec5e1b9edf37241fc3d9e724d41
+
+    TASK-4274 S5, pr_emergency_land.rs:691–709. The separate delimiter read can observe a different inode than the append handle during log rotation. With a torn final row on the append inode and a newline at the sampled offset on its replacement, the attempt is appended without a separator and synced as part of an invalid JSON line. The first forge write can proceed without a parseable attempt row. Check the read and append file identities and use the safe delimiter when they differ. Exercise rotation between the two opens with a torn tail.
+  created_at: 2026-12-09T12:22:49.536180526Z
+  modified_at: 2026-12-09T12:22:49.536180526Z
+  session_id: 01a25abe6dea
+  harness_version: 2.1.340 (Claude Code)
 history:
 - id: 01a25418-6bfc-7ba3-bcae-f3eb048ad39f
   author: joe
