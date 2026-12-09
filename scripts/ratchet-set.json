@@ -275,7 +275,8 @@
         "s4_detect_ai_authors_from_commit_tags",
         "s5c_challenger_agent_override_ignores_forged_tags_and_refuses_missing",
         "story3202_auto_pick_never_chooses_agy_explicit_override_is_confined",
-        "s9_opencode_pi_no_read_false_and_single_vendor_effort_step_up"
+        "s9_opencode_pi_no_read_false_and_single_vendor_effort_step_up",
+        "bug2904_retry_bisect_and_whole_pass_budget"
       ],
       "scope": "module"
     },

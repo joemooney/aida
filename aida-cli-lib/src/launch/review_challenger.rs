@@ -14,6 +14,9 @@ use aida_core::review_engine::RawReviewFinding;
 use anyhow::{bail, ensure, Context, Result};
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeSet;
+use std::path::PathBuf;
+use std::sync::atomic::{AtomicUsize, Ordering::SeqCst};
+use std::time::{Duration, Instant};
 
 // trace:STORY-3120 | ai:antigravity
 const CHALLENGE_HEAD: &str = "You are the challenger in a two-pass code review. \
@@ -293,6 +296,105 @@ pub(crate) fn apply_verdicts(
         }
     }
     Ok((kept, refuted))
+}
+
+// trace:BUG-2904 | ai:antigravity
+const STRICT_JSON_RETRY_NOTE: &str = "\nIMPORTANT: Reply with ONLY one valid JSON object matching \
+{\"verdicts\":[{\"index\":0,\"verdict\":\"reproduced\"|\"refuted\",\"reason\":\"...\"}]} \
+covering every finding index 0..N-1. No prose or extra braces.\n";
+const TIME_CAP_MSG: &str = "challenger pass time budget exhausted";
+const CALL_CAP_MSG: &str = "challenger pass call budget exhausted";
+// trace:BUG-2904 | ai:antigravity
+pub(crate) struct ChallengePassBudget(AtomicUsize, usize, Instant);
+impl ChallengePassBudget {
+    pub(crate) fn new(max_calls: usize, max_duration: Duration) -> Self {
+        Self(0.into(), max_calls, Instant::now() + max_duration)
+    }
+    pub(crate) fn exhausted_reason(&self) -> Option<&'static str> {
+        let by_call = || (self.0.load(SeqCst) >= self.1).then_some(CALL_CAP_MSG);
+        (Instant::now() >= self.2)
+            .then_some(TIME_CAP_MSG)
+            .or_else(by_call)
+    }
+    fn try_consume(&self) -> std::result::Result<(), &'static str> {
+        if Instant::now() >= self.2 {
+            return Err(TIME_CAP_MSG);
+        }
+        let step = |c| (c < self.1).then_some(c + 1);
+        self.0
+            .fetch_update(SeqCst, SeqCst, step)
+            .map_or(Err(CALL_CAP_MSG), |_| Ok(()))
+    }
+}
+// trace:BUG-2904 | ai:antigravity
+#[derive(Default)]
+pub(crate) struct ChallengeChunkOutcome {
+    pub kept: Vec<RawReviewFinding>,
+    pub refuted: Vec<RefutedFinding>,
+    pub unchallenged: Vec<RawReviewFinding>,
+    pub cause: Option<String>,
+    pub budget_exhausted: bool,
+    pub bytes: (usize, usize),
+    pub program: Option<PathBuf>,
+}
+/// Challenge `rows` with one strict-JSON retry and bounded bisection.
+// trace:BUG-2904 | ai:antigravity
+pub(crate) fn challenge_chunk_with_recovery<F: Fn(&str) -> Result<(String, PathBuf)>>(
+    rows: Vec<RawReviewFinding>,
+    context: &str,
+    budget: &ChallengePassBudget,
+    run: &F,
+) -> ChallengeChunkOutcome {
+    let (mut out, mut stack) = (ChallengeChunkOutcome::default(), vec![(rows, 0usize)]);
+    while let Some((mut cur, depth)) = stack.pop() {
+        let Ok(base) = challenge_prompt(&cur, context) else {
+            out.cause.get_or_insert("challenger prompt failed".into());
+            out.unchallenged.extend(cur);
+            continue;
+        };
+        let (mut err, mut stop) = (None, false);
+        for attempt in 0..usize::from(depth == 0) + 1 {
+            if let Err(lim) = budget.try_consume() {
+                out.budget_exhausted = true;
+                out.cause.get_or_insert(lim.into());
+                let rest = stack.into_iter().flat_map(|(r, _)| r);
+                out.unchallenged.extend(cur.into_iter().chain(rest));
+                return out;
+            }
+            let note = ["", STRICT_JSON_RETRY_NOTE][usize::from(attempt > 0)];
+            let p = format!("{base}{note}");
+            out.bytes.0 += p.len();
+            let Ok((raw, prog)) = run(&p).map_err(|e| {
+                stop = true;
+                out.cause.get_or_insert(format!("{e:#}"));
+                out.unchallenged.extend(cur.drain(..));
+            }) else {
+                break;
+            };
+            out.program.get_or_insert(prog);
+            out.bytes.1 += raw.len();
+            match apply_verdicts(cur.clone(), &raw) {
+                Ok((k, d)) => {
+                    (out.kept.extend(k), out.refuted.extend(d), cur.clear());
+                    break;
+                }
+                Err(e) => err = Some(e),
+            }
+        }
+        if !stop && !cur.is_empty() {
+            if cur.len() > 1 && depth < 3 {
+                let right = cur.split_off(cur.len() / 2);
+                stack.extend([(right, depth + 1), (cur, depth + 1)]);
+            } else {
+                if let Some(e) = err {
+                    let m = format!("runner output rejected: {e:#}");
+                    out.cause.get_or_insert(m);
+                }
+                out.unchallenged.extend(cur);
+            }
+        }
+    }
+    out
 }
 
 #[cfg(test)]
@@ -828,5 +930,42 @@ mod tests {
         )
         .unwrap();
         assert_eq!(cross_explicit.tuning.effort(), Some("low"));
+    }
+
+    // trace:BUG-2904 | ai:antigravity
+    #[test]
+    fn bug2904_retry_bisect_and_whole_pass_budget() {
+        let one = |i| format!(r#"{{"index":{i},"verdict":"reproduced","reason":"ok"}}"#);
+        let ok = |n| {
+            let v: Vec<_> = (0..n).map(one).collect();
+            format!(r#"{{"verdicts":[{}]}}"#, v.join(","))
+        };
+        let go = |ns: &[&str], b: &ChallengePassBudget, f: &dyn Fn(&str) -> String| {
+            let rs = ns.iter().map(|m| finding(m)).collect();
+            challenge_chunk_with_recovery(rs, "x", b, &|p| Ok((f(p), PathBuf::from("c"))))
+        };
+        let b = ChallengePassBudget::new(64, Duration::from_secs(60));
+        let ps = std::sync::Mutex::new(Vec::new());
+        let r1 = go(&["a", "b"], &b, &|pr| {
+            let mut g = ps.lock().unwrap();
+            g.push(pr.to_string());
+            [ok(2), "! POISON".into()][usize::from(g.len() == 1)].clone()
+        });
+        let s = ps.into_inner().unwrap();
+        assert_eq!((r1.kept.len(), r1.unchallenged.len(), s.len()), (2, 0, 2));
+        assert!(!s[1].contains("POISON") && s[1].starts_with(&s[0]));
+        let r2 = go(&["g0", "g1", "bad", "g3"], &b, &|pr| {
+            let k = pr.matches("## Finding ").count();
+            [ok(k), "{".into()][usize::from(pr.contains("bad"))].clone()
+        });
+        let u = &r2.unchallenged;
+        assert_eq!((r2.kept.len(), r2.refuted.len(), u.len()), (3, 0, 1));
+        assert!(u[0].message == "bad" && r2.cause.is_some());
+        let cb = ChallengePassBudget::new(2, Duration::from_secs(60));
+        let r3 = go(&["a", "b"], &cb, &|_| "x".into());
+        let tb = ChallengePassBudget::new(10, Duration::ZERO);
+        let r4 = go(&["t"], &tb, &|_| panic!("ran"));
+        assert!(r3.budget_exhausted && r3.unchallenged.len() == 2);
+        assert!(r4.budget_exhausted && r4.unchallenged.len() == 1);
     }
 }

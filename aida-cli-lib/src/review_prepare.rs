@@ -923,6 +923,11 @@ fn review_prepare(
                 &mut metrics,
             );
         }
+        if let (Some(c), n) = (&mut unchallenged.cause, unchallenged.rows.len()) {
+            if n > 0 && !c.contains("unchallenged") {
+                c.push_str(&format!(" ({n} finding(s) left unchallenged)"));
+            }
+        }
         // Count each original finding once, before consolidation can promote a primary.
         if let Some(threshold) = args.fail_on.as_deref() {
             let rows: Vec<_> = found
@@ -5070,6 +5075,9 @@ fn review_batches(
     };
     let mut metrics = RunnerExecutionMetrics::default();
     let mut challenger_verified = false;
+    let mut challenger_aborted = unchallenged.cause.is_some();
+    let challenge_budget =
+        challenger::ChallengePassBudget::new(64, std::time::Duration::from_secs(30 * 60));
 
     let mut remaining = BTreeMap::new();
     for batch in batches.iter().filter(|b| b.chunk.is_some()) {
@@ -5358,7 +5366,7 @@ fn review_batches(
                 }
             }
             match challenge {
-                Some(_) if unchallenged.cause.is_some() => {
+                Some(_) if challenger_aborted => {
                     unchallenged.rows.extend(rows);
                 }
                 Some(_) if !rows.is_empty() => {
@@ -5382,10 +5390,9 @@ fn review_batches(
                         }
                         None => std::borrow::Cow::Borrowed(context),
                     };
+                    let ctx_owned = chall_context.into_owned();
                     for sub_rows in rows.chunks(MAX_CHALLENGER_FINDINGS_PER_CALL) {
-                        let sub_vec = sub_rows.to_vec();
-                        let chall_prompt = challenger::challenge_prompt(&sub_vec, &chall_context)?;
-                        pending_challenges.push((i, sub_vec, chall_prompt));
+                        pending_challenges.push((i, sub_rows.to_vec(), ctx_owned.clone()));
                     }
                 }
                 _ => {
@@ -5410,43 +5417,50 @@ fn review_batches(
 
         if let Some(pass) = challenge {
             if !pending_challenges.is_empty() {
-                let run_one_challenge =
-                    |i: usize, rows: Vec<RawReviewFinding>, chall_prompt: &str| {
-                        let fail = |e: anyhow::Error| {
-                            runner_failure(pass, &format!("challenge batch {}", i + 1), e)
-                        };
-                        let res = run_with_transient_retry(pass, chall_prompt)
-                            .and_then(|(out, prog)| {
-                                let resp_bytes = out.len();
-                                let applied = challenger::apply_verdicts(rows.clone(), &out)
-                                    .context("runner output rejected")?;
-                                Ok((applied, prog, resp_bytes))
-                            })
-                            .map_err(fail);
-                        (rows, res)
+                let run_one_challenge = |i: usize, rows: Vec<RawReviewFinding>, ctx: &str| {
+                    let b = format!("challenge batch {}", i + 1);
+                    let run = |p: &str| {
+                        run_with_transient_retry(pass, p).map_err(|e| runner_failure(pass, &b, e))
                     };
+                    let o = challenger::challenge_chunk_with_recovery(
+                        rows.clone(),
+                        ctx,
+                        &challenge_budget,
+                        &run,
+                    );
+                    (rows, Ok::<_, anyhow::Error>(o))
+                };
+                let mut fold_o = |o: challenger::ChallengeChunkOutcome,
+                                  m: &mut RunnerExecutionMetrics,
+                                  u: &mut Unchallenged,
+                                  ab: &mut bool| {
+                    m.challenger_prompt_bytes += o.bytes.0;
+                    m.challenger_response_bytes += o.bytes.1;
+                    if let Some(p) = o.program {
+                        m.challenger_program.get_or_insert(p.display().to_string());
+                    }
+                    refuted.extend(o.refuted);
+                    found.extend(o.kept);
+                    u.rows.extend(o.unchallenged);
+                    if let Some(c) = o.cause {
+                        u.cause.get_or_insert(c.chars().take(2000).collect());
+                    }
+                    *ab |= o.budget_exhausted;
+                };
 
                 let mut remaining_challenges = pending_challenges.into_iter();
                 if !challenger_verified {
                     if let Some((i, rows, chall_prompt)) = remaining_challenges.next() {
-                        metrics.challenger_prompt_bytes += chall_prompt.len();
                         let chall_start = std::time::Instant::now();
-                        let (orig_rows, res) = run_one_challenge(i, rows, &chall_prompt);
+                        let (_, res) = run_one_challenge(i, rows, &chall_prompt);
                         metrics.challenger_elapsed_ms += chall_start.elapsed().as_millis() as u64;
-                        match res {
-                            Ok(((kept, dropped), prog, resp_bytes)) => {
+                        if let Ok(o) = res {
+                            let ok = !o.kept.is_empty() || !o.refuted.is_empty();
+                            fold_o(o, &mut metrics, &mut unchallenged, &mut challenger_aborted);
+                            if ok {
                                 challenger_verified = true;
-                                metrics
-                                    .challenger_program
-                                    .get_or_insert_with(|| prog.display().to_string());
-                                metrics.challenger_response_bytes += resp_bytes;
-                                refuted.extend(dropped);
-                                found.extend(kept);
-                            }
-                            Err(err) => {
-                                let cause = format!("{err:#}").chars().take(2000).collect();
-                                unchallenged.cause = Some(cause);
-                                unchallenged.rows.extend(orig_rows);
+                            } else {
+                                challenger_aborted = true;
                                 for (_, rest_rows, _) in remaining_challenges {
                                     unchallenged.rows.extend(rest_rows);
                                 }
@@ -5459,13 +5473,20 @@ fn review_batches(
                 let rest: Vec<(usize, Vec<RawReviewFinding>, String)> =
                     remaining_challenges.collect();
                 for rest_chunk in rest.chunks(MAX_CONCURRENT_BATCHES) {
-                    for (_, _, chall_prompt) in rest_chunk {
-                        metrics.challenger_prompt_bytes += chall_prompt.len();
+                    if let Some(lim) = challenge_budget.exhausted_reason() {
+                        challenger_aborted = true;
+                        unchallenged.cause.get_or_insert_with(|| lim.into());
+                    }
+                    if challenger_aborted {
+                        unchallenged
+                            .rows
+                            .extend(rest_chunk.iter().flat_map(|(_, r, _)| r.iter().cloned()));
+                        continue;
                     }
                     let chall_start = std::time::Instant::now();
                     let chall_results: Vec<(
                         Vec<RawReviewFinding>,
-                        Result<((Vec<RawReviewFinding>, Vec<RefutedFinding>), PathBuf, usize)>,
+                        Result<challenger::ChallengeChunkOutcome>,
                     )> = std::thread::scope(|s| {
                         let handles: Vec<_> = rest_chunk
                             .iter()
@@ -5491,13 +5512,8 @@ fn review_batches(
                     metrics.challenger_elapsed_ms += chall_start.elapsed().as_millis() as u64;
                     for (orig_rows, res) in chall_results {
                         match res {
-                            Ok(((kept, dropped), prog, resp_bytes)) => {
-                                metrics
-                                    .challenger_program
-                                    .get_or_insert_with(|| prog.display().to_string());
-                                metrics.challenger_response_bytes += resp_bytes;
-                                refuted.extend(dropped);
-                                found.extend(kept);
+                            Ok(o) => {
+                                fold_o(o, &mut metrics, &mut unchallenged, &mut challenger_aborted);
                             }
                             Err(err) => {
                                 let cause = format!("{err:#}").chars().take(2000).collect();
