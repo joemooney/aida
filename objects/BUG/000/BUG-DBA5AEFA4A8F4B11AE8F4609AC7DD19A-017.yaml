@@ -17,7 +17,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T04:47:12.378557077Z
-modified_at: 2026-12-09T00:26:35.088282238Z
+modified_at: 2026-12-09T00:50:02.724273890Z
 req_type: Bug
 tags:
 - bridge
@@ -348,6 +348,30 @@ comments:
   modified_at: 2026-12-08T23:44:39.515093163Z
   session_id: 01a257dd-0ceb-7ca2-8269-1319713a95fb
   harness_version: 2.1.340 (Claude Code)
+- id: 01a25847-61c2-7db0-be6a-0fc84ddcd6f7
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+
+    Reviewed HEAD: 24af58e6648da8ed3608295e44588ecc747aa24e. The merge-base diff has no lane commits. The pending native patch has 140 changed lines in two files (stable patch ID 20ae5d1df3846a90f7593091303a31ac48806287), with no untracked additions.
+
+    AC1: [evidence: behavioral-test] PASS. Both kept-label tests exercise a changed SHA and recover by publishing the expected label state to origin (aida-core/src/node_alias_tests.rs:560 and :566). The malformed committed map gets inspection advice (:572). The existing descendant tests still exercise removal and retention (:498 and :504), and the CLI tests cover the two reasons and unchanged mirror (aida-cli-lib/src/node_cmd.rs:1393–1410).
+
+    AC2: [evidence: behavioral-test] PASS. The existing CLI test checks that the mirror gets origin's accepted SHA after local HEAD advances (aida-cli-lib/src/node_cmd.rs:1373).
+
+    AC3: [evidence: behavioral-test] PASS. The same CLI fixture removes origin and verifies a subsequent rename reaches the mirror (aida-cli-lib/src/node_cmd.rs:1386).
+
+    AC4: [evidence: behavioral-test] PASS. The unreachable-origin and receive-hook refusal tests use a reachable mirror (aida-cli-lib/src/node_cmd.rs:1393 and :1398). PR #5325 supplies the original publication gate.
+
+    The probes checked case normalization through the existing binding lookup and exact node and retirement comparisons. Git receives a fixed pathspec. The probe counts only changed entries from the current attempt, including both changes when rename reactivates a retired label. A Git failure, branch mismatch, dirty alias file, mixed result or malformed map yields inspection advice when this refresh diagnostic applies. The existing dirty-store refusal keeps its own recovery instruction. The diff adds no authority, and all prior tests remain. The new fixtures exercise local Git transports. Branch mismatch and mixed state were reviewed by inspection.
+
+    With main's ancestry check, the three new tests failed after a real non-fast-forward and failed fetch because the message said the label was not saved (lane job j20261209T002729041-2-0, exit 101).
+
+    Final validation passed with 23 core tests, all three focused regressions, 98 CLI and guard tests with one existing ignored helper, and 56 CI guard tests. Formatting, diff whitespace, the ratchet manifest, all seven structural fixtures and all 48 fast gates passed.
+  created_at: 2026-12-09T00:50:02.724273890Z
+  modified_at: 2026-12-09T00:50:02.724273890Z
+  session_id: 01a258312bc4
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a24ed8-f36b-72a0-ad7e-a9430075b54f
   author: joe
