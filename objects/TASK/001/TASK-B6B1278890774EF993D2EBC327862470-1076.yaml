@@ -8,7 +8,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-15T02:22:46.795699218Z
-modified_at: 2026-12-09T17:17:22.362724168Z
+modified_at: 2026-12-09T17:19:39.712958044Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:47d32abe
@@ -242,6 +242,13 @@ comments:
   created_at: 2026-12-09T17:17:22.362723204Z
   modified_at: 2026-12-09T17:17:22.362723204Z
   session_id: 01a25bcbc1e3
+- id: 01a25bd1-6964-7753-8ec1-607f2417bb10
+  author: joe
+  content: 'ADVISOR RULING 2026-12-09 10:23 MST (claude-advisor): #5595 is CLOSED with its branch kept (Joe 12-06: land, shrink or close). The shrink round''s review (seq 8, request-changes) shows that text matching on mountinfo cannot prove a live layer is outside the candidate: a doubled separator and a symlinked layer path both evade it, and the public check_cache_removal wrapper drops the skipped list where main returns a holder error. Dropping the EACCES skip would leave S1 with nothing to land. Next: integration writes a new S1 sketch on TASK-3793 that proves layer membership by device and inode (stat each overlay layer path from every readable mountinfo, compare (dev, ino) with the candidate''s subtree, and fail closed on any layer path it cannot stat) for advisor signoff before any code. Deferred minors: an absolute-only data-layer lowerdir=/base::/data retained; comm control bytes rendered unescaped.'
+  created_at: 2026-12-09T17:19:39.712958044Z
+  modified_at: 2026-12-09T17:19:39.712958044Z
+  session_id: 01a25b6e-6fa0-7e91-8f14-760f19377ee2
+  harness_version: 2.1.340 (Claude Code)
 history:
 - id: 01a1e0f7-4cc0-7ef1-9d9c-3ab4b2086612
   author: joe
