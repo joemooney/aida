@@ -551,9 +551,14 @@ fn warn_unfinished_attempts(audit: &Path, now: DateTime<Utc>, mut out: impl Writ
         if !metadata.is_file() {
             return Err(std::io::Error::other("expected a regular file"));
         }
-        let start = metadata.len().saturating_sub(AUDIT_TAIL_BYTES);
+        // Include the byte before the window to detect a record boundary.
+        let start = metadata.len().saturating_sub(AUDIT_TAIL_BYTES + 1);
         let mut tail = vec![0; (metadata.len() - start) as usize];
         file.read_exact_at(&mut tail, start)?;
+        if tail.len() as u64 > AUDIT_TAIL_BYTES {
+            let end = tail.iter().position(|&byte| byte == b'\n');
+            tail.drain(..end.map_or(tail.len(), |i| i + 1));
+        }
         Ok(tail)
     })();
     let mut damaged = tail
@@ -598,6 +603,42 @@ fn warn_unfinished_attempts(audit: &Path, now: DateTime<Utc>, mut out: impl Writ
     }
 }
 
+fn append_audit(audit: &Path, row: &Value) -> Result<std::fs::File> {
+    let mut file = std::fs::OpenOptions::new()
+        .create(true)
+        .append(true)
+        .custom_flags(libc::O_NONBLOCK)
+        .open(audit)?;
+    let metadata = file.metadata()?;
+    ensure!(metadata.is_file(), "expected a regular file");
+    let mut last = [0];
+    let read_last = metadata.len() > 0
+        && std::fs::File::options()
+            .read(true)
+            .custom_flags(libc::O_NONBLOCK)
+            .open(audit)
+            .and_then(|reader| reader.read_exact_at(&mut last, metadata.len() - 1))
+            .is_ok();
+    let needs_separator = metadata.len() > 0 && (!read_last || last != [b'\n']);
+    let separator = if needs_separator { "\n" } else { "" };
+    file.write_all(format!("{separator}{row}\n").as_bytes())?;
+    Ok(file)
+}
+
+#[cfg(test)]
+thread_local! {
+    static FAIL_ATTEMPT_SYNC: std::cell::Cell<Option<bool>> = const { std::cell::Cell::new(None) };
+}
+
+fn sync_attempt(file: &std::fs::File) -> Result<()> {
+    #[cfg(test)]
+    ensure!(
+        FAIL_ATTEMPT_SYNC.get() != Some(file.metadata()?.is_dir()),
+        "injected sync failure"
+    );
+    Ok(file.sync_all()?)
+}
+
 /// The finally boundary includes ambiguous policy-write failures and panics, not just merge errors.
 fn land<F: Forge>(
     forge: &mut F,
@@ -621,25 +662,13 @@ fn land<F: Forge>(
         "caller": if admission.deputy { "deputy" } else { "terminal" },
         "pr": args.n, "head_sha": pr["headRefOid"], "backup_path": backup_path.display().to_string(),
         "restore_command": enabled.then(|| forge.recovery_command(endpoint, backup))});
-    let mut file = (|| -> Result<_> {
-        let mut file = std::fs::OpenOptions::new()
-            .read(true)
-            .create(true)
-            .append(true)
-            .custom_flags(libc::O_NONBLOCK)
-            .open(&audit)?;
-        let metadata = file.metadata()?;
-        ensure!(metadata.is_file(), "expected a regular file");
-        let mut last = [b'\n'];
-        file.read_at(&mut last, metadata.len().saturating_sub(1))?;
-        let separator = if last == [b'\n'] { "" } else { "\n" };
-        file.write_all(format!("{separator}{attempt}\n").as_bytes())?;
-        file.sync_all()?;
+    (|| -> Result<()> {
+        sync_attempt(&append_audit(&audit, &attempt)?)?;
         // Persist the backup and audit entries and any newly created directories.
         for dir in audit.ancestors().skip(1).take(3) {
-            std::fs::File::open(dir)?.sync_all()?;
+            sync_attempt(&std::fs::File::open(dir)?)?;
         }
-        Ok(file)
+        Ok(())
     })()
     .with_context(|| format!("nothing was lifted or merged: cannot record attempt in {audit:?}"))?;
     let mut guard = Restore {
@@ -691,18 +720,14 @@ fn land<F: Forge>(
         "skipped_required_checks": pr["required_checks"],
         "merge_result": merge_result.as_ref().err().map(ToString::to_string),
         "restore_result": restoration.as_ref().err().map(ToString::to_string).unwrap_or_else(|| "verified".into())});
-    let audit_result = (|| -> Result<()> {
-        file.write_all(format!("{record}\n").as_bytes())?;
-        file.sync_all()?;
-        Ok(())
-    })();
+    let audit_result = append_audit(&audit, &record).and_then(|file| Ok(file.sync_all()?));
     if let Err(error) = restoration {
         bail!(
             "ERROR: protection restoration could not be verified: {error:#}; run: {}",
             guard.command()
         );
     }
-    audit_result.context("emergency-land audit write failed")?;
+    audit_result.with_context(|| format!("emergency-land audit write failed for {audit:?}"))?;
     merge_result?;
     ensure!(
         !sha.is_empty(),
@@ -1589,6 +1614,7 @@ mod tests {
         late_field: Option<&'static str>,
         late_hold: Option<std::path::PathBuf>,
         after_lift: Option<Box<dyn FnOnce() -> Result<()>>>,
+        before_merge: Option<Box<dyn FnOnce() -> Result<()>>>,
     }
     impl Forge for Fake {
         fn api(&mut self, method: &str, endpoint: &str) -> Result<Value> {
@@ -1669,6 +1695,9 @@ mod tests {
             )
         }
         fn merge(&mut self, _: u64, _: &str, _: &str) -> Result<()> {
+            if let Some(check) = self.before_merge.take() {
+                check()?;
+            }
             self.calls.push("MERGE".into());
             assert!(!self.panic_merge, "merge panic");
             ensure!(!self.fail_merge, "merge failed");
@@ -1721,6 +1750,16 @@ mod tests {
         let mut run =
             |fake: &mut Fake| land_fixture(fake, &pr(), "protection", &backup, &mut admission);
         run(&mut fake).unwrap();
+        for (kind, directory) in [("file", false), ("directory", true)] {
+            fake.calls.clear();
+            FAIL_ATTEMPT_SYNC.set(Some(directory));
+            let result = run(&mut fake);
+            FAIL_ATTEMPT_SYNC.set(None);
+            let error = result.expect_err(kind);
+            assert!(fake.calls.is_empty());
+            assert!(error.to_string().contains("nothing was lifted or merged"));
+            assert_eq!(error.root_cause().to_string(), "injected sync failure");
+        }
         let path = dir.path().join("audit.jsonl");
         std::fs::remove_file(&path).unwrap();
         std::fs::create_dir(&path).unwrap();
@@ -1731,6 +1770,56 @@ mod tests {
     }
 
     #[test]
+    fn task_4274_attempt_precedes_merge_and_result_survives_rotation() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("audit.jsonl");
+        let rotated = path.with_extension("old");
+        let (current, old) = (path.clone(), rotated.clone());
+        let mut forge = Fake {
+            before_merge: Some(Box::new(move || {
+                let attempt: Value = serde_json::from_slice(&std::fs::read(&current)?)?;
+                ensure!(attempt["kind"] == "attempt", "missing attempt at merge");
+                Ok(std::fs::rename(current, old)?)
+            })),
+            ..Fake::default()
+        };
+        let mut admission = Admission::new(dir.path(), ChangeKey::pr(7), false);
+        let backup = json!({"enforce_admins":{"enabled":false},"extra":false});
+        land_fixture(&mut forge, &pr(), "protection", &backup, &mut admission).unwrap();
+        assert_eq!(forge.calls[0], "MERGE");
+        let attempt: Value = serde_json::from_slice(&std::fs::read(rotated).unwrap()).unwrap();
+        let result: Value = serde_json::from_slice(&std::fs::read(path).unwrap()).unwrap();
+        assert_eq!(result["kind"], "result");
+        assert_eq!(result["attempt_id"], attempt["attempt_id"]);
+    }
+
+    #[test]
+    fn task_4274_write_only_audit() {
+        use std::os::unix::fs::PermissionsExt;
+        // Root bypasses the permission checks this test exercises.
+        if unsafe { libc::geteuid() } == 0 {
+            return;
+        }
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("audit.jsonl");
+        std::fs::write(&path, "{}").unwrap();
+        std::fs::set_permissions(&path, std::fs::Permissions::from_mode(0o200)).unwrap();
+        let mut admission = Admission::new(dir.path(), ChangeKey::pr(7), false);
+        let backup = json!({"enforce_admins":{"enabled":false},"extra":false});
+        let mut forge = Fake::default();
+        land_fixture(&mut forge, &pr(), "protection", &backup, &mut admission).unwrap();
+        std::fs::set_permissions(&path, std::fs::Permissions::from_mode(0o600)).unwrap();
+        let body = std::fs::read_to_string(path).unwrap();
+        let rows: Vec<Value> = body
+            .lines()
+            .filter(|line| !line.is_empty())
+            .map(|line| serde_json::from_str(line).unwrap())
+            .collect();
+        let kinds: Vec<_> = rows.iter().map(|row| &row["kind"]).collect();
+        assert_eq!(kinds, [&Value::Null, &json!("attempt"), &json!("result")]);
+    }
+
+    #[test]
     fn task_4274_attempt_tail_warnings() {
         let dir = tempfile::tempdir().unwrap();
         let path = dir.path().join("audit.jsonl");
@@ -1738,15 +1827,13 @@ mod tests {
         let ts = now - STALE_ATTEMPT - chrono::TimeDelta::seconds(1);
         let attempt = json!({"kind":"attempt","attempt_id":"a","pr":7,"ts":ts,"backup_path":"backup.json","restore_command":"gh api restore"});
         let result = json!({"kind":"result","attempt_id":"a"});
+        let oversized = json!({"legacy": "x".repeat(AUDIT_TAIL_BYTES as usize)});
         for (body, at, warning) in [
             (format!("{attempt}\n"), now, "backup.json; gh api restore"),
             (format!("{attempt}\n"), ts, ""),
             (format!("{attempt}\n{result}\n"), now, ""),
-            (
-                "x".repeat(2 * AUDIT_TAIL_BYTES as usize),
-                now,
-                "audit.jsonl",
-            ),
+            (format!("{oversized}\nx\n"), now, "audit.jsonl"),
+            (format!("{oversized}\n{result}\n"), now, ""),
         ] {
             std::fs::write(&path, body).unwrap();
             let mut out = Vec::new();
