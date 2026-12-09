@@ -41,6 +41,8 @@ pub(crate) const ORCHESTRATOR_OUTSIDE_PATHS: &[(&str, &str, &[&str])] = &[
             "crate::landing_policy::load_checked",
             "crate::landing_policy::load_for_merge",
             "crate::landing_policy::policy_change_refusal",
+            // Best-effort diagnostics for doctor, independent of the landing result.
+            "crate::landing_read_failures::record",
             // Read live change metadata without emitting retry progress.
             "crate::network_retry::NoopSink",
             "crate::network_retry::RetrySink",

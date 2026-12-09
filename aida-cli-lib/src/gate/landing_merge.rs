@@ -267,6 +267,7 @@ pub(crate) fn admit_base(
     forge
         .change_metadata(id, &mut crate::network_retry::NoopSink)
         .and_then(|metadata| require_base(id, metadata.base_ref))
+        .inspect_err(|error| crate::landing_read_failures::record(root, id, error))
         .map_err(|error| MergeError::Unavailable { error, sent: false })
 }
 
@@ -351,6 +352,7 @@ fn merge_with_base_read(
     };
     let mut refusal: Option<(ShipRefusal, String)> = None;
     let mut unavailable = false;
+    let hosted = forge.kind() != crate::forge::ForgeKind::None;
     let merged = {
         let mut guard = || -> anyhow::Result<()> {
             unavailable = false;
@@ -388,10 +390,15 @@ fn merge_with_base_read(
     match (merged, refusal) {
         (Ok(result), _) => Ok(result),
         (Err(_), Some((kind, why))) => Err(MergeError::Refused(kind, why)),
-        (Err(error), None) if unavailable => Err(MergeError::Unavailable {
-            error,
-            sent: attempt.sent.get(),
-        }),
+        (Err(error), None) if unavailable => {
+            if hosted {
+                crate::landing_read_failures::record(root, change.id, &error);
+            }
+            Err(MergeError::Unavailable {
+                error,
+                sent: attempt.sent.get(),
+            })
+        }
         (Err(e), None) => Err(MergeError::Forge(e)),
     }
 }
