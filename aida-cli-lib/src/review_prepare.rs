@@ -727,6 +727,8 @@ fn review_prepare(
     let parent_env = Environment::capture().to_pairs();
     let (codegraph_db, codegraph_status) = if args.no_codegraph {
         (None, "disabled_flag")
+    } else if inventory.reviewable_files.is_empty() {
+        (None, "skipped_empty_inventory")
     } else {
         resolve_trusted_codegraph_db_with_status(&project_root)
     };
@@ -1189,33 +1191,32 @@ fn review_prepare(
         Some(waiver_audit)
     };
 
+    let scrub =
+        |v: Option<String>| v.map(|s| RunnerCall::redact_credentials_in_env(&parent_env, &s));
+    let adv = adversarial.as_ref();
     let run_provenance = RunProvenance {
         aida_version: env!("CARGO_PKG_VERSION").to_string(),
         aida_git_sha: crate::BUILD_GIT_SHA.to_string(),
         confinement_mode: confinement_mode.to_string(),
         finder: FinderProvenance {
-            agent: finder_agent_name.clone(),
-            effort: finder_effort_name.clone(),
-            model: finder_model_name.clone(),
-            program: program_basename(finder_program_path.as_deref()),
+            agent: scrub(finder_agent_name.clone()),
+            effort: scrub(finder_effort_name.clone()),
+            model: scrub(finder_model_name.clone()),
+            program: scrub(program_basename(finder_program_path.as_deref())),
         },
         second_finder: second_finder_meta.map(|(agent, effort, model)| FinderProvenance {
-            agent: Some(agent),
-            effort,
-            model,
-            program: program_basename(second_finder_program_path.as_deref()),
+            agent: scrub(Some(agent)),
+            effort: scrub(effort),
+            model: scrub(model),
+            program: scrub(program_basename(second_finder_program_path.as_deref())),
         }),
         follow_up: effective_follow_up_used,
         adversarial: AdversarialProvenance {
-            enabled: adversarial.is_some(),
-            challenger_agent: adversarial
-                .as_ref()
-                .and_then(|a| a.challenger_agent.clone()),
-            challenger_effort: adversarial
-                .as_ref()
-                .and_then(|a| a.challenger_effort.clone()),
-            challenger_model: challenger_model_name,
-            challenger_program: program_basename(challenger_program_path.as_deref()),
+            enabled: adv.is_some(),
+            challenger_agent: scrub(adv.and_then(|a| a.challenger_agent.clone())),
+            challenger_effort: scrub(adv.and_then(|a| a.challenger_effort.clone())),
+            challenger_model: scrub(challenger_model_name),
+            challenger_program: scrub(program_basename(challenger_program_path.as_deref())),
         },
         codegraph: CodegraphProvenance {
             active: codegraph_context.is_some(),
@@ -13471,7 +13472,7 @@ echo '{"findings":[],"files":[{"path":"leaf","status":"reviewed"}]}'
         let envs = [
             ("PATH", Some(path.as_str())),
             ("HOME", Some(hm.to_str().unwrap())),
-            ("AIDA_SECRET_CANARY", Some("SECRET_CANARY_960")),
+            ("OPENAI_API_KEY", Some("SECRET_CANARY_960")),
         ];
         let _env = crate::test_env::AmbientGuard::hermetic_and(&pri, None, &envs);
         let cg = |p: &Path| resolve_trusted_codegraph_db_with_status(p).1;
@@ -13497,17 +13498,19 @@ echo '{"findings":[],"files":[{"path":"leaf","status":"reviewed"}]}'
         let lnks = lnk.to_str().unwrap();
         git_text(&pri, &["worktree", "add", "-q", "-b", "wt", lnks]).unwrap();
         assert_eq!(cg(&lnk), "trusted_primary_worktree");
-        let run = |root: &Path, mut a: ReviewPrepareArgs| {
+        let run = |root: &Path, mut a: ReviewPrepareArgs, sarif: Option<&str>, ok: bool| {
             let st = Storage::new(root.join(".aida-store"));
-            (a.from, a.json) = (Some(base.trim().into()), true);
-            (a.write, a.sarif) = (Some("b.json".into()), Some("b.sarif".into()));
-            handle_review_prepare_in_root(root, &a, &st).unwrap();
+            if a.from.is_none() {
+                a.from = Some(base.trim().into());
+            }
+            (a.json, a.write, a.sarif) = (true, Some("b.json".into()), sarif.map(Into::into));
+            assert_eq!(handle_review_prepare_in_root(root, &a, &st).is_ok(), ok);
             let jb = std::fs::read_to_string(root.join("b.json")).unwrap();
-            let sb = std::fs::read_to_string(root.join("b.sarif")).unwrap();
-            assert!(!jb.contains("SECRET_CANARY_960") && !sb.contains("SECRET_CANARY_960"));
             let j: serde_json::Value = serde_json::from_str(&jb).unwrap();
-            let s: serde_json::Value = serde_json::from_str(&sb).unwrap();
-            (j, s)
+            let sp = sarif.unwrap_or_else(|| j["saved_sarif_path"].as_str().unwrap());
+            let sb = std::fs::read_to_string(root.join(sp)).unwrap();
+            assert!(!jb.contains("SECRET_CANARY_960") && !sb.contains("SECRET_CANARY_960"));
+            (j, serde_json::from_str::<serde_json::Value>(&sb).unwrap())
         };
         fn tel(s: &serde_json::Value) -> &serde_json::Value {
             &s["runs"][0]["properties"]["aidaTelemetry"]
@@ -13516,17 +13519,21 @@ echo '{"findings":[],"files":[{"path":"leaf","status":"reviewed"}]}'
             run_review: true,
             no_codegraph: true,
             agent: Some("codex".into()),
+            model: Some("SECRET_CANARY_960".into()),
             ..Default::default()
         };
-        let (j1, s1) = run(&pri, a1);
+        let (j1, s1) = run(&pri, a1.clone(), Some("b.sarif"), true);
         let p1 = &j1["run_provenance"];
         assert_eq!(p1["aida_version"], env!("CARGO_PKG_VERSION"));
         assert_eq!(p1["aida_git_sha"], crate::BUILD_GIT_SHA);
-        assert!(p1["confinement_mode"] == "bwrap-zero-tool" && p1["finder"]["model"].is_null());
-        assert!(p1["finder"]["program"] == "codex" && p1.get("second_finder").is_none());
-        assert!(p1["follow_up"] == false && p1["adversarial"]["enabled"] == false);
-        assert!(p1["codegraph"]["active"] == false && p1["codegraph"]["status"] == "disabled_flag");
-        assert!(tel(&s1)["agent"] == "codex" && tel(&s1)["run_provenance"] == *p1);
+        assert!(p1["confinement_mode"] == "bwrap-zero-tool");
+        assert!(p1["finder"]["model"] == "[REDACTED]" && p1["finder"]["program"] == "codex");
+        assert!(p1.get("second_finder").is_none() && p1["follow_up"] == false);
+        assert!(p1["adversarial"]["enabled"] == false && p1["codegraph"]["active"] == false);
+        assert!(p1["codegraph"]["status"] == "disabled_flag" && tel(&s1)["agent"] == "codex");
+        assert_eq!(tel(&s1)["run_provenance"], *p1);
+        let (_, s1a) = run(&pri, a1, None, true);
+        assert_eq!(tel(&s1a)["run_provenance"], *p1);
         let dual = ReviewPrepareArgs {
             run_review: true,
             adversarial: true,
@@ -13536,24 +13543,37 @@ echo '{"findings":[],"files":[{"path":"leaf","status":"reviewed"}]}'
             challenger_agent: Some("claude".into()),
             ..Default::default()
         };
-        let (j2, s2) = run(&lnk, dual.clone());
+        let (j2, s2) = run(&lnk, dual.clone(), Some("b.sarif"), true);
         let (p2, a2) = (&j2["run_provenance"], &j2["run_provenance"]["adversarial"]);
-        assert!(
-            p2["second_finder"]["agent"] == "claude" && p2["second_finder"]["program"] == "claude"
-        );
-        assert!(
-            p2["follow_up"] == true
-                && a2["enabled"] == true
-                && a2["challenger_program"] == "claude"
-        );
+        assert!(p2["finder"]["model"].is_null() && p2["second_finder"]["agent"] == "claude");
+        assert!(p2["second_finder"]["program"] == "claude" && p2["follow_up"] == true);
+        assert!(a2["enabled"] == true && a2["challenger_program"] == "claude");
         assert!(a2["challenger_model"].is_null() && tel(&s2)["run_provenance"] == *p2);
         assert!(
             p2["codegraph"]["active"] == true
                 && p2["codegraph"]["status"] == "trusted_primary_worktree"
         );
-        let (j3, _) = run(&pri, dual);
-        let c3 = &j3["run_provenance"]["codegraph"];
-        assert!(c3["active"] == false && c3["status"] == "skipped_same_checkout");
+        let (j3, _) = run(&pri, dual, Some("b.sarif"), true);
+        assert!(j3["run_provenance"]["codegraph"]["active"] == false);
+        assert_eq!(
+            j3["run_provenance"]["codegraph"]["status"],
+            "skipped_same_checkout"
+        );
+        let empty = ReviewPrepareArgs {
+            from: Some("HEAD".into()),
+            to: Some("HEAD".into()),
+            ..Default::default()
+        };
+        let (je, se) = run(&lnk, empty, Some("e.sarif"), false);
+        assert!(je["run_provenance"]["codegraph"]["active"] == false);
+        assert_eq!(
+            je["run_provenance"]["codegraph"]["status"],
+            "skipped_empty_inventory"
+        );
+        assert_eq!(
+            tel(&se)["run_provenance"]["codegraph"],
+            je["run_provenance"]["codegraph"]
+        );
     }
 
     // trace:STORY-3120 | ai:antigravity
