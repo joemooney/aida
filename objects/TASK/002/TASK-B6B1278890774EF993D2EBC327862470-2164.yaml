@@ -18,7 +18,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-08T22:25:50.366855860Z
-modified_at: 2026-12-09T10:52:22.272740237Z
+modified_at: 2026-12-09T10:56:39.545171156Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:009d501e
@@ -32,6 +32,7 @@ tags:
 - deferred-comment:finding-hash:a35b463d
 - deferred-comment:finding-hash:b9c98ead
 - deferred-comment:finding-hash:c09283d6
+- deferred-comment:finding-hash:c6bd13b9
 relationships:
 - rel_type: Child
   target_id: 01a248a5-5400-7a82-aa3f-453a7269caac
@@ -486,6 +487,18 @@ comments:
   created_at: 2026-12-09T10:52:22.272731792Z
   modified_at: 2026-12-09T10:52:22.272731792Z
   session_id: 01a25a494d38
+- id: 01a25a72-c079-7f11-8787-54afbd7e83bc
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:c6bd13b9
+
+    from-review:PR-5581
+    Reviewed sha: b7fa23fd88e4ccd3567dcce1e6daafd0591c21e8
+
+    The deferred TASK-4367 CLI-write issue also covers selectors that the integration startup check used to reject immediately. For example, run aida land run --once at a TTY with an absolute foreign GIT_DIR and stored operator presence set to away. Removing the land/run arm in cli_entry.rs lets auto_flip_if_interactive run before land_run.rs rejects the selector. Usage telemetry can also append on the error path. With --asciinema and a recorder on PATH, the cast wrapper can create the output directory before the guard. The existing matrix uses pipes, disables telemetry and compares only the two repository trees. Extend the already-tracked before-write follow-up to those cases and exercise the public CLI with observable side effects.
+  created_at: 2026-12-09T10:56:39.545167107Z
+  modified_at: 2026-12-09T10:56:39.545167107Z
+  session_id: 01a25a7011f6
 history:
 - id: 01a257c4-6ec5-7b90-8a96-22e598ea5e80
   author: joe
