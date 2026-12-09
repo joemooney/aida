@@ -22,7 +22,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T21:57:48.006192240Z
-modified_at: 2026-12-09T00:58:39.186935254Z
+modified_at: 2026-12-09T01:27:50.884733984Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:004fe024
@@ -32,47 +32,64 @@ tags:
 - deferred-comment:finding-hash:076f0b2b
 - deferred-comment:finding-hash:07b0ac92
 - deferred-comment:finding-hash:0da32911
+- deferred-comment:finding-hash:0dcb60ff
+- deferred-comment:finding-hash:0e588644
 - deferred-comment:finding-hash:1158a57f
 - deferred-comment:finding-hash:1ee9ffa3
 - deferred-comment:finding-hash:1f7683d6
+- deferred-comment:finding-hash:20b7e61a
+- deferred-comment:finding-hash:23d320d6
 - deferred-comment:finding-hash:266f0e8c
 - deferred-comment:finding-hash:2f587309
 - deferred-comment:finding-hash:3ecf1d5e
 - deferred-comment:finding-hash:402b11ee
 - deferred-comment:finding-hash:4319dc67
+- deferred-comment:finding-hash:45a0a30b
+- deferred-comment:finding-hash:48699b3f
 - deferred-comment:finding-hash:48e76fff
 - deferred-comment:finding-hash:4e6be6a6
 - deferred-comment:finding-hash:4eade04b
+- deferred-comment:finding-hash:4efd2235
 - deferred-comment:finding-hash:4ffc9d35
 - deferred-comment:finding-hash:5094d48b
 - deferred-comment:finding-hash:511984c3
 - deferred-comment:finding-hash:52a87f19
 - deferred-comment:finding-hash:52cac403
 - deferred-comment:finding-hash:56f05efa
+- deferred-comment:finding-hash:5b6a792c
 - deferred-comment:finding-hash:5e7953f3
+- deferred-comment:finding-hash:61efe592
 - deferred-comment:finding-hash:72f995fc
+- deferred-comment:finding-hash:76034077
 - deferred-comment:finding-hash:76a1948e
+- deferred-comment:finding-hash:79ca0280
 - deferred-comment:finding-hash:7e1a625e
 - deferred-comment:finding-hash:7f2f116f
+- deferred-comment:finding-hash:8092d880
 - deferred-comment:finding-hash:811194d0
 - deferred-comment:finding-hash:82d3a901
 - deferred-comment:finding-hash:86e1a164
 - deferred-comment:finding-hash:8a54f0e9
 - deferred-comment:finding-hash:8b642012
 - deferred-comment:finding-hash:903cf22d
+- deferred-comment:finding-hash:9191a536
 - deferred-comment:finding-hash:92b743e1
 - deferred-comment:finding-hash:942c92b7
 - deferred-comment:finding-hash:95dc50b4
+- deferred-comment:finding-hash:9b0f1313
 - deferred-comment:finding-hash:9cfb4161
 - deferred-comment:finding-hash:a1bc5a45
+- deferred-comment:finding-hash:a20dc092
 - deferred-comment:finding-hash:a3b750b6
 - deferred-comment:finding-hash:a96d7880
 - deferred-comment:finding-hash:aa5d666e
+- deferred-comment:finding-hash:c0a432b0
 - deferred-comment:finding-hash:c1d296f1
 - deferred-comment:finding-hash:c674e0f4
 - deferred-comment:finding-hash:d03710c8
 - deferred-comment:finding-hash:d0839de6
 - deferred-comment:finding-hash:d2765f71
+- deferred-comment:finding-hash:d28c7b57
 - deferred-comment:finding-hash:d48a78f2
 - deferred-comment:finding-hash:d541076a
 - deferred-comment:finding-hash:d6caba65
@@ -1493,6 +1510,210 @@ comments:
   created_at: 2026-12-09T00:58:39.186928307Z
   modified_at: 2026-12-09T00:58:39.186928307Z
   session_id: 01a2584be5c9
+- id: 01a25869-f580-7ba0-b01b-663f4b46158b
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:45a0a30b
+
+    from-review:PR-5542
+    Reviewed sha: e772ff3c2b3e82c0b303959a31be8e098df059ca
+
+    TASK-4341 ac46e998, “is blocked with a plain message”. aida-core/templates/hooks/aida-git-guardrails.sh:635–636 treats a terminal dollar in a double-quoted absolute checkout pathname as an expansion. Bash passes that pathname literally, but the guard drops it. Distinguish literal dollars from expansion.
+  created_at: 2026-12-09T01:27:48.864953509Z
+  modified_at: 2026-12-09T01:27:48.864953509Z
+  session_id: 01a2586646e4
+- id: 01a25869-f602-7722-b643-a5bd57b7daf9
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:a20dc092
+
+    from-review:PR-5542
+    Reviewed sha: e772ff3c2b3e82c0b303959a31be8e098df059ca
+
+    TASK-4341 ac46e998, “is blocked with a plain message”. aida-core/templates/hooks/aida-git-guardrails.sh:596 skips an absolute checkout pathname arriving with a valid JSON Unicode escape. Decode the field before scanning or explicitly delimit the encoding support.
+  created_at: 2026-12-09T01:27:48.994101992Z
+  modified_at: 2026-12-09T01:27:48.994101992Z
+  session_id: 01a2586646e4
+- id: 01a25869-f680-7e12-b65c-b34b69834cee
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:61efe592
+
+    from-review:PR-5542
+    Reviewed sha: e772ff3c2b3e82c0b303959a31be8e098df059ca
+
+    TASK-4341 ac46e998, “is blocked with a plain message”. aida-core/templates/hooks/aida-git-guardrails.sh:568 stops at a balanced Bash conditional and misses a separately delimited literal recursive checkout delete that follows it. Resume at a proven command boundary.
+  created_at: 2026-12-09T01:27:49.120776152Z
+  modified_at: 2026-12-09T01:27:49.120776152Z
+  session_id: 01a2586646e4
+- id: 01a25869-f6ff-74b3-b65c-4bd5261de14c
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:76034077
+
+    from-review:PR-5542
+    Reviewed sha: e772ff3c2b3e82c0b303959a31be8e098df059ca
+
+    TASK-4341 ac46e998, “is blocked with a plain message”. aida-core/templates/hooks/aida-git-guardrails.sh:618–635 treats a Bash named-descriptor redirection as an expansion and misses an otherwise literal checkout operand. Recognize that redirection or explicitly delimit the supported grammar.
+  created_at: 2026-12-09T01:27:49.247244959Z
+  modified_at: 2026-12-09T01:27:49.247244959Z
+  session_id: 01a2586646e4
+- id: 01a25869-f77d-7ef1-aa2b-0ed8e6117f87
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:4efd2235
+
+    from-review:PR-5542
+    Reviewed sha: e772ff3c2b3e82c0b303959a31be8e098df059ca
+
+    TASK-4341 ac46e998, “is blocked with a plain message”. aida-core/templates/hooks/aida-git-guardrails.sh:635 treats even an ordinary absolute path containing a literal brace pair without a comma or range as expandable and skips the delete. Distinguish literal brace pairs from brace expansion.
+  created_at: 2026-12-09T01:27:49.373143482Z
+  modified_at: 2026-12-09T01:27:49.373143482Z
+  session_id: 01a2586646e4
+- id: 01a25869-f7fb-7d10-808b-9f3fac3a152a
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:c0a432b0
+
+    from-review:PR-5542
+    Reviewed sha: e772ff3c2b3e82c0b303959a31be8e098df059ca
+
+    aida-core/templates/hooks/aida-git-guardrails.sh:733 assumes the selected rm preserves the filesystem root by default. With a BusyBox rm that lacks this default, a root operand is silently discarded. Scope the assumption to known semantics or document it.
+  created_at: 2026-12-09T01:27:49.499176552Z
+  modified_at: 2026-12-09T01:27:49.499176552Z
+  session_id: 01a2586646e4
+- id: 01a25869-f87c-7b61-b507-3caed56f6ee9
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:9b0f1313
+
+    from-review:PR-5542
+    Reviewed sha: e772ff3c2b3e82c0b303959a31be8e098df059ca
+
+    aida-core/templates/hooks/aida-git-guardrails.sh:628–642 can refuse a line ending in an unfinished pipe or AND-list after a literal checkout operand, although Bash would reject the line before execution. Qualify the unfinished-command claim or defer collection until the list is complete.
+  created_at: 2026-12-09T01:27:49.628116210Z
+  modified_at: 2026-12-09T01:27:49.628116210Z
+  session_id: 01a2586646e4
+- id: 01a25869-f8fa-7652-b3d2-f52443eaad59
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:48699b3f
+
+    from-review:PR-5542
+    Reviewed sha: e772ff3c2b3e82c0b303959a31be8e098df059ca
+
+    TASK-4341 ac46e998, “is blocked with a plain message”. aida-core/templates/hooks/aida-git-guardrails.sh:670–671 exempts a person's own dependency-shaped checkout beside an install script and a dangling CMakeCache.txt link. The claimed exception requires no cache entry. Check for the directory entry as well as the resolved file.
+  created_at: 2026-12-09T01:27:49.754717933Z
+  modified_at: 2026-12-09T01:27:49.754717933Z
+  session_id: 01a2586646e4
+- id: 01a25869-f978-7ed1-874a-e5e457d1e168
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:20b7e61a
+
+    from-review:PR-5542
+    Reviewed sha: e772ff3c2b3e82c0b303959a31be8e098df059ca
+
+    aida-core/templates/hooks/aida-git-guardrails.sh:668–671 follows marker symlinks and uses sibling shape alone as evidence of clone ownership. An unrelated symlink or a coincidental ExternalProject stamp folder can exempt an ordinary checkout. Strengthen evidence for these markers if the heuristic is expanded.
+  created_at: 2026-12-09T01:27:49.880832103Z
+  modified_at: 2026-12-09T01:27:49.880832103Z
+  session_id: 01a2586646e4
+- id: 01a25869-f9f7-72e2-81b5-a5375622216d
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:9191a536
+
+    from-review:PR-5542
+    Reviewed sha: e772ff3c2b3e82c0b303959a31be8e098df059ca
+
+    aida-core/templates/hooks/aida-git-guardrails.sh:754–760 can exceed the nominal one-second deadline if a search descendant cannot respond to TERM promptly. Bound collection separately from teardown.
+  created_at: 2026-12-09T01:27:50.007785604Z
+  modified_at: 2026-12-09T01:27:50.007785604Z
+  session_id: 01a2586646e4
+- id: 01a25869-fa75-7c83-9460-36fb0183bcf1
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:5b6a792c
+
+    from-review:PR-5542
+    Reviewed sha: e772ff3c2b3e82c0b303959a31be8e098df059ca
+
+    aida-core/templates/hooks/aida-git-guardrails.sh:16–28 and both claude-surfaces-codex-parity.md copies at line 52 should name the three supported rm spellings, include FetchContent in the header, and describe the registered real-.git override in the CMake layouts. The parity wording about an absent CMakeLists.txt should use the markers actually checked and explain that unrecognized layouts use the ordinary search rules.
+  created_at: 2026-12-09T01:27:50.133499493Z
+  modified_at: 2026-12-09T01:27:50.133499493Z
+  session_id: 01a2586646e4
+- id: 01a25869-faf2-7d03-96cc-c054b366313a
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:0dcb60ff
+
+    from-review:PR-5542
+    Reviewed sha: e772ff3c2b3e82c0b303959a31be8e098df059ca
+
+    tests/test_git_guardrails_parse.sh:384–398 verifies FetchContent through an enclosing delete and with cwd in the clone. Add a direct clone operand and a linked-worktree cwd that exercises the main-checkout override without itself lying inside the operand.
+  created_at: 2026-12-09T01:27:50.258306285Z
+  modified_at: 2026-12-09T01:27:50.258306285Z
+  session_id: 01a2586646e4
+- id: 01a25869-fb6f-7f50-8f50-2a5eff15080c
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:8092d880
+
+    from-review:PR-5542
+    Reviewed sha: e772ff3c2b3e82c0b303959a31be8e098df059ca
+
+    tests/test_git_guardrails_parse.sh:211–218 can send a configured root ending in a line break to a different sibling because command substitution strips the newline before eligibility is checked. Preserve the physical path and keep skip diagnostics on one line.
+  created_at: 2026-12-09T01:27:50.383717274Z
+  modified_at: 2026-12-09T01:27:50.383717274Z
+  session_id: 01a2586646e4
+- id: 01a25869-fbec-71c2-95a0-622e284bd285
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:d28c7b57
+
+    from-review:PR-5542
+    Reviewed sha: e772ff3c2b3e82c0b303959a31be8e098df059ca
+
+    tests/test_git_guardrails_parse.sh:263 expands the <newline> placeholder inside an interpolated fixture path, so an eligible path containing that literal token can fail the refusal cases. Expand template markers before substituting paths.
+  created_at: 2026-12-09T01:27:50.508174812Z
+  modified_at: 2026-12-09T01:27:50.508174812Z
+  session_id: 01a2586646e4
+- id: 01a25869-fc6b-70a1-870c-ea3f07d99934
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:0e588644
+
+    from-review:PR-5542
+    Reviewed sha: e772ff3c2b3e82c0b303959a31be8e098df059ca
+
+    tests/test_git_guardrails_parse.sh:266–269 scans the echoed paths for fixed diagnostic text, so a fixture root containing rm - can fail a correct refusal, and a pathname can also satisfy the positive diagnostic assertions. Match the fixed lines outside the path fields.
+  created_at: 2026-12-09T01:27:50.635009036Z
+  modified_at: 2026-12-09T01:27:50.635009036Z
+  session_id: 01a2586646e4
+- id: 01a25869-fce7-7f12-8dc2-b6995382bc6b
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:23d320d6
+
+    from-review:PR-5542
+    Reviewed sha: e772ff3c2b3e82c0b303959a31be8e098df059ca
+
+    tests/test_git_guardrails_parse.sh:422–430 can print all checks passed if the second matrix skips, since its skip exits successfully, and a pre-set GUARDRAILS_NESTED suppresses the second run. Propagate the nested outcome and scope recursion control to the intended child.
+  created_at: 2026-12-09T01:27:50.759862864Z
+  modified_at: 2026-12-09T01:27:50.759862864Z
+  session_id: 01a2586646e4
+- id: 01a25869-fd64-7953-a781-cf4d3be58eac
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:79ca0280
+
+    from-review:PR-5542
+    Reviewed sha: e772ff3c2b3e82c0b303959a31be8e098df059ca
+
+    tests/test_git_guardrails_parse.sh:214–218 and :243–263 admit fixture names containing a backslash-u followed by four hex digits, which the hook suppresses as a possible undecoded Unicode escape. Reject the fixture spelling or address it together with decoding.
+  created_at: 2026-12-09T01:27:50.884730025Z
+  modified_at: 2026-12-09T01:27:50.884730025Z
+  session_id: 01a2586646e4
 history:
 - id: 01a24d6f-0e87-7060-b4e7-b931275ce50f
   author: joe
