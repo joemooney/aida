@@ -5,4 +5,10 @@ last_by:
   session: 01a2581f-c207-78b0-bfd6-01e50be1c3d5
   vendor: claude
 result: done
-note: '#5498 waits for the operator''s answer; nothing else named.'
+note: '[STUCK-MERGE] #5545 is approved at a1ca57a5 and has not landed for 25 min (approved at a1ca57a55b91) -> land #5545 (the reconciler shows STALE-CI-BASE: update branch from base); [STUCK-REVIEW] #5480 at 4958f608 has had no verdict and no reviewer for 404 min -> launch a reviewer for #5480 at 4958f608'
+due_since: 2026-12-09T03:16:23.952587760Z
+due_reason: on CronJobFired:throughput-guard-route-advisor
+due_failure:
+  trip_id: throughput-guard-route-advisor@2026-12-09T03:16:23Z
+  job: throughput-guard
+  error: '[STUCK-MERGE] #5545 is approved at a1ca57a5 and has not landed for 25 min (approved at a1ca57a55b91) -> land #5545 (the reconciler shows STALE-CI-BASE: update branch from base); [STUCK-REVIEW] #5480 at 4958f608 has had no verdict and no reviewer for 404 min -> launch a reviewer for #5480 at 4958f608'
