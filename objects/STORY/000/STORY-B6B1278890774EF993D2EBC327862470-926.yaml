@@ -51,7 +51,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T07:13:26.687898690Z
-modified_at: 2026-12-09T21:47:05.905367376Z
+modified_at: 2026-12-09T21:53:33.088119601Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:284f7842
@@ -63,7 +63,9 @@ tags:
 - deferred-comment:finding-hash:80773ebb
 - deferred-comment:finding-hash:8d8f0b09
 - deferred-comment:finding-hash:9e5c61d8
+- deferred-comment:finding-hash:bfccd3f4
 - deferred-comment:finding-hash:c8b84011
+- deferred-comment:finding-hash:ccf962e2
 - deferred-comment:finding-hash:d8f1e39e
 - deferred-comment:finding-hash:e07b9177
 - deferred-comment:finding-hash:e61d4e98
@@ -670,6 +672,30 @@ comments:
   modified_at: 2026-12-09T21:47:05.905367376Z
   session_id: 01a25caa-08c6-7d82-a49c-072bd563546a
   harness_version: 2.1.341 (Claude Code)
+- id: 01a25ccc-271d-7700-9040-871af083c82f
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:bfccd3f4
+
+    from-review:PR-5611
+    Reviewed sha: d30d88c8eb52edc0f649ee2499b2bccc6461eefa
+
+    Deferred follow-up d8f1e39e. A later winning operation can still publish a prior losing operation from the same clone as an ancestor of the SHA captured at intent_intake.rs:1320–1322. Bind the outgoing history to winning receipts and cover a subsequent observation.
+  created_at: 2026-12-09T21:53:32.957684518Z
+  modified_at: 2026-12-09T21:53:32.957684518Z
+  session_id: 01a25cc9069a
+- id: 01a25ccc-27a0-7fd1-9f97-464acc886f5b
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:ccf962e2
+
+    from-review:PR-5611
+    Reviewed sha: d30d88c8eb52edc0f649ee2499b2bccc6461eefa
+
+    Deferred follow-up 9e5c61d8. The third non-fast-forward refusal still fetches and rebases at intent_intake.rs:1317–1341 without a remaining push attempt. Stop before that terminal rebase or document and test the intended local state.
+  created_at: 2026-12-09T21:53:33.088115816Z
+  modified_at: 2026-12-09T21:53:33.088115816Z
+  session_id: 01a25cc9069a
 history:
 - id: 01a24f71-83ac-78e3-aabd-9e6f37b90fb6
   author: joe
