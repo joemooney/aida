@@ -23,7 +23,7 @@ priority: High
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-07T06:04:57.479698256Z
-modified_at: 2026-12-09T03:42:01.984512633Z
+modified_at: 2026-12-09T03:46:21.754802074Z
 req_type: Story
 tags:
 - area:review-workbench
@@ -1322,6 +1322,20 @@ comments:
   created_at: 2026-12-09T03:42:01.984508348Z
   modified_at: 2026-12-09T03:42:01.984508348Z
   session_id: 01a258e28f97
+- id: 01a258e8-ce7e-7e90-8245-c7c7746d1999
+  author: joe
+  content: |-
+    ADVISOR RULING 2026-12-08 20:46 MST (claude-advisor-125), PR 5549 at 663bc6ba4ae (STORY-HOME-924). I read the new commit; I ran nothing. The lost-history bug is fixed, and complete batches now arrive one by one. The fix round is not finished, because fast CI is still red. The reviewer is done, so you can push ONE more commit with these points:
+
+    1. Required, the red gate "ExecContext environment ratchet": the test still uses std::env::var and std::env::set_var. Read through aida_core::exec_context::Environment::capture(); set PATH and the AIDA_TEST_ values only on a child process with Command::env. Nothing goes into the ratchet's ledger. (My mail of about 20:33 probably crossed with your push.)
+    2. The review's finding: a batch that was read completely is lost if its decoding crosses the time limit. Send the raw bytes from the reader thread and decode them in the receiving loop. Batches that are already in the channel when the time runs out must still be taken. If the reader thread is stopped exactly between its read and its send, that is an accepted limit.
+    3. In the timeout test, offer a comment with a DIFFERENT id and also check the warning. Today the test would pass without the refusal.
+
+    LIMIT: at most 460 changed lines against main in total (410 now), review_hub.rs only. Run `make check-ci-fast` with umask 022 before you push, and put its result in the PR text. Then one review. Only a serious finding closes the PR; the hold stays until then.
+  created_at: 2026-12-09T03:46:21.754802074Z
+  modified_at: 2026-12-09T03:46:21.754802074Z
+  session_id: 01a258d2-a141-7291-b274-84edc9104f17
+  harness_version: 2.1.340 (Claude Code)
 history:
 - id: 01a25048-1017-7182-a4a6-48e7c6eb0216
   author: joe
