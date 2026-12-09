@@ -23,7 +23,7 @@ priority: High
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-07T06:04:57.479698256Z
-modified_at: 2026-12-09T03:24:32.920119810Z
+modified_at: 2026-12-09T03:42:01.984512633Z
 req_type: Story
 tags:
 - area:review-workbench
@@ -41,13 +41,17 @@ tags:
 - deferred-comment:finding-hash:34ba3081
 - deferred-comment:finding-hash:3cb57f4b
 - deferred-comment:finding-hash:40177839
+- deferred-comment:finding-hash:423d355c
 - deferred-comment:finding-hash:486bb4ba
+- deferred-comment:finding-hash:4ca31acf
 - deferred-comment:finding-hash:4d0cced1
 - deferred-comment:finding-hash:5c93cacb
 - deferred-comment:finding-hash:5e86cb24
+- deferred-comment:finding-hash:600cdb52
 - deferred-comment:finding-hash:7d1695a6
 - deferred-comment:finding-hash:7d33a907
 - deferred-comment:finding-hash:7eb2702a
+- deferred-comment:finding-hash:801ff576
 - deferred-comment:finding-hash:906d0231
 - deferred-comment:finding-hash:93406567
 - deferred-comment:finding-hash:95901f41
@@ -1270,6 +1274,54 @@ comments:
   modified_at: 2026-12-09T03:24:32.920119810Z
   session_id: 01a258d2-a141-7291-b274-84edc9104f17
   harness_version: 2.1.340 (Claude Code)
+- id: 01a258e4-d57c-7300-addb-4fbf2ba23681
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:4ca31acf
+
+    from-review:PR-5549
+    Reviewed sha: 663bc6ba4ae434909c4bb4de3e02d50df542dc27
+
+    Deferred follow-up. The partial-timeout publication assertion (review_hub.rs:3687–3692) offers the same lc-p that the reader already returned. Deduplication alone produces an empty map, so that assertion would pass with the incomplete-data refusal removed. Offer a distinct valid comment ID and assert the incomplete-data warning as well as the empty map.
+  created_at: 2026-12-09T03:42:01.596616488Z
+  modified_at: 2026-12-09T03:42:01.596616488Z
+  session_id: 01a258e28f97
+- id: 01a258e4-d5fe-7493-9ee5-99d1eae5d84f
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:600cdb52
+
+    from-review:PR-5549
+    Reviewed sha: 663bc6ba4ae434909c4bb4de3e02d50df542dc27
+
+    Deferred follow-up already on STORY-HOME-924 (finding-hash:e539f32e). Detached pipe workers at review_hub.rs:1223–1268 can keep their descriptors and stacks after timeout while a descendant holds a pipe open. Pinned main blocks the caller in that case. The advisor explicitly left worker cancellation for later.
+  created_at: 2026-12-09T03:42:01.726554693Z
+  modified_at: 2026-12-09T03:42:01.726554693Z
+  session_id: 01a258e28f97
+- id: 01a258e4-d680-7c61-b4cf-4d355042fd30
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:801ff576
+
+    from-review:PR-5549
+    Reviewed sha: 663bc6ba4ae434909c4bb4de3e02d50df542dc27
+
+    Deferred follow-up already on STORY-HOME-924 (finding-hash:7d1695a6). Exact-key checks at review_hub.rs:1404–1407 miss an existing subtree at the candidate filename because list_ref_blobs yields its children. Pinned main also permits that collision. The advisor explicitly made subtree collision handling optional for this slice.
+  created_at: 2026-12-09T03:42:01.856129700Z
+  modified_at: 2026-12-09T03:42:01.856129700Z
+  session_id: 01a258e28f97
+- id: 01a258e4-d700-7590-ae36-739a965f46c4
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:423d355c
+
+    from-review:PR-5549
+    Reviewed sha: 663bc6ba4ae434909c4bb4de3e02d50df542dc27
+
+    Deferred follow-up already on STORY-HOME-924 (finding-hash:c0a542f5). The collision fixture at review_hub.rs:3549–3576 uses a wall-clock key window. Two individually timely Git reads can exhaust that window between setup and the second allocation, making a repeated deadbeef suffix appear unique. Inject a fixed allocation timestamp. The advisor made the fixed clock optional for this slice.
+  created_at: 2026-12-09T03:42:01.984508348Z
+  modified_at: 2026-12-09T03:42:01.984508348Z
+  session_id: 01a258e28f97
 history:
 - id: 01a25048-1017-7182-a4a6-48e7c6eb0216
   author: joe
