@@ -15,7 +15,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T04:44:45.530542905Z
-modified_at: 2026-12-09T09:45:26.534515999Z
+modified_at: 2026-12-09T09:45:29.594729830Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:21f3015d
@@ -1057,6 +1057,23 @@ comments:
   content: 'Advisor ruling: PR 5575 (S6) one fix round per ruling 02:52 on the PR: longest-alias head compare; malformed evidence naming this head restricts before legacy marker; must-fail each; cap +100'
   created_at: 2026-12-09T09:45:18.146544670Z
   modified_at: 2026-12-09T09:45:18.146544670Z
+  session_id: 01a25980-eb74-7a63-9dc9-bc461676cc89
+  harness_version: 2.1.340 (Claude Code)
+- id: 01a25a31-9832-79f3-b0e4-c4f52d391fd5
+  author: joe
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (PR #5575):
+    Verdict: CHANGES REQUESTED
+    Reviewed commit: e304f4c7ca14
+    Recorded: 2026-12-09T09:35:43.542149277+00:00
+    Findings:
+    1. Compare the live head to the most specific validated alias. At lines 271–295 the matcher ORs the head match over every alias. A valid archived verdict named for an older full SHA with reviewed_sha equal to that full SHA and head_sha equal to a shared seven-digit prefix is reported as an invalid entry when the live full SHA shares the prefix but differs at digit eight. The two aliases agree on the older SHA. Pinned main e4ed3b052af13fbc227540e54cb60e2142d275a3 and merge base 3ce8f8b8d6b read the full reviewed_sha first and ignore the correctly named old entry. The PR now requires emergency confirmation for a normal, unrelated archive entry, blocking unattended deputy landing. Use the longest compatible alias for head comparison after validation, and cover older current and archive records with a shared short prefix.
+    2. Preserve confirmation for a malformed archive object that names this head. At lines 371–383 an archive entry named for another head with reviewed_sha set to the live head, a missing verdict, and the legacy string marker unverifiable set to true is accepted as unrelated. Pinned main e4ed3b052af13fbc227540e54cb60e2142d275a3 and merge base 3ce8f8b8d6b check malformed content separately and restrict this same entry. The new code applies the legacy string marker before checking for a verdict and skips the malformed current-head evidence, allowing an otherwise unrestricted deputy to proceed without the previously required terminal confirmation. Keep malformed current-head evidence distinct from a valid verdict explicitly marked unverifiable, and cover the pre-lift admission decision.
+    3. S6(c) says all nonempty SHA aliases in each body are compared. Both reads deserialize directly to JsonObj at lines 313–314 and 371–375, which keeps the last value for a repeated JSON key. A body with two reviewed_sha members, one for the live head and a later one for a different head, should restrict as contradictory. Only the later value reaches verdict_head_match, so a current refusal or an archive correctly named for the later SHA can be treated as unrelated. Reject repeated SHA members during the single parse and test the raw JSON on both paths.
+    4. S6(c) says invalid commit prefixes restrict. The fixed 64-character ceiling at lines 285–289 accepts an alias of 41 hexadecimal digits in this 40-digit SHA-1 repository. With an unrelated 41-digit alias in a current request-changes record, it returns false instead of invalid evidence. Validate against the applicable full object ID width and cover an overlong hexadecimal alias for a SHA-1 head.
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-12-09T09:45:29.394955450Z
+  modified_at: 2026-12-09T09:45:29.394955450Z
   session_id: 01a25980-eb74-7a63-9dc9-bc461676cc89
   harness_version: 2.1.340 (Claude Code)
 history:
