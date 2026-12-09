@@ -29,12 +29,12 @@ description: |
   Raising the 45 s limit is not a fix by itself: any limit can fall between two steps.
 
   This is containment and deletion code: a short design sketch and advisor signoff come before any implementation. Related: BUG-2817.
-status: NeedsAttention
+status: Approved
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T20:26:14.779276Z
-modified_at: 2026-12-09T19:00:31.644845387Z
+modified_at: 2026-12-09T19:01:31.297070832Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:022ddf9e
@@ -1509,6 +1509,13 @@ comments:
   modified_at: 2026-12-09T19:00:31.507452628Z
   session_id: 01a25bf7-4f35-7801-b5de-72a904999613
   harness_version: 2.1.340 (Claude Code)
+- id: 01a25c2e-a821-7742-b288-67ed8f73c1b2
+  author: joe
+  content: 'Returned from NeedsAttention to Approved via `aida edit --status`. It was punted on: other: PR #5600 finding 1: the authorized pinned-alias acquisition fixture failed against unchanged production at 61487857884. The expected local claim was absent before the refusal assertion, so the pinned-holder gate was not verified. The moving-origin fixture passed. The advisor directed this lane to stop on either baseline fixture failure. Hold publication and investigate the pinned-alias case before running the mutation checks.. No triage reason was given.'
+  created_at: 2026-12-09T19:01:31.297062002Z
+  modified_at: 2026-12-09T19:01:31.297062002Z
+  session_id: 01a25c18-dfc5-72c2-a68e-5258a3d6c8ae
+  harness_version: 2.1.340 (Claude Code)
 history:
 - id: 01a24d0e-7308-7972-b8a0-266673848376
   author: joe
@@ -1846,14 +1853,18 @@ history:
   - field_name: status
     old_value: InProgress
     new_value: NeedsAttention
+- id: 01a25c2e-a821-7742-b288-67de3fe65c6b
+  author: joe
+  timestamp: 2026-12-09T19:01:31.297034401Z
+  session_id: 01a25c18-dfc5-72c2-a68e-5258a3d6c8ae
+  harness_version: 2.1.340 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: NeedsAttention
+    new_value: Approved
 filed_at:
   code_sha: a0e19da1119b545a74317d8ebb11f0c220daa6c4
   branch: main
   dirty: false
   aida_version: 0.17.0
   aida_build_sha: a0e19da111
-attention_reason:
-  category: other
-  detail: 'PR #5600 finding 1: the authorized pinned-alias acquisition fixture failed against unchanged production at 61487857884. The expected local claim was absent before the refusal assertion, so the pinned-holder gate was not verified. The moving-origin fixture passed. The advisor directed this lane to stop on either baseline fixture failure. Hold publication and investigate the pinned-alias case before running the mutation checks.'
-  raised_by: implementer
-  raised_at: 2026-12-09T17:23:53.298240217Z
