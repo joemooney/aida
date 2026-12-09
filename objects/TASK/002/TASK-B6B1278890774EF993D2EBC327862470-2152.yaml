@@ -15,7 +15,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-08T05:19:17.686513391Z
-modified_at: 2026-12-09T04:48:47.996398132Z
+modified_at: 2026-12-09T04:57:02.986869445Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:09069498
@@ -341,6 +341,25 @@ comments:
   modified_at: 2026-12-09T04:00:08.796571394Z
   session_id: 01a258d2-a141-7291-b274-84edc9104f17
   harness_version: 2.1.340 (Claude Code)
+- id: 01a25929-8564-71a0-b89f-6197c75f60f3
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: 1ac98268d6fc5cbe5f4d944c51694f32e02913b3, the integration base. I checked `git diff origin/main...HEAD`, `git diff HEAD` and the untracked-file inventory. The pending diff SHA-256 is 618af3fa7224cf36aca4ac796f489fd7b6b452ee07fd6895a884ce1a421d2719. It changes 20 lines in the existing launch-sequence test.
+
+    - AC1: [evidence: behavioral-test] PASS. `aida-cli-lib/src/launch_sequence.rs:484` checks SIGKILL and SIGRTMIN. The same fixture also checks reserved Linux signals, including an initially blocked mask, and report followed by signal death.
+    - AC2: [evidence: behavioral-test] PASS. `aida-cli-lib/src/launch_sequence.rs:487` injects INT, TERM and HUP before the first exec and before the successor exec. The marker catches unexpected execution. The first route preserves the signal and the second preserves the prior launch's exit 17.
+    - AC3: [evidence: behavioral-test] PASS. `aida-cli-lib/src/launch_sequence.rs:490` checks a 128-descriptor limit and inherited FD 198 identity. The report subprocess at line 362 also checks close-on-exec and report-key removal.
+    - AC4: [evidence: behavioral-test] PASS. `aida-cli-lib/src/launch_sequence.rs:503` sends the named signal to the first Bash process and the loop. Only the successor named B returns 42. The collector reports each failed signal separately.
+
+    Deep pass. The setup and launch cases share the same three signal constants and the existing numeric phase injection. The Bash signal operand is a decimal number and the report descriptor retains its existing quoting. The default no-ignore setup and each of the three single-ignore permutations use fresh subprocesses. The named signal is explicitly unblocked so an inherited mask cannot make a blocked signal appear ignored. A failed case cannot reuse a marker from an earlier case. No authority, gate, grant, lease, mandate, containment or transport path changed.
+
+    The final fixture passed ten consecutive runs. In isolated source copies, removing SIGHUP from SIGNALS let the cancelled next launch execute. Including inherited-ignored signals in the mask made the loop die for SIGINT, SIGTERM and SIGHUP, with return codes -2, -15 and -1. Both controls used the production launch sequence and parent hook with a standalone harness for this existing test. Neither mutation was applied to the worktree.
+  created_at: 2026-12-09T04:57:02.986869445Z
+  modified_at: 2026-12-09T04:57:02.986869445Z
+  session_id: 01a259213e6f
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a25418-6bfc-7ba3-bcae-f3eb048ad39f
   author: joe
