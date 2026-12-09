@@ -8,11 +8,12 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T03:23:03.764349468Z
-modified_at: 2026-12-09T16:43:22.567847399Z
+modified_at: 2026-12-09T16:50:40.567172232Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:03ac5d99
 - deferred-comment:finding-hash:0891061c
+- deferred-comment:finding-hash:40153746
 - deferred-comment:finding-hash:62072e47
 - deferred-comment:finding-hash:75176434
 - deferred-comment:finding-hash:a861f5d0
@@ -865,6 +866,18 @@ comments:
   created_at: 2026-12-09T16:43:22.567843170Z
   modified_at: 2026-12-09T16:43:22.567843170Z
   session_id: 01a25b54129e
+- id: 01a25bb6-dd37-76f2-9b14-04432051486e
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:40153746
+
+    from-review:PR-5598
+    Reviewed sha: 1d072bf9140ddc6d84fdc499e5c802687bee62ce
+
+    Deferred follow-up. The BUG-2169 comment describing seat_clone_detect now sits directly above the new primary_checkout module in aida-core/src/lib.rs:217–220. Move the trace beside seat_clone_detect so it continues to describe the module it annotates.
+  created_at: 2026-12-09T16:50:40.567167915Z
+  modified_at: 2026-12-09T16:50:40.567167915Z
+  session_id: 01a25bb423cf
 history:
 - id: 01a24970-ddc6-77c2-a5e4-f6ecd958d79d
   author: joe
