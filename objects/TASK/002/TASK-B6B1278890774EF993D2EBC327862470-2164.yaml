@@ -18,7 +18,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-08T22:25:50.366855860Z
-modified_at: 2026-12-09T14:48:11.165758320Z
+modified_at: 2026-12-09T15:55:45.808577460Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:009d501e
@@ -1196,6 +1196,26 @@ comments:
   modified_at: 2026-12-09T14:40:29.833720841Z
   session_id: 01a25a8f-2f45-7c83-a319-006eca95890a
   harness_version: 2.1.340 (Claude Code)
+- id: 01a25b84-98ae-71e3-a318-a172d0c01227
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD f0e4fbdddc5e32837053e27892fd8521719b650a. It matches origin/main in this seat. I reviewed the working-tree diff and both untracked additions on task-4367-s1a for the host publication.
+
+    - AC1: [evidence: behavioral-test] The startup hook precedes the PTY presence flip, role restore, cast wrapper and dispatch. The real binary is exercised with a foreign repo, a relative selector against the main root, and a relative selector resolving differently in the attached store. The no-write fixture compares files and directory entries, including repository metadata and any Git trace sink.
+    - AC2: [evidence: behavioral-test] Path checks work on Git's pathname bytes. The fixtures cover trailing space and a worktree backlink containing a newline, harmless command configuration, and remote routing changes injected by command parameters or per-worktree config. The handler's require step refuses a root absent from the recorded set.
+    - AC3: [evidence: behavioral-test] Repository setup and identity probes run with real Git. The old b2aeb427b591 test fixture reproduces the shell-command portability failure. The Rust fixture passes the same rules without baseline edits.
+
+    I checked main and source resolution against the handlers' Git working directories, then checked the attached store as a separate root. The early error uses exit 78 ahead of admission. Later require calls only check recorded canonical paths. Git path parsing strips one final terminator, worktree listing uses NUL framing, and all active routing selectors are retained in selected probes. Multiple selectors are compared in combination. A read or identity failure refuses startup. The original Git environment is preserved for normal command execution after a successful check. Worktree registration is checked via the bounded backlink and Git's reverse lookup. Existing tests keep their assertions.
+
+    Covered S1a routes are land run and live or dry-run pr train. S1b retains pr train --check and its shared prediction deadline, burndown and the parking mutant, and the registered-route inventory and its mutation. The extra overlay and index test matrix also remains in S1b. Release and dev are S2. In-process and remaining landing routes are S3. TASK-4367 is In Progress and publication is a Refs slice.
+
+    Validation passed in the lane. The restored binary tests passed 3/3, the preflight unit test 1/1, Rust CI guards 56/56, and gate paths plus command registry 80/80. Formatting, the 382-test ratchet manifest, seven structural guards and all 48 fast gates passed. The five source mutations failed their intended exact tests and were restored byte-for-byte. The presence mutant flipped away to home and the trace mutant wrote the trace sink. The wrong starting-root, missing store-root and parent-only linked-worktree mutants returned 1 instead of 78. The bounded checkout metadata reader cleared the initial inventory failure without baseline changes. The production diff is 297 changed lines and tests total 160.
+  created_at: 2026-12-09T15:55:45.808577460Z
+  modified_at: 2026-12-09T15:55:45.808577460Z
+  session_id: 01a25b4674a2
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a257c4-6ec5-7b90-8a96-22e598ea5e80
   author: joe
