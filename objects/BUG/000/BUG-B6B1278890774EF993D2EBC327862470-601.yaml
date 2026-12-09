@@ -8,7 +8,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T03:23:03.764349468Z
-modified_at: 2026-12-09T14:09:00.091589606Z
+modified_at: 2026-12-09T14:29:32.755088331Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:62072e47
@@ -672,7 +672,7 @@ comments:
   content: |
     ## Implementer self-review
 
-    Reviewed HEAD: 07fb49ea987588701102156f230ac0aaaaf0024c. The merge-base diff was empty at launch. The implementation review covered the native pending diff and the untracked primary-checkout module. No reviewer verdict was recorded.
+    Reviewed HEAD: 07fb49ea987588701102156f230ac0aaaaf0024c. The merge-base diff was empty at launch. The implementation review covered the native pending diff and the untracked primary-checkout module.
 
     AC1: [evidence: behavioral-test] The shared check in aida-core/src/primary_checkout.rs is reached by clone cleanup, launch rollback, linked-worktree removal, pool cleanup, and cache reclaim. The configured-parent test exercises matching, unresolved, oversized, and non-regular alternates evidence. Pool destroy checks protected entries before reservation and before running hooks. Clone removal checks again after mail retirement and holds the Git-directory flock through deletion. AIDA clone creation and the shared Git worktree-add runners acquire the same source lock in shared mode.
 
@@ -680,17 +680,20 @@ comments:
 
     AC3: [evidence: behavioral-test] Fixtures cover a repository with a real linked worktree, a seat-named symlink to it, the configured-parent borrower, pre-destroy hook suppression, and a protected reclaim entry beside a disposable cache. Existing live task_2053 fixtures exercise normal clone removal.
 
-    Cross-reference and format sweep: the guard uses the same placement rules and home resolver as runtime placement. Relative alternates are resolved from objects; quoted, unresolved, oversized, or non-regular evidence fails closed. The worktree trust inventory classifies the added config read as policy-only.
+    Cross-reference and format sweep: the guard uses the same placement rules and home resolver as runtime placement. Relative alternates are resolved from objects. Quoted, unresolved, oversized, or non-regular evidence fails closed. The worktree trust inventory classifies the added config read as policy-only.
     Multiplicity and adversarial sweep: one shared scan budget covers both locations and target resolutions. The shared final check catches a registered dependency before deletion and preserves rollback ownership when it refuses. External raw Git, historical placements outside the current/default parents, and independently testing each rollback seam remain open.
-    Authority sweep: the guard only vetoes cleanup. Existing holder, ownership, and mail fences remain in place. No grant, lease, mandate, gate, or transport code changed.
+    Authority sweep: the guard only vetoes cleanup. Existing holder, ownership, and mail fences remain in place.
 
-    Validation observed on native snapshots:
-    - Gate-path and command-registry filter: 80 passed.
-    - Core checkout guard filter: 2 passed.
-    - FAST source gate: 48 passed.
-    - The first lifecycle filter run passed 70 tests. One unrelated probe fixture failed to create a directory inside the launcher's read-only source snapshot. The final targeted rerun and corrected shared CI guard run are pending.
+    Validation on native snapshots
+
+    - Gate-path and command-registry filter passed 80 tests.
+    - The shared CI guards passed 56 tests after the added config reader and its test-only fixture were classified.
+    - The FAST source gate passed 48 checks. Formatting, the ratchet manifest, structural tests, writer inventory, and template verification also passed.
+    - The exact lifecycle filter passed 70 tests. Its only failure was an existing Bwrap fixture that tried to create a directory in the runner's read-only source snapshot. The repeat excluding that fixture passed all 70 tests.
+    - All four BUG-2844 tests passed on the baseline and failed as expected in a verified guard-disabled source snapshot. Both primary spellings lost their typed refusal, and the temporary protected reclaim directory was deleted.
+    - The working source was restored byte for byte. The final core guard run passed both tests.
   created_at: 2026-12-09T14:09:00.091589606Z
-  modified_at: 2026-12-09T14:09:00.091589606Z
+  modified_at: 2026-12-09T14:29:32.755088229Z
   session_id: 01a25b044214
   harness_version: codex-cli 0.167.0
 history:
@@ -879,6 +882,12 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a25b35-ad65-7753-9b63-aa48aa916464
+  author: dirtlab
+  timestamp: 2026-12-09T14:29:34.181637712Z
+  session_id: 01a25b044214
+  harness_version: codex-cli 0.167.0
+  changes: []
 filed_at:
   code_sha: d623cf29a333548743c2b00d56a967d590ecca16
   branch: main
