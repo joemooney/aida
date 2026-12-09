@@ -18,7 +18,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-08T22:25:50.366855860Z
-modified_at: 2026-12-09T10:38:02.752864063Z
+modified_at: 2026-12-09T10:51:52.912817507Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:009d501e
@@ -474,6 +474,12 @@ comments:
   modified_at: 2026-12-09T10:38:02.752864063Z
   session_id: 01a25a494d38
   harness_version: codex-cli 0.167.0
+- id: 01a25a6e-60d0-7c91-898a-02de42a4697c
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `task-4367-land-run-effective-root` at head `b7fa23fd88e4ccd3567dcce1e6daafd0591c21e8`.'
+  created_at: 2026-12-09T10:51:52.912813302Z
+  modified_at: 2026-12-09T10:51:52.912813302Z
+  session_id: 01a25a494d38
 history:
 - id: 01a257c4-6ec5-7b90-8a96-22e598ea5e80
   author: joe
