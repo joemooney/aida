@@ -18,12 +18,13 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-08T22:25:50.366855860Z
-modified_at: 2026-12-09T03:08:37.810210205Z
+modified_at: 2026-12-09T03:15:36.962571902Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:0a0b22f0
 - deferred-comment:finding-hash:0ff66700
 - deferred-comment:finding-hash:28f6e46c
+- deferred-comment:finding-hash:78d2542c
 - deferred-comment:finding-hash:b9c98ead
 relationships:
 - rel_type: Child
@@ -268,6 +269,18 @@ comments:
   created_at: 2026-12-09T03:08:37.810083487Z
   modified_at: 2026-12-09T03:08:37.810083487Z
   session_id: 01a25859216b
+- id: 01a258cc-a782-7f12-997e-8f076118da44
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:78d2542c
+
+    from-review:PR-5532
+    Reviewed sha: 709b489061771d658ec6ff4111ca6d480ecd2c14
+
+    TASK-4367 AC1 says “A landing refuses, before its first fetch and before anything is written, if the environment selects another repository.” The startup probe at aida-cli-lib/src/cli_entry.rs:524-529 checks only the invoking checkout. With a project checkout nested under a separate repository and a registered linked checkout directly inside the project, GIT_DIR=../.git from the linked checkout resolves to the project's own Git directory at startup. But land run switches to the main checkout at aida-cli-lib/src/land_run.rs:1334, where that selector resolves to the enclosing repository. With ordinary valid project/forge configuration and an enclosing repo with origin, live mode acquires admission at line 1340 and refreshes landing policy at line 1415. aida-cli-lib/src/gate/landing_merge.rs:718-723 and aida-cli-lib/src/pr_service.rs:550-570 then reach the fetch in the main checkout with the inherited selector. The new land/recheck merge guards are later. Expected refusal before admission or fetch. Pinned main c2574233a9f76a3468e78cad6becb4851d148305 and integration f0537ca45b3dbc51f24966aaf84984517b64cbab already had the fetch path and no repository preflight. Check the effective landing roots before writes and add a linked-checkout regression for a relative selector whose target differs across roots.
+  created_at: 2026-12-09T03:15:36.962568197Z
+  modified_at: 2026-12-09T03:15:36.962568197Z
+  session_id: 01a258c928b7
 history:
 - id: 01a257c4-6ec5-7b90-8a96-22e598ea5e80
   author: joe
