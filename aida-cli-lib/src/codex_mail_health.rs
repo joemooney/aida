@@ -33,6 +33,8 @@ struct Snapshot {
     accepted_unknown_age_count: u32,
     oldest_known_notification_at: Option<f64>,
     recovery_required: bool,
+    #[serde(rename = "role_memory_error")]
+    _role_memory_error: Option<String>,
 }
 fn directory(path: &Path, private: bool) -> Result<std::fs::File> {
     let file = std::fs::OpenOptions::new()
