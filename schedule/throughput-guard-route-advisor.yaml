@@ -5,4 +5,18 @@ last_by:
   session: 01a25894-3088-7620-b99d-10acd3f11547
   vendor: claude
 result: done
-note: 5545 is in full CI and lands by itself; 5480's review is running.
+note: |
+  This run did not read every open change.
+
+  route rework of #5485 to a lane (#5485 has changes requested at bcfd9e15 (round 3) and no lane or session on it for 50 min)
+  route rework of #5546 to a lane (#5546 has changes requested at 37d63e3a (round 1) and no lane or session on it for 48 min)
+due_since: 2026-12-09T03:44:25.790846616Z
+due_reason: on CronJobFired:throughput-guard-route-advisor
+due_failure:
+  trip_id: throughput-guard-route-advisor@2026-12-09T03:44:25Z
+  job: throughput-guard
+  error: |
+    This run did not read every open change.
+
+    route rework of #5485 to a lane (#5485 has changes requested at bcfd9e15 (round 3) and no lane or session on it for 50 min)
+    route rework of #5546 to a lane (#5546 has changes requested at 37d63e3a (round 1) and no lane or session on it for 48 min)
