@@ -154,6 +154,39 @@ pub fn host_fetch_git_command(cwd: &Path) -> Command {
     cmd
 }
 
+thread_local! { static PINNED_REPO: std::cell::RefCell<Option<(PathBuf, String, Option<String>)>> = const { std::cell::RefCell::new(None) }; }
+
+/// Run `f` with host git in `repo` pinned (selectors and `-c` config cleared,
+/// discovery stopped) and `remote`'s URL and push URL set to `url`.
+// trace:STORY-b6b1278890774ef993d2ebc327862470-926 | ai:claude
+pub fn with_pinned_repo<T>(
+    repo: &Path,
+    url: &str,
+    remote: Option<&str>,
+    f: impl FnOnce() -> Result<T>,
+) -> Result<T> {
+    let pin = (repo.into(), url.into(), remote.map(Into::into));
+    PINNED_REPO.with(|cell| *cell.borrow_mut() = Some(pin));
+    let result = f();
+    PINNED_REPO.with(|pin| *pin.borrow_mut() = None);
+    result
+}
+
+pub fn pinned_remote() -> Option<String> {
+    PINNED_REPO.with(|pin| pin.borrow().as_ref().and_then(|(_, _, r)| r.clone()))
+}
+
+/// The pin's selector clearing and ceiling, for the hardening's own probes.
+pub(crate) fn apply_pin_env(cmd: &mut Command) {
+    if let Some((repo, ..)) = PINNED_REPO.with(|pin| pin.borrow().clone()) {
+        for key in crate::store_locate::GIT_DIRECTORY_SELECTORS {
+            cmd.env_remove(key);
+        }
+        cmd.env_remove("GIT_CONFIG_PARAMETERS")
+            .env("GIT_CEILING_DIRECTORIES", repo.parent().unwrap_or(&repo));
+    }
+}
+
 fn build_host_git_command(cwd: &Path, enable_store_hooks: bool) -> Command {
     // Git never runs under the mailbox Lifecycle lock. trace:STORY-1843 | ai:claude
     #[cfg(all(unix, feature = "native"))]
@@ -193,6 +226,24 @@ fn build_host_git_command(cwd: &Path, enable_store_hooks: bool) -> Command {
         .env_remove(crate::store_locate::INTENT_WRITER_STORE_ENV)
         .args(host_git_hardening_with(cwd, store_hooks.as_ref()))
         .args(transaction_git_config());
+    // One resolved config for the pinned store: inherited GIT_CONFIG_COUNT pairs,
+    // rewrites included, then R's URLs. trace:STORY-b6b1278890774ef993d2ebc327862470-926 | ai:claude
+    let pin = PINNED_REPO.with(|pin| pin.borrow().clone());
+    if let Some((_, url, remote)) = pin.filter(|(repo, ..)| repo == cwd) {
+        apply_pin_env(&mut cmd);
+        if let Some(remote) = remote {
+            let env = crate::exec_context::Environment::capture();
+            let n = env
+                .var("GIT_CONFIG_COUNT")
+                .map_or(0, |n| n.parse().unwrap_or(0));
+            for (i, key) in ["url", "pushurl"].into_iter().enumerate() {
+                let key = format!("remote.{remote}.{key}");
+                cmd.env(format!("GIT_CONFIG_KEY_{}", n + i), key)
+                    .env(format!("GIT_CONFIG_VALUE_{}", n + i), &url);
+            }
+            cmd.env("GIT_CONFIG_COUNT", (n + 2).to_string());
+        }
+    }
     // Every commit an aida build makes in a store tree carries the store
     // write marker, whatever the caller: the shipped hooks key their
     // store-commit handling on it (the commit-msg hook never sources the
@@ -636,10 +687,17 @@ pub fn resolve_store_hooks_dir(store: &Path) -> Result<Option<PathBuf>> {
     // entry or `commondir` file does, so the lookup is memoised per process
     // on them; the checks and hook verification below still run every time.
     // trace:BUG-2192 | ai:claude
-    let common = crate::host_git_cache::common_dir(store, || {
-        read(&["rev-parse", "--path-format=absolute", "--git-common-dir"])
-    })?;
+    // Pinned: never memoised, and an unresolved store refuses, never hookless.
+    // trace:STORY-b6b1278890774ef993d2ebc327862470-926 | ai:claude
+    let pinned = PINNED_REPO.with(|pin| pin.borrow().is_some());
+    let lookup = || read(&["rev-parse", "--path-format=absolute", "--git-common-dir"]);
+    let common = if pinned {
+        lookup()?
+    } else {
+        crate::host_git_cache::common_dir(store, lookup)?
+    };
     let Some(common) = common else {
+        anyhow::ensure!(!pinned, "refusing to push the store: git cannot find it");
         return Ok(None);
     };
     let common = PathBuf::from(common);

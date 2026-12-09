@@ -51,9 +51,9 @@ pub(crate) enum IntakeCommand {
         /// Opt into per-writer histories (omitting this preserves legacy enrollment).
         #[clap(long, value_enum)]
         role: Option<IntakeRole>,
-        /// Mark a fresh processor clone for create/comment. The post-write check
-        /// only gates the receipt: a child push can precede it and miss a URL
-        /// change. Plain aida push, aida db sync and other writes are unchecked.
+        /// Mark a fresh processor clone for create/comment. Process checks the
+        /// URLs again and pushes the store to the enrolled URL. Plain aida push,
+        /// aida db sync and other writes are unchecked.
         #[clap(long, requires = "role")]
         inbox: bool,
         /// Stable opaque writer ID; defaults to WORK binding or a clone-local UUID.
@@ -1231,6 +1231,11 @@ fn check_inbox_urls(enrolled: &str, store: &Path) -> Result<()> {
         checkout_common == store_common,
         "Inbox refused: the canonical store must belong to the inbox repository"
     );
+    // An empty push_hubs denies store pushes. trace:STORY-b6b1278890774ef993d2ebc327862470-926 | ai:claude
+    anyhow::ensure!(
+        crate::store_local::load(&project)?.push_hubs != Some(Vec::new()),
+        "Inbox refused: this clone's push_hubs is an empty list, which denies every store push"
+    );
     let check = || -> Result<()> {
         let mirrors = crate::store_sync::read_store_sync_config_strict(&project)?.mirror_remotes;
         let deadline = Instant::now() + Duration::from_secs(15);
@@ -1258,6 +1263,12 @@ fn check_inbox_urls(enrolled: &str, store: &Path) -> Result<()> {
                 let remote = key.starts_with("remote.");
                 let remote_url = remote && (key.ends_with(".url") || key.ends_with(".pushurl"));
                 if remote_url && split_http_url_userinfo(value).1.is_some() {
+                    return false;
+                }
+                // No rule may rewrite the enrolled URL. trace:STORY-b6b1278890774ef993d2ebc327862470-926 | ai:claude
+                let k = key.to_ascii_lowercase();
+                if k.starts_with("url.") && k.ends_with("insteadof") && enrolled.starts_with(value)
+                {
                     return false;
                 }
                 !(remote || key.starts_with("url.")) || !value.contains('\n')
@@ -1293,6 +1304,70 @@ fn check_inbox_urls(enrolled: &str, store: &Path) -> Result<()> {
     check().map_err(|_| anyhow::anyhow!(
         "Inbox refused: every project/store remote, mirror and push hub must resolve to the enrolled push URL; check local and global Git settings"
     ))
+}
+
+/// Every fetch and push URL of remote `name`, after rewrites, is `enrolled` (at least one).
+// trace:STORY-b6b1278890774ef993d2ebc327862470-926 | ai:claude
+fn routes_only_to(store: &Path, name: &str, enrolled: &str) -> bool {
+    ["--all", "--push"].iter().all(|flag| {
+        let urls = store_git(store, &["remote", "get-url", "--all", *flag, "--", name]);
+        urls.is_ok_and(|urls| !urls.is_empty() && urls.lines().all(|url| url == enrolled))
+    })
+}
+
+fn store_git(store: &Path, args: &[&str]) -> Result<String> {
+    let mut cmd = aida_core::git_ops::host_fetch_git_command(store);
+    cmd.args(args);
+    let deadline = Instant::now() + Duration::from_secs(15);
+    let (ok, out, _) = transport_process::bounded_with_stderr(cmd, &[], CAP, deadline)?;
+    anyhow::ensure!(ok.success(), "git {} failed", args.join(" "));
+    Ok(String::from_utf8(out)?)
+}
+
+/// Push the commit captured under the store lock by name to the one remote that
+/// reaches only the enrolled URL; a non-fast-forward rebases and retries.
+// trace:STORY-b6b1278890774ef993d2ebc327862470-926 | ai:claude
+fn publish_inbox_store(enrolled: &str, store: &Path) -> Result<()> {
+    use aida_core::git_ops::{self, PushFailure, PushOutcome};
+    let mut refused = String::new();
+    for _attempt in 0..3 {
+        let pushed = git_ops::with_pinned_repo(store, enrolled, None, || {
+            let names = store_git(store, &["remote"])?;
+            let found: Vec<_> = names.lines().filter(|n| routes_only_to(store, n, enrolled)).collect();
+            match found[..] {
+                [remote] => Ok(remote.to_string()),
+                _ => bail!("Inbox refused: exactly one store remote must reach only the enrolled URL; candidates: {found:?}"),
+            }
+        })
+        .and_then(|remote| {
+            git_ops::with_pinned_repo(store, enrolled, Some(&remote), || {
+                check_inbox_urls(enrolled, store)?;
+                let unchanged = || routes_only_to(store, &remote, enrolled).then_some(());
+                let route_changed = "the inbox route changed after its check";
+                let (branch, sha) = crate::store_push_pull::capture_store_commit(store)?;
+                unchanged().context(route_changed)?;
+                // remote-creds-ok(TASK-2001): the remote pinned to the checked, credential-free inbox URL.
+                match git_ops::push_exact_outcome(store, &remote, &sha, &branch)? {
+                    PushOutcome::Pushed => Ok(true),
+                    PushOutcome::Failed { kind, stderr } if kind == PushFailure::NonFastForward => {
+                        refused = stderr;
+                        unchanged().context(route_changed)?;
+                        // remote-creds-ok(TASK-2001): the same pinned remote.
+                        let tip = git_ops::fetch_store_tip(store, &remote, &branch)?;
+                        git_ops::pull_rebase_fetched(store, &tip)?;
+                        Ok(false)
+                    }
+                    PushOutcome::Failed { stderr, .. } => bail!("the inbox refused: {stderr}"),
+                }
+            })
+        });
+        match pushed {
+            Ok(true) => return Ok(()),
+            Ok(false) => {}
+            Err(error) => bail!("Pending publication: the spec change is recorded here but not yet on the inbox; run the same process command again: {error:#}"),
+        }
+    }
+    bail!("Pending publication: the inbox's store kept moving; run the same process command again: {refused}")
 }
 
 fn canonical_store() -> Result<(PathBuf, aida_core::RequirementsStore)> {
@@ -1424,6 +1499,7 @@ fn process(
     };
     if let Some(bytes) = files.get(&receipt_path) {
         let receipt: Receipt = serde_json::from_slice(bytes)?;
+        let (mut recovered, mut publish) = (false, None);
         // A receipt may have won a concurrent publication, or cleanup may
         // have crashed after our own push. Never hide a confirmed local write.
         // trace:TASK-3096 | ai:codex
@@ -1453,15 +1529,15 @@ fn process(
                             .friendly_id();
                         bail!("Orphaned duplicate spec write {spec} ({destination}): published receipt belongs to another operation; journal retained for operator reconciliation");
                     }
+                    publish = Some(journal.store.clone());
                 }
             }
-            intake.private.remove(&journal_name)?;
+            recovered = true;
         }
-        if reconcile && action == Action::Pending {
-            print_receipt(&receipt, json)?;
-            return Ok(());
-        }
-        if receipt.action != action {
+        // A mismatched retry refuses before any recovery publication and keeps
+        // its journal. trace:STORY-b6b1278890774ef993d2ebc327862470-926 | ai:claude
+        let pending = reconcile && action == Action::Pending;
+        if !pending && receipt.action != action {
             bail!("Observation already processed with another action");
         }
         if let Some(target) = target {
@@ -1472,6 +1548,12 @@ fn process(
             if receipt.destination.as_deref() != Some(req.id.to_string().as_str()) {
                 bail!("Observation already processed for another destination");
             }
+        }
+        if let Some(store) = publish.filter(|_| intake.profile.inbox) {
+            publish_inbox_store(&intake.profile.remote, &store)?;
+        }
+        if recovered {
+            intake.private.remove(&journal_name)?;
         }
         print_receipt(&receipt, json)?;
         return Ok(());
@@ -1679,6 +1761,9 @@ fn process(
             };
             anyhow::anyhow!("{recovery}: {error:#}")
         })?;
+    if intake.profile.inbox && matches!(action, Action::Create | Action::Comment) {
+        publish_inbox_store(&intake.profile.remote, &canonical_store_path()?)?;
+    }
     // Receipt is durable before journal cleanup; retry after either crash is safe.
     intake.private.remove(&journal_name)?;
     print_receipt(&receipt, json)?;

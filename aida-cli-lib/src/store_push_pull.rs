@@ -676,10 +676,18 @@ pub(crate) fn push_store_confirmed(
             return Err(format!("{e:#}"));
         }
     }
+    let captured = capture_store_commit(store_path);
+    crate::store_push_pull::push_captured_store(store_path, reason, captured)
+}
+
+/// Commit pending store changes and capture the branch and commit to push.
+// trace:STORY-b6b1278890774ef993d2ebc327862470-926 | ai:claude
+pub(crate) fn capture_store_commit(store_path: &std::path::Path) -> Result<(String, String)> {
+    use aida_core::git_ops;
     // trace:TASK-1717 | ai:claude — commit pending changes and capture the
     // exact commit under the store write lock; the timed push (and its
     // pre-push hook) runs after release and names that commit.
-    let captured = aida_core::db::with_store_write_lock(store_path, || {
+    aida_core::db::with_store_write_lock(store_path, || {
         let branch =
             git_ops::current_branch(store_path).unwrap_or_else(|_| "aida-store".to_string());
         // A failing `git status` defers the push (warned below); it is
@@ -693,7 +701,15 @@ pub(crate) fn push_store_confirmed(
                 .context("could not commit pending store changes")?;
         }
         Ok((branch, git_ops::head_sha(store_path)?))
-    });
+    })
+}
+
+pub(crate) fn push_captured_store(
+    store_path: &std::path::Path,
+    reason: &str,
+    captured: Result<(String, String)>,
+) -> std::result::Result<(), String> {
+    use aida_core::git_ops;
     let (branch, sha) = match captured {
         Ok(c) => c,
         Err(e) => {
@@ -704,6 +720,10 @@ pub(crate) fn push_store_confirmed(
             return Err(format!("{e:#}"));
         }
     };
+    // The intake writer commits only locally; `aida intent process` publishes. trace:STORY-b6b1278890774ef993d2ebc327862470-926 | ai:claude
+    if aida_core::store_locate::intent_writer_store().is_some() {
+        return Err("the intake writer leaves publishing to `aida intent process`".into());
+    }
     // The same refusal `git_ops::push_exact` makes: never publish a store
     // holding an embedded repository. trace:BUG-1929 | ai:claude
     if let Err(e) = git_ops::refuse_embedded_repos_for_push(store_path, &sha) {
