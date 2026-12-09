@@ -15,7 +15,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T04:34:50.446214143Z
-modified_at: 2026-12-09T00:50:29.747705468Z
+modified_at: 2026-12-09T00:50:44.265074892Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:070938ac
@@ -979,6 +979,27 @@ comments:
     It is independent of #5532: neither waits for the other, and the later one merges the earlier one's version.
   created_at: 2026-12-09T00:50:29.747705468Z
   modified_at: 2026-12-09T00:50:29.747705468Z
+  session_id: 01a2581f-c207-78b0-bfd6-01e50be1c3d5
+  harness_version: 2.1.340 (Claude Code)
+- id: 01a25848-0319-7852-9fd9-81485bbace92
+  author: joe
+  content: |-
+    ADVISOR RULING 2026-12-08 18:00 MST (claude-advisor-125), #5534 at 1f9d02cdf5c (TASK-4264 slice B): one fix round with a simpler design, then one clean independent review. I read the verdict and the code; I ran nothing. The hold stays.
+
+    1. A landing only records a failed read; it never deletes a record. Remove every call of `clear` from the landing paths and from release, and its entry in gate/orchestrator_leaves.rs. So a good first read no longer wipes the count before the last read fails (second finding).
+    2. Only `aida doctor` removes records: if the base can be read now, or if the last failure is older than 7 days. It asks the forge before it reports, so an old count costs one question and gives no false report. The text says "failed base reads since ...", not "consecutive".
+    3. `.aida` and the record folder must both be real folders, not symbolic links, for every write and every removal. Otherwise nothing is written, removed or reported. Test: `.aida` is a link to another project's folder; nothing there changes, for a landing and for doctor (first finding, blocking).
+    4. The verified train records an unreadable or empty base at its final check too. Test through that path (third finding).
+    5. Doctor looks at valid record names only, at most 100 of them, oldest failure first. If there are more, or if it stops early, it says how many it did not check (fourth finding).
+    6. Doctor stops asking after two reads that got no answer from the forge, and counts the rest as not checked; the records over the limit are still reported, with the words "not checked again now" (fifth finding, taken in because it is small).
+    Recording stays best effort: it never changes the result or the exit code of a landing.
+
+    Limit: 380 changed lines in all against main, tests included. One commit with (Refs TASK-4264). Nothing else in gate/ changes; the list gets only `record`.
+    Full CI must show the two BUG-1749 subprocess tests and bug2735_doctor_budget_names_top_consumers green.
+    After a clean review it still needs Joe's own yes for the list entry. If the review blocks again for a serious reason, the PR is closed and the branch kept.
+    It is independent of #5532: neither waits for the other, and the later one merges the earlier one's version.
+  created_at: 2026-12-09T00:50:44.121385713Z
+  modified_at: 2026-12-09T00:50:44.121385713Z
   session_id: 01a2581f-c207-78b0-bfd6-01e50be1c3d5
   harness_version: 2.1.340 (Claude Code)
 history:
