@@ -60,7 +60,7 @@ use crate::{
 };
 use aida_core::liveness::{LeaseState, StaleLeaseRecovery};
 use aida_core::{RequirementStatus, Storage};
-use std::collections::HashSet;
+use std::collections::{HashMap, HashSet};
 use std::{io::IsTerminal, time::Instant};
 
 /// The reap verdict for one session lease. `Reap` carries the reason the pass
@@ -2609,6 +2609,11 @@ fn short_id(id: &str) -> &str {
     &id[..id.len().min(8)]
 }
 
+#[cfg(test)]
+thread_local! {
+    static SIBLING_CANDIDATES: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
+}
+
 // trace:BUG-2860 | ai:codex
 pub(crate) enum ReapCursor<'a> {
     Shift(Option<&'a str>),
@@ -2722,6 +2727,22 @@ fn reap_quiet_with<'a>(
         .map(|lease| &lease.worktree_path)
         .filter(|path| !path.as_os_str().is_empty() && matches!(path.try_exists(), Ok(false)))
         .collect();
+    // Index only the resumed suffix, in visit order. A session file and an MCP
+    // claim can list the same ID, even with different worktree paths.
+    // trace:BUG-2860 | ai:codex
+    let mut siblings_by_id: HashMap<&str, Vec<usize>> = HashMap::new();
+    let mut siblings_by_tree: HashMap<&std::path::Path, Vec<usize>> = HashMap::new();
+    for (index, lease) in leases.iter().enumerate().skip(start) {
+        #[cfg(test)]
+        SIBLING_CANDIDATES.with(|count| count.set(count.get() + 1));
+        siblings_by_id.entry(&lease.id).or_default().push(index);
+        if !lease.worktree_path.as_os_str().is_empty() {
+            siblings_by_tree
+                .entry(&lease.worktree_path)
+                .or_default()
+                .push(index);
+        }
+    }
     progress.finish("list", started);
     let mut release_gone = gone_tree_releaser(project_root);
     // Every lease on one worktree is classified together, before any of them
@@ -2787,11 +2808,25 @@ fn reap_quiet_with<'a>(
             } else {
                 Some(listed.id.as_str())
             };
-            let tree = &listed.worktree_path;
+            let mut by_id = siblings_by_id[listed.id.as_str()].as_slice();
+            let mut by_tree = siblings_by_tree
+                .get(listed.worktree_path.as_path())
+                .map_or(&[][..], Vec::as_slice);
+            // Merge the two ordered lists, yielding a row matching both only once.
+            let siblings = std::iter::from_fn(|| {
+                let index = by_id.first().into_iter().chain(by_tree.first()).min()?;
+                if by_id.first() == Some(index) {
+                    by_id = &by_id[1..];
+                }
+                if by_tree.first() == Some(index) {
+                    by_tree = &by_tree[1..];
+                }
+                Some(&leases[*index])
+            });
             let mut report = ReapReport::default();
-            for sibling in leases[start..].iter().filter(|l| {
-                l.id == listed.id || (!tree.as_os_str().is_empty() && l.worktree_path == *tree)
-            }) {
+            for sibling in siblings {
+                #[cfg(test)]
+                SIBLING_CANDIDATES.with(|count| count.set(count.get() + 1));
                 let first_check = first && sibling.id == listed.id;
                 if !first_check && expired() {
                     break;
