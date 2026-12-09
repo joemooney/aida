@@ -8,9 +8,10 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-09T19:48:13.791502866Z
-modified_at: 2026-12-09T21:34:52.142162296Z
+modified_at: 2026-12-09T21:41:26.626477273Z
 req_type: Bug
 tags:
+- deferred-comment:finding-hash:7000c73d
 - lease
 - review
 - track:integration
@@ -66,6 +67,18 @@ comments:
   created_at: 2026-12-09T21:34:52.142159390Z
   modified_at: 2026-12-09T21:34:52.142159390Z
   session_id: 01a25c7cdcf9
+- id: 01a25cc1-11e2-7363-ad44-4507c1efada3
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:7000c73d
+
+    from-review:PR-5612
+    Reviewed sha: e288cd3d0fffc1ed1915771f6744a7020b3ea57c
+
+    F6 — Report the branch that actually matched at setup. session_start.rs:3291–3310 still prints l.branch although the filtered hit may now be on another branch. A live lease recorded on X but correctly found holding Y refuses Y's review with a message claiming it is on X. Preserve the observed match through the setup decision and use it in refusal and prompt text, as preflight does at :211.
+  created_at: 2026-12-09T21:41:26.626472982Z
+  modified_at: 2026-12-09T21:41:26.626472982Z
+  session_id: 01a25cbdbd22
 history:
 - id: 01a25c59-b494-7292-921b-c31d6574ef55
   author: joe
