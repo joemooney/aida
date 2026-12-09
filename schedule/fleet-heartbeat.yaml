@@ -6,3 +6,5 @@ last_by:
   vendor: claude
 result: done
 note: '16:33 sweep: 4 lanes on dell1, 3 reviews running, product and integration seats alive, nothing blocked except operator decisions'
+due_since: 2026-12-09T00:33:39.839820279Z
+due_reason: every 1h
