@@ -16,7 +16,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-08T20:19:30.675524133Z
-modified_at: 2026-12-09T08:31:18.780919997Z
+modified_at: 2026-12-09T09:18:27.299855829Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:03db8c8b
@@ -205,6 +205,13 @@ comments:
   content: Reference merge `92ece03ed883131fe99e1206140404da5a3592a3` left unfinished work with no lease or open PR; returned to Approved.
   created_at: 2026-12-09T08:31:18.780913938Z
   modified_at: 2026-12-09T08:31:18.780913938Z
+- id: 01a25a18-d8ca-7b02-8b07-0b8230f1e6ab
+  author: joe
+  content: "Integration merge of main e4ed3b052af (31f6f5f72d9, 2026-12-09): containment.rs conflicted with main's BUG-2908 split (containment_posture_in -> containment_admission_in). Resolution: the TASK-4366 read that names a failed trusted-config read moved into containment_admission_in, where a read failure is the OUTER error, so a contained codex launch still refuses. dell1 on the merged tree: containment/task_2631/task_4366/bug_2908/agent_launcher/launch_defaults 207 passed. Advisor 02:17: the promotion that carries #5569 to main gets a CLAUDE clean review told to check exactly this. Resolved hunk (git show --cc):\n@@@ -338,25 -338,17 +338,34 @@@ pub(crate) fn containment_posture_in\n      if !requested {\n          return Ok(ContainmentPosture::None);\n      }\n+     containment_admission_in(root, vendor)?\n+ }\n+ \n+ // Keep policy-read errors separate from a vendor's refusal to run contained.\n+ // trace:BUG-2908 | ai:codex\n+ pub(crate) fn containment_admission_in(\n+     root: &Path,\n+     vendor: &str,\n+ ) -> Result<Result<ContainmentPosture>> {\n -    let setting = crate::agent_config::load_contained_vendor(root, vendor)?;\n -    if setting.is_none() && vendor == crate::vendors::native_setup::KEY {\n +    // This vendor refuses without a setting, so a failed read names its cause.\n +    // The others keep their default posture. trace:TASK-4366 | ai:claude\n +    let needs_setting = vendor == crate::vendors::native_setup::KEY;\n +    let setting = if needs_setting {\n +        let body = crate::trusted_config::trusted_default_branch_sha(root)\n +            .map(|sha| crate::trusted_config::read_config_at_sha_for_merge(root, &sha))\n +            .transpose()\n +            .map_err(|why| {\n +                anyhow::anyhow!(\n +                    \"the trusted containment policy for `{vendor}` could not be read; \\\n +                     refusing to launch: {why}\"\n +                )\n +            })?\n +            .flatten();\n +        crate::agent_config::contained_vendor_in_trusted_body(body.as_deref(), vendor)?\n +    } else {\n +        crate::agent_config::load_contained_vendor(root, vendor)?\n +    };\n +    if setting.is_none() && needs_setting {\n          let branch = crate::forge::default_branch_of(root);\n          if let Some(hint) = crate::vendors::native_setup::unpublished_hint(root, &branch) {\n              anyhow::bail!(\"`{vendor}` has no trusted native policy; refusing to launch: {hint}\");"
+  created_at: 2026-12-09T09:18:27.299855829Z
+  modified_at: 2026-12-09T09:18:27.299855829Z
+  session_id: 01a25991-f259-7f72-a580-da26736170e3
+  harness_version: 2.1.340 (Claude Code)
 history:
 - id: 01a25750-b37a-7ef0-94ce-ffed70815e3e
   author: joe
