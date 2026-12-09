@@ -15,7 +15,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T04:44:45.530542905Z
-modified_at: 2026-12-09T02:35:58.884550016Z
+modified_at: 2026-12-09T03:51:41.422073263Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:21f3015d
@@ -763,6 +763,20 @@ comments:
   created_at: 2026-12-09T02:35:58.884546271Z
   modified_at: 2026-12-09T02:35:58.884546271Z
   session_id: 01a2588ec1de
+- id: 01a258ed-af3d-70a2-a980-3a41557f25f3
+  author: joe
+  content: |-
+    ADVISOR RULING 2026-12-08 20:51 MST (claude-advisor-125), PR 5488 at 9772733bdbc (TASK-4274): it does not land now. The review approved this head, but full CI is red (run 48221261525, CI (lib-0)), and the cause is this PR. I read the test and the code; I ran nothing.
+
+    Failed test: gate::ledger::tests::legacy_verdict_files_are_read_only_through_the_ledger_projection. "pr_emergency_land.rs calls read_verdict_body 1 time(s) (allowed 0)". Fast CI does not run this test.
+
+    My judgment: the read in archived_verdicts_refuse is right and should stay. It looks at archived refusals in addition to the ledger and refuses on a bad entry, as the already allowed reads in gate/ship.rs and gate/merge_hold_core.rs do. What is missing is one entry in the test's ALLOWED list in gate/ledger/tests.rs: "pr_emergency_land.rs", "read_verdict_body", 1, with this reason.
+
+    That is a new commit and a new exception in a guard, and the one last correction that the operator allowed at 18:34 is used. So the operator decides. My recommendation: yes, exactly this one entry and nothing else, then an independent review of the new head and full CI. Until the operator answers: no lane, no push; the hold and the branch stay.
+  created_at: 2026-12-09T03:51:41.422073263Z
+  modified_at: 2026-12-09T03:51:41.422073263Z
+  session_id: 01a258d2-a141-7291-b274-84edc9104f17
+  harness_version: 2.1.340 (Claude Code)
 history:
 - id: 01a24486-766f-7f80-b70d-105d4dc5da05
   author: joe
