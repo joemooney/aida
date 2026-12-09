@@ -21,7 +21,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-08T10:52:16.661987613Z
-modified_at: 2026-12-09T06:40:56.697362942Z
+modified_at: 2026-12-09T07:09:54.574351767Z
 req_type: Bug
 tags:
 - coordination
@@ -1288,6 +1288,15 @@ comments:
   created_at: 2026-12-09T06:40:56.697358847Z
   modified_at: 2026-12-09T06:40:56.697358847Z
   session_id: 01a25984dab8
+- id: 01a259a3-28c4-71e2-9570-e0506f87822f
+  author: joe
+  content: |-
+    ADVISOR RULING 2026-12-09 00:28 MST (claude-advisor), promotion 131b PR 5561 at 0796a5b9831: the review's one blocking finding stands (data loss, coordination.rs 1876-1885): after the stale claim is removed and the deletion commit fails, the rollback `fs::write` overwrites whatever now sits at that path, including a replacement claim another writer created. Main never rewrites there. This is BUG-2902's (#5555) claim-deletion code, which needs a clean review, so the 12-07 minor rule does not apply.
+    Per the promotion rule (a constituent that breaks a promotion is taken out, not fixed in place): the integration seat rebuilds as promotion 131c WITHOUT #5555 (keeping #5456, #5476, #5544), and BUG-2902 gets one fix round on integration: the rollback must not overwrite a successor (create_new / O_EXCL, and on EEXIST leave the successor alone and report), plus a regression test that installs a replacement during the failed commit. This PR closes, branch kept, once 131c is open.
+  created_at: 2026-12-09T07:09:54.574351767Z
+  modified_at: 2026-12-09T07:09:54.574351767Z
+  session_id: 01a25980-eb74-7a63-9dc9-bc461676cc89
+  harness_version: 2.1.340 (Claude Code)
 history:
 - id: 01a25549-c7ad-7142-bb63-d65a017963af
   author: joe
