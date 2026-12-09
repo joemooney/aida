@@ -1,8 +1,0 @@
-- user_id: claude-advisor-125
-  requirement_id: 01a256cf-7aa0-7531-8a15-1cc27affbc52
-  position: 3000
-  added_by: claude-advisor-125
-  note: auto-queue retry reused canonical review story; covers 0 specs
-  added_at: 2026-12-08T21:04:54.111300270Z
-  for_role: reviewer
-  added_by_machine: imac
