@@ -1224,8 +1224,8 @@ fn reviewed_head_summary(key: &str, head: &str, body: &str) -> Option<String> {
 }
 
 /// The newest verdict for change `key` on this node's ledger, read strictly
-/// and within `budget`. `None` on a torn entry, an exhausted budget or any
-/// other refusal, so the caller files the request (AC4).
+/// and within `budget`, if a clean approval. `None` on a torn entry, an
+/// exhausted budget or any other refusal, so the caller files the request (AC4).
 // trace:BUG-2885 | ai:claude
 fn local_verdict_body(
     root: &std::path::Path,
@@ -1236,7 +1236,12 @@ fn local_verdict_body(
     let change = ChangeKey::parse(key)?;
     let events = checked::read_change_events(&store_root(root).ok()?, change, &mut budget).ok()?;
     let newest = project::newest_of(project::change_verdict_events(events, key))?;
-    serde_json::to_string(newest.verdict_record()?).ok()
+    let record = newest.verdict_record()?;
+    // Only an approval skips the request: a malformed findings field parses
+    // as request-changes, which must still file it.
+    let body = serde_json::to_string(record).ok()?;
+    let kind = gate::review_verdict::parse_recorded_verdict(&body)?.kind;
+    matches!(kind, gate::review_verdict::VerdictKind::Approved).then_some(body)
 }
 
 #[cfg(test)]
@@ -1454,7 +1459,8 @@ pub(crate) fn try_auto_queue_pr_review_unbumped(
                 // trace:BUG-2885 | ai:claude
                 Ok(None) => {
                     let legacy = gate::review_verdict::verdict_path(project_root, &key);
-                    let absent = std::fs::symlink_metadata(&legacy)
+                    // The anchored reader: a linked verdict directory is refused, not absent.
+                    let absent = gate::review_verdict::read_verdict_body(&legacy)
                         .is_err_and(|e| e.kind() == std::io::ErrorKind::NotFound);
                     if !absent {
                         return None;

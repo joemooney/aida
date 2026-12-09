@@ -387,6 +387,23 @@ fn bug_2885_refs_only_range_respects_session_end_publications() {
     std::fs::write(&ledger, &whole).unwrap();
     append(b"{\"torn\n");
     files("malformed ledger line");
+    std::fs::write(&ledger, &whole).unwrap();
+    // A symlinked verdict directory is refused, never read as "absent".
+    let (verdicts, real) = (
+        repo.join(".aida/review-verdicts"),
+        repo.join("real-verdicts"),
+    );
+    std::fs::rename(&verdicts, &real).unwrap();
+    std::os::unix::fs::symlink(&real, &verdicts).unwrap();
+    files("symlinked verdict directory");
+    std::fs::remove_file(&verdicts).unwrap();
+    std::fs::rename(&real, &verdicts).unwrap();
+    // A same-head approval with malformed findings is not a clean approval.
+    let bad =
+        serde_json::json!({"verdict": "approved", "reviewed_sha": "1".repeat(40), "findings": "x"});
+    crate::gate::ledger::record_verdict_at(&path, bad.as_object().unwrap(), None).unwrap();
+    files("malformed findings");
+    std::fs::write(&ledger, &whole).unwrap();
     // A verdict at the head: the drain still needs a real review request.
     std::fs::write(&receipt, refusal).unwrap();
     git(&["-C", ".aida-store", "add", "-A", "reviews"]);
