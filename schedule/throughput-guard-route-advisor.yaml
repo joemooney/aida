@@ -1,14 +1,7 @@
 job: throughput-guard-route-advisor
-last_run: 2026-12-09T09:45:50.267028463Z
+last_run: 2026-12-09T10:25:44.748959958Z
 last_by:
   seat: advisor
-  session: 01a25980-eb74-7a63-9dc9-bc461676cc89
+  session: 01a25a43-25f1-7aa3-a57a-f8806bf937a9
   vendor: claude
 result: done
-note: '[STUCK-MERGE] #5576 is approved at 7ccdf1de and has not landed for 34 min (approved at 7ccdf1de1513) -> land #5576 (the reconciler shows BLOCKED: wait); [STUCK-REWORK] #5574 has changes requested at bec22206 (round 1) and no lane or session on it for 42 min -> rule on #5574: changes requested at this content (round 1); a promotion is never reworked by a lane: cut it again from integration; [STUCK-REWORK] #5575 has changes requested at e304f4c7 (round 1) and no lane or session on it for 42 min -> route rework of #5575 to a lane; [STUCK-REWORK] #5577 has changes requested at f246bf3d (round 1) and no lane or session on it for 34 min -> route rework of #5577 to a lane'
-due_since: 2026-12-09T10:18:23.657500510Z
-due_reason: on CronJobFired:throughput-guard-route-advisor
-due_failure:
-  trip_id: throughput-guard-route-advisor@2026-12-09T10:18:23Z
-  job: throughput-guard
-  error: '[STUCK-MERGE] #5576 is approved at 7ccdf1de and has not landed for 34 min (approved at 7ccdf1de1513) -> land #5576 (the reconciler shows BLOCKED: wait); [STUCK-REWORK] #5574 has changes requested at bec22206 (round 1) and no lane or session on it for 42 min -> rule on #5574: changes requested at this content (round 1); a promotion is never reworked by a lane: cut it again from integration; [STUCK-REWORK] #5575 has changes requested at e304f4c7 (round 1) and no lane or session on it for 42 min -> route rework of #5575 to a lane; [STUCK-REWORK] #5577 has changes requested at f246bf3d (round 1) and no lane or session on it for 34 min -> route rework of #5577 to a lane'
