@@ -15,7 +15,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-09T19:27:36.869128617Z
-modified_at: 2026-12-09T22:56:16.098764410Z
+modified_at: 2026-12-09T22:59:28.134846242Z
 req_type: Bug
 tags:
 - containment
@@ -335,6 +335,73 @@ comments:
   created_at: 2026-12-09T22:56:16.098760674Z
   modified_at: 2026-12-09T22:56:16.098760674Z
   session_id: 01a25cbc3337
+- id: 01a25d08-81be-7f61-8192-18e30a83f83d
+  author: joe
+  content: |
+    DESIGN SKETCH BUG-2911 slice 2 (product seat claude-product-20, 2026-12-09 16:00 MST). Covers the slice-2 items DEFERRED by the ADVISOR RULING 2026-12-09 14:00. Branches from main AFTER #5610 lands. Function names are as on #5610 head 0dac9733d9b. Claude lane. Needs advisor signoff.
+
+    1. CLOSED HOOK-COMMAND GRAMMAR (contained_boundary.rs)
+    New hook_command_script(command, root) -> Result<Option<PathBuf>, String> replaces hook_command_words.
+    - Tokenizing: slice 1's quote-aware splitter. $CLAUDE_PROJECT_DIR / ${CLAUDE_PROJECT_DIR} (quoted or not) is replaced by root ONLY as the first characters of a word; anywhere else it refuses.
+    - Any of these refuses: $ after that substitution, a backquote, a backslash, an open quote, any of ;|&<>(), a glob character *?[, a leading ~, or = in the first word (an environment assignment).
+    - Accepted forms (a rooted path starts with the placeholder or with /):
+      - G1: <rooted script> [args] -> Some(script).
+      - G2: <interp> <rooted script> [args], interp exactly bash | sh | python3 -> Some(script). Any word starting with - between the interpreter and the script refuses (bash -c, python3 -m).
+      - G3: <allowlisted bare program> [args] -> None. The allowlist is only "aida" (F1).
+    - Args must be literal and contain no /.
+    - A relative script (x.sh, ./x.sh, .claude/hooks/x.sh) refuses: hooks run in the session's current directory, not necessarily the root.
+    - In claude_config_deny_paths, the "for word in words { root.join(word) }" loop becomes one optional path.
+    - Refusal text: "contained launch refused: hook command outside the accepted grammar in <file>: <command>: <reason>".
+    - A rooted script outside every root (/usr/bin/true) is still skipped via under_root.
+
+    2. MISSING LEAF: RESOLVE THROUGH THE DEEPEST EXISTING ANCESTOR
+    New resolve_effective(path) -> anyhow::Result<PathBuf>:
+    - symlink_metadata succeeds: canonicalize. Failure there means a dangling link, which refuses as in slice 1.
+    - ENOENT: walk parent() until an ancestor's symlink_metadata succeeds. Canonicalize that ancestor and join the missing tail. A tail containing .. or . refuses as unexpressible.
+    - Any other error, for the leaf or any ancestor: refuse, naming the path and the OS error.
+    Used in two places:
+    - (a) The fixed/settings loop: "Err(NotFound) => continue" becomes resolve_effective(file). Example: a missing settings.local.json under a linked .claude/ gets its canonical spelling denied.
+    - (b) The hook branch: "Err(_) if symlink_metadata(..).is_err() => path.clone()" becomes resolve_effective, and the lexical-spelling check becomes resolve_effective(&lexical)? == real.
+    Also deny the FIRST MISSING COMPONENT under the canonical ancestor, in both spellings, so the seat cannot create that directory as a link pointing elsewhere in the root (F2).
+
+    3. scripts/check-template-hooks.py
+    In the "except OSError" branch:
+    - errno EACCES, EPERM or EROFS: "DENIED: {path} ({error}): {CONTAINED_NOTE}".
+    - Anything else: "ERROR: {path} ({error})" without the note.
+    - The path and the original error are always kept. Add "import errno".
+
+    4. TESTS (Rust in tests/bug_2911_claude_config_deny_tests.rs; Python in tests/test_grant_expiry_notice_hook.py TemplateHookChecker; each with a must-fail mutation)
+    - T1 accepts template forms: G1 bare and quoted with the claude arg, bash <rooted>, python3 <rooted>. The canonical script path is denied in both layers. Must-fail: drop the G2 interpreter branch.
+    - T2 refuses other forms. Table: x.sh, ./x.sh, bash x.sh, bash -c 'echo', python3 -m m, A=1 $P/x.sh, $P/x.sh 2>/dev/null, $P/*.sh, cd sub && $P/x.sh, $P/x.sh ../y, make. Each refuses and names the command. Must-fail: accept relative operands (re-add slice 1's contains('/') filter).
+    - T3 missing hook under a linked dir: .claude/hooks -> templates/hooks, hook $P/.claude/hooks/new.sh absent. templates/hooks/new.sh is denied in both layers and src/ stays writable. Must-fail: return the spelled path on ENOENT.
+    - T4 missing settings under a linked .claude: .claude -> cfg/, no settings.local.json. cfg/settings.local.json is denied. Must-fail: restore "continue" on NotFound.
+    - T5 ancestor metadata error: the hook path passes through a 0o000 directory (EACCES). The launch refuses and names the path. Must-fail: treat every error as absence. Skip when euid is 0.
+    - T6 missing intermediate dir: hook at $P/gen/x.sh with gen/ absent. <root>/gen is denied. Must-fail: deny the leaf only.
+    - Adjusted tests:
+      - bug_2911_parent_dir_hook_spelling_denied_by_canonical_form uses $CLAUDE_PROJECT_DIR/.claude/../… ; the missing .. hook now resolves through templates/hooks and is denied, not refused.
+      - bug_2911_hook_outside_roots_not_denied drops 2>/dev/null (F1).
+    - P1: .claude/hooks set to 0o555 under --sync gives DENIED plus the note. Must-fail: an unconditional ERROR label.
+    - P2: .claude/hooks as a regular file gives ERROR with the path and no note. Must-fail: the slice-1 unconditional DENIED label.
+
+    5. BUDGET (cap 250)
+    - contained_boundary.rs ~100 (grammar ~60 replacing ~35; resolve_effective ~30; call sites ~10)
+    - Rust tests ~110
+    - check-template-hooks.py ~8
+    - Python tests ~22
+    - Total ~240
+    If it overruns: split into 2a (grammar, T1-T2) and 2b (ancestors and Python labels, T3-T6, P1-P2).
+
+    TEMPLATE CONFORMANCE: all 22 hook commands in aida-core/templates/settings.json fit G1 (16 are $CLAUDE_PROJECT_DIR/.claude/hooks/<x>.sh, 6 are "$CLAUDE_PROJECT_DIR"/.claude/hooks/<x>.sh [claude]). .claude/settings.local.json has no hooks. statusLine is not parsed as a hook. The codex/antigravity hook templates are not Claude settings and are not read.
+
+    6. FORKS, with the product seat's recommendation
+    - F1: G3 allowlist = "aida" only, with NO redirections (recommended). A bare program like make reads the current directory and would reopen the working-directory hole. This breaks only slice 1's test fixture.
+    - F2: deny the first missing component, not just the leaf (recommended). Leaf-only leaves the intermediate-link trick open. The lane must also check that the sandbox denyWrite layer honours paths that do not exist at launch: existing comments say grants for missing paths are skipped. If denyWrite cannot hold a missing path, the lane STOPS and reports rather than claiming the deny.
+    - F3: interpreters exactly bash, sh, python3 (recommended). No node, /bin/bash or /usr/bin/env.
+    - F4: the identity-pinning finding (e1a28024 / de9f7eb4: resolve-then-open race) is also tagged deferred. Recommended: a SLICE 3 (~+25: fstat dev/ino against the resolved metadata), so slice 2 stays within 250. 94a67d2f (statusLine / MCP command) stays out of scope.
+  created_at: 2026-12-09T22:59:28.134846242Z
+  modified_at: 2026-12-09T22:59:28.134846242Z
+  session_id: 01a25c81-23e3-72e3-9246-0b2ceb96c0f7
+  harness_version: 2.1.341 (Claude Code)
 history:
 - id: 01a25c46-de07-73a3-a7bf-4e89a01e15a7
   author: joe
