@@ -2954,19 +2954,20 @@ pub(crate) fn agent_new_antigravity(
     verbose: bool,
     prompt: AgentPromptOptions,
     mut resume: AgentResumeOptions,
-    flag_options: AgentDefaultFlagOptions,
+    mut flag_options: AgentDefaultFlagOptions,
     name: Option<String>,
     description: Option<String>,
 ) -> Result<()> {
     // trace:TASK-4292 | ai:codex
     let uncontained = flag_options.uncontained == Some(true);
-    let operator = uncontained
+    use crate::launch_defaults::{configured_containment, uncontained_seat_hint};
+    let mut operator = uncontained
         .then(|| crate::gate::seat_authority::terminal_operator(Some("uncontained")))
-        .transpose()?;
+        .transpose()
+        .map_err(uncontained_seat_hint)?;
     if uncontained && resume.direct_target.is_some() {
         anyhow::bail!("--uncontained conflicts with --resume");
     }
-    resume.prompt_enabled &= !uncontained;
     // TASK-1781: a contained parent refuses agy before the role picker.
     // trace:TASK-1952 | trace:TASK-1781 | ai:claude
     refuse_uncontained_child_of_contained_parent(&AgentLaunchConfig {
@@ -2983,6 +2984,55 @@ pub(crate) fn agent_new_antigravity(
         prompt_style: session::HeadlessVendor::Agy.profile().interactive_prompt,
         contained: false,
     })?;
+    // trace:BUG-2908 | ai:codex
+    let vendor = session::HeadlessVendor::Agy.profile();
+    // Vendor validation has already refused --bg.
+    let may_ask = !uncontained
+        && flag_options.use_config_defaults
+        && !(noexec || show_prompt || context.show)
+        && resume.direct_target.is_none()
+        && flag_options.extra_flags.is_empty()
+        && flag_options.effort_override.is_none();
+    if uncontained || may_ask {
+        let base = cwd
+            .map(std::path::PathBuf::from)
+            .unwrap_or(std::env::current_dir()?);
+        let root = agent_launch_project_root_from(&find_aida_project_root_from(&base)?);
+        let ask = may_ask
+            && configured_containment(&root, vendor.launch_name, bypass_sandbox)?.is_err()
+            && crate::gate::seat_authority::terminal_operator(None).is_ok();
+        if ask || uncontained {
+            let flags = if flag_options.use_config_defaults {
+                crate::agent_config::load_agent_default_flags(&root, vendor.launch_name)?
+            } else {
+                Vec::new()
+            };
+            if ask {
+                eprintln!("Antigravity can't run inside AIDA's containment yet. You can start this one session without it.");
+            }
+            if !flags.is_empty() {
+                eprintln!(
+                    "Left out of this start: {} (from your agents.toml)",
+                    flags.join(" ").escape_debug()
+                );
+            }
+            if ask {
+                match crate::gate::seat_authority::terminal_operator(Some("uncontained")) {
+                    Ok(value) => operator = Some(value),
+                    Err(error)
+                        if error.to_string() == "confirmation must be typed at a terminal" =>
+                    {
+                        eprintln!("Nothing was started.");
+                        return Ok(());
+                    }
+                    Err(error) => return Err(error),
+                }
+            }
+            flag_options.uncontained = Some(true);
+            flag_options.use_config_defaults = false;
+        }
+    }
+    resume.prompt_enabled &= operator.is_none();
     // TASK-646: resolve the child role before launch (flag → picker → default).
     let role = match resolve_child_role(&child_role_project_root(cwd)?, role, "antigravity")? {
         Some(r) => Some(r),
@@ -3008,7 +3058,6 @@ pub(crate) fn agent_new_antigravity(
     if bypass_sandbox {
         default_args.push("--dangerously-skip-permissions".to_string());
     }
-    let vendor = session::HeadlessVendor::Agy.profile();
     let config = AgentLaunchConfig {
         delegate_seats: Vec::new(),
         agent_type: vendor.launch_name,
@@ -3035,7 +3084,7 @@ pub(crate) fn agent_new_antigravity(
         flag_options,
         name,
         description,
-        bypass_sandbox || uncontained,
+        bypass_sandbox || operator.is_some(),
         false,
         operator,
     )
