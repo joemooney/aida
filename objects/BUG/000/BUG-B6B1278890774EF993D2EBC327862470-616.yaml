@@ -1680,6 +1680,11 @@ comments:
     A reference merge (commit 80db873f2a29, `(Refs BUG-2860)`) landed while this spec was Approved, so it stays open: a reference completes only a spec the implementer marked Done. If the merged work finished it, mark it Done or Completed; otherwise the remaining slices keep it open.
   created_at: 2026-12-09T05:31:01.592697205Z
   modified_at: 2026-12-09T05:31:01.592697205Z
+- id: 01a25948-dd7a-71b0-afe0-92865c438b5e
+  author: lane-recovery
+  content: Reference merge `80db873f2a2938c84f4f5ab508f9c067b986f482` left unfinished work with no lease or open PR; returned to Approved.
+  created_at: 2026-12-09T05:31:17.242799467Z
+  modified_at: 2026-12-09T05:31:17.242799467Z
 history:
 - id: 01a24c2d-cba1-7793-9d60-63807a6b38c8
   author: joe
@@ -2071,6 +2076,13 @@ history:
 - id: 01a25948-5aab-7eb2-a58c-76cb97535690
   author: lane-recovery
   timestamp: 2026-12-09T05:30:43.755474776Z
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Approved
+- id: 01a25948-dd7a-71b0-afe0-9292844ae4fd
+  author: lane-recovery
+  timestamp: 2026-12-09T05:31:17.242806460Z
   changes:
   - field_name: status
     old_value: InProgress
