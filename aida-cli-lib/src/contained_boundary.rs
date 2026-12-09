@@ -123,8 +123,9 @@ pub(crate) fn path_deny_rules(path: &Path) -> Vec<String> {
 /// the host outside the Bash sandbox, so a contained Claude seat may not write
 /// it: per root `.claude/settings.json`, `.claude/settings.local.json`,
 /// `.claude/hooks` and `.mcp.json`; the real path of each (a dangling link
-/// refuses); and every path word of every hook command in those settings
-/// that lies (as written or resolved) under a write root, plus its real path.
+/// refuses); and every non-directory path word of every hook command in those
+/// settings under a write root (as written or resolved): its real path, plus
+/// the verified alias when representable.
 /// Errors (the launch is refused) when a settings file cannot be read or
 /// parsed, a hook command split or a hook path spelled: never a missed hook.
 /// So in AIDA `aida-core/templates/{settings.json,hooks/}` are not seat-editable.
@@ -180,22 +181,30 @@ pub(crate) fn claude_config_deny_paths(write_roots: &[PathBuf]) -> anyhow::Resul
                         real => real.with_context(|| refuse("cannot resolve a hook in"))?,
                     };
                     let lexical = normalize_lexical(&path);
-                    if !(under_root(&lexical) || under_root(&real)) {
+                    // A directory operand (the root itself, as a data
+                    // argument) is never a program or script: no deny.
+                    let is_dir = std::fs::metadata(&real).is_ok_and(|m| m.is_dir());
+                    if is_dir || !(under_root(&lexical) || under_root(&real)) {
                         continue;
                     }
                     // `..`: the lexical form only when verified the same file.
                     let verified =
                         lexical == path || std::fs::canonicalize(&lexical).is_ok_and(|l| l == real);
                     let spelled = verified.then_some(lexical);
-                    for p in spelled.into_iter().chain([real]) {
-                        anyhow::ensure!(
-                            root_rule_path(&p).is_some(),
-                            "{}: {}",
-                            refuse("cannot express a hook path in"),
-                            p.display()
-                        );
-                        push(p);
-                    }
+                    // The canonical spelling first; an alias only when
+                    // representable; refused only when neither is.
+                    let expressible: Vec<PathBuf> = [real.clone()]
+                        .into_iter()
+                        .chain(spelled)
+                        .filter(|p| root_rule_path(p).is_some())
+                        .collect();
+                    anyhow::ensure!(
+                        !expressible.is_empty(),
+                        "{}: {}",
+                        refuse("cannot express a hook path in"),
+                        path.display()
+                    );
+                    expressible.into_iter().for_each(&mut push);
                 }
             }
         }

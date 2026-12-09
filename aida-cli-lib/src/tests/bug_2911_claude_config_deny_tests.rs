@@ -216,8 +216,44 @@ fn bug_2911_fifo_or_oversized_settings_refuses_without_blocking() {
         } else {
             std::fs::write(&file, format!(r#"{{"a":"{}"}}"#, "x".repeat(300 * 1024))).unwrap();
         }
-        let error = format!("{:#}", launch(&main).expect_err(label));
+        // Watchdog: a blocking open fails the test in 30s instead of hanging.
+        let (send, recv) = std::sync::mpsc::channel();
+        let seat = main.clone();
+        std::thread::spawn(move || send.send(launch(&seat).map(|_| ())));
+        let done = recv.recv_timeout(std::time::Duration::from_secs(30));
+        let error = format!("{:#}", done.expect("launch blocked").expect_err(label));
         let names_file = error.contains(&*file.to_string_lossy());
         assert!(names_file && error.contains(reason), "{label}: {error}");
     }
+}
+
+#[test]
+fn bug_2911_project_dir_data_argument_is_not_denied() {
+    let (_tmp, main) = fixture("{}");
+    linked_with_hook(&main, "aida hook stop --dir \"$CLAUDE_PROJECT_DIR\" ./src");
+    std::fs::create_dir_all(main.join("src")).unwrap();
+    let settings = launch(&main).unwrap();
+    assert!(
+        writable(&settings, &main, &main.join("src/a.rs")),
+        "{settings:#}"
+    );
+    let paths = claude_config_deny_paths(&contained_write_roots(&main)).unwrap();
+    assert!(!paths
+        .iter()
+        .any(|p| p.is_dir() && !p.ends_with(".claude/hooks")));
+}
+
+#[cfg(unix)]
+#[test]
+fn bug_2911_unexpressible_alias_denied_by_canonical_target() {
+    let (_tmp, main) = fixture("{}");
+    std::fs::write(main.join("templates/hooks/x.sh"), "#!/bin/sh\n").unwrap();
+    let alias = main.join(".claude/hooks/a[1].sh");
+    std::os::unix::fs::symlink("../../templates/hooks/x.sh", &alias).unwrap();
+    linked_with_hook(&main, "\"$CLAUDE_PROJECT_DIR\"/.claude/hooks/a[1].sh");
+    let settings = launch(&main).unwrap();
+    let target = main.join("templates/hooks/x.sh");
+    assert!(exact_denies(&settings, &target), "{settings:#}");
+    assert!(!writable(&settings, &main, &alias));
+    assert!(writable(&settings, &main, &main.join("src/a.rs")));
 }
