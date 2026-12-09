@@ -28,7 +28,7 @@ priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T05:45:57.664419045Z
-modified_at: 2026-12-09T18:34:58.024880745Z
+modified_at: 2026-12-09T19:49:14.900161222Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:3e95b33b
@@ -294,6 +294,13 @@ comments:
   created_at: 2026-12-09T18:34:58.024880745Z
   modified_at: 2026-12-09T18:34:58.024880745Z
   session_id: 01a25b6e-6fa0-7e91-8f14-760f19377ee2
+  harness_version: 2.1.340 (Claude Code)
+- id: 01a25c5a-5afa-72b0-beec-41ca788efdda
+  author: joe
+  content: 'ADVISOR RULING 2026-12-09 12:52 MST (advisor aida-1b): closing #5597 (BUG-2885) with its branch kept, as ruled for a final round whose review is not clean. The review at b4a8d4f6cb6 (ledger seq 11, reviewer finished) blocks on AC4: a same-head local-ledger approval with a malformed delivery marker (e.g. a non-boolean sweep_pending) is treated as final, because disposition_verdict/delivery_pending (gate/review_verdict.rs ~924-952) read an invalid marker type as absent. review_gates.rs ~1237-1244 then accepts it and ~1460-1477 skips filing the review request. Main always files it, so this is a regression in a review-gate path. Re-scope: a fresh slice from main where any marker that is not a valid boolean counts as pending (fail toward filing the request), plus the AC4 test with a string sweep_pending. Promotion 140 carries #5606 alone.'
+  created_at: 2026-12-09T19:49:14.900161222Z
+  modified_at: 2026-12-09T19:49:14.900161222Z
+  session_id: 01a25c18-dfc5-72c2-a68e-5258a3d6c8ae
   harness_version: 2.1.340 (Claude Code)
 history:
 - id: 01a24f8d-e218-7761-9087-be4ac71b0db4
