@@ -19,13 +19,19 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-07T23:47:34.622147825Z
-modified_at: 2026-12-09T00:01:14.273053157Z
+modified_at: 2026-12-09T00:02:04.342561442Z
 req_type: Story
 tags:
 - area:review-workbench
+- deferred-comment:finding-hash:3b6b0ec4
+- deferred-comment:finding-hash:48dd2901
 - deferred-comment:finding-hash:56806057
 - deferred-comment:finding-hash:6db7ba1e
+- deferred-comment:finding-hash:726a0ece
 - deferred-comment:finding-hash:80c55a8a
+- deferred-comment:finding-hash:916607c1
+- deferred-comment:finding-hash:9a0527f4
+- deferred-comment:finding-hash:fd027932
 comments:
 - id: 01a252f4-5371-76c0-bb0f-56b945be3720
   author: joe
@@ -200,6 +206,78 @@ comments:
     A reference merge (commit faf915489cbb, `(Refs STORY-3674)`) landed while this spec was Approved, so it stays open: a reference completes only a spec the implementer marked Done. If the merged work finished it, mark it Done or Completed; otherwise the remaining slices keep it open.
   created_at: 2026-12-09T00:01:14.273044811Z
   modified_at: 2026-12-09T00:01:14.273044811Z
+- id: 01a2581b-72bc-76f0-ba6e-b439577534cb
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:fd027932
+
+    from-review:PR-5527
+    Reviewed sha: d4cc63cf1aaf9d5eec524f47bede244b4f7bbd1b
+
+    Preserve an explicit SARIF-only selection while eligibility resolves. AC2 says the dialog ‘lets the reviewer choose between’ the in-code waiver and a SARIF-only dismissal. On an eligible Rust finding, delay the initial preview, click the already checked SARIF-only radio and enter a rationale. Clicking an already checked radio emits no change event, and the initial success branch unconditionally selects the in-code waiver at review_workbench.html:5251–5253, 5279–5282, 5294–5297. The reviewer chose a dismissal without edits and the dialog now offers a source write. Keep the pending state distinct from a user's choice and only use the waiver default when there has been no choice. An error during refresh should also leave a chosen waiver unavailable without silently replacing the selected action.
+  created_at: 2026-12-09T00:02:03.580820714Z
+  modified_at: 2026-12-09T00:02:03.580820714Z
+  session_id: 01a258182f96
+- id: 01a2581b-734c-7bb0-917b-d975de23e31d
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:916607c1
+
+    from-review:PR-5527
+    Reviewed sha: d4cc63cf1aaf9d5eec524f47bede244b4f7bbd1b
+
+    Bind the preview and the chosen mutation to the same report and finding. The PR B ruling says ‘The preview shows exactly what is written.’ Open report A and let its preview resolve for finding #1. In a second Workbench tab switch the shared server to B, which also has a #1, then submit from the still-current A tab. review_workbench.html:5275 and 5305–5313 use an unqualified ID, and the checks read only A's local state. The server can waive or dismiss B's finding, although A shows A's preview. If the switch precedes the preview request, even the preview can refer to B. Main already has unbound mutation routes; this change adds an unbound preview and routes the new dialog through those mutations. Use the server's report check and validate the specific finding identity for both preview and submission.
+  created_at: 2026-12-09T00:02:03.724620427Z
+  modified_at: 2026-12-09T00:02:03.724620427Z
+  session_id: 01a258182f96
+- id: 01a2581b-73e0-7022-b5c6-14b87f0e64a0
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:48dd2901
+
+    from-review:PR-5527
+    Reviewed sha: d4cc63cf1aaf9d5eec524f47bede244b4f7bbd1b
+
+    Qualify waiver eligibility at the actual destination and insertion site. The PR B ruling says ‘Writing into code is offered only where the server says that the file can be changed, the place still matches and the format has comments’; the PR also claims binary rejection. review_ui.rs:2967–3009 checks the extension, UTF-8 decoding and line match. An anchored line inside a Python triple-quoted string or a JavaScript template literal is eligible, but the inserted characters become string content and do not create an auditable waiver. A NUL-bearing UTF-8 file with a permitted suffix and matching text also passes. In addition, preview reads a decoded path through read_review_source while acknowledge writes the display spelling via Path::new; a literal backslash in an encoded filename can resolve to different read and write names. Share destination validation between preview and acknowledgement, refuse binary content, and verify the candidate line is an actual comment at that site. Main's writer already lacks these checks; the new preview now explicitly certifies eligibility.
+  created_at: 2026-12-09T00:02:03.872985986Z
+  modified_at: 2026-12-09T00:02:03.872985986Z
+  session_id: 01a258182f96
+- id: 01a2581b-747a-73b1-9a7f-df46b8e882b4
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:9a0527f4
+
+    from-review:PR-5527
+    Reviewed sha: d4cc63cf1aaf9d5eec524f47bede244b4f7bbd1b
+
+    Reject stale dismiss-gate fields from action snapshots as well as run loads. AC1 says the threshold is ‘configurable between medium, high, and off in the Workbench UI and enforced server-side.’ The PR also claims the epoch protects late hydrateState payloads. With the gate at Off, start a dismissal and delay its response after the server has snapshotted Off. Change the gate to Medium, let the update complete, then deliver the dismissal response. The selector stays enabled during the triage action and doDismiss calls hydrateState without an epoch, so review_workbench.html:2138–2141 and 5204–5210 restore Off in the selector while the server enforces Medium. Main already has stale action snapshots; this PR protects report loads only, and its new dialog uses the stale client value to decide whether rationale is required. Apply the freshness rule to all state snapshots that can race the selector.
+  created_at: 2026-12-09T00:02:04.026412728Z
+  modified_at: 2026-12-09T00:02:04.026412728Z
+  session_id: 01a258182f96
+- id: 01a2581b-750a-7261-8aae-a7bd7651acd5
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:3b6b0ec4
+
+    from-review:PR-5527
+    Reviewed sha: d4cc63cf1aaf9d5eec524f47bede244b4f7bbd1b
+
+    Use the same severity normalization in the dialog and on the server. AC1 requires a non-empty rationale at the configured severity threshold. At Medium, open the combined modal for a SARIF finding whose properties.severity is ‘ high ’ and select SARIF-only. review_workbench.html:5234–5236 lowercases without trimming, so it labels a blank rationale optional and submits it. review_ui.rs:477–485 trims and returns 400, after the modal has closed at line 5302. Trim in the UI as the server does and cover the padded-severity case.
+  created_at: 2026-12-09T00:02:04.170196342Z
+  modified_at: 2026-12-09T00:02:04.170196342Z
+  session_id: 01a258182f96
+- id: 01a2581b-75b6-7f83-bf1b-aeb2b7b0a922
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:726a0ece
+
+    from-review:PR-5527
+    Reviewed sha: d4cc63cf1aaf9d5eec524f47bede244b4f7bbd1b
+
+    Keep the rationale documentation on the function it describes. review_ui.rs:463–465 leaves the severity predicate's explanatory comment above the new path helper and duplicates the trace. Move the predicate comment back to severity_requires_dismiss_rationale and keep one trace per relevant helper.
+  created_at: 2026-12-09T00:02:04.342547642Z
+  modified_at: 2026-12-09T00:02:04.342547642Z
+  session_id: 01a258182f96
 history:
 - id: 01a252e8-45b9-7b83-99b6-783bc2218519
   author: joe
