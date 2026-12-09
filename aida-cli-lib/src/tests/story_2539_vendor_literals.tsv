@@ -45,9 +45,6 @@ aida-cli-lib/src/agent_handle.rs|VENDOR_ALIASES|literal:antigravity	1
 aida-cli-lib/src/agent_handle.rs|VENDOR_ALIASES|literal:claude	1
 aida-cli-lib/src/agent_handle.rs|VENDOR_ALIASES|literal:codex	1
 aida-cli-lib/src/agent_handle.rs|current_session_entry_for|literal:claude	2
-aida-cli-lib/src/agent_handle.rs|current_session_entry_in|literal:antigravity	1
-aida-cli-lib/src/agent_handle.rs|current_session_entry_in|literal:claude	1
-aida-cli-lib/src/agent_handle.rs|current_session_entry_in|literal:codex	1
 aida-cli-lib/src/agent_handle.rs|native_session_env_keys|literal:claude	1
 aida-cli-lib/src/agent_handle.rs|native_session_env_keys|literal:codex	1
 aida-cli-lib/src/agent_handle.rs|vendor_alias|literal:agy	1

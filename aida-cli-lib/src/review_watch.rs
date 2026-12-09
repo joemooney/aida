@@ -2825,7 +2825,7 @@ fn stale_message_for(
         body: format!("{key} at {} {behind} with overlapping paths. {merge} into the branch and push before review. The watcher did not update the branch.", change.head),
         subject: Some(subject), urgent: false, intent: Intent::Request,
         retracted: false, deleted: false, archived: false, from_source: SenderSource::Explicit,
-        from_role: None, from_seat: None, relayed_from: None }
+        from_role: None, from_seat: None, from_session: None, relayed_from: None }
 }
 
 /// A deterministic mailbox ID and no-clobber publication close the
@@ -3427,11 +3427,8 @@ pub(crate) fn run_with_program(
             // processes have exited, a lost dispatcher) become quiescent and
             // the waiting land/ship can get in. trace:BUG-2703 | ai:claude
             settle_while_yielded(&store)?;
-            service::record_pass(
-                &root,
-                &service::PassCounts::default(),
-                &[format!("admission yielded: {reason}")],
-            );
+            let (counts, errors) = service::admission_pass(reason);
+            service::record_pass(&root, &counts, &errors);
             idle_yielding(&root, &store, args.interval, &mut admission)?;
             continue;
         }
@@ -3634,7 +3631,7 @@ fn hold_admission(
     root: &Path,
     admission: &mut Option<crate::admission_owner::Claim>,
     once: bool,
-) -> Result<Option<String>> {
+) -> Result<Option<crate::admission_owner::YieldReason>> {
     if let Some(reason) = crate::admission_owner::yield_reason(root, ADMISSION_PURPOSE) {
         if admission.take().is_some() {
             eprintln!("review-watch: admission yielded: {reason}");
@@ -3651,7 +3648,9 @@ fn hold_admission(
                         .downcast_ref::<crate::admission_owner::AdmissionBusy>()
                         .is_some() =>
             {
-                return Ok(Some(format!("{error:#}")));
+                return Ok(Some(crate::admission_owner::YieldReason::Failure(format!(
+                    "{error:#}"
+                ))));
             }
             Err(error) => return Err(error),
         }

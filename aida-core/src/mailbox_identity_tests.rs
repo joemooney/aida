@@ -182,11 +182,80 @@ fn row_body_without_start(id: &str, pid: u32) -> String {
 }
 
 #[test]
+fn bug2839_sender_stamp_uses_current_session() {
+    let dir = tempfile::tempdir().unwrap();
+    let pid = std::process::id();
+    let mut old = IdentityEnv::fixture("u", &[], None);
+    old.payload_session = Some("old".into());
+    let mut new = old.clone();
+    new.payload_session = Some("new".into());
+    let native = "native_session_id = 'old'\n";
+    let current = "claude_session_id = 'new'\n";
+    let stamp = |fields, env| {
+        let path = row(dir.path(), "own", &row_body("own", pid, fields));
+        verified_sender_session(&path, (pid, "claude"), "seat-a", env)
+    };
+    let both = format!("{native}{current}");
+    assert_eq!(stamp(&both, &old), None);
+    let current_stamp = stamp(current, &new).unwrap();
+    assert_eq!(stamp(&both, &new), Some(current_stamp));
+    let native_stamp = stamp(native, &old).unwrap();
+    assert_eq!(
+        stamp(&format!("{native}claude_session_id = '  '\n"), &old),
+        Some(native_stamp)
+    );
+}
+
+#[test]
+fn bug2839_sender_stamp_checks_replaced_row_handle() {
+    let dir = tempfile::tempdir().unwrap();
+    let pid = std::process::id();
+    let mut env = IdentityEnv::fixture("u", &[], None);
+    env.payload_session = Some("current".into());
+    let body = row_body("own", pid, "claude_session_id = 'current'\n");
+    let path = row(dir.path(), "own", &body);
+    let scanned: RegistryRow = toml::from_str(&read_bounded_regular(&path).unwrap()).unwrap();
+    let stamp = || {
+        verified_sender_session(
+            &path,
+            (pid, "claude"),
+            scanned.name.as_deref().unwrap(),
+            &env,
+        )
+    };
+    for replacement in ["", "name = 'seat-b'\n"] {
+        crate::write_atomic(
+            &path,
+            body.replace("name = \"seat-a\"\n", replacement).as_bytes(),
+        )
+        .unwrap();
+        assert_eq!(stamp(), None);
+    }
+    crate::write_atomic(&path, body.as_bytes()).unwrap();
+    assert!(stamp().is_some());
+}
+
+#[test]
 fn binding_verifies_only_rows_this_process_owns() {
     let dir = tempfile::tempdir().unwrap();
     let env = IdentityEnv::fixture("u", &[], None);
     // This process's own pid: bound by ancestry (depth 0).
-    let own = row(dir.path(), "own", &row_body("own", std::process::id(), ""));
+    let pid = std::process::id();
+    let own = row(dir.path(), "own", &row_body("own", pid, ""));
+    let stamp =
+        |pid, env: &IdentityEnv| verified_sender_session(&own, (pid, "claude"), "seat-a", env);
+    let mut session = env.clone();
+    let record = |field| std::fs::write(&own, row_body("own", pid, field)).unwrap();
+    record("claude_session_id = 'first'");
+    assert_eq!(stamp(pid, &session), None);
+    session.payload_session = Some("first".into());
+    let address = stamp(pid, &session).unwrap();
+    assert_eq!(address.strip_prefix("session:").unwrap().len(), 64);
+    assert_eq!(stamp(pid + 1, &session), None);
+    session.payload_session = Some("second".into());
+    assert_eq!(stamp(pid, &session), None);
+    record("claude_session_id = 'second'");
+    assert_ne!(address, stamp(pid, &session).unwrap());
     assert_eq!(
         SessionBindingFacts::verify(&own, &env),
         Ok(SessionBindingFacts::fixture("seat-a", "claude"))
@@ -204,6 +273,11 @@ fn binding_verifies_only_rows_this_process_owns() {
         dir.path(),
         "sid",
         &row_body("sid", u32::MAX - 7, "native_session_id = \"sid-1\"\n"),
+    );
+    let owner = (u32::MAX - 7, "claude");
+    assert_eq!(
+        verified_sender_session(&by_sid, owner, "seat-a", &with_payload),
+        None
     );
     assert_eq!(
         SessionBindingFacts::verify(&by_sid, &with_payload),

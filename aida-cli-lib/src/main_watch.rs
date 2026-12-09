@@ -1816,6 +1816,7 @@ impl Ports for Live {
             from_source: SenderSource::Explicit,
             from_role: None,
             from_seat: None,
+            from_session: None,
             relayed_from: None,
         };
         match aida_core::mailbox::write_local_message(&self.root, &message) {
@@ -1852,7 +1853,7 @@ pub(crate) fn live_pass(root: &Path) -> Result<Vec<String>> {
             &mut ports,
         )?;
         if let Err(error) = crate::main_watch_fix_report::step(root, &policy, &mut ports) {
-            notes.push(format!("red-main watch: fix item not reported: {error:#}"));
+            notes.push(crate::main_watch_fix_report::report_note(error));
         }
         Ok(notes)
     })
