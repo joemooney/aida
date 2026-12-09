@@ -8,7 +8,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T18:11:39.875061128Z
-modified_at: 2026-12-09T05:04:14.775893889Z
+modified_at: 2026-12-09T05:29:48.173232400Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:01526b32
@@ -141,6 +141,26 @@ comments:
   modified_at: 2026-12-09T04:21:59.294020454Z
   session_id: 01a258fe-73df-7273-abb4-f4d5fd8cc6fc
   harness_version: 2.1.340 (Claude Code)
+- id: 01a25947-81dd-7f70-83fe-42cbfb90b16f
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: `0dccbe2f7b4529a10c65064a4817061ac6cae7c5`. The pending patch SHA-256 is `5027b089c83dfb29e559cecb6e2725bfea17849c74a9536bc564e3b9e791bde0`. I checked `git diff origin/main...HEAD`, reviewed the four-file change against its integration merge base, and inspected `git diff HEAD` and untracked files for the three-file fix round.
+
+    - AC1: [evidence: behavioral-test] — The filesystem list defaults to empty in `disk_emergency.rs` and the legacy JSON fixture at `story_1916_disk_emergency_tests.rs:1688` verifies that old rows load without producing a rate.
+    - AC2: [evidence: behavioral-test] — `disk_emergency.rs:176` brackets a single space read with device checks. `disk_emergency.rs:972` checks the sampled device after the type read, and `doctor/disk.rs:213` aborts the whole sample when that check detects a transition. The injected cases at `story_1916_disk_emergency_tests.rs:1708` cover both changes and a stable read. The scheduled guard fixture checks that a disappeared cache suppresses the alert, and its consumption control verifies growth and reclaim accounting.
+    - AC3: [evidence: behavioral-test] — The window test at `story_1916_disk_emergency_tests.rs:1651` covers device, capacity, membership and an intermediate mismatch, including controls for another host and an older row.
+    - AC4: [evidence: behavioral-test] — The fixture at `story_1916_disk_emergency_tests.rs:1700` verifies that ZFS ignores capacity and ext4 keeps it. Scheduled guard fixtures also cover fallback to measured capacity when the filesystem type is unavailable.
+
+    I checked consistent comparison of raw device IDs and role names, legacy JSON and Unix path bytes, and zero, one and multiple filesystem readings. A detected type-probe transition on any member vetoes the aggregate write. An unstable initial probe follows existing unavailable-path handling. Readiness rejects an unreadable required path. A device that changes away and back between two device observations can evade the signed brief's comparison. The tests inject transitions and use no live mount changes.
+
+    With the post-read comparison bypassed, the split-read test exited 101. The first unstable case returned `Some(FsStats)` and the third returned `Some(0)` instead of `None`. The stable probe made exactly one space call. The fixed file was restored byte for byte. Formatting, the ratchet-set manifest, seven structural tests and all 48 fast-gate checks passed on the restored patch.
+    The restored patch passed all 83 disk tests, including the regression, on the serial targeted run. All 56 standalone CI guard tests also passed. The gate-path and command-registry job was queued on the same patch and is still running at the time of this comment.
+  created_at: 2026-12-09T05:29:48.173232400Z
+  modified_at: 2026-12-09T05:29:48.173232400Z
+  session_id: 01a2592fdb04
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a24cb4-b276-7b83-b7a2-d07114ac2836
   author: joe
