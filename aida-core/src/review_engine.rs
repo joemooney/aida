@@ -2178,7 +2178,9 @@ pub struct ReviewTelemetryRecord {
     pub total_elapsed_ms: u64,
     pub finder_prompt_bytes: usize,
     pub finder_response_bytes: usize,
+    /// Estimate of bytes charged for prepared Challenger prompts.
     pub challenger_prompt_bytes: usize,
+    /// Estimate of Challenger output bytes, excluding stdout lost on runner errors.
     pub challenger_response_bytes: usize,
     pub estimated_input_tokens: usize,
     pub estimated_output_tokens: usize,
@@ -3981,7 +3983,8 @@ pub fn format_review_telemetry_report_markdown(records: &[ReviewTelemetryRecord]
 
     let summaries = summarize_review_telemetry_by_arm(records);
     out.push_str("## A/B Arm Summary\n\n");
-    out.push_str("| A/B Arm | Runs | Avg Total (ms) | Avg Finder / Challenger (ms) | Avg Tokens (in/out) | Avg Cost ($) | Candidates → Confirmed (Dismissed %) | Sev-Weighted Score | Addressed Rate | F0.5 / F1 / F2 | Exact Anchor % | Avg Coverage % |\n");
+    out.push_str("Challenger prompt and response byte figures are estimates.\n\n");
+    out.push_str("| A/B Arm | Runs | Avg Total (ms) | Avg Finder / Challenger (ms) | Avg Est. Tokens (in/out) | Avg Est. Cost ($) | Candidates → Confirmed (Dismissed %) | Sev-Weighted Score | Addressed Rate | F0.5 / F1 / F2 | Exact Anchor % | Avg Coverage % |\n");
     out.push_str("| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |\n");
     for s in &summaries {
         let addressed_str = match s.overall_addressed_rate_pct {

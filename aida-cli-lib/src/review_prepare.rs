@@ -52,6 +52,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::ffi::OsStr;
 use std::path::{Path, PathBuf};
 use std::process::Command;
+use std::time::Instant;
 
 #[path = "review_pre_pr.rs"]
 mod pre_pr;
@@ -3739,10 +3740,13 @@ fn is_transient_runner_error(err: &anyhow::Error) -> bool {
 /// non-zero runner exits, returning `(stdout, executed_program_path)`.
 // trace:STORY-3120 TASK-3972 | ai:antigravity
 fn run_with_transient_retry(call: &RunnerCall<'_>, prompt: &str) -> Result<(String, PathBuf)> {
-    retry_transient_runner(|| call.run_with_program(prompt))
+    retry_transient_runner(None, || call.run_with_program(prompt))
 }
 
-fn retry_transient_runner<T>(mut run: impl FnMut() -> Result<T>) -> Result<T> {
+fn retry_transient_runner<T>(
+    deadline: Option<Instant>,
+    mut run: impl FnMut() -> Result<T>,
+) -> Result<T> {
     match run() {
         Ok(res) => Ok(res),
         Err(err) if is_transient_runner_error(&err) => {
@@ -3751,7 +3755,9 @@ fn retry_transient_runner<T>(mut run: impl FnMut() -> Result<T>) -> Result<T> {
             } else {
                 std::time::Duration::from_millis(1500)
             };
-            std::thread::sleep(delay);
+            std::thread::sleep(deadline.map_or(delay, |end| {
+                delay.min(end.saturating_duration_since(Instant::now()))
+            }));
             run()
         }
         Err(err) => Err(err),
@@ -5180,6 +5186,7 @@ fn review_batches(
     const MAX_CONCURRENT_BATCHES: usize = 4;
     let (mut found, mut ledger, mut refuted) = (Vec::new(), CoverageLedger::default(), Vec::new());
     let (challenge, cause) = challenge.map_or((None, None), |(p, c)| (Some(p), c));
+    let mut challenger_blocked = cause.is_some();
     let mut unchallenged = Unchallenged {
         cause,
         ..Default::default()
@@ -5476,7 +5483,7 @@ fn review_batches(
                 }
             }
             match challenge {
-                Some(_) if unchallenged.cause.is_some() => {
+                Some(_) if challenger_blocked => {
                     unchallenged.rows.extend(rows);
                 }
                 Some(_) if !rows.is_empty() => {
@@ -5534,6 +5541,8 @@ fn review_batches(
                     INLINE_CHALLENGES.set(INLINE_CHALLENGES.get() + 1);
                     let fail =
                         |err| runner_failure(pass, &format!("challenge batch {}", i + 1), err);
+                    let deadline = Instant::now() + pass.deadline;
+                    let mut runner_responded = false;
                     let mut results = Vec::new();
                     let mut pending = vec![(chunk, false)];
                     while let Some((rows, repair)) = pending.pop() {
@@ -5544,14 +5553,27 @@ fn review_batches(
                                         "\nReturn only strict JSON with one verdict per finding.\n",
                                     );
                                 }
-                                let (out, prog) = retry_transient_runner(|| {
+                                let (out, prog) = retry_transient_runner(Some(deadline), || {
+                                    let remaining =
+                                        deadline.saturating_duration_since(Instant::now());
+                                    if remaining.is_zero() {
+                                        return Err(
+                                            DeadlineExceeded(pass.deadline.as_secs()).into()
+                                        );
+                                    }
                                     prompt_bytes.fetch_add(prompt.len(), Relaxed);
-                                    pass.run_with_program(&prompt)
+                                    RunnerCall {
+                                        deadline: remaining,
+                                        tuning: pass.tuning.clone(),
+                                        ..*pass
+                                    }
+                                    .run_with_program(&prompt)
                                 })?;
+                                runner_responded = true;
                                 response_bytes.fetch_add(out.len(), Relaxed);
                                 Ok((challenger::apply_verdicts(rows.to_vec(), &out), prog))
                             });
-                        let res = match res {
+                        let (res, local) = match res {
                             Ok((Err(_), _)) if !repair && rows.len() == chunk.len() => {
                                 pending.push((rows, true));
                                 continue;
@@ -5561,12 +5583,18 @@ fn review_batches(
                                 pending.extend([(right, false), (left, false)]);
                                 continue;
                             }
-                            Ok((verdicts, prog)) => verdicts
-                                .context("runner output rejected")
-                                .map(|v| (v, prog)),
-                            Err(err) => Err(err),
+                            Ok((verdicts, prog)) => (
+                                verdicts
+                                    .context("runner output rejected")
+                                    .map(|v| (v, prog)),
+                                true,
+                            ),
+                            Err(err) => {
+                                let local = runner_responded && err.is::<DeadlineExceeded>();
+                                (Err(err), local)
+                            }
                         };
-                        results.push((rows.to_vec(), res.map_err(fail)));
+                        results.push((rows.to_vec(), res.map_err(fail), local));
                     }
                     results
                 };
@@ -5595,13 +5623,14 @@ fn review_batches(
                                     vec![(
                                         Vec::new(),
                                         Err(anyhow::anyhow!("challenge batch thread panicked")),
+                                        false,
                                     )]
                                 })
                             })
                             .collect()
                     });
                     metrics.challenger_elapsed_ms += chall_start.elapsed().as_millis() as u64;
-                    for (orig_rows, res) in chall_results {
+                    for (orig_rows, res, local) in chall_results {
                         match res {
                             Ok(((kept, dropped), prog)) => {
                                 challenger_verified = true;
@@ -5612,6 +5641,9 @@ fn review_batches(
                                 found.extend(kept);
                             }
                             Err(err) => {
+                                // A rejected answer still proves the runner can respond.
+                                challenger_verified |= local;
+                                challenger_blocked |= !local;
                                 let cause = format!("{err:#}").chars().take(2000).collect();
                                 unchallenged.cause.get_or_insert(cause);
                                 unchallenged.rows.extend(orig_rows);
@@ -10127,22 +10159,34 @@ echo '{{"headRefOid":"{head}","baseRefName":"base"}}'
 
     // trace:BUG-2904 | ai:codex
     fn bug2904_fixture(n: usize, behavior: &str) -> (BatchesOutcome, Vec<String>) {
+        bug2904_batches(n, 0, 2000, behavior)
+    }
+
+    fn bug2904_batches(
+        n: usize,
+        later: usize,
+        deadline_ms: u64,
+        behavior: &str,
+    ) -> (BatchesOutcome, Vec<String>) {
         let temp = tempfile::tempdir().unwrap();
         let root = temp.path();
         let checkout = root.join("checkout");
         std::fs::create_dir(&checkout).unwrap();
         let (finder, challenger) = (root.join("finder"), root.join("challenger"));
-        let findings: Vec<_> = (0..n)
-            .map(|i| serde_json::json!({
-                "path": "a.rs", "severity": "high", "category": "bug", "message": format!("row-{i}")
-            }))
-            .collect();
-        let reply = serde_json::json!({
-            "findings": findings, "files": [{"path": "a.rs", "status": "reviewed"}]
-        });
+        let reply = |range: std::ops::Range<usize>| {
+            let findings: Vec<_> = range
+                .map(|i| serde_json::json!({
+                    "path": "a.rs", "severity": "high", "category": "bug", "message": format!("row-{i}")
+                }))
+                .collect();
+            serde_json::json!({
+                "findings": findings, "files": [{"path": "a.rs", "status": "reviewed"}]
+            })
+        };
+        let (first, second) = (reply(0..n), reply(n..n + later));
         crate::test_exec::write_executable(
             &finder,
-            &format!("#!/bin/sh\ncat >/dev/null\nprintf '%s' '{reply}'\n"),
+            &format!("#!/bin/sh\ncase $(cat) in *'fixture context 2') printf '%s' '{second}';; *) printf '%s' '{first}';; esac\n"),
         );
         let script = format!(
             r#"#!/bin/sh
@@ -10170,12 +10214,12 @@ printf ']}}'
         crate::test_exec::write_executable(&challenger, &script);
         let fe = [("AIDA_REVIEW_RUNNER_CMD".into(), finder.into_os_string())];
         let ce = [("AIDA_REVIEW_RUNNER_CMD".into(), challenger.into_os_string())];
-        let call = |pass, parent_env, seconds| RunnerCall {
+        let call = |pass, parent_env, millis| RunnerCall {
             agent: None,
             checkout: &checkout,
             parent_env,
             pass,
-            deadline: std::time::Duration::from_secs(seconds),
+            deadline: std::time::Duration::from_millis(millis),
             stdout_cap: STDOUT_CAP,
             stderr_cap: STDERR_CAP,
             tuning: Default::default(),
@@ -10186,22 +10230,23 @@ printf ']}}'
             r#""unreviewed_files":[],"excluded_files":[],"inventory_sha256":"fixture"}"#,
         ))
         .unwrap();
-        let batch = ReviewBatch {
+        let batch = |batch_index| ReviewBatch {
             chunk: None,
-            batch_index: 1,
+            batch_index,
             label: "b".into(),
             playbook_ids: Vec::new(),
             files: vec!["a.rs".into()],
             estimated_tokens: 1,
         };
+        let batches: Vec<_> = (1..=1 + usize::from(later > 0)).map(batch).collect();
         INLINE_CHALLENGES.set(0);
         let result = review_batches(
-            &call("finder", &fe, 20),
+            &call("finder", &fe, 20_000),
             None,
-            Some((&call("challenger", &ce, 2), None)),
+            Some((&call("challenger", &ce, deadline_ms), None)),
             None,
-            &[batch],
-            |_| Ok("fixture context".into()),
+            &batches,
+            |batch| Ok(format!("fixture context {}", batch.batch_index)),
             &inventory,
         )
         .unwrap();
@@ -10263,6 +10308,32 @@ printf ']}}'
     }
 
     #[test]
+    fn bug2904_repair_uses_remaining_chunk_deadline() {
+        let (out, calls) = bug2904_batches(
+            8,
+            0,
+            750,
+            r#"if [ "$repair" = 0 ]; then sleep 0.45; echo malformed; exit 0; fi; sleep 0.5"#,
+        );
+        let cause = out.3.cause.as_deref().unwrap_or_default();
+        assert!(cause.contains("deadline"), "calls: {calls:?}");
+        bug2904_assert_rows(out, 8, 0..8);
+        assert_eq!(calls, ["0:8:0", "0:8:1"]);
+    }
+
+    #[test]
+    fn bug2904_malformed_leaf_keeps_later_finder_batch() {
+        let (out, calls) = bug2904_batches(
+            2,
+            2,
+            2000,
+            r#"if [ "$first" = 0 ]; then echo malformed; exit 0; fi"#,
+        );
+        bug2904_assert_rows(out, 4, 0..2);
+        assert_eq!(calls, ["0:2:0", "0:2:1", "2:2:0"]);
+    }
+
+    #[test]
     fn bug2904_persistent_malformed_item_bisected() {
         let (out, calls) = bug2904_fixture(
             8,
@@ -10288,7 +10359,7 @@ printf ']}}'
     }
 
     #[test]
-    fn bug2904_bisect_half_timeout_keeps_other_half() {
+    fn bug2904_bisect_half_timeout_spends_shared_deadline() {
         let (out, calls) = bug2904_fixture(
             8,
             r#"
@@ -10297,8 +10368,8 @@ if [ "$count" = 8 ]; then echo malformed; exit 0; fi
 "#,
         );
         assert!(out.3.cause.as_ref().unwrap().contains("deadline"));
-        bug2904_assert_rows(out, 8, 0..4);
-        assert_eq!(calls, ["0:8:0", "0:8:1", "0:4:0", "4:4:0"]);
+        bug2904_assert_rows(out, 8, 0..8);
+        assert_eq!(calls, ["0:8:0", "0:8:1", "0:4:0"]);
     }
 
     /// Every runner failure is one line (agent mode keeps only the first)
