@@ -273,6 +273,8 @@ pub fn clear_git_tracing(cmd: &mut std::process::Command, env: &crate::exec_cont
             cmd.env_remove(key);
         }
     }
+    // Zero also suppresses trace2 targets from Git configuration.
+    cmd.envs(["GIT_TRACE2", "GIT_TRACE2_EVENT", "GIT_TRACE2_PERF"].map(|key| (key, "0")));
 }
 
 /// Walk up from `start` and return the store path declared by the nearest

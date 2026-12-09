@@ -10,6 +10,7 @@ use std::os::unix::ffi::OsStrExt;
 use std::os::unix::fs::PermissionsExt;
 use std::path::{Path, PathBuf};
 use std::process::{Command, Output};
+use std::time::{Duration, Instant};
 
 const BIN: &str = env!("CARGO_BIN_EXE_aida");
 const LAND: &[&str] = &["land", "run", "--once"];
@@ -53,7 +54,13 @@ fn snapshot(root: &Path) -> BTreeMap<PathBuf, Option<Vec<u8>>> {
             entries.extend(snapshot(&path));
             entries.insert(path, None);
         } else {
-            entries.insert(path.clone(), Some(fs::read(path).unwrap()));
+            let bytes = if entry.file_type().unwrap().is_symlink() {
+                let target = fs::read_link(&path).unwrap();
+                target.into_os_string().into_encoded_bytes()
+            } else {
+                fs::read(&path).unwrap()
+            };
+            entries.insert(path, Some(bytes));
         }
     }
     entries
@@ -74,6 +81,14 @@ fn landing_preflight_foreign_selector_writes_nothing() {
     repo(&other);
     let away = clean(aida().arg("away"), &project, home);
     assert!(away.status.success(), "{away:?}");
+    fs::write(
+        home.join(".gitconfig"),
+        format!(
+            "[trace2]\neventTarget = {}\n",
+            home.join("trace2").display()
+        ),
+    )
+    .unwrap();
     let before = snapshot(home);
     let run = |cmd: &mut Command| {
         cmd.current_dir(&project)
@@ -98,7 +113,7 @@ fn landing_preflight_foreign_selector_writes_nothing() {
 }
 
 #[test]
-fn landing_preflight_relative_selector_checks_main_and_store() {
+fn task_4367_burndown_refusal_parks_nothing() {
     let tmp = tempfile::tempdir().unwrap();
     let home = tmp.path();
     let project = home.join("project");
@@ -122,17 +137,19 @@ fn landing_preflight_relative_selector_checks_main_and_store() {
     )
     .unwrap();
     refuses(run(&linked, "route/.git", TRAIN), ".aida-store");
+    let out = run(&linked, "route/.git", &["pr", "train", "--check", "1"]);
+    assert_ne!(out.status.code(), Some(78), "{out:?}");
+    assert_burndown_refuses_without_parking(&project, &store, home);
 }
 
 #[test]
-fn landing_preflight_land_preview_ignores_unrelated_store_override() {
+fn task_4367_stray_store_ignored_by_modes_that_never_refresh() {
     let tmp = tempfile::tempdir().unwrap();
     let home = tmp.path();
     let project = home.join("project");
-    let store = home.join("store");
+    let store = project.join(".aida-store");
     repo(&project);
     repo(&store);
-    fs::create_dir(store.join("objects")).unwrap();
     let origin = format!("file://github.com{}", project.display()); // Local Git transport.
     git(&project, &["remote", "add", "origin", &origin]);
     fs::write(home.join("gh"), "#!/bin/sh\nprintf '%s\\n' '[]'\n").unwrap();
@@ -142,11 +159,16 @@ fn landing_preflight_land_preview_ignores_unrelated_store_override() {
     let path = env.get("PATH").unwrap_or_default().to_string_lossy();
     cmd.env("PATH", format!("{}:{path}", home.display()))
         .env("GIT_DIR", project.join(".git"))
-        .env("AIDA_STORE", store)
         .args(["land", "run", "--dry-run"]);
     let out = clean(&mut cmd, &project, home);
     assert!(out.status.success(), "{out:?}");
     assert!(String::from_utf8_lossy(&out.stdout).contains("0 open change(s): none"));
+    let out = clean(
+        aida().env("GIT_DIR", project.join(".git")).args(TRAIN),
+        &project,
+        home,
+    );
+    refuses(out, ".aida-store");
 }
 
 #[test]
@@ -203,4 +225,69 @@ fn landing_preflight_checks_linked_backlink_as_path_bytes() {
     let decoy = project.join("decoy/.git");
     fs::write(admin.join("gitdir"), decoy.as_os_str().as_bytes()).unwrap();
     refuses(run(), "Git worktree backlink does not match its checkout");
+}
+
+#[test]
+fn task_4367_pr_train_check_stalled_git_refuses_within_budget() {
+    let tmp = tempfile::tempdir().unwrap();
+    let home = tmp.path();
+    let project = home.join("project");
+    repo(&project);
+    let source = home.join("shim.rs");
+    fs::write(
+        &source,
+        "fn main() { std::thread::sleep(std::time::Duration::from_secs(60)); }",
+    )
+    .unwrap();
+    let compiler = Command::new("rustc")
+        .arg(source)
+        .arg("-o")
+        .arg(home.join("git"))
+        .output()
+        .unwrap();
+    assert!(compiler.status.success(), "{compiler:?}");
+    let env = aida_core::exec_context::Environment::capture();
+    let path = env.get("PATH").unwrap_or_default().to_string_lossy();
+    let start = Instant::now();
+    let out = clean(
+        aida()
+            .env("PATH", format!("{}:{path}", home.display()))
+            .env("GIT_DIR", project.join(".git"))
+            .args(["pr", "train", "--check", "1", "--timeout", "3"]),
+        &project,
+        home,
+    );
+    assert!(start.elapsed() < Duration::from_secs(5), "{out:?}");
+    refuses(out, "Git did not answer within 10 seconds");
+}
+
+fn assert_burndown_refuses_without_parking(project: &Path, store: &Path, home: &Path) {
+    use aida_core::{Requirement, RequirementStatus, RequirementType};
+
+    let mut req = Requirement::new("Ready wave member".into(), String::new());
+    req.spec_id = Some("TASK-0-1".into());
+    req.status = RequirementStatus::Approved;
+    req.req_type = RequirementType::Task;
+    req.execution_mode = Some(aida_core::ExecutionMode::Drain);
+    let directory = store.join("objects/TASK/000");
+    fs::create_dir_all(&directory).unwrap();
+    let object = serde_json::to_vec(&req).unwrap();
+    fs::write(directory.join("TASK-0-1.yaml"), object).unwrap();
+    fs::create_dir_all(store.join("registry/queues")).unwrap();
+    fs::write(
+        store.join("registry/queues/test.yaml"),
+        format!("- user_id: test\n  requirement_id: {}\n  position: 0\n  added_by: test\n  added_at: 2026-01-01T00:00:00Z\n", req.id),
+    ).unwrap();
+    let args = ["burndown", "run", "--force"];
+    let preview = clean(aida().args(args).arg("--dry-run"), project, home);
+    assert!(preview.status.success(), "{preview:?}");
+    let text = String::from_utf8_lossy(&preview.stdout);
+    assert!(text.contains("1 blessed spec(s) will drain"), "{text}");
+    let before = snapshot(home);
+    let mut wave = aida();
+    wave.args(args)
+        .env("GIT_DIR", "route/.git")
+        .env("GIT_TRACE", home.join("trace"));
+    refuses(clean(&mut wave, project, home), ".aida-store");
+    assert_eq!(snapshot(home), before);
 }

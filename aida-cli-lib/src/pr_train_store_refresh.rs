@@ -1,17 +1,20 @@
 //! Fetch the canonical store branch without advancing its checkout.
 // trace:BUG-2750 | ai:codex
 
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use std::time::{Duration, Instant};
 
-pub(super) fn pre_pass(root: &Path) {
+pub(super) fn plan(root: &Path) -> anyhow::Result<Option<PathBuf>> {
     let deadline = Instant::now() + Duration::from_secs(5);
-    let root = root.to_owned();
+    aida_core::git_ops::with_config_read_deadline(Some(deadline), || {
+        crate::landing_preflight::store_for(root)
+    })
+}
+
+pub(super) fn pre_pass(store: PathBuf) {
+    let deadline = Instant::now() + Duration::from_secs(5);
     let result = before_deadline(deadline, move || {
-        aida_core::git_ops::with_config_read_deadline(Some(deadline), || {
-            aida_core::store_locate::detect_distributed_store_from(&root)
-                .map_or(Ok(()), |store| refresh(&store, deadline))
-        })
+        aida_core::git_ops::with_config_read_deadline(Some(deadline), || refresh(&store, deadline))
     });
     if Instant::now() >= deadline {
         eprintln!("train: store refresh timed out; continuing with cached store");
@@ -79,6 +82,31 @@ fn refresh(store: &Path, deadline: Instant) -> anyhow::Result<()> {
 mod tests {
     use super::*;
     use std::os::unix::fs::PermissionsExt;
+
+    #[test]
+    fn task_4367_preflight_pins_store_for_refresh() {
+        if crate::test_env::run_path_isolated_test() {
+            return;
+        }
+        let tmp = tempfile::tempdir().unwrap();
+        let root = tmp.path().canonicalize().unwrap();
+        crate::test_git::commit_fixture(&root);
+        std::fs::create_dir(root.join("original")).unwrap();
+        std::fs::create_dir(root.join(".aida")).unwrap();
+        let config = root.join(".aida/config.toml");
+        std::fs::write(&config, "store_path = 'original'").unwrap();
+        let _env = crate::test_env::AmbientGuard::hermetic_and(
+            &root,
+            None,
+            &[("GIT_CONFIG_COUNT", Some("0"))],
+        );
+        let cli = crate::TEST_CLI
+            .try_parse_from(["aida", "pr", "train", "1"])
+            .unwrap();
+        crate::landing_preflight::run(&cli.command);
+        std::fs::write(config, "store_path = '.'").unwrap();
+        assert_eq!(plan(&root).unwrap(), Some(root.join("original")));
+    }
 
     #[test]
     fn bug2750_blocked_construction_releases_train() {
@@ -172,11 +200,11 @@ mod tests {
             let _env =
                 crate::test_env::AmbientGuard::hermetic_and(root, None, &[("PATH", Some(&path))]);
             let start = Instant::now();
-            pre_pass(root);
+            pre_pass(plan(root).unwrap().unwrap());
             assert!(start.elapsed() < Duration::from_millis(5750));
             assert!(root.join("git.stalled").exists());
         }
-        pre_pass(root);
+        pre_pass(plan(root).unwrap().unwrap());
         assert!(!std::fs::read_dir(store.join(".git"))
             .unwrap()
             .any(|entry| entry

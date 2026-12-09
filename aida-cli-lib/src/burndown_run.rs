@@ -372,8 +372,12 @@ pub(crate) fn handle_burndown_run(
     }
 
     // trace:BUG-2501 | ai:codex — refresh must succeed before queueing work.
-    if let Ok(project_root) = find_project_root() {
-        if let Some(store_path) = detect_distributed_store_from(&project_root) {
+    if let Ok(source) = find_project_root() {
+        crate::landing_preflight::require(&source)?;
+        if let Some(main) = crate::landing_preflight::verified_main(&source) {
+            crate::landing_preflight::require(&main)?;
+        }
+        if let Some(store_path) = crate::landing_preflight::store_for(&source)? {
             maybe_sync_pull(&store_path)?;
         }
     }
@@ -474,6 +478,7 @@ pub(crate) fn handle_burndown_run(
         burndown::selector_summary(status, tag, batch)
     );
     let project_root = find_main_worktree_root()?;
+    crate::landing_preflight::require(&project_root)?;
     // STORY-1414: a wave pins its launching binary — warn about a stale dev
     // build (refuse under --require-head) before the lock is taken.
     // trace:STORY-1414 | ai:claude
@@ -754,7 +759,7 @@ pub(crate) fn probe_burndown_residual(
     // Refresh the store view first — the drain's merges push Done→Completed
     // bumps this clone may not have pulled (same reason as the BUG-530 preflight
     // sync; a failed refresh stops integration and follow-up).
-    if let Some(store_path) = detect_distributed_store_from(project_root) {
+    if let Some(store_path) = crate::landing_preflight::store_for(project_root)? {
         maybe_sync_pull(&store_path)?;
     }
     let unstarted: Vec<String> = if spec_capped {

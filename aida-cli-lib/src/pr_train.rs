@@ -5890,8 +5890,8 @@ pub(crate) fn pr_train_handler_with_dispatch_ctx(
     // a merge path like any other. trace:STORY-1690 | ai:claude
     crate::standalone_implementer::refuse_under_marker("pr train")?;
     let project_root = crate::find_project_root()?;
-    let main_worktree = crate::main_worktree_root_from(&project_root);
     crate::landing_preflight::require(&project_root)?;
+    let main_worktree = crate::main_worktree_root_from(&project_root);
     crate::landing_preflight::require(&main_worktree)?;
     // A train merges: where the advisor performs merges (review-gated mode),
     // anyone else is refused before a train is built; the merge boundary
@@ -5913,6 +5913,11 @@ pub(crate) fn pr_train_handler_with_dispatch_ctx(
             return Err(crate::gate::ship::ShipRefusal::Review.error(why));
         }
     }
+    let refresh = if opts.dry_run {
+        None
+    } else {
+        store_refresh::plan(&main_worktree)?
+    };
     // trace:STORY-2857 | ai:codex
     let admission = if opts.dry_run {
         None
@@ -5930,8 +5935,8 @@ pub(crate) fn pr_train_handler_with_dispatch_ctx(
         anyhow::bail!(why);
     }
     // trace:BUG-2750 | ai:codex
-    if !opts.dry_run {
-        store_refresh::pre_pass(&main_worktree);
+    if let Some(store) = refresh {
+        store_refresh::pre_pass(store);
     }
     let forge = crate::forge::forge_for(&project_root);
     let base = crate::gate::review_carryover::protected_base(&main_worktree)
