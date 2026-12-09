@@ -1861,7 +1861,8 @@ fn remove_local_only_claim(
     expected: &Claim,
 ) -> Result<StaleClaim> {
     aida_core::db::with_store_write_lock(store_root, || {
-        if read_claim(path).as_ref() != Some(expected) {
+        if read_claim(path).as_ref() != Some(expected) || claim_has_pending_change(store_root, rel)?
+        {
             return Ok(StaleClaim::Changed);
         }
         anyhow::ensure!(
@@ -1869,17 +1870,47 @@ fn remove_local_only_claim(
             "the claim is not committed in this store as listed; nothing was removed"
         );
         let bytes = std::fs::read(path)?;
+        let mode = std::fs::metadata(path)?.permissions();
         std::fs::remove_file(path)?;
         let msg = format!(
             "chore(coordination): remove unpublished stale lease {} (BUG-2902)",
             expected.scope
         );
         if let Err(error) = aida_core::git_ops::commit_paths(store_root, &msg, &[rel]) {
-            std::fs::write(path, bytes).context("cannot put the claim file back")?;
+            std::fs::write(path, bytes)
+                .and_then(|()| std::fs::set_permissions(path, mode))
+                .context("cannot put the claim file back")?;
             return Err(error.context("the claim was not removed"));
         }
         Ok(StaleClaim::RemovedHere)
     })
+}
+
+/// True when the index or the worktree holds a change of `rel` that HEAD does
+/// not, such as a replacement another writer staged; it must not be lost.
+// trace:BUG-2902 | ai:claude
+fn claim_has_pending_change(store: &Path, rel: &str) -> Result<bool> {
+    let cached = [
+        "--literal-pathspecs",
+        "diff-index",
+        "--quiet",
+        "--cached",
+        "HEAD",
+        "--",
+        rel,
+    ];
+    let files = ["--literal-pathspecs", "diff-files", "--quiet", "--", rel];
+    for args in [&cached[..], &files[..]] {
+        let status = aida_core::git_ops::host_fetch_git_command(store)
+            .args(args)
+            .status()?;
+        match status.code() {
+            Some(0) => {}
+            Some(1) => return Ok(true),
+            _ => anyhow::bail!("cannot compare the claim with HEAD; nothing was removed"),
+        }
+    }
+    Ok(false)
 }
 
 fn read_at_tip(store: &Path, tip: &str, args: &[&str]) -> Result<Vec<u8>> {
@@ -2919,6 +2950,23 @@ mod tests {
         assert_eq!(list_claims(&store), vec![holder]);
         assert!(store.join("offline").exists());
         assert_eq!(bug_2902_origin_tip(root, &store), tip);
+
+        // A replacement another writer staged (worktree back at HEAD) survives.
+        std::fs::write(&path, toml::to_string(&review).unwrap()).unwrap();
+        bug_2902_git(&store, &["add", LEASES_SUBDIR]);
+        bug_2902_git(&store, &["commit", "-m", "review claim again"]);
+        let head = bug_2902_git(&store, &["rev-parse", "HEAD"]);
+        let mut newer = review.clone();
+        newer.heartbeat_at = "2001-01-01T00:00:00Z".into();
+        std::fs::write(&path, toml::to_string(&newer).unwrap()).unwrap();
+        bug_2902_git(&store, &["add", &rel]);
+        std::fs::write(&path, toml::to_string(&review).unwrap()).unwrap();
+        let outcome = remove_local_only_claim(&store, &path, &rel, &review).unwrap();
+        assert_eq!(outcome, StaleClaim::Changed);
+        let staged = bug_2902_git(&store, &["show", &format!(":{rel}")]);
+        assert_eq!(parse_claim(&staged), Some(newer));
+        assert_eq!(read_claim(&path), Some(review));
+        assert_eq!(bug_2902_git(&store, &["rev-parse", "HEAD"]), head);
     }
 
     #[test]
