@@ -89,15 +89,21 @@ fn bug_2911_symlinked_settings_and_hook_targets_denied() {
     assert!(writable(&settings, &main, &main.join("templates/a.md")));
 }
 
+#[cfg(unix)]
 #[test]
 fn bug_2911_unreadable_settings_refuses_contained_launch() {
-    let expansion = r#"{"hooks":{"Stop":[{"hooks":[{"command":"$(cat /x) run"}]}]}}"#;
+    let hook = |c: &str| format!(r#"{{"hooks":{{"Stop":[{{"hooks":[{{"command":"{c}"}}]}}]}}}}"#);
+    let (expansion, escape, dangling) =
+        (hook("$(cat /x) run"), hook("a\\\\ b.sh"), hook("./gone.sh"));
     for (label, body) in [
         ("not json", Some("{ not json")),
         ("a directory", None),
-        ("expansion", Some(expansion)),
+        ("expansion", Some(&*expansion)),
+        ("backslash", Some(&*escape)),
+        ("dangling hook link", Some(&*dangling)),
     ] {
         let (_tmp, main) = fixture("{}");
+        std::os::unix::fs::symlink("templates/missing.sh", main.join("gone.sh")).unwrap();
         let file = main.join(".claude/settings.local.json");
         match body {
             Some(body) => std::fs::write(&file, body).unwrap(),

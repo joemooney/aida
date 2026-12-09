@@ -125,12 +125,9 @@ pub(crate) fn path_deny_rules(path: &Path) -> Vec<String> {
 /// `.claude/hooks` and `.mcp.json`; the real path of each (a dangling link
 /// refuses); and every path word of every hook command in those settings
 /// that lies (as written or resolved) under a write root, plus its real path.
-/// Errors (the launch is refused) when a settings file exists but cannot be
-/// read or parsed, or a hook command cannot be split into words with no shell
-/// expansion left: the deny list never silently misses a hook. Accepted cost:
-/// in AIDA a contained Claude seat cannot edit `aida-core/templates/settings.json`
-/// or `aida-core/templates/hooks/`; such changes go through a non-contained
-/// lane or the operator.
+/// Errors (the launch is refused) when a settings file cannot be read or
+/// parsed or a hook command split: the deny list never silently misses a hook.
+/// So in AIDA `aida-core/templates/{settings.json,hooks/}` are not seat-editable.
 // trace:BUG-2911 | ai:claude
 pub(crate) fn claude_config_deny_paths(write_roots: &[PathBuf]) -> anyhow::Result<Vec<PathBuf>> {
     use anyhow::Context as _;
@@ -178,7 +175,11 @@ pub(crate) fn claude_config_deny_paths(write_roots: &[PathBuf]) -> anyhow::Resul
                     .with_context(|| refuse("cannot determine a hook program in"))?;
                 for word in words {
                     let path = root.join(word);
-                    let real = std::fs::canonicalize(&path).unwrap_or_else(|_| path.clone());
+                    // A missing path is itself; a dangling link refuses.
+                    let real = match std::fs::canonicalize(&path) {
+                        Err(_) if std::fs::symlink_metadata(&path).is_err() => path.clone(),
+                        real => real.with_context(|| refuse("cannot resolve a hook in"))?,
+                    };
                     if under_root(&path) || under_root(&real) {
                         push(path);
                         push(real);
@@ -210,11 +211,10 @@ fn hook_commands(settings: &serde_json::Value) -> Vec<Option<&str>> {
 /// The path words of a hook command after substituting `$CLAUDE_PROJECT_DIR`
 /// with `root`, split as the shell would on quotes, whitespace and the
 /// operators `;|&<>()`. A word without `/` is a program on PATH, not a path.
-/// `None` when the command is empty or still holds a quote, `$` or backquote.
+/// `None` when empty or holding an open quote, `$`, backquote or backslash.
 // trace:BUG-2911 | ai:claude
 fn hook_command_words(command: &str, root: &Path) -> Option<Vec<String>> {
-    // The root goes in as one placeholder after splitting, so a space or
-    // quote in it never splits or ends a word. `\u{1}` in a command: `None`.
+    // The root is a placeholder until split: its spaces never split a word.
     let root = root.to_str()?;
     let (mut words, mut word, mut quote) = (Vec::new(), String::new(), None);
     if command.contains('\u{1}') {
@@ -225,7 +225,7 @@ fn hook_command_words(command: &str, root: &Path) -> Option<Vec<String>> {
         .replace("$CLAUDE_PROJECT_DIR", "\u{1}");
     for ch in command.chars() {
         match (quote, ch) {
-            (_, '$' | '`') => return None,
+            (_, '$' | '`' | '\\') => return None,
             (Some(q), c) if c == q => quote = None,
             (None, '"' | '\'') => quote = Some(ch),
             (None, c) if c.is_whitespace() || ";|&<>()".contains(c) => {

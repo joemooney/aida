@@ -9,13 +9,8 @@ import re
 import subprocess
 
 ROOT = Path(__file__).resolve().parents[1]
-# trace:BUG-2911 | ai:claude
-CONTAINED_NOTE = (
-    'a contained Claude seat cannot write .claude/settings*.json, .claude/hooks/, '
-    '.mcp.json, aida-core/templates/settings.json or aida-core/templates/hooks/, '
-    'because Claude Code runs them on the host; make this change in a '
-    'non-contained lane (codex) or ask the operator'
-)
+CONTAINED_NOTE = ('a contained Claude seat cannot write .claude/ settings or hooks or their aida-core/templates '
+                  'targets, which run on the host; use a non-contained lane (codex) or the operator')  # trace:BUG-2911 | ai:claude
 
 
 def main():
@@ -42,8 +37,7 @@ def main():
                 errors.append(f'MISSING: hook master {master.relative_to(ROOT)}')
                 continue
             link = '../../aida-core/templates/hooks/' + target.name
-            # trace:BUG-2911 | ai:claude: a correct link is never rewritten, and a
-            # write a contained Claude seat is denied fails loudly, never silently.
+            # trace:BUG-2911 | ai:claude: never rewrite a correct link; a denied write fails loudly.
             if target.is_symlink() and os.readlink(target) == link:
                 print(f'OK: {path}')
                 continue
