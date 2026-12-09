@@ -8,6 +8,6 @@ result: done
 due_since: 2026-12-09T13:06:47.667997579Z
 due_reason: on CronJobFailed:session-hygiene
 due_failure:
-  trip_id: session-hygiene@2026-12-09T12:59:47.529660570Z
+  trip_id: session-hygiene@2026-12-09T14:04:42.231211487Z
   job: session-hygiene
   error: 'exit 1: '
