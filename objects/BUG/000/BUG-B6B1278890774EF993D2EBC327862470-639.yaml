@@ -29,7 +29,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-09T01:58:58.660861318Z
-modified_at: 2026-12-09T04:07:35.150082806Z
+modified_at: 2026-12-09T04:32:08.502390861Z
 req_type: Bug
 tags:
 - codex
@@ -69,6 +69,20 @@ comments:
     Final CLI selection passed 102 tests. Core allocation passed 55, CI guards passed 56, and make check-ci-fast passed 48 gates. Formatting, the ratchet manifest, structural guards and the store writer inventory passed.
   created_at: 2026-12-09T04:07:35.150082806Z
   modified_at: 2026-12-09T04:07:35.150082806Z
+  session_id: 01a258d56387
+  harness_version: codex-cli 0.167.0
+- id: 01a25912-b8ad-7451-8f52-04813b53b285
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+
+    Reviewed HEAD: 7b1d61388015da61c82cebb92f627c695f578a80. I reviewed the merge-base diff and the uncommitted host FAST repair.
+
+    The tracked-file ExecContext scan exposed the test child's ambient argument read. The repair passes JSON as its own exact-filter argument in aida-cli-lib/src/tests/bug_2910_doc_add_tests.rs:49 and :81. The re-exec test still isolates each concurrent child and exercises the same CLI handlers. The argument round trip preserves JSON quoting and multiple about values. Both BUG-2910 tests and all 19 ExecContext tests passed. The base comparison reports 1,194 exact sites and zero additions. The runtime handler and allocation and commit boundaries retain the prior review evidence.
+
+    The full sandboxed FAST rerun passed all 48 gates. The effective branch diff remains 259 changed lines.
+  created_at: 2026-12-09T04:32:08.502390861Z
+  modified_at: 2026-12-09T04:32:08.502390861Z
   session_id: 01a258d56387
   harness_version: codex-cli 0.167.0
 history:
