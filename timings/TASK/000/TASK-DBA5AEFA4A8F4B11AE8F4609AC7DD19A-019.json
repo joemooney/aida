@@ -1,0 +1,85 @@
+{
+  "schema_version": 1,
+  "spec": "TASK-DBA5AEFA4A8F4B11AE8F4609AC7DD19A-019",
+  "publishes": [
+    {
+      "at": "2026-12-09T00:23:14.266305417Z",
+      "closed_by": "edit"
+    }
+  ],
+  "events": [
+    {
+      "ts": "2026-12-06T22:33:44.773592690Z",
+      "spec": "TASK-dba5aefa4a8f4b11ae8f4609ac7dd19a-019",
+      "seat": "advisor",
+      "kind": {
+        "event": "DispositionChanged",
+        "before": "Draft",
+        "after": "Approved"
+      }
+    },
+    {
+      "ts": "2026-12-07T00:18:33.454566410Z",
+      "spec": "TASK-DBA5AEFA4A8F4B11AE8F4609AC7DD19A-019",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 5300,
+        "verdict": "CHANGES REQUESTED",
+        "reviewed_sha": "a9186267a1f4434027bc8bde937290029916291f"
+      }
+    },
+    {
+      "ts": "2026-12-07T00:19:00.920604968Z",
+      "spec": "TASK-dba5aefa4a8f4b11ae8f4609ac7dd19a-019",
+      "kind": {
+        "event": "SpecShelved",
+        "phase": "reviewer",
+        "kind": "verdict:request-changes",
+        "detail": "Round 1 — FAIL. TASK-dba5aefa4a8f4b11ae8f4609ac7dd19a-019 is a completing spec. Reviewed the full landed diff against protected main d55e3748fc45d54dd205ea5917bfd8b2fddf87e8 and confirmed it matches the original head's merge-base diff byte for byte. The head is six commits behind. The findings reproduce against the landed tree by source inspection and do not depend on an intervening base change.\n\n- acb0ac16 — unverified. The direct implementer test asserts the exact primary wording and checks that the containing claim-store path is hidden. A newly minted drain or solo claim from a normal primary still renders as unknown because the production lock writer never records the checkout kind.\n- ac88f918 — unverified. The foreign TOML matrix checks the unknown wording prefix, the kind label and absence of clone_path when the other fields are benign. The shared lock's command field can still print the unknown holder's checkout path.\n- acb6c420 — verified by the existing linked-worktree and private-clone test and source inspection of the proven-seat branches. They keep the recorded host and seat path. The implementer refusal also keeps lease, invocation, creator PID and claim location.\n- acacaf95 — verified by inspecting the template master and its byte-identical checked-in mirror. Both instruct operators to verify seats and use aida worktree dismiss, and forbid deleting paths taken from an admission refusal.\n- ac6e15de — unverified on the full claimed surface. The supplied untraced list is consistent with the unchanged BUG-2845 test tags. The modified tests do cover three recorded kinds in the direct coordination renderers. They do not exercise checkout-kind assignment via the lock writer, indirect local diagnostics, or redaction and wording in the live re-drive guard.\n\nSeparate hardening for advisor follow-up: the inherited checkout detector treats a reserved aida-seat-* name or marker as seat evidence without host verification. Pinned main uses the same detector and already prints that holder path, so this is outside this round's blocking list. The production lock and redaction findings concern the changed output at this head.\n\nLatest observed exact-head CI had passed fast gates and merge-hold-gate, with fast compilation pending and full test shards skipped for the fast tier. No local builds or tests were run. The findings do not depend on pending CI.",
+        "recovery_hint": "address the review findings, move TASK-DBA5AEFA4A8F4B11AE8F4609AC7DD19A-019 back to In Progress, and clear the PR hold only after approval"
+      }
+    },
+    {
+      "ts": "2026-12-07T04:39:45.669612294Z",
+      "spec": "TASK-dba5aefa4a8f4b11ae8f4609ac7dd19a-019",
+      "seat": "advisor",
+      "kind": {
+        "event": "SpecRequeued",
+        "via": "queue-rework",
+        "actor": "joe",
+        "from": "Needs Attention",
+        "to": "Approved"
+      }
+    },
+    {
+      "ts": "2026-12-07T04:43:47.716774193Z",
+      "spec": "TASK-dba5aefa4a8f4b11ae8f4609ac7dd19a-019",
+      "seat": "advisor",
+      "kind": {
+        "event": "DispositionChanged",
+        "before": "Approved",
+        "after": "Approved"
+      }
+    },
+    {
+      "ts": "2026-12-09T00:23:06.105492956Z",
+      "spec": "TASK-dba5aefa4a8f4b11ae8f4609ac7dd19a-019",
+      "seat": "advisor",
+      "kind": {
+        "event": "DispositionChanged",
+        "before": "In Progress",
+        "after": "Completed"
+      }
+    },
+    {
+      "ts": "2026-12-09T00:23:06.173051170Z",
+      "spec": "TASK-dba5aefa4a8f4b11ae8f4609ac7dd19a-019",
+      "kind": {
+        "event": "SpecCompleted",
+        "commit": "",
+        "closed_by": "edit"
+      }
+    }
+  ]
+}
