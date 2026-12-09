@@ -3739,7 +3739,11 @@ fn is_transient_runner_error(err: &anyhow::Error) -> bool {
 /// non-zero runner exits, returning `(stdout, executed_program_path)`.
 // trace:STORY-3120 TASK-3972 | ai:antigravity
 fn run_with_transient_retry(call: &RunnerCall<'_>, prompt: &str) -> Result<(String, PathBuf)> {
-    match call.run_with_program(prompt) {
+    retry_transient_runner(|| call.run_with_program(prompt))
+}
+
+fn retry_transient_runner<T>(mut run: impl FnMut() -> Result<T>) -> Result<T> {
+    match run() {
         Ok(res) => Ok(res),
         Err(err) if is_transient_runner_error(&err) => {
             let delay = if cfg!(test) {
@@ -3748,7 +3752,7 @@ fn run_with_transient_retry(call: &RunnerCall<'_>, prompt: &str) -> Result<(Stri
                 std::time::Duration::from_millis(1500)
             };
             std::thread::sleep(delay);
-            call.run_with_program(prompt)
+            run()
         }
         Err(err) => Err(err),
     }
@@ -5177,6 +5181,8 @@ fn review_batches(
     };
     let mut metrics = RunnerExecutionMetrics::default();
     let mut challenger_verified = false;
+    use std::sync::atomic::{AtomicUsize, Ordering::Relaxed};
+    let (prompt_bytes, response_bytes) = (AtomicUsize::new(0), AtomicUsize::new(0));
 
     let mut remaining = BTreeMap::new();
     for batch in batches.iter().filter(|b| b.chunk.is_some()) {
@@ -5350,7 +5356,7 @@ fn review_batches(
         });
         metrics.finder_elapsed_ms += finder_start.elapsed().as_millis() as u64;
 
-        let mut pending_challenges: Vec<(usize, Vec<RawReviewFinding>, String)> = Vec::new();
+        let mut pending_challenges = Vec::new();
 
         for ((&(i, batch, context), finder_res), second_res) in
             chunk.iter().zip(finder_outputs).zip(second_outputs)
@@ -5489,10 +5495,10 @@ fn review_batches(
                         }
                         None => std::borrow::Cow::Borrowed(context),
                     };
+                    let context: std::sync::Arc<str> = chall_context.as_ref().into();
                     for sub_rows in rows.chunks(MAX_CHALLENGER_FINDINGS_PER_CALL) {
                         let sub_vec = sub_rows.to_vec();
-                        let chall_prompt = challenger::challenge_prompt(&sub_vec, &chall_context)?;
-                        pending_challenges.push((i, sub_vec, chall_prompt));
+                        pending_challenges.push((i, sub_vec, context.clone()));
                     }
                 }
                 _ => {
@@ -5517,80 +5523,66 @@ fn review_batches(
 
         if let Some(pass) = challenge {
             if !pending_challenges.is_empty() {
-                let run_one_challenge =
-                    |i: usize, rows: Vec<RawReviewFinding>, chall_prompt: &str| {
-                        let fail = |e: anyhow::Error| {
-                            runner_failure(pass, &format!("challenge batch {}", i + 1), e)
-                        };
-                        let res = run_with_transient_retry(pass, chall_prompt)
-                            .and_then(|(out, prog)| {
-                                let resp_bytes = out.len();
-                                let applied = challenger::apply_verdicts(rows.clone(), &out)
-                                    .context("runner output rejected")?;
-                                Ok((applied, prog, resp_bytes))
-                            })
-                            .map_err(fail);
-                        (rows, res)
-                    };
-
-                let mut remaining_challenges = pending_challenges.into_iter();
-                if !challenger_verified {
-                    if let Some((i, rows, chall_prompt)) = remaining_challenges.next() {
-                        metrics.challenger_prompt_bytes += chall_prompt.len();
-                        let chall_start = std::time::Instant::now();
-                        let (orig_rows, res) = run_one_challenge(i, rows, &chall_prompt);
-                        metrics.challenger_elapsed_ms += chall_start.elapsed().as_millis() as u64;
-                        match res {
-                            Ok(((kept, dropped), prog, resp_bytes)) => {
-                                challenger_verified = true;
-                                metrics
-                                    .challenger_program
-                                    .get_or_insert_with(|| prog.display().to_string());
-                                metrics.challenger_response_bytes += resp_bytes;
-                                refuted.extend(dropped);
-                                found.extend(kept);
-                            }
-                            Err(err) => {
-                                let cause = format!("{err:#}").chars().take(2000).collect();
-                                unchallenged.cause = Some(cause);
-                                unchallenged.rows.extend(orig_rows);
-                                for (_, rest_rows, _) in remaining_challenges {
-                                    unchallenged.rows.extend(rest_rows);
+                // trace:BUG-2904 | ai:codex
+                let run_one_challenge = |i: usize, chunk: &[RawReviewFinding], context: &str| {
+                    let fail =
+                        |err| runner_failure(pass, &format!("challenge batch {}", i + 1), err);
+                    let mut results = Vec::new();
+                    let mut pending = vec![(chunk, false)];
+                    while let Some((rows, repair)) = pending.pop() {
+                        let res =
+                            challenger::challenge_prompt(rows, context).and_then(|mut prompt| {
+                                if repair {
+                                    prompt.push_str(
+                                        "\nReturn only strict JSON with one verdict per finding.\n",
+                                    );
                                 }
+                                let (out, prog) = retry_transient_runner(|| {
+                                    prompt_bytes.fetch_add(prompt.len(), Relaxed);
+                                    pass.run_with_program(&prompt)
+                                })?;
+                                response_bytes.fetch_add(out.len(), Relaxed);
+                                Ok((challenger::apply_verdicts(rows.to_vec(), &out), prog))
+                            });
+                        let res = match res {
+                            Ok((Err(_), _)) if !repair && rows.len() == chunk.len() => {
+                                pending.push((rows, true));
                                 continue;
                             }
-                        }
+                            Ok((Err(_), _)) if rows.len() > 2 => {
+                                let (left, right) = rows.split_at(rows.len() / 2);
+                                pending.extend([(right, false), (left, false)]);
+                                continue;
+                            }
+                            Ok((verdicts, prog)) => verdicts
+                                .context("runner output rejected")
+                                .map(|v| (v, prog)),
+                            Err(err) => Err(err),
+                        };
+                        results.push((rows.to_vec(), res.map_err(fail)));
                     }
-                }
+                    results
+                };
 
-                let rest: Vec<(usize, Vec<RawReviewFinding>, String)> =
-                    remaining_challenges.collect();
-                for rest_chunk in rest.chunks(MAX_CONCURRENT_BATCHES) {
-                    for (_, _, chall_prompt) in rest_chunk {
-                        metrics.challenger_prompt_bytes += chall_prompt.len();
-                    }
+                let (probe, rest) = pending_challenges.split_at(usize::from(!challenger_verified));
+                let mut waves = probe.chunks(1).chain(rest.chunks(MAX_CONCURRENT_BATCHES));
+                while let Some(rest_chunk) = waves.next() {
                     let chall_start = std::time::Instant::now();
-                    let chall_results: Vec<(
-                        Vec<RawReviewFinding>,
-                        Result<((Vec<RawReviewFinding>, Vec<RefutedFinding>), PathBuf, usize)>,
-                    )> = std::thread::scope(|s| {
+                    let chall_results: Vec<_> = std::thread::scope(|s| {
                         let handles: Vec<_> = rest_chunk
                             .iter()
                             .map(|(i, rows, chall_prompt)| {
-                                let i = *i;
-                                let rows = rows.clone();
-                                let chall_prompt = chall_prompt.as_str();
-                                s.spawn(move || run_one_challenge(i, rows, chall_prompt))
+                                s.spawn(move || run_one_challenge(*i, rows, chall_prompt))
                             })
                             .collect();
                         handles
                             .into_iter()
-                            .map(|h| {
+                            .flat_map(|h| {
                                 h.join().unwrap_or_else(|_| {
-                                    (
+                                    vec![(
                                         Vec::new(),
                                         Err(anyhow::anyhow!("challenge batch thread panicked")),
-                                    )
+                                    )]
                                 })
                             })
                             .collect()
@@ -5598,11 +5590,11 @@ fn review_batches(
                     metrics.challenger_elapsed_ms += chall_start.elapsed().as_millis() as u64;
                     for (orig_rows, res) in chall_results {
                         match res {
-                            Ok(((kept, dropped), prog, resp_bytes)) => {
+                            Ok(((kept, dropped), prog)) => {
+                                challenger_verified = true;
                                 metrics
                                     .challenger_program
                                     .get_or_insert_with(|| prog.display().to_string());
-                                metrics.challenger_response_bytes += resp_bytes;
                                 refuted.extend(dropped);
                                 found.extend(kept);
                             }
@@ -5613,10 +5605,18 @@ fn review_batches(
                             }
                         }
                     }
+                    if !challenger_verified {
+                        for (_, rows, _) in waves.flatten() {
+                            unchallenged.rows.extend_from_slice(rows);
+                        }
+                        break;
+                    }
                 }
             }
         }
     }
+    metrics.challenger_prompt_bytes = prompt_bytes.into_inner();
+    metrics.challenger_response_bytes = response_bytes.into_inner();
     Ok((found, ledger, refuted, unchallenged, metrics))
 }
 
@@ -10110,6 +10110,172 @@ echo '{{"headRefOid":"{head}","baseRefName":"base"}}'
             assert!(err.contains("credential path"), "{cited}: {err}");
         }
         assert!(run("not json".into()).is_err());
+    }
+
+    // trace:BUG-2904 | ai:codex
+    fn bug2904_fixture(n: usize, behavior: &str) -> (BatchesOutcome, Vec<String>) {
+        let temp = tempfile::tempdir().unwrap();
+        let root = temp.path();
+        let checkout = root.join("checkout");
+        std::fs::create_dir(&checkout).unwrap();
+        let (finder, challenger) = (root.join("finder"), root.join("challenger"));
+        let findings: Vec<_> = (0..n)
+            .map(|i| serde_json::json!({
+                "path": "a.rs", "severity": "high", "category": "bug", "message": format!("row-{i}")
+            }))
+            .collect();
+        let reply = serde_json::json!({
+            "findings": findings, "files": [{"path": "a.rs", "status": "reviewed"}]
+        });
+        crate::test_exec::write_executable(
+            &finder,
+            &format!("#!/bin/sh\ncat >/dev/null\nprintf '%s' '{reply}'\n"),
+        );
+        let script = format!(
+            r#"#!/bin/sh
+prompt=$(cat)
+first=$(printf '%s\n' "$prompt" | sed -n 's/^ *"message": "row-\([0-9]*\)",*$/\1/p' | head -1)
+count=$(printf '%s\n' "$prompt" | grep -c '^## Finding ')
+repair=0
+case "$prompt" in *'Return only strict JSON with one verdict per finding.'*) repair=1;; esac
+printf '%s:%s:%s\n' "$first" "$count" "$repair" >> '{root}/calls'
+printf '%s\n' "$prompt" > '{root}/prompt-'"$first-$count-$repair"
+{behavior}
+printf '{{"verdicts":['
+i=0
+while [ "$i" -lt "$count" ]; do
+    [ "$i" -eq 0 ] || printf ','
+    verdict=reproduced
+    [ "$(( (first + i) % 2 ))" -eq 0 ] || verdict=refuted
+    printf '{{"index":%s,"verdict":"%s"}}' "$i" "$verdict"
+    i=$((i + 1))
+done
+printf ']}}'
+"#,
+            root = root.display(),
+        );
+        crate::test_exec::write_executable(&challenger, &script);
+        let fe = [("AIDA_REVIEW_RUNNER_CMD".into(), finder.into_os_string())];
+        let ce = [("AIDA_REVIEW_RUNNER_CMD".into(), challenger.into_os_string())];
+        let call = |pass, parent_env, seconds| RunnerCall {
+            agent: None,
+            checkout: &checkout,
+            parent_env,
+            pass,
+            deadline: std::time::Duration::from_secs(seconds),
+            stdout_cap: STDOUT_CAP,
+            stderr_cap: STDERR_CAP,
+            tuning: Default::default(),
+        };
+        let inventory = serde_json::from_str(concat!(
+            r#"{"reviewable_files":[{"path":"a.rs","kind":"modified","additions":1,"deletions":0,"#,
+            r#""estimated_tokens":1,"playbook_id":"p","has_trace_comment":false}],"#,
+            r#""unreviewed_files":[],"excluded_files":[],"inventory_sha256":"fixture"}"#,
+        ))
+        .unwrap();
+        let batch = ReviewBatch {
+            chunk: None,
+            batch_index: 1,
+            label: "b".into(),
+            playbook_ids: Vec::new(),
+            files: vec!["a.rs".into()],
+            estimated_tokens: 1,
+        };
+        let result = review_batches(
+            &call("finder", &fe, 20),
+            None,
+            Some((&call("challenger", &ce, 2), None)),
+            None,
+            &[batch],
+            |_| Ok("fixture context".into()),
+            &inventory,
+        )
+        .unwrap();
+        let calls = std::fs::read_to_string(root.join("calls")).unwrap();
+        if calls == "0:8:0\n0:8:1\n" {
+            let original = std::fs::read_to_string(root.join("prompt-0-8-0")).unwrap();
+            let retry = std::fs::read_to_string(root.join("prompt-0-8-1")).unwrap();
+            let reminder = "Return only strict JSON with one verdict per finding.\n";
+            assert_eq!(retry.strip_suffix(reminder), Some(original.as_str()));
+            assert_eq!(
+                result.4.challenger_prompt_bytes + 1,
+                original.len() + retry.len()
+            );
+        }
+        (result, calls.lines().map(str::to_owned).collect())
+    }
+
+    fn bug2904_assert_rows(result: BatchesOutcome, n: usize, failed: std::ops::Range<usize>) {
+        let (kept, _, refuted, unchallenged, _) = result;
+        let ids = |rows: Vec<RawReviewFinding>| {
+            rows.into_iter()
+                .map(|row| {
+                    row.message
+                        .strip_prefix("row-")
+                        .unwrap()
+                        .parse::<usize>()
+                        .unwrap()
+                })
+                .collect::<Vec<_>>()
+        };
+        let refuted = refuted.into_iter().map(|row| row.finding).collect();
+        for (parity, rows) in [kept, refuted].into_iter().enumerate() {
+            let expected: Vec<_> = (0..n)
+                .filter(|i| !failed.contains(i) && i % 2 == parity)
+                .collect();
+            assert_eq!(ids(rows), expected);
+        }
+        assert_eq!(ids(unchallenged.rows), failed.clone().collect::<Vec<_>>());
+        assert_eq!(unchallenged.cause.is_some(), !failed.is_empty());
+    }
+
+    #[test]
+    fn bug2904_malformed_chunk_recovered_on_retry() {
+        let (out, calls) = bug2904_fixture(
+            8,
+            r#"if [ "$repair" = 0 ]; then echo malformed; exit 0; fi"#,
+        );
+        bug2904_assert_rows(out, 8, 0..0);
+        assert_eq!(calls, ["0:8:0", "0:8:1"]);
+    }
+
+    #[test]
+    fn bug2904_persistent_malformed_item_bisected() {
+        let (out, calls) = bug2904_fixture(
+            8,
+            r#"case "$prompt" in *'"row-3"'*) echo malformed; exit 0;; esac"#,
+        );
+        bug2904_assert_rows(out, 8, 2..4);
+        assert_eq!(
+            calls,
+            ["0:8:0", "0:8:1", "0:4:0", "0:2:0", "2:2:0", "4:4:0"]
+        );
+    }
+
+    #[test]
+    fn bug2904_timeout_chunk_keeps_sibling_waves() {
+        let (out, mut calls) = bug2904_fixture(48, r#"[ "$first" != 16 ] || sleep 15"#);
+        assert!(out.3.cause.as_ref().unwrap().contains("deadline"));
+        bug2904_assert_rows(out, 48, 16..24);
+        calls.sort();
+        assert_eq!(
+            calls,
+            ["0:8:0", "16:8:0", "24:8:0", "32:8:0", "40:8:0", "8:8:0"]
+        );
+    }
+
+    #[test]
+    fn bug2904_bisect_half_timeout_keeps_other_half() {
+        let (out, calls) = bug2904_fixture(
+            8,
+            r#"
+if [ "$count" = 8 ]; then echo malformed; exit 0; fi
+[ "$first" != 0 ] || sleep 15
+"#,
+        );
+        assert!(out.3.cause.as_ref().unwrap().contains("deadline"));
+        bug2904_assert_rows(out, 8, 0..4);
+        assert_eq!(calls, ["0:8:0", "0:8:1", "0:4:0", "4:4:0"]);
     }
 
     /// Every runner failure is one line (agent mode keeps only the first)
