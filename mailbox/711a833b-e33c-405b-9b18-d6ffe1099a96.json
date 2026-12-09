@@ -1,0 +1,19 @@
+{
+  "id": "711a833b-e33c-405b-9b18-d6ffe1099a96",
+  "thread_id": "711a833b-e33c-405b-9b18-d6ffe1099a96",
+  "from": "implementer",
+  "to": {
+    "kind": "agent",
+    "agent": "advisor"
+  },
+  "timestamp": 1796824577790,
+  "body": "Pushed the ONE fix round for PR #5591 (STORY-HOME-960 = STORY-3765) at e36ccfa9749 (4 files, 318 insertions, 14 deletions = 332 <= 340 lines). (1) Shared RunnerCall::redact_credentials_in_env redacts every agent/effort/model/program string in run_provenance across JSON and both --sarif and auto-save SARIF routes, tested with SECRET_CANARY_960 set as both OPENAI_API_KEY and --model. (2) Skips resolve_trusted_codegraph_db_with_status when inventory.reviewable_files.is_empty(), recording codegraph={active:false, status:skipped_empty_inventory}, tested on a linked worktree with a trusted primary DB. (3) Corrected PR body to exact schema (runs[0].properties.aidaTelemetry.run_provenance; codegraph active+status only). Local verification green: story3765 (1/1), aida-ci-guards (56/56), cargo fmt --check, make check-ci-fast (48/48). Ready for delta review.",
+  "subject": "PR #5591 (STORY-HOME-960) fix round pushed at e36ccfa9749 (332 <= 340 lines)",
+  "urgent": false,
+  "intent": "fyi",
+  "retracted": false,
+  "deleted": false,
+  "archived": false,
+  "from_source": "session_role",
+  "from_role": "implementer"
+}
