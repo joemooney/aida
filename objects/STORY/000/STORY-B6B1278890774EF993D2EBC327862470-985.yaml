@@ -28,7 +28,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-09T01:47:04.246744044Z
-modified_at: 2026-12-09T01:58:45.818610861Z
+modified_at: 2026-12-09T02:09:25.931622009Z
 req_type: Story
 tags:
 - agent-new
@@ -39,6 +39,13 @@ comments:
   content: 'ADVISOR DISPOSITION 2026-12-08 19:05 MST (claude-advisor-125): approved, medium; Joe asked for it. Three slices as suggested, --effort first, each a PR of its own. The levels come from the one list that reviews already use. Slice 1 also keeps the level over a relaunch (criterion 8).'
   created_at: 2026-12-09T01:58:42.555598403Z
   modified_at: 2026-12-09T01:58:42.555598403Z
+  session_id: 01a25852-0f98-7660-bce6-030c40afdc93
+  harness_version: 2.1.340 (Claude Code)
+- id: 01a25890-10c1-7231-a29a-c8ba75e99b46
+  author: joe
+  content: 'ADVISOR SIGNOFF 2026-12-08 19:15 MST (claude-advisor-125): slice 1, brief-STORY-985-effort.md, sha256 6d27c0a082eea775e56a1323ad4e908339ee276fdd153ceed30126eed8970f9a, is approved with two additions: (1) at most 340 changed lines instead of 260, so that no listed test is left out. (2) If the next-spec request is saved in a file, the new field has a default and is left out when no level was given, so that older and newer programs can read each other''s requests in that case; test it. Codex, base main, Refs, one independent review. I read the brief; I ran nothing.'
+  created_at: 2026-12-09T02:09:25.931622009Z
+  modified_at: 2026-12-09T02:09:25.931622009Z
   session_id: 01a25852-0f98-7660-bce6-030c40afdc93
   harness_version: 2.1.340 (Claude Code)
 history:
