@@ -17,7 +17,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-08T18:54:07.248295880Z
-modified_at: 2026-12-09T20:34:41.431887371Z
+modified_at: 2026-12-09T21:16:51.948723988Z
 req_type: Bug
 tags:
 - area:review-engine
@@ -330,6 +330,27 @@ comments:
   modified_at: 2026-12-09T20:27:46.099220506Z
   session_id: 01a25bf7-4f35-7801-b5de-72a904999613
   harness_version: 2.1.340 (Claude Code)
+- id: 01a25caa-91d0-7c93-9f78-6c5321a5e51b
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: 935b813babfb4122c1fcaf18e0be5fd9f1b03925 and the pending native worktree diff, compared with merge base b644f7fef0632256b4a419c95886529aa5889946.
+
+    - Finding 1: [evidence: behavioral-test] PASS. The initial Challenger probe directly calls the batch runner on the caller thread at aida-cli-lib/src/review_prepare.rs:5578. The fixture pins exactly one inline call and preserves 24 unchallenged findings after the probe deadline at aida-cli-lib/src/review_prepare.rs:10247.
+    - AC1(a): [evidence: behavioral-test] PARTIAL. The malformed-response fixture covers an identical bounded input plus one strict-JSON reminder. The remaining root-chunk elapsed allowance is deferred per finding 2 (3f4e3bde).
+    - AC1(b) and AC3(a,b): [evidence: behavioral-test] PASS for the scoped retry and split behavior. The BUG-2904 fixtures cover successful repair, a malformed item isolated by bisection, and a timeout that retains sibling verdicts and the failing rows as unchallenged.
+    - AC2 and AC3(c): N/A for this slice. Resume is separate. Launch-accurate prompt and response accounting is deferred per finding 3 (733d2b86).
+
+    Deep pass: the scope still admits a parallel wave after a usable verdict. Empty batches do not dispatch a probe. A failed initial deadline retains the original and queued rows. The changed dispatch keeps the existing verdict parser and input bounds. Later workers retain the existing join fallback on panic.
+
+    Validation: five targeted BUG-2904 tests passed on the fixed tree. The CI guard suite passed 56 tests. The gate-path and command-registry suite passed 80 tests. Formatting, 387 ratchet entries, seven structural tests, and all 48 fast-tier gates passed.
+
+    The scoped-worker mutation failed the inline-dispatch assertion with zero inline calls, as expected (exit 101). Restored the fixed source and verified the entire pending diff byte-for-byte.
+  created_at: 2026-12-09T21:16:51.948723988Z
+  modified_at: 2026-12-09T21:16:51.948723988Z
+  session_id: 01a25c837a21
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a25707-3ae9-7d12-9b58-92d6b81c806f
   author: joe
