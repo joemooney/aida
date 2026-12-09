@@ -15,7 +15,7 @@ priority: High
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-09T19:27:36.869128617Z
-modified_at: 2026-12-09T19:29:52.678033525Z
+modified_at: 2026-12-09T19:31:15.039419141Z
 req_type: Bug
 tags:
 - containment
@@ -34,6 +34,13 @@ comments:
   content: Option B follow-up filed as STORY-HOME-1010 (draft; sketch + signoff before code).
   created_at: 2026-12-09T19:29:52.678033525Z
   modified_at: 2026-12-09T19:29:52.678033525Z
+  session_id: 01a25c18-dfc5-72c2-a68e-5258a3d6c8ae
+  harness_version: 2.1.340 (Claude Code)
+- id: 01a25c49-e26b-7763-b8ff-8a8320617d06
+  author: joe
+  content: 'ADVISOR SIGNOFF 2026-12-09 12:50 MST (advisor aida-1b) on brief-BUG-2911-s1.md sha256 57d6baf47cad: SIGNED with one amendment to AC1. Contained seats launch with --setting-sources project, which may NOT load .claude/settings.local.json (the ''local'' source), so a ''hook never ran'' result from that probe alone proves nothing. Add probe (c): append one line ''touch <worktree>/.bug2911-probe-c'' to an EXISTING hook script that the seat''s loaded settings run on a frequent event (follow the .claude/hooks symlink to its aida-core/templates target), make one trivial tool call, record whether the write was allowed and whether the file appeared, then ''git checkout --'' that script and delete the probe file; git status must be clean. Record (a), (b) and (c) in the PR and on the spec. Everything else as written: Claude opus 5.5 lane, fresh branch bug-2911-deny-hook-edits, at most 300 lines, fail closed, clean independent review after publish.'
+  created_at: 2026-12-09T19:31:15.039419141Z
+  modified_at: 2026-12-09T19:31:15.039419141Z
   session_id: 01a25c18-dfc5-72c2-a68e-5258a3d6c8ae
   harness_version: 2.1.340 (Claude Code)
 history:
