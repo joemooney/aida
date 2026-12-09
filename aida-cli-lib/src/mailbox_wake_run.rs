@@ -14,10 +14,12 @@ use aida_core::mailbox_identity::MailIdentityFacts;
 use aida_core::mailbox_logical::ResolvedAudience;
 use anyhow::{bail, Context, Result};
 use serde::{Deserialize, Serialize};
+use std::cell::RefCell;
 use std::collections::{BTreeMap, BTreeSet};
 use std::io::{Read, Write};
 use std::os::unix::fs::{OpenOptionsExt, PermissionsExt};
 use std::path::{Path, PathBuf};
+use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
 /// Byte bound of one notice, as the advisor-thread adapter uses.
@@ -49,13 +51,23 @@ pub(crate) struct Ledger {
     partial_notified: bool,
     /// The queued role-mail count last announced (0: none).
     role_notified: usize,
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    role_over_limit: bool,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    role_retry: Vec<String>,
 }
 
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub(crate) struct Receipt {
     ids: Vec<String>,
     at: f64,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    role_ids: Vec<String>,
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    partial: bool,
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    over_limit: bool,
 }
 
 impl Ledger {
@@ -75,6 +87,8 @@ impl Ledger {
             inflight: None,
             partial_notified: false,
             role_notified: 0,
+            role_over_limit: false,
+            role_retry: Vec::new(),
         }
     }
 
@@ -151,6 +165,11 @@ impl Inbox {
                  read): more unread mail may exist; run `aida mailbox inbox` to see what it \
                  reports.",
             );
+        }
+        if role_pending > ROLE_MEMORY_LIMIT {
+            text.push_str(&format!(
+                " AIDA role mail over limit ({role_pending} queued, limit {ROLE_MEMORY_LIMIT})."
+            ));
         }
         if role_pending > 0 {
             let role = self.role.as_deref().unwrap_or("role");
@@ -266,29 +285,27 @@ pub(crate) struct TickReport {
     /// The submission's result is unknown; the row pauses for recovery.
     #[serde(skip_serializing_if = "std::ops::Not::not")]
     pub(crate) uncertain: bool,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    error: Option<String>,
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    submitted: bool,
 }
 
 // trace:BUG-2909 | ai:codex
-const ROLE_MEMORY_LIMIT: usize = 4096;
+const ROLE_MEMORY_LIMIT: usize = if cfg!(test) { 4 } else { 4096 };
 const ROLE_MEMORY_BYTES: u64 = 1024 * 1024;
 const ROLE_MEMORY_FILE: &str = "role-notified.json";
 type RoleMemory = BTreeMap<String, f64>;
+type RoleFallback = Arc<Mutex<Option<(RoleMemory, String)>>>;
 
 fn remember_roles(memory: &RoleMemory, queued: &BTreeSet<String>, now: f64) -> Option<RoleMemory> {
-    // Keep remembered queued IDs first, then fill available slots in lexical order.
-    let current: Vec<_> = queued
-        .iter()
-        .filter(|id| memory.contains_key(*id))
-        .chain(queued.iter().filter(|id| !memory.contains_key(*id)))
-        .take(ROLE_MEMORY_LIMIT)
-        .collect();
-    if current.iter().all(|id| memory.contains_key(*id)) {
+    if queued.iter().all(|id| memory.contains_key(id)) {
         return None;
     }
-    let mut next = RoleMemory::new();
-    for id in current {
-        next.insert(id.clone(), memory.get(id).copied().unwrap_or(now));
-    }
+    let mut next = queued
+        .iter()
+        .map(|id| (id.clone(), memory.get(id).copied().unwrap_or(now)))
+        .collect::<RoleMemory>();
     // Keep absent IDs across partial and complete scans while space permits.
     let mut absent: Vec<_> = memory
         .iter()
@@ -323,6 +340,12 @@ pub(crate) fn tick(
     if partial {
         acknowledged.clear();
     }
+    let over_limit = role_pending > ROLE_MEMORY_LIMIT || role_ids.len() > ROLE_MEMORY_LIMIT;
+    if !partial && !over_limit {
+        ledger.role_over_limit = false;
+    }
+    let overflow_due = over_limit && !ledger.role_over_limit;
+    let overflow_active = over_limit || ledger.role_over_limit;
     ledger.role_notified = ledger.role_notified.min(role_pending);
     ledger.accepted.retain(|id| !acknowledged.contains(id));
     let accepted = ledger.accepted.clone();
@@ -347,24 +370,35 @@ pub(crate) fn tick(
         partial,
         reasons: Vec::new(),
         uncertain: false,
+        error: None,
+        submitted: false,
     };
     let new_mail = !ledger.pending.is_empty();
     let waited = ledger.first_pending.map_or(0.0, |first| now - first);
     if now < ledger.retry_after || (new_mail && waited < batch_seconds) {
         return Ok(quiet(ledger));
     }
+    // trace:BUG-2909 | ai:codex
     let partial_due = partial && !ledger.partial_notified;
-    let previous_roles = (!role_ids.is_empty())
-        .then(|| state.load_roles().unwrap_or_default())
-        .unwrap_or_default();
-    let next_roles = remember_roles(&previous_roles, &role_ids, now);
-    let role_due = next_roles
-        .as_ref()
-        .is_some_and(|memory| state.write_roles(memory).is_ok());
-    if !new_mail && !partial_due && !role_due {
+    let mut previous_roles = if role_ids.is_empty() && ledger.role_retry.is_empty() {
+        RoleMemory::new()
+    } else {
+        state.load_roles().unwrap_or_default()
+    };
+    if !ledger.role_retry.is_empty() {
+        previous_roles.retain(|id, _| !ledger.role_retry.contains(id));
+        state.save_roles(&previous_roles);
+        ledger.role_retry.clear();
+        state.write(ledger, now)?;
+    }
+    let next_roles = (!overflow_active)
+        .then(|| remember_roles(&previous_roles, &role_ids, now))
+        .flatten();
+    let role_due = next_roles.is_some();
+    if !new_mail && !partial_due && !role_due && !overflow_due {
         return Ok(quiet(ledger));
     }
-    let role_announced = if role_due || (new_mail && next_roles.is_none()) {
+    let role_announced = if role_due || overflow_due || (new_mail && !overflow_active) {
         role_pending
     } else {
         0
@@ -375,27 +409,38 @@ pub(crate) fn tick(
             ledger.inflight = Some(Receipt {
                 ids: batch.clone(),
                 at: now,
+                role_ids: role_ids
+                    .iter()
+                    .filter(|id| role_due && !previous_roles.contains_key(*id))
+                    .cloned()
+                    .collect(),
+                partial: partial_due,
+                over_limit: overflow_due,
             });
             (batch, message)
         } else {
             (Vec::new(), inbox.bare_notice(partial, role_announced))
         };
-        ledger.partial_notified |= partial;
-        state.write(ledger, now)?;
+        ledger.partial_notified |= partial_due;
+        ledger.role_over_limit |= overflow_due;
+        if let Err(error) = state.write(ledger, now) {
+            ledger.inflight = None;
+            ledger.partial_notified &= !partial_due;
+            ledger.role_over_limit &= !overflow_due;
+            state.write_ledger(ledger).context(format!("{error:#}"))?;
+            return Err(error);
+        }
+        if let Some(memory) = &next_roles {
+            state.save_roles(memory);
+        }
         Ok::<_, anyhow::Error>((batch, queue.submit(&ledger.thread, &message)))
     };
-    let submission = submit(ledger);
-    let rollback =
-        if role_due && matches!(submission, Err(_) | Ok((_, Err(QueueError::NotCreated)))) {
-            state.write_roles(&previous_roles)
-        } else {
-            Ok(())
-        };
-    let (batch, result) = submission?;
+    let (batch, result) = submit(ledger)?;
     let reasons = [
         ("new_mail", new_mail),
         ("partial_view", partial_due),
         ("role_mail", role_due),
+        ("role mail over limit", overflow_due),
     ]
     .into_iter()
     .filter_map(|(reason, due)| due.then_some(reason))
@@ -404,9 +449,12 @@ pub(crate) fn tick(
         Err(QueueError::NotCreated) => {
             ledger.inflight = None;
             ledger.partial_notified &= !partial_due;
+            ledger.role_over_limit &= !overflow_due;
+            if role_due {
+                state.save_roles(&previous_roles);
+            }
             ledger.backoff(now);
             state.write(ledger, now)?;
-            rollback?;
             Ok(quiet(ledger))
         }
         Err(QueueError::Uncertain) if new_mail => {
@@ -419,17 +467,17 @@ pub(crate) fn tick(
             })
         }
         result if !new_mail => {
-            ledger.mark_notified(partial, role_announced);
+            ledger.mark_notified(partial_due, role_announced);
             if result.is_ok() {
                 ledger.failures = 0;
                 ledger.retry_after = 0.0;
             }
-            state.write(ledger, now)?;
-            Ok(TickReport {
+            TickReport {
                 queue_submitted: result.is_ok(),
                 reasons,
                 ..quiet(ledger)
-            })
+            }
+            .with_later_result(state.write(ledger, now))
         }
         _ => {
             for id in &batch {
@@ -444,16 +492,33 @@ pub(crate) fn tick(
             ledger.last_acceptance = Some(Receipt {
                 ids: batch.clone(),
                 at: now,
+                ..Receipt::default()
             });
-            ledger.mark_notified(partial, role_pending);
-            state.write(ledger, now)?;
-            Ok(TickReport {
+            ledger.mark_notified(partial_due, role_pending);
+            TickReport {
                 queue_submitted: true,
                 ids: batch,
                 reasons,
                 ..quiet(ledger)
-            })
+            }
+            .with_later_result(state.write(ledger, now))
         }
+    }
+}
+
+impl TickReport {
+    fn with_later_result(mut self, result: Result<()>) -> Result<Self> {
+        if let Err(error) = result {
+            if !self.queue_submitted {
+                return Err(error);
+            }
+            self.submitted = true;
+            self.error = Some(match self.error {
+                Some(previous) => format!("{previous}; {error:#}"),
+                None => format!("{error:#}"),
+            });
+        }
+        Ok(self)
     }
 }
 
@@ -470,6 +535,10 @@ pub(crate) fn recover(ledger: &mut Ledger, accepted: bool) -> bool {
             // The exact acceptance time is unknown; age starts at the attempt.
             ledger.accepted_at.insert(id.clone(), inflight.at);
         }
+    } else {
+        ledger.role_retry = inflight.role_ids;
+        ledger.partial_notified &= !inflight.partial;
+        ledger.role_over_limit &= !inflight.over_limit;
     }
     if ledger.pending.is_empty() {
         ledger.first_pending = None;
@@ -489,6 +558,9 @@ pub(crate) fn recover(ledger: &mut Ledger, accepted: bool) -> bool {
 pub(crate) struct ThreadState {
     dir: PathBuf,
     _lock: std::fs::File,
+    role_fallback: RoleFallback,
+    #[cfg(test)]
+    fail_health_replacement: std::cell::Cell<bool>,
 }
 
 impl ThreadState {
@@ -522,7 +594,13 @@ impl ThreadState {
             lock.lock_exclusive()
                 .context("locking the thread's mail-wake state")?;
         }
-        Ok(Self { dir, _lock: lock })
+        Ok(Self {
+            dir,
+            _lock: lock,
+            role_fallback: RoleFallback::default(),
+            #[cfg(test)]
+            fail_health_replacement: Default::default(),
+        })
     }
 
     pub(crate) fn load(&self) -> Result<Option<Ledger>> {
@@ -542,6 +620,9 @@ impl ThreadState {
     }
 
     fn load_roles(&self) -> Result<RoleMemory> {
+        if let Some((memory, _)) = self.role_fallback.lock().unwrap().as_ref() {
+            return Ok(memory.clone());
+        }
         let file = std::fs::OpenOptions::new()
             .read(true)
             .custom_flags(libc::O_NOFOLLOW | libc::O_NONBLOCK)
@@ -565,17 +646,37 @@ impl ThreadState {
         )
     }
 
+    fn save_roles(&self, memory: &RoleMemory) {
+        let mut fallback = self.role_fallback.lock().unwrap();
+        if let Some((saved, _)) = fallback.as_mut() {
+            saved.clone_from(memory);
+        } else if let Err(error) = self.write_roles(memory) {
+            let message = format!("cannot write role memory: {error:#}");
+            eprintln!("{message}");
+            *fallback = Some((memory.clone(), message));
+        }
+    }
+
     pub(crate) fn write(&self, ledger: &Ledger, now: f64) -> Result<()> {
-        write_private(&self.dir.join("ledger.json"), &serde_json::to_vec(ledger)?)?;
+        self.write_ledger(ledger)?;
         self.write_health(ledger, now)
+    }
+
+    fn write_ledger(&self, ledger: &Ledger) -> Result<()> {
+        write_private(&self.dir.join("ledger.json"), &serde_json::to_vec(ledger)?)
     }
 
     /// Refresh only `health.json`: the ledger itself is left untouched.
     pub(crate) fn write_health(&self, ledger: &Ledger, now: f64) -> Result<()> {
-        write_private(
-            &self.dir.join("health.json"),
-            &serde_json::to_vec(&ledger.health(now))?,
-        )
+        #[cfg(test)]
+        if self.dir.join("health.json").is_file() && self.fail_health_replacement.take() {
+            tests::block_health_replacement(self.dir.join("health.json"))?;
+        }
+        let mut health = ledger.health(now);
+        if let Some((_, message)) = self.role_fallback.lock().unwrap().as_ref() {
+            health["role_memory_error"] = message.as_str().into();
+        }
+        write_private(&self.dir.join("health.json"), &serde_json::to_vec(&health)?)
     }
 }
 
@@ -659,6 +760,7 @@ pub(crate) struct WatchLock {
     // Release the serving lock before allowing another pass to acquire watch.lock.
     serve: Option<std::fs::File>,
     _file: std::fs::File,
+    role_fallbacks: RefCell<BTreeMap<String, RoleFallback>>,
 }
 
 impl WatchLock {
@@ -673,6 +775,7 @@ impl WatchLock {
             project: project.to_path_buf(),
             serve: None,
             _file: file,
+            role_fallbacks: RefCell::default(),
         })
     }
 
@@ -847,7 +950,10 @@ fn watch_row(
     // The files this watcher holds open, whatever their names point to now.
     let serve = lock.serve.as_ref().map(|f| f.metadata()).transpose()?;
     let held = [Some(lock._file.metadata()?), serve];
-    let state = ThreadState::open_beside(&opts.state_root, &thread, held)?;
+    let mut state = ThreadState::open_beside(&opts.state_root, &thread, held)?;
+    if let Some(fallback) = lock.role_fallbacks.borrow().get(&thread) {
+        state.role_fallback = fallback.clone();
+    }
     let mut ledger = match state.load()? {
         Some(ledger) => ledger,
         None => Ledger::new(&opts.project, &thread, &handle),
@@ -888,8 +994,13 @@ fn watch_row(
         queue,
         &state,
     );
-    validate_generation()?;
-    result
+    if state.role_fallback.lock().unwrap().is_some() {
+        lock.role_fallbacks
+            .borrow_mut()
+            .insert(thread, state.role_fallback.clone());
+    }
+    let generation = validate_generation();
+    result?.with_later_result(generation)
 }
 
 /// `--recover <thread> --accepted|--retry`.

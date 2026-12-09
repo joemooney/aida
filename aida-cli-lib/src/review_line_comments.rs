@@ -8,17 +8,62 @@
 //! raw-byte atomic renames.
 // trace:STORY-b6b1278890774ef993d2ebc327862470-924 | ai:antigravity
 
+use rustix::fs::{self as rfs, Mode, OFlags};
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 use std::collections::{BTreeMap, BTreeSet};
 use std::ffi::OsStr;
 use std::io::Read;
+use std::os::unix::fs::MetadataExt;
 use std::path::Path;
 use std::time::{Duration, Instant};
 
 pub(crate) const MAX_LINE_COMMENTS_BYTES: u64 = 2 * 1024 * 1024;
 pub(crate) const DEFAULT_LINE_COMMENT_LOCK_TIMEOUT: Duration = Duration::from_secs(3);
 const MAX_FILENAME_BYTES: usize = 255;
+
+fn warn_res(m: &str) -> LineCommentsLoadResult {
+    let mut r = LineCommentsLoadResult::default();
+    (r.omitted, r.incomplete, r.warning) = (1, true, Some(m.into()));
+    r
+}
+
+/// Read a disk SARIF file through one nonblocking descriptor, checking type
+/// and size on that same FD before reading any bytes while preserving exact
+/// pathname semantics (e.g. refusing trailing-slash regular-file operands).
+// trace:STORY-b6b1278890774ef993d2ebc327862470-924 | ai:antigravity
+pub(crate) fn read_disk_sarif(sarif_path: &Path, max_bytes: u64) -> anyhow::Result<String> {
+    use anyhow::Context;
+    let flags = OFlags::RDONLY | OFlags::NONBLOCK | OFlags::CLOEXEC;
+    let fd = rfs::open(sarif_path, flags, Mode::empty())
+        .with_context(|| format!("read SARIF {}", sarif_path.display()))?;
+    let file = std::fs::File::from(fd);
+    let meta = file
+        .metadata()
+        .with_context(|| format!("read SARIF metadata {}", sarif_path.display()))?;
+    anyhow::ensure!(
+        meta.is_file(),
+        "SARIF input {} must be a regular file",
+        sarif_path.display()
+    );
+    anyhow::ensure!(
+        meta.len() <= max_bytes,
+        "SARIF input {} exceeds {} MiB limit",
+        sarif_path.display(),
+        max_bytes / (1024 * 1024)
+    );
+    let mut buf = Vec::new();
+    file.take(max_bytes + 1)
+        .read_to_end(&mut buf)
+        .with_context(|| format!("read SARIF {}", sarif_path.display()))?;
+    anyhow::ensure!(
+        (buf.len() as u64) <= max_bytes,
+        "SARIF input {} grew past {} MiB limit during read",
+        sarif_path.display(),
+        max_bytes / (1024 * 1024)
+    );
+    String::from_utf8(buf).with_context(|| format!("read SARIF {}", sarif_path.display()))
+}
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
 pub(crate) struct LineComment {
@@ -126,16 +171,14 @@ pub(crate) fn load_line_comments(project_root: &Path, sarif_path: &Path) -> Line
     let Ok(names) = sidecar_names_for_sarif(sarif_path) else {
         return LineCommentsLoadResult::default();
     };
+    let Ok(dir) = crate::review_prepare::open_confined_output_dir(project_root, sarif_path) else {
+        return LineCommentsLoadResult::default();
+    };
     let open_res = {
-        use rustix::fs::{Mode, OFlags};
-        let Ok(dir) = crate::review_prepare::open_confined_output_dir(project_root, sarif_path)
-        else {
-            return LineCommentsLoadResult::default();
-        };
         if dir.verify_confined().is_err() {
-            return LineCommentsLoadResult::default();
+            return warn_res("confinement failed");
         }
-        match rustix::fs::openat(
+        match rfs::openat(
             &dir,
             &names.sidecar_name,
             OFlags::RDONLY | OFlags::NOFOLLOW | OFlags::NONBLOCK | OFlags::CLOEXEC,
@@ -173,6 +216,9 @@ pub(crate) fn load_line_comments(project_root: &Path, sarif_path: &Path) -> Line
             warning: Some("line comments sidecar is not a regular file".into()),
             incomplete: true,
         };
+    }
+    if meta.nlink() > 1 || dir.verify_confined().is_err() {
+        return warn_res("sidecar hard links or confinement");
     }
 
     let mut raw = Vec::new();
@@ -347,9 +393,9 @@ pub(crate) fn append_line_comment(
     let lock_meta = lock_file
         .metadata()
         .map_err(|e| LineCommentWriteError::Refused(format!("stat line comment lock: {e}")))?;
-    if !lock_meta.file_type().is_file() {
+    if !lock_meta.file_type().is_file() || lock_meta.nlink() > 1 {
         return Err(LineCommentWriteError::Refused(
-            "line comment lock path is not a regular file".into(),
+            "lock must be single-linked regular file".into(),
         ));
     }
 
@@ -392,6 +438,9 @@ pub(crate) fn append_line_comment(
                 return Err(LineCommentWriteError::Refused(
                     "existing line comments sidecar is not a regular file; refusing to save".into(),
                 ));
+            }
+            if meta.nlink() > 1 {
+                return Err(LineCommentWriteError::Refused("sidecar hard links".into()));
             }
             if meta.len() > MAX_LINE_COMMENTS_BYTES {
                 return Err(LineCommentWriteError::Refused(

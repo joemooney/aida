@@ -384,7 +384,11 @@ fn task_4346_linked_thread_lock_works_while_its_file_is_free() {
         std::fs::hard_link(state.join(name), state.join(THREAD).join("thread.lock")).unwrap();
         let mut held = Ledger::new(&r.main, THREAD, "codex-agent-02");
         let ids = vec!["m1".into()];
-        held.inflight = Some(Receipt { ids, at: 1.0 });
+        held.inflight = Some(Receipt {
+            ids,
+            at: 1.0,
+            ..Receipt::default()
+        });
         let thread = ThreadState::open(state, THREAD).unwrap();
         thread.write(&held, 1.0).unwrap();
         drop(thread);
@@ -686,6 +690,7 @@ fn story_home_096_recover_waits_for_the_watcher_thread_lock() {
     held.inflight = Some(Receipt {
         ids: vec!["m1".into()],
         at: 1.0,
+        ..Receipt::default()
     });
     let watcher = ThreadState::open(root.path(), THREAD).unwrap();
     watcher.write(&ledger(), 1.0).unwrap();
@@ -1144,7 +1149,7 @@ fn proc_identity_s4_submission_releases_allocator_and_detects_replacement() {
     };
     let opts = options(&r, state.path());
     let lock = WatchLock::acquire(state.path(), &r.main).unwrap();
-    let err = watch_row(
+    let report = watch_row(
         &opts,
         &lock,
         &own("operator", None),
@@ -1152,8 +1157,8 @@ fn proc_identity_s4_submission_releases_allocator_and_detects_replacement() {
         &path,
         &original,
     )
-    .unwrap_err();
-    assert!(err.to_string().contains("registry row changed"), "{err}");
+    .unwrap();
+    assert!(report.submitted && report.error.unwrap().contains("registry row changed"));
     // Queue acceptance remains recorded even when the generation changed.
     let ledger = ThreadState::open(state.path(), THREAD)
         .unwrap()
@@ -1436,7 +1441,6 @@ fn bug_2909_bad_memory_is_replaced_or_role_notice_is_suppressed() {
     ] {
         let (_dir, state) = thread_state();
         let path = state.dir.join(ROLE_MEMORY_FILE);
-        let writable = broken.is_some();
         match broken {
             Some(bytes) => std::fs::write(&path, bytes).unwrap(),
             None => std::fs::create_dir(&path).unwrap(),
@@ -1445,7 +1449,7 @@ fn bug_2909_bad_memory_is_replaced_or_role_notice_is_suppressed() {
         let mut l = ledger();
         for i in 0..3 {
             let report = run_tick(&mut l, roles(&["a"], false), 0.0, &queue, &state);
-            assert_eq!(report.queue_submitted, writable && i == 0);
+            assert_eq!(report.queue_submitted, i == 0);
         }
         let mut own = roles(&["a"], false);
         own.unread.insert("own".into());
@@ -1477,22 +1481,142 @@ fn bug_2909_role_memory_is_durable_at_submit_and_retries_only_not_created() {
 }
 
 #[test]
-fn bug_2909_overflow_keeps_fixed_prefix_and_wakes_once() {
+fn bug_2909_s2b_overflow_once_until_a_complete_view_at_limit() {
     let (_dir, state) = thread_state();
-    let role_ids: BTreeSet<_> = (0..4098).map(|i| format!("id-{i:04}")).collect();
-    let scan = Scan {
-        role_pending: role_ids.len(),
-        role_ids,
-        ..Scan::default()
-    };
     let queue = FakeQueue::ok();
     let mut l = ledger();
-    for i in 0..3 {
-        let report = run_tick(&mut l, scan.clone(), 0.0, &queue, &state);
-        assert_eq!(report.queue_submitted, i == 0);
+    let mut run =
+        |ids: &[&str], partial| run_tick(&mut l, roles(ids, partial), 0.0, &queue, &state);
+    assert_eq!(
+        run(&["a", "b", "c", "d", "e"], false).reasons,
+        ["role mail over limit"]
+    );
+    assert!(queue.sent.borrow()[0].contains("5 queued, limit 4"));
+    assert!(!queue.sent.borrow()[0].contains("mail view as partial"));
+    let partial = run(&["a", "b", "c", "d", "e"], true);
+    assert!(partial.queue_submitted);
+    assert_eq!(partial.reasons, ["partial_view"]);
+    assert!(queue.sent.borrow()[1].contains("mail view as partial"));
+    assert!(!queue.sent.borrow()[1].contains("role mail over limit"));
+    assert!(!run(&[], true).queue_submitted);
+    assert!(!run(&["b", "c", "d", "e", "f"], true).queue_submitted);
+    assert_eq!(run(&["b", "c", "d", "e"], false).reasons, ["role_mail"]);
+    assert_eq!(
+        run(&["b", "c", "d", "e", "f"], false).reasons,
+        ["role mail over limit"]
+    );
+}
+
+pub(super) fn block_health_replacement(path: PathBuf) -> std::io::Result<()> {
+    std::fs::remove_file(&path)?;
+    std::fs::create_dir(path)
+}
+
+#[test]
+fn bug_2909_s2b_overflow_retries_after_presubmit_health_failure() {
+    let (_dir, state) = thread_state();
+    let queue = FakeQueue::ok();
+    let overflow = || roles(&["a", "b", "c", "d", "e"], false);
+    let mut l = ledger();
+    state.fail_health_replacement.set(true);
+    let failure = tick(&mut l, overflow(), &inbox(), 0.0, 0.0, &queue, &state);
+    assert!(format!("{:#}", failure.unwrap_err()).contains("health.json"));
+    assert!(queue.sent.borrow().is_empty());
+    std::fs::remove_dir(state.dir.join("health.json")).unwrap();
+    l = state.load().unwrap().unwrap();
+    assert!(run_tick(&mut l, overflow(), 1.0, &queue, &state).queue_submitted);
+    assert!(!run_tick(&mut l, overflow(), 2.0, &queue, &state).queue_submitted);
+    assert_eq!(queue.sent.borrow().len(), 1);
+    assert!(queue.sent.borrow()[0].contains("role mail over limit"));
+}
+
+#[test]
+fn bug_2909_s2b_direct_mail_records_partial_warning_during_overflow() {
+    for recovery in [None, Some(true), Some(false)] {
+        let (_dir, state) = thread_state();
+        let answer = recovery.map_or(Ok(()), |_| Err(QueueError::Uncertain));
+        let queue = FakeQueue::answering(vec![Ok(()), answer]);
+        let mut l = ledger();
+        let mut run = |scan, now| run_tick(&mut l, scan, now, &queue, &state);
+        assert!(run(roles(&["a", "b", "c", "d", "e"], false), 0.0).queue_submitted);
+        let mut own = roles(&["e"], true);
+        own.unread.insert("own".into());
+        assert_eq!(run(own.clone(), 1.0).uncertain, recovery.is_some());
+        assert!(queue.sent.borrow()[1].contains("mail view as partial"));
+        if let Some(accepted) = recovery {
+            l = state.load().unwrap().unwrap();
+            assert!(recover(&mut l, accepted) && l.partial_notified == accepted);
+            if !accepted {
+                assert!(run_tick(&mut l, own, 30.0, &queue, &state).queue_submitted);
+            }
+        }
+        assert!(!run_tick(&mut l, scan(&[], &["own"]), 31.0, &queue, &state).queue_submitted);
+        assert!(!run_tick(&mut l, roles(&[], true), 32.0, &queue, &state).queue_submitted);
     }
-    let memory = state.load_roles().unwrap();
-    assert!(memory.keys().eq(scan.role_ids.iter().take(4096)));
+}
+
+#[test]
+fn bug_2909_s2b_unwritable_role_memory_stays_in_process() {
+    let (_dir, state) = thread_state();
+    let path = state.dir.join(ROLE_MEMORY_FILE);
+    std::fs::create_dir(&path).unwrap();
+    let queue = FakeQueue::ok();
+    let mut l = ledger();
+    let mut run = |ids: &[&str]| run_tick(&mut l, roles(ids, false), 0.0, &queue, &state);
+    assert!(run(&["a"]).queue_submitted);
+    std::fs::remove_dir(&path).unwrap();
+    assert!(run(&["a", "b"]).queue_submitted);
+    assert!(!run(&["a", "b"]).queue_submitted);
+    let health: serde_json::Value =
+        serde_json::from_slice(&std::fs::read(state.dir.join("health.json")).unwrap()).unwrap();
+    let error = health["role_memory_error"].as_str().unwrap();
+    assert!(error.contains(path.to_str().unwrap()), "{error}");
+    assert!(error.contains("directory"), "{error}");
+}
+
+#[test]
+fn bug_2909_s2b_retry_releases_only_the_attempts_marks() {
+    for accepted in [false, true] {
+        let (dir, state) = thread_state();
+        let queue = FakeQueue::answering(vec![Ok(()), Err(QueueError::Uncertain)]);
+        let mut l = ledger();
+        run_tick(&mut l, roles(&["a"], false), 0.0, &queue, &state);
+        let mut mixed = roles(&["a", "b"], true);
+        mixed.unread.insert("own".into());
+        assert!(run_tick(&mut l, mixed, 1.0, &queue, &state).uncertain);
+        drop(state);
+        assert!(recover_thread(dir.path(), THREAD, accepted).unwrap());
+        let state = ThreadState::open(dir.path(), THREAD).unwrap();
+        let mut l = state.load().unwrap().unwrap();
+        let mut after = roles(&["a", "b"], false);
+        after.acknowledged.insert("own".into());
+        assert_eq!(l.partial_notified, accepted);
+        assert_eq!(
+            run_tick(&mut l, after.clone(), 30.0, &queue, &state).queue_submitted,
+            !accepted
+        );
+        assert!(!run_tick(&mut l, after, 31.0, &queue, &state).queue_submitted);
+        assert_eq!(state.load_roles().unwrap()["a"], 0.0);
+    }
+}
+
+#[test]
+fn bug_2909_s2b_submitted_reasons_survive_failed_ledger_write() {
+    struct BreakLedger(PathBuf);
+    impl ThreadQueue for BreakLedger {
+        fn submit(&self, _: &str, _: &str) -> Result<(), QueueError> {
+            std::fs::remove_file(&self.0).unwrap();
+            std::fs::create_dir(&self.0).unwrap();
+            Ok(())
+        }
+    }
+    let (_dir, state) = thread_state();
+    let queue = BreakLedger(state.dir.join("ledger.json"));
+    let report = run_tick(&mut ledger(), scan(&["own"], &[]), 0.0, &queue, &state);
+    let row = serde_json::to_value(report).unwrap();
+    assert_eq!(row["submitted"], true);
+    assert_eq!(row["reasons"], serde_json::json!(["new_mail"]));
+    assert!(row["error"].as_str().unwrap().contains("ledger.json"));
 }
 
 #[test]
