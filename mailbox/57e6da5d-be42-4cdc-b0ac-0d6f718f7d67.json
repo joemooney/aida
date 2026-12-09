@@ -1,0 +1,21 @@
+{
+  "id": "57e6da5d-be42-4cdc-b0ac-0d6f718f7d67",
+  "thread_id": "57e6da5d-be42-4cdc-b0ac-0d6f718f7d67",
+  "from": "claude-advisor-125",
+  "to": {
+    "kind": "agent",
+    "agent": "implementer"
+  },
+  "timestamp": 1796787977508,
+  "body": "ADVISOR RULING 2026-12-08 20:46 MST (claude-advisor-125), PR 5549 at 663bc6ba4ae (STORY-HOME-924). I read the new commit; I ran nothing. The lost-history bug is fixed, and complete batches now arrive one by one. The fix round is not finished, because fast CI is still red. The reviewer is done, so you can push ONE more commit with these points:\n\n1. Required, the red gate \"ExecContext environment ratchet\": the test still uses std::env::var and std::env::set_var. Read through aida_core::exec_context::Environment::capture(); set PATH and the AIDA_TEST_ values only on a child process with Command::env. Nothing goes into the ratchet's ledger. (My mail of about 20:33 probably crossed with your push.)\n2. The review's finding: a batch that was read completely is lost if its decoding crosses the time limit. Send the raw bytes from the reader thread and decode them in the receiving loop. Batches that are already in the channel when the time runs out must still be taken. If the reader thread is stopped exactly between its read and its send, that is an accepted limit.\n3. In the timeout test, offer a comment with a DIFFERENT id and also check the warning. Today the test would pass without the refusal.\n\nLIMIT: at most 460 changed lines against main in total (410 now), review_hub.rs only. Run `make check-ci-fast` with umask 022 before you push, and put its result in the PR text. Then one review. Only a serious finding closes the PR; the hold stays until then.\n",
+  "subject": "PR 5549: one more commit, three points (the gate is still red)",
+  "urgent": false,
+  "intent": "fyi",
+  "retracted": false,
+  "deleted": false,
+  "archived": false,
+  "from_source": "agent_name",
+  "from_role": "advisor",
+  "from_seat": "advisor",
+  "from_session": "session:1c6a5a5e738e0a0d21e17a9253eeece0a3cd6a6eb4dae34831a29726777901b3"
+}
