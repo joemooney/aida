@@ -1,0 +1,36 @@
+id: 01a25b58-ce2b-71c3-b8ce-184364cf38ed
+spec_id: STORY-b6b1278890774ef993d2ebc327862470-1007
+title: 'Review PR-5601: [AI:claude] fix(gc): an unreadable build directory no longer counts as fully sized (Refs TASK-3793)'
+description: |
+  Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `(no-sess`) for branch `task-3793-s2-bytes`.
+
+  - PR: <https://github.com/joemooney/aida/pull/5601>
+  - Branch: `task-3793-s2-bytes` → `integration`
+
+  ## Slice of (Refs only — not completed by this PR)
+
+  Commit subjects carry `(Refs SPEC-ID)`: this PR is one slice of a spec that a later PR completes. Review this slice against that spec's acceptance criteria.
+
+  - TASK-3793
+
+  ## Acceptance
+
+  - Generate a structured review prompt with `aida review prompt --pr 5601` and verify each spec's acceptance criteria.
+  - Approve and merge, or request changes by spec id.
+  - Mark this story `completed` once the PR is merged.
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-09T15:07:56.331919381Z
+modified_at: 2026-12-09T15:07:56.331919381Z
+req_type: Story
+filed_at:
+  code_sha: c6e2d7a8b8f64e93c1c224855b3755b331c1f309
+  branch: task-3793-s2-bytes
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: 7d449f437e0
+  vendor: claude
+  session: 01a25b4e-272d-7ed3-9b26-45a97539817e
+  harness_version: 2.1.340 (Claude Code)
