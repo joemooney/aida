@@ -17,10 +17,12 @@ use crate::launch::review_propose_fixes;
 use crate::launch::review_runner::{RunnerCall, STDERR_CAP, STDOUT_CAP};
 use crate::launch::review_tuning::{resolve_for_run, trusted_review_base, TrustedBase};
 use crate::review_hub::{
-    build_home_base_snapshot, build_publish_payload, load_scope_payload, normalize_sync_ref,
-    run_pr_review_in_worktree, sanitize_scope_segment, sync_review_ref, DEFAULT_REVIEW_SYNC_REF,
+    build_home_base_snapshot, build_publish_payload, build_unpublished_line_comments_batch,
+    load_scope_line_comments, load_scope_payload, normalize_sync_ref, run_pr_review_in_worktree,
+    sanitize_scope_segment, sync_review_ref_with_hooks, SyncPushHooks, DEFAULT_REVIEW_SYNC_REF,
     DEFAULT_REVIEW_SYNC_REMOTE,
 };
+use crate::review_line_comments as rlc;
 use crate::review_prepare::{
     code_span, collect_working_tree_waivers_markdown, cut_balanced, discover_sarif_files,
     ensure_agent_installed, fenced, fenced_suggestion, git_command, git_user_identity,
@@ -444,6 +446,7 @@ pub(crate) struct WorkbenchState {
     dev_html: Option<PathBuf>,
     findings: Vec<UiFinding>,
     feedback_events: Vec<FeedbackEvent>,
+    report_generation: u64,
     active_work_items: Vec<crate::review_work_items::WorkItem>,
     dismiss_gate: String,
     token: String,
@@ -1253,6 +1256,7 @@ impl WorkbenchState {
             dev_html: args.dev_html.clone(),
             findings,
             feedback_events,
+            report_generation: 1,
             active_work_items: Vec::new(),
             dismiss_gate: "medium".to_string(),
             token: generate_session_token()?,
@@ -1325,6 +1329,7 @@ impl WorkbenchState {
         self.line_comments_sarif_path =
             compute_line_comments_sarif_path(&self.project_root, &path, disk_cwd);
         self.active_sarif_path = path;
+        self.report_generation = self.report_generation.wrapping_add(1);
     }
 
     fn select_sarif(&mut self, index: usize) -> Result<()> {
@@ -1723,10 +1728,14 @@ impl WorkbenchState {
     ///   are marked `outdated: true` rather than dropped silently.
     // trace:STORY-b6b1278890774ef993d2ebc327862470-924 | ai:antigravity
     fn project_line_comments(&self) -> LineCommentsResponse {
-        let loaded = crate::review_line_comments::load_line_comments(
-            &self.project_root,
-            &self.line_comments_sarif_path,
-        );
+        let local = rlc::load_line_comments(&self.project_root, &self.line_comments_sarif_path);
+        let loaded = match self.active_scope.as_deref() {
+            Some(sc) => {
+                let synced = load_scope_line_comments(&self.project_root, &self.sync_ref, sc);
+                rlc::merge_line_comments(&synced, local)
+            }
+            None => local,
+        };
         if loaded.comments.is_empty() {
             return LineCommentsResponse {
                 comments: Vec::new(),
@@ -2382,6 +2391,68 @@ impl WorkbenchState {
         Ok(())
     }
 
+    // trace:STORY-b6b1278890774ef993d2ebc327862470-924 | ai:antigravity
+    fn snapshot_safe_local_line_comments(&self) -> (Vec<rlc::LineComment>, Option<String>) {
+        use rustix::fs::{statat, AtFlags, FileType};
+        let fail = |m: &str| (Vec::new(), Some(format!("line comments not synced: {m}")));
+        let root = &self.project_root;
+        let dir =
+            crate::review_prepare::open_confined_output_dir(root, &self.line_comments_sarif_path)
+                .ok()
+                .filter(|d| d.verify_confined().is_ok());
+        let Some(dir) = dir else {
+            let noent = |p: PathBuf| {
+                std::fs::symlink_metadata(p)
+                    .err()
+                    .is_some_and(|e| e.kind() == std::io::ErrorKind::NotFound)
+            };
+            let ad = root.join(".aida");
+            let virt = self.active_scope.is_some()
+                && (noent(ad.clone())
+                    || (std::fs::symlink_metadata(&ad).is_ok_and(|m| m.file_type().is_dir())
+                        && noent(ad.join("reviews"))));
+            return if virt {
+                (Vec::new(), None)
+            } else {
+                fail("report path cannot be confined to the project")
+            };
+        };
+        if self.active_scope.is_none() {
+            let leaf_ok = self.line_comments_sarif_path.file_name().is_some_and(|n| {
+                statat(&dir, n, AtFlags::SYMLINK_NOFOLLOW)
+                    .is_ok_and(|st| FileType::from_raw_mode(st.st_mode) == FileType::RegularFile)
+            });
+            if !leaf_ok || dir.verify_confined().is_err() {
+                return fail("report path cannot be confined to the project");
+            }
+        }
+        let local = rlc::load_line_comments(root, &self.line_comments_sarif_path);
+        if dir.verify_confined().is_err() {
+            return fail("report path cannot be confined to the project");
+        }
+        if local.incomplete {
+            let w = local.warning.as_deref();
+            return fail(w.unwrap_or("local sidecar incomplete"));
+        }
+        if local.comments.is_empty() {
+            return (Vec::new(), None);
+        }
+        let Ok(comp) = self.line_comment_comparison_info() else {
+            return fail("comparison exclusion policy unavailable");
+        };
+        let Ok(ex) = compile_exclusions(&comp.exclude_patterns) else {
+            return fail("failed to compile review exclusions");
+        };
+        let keep = |c: &rlc::LineComment| {
+            let excl = aida_core::review_engine::classify_raw_path_exclusion;
+            is_safe_repo_rel_path(&c.path)
+                && !comp.hidden_move_paths.contains(&c.path)
+                && excl(c.path.as_bytes(), &ex).is_none()
+        };
+        (local.comments.into_iter().filter(keep).collect(), None)
+    }
+
+    // trace:STORY-b6b1278890774ef993d2ebc327862470-924 | ai:antigravity
     fn hub_sync(
         &mut self,
         direction: &str,
@@ -2391,8 +2462,9 @@ impl WorkbenchState {
         let pull = matches!(dir.as_str(), "pull" | "both" | "");
         let push = matches!(dir.as_str(), "push" | "both" | "");
         let mut extra = BTreeMap::new();
+        let (mut scope, mut prep) = (String::new(), (Vec::new(), None));
         if push && self.has_active_review {
-            let scope = scope_override
+            scope = scope_override
                 .filter(|s| !s.trim().is_empty())
                 .map(str::to_string)
                 .or_else(|| self.active_scope.clone())
@@ -2407,8 +2479,26 @@ impl WorkbenchState {
                 fb_opt,
                 &self.default_author,
             );
+            prep = self.snapshot_safe_local_line_comments();
         }
-        let report = sync_review_ref(
+        let mut build_dyn = |merged: &BTreeMap<String, String>| {
+            if !push || !self.has_active_review {
+                return (BTreeMap::new(), None);
+            }
+            if let Some(ref w) = prep.1 {
+                return (BTreeMap::new(), Some(w.clone()));
+            }
+            if prep.0.is_empty() {
+                return (BTreeMap::new(), None);
+            }
+            let (r, a) = (&self.project_root, &self.default_author);
+            build_unpublished_line_comments_batch(r, &scope, a, &prep.0, merged, |_| true)
+        };
+        let hooks = SyncPushHooks {
+            build_dyn: Some(&mut build_dyn),
+            ..Default::default()
+        };
+        let report = sync_review_ref_with_hooks(
             &self.project_root,
             &self.remote,
             &self.sync_ref,
@@ -2416,6 +2506,7 @@ impl WorkbenchState {
             push,
             &extra,
             "aida review ui: sync team review metadata",
+            hooks,
         )?;
         // If we pulled while viewing a synced scope, reload its merged team feedback immediately!
         if pull {
@@ -4515,15 +4606,17 @@ fn serve_workbench_concurrent(
                             );
                             return;
                         }
+                        if req.method == "GET" && req.path == "/api/line-comments" {
+                            drop(guard);
+                            handle_line_comments_unlocked(&mut stream, bound_port, &req, shared);
+                            return;
+                        }
                         // Explorer diffs and dedicated line-comment I/O run on a cloned
                         // state after dropping the mutex so no other request stalls.
                         // trace:STORY-3559 STORY-b6b1278890774ef993d2ebc327862470-924 | ai:antigravity
                         if matches!(
                             req.path.as_str(),
-                            "/api/pr-diff"
-                                | "/api/pr-file-diff"
-                                | "/api/line-comments"
-                                | "/api/line-comment"
+                            "/api/pr-diff" | "/api/pr-file-diff" | "/api/line-comment"
                         ) {
                             let mut copy = WorkbenchState::clone(&guard);
                             drop(guard);
@@ -4894,6 +4987,53 @@ fn try_handle_unlocked_hub_request(
         _ => return false,
     }
     true
+}
+
+// Read synced + local line comments outside the HTTP mutex; reject if the active report changed.
+// trace:STORY-b6b1278890774ef993d2ebc327862470-924 | ai:antigravity
+fn handle_line_comments_unlocked(
+    stream: &mut TcpStream,
+    port: u16,
+    req: &ParsedHttpRequest,
+    shared: &std::sync::Mutex<&mut WorkbenchState>,
+) {
+    let err = |s: &mut TcpStream, st, msg| send_error_json(s, st, msg);
+    if !host_is_valid(&req.headers, port) {
+        return err(stream, "403 Forbidden", "Host header must match loopback");
+    }
+    let snap = {
+        let Ok(g) = shared.lock() else {
+            return err(stream, "500 Internal Server Error", "state lock poisoned");
+        };
+        let q = req
+            .query
+            .as_deref()
+            .and_then(|q| extract_query_param(q, "report"));
+        if !request_is_authenticated(req, &g.token) {
+            Err(("401 Unauthorized", "missing or invalid token"))
+        } else if q.is_some_and(|r| aida_core::git_ops::percent_decode(r) != g.sarif_path_display) {
+            Err(("409 Conflict", "this report is no longer loaded"))
+        } else {
+            Ok((WorkbenchState::clone(&g), g.report_generation))
+        }
+    };
+    let (copy, g0) = match snap {
+        Ok(v) => v,
+        Err((st, msg)) => return err(stream, st, msg),
+    };
+    let resp = copy.project_line_comments();
+    let stale = match shared.lock() {
+        Ok(g) => g.report_generation != g0,
+        Err(_) => return err(stream, "500 Internal Server Error", "state lock poisoned"),
+    };
+    if stale {
+        let msg = "the active report changed while loading line comments";
+        return err(stream, "409 Conflict", msg);
+    }
+    match serde_json::to_value(&resp) {
+        Ok(val) => send_json(stream, "200 OK", &val),
+        Err(e) => err(stream, "500 Internal Server Error", &e.to_string()),
+    }
 }
 
 // Build PR comment preview outside the HTTP mutex; reject if the active report changed.
@@ -8168,7 +8308,13 @@ pub fn discount(price: u64, off: u64) -> u64 {
             "FB-SHARED",
         );
 
-        let _guard = crate::test_env::AmbientGuard::hermetic_and(&repo, None, &[]);
+        let runner = tmp.path().join("runner");
+        crate::test_exec::write_executable(
+            &runner,
+            "#!/bin/sh\ncat >/dev/null\nprintf '%s\\n' '{\"findings\":[],\"files\":[{\"path\":\"src/a.rs\",\"status\":\"reviewed\"},{\"path\":\"src/b.rs\",\"status\":\"reviewed\"}]}'\n",
+        );
+        let extra_env = [("AIDA_REVIEW_RUNNER_CMD", runner.to_str())];
+        let _guard = crate::test_env::AmbientGuard::hermetic_and(&repo, None, &extra_env);
         // 1. Two `run.sarif` reports (root vs sub/) with different exclusions; `../run.sarif`; `.git` refused.
         let st_sub = load(Some("run.sarif".into()), &repo.join("sub"));
         let st_root = load(Some("run.sarif".into()), &repo);
@@ -8314,6 +8460,169 @@ pub fn discount(price: u64, off: u64) -> u64 {
         let (re_st, _, re_b) = http_roundtrip(addr, &mk("POST", "/api/pr-comment-preview", "{}"));
         assert!(re_st == 200 && re_b.contains("SYNC-NOTE") && !re_b.contains("hostile"));
         srv_th.join().unwrap();
+
+        // 4c. PR 2b-2: synced line comments, unlocked read + stale 409, pull+review-pr, sync+switch, unconfined.
+        let bare = tmp.path().join("bare.git");
+        let gb = |d: &Path, a: &[&str]| {
+            let o = Command::new("git").current_dir(d).args(a).output().unwrap();
+            assert!(o.status.success(), "{a:?}");
+            String::from_utf8_lossy(&o.stdout).trim().to_string()
+        };
+        let bs = bare.to_str().unwrap();
+        gb(tmp.path(), &["init", "--bare", "-q", bs]);
+        g(&["remote", "add", "origin", bs]);
+        g(&["config", "user.name", "T"]);
+        g(&["config", "user.email", "t@e.com"]);
+        let run_srv = |mut st: WorkbenchState, n: usize| {
+            let (t, l) = (st.token.clone(), TcpListener::bind("127.0.0.1:0").unwrap());
+            let a = l.local_addr().unwrap();
+            let p = a.port();
+            let h = std::thread::spawn(move || serve_workbench_concurrent(&l, p, &mut st, Some(n)));
+            let f = move |m: &str, u: &str, b: &str| {
+                format!("{m} {u} HTTP/1.1\r\nHost: 127.0.0.1:{p}\r\nX-Aida-Token: {t}\r\nContent-Length: {}\r\n\r\n{b}", b.len())
+            };
+            (a, f, h)
+        };
+        // Same-name reports + different exclusions through real endpoints (push + open-scope + line-comments).
+        let (a1, f1, h1) = run_srv(load(Some("run.sarif".into()), &repo.join("sub")), 6);
+        let p_sub = r#"{"direction":"push","scope":"pr-sub"}"#;
+        let (c1, _, b1) = http_roundtrip(a1, &f1("POST", "/api/hub/sync", p_sub));
+        assert!(
+            c1 == 200 && b1.contains(r#""pushed":true"#) && !b1.contains("line_comments_warning"),
+            "{b1}"
+        );
+        let op_sub = r#"{"scope":"pr-sub"}"#;
+        let (c2, _, _) = http_roundtrip(a1, &f1("POST", "/api/hub/open-scope", op_sub));
+        let (c3, _, b3) = http_roundtrip(a1, &f1("GET", "/api/line-comments", ""));
+        assert!(
+            c2 == 200
+                && c3 == 200
+                && b3.contains("SUB-A")
+                && !b3.contains("SUB-HID")
+                && !b3.contains("ROOT-"),
+            "{b3}"
+        );
+        // Slow batch read on unlocked GET /api/line-comments never delays GET /api/state; switch => 409.
+        let ((et, er), (rt, rr)) = (std::sync::mpsc::channel(), std::sync::mpsc::channel());
+        *crate::review_hub::TEST_SYNCED_LC_READ_HOLD.lock().unwrap() = Some((repo.clone(), et, rr));
+        let lc_q = f1("GET", "/api/line-comments", "");
+        let lc_t = std::thread::spawn(move || http_roundtrip(a1, &lc_q));
+        er.recv_timeout(Duration::from_secs(5)).unwrap();
+        assert_eq!(http_roundtrip(a1, &f1("GET", "/api/state", "")).0, 200);
+        let sw1 = f1("POST", "/api/hub/open-scope", r#"{"scope":"pr-1"}"#);
+        assert_eq!(http_roundtrip(a1, &sw1).0, 200);
+        rt.send(()).unwrap();
+        let (cl, _, bl) = lc_t.join().unwrap();
+        assert!(cl == 409 && !bl.contains("SUB-A"), "{cl} {bl}");
+        h1.join().unwrap();
+        let rb = crate::review_hub::list_ref_blobs(&bare, DEFAULT_REVIEW_SYNC_REF).unwrap();
+        let rcs =
+            crate::review_hub::read_scope_line_comments_from_blobs(&bare, "pr-sub", &rb).comments;
+        assert!(
+            rcs.iter().any(|c| c.body == "SUB-A")
+                && !rcs
+                    .iter()
+                    .any(|c| c.body == "SUB-HID" || c.body.starts_with("ROOT-"))
+        );
+        // Pull + local-only review-pr at the same time: new local run stays on local ref alongside pulled team run.
+        let mut tm = BTreeMap::new();
+        tm.insert(
+            "reviews/pr-team/runs/01.sarif".into(),
+            mk_s(&base_r, &head_r).into_bytes(),
+        );
+        crate::review_hub::commit_files_to_local_ref(&bare, DEFAULT_REVIEW_SYNC_REF, &tm, "team")
+            .unwrap();
+        let (a2, f2, h2) = run_srv(load(Some("run.sarif".into()), &repo), 2);
+        let q_pull = f2("POST", "/api/hub/sync", r#"{"direction":"pull"}"#);
+        let q_rev = f2(
+            "POST",
+            "/api/hub/review-pr",
+            r#"{"scope":"pr-local","base_branch":"main","head_branch":"feat/root","propose_fixes":false,"push":false}"#,
+        );
+        let t_pull = std::thread::spawn(move || http_roundtrip(a2, &q_pull));
+        let t_rev = std::thread::spawn(move || http_roundtrip(a2, &q_rev));
+        assert!(t_pull.join().unwrap().0 == 200 && t_rev.join().unwrap().0 == 200);
+        h2.join().unwrap();
+        let lb = crate::review_hub::list_ref_blobs(&repo, DEFAULT_REVIEW_SYNC_REF).unwrap();
+        assert!(
+            lb.keys().any(|k| k.starts_with("reviews/pr-local/runs/"))
+                && lb.keys().any(|k| k.starts_with("reviews/pr-team/runs/"))
+        );
+        // Sync naming A while B is opened: either A publishes or 409 with nothing written on either ref or next sync.
+        let (a3, f3, h3) = run_srv(load(Some("run.sarif".into()), &repo), 4);
+        let qa = f3(
+            "POST",
+            "/api/hub/sync?report=run.sarif",
+            r#"{"direction":"both","scope":"pr-race-a"}"#,
+        );
+        let qb = f3("POST", "/api/hub/open-scope", r#"{"scope":"pr-1"}"#);
+        let ta = std::thread::spawn(move || http_roundtrip(a3, &qa));
+        let tb = std::thread::spawn(move || http_roundtrip(a3, &qb));
+        let (ca, _, ba) = ta.join().unwrap();
+        assert_eq!(tb.join().unwrap().0, 200);
+        let rb3 = crate::review_hub::list_ref_blobs(&bare, DEFAULT_REVIEW_SYNC_REF).unwrap();
+        let lb3 = crate::review_hub::list_ref_blobs(&repo, DEFAULT_REVIEW_SYNC_REF).unwrap();
+        if ca == 200 {
+            let cs =
+                crate::review_hub::read_scope_line_comments_from_blobs(&bare, "pr-race-a", &rb3)
+                    .comments;
+            assert!(
+                cs.iter().any(|c| c.body.contains("hostile"))
+                    && !cs
+                        .iter()
+                        .any(|c| c.body.contains("SECRET-LEAK") || c.body.starts_with("SUB-"))
+            );
+        } else {
+            assert!(
+                ca == 409
+                    && !rb3.keys().any(|k| k.starts_with("reviews/pr-race-a/"))
+                    && !lb3.keys().any(|k| k.starts_with("reviews/pr-race-a/")),
+                "{ca} {ba}"
+            );
+        }
+        // Now B (pr-1) is open: refused sync naming A writes nothing to either ref and leaks nothing into next sync.
+        let (lo0, ro0) = (
+            gb(&repo, &["rev-parse", DEFAULT_REVIEW_SYNC_REF]),
+            gb(&bare, &["rev-parse", DEFAULT_REVIEW_SYNC_REF]),
+        );
+        let qr = f3(
+            "POST",
+            "/api/hub/sync?report=run.sarif",
+            r#"{"direction":"both","scope":"pr-refused-a"}"#,
+        );
+        assert_eq!(http_roundtrip(a3, &qr).0, 409);
+        assert_eq!(
+            (
+                gb(&repo, &["rev-parse", DEFAULT_REVIEW_SYNC_REF]),
+                gb(&bare, &["rev-parse", DEFAULT_REVIEW_SYNC_REF])
+            ),
+            (lo0, ro0)
+        );
+        assert_eq!(
+            http_roundtrip(a3, &f3("POST", "/api/hub/sync", r#"{"direction":"both"}"#)).0,
+            200
+        );
+        h3.join().unwrap();
+        for d in [&repo, &bare] {
+            let m = crate::review_hub::list_ref_blobs(d, DEFAULT_REVIEW_SYNC_REF).unwrap();
+            assert!(!m.keys().any(|k| k.starts_with("reviews/pr-refused-a/")));
+        }
+        // Unconfined paths (outside repo, linked folder, symlinked report) open as on main, do not sync comments, and warn user.
+        let mut unc = vec!["../outside/run.sarif"];
+        #[cfg(unix)]
+        unc.extend(["dirlink/run.sarif", "escape.sarif", "alias.sarif"]);
+        for (i, p) in unc.into_iter().enumerate() {
+            let st_u = load(Some(p.into()), &repo);
+            assert!(st_u.has_active_review);
+            let (sc, (au, fu, hu)) = (format!("pr-out-{i}"), run_srv(st_u, 1));
+            let body = format!(r#"{{"direction":"push","scope":"{sc}"}}"#);
+            let (cu, _, bu) = http_roundtrip(au, &fu("POST", "/api/hub/sync", &body));
+            assert!(cu == 200 && bu.contains("line comments not synced"), "{bu}");
+            hu.join().unwrap();
+            let bm = crate::review_hub::list_ref_blobs(&bare, DEFAULT_REVIEW_SYNC_REF).unwrap();
+            let pfx = format!("reviews/{sc}/line-comments/");
+            assert!(!bm.keys().any(|k| k.starts_with(&pfx)));
+        }
 
         // 5. Unresolvable parent falls back to active_sarif_path; zero-SARIF Home Base reads & saves.
         let miss = PathBuf::from("no-such-dir/run.sarif");

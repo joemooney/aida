@@ -204,7 +204,6 @@ pub(crate) struct SyncReport {
     pub line_comments_warning: Option<String>,
 }
 
-#[allow(dead_code)] // used by STORY-HOME-924 PR 2b-2
 pub(crate) const SYNC_PUSH_ABORTED_MSG: &str =
     "active report changed during sync; nothing was published";
 
@@ -1155,8 +1154,40 @@ pub(crate) fn load_scope_payload(
     Ok((latest_path, sarif_text, fb_combined))
 }
 
-#[allow(dead_code)] // used by STORY-HOME-924 PR 2b-2
+// trace:STORY-b6b1278890774ef993d2ebc327862470-924 | ai:antigravity
+pub(crate) fn load_scope_line_comments(
+    root: &Path,
+    ref_name: &str,
+    scope: &str,
+) -> LineCommentsLoadResult {
+    let err = |m: &str, omitted| LineCommentsLoadResult {
+        comments: Vec::new(),
+        omitted,
+        warning: Some(format!("synced line comments unavailable: {m}")),
+        incomplete: true,
+    };
+    let Ok(norm) = normalize_sync_ref(ref_name) else {
+        return err("invalid sync ref", 0);
+    };
+    let Some(oid) = git_resolve_ref_oid(root, &norm) else {
+        return LineCommentsLoadResult::default();
+    };
+    match list_ref_blobs(root, &oid) {
+        Ok(blobs) => read_scope_line_comments_from_blobs(root, scope, &blobs),
+        Err(_) => err("failed to read review ref", 1),
+    }
+}
+
 pub(crate) const MAX_SYNCED_LINE_COMMENT_BATCHES: usize = 256;
+#[cfg(test)]
+type ReadHold = (
+    PathBuf,
+    std::sync::mpsc::Sender<()>,
+    std::sync::mpsc::Receiver<()>,
+);
+#[cfg(test)]
+pub(crate) static TEST_SYNCED_LC_READ_HOLD: std::sync::Mutex<Option<ReadHold>> =
+    std::sync::Mutex::new(None);
 #[cfg(test)]
 thread_local! {
     static SYNCED_LC_GIT_CALLS: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
@@ -1164,7 +1195,6 @@ thread_local! {
 }
 
 // trace:STORY-b6b1278890774ef993d2ebc327862470-924 | ai:antigravity
-#[allow(dead_code)] // used by STORY-HOME-924 PR 2b-2
 pub(crate) fn read_scope_line_comments_from_blobs(
     root: &Path,
     scope: &str,
@@ -1192,6 +1222,17 @@ fn read_scope_line_comments_with_stats(
         .collect();
     if oids.is_empty() {
         return (Default::default(), 0, 0);
+    }
+    #[cfg(test)]
+    if let Some((_, tx, rx)) = TEST_SYNCED_LC_READ_HOLD
+        .lock()
+        .ok()
+        .and_then(|mut g| g.take_if(|(p, _, _)| p == root))
+    {
+        let _ = (
+            tx.send(()),
+            rx.recv_timeout(std::time::Duration::from_secs(5)),
+        );
     }
     let (batch_count, cap) = (oids.len(), MAX_SYNCED_LINE_COMMENT_BATCHES);
     let (mut cut, mut om) = (batch_count > cap, batch_count.saturating_sub(cap));
@@ -1351,7 +1392,6 @@ fn read_scope_line_comments_with_stats(
 }
 
 // trace:STORY-b6b1278890774ef993d2ebc327862470-924 | ai:antigravity
-#[allow(dead_code)] // used by STORY-HOME-924 PR 2b-2
 pub(crate) fn build_unpublished_line_comments_batch(
     root: &Path,
     scope: &str,
