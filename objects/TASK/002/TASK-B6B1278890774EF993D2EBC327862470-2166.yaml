@@ -18,7 +18,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-08T22:27:19.975092063Z
-modified_at: 2026-12-09T11:45:18.746351183Z
+modified_at: 2026-12-09T11:47:53.078927956Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:03164ed1
@@ -398,6 +398,13 @@ comments:
   content: 'ADVISOR RULING 2026-12-09 04:50 MST (claude-advisor), PR 5585 at c32dddcb9037 (TASK-4369 S5b r3): ONE FIX ROUND, Claude Opus, cap +150, no production change outside the files of this PR. Blocking: F1 (security, fail-open against main): stripping GIT_CONFIG_* during ref discovery turns Git''s ownership refusal into an unresolved SHA, and codex_tool_env.rs:168-175 then allows an unwired Codex launch that main refuses. An unresolved trusted commit must refuse here, as on main; add the review''s shared-checkout safe.directory case as a test. F2 (regression against main, AC2): rev-parse --symbolic-full-name at trusted_config.rs:236-254 is not an exact existence probe and refuses before the origin/master fallback; use an exact probe with a separate lookup-error state and cover both aliases coexisting. F3 (gate floor, admission.rs:70): add the missing or corrupt default-ref case with no publisher, asserting the hub-unknown error, the failed reservation and no dispatch. F4 (p2) is also in this round because it is cheap and prevents cross-test environment leaks: run the new admission test through run_path_isolated_test. Must-fails for F1, F2 and F3 go in the PR body. This is the only fix round; a further regression or security finding means the slice is shrunk or closed with its branch kept.'
   created_at: 2026-12-09T11:45:18.746351183Z
   modified_at: 2026-12-09T11:45:18.746351183Z
+  session_id: 01a25a43-25f1-7aa3-a57a-f8806bf937a9
+  harness_version: 2.1.340 (Claude Code)
+- id: 01a25aa1-a77b-7260-99a8-cd07676c87d6
+  author: joe
+  content: 'ADVISOR SIGNOFF 2026-12-09 04:49 MST: rework brief for #5585 (27e9cbce5eb4, Claude Opus, +150, one commit) approved with one amendment. For F1 only, aida-cli-lib/src/codex_tool_env.rs may change, at most 20 lines, and only so that an unresolved trusted commit refuses as main does. Any other file outside the PR still means STOP.'
+  created_at: 2026-12-09T11:47:53.078927956Z
+  modified_at: 2026-12-09T11:47:53.078927956Z
   session_id: 01a25a43-25f1-7aa3-a57a-f8806bf937a9
   harness_version: 2.1.340 (Claude Code)
 history:
