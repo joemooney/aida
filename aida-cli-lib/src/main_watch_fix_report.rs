@@ -25,22 +25,32 @@ fn call_shortfall(remaining: u64, limit: u64, reads: usize) -> Option<u128> {
     (remaining > limit || u128::from(remaining) < needed).then_some(needed)
 }
 
-fn check_budget(ports: &impl ReportPorts, reads: usize) -> Result<()> {
+// trace:TASK-4350 | ai:codex
+fn check_budget(ports: &impl ReportPorts, reads: usize) -> Result<Option<u64>> {
     if let Some((remaining, limit)) = ports.core_budget()? {
         if let Some(needed) = call_shortfall(remaining, limit, reads) {
             anyhow::bail!("GitHub core budget {remaining}/{limit} remaining; need {needed}");
         }
+        return Ok(Some(remaining - limit.div_ceil(5) - WATCH_RESERVE as u64));
     }
-    Ok(())
+    Ok(None)
 }
 
 type EpisodeId = (String, DateTime<Utc>);
+
+#[derive(Clone, Copy, Serialize, Deserialize)]
+enum EndCount {
+    #[serde(rename = "unknown")]
+    Unknown,
+    #[serde(untagged)]
+    Known(usize),
+}
 
 #[derive(Default, Serialize, Deserialize)]
 struct ReportState {
     episode: Option<EpisodeId>,
     wait: Option<(String, DateTime<Utc>)>,
-    ends_seen: Option<usize>,
+    ends_seen: Option<EndCount>,
     #[serde(default)]
     closing: VecDeque<ClosingEpisode>,
 }
@@ -49,7 +59,7 @@ struct ReportState {
 #[derive(Serialize, Deserialize)]
 struct ClosingEpisode {
     episode: EpisodeId,
-    ends_seen: Option<usize>,
+    ends_seen: Option<EndCount>,
     noticed: DateTime<Utc>,
 }
 
@@ -167,7 +177,7 @@ fn inspect(
     let mut repeat = None;
     for commit in commits.iter().rev() {
         let sha = &commit.sha;
-        check_budget(ports, 1)?;
+        let _requests = crate::forge::limit_report_requests(check_budget(ports, 1)?);
         let response = ports
             .checks(sha, required)
             .with_context(|| format!("reading CI on {sha}"))?;
@@ -300,7 +310,8 @@ pub(crate) fn step(root: &Path, local: &LandingPolicy, ports: &mut impl ReportPo
         Ok(())
     };
     let changed = state.episode != active;
-    if changed || (active.is_some() && state.ends_seen.is_none()) {
+    let mut counted = Ok(());
+    if changed || (active.is_some() && !matches!(state.ends_seen, Some(EndCount::Known(_)))) {
         if changed {
             if let Some(episode) = state.episode.take() {
                 state.closing.push_back(ClosingEpisode {
@@ -311,18 +322,25 @@ pub(crate) fn step(root: &Path, local: &LandingPolicy, ports: &mut impl ReportPo
             }
             state.wait = None;
         }
-        // Only a still-active legacy episode can establish its starting count.
-        state.ends_seen = if let Some((red, _)) = &active {
-            let ends = journal_file(&land, JOURNAL_FILE)?;
-            let fresh: State = read_state_file(&land, STATE_FILE)?;
-            ensure!(
-                fresh.episode == watch.episode && fresh.pending == watch.pending,
-                "watch changed while counting red ends"
-            );
-            Some(red_ends(ends.iter().chain(&watch.pending), red).count())
-        } else {
-            None
-        };
+        state.ends_seen = active.as_ref().map(|(red, _)| {
+            let count = (|| -> Result<usize> {
+                let ends = journal_file(&land, JOURNAL_FILE)?;
+                let fresh: State = read_state_file(&land, STATE_FILE)?;
+                ensure!(
+                    fresh.episode == watch.episode && fresh.pending == watch.pending,
+                    "watch changed while counting red ends"
+                );
+                Ok(red_ends(ends.iter().chain(&watch.pending), red).count())
+            })()
+            .with_context(|| format!("counting prior ends for {red} in {JOURNAL_FILE}"));
+            match count {
+                Ok(seen) => EndCount::Known(seen),
+                Err(error) => {
+                    counted = Err(error);
+                    EndCount::Unknown
+                }
+            }
+        });
         state.episode = active;
         if state.closing.len() > 20 {
             let oldest = (0..state.closing.len())
@@ -348,18 +366,20 @@ pub(crate) fn step(root: &Path, local: &LandingPolicy, ports: &mut impl ReportPo
                 return Ok(());
             }
             let ends = journal_file(&land, JOURNAL_FILE)?;
+            let missing = if matches!(closing.ends_seen, Some(EndCount::Unknown)) {
+                "opening end count is unknown because the watch journal could not be read"
+            } else {
+                "missing or ambiguous red_end"
+            };
             let skip = match closing.ends_seen {
-                Some(seen) => seen,
-                // An older state file has no count, but a single end is clear.
-                None => {
+                Some(EndCount::Known(seen)) => seen,
+                _ => {
                     let known = red_ends(ends.iter().chain(&watch.pending), red).count();
-                    ensure!(known == 1, "unknown opening end count");
+                    ensure!(known == 1, "{missing}");
                     0
                 }
             };
-            let end = red_ends(ends.iter(), red)
-                .nth(skip)
-                .context("missing red_end")?;
+            let end = red_ends(ends.iter(), red).nth(skip).context(missing)?;
             let ended = if let Some(sha) = &end.sha {
                 prove_green(ports, sha, &policy.ci_gated_checks)?;
                 end.at
@@ -372,7 +392,7 @@ pub(crate) fn step(root: &Path, local: &LandingPolicy, ports: &mut impl ReportPo
                     "last green commit does not prove recovery on the pinned branch"
                 );
                 prove_green(ports, green, &policy.ci_gated_checks)?;
-                now
+                closing.noticed
             };
             let due_id = format!("fix-item-due-{red}");
             cleared.reason = Some(
@@ -400,7 +420,34 @@ pub(crate) fn step(root: &Path, local: &LandingPolicy, ports: &mut impl ReportPo
         combine(result, write_state_file(&land, STATE, &state))
     });
 
-    combine(tracked, closed)
+    let outcome = match tracked {
+        Ok(true) => "reported",
+        Ok(false) => "not due yet",
+        Err(_) => "could not be checked",
+    };
+    combine(combine(tracked.map(drop), counted), closed).with_context(|| {
+        CurrentRed(watch.episode.as_ref().map_or_else(
+            || "no current red".into(),
+            |episode| format!("current red {} {outcome}", episode.red_sha),
+        ))
+    })
+}
+
+#[derive(Debug)]
+struct CurrentRed(String);
+
+impl std::fmt::Display for CurrentRed {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str(&self.0)
+    }
+}
+
+pub(crate) fn report_note(error: anyhow::Error) -> String {
+    if error.is::<CurrentRed>() {
+        format!("red-main watch: {error:#}")
+    } else {
+        format!("red-main watch: nothing reported: {error:#}")
+    }
 }
 
 #[allow(clippy::too_many_arguments)]
@@ -414,14 +461,14 @@ fn track<P: ReportPorts>(
     events: &[Event],
     now: DateTime<Utc>,
     verify: impl FnOnce(&mut P) -> Result<()>,
-) -> Result<()> {
+) -> Result<bool> {
     let Some(episode) = watch.episode.as_ref() else {
-        return Ok(());
+        return Ok(false);
     };
     let red = &episode.red_sha;
     let key = format!("fix-item-due-{red}");
     if events.iter().any(|e| e.id == key) {
-        return Ok(());
+        return Ok(true);
     }
     let commits = ports.history(tip)?;
     ensure!(
@@ -449,10 +496,10 @@ fn track<P: ReportPorts>(
         if state.wait.take().is_some() {
             write_state_file(land, STATE, state)?;
         }
-        return Ok(());
+        return Ok(false);
     }
     let Some(repeat) = repeat else {
-        return Ok(());
+        return Ok(false);
     };
     if state.wait.is_none() {
         state.wait = Some((tip.to_owned(), now));
@@ -466,7 +513,7 @@ fn track<P: ReportPorts>(
         .is_none_or(|r| r.kind != ResultKind::Red)
         || (readings[pin].kind == ResultKind::Pending && now - *since < Duration::minutes(60))
     {
-        return Ok(());
+        return Ok(false);
     }
 
     let fresh = inspect(ports, commits, &policy.ci_gated_checks, episode)?;
@@ -484,7 +531,8 @@ fn track<P: ReportPorts>(
         repeat.1.name,
     ));
     append_to(land, JOURNAL, &due)?;
-    sync_state_dir(land)
+    sync_state_dir(land)?;
+    Ok(true)
 }
 
 fn combine(first: Result<()>, second: Result<()>) -> Result<()> {
@@ -505,7 +553,7 @@ fn red_ends<'a>(
 }
 
 fn prove_green(ports: &mut impl ReportPorts, sha: &str, names: &[String]) -> Result<()> {
-    check_budget(ports, 1)?;
+    let _requests = crate::forge::limit_report_requests(check_budget(ports, 1)?);
     let ci = ports.checks(sha, names)?;
     let latest = latest_per_name(&ci.checks);
     let mut required = names
