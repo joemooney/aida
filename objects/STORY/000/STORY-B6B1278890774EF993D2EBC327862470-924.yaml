@@ -23,7 +23,7 @@ priority: High
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-07T06:04:57.479698256Z
-modified_at: 2026-12-09T03:46:21.754802074Z
+modified_at: 2026-12-09T04:00:48.563222681Z
 req_type: Story
 tags:
 - area:review-workbench
@@ -1336,6 +1336,13 @@ comments:
   modified_at: 2026-12-09T03:46:21.754802074Z
   session_id: 01a258d2-a141-7291-b274-84edc9104f17
   harness_version: 2.1.340 (Claude Code)
+- id: 01a258f6-07b3-73d1-ac0b-177371ed8277
+  author: aida-auto-bump
+  content: |-
+    [aida:refs-landing] c2574233a9f7
+    A reference merge (commit c2574233a9f7, `(Refs STORY-3620)`) landed while this spec was Approved, so it stays open: a reference completes only a spec the implementer marked Done. If the merged work finished it, mark it Done or Completed; otherwise the remaining slices keep it open.
+  created_at: 2026-12-09T04:00:48.563210334Z
+  modified_at: 2026-12-09T04:00:48.563210334Z
 history:
 - id: 01a25048-1017-7182-a4a6-48e7c6eb0216
   author: joe
