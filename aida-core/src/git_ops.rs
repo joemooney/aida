@@ -224,10 +224,28 @@ fn build_host_git_command(cwd: &Path, enable_store_hooks: bool) -> Command {
     // trace:STORY-b6b1278890774ef993d2ebc327862470-926 | ai:claude
     apply_pin_env(&mut cmd);
     if let Some(url) = pinned_push_url() {
-        cmd.env("GIT_CONFIG_COUNT", "2");
-        for (i, rule) in ["insteadOf", "pushInsteadOf"].iter().enumerate() {
-            cmd.env(format!("GIT_CONFIG_KEY_{i}"), format!("url.{url}.{rule}"))
-                .env(format!("GIT_CONFIG_VALUE_{i}"), &url);
+        // Inherited GIT_CONFIG_COUNT pairs stay, minus URL rewrites; the
+        // identity rewrite goes after them. trace:STORY-b6b1278890774ef993d2ebc327862470-926 | ai:claude
+        let env = crate::exec_context::Environment::capture();
+        let count = env
+            .var("GIT_CONFIG_COUNT")
+            .map_or(0, |n| n.parse().unwrap_or(0));
+        let mut pairs: Vec<(std::ffi::OsString, std::ffi::OsString)> = (0..count)
+            .filter_map(|i| {
+                let key = env.get(format!("GIT_CONFIG_KEY_{i}"))?;
+                let k = key.to_string_lossy().to_ascii_lowercase();
+                let rewrite = k.ends_with(".insteadof") || k.ends_with(".pushinsteadof");
+                let value = env.get(format!("GIT_CONFIG_VALUE_{i}"))?;
+                (!(k.starts_with("url.") && rewrite)).then(|| (key.into(), value.into()))
+            })
+            .collect();
+        for rule in ["insteadOf", "pushInsteadOf"] {
+            pairs.push((format!("url.{url}.{rule}").into(), url.clone().into()));
+        }
+        cmd.env("GIT_CONFIG_COUNT", pairs.len().to_string());
+        for (i, (key, value)) in pairs.into_iter().enumerate() {
+            cmd.env(format!("GIT_CONFIG_KEY_{i}"), key)
+                .env(format!("GIT_CONFIG_VALUE_{i}"), value);
         }
     }
     // Every commit an aida build makes in a store tree carries the store

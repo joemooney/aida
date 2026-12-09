@@ -2065,6 +2065,11 @@ fn inbox_store_reaches_only_the_enrolled_url_and_a_refused_push_keeps_the_journa
     let receipts = "refs/heads/aida-feedback-receipts-*";
     assert!(!git(&hub, &["for-each-ref", receipts]).is_empty());
     fs::remove_file(&hook).unwrap();
+    // A retry with another action refuses before publishing anything.
+    // trace:STORY-b6b1278890774ef993d2ebc327862470-926 | ai:claude
+    let dismiss = ["intent", "process", &checksum, "--action", "dismiss"];
+    bad(&home.run(&dismiss), "another action");
+    assert!(journal.exists() && !hub_store().contains(&written));
     // A pending change the capture cannot commit: nothing is pushed, the journal stays.
     fs::create_dir_all(store.join("scratch/objects")).unwrap();
     fs::write(store.join("scratch/objects/pending.yaml"), "<<<<<<< ours\n").unwrap();
@@ -2093,6 +2098,37 @@ fn inbox_store_reaches_only_the_enrolled_url_and_a_refused_push_keeps_the_journa
     assert_eq!(git(&store, &["rev-parse", "HEAD"]), written);
     assert_eq!(git(&hub, &["rev-parse", "aida-store"]), written);
     assert!(!journal.exists());
+    // The real allowlist hook bounds a new store ref by the destination's own
+    // tracking refs: an older author the inbox holds on another branch passes.
+    // trace:STORY-b6b1278890774ef993d2ebc327862470-926 | ai:claude
+    let range = format!("{tip}..{written}");
+    let made = git(&store, &["log", "--format=%ae%n%ce", &range]);
+    let mut allowed: Vec<&str> = made.lines().collect();
+    allowed.sort_unstable();
+    allowed.dedup();
+    assert!(!allowed.contains(&"fixture@invalid"), "{allowed:?}");
+    let config = home.root.join(".aida/config.toml");
+    let mut text = fs::read_to_string(&config).unwrap();
+    text.push_str(&format!("\n[identity]\nallowed_emails = {allowed:?}\n"));
+    fs::write(&config, text).unwrap();
+    let tree = "aida-store^{tree}";
+    let old = git(
+        &hub,
+        &["commit-tree", "-p", "aida-store", "-m", "older", tree],
+    );
+    git(&hub, &["update-ref", "refs/heads/backup", &old]);
+    git(&hub, &["update-ref", "-d", "refs/heads/aida-store"]);
+    home.git(&["fetch", "-q", "origin"]);
+    git(&store, &["merge", "-q", "--ff-only", &old]);
+    let bin = temp.path().join("bin");
+    fs::create_dir(&bin).unwrap();
+    std::os::unix::fs::symlink(env!("CARGO_BIN_EXE_aida"), bin.join("aida")).unwrap();
+    let later = sender.note("Later request");
+    good(&sender.publish());
+    let mut cmd = home.cmd(&["intent", "process", &later, "--action", "create"]);
+    cmd.env("PATH", format!("{}:/usr/bin:/bin", bin.display()));
+    good(&cmd.output().unwrap());
+    git(&hub, &["merge-base", "--is-ancestor", &old, "aida-store"]);
 }
 
 // trace:STORY-b6b1278890774ef993d2ebc327862470-926 | ai:claude
@@ -2100,10 +2136,18 @@ fn inbox_store_reaches_only_the_enrolled_url_and_a_refused_push_keeps_the_journa
 fn inbox_store_push_rebases_onto_a_moved_hub_and_rechecks_the_route_per_retry() {
     let temp = tempfile::tempdir().unwrap();
     let (hub, sender, home, store) = inbox_pair(&temp);
+    // An inherited non-routing setting reaches the publication: the checkout
+    // asks for signed pushes, the caller turns that off for this hub.
+    // trace:STORY-b6b1278890774ef993d2ebc327862470-926 | ai:claude
+    home.git(&["config", "push.gpgSign", "true"]);
     let create = |title: &str| {
         let checksum = sender.note(title);
         good(&sender.publish());
-        home.cmd(&["intent", "process", &checksum, "--action", "create"])
+        let mut cmd = home.cmd(&["intent", "process", &checksum, "--action", "create"]);
+        cmd.env("GIT_CONFIG_COUNT", "1")
+            .env("GIT_CONFIG_KEY_0", "push.gpgSign")
+            .env("GIT_CONFIG_VALUE_0", "false");
+        cmd
     };
     good(&create("First request").output().unwrap());
     let before = git(&store, &["rev-parse", "HEAD"]);

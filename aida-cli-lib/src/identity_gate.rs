@@ -425,8 +425,47 @@ pub(crate) fn commits_for_pushed_ref(
         // state); fall through to the exclusion form rather than failing on
         // a range git cannot walk.
     }
-    let not_remotes = format!("--remotes={remote}");
-    git_log_identities(repo, &[&pushed.local_sha, "--not", &not_remotes])
+    let not_remotes: Vec<String> = boundary_remotes(repo, remote)
+        .iter()
+        .map(|name| format!("--remotes={name}"))
+        .collect();
+    let mut args = vec![pushed.local_sha.as_str(), "--not"];
+    args.extend(not_remotes.iter().map(String::as_str));
+    git_log_identities(repo, &args)
+}
+
+/// The remotes whose tracking refs bound a push to `remote`: that remote, or
+/// for a URL each remote whose fetch and push URLs are all exactly that URL.
+// trace:STORY-b6b1278890774ef993d2ebc327862470-926 | ai:claude
+fn boundary_remotes(repo: &Path, remote: &str) -> Vec<String> {
+    let git = |args: &[&str]| {
+        let out = Command::new("git")
+            .arg("-C")
+            .arg(repo)
+            .args(args)
+            .output()
+            .ok()?;
+        out.status
+            .success()
+            .then(|| String::from_utf8_lossy(&out.stdout).into_owned())
+    };
+    let names = git(&["remote"]).unwrap_or_default();
+    if names.lines().any(|name| name == remote) {
+        return vec![remote.to_string()];
+    }
+    let exact = |args: &[&str]| {
+        git(args).is_some_and(|urls| !urls.is_empty() && urls.lines().all(|url| url == remote))
+    };
+    let same: Vec<String> = (names.lines())
+        .filter(|name| exact(&["remote", "get-url", "--all", "--", name]))
+        .filter(|name| exact(&["remote", "get-url", "--push", "--all", "--", name]))
+        .map(str::to_string)
+        .collect();
+    if same.is_empty() {
+        vec![remote.to_string()]
+    } else {
+        same
+    }
 }
 
 // ---------------------------------------------------------------------------

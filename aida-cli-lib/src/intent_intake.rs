@@ -1470,6 +1470,22 @@ fn process(
     };
     if let Some(bytes) = files.get(&receipt_path) {
         let receipt: Receipt = serde_json::from_slice(bytes)?;
+        // A mismatched retry refuses before any publication; only an explicit
+        // pending --reconcile skips it. trace:STORY-b6b1278890774ef993d2ebc327862470-926 | ai:claude
+        if !(reconcile && action == Action::Pending) {
+            if receipt.action != action {
+                bail!("Observation already processed with another action");
+            }
+            if let Some(target) = target {
+                let (_, store) = canonical_store()?;
+                let req = store
+                    .get_requirement_unambiguous(target)?
+                    .context("Destination not found")?;
+                if receipt.destination.as_deref() != Some(req.id.to_string().as_str()) {
+                    bail!("Observation already processed for another destination");
+                }
+            }
+        }
         // A receipt may have won a concurrent publication, or cleanup may
         // have crashed after our own push. Never hide a confirmed local write.
         // trace:TASK-3096 | ai:codex
@@ -1505,22 +1521,6 @@ fn process(
                 }
             }
             intake.private.remove(&journal_name)?;
-        }
-        if reconcile && action == Action::Pending {
-            print_receipt(&receipt, json)?;
-            return Ok(());
-        }
-        if receipt.action != action {
-            bail!("Observation already processed with another action");
-        }
-        if let Some(target) = target {
-            let (_, store) = canonical_store()?;
-            let req = store
-                .get_requirement_unambiguous(target)?
-                .context("Destination not found")?;
-            if receipt.destination.as_deref() != Some(req.id.to_string().as_str()) {
-                bail!("Observation already processed for another destination");
-            }
         }
         print_receipt(&receipt, json)?;
         return Ok(());
