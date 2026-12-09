@@ -842,6 +842,12 @@ pub(crate) mod test_proc {
     }
 }
 
+// trace:TASK-3793 | ai:claude
+#[cfg(target_os = "linux")]
+#[allow(dead_code)] // S1b wires it into the holder-skip path.
+#[path = "worktree_lifecycle_gc_layers.rs"]
+mod layers;
+
 /// One decoded `/proc/<pid>/mountinfo` line.
 struct MountEntry {
     /// `major:minor` of the mounted filesystem.
