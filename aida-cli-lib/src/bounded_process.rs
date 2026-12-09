@@ -470,6 +470,12 @@ pub(super) fn run_bounded(
             _ => break None,
         }
     };
+    // Report any signal left pending when the leader exited or the poll ended.
+    // trace:TASK-4042 | ai:codex
+    #[cfg(unix)]
+    if let Some(sig) = forwarding.as_mut().and_then(|f| f.take()) {
+        interrupted = Some(sig);
+    }
     let killed = status.is_none();
     if killed {
         // BUG-1288 fix-up: a `try_wait` error leaves the child un-reaped
@@ -622,6 +628,90 @@ mod task_3792_tests {
 
     const WATCHDOG: Duration = Duration::from_secs(10);
     const LIMIT: Duration = Duration::from_millis(100);
+
+    #[test]
+    fn task_4042_signal_during_cap_cleanup_is_reported() {
+        use crate::forwarded_signals::tests::{EXCLUSIVE, GATE};
+        use std::os::unix::process::ExitStatusExt;
+
+        // Keep the process-wide dispositions isolated from other forwarding tests.
+        if crate::test_env::run_path_isolated_test() {
+            return;
+        }
+        let _exclusive = GATE.write().unwrap_or_else(|e| e.into_inner());
+        EXCLUSIVE.set(true);
+        struct ResetExclusive;
+        impl Drop for ResetExclusive {
+            fn drop(&mut self) {
+                EXCLUSIVE.set(false);
+            }
+        }
+        let _reset_exclusive = ResetExclusive;
+
+        struct RestoreCase(i32, libc::sigaction);
+        impl Drop for RestoreCase {
+            fn drop(&mut self) {
+                test_hooks::BEFORE_KILL.set(None);
+                // SAFETY: restore the saved process disposition while holding the gate.
+                unsafe { libc::sigaction(self.0, &self.1, std::ptr::null_mut()) };
+            }
+        }
+        extern "C" fn noop(_: i32) {}
+        fn interrupt<const SIG: i32>(pid: u32) {
+            // SAFETY: the reader holds the leader lock, so the spawned child
+            // cannot be reaped before the kill and non-reaping wait below.
+            unsafe {
+                assert_eq!(libc::raise(SIG), 0);
+                assert_eq!(libc::kill(pid as libc::pid_t, libc::SIGKILL), 0);
+                let mut info = std::mem::zeroed();
+                while libc::waitid(
+                    libc::P_PID,
+                    pid as libc::id_t,
+                    &mut info,
+                    libc::WEXITED | libc::WNOWAIT,
+                ) != 0
+                {
+                    let err = std::io::Error::last_os_error();
+                    assert_eq!(err.raw_os_error(), Some(libc::EINTR), "{err}");
+                }
+            }
+        }
+
+        let mut failures = Vec::new();
+        for (sig, hook) in [
+            (libc::SIGINT, interrupt::<{ libc::SIGINT }> as fn(u32)),
+            (libc::SIGTERM, interrupt::<{ libc::SIGTERM }>),
+        ] {
+            // SAFETY: replace a valid signal's disposition under the exclusive gate.
+            let _restore = unsafe {
+                let mut old = std::mem::zeroed();
+                let mut action: libc::sigaction = std::mem::zeroed();
+                action.sa_sigaction = noop as *const () as libc::sighandler_t;
+                libc::sigemptyset(&mut action.sa_mask);
+                assert_eq!(libc::sigaction(sig, &action, &mut old), 0);
+                RestoreCase(sig, old)
+            };
+            for (stream, script) in [
+                ("stdout", "printf xx; exec sleep 30"),
+                ("stderr", "printf xx >&2; exec sleep 30"),
+            ] {
+                test_hooks::BEFORE_KILL.set(Some(hook));
+                let mut cmd = Command::new("sh");
+                cmd.args(["-c", script]);
+                let (out, interrupted) =
+                    command_output_with_timeout_forwarding(cmd, WATCHDOG, 1).unwrap();
+                let killed = matches!(out, BoundedCommandOutput::Completed(out)
+                    if out.status.signal() == Some(libc::SIGKILL));
+                if !killed || interrupted != Some(sig) {
+                    failures.push(format!(
+                        "{stream}, signal {sig}: completed with SIGKILL={killed}, interrupted={interrupted:?}"
+                    ));
+                }
+            }
+        }
+        assert!(failures.is_empty(), "\n{}", failures.join("\n"));
+    }
+
     fn fixture(script: &str, hook: impl Fn(&str) + Send + Sync + 'static) -> Command {
         test_hooks::HOOK.replace(Some(Arc::new(hook)));
         let mut cmd = Command::new("sh");
