@@ -22,6 +22,7 @@ modified_at: 2026-12-09T11:41:22.524532577Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:03164ed1
+- deferred-comment:finding-hash:2621afaf
 - deferred-comment:finding-hash:49b77fb6
 - deferred-comment:finding-hash:4dd86f05
 - deferred-comment:finding-hash:7466b895
@@ -368,6 +369,18 @@ comments:
   modified_at: 2026-12-09T11:31:21.110242944Z
   session_id: 01a25a66ed09
   harness_version: 2.1.337 (Claude Code)
+- id: 01a25a99-0fcc-7153-9ff8-b496194fc518
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:2621afaf
+
+    from-review:PR-5585
+    Reviewed sha: c32dddcb9037c886e2efd488edfbfa1d05d4542d
+
+    F4. The new admission test calls Fixture::new and f.environment in the shared libtest process at aida-cli-lib/src/gate/review_publication/tests/admission_tests.rs:419–421. Both change process environment, including GIT_CONFIG_GLOBAL at lines 32–36 and 109–118. The signed brief requires a one-test child before changing environment. Git readers without the fixture's writer lock can inherit the temporary global config. Run the test through run_path_isolated_test before creating the fixture.
+  created_at: 2026-12-09T11:38:30.220154814Z
+  modified_at: 2026-12-09T11:38:30.220154814Z
+  session_id: 01a25a95a1b1
 - id: 01a25a9a-f9d4-78a3-90b2-337a6b0a888a
   author: lane-recovery
   content: 'Lane exit evidence: retained branch `task-4369-s5b-r3` at head `c32dddcb9037c886e2efd488edfbfa1d05d4542d`.'
