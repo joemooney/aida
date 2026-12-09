@@ -15,8 +15,8 @@
 use anyhow::Result;
 use std::path::{Path, PathBuf};
 
-use crate::git_ops;
 use crate::worktree_pool::{self, PoolEntry};
+use crate::{git_ops, primary_checkout::refuse_primary_checkout};
 
 /// Risk class of a destroy target. Higher-risk classes win when a tree matches
 /// several (leased ∧ dirty → `Leased`), mirroring treehouse's precedence.
@@ -221,6 +221,15 @@ pub fn destroy(
                 });
                 continue;
             }
+            if let Err(error) = refuse_primary_checkout(&e.path, project_root) {
+                targets.push(DestroyTarget {
+                    entry: e.clone(),
+                    class: DestroyClass::Unverified,
+                    action: DestroyAction::Skipped,
+                    reason: error.to_string(),
+                });
+                continue;
+            }
             selected.push(e.clone());
             if !opts.dry_run {
                 e.retiring = Some(token.clone());
@@ -297,6 +306,10 @@ pub fn destroy(
             continue;
         }
         let path = target.entry.path.clone();
+        if let Err(error) = refuse_primary_checkout(&path, project_root) {
+            target.reason = error.to_string();
+            continue;
+        }
         let retirement =
             match crate::mailbox_lifecycle::guard::retire_checkout(&path, "pool destroy") {
                 Ok(retirement) => retirement,
@@ -388,6 +401,7 @@ pub fn teardown_worktree_path(
     worktree_path: &Path,
     pre_destroy_hooks: &[String],
 ) -> Result<bool> {
+    refuse_primary_checkout(worktree_path, project_root)?;
     // Refuse while a live process is using the tree, before the cargo-clean
     // hook can touch it. The error is a `WorktreeInUse`, so callers can
     // downcast it to report the pids. No override here: reap and doctor heals
@@ -551,6 +565,35 @@ mod git_integration_tests {
         |_p: &Path| {}
     }
 
+    // trace:BUG-2844 | ai:codex
+    fn check_primary_refusal(remove: impl FnOnce(&Path, &Path) -> Result<()>) {
+        let primary = init_repo();
+        let operating = init_repo();
+        let root = primary.path();
+        let linked = operating.path().join("linked");
+        let linked = linked.to_str().unwrap();
+        git(root, &["worktree", "add", "--detach", linked]);
+        let err = remove(operating.path(), root).unwrap_err();
+        assert!(err.is::<crate::primary_checkout::PrimaryCheckoutRefusal>());
+        assert_eq!(std::fs::read_dir(root).unwrap().count(), 2);
+        assert_eq!(std::fs::read(root.join("README.md")).unwrap(), b"seed");
+        assert!(root.join(".git/worktrees/linked").is_dir());
+    }
+
+    #[test]
+    fn bug_2844_remove_worktree_unguarded_refuses_primary() {
+        check_primary_refusal(|repo, path| git_ops::remove_worktree_unguarded(repo, path, true));
+    }
+
+    #[test]
+    fn bug_2844_teardown_worktree_path_refuses_primary_before_hooks() {
+        check_primary_refusal(|repo, path| {
+            let result = teardown_worktree_path(repo, path, &["touch hook-ran".into()]);
+            assert!(!path.join("hook-ran").exists());
+            result.map(|_| ())
+        });
+    }
+
     #[test]
     fn destroy_dry_run_removes_nothing() {
         let repo = init_repo();
@@ -566,7 +609,7 @@ mod git_integration_tests {
         // Return so the entry has no live owner (a clean, disposable tree).
         worktree_pool::return_to_pool(root, &p1).unwrap();
 
-        let opts = DestroyOptions {
+        let mut opts = DestroyOptions {
             dry_run: true,
             ..Default::default()
         };
@@ -576,6 +619,23 @@ mod git_integration_tests {
         assert_eq!(report.removed_count(), 0);
         assert_eq!(report.would_remove_count(), 1);
         assert!(p1.exists(), "dry-run must not remove the directory");
+
+        // A stale entry naming the primary must be skipped even in a live run.
+        // trace:BUG-2844 | ai:codex
+        worktree_pool::with_state_lock(root, |pool| {
+            pool.entries[0].path = root.into();
+            Ok(())
+        })
+        .unwrap();
+        opts.dry_run = false;
+        opts.pre_destroy_hooks.push("touch hook-ran".into());
+        let entries = std::fs::read_dir(root).unwrap().count();
+        let report = destroy(root, &DestroySelector::All, &opts, &mut sv).unwrap();
+        assert!(report.targets[0].reason.contains("is the primary checkout"));
+        assert!(!root.join("hook-ran").exists());
+        assert_eq!(std::fs::read_dir(root).unwrap().count(), entries);
+        assert_eq!(std::fs::read(root.join("README.md")).unwrap(), b"seed");
+        assert_eq!(std::fs::read(p1.join("README.md")).unwrap(), b"seed");
     }
 
     // Hooks run via `sh -c` and this test hands the shell an absolute host

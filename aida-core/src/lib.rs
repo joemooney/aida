@@ -214,6 +214,9 @@ pub mod secret_screen;
 pub mod rollup;
 #[cfg(feature = "native")]
 pub mod scaffolding;
+
+#[cfg(feature = "native")]
+pub mod primary_checkout;
 // trace:BUG-2169 | ai:claude — file-only detection of a contained seat's private clone.
 pub mod seat_clone_detect;
 #[cfg(feature = "native")]

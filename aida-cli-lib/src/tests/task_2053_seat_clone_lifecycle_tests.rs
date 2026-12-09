@@ -294,7 +294,7 @@ fn destroy_refuses_a_path_that_is_not_a_seat_clone_location() {
         std::fs::create_dir_all(dir).unwrap();
         std::fs::write(dir.join("keep.txt"), "keep\n").unwrap();
     }
-    for dir in [&elsewhere, &unnamed, &fx.main] {
+    for dir in [&elsewhere, &unnamed] {
         let err = destroy(&fx.main, dir, DestroyMode::SalvageUnshipped, None).unwrap_err();
         assert!(
             format!("{err:#}").contains("is not a seat clone"),
@@ -303,6 +303,8 @@ fn destroy_refuses_a_path_that_is_not_a_seat_clone_location() {
     }
     assert!(elsewhere.join("keep.txt").exists());
     assert!(unnamed.join("keep.txt").exists());
+    let err = destroy(&fx.main, &fx.main, DestroyMode::SalvageUnshipped, None).unwrap_err();
+    assert!(err.is::<aida_core::primary_checkout::PrimaryCheckoutRefusal>());
     assert!(fx.main.join("README.md").exists());
     assert!(is_seat_clone_location(
         &fx.main,
@@ -4046,4 +4048,53 @@ fn task_4348_dismiss_started_in_an_unverified_clone_selects_nothing() {
         assert!(ref_exists(&fx.main, &pin));
         assert_eq!(git_ok(&fx.main, &["show-ref"]), refs);
     }
+}
+
+// trace:BUG-2844 | ai:codex
+#[test]
+fn bug_2844_cleanup_failed_clone_keeps_primary_and_pin() {
+    let fx = fixture();
+    let made = cleanup_checkout(&fx, fx.root.join("aida-seat-failed"), true);
+    let failure = anyhow::anyhow!("setup failed");
+    let err = cleanup_failed_clone(&fx.main, &made.path, &made.pin, failure);
+    assert!(err.to_string().contains("is the primary checkout"));
+    assert_primary_survives(&made.path);
+    assert!(ref_exists(&fx.main, &made.pin));
+}
+
+// trace:BUG-2844 | ai:codex
+#[test]
+fn bug_2844_drop_keeps_primary_and_pin() {
+    let fx = fixture();
+    let made = cleanup_checkout(&fx, fx.root.join("aida-seat-unfinished"), true);
+    drop(CloneCleanupGuard::new(&fx.main, &made));
+    assert_primary_survives(&made.path);
+    assert!(ref_exists(&fx.main, &made.pin));
+
+    let normal = cleanup_checkout(&fx, fx.root.join("aida-seat-ordinary"), false);
+    drop(CloneCleanupGuard::new(&fx.main, &normal));
+    assert!(!normal.path.exists());
+    assert!(!ref_exists(&fx.main, &normal.pin));
+
+    let absent = cleanup_checkout(&fx, fx.root.join("aida-seat-already-removed"), false);
+    let guard = CloneCleanupGuard::new(&fx.main, &absent);
+    std::fs::remove_dir_all(&absent.path).unwrap();
+    assert!(ref_exists(&fx.main, &absent.pin));
+    drop(guard);
+    assert!(!ref_exists(&fx.main, &absent.pin));
+}
+
+// trace:BUG-2844 | ai:codex
+#[test]
+fn bug_2844_destroy_refuses_primary_before_probing() {
+    let fx = fixture();
+    let absent = fx.root.join("aida-seat-absent");
+    let target = target_dir(&fx, &absent);
+    std::fs::create_dir_all(target.parent().unwrap()).unwrap();
+    let made = cleanup_checkout(&fx, target, true);
+    let mode = DestroyMode::SalvageUnshipped;
+    let err = destroy(&fx.main, &made.path, mode, None).unwrap_err();
+    assert!(err.is::<aida_core::primary_checkout::PrimaryCheckoutRefusal>());
+    destroy(&fx.main, &absent, mode, None).unwrap();
+    assert_primary_survives(&made.path);
 }
