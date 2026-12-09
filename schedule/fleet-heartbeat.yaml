@@ -1,10 +1,8 @@
 job: fleet-heartbeat
-last_run: 2026-12-09T05:19:50.886779659Z
+last_run: 2026-12-09T06:27:28.000768074Z
 last_by:
   seat: advisor
   session: 01a258fe-73df-7273-abb4-f4d5fd8cc6fc
   vendor: claude
 result: done
-note: '22:21 advisor-125: 9 open PRs. Landed since 21:15: #5550, #5534, #5485, #5549 on main; #5553, #5532, #5480, #5556 into integration. Approved and waiting for full CI: #5488, #5557, #5552 (promotion 132); #5551 ruled, re-running full CI on top of #5550. Rework: #5555 (tests only, integration), #5554 and #5540 (dell1 lanes queued). #5546 waits for #5555. dell1: 3 lanes, cap 2 until two end. Nothing waits on Joe.'
-due_since: 2026-12-09T06:21:00.677924835Z
-due_reason: every 1h
+note: '23:28 advisor-125: 5 open PRs. Landed since 22:20: #5488, #5557, #5552 (promotion 132), #5558 on main; #5553, #5559, #5554 into integration. #5551 landing on a CI rerun; #5555 approved, hold cleared, integration rebuilds 131; #5560 re-review running; #5540 hand-publish pending; #5546 waits for 131b. dell1: TASK-4274 S5 and TASK-4369 prerequisite (Claude); BUG-2908 next. Nothing waits on Joe.'
