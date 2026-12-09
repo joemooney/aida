@@ -497,38 +497,6 @@ pub(crate) fn run(refusal_to_stderr: &mut bool) -> Result<()> {
         std::process::exit(code);
     }
     let mut cli = crate::command_registry::parse_from(after_alias_rewrites.clone());
-    // A new command that can land belongs here. Match parsed command prefixes.
-    // trace:TASK-4367 | ai:codex
-    let Command::Registered(invocation) = &cli.command;
-    let sub = invocation.matches.subcommand();
-    if matches!(
-        (
-            invocation.reg.name,
-            sub.map(|(name, _)| name),
-            sub.and_then(|(_, matches)| matches.subcommand_name()),
-        ),
-        ("ship" | "release", _, _)
-            | (
-                "pr",
-                Some("ship" | "ship-batch" | "train" | "emergency-land" | "review"),
-                _
-            )
-            | ("land", Some("run"), _)
-            | ("land", Some("mode"), Some("set" | "reconcile"))
-            | ("drain", Some("start" | "resume"), _)
-            | ("burndown", Some("run"), _)
-            | ("queue", Some("work"), _)
-            | ("dispatch", Some("tick" | "serve"), _)
-            | ("advisor", Some("loops"), Some("train-worker"))
-    ) {
-        let cwd = std::env::current_dir().ok();
-        let root = cwd.and_then(|cwd| crate::kernel::find_project_root_from(&cwd).ok());
-        if let Some(why) = crate::gate::landing_merge::other_repository_refusal(root.as_deref()) {
-            // The regular error path can write an orchestrated child refusal receipt.
-            eprintln!("Error: {why}");
-            std::process::exit(1);
-        }
-    }
     aida_core::db::set_store_writer_operation(cli.command.name(), cli.command.subcommand_name());
     // Use the canonical parsed command, including aliases and global flags,
     // before any format, authority, storage or add validation can refuse.

@@ -1018,10 +1018,17 @@ fn stderr_suffix(stderr: &str) -> String {
 // trace:BUG-2424 | ai:claude
 fn systemctl_capture(
     args: &[&str],
+    heartbeat: Option<&mut dyn FnMut() -> bool>,
+) -> Result<SystemctlRun> {
+    systemctl_capture_command(std::process::Command::new("systemctl"), args, heartbeat)
+}
+
+pub(crate) fn systemctl_capture_command(
+    mut command: std::process::Command,
+    args: &[&str],
     mut heartbeat: Option<&mut dyn FnMut() -> bool>,
 ) -> Result<SystemctlRun> {
     use std::os::unix::process::CommandExt;
-    let mut command = std::process::Command::new("systemctl");
     if let Some(poll) = &mut heartbeat {
         anyhow::ensure!(poll(), "mail wake watch ended");
         command.process_group(0);
@@ -1393,11 +1400,45 @@ pub(crate) fn service(
 /// Refresh all enabled project watchers, including projects other than this cwd.
 // trace:BUG-2424 | ai:codex
 pub(crate) fn restart_enabled_services(out: &mut dyn std::io::Write) -> Result<()> {
-    restart_enabled_services_with(out, |args| systemctl_capture(args, None))
+    let mut run = mail_wake_systemctl();
+    restart_enabled_services_with(out, |args| run(args, None))
 }
 
-// Each call has the existing systemctl deadline. A failed restart must not hide
-// the remaining units or claim that the already-completed swap was undone.
+// trace:BUG-2909 | ai:codex
+pub(crate) fn mail_wake_systemctl(
+) -> impl FnMut(&[&str], Option<&mut dyn FnMut() -> bool>) -> Result<SystemctlRun> {
+    use std::os::unix::fs::{FileTypeExt, MetadataExt};
+
+    let env = aida_core::exec_context::Environment::capture();
+    let uid = unsafe { libc::getuid() };
+    move |args, heartbeat| {
+        let command = mail_wake_systemctl_command(&env, uid, |bus| {
+            std::fs::symlink_metadata(bus)
+                .is_ok_and(|meta| meta.file_type().is_socket() && meta.uid() == uid)
+        });
+        systemctl_capture_command(command, args, heartbeat)
+    }
+}
+
+fn mail_wake_systemctl_command(
+    env: &aida_core::exec_context::Environment,
+    uid: u32,
+    bus_exists: impl FnOnce(&Path) -> bool,
+) -> std::process::Command {
+    let mut command = std::process::Command::new("systemctl");
+    if env.get("XDG_RUNTIME_DIR").is_none() {
+        let runtime = format!("/run/user/{uid}");
+        let bus = format!("{runtime}/bus");
+        if bus_exists(Path::new(&bus)) {
+            command.env("XDG_RUNTIME_DIR", runtime);
+            if env.get("DBUS_SESSION_BUS_ADDRESS").is_none() {
+                command.env("DBUS_SESSION_BUS_ADDRESS", format!("unix:path={bus}"));
+            }
+        }
+    }
+    command
+}
+
 // Discovery passes no unit pattern: systemd >= 248 exits nonzero when a
 // pattern matches nothing, which on a host with no mail-wake unit turned every
 // promote into a "discovery failed" warning. The mail_wake_unit() filter does
@@ -1405,10 +1446,9 @@ pub(crate) fn restart_enabled_services(out: &mut dyn std::io::Write) -> Result<(
 // units, not an error.
 // trace:BUG-2424 | ai:codex
 // trace:BUG-2424 | ai:claude
-fn restart_enabled_services_with(
-    out: &mut dyn std::io::Write,
+pub(crate) fn enabled_mail_wake_units(
     mut run: impl FnMut(&[&str]) -> Result<SystemctlRun>,
-) -> Result<()> {
+) -> Result<BTreeSet<String>> {
     const LIST: &[&str] = &[
         "list-unit-files",
         "--type=service",
@@ -1421,7 +1461,7 @@ fn restart_enabled_services_with(
             && (listing.stdout.trim().is_empty()
                 || listing.stdout.trim().starts_with("0 unit files listed"));
         if nothing_listed {
-            return Ok(());
+            return Ok(BTreeSet::new());
         }
         bail!(
             "systemctl --user {} failed ({}){}",
@@ -1430,7 +1470,7 @@ fn restart_enabled_services_with(
             stderr_suffix(&listing.stderr)
         );
     }
-    let mut units = std::collections::BTreeSet::new();
+    let mut units = BTreeSet::new();
     for line in listing.stdout.lines() {
         let mut fields = line.split_whitespace();
         let (Some(name), Some(state)) = (fields.next(), fields.next()) else {
@@ -1440,7 +1480,15 @@ fn restart_enabled_services_with(
             units.insert(name.to_string());
         }
     }
-    for unit in units {
+    Ok(units)
+}
+
+// A failed restart must not hide the remaining units.
+fn restart_enabled_services_with(
+    out: &mut dyn std::io::Write,
+    mut run: impl FnMut(&[&str]) -> Result<SystemctlRun>,
+) -> Result<()> {
+    for unit in enabled_mail_wake_units(&mut run)? {
         let failure = match run(&["restart", &unit]) {
             Ok(done) if done.success => None,
             Ok(done) => Some(format!(
@@ -1452,7 +1500,11 @@ fn restart_enabled_services_with(
         };
         match failure {
             None => writeln!(out, "Restarted mail-wake service: {unit}")?,
-            Some(error) => writeln!(out, "warning: could not restart mail-wake service {unit} ({error}); retry `systemctl --user restart {unit}`")?,
+            Some(error) => writeln!(
+                out,
+                "warning: could not restart mail-wake service {unit} ({error}); retry `{}`",
+                mail_wake_restart_command(&unit)
+            )?,
         }
     }
     Ok(())
@@ -1465,7 +1517,16 @@ fn mail_wake_unit(name: &str) -> bool {
         && name.ends_with(".service")
         && name
             .bytes()
-            .all(|b| b.is_ascii_alphanumeric() || b"-_.".contains(&b))
+            .all(|b| b.is_ascii_alphanumeric() || b"-_.@:\\".contains(&b))
+}
+
+// The caller has already matched a literal name in enabled_mail_wake_units.
+pub(crate) fn mail_wake_restart_command(unit: &str) -> String {
+    if unit.contains('\\') {
+        format!("systemctl --user restart '{unit}'")
+    } else {
+        format!("systemctl --user restart {unit}")
+    }
 }
 
 #[cfg(test)]

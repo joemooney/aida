@@ -20,10 +20,6 @@ pub(crate) const ORCHESTRATOR_OUTSIDE_PATHS: &[(&str, &str, &[&str])] = &[
         "landing_merge.rs",
         "the one merge boundary: drives the forge merge, fetches the base and default branch, and reads the landing policy, authors and claim around its landing decisions",
         &[
-            // See which Git variables the caller's environment sets.
-            "aida_core::exec_context::Environment::capture",
-            // Ask Git for its repository without installing hook files.
-            "aida_core::git_ops::host_fetch_git_command",
             "crate::forge::ChangeRef",
             "crate::forge::Forge",
             // Identify local landings without a remote forge.
@@ -33,8 +29,6 @@ pub(crate) const ORCHESTRATOR_OUTSIDE_PATHS: &[(&str, &str, &[&str])] = &[
             "crate::forge::MergeOptions",
             "crate::forge::MergeResult",
             "crate::forge::default_branch_of",
-            // Limit how long those questions to Git may take.
-            "crate::forge_lookup::deadline_output",
             "crate::landing_policy::LandingMode::ReviewGated",
             "crate::landing_policy::LandingPolicy",
             "crate::landing_policy::load",
