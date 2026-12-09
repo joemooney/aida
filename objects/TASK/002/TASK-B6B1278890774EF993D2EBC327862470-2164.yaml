@@ -18,28 +18,33 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-08T22:25:50.366855860Z
-modified_at: 2026-12-09T19:57:05.485443152Z
+modified_at: 2026-12-09T20:03:49.307812293Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:009d501e
 - deferred-comment:finding-hash:0637ea09
 - deferred-comment:finding-hash:0a0b22f0
 - deferred-comment:finding-hash:0ff66700
+- deferred-comment:finding-hash:1042ca4e
 - deferred-comment:finding-hash:115fa115
 - deferred-comment:finding-hash:2328a5c7
 - deferred-comment:finding-hash:28f6e46c
+- deferred-comment:finding-hash:2c840e86
 - deferred-comment:finding-hash:3446c915
 - deferred-comment:finding-hash:4a52cb1c
 - deferred-comment:finding-hash:51876545
 - deferred-comment:finding-hash:57972089
 - deferred-comment:finding-hash:57a02b18
 - deferred-comment:finding-hash:5ab9c789
+- deferred-comment:finding-hash:5b9f551e
 - deferred-comment:finding-hash:78d2542c
 - deferred-comment:finding-hash:82b7db30
 - deferred-comment:finding-hash:887c9fec
 - deferred-comment:finding-hash:89d14224
 - deferred-comment:finding-hash:9a359911
 - deferred-comment:finding-hash:a35b463d
+- deferred-comment:finding-hash:b0976d5c
+- deferred-comment:finding-hash:b250992a
 - deferred-comment:finding-hash:b9c98ead
 - deferred-comment:finding-hash:becb1779
 - deferred-comment:finding-hash:bf7b33be
@@ -1433,6 +1438,66 @@ comments:
   modified_at: 2026-12-09T19:57:05.485443152Z
   session_id: 01a25c18-dfc5-72c2-a68e-5258a3d6c8ae
   harness_version: 2.1.340 (Claude Code)
+- id: 01a25c67-b1bb-7642-93c9-c0ffcdaf739b
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:b250992a
+
+    from-review:PR-5603
+    Reviewed sha: eca72dd3aa6246a0fc8cca6a15754167dcb5b507
+
+    Signed S1b item 8: restrict dry-run train preflight to Git roots it uses. With GIT_DIR set to the project's absolute .git and an unconfigured independent checkout at .aida-store without objects/, landing_preflight.rs:89–105 probes the unused checkout and exits 78. Pinned main b62a66369a882ea54e34d7ef782cbd26f0531a94 skips the store refresh in dry runs at pr_train.rs:5930–5933 and can preview a zero-car train for a closed PR. Previous reviewed head 2d95d90282a59773cb9a3b6f621d3bbc51415430: yes, it also includes the stray attached checkout. Retain the live-store refusal and add a real-Git successful dry-run control.
+  created_at: 2026-12-09T20:03:49.307702952Z
+  modified_at: 2026-12-09T20:03:49.307702952Z
+  session_id: 01a25c644965
+- id: 01a25c67-b1bb-7642-93c9-c10dc02d051d
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:2c840e86
+
+    from-review:PR-5603
+    Reviewed sha: eca72dd3aa6246a0fc8cca6a15754167dcb5b507
+
+    Signed S1b item 6, AC1: pin the train store through refresh. landing_preflight.rs:89–105 checks the initial store, while pr_train_store_refresh.rs:7–14 rediscovers it after admission. If config changes to a different store between those steps, a relative selector can resolve to a foreign repository at the replacement and the refresh can fetch from it. Pinned main also rediscovers the store and has no startup guard. Carry the verified store path into the worker and cover replacement with real Git.
+  created_at: 2026-12-09T20:03:49.307736833Z
+  modified_at: 2026-12-09T20:03:49.307736833Z
+  session_id: 01a25c644965
+- id: 01a25c67-b1bb-7642-93c9-c116ddd169f9
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:1042ca4e
+
+    from-review:PR-5603
+    Reviewed sha: eca72dd3aa6246a0fc8cca6a15754167dcb5b507
+
+    Signed S1b item 7, AC1: suppress configured Trace2 writes during identity probes. Removing inherited GIT_TRACE* at store_locate.rs:270–275 leaves Git config trace2.eventTarget active. A foreign-selector refusal can therefore write to a configured target before exit 78. Existing main discovery also permits config-driven Trace2. Explicitly zero Trace2 for preflight probes and cover the sink in the no-write snapshot.
+  created_at: 2026-12-09T20:03:49.307760902Z
+  modified_at: 2026-12-09T20:03:49.307760902Z
+  session_id: 01a25c644965
+- id: 01a25c67-b1bb-7642-93c9-c1251ee31a15
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:5b9f551e
+
+    from-review:PR-5603
+    Reviewed sha: eca72dd3aa6246a0fc8cca6a15754167dcb5b507
+
+    Extend the no-effect regression fixtures. The store-route case in aida-cli/tests/landing_repository_preflight.rs:101–125 checks exit and diagnostics. Add a store fetch sentinel and a before/after snapshot. The foreign-selector PTY fixture at lines 68–97 detects a presence change, but it needs an --asciinema invocation and recorder sentinel to catch a hook moved below the cast wrapper.
+  created_at: 2026-12-09T20:03:49.307789597Z
+  modified_at: 2026-12-09T20:03:49.307789597Z
+  session_id: 01a25c644965
+- id: 01a25c67-b1bb-7642-93c9-c13c2bb30f00
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:b0976d5c
+
+    from-review:PR-5603
+    Reviewed sha: eca72dd3aa6246a0fc8cca6a15754167dcb5b507
+
+    Refresh the PR body for the reviewed head. It still says non-UTF-8 backlinks are refused, lists only the old three-test result, and carries a fast-gate marker for 102b3c39249c. Report the non-UTF-8 positive and mismatched-backlink negative controls, the restored store-probe must-fail result and five-test run, and identify which revisions the evidence exercised.
+  created_at: 2026-12-09T20:03:49.307811465Z
+  modified_at: 2026-12-09T20:03:49.307811465Z
+  session_id: 01a25c644965
 history:
 - id: 01a257c4-6ec5-7b90-8a96-22e598ea5e80
   author: joe
