@@ -13,12 +13,12 @@ description: |
   3. Tests run with the real Git.
 
   The signed brief brief-BUG-2841-s5a.md (sha256 24c660941229, limit 360 changed lines) has the details. The rulings on BUG-2841 apply to this task too.
-status: NeedsAttention
+status: InProgress
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-08T22:25:50.366855860Z
-modified_at: 2026-12-09T14:33:59.282676704Z
+modified_at: 2026-12-09T14:37:13.503128946Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:009d501e
@@ -1143,6 +1143,13 @@ comments:
   created_at: 2026-12-09T14:33:59.635964099Z
   modified_at: 2026-12-09T14:33:59.635964099Z
   session_id: 01a25b34709e
+- id: 01a25b3c-af9f-7d03-b088-671cb3398d9b
+  author: joe
+  content: 'Returned from NeedsAttention to In Progress via `aida edit --status`. It was shelved on: reviewer/verdict:request-changes: Request changes for PR #5596 at 7de08f3b75716393d83b34aa3ae8cca9bd804198. I reviewed the complete landed diff 93c8870fd9eee748c93b961f11e83a9c2e943afd against protected main 7d449f437e00bf013b7a2f2e095b0fdaff3af811 and confirmed the merge-base patch matches. The head is three commits behind. None of the findings depends on code changed by those commits. GitHub CI (fast gates) and CI (fast compile) were pending at review time. The generated worksheet linked TASK-4367 but omitted its unheaded acceptance list, which I recovered from aida show and assessed against the signed S1 scope.. No triage reason was given.'
+  created_at: 2026-12-09T14:37:13.503120018Z
+  modified_at: 2026-12-09T14:37:13.503120018Z
+  session_id: 01a25acc-b582-7f53-ab76-1d66eecafab6
+  harness_version: 2.1.340 (Claude Code)
 history:
 - id: 01a257c4-6ec5-7b90-8a96-22e598ea5e80
   author: joe
@@ -1314,6 +1321,15 @@ history:
   - field_name: status
     old_value: Done
     new_value: NeedsAttention
+- id: 01a25b3c-af9f-7d03-b088-6703af33fb3e
+  author: joe
+  timestamp: 2026-12-09T14:37:13.503093194Z
+  session_id: 01a25acc-b582-7f53-ab76-1d66eecafab6
+  harness_version: 2.1.340 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: NeedsAttention
+    new_value: InProgress
 filed_at:
   code_sha: 2c4205bf953e5a425fbd14e440882120bdae7df2
   branch: integration
@@ -1323,20 +1339,3 @@ filed_at:
   vendor: claude
   session: 01a257b9-c83e-70c0-b4e3-aca4d9cb5947
   harness_version: 2.1.340 (Claude Code)
-failure_reason:
-  phase: reviewer
-  phase_index: 3
-  kind: verdict:request-changes
-  detail: |-
-    Request changes for PR #5596 at 7de08f3b75716393d83b34aa3ae8cca9bd804198. I reviewed the complete landed diff 93c8870fd9eee748c93b961f11e83a9c2e943afd against protected main 7d449f437e00bf013b7a2f2e095b0fdaff3af811 and confirmed the merge-base patch matches. The head is three commits behind. None of the findings depends on code changed by those commits. GitHub CI (fast gates) and CI (fast compile) were pending at review time. The generated worksheet linked TASK-4367 but omitted its unheaded acceptance list, which I recovered from aida show and assessed against the signed S1 scope.
-
-    AC1 — A landing refuses, before its first fetch and before anything is written, if the environment selects another repository. Status: unverified. S1 rejects the ordinary foreign-root cases in source, but its own trace writes precede exit 78 and the relative-selector store path is unchecked.
-
-    AC2 — Paths are compared in canonical form. If Git can’t say which repository is selected, the landing refuses. Status: unverified. The probes canonicalize the ordinary paths, but cannot establish equivalent routing for an accepted alternate worktree and reject valid path spellings.
-
-    AC3 — Tests run with the real Git. Status: verified by the real-Git integration fixture in aida-cli/tests/landing_repository_preflight.rs and implementer job j20261209T130225905-2-0 reporting eight passing cases on prepublication source. The deliberate stalled-Git case uses a shim. No local tests were run by this reviewer and the exact-head fast jobs were still running.
-
-    S2 release and S3 orchestration are not-applicable-because the signed S1 brief defers their implementation. They remain open under TASK-4367 and prevent this PR from claiming completion. The PR title and both commit subjects use completing trailers. TASK-4367 is currently Done, so an authorized advisor needs to return it to In Progress before a replacement Refs landing. The advisor has already placed a hold and directed a fresh replacement branch.
-  recovery_hint: address the review findings, move TASK-4367 back to In Progress, and clear the PR hold only after approval
-  shelved_by: advisor
-  shelved_at: 2026-12-09T14:33:59.282676704Z
