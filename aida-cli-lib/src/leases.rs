@@ -2985,6 +2985,7 @@ mod bug_1772_harness_worktree_lease_tests;
 // trace:BUG-1764 | ai:claude
 // trace:BUG-2902 | ai:codex
 pub(crate) fn session_leases_prune_stale(yes: bool) -> Result<()> {
+    use coordination::StaleClaim;
     let project_root = find_project_root()?;
     let store_root = project_root.join(".aida-store");
     let our_clone = project_root
@@ -3087,7 +3088,7 @@ pub(crate) fn session_leases_prune_stale(yes: bool) -> Result<()> {
     let mut failed = 0usize;
     for (c, reason) in &stale {
         match coordination::release_stale_foreign_claim(&store_root, c) {
-            Ok(true) => {
+            Ok(StaleClaim::Released) => {
                 released += 1;
                 println!(
                     "  {} released cross-clone {} — {}",
@@ -3096,9 +3097,19 @@ pub(crate) fn session_leases_prune_stale(yes: bool) -> Result<()> {
                     reason
                 );
             }
+            Ok(StaleClaim::RemovedHere) => println!(
+                "  {} removed {} here — origin does not have this claim",
+                "✓".green(),
+                c.scope
+            ),
+            Ok(StaleClaim::KeptHere) => println!(
+                "  {} kept cross-clone {} — origin does not have this claim",
+                "·".dimmed(),
+                c.scope
+            ),
             // Refreshed, reclaimed, or already gone between the listing and the
             // delete — the verdict no longer describes the record on disk.
-            Ok(false) => println!(
+            Ok(StaleClaim::Changed) => println!(
                 "  {} skipped cross-clone {} — changed on the store since it was listed",
                 "·".dimmed(),
                 c.scope
