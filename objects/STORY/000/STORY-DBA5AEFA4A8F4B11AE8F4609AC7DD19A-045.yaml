@@ -34,7 +34,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-07T04:32:35.056930330Z
-modified_at: 2026-12-09T19:26:38.269353128Z
+modified_at: 2026-12-09T19:27:59.400563454Z
 req_type: Story
 tags:
 - containment
@@ -95,6 +95,13 @@ comments:
   created_at: 2026-12-09T19:26:38.269353128Z
   modified_at: 2026-12-09T19:26:38.269353128Z
   session_id: 01a25bf7-4f35-7801-b5de-72a904999613
+  harness_version: 2.1.340 (Claude Code)
+- id: 01a25c46-e476-7181-ad08-c5457affdcaf
+  author: joe
+  content: 'ADVISOR SIGNOFF 2026-12-09 12:40 MST (advisor aida-1b) on the STORY-3597 design sketch (12:35): SIGNED with conditions. (1) S0 is its own spec, BUG-2911 (Approved, high, Claude lane), and must land before any S1 code. I checked: contained seats load project settings and write_allow_rules grants the whole worktree with no deny on .claude/** or .mcp.json. BUG-2911 must first prove whether Claude Code itself already blocks that write and hook load. (2) S1 is fail-closed exactly as sketched: display variables only when every listed proof holds; anything unknown gives none plus a one-line launch notice. (3) Open question (a), whether project allowUnixSockets merges with --settings: S1 settles it by test, not assumption. If it can''t be shown, S1 also denies Edit on the worktree''s .claude/** (that is already S0) and treats any project sandbox.network setting as unknown, so none. (4) Open question (b), the probe: if the AF_UNIX probe can''t run under the sandbox runtime without a model call, ship S1 with paste_images default OFF and the probe as a follow-up. Joe''s setting default on applies only once the probe exists. (5) Joe sees this with S0 named as the prerequisite. Each slice at most 300 lines, with a clean independent review (permissions/containment).'
+  created_at: 2026-12-09T19:27:59.400563454Z
+  modified_at: 2026-12-09T19:27:59.400563454Z
+  session_id: 01a25c18-dfc5-72c2-a68e-5258a3d6c8ae
   harness_version: 2.1.340 (Claude Code)
 history:
 - id: 01a24ec6-d3a6-7601-9f7c-c53967dd9c16
