@@ -213,12 +213,24 @@ description: |
   ### finding-hash:8f7c61ce
 
   F4 (TASK-4360, existing deferred follow-up BUG-2906): aida-cli-lib/src/launch_sequence.rs:185-194 can identify a same-session adopter as the starter when the initiating shell exits before the first observation. Main 96f439629ce1 records the direct parent and the loop has no production entry point in this slice. The advisor deferred this case to BUG-2906 and TASK-4362. Establish the original starter through the activation work and cover the fallback through the review-authority lease reader before production use.
+
+
+  ## Unlinked findings from PR-5552
+  Reviewed sha: 027a87f3d483b82e01b15fb8a1b29d6de6f8f74a
+
+  ### finding-hash:5e4f7756
+
+  Deferred follow-up on BUG-2841 (previously accepted, finding a37f27b6). AC2 says “whoami/mandate status name the branch they read.” At aida-cli-lib/src/mandate_gates.rs:65–84, replace the operator file with one selecting origin/gates while preserving its mtime and leaving the origin/main OID unchanged. The expected display names origin/gates. Whoami can return a cached origin/main description while status and enforcement read origin/gates. Pinned main d4fc3c8cf6f9 already keys the display on mtime and reads a fixed ref. Bind display cache reuse to the branch selection.
+
+  ### finding-hash:056df529
+
+  Deferred follow-up on BUG-2841 (previously accepted, finding d92c70a4). Signed condition 3 says “An alias (symlink) of the right Git directory is still refused with the corrected line.” Give the operator table both the canonical Git-directory key and a symlink alias of it. At aida-cli-lib/src/gate/mandate_gates.rs:351–360 the exact match uses the canonical branch and skips the expected alias correction. The alias-only case refuses. Pinned main d4fc3c8cf6f9 has no branch table. Check for aliases even when the canonical entry is present.
 status: Draft
 priority: Medium
 owner: joe
 feature: Uncategorized
 created_at: 2026-12-08T09:42:39.218543047Z
-modified_at: 2026-12-09T04:05:37.043896524Z
+modified_at: 2026-12-09T05:13:14.549238818Z
 req_type: Task
 tags:
 - carried-finding:PR-5443:531d841d
@@ -259,6 +271,8 @@ tags:
 - carried-finding:PR-5529:8b94885b
 - carried-finding:PR-5529:b27ad8fd
 - carried-finding:PR-5529:b2a4cd90
+- carried-finding:PR-5552:056df529
+- carried-finding:PR-5552:5e4f7756
 - carried-finding:PR-5552:5ed8b819
 - carried-finding:PR-5552:83a7a0fc
 - carried-finding:PR-5552:8f7c61ce
@@ -274,6 +288,7 @@ tags:
 - carried-from:PR-5515
 - carried-from:PR-5529
 - carried-from:PR-5552
+- finding-hash:056df529
 - finding-hash:143a945c
 - finding-hash:18a8e0e5
 - finding-hash:190a5fe7
@@ -291,6 +306,7 @@ tags:
 - finding-hash:5722512e
 - finding-hash:5727531b
 - finding-hash:5c9e8ae5
+- finding-hash:5e4f7756
 - finding-hash:5ed8b819
 - finding-hash:661e57dc
 - finding-hash:7e2e21f0
@@ -389,6 +405,11 @@ history:
   author: joe
   timestamp: 2026-12-09T04:05:44.882454609Z
   session_id: 01a258f54bbd
+  changes: []
+- id: 01a25938-5f8e-7b42-945b-960adb4b2123
+  author: joe
+  timestamp: 2026-12-09T05:13:16.430634032Z
+  session_id: 01a25935da76
   changes: []
 filed_at:
   code_sha: 7de4e4e6bc680fcff13cae4506c0ea5ace2a907b
