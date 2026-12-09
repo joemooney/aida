@@ -1,15 +1,15 @@
 - user_id: role:implementer
+  requirement_id: 01a257c3-5b1e-75c0-9cb5-ff389c0cdedd
+  position: -2171000
+  added_by: role:implementer
+  note: PR-5603 at 102b3c39249cab50b4c8d9e61f7d68edd0629a76 conflicts with the protected base; resolve the conflict before review
+  added_at: 2026-12-09T19:21:50.881333229Z
+  for_role: implementer
+- user_id: role:implementer
   requirement_id: 01a25701-8590-7d51-8fec-422ff9addee6
   position: -2170000
   added_by: role:implementer
   added_at: 2026-12-09T19:10:10.734907011Z
-  for_role: implementer
-- user_id: role:implementer
-  requirement_id: 01a257c3-5b1e-75c0-9cb5-ff389c0cdedd
-  position: -2169000
-  added_by: role:implementer
-  note: 'CR at 2d95d90282a: 1 regression vs main'
-  added_at: 2026-12-09T18:34:52.610473518Z
   for_role: implementer
 - user_id: role:implementer
   requirement_id: 01a24d09-257b-7fa0-98a6-a72937e54de1
