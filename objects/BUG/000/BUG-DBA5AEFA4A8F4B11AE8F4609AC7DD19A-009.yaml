@@ -29,12 +29,12 @@ description: |
   Raising the 45 s limit is not a fix by itself: any limit can fall between two steps.
 
   This is containment and deletion code: a short design sketch and advisor signoff come before any implementation. Related: BUG-2817.
-status: Approved
+status: InProgress
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T20:26:14.779276Z
-modified_at: 2026-12-09T22:21:45.937285377Z
+modified_at: 2026-12-09T22:21:44.939967765Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:022ddf9e
@@ -1643,11 +1643,90 @@ comments:
   modified_at: 2026-12-09T22:17:48.143583547Z
   session_id: 01a25caa-08c6-7d82-a49c-072bd563546a
   harness_version: 2.1.341 (Claude Code)
-- id: 01a25ce5-fc51-7c20-aa57-b77008d7e6d0
-  author: lane-recovery
-  content: Reference merge `b62a66369a882ea54e34d7ef782cbd26f0531a94` left unfinished work with no lease or open PR; returned to Approved.
-  created_at: 2026-12-09T22:21:45.937277686Z
-  modified_at: 2026-12-09T22:21:45.937277686Z
+- id: 01a25ce5-f944-7f33-b1f1-77d544e975b9
+  author: joe
+  content: |
+    DESIGN SKETCH BUG-2868 s6' (product seat claude-product-20, 2026-12-09 15:23 MST) for the ADVISOR RULING 2026-12-09 15:20. Merge-only seat teardown AFTER salvage. Needs advisor signoff before any lane. Cap 250, clean independent review.
+
+    1. ORDER OF SESSION END (anchors are origin/main lines)
+    The path applies only where main refuses today: a clone seat with no --force and no --discard-unpushed, a scope that is not an MR, a GitHub https origin and a main base. With --force, main's behaviour (RetainUnshipped) is unchanged.
+    - Candidate check (local, no network). In session_end_with_discard_unpushed (session_end.rs), after clone_facts (~1173): if facts.unpushed == 1, facts.dirty is empty and recovery_head is set, call seat_clone::merge_proof(main, &target, head, false). With false it runs only the sandboxed local script in section 2. On success, merge_candidate = Some(head).
+    - A candidate changes exactly two gates before teardown:
+      - dirty_gate_outcome (~1631) sees an empty dirty list for this seat only. The facts themselves are not changed (leases.rs untouched).
+      - Both guard_remote_commits calls (~1230, ~1738) are skipped. The full proof replaces them and is stricter: it never subtracts clone-local cached origin refs.
+    - Teardown. Holder recheck and retire_tree (~1806) run as on main. Then destroy_retained (~1955) runs with DestroyMode::SessionEndMerge(&target) and expect_head = recovery_head.
+    - Inside destroy_inner (seat_clone.rs ~6643), in this order:
+      1. probe_counting_origin and the expect_head check, unchanged.
+      2. Checkpoint count, unchanged.
+      3. SALVAGE: salvage(main, clone) runs exactly as on main. facts.unshipped() is true here, so the bundle and checkpoint save always run. If salvage fails, the seat is kept.
+      4. SessionEndMerge mode only, replacing main's "unshipped -> Kept": if checkpoints is set, return Kept; otherwise PROOF = merge_proof(main, lease, head, true), which returns the SNAPSHOT, and None returns Kept.
+      5. Mail retirement as on main.
+      6. REMOVAL-BOUNDARY RECHECK: inside the step closure passed to remove_retired (~6781), immediately before remove_checkout: recheck_snapshot(main, clone, &snap)?. On failure, settle reopens the retirement and destroy_inner returns Err.
+    - Lease and grant. In session_end, any merge-mode outcome other than Destroyed::Removed bails at the destroy call site: Kept for any reason, a retention refusal, or Err. Message: "The session was NOT ended; lease, grant and clone unchanged; salvage: <path>". It does NOT call keep_ending_retained (mail_retention.rs:71, revokes the grant). The bail comes before the kept block (~2091), revoke_lease_child_grant (~2143) and the lease remove_file (~2154). Those three run only after Removed.
+
+    2. WHAT COUNTS AS "ONLY THE CLEAN AUTOMATIC MERGE"
+    All of these must hold. Any git failure, timeout, unreadable output or missing value refuses.
+    - Sandboxed reads in the clone (one run_sandboxed_until call, one shared deadline):
+      - HEAD is on refs/heads/<branch> and equals expected.
+      - No grafts, no shallow file, and empty submodule evidence.
+      - status --porcelain --untracked-files=all --ignore-submodules=none is empty.
+      - No refs/stash, no stash reflog (stash_entries_sh!), and no refs/replace.
+      - HEAD has exactly 2 parents.
+      - rev-list --all --not P1 P2 prints exactly HEAD.
+      - for-each-ref --contains HEAD lists exactly refs/heads/<branch>. This refuses tags on HEAD, stash entries and anything built on top of HEAD.
+    - Host checks, in a scratch bare repository with isolated config: cleared environment, GIT_CONFIG_NOSYSTEM, GIT_CONFIG_GLOBAL=/dev/null and an empty attributes source, so no external merge drivers run.
+      - A fresh fetch of <branch> and main from origin.
+      - One parent equals the freshly fetched source tip. The other parent passes merge-base --is-ancestor against the fresh main.
+      - A stale-only parent (present only in the clone's cached tracking ref) is absent from the scratch repository, so the proof refuses.
+      - merge-tree --write-tree --no-messages P1 P2 exits 0 and its tree equals HEAD's tree. A conflict (exit 1) or a merge edited by hand (different tree) refuses.
+    - Forge, last: GitHubForge::open_main_pr_head binds to the known PR ID or to exactly one open PR. That PR must be OPEN, have base main, not be cross-repository, and have head OID equal to the source parent.
+
+    3. SNAPSHOT AND REMOVAL-BOUNDARY RECHECK
+    - MERGE_SNAPSHOT_SCRIPT runs via probe_run and prints:
+      - rev-parse HEAD
+      - status --porcelain=v1 -z --untracked-files=all --ignore-submodules=none
+      - stash_entries_sh! output
+      - for-each-ref --format='%(objectname) %(refname)', unfiltered (tags, notes, refs/aida/*, remotes and stash all included)
+    - It is captured in the SAME sandboxed call as the proof's local reads, before the forge query and the fresh fetch. A write during the forge or fetch window is therefore caught.
+    - recheck_snapshot re-runs the script at the boundary in section 1 and requires byte-identical output. A mismatch or a read failure refuses.
+
+    4. REUSE FROM PR 5608 (branch bug-2868-s6-auto-merge kept) AND BUDGET (cap 250)
+    - Reuse:
+      - forge.rs github_repo_slug and open_main_pr_head, as is (~40).
+      - The core of session_end_merge, renamed merge_proof, plus DestroyMode<'a>::SessionEndMerge (~55 after edits).
+      - The session_end candidate and guard skip, without the facts mutation.
+      - The table-driven test with the git/gh shims and the driver canary.
+    - Drop:
+      - salvage_session_end_merge, the "full" bundle mode and the &str mode change to salvage_capped.
+      - The "present" split of destroy_inner.
+      - The only_merge bool and the "Extra commits" early bail.
+      - The removal of the head argument from SessionEndMerge.
+    - Budget:
+      - forge.rs ~40
+      - seat_clone.rs ~87: proof ~60, snapshot and recheck ~15, destroy_inner hook ~12
+      - session_end.rs ~28: candidate ~10, gates and guards ~6, merge-mode bail ~12
+      - tests ~90 (one table-driven test)
+      - Total ~245
+
+    5. TESTS (task_2053_seat_clone_lifecycle_tests.rs, one table-driven test, one case each)
+    Every negative case asserts four things survive: the clone directory, the lease file without ending_retained_at, child_grant_id on the lease, and seat_authority::read_grant(id) still valid. Setup stamps the grant with stamp_lease_child_grant_at.
+    - open (positive), clean merge: the clone is removed, the lease is gone and salvage is written. Must-fail: make merge_proof always None.
+    - stash, a stash of a scratch edit with a clean worktree. Must-fail: delete the stash checks from the script.
+    - stale, a merge parent that is a cached origin/main commit force-pushed away. Must-fail: delete --is-ancestor.
+    - conflict, both sides edit one line, then resolved and committed. Must-fail: ignore merge-tree's exit status, or delete the tree equality.
+    - tag, an annotated slice-* tag on the merge HEAD. Must-fail: delete the checkpoints refusal, and separately the --contains check; each alone must fail the case.
+    - write, the gh shim's "pr view" writes a side commit and a tag in the clone before answering. Must-fail: recheck_snapshot -> Ok(()).
+    - late, the candidate passes locally and "pr view" answers CLOSED, so the proof refuses inside destroy_inner after retirement. Must-fail: route the merge-mode non-Removed outcome through main's kept / revoke_lease_child_grant path. The grant and lease assertions must fail.
+
+    6. OPEN QUESTION FOR THE ADVISOR (one fork)
+    A mail-retention refusal on this path (retire_tree ~1806, or late in remove_retired) calls keep_ending_retained on main, which stamps ending-retained and revokes the grant. The ruling says any refusal keeps the grant.
+    (a) Skip keep_ending_retained for merge-path seats. About 4 more lines; those leases lose the STORY-1843 recovery-ownership stamp.
+    (b) Keep main's mail-retention semantics, and apply "lease and grant intact" only to refusals from the proof and the snapshot recheck.
+    The sketch assumes (b) at retire_tree and (a) at the destroy call site. Please confirm or choose.
+
+    Lane after signoff: CLAUDE or codex per your call (seat teardown / data-loss code), fresh branch bug-2868-s6p-salvage-first from main; brief written from this sketch once signed.
+  created_at: 2026-12-09T22:21:44.939967765Z
+  modified_at: 2026-12-09T22:21:44.939967765Z
   session_id: 01a25c81-23e3-72e3-9246-0b2ceb96c0f7
   harness_version: 2.1.341 (Claude Code)
 history:
@@ -2025,15 +2104,6 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
-- id: 01a25ce5-fc51-7c20-aa57-b78f5a50ea67
-  author: lane-recovery
-  timestamp: 2026-12-09T22:21:45.937285286Z
-  session_id: 01a25c81-23e3-72e3-9246-0b2ceb96c0f7
-  harness_version: 2.1.341 (Claude Code)
-  changes:
-  - field_name: status
-    old_value: InProgress
-    new_value: Approved
 filed_at:
   code_sha: a0e19da1119b545a74317d8ebb11f0c220daa6c4
   branch: main
