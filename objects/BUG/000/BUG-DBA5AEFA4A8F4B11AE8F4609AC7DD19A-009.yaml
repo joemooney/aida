@@ -34,7 +34,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T20:26:14.779276Z
-modified_at: 2026-12-09T20:15:04.988295196Z
+modified_at: 2026-12-09T20:15:29.916238016Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:022ddf9e
@@ -1556,6 +1556,12 @@ comments:
   content: 'Lane exit evidence: retained branch `bug-2868-s6-auto-merge` at head `59d2c0d0e5d3f08fde375f1ad620afed4f231519`.'
   created_at: 2026-12-09T20:15:04.988290597Z
   modified_at: 2026-12-09T20:15:04.988290597Z
+  session_id: 01a25c326a50
+- id: 01a25c72-627c-7200-89ba-d7fc81dfc28e
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `bug-2868-s6-auto-merge` at head `unavailable`.'
+  created_at: 2026-12-09T20:15:29.916231428Z
+  modified_at: 2026-12-09T20:15:29.916231428Z
   session_id: 01a25c326a50
 history:
 - id: 01a24d0e-7308-7972-b8a0-266673848376
