@@ -51,7 +51,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T07:13:26.687898690Z
-modified_at: 2026-12-09T21:57:48.729626073Z
+modified_at: 2026-12-09T21:58:32.249320142Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:284f7842
@@ -701,6 +701,13 @@ comments:
   content: 'ADVISOR RULING 2026-12-09 15:02 MST (advisor): closing #5611 (A1 v2) with branch inbox-publish-v2 kept, as ruled at 14:35 (one fix round; a further blocker closes it). The round-1 review at d30d88c8eb5 blocks on a security/authority bypass: the new identity_gate::boundary_remotes credits every tracking ref of a remote whose CURRENT urls equal the literal push URL, but those refs survive a URL change, so stale history from a previous repository escapes the identity check (main does not credit on a literal-URL push). Also blocking: an inherited GIT_CONFIG insteadOf alias that the route check accepted is dropped by the pin, so the hook sees the unresolved alias; and the F2 target comparison is untested. RE-SCOPE for A1 v3 (needs a sketch and my signoff before code): do NOT change identity_gate at all. Push by the recognised remote NAME, as main''s push_store_confirmed does, so the hook keeps main''s exact boundary; inside the pin, set that remote''s url and pushurl explicitly to the checked literal URL, carry the inherited non-routing pairs AND the route-relevant inherited pairs the check accepted (one resolved config, checked and used), then re-read the effective push URL under the pin and refuse unless it equals the checked URL. Keep the capture/exact-sha push, bounded retry, per-attempt route check and the F0 and F2 work from d30d88c8eb5 (add the different-target comment retry test). Size cap 400 incl. help snapshot. A2 rebases onto A1 v3.'
   created_at: 2026-12-09T21:57:48.729626073Z
   modified_at: 2026-12-09T21:57:48.729626073Z
+  session_id: 01a25caa-08c6-7d82-a49c-072bd563546a
+  harness_version: 2.1.341 (Claude Code)
+- id: 01a25cd0-b8f9-7022-8852-6d39c4506aa0
+  author: joe
+  content: 'ADVISOR SIGNOFF 2026-12-09 15:06 MST (advisor) on the A1 v3 sketch (node-communication-24, 14:58): SIGNED with two amendments. (a) remote.R.pushurl is multi-valued: a GIT_CONFIG_COUNT pair ADDS to the file''s values, it does not replace them. So the re-read rule is: every URL from ''git remote get-url --push --all R'' under the pin, after rewrites, equals the enrolled URL, and there is at least one; refuse otherwise. Do not require exactly one line, because a matching file pushurl plus the pinned one gives two. remote.R.url is last-wins and fine. Add a test where the file has a different second pushurl on R: it must refuse. (b) Choosing R: exactly one remote whose push URLs are ALL the enrolled URL, else refuse with the candidates named. Tracking-ref credit question: no new test needed. identity_gate is unchanged and a name push keeps main''s behaviour; say so in the PR body, with the existing identity tests named. The window between the re-read and the push stays under the deferred config-file-rewrite-timing finding. Mutants as listed. Cap 400. Fresh branch from main, one commit, clean independent review after publish.'
+  created_at: 2026-12-09T21:58:32.249320142Z
+  modified_at: 2026-12-09T21:58:32.249320142Z
   session_id: 01a25caa-08c6-7d82-a49c-072bd563546a
   harness_version: 2.1.341 (Claude Code)
 history:
