@@ -1,0 +1,33 @@
+id: 01a25983-58d5-76f1-b117-9727ec0946df
+spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-192
+title: 'Review PR-5540: [AI:codex] fix(process): a bounded command is reaped only after its last cleanup signal (Refs TASK-4042)'
+description: |
+  Auto-filed by `aida session end` (backup trigger) (session `01a2594f`) for branch `task-4042-leader-unreaped`.
+
+  - PR: <https://github.com/joemooney/aida/pull/5540>
+  - Branch: `task-4042-leader-unreaped` → `main`
+
+  ## Slice of (Refs only — not completed by this PR)
+
+  Commit subjects carry `(Refs SPEC-ID)`: this PR is one slice of a spec that a later PR completes. Review this slice against that spec's acceptance criteria.
+
+  - TASK-4042
+
+  ## Acceptance
+
+  - Generate a structured review prompt with `aida review prompt --pr 5540` and verify each spec's acceptance criteria.
+  - Approve and merge, or request changes by spec id.
+  - Mark this story `completed` once the PR is merged.
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-09T06:35:09.909473736Z
+modified_at: 2026-12-09T06:35:09.909473736Z
+req_type: Story
+filed_at:
+  code_sha: 8d88d0186a46fa26d3555e3a6000ca7388355aa2
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: 8d88d0186a4
