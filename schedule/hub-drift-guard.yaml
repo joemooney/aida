@@ -1,13 +1,10 @@
 job: hub-drift-guard
-last_run: 2026-12-09T10:14:52.772976331Z
+last_run: 2026-12-09T16:23:59.207988175Z
 last_by:
   seat: substrate
   vendor: tick
 result: failed:1
 failure_trips:
-- trip_id: hub-drift-guard@2026-11-28T03:24:27.945513141Z
-  at: 2026-11-28T03:24:27.945513141Z
-  status: 1
 - trip_id: hub-drift-guard@2026-11-28T17:28:31.431619557Z
   at: 2026-11-28T17:28:31.431619557Z
   status: 1
@@ -64,5 +61,8 @@ failure_trips:
   status: 1
 - trip_id: hub-drift-guard@2026-12-09T10:14:52.772976331Z
   at: 2026-12-09T10:14:52.772976331Z
+  status: 1
+- trip_id: hub-drift-guard@2026-12-09T16:23:59.207988175Z
+  at: 2026-12-09T16:23:59.207988175Z
   status: 1
 note: 'Resolved 2026-10-02: aida-store had unpushed store writes (new specs BUG-1773/1774, comments). ''aida db sync --push'' fanned out to origin + gitlab; ''aida remote status'' now reports all remotes agree on main, aida-store and the v0.15.0 tag. Same BUG-1746 shape as before: routine store writes reach origin only.'
