@@ -1,13 +1,13 @@
 // trace:BUG-2860 | ai:codex
 #[path = "support/test_git.rs"]
 mod test_git;
-
+use aida_core::exec_context::Environment;
 use std::{fs, path::Path, process::Command};
 
 fn fixture_command(mut cmd: Command, root: &Path) -> Command {
     cmd.env_clear()
         .current_dir(root)
-        .env("PATH", std::env::var_os("PATH").unwrap())
+        .env("PATH", Environment::capture().get("PATH").unwrap())
         .env("HOME", root.join("home"))
         .env("GIT_CONFIG_NOSYSTEM", "1")
         .env("GIT_AUTHOR_NAME", "Fixture")
