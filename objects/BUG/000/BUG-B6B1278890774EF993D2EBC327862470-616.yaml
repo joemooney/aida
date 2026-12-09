@@ -1765,6 +1765,11 @@ comments:
   modified_at: 2026-12-09T11:22:17.240831675Z
   session_id: 01a25a43-25f1-7aa3-a57a-f8806bf937a9
   harness_version: 2.1.340 (Claude Code)
+- id: 01a25aaa-4f2b-7802-a58e-30634958ca10
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `bug-2860-hygiene-exit` at head `70a7bdca883e55a05f43240348a1bfd83137d007`.'
+  created_at: 2026-12-09T11:57:20.555814206Z
+  modified_at: 2026-12-09T11:57:20.555814206Z
 - id: 01a25aab-43cf-7250-bce2-a819933052af
   author: joe
   content: 'Advisor ruling: hygiene exit-1: brief-BUG-2860-hygiene-exit.md ab7871c7aaba is the binding direction (codex, main, cap 100, branch bug-2860-hygiene-exit). The #5582 sibling-order test gap stays deferred and is NOT this lane''s task.'
