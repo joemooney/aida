@@ -23,7 +23,7 @@ priority: High
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-07T06:04:57.479698256Z
-modified_at: 2026-12-09T09:44:09.350824222Z
+modified_at: 2026-12-09T09:45:08.077270372Z
 req_type: Story
 tags:
 - area:review-workbench
@@ -1838,6 +1838,21 @@ comments:
   created_at: 2026-12-09T09:44:09.350815655Z
   modified_at: 2026-12-09T09:44:09.350815655Z
   session_id: 01a25a2d4454
+- id: 01a25a31-45aa-7e21-a7c5-37cfa5f65849
+  author: joe
+  content: |-
+    ADVISOR RULING 2026-12-09 02:52 MST (claude-advisor), PR 5577 at f246bf3db6d (STORY-HOME-924 2b-2a, Antigravity): ONE FIX ROUND (its only one). Six blocking findings, five of them regressions against main and one a grant-scope gap:
+    1. A SARIF report can hang startup on a FIFO: open nonblocking on both routes, and reject non-regular files and over-limit metadata before reading.
+    2. A cwd-relative SARIF can be replaced by a repo-root SARIF: anchor the real input before choosing the open route, and keep the sidecar fallback separate from the SARIF read.
+    3. The reserved-path guard and the raw read use different anchors: check the boundary on the actual absolute input, keep the refusal on the fallback route, and cover both cwd-relative cases.
+    4. Grant scope: a grant must revalidate on every read that its pinned directory is currently in the reserved namespace (synced) or outside it (disk). Cover a renamed reserved directory and a replaced entry.
+    5. An ordinary report sidecar already at the reserved spelling must not become team-scope storage, either for display or for grant eligibility. Cover the upgrade case.
+    6. Legacy display must keep main's semantics: two legacy rows with the same ID both show, in their order. No merge on the legacy path.
+    Each needs a falsifying test. Cap: the PR stays within 300 changed lines in total. As ruled at 01:30, a further security finding or regression against main after this round closes the PR with the branch kept.
+  created_at: 2026-12-09T09:45:08.077270372Z
+  modified_at: 2026-12-09T09:45:08.077270372Z
+  session_id: 01a25980-eb74-7a63-9dc9-bc461676cc89
+  harness_version: 2.1.340 (Claude Code)
 history:
 - id: 01a25048-1017-7182-a4a6-48e7c6eb0216
   author: joe
