@@ -1,14 +1,8 @@
 job: watchdog-route
-last_run: 2026-12-09T01:59:02.483829462Z
+last_run: 2026-12-09T02:21:22.200966590Z
 last_by:
   seat: advisor
-  session: 01a25852-0f98-7660-bce6-030c40afdc93
+  session: 01a25894-3088-7620-b99d-10acd3f11547
   vendor: claude
 result: done
-note: 'known: timeout until PR 5485 lands / known trip'
-due_since: 2026-12-09T02:18:09.505110525Z
-due_reason: on CronJobFailed:watchdog
-due_failure:
-  trip_id: watchdog@2026-12-09T02:14:21.820938739Z
-  job: watchdog
-  error: 'exit 1: '
+note: Trip at 02:14Z was the outgoing advisor session past its context ceiling; it has rotated. No action needed.
