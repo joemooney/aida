@@ -15,7 +15,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T04:44:45.530542905Z
-modified_at: 2026-12-09T06:03:39.595359443Z
+modified_at: 2026-12-09T06:36:17.531915293Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:21f3015d
@@ -853,6 +853,23 @@ comments:
     A reference merge (commit e0ed246fd89d, `(Refs TASK-4274)`) landed while this spec was In Progress, so it stays open: a reference completes only a spec the implementer marked Done. If the merged work finished it, mark it Done or Completed; otherwise the remaining slices keep it open.
   created_at: 2026-12-09T06:03:39.595346377Z
   modified_at: 2026-12-09T06:03:39.595346377Z
+- id: 01a25984-6149-7062-8e67-b98cc1ad53f8
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: a60f472eb5099073031c61586c2611f6c3c897cd. Checked the merge-base diff from origin/main for scope and reviewed the full pending S5 diff and untracked inventory. The S5 branch tip matches origin/integration before host publication. The pending S5 patch has 220 changed lines and SHA-256 05a60d95cee98516cbba5abceaf3293de13d988f2da629397fc9b870455fce43.
+
+    - S5 AC1: [evidence: behavioral-test] The attempt append, file sync and directory sync precede the armed restoration guard. The after-lift fixture requires one matching attempt row; a directory in place of the audit file reports the path and refuses before any forge write. See aida-cli-lib/src/pr_emergency_land.rs:618 and :1703.
+    - S5 AC2: [evidence: behavioral-test] Result rows retain the attempt ID. The merge-error and panic cases require both rows and verified restoration. See aida-cli-lib/src/pr_emergency_land.rs:685, :1690 and :2769.
+    - S5 AC3: [evidence: behavioral-test] The startup scan is shared by dry runs and normal runs. Tests use injected times and cover stale, younger, settled, and truncated damaged records. Existing dry-run fixtures require no audit writes. See aida-cli-lib/src/pr_emergency_land.rs:544, :732 and :1734.
+    - Deep pass. Checked case-sensitive ID pairing regardless of row order, legacy and non-object rows, the bounded tail and torn line handling, and zero, one, and multiple record behavior. Reviewed the existing operator/deputy entry checks, guard arming, restoration, and forge-call ordering. The new warning path grants no authority, and failed attempt persistence returns before guard creation. Only the last MiB can supply recovery warnings. Attempts made with protection already off report that no lift was planned.
+
+    Validation passed with 31 emergency-land tests, 56 CI guard tests, 80 gate-path and command-registry tests, 48 fast gates, 7 structural tests, formatting and both inventories. The ordering mutation failed the after-lift hook with a missing audit file and exit 101. The file was restored byte-for-byte before the final run. At teardown the launcher reported a stale target overlay and recorded exit 0 with executed-test evidence for the final frozen tree e1f06a5f0431c7e13028e986d56aece1139b14d1.
+  created_at: 2026-12-09T06:36:17.531915293Z
+  modified_at: 2026-12-09T06:36:17.531915293Z
+  session_id: 01a25960ecba
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a24486-766f-7f80-b70d-105d4dc5da05
   author: joe
