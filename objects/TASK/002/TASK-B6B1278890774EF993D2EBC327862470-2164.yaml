@@ -18,7 +18,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-08T22:25:50.366855860Z
-modified_at: 2026-12-09T16:09:48.102052989Z
+modified_at: 2026-12-09T16:10:14.136832527Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:009d501e
@@ -1234,6 +1234,13 @@ comments:
   created_at: 2026-12-09T16:09:48.102052989Z
   modified_at: 2026-12-09T16:09:48.102052989Z
   session_id: 01a25b6e-6fa0-7e91-8f14-760f19377ee2
+  harness_version: 2.1.340 (Claude Code)
+- id: 01a25b91-d61b-72f2-a57f-515919da229d
+  author: joe
+  content: 'Advisor ruling: brief-TASK-4367-s1b.md 50b99482c8b0 is binding (advisor aida-6d signoff 2026-12-09 ~09:15 MST); S1a brief 8f1b2b2d740c is done (PR 5603). TASK-4367 S1b only: pr train --check deadline, burndown run row + require before any queue read/store pull, every_landing_command_has_a_row. Fresh branch task-4367-s1b from origin/main that already has landing_preflight (else STOP). Codex, caps 300 prod / 160 tests, (Refs TASK-4367).'
+  created_at: 2026-12-09T16:10:13.915401003Z
+  modified_at: 2026-12-09T16:10:13.915401003Z
+  session_id: 01a25b54-39c9-7f82-aba1-3522e026bb9c
   harness_version: 2.1.340 (Claude Code)
 history:
 - id: 01a257c4-6ec5-7b90-8a96-22e598ea5e80
