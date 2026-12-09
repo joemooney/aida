@@ -18,7 +18,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-08T22:25:50.366855860Z
-modified_at: 2026-12-09T10:07:27.790137928Z
+modified_at: 2026-12-09T10:07:30.888826545Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:009d501e
@@ -437,6 +437,24 @@ comments:
   created_at: 2026-12-09T10:07:07.348403054Z
   modified_at: 2026-12-09T10:07:07.348403054Z
   session_id: 01a25a43-25f1-7aa3-a57a-f8806bf937a9
+  harness_version: 2.1.340 (Claude Code)
+- id: 01a25a45-c179-7f01-bdb5-a55bc6280dd1
+  author: joe
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (PR #5578):
+    Verdict: CHANGES REQUESTED
+    Reviewed commit: d99f94e6f507
+    Recorded: 2026-12-09T09:53:52.032845176+00:00
+    Findings:
+    1. Valid relative Git selectors can now block land run before it reaches its working checkout. Put the main checkout at /tmp/example/project and a registered linked checkout at /tmp/example/lanes/linked. Invoke land run from linked with GIT_DIR=../project/.git. The selector resolves to the correct Git directory from the main checkout, where land run operates, but points to a nonexistent path from linked. On pinned main e4ed3b052af13fbc227540e54cb60e2142d275a3, land dispatches to the sanitized main-root resolver and reaches the ordinary admission and delegation path or dry-run preview. The new invoking-root check at cli_entry.rs:524–529 exits first, so the new main-root check at land_run.rs:1334–1338 never gets to allow it. This limitation is disclosed in the PR. Validate land run against its effective checkout before dispatch-side writes and add a public CLI positive control for a main-relative selector.
+    2. AC1 says “A landing refuses, before its first fetch and before anything is written, if the environment selects another repository.” In the PR's nested linked-worktree fixture, GIT_DIR=../.git names the project from linked and the enclosing repository from main. Invoke land run or land run --dry-run from linked with stored operator presence away at a TTY. The new startup check passes and cli_entry.rs:658 writes home presence through presence.rs:858–872 before the new handler guard at land_run.rs:1337 refuses. With usage telemetry enabled the error epilogue at cli_entry.rs:297–330 can also append an event. Pinned main e4ed3b052af13fbc227540e54cb60e2142d275a3 already has these writes and lacks both guards. Move this working-root check into the before-write dispatch boundary and exercise it through the public binary with both side effects observable. The direct run() test covers admission, the run lock and the fetch, but bypasses the CLI side effects.
+    3. AC1 says “A landing refuses, before its first fetch and before anything is written, if the environment selects another repository.” Reuse the nested fixture's relative GIT_DIR=../.git for pr train from the linked checkout. The changed startup policy at cli_entry.rs:524–529 accepts it from linked, then pr_train.rs:5892–5924 resolves main and can acquire live admission before checking the selector there. A train that reaches pr_train.rs:6111 calls fetch_base, whose inherited-environment git -C path at lines 1923–1952 fetches in the enclosing repository. The late land/recheck guards cannot prevent this earlier action. Release --after-pr has the same missing preflight for a distinct checkout selected by release_repo_from (upgrade_release.rs:1564–1588, 2249–2250), where forge lookup can precede the merge guard and a failed base observation can write a record. Pinned main e4ed3b052af13fbc227540e54cb60e2142d275a3 already has these checkout transitions without the preflight. Apply the dispatch check to the effective Git roots before admission, store/forge work or fetch and cover the root changes with the binary fixture. Audit the remaining transitions listed in PR #5570 as part of the same fix.
+    4. AC1 says “A landing refuses, before its first fetch and before anything is written, if the environment selects another repository,” and the promotion claims the parsed list covers every CLI command that can land. With foreign GIT_DIR set, aida dev release patch and aida dev patch never enter the new match at cli_entry.rs:504–523. Both dispatch to handle_dev_release at dev_cmd.rs:90–91, which can sync the store and starts scripts/release.sh in the release checkout with the environment inherited (upgrade_release.rs:1793–1806, 1851–1857). The script fetches at line 365 and can merge at line 850 without going through gate::landing_merge. Pinned main e4ed3b052af13fbc227540e54cb60e2142d275a3 has the same unguarded routes. Include both parsed commands and their effective release checkout in preflight and add refusal rows to the binary test.
+    5. The new inventory comment at orchestrator_leaves.rs:36 says the probe limits Git execution time, but landing_merge.rs:68 calls deadline_output without supplying a deadline. forge_lookup.rs:96–104 uses unbounded process output outside an existing scoped lookup, including normal CLI startup. If rev-parse stalls, the startup guard can remain blocked instead of reporting a repository lookup failure. Set an explicit overall deadline for the repository probe and preserve any shorter existing deadline, or correct the inventory description if unbounded behavior is intentional.
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-12-09T10:07:30.681827594Z
+  modified_at: 2026-12-09T10:07:30.681827594Z
+  session_id: 01a259e5-96b5-7c32-85e7-fa1b4786e58b
   harness_version: 2.1.340 (Claude Code)
 history:
 - id: 01a257c4-6ec5-7b90-8a96-22e598ea5e80
