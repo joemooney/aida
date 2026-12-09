@@ -18,7 +18,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-08T22:25:50.366855860Z
-modified_at: 2026-12-09T23:18:09.856914764Z
+modified_at: 2026-12-09T23:20:45.778694556Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:009d501e
@@ -1634,6 +1634,13 @@ comments:
   created_at: 2026-12-09T23:18:09.657192481Z
   modified_at: 2026-12-09T23:18:09.657192481Z
   session_id: 01a25caa-08c6-7d82-a49c-072bd563546a
+  harness_version: 2.1.341 (Claude Code)
+- id: 01a25d1b-ff4a-79b2-ae20-f10d027d7e08
+  author: joe
+  content: 'Advisor ruling: brief-TASK-4367-s1b-r2.md dd9f87ae8c5e is binding for the FINAL fix round on #5613 (ADVISOR RULING 2026-12-09 16:24): SAME branch task-4367-s1b, codex, one commit, round +200, PR <=600. Items (1) verify every Git root the live train uses; (2) one store for burndown refresh+decisions; (3) restore BUG-2750 single 5 s budget; (4) no fallback .aida-store without a Git consumer (no exit 78). Keep durable positive + negative wave controls. Three items deferred as notes. SUPERSEDES the S1b brief 010f1729ad4f ruling.'
+  created_at: 2026-12-09T23:20:45.642111117Z
+  modified_at: 2026-12-09T23:20:45.642111117Z
+  session_id: 01a25c81-23e3-72e3-9246-0b2ceb96c0f7
   harness_version: 2.1.341 (Claude Code)
 history:
 - id: 01a257c4-6ec5-7b90-8a96-22e598ea5e80
