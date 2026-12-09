@@ -25,7 +25,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-09T01:52:08.660631529Z
-modified_at: 2026-12-09T16:08:56.506743435Z
+modified_at: 2026-12-09T16:48:53.007706503Z
 req_type: Bug
 tags:
 - codex
@@ -516,6 +516,22 @@ comments:
   modified_at: 2026-12-09T15:53:22.060076918Z
   session_id: 01a25b6e-6fa0-7e91-8f14-760f19377ee2
   harness_version: 2.1.340 (Claude Code)
+- id: 01a25bb5-3961-7023-90ab-0642188bff35
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: fb3a6df2ca8369d2c43a972d620bf53463fb889b, plus the pending native-lane patch, against origin/main at 9f73634ac12e5fb6d41358697a81fef67e988617.
+
+    Round 4 finding 1 [evidence: behavioral-test]. The first partial scan queues one bare partial-view warning while role overflow is latched. The overflow fixture checks notice text and reasons, silence for repeated partial scans with zero or multiple visible roles, and role notification after a complete scan clears the latch. See mailbox_wake_run.rs:382–409 and mailbox_wake_run_tests.rs:1484–1510. The fixture failed on the pre-fix snapshot at the first partial submission assertion and passed on the patched snapshot.
+
+    Deep-pass probes across the PR diff and pending changes. The same partial-warning predicate now drives submission, the receipt, and both rollback paths. The round changes no serialized fields. The fixture exercises zero direct IDs, an empty partial role inventory, and multiple role IDs across the test limit. Existing tests exercise direct-mail recovery and a pre-submit write failure; this round introduces no authority checks or bypasses. The initial mailbox run passed 43 tests with one watcher-lock failure in task_4346_linked_thread_lock_works_while_its_file_is_free. The serial rerun passed all 44 tests, including that test. make check-ci-fast passed 48 gates and git diff --check passed.
+
+    Findings 2–4 remain deferred by the advisor ruling: displaced role evidence at capacity, retry intent durability after a failed role-file write, and fallback memory for retired threads. The host will commit this 19-line partial slice with a Refs trailer and publish it for advisor delta review.
+  created_at: 2026-12-09T16:48:53.007706503Z
+  modified_at: 2026-12-09T16:48:53.007706503Z
+  session_id: 01a25b90590a
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a25886-3165-7150-b2b6-f8cc4515e07b
   author: joe
