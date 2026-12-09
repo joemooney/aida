@@ -28,10 +28,12 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-09T01:47:04.246744044Z
-modified_at: 2026-12-09T05:25:29.002497053Z
+modified_at: 2026-12-09T05:30:34.194292890Z
 req_type: Story
 tags:
 - agent-new
+- deferred-comment:finding-hash:57d1e2fc
+- deferred-comment:finding-hash:cd5beeee
 - ux
 comments:
 - id: 01a25886-3f42-7050-b38e-eea406c7c3df
@@ -78,6 +80,30 @@ comments:
   created_at: 2026-12-09T05:25:29.002489Z
   modified_at: 2026-12-09T05:25:29.002489Z
   session_id: 01a25903bffb
+- id: 01a25948-34d2-78d1-893b-98ce5926811c
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:cd5beeee
+
+    from-review:PR-5558
+    Reviewed sha: debcf03b56eb8bff6dcd4901a4e85797f4439a9e
+
+    STORY-3801 AC3, Codex effort precedence and conflict detection. The PR claims that the option 'takes precedence over effort in default_flags' and rejects 'another effort setting in --extra-flag'. aida-cli-lib/src/vendors/review_runner.rs:201 recognizes only split -c/--config overrides. With a foreground Codex launch, default_flags = ['--config=model_reasoning_effort=low'] plus --effort high emits both settings and no dropped-setting notice. With --extra-flag=--config=model_reasoning_effort=low it likewise emits both instead of refusing the conflict. Attached short forms are missed by the same matcher. The pinned base e0ed246fd89dc972fdf937203d7549a880f7a409 already recognizes attached config forms in aida-cli-lib/src/launch/contained.rs:1717 and has no explicit AIDA effort flag. Recognize the vendor's attached short and long forms in the effort matcher and cover their default and extra-flag behavior.
+  created_at: 2026-12-09T05:30:34.066412153Z
+  modified_at: 2026-12-09T05:30:34.066412153Z
+  session_id: 01a259453ebf
+- id: 01a25948-3552-7c83-a999-182019360e4c
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:57d1e2fc
+
+    from-review:PR-5558
+    Reviewed sha: debcf03b56eb8bff6dcd4901a4e85797f4439a9e
+
+    STORY-3801, effort-shaped positional data. aida-cli-lib/src/vendors/mod.rs:56 searches every extra-flag token for an effort setting, including past the vendor's -- delimiter. For an ordinary foreground Claude launch with --no-prompt --effort high --extra-flag=-- --extra-flag=--effort=low, the expected argv has --effort high before -- and the positional text --effort=low after it. AIDA instead refuses it as a second effort setting. At pinned base e0ed246fd89dc972fdf937203d7549a880f7a409, the same passthrough applies without the newly added --effort high. Stop conflict detection at the vendor delimiter and test a positional token that resembles an effort option.
+  created_at: 2026-12-09T05:30:34.194288914Z
+  modified_at: 2026-12-09T05:30:34.194288914Z
+  session_id: 01a259453ebf
 history:
 - id: 01a25882-ed7b-7792-8608-1d792d51506f
   author: joe
