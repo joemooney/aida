@@ -28,7 +28,7 @@ priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T05:45:57.664419045Z
-modified_at: 2026-12-09T14:45:19.511908830Z
+modified_at: 2026-12-09T16:14:15.433396968Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:3e95b33b
@@ -271,6 +271,18 @@ comments:
   created_at: 2026-12-09T14:45:19.511908830Z
   modified_at: 2026-12-09T14:45:19.511908830Z
   session_id: 01a25acc-b582-7f53-ab76-1d66eecafab6
+  harness_version: 2.1.340 (Claude Code)
+- id: 01a25b95-86a5-7383-ab11-c5a23d119e81
+  author: joe
+  content: |-
+    ADVISOR RULING 2026-12-09 09:17 MST (claude-advisor) on the delta review of #5597 at ed88ad54ef8 (BUG-2885). The fix round is spent, so this is a SHRINK round (Joe 12-06), cap +60 changed lines. All 3 findings BLOCK: a PR could skip its review request where main 9f73634ac12 files it (AC1, AC4, AC5).
+    1. Narrow the ledger-only fallback: consult the local ledger ONLY when the legacy .aida/review-verdicts/PR-N.json is ABSENT (NotFound). Any other legacy state (unreadable, a directory, a parse error, or a readable verdict of any kind at this head) takes main's existing path through the strict selection in gate/review_verdict.rs and gate/review_alias.rs, unchanged. A ledger read that errors, refuses or exhausts its budget files the request.
+    2. Tests through the SessionEnd handoff (assert queue insertion, not a helper return): (a) an exact-head ledger approval plus an unreadable legacy file (a directory in its place) -> request filed; (b) ledger budget exhaustion -> request filed; (c) a real torn tail: a valid approval line followed by a valid JSON event with NO final newline -> request filed. Keep the malformed-line case.
+    Must-fail for each of a-c (revert -> fail, restore -> pass). Do not edit gate/ files: if the narrowing needs one, stop and tell the advisor.
+    Gate: dell1 targeted cargo run for bug_2208_refs_only_review_tests plus make check-ci-fast. One commit; integration publishes to base integration; a clean delta review follows after the push, by the advisor. (brief sha 1a34f4a2a856)
+  created_at: 2026-12-09T16:14:15.433396968Z
+  modified_at: 2026-12-09T16:14:15.433396968Z
+  session_id: 01a25b6e-6fa0-7e91-8f14-760f19377ee2
   harness_version: 2.1.340 (Claude Code)
 history:
 - id: 01a24f8d-e218-7761-9087-be4ac71b0db4
