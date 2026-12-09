@@ -23,7 +23,7 @@ priority: High
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-07T06:04:57.479698256Z
-modified_at: 2026-12-09T12:05:16.651123030Z
+modified_at: 2026-12-09T12:09:00.370378345Z
 req_type: Story
 tags:
 - area:review-workbench
@@ -1897,6 +1897,31 @@ comments:
   modified_at: 2026-12-09T12:05:16.651123030Z
   session_id: 01a25a43-25f1-7aa3-a57a-f8806bf937a9
   harness_version: 2.1.340 (Claude Code)
+- id: 01a25ab4-fcd2-7633-b0ee-acc4aff381cb
+  author: joe
+  content: |-
+    FRESH DESIGN SKETCH — STORY-HOME-924 Storage Hardening (two <= 240-line slices, addressing all PR #5577 rulings):
+
+    Per Advisor's 05:10 MST ruling on PR #5577 (branch story-home-924-pr2b2a-storage kept untouched at de306a94d7c), proposing two much smaller, independent storage-only slices (<= 240 changed lines each, base main, 1 commit each, Refs STORY-HOME-924, endpoints/page/hub_sync/aida review sync unchanged):
+
+    1. Slice 2b-2a-1 (<= 240 lines) — Hard-link refusal + single-FD nonblocking disk SARIF load + disk LocalCommentPublicationGrant:
+       - Keeps main's append_line_comment using open_confined_output_dir (NEVER creates missing report directories; deleting a disk report's parent directory still refuses save as on main, with a falsifying test).
+       - Refuses nlink > 1 on sidecar read (load_line_comments_from_dir), lock open, and existing sidecar open in append_line_comment (with falsifying tests for both hard-linked sidecar and hard-linked lock).
+       - Single-FD O_NONBLOCK disk SARIF read (read_disk_sarif_with_grant): anchors cwd-relative input via abs = cwd.join(raw), keeps sidecar fallback separate from SARIF read, opens nonblocking on both confined (O_NOFOLLOW | O_NONBLOCK) and fallback (O_NONBLOCK) routes, rejects non-regular/FIFO and m.len() > max before reading, and derives LocalCommentPublicationGrant (PinnedDir + (dev, ino) + nlink <= 1) directly from the opened FD.
+       - Preserves symlink provenance in discover_sarif_files (resolving comments[132] deferred finding) so symlink-discovered in-repo SARIFs receive no grant at automatic startup or select_sarif.
+       - Any test changing process cwd runs inside crate::test_env::run_path_isolated_test.
+
+    2. Slice 2b-2a-2 (<= 240 lines, after 2b-2a-1 lands on main) — .synced-scopes/ namespace isolation + per-scope storage without any scope-wide marker + main-exact legacy display:
+       - Leaves scope-wide marker logic completely out.
+       - Synced scopes store new sidecars under .aida/reviews/.synced-scopes/<scope>.aida-scope.line-comments.jsonl (distinct per-scope non-.sarif stem). Only for_scope creates .aida/reviews/.synced-scopes/ via open_confined_output_dir_creating; append_line_comment keeps open_confined_output_dir unchanged.
+       - Per-scope upgrade safety (never disables other scopes!): an ordinary report sidecar at .aida/reviews/.synced-scopes/<scope>.sarif.line-comments.jsonl has a different filename and can never become team-scope storage for display or grant eligibility; additionally checks per-scope statat(<scope>.aida-scope, NOFOLLOW) == ENOENT (and on legacy display, statat(synced-<scope>.sarif, NOFOLLOW) == ENOENT). An upgrade collision on scope A never affects saving or reading scope B.
+       - Refuses .aida/reviews/.synced-scopes/ on all disk-report paths (discover, load, select, GET, POST, symlink aliases, both cwd-relative routes).
+       - Revalidates grant scope on every read via PinnedDir::dir_id / has_ancestor (synced pinned dir == live .synced-scopes; disk pinned dir not in .synced-scopes; renamed/replaced reserved dir refused).
+       - Legacy main-written synced-<scope> display concatenates raw legacy rows (preserving duplicate IDs and file order, no merge), and active-scope hub_sync remains unchanged (tested).
+
+    Also asking Advisor: while 2b-2a-1/2b-2a-2 are reviewed, may we unhold the independent review_prepare.rs track (STORY-HOME-960 at 297 lines, then BUG-2904 with fixed Challenger-only elapsed-time budget, then STORY-HOME-962 1a/1b) since it touches zero review_ui.rs or review_line_comments.rs files? Launching no lane until you rule.
+  created_at: 2026-12-09T12:09:00.370378345Z
+  modified_at: 2026-12-09T12:09:00.370378345Z
 history:
 - id: 01a25048-1017-7182-a4a6-48e7c6eb0216
   author: joe
