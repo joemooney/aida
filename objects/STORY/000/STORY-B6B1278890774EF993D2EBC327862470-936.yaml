@@ -19,7 +19,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-07T23:47:34.622147825Z
-modified_at: 2026-12-09T03:30:52.304958259Z
+modified_at: 2026-12-09T07:39:27.756726350Z
 req_type: Story
 tags:
 - area:review-workbench
@@ -368,6 +368,43 @@ comments:
     A reference merge (commit af50852e8efc, `(Refs STORY-3674)`) landed while this spec was Approved, so it stays open: a reference completes only a spec the implementer marked Done. If the merged work finished it, mark it Done or Completed; otherwise the remaining slices keep it open.
   created_at: 2026-12-09T03:30:52.304948238Z
   modified_at: 2026-12-09T03:30:52.304948238Z
+- id: 01a259be-368c-70e1-be58-93e340f0f7c6
+  author: joe
+  content: |-
+    DESIGN SKETCH — STORY-HOME-936 PR C (Optional AI Rebuttal + 2 Deferred PR B Dialog Fixes)
+
+    Per Advisor rulings (comments[0], comments[2], comments[22]), proposing PR C in two <=300-line slices (PR C1 server, PR C2 UI):
+
+    1. Inputs, server-side exclusions, and size/time limits:
+       - Endpoint: POST /api/rebut-dismiss { id: usize, reason: String }.
+       - Validates finding exists and reason.trim() is non-empty and <= 4096 bytes (HTTP 400 if empty/over limit; POST /api/dismiss itself keeps accepting arbitrary-length reasons per comments[2]).
+       - Re-applies Ask AI server exclusions via read_pinned_file(&f.path)?.or(read_working_file(&f.path)?) (calls read_review_source -> raw_review_path_excluded + compiled_excludes). Excluded/unreadable files return HTTP 422 before invoking any runner.
+       - Prompt bounds: render_numbered_context (<= 32 KiB full file or +/-60 lines around span) plus a hard total prompt cap of 48 KiB; finding fields, snippet, and user rationale are delimited as untrusted data.
+       - Confined zero-tool RunnerCall (pass: "rebut") with REBUTTAL_DEADLINE = 60s, existing STDOUT_CAP/STDERR_CAP, sandbox_check, and sign_in_check.
+
+    2. Single in-flight check & report-switch safety:
+       - AtomicBool rebut_in_flight (checked via compare_exchange with a drop guard) held outside shared.lock() so other requests aren't blocked while the LLM runs; concurrent POST /api/rebut-dismiss returns HTTP 409 Conflict.
+       - Captures report_generation before unlocking and re-verifies it under shared.lock() before storing the result so a report switch discards stale replies.
+
+    3. Fail-safe verdict parsing (never 'pushback' on failure):
+       - Strict JSON schema: {"verdict": "concede" | "pushback", "summary": "..."} (summary capped at 1000 bytes).
+       - Runner failure, timeout, empty output, malformed JSON, unknown verdict, or empty summary all return HTTP 200 with { verdict: "unavailable", summary: "<reason>" } — never "pushback", and never blocking human dismissal or waiver sign-off.
+
+    4. Server-authoritative retention bound to (report, finding, rationale):
+       - Stored in WorkbenchState as pending_rebuttals keyed by (report_generation, finding.fingerprint) holding { rationale_sha256, verdict, summary, recorded_at }; cleared on report switch/reload.
+       - On POST /api/dismiss (or waiver sign-off), the server attaches suppressions[0].properties.aidaRebuttal ONLY when sha256(clean_reason) matches the stored rebuttal for that (report_generation, fingerprint). Client-supplied rebuttal fields on /api/dismiss are ignored; editing the rationale invalidates the prior rebuttal.
+
+    5. PR C2 UI + deferred PR B dialog fixes (comments[22]):
+       - Adds optional 'Ask AI to rebut' button inside the Dismiss & Sign-Off dialog (never blocks submit; clears badge on rationale edit).
+       - Fixes both PR B items with a test each: (a) while any dismiss/waiver/rebuttal request is in flight, disable submit, mode toggle, and rebut button with in-progress label; (b) accept waiver eligibility from the initial preview response even if the reviewer picked SARIF-only and typed before it arrived.
+
+    6. Slices (<= 300 changed lines each, base main):
+       - PR C1: server POST /api/rebut-dismiss, concurrency guard, fail-safe parser, server-bound SARIF suppression persistence, unit + HTTP tests.
+       - PR C2: dialog UI wiring + 2 deferred PR B fixes + JS dialog tests.
+
+    Awaiting Advisor sign-off before coding PR C1.
+  created_at: 2026-12-09T07:39:27.756726350Z
+  modified_at: 2026-12-09T07:39:27.756726350Z
 history:
 - id: 01a252e8-45b9-7b83-99b6-783bc2218519
   author: joe
