@@ -16,12 +16,12 @@ description: |
   Not part of this: any write to the requirement store or the queue, a re-run of CI, and a change to the queue order. Those belong to slice 2.
 
   About 200 changed lines, at most 300, tests included. Base: integration.
-status: InProgress
+status: Approved
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T14:42:57.380689577Z
-modified_at: 2026-12-09T04:16:30.019657264Z
+modified_at: 2026-12-09T04:21:00.138875487Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:03ae450d
@@ -852,6 +852,11 @@ comments:
   modified_at: 2026-12-09T04:16:30.019657264Z
   session_id: 01a258fe-73df-7273-abb4-f4d5fd8cc6fc
   harness_version: 2.1.340 (Claude Code)
+- id: 01a25908-846a-7d23-a8eb-2a9c15b238a8
+  author: lane-recovery
+  content: Reference merge `ebfb687ef0584eda57aae6e7728ca403d1f8d1ed` left unfinished work with no lease or open PR; returned to Approved.
+  created_at: 2026-12-09T04:21:00.138862Z
+  modified_at: 2026-12-09T04:21:00.138862Z
 history:
 - id: 01a250f6-2c6c-7c90-85fe-c6d6b66c080c
   author: joe
@@ -1005,6 +1010,13 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a25908-846a-7d23-a8eb-2aa88c730b92
+  author: lane-recovery
+  timestamp: 2026-12-09T04:21:00.138875354Z
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Approved
 filed_at:
   code_sha: 35cf1016def7800bd19874026078afb99eea4af5
   branch: main
