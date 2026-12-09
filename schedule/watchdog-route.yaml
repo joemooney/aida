@@ -6,3 +6,9 @@ last_by:
   vendor: claude
 result: done
 note: known trip, no loop to stop
+due_since: 2026-12-09T01:47:37.685558289Z
+due_reason: on CronJobFailed:watchdog
+due_failure:
+  trip_id: watchdog@2026-12-09T01:38:07.876030386Z
+  job: watchdog
+  error: 'exit 1: '
