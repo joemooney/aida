@@ -34,7 +34,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T20:26:14.779276Z
-modified_at: 2026-12-09T22:24:55.899719210Z
+modified_at: 2026-12-09T22:25:39.032088056Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:022ddf9e
@@ -1747,6 +1747,13 @@ comments:
   created_at: 2026-12-09T22:24:55.899719210Z
   modified_at: 2026-12-09T22:24:55.899719210Z
   session_id: 01a25caa-08c6-7d82-a49c-072bd563546a
+  harness_version: 2.1.341 (Claude Code)
+- id: 01a25ce9-8a3e-7f60-b707-a1819f1b07c1
+  author: joe
+  content: 'Advisor ruling: brief-BUG-2868-s6p.md 31b2da4ec6fb is binding for BUG-2868 s6'' (ADVISOR RULING 15:20 + SIGNOFF 15:28 over the 15:23 sketch). CLAUDE opus lane, fresh branch bug-2868-s6p-salvage-first from main, one commit, cap 250, light gate, clean independent review after publish, one fix round. Fork (b) at BOTH sites: mail-retention refusal keeps main''s semantics exactly (keep_ending_retained, STORY-1843 stamp, grant revoked); lease+grant intact ONLY for the new proof and recheck refusals; add one assertion that a merge-only seat''s mail-retention refusal behaves as on main.'
+  created_at: 2026-12-09T22:25:38.878761483Z
+  modified_at: 2026-12-09T22:25:38.878761483Z
+  session_id: 01a25c81-23e3-72e3-9246-0b2ceb96c0f7
   harness_version: 2.1.341 (Claude Code)
 history:
 - id: 01a24d0e-7308-7972-b8a0-266673848376
