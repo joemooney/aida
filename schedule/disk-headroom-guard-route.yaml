@@ -6,3 +6,9 @@ last_by:
   vendor: claude
 result: done
 note: Growth warning only (51 GiB/day, falling); no action.
+due_since: 2026-12-09T08:19:29.985301020Z
+due_reason: on CronJobFailed:disk-headroom-guard
+due_failure:
+  trip_id: disk-headroom-guard@2026-12-09T08:14:07.950531771Z
+  job: disk-headroom-guard
+  error: 'exit 1: 24h disk growth is 33.6 GiB/day, above the 30 GiB/day threshold — 1 finding(s) in disk-headroom — failing because --fail-on-findings was requested'
