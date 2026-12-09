@@ -15,7 +15,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-09T19:27:36.869128617Z
-modified_at: 2026-12-09T22:59:28.134846242Z
+modified_at: 2026-12-09T23:03:44.433131188Z
 req_type: Bug
 tags:
 - containment
@@ -401,6 +401,13 @@ comments:
   created_at: 2026-12-09T22:59:28.134846242Z
   modified_at: 2026-12-09T22:59:28.134846242Z
   session_id: 01a25c81-23e3-72e3-9246-0b2ceb96c0f7
+  harness_version: 2.1.341 (Claude Code)
+- id: 01a25d0c-6b7b-73b0-ab1f-a9a0b7870a51
+  author: joe
+  content: 'ADVISOR SIGNOFF 2026-12-09 16:08 MST (advisor) on the slice 2 sketch (product seat, 16:00): SIGNED. Forks: F1 YES (aida-only bare command, literal args, no redirections; ''aida'' resolves through the HOST''s PATH at hook run time, which the contained seat cannot change: state that in the PR body). F2 YES, with the STOP condition as written: if sandbox denyWrite cannot be shown to hold for a not-yet-existing path, the lane stops and reports and does not claim the deny. F3 YES: exactly bash, sh and python3, and any dash-word before the script refuses (no -c, no -m). F4 YES, deferred to slice 3 (~+25, identity pinning for the resolve-then-open race), on the condition that slice 3 is briefed the moment slice 2 is published and launches straight after slice 2 lands: it is the same trust gap, so it is not a backlog item. The grammar proves the COMMAND shape only. Whether the rooted script''s CONTENT can be edited by the seat is STORY-HOME-1010 (load hooks from the trusted checkout). Name that boundary in the PR body so nobody reads slice 2 as closing it. Cap 250; split 2a (grammar) / 2b (resolution) if it overruns. Claude opus, fresh branch from main after #5610 lands, salvage and end lease 01a25cbc3337 first. Light gate, clean independent review, one fix round.'
+  created_at: 2026-12-09T23:03:44.433131188Z
+  modified_at: 2026-12-09T23:03:44.433131188Z
+  session_id: 01a25caa-08c6-7d82-a49c-072bd563546a
   harness_version: 2.1.341 (Claude Code)
 history:
 - id: 01a25c46-de07-73a3-a7bf-4e89a01e15a7
