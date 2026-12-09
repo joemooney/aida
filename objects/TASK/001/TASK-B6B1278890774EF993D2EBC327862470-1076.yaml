@@ -8,7 +8,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-11-15T02:22:46.795699218Z
-modified_at: 2026-12-09T13:07:08.258303235Z
+modified_at: 2026-12-09T13:15:43.281035215Z
 req_type: Task
 tags:
 - track:integration
@@ -31,6 +31,30 @@ comments:
   created_at: 2026-12-09T13:07:08.258303235Z
   modified_at: 2026-12-09T13:07:08.258303235Z
   session_id: 01a25a5c-56f4-7981-9b30-d710d490d464
+  harness_version: 2.1.340 (Claude Code)
+- id: 01a25af2-1209-7f93-b78a-92e40d141ad0
+  author: joe
+  content: |
+    SKETCH FOR SIGNOFF (integration seat, 2026-12-09 06:55 MST, main 07fb49ea987). No code yet.
+
+    ## What main already does
+    Ended lane overlays (`target/lane-overlay/<session>`) are already removable (BUG-2651/2681/2684): lease proven absent (NotFound only), 6 h grace for names that are not a session ID, strict holder scan, mount scan of every visible mount namespace including lowerdir/upperdir/workdir (this covers the overlay mounted at the seat target profile), CleanupRoot::pin on every ancestor, parent == target/lane-overlay, dir identity re-checked before and after the re-verdict. The sessions inventory directory is validated: a dangling link or a non-directory makes the scan partial, with a test. `aida doctor` disk floor and `aida worktree gc --apply` both use this path.
+
+    ## Why nothing is freed (measured 06:40 on dell1, report-only `aida worktree gc --json`)
+    `target/lane-overlay` = 510 GiB, 219 overlays. Every lane-overlay row: "could not check worktree ... for live processes: could not read cwd of pid 1707 (Permission denied)". pid 1707 = `systemd --user`. Other same-uid processes the kernel will not let us inspect: `(sd-pam)`, the `sshd` session process of every ssh login, `ssh-agent` (iMac), speech-dispatcher's `sd_espeak-ng-mb`. systemd holds CAP_WAKE_ALARM; the others are non-dumpable. The strict scan (`worktree_holders::unreadable`) skips another user's process but turns a same-uid EACCES into "holder unknown", so one such process keeps every overlay on the host. The iMac has the same processes (pid 1985). The mount scan passes for all of them (mountinfo is readable, and the EINVAL case is already skipped).
+
+    ## Proposal, 3 slices, each <=200 lines incl. tests
+    S1 (the 510 GiB). In the strict cache-removal scan only (not worktree removal): a same-uid process whose /proc links fail with EACCES although `/proc/<pid>/status` is readable and shows our uid is treated like another user's process: skipped. The kernel refuses because the process changed credentials or declared itself non-dumpable; a lane's processes (launcher, cargo, rustc, vendor CLI) are plain children with no privilege change, so the scan can still read them. Unchanged: any other read error = holder unknown = keep; a visible holder = keep; mount scan strict; lease must be proven absent; identity re-check before removal. Tests: a real non-dumpable child (prctl(PR_SET_DUMPABLE, 0)) outside the overlay no longer keeps an ended overlay; a dumpable child with cwd inside still keeps it; an unreadable status file still keeps it. Must-fail by source mutation.
+      Residual risk, stated: a non-dumpable program started by a lane with its cwd or an open file inside that lane's overlay, still running after the lane's lease is gone. ssh-agent/gpg-agent chdir to / when they start. I accept this. The alternative (allow-listing processes by cgroup or name) still blocks on every new sshd session, which happens every minute on dell1.
+    S2. `bytes_until`: PermissionDenied on a directory counts as a complete size only for the empty mode-000 overlay scratch dir (`work/work`, link count 2). Any other unreadable directory makes the row's bytes incomplete (`bytes_complete=false`), as for budget exhaustion.
+    S3. Seat targets (`target/worktrees/<checkout>`, report-only today; iMac has 4, 88 GiB, incl. task-019-publish 57 GiB): removable when the checkout is in neither `git worktree list` nor any lease, the seat path is absent (NotFound), older than TARGET_GRACE, and the strict holder and mount scans pass. Removal confined like overlays: pin target/worktrees, parent == that root, identity re-check, re-verdict immediately before `remove_any`.
+
+    Out of scope, noted only: 390 seat clones on dell1 (42 GiB) are kept for "missing host seat pin". Separate cause, not build output.
+
+    Order: S1 first (frees ~500 GiB on dell1 at the next floor sweep), then S2, then S3. Integration track, (Refs TASK-3793) until S3.
+  created_at: 2026-12-09T13:15:43.281035215Z
+  modified_at: 2026-12-09T13:15:43.281035215Z
+  session_id: 01a25aea-cdf3-7af0-87b1-ca39d80e83c5
   harness_version: 2.1.340 (Claude Code)
 history:
 - id: 01a1e0f7-4cc0-7ef1-9d9c-3ab4b2086612
