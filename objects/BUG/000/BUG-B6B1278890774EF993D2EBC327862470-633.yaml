@@ -21,7 +21,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-08T10:52:16.661987613Z
-modified_at: 2026-12-09T05:18:39.518587136Z
+modified_at: 2026-12-09T06:06:56.155329455Z
 req_type: Bug
 tags:
 - coordination
@@ -34,6 +34,7 @@ tags:
 - deferred-comment:finding-hash:2f5d7256
 - deferred-comment:finding-hash:344a22f9
 - deferred-comment:finding-hash:34acf669
+- deferred-comment:finding-hash:396a956d
 - deferred-comment:finding-hash:3de27a1f
 - deferred-comment:finding-hash:3eb36176
 - deferred-comment:finding-hash:46a0fc8d
@@ -43,6 +44,7 @@ tags:
 - deferred-comment:finding-hash:5b8571f6
 - deferred-comment:finding-hash:5d30c449
 - deferred-comment:finding-hash:65bb5913
+- deferred-comment:finding-hash:6f2b2dc1
 - deferred-comment:finding-hash:77fc2706
 - deferred-comment:finding-hash:8353e782
 - deferred-comment:finding-hash:878f339c
@@ -1119,6 +1121,30 @@ comments:
   modified_at: 2026-12-09T05:18:39.518587136Z
   session_id: 01a258fe-73df-7273-abb4-f4d5fd8cc6fc
   harness_version: 2.1.340 (Claude Code)
+- id: 01a25969-7fd6-7511-b380-be7deca542f6
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:396a956d
+
+    from-review:PR-5555
+    Reviewed sha: d09c6f0a188850183d0d63f80a0a4148c6ddca0b
+
+    Deferred follow-up on BUG-2902, already tracked in spec comment 1f34627b. The local-only fixture at aida-cli-lib/src/coordination.rs:2923 verifies the store rebase, while the full aida pull fixture at aida-cli-lib/src/tests/bug_1633_pull_push_followups_tests.rs:477 exercises a published removal. Extend full CLI pull coverage to the local-only case and check that the reviewer claim stays absent, the implementer claim remains, and the origin tip is unchanged.
+  created_at: 2026-12-09T06:06:55.958240050Z
+  modified_at: 2026-12-09T06:06:55.958240050Z
+  session_id: 01a259675baf
+- id: 01a25969-809b-7721-8b2d-fce7be18d892
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:6f2b2dc1
+
+    from-review:PR-5555
+    Reviewed sha: d09c6f0a188850183d0d63f80a0a4148c6ddca0b
+
+    Deferred follow-up on BUG-2902, already tracked in spec comment bf5ae78f. The inventory covers commit_without_path and its wrapper, while aida-core/src/git_ops/remove_path.rs:49 invokes the commit-tree sink through a generic closure. Inventory the sink and record that it uses a private index and does not move a ref. Intervening base changes to the inventory do not affect this omission.
+  created_at: 2026-12-09T06:06:56.155325015Z
+  modified_at: 2026-12-09T06:06:56.155325015Z
+  session_id: 01a259675baf
 history:
 - id: 01a25549-c7ad-7142-bb63-d65a017963af
   author: joe
