@@ -81,6 +81,8 @@ struct FakeSteps {
     /// The promotion policy the fake reports.
     promote: crate::landing_policy::PromoteFrom,
     read_promotion_policy: bool,
+    /// The error of the first landing policy read only.
+    first_policy_error: Option<String>,
     /// Answers to successive no-new-failures decisions (missing = allowed).
     // trace:STORY-2912 | ai:claude
     nnf: Vec<crate::promotion_failures::Decision>,
@@ -106,6 +108,7 @@ impl FakeSteps {
             green: Vec::new(),
             promote: crate::landing_policy::PromoteFrom::CleanMain,
             read_promotion_policy: false,
+            first_policy_error: None,
             nnf: Vec::new(),
             calls: Vec::new(),
         }
@@ -119,6 +122,16 @@ impl FakeSteps {
 }
 
 impl BuildSteps for FakeSteps {
+    fn landing_policy(
+        &mut self,
+        repo: &Path,
+    ) -> Result<crate::landing_policy::LandingPolicy, String> {
+        match self.first_policy_error.take() {
+            Some(why) => Err(why),
+            None if self.read_promotion_policy => RealSteps.landing_policy(repo),
+            None => Ok(RealSteps.landing_policy(repo).unwrap_or_default()),
+        }
+    }
     fn promote_from(
         &mut self,
         repo: &Path,
@@ -3067,6 +3080,24 @@ fn task_2161_pipeline_refuses_before_build_and_cleans_staged_failure() {
             assert_eq!(read(&f.layout.live(name)), format!("OLD-{name}"));
         }
     }
+}
+
+// trace:TASK-4364 | ai:claude
+#[test]
+fn task_4364_failure_of_only_the_first_policy_read_refuses() {
+    let f = fixture();
+    put_live(&f.layout, "OLD");
+    let mut steps = FakeSteps::new(clean_main());
+    steps.first_policy_error = Some("git show failed: .aida/config.toml".into());
+    let opts = DevBuildOptions::default();
+    let err = run(&f, &opts, &mut steps).0.unwrap_err();
+    assert!(err.is::<PromotionRefused>(), "{err:#}");
+    assert_unreadable_policy(&err.to_string());
+    assert!(!steps.called("build"), "{:?}", steps.calls);
+    assert_eq!(read(&f.layout.live("aida")), "OLD-aida");
+    // The next reads succeed: the same build is promoted.
+    let outcome = run(&f, &opts, &mut steps).0.unwrap();
+    assert_eq!(outcome, BuildOutcome::Promoted);
 }
 
 #[test]
