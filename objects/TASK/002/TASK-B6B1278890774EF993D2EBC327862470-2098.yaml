@@ -15,7 +15,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T04:44:45.530542905Z
-modified_at: 2026-12-09T08:08:30.229868420Z
+modified_at: 2026-12-09T08:13:26.229995957Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:21f3015d
@@ -26,6 +26,7 @@ tags:
 - deferred-comment:finding-hash:e3d3921e
 - deferred-comment:finding-hash:e9251a49
 - deferred-comment:finding-hash:f3555cf1
+- deferred-comment:finding-hash:f6d2a55b
 - deferred-comment:finding-hash:f82ddf67
 relationships:
 - rel_type: Child
@@ -959,6 +960,18 @@ comments:
   created_at: 2026-12-09T08:08:30.229862687Z
   modified_at: 2026-12-09T08:08:30.229862687Z
   session_id: 01a259a62413
+- id: 01a259dd-5155-7432-92bc-77fe9551b6a1
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:f6d2a55b
+
+    from-review:PR-5563
+    Reviewed sha: 8cc87e35f8cfc5d418dc630c885873ef99fec3ce
+
+    TASK-4274 S5 claims that creation of the audit file is synced before the first forge write. In aida-cli-lib/src/pr_emergency_land.rs:606 and :665, if audit.jsonl is an existing symlink to a missing file in a different directory, the append creates the target and syncs its contents, but the subsequent directory syncs follow the lexical audit path. A successful preflight in this configuration leaves the new target directory entry without a durability guarantee if power fails after the lift. Sync the directory that actually contains the newly created file before the first forge write. At trusted main 93feb5230d6c and merge base 1004a8fd8259, the audit append also follows the symlink, but happens after restoration and provides no pre-lift durability guarantee.
+  created_at: 2026-12-09T08:13:26.229992250Z
+  modified_at: 2026-12-09T08:13:26.229992250Z
+  session_id: 01a259db140a
 history:
 - id: 01a24486-766f-7f80-b70d-105d4dc5da05
   author: joe
