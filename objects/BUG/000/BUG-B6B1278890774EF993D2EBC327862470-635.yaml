@@ -17,7 +17,7 @@ priority: High
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-08T18:54:07.248295880Z
-modified_at: 2026-12-09T19:09:32.635899723Z
+modified_at: 2026-12-09T19:09:58.406766685Z
 req_type: Bug
 tags:
 - area:review-engine
@@ -238,6 +238,13 @@ comments:
   created_at: 2026-12-09T19:09:32.635899723Z
   modified_at: 2026-12-09T19:09:32.635899723Z
   session_id: 01a25c18-dfc5-72c2-a68e-5258a3d6c8ae
+  harness_version: 2.1.340 (Claude Code)
+- id: 01a25c36-647a-74d0-9c15-137cafc16002
+  author: joe
+  content: 'Advisor ruling: brief-BUG-2904-s1.md 180a2984b083 is binding (advisor aida-1b signoff 2026-12-09 12:12 MST), with ONE change that wins over the brief''s LIMIT line: at most 300 changed lines in TOTAL (additions plus deletions, tests included; small-PR rule), at most 130 of them production code. If the tests do not fit in that cap, STOP and report what is done in the PR body (this replaces ''never punt for size'' for this lane); NEVER drop the six-chunk timeout regression guard (bug2904_timeout_chunk_keeps_sibling_waves). Codex, fresh branch bug-2904-s1-retry-bisect from main, AC1 only, (Refs BUG-2904). PR 5599 stays closed; its branch is salvage only.'
+  created_at: 2026-12-09T19:09:58.266149286Z
+  modified_at: 2026-12-09T19:09:58.266149286Z
+  session_id: 01a25bf7-4f35-7801-b5de-72a904999613
   harness_version: 2.1.340 (Claude Code)
 history:
 - id: 01a25707-3ae9-7d12-9b58-92d6b81c806f
