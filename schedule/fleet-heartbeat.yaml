@@ -6,3 +6,5 @@ last_by:
   vendor: claude
 result: done
 note: '23:28 advisor-125: 5 open PRs. Landed since 22:20: #5488, #5557, #5552 (promotion 132), #5558 on main; #5553, #5559, #5554 into integration. #5551 landing on a CI rerun; #5555 approved, hold cleared, integration rebuilds 131; #5560 re-review running; #5540 hand-publish pending; #5546 waits for 131b. dell1: TASK-4274 S5 and TASK-4369 prerequisite (Claude); BUG-2908 next. Nothing waits on Joe.'
+due_since: 2026-12-09T07:33:29.297962349Z
+due_reason: every 1h

@@ -6,3 +6,9 @@ last_by:
   vendor: claude
 result: done
 note: '23:28 advisor-125: the live binary e0ed246fd89 now has #5485; hygiene no longer times out (06:11Z run ended rc=1 in about 3 min). Its kept item is not visible: a dry run did not finish in 300 s. I check the next hourly run''s error line; nothing was force-reaped.'
+due_since: 2026-12-09T07:33:29.297962349Z
+due_reason: on CronJobFailed:session-hygiene
+due_failure:
+  trip_id: session-hygiene@2026-12-09T07:25:07.445275764Z
+  job: session-hygiene
+  error: 'exit 1: '

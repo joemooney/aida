@@ -6,3 +6,9 @@ last_by:
   vendor: claude
 result: done
 note: 'Only PR-5480 is named. Its last correction is prepared; integration tests it on dell1 and pushes it after #5485 and #5492.'
+due_since: 2026-12-09T07:33:29.297962349Z
+due_reason: on CronJobFailed:stalled-reviews
+due_failure:
+  trip_id: stalled-reviews@2026-12-09T07:25:07.445275764Z
+  job: stalled-reviews
+  error: 'exit 1: '
