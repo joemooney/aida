@@ -34,6 +34,7 @@ pub(crate) fn spawn_next(
     writer: i32,
     set: libc::sigset_t,
     successor: bool,
+    marked: bool,
 ) -> io::Result<Option<Child>> {
     use crate::launch_sequence::SIGNALS;
     use std::ffi::CString;
@@ -51,10 +52,18 @@ pub(crate) fn spawn_next(
             // The parent stays blocked inside spawn while we inspect its pending signals.
             // A later parent-PID signal belongs to this launch and is handled after spawn.
             match parent_pending(&path) {
-                Some(pending) if pending & mask != 0 => {
+                Ok(Some(pending)) if pending & mask != 0 => {
                     return Err(io::Error::from_raw_os_error(libc::ECANCELED));
                 }
-                None if successor => return Err(io::Error::from_raw_os_error(STATUS_UNAVAILABLE)),
+                // The caller can free its mark and try again. trace:TASK-4360 | ai:claude
+                Err(e)
+                    if marked && matches!(e.raw_os_error(), Some(libc::EMFILE | libc::ENFILE)) =>
+                {
+                    return Err(e);
+                }
+                Ok(None) | Err(_) if successor => {
+                    return Err(io::Error::from_raw_os_error(STATUS_UNAVAILABLE));
+                }
                 _ => {}
             }
             // trace:TASK-4355 | ai:codex
@@ -77,15 +86,15 @@ pub(crate) fn spawn_next(
 }
 
 #[cfg(target_os = "linux")]
-fn parent_pending(path: &std::ffi::CStr) -> Option<u64> {
+fn parent_pending(path: &std::ffi::CStr) -> io::Result<Option<u64>> {
     let flags = libc::O_RDONLY | libc::O_CLOEXEC | libc::O_NONBLOCK;
     let fd = unsafe { libc::open(path.as_ptr(), flags) };
     if fd < 0 {
-        return None;
+        return Err(io::Error::last_os_error());
     }
     let pending = read_pending(fd);
     unsafe { libc::close(fd) };
-    pending
+    Ok(pending)
 }
 
 #[cfg(target_os = "linux")]
@@ -138,6 +147,19 @@ pub(crate) fn interrupt_sequence_fixture(cmd: &mut Command, signal: i32, child: 
                 .ok_or_else(io::Error::last_os_error)
         });
     }
+}
+
+#[cfg(all(test, target_os = "linux"))]
+pub(crate) fn limit_sequence_fixture(cmd: &mut Command, limit: i32) {
+    use std::os::unix::process::CommandExt;
+    let (rlim_cur, rlim_max) = (limit as libc::rlim_t, 128);
+    let limit = libc::rlimit { rlim_cur, rlim_max };
+    let set = move || match unsafe { libc::setrlimit(libc::RLIMIT_NOFILE, &limit) } {
+        0 => Ok(()),
+        _ => Err(io::Error::last_os_error()),
+    };
+    // SAFETY: the hook only lowers the child's own descriptor limit.
+    unsafe { cmd.pre_exec(set) };
 }
 
 #[cfg(all(test, target_os = "linux"))]

@@ -1038,6 +1038,24 @@ pub(crate) fn resolve_pickup_workspace(
 /// `getppid`. Returns None if sysinfo can't see this process at all (a
 /// platform that didn't make it into the probe). trace:STORY-73 | ai:claude
 pub(crate) fn creator_shell_pid() -> Option<u32> {
+    #[cfg(target_os = "linux")]
+    if crate::launch_sequence::has_report_pipe() {
+        return creator_shell().0;
+    }
+    direct_creator_pid()
+}
+
+// trace:TASK-HOME-2156 | ai:codex
+pub(crate) fn creator_shell() -> (Option<u32>, Option<String>) {
+    #[cfg(target_os = "linux")]
+    if let Some((pid, start)) = crate::launch_sequence::loop_creator() {
+        return (Some(pid), Some(start));
+    }
+    let pid = direct_creator_pid();
+    (pid, pid.and_then(process_probe::process_start_identity))
+}
+
+fn direct_creator_pid() -> Option<u32> {
     let mut sys = sysinfo::System::new_with_specifics(
         sysinfo::RefreshKind::new().with_processes(sysinfo::ProcessRefreshKind::new()),
     );
@@ -3678,9 +3696,7 @@ pub(crate) fn session_start_with_receipt(
             let start = agent.process_identity().map(|id| id.legacy_ticks_start());
             (Some(pid), start.clone(), Some(pid), start)
         } else {
-            let creator_pid = creator_shell_pid();
-            let creator_pid_start_time =
-                creator_pid.and_then(process_probe::process_start_identity);
+            let (creator_pid, creator_pid_start_time) = creator_shell();
             (creator_pid, creator_pid_start_time, None, None)
         };
 
