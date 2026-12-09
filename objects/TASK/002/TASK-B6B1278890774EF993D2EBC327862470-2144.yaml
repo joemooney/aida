@@ -21,7 +21,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T14:42:57.380689577Z
-modified_at: 2026-12-09T01:25:54.248863644Z
+modified_at: 2026-12-09T01:41:57.808818291Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:03ae450d
@@ -788,6 +788,15 @@ comments:
   content: 'ADVISOR SIGNOFF 2026-12-08 18:30 MST: brief-TASK-4350-s3c.md, sha256 58e15ef45a77c128036fdc4786ec33d6435ef25513e7193a2b36d4acfc9c9177, is signed as written: at most 360 changed lines, base integration, Refs, one independent review. Confirmed: if the watch journal is lost for good, every pass names that while the red is active, and the red is then closed by its own single end. I read the brief; I ran nothing.'
   created_at: 2026-12-09T01:25:54.248863644Z
   modified_at: 2026-12-09T01:25:54.248863644Z
+  session_id: 01a25852-0f98-7660-bce6-030c40afdc93
+  harness_version: 2.1.340 (Claude Code)
+- id: 01a25876-e9b0-7221-bf55-4f86ff618815
+  author: aida-auto-bump
+  content: |-
+    [aida:refs-landing] ebfb687ef058
+    A reference merge (commit ebfb687ef058, `(Refs TASK-4350)`) landed while this spec was Approved, so it stays open: a reference completes only a spec the implementer marked Done. If the merged work finished it, mark it Done or Completed; otherwise the remaining slices keep it open.
+  created_at: 2026-12-09T01:41:57.808812070Z
+  modified_at: 2026-12-09T01:41:57.808812070Z
   session_id: 01a25852-0f98-7660-bce6-030c40afdc93
   harness_version: 2.1.340 (Claude Code)
 history:
