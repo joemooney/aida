@@ -775,7 +775,11 @@ impl Drop for CloneCleanupGuard {
         if let Err(error) = aida_core::mailbox_lifecycle::guard::remove_retired(
             &self.clone,
             retirement,
-            || remove_checkout(&self.clone, &self.main),
+            || match std::fs::symlink_metadata(&self.clone) {
+                Ok(_) => remove_checkout(&self.clone, &self.main),
+                Err(error) if error.kind() == std::io::ErrorKind::NotFound => Ok(()),
+                Err(error) => Err(error.into()),
+            },
             aida_core::mailbox_lifecycle::guard::Retirement::complete,
         ) {
             eprintln!(

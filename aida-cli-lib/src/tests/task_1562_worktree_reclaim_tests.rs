@@ -453,6 +453,24 @@ fn bug_2844_reclaim_keeps_primary_in_target() {
     assert!(done.failed[0].1.contains("is the primary checkout"));
 }
 
+// trace:BUG-2844 | ai:codex
+#[test]
+fn bug_2844_reclaim_removes_cache_with_dangling_git_symlink() {
+    let tmp = tempfile::tempdir().unwrap();
+    let mut s = survey(tmp.path(), Vec::new());
+    let cache = s.main_root.join("target/worktrees");
+    let orphan = cache.join("orphan");
+    std::fs::create_dir_all(orphan.join("debug")).unwrap();
+    std::fs::write(orphan.join("debug/blob.bin"), b"cached").unwrap();
+    std::os::unix::fs::symlink("missing", orphan.join(".git")).unwrap();
+    s.cache_root = Some(cache);
+    let p = plan(&s);
+    assert_eq!(targets(&p), vec![orphan.clone()]);
+    let done = apply(&p, None, |_| None, |path| std::fs::remove_dir_all(path)).unwrap();
+    assert!(done.failed.is_empty(), "{:?}", done.failed);
+    assert!(!orphan.exists());
+}
+
 // trace:TASK-1562 | ai:claude
 #[test]
 fn task_1562_porcelain_parser_reads_paths_and_shortens_branches() {

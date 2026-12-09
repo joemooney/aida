@@ -39,7 +39,11 @@ fn primary(path: &Path, project: &Path) -> io::Result<bool> {
         return Ok(true);
     }
     let git = path.join(".git");
-    Ok(directory(&git)? && directory(&git.join("worktrees"))?)
+    match absent(fs::symlink_metadata(&git))? {
+        Some(meta) if meta.is_symlink() => Ok(absent(fs::metadata(&git))?.is_some()),
+        Some(meta) if meta.is_dir() => directory(&git.join("worktrees")),
+        _ => Ok(false),
+    }
 }
 
 pub fn remove_checkout(path: &Path, project: &Path) -> anyhow::Result<()> {

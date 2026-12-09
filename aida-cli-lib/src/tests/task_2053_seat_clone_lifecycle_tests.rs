@@ -4075,6 +4075,13 @@ fn bug_2844_drop_keeps_primary_and_pin() {
     drop(CloneCleanupGuard::new(&fx.main, &normal));
     assert!(!normal.path.exists());
     assert!(!ref_exists(&fx.main, &normal.pin));
+
+    let absent = cleanup_checkout(&fx, fx.root.join("aida-seat-already-removed"), false);
+    let guard = CloneCleanupGuard::new(&fx.main, &absent);
+    std::fs::remove_dir_all(&absent.path).unwrap();
+    assert!(ref_exists(&fx.main, &absent.pin));
+    drop(guard);
+    assert!(!ref_exists(&fx.main, &absent.pin));
 }
 
 // trace:BUG-2844 | ai:codex
