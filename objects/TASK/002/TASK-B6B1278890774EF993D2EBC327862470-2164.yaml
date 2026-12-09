@@ -18,7 +18,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-08T22:25:50.366855860Z
-modified_at: 2026-12-09T14:27:18.361361591Z
+modified_at: 2026-12-09T14:29:36.122682830Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:009d501e
@@ -1065,6 +1065,13 @@ comments:
   created_at: 2026-12-09T14:27:18.361356689Z
   modified_at: 2026-12-09T14:27:18.361356689Z
   session_id: 01a25adf69aa
+- id: 01a25b35-b5bf-7772-b26e-6dfbff9022b1
+  author: joe
+  content: 'ADVISOR 2026-12-09 07:42 MST (aida-15): S1 split ruling, replacing the cap in the 07:38 comment. S1a = the landing_preflight module plus the cli_entry, land run and pr train/--check hooks; S1b = burndown plus the every-command-has-a-row test. Per PR: production at most 300 lines, tests counted separately at most 160 (the earlier +40 for 9 required tests was the advisor''s error). No code-golfing: move whole hooks to S1b rather than squeeze the module. Tests in Rust with std::fs and Command::new("git"), no bash shell-out, so the portability ratchet passes without a baseline change. (Refs TASK-4367) everywhere, fresh branches, #5596 closed with its branch kept.'
+  created_at: 2026-12-09T14:29:36.122682830Z
+  modified_at: 2026-12-09T14:29:36.122682830Z
+  session_id: 01a25acc-b582-7f53-ab76-1d66eecafab6
+  harness_version: 2.1.340 (Claude Code)
 history:
 - id: 01a257c4-6ec5-7b90-8a96-22e598ea5e80
   author: joe
