@@ -5263,7 +5263,9 @@ function openAcknowledgeModal(f) {
   const inp = document.getElementById("ackReasonInput");
   const prev = document.getElementById("ackPreview");
   const submit = document.getElementById("mSubmitAck");
-  const g = id => document.getElementById(id), prevWrap = g("ackPreviewWrap"), rWaiver = g("ackModeWaiver"), rSarif = g("ackModeSarif"), note = g("ackWaiverNote"), lbl = g("ackReasonLbl");
+  const modalId = (app.ackModalId = (app.ackModalId || 0) + 1);
+  const g = id => document.getElementById(id), isOpen = () => app.ackModalId === modalId && g("ackReasonInput") === inp;
+  const prevWrap = g("ackPreviewWrap"), rWaiver = g("ackModeWaiver"), rSarif = g("ackModeSarif"), note = g("ackWaiverNote"), lbl = g("ackReasonLbl");
   const syncUi = () => {
     const clean = inp.value.trim(), need = mode === "waiver" || dismissRequiresReason(f.severity);
     lbl.textContent = mode === "waiver" ? "Why is this safe to ignore? (required, <= 400 chars)" : (need ? "Dismissal rationale (required by dismiss gate)" : "Dismissal rationale (optional)");
@@ -5290,10 +5292,10 @@ function openAcknowledgeModal(f) {
     const mySeq = ++seq, sentText = inp.value;
     try {
       const res = await apiJson("POST", "/api/waiver-preview", { id: f.id, reason: sentText });
-      if (mySeq !== seq || inp.value !== sentText || app.sarifPath !== shownRun || !g("ackReasonInput")) return;
+      if (!isOpen() || mySeq !== seq || inp.value !== sentText || app.sarifPath !== shownRun) return;
       applyPreview(res, sentText, initial);
     } catch (_) {
-      if (mySeq !== seq || !g("ackReasonInput")) return;
+      if (!isOpen() || mySeq !== seq) return;
       eligible = false; previewOk = false; previewTarget = null; previewLine = null;
       rWaiver.disabled = true; rWaiver.checked = false; if (mode === "waiver") mode = null;
       note.textContent = "Could not verify in-code waiver eligibility; in-code waiver unavailable";
@@ -5303,9 +5305,9 @@ function openAcknowledgeModal(f) {
   document.getElementById("mCancelAck").addEventListener("click", closeModal);
   rWaiver.addEventListener("change", () => { if (rWaiver.checked && eligible) { userChose = true; mode = "waiver"; previewOk = false; previewTarget = null; previewLine = null; syncUi(); fetchPreview(false); } });
   rSarif.addEventListener("change", () => { if (rSarif.checked) { userChose = true; mode = "sarif"; syncUi(); } });
-  inp.addEventListener("input", () => { previewOk = false; previewTarget = null; previewLine = null; reasonErr = null; syncUi(); if (mode === "waiver" && eligible !== false) fetchPreview(false); });
+  inp.addEventListener("input", () => { previewOk = false; previewTarget = null; previewLine = null; reasonErr = null; syncUi(); if ((mode === "waiver" || (mode === null && !userChose)) && eligible !== false) fetchPreview(!userChose && mode === null); });
   submit.addEventListener("click", async () => {
-    const reason = inp.value.trim();
+    const sentRaw = inp.value, reason = sentRaw.trim();
     if (!mode) return;
     if (mode === "waiver" && (!eligible || !previewOk || !previewTarget || !previewLine || !reason || reason.length > 400)) return;
     if (mode === "sarif" && dismissRequiresReason(f.severity) && !reason) return;
@@ -5313,15 +5315,15 @@ function openAcknowledgeModal(f) {
     // is still the finding the dialog names. trace:STORY-HOME-916 | ai:claude
     const now = app.findings.find(x => x.id === f.id);
     if (app.busy || app.sarifPath !== shownRun || !now || now.fingerprint !== f.fingerprint) {
-      closeModal();
+      if (isOpen()) closeModal();
       showToast("Nothing was changed: the review changed or is busy. Open the finding again.", null, true);
       return;
     }
-    if (mode === "sarif") { closeModal(); await doDismiss(f.id, reason); return; }
+    if (mode === "sarif") { if (isOpen()) closeModal(); await doDismiss(f.id, reason); return; }
     app.busy = true; submit.disabled = true;
     try {
       const res = await apiJson("POST", "/api/acknowledge", { id: f.id, reason, expected_target_line: previewTarget, expected_comment_line: previewLine });
-      closeModal();
+      if (isOpen()) closeModal();
       app.editingId = null;
       app.busy = false;
       hydrateState(res.state);
@@ -5333,12 +5335,12 @@ function openAcknowledgeModal(f) {
       showToast(msg, { label: "Undo", fn: () => doUndo(f.id) });
     } catch (err) {
       app.busy = false;
-      if (err && err.status === 409 && err.data && g("ackReasonInput")) {
-        seq++; applyPreview(err.data, inp.value, false); syncUi();
+      if (err && err.status === 409 && err.data) {
+        if (isOpen()) { if (inp.value === sentRaw) { seq++; applyPreview(err.data, sentRaw, false); } syncUi(); }
         showToast(err.message || "Preview changed; review the updated line before inserting", null, true);
         return;
       }
-      closeModal();
+      if (isOpen()) closeModal();
       renderAll();
       showToast(`Acknowledge failed: ${err.message}`, null, true);
     }
