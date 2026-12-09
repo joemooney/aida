@@ -1,0 +1,32 @@
+id: 01a2581f-6097-7ab2-b170-e0e508c0229b
+spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-176
+title: 'Review PR-5531: [AI:codex] fix(autobuild): every build passes the memory check, and its setting is checked first (TASK-4365)'
+description: |
+  Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a25810`) for branch `task-4365-memory-check-rest`.
+
+  - PR: <https://github.com/joemooney/aida/pull/5531>
+  - Branch: `task-4365-memory-check-rest` → `main`
+
+  ## Covers
+
+  - TASK-4365
+
+  ## Acceptance
+
+  - Generate a structured review prompt with `aida review prompt --pr 5531` and verify each spec's acceptance criteria.
+  - Approve and merge, or request changes by spec id.
+  - Mark this story `completed` once the PR is merged.
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-09T00:06:21.079299282Z
+modified_at: 2026-12-09T00:06:21.079299282Z
+req_type: Story
+filed_at:
+  code_sha: 1b07c15ba9c5da45e3ceb8609ea5d86e7868c07d
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: 1b07c15ba9
+  session: 01a258103371
