@@ -86,7 +86,7 @@ pub(crate) fn run(command: &crate::Command) {
         if train && project != main {
             roots.push(project.clone());
         }
-        if selector.is_some() {
+        if train && selector.is_some() {
             let attached = main.join(".aida-store");
             for store in store_locate::detect_distributed_store_from(&main)
                 .into_iter()
@@ -98,6 +98,8 @@ pub(crate) fn run(command: &crate::Command) {
                     roots.push(store);
                 }
             }
+        }
+        if selector.is_some() {
             for root in &roots {
                 probe.check_identity(root).with_context(|| {
                     format!("Git repository identity differs at {}", root.display())

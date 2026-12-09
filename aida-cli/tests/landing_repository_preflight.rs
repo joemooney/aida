@@ -7,6 +7,7 @@ use std::collections::BTreeMap;
 use std::ffi::OsStr;
 use std::fs;
 use std::os::unix::ffi::OsStrExt;
+use std::os::unix::fs::PermissionsExt;
 use std::path::{Path, PathBuf};
 use std::process::{Command, Output};
 
@@ -121,6 +122,31 @@ fn landing_preflight_relative_selector_checks_main_and_store() {
     )
     .unwrap();
     refuses(run(&linked, "route/.git", TRAIN), ".aida-store");
+}
+
+#[test]
+fn landing_preflight_land_preview_ignores_unrelated_store_override() {
+    let tmp = tempfile::tempdir().unwrap();
+    let home = tmp.path();
+    let project = home.join("project");
+    let store = home.join("store");
+    repo(&project);
+    repo(&store);
+    fs::create_dir(store.join("objects")).unwrap();
+    let origin = format!("file://github.com{}", project.display()); // Local Git transport.
+    git(&project, &["remote", "add", "origin", &origin]);
+    fs::write(home.join("gh"), "#!/bin/sh\nprintf '%s\\n' '[]'\n").unwrap();
+    fs::set_permissions(home.join("gh"), fs::Permissions::from_mode(0o755)).unwrap();
+    let mut cmd = aida();
+    let env = aida_core::exec_context::Environment::capture();
+    let path = env.get("PATH").unwrap_or_default().to_string_lossy();
+    cmd.env("PATH", format!("{}:{path}", home.display()))
+        .env("GIT_DIR", project.join(".git"))
+        .env("AIDA_STORE", store)
+        .args(["land", "run", "--dry-run"]);
+    let out = clean(&mut cmd, &project, home);
+    assert!(out.status.success(), "{out:?}");
+    assert!(String::from_utf8_lossy(&out.stdout).contains("0 open change(s): none"));
 }
 
 #[test]
