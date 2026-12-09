@@ -1,0 +1,34 @@
+id: 01a25a6d-1e39-7992-8d55-09649721a14d
+spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-201
+title: 'Review PR-5581: [AI:codex] fix(land): land run''s startup check defers to its check of the main checkout (Refs TASK-4367)'
+description: |
+  Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a25a49`) for branch `task-4367-land-run-effective-root`.
+
+  - PR: <https://github.com/joemooney/aida/pull/5581>
+  - Branch: `task-4367-land-run-effective-root` → `integration`
+
+  ## Slice of (Refs only — not completed by this PR)
+
+  Commit subjects carry `(Refs SPEC-ID)`: this PR is one slice of a spec that a later PR completes. Review this slice against that spec's acceptance criteria.
+
+  - TASK-4367
+
+  ## Acceptance
+
+  - Generate a structured review prompt with `aida review prompt --pr 5581` and verify each spec's acceptance criteria.
+  - Approve and merge, or request changes by spec id.
+  - Mark this story `completed` once the PR is merged.
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-09T10:50:30.329170425Z
+modified_at: 2026-12-09T10:50:30.329170425Z
+req_type: Story
+filed_at:
+  code_sha: e4ed3b052af13fbc227540e54cb60e2142d275a3
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: e4ed3b052af
+  session: 01a25a494d38
