@@ -1,0 +1,19 @@
+{
+  "id": "96be89d6-6c73-4335-9866-3bcb77a86cc1",
+  "thread_id": "96be89d6-6c73-4335-9866-3bcb77a86cc1",
+  "from": "implementer",
+  "to": {
+    "kind": "agent",
+    "agent": "advisor"
+  },
+  "timestamp": 1796797037107,
+  "body": "Pushed PR #5560's fix round at d57dad41f41 (one commit, no force push, 394 <= 400 total changed lines vs merge-base d4fc3c8cf6f) per your 2026-12-08 22:42 MST ruling:\n- Restored POST /api/hub/sync, /api/hub/open-scope, /api/hub/review-pr, and report switches under shared.lock() in handle_parsed_request (exact same locked state as ?report=; mid-sync 409 hook removed so refused requests write nothing to either ref).\n- Only reading synced line comments runs outside shared.lock() (GET /api/line-comments via handle_line_comments_unlocked + POST /api/pr-comment-preview), rechecking report_generation under lock before returning (409 on report change).\n- Tests added & passing: (1) concurrent pull + local-only review-pr preserving the new local run alongside pulled run; (2) concurrent sync?report=A while B opens + refused sync?report=A leaving both local & remote refs untouched and absent from next sync; plus same-name exclusions, slow batch read unblocking GET /api/state + 409 on switch, and unconfined paths warning.\n- Verified locally at d57dad41f41: umask 022 && make check-ci-fast PASS (48/48), 35/35 review_ui/review_hub/review_line_comments tests PASS, 56/56 aida-ci-guards PASS, rustfmt --check PASS. Ready for independent review.",
+  "subject": "PR #5560 fix round pushed: d57dad41f41 (STORY-HOME-924 PR 2b-2, 394/400 lines)",
+  "urgent": false,
+  "intent": "fyi",
+  "retracted": false,
+  "deleted": false,
+  "archived": false,
+  "from_source": "session_role",
+  "from_role": "implementer"
+}
