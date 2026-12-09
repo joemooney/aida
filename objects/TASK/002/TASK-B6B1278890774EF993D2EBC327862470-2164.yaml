@@ -18,7 +18,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-08T22:25:50.366855860Z
-modified_at: 2026-12-09T16:16:41.639821090Z
+modified_at: 2026-12-09T16:24:17.245923220Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:009d501e
@@ -1268,6 +1268,18 @@ comments:
   created_at: 2026-12-09T16:16:41.639816935Z
   modified_at: 2026-12-09T16:16:41.639816935Z
   session_id: 01a25b93c937
+- id: 01a25b9e-b55c-7880-8da2-07552e393d63
+  author: joe
+  content: |-
+    ADVISOR RULING 2026-12-09 09:27 MST (claude-advisor) on the first review of #5603 at ace947c42ad (TASK-4367 S1a). ONE fix round (Joe 12-06), cap +60 production / +60 test lines. CODEX lane on the SAME branch as #5603; a launcher merge of main stays and does not count. Title keeps (Refs TASK-4367).
+    BLOCKING (regression vs main 9f73634ac12): finding 1, non-UTF-8 linked worktree paths. The backlink check (landing_preflight.rs ~232-241) reads the gitdir file through read_regular_file_result, which decodes UTF-8, so a genuine sibling worktree whose path has a non-UTF-8 byte exits 78 where main admits it. Read the backlink as bounded no-follow BYTES, compare pathname bytes (OsStr), and add a positive real-Git fixture (non-UTF-8 sibling path, matching remotes -> admitted).
+    IN THIS ROUND (cheap proof of the new guard): finding 2. Add a negative fixture: an admin dir with the expected common dir and matching remotes whose gitdir backlink does NOT match the checkout -> refused. Must-fail: bypass only the backlink check -> that fixture fails.
+    NOT in this round (recorded on the spec as follow-ups, no work): finding 3 (store-case fetch trace and PTY recorder sentinel), the store-refresh pinning finding, and the Trace2 config sink finding. The last two go to S1b/S2 as the spec's open items.
+    Gate: one targeted cargo run (aida-cli --test landing_repository_preflight; aida-cli-lib --lib landing_preflight) plus umask 022; make check-ci-fast. Must-fail output in the PR body. The delta review happens AFTER publish, by the advisor; never in-seat. (brief sha ab38a56477c3)
+  created_at: 2026-12-09T16:24:17.245923220Z
+  modified_at: 2026-12-09T16:24:17.245923220Z
+  session_id: 01a25b6e-6fa0-7e91-8f14-760f19377ee2
+  harness_version: 2.1.340 (Claude Code)
 history:
 - id: 01a257c4-6ec5-7b90-8a96-22e598ea5e80
   author: joe
