@@ -23,7 +23,7 @@ priority: High
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-07T06:04:57.479698256Z
-modified_at: 2026-12-09T02:22:44.207361916Z
+modified_at: 2026-12-09T02:31:29.952689592Z
 req_type: Story
 tags:
 - area:review-workbench
@@ -1199,6 +1199,20 @@ comments:
   created_at: 2026-12-09T02:22:44.207357685Z
   modified_at: 2026-12-09T02:22:44.207357685Z
   session_id: 01a25899e209
+- id: 01a258a4-4487-71e1-9400-14590e63f780
+  author: joe
+  content: |-
+    ADVISOR RULING 2026-12-08 19:36 MST (claude-advisor-125), PR 5543 at 5b5ddd20384 (STORY-HOME-924 PR 2b-1b). It lands on the operator's ruling of 2026-12-07 06:09 (every finding at this head is minor), NOT on an approval: the independent review asked for changes. The one fix round is used. I read the findings and the publish code; I ran nothing. It lands only with green full CI.
+
+    1. Marked blocking: if the local and the remote review ref have diverged but hold the same files, a push makes a commit that joins both histories, where main takes the remote commit. Right, and it needs a Git identity there. Minor: nothing is lost, and it follows point 1 of my ruling of 19:05, which allows the remote commit only for a local commit that is missing, the same or an ancestor. The sentence in the PR text that a sync without line comments behaves exactly as on main is therefore not right for this case.
+    2. Marked blocking: if another process deletes the local review ref during a sync that has nothing to publish, the sync starts again, finds nothing, and still reports the earlier failure. Right. Minor: nothing is written or lost, and the next sync works.
+    3. Deferred: the SHA-256 test does not check that the local ref was updated too.
+
+    The next PR (2b-1c) corrects all three, with a test for 1 and 2: equal files in diverged refs use the remote commit if there is no batch of line comments; the empty exit clears the earlier failure; the SHA-256 test compares both refs and checks that there is no warning. Its limit rises from 300 to 360 changed lines.
+  created_at: 2026-12-09T02:31:29.952689592Z
+  modified_at: 2026-12-09T02:31:29.952689592Z
+  session_id: 01a25894-3088-7620-b99d-10acd3f11547
+  harness_version: 2.1.340 (Claude Code)
 history:
 - id: 01a25048-1017-7182-a4a6-48e7c6eb0216
   author: joe
