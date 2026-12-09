@@ -8,17 +8,123 @@
 //! raw-byte atomic renames.
 // trace:STORY-b6b1278890774ef993d2ebc327862470-924 | ai:antigravity
 
+use crate::review_prepare::PinnedDir;
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 use std::collections::{BTreeMap, BTreeSet};
 use std::ffi::OsStr;
 use std::io::Read;
-use std::path::Path;
+use std::os::unix::fs::MetadataExt;
+use std::path::{Path, PathBuf};
+use std::sync::Arc;
 use std::time::{Duration, Instant};
 
 pub(crate) const MAX_LINE_COMMENTS_BYTES: u64 = 2 * 1024 * 1024;
 pub(crate) const DEFAULT_LINE_COMMENT_LOCK_TIMEOUT: Duration = Duration::from_secs(3);
+const RESERVED_REL: &str = ".aida/reviews/.synced-scopes";
 const MAX_FILENAME_BYTES: usize = 255;
+
+#[derive(Clone)]
+pub(crate) struct LocalCommentPublicationGrant(
+    Arc<PinnedDir>,
+    Option<(String, (u64, u64))>,
+    String,
+);
+
+impl LocalCommentPublicationGrant {
+    fn new(dir: PinnedDir, sarif_id: Option<(String, (u64, u64))>, p: &Path) -> Option<Self> {
+        dir.verify_confined().ok()?;
+        let s = sidecar_names_for_sarif(p).ok()?.sidecar_name;
+        Some(Self(Arc::new(dir), sarif_id, s))
+    }
+
+    pub(crate) fn for_scope(root: &Path, scope: &str) -> (PathBuf, Option<Self>) {
+        let p = root.join(RESERVED_REL).join(format!("{scope}.sarif"));
+        let d = crate::review_prepare::open_confined_output_dir_creating(root, &p).ok();
+        (p.clone(), d.and_then(|d| Self::new(d, None, &p)))
+    }
+
+    #[allow(dead_code, clippy::unnecessary_cast)] // used by STORY-HOME-924 PR 2b-2b
+    pub(crate) fn read_verified_sidecar(&self) -> anyhow::Result<LineCommentsLoadResult> {
+        use rustix::fs::{AtFlags, FileType};
+        self.0
+            .verify_confined()
+            .map_err(|e| anyhow::anyhow!("{e}"))?;
+        if let Some((ref name, want)) = self.1 {
+            let st = rustix::fs::statat(&*self.0, name, AtFlags::SYMLINK_NOFOLLOW)?;
+            let reg = FileType::from_raw_mode(st.st_mode) == FileType::RegularFile;
+            let same = (st.st_dev as u64, st.st_ino as u64) == want;
+            anyhow::ensure!(reg && st.st_nlink <= 1 && same, "SARIF identity changed");
+        }
+        Ok(load_line_comments_from_dir(&self.0, &self.2))
+    }
+}
+
+pub(crate) fn is_reserved_scope_path(root: &Path, path: &Path) -> bool {
+    let norm = |p: &Path| crate::review_ui::normalize_lexical_path(p).unwrap_or_else(|| p.into());
+    let (abs, r1) = (root.join(path), norm(&root.join(RESERVED_REL)));
+    let r2 = root
+        .canonicalize()
+        .map_or_else(|_| r1.clone(), |c| c.join(RESERVED_REL));
+    let hit = |p: &Path| p.starts_with(&r1) || p.starts_with(&r2);
+    let ch = |p: &Path| p.canonicalize().is_ok_and(|x| hit(&x));
+    hit(&norm(&abs)) || ch(&abs) || abs.parent().is_some_and(ch)
+}
+
+pub(crate) fn read_disk_sarif_with_grant(
+    root: &Path,
+    raw: &Path,
+    res: &Path,
+    max: u64,
+) -> anyhow::Result<(String, Option<LocalCommentPublicationGrant>)> {
+    use rustix::fs::{Mode, OFlags};
+    anyhow::ensure!(
+        !is_reserved_scope_path(root, raw) && !is_reserved_scope_path(root, res),
+        "reserved namespace"
+    );
+    let d = crate::review_prepare::open_confined_output_dir(root, res).ok();
+    let n = res.file_name().and_then(|x| x.to_str()).map(str::to_owned);
+    let fl = OFlags::RDONLY | OFlags::NOFOLLOW | OFlags::CLOEXEC;
+    let (file, pinned) = match d.filter(|d| d.verify_confined().is_ok()).zip(n) {
+        Some((d, n)) => match rustix::fs::openat(&d, &n, fl, Mode::empty()) {
+            Ok(fd) => (std::fs::File::from(fd), Some((d, n))),
+            Err(rustix::io::Errno::LOOP) => (std::fs::File::open(raw)?, None),
+            Err(e) => anyhow::bail!("read SARIF {}: {e}", raw.display()),
+        },
+        None => (std::fs::File::open(raw)?, None),
+    };
+    let (m, mut buf) = (file.metadata()?, Vec::new());
+    file.take(max + 1).read_to_end(&mut buf)?;
+    anyhow::ensure!(m.is_file() && (buf.len() as u64) <= max, "invalid SARIF");
+    let g = pinned.filter(|_| m.nlink() <= 1).and_then(|(d, n)| {
+        LocalCommentPublicationGrant::new(d, Some((n, (m.dev(), m.ino()))), res)
+    });
+    Ok((String::from_utf8(buf)?, g))
+}
+
+fn warn_res(m: &str) -> LineCommentsLoadResult {
+    let mut r = LineCommentsLoadResult::default();
+    (r.omitted, r.incomplete, r.warning) = (1, true, Some(m.into()));
+    r
+}
+
+pub(crate) fn load_line_comments_for_ui(
+    root: &Path,
+    sarif: &Path,
+    scope: Option<&str>,
+) -> LineCommentsLoadResult {
+    if scope.is_none() && is_reserved_scope_path(root, sarif) {
+        return warn_res("reserved namespace");
+    }
+    let mut r = load_line_comments(root, sarif);
+    if let Some(sc) = scope {
+        let leg = load_line_comments(root, &root.join(format!(".aida/reviews/synced-{sc}.sarif")));
+        if !leg.comments.is_empty() || leg.warning.is_some() {
+            r = merge_line_comments(&leg, r);
+        }
+    }
+    r
+}
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
 pub(crate) struct LineComment {
@@ -126,18 +232,24 @@ pub(crate) fn load_line_comments(project_root: &Path, sarif_path: &Path) -> Line
     let Ok(names) = sidecar_names_for_sarif(sarif_path) else {
         return LineCommentsLoadResult::default();
     };
+    let Ok(dir) = crate::review_prepare::open_confined_output_dir(project_root, sarif_path) else {
+        return LineCommentsLoadResult::default();
+    };
+    load_line_comments_from_dir(&dir, &names.sidecar_name)
+}
+
+pub(crate) fn load_line_comments_from_dir(
+    dir: &PinnedDir,
+    sidecar_name: &str,
+) -> LineCommentsLoadResult {
     let open_res = {
         use rustix::fs::{Mode, OFlags};
-        let Ok(dir) = crate::review_prepare::open_confined_output_dir(project_root, sarif_path)
-        else {
-            return LineCommentsLoadResult::default();
-        };
         if dir.verify_confined().is_err() {
-            return LineCommentsLoadResult::default();
+            return warn_res("confinement failed");
         }
         match rustix::fs::openat(
-            &dir,
-            &names.sidecar_name,
+            dir,
+            sidecar_name,
             OFlags::RDONLY | OFlags::NOFOLLOW | OFlags::NONBLOCK | OFlags::CLOEXEC,
             Mode::empty(),
         ) {
@@ -173,6 +285,9 @@ pub(crate) fn load_line_comments(project_root: &Path, sarif_path: &Path) -> Line
             warning: Some("line comments sidecar is not a regular file".into()),
             incomplete: true,
         };
+    }
+    if meta.nlink() > 1 || dir.verify_confined().is_err() {
+        return warn_res("sidecar hard links or confinement");
     }
 
     let mut raw = Vec::new();
@@ -271,7 +386,6 @@ pub(crate) fn fold_synced_comment(
 }
 
 // trace:STORY-b6b1278890774ef993d2ebc327862470-924 | ai:antigravity
-#[allow(dead_code)] // used by STORY-HOME-924 PR 2b-2
 pub(crate) fn merge_line_comments(
     synced: &LineCommentsLoadResult,
     local: LineCommentsLoadResult,
@@ -323,7 +437,7 @@ pub(crate) fn append_line_comment(
     use fs2::FileExt;
     use rustix::fs::{Mode, OFlags};
 
-    let dir_fd = crate::review_prepare::open_confined_output_dir(project_root, sarif_path)
+    let dir_fd = crate::review_prepare::open_confined_output_dir_creating(project_root, sarif_path)
         .map_err(|e| {
             LineCommentWriteError::Refused(format!(
                 "refusing to write line comments outside confined repository directory: {e:#}"
@@ -347,9 +461,9 @@ pub(crate) fn append_line_comment(
     let lock_meta = lock_file
         .metadata()
         .map_err(|e| LineCommentWriteError::Refused(format!("stat line comment lock: {e}")))?;
-    if !lock_meta.file_type().is_file() {
+    if !lock_meta.file_type().is_file() || lock_meta.nlink() > 1 {
         return Err(LineCommentWriteError::Refused(
-            "line comment lock path is not a regular file".into(),
+            "lock must be single-linked regular file".into(),
         ));
     }
 
@@ -392,6 +506,9 @@ pub(crate) fn append_line_comment(
                 return Err(LineCommentWriteError::Refused(
                     "existing line comments sidecar is not a regular file; refusing to save".into(),
                 ));
+            }
+            if meta.nlink() > 1 {
+                return Err(LineCommentWriteError::Refused("sidecar hard links".into()));
             }
             if meta.len() > MAX_LINE_COMMENTS_BYTES {
                 return Err(LineCommentWriteError::Refused(

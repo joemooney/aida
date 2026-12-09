@@ -21,6 +21,7 @@ use crate::review_hub::{
     run_pr_review_in_worktree, sanitize_scope_segment, sync_review_ref, DEFAULT_REVIEW_SYNC_REF,
     DEFAULT_REVIEW_SYNC_REMOTE,
 };
+use crate::review_line_comments as lc;
 use crate::review_prepare::{
     code_span, collect_working_tree_waivers_markdown, cut_balanced, discover_sarif_files,
     ensure_agent_installed, fenced, fenced_suggestion, git_command, git_user_identity,
@@ -424,6 +425,7 @@ pub(crate) struct WorkbenchState {
     active_scope: Option<String>,
     active_sarif_path: PathBuf,
     line_comments_sarif_path: PathBuf,
+    publication_grant: Option<lc::LocalCommentPublicationGrant>,
     sarif_path_display: String,
     active_sarif_index: usize,
     discovered_sarifs: Vec<DiscoveredSarif>,
@@ -592,7 +594,7 @@ fn summarize_feedback_for_fingerprint(
     }
 }
 
-fn normalize_lexical_path(path: &Path) -> Option<PathBuf> {
+pub(crate) fn normalize_lexical_path(path: &Path) -> Option<PathBuf> {
     use std::path::Component;
     let mut out = PathBuf::new();
     for comp in path.components() {
@@ -924,35 +926,31 @@ impl std::fmt::Display for WaiverPreviewConflict {
 }
 impl std::error::Error for WaiverPreviewConflict {}
 
+type DiskSarif = (
+    serde_json::Value,
+    Vec<UiFinding>,
+    Option<lc::LocalCommentPublicationGrant>,
+);
+
 impl WorkbenchState {
     fn load_sarif_findings(
         project_root: &Path,
         git_ref: &str,
         sarif_path: &Path,
         excludes: &[(&str, CompiledGlob)],
-    ) -> Result<(serde_json::Value, Vec<UiFinding>)> {
-        let meta = std::fs::metadata(sarif_path)
-            .with_context(|| format!("read SARIF metadata {}", sarif_path.display()))?;
-        anyhow::ensure!(
-            meta.is_file(),
-            "SARIF input {} must be a regular file",
-            sarif_path.display()
-        );
-        anyhow::ensure!(
-            meta.len() <= MAX_SARIF_INPUT_BYTES,
-            "SARIF input {} exceeds {} MiB limit",
-            sarif_path.display(),
-            MAX_SARIF_INPUT_BYTES / (1024 * 1024)
-        );
-        let raw_sarif = std::fs::read_to_string(sarif_path)
-            .with_context(|| format!("read SARIF {}", sarif_path.display()))?;
-        Self::load_sarif_from_text(
+    ) -> Result<DiskSarif> {
+        let cwd = std::env::current_dir().unwrap_or_else(|_| project_root.to_path_buf());
+        let res = compute_line_comments_sarif_path(project_root, sarif_path, Some(&cwd));
+        let (raw, g) =
+            lc::read_disk_sarif_with_grant(project_root, sarif_path, &res, MAX_SARIF_INPUT_BYTES)?;
+        let (d, f) = Self::load_sarif_from_text(
             project_root,
             git_ref,
-            &raw_sarif,
+            &raw,
             &sarif_path.display().to_string(),
             excludes,
-        )
+        )?;
+        Ok((d, f, g))
     }
 
     fn load_sarif_from_text(
@@ -1170,6 +1168,7 @@ impl WorkbenchState {
         let excludes = compile_exclusions(&exclude_patterns)?;
         let default_author = git_user_identity(&project_root);
 
+        let mut publication_grant = None;
         let (
             has_active_review,
             active_sarif_path,
@@ -1178,8 +1177,9 @@ impl WorkbenchState {
             findings,
             feedback_events,
         ) = if let Some(active_path) = active_path_opt {
-            let (sarif_doc, findings) =
+            let (sarif_doc, findings, grant) =
                 Self::load_sarif_findings(&project_root, &git_ref, &active_path, &excludes)?;
+            publication_grant = grant;
             let feedback_events =
                 Self::load_feedback_events(&project_root, &active_path, &sarif_doc);
             let display = discovered_sarifs
@@ -1238,6 +1238,7 @@ impl WorkbenchState {
             active_scope: None,
             active_sarif_path,
             line_comments_sarif_path,
+            publication_grant,
             sarif_path_display,
             active_sarif_index: 0,
             discovered_sarifs,
@@ -1334,7 +1335,7 @@ impl WorkbenchState {
             .cloned()
             .context("SARIF index out of range")?;
         let excludes = self.compiled_excludes()?;
-        let (sarif_doc, findings) =
+        let (sarif_doc, findings, grant) =
             Self::load_sarif_findings(&self.project_root, &self.git_ref, &entry.path, &excludes)?;
         let feedback_events =
             Self::load_feedback_events(&self.project_root, &entry.path, &sarif_doc);
@@ -1343,6 +1344,7 @@ impl WorkbenchState {
         self.findings = findings;
         self.feedback_events = feedback_events;
         self.set_active_sarif_path(entry.path, Some(&cwd));
+        self.publication_grant = grant;
         self.active_sarif_index = index;
         self.sarif_path_display = entry.display_path;
         self.has_active_review = true;
@@ -1723,9 +1725,10 @@ impl WorkbenchState {
     ///   are marked `outdated: true` rather than dropped silently.
     // trace:STORY-b6b1278890774ef993d2ebc327862470-924 | ai:antigravity
     fn project_line_comments(&self) -> LineCommentsResponse {
-        let loaded = crate::review_line_comments::load_line_comments(
+        let loaded = crate::review_line_comments::load_line_comments_for_ui(
             &self.project_root,
             &self.line_comments_sarif_path,
+            self.active_scope.as_deref(),
         );
         if loaded.comments.is_empty() {
             return LineCommentsResponse {
@@ -1911,6 +1914,11 @@ impl WorkbenchState {
                 .is_some()
                 .then(|| comp.head_sha.clone()),
         };
+        if self.active_scope.is_none()
+            && lc::is_reserved_scope_path(&self.project_root, &self.line_comments_sarif_path)
+        {
+            return Err(("422 Unprocessable Entity", "reserved namespace".into()));
+        }
         crate::review_line_comments::append_line_comment(
             &self.project_root,
             &self.line_comments_sarif_path,
@@ -2373,6 +2381,8 @@ impl WorkbenchState {
         self.findings = findings;
         self.feedback_events = events;
         self.set_active_sarif_path(virtual_sarif, None);
+        (self.line_comments_sarif_path, self.publication_grant) =
+            lc::LocalCommentPublicationGrant::for_scope(&self.project_root, &scope_clean);
         self.sarif_path_display = format!("{} · {scope_clean}", self.sync_ref);
         self.has_active_review = true;
         self.active_scope = Some(scope_clean);
@@ -8513,5 +8523,91 @@ pub fn discount(price: u64, off: u64) -> u64 {
                 && st_rb.findings[0].status == "dismissed"
                 && st_rb.findings[0].dismiss_reason.as_deref() == Some("prior")
         );
+    }
+
+    // trace:STORY-b6b1278890774ef993d2ebc327862470-924 | ai:antigravity
+    #[test]
+    fn story_home924_pr2b2a_grant_namespace_hardlink_and_sync_unchanged() {
+        use crate::review_hub::{list_ref_blobs, read_scope_line_comments_from_blobs};
+        use std::{fs, os::unix::fs::MetadataExt};
+        let tmp = tempfile::tempdir().unwrap();
+        let (repo, bare) = (tmp.path().join("repo"), tmp.path().join("remote.git"));
+        fs::create_dir_all(&repo).unwrap();
+        let commits = explorer_history(&repo, "", "plain");
+        let b = bare.to_str().unwrap();
+        let g = |d: &Path, a: &[&str]| Command::new("git").current_dir(d).args(a).status().unwrap();
+        assert!(g(tmp.path(), &["init", "--bare", "-q", b]).success());
+        assert!(g(&repo, &["remote", "add", "origin", b]).success());
+        let _g = crate::test_env::AmbientGuard::hermetic_and(&repo, None, &[]);
+        let mut st = explorer_state(&repo, &commits["plain"], &commits["change"]);
+        let (sarif, t) = (repo.join("review.sarif"), Duration::from_secs(2));
+        let js = fs::read_to_string(&sarif).unwrap();
+        let ld = |p: &Path| {
+            let mut a = ReviewUiArgs::default();
+            a.sarif = Some(p.into());
+            WorkbenchState::load(&a)
+        };
+        let add = |s: &WorkbenchState| {
+            let (f, k, b) = ("shown.rs".into(), "new".into(), "ok".into());
+            s.add_line_comment(f, k, 2, b, None, None, None, t)
+        };
+        fn rg(s: &WorkbenchState) -> Result<lc::LineCommentsLoadResult> {
+            s.publication_grant
+                .as_ref()
+                .unwrap()
+                .read_verified_sidecar()
+        }
+        add(&st).unwrap();
+        assert_eq!(rg(&st).unwrap().comments.len(), 1);
+        fs::write(repo.join("sw"), &js).unwrap();
+        fs::rename(repo.join("sw"), &sarif).unwrap();
+        assert!(rg(&st).is_err());
+        let (ext, hl, sl) = (tmp.path().join("e"), repo.join("hl"), repo.join("sl"));
+        fs::write(&ext, &js).unwrap();
+        fs::hard_link(&ext, &hl).unwrap();
+        std::os::unix::fs::symlink(&ext, &sl).unwrap();
+        for p in [&ext, &hl, &sl] {
+            assert!(ld(p).unwrap().publication_grant.is_none());
+        }
+        let head = &commits["change"];
+        let row = format!(
+            r#"{{"id":"lc-1","path":"shown.rs","side":"new","line":2,"author":"joe","timestamp":"2026-12-09T00:00:00Z","body":"LEG","head_sha":"{head}"}}"#
+        );
+        let (out, hs) = (tmp.path().join("o"), repo.join("h.sarif"));
+        let hsc = repo.join("h.sarif.line-comments.jsonl");
+        fs::write(&out, format!("{row}\n")).unwrap();
+        fs::hard_link(&out, &hsc).unwrap();
+        let hr = lc::load_line_comments(&repo, &hs);
+        let c: lc::LineComment = serde_json::from_str(&row).unwrap();
+        let he = lc::append_line_comment(&repo, &hs, &c, t).unwrap_err();
+        assert!(hr.comments.is_empty() && hr.warning.unwrap().contains("hard links"));
+        assert!(he.to_string().contains("hard links") && fs::metadata(&hsc).unwrap().nlink() == 2);
+        let res = repo.join(".aida/reviews/.synced-scopes/pr-1.sarif");
+        fs::create_dir_all(res.parent().unwrap()).unwrap();
+        fs::write(&res, &js).unwrap();
+        let alias = repo.join(".aida/reviews/alias.sarif");
+        std::os::unix::fs::symlink(&res, &alias).unwrap();
+        let disc = discover_sarif_files(&repo, Some(&res), res.parent(), &[]);
+        assert!(disc
+            .iter()
+            .all(|d| !lc::is_reserved_scope_path(&repo, &d.path) && d.path != alias));
+        assert!(ld(&res).is_err() && ld(&alias).is_err());
+        let mut fake = st.discovered_sarifs[0].clone();
+        fake.path = res.clone();
+        st.discovered_sarifs.push(fake);
+        assert!(st.select_sarif(st.discovered_sarifs.len() - 1).is_err());
+        st.line_comments_sarif_path = res;
+        assert!(st.project_line_comments().warning.is_some());
+        assert_eq!(add(&st).unwrap_err().0, "422 Unprocessable Entity");
+        let leg = repo.join(".aida/reviews/synced-pr-1.sarif");
+        lc::append_line_comment(&repo, &leg, &c, t).unwrap();
+        let mut st2 = ld(&sarif).unwrap();
+        st2.hub_sync("push", Some("pr-1")).unwrap();
+        st2.hub_open_scope("pr-1").unwrap();
+        let blobs = list_ref_blobs(&repo, DEFAULT_REVIEW_SYNC_REF).unwrap();
+        let sy = read_scope_line_comments_from_blobs(&repo, "pr-1", &blobs);
+        let vis = st2.project_line_comments().comments;
+        assert!(sy.comments.is_empty() && vis.iter().any(|x| x.body == "LEG"));
+        assert!(rg(&st2).unwrap().comments.is_empty());
     }
 }

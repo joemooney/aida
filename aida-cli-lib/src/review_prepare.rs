@@ -1955,6 +1955,9 @@ fn open_confined_output_dir_labeled(
 pub(crate) fn open_confined_output_dir(root: &Path, path: &Path) -> Result<PinnedDir> {
     Ok(open_confined_output_dir_labeled(root, path, false, "output path", "output path")?.0)
 }
+pub(crate) fn open_confined_output_dir_creating(root: &Path, path: &Path) -> Result<PinnedDir> {
+    Ok(open_confined_output_dir_labeled(root, path, true, "output path", "output path")?.0)
+}
 
 // trace:TASK-3862 BUG-2802 | ai:codex
 pub(crate) fn write_output(root: &Path, path: &Path, text: &str) -> Result<()> {
@@ -8335,7 +8338,8 @@ pub(crate) fn discover_sarif_files(
             project_root.join(p)
         };
         if let Ok(canon) = abs.canonicalize() {
-            if seen.insert(canon.clone()) {
+            let r = crate::review_line_comments::is_reserved_scope_path;
+            if !r(project_root, &abs) && !r(project_root, &canon) && seen.insert(canon.clone()) {
                 explicit_item = inspect_sarif_candidate(&canon, project_root, "explicit");
             }
         }
@@ -8381,6 +8385,10 @@ pub(crate) fn discover_sarif_files(
             let Ok(canon) = path.canonicalize() else {
                 continue;
             };
+            let r = crate::review_line_comments::is_reserved_scope_path;
+            if r(project_root, &path) || r(project_root, &canon) {
+                continue;
+            }
             if !seen.insert(canon.clone()) {
                 continue;
             }
