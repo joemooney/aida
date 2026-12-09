@@ -8,7 +8,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T03:23:03.764349468Z
-modified_at: 2026-12-09T17:05:34.740295442Z
+modified_at: 2026-12-09T17:29:05.546878958Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:03ac5d99
@@ -920,6 +920,25 @@ comments:
   modified_at: 2026-12-09T16:54:50.418554453Z
   session_id: 01a25b6e-6fa0-7e91-8f14-760f19377ee2
   harness_version: 2.1.340 (Claude Code)
+- id: 01a25bda-0aa4-7e60-8de2-233a51849081
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+    Reviewed HEAD: 1d072bf9140ddc6d84fdc499e5c802687bee62ce. Merge base: 9f73634ac12e5fb6d41358697a81fef67e988617. Reviewed the merge-base diff and the five-file native working-tree delta. No untracked additions.
+
+    - Round 6 finding 1 [evidence: behavioral-test]. An aged unowned cache with a dangling .git link was eligible in the planner and then falsely refused at the delete site on the reviewed code. The regression is bug_2844_reclaim_removes_cache_with_dangling_git_symlink (aida-cli-lib/src/tests/task_1562_worktree_reclaim_tests.rs:458). The guard now allows confirmed target absence (aida-core/src/primary_checkout.rs:42). The adjacent protected-checkout test still requires refusal.
+    - Round 6 finding 2 [evidence: behavioral-test]. The Drop fixture showed an existing pin surviving on the reviewed code after an independent removal. It now requires release after confirmed absence and retention for the protected checkout (aida-cli-lib/src/tests/task_2053_seat_clone_lifecycle_tests.rs:4067). The absence check runs inside the mailbox retirement barrier (aida-cli-lib/src/seat_clone.rs:775).
+    - Round 6 finding 3 [evidence: manual-inspection]. The BUG-2169 trace directly precedes seat_clone_detect (aida-core/src/lib.rs:220).
+
+    The binding scope covers these fixes to the project-root and worktree-registry rules. The broader alternates and new cleanup-command requirements are outside this PR slice. Exact-head GitHub FAST source and compile checks passed for 1d072bf9140d. Host publication and independent delta review will follow.
+
+    Deep pass: Git paths retain the existing byte and canonical identity handling. No gitfile or ref syntax changed. Reclaim checks candidates independently and Drop settles its one owned pin. Live .git links, symlink loops, inaccessible metadata and ambiguous registry links still refuse. Reclaim retains its delete-site allowlist and owner checks, clone rollback retains mailbox retirement, and the wider branch retains its existing holder, lease and pool checks. No authority grants or test skips were added. The directory identity checks and removal remain separate filesystem operations, so concurrent path replacement remains outside the fixture coverage.
+
+    Validation: the baseline executed 6 tests with 4 passes and the 2 expected regression failures (lane job j20261209T171114448-2-0). The patch executed the same 6 tests with 6 passes (j20261209T171726158-2-0). The runner flagged a stale shared overlay after the successful test exit. Rustfmt and git diff --check passed. The umask 022 make check-ci-fast lane job j20261209T171732749-3-0 is in progress at the time of this comment.
+  created_at: 2026-12-09T17:29:05.546878958Z
+  modified_at: 2026-12-09T17:29:05.546878958Z
+  session_id: 01a25bc43c52
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a24970-ddc6-77c2-a5e4-f6ecd958d79d
   author: joe
