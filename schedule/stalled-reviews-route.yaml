@@ -1,14 +1,8 @@
 job: stalled-reviews-route
-last_run: 2026-12-09T02:12:52.751094628Z
+last_run: 2026-12-09T02:40:53.773042866Z
 last_by:
   seat: advisor
-  session: 01a25852-0f98-7660-bce6-030c40afdc93
+  session: 01a25894-3088-7620-b99d-10acd3f11547
   vendor: claude
 result: done
-note: only PRs with a known state
-due_since: 2026-12-09T02:34:36.881630857Z
-due_reason: on CronJobFailed:stalled-reviews
-due_failure:
-  trip_id: stalled-reviews@2026-12-09T02:27:40.938883506Z
-  job: stalled-reviews
-  error: 'exit 1: '
+note: 'Only PR-5480 is named. Its last correction is prepared; integration tests it on dell1 and pushes it after #5485 and #5492.'
