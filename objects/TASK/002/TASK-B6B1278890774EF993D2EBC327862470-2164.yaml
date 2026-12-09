@@ -18,7 +18,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-08T22:25:50.366855860Z
-modified_at: 2026-12-09T19:22:15.887606650Z
+modified_at: 2026-12-09T19:46:26.147957692Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:009d501e
@@ -50,6 +50,7 @@ tags:
 - deferred-comment:finding-hash:ceeb776f
 - deferred-comment:finding-hash:d34d5bf8
 - deferred-comment:finding-hash:d541d688
+- deferred-comment:finding-hash:dc38072a
 - deferred-comment:finding-hash:e834485a
 - deferred-comment:finding-hash:efd27e71
 - deferred-comment:finding-hash:f4dd8da2
@@ -1406,6 +1407,18 @@ comments:
   created_at: 2026-12-09T19:22:15.887602863Z
   modified_at: 2026-12-09T19:22:15.887602863Z
   session_id: 01a25c19357c
+- id: 01a25c57-c6e3-7372-a1ad-82acf0a5e9a8
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:dc38072a
+
+    from-review:PR-5603
+    Reviewed sha: eca72dd3aa6246a0fc8cca6a15754167dcb5b507
+
+    Refresh the PR body validation for this revision. It still says non-UTF-8 backlinks are refused and shows only the original three-test run and a marker for 102b3c39249c. The retained source fixtures include a non-UTF-8 positive control, a mismatched backlink negative control and the independent-store land preview. TASK-4367 already records the earlier evidence follow-up as 887c9fec and the round-three lane’s five-test pass and must-fail run. Carry those results into the PR body with the tested revision.
+  created_at: 2026-12-09T19:46:26.147953685Z
+  modified_at: 2026-12-09T19:46:26.147953685Z
+  session_id: 01a25c53f3d7
 history:
 - id: 01a257c4-6ec5-7b90-8a96-22e598ea5e80
   author: joe
