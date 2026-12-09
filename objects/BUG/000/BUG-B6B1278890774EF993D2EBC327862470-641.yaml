@@ -8,7 +8,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-09T19:48:13.791502866Z
-modified_at: 2026-12-09T21:18:20.528634897Z
+modified_at: 2026-12-09T21:34:33.362690359Z
 req_type: Bug
 tags:
 - lease
@@ -54,6 +54,12 @@ comments:
   modified_at: 2026-12-09T21:18:20.528634897Z
   session_id: 01a25c7cdcf9
   harness_version: codex-cli 0.167.0
+- id: 01a25cba-c392-7de2-b57d-3474c6aae7ef
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `bug-2912-lease-real-head` at head `e288cd3d0fffc1ed1915771f6744a7020b3ea57c`.'
+  created_at: 2026-12-09T21:34:33.362686222Z
+  modified_at: 2026-12-09T21:34:33.362686222Z
+  session_id: 01a25c7cdcf9
 history:
 - id: 01a25c59-b494-7292-921b-c31d6574ef55
   author: joe
