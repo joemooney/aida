@@ -126,7 +126,7 @@ pub(crate) fn path_deny_rules(path: &Path) -> Vec<String> {
 /// refuses); and every path word of every hook command in those settings
 /// that lies (as written or resolved) under a write root, plus its real path.
 /// Errors (the launch is refused) when a settings file cannot be read or
-/// parsed or a hook command split: the deny list never silently misses a hook.
+/// parsed, a hook command split or a hook path spelled: never a missed hook.
 /// So in AIDA `aida-core/templates/{settings.json,hooks/}` are not seat-editable.
 // trace:BUG-2911 | ai:claude
 pub(crate) fn claude_config_deny_paths(write_roots: &[PathBuf]) -> anyhow::Result<Vec<PathBuf>> {
@@ -156,17 +156,16 @@ pub(crate) fn claude_config_deny_paths(write_roots: &[PathBuf]) -> anyhow::Resul
             let refuse =
                 |what: &str| format!("contained launch refused: {what} {}", file.display());
             // The real path, whichever component (`.claude` too) is a link.
-            match std::fs::symlink_metadata(file) {
+            let real = match std::fs::symlink_metadata(file) {
                 Err(e) if e.kind() == std::io::ErrorKind::NotFound => continue,
                 Err(e) => return Err(e).with_context(|| refuse("cannot read")),
-                Ok(_) => {
-                    push(std::fs::canonicalize(file).with_context(|| refuse("cannot resolve"))?)
-                }
-            }
+                Ok(_) => std::fs::canonicalize(file).with_context(|| refuse("cannot resolve"))?,
+            };
+            push(real.clone());
             if fixed.contains(file) {
                 continue;
             }
-            let text = std::fs::read_to_string(file).with_context(|| refuse("cannot read"))?;
+            let text = read_settings_capped(&real).with_context(|| refuse("cannot read"))?;
             let json: serde_json::Value =
                 serde_json::from_str(&text).with_context(|| refuse("cannot parse"))?;
             for command in hook_commands(&json) {
@@ -180,15 +179,53 @@ pub(crate) fn claude_config_deny_paths(write_roots: &[PathBuf]) -> anyhow::Resul
                         Err(_) if std::fs::symlink_metadata(&path).is_err() => path.clone(),
                         real => real.with_context(|| refuse("cannot resolve a hook in"))?,
                     };
-                    if under_root(&path) || under_root(&real) {
-                        push(path);
-                        push(real);
+                    let lexical = normalize_lexical(&path);
+                    if !(under_root(&lexical) || under_root(&real)) {
+                        continue;
+                    }
+                    // `..`: the lexical form only when verified the same file.
+                    let verified =
+                        lexical == path || std::fs::canonicalize(&lexical).is_ok_and(|l| l == real);
+                    let spelled = verified.then_some(lexical);
+                    for p in spelled.into_iter().chain([real]) {
+                        anyhow::ensure!(
+                            root_rule_path(&p).is_some(),
+                            "{}: {}",
+                            refuse("cannot express a hook path in"),
+                            p.display()
+                        );
+                        push(p);
                     }
                 }
             }
         }
     }
     Ok(denied)
+}
+
+const SETTINGS_READ_CAP: u64 = 256 * 1024;
+
+/// Read the resolved settings file `real` itself (no second lookup), opened
+/// nonblocking and unfollowed so a FIFO never blocks: regular files only, capped.
+// trace:BUG-2911 | ai:claude
+fn read_settings_capped(real: &Path) -> std::io::Result<String> {
+    use std::io::Read as _;
+    #[cfg(unix)]
+    use std::os::unix::fs::OpenOptionsExt as _;
+    let mut options = std::fs::OpenOptions::new();
+    options.read(true);
+    #[cfg(unix)]
+    options.custom_flags(libc::O_NONBLOCK | libc::O_NOFOLLOW);
+    let file = options.open(real)?;
+    if !file.metadata()?.is_file() {
+        return Err(std::io::Error::other("not a regular file"));
+    }
+    let mut text = String::new();
+    file.take(SETTINGS_READ_CAP + 1).read_to_string(&mut text)?;
+    if text.len() as u64 > SETTINGS_READ_CAP {
+        return Err(std::io::Error::other("larger than 256 KiB"));
+    }
+    Ok(text)
 }
 
 /// Every hook `command` in a settings document (`hooks.<event>[].hooks[]`);
