@@ -25,10 +25,11 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-09T01:52:08.660631529Z
-modified_at: 2026-12-09T03:55:31.620541311Z
+modified_at: 2026-12-09T04:02:02.057765372Z
 req_type: Bug
 tags:
 - codex
+- deferred-comment:finding-hash:4e20399c
 - mailbox
 - token-cost
 comments:
@@ -79,6 +80,18 @@ comments:
   created_at: 2026-12-09T03:55:31.620536405Z
   modified_at: 2026-12-09T03:55:31.620536405Z
   session_id: 01a258b97eec
+- id: 01a258f7-26c9-75f3-b2f5-0940ccb6dddb
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:4e20399c
+
+    from-review:PR-5551
+    Reviewed sha: 1f658c3c6416aa2c23859d6f88b2fd2d347745da
+
+    BUG-2909 AC4 deferred follow-up — "The service log names the reason for each notice: new mail, partial view or role mail." A notice can successfully reach Codex while the service emits only a skipped/error row with no reason. For example, submit a new-mail wake successfully, then fail the post-submit ledger/health write, or replace the registry row while the queue child runs. The successful tick is lost at aida-cli-lib/src/mailbox_wake_run.rs:446–454 or :832, and the error branch at :742–747 has no reason field. Preserve safe trigger telemetry for a submission that already occurred while still reporting the later state or generation failure. Pinned main has no reason telemetry either, so this is a gap in claimed logging behavior.
+  created_at: 2026-12-09T04:02:02.057761085Z
+  modified_at: 2026-12-09T04:02:02.057761085Z
+  session_id: 01a258f3c6eb
 history:
 - id: 01a25886-3165-7150-b2b6-f8cc4515e07b
   author: joe
