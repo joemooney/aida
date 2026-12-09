@@ -8,7 +8,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T18:11:39.875061128Z
-modified_at: 2026-12-09T03:17:41.035927420Z
+modified_at: 2026-12-09T04:01:33.610248556Z
 req_type: Task
 tags:
 - from-advisor:TASK-4310
@@ -23,6 +23,30 @@ comments:
   modified_at: 2026-12-09T01:31:13.195691650Z
   session_id: 01a25852-0f98-7660-bce6-030c40afdc93
   harness_version: 2.1.340 (Claude Code)
+- id: 01a258f6-b896-70a1-8716-f2c1a38696b1
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: f0537ca45b3dbc51f24966aaf84984517b64cbab. The pending diff SHA-256 is `422b0c1135021b7631a479faa387b72137163e44f546ef5c53bcb540c3c4f99c`. I checked `git diff origin/main...HEAD` and found the inherited integration diff. I reviewed the four-file TASK-4331 patch in `git diff HEAD` against `origin/integration` and checked for untracked additions.
+
+    - AC1: [evidence: behavioral-test] PASS. `disk_emergency.rs:932` defaults the serialized filesystem list for old JSON. The legacy JSON fixture at `story_1916_disk_emergency_tests.rs:1688` loads the samples and suppresses the rate.
+    - AC2: [evidence: behavioral-test] PASS. `doctor/disk.rs:205` takes identity and available bytes from the same probe. The mount-loss fixture at `bug_1675_disk_headroom_light_tests.rs:562` contrasts the report reading with the probe reading and checks the stored sample and absent alert. The existing control at line 463 exercises actual consumption, thresholds and floor reclaim.
+    - AC3: [evidence: behavioral-test] PASS. `disk_emergency.rs:1037` checks all local rows from the chosen baseline onward. The table at `story_1916_disk_emergency_tests.rs:1651` covers device, capacity, multiplicity, intermediate rows, other hosts and older rows. The existing rate test at line 1590 covers reclaim accounting.
+    - AC4: [evidence: behavioral-test] PASS. `disk_emergency.rs:941` reads Linux filesystem type and falls back to measured capacity on failure. The test at `story_1916_disk_emergency_tests.rs:1700` checks ZFS and ext4. The scheduled tests inject unreadable type paths to exercise the fallback.
+
+    I checked tuple ordering and exact host matching, JSON compatibility and the handling of non-UTF-8 paths at the statfs boundary, empty and multi-filesystem windows, and a changed intermediate row with matching endpoints. I checked missing report data and a missing project entry in the sampling control flow. History still uses the existing locked append with its seven-day and 1,024-row limits. The scheduled fixture reproduces the disappearing mount through injection. The ZFS check uses the filesystem type value without a live ZFS mount.
+
+    - `disk_emergency.rs` uses exact host matching and tuple equality. Missing JSON fields decode to an empty list. The scan checks every local row in the window, including equal timestamps. An unreadable filesystem type keeps measured capacity.
+    - `doctor/disk.rs` uses the producer's exact `project` role and sorts tuples before writing. The statfs boundary uses raw path bytes and handles NUL rejection. The sum covers every monitored row and saturates on overflow. Sampling requires a project and a current free-space reading.
+    - `story_1916_disk_emergency_tests.rs` uses the same tuple ordering and device values as production. The legacy fixture is literal JSON. The table varies row count, host, time and topology independently. The lock fixture's intentional delay is 100 ms.
+    - `bug_1675_disk_headroom_light_tests.rs` shares the production role names and exercises both threshold decisions. Its injected paths are absent so host filesystem types cannot change the fixture. The baseline has two devices and the mount-loss probe has one. The mismatched report and probe free readings verify which source feeds history.
+
+    Validation passed for the four new tests, all 82 disk tests on a serial rerun, 56 CI-guard tests, 80 gate and command registry tests, formatting, the ratchet set, seven structural tests, and the final fast gate. The default-threaded disk run had one failure in the existing emergency-lock fixture. It passed on the serial rerun with the same patch.
+  created_at: 2026-12-09T04:01:33.610248556Z
+  modified_at: 2026-12-09T04:01:33.610248556Z
+  session_id: 01a258ce4a36
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a24cb4-b276-7b83-b7a2-d07114ac2836
   author: joe
