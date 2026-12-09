@@ -1,0 +1,34 @@
+id: 01a25a23-0475-7272-a429-089dace1175d
+spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-199
+title: 'Review PR-5575: [AI:codex] fix(pr): emergency land reads verdicts once through the listed folder and fails on a local read that never returns (Refs TASK-4274)'
+description: |
+  Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a259f1`) for branch `task-4274-deferred-findings`.
+
+  - PR: <https://github.com/joemooney/aida/pull/5575>
+  - Branch: `task-4274-deferred-findings` → `integration`
+
+  ## Slice of (Refs only — not completed by this PR)
+
+  Commit subjects carry `(Refs SPEC-ID)`: this PR is one slice of a spec that a later PR completes. Review this slice against that spec's acceptance criteria.
+
+  - TASK-4274
+
+  ## Acceptance
+
+  - Generate a structured review prompt with `aida review prompt --pr 5575` and verify each spec's acceptance criteria.
+  - Approve and merge, or request changes by spec id.
+  - Mark this story `completed` once the PR is merged.
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-09T09:29:34.069756411Z
+modified_at: 2026-12-09T09:29:34.069756411Z
+req_type: Story
+filed_at:
+  code_sha: e4ed3b052af13fbc227540e54cb60e2142d275a3
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: e4ed3b052af
+  session: 01a259f19de7
