@@ -6,3 +6,9 @@ last_by:
   vendor: claude
 result: done
 note: 'Known: hygiene timeout waits for #5485 (operator question); watchdog exit without a runaway seat.'
+due_since: 2026-12-09T01:01:58.303465856Z
+due_reason: on CronJobFailed:watchdog
+due_failure:
+  trip_id: watchdog@2026-12-09T00:53:30.360323811Z
+  job: watchdog
+  error: 'exit 1: '

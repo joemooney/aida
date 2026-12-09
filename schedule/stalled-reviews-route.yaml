@@ -6,3 +6,9 @@ last_by:
   vendor: claude
 result: done
 note: 'Known states only: #5532 ruled, #5533 waits for the operator, #5527 newly pushed.'
+due_since: 2026-12-09T01:01:58.303465856Z
+due_reason: on CronJobFailed:stalled-reviews
+due_failure:
+  trip_id: stalled-reviews@2026-12-09T00:53:30.360323811Z
+  job: stalled-reviews
+  error: 'exit 1: '
