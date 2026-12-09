@@ -15,7 +15,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-09T19:27:36.869128617Z
-modified_at: 2026-12-09T21:00:07.965468958Z
+modified_at: 2026-12-09T21:00:18.609540992Z
 req_type: Bug
 tags:
 - containment
@@ -171,6 +171,26 @@ comments:
   content: 'Advisor ruling: brief-BUG-2911-r2.md 834a9ea65afe is binding, SUPERSEDES a7d12c1f5d3c. ADVISOR RULING 2026-12-09 14:00 MST (aida-1b) on #5610 at 3fc8b7ba, amended 14:03: ONE fix round, Claude lane, SAME branch bug-2911-deny-hook-edits, one commit; THIS ROUND at most 150 changed lines (whole PR <=450); do NOT trim round-1 tests. Items: (1) nonblocking capped regular-file settings read of the same identity, refusal names the file; (2) canonical spelling for ''../'' hook paths, refuse only truly unexpressible, never drop all grants; (3) distinct original/canonical roots fixture + focused must-fails; (4) title and commits (Refs BUG-2911). Slice 2 items deferred.'
   created_at: 2026-12-09T21:00:07.761836854Z
   modified_at: 2026-12-09T21:00:07.761836854Z
+  session_id: 01a25c81-23e3-72e3-9246-0b2ceb96c0f7
+  harness_version: 2.1.341 (Claude Code)
+- id: 01a25c9b-685a-73e0-8fd6-8acfc00abf2e
+  author: joe
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (BUG-2911):
+    Verdict: CHANGES REQUESTED
+    Reviewed commit: 3fc8b7bad0f1
+    Recorded: 2026-12-09T20:51:41.100918209+00:00
+    Findings:
+    1. BUG-2911 acf43a20, signed scope: protect every in-root hook command path or refuse unresolved commands. At contained_boundary.rs:216–243, slash filtering assumes any slashless word comes from PATH. A supported interpreter’s project-relative script operand can be a basename and is then omitted from both deny layers. Shell constructs that change resolution context can likewise be accepted as though each word were a literal path relative to the worktree. The pinned base has no hook-target denies, so this is incomplete claimed coverage. Resolve only a closed command grammar with explicit operand and working-directory semantics, and refuse the remaining command forms.
+    2. BUG-2911 acf43a20, signed scope: resolved hook and configuration paths must be protected or fail closed. At contained_boundary.rs:159–164 and :177–185, a missing leaf under a symlinked ancestor yields only the supplied spelling, even when that ancestor resolves inside the write root. The canonical destination then has no deny entry if the leaf is created later. The hook branch also treats every metadata error as absence. The pinned base has no hook-target denies. Resolve through existing ancestors and distinguish genuine absence from resolution errors, refusing when the effective path is unknown.
+    3. BUG-2911 fail-closed regression at contained_boundary.rs:159–171. The launcher now reads checkout-controlled settings synchronously with unbounded read_to_string after path-based resolution. A non-regular settings entry can block the launcher indefinitely, and oversized regular files have no read cap. On pinned main b644f7fef0632256b4a419c95886529aa5889946 AIDA composes flags without this synchronous read. Open with nonblocking semantics, validate the opened object as regular, bound reads and return a diagnostic for refused input. Keep resolution and reading bound to the same file identity.
+    4. Ordinary worktree edit regression at contained_boundary.rs:177–185 and session/containment.rs:1475–1483. An existing in-root hook referenced through a normal relative spelling containing a parent component resolves to an expressible canonical file. The code nevertheless adds the raw unexpressible spelling to extra_deny, so rule generation drops every tool write grant, including unrelated source and template edits. Pinned main b644f7fef0632256b4a419c95886529aa5889946 retains those grants for the same worktree. Use a verified, representable spelling where equivalence can be established, otherwise refuse with the named path.
+    5. BUG-2911 test criterion and ADR-76. The fixture canonicalizes its only worktree before deriving write roots, so tests/bug_2911_claude_config_deny_tests.rs:10–28 and :44–67 never test multiple root spellings. The provided must-fail removes both target-resolution insertions together and fails on the first missing target, so it does not independently demonstrate each target or either fixed deny layer is required. Add a launch fixture with distinct original and canonical roots, check the exact rule entries in both layers for each spelling, and record focused mutations for the fixed denies and each resolved-target branch. Cover the resolution and settings-reader regressions above in the same test pass.
+    6. TASK-4337 partial completion. The PR title and subjects 3fc8b7bad0f1, 87409597caa5 and f533eb24b9c9 all end in (BUG-2911) while acf43a20 and the every-root test criterion remain unmet. BUG-2911 is in-progress. Complete and verify the criteria, or update the title and commit subjects to (Refs BUG-2911) and declare the covered slice.
+    7. Deferred follow-up: scripts/check-template-hooks.py:44–50 labels every OSError as DENIED and recommends a different seat even when the error is unrelated to permissions. Keep the path and original error for all failures, and attach the containment guidance to permission and read-only filesystem errors.
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-12-09T21:00:18.394791151Z
+  modified_at: 2026-12-09T21:00:18.394791151Z
   session_id: 01a25c81-23e3-72e3-9246-0b2ceb96c0f7
   harness_version: 2.1.341 (Claude Code)
 history:
