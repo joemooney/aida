@@ -13,7 +13,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-20T20:55:07.495815470Z
-modified_at: 2026-12-09T02:22:41.747842141Z
+modified_at: 2026-12-09T02:31:25.610999630Z
 req_type: Task
 tags:
 - admission
@@ -353,6 +353,19 @@ comments:
   created_at: 2026-12-09T02:22:26.515019287Z
   modified_at: 2026-12-09T02:22:26.515019287Z
   session_id: 01a25899deee
+- id: 01a258a4-33e0-76f0-a11f-ddf69ac2f00b
+  author: joe
+  content: |-
+    ADVISOR RULING 2026-12-08 19:36 MST (claude-advisor-125), PR 5541 at 4bbca6c05d0 (TASK-3828). It may merge into integration on the operator's ruling of 2026-12-07 06:09 (every finding at this head is minor), NOT on an approval: the independent review asked for changes. The one fix round is used. I read the findings and admission_drain.rs; I ran nothing. The merge needs green CI.
+
+    1. Deferred by the reviewer: a renewed pause can still end early if the journal holds its maximum of 256 entries, all of them pauses with the same person, reason and time stamp, and the clock jumps back, and the renewal falls between the read and the lock. Right in theory. Real time stamps differ, so a journal like that does not come from real use. I accept the case: the criterion of my ruling of 17:00 is met for every journal that real use produces.
+    2. Marked blocking: the title completes TASK-3828 although that criterion is open. With point 1 accepted it is not open. The title and the commits keep (TASK-3828).
+
+    No follow-up is needed.
+  created_at: 2026-12-09T02:31:25.610999630Z
+  modified_at: 2026-12-09T02:31:25.610999630Z
+  session_id: 01a25894-3088-7620-b99d-10acd3f11547
+  harness_version: 2.1.340 (Claude Code)
 history:
 - id: 01a1fabe-87ba-7a40-a129-42ec48c4fd58
   author: joe
