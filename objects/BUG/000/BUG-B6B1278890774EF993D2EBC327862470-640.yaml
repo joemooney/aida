@@ -121,6 +121,12 @@ comments:
   created_at: 2026-12-09T20:51:47.723382570Z
   modified_at: 2026-12-09T20:51:47.723382570Z
   session_id: 01a25c91236c
+- id: 01a25c93-d7c7-7cc3-ba4b-9de52fccd5d7
+  author: aida-orchestrator
+  content: 'Shelved by leases::shelve_spec_on_failure during reviewer: verdict:request-changes'
+  created_at: 2026-12-09T20:52:02.631978906Z
+  modified_at: 2026-12-09T20:52:02.631978906Z
+  session_id: 01a25c91236c
 - id: 01a25c96-57c8-7243-9fa3-7cea2e00176b
   author: aida-publication-done
   content: Implementer push 3fc8b7bad0f1 declared this spec complete for its scope; Done until it lands.
@@ -156,6 +162,14 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a25c93-d7c7-7cc3-ba4b-9ddbb53eb2e3
+  author: aida-orchestrator
+  timestamp: 2026-12-09T20:52:02.631974454Z
+  session_id: 01a25c91236c
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: NeedsAttention
 - id: 01a25c96-57c8-7243-9fa3-7cdd167d4fa8
   author: aida-publication-done
   timestamp: 2026-12-09T20:54:46.472481491Z
