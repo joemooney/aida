@@ -4917,7 +4917,7 @@ mod tests {
             ("foreign", "s/^claim_id = .*/claim_id = \"foreign\"/"),
             ("unbound", "/^lease_id = /d"),
         ] {
-            bug_2868_s2_retry(mode, edit, false);
+            bug_2868_s2_retry(mode, edit);
         }
     }
 
@@ -4926,12 +4926,29 @@ mod tests {
         if crate::test_env::run_path_isolated_test() {
             return;
         }
-        bug_2868_s2_retry("own", "", true);
+        bug_2868_s2_retry("peer", "");
     }
 
-    fn bug_2868_s2_retry(mode: &str, edit: &str, peer: bool) {
+    #[test]
+    // trace:BUG-2868 | ai:codex
+    fn bug_2868_s2_retry_refuses_three_consecutive_moves() {
+        if crate::test_env::run_path_isolated_test() {
+            return;
+        }
+        let (done, wait) = std::sync::mpsc::channel();
+        let worker = std::thread::spawn(move || {
+            bug_2868_s2_retry("moving", "");
+            done.send(()).unwrap();
+        });
+        wait.recv_timeout(std::time::Duration::from_secs(20))
+            .expect("moving-origin acquisition must finish within 20 seconds");
+        worker.join().unwrap();
+    }
+
+    fn bug_2868_s2_retry(mode: &str, edit: &str) {
         let (dir, store, _) = bug_2902_fixture();
-        let rel = format!("{LEASES_SUBDIR}/{}.toml", sanitize_scope("BUG-2868"));
+        let scope = "BUG-2868";
+        let rel = format!("{LEASES_SUBDIR}/{}.toml", sanitize_scope(scope));
         let script = r#"#!/bin/sh
 set -eu
 g=/usr/bin/git
@@ -4939,10 +4956,15 @@ case " $* " in
     *" ls-remote "*" origin "*)
         if [ -f .git/fixture-ref ]; then
             ref=$(cat .git/fixture-ref)
-            rm .git/fixture-ref
             tip=$("$g" -C ../origin.git rev-parse "$ref")
-            blob=$(printf 'peer update\n' | "$g" -C ../origin.git hash-object -w --stdin)
-            tree=$({ "$g" -C ../origin.git ls-tree "$tip"; printf '100644 blob %s\tpeer-update\n' "$blob"; } | "$g" -C ../origin.git mktree)
+            if [ '{mode}' = moving ]; then
+                tree=$("$g" -C ../origin.git rev-parse "$tip^{tree}")
+                printf 'check\n' >> .git/fixture-checks
+            else
+                rm .git/fixture-ref
+                blob=$(printf 'peer update\n' | "$g" -C ../origin.git hash-object -w --stdin)
+                tree=$({ "$g" -C ../origin.git ls-tree "$tip"; printf '100644 blob %s\tpeer-update\n' "$blob"; } | "$g" -C ../origin.git mktree)
+            fi
             commit=$("$g" -C ../origin.git -c maintenance.auto=false -c gc.auto=0 -c user.name=Peer -c user.email=peer@example.test commit-tree "$tree" -p "$tip" -m "Peer update")
             "$g" -C ../origin.git update-ref "$ref" "$commit" "$tip"
         fi
@@ -4961,34 +4983,36 @@ if [ -n '{edit}' ]; then
     sha=$("$g" commit-tree "$("$g" write-tree)" -p "$sha^" -m fixture)
 fi
 "$g" push origin "$sha:$ref"
-if {peer}; then printf '%s\n' "$ref" > .git/fixture-ref; fi
+case '{mode}' in peer|moving) printf '%s\n' "$ref" > .git/fixture-ref ;; esac
 echo 'rejected (fixture)' >&2
 exit 1
 "#
         .replace("{edit}", edit)
         .replace("{rel}", &rel)
-        .replace("{peer}", if peer { "true" } else { "false" });
+        .replace("{mode}", mode);
         let root = dir.path();
         crate::test_exec::write_executable(&root.join("git"), script);
         let _env = crate::test_env::EnvVarGuard::prepend_path(root);
-        let result = acquire_claim_bound(
-            &store,
-            "BUG-2868",
-            root,
-            "test",
-            false,
-            false,
-            Some("new-lease"),
-        );
-        let current = read_claim(&claim_path(&store, "BUG-2868")).unwrap();
-        if mode == "own" {
+        let result =
+            acquire_claim_bound(&store, scope, root, "test", false, false, Some("new-lease"));
+        let current = read_claim(&claim_path(&store, scope)).unwrap();
+        if matches!(mode, "own" | "peer") {
             assert_eq!(result.unwrap(), (AcquireOutcome::Acquired, Some(current)));
         } else {
             let error = result.unwrap_err().to_string();
-            assert!(error.contains("implementer admission refused"), "{error}");
-            assert_eq!(current.lease_id.is_some(), mode == "foreign");
+            let diagnostic = if mode == "moving" {
+                "origin kept moving during claim retry"
+            } else {
+                "implementer admission refused"
+            };
+            assert!(error.contains(diagnostic), "{error}");
+            assert_eq!(current.lease_id.is_some(), mode != "unbound");
         }
-        assert_eq!(store.join("peer-update").exists(), peer);
+        if mode == "moving" {
+            let checks = std::fs::read_to_string(store.join(".git/fixture-checks")).unwrap();
+            assert_eq!(checks.lines().count(), 3);
+        }
+        assert_eq!(store.join("peer-update").exists(), mode == "peer");
     }
 
     // trace:BUG-2501 | ai:codex
