@@ -229,10 +229,11 @@ impl Probe<'_> {
                     selected.parent() == Some(&common.join("worktrees")),
                     "Git worktree is outside the repository"
                 );
-                let backlink = aida_core::seat_clone_detect::read_regular_file_result(
+                let backlink = aida_core::seat_clone_detect::read_regular_file_bytes(
                     &selected.join("gitdir"),
                 )?;
-                let dot_git = selected.join(backlink.strip_suffix('\n').unwrap_or(&backlink));
+                let path = backlink.strip_suffix(b"\n").unwrap_or(&backlink);
+                let dot_git = selected.join(OsStr::from_bytes(path));
                 let checkout = dot_git.parent().context("missing worktree checkout")?;
                 ensure!(
                     dot_git.ends_with(".git")

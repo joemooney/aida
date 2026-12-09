@@ -4,7 +4,9 @@
 mod test_git;
 
 use std::collections::BTreeMap;
+use std::ffi::OsStr;
 use std::fs;
+use std::os::unix::ffi::OsStrExt;
 use std::path::{Path, PathBuf};
 use std::process::{Command, Output};
 
@@ -145,4 +147,34 @@ fn landing_preflight_linked_paths_and_routing() {
     cmd.env_remove("GIT_CONFIG_PARAMETERS");
     let out = clean(&mut cmd, &project, home);
     refuses(out, "Git remote routing differs");
+}
+
+#[test]
+fn landing_preflight_checks_linked_backlink_as_path_bytes() {
+    let tmp = tempfile::tempdir().unwrap();
+    let home = tmp.path();
+    let project = home.join("project");
+    repo(&project);
+    git(&project, &["remote", "add", "origin", "/same-origin"]);
+    let linked = home.join(OsStr::from_bytes(b"sibling-\xff")).join("linked");
+    let mut cmd = isolated(test_git::git_command());
+    let out = clean(
+        cmd.args(["worktree", "add", "-q", "--detach"]).arg(&linked),
+        &project,
+        home,
+    );
+    assert!(out.status.success(), "{out:?}");
+    let raw = git(&linked, &["rev-parse", "--absolute-git-dir"]);
+    let admin = Path::new(raw.strip_suffix('\n').unwrap());
+    let run = || clean(aida().env("GIT_DIR", admin).args(LAND), &project, home);
+    let out = run();
+    let output = [out.stdout, out.stderr].concat();
+    let output = String::from_utf8_lossy(&output);
+    assert!(output.contains("no valid parent seat grant"), "{output}");
+
+    git(&project, &["worktree", "add", "-q", "--detach", "decoy"]);
+    // The other checkout has a real .git file but resolves to another admin directory.
+    let decoy = project.join("decoy/.git");
+    fs::write(admin.join("gitdir"), decoy.as_os_str().as_bytes()).unwrap();
+    refuses(run(), "Git worktree backlink does not match its checkout");
 }
