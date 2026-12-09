@@ -1041,24 +1041,6 @@ fn refusal_claim_location<'a>(holder: &Claim, path: &'a Path) -> std::path::Disp
     }
 }
 
-// trace:TASK-DBA5AEFA4A8F4B11AE8F4609AC7DD19A-019 | ai:codex
-fn refusal_agent(holder: &Claim) -> std::borrow::Cow<'_, str> {
-    let agent = holder.agent.as_str();
-    if holder.checkout_is_primary != Some(false) {
-        if let Some(marker) = agent.find(['/', '\\', '~']) {
-            let prefix = agent[..marker]
-                .rsplit_once(char::is_whitespace)
-                .map_or("", |(prefix, _)| prefix.trim_end());
-            return if prefix.is_empty() {
-                "…".into()
-            } else {
-                format!("{prefix} …").into()
-            };
-        }
-    }
-    agent.into()
-}
-
 // A holder without exact death evidence retains Unknown. Legacy claims carry
 // no lease binding at all; bound claims name the lease they were minted for.
 // trace:BUG-2586 | ai:codex
@@ -1097,7 +1079,7 @@ fn implementer_refusal(scope: &str, holder: &Claim, path: &Path) -> String {
          Inspect `aida doctor check leases`; {next}",
         holder.host,
         holder.lease_id.as_deref().unwrap_or("unbound"),
-        refusal_agent(holder),
+        holder.agent,
         holder.claim_id.as_deref().unwrap_or("legacy-unbound"),
         holder.pid,
         refusal_claim_location(holder, path),
@@ -1113,21 +1095,7 @@ fn local_checkout_is_primary(root: &Path) -> Option<bool> {
     if git.is_dir() {
         return Some(true);
     }
-    if !git.is_file() {
-        return None;
-    }
-    // A main checkout made with --separate-git-dir has a `.git` file too. Only
-    // in a linked worktree do these two folders differ. A path can contain line
-    // breaks, so compare the two halves of the output instead of its lines.
-    // trace:TASK-DBA5AEFA4A8F4B11AE8F4609AC7DD19A-019 | ai:claude
-    let mut cmd = aida_core::git_ops::host_fetch_git_command(root);
-    crate::worktree_gc::scrub_inherited_git_env(&mut cmd);
-    cmd.args(["rev-parse", "--path-format=absolute"])
-        .args(["--git-dir", "--git-common-dir"]);
-    let out = crate::forge_lookup::deadline_output(cmd, std::process::Command::output).ok()?;
-    let (git_dir, common_dir) = out.stdout.split_at(out.stdout.len() / 2);
-    // Git before 2.31 prints the option it does not know.
-    (out.status.success() && git_dir != common_dir && !git_dir.starts_with(b"--")).then_some(false)
+    (git.is_file() && !crate::store_local::is_primary_checkout(root)).then_some(false)
 }
 
 /// Read + parse a claim file, if present and well-formed. A missing file or a
@@ -1710,11 +1678,10 @@ fn refusal_message(scope: &str, holder: &Claim, path: &Path) -> String {
             format!("{secs}s ago")
         })
         .unwrap_or_else(|| holder.started_at.clone());
-    let agent = refusal_agent(holder);
-    let agent = if agent.is_empty() {
+    let agent = if holder.agent.is_empty() {
         String::new()
     } else {
-        format!(", agent `{agent}`")
+        format!(", agent `{}`", holder.agent)
     };
     format!(
         "`{scope}` is already leased ({}{agent}, started {age}).\n  \
@@ -2024,7 +1991,7 @@ fn build_lock_claim(
         scope: kind.label().to_string(),
         node_id: node_id_for_clone(store_root, clone_path),
         clone_path: canonical_clone_path(clone_path),
-        checkout_is_primary: local_checkout_is_primary(clone_path),
+        checkout_is_primary: None,
         host: hostname(),
         pid: std::process::id(),
         pid_start_time: aida_core::liveness::process_start_identity(std::process::id()),
@@ -2301,11 +2268,10 @@ fn lock_refusal_message(kind: LockKind, holder: &Claim, path: &Path) -> String {
             format!("{secs}s ago")
         })
         .unwrap_or_else(|| holder.started_at.clone());
-    let cmd = refusal_agent(holder);
-    let cmd = if cmd.is_empty() {
+    let cmd = if holder.agent.is_empty() {
         String::new()
     } else {
-        format!(", cmd `{cmd}`")
+        format!(", cmd `{}`", holder.agent)
     };
     format!(
         "a {} is already running ({}; pid {}{cmd}, started {age}).\n  \
@@ -3767,8 +3733,8 @@ mod tests {
         let private = temp.path().join("aida-seat-private");
         std::fs::create_dir_all(private.join(".git")).unwrap();
         let claim = temp.path().join("claim.toml");
-        for seat in [&worktree, &private] {
-            let holder = build_claim(temp.path(), "BUG-2845", seat, "implementer", false);
+        for seat in [worktree, private] {
+            let holder = build_claim(temp.path(), "BUG-2845", &seat, "implementer", false);
             let refusal = implementer_refusal("BUG-2845", &holder, &claim);
             assert!(
                 refusal.contains(&format!("seat={},", seat.display())),
@@ -3778,90 +3744,6 @@ mod tests {
                 !refusal.contains("primary=") && !refusal.contains("never delete"),
                 "{refusal}"
             );
-        }
-
-        // trace:TASK-DBA5AEFA4A8F4B11AE8F4609AC7DD19A-019 | ai:codex
-        // Git's worktree list breaks this name into two lines.
-        let separate = temp.path().join("separate\ncheckout");
-        let out = crate::test_git::git_command()
-            .args(["init", "-q", "--separate-git-dir"])
-            .args([&temp.path().join("git folder"), &separate])
-            .output()
-            .unwrap();
-        assert!(out.status.success(), "{out:?}");
-        assert!(separate.join(".git").is_file());
-        let holder = build_claim(temp.path(), "BUG-2845", &separate, "implementer", false);
-        let refusal = implementer_refusal("BUG-2845", &holder, &claim);
-        assert!(refusal.contains("kind unknown"), "{refusal}");
-        assert!(!refusal.contains(&holder.clone_path), "{refusal}");
-        // Git accepts each of these pointers to a linked worktree's folder.
-        #[cfg(target_os = "linux")]
-        {
-            use std::os::unix::ffi::OsStrExt;
-            let main = temp.path().join(std::ffi::OsStr::from_bytes(b"main-\xff "));
-            std::fs::create_dir(&main).unwrap();
-            crate::test_git::commit_fixture(&main);
-            let linked = temp.path().join("linked-to-bytes");
-            let out = crate::test_git::git_command()
-                .current_dir(&main)
-                .args(["worktree", "add", "--detach"])
-                .arg(&linked)
-                .output()
-                .unwrap();
-            assert!(out.status.success(), "{out:?}");
-            let common = main.join(".git");
-            let admin = common.join("worktrees/linked-to-bytes");
-            std::fs::write(admin.join("commondir"), common.as_os_str().as_bytes()).unwrap();
-            assert_eq!(local_checkout_is_primary(&linked), Some(false));
-            let moved = temp.path().join("moved worktrees");
-            std::fs::rename(common.join("worktrees"), &moved).unwrap();
-            std::os::unix::fs::symlink(&moved, common.join("worktrees")).unwrap();
-            assert_eq!(local_checkout_is_primary(&linked), Some(false));
-            let mut pointer = std::fs::read(linked.join(".git")).unwrap();
-            pointer.splice(pointer.len() - 1.., *b"\r\n");
-            std::fs::write(linked.join(".git"), pointer).unwrap();
-            assert_eq!(local_checkout_is_primary(&linked), Some(false));
-            // Git rejects a folder without HEAD, so nothing is proven.
-            std::fs::remove_file(admin.join("HEAD")).unwrap();
-            let holder = build_claim(temp.path(), "BUG-2845", &linked, "implementer", false);
-            let refusal = implementer_refusal("BUG-2845", &holder, &claim);
-            assert!(refusal.contains("kind unknown"), "{refusal}");
-            assert!(!refusal.contains(&holder.clone_path), "{refusal}");
-        }
-
-        let store = primary.join(".aida-store");
-        let kind = LockKind::Drain;
-        let path = lock_claim_path(&store, kind);
-        std::fs::create_dir_all(path.parent().unwrap()).unwrap();
-        for (checkout, primary_kind, wording) in [
-            (primary.as_path(), Some(true), "the primary checkout"),
-            (worktree.as_path(), Some(false), "a seat"),
-            (temp.path(), None, "a checkout"),
-            (separate.as_path(), None, "a checkout"),
-        ] {
-            let holder = build_lock_claim(&store, kind, checkout, "queue work", 1800);
-            let raw = toml::to_string(&holder).unwrap();
-            if primary_kind.is_none() {
-                assert!(!raw.contains("checkout_is_primary"), "{raw}");
-            }
-            std::fs::write(&path, raw).unwrap();
-            let recorded = read_claim(&path).unwrap();
-            assert_eq!(recorded.checkout_is_primary, primary_kind);
-            let refusal = lock_refusal_message(kind, &recorded, &path);
-            assert!(
-                refusal.contains(&format!("claimed from {wording} on ")),
-                "{refusal}"
-            );
-            if primary_kind == Some(false) {
-                assert!(
-                    refusal.contains(&format!("seat={}", recorded.clone_path)),
-                    "{refusal}"
-                );
-            } else {
-                assert!(!refusal.contains(&recorded.clone_path), "{refusal}");
-                assert!(refusal.contains("never delete it"), "{refusal}");
-                assert_eq!(refusal.contains("kind unknown"), primary_kind.is_none());
-            }
         }
     }
 
@@ -3893,53 +3775,6 @@ mod tests {
                 assert_eq!(refusal.contains(&holder.clone_path), kind == Some(false));
                 assert_eq!(refusal.contains("kind unknown"), kind.is_none());
                 assert_eq!(refusal.contains("never delete"), kind != Some(false));
-            }
-
-            // trace:TASK-DBA5AEFA4A8F4B11AE8F4609AC7DD19A-019 | ai:codex
-            for (agent, redacted) in [
-                (
-                    "burndown run (tag /srv/aida/project)",
-                    "burndown run (tag …",
-                ),
-                (
-                    "queue work --tag=/srv/project private-suffix --flag",
-                    "queue work …",
-                ),
-                ("review ~/project", "review …"),
-                (r"review C:\project", "review …"),
-                ("/srv/project private-suffix", "…"),
-                ("queue work --auto-complete", "queue work --auto-complete"),
-                ("", ""),
-            ] {
-                holder.agent = agent.into();
-                let expected = if kind == Some(false) { agent } else { redacted };
-                let implementer = implementer_refusal("BUG-2845", &holder, &claim);
-                assert!(
-                    implementer.contains(&format!("agent={expected}, ")),
-                    "{implementer}"
-                );
-                for (label, refusal) in [
-                    ("agent", refusal_message("BUG-2845", &holder, &claim)),
-                    (
-                        "cmd",
-                        lock_refusal_message(LockKind::Drain, &holder, &claim),
-                    ),
-                ] {
-                    if expected.is_empty() {
-                        assert!(!refusal.contains(&format!(", {label} `")), "{refusal}");
-                    } else {
-                        assert!(
-                            refusal.contains(&format!(", {label} `{expected}`,")),
-                            "{refusal}"
-                        );
-                    }
-                    if kind != Some(false) {
-                        assert!(!refusal.contains("private-suffix"), "{refusal}");
-                    }
-                }
-                if kind != Some(false) {
-                    assert!(!implementer.contains("private-suffix"), "{implementer}");
-                }
             }
         }
     }
