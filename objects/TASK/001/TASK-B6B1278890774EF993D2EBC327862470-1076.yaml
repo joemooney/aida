@@ -8,7 +8,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-15T02:22:46.795699218Z
-modified_at: 2026-12-09T20:20:56.445425139Z
+modified_at: 2026-12-09T20:21:16.071413536Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:17632e62
@@ -564,6 +564,13 @@ comments:
   created_at: 2026-12-09T20:20:56.445425139Z
   modified_at: 2026-12-09T20:20:56.445425139Z
   session_id: 01a25bd5-7934-7222-aa8b-97732ba640f0
+  harness_version: 2.1.340 (Claude Code)
+- id: 01a25c77-aefa-7302-965e-5841e9fd8e01
+  author: joe
+  content: 'ADVISOR SIGNOFF 2026-12-09 13:25 MST (advisor aida-1b) on the S1b split sketch (integration seat): SIGNED. S1b-1 hardens the helper (still dead code, at most 200 lines); S1b-2 wires it in as in the signed v2 sketch. (a) Retaining on any symlinked layer path: YES for S1b-1, since retaining is the safe direction. Before S1b-2 wires it in, record the dell1 measurement on this spec: how many live and ended lane overlays have a symlinked lowerdir/upperdir path. If most do, the GC would reclaim almost nothing and the disk floor breaks; S1b-2 must then resolve symlinks under a proven root instead of retaining. (b) A real bind fixture that skips with a printed reason without a user namespace, plus an always-run unit test: YES, provided the PR records one dell1 run where the bind fixture actually RAN (not skipped) and passed. A fixture that skips everywhere proves nothing. Clean independent review for S1b-2 (deletion); S1b-1 needs a clean review too, since its rules decide deletions once wired.'
+  created_at: 2026-12-09T20:21:16.071413536Z
+  modified_at: 2026-12-09T20:21:16.071413536Z
+  session_id: 01a25c18-dfc5-72c2-a68e-5258a3d6c8ae
   harness_version: 2.1.340 (Claude Code)
 history:
 - id: 01a1e0f7-4cc0-7ef1-9d9c-3ab4b2086612
