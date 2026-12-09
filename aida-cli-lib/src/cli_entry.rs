@@ -497,7 +497,8 @@ pub(crate) fn run(refusal_to_stderr: &mut bool) -> Result<()> {
         std::process::exit(code);
     }
     let mut cli = crate::command_registry::parse_from(after_alias_rewrites.clone());
-    // A new command that can land belongs here. Match parsed command prefixes.
+    // Match parsed landing commands that check the invoking checkout.
+    // `land run` checks its resolved main checkout before admission.
     // trace:TASK-4367 | ai:codex
     let Command::Registered(invocation) = &cli.command;
     let sub = invocation.matches.subcommand();
@@ -513,7 +514,6 @@ pub(crate) fn run(refusal_to_stderr: &mut bool) -> Result<()> {
                 Some("ship" | "ship-batch" | "train" | "emergency-land" | "review"),
                 _
             )
-            | ("land", Some("run"), _)
             | ("land", Some("mode"), Some("set" | "reconcile"))
             | ("drain", Some("start" | "resume"), _)
             | ("burndown", Some("run"), _)
