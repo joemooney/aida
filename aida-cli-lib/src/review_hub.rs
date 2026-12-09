@@ -389,9 +389,14 @@ pub(crate) fn git_common_dir(root: &Path) -> Result<PathBuf> {
 }
 
 fn short_rand_hex() -> String {
+    try_rand_hex().unwrap_or_else(|_| "00000000".to_string())
+}
+
+// trace:STORY-b6b1278890774ef993d2ebc327862470-924 | ai:antigravity
+fn try_rand_hex() -> Result<String> {
     let mut b = [0u8; 4];
-    let _ = getrandom::getrandom(&mut b);
-    format!("{:02x}{:02x}{:02x}{:02x}", b[0], b[1], b[2], b[3])
+    getrandom::getrandom(&mut b).map_err(|e| anyhow::anyhow!("random generator failed: {e}"))?;
+    Ok(format!("{:02x}{:02x}{:02x}{:02x}", b[0], b[1], b[2], b[3]))
 }
 
 /// List every blob path -> OID stored in `tree_or_commit`.
@@ -789,6 +794,7 @@ pub(crate) fn sync_review_ref_with_hooks(
                     continue;
                 }
                 published_files = 0;
+                last_err = None;
                 break;
             }
             let merged_tree = build_tree_from_blob_map(root, &merged)?;
@@ -797,9 +803,10 @@ pub(crate) fn sync_review_ref_with_hooks(
             let tip_oid = if remote_oid.is_none() && local_oid.is_none() && merged.is_empty() {
                 String::new()
             } else if remote_tree.as_deref() == Some(merged_tree.as_str())
-                && local_oid
-                    .as_deref()
-                    .is_none_or(|l| remote_oid.as_deref().is_some_and(|r| is_anc(l, r)))
+                && (dyn_files.is_empty()
+                    || local_oid
+                        .as_deref()
+                        .is_none_or(|l| remote_oid.as_deref().is_some_and(|r| is_anc(l, r))))
             {
                 remote_oid.clone().unwrap_or_default()
             } else if remote_oid.is_none() && local_tree.as_deref() == Some(merged_tree.as_str()) {
@@ -1164,8 +1171,16 @@ pub(crate) fn read_scope_line_comments_from_blobs(
     scope: &str,
     blobs: &BTreeMap<String, String>,
 ) -> LineCommentsLoadResult {
+    read_scope_line_comments_with_stats(root, scope, blobs).0
+}
+
+// trace:STORY-b6b1278890774ef993d2ebc327862470-924 | ai:antigravity
+fn read_scope_line_comments_with_stats(
+    root: &Path,
+    scope: &str,
+    blobs: &BTreeMap<String, String>,
+) -> (LineCommentsLoadResult, usize, u64) {
     use std::io::{BufRead, BufReader, Read};
-    use std::sync::atomic::{AtomicBool, Ordering};
     let pfx = format!("reviews/{}/line-comments/", sanitize_scope_segment(scope));
     let is_lc = |p: &str| {
         p.strip_prefix(&pfx)
@@ -1177,11 +1192,11 @@ pub(crate) fn read_scope_line_comments_from_blobs(
         .map(|(_, o)| o.as_str())
         .collect();
     if oids.is_empty() {
-        return Default::default();
+        return (Default::default(), 0, 0);
     }
-    let cap = MAX_SYNCED_LINE_COMMENT_BATCHES;
-    let (mut cut, mut om) = (oids.len() > cap, oids.len().saturating_sub(cap));
-    let oids = &oids[..oids.len().min(cap)];
+    let (batch_count, cap) = (oids.len(), MAX_SYNCED_LINE_COMMENT_BATCHES);
+    let (mut cut, mut om) = (batch_count > cap, batch_count.saturating_sub(cap));
+    let oids = &oids[..batch_count.min(cap)];
     #[cfg(test)]
     SYNCED_LC_GIT_CALLS.with(|c| c.set(c.get() + 1));
     let mut cmd = build_host_git_cmd(root, &[OsStr::new("cat-file"), OsStr::new("--batch")]);
@@ -1190,73 +1205,104 @@ pub(crate) fn read_scope_line_comments_from_blobs(
         .stderr(Stdio::null());
     let Ok(mut child) = cmd.spawn() else {
         let warning = Some("failed reading synced line comments".into());
-        return LineCommentsLoadResult {
+        let r = LineCommentsLoadResult {
             omitted: oids.len() + om,
             warning,
             incomplete: true,
             ..Default::default()
         };
+        return (r, batch_count, 0);
     };
     #[cfg(test)]
     let dur = Duration::from_millis(SYNCED_LC_TIMEOUT_MS.with(|c| c.get()));
     #[cfg(not(test))]
     let dur = Duration::from_secs(5);
     let dl = std::time::Instant::now() + dur;
-    let (done, to) = (AtomicBool::new(false), AtomicBool::new(false));
     let inp: String = oids.iter().map(|o| format!("{o}\n")).collect();
+    let expected = oids.len();
     let (sin, sout) = (child.stdin.take(), child.stdout.take());
-    let (mut map, mut bad, mut used, mut rd) = (BTreeMap::new(), BTreeSet::new(), 0u64, 0);
-    std::thread::scope(|s| {
-        s.spawn(|| {
-            let _ = sin.map(|mut w| write_pipe_bytes(&mut w, inp.as_bytes()));
-        });
-        s.spawn(|| {
-            while !done.load(Ordering::Relaxed) {
-                let now = std::time::Instant::now();
-                if now >= dl {
-                    to.store(true, Ordering::SeqCst);
-                    break;
-                }
-                std::thread::sleep(Duration::from_millis(10).min(dl - now));
-            }
-            let _ = (child.kill(), child.wait());
-        });
+    std::thread::spawn(move || {
+        let _ = sin.map(|mut w| write_pipe_bytes(&mut w, inp.as_bytes()));
+    });
+    let (tx, rx) = std::sync::mpsc::sync_channel(1);
+    std::thread::spawn(move || {
+        let (mut map, mut bad, mut used, mut rd, mut r_cut, mut r_om) = (
+            BTreeMap::new(),
+            BTreeSet::new(),
+            0u64,
+            0usize,
+            false,
+            0usize,
+        );
         if let Some(out) = sout {
             let (mut rdr, mut hdr) = (BufReader::new(out), String::new());
-            while rd < oids.len() && std::time::Instant::now() < dl {
+            while rd < expected {
                 hdr.clear();
                 if rdr.read_line(&mut hdr).unwrap_or(0) == 0 {
+                    r_cut = true;
                     break;
                 }
                 let mut p = hdr.split_whitespace();
                 let (_, kind, sz_s) = (p.next(), p.next(), p.next());
                 let Ok(sz) = sz_s.unwrap_or("").parse::<u64>() else {
-                    (cut, om, rd) = (true, om + 1, rd + 1);
+                    (r_cut, r_om, rd) = (true, r_om + 1, rd + 1);
                     continue;
                 };
                 if kind != Some("blob") || used.saturating_add(sz) > rlc::MAX_LINE_COMMENTS_BYTES {
-                    cut = true;
+                    r_cut = true;
                     break;
                 }
-                let mut buf = vec![0u8; sz as usize];
-                if rdr.read_exact(&mut buf).is_err() {
+                let (mut buf, mut nl) = (vec![0u8; sz as usize], [0u8; 1]);
+                if rdr.read_exact(&mut buf).is_err()
+                    || rdr.read_exact(&mut nl).is_err()
+                    || nl[0] != b'\n'
+                {
+                    r_cut = true;
                     break;
                 }
-                let _ = rdr.read_exact(&mut [0u8; 1]);
                 used += sz;
                 rd += 1;
                 let parsed = rlc::parse_line_comments_bytes(&buf);
-                om += parsed.omitted;
+                r_om += parsed.omitted;
                 for c in parsed.comments {
                     rlc::fold_synced_comment(&mut map, &mut bad, c, false);
                 }
             }
         }
-        done.store(true, Ordering::SeqCst);
+        let _ = tx.send((map, bad, used, rd, r_cut, r_om));
     });
-    if to.load(Ordering::SeqCst) || rd < oids.len() {
+    let (mut map, mut bad, mut used, mut rd) = (BTreeMap::new(), BTreeSet::new(), 0u64, 0usize);
+    let rem = dl.saturating_duration_since(std::time::Instant::now());
+    match rx.recv_timeout(rem) {
+        Ok((m, b, u, r, c, o)) => {
+            (map, bad, used, rd) = (m, b, u, r);
+            (cut, om) = (cut || c, om + o);
+            if c {
+                let _ = (child.kill(), child.wait());
+            } else {
+                let ok = loop {
+                    match child.try_wait() {
+                        Ok(Some(st)) => break st.success(),
+                        Ok(None) if std::time::Instant::now() < dl => {
+                            std::thread::sleep(Duration::from_millis(5));
+                        }
+                        _ => {
+                            let _ = (child.kill(), child.wait());
+                            break false;
+                        }
+                    }
+                };
+                cut |= !ok;
+            }
+        }
+        Err(_) => {
+            cut = true;
+            let _ = (child.kill(), child.wait());
+        }
+    }
+    if rd < expected {
         cut = true;
-        om += oids.len().saturating_sub(rd);
+        om += expected.saturating_sub(rd);
     }
     let mut comments: Vec<_> = map.into_values().collect();
     comments.sort_by(|a, b| (&a.timestamp, &a.id).cmp(&(&b.timestamp, &b.id)));
@@ -1270,12 +1316,13 @@ pub(crate) fn read_scope_line_comments_from_blobs(
         w.push(format!("conflicting synced batches ({})", ids.join(", ")));
     }
     let warning = (!w.is_empty()).then(|| w.join("; "));
-    LineCommentsLoadResult {
+    let res = LineCommentsLoadResult {
         comments,
         omitted: om,
         warning,
         incomplete: inc,
-    }
+    };
+    (res, batch_count, used)
 }
 
 // trace:STORY-b6b1278890774ef993d2ebc327862470-924 | ai:antigravity
@@ -1286,12 +1333,34 @@ pub(crate) fn build_unpublished_line_comments_batch(
     author: &str,
     local: &[LineComment],
     blobs: &BTreeMap<String, String>,
+    allow: impl FnMut(&LineComment) -> bool,
+) -> (BTreeMap<String, Vec<u8>>, Option<String>) {
+    build_unpublished_line_comments_batch_with_rng(
+        root,
+        scope,
+        author,
+        local,
+        blobs,
+        allow,
+        try_rand_hex,
+    )
+}
+
+// trace:STORY-b6b1278890774ef993d2ebc327862470-924 | ai:antigravity
+fn build_unpublished_line_comments_batch_with_rng(
+    root: &Path,
+    scope: &str,
+    author: &str,
+    local: &[LineComment],
+    blobs: &BTreeMap<String, String>,
     mut allow: impl FnMut(&LineComment) -> bool,
+    mut rng: impl FnMut() -> Result<String>,
 ) -> (BTreeMap<String, Vec<u8>>, Option<String>) {
     if local.is_empty() {
         return (BTreeMap::new(), None);
     }
-    let synced = read_scope_line_comments_from_blobs(root, scope, blobs);
+    let (synced, batch_count, synced_bytes) =
+        read_scope_line_comments_with_stats(root, scope, blobs);
     if synced.incomplete {
         let m = synced.warning.unwrap_or_else(|| "incomplete".into());
         return (
@@ -1306,20 +1375,34 @@ pub(crate) fn build_unpublished_line_comments_batch(
         .cloned()
         .collect();
     let jsonl = rlc::serialize_line_comments_jsonl(&keep);
-    let mut files = BTreeMap::new();
-    if !jsonl.trim().is_empty() {
-        let (sc, au) = (
-            sanitize_scope_segment(scope),
-            sanitize_scope_segment(author),
-        );
-        let ts = chrono::Utc::now().format("%Y%m%dT%H%M%SZ");
-        let k = format!(
-            "reviews/{sc}/line-comments/{ts}-{au}-{}.jsonl",
-            short_rand_hex()
-        );
-        files.insert(k, jsonl.into_bytes());
+    if jsonl.trim().is_empty() {
+        return (BTreeMap::new(), None);
     }
-    (files, None)
+    if batch_count + 1 > MAX_SYNCED_LINE_COMMENT_BATCHES {
+        let w = "line comments not published: scope reached 256 synced batches limit";
+        return (BTreeMap::new(), Some(w.into()));
+    }
+    if synced_bytes.saturating_add(jsonl.len() as u64) > rlc::MAX_LINE_COMMENTS_BYTES {
+        let w = "line comments not published: scope would exceed 2 MiB synced line-comments limit";
+        return (BTreeMap::new(), Some(w.into()));
+    }
+    let (sc, au) = (
+        sanitize_scope_segment(scope),
+        sanitize_scope_segment(author),
+    );
+    let ts = chrono::Utc::now().format("%Y%m%dT%H%M%SZ");
+    for _ in 0..8 {
+        let Ok(sfx) = rng() else {
+            let w = "line comments not published: random generator unavailable";
+            return (BTreeMap::new(), Some(w.into()));
+        };
+        let k = format!("reviews/{sc}/line-comments/{ts}-{au}-{sfx}.jsonl");
+        if !blobs.contains_key(&k) {
+            return (BTreeMap::from([(k, jsonl.into_bytes())]), None);
+        }
+    }
+    let w = "line comments not published: could not allocate unique batch path";
+    (BTreeMap::new(), Some(w.into()))
 }
 
 /// Build immutable path + bytes payload for publishing a SARIF run and optional feedback JSONL.
@@ -3395,14 +3478,10 @@ mod tests {
         let r_s1 =
             sync_review_ref_with_hooks(&a256, "origin", rref, false, true, &ef, "s1", h_s).unwrap();
         let r_s2 = sync_review_ref(&a256, "origin", r2, false, true, &ah, "s2").unwrap();
-        assert!(r_s1.pushed && r_s2.pushed);
-        assert_eq!(
-            (
-                git_resolve_ref_oid(&b256, rref).unwrap().len(),
-                git_resolve_ref_oid(&b256, r2).unwrap().len()
-            ),
-            (64, 64)
-        );
+        assert!(r_s1.pushed && r_s1.line_comments_warning.is_none() && r_s2.pushed);
+        let b1 = git_resolve_ref_oid(&b256, rref).unwrap();
+        assert!(b1.len() == 64 && git_resolve_ref_oid(&a256, rref).as_deref() == Some(b1.as_str()));
+        assert_eq!(git_resolve_ref_oid(&b256, r2).unwrap().len(), 64);
         // 8. Non-move update-ref failure returns Git's own error immediately without retry.
         let lock = a.join(".git/refs/aida/reviews.lock");
         std::fs::create_dir_all(lock.parent().unwrap()).unwrap();
@@ -3419,5 +3498,159 @@ mod tests {
             .unwrap_err()
             .to_string();
         assert!(t_l == 1 && !el.contains("moved concurrently") && el.contains("lock"));
+    }
+
+    // trace:STORY-b6b1278890774ef993d2ebc327862470-924 | ai:antigravity
+    #[test]
+    fn story_home924_pr2b1c_capacity_rng_diverged_and_empty_delete() {
+        let tmp = tempfile::tempdir().unwrap();
+        let (bare, a) = (tmp.path().join("r.git"), tmp.path().join("a"));
+        let bstr = bare.to_str().unwrap();
+        run_git_test(tmp.path(), &["init", "--bare", bstr]);
+        run_git_test(tmp.path(), &["clone", "-q", bstr, "a"]);
+        run_git_test(&a, &["config", "user.name", "A"]);
+        run_git_test(&a, &["config", "user.email", "t@e.com"]);
+        let mk = |id: &str, body: &str| {
+            let j = format!(
+                r#"{{"id":"{id}","path":"a.rs","side":"new","line":1,"author":"A","timestamp":"2026-12-08T00:00:00Z","body":"{body}"}}"#
+            );
+            serde_json::from_str::<LineComment>(&j).unwrap()
+        };
+        let (c1, c2) = (mk("lc-1", "1"), mk("lc-2", "2"));
+        let pfx = "reviews/pr-9/line-comments";
+        let o1 =
+            hash_blob_object(&a, rlc::serialize_line_comments_jsonl(&[c1]).as_bytes()).unwrap();
+        // 1. 256-batch and 2-MiB candidate capacity checks warn and refuse publish.
+        let m256: BTreeMap<_, _> = (0..256)
+            .map(|i| (format!("{pfx}/{i:03}.jsonl"), o1.clone()))
+            .collect();
+        let (f256, w256) =
+            build_unpublished_line_comments_batch(&a, "pr-9", "A", &[c2.clone()], &m256, |_| true);
+        assert!(f256.is_empty() && w256.as_deref().unwrap_or("").contains("256"));
+        let obig = hash_blob_object(
+            &a,
+            rlc::serialize_line_comments_jsonl(&[mk("lc-s", &"a".repeat(780_000))]).as_bytes(),
+        )
+        .unwrap();
+        let mbig = BTreeMap::from([
+            (format!("{pfx}/s0.jsonl"), obig.clone()),
+            (format!("{pfx}/s1.jsonl"), obig),
+        ]);
+        let big_c = [mk("lc-n", &"b".repeat(600_000))];
+        let (fbig, wbig) =
+            build_unpublished_line_comments_batch(&a, "pr-9", "A", &big_c, &mbig, |_| true);
+        assert!(fbig.is_empty() && wbig.as_deref().unwrap_or("").contains("2 MiB"));
+        // 2. Collision retries unique suffix; persistent collision and RNG error refuse.
+        let now = chrono::Utc::now();
+        let mut mcol = BTreeMap::new();
+        for dt in -1..=5 {
+            let ts = (now + chrono::Duration::seconds(dt)).format("%Y%m%dT%H%M%SZ");
+            mcol.insert(format!("{pfx}/{ts}-a-deadbeef.jsonl"), o1.clone());
+        }
+        let mut seq = ["deadbeef", "cafebabe"].into_iter();
+        let (fok, wok) = build_unpublished_line_comments_batch_with_rng(
+            &a,
+            "pr-9",
+            "A",
+            &[c2.clone()],
+            &mcol,
+            |_| true,
+            || Ok(seq.next().unwrap().into()),
+        );
+        assert!(wok.is_none() && fok.keys().next().unwrap().ends_with("-cafebabe.jsonl"));
+        let (fall, wall) = build_unpublished_line_comments_batch_with_rng(
+            &a,
+            "pr-9",
+            "A",
+            &[c2.clone()],
+            &mcol,
+            |_| true,
+            || Ok("deadbeef".into()),
+        );
+        assert!(fall.is_empty() && wall.is_some());
+        let (ferr, werr) = build_unpublished_line_comments_batch_with_rng(
+            &a,
+            "pr-9",
+            "A",
+            &[c2],
+            &BTreeMap::new(),
+            |_| true,
+            || bail!("no rng"),
+        );
+        assert!(ferr.is_empty() && werr.is_some());
+        // 3. Equal files in diverged refs reuse remote commit when there is no line-comment batch.
+        let ef: BTreeMap<String, Vec<u8>> = BTreeMap::new();
+        let same_t = build_tree_from_blob_map(
+            &a,
+            &BTreeMap::from([("reviews/pr-9/feedback/s.jsonl".into(), o1)]),
+        )
+        .unwrap();
+        let c_rem = create_commit_object(&a, &same_t, &[], "rem-div").unwrap();
+        let c_loc = create_commit_object(&a, &same_t, &[], "loc-div").unwrap();
+        let r_div = "refs/aida/review-div";
+        run_git_test(&a, &["push", "-q", "origin", &format!("{c_rem}:{r_div}")]);
+        run_git_test(&a, &["update-ref", r_div, &c_loc]);
+        let rd = sync_review_ref(&a, "origin", r_div, false, true, &ef, "div").unwrap();
+        assert!(rd.pushed && git_resolve_ref_oid(&bare, r_div).as_deref() == Some(&c_rem));
+        assert_eq!(
+            git_resolve_ref_oid(&a, r_div).as_deref(),
+            Some(c_rem.as_str())
+        );
+        // 4. Concurrent local ref delete during empty sync retries and exits cleanly (clears last_err).
+        let r_del = "refs/aida/review-del";
+        let et = build_tree_from_blob_map(&a, &BTreeMap::new()).unwrap();
+        let ce = create_commit_object(&a, &et, &[], "emp").unwrap();
+        run_git_test(&a, &["update-ref", r_del, &ce]);
+        let mut tries = 0usize;
+        let mut bd = |_: &BTreeMap<String, String>| {
+            tries += 1;
+            if tries == 1 {
+                run_git_test(&a, &["update-ref", "-d", r_del]);
+            }
+            (BTreeMap::new(), None)
+        };
+        let mut h = SyncPushHooks::default();
+        h.build_dyn = Some(&mut bd);
+        let rdel =
+            sync_review_ref_with_hooks(&a, "origin", r_del, false, true, &ef, "d", h).unwrap();
+        assert!(tries == 2 && !rdel.pushed && rdel.published_files == 0);
+    }
+
+    // trace:STORY-b6b1278890774ef993d2ebc327862470-924 | ai:antigravity
+    #[test]
+    #[cfg(unix)]
+    fn story_home924_pr2b1c_git_pipe_timeout_framing_and_exit() {
+        if crate::test_env::run_path_isolated_test() {
+            return;
+        }
+        use std::os::unix::fs::PermissionsExt;
+        let tmp = tempfile::tempdir().unwrap();
+        let (a, bin) = (tmp.path().join("a"), tmp.path().join("bin"));
+        run_git_test(tmp.path(), &["init", "-q", a.to_str().unwrap()]);
+        std::fs::create_dir_all(&bin).unwrap();
+        let old_path = std::env::var("PATH").unwrap_or_default();
+        let real_git = std::env::split_paths(&old_path)
+            .map(|d| d.join("git"))
+            .find(|p| p.is_file())
+            .unwrap();
+        let wrap = bin.join("git");
+        let sh = "#!/bin/sh\ncase \" $* \" in *\" cat-file --batch \"*)\n  case \"$AIDA_TEST_GIT_MODE\" in\n    hang) (sleep 2) & sleep 2; exit 0 ;;\n    no_nl) read -r o; printf '%s blob %d\\n%s' \"$o\" \"${#AIDA_TEST_PAYLOAD}\" \"$AIDA_TEST_PAYLOAD\"; exit 0 ;;\n    bad_rc) read -r o; printf '%s blob %d\\n%s\\n' \"$o\" \"${#AIDA_TEST_PAYLOAD}\" \"$AIDA_TEST_PAYLOAD\"; exit 1 ;;\n  esac ;;\nesac\nexec \"$AIDA_REAL_GIT\" \"$@\"\n";
+        std::fs::write(&wrap, sh).unwrap();
+        std::fs::set_permissions(&wrap, std::fs::Permissions::from_mode(0o755)).unwrap();
+        let payload = r#"{"id":"lc-p","path":"a.rs","side":"new","line":1,"author":"A","timestamp":"2026-12-08T00:00:00Z","body":"hi"}"#.to_string() + "\n";
+        let fb = BTreeMap::from([("reviews/pr-9/line-comments/1.jsonl".into(), "a".repeat(40))]);
+        std::env::set_var("AIDA_REAL_GIT", &real_git);
+        std::env::set_var("AIDA_TEST_PAYLOAD", &payload);
+        std::env::set_var("PATH", format!("{}:{old_path}", bin.display()));
+        SYNCED_LC_TIMEOUT_MS.with(|c| c.set(150));
+        std::env::set_var("AIDA_TEST_GIT_MODE", "hang");
+        let t0 = std::time::Instant::now();
+        let rh = read_scope_line_comments_from_blobs(&a, "pr-9", &fb);
+        assert!(rh.incomplete && t0.elapsed() < Duration::from_millis(1200));
+        SYNCED_LC_TIMEOUT_MS.with(|c| c.set(5000));
+        for mode in ["no_nl", "bad_rc"] {
+            std::env::set_var("AIDA_TEST_GIT_MODE", mode);
+            assert!(read_scope_line_comments_from_blobs(&a, "pr-9", &fb).incomplete);
+        }
     }
 }
