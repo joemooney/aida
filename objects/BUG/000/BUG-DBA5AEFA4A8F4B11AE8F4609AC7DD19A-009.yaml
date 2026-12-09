@@ -34,7 +34,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T20:26:14.779276Z
-modified_at: 2026-12-09T15:11:58.700526202Z
+modified_at: 2026-12-09T15:13:30.831163180Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:76d8f475
@@ -1303,6 +1303,13 @@ comments:
     Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
   created_at: 2026-12-09T15:11:58.450454885Z
   modified_at: 2026-12-09T15:11:58.450454885Z
+  session_id: 01a25acc-b582-7f53-ab76-1d66eecafab6
+  harness_version: 2.1.340 (Claude Code)
+- id: 01a25b5d-e992-75b2-a3c5-8913f433bfb6
+  author: joe
+  content: 'ADVISOR SIGNOFF 2026-12-09 08:30 MST (aida-15): brief ~/.aida/product-queue/brief-BUG-2868-s2-r2.md sha256 11d3423fb445 is BINDING for the #5600 shrink round (same branch bug-2868-s2-own-claim), implementing the 08:25 ruling. It runs before slice 6 and before TASK-4367 S1b (fix rounds go first). Slice 6''s brief 64f52dfb5be6 stays signed, to be re-recorded as the queue item''s ruling after r2 ends.'
+  created_at: 2026-12-09T15:13:30.831163180Z
+  modified_at: 2026-12-09T15:13:30.831163180Z
   session_id: 01a25acc-b582-7f53-ab76-1d66eecafab6
   harness_version: 2.1.340 (Claude Code)
 history:
