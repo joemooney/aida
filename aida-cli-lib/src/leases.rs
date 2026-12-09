@@ -2788,7 +2788,7 @@ pub(crate) fn cc_session_id_for_worktree(worktree: &std::path::Path) -> Option<S
 /// while it computed `age` from `heartbeat_at` for the display column it never
 /// used it as a predicate, so a foreign claim rendered as active forever once
 /// written. `show_all` (`--all`) brings them back with the staleness reason,
-/// mirroring the contract the LOCAL lease table above already has for `--all`.
+/// mirroring the local table. Pruning can retain stale implementer claims.
 // trace:BUG-1764 | ai:claude
 pub(crate) fn print_cross_clone_leases(
     project_root: &std::path::Path,
@@ -2825,7 +2825,7 @@ pub(crate) fn print_cross_clone_leases(
         if !stale.is_empty() {
             println!();
             println!(
-                "{} {} stale cross-clone lease{} hidden · {} to list, {} to release",
+                "{} {} stale cross-clone lease{} hidden · {} to list, {} to check and release",
                 "·".dimmed(),
                 stale.len(),
                 if stale.len() == 1 { "" } else { "s" },
@@ -2889,7 +2889,7 @@ pub(crate) fn print_cross_clone_leases(
     }
     if !show_all && !stale.is_empty() {
         println!(
-            "{} {} stale cross-clone lease{} hidden · {} to list, {} to release",
+            "{} {} stale cross-clone lease{} hidden · {} to list, {} to check and release",
             "·".dimmed(),
             stale.len(),
             if stale.len() == 1 { "" } else { "s" },
@@ -2975,22 +2975,17 @@ mod task345_leases_json_tests;
 #[path = "tests/bug_1772_harness_worktree_lease_tests.rs"]
 mod bug_1772_harness_worktree_lease_tests;
 
-/// BUG-1764 clause 4: `aida session leases --prune-stale` — release every
-/// CROSS-CLONE claim the staleness predicate reports dead.
-///
-/// Before this there was no supported way to clear one. `aida session end
-/// --spec BUG-1689` answers `No lease found for spec ...` because a foreign
-/// claim has no local lease to resolve; `aida session reap` requires spec
-/// Done/Completed + branch merged + process exited; and
-/// `coordination::release_claim` refuses a claim whose `clone_path` is not ours
-/// by design. The only remedy was deleting
-/// `.aida-store/coordination/leases/*.toml` by hand.
+/// Prune stale foreign reviewer claims, stale foreign implementer claims with
+/// local proof of death, and old pid-less local harness leases. Report retained
+/// implementer claims separately and count only origin-confirmed shared releases.
 ///
 /// Opt-in and never automatic: releasing another clone's claim is a cross-clone
 /// mutation. It can only ever touch a claim the SHARED predicate reports stale,
 /// so there is no `--force` to add.
 // trace:BUG-1764 | ai:claude
+// trace:BUG-2902 | ai:codex
 pub(crate) fn session_leases_prune_stale(yes: bool) -> Result<()> {
+    use coordination::StaleClaim;
     let project_root = find_project_root()?;
     let store_root = project_root.join(".aida-store");
     let our_clone = project_root
@@ -3002,8 +2997,11 @@ pub(crate) fn session_leases_prune_stale(yes: bool) -> Result<()> {
         .into_iter()
         .filter(|c| c.clone_path.is_empty() || c.clone_path != our_clone)
         .collect();
-    let (_live, stale) =
-        coordination::partition_claims(foreign, chrono::Utc::now(), &coordination::hostname());
+    let now = chrono::Utc::now();
+    let (_live, stale) = coordination::partition_claims(foreign, now, &coordination::hostname());
+    let (stale, kept): (Vec<_>, Vec<_>) = stale
+        .into_iter()
+        .partition(|(c, _)| c.review_verb || coordination::exited_holder_is_dead(c, now));
 
     // BUG-1772 AC2: `aida session leases --prune-stale` also learns to reap
     // immortal pid-less harness-worktree leases.
@@ -3022,7 +3020,8 @@ pub(crate) fn session_leases_prune_stale(yes: bool) -> Result<()> {
         }
     }
 
-    if stale.is_empty() && stale_local_harness_leases.is_empty() {
+    let total = stale.len() + stale_local_harness_leases.len();
+    if total == 0 && kept.is_empty() {
         println!("No stale leases to release.");
         return Ok(());
     }
@@ -3056,6 +3055,21 @@ pub(crate) fn session_leases_prune_stale(yes: bool) -> Result<()> {
         }
     }
 
+    if !kept.is_empty() {
+        println!(
+            "Kept stale implementer claims (age alone does not prove that the holder is gone):"
+        );
+        for (mut c, _) in kept {
+            // Omit seat-specific diagnostic paths from the shared listing.
+            c.checkout_is_primary = None;
+            let next = coordination::implementer_next_step(&c);
+            println!("  {} ({}): {next}", c.scope, c.host);
+        }
+    }
+    if total == 0 {
+        return Ok(());
+    }
+
     // Same posture as `aida session end`: a non-terminal stdin must not be
     // able to release a peer's claims without saying so explicitly.
     if !yes {
@@ -3065,21 +3079,16 @@ pub(crate) fn session_leases_prune_stale(yes: bool) -> Result<()> {
                  claim is a cross-clone mutation)"
             );
         }
-        let total = stale.len() + stale_local_harness_leases.len();
         if !confirm(&format!("Release {} stale lease(s)? [y/N] ", total)) {
             println!("Aborted.");
             return Ok(());
         }
     }
     let mut released = 0usize;
+    let mut failed = 0usize;
     for (c, reason) in &stale {
-        match coordination::release_stale_foreign_claim(
-            &store_root,
-            &c.scope,
-            &c.clone_path,
-            &c.heartbeat_at,
-        ) {
-            Ok(true) => {
+        match coordination::release_stale_foreign_claim(&store_root, c) {
+            Ok(StaleClaim::Released) => {
                 released += 1;
                 println!(
                     "  {} released cross-clone {} — {}",
@@ -3088,18 +3097,31 @@ pub(crate) fn session_leases_prune_stale(yes: bool) -> Result<()> {
                     reason
                 );
             }
+            Ok(StaleClaim::RemovedHere) => println!(
+                "  {} removed {} here — origin does not have this claim",
+                "✓".green(),
+                c.scope
+            ),
+            Ok(StaleClaim::KeptHere) => println!(
+                "  {} kept cross-clone {} — origin does not have this claim",
+                "·".dimmed(),
+                c.scope
+            ),
             // Refreshed, reclaimed, or already gone between the listing and the
             // delete — the verdict no longer describes the record on disk.
-            Ok(false) => println!(
+            Ok(StaleClaim::Changed) => println!(
                 "  {} skipped cross-clone {} — changed on the store since it was listed",
                 "·".dimmed(),
                 c.scope
             ),
-            Err(e) => eprintln!(
-                "  {} could not release cross-clone {}: {e}",
-                "Warning:".yellow().bold(),
-                c.scope
-            ),
+            Err(e) => {
+                failed += 1;
+                eprintln!(
+                    "  {} could not release cross-clone {}: {e:#}",
+                    "Warning:".yellow().bold(),
+                    c.scope
+                );
+            }
         }
     }
     let mut local_released = 0usize;
@@ -3119,6 +3141,9 @@ pub(crate) fn session_leases_prune_stale(yes: bool) -> Result<()> {
         }
     }
 
+    if released > 0 {
+        println!("Released claims are gone on origin. The next aida pull updates this clone.");
+    }
     println!();
     println!(
         "Released {} of {} stale cross-clone lease claim(s), and {} of {} stale local harness lease(s).",
@@ -3126,6 +3151,10 @@ pub(crate) fn session_leases_prune_stale(yes: bool) -> Result<()> {
         stale.len(),
         local_released,
         stale_local_harness_leases.len()
+    );
+    anyhow::ensure!(
+        failed == 0,
+        "could not release {failed} cross-clone lease claim(s)"
     );
     Ok(())
 }

@@ -474,6 +474,46 @@ fn bug_1633_pull_followup_filed_only_remotely_is_not_refiled() {
 
 // ----- Item 3: --code-only defers followup filing -----
 
+// trace:BUG-2902 | ai:codex
+#[test]
+fn bug_2902_one_full_pull_repairs_retained_claim_and_refs_status() {
+    use crate::coordination::{self, AcquireOutcome};
+    if crate::test_env::run_path_isolated_test() {
+        return;
+    }
+    let tmp = tempfile::tempdir().unwrap();
+    let root = tmp.path();
+    let (proj, code_bare) = code_project(root);
+    crate::test_exec::write_executable(&root.join("glab"), "#!/bin/sh\necho '[]'\n");
+    let _path = crate::test_env::EnvVarGuard::prepend_path(root);
+    let config = "store_path = \".aida-store\"\n[forge]\nprovider = \"gitlab\"\n";
+    crate::test_env::write_project_config_fixture(&proj, config);
+    let id = "BUG-2902";
+    let other = root.join("other-store");
+    let hub = remote_with_clone(root, "store-hub", "aida-store", &other);
+    init_store(&other, vec![spec(id, "InProgress")]);
+    git(&other, &["push", "origin", "aida-store"]);
+    let claimed = coordination::acquire_claim(&other, id, root, "reviewer", true, false).unwrap();
+    assert!(matches!(claimed, AcquireOutcome::Acquired), "{claimed:?}");
+    let store_path = proj.join(".aida-store");
+    clone(&hub, &store_path, &[]);
+    aida_core::git_ops::configure_user(&store_path, "t", "t@example.invalid").unwrap();
+    let claim = coordination::list_claims(&store_path).pop().unwrap();
+    let path = coordination::claim_path(&store_path, id);
+    let storage = Storage::new(&store_path);
+    let status = || storage.load().unwrap().requirements[0].status.clone();
+    land_remote_commits(root, &code_bare, &format!("Refs {id}"), 0);
+    let outcome = coordination::release_stale_foreign_claim(&store_path, &claim).unwrap();
+    assert_eq!(outcome, coordination::StaleClaim::Released);
+    assert!(path.exists());
+    crate::lane_recovery::reconcile_reference(&proj, id, &git(&code_bare, &["rev-parse", "HEAD"]))
+        .unwrap();
+    assert_eq!(status(), RequirementStatus::InProgress);
+    handle_pull_command(&store_path, false, false, true, true, false).unwrap();
+    assert_eq!(status(), RequirementStatus::Approved);
+    assert!(!path.exists());
+}
+
 /// `aida pull --code-only` against a store with a remote flips the spec but
 /// defers its plan followups; the next full pull files them.
 #[test]

@@ -78,7 +78,16 @@ struct Active {
 
 /// Holds the single-instance lock for one deputy name.
 pub(crate) struct InstanceLock {
-    _file: std::fs::File,
+    file: std::fs::File,
+}
+
+/// Unlock explicitly: a child that another thread is starting holds a copy of
+/// the lock until it execs, so closing this file alone can leave it taken.
+// trace:TASK-4296 | ai:claude
+impl Drop for InstanceLock {
+    fn drop(&mut self) {
+        let _ = fs2::FileExt::unlock(&self.file);
+    }
 }
 
 pub(crate) fn acquire_lock(spool: &Spool) -> Result<InstanceLock> {
@@ -102,7 +111,7 @@ pub(crate) fn acquire_lock(spool: &Spool) -> Result<InstanceLock> {
     }
     file.set_len(0)?;
     write!(file, "{}", std::process::id())?;
-    Ok(InstanceLock { _file: file })
+    Ok(InstanceLock { file })
 }
 
 /// Jobs left in `running/` by a deputy that died. They are marked failed and
