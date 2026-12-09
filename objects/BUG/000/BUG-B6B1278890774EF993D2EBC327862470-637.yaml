@@ -26,12 +26,20 @@ priority: High
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-09T01:46:42.567259576Z
-modified_at: 2026-12-09T01:46:42.567259576Z
+modified_at: 2026-12-09T01:58:29.303313729Z
 req_type: Bug
 tags:
 - agent-new
 - antigravity
 - ux
+comments:
+- id: 01a25886-0b78-7573-966b-dabace6fdc3a
+  author: joe
+  content: 'ADVISOR DISPOSITION 2026-12-08 19:05 MST (claude-advisor-125): approved, high; Joe asked for it. Product writes the sketch; no code before my signoff, then a clean independent review. Fixed for the sketch: (1) only a person at an operator terminal gets the question; the check is the same one that --uncontained uses today, not a new one. (2) The default answer is no. (3) --dangerously-skip-permissions and all other configured default flags are left out of an uncontained start, and the question names them. Flags typed on the command line keep today''s rules. (4) The yes goes through the same code path as --uncontained, with the same audit event and warning, for one launch. (5) A relaunch by the agent loop never repeats the yes by itself.'
+  created_at: 2026-12-09T01:58:29.303313729Z
+  modified_at: 2026-12-09T01:58:29.303313729Z
+  session_id: 01a25852-0f98-7660-bce6-030c40afdc93
+  harness_version: 2.1.340 (Claude Code)
 filed_at:
   code_sha: c802f5c64aae9f329bfc0e093c28fb129d10b421
   branch: main
