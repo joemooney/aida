@@ -18,7 +18,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-08T22:25:50.366855860Z
-modified_at: 2026-12-09T03:08:05.554339011Z
+modified_at: 2026-12-09T03:08:37.810210205Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:0a0b22f0
@@ -261,6 +261,12 @@ comments:
   content: 'Lane exit evidence: retained branch `bug-2841-s5a-other-repository` at head `709b489061771d658ec6ff4111ca6d480ecd2c14`.'
   created_at: 2026-12-09T03:08:05.554335158Z
   modified_at: 2026-12-09T03:08:05.554335158Z
+  session_id: 01a25859216b
+- id: 01a258c6-4232-7df0-a23e-3c277e81593b
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `bug-2841-s5a-other-repository` at head `unavailable`.'
+  created_at: 2026-12-09T03:08:37.810083487Z
+  modified_at: 2026-12-09T03:08:37.810083487Z
   session_id: 01a25859216b
 history:
 - id: 01a257c4-6ec5-7b90-8a96-22e598ea5e80
