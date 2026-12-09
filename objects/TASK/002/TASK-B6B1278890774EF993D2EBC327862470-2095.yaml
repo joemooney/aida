@@ -15,7 +15,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T04:34:50.446214143Z
-modified_at: 2026-12-09T01:08:05.168733865Z
+modified_at: 2026-12-09T01:48:45.112506132Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:070938ac
@@ -1020,6 +1020,24 @@ comments:
   modified_at: 2026-12-09T00:50:58.276699337Z
   session_id: 01a2581f-c207-78b0-bfd6-01e50be1c3d5
   harness_version: 2.1.340 (Claude Code)
+- id: 01a2587d-2124-78a1-952e-039e71a7d0ad
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+
+    Reviewed HEAD 5766e4728925c1f710f2c99abf32054b3c7377a9, the merge-base diff, and the pending native worktree diff. The pending diff is 380 changed lines against origin/main, with no untracked additions. The host will create the slice B follow-up commit.
+
+    AC1: [evidence: behavioral-test] The verified train checks for a readable base retarget before transport at aida-cli-lib/src/pr_train_verified.rs:151. The merge_verified fixture at aida-cli-lib/src/tests/bug2406_train_tests.rs:1104 asserts the refusal, zero merge requests and zero diagnostic records. The shared gate retains its existing retarget check and caller routing.
+
+    AC2: [evidence: behavioral-test] The recording-forge regression at aida-cli-lib/src/gate/tests/story_2903_merge_boundary_tests.rs:693 checks repeated successful admission and failed final reads, preserving the first failure and incrementing the count. It retains the unwritable-path and later-success cases. The verified-train fixture covers an unreadable final read and empty final bases without a merge request. The Doctor regressions at aida-cli-lib/src/landing_read_failures.rs:165 and :191 cover recovery, expiry, both directory-link refusals, oldest-first ordering, invalid filenames, cutoff coverage and the two-miss stop.
+
+    The deep pass checked filename canonicalization, malformed or oversized record input, zero and multiple records, and the concurrency boundary. Each directory is opened relative to its verified parent. Staging uses exclusive temporary files in the pinned directory, and Doctor checks whether the record changed while probing before it removes it. The diagnostic call sites preserve their refusal and transport paths. The gate inventory has one diagnostic leaf and grants no merge authority. Independent review, FULL CI, the current hold, and Joe's approval remain pending.
+
+    Formatting exited 0, the ratchet manifest matched 381 tests, all seven structural-guard tests passed, the store-writer inventory reconciled 4,077 sites, all 56 CI-guard tests passed, and make check-ci-fast reported 48 gates passed. The first broad Rust run passed 672 tests, including the new train and landing regressions and BUG-2735. The BUG-1749 and BUG-2185 subprocess fixtures needed the matching CLI binary, which is queued. The scan-limit fixture failed while populating via the best-effort writer and now seeds timestamped rows directly. The final Rust rerun and removal checks are pending at this self-review checkpoint.
+  created_at: 2026-12-09T01:48:45.112506132Z
+  modified_at: 2026-12-09T01:48:45.112506132Z
+  session_id: 01a258574a9b
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a2447e-9865-7090-b390-04a207be7c6f
   author: joe
