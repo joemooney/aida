@@ -8,18 +8,22 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-15T02:22:46.795699218Z
-modified_at: 2026-12-09T17:23:36.960609156Z
+modified_at: 2026-12-09T18:13:15.458369675Z
 req_type: Task
 tags:
+- deferred-comment:finding-hash:2e687cf3
 - deferred-comment:finding-hash:47d32abe
 - deferred-comment:finding-hash:6d38afb0
+- deferred-comment:finding-hash:7dfe3751
 - deferred-comment:finding-hash:8a7a95c0
 - deferred-comment:finding-hash:98510d39
 - deferred-comment:finding-hash:a6adf3bc
 - deferred-comment:finding-hash:adfb9528
 - deferred-comment:finding-hash:b9f99412
 - deferred-comment:finding-hash:d1867304
+- deferred-comment:finding-hash:d45c30d2
 - deferred-comment:finding-hash:ddcae4eb
+- deferred-comment:finding-hash:f09062f9
 - deferred-comment:finding-hash:f136577c
 - deferred-comment:finding-hash:f51d1a09
 - track:integration
@@ -299,6 +303,54 @@ comments:
   modified_at: 2026-12-09T17:23:36.960609156Z
   session_id: 01a25b6e-6fa0-7e91-8f14-760f19377ee2
   harness_version: 2.1.340 (Claude Code)
+- id: 01a25c02-741a-7013-9e0f-b1acffbfe6ca
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:f09062f9
+
+    from-review:PR-5605
+    Reviewed sha: 943f3d4347ddc1ff902b7f88196e9e49c2300e61
+
+    aida-cli-lib/src/worktree_lifecycle_gc.rs:163–164, 179–193. The S2 claim is “only the overlay's empty kernel scratch directory ... still counts as complete.” A mode-000 ext4 <main>/target/lane-overlay/<id>/work/work containing a regular file still has two directory links. empty_dir_links accepts nlink=2 and the estimate returns bytes_complete=true while omitting the file. Require evidence of emptiness and cover a scratch directory containing a regular file. Pinned main 5f6fbdae3df8382d3af1efb91f23e7078f38aaa1 already reports this input complete. This is the previously deferred #5601 finding ddcae4eb. See https://docs.kernel.org/filesystems/ext4/inodes.html
+  created_at: 2026-12-09T18:13:14.394677793Z
+  modified_at: 2026-12-09T18:13:14.394677793Z
+  session_id: 01a25bffbeab
+- id: 01a25c02-754a-71b1-835a-eee54af8bd6c
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:2e687cf3
+
+    from-review:PR-5605
+    Reviewed sha: 943f3d4347ddc1ff902b7f88196e9e49c2300e61
+
+    aida-cli-lib/src/worktree_lifecycle_gc.rs:179–186. The advisor required scoping the exception to “the real lane-overlay workdir.” A mode-000, two-link directory at <main>/target/worktrees/<seat>/target/lane-overlay/fake/work/work matches the same five-component suffix. The expected row is incomplete, while overlay_scratch accepts the nested lookalike. Scope the check relative to the actual top-level lane candidate and add a nested lookalike fixture. Pinned main 5f6fbdae3df8382d3af1efb91f23e7078f38aaa1 already reports this input complete. This is the previously deferred #5601 finding a6adf3bc.
+  created_at: 2026-12-09T18:13:14.698362090Z
+  modified_at: 2026-12-09T18:13:14.698362090Z
+  session_id: 01a25bffbeab
+- id: 01a25c02-76d6-7e62-b23e-5f1aa7bafc6f
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:7dfe3751
+
+    from-review:PR-5605
+    Reviewed sha: 943f3d4347ddc1ff902b7f88196e9e49c2300e61
+
+    aida-cli-lib/src/worktree_lifecycle_gc.rs:2752–2795. The fixture omits the real scratch path populated only by regular files and the nested five-component lookalike. Its negative cases also survive deleting the work/work name comparison while retaining the target/lane-overlay comparison. It silently skips permission assertions at euid 0, and the reported broad accept/reject mutations do not establish a must-fail for each predicate at this head. Add fixtures that distinguish each predicate and emit the root skip reason. This covers the reporting test gap previously deferred from #5601 as 8a7a95c0.
+  created_at: 2026-12-09T18:13:15.094010963Z
+  modified_at: 2026-12-09T18:13:15.094010963Z
+  session_id: 01a25bffbeab
+- id: 01a25c02-7842-7831-8ea8-230d60018595
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:d45c30d2
+
+    from-review:PR-5605
+    Reviewed sha: 943f3d4347ddc1ff902b7f88196e9e49c2300e61
+
+    aida-cli-lib/src/worktree_lifecycle_gc.rs:2767–2779. The sibling retention assertion checks only bytes >= 500. On ext4 the unreadable directory's own metadata length can be 4096, so that assertion can pass if the walk returns only that length and loses the readable 500-byte sibling. Compare the byte totals against known contributions or vary the readable sibling while keeping the unreadable subtree fixed. This covers the byte assertion portion of #5601's deferred finding 8a7a95c0.
+  created_at: 2026-12-09T18:13:15.458365170Z
+  modified_at: 2026-12-09T18:13:15.458365170Z
+  session_id: 01a25bffbeab
 history:
 - id: 01a1e0f7-4cc0-7ef1-9d9c-3ab4b2086612
   author: joe
