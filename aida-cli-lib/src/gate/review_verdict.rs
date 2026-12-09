@@ -3242,6 +3242,19 @@ pub(crate) fn read_verdict_body(path: impl AsRef<Path>) -> std::io::Result<Strin
     read_verdict_file(path.as_ref()).map(|(body, _)| body)
 }
 
+/// Read one basename through the directory handle used to list it.
+// trace:TASK-4274 | ai:codex
+pub(crate) fn read_verdict_entry(
+    dir: &std::fs::File,
+    name: &std::ffi::OsStr,
+) -> std::io::Result<String> {
+    if Path::new(name).file_name() != Some(name) {
+        return Err(std::io::Error::other("invalid verdict entry name"));
+    }
+    let (file, _) = open_bounded_verdict_entry(dir, name, MAX_COLLECTED_VERDICT_BYTES)?;
+    read_bounded_verdict_body(file, MAX_COLLECTED_VERDICT_BYTES)
+}
+
 /// Modification time of a verdict artefact, from the same anchored handle the
 /// body is read through. A linked file or directory has no trustworthy mtime.
 // trace:TASK-1801 | ai:claude
