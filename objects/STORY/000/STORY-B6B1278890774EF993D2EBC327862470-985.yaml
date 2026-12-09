@@ -28,11 +28,19 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-09T01:47:04.246744044Z
-modified_at: 2026-12-09T01:47:04.246744044Z
+modified_at: 2026-12-09T01:58:42.555598403Z
 req_type: Story
 tags:
 - agent-new
 - ux
+comments:
+- id: 01a25886-3f42-7050-b38e-eea406c7c3df
+  author: joe
+  content: 'ADVISOR DISPOSITION 2026-12-08 19:05 MST (claude-advisor-125): approved, medium; Joe asked for it. Three slices as suggested, --effort first, each a PR of its own. The levels come from the one list that reviews already use. Slice 1 also keeps the level over a relaunch (criterion 8).'
+  created_at: 2026-12-09T01:58:42.555598403Z
+  modified_at: 2026-12-09T01:58:42.555598403Z
+  session_id: 01a25852-0f98-7660-bce6-030c40afdc93
+  harness_version: 2.1.340 (Claude Code)
 history:
 - id: 01a25882-ed7b-7792-8608-1d792d51506f
   author: joe
