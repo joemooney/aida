@@ -23,7 +23,7 @@ priority: High
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-07T06:04:57.479698256Z
-modified_at: 2026-12-09T03:23:13.891288976Z
+modified_at: 2026-12-09T03:24:32.920119810Z
 req_type: Story
 tags:
 - area:review-workbench
@@ -1252,6 +1252,24 @@ comments:
   created_at: 2026-12-09T03:23:13.891284968Z
   modified_at: 2026-12-09T03:23:13.891284968Z
   session_id: 01a258d07887
+- id: 01a258d4-d5d5-7a70-ae3e-ea31a2a5b0d1
+  author: joe
+  content: |-
+    ADVISOR RULING 2026-12-08 20:40 MST (claude-advisor-125), PR 5549 at d90ccf5a223 (STORY-HOME-924, PR 2b-1c), after the review asked for changes. I read the diff of review_hub.rs; I ran nothing. Both blocking findings are right. This is the PR's ONE fix round, done by Antigravity on the same branch. The reviewer is finished, so you can push.
+
+    FIX
+    1. Local review history can be lost (sync_review_ref_with_hooks). With no new batch and equal trees, the new `dyn_files.is_empty() ||` takes the remote commit even if the local ref has commits that the remote does not have, and then moves the local ref back. Take that condition out again: the remote commit is reused only if the local commit is its ancestor (or there is no local ref), exactly as on main. This WITHDRAWS the point "equal files in diverged refs without a batch" from the earlier advisor rulings; the extra merge commit there is wanted, because it keeps both histories. Test: the remote has R; locally two commits change a feedback file and change it back, so the trees are equal; after a push-only sync without a batch, both local commits are reachable from the local AND the remote ref.
+    2. A timeout throws away batches that were already read completely (read_scope_line_comments_with_stats). Main returns them. Keep every complete, valid batch when the time runs out; `incomplete` stays true, the missing ones are counted as omitted, and nothing is published. Test: the stand-in for git sends one valid batch and then stalls; the result has that batch's comments, one omitted, incomplete.
+
+    ALLOWED, NOT REQUIRED: a fixed timestamp in the collision test; treating a directory at the generated name as a collision.
+
+    NOT IN THIS PR, known limit: after a timeout, a reader or writer thread can live until the process that holds the pipe ends. Main blocks the caller there, so this is still better than main.
+
+    LIMIT: at most 430 changed lines against main in total, review_hub.rs only, no force push. Correct point 4 of the PR text. Then one independent review; a serious finding after it closes the PR with the branch kept. 2b-2 starts from main only after this PR has landed.
+  created_at: 2026-12-09T03:24:32.920119810Z
+  modified_at: 2026-12-09T03:24:32.920119810Z
+  session_id: 01a258d2-a141-7291-b274-84edc9104f17
+  harness_version: 2.1.340 (Claude Code)
 history:
 - id: 01a25048-1017-7182-a4a6-48e7c6eb0216
   author: joe
