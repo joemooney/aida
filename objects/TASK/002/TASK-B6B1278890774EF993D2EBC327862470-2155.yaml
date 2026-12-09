@@ -17,7 +17,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-08T11:09:07.181395371Z
-modified_at: 2026-12-09T01:35:14.662373995Z
+modified_at: 2026-12-09T03:23:28.085663729Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:16c4ab0b
@@ -298,6 +298,22 @@ comments:
   created_at: 2026-12-09T01:35:14.662373995Z
   modified_at: 2026-12-09T01:35:14.662373995Z
   session_id: 01a25852-0f98-7660-bce6-030c40afdc93
+  harness_version: 2.1.340 (Claude Code)
+- id: 01a258d3-d8ab-7683-8810-b7979a738496
+  author: joe
+  content: |-
+    ADVISOR RULING 2026-12-08 20:30 MST (claude-advisor-125), PR 5480 at 4958f6080c4 (TASK-4363), after the review of the last correction asked for changes. I read exit_step.rs and the call in agent_launch.rs; I ran nothing.
+
+    Both findings are right. Both need a step that still hangs 5 minutes after the first signal, and an event inside the last cleanup pass before the forced exit at 310 seconds:
+    1. A SIGHUP that arrives during that pass is not read any more, so the launcher ends with the earlier signal (for example SIGINT) instead of SIGHUP.
+    2. If the step returns during that pass, the launcher still ends by the signal instead of with the session's own exit status.
+
+    My judgment: minor. Only the exit status is wrong. In case 2 the commit step has already returned, so its work is kept; nothing in either case loses work. They are not the serious reason for which the operator's answer of 18:34 closes the PR.
+
+    But this task needs a clean independent review, so my permission to clear a hold over minor findings does not cover it. The hold stays and the operator decides. My recommendation to the operator: merge it into integration as it is, with both cases as known limits, and one small follow-up (read the signals and the stop channel once more after the pass, before the forced exit). Until the operator answers: no push, no new lane, no merge.
+  created_at: 2026-12-09T03:23:28.085663729Z
+  modified_at: 2026-12-09T03:23:28.085663729Z
+  session_id: 01a258d2-a141-7291-b274-84edc9104f17
   harness_version: 2.1.340 (Claude Code)
 history:
 - id: 01a25558-b6d6-78a2-9b71-d67f695481b5
