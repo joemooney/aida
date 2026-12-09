@@ -25,7 +25,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-09T01:52:08.660631529Z
-modified_at: 2026-12-09T11:33:58.595357058Z
+modified_at: 2026-12-09T11:48:49.028688643Z
 req_type: Bug
 tags:
 - codex
@@ -312,6 +312,12 @@ comments:
   modified_at: 2026-12-09T11:36:49.385391651Z
   session_id: 01a25a7dc890
   harness_version: codex-cli 0.167.0
+- id: 01a25aa2-8104-77a3-a75f-330a12f4ea6c
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `bug-2909-followups` at head `3eb2613e029b1818779275bf87fd6fac8c663875`.'
+  created_at: 2026-12-09T11:48:49.028685227Z
+  modified_at: 2026-12-09T11:48:49.028685227Z
+  session_id: 01a25a7dc890
 history:
 - id: 01a25886-3165-7150-b2b6-f8cc4515e07b
   author: joe
