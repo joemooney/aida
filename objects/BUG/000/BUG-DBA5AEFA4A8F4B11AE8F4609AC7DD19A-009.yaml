@@ -34,7 +34,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T20:26:14.779276Z
-modified_at: 2026-12-09T18:19:15.149626835Z
+modified_at: 2026-12-09T19:00:31.644845387Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:022ddf9e
@@ -1501,6 +1501,13 @@ comments:
   created_at: 2026-12-09T18:19:15.149626835Z
   modified_at: 2026-12-09T18:19:15.149626835Z
   session_id: 01a25b6e-6fa0-7e91-8f14-760f19377ee2
+  harness_version: 2.1.340 (Claude Code)
+- id: 01a25c2d-be93-7ef1-90da-c32ec13cbcf7
+  author: joe
+  content: 'Advisor ruling: brief-BUG-2868-s6.md 64f52dfb5be6 is binding (advisor aida-15 signoff 2026-12-09 08:20 MST; order confirmed by aida-6d 09:15 and 10:01: s6 runs after #5600 lands). #5600 LANDED 11:59 as b62a66369a8. BUG-2868 slice 6 only. Apply sketch section 5 exactly, only in probe_counting_origin after its fresh origin read; the reap/observing path keeps the seat. merge-tree with host git only in the main checkout; clone reads via probe_run. Do not change #5600''s landed code (coordination.rs/git_ops.rs); on a conflict punt naming the file. Codex, fresh branch bug-2868-s6-auto-merge from main, at most 200 lines, (Refs BUG-2868).'
+  created_at: 2026-12-09T19:00:31.507452628Z
+  modified_at: 2026-12-09T19:00:31.507452628Z
+  session_id: 01a25bf7-4f35-7801-b5de-72a904999613
   harness_version: 2.1.340 (Claude Code)
 history:
 - id: 01a24d0e-7308-7972-b8a0-266673848376
