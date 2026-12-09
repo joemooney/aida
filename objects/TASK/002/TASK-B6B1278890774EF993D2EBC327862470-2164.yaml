@@ -18,7 +18,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-08T22:25:50.366855860Z
-modified_at: 2026-12-09T10:11:38.424863685Z
+modified_at: 2026-12-09T10:38:02.752864063Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:009d501e
@@ -456,6 +456,24 @@ comments:
   modified_at: 2026-12-09T10:07:30.681827594Z
   session_id: 01a259e5-96b5-7c32-85e7-fa1b4786e58b
   harness_version: 2.1.340 (Claude Code)
+- id: 01a25a61-b659-71e0-80ff-79ac06fd168b
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: 31f6f5f72d905463adadc56f24a4ede62437069e. Reviewed the origin/main merge-base diff for inherited landing behavior and the pending worktree diff for this native partial slice. The branch starts at origin/integration.
+
+    - AC1: [evidence: behavioral-test] The covered slice passes. The positive control at aida-cli/tests/landing_repository_preflight.rs:100 reaches live admission and the missing-parent-grant refusal. The negative at line 116 names the main checkout and checks absence of admission state, run lock, and Git fetch. The existing public refusal matrix at line 142 passes. The task-wide before-any-write criterion remains open, including the CLI presence and telemetry paths.
+    - AC2: [evidence: behavioral-test] The two controls exercise relative paths resolved from the main checkout. The old startup arm failed the positive test with Git's missing-repository diagnostic at the linked path. The handler uses the canonical main root and reports a foreign Git directory before admission at aida-cli-lib/src/land_run.rs:1334.
+    - AC3: [evidence: behavioral-test] The fixture at aida-cli/tests/landing_repository_preflight.rs:82 initializes and commits two repositories and registers a linked worktree with real Git.
+
+    The parsed startup change at aida-cli-lib/src/cli_entry.rs:500 removes only the land/run tuple. Both live and dry-run enter the same handler check. Git lookup failures still refuse there, and the positive control proves that passing the repository check grants no parent-seat authority. The new fixtures use isolated home directories, disjoint repository roots, and per-child selector and trace settings. Existing refusal tests were retained. Early CLI presence and telemetry writes, train/release root transitions, dev release routes, and the repository-probe deadline remain follow-ups under the binding ruling.
+
+    Validation passed on the pending source: 3 public CLI tests, 82 targeted library and CLI guard tests, 56 standalone CI guard tests, 7 structural-guard tests, the 381-test ratchet manifest, formatting, and all 48 fast source gates. The positive control failed as expected with the old startup arm and passed after its removal.
+  created_at: 2026-12-09T10:38:02.752864063Z
+  modified_at: 2026-12-09T10:38:02.752864063Z
+  session_id: 01a25a494d38
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a257c4-6ec5-7b90-8a96-22e598ea5e80
   author: joe
