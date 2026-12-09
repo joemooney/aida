@@ -18,7 +18,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-08T22:27:19.975092063Z
-modified_at: 2026-12-09T05:57:38.931428879Z
+modified_at: 2026-12-09T06:00:31.240213142Z
 req_type: Task
 relationships:
 - rel_type: Child
@@ -49,6 +49,16 @@ comments:
   created_at: 2026-12-09T05:57:38.931425546Z
   modified_at: 2026-12-09T05:57:38.931425546Z
   session_id: 01a2595a5bfb
+- id: 01a25963-a240-74b3-bc1e-feea8b52703d
+  author: joe
+  content: |-
+    ADVISOR RULING 2026-12-08 23:00 MST (claude-advisor-125) on the TASK-4369 (S5b) design-fork punt: the lane is right. A trusted-config read that FAILS must not count as 'setting absent': today it drops an explicit [pr-rebase] smoke_check="off", and pr rebase then runs cargo build --release in the rebased PR worktree. S5b makes such failures possible on purpose, so this must be closed first.
+    PREREQUISITE SLICE (own PR, base integration, before S5b resumes), (Refs TASK-4369), at most 120 changed lines with tests, Claude (claude-opus-5-5) because codex's filter may refuse it: (1) the trusted-config reader used by pr_rebase.rs tells 'proven absent' (file or key really missing) apart from 'could not be read'; (2) when it could not be read, pr rebase runs NO smoke command and refuses the rebase with a message that names the file and says that --no-smoke skips the check; a dry run says the same; (3) a proven-absent setting keeps today's default. Tests: an unreadable config with smoke_check="off" runs no command and refuses; a missing file keeps the default; --no-smoke still works. Must-fail: treat unreadable as absent, and the first test fails. No gate/ files unless the reader lives there; if it does, STOP and tell me first. Clean independent review.
+    Then S5b resumes from the retained branch bug-2841-s5b-clean-reads @1ff1a0cca97 on top of it, same brief and cap. TASK-4369 back to approved when the prerequisite brief is signed.
+  created_at: 2026-12-09T06:00:31.240213142Z
+  modified_at: 2026-12-09T06:00:31.240213142Z
+  session_id: 01a258fe-73df-7273-abb4-f4d5fd8cc6fc
+  harness_version: 2.1.340 (Claude Code)
 history:
 - id: 01a257c6-bcaa-7eb1-800c-e3390ded4d33
   author: joe
