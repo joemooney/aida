@@ -18,12 +18,11 @@ use crate::launch::review_runner::{RunnerCall, STDERR_CAP, STDOUT_CAP};
 use crate::launch::review_tuning::{resolve_for_run, trusted_review_base, TrustedBase};
 use crate::review_hub::{
     build_home_base_snapshot, build_publish_payload, build_unpublished_line_comments_batch,
-    load_scope_payload, normalize_sync_ref, run_pr_review_in_worktree, sanitize_scope_segment,
-    sync_review_ref_with_hooks, SyncPushHooks, DEFAULT_REVIEW_SYNC_REF, DEFAULT_REVIEW_SYNC_REMOTE,
-    SYNC_PUSH_ABORTED_MSG,
+    load_scope_line_comments, load_scope_payload, normalize_sync_ref, run_pr_review_in_worktree,
+    sanitize_scope_segment, sync_review_ref_with_hooks, SyncPushHooks, DEFAULT_REVIEW_SYNC_REF,
+    DEFAULT_REVIEW_SYNC_REMOTE,
 };
 use crate::review_line_comments as rlc;
-type ScopePayload = (String, String, String, rlc::LineCommentsLoadResult);
 use crate::review_prepare::{
     code_span, collect_working_tree_waivers_markdown, cut_balanced, discover_sarif_files,
     ensure_agent_installed, fenced, fenced_suggestion, git_command, git_user_identity,
@@ -447,7 +446,6 @@ pub(crate) struct WorkbenchState {
     dev_html: Option<PathBuf>,
     findings: Vec<UiFinding>,
     feedback_events: Vec<FeedbackEvent>,
-    synced_line_comments: rlc::LineCommentsLoadResult,
     report_generation: u64,
     active_work_items: Vec<crate::review_work_items::WorkItem>,
     dismiss_gate: String,
@@ -1258,7 +1256,6 @@ impl WorkbenchState {
             dev_html: args.dev_html.clone(),
             findings,
             feedback_events,
-            synced_line_comments: Default::default(),
             report_generation: 1,
             active_work_items: Vec::new(),
             dismiss_gate: "medium".to_string(),
@@ -1350,7 +1347,6 @@ impl WorkbenchState {
         self.sarif_doc = sarif_doc;
         self.findings = findings;
         self.feedback_events = feedback_events;
-        self.synced_line_comments = Default::default();
         self.set_active_sarif_path(entry.path, Some(&cwd));
         self.active_sarif_index = index;
         self.sarif_path_display = entry.display_path;
@@ -1732,12 +1728,14 @@ impl WorkbenchState {
     ///   are marked `outdated: true` rather than dropped silently.
     // trace:STORY-b6b1278890774ef993d2ebc327862470-924 | ai:antigravity
     fn project_line_comments(&self) -> LineCommentsResponse {
-        let local = crate::review_line_comments::load_line_comments(
-            &self.project_root,
-            &self.line_comments_sarif_path,
-        );
-        let loaded =
-            crate::review_line_comments::merge_line_comments(&self.synced_line_comments, local);
+        let local = rlc::load_line_comments(&self.project_root, &self.line_comments_sarif_path);
+        let loaded = match self.active_scope.as_deref() {
+            Some(sc) => {
+                let synced = load_scope_line_comments(&self.project_root, &self.sync_ref, sc);
+                rlc::merge_line_comments(&synced, local)
+            }
+            None => local,
+        };
         if loaded.comments.is_empty() {
             return LineCommentsResponse {
                 comments: Vec::new(),
@@ -1746,14 +1744,18 @@ impl WorkbenchState {
                 current_head_sha: None,
             };
         }
+        let join_warn = |base: &str| match &loaded.warning {
+            Some(w) => Some(format!("{w}; {base}")),
+            None => Some(base.into()),
+        };
         let comp = match self.line_comment_comparison_info() {
             Ok(ci) => ci,
             Err(_) => {
                 return LineCommentsResponse {
                     comments: Vec::new(),
                     omitted: loaded.omitted + loaded.comments.len(),
-                    warning: Some(
-                        "comparison exclusion policy unavailable; line comments hidden".into(),
+                    warning: join_warn(
+                        "comparison exclusion policy unavailable; line comments hidden",
                     ),
                     current_head_sha: None,
                 };
@@ -1763,7 +1765,7 @@ impl WorkbenchState {
             return LineCommentsResponse {
                 comments: Vec::new(),
                 omitted: loaded.omitted + loaded.comments.len(),
-                warning: Some("failed to compile review exclusions".into()),
+                warning: join_warn("failed to compile review exclusions"),
                 current_head_sha: Some(comp.head_sha),
             };
         };
@@ -2342,15 +2344,8 @@ impl WorkbenchState {
 
     fn hub_open_scope(&mut self, scope: &str) -> Result<()> {
         let scope_clean = sanitize_scope_segment(scope);
-        let payload = load_scope_payload(&self.project_root, &self.sync_ref, &scope_clean)?;
-        self.apply_opened_scope(&scope_clean, payload)
-    }
-
-    fn apply_opened_scope(
-        &mut self,
-        scope_clean: &str,
-        (run_path, sarif_text, fb_text, synced_lc): ScopePayload,
-    ) -> Result<()> {
+        let (run_path, sarif_text, fb_text) =
+            load_scope_payload(&self.project_root, &self.sync_ref, &scope_clean)?;
         let excludes = self.compiled_excludes()?;
         let (sarif_doc, findings) = Self::load_sarif_from_text(
             &self.project_root,
@@ -2390,11 +2385,10 @@ impl WorkbenchState {
         self.sarif_doc = sarif_doc;
         self.findings = findings;
         self.feedback_events = events;
-        self.synced_line_comments = synced_lc;
         self.set_active_sarif_path(virtual_sarif, None);
         self.sarif_path_display = format!("{} · {scope_clean}", self.sync_ref);
         self.has_active_review = true;
-        self.active_scope = Some(scope_clean.to_string());
+        self.active_scope = Some(scope_clean);
         self.filter_related_locations_for_scope();
         self.refresh_feedback_summaries();
         self.refresh_active_work_items();
@@ -2449,15 +2443,11 @@ impl WorkbenchState {
     }
 
     // trace:STORY-b6b1278890774ef993d2ebc327862470-924 | ai:antigravity
-    fn run_hub_sync_from_snapshot(
-        &self,
+    fn hub_sync(
+        &mut self,
         direction: &str,
         scope_override: Option<&str>,
-        mut can_push: impl FnMut() -> bool,
-    ) -> Result<(
-        crate::review_hub::SyncReport,
-        Option<(String, ScopePayload)>,
-    )> {
+    ) -> Result<crate::review_hub::SyncReport> {
         let dir = direction.trim().to_ascii_lowercase();
         let pull = matches!(dir.as_str(), "pull" | "both" | "");
         let push = matches!(dir.as_str(), "push" | "both" | "");
@@ -2496,7 +2486,6 @@ impl WorkbenchState {
         };
         let hooks = SyncPushHooks {
             build_dyn: Some(&mut build_dyn),
-            can_push: Some(&mut can_push),
             ..Default::default()
         };
         let report = sync_review_ref_with_hooks(
@@ -2509,25 +2498,11 @@ impl WorkbenchState {
             "aida review ui: sync team review metadata",
             hooks,
         )?;
-        let pulled = pull
-            .then(|| {
-                let sc = sanitize_scope_segment(self.active_scope.as_deref()?);
-                let p = load_scope_payload(&self.project_root, &self.sync_ref, &sc).ok()?;
-                Some((sc, p))
-            })
-            .flatten();
-        Ok((report, pulled))
-    }
-
-    fn hub_sync(
-        &mut self,
-        direction: &str,
-        scope_override: Option<&str>,
-    ) -> Result<crate::review_hub::SyncReport> {
-        let (report, pulled) =
-            self.run_hub_sync_from_snapshot(direction, scope_override, || true)?;
-        if let Some((sc, payload)) = pulled {
-            let _ = self.apply_opened_scope(&sc, payload);
+        // If we pulled while viewing a synced scope, reload its merged team feedback immediately!
+        if pull {
+            if let Some(scope) = self.active_scope.clone() {
+                let _ = self.hub_open_scope(&scope);
+            }
         }
         Ok(report)
     }
@@ -4621,15 +4596,17 @@ fn serve_workbench_concurrent(
                             );
                             return;
                         }
+                        if req.method == "GET" && req.path == "/api/line-comments" {
+                            drop(guard);
+                            handle_line_comments_unlocked(&mut stream, bound_port, &req, shared);
+                            return;
+                        }
                         // Explorer diffs and dedicated line-comment I/O run on a cloned
                         // state after dropping the mutex so no other request stalls.
                         // trace:STORY-3559 STORY-b6b1278890774ef993d2ebc327862470-924 | ai:antigravity
                         if matches!(
                             req.path.as_str(),
-                            "/api/pr-diff"
-                                | "/api/pr-file-diff"
-                                | "/api/line-comments"
-                                | "/api/line-comment"
+                            "/api/pr-diff" | "/api/pr-file-diff" | "/api/line-comment"
                         ) {
                             let mut copy = WorkbenchState::clone(&guard);
                             drop(guard);
@@ -4904,10 +4881,7 @@ fn try_handle_unlocked_hub_request(
 ) -> bool {
     if !matches!(
         (req.method.as_str(), req.path.as_str()),
-        ("GET", "/api/hub")
-            | ("POST", "/api/hub/work-item")
-            | ("POST", "/api/hub/open-scope")
-            | ("POST", "/api/hub/sync")
+        ("GET", "/api/hub") | ("POST", "/api/hub/work-item")
     ) {
         return false;
     }
@@ -4919,7 +4893,7 @@ fn try_handle_unlocked_hub_request(
         );
         return true;
     }
-    let (project_root, remote, sync_ref, trusted_rules, token, sarif_path_display) = {
+    let (project_root, remote, sync_ref, trusted_rules, token) = {
         let Ok(guard) = shared.lock() else {
             send_error_json(
                 stream,
@@ -4934,7 +4908,6 @@ fn try_handle_unlocked_hub_request(
             guard.sync_ref.clone(),
             guard.trusted_work_items_rules.clone(),
             guard.token.clone(),
-            guard.sarif_path_display.clone(),
         )
     };
     if !request_is_authenticated(req, &token) {
@@ -4951,14 +4924,6 @@ fn try_handle_unlocked_hub_request(
             "403 Forbidden",
             "Origin header refused for cross-site POST",
         );
-        return true;
-    }
-    let named = req
-        .query
-        .as_deref()
-        .and_then(|q| extract_query_param(q, "report"));
-    if named.is_some_and(|r| aida_core::git_ops::percent_decode(r) != sarif_path_display) {
-        send_error_json(stream, "409 Conflict", "this report is no longer loaded");
         return true;
     }
 
@@ -5009,80 +4974,51 @@ fn try_handle_unlocked_hub_request(
                 Err(e) => send_error_json(stream, "422 Unprocessable Entity", &format!("{e:#}")),
             }
         }
-        ("POST", "/api/hub/open-scope") | ("POST", "/api/hub/sync") => {
-            let out = (|| -> std::result::Result<serde_json::Value, (&'static str, String)> {
-                let lerr = |_| ("500 Internal Server Error", "state lock poisoned".into());
-                let jerr = |e| ("400 Bad Request", format!("invalid JSON: {e}"));
-                let uerr = |e: anyhow::Error| ("422 Unprocessable Entity", format!("{e:#}"));
-                if req.path == "/api/hub/open-scope" {
-                    #[derive(Deserialize)]
-                    struct Req {
-                        scope: String,
-                    }
-                    let p: Req = serde_json::from_slice(&req.body).map_err(jerr)?;
-                    let g0 = shared.lock().map_err(lerr)?.report_generation;
-                    let sc = sanitize_scope_segment(&p.scope);
-                    let pay = load_scope_payload(&project_root, &sync_ref, &sc).map_err(uerr)?;
-                    let mut g = shared.lock().map_err(lerr)?;
-                    if g.report_generation != g0 {
-                        return Err((
-                            "409 Conflict",
-                            "the active report changed while opening scope".into(),
-                        ));
-                    }
-                    g.apply_opened_scope(&sc, pay).map_err(uerr)?;
-                    return Ok(serde_json::json!({ "state": g.snapshot() }));
-                }
-                #[derive(Deserialize, Default)]
-                struct Req {
-                    #[serde(default)]
-                    direction: String,
-                    #[serde(default)]
-                    scope: Option<String>,
-                }
-                let p: Req = if req.body.is_empty() {
-                    Req::default()
-                } else {
-                    serde_json::from_slice(&req.body).map_err(jerr)?
-                };
-                let snap = WorkbenchState::clone(&*shared.lock().map_err(lerr)?);
-                let g0 = snap.report_generation;
-                let can = || {
-                    shared
-                        .lock()
-                        .ok()
-                        .is_some_and(|g| g.report_generation == g0)
-                };
-                let (report, pulled) = snap
-                    .run_hub_sync_from_snapshot(&p.direction, p.scope.as_deref(), can)
-                    .map_err(|e| {
-                        if e.to_string().contains(SYNC_PUSH_ABORTED_MSG) {
-                            ("409 Conflict", SYNC_PUSH_ABORTED_MSG.into())
-                        } else {
-                            eprintln!("review ui: /api/hub/sync failed: {e:#}");
-                            ("422 Unprocessable Entity", format!("{e:#}"))
-                        }
-                    })?;
-                let hub = build_home_base_snapshot(&project_root, &remote, &sync_ref).ok();
-                let mut g = shared.lock().map_err(lerr)?;
-                if let Some((sc, pay)) = pulled {
-                    if g.report_generation == g0 {
-                        let _ = g.apply_opened_scope(&sc, pay);
-                    }
-                }
-                if let Some(ref h) = hub {
-                    g.record_hub_scope_context(h);
-                }
-                Ok(serde_json::json!({ "report": report, "hub": hub, "state": g.snapshot() }))
-            })();
-            match out {
-                Ok(v) => send_json(stream, "200 OK", &v),
-                Err((st, m)) => send_error_json(stream, st, &m),
-            }
-        }
         _ => return false,
     }
     true
+}
+
+// Read synced + local line comments outside the HTTP mutex; reject if the active report changed.
+// trace:STORY-b6b1278890774ef993d2ebc327862470-924 | ai:antigravity
+fn handle_line_comments_unlocked(
+    stream: &mut TcpStream,
+    port: u16,
+    req: &ParsedHttpRequest,
+    shared: &std::sync::Mutex<&mut WorkbenchState>,
+) {
+    let err = |s: &mut TcpStream, st, msg| send_error_json(s, st, msg);
+    if !host_is_valid(&req.headers, port) {
+        return err(stream, "403 Forbidden", "Host header must match loopback");
+    }
+    let (copy, g0) = {
+        let Ok(g) = shared.lock() else {
+            return err(stream, "500 Internal Server Error", "state lock poisoned");
+        };
+        let q = req
+            .query
+            .as_deref()
+            .and_then(|q| extract_query_param(q, "report"));
+        if !request_is_authenticated(req, &g.token) {
+            return err(stream, "401 Unauthorized", "missing or invalid token");
+        }
+        if q.is_some_and(|r| aida_core::git_ops::percent_decode(r) != g.sarif_path_display) {
+            return err(stream, "409 Conflict", "this report is no longer loaded");
+        }
+        (WorkbenchState::clone(&g), g.report_generation)
+    };
+    let resp = copy.project_line_comments();
+    let Ok(g) = shared.lock() else {
+        return err(stream, "500 Internal Server Error", "state lock poisoned");
+    };
+    if g.report_generation != g0 {
+        let msg = "the active report changed while loading line comments";
+        return err(stream, "409 Conflict", msg);
+    }
+    match serde_json::to_value(&resp) {
+        Ok(val) => send_json(stream, "200 OK", &val),
+        Err(e) => err(stream, "500 Internal Server Error", &e.to_string()),
+    }
 }
 
 // Build PR comment preview outside the HTTP mutex; reject if the active report changed.
@@ -5125,6 +5061,7 @@ fn handle_pr_comment_preview_unlocked(
             g.active_sarif_path.clone(),
             g.sarif_path_display.clone(),
             g.active_scope.clone(),
+            g.report_generation,
         );
         (WorkbenchState::clone(&g), id, parsed)
     };
@@ -5132,8 +5069,13 @@ fn handle_pr_comment_preview_unlocked(
     let Ok(g) = shared.lock() else {
         return err(stream, "500 Internal Server Error", "state lock poisoned");
     };
-    let id1 = (&g.active_sarif_path, &g.sarif_path_display, &g.active_scope);
-    if id1 != (&id0.0, &id0.1, &id0.2) {
+    let id1 = (
+        &g.active_sarif_path,
+        &g.sarif_path_display,
+        &g.active_scope,
+        g.report_generation,
+    );
+    if id1 != (&id0.0, &id0.1, &id0.2, id0.3) {
         let msg = "the active report changed while building the preview; open the preview again";
         return err(stream, "409 Conflict", msg);
     }
@@ -8357,7 +8299,13 @@ pub fn discount(price: u64, off: u64) -> u64 {
             "FB-SHARED",
         );
 
-        let _guard = crate::test_env::AmbientGuard::hermetic_and(&repo, None, &[]);
+        let runner = tmp.path().join("runner");
+        crate::test_exec::write_executable(
+            &runner,
+            "#!/bin/sh\ncat >/dev/null\nprintf '%s\\n' '{\"findings\":[],\"files\":[{\"path\":\"src/a.rs\",\"status\":\"reviewed\"},{\"path\":\"src/b.rs\",\"status\":\"reviewed\"}]}'\n",
+        );
+        let extra_env = [("AIDA_REVIEW_RUNNER_CMD", runner.to_str())];
+        let _guard = crate::test_env::AmbientGuard::hermetic_and(&repo, None, &extra_env);
         // 1. Two `run.sarif` reports (root vs sub/) with different exclusions; `../run.sarif`; `.git` refused.
         let st_sub = load(Some("run.sarif".into()), &repo.join("sub"));
         let st_root = load(Some("run.sarif".into()), &repo);
@@ -8504,7 +8452,7 @@ pub fn discount(price: u64, off: u64) -> u64 {
         assert!(re_st == 200 && re_b.contains("SYNC-NOTE") && !re_b.contains("hostile"));
         srv_th.join().unwrap();
 
-        // 4c. PR 2b-2: synced line comments via real endpoints (exclusions, 409 switch, unlocked read, unconfined).
+        // 4c. PR 2b-2: synced line comments, unlocked read + stale 409, pull+review-pr, sync+switch, unconfined.
         let bare = tmp.path().join("bare.git");
         let gb = |d: &Path, a: &[&str]| {
             let o = Command::new("git").current_dir(d).args(a).output().unwrap();
@@ -8527,7 +8475,7 @@ pub fn discount(price: u64, off: u64) -> u64 {
             (a, f, h)
         };
         // Same-name reports + different exclusions through real endpoints (push + open-scope + line-comments).
-        let (a1, f1, h1) = run_srv(load(Some("run.sarif".into()), &repo.join("sub")), 3);
+        let (a1, f1, h1) = run_srv(load(Some("run.sarif".into()), &repo.join("sub")), 6);
         let p_sub = r#"{"direction":"push","scope":"pr-sub"}"#;
         let (c1, _, b1) = http_roundtrip(a1, &f1("POST", "/api/hub/sync", p_sub));
         assert!(
@@ -8545,6 +8493,18 @@ pub fn discount(price: u64, off: u64) -> u64 {
                 && !b3.contains("ROOT-"),
             "{b3}"
         );
+        // Slow batch read on unlocked GET /api/line-comments never delays GET /api/state; switch => 409.
+        let ((et, er), (rt, rr)) = (std::sync::mpsc::channel(), std::sync::mpsc::channel());
+        *crate::review_hub::TEST_SYNCED_LC_READ_HOLD.lock().unwrap() = Some((repo.clone(), et, rr));
+        let lc_q = f1("GET", "/api/line-comments", "");
+        let lc_t = std::thread::spawn(move || http_roundtrip(a1, &lc_q));
+        er.recv_timeout(Duration::from_secs(5)).unwrap();
+        assert_eq!(http_roundtrip(a1, &f1("GET", "/api/state", "")).0, 200);
+        let sw1 = f1("POST", "/api/hub/open-scope", r#"{"scope":"pr-1"}"#);
+        assert_eq!(http_roundtrip(a1, &sw1).0, 200);
+        rt.send(()).unwrap();
+        let (cl, _, bl) = lc_t.join().unwrap();
+        assert!(cl == 409 && !bl.contains("SUB-A"), "{cl} {bl}");
         h1.join().unwrap();
         let rb = crate::review_hub::list_ref_blobs(&bare, DEFAULT_REVIEW_SYNC_REF).unwrap();
         let rcs =
@@ -8555,50 +8515,89 @@ pub fn discount(price: u64, off: u64) -> u64 {
                     .iter()
                     .any(|c| c.body == "SUB-HID" || c.body.starts_with("ROOT-"))
         );
-        // Slow batch read never delays GET /api/state; report switch during Sync => 409 & nothing published.
-        let s_more = format!(
-            "{}\n{}\n",
-            lc("s1", "src/a.rs", "SUB-A", &head_s),
-            lc("s9", "src/a.rs", "SUB-LATE", &head_s)
+        // Pull + local-only review-pr at the same time: new local run stays on local ref alongside pulled team run.
+        let mut tm = BTreeMap::new();
+        tm.insert(
+            "reviews/pr-team/runs/01.sarif".into(),
+            mk_s(&base_r, &head_r).into_bytes(),
         );
-        wr("sub/run.sarif.line-comments.jsonl", &s_more);
-        let oid0 = gb(&bare, &["rev-parse", DEFAULT_REVIEW_SYNC_REF]);
-        let (a2, f2, h2) = run_srv(load(Some("run.sarif".into()), &repo.join("sub")), 6);
-        let hold = |r: &Path| {
-            let ((et, er), (rt, rr)) = (std::sync::mpsc::channel(), std::sync::mpsc::channel());
-            *crate::review_hub::TEST_SYNCED_LC_READ_HOLD.lock().unwrap() =
-                Some((r.to_path_buf(), et, rr));
-            (er, rt)
-        };
-        let (er1, rt1) = hold(&repo);
-        let sy_q = f2(
+        crate::review_hub::commit_files_to_local_ref(&bare, DEFAULT_REVIEW_SYNC_REF, &tm, "team")
+            .unwrap();
+        let (a2, f2, h2) = run_srv(load(Some("run.sarif".into()), &repo), 2);
+        let q_pull = f2("POST", "/api/hub/sync", r#"{"direction":"pull"}"#);
+        let q_rev = f2(
             "POST",
-            "/api/hub/sync",
-            r#"{"direction":"both","scope":"pr-sub"}"#,
+            "/api/hub/review-pr",
+            r#"{"scope":"pr-local","base_branch":"main","head_branch":"feat/root","propose_fixes":false,"push":false}"#,
         );
-        let sy_t = std::thread::spawn(move || http_roundtrip(a2, &sy_q));
-        er1.recv_timeout(Duration::from_secs(5)).unwrap();
-        assert_eq!(http_roundtrip(a2, &f2("GET", "/api/state", "")).0, 200);
-        let sw1 = f2("POST", "/api/hub/open-scope", r#"{"scope":"pr-1"}"#);
-        assert_eq!(http_roundtrip(a2, &sw1).0, 200);
-        rt1.send(()).unwrap();
-        let (cs, _, bs) = sy_t.join().unwrap();
-        assert!(cs == 409 && bs.contains(SYNC_PUSH_ABORTED_MSG), "{cs} {bs}");
-        assert_eq!(gb(&bare, &["rev-parse", DEFAULT_REVIEW_SYNC_REF]), oid0);
-        let (er2, rt2) = hold(&repo);
-        let op_q = f2("POST", "/api/hub/open-scope", op_sub);
-        let op_t = std::thread::spawn(move || http_roundtrip(a2, &op_q));
-        er2.recv_timeout(Duration::from_secs(5)).unwrap();
-        assert_eq!(http_roundtrip(a2, &f2("GET", "/api/state", "")).0, 200);
-        rt2.send(()).unwrap();
-        assert_eq!(op_t.join().unwrap().0, 200);
-        let st_q = f2(
-            "POST",
-            "/api/hub/sync?report=stale",
-            r#"{"direction":"pull"}"#,
-        );
-        assert_eq!(http_roundtrip(a2, &st_q).0, 409);
+        let t_pull = std::thread::spawn(move || http_roundtrip(a2, &q_pull));
+        let t_rev = std::thread::spawn(move || http_roundtrip(a2, &q_rev));
+        assert!(t_pull.join().unwrap().0 == 200 && t_rev.join().unwrap().0 == 200);
         h2.join().unwrap();
+        let lb = crate::review_hub::list_ref_blobs(&repo, DEFAULT_REVIEW_SYNC_REF).unwrap();
+        assert!(
+            lb.keys().any(|k| k.starts_with("reviews/pr-local/runs/"))
+                && lb.keys().any(|k| k.starts_with("reviews/pr-team/runs/"))
+        );
+        // Sync naming A while B is opened: either A publishes or 409 with nothing written on either ref or next sync.
+        let (a3, f3, h3) = run_srv(load(Some("run.sarif".into()), &repo), 4);
+        let qa = f3(
+            "POST",
+            "/api/hub/sync?report=run.sarif",
+            r#"{"direction":"both","scope":"pr-race-a"}"#,
+        );
+        let qb = f3("POST", "/api/hub/open-scope", r#"{"scope":"pr-1"}"#);
+        let ta = std::thread::spawn(move || http_roundtrip(a3, &qa));
+        let tb = std::thread::spawn(move || http_roundtrip(a3, &qb));
+        let (ca, _, ba) = ta.join().unwrap();
+        assert_eq!(tb.join().unwrap().0, 200);
+        let rb3 = crate::review_hub::list_ref_blobs(&bare, DEFAULT_REVIEW_SYNC_REF).unwrap();
+        let lb3 = crate::review_hub::list_ref_blobs(&repo, DEFAULT_REVIEW_SYNC_REF).unwrap();
+        if ca == 200 {
+            let cs =
+                crate::review_hub::read_scope_line_comments_from_blobs(&bare, "pr-race-a", &rb3)
+                    .comments;
+            assert!(
+                cs.iter().any(|c| c.body.contains("hostile"))
+                    && !cs
+                        .iter()
+                        .any(|c| c.body.contains("SECRET-LEAK") || c.body.starts_with("SUB-"))
+            );
+        } else {
+            assert!(
+                ca == 409
+                    && !rb3.keys().any(|k| k.starts_with("reviews/pr-race-a/"))
+                    && !lb3.keys().any(|k| k.starts_with("reviews/pr-race-a/")),
+                "{ca} {ba}"
+            );
+        }
+        // Now B (pr-1) is open: refused sync naming A writes nothing to either ref and leaks nothing into next sync.
+        let (lo0, ro0) = (
+            gb(&repo, &["rev-parse", DEFAULT_REVIEW_SYNC_REF]),
+            gb(&bare, &["rev-parse", DEFAULT_REVIEW_SYNC_REF]),
+        );
+        let qr = f3(
+            "POST",
+            "/api/hub/sync?report=run.sarif",
+            r#"{"direction":"both","scope":"pr-refused-a"}"#,
+        );
+        assert_eq!(http_roundtrip(a3, &qr).0, 409);
+        assert_eq!(
+            (
+                gb(&repo, &["rev-parse", DEFAULT_REVIEW_SYNC_REF]),
+                gb(&bare, &["rev-parse", DEFAULT_REVIEW_SYNC_REF])
+            ),
+            (lo0, ro0)
+        );
+        assert_eq!(
+            http_roundtrip(a3, &f3("POST", "/api/hub/sync", r#"{"direction":"both"}"#)).0,
+            200
+        );
+        h3.join().unwrap();
+        for d in [&repo, &bare] {
+            let m = crate::review_hub::list_ref_blobs(d, DEFAULT_REVIEW_SYNC_REF).unwrap();
+            assert!(!m.keys().any(|k| k.starts_with("reviews/pr-refused-a/")));
+        }
         // Unconfined paths (outside repo & linked folder) open as on main, do not sync comments, and warn user.
         let mut unc = vec!["../outside/run.sarif"];
         #[cfg(unix)]
@@ -8611,9 +8610,9 @@ pub fn discount(price: u64, off: u64) -> u64 {
             let (cu, _, bu) = http_roundtrip(au, &fu("POST", "/api/hub/sync", &body));
             assert!(cu == 200 && bu.contains("line comments not synced"), "{bu}");
             hu.join().unwrap();
-            let bs = crate::review_hub::list_ref_blobs(&bare, DEFAULT_REVIEW_SYNC_REF).unwrap();
+            let bm = crate::review_hub::list_ref_blobs(&bare, DEFAULT_REVIEW_SYNC_REF).unwrap();
             let pfx = format!("reviews/{sc}/line-comments/");
-            assert!(!bs.keys().any(|k| k.starts_with(&pfx)));
+            assert!(!bm.keys().any(|k| k.starts_with(&pfx)));
         }
 
         // 5. Unresolvable parent falls back to active_sarif_path; zero-SARIF Home Base reads & saves.

@@ -1120,7 +1120,7 @@ pub(crate) fn load_scope_payload(
     root: &Path,
     ref_name: &str,
     scope: &str,
-) -> Result<(String, String, String, LineCommentsLoadResult)> {
+) -> Result<(String, String, String)> {
     let norm_ref = normalize_sync_ref(ref_name)?;
     let oid = git_resolve_ref_oid(root, &norm_ref)
         .with_context(|| format!("review sync ref `{norm_ref}` has no synced runs yet"))?;
@@ -1151,8 +1151,35 @@ pub(crate) fn load_scope_payload(
             }
         }
     }
-    let synced_lc = read_scope_line_comments_from_blobs(root, scope, &blobs);
-    Ok((latest_path, sarif_text, fb_combined, synced_lc))
+    Ok((latest_path, sarif_text, fb_combined))
+}
+
+// trace:STORY-b6b1278890774ef993d2ebc327862470-924 | ai:antigravity
+pub(crate) fn load_scope_line_comments(
+    root: &Path,
+    ref_name: &str,
+    scope: &str,
+) -> LineCommentsLoadResult {
+    let Ok(norm) = normalize_sync_ref(ref_name) else {
+        return LineCommentsLoadResult {
+            comments: Vec::new(),
+            omitted: 0,
+            warning: Some("synced line comments unavailable: invalid sync ref".into()),
+            incomplete: true,
+        };
+    };
+    let Some(oid) = git_resolve_ref_oid(root, &norm) else {
+        return LineCommentsLoadResult::default();
+    };
+    match list_ref_blobs(root, &oid) {
+        Ok(blobs) => read_scope_line_comments_from_blobs(root, scope, &blobs),
+        Err(_) => LineCommentsLoadResult {
+            comments: Vec::new(),
+            omitted: 1,
+            warning: Some("synced line comments unavailable: failed to read review ref".into()),
+            incomplete: true,
+        },
+    }
 }
 
 pub(crate) const MAX_SYNCED_LINE_COMMENT_BATCHES: usize = 256;
@@ -2863,8 +2890,8 @@ mod tests {
             "refs/aida/reviews must not pollute refs/heads branches: {branches}"
         );
 
-        // Verify load_scope_payload returns SARIF, merged feedback JSONL, and synced line comments.
-        let (run_path, sarif_text, fb_text, _synced_lc) =
+        // Verify load_scope_payload returns both SARIF and merged feedback JSONL.
+        let (run_path, sarif_text, fb_text) =
             load_scope_payload(&alice, DEFAULT_REVIEW_SYNC_REF, "pr-42").unwrap();
         assert!(run_path.starts_with("reviews/pr-42/runs/"));
         assert!(sarif_text.contains("Sample bug"));
