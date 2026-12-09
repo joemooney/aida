@@ -15,7 +15,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-09T19:27:36.869128617Z
-modified_at: 2026-12-09T23:07:27.743270968Z
+modified_at: 2026-12-09T23:08:12.467966675Z
 req_type: Bug
 tags:
 - containment
@@ -415,6 +415,13 @@ comments:
   created_at: 2026-12-09T23:07:27.594024673Z
   modified_at: 2026-12-09T23:07:27.594024673Z
   session_id: 01a25c81-23e3-72e3-9246-0b2ceb96c0f7
+  harness_version: 2.1.341 (Claude Code)
+- id: 01a25d10-8201-7570-a0f4-e9e3f56880a6
+  author: joe
+  content: 'ADVISOR RULING 2026-12-09 16:14 MST (advisor): #5610 round-3 CR at 0dac9733d9b. Triage: none of the findings is data loss or a security hole. Every behaviour finding is FAIL-CLOSED: F1 (a symlinked hook alias with a bracket in its name refuses launch where its canonical target could be denied) and F2 (a hook given $CLAUDE_PROJECT_DIR itself as a DATA argument over-denies the whole worktree). No shipped template hook hits F2: all 22 are rooted scripts with no project-dir argument (checked 16:12). F3 (title) is already correct: the live title ends ''(Refs BUG-2911)''. F4 is missing per-target must-fail evidence plus a FIFO test with no watchdog. This is permission code, so the 12-07 rule still needs a clean review and I will not land it on a ruling. ONE FINAL NARROW ROUND (r3), Claude opus, in place, cap +90 and PR cap 520: (F2) the in-root filter skips an operand equal to the root itself or any directory operand; only executable/script operands become denies; a fixture keeps an ordinary src/ edit writable. (F1) deny the representable canonical spelling and add alias rules only when representable; refuse only if neither is. (F4) independent must-fails for the fixed denies and for each resolved-target branch, reported per mutant in the PR body, and the FIFO test runs under a bounded watchdog. The PR body is updated to the current coverage and deferrals. The identity race and the three p3 items stay with slices 2/3. Any p1 after r3 closes #5610 with the branch kept, and slice 2 rebuilds from main. Slice 2 launches after #5610 lands or closes.'
+  created_at: 2026-12-09T23:08:12.467966675Z
+  modified_at: 2026-12-09T23:08:12.467966675Z
+  session_id: 01a25caa-08c6-7d82-a49c-072bd563546a
   harness_version: 2.1.341 (Claude Code)
 history:
 - id: 01a25c46-de07-73a3-a7bf-4e89a01e15a7
