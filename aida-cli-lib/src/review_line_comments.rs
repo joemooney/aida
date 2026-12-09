@@ -8,17 +8,81 @@
 //! raw-byte atomic renames.
 // trace:STORY-b6b1278890774ef993d2ebc327862470-924 | ai:antigravity
 
+use crate::review_prepare::{open_confined_output_dir as open_dir, PinnedDir};
+use rustix::fs::{self as rfs, AtFlags, FileType, Mode, OFlags};
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 use std::collections::{BTreeMap, BTreeSet};
 use std::ffi::OsStr;
 use std::io::Read;
+use std::os::unix::fs::MetadataExt;
 use std::path::Path;
+use std::sync::Arc;
 use std::time::{Duration, Instant};
 
 pub(crate) const MAX_LINE_COMMENTS_BYTES: u64 = 2 * 1024 * 1024;
 pub(crate) const DEFAULT_LINE_COMMENT_LOCK_TIMEOUT: Duration = Duration::from_secs(3);
 const MAX_FILENAME_BYTES: usize = 255;
+
+#[derive(Clone)]
+pub(crate) struct LocalCommentPublicationGrant(Arc<PinnedDir>, String, (u64, u64), String);
+impl LocalCommentPublicationGrant {
+    #[allow(dead_code, clippy::unnecessary_cast)] // used by STORY-HOME-924 PR 2b-2b
+    pub(crate) fn read_verified_sidecar(&self) -> anyhow::Result<LineCommentsLoadResult> {
+        self.0.verify_confined()?;
+        let st = rfs::statat(&*self.0, &self.1, AtFlags::SYMLINK_NOFOLLOW)?;
+        let ok = FileType::from_raw_mode(st.st_mode) == FileType::RegularFile
+            && st.st_nlink <= 1
+            && (st.st_dev as u64, st.st_ino as u64) == self.2;
+        anyhow::ensure!(ok, "SARIF identity changed");
+        Ok(load_line_comments_from_dir(&self.0, &self.3))
+    }
+}
+fn warn_res(m: &str) -> LineCommentsLoadResult {
+    let mut r = LineCommentsLoadResult::default();
+    (r.omitted, r.incomplete, r.warning) = (1, true, Some(m.into()));
+    r
+}
+
+pub(crate) fn read_disk_sarif_with_grant(
+    root: &Path,
+    cwd: &Path,
+    raw: &Path,
+    res: &Path,
+    max: u64,
+) -> anyhow::Result<(String, Option<LocalCommentPublicationGrant>)> {
+    let abs = cwd.join(raw);
+    let fl = OFlags::RDONLY | OFlags::NONBLOCK | OFlags::CLOEXEC;
+    let fb = || Ok::<_, anyhow::Error>(std::fs::File::from(rfs::open(&abs, fl, Mode::empty())?));
+    let cp = |p: &Path| p.parent().and_then(|x| x.canonicalize().ok());
+    let same = res.is_absolute()
+        && abs.file_name() == res.file_name()
+        && cp(&abs).is_some_and(|a| cp(res).as_ref() == Some(&a));
+    let d = same.then(|| open_dir(root, res).ok()).flatten();
+    let n = res.file_name().and_then(|x| x.to_str()).map(str::to_owned);
+    let (file, pinned) = match d.filter(|d| d.verify_confined().is_ok()).zip(n) {
+        Some((d, n)) => match rfs::openat(&d, &n, fl | OFlags::NOFOLLOW, Mode::empty()) {
+            Ok(fd) => (std::fs::File::from(fd), Some((d, n))),
+            Err(rustix::io::Errno::LOOP) => (fb()?, None),
+            Err(e) => anyhow::bail!("read SARIF {}: {e}", raw.display()),
+        },
+        None => (fb()?, None),
+    };
+    let m = file.metadata()?;
+    anyhow::ensure!(m.is_file() && m.len() <= max, "invalid or oversized SARIF");
+    let mut buf = Vec::new();
+    file.take(max + 1).read_to_end(&mut buf)?;
+    anyhow::ensure!((buf.len() as u64) <= max, "SARIF exceeds limit");
+    let g = pinned.filter(|_| m.nlink() <= 1).and_then(|(d, n)| {
+        d.verify_confined().ok()?;
+        let (id, s) = (
+            (m.dev(), m.ino()),
+            sidecar_names_for_sarif(res).ok()?.sidecar_name,
+        );
+        Some(LocalCommentPublicationGrant(Arc::new(d), n, id, s))
+    });
+    Ok((String::from_utf8(buf)?, g))
+}
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
 pub(crate) struct LineComment {
@@ -126,18 +190,20 @@ pub(crate) fn load_line_comments(project_root: &Path, sarif_path: &Path) -> Line
     let Ok(names) = sidecar_names_for_sarif(sarif_path) else {
         return LineCommentsLoadResult::default();
     };
+    let Ok(dir) = open_dir(project_root, sarif_path) else {
+        return LineCommentsLoadResult::default();
+    };
+    load_line_comments_from_dir(&dir, &names.sidecar_name)
+}
+
+fn load_line_comments_from_dir(dir: &PinnedDir, sidecar_name: &str) -> LineCommentsLoadResult {
     let open_res = {
-        use rustix::fs::{Mode, OFlags};
-        let Ok(dir) = crate::review_prepare::open_confined_output_dir(project_root, sarif_path)
-        else {
-            return LineCommentsLoadResult::default();
-        };
         if dir.verify_confined().is_err() {
-            return LineCommentsLoadResult::default();
+            return warn_res("confinement failed");
         }
-        match rustix::fs::openat(
-            &dir,
-            &names.sidecar_name,
+        match rfs::openat(
+            dir,
+            sidecar_name,
             OFlags::RDONLY | OFlags::NOFOLLOW | OFlags::NONBLOCK | OFlags::CLOEXEC,
             Mode::empty(),
         ) {
@@ -173,6 +239,9 @@ pub(crate) fn load_line_comments(project_root: &Path, sarif_path: &Path) -> Line
             warning: Some("line comments sidecar is not a regular file".into()),
             incomplete: true,
         };
+    }
+    if meta.nlink() > 1 || dir.verify_confined().is_err() {
+        return warn_res("sidecar hard links or confinement");
     }
 
     let mut raw = Vec::new();
@@ -347,9 +416,9 @@ pub(crate) fn append_line_comment(
     let lock_meta = lock_file
         .metadata()
         .map_err(|e| LineCommentWriteError::Refused(format!("stat line comment lock: {e}")))?;
-    if !lock_meta.file_type().is_file() {
+    if !lock_meta.file_type().is_file() || lock_meta.nlink() > 1 {
         return Err(LineCommentWriteError::Refused(
-            "line comment lock path is not a regular file".into(),
+            "lock must be single-linked regular file".into(),
         ));
     }
 
@@ -392,6 +461,9 @@ pub(crate) fn append_line_comment(
                 return Err(LineCommentWriteError::Refused(
                     "existing line comments sidecar is not a regular file; refusing to save".into(),
                 ));
+            }
+            if meta.nlink() > 1 {
+                return Err(LineCommentWriteError::Refused("sidecar hard links".into()));
             }
             if meta.len() > MAX_LINE_COMMENTS_BYTES {
                 return Err(LineCommentWriteError::Refused(

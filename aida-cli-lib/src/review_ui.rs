@@ -21,6 +21,7 @@ use crate::review_hub::{
     run_pr_review_in_worktree, sanitize_scope_segment, sync_review_ref, DEFAULT_REVIEW_SYNC_REF,
     DEFAULT_REVIEW_SYNC_REMOTE,
 };
+use crate::review_line_comments as lc;
 use crate::review_prepare::{
     code_span, collect_working_tree_waivers_markdown, cut_balanced, discover_sarif_files,
     ensure_agent_installed, fenced, fenced_suggestion, git_command, git_user_identity,
@@ -424,6 +425,7 @@ pub(crate) struct WorkbenchState {
     active_scope: Option<String>,
     active_sarif_path: PathBuf,
     line_comments_sarif_path: PathBuf,
+    publication_grant: Option<lc::LocalCommentPublicationGrant>,
     sarif_path_display: String,
     active_sarif_index: usize,
     discovered_sarifs: Vec<DiscoveredSarif>,
@@ -930,29 +932,32 @@ impl WorkbenchState {
         git_ref: &str,
         sarif_path: &Path,
         excludes: &[(&str, CompiledGlob)],
-    ) -> Result<(serde_json::Value, Vec<UiFinding>)> {
-        let meta = std::fs::metadata(sarif_path)
-            .with_context(|| format!("read SARIF metadata {}", sarif_path.display()))?;
-        anyhow::ensure!(
-            meta.is_file(),
-            "SARIF input {} must be a regular file",
-            sarif_path.display()
-        );
-        anyhow::ensure!(
-            meta.len() <= MAX_SARIF_INPUT_BYTES,
-            "SARIF input {} exceeds {} MiB limit",
-            sarif_path.display(),
-            MAX_SARIF_INPUT_BYTES / (1024 * 1024)
-        );
-        let raw_sarif = std::fs::read_to_string(sarif_path)
-            .with_context(|| format!("read SARIF {}", sarif_path.display()))?;
-        Self::load_sarif_from_text(
+    ) -> Result<(
+        serde_json::Value,
+        Vec<UiFinding>,
+        Option<lc::LocalCommentPublicationGrant>,
+    )> {
+        let cwd = if sarif_path.is_absolute() {
+            project_root.into()
+        } else {
+            std::env::current_dir()?
+        };
+        let res = compute_line_comments_sarif_path(project_root, sarif_path, Some(&cwd));
+        let (raw, g) = lc::read_disk_sarif_with_grant(
+            project_root,
+            &cwd,
+            sarif_path,
+            &res,
+            MAX_SARIF_INPUT_BYTES,
+        )?;
+        let (d, f) = Self::load_sarif_from_text(
             project_root,
             git_ref,
-            &raw_sarif,
+            &raw,
             &sarif_path.display().to_string(),
             excludes,
-        )
+        )?;
+        Ok((d, f, g))
     }
 
     fn load_sarif_from_text(
@@ -1170,6 +1175,7 @@ impl WorkbenchState {
         let excludes = compile_exclusions(&exclude_patterns)?;
         let default_author = git_user_identity(&project_root);
 
+        let mut publication_grant = None;
         let (
             has_active_review,
             active_sarif_path,
@@ -1178,8 +1184,9 @@ impl WorkbenchState {
             findings,
             feedback_events,
         ) = if let Some(active_path) = active_path_opt {
-            let (sarif_doc, findings) =
+            let (sarif_doc, findings, grant) =
                 Self::load_sarif_findings(&project_root, &git_ref, &active_path, &excludes)?;
+            publication_grant = grant;
             let feedback_events =
                 Self::load_feedback_events(&project_root, &active_path, &sarif_doc);
             let display = discovered_sarifs
@@ -1238,6 +1245,7 @@ impl WorkbenchState {
             active_scope: None,
             active_sarif_path,
             line_comments_sarif_path,
+            publication_grant,
             sarif_path_display,
             active_sarif_index: 0,
             discovered_sarifs,
@@ -1334,7 +1342,7 @@ impl WorkbenchState {
             .cloned()
             .context("SARIF index out of range")?;
         let excludes = self.compiled_excludes()?;
-        let (sarif_doc, findings) =
+        let (sarif_doc, findings, grant) =
             Self::load_sarif_findings(&self.project_root, &self.git_ref, &entry.path, &excludes)?;
         let feedback_events =
             Self::load_feedback_events(&self.project_root, &entry.path, &sarif_doc);
@@ -1343,6 +1351,7 @@ impl WorkbenchState {
         self.findings = findings;
         self.feedback_events = feedback_events;
         self.set_active_sarif_path(entry.path, Some(&cwd));
+        self.publication_grant = grant;
         self.active_sarif_index = index;
         self.sarif_path_display = entry.display_path;
         self.has_active_review = true;
@@ -2373,6 +2382,7 @@ impl WorkbenchState {
         self.findings = findings;
         self.feedback_events = events;
         self.set_active_sarif_path(virtual_sarif, None);
+        self.publication_grant = None;
         self.sarif_path_display = format!("{} · {scope_clean}", self.sync_ref);
         self.has_active_review = true;
         self.active_scope = Some(scope_clean);
@@ -8513,5 +8523,97 @@ pub fn discount(price: u64, off: u64) -> u64 {
                 && st_rb.findings[0].status == "dismissed"
                 && st_rb.findings[0].dismiss_reason.as_deref() == Some("prior")
         );
+    }
+
+    // trace:STORY-b6b1278890774ef993d2ebc327862470-924 | ai:antigravity
+    #[test]
+    fn story_home924_pr2b2a1_disk_grant_nonblock_hardlink_and_missing_dir() {
+        if crate::test_env::run_path_isolated_test() {
+            return;
+        }
+        use std::fs;
+        use std::os::unix::fs::{symlink, MetadataExt};
+        let tmp = tempfile::tempdir().unwrap();
+        let repo = tmp.path().join("repo");
+        fs::create_dir_all(&repo).unwrap();
+        let commits = explorer_history(&repo, "", "plain");
+        let _g = crate::test_env::AmbientGuard::hermetic_and(&repo, None, &[]);
+        let st = explorer_state(&repo, &commits["plain"], &commits["change"]);
+        let (sarif, t) = (repo.join("review.sarif"), Duration::from_secs(2));
+        let js = fs::read_to_string(&sarif).unwrap();
+        let ld = |p: &Path| {
+            let mut a = ReviewUiArgs::default();
+            a.sarif = Some(p.into());
+            WorkbenchState::load(&a)
+        };
+        let add = |s: &WorkbenchState| {
+            let (f, k, b) = ("shown.rs".into(), "new".into(), "ok".into());
+            s.add_line_comment(f, k, 2, b, None, None, None, t)
+        };
+        let rg = |s: &WorkbenchState| {
+            s.publication_grant
+                .as_ref()
+                .unwrap()
+                .read_verified_sidecar()
+        };
+        let (fifo, sfifo) = (repo.join("f.sarif"), repo.join("sf.sarif"));
+        let big = repo.join("big.sarif");
+        assert!(Command::new("mkfifo")
+            .arg(&fifo)
+            .status()
+            .unwrap()
+            .success());
+        symlink(&fifo, &sfifo).unwrap();
+        let bf = fs::File::create(&big).unwrap();
+        bf.set_len(MAX_SARIF_INPUT_BYTES + 1).unwrap();
+        for p in [&fifo, &sfifo, &big] {
+            assert!(ld(p).is_err());
+        }
+        let (sub, real) = (repo.join("sub"), repo.join("sub/real"));
+        fs::create_dir_all(real.join("n")).unwrap();
+        let js_b = js.replace(&commits["change"], &commits["plain"]);
+        fs::write(repo.join("run.sarif"), &js).unwrap();
+        fs::write(real.join("run.sarif"), &js_b).unwrap();
+        symlink(real.join("n"), sub.join("dl")).unwrap();
+        std::env::set_current_dir(&sub).unwrap();
+        let sr = ld(Path::new("dl/../run.sarif")).unwrap();
+        let want_head = Some(commits["plain"].as_str());
+        assert!(sr.publication_grant.is_none() && sr.recorded_reviewed_head() == want_head);
+        std::env::set_current_dir(&repo).unwrap();
+        add(&st).unwrap();
+        assert_eq!(rg(&st).unwrap().comments.len(), 1);
+        fs::write(repo.join("sw"), &js).unwrap();
+        fs::rename(repo.join("sw"), &sarif).unwrap();
+        assert!(rg(&st).is_err());
+        let (ext, hl, sl) = (tmp.path().join("e"), repo.join("hl"), repo.join("sl"));
+        fs::write(&ext, &js).unwrap();
+        fs::hard_link(&ext, &hl).unwrap();
+        symlink(&ext, &sl).unwrap();
+        for p in [&ext, &hl, &sl] {
+            assert!(ld(p).unwrap().publication_grant.is_none());
+        }
+        let head = &commits["change"];
+        let row = format!(
+            r#"{{"id":"c1","path":"shown.rs","side":"new","line":2,"author":"joe","timestamp":"2026-12-09T00:00:00Z","body":"ok","head_sha":"{head}"}}"#
+        );
+        let c: lc::LineComment = serde_json::from_str(&row).unwrap();
+        let (out, hs) = (tmp.path().join("o"), repo.join("h.sarif"));
+        let hsc = repo.join("h.sarif.line-comments.jsonl");
+        fs::write(&out, format!("{row}\n")).unwrap();
+        fs::hard_link(&out, &hsc).unwrap();
+        let hr = lc::load_line_comments(&repo, &hs);
+        let he = lc::append_line_comment(&repo, &hs, &c, t).unwrap_err();
+        assert!(hr.warning.unwrap().contains("hard links"));
+        assert!(he.to_string().contains("hard links") && fs::metadata(&hsc).unwrap().nlink() == 2);
+        let ls = repo.join("lk.sarif");
+        let lkp = repo.join(lc::sidecar_names_for_sarif(&ls).unwrap().lock_name);
+        fs::hard_link(&out, &lkp).unwrap();
+        assert!(lc::append_line_comment(&repo, &ls, &c, t).is_err());
+        let gone = repo.join("gone");
+        fs::create_dir_all(&gone).unwrap();
+        fs::write(gone.join("r.sarif"), &js).unwrap();
+        let st_g = ld(&gone.join("r.sarif")).unwrap();
+        fs::remove_dir_all(&gone).unwrap();
+        assert!(add(&st_g).unwrap_err().0 == "422 Unprocessable Entity" && !gone.exists());
     }
 }
