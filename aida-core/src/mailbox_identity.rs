@@ -578,8 +578,8 @@ pub fn handle_spelling_rejection(name: &str) -> Option<String> {
     None
 }
 
-/// The handle spelling registry rows are allocated under.
-fn valid_handle(name: &str) -> bool {
+/// Whether a recorded name has a valid handle spelling for inbox binding.
+pub fn valid_handle(name: &str) -> bool {
     handle_spelling_rejection(name).is_none()
 }
 
