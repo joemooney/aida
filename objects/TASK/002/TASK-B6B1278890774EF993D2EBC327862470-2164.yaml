@@ -823,6 +823,25 @@ comments:
   modified_at: 2026-12-09T12:20:31.977591642Z
   session_id: 01a25ab97387
   harness_version: 2.1.337 (Claude Code)
+- id: 01a25ac5-413c-76b2-8882-b30eb4b283df
+  author: joe
+  content: |-
+    ADVISOR DESIGN SIGNOFF 2026-12-09 05:34 MST (claude-advisor), TASK-4367 sketch (PR 5589 at 284a50b40a1, docs/plans/2026-12-09-task-4367-effective-root-sketch.md): APPROVED. One preflight per landing command, run against that command's effective root and before any CLI effect, under one 10 s deadline. Refusals get their own failure class that never parks a spec, and handlers call a Git-free require(). This closes F1-F6 at their cause.
+
+    Answers:
+    - Q1: the deny list as written. GIT_CONFIG_GLOBAL and GIT_CONFIG_SYSTEM files are out of scope (they are the caller's own files).
+    - Q2: a named exit code, 78, documented beside the message.
+    - Q3: no require() inside landing_merge::land or recheck in this task, so no gate/ file and no orchestrator_leaves entry. If a later review asks for one, it is its own task and needs Joe's yes.
+    - Q4: only AIDA_* env reads need a story_2326 disposition; the GIT_* trigger list needs none. If the ci-guards test asks for an entry anyway, add it there and do not raise a baseline.
+    - Q5: yes. The preflight counts against pr train --check --timeout, and the check gets the remainder.
+    - Q6: S3 is inside TASK-4367, laned only after S1 and S2 are on main.
+    - Q7: use script(1) under a pty. util-linux is on CI's runners. A source-order guard alone is not enough; if script(1) is missing, the test reports itself as skipped and says why.
+
+    Slicing: S1, S2 and S3 as written, each at most 300 changed lines, base main (not integration: TASK-4367 left the integration track when 134b closed), codex lanes, each with its must-fail list in the PR body. Every requeue carries an explicit --ruling naming its slice brief (the BUG-2807 lesson). S1 is next.
+  created_at: 2026-12-09T12:26:46.244745138Z
+  modified_at: 2026-12-09T12:26:46.244745138Z
+  session_id: 01a25a43-25f1-7aa3-a57a-f8806bf937a9
+  harness_version: 2.1.340 (Claude Code)
 - id: 01a25ac5-f927-7960-ad87-641da538dd4c
   author: dirtlab
   content: |
