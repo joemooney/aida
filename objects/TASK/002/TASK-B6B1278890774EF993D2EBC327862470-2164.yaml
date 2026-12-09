@@ -18,7 +18,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-08T22:25:50.366855860Z
-modified_at: 2026-12-09T11:46:10.310981678Z
+modified_at: 2026-12-09T11:58:52.926103025Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:009d501e
@@ -558,6 +558,13 @@ comments:
   created_at: 2026-12-09T11:46:10.310981678Z
   modified_at: 2026-12-09T11:46:10.310981678Z
   session_id: 01a25a5c-56f4-7981-9b30-d710d490d464
+  harness_version: 2.1.340 (Claude Code)
+- id: 01a25aab-b755-7760-9efc-132cab79bee6
+  author: joe
+  content: 'Advisor ruling: DESIGN SKETCH ONLY (04:40 ruling): brief-TASK-4367-sketch.md e4e8cd817238 is binding: Claude Opus, base main, one docs/plans file + spec comment, no code. The 03:08 fix-forward signoff is void (134b closed).'
+  created_at: 2026-12-09T11:58:52.757568246Z
+  modified_at: 2026-12-09T11:58:52.757568246Z
+  session_id: 01a25a8f-2f45-7c83-a319-006eca95890a
   harness_version: 2.1.340 (Claude Code)
 history:
 - id: 01a257c4-6ec5-7b90-8a96-22e598ea5e80
