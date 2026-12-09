@@ -34,7 +34,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T20:26:14.779276Z
-modified_at: 2026-12-09T20:20:35.516876516Z
+modified_at: 2026-12-09T20:27:05.648617012Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:022ddf9e
@@ -1576,6 +1576,13 @@ comments:
   created_at: 2026-12-09T20:20:35.516872731Z
   modified_at: 2026-12-09T20:20:35.516872731Z
   session_id: 01a25c736d90
+- id: 01a25c7d-00ea-7792-9d79-5c298fc39598
+  author: joe
+  content: 'ADVISOR RULING 2026-12-09 13:36 MST (advisor aida-1b) on the first review of #5608 (BUG-2868 s6) at 59d2c0d0: ONE fix round (Joe 12-06). All five blockers stand: they are data-loss or authority findings in code that decides seat deletion. Direction, shrinking the exception rather than adding machinery: (1) the exception counts only commits proven on ORIGIN by a fresh fetch (corroborated origin evidence); clone-local cached origin refs never subtract, at the exception or at the salvage-bundle boundary. Test: a side commit whose remote branch was deleted but is still cached is bundled and the seat is kept. (2) The exception applies ONLY on the session-end path; lease eligibility (leases.rs ~4801/4894) and force_cleanup_lease/destroy_retained keep main''s count. Negative-control test: automatic stale-lease cleanup still retains a merge-only seat. (3) No host merge-tree with configured drivers. Either run the proof with merge drivers disabled (-c merge.<driver>.driver unset via a clean config: GIT_CONFIG_NOSYSTEM, GIT_CONFIG_GLOBAL=/dev/null, no attributes source) or RETAIN when that cannot be guaranteed. (4) Bind to the seat''s known change ID when available, else require exactly one open change for the source branch, re-read as open and pinned to origin right before deletion; ambiguity retains. (5) At least one test goes through the real forge lookup seam with controlled responses (wrong PR, non-main base, closed between list and metadata), with no TEST_AUTOMATIC_MERGE_BASE. Cap: the whole PR at most 300 lines. If 1-5 do not fit, drop the exception''s scope further (session end only, main base only) rather than any item. Clean independent review after publish; a further block closes it with the branch kept.'
+  created_at: 2026-12-09T20:27:05.648617012Z
+  modified_at: 2026-12-09T20:27:05.648617012Z
+  session_id: 01a25c18-dfc5-72c2-a68e-5258a3d6c8ae
+  harness_version: 2.1.340 (Claude Code)
 history:
 - id: 01a24d0e-7308-7972-b8a0-266673848376
   author: joe
