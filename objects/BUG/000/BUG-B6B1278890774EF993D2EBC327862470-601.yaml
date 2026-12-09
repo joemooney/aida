@@ -8,7 +8,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T03:23:03.764349468Z
-modified_at: 2026-12-09T17:29:05.546878958Z
+modified_at: 2026-12-09T17:36:54.218990375Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:03ac5d99
@@ -934,9 +934,9 @@ comments:
 
     Deep pass: Git paths retain the existing byte and canonical identity handling. No gitfile or ref syntax changed. Reclaim checks candidates independently and Drop settles its one owned pin. Live .git links, symlink loops, inaccessible metadata and ambiguous registry links still refuse. Reclaim retains its delete-site allowlist and owner checks, clone rollback retains mailbox retirement, and the wider branch retains its existing holder, lease and pool checks. No authority grants or test skips were added. The directory identity checks and removal remain separate filesystem operations, so concurrent path replacement remains outside the fixture coverage.
 
-    Validation: the baseline executed 6 tests with 4 passes and the 2 expected regression failures (lane job j20261209T171114448-2-0). The patch executed the same 6 tests with 6 passes (j20261209T171726158-2-0). The runner flagged a stale shared overlay after the successful test exit. Rustfmt and git diff --check passed. The umask 022 make check-ci-fast lane job j20261209T171732749-3-0 is in progress at the time of this comment.
+    Validation: the baseline executed 6 tests with 4 passes and the 2 expected regression failures (lane job j20261209T171114448-2-0). The patch executed the same 6 tests with 6 passes (j20261209T171726158-2-0). Rustfmt, git diff --check and umask 022 make check-ci-fast passed (j20261209T171732749-3-0). The runner flagged a stale shared overlay after the successful patched test and FAST gate exits.
   created_at: 2026-12-09T17:29:05.546878958Z
-  modified_at: 2026-12-09T17:29:05.546878958Z
+  modified_at: 2026-12-09T17:36:54.218988928Z
   session_id: 01a25bc43c52
   harness_version: codex-cli 0.167.0
 history:
@@ -1163,6 +1163,12 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a25be1-3b98-76f0-87de-26c50b9c5be4
+  author: dirtlab
+  timestamp: 2026-12-09T17:36:57.240075152Z
+  session_id: 01a25bc43c52
+  harness_version: codex-cli 0.167.0
+  changes: []
 filed_at:
   code_sha: d623cf29a333548743c2b00d56a967d590ecca16
   branch: main
