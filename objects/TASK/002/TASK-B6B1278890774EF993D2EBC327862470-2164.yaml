@@ -18,7 +18,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-08T22:25:50.366855860Z
-modified_at: 2026-12-09T13:15:00.491478937Z
+modified_at: 2026-12-09T13:26:40.526239643Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:009d501e
@@ -1020,6 +1020,21 @@ comments:
     A reference merge (commit 78843abadec9, `(Refs TASK-4367)`) landed while this spec was Approved, so it stays open: a reference completes only a spec the implementer marked Done. If the merged work finished it, mark it Done or Completed; otherwise the remaining slices keep it open.
   created_at: 2026-12-09T13:15:00.491466714Z
   modified_at: 2026-12-09T13:15:00.491466714Z
+- id: 01a25afc-18de-74b0-9ccd-5ea77e053d3f
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: 1ad5393215fb60f8b6e5e9710ea3969e80a38c8f; branch task-4367-s1-preflight, plus the working diff and both untracked additions. HEAD matches origin/main, so the merge-base diff contains no seat commits.
+
+    - AC1: [evidence: behavioral-test] aida-cli/tests/landing_repository_preflight.rs:65,96,106 exercise the pre-effect refusal for land, train and burndown. The PTY fixture compares both .aida trees, isolated usage and presence, cast output and receipt. The wave fixture confirms one ready member before comparing the store byte-for-byte following refusal.
+    - AC2: [evidence: behavioral-test] aida-cli/tests/landing_repository_preflight.rs:86,91,101,120,126 exercise both relative-selector outcomes, the bounded failure, allowed seat config and denied remote config. aida-cli-lib/src/landing_preflight.rs:209 compares canonical Git paths, including an explicitly selected index. Source review checked command-scope config framing, multiple selectors, and refusal on malformed or missing probe output.
+    - AC3: [evidence: behavioral-test] the eight real-Git integration cases passed (j20261209T130225905-2-0). CI guards passed 56 tests (j20261209T130237109-2-0), and gate paths plus command registry passed 80 (j20261209T130248193-3-0). The earlier registry test passed 1 test (j20261209T130038501-2-0); the final-source rerun and fast gate are tracked separately.
+
+    The early hook only refuses; admission and its authority checks remain downstream. In-process train entry points are deferred to S3. The test inventories direct merge calls and explicit registered command shapes; indirect new routes require classification. Trace destinations and independently routed attached-store Git remain residual review concerns. The ready-wave fixture does not drive a coordinator or observe a forge error. Current diff is 498 changed lines, including 287 production lines. The native seat is leaving the edits uncommitted while the remaining checks and mutation runs are assessed.
+  created_at: 2026-12-09T13:26:40.526239643Z
+  modified_at: 2026-12-09T13:26:40.526239643Z
+  session_id: 01a25adf69aa
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a257c4-6ec5-7b90-8a96-22e598ea5e80
   author: joe
