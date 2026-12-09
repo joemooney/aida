@@ -25,10 +25,12 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-09T01:52:08.660631529Z
-modified_at: 2026-12-09T08:46:26.302100825Z
+modified_at: 2026-12-09T08:52:20.643000282Z
 req_type: Bug
 tags:
 - codex
+- deferred-comment:finding-hash:02987580
+- deferred-comment:finding-hash:1f4c4484
 - deferred-comment:finding-hash:4e20399c
 - mailbox
 - token-cost
@@ -162,6 +164,30 @@ comments:
   created_at: 2026-12-09T08:46:26.302097295Z
   modified_at: 2026-12-09T08:46:26.302097295Z
   session_id: 01a259cdddfb
+- id: 01a25a00-efa6-7a70-bab6-63d164b92b32
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:02987580
+
+    from-review:PR-5572
+    Reviewed sha: 09684530e0688cd13a237461679e5ebf6e0059bd
+
+    BUG-2909 AC5 follow-up. “Doctor reports a mail-wake service that runs a replaced program, with the restart command.” Start an enabled watcher from the current binary in AIDA_DEV_LIVE_DIR, with AIDA_DEV_LINK_DIR pointed at its corresponding custom link and a legacy ~/.local/bin/aida still present. aida-cli-lib/src/doctor/mail_wake.rs:9–15,39–44 compares the current custom executable to the legacy default link and calls it replaced, with a restart command that leaves the same warning. Both custom locations are supported on pinned main e4ed3b052af13fbc227540e54cb60e2142d275a3 (dev_build.rs:133–151 and schedule_driver.rs:1339–1377). This is a defect in the new advisory diagnostic. Resolve the configured live layout and validate the observed executable against that evidence. Cover the custom-layout case in the doctor fixture.
+  created_at: 2026-12-09T08:52:20.518903174Z
+  modified_at: 2026-12-09T08:52:20.518903174Z
+  session_id: 01a259fd8670
+- id: 01a25a00-f022-7113-b274-51eaadef4303
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:1f4c4484
+
+    from-review:PR-5572
+    Reviewed sha: 09684530e0688cd13a237461679e5ebf6e0059bd
+
+    BUG-2909 AC5 follow-up. “Doctor reports a mail-wake service that runs a replaced program, with the restart command.” Start an AIDA mail-wake unit and disable its autostart without stopping it, then replace its executable. It is still active and /proc/<MainPID>/exe can identify the replaced program, but aida-cli-lib/src/doctor/mail_wake.rs:24–34 only probes names from enabled_mail_wake_units and aida-cli-lib/src/mailbox_wake_run.rs:1472–1478 drops the disabled row before the activity query. The doctor's scope in AC5 does not have the enabled qualifier that applies to promotion restarts. Pinned main e4ed3b052af13fbc227540e54cb60e2142d275a3 has no replaced-program warning for the case. Discover active mail-wake services for reporting and keep the enabled filter for promotion restarts.
+  created_at: 2026-12-09T08:52:20.642997115Z
+  modified_at: 2026-12-09T08:52:20.642997115Z
+  session_id: 01a259fd8670
 history:
 - id: 01a25886-3165-7150-b2b6-f8cc4515e07b
   author: joe
