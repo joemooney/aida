@@ -51,10 +51,12 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T07:13:26.687898690Z
-modified_at: 2026-12-09T20:18:29.208289268Z
+modified_at: 2026-12-09T21:22:41.726047818Z
 req_type: Story
 tags:
+- deferred-comment:finding-hash:284f7842
 - deferred-comment:finding-hash:291a1254
+- deferred-comment:finding-hash:378e28bd
 - deferred-comment:finding-hash:47c8c42a
 - deferred-comment:finding-hash:6d85befb
 - deferred-comment:finding-hash:74f09138
@@ -630,6 +632,30 @@ comments:
   modified_at: 2026-12-09T20:18:29.208289268Z
   session_id: 01a25c18-dfc5-72c2-a68e-5258a3d6c8ae
   harness_version: 2.1.340 (Claude Code)
+- id: 01a25caf-e739-7d81-a092-fcf8502612bf
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:378e28bd
+
+    from-review:PR-5611
+    Reviewed sha: 672335ef490fd6711aa530b7ea74a9a3a450bc56
+
+    The outgoing store history can still contain a prior losing operation. At aida-cli-lib/src/intent_intake.rs:1320–1322, processing a later observation successfully can publish an earlier losing write from the same clone as an ancestor of its captured HEAD, including after rebase. Keep the existing tracked follow-up to bind the outgoing range to winning receipts and extend the race fixture to a subsequent observation.
+  created_at: 2026-12-09T21:22:41.593843316Z
+  modified_at: 2026-12-09T21:22:41.593843316Z
+  session_id: 01a25cac14cd
+- id: 01a25caf-e7be-7561-a0d3-05608780e78f
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:284f7842
+
+    from-review:PR-5611
+    Reviewed sha: 672335ef490fd6711aa530b7ea74a9a3a450bc56
+
+    A third non-fast-forward refusal at aida-cli-lib/src/intent_intake.rs:1317–1341 still fetches and rebases after the final available push, potentially changing local history or surfacing a rebase error with no next push. Stop before the final rebase or document and test that terminal state.
+  created_at: 2026-12-09T21:22:41.726044193Z
+  modified_at: 2026-12-09T21:22:41.726044193Z
+  session_id: 01a25cac14cd
 history:
 - id: 01a24f71-83ac-78e3-aabd-9e6f37b90fb6
   author: joe
