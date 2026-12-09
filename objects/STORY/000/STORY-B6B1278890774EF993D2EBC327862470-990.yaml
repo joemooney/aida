@@ -1,5 +1,6 @@
 id: 01a258f0-6ba5-7ab3-bb12-62b9e69bed78
 spec_id: STORY-b6b1278890774ef993d2ebc327862470-990
+agreed_id: STORY-3810
 title: 'Review PR-5552: [AI:claude] chore(integration): the operator can name the branch of the human gates, and the launch loop records its starter [promotion 132] (Refs BUG-2841 TASK-4360)'
 description: |
   Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a1d5e4`) for branch `promote/integration-132`.
@@ -48,6 +49,12 @@ history:
   author: joe
   timestamp: 2026-12-09T03:55:16.818485089Z
   session_id: 01a258cc-58a3-7a43-bb83-5646ed309b95
+  harness_version: 2.1.340 (Claude Code)
+  changes: []
+- id: 01a258f9-6708-7840-992e-bf6a10d30a80
+  author: joe
+  timestamp: 2026-12-09T04:04:29.576699043Z
+  session_id: 01a258d2-a141-7291-b274-84edc9104f17
   harness_version: 2.1.340 (Claude Code)
   changes: []
 filed_at:

@@ -1,5 +1,6 @@
 id: 01a258ef-8298-7a41-8a9c-5a19a8101276
 spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-186
+agreed_id: STORY-3809
 title: 'Review PR-5551: [AI:codex] fix(mailbox): the mail watcher announces the same role mail or partial view only once (Refs BUG-2909)'
 description: |
   Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a258b9`) for branch `bug-2909-one-notice`.
@@ -36,6 +37,12 @@ history:
   author: dirtlab
   timestamp: 2026-12-09T03:53:52.206272987Z
   session_id: 01a258b97eec
+  changes: []
+- id: 01a258f9-5e7a-7d81-ba4f-e8e28f02a8aa
+  author: joe
+  timestamp: 2026-12-09T04:04:27.386164505Z
+  session_id: 01a258d2-a141-7291-b274-84edc9104f17
+  harness_version: 2.1.340 (Claude Code)
   changes: []
 filed_at:
   code_sha: af50852e8efc9a2e2b22de0fa1d4c2986d03479b
