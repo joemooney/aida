@@ -15,12 +15,20 @@ priority: High
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-09T19:27:36.869128617Z
-modified_at: 2026-12-09T19:27:57.959304635Z
+modified_at: 2026-12-09T19:29:24.302540925Z
 req_type: Bug
 tags:
 - containment
 - security
 - track:main
+comments:
+- id: 01a25c48-301d-7aa1-bd06-cb3b9f3db4ad
+  author: joe
+  content: 'ADVISOR RULING 2026-12-09 12:45 MST (advisor aida-1b) on the BUG-2911 scope fork (product seat 12:43): option C is SIGNED. BUG-2911 = AC1 probe + option A, failing closed. For contained Claude seats, deny (Edit rules and sandbox denyWrite) <worktree>/.claude/settings*.json, <worktree>/.claude/hooks/**, <worktree>/.mcp.json, AND the resolved target of every settings symlink and every hook command path, resolved at launch. Tests: a symlinked settings file and a symlinked hook command both have their targets denied; a must-fail removing the target resolution fails. Accepted cost: in this repo a contained Claude seat cannot edit aida-core/templates/settings.json or templates/hooks/*.sh. Such a lane is refused with a clear message naming the non-contained route; template/hook work goes to codex or an operator path until B lands. Other template files stay writable, but make sync-templates must not rewrite a denied target from inside the seat, and the refusal names it. Option B (the seat loads hooks/settings from the trusted main checkout via --settings and drops --setting-sources project) is filed as a follow-up architecture spec: sketch and signoff before code. Claude lane, at most 300 lines, clean independent review.'
+  created_at: 2026-12-09T19:29:24.302540925Z
+  modified_at: 2026-12-09T19:29:24.302540925Z
+  session_id: 01a25c18-dfc5-72c2-a68e-5258a3d6c8ae
+  harness_version: 2.1.340 (Claude Code)
 history:
 - id: 01a25c46-de07-73a3-a7bf-4e89a01e15a7
   author: joe
