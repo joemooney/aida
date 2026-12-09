@@ -21,14 +21,16 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-08T10:52:16.661987613Z
-modified_at: 2026-12-09T12:18:45.781890669Z
+modified_at: 2026-12-09T12:26:08.667001845Z
 req_type: Bug
 tags:
 - coordination
 - deferred-comment:finding-hash:01aa4b41
 - deferred-comment:finding-hash:0263338d
 - deferred-comment:finding-hash:02c8b96b
+- deferred-comment:finding-hash:09625119
 - deferred-comment:finding-hash:0a29504f
+- deferred-comment:finding-hash:0c8c6051
 - deferred-comment:finding-hash:0dae48e7
 - deferred-comment:finding-hash:0fdea737
 - deferred-comment:finding-hash:16dea08d
@@ -42,13 +44,17 @@ tags:
 - deferred-comment:finding-hash:3501b442
 - deferred-comment:finding-hash:361433d9
 - deferred-comment:finding-hash:366a6714
+- deferred-comment:finding-hash:37362942
 - deferred-comment:finding-hash:396a956d
 - deferred-comment:finding-hash:3de27a1f
 - deferred-comment:finding-hash:3eb36176
+- deferred-comment:finding-hash:3f3e8b9b
 - deferred-comment:finding-hash:466a6ce0
 - deferred-comment:finding-hash:46a0fc8d
+- deferred-comment:finding-hash:47293c17
 - deferred-comment:finding-hash:4c4ed573
 - deferred-comment:finding-hash:4c6213d6
+- deferred-comment:finding-hash:4d57d850
 - deferred-comment:finding-hash:4f5ab156
 - deferred-comment:finding-hash:5126d2bd
 - deferred-comment:finding-hash:53ea0205
@@ -57,19 +63,24 @@ tags:
 - deferred-comment:finding-hash:59d0ea96
 - deferred-comment:finding-hash:5b8571f6
 - deferred-comment:finding-hash:5d30c449
+- deferred-comment:finding-hash:5dca3397
 - deferred-comment:finding-hash:5fbe6115
 - deferred-comment:finding-hash:60be5675
 - deferred-comment:finding-hash:65bb5913
+- deferred-comment:finding-hash:66f61b61
 - deferred-comment:finding-hash:6da570cc
 - deferred-comment:finding-hash:6f276d04
 - deferred-comment:finding-hash:6f2b2dc1
+- deferred-comment:finding-hash:70432829
 - deferred-comment:finding-hash:744a4811
 - deferred-comment:finding-hash:764de652
 - deferred-comment:finding-hash:76c227f0
 - deferred-comment:finding-hash:77fc2706
+- deferred-comment:finding-hash:7ac89e69
 - deferred-comment:finding-hash:8353e782
 - deferred-comment:finding-hash:8439bc08
 - deferred-comment:finding-hash:878f339c
+- deferred-comment:finding-hash:889a40b5
 - deferred-comment:finding-hash:88c539e8
 - deferred-comment:finding-hash:88ea18d5
 - deferred-comment:finding-hash:88fc97c4
@@ -81,12 +92,14 @@ tags:
 - deferred-comment:finding-hash:91df74ca
 - deferred-comment:finding-hash:92dd3b9b
 - deferred-comment:finding-hash:938b17ea
+- deferred-comment:finding-hash:94b97eae
 - deferred-comment:finding-hash:96bd4e03
 - deferred-comment:finding-hash:9880f023
 - deferred-comment:finding-hash:9a432bbb
 - deferred-comment:finding-hash:9a9dc90c
 - deferred-comment:finding-hash:9e524edb
 - deferred-comment:finding-hash:a402802b
+- deferred-comment:finding-hash:a5f1f62b
 - deferred-comment:finding-hash:a89f8c13
 - deferred-comment:finding-hash:a96b7b20
 - deferred-comment:finding-hash:a971a844
@@ -95,8 +108,10 @@ tags:
 - deferred-comment:finding-hash:ac0648ba
 - deferred-comment:finding-hash:acfd168b
 - deferred-comment:finding-hash:ad7e2515
+- deferred-comment:finding-hash:b24f6b48
 - deferred-comment:finding-hash:b7a285af
 - deferred-comment:finding-hash:ba0ed8f1
+- deferred-comment:finding-hash:bc0d4ad8
 - deferred-comment:finding-hash:bd749a9f
 - deferred-comment:finding-hash:bf5ae78f
 - deferred-comment:finding-hash:c1849403
@@ -109,8 +124,10 @@ tags:
 - deferred-comment:finding-hash:e0faae88
 - deferred-comment:finding-hash:e15dffa7
 - deferred-comment:finding-hash:e5b99906
+- deferred-comment:finding-hash:e5cbf48a
 - deferred-comment:finding-hash:efea65f2
 - deferred-comment:finding-hash:f2734269
+- deferred-comment:finding-hash:f471eae5
 - deferred-comment:finding-hash:f7ad1c87
 - deferred-comment:finding-hash:fc44bb95
 - deferred-comment:finding-hash:fdb65455
@@ -1707,6 +1724,210 @@ comments:
   modified_at: 2026-12-09T12:18:45.781890669Z
   session_id: 01a25a5c-56f4-7981-9b30-d710d490d464
   harness_version: 2.1.340 (Claude Code)
+- id: 01a25ac4-a5d1-7951-834f-e01913fef04f
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:70432829
+
+    from-review:PR-5588
+    Reviewed sha: 29d197c89cf3bebc4d68d6dbc8b621f6991d4a3d
+
+    AC2 says ‘A claim that is kept is listed with the reason.’ An expired bound claim with a dead creator and missing worker-exit evidence gets the generic expired-heartbeat/dead-creator requirements from coordination.rs:1065 even when both hold. If the worker rebinds during salvage, coordination.rs:1872 returns Changed and leases.rs:3114 blames a store-record edit even though the TOML is unchanged. Return and test the actual retained reason.
+  created_at: 2026-12-09T12:26:06.673257444Z
+  modified_at: 2026-12-09T12:26:06.673257444Z
+  session_id: 01a25ac00853
+- id: 01a25ac4-a64e-7f12-b33c-a45773ecfe5c
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:94b97eae
+
+    from-review:PR-5588
+    Reviewed sha: 29d197c89cf3bebc4d68d6dbc8b621f6991d4a3d
+
+    AC2 says ‘If only another host can check it, the command names that host.’ At leases.rs:2995–2999 the path-only self filter drops an expired claim from another host whose checkout has the same absolute path. Include host identity in the filter and cover matching paths on different hosts. The same filter exists on pinned main.
+  created_at: 2026-12-09T12:26:06.798211625Z
+  modified_at: 2026-12-09T12:26:06.798211625Z
+  session_id: 01a25ac00853
+- id: 01a25ac4-a6ca-7901-8479-de1043e66643
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:bc0d4ad8
+
+    from-review:PR-5588
+    Reviewed sha: 29d197c89cf3bebc4d68d6dbc8b621f6991d4a3d
+
+    AC3 says ‘A claim counts as released only after origin accepted the removal.’ With a store push route redirect, coordination.rs:1830 and :1875 consult the configured hub and count its acceptance at :1876 while literal origin may still carry the claim. This limit is declared in the PR. Carry the actual accepting destination and align the count and message with the spec.
+  created_at: 2026-12-09T12:26:06.922407392Z
+  modified_at: 2026-12-09T12:26:06.922407392Z
+  session_id: 01a25ac00853
+- id: 01a25ac4-a746-7692-845c-46594a5479a8
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:7ac89e69
+
+    from-review:PR-5588
+    Reviewed sha: 29d197c89cf3bebc4d68d6dbc8b621f6991d4a3d
+
+    AC3 says ‘Otherwise the command says so and ends with an error.’ With a selected shared claim and no configured origin, coordination.rs:1815–1817 returns Changed, and leases.rs reports a changed record and exits successfully. Report the missing upstream accurately and cover the command exit. Pinned main also skipped this case.
+  created_at: 2026-12-09T12:26:07.046733523Z
+  modified_at: 2026-12-09T12:26:07.046733523Z
+  session_id: 01a25ac00853
+- id: 01a25ac4-a7c3-7510-a8b3-7f01198085da
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:a5f1f62b
+
+    from-review:PR-5588
+    Reviewed sha: 29d197c89cf3bebc4d68d6dbc8b621f6991d4a3d
+
+    At coordination.rs:1875–1892, a publication failure before Git starts can produce ‘may have been released.’ The incidental text of stderr can also produce a definite refusal when the remote answer was lost. Preserve whether publication started and whether the target ref gave a definite acknowledgment.
+  created_at: 2026-12-09T12:26:07.171419067Z
+  modified_at: 2026-12-09T12:26:07.171419067Z
+  session_id: 01a25ac00853
+- id: 01a25ac4-a83f-72a2-98de-d009b237b4c4
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:889a40b5
+
+    from-review:PR-5588
+    Reviewed sha: 29d197c89cf3bebc4d68d6dbc8b621f6991d4a3d
+
+    AC4 says ‘If the store can't be refreshed, nothing is removed.’ An unreachable origin with a selected shared claim plus an old local harness lease hits the shared error at leases.rs:3118, then still unlinks the local lease at :3130 before exiting nonzero. Pinned main also processed the local lease independently. Cover the mixed invocation and preserve the local lease on refresh failure, or clarify the scope with the spec owner.
+  created_at: 2026-12-09T12:26:07.295839737Z
+  modified_at: 2026-12-09T12:26:07.295839737Z
+  session_id: 01a25ac00853
+- id: 01a25ac4-a8bc-7f30-8c6e-0511abcbff6c
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:5dca3397
+
+    from-review:PR-5588
+    Reviewed sha: 29d197c89cf3bebc4d68d6dbc8b621f6991d4a3d
+
+    AC6 requires the help and hints to describe the behavior. The flag help covers local death proof, but the two amended hints at leases.rs:2828 and :2892 only say ‘check and release,’ leaving that limit implicit. Include it in both hints.
+  created_at: 2026-12-09T12:26:07.420639439Z
+  modified_at: 2026-12-09T12:26:07.420639439Z
+  session_id: 01a25ac00853
+- id: 01a25ac4-a939-7443-8c06-0508ca99a7f2
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:e5cbf48a
+
+    from-review:PR-5588
+    Reviewed sha: 29d197c89cf3bebc4d68d6dbc8b621f6991d4a3d
+
+    The new ‘every recorded field’ check at coordination.rs:1802–1804 compares deserialized Claim values at :1838, :1857 and :1928. A change solely to an additive TOML field can pass all three. Use a pinned blob or raw identity where full recorded-field matching is intended, or document the known-field boundary.
+  created_at: 2026-12-09T12:26:07.545436373Z
+  modified_at: 2026-12-09T12:26:07.545436373Z
+  session_id: 01a25ac00853
+- id: 01a25ac4-a9b6-7150-9cea-e3dc348d0533
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:66f61b61
+
+    from-review:PR-5588
+    Reviewed sha: 29d197c89cf3bebc4d68d6dbc8b621f6991d4a3d
+
+    The PR describes one publication attempt. coordination.rs:1875 uses the routed publisher, which can also push to secondary configured hubs after the primary accepts. Its Git push can inherit push.followTags. Describe the supported destinations and refs or constrain the push. Pinned main used the same publisher.
+  created_at: 2026-12-09T12:26:07.670325699Z
+  modified_at: 2026-12-09T12:26:07.670325699Z
+  session_id: 01a25ac00853
+- id: 01a25ac4-aa33-7e21-a17e-2d7ec98879e2
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:4d57d850
+
+    from-review:PR-5588
+    Reviewed sha: 29d197c89cf3bebc4d68d6dbc8b621f6991d4a3d
+
+    At leases.rs:3144–3146 the unconditional next-pull message is inaccurate for a multi-claim invocation. A later candidate's refresh at coordination.rs:1837 may already import an earlier deletion. Explain when a subsequent pull is needed.
+  created_at: 2026-12-09T12:26:07.795721554Z
+  modified_at: 2026-12-09T12:26:07.795721554Z
+  session_id: 01a25ac00853
+- id: 01a25ac4-aaaf-7333-b79a-347ec9577313
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:09625119
+
+    from-review:PR-5588
+    Reviewed sha: 29d197c89cf3bebc4d68d6dbc8b621f6991d4a3d
+
+    The writer inventory registers the new wrapper calls, but the actual Git commit-tree object write is hidden behind the generic run closure at aida-core/src/git_ops/remove_path.rs:47–49. Inventory that sink with its private index and ref boundary.
+  created_at: 2026-12-09T12:26:07.919315163Z
+  modified_at: 2026-12-09T12:26:07.919315163Z
+  session_id: 01a25ac00853
+- id: 01a25ac4-ab2b-73c1-acff-0b1a361b8870
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:47293c17
+
+    from-review:PR-5588
+    Reviewed sha: 29d197c89cf3bebc4d68d6dbc8b621f6991d4a3d
+
+    The code-only pull section heading at line 475 now sits above the full-pull regression. Move the heading below the new regression, above the code-only test.
+  created_at: 2026-12-09T12:26:08.043741919Z
+  modified_at: 2026-12-09T12:26:08.043741919Z
+  session_id: 01a25ac00853
+- id: 01a25ac4-aba8-7db1-ba40-aa0533aa80c9
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:0c8c6051
+
+    from-review:PR-5588
+    Reviewed sha: 29d197c89cf3bebc4d68d6dbc8b621f6991d4a3d
+
+    The rollback at coordination.rs:1938–1940 drops the original Git commit failure when the restoration reports a successor or I/O error. Preserve both causes in the diagnostic.
+  created_at: 2026-12-09T12:26:08.168134042Z
+  modified_at: 2026-12-09T12:26:08.168134042Z
+  session_id: 01a25ac00853
+- id: 01a25ac4-ac24-7f51-8471-cf35d63727fc
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:37362942
+
+    from-review:PR-5588
+    Reviewed sha: 29d197c89cf3bebc4d68d6dbc8b621f6991d4a3d
+
+    Full aida pull coverage at line 479 exercises a published deletion. The unpublished-reviewer cleanup regression at coordination.rs:3153 only calls the direct store rebase. Extend the full pull fixture to cover local-only removal alongside the kept implementer and unchanged upstream.
+  created_at: 2026-12-09T12:26:08.292543530Z
+  modified_at: 2026-12-09T12:26:08.292543530Z
+  session_id: 01a25ac00853
+- id: 01a25ac4-aca1-7973-9c9b-ec507f5aa9c4
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:3f3e8b9b
+
+    from-review:PR-5588
+    Reviewed sha: 29d197c89cf3bebc4d68d6dbc8b621f6991d4a3d
+
+    Rollback at coordination.rs:1949–1965 creates the canonical file before its bytes and mode are complete. A write failure can leave partial TOML and the normal reader then treats it as absent. Prepare the complete restored record privately and install it atomically without replacing a successor. Pinned main also left the claim absent on a failed commit after unlink, so this is hardening beyond main.
+  created_at: 2026-12-09T12:26:08.417606329Z
+  modified_at: 2026-12-09T12:26:08.417606329Z
+  session_id: 01a25ac00853
+- id: 01a25ac4-ad1e-72e2-9512-3d51f8e39ba3
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:b24f6b48
+
+    from-review:PR-5588
+    Reviewed sha: 29d197c89cf3bebc4d68d6dbc8b621f6991d4a3d
+
+    The new pre-confirmation check at leases.rs:3004 can print the exact lease path for a same-host seat with an unreadable lease via coordination.rs:871–880. The path redaction at leases.rs:3063 comes after that check, and the foreign-host fixture misses it. Apply the same diagnostic visibility to the eligibility pass.
+  created_at: 2026-12-09T12:26:08.542107025Z
+  modified_at: 2026-12-09T12:26:08.542107025Z
+  session_id: 01a25ac00853
+- id: 01a25ac4-ad9a-7ae3-bb13-1e2c2cd7a403
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:f471eae5
+
+    from-review:PR-5588
+    Reviewed sha: 29d197c89cf3bebc4d68d6dbc8b621f6991d4a3d
+
+    The plumbing commit at remove_path.rs:47–49 omits the Aida-Store provenance trailer supplied to the old commit path by the store-pair hook. Preserve the intended provenance using the pinned parent, or document why these coordination commits omit the trailer. The pinned base has explicit store-commit trailer coverage in bug_2117_store_toplevel_skips_commit_config_and_trailer.
+  created_at: 2026-12-09T12:26:08.666998371Z
+  modified_at: 2026-12-09T12:26:08.666998371Z
+  session_id: 01a25ac00853
 history:
 - id: 01a25549-c7ad-7142-bb63-d65a017963af
   author: joe
