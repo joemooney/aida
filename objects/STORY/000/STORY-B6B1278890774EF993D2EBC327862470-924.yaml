@@ -23,7 +23,7 @@ priority: High
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-07T06:04:57.479698256Z
-modified_at: 2026-12-09T02:31:29.952689592Z
+modified_at: 2026-12-09T03:23:13.891288976Z
 req_type: Story
 tags:
 - area:review-workbench
@@ -45,6 +45,7 @@ tags:
 - deferred-comment:finding-hash:4d0cced1
 - deferred-comment:finding-hash:5c93cacb
 - deferred-comment:finding-hash:5e86cb24
+- deferred-comment:finding-hash:7d1695a6
 - deferred-comment:finding-hash:7d33a907
 - deferred-comment:finding-hash:7eb2702a
 - deferred-comment:finding-hash:906d0231
@@ -58,11 +59,13 @@ tags:
 - deferred-comment:finding-hash:af7c1640
 - deferred-comment:finding-hash:b0a99002
 - deferred-comment:finding-hash:bbc95432
+- deferred-comment:finding-hash:c0a542f5
 - deferred-comment:finding-hash:c28f3b0b
 - deferred-comment:finding-hash:cb29b948
 - deferred-comment:finding-hash:ce47f9a9
 - deferred-comment:finding-hash:d8564b78
 - deferred-comment:finding-hash:e452101f
+- deferred-comment:finding-hash:e539f32e
 - deferred-comment:finding-hash:e71a1804
 - deferred-comment:finding-hash:f1c5a0f1
 - deferred-comment:finding-hash:f4ce6de3
@@ -1213,6 +1216,42 @@ comments:
   modified_at: 2026-12-09T02:31:29.952689592Z
   session_id: 01a25894-3088-7620-b99d-10acd3f11547
   harness_version: 2.1.340 (Claude Code)
+- id: 01a258d3-9f5e-7520-b216-41ad6243b9bb
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:e539f32e
+
+    from-review:PR-5549
+    Reviewed sha: d90ccf5a2231e9aa5f52cf224f73dc5d0c8f069d
+
+    aida-cli-lib/src/review_hub.rs:1223–1273,1298–1301. The timeout bounds the caller but leaves detached pipe workers alive. If a Git descendant keeps stdout open after the direct child is killed, the reader retains its descriptor, stack and parsed batches until that descendant closes the pipe. A descendant that keeps stdin open can also strand the writer when the request exceeds pipe capacity. Successive timeouts can therefore accumulate workers for the lifetime of a long-running Workbench. Add deadline-aware pipe cancellation and verify cleanup after a timeout. Pinned main e92e0344097f88a6b7e9bcb3ac2e69ff2a5a39fc stalls the caller on inherited pipes, so this is a follow-up to the timeout improvement.
+  created_at: 2026-12-09T03:23:13.630804466Z
+  modified_at: 2026-12-09T03:23:13.630804466Z
+  session_id: 01a258d07887
+- id: 01a258d3-9fde-78f0-957a-5af9879a9c46
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:7d1695a6
+
+    from-review:PR-5549
+    Reviewed sha: d90ccf5a2231e9aa5f52cf224f73dc5d0c8f069d
+
+    aida-cli-lib/src/review_hub.rs:1393–1402. The claimed “unique batch-path allocation” only checks exact blob keys. If the loaded review ref has an existing directory at the generated candidate name, list_ref_blobs exposes its child paths and omits the directory key. The allocator returns that occupied name on the first RNG result, leaving the tree builder to emit both a file and a directory with that name. Treat an occupied subtree as a collision, retry with the next suffix, and cover the case using the RNG seam.
+  created_at: 2026-12-09T03:23:13.758316091Z
+  modified_at: 2026-12-09T03:23:13.758316091Z
+  session_id: 01a258d07887
+- id: 01a258d3-a063-71c2-9020-5bb4b4f41040
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:c0a542f5
+
+    from-review:PR-5549
+    Reviewed sha: d90ccf5a2231e9aa5f52cf224f73dc5d0c8f069d
+
+    aida-cli-lib/src/review_hub.rs:3543–3573. The collision fixture still depends on wall time. It preloads keys from one second before setup through five seconds after setup, then runs two independent Git batch reads before the repeated-collision assertion. If those reads take three seconds each, both meet the five-second per-read budget but the second allocation uses an unseeded timestamp and succeeds on deadbeef. Inject a fixed allocation timestamp in the fixture so the test measures collision behavior independently of scheduling and clock changes.
+  created_at: 2026-12-09T03:23:13.891284968Z
+  modified_at: 2026-12-09T03:23:13.891284968Z
+  session_id: 01a258d07887
 history:
 - id: 01a25048-1017-7182-a4a6-48e7c6eb0216
   author: joe
